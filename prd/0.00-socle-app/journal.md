@@ -114,7 +114,7 @@ compte sert justement à la tester.
 `networks.annuaire` (external) hérité de l'outpost du courtier ; le retirer
 relève d'une bascule Stalwart, hors socle (à proposer séparément).
 
-**Contradiction — `docker build` refuse un `K=V` nu en argument.** Le premier
+**Contradiction — BUILD_ARGS un `K=V` nu en argument.** Le premier
 jet de `BUILD_ARGS` passait la valeur telle quelle (`NEXT_PUBLIC_DEFAULT_LOCALE=fr`)
 en argument positionnel : docker buildx 29 exige `--build-arg KEY=VALUE` et
 rejette un second chemin (« requires 1 argument »). La procédure suivie est
@@ -125,3 +125,16 @@ incomplet »), `while read` saute la dernière ligne d'un fichier sans `\n`
 final (l'argument était lu vide, d'où un premier build sans locale), et le
 premier build (sans arg) servait `/en` par défaut. Bascule refaite avec
 `--build-arg NEXT_PUBLIC_DEFAULT_LOCALE=fr` : accueil `/fr`, santé OK.
+
+**Contradiction — les comptes hérités n'ont aucune credential locale.**
+La bascule en annuaire interne a privé les comptes de l'ancien schéma
+(connus par OIDC via le Directory externe supprimé) de tout moyen de
+s'authentifier : `credentials: {}` sur les 245 comptes du domaine — le
+premier de contrôle, `boujaida.sadik` (id `p`), ne portait que ses données
+(30 Mo). Chemin pris : mots de passe **repris un à un** par l'administrateur
+via `update Account <id> --field 'credentials={"0":{"@type":"Password",…}}'`,
+vérifiés en Basic sur `/jmap/session` (public : 200, TLS OK). Le plan prévu
+(« les comptes gardent leurs mots de passe ») tenait à la pérennité du mode
+d'auth ; la migration des ~244 comptes restants est un chantier dédié qui
+attendra une consigne (fichier CSV, politique initiale, ou saisie au fil de
+l'eau).
