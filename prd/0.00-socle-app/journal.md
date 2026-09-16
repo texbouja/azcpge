@@ -41,5 +41,13 @@ l'utilisateur courant n'en fait pas partie. Conformément à la directive
 Sadik : toute construction/déploiement Docker passe par `sudo -u deploy`,
 jamais `sudo` vers `root` (inscrit dans AGENTS.md, lot 1).
 
+**Contradiction — le trafic `az.mpstar.ma`, déjà routé.** Sans vhost `az` dans
+nginx, `https://az.mpstar.ma/` répond 302 vers `/flows/-/default/authentication/`
+(Authentik) : le nom est attrapé par le premier bloc 443 des sites-enabled
+(`login.mpstar.ma`, passé en défaut car aucun `server_name` ne matche).
+C'est la surface courtier du schéma antérieur — celle qu'on remplace. Le vhost
+`az` par `server_name az.mpstar.ma` (exact) reprendra le trafic 80 et 443 ;
+rien à faire du côté d'Authentik, qui retrouve une surface qu'il ne voit plus.
+
 **À venir — compte de recette.** Un compte Stalwart réel, et si possible un
 second avec TOTP activé (`totp_required`), pour la recette du lot 6.
