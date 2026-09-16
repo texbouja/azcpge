@@ -10,6 +10,10 @@
 #   scripts/bascule.sh rollback    revient sur l'image précédente
 #   scripts/bascule.sh (rien)      la bascule complète
 #
+# Les variables scellées à la construction (NEXT_PUBLIC_*) passent par la
+# ligne `BUILD_ARGS="K=V K2=V2"` d'azcpge.env, transmise telle quelle à
+# `docker build` — le Dockerfile amont déclare ces ARG.
+#
 # Un build long se lance en tmux détaché (AGENTS.md → opérations longues) :
 #   tmux new-session -d -s bascule 'scripts/bascule.sh 2>&1 | tee /tmp/bascule.log'
 
@@ -29,6 +33,22 @@ STARTUP_S=120
 usage() {
   grep '^#' "$0" | sed '1,3d;s/^#   //;s/^#//'
   exit "${1:-0}"
+}
+
+# Lit la ligne BUILD_ARGS de azcpge.env et rend sa valeur (guillemets
+# simples ou doubles tolérés). L'appel délibérément non quoté à l'usage
+# découpe les arguments attendus par `docker build`.
+build_args_env() {
+  local line args
+  args=""
+  while IFS= read -r line; do
+    case "$line" in
+      BUILD_ARGS=*) args="${line#BUILD_ARGS=}" ;;
+    esac
+  done < "$ENV_FILE"
+  args="${args%\"}"; args="${args#\"}"
+  args="${args%\'}"; args="${args#\'}"
+  printf '%s' "$args"
 }
 
 verif_local() {
@@ -77,8 +97,9 @@ smoke() {
 basculer() {
   echo "— l'image courante devient $PREV"
   docker tag "$IMAGE" "$PREV" 2>/dev/null || true
-  echo "— build de $IMAGE"
-  docker build -t "$IMAGE" .
+  echo "— build de $IMAGE ($(build_args_env))"
+  # shellcheck disable=SC2086 : découpage voulu des BUILD_ARGS (K=V K2=V2)
+  docker build $(build_args_env) -t "$IMAGE" .
   echo "— bascule du conteneur"
   docker compose -f "$COMPOSE" up -d
   attend_sante || { echo "échec — rollback." >&2; rollback; exit 1; }
