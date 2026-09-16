@@ -31,6 +31,10 @@ suffixe `bis`.
 **Un numéro ne se redistribue jamais.** Décaler des voisins rendrait faux d'un
 coup tous les renvois croisés.
 
+**Le versionnage est tenu par l'agent.** Sadik n'annonce qu'une chose — « on
+passe au prd suivant » ; l'agent choisit et pose le numéro, dans la règle
+ci-dessus.
+
 ## Le lien avec les versions publiées, et sa limite
 
 Un chantier qui **livre** est étiqueté de son numéro — `prd/0.01-xxx/` devient

@@ -9,12 +9,24 @@ de développement** : rien de ce qu'on écrit ne sort de cet arbre.
 - **Référence canonique** : l'org `bulwarkmail` (`github.com/bulwarkmail`),
   plus large que le seul webmail.
 - **Clone officiel suivi** : `/home/ubuntu/bulwark/webmail`, tag **1.9.2**.
-- **Ce dépôt** : `/opt/azcpge`, copie de travail, `origin` pointé sur le
-  dépôt canonique, exposé sur **`az.mpstar.ma`**.
+- **Ce dépôt** : `/opt/azcpge`, copie de travail — `origin` = la forge
+  `github.com/texbouja/azcpge`, `upstream` = le dépôt canonique — exposé sur
+  **`az.mpstar.ma`**.
 
 L'étude de faisabilité qui a donné ce document est archivée dans
 `docs/etude-0.10/`. Ce qui y est établi ne se lit pas ici de nouveau ; ce
 document porte les arbitrages.
+
+## La publication
+
+La forge `texbouja/azcpge` est la **mémoire hors-machine** du socle : la
+seule copie distante d'un travail qui, sinon, ne vit que dans une machine. Un
+chantier achevé est **poussé jusqu'au bout** — un commit de clôture sur la
+forge fait partie de l'achèvement, et l'achèvement n'est jamais oublié de la
+forge. Rythme proposé : au plus tard au dernier lot d'un chantier ; chaque
+lot qui se montre, et chaque bascule, s'y poussent aussi — une machine n'a
+pas d'autre copie. Les commits locaux restent un par étape (AGENTS.md) ; la
+publication ne les réécrit pas, elle leur donne un au-delà.
 
 ## L'hôte et l'identité
 
@@ -48,15 +60,43 @@ autorité.
 Le fork atteste *comment* on est venu ; Stalwart atteste *qui* l'on est, par
 une seule voie.
 
+**Les capacités administratives s'accordent, elles ne se statuent pas.**
+Stalwart n'a pas de type de compte « administrateur » : depuis v0.16
+l'administration **est** du JMAP, et un compte ordinaire portant un rôle dont
+les permissions `sys*` couvrent un objet le modifie par la même porte et la
+même session que son courrier. Les rôles Stalwart portent les noms des rôles du
+SIS (`staff`, `superStaff`) et les seules capacités nécessaires à leurs tâches.
+**Aucun compte d'administration unique ; aucun compte de service** — un tel
+compte serait un compte privilégié re-nommé, que 0.02 de cpge avait déjà
+supprimé.
+
+## Les droits
+
+**Deux plans, jamais confondus.**
+
+- **Ce que l'application montre** — quel écran, quelle action, pour quel rôle —
+  vit dans la **base du module** (invariant `0.00`). C'est le RBAC du SIS.
+- **Ce que le compte peut dans Stalwart** — écrire un groupe, créer un compte —
+  est porté par les **permissions `sys*`** d'un rôle Stalwart. Deux plans
+  alignés par convention de nom, jamais l'un recopiant l'autre.
+
+Le partage, lui, n'est pas un droit de rôle : c'est une **ACL** ou une
+**ressource de groupe** — l'appartenance suffit.
+
 ## Le temps
 
-**Le temps est déposé dans Stalwart.** Pour l'emploi du temps et l'agenda, le
-SIS devient un **créateur d'événements**, exactement comme le module
-calendrier de Bulwark : mêmes canaux, mêmes formes. L'EDT et l'agenda ne sont
-que des formes spécialisées d'un créateur de calendrier classique, et leurs
-événements sont **partagés par nature**. Le socle devient la **source de
-vérité sur le temps** ; la base du SIS reste le dépôt du non-temporel et
-**pulse par script** les mesures de temps (la date d'un devoir, par exemple).
+**Le temps est déposé dans Stalwart — à l'action, non à l'horloge.** Pour
+l'emploi du temps et l'agenda, le SIS devient un **créateur d'événements**,
+exactement comme le module calendrier de Bulwark : mêmes canaux, mêmes formes.
+Le calendrier d'une classe est une **ressource de son groupe**, visible par la
+seule appartenance ; l'EDT et l'agenda ne sont que des formes spécialisées d'un
+créateur de calendrier classique, et leurs événements sont **partagés par
+nature**.
+
+La base du SIS reste le dépôt du non-temporel ; elle porte aussi l'**intention**
+— l'état que la scolarité veut voir. Rien ne remonte à Stalwart sans un geste
+explicite de son auteur : **pas de minuteur, pas de compte de service**. Le
+socle devient la **source de vérité sur le temps**.
 
 ## La base
 
@@ -89,5 +129,9 @@ ne bouge pas.
 | --- | --- |
 | 1 | Licence AGPL-3.0 (celle du projet original), lignée MIT dans `NOTICE`. |
 | 2 | Hôte unique `mpstar.ma` seul ; l'identification s'écrit chez nous. |
-| 3 | Le SIS crée ses événements en créateur de calendrier ; ils sont partagés par nature. |
+| 3 | Le SIS crée ses événements en créateur de calendrier ; le calendrier d'une classe est une ressource de son groupe, visible par appartenance. |
 | 4 | Le fork s'appelle `azcpge`, vit dans `/opt/azcpge`, exposé sur `az.mpstar.ma`. |
+| 5 | Un chantier achevé se pousse sur la forge `texbouja/azcpge` — au plus tard au dernier lot, chaque lot et chaque bascule si tel est le rythme. |
+| 6 | Les capacités administratives de Stalwart s'accordent par rôles `sys*` à des comptes ordinaires ; aucun compte d'administration ni de service. |
+| 7 | Deux plans de droits : RBAC d'écran dans la base du module, permissions `sys*` dans Stalwart ; le partage est ACL ou ressource de groupe. |
+| 8 | Rien ne remonte à Stalwart sans un geste explicite de son auteur : la base SIS porte l'intention, le minuteur disparaît. |
