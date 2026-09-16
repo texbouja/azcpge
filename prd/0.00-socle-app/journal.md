@@ -70,3 +70,46 @@ install). → la reconfiguration s'écrira en plan déclaratif, pas en REST.
 **À venir — comptes de recette.** Un compte Stalwart réel, et si possible un
 second avec TOTP activé (`totp_required`), pour la recette du lot 6. Noms
 attendus de Sadik ; sinon, je propose et je pose des secrets générés.
+
+**Réponse — comptes de recette (même session).** Sadik retient ma proposition :
+`recette@mpstar.ma` (mot de passe seul) et `recette-totp@mpstar.ma` (TOTP
+actif), dédiés à la recette. Posés, mots de passe générés, TOTP provisionné.
+
+**Réponse — l'admin de Stalwart est `admin@mpstar.ma`.** Sadik l'a désigné
+admin du serveur de courrier ; mot de passe posé sur le compte et consigné dans
+`azcpge.env` (le mot de passe d'administration de Stalwart). Le secret de récupération
+(la porte de secours dans l'environnement de Stalwart) reste la voie CLI de
+secours, distincte du compte d'administration.
+
+**Décision — oublier les utilisateurs du courtier.** Les comptes Authentik
+`akadmin` (hr) et `essai.ldap` (hq) n'ont plus de sens une fois l'annuaire
+externe écarté : supprimés de Stalwart. Le Directory OIDC `jd2ms3wyabaa`
+(sur login.mpstar.ma) est supprimé et `Authentication.directoryId` passe à
+`null` : Stalwart revient en **annuaire interne**, seule autorité des mots de
+passe. Il répondait au projet « le socle a la main » : les comptes qui
+s'authentifiaient par le courtier (les ~250 comptes actifs) n'ont pas de mot de
+passe local et attendent une migration séparée.
+
+**Chemin écarté — login des comptes par `/api/auth` (OAuth).** Le flux
+`authorization_code` de la WebUI échoue en 401 : aucun objet `OAuthClient`
+n'est enregistré sur le serveur (`query OAuthClient` → vide), le endpoint
+exige PKCE S256 et n'aura de client que si on en pose un. Le socle n'en a pas
+besoin : la vérification des comptes se fait en **Basic sur
+`/jmap/session`** (HTTP 200) — c'est le point d'appui du login du fork. Les
+hypothèses « le login Stalwart est cassé » tenaient à un mauvais endpoint
+(`/jmap` nu répond 401, normal).
+
+**Contradiction — le TOTP n'est pas un type de credential.** « Totp » comme
+`@type` est rejeté (`invalidPatch`) : `x:PasswordCredential` n'expose que
+`secret` et `otpAuth` (chaîne URI, pas objet). Le TOTP se pose sur la
+credential Password du compte cible via
+`update Account <id> --field 'credentials={"0":{"@type":"Password","secret":"…","otpAuth":"otpauth://…"}}'`.
+Conséquence pour la recette : un compte à 2FA refuse le Basic (`/jmap/session`
+→ 402 « MFA code required ») — la connexion passe par OAuth (l'appleton des
+codes) ou une application password. Le socle v0 (login Basic) ne pourra donc
+charger `recette-totp` qu'après la prise en charge du TOTP côté socle : ce
+compte sert justement à la tester.
+
+**À faire — réseau `annuaire`.** `/opt/mail/docker-compose.yaml` déclare
+`networks.annuaire` (external) hérité de l'outpost du courtier ; le retirer
+relève d'une bascule Stalwart, hors socle (à proposer séparément).

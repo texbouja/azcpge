@@ -109,6 +109,27 @@ commit ne peut pas porter, et **jamais l'avancement**, qui est dans
 Un chemin abandonné sans trace se réessaye — c'est tout ce que le journal
 protège.
 
+## Versions et documentation à consulter
+
+Les versions des briques extérieures sont des contraintes : la documentation
+d'une autre version induit en erreur. Se consulter que la doc de la version
+posée.
+
+- **Stalwart v0.16.19** (`stalwartlabs/stalwart:v0.16.19`, conteneur `stalwart`).
+  Depuis v0.16 l'administration ne passe **plus** par le REST `/api/admin/*`
+  (404) : elle est servie en JMAP (capabilité `urn:stalwart:jmap`, porte
+  `/jmap`) et par le CLI officiel `stalwart-cli` (v1.0.12, binaire autonome
+  dans `/opt/mail/bin/`). Les objets se lisent/posent avec
+  `get/query/create/update/delete`. L'authentification des comptes se vérifie
+  en Basic sur `/jmap/session` (HTTP 200 ; `/jmap` nu répond 401) ; le flux
+  `/api/auth` exige un `OAuthClient` déclaré, aucun n'existe. Le TOTP se pose
+  par l'admin sur la credential Password du compte cible :
+  `update Account <id> --field 'credentials={"<n>":{"@type":"Password","secret":"...","otpAuth":"otpauth://…"}}'`
+  ; un compte 2FA refuse alors le Basic (402 « MFA code required »).
+- **Bulwark / socle = fork amont v1.9.2** (version du `package.json`). L'image
+  historique de pim.mpstar.ma était `ghcr.io/bulwarkmail/webmail:latest` ; le
+  socle azcpge se construit depuis le `Dockerfile` de ce dépôt.
+
 ## Construction et déploiement Docker
 
 **Dev** = ce dépôt (`/opt/azcpge`). **En ligne** = le conteneur `azcpge`,
