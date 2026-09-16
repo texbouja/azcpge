@@ -35,20 +35,25 @@ usage() {
   exit "${1:-0}"
 }
 
-# Lit la ligne BUILD_ARGS de azcpge.env et rend sa valeur (guillemets
-# simples ou doubles tolérés). L'appel délibérément non quoté à l'usage
-# découpe les arguments attendus par `docker build`.
+# Lit la ligne BUILD_ARGS de azcpge.env, rend la valeur (guillemets simples ou
+# doubles tolérés) puis la transforme en options `--build-arg K=V`. L'appel
+# délibérément non quoté à l'usage découpe les arguments attendus par `docker
+# build` (docker buildx ne traite pas un `K=V` nu en argument positionnel).
 build_args_env() {
-  local line args
+  local line args out tok
   args=""
-  while IFS= read -r line; do
+  while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in
       BUILD_ARGS=*) args="${line#BUILD_ARGS=}" ;;
     esac
   done < "$ENV_FILE"
   args="${args%\"}"; args="${args#\"}"
   args="${args%\'}"; args="${args#\'}"
-  printf '%s' "$args"
+  out=""
+  for tok in $args; do
+    out="$out --build-arg $tok"
+  done
+  printf '%s' "$out"
 }
 
 verif_local() {
@@ -60,8 +65,8 @@ verif_local() {
     echo "Il manque $ENV_FILE (jamais commité). Copier .env.example puis le régler." >&2
     exit 1
   }
-  if awk -F= '/^[A-Za-z0-9_]+=/{print $1}' "$ENV_FILE" | grep -qiE '^(?i)secret|password'; then
-    grep -qE '^(?i)(SESSION_SECRET|ADMIN_PASSWORD)=' "$ENV_FILE" || {
+  if awk -F= '/^[A-Za-z0-9_]+=/{print $1}' "$ENV_FILE" | grep -qiE 'secret|password'; then
+    grep -qiE '^(SESSION_SECRET|ADMIN_PASSWORD)=' "$ENV_FILE" || {
       echo "$ENV_FILE semble incomplet (SESSION_SECRET/ADMIN_PASSWORD absents)." >&2
       exit 1
     }

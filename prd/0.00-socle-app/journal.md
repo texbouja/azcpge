@@ -113,3 +113,15 @@ compte sert justement à la tester.
 **À faire — réseau `annuaire`.** `/opt/mail/docker-compose.yaml` déclare
 `networks.annuaire` (external) hérité de l'outpost du courtier ; le retirer
 relève d'une bascule Stalwart, hors socle (à proposer séparément).
+
+**Contradiction — `docker build` refuse un `K=V` nu en argument.** Le premier
+jet de `BUILD_ARGS` passait la valeur telle quelle (`NEXT_PUBLIC_DEFAULT_LOCALE=fr`)
+en argument positionnel : docker buildx 29 exige `--build-arg KEY=VALUE` et
+rejette un second chemin (« requires 1 argument »). La procédure suivie est
+celle du README Bulwark (`docker build --build-arg … -t … .`), appliquée par
+`build_args_env` dans la bascule. Trois pièges annexes au passage : GNU
+`grep -E` ignore l'indicateur `(?i)` (le pré-vol alertait à tort « env
+incomplet »), `while read` saute la dernière ligne d'un fichier sans `\n`
+final (l'argument était lu vide, d'où un premier build sans locale), et le
+premier build (sans arg) servait `/en` par défaut. Bascule refaite avec
+`--build-arg NEXT_PUBLIC_DEFAULT_LOCALE=fr` : accueil `/fr`, santé OK.
