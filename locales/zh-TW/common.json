@@ -704,6 +704,13 @@
     "autocomplete_search_server": "在伺服器上搜尋",
     "autocomplete_searching": "正在搜尋…",
     "toolbar": {
+      "math": "Math (LaTeX)",
+      "math_inline": "Inline",
+      "math_display": "Display",
+      "math_editor_placeholder": "LaTeX, e.g. \\frac{x}{2}",
+      "math_preview_empty": "KaTeX preview appears here",
+      "math_save": "Save",
+      "math_insert": "Insert",
       "bold": "粗體",
       "italic": "斜體",
       "underline": "底線",

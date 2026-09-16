@@ -669,6 +669,13 @@
     "autocomplete_search_server": "חיפוש בשרת",
     "autocomplete_searching": "מחפש...",
     "toolbar": {
+      "math": "Math (LaTeX)",
+      "math_inline": "Inline",
+      "math_display": "Display",
+      "math_editor_placeholder": "LaTeX, e.g. \\frac{x}{2}",
+      "math_preview_empty": "KaTeX preview appears here",
+      "math_save": "Save",
+      "math_insert": "Insert",
       "bold": "מודגש",
       "italic": "נטוי",
       "underline": "קו תחתון",

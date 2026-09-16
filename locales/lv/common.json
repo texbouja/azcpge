@@ -704,6 +704,13 @@
     "autocomplete_search_server": "Meklēt serverī",
     "autocomplete_searching": "Meklē...",
     "toolbar": {
+      "math": "Math (LaTeX)",
+      "math_inline": "Inline",
+      "math_display": "Display",
+      "math_editor_placeholder": "LaTeX, e.g. \\frac{x}{2}",
+      "math_preview_empty": "KaTeX preview appears here",
+      "math_save": "Save",
+      "math_insert": "Insert",
       "bold": "Treknraksts",
       "italic": "Kursīvs",
       "underline": "Pasvītrots",

@@ -704,6 +704,13 @@
     "autocomplete_search_server": "サーバーを検索",
     "autocomplete_searching": "検索中...",
     "toolbar": {
+      "math": "Math (LaTeX)",
+      "math_inline": "Inline",
+      "math_display": "Display",
+      "math_editor_placeholder": "LaTeX, e.g. \\frac{x}{2}",
+      "math_preview_empty": "KaTeX preview appears here",
+      "math_save": "Save",
+      "math_insert": "Insert",
       "bold": "太字",
       "italic": "斜体",
       "underline": "下線",

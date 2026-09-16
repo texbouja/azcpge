@@ -18,6 +18,10 @@ import { Table } from "@tiptap/extension-table";
 import { TableRow } from "@tiptap/extension-table-row";
 import { TableHeader } from "@tiptap/extension-table-header";
 import { TableCell } from "@tiptap/extension-table-cell";
+import { Mathematics } from "@tiptap/extension-mathematics";
+import type { Node as PMNode } from "@tiptap/pm/model";
+import katex from "katex";
+import "katex/dist/katex.min.css";
 import { QuotedHtml, serializeEditorContent } from "@/components/email/quoted-html";
 import { SignatureBlock } from "@/components/email/signature-block";
 import { styledBlockAttributes } from "@/components/email/styled-block-attributes";
@@ -49,6 +53,7 @@ import {
   Trash2,
   Rows3,
   Columns3,
+  Sigma,
 } from "lucide-react";
 
 export interface InlineImageUpload {
@@ -236,6 +241,15 @@ export function RichTextEditor({
       // into editable content (#822).
       SignatureBlock.configure({ editHint: tComposer('signature_edit_hint') }),
       TextDirection,
+      // LaTeX math (grec): inline <span> / block <div> nodes with a live
+      // KaTeX preview; click an existing node to edit it. The message ships
+      // the LaTeX source (data-latex), rendered at display time - see
+      // lib/email-math.ts.
+      Mathematics.configure({
+        katexOptions: { throwOnError: false, strict: "ignore" },
+        inlineOptions: { onClick: (node, pos) => openMathEditorRef.current(node, pos) },
+        blockOptions: { onClick: (node, pos) => openMathEditorRef.current(node, pos) },
+      }),
     ],
     content,
     editorProps: {
@@ -335,6 +349,13 @@ export function RichTextEditor({
   const [fontSizeMenuOpen, setFontSizeMenuOpen] = useState(false);
   const fontSizeWrapperRef = useRef<HTMLDivElement>(null);
 
+  // LaTeX insert/edit dialog ("grec"). `mathTarget.pos` is set when editing an
+  // existing math node (click); null means inserting a fresh one at the cursor.
+  const [mathTarget, setMathTarget] = useState<{ pos?: number; latex?: string } | null>(null);
+  const [mathDraft, setMathDraft] = useState("");
+  const [mathDisplay, setMathDisplay] = useState(false);
+  const mathWrapperRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (!fontSizeMenuOpen) return;
     const handler = (e: MouseEvent) => {
@@ -378,6 +399,51 @@ export function RichTextEditor({
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, [tableMenuOpen]);
+
+  useEffect(() => {
+    if (!mathTarget) return;
+    const handler = (e: MouseEvent) => {
+      if (mathWrapperRef.current && !mathWrapperRef.current.contains(e.target as Node)) {
+        setMathTarget(null);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [mathTarget]);
+
+  // Opens the LaTeX dialog on an existing math node (click). Stable via ref so
+  // the useEditor extension config can hold it without re-creating the editor.
+  const openMathEditorRef = useRef<(node: PMNode, pos: number) => void>(() => {});
+  openMathEditorRef.current = (node: PMNode, pos: number) => {
+    setMathTarget({ pos, latex: node.attrs.latex as string | undefined });
+    setMathDraft((node.attrs.latex as string | undefined) ?? "");
+    setMathDisplay(node.type.name === "blockMath");
+  };
+
+  const openMathEditor = useCallback(() => {
+    setMathTarget({});
+    setMathDraft("");
+    setMathDisplay(false);
+  }, []);
+
+  const commitMath = useCallback(() => {
+    if (!editor || !mathTarget || !mathDraft.trim()) return;
+    if (mathTarget.pos !== undefined) {
+      if (mathDisplay) {
+        editor.chain().focus().updateBlockMath({ latex: mathDraft, pos: mathTarget.pos }).run();
+      } else {
+        editor.chain().focus().updateInlineMath({ latex: mathDraft, pos: mathTarget.pos }).run();
+      }
+    } else if (!editor.isActive("codeBlock")) {
+      if (mathDisplay) {
+        editor.chain().focus().insertBlockMath({ latex: mathDraft }).run();
+      } else {
+        editor.chain().focus().insertInlineMath({ latex: mathDraft }).run();
+      }
+    }
+    setMathTarget(null);
+    if (editor) editor.commands.focus();
+  }, [editor, mathTarget, mathDraft, mathDisplay]);
 
   if (!editor) {
     return (
@@ -676,6 +742,89 @@ export function RichTextEditor({
         >
           <LinkIcon className="w-4 h-4" />
         </ToolbarButton>
+
+        {/* LaTeX math (grec): live KaTeX preview, inserts an inline or block
+            math node. Clicking an existing node re-opens this dialog. */}
+        <div ref={mathWrapperRef} className="relative">
+          <ToolbarButton
+            active={!!mathTarget}
+            onClick={openMathEditor}
+            title={tToolbar("math")}
+          >
+            <Sigma className="w-4 h-4" />
+          </ToolbarButton>
+          {mathTarget && (
+            <div className="absolute z-50 top-full start-0 mt-1 bg-popover border border-border rounded-md shadow-md p-2 min-w-[280px]">
+              <div className="flex items-center gap-1 mb-2">
+                <button
+                  type="button"
+                  onClick={() => setMathDisplay(false)}
+                  className={cn(
+                    "px-2 py-1 text-xs rounded transition-colors",
+                    !mathDisplay && "bg-accent text-accent-foreground",
+                    "hover:bg-accent"
+                  )}
+                >
+                  {tToolbar("math_inline")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMathDisplay(true)}
+                  className={cn(
+                    "px-2 py-1 text-xs rounded transition-colors",
+                    mathDisplay && "bg-accent text-accent-foreground",
+                    "hover:bg-accent"
+                  )}
+                >
+                  {tToolbar("math_display")}
+                </button>
+              </div>
+              <textarea
+                value={mathDraft}
+                onChange={(e) => setMathDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) commitMath();
+                }}
+                placeholder={tToolbar("math_editor_placeholder")}
+                rows={3}
+                autoFocus
+                spellCheck={false}
+                className="w-full px-2 py-1 text-xs font-mono bg-background border border-border rounded outline-none focus:ring-2 focus:ring-ring"
+              />
+              <div className="mt-2">
+                {mathDraft.trim() ? (
+                  // Live KaTeX preview of the draft; static, inert markup.
+                  <div
+                    className={cn(
+                      "px-2 py-1.5 bg-muted/50 border border-border rounded overflow-x-auto",
+                      mathDisplay && "text-center"
+                    )}
+                    dangerouslySetInnerHTML={{
+                      __html: katex.renderToString(mathDraft, {
+                        displayMode: mathDisplay,
+                        throwOnError: false,
+                        strict: "ignore",
+                        output: "html",
+                      }),
+                    }}
+                  />
+                ) : (
+                  <div className="px-2 py-1.5 text-xs text-muted-foreground bg-muted/50 border border-border rounded">
+                    {tToolbar("math_preview_empty")}
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                disabled={!mathDraft.trim()}
+                onClick={commitMath}
+                className="mt-2 flex items-center gap-2 px-2 py-1 text-sm rounded bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 w-full justify-center"
+              >
+                {mathTarget.pos !== undefined ? tToolbar("math_save") : tToolbar("math_insert")}
+              </button>
+            </div>
+          )}
+        </div>
 
         <div ref={tableWrapperRef} className="relative">
           <ToolbarButton

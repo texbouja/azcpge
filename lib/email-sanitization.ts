@@ -12,7 +12,11 @@ export const EMAIL_SANITIZE_CONFIG = {
   // components/email/quoted-html.ts). Explicitly whitelisted despite
   // ALLOW_DATA_ATTR:false so the viewer can detect and collapse the quoted
   // original (lib/quote-collapse.ts); it's inert otherwise.
-  ADD_ATTR: ['target', 'rel', 'style', 'class', 'width', 'height', 'align', 'valign', 'bgcolor', 'color', 'data-quoted-html'],
+  // data-type / data-latex carry our own math markers through to the
+  // post-sanitize KaTeX render (lib/email-math.ts). Inert attributes, not
+  // URIs: the LaTeX source in data-latex is never interpreted, only extracted
+  // and handed to a renderer that emits static markup.
+  ADD_ATTR: ['target', 'rel', 'style', 'class', 'width', 'height', 'align', 'valign', 'bgcolor', 'color', 'data-quoted-html', 'data-type', 'data-latex'],
   ALLOW_DATA_ATTR: false,
   FORCE_BODY: true,
   // Allow blob: URIs so authenticated inline images (CID) are not stripped.

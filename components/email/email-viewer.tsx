@@ -5,6 +5,7 @@ import { Email, ContactCard, Mailbox } from "@/lib/jmap/types";
 import { emailExportFilename, attachmentDownloadFilename, attachmentsBundleFilename, DEFAULT_EMAIL_TEMPLATE, DEFAULT_ATTACHMENT_TEMPLATE } from "@/lib/download-filename";
 import { EML_IMPORT_ACCEPT, expandImportableEmails } from "@/lib/eml-import";
 import { applyNewTabToAnchor, escapeHtml, plainTextToSafeHtml, sanitizeEmailBodyForIframe, sanitizeEmailHtml, sanitizePlainTextRenderedHtml } from "@/lib/email-sanitization";
+import { KATEX_EMAIL_CSS, renderMathInEmailHtml } from "@/lib/email-math";
 import { getRenderableHtmlBody } from "@/lib/email-body-selection";
 import { collectReferencedCids, isEmbeddedInBody } from "@/lib/attachment-visibility";
 import { collapsePlainTextQuotes, setupQuoteCollapse } from "@/lib/quote-collapse";
@@ -2268,6 +2269,13 @@ export function EmailViewer({
       ? "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data:; media-src data: blob:; base-uri 'none'; form-action 'none'; frame-src 'none'"
       : "default-src 'none'; img-src data: blob: http: https:; style-src 'unsafe-inline'; font-src data: http: https:; media-src data: blob: http: https:; base-uri 'none'; form-action 'none'; frame-src 'none'";
 
+    // KaTeX for received email math (grec). The iframe is scriptless, so math
+    // is rendered to static HTML here, on the host page, after sanitization.
+    // The KaTeX stylesheet is only injected when the message actually carries
+    // math; fonts are served same-origin from /katex/fonts.
+    const { html: mathRenderedBody, hasMath } = renderMathInEmailHtml(effectiveEmailContent.html);
+    const mathStyle = hasMath ? `<style>${KATEX_EMAIL_CSS}</style>` : '';
+
     return `<!DOCTYPE html>
 <html style="color-scheme: ${colorScheme};"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="${iframeCsp}">
@@ -2312,7 +2320,7 @@ export function EmailViewer({
   pre { white-space: pre-wrap; word-wrap: break-word; }
   ${wordHtmlCSS}
   ${darkModeCSS}
-</style></head><body dir="auto">${effectiveEmailContent.html}<style>html,body{height:auto!important;min-height:0!important;max-height:none!important}</style></body></html>`;
+</style>${mathStyle}</head><body dir="auto">${mathRenderedBody}<style>html,body{height:auto!important;min-height:0!important;max-height:none!important}</style></body></html>`;
   }, [effectiveEmailContent.html, effectiveEmailContent.isHtml, effectiveEmailContent.hasStyleTag, effectiveEmailContent.externalBlocked, isDark, emailHasNativeDarkMode, messageSpacing]);
 
   // Unblocking external content is handled by rebuilding the iframe srcDoc:
@@ -2669,9 +2677,15 @@ export function EmailViewer({
     // The body was sanitized with EMAIL_IFRAME_SANITIZE_CONFIG which permits
     // <style>. The print window has no iframe isolation, so re-sanitize with
     // the stricter config that forbids <style> before injecting into the DOM.
-    const printableBody = effectiveEmailContent.isHtml
-      ? sanitizeEmailHtml(effectiveEmailContent.html)
-      : effectiveEmailContent.html;
+    const { html: printableBodyBase, hasMath } = renderMathInEmailHtml(
+      effectiveEmailContent.isHtml
+        ? sanitizeEmailHtml(effectiveEmailContent.html)
+        : effectiveEmailContent.html,
+    );
+    // renderMathInEmailHtml runs after that stricter sanitize, so the KaTeX
+    // markup it emits is never re-sanitized; the stylesheet is injected only
+    // when the message carries math.
+    const printableBody = `${printableBodyBase}${hasMath ? `<style>${KATEX_EMAIL_CSS}</style>` : ''}`;
 
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;

@@ -704,6 +704,13 @@
     "autocomplete_search_server": "Rechercher sur le serveur",
     "autocomplete_searching": "Recherche en cours...",
     "toolbar": {
+      "math": "Maths (LaTeX)",
+      "math_inline": "Dans la ligne",
+      "math_display": "Sur sa ligne",
+      "math_editor_placeholder": "LaTeX, ex. \\frac{x}{2}",
+      "math_preview_empty": "L'aperçu KaTeX apparaît ici",
+      "math_save": "Enregistrer",
+      "math_insert": "Insérer",
       "bold": "Gras",
       "italic": "Italique",
       "underline": "Souligné",
