@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Bascule dev → en ligne d'un changement du socle azcpge.
+#
+# La règle d'or : un changement dev arrive en ligne par UNE commande.
+# Pipeline : gates locales → build (ancienne image = azcpge:prev) → bascule →
+#            santé → rollback automatique en cas d'échec.
+#
+#   scripts/bascule.sh preflight   uniquement les vérifications locales
+#   scripts/bascule.sh status      ce qui tourne, quelle image en ligne
+#   scripts/bascule.sh rollback    revient sur l'image précédente
+#   scripts/bascule.sh (rien)      la bascule complète
+#
+# Un build long se lance en tmux détaché (AGENTS.md → opérations longues) :
+#   tmux new-session -d -s bascule 'scripts/bascule.sh 2>&1 | tee /tmp/bascule.log'
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+IMAGE="azcpge:latest"
+PREV="azcpge:prev"
+COMPOSE="docker-compose.deploy.yml"
+ENV_FILE="azcpge.env"
+HEALTH_URL="http://127.0.0.1:3095/api/health"
+HOME_URL="http://127.0.0.1:3095/"
+STARTUP_S=120
+
+usage() {
+  grep '^#' "$0" | sed '1,3d;s/^#   //;s/^#//'
+  exit "${1:-0}"
+}
+
+verif_local() {
+  echo "— gates locales (typecheck, lint)"
+  npm run typecheck
+  npm run lint
+  echo "— env de déploiement présent ?"
+  test -f "$ENV_FILE" || {
+    echo "Il manque $ENV_FILE (jamais commité). Copier .env.example puis le régler." >&2
+    exit 1
+  }
+  if awk -F= '/^[A-Za-z0-9_]+=/{print $1}' "$ENV_FILE" | grep -qiE '^(?i)secret|password'; then
+    grep -qE '^(?i)(SESSION_SECRET|ADMIN_PASSWORD)=' "$ENV_FILE" || {
+      echo "$ENV_FILE semble incomplet (SESSION_SECRET/ADMIN_PASSWORD absents)." >&2
+      exit 1
+    }
+  fi
+  docker info >/dev/null 2>&1 || {
+    echo "docker ne répond pas." >&2
+    exit 1
+  }
+}
+
+attend_sante() {
+  echo "— attente de la santé ($HEALTH_URL)"
+  for _ in $(seq 1 "$STARTUP_S"); do
+    if curl -fsS "$HEALTH_URL" >/dev/null 2>&1; then
+      echo "— santé OK"
+      return 0
+    fi
+    sleep 1
+  done
+  echo "santé non atteinte après ${STARTUP_S}s." >&2
+  return 1
+}
+
+smoke() {
+  local code
+  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$HOME_URL" || true)"
+  case "$code" in
+    2*|3*) echo "— accueil répond (HTTP $code)" ;;
+    *) echo "accueil injoignable (HTTP ${code:-—})." >&2; return 1 ;;
+  esac
+}
+
+basculer() {
+  echo "— l'image courante devient $PREV"
+  docker tag "$IMAGE" "$PREV" 2>/dev/null || true
+  echo "— build de $IMAGE"
+  docker build -t "$IMAGE" .
+  echo "— bascule du conteneur"
+  docker compose -f "$COMPOSE" up -d
+  attend_sante || { echo "échec — rollback." >&2; rollback; exit 1; }
+  smoke || { echo "échec accueil — rollback." >&2; rollback; exit 1; }
+  echo "— bascule terminée."
+}
+
+rollback() {
+  docker tag "$PREV" "$IMAGE" 2>/dev/null || {
+    echo "pas d'image précédente à restaurer." >&2
+    exit 1
+  }
+  echo "— retour sur $PREV"
+  docker compose -f "$COMPOSE" up -d
+  attend_sante || exit 1
+  echo "— rollback terminé."
+}
+
+case "${1:-}" in
+  preflight) verif_local ;;
+  status) docker compose -f "$COMPOSE" ps; docker images azcpge ;;
+  rollback) rollback ;;
+  "") verif_local && basculer ;;
+  --help|-h) usage ;;
+  *) usage 1 ;;
+esac

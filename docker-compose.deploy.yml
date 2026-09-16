@@ -1,0 +1,50 @@
+# Déploiement du socle azcpge — pas le compose amont (docker-compose.yml), que
+# la bascule pilotée par scripts/bascule.sh utilise. Le conteneur écoute
+# 127.0.0.1:3095 ; nginx sert az.mpstar.ma vers cette adresse. Les données
+# vivent dans des volumes nommés et ne bougent jamais pendant une bascule.
+
+services:
+  azcpge:
+    image: azcpge:latest
+    build:
+      context: .
+    container_name: azcpge
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:3095:3000'
+    env_file:
+      - azcpge.env
+    environment:
+      - HOSTNAME=0.0.0.0
+      - PORT=3000
+    volumes:
+      # Réglages chiffrés utilisateur (SETTINGS_DATA_DIR).
+      - azcpge-settings:/app/data/settings
+      # Configuration admin : config.json, policy.json, admin.json.
+      # En lecture seule une fois le wizard d'installation passé (ajout :ro).
+      - azcpge-admin:/app/data/admin
+      # État d'exécution admin : admin-state.json, audit.log, jeton de setup.
+      - azcpge-admin-state:/app/data/admin-state
+      # Télémétrie anonyme : uuid d'instance, consentement. Persister
+      # préserve le consentement et l'identité d'instance entre deux bascules.
+      - azcpge-telemetry:/app/data/telemetry
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://127.0.0.1:3000/api/health",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  azcpge-settings:
+  azcpge-admin:
+  azcpge-admin-state:
+  azcpge-telemetry:

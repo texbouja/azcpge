@@ -1,0 +1,87 @@
+# Azcpge — fondations
+
+Le fork du webmail Bulwark qui devient le socle du centre : courrier,
+calendrier, contacts, et les modules **`sis`** et **`lms`**, sous un seul
+hôte. Fork **AGPL-3.0** (la licence du projet original, lignée MIT conservée
+dans `NOTICE`) — un choix assumé d'open source. **Next.js est la seule voie
+de développement** : rien de ce qu'on écrit ne sort de cet arbre.
+
+- **Référence canonique** : l'org `bulwarkmail` (`github.com/bulwarkmail`),
+  plus large que le seul webmail.
+- **Clone officiel suivi** : `/home/ubuntu/bulwark/webmail`, tag **1.9.2**.
+- **Ce dépôt** : `/opt/azcpge`, copie de travail, `origin` pointé sur le
+  dépôt canonique, exposé sur **`az.mpstar.ma`**.
+
+L'étude de faisabilité qui a donné ce document est archivée dans
+`docs/etude-0.10/`. Ce qui y est établi ne se lit pas ici de nouveau ; ce
+document porte les arbitrages.
+
+## L'hôte et l'identité
+
+Le point d'entrée est **`mpstar.ma`**, un seul hôte, qui expose une page
+d'accueil avec un **menu de connexion**. `sis.` et `lms.` n'apparaissent pas
+en sous-domaines : les modules maison vivent sous l'hôte unique, comme les
+modules de Bulwark n'ont pas de sous-domaine.
+
+L'identification est **de notre main, écriture comprise** : Bulwark est
+client, pas fournisseur, et le courtier part. Architecture :
+
+- **tout ce qui se voit vit dans le fork** (Next.js) : landing, login, menu,
+  session, écrans `sis`/`lms` ;
+- **tout ce qui atteste vit dans Stalwart**, seule autorité des mots de
+  passe — aucune table d'utilisateurs dans l'application. Le TOTP est vérifié
+  par Stalwart, l'écran vit dans le socle.
+
+Répartition de la divergence des méthodes : **le fork arbitre *comment* on
+est venu** (mot de passe, TOTP, plus tard un fournisseur social choisi au
+menu) ; **Stalwart ne voit qu'une seule méthode** — l'annuaire interne. Jamais
+deux méthodes permanentes chez Stalwart : les changements de méthode se font
+par **basculement**, pas par coexistence (trajectoire en cours de
+confirmation, voir l'étude).
+
+Le fork atteste *comment* on est venu ; Stalwart atteste *qui* l'on est, par
+une seule voie.
+
+## Le temps
+
+**Le temps est déposé dans Stalwart.** Pour l'emploi du temps et l'agenda, le
+SIS devient un **créateur d'événements**, exactement comme le module
+calendrier de Bulwark : mêmes canaux, mêmes formes. L'EDT et l'agenda ne sont
+que des formes spécialisées d'un créateur de calendrier classique, et leurs
+événements sont **partagés par nature**. Le socle devient la **source de
+vérité sur le temps** ; la base du SIS reste le dépôt du non-temporel et
+**pulse par script** les mesures de temps (la date d'un devoir, par exemple).
+
+## La base
+
+La base du SIS et du LMS vit dans **son propre conteneur PostgreSQL**, séparée
+de la logique : les vraies données de production ne sont pas mêlées au socle.
+L'image se reconstruit et se redéploie sans toucher aux données ; la base, elle,
+ne bouge pas.
+
+## Ce qui est établi
+
+- **Image du socle** : `npm ci`, `next build`, runtime standalone
+  `node server.js`. Rien d'autre n'est cuit. Un fork est plus qu'un écart
+  d'environnement : des **routes d'hôte** — poser `sis`/`lms` comme on pose
+  courrier, calendrier, contacts, files, c'est réécrire Bulwark selon notre
+  cahier des charges. La voie plugin est écartée : un plugin enrichit un
+  module existant, il n'en pose pas de nouveau.
+- **Webmail agnostique au stockage** : JMAP seulement ; Stalwart (l'instance
+  déjà en service sur `mail.mpstar.ma`) reste le serveur. Les sous-projets
+  voisins : `plugins` = borne de l'API, `homeassistant-jmap` = preuve d'un
+  consommateur JMAP hors webmail, `relay` = push mobile (éventuel),
+  `legacy-proxy` = inutile chez nous (un front JMAP devant un serveur IMAP),
+  `dashboard` = interne à l'org, hors champ.
+- **Les heures** se stockent en **heure murale** ; aucun code ne porte ni
+  n'emprunte de fuseau — le fuseau est une propriété du centre, jamais un
+  réglage machine.
+
+## Décisions
+
+| # | Décision |
+| --- | --- |
+| 1 | Licence AGPL-3.0 (celle du projet original), lignée MIT dans `NOTICE`. |
+| 2 | Hôte unique `mpstar.ma` seul ; l'identification s'écrit chez nous. |
+| 3 | Le SIS crée ses événements en créateur de calendrier ; ils sont partagés par nature. |
+| 4 | Le fork s'appelle `azcpge`, vit dans `/opt/azcpge`, exposé sur `az.mpstar.ma`. |
