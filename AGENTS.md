@@ -134,3 +134,19 @@ des volumes nommés (`azcpge-settings`, `azcpge-admin`, `azcpge-admin-state`,
 dans `azcpge.env`, hors dépôt — jamais commité. On ne bascule jamais en même
 temps une migration de base et un déploiement. Un build long se lance en tmux
 (règle des opérations longues).
+
+## L'utilisateur deploy
+
+La construction et le déploiement Docker passent par **`deploy`**, membre du
+groupe `docker` — l'utilisateur courant n'en fait pas partie, et **aucune tâche
+ne passe par un `sudo` vers `root`** : ni installation (`deb`, `pip`, `apt`,
+npm global), ni pose système (nginx, certificats, groupes, droits de fichiers),
+ni reprise des fichiers d'un dépôt. Ce qui exige `root` se demande à Sadik, qui
+l'exécute ; l'agent prépare les commandes exactes et le contenu.
+
+La bascule se conduit sous `deploy`, tmux détaché compris :
+
+```sh
+sudo -u deploy -- bash -lc 'tmux new-session -d -s bascule "scripts/bascule.sh 2>&1 | tee /tmp/bascule.log"'
+tmux capture-pane -pt bascule   # où ça en est
+```

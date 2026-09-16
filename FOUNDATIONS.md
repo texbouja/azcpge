@@ -24,7 +24,11 @@ en sous-domaines : les modules maison vivent sous l'hôte unique, comme les
 modules de Bulwark n'ont pas de sous-domaine.
 
 L'identification est **de notre main, écriture comprise** : Bulwark est
-client, pas fournisseur, et le courtier part. Architecture :
+client, pas fournisseur, et le courtier — Authentik — n'est pas repris :
+sa valeur tenait à fédérer plusieurs applications, or le socle et Stalwart
+sont deux applications conçues pour fonctionner ensemble, et le va-et-vient
+de session entre courtier et applications (session d'application survivant à
+la déconnexion) est écarté avec lui. Architecture :
 
 - **tout ce qui se voit vit dans le fork** (Next.js) : landing, login, menu,
   session, écrans `sis`/`lms` ;
@@ -36,8 +40,10 @@ Répartition de la divergence des méthodes : **le fork arbitre *comment* on
 est venu** (mot de passe, TOTP, plus tard un fournisseur social choisi au
 menu) ; **Stalwart ne voit qu'une seule méthode** — l'annuaire interne. Jamais
 deux méthodes permanentes chez Stalwart : les changements de méthode se font
-par **basculement**, pas par coexistence (trajectoire en cours de
-confirmation, voir l'étude).
+par **basculement**, pas par coexistence. Arbitrage acté : **le chantier
+`0.00-socle-app` met en ligne le socle avec le login du fork contre
+Stalwart** — mot de passe et TOTP vérifiés par Stalwart, une session, une
+autorité.
 
 Le fork atteste *comment* on est venu ; Stalwart atteste *qui* l'on est, par
 une seule voie.
