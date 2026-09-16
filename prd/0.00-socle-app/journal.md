@@ -49,5 +49,24 @@ C'est la surface courtier du schéma antérieur — celle qu'on remplace. Le vho
 `az` par `server_name az.mpstar.ma` (exact) reprendra le trafic 80 et 443 ;
 rien à faire du côté d'Authentik, qui retrouve une surface qu'il ne voit plus.
 
-**À venir — compte de recette.** Un compte Stalwart réel, et si possible un
-second avec TOTP activé (`totp_required`), pour la recette du lot 6.
+**Contradiction — la pile du courtier tournait encore.** Le gel du 9 septembre
+avait sorti Stalwart du réseau de l'ancienne pile, mais Authentik (`/opt/login`),
+l'ancien Bulwark (`/opt/pim`), l'Atelier LaTeX (`/opt/atelier`) et la base
+`cpge-postgres` (SIS/LMS, réseau `cpge_default`) étaient toujours en marche —
+et attrapaient déjà `az.mpstar.ma` (302 vers `/flows/-/default/authentication/`).
+Décision Sadik : **mise hors ligne** le 2026-09-16. Arrêt seul, `compose
+stop`, volumes et données intacts, réversible à volonté. Conséquences
+immédiates : login/tex/pim 502, sis 500 (le serveur de dev `sis` perd sa base).
+Seul Stalwart reste en marche. Rien à redéclarer côté Stalwart (il n'avait rien
+dans la base du courtier) — reste à retirer son network `annuaire`.
+
+**Chemin écarté — API de gestion REST de Stalwart.** Toute reconfiguration
+visait `http://127.0.0.1:8080/api/admin/*` (schéma REST du gestionnaire modelé
+jusqu'en 0.15) → 404. **Depuis 0.16 la gestion passe par JMAP (`/jmap`)** :
+WebUI « Portal » (`/admin`) et CLI dédié `stalwart-cli` (déclaratif,
+`apply` idempotent, binaire officiel v1.0.12 sur GitHub — téléchargeable sans
+install). → la reconfiguration s'écrira en plan déclaratif, pas en REST.
+
+**À venir — comptes de recette.** Un compte Stalwart réel, et si possible un
+second avec TOTP activé (`totp_required`), pour la recette du lot 6. Noms
+attendus de Sadik ; sinon, je propose et je pose des secrets générés.
