@@ -1,0 +1,467 @@
+# 0.02 — socle-sis : plan
+
+Le remplaçant de cpgesis, première pierre : **l'annuaire vivant et ses
+droits**. Ce chantier retourne l'hypothèse erronée de l'ancien dépôt — « les
+rôles vivent dans cpgesis, pas dans Stalwart » (`/opt/cpge/FOUNDATIONS.md`
+§ 07) — et pose ce que `FOUNDATIONS.md` d'azcpge acte depuis : **Stalwart
+détient les rôles**, les capacités s'y accordent, la base SIS porte le métier.
+
+## 1. Ce qui a changé — le revirement
+
+L'ancien plan 0.02 (retiré, jamais committé) partait de « Stalwart ne sait pas
+faire de RBAC ». La vérification documentaire de ce chantier établit le
+contraire (détail en `permissions-stalwart.md`, annexe) :
+
+- rôles hiérarchiques (`Role` : `roleIds`, `enabledPermissions`,
+  `disabledPermissions` — le refus gagne toujours) ;
+- 221 permissions de base + 117 catégories `sys*` générées par objet ;
+- **aucun type de compte administrateur** : les capacités d'administration
+  sont des permissions sur des comptes ordinaires (`/docs/auth/authorization/administrator`) ;
+- l'objet `Account` ne porte **aucun champ extensible** — les attributs métier
+  ne peuvent pas vivre dans l'annuaire.
+
+## 2. Ce qu'on fait, ce qu'on ne fait pas
+
+**On fait** — l'annuaire vivant et ses droits :
+
+1. les **rôles Stalwart maison** (`eleve`, `tutor`, `staff`, `superStaff`,
+   `admin`), posés sur l'instance, portant les noms des rôles du SIS ;
+2. la **base SIS PostgreSQL** (conteneur propre, hors bascule du socle) :
+   personnes, classes, inscriptions, affectations, attributs métier, RBAC
+   d'écran, traces, paramètres (fuseau du centre) ;
+3. le **module `sis`** dans le socle : route d'hôte, rail, squelette, et la
+   lecture des rôles depuis la session ;
+4. l'**écran des Inscriptions** : créer/inscrire une personne, porter ses
+   attributs, et **pousser dans l'annuaire par JMAP** — dans le geste, au nom
+   de qui l'exécute — les champs natifs qui ont un sens (`description`,
+   `aliases`, `memberGroupIds` = classe, `roles`) ;
+5. l'**import CSV** de la rentrée et la **reprise du non-temporel cpgesis**
+   (229 personnes, 194 inscriptions, 9 classes, 69 affectations), avec la
+   bascule des rôles des ~245 comptes hérités ;
+6. la **séparation de l'administration** : `admin@mpstar.ma` reste le
+   compte natif Stalwart (rôle Admin built-in conservé — la main machine du
+   serveur de courrier) ; l'admin **applicatif** est un compte ordinaire
+   nouveau, `sisadmin@mpstar.ma`, porteur du rôle maison `admin` — c'est
+   lui que le webmail reconnaît (arbitrage Sadik du 17 sept. : SIS est le
+   nouveau venu).
+
+**On ne fait pas** — et pourquoi :
+
+- **migrer l'annuaire vers PostgreSQL** — rejeté par Sadik (draft, « point
+  rejeté ») ; l'annuaire reste interne (RocksDB) ;
+- **des attributs personnalisés dans Stalwart** — l'objet n'en porte pas
+  (constat § 1) ; les attributs métier vivent en base SIS, « utilisés
+  seulement par SIS » (arbitrage Sadik du 17 sept.) ;
+- **les écrans métier** (EDT, agenda, appel, devoirs/notes, appréciations,
+  conseil, notifications, calendriers partagés) — chantier **0.03**, annoncé
+  en § 8 ; le temporel cpgesis (3 567 séances, 133 règles, 3 périodes) reste
+  au dump en attendant ;
+- **le LMS, le colloscope, les bulletins Typst** — hors périmètre, descendance
+  au-delà de 0.03 ;
+- **un compte de service, un compte d'administration unique, un minuteur** —
+  interdits FOUNDATIONS ; toute poussée vers Stalwart est un geste explicite
+  de son auteur, avec ses propres credentials ;
+- **une table d'utilisateurs dans l'application** — Stalwart est seule
+  autorité des comptes ; la base SIS porte des *personnes* (le métier), liées
+  aux comptes par l'adresse du centre.
+
+## 3. L'architecture des données
+
+Trois dépôts, jamais confondus :
+
+| Dépôt | Porte | Ne porte jamais |
+| --- | --- | --- |
+| **Stalwart** (annuaire interne, RocksDB) | comptes, credentials (mot de passe, TOTP), rôles et leurs permissions, groupes (les classes), aliases, `description` (nom d'affichage) | le métier scolaire, les attributs métier, le fuseau du centre |
+| **Base SIS** (PostgreSQL, conteneur propre) | personnes, classes, inscriptions, affectations, attributs métier, RBAC d'écran, ACL/portée métier, traces (ajout seul), paramètres (fuseau) | des comptes, des mots de passe, un duplicata de l'annuaire |
+| **Le socle** (fork) | le code, la config webmail (`config.json`/`policy.json`), l'i18n | une table d'utilisateurs, des données métier |
+
+**Le lien** entre personne SIS et compte Stalwart : **l'adresse du centre**
+(`nom.prenom@mpstar.ma`) — identité chez cpgesis déjà, adresse des ~245
+comptes hérités déjà. La liaison se constate par `x:Account/query`
+(`name` + `domainId`), jamais en recopiant des identifiants.
+
+**La convention de nom** : la `description` d'un `Role` Stalwart **est** le
+nom du rôle (`staff`, `superStaff`…) — les `Role` n'ont pas de champ `name`,
+la description sert de libellé ; le socle résout `roles` → `Custom{roleIds}`
+→ `Role/get` → `description`, et obtient le nom de convention. Deux plans de
+droits alignés par ce nom, jamais l'un recopiant l'autre (FOUNDATIONS, déc. 7) :
+ce que le compte peut **dans Stalwart** = permissions du rôle ; ce que
+l'application **monte à l'écran** = RBAC d'écran en base SIS.
+
+## 4. Les rôles Stalwart — contenu arbitré
+
+Point de départ : le built-in `user` est déjà taillé pour un élève (tout le
+JMAP utilisateur, IMAP, DAV ; rien de la gestion). Les contenus ci-dessous
+sont **arbitrés** ; leur écriture exacte (identifiants camelCase ou kebab,
+référence du built-in possible ou non) se fixe au lot 1, tâche 1.1, sur
+constat du serveur. Les permissions sont listées en annexe.
+
+| Rôle | Base | Retraits (`disabledPermissions`) | Ajouts | Lecture cpgesis |
+| --- | --- | --- | --- | --- |
+| `eleve` | built-in `user` (id `b`, référencé par `roleIds` — constat T1.1) | `pop3Authenticate` et les 5 autres `pop3*` (aucun client prévu) ; et selon le centre, tout ce qui se révèle sans usage à la recette | `sysRoleGet` (le socle résout l'appartenance) | l'élève : soi, rien d'autre |
+| `tutor` | `eleve` | — | — | le professeur : la différence est une **portée SIS** (ses classes, ses matières), pas une capacité serveur |
+| `staff` | `eleve` | — | `sysAccountGet/Query`, `sysDomainGet/Query`, `sysRoleGet/Query` | la scolarité **lit** l'annuaire, ne l'écrit pas — séparation des pouvoirs |
+| `superStaff` | `staff` | — | `sysAccountCreate/Update/Destroy`, `sysAccountPasswordGet/Update` (invitation, TOTP) | la direction écrit personnes et inscriptions |
+| `admin` | — (énuméré) | — | réglages (singletons `sys*Get/Update`), observabilité (`sysLog*`, `sysTrace*`, `liveMetrics`…), files et actions MTA (`sysQueuedMessage*`, `action*`), `task*` de maintenance, TLS/DNS/DKIM/ACME, `sysDomain*`, `sysRole*` **complet** (la mécanique des rôles) | l'exploitation technique : les machines, aucun acte pédagogique |
+
+Règles transverses :
+
+- **jamais** `unlimitedRequests`, `unlimitedUploads`,
+  `fetchAnyBlob`, `purge-*`, `undelete`, `restart`, `tenant-*` par défaut ;
+  `impersonate` pour `admin` : **accordé (17 sept.)**, assistance
+  d'incident, usage tracé ;
+- les mécanismes d'**ACL restent** à tous : le partage est un droit d'ACL ou
+  de ressource de groupe, jamais de rôle (FOUNDATIONS) ;
+- `defaultUserRoleIds` (singleton `Authentication`) passe à `eleve` — tout
+  nouveau compte est élève par défaut, refus par défaut ;
+- le cumul est permis (un compte peut porter `tutor` + `admin` — c'est le cas
+  de `boujaida.sadik`, arbitré chez cpge) ; le RBAC d'écran prend le rôle le
+  plus large.
+
+## 5. Les lots
+
+Ordre dicté par un piège connu : **`sysAccountQuery` est aujourd'hui la sonde
+d'admin du webmail** (`app/api/admin/auth/route.ts`, `checkStalwartAdmin`).
+Tant qu'elle n'est pas revue, personne d'autre que l'admin ne peut porter
+`sysAccountQuery` sans devenir « admin du webmail ». Donc : les rôles de
+gestion (`staff`, `superStaff`) ne se posent qu'après le lot 3 déployé.
+
+### Faits établis, cités par tous les lots
+
+- **Instance Stalwart** : conteneur `stalwart` (v0.16.19), annuaire **interne**
+  (RocksDB, `config.json` = pointeur seul), administration JMAP capability
+  `urn:stalwart:jmap` porte `/jmap` (127.0.0.1:8080 derrière nginx) ; CLI
+  `stalwart-cli` v1.0.12 dans `$PATH`, commandes `get/query/create/update/
+  delete/describe/apply/snapshot` ; credentials : le mot de passe d'administration de Stalwart
+  dans `azcpge.env` (compte `admin@mpstar.ma`).
+- **Comptes existants** : ~245 hérités sans credential locale, sauf
+  `boujaida.sadik` (repris à la main, 0.00) ; comptes de recette `recette@`
+  et `recette-totp@` (TOTP actif) ; `admin@mpstar.ma` porte le rôle Admin
+  natif.
+- **Fork** : Next.js 15 App Router, arbre `app/` (pas de `src/`) ; onglets
+  admin dans `stores/admin-tab-store.ts` + `app/(main)/admin/_tabs/` ;
+  pass-through JMAP utilisateur : `app/api/account/stalwart/jmap/route.ts` +
+  `lib/stalwart/jmap-passthrough.ts` ; **précédent de route admin→Stalwart** :
+  `app/api/admin/oauth/setup/route.ts` (requireAdminAuth + JMAP
+  `urn:stalwart:jmap`) ; self-service déjà écrit : `stores/account-security-store.ts`
+  (`x:Account/get`, `x:AccountPassword/set`, TOTP) ; modules posés en route
+  catch-all `app/(main)/[locale]/<module>/[[...segments]]/page.tsx` ; rail
+  `components/layout/navigation-rail.tsx` (gated par capacité **et** policy
+  `lib/admin/types.ts` / `lib/sidebar-apps.ts`) ; i18n : clés dans
+  `locales/<locale>/common.json`, **27 locales**, gate
+  `npm run test:translations` (fr/en traduits, les autres portent la valeur
+  anglaise — règle posée en 0.00) ; bascule : `scripts/bascule.sh` (UNE
+  commande) ; docker sous `deploy` ; opérations longues en tmux.
+- **cpgesis** : dump de référence
+  `/opt/cpge/.build/sauvegardes/avant-migration-2026-09-15T20-16-06-364Z.sql`
+  (1,37 Mo) — personnes 229 (194 élèves + 35 candidats), inscriptions 194,
+  classes 9, affectations 69, trimestres 3, paramètres (fuseau), traces 2 208 ;
+  séances 3 567 / règles 133 / périodes 3 (**reste au dump — 0.03**) ; schéma
+  éprouvé : `/opt/cpge/packages/db/src/schema/` ; RBAC en trois matrices :
+  capacité `/opt/cpge/packages/domain/src/roles.ts` (rôle × domaine),
+  transitions (`roles.ts`, table `TRANSITIONS`), portée
+  `/opt/cpge/packages/acces/src/portee.ts` (lecture/écriture × objet) ;
+  import CSV éprouvé : `/opt/cpge/apps/cpgesis/src/app/import` (simulation
+  ligne à ligne, erreurs rendues dans le fichier, jamais de destruction
+  implicite) ; CSV de rentrée : `/home/ubuntu/liste_eleves_2026.csv` (194
+  élèves ; `NOM,PRÉNOM,,CLASSE,MAIL`), `/home/ubuntu/liste_ensignants_2026.csv`
+  (34 lignes) ; `/home/ubuntu/mpstar-sauvegardes/mots-de-passe-eleves-2026-09-08.csv`
+  = **secret** (187 lignes `Classe;Nom;Adresse;Mot de passe`).
+- Correspondance des personnes de service (constatée chez cpge) :
+  `bakal.najia` → `superStaff` ; `elhaddad.rim`, `essekhyry.meryem`,
+  `idbarka.achraf` → `staff` ; `boujaida.sadik` → `tutor` (+ `admin`
+  exploitation).
+
+### Lot 1 — l'instance : constat et rôles élémentaires
+
+**T1.1 — Constat de l'instance.** Avec les credentials admin — accord de
+Sadik : le mot de passe d'administration de Stalwart lu dans `azcpge.env`, jamais affiché,
+jamais consigné :
+
+```sh
+export STALWART_URL=http://127.0.0.1:8080 STALWART_USER=admin@mpstar.ma STALWART_PASSWORD=…
+stalwart-cli query Role                 # rôles présents, ids des built-in
+stalwart-cli get Role <id-user>         # vocabulaire réel de enabledPermissions
+stalwart-cli describe Authentication   # le schéma du singleton et son identifiant
+stalwart-cli get Authentication <id>   # defaults courants (defaultUserRoleIds)
+stalwart-cli query Account              # état des ~245 : rôles, aliases, description
+```
+
+Consigner au journal : le **vocabulaire** (camelCase `emailSend` ou kebab
+`email-send`), la **référencabilité** du built-in `user` dans `roleIds`, et
+l'état réel des comptes. Tout le contenu de rôles qui suit s'écrit dans CE
+vocabulaire.
+
+**T1.2 — Pose de `eleve`, `tutor`, `admin`.** Via `stalwart-cli create Role`
+(description = le nom exact du rôle ; enabled/disabled selon la table § 4 ;
+selon T1.1 : `roleIds` vers le built-in `user`, ou énumération complète). Pas
+encore `staff`/`superStaff` (piège de la sonde — § 5).
+
+**T1.3 — Comptes d'essai et compte d'administration applicative.**
+`recette@` reçoit `eleve`, `recette-totp@` reçoit `tutor`. Créer
+**`sisadmin@mpstar.ma`** : `x:Account/set` create (ou `stalwart-cli create
+Account/User`) — compte ordinaire de l'annuaire interne, mot de passe
+généré **consigné par Sadik hors dépôt** (le sien, comme `admin@` en 0.00),
+rôle maison `admin` (cumul possible avec d'autres rôles pour d'autres
+comptes — le rôle, pas le compte, porte la capacité). Vérifier pour chacun :
+le webmail marche (courrier, agenda, contacts, files, partage), le
+self-service Security marche (mot de passe, TOTP), et **aucun** ne voit
+l'onglet admin du webmail — y compris `sisadmin@` : son rôle maison ne
+porte pas `sysAccountQuery`, l'ancienne sonde ne le voit donc pas ; son
+accès admin Bulwark vient avec la bascule T3.2. `boujaida.sadik` ne
+touche à rien : son rôle (`tutor`) vient avec la reprise (T5.3).
+
+**T1.4 — Fenêtre de transition de l'admin Bulwark.** Jusqu'au déploiement
+de T3.2, l'onglet admin du webmail reste accessible à `admin@mpstar.ma`
+(l'ancienne sonde `sysAccountQuery` le voit — rôle natif) et à personne
+d'autre ; `sisadmin@` y entre après la bascule, et `admin@` en sort —
+c'est la bascule de méthode, pas une coexistence. `admin@` garde en
+permanence la main machine côté Stalwart (CLI, WebUI `/admin`), natif
+conservé (arbitrage du 17 sept.). Vérifier les deux côtés après T3.3.
+
+### Lot 2 — la base SIS
+
+**T2.1 — Le conteneur.** `infra/sis/docker-compose.yaml` : `postgres:16-alpine`,
+volume nommé `azcpge-sis`, réseau Docker partagé avec le socle (réseau
+externe, comme `annuaire` chez Stalwart — à nommer `socle`), **aucun port
+publié** (le socle y accède par le réseau, l'exploitation par
+`docker exec`), healthcheck `pg_isready`. Démarrage sous `deploy`
+(`sudo -u deploy -- docker compose -f infra/sis/docker-compose.yaml up -d`).
+La base vit sa vie : **jamais** référencée par `scripts/bascule.sh` ni par
+`docker-compose.deploy.yml` — elle ne bouge pas pendant les bascules du
+socle (vérifier ces deux fichiers après pose).
+
+**T2.2 — Le code d'accès dans le fork.** `drizzle-orm` en dépendance,
+`drizzle-kit` en dev ; dossier `db/` à la racine du fork : `db/schema/`
+(à l'image de `/opt/cpge/packages/db/src/schema/`), `db/migrations/`
+(SQL écrit à la main, une étape nommée par fichier, verrou d'avis,
+sauvegarde d'abord), `scripts/migrer-sis.mjs` (adapté de
+`/opt/cpge/scripts/migrer.mjs` : jamais au démarrage). `SIS_DATABASE_URL`
+dans `azcpge.env` et passé au conteneur
+`azcpge` dans `docker-compose.deploy.yml` — qui déclare aussi le réseau
+externe du lot T2.1 pour que le socle joigne la base (c'est un changement de
+l'environnement du socle : il passe par la bascule, lui — mais **jamais en
+même temps** qu'une migration de la base).
+
+**T2.3 — Le schéma `0001-le-socle-sis`.** Reprise du non-temporel éprouvé de
+cpgesis + les nouveautés du revirement :
+
+- `personnes` : `email` (adresse du centre — **l'identité et la clé de
+  liaison**), `mail_secondaire`, `prenom`, `nom`, `statut`
+  (`candidat|eleve|ancien`), `etat_invitation` (`jamaisInvitee|invitee|
+  entree` — colonne, pas déduction), `invitee_le`, `entree_le`, `cree_le` ;
+- `classes` : `nom`, `niveau`, `annee_de_cycle`, `annee` ;
+- `inscriptions` : personne × année × classe, `rang_concours`
+  (`3/2|5/2|7/2` — jamais « redoublement »), `groupe_tp` (`G1|G2`, stocké,
+  jamais recalculé) ;
+- `affectations` : personne × classe × matière × année (ce qui donnera sa
+  portée à un `tutor` — en 0.03) ;
+- **`attributs_definitions`** (nom, libellé, type — la liste préétablie en
+  dev : `telephone`, `adresse`, `moyenne_bac` ; extensible par `superStaff`)
+  et **`attributs_valeurs`** (personne × définition × valeur) — les attributs
+  métier, servis par le SIS seul (arbitrage du 17 sept.) ;
+- **`rbac_ecrans`** (rôle × écran/action × `aucun|lecture|ecriture`) — le
+  RBAC d'écran FOUNDATIONS ; seed du périmètre 0.02 : `inscriptions`
+  (staff lecture, superStaff écriture), `fiche` (chacun soi ; staff/superStaff
+  tout), `import` (superStaff seul), `exploitation` (admin) ;
+- `traces` (ajout seul — trigger qui rejette UPDATE/DELETE, repris de cpge
+  `0001-le-socle.sql` fin de fichier) ;
+- `parametres` (clé plate ; `fuseau` = `Africa/Casablanca`) ;
+- `trimestres` (les 3 bornes cpge — référence de l'année, utile dès 0.03).
+
+**Heures** : `heureMurale` de cpge (`timestamp without time zone`, mode
+string — jamais un instant) ; **aucun code ne porte de fuseau**, le fuseau
+est une propriété du centre en `parametres`, les fonctions d'horloge le
+prennent en argument (AGENTS).
+
+**T2.4 — Épreuve de structure.** Le schéma passe en revue ce que cpge
+garantissait : liste fermée d'objets, refus par défaut, la trace des écritures.
+Les épreuves d'attaque (l'élève A n'atteint jamais l'objet de l'élève B)
+viennent avec les routes du lot 4.
+
+### Lot 3 — le socle apprend les rôles
+
+**T3.1 — Route `GET /api/sis/session`.** Résout, avec les credentials
+chiffrés du compte courant (`lib/stalwart/credentials.ts`,
+`getStalwartCredentials` — précédent : `lib/stalwart/principal.ts`
+`fetchPrincipalDisplayName`, qui sait déjà résoudre son propre compte) :
+`x:Account/get` (soi) → `roles` ; si `Custom{roleIds}` → `Role/get` pour
+résoudre les `description` (noms de convention). Réponse :
+`{ roles: ["eleve"], ecrans: { inscriptions: "lecture", … } }` — les écrans
+venant de `rbac_ecrans` (base SIS). Compte sans rôle maison (`user` nu) →
+`roles: []` (public au sens SIS). Si `Role/get` est refusé à un compte
+ordinaire : `sysRoleGet` est déjà dans le contenu de tous les rôles maison
+(§ 4) — le constater ici et l'inscrire au journal.
+
+**T3.2 — La sonde d'admin du webmail bascule.** `checkStalwartAdmin`
+(`app/api/admin/auth/route.ts`) ne sonde plus `x:Account/query` : le mode
+`auto` de `stalwartAdminAccess` reconnaît l'admin au **rôle `admin`** (la
+session T3.1). C'est un **basculement de méthode, pas une coexistence** :
+l'ancienne sonde disparaît dans le même déploiement. Adapter
+`lib/__tests__/admin-auth-stalwart-access.test.ts`. Le commit dira pourquoi :
+donner `sysAccountQuery` à `staff` (lot 4) rendait la sonde aveugle.
+
+**T3.3 — Le squelette du module.** Route
+`app/(main)/[locale]/sis/[[...segments]]/page.tsx` + `components/sis/sis-app.tsx`
+(`linkSegments` pour les permaliens, modèle : `mail/`, `calendar/`). Écrans
+0.02 : **Inscriptions** (liste, vide pour l'instant), **Ma fiche** (soi),
+**Import** (superStaff). Rail : item `sis` gated par rôle ≠ `[]` **et**
+policy `sisEnabled` (`lib/admin/types.ts` `SettingsPolicy` + `CONFIG_ENV_MAP`
++ défauts ; modèle : `calendarEnabled`). i18n : namespace `sis` dans les 27
+`locales/<locale>/common.json`, gate `npm run test:translations`. Recette sur
+téléphone (AGENTS) avant de dire livré.
+
+**T3.4 — Recette du lot.** `npm run typecheck && npm run lint` + tests
+(vérifier les scripts dans `package.json`), bascule en tmux sous `deploy`,
+recette en ligne : `recette@` (eleve) voit le rail sis et Ma fiche ;
+`recette-totp@` (tutor) pareil ; aucun onglet admin du webmail pour eux ;
+le compte de Sadik (`admin`) voit l'onglet admin du webmail par la nouvelle
+détection.
+
+### Lot 4 — l'annuaire administré
+
+**T4.1 — Pose de `staff` et `superStaff`.** Le lot 3 est déployé (la sonde
+est revue). `stalwart-cli create Role` pour les deux contenus § 4. Épreuve
+immédiate : un compte d'essai `staff` voit l'annuaire SIS (écran
+Inscriptions en lecture) et **pas** l'onglet admin du webmail.
+
+**T4.2 — L'écran Inscriptions (liste).** Table des personnes (base SIS)
+enrichie de l'état du compte Stalwart, **constaté par adresse** à chaque
+rendu (pas de cache en base SIS — l'annuaire est maître) : `x:Account/query`
+(`name` + `domainId`) → `x:Account/get` (`description`, `aliases`,
+`memberGroupIds`, `roles`). Colonnes : nom, classe, rang, statut, invitation,
+compte (`lié` / `muet` / `absent`), rôle. Routes : `app/api/sis/…` avec un
+garde maison (rôle via `GET /api/sis/session` + `rbac_ecrans` — jamais une
+confiance côté client ; « cacher ne fait pas interdire », cpge). Modèle de
+route JMAP serveur : `app/api/admin/oauth/setup/route.ts` ; le garde
+d'écriture vérifie `superStaff`.
+
+**T4.3 — Le formulaire personne/inscription.** Champs SIS (prénom, nom, mail
+secondaire, classe, année, `rang_concours`, `groupe_tp`) + les attributs
+(lu depuis `attributs_definitions` — préétablis + ceux que `superStaff` a
+définis via l'écran). Le formulaire écrit **d'abord en base SIS**
+(l'inscription est un fait du métier), puis propose la poussée annuaire.
+
+**T4.4 — La poussée JMAP (le geste).** Bouton explicite « Créer/aligner le
+compte », exécuté **au nom du `superStaff`** (ses credentials, via la route
+serveur) :
+
+- liaison : `x:Account/query` par adresse → trouvé : `x:Account/set` update
+  (`description` = « Prénom NOM », `aliases` += mail secondaire,
+  `memberGroupIds` += groupe de la classe, `roles` = `Custom{roleIds}`) ;
+  absent : `x:Account/set` **create** (mêmes champs + `credentials: {}` —
+  compte muet, fidèle au § 13bis cpge : l'invitation est un geste séparé) ;
+- la classe **existe déjà comme groupe** pour les 9 classes actuelles
+  (constat T1.1 : `mpsi1`…`mpsi4`, `mp1`, `mp2`, `mps`, `ecs1`, `ecs2`) :
+  la poussée se fait par `memberGroupIds` sur le compte. Une classe
+  **nouvelle** (rentrée future) se crée alors comme `x:Account/set` create
+  `@type: "Group"` (`name` = `mpsi5`, `domainId`, `description` = nom
+  lisible) — et l'appartenance suffit ensuite (FOUNDATIONS : le calendrier
+  d'une classe sera une ressource de son groupe — 0.03) ;
+- l'invitation (poser un mot de passe initial / provisionner le TOTP) est un
+  **second bouton** : `x:AccountPassword/set` ou `update Account` credentials
+  (modèle AGENTS.md) — l'état d'invitation passe en base SIS dans le même
+  geste ;
+- tout échec JMAP se rend à l'écran sans écrire « succès » en base — la base
+  SIS porte l'intention, l'annuaire porte le fait ; un compte `muet` lié est
+  un état **licite** (l'import de la rentrée en produira beaucoup).
+
+**T4.5 — Ma fiche.** L'élève/tutor voit **ses** attributs SIS (lecture de
+`soi` uniquement — la route vérifie que la personne demandée a l'adresse du
+compte courant) et le miroir de ses champs natifs Stalwart ; renvoi vers
+l'onglet Security du webmail pour mot de passe/TOTP (self-service déjà
+écrit). `staff`/`superStaff` lisent toute fiche (portée cpge `personne` :
+lecture `tout`).
+
+**T4.6 — Épreuves d'attaque** (reprendre l'esprit
+`/opt/cpge/packages/acces/src/attaque.test.ts` en tests de routes) : un
+`eleve` n'atteint jamais la fiche d'un autre (404, pas 403 — hors de portée
+= introuvable, cpge) ; un `tutor` n'écrit rien ; un `staff` ne passe aucune
+route d'écriture. Traces en ajout seul pour toute écriture et tout refus.
+
+### Lot 5 — la rentrée
+
+**T5.1 — Import CSV dans l'écran Inscriptions.** Modèle cpge `/import` :
+fichier → **simulation ligne à ligne** → tableau des erreurs rendu (télé-
+chargeable) → exécution explicite ; jamais de destruction implicite. Colonnes
+attendues (celles des CSV réels) : `NOM,PRÉNOM,,CLASSE,MAIL` (mail =
+secondaire, optionnel). Chaque ligne : inscription en base SIS + liaison au
+compte Stalwart par adresse (les ~245 hérités sont des `lié muet`) + poussée
+du rôle (`eleve` par défaut, `tutor` si ligne enseignant). **Protections** :
+les adresses `recette@`, `recette-totp@` et `diffuseur@` sont
+exclues par liste (constat T1.1 : les seuls comptes non-personnes de
+l'annuaire) ; doublons d'adresse rendus en erreur, jamais fusionnés en
+silence.
+
+**T5.2 — Reprise du non-temporel cpgesis.** Script `scripts/reprendre-cpge.mjs`
+(lecture du dump de référence — `psql` en lecture sous `deploy`, ou relecture
+hors ligne du `.sql`) : personnes 229, inscriptions 194, classes 9,
+affectations 69, trimestres 3, `parametres.fuseau`. Le temporel (séances,
+règles, périodes) **reste au dump** — le dump est la mémoire, 0.03 le relira.
+Les 2 208 traces restent au dump : elles appartiennent à cpgesis.
+
+**T5.3 — Bascule des rôles des comptes réels.** Guidée par la reprise (qui
+sait qui est qui) : élèves + candidats → `eleve` (229 − enseignants −
+scolarité) ; enseignants (affectations) → `tutor` ; scolarité → `staff` ;
+direction → `superStaff` (correspondance § 5). `x:Account/set` update `roles`
+pour chaque compte lié. **Basculement, pas coexistence** : après le lot,
+plus aucun compte de personne ne porte le `user` nu — restent hors bascule
+`recette@`/`recette-totp@` (portent déjà `eleve`/`tutor`, lot 1) et
+`diffuseur@` (sort tranché en 0.03, § 7). Comptage croisé de recette :
+base SIS vs annuaire (N
+personnes / N liés / N roleés), rendu à l'écran Import.
+
+**T5.4 — Politique des mots de passe — actée (17 sept.).** Comptes muets +
+invitation au fil de l'eau, fidèle au § 13bis cpge : l'invitation (mot de
+passe initial ou TOTP) est le geste du lot 4 (T4.4), rien à faire au lot 5.
+Le CSV mpstar des mots de passe (`mots-de-passe-eleves-2026-09-08.csv`)
+reste un secret archivé, jamais une source.
+
+### Lot 6 — recette et clôture
+
+**T6.1 — Vérifications croisées.** Par rôle, sur l'instance et le socle en
+ligne : ce que chacun voit (rail, écrans, données) conforme à `rbac_ecrans`
+et à la portée cpge ; les épreuves d'attaque passées ; les traces écrites.
+
+**T6.2 — Responsive.** Chaque écran nouveau vérifié sur téléphone (condition
+de livraison AGENTS) — Inscriptions, formulaire, fiche, import.
+
+**T6.3 — Bascule, tag, publication.** `scripts/bascule.sh` (tmux, sous
+`deploy`) ; tag `v0.02` (un chantier qui livre est étiqueté de son numéro —
+prd/README) ; commit de clôture + **push forge jusqu'au bout** (FOUNDATIONS,
+déc. 5). Le journal reçoit les réponses aux Questions restées ouvertes.
+
+**T6.4 — Section d'état du plan.** À la livraison : ce qui était prévu et ce
+qui a réellement eu lieu, côte à côte (prd/README) — pas de réécriture.
+
+## 6. Les commits
+
+Un commit par étape, conventional commits en français, corps = pourquoi ; le
+bloc de fin `Chantier: 0.02` / `Lot: n — nom` / `Reste: …` /
+`Co-Authored-By: …` (AGENTS). Chaque lot qui se montre se pousse sur la forge.
+
+## 7. Ce qui reste à trancher
+
+Rien de bloquant ne reste à trancher — les Questions du chantier sont
+closes (journal, 17 sept.) : l'administration se sépare (`admin@` natif
+conservé, `sisadmin@` applicatif), `impersonate` accordé au rôle `admin`
+(usage tracé), le `diffuseur` attend 0.03. Restent des **constats à faire à
+la pose** (T1.2) : la référenciation du built-in `b` dans les `roleIds`
+d'un rôle maison, et la résolution `Role/get` par un compte ordinaire
+(`sysRoleGet` suffit-il ?).
+
+## 8. La descendance
+
+- **0.03 — le métier du SIS** : le temporel et les écrans (séances, règles
+  RRULE, périodes, agenda, EDT, appel, devoirs/notes, appréciations, conseil,
+  notifications), la reprise des 3 567 séances, les calendriers partagés
+  (reprise du modèle cpge 0.09 : le calendrier d'une classe comme ressource
+  de son groupe — l'appartenance suffit), la portée complète
+  (`sesClasses`/`sesMatieres`/`sesSeances`), le cahier de textes. Le numéro
+  se posera à l'ouverture (prd/README : l'agent tient le versionnage).
+- **Au-delà** : le LMS, le colloscope (exclu du socle cpge, chantier à soi),
+  la fabrique de bulletins (Typst).
+
+La frontière 0.02/0.03 : **l'annuaire vivant et ses droits** vs **le métier**.
+0.02 livre : des comptes portant des rôles accordés, des personnes inscrites,
+des classes en groupes, une rentrée importable — le SIS peut naître dessus.

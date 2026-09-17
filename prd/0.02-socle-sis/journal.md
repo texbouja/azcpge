@@ -1,0 +1,126 @@
+# 0.02 — socle-sis : journal
+
+Ajout seul, daté. Question / Contradiction / chemin écarté.
+
+## 2026-09-17
+
+**Contradiction — le nom du dossier porte un suffixe « -bis ».** Le README du
+prd dit que le troisième segment remplace le suffixe `bis`. L'ancien plan 0.02
+— retiré, parti de l'hypothèse erronée que Stalwart ne savait pas faire de
+RBAC — n'a jamais été committé : le numéro 0.02 n'a jamais été publié, rien
+ne l'immunise contre sa réutilisation. Proposition : renommer le dossier
+`0.02-socle-sis` tout court. Décision à Sadik.
+
+**Chemin écarté — migrer l'annuaire Stalwart vers PostgreSQL.** Rejeté par
+Sadik avant l'écriture du plan (marqué « point rejeté » dans le draft) :
+l'annuaire reste interne (RocksDB), la base PostgreSQL du SIS reste seule et
+séparée.
+
+**Chemin écarté — des attributs personnalisés sur l'objet Account Stalwart.**
+Vérifié dans la doc v0.16 (`/docs/ref/object/account`, à jour du 15 sept.
+2026) : l'objet ne porte **aucun champ extensible** — `description`, `locale`,
+`timeZone` sont les seuls champs libres, `externalId` est Enterprise. Un
+éditeur d'attributs ne peut pas vivre sur l'annuaire. Arbitrage qui en
+découle (Sadik, ce jour) : les attributs métier vivent dans la **base SIS**
+(portés par un écran des inscriptions), seuls les champs natifs qui ont un
+sens sont poussés dans l'annuaire par JMAP, et les attributs restés en base
+SIS ne servent qu'au SIS. Stalwart reste détenteur des rôles.
+
+**Chemin écarté — la page de doc `https://stalw.art/docs/develop/rbac.html`.**
+Citée par le premier jet du draft : elle n'existe pas (404) — hallucination
+d'un autre modèle, corrigée par Sadik. La doc RBAC réelle vit sous
+`/docs/auth/authorization/*` et `/docs/ref/*` (consultées, à jour du
+15 sept. 2026).
+
+**Question (en attente) — constater sur l'instance le vocabulaire réel des
+permissions.** La doc parle deux langues : la référence de schéma
+(`/docs/ref/permissions`) écrit `emailSend`, `sysAccountCreate` (camelCase) ;
+la page d'autorisation écrit `email-send`, `individual-create` (kebab-case).
+L'objet `Role` référence le premier vocabulaire, mais seul le serveur tranche.
+Commandes prêtes :
+
+```sh
+STALWART_URL=http://127.0.0.1:8080 stalwart-cli query Role
+STALWART_URL=http://127.0.0.1:8080 stalwart-cli get Role <id-du-rôle-user>
+```
+
+Attend les credentials d'`admin@mpstar.ma` (le mot de passe d'administration de Stalwart dans
+`azcpge.env`) — ou Sadik exécute et rend la sortie.
+
+**Question (en attente) — la politique des mots de passe des ~244 comptes
+hérités muets.** Posée en 0.00, jamais tranchée : ces comptes (annuaire
+interne, `credentials: {}`) attendent une consigne — fichier CSV, politique
+initiale, ou saisie au fil de l'eau. L'import CSV de la rentrée (lot 5) est
+l'occasion naturelle de la recevoir.
+
+**Question (en attente) — le sort d'`admin@mpstar.ma` après la bascule des
+rôles.** Le compte porte aujourd'hui le rôle Admin natif. La cible
+FOUNDATIONS (« aucun compte d'administration unique ») veut les capacités
+d'exploitation portées par un rôle maison sur des comptes ordinaires —
+p. ex. celui de Sadik. Une fois le rôle posé et vérifié, `admin@` rend son
+rôle : redevient-il une adresse de service du courrier (rapports, postmaster)
+en compte ordinaire, ou disparaît-il ? Décision à Sadik.
+
+**Réponse (même session) — renommage.** Sadik acte : le dossier devient
+`0.02-socle-sis` (fait, `mv` du 17 sept.).
+
+**Réponse (même session) — le constat du lot 1.** Sadik donne son accord :
+l'agent exécute les commandes d'inspection avec le mot de passe d'administration de Stalwart
+lu dans `azcpge.env`, jamais affiché, jamais consigné.
+
+**Réponse (même session) — les comptes restent muets.** Voie retenue :
+comptes muets + invitation au fil de l'eau (modèle cpge § 13bis) —
+l'invitation (mot de passe initial ou TOTP) est le geste du lot 4, rien à
+faire au lot 5. Le CSV mpstar des mots de passe reste un secret archivé,
+non une source.
+
+**Constat (même session) — le lot 1, tâche T1.1 exécutée.** Avec
+le mot de passe d'administration de Stalwart (accord ci-dessus), sur `127.0.0.1:8080` :
+
+- **Vocabulaire : camelCase.** L'enum `Permission` du serveur (via
+  `stalwart-cli describe Permission`) énumère `authenticate`,
+  `jmapMailboxGet`, `interactAi`, `impersonate`… La référence de schéma dit
+  vrai ; la page d'autorisation (kebab-case) est un rendu éditorial. Le CLI
+  *affiche* les permissions en libellés anglais — c'est de là que vient la
+  matière de `prd/fondations/role-permissions-stalwart.md`, qui est donc
+  exacte comme rendu.
+- **Rôles présents** : 4 — `e` System Administrator, `d` Tenant
+  Administrator, `c` Group, `b` User. Les built-in sont des `Role` ordinaires
+  avec ids courts : référencer `b` dans les `roleIds` d'un rôle maison est
+  la voie (à confirmer à la pose T1.2).
+- **Contenu réel du built-in `User`** (get Role b) : tout le JMAP/IMAP/
+  POP3/ManageSieve/DAV attendu, **plus le self-service** (API keys, app
+  passwords, archived items, masked emails, public keys, réglages de son
+  compte) et **`interactAi`** — la table de la page d'autorisation (qui
+  l'excluait) est en retard sur le serveur.
+- **Authentication (singleton)** : annuaire interne (`Directory: none`) ;
+  politique Argon2id, 8–128, force modérée, sans expiration ; défauts —
+  comptes : `User (b)`, groupes : `Group (c)`.
+- **Comptes : 245** — 235 `User`, 9 groupes (`Default`), 1 `Admin`
+  (`admin@mpstar.ma`). **Les 9 classes existent déjà comme groupes**
+  (`mpsi1`…`mpsi4`, `mp1`, `mp2`, `mps`, `ecs1`, `ecs2`) — posés à l'ère
+  cpge ; le lot 4 pousse l'appartenance (`memberGroupIds`), il ne recrée
+  pas les groupes. 233 comptes portent déjà une `description` au format
+  « Prénom NOM » — le format poussé par T4.4 est celui déjà en usage.
+- Comptes non-personnes repérés : `recette`, `recette-totp` (recette),
+  `diffuseur` (« Diffusion des calendriers », chantier cpge 0.09) — aucune
+  adresse de service (`postmaster@`…) n'existe en compte. Le sort du
+  `diffuseur` attend le chantier calendriers (0.03).
+
+**Réponse (même session) — l'administration se sépare en deux comptes.**
+`admin@mpstar.ma` **reste le compte natif** Stalwart : rôle Admin built-in
+conservé, la main machine du serveur de courrier (CLI, WebUI Stalwart).
+SIS est le nouveau venu : l'admin **applicatif** est un compte ordinaire
+nouveau, **`sisadmin@mpstar.ma`**, porteur du rôle maison `admin` — c'est
+lui que la détection Bulwark reconnaît (T3.2), et lui seul après la
+bascule. Le compte de Sadik (`boujaida.sadik`) reste `tutor` — son rôle
+vient avec la reprise (T5.3), comme tout enseignant.
+
+**Réponse (même session) — `impersonate` au rôle `admin`.** Accordé :
+oui, usage tracé — assistance d'incident.
+
+**Réponse (même session) — le `diffuseur` reste.** Il attend le chantier
+calendriers (0.03).
+
+
+
