@@ -414,3 +414,65 @@ première ouverture, tous les écrans du lot 6 de toute façon (T6.2).
 
 
 
+
+## 2026-09-18
+
+**Contradiction (T3.2) — la sonde d'admin du webmail dépendait de la base
+SIS.** Constatée à l'audit, corrigée le jour même. `checkStalwartAdmin`
+passait par `sessionSis`, qui résout les rôles chez Stalwart **puis** les
+filtre sur `rbac_ecrans` : une base SIS injoignable rendait `ok: false`,
+donc « pas admin ». Le conteneur `sis-db` arrêté fermait le tableau de bord
+de Bulwark à `sisadmin@`. Or le rôle `admin` est accordé dans l'annuaire, et
+l'annuaire seul en est l'autorité — la base SIS porte ce que le module
+*montre*, pas qui administre. La sonde appelle désormais
+`estAdminApplicatif` (`lib/sis/session.ts`), qui ne parle qu'à Stalwart. Le
+repli sur `password` existait, mais il n'était écrit nulle part : un couplage
+que personne n'avait décidé valait mieux constaté que découvert un soir de
+panne. La doctrine que la correction inscrit dans le code (rappelée par Sadik
+depuis le draft) : **`admin@mpstar.ma` administre Stalwart sur
+`mail.mpstar.ma` et rien n'y mène depuis `az.mpstar.ma` ; `sisadmin@` est
+l'admin applicatif sur le socle — Bulwark, SIS compris.** `admin@` sort par
+construction et non par exception : son rôle est le built-in `Admin`, la
+résolution ne rend que les `Custom`.
+
+**Contradiction (§ 4 / T4.2) — le RBAC d'écran perdait son action entre la
+table et la session.** `rbac_ecrans` est `(rôle × écran × action × accès)` ;
+`ecransPourRoles` agrégeait par écran et jetait l'action. Pour `superStaff`,
+`inscriptions/consulter=lecture` et `inscriptions/ecrire=ecriture`
+s'écrasaient en un seul `ecriture`. Le plan fait pourtant du garde d'écriture
+du lot 4 un lecteur de cette table (T4.2) : il n'aurait rien eu à
+interroger. Corrigé pendant que le module est un squelette et qu'aucune route
+n'écrit — la session rend `écran → action → accès`, et `accesA`/`peutEcrire`
+sont la seule lecture que les routes auront le droit de faire. Une ligne
+`aucun` n'ouvre rien et ne referme rien de ce qu'un autre rôle du cumul a
+ouvert.
+
+**Contradiction — aucune porte ne lançait les 297 fichiers de test.** Pas de
+script `test` dans `package.json` ; `bascule.sh` et le pre-commit ne tenaient
+que `typecheck` et `lint`. L'épreuve adaptée en T3.2 et celle du schéma (T2.4)
+ne défendaient donc plus rien. `npm test` existe, et la bascule le passe avant
+de construire (≈ 2 min — le pre-commit ne peut pas les porter à chaque
+commit). Ce qui a d'abord empêché d'ouvrir la porte : `health-route` échouait
+ici. **Ce n'est pas la mémoire de l'hôte**, contrairement à ce que le constat
+du 17 sept. supposait — c'est la fixture, qui fixe 4 Go de tas utilisé et
+laisse le dénominateur à V8, lequel dimensionne sa limite d'après la RAM de la
+machine : 90 % d'une limite de 4,4 Go ailleurs, 170 % des 2,35 Go d'ici, donc
+la mauvaise bande. La fixture se calcule depuis la limite constatée. La suite
+passe entière pour la première fois : 298 fichiers, 3846 épreuves.
+
+**Contradiction de conduite — deux agents ont écrit dans le dépôt en même
+temps.** Le 17 au soir, une session `opencode` (signant `big-pickle`) et une
+session Claude ont travaillé sur `/opt/azcpge` et sur la branche `main`
+pendant le même créneau, sans se voir : la seconde a audité un état que la
+première corrigeait, et un `git push` de l'une a emporté les commits de
+l'autre. Rien n'a été perdu — mais le reflog montre que la première pratique
+le `git reset --hard HEAD~1` pour reprendre un commit, ce qui aurait suffi.
+Un agent qui reprend ce chantier ne peut pas supposer que `HEAD` lui
+appartient : le vérifier avant de committer, et **un seul agent à la fois sur
+`main`**. La session `opencode` a été arrêtée le 18.
+
+**Chemin écarté — ajouter `npm test` au pre-commit.** Deux minutes à chaque
+commit, sur un dépôt dont la règle est « un commit par étape » : la porte
+serait contournée au `--no-verify` dès le deuxième jour. La bascule est le
+dernier point de passage avant qu'une image parte en ligne ; c'est là que la
+porte tient.
