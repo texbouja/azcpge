@@ -361,6 +361,55 @@ fait foi, croisée avec la doc du site.
   (`jmap-email-get`), l'instance et la source en camelCase
   (`jmapEmailGet`) — le rendu éditorial déjà constaté en T1.1.
 
+**Constat (recette T3.4, en ligne) — le lot 3 tient.** Avec des comptes
+jetables (créés puis détruits, secrets jamais consignés), sur le socle
+bascule (`az.mpstar.ma`, image du jour) :
+
+- jetable `eleve` → `{roles:["eleve"], ecrans:{fiche:"lecture"}}`, et
+  `stalwartAdmin: false` — pas de tableau de bord ;
+- jetable `tutor` **avec affectation posée en base SIS** →
+  `{roles:["tutor"], ecrans:{fiche:"lecture"}}` — la voie du métier
+  (`estTuteur`, liaison par l'adresse) vérifiée de bout en bout ;
+- jetable `user` nu → `{roles:[], ecrans:{}}` — refus par défaut, rail
+  caché ;
+- **`admin@mpstar.ma` → `{roles:[]}` et `stalwartAdmin: false`** —
+  l'ancienne sonde (`sysAccountQuery`) l'y laissait : la bascule de
+  méthode se voit, `admin@` sort du tableau de bord du webmail, comme
+  T1.4 l'annonçait. Sa session passe par le palier 1 (il porte
+  `sysAccountGet`), lit ses rôles, et n'y trouve que le built-in `Admin` ;
+- les pages `/fr/sis` et ses permaliens répondent 200, le rendu serveur
+  montre l'état de chargement — le reste est côté client.
+
+**Constat — `admin@` ne peut plus accorder le rôle `admin`.** La garde
+credential/permissions de Stalwart (`can_grant_permissions`) refuse de
+donner à un compte des permissions que la credential qui agit ne porte
+pas — et l'amputation de l'étalon `b` (T1.2) a retiré l'écriture
+temporelle à `admin@` (`e` + `b` amputé), que le rôle maison `admin`
+ré-active. L'octroi du rôle `admin` exige donc une credential qui porte
+déjà tout ce qu'il accorde : `sisadmin@` lui-même (le cumul est permis).
+Conséquence pour T4.4/T5.3 : les poussées de rôles se font par des
+credentials qui portent ce qu'elles accordent — `staff`/`superStaff`
+portent les leurs, c'est cohérent par construction.
+
+**Chemin écarté (T3.4c) — un jetable porteur du rôle `admin` pour la
+recette de l'onglet.** Refusé par la garde ci-dessus, au `create` comme à
+l'update (retenter ne servirait à rien). La détection reste prouvée par
+le test unitaire (`admin-auth-stalwart-access.test.ts`, palier 1 +
+rôle `admin`) ; la confirmation vivante attend la première connexion de
+`sisadmin@` — credentials de Sadik.
+
+**Constat — un test environnemental, hors lot.**
+`lib/__tests__/health-route.test.ts` échoue sur cette VM : le tas V8
+rend « very high: 170 % » quand le test attend « high ». Confirmé isolé,
+indépendant du lot (route health intacte) — la machine est à l'étroit,
+pas le code.
+
+**Réserve — la vérification téléphone (condition de livraison, AGENTS).**
+Sans navigateur ici : le squelette suit les patrons responsifs du socle
+(rail horizontal en bas sur téléphone, `min-w-0`, débordements maîtrisés)
+et l'API est vérifiée ; l'œil sur l'écran reste à poser — Sadik à la
+première ouverture, tous les écrans du lot 6 de toute façon (T6.2).
+
 
 
 
