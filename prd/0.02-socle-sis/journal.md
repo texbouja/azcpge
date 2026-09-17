@@ -307,6 +307,60 @@ La voie 1 garde sa réserve rédhibitoire : `recette@` et `recette-totp@`
 `roles: []` et perdraient le rail — la recette T3.4 échouerait. Question
 maintenue ouverte.
 
+**Réponse (vérification demandée par Sadik) — l'impasse se lève par la doc
+officielle : `GET /api/account`, et sans rien accorder.** Sadik a renvoyé à
+la doc officielle de la version posée ; la source publique v0.16.19 (AGPL)
+fait foi, croisée avec la doc du site.
+
+- **La source confirme l'impasse telle quelle** : `x:Account/get` exige
+  `sysAccountGet` par une table statique (`registry/schema/
+  properties_impl.rs`, `fn get_permission()` — `ObjectType::Account →
+  SysAccountGet`), sans aucune exception « soi » dans la chaîne
+  (`api/request.rs` → `api/auth.rs` → table) ; `Role` n'a pas de champ de
+  membres ; le filtre `OBJ_FILTER_ACCOUNT` ne retire qu'une propriété de la
+  réponse, il ne borne jamais les objets lisibles.
+- **La doc officielle fournit le whoami** : `GET /api/account` — page « API
+  Endpoints » et OpenAPI (`api/v1/openapi.yml`) du dépôt : *« Return the
+  authenticated account's effective permissions, server edition and
+  preferred locale »*, utilisé par la WebUI. Testé sur l'instance avec un
+  `eleve` nu : 219 permissions, **`sysRoleGet` présent, `sysAccountGet`
+  absent** — et les amputations T1.2 s'y lisent (`pop3Authenticate`,
+  `jmapCalendarEventCreate` absents). Authentifié en Basic, accessible à
+  tout compte, AGPL, aucune porte enterprise.
+- **Résolution de T3.1 retenue** (sans octroi, sans duplicata) :
+  1. `sysAccountGet` présent → `x:Account/get` (soi) → `Role/get` → rôles
+     exacts — couvre `staff`, `superStaff`, `admin`, `sisadmin@`, porteurs
+     par conception (§ 4) ;
+  2. sinon `sysRoleGet` présent → palier base, rôle maison : `tutor` si le
+     métier SIS le nomme (affectations à l'adresse du compte), sinon
+     `eleve` — écrans identiques pour les deux en 0.02, le nom ne sert
+     qu'aux traces et à la portée ;
+  3. sinon → `roles: []` (user nu, refus par défaut). `recette@` et
+     `recette-totp@` passent par la voie 2 : l'étalon `b` ne porte pas
+     `sysRoleGet`, le user nu tombe donc en 3, jamais en 2.
+  **Règle qui en découle** : tout rôle maison de palier base porte
+  `sysRoleGet` (vrai par conception § 4 — à tenir à la pose de
+  `staff`/`superStaff`, qui portent `sysAccountGet` et relèvent de la
+  voie 1).
+- **Chemin écarté — accorder `sysAccountGet` à `eleve`/`tutor`** : plus
+  nécessaire, la voie officielle suffit. L'analyse de coût reste ci-dessus
+  si un besoin apparaît.
+- **AGPL vérifié à la source** : les portes enterprise de v0.16.19 sont les
+  objets JMAP `MaskedEmail`/`ArchivedItem`/`Metric`/`Trace`
+  (`assert_enterprise_object`, `jmap/src/registry/mod.rs`) et les points
+  HTTP `/api/tracing`, `/api/metrics`, logo, export Prometheus, télémétrie,
+  quotas par locataire, limite de comptes sous licence, fonctions LLM. Rien
+  de ce que le chantier utilise — annuaire interne, comptes,
+  credentials/TOTP, rôles et permissions, JMAP de gestion, Basic,
+  protocoles utilisateur — n'est derrière une porte ; l'instance se déclare
+  `edition: "community"` (le champ existe pour ça). Deux permissions du
+  rôle `admin` § 4 (`sysTrace*`, `liveMetrics`) n'ouvrent rien sans
+  licence — inertes, comme les `sysMaskedEmail*`/`sysArchivedItem*` que
+  l'étalon `b` porte déjà pour le self-service : à laisser telles quelles.
+- Note de forme : la doc rend les permissions en kebab-case
+  (`jmap-email-get`), l'instance et la source en camelCase
+  (`jmapEmailGet`) — le rendu éditorial déjà constaté en T1.1.
+
 
 
 
