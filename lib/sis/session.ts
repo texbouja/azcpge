@@ -14,6 +14,7 @@
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 import { lireRolesDuCompte } from '@/lib/sis/roles';
 import { ecransPourRoles, rolesConnus, type EcransAutorises } from '@/lib/sis/rbac';
+import { logger } from '@/lib/logger';
 
 export interface SessionSis {
   ok: boolean;
@@ -54,5 +55,40 @@ export async function sessionSis(creds: StalwartCredentials): Promise<SessionSis
     return { ok: true, roles: maison, ecrans: await ecransPourRoles(maison) };
   } catch (error) {
     return { ok: false, cause: 'base', erreur: message(error) };
+  }
+}
+
+/**
+ * **Le compte courant est-il l'admin applicatif ?** — le rôle maison `admin`,
+ * porté par `sisadmin@mpstar.ma`.
+ *
+ * La réponse ne vient que de **Stalwart** : le rôle s'accorde dans l'annuaire,
+ * et l'annuaire seul en est l'autorité. La base SIS n'a pas voix ici — ce
+ * qu'elle porte, c'est ce que le module *montre* (le RBAC d'écran), pas qui
+ * administre. Les séparer tient une promesse simple : **une base SIS arrêtée
+ * éteint le module `sis`, elle ne ferme pas le tableau de bord de Bulwark.**
+ *
+ * La doctrine appliquée (draft 0.02, arbitrage de Sadik) :
+ *
+ * - **`sisadmin@mpstar.ma`** porte le rôle maison `admin` — l'admin
+ *   **applicatif**, sur `az.mpstar.ma` : le tableau de bord de Bulwark, et le
+ *   SIS avec lui ;
+ * - **`admin@mpstar.ma`** est l'admin de **Stalwart**, sur `mail.mpstar.ma`,
+ *   et **rien n'y mène depuis `az.mpstar.ma`**. Son rôle est le built-in
+ *   `Admin`, jamais un rôle maison : la résolution ne rend que les `Custom`,
+ *   il ne répond donc jamais vrai ici — la séparation est structurelle, pas
+ *   une liste d'exceptions.
+ *
+ * Elle ne jette pas, et un échec n'est jamais un admin : refus par défaut.
+ */
+export async function estAdminApplicatif(creds: StalwartCredentials): Promise<boolean> {
+  try {
+    return (await lireRolesDuCompte(creds)).includes('admin');
+  } catch (error) {
+    logger.warn('SIS : les rôles du compte sont illisibles, admin refusé', {
+      error: message(error)
+    });
+
+    return false;
   }
 }

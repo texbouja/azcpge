@@ -33,6 +33,8 @@ const state = {
   whoamiPermissions: ['sysAccountGet', 'sysRoleGet'],
   /** What `x:Role/get` returns - the house roles the account carries. */
   roleDescriptions: ['admin'],
+  /** Whether the SIS database answers at all - the probe must not care. */
+  sisDatabaseDown: false,
 };
 
 vi.mock('@/lib/admin/config-manager', () => ({
@@ -78,11 +80,17 @@ vi.mock('@/lib/stalwart/credentials', () => ({
   }),
 }));
 
-// The screen RBAC lives in the SIS database; its vocabulary is the house
-// role names. No database here - the fold is not what this file exercises.
+// The screen RBAC lives in the SIS database. The admin probe must never
+// reach it - `state.sisDatabaseDown` lets a test prove exactly that.
 vi.mock('@/lib/sis/rbac', () => ({
-  rolesConnus: async () => new Set(['admin', 'eleve', 'tutor', 'staff', 'superStaff']),
-  ecransPourRoles: async () => ({}),
+  rolesConnus: async () => {
+    if (state.sisDatabaseDown) throw new Error('sis-db unreachable');
+    return new Set(['admin', 'eleve', 'tutor', 'staff', 'superStaff']);
+  },
+  ecransPourRoles: async () => {
+    if (state.sisDatabaseDown) throw new Error('sis-db unreachable');
+    return {};
+  },
 }));
 
 // A Stalwart answering the SIS role resolution: the whoami, the session
@@ -151,6 +159,7 @@ describe('admin auth route - stalwartAdminAccess modes (#870)', () => {
     state.hasAdminSession = false;
     state.whoamiPermissions = ['sysAccountGet', 'sysRoleGet'];
     state.roleDescriptions = ['admin'];
+    state.sisDatabaseDown = false;
     vi.stubGlobal('fetch', fetchMock);
   });
 
@@ -186,6 +195,21 @@ describe('admin auth route - stalwartAdminAccess modes (#870)', () => {
 
       const { body } = await callGet();
       expect(body).toMatchObject({ stalwartAdmin: false, stalwartAutoLogin: false });
+    });
+
+    it('keeps the applicative administrator in when the SIS database is down', async () => {
+      // Two hosts, two administrators: `sisadmin@` administers the
+      // application here, on the socle, and its role comes from the
+      // directory alone. The SIS database holds what the module shows, not
+      // who administers - a stopped `sis-db` container switches the SIS
+      // module off, it does not lock the dashboard.
+      state.sisDatabaseDown = true;
+
+      const { body } = await callGet();
+      expect(body).toMatchObject({ stalwartAdmin: true, stalwartAutoLogin: true });
+
+      const login = await callPost({ stalwartAuth: true });
+      expect(login.status).toBe(200);
     });
 
     it('fails closed when Stalwart cannot be reached', async () => {
