@@ -155,6 +155,63 @@ draft**, validés avec le modèle précédent mais jamais consignés :
    `superStaff` — ses permissions Stalwart sont plus étendues que celles
    de tous les autres utilisateurs.
 
+**Constat à la pose (T1.2) — la référenciation du built-in dans les
+`roleIds` d'un rôle maison fonctionne.** `Role` posé avec
+`roleIds: {"b": true}` se lit « Extends Roles: User (id: b) » ; le snapshot
+le sérialise `#role-b`. Les ids courts (`b`, `c`, `d`, `e`) sont la monnaie
+de référence des rôles natifs.
+
+**Constat à la pose (T1.2) — la forme sérialisée des `Set` est un objet
+`{<id>: true}`, jamais un tableau.** Doc et plan montrent `[]`/vides ;
+le serveur veut `{"g": true}`. `update Authentication singleton --field
+'defaultUserRoleIds=["g"]'` est rejeté (« invalidPatch ») ; la voie qui
+passe est JMAP `x:Authentication/set` avec `{"g": true}`, relecture à
+l'appui. Même forme sur `CalendarEvent/set` : `calendarIds` en création
+prend `{"b": true}` (`["b"]` → « Invalid patch operation for
+calendarIds » — confirmé dans la source `crates/jmap/src/calendar_event/
+set.rs`, branche `patch_parent_ids`). Pour `Role.enabledPermissions`, les
+rôles maison posés par snapshot (`{"sysRoleGet": true}`) se relisent
+identiques.
+
+**Constat important (T1.2) — le built-in `e` (System Administrator) ne
+porte PAS la couche utilisateur.** Ses 452 permissions sont toutes de
+gestion (`sys*`, `action*`, `task*`, réglages, observabilité) ; zéro
+`jmap*` utilisateur, zéro `calendar*`/`dav*`/`imap*` de service. Un compte
+admin Stalwart est donc deux rôles cumulés — d'où `defaultAdminRoleIds
+= {e, b}`. Le rôle maison `admin` « le plus étendu de tous » doit porter
+l'étalon `b` en plus de la couche exploitation, sinon le webmail de
+`sisadmin@` est stérile (premier jet dérivé de `e` seul : `Calendar/get` →
+forbidden). Forme retenue du rôle `admin` : `roleIds: {"b"}` +
+`enabledPermissions` = exploitation (`e` amputé des interdits § 4 :
+`unlimited*`, `fetchAnyBlob`, `tenant-*`, `oAuthClient*`, `interactAi`,
+cluster/coordinateur, entreprise ; `impersonate` conservé, accord du
+17 sept.) + **ré-activation du bloc d'écriture temporelle** (les 15
+identifiants : `jmapCalendarCreate/Update/Destroy`,
+`jmapCalendarEventCreate/Update/Destroy/Copy`,
+`davCalMkCol/Delete/Put/PropPatch/Copy/Move/Lock/Acl`). C'est la raison
+d'avoir amputé `b` par retrait de liste et jamais par
+`disabledPermissions` : `admin` ré-active par `enabledPermissions`.
+
+**Épreuves du temps — exécutées (T1.3).** Négatives : compte jetable
+`epreuve-temps@` portant le rôle `eleve` (créé puis détruit) —
+`Calendar/get` → permis (consultation), `Calendar/set` create →
+`forbidden`, `CalendarEvent/set` create → `forbidden`. Positives :
+`sisadmin@` (rôle `admin`) — `Calendar/set` create, `CalendarEvent/set`
+create/update/destroy → permis. **`recette@` (eleve) et `recette-totp@`
+(tutor) portent désormais leurs rôles** (mis à jour, relus) ; les mêmes
+épreuves sur ces comptes attendent leurs credentials, non détenus ici
+(générés par Sadik). `defaultUserRoleIds` = `eleve` — tout compte nouveau
+naît élève, refus par défaut.
+
+**Contradiction — la fenêtre T1.4 annonce « admin@ seul » mais le rôle
+`admin` porte `sysAccountQuery`.** T1.3/T1.4 écrivent qu'avant T3.2
+l'onglet admin du webmail reste à `admin@` « et à personne d'autre »,
+tandis que § 2/§ 4 donnent `sysAccountQuery` au rôle `admin`. L'ancienne
+sonde (`checkStalwartAdmin`, `x:Account/query`) verra donc `sisadmin@`
+dès la pose du rôle. Sans gravité — c'est le destinataire légitime de
+l'onglet — la bascule T3.2 est la fermeture propre de la fenêtre. Consigné
+pour lever l'ambiguïté du plan.
+
 
 
 
