@@ -159,8 +159,10 @@ temps une migration de base et un déploiement. Un build long se lance en tmux
 ## L'utilisateur deploy
 
 La construction et le déploiement Docker passent par **`deploy`**, membre du
-groupe `docker` — l'utilisateur courant n'en fait pas partie, et **aucune tâche
-ne passe par un `sudo` vers `root`** : ni installation (`deb`, `pip`, `apt`,
+groupe `docker`. **`ubuntu` n'en fait pas partie** : toute commande `docker` —
+`ps`, `logs`, `exec`, `inspect`, build, compose — se conduit par
+`sudo -u deploy -- docker …`, jamais en direct, et **aucune tâche ne passe par
+un `sudo` vers `root`** : ni installation (`deb`, `pip`, `apt`,
 npm global), ni pose système (nginx, certificats, groupes, droits de fichiers),
 ni reprise des fichiers d'un dépôt. Ce qui exige `root` se demande à Sadik, qui
 l'exécute ; l'agent prépare les commandes exactes et le contenu.
