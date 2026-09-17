@@ -1,0 +1,139 @@
+/**
+ * Les personnes, les classes, et ce qui les relie une année durant.
+ *
+ * **La personne est durable, l'inscription est annuelle.** Le compte suit
+ * l'élève d'un bout à l'autre de son passage ; c'est l'inscription qui porte la
+ * classe et l'année. Changer de classe crée une inscription, ne modifie pas une
+ * personne — et c'est ce qui fait que les anciens ne coûtent rien.
+ */
+import { sql } from 'drizzle-orm';
+import { index, integer, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core';
+import { instant } from './colonnes';
+
+/**
+ * Une personne, et **ses deux adresses, dont une seule est l'identité**.
+ *
+ * `email` porte l'adresse du centre — `nom.prenom@mpstar.ma` — et c'est elle
+ * qui dit qui l'on est : la liaison avec le compte Stalwart se fait par elle,
+ * constatée (`x:Account/query` par `name`), jamais en recopiant un identifiant.
+ *
+ * `mailSecondaire` est l'adresse que la personne a fournie. **Ce n'est pas une
+ * identité, c'est un canal** — celui par lequel part l'invitation, et qui ne
+ * sert plus une fois la personne entrée.
+ *
+ * Une personne **sans** adresse secondaire existe — un professeur peut n'en
+ * fournir aucune. Elle ne peut pas être invitée, et c'est une exception à
+ * consigner, pas un défaut à corriger : d'où une colonne qui admet le vide.
+ */
+export const personnes = pgTable(
+  'personnes',
+  {
+    id: text('id').primaryKey(),
+    /** L'adresse du centre. L'identité, et la clé de liaison. */
+    email: text('email').notNull(),
+    /** Le canal d'invitation, et rien d'autre. Peut manquer. */
+    mailSecondaire: text('mail_secondaire'),
+    prenom: text('prenom').notNull(),
+    nom: text('nom').notNull(),
+    /** `candidat` | `eleve` | `ancien`. */
+    statut: text('statut').notNull().default('candidat'),
+    /**
+     * **L'état d'invitation est une colonne, pas une déduction.** Sans elle,
+     * dans trois mois, personne ne distingue « pas encore invitée » de
+     * « invitation perdue ».
+     */
+    etatInvitation: text('etat_invitation').notNull().default('jamaisInvitee'),
+    inviteeLe: instant('invitee_le'),
+    entreeLe: instant('entree_le'),
+    creeLe: instant('cree_le')
+      .notNull()
+      .default(sql`now()`)
+  },
+  (table) => [
+    uniqueIndex('personnes_email').on(table.email),
+    index('personnes_statut').on(table.statut)
+  ]
+);
+
+export const classes = pgTable(
+  'classes',
+  {
+    id: text('id').primaryKey(),
+    /** `MPSI 1`, `MP*` — tel que le centre le nomme. */
+    nom: text('nom').notNull(),
+    /** Un **niveau**, pas une filière : la liste vit dans la configuration du centre. */
+    niveau: text('niveau').notNull(),
+    anneeDeCycle: integer('annee_de_cycle').notNull(),
+    annee: text('annee').notNull()
+  },
+  (table) => [uniqueIndex('classes_annee_nom').on(table.annee, table.nom)]
+);
+
+/**
+ * Une inscription : une personne, une année, une classe.
+ *
+ * `rangConcours` ne vaut qu'en deuxième année — `3/2`, `5/2`, `7/2`. Et **jamais
+ * *redoublement*** : le mot nomme un échec là où il s'agit le plus souvent d'un
+ * choix de présentation. Il n'est ni dans cette colonne, ni dans son nom.
+ */
+export const inscriptions = pgTable(
+  'inscriptions',
+  {
+    id: text('id').primaryKey(),
+    personneId: text('personne_id')
+      .notNull()
+      .references(() => personnes.id),
+    classeId: text('classe_id')
+      .notNull()
+      .references(() => classes.id),
+    annee: text('annee').notNull(),
+    anneeDeCycle: integer('annee_de_cycle').notNull(),
+    rangConcours: text('rang_concours'),
+    /**
+     * `G1` | `G2` — le groupe de travaux pratiques.
+     *
+     * La règle du centre : dans la liste d'une classe, les rangs impairs vont en
+     * `G1`, les pairs en `G2`. **Elle est stockée, et surtout pas recalculée à
+     * la lecture** — inscrire quelqu'un dont le nom commence par A décale tous
+     * les rangs suivants et inverse le groupe de la moitié de la classe, en
+     * silence, au milieu de l'année.
+     */
+    groupeTp: text('groupe_tp')
+  },
+  (table) => [
+    uniqueIndex('inscriptions_personne_annee').on(table.personneId, table.annee),
+    index('inscriptions_classe').on(table.classeId, table.annee)
+  ]
+);
+
+/**
+ * Ce qu'un professeur a en charge : une classe, une matière, une année.
+ *
+ * **C'est cette table qui donne sa portée à un `tutor`**, et c'est pourquoi elle
+ * ne peut pas venir de l'annuaire. Stalwart sait qu'une personne est `tutor`, il
+ * ignore qu'elle enseigne les mathématiques en MP2 — et une portée qui vivrait
+ * dans un jeton serait une portée que le SIS ne peut plus corriger.
+ */
+export const affectations = pgTable(
+  'affectations',
+  {
+    id: text('id').primaryKey(),
+    personneId: text('personne_id')
+      .notNull()
+      .references(() => personnes.id),
+    classeId: text('classe_id')
+      .notNull()
+      .references(() => classes.id),
+    matiere: text('matiere').notNull(),
+    annee: text('annee').notNull()
+  },
+  (table) => [
+    uniqueIndex('affectations_unique').on(
+      table.personneId,
+      table.classeId,
+      table.matiere,
+      table.annee
+    ),
+    index('affectations_personne').on(table.personneId, table.annee)
+  ]
+);

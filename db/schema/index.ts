@@ -1,0 +1,11 @@
+/**
+ * Le schéma de la base SIS, en TypeScript — pour que les routes la lisent et
+ * l'écrivent typé. Les migrations, elles, s'écrivent à la main dans
+ * `db/migrations/` ; ce fichier ne les engendre pas.
+ */
+export * from './colonnes';
+export * from './personnes';
+export * from './attributs';
+export * from './rbac';
+export * from './scolarite';
+export * from './traces';
