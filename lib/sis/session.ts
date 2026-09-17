@@ -13,13 +13,13 @@
  */
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 import { lireRolesDuCompte } from '@/lib/sis/roles';
-import { ecransPourRoles, rolesConnus, type AccesEcran } from '@/lib/sis/rbac';
+import { ecransPourRoles, rolesConnus, type EcransAutorises } from '@/lib/sis/rbac';
 
 export interface SessionSis {
   ok: boolean;
   /** `roles` et `ecrans` ne portent que quand `ok` vaut vrai. */
   roles?: string[];
-  ecrans?: Record<string, AccesEcran>;
+  ecrans?: EcransAutorises;
   /** `stalwart` — le whoami ou l'annuaire n'a pas répondu ; `base` — la base SIS. */
   cause?: 'stalwart' | 'base';
   erreur?: string;

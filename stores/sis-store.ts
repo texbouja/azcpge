@@ -14,9 +14,17 @@ import { getActiveAccountSlotHeaders } from '@/lib/auth/active-account-slot';
 
 export type AccesEcran = 'lecture' | 'ecriture';
 
+/**
+ * Écran → action → accès, la forme rendue par `GET /api/sis/session`. Le
+ * navigateur garde les actions telles quelles : il s'en sert pour montrer ou
+ * cacher un bouton, jamais pour autoriser — les routes d'écriture revérifient
+ * seules (lot 4).
+ */
+export type EcransAutorises = Record<string, Record<string, AccesEcran>>;
+
 export interface SessionSis {
   roles: string[];
-  ecrans: Record<string, AccesEcran>;
+  ecrans: EcransAutorises;
 }
 
 interface SisState {

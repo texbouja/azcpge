@@ -66,8 +66,12 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
     charger();
   }, [charger]);
 
+  // Un écran se montre dès qu'une de ses actions est permise. La carte porte
+  // le détail (écran → action → accès) : le module s'en sert pour ouvrir un
+  // écran, et le lot 4 s'en servira pour tenir un bouton d'écriture.
   const visibles = useMemo(
-    () => ECRANS.filter((ecran) => !!session?.ecrans[ecran.id]),
+    () =>
+      ECRANS.filter((ecran) => Object.keys(session?.ecrans[ecran.id] ?? {}).length > 0),
     [session]
   );
 
