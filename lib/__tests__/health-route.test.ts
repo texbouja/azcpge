@@ -1,3 +1,4 @@
+import v8 from 'node:v8';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const loggerError = vi.fn();
@@ -45,10 +46,20 @@ describe('health route', () => {
   });
 
   it('returns degraded diagnostics in detailed mode without failing the probe', async () => {
+    // The route divides heapUsed by V8's real heap_size_limit, which the
+    // machine picks from its RAM - so absolute byte fixtures land in a
+    // different warning band on every host (4 GB used is 90% of a 4.4 GB
+    // limit, but 170% of the 2.35 GB a smaller box hands out, which is the
+    // "very high" band). Size the fixture from the limit itself and the
+    // band is the same everywhere.
+    const heapSizeLimit = v8.getHeapStatistics().heap_size_limit;
+    const heapUsed = Math.round(heapSizeLimit * 0.9);
+    const heapTotal = Math.round(heapSizeLimit * 0.92);
+
     vi.spyOn(process, 'memoryUsage').mockReturnValue({
       rss: 120_000_000,
-      heapTotal: 4_100_000_000,
-      heapUsed: 4_000_000_000,
+      heapTotal,
+      heapUsed,
       external: 8_000_000,
       arrayBuffers: 1_000_000,
     });
@@ -61,8 +72,8 @@ describe('health route', () => {
     expect(response.status).toBe(200);
     expect(payload.status).toBe('degraded');
     expect(payload.memory).toMatchObject({
-      heapUsed: 4_000_000_000,
-      heapTotal: 4_100_000_000,
+      heapUsed,
+      heapTotal,
       rss: 120_000_000,
       external: 8_000_000,
     });

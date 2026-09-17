@@ -2,7 +2,7 @@
 # Bascule dev → en ligne d'un changement du socle azcpge.
 #
 # La règle d'or : un changement dev arrive en ligne par UNE commande.
-# Pipeline : gates locales → build (ancienne image = azcpge:prev) → bascule →
+# Pipeline : gates locales (typecheck, lint, tests) → build (ancienne image = azcpge:prev) → bascule →
 #            santé → rollback automatique en cas d'échec.
 #
 #   scripts/bascule.sh preflight   uniquement les vérifications locales
@@ -57,9 +57,14 @@ build_args_env() {
 }
 
 verif_local() {
-  echo "— gates locales (typecheck, lint)"
+  echo "— gates locales (typecheck, lint, tests)"
   npm run typecheck
   npm run lint
+  # Les tests passent ici, et nulle part ailleurs : le pre-commit ne peut pas
+  # les porter (297 fichiers à chaque commit), et rien d'autre ne s'exécute
+  # avant qu'une image parte en ligne. Une suite qu'aucune porte ne lance
+  # n'est pas une suite, c'est une archive.
+  npm test
   echo "— env de déploiement présent ?"
   test -f "$ENV_FILE" || {
     echo "Il manque $ENV_FILE (jamais commité). Copier .env.example puis le régler." >&2
