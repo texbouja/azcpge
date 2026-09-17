@@ -212,6 +212,20 @@ dès la pose du rôle. Sans gravité — c'est le destinataire légitime de
 l'onglet — la bascule T3.2 est la fermeture propre de la fenêtre. Consigné
 pour lever l'ambiguïté du plan.
 
+**Chemin écarté (même session) — recopier `/opt/cpge`.** Sadik le pose
+fermement : le dépôt abandonné est une impasse due aux choix de son début,
+et tout recours fréquent est un risque de contamination. Règle de travail
+actée : `/opt/cpge` ne sert que de **matériau lu**, et seulement aux points
+que le plan nomme exprès — la mécanique de migration (étape nommée, verrou
+d'avis, sauvegarde d'abord), les colonnes d'heure murale, la trace en ajout
+seul, la reprise des **données** du dump (T5.2, qui appartiennent au
+centre). Rien d'autre n'entre. Chaque élément repris se pèse contre
+FOUNDATIONS et le plan, FOUNDATIONS gagnant en cas de conflit, consigné
+ici. Conséquence immédiate : le schéma `0001-le-socle-sis` (T2.3) s'écrit
+depuis le plan et FOUNDATIONS seuls — le fichier cpge ne sert que de modèle
+de forme SQL. `sub` (le courtier), `bareme` recopié, le temporel et les
+trois matrices RBAC cpge n'y entrent pas.
+
 
 
 
