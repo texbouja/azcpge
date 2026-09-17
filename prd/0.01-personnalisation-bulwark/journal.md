@@ -58,3 +58,23 @@ disparaît avec la charge réseau qu'il supposait.
 `email-content pre/code`). Décision du plan : le lecteur affiche la police
 de l'expéditeur, pas la nôtre. Éditeur (`.tiptap pre/code`) et `body` passent
 sur Fira ; le rendu des reçus ne bouge pas.
+
+## 2026-09-16 (clôture lot 1)
+
+**Chemin écarté** — établir les délimiteurs LaTeX naturels à la frappe dans
+l'éditeur. `@tiptap/extension-mathematics` n'a de règles de saisie que pour
+`$$…$$` (inline) et `$$$…$$$` (bloc) ; `$…$`, `\(…\)`, `\[…\]` tapés restent
+du texte brut, et `$$…$$` n'est pas le délimiteur qu'un rédacteur copie de
+LaTeX. Des règles maison (`InputRule` par-dessus la configuration de
+l'extension) étaient possibles, mais écartées : la voie de saisie est le
+bouton `Σ` (insertion inline/sur sa ligne, aperçu live) ; l'utilisateur s'en
+contente. Recette sous condition : les nœuds posés par `Σ` sont
+l'implémentation de référence, pas les motifs de frappe.
+
+**Question (en attente)** — le lecteur n'affiche pas le math d'un reçu
+malgré `renderMathInEmailHtml` couvert par tests (délimiteurs `$…$`,
+`$$…$$`, `\(…\)`, `\[…\]` convertis). Le transform est bien branché dans
+`email-viewer.tsx` (srcDoc + CSS conditionnel). À quel contenu réel
+(`effectiveEmailContent.html`, cas plain-text dans un `<pre>` sauté,
+chemin de lecture hors viewer) correspondait le constat ? À reprendre quand
+le thème se rouvre.
