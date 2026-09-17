@@ -226,6 +226,45 @@ depuis le plan et FOUNDATIONS seuls — le fichier cpge ne sert que de modèle
 de forme SQL. `sub` (le courtier), `bareme` recopié, le temporel et les
 trois matrices RBAC cpge n'y entrent pas.
 
+**Contradiction (T3.1) — `x:Account/get` (soi) est refusé à un `eleve`.** Le
+plan fait résoudre les rôles par `x:Account/get` (soi) → `roles` → `Role/get`.
+Constaté sur l'instance v0.16.19, avec un compte jetable portant `eleve` (créé
+puis détruit, secret jamais consigné) :
+
+- `x:Account/get` (même avec `ids: ["self"]`) → **`forbidden`** — le rôle
+  `eleve` ne porte que `sysRoleGet`, pas `sysAccountGet` ;
+- `x:Role/get g` → **permis** (le `sysRoleGet` du plan suffit, et rend bien
+  `description`, `roleIds`, `enabledPermissions`) ;
+- `x:Account/query` → `forbidden` ; `x:Role/query` → `forbidden` ;
+- `Principal/get` (`urn:ietf:params:jmap:principals`) → permis, mais ne rend
+  que `id`/`type`/`name`/`description`/`email` — **jamais les rôles** ;
+- `x:AccountSettings/get` → `description`/`locale`/`timeZone`, pas les rôles.
+
+Vérifié aussi que `sysAccountGet` **n'est pas limité à soi** : un rôle jetable
+le portant lit un **autre** compte (`roles`, `name`, `description`). Donner
+`sysAccountGet` aux rôles maison ouvrirait donc la lecture de tout compte par
+identifiant — identifiants courts et énumérables (`b`, `g`, `h0`…), contraire
+à la moindre autorité. Aucune voie « soi-même » n'existe en v0.16.19. La
+résolution des rôles de T3.1 est **bloquée** en attente d'un arbitrage de Sadik
+(voir la Question ci-dessous).
+
+**Question (en attente) — comment le socle apprend-il le rôle du compte
+courant, sans donner `sysAccountGet` ?** Trois voies se dessinent ; la
+recommandation de l'agent est la première.
+
+1. **Dériver le rôle du métier SIS** (recommandé) : `personnes.statut`
+   (`candidat|eleve|ancien`) + `inscriptions` + `affectations` (enseignant) +
+   une fonction de scolarité/direction à poser en base SIS. Le socle calcule
+   ses `ecrans` depuis le métier, Stalwart reste seule autorité des
+   **permissions**. Alignement par le nom du rôle, comme FOUNDATIONS déc. 7.
+   Réserve : les comptes non-personnes (`sisadmin@`, `recette@`) n'ont pas de
+   ligne « personne » — il faut une règle pour eux.
+2. **Accorder `sysAccountGet` aux rôles maison** : le plan fonctionne tel
+   quel, mais tout porteur de rôle lit tout compte (annuaire exposé).
+3. **Copier le rôle poussé en base SIS** (à la poussée T4.4 et à la reprise
+   T5.3) : le socle lit ce qu'il a poussé ; c'est un duplicata de l'annuaire,
+   que le § 3 interdit (« la base SIS ne porte jamais un duplicata »).
+
 
 
 
