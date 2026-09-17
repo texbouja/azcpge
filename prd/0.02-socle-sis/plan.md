@@ -27,8 +27,14 @@ contraire (détail en `permissions-stalwart.md`, annexe) :
 1. les **rôles Stalwart maison** (`eleve`, `tutor`, `staff`, `superStaff`,
    `admin`), posés sur l'instance, portant les noms des rôles du SIS — et
    l'**amputation du natif `user`**, l'étalon : l'écriture temporelle et
-   POP3 en sont retirées (les élèves et professeurs consultent le temps,
-   ils ne l'écrivent pas ; `staff`/`superStaff` la ré-activent — § 4) ;
+   POP3 en sont retirées. Le portage des rôles **n'est pas cosmétique** :
+   c'est lui qui fait de SIS un **client JMAP privilégié du contenu
+   Stalwart**, au même titre et suivant les patterns de Bulwark — et ça
+   simplifie la logique cpgesis (§ 3). L'emploi du temps est **inaltérable
+   aux élèves et professeurs** : ils consultent, dans SIS comme dans
+   leurs calendriers Bulwark personnels ; les événements poussés ne se
+   révoquent que par leurs créateurs — `staff`, `superStaff`, `sisadmin`
+   (§ 4) ;
 2. la **base SIS PostgreSQL** (conteneur propre, hors bascule du socle) :
    personnes, classes, inscriptions, affectations, attributs métier, RBAC
    d'écran, traces, paramètres (fuseau du centre) ;
@@ -42,11 +48,14 @@ contraire (détail en `permissions-stalwart.md`, annexe) :
    (229 personnes, 194 inscriptions, 9 classes, 69 affectations), avec la
    bascule des rôles des ~245 comptes hérités ;
 6. la **séparation de l'administration** : `admin@mpstar.ma` reste le
-   compte natif Stalwart (rôle Admin built-in conservé — la main machine du
-   serveur de courrier) ; l'admin **applicatif** est un compte ordinaire
-   nouveau, `sisadmin@mpstar.ma`, porteur du rôle maison `admin` — c'est
-   lui que le webmail reconnaît (arbitrage Sadik du 17 sept. : SIS est le
-   nouveau venu).
+   compte natif Stalwart (rôle Admin built-in conservé — la main machine
+   du serveur de courrier) et **le seul à accéder au dashboard Stalwart**,
+   sur `mail.mpstar.ma` — rien n'y mène depuis `az.mpstar.ma`. L'admin
+   **applicatif** est un compte ordinaire nouveau, `sisadmin@mpstar.ma`,
+   porteur du rôle maison `admin` : **tous les droits sur l'applicatif**,
+   même ceux déniés à `superStaff` — des permissions Stalwart plus
+   étendues que celles de tous les autres utilisateurs (arbitrage Sadik du
+   17 sept. : SIS est le nouveau venu, l'applicatif a son admin).
 
 **On ne fait pas** — et pourquoi :
 
@@ -75,7 +84,7 @@ Trois dépôts, jamais confondus :
 | Dépôt | Porte | Ne porte jamais |
 | --- | --- | --- |
 | **Stalwart** (annuaire interne, RocksDB) | comptes, credentials (mot de passe, TOTP), rôles et leurs permissions, groupes (les classes), aliases, `description` (nom d'affichage) | le métier scolaire, les attributs métier, le fuseau du centre |
-| **Base SIS** (PostgreSQL, conteneur propre) | personnes, classes, inscriptions, affectations, attributs métier, RBAC d'écran, ACL/portée métier, traces (ajout seul), paramètres (fuseau) | des comptes, des mots de passe, un duplicata de l'annuaire |
+| **Base SIS** (PostgreSQL, conteneur propre) | personnes, classes, inscriptions, affectations, attributs métier, RBAC d'écran, ACL/portée métier, **l'intention** (l'état que la scolarité veut voir — le temporel prévu, poussé par geste), traces (ajout seul), paramètres (fuseau) | des comptes, des mots de passe, un duplicata de l'annuaire |
 | **Le socle** (fork) | le code, la config webmail (`config.json`/`policy.json`), l'i18n | une table d'utilisateurs, des données métier |
 
 **Le lien** entre personne SIS et compte Stalwart : **l'adresse du centre**
@@ -89,7 +98,18 @@ la description sert de libellé ; le socle résout `roles` → `Custom{roleIds}`
 → `Role/get` → `description`, et obtient le nom de convention. Deux plans de
 droits alignés par ce nom, jamais l'un recopiant l'autre (FOUNDATIONS, déc. 7) :
 ce que le compte peut **dans Stalwart** = permissions du rôle ; ce que
-l'application **monte à l'écran** = RBAC d'écran en base SIS.
+l'application **montre à l'écran** = RBAC d'écran en base SIS.
+
+**SIS est un client JMAP du contenu Stalwart** — au même titre, et en
+suivant les patterns, de Bulwark : les routes serveur du socle parlent à
+Stalwart avec les credentials de **qui agit** (le pass-through et le
+contexte chiffré du fork, aucun compte de service), le même client JMAP,
+les mêmes méthodes. Le portage des rôles par Stalwart n'est pas
+cosmétique : c'est lui qui donne à SIS l'**accès privilégié** au contenu
+(`staff`/`superStaff` portent l'écriture temporelle, `admin` porte tout
+l'applicatif) — et c'est ça qui **simplifie la logique cpgesis** : la
+diffusion des calendriers n'est plus un workflow à part avec son compte
+publieur, c'est le même canal que le module calendrier de Bulwark.
 
 ## 4. Les rôles Stalwart — contenu arbitré
 
@@ -122,7 +142,7 @@ aucun usage aujourd'hui, le calendrier n'est pas en service.
 | `tutor` | `eleve` | — | — | le professeur : la différence est une **portée SIS** (ses classes, ses matières), pas une capacité serveur |
 | `staff` | natif amputé | **le bloc d'écriture temporelle** (la poussée « Synchroniser » des écrans EDT/Agenda se fait avec ces droits) | `sysAccountGet/Query`, `sysDomainGet/Query`, `sysRoleGet/Query` | la scolarité **lit** l'annuaire, écrit la scolarité quotidienne |
 | `superStaff` | `staff` | — | `sysAccountCreate/Update/Destroy`, `sysAccountPasswordGet/Update` (invitation, TOTP) | la direction écrit personnes et inscriptions |
-| `admin` | — (énuméré, sans écriture temporelle — pas son métier ; 0.03 ajustera si le modèle de propriété des calendriers l'exige) | — | réglages (singletons `sys*Get/Update`), observabilité (`sysLog*`, `sysTrace*`, `liveMetrics`…), files et actions MTA (`sysQueuedMessage*`, `action*`), `task*` de maintenance, TLS/DNS/DKIM/ACME, `sysDomain*`, `sysRole*` **complet** (la mécanique des rôles) | l'exploitation technique : les machines, aucun acte pédagogique |
+| `admin` (porté par `sisadmin@`) | — (**énuméré, le plus étendu de tous**) | — (tout est énuméré) | **annuaire complet**, égal et au-delà de `superStaff` : `sysAccountGet/Query/Create/Update/Destroy`, `sysAccountPasswordGet/Update`, `sysDomainGet/Query` ; **écriture temporelle** (révoquer les événements poussés) ; réglages (singletons `sys*Get/Update`), observabilité (`sysLog*`, `sysTrace*`, `liveMetrics`…), files et actions MTA (`sysQueuedMessage*`, `action*`), `task*` de maintenance, TLS/DNS/DKIM/ACME, `sysRole*` **complet** (la mécanique des rôles), `impersonate` | tous les droits sur l'applicatif, même ceux déniés à `superStaff` ; aucun acte pédagogique |
 
 Règles transverses :
 
@@ -135,6 +155,14 @@ Règles transverses :
   jamais de rôle (FOUNDATIONS) ; pour les **calendriers**, l'écriture
   entière — ACL comprises — est retirée aux élèves et professeurs : ils
   consultent, le temps du centre vient du SIS ;
+- **les événements poussés ne se révoquent que par leurs créateurs** —
+  `staff`, `superStaff` et `sisadmin` : les rôles `eleve`/`tutor` en sont
+  incapables par construction (l'étalon amputé), et l'écran SIS de l'élève
+  est en lecture seule ;
+- **le dashboard Stalwart** (WebUI `/admin` de Stalwart, servie sur
+  `mail.mpstar.ma`) est la surface d'`admin@` seul — **rien n'y mène
+  depuis `az.mpstar.ma`** ; l'administration applicative vit sur le socle
+  (`sisadmin@`) et par le CLI ;
 - `defaultUserRoleIds` (singleton `Authentication`) passe à `eleve` — tout
   nouveau compte est élève par défaut, refus par défaut ;
 - le cumul est permis (un compte peut porter plusieurs rôles) ; le RBAC
@@ -226,7 +254,9 @@ stalwart-cli query Account --fields name,description,roles --json   # état des 
 2. **Créer les rôles maison** (`stalwart-cli create Role`, description = le
    nom exact du rôle) : `eleve` = `roleIds: ["b"]` + `enabledPermissions:
    ["sysRoleGet"]` ; `tutor` = même contenu que `eleve` ; `admin` = le
-   contenu énuméré § 4 (+ `impersonate`, accordé). **Piège connu** : la
+   contenu énuméré § 4 — **le plus étendu de tous** : annuaire complet,
+   écriture temporelle (révocation des événements poussés), exploitation
+   complète, `impersonate` (accordé). **Piège connu** : la
    sérialisation exacte des `Set` (la doc les montre vides `{}`) se
    constate en posant et relisant — la relecture `get Role <id>` est le
    juge. Pas encore `staff`/`superStaff` (piège de la sonde — § 5).
@@ -253,9 +283,9 @@ reprise (T5.3).
 `eleve`/`tutor` : créer un événement de calendrier en JMAP
 (`jmapCalendarEventCreate`) → refusé ; en modifier un (`Update`) → refusé ;
 en CalDAV (`PUT`/`PROPPATCH`) → refusé ; lire l'agenda (consultation,
-export ICS, `FreeBusyQuery`) → permis. Le compte `sisadmin@` (rôle `admin`
-énuméré) est aussi sans écriture temporelle — c'est attendu (pas son
-métier ; 0.03 ajustera si le modèle de propriété des calendriers l'exige).
+export ICS, `FreeBusyQuery`) → permis. `sisadmin@`, au contraire, **crée
+et modifie** un événement de son propre calendrier → permis : le rôle
+`admin` porte l'écriture temporelle — il peut révoquer ce que SIS pousse.
 
 **T1.4 — Fenêtre de transition de l'admin Bulwark.** Jusqu'au déploiement
 de T3.2, l'onglet admin du webmail reste accessible à `admin@mpstar.ma`
@@ -308,8 +338,10 @@ cpgesis + les nouveautés du revirement :
   métier, servis par le SIS seul (arbitrage du 17 sept.) ;
 - **`rbac_ecrans`** (rôle × écran/action × `aucun|lecture|ecriture`) — le
   RBAC d'écran FOUNDATIONS ; seed du périmètre 0.02 : `inscriptions`
-  (staff lecture, superStaff écriture), `fiche` (chacun soi ; staff/superStaff
-  tout), `import` (superStaff seul), `exploitation` (admin) ;
+  (staff lecture, superStaff écriture), `fiche` (chacun soi ;
+  staff/superStaff tout), `import` (superStaff seul) — et **`admin` en
+  lecture/écriture sur tout** (tous les droits sur l'applicatif,
+  jusque dans le RBAC d'écran) ;
 - `traces` (ajout seul — trigger qui rejette UPDATE/DELETE, repris de cpge
   `0001-le-socle.sql` fin de fichier) ;
 - `parametres` (clé plate ; `fuseau` = `Africa/Casablanca`) ;
@@ -361,8 +393,8 @@ téléphone (AGENTS) avant de dire livré.
 (vérifier les scripts dans `package.json`), bascule en tmux sous `deploy`,
 recette en ligne : `recette@` (eleve) voit le rail sis et Ma fiche ;
 `recette-totp@` (tutor) pareil ; aucun onglet admin du webmail pour eux ;
-le compte de Sadik (`admin`) voit l'onglet admin du webmail par la nouvelle
-détection.
+`sisadmin@` voit l'onglet admin du webmail par la nouvelle détection (le
+compte de Sadik reste `tutor` — il vient avec la reprise, T5.3).
 
 ### Lot 4 — l'annuaire administré
 
@@ -493,14 +525,18 @@ bloc de fin `Chantier: 0.02` / `Lot: n — nom` / `Reste: …` /
 
 Rien de bloquant ne reste à trancher — les Questions du chantier sont
 closes (journal, 17 sept.) : l'administration se sépare (`admin@` natif
-conservé, `sisadmin@` applicatif), `impersonate` accordé au rôle `admin`
-(usage tracé), le `diffuseur` attend 0.03, et le **workflow des
-calendriers change complètement** — la poussée vient des écrans EDT/Agenda
-de SIS par `staff`/`superStaff` (bouton « Synchroniser »), élèves et
-professeurs consultent en lecture seule (§ 8). Restent des **constats à
-faire à la pose** (T1.2) : la référenciation du built-in `b` dans les
-`roleIds` d'un rôle maison, la forme sérialisée des `Set`, et la
-résolution `Role/get` par un compte ordinaire (`sysRoleGet` suffit-il ?).
+conservé, seul sur le dashboard `mail.mpstar.ma` ; `sisadmin@` applicatif,
+le plus étendu), `impersonate` accordé au rôle `admin` (usage tracé), le
+`diffuseur` attend 0.03, et le **workflow des calendriers change
+complètement** — la poussée vient des écrans EDT/Agenda de SIS par
+`staff`/`superStaff` (bouton « Synchroniser »), élèves et professeurs
+consultent en lecture seule, les événements poussés ne se révoquent que
+par leurs créateurs (§ 8). Restent des **constats à faire à la pose**
+(T1.2) : la référenciation du built-in `b` dans les `roleIds` d'un rôle
+maison, la forme sérialisée des `Set`, la résolution `Role/get` par un
+compte ordinaire (`sysRoleGet` suffit-il ?), et — à titre d'information
+seulement, la règle étant que personne n'y va — ce que la WebUI Stalwart
+de `mail.mpstar.ma` montrerait à `sisadmin@` s'il s'y rendait.
 
 ## 8. La descendance
 
@@ -509,18 +545,21 @@ résolution `Role/get` par un compte ordinaire (`sysRoleGet` suffit-il ?).
   notifications), la reprise des 3 567 séances, la portée complète
   (`sesClasses`/`sesMatieres`/`sesSeances`), le cahier de textes. **Le
   workflow de diffusion change complètement par rapport à cpge 0.09** :
-  plus de compte publieur — `staff`/`superStaff` poussent les événements
-  vers les calendriers Stalwart depuis les écrans EDT et Agenda, par un
-  bouton « Synchroniser » (geste explicite, leurs credentials) ; les
-  élèves et professeurs consultent en lecture seule, dans SIS (leurs
-  emplois du temps) et dans Bulwark (calendriers partagés et events poussés
-  dans leurs calendriers personnels) ; `diffuseur@` devient sans objet et
-  son sort se règne là. **À trancher en 0.03** : par quel mécanisme
-  l'écriture chez autrui s'accorde (partages posés au geste d'inscription ?
-  propriété des calendriers de classe ?) et vers quels calendriers la
-  poussée vise (calendriers de classe seuls, ou calendriers personnels
-  aussi). Le numéro se posera à l'ouverture (prd/README : l'agent tient le
-  versionnage).
+  plus de compte publieur — **SIS est un client JMAP du contenu Stalwart,
+  au même titre et suivant les patterns de Bulwark** (§ 3) ;
+  `staff`/`superStaff` poussent les événements vers les calendriers
+  Stalwart depuis les écrans EDT et Agenda, par un bouton « Synchroniser »
+  (geste explicite, leurs credentials) ; les élèves et professeurs
+  consultent en lecture seule, dans SIS (leurs emplois du temps) et dans
+  Bulwark (calendriers partagés et events poussés dans leurs calendriers
+  personnels) ; **les événements poussés ne se révoquent que par leurs
+  créateurs** — `staff`, `superStaff`, `sisadmin` ; `diffuseur@` devient
+  sans objet et son sort se règne là. **À trancher en 0.03** : la mécanique
+  JMAP exacte de l'écriture chez autrui (partages posés au geste
+  d'inscription ? la voie que la recette révélera ?) et les calendriers
+  cibles de la poussée (calendriers de classe seuls, ou calendriers
+  personnels aussi). Le numéro se posera à l'ouverture (prd/README :
+  l'agent tient le versionnage).
 - **Au-delà** : le LMS, le colloscope (exclu du socle cpge, chantier à soi),
   la fabrique de bulletins (Typst).
 

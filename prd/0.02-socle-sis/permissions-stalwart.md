@@ -204,9 +204,12 @@ ACME, DKIM, DNS).
   (`sysAccountCreate/Update/Destroy`, `sysAccountPasswordGet/Update` pour
   l'invitation et le TOTP). La mécanique des rôles (`sysRoleCreate/…`)
   relève de l'exploitation.
-- **`admin` (exploitation)** : singletons de réglages (`Get/Update`),
-  observabilité, files et actions MTA, `task*` de maintenance, TLS/DNS/DKIM,
-  `sysRole*` complet. `impersonate` : **accordé (17 sept. 2026)**,
-  assistance d'incident, usage tracé. Pas `unlimited*`/`fetchAnyBlob` sans
-  besoin nommé. Sans écriture temporelle — pas son métier (0.03 ajustera
-  si le modèle de propriété des calendriers l'exige).
+- **`admin` (exploitation, porté par `sisadmin@`)** : **le plus étendu de
+  tous** — annuaire complet (égal et au-delà de `superStaff`),
+  **écriture temporelle** (révoquer les événements poussés : un créateur
+  possible), singletons de réglages (`Get/Update`), observabilité, files et
+  actions MTA, `task*` de maintenance, TLS/DNS/DKIM, `sysRole*` complet.
+  `impersonate` : **accordé (17 sept. 2026)**, assistance d'incident, usage
+  tracé. Pas `unlimited*`/`fetchAnyBlob` sans besoin nommé. Règle de
+  surface : le dashboard Stalwart (`mail.mpstar.ma`) reste à `admin@`
+  seul — rien n'y mène depuis `az.mpstar.ma`.

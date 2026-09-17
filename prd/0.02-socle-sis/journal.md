@@ -136,6 +136,26 @@ d'écriture se fait **dans les rôles Stalwart**, y compris dans le natif
 permissions aux rôles natifs. `diffuseur@` n'aura plus le rôle qu'il
 avait ; son sort se règle au chantier 0.03.
 
+**Réponse (même session) — révision complète : quatre arbitrages omis du
+draft**, validés avec le modèle précédent mais jamais consignés :
+
+1. **Le portage des rôles par Stalwart n'est pas cosmétique.** SIS devient
+   un **client JMAP privilégié du contenu Stalwart**, au même titre que
+   Bulwark et en suivant ses patterns — c'est ce qui simplifie la logique
+   cpgesis : la diffusion des calendriers n'est plus un workflow à part,
+   c'est le même canal, les mêmes routes, les credentials de qui agit.
+2. **L'emploi du temps est inaltérable aux élèves et professeurs** — ni
+   dans leur écran SIS, ni dans leurs calendriers Bulwark personnels. Un
+   événement programmé depuis SIS et poussé vers les calendriers Bulwark
+   ne peut être révoqué que par ses créateurs : les deux rôles de
+   scolarité (`staff`, `superStaff`) et `sisadmin`.
+3. **Le dashboard Stalwart est à `admin@` seul**, et uniquement sur
+   `mail.mpstar.ma` — rien n'y mène depuis `az.mpstar.ma`.
+4. **`sisadmin@` a tous les droits sur l'applicatif**, même ceux déniés à
+   `superStaff` — ses permissions Stalwart sont plus étendues que celles
+   de tous les autres utilisateurs.
+
+
 
 
 
