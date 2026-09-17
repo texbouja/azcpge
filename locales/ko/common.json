@@ -143,7 +143,8 @@
     "unified_all_starred": "모든 별표",
     "unified_all_mail": "모든 메일",
     "remove_account": "Remove account",
-    "remove_account_confirm": "Remove {account} from this device? You can add it back later."
+    "remove_account_confirm": "Remove {account} from this device? You can add it back later.",
+    "sis": "SIS"
   },
   "protocol_handlers": {
     "title": "기본 앱",
@@ -3623,5 +3624,18 @@
     "preview_empty": "미리 볼 결과를 선택하세요",
     "open_full": "열기",
     "view_label": "보기"
+  },
+  "sis": {
+    "title": "SIS",
+    "ecran_inscriptions": "Enrollments",
+    "ecran_fiche": "My record",
+    "ecran_import": "Import",
+    "inscriptions_vide": "No one is enrolled yet.",
+    "fiche_vide": "Your record will appear here.",
+    "import_vide": "The new-year import will happen here.",
+    "desactive": "The SIS module is disabled by your administrator.",
+    "indisponible": "The SIS module is unavailable. Try again later.",
+    "sans_acces": "Your account has no access to the SIS.",
+    "chargement": "Loading…"
   }
 }

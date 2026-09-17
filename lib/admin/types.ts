@@ -60,6 +60,8 @@ export interface FeatureGates {
   hoverActionsConfigEnabled: boolean;
   filesEnabled: boolean;
   contactsEnabled: boolean;
+  /** Whether the SIS module (school records) is offered at all. */
+  sisEnabled: boolean;
   /** @deprecated Folded into `crossAllViewEnabled`; normalized forward on policy load. */
   allMailViewEnabled: boolean;
   crossUnreadViewEnabled: boolean;
@@ -87,6 +89,7 @@ export const DEFAULT_FEATURE_GATES: FeatureGates = {
   hoverActionsConfigEnabled: true,
   filesEnabled: true,
   contactsEnabled: true,
+  sisEnabled: true,
   allMailViewEnabled: false,
   crossUnreadViewEnabled: false,
   crossStarredViewEnabled: false,

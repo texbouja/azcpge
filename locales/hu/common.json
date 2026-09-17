@@ -143,7 +143,8 @@
     "unified_all_starred": "Összes csillagozott",
     "unified_all_mail": "Összes levél",
     "remove_account": "Remove account",
-    "remove_account_confirm": "Remove {account} from this device? You can add it back later."
+    "remove_account_confirm": "Remove {account} from this device? You can add it back later.",
+    "sis": "SIS"
   },
   "protocol_handlers": {
     "title": "Alapértelmezett alkalmazások",
@@ -3623,5 +3624,18 @@
     "preview_empty": "Válasszon egy találatot az előnézethez",
     "open_full": "Megnyitás",
     "view_label": "Nézet"
+  },
+  "sis": {
+    "title": "SIS",
+    "ecran_inscriptions": "Enrollments",
+    "ecran_fiche": "My record",
+    "ecran_import": "Import",
+    "inscriptions_vide": "No one is enrolled yet.",
+    "fiche_vide": "Your record will appear here.",
+    "import_vide": "The new-year import will happen here.",
+    "desactive": "The SIS module is disabled by your administrator.",
+    "indisponible": "The SIS module is unavailable. Try again later.",
+    "sans_acces": "Your account has no access to the SIS.",
+    "chargement": "Loading…"
   }
 }

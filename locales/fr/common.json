@@ -143,7 +143,8 @@
     "unified_all_starred": "Tous les favoris",
     "unified_all_mail": "Tout le courrier",
     "remove_account": "Remove account",
-    "remove_account_confirm": "Remove {account} from this device? You can add it back later."
+    "remove_account_confirm": "Remove {account} from this device? You can add it back later.",
+    "sis": "SIS"
   },
   "protocol_handlers": {
     "title": "Applications par défaut",
@@ -3623,5 +3624,18 @@
     "preview_empty": "Sélectionnez un résultat pour l'aperçu",
     "open_full": "Ouvrir",
     "view_label": "Affichage"
+  },
+  "sis": {
+    "title": "SIS",
+    "ecran_inscriptions": "Inscriptions",
+    "ecran_fiche": "Ma fiche",
+    "ecran_import": "Import",
+    "inscriptions_vide": "Personne n’est inscrit pour l’instant.",
+    "fiche_vide": "Votre fiche s’affichera ici.",
+    "import_vide": "L’import de la rentrée se fera ici.",
+    "desactive": "Le module SIS est désactivé par votre administrateur.",
+    "indisponible": "Le module SIS est indisponible. Réessayez plus tard.",
+    "sans_acces": "Votre compte n’a pas accès au SIS.",
+    "chargement": "Chargement…"
   }
 }

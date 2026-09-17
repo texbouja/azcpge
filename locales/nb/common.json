@@ -143,7 +143,8 @@
     "unified_all_starred": "Alle stjernemerkede",
     "unified_all_mail": "All e-post",
     "remove_account": "Fjern konto",
-    "remove_account_confirm": "Vil du fjerne {account} fra denne enheten? Du kan legge den til igjen senere."
+    "remove_account_confirm": "Vil du fjerne {account} fra denne enheten? Du kan legge den til igjen senere.",
+    "sis": "SIS"
   },
   "protocol_handlers": {
     "title": "Standardapper",
@@ -3623,5 +3624,18 @@
     "preview_empty": "Velg et resultat for å forhåndsvise det",
     "open_full": "Åpne",
     "view_label": "Visning"
+  },
+  "sis": {
+    "title": "SIS",
+    "ecran_inscriptions": "Enrollments",
+    "ecran_fiche": "My record",
+    "ecran_import": "Import",
+    "inscriptions_vide": "No one is enrolled yet.",
+    "fiche_vide": "Your record will appear here.",
+    "import_vide": "The new-year import will happen here.",
+    "desactive": "The SIS module is disabled by your administrator.",
+    "indisponible": "The SIS module is unavailable. Try again later.",
+    "sans_acces": "Your account has no access to the SIS.",
+    "chargement": "Loading…"
   }
 }

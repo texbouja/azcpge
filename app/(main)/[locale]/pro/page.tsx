@@ -333,7 +333,10 @@ export default function ProHome() {
     return () => window.removeEventListener('keydown', onSearchShortcut);
   }, []);
 
-  const handleRailNavigate = (itemId: 'mail' | 'calendar' | 'contacts' | 'files' | 'settings') => {
+  const handleRailNavigate = (itemId: 'mail' | 'calendar' | 'contacts' | 'files' | 'sis' | 'settings') => {
+    // The SIS module has no Pro tab yet - the rail hides it in the Pro shell,
+    // and a stray click falls through to the standard route.
+    if (itemId === 'sis') return false;
     openTab(itemId);
     return true;
   };

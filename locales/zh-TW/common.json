@@ -143,7 +143,8 @@
     "unified_all_starred": "全部已加星號",
     "unified_all_mail": "全部郵件",
     "remove_account": "移除帳號",
-    "remove_account_confirm": "要從這部裝置移除 {account} 嗎？您稍後仍可重新新增。"
+    "remove_account_confirm": "要從這部裝置移除 {account} 嗎？您稍後仍可重新新增。",
+    "sis": "SIS"
   },
   "protocol_handlers": {
     "title": "預設應用程式",
@@ -3623,5 +3624,18 @@
     "preview_empty": "選擇結果以預覽",
     "open_full": "開啟",
     "view_label": "檢視"
+  },
+  "sis": {
+    "title": "SIS",
+    "ecran_inscriptions": "Enrollments",
+    "ecran_fiche": "My record",
+    "ecran_import": "Import",
+    "inscriptions_vide": "No one is enrolled yet.",
+    "fiche_vide": "Your record will appear here.",
+    "import_vide": "The new-year import will happen here.",
+    "desactive": "The SIS module is disabled by your administrator.",
+    "indisponible": "The SIS module is unavailable. Try again later.",
+    "sans_acces": "Your account has no access to the SIS.",
+    "chargement": "Loading…"
   }
 }

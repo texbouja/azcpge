@@ -142,7 +142,8 @@
     "unified_all_starred": "הכל מסומנים",
     "unified_all_mail": "הכל דוא״ל",
     "remove_account": "הסרת חשבון",
-    "remove_account_confirm": "להסיר את {account} מהמכשיר הזה? ניתן להוסיף אותו שוב מאוחר יותר."
+    "remove_account_confirm": "להסיר את {account} מהמכשיר הזה? ניתן להוסיף אותו שוב מאוחר יותר.",
+    "sis": "SIS"
   },
   "sidebar_apps": {
     "modal_title": "אפליקציות בסרגל הצד",
@@ -3624,5 +3625,18 @@
     "preview_empty": "בחרו תוצאה לתצוגה מקדימה",
     "open_full": "פתיחה",
     "view_label": "תצוגה"
+  },
+  "sis": {
+    "title": "SIS",
+    "ecran_inscriptions": "Enrollments",
+    "ecran_fiche": "My record",
+    "ecran_import": "Import",
+    "inscriptions_vide": "No one is enrolled yet.",
+    "fiche_vide": "Your record will appear here.",
+    "import_vide": "The new-year import will happen here.",
+    "desactive": "The SIS module is disabled by your administrator.",
+    "indisponible": "The SIS module is unavailable. Try again later.",
+    "sans_acces": "Your account has no access to the SIS.",
+    "chargement": "Loading…"
   }
 }
