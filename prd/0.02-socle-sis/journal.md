@@ -265,6 +265,48 @@ recommandation de l'agent est la première.
    T5.3) : le socle lit ce qu'il a poussé ; c'est un duplicata de l'annuaire,
    que le § 3 interdit (« la base SIS ne porte jamais un duplicata »).
 
+**Vérification (à la demande de Sadik) — l'impasse est réelle, mais plus
+étroite et moins coûteuse à lever qu'évalué d'abord.** Reprise exhaustive des
+sondes, y compris celles jamais faites :
+
+- L'objet `Role` **n'a aucun champ de membres** (`describe Role` :
+  description, roleIds, enabled/disabledPermissions, memberTenantId — rien
+  d'autre). `sysRoleGet` résout le *nom* et le *contenu* d'un rôle, jamais
+  *l'appartenance* : la phrase du plan § 4 (« le socle résout
+  l'appartenance ») repose sur un champ qui n'existe pas.
+- `x:Role/get` **sans ids** rend toutes les définitions de rôles à un
+  `eleve` — toujours sans appartenance. `x:Account/get` **sans ids** →
+  interdit.
+- La liste **complète** des objets (`describe`, non filtrée) ne contient ni
+  « session », ni « whoami », ni « permissions effectives » : aucun objet
+  self-service ne porte les rôles (`AccountSettings` → description/locale/
+  timeZone ; `AccountPassword` → secret/otp ; `Principal` → id/type/name/
+  description/email/capabilities/accounts, jamais les rôles).
+- **L'impasse ne concerne que `eleve` et `tutor`**, constat sur les rôles
+  posés : `eleve` (g) et `tutor` (h) portent exactement `sysRoleGet` ;
+  `admin` (i) porte `sysAccountGet` (442 permissions) — `sisadmin@` se
+  résout donc déjà ; `staff`/`superStaff` (lot 4) le porteront aussi par
+  conception (§ 4).
+- **Nuance de poids** : `Principal/get` par identifiant rend **déjà**
+  n'importe quel compte à n'importe quel compte — un `eleve` a lu le
+  principal de `sisadmin@` (nom, adresse, description). La « fuite
+  d'annuaire » imputée à `sysAccountGet` préexiste donc sous forme
+  atténuée ; l'accorder à `eleve`/`tutor` n'ajouterait que rôles, groupes
+  (les classes), aliases et quotas — informations scolaires non secrètes
+  par nature — et **pas** `sysAccountQuery` : l'énumération par recherche
+  resterait fermée, seule la lecture par identifiant s'ouvrirait.
+
+Conclusion de la vérification : le blocage de T3.1 est **confirmé** pour
+`eleve`/`tutor` (aucune voie self-service en v0.16.19), mais l'objection de
+fuite contre la voie « accorder `sysAccountGet` » est plus faible qu'au
+premier jet. La recommandation de l'agent passe de la voie 1 à la voie 2 :
+accorder `sysAccountGet` à `eleve` et `tutor` — le plan T3.1 fonctionne
+alors tel qu'écrit, pour tous les rôles, sans duplicata ni dérivation.
+La voie 1 garde sa réserve rédhibitoire : `recette@` et `recette-totp@`
+(porteurs d'`eleve`/`tutor`, non-personnes en base SIS) dériveraient à
+`roles: []` et perdraient le rail — la recette T3.4 échouerait. Question
+maintenue ouverte.
+
 
 
 
