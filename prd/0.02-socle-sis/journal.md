@@ -122,5 +122,20 @@ oui, usage tracé — assistance d'incident.
 **Réponse (même session) — le `diffuseur` reste.** Il attend le chantier
 calendriers (0.03).
 
+**Réponse (même session) — le workflow des calendriers change complètement.**
+Le malentendu à lever : le modèle cpge 0.09 (compte `diffuseur@` publieur,
+62 calendriers partagés en lecture) **ne se reprend pas**. Ce sont
+`staff`/`superStaff` qui poussent les événements vers les calendriers
+Stalwart, **depuis les écrans EDT et Agenda de SIS**, intentionnellement
+(bouton « Synchroniser »), avec leurs propres droits. Les élèves et les
+professeurs **consultent en lecture seule** les données temporelles — dans
+SIS (leurs emplois du temps) comme dans Bulwark (les calendriers partagés
+et les events poussés dans leurs calendriers personnels). Le retrait
+d'écriture se fait **dans les rôles Stalwart**, y compris dans le natif
+`User` qui sert d'étalon — le dashboard Stalwart sait ajouter/retirer des
+permissions aux rôles natifs. `diffuseur@` n'aura plus le rôle qu'il
+avait ; son sort se règle au chantier 0.03.
+
+
 
 

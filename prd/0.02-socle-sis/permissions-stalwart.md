@@ -175,20 +175,28 @@ ACME, DKIM, DNS).
 
 ## Méthode d'arbitrage des rôles maison (pour le plan)
 
-- **`eleve`** : built-in User (référencé par `roleIds: ["b"]`, à confirmer à
-  la pose), presque tel quel — candidats au retrait :
-  `pop3Authenticate` et les 5 autres `pop3*` (aucun client prévu). Garder
-  IMAP/Sieve/DAV/JMAP (le webmail les utilise), garder le self-service
-  (l'écran Security du webmail le suppose), garder les mécanismes d'ACL
-  (le partage est un droit d'ACL, pas de rôle). Ajout : lecture des rôles
-  (`sysRoleGet`) pour que le socle résolve l'appartenance — à éprouver sur
-  le serveur.
-- **`tutor`** : même contenu serveur que `eleve` — la différence du professeur
-  (ses classes, ses matières, ses séances) est une **portée SIS**, pas une
-  capacité serveur.
-- **`staff`** : `eleve` + lecture de l'annuaire (`sysAccountGet/Query`,
-  `sysDomainGet/Query`, `sysRoleGet/Query`). Chez cpgesis, le staff **lit**
-  les listes sans les écrire — la séparation des pouvoirs se transcrit.
+- **L'étalon `user` est amputé** (arbitrage Sadik du 17 sept. : les élèves
+  et professeurs consultent le temps, ne l'écrivent pas ; le dashboard
+  Stalwart sait éditer les natifs) : retrait du **bloc d'écriture
+  temporelle** — JMAP `jmapCalendarCreate/Update/Destroy`,
+  `jmapCalendarEventCreate/Update/Destroy/Copy` ; CalDAV
+  `davCalMkCol/Delete/Put/PropPatch/Copy/Move/Lock/Acl` — et de POP3
+  (`pop3*`). Retrait de la liste `enabledPermissions`, **jamais** un
+  `disabledPermissions` (le refus gagnerait à tout niveau et interdirait
+  la ré-activation). Restent la consultation complète, le courrier, les
+  contacts, les fichiers, IMAP, Sieve, le self-service, les ACL de
+  courrier/carnets/dossiers.
+- **`eleve`** : l'étalon amputé par `roleIds: ["b"]` (à confirmer à la
+  pose), sans rien ré-activer. Ajout : `sysRoleGet` (le socle résout
+  l'appartenance).
+- **`tutor`** : même contenu serveur que `eleve` — la différence du
+  professeur (ses classes, ses matières, ses séances) est une **portée
+  SIS**, pas une capacité serveur.
+- **`staff`** : `eleve` + **ré-activation du bloc d'écriture temporelle**
+  (la poussée « Synchroniser » des écrans EDT/Agenda, chantier 0.03) +
+  lecture de l'annuaire (`sysAccountGet/Query`, `sysDomainGet/Query`,
+  `sysRoleGet/Query`). Chez cpgesis, le staff **lit** les listes sans les
+  écrire — la séparation des pouvoirs se transcrit.
   **Piège connu** : `sysAccountQuery` est aujourd'hui la sonde
   d'admin du fork (`app/api/admin/auth/route.ts:107`) — la détection doit être
   revue **avant** de donner cette permission à staff.
@@ -200,4 +208,5 @@ ACME, DKIM, DNS).
   observabilité, files et actions MTA, `task*` de maintenance, TLS/DNS/DKIM,
   `sysRole*` complet. `impersonate` : **accordé (17 sept. 2026)**,
   assistance d'incident, usage tracé. Pas `unlimited*`/`fetchAnyBlob` sans
-  besoin nommé.
+  besoin nommé. Sans écriture temporelle — pas son métier (0.03 ajustera
+  si le modèle de propriété des calendriers l'exige).
