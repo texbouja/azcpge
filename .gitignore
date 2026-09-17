@@ -53,3 +53,6 @@ next-env.d.ts
 
 # pivots de déploiement
 /azcpge.env
+
+# secret base SIS
+infra/sis/db.env

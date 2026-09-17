@@ -1,0 +1,45 @@
+# Base PostgreSQL du SIS — conteneur propre, séparé de la logique.
+# Les vraies données de production ne sont pas mêlées au socle (FOUNDATIONS) :
+# l'image se reconstruit et se redéploie sans toucher aux données ; la base,
+# elle, ne bouge pas. Jamais référencée par scripts/bascule.sh ni par
+# docker-compose.deploy.yml — elle ne bouge pas pendant les bascules du socle.
+#
+#   démarrage : sudo -u deploy -- docker compose -f infra/sis/docker-compose.yaml up -d
+#   exploitation : sudo -u deploy -- docker exec -it sis-db psql -U sis -d sis
+#
+# Le réseau « socle » est externe (créé une fois) : le conteneur azcpge (le
+# socle) y entre par docker-compose.deploy.yml, qui déclare le même réseau.
+# Le socle atteint la base par le nom de service `sis-db`, port 5432 ; aucun
+# port n'est publié sur l'hôte.
+
+services:
+  sis-db:
+    image: postgres:16-alpine
+    container_name: sis-db
+    restart: unless-stopped
+    env_file:
+      - ./db.env
+    volumes:
+      - azcpge-sis:/var/lib/postgresql/data
+    networks:
+      - default
+      - socle
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+volumes:
+  azcpge-sis:
+    name: azcpge-sis
+
+networks:
+  default: {}
+  socle:
+    external: true
