@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
-import { lireRolesDuCompte } from '@/lib/sis/roles';
-import { ecransPourRoles, rolesConnus } from '@/lib/sis/rbac';
+import { sessionSis } from '@/lib/sis/session';
 import { logger } from '@/lib/logger';
 
 /**
@@ -19,37 +18,24 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
   }
 
-  let roles: string[];
+  const session = await sessionSis(creds);
 
-  try {
-    roles = await lireRolesDuCompte(creds);
-  } catch (error) {
-    logger.warn('SIS : la résolution des rôles a échoué', {
-      error: error instanceof Error ? error.message : 'inconnu'
+  if (!session.ok) {
+    logger.warn('SIS : la session n’a pas pu être résolue', {
+      cause: session.cause,
+      error: session.erreur
     });
 
-    return NextResponse.json({ error: 'Stalwart injoignable' }, { status: 502 });
+    return NextResponse.json(
+      {
+        error:
+          session.cause === 'stalwart'
+            ? 'Stalwart injoignable'
+            : 'La base SIS est injoignable'
+      },
+      { status: session.cause === 'stalwart' ? 502 : 503 }
+    );
   }
 
-  // L'étalon nu n'a rien à demander à la base : aucun rôle, aucun écran.
-  if (roles.length === 0) {
-    return NextResponse.json({ roles: [], ecrans: {} });
-  }
-
-  try {
-    // Le vocabulaire des rôles maison est celui du RBAC d'écran : les
-    // descriptions built-in (« User ») restent dehors, et un rôle sans
-    // écran n'est pas un rôle du SIS.
-    const connus = await rolesConnus();
-    const maison = roles.filter((role) => connus.has(role));
-    const ecrans = await ecransPourRoles(maison);
-
-    return NextResponse.json({ roles: maison, ecrans });
-  } catch (error) {
-    logger.error('SIS : la base ne répond pas', {
-      error: error instanceof Error ? error.message : 'inconnu'
-    });
-
-    return NextResponse.json({ error: 'La base SIS est injoignable' }, { status: 503 });
-  }
+  return NextResponse.json({ roles: session.roles, ecrans: session.ecrans });
 }

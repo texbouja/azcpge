@@ -1,9 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // /api/admin/auth under the three `stalwartAdminAccess` modes (#870):
-//   auto     - Stalwart admins are auto-signed-in (legacy behaviour)
+//   auto     - the applicative administrator (Stalwart role `admin`) is
+//              auto-signed-in
 //   password - shield stays, but the Bulwark admin password is required
 //   off      - Stalwart admin status is ignored entirely
+//
+// The admin detection is the SIS role resolution (`lib/sis/session.ts`):
+// the `/api/account` whoami names the tier, tier-1 accounts read their own
+// roles in the directory, and only the `admin` role opens the dashboard.
+// The old `x:Account/query` probe is gone - it detected `sysAccountQuery`,
+// which `staff` receives in lot 4.
 
 vi.mock('next/server', () => ({
   NextResponse: {
@@ -22,6 +29,10 @@ const state = {
   config: {} as Record<string, unknown>,
   adminPasswordConfigured: false,
   hasAdminSession: false,
+  /** What the `/api/account` whoami returns - the account's tier. */
+  whoamiPermissions: ['sysAccountGet', 'sysRoleGet'],
+  /** What `x:Role/get` returns - the house roles the account carries. */
+  roleDescriptions: ['admin'],
 };
 
 vi.mock('@/lib/admin/config-manager', () => ({
@@ -67,18 +78,47 @@ vi.mock('@/lib/stalwart/credentials', () => ({
   }),
 }));
 
-// A Stalwart that says "yes, this account is an admin".
-const fetchMock = vi.fn(async (url: string) => {
-  if (url.endsWith('/.well-known/jmap')) {
-    return {
-      ok: true,
-      json: async () => ({ primaryAccounts: { 'urn:stalwart:jmap': 'a' } }),
-    };
+// The screen RBAC lives in the SIS database; its vocabulary is the house
+// role names. No database here - the fold is not what this file exercises.
+vi.mock('@/lib/sis/rbac', () => ({
+  rolesConnus: async () => new Set(['admin', 'eleve', 'tutor', 'staff', 'superStaff']),
+  ecransPourRoles: async () => ({}),
+}));
+
+// A Stalwart answering the SIS role resolution: the whoami, the session
+// document, and the two JMAP calls a tier-1 account makes. Every response
+// carries `status` and `headers` - `postJmap` reads both to follow
+// redirects by hand.
+const reponse = (corps: unknown) => ({
+  ok: true,
+  status: 200,
+  headers: { get: () => null },
+  json: async () => corps,
+});
+
+const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+  if (url.endsWith('/api/account')) {
+    return reponse({ permissions: state.whoamiPermissions, edition: 'community', locale: 'en-US' });
   }
-  return {
-    ok: true,
-    json: async () => ({ methodResponses: [['x:Account/query', { ids: [] }, '0']] }),
-  };
+  if (url.endsWith('/jmap/session') || url.endsWith('/.well-known/jmap')) {
+    return reponse({ primaryAccounts: { 'urn:stalwart:jmap': 'a' } });
+  }
+  if (init?.method === 'POST' && url.endsWith('/jmap/')) {
+    const body = JSON.parse(String(init.body)) as { methodCalls: [string, unknown][] };
+    if (body.methodCalls[0][0] === 'x:Account/get') {
+      return reponse({
+        methodResponses: [
+          ['x:Account/get', { list: [{ id: 'a', roles: { '@type': 'Custom', roleIds: { i: true } } }] }, 'compte'],
+        ],
+      });
+    }
+    return reponse({
+      methodResponses: [
+        ['x:Role/get', { list: state.roleDescriptions.map((description) => ({ id: 'i', description })) }, 'roles'],
+      ],
+    });
+  }
+  return { ok: false, status: 404, headers: { get: () => null }, json: async () => ({}) };
 });
 
 type RouteResponse = { status: number; json: () => Promise<Record<string, unknown>> };
@@ -109,6 +149,8 @@ describe('admin auth route - stalwartAdminAccess modes (#870)', () => {
     state.config = {};
     state.adminPasswordConfigured = false;
     state.hasAdminSession = false;
+    state.whoamiPermissions = ['sysAccountGet', 'sysRoleGet'];
+    state.roleDescriptions = ['admin'];
     vi.stubGlobal('fetch', fetchMock);
   });
 
@@ -117,7 +159,7 @@ describe('admin auth route - stalwartAdminAccess modes (#870)', () => {
   });
 
   describe('auto (default)', () => {
-    it('reports the Stalwart admin and allows auto-login even without an admin password', async () => {
+    it('reports the role-admin and allows auto-login even without an admin password', async () => {
       const { body } = await callGet();
       expect(body).toMatchObject({ enabled: false, authenticated: false, stalwartAdmin: true, stalwartAutoLogin: true });
 
@@ -125,6 +167,35 @@ describe('admin auth route - stalwartAdminAccess modes (#870)', () => {
       expect(login.status).toBe(200);
       expect(setAdminSessionCookie).toHaveBeenCalledTimes(1);
       expect(auditLog).toHaveBeenCalledWith('admin.login', { method: 'stalwart' }, '127.0.0.1');
+    });
+
+    it('withholds the dashboard from an account with no house role (the bare standard)', async () => {
+      state.whoamiPermissions = ['jmapEmailGet'];
+      state.roleDescriptions = [];
+
+      const { body } = await callGet();
+      expect(body).toMatchObject({ stalwartAdmin: false, stalwartAutoLogin: false });
+
+      const login = await callPost({ stalwartAuth: true });
+      expect(login.status).toBe(403);
+      expect(setAdminSessionCookie).not.toHaveBeenCalled();
+    });
+
+    it('withholds the dashboard from a tier-1 account whose role is not admin', async () => {
+      state.roleDescriptions = ['superStaff'];
+
+      const { body } = await callGet();
+      expect(body).toMatchObject({ stalwartAdmin: false, stalwartAutoLogin: false });
+    });
+
+    it('fails closed when Stalwart cannot be reached', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => ({ ok: false, status: 503, headers: { get: () => null }, json: async () => ({}) }))
+      );
+
+      const { body } = await callGet();
+      expect(body).toMatchObject({ stalwartAdmin: false, stalwartAutoLogin: false });
     });
   });
 
@@ -134,7 +205,7 @@ describe('admin auth route - stalwartAdminAccess modes (#870)', () => {
       state.adminPasswordConfigured = true;
     });
 
-    it('still flags the Stalwart admin (shield stays) but withholds auto-login', async () => {
+    it('still flags the role-admin (shield stays) but withholds auto-login', async () => {
       const { body } = await callGet();
       expect(body).toMatchObject({ enabled: true, authenticated: false, stalwartAdmin: true, stalwartAutoLogin: false });
     });
