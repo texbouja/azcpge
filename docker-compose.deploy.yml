@@ -42,9 +42,17 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+    networks:
+      - default
+      - socle
 
 volumes:
   azcpge-settings:
   azcpge-admin:
   azcpge-admin-state:
   azcpge-telemetry:
+
+networks:
+  default: {}
+  socle:
+    external: true

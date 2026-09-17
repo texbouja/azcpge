@@ -56,3 +56,6 @@ next-env.d.ts
 
 # secret base SIS
 infra/sis/db.env
+
+# sauvegardes de la base SIS
+/.build/
