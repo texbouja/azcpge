@@ -119,3 +119,26 @@ partagé », le cookie meurt avec le navigateur, donc **fermer le navigateur
 devient une sortie valide**. C'est un geste que les élèves font déjà en
 quittant une salle ; la politique rencontre l'habitude là où elle est, au lieu
 d'en exiger une nouvelle.
+
+**Réponse (18 sept.) — rien ne remonte chez Bulwark, ni correctif ni
+signalement.** Sadik tranche : *« Cela vit dans notre fork. Les développeurs
+originaux ont peut-être leurs raisons. On a les nôtres. »* La question de la
+divulgation, ouverte au plan § 7, est close ; le § 6 est réécrit en
+conséquence.
+
+**Ce que la décision déplace, et qui méritait d'être écrit.** La consigne
+« aucun lot n'entre dans les fichiers du SIS » était justifiée par la
+contribution amont. Elle reste, mais pour une autre raison : à chaque montée
+de version de Bulwark il faudra rejouer ces correctifs sur un code qui aura
+bougé, et des commits cantonnés à l'authentification se rejouent quand des
+commits mêlés se perdent. La propriété survit à la raison qui l'avait fait
+naître — c'est pour ça qu'on la réécrit plutôt que de la garder par habitude.
+
+**Et une conséquence pour `0.02.2`, à verser au dossier de la décision à
+venir.** Un des arguments que j'avais opposés à la réécriture de
+l'identification était le coût de la divergence : un pass-through généralisé
+ne se reverse pas en amont et rend les montées de version plus difficiles. La
+première moitié de cet argument tombe avec la présente décision — nous ne
+reversons rien de toute façon. La seconde tient toujours : plus nous
+divergeons, plus une montée de version coûte. L'argument s'affaiblit sans
+disparaître, et il faudra le peser ainsi le jour où `0.02.2` s'ouvrira.

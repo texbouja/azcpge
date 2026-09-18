@@ -311,34 +311,41 @@ téléphone (condition de livraison, AGENTS).
 **T7.3 — Bascule et publication.** `scripts/bascule.sh` en tmux sous
 `deploy` ; commit de clôture et push sur la forge (FOUNDATIONS, déc. 5).
 
-**T7.4 — Reversement amont.** Les commits des lots 2 à 6 ne touchent aucun
-fichier du SIS : ils se rejouent tels quels sur `bulwarkmail/webmail`. Voir
-§ 6 pour la forme du signalement.
+**T7.4 — Vérifier la séparabilité.** Les commits des lots 2 à 6 ne doivent
+toucher aucun fichier du SIS — le constater plutôt que l'espérer :
+`git diff --stat` du chantier entier, et aucun chemin `*/sis/*`. Rien ne part
+en amont (§ 6) ; c'est la prochaine montée de version de Bulwark que cette
+propriété sert.
 
 **T7.5 — Section d'état du plan.** Ce qui était prévu et ce qui a eu lieu,
 côte à côte (prd/README) — sans réécriture.
 
-## 6. Le reversement amont, et la divulgation
+## 6. Le rapport à l'amont — tranché : rien ne sort
 
-Ces défauts sont ceux de Bulwark, notre fork est AGPL et l'amont est déclaré
-dans `FOUNDATIONS.md`. Les correctifs ont vocation à y remonter — c'est aussi
-la meilleure façon de ne pas les reporter à chaque montée de version.
+**Décision de Sadik, 18 sept. : ni *pull request*, ni signalement de faille,
+pour l'instant. Ces correctifs vivent dans notre fork.** Sa raison, telle
+qu'il la pose : les développeurs d'origine ont peut-être les leurs, nous
+avons les nôtres.
 
-**Mais D2 est une faille, pas un bogue de confort.** Publier une
-*pull request* qui décrit le scénario d'attaque, c'est le publier pour toutes
-les instances Bulwark non corrigées, y compris celles des écoles. La voie
-d'abord : **un avis de sécurité privé** à l'org `bulwarkmail` (les dépôts
-GitHub offrent le signalement privé), puis la *pull request* publique quand
-un correctif amont existe ou que le délai convenu est passé. Les lots 2, 3 et
-5 (confort et cohérence) peuvent partir en *pull request* ouverte sans
-attendre — ils ne décrivent aucune attaque.
+Ce que cela change, et ce que cela ne change pas :
 
-**À trancher par Sadik** (§ 7) : qui signale, et sous quel nom.
+- **Les correctifs restent séparables du SIS.** La consigne demeure — aucun
+  lot de ce chantier n'entre dans `lib/sis/`, `components/sis/` ni
+  `app/api/sis/` — mais elle change de raison. Ce n'était pas une condition
+  de contribution ; c'est de l'hygiène de fork : chaque montée de version de
+  Bulwark devra rejouer nos correctifs sur un code amont qui aura bougé, et
+  des commits qui ne touchent qu'aux fichiers d'authentification se rejouent,
+  quand des commits mêlés se perdent.
+- **La porte reste ouverte.** Rien n'est détruit par cette décision : les
+  commits restent présentables tels quels le jour où l'on changerait d'avis.
+  À rouvrir si le contexte change — ce n'est pas une question à reposer au
+  chantier, mais une possibilité à ne pas refermer par construction.
+- **Notre fork est AGPL et publié** sur `texbouja/azcpge` : les correctifs y
+  sont visibles de qui les cherche, ce qui n'est ni un signalement ni une
+  publication, seulement l'état du droit.
 
 ## 7. Ce qui reste à trancher
 
-- **La divulgation** : avis privé d'abord, oui — mais sous quelle identité, et
-  avec quel délai avant publication ? Décision de Sadik.
 - **Le marteau du cache de navigation** : si T4.3 montre que la revalidation
   ne retient pas le rendu de façon fiable sur un navigateur donné,
   faut-il désactiver le cache sur les documents authentifiés
