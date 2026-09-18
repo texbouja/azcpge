@@ -590,3 +590,50 @@ terminal. Règle inscrite dans AGENTS.md : **`azcpge.env` ne porte que ce que le
 code lit** ; avant d'y ajouter une variable, la question est « le code
 la lit-il ? ». Le conteneur ne s'en débarrasse qu'au prochain recyclage :
 l'environnement se fige au démarrage.
+
+**Constat (T4.1, 18 sept.) — `staff` et `superStaff` posés, et le piège de
+l'ordre vérifié désamorcé.** Sadik relève leur absence au dashboard Stalwart.
+Elle était voulue : § 5 ouvre le plan sur le piège qui dicte l'ordre des lots —
+`sysAccountQuery` **était** la sonde d'admin du webmail, et `staff` doit porter
+cette permission pour lire l'annuaire dans l'écran Inscriptions. Poser `staff`
+avant la bascule T3.2 aurait donné le tableau de bord de Bulwark à toute la
+scolarité. Le lot 3 est déployé depuis ce matin, la sonde ne mentionne plus
+`Account/query` nulle part : le verrou est levé, T4.1 s'ouvre.
+
+Contenus posés (§ 4), **au nom de `sisadmin@`** — `admin@` ne peut pas accorder
+le bloc temporel (constat du jour) :
+
+| rôle | base | contenu propre | temporel effectif |
+| --- | --- | --- | --- |
+| `staff` (m) | `b` amputé | 15 temporels ré-activés + `sysAccountGet/Query`, `sysDomainGet/Query`, `sysRoleGet/Query` | 15/15 |
+| `superStaff` (n) | `staff` | `sysAccountCreate/Update/Destroy`, `sysAccountPasswordGet/Update` | hérité |
+
+Les 26 identifiants ont été confrontés à `describe Permission` avant la pose —
+26/26 reconnus. L'héritage se lit aux **permissions effectives**, pas au
+contenu propre : `superStaff` déclare 5 permissions et en porte 242.
+
+**Épreuve immédiate (T4.1) — passée**, jetables créés puis détruits (annuaire
+revérifié à 246 comptes, base SIS à 0) :
+
+- `staff` → `{roles:["staff"], ecrans:{fiche:{consulter:lecture},
+  inscriptions:{consulter:lecture}}}` et **`stalwartAdmin: false`** — alors
+  qu'il porte `sysAccountQuery`. C'est la preuve vivante que la bascule de la
+  sonde tient : sous l'ancienne, toute la scolarité serait entrée dans le
+  tableau de bord ;
+- `superStaff` → `inscriptions:{consulter:lecture, ecrire:ecriture}`,
+  `import:{consulter:lecture, ecrire:ecriture}`, `stalwartAdmin: false`. La
+  **distinction consulter/écrire se lit** — sans le correctif du RBAC de cette
+  nuit, elle se serait repliée en un « ecriture » plat et le garde du lot 4
+  n'aurait rien eu à interroger ;
+- `staff` **crée un événement de calendrier** en JMAP (`CalendarEvent/set`
+  create → `created`) : la matière du bouton « Synchroniser » de 0.03 existe.
+  Le négatif est déjà au journal du 17 (jetable `eleve` : `Calendar/set` create
+  → `forbidden`), et se relit dans les contenus : `eleve` et `tutor` portent
+  0/15 du bloc temporel, par construction et non par réglage.
+
+Ce qui fait de `staff`/`superStaff` les seuls porteurs de l'écriture
+temporelle — donc les seuls à pouvoir pousser **et révoquer** les événements
+du SIS — tient à la forme de l'amputation T1.2 : un retrait de liste, jamais
+un `disabledPermissions`. Un refus posé sur l'étalon aurait gagné à tout
+niveau et rendu la ré-activation impossible. Le « non » des élèves et le
+« oui » de la scolarité sont le même geste, vu des deux côtés.
