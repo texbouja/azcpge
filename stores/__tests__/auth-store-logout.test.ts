@@ -286,3 +286,68 @@ describe('auth-store logout redirects', () => {
     expect(vi.getTimerCount()).toBeGreaterThan(0);
   });
 });
+
+// Le cycle de session du socle — chantier 0.02.1.
+//
+// Deux promesses que le code ne tient pas encore : une déconnexion efface le
+// registre des comptes, et un état non authentifié *passager* n'efface pas la
+// mémoire des autres onglets. Les deux se jouent dans `localStorage`, que
+// plusieurs onglets partagent sans se voir.
+describe('cycle de session — la mémoire partagée entre onglets (0.02.1)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    sessionStorage.clear();
+    localStorage.clear();
+    window.history.pushState({}, '', '/fr');
+    useAccountStore.setState({ accounts: [], activeAccountId: null, defaultAccountId: null });
+    useAuthStore.setState({
+      isAuthenticated: false, isLoading: false, error: null, serverUrl: null,
+      username: null, client: null, identities: [], primaryIdentity: null,
+      authMode: 'basic', rememberMe: false, accessToken: null, tokenExpiresAt: null,
+      connectionLost: false, activeAccountId: null,
+    });
+  });
+
+  // Épreuve de caractérisation : elle passe déjà. Elle fixe ce qui est vrai
+  // pour que la correction de la clé fantôme ne puisse pas le défaire.
+  it('efface le registre des comptes en se déconnectant', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }));
+    vi.spyOn(browserNavigation, 'replaceWindowLocation').mockImplementation(() => {});
+
+    useAccountStore.getState().addAccount({
+      label: 'a', serverUrl: 'https://mail.test', username: 'a@mail.test',
+      authMode: 'basic', rememberMe: true, displayName: 'a', email: 'a@mail.test',
+      lastLoginAt: Date.now(), isConnected: false, hasError: false, isDefault: true,
+    });
+    expect(localStorage.getItem('account-registry')).not.toBeNull();
+
+    useAuthStore.setState({ isAuthenticated: true, authMode: 'basic' });
+    await useAuthStore.getState().logout();
+
+    // Le registre se vide par mutation d'état (le compte est retiré du store,
+    // la persistance réécrit une liste vide) — et non par le `removeItem` de
+    // `performFullLogout`, qui vise `account-storage`, une clé qui n'a jamais
+    // existé. Ce `removeItem` est donc du code mort : il ment sur son
+    // intention sans rien casser, sauf dans un cas de bord (une déconnexion
+    // complète alors que des comptes n'ont pas été retirés un à un).
+    const reste = JSON.parse(localStorage.getItem('account-registry') ?? '{"state":{"accounts":[]}}');
+    expect(reste.state.accounts).toEqual([]);
+  });
+
+  it('ne vide pas la mémoire persistée sur un état non authentifié passager', () => {
+    useAuthStore.setState({
+      isAuthenticated: true, rememberMe: true, authMode: 'basic',
+      username: 'a@mail.test', serverUrl: 'https://mail.test',
+    });
+    expect(JSON.parse(localStorage.getItem('auth-storage')!).state.username).toBe('a@mail.test');
+
+    // Le passage à faux arrive à chaque montage, à chaque restauration qui
+    // tâtonne. S'il écrase la clé, l'autre onglet se croira déconnecté à son
+    // prochain rafraîchissement — alors que sa session est intacte.
+    useAuthStore.setState({ isAuthenticated: false });
+
+    const persiste = JSON.parse(localStorage.getItem('auth-storage')!);
+    expect(persiste.state.username).toBe('a@mail.test');
+    expect(persiste.state.serverUrl).toBe('https://mail.test');
+  });
+});
