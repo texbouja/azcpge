@@ -476,3 +476,20 @@ commit, sur un dépôt dont la règle est « un commit par étape » : la porte
 serait contournée au `--no-verify` dès le deuxième jour. La bascule est le
 dernier point de passage avant qu'une image parte en ligne ; c'est là que la
 porte tient.
+
+**Contradiction (T5.1 / T5.3) — les listes d'exclusion en nommaient trois
+sur cinq.** Le plan protégeait `recette@`, `recette-totp@` et `diffuseur@`,
+« les seuls comptes non-personnes de l'annuaire » (constat T1.1). Ils sont
+cinq : `sisadmin@` n'existait pas au moment du constat — il naît en T1.3 —
+et `admin@` avait simplement été oublié. Tel qu'écrit, T5.3 balayait les
+**deux administrateurs** dans la bascule des rôles : `admin@` perdait le rôle
+Admin natif (la main machine de Stalwart sur `mail.mpstar.ma`) et `sisadmin@`
+son rôle maison `admin` — c'est-à-dire la seule porte du tableau de bord
+depuis T3.2. La doctrine des deux administrateurs serait tombée au moment
+même où le chantier la met en service. Listes corrigées au plan.
+
+Protection de fond ajoutée avec : **le script de bascule part de la liste des
+personnes, jamais de la liste des comptes.** Une liste d'exclusion est un
+rattrapage — elle oublie ce qu'on n'a pas pensé à y mettre, et c'est
+exactement ce qui vient d'arriver. Un compte sans ligne « personne » n'est
+pas un compte à basculer : l'oubli devient impossible au lieu d'être réparé.

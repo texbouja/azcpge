@@ -469,10 +469,11 @@ attendues (celles des CSV réels) : `NOM,PRÉNOM,,CLASSE,MAIL` (mail =
 secondaire, optionnel). Chaque ligne : inscription en base SIS + liaison au
 compte Stalwart par adresse (les ~245 hérités sont des `lié muet`) + poussée
 du rôle (`eleve` par défaut, `tutor` si ligne enseignant). **Protections** :
-les adresses `recette@`, `recette-totp@` et `diffuseur@` sont
-exclues par liste (constat T1.1 : les seuls comptes non-personnes de
-l'annuaire) ; doublons d'adresse rendus en erreur, jamais fusionnés en
-silence.
+les **cinq comptes non-personnes** de l'annuaire sont exclus par liste —
+`admin@`, `sisadmin@`, `recette@`, `recette-totp@`, `diffuseur@` (liste
+révisée le 18 sept. : celle du constat T1.1 en nommait trois, `sisadmin@`
+n'existait pas encore — il naît en T1.3 — et `admin@` avait été oublié) ;
+doublons d'adresse rendus en erreur, jamais fusionnés en silence.
 
 **T5.2 — Reprise du non-temporel cpgesis.** Script `scripts/reprendre-cpge.mjs`
 (lecture du dump de référence — `psql` en lecture sous `deploy`, ou relecture
@@ -487,8 +488,22 @@ scolarité) ; enseignants (affectations) → `tutor` ; scolarité → `staff` ;
 direction → `superStaff` (correspondance § 5). `x:Account/set` update `roles`
 pour chaque compte lié. **Basculement, pas coexistence** : après le lot,
 plus aucun compte de personne ne porte le `user` nu — restent hors bascule
-`recette@`/`recette-totp@` (portent déjà `eleve`/`tutor`, lot 1) et
-`diffuseur@` (sort tranché en 0.03, § 7). Comptage croisé de recette :
+les cinq non-personnes de T5.1, et **les deux administrateurs d'abord** :
+
+- **`admin@mpstar.ma` garde son rôle Admin natif** — la main machine de
+  Stalwart, sur `mail.mpstar.ma`, et rien n'y mène depuis `az.mpstar.ma`.
+  Une bascule qui le balaierait en `eleve` décapiterait le serveur de
+  courrier ;
+- **`sisadmin@mpstar.ma` garde le rôle maison `admin`** — l'admin applicatif
+  du socle : Bulwark, SIS compris. C'est le seul compte par lequel le
+  tableau de bord s'ouvre depuis la bascule T3.2 ;
+- `recette@`/`recette-totp@` portent déjà `eleve`/`tutor` (lot 1) et
+  `diffuseur@` attend son sort (0.03, § 7).
+
+**Le script de bascule part de la liste des personnes, jamais de la liste
+des comptes** : c'est ce qui rend l'oubli impossible plutôt que rattrapé —
+un compte sans ligne « personne » n'est pas un compte à basculer. Comptage
+croisé de recette :
 base SIS vs annuaire (N
 personnes / N liés / N roleés), rendu à l'écran Import.
 
