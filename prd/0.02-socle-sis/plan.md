@@ -188,7 +188,9 @@ gestion (`staff`, `superStaff`) ne se posent qu'après le lot 3 déployé.
   `urn:stalwart:jmap` porte `/jmap` (127.0.0.1:8080 derrière nginx) ; CLI
   `stalwart-cli` v1.0.12 dans `$PATH`, commandes `get/query/create/update/
   delete/describe/apply/snapshot` ; credentials : le mot de passe d'administration de Stalwart
-  dans `azcpge.env` (compte `admin@mpstar.ma`).
+  dans **un fichier du coffre** (compte `admin@mpstar.ma`) — sorti d'`azcpge.env`
+  le 18 sept. : aucune ligne du socle ne le lit, et `azcpge.env` est injecté
+  entier dans le conteneur.
 - **Comptes existants** : ~245 hérités sans credential locale, sauf
   `boujaida.sadik` (repris à la main, 0.00) ; comptes de recette `recette@`
   et `recette-totp@` (TOTP actif) ; `admin@mpstar.ma` porte le rôle Admin
@@ -233,8 +235,8 @@ gestion (`staff`, `superStaff`) ne se posent qu'après le lot 3 déployé.
 **T1.1 — Constat de l'instance — exécuté le 17 sept.** (le relevé complet
 est au journal : vocabulaire camelCase, ids `b`/`e`/`d`/`c`, defaults,
 245 comptes, classes déjà groupes, `diffuseur@` présent). Les credentials :
-accord de Sadik, le mot de passe d'administration de Stalwart lu dans `azcpge.env`, jamais
-affiché, jamais consigné :
+accord de Sadik, le mot de passe d'administration de Stalwart lu dans un fichier du coffre
+(`azcpge.env` jusqu'au 18 sept.), jamais affiché, jamais consigné :
 
 ```sh
 export STALWART_URL=http://127.0.0.1:8080 STALWART_USER=admin@mpstar.ma STALWART_PASSWORD=…

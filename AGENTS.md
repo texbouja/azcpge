@@ -152,7 +152,17 @@ Le pipeline est décrit dans le script ; sa forme :
 **Ce qui ne bouge jamais pendant une bascule :** les données, qui vivent dans
 des volumes nommés (`azcpge-settings`, `azcpge-admin`, `azcpge-admin-state`,
 `azcpge-telemetry`), et la base PostgreSQL. **Les secrets et variables** vivent
-dans `azcpge.env`, hors dépôt — jamais commité. On ne bascule jamais en même
+dans `azcpge.env`, hors dépôt — jamais commité. **Deux fichiers, et la règle
+qui les sépare : `azcpge.env` est injecté entier dans le conteneur, donc il ne
+porte que ce que le socle lit.** Un secret que le code ne lit jamais n'a rien
+à faire dans l'environnement d'un service exposé : il vit dans
+un fichier du coffre (hors dépôt, `600`), que seul un humain — ou l'agent — lit
+au terminal, et qu'aucun `env_file` n'injecte. C'est le cas de
+le mot de passe d'administration de Stalwart : la main machine de Stalwart, dont le socle ne se
+sert jamais (il s'authentifie toujours au nom de qui agit). Avant d'ajouter une
+variable, la question est donc : **le code la lit-il ?**
+
+On ne bascule jamais en même
 temps une migration de base et un déploiement. Un build long se lance en tmux
 (règle des opérations longues).
 

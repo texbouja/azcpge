@@ -550,3 +550,43 @@ scellé ; le **cumul du rôle sur un compte de personne** (écarté chez cpge po
 `boujaida.sadik`, resté `tutor`) ; ou **assumer le porteur unique** et
 documenter la reprise. À trancher avant la mise en service (`1.xx`), pas
 avant le lot 4.
+
+**Constat (18 sept.) — le secours de `sisadmin@` : ce qu'`admin@` peut, et ce
+qu'il ne peut pas.** Éprouvé sur l'instance, comptes jetables créés puis
+détruits (annuaire et base SIS revérifiés vides après coup). Le sujet a dû
+être créé **au nom de `sisadmin@`** — `admin@` n'y arrive pas, c'est l'objet
+du second point.
+
+- **Un mot de passe perdu se repose.** `admin@` a reposé la credential d'un
+  compte **porteur du rôle maison `admin`** (`update Account <id> --field
+  credentials=…`) : accepté, le nouveau mot de passe ouvre `/jmap/session`
+  (200), et **le rôle survit à l'opération**. La garde
+  `can_grant_permissions` ne se déclenche pas sur une écriture de credential :
+  un mot de passe n'est pas une permission. Le secours du cas courant tient,
+  sans qu'`admin@` entre dans l'applicatif.
+- **Un porteur ne se crée pas.** `admin@` s'est vu refuser la création d'un
+  compte portant le rôle `admin` **et** l'octroi de ce rôle à un compte
+  existant, avec le même message : *« You are not authorized to grant
+  permissions: jmapCalendarEventCopy, jmapCalendarEventDestroy,
+  jmapCalendarEventUpdate, jmapCalendarEventCreate, jmapCalendarDestroy and
+  10 more »* — les 15 identifiants d'écriture temporelle retirés à l'étalon en
+  T1.2, que le rôle maison ré-active et qu'`admin@` ne porte donc plus.
+
+Ce constat borne la Question du secours ci-dessus : elle ne porte plus que sur
+la **disparition** du compte ou le besoin d'un **second** administrateur
+applicatif, jamais sur l'oubli d'un mot de passe.
+
+**Constat (18 sept.) — un secret d'admin Stalwart voyageait dans le conteneur
+du socle.** le mot de passe d'administration de Stalwart vivait dans `azcpge.env`, que
+`docker-compose.deploy.yml` injecte **entier** dans le conteneur `azcpge` —
+alors qu'**aucune ligne du socle ne le lit** (vérifié sur tout l'arbre : seules
+des mentions de documentation). Le socle s'authentifie toujours au nom de qui
+agit ; il n'a jamais eu besoin de la main machine de Stalwart. Un `printenv`
+dans un service exposé rendait donc les clés du serveur de courrier.
+
+Le secret vit désormais dans un fichier du coffre (hors dépôt, `600`, ignoré par
+git), qu'aucun `env_file` n'injecte et que seul un humain — ou l'agent — lit au
+terminal. Règle inscrite dans AGENTS.md : **`azcpge.env` ne porte que ce que le
+code lit** ; avant d'y ajouter une variable, la question est « le code
+la lit-il ? ». Le conteneur ne s'en débarrasse qu'au prochain recyclage :
+l'environnement se fige au démarrage.

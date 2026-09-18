@@ -54,6 +54,9 @@ next-env.d.ts
 # pivots de déploiement
 /azcpge.env
 
+# secrets d'exploitation — lus au terminal, jamais injectés dans le conteneur
+/exploitation.env
+
 # secret base SIS
 infra/sis/db.env
 
