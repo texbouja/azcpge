@@ -17,6 +17,7 @@ import { generateAccountId } from '@/lib/account-utils';
 import { replaceWindowLocation, getPathPrefix, getLocaleFromPath, apiFetch } from '@/lib/browser-navigation';
 import { notifyParent } from '@/lib/iframe-bridge';
 import { snapshotAccount, restoreAccount, clearAllStores, evictAccount, evictAll } from '@/lib/account-state-manager';
+import { emplacementsAvecSession } from '@/lib/auth/session-slots';
 import type { Identity } from '@/lib/jmap/types';
 import { authHooks } from '@/lib/plugin-hooks';
 
@@ -1759,7 +1760,14 @@ export const useAuthStore = create<AuthState>()(
         // the cookies sit unused and the SPA bounces to the login screen.
         if (accounts.length === 0) {
           try {
-            const restore = await apiFetch('/api/auth/session', { method: 'PUT' });
+            // Which slot? With an empty registry there is nothing to read it
+            // from, so this used to assume 0 - and a session that lives in
+            // slot 1 (the account signed in second) was declared missing.
+            // Ask the server instead; an empty list simply means no session.
+            const [emplacement] = await emplacementsAvecSession();
+            const restore = emplacement === undefined
+              ? new Response(null, { status: 401 })
+              : await apiFetch(`/api/auth/session?slot=${emplacement}`, { method: 'PUT' });
             if (restore.ok) {
               const data = await restore.json();
               if (data?.serverUrl && data?.username && data?.password) {
@@ -2088,7 +2096,14 @@ export const useAuthStore = create<AuthState>()(
           if (state.authMode === 'basic') {
             set({ isLoading: true, isRateLimited: false, rateLimitUntil: null });
             try {
-              const res = await apiFetch('/api/auth/session', { method: 'PUT' });
+              // Same legacy assumption as the orphan path above: this restore
+              // predates multi-account and asked for slot 0. It is reached
+              // with an empty registry, so the slot has to come from the
+              // server.
+              const [emplacement] = await emplacementsAvecSession();
+              const res = emplacement === undefined
+                ? new Response(null, { status: 401 })
+                : await apiFetch(`/api/auth/session?slot=${emplacement}`, { method: 'PUT' });
               if (res.ok) {
                 const data = await res.json();
                 if (!data.serverUrl || !data.username || !data.password) {
