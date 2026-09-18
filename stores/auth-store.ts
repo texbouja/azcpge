@@ -18,6 +18,7 @@ import { replaceWindowLocation, getPathPrefix, getLocaleFromPath, apiFetch } fro
 import { notifyParent } from '@/lib/iframe-bridge';
 import { snapshotAccount, restoreAccount, clearAllStores, evictAccount, evictAll } from '@/lib/account-state-manager';
 import { emplacementsAvecSession } from '@/lib/auth/session-slots';
+import { diffuserSession } from '@/lib/auth/session-channel';
 import type { Identity } from '@/lib/jmap/types';
 import { authHooks } from '@/lib/plugin-hooks';
 
@@ -60,6 +61,13 @@ interface AuthState {
   refreshAccessToken: (options?: { allowCached?: boolean }) => Promise<string | null>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
+  /**
+   * Démonte la session de cet onglet sans rien diffuser ni appeler le serveur.
+   * C'est ce qu'applique un onglet qui *reçoit* l'ordre d'un autre : les
+   * cookies sont déjà supprimés par l'émetteur, et relayer la consigne ferait
+   * tourner les onglets en rond.
+   */
+  oublierSession: () => void;
   removeAccount: (accountId: string) => void;
   switchAccount: (accountId: string) => Promise<void>;
   checkAuth: () => Promise<void>;
@@ -1446,6 +1454,11 @@ export const useAuthStore = create<AuthState>()(
 
         notifyParent('sso:logout');
 
+        // Les autres onglets tiennent un client JMAP vivant, avec les
+        // identifiants en mémoire : le cookie supprimé ne les atteint pas.
+        // On le leur dit.
+        diffuserSession({ type: 'logout', scope: 'all' });
+
         // Background cookie/token cleanup - keepalive ensures completion during navigation
         if (!wasDemoMode) {
           apiFetch(`/api/auth/session?slot=${slot}`, { method: 'DELETE', keepalive: true }).catch(() => {});
@@ -1481,6 +1494,21 @@ export const useAuthStore = create<AuthState>()(
         if (wasOAuth) {
           apiFetch(`/api/auth/token?slot=${slot}`, { method: 'DELETE', keepalive: true }).catch(() => {});
         }
+
+        // Ce compte est retiré partout, pas seulement ici : son cookie vient
+        // d'être supprimé, les autres onglets qui l'affichent tiennent un
+        // client qui survivrait sans ça.
+        diffuserSession({ type: 'logout', scope: 'account', accountId });
+      },
+
+      oublierSession: () => {
+        for (const c of clients.values()) {
+          try { c.disconnect(); } catch { /* le client part de toute façon */ }
+        }
+        clients.clear();
+        clearAllRefreshTimers();
+        evictAll();
+        performFullLogout(set);
       },
 
       logoutAll: async () => {
@@ -1517,6 +1545,7 @@ export const useAuthStore = create<AuthState>()(
         apiFetch('/api/auth/session?all=true', { method: 'DELETE', keepalive: true }).catch(() => {});
         apiFetch('/api/auth/token?all=true', { method: 'DELETE', keepalive: true }).catch(() => {});
 
+        diffuserSession({ type: 'logout', scope: 'all' });
         redirectToLogin();
       },
 
