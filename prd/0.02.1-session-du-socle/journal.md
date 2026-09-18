@@ -58,3 +58,45 @@ la déconnexion explicite. Un onglet laissé ouvert toute une nuit sur un poste
 partagé reste une session vivante, et aucune des trois exigences ne le couvre.
 Faut-il une expiration d'inactivité, et de quelle durée ? Posée au plan § 7,
 hors du périmètre présent.
+
+**Réponse (18 sept.) — « fermer un onglet n'est pas se déconnecter ».** Sadik
+revient sur son propre arbitrage : il avait donné comme « standard » qu'une
+déconnexion propage, et constate que chez les services grand public la session
+survit à la fermeture d'un onglet. Les deux sont vrais et ne se contredisent
+pas — l'un est un comportement (la déconnexion explicite tue tout, partout :
+c'est bien le standard, E1 tient), l'autre une politique (la session survit à
+la fermeture), et c'est la politique que le centre refuse.
+
+**Chemin écarté — « la session meurt quand le dernier écran se ferme ».**
+C'était la première rédaction d'E2. Écartée après discussion, pour deux
+raisons opposées. **Trop forte** : le socle est aussi le webmail personnel des
+enseignants, sur un téléphone qui ferme les onglets tout seul ; une mesure qui
+agace se fait contourner, en mots de passe notés et en sessions gardées
+ouvertes exprès — on perd alors les deux. **Trop faible** : elle ne voit pas
+le cas le plus fréquent dans une salle, celui qui s'éloigne d'un écran resté
+ouvert. Remplacée par E2b, une expiration d'inactivité décidée par le serveur,
+qui attrape les deux pour un coût moindre. E2 se dit désormais en trois :
+E2a (irrécupérable après déconnexion), E2b (expiration d'inactivité),
+E2c (aucun identifiant dans le navigateur — périmètre de 0.02.2).
+
+**Constat — D5 et D6, trouvés en creusant la politique.** Le cookie de session
+vit **trente jours, sans condition**, et `rememberMe` n'a aucun effet sur lui :
+il ne vit que côté client, l'interface promet ce qu'elle ne fait pas. Combiné
+à la route qui rend le mot de passe en clair, une machine de salle utilisée une
+fois garde la clé du compte pendant un mois.
+
+**Et D6 referme le symptôme d'origine.** Sadik décrivait des déconnexions
+« parfois avec le texte *Votre session a expiré*, parfois sans ». Les quatre
+appels à `markSessionExpired()` ont été situés : deux sont en fin de chemin de
+**restauration** (`:1995`, `:2153`), c'est-à-dire exactement là où le pari sur
+l'emplacement 0 (D3) fait échouer la restauration. Le message annonçait donc
+notre propre défaut. Les déconnexions muettes, elles, viennent d'une garde de
+module qui appelle `redirectToLogin()` sans rien marquer. Les deux variantes
+sont expliquées, et par la même racine.
+
+**Observation de Sadik, retenue telle quelle** : l'existence du toast prouve
+que la fonction vit déjà dans le code. C'est juste, et la distinction mérite
+d'être écrite — **la moitié qui présente existe et est bonne** (toast,
+`redirect_after_login`, retour à la connexion) ; **la moitié qui décide
+n'existe pas** (rien ne juge qu'une session est inactive). Le lot 6 ne
+construit donc que la décision, et réoriente la présentation vers elle.

@@ -9,7 +9,7 @@ Ce chantier rend la session du socle sûre dans cet usage-là.
 Il s'insère entre `0.02` (en cours) et `0.03` : le troisième segment est
 prévu pour ça (`prd/README.md`), et la chronologie prime sur le sujet.
 
-## 1. Le constat — quatre défauts, tous amont
+## 1. Le constat — six défauts, tous amont
 
 Établis le 18 sept. 2026 sur l'instance en service, croisés avec le code et
 les journaux nginx. **Aucun n'est de notre fait** : `git log 8da218b0..HEAD`
@@ -24,6 +24,19 @@ touché ces fichiers. Les quatre sont présents dans l'amont `b526eb14`
 | D2 | Aucune revalidation d'une page restaurée du cache de navigation — `pageshow` / `event.persisted` n'apparaissent nulle part dans l'arbre | absence |
 | D3 | Deux chemins de restauration supposent l'emplacement de cookie **0** | `stores/auth-store.ts:1755`, `:2084` |
 | D4 | `performFullLogout` supprime `account-storage` quand le registre vit sous `account-registry` ; et `partialize` renvoie `{}`, vidant `auth-storage` à chaque état transitoire | `:667`, `:2212` |
+| D5 | Le cookie de session est **persistant, trente jours, sans condition**, et `rememberMe` n'a **aucun effet** sur lui — il ne vit que côté client. Aucune expiration d'inactivité n'existe | `lib/auth/session-cookie.ts:2`, `app/api/auth/session/route.ts:26` |
+| D6 | `markSessionExpired()` est **mal orienté** : deux de ses quatre appels sont en fin de chemin de restauration (`:1995`, `:2153`), c'est-à-dire précisément là où D3 fait échouer la restauration. Le message « votre session a expiré » annonce donc souvent **notre propre défaut**, jamais une expiration | `stores/auth-store.ts:1995`, `:2153` |
+
+**D5 aggrave tout le reste.** Un cookie oublié trente jours sur un poste de
+salle ne donne pas seulement accès au courrier : il permet d'appeler
+`PUT /api/auth/session`, qui **rend le mot de passe en clair** (§ 2, E2c). Une
+machine utilisée une fois garde la clé du compte pendant un mois.
+
+**D6 explique le symptôme d'origine.** Sadik décrivait des déconnexions
+« parfois avec le texte *Votre session a expiré*, parfois sans ». Les deux
+sont maintenant expliquées : **avec** le message quand la restauration échoue
+(D3 → `markSessionExpired` en `:2153`) ; **sans** quand une garde de module
+appelle `redirectToLogin()` sans rien marquer.
 
 **Le modèle qui rend D1 et D2 graves** : Bulwark est un client JMAP. Le
 navigateur détient les identifiants **en mémoire de page** et parle
@@ -44,21 +57,43 @@ explicite — sa clé est `bulwark.push.onboarding.dismissed.v1.<accountId>`, et
 `accountId` est déterministe ; c'est le **compte actif** qui bascule d'un
 onglet à l'autre, pas le stockage qui perd.
 
-## 2. Les exigences — ce que le chantier doit livrer
+## 2. Les exigences
 
-Posées par Sadik le 18 sept., et elles commandent le reste :
+Posées par Sadik le 18 sept., puis affinées le même jour par une correction
+qu'il apporte lui-même : **fermer un onglet n'est pas se déconnecter.** Chez
+les services grand public les deux comportements coexistent — la session
+survit à la fermeture d'un onglet, et la déconnexion explicite tue tout,
+partout, immédiatement. Le second est bien le comportement standard ; le
+premier est une politique, et c'est celle-là que le centre doit refuser.
 
 - **E1 — une seule connexion active, quels que soient les onglets.** Se
-  déconnecter d'un onglet déconnecte tous les autres. C'est le comportement
-  ordinaire d'une application à session, et Bulwark ne l'a pas parce que sa
-  session n'est pas dans le cookie.
-- **E2 — aucune session ne survit sans écran connecté.** Ni par le cache de
-  navigation, ni par un onglet oublié. C'est l'exigence de sécurité, et elle
-  décide de la priorité du chantier.
+  déconnecter d'un onglet déconnecte tous les autres. C'est le standard, et
+  Bulwark ne l'a pas parce que sa session n'est pas dans le cookie.
+- **E2a — une session déconnectée est irrécupérable**, partout et tout de
+  suite : ni par le cache de navigation, ni par un onglet resté ouvert.
+- **E2b — une session inactive expire**, décidée par le serveur. C'est
+  l'exigence qui attrape le cas de loin le plus fréquent, et que la première
+  rédaction d'E2 manquait : **quelqu'un s'éloigne d'un écran resté ouvert.**
+  Aucune règle sur la fermeture d'onglet ne le voit.
+- **E2c — aucun identifiant ne vit dans le navigateur.** Aujourd'hui
+  `PUT /api/auth/session` rend le **mot de passe en clair** au client, qui le
+  garde en mémoire de page et le renvoie en Basic à chaque requête. C'est de
+  l'architecture, pas de la politique : **E2c est le périmètre de `0.02.2`**,
+  pas du présent chantier.
 - **E3 — plus de sursaut vers l'écran de connexion.** Ni à l'actualisation,
   ni à l'ouverture d'un écran.
 
-**E1 et E2 tranchent une question restée ouverte** : le compte actif
+**Pourquoi pas « la session meurt quand le dernier écran se ferme »** —
+proposé, puis écarté après discussion : à la fois trop fort et trop faible.
+Trop fort, parce que le socle est aussi le webmail personnel des enseignants,
+sur un téléphone qui ferme les onglets tout seul — et une mesure qui agace se
+fait contourner, en mots de passe notés et en sessions gardées ouvertes
+exprès. Trop faible, parce qu'elle ne voit pas celui qui s'éloigne. E2b
+attrape les deux cas pour un coût bien moindre.
+
+**E1, E2a, E2b et E3 tiennent dans ce chantier. E2c est `0.02.2`.**
+
+**E1 et E2a tranchent une question restée ouverte** : le compte actif
 doit-il être propre à chaque onglet (`sessionStorage`) ou partagé ? Propre à
 l'onglet rendrait la propagation *plus* difficile. **Il reste partagé, et
 devient coordonné.**
@@ -69,8 +104,10 @@ devient coordonné.**
 
 1. les deux correctifs acquis (D3, D4), isolés et sans risque ;
 2. un **canal de session entre onglets** (E1) ;
-3. une **revalidation au retour de cache** (E2) ;
-4. un **état persisté cohérent** — un seul détenteur du compte actif (E3).
+3. une **revalidation au retour de cache** (E2a) ;
+4. un **état persisté cohérent** — un seul détenteur du compte actif (E3) ;
+5. une **politique de session** — expiration d'inactivité et choix de la
+   machine (E2b, D5), avec l'assainissement de `markSessionExpired` (D6).
 
 **On ne fait pas** — et pourquoi :
 
@@ -100,7 +137,7 @@ clé `localStorage` dédiée (`bulwark.session.signal`) et un écouteur
 `storage` portent le même message, le mécanisme étant déjà employé dans le
 dépôt pour le rappel OAuth des plugins.
 
-**La revalidation (E2).** `window.addEventListener('pageshow', e => …)` :
+**La revalidation (E2a).** `window.addEventListener('pageshow', e => …)` :
 quand `e.persisted` vaut vrai, la page vient du cache et son tas mémoire est
 celui d'avant. Avant de se montrer, elle demande au serveur si sa session
 existe encore — `PUT /api/auth/session?slot=<son emplacement>` — et se
@@ -184,7 +221,7 @@ Un onglet déjà sur l'écran de connexion ne fait rien.
 l'autre part à la connexion en moins d'une seconde, et ses requêtes JMAP
 cessent.
 
-### Lot 4 — la revalidation au retour de cache (E2)
+### Lot 4 — la revalidation au retour de cache (E2a)
 
 **T4.1 — Le garde de page.** Écouteur `pageshow` / `persisted` +
 `visibilitychange`, monté au même endroit que T3.3. Le rendu est **retenu**
@@ -213,24 +250,57 @@ son refus est écrit sous un `accountId` déterministe, le défaut venait du
 compte actif qui basculait. Aucune ligne à changer si T5.1 suffit — le
 constater plutôt que le supposer.
 
-### Lot 6 — recette, bascule, reversement
+### Lot 6 — la politique de session (E2b, D5, D6)
 
-**T6.1 — Portes.** `npm run typecheck && npm run lint && npm test` (298
+**T6.1 — L'expiration d'inactivité, côté serveur.** Le cookie chiffré porte
+aujourd'hui `{ serverUrl, username, password }` et vit trente jours
+(`SESSION_COOKIE_MAX_AGE`). Y ajouter un **horodatage de dernière activité**,
+réécrit à chaque passage par une route authentifiée (le pass-through JMAP,
+`PUT /api/auth/session`), et refuser en `401` au-delà du délai d'inactivité.
+Le `maxAge` du cookie devient la **borne haute**, pas la politique.
+**Piège à éviter** : réécrire le cookie à chaque requête coûte un
+déchiffrement/chiffrement par appel — n'écrire que si l'horodatage a plus
+d'une minute, et le lire sans réécrire sinon.
+
+**T6.2 — Le choix de la machine, à la connexion.** `rememberMe` existe déjà
+dans le formulaire et dans `stores/auth-store.ts`, mais **n'a aucun effet sur
+le cookie** (D5). Le brancher : coché → cookie persistant (borne haute
+inchangée) ; **décoché → cookie de session**, qui meurt avec le navigateur.
+**La valeur par défaut devient « poste partagé » (décoché)** — l'inverse
+d'aujourd'hui, et le bon défaut pour une salle. Le libellé doit dire ce qu'il
+fait : « rester connecté sur cette machine » plutôt qu'un « se souvenir de
+moi » qui ne se souvient de rien.
+
+**T6.3 — Assainir `markSessionExpired` (D6).** La fonction et sa présentation
+sont bonnes — toast, `redirect_after_login`, retour à la connexion : **rien à
+réécrire, tout à réorienter.** Elle doit être appelée **quand une session a
+réellement expiré** (le `401` de T6.1), et **cesser** de l'être en fin de
+chemin de restauration (`:1995`, `:2153`), où elle annonce aujourd'hui nos
+propres défauts. Un échec de restauration se dit autrement : un état d'erreur,
+pas un mensonge sur la cause. Épreuve : après les lots 2 à 5, aucun toast
+« session expirée » ne doit apparaître **sauf** après le délai d'inactivité.
+
+### Lot 7 — recette, bascule, reversement
+
+**T7.1 — Portes.** `npm run typecheck && npm run lint && npm test` (298
 fichiers), puis `npm run test:integration`.
 
-**T6.2 — Recette humaine, sur les trois exigences.** Deux navigateurs, deux
-comptes, plusieurs onglets : E1 (déconnexion propagée), E2 (retour arrière
-après déconnexion → écran de connexion), E3 (actualiser et naviguer sans
-sursaut). Vérification sur téléphone (condition de livraison, AGENTS).
+**T7.2 — Recette humaine, exigence par exigence.** Deux navigateurs, deux
+comptes, plusieurs onglets : **E1** (déconnexion propagée), **E2a** (retour
+arrière après déconnexion → écran de connexion), **E2b** (attendre le délai,
+obtenir le toast d'expiration, et lui seul), **E3** (actualiser et naviguer
+sans sursaut). Plus la vérification du défaut « poste partagé » : fermer le
+navigateur sans cocher, rouvrir, ne plus être connecté. Vérification sur
+téléphone (condition de livraison, AGENTS).
 
-**T6.3 — Bascule et publication.** `scripts/bascule.sh` en tmux sous
+**T7.3 — Bascule et publication.** `scripts/bascule.sh` en tmux sous
 `deploy` ; commit de clôture et push sur la forge (FOUNDATIONS, déc. 5).
 
-**T6.4 — Reversement amont.** Les commits des lots 2 à 5 ne touchent aucun
+**T7.4 — Reversement amont.** Les commits des lots 2 à 6 ne touchent aucun
 fichier du SIS : ils se rejouent tels quels sur `bulwarkmail/webmail`. Voir
 § 6 pour la forme du signalement.
 
-**T6.5 — Section d'état du plan.** Ce qui était prévu et ce qui a eu lieu,
+**T7.5 — Section d'état du plan.** Ce qui était prévu et ce qui a eu lieu,
 côte à côte (prd/README) — sans réécriture.
 
 ## 6. Le reversement amont, et la divulgation
@@ -259,11 +329,12 @@ attendre — ils ne décrivent aucune attaque.
   faut-il désactiver le cache sur les documents authentifiés
   (`Cache-Control: no-store`), au prix du bouton Précédent ? Par défaut
   **non** ; à rouvrir avec la mesure en main.
-- **La durée de vie d'un onglet oublié** : E2 traite le retour de cache et la
-  déconnexion explicite. Un onglet resté ouvert toute la nuit sur un poste
-  partagé reste une session vivante. Faut-il une expiration d'inactivité, et
-  de quelle durée ? Question ouverte, hors du présent périmètre — elle
-  appartient à la mise en service.
+- **Le délai d'inactivité** — et lui seul. Le principe est tranché (E2b,
+  lot 6) : l'expiration entre au périmètre, et la mécanique d'affichage existe
+  déjà (D6, `markSessionExpired`), il n'y a qu'à la réorienter. Reste le
+  **nombre de minutes**, qui est une question d'usage et non de technique :
+  vingt minutes protègent une salle sans gêner un cours, une heure ne protège
+  plus grand-chose. Décision de Sadik, qui connaît le rythme des lieux.
 
 ## 8. La descendance
 
