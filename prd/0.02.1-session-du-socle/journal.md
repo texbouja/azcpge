@@ -100,3 +100,22 @@ d'être écrite — **la moitié qui présente existe et est bonne** (toast,
 `redirect_after_login`, retour à la connexion) ; **la moitié qui décide
 n'existe pas** (rien ne juge qu'une session est inactive). Le lot 6 ne
 construit donc que la décision, et réoriente la présentation vers elle.
+
+**Réponse (18 sept.) — le délai d'inactivité : trente minutes.** Sadik
+tranche, et assortit la décision d'une limite qu'il faut garder avec elle :
+**c'est une mesure de plus, elle ne remplace pas le fait que les utilisateurs
+doivent apprendre à se déconnecter avant de quitter un poste.**
+
+La limite n'est pas une formule de prudence, elle a des conséquences de
+conception, et elles sont portées au plan (§ 2). Trente minutes, c'est un
+cours entier pendant lequel une session reste ouverte : la mesure rattrape
+l'oubli, elle ne le couvre pas. Il en découle que **le geste de déconnexion
+doit être atteignable sans le chercher** — une expiration automatique doublée
+d'un bouton enfoui enseignerait exactement la mauvaise leçon, « ça se ferme
+tout seul ».
+
+Il en découle aussi un appui inattendu pour T6.2 : avec le défaut « poste
+partagé », le cookie meurt avec le navigateur, donc **fermer le navigateur
+devient une sortie valide**. C'est un geste que les élèves font déjà en
+quittant une salle ; la politique rencontre l'habitude là où elle est, au lieu
+d'en exiger une nouvelle.

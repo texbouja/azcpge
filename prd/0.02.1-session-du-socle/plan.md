@@ -93,6 +93,20 @@ attrape les deux cas pour un coût bien moindre.
 
 **E1, E2a, E2b et E3 tiennent dans ce chantier. E2c est `0.02.2`.**
 
+**Et une limite, posée par Sadik en actant le délai : aucune de ces mesures ne
+remplace l'habitude de se déconnecter en quittant un poste.** Elles rattrapent
+l'oubli, elles ne l'excusent pas — trente minutes, c'est un cours entier
+pendant lequel une session reste ouverte. Deux conséquences pour la
+conception, et elles sont dans le périmètre :
+
+- **le geste de déconnexion doit être atteignable sans le chercher.** Une
+  mesure qui rattrape l'oubli et un geste enfoui dans un sous-menu
+  enseignent la mauvaise leçon ;
+- **le défaut « poste partagé » (T6.2) rencontre l'habitude là où elle est
+  déjà** : le cookie meurt avec le navigateur, donc *fermer le navigateur*
+  devient une sortie valide — un geste que les élèves font déjà, et qu'il
+  suffit alors de nommer.
+
 **E1 et E2a tranchent une question restée ouverte** : le compte actif
 doit-il être propre à chaque onglet (`sessionStorage`) ou partagé ? Propre à
 l'onglet rendrait la propagation *plus* difficile. **Il reste partagé, et
@@ -256,8 +270,9 @@ constater plutôt que le supposer.
 aujourd'hui `{ serverUrl, username, password }` et vit trente jours
 (`SESSION_COOKIE_MAX_AGE`). Y ajouter un **horodatage de dernière activité**,
 réécrit à chaque passage par une route authentifiée (le pass-through JMAP,
-`PUT /api/auth/session`), et refuser en `401` au-delà du délai d'inactivité.
-Le `maxAge` du cookie devient la **borne haute**, pas la politique.
+`PUT /api/auth/session`), et refuser en `401` au-delà du délai d'inactivité —
+**trente minutes, acté par Sadik le 18 sept.** Le `maxAge` du cookie devient
+la **borne haute**, pas la politique.
 **Piège à éviter** : réécrire le cookie à chaque requête coûte un
 déchiffrement/chiffrement par appel — n'écrire que si l'horodatage a plus
 d'une minute, et le lire sans réécrire sinon.
@@ -329,12 +344,9 @@ attendre — ils ne décrivent aucune attaque.
   faut-il désactiver le cache sur les documents authentifiés
   (`Cache-Control: no-store`), au prix du bouton Précédent ? Par défaut
   **non** ; à rouvrir avec la mesure en main.
-- **Le délai d'inactivité** — et lui seul. Le principe est tranché (E2b,
-  lot 6) : l'expiration entre au périmètre, et la mécanique d'affichage existe
-  déjà (D6, `markSessionExpired`), il n'y a qu'à la réorienter. Reste le
-  **nombre de minutes**, qui est une question d'usage et non de technique :
-  vingt minutes protègent une salle sans gêner un cours, une heure ne protège
-  plus grand-chose. Décision de Sadik, qui connaît le rythme des lieux.
+- ~~Le délai d'inactivité~~ — **tranché le 18 sept. : trente minutes**, avec
+  la limite que Sadik y attache (§ 2) : la mesure rattrape l'oubli, elle ne
+  remplace pas l'habitude de se déconnecter en quittant un poste.
 
 ## 8. La descendance
 
