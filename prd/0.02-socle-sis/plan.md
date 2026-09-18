@@ -50,7 +50,10 @@ contraire (détail en `permissions-stalwart.md`, annexe) :
 6. la **séparation de l'administration** : `admin@mpstar.ma` reste le
    compte natif Stalwart (rôle Admin built-in conservé — la main machine
    du serveur de courrier) et **le seul à accéder au dashboard Stalwart**,
-   sur `mail.mpstar.ma` — rien n'y mène depuis `az.mpstar.ma`. L'admin
+   sur `mail.mpstar.ma` — rien n'y mène depuis `az.mpstar.ma`. Il est
+   **hors du circuit de l'applicatif** (confirmé le 18 sept.) : il
+   n'administre pas le socle, n'ouvre pas son tableau de bord, et ne porte
+   aucun rôle maison — pas même pour rendre service. L'admin
    **applicatif** est un compte ordinaire nouveau, `sisadmin@mpstar.ma`,
    porteur du rôle maison `admin` : **tous les droits sur l'applicatif**,
    même ceux déniés à `superStaff` — des permissions Stalwart plus
@@ -440,9 +443,14 @@ serveur) :
   lisible) — et l'appartenance suffit ensuite (FOUNDATIONS : le calendrier
   d'une classe sera une ressource de son groupe — 0.03) ;
 - l'invitation (poser un mot de passe initial / provisionner le TOTP) est un
-  **second bouton** : `x:AccountPassword/set` ou `update Account` credentials
-  (modèle AGENTS.md) — l'état d'invitation passe en base SIS dans le même
-  geste ;
+  **second bouton**, et un geste d'intention distinct de l'inscription :
+  `x:AccountPassword/set` ou `update Account` credentials (modèle AGENTS.md).
+  **Deux portées** — par ligne, et par lot sur une sélection (T5.4). Elle part
+  sur `personnes.mail_secondaire` ; une personne qui n'en a pas est rendue
+  comme non invitable, jamais invitée dans le vide. L'état d'invitation
+  (`etat_invitation`, `invitee_le`) passe en base SIS **dans le même geste**,
+  et une invitation par lot qui échoue sur une ligne n'écrit pas « invitée »
+  pour cette ligne-là ;
 - tout échec JMAP se rend à l'écran sans écrire « succès » en base — la base
   SIS porte l'intention, l'annuaire porte le fait ; un compte `muet` lié est
   un état **licite** (l'import de la rentrée en produira beaucoup).
@@ -507,11 +515,30 @@ croisé de recette :
 base SIS vs annuaire (N
 personnes / N liés / N roleés), rendu à l'écran Import.
 
-**T5.4 — Politique des mots de passe — actée (17 sept.).** Comptes muets +
-invitation au fil de l'eau, fidèle au § 13bis cpge : l'invitation (mot de
-passe initial ou TOTP) est le geste du lot 4 (T4.4), rien à faire au lot 5.
+**T5.4 — Politique des mots de passe — actée (17 sept.), précisée (18 sept.).**
+**L'inscription et l'activation sont deux gestes, jamais un seul.** L'import
+et le formulaire écrivent en base SIS et lient le compte de l'annuaire ; le
+compte **reste inactif** (muet, `credentials: {}`) — 240 des 246 comptes le
+sont aujourd'hui. Rien ne s'active en s'inscrivant.
+
+**L'invitation est une intention**, et elle a **deux portées, jamais une
+seule** : **par ligne** (une personne, depuis sa fiche ou sa ligne de la
+liste) et **par lot** (une sélection, un geste, N invitations). Le lot n'est
+pas une commodité : « au fil de l'eau » sur 240 personnes est une règle juste
+et inapplicable un matin de rentrée — et un geste par lot reste le geste
+explicite de son auteur, avec ses credentials (FOUNDATIONS : pas de minuteur,
+pas de compte de service ; le travail en série n'est pas l'automatisme).
+
+**L'invitation part sur l'adresse secondaire** (`personnes.mail_secondaire`) —
+la seule que la personne sait déjà relever : son adresse du centre est
+précisément ce que l'invitation lui ouvre. Conséquence à traiter dans
+l'écran : **une personne sans adresse secondaire ne peut pas être invitée**
+(sur les listes de rentrée, 194 élèves sur 195 en ont une, 32 enseignants sur
+34). L'écran les rend comme telles — jamais une invitation silencieusement
+perdue — et l'adresse se saisit avant l'envoi.
+
 Le CSV mpstar des mots de passe (`mots-de-passe-eleves-2026-09-08.csv`)
-reste un secret archivé, jamais une source.
+reste un secret archivé, **jamais une source**.
 
 ### Lot 6 — recette et clôture
 

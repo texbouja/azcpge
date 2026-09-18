@@ -493,3 +493,60 @@ personnes, jamais de la liste des comptes.** Une liste d'exclusion est un
 rattrapage — elle oublie ce qu'on n'a pas pensé à y mettre, et c'est
 exactement ce qui vient d'arriver. Un compte sans ligne « personne » n'est
 pas un compte à basculer : l'oubli devient impossible au lieu d'être réparé.
+
+**Réponse (18 sept.) — les mots de passe des comptes hérités : l'inscription
+n'active rien, l'invitation est une intention.** Sadik tranche, et referme la
+Question restée ouverte depuis le 17 (que T5.4 avait en fait déjà tranchée au
+plan sans que le journal la close) :
+
+- après inscription, **les données entrent en base SIS et les comptes restent
+  inactifs** — muets, `credentials: {}` ; 240 des 246 le sont aujourd'hui ;
+- **l'invitation se fait par intention**, jamais par effet de bord d'un
+  import ; **par lot et par ligne**, les deux portées ;
+- elle part **sur l'adresse secondaire** — la seule que la personne sait déjà
+  relever, puisque son adresse du centre est précisément ce que l'invitation
+  lui ouvre.
+
+Conséquence constatée sur les listes de rentrée : **3 personnes sur 229 n'ont
+pas d'adresse secondaire** (194 élèves sur 195, 32 enseignants sur 34). Elles
+sont non invitables par cette voie ; l'écran doit les rendre comme telles
+plutôt que de perdre l'envoi en silence. Porté en T5.4 et T4.4.
+
+**Réponse (18 sept.) — `admin@mpstar.ma` : admin natif de Stalwart, hors
+circuit de l'applicatif.** Sadik confirme et referme la Question du 17. Le
+compte garde son rôle Admin built-in, reste seul sur le dashboard Stalwart de
+`mail.mpstar.ma`, et **n'entre pas dans l'applicatif** : il n'administre pas
+le socle, n'ouvre pas son tableau de bord, ne porte aucun rôle maison.
+
+**Chemin écarté (18 sept.) — rendre à `admin@` le pouvoir d'accorder le rôle
+`admin`.** Proposé dans la session pour réparer le secours (voir la Question
+ci-dessous), en ajoutant au built-in `e` les 15 permissions d'écriture
+temporelle : la garde `can_grant_permissions` aurait alors laissé `admin@`
+accorder le rôle maison `admin` sans jamais le porter. **Écarté par Sadik**,
+et la raison vaut mieux que l'astuce : accorder un rôle applicatif *est* un
+acte de l'applicatif. Un compte hors circuit qui distribue les droits du
+circuit n'en est plus dehors — il y entre par la porte de service. La
+séparation se tient par ce qu'`admin@` ne peut pas faire, pas par ce qu'il
+s'abstient de faire.
+
+**Correction d'un constat de cette session.** J'ai écrit que « le secours par
+`admin@` est cassé ». C'est trop large. Le rôle built-in `e` porte
+`sysAccountPasswordUpdate`, `sysAccountPasswordGet`, `sysAccountCreate/
+Update/Destroy` : un mot de passe n'est pas une permission, et
+`can_grant_permissions` ne s'y applique pas. Un mot de passe de `sisadmin@`
+**perdu** se repose donc depuis Stalwart, sans toucher à l'applicatif — reste
+à confirmer sur un compte jetable que la garde ne se déclenche pas à l'update
+d'un compte porteur d'un rôle qu'`admin@` ne peut pas accorder. Ce qui est
+hors de portée d'`admin@`, et le reste par décision : **créer un nouveau
+porteur du rôle `admin`**.
+
+**Question (en attente) — qui secourt `sisadmin@` s'il disparaît ?** Le mot de
+passe perdu se repose (ci-dessus). Le compte détruit, ou le besoin d'un second
+administrateur applicatif, ne se règlent plus par `admin@` — c'est désormais
+une décision de l'applicatif, et FOUNDATIONS la pousse dans le même sens
+(décision 6 : « aucun compte d'administration unique »). Trois voies : un
+**second compte applicatif** porteur du rôle `admin`, credentials en pli
+scellé ; le **cumul du rôle sur un compte de personne** (écarté chez cpge pour
+`boujaida.sadik`, resté `tutor`) ; ou **assumer le porteur unique** et
+documenter la reprise. À trancher avant la mise en service (`1.xx`), pas
+avant le lot 4.
