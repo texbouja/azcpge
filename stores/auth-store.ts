@@ -803,11 +803,22 @@ export const useAuthStore = create<AuthState>()(
           // write and stalwart-context write are best-effort persistence; the
           // outer login still succeeds even if they log a warning. Errors are
           // caught locally so Promise.all doesn't reject on either.
-          const sessionWrite: Promise<unknown> = (rememberMe && !upgradedToOAuth)
+          // La session s'écrit **toujours** (hors OAuth, qui a ses jetons).
+          // Elle ne le faisait que si `rememberMe` était coché, si bien qu'un
+          // poste partagé n'avait aucun cookie : actualiser la page suffisait
+          // à perdre une session pourtant vivante, et la restauration
+          // répondait « pas de session » parce qu'il n'y en avait jamais eu.
+          //
+          // `rememberMe` ne décide plus de l'existence du cookie mais de sa
+          // **durée** : coché, il persiste ; décoché, c'est un cookie de
+          // session, qui meurt avec le navigateur. Le premier cas garde
+          // l'utilisateur connecté, le second lui rend un rafraîchissement
+          // sans lui rendre le lendemain.
+          const sessionWrite: Promise<unknown> = !upgradedToOAuth
             ? apiFetch(`/api/auth/session?slot=${cookieSlot}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ serverUrl, username, password, slot: cookieSlot }),
+                body: JSON.stringify({ serverUrl, username, password, slot: cookieSlot, rememberMe }),
               }).then((res) => {
                 if (!res.ok) debug.error('Failed to store session: server returned', res.status);
               }).catch((err) => debug.error('Failed to store session:', err))

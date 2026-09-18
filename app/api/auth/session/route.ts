@@ -21,11 +21,19 @@ import { recordLogin } from '@/lib/telemetry/login-tracker';
 import { parseJmapServers, resolveTrustedJmapUrl } from '@/lib/admin/jmap-servers';
 import { MAX_ACCOUNT_SLOTS } from '@/lib/account-utils';
 
-function sessionCookieOptions() {
-  return {
-    ...getCookieOptions(),
-    maxAge: SESSION_COOKIE_MAX_AGE,
-  };
+/**
+ * `persistant` false pose un **cookie de session** : il meurt avec le
+ * navigateur. C'est ce que veut dire « poste partagé », et c'est le défaut —
+ * fermer le navigateur devient alors une sortie valide, un geste que les gens
+ * font déjà en quittant une salle.
+ *
+ * `rememberMe` existait dans le formulaire et dans le store, mais ne touchait
+ * pas au cookie : l'interface promettait ce qu'elle ne tenait pas.
+ */
+function sessionCookieOptions(persistant = true) {
+  const options = getCookieOptions();
+
+  return persistant ? { ...options, maxAge: SESSION_COOKIE_MAX_AGE } : options;
 }
 
 function getSlot(request: NextRequest): number {
@@ -44,7 +52,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Basic authentication is disabled' }, { status: 403 });
     }
 
-    const { serverUrl, username, password, slot: bodySlot } = await request.json();
+    const { serverUrl, username, password, slot: bodySlot, rememberMe } = await request.json();
+    // Le défaut est le poste partagé : il faut demander à rester connecté,
+    // jamais demander à ne pas l'être.
+    const persistant = rememberMe === true;
     if (!serverUrl || !username || !password) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
@@ -91,7 +102,7 @@ export async function POST(request: NextRequest) {
       : await verifyJmapAuth(upstreamUrl, authHeader, { trusted: false });
     const token = encryptSession(normalizedServerUrl, username, password);
     const cookieStore = await cookies();
-    cookieStore.set(cookieName, token, sessionCookieOptions());
+    cookieStore.set(cookieName, token, sessionCookieOptions(persistant));
     setStalwartAuthContextInStore(cookieStore, slot, {
       serverUrl: normalizedServerUrl,
       username,
