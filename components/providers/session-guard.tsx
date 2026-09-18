@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useAuthStore, redirectToLogin } from "@/stores/auth-store";
+import { useAuthStore, redirectToLogin, marquerSessionExpiree } from "@/stores/auth-store";
 import { ecouterSession } from "@/lib/auth/session-channel";
 import { useAccountStore } from "@/stores/account-store";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -65,6 +65,15 @@ export function SessionGuard() {
       try {
         const reponse = await apiFetch(`/api/auth/session?slot=${emplacement}`, { method: "PUT" });
         if (reponse.ok) return;
+
+        // Une expiration se dit ; une session absente se tait. Le serveur
+        // seul fait la différence, et il la nomme.
+        try {
+          const corps = (await reponse.clone().json()) as { reason?: unknown };
+          if (corps?.reason === "idle") marquerSessionExpiree();
+        } catch {
+          /* corps illisible : on repart sans message, ce qui est correct */
+        }
       } catch {
         // Réseau injoignable : on ne déconnecte pas sur un doute. Une session
         // révoquée se reverra au prochain retour de cache, et le canal du

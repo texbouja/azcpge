@@ -397,6 +397,32 @@ export function redirectToLogin(): void {
   replaceWindowLocation(loginPath);
 }
 
+/**
+ * Le serveur dit-il que la session a **expiré**, par opposition à « il n'y en
+ * a pas » ? Seule la première mérite « votre session a expiré » : la seconde
+ * est un retour muet à la connexion, et l'annoncer comme une expiration
+ * apprend à l'utilisateur à se méfier d'une application qui se trompe.
+ */
+async function serveurDitExpiree(reponse: Response): Promise<boolean> {
+  if (reponse.status !== 401) return false;
+
+  try {
+    const corps = (await reponse.clone().json()) as { reason?: unknown };
+    return corps?.reason === 'idle';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Marque la session comme expirée pour l'écran de connexion — exporté sous son
+ * nom français pour le garde de session, qui constate la même chose au retour
+ * de cache.
+ */
+export function marquerSessionExpiree(): void {
+  markSessionExpired();
+}
+
 function markSessionExpired(): void {
   try {
     sessionStorage.setItem('session_expired', 'true');
@@ -1808,6 +1834,8 @@ export const useAuthStore = create<AuthState>()(
             const restore = emplacement === undefined
               ? new Response(null, { status: 401 })
               : await apiFetch(`/api/auth/session?slot=${emplacement}`, { method: 'PUT' });
+
+            if (await serveurDitExpiree(restore)) markSessionExpired();
             if (restore.ok) {
               const data = await restore.json();
               if (data?.serverUrl && data?.username && data?.password) {
@@ -2047,7 +2075,11 @@ export const useAuthStore = create<AuthState>()(
             return;
           }
 
-          markSessionExpired();
+          // Ici la restauration a échoué — ce n'est pas une expiration, et le
+          // dire l'était : ces deux points sont exactement ceux que le pari
+          // sur l'emplacement 0 faisait échouer, si bien que le message
+          // annonçait notre propre défaut. L'expiration se marque désormais
+          // sur la réponse du serveur, plus haut.
           set({
             isAuthenticated: false,
             isLoading: false,
@@ -2144,6 +2176,8 @@ export const useAuthStore = create<AuthState>()(
               const res = emplacement === undefined
                 ? new Response(null, { status: 401 })
                 : await apiFetch(`/api/auth/session?slot=${emplacement}`, { method: 'PUT' });
+
+              if (await serveurDitExpiree(res)) markSessionExpired();
               if (res.ok) {
                 const data = await res.json();
                 if (!data.serverUrl || !data.username || !data.password) {
@@ -2212,8 +2246,10 @@ export const useAuthStore = create<AuthState>()(
             }
           }
 
-          markSessionExpired();
-
+          // Fin du chemin hérité : la restauration n'a pas abouti. Ce n'est pas
+          // une expiration — le serveur le dirait (`reason: 'idle'`), et on
+          // l'a marqué plus haut si c'était le cas. Annoncer une expiration
+          // ici revenait à donner notre propre panne pour une règle.
           set({
             isAuthenticated: false,
             isLoading: false,
