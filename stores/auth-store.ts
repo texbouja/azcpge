@@ -2259,17 +2259,32 @@ export const useAuthStore = create<AuthState>()(
     {
       name: 'auth-storage',
       partialize: (state) => {
-        // Don't persist unauthenticated state - prevents resurrecting stale sessions
-        if (!state.isAuthenticated) return {};
+        // This key is shared by every tab of the origin, and nothing
+        // coordinates them. Returning `{}` on any unauthenticated state - as
+        // this did - let a tab passing through a transient moment (a mount, a
+        // restore that gropes for its slot) wipe the memory of every other
+        // tab. They only found out on their next reload, and bounced to the
+        // login screen with a session that was never revoked.
+        //
+        // An explicit sign-out still clears the key; it does so in
+        // `performFullLogout`, which knows it is a sign-out. A transient false
+        // does not, so `isAuthenticated` is simply left out rather than
+        // written as false: an unauthenticated store resurrects nothing.
+        //
+        // `activeAccountId` is deliberately absent. It also lives in
+        // `account-registry`, written by whichever tab moved last, and two
+        // keys holding one fact is how tabs came to disagree about who was
+        // signed in. The registry owns it now - see lib/auth/active-account-slot.
+        const authentifie = state.authMode === 'oauth' || state.rememberMe
+          ? state.isAuthenticated
+          : undefined;
+
         return {
           serverUrl: state.serverUrl,
           username: state.username,
           authMode: state.authMode,
-          isAuthenticated: (state.authMode === 'oauth' || state.rememberMe)
-            ? state.isAuthenticated
-            : undefined,
+          isAuthenticated: state.isAuthenticated ? authentifie : undefined,
           rememberMe: state.rememberMe,
-          activeAccountId: state.activeAccountId,
         };
       },
     }

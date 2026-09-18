@@ -1,6 +1,13 @@
 import { useAccountStore } from '@/stores/account-store';
 import { useAuthStore } from '@/stores/auth-store';
 
+/**
+ * L'emplacement de cookie du compte actif.
+ *
+ * Le compte actif se lit d'abord en mémoire (l'état de *cet* onglet), puis
+ * dans le registre. L'ordre compte : le registre est partagé par tous les
+ * onglets, et c'est celui d'à côté qui l'a peut-être écrit en dernier.
+ */
 export function getActiveAccountSlot(): number | null {
   const authState = useAuthStore.getState();
   const accountState = useAccountStore.getState();
