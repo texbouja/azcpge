@@ -663,8 +663,15 @@ function performFullLogout(set: (state: Partial<AuthState>) => void): void {
 
   // Remove persisted state AFTER the final set() so the persist middleware
   // doesn't re-write stale values.
+  //
+  // The registry key is `account-registry` (stores/account-store.ts). This
+  // line named `account-storage`, which has never existed: the removal was a
+  // no-op. It mattered little, because a full logout normally removes each
+  // account from the store first and the persist middleware rewrites an empty
+  // list - but not when accounts remain in the registry that were never
+  // removed one by one, and then their cookie slots outlived their cookies.
   try { localStorage.removeItem('auth-storage'); } catch { /* noop */ }
-  try { localStorage.removeItem('account-storage'); } catch { /* noop */ }
+  try { localStorage.removeItem('account-registry'); } catch { /* noop */ }
 }
 
 export const useAuthStore = create<AuthState>()(
