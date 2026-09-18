@@ -20,19 +20,28 @@ function getKey(): Buffer {
   return createHash('sha256').update(secret).digest();
 }
 
-export function encryptSession(serverUrl: string, username: string, password: string): string {
+/**
+ * `seen` — l'instant de la dernière activité constatée, en millisecondes.
+ *
+ * Il est **facultatif** : un cookie posé avant ce champ se déchiffre sans lui
+ * et vaut « jamais vu ». On déploie le code qui tolère les deux formes, puis
+ * les cookies se remplissent d'eux-mêmes à leur première écriture — il n'y a
+ * pas de migration à conduire, et personne n'est déconnecté par le
+ * déploiement.
+ */
+export function encryptSession(serverUrl: string, username: string, password: string, seen?: number): string {
   const key = getKey();
   const iv = randomBytes(IV_LENGTH);
   const cipher = createCipheriv(ALGORITHM, key, iv);
 
-  const payload = JSON.stringify({ v: 1, serverUrl, username, password });
+  const payload = JSON.stringify({ v: 1, serverUrl, username, password, seen });
   const encrypted = Buffer.concat([cipher.update(payload, 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
 
   return Buffer.concat([iv, tag, encrypted]).toString('base64');
 }
 
-export function decryptSession(token: string): { serverUrl: string; username: string; password: string } | null {
+export function decryptSession(token: string): { serverUrl: string; username: string; password: string; seen?: number } | null {
   try {
     const key = getKey();
     const data = Buffer.from(token, 'base64');

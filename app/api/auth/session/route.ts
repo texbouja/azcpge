@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { logger } from '@/lib/logger';
 import { encryptSession, decryptSession } from '@/lib/auth/crypto';
 import { SESSION_COOKIE_MAX_AGE, sessionCookieName } from '@/lib/auth/session-cookie';
+import { sessionInactive, activiteARafraichir } from '@/lib/auth/session-idle';
 import { getCookieOptions } from '@/lib/oauth/cookie-config';
 import {
   JmapAuthVerificationError,
@@ -126,6 +127,27 @@ export async function GET(request: NextRequest) {
       cookieStore.delete(cookieName);
       clearStalwartAuthContextInStore(cookieStore, slot);
       return NextResponse.json({ error: 'Invalid session' }, { status: 401 });
+    }
+
+    // Idle expiry. The socle is the only place that can decide it: the cookie
+    // is httpOnly and the browser cannot read its own timestamp. `reason` is
+    // what lets the client tell a real expiry from a session it never had -
+    // the first deserves "your session expired", the second a silent return
+    // to the login screen.
+    if (sessionInactive(credentials.seen)) {
+      cookieStore.delete(cookieName);
+      clearStalwartAuthContextInStore(cookieStore, slot);
+      return NextResponse.json({ error: 'Session expired', reason: 'idle' }, { status: 401 });
+    }
+
+    // Reading the session is itself activity - it happens on every restore and
+    // on every return from the back/forward cache.
+    if (activiteARafraichir(credentials.seen)) {
+      cookieStore.set(
+        cookieName,
+        encryptSession(credentials.serverUrl, credentials.username, credentials.password, Date.now()),
+        sessionCookieOptions()
+      );
     }
 
     setStalwartAuthContextInStore(cookieStore, slot, {

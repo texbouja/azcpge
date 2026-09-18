@@ -92,5 +92,53 @@ export function SessionGuard() {
     };
   }, []);
 
+  // **Le battement d'activité.**
+  //
+  // L'expiration ne vaut que ce que vaut le signal qui la nourrit, et le socle
+  // en voit peu : le navigateur parle JMAP directement au serveur de courrier,
+  // si bien que lire son courrier pendant quarante minutes ne touche pas cette
+  // application. Sans battement, l'expiration déconnecterait des gens en train
+  // de travailler.
+  //
+  // Il part sur un **geste réel** — pointeur, clavier, défilement — jamais sur
+  // une minuterie seule : un onglet laissé ouvert doit expirer, c'est tout
+  // l'objet de la mesure. Et il est espacé, parce qu'il réécrit un cookie
+  // chiffré.
+  useEffect(() => {
+    const PAS_MS = 5 * 60 * 1000;
+    let dernier = 0;
+
+    const battre = () => {
+      const maintenant = Date.now();
+      if (maintenant - dernier < PAS_MS) return;
+      if (document.visibilityState !== "visible") return;
+
+      const etat = useAuthStore.getState();
+      if (!etat.isAuthenticated) return;
+
+      dernier = maintenant;
+
+      const compte = etat.activeAccountId
+        ? useAccountStore.getState().getAccountById(etat.activeAccountId)
+        : useAccountStore.getState().getActiveAccount();
+      const emplacement = typeof compte?.cookieSlot === "number" ? compte.cookieSlot : 0;
+
+      // Un battement qui échoue ne déconnecte pas : c'est la revalidation et
+      // les routes qui tranchent, lui ne fait que témoigner.
+      void apiFetch(`/api/auth/session/activity?slot=${emplacement}`, { method: "POST" }).catch(() => {});
+    };
+
+    const options = { passive: true } as const;
+    window.addEventListener("pointerdown", battre, options);
+    window.addEventListener("keydown", battre, options);
+    window.addEventListener("scroll", battre, options);
+
+    return () => {
+      window.removeEventListener("pointerdown", battre);
+      window.removeEventListener("keydown", battre);
+      window.removeEventListener("scroll", battre);
+    };
+  }, []);
+
   return null;
 }
