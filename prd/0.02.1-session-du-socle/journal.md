@@ -142,3 +142,46 @@ première moitié de cet argument tombe avec la présente décision — nous ne
 reversons rien de toute façon. La seconde tient toujours : plus nous
 divergeons, plus une montée de version coûte. L'argument s'affaiblit sans
 disparaître, et il faudra le peser ainsi le jour où `0.02.2` s'ouvrira.
+
+**Constat (lot 1) — une épreuve qui passe du premier coup est un résultat.**
+La première des trois devait montrer que le registre des comptes survit à une
+déconnexion (D4). Elle passe : le registre se vide par mutation d'état, la
+persistance réécrivant une liste vide. Le `removeItem('account-storage')` de
+`performFullLogout` vise donc une clé qui n'a jamais existé et **ne casse rien,
+sauf dans un cas de bord** — une déconnexion complète alors que des comptes
+n'ont pas été retirés un à un. D4 était surévalué au plan, et c'est l'épreuve
+qui l'a dit. Corrigé dans le commentaire du code, l'épreuve restant comme
+caractérisation.
+
+**Constat (T6.2) — une seconde cause aux rebonds, indépendante de D3.** En
+branchant `rememberMe`, trouvé que la session ne s'écrivait **que** si la case
+était cochée : sans elle, aucun cookie n'existait, et actualiser la page
+suffisait à perdre une session vivante. La restauration répondait « pas de
+session » parce qu'il n'y en avait jamais eu. Deux causes distinctes
+produisaient donc le même symptôme — le pari sur l'emplacement 0 (D3) et
+l'absence pure et simple de cookie. Laquelle jouait chez Sadik, la recette le
+dira ; les deux sont corrigées.
+
+**Chemin écarté — se servir de `PUT /api/auth/session` comme battement
+d'activité.** Il aurait évité une route de plus. Écarté : cette route **rend
+le mot de passe en clair** au navigateur. Acceptable pour une restauration,
+absurde toutes les cinq minutes. D'où `POST /api/auth/session/activity`, qui
+ne rend rien.
+
+**Contradiction (T6.1) — l'expiration ne vaut que ce que vaut son signal.**
+Découvert en écrivant la mesure : le socle voit très peu de trafic, puisque le
+navigateur parle JMAP **directement** au serveur de courrier. Lire son
+courrier quarante minutes ne touche pas cette application. Compter les seules
+requêtes qui nous parviennent aurait déconnecté des gens en train de
+travailler. D'où un battement explicite, sur geste réel et jamais sur
+minuterie seule — un onglet laissé ouvert doit expirer, c'est tout l'objet de
+la mesure. **Le pass-through de 0.02.2 rendra ce battement inutile** : le
+trafic JMAP sera lui-même le signal. Une raison de plus pour ce chantier-là.
+
+**Réserve levée autrement que prévu (T1.2).** L'épreuve d'attaque bout en
+bout devait forcer le cache de navigation depuis Playwright, ce qui ne se fait
+pas de façon fiable. Elle n'a pas été écrite : le mécanisme est éprouvé à
+l'unité (`components/providers/__tests__/session-guard.test.tsx` — démontage
+sur session révoquée, silence sur session vivante, et pas de déconnexion sur
+réseau injoignable), et la recette humaine porte le reste (T7.2). C'est la
+réserve du plan, tenue telle qu'elle y était écrite.

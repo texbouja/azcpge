@@ -360,3 +360,32 @@ Ce que cela change, et ce que cela ne change pas :
 Rien de ce chantier n'entre dans le SIS, et rien n'en dépend : `0.02`
 reprend à son lot 4 dès la clôture. La question de l'expiration d'inactivité
 (§ 7) rejoint la mise en service (`1.xx`).
+
+## 9. État — au 18 sept. 2026
+
+Les lots 1 à 6 sont exécutés ; le 7 l'est à l'exception de ce qui demande un
+navigateur et une bascule. Ce qui était prévu et ce qui a eu lieu, côte à côte
+(prd/README) :
+
+| Lot | Prévu | Ce qui a eu lieu |
+| --- | --- | --- |
+| 1 | trois épreuves en échec | deux écrites ; la première **passe** et requalifie D4 (journal) ; l'épreuve d'attaque Playwright non écrite, réserve du plan tenue |
+| 2 | clé fantôme + emplacements | fait ; route `GET /api/auth/session/slots` posée, les deux chemins l'interrogent |
+| 3 | canal entre onglets | fait, avec repli `storage` et trois émissions |
+| 4 | revalidation au retour de cache | fait, avec trois épreuves unitaires |
+| 5 | état persisté cohérent | fait ; `activeAccountId` ne vit plus que dans le registre |
+| 6 | politique de session | fait, **plus large que prévu** : le cookie ne s'écrivait pas du tout sans « se souvenir de moi » (journal) |
+| 7 | recette, bascule | portes vertes ; **la bascule et la recette humaine restent** |
+
+**Portes** : `typecheck` vert, `lint` 0 erreur (7 avertissements amont),
+**301 fichiers et 3 858 épreuves au vert**. Séparabilité vérifiée (T7.4) :
+quinze fichiers touchés, **aucun chemin `*/sis/*`**.
+
+**Ce qui reste, et qui ne peut pas se faire sans navigateur ni sans main sur
+la production :**
+
+- la **bascule** (`scripts/bascule.sh`, tmux sous `deploy`) — elle passera les
+  tests d'elle-même, porte posée le 18 sept. ;
+- la **recette humaine** T7.2, exigence par exigence, y compris sur téléphone ;
+- le **libellé de la case** « rester connecté sur cette machine », qui doit
+  dire ce qu'elle fait maintenant qu'elle le fait.
