@@ -672,3 +672,29 @@ une réécriture Python les convertit en LF — chaque ligne change. L'insertion
 se fait donc par expression régulière, en lisant et écrivant avec
 `newline=''`. Résultat attendu : **81 lignes, trois par locale**. À retenir
 pour toute retouche de `locales/`.
+
+**Écart assumé (T4.2) — un seul `x:Account/query` plutôt qu'une requête par
+adresse.** Le plan décrit la liaison comme « `x:Account/query` (`name` +
+`domainId`) → `x:Account/get` », ce qui se lit naturellement comme une paire
+de requêtes **par personne**. Pour un tableau de 229 lignes, ce serait 229
+allers-retours JMAP à chaque rendu. L'implémentation demande donc **une fois**
+les comptes individuels du domaine, puis apparie localement par adresse. Le
+résultat est le même — l'annuaire reste constaté, rien n'est recopié en base —
+mais le coût passe de N à 1.
+
+Ce que l'écart suppose, et qu'il faudra surveiller : l'annuaire du centre
+tient dans une réponse (246 comptes aujourd'hui). Le jour où il ne tiendra
+plus, c'est la pagination de `x:Account/query` qu'il faudra, pas un retour aux
+requêtes unitaires.
+
+**Constat (T4.2) — le garde éprouvé en ligne.** Compte jetable portant
+`eleve` (créé, éprouvé, détruit ; annuaire revérifié à zéro reste) :
+`/api/sis/session` rend `{roles:["eleve"], ecrans:{fiche:{consulter:"lecture"}}}`,
+et `/api/sis/personnes` rend **404 « Introuvable »**. C'est la règle de cpgesis
+tenue à la lettre : hors de portée est introuvable, pas refusé — un 403
+confirmerait que l'écran existe. Sans session : 401, le seul cas où l'on dit
+ce qui manque, parce que la réponse attendue est « reconnecte-toi ».
+
+**Constat — le lot 3 de 0.01 paie dès son premier usage.** Les quinze clés de
+l'écran Inscriptions se sont écrites dans **deux fichiers, trente lignes**. La
+même opération valait 27 fichiers et quatre cents lignes la veille.
