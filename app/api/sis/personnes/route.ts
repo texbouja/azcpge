@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { and, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, eq, ilike, ne, or, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { personnes, inscriptions, classes, attributsValeurs } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
@@ -69,7 +69,11 @@ export async function GET(request: NextRequest) {
           ? eq(personnes.statut, 'enseignant')
           : portee
             ? eq(derniere.classeId, portee)
-            : undefined,
+            // **Sans portée, la grille montre la scolarité, pas le centre
+            // entier.** Les enseignants ont leur propre grille ; les laisser
+            // ici les ferait apparaître deux fois, et sans classe — ce qui est
+            // précisément ce qu'on corrige.
+            : ne(personnes.statut, 'enseignant'),
       cherche ? or(ilike(personnes.nom, `%${cherche}%`), ilike(personnes.prenom, `%${cherche}%`), ilike(personnes.email, `%${cherche}%`)) : undefined,
       invitation ? eq(personnes.etatInvitation, invitation) : undefined
     ].filter(Boolean);
