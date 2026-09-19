@@ -8,16 +8,20 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 
 /**
- * **L'emploi du temps — la semaine du centre.**
+ * **L'emploi du temps — au format d'un calendrier.**
  *
- * Les heures y sont **murales** : elles sortent de la base telles qu'elles y
- * sont, et l'écran ne les convertit pas. Ce qui se dit « huit heures » dans un
- * couloir se dit « huit heures » toute l'année, changement d'heure compris.
- * Un `new Date(debut)` ici suffirait à tout décaler — le navigateur y verrait
- * un instant et le rendrait dans son fuseau à lui.
+ * Une grille d'heures et de jours, comme le module Calendrier, et pour la même
+ * raison : un emploi du temps se lit à la position, pas à la ligne. On y voit
+ * d'un coup d'œil un trou de deux heures le mardi, ce qu'une liste ne montre
+ * jamais.
  *
- * Le professeur n'est pas dans la séance : il se déduit de la classe et de la
- * matière, et le serveur l'a déjà fait.
+ * **Il ne porte que le temps de travail**, et c'est ce qui le distingue du
+ * calendrier personnel de chacun, où d'autres choses vivent.
+ *
+ * **Les heures y restent murales.** Elles sortent de la base telles qu'elles y
+ * sont et se découpent au caractère — un seul `new Date(debut)` suffirait à
+ * rendre l'année dans le fuseau du navigateur, et le décalage ne se verrait
+ * qu'au changement d'heure.
  */
 interface Seance {
   id: string;
@@ -35,24 +39,17 @@ interface Seance {
   appelFait: boolean;
 }
 
-/** `2026-09-07 08:00:00` → `08:00`, sans jamais fabriquer d'instant. */
-function heure(mural: string): string {
-  return mural.slice(11, 16);
+interface Classe {
+  id: string;
+  nom: string;
 }
 
-/** Le jour, sans fuseau non plus : on découpe, on ne convertit pas. */
-function jour(mural: string): string {
-  return mural.slice(0, 10);
-}
+/** Les mesures du calendrier, reprises telles quelles pour que ça s'y confonde. */
+const HAUTEUR_HEURE = 60;
 
-/** Le lundi de la semaine d'une date — en arithmétique de calendrier pur. */
-function lundiDe(iso: string): string {
-  const [a, m, j] = iso.split("-").map(Number);
-  const d = new Date(Date.UTC(a, m - 1, j));
-  // `getUTCDay` : dimanche = 0. On recule jusqu'au lundi.
-  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
-  return d.toISOString().slice(0, 10);
-}
+const minutes = (mural: string) => Number(mural.slice(11, 13)) * 60 + Number(mural.slice(14, 16));
+const jourDe = (mural: string) => mural.slice(0, 10);
+const heureDe = (mural: string) => mural.slice(11, 16);
 
 function decale(iso: string, jours: number): string {
   const [a, m, j] = iso.split("-").map(Number);
@@ -61,19 +58,58 @@ function decale(iso: string, jours: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** Le premier lundi de la grille d'un mois — celui qui porte le 1er. */
+function debutDuMois(iso: string): string {
+  return lundiDe(`${iso.slice(0, 7)}-01`);
+}
+
+/** Le mois décalé, en gardant le quantième dans les bornes du mois visé. */
+function moisDecale(iso: string, mois: number): string {
+  const [a, m] = iso.split("-").map(Number);
+  const d = new Date(Date.UTC(a, m - 1 + mois, 1));
+  return d.toISOString().slice(0, 10);
+}
+
+function lundiDe(iso: string): string {
+  const [a, m, j] = iso.split("-").map(Number);
+  const d = new Date(Date.UTC(a, m - 1, j));
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
 export interface EmploiDuTempsProps {
-  /** La classe regardée, ou `null` pour « mes séances ». */
   classeId: string | null;
   titre: string;
 }
 
 export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
   const t = useTranslations("sis");
-  const [semaine, setSemaine] = useState(() => lundiDe(new Date().toISOString().slice(0, 10)));
+  const [vue, setVue] = useState<"jour" | "semaine" | "mois">("semaine");
+  const [ancre, setAncre] = useState(() => new Date().toISOString().slice(0, 10));
   const [seances, setSeances] = useState<Seance[] | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [classes, setClasses] = useState<Classe[]>([]);
+  // Le staff regarde une classe à la fois : c'est lui qui pose les grilles.
+  const [classeVue, setClasseVue] = useState<string>("");
 
-  const fin = useMemo(() => decale(semaine, 6), [semaine]);
+  const cible = classeId ?? classeVue;
+  // La grille d'un mois déborde sur ses voisins : elle commence au lundi qui
+  // porte le premier, et tient six semaines pleines.
+  const du = vue === "jour" ? ancre : vue === "semaine" ? lundiDe(ancre) : debutDuMois(ancre);
+  const au = vue === "jour" ? ancre : vue === "semaine" ? decale(lundiDe(ancre), 6) : decale(debutDuMois(ancre), 41);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const r = await apiFetch("/api/sis/classes", { headers: getActiveAccountSlotHeaders() });
+        if (!r.ok) return;
+        const c = (await r.json()) as { classes: Classe[] };
+        setClasses(c.classes ?? []);
+      } catch {
+        /* Sans classes, on garde « mes séances » : un état licite. */
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     let vivant = true;
@@ -82,8 +118,8 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
       setSeances(null);
       setErreur(null);
 
-      const p = new URLSearchParams({ du: semaine, au: fin });
-      if (classeId) p.set("classe", classeId);
+      const p = new URLSearchParams({ du, au });
+      if (cible) p.set("classe", cible);
       else p.set("prof", "moi");
 
       try {
@@ -103,34 +139,80 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
     return () => {
       vivant = false;
     };
-  }, [semaine, fin, classeId]);
+  }, [du, au, cible]);
 
-  // Les jours réellement occupés : une semaine sans samedi ne montre pas de
-  // colonne vide qu'il faudrait expliquer.
-  const jours = useMemo(() => {
-    const vus = new Set((seances ?? []).map((s) => jour(s.debut)));
-    return [...Array(7)].map((_, i) => decale(semaine, i)).filter((j) => vus.has(j));
-  }, [seances, semaine]);
+  const jours = useMemo(
+    () => (vue === "jour" ? [ancre] : [...Array(7)].map((_, i) => decale(lundiDe(ancre), i))),
+    [vue, ancre]
+  );
+
+  /** Les six semaines de la grille du mois, lundi en tête. */
+  const semainesDuMois = useMemo(
+    () => [...Array(6)].map((_, w) => [...Array(7)].map((_, d) => decale(debutDuMois(ancre), w * 7 + d))),
+    [ancre]
+  );
+
+  // La grille ne montre que les heures ouvrées de la semaine regardée : une
+  // journée de vingt-quatre lignes pour six heures de cours se parcourt mal.
+  const [premiere, derniere] = useMemo(() => {
+    if (!seances || seances.length === 0) return [8, 18];
+    const debuts = seances.map((s) => Math.floor(minutes(s.debut) / 60));
+    const fins = seances.map((s) => Math.ceil(minutes(s.fin) / 60));
+    return [Math.min(...debuts), Math.max(...fins)];
+  }, [seances]);
+
+  const heures = useMemo(
+    () => [...Array(Math.max(1, derniere - premiere))].map((_, i) => premiere + i),
+    [premiere, derniere]
+  );
 
   return (
     <div className="flex flex-col h-full min-h-0">
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
         <h2 className="text-base font-semibold me-auto">
-          <span className="hidden sm:inline">{titre}</span>
+          <span className="hidden sm:inline">{classeId ? titre : t("ecran_edt")}</span>
           {seances && <span className="text-sm font-normal text-muted-foreground sm:ms-2">{seances.length}</span>}
         </h2>
 
+        {!classeId && classes.length > 0 && (
+          <select
+            value={classeVue}
+            onChange={(e) => setClasseVue(e.target.value)}
+            aria-label={t("champ_classe")}
+            className="rounded-md border border-border bg-background px-2 py-2 text-sm"
+          >
+            <option value="">{t("edt_mes_seances")}</option>
+            {classes.map((c) => (
+              <option key={c.id} value={c.id}>{c.nom}</option>
+            ))}
+          </select>
+        )}
+
+        <div className="inline-flex rounded-md border border-border overflow-hidden">
+          {(["jour", "semaine", "mois"] as const).map((v) => (
+            <button
+              key={v}
+              onClick={() => setVue(v)}
+              className={cn("px-3 py-2 text-sm", vue === v ? "bg-primary/10 text-primary font-medium" : "hover:bg-muted")}
+            >
+              {t(`vue_${v}`)}
+            </button>
+          ))}
+        </div>
+
         <div className="flex items-center gap-1">
           <button
-            onClick={() => setSemaine((s) => decale(s, -7))}
+            onClick={() => setAncre((a) => (vue === "mois" ? moisDecale(a, -1) : decale(a, vue === "jour" ? -1 : -7)))}
             aria-label={t("semaine_precedente")}
             className="rounded-md border border-border p-2 hover:bg-muted"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="px-2 text-sm tabular-nums">{semaine}</span>
+          <span className="px-1 text-sm tabular-nums">
+            {vue === "mois" ? ancre.slice(0, 7) : vue === "jour" ? ancre : du}
+          </span>
           <button
-            onClick={() => setSemaine((s) => decale(s, 7))}
+            onClick={() => setAncre((a) => (vue === "mois" ? moisDecale(a, 1) : decale(a, vue === "jour" ? 1 : 7)))}
             aria-label={t("semaine_suivante")}
             className="rounded-md border border-border p-2 hover:bg-muted"
           >
@@ -146,42 +228,116 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
           <div className="flex items-center justify-center py-12">
             <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
           </div>
-        ) : seances.length === 0 ? (
-          <Vide message={t("semaine_vide")} />
-        ) : (
-          <div className="space-y-5">
-            {jours.map((j) => (
-              <section key={j}>
-                <h3 className="mb-2 text-sm font-semibold">{j}</h3>
-                <ul className="space-y-1.5">
-                  {seances
-                    .filter((s) => jour(s.debut) === j)
-                    .map((s) => (
-                      <li
+        ) : vue === "mois" ? (
+          /* **Un mois liste, il ne positionne pas.** Une case de mois fait
+             quelques dizaines de pixels : y placer une séance à l'heure la
+             rendrait illisible. On y lit ce qu'il y a, pas quand exactement —
+             la semaine et le jour sont là pour ça. */
+          <div className="min-w-[560px]">
+            <div className="grid grid-cols-7 border-b border-border">
+              {["lun", "mar", "mer", "jeu", "ven", "sam", "dim"].map((j) => (
+                <div key={j} className="px-1 py-1.5 text-center text-xs font-medium text-muted-foreground">
+                  {j}
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-7">
+              {semainesDuMois.flat().map((j) => {
+                const duJour = seances.filter((s) => jourDe(s.debut) === j);
+                const horsMois = j.slice(0, 7) !== ancre.slice(0, 7);
+
+                return (
+                  <div
+                    key={j}
+                    className={cn(
+                      "min-h-[92px] border-b border-s border-border p-1 space-y-0.5",
+                      horsMois && "bg-muted/30"
+                    )}
+                  >
+                    <div className={cn("text-xs tabular-nums", horsMois ? "text-muted-foreground/60" : "text-muted-foreground")}>
+                      {Number(j.slice(8))}
+                    </div>
+                    {duJour.map((s) => (
+                      <div
                         key={s.id}
-                        className="rounded-md border border-border px-3 py-2 flex flex-wrap items-baseline gap-x-3 gap-y-1"
+                        title={`${s.matiere ?? ""} ${heureDe(s.debut)}–${heureDe(s.fin)}`}
+                        className={cn(
+                          "truncate rounded px-1 py-0.5 text-[11px] leading-tight",
+                          s.appelFait ? "bg-primary/10 text-primary" : "bg-muted"
+                        )}
                       >
-                        <span className="tabular-nums text-sm font-medium">
-                          {heure(s.debut)}–{heure(s.fin)}
-                        </span>
-                        <span className="font-medium">{s.matiere ?? "—"}</span>
-                        {s.groupe && <span className="text-xs text-muted-foreground">{s.groupe}</span>}
-                        <span className="text-xs text-muted-foreground">{t(`type_${s.type}`)}</span>
-                        {!classeId && s.classe && <span className="text-xs">{s.classe}</span>}
-                        {classeId && s.professeur && (
-                          <span className={cn("text-xs", s.remplace ? "text-primary" : "text-muted-foreground")}>
-                            {s.professeur}
-                          </span>
-                        )}
-                        {s.salle && <span className="text-xs text-muted-foreground">{s.salle}</span>}
-                        {s.appelFait && (
-                          <span className="ms-auto text-xs text-muted-foreground">{t("appel_fait")}</span>
-                        )}
-                      </li>
+                        <span className="tabular-nums">{heureDe(s.debut)}</span>{" "}
+                        {s.matiereCourt ?? s.matiere ?? "—"}
+                      </div>
                     ))}
-                </ul>
-              </section>
-            ))}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="min-w-[640px]">
+            {/* L'en-tête des jours, collant : on garde ses repères en défilant. */}
+            <div className="flex sticky top-0 z-10 bg-background border-b border-border">
+              <div className="w-14 flex-shrink-0" />
+              {jours.map((j) => (
+                <div key={j} className="flex-1 px-1 py-1.5 text-center text-xs font-medium tabular-nums">
+                  {j.slice(5)}
+                </div>
+              ))}
+            </div>
+
+            <div className="flex">
+              <div className="w-14 flex-shrink-0">
+                {heures.map((h) => (
+                  <div
+                    key={h}
+                    style={{ height: HAUTEUR_HEURE }}
+                    className="pe-2 text-end text-xs text-muted-foreground tabular-nums -translate-y-2"
+                  >
+                    {String(h).padStart(2, "0")}:00
+                  </div>
+                ))}
+              </div>
+
+              {jours.map((j) => (
+                <div key={j} className="flex-1 relative border-s border-border">
+                  {heures.map((h) => (
+                    <div key={h} style={{ height: HAUTEUR_HEURE }} className="border-b border-border/60" />
+                  ))}
+
+                  {seances
+                    .filter((s) => jourDe(s.debut) === j)
+                    .map((s) => {
+                      const haut = ((minutes(s.debut) - premiere * 60) / 60) * HAUTEUR_HEURE;
+                      const hauteur = ((minutes(s.fin) - minutes(s.debut)) / 60) * HAUTEUR_HEURE;
+
+                      return (
+                        <article
+                          key={s.id}
+                          style={{ top: haut, height: Math.max(hauteur, 22) }}
+                          className={cn(
+                            "absolute inset-x-0.5 rounded-md border px-1.5 py-1 overflow-hidden text-xs",
+                            s.appelFait ? "border-primary/40 bg-primary/10" : "border-border bg-muted/60"
+                          )}
+                          title={`${s.matiere ?? ""} ${heureDe(s.debut)}–${heureDe(s.fin)}${s.salle ? ` · ${s.salle}` : ""}`}
+                        >
+                          <div className="font-medium truncate">{s.matiereCourt ?? s.matiere ?? "—"}</div>
+                          <div className="text-muted-foreground truncate">
+                            {heureDe(s.debut)}–{heureDe(s.fin)}
+                            {s.groupe ? ` · ${s.groupe}` : ""}
+                          </div>
+                          {!cible && s.classe && <div className="truncate">{s.classe}</div>}
+                          {cible && s.professeur && (
+                            <div className={cn("truncate", s.remplace && "text-primary")}>{s.professeur}</div>
+                          )}
+                        </article>
+                      );
+                    })}
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

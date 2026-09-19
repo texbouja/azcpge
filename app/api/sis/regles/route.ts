@@ -1,0 +1,263 @@
+/**
+ * Les règles d'emploi du temps — **c'est par ici que le temps arrive**.
+ *
+ * Une règle dit ce qui se répète : une classe, une matière, un créneau, un
+ * jour de la semaine, jusqu'à une date. Elle engendre les séances, et les
+ * séances sont ce qui existe — ce que l'appel, l'agenda du téléphone et le
+ * bulletin iront chercher.
+ *
+ * **Régénérer ne détruit pas l'histoire.** Une séance dont l'appel a été fait
+ * a eu lieu : la supprimer effacerait des absences constatées. Une séance
+ * détachée a été reprise à la main, et la reprendre serait défaire ce geste.
+ * L'une et l'autre survivent à la régénération de leur règle — au prix d'une
+ * grille qui peut, un temps, ne plus correspondre à sa règle. **L'histoire
+ * l'emporte sur la cohérence** : une grille qu'on corrige se voit, une absence
+ * effacée ne se voit pas.
+ */
+import { NextRequest, NextResponse } from 'next/server';
+import { and, asc, eq, isNotNull, isNull, or } from 'drizzle-orm';
+import { baseSis } from '@/db/client';
+import { classes, matieres, reglesSeance, seances } from '@/db/schema';
+import { exigerEcran } from '@/lib/sis/garde';
+import { tracer } from '@/lib/sis/trace';
+import { engendrerLesOccurrences, RecurrenceIncomprise } from '@/lib/sis/recurrence';
+import { logger } from '@/lib/logger';
+
+const TYPES = new Set(['cours', 'tp', 'preparation']);
+const GROUPES = new Set(['G1', 'G2']);
+
+export async function GET(request: NextRequest) {
+  const verdict = await exigerEcran(request, 'edt', 'consulter');
+  if (!verdict.ok) return verdict.reponse;
+
+  const classeId = (request.nextUrl.searchParams.get('classe') ?? '').trim();
+
+  try {
+    const lignes = await baseSis()
+      .select({
+        id: reglesSeance.id,
+        annee: reglesSeance.annee,
+        classeId: reglesSeance.classeId,
+        classe: classes.nom,
+        groupeId: reglesSeance.groupeId,
+        type: reglesSeance.type,
+        matiereId: reglesSeance.matiereId,
+        matiere: matieres.nom,
+        salle: reglesSeance.salle,
+        debutLe: reglesSeance.debutLe,
+        heureDebut: reglesSeance.heureDebut,
+        heureFin: reglesSeance.heureFin,
+        rrule: reglesSeance.rrule,
+        exdates: reglesSeance.exdates
+      })
+      .from(reglesSeance)
+      .leftJoin(classes, eq(classes.id, reglesSeance.classeId))
+      .leftJoin(matieres, eq(matieres.id, reglesSeance.matiereId))
+      .where(classeId ? eq(reglesSeance.classeId, classeId) : undefined)
+      .orderBy(asc(reglesSeance.debutLe), asc(reglesSeance.heureDebut));
+
+    return NextResponse.json({ regles: lignes, peutEcrire: verdict.garde.acces === 'ecriture' });
+  } catch (error) {
+    logger.error('SIS : les règles n’ont pas pu se lire', {
+      error: error instanceof Error ? error.message : 'inconnu'
+    });
+
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}
+
+interface Corps {
+  annee?: unknown;
+  classeId?: unknown;
+  groupeId?: unknown;
+  type?: unknown;
+  matiereId?: unknown;
+  salle?: unknown;
+  debutLe?: unknown;
+  heureDebut?: unknown;
+  heureFin?: unknown;
+  rrule?: unknown;
+  exdates?: unknown;
+}
+
+const texte = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+
+export async function POST(request: NextRequest) {
+  const verdict = await exigerEcran(request, 'edt', 'ecrire', 'ecriture');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { garde } = verdict;
+  const c = (await request.json().catch(() => ({}))) as Corps;
+
+  const annee = texte(c.annee);
+  const classeId = texte(c.classeId);
+  const type = texte(c.type);
+  const matiereId = texte(c.matiereId);
+  const debutLe = texte(c.debutLe);
+  const heureDebut = texte(c.heureDebut);
+  const heureFin = texte(c.heureFin);
+  const rrule = texte(c.rrule);
+  const groupeId = texte(c.groupeId) || null;
+
+  const manquants = [
+    !annee && 'annee',
+    !classeId && 'classeId',
+    !matiereId && 'matiereId',
+    !debutLe && 'debutLe',
+    !heureDebut && 'heureDebut',
+    !heureFin && 'heureFin',
+    !rrule && 'rrule'
+  ].filter(Boolean);
+
+  if (manquants.length > 0) {
+    return NextResponse.json({ error: 'champs_manquants', champs: manquants }, { status: 400 });
+  }
+  if (!TYPES.has(type)) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
+  if (groupeId && !GROUPES.has(groupeId)) {
+    return NextResponse.json({ error: 'groupe_inconnu', champs: ['groupeId'] }, { status: 400 });
+  }
+  if (heureFin <= heureDebut) {
+    return NextResponse.json({ error: 'heures_inversees', champs: ['heureFin'] }, { status: 400 });
+  }
+
+  try {
+    const base = baseSis();
+
+    const [classe] = await base.select({ id: classes.id, nom: classes.nom }).from(classes).where(eq(classes.id, classeId)).limit(1);
+    if (!classe) return NextResponse.json({ error: 'classe_inconnue', champs: ['classeId'] }, { status: 400 });
+
+    const [matiere] = await base.select({ id: matieres.id, nom: matieres.nom }).from(matieres).where(eq(matieres.id, matiereId)).limit(1);
+    if (!matiere) return NextResponse.json({ error: 'matiere_inconnue', champs: ['matiereId'] }, { status: 400 });
+
+    let occurrences;
+
+    try {
+      occurrences = engendrerLesOccurrences({
+        debutLe,
+        heureDebut,
+        heureFin,
+        rrule,
+        exdates: texte(c.exdates) || null
+      });
+    } catch (error) {
+      // **Un refus qui nomme la règle vaut mieux qu'une expansion
+      // silencieusement fausse**, qui se découvrirait à la première feuille
+      // d'appel vide.
+      if (error instanceof RecurrenceIncomprise) {
+        return NextResponse.json({ error: 'recurrence_incomprise', champs: ['rrule'] }, { status: 400 });
+      }
+      throw error;
+    }
+
+    if (occurrences.length === 0) {
+      return NextResponse.json({ error: 'serie_vide', champs: ['rrule'] }, { status: 400 });
+    }
+
+    const id = crypto.randomUUID();
+    const salle = texte(c.salle) || null;
+
+    await base.transaction(async (tx) => {
+      await tx.insert(reglesSeance).values({
+        id,
+        annee,
+        classeId,
+        groupeId,
+        type,
+        matiereId,
+        salle,
+        debutLe,
+        heureDebut,
+        heureFin,
+        rrule,
+        exdates: texte(c.exdates) || null
+      });
+
+      await tx.insert(seances).values(
+        occurrences.map((o) => ({
+          id: crypto.randomUUID(),
+          type,
+          annee,
+          classeId,
+          groupeId,
+          matiereId,
+          debut: o.debut,
+          fin: o.fin,
+          salle,
+          regleId: id
+        }))
+      );
+    });
+
+    await tracer({
+      sujet: garde.adresse,
+      role: garde.session.roles[0] ?? 'inconnu',
+      genre: 'ecriture',
+      objet: 'regle',
+      objetId: id,
+      detail: `${classe.nom} ${matiere.nom} ${heureDebut}–${heureFin} → ${occurrences.length} séance(s)`
+    });
+
+    return NextResponse.json({ id, seances: occurrences.length }, { status: 201 });
+  } catch (error) {
+    logger.error('SIS : la règle n’a pas pu s’écrire', {
+      error: error instanceof Error ? error.message : 'inconnu'
+    });
+
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}
+
+/**
+ * Supprime une règle et **ce qu'elle a engendré qui n'a pas encore servi**.
+ * Les séances dont l'appel a été fait, et celles qu'on a détachées, restent.
+ */
+export async function DELETE(request: NextRequest) {
+  const verdict = await exigerEcran(request, 'edt', 'ecrire', 'ecriture');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { garde } = verdict;
+  const id = (request.nextUrl.searchParams.get('id') ?? '').trim();
+
+  if (!id) return NextResponse.json({ error: 'id_manquant', champs: ['id'] }, { status: 400 });
+
+  try {
+    const base = baseSis();
+    const [regle] = await base.select({ id: reglesSeance.id }).from(reglesSeance).where(eq(reglesSeance.id, id)).limit(1);
+
+    if (!regle) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+
+    let gardees = 0;
+
+    await base.transaction(async (tx) => {
+      const survivantes = await tx
+        .select({ id: seances.id })
+        .from(seances)
+        .where(and(eq(seances.regleId, id), or(isNotNull(seances.appelLe), eq(seances.detachee, true))));
+
+      gardees = survivantes.length;
+
+      // Ce qui n'a pas servi s'en va ; ce qui porte une trace se détache de sa
+      // règle et lui survit.
+      await tx.delete(seances).where(and(eq(seances.regleId, id), isNull(seances.appelLe), eq(seances.detachee, false)));
+      await tx.update(seances).set({ regleId: null, detachee: true }).where(eq(seances.regleId, id));
+      await tx.delete(reglesSeance).where(eq(reglesSeance.id, id));
+    });
+
+    await tracer({
+      sujet: garde.adresse,
+      role: garde.session.roles[0] ?? 'inconnu',
+      genre: 'ecriture',
+      objet: 'regle',
+      objetId: id,
+      detail: gardees === 0 ? 'règle retirée' : `règle retirée, ${gardees} séance(s) conservée(s)`
+    });
+
+    return NextResponse.json({ conservees: gardees });
+  } catch (error) {
+    logger.error('SIS : la règle n’a pas pu se retirer', {
+      error: error instanceof Error ? error.message : 'inconnu'
+    });
+
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}
