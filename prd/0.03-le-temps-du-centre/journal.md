@@ -40,3 +40,27 @@ d'appel et les téléphones). L'intégration est un bouton distinct de
 l'enregistrement, « parce que publier fait sonner deux cents téléphones ».
 C'est mot pour mot notre geste explicite (FOUNDATIONS, décision 8) : la
 reprise ne change donc pas la logique, elle la retrouve.
+
+**Réponse (19 sept.) — la règle tient, et la base la tient désormais.** Sadik
+tranche : jamais deux professeurs d'une même matière dans une même classe ; le
+partage, s'il arrive, se dira par des sous-matières (`maths-cours`,
+`maths-td`).
+
+L'exception relevée à l'ouverture était **un reliquat, pas un contre-exemple**.
+Enquête : l'ancien emploi du temps donnait MPSI1 à TIGHIOUART ; Sadik confirme
+qu'HIBATOUALLAH l'a reprise cette année. Et MPSI4 n'avait **aucun** professeur
+de physique — ni aujourd'hui ni dans l'ancien système, où elle ne portait que
+9 règles contre 21 pour ses sœurs. Les deux anomalies n'en faisaient qu'une.
+
+**Chemin écarté — passer Aicha en chimie**, comme demandé d'abord. Refusé
+avant d'être écrit : toutes les classes scientifiques ont leur professeur de
+chimie (Khaoula sur MP*/MP1/MP2/MPSI1, Zakaria sur MPSI2/3/4), et MPSI1 est
+celle de Khaoula. La modification aurait **déplacé le doublon** de la physique
+vers la chimie au lieu de le résoudre. Le relever a fait apparaître la bonne
+réponse — MPSI4.
+
+**Décision — l'unicité entre en base** (`affectations_un_professeur` sur
+classe × matière × année, migration 0009), éprouvée par le refus. Sans elle,
+une règle qui porte une déduction se brise en silence et la déduction désigne
+quelqu'un au hasard. L'unicité porte l'année : un professeur change, le passé
+reste lisible.

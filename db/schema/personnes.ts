@@ -183,6 +183,19 @@ export const affectations = pgTable(
       table.matiere,
       table.annee
     ),
-    index('affectations_personne').on(table.personneId, table.annee)
+    index('affectations_personne').on(table.personneId, table.annee),
+    /**
+     * **Un professeur par matière et par classe** — règle du métier arbitrée
+     * le 19 sept. C'est elle qui rend le professeur d'une séance déductible de
+     * sa classe et de sa matière, et qui permet à un emploi du temps de ne
+     * citer que la matière. Une règle qui porte une déduction et que la base
+     * ne tient pas se brise en silence, et la déduction se met alors à
+     * désigner quelqu'un au hasard.
+     *
+     * Le partage d'une matière entre deux professeurs, s'il arrive, se dira
+     * par des **sous-matières** (`maths-cours`, `maths-td`) — la liste des
+     * matières est extensible sans déploiement.
+     */
+    uniqueIndex('affectations_un_professeur').on(table.classeId, table.matiereId, table.annee)
   ]
 );

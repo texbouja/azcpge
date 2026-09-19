@@ -117,20 +117,26 @@ poussé.
 
 **Lot 7 — recette et clôture.**
 
-## 7. Ce qui reste à trancher
+## 7. Ce qui a été tranché — 19 sept.
 
-**Le professeur d'une règle : déduit ou saisi ?** Trois voies, et c'est un
-arbitrage de métier :
+**Le professeur d'une séance se déduit de sa classe et de sa matière.** La
+règle du centre est qu'on n'y met jamais deux professeurs d'une même matière
+dans une même classe (Sadik). L'emploi du temps n'aura donc rien à dire sur
+qui enseigne : il cite la matière, et l'affectation répond.
 
-1. **Saisi sur la règle**, comme chez cpgesis. Sûr, mais c'est une troisième
-   place où dire qui enseigne quoi — après l'affectation et l'annuaire.
-2. **Déduit de l'affectation**, et saisi seulement quand la classe et la
-   matière ne suffisent pas à désigner quelqu'un. Le cas ambigu se voit à
-   l'écran au lieu de se deviner.
-3. **Déduit, l'affectation gagnant un groupe** (`G1`/`G2`). Si les deux
-   professeurs de MPSI1 en Physique se partagent les groupes de TP, alors le
-   trio classe + matière + groupe désigne quelqu'un sans ambiguïté — et
-   l'emploi du temps n'a plus rien à dire sur qui enseigne.
+L'unique exception n'en était pas une. TIGHIOUART gardait la physique de
+MPSI1, reprise cette année par HIBATOUALLAH, pendant que **MPSI4 n'avait aucun
+professeur de physique** — et ne portait que neuf règles d'emploi du temps
+contre vingt et une pour ses sœurs. Les deux anomalies n'en faisaient qu'une :
+une charge de l'an passé restée en place. Aicha TIGHIOUART a MPSI4, et les
+sept classes scientifiques ont chacune un professeur de physique, un seul.
 
-La troisième est la plus propre **si** l'hypothèse est vraie. Elle se vérifie
-en une question posée au centre, et c'est la première chose à faire.
+**La règle est désormais tenue par la base** et non par la vigilance : une
+seconde affectation sur la même classe et la même matière est refusée. Une
+règle qui porte une déduction et que la base ne tient pas se brise en
+silence — et la déduction se met alors à désigner quelqu'un au hasard.
+
+**Si un centre partage une matière** entre deux professeurs — l'un pour le
+cours, l'autre pour les TD —, la réponse sera des **sous-matières**
+(`maths-cours`, `maths-td`) plutôt qu'un assouplissement de la règle. La liste
+des matières les accueille sans déploiement.
