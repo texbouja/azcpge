@@ -222,8 +222,10 @@ gestion (`staff`, `superStaff`) ne se posent qu'après le lot 3 déployé.
   ligne à ligne, erreurs rendues dans le fichier, jamais de destruction
   implicite) ; CSV de rentrée : `/home/ubuntu/liste_eleves_2026.csv` (194
   élèves ; `NOM,PRÉNOM,,CLASSE,MAIL`), `/home/ubuntu/liste_ensignants_2026.csv`
-  (34 lignes) ; `/home/ubuntu/mpstar-sauvegardes/mots-de-passe-eleves-2026-09-08.csv`
-  = **secret** (187 lignes `Classe;Nom;Adresse;Mot de passe`).
+  (34 lignes) ; le coffre
+  = **secret périmé** (187 lignes `Classe;Nom;Adresse;Mot de passe`), déplacé
+  là le 19 sept. ; ces mots de passe n'ouvrent plus rien — les comptes hérités
+  sont muets.
 - Correspondance des personnes de service (constatée chez cpge) :
   `bakal.najia` → `superStaff` ; `elhaddad.rim`, `essekhyry.meryem`,
   `idbarka.achraf` → `staff` ; `boujaida.sadik` → `tutor` (cumul `admin`
@@ -539,8 +541,9 @@ l'écran : **une personne sans adresse secondaire ne peut pas être invitée**
 34). L'écran les rend comme telles — jamais une invitation silencieusement
 perdue — et l'adresse se saisit avant l'envoi.
 
-Le CSV mpstar des mots de passe (`mots-de-passe-eleves-2026-09-08.csv`)
-reste un secret archivé, **jamais une source**.
+Le CSV mpstar des mots de passe (le coffre) reste un secret
+archivé, **jamais une source** — et son effacement est à trancher : il
+n'ouvre plus rien.
 
 ### Lot 6 — recette et clôture
 
