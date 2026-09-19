@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { Mail, Calendar, BookUser, HardDrive, Settings, Keyboard, Plus, Shield, LogOut, Check, Search, GraduationCap } from "lucide-react";
+import { Mail, Calendar, BookUser, HardDrive, Keyboard, Plus, Shield, LogOut, Check, Search, GraduationCap } from "lucide-react";
 import { AccountSwitcher } from "./account-switcher";
 import { icons as lucideIcons, type LucideIcon } from "lucide-react";
 import { useConfig } from "@/hooks/use-config";
@@ -322,18 +322,17 @@ export function NavigationRail({
   }, []);
 
   const navItems: NavItem[] = [
+    // **Le SIS d'abord** : c'est le module qu'on ouvre le plus au centre. Il
+    // était le dernier pour n'être arrivé que le dernier.
+    { id: "sis", icon: GraduationCap, labelKey: "sis", href: "/sis", hidden: !sisEnabled || !sisSession || sisSession.roles.length === 0 || !!onNavigate },
     { id: "mail", icon: Mail, labelKey: "mail", href: "/", badge: inboxUnread },
     { id: "calendar", icon: Calendar, labelKey: "calendar", href: "/calendar", hidden: !supportsCalendar || !calendarEnabled },
     { id: "contacts", icon: BookUser, labelKey: "contacts", href: "/contacts", hidden: !supportsContacts || !contactsEnabled },
     { id: "files", icon: HardDrive, labelKey: "files", href: "/files", hidden: !supportsFiles || !filesEnabled },
-    { id: "sis", icon: GraduationCap, labelKey: "sis", href: "/sis", hidden: !sisEnabled || !sisSession || sisSession.roles.length === 0 || !!onNavigate },
   ];
 
   // When the host (e.g. the Pro shell) takes over navigation via `onNavigate`,
   // it tells us which item is active; otherwise we infer it from the URL.
-  const isSettingsActive = onNavigate
-    ? activeItemId === 'settings'
-    : !activeAppId && pathname.startsWith("/settings");
 
   const visibleItems = navItems.filter((item) => !item.hidden);
 
@@ -463,27 +462,13 @@ export function NavigationRail({
           </a>
         )}
 
-        {/* Settings */}
-        <Link
-          href="/settings"
-          onClick={handleNavClick('settings')}
-          className={cn(
-            "flex flex-col items-center justify-center gap-1 py-2 px-1 min-h-[44px] grow shrink-0 basis-[64px]",
-            "transition-colors duration-150",
-            isSettingsActive
-              ? "text-primary"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-          aria-current={isSettingsActive ? "page" : undefined}
-        >
-          <div className="relative">
-            <Settings className="w-5 h-5" />
-            {isSettingsActive && (
-              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary" />
-            )}
-          </div>
-          <span className="text-[10px] font-medium leading-tight truncate max-w-full">{t("settings")}</span>
-        </Link>
+        {/* **Les Paramètres ont quitté le rail pour le menu utilisateur.**
+            Sur téléphone le rail est une rangée d'icônes en bas de l'écran, et
+            chaque module qui arrive la resserre. Les Paramètres sont ce qu'on
+            ouvre le moins souvent et ce qu'on cherche le plus volontiers : ce
+            sont eux qui cèdent la place. Le menu utilisateur est monté
+            partout — ici même au bureau — donc rien ne devient
+            inatteignable. */}
       </nav>
     );
   }
@@ -641,7 +626,8 @@ export function NavigationRail({
 
       <PluginSlot name="navigation-rail-bottom" />
 
-      {/* Footer: Admin + Settings + Help + Storage Quota + Sign Out + Push Status */}
+      {/* Footer: Admin + Help + Storage Quota + Sign Out + Push Status.
+          Les Paramètres sont passés au menu utilisateur (chantier 0.02.5). */}
       <div className="mt-auto flex flex-col items-center gap-2 pb-3 px-1">
         {isStalwartAdmin && (
           <a
@@ -662,22 +648,9 @@ export function NavigationRail({
           </a>
         )}
 
-        <Link
-          href="/settings"
-          onClick={handleNavClick('settings')}
-          data-tour="nav-settings"
-          className={cn(
-            "flex items-center justify-center w-10 h-10 rounded-md transition-colors",
-            isSettingsActive
-              ? "bg-primary/10 text-primary"
-              : "text-muted-foreground hover:text-foreground hover:bg-muted"
-          )}
-          title={t("settings")}
-          aria-current={isSettingsActive ? "page" : undefined}
-        >
-          <Settings className="w-[18px] h-[18px]" />
-        </Link>
-
+        {/* Les Paramètres vivent dans le menu utilisateur, au même endroit sur
+            téléphone et au bureau — un réglage qu'on cherche à deux places
+            selon l'écran est un réglage qu'on ne trouve nulle part. */}
         <div className="w-8 border-t" style={{ borderColor: 'rgba(128, 128, 128, 0.3)' }} />
 
         {onShowShortcuts && (

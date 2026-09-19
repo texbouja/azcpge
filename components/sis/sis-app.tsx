@@ -4,10 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useTranslations } from "next-intl";
-import { GraduationCap, AlertTriangle, Loader2, PanelLeft } from "lucide-react";
+import { GraduationCap, AlertTriangle, Loader2 } from "lucide-react";
 import { NavigationRail } from "@/components/layout/navigation-rail";
 import { SidebarAppsModal } from "@/components/layout/sidebar-apps-modal";
 import { InlineAppView } from "@/components/layout/inline-app-view";
+import { MobileHeader } from "@/components/layout/mobile-header";
+import { useUIStore } from "@/stores/ui-store";
 import { useSidebarApps } from "@/hooks/use-sidebar-apps";
 import { useEmailStore } from "@/stores/email-store";
 import { SisSidebar } from "@/components/sis/sis-sidebar";
@@ -42,7 +44,16 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
   const { session, erreur, enCours, charger } = useSisStore();
   const sisEnabled = usePolicyStore((s) => s.isFeatureEnabled("sisEnabled"));
   const isMobile = useIsMobile();
-  const [panneauOuvert, setPanneauOuvert] = useState(false);
+  /**
+   * **Le tiroir prend son état là où le courrier prend le sien.** Le SIS en
+   * tenait un second, local : deux états pour un même tiroir finissent par
+   * diverger, et la barre du haut qu'on adopte lit celui-ci.
+   */
+  const panneauOuvert = useUIStore((s) => s.sidebarOpen);
+  const setPanneauOuvert = useUIStore((s) => s.setSidebarOpen);
+  // Le bouton sandwich l'annonce par `aria-controls` : sans cet identifiant,
+  // il dit qu'il commande quelque chose sans dire quoi.
+  const idDuPanneau = "sis-panneau";
   // Les entrées de classe viennent de la base : ouvrir une classe au centre
   // la fait apparaître dans la barre sans qu'on redéploie.
   const [classesSis, setClassesSis] = useState<ClasseSis[]>([]);
@@ -241,6 +252,7 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
         {/* Barre latérale des écrans — le code visuel de Mail et Contacts :
             en flux sur bureau, en panneau glissant sur écran étroit. */}
         <div
+          id={idDuPanneau}
           className={cn(
             "border-e border-border flex flex-col flex-shrink-0 bg-background",
             isMobile
@@ -276,19 +288,16 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
             <InlineAppView apps={loadedApps} activeAppId={inlineApp.id} onClose={closeInlineApp} />
           )}
 
-          {isMobile && !inlineApp && (
-            <header className="border-b border-border px-2 py-2 flex items-center gap-2">
-              <button
-                onClick={() => setPanneauOuvert(true)}
-                aria-label={t("ouvrir_menu")}
-                className="p-2 rounded-md hover:bg-muted text-muted-foreground"
-              >
-                <PanelLeft className="w-5 h-5" />
-              </button>
-              <span className="text-sm font-medium truncate">
-                {actif.id === "inscriptions" ? titreDeLaPortee : t(`ecran_${actif.id}`)}
-              </span>
-            </header>
+          {/* **La barre du courrier, telle quelle** — même sandwich, même
+              menu utilisateur, mêmes gestes. Une seule différence : là où le
+              courrier met un champ de recherche, le SIS met le nom de l'écran
+              regardé. Il n'a pas de recherche globale, et une barre qui promet
+              ce qui n'existe pas vaut moins qu'une barre sobre. */}
+          {!inlineApp && (
+            <MobileHeader
+              title={actif.id === "inscriptions" ? titreDeLaPortee : t(`ecran_${actif.id}`)}
+              sidebarId={idDuPanneau}
+            />
           )}
 
           <main className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>

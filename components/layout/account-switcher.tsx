@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, useId } from "react";
 import { createPortal } from "react-dom";
-import { Check, Plus, LogOut, Star, ChevronDown, AlertCircle, GripVertical, X } from "lucide-react";
+import { Check, Plus, LogOut, Settings, Star, ChevronDown, AlertCircle, GripVertical, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useAccountStore, type AccountEntry } from "@/stores/account-store";
 import { useAuthStore } from "@/stores/auth-store";
@@ -360,6 +360,28 @@ export function AccountSwitcher({ variant = "rail", className }: AccountSwitcher
               </button>
             </div>
           )}
+
+          {/* **Les Paramètres, ici plutôt que dans le rail.** Sur téléphone
+              le rail est une rangée d'icônes en bas de l'écran, et chaque
+              module qui arrive la resserre ; les Paramètres sont ce qu'on
+              ouvre le moins souvent et ce qu'on cherche le plus volontiers.
+              Ce menu est monté partout — barre du haut sur téléphone, rail au
+              bureau — donc le réglage se trouve au même endroit des deux
+              côtés. Un réglage qu'on cherche à deux places selon l'écran est
+              un réglage qu'on ne trouve nulle part. */}
+          <div className="border-t border-border">
+            <button
+              onClick={() => {
+                setOpen(false);
+                router.push("/settings");
+              }}
+              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+              role="menuitem"
+            >
+              <Settings className="w-4 h-4" />
+              {t("settings")}
+            </button>
+          </div>
 
           {/* Separator + Actions */}
           <div className="border-t border-border">
