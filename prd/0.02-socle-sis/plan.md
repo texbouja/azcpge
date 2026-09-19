@@ -222,10 +222,10 @@ gestion (`staff`, `superStaff`) ne se posent qu'après le lot 3 déployé.
   ligne à ligne, erreurs rendues dans le fichier, jamais de destruction
   implicite) ; CSV de rentrée : `/home/ubuntu/liste_eleves_2026.csv` (194
   élèves ; `NOM,PRÉNOM,,CLASSE,MAIL`), `/home/ubuntu/liste_ensignants_2026.csv`
-  (34 lignes) ; le coffre
-  = **secret périmé** (187 lignes `Classe;Nom;Adresse;Mot de passe`), déplacé
-  là le 19 sept. ; ces mots de passe n'ouvrent plus rien — les comptes hérités
-  sont muets.
+  (34 lignes) ; le CSV mpstar des mots de passe
+  (187 lignes) a été **détruit le 19 sept.** : ces valeurs n'ouvraient plus
+  rien, les comptes hérités étant muets. Il n'existe donc plus aucune source
+  de mots de passe hérités — ce que T5.4 supposait déjà.
 - Correspondance des personnes de service (constatée chez cpge) :
   `bakal.najia` → `superStaff` ; `elhaddad.rim`, `essekhyry.meryem`,
   `idbarka.achraf` → `staff` ; `boujaida.sadik` → `tutor` (cumul `admin`
@@ -541,9 +541,9 @@ l'écran : **une personne sans adresse secondaire ne peut pas être invitée**
 34). L'écran les rend comme telles — jamais une invitation silencieusement
 perdue — et l'adresse se saisit avant l'envoi.
 
-Le CSV mpstar des mots de passe (le coffre) reste un secret
-archivé, **jamais une source** — et son effacement est à trancher : il
-n'ouvre plus rien.
+Le CSV mpstar des mots de passe n'est plus : **détruit le 19 sept.**, il
+n'ouvrait plus rien. La règle qu'il illustrait tient d'autant mieux qu'il n'y
+a plus de source du tout.
 
 ### Lot 6 — recette et clôture
 
