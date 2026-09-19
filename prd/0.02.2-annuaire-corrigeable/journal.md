@@ -48,3 +48,11 @@ Aucune migration de valeurs à prévoir, la table est vide.
 **Aucun de ces champs ne se pousse** : l'objet `Account` de Stalwart ne porte
 pas de champ libre (constat 0.02 § 1). Le partage annoncé en 0.02 § 3
 s'applique ici tel quel.
+
+**Réponse (19 sept.) — le staff voit tous les champs.** Sadik tranche contre
+la proposition de réserver `moyenne_bac` et `profession_parents` à
+superStaff : joindre un élève ou un professeur au téléphone est une tâche
+quotidienne du staff, et l'usage des champs (pas seulement leur lecture) est
+prévu plus tard. Conséquence : **aucun filtrage champ par champ à la lecture**
+— le chemin de lecture reste celui du RBAC d'écran, sans exception par
+attribut. L'écriture reste `inscriptions:ecrire` (superStaff, admin).

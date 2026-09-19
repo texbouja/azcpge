@@ -81,11 +81,13 @@ modifie : un enseignant a un téléphone, pas une moyenne du bac. La portée est
 une propriété **du champ**, déclarée à côté de son libellé — ajouter un champ
 plus tard ne demandera pas de toucher au code.
 
-**Ce que cela pose de confidentialité.** La moyenne du bac et la profession
-des parents ne sont pas de même nature qu'un numéro de téléphone. Le staff,
-qui lit les inscriptions sans y écrire, doit-il les voir ? La question est
-ouverte au § 5 — elle se tranche, elle ne se laisse pas au hasard de ce que
-l'écran affiche.
+**Qui voit quoi — tranché le 19 sept.** Le staff voit **tous** les champs.
+La raison est métier et elle prime : joindre un élève ou un professeur au
+téléphone fait partie de ses tâches quotidiennes, et il est prévu qu'il puisse
+plus tard s'en servir, pas seulement les lire. Conséquence pratique : la
+lecture ne filtre rien champ par champ — un écran qui montre une fiche la
+montre entière. **Écrire** reste réservé à superStaff et à l'administration,
+comme pour le reste de l'inscription.
 
 ## 2. Ce qu'on fait
 
@@ -166,13 +168,7 @@ la ligne. C'est ici que le code apprend à nommer le rôle d'un groupe (§ 1).
    personne et le lien vers son compte. La changer après création d'un compte
    laisse un compte orphelin. Je propose de la **verrouiller dès qu'un compte
    existe**, et de la laisser libre avant.
-4. **Qui voit la moyenne du bac et la profession des parents ?** Le staff lit
-   les inscriptions ; ces deux champs sont d'une autre nature qu'un téléphone.
-   Je propose de les **réserver à superStaff et à l'administration**, le staff
-   voyant la fiche sans eux — cacher ne dispense pas d'interdire, donc le
-   serveur les retire de la réponse, il ne se contente pas de ne pas les
-   afficher.
-5. **La profession des parents : un champ ou deux ?** Je suis ta formulation —
+4. **La profession des parents : un champ ou deux ?** Je suis ta formulation —
    un seul champ libre. S'il te faut le père et la mère séparément (pour
    compter, pour trier), ce sont deux champs déclarés au lieu d'un, et c'est
    plus facile à décider maintenant qu'après la première saisie.
