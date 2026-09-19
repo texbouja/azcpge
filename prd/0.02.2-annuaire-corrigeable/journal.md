@@ -108,3 +108,23 @@ quand la requête n'a pas de credentials (`comptes` vide → `inconnu`).
 qui rend le second et jette le premier : l'effacement aurait porté sur toutes
 les définitions de la personne. Corrigé en `and(...)` avec `inArray` sur les
 seules définitions que le geste touche.
+
+**Contradiction (lot 2bis) — la barre latérale s'indexait sur l'écran.**
+`sis-sidebar.tsx` posait `key={ecran.id}`, `t('ecran_'+id)` et
+`actif = ecran.id === ecranActif`. Neuf classes plus deux groupes partageant
+l'écran `inscriptions`, les trois auraient cassé d'un coup : clés React en
+double, toutes les entrées nommées « Inscriptions », toutes actives ensemble.
+Corrigé en indexant sur `href`, unique par nature ; `EcranSis` gagne `libelle`
+(nom littéral d'une classe, qui ne se traduit pas) et `badge` (effectif).
+
+**Décision (lot 2bis) — le témoin de divergence se tait quand l'annuaire se
+tait.** `aSynchroniser` vaut vrai si le compte manque, ou si la classe SIS
+n'est pas dans les groupes constatés — mais seulement quand `groupesDuCentre`
+a répondu (`groupes.size > 0`). Un annuaire injoignable aurait sinon allumé le
+témoin sur les 230 lignes à la fois. `constaterComptes` demande désormais
+`memberGroupIds` ; `groupesDuCentre` traduit id → nom en une requête.
+
+**Chemin écarté (lot 2bis) — `t(clé, { default })`.** next-intl n'a pas
+d'option `default` : une clé absente jette. Les comptes rendus d'invitation
+reprennent la famille `invitation_resultat_*` déjà seedée plutôt que
+d'inventer `invitation_echec_*`.

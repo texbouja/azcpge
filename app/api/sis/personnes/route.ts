@@ -1,21 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { eq, desc } from 'drizzle-orm';
+import { and, eq, ilike, or, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { personnes, inscriptions, classes } from '@/db/schema';
+import { personnes, inscriptions, classes, attributsValeurs } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { normaliserNom, normaliserPrenom } from '@/lib/sis/noms';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
-import { constaterComptes } from '@/lib/sis/annuaire';
+import { constaterComptes, groupesDuCentre, type CompteConstate } from '@/lib/sis/annuaire';
 import { logger } from '@/lib/logger';
 
 /**
- * GET /api/sis/personnes — la liste de l'écran Inscriptions.
+ * GET /api/sis/personnes — ce que montre une grille de l'annuaire.
  *
  * Deux dépôts, jamais confondus : la base SIS dit **qui est inscrit** (le
  * métier, l'intention), l'annuaire dit **qui a un compte** (le fait). La
- * seconde colonne se constate à chaque rendu par l'adresse, et ne se range
- * jamais en base — un duplicata vieillirait en silence.
+ * seconde se constate à chaque rendu par l'adresse, et ne se range jamais en
+ * base — un duplicata vieillirait en silence.
+ *
+ * **La portée dit quelle grille on regarde** : une classe, les candidats, les
+ * enseignants. Ce n'est pas un écran de plus — les droits restent ceux
+ * d'`inscriptions`, sans quoi il faudrait une ligne de droits par classe, à
+ * refaire chaque rentrée.
  *
  * L'inscription est annuelle et la personne durable : la jointure prend la
  * plus récente, faute de quoi un ancien apparaîtrait sans classe et un
@@ -25,8 +30,52 @@ export async function GET(request: NextRequest) {
   const verdict = await exigerEcran(request, 'inscriptions', 'consulter');
   if (!verdict.ok) return verdict.reponse;
 
+  const parametres = request.nextUrl.searchParams;
+  const portee = (parametres.get('portee') ?? '').trim();
+  const cherche = (parametres.get('q') ?? '').trim();
+  const invitation = (parametres.get('invitation') ?? '').trim();
+
   try {
-    const lignes = await baseSis()
+    const base = baseSis();
+
+    // L'inscription retenue est la plus récente de la personne : sans ce rang,
+    // un redoublant apparaîtrait dans deux classes à la fois.
+    const derniere = base.$with('derniere').as(
+      base
+        .select({
+          personneId: inscriptions.personneId,
+          classeId: inscriptions.classeId,
+          annee: inscriptions.annee,
+          rangConcours: inscriptions.rangConcours,
+          groupeTp: inscriptions.groupeTp,
+          rang: sql<number>`row_number() over (partition by ${inscriptions.personneId} order by ${inscriptions.annee} desc)`.as('rang')
+        })
+        .from(inscriptions)
+    );
+
+    // Le téléphone prend la place gagnée par les colonnes supprimées : c'est
+    // ce que le staff ouvre l'écran pour trouver.
+    const tel = base.$with('tel').as(
+      base
+        .select({ personneId: attributsValeurs.personneId, valeur: attributsValeurs.valeur })
+        .from(attributsValeurs)
+        .where(eq(attributsValeurs.definitionId, 'telephone'))
+    );
+
+    const conditions = [
+      portee === 'candidats'
+        ? eq(personnes.statut, 'candidat')
+        : portee === 'enseignants'
+          ? eq(personnes.statut, 'enseignant')
+          : portee
+            ? eq(derniere.classeId, portee)
+            : undefined,
+      cherche ? or(ilike(personnes.nom, `%${cherche}%`), ilike(personnes.prenom, `%${cherche}%`), ilike(personnes.email, `%${cherche}%`)) : undefined,
+      invitation ? eq(personnes.etatInvitation, invitation) : undefined
+    ].filter(Boolean);
+
+    const lignes = await base
+      .with(derniere, tel)
       .select({
         id: personnes.id,
         email: personnes.email,
@@ -38,28 +87,41 @@ export async function GET(request: NextRequest) {
         // pas d'invitation, et le bouton doit le dire avant le clic.
         mailSecondaire: personnes.mailSecondaire,
         classe: classes.nom,
-        annee: inscriptions.annee,
-        rangConcours: inscriptions.rangConcours,
-        groupeTp: inscriptions.groupeTp
+        classeId: derniere.classeId,
+        annee: derniere.annee,
+        rangConcours: derniere.rangConcours,
+        groupeTp: derniere.groupeTp,
+        telephone: tel.valeur
       })
       .from(personnes)
-      .leftJoin(inscriptions, eq(inscriptions.personneId, personnes.id))
-      .leftJoin(classes, eq(classes.id, inscriptions.classeId))
-      .orderBy(personnes.nom, personnes.prenom, desc(inscriptions.annee));
+      .leftJoin(derniere, and(eq(derniere.personneId, personnes.id), eq(derniere.rang, 1)))
+      .leftJoin(classes, eq(classes.id, derniere.classeId))
+      .leftJoin(tel, eq(tel.personneId, personnes.id))
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(personnes.nom, personnes.prenom);
 
     const creds = await getStalwartCredentials(request);
-    const comptes = creds
-      ? await constaterComptes(creds, lignes.map((l) => l.email))
-      : new Map();
+    const [comptes, groupes] = creds
+      ? await Promise.all([constaterComptes(creds, lignes.map((l) => l.email)), groupesDuCentre(creds)])
+      : [new Map<string, CompteConstate>(), new Map<string, string>()];
 
     return NextResponse.json({
       personnes: lignes.map((ligne) => {
         const compte = comptes.get(ligne.email.trim().toLowerCase());
+        const sesClasses = (compte?.groupes ?? []).map((id) => groupes.get(id)).filter(Boolean);
+
+        // **Le témoin de divergence.** Il remplace la colonne « compte » : un
+        // compte qui manque, ou une classe que l'annuaire ignore, appelle une
+        // synchronisation. Quand l'annuaire n'a pas répondu (aucun groupe lu),
+        // le témoin se tait plutôt que d'accuser tout le monde à tort.
+        const aSynchroniser =
+          !compte || (groupes.size > 0 && !!ligne.classe && !sesClasses.includes(ligne.classe));
 
         return {
           ...ligne,
           compte: compte?.etat ?? 'absent',
-          roles: compte?.roles ?? []
+          roles: compte?.roles ?? [],
+          aSynchroniser
         };
       }),
       // Ce que le navigateur a le droit de montrer — il le redemandera de

@@ -24,12 +24,17 @@ import type { EcranSis, ThemeSis } from "@/components/sis/nomenclature";
  */
 export interface SisSidebarProps {
   themes: ThemeSis[];
-  ecranActif: string;
+  /**
+   * Le chemin de la grille regardée. **C'est lui qui distingue les entrées**,
+   * pas l'identifiant d'écran : neuf classes et deux groupes partagent l'écran
+   * `inscriptions`, et s'en servir les rendrait toutes actives à la fois.
+   */
+  cheminActif: string;
   /** Sur téléphone, refermer le panneau après un choix. */
   onChoisir?: () => void;
 }
 
-export function SisSidebar({ themes, ecranActif, onChoisir }: SisSidebarProps) {
+export function SisSidebar({ themes, cheminActif, onChoisir }: SisSidebarProps) {
   const t = useTranslations("sis");
 
   // L'état de pliage vit dans l'onglet : un thème replié le reste pendant la
@@ -70,11 +75,11 @@ export function SisSidebar({ themes, ecranActif, onChoisir }: SisSidebarProps) {
             {ouvert &&
               theme.ecrans.map((ecran: EcranSis) => {
                 const Icone = ecran.icone;
-                const actif = ecran.id === ecranActif;
+                const actif = ecran.href === cheminActif;
 
                 return (
                   <Link
-                    key={ecran.id}
+                    key={ecran.href}
                     href={ecran.href}
                     onClick={onChoisir}
                     aria-current={actif ? "page" : undefined}
@@ -87,7 +92,10 @@ export function SisSidebar({ themes, ecranActif, onChoisir }: SisSidebarProps) {
                     )}
                   >
                     <Icone className="w-4 h-4 flex-shrink-0" />
-                    <span className="truncate">{t(`ecran_${ecran.id}`)}</span>
+                    <span className="truncate">{ecran.libelle ?? t(`ecran_${ecran.id}`)}</span>
+                    {ecran.badge !== undefined && (
+                      <span className="ms-auto text-xs tabular-nums text-muted-foreground">{ecran.badge}</span>
+                    )}
                   </Link>
                 );
               })}

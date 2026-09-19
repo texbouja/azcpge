@@ -27,17 +27,44 @@ interface Classe {
   annee: string;
 }
 
+export interface Attribut {
+  id: string;
+  libelle: string;
+  type: string;
+  portee: string;
+  valeur: string | null;
+}
+
 export interface FormulairePersonneProps {
+  /** `null` pour ajouter ; l'identifiant d'une personne pour la corriger. */
+  personneId?: string | null;
+  /** Le statut posé d'office par la grille qui ouvre (Enseignants). */
+  statutImplicite?: string;
+  /** La classe posée d'office par la grille qui ouvre. */
+  classeImplicite?: string;
   onFerme: () => void;
   onInscrit: () => void;
 }
 
-export function FormulairePersonne({ onFerme, onInscrit }: FormulairePersonneProps) {
+export function FormulairePersonne({
+  personneId = null,
+  statutImplicite,
+  classeImplicite,
+  onFerme,
+  onInscrit,
+}: FormulairePersonneProps) {
   const t = useTranslations("sis");
   const username = useAuthStore((s) => s.username);
   const domaine = useMemo(() => domaineDe(username ?? "") ?? "", [username]);
 
+  const correction = personneId !== null;
   const [prenom, setPrenom] = useState("");
+  const [attributs, setAttributs] = useState<Attribut[]>([]);
+  // **L'adresse du centre se verrouille dès qu'un compte existe** : elle est
+  // l'identité de la personne et la clé qui la relie à son compte. Le serveur
+  // le refuse de toute façon ; le griser évite de faire saisir en vain.
+  const [adresseFigee, setAdresseFigee] = useState(false);
+  const [chargement, setChargement] = useState(correction);
   const [nom, setNom] = useState("");
   const [email, setEmail] = useState("");
   const [emailTouche, setEmailTouche] = useState(false);
@@ -65,6 +92,57 @@ export function FormulairePersonne({ onFerme, onInscrit }: FormulairePersonnePro
     })();
   }, []);
 
+  // Corriger : on ouvre sur ce qui est, pas sur du vide.
+  useEffect(() => {
+    if (!personneId) return;
+    let vivant = true;
+
+    (async () => {
+      try {
+        const reponse = await apiFetch(`/api/sis/personnes/${personneId}`, {
+          headers: getActiveAccountSlotHeaders(),
+        });
+        if (!reponse.ok || !vivant) return;
+
+        const corps = (await reponse.json()) as {
+          personne: { prenom: string; nom: string; email: string; mailSecondaire: string | null; statut: string };
+          inscription: { classeId: string; rangConcours: string | null; groupeTp: string | null } | null;
+          compte: string;
+          attributs: Attribut[];
+        };
+
+        setPrenom(corps.personne.prenom);
+        setNom(corps.personne.nom);
+        setEmail(corps.personne.email);
+        // L'adresse ne doit plus suivre les noms : elle est arrêtée.
+        setEmailTouche(true);
+        setMailSecondaire(corps.personne.mailSecondaire ?? "");
+        setStatut(corps.personne.statut);
+        setClasseId(corps.inscription?.classeId ?? "");
+        setRangConcours(corps.inscription?.rangConcours ?? "");
+        setGroupeTp(corps.inscription?.groupeTp ?? "");
+        setAttributs(corps.attributs ?? []);
+        setAdresseFigee(corps.compte !== "absent");
+      } catch {
+        // La fenêtre s'ouvre quand même : mieux vaut un formulaire vide qu'un
+        // écran qui refuse de se montrer.
+      } finally {
+        if (vivant) setChargement(false);
+      }
+    })();
+
+    return () => {
+      vivant = false;
+    };
+  }, [personneId]);
+
+  // Ajouter depuis une grille : sa portée pose ce qu'elle sait déjà.
+  useEffect(() => {
+    if (correction) return;
+    if (statutImplicite) setStatut(statutImplicite);
+    if (classeImplicite) setClasseId(classeImplicite);
+  }, [correction, statutImplicite, classeImplicite]);
+
   // Tant que personne n'a touché à l'adresse, elle suit les noms saisis.
   useEffect(() => {
     if (emailTouche || !domaine) return;
@@ -80,8 +158,8 @@ export function FormulairePersonne({ onFerme, onInscrit }: FormulairePersonnePro
     setChampsFautifs([]);
 
     try {
-      const reponse = await apiFetch("/api/sis/personnes", {
-        method: "POST",
+      const reponse = await apiFetch(correction ? `/api/sis/personnes/${personneId}` : "/api/sis/personnes", {
+        method: correction ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
         body: JSON.stringify({
           email, prenom, nom, mailSecondaire, statut,
@@ -89,6 +167,9 @@ export function FormulairePersonne({ onFerme, onInscrit }: FormulairePersonnePro
           annee: classe?.annee,
           rangConcours: rangConcours || undefined,
           groupeTp: groupeTp || undefined,
+          // Une valeur vide efface le champ : « pas de téléphone » et
+          // « téléphone effacé » ne doivent pas se ressembler en base.
+          attributs: Object.fromEntries(attributs.map((a) => [a.id, a.valeur ?? ""])),
         }),
       });
 
@@ -142,10 +223,13 @@ export function FormulairePersonne({ onFerme, onInscrit }: FormulairePersonnePro
             <span className="text-xs text-muted-foreground">{t("champ_email")}</span>
             <input
               value={email}
+              disabled={adresseFigee}
               onChange={(e) => { setEmailTouche(true); setEmail(e.target.value); }}
-              className={champ("email")}
+              className={cn(champ("email"), adresseFigee && "opacity-60 cursor-not-allowed")}
             />
-            <span className="block text-xs text-muted-foreground">{t("champ_email_aide")}</span>
+            <span className="block text-xs text-muted-foreground">
+              {adresseFigee ? t("champ_email_figee") : t("champ_email_aide")}
+            </span>
           </label>
 
           <label className="block space-y-1">
@@ -155,14 +239,15 @@ export function FormulairePersonne({ onFerme, onInscrit }: FormulairePersonnePro
           </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="block space-y-1">
-              <span className="text-xs text-muted-foreground">{t("champ_statut")}</span>
-              <select value={statut} onChange={(e) => setStatut(e.target.value)} className={champ("statut")}>
-                {["candidat", "eleve", "ancien"].map((v) => (
-                  <option key={v} value={v}>{t(`statut_${v}`)}</option>
-                ))}
-              </select>
-            </label>
+            {/* **Le statut d'un élève ne se saisit pas** : il se déduit de son
+                inscription — être inscrit est être élève. Seul ce qui ne se
+                déduit pas reste un choix, et un enseignant n'en a pas besoin
+                ici : sa grille le pose d'office. */}
+            {statutImplicite ? null : (
+              <p className="text-xs text-muted-foreground self-end pb-2">
+                {classeId ? t("statut_deduit_eleve") : t("statut_deduit_candidat")}
+              </p>
+            )}
             <label className="block space-y-1">
               <span className="text-xs text-muted-foreground">{t("champ_classe")}</span>
               <select value={classeId} onChange={(e) => setClasseId(e.target.value)} className={champ("classeId")}>
@@ -191,6 +276,37 @@ export function FormulairePersonne({ onFerme, onInscrit }: FormulairePersonnePro
                 </select>
               </label>
             </div>
+          )}
+
+          {attributs.length > 0 && (
+            <fieldset className="space-y-3 border-t border-border pt-3">
+              <legend className="sr-only">{t("champs_metier")}</legend>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {attributs.map((a, index) => (
+                  <label key={a.id} className="block space-y-1">
+                    <span className="text-xs text-muted-foreground">{a.libelle}</span>
+                    <input
+                      // Un champ déclaré `date` se saisit au calendrier, un
+                      // `nombre` au pavé numérique : le type vient de la base,
+                      // pas d'une liste écrite ici.
+                      type={a.type === "date" ? "date" : a.type === "nombre" ? "number" : "text"}
+                      step={a.type === "nombre" ? "0.01" : undefined}
+                      value={a.valeur ?? ""}
+                      onChange={(e) =>
+                        setAttributs((avant) =>
+                          avant.map((autre, i) => (i === index ? { ...autre, valeur: e.target.value } : autre))
+                        )
+                      }
+                      className={champ(a.id)}
+                    />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+
+          {chargement && (
+            <p className="text-sm text-muted-foreground">{t("chargement")}</p>
           )}
 
           {erreur && <p className="text-sm text-red-500">{t(`erreur_${erreur}`)}</p>}

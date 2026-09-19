@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { apiFetch } from "@/lib/browser-navigation";
+import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useTranslations } from "next-intl";
 import { GraduationCap, AlertTriangle, Loader2, PanelLeft } from "lucide-react";
 import { NavigationRail } from "@/components/layout/navigation-rail";
@@ -9,8 +11,8 @@ import { InlineAppView } from "@/components/layout/inline-app-view";
 import { useSidebarApps } from "@/hooks/use-sidebar-apps";
 import { useEmailStore } from "@/stores/email-store";
 import { SisSidebar } from "@/components/sis/sis-sidebar";
-import { ECRANS, THEMES } from "@/components/sis/nomenclature";
-import { Inscriptions } from "@/components/sis/inscriptions";
+import { ECRANS, THEMES, ecranDeClasse, type ClasseSis } from "@/components/sis/nomenclature";
+import { Grille } from "@/components/sis/grille";
 import { MaFiche } from "@/components/sis/ma-fiche";
 import { Import } from "@/components/sis/import";
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
@@ -41,6 +43,9 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
   const sisEnabled = usePolicyStore((s) => s.isFeatureEnabled("sisEnabled"));
   const isMobile = useIsMobile();
   const [panneauOuvert, setPanneauOuvert] = useState(false);
+  // Les entrées de classe viennent de la base : ouvrir une classe au centre
+  // la fait apparaître dans la barre sans qu'on redéploie.
+  const [classesSis, setClassesSis] = useState<ClasseSis[]>([]);
 
   // **Le contrat du rail, en entier.** Un module qui monte `NavigationRail`
   // sans lui n'a ni le « + » des applications, ni l'ouverture d'une
@@ -100,14 +105,49 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
 
   // Un thème dont aucun écran n'est permis ne se rend pas : une section vide
   // annoncerait une porte qui n'existe pas.
-  const themes = useMemo(
-    () =>
-      THEMES.map((theme) => ({ ...theme, ecrans: theme.ecrans.filter((e) => permis(e.id)) }))
-        .filter((theme) => theme.ecrans.length > 0),
-    [permis]
-  );
+  const themes = useMemo(() => {
+    const fixes = THEMES.map((theme) => ({ ...theme, ecrans: theme.ecrans.filter((e) => permis(e.id)) })).filter(
+      (theme) => theme.ecrans.length > 0
+    );
+
+    if (classesSis.length === 0 || !permis("inscriptions")) return fixes;
+
+    // Le thème des classes se glisse après l'annuaire : c'est là qu'on va le
+    // plus souvent, une fois la rentrée faite.
+    const classes = {
+      id: "classes",
+      ecrans: classesSis.map((c) => ({ ...ecranDeClasse(c), libelle: c.nom, badge: c.effectif })),
+    };
+
+    return [fixes[0], classes, ...fixes.slice(1)].filter(Boolean);
+  }, [permis, classesSis]);
+
+  useEffect(() => {
+    let vivant = true;
+
+    (async () => {
+      try {
+        const reponse = await apiFetch("/api/sis/classes", { headers: getActiveAccountSlotHeaders() });
+        if (!reponse.ok || !vivant) return;
+        const corps = (await reponse.json()) as { classes?: ClasseSis[] };
+        setClassesSis(corps.classes ?? []);
+      } catch {
+        // Sans classes, la barre garde ses entrées fixes : l'annuaire se
+        // consulte encore, au complet.
+      }
+    })();
+
+    return () => {
+      vivant = false;
+    };
+  }, []);
 
   const demande = linkSegments[0];
+  // Le second segment dit **ce qu'on regarde** — une classe, les candidats,
+  // les enseignants. Ce n'est pas un écran : les droits restent ceux de
+  // l'écran demandé.
+  const portee = linkSegments[1] ?? "";
+  const classeRegardee = classesSis.find((c) => c.id === portee);
   const actif = visibles.find((ecran) => ecran.id === demande) ?? visibles[0];
   const IconeEcran = actif?.icone;
 
@@ -205,7 +245,7 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
           </header>
           <SisSidebar
             themes={themes}
-            ecranActif={actif.id}
+            cheminActif={`/sis/${linkSegments.join("/")}`}
             onChoisir={isMobile ? () => setPanneauOuvert(false) : undefined}
           />
         </div>
@@ -238,7 +278,20 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
 
           <main className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
             {actif.id === "inscriptions" ? (
-              <Inscriptions />
+              <Grille
+                portee={portee}
+                titre={
+                  classeRegardee
+                    ? classeRegardee.nom
+                    : portee === "candidats"
+                      ? t("groupe_candidats")
+                      : portee === "enseignants"
+                        ? t("groupe_enseignants")
+                        : t("ecran_inscriptions")
+                }
+                statutImplicite={portee === "enseignants" ? "enseignant" : undefined}
+                classeImplicite={classeRegardee?.id ?? null}
+              />
             ) : actif.id === "fiche" ? (
               <MaFiche />
             ) : actif.id === "import" ? (

@@ -29,6 +29,14 @@ export interface CompteConstate {
   etat: EtatCompte;
   /** Les rôles maison portés, par leur nom de convention. */
   roles: string[];
+  /**
+   * Les identifiants des groupes dont le compte est membre — les classes.
+   *
+   * C'est ce qui permet au bouton *Synchroniser* de dire vrai : sans cette
+   * appartenance, on ne saurait pas qu'une fiche a changé de classe sans que
+   * l'annuaire l'ait suivie, et le témoin de divergence mentirait.
+   */
+  groupes: string[];
 }
 
 /**
@@ -64,7 +72,7 @@ export async function constaterComptes(
           '#ids': { resultOf: 'q', name: 'x:Account/query', path: '/ids' },
           // `@type` distingue une personne (`User`) d'une classe (`Group`) —
           // il ne revient que si on le demande.
-          properties: ['@type', 'id', 'name', 'roles', 'credentials']
+          properties: ['@type', 'id', 'name', 'roles', 'credentials', 'memberGroupIds']
         },
         'g'
       ]
@@ -77,6 +85,7 @@ export async function constaterComptes(
         name?: string;
         roles?: { '@type'?: string; roleIds?: Record<string, boolean> };
         credentials?: Record<string, unknown> | null;
+        memberGroupIds?: Record<string, boolean> | null;
       }>;
     }
 
@@ -105,7 +114,12 @@ export async function constaterComptes(
         // Les noms de rôles se résolvent à l'écran des rôles, pas ici : cette
         // carte dit l'état du compte, la résolution fine viendrait d'un
         // `Role/get` qu'on ne fait pas pour chaque ligne d'un tableau.
-        roles: compte.roles?.['@type'] === 'Custom' ? Object.keys(compte.roles.roleIds ?? {}) : []
+        roles: compte.roles?.['@type'] === 'Custom' ? Object.keys(compte.roles.roleIds ?? {}) : [],
+        // Un `Set` sérialisé est une carte dont seules les clés vraies
+        // comptent (constat 0.02, T1.2).
+        groupes: Object.entries(compte.memberGroupIds ?? {})
+          .filter(([, present]) => present)
+          .map(([id]) => id)
       });
     }
   } catch (error) {
@@ -120,3 +134,54 @@ export async function constaterComptes(
 }
 
 export type { JmapMethodResponse };
+
+/**
+ * Les groupes de l'annuaire, par identifiant → nom.
+ *
+ * Une classe est un groupe. Pour dire si une fiche diverge de l'annuaire, il
+ * faut traduire l'appartenance constatée (des identifiants) en noms de classes
+ * (ce que la base SIS connaît). Neuf groupes, une requête — c'est moins cher
+ * que d'interroger l'annuaire ligne par ligne, et c'est la seule traduction
+ * dont la grille a besoin.
+ */
+export async function groupesDuCentre(creds: StalwartCredentials): Promise<Map<string, string>> {
+  const carte = new Map<string, string>();
+
+  try {
+    const session = await fetchJmapSession(creds.serverUrl, creds.authHeader, { trusted: creds.trusted });
+    const accountId = session?.primaryAccounts?.['urn:stalwart:jmap'];
+
+    if (!accountId) return carte;
+
+    const reponses = await serverStalwartJmap(creds, [
+      ['x:Account/query', { accountId, filter: { type: 'Group' } }, 'q'],
+      [
+        'x:Account/get',
+        {
+          accountId,
+          '#ids': { resultOf: 'q', name: 'x:Account/query', path: '/ids' },
+          properties: ['@type', 'id', 'name']
+        },
+        'g'
+      ]
+    ]);
+
+    interface Lus {
+      list?: Array<{ '@type'?: string; id?: string; name?: string }>;
+    }
+
+    const lus = reponses.find((r) => r[0] === 'x:Account/get')?.[1] as Lus | undefined;
+
+    for (const groupe of lus?.list ?? []) {
+      if (groupe['@type'] !== 'Group' || !groupe.id || !groupe.name) continue;
+      carte.set(groupe.id, groupe.name);
+    }
+  } catch (error) {
+    // Sans traduction, le témoin de divergence se tait plutôt que de mentir.
+    logger.warn('SIS : les groupes de l’annuaire ne se sont pas lus', {
+      error: error instanceof Error ? error.message : 'inconnu'
+    });
+  }
+
+  return carte;
+}
