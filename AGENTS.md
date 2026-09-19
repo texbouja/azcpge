@@ -132,7 +132,12 @@ posée.
 
   Les objets se lisent/posent avec
   `get/query/create/update/delete`, et `describe <Objet>` fait autorité sur la
-  version posée — avant tout essai. L'authentification des comptes se vérifie
+  version posée — avant tout essai. **Le dashboard (`/admin`, `/account`) est
+  normalement FERMÉ** et rend 404 : ce n'est pas une panne. Il s'ouvre et se
+  referme par le CLI, procédure dans le coffre —
+  `enabled` seul ne fait rien, c'est l'action `UpdateApps` qui l'applique. Le
+  fermer ne retire aucune capacité : l'administration **est** du JMAP, et qui
+  détient les permissions `sys*` les exerce sans lui. L'authentification des comptes se vérifie
   en Basic sur `/jmap/session` (HTTP 200 ; `/jmap` nu répond 401) ; le flux
   `/api/auth` exige un `OAuthClient` déclaré, aucun n'existe. Le TOTP se pose
   par l'admin sur la credential Password du compte cible :
@@ -177,7 +182,9 @@ distrait. Le détail est dans le coffre ; l'essentiel :
   main machine de Stalwart, dont le socle ne se sert jamais puisqu'il
   s'authentifie toujours au nom de qui agit ;
 - le coffre — les mots de passe de comptes, **version courante
-  seulement** : une version périmée n'ouvre rien et ne protège personne.
+  seulement** : une version périmée n'ouvre rien et ne protège personne ;
+- le coffre — comment ouvrir puis refermer le
+  dashboard Stalwart, qui reste fermé entre deux tâches.
 
 Avant d'ajouter une variable, la question est donc : **le code la lit-il ?**
 Sinon elle ne va pas dans `azcpge.env`.
