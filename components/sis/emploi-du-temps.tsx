@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarDays, ChevronLeft, ChevronRight, Loader2, Plus, Redo2, Undo2 } from "lucide-react";
+import { CalendarDays, CalendarSync, ChevronLeft, ChevronRight, Loader2, Plus, Redo2, Undo2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
@@ -133,6 +133,15 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
    */
   const [pile, setPile] = useState<{ faites: Geste[]; defaites: Geste[] }>({ faites: [], defaites: [] });
   const [enCoursHistoire, setEnCoursHistoire] = useState(false);
+  /**
+   * **La synchronisation ne part jamais toute seule.**
+   *
+   * Poser une règle engendre trente séances ; les publier à chaque geste
+   * ferait sonner deux cents téléphones trente fois, et autant de fois qu'on
+   * se corrige. Le bouton rassemble une matinée de remaniements en une seule
+   * publication — c'est le même raisonnement que la validation de l'appel.
+   */
+  const [synchro, setSynchro] = useState<{ etat: "en_cours" } | { etat: "fait"; dit: string } | { etat: "refus"; code: string } | null>(null);
 
   const cible = classeId ?? classeVue;
   // La grille d'un mois déborde sur ses voisins : elle commence au lundi qui
@@ -290,7 +299,52 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
   /** Changer de classe vide l'histoire : on ne défait pas ailleurs. */
   useEffect(() => {
     setPile({ faites: [], defaites: [] });
+    setSynchro(null);
   }, [cible]);
+
+  /**
+   * Publie l'emploi du temps de la classe dans le calendrier de son groupe.
+   *
+   * Ce qui part est **l'année**, pas la semaine regardée : un calendrier à
+   * moitié rempli a l'air juste, ce qui est pire que vide. La route est
+   * rejouable, donc reprendre après chaque correction ne coûte que ce qui a
+   * changé.
+   */
+  const synchroniser = useCallback(async () => {
+    if (!cible) return;
+
+    setSynchro({ etat: "en_cours" });
+
+    try {
+      const r = await apiFetch(`/api/sis/calendriers/${cible}`, {
+        method: "POST",
+        headers: getActiveAccountSlotHeaders(),
+      });
+
+      const corps = (await r.json().catch(() => ({}))) as {
+        posees?: number;
+        corrigees?: number;
+        retirees?: number;
+        code?: string;
+      };
+
+      if (!r.ok) {
+        setSynchro({ etat: "refus", code: corps.code ?? "indisponible" });
+        return;
+      }
+
+      setSynchro({
+        etat: "fait",
+        dit: t("edt_synchro_faite", {
+          posees: corps.posees ?? 0,
+          corrigees: corps.corrigees ?? 0,
+          retirees: corps.retirees ?? 0,
+        }),
+      });
+    } catch {
+      setSynchro({ etat: "refus", code: "indisponible" });
+    }
+  }, [cible, t]);
 
   const jours = useMemo(
     () => (vue === "jour" ? [ancre] : [...Array(7)].map((_, i) => decale(lundiDe(ancre), i))),
@@ -386,6 +440,24 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
             </button>
           )}
 
+          {/* **Publier est un acte séparé.** La grille se remanie sans que
+              rien ne parte ; ce bouton envoie l'année de la classe dans le
+              calendrier de son groupe, en une fois. */}
+          {peutEcrire && cible && (
+            <button
+              onClick={synchroniser}
+              disabled={synchro?.etat === "en_cours"}
+              className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-60"
+            >
+              {synchro?.etat === "en_cours" ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <CalendarSync className="w-4 h-4" />
+              )}
+              {t("edt_synchroniser")}
+            </button>
+          )}
+
           {/* **Annuler et rétablir, tout à droite.** Poser une séance n'est pas
               un geste rapide : une fausse manœuvre qu'on ne peut pas défaire
               coûte plusieurs minutes de ressaisie, et décourage d'essayer. */}
@@ -413,6 +485,20 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
           )}
         </div>
       </div>
+
+      {/* Ce que la publication a fait, en une ligne. Un bouton qui ne dit rien
+          laisse croire qu'il n'a rien fait — et on le represse. */}
+      {synchro && synchro.etat !== "en_cours" && (
+        <p
+          role="status"
+          className={cn(
+            "px-4 pt-2 text-xs",
+            synchro.etat === "refus" ? "text-red-500" : "text-muted-foreground"
+          )}
+        >
+          {synchro.etat === "fait" ? synchro.dit : t(`erreur_${synchro.code}`)}
+        </p>
+      )}
 
       <div className="flex-1 min-h-0 overflow-auto p-4">
         {erreur ? (

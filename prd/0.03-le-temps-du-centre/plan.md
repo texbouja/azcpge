@@ -111,9 +111,16 @@ l'intégration qui descend leurs séances.
 justification.
 
 **Lot 6 — la synchronisation.** Le temps du centre vers les calendriers
-Stalwart, par un geste explicite, au nom de qui le fait. Les élèves et les
-professeurs consultent ; ce qui est poussé ne se révoque que par qui l'a
-poussé.
+Stalwart, par un geste explicite, au nom de qui le fait. Le calendrier visé
+est celui du **groupe de la classe**, là où ses élèves sont déjà ; les élèves
+et les professeurs y consultent.
+
+*Corrigé en cours de lot* — la première rédaction disait « ce qui est poussé
+ne se révoque que par qui l'a poussé ». C'est faux du métier : l'emploi du
+temps d'une classe appartient au centre, pas à celui qui a cliqué, et lier la
+révocation à la personne figerait neuf calendriers au premier départ. Les
+responsables du temps écrivent tous sur tous (`mayWriteAll`), et la trace dit
+qui.
 
 **Lot 7 — recette et clôture.**
 

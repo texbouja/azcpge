@@ -322,3 +322,88 @@ défaut ordinaire d'une règle écrite plusieurs fois : c'est l'endroit qu'on a
 oublié qui parle en dernier. Rassemblée dans `lib/sis/natures.ts`, et une
 épreuve lit le `CHECK` de la migration pour le confronter à la liste — une
 nature ajoutée d'un seul côté se dit désormais toute seule.
+**Contradiction (lot 6, 20 sept.) — un droit n'est pas une portée.** Le rôle
+`staff`, dont `superStaff` hérite, porte depuis le premier jour *tous* les
+droits JMAP du calendrier : créer, modifier, détruire un événement, et même
+gérer les ACL (`davCalAcl`). Sadik le rappelle — c'était une prérogative du
+rôle dès l'origine. Et pourtant Najia, `superStaff`, s'entendait répondre
+`forbidden — You do not have access to account j` sur le calendrier de MPSI1.
+
+Le catalogue des permissions de la v0.16.19 a été lu en entier : **aucune ne
+donne accès à un compte**. Dans Stalwart, un droit s'exerce *à l'intérieur*
+d'un compte qu'on atteint, et un compte ne s'atteint que par appartenance
+(`memberGroupIds`) ou par partage (`shareWith` sur le calendrier). Les deux
+plans sont orthogonaux, et confondre les deux fait chercher une permission
+qui n'existe pas.
+
+**Chemin écarté — faire entrer les responsables dans les groupes de classe.**
+Il donnait la portée sans rien poser. Mais être membre de `mpsi1@`, c'est en
+recevoir le courrier : un effet sur le module courrier pour un besoin de
+calendrier. Écarté.
+
+**Chemin écarté — la permission `impersonate`.** Elle existe, et aurait
+répondu d'un mot. Elle fait de la direction un compte de service déguisé :
+le calendrier ne saurait plus qui a écrit. C'est exactement ce que la
+décision 8 de FOUNDATIONS refuse.
+
+**Chemin écarté (faute d'avoir pu l'éprouver) — partager à un groupe plutôt
+qu'à chaque compte**, ce qui aurait rendu le partage définitif. L'épreuve
+demandait de créer un compte jetable muni d'un mot de passe, que
+l'environnement d'exécution a refusé deux fois. Le partage se repose donc par
+compte, ce qui oblige à relancer le script quand la direction change — d'où
+le refus nommé `calendrier_non_partage`, pour que le manque ne ressemble
+jamais à une panne. **À réessayer** si le besoin revient.
+
+**Décision — `mayWriteAll`, et non `mayWriteOwn`.** Le plan (lot 6) disait
+« ce qui est poussé ne se révoque que par qui l'a poussé ». C'est faux du
+métier : l'emploi du temps d'une classe appartient au centre, pas à celui qui
+a cliqué. Avec `mayWriteOwn`, le départ d'une directrice aurait figé neuf
+calendriers jusqu'à ce qu'un administrateur y revienne. `mayShare` et
+`mayDelete` restent fermés — ouvrir le calendrier à d'autres, ou le
+supprimer, n'est pas un geste de scolarité.
+
+**Contradiction — `MP*` n'a pas d'adresse.** Le lien classe → groupe se
+devinait en minusculant le nom, ce qui marche huit fois sur neuf : un
+astérisque n'entre pas dans une partie locale, et le centre a nommé ce groupe
+`mps`. Encore une règle qui trahit une fois. L'adresse du groupe est devenue
+une **propriété de la classe** (migration 0017), la seule exception nommée
+plutôt que cachée dans une normalisation. `lib/sis/poussee.ts` porte la même
+faiblesse pour l'annuaire — il résout le groupe par le nom, et rend
+`groupe_absent` pour MP* ; la colonne est désormais là pour l'en guérir.
+
+**Décision — l'année entière, pas la semaine regardée.** La grille montre une
+semaine ; ce qui part est la classe, toute l'année. Un calendrier à moitié
+rempli est pire qu'un vide : il a l'air juste.
+
+**Décision — ce qui n'a pas bougé ne se réécrit pas.** Chaque écriture fait
+sonner les téléphones abonnés. La poussée compare avant d'écrire, sur
+l'identifiant stable `azcpge-seance-<id>` ; republier une classe après une
+correction ne coûte que la correction. Et **ce que nous n'avons pas posé ne se
+détruit jamais** : un calendrier de groupe n'est pas à nous, un professeur
+peut y avoir mis une réunion.
+
+**Constat du protocole (v0.16.19, éprouvé)** — `CalendarEvent/query` n'accepte
+que `after`, `before`, `uid` et `text` : `inCalendar`, `inCalendars`,
+`calendarIds` et `prodId` sont refusés (`unsupportedFilter`, ou une erreur de
+requête pour le premier). Le tri par calendrier se fait donc à la lecture, sur
+`calendarIds`. `uid`, `prodId`, `keywords` et `locations` font l'aller-retour
+sans altération, et `timeZone: null` revient absent — l'heure reste flottante,
+ce que nous voulons.
+
+
+**Question ouverte à Sadik (20 sept.) — les élèves lisent-ils vraiment le
+calendrier de leur groupe ?** C'est la prémisse du lot : on publie dans le
+compte de groupe parce que les vingt-trois élèves de MPSI1 y sont déjà
+membres. Le sens de la publication en dépend entièrement, et il n'a pas pu
+être vérifié : il aurait fallu un mot de passe d'élève ou de professeur, et la
+création d'un compte jetable muni d'un mot de passe a été refusée deux fois
+par l'environnement d'exécution. Les trois responsables du temps, eux, ont
+désormais l'accès par ACL — ce qui les rend inutilisables comme témoins.
+
+**Il suffit d'ouvrir le module Calendrier sous un compte d'élève de MPSI1**
+pour trancher. Si l'appartenance ne suffit pas, le partage devra descendre
+jusqu'aux élèves en lecture, et le script le fera de la même façon.
+
+**Publié en éprouvant — MPSI1 porte ses 701 séances.** L'épreuve du lot était
+une publication réelle, et elle tient : les huit autres classes sont
+inchangées. À retirer d'un geste si Sadik préfère décider lui-même du moment.

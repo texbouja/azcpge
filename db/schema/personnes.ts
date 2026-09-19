@@ -64,7 +64,17 @@ export const classes = pgTable(
     /** Un **niveau**, pas une filière : la liste vit dans la configuration du centre. */
     niveau: text('niveau').notNull(),
     anneeDeCycle: integer('annee_de_cycle').notNull(),
-    annee: text('annee').notNull()
+    annee: text('annee').notNull(),
+    /**
+     * **La partie locale du groupe Stalwart de la classe** — `mpsi1`, `mps`.
+     * C'est là que vit son calendrier, et là que ses élèves le lisent.
+     *
+     * Elle est écrite plutôt que devinée : `MP*` se nomme `mps` dans
+     * l'annuaire, parce qu'un astérisque n'entre pas dans une adresse. Une
+     * normalisation aurait servi huit classes sur neuf et laissé la neuvième
+     * sans calendrier, en silence.
+     */
+    adresseGroupe: text('adresse_groupe')
   },
   (table) => [uniqueIndex('classes_annee_nom').on(table.annee, table.nom)]
 );
