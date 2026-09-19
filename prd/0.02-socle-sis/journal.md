@@ -859,3 +859,19 @@ qu'elles ont quitté le centre ?
 **Question (en attente) — le compte `temoin`.** Créé le 9 sept., description
 « Compte temoin », muet, sans fiche. Cinquième compte non-personne, absent des
 listes du plan. À nommer dans les exclusions, ou à détruire.
+
+**T5.1 — l'import lit, simule, puis écrit.** Deux appels : le premier rend
+toutes les lignes avec leur motif de refus, le second n'écrit que les lignes
+sans reproche. Aucune destruction implicite : une personne absente du fichier
+reste inscrite.
+
+Refus couverts : nom ou prénom manquant, adresse impossible à former, compte de
+service, doublon dans le fichier, adresse déjà prise, classe inconnue. Le
+lecteur **ne s'arrête pas à la première erreur** — corriger 194 lignes une par
+une est impraticable.
+
+La colonne `MAIL` du fichier est l'adresse **personnelle** ; l'identité reste
+`nom.prenom@domaine`, formée par le socle.
+
+**Piège écrit en dur, corrigé.** Le BOM était un caractère littéral dans une
+expression régulière — `no-irregular-whitespace` l'a attrapé. Écrit `﻿`.
