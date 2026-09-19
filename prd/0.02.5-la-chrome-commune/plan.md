@@ -46,3 +46,28 @@ publication, section d'état.
 ## 4. Ce qui reste à trancher
 
 Rien.
+
+## 5. État à la livraison — 19 sept. 2026
+
+*Ajoutée à la clôture ; le plan ci-dessus n'est pas réécrit (prd/README).*
+
+**Une seule barre, un seul tiroir, un seul endroit pour les réglages.** Le SIS
+ouvre sur la barre du courrier — sandwich, nom de l'écran, menu utilisateur —
+et son tiroir prend son état au même endroit que lui. Le module passe en tête
+du rail, et les Paramètres ont quitté le rail des deux côtés pour le menu
+utilisateur, qui est monté partout.
+
+**Vérifié sur les deux écrans.** À 375 px : le sandwich est là, le titre est
+dans la barre, le rail du bas montre *SIS, Messagerie, Calendrier, Contacts,
+Fichiers* — cinq entrées au lieu de six, et plus de Paramètres à l'étroit. À
+1280 px : la barre du haut disparaît comme chez le courrier, le rail vertical
+ouvre sur le SIS, et aucun lien de réglages n'y traîne.
+
+**Une redite corrigée en recette** : le nom de l'écran s'écrivait deux fois
+sur téléphone, dans la barre et dans la grille. Il ne reste dans la grille que
+l'effectif, que la barre ne dit pas.
+
+**Le quatrième point de la demande n'a rien coûté** : le changement de mot de
+passe n'avait pas disparu, il n'a jamais été sous *Compte*. Il vit sous
+*Sécurité du compte*, et il répond. Vérifier avant de corriger a évité de
+défaire ce qui marchait.

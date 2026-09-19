@@ -242,9 +242,14 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
   return (
     <div className="flex flex-col h-full min-h-0">
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
+        {/* **Le titre ne s'écrit pas deux fois.** Sur téléphone la barre du
+            haut le porte déjà ; n'en reste ici que l'effectif, qu'elle ne dit
+            pas. Au bureau, où cette barre n'existe pas, le titre est ici. */}
         <h2 className="text-base font-semibold me-auto">
-          {titre}
-          {lignes && <span className="ms-2 text-sm font-normal text-muted-foreground">{lignes.length}</span>}
+          <span className="hidden sm:inline">{titre}</span>
+          {lignes && (
+            <span className="text-sm font-normal text-muted-foreground sm:ms-2">{lignes.length}</span>
+          )}
         </h2>
 
         <label className="relative">
