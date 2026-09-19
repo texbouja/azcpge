@@ -185,3 +185,47 @@ l'unité (`components/providers/__tests__/session-guard.test.tsx` — démontage
 sur session révoquée, silence sur session vivante, et pas de déconnexion sur
 réseau injoignable), et la recette humaine porte le reste (T7.2). C'est la
 réserve du plan, tenue telle qu'elle y était écrite.
+
+## 2026-09-19
+
+**Contradiction (lot 7) — la bascule passe, et la recette en ligne montre que
+la politique ne tenait presque rien.** Les portes étaient vertes, 301 fichiers
+et 3 858 épreuves au vert, l'image déployée et saine. Une vérification de bout
+en bout sur l'instance a trouvé **quatre** défauts, tous aux jointures,
+qu'aucune épreuve unitaire n'atteignait :
+
+1. **`decryptSession` n'énumérait que trois champs** et laissait tomber `seen`
+   et `persist`. L'expiration d'inactivité était donc **inerte** — `seen`
+   valait toujours `undefined`, donc jamais expiré, et le cookie se réécrivait
+   à chaque appel. Le défaut le plus grave, et celui qui ne se voyait pas :
+   tout avait l'air de marcher ;
+2. **`getCookieOptions()` porte déjà un `maxAge` de trente jours.** Mon
+   ternaire le laissait passer : le cookie restait persistant même sans
+   « rester connecté ». Constaté directement — les deux cas rendaient trente
+   jours ;
+3. **le rafraîchissement d'horodatage reposait un cookie persistant**, ce qui
+   aurait promu le cookie de session d'un poste partagé au premier geste de
+   son utilisateur. D'où `persist` dans la charge chiffrée : un cookie ne
+   renvoie que son nom et sa valeur, le serveur ne peut pas relire sa propre
+   durée ;
+4. **la connexion n'horodatait pas** : une session jamais restaurée n'aurait
+   jamais expiré.
+
+**Ce que cette session apprend, et qui vaut au-delà d'elle.** Les quatre
+vivaient entre des pièces chacune correcte — une fonction qui énumère ses
+champs, une base d'options qui porte un défaut, un cookie qui ne se relit pas.
+Aucune épreuve unitaire ne les voyait, et la suite entière était verte pendant
+que la mesure ne mesurait rien. **Une politique de session ne se croit pas sur
+parole : elle se constate sur l'instance, cookie en main.** La recette n'est
+pas une formalité de fin de lot ; ici elle a trouvé plus que toutes les
+épreuves réunies.
+
+**Seconde bascule, et vérification en ligne des trois comportements** :
+défaut « poste partagé » → cookie de session, qui meurt avec le navigateur ;
+« rester connecté » → persistant, trente jours ; le battement d'activité ne
+promeut plus le premier en second. `slots` rend `[0]`, la restauration répond
+200, `/fr/sis` et la santé aussi.
+
+**Reste, et ne peut pas se faire ici** : l'expiration à trente minutes demande
+une horloge murale — c'est la recette humaine (T7.2), avec la propagation
+entre onglets, le retour arrière après déconnexion, et le téléphone.
