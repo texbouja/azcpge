@@ -15,6 +15,9 @@ import { useEmailStore } from "@/stores/email-store";
 import { SisSidebar } from "@/components/sis/sis-sidebar";
 import { ECRANS, THEMES, ecranDeClasse, type ClasseSis } from "@/components/sis/nomenclature";
 import { Grille } from "@/components/sis/grille";
+import { EmploiDuTemps } from "@/components/sis/emploi-du-temps";
+import { Agenda } from "@/components/sis/agenda";
+import { Appel } from "@/components/sis/appel";
 import { MaFiche } from "@/components/sis/ma-fiche";
 import { Import } from "@/components/sis/import";
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
@@ -308,6 +311,24 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
                 statutImplicite={portee === "enseignants" ? "enseignant" : undefined}
                 classeImplicite={classeRegardee?.id ?? null}
               />
+            ) : actif.id === "edt" ? (
+              // Sans portée, « mes séances » ; avec, celles d'une classe.
+              <EmploiDuTemps
+                classeId={classeRegardee?.id ?? null}
+                titre={classeRegardee ? classeRegardee.nom : t("ecran_edt")}
+              />
+            ) : actif.id === "agenda" ? (
+              <Agenda />
+            ) : actif.id === "appel" ? (
+              // Le second segment est la séance dont on fait l'appel.
+              portee ? (
+                <Appel seanceId={portee} />
+              ) : (
+                <div className="max-w-3xl mx-auto px-4 py-10 text-center space-y-3">
+                  <IconeEcran className="w-10 h-10 text-muted-foreground mx-auto" />
+                  <p className="text-sm text-muted-foreground">{t("appel_sans_seance")}</p>
+                </div>
+              )
             ) : actif.id === "fiche" ? (
               <MaFiche />
             ) : actif.id === "import" ? (

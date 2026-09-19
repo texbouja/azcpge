@@ -1,0 +1,173 @@
+/**
+ * L'appel d'une séance — la feuille, et sa validation.
+ *
+ * **On ne se prononce pas sur chaque élève.** Présent est l'état courant ;
+ * seul l'absent se note (Sadik, 19 sept.). Trente cases pour trois absents,
+ * c'est vingt-sept gestes inutiles.
+ *
+ * **Et rien ne s'écrit avant la validation.** Une coche qu'on pose puis qu'on
+ * retire ne doit pas laisser de trace : la feuille se tient à l'écran, elle
+ * part d'un seul geste. C'est ce geste qui date l'appel sur la séance — et
+ * cette date est la seule chose qui distingue « tous présents » de « personne
+ * n'a fait l'appel ».
+ */
+import { NextRequest, NextResponse } from 'next/server';
+import { and, asc, eq } from 'drizzle-orm';
+import { baseSis } from '@/db/client';
+import { classes, inscriptions, matieres, personnes, presences, seances } from '@/db/schema';
+import { exigerEcran } from '@/lib/sis/garde';
+import { tracer } from '@/lib/sis/trace';
+import { logger } from '@/lib/logger';
+
+async function laSeance(id: string) {
+  const [s] = await baseSis()
+    .select({
+      id: seances.id,
+      classeId: seances.classeId,
+      groupeId: seances.groupeId,
+      annee: seances.annee,
+      debut: seances.debut,
+      fin: seances.fin,
+      appelLe: seances.appelLe,
+      classe: classes.nom,
+      matiere: matieres.nom
+    })
+    .from(seances)
+    .leftJoin(classes, eq(classes.id, seances.classeId))
+    .leftJoin(matieres, eq(matieres.id, seances.matiereId))
+    .where(eq(seances.id, id))
+    .limit(1);
+
+  return s;
+}
+
+export async function GET(request: NextRequest, contexte: { params: Promise<{ seanceId: string }> }) {
+  const verdict = await exigerEcran(request, 'appel', 'consulter');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { seanceId } = await contexte.params;
+
+  try {
+    const seance = await laSeance(seanceId);
+    // 404 et non 403 : le refus ne renseigne pas sur l'existence.
+    if (!seance) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+
+    const base = baseSis();
+
+    // La feuille, c'est la classe — et le groupe quand la séance n'en prend
+    // qu'un : un TP de G1 ne demande pas de répondre de G2.
+    const eleves = await base
+      .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, groupeTp: inscriptions.groupeTp })
+      .from(inscriptions)
+      .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
+      .where(and(eq(inscriptions.classeId, seance.classeId), eq(inscriptions.annee, seance.annee)))
+      .orderBy(asc(personnes.nom), asc(personnes.prenom));
+
+    const concernes = seance.groupeId ? eleves.filter((e) => e.groupeTp === seance.groupeId) : eleves;
+
+    const absents = new Set(
+      (
+        await base
+          .select({ personneId: presences.personneId })
+          .from(presences)
+          .where(and(eq(presences.seanceId, seanceId), eq(presences.presence, 'absent')))
+      ).map((p) => p.personneId)
+    );
+
+    return NextResponse.json({
+      seance: {
+        id: seance.id,
+        classe: seance.classe,
+        matiere: seance.matiere,
+        groupe: seance.groupeId,
+        debut: seance.debut,
+        fin: seance.fin,
+        appelFait: !!seance.appelLe
+      },
+      eleves: concernes.map((e) => ({ id: e.id, nom: e.nom, prenom: e.prenom, absent: absents.has(e.id) })),
+      peutEcrire: verdict.garde.acces === 'ecriture'
+    });
+  } catch (error) {
+    logger.error('SIS : la feuille d’appel a échoué', { error: error instanceof Error ? error.message : 'inconnu' });
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}
+
+/** La validation : la liste des absents, et rien d'autre. */
+export async function PUT(request: NextRequest, contexte: { params: Promise<{ seanceId: string }> }) {
+  const verdict = await exigerEcran(request, 'appel', 'ecrire', 'ecriture');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { garde } = verdict;
+  const { seanceId } = await contexte.params;
+  const corps = (await request.json().catch(() => ({}))) as { absents?: unknown };
+
+  try {
+    const seance = await laSeance(seanceId);
+    if (!seance) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+
+    const base = baseSis();
+    const [moi] = await base
+      .select({ id: personnes.id })
+      .from(personnes)
+      .where(eq(personnes.email, garde.adresse))
+      .limit(1);
+
+    const voulus = (Array.isArray(corps.absents) ? corps.absents : []).filter(
+      (v): v is string => typeof v === 'string' && v.length > 0
+    );
+
+    // On ne note absent que qui est inscrit dans la classe de la séance :
+    // une liste venue de l'écran ne fait pas foi sur qui appartient où.
+    const inscrits = new Set(
+      (
+        await base
+          .select({ personneId: inscriptions.personneId })
+          .from(inscriptions)
+          .where(and(eq(inscriptions.classeId, seance.classeId), eq(inscriptions.annee, seance.annee)))
+      ).map((i) => i.personneId)
+    );
+
+    const absents = [...new Set(voulus.filter((id) => inscrits.has(id)))];
+
+    await base.transaction(async (tx) => {
+      // La feuille se réécrit en entier : corriger un appel, c'est le refaire,
+      // et ce qui n'y est plus redevient présent.
+      await tx.delete(presences).where(eq(presences.seanceId, seanceId));
+
+      if (absents.length > 0) {
+        await tx.insert(presences).values(
+          absents.map((personneId) => ({
+            id: crypto.randomUUID(),
+            seanceId,
+            personneId,
+            presence: 'absent',
+            constateePar: moi?.id ?? null
+          }))
+        );
+      }
+
+      await tx
+        .update(seances)
+        .set({ appelLe: new Date(), appelPar: moi?.id ?? null })
+        .where(eq(seances.id, seanceId));
+    });
+
+    await tracer({
+      sujet: garde.adresse,
+      role: garde.session.roles[0] ?? 'inconnu',
+      genre: 'ecriture',
+      objet: 'seance',
+      objetId: seanceId,
+      detail: absents.length === 0 ? 'appel validé, aucun absent' : `appel validé, ${absents.length} absent(s)`
+    });
+
+    return NextResponse.json({ absents: absents.length });
+  } catch (error) {
+    logger.error('SIS : la validation de l’appel a échoué', {
+      error: error instanceof Error ? error.message : 'inconnu'
+    });
+
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}

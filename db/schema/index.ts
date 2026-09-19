@@ -8,4 +8,4 @@ export * from './personnes';
 export * from './attributs';
 export * from './rbac';
 export * from './scolarite';
-export * from './traces';
+export * from './traces';export * from './temps';

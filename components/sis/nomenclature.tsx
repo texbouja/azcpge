@@ -1,4 +1,4 @@
-import { GraduationCap, ShieldUser, Upload, UserRound, UserRoundPlus, UserStar, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, CalendarRange, ClipboardList, GraduationCap, ShieldUser, Upload, UserRound, UserRoundPlus, UserStar, Users, type LucideIcon } from "lucide-react";
 
 /**
  * **La nomenclature du module — les écrans, et les thèmes qui les rangent.**
@@ -103,6 +103,32 @@ const IMPORT: EcranSis = {
   vide: "import_vide",
 };
 
+/**
+ * **Le temps du centre.** L'emploi du temps se consulte par tous — un élève a
+ * le droit de savoir quand il a cours ; l'agenda porte les périodes de
+ * l'année ; l'appel se tient devant la classe.
+ */
+const EDT: EcranSis = {
+  id: "edt",
+  href: "/sis/edt",
+  icone: CalendarDays,
+  vide: "edt_vide",
+};
+
+const AGENDA: EcranSis = {
+  id: "agenda",
+  href: "/sis/agenda",
+  icone: CalendarRange,
+  vide: "agenda_vide",
+};
+
+const APPEL: EcranSis = {
+  id: "appel",
+  href: "/sis/appel",
+  icone: ClipboardList,
+  vide: "appel_vide",
+};
+
 const FICHE: EcranSis = {
   id: "fiche",
   href: "/sis/fiche",
@@ -111,7 +137,7 @@ const FICHE: EcranSis = {
 };
 
 /** Tous les écrans du périmètre, à plat — pour résoudre un permalien. */
-export const ECRANS: EcranSis[] = [INSCRIPTIONS, FICHE, IMPORT];
+export const ECRANS: EcranSis[] = [INSCRIPTIONS, EDT, AGENDA, APPEL, FICHE, IMPORT];
 
 /**
  * Les thèmes du périmètre 0.02, dans l'ordre où ils se montrent. Un thème
@@ -119,6 +145,7 @@ export const ECRANS: EcranSis[] = [INSCRIPTIONS, FICHE, IMPORT];
  * annoncerait une porte qui n'existe pas.
  */
 export const THEMES: ThemeSis[] = [
+  { id: "temps", ecrans: [EDT, AGENDA, APPEL] },
   { id: "annuaire", ecrans: [CANDIDATS, ELEVES, ENSEIGNANTS, ADMINISTRATION, IMPORT] },
   { id: "moi", ecrans: [FICHE] },
 ];
