@@ -1,0 +1,173 @@
+import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
+import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
+import type { StalwartCredentials } from '@/lib/stalwart/credentials';
+
+/**
+ * **La poussée dans l'annuaire — le geste, et rien de plus.**
+ *
+ * Le SIS est un client JMAP du contenu Stalwart, au même titre et suivant les
+ * mêmes patterns que les modules de Bulwark : il parle à l'annuaire avec les
+ * credentials de **qui agit**. Aucun compte de service, aucun pouvoir propre —
+ * un `superStaff` qui pousse le fait sous son nom, et l'annuaire le sait.
+ *
+ * **Rien ne s'écrit en base ici.** La base SIS porte l'intention, l'annuaire
+ * porte le fait ; recopier le second dans la première créerait un duplicata
+ * qui vieillirait en silence. La liste reconstate à chaque rendu.
+ */
+export interface CibleDePoussee {
+  /** L'adresse du centre — l'identité, et la clé de liaison. */
+  email: string;
+  prenom: string;
+  nom: string;
+  /** Le canal d'invitation, poussé en alias pour que le courrier lui parvienne. */
+  mailSecondaire?: string | null;
+  /** Le nom du rôle maison à porter : `eleve`, `tutor`… */
+  role: string;
+  /** Le nom de la classe, si la personne en a une — elle est un groupe. */
+  classe?: string | null;
+}
+
+export interface ResultatPoussee {
+  etat: 'cree' | 'aligne';
+  /** Ce qui n'a pas pu se faire sans que le reste échoue — ex. un groupe absent. */
+  reserves: string[];
+}
+
+export class PousseeRefusee extends Error {
+  constructor(
+    message: string,
+    /** Le code JMAP, tel que Stalwart le nomme — `forbidden`, `invalidProperties`… */
+    readonly code: string
+  ) {
+    super(message);
+    this.name = 'PousseeRefusee';
+  }
+}
+
+interface Compte {
+  id: string;
+  name?: string;
+  description?: string | null;
+  aliases?: string[] | null;
+  roles?: { '@type'?: string; roleIds?: Record<string, boolean> } | null;
+  memberGroupIds?: Record<string, boolean> | null;
+}
+
+function resultat<T>(reponses: Array<[string, unknown, string]>, methode: string): T | undefined {
+  return reponses.find((r) => r[0] === methode)?.[1] as T | undefined;
+}
+
+/**
+ * Pousse une personne dans l'annuaire : crée le compte s'il manque, l'aligne
+ * s'il existe.
+ *
+ * Un compte créé est **muet** — `credentials: {}` — parce qu'inscrire n'est
+ * pas activer : l'invitation est un geste séparé, et un compte muet lié est un
+ * état parfaitement licite.
+ */
+export async function pousserDansAnnuaire(
+  creds: StalwartCredentials,
+  cible: CibleDePoussee
+): Promise<ResultatPoussee> {
+  const session = await fetchJmapSession(creds.serverUrl, creds.authHeader, { trusted: creds.trusted });
+  const accountId = session?.primaryAccounts?.['urn:stalwart:jmap'];
+
+  if (!accountId) throw new PousseeRefusee('Le document de session ne dit pas le compte courant.', 'session');
+
+  const adresse = cible.email.trim().toLowerCase();
+  const [partieLocale, domaine] = adresse.split('@');
+  const reserves: string[] = [];
+
+  // Un seul aller-retour pour tout ce qu'il faut savoir : les comptes du
+  // domaine (pour trouver celui-ci et les groupes), et les rôles (pour
+  // traduire un nom de convention en identifiant).
+  const etat = await serverStalwartJmap(creds, [
+    ['x:Account/query', { accountId }, 'q'],
+    [
+      'x:Account/get',
+      {
+        accountId,
+        '#ids': { resultOf: 'q', name: 'x:Account/query', path: '/ids' },
+        properties: ['name', 'type', 'description', 'aliases', 'roles', 'memberGroupIds']
+      },
+      'g'
+    ],
+    ['x:Role/get', {}, 'r']
+  ]);
+
+  const comptes = resultat<{ list?: Array<Compte & { type?: string }> }>(etat, 'x:Account/get')?.list ?? [];
+  const roles = resultat<{ list?: Array<{ id: string; description?: string | null }> }>(etat, 'x:Role/get')?.list ?? [];
+
+  const roleId = roles.find((r) => r.description?.trim() === cible.role)?.id;
+
+  if (!roleId) {
+    // Pousser un rôle qui n'existe pas donnerait un compte sans droits dont
+    // personne ne verrait le défaut avant la première connexion.
+    throw new PousseeRefusee(`Le rôle « ${cible.role} » n'existe pas dans l'annuaire.`, 'role_absent');
+  }
+
+  const existant = comptes.find((c) => c.name?.trim().toLowerCase() === partieLocale);
+
+  // La classe est un groupe. Les neuf classes du centre en sont déjà, et une
+  // classe absente ne fait pas échouer la poussée : la personne existe, son
+  // rattachement se corrige. On le dit, on ne le tait pas.
+  let groupeId: string | undefined;
+
+  if (cible.classe) {
+    const cherche = cible.classe.trim().toLowerCase().replace(/\s+/g, '');
+    groupeId = comptes.find(
+      (c) => c.type === 'group' && c.name?.trim().toLowerCase().replace(/\s+/g, '') === cherche
+    )?.id;
+
+    if (!groupeId) reserves.push('groupe_absent');
+  }
+
+  const champs: Record<string, unknown> = {
+    description: `${cible.prenom} ${cible.nom}`.trim(),
+    roles: { '@type': 'Custom', roleIds: { [roleId]: true } }
+  };
+
+  if (cible.mailSecondaire) champs.aliases = [cible.mailSecondaire.trim().toLowerCase()];
+  if (groupeId) champs.memberGroupIds = { [groupeId]: true };
+
+  const reponse = existant
+    ? await serverStalwartJmap(creds, [
+        ['x:Account/set', { accountId, update: { [existant.id]: champs } }, 's']
+      ])
+    : await serverStalwartJmap(creds, [
+        [
+          'x:Account/set',
+          {
+            accountId,
+            create: {
+              nouveau: {
+                '@type': 'Account',
+                type: 'individual',
+                name: partieLocale,
+                ...(domaine ? { domainId: domaine } : {}),
+                // Muet : inscrire n'est pas activer.
+                credentials: {},
+                ...champs
+              }
+            }
+          },
+          's'
+        ]
+      ]);
+
+  interface Ecriture {
+    created?: Record<string, unknown>;
+    updated?: Record<string, unknown>;
+    notCreated?: Record<string, { type?: string; description?: string }>;
+    notUpdated?: Record<string, { type?: string; description?: string }>;
+  }
+
+  const ecrit = resultat<Ecriture>(reponse, 'x:Account/set');
+  const refus = Object.values(ecrit?.notCreated ?? {})[0] ?? Object.values(ecrit?.notUpdated ?? {})[0];
+
+  if (refus) {
+    throw new PousseeRefusee(refus.description ?? 'Stalwart a refusé l’écriture.', refus.type ?? 'refus');
+  }
+
+  return { etat: existant ? 'aligne' : 'cree', reserves };
+}

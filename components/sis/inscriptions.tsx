@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, AlertTriangle, Users, Plus } from "lucide-react";
+import { Loader2, AlertTriangle, Users, Plus, UserPlus } from "lucide-react";
 import { FormulairePersonne } from "@/components/sis/formulaire-personne";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -39,6 +39,8 @@ export function Inscriptions() {
   const [peutEcrire, setPeutEcrire] = useState(false);
   const [formulaire, setFormulaire] = useState(false);
   const [rechargement, setRechargement] = useState(0);
+  const [pousseeEnCours, setPousseeEnCours] = useState<string | null>(null);
+  const [pousseeErreur, setPousseeErreur] = useState<string | null>(null);
 
   useEffect(() => {
     let vivant = true;
@@ -86,6 +88,36 @@ export function Inscriptions() {
     </div>
   ) : null;
 
+  // **La poussée est un geste, jamais un effet de bord.** Elle part sur un
+  // clic, au nom de qui clique, et son échec se dit — la base porte
+  // l'intention, l'annuaire porte le fait, et tant qu'il a refusé le fait
+  // n'existe pas.
+  const pousser = async (id: string) => {
+    setPousseeEnCours(id);
+    setPousseeErreur(null);
+
+    try {
+      const reponse = await apiFetch(`/api/sis/personnes/${id}/compte`, {
+        method: "POST",
+        headers: getActiveAccountSlotHeaders(),
+      });
+
+      if (!reponse.ok) {
+        const corps = (await reponse.json().catch(() => ({}))) as { code?: string };
+        setPousseeErreur(corps.code ?? "indisponible");
+        return;
+      }
+
+      // Rien n'est écrit en base : on relit l'annuaire, qui seul fait foi.
+      setLignes(null);
+      setRechargement((n) => n + 1);
+    } catch {
+      setPousseeErreur("indisponible");
+    } finally {
+      setPousseeEnCours(null);
+    }
+  };
+
   const dialogue = formulaire ? (
     <FormulairePersonne
       onFerme={() => setFormulaire(false)}
@@ -131,6 +163,9 @@ export function Inscriptions() {
     <div className="pb-4">
       {barre}
       {dialogue}
+      {pousseeErreur && (
+        <p className="px-4 pt-2 text-sm text-red-500">{t(`erreur_poussee_${pousseeErreur}`)}</p>
+      )}
       <div className="p-4">
       {/* Un tableau déborde avant tout le reste : il défile seul plutôt que de
           pousser la page entière de côté sur téléphone. */}
@@ -138,7 +173,7 @@ export function Inscriptions() {
         <table className="w-full text-sm">
           <thead className="bg-muted/40 text-muted-foreground">
             <tr>
-              {["nom", "classe", "rang", "statut", "invitation", "compte"].map((colonne) => (
+              {["nom", "classe", "rang", "statut", "invitation", "compte", "actions"].map((colonne) => (
                 <th key={colonne} className="text-start font-medium px-3 py-2 whitespace-nowrap">
                   {t(`colonne_${colonne}`)}
                 </th>
@@ -167,6 +202,23 @@ export function Inscriptions() {
                   >
                     {t(`compte_${ligne.compte}`)}
                   </span>
+                </td>
+                <td className="px-3 py-2 whitespace-nowrap text-end">
+                  {peutEcrire && (
+                    <button
+                      onClick={() => pousser(ligne.id)}
+                      disabled={pousseeEnCours === ligne.id}
+                      title={t(ligne.compte === "absent" ? "pousser_creer" : "pousser_aligner")}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-60"
+                    >
+                      {pousseeEnCours === ligne.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <UserPlus className="w-3.5 h-3.5" />
+                      )}
+                      {t(ligne.compte === "absent" ? "pousser_creer" : "pousser_aligner")}
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}

@@ -1,0 +1,97 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { eq } from 'drizzle-orm';
+import { baseSis } from '@/db/client';
+import { personnes, inscriptions, classes, affectations } from '@/db/schema';
+import { exigerEcran } from '@/lib/sis/garde';
+import { getStalwartCredentials } from '@/lib/stalwart/credentials';
+import { pousserDansAnnuaire, PousseeRefusee } from '@/lib/sis/poussee';
+import { tracer } from '@/lib/sis/trace';
+import { logger } from '@/lib/logger';
+
+/**
+ * POST /api/sis/personnes/[id]/compte — créer ou aligner le compte.
+ *
+ * **Un geste explicite, au nom de qui le fait.** Rien ne monte dans l'annuaire
+ * sans que quelqu'un l'ait demandé, avec ses propres credentials : ni minuteur,
+ * ni compte de service. C'est la règle de FOUNDATIONS, et c'est aussi ce qui
+ * rend la trace lisible — l'annuaire sait qui a poussé.
+ *
+ * Le rôle poussé vient du **métier**, pas d'une case à cocher : une personne
+ * qui a des affectations enseigne, et porte `tutor` ; sinon `eleve`. Laisser
+ * choisir le rôle à la main, c'est laisser diverger l'annuaire du SIS.
+ */
+export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const verdict = await exigerEcran(request, 'inscriptions', 'ecrire', 'ecriture');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { garde } = verdict;
+  const { id } = await context.params;
+  const creds = await getStalwartCredentials(request);
+
+  if (!creds) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
+
+  try {
+    const base = baseSis();
+
+    const lignes = await base
+      .select({
+        email: personnes.email,
+        prenom: personnes.prenom,
+        nom: personnes.nom,
+        mailSecondaire: personnes.mailSecondaire,
+        classe: classes.nom
+      })
+      .from(personnes)
+      .leftJoin(inscriptions, eq(inscriptions.personneId, personnes.id))
+      .leftJoin(classes, eq(classes.id, inscriptions.classeId))
+      .where(eq(personnes.id, id))
+      .limit(1);
+
+    if (lignes.length === 0) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+
+    const personne = lignes[0];
+
+    const enseigne = await base
+      .select({ id: affectations.id })
+      .from(affectations)
+      .where(eq(affectations.personneId, id))
+      .limit(1);
+
+    const role = enseigne.length > 0 ? 'tutor' : 'eleve';
+
+    const resultat = await pousserDansAnnuaire(creds, { ...personne, role });
+
+    await tracer({
+      sujet: garde.adresse,
+      role: garde.session.roles[0] ?? 'inconnu',
+      genre: 'ecriture',
+      objet: 'compte',
+      objetId: id,
+      detail: `${resultat.etat} ${role}${resultat.reserves.length ? ` (${resultat.reserves.join(',')})` : ''}`
+    });
+
+    return NextResponse.json(resultat);
+  } catch (error) {
+    if (error instanceof PousseeRefusee) {
+      // **Un échec ne s'écrit jamais « succès ».** La base porte l'intention,
+      // l'annuaire porte le fait : tant qu'il a refusé, le fait n'existe pas,
+      // et l'écran doit le dire plutôt que de laisser croire.
+      await tracer({
+        sujet: garde.adresse,
+        role: garde.session.roles[0] ?? 'inconnu',
+        genre: 'refus',
+        objet: 'compte',
+        objetId: id,
+        detail: error.code
+      });
+
+      return NextResponse.json({ error: 'poussee_refusee', code: error.code }, { status: 502 });
+    }
+
+    logger.error('SIS : la poussée a échoué', {
+      error: error instanceof Error ? error.message : 'inconnu'
+    });
+
+    return NextResponse.json({ error: 'indisponible' }, { status: 503 });
+  }
+}
