@@ -88,3 +88,32 @@ fuseau* — et elle vaut aussi pour les fuseaux qu'une bibliothèque emprunte à
 votre place. Les instants, eux (`constatee_le`), portent leur décalage au dump
 (`+00`) et leur conversion est légitime : ce sont des instants, pas des heures
 de couloir.
+
+**Décisions (lots 3 à 5, 19 sept.) — l'appel.** Sadik tranche deux points qui
+changent le modèle, pas seulement l'écran :
+
+1. **On ne se prononce pas sur chaque élève** — présent est l'état courant,
+   seul l'absent se note.
+2. **Un bouton de validation, et rien avant lui** — sans quoi chaque
+   hésitation du professeur (cocher puis décocher) laisserait sa trace.
+
+D'où `seances.appel_le` / `appel_par` : « personne n'est noté absent » et
+« l'appel n'a pas été fait » se ressembleraient sans cette marque, et le
+second cache une absence. La validation réécrit la feuille en entier — ce qui
+n'y figure plus redevient présent — et ne retient que des absents inscrits
+dans la classe de la séance : une liste venue de l'écran ne fait pas foi sur
+qui appartient où.
+
+Les 58 présences `present` reprises de cpgesis ne sont pas converties : elles
+sont l'histoire, et leur séance a reçu sa marque d'appel depuis leur date de
+constatation.
+
+**Constat — la déduction du professeur a montré sa vertu.** MPSI1 en physique
+affiche Mohamed HIBATOUALLAH sur les 669 séances de l'année sans qu'aucune
+n'ait été retouchée : corriger une affectation a suffi. Avec un `tutor_id`
+recopié sur chaque séance, il aurait fallu 669 écritures — ou un oubli.
+
+**Constat — l'écran ne fabrique jamais d'instant.** Les heures murales se
+découpent (`slice`), elles ne se parsent pas : un seul `new Date(debut)` dans
+l'emploi du temps rendrait l'année dans le fuseau du navigateur. Même piège
+que celui du pilote au lot 2, à l'autre bout de la chaîne.
