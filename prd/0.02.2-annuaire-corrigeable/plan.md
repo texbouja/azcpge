@@ -246,3 +246,59 @@ Rien ne reste ouvert ; les cinq points l'ont été le 19 sept.
    saisir, mais on pourra trier et compter ; fusionner deux champs plus tard
    est facile, séparer un champ déjà rempli ne l'est pas.
 5. **Le staff voit tous les champs** (§ 1bis).
+
+## 6. État à la livraison — 19 sept. 2026
+
+*Ajoutée à la clôture ; le plan ci-dessus n'est pas réécrit (prd/README).*
+
+**Ce qui est livré.** L'annuaire se corrige. Une icône à droite de chaque ligne
+ouvre une fenêtre où l'on reprend l'identité, la scolarité et les champs du
+centre ; un bouton ajoute ; un filtre retrouve quelqu'un dans deux cent
+trente lignes. Les élèves se lisent **par classe**, les candidats et les
+enseignants ont chacun leur grille, et la barre latérale porte les neuf
+classes avec leur effectif — elles viennent de la base, pas du code.
+
+**Les champs du métier entrent en service.** Téléphone pour tout le monde ;
+date de naissance, moyenne du bac, adresse postale, profession du père et de
+la mère pour les élèves. Le mécanisme existait depuis 0.02 et « Ma fiche » les
+affichait déjà : il leur manquait une porte d'entrée, c'est tout.
+
+**Ce que le chantier a trouvé en chemin, et qui n'était pas prévu.**
+
+1. **La plainte d'origine avait deux causes, pas une.** L'absence de correction
+   en était la moitié ; l'autre est que l'écran demandait le mauvais droit — le
+   droit de *consulter* au lieu du droit d'*écrire*. Un superStaff voyait donc
+   ses boutons masqués alors que le serveur acceptait ses écritures. Le défaut
+   était invisible sous le compte d'administration, dont la consultation vaut
+   écriture : voilà pourquoi la recette de 0.02 ne l'avait pas vu.
+2. **Les enseignants n'avaient pas de mot.** Trente-trois d'entre eux étaient
+   rangés en « candidat » faute de vocabulaire. Ils y sont entrés, reconnus non
+   par une liste de noms mais par ce qu'ils font : enseigne qui porte une
+   affectation.
+3. **Trois personnes restent mal nommées, et c'est une question ouverte** (§ 7).
+
+**Ce qui n'a rien demandé.** Synchroniser existait déjà sans le savoir : la
+poussée nommait le rôle explicitement — ce qui la met hors d'atteinte du refus
+rencontré à l'ouverture — et réécrivait l'appartenance de classe. Il manquait
+le geste pour la demander, et le témoin pour dire quand elle est due.
+
+**Vérifié en ligne.** Par rôle sur le socle : un superStaff écrit, un staff
+lit et se voit rendre 404 — non 403 — sur une écriture. Un aller-retour
+complet éprouvé sur une personne jetable, puis détruite : création sans
+classe (candidat), inscription en MPSI1 (élève), réorientation en MPSI2, une
+valeur fautive refusée en nommant son champ. Les traces disent
+`inscrite en MPSI1` puis `classe MPSI1 → MPSI2`, et l'inscription reste unique.
+À 375 px, les trois grilles rendent des **cartes** et aucune table : la réserve
+posée à la recette de 0.02 est levée.
+
+## 7. La question laissée ouverte
+
+**L'administration n'a pas de mot non plus.** La reprise a conformé 33
+enseignants sur les 36 personnes concernées. Les trois autres — Najia BAKAL,
+Achraf IDBARKA, Hamza MOUHTAJ — n'ont aucune affectation : elles administrent,
+elles n'enseignent pas. Elles restent donc « candidates », et paraissent dans
+la grille des Candidats comme si elles attendaient une classe.
+
+C'est le même défaut que celui qu'on vient de corriger, sur trois lignes au
+lieu de trente-trois. Le réparer demande un mot de plus dans le vocabulaire —
+et c'est un arbitrage, pas une saisie.

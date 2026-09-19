@@ -151,6 +151,17 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
   const actif = visibles.find((ecran) => ecran.id === demande) ?? visibles[0];
   const IconeEcran = actif?.icone;
 
+  // Le titre de ce qu'on regarde — la grille et l'en-tête du téléphone le
+  // portent tous deux, sans quoi l'un annonce « Inscriptions » quand l'autre
+  // montre les enseignants.
+  const titreDeLaPortee = classeRegardee
+    ? classeRegardee.nom
+    : portee === "candidats"
+      ? t("groupe_candidats")
+      : portee === "enseignants"
+        ? t("groupe_enseignants")
+        : t("ecran_inscriptions");
+
   if (!sisEnabled) {
     return (
       <PleinEcran>
@@ -272,7 +283,9 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               >
                 <PanelLeft className="w-5 h-5" />
               </button>
-              <span className="text-sm font-medium truncate">{t(`ecran_${actif.id}`)}</span>
+              <span className="text-sm font-medium truncate">
+                {actif.id === "inscriptions" ? titreDeLaPortee : t(`ecran_${actif.id}`)}
+              </span>
             </header>
           )}
 
@@ -280,15 +293,7 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
             {actif.id === "inscriptions" ? (
               <Grille
                 portee={portee}
-                titre={
-                  classeRegardee
-                    ? classeRegardee.nom
-                    : portee === "candidats"
-                      ? t("groupe_candidats")
-                      : portee === "enseignants"
-                        ? t("groupe_enseignants")
-                        : t("ecran_inscriptions")
-                }
+                titre={titreDeLaPortee}
                 statutImplicite={portee === "enseignants" ? "enseignant" : undefined}
                 classeImplicite={classeRegardee?.id ?? null}
               />
