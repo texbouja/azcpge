@@ -32,3 +32,9 @@ une perte silencieuse.
 d'abord la personne, puis ses affectations, et seulement si la première a
 réussi : des affectations qui parleraient d'une personne inexistante seraient
 pires qu'une fiche incomplète.
+
+**Contradiction (recette) — l'épreuve a touché des données réelles.** Le seul
+professeur disponible pour éprouver la réécriture d'une année était réel
+(EL HOSAINY, 5 affectations). Ses affectations ont été modifiées puis
+**rétablies à l'identique** ; le total du centre est revenu à 69. À retenir :
+un jetable se crée aussi pour une écriture, pas seulement pour un compte.

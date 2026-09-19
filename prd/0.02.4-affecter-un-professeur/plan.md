@@ -53,3 +53,23 @@ d'un mot s'il ne convient pas : *les matières sont une liste fermée plutôt qu
 du texte libre*. La raison est celle de tout le reste de cette base — un
 vocabulaire ouvert dérive dès qu'on le saisit — mais c'est un arbitrage, et il
 appartient à Sadik.
+
+## 5. État à la livraison — 19 sept. 2026
+
+*Ajoutée à la clôture ; le plan ci-dessus n'est pas réécrit (prd/README).*
+
+**Un professeur s'affecte depuis sa fiche.** Une matière, les classes cochées,
+et autant de matières qu'il en enseigne. Éprouvé en ligne sur un cas réel :
+cinq affectations ramenées à trois, une classe nouvelle ajoutée, une seconde
+matière créée — puis tout rétabli à l'identique.
+
+**Les matières sont une liste du centre**, dix lignes tirées de ce qui
+s'enseigne réellement. Une matière hors programme est refusée en nommant son
+champ : c'était tout l'objet de fermer ce vocabulaire avant de l'exposer.
+
+**La trace dit le mouvement, pas seulement qu'il a eu lieu** :
+`affectations 2026-2027 : 5 → 3`.
+
+**Ce qui reste pour plus tard**, et qui est noté plutôt qu'oublié : la colonne
+de texte des matières survit à côté de la liste, parce qu'une suppression est
+destructrice et mérite son propre passage.
