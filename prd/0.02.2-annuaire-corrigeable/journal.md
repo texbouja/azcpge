@@ -66,3 +66,25 @@ attribut. L'écriture reste `inscriptions:ecrire` (superStaff, admin).
   orpheline) ; libre avant ;
 - **`profession_pere` et `profession_mere`**, deux définitions et non une —
   séparer après la première saisie serait impraticable.
+
+**Réaménagement de la grille (19 sept.) — demandé par Sadik avant tout écran.**
+Principe unifiant : **l'état passe dans les boutons** (invitation grisée =
+invitée ; *Synchroniser* actif = diverge de l'annuaire). Disparaissent de la
+grille : `Classe` (titre de la grille), `Statut` (la grille elle-même),
+`Invitation` et `Compte` (boutons, détail du compte dans la modale).
+
+**Conséquence de schéma à ne pas manquer** : `inscriptions.classeId` est
+NOT NULL et les candidats n'ont aucune ligne d'inscription — donc *devenir
+élève = recevoir une inscription*. Le `statut` d'un élève **se déduit** de
+l'inscription au lieu de se saisir : sinon on peut produire `candidat` + classe,
+ou `eleve` sans classe, et arbitrer après coup lequel ment.
+
+**Navigation tranchée** : thème `Classes` en barre latérale, une entrée par
+classe (réveille le thème annoncé dormant en 0.02 § 8) ; `Candidats` et
+`Enseignants` dans le thème `annuaire`. **Les entrées deviennent des données**
+— `nomenclature.tsx` ne peut plus être une liste statique. **Une classe n'est
+pas un écran mais une portée** : `rbac_ecrans` reste indexé sur `inscriptions`,
+sans ligne par classe (sinon maintenance à chaque rentrée).
+
+**Téléphone** : cartes sous un seuil, ce qui lève la Question laissée ouverte
+à la recette de 0.02 (table de 855 px défilant dans un cadre de 342).

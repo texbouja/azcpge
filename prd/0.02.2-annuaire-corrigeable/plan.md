@@ -90,6 +90,74 @@ lecture ne filtre rien champ par champ — un écran qui montre une fiche la
 montre entière. **Écrire** reste réservé à superStaff et à l'administration,
 comme pour le reste de l'inscription.
 
+## 1ter. La grille reprise — amendement du 19 sept.
+
+Demandé par Sadik avant tout écran : **moins de colonnes, pour faire place aux
+entrées vraiment utiles.** Cinq changements, qui tiennent en un principe.
+
+**Le principe : l'état passe dans les boutons.** Une colonne qui ne fait
+qu'annoncer un état — invitée ou non, compte présent ou non — occupe une place
+permanente pour une information qu'on lit une fois. Le même état porté par le
+bouton qui agit dessus se lit aussi bien et ne coûte rien : *Inviter* grisé
+veut dire invitée. On applique la règle partout où elle s'applique.
+
+**Les élèves se rangent par classe.** Une grille par classe, au lieu d'une
+liste de 230 lignes. Deux colonnes disparaissent d'un coup : la classe, qui
+est le titre de la grille, et le statut, qui ne varie plus puisque toute la
+grille est faite d'élèves inscrits.
+
+**Le candidat n'est pas une autre espèce.** Il porte le rôle `eleve` comme les
+autres, mais il n'est pas définitivement inscrit : il le devient par une
+confirmation et une affectation dans une classe. Il a donc sa propre grille,
+celle des gens qui attendent.
+
+**Ce que le schéma disait déjà.** Une inscription ne peut pas exister sans
+classe, et les candidats n'en ont aucune. **Devenir élève, c'est donc
+exactement recevoir une inscription** — la confirmation n'est pas une case à
+cocher à côté, c'est le geste d'affecter à une classe. Le statut en découle et
+ne se saisit plus à la main pour un élève : sans cela on pourrait fabriquer un
+candidat portant une classe, ou un élève sans classe, et il faudrait ensuite
+décider lequel des deux a raison.
+
+**Ce que devient chaque colonne d'aujourd'hui :**
+
+| Colonne | Devient |
+| --- | --- |
+| Classe | le titre de la grille |
+| Statut | la grille elle-même (candidats, ou une classe) |
+| Invitation | le bouton *Inviter*, grisé une fois l'invitation partie |
+| Compte | quitte la grille — son détail va dans la fenêtre d'édition, et l'écart avec l'annuaire se lit sur le bouton *Synchroniser* |
+| Nom, Rang | restent |
+
+**Réserve, et comment elle se lève.** Retirer la colonne Compte retire aussi
+ce qui signalait qu'une ligne diverge de l'annuaire — le témoin arrêté au
+§ 5.1. Il n'est pas perdu : c'est le **bouton *Synchroniser*** qui le porte,
+actif quand la ligne diverge, grisé quand elle est alignée. Même règle que
+pour l'invitation, et la place gagnée reste gagnée.
+
+**La place gagnée sert à quoi.** Aux champs du métier (§ 1bis) : le téléphone
+d'abord, qui est ce que le staff ouvre l'écran pour trouver.
+
+**Par où l'on passe d'une classe à l'autre — tranché le 19 sept.** Un thème
+**Classes** dans la barre latérale, une entrée par classe avec son effectif ;
+*Candidats* et *Enseignants* sont des entrées voisines, dans l'annuaire. C'est
+le thème que 0.02 annonçait dormant : ce chantier le réveille plus tôt que
+prévu. Chaque grille a son adresse propre, donc elle se met en favori et se
+partage.
+
+**Ce que cela change dans la barre latérale, et le piège à éviter.** Jusqu'ici
+les entrées étaient une liste écrite dans le code ; elles deviennent **des
+données** — on ajoute une classe au centre, elle apparaît. Le piège serait
+d'en conclure qu'une classe est un écran : les droits se donnent par écran, et
+il faudrait alors une ligne de droits par classe, à maintenir à chaque
+rentrée. **Une classe n'est pas un écran, c'est une portée** : l'écran reste
+*inscriptions*, la classe dit seulement ce qu'on y regarde.
+
+**Sur téléphone, des cartes.** Sous un seuil de largeur, la grille devient une
+liste de cartes — nom, rang, téléphone appelable, et les actions. C'est la
+réserve posée au journal pendant la recette de 0.02, ici levée : plus de
+tableau qui défile au doigt.
+
 ## 2. Ce qu'on fait
 
 1. **Corriger une inscription.** Une icône d'édition à droite de chaque ligne
@@ -143,6 +211,11 @@ réservé à qui a le droit d'écrire sur les inscriptions — superStaff et
 l'administration ; le staff reste en lecture. La trace nomme l'ancienne et la
 nouvelle classe. La fenêtre porte aussi les champs du métier, choisis selon la
 portée (§ 1bis).
+
+**Lot 2bis — la grille reprise.** Les grilles par classe et celle des
+candidats, les deux colonnes supprimées, l'invitation et la synchronisation
+passées en boutons porteurs d'état, le téléphone à la place gagnée. La
+confirmation d'un candidat devient le geste de l'affecter à une classe.
 
 **Lot 3 — ajouter et filtrer.** Le bouton d'ajout, et le filtre. Le filtre se
 retient d'un écran à l'autre tant qu'on ne le vide pas.
