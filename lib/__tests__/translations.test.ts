@@ -1,6 +1,7 @@
 // @vitest-environment node
 import fs from 'fs';
 import path from 'path';
+import { routing } from '@/i18n/routing';
 import { describe, expect, it } from 'vitest';
 
 const rootDir = path.resolve(__dirname, '../..');
@@ -103,9 +104,13 @@ function collectUsedKeysByFile(files: string[]): Map<string, string[]> {
   return keyToFiles;
 }
 
-const locales = fs
-  .readdirSync(localesDir)
-  .filter((entry) => fs.statSync(path.join(localesDir, entry)).isDirectory());
+// **La porte vérifie ce qu'on sert, pas ce qui traîne dans le dossier.**
+//
+// Elle lisait `locales/` : une clé absente d'`uk` faisait rougir la suite
+// alors que personne ne sert `uk`, et une clé de deux mots devait donc être
+// écrite dans vingt-sept fichiers. Les catalogues de l'amont restent où ils
+// sont — ce sont ses fichiers — mais ils ne sont plus notre dette.
+const locales = [...routing.locales];
 
 const referenceData = loadLocale(referenceLocale);
 const referenceKeys = getLeafKeys(referenceData);

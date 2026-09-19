@@ -12,7 +12,20 @@ const localePrefix = (process.env.NEXT_PUBLIC_LOCALE_PREFIX ?? 'never') as
   | 'always'
   | 'as-needed';
 
-const SUPPORTED_LOCALES = ['ar', 'ca', 'cs', 'da', 'de', 'en', 'es', 'fa', 'fr', 'he', 'hu', 'it', 'ja', 'ko', 'lv', 'mn', 'nb', 'nl', 'pl', 'pt', 'ro', 'ru', 'sk', 'tr', 'uk', 'zh', 'zh-TW'] as const;
+// **La seule liste qui décide** — ce que ce déploiement sert.
+//
+// L'amont en porte vingt-sept, et `locales/` les garde toutes : ses fichiers
+// restent à lui, il les fait vivre à chaque version, et les effacer nous
+// vaudrait un conflit `delete/modify` à chaque montée. Ce que nous décidons,
+// c'est ce que nous **servons** — et le centre sert le français et l'anglais.
+//
+// Quatre endroits dérivent d'ici et ne doivent jamais refaire leur propre
+// liste : le chargement serveur (`i18n/request.ts`), le chargement client
+// (`components/providers/intl-provider.tsx`), le sélecteur de langue
+// (`components/ui/language-switcher.tsx`) et la porte des traductions
+// (`lib/__tests__/translations.test.ts`). Ils la refaisaient tous, et c'est
+// pourquoi une clé de deux mots devait être écrite dans vingt-sept fichiers.
+const SUPPORTED_LOCALES = ['en', 'fr'] as const;
 
 // Fallback locale used when the visitor's Accept-Language header does not
 // match any supported locale (and no NEXT_LOCALE cookie is set yet). Admins

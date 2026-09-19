@@ -11,6 +11,7 @@
  * locale-prefixed page looped through 307/200 for about a second (#919).
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { routing } from '@/i18n/routing';
 import { NextRequest } from 'next/server';
 
 vi.mock('@/lib/admin/config-manager', () => ({
@@ -136,7 +137,14 @@ describe('proxy forwards the request headers it does not own (#919)', () => {
   });
 });
 
-describe('proxy normalizes Chinese Accept-Language before next-intl matching', () => {
+// Le repli chinois de `proxy.ts` départage `zh-HK` et consorts **entre les
+// locales servies**. Ce déploiement ne sert que `en` et `fr` : le code reste
+// (il est d'amont et ne gêne pas), mais il ne peut plus rien départager, et
+// une épreuve qui affirmerait le contraire mentirait. Elle se réveillera
+// d'elle-même le jour où `zh` reviendra dans `routing.locales`.
+const sertLeChinois = (routing.locales as readonly string[]).includes('zh-TW');
+
+describe.skipIf(!sertLeChinois)('proxy normalizes Chinese Accept-Language before next-intl matching', () => {
   it.each([
     ['zh-HK,zh;q=0.9', 'zh-TW'],
     ['zh-MO,zh;q=0.9', 'zh-TW'],
@@ -179,7 +187,7 @@ describe('proxy normalizes Chinese Accept-Language before next-intl matching', (
   });
 });
 
-describe('normalizing Accept-Language keeps the rest of the request intact', () => {
+describe.skipIf(!sertLeChinois)('normalizing Accept-Language keeps the rest of the request intact', () => {
   // A NextRequest clone re-parses its URL and only strips the base path when it
   // is handed the nextConfig too. Losing it made next-intl rewrite a sub-path
   // install to /<locale>/<basePath>/... instead of /<basePath>/<locale>/....

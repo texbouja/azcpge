@@ -6,8 +6,13 @@ import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useMenuNavigation } from '@/hooks/use-menu-navigation';
 import { flagComponents } from './flag-icons';
+import { routing } from '@/i18n/routing';
 
-const languages = [
+// Les libellés restent au complet — ce sont des données, et les garder coûte
+// trois lignes. Ce qui se montre, en revanche, suit `routing.locales` : le
+// sélecteur ne propose jamais une langue que ce déploiement ne sert pas, et
+// il suivra tout seul le jour où la liste servie changera.
+const TOUTES_LES_LANGUES = [
   { value: 'auto', label: 'Auto' },
   { value: 'ar', label: 'العربية' },
   { value: 'ca', label: 'Català' },
@@ -37,6 +42,11 @@ const languages = [
   { value: 'zh', label: '简体中文' },
   { value: 'zh-TW', label: '繁體中文（台灣）' },
 ];
+
+const languages = TOUTES_LES_LANGUES.filter(
+  (langue) =>
+    langue.value === 'auto' || (routing.locales as readonly string[]).includes(langue.value)
+);
 
 function FlagIcon({ locale }: { locale: string }) {
   const Flag = flagComponents[locale];

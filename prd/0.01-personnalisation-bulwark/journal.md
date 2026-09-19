@@ -112,3 +112,31 @@ Une nuance relevée au passage : les clés **dynamiques** échappent à la
 vérification statique de la porte, qui ne lit que les littéraux. Elles
 existent, mais rien ne le garantit à la compilation — à surveiller quand les
 écrans du lot 4 s'écriront.
+
+**Correction du constat — la racine est quintuple, pas triple.** Le plan en
+nommait trois ; l'exécution en a trouvé cinq. S'ajoutent
+`components/providers/intl-provider.tsx` (sa propre carte de 27 chargeurs
+dynamiques) et `components/ui/language-switcher.tsx` (sa propre liste de 27
+libellés). Cinq définitions d'un même fait, dont aucune ne dérivait des
+autres — c'est la mesure exacte du problème, et elle était pire que prévu.
+`SUPPORTED_LOCALES` est désormais la seule qui décide ; les quatre autres en
+dérivent, et le sélecteur filtre ses libellés dessus plutôt que d'en tenir
+une liste parallèle.
+
+**Contradiction — deux familles d'épreuves d'amont supposaient les 27.** La
+suite est passée de verte à neuf échecs, exactement là où il fallait :
+
+- `deep-links.test.ts` vérifiait qu'un préfixe de locale se retire, avec `/de`
+  en exemple. Le comportement reste juste, seul l'exemple était périmé : il
+  dit `/fr`. Intention conservée mot pour mot ;
+- `proxy-forwarded-headers.test.ts` éprouve le repli chinois de `proxy.ts`,
+  qui départage `zh-HK` **entre les locales servies**. Sans `zh`, ce code ne
+  peut plus rien départager. Le code reste — il est d'amont et ne gêne pas —
+  mais les treize épreuves sont conditionnées à `routing.locales` par
+  `describe.skipIf` : **elles se réveilleront d'elles-mêmes** si `zh` revient.
+  Les supprimer aurait effacé la question ; les conditionner la garde posée.
+
+**Ce que ça coûte et ce que ça rapporte.** La porte des traductions passe de
+54 épreuves à 4, et une clé nouvelle s'écrit désormais dans deux fichiers au
+lieu de vingt-sept. Treize épreuves d'amont dorment. Aucun fichier de
+`locales/` n'a été touché.

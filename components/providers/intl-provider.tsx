@@ -19,33 +19,8 @@ type Messages = Record<string, unknown>;
 // test can pin this map to SUPPORTED_LOCALES - a locale wired into routing but
 // missing here renders as English no matter what the picker says (#756).
 export const LOCALE_LOADERS: Record<string, () => Promise<Messages>> = {
-  ar: () => import('@/locales/ar/common.json').then((m) => m.default),
-  ca: () => import('@/locales/ca/common.json').then((m) => m.default),
-  cs: () => import('@/locales/cs/common.json').then((m) => m.default),
-  da: () => import('@/locales/da/common.json').then((m) => m.default),
-  de: () => import('@/locales/de/common.json').then((m) => m.default),
   en: () => Promise.resolve(enMessages as Messages),
-  es: () => import('@/locales/es/common.json').then((m) => m.default),
-  he: () => import('@/locales/he/common.json').then((m) => m.default),
-  fa: () => import('@/locales/fa/common.json').then((m) => m.default),
   fr: () => import('@/locales/fr/common.json').then((m) => m.default),
-  hu: () => import('@/locales/hu/common.json').then((m) => m.default),
-  it: () => import('@/locales/it/common.json').then((m) => m.default),
-  ja: () => import('@/locales/ja/common.json').then((m) => m.default),
-  ko: () => import('@/locales/ko/common.json').then((m) => m.default),
-  lv: () => import('@/locales/lv/common.json').then((m) => m.default),
-  mn: () => import('@/locales/mn/common.json').then((m) => m.default),
-  nb: () => import('@/locales/nb/common.json').then((m) => m.default),
-  nl: () => import('@/locales/nl/common.json').then((m) => m.default),
-  pl: () => import('@/locales/pl/common.json').then((m) => m.default),
-  pt: () => import('@/locales/pt/common.json').then((m) => m.default),
-  ro: () => import('@/locales/ro/common.json').then((m) => m.default),
-  ru: () => import('@/locales/ru/common.json').then((m) => m.default),
-  sk: () => import('@/locales/sk/common.json').then((m) => m.default),
-  tr: () => import('@/locales/tr/common.json').then((m) => m.default),
-  uk: () => import('@/locales/uk/common.json').then((m) => m.default),
-  zh: () => import('@/locales/zh/common.json').then((m) => m.default),
-  'zh-TW': () => import('@/locales/zh-TW/common.json').then((m) => m.default),
 };
 
 interface IntlProviderProps {

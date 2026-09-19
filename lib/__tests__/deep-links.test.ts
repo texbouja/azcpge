@@ -291,9 +291,13 @@ describe('matchSurface', () => {
   });
 
   it('ignores a leading locale segment', () => {
-    expect(matchSurface('/de/calendar/day/2026-08-06'))
+    // Le préfixe doit être une locale **servie** : `matchSurface` interroge
+    // `routing.locales`, et ce déploiement n'en sert que deux (i18n/routing.ts).
+    // L'épreuve disait `/de` quand l'amont en servait vingt-sept ; elle dit la
+    // même chose avec `/fr`.
+    expect(matchSurface('/fr/calendar/day/2026-08-06'))
       .toEqual({ surface: 'calendar', segments: ['day', '2026-08-06'] });
-    expect(matchSurface('/de')).toEqual({ surface: 'mail', segments: [] });
+    expect(matchSurface('/fr')).toEqual({ surface: 'mail', segments: [] });
   });
 
   it('strips query and hash', () => {
