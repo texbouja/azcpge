@@ -6,6 +6,7 @@ import { GraduationCap, AlertTriangle, Loader2, PanelLeft } from "lucide-react";
 import { NavigationRail } from "@/components/layout/navigation-rail";
 import { SisSidebar } from "@/components/sis/sis-sidebar";
 import { ECRANS, THEMES } from "@/components/sis/nomenclature";
+import { Inscriptions } from "@/components/sis/inscriptions";
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
 import { useSisStore } from "@/stores/sis-store";
 import { usePolicyStore } from "@/stores/policy-store";
@@ -196,10 +197,14 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
           )}
 
           <main className="flex-1 min-h-0 overflow-y-auto">
-            <div className="max-w-3xl mx-auto px-4 py-10 text-center space-y-3">
-              <IconeEcran className="w-10 h-10 text-muted-foreground mx-auto" />
-              <p className="text-sm text-muted-foreground">{t(actif.vide)}</p>
-            </div>
+            {actif.id === "inscriptions" ? (
+              <Inscriptions />
+            ) : (
+              <div className="max-w-3xl mx-auto px-4 py-10 text-center space-y-3">
+                <IconeEcran className="w-10 h-10 text-muted-foreground mx-auto" />
+                <p className="text-sm text-muted-foreground">{t(actif.vide)}</p>
+              </div>
+            )}
           </main>
         </div>
       </div>
