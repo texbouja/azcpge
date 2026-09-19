@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, AlertTriangle, Users } from "lucide-react";
+import { Loader2, AlertTriangle, Users, Plus } from "lucide-react";
+import { FormulairePersonne } from "@/components/sis/formulaire-personne";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,9 @@ export function Inscriptions() {
   const t = useTranslations("sis");
   const [lignes, setLignes] = useState<Ligne[] | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [peutEcrire, setPeutEcrire] = useState(false);
+  const [formulaire, setFormulaire] = useState(false);
+  const [rechargement, setRechargement] = useState(0);
 
   useEffect(() => {
     let vivant = true;
@@ -55,8 +59,11 @@ export function Inscriptions() {
           return;
         }
 
-        const corps = (await reponse.json()) as { personnes: Ligne[] };
+        const corps = (await reponse.json()) as { personnes: Ligne[]; peutEcrire?: boolean };
         setLignes(corps.personnes ?? []);
+        // Ce que le bouton montre ; ce que la route autorise se revérifie de
+        // toute façon côté serveur. Cacher ne fait pas interdire.
+        setPeutEcrire(!!corps.peutEcrire);
       } catch {
         if (vivant) setErreur("indisponible");
       }
@@ -65,7 +72,30 @@ export function Inscriptions() {
     return () => {
       vivant = false;
     };
-  }, []);
+  }, [rechargement]);
+
+  const barre = peutEcrire ? (
+    <div className="flex justify-end px-4 pt-4">
+      <button
+        onClick={() => setFormulaire(true)}
+        className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
+      >
+        <Plus className="w-4 h-4" />
+        {t("inscrire")}
+      </button>
+    </div>
+  ) : null;
+
+  const dialogue = formulaire ? (
+    <FormulairePersonne
+      onFerme={() => setFormulaire(false)}
+      onInscrit={() => {
+        setFormulaire(false);
+        setLignes(null);
+        setRechargement((n) => n + 1);
+      }}
+    />
+  ) : null;
 
   if (erreur) {
     return (
@@ -86,15 +116,22 @@ export function Inscriptions() {
 
   if (lignes.length === 0) {
     return (
-      <Centre>
-        <Users className="w-10 h-10 text-muted-foreground mx-auto" />
-        <p className="text-sm text-muted-foreground">{t("inscriptions_vide")}</p>
-      </Centre>
+      <>
+        {barre}
+        <Centre>
+          <Users className="w-10 h-10 text-muted-foreground mx-auto" />
+          <p className="text-sm text-muted-foreground">{t("inscriptions_vide")}</p>
+        </Centre>
+        {dialogue}
+      </>
     );
   }
 
   return (
-    <div className="p-4">
+    <div className="pb-4">
+      {barre}
+      {dialogue}
+      <div className="p-4">
       {/* Un tableau déborde avant tout le reste : il défile seul plutôt que de
           pousser la page entière de côté sur téléphone. */}
       <div className="overflow-x-auto rounded-md border border-border">
@@ -135,6 +172,7 @@ export function Inscriptions() {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

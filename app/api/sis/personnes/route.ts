@@ -3,6 +3,7 @@ import { eq, desc } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { personnes, inscriptions, classes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
+import { tracer } from '@/lib/sis/trace';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { constaterComptes } from '@/lib/sis/annuaire';
 import { logger } from '@/lib/logger';
@@ -67,5 +68,152 @@ export async function GET(request: NextRequest) {
     });
 
     return NextResponse.json({ error: 'La base SIS est injoignable' }, { status: 503 });
+  }
+}
+
+/**
+ * POST /api/sis/personnes — inscrire une personne.
+ *
+ * **L'écriture va d'abord en base SIS**, et rien ne monte dans l'annuaire ici :
+ * l'inscription est un fait du métier, la création du compte est un geste
+ * séparé et explicite (T4.4). Une personne inscrite sans compte est un état
+ * licite — c'est même le cas ordinaire avant l'invitation.
+ *
+ * Les vocabulaires fermés sont vérifiés **avant** l'insertion, bien que la base
+ * les tienne aussi par `CHECK` : le refus doit nommer le champ fautif, ce
+ * qu'une erreur de contrainte ne fait pas lisiblement.
+ */
+const STATUTS = new Set(['candidat', 'eleve', 'ancien']);
+const RANGS = new Set(['3/2', '5/2', '7/2']);
+const GROUPES = new Set(['G1', 'G2']);
+
+interface Corps {
+  email?: unknown;
+  prenom?: unknown;
+  nom?: unknown;
+  mailSecondaire?: unknown;
+  statut?: unknown;
+  classeId?: unknown;
+  annee?: unknown;
+  anneeDeCycle?: unknown;
+  rangConcours?: unknown;
+  groupeTp?: unknown;
+}
+
+function texte(valeur: unknown): string {
+  return typeof valeur === 'string' ? valeur.trim() : '';
+}
+
+export async function POST(request: NextRequest) {
+  const verdict = await exigerEcran(request, 'inscriptions', 'ecrire', 'ecriture');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { garde } = verdict;
+  const corps = (await request.json().catch(() => ({}))) as Corps;
+
+  const email = texte(corps.email).toLowerCase();
+  const prenom = texte(corps.prenom);
+  const nom = texte(corps.nom);
+  const statut = texte(corps.statut) || 'candidat';
+
+  const manquants = [
+    !email && 'email',
+    !prenom && 'prenom',
+    !nom && 'nom'
+  ].filter(Boolean) as string[];
+
+  if (manquants.length > 0) {
+    return NextResponse.json({ error: 'champs_manquants', champs: manquants }, { status: 400 });
+  }
+  if (!email.includes('@')) {
+    return NextResponse.json({ error: 'email_invalide', champs: ['email'] }, { status: 400 });
+  }
+  if (!STATUTS.has(statut)) {
+    return NextResponse.json({ error: 'statut_inconnu', champs: ['statut'] }, { status: 400 });
+  }
+
+  const classeId = texte(corps.classeId);
+  const annee = texte(corps.annee);
+  const rangConcours = texte(corps.rangConcours) || null;
+  const groupeTp = texte(corps.groupeTp) || null;
+
+  // L'inscription est facultative : on peut inscrire une personne avant que sa
+  // classe existe, et la rentrée en produira beaucoup.
+  const inscrit = !!classeId;
+
+  if (inscrit && !annee) {
+    return NextResponse.json({ error: 'annee_manquante', champs: ['annee'] }, { status: 400 });
+  }
+  if (rangConcours && !RANGS.has(rangConcours)) {
+    // Jamais « redoublement » : le mot nomme un échec là où il s'agit le plus
+    // souvent d'un choix de présentation.
+    return NextResponse.json({ error: 'rang_inconnu', champs: ['rangConcours'] }, { status: 400 });
+  }
+  if (groupeTp && !GROUPES.has(groupeTp)) {
+    return NextResponse.json({ error: 'groupe_inconnu', champs: ['groupeTp'] }, { status: 400 });
+  }
+
+  try {
+    const base = baseSis();
+
+    const deja = await base.select({ id: personnes.id }).from(personnes).where(eq(personnes.email, email)).limit(1);
+
+    if (deja.length > 0) {
+      // Un doublon d'adresse se rend en erreur, **jamais fusionné en silence** :
+      // deux personnes derrière une même identité, personne ne le rattrape.
+      return NextResponse.json({ error: 'adresse_deja_prise', champs: ['email'] }, { status: 409 });
+    }
+
+    let classe: { id: string; annee: string; anneeDeCycle: number } | undefined;
+
+    if (inscrit) {
+      const trouvee = await base
+        .select({ id: classes.id, annee: classes.annee, anneeDeCycle: classes.anneeDeCycle })
+        .from(classes)
+        .where(eq(classes.id, classeId))
+        .limit(1);
+
+      if (trouvee.length === 0) {
+        return NextResponse.json({ error: 'classe_inconnue', champs: ['classeId'] }, { status: 400 });
+      }
+      classe = trouvee[0];
+    }
+
+    const id = crypto.randomUUID();
+
+    await base.transaction(async (tx) => {
+      await tx.insert(personnes).values({ id, email, prenom, nom, statut, mailSecondaire: texte(corps.mailSecondaire) || null });
+
+      if (classe) {
+        await tx.insert(inscriptions).values({
+          id: crypto.randomUUID(),
+          personneId: id,
+          classeId: classe.id,
+          annee,
+          // L'année de cycle vient de la classe : la saisir deux fois, c'est
+          // se donner deux vérités qui divergeront.
+          anneeDeCycle: classe.anneeDeCycle,
+          rangConcours,
+          groupeTp
+        });
+      }
+    });
+
+    await tracer({
+      sujet: garde.adresse,
+      role: garde.session.roles[0] ?? 'inconnu',
+      genre: 'ecriture',
+      objet: 'personne',
+      objetId: id,
+      detail: inscrit ? `inscription ${annee}` : 'sans inscription'
+    });
+
+    return NextResponse.json({ id, email }, { status: 201 });
+  } catch (error) {
+    logger.error('SIS : l’inscription a échoué', {
+      error: error instanceof Error ? error.message : 'inconnu'
+    });
+
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
   }
 }
