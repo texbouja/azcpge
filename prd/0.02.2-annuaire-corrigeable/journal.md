@@ -56,3 +56,13 @@ quotidienne du staff, et l'usage des champs (pas seulement leur lecture) est
 prévu plus tard. Conséquence : **aucun filtrage champ par champ à la lecture**
 — le chemin de lecture reste celui du RBAC d'écran, sans exception par
 attribut. L'écriture reste `inscriptions:ecrire` (superStaff, admin).
+
+**Réponses (19 sept.) — les quatre derniers arbitrages.** Plus rien d'ouvert :
+
+- divergence annoncée par un **témoin** sur la ligne, pas par un diff (éviter
+  un appel à l'annuaire par affichage) ;
+- **synchronisation en lot** sur sélection, sur le modèle de l'invitation ;
+- **adresse du centre verrouillée dès qu'un compte existe** (sinon fiche
+  orpheline) ; libre avant ;
+- **`profession_pere` et `profession_mere`**, deux définitions et non une —
+  séparer après la première saisie serait impraticable.

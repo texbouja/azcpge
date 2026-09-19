@@ -74,7 +74,8 @@ tout le monde. On distingue donc :
 | Date de naissance | élèves | date |
 | Moyenne du bac | élèves | nombre |
 | Adresse postale | élèves | texte |
-| Profession des parents | élèves | texte |
+| Profession du père | élèves | texte |
+| Profession de la mère | élèves | texte |
 
 La fenêtre d'édition ne montre donc pas les mêmes champs selon qui l'on
 modifie : un enseignant a un téléphone, pas une moyenne du bac. La portée est
@@ -110,8 +111,8 @@ comme pour le reste de l'inscription.
 6. **Le mot qui manquait** : `enseignant` entre dans le vocabulaire des
    statuts, et les 36 personnes concernées y passent.
 7. **Les champs du métier saisissables** (§ 1bis) : téléphone pour tous ;
-   date de naissance, moyenne du bac, adresse postale et profession des
-   parents pour les élèves. Saisis dans la même fenêtre, affichés dans
+   date de naissance, moyenne du bac, adresse postale et profession du père et
+   de la mère pour les élèves. Saisis dans la même fenêtre, affichés dans
    « Ma fiche » comme aujourd'hui.
 
 ## 3. Ce qu'on ne fait pas, et pourquoi
@@ -156,19 +157,19 @@ la ligne. C'est ici que le code apprend à nommer le rôle d'un groupe (§ 1).
 **Lot 6 — recette et clôture.** Vérifications par rôle sur le socle en ligne,
 épreuves d'attaque, téléphone, bascule, tag, publication, section d'état.
 
-## 5. Ce qui reste à trancher
+## 5. Ce qui a été tranché
 
-1. **La divergence avec l'annuaire, jusqu'où la dire ?** Un simple témoin sur
-   la ligne (« à synchroniser »), ou le détail de ce qui diffère ? Je propose
-   le témoin : le détail suppose d'interroger l'annuaire à chaque affichage.
-2. **Synchroniser en lot ?** Le même bouton pour quarante lignes cochées,
-   comme l'invitation le fait déjà. Je propose oui — c'est le geste de la
-   rentrée.
-3. **L'adresse du centre est-elle modifiable ?** Elle est l'identité de la
-   personne et le lien vers son compte. La changer après création d'un compte
-   laisse un compte orphelin. Je propose de la **verrouiller dès qu'un compte
-   existe**, et de la laisser libre avant.
-4. **La profession des parents : un champ ou deux ?** Je suis ta formulation —
-   un seul champ libre. S'il te faut le père et la mère séparément (pour
-   compter, pour trier), ce sont deux champs déclarés au lieu d'un, et c'est
-   plus facile à décider maintenant qu'après la première saisie.
+Rien ne reste ouvert ; les cinq points l'ont été le 19 sept.
+
+1. **La divergence avec l'annuaire se dit par un témoin** sur la ligne
+   (« à synchroniser »), pas par le détail de ce qui diffère — le détail
+   obligerait à interroger l'annuaire à chaque affichage.
+2. **Synchroniser marche en lot** : le même bouton pour quarante lignes
+   cochées, comme l'invitation le fait déjà. C'est le geste de la rentrée.
+3. **L'adresse du centre se verrouille dès qu'un compte existe.** Libre
+   avant. La changer après laisserait une fiche pointant vers une adresse que
+   l'annuaire ne connaît pas — un compte orphelin.
+4. **La profession des parents fait deux champs**, père et mère. Plus lourd à
+   saisir, mais on pourra trier et compter ; fusionner deux champs plus tard
+   est facile, séparer un champ déjà rempli ne l'est pas.
+5. **Le staff voit tous les champs** (§ 1bis).
