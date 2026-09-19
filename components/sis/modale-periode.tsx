@@ -78,7 +78,9 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
       heureDebut,
       heureFin,
       annee: periode?.annee ?? classes[0]?.annee,
-      classeIds: [...choisies],
+      // Un trimestre encadre tout le centre : ses classes ne se choisissent
+      // pas, elles sont toutes.
+      classeIds: type === "trimestre" ? classes.map((c) => c.id) : [...choisies],
     };
 
     try {
@@ -150,6 +152,13 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
             </label>
           </div>
 
+          {/* **Un trimestre vaut pour toutes les classes** : le demander
+              serait proposer un choix qui n'en est pas un. */}
+          {type === "trimestre" ? (
+            <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+              {t("trimestre_encadre")}
+            </p>
+          ) : (
           <fieldset className="space-y-1">
             <legend className="text-xs text-muted-foreground">{t("champ_classes_concernees")}</legend>
             <div className="flex flex-wrap gap-x-3 gap-y-1">
@@ -172,6 +181,7 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
               ))}
             </div>
           </fieldset>
+          )}
 
           {periode?.etat === "integree" && (
             <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">

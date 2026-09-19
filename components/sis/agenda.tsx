@@ -141,24 +141,37 @@ export function Agenda() {
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <span className="font-medium">{p.libelle}</span>
                   <span className="text-xs text-muted-foreground">{t(`periode_${p.type}`)}</span>
-                  <span
-                    className={cn(
-                      "ms-auto text-xs",
-                      p.etat === "integree" ? "text-primary font-medium" : "text-muted-foreground"
-                    )}
-                  >
-                    {t(`periode_etat_${p.etat}`)}
-                  </span>
+                  {/* Un trimestre n'a pas d'état à montrer : il n'a jamais
+                      qu'à encadrer. */}
+                  {p.type !== "trimestre" && (
+                    <span
+                      className={cn(
+                        "ms-auto text-xs",
+                        p.etat === "integree" ? "text-primary font-medium" : "text-muted-foreground"
+                      )}
+                    >
+                      {t(`periode_etat_${p.etat}`)}
+                    </span>
+                  )}
                 </div>
                 <div className="mt-1 text-sm text-muted-foreground tabular-nums">
                   {p.debutLe} → {p.finLe} · {p.heureDebut}–{p.heureFin}
                 </div>
-                {p.classes.length > 0 && (
-                  <div className="mt-1 text-xs text-muted-foreground">{p.classes.filter(Boolean).join(", ")}</div>
-                )}
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {p.type === "trimestre"
+                    ? t("toutes_les_classes")
+                    : p.classes.filter(Boolean).join(", ")}
+                </div>
 
                 {peutEcrire && (
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    {/* **Un trimestre découpe l'année, il n'y pose rien.** Il
+                        vaut pour toutes les classes et ne descend ni dans les
+                        emplois du temps ni dans les calendriers — l'intégrer
+                        produirait des milliers de séances vides. */}
+                    {p.type === "trimestre" ? (
+                      <span className="text-xs text-muted-foreground">{t("trimestre_encadre")}</span>
+                    ) : (
                     <button
                       onClick={() => integrer(p.id, p.etat !== "integree")}
                       disabled={enCours === p.id}
@@ -176,6 +189,7 @@ export function Agenda() {
                       )}
                       {p.etat === "integree" ? t("periode_retirer_des_edt") : t("periode_integrer")}
                     </button>
+                    )}
 
                     <button
                       onClick={() => setEdite({ periode: { ...p, classeIds: p.classeIds } })}

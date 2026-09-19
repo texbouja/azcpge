@@ -209,3 +209,26 @@ formulation ne revient pas.
 **Fausse alerte — « l'emploi du temps est vide ».** Sadik précise : il n'avait
 pas choisi de classe. Le comportement reste donc inchangé — une correction
 faite sur un malentendu aurait coûté un défaut de plus.
+
+**Réponse (19 sept.) — le trimestre encadre, il ne descend pas.** Sadik : « le
+trimestre a un statut particulier, il est valable pour toutes les classes et
+n'implique aucune action vers EDT ou Calendrier. Les autres oui, ils
+s'insèrent dans les deux. »
+
+La distinction tient à ce que les objets **sont** : des vacances, un concours
+blanc, un conseil *ont lieu* — ils occupent des heures. Un trimestre n'a pas
+lieu, il **encadre** ce qui a lieu. L'intégrer aurait posé quatre-vingt-dix
+jours de séances vides dans neuf classes, soit environ huit cents séances qui
+ne veulent rien dire.
+
+**Posé en base** (`periodes_trimestre_ne_descend_pas`, migration 0014) et pas
+seulement dans l'écran : un bouton masqué n'empêche pas la route, et cette
+règle n'est pas une commodité d'affichage. La route le dit aussi, parce qu'un
+refus muet ressemble à une panne. Éprouvé : le trimestre est refusé en nommant
+sa raison, une vacance de trois jours descend en 3 séances.
+
+Les sept types de cpgesis sont tous repris — `trimestre`, `vacance`,
+`concentration`, `conseil`, `atelier`, `devoir`, `concours` — bien que le
+centre n'ait employé que le premier. Le vocabulaire est celui que l'écran
+propose, non celui que l'usage a eu le temps de remplir : un agenda qui ne
+saurait pas dire « concours blanc » ne servirait à rien.

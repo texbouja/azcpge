@@ -130,6 +130,16 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
     const periode = await laPeriode(id);
     if (!periode) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
+    /**
+     * **Un trimestre ne descend pas.** Il n'a pas lieu, il encadre ce qui a
+     * lieu — et il vaut pour toutes les classes. L'intégrer poserait quatre
+     * vingt-dix jours de séances vides dans neuf classes. La base le refuse
+     * aussi ; ici on le dit, parce qu'un refus muet ressemble à une panne.
+     */
+    if (periode.type === 'trimestre' && integrer) {
+      return NextResponse.json({ error: 'trimestre_ne_descend_pas' }, { status: 400 });
+    }
+
     const base = baseSis();
     let posees = 0;
     let gardees = 0;
