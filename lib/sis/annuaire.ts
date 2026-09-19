@@ -54,13 +54,15 @@ export async function constaterComptes(
     if (!accountId) return carte;
 
     const reponses = await serverStalwartJmap(creds, [
-      ['x:Account/query', { accountId, filter: { type: 'individual' } }, 'q'],
+      ['x:Account/query', { accountId }, 'q'],
       [
         'x:Account/get',
         {
           accountId,
           '#ids': { resultOf: 'q', name: 'x:Account/query', path: '/ids' },
-          properties: ['name', 'roles', 'credentials']
+          // `@type` distingue une personne (`User`) d'une classe (`Group`) —
+          // il ne revient que si on le demande.
+          properties: ['@type', 'name', 'roles', 'credentials']
         },
         'g'
       ]
@@ -68,6 +70,7 @@ export async function constaterComptes(
 
     interface ComptesLus {
       list?: Array<{
+        '@type'?: string;
         name?: string;
         roles?: { '@type'?: string; roleIds?: Record<string, boolean> };
         credentials?: Record<string, unknown> | null;
@@ -78,6 +81,8 @@ export async function constaterComptes(
     const voulues = new Set(adresses.map((a) => a.trim().toLowerCase()));
 
     for (const compte of lus?.list ?? []) {
+      if (compte['@type'] !== 'User') continue;
+
       const nom = compte.name?.trim().toLowerCase();
       if (!nom) continue;
 

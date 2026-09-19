@@ -51,6 +51,14 @@ export class PousseeRefusee extends Error {
 
 interface Compte {
   id: string;
+  /**
+   * La **variante** de l'objet — `User` ou `Group`, tel que le schéma du
+   * serveur les publie (`describe Account` : « Variants: User, Group »). Ce
+   * n'est pas un champ ordinaire : il ne revient que si on le demande dans
+   * `properties`, et c'est le seul moyen de distinguer une personne d'une
+   * classe dans une même liste.
+   */
+  '@type'?: string;
   name?: string;
   description?: string | null;
   aliases?: string[] | null;
@@ -95,14 +103,14 @@ export async function pousserDansAnnuaire(
       {
         accountId,
         '#ids': { resultOf: 'q', name: 'x:Account/query', path: '/ids' },
-        properties: ['name', 'type', 'description', 'aliases', 'roles', 'memberGroupIds']
+        properties: ['@type', 'name', 'description', 'roles', 'memberGroupIds']
       },
       'g'
     ],
     ['x:Role/get', {}, 'r']
   ]);
 
-  const comptes = resultat<{ list?: Array<Compte & { type?: string }> }>(etat, 'x:Account/get')?.list ?? [];
+  const comptes = resultat<{ list?: Array<Compte> }>(etat, 'x:Account/get')?.list ?? [];
   const roles = resultat<{ list?: Array<{ id: string; description?: string | null }> }>(etat, 'x:Role/get')?.list ?? [];
 
   // `domainId` est un **identifiant**, pas le nom du domaine : « mpstar.ma »
@@ -122,7 +130,11 @@ export async function pousserDansAnnuaire(
     throw new PousseeRefusee(`Le rôle « ${cible.role} » n'existe pas dans l'annuaire.`, 'role_absent');
   }
 
-  const existant = comptes.find((c) => c.name?.trim().toLowerCase() === partieLocale);
+  // Une classe et une personne peuvent porter le même nom : on ne cherche la
+  // personne que parmi les `User`.
+  const existant = comptes.find(
+    (c) => c['@type'] === 'User' && c.name?.trim().toLowerCase() === partieLocale
+  );
 
   // La classe est un groupe. Les neuf classes du centre en sont déjà, et une
   // classe absente ne fait pas échouer la poussée : la personne existe, son
@@ -132,7 +144,7 @@ export async function pousserDansAnnuaire(
   if (cible.classe) {
     const cherche = cible.classe.trim().toLowerCase().replace(/\s+/g, '');
     groupeId = comptes.find(
-      (c) => c.type === 'group' && c.name?.trim().toLowerCase().replace(/\s+/g, '') === cherche
+      (c) => c['@type'] === 'Group' && c.name?.trim().toLowerCase().replace(/\s+/g, '') === cherche
     )?.id;
 
     if (!groupeId) reserves.push('groupe_absent');
@@ -158,8 +170,9 @@ export async function pousserDansAnnuaire(
             accountId,
             create: {
               nouveau: {
-                '@type': 'Account',
-                type: 'individual',
+                // La variante, et non le nom de l'objet : `Account` est refusé
+                // (`invalidPatch` — « Missing or invalid '@type' »).
+                '@type': 'User',
                 name: partieLocale,
                 domainId,
                 // Muet : inscrire n'est pas activer.

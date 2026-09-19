@@ -743,10 +743,26 @@ secondaire reste donc en base SIS, où elle sert à ce pour quoi elle existe —
 **porter l'invitation**. Le schéma le disait déjà ; le plan ne l'avait pas
 suivi.
 
-**Constat (T4.4) — deux formes apprises du serveur plutôt que devinées.** La
-première poussée a rendu `invalidPatch`. `describe Account` et la relecture
-d'un compte réel donnent la raison : `domainId` est un **identifiant**
-(`"b"`), pas le nom du domaine — il se résout par `x:Domain/query` ; et
-`memberGroupIds` est un **ensemble sérialisé en carte** (`{"b": true}`), comme
-les `roleIds`. La règle du 17 sept. se confirme : la forme exacte se constate
-en posant et relisant, jamais en supposant.
+**Constat (T4.4) — trois formes apprises du schéma que le serveur publie.**
+La poussée a rendu `invalidPatch` deux fois. `stalwart-cli describe Account`
+donne les trois réponses :
+
+- `domainId` est un **identifiant** (`"b"`), pas le nom du domaine — il se
+  résout par `x:Domain/query` ;
+- `memberGroupIds` est un **ensemble sérialisé en carte** (`{"b": true}`),
+  comme les `roleIds` ;
+- `Account` a deux **variantes**, `User` et `Group` : `@type` porte la
+  variante, pas le nom de l'objet. `"@type": "Account"` est refusé. Et la
+  variante **ne revient pas à la lecture** sans être demandée dans
+  `properties` — c'est pourtant le seul moyen de distinguer une personne d'une
+  classe dans une même liste (237 `User`, 9 `Group` sur l'instance).
+
+**Contradiction de méthode — j'ai deviné au lieu de lire.** Bloqué sur le
+`@type`, j'ai essayé quatre valeurs en boucle sur l'instance de production
+jusqu'à ce qu'une passe. Sadik a interrompu : *« La doc en priorité, c'est la
+règle. »* Elle est écrite dans AGENTS.md, et elle avait déjà servi le 17 sept.
+à corriger une page de doc hallucinée. Deux dégâts : un compte parasite laissé
+dans l'annuaire (détruit depuis), et surtout rien d'appris — la réponse était
+dans `describe Account`, que j'avais lancé mais en n'y cherchant que des noms
+de champs, sans lire son en-tête « Variants: User, Group ». **Lire la sortie
+entière d'un `describe`, pas les lignes qu'un `grep` rapporte.**
