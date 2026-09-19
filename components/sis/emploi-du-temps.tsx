@@ -6,6 +6,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
+import { enColonnes, minutesDeLHeure } from "@/lib/sis/edt-colonnes";
 
 /**
  * **L'emploi du temps — au format d'un calendrier.**
@@ -47,14 +48,22 @@ interface Classe {
 /** Les mesures du calendrier, reprises telles quelles pour que ça s'y confonde. */
 const HAUTEUR_HEURE = 60;
 
-const minutes = (mural: string) => Number(mural.slice(11, 13)) * 60 + Number(mural.slice(14, 16));
+const minutes = minutesDeLHeure;
 const jourDe = (mural: string) => mural.slice(0, 10);
 const heureDe = (mural: string) => mural.slice(11, 16);
 
+/** Le jour décalé, en arithmétique de calendrier pure — aucun instant. */
 function decale(iso: string, jours: number): string {
   const [a, m, j] = iso.split("-").map(Number);
   const d = new Date(Date.UTC(a, m - 1, j));
   d.setUTCDate(d.getUTCDate() + jours);
+  return d.toISOString().slice(0, 10);
+}
+
+function lundiDe(iso: string): string {
+  const [a, m, j] = iso.split("-").map(Number);
+  const d = new Date(Date.UTC(a, m - 1, j));
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
   return d.toISOString().slice(0, 10);
 }
 
@@ -66,15 +75,7 @@ function debutDuMois(iso: string): string {
 /** Le mois décalé, en gardant le quantième dans les bornes du mois visé. */
 function moisDecale(iso: string, mois: number): string {
   const [a, m] = iso.split("-").map(Number);
-  const d = new Date(Date.UTC(a, m - 1 + mois, 1));
-  return d.toISOString().slice(0, 10);
-}
-
-function lundiDe(iso: string): string {
-  const [a, m, j] = iso.split("-").map(Number);
-  const d = new Date(Date.UTC(a, m - 1, j));
-  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
-  return d.toISOString().slice(0, 10);
+  return new Date(Date.UTC(a, m - 1 + mois, 1)).toISOString().slice(0, 10);
 }
 
 export interface EmploiDuTempsProps {
@@ -307,18 +308,21 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
                     <div key={h} style={{ height: HAUTEUR_HEURE }} className="border-b border-border/60" />
                   ))}
 
-                  {seances
-                    .filter((s) => jourDe(s.debut) === j)
-                    .map((s) => {
+                  {enColonnes(seances.filter((s) => jourDe(s.debut) === j)).map(({ seance: s, colonne, colonnes }) => {
                       const haut = ((minutes(s.debut) - premiere * 60) / 60) * HAUTEUR_HEURE;
                       const hauteur = ((minutes(s.fin) - minutes(s.debut)) / 60) * HAUTEUR_HEURE;
 
                       return (
                         <article
                           key={s.id}
-                          style={{ top: haut, height: Math.max(hauteur, 22) }}
+                          style={{
+                            top: haut,
+                            height: Math.max(hauteur, 22),
+                            left: `calc(${(colonne / colonnes) * 100}% + 2px)`,
+                            width: `calc(${100 / colonnes}% - 4px)`
+                          }}
                           className={cn(
-                            "absolute inset-x-0.5 rounded-md border px-1.5 py-1 overflow-hidden text-xs",
+                            "absolute rounded-md border px-1.5 py-1 overflow-hidden text-xs",
                             s.appelFait ? "border-primary/40 bg-primary/10" : "border-border bg-muted/60"
                           )}
                           title={`${s.matiere ?? ""} ${heureDe(s.debut)}–${heureDe(s.fin)}${s.salle ? ` · ${s.salle}` : ""}`}
@@ -334,7 +338,7 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
                           )}
                         </article>
                       );
-                    })}
+                  })}
                 </div>
               ))}
             </div>

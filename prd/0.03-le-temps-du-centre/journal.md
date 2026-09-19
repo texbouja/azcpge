@@ -117,3 +117,39 @@ recopié sur chaque séance, il aurait fallu 669 écritures — ou un oubli.
 découpent (`slice`), elles ne se parsent pas : un seul `new Date(debut)` dans
 l'emploi du temps rendrait l'année dans le fuseau du navigateur. Même piège
 que celui du pilote au lot 2, à l'autre bout de la chaîne.
+
+**Réponses (19 sept.) — la forme de l'emploi du temps.** Sadik préfère la
+présentation d'origine : format calendrier, vues **jour, semaine et mois**.
+L'argument est juste — une liste ne montre pas un trou de deux heures le
+mardi, une grille le montre d'un coup d'œil. Et l'emploi du temps ne porte que
+le temps de travail, ce qui le distingue du calendrier personnel de chacun.
+
+**Chemin écarté — réutiliser `CalendarWeekView`.** Son type d'événement est
+pourtant sûr (`CalendarEvent.start` est une chaîne JSCalendar, sans décalage).
+Mais l'adapter demandait de fabriquer de faux événements JMAP — `calendarIds`,
+`isDraft`, `isOrigin`, participants — pour n'exercer que la grille, et de
+faire passer des heures murales par un type qui porte un fuseau. On reprend
+ses **mesures** (`HAUTEUR_HEURE = 60`) et son idiome, pas son type.
+
+**Décision — le mois liste, il ne positionne pas.** Une case de mois fait
+quelques dizaines de pixels : y placer une séance à l'heure la rendrait
+illisible. On y lit ce qu'il y a ; la semaine et le jour disent quand.
+
+**Contradiction (recette) — les séances simultanées se superposaient.** Une
+classe dédoublée en TP a deux séances à la même heure (G1 physique, G2 info) :
+empilées au même `inset-x`, leurs textes s'écrivaient l'un sur l'autre. Vu à
+la capture, pas au code. Corrigé par une mise en colonnes, et **extraite dans
+`lib/sis/edt-colonnes.ts`** : la première version vivait dans l'écran et son
+épreuve en éprouvait une copie — exactement le défaut qu'on reproche ailleurs.
+
+**Réponse — le staff écrit les emplois du temps.** « Sinon d'où viendraient
+les emplois du temps, certainement pas par dev. » L'argument tranche : une
+fonction que seule une migration sait remplir n'est pas une fonction, c'est
+une dette. D'où `POST /api/sis/regles`, qui engendre les séances, et
+`DELETE`, qui **ne détruit pas l'histoire** — une séance dont l'appel a été
+fait, ou qu'on a détachée, survit à sa règle et s'en détache.
+
+**Note de vocabulaire (Sadik, pour le besoin, non pour le code)** : l'emploi
+du temps porte ce qui est **récurrent par nature**, programmé une fois en
+début d'année ; l'agenda porte ce qui est **sans récurrence**, à n'importe
+quelle période. C'est ce qui justifie deux vues plutôt qu'une.
