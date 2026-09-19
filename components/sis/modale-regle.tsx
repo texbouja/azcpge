@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { ecrireLaRecurrence, lireLaRecurrence, type JourRrule } from "@/lib/sis/recurrence";
+import { NATURES_DE_SEANCE } from "@/lib/sis/natures";
 import { cn } from "@/lib/utils";
 
 /**
@@ -220,9 +221,10 @@ export function ModaleRegle({ classeId, annee, regle = null, onFerme, onPosee }:
             <label className="block space-y-1">
               <span className="text-xs text-muted-foreground">{t("champ_type_seance")}</span>
               <select value={type} onChange={(e) => setType(e.target.value)} className={champ("type")}>
-                {/* Le TD est une nature à part depuis le 19 sept. :
-                    « préparation » les tenait tous deux, à tort. */}
-                {["cours", "td", "tp", "preparation"].map((v) => (
+                {/* La liste vit dans `lib/sis/natures.ts`, une seule fois :
+                    le TD y est entré partout sauf dans la route qui pose, qui
+                    l'a refusé tant que le formulaire le proposait. */}
+                {NATURES_DE_SEANCE.map((v) => (
                   <option key={v} value={v}>{t(`type_${v}`)}</option>
                 ))}
               </select>

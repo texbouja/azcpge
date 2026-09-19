@@ -21,9 +21,9 @@ import { classes, matieres, reglesSeance, seances } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { engendrerLesOccurrences, RecurrenceIncomprise } from '@/lib/sis/recurrence';
+import { estUneNature } from '@/lib/sis/natures';
 import { logger } from '@/lib/logger';
 
-const TYPES = new Set(['cours', 'tp', 'preparation']);
 const GROUPES = new Set(['G1', 'G2']);
 
 export async function GET(request: NextRequest) {
@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
   if (manquants.length > 0) {
     return NextResponse.json({ error: 'champs_manquants', champs: manquants }, { status: 400 });
   }
-  if (!TYPES.has(type)) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
+  if (!estUneNature(type)) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
   if (groupeId && !GROUPES.has(groupeId)) {
     return NextResponse.json({ error: 'groupe_inconnu', champs: ['groupeId'] }, { status: 400 });
   }

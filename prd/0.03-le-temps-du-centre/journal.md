@@ -310,3 +310,15 @@ Le **TD** rejoint la nomenclature : `preparation` y tenait pour les deux, et
 Sadik corrige son propre arbitrage. **Rien à reclasser** — les 318 séances de
 préparation commencent toutes à 20 h, le créneau qu'il donne pour elle ; aucune
 n'était un TD déguisé.
+
+**Contradiction (20 sept.) — le TD était refusé par l'endroit qui le pose.**
+Trouvé en préparant l'épreuve du lot 6 : le formulaire propose le TD, la base
+l'accepte (`CHECK` de 0015), la correction l'accepte — et
+`POST /api/sis/regles` rend `type_inconnu`. On pouvait convertir une règle en
+TD, jamais en créer un.
+
+La liste vivait à quatre endroits ; le TD est entré dans trois. C'est le
+défaut ordinaire d'une règle écrite plusieurs fois : c'est l'endroit qu'on a
+oublié qui parle en dernier. Rassemblée dans `lib/sis/natures.ts`, et une
+épreuve lit le `CHECK` de la migration pour le confronter à la liste — une
+nature ajoutée d'un seul côté se dit désormais toute seule.

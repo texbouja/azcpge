@@ -21,9 +21,9 @@ import { classes, matieres, reglesSeance, seances } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { engendrerLesOccurrences, RecurrenceIncomprise } from '@/lib/sis/recurrence';
+import { estUneNature } from '@/lib/sis/natures';
 import { logger } from '@/lib/logger';
 
-const TYPES = new Set(['cours', 'td', 'tp', 'preparation']);
 const GROUPES = new Set(['G1', 'G2']);
 const texte = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
@@ -58,7 +58,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
 
     // **Tout se vérifie avant la moindre écriture.** C'est ce qui fait qu'un
     // refus ne coûte rien.
-    if (!TYPES.has(type)) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
+    if (!estUneNature(type)) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
     if (groupeId && !GROUPES.has(groupeId)) {
       return NextResponse.json({ error: 'groupe_inconnu', champs: ['groupeId'] }, { status: 400 });
     }
