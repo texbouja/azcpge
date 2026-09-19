@@ -151,8 +151,9 @@ Le pipeline est décrit dans le script ; sa forme :
 
 **Ce qui ne bouge jamais pendant une bascule :** les données, qui vivent dans
 des volumes nommés (`azcpge-settings`, `azcpge-admin`, `azcpge-admin-state`,
-`azcpge-telemetry`), et la base PostgreSQL. **Les secrets vivent tous dans `/opt/secrets`**, hors
-dépôt *et hors de l'arbre de travail* — un secret posé à côté du code finit
+`azcpge-telemetry`), et la base PostgreSQL. **Les secrets d'azcpge vivent tous dans `/opt/secrets`**, hors
+dépôt *et hors de l'arbre de travail* — et **ce dossier lui est réservé** :
+les projets voisins gardent les leurs chez eux et disparaîtront avec eux — un secret posé à côté du code finit
 par être copié avec lui : dans une image, une sauvegarde, un `git add -A`
 distrait. Le détail est dans le coffre ; l'essentiel :
 
