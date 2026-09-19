@@ -3628,6 +3628,9 @@
   },
   "sis": {
     "title": "SIS",
+    "theme_annuaire": "Directory",
+    "theme_moi": "Me",
+    "ouvrir_menu": "Open menu",
     "ecran_inscriptions": "Enrollments",
     "ecran_fiche": "My record",
     "ecran_import": "Import",

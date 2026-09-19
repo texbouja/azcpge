@@ -39,7 +39,8 @@ contraire (détail en `permissions-stalwart.md`, annexe) :
    personnes, classes, inscriptions, affectations, attributs métier, RBAC
    d'écran, traces, paramètres (fuseau du centre) ;
 3. le **module `sis`** dans le socle : route d'hôte, rail, squelette, et la
-   lecture des rôles depuis la session ;
+   lecture des rôles depuis la session — **au code visuel de Bulwark**
+   (§ 4bis), c'est-à-dire une barre latérale, pas une barre de menu ;
 4. l'**écran des Inscriptions** : créer/inscrire une personne, porter ses
    attributs, et **pousser dans l'annuaire par JMAP** — dans le geste, au nom
    de qui l'exécute — les champs natifs qui ont un sens (`description`,
@@ -172,6 +173,41 @@ Règles transverses :
   d'écran prend le plus large. Chez cpge, le cumul `admin`+`tutor` de
   `boujaida.sadik` avait été tranché en retrait — il est resté `tutor` ;
   l'exploitation passe par `sisadmin@`.
+
+## 4bis. Le code visuel — amendement du 19 sept.
+
+**Le cahier des charges veut que `sis` et `lms` reprennent le code visuel de
+Bulwark.** La première version du module ne s'y conformait pas : elle rangeait
+ses écrans dans une **barre de menu horizontale**, quand les modules dont
+l'usage est le plus proche du SIS — **Mail** et **Contacts** — portent le
+leur dans une **barre latérale**. Un module maison qui invente sa navigation
+se signale comme pièce rapportée, et c'est exactement ce qu'un fork ne doit
+pas produire.
+
+La convention à reprendre, telle que `components/layout/sidebar.tsx` et
+`components/contacts/contacts-sidebar.tsx` la tiennent :
+
+- une **barre latérale** à gauche du contenu, redimensionnable, repliée en
+  barre du bas sur téléphone comme les autres modules ;
+- les entrées **groupées par thème**, jamais en liste plate ;
+- **chaque thème porte un intitulé pliable** — un chevron, un libellé, l'état
+  mémorisé — rendu par le même motif que `SidebarSectionHeader` : chevron
+  `ChevronDown`/`ChevronRight`, libellé `text-sm font-semibold`, la section
+  repliée laissant un filet de séparation.
+
+**Les thèmes viennent de cpgesis**, qui les a déjà éprouvés
+(`apps/cpgesis/src/features/coquille/nomenclature.tsx`, `SECTIONS`) : *Ma
+scolarité*, *Mes classes*, *Le temps*, *Classes*, *Équipe*, *Le trimestre*,
+*Le centre*, *Moi*. Le périmètre 0.02 n'en active que deux — **L'annuaire**
+(Inscriptions, Import) et **Moi** (Ma fiche) — les autres venant avec les
+écrans du métier en 0.03. Reprendre le vocabulaire dès maintenant évite qu'il
+se rejoue deux fois.
+
+Et la règle que cpgesis attachait à sa nomenclature se reprend avec elle :
+**tout écran qu'un rôle peut servir apparaît dans la barre**, et un écran qui
+n'y entre pas n'entre pas non plus dans la base. *Cacher ne fait pas
+interdire* — le garde vérifie toujours derrière — mais rien ne s'y promet qui
+n'existe pas.
 
 ## 5. Les lots
 
@@ -390,7 +426,9 @@ donner `sysAccountQuery` à `staff` (lot 4) rendait la sonde aveugle.
 `app/(main)/[locale]/sis/[[...segments]]/page.tsx` + `components/sis/sis-app.tsx`
 (`linkSegments` pour les permaliens, modèle : `mail/`, `calendar/`). Écrans
 0.02 : **Inscriptions** (liste, vide pour l'instant), **Ma fiche** (soi),
-**Import** (superStaff). Rail : item `sis` gated par rôle ≠ `[]` **et**
+**Import** (superStaff), rangés dans une **barre latérale à thèmes pliables**
+(§ 4bis) — la première version les portait en barre horizontale, corrigée le
+19 sept. Rail : item `sis` gated par rôle ≠ `[]` **et**
 policy `sisEnabled` (`lib/admin/types.ts` `SettingsPolicy` + `CONFIG_ENV_MAP`
 + défauts ; modèle : `calendarEnabled`). i18n : namespace `sis` dans les 27
 `locales/<locale>/common.json`, gate `npm run test:translations`. Recette sur
@@ -587,7 +625,10 @@ de `mail.mpstar.ma` montrerait à `sisadmin@` s'il s'y rendait.
 
 ## 8. La descendance
 
-- **0.03 — le métier du SIS** : le temporel et les écrans (séances, règles
+- **0.03 — le métier du SIS** : ses écrans reprennent **le code visuel arrêté
+  en § 4bis** — barre latérale, thèmes pliables, vocabulaire de cpgesis — et
+  activent les thèmes que 0.02 laisse dormants (*Le temps*, *Classes*,
+  *Équipe*, *Le trimestre*). Au programme : le temporel et les écrans (séances, règles
   RRULE, périodes, agenda, EDT, appel, devoirs/notes, appréciations, conseil,
   notifications), la reprise des 3 567 séances, la portée complète
   (`sesClasses`/`sesMatieres`/`sesSeances`), le cahier de textes. **Le

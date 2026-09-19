@@ -3627,6 +3627,9 @@
   },
   "sis": {
     "title": "SIS",
+    "theme_annuaire": "L’annuaire",
+    "theme_moi": "Moi",
+    "ouvrir_menu": "Ouvrir le menu",
     "ecran_inscriptions": "Inscriptions",
     "ecran_fiche": "Ma fiche",
     "ecran_import": "Import",

@@ -637,3 +637,38 @@ du SIS — tient à la forme de l'amputation T1.2 : un retrait de liste, jamais
 un `disabledPermissions`. Un refus posé sur l'étalon aurait gagné à tout
 niveau et rendu la ré-activation impossible. Le « non » des élèves et le
 « oui » de la scolarité sont le même geste, vu des deux côtés.
+
+## 2026-09-19
+
+**Contradiction (T3.3) — le module inventait sa navigation.** Sadik relève que
+le cahier des charges veut que `sis` et `lms` reprennent **le code visuel de
+Bulwark**, et que le squelette ne s'y conformait pas : il rangeait ses écrans
+dans une barre de menu **horizontale**, quand les modules dont l'usage est le
+plus proche du SIS — Mail et Contacts — portent le leur dans une **barre
+latérale**. Un module maison qui invente sa navigation se signale comme pièce
+rapportée, ce qu'un fork ne doit pas produire. Amendement porté au plan
+(§ 4bis), et il vaut pour 0.03.
+
+**La convention reprise, et d'où elle vient.** Le motif est celui de
+`components/layout/sidebar.tsx` : chevron `ChevronDown`/`ChevronRight`,
+libellé `text-sm font-semibold`, sections pliables. Les **thèmes** viennent de
+cpgesis (`features/coquille/nomenclature.tsx`, `SECTIONS`), qui les a éprouvés
+à l'usage : *Ma scolarité*, *Mes classes*, *Le temps*, *Classes*, *Équipe*,
+*Le trimestre*, *Le centre*, *Moi*. Le périmètre 0.02 n'en active que deux —
+**L'annuaire** (Inscriptions, Import) et **Moi** (Ma fiche) ; les autres
+viennent avec les écrans du métier. C'est l'un des points où le plan autorise
+expressément à lire `/opt/cpge` (borne du 17 sept.).
+
+**Règle reprise avec les thèmes**, parce qu'elle corrigeait un défaut du
+projet précédent — *une page existait qu'aucun menu n'annonçait* : **tout
+écran qu'un rôle peut servir apparaît dans la barre**, et un thème dont aucun
+écran n'est permis ne se rend pas du tout. Cacher ne fait pas interdire — le
+RBAC d'écran vérifie derrière, action par action — mais rien ne s'y promet qui
+n'existe pas.
+
+**Chemin écarté — réécrire les 27 locales avec `json.dump`.** Deux fois : le
+diff faisait 98 000 lignes. Les fichiers de traduction sont en **CRLF**, et
+une réécriture Python les convertit en LF — chaque ligne change. L'insertion
+se fait donc par expression régulière, en lisant et écrivant avec
+`newline=''`. Résultat attendu : **81 lignes, trois par locale**. À retenir
+pour toute retouche de `locales/`.

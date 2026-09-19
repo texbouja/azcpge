@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
-import { GraduationCap, Users, UserRound, Upload, AlertTriangle, Loader2 } from "lucide-react";
+import { GraduationCap, AlertTriangle, Loader2, PanelLeft } from "lucide-react";
 import { NavigationRail } from "@/components/layout/navigation-rail";
+import { SisSidebar } from "@/components/sis/sis-sidebar";
+import { ECRANS, THEMES } from "@/components/sis/nomenclature";
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
 import { useSisStore } from "@/stores/sis-store";
 import { usePolicyStore } from "@/stores/policy-store";
@@ -22,14 +23,6 @@ import { cn } from "@/lib/utils";
  * module retombe sur le premier qui l'est.
  */
 
-const ECRANS = [
-  { id: "inscriptions", href: "/sis/inscriptions", icon: Users, vide: "inscriptions_vide" },
-  { id: "fiche", href: "/sis/fiche", icon: UserRound, vide: "fiche_vide" },
-  { id: "import", href: "/sis/import", icon: Upload, vide: "import_vide" }
-] as const;
-
-type EcranId = (typeof ECRANS)[number]["id"];
-
 export interface SisAppProps {
   /** Les segments du chemin après `/sis` — le permalien de l'écran demandé. */
   linkSegments?: string[];
@@ -40,6 +33,7 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
   const { session, erreur, enCours, charger } = useSisStore();
   const sisEnabled = usePolicyStore((s) => s.isFeatureEnabled("sisEnabled"));
   const isMobile = useIsMobile();
+  const [panneauOuvert, setPanneauOuvert] = useState(false);
   const isEmbedded = useIsEmbedded();
   const { isAuthenticated, checkAuth, isLoading: authLoading } = useAuthStore();
 
@@ -68,16 +62,26 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
 
   // Un écran se montre dès qu'une de ses actions est permise. La carte porte
   // le détail (écran → action → accès) : le module s'en sert pour ouvrir un
-  // écran, et le lot 4 s'en servira pour tenir un bouton d'écriture.
-  const visibles = useMemo(
-    () =>
-      ECRANS.filter((ecran) => Object.keys(session?.ecrans[ecran.id] ?? {}).length > 0),
+  // écran, et le garde d'écriture s'en sert pour tenir un bouton.
+  const permis = useCallback(
+    (id: string) => Object.keys(session?.ecrans[id] ?? {}).length > 0,
     [session]
   );
 
-  const demande = linkSegments[0] as EcranId | undefined;
+  const visibles = useMemo(() => ECRANS.filter((ecran) => permis(ecran.id)), [permis]);
+
+  // Un thème dont aucun écran n'est permis ne se rend pas : une section vide
+  // annoncerait une porte qui n'existe pas.
+  const themes = useMemo(
+    () =>
+      THEMES.map((theme) => ({ ...theme, ecrans: theme.ecrans.filter((e) => permis(e.id)) }))
+        .filter((theme) => theme.ecrans.length > 0),
+    [permis]
+  );
+
+  const demande = linkSegments[0];
   const actif = visibles.find((ecran) => ecran.id === demande) ?? visibles[0];
-  const IconeEcran = actif?.icon;
+  const IconeEcran = actif?.icone;
 
   if (!sisEnabled) {
     return (
@@ -133,8 +137,8 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
       )}
     >
       <AppTopBannerSlot />
-      <div className="flex flex-1 min-h-0 overflow-hidden">
-        {/* Rail — colonne sur bureau, barre du bas sur téléphone */}
+      <div className="flex flex-1 min-h-0 overflow-hidden relative">
+        {/* Rail des applications — colonne sur bureau, barre du bas sur téléphone */}
         {!isMobile && !isEmbedded && (
           <div
             className="w-14 bg-secondary flex flex-col flex-shrink-0"
@@ -144,36 +148,52 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
           </div>
         )}
 
-        <div className="flex flex-col flex-1 min-w-0 min-h-0">
-          <header className="border-b border-border px-4 py-3">
-            <div className="flex items-center gap-2 mb-2">
-              <GraduationCap className="w-5 h-5 text-primary flex-shrink-0" />
-              <h1 className="text-base font-semibold truncate">{t("title")}</h1>
-            </div>
-            <nav
-              aria-label={t("title")}
-              className="flex gap-1 overflow-x-auto -mx-1 px-1"
-            >
-              {visibles.map((ecran) => {
-                const Icone = ecran.icon;
-                return (
-                  <Link
-                    key={ecran.id}
-                    href={ecran.href}
-                    className={cn(
-                      "flex items-center gap-2 rounded-md px-3 py-1.5 text-sm whitespace-nowrap transition-colors",
-                      ecran.id === actif.id
-                        ? "bg-primary/10 text-primary font-medium"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                    )}
-                  >
-                    <Icone className="w-4 h-4 flex-shrink-0" />
-                    {t(`ecran_${ecran.id}`)}
-                  </Link>
-                );
-              })}
-            </nav>
+        {/* Barre latérale des écrans — le code visuel de Mail et Contacts :
+            en flux sur bureau, en panneau glissant sur écran étroit. */}
+        <div
+          className={cn(
+            "border-e border-border flex flex-col flex-shrink-0 bg-background",
+            isMobile
+              ? cn(
+                  "absolute inset-y-0 left-0 z-50 w-64 pt-[env(safe-area-inset-top)]",
+                  "transform transition-transform duration-300 ease-in-out",
+                  !panneauOuvert && "-translate-x-full"
+                )
+              : "w-56"
+          )}
+        >
+          <header className="border-b border-border px-3 py-3 flex items-center gap-2">
+            <GraduationCap className="w-5 h-5 text-primary flex-shrink-0" />
+            <h1 className="text-base font-semibold truncate">{t("title")}</h1>
           </header>
+          <SisSidebar
+            themes={themes}
+            ecranActif={actif.id}
+            onChoisir={isMobile ? () => setPanneauOuvert(false) : undefined}
+          />
+        </div>
+
+        {isMobile && panneauOuvert && (
+          <div
+            className="absolute inset-0 z-40 bg-black/40"
+            onClick={() => setPanneauOuvert(false)}
+            aria-hidden
+          />
+        )}
+
+        <div className="flex flex-col flex-1 min-w-0 min-h-0">
+          {isMobile && (
+            <header className="border-b border-border px-2 py-2 flex items-center gap-2">
+              <button
+                onClick={() => setPanneauOuvert(true)}
+                aria-label={t("ouvrir_menu")}
+                className="p-2 rounded-md hover:bg-muted text-muted-foreground"
+              >
+                <PanelLeft className="w-5 h-5" />
+              </button>
+              <span className="text-sm font-medium truncate">{t(`ecran_${actif.id}`)}</span>
+            </header>
+          )}
 
           <main className="flex-1 min-h-0 overflow-y-auto">
             <div className="max-w-3xl mx-auto px-4 py-10 text-center space-y-3">
