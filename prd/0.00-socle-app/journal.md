@@ -138,3 +138,17 @@ vérifiés en Basic sur `/jmap/session` (public : 200, TLS OK). Le plan prévu
 d'auth ; la migration des ~244 comptes restants est un chantier dédié qui
 attendra une consigne (fichier CSV, politique initiale, ou saisie au fil de
 l'eau).
+## 2026-09-19
+
+**Le sous-titre de la connexion devient un réglage.** Il affichait « Webmail »
+depuis les traductions (`login.title`) : un centre qui s'appelle autrement ne
+pouvait pas le dire, et rien dans l'interface d'administration ne l'atteignait.
+
+Nouveau réglage `loginSubtitle` (`LOGIN_SUBTITLE`), éditable dans l'onglet
+Branding, surchargeable par hôte comme les autres champs de marque. Vide, la
+traduction reprend la main — le comportement d'avant.
+
+`{centre}` y est remplacé par `loginCompanyName`. Écrire le nom de
+l'établissement une seconde fois donnerait deux endroits à corriger le jour où
+il change, et l'un des deux serait oublié. Le marqueur tolère espaces et casse :
+il se saisit à la main.

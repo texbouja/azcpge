@@ -4,6 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { GraduationCap, AlertTriangle, Loader2, PanelLeft } from "lucide-react";
 import { NavigationRail } from "@/components/layout/navigation-rail";
+import { SidebarAppsModal } from "@/components/layout/sidebar-apps-modal";
+import { InlineAppView } from "@/components/layout/inline-app-view";
+import { useSidebarApps } from "@/hooks/use-sidebar-apps";
+import { useEmailStore } from "@/stores/email-store";
 import { SisSidebar } from "@/components/sis/sis-sidebar";
 import { ECRANS, THEMES } from "@/components/sis/nomenclature";
 import { Inscriptions } from "@/components/sis/inscriptions";
@@ -37,8 +41,29 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
   const sisEnabled = usePolicyStore((s) => s.isFeatureEnabled("sisEnabled"));
   const isMobile = useIsMobile();
   const [panneauOuvert, setPanneauOuvert] = useState(false);
+
+  // **Le contrat du rail, en entier.** Un module qui monte `NavigationRail`
+  // sans lui n'a ni le « + » des applications, ni l'ouverture d'une
+  // application en place — et le manque ne se voit qu'à l'usage, module par
+  // module. Les modules de Bulwark le tiennent tous ; `sis` le tient aussi,
+  // parce qu'un module maison qui s'en dispense se signale comme pièce
+  // rapportée, et parce que la prochaine capacité du rail lui manquerait
+  // pareillement.
+  const {
+    showAppsModal,
+    inlineApp,
+    loadedApps,
+    handleManageApps,
+    handleInlineApp,
+    closeInlineApp,
+    closeAppsModal,
+  } = useSidebarApps();
   const isEmbedded = useIsEmbedded();
-  const { isAuthenticated, checkAuth, isLoading: authLoading } = useAuthStore();
+  const { isAuthenticated, checkAuth, isLoading: authLoading, logout } = useAuthStore();
+  // Le pied du rail montre le quota et l'état de la notification push : les
+  // taire dans `sis` ferait clignoter l'un des deux en changeant de module,
+  // ce qui se remarque plus qu'on ne le croit.
+  const { quota, isPushConnected } = useEmailStore();
 
   // Garde d'authentification, modèle des autres modules : une vérification
   // au montage, puis la redirection vers la connexion — jamais un état
@@ -147,7 +172,16 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
             className="w-14 bg-secondary flex flex-col flex-shrink-0"
             style={{ borderRight: "1px solid rgba(128, 128, 128, 0.3)" }}
           >
-            <NavigationRail collapsed />
+            <NavigationRail
+              collapsed
+              quota={quota}
+              isPushConnected={isPushConnected}
+              onLogout={logout}
+              onManageApps={handleManageApps}
+              onInlineApp={handleInlineApp}
+              onCloseInlineApp={closeInlineApp}
+              activeAppId={inlineApp?.id ?? null}
+            />
           </div>
         )}
 
@@ -185,7 +219,11 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
         )}
 
         <div className="flex flex-col flex-1 min-w-0 min-h-0">
-          {isMobile && (
+          {inlineApp && (
+            <InlineAppView apps={loadedApps} activeAppId={inlineApp.id} onClose={closeInlineApp} />
+          )}
+
+          {isMobile && !inlineApp && (
             <header className="border-b border-border px-2 py-2 flex items-center gap-2">
               <button
                 onClick={() => setPanneauOuvert(true)}
@@ -198,7 +236,7 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
             </header>
           )}
 
-          <main className="flex-1 min-h-0 overflow-y-auto">
+          <main className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
             {actif.id === "inscriptions" ? (
               <Inscriptions />
             ) : actif.id === "fiche" ? (
@@ -215,7 +253,17 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
         </div>
       </div>
 
-      {isMobile && !isEmbedded && <NavigationRail orientation="horizontal" />}
+      {isMobile && !isEmbedded && (
+        <NavigationRail
+          orientation="horizontal"
+          onManageApps={handleManageApps}
+          onInlineApp={handleInlineApp}
+          onCloseInlineApp={closeInlineApp}
+          activeAppId={inlineApp?.id ?? null}
+        />
+      )}
+
+      <SidebarAppsModal isOpen={showAppsModal} onClose={closeAppsModal} />
     </div>
   );
 }

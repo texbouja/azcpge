@@ -26,6 +26,7 @@ const IMAGE_FIELDS = [
 
 const TEXT_FIELDS = [
   { key: 'loginCompanyName', label: 'Company Name' },
+  { key: 'loginSubtitle', label: 'Login Subtitle ({centre} = Company Name)' },
   { key: 'loginImprintUrl', label: 'Imprint URL' },
   { key: 'loginPrivacyPolicyUrl', label: 'Privacy Policy URL' },
   { key: 'loginWebsiteUrl', label: 'Company Website URL' },

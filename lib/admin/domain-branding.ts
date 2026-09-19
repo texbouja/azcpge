@@ -24,6 +24,7 @@ export const BRANDING_OVERRIDE_KEYS = [
   'loginLogoLightUrl',
   'loginLogoDarkUrl',
   'loginCompanyName',
+  'loginSubtitle',
   'loginImprintUrl',
   'loginPrivacyPolicyUrl',
   'loginWebsiteUrl',
@@ -53,6 +54,7 @@ export interface DomainBrandingEntry {
   loginLogoLightUrl?: string;
   loginLogoDarkUrl?: string;
   loginCompanyName?: string;
+  loginSubtitle?: string;
   loginImprintUrl?: string;
   loginPrivacyPolicyUrl?: string;
   loginWebsiteUrl?: string;

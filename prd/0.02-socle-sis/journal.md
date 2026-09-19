@@ -914,3 +914,16 @@ route de poussée ne la connaissait pas. Pousser `bakal.najia` depuis l'écran
 l'aurait passée de `superStaff` à `eleve`. La correspondance vit désormais dans
 `parametres.fonctions`, lue par les deux chemins — et nommer quelqu'un ne
 demande plus de déploiement.
+
+**Contradiction (intégration) — `sis` montait le rail sans son contrat.**
+Symptôme relevé par Sadik : le « + » des applications disparaît en vue SIS.
+Cause : le module rendait `NavigationRail` en lui passant `collapsed` et rien
+d'autre, là où Contacts, Agenda et Fichiers passent huit props et montent
+trois pièces autour (`useSidebarApps`, `SidebarAppsModal`, `InlineAppView`).
+Manquaient donc aussi le quota, l'état push, la déconnexion et l'ouverture
+d'une application en place.
+
+Corrigé, et **verrouillé par une épreuve qui compare `sis` à un module
+d'amont** plutôt qu'à une liste écrite à la main : le jour où l'amont ajoute
+une prop, c'est elle qui le dira. C'était la crainte exacte de Sadik — un
+écart qui ne se voit qu'à l'usage, module par module.

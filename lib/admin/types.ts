@@ -212,6 +212,11 @@ export const CONFIG_ENV_MAP: Record<string, { envVar: string; fileEnvVar?: strin
   loginLogoLightUrl: { envVar: 'LOGIN_LOGO_LIGHT_URL', type: 'url', defaultValue: '/branding/Bulwark_Logo_Color.svg' },
   loginLogoDarkUrl: { envVar: 'LOGIN_LOGO_DARK_URL', type: 'url', defaultValue: '/branding/Bulwark_Logo_White.svg' },
   loginCompanyName: { envVar: 'LOGIN_COMPANY_NAME', type: 'string', defaultValue: '' },
+  // Le sous-titre de l'écran de connexion, sous le nom de l'application. Vide,
+  // la traduction s'applique comme avant. `{centre}` y est remplacé par le nom
+  // de l'établissement (`loginCompanyName`) : écrire le nom deux fois, c'est
+  // se donner deux endroits à corriger le jour où il change.
+  loginSubtitle: { envVar: 'LOGIN_SUBTITLE', type: 'string', defaultValue: '' },
   loginImprintUrl: { envVar: 'LOGIN_IMPRINT_URL', type: 'url', defaultValue: '' },
   loginPrivacyPolicyUrl: { envVar: 'LOGIN_PRIVACY_POLICY_URL', type: 'url', defaultValue: '' },
   loginWebsiteUrl: { envVar: 'LOGIN_WEBSITE_URL', type: 'url', defaultValue: '' },
