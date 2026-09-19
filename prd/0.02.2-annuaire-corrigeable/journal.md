@@ -31,3 +31,20 @@ l'exigence, au lot 2, que la trace nomme ancienne → nouvelle.
 **Aucune route d'écriture sur une personne existante.** `app/api/sis/personnes`
 expose `GET,POST` ; `[id]/compte` expose `POST`. Pas de `PATCH` : c'est la
 dette que ce chantier solde.
+
+**Contradiction (19 sept.) — les attributs métier sont à moitié câblés.**
+`attributs_definitions` porte trois lignes seedées en 0.02 (`telephone` texte,
+`adresse` texte, `moyenne_bac` nombre ; CHECK type ∈ `texte|nombre|date`), et
+`GET /api/sis/moi` les rend, `ma-fiche.tsx` les affiche. Mais **aucun chemin
+d'écriture** : ni `formulaire-personne.tsx` ni `POST /api/sis/personnes` ne
+mentionnent les attributs — `attributs_valeurs` est vide (0 ligne). Le plan de
+0.02 déclarait le mécanisme (§ 3) sans jamais lui donner d'entrée.
+
+**Manquent au schéma** : la **portée** (`tous|eleve`), qui n'existe pas —
+`attributs_definitions` n'a que `id, nom, libelle, type, cree_le` — et deux
+définitions (`date_naissance` type `date`, `profession_parents` type `texte`).
+Aucune migration de valeurs à prévoir, la table est vide.
+
+**Aucun de ces champs ne se pousse** : l'objet `Account` de Stalwart ne porte
+pas de champ libre (constat 0.02 § 1). Le partage annoncé en 0.02 § 3
+s'applique ici tel quel.
