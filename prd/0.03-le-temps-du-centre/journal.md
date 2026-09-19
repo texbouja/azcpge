@@ -278,3 +278,35 @@ jour* — et il est posé sur la semaine ouvrée. Poser sur la semaine dit ce qu
 le document dit ; poser sur un jour dirait plus que lui.
 
 L'un et l'autre se resserrent d'un geste depuis l'écran le jour où on saura.
+
+**Contradiction (20 sept.) — un refus détruisait la règle qu'il refusait.**
+Sadik, éprouvant le refus de certains créneaux, a vu une règle disparaître. La
+modale corrigeait en deux temps — `DELETE` puis `POST` — et quand la pose
+était refusée, le retrait avait déjà eu lieu. **Un refus ne doit jamais coûter
+quelque chose.**
+
+Corrigé par `PATCH /api/sis/regles/[id]`, qui vérifie tout — type, groupe,
+heures, classe, matière, récurrence, série non vide — **avant la moindre
+écriture**, puis remplace dans une seule transaction. Éprouvé en ligne : des
+heures inversées et une récurrence mensuelle sont refusées, et la règle est
+toujours là après chacune.
+
+**Contradiction — `seances_origine` empêchait de retirer une règle.** La
+contrainte posée en 0010 exigeait qu'une séance vienne toujours d'une règle ou
+d'une période, alors que le retrait **détache** celles qui ont servi. Le défaut
+était latent : il ne se montrait qu'en retirant une règle dont une séance
+portait un appel. Les journaux du socle l'ont nommé (`violates check
+constraint`). Corrigé en 0016 — une séance vient d'une règle, d'une période,
+**ou elle a été détachée**.
+
+**Réponses (20 sept.) — l'unité de séance et le TD.** L'unité est de **deux
+heures** : un élève peut être absent à 8 h et présent à 10 h, et une séance de
+quatre heures force une seule réponse là où le centre en constate deux. Huit
+règles héritées portaient 8 h – 12 h ; scindées en seize, 396 séances posées,
+et les deux séances historiques qui portaient un appel conservées telles
+quelles — leur date n'est pas redoublée.
+
+Le **TD** rejoint la nomenclature : `preparation` y tenait pour les deux, et
+Sadik corrige son propre arbitrage. **Rien à reclasser** — les 318 séances de
+préparation commencent toutes à 20 h, le créneau qu'il donne pour elle ; aucune
+n'était un TD déguisé.

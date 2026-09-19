@@ -1,0 +1,155 @@
+/**
+ * **Corriger une règle en un seul geste.**
+ *
+ * La première version corrigeait en deux temps — retirer, puis reposer — et
+ * c'était un piège : quand la pose est refusée (un créneau impossible, une
+ * récurrence incomprise), le retrait a déjà eu lieu et **la règle est perdue**.
+ * Sadik l'a rencontré en éprouvant justement les refus.
+ *
+ * Ici tout tient dans une transaction : on vérifie d'abord, on écrit ensuite,
+ * et un refus laisse la règle exactement où elle était. **Un refus ne doit
+ * jamais coûter quelque chose.**
+ *
+ * Les séances se refont, sauf celles qui ont servi — appel fait, ou reprise à
+ * la main. L'histoire l'emporte sur la cohérence : une grille qu'on corrige se
+ * voit, une absence effacée ne se voit pas.
+ */
+import { NextRequest, NextResponse } from 'next/server';
+import { and, eq, isNull } from 'drizzle-orm';
+import { baseSis } from '@/db/client';
+import { classes, matieres, reglesSeance, seances } from '@/db/schema';
+import { exigerEcran } from '@/lib/sis/garde';
+import { tracer } from '@/lib/sis/trace';
+import { engendrerLesOccurrences, RecurrenceIncomprise } from '@/lib/sis/recurrence';
+import { logger } from '@/lib/logger';
+
+const TYPES = new Set(['cours', 'td', 'tp', 'preparation']);
+const GROUPES = new Set(['G1', 'G2']);
+const texte = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+
+export async function PATCH(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
+  const verdict = await exigerEcran(request, 'edt', 'ecrire', 'ecriture');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { garde } = verdict;
+  const { id } = await contexte.params;
+  const c = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+
+  try {
+    const base = baseSis();
+    const [avant] = await base.select().from(reglesSeance).where(eq(reglesSeance.id, id)).limit(1);
+
+    // 404 et non 403 : le refus ne renseigne pas sur l'existence.
+    if (!avant) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+
+    const jourDe = (v: unknown) =>
+      v instanceof Date ? v.toISOString().slice(0, 10) : typeof v === 'string' ? v.slice(0, 10) : '';
+
+    const classeId = texte(c.classeId) || avant.classeId;
+    const matiereId = texte(c.matiereId) || avant.matiereId;
+    const type = texte(c.type) || avant.type;
+    const groupeId = c.groupeId === undefined ? avant.groupeId : texte(c.groupeId) || null;
+    const salle = c.salle === undefined ? avant.salle : texte(c.salle) || null;
+    const debutLe = texte(c.debutLe) || jourDe(avant.debutLe);
+    const heureDebut = texte(c.heureDebut) || avant.heureDebut;
+    const heureFin = texte(c.heureFin) || avant.heureFin;
+    const rrule = texte(c.rrule) || avant.rrule;
+    const exdates = c.exdates === undefined ? avant.exdates : texte(c.exdates) || null;
+
+    // **Tout se vérifie avant la moindre écriture.** C'est ce qui fait qu'un
+    // refus ne coûte rien.
+    if (!TYPES.has(type)) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
+    if (groupeId && !GROUPES.has(groupeId)) {
+      return NextResponse.json({ error: 'groupe_inconnu', champs: ['groupeId'] }, { status: 400 });
+    }
+    if (heureFin <= heureDebut) {
+      return NextResponse.json({ error: 'heures_inversees', champs: ['heureFin'] }, { status: 400 });
+    }
+
+    const [classe] = await base.select({ id: classes.id, nom: classes.nom }).from(classes).where(eq(classes.id, classeId)).limit(1);
+    if (!classe) return NextResponse.json({ error: 'classe_inconnue', champs: ['classeId'] }, { status: 400 });
+
+    const [matiere] = await base.select({ id: matieres.id, nom: matieres.nom }).from(matieres).where(eq(matieres.id, matiereId)).limit(1);
+    if (!matiere) return NextResponse.json({ error: 'matiere_inconnue', champs: ['matiereId'] }, { status: 400 });
+
+    let occurrences;
+
+    try {
+      occurrences = engendrerLesOccurrences({ debutLe, heureDebut, heureFin, rrule, exdates });
+    } catch (error) {
+      if (error instanceof RecurrenceIncomprise) {
+        return NextResponse.json({ error: 'recurrence_incomprise', champs: ['rrule'] }, { status: 400 });
+      }
+      throw error;
+    }
+
+    if (occurrences.length === 0) {
+      return NextResponse.json({ error: 'serie_vide', champs: ['rrule'] }, { status: 400 });
+    }
+
+    let gardees = 0;
+
+    await base.transaction(async (tx) => {
+      // Les séances qui ont servi se détachent et survivent ; leur date ne se
+      // redouble pas.
+      const survivantes = await tx
+        .select({ debut: seances.debut })
+        .from(seances)
+        .where(and(eq(seances.regleId, id), isNull(seances.appelLe)));
+
+      const aGarder = await tx
+        .select({ debut: seances.debut })
+        .from(seances)
+        .where(eq(seances.regleId, id));
+
+      const evitees = new Set(
+        aGarder.filter((s) => !survivantes.some((v) => v.debut === s.debut)).map((s) => s.debut.slice(0, 10))
+      );
+      gardees = evitees.size;
+
+      await tx.delete(seances).where(and(eq(seances.regleId, id), isNull(seances.appelLe), eq(seances.detachee, false)));
+      await tx.update(seances).set({ regleId: null, detachee: true }).where(eq(seances.regleId, id));
+
+      await tx
+        .update(reglesSeance)
+        .set({ classeId, matiereId, type, groupeId, salle, debutLe, heureDebut, heureFin, rrule, exdates })
+        .where(eq(reglesSeance.id, id));
+
+      const neuves = occurrences
+        .filter((o) => !evitees.has(o.debut.slice(0, 10)))
+        .map((o) => ({
+          id: crypto.randomUUID(),
+          type,
+          annee: avant.annee,
+          classeId,
+          groupeId,
+          matiereId,
+          debut: o.debut,
+          fin: o.fin,
+          salle,
+          regleId: id
+        }));
+
+      if (neuves.length > 0) await tx.insert(seances).values(neuves);
+    });
+
+    await tracer({
+      sujet: garde.adresse,
+      role: garde.session.roles[0] ?? 'inconnu',
+      genre: 'ecriture',
+      objet: 'regle',
+      objetId: id,
+      detail:
+        `${classe.nom} ${matiere.nom} ${heureDebut}–${heureFin} → ${occurrences.length} séance(s)` +
+        (gardees > 0 ? `, ${gardees} conservée(s)` : '')
+    });
+
+    return NextResponse.json({ id, seances: occurrences.length, conservees: gardees });
+  } catch (error) {
+    logger.error('SIS : la règle n’a pas pu se corriger', {
+      error: error instanceof Error ? error.message : 'inconnu'
+    });
+
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}

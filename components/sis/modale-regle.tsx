@@ -46,12 +46,22 @@ export interface RegleExistante {
   exdates: string | null;
 }
 
+/**
+ * Ce que la fenêtre rend quand elle a posé quelque chose : de quoi le défaire.
+ * La règle retirée porte son corps, pour qu'on puisse la reposer telle quelle.
+ */
+export interface GesteDeRegle {
+  quoi: "pose" | "retrait";
+  id: string | null;
+  corps: Record<string, unknown>;
+}
+
 export interface ModaleRegleProps {
   classeId: string;
   annee: string;
   regle?: RegleExistante | null;
   onFerme: () => void;
-  onPosee: () => void;
+  onPosee: (geste?: GesteDeRegle) => void;
 }
 
 export function ModaleRegle({ classeId, annee, regle = null, onFerme, onPosee }: ModaleRegleProps) {
@@ -104,41 +114,36 @@ export function ModaleRegle({ classeId, annee, regle = null, onFerme, onPosee }:
     setChampsFautifs([]);
 
     try {
-      // **Corriger une règle, c'est la refaire.** On retire l'ancienne — qui
-      // laisse derrière elle ce qui a déjà servi — et on pose la nouvelle.
-      // Une modification en place devrait décider séance par séance
-      // lesquelles bouger, et se tromperait un jour sur l'une d'elles.
-      if (regle) {
-        const suppression = await apiFetch(`/api/sis/regles?id=${regle.id}`, {
-          method: "DELETE",
-          headers: getActiveAccountSlotHeaders(),
-        });
-        if (!suppression.ok) {
-          setErreur("indisponible");
-          return;
-        }
-      }
+      const aPoser = {
+        annee,
+        classeId,
+        matiereId,
+        type,
+        groupeId: groupeId || undefined,
+        salle: salle || undefined,
+        debutLe,
+        heureDebut,
+        heureFin,
+        rrule: ecrireLaRecurrence(jour, jusquAu),
+        exdates: regle?.exdates ?? undefined,
+      };
 
-      const r = await apiFetch("/api/sis/regles", {
-        method: "POST",
+      /**
+       * **Un seul geste, refus compris.** La première version retirait puis
+       * reposait : quand la pose était refusée — un créneau impossible, une
+       * récurrence incomprise — le retrait avait déjà eu lieu et **la règle
+       * était perdue**. Le serveur vérifie désormais tout avant d'écrire, et
+       * un refus laisse la règle exactement où elle était.
+       */
+      const r = await apiFetch(regle ? `/api/sis/regles/${regle.id}` : "/api/sis/regles", {
+        method: regle ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({
-          annee,
-          classeId,
-          matiereId,
-          type,
-          groupeId: groupeId || undefined,
-          salle: salle || undefined,
-          debutLe,
-          heureDebut,
-          heureFin,
-          rrule: ecrireLaRecurrence(jour, jusquAu),
-          exdates: regle?.exdates ?? undefined,
-        }),
+        body: JSON.stringify(aPoser),
       });
 
       if (r.ok) {
-        onPosee();
+        const { id } = (await r.json()) as { id: string };
+        onPosee({ quoi: "pose", id, corps: aPoser });
         return;
       }
 
@@ -161,8 +166,28 @@ export function ModaleRegle({ classeId, annee, regle = null, onFerme, onPosee }:
         method: "DELETE",
         headers: getActiveAccountSlotHeaders(),
       });
-      if (r.ok) onPosee();
-      else setErreur("indisponible");
+
+      if (r.ok) {
+        // Défaire un retrait, c'est reposer la règle : son corps voyage avec
+        // le geste, parce que la base n'a pas de mémoire des morts.
+        onPosee({
+          quoi: "retrait",
+          id: null,
+          corps: {
+            annee: regle.annee,
+            classeId: regle.classeId,
+            matiereId: regle.matiereId,
+            type: regle.type,
+            groupeId: regle.groupeId ?? undefined,
+            salle: regle.salle ?? undefined,
+            debutLe: regle.debutLe,
+            heureDebut: regle.heureDebut,
+            heureFin: regle.heureFin,
+            rrule: regle.rrule,
+            exdates: regle.exdates ?? undefined,
+          },
+        });
+      } else setErreur("indisponible");
     } catch {
       setErreur("indisponible");
     } finally {
@@ -195,7 +220,9 @@ export function ModaleRegle({ classeId, annee, regle = null, onFerme, onPosee }:
             <label className="block space-y-1">
               <span className="text-xs text-muted-foreground">{t("champ_type_seance")}</span>
               <select value={type} onChange={(e) => setType(e.target.value)} className={champ("type")}>
-                {["cours", "tp", "preparation"].map((v) => (
+                {/* Le TD est une nature à part depuis le 19 sept. :
+                    « préparation » les tenait tous deux, à tort. */}
+                {["cours", "td", "tp", "preparation"].map((v) => (
                   <option key={v} value={v}>{t(`type_${v}`)}</option>
                 ))}
               </select>

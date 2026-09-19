@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarDays, ChevronLeft, ChevronRight, Loader2, Plus } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Loader2, Plus, Redo2, Undo2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { enColonnes, minutesDeLHeure } from "@/lib/sis/edt-colonnes";
-import { ModaleRegle, type RegleExistante } from "@/components/sis/modale-regle";
+import { ModaleRegle, type GesteDeRegle, type RegleExistante } from "@/components/sis/modale-regle";
 
 /**
  * **L'emploi du temps — au format d'un calendrier.**
@@ -53,6 +53,15 @@ const HAUTEUR_HEURE = 60;
 
 const minutes = minutesDeLHeure;
 const jourDe = (mural: string) => mural.slice(0, 10);
+
+/** Les jours, du lundi au dimanche — l'ordre de la semaine du centre. */
+const JOURS = ["jour_lundi", "jour_mardi", "jour_mercredi", "jour_jeudi", "jour_vendredi", "jour_samedi", "jour_dimanche"];
+
+/** Le rang d'un jour dans la semaine, lundi valant zéro. Arithmétique pure. */
+function rangDuJour(iso: string): number {
+  const [a, m, j] = iso.split("-").map(Number);
+  return (new Date(Date.UTC(a, m - 1, j)).getUTCDay() + 6) % 7;
+}
 const heureDe = (mural: string) => mural.slice(11, 16);
 
 /** Le jour décalé, en arithmétique de calendrier pure — aucun instant. */
@@ -81,6 +90,15 @@ function moisDecale(iso: string, mois: number): string {
   return new Date(Date.UTC(a, m - 1 + mois, 1)).toISOString().slice(0, 10);
 }
 
+/**
+ * Un geste défaisable : ce qu'il a produit, et de quoi le refaire.
+ *
+ * Une règle retirée puis reposée **change d'identifiant** — la base n'a pas de
+ * mémoire des morts. L'annulation rétablit donc la règle, pas son identité :
+ * c'est ce que l'utilisateur voit, et c'est ce qui compte pour lui.
+ */
+type Geste = GesteDeRegle;
+
 export interface EmploiDuTempsProps {
   classeId: string | null;
   titre: string;
@@ -100,6 +118,21 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
   // `null` = poser une règle neuve ; une règle = la corriger.
   const [edite, setEdite] = useState<{ regle: RegleExistante | null } | null>(null);
   const [rechargement, setRechargement] = useState(0);
+  /**
+   * **L'histoire des gestes, pour pouvoir les défaire.**
+   *
+   * Poser une règle n'est pas un geste rapide — une fausse manœuvre coûte
+   * plusieurs minutes de ressaisie, et décourage d'essayer. Chaque geste est
+   * donc enregistré avec **son inverse** : poser se défait en retirant,
+   * retirer se défait en reposant.
+   *
+   * L'histoire vit dans l'onglet et ne survit pas à sa fermeture. C'est
+   * assumé : elle sert à rattraper une maladresse dans la minute qui suit,
+   * pas à remonter le temps d'une scolarité. Ce qui doit survivre est dans
+   * les traces.
+   */
+  const [pile, setPile] = useState<{ faites: Geste[]; defaites: Geste[] }>({ faites: [], defaites: [] });
+  const [enCoursHistoire, setEnCoursHistoire] = useState(false);
 
   const cible = classeId ?? classeVue;
   // La grille d'un mois déborde sur ses voisins : elle commence au lundi qui
@@ -181,6 +214,84 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
     })();
   }, [cible, peutEcrire, rechargement]);
 
+  /** Pose une règle et rend son identifiant, ou `null` si le serveur refuse. */
+  const poser = useCallback(async (corps: Record<string, unknown>): Promise<string | null> => {
+    const r = await apiFetch("/api/sis/regles", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+      body: JSON.stringify(corps),
+    });
+    if (!r.ok) return null;
+    const c = (await r.json()) as { id: string };
+    return c.id;
+  }, []);
+
+  const retirer = useCallback(async (id: string): Promise<boolean> => {
+    const r = await apiFetch(`/api/sis/regles?id=${id}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() });
+    return r.ok;
+  }, []);
+
+  /** Défait le dernier geste, et le range dans ce qui pourra se refaire. */
+  const annuler = useCallback(async () => {
+    const geste = pile.faites[pile.faites.length - 1];
+    if (!geste) return;
+
+    setEnCoursHistoire(true);
+
+    try {
+      // L'inverse d'une pose est un retrait, et réciproquement.
+      const inverse: Geste =
+        geste.quoi === "pose"
+          ? { quoi: "retrait", id: null, corps: geste.corps }
+          : { quoi: "pose", id: null, corps: geste.corps };
+
+      if (geste.quoi === "pose") {
+        if (!geste.id || !(await retirer(geste.id))) return;
+      } else {
+        const id = await poser(geste.corps);
+        if (!id) return;
+        inverse.id = id;
+      }
+
+      setPile((p) => ({ faites: p.faites.slice(0, -1), defaites: [...p.defaites, inverse] }));
+      setRechargement((n) => n + 1);
+    } finally {
+      setEnCoursHistoire(false);
+    }
+  }, [pile, poser, retirer]);
+
+  const retablir = useCallback(async () => {
+    const geste = pile.defaites[pile.defaites.length - 1];
+    if (!geste) return;
+
+    setEnCoursHistoire(true);
+
+    try {
+      const inverse: Geste =
+        geste.quoi === "pose"
+          ? { quoi: "pose", id: null, corps: geste.corps }
+          : { quoi: "retrait", id: null, corps: geste.corps };
+
+      if (geste.quoi === "pose") {
+        const id = await poser(geste.corps);
+        if (!id) return;
+        inverse.id = id;
+      } else {
+        if (!geste.id || !(await retirer(geste.id))) return;
+      }
+
+      setPile((p) => ({ faites: [...p.faites, inverse], defaites: p.defaites.slice(0, -1) }));
+      setRechargement((n) => n + 1);
+    } finally {
+      setEnCoursHistoire(false);
+    }
+  }, [pile, poser, retirer]);
+
+  /** Changer de classe vide l'histoire : on ne défait pas ailleurs. */
+  useEffect(() => {
+    setPile({ faites: [], defaites: [] });
+  }, [cible]);
+
   const jours = useMemo(
     () => (vue === "jour" ? [ancre] : [...Array(7)].map((_, i) => decale(lundiDe(ancre), i))),
     [vue, ancre]
@@ -208,66 +319,98 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
-        <h2 className="text-base font-semibold me-auto">
-          <span className="hidden sm:inline">{classeId ? titre : t("ecran_edt")}</span>
-          {seances && <span className="text-sm font-normal text-muted-foreground sm:ms-2">{seances.length}</span>}
-        </h2>
+      {/* **L'écran dit déjà ce qu'il est** : un titre « Emploi du temps »
+          au-dessus d'une grille d'emploi du temps ne renseigne personne. Sa
+          place va au choix de la classe, qui est la vraie question.
 
-        {!classeId && classes.length > 0 && (
+          Sur écran étroit, la classe tient sa ligne et le reste passe
+          dessous — trois groupes de boutons sur 375 px ne tiennent pas. */}
+      <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
+        {!classeId && classes.length > 0 ? (
           <select
             value={classeVue}
             onChange={(e) => setClasseVue(e.target.value)}
             aria-label={t("champ_classe")}
-            className="rounded-md border border-border bg-background px-2 py-2 text-sm"
+            className="w-full sm:w-auto rounded-md border border-border bg-background px-2 py-2 text-sm"
           >
             <option value="">{t("edt_mes_seances")}</option>
             {classes.map((c) => (
               <option key={c.id} value={c.id}>{c.nom}</option>
             ))}
           </select>
+        ) : (
+          <span className="text-base font-semibold">{titre}</span>
         )}
 
-        {peutEcrire && cible && (
-          <button
-            onClick={() => setEdite({ regle: null })}
-            className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
-          >
-            <Plus className="w-4 h-4" />
-            {t("regle_poser")}
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:ms-auto">
 
-        <div className="inline-flex rounded-md border border-border overflow-hidden">
-          {(["jour", "semaine", "mois"] as const).map((v) => (
+          <div className="flex items-center gap-1">
             <button
-              key={v}
-              onClick={() => setVue(v)}
-              className={cn("px-3 py-2 text-sm", vue === v ? "bg-primary/10 text-primary font-medium" : "hover:bg-muted")}
+              onClick={() => setAncre((a) => (vue === "mois" ? moisDecale(a, -1) : decale(a, vue === "jour" ? -1 : -7)))}
+              aria-label={t("semaine_precedente")}
+              className="rounded-md border border-border p-2 hover:bg-muted"
             >
-              {t(`vue_${v}`)}
+              <ChevronLeft className="w-4 h-4" />
             </button>
-          ))}
-        </div>
+            <span className="px-1 text-sm tabular-nums">
+              {vue === "mois" ? ancre.slice(0, 7) : vue === "jour" ? ancre : du}
+            </span>
+            <button
+              onClick={() => setAncre((a) => (vue === "mois" ? moisDecale(a, 1) : decale(a, vue === "jour" ? 1 : 7)))}
+              aria-label={t("semaine_suivante")}
+              className="rounded-md border border-border p-2 hover:bg-muted"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
 
-        <div className="flex items-center gap-1">
-          <button
-            onClick={() => setAncre((a) => (vue === "mois" ? moisDecale(a, -1) : decale(a, vue === "jour" ? -1 : -7)))}
-            aria-label={t("semaine_precedente")}
-            className="rounded-md border border-border p-2 hover:bg-muted"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <span className="px-1 text-sm tabular-nums">
-            {vue === "mois" ? ancre.slice(0, 7) : vue === "jour" ? ancre : du}
-          </span>
-          <button
-            onClick={() => setAncre((a) => (vue === "mois" ? moisDecale(a, 1) : decale(a, vue === "jour" ? 1 : 7)))}
-            aria-label={t("semaine_suivante")}
-            className="rounded-md border border-border p-2 hover:bg-muted"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
+          <div className="inline-flex rounded-md border border-border overflow-hidden">
+            {(["jour", "semaine", "mois"] as const).map((v) => (
+              <button
+                key={v}
+                onClick={() => setVue(v)}
+                className={cn("px-3 py-2 text-sm", vue === v ? "bg-primary/10 text-primary font-medium" : "hover:bg-muted")}
+              >
+                {t(`vue_${v}`)}
+              </button>
+            ))}
+          </div>
+
+          {peutEcrire && cible && (
+            <button
+              onClick={() => setEdite({ regle: null })}
+              className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
+            >
+              <Plus className="w-4 h-4" />
+              {t("ajouter")}
+            </button>
+          )}
+
+          {/* **Annuler et rétablir, tout à droite.** Poser une séance n'est pas
+              un geste rapide : une fausse manœuvre qu'on ne peut pas défaire
+              coûte plusieurs minutes de ressaisie, et décourage d'essayer. */}
+          {peutEcrire && cible && (
+            <div className="flex items-center gap-1 ms-auto sm:ms-0">
+              <button
+                onClick={annuler}
+                disabled={pile.faites.length === 0 || enCoursHistoire}
+                title={t("annuler_action")}
+                aria-label={t("annuler_action")}
+                className="rounded-md border border-border p-2 hover:bg-muted disabled:opacity-40"
+              >
+                <Undo2 className="w-4 h-4" />
+              </button>
+              <button
+                onClick={retablir}
+                disabled={pile.defaites.length === 0 || enCoursHistoire}
+                title={t("retablir_action")}
+                aria-label={t("retablir_action")}
+                className="rounded-md border border-border p-2 hover:bg-muted disabled:opacity-40"
+              >
+                <Redo2 className="w-4 h-4" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -331,9 +474,12 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
             {/* L'en-tête des jours, collant : on garde ses repères en défilant. */}
             <div className="flex sticky top-0 z-10 bg-background border-b border-border">
               <div className="w-14 flex-shrink-0" />
+              {/* **Le nom du jour, et sa date.** Une colonne « 09-16 » oblige
+                  à compter sur ses doigts pour savoir si c'est un mercredi. */}
               {jours.map((j) => (
-                <div key={j} className="flex-1 px-1 py-1.5 text-center text-xs font-medium tabular-nums">
-                  {j.slice(5)}
+                <div key={j} className="flex-1 px-1 py-1.5 text-center">
+                  <div className="text-xs font-medium">{t(JOURS[rangDuJour(j)])}</div>
+                  <div className="text-[11px] text-muted-foreground tabular-nums">{j.slice(8)}/{j.slice(5, 7)}</div>
                 </div>
               ))}
             </div>
@@ -412,8 +558,11 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
           annee={seances?.[0]?.debut.slice(0, 4) ? anneeScolaire(du) : anneeScolaire(du)}
           regle={edite.regle}
           onFerme={() => setEdite(null)}
-          onPosee={() => {
+          onPosee={(geste) => {
             setEdite(null);
+            // Un geste neuf efface ce qui pouvait se refaire : on ne rejoue
+            // pas un futur qu'on vient de réécrire.
+            if (geste) setPile((p) => ({ faites: [...p.faites, geste], defaites: [] }));
             setRechargement((n) => n + 1);
           }}
         />
