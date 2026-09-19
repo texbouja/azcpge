@@ -889,3 +889,28 @@ Les prénoms composés et les noms en deux mots sont la moitié du centre.
 Corrigé, et l'épreuve qui affirmait le tiret est refaite — elle tenait la
 mauvaise règle. **La règle se constate sur les comptes existants ; elle ne se
 choisit pas.**
+
+**Réponse (19 sept.) — activations, création, suppression.** Sadik tranche les
+deux Questions et en ajoute une charge :
+
+- `bakal.najia` (superStaff) et `idbarka.achraf` (staff) : activés, mot de
+  passe réinitialisé et envoyé sur leur adresse personnelle ;
+- `elhaddad.rim` et `essekhyry.meryem` restent **inactives, sans changement** —
+  elles n'ont pas de fiche, donc ni rôle ni credential ;
+- le compte `temoin` (héritage, muet, sans fiche) est **supprimé** ;
+- **MOUHTAJ Hamza** créé, poussé, activé — `superStaff`.
+
+**Règle ajoutée — `NOM` en capitales, `Prénom` capitalisé** (première lettre de
+chaque prénom, et elle seule ; le tiret ne sépare pas deux prénoms). Tenue aux
+trois points d'écriture : route d'inscription, lecteur d'import, description
+poussée dans l'annuaire. Existant conformé : 229 personnes, 25 lignes touchées,
+**aucune adresse déplacée** — l'adresse se forme en minuscules sans
+ponctuation, elle ignore la casse. C'est ce qui rendait la conformation sûre.
+
+**Contradiction évitée — la poussée rétrogradait les fonctions.** Le rôle se
+déduit du métier (affectations → `tutor`), mais rien dans le métier ne dit
+qu'on dirige : la correspondance vivait en dur dans `basculer-roles.mjs`, et la
+route de poussée ne la connaissait pas. Pousser `bakal.najia` depuis l'écran
+l'aurait passée de `superStaff` à `eleve`. La correspondance vit désormais dans
+`parametres.fonctions`, lue par les deux chemins — et nommer quelqu'un ne
+demande plus de déploiement.
