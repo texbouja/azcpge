@@ -128,3 +128,21 @@ témoin sur les 230 lignes à la fois. `constaterComptes` demande désormais
 d'option `default` : une clé absente jette. Les comptes rendus d'invitation
 reprennent la famille `invitation_resultat_*` déjà seedée plutôt que
 d'inventer `invitation_echec_*`.
+
+**Contradiction (lot 6) — la cause réelle de la plainte d'ouverture.** « L'écran
+des inscriptions sous superStaff est en lecture seule » avait **deux** causes,
+pas une. L'absence de `PATCH` en était la moitié ; l'autre est que
+`GET /api/sis/personnes` calculait `peutEcrire` depuis `verdict.garde.acces` —
+l'accès de l'action qui a ouvert la porte (`consulter`), et non de `ecrire`.
+Pour `superStaff`, `inscriptions/consulter` vaut `lecture` : l'écran se croyait
+en lecture seule alors que les routes acceptaient ses écritures. Invisible pour
+`admin`, dont `consulter` vaut `ecriture`. Corrigé par
+`peutEcrire(ecrans, 'inscriptions', 'ecrire')`, sous épreuve.
+
+**Contradiction (lot 6) — trois « candidats » ne sont pas des enseignants.**
+La reprise par affectations conforme 33 des 36, pas 36 : `bakal.najia`,
+`idbarka.achraf` et `mouhtaj.hamza` n'ont aucune affectation — ils
+administrent, ils n'enseignent pas. Le vocabulaire n'a pas plus de mot pour eux
+qu'il n'en avait pour les professeurs, et ils tombent donc dans la grille des
+Candidats comme s'ils attendaient une classe. Laissés en `candidat`,
+**Question posée à Sadik** : faut-il un statut pour l'administration ?

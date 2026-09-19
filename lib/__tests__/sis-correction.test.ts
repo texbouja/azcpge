@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { adresseVerrouillee, detailDeLaTrace, statutDeduit } from '@/lib/sis/correction';
 import { natureDuStatut, pourNature, valeurFautive, type Definition } from '@/lib/sis/attributs';
+import { accesA, peutEcrire } from '@/lib/sis/rbac';
 
 // Les règles de la correction d'une fiche. Chacune protège d'une
 // contradiction qu'on ne rattraperait pas après coup.
@@ -107,5 +108,25 @@ describe('une valeur tient dans le type déclaré, ou elle est refusée', () => 
   it('un téléphone se stocke tel qu’il s’écrit', () => {
     expect(valeurFautive(texte, '06 12 34 56 78')).toBe(false);
     expect(valeurFautive(texte, '+212 6 12 34 56 78')).toBe(false);
+  });
+});
+
+describe('le droit d’écrire est celui de l’action d’écriture', () => {
+  // La plainte d'origine du chantier : « l'écran des inscriptions sous
+  // superStaff est en lecture seule ». La route acceptait pourtant ses
+  // écritures — c'est l'écran qui se trompait de question.
+  const ecrans = {
+    inscriptions: { consulter: 'lecture' as const, ecrire: 'ecriture' as const },
+    fiche: { consulter: 'lecture' as const },
+  };
+
+  it('un superStaff écrit, bien que sa consultation ne soit qu’en lecture', () => {
+    expect(peutEcrire(ecrans, 'inscriptions', 'ecrire')).toBe(true);
+    // Le piège : c'est cette valeur-là que l'écran lisait.
+    expect(accesA(ecrans, 'inscriptions', 'consulter')).toBe('lecture');
+  });
+
+  it('un staff, qui n’a pas l’action, n’écrit pas', () => {
+    expect(peutEcrire({ inscriptions: { consulter: 'lecture' } }, 'inscriptions', 'ecrire')).toBe(false);
   });
 });

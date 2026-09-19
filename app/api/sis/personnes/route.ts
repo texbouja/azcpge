@@ -3,6 +3,7 @@ import { and, eq, ilike, ne, or, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { personnes, inscriptions, classes, attributsValeurs } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
+import { peutEcrire } from '@/lib/sis/rbac';
 import { tracer } from '@/lib/sis/trace';
 import { normaliserNom, normaliserPrenom } from '@/lib/sis/noms';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
@@ -128,9 +129,14 @@ export async function GET(request: NextRequest) {
           aSynchroniser
         };
       }),
-      // Ce que le navigateur a le droit de montrer — il le redemandera de
-      // toute façon au garde avant d'écrire.
-      peutEcrire: verdict.garde.acces === 'ecriture'
+      // **Le droit d'écrire est celui de l'action `ecrire`, pas de celle qui
+      // a ouvert la porte.** La garde a vérifié `consulter` pour rendre cette
+      // liste ; son verdict porte donc l'accès en lecture, qui vaut `lecture`
+      // pour un superStaff. S'en servir ici lui cachait les boutons alors que
+      // les routes acceptaient ses écritures — l'écran se croyait en lecture
+      // seule. Cacher ne fait pas interdire, et ne devrait pas empêcher non
+      // plus : le garde revérifie de toute façon avant d'écrire.
+      peutEcrire: peutEcrire(verdict.garde.session.ecrans, 'inscriptions', 'ecrire')
     });
   } catch (error) {
     logger.error('SIS : la liste des personnes a échoué', {
