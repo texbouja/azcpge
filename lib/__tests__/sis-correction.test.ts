@@ -1,0 +1,111 @@
+import { describe, it, expect } from 'vitest';
+import { adresseVerrouillee, detailDeLaTrace, statutDeduit } from '@/lib/sis/correction';
+import { natureDuStatut, pourNature, valeurFautive, type Definition } from '@/lib/sis/attributs';
+
+// Les règles de la correction d'une fiche. Chacune protège d'une
+// contradiction qu'on ne rattraperait pas après coup.
+
+describe('le statut d’un élève se déduit de son inscription', () => {
+  it('inscrire un candidat en fait un élève', () => {
+    expect(statutDeduit('', 'candidat', true)).toBe('eleve');
+  });
+
+  it('retirer l’inscription d’un élève le rend candidat', () => {
+    expect(statutDeduit('', 'eleve', false)).toBe('candidat');
+  });
+
+  it('ne se laisse pas contredire par ce qu’on lui envoie', () => {
+    // Le cœur de la règle : on ne peut pas fabriquer un candidat qui porte une
+    // classe, ni un élève qui n'en a pas.
+    expect(statutDeduit('candidat', 'candidat', true)).toBe('eleve');
+    expect(statutDeduit('eleve', 'eleve', false)).toBe('candidat');
+  });
+
+  it('laisse la main à ce qui ne se déduit pas', () => {
+    // Un enseignant ne devient pas élève parce qu'on lui pose une classe —
+    // il en a, il y enseigne.
+    expect(statutDeduit('', 'enseignant', true)).toBe('enseignant');
+    expect(statutDeduit('', 'ancien', false)).toBe('ancien');
+    expect(statutDeduit('enseignant', 'candidat', false)).toBe('enseignant');
+  });
+});
+
+describe('la trace est le seul souvenir de la classe d’avant', () => {
+  it('nomme l’ancienne et la nouvelle', () => {
+    expect(detailDeLaTrace('MPSI2', 'MPSI1')).toBe('classe MPSI2 → MPSI1');
+  });
+
+  it('dit l’entrée en classe quand il n’y avait rien avant', () => {
+    expect(detailDeLaTrace(null, 'MP1')).toBe('inscrite en MP1');
+  });
+
+  it('ne prétend pas à un changement quand la classe ne bouge pas', () => {
+    expect(detailDeLaTrace('MP1', 'MP1')).toBe('fiche corrigée');
+    expect(detailDeLaTrace(null, null)).toBe('fiche corrigée');
+  });
+});
+
+describe('l’adresse du centre se verrouille dès qu’un compte existe', () => {
+  it('refuse le changement quand le compte est là', () => {
+    expect(adresseVerrouillee('a.b@mpstar.ma', 'c.d@mpstar.ma', 'present')).toBe(true);
+  });
+
+  it('laisse changer tant qu’aucun compte n’existe', () => {
+    expect(adresseVerrouillee('a.b@mpstar.ma', 'c.d@mpstar.ma', 'absent')).toBe(false);
+  });
+
+  it('ne verrouille pas ce qui ne change pas', () => {
+    expect(adresseVerrouillee('a.b@mpstar.ma', 'a.b@mpstar.ma', 'present')).toBe(false);
+  });
+
+  it('refuse plutôt que de parier quand l’annuaire n’a pas répondu', () => {
+    // Un annuaire injoignable ne vaut pas un annuaire vide : dans le doute, on
+    // ne casse pas le lien entre une fiche et son compte.
+    expect(adresseVerrouillee('a.b@mpstar.ma', 'c.d@mpstar.ma', 'inconnu')).toBe(true);
+  });
+});
+
+describe('un champ ne s’applique qu’à qui il concerne', () => {
+  const champs: Definition[] = [
+    { id: 'telephone', libelle: 'Téléphone', type: 'texte', portee: 'tous' },
+    { id: 'moyenne_bac', libelle: 'Moyenne du bac', type: 'nombre', portee: 'eleve' },
+    { id: 'date_naissance', libelle: 'Date de naissance', type: 'date', portee: 'eleve' },
+  ];
+
+  it('un enseignant a un téléphone, pas une moyenne du bac', () => {
+    expect(pourNature(champs, 'enseignant').map((d) => d.id)).toEqual(['telephone']);
+  });
+
+  it('un élève a tout ce qui le concerne', () => {
+    expect(pourNature(champs, 'eleve').map((d) => d.id)).toEqual(['telephone', 'moyenne_bac', 'date_naissance']);
+  });
+
+  it('un candidat voit les mêmes champs qu’un élève — il en est un qui attend', () => {
+    expect(natureDuStatut('candidat')).toBe('eleve');
+    expect(natureDuStatut('ancien')).toBe('eleve');
+    expect(natureDuStatut('enseignant')).toBe('enseignant');
+  });
+});
+
+describe('une valeur tient dans le type déclaré, ou elle est refusée', () => {
+  const nombre: Definition = { id: 'moyenne_bac', libelle: '', type: 'nombre', portee: 'eleve' };
+  const date: Definition = { id: 'date_naissance', libelle: '', type: 'date', portee: 'eleve' };
+  const texte: Definition = { id: 'telephone', libelle: '', type: 'texte', portee: 'tous' };
+
+  it('une moyenne s’écrit avec un point ou une virgule', () => {
+    expect(valeurFautive(nombre, '15.75')).toBe(false);
+    expect(valeurFautive(nombre, '15,75')).toBe(false);
+    expect(valeurFautive(nombre, 'très bien')).toBe(true);
+  });
+
+  it('une date de naissance n’est pas un instant : ni heure, ni fuseau', () => {
+    expect(valeurFautive(date, '2006-04-17')).toBe(false);
+    expect(valeurFautive(date, '2006-04-17T00:00:00Z')).toBe(true);
+    expect(valeurFautive(date, '17/04/2006')).toBe(true);
+  });
+
+  it('un téléphone se stocke tel qu’il s’écrit', () => {
+    expect(valeurFautive(texte, '06 12 34 56 78')).toBe(false);
+    expect(valeurFautive(texte, '+212 6 12 34 56 78')).toBe(false);
+  });
+});

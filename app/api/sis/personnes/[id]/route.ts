@@ -1,0 +1,274 @@
+/**
+ * **Corriger une personne — la dette que 0.02 laisse.**
+ *
+ * 0.02 sait créer et pousser, pas corriger : une faute dans un nom, une
+ * réorientation de classe, un téléphone qui change n'avaient aucun chemin.
+ *
+ * Quatre règles vivent ici, et aucune n'est cosmétique :
+ *
+ * 1. **L'adresse du centre se verrouille dès qu'un compte existe.** Elle est
+ *    l'identité de la personne *et* la clé qui la relie à son compte. La
+ *    changer après coup laisserait une fiche pointant vers une adresse que
+ *    l'annuaire ne connaît pas.
+ * 2. **Le statut d'un élève se déduit de son inscription**, il ne se saisit
+ *    pas. Une inscription ne peut pas exister sans classe : être inscrit
+ *    *est* être élève. Saisir les deux, c'est se donner deux vérités qui
+ *    divergeront, et devoir arbitrer un jour laquelle ment.
+ * 3. **Changer de classe réécrit l'inscription**, la base n'en admettant
+ *    qu'une par personne et par année. La trace est donc le **seul** souvenir
+ *    de la classe d'avant : elle nomme l'ancienne et la nouvelle.
+ * 4. **Rien ne part vers l'annuaire ici.** Éditer touche notre base ; porter
+ *    le changement à Stalwart est un autre geste, explicite (FOUNDATIONS).
+ */
+import { NextRequest, NextResponse } from 'next/server';
+import { and, eq, desc } from 'drizzle-orm';
+import { baseSis } from '@/db/client';
+import { personnes, inscriptions, classes, attributsValeurs } from '@/db/schema';
+import { exigerEcran } from '@/lib/sis/garde';
+import { tracer } from '@/lib/sis/trace';
+import { normaliserNom, normaliserPrenom } from '@/lib/sis/noms';
+import { getStalwartCredentials } from '@/lib/stalwart/credentials';
+import { constaterComptes } from '@/lib/sis/annuaire';
+import { definitions, natureDuStatut, pourNature, poserValeurs, valeurFautive } from '@/lib/sis/attributs';
+import { adresseVerrouillee, detailDeLaTrace, statutDeduit } from '@/lib/sis/correction';
+import { logger } from '@/lib/logger';
+
+const RANGS = new Set(['3/2', '5/2', '7/2']);
+const GROUPES = new Set(['G1', 'G2']);
+
+interface Corps {
+  prenom?: unknown;
+  nom?: unknown;
+  email?: unknown;
+  mailSecondaire?: unknown;
+  statut?: unknown;
+  classeId?: unknown;
+  annee?: unknown;
+  rangConcours?: unknown;
+  groupeTp?: unknown;
+  attributs?: unknown;
+}
+
+function texte(valeur: unknown): string {
+  return typeof valeur === 'string' ? valeur.trim() : '';
+}
+
+/** Lit une personne et ce qui la décrit — ce que la fenêtre d'édition ouvre. */
+export async function GET(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
+  const verdict = await exigerEcran(request, 'inscriptions', 'consulter');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { id } = await contexte.params;
+
+  try {
+    const base = baseSis();
+    const [fiche] = await base
+      .select({
+        id: personnes.id,
+        email: personnes.email,
+        mailSecondaire: personnes.mailSecondaire,
+        prenom: personnes.prenom,
+        nom: personnes.nom,
+        statut: personnes.statut,
+        etatInvitation: personnes.etatInvitation
+      })
+      .from(personnes)
+      .where(eq(personnes.id, id))
+      .limit(1);
+
+    // 404 et non 403 pour ce qui est hors de portée : le refus ne doit pas
+    // renseigner sur l'existence (garde du SIS).
+    if (!fiche) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+
+    const [inscription] = await base
+      .select({
+        classeId: inscriptions.classeId,
+        classe: classes.nom,
+        annee: inscriptions.annee,
+        rangConcours: inscriptions.rangConcours,
+        groupeTp: inscriptions.groupeTp
+      })
+      .from(inscriptions)
+      .leftJoin(classes, eq(classes.id, inscriptions.classeId))
+      .where(eq(inscriptions.personneId, id))
+      .orderBy(desc(inscriptions.annee))
+      .limit(1);
+
+    const toutes = await definitions();
+    const applicables = pourNature(toutes, natureDuStatut(fiche.statut));
+    const posees = new Map(
+      (
+        await base
+          .select({ definitionId: attributsValeurs.definitionId, valeur: attributsValeurs.valeur })
+          .from(attributsValeurs)
+          .where(eq(attributsValeurs.personneId, id))
+      ).map((v) => [v.definitionId, v.valeur])
+    );
+
+    // L'état du compte quitte la grille et se lit ici (§ 1ter du plan).
+    const creds = await getStalwartCredentials(request);
+    const comptes = creds ? await constaterComptes(creds, [fiche.email]) : new Map();
+
+    return NextResponse.json({
+      personne: fiche,
+      inscription: inscription ?? null,
+      compte: comptes.get(fiche.email.toLowerCase()) ?? 'inconnu',
+      attributs: applicables.map((d) => ({ ...d, valeur: posees.get(d.id) ?? null }))
+    });
+  } catch (error) {
+    logger.error('SIS : la fiche ne s’est pas lue', { error: error instanceof Error ? error.message : 'inconnu' });
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}
+
+export async function PATCH(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
+  const verdict = await exigerEcran(request, 'inscriptions', 'ecrire', 'ecriture');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { garde } = verdict;
+  const { id } = await contexte.params;
+  const corps = (await request.json().catch(() => ({}))) as Corps;
+
+  try {
+    const base = baseSis();
+    const [avant] = await base
+      .select({ id: personnes.id, email: personnes.email, statut: personnes.statut })
+      .from(personnes)
+      .where(eq(personnes.id, id))
+      .limit(1);
+
+    if (!avant) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+
+    const prenom = normaliserPrenom(texte(corps.prenom));
+    const nom = normaliserNom(texte(corps.nom));
+
+    if (!prenom || !nom) {
+      return NextResponse.json({ error: 'champs_manquants', champs: [!prenom && 'prenom', !nom && 'nom'].filter(Boolean) }, { status: 400 });
+    }
+
+    // **Le verrou d'adresse.** On interroge l'annuaire plutôt que de se fier à
+    // l'état d'invitation : c'est l'existence du compte qui fait le lien, et
+    // elle se constate là où elle vit.
+    const email = texte(corps.email).toLowerCase() || avant.email;
+
+    if (email !== avant.email) {
+      const creds = await getStalwartCredentials(request);
+      const comptes = creds ? await constaterComptes(creds, [avant.email]) : new Map();
+
+      if (adresseVerrouillee(avant.email, email, comptes.get(avant.email.toLowerCase()) ?? 'inconnu')) {
+        return NextResponse.json({ error: 'adresse_verrouillee', champs: ['email'] }, { status: 409 });
+      }
+
+      const [prise] = await base.select({ id: personnes.id }).from(personnes).where(eq(personnes.email, email)).limit(1);
+      if (prise && prise.id !== id) {
+        return NextResponse.json({ error: 'adresse_deja_prise', champs: ['email'] }, { status: 409 });
+      }
+    }
+
+    const classeId = texte(corps.classeId);
+    const annee = texte(corps.annee);
+    const rangConcours = texte(corps.rangConcours) || null;
+    const groupeTp = texte(corps.groupeTp) || null;
+
+    if (rangConcours && !RANGS.has(rangConcours)) {
+      return NextResponse.json({ error: 'rang_inconnu', champs: ['rangConcours'] }, { status: 400 });
+    }
+    if (groupeTp && !GROUPES.has(groupeTp)) {
+      return NextResponse.json({ error: 'groupe_inconnu', champs: ['groupeTp'] }, { status: 400 });
+    }
+    if (classeId && !annee) {
+      return NextResponse.json({ error: 'annee_manquante', champs: ['annee'] }, { status: 400 });
+    }
+
+    let classe: { id: string; nom: string; anneeDeCycle: number } | undefined;
+
+    if (classeId) {
+      const [trouvee] = await base
+        .select({ id: classes.id, nom: classes.nom, anneeDeCycle: classes.anneeDeCycle })
+        .from(classes)
+        .where(eq(classes.id, classeId))
+        .limit(1);
+
+      if (!trouvee) return NextResponse.json({ error: 'classe_inconnue', champs: ['classeId'] }, { status: 400 });
+      classe = trouvee;
+    }
+
+    const statut = statutDeduit(texte(corps.statut), avant.statut, !!classeId);
+
+    // Les champs du métier, filtrés par leur portée : un enseignant n'a pas de
+    // moyenne du bac, et l'envoyer ne doit pas la lui poser.
+    const toutes = await definitions();
+    const applicables = new Map(pourNature(toutes, natureDuStatut(statut)).map((d) => [d.id, d]));
+    const recus = (corps.attributs && typeof corps.attributs === 'object' ? corps.attributs : {}) as Record<string, unknown>;
+    const valeurs: Array<{ definitionId: string; valeur: string }> = [];
+
+    for (const [cle, brute] of Object.entries(recus)) {
+      const definition = applicables.get(cle);
+      if (!definition) continue;
+
+      const valeur = texte(brute);
+      if (valeur && valeurFautive(definition, valeur)) {
+        return NextResponse.json({ error: 'valeur_fautive', champs: [cle] }, { status: 400 });
+      }
+      valeurs.push({ definitionId: cle, valeur });
+    }
+
+    const [ancienne] = await base
+      .select({ id: inscriptions.id, classe: classes.nom, annee: inscriptions.annee })
+      .from(inscriptions)
+      .leftJoin(classes, eq(classes.id, inscriptions.classeId))
+      .where(eq(inscriptions.personneId, id))
+      .orderBy(desc(inscriptions.annee))
+      .limit(1);
+
+    await base.transaction(async (tx) => {
+      await tx
+        .update(personnes)
+        .set({ prenom, nom, email, statut, mailSecondaire: texte(corps.mailSecondaire) || null })
+        .where(eq(personnes.id, id));
+
+      if (classe) {
+        const [meme] = await tx
+          .select({ id: inscriptions.id })
+          .from(inscriptions)
+          .where(and(eq(inscriptions.personneId, id), eq(inscriptions.annee, annee)))
+          .limit(1);
+
+        // Une seule inscription par personne et par année : un changement de
+        // classe **réécrit** la ligne, il ne s'ajoute pas à côté.
+        if (meme) {
+          await tx
+            .update(inscriptions)
+            .set({ classeId: classe.id, anneeDeCycle: classe.anneeDeCycle, rangConcours, groupeTp })
+            .where(eq(inscriptions.id, meme.id));
+        } else {
+          await tx.insert(inscriptions).values({
+            id: crypto.randomUUID(),
+            personneId: id,
+            classeId: classe.id,
+            annee,
+            anneeDeCycle: classe.anneeDeCycle,
+            rangConcours,
+            groupeTp
+          });
+        }
+      }
+
+      await poserValeurs(tx, id, valeurs);
+    });
+
+    await tracer({
+      sujet: garde.adresse,
+      role: garde.session.roles[0] ?? 'inconnu',
+      genre: 'ecriture',
+      objet: 'personne',
+      objetId: id,
+      detail: detailDeLaTrace(ancienne?.classe, classe?.nom)
+    });
+
+    return NextResponse.json({ id, email, statut });
+  } catch (error) {
+    logger.error('SIS : la correction a échoué', { error: error instanceof Error ? error.message : 'inconnu' });
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}

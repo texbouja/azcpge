@@ -88,3 +88,23 @@ sans ligne par classe (sinon maintenance à chaque rentrée).
 
 **Téléphone** : cartes sous un seuil, ce qui lève la Question laissée ouverte
 à la recette de 0.02 (table de 855 px défilant dans un cadre de 342).
+
+**Chemin écarté (lot 2) — les règles dans la route.** Le verrou d'adresse, la
+déduction du statut et le détail de la trace avaient d'abord été écrits dans
+`PATCH /api/sis/personnes/[id]`. Éprouvés, ils auraient exigé de simuler la
+base pour trois décisions qui n'y touchent pas. Sortis en fonctions pures dans
+`lib/sis/correction.ts` — 17 épreuves les tiennent seules, la route se contente
+de câbler. Une règle écrite à deux endroits finit par y être écrite de deux
+façons.
+
+**Décision (lot 2) — l'annuaire injoignable verrouille l'adresse.** `compte`
+vaut `absent`, `present` ou `inconnu` ; `adresseVerrouillee` ne libère que sur
+`absent`. Un annuaire qui n'a pas répondu ne vaut pas un annuaire vide : dans
+le doute on ne casse pas le lien entre une fiche et son compte. Vaut aussi
+quand la requête n'a pas de credentials (`comptes` vide → `inconnu`).
+
+**Contradiction évitée (lot 2) — `eq(a) && eq(b)`.** La première écriture de
+`poserValeurs` combinait deux prédicats Drizzle avec le `&&` de JavaScript,
+qui rend le second et jette le premier : l'effacement aurait porté sur toutes
+les définitions de la personne. Corrigé en `and(...)` avec `inArray` sur les
+seules définitions que le geste touche.
