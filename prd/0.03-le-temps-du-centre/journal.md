@@ -64,3 +64,27 @@ classe × matière × année, migration 0009), éprouvée par le refus. Sans ell
 une règle qui porte une déduction se brise en silence et la déduction désigne
 quelqu'un au hasard. L'unicité porte l'année : un professeur change, le passé
 reste lisible.
+
+**Contradiction (lot 2) — le pilote a décalé les 3 567 séances de deux
+heures.** `postgres.js` reconnaît une chaîne `AAAA-MM-JJ HH:MM:SS`, en fait
+une `Date` — donc un **instant**, lu dans le fuseau de la machine — et
+l'envoie en UTC. La reprise, lancée depuis une machine en `Europe/Berlin`
+(+02), a écrit `06:00` là où le centre dit `08:00`. Constaté à l'œil sur la
+première séance, puis mesuré : **toutes**.
+
+Un `::timestamp` explicite n'y change rien : la conversion a lieu **avant**
+l'envoi. Ce qui marche est de **séparer la date de l'heure** — ni l'une ni
+l'autre ne ressemble à un instant — et de laisser le serveur les rassembler :
+`(${jour} || ' ' || ${heure})::timestamp`.
+
+Réparé par effacement et reprise, non par un `+ interval '2 hours'` : le
+décalage n'aurait pas été uniforme (l'heure d'été de Berlin finit le 25 oct.,
+celle du Maroc le 20 sept.), et une correction arithmétique aurait laissé une
+partie de l'année juste et l'autre fausse. **Vérifié exhaustivement** : 3 567
+séances, 0 divergence, juin 2027 compris.
+
+C'est la règle d'AGENTS prise au pied de la lettre — *aucun code n'emprunte de
+fuseau* — et elle vaut aussi pour les fuseaux qu'une bibliothèque emprunte à
+votre place. Les instants, eux (`constatee_le`), portent leur décalage au dump
+(`+00`) et leur conversion est légitime : ce sont des instants, pas des heures
+de couloir.
