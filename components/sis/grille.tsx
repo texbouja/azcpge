@@ -32,12 +32,33 @@ export interface Ligne {
   classe: string | null;
   classeId: string | null;
   annee: string | null;
-  rangConcours: string | null;
+  statutCursus: string | null;
   groupeTp: string | null;
   telephone: string | null;
   compte: "lie" | "muet" | "absent";
   roles: string[];
   aSynchroniser: boolean;
+  /** Le titre officiel, pour qui en porte un — déduit de sa fonction. */
+  titre: string | null;
+  /** Le rang au concours d'accès au centre — il appartient à la personne. */
+  rangAdmission: string | null;
+  /** Les matières enseignées : un professeur en a une, ses classes plusieurs. */
+  matieres: string | null;
+}
+
+/**
+ * **Ce que la deuxième colonne porte, selon la grille qu'on regarde.**
+ *
+ * Elle ne dit pas la même chose d'un élève, d'un professeur et d'un membre de
+ * l'administration : une colonne unique qui vaudrait pour les trois ne
+ * vaudrait pour aucun.
+ */
+function deuxiemeColonne(portee: string): "statut" | "titre" | "matieres" | null {
+  if (portee === "administration") return "titre";
+  if (portee === "enseignants") return "matieres";
+  if (portee === "candidats") return null;
+
+  return "statut";
 }
 
 export interface GrilleProps {
@@ -199,6 +220,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
     }
   };
 
+  const colonne = deuxiemeColonne(portee);
   const cochees = useMemo(() => [...selection], [selection]);
   const basculer = (id: string) =>
     setSelection((avant) => {
@@ -297,7 +319,6 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
                 <Carte
                   key={ligne.id}
                   ligne={ligne}
-                  portee={portee}
                   peutEcrire={peutEcrire}
                   enCours={enCours === ligne.id}
                   onEditer={() => setEdite({ id: ligne.id })}
@@ -312,7 +333,12 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
                 <tr>
                   <th className="w-10 px-3 py-2" />
                   <th className="px-3 py-2 text-start font-medium">{t("colonne_nom")}</th>
-                  {portee !== "candidats" && portee !== "enseignants" && (
+                  {colonne && (
+                    <th className="px-3 py-2 text-start font-medium">{t(`colonne_${colonne}`)}</th>
+                  )}
+                  {/* Le rang du concours d'accès suit la personne dès sa
+                      candidature : il paraît donc aussi chez les candidats. */}
+                  {(portee === "candidats" || colonne === "statut") && (
                     <th className="px-3 py-2 text-start font-medium w-20">{t("colonne_rang")}</th>
                   )}
                   <th className="px-3 py-2 text-start font-medium">{t("colonne_telephone")}</th>
@@ -334,8 +360,13 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
                       <div className="font-medium">{`${ligne.prenom} ${ligne.nom}`}</div>
                       <div className="text-xs text-muted-foreground">{ligne.email}</div>
                     </td>
-                    {portee !== "candidats" && portee !== "enseignants" && (
-                      <td className="px-3 py-2 whitespace-nowrap">{ligne.rangConcours ?? "—"}</td>
+                    {colonne && (
+                      <td className="px-3 py-2">
+                        {(colonne === "titre" ? ligne.titre : colonne === "matieres" ? ligne.matieres : ligne.statutCursus) ?? "—"}
+                      </td>
+                    )}
+                    {(portee === "candidats" || colonne === "statut") && (
+                      <td className="px-3 py-2 whitespace-nowrap tabular-nums">{ligne.rangAdmission ?? "—"}</td>
                     )}
                     <td className="px-3 py-2 whitespace-nowrap">
                       {ligne.telephone ? (
@@ -460,7 +491,6 @@ function Actions({
 
 function Carte({
   ligne,
-  portee,
   peutEcrire,
   enCours,
   onEditer,
@@ -468,7 +498,6 @@ function Carte({
   onSynchroniser,
 }: {
   ligne: Ligne;
-  portee: string;
   peutEcrire: boolean;
   enCours: boolean;
   onEditer: () => void;
@@ -476,17 +505,19 @@ function Carte({
   onSynchroniser: () => void;
 }) {
   const t = useTranslations("sis");
-  const scolaire = portee !== "candidats" && portee !== "enseignants";
 
   return (
     <li className="rounded-md border border-border p-3">
       <div className="flex items-baseline gap-2">
         <span className="font-medium">{`${ligne.prenom} ${ligne.nom}`}</span>
-        {scolaire && ligne.rangConcours && (
-          <span className="text-xs text-muted-foreground">{t("rang_court", { rang: ligne.rangConcours })}</span>
+        {ligne.statutCursus && <span className="text-xs text-muted-foreground">{ligne.statutCursus}</span>}
+        {ligne.rangAdmission && (
+          <span className="text-xs text-muted-foreground">{t("rang_court", { rang: ligne.rangAdmission })}</span>
         )}
+        {ligne.titre && <span className="text-xs text-muted-foreground">{ligne.titre}</span>}
       </div>
       <div className="text-xs text-muted-foreground break-all">{ligne.email}</div>
+      {ligne.matieres && <div className="mt-1 text-xs text-muted-foreground">{ligne.matieres}</div>}
 
       {ligne.telephone && (
         <a href={`tel:${ligne.telephone.replace(/\s/g, "")}`} className="mt-2 inline-flex items-center gap-1.5 text-sm">

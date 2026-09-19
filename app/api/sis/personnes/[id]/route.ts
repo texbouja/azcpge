@@ -21,9 +21,9 @@
  *    le changement à Stalwart est un autre geste, explicite (FOUNDATIONS).
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, eq, desc } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { personnes, inscriptions, classes, attributsValeurs } from '@/db/schema';
+import { personnes, inscriptions, classes, attributsValeurs, affectations } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { normaliserNom, normaliserPrenom } from '@/lib/sis/noms';
@@ -31,9 +31,10 @@ import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { constaterComptes } from '@/lib/sis/annuaire';
 import { definitions, natureDuStatut, pourNature, poserValeurs, valeurFautive } from '@/lib/sis/attributs';
 import { adresseVerrouillee, detailDeLaTrace, statutDeduit } from '@/lib/sis/correction';
+import { statutAStocker } from '@/lib/sis/cursus';
 import { logger } from '@/lib/logger';
 
-const RANGS = new Set(['3/2', '5/2', '7/2']);
+
 const GROUPES = new Set(['G1', 'G2']);
 
 interface Corps {
@@ -44,7 +45,7 @@ interface Corps {
   statut?: unknown;
   classeId?: unknown;
   annee?: unknown;
-  rangConcours?: unknown;
+  statutCursus?: unknown;
   groupeTp?: unknown;
   attributs?: unknown;
 }
@@ -85,7 +86,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
         classeId: inscriptions.classeId,
         classe: classes.nom,
         annee: inscriptions.annee,
-        rangConcours: inscriptions.rangConcours,
+        statutCursus: inscriptions.statutCursus,
         groupeTp: inscriptions.groupeTp
       })
       .from(inscriptions)
@@ -109,9 +110,23 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
     const creds = await getStalwartCredentials(request);
     const comptes = creds ? await constaterComptes(creds, [fiche.email]) : new Map();
 
+    // **Un enseignant tient à ses classes par ses affectations**, et il en a
+    // plusieurs pour une même matière. On les rassemble par matière : c'est
+    // ainsi qu'il les nomme, et c'est ce dont l'emploi du temps se servira.
+    const sesAffectations = await base
+      .select({
+        matiere: affectations.matiere,
+        classes: sql<string>`string_agg(distinct ${classes.nom}, ', ' order by ${classes.nom})`
+      })
+      .from(affectations)
+      .leftJoin(classes, eq(classes.id, affectations.classeId))
+      .where(eq(affectations.personneId, id))
+      .groupBy(affectations.matiere);
+
     return NextResponse.json({
       personne: fiche,
       inscription: inscription ?? null,
+      affectations: sesAffectations,
       compte: comptes.get(fiche.email.toLowerCase()) ?? 'inconnu',
       attributs: applicables.map((d) => ({ ...d, valeur: posees.get(d.id) ?? null }))
     });
@@ -167,12 +182,10 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
 
     const classeId = texte(corps.classeId);
     const annee = texte(corps.annee);
-    const rangConcours = texte(corps.rangConcours) || null;
+    const statutCursus = texte(corps.statutCursus) || null;
     const groupeTp = texte(corps.groupeTp) || null;
 
-    if (rangConcours && !RANGS.has(rangConcours)) {
-      return NextResponse.json({ error: 'rang_inconnu', champs: ['rangConcours'] }, { status: 400 });
-    }
+
     if (groupeTp && !GROUPES.has(groupeTp)) {
       return NextResponse.json({ error: 'groupe_inconnu', champs: ['groupeTp'] }, { status: 400 });
     }
@@ -239,7 +252,12 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
         if (meme) {
           await tx
             .update(inscriptions)
-            .set({ classeId: classe.id, anneeDeCycle: classe.anneeDeCycle, rangConcours, groupeTp })
+            .set({
+              classeId: classe.id,
+              anneeDeCycle: classe.anneeDeCycle,
+              statutCursus: statutAStocker(classe.anneeDeCycle, statutCursus),
+              groupeTp
+            })
             .where(eq(inscriptions.id, meme.id));
         } else {
           await tx.insert(inscriptions).values({
@@ -248,7 +266,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
             classeId: classe.id,
             annee,
             anneeDeCycle: classe.anneeDeCycle,
-            rangConcours,
+            statutCursus: statutAStocker(classe.anneeDeCycle, statutCursus),
             groupeTp
           });
         }

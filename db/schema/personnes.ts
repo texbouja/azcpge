@@ -35,7 +35,7 @@ export const personnes = pgTable(
     mailSecondaire: text('mail_secondaire'),
     prenom: text('prenom').notNull(),
     nom: text('nom').notNull(),
-    /** `candidat` | `eleve` | `ancien` | `enseignant`. */
+    /** `candidat` | `eleve` | `ancien` | `enseignant` | `administration`. */
     statut: text('statut').notNull().default('candidat'),
     /**
      * **L'état d'invitation est une colonne, pas une déduction.** Sans elle,
@@ -88,7 +88,18 @@ export const inscriptions = pgTable(
       .references(() => classes.id),
     annee: text('annee').notNull(),
     anneeDeCycle: integer('annee_de_cycle').notNull(),
-    rangConcours: text('rang_concours'),
+    /**
+     * **Le statut de cursus** — `3/2` | `5/2` | `7/2`, et rien d'autre.
+     *
+     * Il qualifie la **deuxième** année : première fois, deuxième, troisième.
+     * `1/2` ne s'écrit jamais ici — il se déduit de l'année de cycle de la
+     * classe, et on ne double pas la première année en CPGE. Voir
+     * `lib/sis/cursus.ts`.
+     *
+     * Ce n'est pas un rang : celui du concours d'accès appartient à la
+     * personne, et vit dans les champs du centre.
+     */
+    statutCursus: text('statut_cursus'),
     /**
      * `G1` | `G2` — le groupe de travaux pratiques.
      *

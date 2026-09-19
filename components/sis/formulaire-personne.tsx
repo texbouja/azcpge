@@ -58,8 +58,20 @@ export function FormulairePersonne({
   const domaine = useMemo(() => domaineDe(username ?? "") ?? "", [username]);
 
   const correction = personneId !== null;
+  /**
+   * **Qui suit une scolarité.** Un candidat et un élève en suivent une ; un
+   * membre de l'administration n'en suit aucune, et le lui demander ferait
+   * remplir faussement un champ qu'on ne peut pas remplir sensément.
+   *
+   * **Un enseignant en relève autrement** : il tient à ses classes par ses
+   * affectations — plusieurs classes, une matière — et non par une
+   * inscription. Elles se montrent, elles ne se saisissent pas ici : les
+   * modifier touche à l'emploi du temps, que 0.03 reprend en entier.
+   */
+  const suitUneScolarite = (s: string) => s !== "enseignant" && s !== "administration";
   const [prenom, setPrenom] = useState("");
   const [attributs, setAttributs] = useState<Attribut[]>([]);
+  const [affectations, setAffectations] = useState<Array<{ matiere: string; classes: string }>>([]);
   // **L'adresse du centre se verrouille dès qu'un compte existe** : elle est
   // l'identité de la personne et la clé qui la relie à son compte. Le serveur
   // le refuse de toute façon ; le griser évite de faire saisir en vain.
@@ -71,7 +83,7 @@ export function FormulairePersonne({
   const [mailSecondaire, setMailSecondaire] = useState("");
   const [statut, setStatut] = useState("candidat");
   const [classeId, setClasseId] = useState("");
-  const [rangConcours, setRangConcours] = useState("");
+  const [statutCursus, setRangConcours] = useState("");
   const [groupeTp, setGroupeTp] = useState("");
 
   const [classesDispo, setClassesDispo] = useState<Classe[]>([]);
@@ -106,9 +118,10 @@ export function FormulairePersonne({
 
         const corps = (await reponse.json()) as {
           personne: { prenom: string; nom: string; email: string; mailSecondaire: string | null; statut: string };
-          inscription: { classeId: string; rangConcours: string | null; groupeTp: string | null } | null;
+          inscription: { classeId: string; statutCursus: string | null; groupeTp: string | null } | null;
           compte: string;
           attributs: Attribut[];
+          affectations?: Array<{ matiere: string; classes: string }>;
         };
 
         setPrenom(corps.personne.prenom);
@@ -119,9 +132,10 @@ export function FormulairePersonne({
         setMailSecondaire(corps.personne.mailSecondaire ?? "");
         setStatut(corps.personne.statut);
         setClasseId(corps.inscription?.classeId ?? "");
-        setRangConcours(corps.inscription?.rangConcours ?? "");
+        setRangConcours(corps.inscription?.statutCursus ?? "");
         setGroupeTp(corps.inscription?.groupeTp ?? "");
         setAttributs(corps.attributs ?? []);
+        setAffectations(corps.affectations ?? []);
         setAdresseFigee(corps.compte !== "absent");
       } catch {
         // La fenêtre s'ouvre quand même : mieux vaut un formulaire vide qu'un
@@ -165,7 +179,7 @@ export function FormulairePersonne({
           email, prenom, nom, mailSecondaire, statut,
           classeId: classeId || undefined,
           annee: classe?.annee,
-          rangConcours: rangConcours || undefined,
+          statutCursus: statutCursus || undefined,
           groupeTp: groupeTp || undefined,
           // Une valeur vide efface le champ : « pas de téléphone » et
           // « téléphone effacé » ne doivent pas se ressembler en base.
@@ -238,32 +252,30 @@ export function FormulairePersonne({
             <span className="block text-xs text-muted-foreground">{t("champ_mail_secondaire_aide")}</span>
           </label>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* **Le statut d'un élève ne se saisit pas** : il se déduit de son
-                inscription — être inscrit est être élève. Seul ce qui ne se
-                déduit pas reste un choix, et un enseignant n'en a pas besoin
-                ici : sa grille le pose d'office. */}
-            {statutImplicite ? null : (
+          {suitUneScolarite(statut) && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* **Le statut d'un élève ne se saisit pas** : il se déduit de son
+                  inscription — être inscrit est être élève. */}
               <p className="text-xs text-muted-foreground self-end pb-2">
                 {classeId ? t("statut_deduit_eleve") : t("statut_deduit_candidat")}
               </p>
-            )}
-            <label className="block space-y-1">
-              <span className="text-xs text-muted-foreground">{t("champ_classe")}</span>
-              <select value={classeId} onChange={(e) => setClasseId(e.target.value)} className={champ("classeId")}>
-                <option value="">{t("champ_classe_aucune")}</option>
-                {classesDispo.map((c) => (
-                  <option key={c.id} value={c.id}>{c.nom} — {c.annee}</option>
-                ))}
-              </select>
-            </label>
-          </div>
+              <label className="block space-y-1">
+                <span className="text-xs text-muted-foreground">{t("champ_classe")}</span>
+                <select value={classeId} onChange={(e) => setClasseId(e.target.value)} className={champ("classeId")}>
+                  <option value="">{t("champ_classe_aucune")}</option>
+                  {classesDispo.map((c) => (
+                    <option key={c.id} value={c.id}>{c.nom} — {c.annee}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
 
-          {classeId && (
+          {suitUneScolarite(statut) && classeId && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="block space-y-1">
                 <span className="text-xs text-muted-foreground">{t("champ_rang")}</span>
-                <select value={rangConcours} onChange={(e) => setRangConcours(e.target.value)} className={champ("rangConcours")}>
+                <select value={statutCursus} onChange={(e) => setRangConcours(e.target.value)} className={champ("statutCursus")}>
                   <option value="">—</option>
                   {["3/2", "5/2", "7/2"].map((v) => <option key={v} value={v}>{v}</option>)}
                 </select>
@@ -276,6 +288,21 @@ export function FormulairePersonne({
                 </select>
               </label>
             </div>
+          )}
+
+          {affectations.length > 0 && (
+            <section className="space-y-1 border-t border-border pt-3">
+              <h3 className="text-xs text-muted-foreground">{t("champ_affectations")}</h3>
+              <ul className="space-y-1 text-sm">
+                {affectations.map((a) => (
+                  <li key={`${a.matiere}-${a.classes}`}>
+                    <span className="font-medium">{a.matiere}</span>
+                    <span className="text-muted-foreground"> — {a.classes}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-muted-foreground">{t("champ_affectations_aide")}</p>
+            </section>
           )}
 
           {attributs.length > 0 && (

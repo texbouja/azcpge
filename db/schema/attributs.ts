@@ -28,7 +28,8 @@ export const attributsDefinitions = pgTable(
     /** `texte` | `nombre` | `date` — la fermeture vit dans la migration. */
     type: text('type').notNull().default('texte'),
     /**
-     * **À qui le champ s'applique** — `tous` | `eleve` | `enseignant`.
+     * **À qui le champ s'applique** — `tous` | `eleve` | `enseignant` |
+     * `administration`.
      *
      * Un enseignant a un téléphone, pas une moyenne du bac. La portée est une
      * propriété **du champ**, et non une condition écrite dans l'écran : un

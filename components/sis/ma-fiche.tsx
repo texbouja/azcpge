@@ -25,7 +25,7 @@ interface Personne {
   mailSecondaire: string | null;
   classe: string | null;
   annee: string | null;
-  rangConcours: string | null;
+  statutCursus: string | null;
   groupeTp: string | null;
 }
 
@@ -99,7 +99,7 @@ export function MaFiche() {
     ["champ_email", p.email],
     ["champ_mail_secondaire", p.mailSecondaire],
     ["champ_classe", p.classe],
-    ["champ_rang", p.rangConcours],
+    ["champ_rang", p.statutCursus],
     ["champ_groupe", p.groupeTp],
     ["champ_statut", t(`statut_${p.statut}`)],
     ["colonne_invitation", t(`invitation_${p.etatInvitation}`)],

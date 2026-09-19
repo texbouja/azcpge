@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { and, eq, ilike, ne, or, sql } from 'drizzle-orm';
+import { and, eq, ilike, or, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { personnes, inscriptions, classes, attributsValeurs } from '@/db/schema';
+import { personnes, inscriptions, classes, attributsValeurs, affectations } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { peutEcrire } from '@/lib/sis/rbac';
+import { lireFonctions, roleMetier } from '@/lib/sis/fonctions';
+import { titreDeLaFonction } from '@/lib/sis/titres';
+import { statutAffiche, statutAStocker } from '@/lib/sis/cursus';
 import { tracer } from '@/lib/sis/trace';
 import { normaliserNom, normaliserPrenom } from '@/lib/sis/noms';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
@@ -47,7 +50,8 @@ export async function GET(request: NextRequest) {
           personneId: inscriptions.personneId,
           classeId: inscriptions.classeId,
           annee: inscriptions.annee,
-          rangConcours: inscriptions.rangConcours,
+          anneeDeCycle: inscriptions.anneeDeCycle,
+          statutCursus: inscriptions.statutCursus,
           groupeTp: inscriptions.groupeTp,
           rang: sql<number>`row_number() over (partition by ${inscriptions.personneId} order by ${inscriptions.annee} desc)`.as('rang')
         })
@@ -63,24 +67,52 @@ export async function GET(request: NextRequest) {
         .where(eq(attributsValeurs.definitionId, 'telephone'))
     );
 
+    // Le rang du concours d'accès appartient à la personne : il la suit
+    // depuis sa candidature, et survit à l'inscription qu'il a causée.
+    const rang = base.$with('rang').as(
+      base
+        .select({ personneId: attributsValeurs.personneId, valeur: attributsValeurs.valeur })
+        .from(attributsValeurs)
+        .where(eq(attributsValeurs.definitionId, 'rang_admission'))
+    );
+
+    // **Un enseignant tient à ses classes par ses affectations**, et il en a
+    // plusieurs : la matière est ce qui les rassemble.
+    const matieres = base.$with('matieres').as(
+      base
+        .select({
+          personneId: affectations.personneId,
+          liste: sql<string>`string_agg(distinct ${affectations.matiere}, ', ' order by ${affectations.matiere})`.as('liste')
+        })
+        .from(affectations)
+        .groupBy(affectations.personneId)
+    );
+
+    // **Chaque population a sa grille.** Une portée inconnue est lue comme un
+    // identifiant de classe : c'est ce qui permet aux neuf classes d'exister
+    // sans qu'aucune ne soit écrite ici.
+    const PAR_STATUT: Record<string, string> = {
+      candidats: 'candidat',
+      eleves: 'eleve',
+      enseignants: 'enseignant',
+      administration: 'administration',
+      anciens: 'ancien'
+    };
+
     const conditions = [
-      portee === 'candidats'
-        ? eq(personnes.statut, 'candidat')
-        : portee === 'enseignants'
-          ? eq(personnes.statut, 'enseignant')
-          : portee
-            ? eq(derniere.classeId, portee)
-            // **Sans portée, la grille montre la scolarité, pas le centre
-            // entier.** Les enseignants ont leur propre grille ; les laisser
-            // ici les ferait apparaître deux fois, et sans classe — ce qui est
-            // précisément ce qu'on corrige.
-            : ne(personnes.statut, 'enseignant'),
+      PAR_STATUT[portee]
+        ? eq(personnes.statut, PAR_STATUT[portee])
+        : portee
+          ? eq(derniere.classeId, portee)
+          // Sans portée, ce sont les élèves : la grille de la scolarité est
+          // celle qu'on ouvre en arrivant.
+          : eq(personnes.statut, 'eleve'),
       cherche ? or(ilike(personnes.nom, `%${cherche}%`), ilike(personnes.prenom, `%${cherche}%`), ilike(personnes.email, `%${cherche}%`)) : undefined,
       invitation ? eq(personnes.etatInvitation, invitation) : undefined
     ].filter(Boolean);
 
     const lignes = await base
-      .with(derniere, tel)
+      .with(derniere, tel, rang, matieres)
       .select({
         id: personnes.id,
         email: personnes.email,
@@ -94,16 +126,25 @@ export async function GET(request: NextRequest) {
         classe: classes.nom,
         classeId: derniere.classeId,
         annee: derniere.annee,
-        rangConcours: derniere.rangConcours,
+        anneeDeCycle: derniere.anneeDeCycle,
+        statutCursus: derniere.statutCursus,
         groupeTp: derniere.groupeTp,
-        telephone: tel.valeur
+        telephone: tel.valeur,
+        rangAdmission: rang.valeur,
+        matieres: matieres.liste
       })
       .from(personnes)
       .leftJoin(derniere, and(eq(derniere.personneId, personnes.id), eq(derniere.rang, 1)))
       .leftJoin(classes, eq(classes.id, derniere.classeId))
       .leftJoin(tel, eq(tel.personneId, personnes.id))
+      .leftJoin(rang, eq(rang.personneId, personnes.id))
+      .leftJoin(matieres, eq(matieres.personneId, personnes.id))
       .where(conditions.length > 0 ? and(...conditions) : undefined)
       .orderBy(personnes.nom, personnes.prenom);
+
+    // Le titre officiel se déduit de la fonction enregistrée : une fonction
+    // qui change emporte le titre avec elle.
+    const fonctions = await lireFonctions();
 
     const creds = await getStalwartCredentials(request);
     const [comptes, groupes] = creds
@@ -126,7 +167,10 @@ export async function GET(request: NextRequest) {
           ...ligne,
           compte: compte?.etat ?? 'absent',
           roles: compte?.roles ?? [],
-          aSynchroniser
+          aSynchroniser,
+          titre: titreDeLaFonction(roleMetier(ligne.email, false, fonctions)),
+          // `1/2` ne se stocke pas : il se relit de l'année de cycle.
+          statutCursus: statutAffiche(ligne.anneeDeCycle, ligne.statutCursus)
         };
       }),
       // **Le droit d'écrire est celui de l'action `ecrire`, pas de celle qui
@@ -160,7 +204,7 @@ export async function GET(request: NextRequest) {
  * qu'une erreur de contrainte ne fait pas lisiblement.
  */
 const STATUTS = new Set(['candidat', 'eleve', 'ancien']);
-const RANGS = new Set(['3/2', '5/2', '7/2']);
+
 const GROUPES = new Set(['G1', 'G2']);
 
 interface Corps {
@@ -172,7 +216,7 @@ interface Corps {
   classeId?: unknown;
   annee?: unknown;
   anneeDeCycle?: unknown;
-  rangConcours?: unknown;
+  statutCursus?: unknown;
   groupeTp?: unknown;
 }
 
@@ -213,7 +257,7 @@ export async function POST(request: NextRequest) {
 
   const classeId = texte(corps.classeId);
   const annee = texte(corps.annee);
-  const rangConcours = texte(corps.rangConcours) || null;
+  const statutCursus = texte(corps.statutCursus) || null;
   const groupeTp = texte(corps.groupeTp) || null;
 
   // L'inscription est facultative : on peut inscrire une personne avant que sa
@@ -222,11 +266,6 @@ export async function POST(request: NextRequest) {
 
   if (inscrit && !annee) {
     return NextResponse.json({ error: 'annee_manquante', champs: ['annee'] }, { status: 400 });
-  }
-  if (rangConcours && !RANGS.has(rangConcours)) {
-    // Jamais « redoublement » : le mot nomme un échec là où il s'agit le plus
-    // souvent d'un choix de présentation.
-    return NextResponse.json({ error: 'rang_inconnu', champs: ['rangConcours'] }, { status: 400 });
   }
   if (groupeTp && !GROUPES.has(groupeTp)) {
     return NextResponse.json({ error: 'groupe_inconnu', champs: ['groupeTp'] }, { status: 400 });
@@ -272,7 +311,9 @@ export async function POST(request: NextRequest) {
           // L'année de cycle vient de la classe : la saisir deux fois, c'est
           // se donner deux vérités qui divergeront.
           anneeDeCycle: classe.anneeDeCycle,
-          rangConcours,
+          // `1/2` ne s'écrit jamais : il se relit de l'année de cycle de la
+          // classe (lib/sis/cursus.ts).
+          statutCursus: statutAStocker(classe.anneeDeCycle, statutCursus),
           groupeTp
         });
       }

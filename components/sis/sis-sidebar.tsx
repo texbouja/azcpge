@@ -92,7 +92,9 @@ export function SisSidebar({ themes, cheminActif, onChoisir }: SisSidebarProps) 
                     )}
                   >
                     <Icone className="w-4 h-4 flex-shrink-0" />
-                    <span className="truncate">{ecran.libelle ?? t(`ecran_${ecran.id}`)}</span>
+                    <span className="truncate">
+                      {ecran.libelle ?? t(ecran.intitule ?? `ecran_${ecran.id}`)}
+                    </span>
                     {ecran.badge !== undefined && (
                       <span className="ms-auto text-xs tabular-nums text-muted-foreground">{ecran.badge}</span>
                     )}

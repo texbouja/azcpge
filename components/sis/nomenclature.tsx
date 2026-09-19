@@ -1,4 +1,4 @@
-import { GraduationCap, Upload, UserPlus, UserRound, Users, type LucideIcon } from "lucide-react";
+import { GraduationCap, ShieldUser, Upload, UserRound, UserRoundPlus, UserStar, Users, type LucideIcon } from "lucide-react";
 
 /**
  * **La nomenclature du module — les écrans, et les thèmes qui les rangent.**
@@ -26,6 +26,12 @@ export interface EcranSis {
   libelle?: string;
   /** L'effectif, montré à droite de l'entrée. */
   badge?: number;
+  /**
+   * La clé de traduction du titre de la section, quand plusieurs entrées
+   * partagent un écran : quatre portées de l'annuaire s'appelleraient sinon
+   * toutes « Inscriptions ».
+   */
+  intitule?: string;
   href: string;
   icone: LucideIcon;
   /** La clé du texte affiché quand l'écran est encore vide. */
@@ -45,24 +51,49 @@ const INSCRIPTIONS: EcranSis = {
 };
 
 /**
- * **Les candidats et les enseignants sont des portées, pas des écrans.**
+ * **Les quatre populations du centre sont des portées, pas des écrans.**
  *
  * Elles se rendent avec les droits d'`inscriptions` : une entrée de plus dans
  * la barre latérale ne doit pas devenir une ligne de plus dans le tableau des
  * droits, sans quoi il faudrait le reprendre à chaque rentrée.
+ *
+ * **Chacune se nomme par ce qu'elle contient.** Les quatre portaient le même
+ * titre, « Inscriptions », parce qu'elles partagent le même écran : on ne
+ * savait plus laquelle on regardait.
  */
 const CANDIDATS: EcranSis = {
   id: "inscriptions",
   href: "/sis/inscriptions/candidats",
-  icone: UserPlus,
+  // `user-round-arrow-left`, demandée, n'existe pas dans la version posée de
+  // la bibliothèque d'icônes ; celle-ci en est la plus proche en attendant
+  // l'arbitrage (plan 0.02.3, § 4).
+  icone: UserRoundPlus,
+  intitule: "section_candidats",
   vide: "candidats_vide",
+};
+
+const ELEVES: EcranSis = {
+  id: "inscriptions",
+  href: "/sis/inscriptions/eleves",
+  icone: GraduationCap,
+  intitule: "section_eleves",
+  vide: "grille_vide",
 };
 
 const ENSEIGNANTS: EcranSis = {
   id: "inscriptions",
   href: "/sis/inscriptions/enseignants",
-  icone: GraduationCap,
+  icone: UserStar,
+  intitule: "section_enseignants",
   vide: "enseignants_vide",
+};
+
+const ADMINISTRATION: EcranSis = {
+  id: "inscriptions",
+  href: "/sis/inscriptions/administration",
+  icone: ShieldUser,
+  intitule: "section_administration",
+  vide: "administration_vide",
 };
 
 const IMPORT: EcranSis = {
@@ -88,7 +119,7 @@ export const ECRANS: EcranSis[] = [INSCRIPTIONS, FICHE, IMPORT];
  * annoncerait une porte qui n'existe pas.
  */
 export const THEMES: ThemeSis[] = [
-  { id: "annuaire", ecrans: [INSCRIPTIONS, CANDIDATS, ENSEIGNANTS, IMPORT] },
+  { id: "annuaire", ecrans: [CANDIDATS, ELEVES, ENSEIGNANTS, ADMINISTRATION, IMPORT] },
   { id: "moi", ecrans: [FICHE] },
 ];
 

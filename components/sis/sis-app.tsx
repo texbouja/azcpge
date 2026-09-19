@@ -160,7 +160,9 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
       ? t("groupe_candidats")
       : portee === "enseignants"
         ? t("groupe_enseignants")
-        : t("ecran_inscriptions");
+        : portee === "administration"
+          ? t("groupe_administration")
+          : t("groupe_eleves");
 
   if (!sisEnabled) {
     return (

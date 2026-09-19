@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
         mailSecondaire: personnes.mailSecondaire,
         classe: classes.nom,
         annee: inscriptions.annee,
-        rangConcours: inscriptions.rangConcours,
+        statutCursus: inscriptions.statutCursus,
         groupeTp: inscriptions.groupeTp
       })
       .from(personnes)
