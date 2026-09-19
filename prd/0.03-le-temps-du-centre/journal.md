@@ -232,3 +232,33 @@ Les sept types de cpgesis sont tous repris — `trimestre`, `vacance`,
 centre n'ait employé que le premier. Le vocabulaire est celui que l'écran
 propose, non celui que l'usage a eu le temps de remplir : un agenda qui ne
 saurait pas dire « concours blanc » ne servirait à rien.
+
+**Réponse (19 sept.) — le planning annuel entre dans l'agenda.** Sadik fournit
+`PLANNING ANNUEL_MPSI_2627.pdf` et `PLANNING ANNUEL_MP_2627.pdf`. Les deux
+numérotent les semaines depuis le **lundi 24 août 2026** ; tout s'en déduit, et
+la déduction est vérifiée contre les dates écrites (semaine 9 = 19 oct. 2026,
+semaine 46 = 5 juil. 2027).
+
+Posé par `scripts/poser-le-planning.mjs` — 63 périodes : 49 devoirs
+surveillés (samedi 8 h – 12 h, règle du centre), 9 semaines de vacances,
+5 semaines de concentration. **MPSI et MP ne partagent ni leurs vacances ni
+leurs devoirs** : MPSI en a six, MP trois ; le tableau de chacun fait foi pour
+ses classes.
+
+**Toutes naissent planifiées.** Les faire descendre est un acte, et cet acte
+appartient à la scolarité.
+
+**Contradiction — deux devoirs tombent un vendredi.** Le planning MPSI place
+`DS CHIMIE` en semaine 8 et 13 un vendredi, et MP en semaine 8 et 10 — leur
+samedi portant déjà un autre devoir. La règle « tous le samedi » les ferait
+entrer en collision ; le PDF fait donc foi sur ce point, et le script les pose
+au vendredi. **À confirmer par Sadik.**
+
+**Ce qui n'a pas été posé, faute de certitude** : les **jours fériés**. Le PDF
+les marque par semaine, mais l'extraction de texte perd la colonne du jour, et
+inventer le quantième d'un férié dans le calendrier réel d'un centre vaut
+moins que de le demander. Semaines concernées : 1, 10, 11, 19, 21 (deux) et
+29 (deux). **Question posée à Sadik.**
+
+Ni les **concours blancs** (T1, T2, T3) ni les **conseils de classe** ne sont
+posés : ils figurent aux plannings mais Sadik ne les a pas demandés.

@@ -3717,7 +3717,7 @@
     "trimestre_encadre": "A term frames the year for every class: it does not descend into timetables or calendars.",
     "toutes_les_classes": "All classes",
     "erreur_trimestre_ne_descend_pas": "A term frames the year; it does not integrate into timetables.",
-    "periode_poser": "Add a period",
+    "periode_poser": "Add",
     "periode_corriger": "Edit period",
     "periode_corriger_avertit": "This period is integrated. Editing it returns it to planned and removes its sessions from the timetables — except those whose attendance was already taken.",
     "periode_integrer": "Integrate",
