@@ -8,10 +8,19 @@
  * la déduction a été vérifiée contre les dates écrites du PDF (semaine 9 =
  * lundi 19 octobre 2026, semaine 46 = lundi 5 juillet 2027).
  *
- * **Ce que ce script pose** : les vacances, les semaines de concentration et
- * les devoirs surveillés. **Ce qu'il ne pose pas** : les jours fériés, dont
- * le PDF ne laisse pas déduire le quantième avec certitude, et les concours
- * blancs et conseils de classe, que Sadik n'a pas demandés.
+ * **Ce que ce script pose** : les vacances, les semaines de concentration,
+ * les devoirs surveillés, les concours blancs et les conseils de classe.
+ *
+ * **Ce qu'il ne pose pas** : les **jours fériés**, dont le PDF ne laisse pas
+ * déduire le quantième avec certitude.
+ *
+ * **Deux réserves, écrites plutôt que devinées.** Le planning découpe chaque
+ * concours blanc en épreuves écrites puis orales, mais la frontière tombe au
+ * milieu de la semaine et l'extraction de texte perd la colonne du jour : le
+ * concours blanc est donc posé d'un bloc, du lundi au vendredi. De même, le
+ * conseil de classe n'apparaît qu'en commentaire de semaine — le document dit
+ * *quelle semaine*, jamais *quel jour* — et il est posé sur la semaine. L'un
+ * et l'autre se resserrent d'un geste depuis l'écran le jour où on saura.
  *
  * **Tout naît planifié.** L'intégration est un acte — faire descendre ces
  * périodes dans les emplois du temps fait sonner deux cents téléphones, et
@@ -68,7 +77,12 @@ const PLANNINGS = [
     // Deux devoirs que le planning place un **vendredi** : leur samedi est
     // déjà pris par un autre. Suivre la règle du samedi les ferait entrer en
     // collision, et le PDF fait foi sur ce point-là.
-    devoirsVendredi: { 8: 'Chimie', 13: 'Chimie' }
+    devoirsVendredi: { 8: 'Chimie', 13: 'Chimie' },
+    // Le document nomme la semaine du concours blanc, et le découpe en
+    // écrites puis orales sans qu'on puisse dater la frontière.
+    concoursBlancs: { 28: 'T2', 44: 'T3' },
+    // « CONSEIL DE CLASSE T1 » est un commentaire de semaine, pas un créneau.
+    conseils: { 15: 'T1', 30: 'T2', 45: 'T3' }
   },
   {
     nom: 'MP',
@@ -81,7 +95,9 @@ const PLANNINGS = [
       17: 'Maths', 18: 'Français', 19: 'Physique', 20: 'SI-Info', 21: 'Maths', 22: 'Français',
       24: 'Physique', 25: 'Langues', 26: 'Chimie'
     },
-    devoirsVendredi: { 8: 'Chimie', 10: 'Français' }
+    devoirsVendredi: { 8: 'Chimie', 10: 'Français' },
+    concoursBlancs: { 14: 'T1', 28: 'T2' },
+    conseils: { 15: 'T1', 30: 'T2' }
   }
 ];
 
@@ -144,6 +160,36 @@ try {
 
     for (const [s, matiere] of Object.entries(planning.devoirs)) devoir(Number(s), matiere, SAMEDI);
     for (const [s, matiere] of Object.entries(planning.devoirsVendredi)) devoir(Number(s), matiere, VENDREDI);
+
+    // Le concours blanc occupe la semaine ouvrée, écrites et orales ensemble :
+    // le document les sépare, mais pas à une date qu'on puisse lire.
+    for (const [s, trimestre] of Object.entries(planning.concoursBlancs ?? {})) {
+      aPoser.push({
+        libelle: `Concours blanc ${trimestre} — ${planning.nom}`,
+        type: 'concours',
+        debutLe: lundiDe(Number(s)),
+        finLe: jourDe(Number(s), VENDREDI),
+        heureDebut: '08:00',
+        heureFin: '18:00',
+        classes: ids,
+        pour: planning.nom
+      });
+    }
+
+    // Le conseil de classe est un commentaire de semaine. Le poser sur la
+    // semaine dit ce que le document dit ; le poser sur un jour dirait plus.
+    for (const [s, trimestre] of Object.entries(planning.conseils ?? {})) {
+      aPoser.push({
+        libelle: `Conseil de classe ${trimestre} — ${planning.nom}`,
+        type: 'conseil',
+        debutLe: lundiDe(Number(s)),
+        finLe: jourDe(Number(s), VENDREDI),
+        heureDebut: '08:00',
+        heureFin: '18:00',
+        classes: ids,
+        pour: planning.nom
+      });
+    }
   }
 
   aPoser.sort((a, b) => a.debutLe.localeCompare(b.debutLe) || a.libelle.localeCompare(b.libelle));

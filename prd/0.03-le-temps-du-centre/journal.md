@@ -262,3 +262,19 @@ moins que de le demander. Semaines concernées : 1, 10, 11, 19, 21 (deux) et
 
 Ni les **concours blancs** (T1, T2, T3) ni les **conseils de classe** ne sont
 posés : ils figurent aux plannings mais Sadik ne les a pas demandés.
+
+**Suite (19 sept.) — les concours blancs et les conseils de classe.** Posés à
+la demande de Sadik : 4 concours blancs (MP en T1 et T2, MPSI en T2 et T3) et
+5 conseils de classe (MPSI aux trois trimestres, MP aux deux premiers — le
+troisième tombe en pleine saison de concours). L'agenda porte désormais
+75 périodes.
+
+**Deux imprécisions écrites plutôt que devinées.** Le planning découpe chaque
+concours blanc en **écrites puis orales**, mais la frontière tombe au milieu
+de la semaine et l'extraction perd la colonne du jour : le concours blanc est
+posé d'un bloc, du lundi au vendredi. Le **conseil de classe**, lui, n'est
+qu'un commentaire de semaine — le document dit *quelle semaine*, jamais *quel
+jour* — et il est posé sur la semaine ouvrée. Poser sur la semaine dit ce que
+le document dit ; poser sur un jour dirait plus que lui.
+
+L'un et l'autre se resserrent d'un geste depuis l'écran le jour où on saura.
