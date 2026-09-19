@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
       .where(classeId ? eq(reglesSeance.classeId, classeId) : undefined)
       .orderBy(asc(reglesSeance.debutLe), asc(reglesSeance.heureDebut));
 
-    return NextResponse.json({ regles: lignes, peutEcrire: verdict.garde.acces === 'ecriture' });
+    return NextResponse.json({ regles: lignes, peutEcrire: verdict.garde.ecrit('edt') });
   } catch (error) {
     logger.error('SIS : les règles n’ont pas pu se lire', {
       error: error instanceof Error ? error.message : 'inconnu'

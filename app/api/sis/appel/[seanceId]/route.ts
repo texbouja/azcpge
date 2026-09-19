@@ -85,7 +85,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ se
         appelFait: !!seance.appelLe
       },
       eleves: concernes.map((e) => ({ id: e.id, nom: e.nom, prenom: e.prenom, absent: absents.has(e.id) })),
-      peutEcrire: verdict.garde.acces === 'ecriture'
+      peutEcrire: verdict.garde.ecrit('appel')
     });
   } catch (error) {
     logger.error('SIS : la feuille d’appel a échoué', { error: error instanceof Error ? error.message : 'inconnu' });

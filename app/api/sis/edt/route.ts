@@ -16,7 +16,6 @@ import { and, asc, eq, gte, lt, or } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { affectations, classes, matieres, personnes, seances } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
-import { peutEcrire } from '@/lib/sis/rbac';
 import { nomAffiche } from '@/lib/sis/noms';
 import { logger } from '@/lib/logger';
 
@@ -51,7 +50,7 @@ export async function GET(request: NextRequest) {
       // l'administration applicative, qui n'enseigne pas. L'écran doit le
       // savoir pour ouvrir sur une classe au lieu d'une grille vide qui
       // ressemble à une panne.
-      if (!p) return NextResponse.json({ seances: [], aUneFiche: false, peutEcrire: verdict.garde.acces === 'ecriture' });
+      if (!p) return NextResponse.json({ seances: [], aUneFiche: false, peutEcrire: verdict.garde.ecrit('edt') });
       moi = p.id;
     }
 
@@ -118,7 +117,7 @@ export async function GET(request: NextRequest) {
         regleId: l.regleId
       })),
       aUneFiche: true,
-      peutEcrire: peutEcrire(verdict.garde.session.ecrans, 'edt', 'ecrire')
+      peutEcrire: verdict.garde.ecrit('edt')
     });
   } catch (error) {
     logger.error('SIS : l’emploi du temps a échoué', {

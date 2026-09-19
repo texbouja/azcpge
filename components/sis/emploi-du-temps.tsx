@@ -142,10 +142,20 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
         setSeances(corps.seances ?? []);
         setPeutEcrire(!!corps.peutEcrire);
 
-        // **Sans fiche, « mes séances » ne peut rien rendre** — c'est le cas
-        // de l'administration applicative. Ouvrir sur une grille vide
-        // ressemble à une panne ; on ouvre donc sur une classe.
-        if (corps.aUneFiche === false && !classeId && !classeVue && classes.length > 0) {
+        /**
+         * **Qui pose les grilles ne s'y trouve pas.** « Mes séances » n'a de
+         * sens que pour qui enseigne : l'administration applicative n'a pas de
+         * fiche, et le staff comme la direction en ont une sans y figurer.
+         * Leur ouvrir une grille vide, c'est leur montrer ce qui ressemble à
+         * une panne alors que tout va bien.
+         *
+         * On ouvre donc sur une classe dès que le compte peut écrire — ce sont
+         * exactement les responsables du temps — ou qu'il n'a pas de fiche du
+         * tout. Un professeur, lui, garde ses séances.
+         */
+        const poseLesGrilles = !!corps.peutEcrire || corps.aUneFiche === false;
+
+        if (poseLesGrilles && !classeId && !classeVue && classes.length > 0) {
           setClasseVue(classes[0].id);
         }
       } catch {

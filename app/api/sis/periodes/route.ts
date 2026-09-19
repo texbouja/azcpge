@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
         // et un nom ne se recoche pas.
         classeIds: liens.filter((l) => l.periodeId === p.id).map((l) => l.classeId)
       })),
-      peutEcrire: verdict.garde.acces === 'ecriture'
+      peutEcrire: verdict.garde.ecrit('agenda')
     });
   } catch (error) {
     logger.error('SIS : l’agenda a échoué', { error: error instanceof Error ? error.message : 'inconnu' });

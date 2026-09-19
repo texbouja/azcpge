@@ -25,7 +25,23 @@ export interface Garde {
   session: SessionSis & { roles: string[]; ecrans: NonNullable<SessionSis['ecrans']> };
   /** L'adresse du centre du compte qui agit — la clé de liaison, partout. */
   adresse: string;
+  /**
+   * L'accès **de l'action demandée**, et d'elle seule.
+   *
+   * **Ce n'est pas le droit d'écrire.** Une route de lecture demande
+   * `consulter`, dont l'accès vaut `lecture` pour la plupart des rôles : s'en
+   * servir pour décider si l'écran montre ses boutons revient à les masquer à
+   * qui a pourtant le droit d'écrire. Le défaut a été commis une fois en
+   * 0.02.2, corrigé, puis refait quatre fois au chantier 0.03 — d'où `ecrit`,
+   * ci-dessous, qui ne laisse pas le choix.
+   */
   acces: AccesEcran;
+  /**
+   * **Ce compte peut-il écrire sur cet écran ?** La seule bonne façon de le
+   * demander : elle interroge l'action `ecrire`, quelle que soit celle qui a
+   * ouvert la porte.
+   */
+  ecrit: (ecran: string) => boolean;
 }
 
 /** Ce que rend le garde : soit de quoi travailler, soit la réponse à renvoyer. */
@@ -84,7 +100,8 @@ export async function exigerEcran(
     garde: {
       session: { ...session, roles: session.roles ?? [], ecrans },
       adresse: creds.username.trim().toLowerCase(),
-      acces
+      acces,
+      ecrit: (cible: string) => peutEcrire(ecrans, cible, 'ecrire')
     }
   };
 }

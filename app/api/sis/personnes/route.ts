@@ -3,7 +3,6 @@ import { and, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { personnes, inscriptions, classes, attributsValeurs, affectations, matieres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
-import { peutEcrire } from '@/lib/sis/rbac';
 import { lireFonctions, roleMetier } from '@/lib/sis/fonctions';
 import { titreDeLaFonction } from '@/lib/sis/titres';
 import { statutAffiche, statutAStocker } from '@/lib/sis/cursus';
@@ -192,7 +191,7 @@ export async function GET(request: NextRequest) {
       // les routes acceptaient ses écritures — l'écran se croyait en lecture
       // seule. Cacher ne fait pas interdire, et ne devrait pas empêcher non
       // plus : le garde revérifie de toute façon avant d'écrire.
-      peutEcrire: peutEcrire(verdict.garde.session.ecrans, 'inscriptions', 'ecrire')
+      peutEcrire: verdict.garde.ecrit('inscriptions')
     });
   } catch (error) {
     logger.error('SIS : la liste des personnes a échoué', {

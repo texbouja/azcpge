@@ -191,3 +191,21 @@ mensuelle est refusée en nommant son champ. Un concours blanc de trois jours
 s'intègre en 3 séances, se retire, et la séance de règle qui partageait la
 semaine reste. Épreuves détruites, recomptes d'origine : 133 règles,
 3 567 séances, 3 périodes, 58 présences.
+
+**Contradiction (19 sept.) — le défaut de 0.02.2, refait quatre fois.** Najia
+(superStaff) n'avait pas l'écriture sur l'agenda. Cause : les routes neuves
+calculaient `peutEcrire` depuis `verdict.garde.acces`, l'accès de l'action qui
+a ouvert la porte — `consulter`, qui vaut `lecture` pour tous sauf `admin`.
+C'est exactement le défaut trouvé et corrigé au chantier 0.02.2, réintroduit
+dans `periodes`, `appel`, `regles` et `edt`.
+
+**Corrigé structurellement, pas quatre fois.** Le garde porte désormais
+`ecrit(ecran)`, qui interroge l'action `ecrire` quelle que soit celle qui a
+ouvert la porte, et la raison est écrite dans son contrat. Plus aucune
+occurrence de `garde.acces === 'ecriture'` dans les routes. Un défaut qu'on
+corrige à l'endroit où il se commet revient ; un défaut dont on supprime la
+formulation ne revient pas.
+
+**Fausse alerte — « l'emploi du temps est vide ».** Sadik précise : il n'avait
+pas choisi de classe. Le comportement reste donc inchangé — une correction
+faite sur un malentendu aurait coûté un défaut de plus.
