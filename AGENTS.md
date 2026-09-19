@@ -119,8 +119,20 @@ posée.
   Depuis v0.16 l'administration ne passe **plus** par le REST `/api/admin/*`
   (404) : elle est servie en JMAP (capabilité `urn:stalwart:jmap`, porte
   `/jmap`) et par le CLI officiel `stalwart-cli` (v1.0.12, binaire autonome
-  dans `/opt/mail/bin/`). Les objets se lisent/posent avec
-  `get/query/create/update/delete`. L'authentification des comptes se vérifie
+  dans `/opt/mail/bin/stalwart-cli-x86_64-unknown-linux-gnu/`). Il
+  s'authentifie en Basic sous l'**adresse entière** `admin@mpstar.ma` —
+  `admin` nu rend 401, que le CLI déguise en `failed to refresh schema` :
+
+  ```sh
+  export STALWART_URL=https://mail.mpstar.ma STALWART_USER=admin@mpstar.ma
+  export STALWART_PASSWORD="$le mot de passe d'administration de Stalwart"   # un fichier du coffre
+  stalwart-cli get Account <id> --fields name,description
+  stalwart-cli delete Account --ids a,b,c               # virgules, pas espaces
+  ```
+
+  Les objets se lisent/posent avec
+  `get/query/create/update/delete`, et `describe <Objet>` fait autorité sur la
+  version posée — avant tout essai. L'authentification des comptes se vérifie
   en Basic sur `/jmap/session` (HTTP 200 ; `/jmap` nu répond 401) ; le flux
   `/api/auth` exige un `OAuthClient` déclaré, aucun n'existe. Le TOTP se pose
   par l'admin sur la credential Password du compte cible :

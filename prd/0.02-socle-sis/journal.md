@@ -927,3 +927,31 @@ Corrigé, et **verrouillé par une épreuve qui compare `sis` à un module
 d'amont** plutôt qu'à une liste écrite à la main : le jour où l'amont ajoute
 une prop, c'est elle qui le dira. C'était la crainte exacte de Sadik — un
 écart qui ne se voit qu'à l'usage, module par module.
+
+**Contradiction (outillage, 19 sept.) — l'invocation du CLI Stalwart.** Deux
+écarts entre AGENTS.md et la machine, tous deux fatals en silence :
+
+- le binaire n'est pas `/opt/mail/bin/stalwart-cli` mais
+  `/opt/mail/bin/stalwart-cli-x86_64-unknown-linux-gnu/stalwart-cli` ;
+- l'identité Basic est `admin@mpstar.ma`, **adresse entière** — `admin` nu rend
+  401, et le CLI le déguise en `warning: failed to refresh schema` suivi d'un
+  `error: authentication failed` par objet, qui se lit comme un problème de
+  schéma.
+
+La v1.0.12 prend `--url/--user/--password` (ou `STALWART_URL`/`STALWART_USER`/
+`STALWART_PASSWORD`), `get <Objet> <id> --fields`, `delete <Objet> --ids a,b,c`
+en **virgules**. AGENTS.md corrigé.
+
+**Question (recette, 19 sept.) — la table des inscriptions au doigt.** À
+375 px la page ne déborde pas, mais la table fait 855 px dans un cadre de
+342 : huit colonnes qui défilent horizontalement dans le cadre. Le pattern est
+contenu et licite ; reste à Sadik de dire s'il est tenable au doigt, ou s'il
+faut une forme en cartes sous un seuil. Les trois autres écrans (formulaire,
+fiche, import) tiennent sans défilement.
+
+**Contradiction (secrets, 19 sept.) — la migration avait laissé un double.**
+Une copie de travail d'`azcpge.env`, antérieure au 18 sept., survivait hors
+`/opt/secrets` et portait encore le mot de passe d'administration de Stalwart — la ligne que la
+migration avait justement retirée du fichier injecté. Détruite. Le déplacement
+d'un secret n'est fini qu'une fois ses copies de travail recherchées : la
+source a bien bougé, les doubles restent où ils sont.

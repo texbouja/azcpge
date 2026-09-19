@@ -654,3 +654,50 @@ de `mail.mpstar.ma` montrerait à `sisadmin@` s'il s'y rendait.
 La frontière 0.02/0.03 : **l'annuaire vivant et ses droits** vs **le métier**.
 0.02 livre : des comptes portant des rôles accordés, des personnes inscrites,
 des classes en groupes, une rentrée importable — le SIS peut naître dessus.
+
+## 9. État à la livraison — 19 sept. 2026
+
+*Ajoutée à la clôture, le plan ci-dessus n'est pas réécrit : ce qui était prévu
+et ce qui a eu lieu se lisent côte à côte (prd/README).*
+
+**Ce qui est livré, et qui tourne.** Les cinq rôles sont posés sur l'instance
+et portés par les **246 comptes** du centre. La base du SIS tient **230
+personnes**, leurs inscriptions, neuf classes et les affectations reprises de
+l'ancien outil. Le module `sis` est dans le socle, à sa place dans la barre
+latérale comme le courrier ou les contacts. Trois écrans vivent : la liste des
+**Inscriptions**, le **formulaire** d'une personne — avec le bouton qui crée
+son compte dans l'annuaire et lui envoie son invitation — et **Ma fiche**.
+L'**import de la rentrée** lit le fichier du centre, le simule d'abord, et
+n'écrit que sur demande.
+
+**Trois choses ont eu lieu que le plan n'avait pas prévues**, chacune née d'un
+constat de Sadik ou d'une vérification sur le terrain :
+
+1. **La forme des noms est devenue une règle du produit** — NOM en capitales,
+   Prénom capitalisé — tenue partout où l'on inscrit, et appliquée aux 229
+   personnes déjà en base. Elle n'était dans aucun lot ; elle y est parce que
+   l'annuaire, lui, en avait déjà une.
+2. **Les fonctions du centre ont quitté le code pour la base.** Nommer une
+   directrice ne demande plus un déploiement. Sans cela, pousser son compte
+   depuis l'écran l'aurait rétrogradée en élève — la scolarité aurait défait
+   l'organigramme sans le savoir.
+3. **Le module `sis` a été remis au contrat complet de la barre latérale.**
+   Le « + » des applications manquait en vue SIS : le symptôme minuscule d'une
+   intégration partielle. Une épreuve compare désormais `sis` à un module
+   d'origine, pour que le prochain écart se dise tout seul.
+
+**Un chantier a dû s'insérer en cours de route** : `0.02.1`, sur les
+déconnexions intempestives. Il n'était pas prévisible depuis ce plan — il est
+né d'un usage réel, et il a son propre dossier.
+
+**Ce qui reste ouvert, et qui appartient à Sadik.** La recette humaine de
+`0.02.1` (l'horloge de 30 minutes, deux onglets, le bouton Retour), le réglage
+*Branding → Login Subtitle* à `{centre}`, et une question posée au journal :
+sur téléphone, la table des Inscriptions défile horizontalement dans son cadre
+— huit colonnes. Rien ne déborde, mais c'est à l'usage qu'on saura si cela se
+tient au doigt ou s'il faut une forme en cartes. Les deux comptes de recette
+(`recette@`, `recette-totp@`) survivent volontairement tant que cette recette
+n'est pas close ; ils se détruisent avec elle.
+
+**Ce que 0.02 ne dit toujours pas** : le métier. Aucune séance, aucun devoir,
+aucune note. C'était la frontière annoncée (§ 8), et elle a tenu.
