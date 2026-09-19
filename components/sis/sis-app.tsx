@@ -7,6 +7,7 @@ import { NavigationRail } from "@/components/layout/navigation-rail";
 import { SisSidebar } from "@/components/sis/sis-sidebar";
 import { ECRANS, THEMES } from "@/components/sis/nomenclature";
 import { Inscriptions } from "@/components/sis/inscriptions";
+import { MaFiche } from "@/components/sis/ma-fiche";
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
 import { useSisStore } from "@/stores/sis-store";
 import { usePolicyStore } from "@/stores/policy-store";
@@ -199,6 +200,8 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
           <main className="flex-1 min-h-0 overflow-y-auto">
             {actif.id === "inscriptions" ? (
               <Inscriptions />
+            ) : actif.id === "fiche" ? (
+              <MaFiche />
             ) : (
               <div className="max-w-3xl mx-auto px-4 py-10 text-center space-y-3">
                 <IconeEcran className="w-10 h-10 text-muted-foreground mx-auto" />

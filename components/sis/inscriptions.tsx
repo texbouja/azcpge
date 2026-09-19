@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, AlertTriangle, Users, Plus, UserPlus } from "lucide-react";
+import { Loader2, AlertTriangle, Users, Plus, UserPlus, Send } from "lucide-react";
 import { FormulairePersonne } from "@/components/sis/formulaire-personne";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -24,6 +24,7 @@ interface Ligne {
   nom: string;
   statut: string;
   etatInvitation: string;
+  mailSecondaire: string | null;
   classe: string | null;
   annee: string | null;
   rangConcours: string | null;
@@ -41,6 +42,9 @@ export function Inscriptions() {
   const [rechargement, setRechargement] = useState(0);
   const [pousseeEnCours, setPousseeEnCours] = useState<string | null>(null);
   const [pousseeErreur, setPousseeErreur] = useState<string | null>(null);
+  const [selection, setSelection] = useState<Set<string>>(new Set());
+  const [invitationEnCours, setInvitationEnCours] = useState(false);
+  const [compteRendu, setCompteRendu] = useState<Array<{ id: string; etat: string; code?: string }> | null>(null);
 
   useEffect(() => {
     let vivant = true;
@@ -77,7 +81,17 @@ export function Inscriptions() {
   }, [rechargement]);
 
   const barre = peutEcrire ? (
-    <div className="flex justify-end px-4 pt-4">
+    <div className="flex flex-wrap items-center justify-end gap-2 px-4 pt-4">
+      {selection.size > 0 && (
+        <button
+          onClick={() => inviter([...selection])}
+          disabled={invitationEnCours}
+          className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-60"
+        >
+          {invitationEnCours ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+          {t("inviter_lot", { nombre: selection.size })}
+        </button>
+      )}
       <button
         onClick={() => setFormulaire(true)}
         className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
@@ -117,6 +131,50 @@ export function Inscriptions() {
       setPousseeEnCours(null);
     }
   };
+
+  /**
+   * **Inviter une personne et en inviter quarante est le même geste** : une
+   * liste d'identifiants, longue d'un ou de quarante. Le compte rendu est
+   * rendu ligne à ligne — une invitation qui échoue ne se perd pas dans un
+   * « 39 sur 40 ».
+   */
+  const inviter = async (ids: string[]) => {
+    if (ids.length === 0) return;
+
+    setInvitationEnCours(true);
+    setCompteRendu(null);
+
+    try {
+      const reponse = await apiFetch("/api/sis/invitations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ ids }),
+      });
+
+      if (!reponse.ok) {
+        setPousseeErreur("indisponible");
+        return;
+      }
+
+      const corps = (await reponse.json()) as { resultats: Array<{ id: string; etat: string; code?: string }> };
+      setCompteRendu(corps.resultats ?? []);
+      setSelection(new Set());
+      setLignes(null);
+      setRechargement((n) => n + 1);
+    } catch {
+      setPousseeErreur("indisponible");
+    } finally {
+      setInvitationEnCours(false);
+    }
+  };
+
+  const basculerSelection = (id: string) =>
+    setSelection((s) => {
+      const suivant = new Set(s);
+      if (suivant.has(id)) suivant.delete(id);
+      else suivant.add(id);
+      return suivant;
+    });
 
   const dialogue = formulaire ? (
     <FormulairePersonne
@@ -166,6 +224,17 @@ export function Inscriptions() {
       {pousseeErreur && (
         <p className="px-4 pt-2 text-sm text-red-500">{t(`erreur_poussee_${pousseeErreur}`)}</p>
       )}
+      {compteRendu && (
+        <ul className="px-4 pt-2 space-y-1 text-sm">
+          {compteRendu.map((r) => (
+            <li key={r.id} className={r.etat === "invitee" ? "text-muted-foreground" : "text-yellow-600"}>
+              {t(`invitation_resultat_${r.etat}`, {
+                nom: lignes.find((l) => l.id === r.id)?.nom ?? r.id,
+              })}
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="p-4">
       {/* Un tableau déborde avant tout le reste : il défile seul plutôt que de
           pousser la page entière de côté sur téléphone. */}
@@ -173,6 +242,7 @@ export function Inscriptions() {
         <table className="w-full text-sm">
           <thead className="bg-muted/40 text-muted-foreground">
             <tr>
+              {peutEcrire && <th className="w-8 px-3 py-2" />}
               {["nom", "classe", "rang", "statut", "invitation", "compte", "actions"].map((colonne) => (
                 <th key={colonne} className="text-start font-medium px-3 py-2 whitespace-nowrap">
                   {t(`colonne_${colonne}`)}
@@ -183,6 +253,16 @@ export function Inscriptions() {
           <tbody>
             {lignes.map((ligne) => (
               <tr key={ligne.id} className="border-t border-border hover:bg-muted/20">
+                {peutEcrire && (
+                  <td className="px-3 py-2">
+                    <input
+                      type="checkbox"
+                      aria-label={t("selectionner", { nom: `${ligne.nom} ${ligne.prenom}` })}
+                      checked={selection.has(ligne.id)}
+                      onChange={() => basculerSelection(ligne.id)}
+                    />
+                  </td>
+                )}
                 <td className="px-3 py-2">
                   <div className="font-medium">{ligne.nom} {ligne.prenom}</div>
                   <div className="text-xs text-muted-foreground">{ligne.email}</div>
@@ -217,6 +297,17 @@ export function Inscriptions() {
                         <UserPlus className="w-3.5 h-3.5" />
                       )}
                       {t(ligne.compte === "absent" ? "pousser_creer" : "pousser_aligner")}
+                    </button>
+                  )}
+                  {peutEcrire && ligne.compte !== "absent" && (
+                    <button
+                      onClick={() => inviter([ligne.id])}
+                      disabled={invitationEnCours || !ligne.mailSecondaire}
+                      title={t(ligne.mailSecondaire ? "inviter" : "inviter_sans_adresse")}
+                      className="ms-1.5 inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-40"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      {t("inviter")}
                     </button>
                   )}
                 </td>

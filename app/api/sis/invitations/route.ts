@@ -1,0 +1,149 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { inArray, eq } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
+import { baseSis } from '@/db/client';
+import { personnes } from '@/db/schema';
+import { exigerEcran } from '@/lib/sis/garde';
+import { getStalwartCredentials } from '@/lib/stalwart/credentials';
+import { constaterComptes } from '@/lib/sis/annuaire';
+import {
+  genererMotDePasseInitial,
+  poserMotDePasseInitial,
+  expedierInvitation,
+  InvitationRefusee
+} from '@/lib/sis/invitation';
+import { tracer } from '@/lib/sis/trace';
+import { logger } from '@/lib/logger';
+
+/**
+ * POST /api/sis/invitations — inviter, par lot comme par ligne.
+ *
+ * **Une intention, deux portées, un seul chemin.** Inviter une personne et en
+ * inviter quarante est le même geste : une liste d'identifiants, longue d'un
+ * ou de quarante. « Au fil de l'eau » sur 240 personnes est une règle juste et
+ * inapplicable un matin de rentrée — et un geste en série reste le geste
+ * explicite de son auteur, avec ses credentials.
+ *
+ * **Chaque ligne réussit ou échoue pour elle-même.** Une personne sans adresse
+ * personnelle n'est pas invitable : elle est rendue comme telle, elle
+ * n'interrompt pas les autres, et surtout son échec ne s'écrit pas « invitée ».
+ */
+interface Resultat {
+  id: string;
+  etat: 'invitee' | 'sans_adresse' | 'sans_compte' | 'refusee';
+  code?: string;
+}
+
+export async function POST(request: NextRequest) {
+  const verdict = await exigerEcran(request, 'inscriptions', 'ecrire', 'ecriture');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { garde } = verdict;
+  const creds = await getStalwartCredentials(request);
+  if (!creds) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
+
+  const corps = (await request.json().catch(() => ({}))) as { ids?: unknown };
+  const ids = Array.isArray(corps.ids) ? corps.ids.filter((i): i is string => typeof i === 'string') : [];
+
+  if (ids.length === 0) return NextResponse.json({ error: 'aucune_ligne' }, { status: 400 });
+
+  const origine = request.headers.get('origin') ?? '';
+
+  try {
+    const base = baseSis();
+    const lignes = await base
+      .select({
+        id: personnes.id,
+        email: personnes.email,
+        prenom: personnes.prenom,
+        nom: personnes.nom,
+        mailSecondaire: personnes.mailSecondaire
+      })
+      .from(personnes)
+      .where(inArray(personnes.id, ids));
+
+    // L'annuaire se constate une fois pour tout le lot : quarante invitations
+    // ne font pas quarante interrogations.
+    const comptes = await constaterComptes(creds, lignes.map((l) => l.email));
+    const resultats: Resultat[] = [];
+
+    for (const ligne of lignes) {
+      if (!ligne.mailSecondaire) {
+        // Sans canal, pas d'invitation. C'est une exception à rendre visible,
+        // jamais un envoi perdu en silence.
+        resultats.push({ id: ligne.id, etat: 'sans_adresse' });
+        continue;
+      }
+
+      const compte = comptes.get(ligne.email.trim().toLowerCase());
+
+      if (!compte || compte.etat === 'absent') {
+        resultats.push({ id: ligne.id, etat: 'sans_compte' });
+        continue;
+      }
+
+      const motDePasse = genererMotDePasseInitial();
+
+      try {
+        await poserMotDePasseInitial(creds, compte.id, motDePasse);
+
+        await expedierInvitation(creds, {
+          destinataire: ligne.mailSecondaire,
+          adresseDuCentre: ligne.email,
+          motDePasse,
+          url: origine,
+          sujet: `Votre accès à ${ligne.email.split('@')[1] ?? 'votre centre'}`,
+          corps:
+            `Bonjour ${ligne.prenom},\n\n` +
+            `Votre compte est ouvert.\n\n` +
+            `Adresse : ${ligne.email}\n` +
+            `Mot de passe : ${motDePasse}\n\n` +
+            (origine ? `Connexion : ${origine}\n\n` : '') +
+            `Changez ce mot de passe à votre première connexion.\n`
+        });
+
+        // **L'état ne passe à « invitée » qu'une fois le courrier parti.**
+        // L'écrire avant, c'est perdre la trace d'un envoi qui a échoué.
+        await base
+          .update(personnes)
+          .set({ etatInvitation: 'invitee', inviteeLe: sql`now()` })
+          .where(eq(personnes.id, ligne.id));
+
+        resultats.push({ id: ligne.id, etat: 'invitee' });
+      } catch (error) {
+        const code = error instanceof InvitationRefusee ? error.code : 'inconnu';
+
+        await tracer({
+          sujet: garde.adresse,
+          role: garde.session.roles[0] ?? 'inconnu',
+          genre: 'refus',
+          objet: 'invitation',
+          objetId: ligne.id,
+          detail: code
+        });
+
+        resultats.push({ id: ligne.id, etat: 'refusee', code });
+      }
+    }
+
+    const invitees = resultats.filter((r) => r.etat === 'invitee').length;
+
+    if (invitees > 0) {
+      await tracer({
+        sujet: garde.adresse,
+        role: garde.session.roles[0] ?? 'inconnu',
+        genre: 'ecriture',
+        objet: 'invitation',
+        detail: `${invitees}/${lignes.length} invitées`
+      });
+    }
+
+    return NextResponse.json({ resultats });
+  } catch (error) {
+    logger.error('SIS : les invitations ont échoué', {
+      error: error instanceof Error ? error.message : 'inconnu'
+    });
+
+    return NextResponse.json({ error: 'indisponible' }, { status: 503 });
+  }
+}

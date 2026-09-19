@@ -24,6 +24,8 @@ export type EtatCompte =
   | 'absent';
 
 export interface CompteConstate {
+  /** L'identifiant du compte dans l'annuaire — ce qu'une écriture vise. */
+  id: string;
   etat: EtatCompte;
   /** Les rôles maison portés, par leur nom de convention. */
   roles: string[];
@@ -62,7 +64,7 @@ export async function constaterComptes(
           '#ids': { resultOf: 'q', name: 'x:Account/query', path: '/ids' },
           // `@type` distingue une personne (`User`) d'une classe (`Group`) —
           // il ne revient que si on le demande.
-          properties: ['@type', 'name', 'roles', 'credentials']
+          properties: ['@type', 'id', 'name', 'roles', 'credentials']
         },
         'g'
       ]
@@ -71,6 +73,7 @@ export async function constaterComptes(
     interface ComptesLus {
       list?: Array<{
         '@type'?: string;
+        id?: string;
         name?: string;
         roles?: { '@type'?: string; roleIds?: Record<string, boolean> };
         credentials?: Record<string, unknown> | null;
@@ -94,7 +97,10 @@ export async function constaterComptes(
       const credentials = compte.credentials;
       const parle = !!credentials && Object.keys(credentials).length > 0;
 
+      if (!compte.id) continue;
+
       carte.set(adresse, {
+        id: compte.id,
         etat: parle ? 'lie' : 'muet',
         // Les noms de rôles se résolvent à l'écran des rôles, pas ici : cette
         // carte dit l'état du compte, la résolution fine viendrait d'un

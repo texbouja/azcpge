@@ -766,3 +766,34 @@ dans l'annuaire (détruit depuis), et surtout rien d'appris — la réponse éta
 dans `describe Account`, que j'avais lancé mais en n'y cherchant que des noms
 de champs, sans lire son en-tête « Variants: User, Group ». **Lire la sortie
 entière d'un `describe`, pas les lignes qu'un `grep` rapporte.**
+
+**Constat (T4.4) — l'invitation ne s'écrit qu'une fois le courrier parti.**
+L'ordre des trois gestes n'est pas indifférent : poser la credential, expédier,
+**puis** marquer `invitee`. Marquer avant, c'est perdre la trace d'un envoi qui
+a échoué — et l'écran affirmerait « invitée » à quelqu'un qui n'a rien reçu.
+Une reprise repose simplement un mot de passe neuf, ce qui est sans danger.
+
+**Chemin écarté (T4.4) — `AccountPassword` pour inviter.** L'objet existe et
+porte `secret`, mais son schéma dit `currentSecret` : c'est le **self-service**,
+il exige le mot de passe courant. Inviter quelqu'un d'autre passe donc par
+`x:Account/set` et le champ `credentials`, dont la forme est celle consignée
+dans AGENTS.md le 17 sept.
+
+**Constat (T4.4) — le chemin d'envoi est repris du fork, pas inventé.**
+`lib/jmap/client.ts` expédie déjà par `Email/set` puis `EmailSubmission/set`
+avec `emailId: '#<création>'` : c'est ce qui tourne en production tous les
+jours. Le reprendre évitait d'inventer une forme que le serveur aurait
+refusée — la leçon du `@type` de ce matin, appliquée avant d'en payer le prix.
+
+**Contradiction trouvée dans mon propre code (T4.5).** La fiche joignait
+`attributs_valeurs` sur la seule définition, sans la personne : **la fiche de
+soi aurait montré la valeur de n'importe qui**. Corrigé dans la jointure — la
+portée se pose là, pas après. C'est précisément ce que les épreuves d'attaque
+doivent attraper, et c'est une relecture qui l'a attrapé avant elles.
+
+**Constat (T4.6) — les épreuves d'attaque interrogent les routes, pas les
+écrans.** Sept épreuves, dans l'esprit de `attaque.test.ts` de cpgesis : un
+`eleve` n'atteint ni la liste, ni l'inscription, ni l'invitation, ni les
+classes ; un `staff` qui consulte n'écrit pas ; sans session, tout rend 401.
+Chacune vérifie **en plus** que la base n'a pas été ouverte : une route qui
+interroge la base avant de refuser a déjà laissé passer quelqu'un.

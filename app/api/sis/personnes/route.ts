@@ -33,6 +33,9 @@ export async function GET(request: NextRequest) {
         nom: personnes.nom,
         statut: personnes.statut,
         etatInvitation: personnes.etatInvitation,
+        // L'écran en a besoin pour savoir qui est invitable : sans canal,
+        // pas d'invitation, et le bouton doit le dire avant le clic.
+        mailSecondaire: personnes.mailSecondaire,
         classe: classes.nom,
         annee: inscriptions.annee,
         rangConcours: inscriptions.rangConcours,
