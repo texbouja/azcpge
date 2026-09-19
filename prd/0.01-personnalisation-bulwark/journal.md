@@ -78,3 +78,37 @@ malgré `renderMathInEmailHtml` couvert par tests (délimiteurs `$…$`,
 (`effectiveEmailContent.html`, cas plain-text dans un `<pre>` sauté,
 chemin de lecture hors viewer) correspondait le constat ? À reprendre quand
 le thème se rouvre.
+
+## 2026-09-19
+
+**Contradiction — la porte des traductions vérifie autre chose que ce que
+l'application sert.** Découverte en ajoutant trois clés au module `sis` :
+le diff faisait 98 000 lignes. Le symptôme immédiat tenait aux fins de ligne
+(les fichiers sont en **CRLF**, et une réécriture Python les convertit en LF —
+chaque ligne change), mais ce n'était pas la racine. La racine est qu'« les
+locales » se définit à **trois endroits qui ne se parlent pas** :
+`i18n/routing.ts` dit ce qu'on sert, `i18n/request.ts` ce qu'on charge, et
+`lib/__tests__/translations.test.ts` lit le **dossier** pour dire ce qu'on
+vérifie. C'est la troisième qui coûte : une clé absente d'`uk` fait rougir la
+suite alors que personne ne sert `uk`.
+
+Conséquence pour le plan (lot 3) : réduire la liste servie **sans** aligner la
+porte ne corrigerait rien — ce serait le colmatage que Sadik écarte d'avance.
+La correction est que la porte suive `routing.locales`.
+
+**Chemin écarté — supprimer les 25 dossiers de locales.** C'était la lecture
+première de « seules `fr` et `en` sont à retenir ». Écarté après examen : les
+effacer créerait un conflit `delete/modify` à **chaque montée de version
+amont** qui y touche, et Bulwark les fait vivre à chaque version. Sur un fork
+qui suit l'amont, c'est une friction sans fin. Les fichiers restent donc où ils
+sont — l'amont les nourrit — et nous cessons seulement de les servir et de les
+vérifier. C'est le repli que Sadik avait nommé, et l'examen montre qu'il est en
+fait la meilleure voie : il atteint le but sans rien casser en amont. Prix
+accepté : 5 Mo dont on en sert 0,4.
+
+**Constat — le module `sis` est propre de ce côté.** Vérifié ce jour : aucun
+libellé ni infobulle en dur dans `components/sis/*`, tout passe par `t()`.
+Une nuance relevée au passage : les clés **dynamiques** échappent à la
+vérification statique de la porte, qui ne lit que les littéraux. Elles
+existent, mais rien ne le garantit à la compilation — à surveiller quand les
+écrans du lot 4 s'écriront.

@@ -102,10 +102,73 @@ Lot 2 : Fira Sans + Fira Code embarquées woff2 à la racine, polices par défau
 - Gates + bascule + recette responsive (règle du socle : polices vérifiées
   sur téléphone).
 
+### Lot 3 — n'embarquer que `fr` et `en`
+
+**Le constat qui l'ouvre.** Ajouter trois clés au module `sis` a produit un
+diff de **98 000 lignes** — deux fois, avant qu'on en comprenne la cause. Le
+symptôme immédiat était les fins de ligne (les fichiers sont en CRLF, une
+réécriture Python les convertit), mais ce n'est pas la racine : la racine est
+qu'une clé de deux mots doit être écrite dans **27 fichiers**.
+
+**La racine, et elle est triple.** « Les locales » est défini à trois endroits
+qui ne se parlent pas :
+
+| Où | Ce que ça décide |
+| --- | --- |
+| `i18n/routing.ts` — `SUPPORTED_LOCALES` | ce que l'application **sert** (27) |
+| `i18n/request.ts` — un `switch` de 27 imports statiques | ce qu'elle **charge** |
+| `lib/__tests__/translations.test.ts` — `readdirSync(locales/)` | ce que la porte **vérifie** |
+
+Trois sources pour un seul fait, et **la porte vérifie le dossier, pas ce
+qu'on sert**. C'est elle qui oblige à écrire partout : une clé absente d'`uk`
+fait rougir la suite, même si personne ne sert `uk`. Réduire la liste servie
+sans toucher à la porte ne corrigerait rien — ce serait le colmatage.
+
+**La correction, à la racine :**
+
+1. `SUPPORTED_LOCALES` devient `['en', 'fr']` — la seule liste qui décide ;
+2. `i18n/request.ts` réduit son `switch` aux deux mêmes ;
+3. **la porte suit `routing.locales` au lieu de lire le dossier.** C'est le
+   geste qui empêche la rechute : elle vérifie ce qu'on sert, et une locale
+   qu'on ne sert pas cesse d'être une dette.
+
+**Le risque, et pourquoi on ne supprime rien.** Effacer les 25 dossiers
+créerait un conflit `delete/modify` à **chaque montée de version amont** qui y
+touche — et Bulwark les fait vivre à chaque version. Sur un fork qui suit
+l'amont, c'est une friction qui revient sans fin. Donc : **les fichiers
+restent où ils sont**, l'amont continue de les nourrir, et nous cessons
+simplement de les servir et de les vérifier. Le dossier redevient l'affaire de
+Bulwark.
+
+C'est l'option de repli que Sadik a nommée, et l'examen montre qu'elle est en
+réalité la meilleure : elle atteint le but (plus rien n'entre hors `en` et
+`fr`) sans rien casser en amont. Prix accepté : `locales/` garde 5 Mo dont on
+n'en sert que 0,4.
+
+**À constater avant d'agir** — ce sont les endroits où un colmatage se
+cacherait :
+
+- `i18n/direction.ts` (RTL `ar`/`he`/`fa`) devient inerte : le constater, **ne
+  pas le supprimer** — il est d'amont et ne gêne pas ;
+- le sélecteur de langue des réglages : qu'il énumère `routing.locales` et non
+  le dossier ;
+- `NEXT_PUBLIC_DEFAULT_LOCALE=fr` (passé en `BUILD_ARGS`) doit rester valide ;
+- `lib/deep-links.ts` et `lib/browser-navigation.ts`, qui manipulent des
+  préfixes de locale.
+
+**La règle qui en découle, et qui vaut dès maintenant pour le SIS** : tout
+libellé, toute infobulle, tout texte visible passe par le système de locales —
+**jamais de chaîne en dur**. Vérifié le 19 sept. : `components/sis/*` ne
+contient aucun texte visible hors `t()`. Une nuance à surveiller : les clés
+**dynamiques** (``t(`theme_${id}`)``) échappent à la vérification statique de la
+porte, qui ne voit que les littéraux — elles existent, mais rien ne le
+garantit à la compilation.
+
 ## Reste
 
 - lot 1 : validation visuelle « rédige un mail en grec, reçois-le en second
   compte » — recette, pas code ;
+- lot 3 : l'ensemble — posé le 19 sept., aucune tâche exécutée ;
 - modules SIS/LMS, import markdown → nœuds math ;
 - signatures (sanitizer signature plus strict).
 
@@ -120,4 +183,5 @@ responsive sur téléphone. Étapes du lot 1 et du lot 2 en autant de commits
 - [ ] plan lu
 - [x] lot 1 (fait avant la numérotation — voir journal)
 - [x] lot 2
+- [ ] lot 3 — n'embarquer que fr et en (posé le 19 sept.)
 - [ ] bascule
