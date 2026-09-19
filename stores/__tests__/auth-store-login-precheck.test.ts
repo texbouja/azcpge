@@ -54,6 +54,10 @@ describe('auth-store login Basic-auth pre-check (#969)', () => {
     const fetchMock = vi.fn(async (input: FetchInput, init?: FetchInit) => {
       const url = String(input);
       if (url === '/api/auth/verify') return handler(init);
+      // Une saisie sans « @ » — ici « alice » — fait consulter le domaine du
+      // centre avant tout le reste (0.02, 19 sept.). Ce fichier éprouve le
+      // pré-contrôle, pas la qualification : on répond, sans domaine.
+      if (url === '/api/config') return { ok: true, json: async () => ({ loginDomain: '' }) };
       throw new Error(`unexpected fetch ${url}`);
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -70,7 +74,7 @@ describe('auth-store login Basic-auth pre-check (#969)', () => {
     expect(useAuthStore.getState().error).toBe('invalid_credentials');
     expect(useAuthStore.getState().isLoading).toBe(false);
 
-    const [, init] = fetchMock.mock.calls[0];
+    const [, init] = fetchMock.mock.calls.find(([url]) => String(url) === '/api/auth/verify')!;
     expect(init?.method).toBe('POST');
     expect(JSON.parse(String(init?.body))).toEqual({ serverUrl: SERVER, username: 'alice', password: 'wrong' });
   });
@@ -101,7 +105,7 @@ describe('auth-store login Basic-auth pre-check (#969)', () => {
 
     await useAuthStore.getState().login('/api/dev-jmap', 'alice', 'pw');
 
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls.some(([url]) => String(url) === '/api/auth/verify')).toBe(false);
     expect(connectSpy).toHaveBeenCalledTimes(1);
   });
 });

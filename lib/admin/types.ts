@@ -229,6 +229,12 @@ export const CONFIG_ENV_MAP: Record<string, { envVar: string; fileEnvVar?: strin
   // the IdP have no server-side TOTP, so the toggle only leads to a failed
   // login. Server-required TOTP (totp_required) still shows regardless.
   loginShowTotp: { envVar: 'LOGIN_SHOW_TOTP', type: 'boolean', defaultValue: true },
+  // Le domaine du centre. Vide, rien ne change : une saisie sans « @ » part
+  // telle quelle et le serveur la refuse, comme aujourd'hui. Renseigné, la
+  // fenêtre de connexion accepte la partie locale seule — `nom.prenom` — et
+  // la qualifie. C'est le **seul** raccourci toléré : aucun autre alias
+  // n'ouvre une session, l'étalon ayant perdu `authenticateWithAlias`.
+  loginDomain: { envVar: 'LOGIN_DOMAIN', type: 'string', defaultValue: '' },
   // Show the build version in the login footer. Off keeps the exact version
   // from being disclosed to unauthenticated visitors.
   loginShowVersion: { envVar: 'LOGIN_SHOW_VERSION', type: 'boolean', defaultValue: true },

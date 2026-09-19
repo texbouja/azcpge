@@ -19,7 +19,12 @@ export interface CibleDePoussee {
   email: string;
   prenom: string;
   nom: string;
-  /** Le canal d'invitation, poussé en alias pour que le courrier lui parvienne. */
+  /**
+   * Le canal d'invitation. **Il ne monte pas dans l'annuaire** : un alias
+   * Stalwart est une adresse *du domaine*, et l'adresse personnelle d'une
+   * personne n'en est pas une. Elle reste en base SIS, où elle sert à ce
+   * pour quoi elle existe — porter l'invitation.
+   */
   mailSecondaire?: string | null;
   /** Le nom du rôle maison à porter : `eleve`, `tutor`… */
   role: string;
@@ -82,6 +87,8 @@ export async function pousserDansAnnuaire(
   // domaine (pour trouver celui-ci et les groupes), et les rôles (pour
   // traduire un nom de convention en identifiant).
   const etat = await serverStalwartJmap(creds, [
+    ['x:Domain/query', {}, 'd'],
+    ['x:Domain/get', { '#ids': { resultOf: 'd', name: 'x:Domain/query', path: '/ids' }, properties: ['name'] }, 'dg'],
     ['x:Account/query', { accountId }, 'q'],
     [
       'x:Account/get',
@@ -97,6 +104,15 @@ export async function pousserDansAnnuaire(
 
   const comptes = resultat<{ list?: Array<Compte & { type?: string }> }>(etat, 'x:Account/get')?.list ?? [];
   const roles = resultat<{ list?: Array<{ id: string; description?: string | null }> }>(etat, 'x:Role/get')?.list ?? [];
+
+  // `domainId` est un **identifiant**, pas le nom du domaine : « mpstar.ma »
+  // y est refusé (`invalidPatch`). Il se résout par le nom, constaté.
+  const domaines = resultat<{ list?: Array<{ id: string; name?: string }> }>(etat, 'x:Domain/get')?.list ?? [];
+  const domainId = domaines.find((d) => d.name?.trim().toLowerCase() === domaine)?.id;
+
+  if (!domainId) {
+    throw new PousseeRefusee(`Le domaine « ${domaine} » n'existe pas dans l'annuaire.`, 'domaine_absent');
+  }
 
   const roleId = roles.find((r) => r.description?.trim() === cible.role)?.id;
 
@@ -127,7 +143,8 @@ export async function pousserDansAnnuaire(
     roles: { '@type': 'Custom', roleIds: { [roleId]: true } }
   };
 
-  if (cible.mailSecondaire) champs.aliases = [cible.mailSecondaire.trim().toLowerCase()];
+  // `memberGroupIds` est un **ensemble**, sérialisé en carte : `["b"]` est
+  // refusé là où `{"b": true}` passe. La même forme vaut pour les rôles.
   if (groupeId) champs.memberGroupIds = { [groupeId]: true };
 
   const reponse = existant
@@ -144,7 +161,7 @@ export async function pousserDansAnnuaire(
                 '@type': 'Account',
                 type: 'individual',
                 name: partieLocale,
-                ...(domaine ? { domainId: domaine } : {}),
+                domainId,
                 // Muet : inscrire n'est pas activer.
                 credentials: {},
                 ...champs

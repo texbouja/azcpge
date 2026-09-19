@@ -698,3 +698,55 @@ ce qui manque, parce que la réponse attendue est « reconnecte-toi ».
 **Constat — le lot 3 de 0.01 paie dès son premier usage.** Les quinze clés de
 l'écran Inscriptions se sont écrites dans **deux fichiers, trente lignes**. La
 même opération valait 27 fichiers et quatre cents lignes la veille.
+
+**Arbitrage (19 sept.) — le nom de connexion, et le seul alias toléré.** Sadik
+pose : le nom de connexion est l'adresse entièrement qualifiée
+(`nom.prenom@mpstar.ma`) ; le seul alias toléré à la fenêtre de connexion est
+`nom.prenom` ; et les rôles `eleve`/`tutor` perdent le droit aux alias.
+
+**Constat qui décide de l'implémentation — Stalwart refuse la partie locale
+seule.** Vérifié sur l'instance : `sisadmin@mpstar.ma` → 200,
+`sisadmin` → **401**. Le raccourci ne peut donc pas venir du serveur ; il est
+posé par le socle, dans `login()` du store — **le point de passage unique** de
+tous les chemins de connexion (formulaire, ajout de compte). Le domaine du
+centre devient un réglage (`LOGIN_DOMAIN`), jamais une constante du code : la
+même raison que pour le fuseau. La configuration n'est consultée **que** si la
+saisie n'a pas d'« @ » — une adresse qualifiée, le cas ordinaire, ne paie pas
+un aller-retour.
+
+**Nuance sur la demande, relevée à la vérification.** L'énumération des
+permissions n'en contient qu'une seule qui touche aux alias :
+`authenticateWithAlias` — « se connecter *avec* un alias », et non « en
+définir un ». **`eleve` et `tutor` ne pouvaient déjà pas en définir** : cela
+demanderait `sysAccountUpdate`, qu'ils n'ont pas. Ce qu'ils pouvaient, c'est
+s'en servir pour ouvrir une session, par héritage de l'étalon. C'est donc cela
+qui est retiré — et c'est bien ce que la règle exige : *le seul alias toléré
+est `nom.prenom`*.
+
+**Amputation faite comme celle de T1.2 — par retrait de liste.** L'étalon `b`
+passe de 223 à 222 permissions. `eleve`, `tutor`, `staff` et `superStaff` la
+perdent par héritage ; `admin` (i) la conserve, l'ayant **énumérée**. Rien n'en
+dépendait : aucun compte de l'annuaire ne porte d'alias aujourd'hui. La règle
+tient désormais par ce que le serveur refuse, pas seulement par ce que le
+formulaire arrange.
+
+**Question (en attente) — `admin` garde `authenticateWithAlias`.** Il l'a par
+énumération, et la demande ne visait que les élèves et professeurs. Faut-il
+l'en priver aussi, pour que « le seul alias toléré est `nom.prenom` » vaille
+sans exception ? Sans objet tant qu'aucun alias n'existe dans l'annuaire.
+
+**Contradiction (T4.4) — `aliases += mail secondaire` n'est pas
+implémentable.** Le plan fait pousser l'adresse personnelle en alias du compte.
+Or un alias Stalwart est une adresse **du domaine** (`list<EmailAlias>`,
+formée `name@domain`) : `zoe@exemple.fr` n'en est pas une. L'adresse
+secondaire reste donc en base SIS, où elle sert à ce pour quoi elle existe —
+**porter l'invitation**. Le schéma le disait déjà ; le plan ne l'avait pas
+suivi.
+
+**Constat (T4.4) — deux formes apprises du serveur plutôt que devinées.** La
+première poussée a rendu `invalidPatch`. `describe Account` et la relecture
+d'un compte réel donnent la raison : `domainId` est un **identifiant**
+(`"b"`), pas le nom du domaine — il se résout par `x:Domain/query` ; et
+`memberGroupIds` est un **ensemble sérialisé en carte** (`{"b": true}`), comme
+les `roleIds`. La règle du 17 sept. se confirme : la forme exacte se constate
+en posant et relisant, jamais en supposant.

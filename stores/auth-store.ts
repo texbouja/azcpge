@@ -12,6 +12,7 @@ import { useSettingsStore } from './settings-store';
 import { useAccountStore, type AccountEntry } from './account-store';
 import { fetchPrincipalDisplayName } from '@/lib/stalwart/principal';
 import { fetchConfig } from '@/hooks/use-config';
+import { qualifierAdresse } from '@/lib/auth/qualifier-adresse';
 import { debug } from '@/lib/debug';
 import { generateAccountId } from '@/lib/account-utils';
 import { replaceWindowLocation, getPathPrefix, getLocaleFromPath, apiFetch } from '@/lib/browser-navigation';
@@ -735,6 +736,22 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true, error: null, isRateLimited: false, rateLimitUntil: null });
 
         try {
+          // **Le seul raccourci toléré, posé au point de passage unique.**
+          // Le nom de connexion du centre est l'adresse qualifiée, et Stalwart
+          // n'accepte qu'elle : la partie locale seule reçoit un 401. On la
+          // complète ici plutôt que dans le formulaire, pour que l'ajout d'un
+          // compte et les autres chemins en bénéficient sans qu'on y pense.
+          //
+          // La configuration ne se demande que s'il y a quelque chose à
+          // compléter : une adresse déjà qualifiée — le cas ordinaire — ne
+          // paie pas un aller-retour pour rien.
+          if (!username.includes('@')) {
+            const domaineDuCentre = await fetchConfig()
+              .then((config) => (config as { loginDomain?: string }).loginDomain ?? '')
+              .catch(() => '');
+
+            username = qualifierAdresse(username, domaineDuCentre);
+          }
           // Resolve account/slot info up front so the TOTP exchange can target
           // the right per-account refresh-token cookie slot.
           const accountStore = useAccountStore.getState();
