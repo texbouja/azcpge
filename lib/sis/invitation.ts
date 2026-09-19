@@ -106,10 +106,22 @@ export async function expedierInvitation(creds: StalwartCredentials, courrier: C
 
   if (!compteCourrier) throw new InvitationRefusee('Ce compte n’a pas de boîte.', 'sans_boite');
 
-  const prepare = await serverStalwartJmap(creds, [
-    ['Identity/get', { accountId: compteCourrier, ids: null }, 'i'],
-    ['Mailbox/query', { accountId: compteCourrier, filter: { role: 'drafts' } }, 'm']
-  ]);
+  // Les capacités du courrier, déclarées : `Email/set` et
+  // `EmailSubmission/set` n'existent pas sous celles de la gestion.
+  const COURRIER = [
+    'urn:ietf:params:jmap:core',
+    'urn:ietf:params:jmap:mail',
+    'urn:ietf:params:jmap:submission'
+  ];
+
+  const prepare = await serverStalwartJmap(
+    creds,
+    [
+      ['Identity/get', { accountId: compteCourrier, ids: null }, 'i'],
+      ['Mailbox/query', { accountId: compteCourrier, filter: { role: 'drafts' } }, 'm']
+    ],
+    COURRIER
+  );
 
   const identites = resultat<{ list?: Array<{ id: string; email?: string }> }>(prepare, 'Identity/get')?.list ?? [];
   const identite = identites.find((i) => i.email?.toLowerCase() === creds.username.toLowerCase()) ?? identites[0];
@@ -118,7 +130,9 @@ export async function expedierInvitation(creds: StalwartCredentials, courrier: C
   if (!identite) throw new InvitationRefusee('Aucune identité d’expédition.', 'sans_identite');
   if (brouillons.length === 0) throw new InvitationRefusee('Aucune boîte de brouillons.', 'sans_brouillons');
 
-  const envoi = await serverStalwartJmap(creds, [
+  const envoi = await serverStalwartJmap(
+    creds,
+    [
     [
       'Email/set',
       {
@@ -145,7 +159,9 @@ export async function expedierInvitation(creds: StalwartCredentials, courrier: C
       },
       's'
     ]
-  ]);
+    ],
+    COURRIER
+  );
 
   const soumis = resultat<{
     created?: Record<string, unknown>;

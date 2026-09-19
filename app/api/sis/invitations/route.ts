@@ -113,6 +113,14 @@ export async function POST(request: NextRequest) {
       } catch (error) {
         const code = error instanceof InvitationRefusee ? error.code : 'inconnu';
 
+        // Un code « inconnu » sans message est une impasse pour qui relit :
+        // le journal d'application garde la cause, l'écran garde le code.
+        logger.warn('SIS : une invitation a échoué', {
+          personne: ligne.id,
+          code,
+          error: error instanceof Error ? error.message : 'inconnu'
+        });
+
         await tracer({
           sujet: garde.adresse,
           role: garde.session.roles[0] ?? 'inconnu',

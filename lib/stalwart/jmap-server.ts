@@ -15,11 +15,20 @@ import {
 } from '@/lib/stalwart/jmap-passthrough';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 
+/**
+ * `using` déclare les capacités de l'appel. Par défaut le cœur et la gestion
+ * (`urn:stalwart:jmap`), ce que font toutes les routes d'annuaire — mais un
+ * envoi de courrier vit sous d'autres capacités, et les appeler sans les
+ * déclarer fait répondre `unknownMethod`. On les passe donc à l'appel plutôt
+ * que d'élargir la liste commune : une route de gestion n'a aucune raison de
+ * réclamer le droit d'expédier.
+ */
 export async function serverStalwartJmap(
   creds: StalwartCredentials,
-  methodCalls: JmapMethodCall[]
+  methodCalls: JmapMethodCall[],
+  using: readonly string[] = STALWART_JMAP_USING
 ): Promise<JmapMethodResponse[]> {
-  const body = JSON.stringify({ using: STALWART_JMAP_USING, methodCalls });
+  const body = JSON.stringify({ using, methodCalls });
   const options = { trusted: creds.trusted };
 
   const directUrl = `${creds.serverUrl}/jmap/`;

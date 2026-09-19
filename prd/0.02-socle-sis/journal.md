@@ -797,3 +797,24 @@ doivent attraper, et c'est une relecture qui l'a attrapé avant elles.
 classes ; un `staff` qui consulte n'écrit pas ; sans session, tout rend 401.
 Chacune vérifie **en plus** que la base n'a pas été ouverte : une route qui
 interroge la base avant de refuser a déjà laissé passer quelqu'un.
+
+**Constat (T4.4) — l'envoi a révélé une capacité manquante, et un défaut de
+conception dans mon aide.** La première invitation a échoué sur un code
+`inconnu`. Cause : `serverStalwartJmap` déclarait une liste de capacités
+**fixe** — le cœur et `urn:stalwart:jmap` — sous laquelle `Email/set` et
+`EmailSubmission/set` n'existent pas. Les capacités se passent désormais à
+l'appel, la liste de gestion restant le défaut : **une route d'annuaire n'a
+aucune raison de réclamer le droit d'expédier.** Élargir la constante commune
+aurait donné ce droit à tout le module pour servir un seul appel.
+
+Au passage : mon `catch` traçait le refus sans le journaliser, si bien que
+l'écran disait « inconnu » et que les journaux ne disaient rien. La cause va
+maintenant au journal d'application, le code à l'écran.
+
+**Constat (T4.4) — chaîne complète éprouvée en ligne.** Inscrire → pousser →
+inviter, avec un envoi réel reçu dans la boîte du destinataire (sujet « Votre
+accès à mpstar.ma », adresse et mot de passe initial dans le corps). Les
+refus se comportent comme voulu, ligne à ligne : `sans_adresse` pour qui n'a
+pas de canal, `sans_compte` pour qui n'a pas encore été poussé — et dans les
+deux cas **l'état en base reste `jamaisInvitee`**, ce qui est exactement la
+promesse. Jetables détruits, annuaire et base recomptés.
