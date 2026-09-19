@@ -818,3 +818,44 @@ refus se comportent comme voulu, ligne à ligne : `sans_adresse` pour qui n'a
 pas de canal, `sans_compte` pour qui n'a pas encore été poussé — et dans les
 deux cas **l'état en base reste `jamaisInvitee`**, ce qui est exactement la
 promesse. Jetables détruits, annuaire et base recomptés.
+
+## 2026-09-19 — lot 5
+
+**Ordre inversé (T5.2 avant T5.1).** Les inscriptions référencent des classes ;
+les classes viennent de la reprise. L'import CSV ne pouvait donc pas passer en
+premier.
+
+**Le dump n'a pas de `CREATE TABLE`** (`pg_dump --data-only`) et ses `COPY` ne
+nomment pas leurs colonnes. L'ordre vient des migrations cpgesis
+(`packages/db/src/migrations/`), pas d'une supposition. Deux pièges : `sub`
+(courtier) est en 6ᵉ position et se jette ; `groupe_tp` a été ajouté par
+`ALTER`, donc il est en **dernière** position, pas à sa place logique.
+
+**`parametres` est vide dans le dump**, contrairement à ce que le plan
+annonçait. Sans effet : la migration `0001` sème déjà `fuseau`.
+
+**Le CSV de rentrée n'apporte rien cette année.** Sa colonne `MAIL` est
+l'adresse **personnelle** (recouvrement nul avec les 229 adresses du centre du
+dump), et le dump porte déjà 228 adresses secondaires sur 229 ainsi que les 194
+inscriptions 2026-2027. L'écran d'import reste construit comme outil des
+rentrées suivantes, pas comme source de celle-ci.
+
+**Reprise appliquée** : 229 personnes, 9 classes, 194 inscriptions, 69
+affectations, 3 trimestres. Épreuve de structure toujours verte.
+
+**Bascule des rôles appliquée** : 229/229. Répartition finale — 195 `eleve`,
+34 `tutor`, 1 `staff`, 1 `superStaff`, 1 `admin`, 9 groupes, `admin@` natif.
+
+**Correspondance `MP*` ↔ groupe `mps`.** La classe se nomme `MP*`, son groupe
+Stalwart `mps`. Normaliser en minuscules ne suffit pas : il faut `*` → `s`.
+À tenir dans la poussée par classe.
+
+**Question (en attente) — `elhaddad.rim` et `essekhyry.meryem`.** Le plan les
+nomme scolarité (`staff`), mais elles n'ont **aucune fiche** dans les données
+2026-2027 : le script partant des personnes ne les touche pas, elles restent
+sur l'étalon nu, donc sans accès au SIS. Leur créer une fiche, ou acter
+qu'elles ont quitté le centre ?
+
+**Question (en attente) — le compte `temoin`.** Créé le 9 sept., description
+« Compte temoin », muet, sans fiche. Cinquième compte non-personne, absent des
+listes du plan. À nommer dans les exclusions, ou à détruire.
