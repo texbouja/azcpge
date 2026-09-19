@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { personnes, inscriptions, classes, attributsDefinitions, attributsValeurs } from '@/db/schema';
+import { personnes, inscriptions, classes, attributsDefinitions, attributsValeurs, affectations, matieres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
+import { lireFonctions, roleMetier } from '@/lib/sis/fonctions';
+import { titreDeLaFonction } from '@/lib/sis/titres';
+import { statutAffiche } from '@/lib/sis/cursus';
+import { natureDuStatut } from '@/lib/sis/attributs';
 import { logger } from '@/lib/logger';
 
 /**
@@ -35,6 +39,7 @@ export async function GET(request: NextRequest) {
         mailSecondaire: personnes.mailSecondaire,
         classe: classes.nom,
         annee: inscriptions.annee,
+        anneeDeCycle: inscriptions.anneeDeCycle,
         statutCursus: inscriptions.statutCursus,
         groupeTp: inscriptions.groupeTp
       })
@@ -42,10 +47,19 @@ export async function GET(request: NextRequest) {
       .leftJoin(inscriptions, eq(inscriptions.personneId, personnes.id))
       .leftJoin(classes, eq(classes.id, inscriptions.classeId))
       .where(eq(personnes.email, verdict.garde.adresse))
+      .orderBy(desc(inscriptions.annee))
       .limit(1);
 
     if (lignes.length === 0) {
-      return NextResponse.json({ personne: null, attributs: [], roles: verdict.garde.session.roles });
+      // Les listes vides sont rendues explicitement : une clé absente
+      // obligerait l'écran à s'en garder, et il suffirait d'un `return` mal
+      // placé pour qu'il tombe.
+      return NextResponse.json({
+        personne: null,
+        affectations: [],
+        attributs: [],
+        roles: verdict.garde.session.roles
+      });
     }
 
     const personne = lignes[0];
@@ -73,8 +87,34 @@ export async function GET(request: NextRequest) {
       )
       .orderBy(attributsDefinitions.libelle);
 
+    // **Ce qu'un enseignant vient chercher sur sa fiche**, ce n'est pas une
+    // classe — il en a plusieurs — mais ce qu'il enseigne et où.
+    const nature = natureDuStatut(personne.statut);
+    const sesAffectations =
+      nature === 'enseignant'
+        ? await base
+            .select({ matiere: matieres.nom, classe: classes.nom })
+            .from(affectations)
+            .leftJoin(matieres, eq(matieres.id, affectations.matiereId))
+            .leftJoin(classes, eq(classes.id, affectations.classeId))
+            .where(eq(affectations.personneId, personne.id))
+            .orderBy(matieres.rang, classes.nom)
+        : [];
+
+    // Le titre officiel se déduit de la fonction enregistrée : un superStaff
+    // est « Direction pédagogique », et c'est cela qu'il doit lire — pas le
+    // mot de vocabulaire qui le range avec les autres.
+    const fonctions = await lireFonctions();
+
     return NextResponse.json({
-      personne,
+      personne: {
+        ...personne,
+        // `1/2` ne se stocke pas : il se relit de l'année de cycle.
+        statutCursus: statutAffiche(personne.anneeDeCycle, personne.statutCursus),
+        titre: titreDeLaFonction(roleMetier(personne.email, false, fonctions)),
+        nature
+      },
+      affectations: sesAffectations,
       attributs: attributs.filter((a) => a.valeur !== null),
       roles: verdict.garde.session.roles
     });

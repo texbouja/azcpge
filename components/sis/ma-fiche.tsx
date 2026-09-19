@@ -27,6 +27,16 @@ interface Personne {
   annee: string | null;
   statutCursus: string | null;
   groupeTp: string | null;
+  /** Le titre officiel, pour qui en porte un — déduit de sa fonction. */
+  titre: string | null;
+  /** `eleve` | `enseignant` | `administration` — ce qui décide de ce qu'on lit. */
+  nature: string;
+}
+
+/** Une matière enseignée, et la classe où elle l'est. */
+interface Affectation {
+  matiere: string;
+  classe: string;
 }
 
 interface Attribut {
@@ -37,7 +47,12 @@ interface Attribut {
 
 export function MaFiche() {
   const t = useTranslations("sis");
-  const [fiche, setFiche] = useState<{ personne: Personne | null; attributs: Attribut[]; roles: string[] } | null>(null);
+  const [fiche, setFiche] = useState<{
+    personne: Personne | null;
+    affectations: Affectation[];
+    attributs: Attribut[];
+    roles: string[];
+  } | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
 
   useEffect(() => {
@@ -94,14 +109,29 @@ export function MaFiche() {
 
   const p = fiche.personne;
 
+  // **Chacun lit ce qui le concerne.** Une classe n'a pas de sens pour qui
+  // enseigne ou administre, et la leur montrer vide n'informe personne. Un
+  // enseignant vient chercher ce qu'il enseigne et où ; l'administration, son
+  // titre.
+  const scolaire = p.nature === "eleve";
+
   const lignes: Array<[string, string | null]> = [
-    ["champ_nom", `${p.nom} ${p.prenom}`],
+    // « Prénom NOM », la convention du centre — la même qu'en base et dans
+    // l'annuaire.
+    ["champ_nom", `${p.prenom} ${p.nom}`],
     ["champ_email", p.email],
     ["champ_mail_secondaire", p.mailSecondaire],
-    ["champ_classe", p.classe],
-    ["champ_rang", p.statutCursus],
-    ["champ_groupe", p.groupeTp],
-    ["champ_statut", t(`statut_${p.statut}`)],
+    // **Le titre l'emporte sur le mot de vocabulaire** : un superStaff lit
+    // « Direction pédagogique », pas « Administration », qui le rangerait avec
+    // ceux dont ce n'est pas la fonction.
+    ["champ_statut", p.titre ?? t(`statut_${p.statut}`)],
+    ...(scolaire
+      ? ([
+          ["champ_classe", p.classe],
+          ["champ_statut_cursus", p.statutCursus],
+          ["champ_groupe", p.groupeTp],
+        ] as Array<[string, string | null]>)
+      : []),
     ["colonne_invitation", t(`invitation_${p.etatInvitation}`)],
   ];
 
@@ -120,6 +150,27 @@ export function MaFiche() {
           ))}
         </dl>
       </section>
+
+      {fiche.affectations.length > 0 && (
+        <section className="rounded-md border border-border overflow-hidden">
+          <h2 className="border-b border-border bg-muted/40 px-3 py-2 text-sm font-semibold">
+            {t("champ_affectations")}
+          </h2>
+          <dl className="divide-y divide-border">
+            {[...new Map(fiche.affectations.map((a) => [a.matiere, [] as string[]])).keys()].map((matiere) => (
+              <div key={matiere} className="flex flex-col gap-0.5 px-3 py-2 sm:flex-row sm:gap-4">
+                <dt className="w-48 shrink-0 text-xs text-muted-foreground sm:pt-0.5">{matiere}</dt>
+                <dd className="text-sm">
+                  {fiche.affectations
+                    .filter((a) => a.matiere === matiere)
+                    .map((a) => a.classe)
+                    .join(", ")}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
 
       {fiche.attributs.length > 0 && (
         <section className="rounded-md border border-border overflow-hidden">

@@ -94,3 +94,23 @@ postérieures. Déplacer une étiquette publiée la rend incroyable ; ouvrir un
 0.02.5 ferait passer des correctifs pour du travail neuf. Le plan gagne une
 section « après l'étiquette » (§ 6), qui est la forme prévue par prd/README —
 ce qui était prévu et ce qui a eu lieu se lisent côte à côte.
+
+**Contradiction (19 sept.) — une inscription héritée de la liste plate.**
+`boujaida.sadik` portait le statut `enseignant` **et** une inscription d'élève
+en MP2 : il paraissait dans les deux grilles, et MP2 comptait 30 lignes pour
+29 élèves. Héritage du temps où la liste des utilisateurs était plate ; son
+compte étant le seul actif, il était le seul à porter le symptôme (vérifié :
+zéro autre cas). Inscription retirée, geste tracé. La base est cohérente —
+194 inscriptions pour 194 élèves.
+
+**Contradiction — « Ma fiche » n'avait pas suivi.** Écrite en 0.02, elle
+montrait une classe à qui n'en a pas, portait encore le libellé « Rang de
+concours » sur le statut de cursus, affichait « NOM Prénom » là où la
+convention du centre est « Prénom NOM », et rendait le statut brut. Reprise :
+chacune des trois natures lit ce qui la concerne, un enseignant y voit ses
+matières et leurs classes, et `1/2` s'y déduit comme ailleurs.
+
+**Réponse — le titre l'emporte sur le mot de vocabulaire.** Un `superStaff`
+lisait « Administration », le statut qui le range avec les autres. Il lit
+désormais **« Direction pédagogique »**, son titre déduit de sa fonction.
+Le statut reste le vocabulaire de la base ; le titre est ce qu'on montre.
