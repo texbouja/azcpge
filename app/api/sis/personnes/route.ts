@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, eq, ilike, or, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { personnes, inscriptions, classes, attributsValeurs, affectations } from '@/db/schema';
+import { personnes, inscriptions, classes, attributsValeurs, affectations, matieres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { peutEcrire } from '@/lib/sis/rbac';
 import { lireFonctions, roleMetier } from '@/lib/sis/fonctions';
@@ -78,13 +78,16 @@ export async function GET(request: NextRequest) {
 
     // **Un enseignant tient à ses classes par ses affectations**, et il en a
     // plusieurs : la matière est ce qui les rassemble.
-    const matieres = base.$with('matieres').as(
+    const sesMatieres = base.$with('ses_matieres').as(
       base
         .select({
           personneId: affectations.personneId,
-          liste: sql<string>`string_agg(distinct ${affectations.matiere}, ', ' order by ${affectations.matiere})`.as('liste')
+          // Le **nom court** : la colonne est étroite, et « Culture arabe et
+          // traduction » y tiendrait moins bien que « Arabe ».
+          liste: sql<string>`string_agg(distinct ${matieres.nomCourt}, ', ' order by ${matieres.nomCourt})`.as('liste')
         })
         .from(affectations)
+        .leftJoin(matieres, eq(matieres.id, affectations.matiereId))
         .groupBy(affectations.personneId)
     );
 
@@ -112,7 +115,7 @@ export async function GET(request: NextRequest) {
     ].filter(Boolean);
 
     const lignes = await base
-      .with(derniere, tel, rang, matieres)
+      .with(derniere, tel, rang, sesMatieres)
       .select({
         id: personnes.id,
         email: personnes.email,
@@ -131,14 +134,14 @@ export async function GET(request: NextRequest) {
         groupeTp: derniere.groupeTp,
         telephone: tel.valeur,
         rangAdmission: rang.valeur,
-        matieres: matieres.liste
+        matieres: sesMatieres.liste
       })
       .from(personnes)
       .leftJoin(derniere, and(eq(derniere.personneId, personnes.id), eq(derniere.rang, 1)))
       .leftJoin(classes, eq(classes.id, derniere.classeId))
       .leftJoin(tel, eq(tel.personneId, personnes.id))
       .leftJoin(rang, eq(rang.personneId, personnes.id))
-      .leftJoin(matieres, eq(matieres.personneId, personnes.id))
+      .leftJoin(sesMatieres, eq(sesMatieres.personneId, personnes.id))
       .where(conditions.length > 0 ? and(...conditions) : undefined)
       .orderBy(personnes.nom, personnes.prenom);
 

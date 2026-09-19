@@ -38,3 +38,30 @@ professeur disponible pour éprouver la réécriture d'une année était réel
 (EL HOSAINY, 5 affectations). Ses affectations ont été modifiées puis
 **rétablies à l'identique** ; le total du centre est revenu à 69. À retenir :
 un jetable se crée aussi pour une écriture, pas seulement pour un compte.
+
+**Réponse (19 sept.) — je n'avais pas compris la demande.** Sadik n'a jamais
+demandé la *saisie libre* d'une matière : l'ancien projet normalisait les noms
+et exposait une liste, **et tenait un nom court pour chacune**. La liste fermée
+posée au lot 1 est donc ce qu'il fallait ; il y manquait le nom court.
+
+Cherché dans l'ancien dépôt : `/opt/cpge` a normalisé les noms
+(`0006-matieres-du-centre.sql`) mais ne portait pas de nom court ;
+`/opt/mpstar` en porte la forme (`subject.short_name`, `subject.position`),
+sans données reprises. **Deux noms courts sont attestés** par l'ancienne
+migration — `HGG` et `SI` (« Sciences industrielles ») — et repris tels quels.
+Les huit autres sont proposés par l'agent et attendent relecture ; ils se
+corrigent par un `UPDATE`, sans migration.
+
+**Contradiction (correction) — le statut de cursus se présumait.**
+`statutAffiche(2, null)` rendait `3/2`, le cas le plus fréquent. Sadik
+corrige : **un élève peut intégrer le centre directement en 3/2, 5/2 ou 7/2**,
+et le parcours qui permettrait de déduire n'existe pas dans le métier.
+Une présomption affichée comme un fait est indiscernable d'une saisie : elle
+rend `null`, et la grille montre `—`. **102 inscriptions de deuxième année
+sont donc sans statut** et attendent une saisie — aucune ne le portait déjà.
+
+**Contradiction (correction) — le champ existait mais mentait.** Le formulaire
+portait encore le libellé « Rang de concours » sur ce qui est devenu le statut
+de cursus, et il s'affichait aussi en **première année**, où le statut se
+déduit de la classe. Corrigé : le champ ne paraît qu'en deuxième année, sous
+son nom, et la première année affiche `1/2` en clair sans le proposer.

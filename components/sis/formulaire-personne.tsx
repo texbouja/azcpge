@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
 import { adresseProposee, domaineDe } from "@/lib/sis/adresse";
+import { PREMIERE_ANNEE, STATUTS_CURSUS, seSaisit } from "@/lib/sis/cursus";
 import { cn } from "@/lib/utils";
 
 /**
@@ -25,6 +26,8 @@ interface Classe {
   id: string;
   nom: string;
   annee: string;
+  /** 1 ou 2 — c'est elle qui dit si le statut de cursus se saisit. */
+  anneeDeCycle: number;
 }
 
 /** Une matière, et les classes où la personne l'enseigne. */
@@ -78,7 +81,7 @@ export function FormulairePersonne({
   const [prenom, setPrenom] = useState("");
   const [attributs, setAttributs] = useState<Attribut[]>([]);
   const [affectations, setAffectations] = useState<Affectation[]>([]);
-  const [matieresDispo, setMatieresDispo] = useState<Array<{ id: string; nom: string }>>([]);
+  const [matieresDispo, setMatieresDispo] = useState<Array<{ id: string; nom: string; nomCourt: string }>>([]);
   // **L'adresse du centre se verrouille dès qu'un compte existe** : elle est
   // l'identité de la personne et la clé qui la relie à son compte. Le serveur
   // le refuse de toute façon ; le griser évite de faire saisir en vain.
@@ -90,7 +93,7 @@ export function FormulairePersonne({
   const [mailSecondaire, setMailSecondaire] = useState("");
   const [statut, setStatut] = useState("candidat");
   const [classeId, setClasseId] = useState("");
-  const [statutCursus, setRangConcours] = useState("");
+  const [statutCursus, setStatutCursus] = useState("");
   const [groupeTp, setGroupeTp] = useState("");
 
   const [classesDispo, setClassesDispo] = useState<Classe[]>([]);
@@ -108,7 +111,7 @@ export function FormulairePersonne({
 
         const rm = await apiFetch("/api/sis/matieres", { headers: getActiveAccountSlotHeaders() });
         if (rm.ok) {
-          const cm = (await rm.json()) as { matieres: Array<{ id: string; nom: string }> };
+          const cm = (await rm.json()) as { matieres: Array<{ id: string; nom: string; nomCourt: string }> };
           setMatieresDispo(cm.matieres ?? []);
         }
       } catch {
@@ -145,7 +148,7 @@ export function FormulairePersonne({
         setMailSecondaire(corps.personne.mailSecondaire ?? "");
         setStatut(corps.personne.statut);
         setClasseId(corps.inscription?.classeId ?? "");
-        setRangConcours(corps.inscription?.statutCursus ?? "");
+        setStatutCursus(corps.inscription?.statutCursus ?? "");
         setGroupeTp(corps.inscription?.groupeTp ?? "");
         setAttributs(corps.attributs ?? []);
         setAffectations((corps.affectations ?? []).map((a) => ({ matiereId: a.matiereId, classeIds: a.classeIds })));
@@ -177,6 +180,9 @@ export function FormulairePersonne({
   }, [prenom, nom, domaine, emailTouche]);
 
   const classe = classesDispo.find((c) => c.id === classeId);
+  // L'année de cycle vient de la classe : c'est elle qui dit si le statut de
+  // cursus se saisit, et elle seule.
+  const classeChoisie = classe;
 
   const envoyer = async (evenement: React.FormEvent) => {
     evenement.preventDefault();
@@ -306,13 +312,27 @@ export function FormulairePersonne({
 
           {suitUneScolarite(statut) && classeId && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label className="block space-y-1">
-                <span className="text-xs text-muted-foreground">{t("champ_rang")}</span>
-                <select value={statutCursus} onChange={(e) => setRangConcours(e.target.value)} className={champ("statutCursus")}>
-                  <option value="">—</option>
-                  {["3/2", "5/2", "7/2"].map((v) => <option key={v} value={v}>{v}</option>)}
-                </select>
-              </label>
+              {/* **Le statut de cursus ne se saisit qu'en deuxième année.** La
+                  première n'en a qu'un, `1/2`, qui se lit de la classe — on ne
+                  double pas la première année en prépa.
+
+                  En deuxième, il **doit** se saisir et ne se devine pas : un
+                  élève peut intégrer le centre directement en 3/2, 5/2 ou 7/2,
+                  et le parcours qui permettrait de déduire n'existe pas. */}
+              {seSaisit(classeChoisie?.anneeDeCycle) ? (
+                <label className="block space-y-1">
+                  <span className="text-xs text-muted-foreground">{t("champ_statut_cursus")}</span>
+                  <select value={statutCursus} onChange={(e) => setStatutCursus(e.target.value)} className={champ("statutCursus")}>
+                    <option value="">{t("champ_statut_cursus_aucun")}</option>
+                    {STATUTS_CURSUS.map((v) => <option key={v} value={v}>{v}</option>)}
+                  </select>
+                  <span className="block text-xs text-muted-foreground">{t("champ_statut_cursus_aide")}</span>
+                </label>
+              ) : (
+                <p className="text-xs text-muted-foreground self-end pb-2">
+                  {t("statut_cursus_premiere", { statut: PREMIERE_ANNEE })}
+                </p>
+              )}
               <label className="block space-y-1">
                 <span className="text-xs text-muted-foreground">{t("champ_groupe")}</span>
                 <select value={groupeTp} onChange={(e) => setGroupeTp(e.target.value)} className={champ("groupeTp")}>

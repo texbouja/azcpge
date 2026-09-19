@@ -18,9 +18,9 @@ export async function GET(request: NextRequest) {
 
   try {
     const lignes = await baseSis()
-      .select({ id: matieres.id, nom: matieres.nom })
+      .select({ id: matieres.id, nom: matieres.nom, nomCourt: matieres.nomCourt })
       .from(matieres)
-      .orderBy(matieres.nom);
+      .orderBy(matieres.rang, matieres.nom);
 
     return NextResponse.json({ matieres: lignes });
   } catch (error) {

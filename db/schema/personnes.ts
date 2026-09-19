@@ -141,6 +141,14 @@ export const matieres = pgTable(
   {
     id: text('id').primaryKey(),
     nom: text('nom').notNull(),
+    /**
+     * Le nom court — « Culture arabe et traduction » ne loge pas dans une case
+     * d'emploi du temps. Deux sont attestés par l'ancien dépôt (`HGG`, `SI`) ;
+     * les autres sont proposés et se corrigent par un `UPDATE`.
+     */
+    nomCourt: text('nom_court').notNull(),
+    /** L'ordre d'affichage : l'alphabet n'est l'ordre de personne. */
+    rang: integer('rang').notNull().default(0),
     creeLe: instant('cree_le')
       .notNull()
       .default(sql`now()`)

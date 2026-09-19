@@ -28,13 +28,19 @@ export const PREMIERE_ANNEE = '1/2';
  * Ce qu'on affiche pour une inscription.
  *
  * Sans classe, rien à dire : un candidat n'a pas de cursus, il en attend un.
+ *
+ * **Une deuxième année sans mention ne se devine pas.** On a d'abord présumé
+ * `3/2` — le cas le plus fréquent — et c'était une erreur : **un élève peut
+ * intégrer le centre directement en `3/2`, `5/2` ou `7/2`** (Sadik, 19 sept.).
+ * Le parcours qui permettrait de déduire n'existe pas dans le métier, et
+ * afficher une présomption comme un fait la rend indiscernable d'une saisie.
+ * Tant que personne ne l'a dit, on ne dit rien.
  */
 export function statutAffiche(anneeDeCycle: number | null | undefined, stocke: string | null | undefined): string | null {
   if (!anneeDeCycle) return null;
   if (anneeDeCycle === 1) return PREMIERE_ANNEE;
 
-  // Deuxième année sans mention : c'est la première fois qu'on la fait.
-  return stocke ?? STATUTS_CURSUS[0];
+  return stocke ?? null;
 }
 
 /**

@@ -21,8 +21,11 @@ describe('la première année se déduit, elle ne se saisit pas', () => {
 });
 
 describe('la deuxième année se qualifie', () => {
-  it('sans mention, c’est la première fois qu’on la fait', () => {
-    expect(statutAffiche(2, null)).toBe('3/2');
+  it('sans mention, elle ne se devine pas', () => {
+    // On a d'abord présumé « 3/2 », le cas le plus fréquent. Mais un élève
+    // peut intégrer le centre directement en 3/2, 5/2 ou 7/2 : une présomption
+    // affichée comme un fait devient indiscernable d'une saisie.
+    expect(statutAffiche(2, null)).toBeNull();
   });
 
   it('un cube et un bicarré se disent', () => {
