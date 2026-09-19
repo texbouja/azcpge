@@ -35,7 +35,7 @@ export const personnes = pgTable(
     mailSecondaire: text('mail_secondaire'),
     prenom: text('prenom').notNull(),
     nom: text('nom').notNull(),
-    /** `candidat` | `eleve` | `ancien`. */
+    /** `candidat` | `eleve` | `ancien` | `enseignant`. */
     statut: text('statut').notNull().default('candidat'),
     /**
      * **L'état d'invitation est une colonne, pas une déduction.** Sans elle,

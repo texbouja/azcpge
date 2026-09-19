@@ -3700,6 +3700,7 @@
     "statut_candidat": "Applicant",
     "statut_eleve": "Student",
     "statut_ancien": "Alumnus",
+    "statut_enseignant": "Teacher",
     "invitation_jamaisInvitee": "Never invited",
     "invitation_invitee": "Invited",
     "invitation_entree": "Joined",
