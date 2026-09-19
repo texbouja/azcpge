@@ -875,3 +875,17 @@ La colonne `MAIL` du fichier est l'adresse **personnelle** ; l'identité reste
 
 **Piège écrit en dur, corrigé.** Le BOM était un caractère littéral dans une
 expression régulière — `no-irregular-whitespace` l'a attrapé. Écrit `﻿`.
+
+**Contradiction (T5.1) — ma règle d'adresse ne reproduisait pas celle du
+centre.** La simulation de l'import sur le vrai fichier de rentrée a rendu 60
+lignes « prêtes » sur 194, au lieu de 194 « déjà inscrite » : elles auraient
+créé 60 doublons rattachés à aucun compte.
+
+Cause : `sansAccent` remplaçait espaces et ponctuation par un tiret
+(`el-amrani.anass`), quand l'annuaire les **supprime** (`elamrani.anass`).
+Vérifié sur les 229 adresses réelles : suppression **229/229**, tiret 165/229.
+Les prénoms composés et les noms en deux mots sont la moitié du centre.
+
+Corrigé, et l'épreuve qui affirmait le tiret est refaite — elle tenait la
+mauvaise règle. **La règle se constate sur les comptes existants ; elle ne se
+choisit pas.**

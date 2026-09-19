@@ -16,14 +16,23 @@ export function domaineDe(adresse: string): string | null {
   return part && part.includes('.') ? part : null;
 }
 
-/** `Zoé` → `zoe` : ce que l'annuaire accepte dans une partie locale. */
+/**
+ * `Zoé` → `zoe`, `EL AMRANI` → `elamrani`.
+ *
+ * **Les espaces et la ponctuation disparaissent, ils ne deviennent pas un
+ * tiret.** Ce n'est pas un choix de style : c'est la règle qui a produit les
+ * ~245 comptes de l'annuaire, et elle se constate sur eux — 229 adresses sur
+ * 229 s'en déduisent exactement, contre 165 avec un tiret. Les prénoms
+ * composés (« Mohamed taha ») et les noms en deux mots (« EL AMRANI ») sont la
+ * moitié du centre : s'en écarter ferait de chaque import un lot de doublons
+ * que personne ne rattacherait à son compte.
+ */
 function sansAccent(mot: string): string {
   return mot
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+    .replace(/[^a-z0-9]+/g, '');
 }
 
 /**

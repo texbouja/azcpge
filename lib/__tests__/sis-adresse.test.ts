@@ -18,8 +18,13 @@ describe('adresse du centre', () => {
     expect(adresseProposee('Zoé', 'Lefèvre', 'mpstar.ma')).toBe('lefevre.zoe@mpstar.ma');
   });
 
-  it('réduit les espaces et la ponctuation à un tiret', () => {
-    expect(adresseProposee('Jean Pierre', "D'Arc", 'mpstar.ma')).toBe('d-arc.jean-pierre@mpstar.ma');
+  it('supprime espaces et ponctuation, sans les remplacer', () => {
+    // Vérifié sur les 229 adresses réelles du centre : la suppression les
+    // reproduit toutes, le tiret n'en reproduit que 165. Les prénoms composés
+    // et les noms en deux mots sont la moitié du centre.
+    expect(adresseProposee('Mohamed taha', 'BANGRI', 'mpstar.ma')).toBe('bangri.mohamedtaha@mpstar.ma');
+    expect(adresseProposee('Anass', 'EL AMRANI', 'mpstar.ma')).toBe('elamrani.anass@mpstar.ma');
+    expect(adresseProposee('Jean Pierre', "D'Arc", 'mpstar.ma')).toBe('darc.jeanpierre@mpstar.ma');
   });
 
   it('ne propose rien quand un nom manque', () => {
