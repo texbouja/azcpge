@@ -51,7 +51,8 @@ next-env.d.ts
 # Sibling repos
 /repos/
 
-# pivots de déploiement
+# pivots de déploiement — déplacés dans /opt/secrets le 19 sept. 2026 ;
+# les entrées restent comme filet, au cas où une copie reviendrait ici
 /azcpge.env
 
 # secrets d'exploitation — lus au terminal, jamais injectés dans le conteneur

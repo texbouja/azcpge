@@ -25,7 +25,7 @@ cd "$ROOT"
 IMAGE="azcpge:latest"
 PREV="azcpge:prev"
 COMPOSE="docker-compose.deploy.yml"
-ENV_FILE="azcpge.env"
+ENV_FILE="/opt/secrets/azcpge.env"
 HEALTH_URL="http://127.0.0.1:3095/api/health"
 HOME_URL="http://127.0.0.1:3095/"
 STARTUP_S=120

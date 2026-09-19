@@ -151,16 +151,23 @@ Le pipeline est décrit dans le script ; sa forme :
 
 **Ce qui ne bouge jamais pendant une bascule :** les données, qui vivent dans
 des volumes nommés (`azcpge-settings`, `azcpge-admin`, `azcpge-admin-state`,
-`azcpge-telemetry`), et la base PostgreSQL. **Les secrets et variables** vivent
-dans `azcpge.env`, hors dépôt — jamais commité. **Deux fichiers, et la règle
-qui les sépare : `azcpge.env` est injecté entier dans le conteneur, donc il ne
-porte que ce que le socle lit.** Un secret que le code ne lit jamais n'a rien
-à faire dans l'environnement d'un service exposé : il vit dans
-un fichier du coffre (hors dépôt, `600`), que seul un humain — ou l'agent — lit
-au terminal, et qu'aucun `env_file` n'injecte. C'est le cas de
-le mot de passe d'administration de Stalwart : la main machine de Stalwart, dont le socle ne se
-sert jamais (il s'authentifie toujours au nom de qui agit). Avant d'ajouter une
-variable, la question est donc : **le code la lit-il ?**
+`azcpge-telemetry`), et la base PostgreSQL. **Les secrets vivent tous dans `/opt/secrets`**, hors
+dépôt *et hors de l'arbre de travail* — un secret posé à côté du code finit
+par être copié avec lui : dans une image, une sauvegarde, un `git add -A`
+distrait. Le détail est dans le coffre ; l'essentiel :
+
+- le coffre — l'environnement du socle, **injecté entier dans
+  le conteneur**, donc il ne porte que ce que le code lit ;
+- le coffre — les identifiants de la base SIS ;
+- le coffre — ce qu'un humain (ou l'agent) lit au
+  terminal et qu'aucun `env_file` n'injecte : le mot de passe d'administration de Stalwart, la
+  main machine de Stalwart, dont le socle ne se sert jamais puisqu'il
+  s'authentifie toujours au nom de qui agit ;
+- le coffre — les mots de passe de comptes, **version courante
+  seulement** : une version périmée n'ouvre rien et ne protège personne.
+
+Avant d'ajouter une variable, la question est donc : **le code la lit-il ?**
+Sinon elle ne va pas dans `azcpge.env`.
 
 On ne bascule jamais en même
 temps une migration de base et un déploiement. Un build long se lance en tmux

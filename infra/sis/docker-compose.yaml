@@ -4,6 +4,9 @@
 # elle, ne bouge pas. Jamais référencée par scripts/bascule.sh ni par
 # docker-compose.deploy.yml — elle ne bouge pas pendant les bascules du socle.
 #
+# Les identifiants de la base vivent dans /opt/secrets/sis-db.env, hors du
+# dépôt et hors de l'arbre de travail.
+#
 #   démarrage : sudo -u deploy -- docker compose -f infra/sis/docker-compose.yaml up -d
 #   exploitation : sudo -u deploy -- docker exec -it sis-db psql -U sis -d sis
 #
@@ -18,7 +21,7 @@ services:
     container_name: sis-db
     restart: unless-stopped
     env_file:
-      - ./db.env
+      - /opt/secrets/sis-db.env
     volumes:
       - azcpge-sis:/var/lib/postgresql/data
     networks:

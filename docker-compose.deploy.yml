@@ -13,7 +13,9 @@ services:
     ports:
       - '127.0.0.1:3095:3000'
     env_file:
-      - azcpge.env
+      # Hors du dépôt, et hors de l'arbre de travail : un secret qui vit à côté
+      # du code finit par être copié avec lui. Voir /opt/secrets/LISEZMOI.md.
+      - /opt/secrets/azcpge.env
     environment:
       - HOSTNAME=0.0.0.0
       - PORT=3000
