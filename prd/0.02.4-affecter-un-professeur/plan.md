@@ -73,3 +73,50 @@ champ : c'était tout l'objet de fermer ce vocabulaire avant de l'exposer.
 **Ce qui reste pour plus tard**, et qui est noté plutôt qu'oublié : la colonne
 de texte des matières survit à côté de la liste, parce qu'une suppression est
 destructrice et mérite son propre passage.
+
+## 6. Après l'étiquette — corrections du 19 sept.
+
+*Trois corrections sont venues **après** le tag `v0.02.4`, de la relecture de
+Sadik. Le tag n'a pas été déplacé : il marque ce qui a été livré à cet
+instant, et une étiquette qui bouge est une étiquette qu'on ne peut plus
+croire. C'est ici que la suite se lit.*
+
+**Le statut de cursus se présumait.** Une deuxième année sans mention
+s'affichait `3/2` — le cas le plus fréquent. Mais un élève peut intégrer le
+centre directement en `3/2`, `5/2` ou `7/2`, et une présomption montrée comme
+un fait devient indiscernable d'une saisie. Elle est retirée.
+
+**Le champ existait mais mentait deux fois** : il portait encore l'ancien
+libellé « Rang de concours », et s'affichait même en première année, où le
+statut se lit de la classe. Corrigé.
+
+**L'administration se voyait proposer une moyenne du bac.** La fonction qui
+dit à qui un champ s'applique ne connaissait que deux natures — enseignant, et
+tout le reste en élève. Le statut *administration*, créé au chantier
+précédent, n'y avait jamais été nommé. Il y est, et une épreuve vérifie qu'il
+voit exactement ce que voit un professeur.
+
+**Et « Arabe » perdait la moitié du nom** de « Culture arabe et traduction » :
+`CAT`, comme `HGG` et `SI`.
+
+## 7. Ce qu'on fait des cent deux inscriptions sans statut
+
+Retirer la présomption a laissé **102 inscriptions de deuxième année sans
+statut de cursus**. Aucune ne le portait auparavant : ce qui change est qu'on
+ne prétend plus le savoir.
+
+**On ne les remplit pas d'office**, et la raison n'est pas la prudence : une
+valeur posée en masse deviendrait indiscernable d'une valeur dite par la
+scolarité, et personne ne saurait plus lesquelles ont été vérifiées. On aurait
+troqué cent deux cases vides contre cent deux cases douteuses.
+
+**On ne peut pas non plus les déduire** : le centre n'a qu'une seule année
+d'inscriptions, aucune personne n'en a deux, et le parcours qui dirait qui
+redouble n'existe pas dans le métier.
+
+**On donne donc l'outil plutôt que la valeur** : la grille d'une classe gagne
+un filtre de statut, avec une entrée *à préciser*. La scolarité pose la
+question qu'elle se pose vraiment à la rentrée — « de qui ne sait-on pas
+encore ? » — et travaille la liste jusqu'à ce qu'elle soit vide. C'est plus
+lent qu'un `UPDATE`, et c'est la seule façon d'obtenir une donnée à laquelle
+on puisse se fier.

@@ -3714,6 +3714,8 @@
     "ecran_fiche": "Ma fiche",
     "ecran_import": "Import",
     "inscriptions_vide": "Personne n’est inscrit pour l’instant.",
+    "cursus_tous": "Tout statut",
+    "cursus_a_preciser": "Statut à préciser",
     "champ_statut_cursus_aucun": "À préciser",
     "statut_cursus_premiere": "Première année : {statut}, et cela se lit de la classe.",
     "champ_matiere_aucune": "Choisir une matière",

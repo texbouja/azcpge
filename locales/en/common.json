@@ -3714,6 +3714,8 @@
     "ecran_fiche": "My record",
     "ecran_import": "Import",
     "inscriptions_vide": "No one is enrolled yet.",
+    "cursus_tous": "Any status",
+    "cursus_a_preciser": "Status to be set",
     "champ_statut_cursus_aucun": "To be set",
     "statut_cursus_premiere": "First year: {statut}, read from the class.",
     "champ_matiere_aucune": "Choose a subject",

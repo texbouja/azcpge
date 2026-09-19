@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { and, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { personnes, inscriptions, classes, attributsValeurs, affectations, matieres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
@@ -38,6 +38,10 @@ export async function GET(request: NextRequest) {
   const portee = (parametres.get('portee') ?? '').trim();
   const cherche = (parametres.get('q') ?? '').trim();
   const invitation = (parametres.get('invitation') ?? '').trim();
+  // `a_preciser` répond à une question que le centre se pose vraiment à la
+  // rentrée : « de qui ne sait-on pas encore s'il est 3/2, 5/2 ou 7/2 ? ».
+  // Sans elle, ce sont cent deux lignes à retrouver à l'œil.
+  const cursus = (parametres.get('cursus') ?? '').trim();
 
   try {
     const base = baseSis();
@@ -111,7 +115,12 @@ export async function GET(request: NextRequest) {
           // celle qu'on ouvre en arrivant.
           : eq(personnes.statut, 'eleve'),
       cherche ? or(ilike(personnes.nom, `%${cherche}%`), ilike(personnes.prenom, `%${cherche}%`), ilike(personnes.email, `%${cherche}%`)) : undefined,
-      invitation ? eq(personnes.etatInvitation, invitation) : undefined
+      invitation ? eq(personnes.etatInvitation, invitation) : undefined,
+      cursus === 'a_preciser'
+        ? and(eq(derniere.anneeDeCycle, 2), isNull(derniere.statutCursus))
+        : cursus
+          ? eq(derniere.statutCursus, cursus)
+          : undefined
     ].filter(Boolean);
 
     const lignes = await base

@@ -79,3 +79,18 @@ voit exactement ce que voit un professeur.
 arabe et traduction », pas seulement l'arabe : `CAT`, sur le modèle de `HGG`
 et `SI`. Posé en migration plutôt qu'en `UPDATE` de passage, pour qu'une base
 reconstruite depuis les migrations retrouve le même nom.
+
+**Décision (19 sept.) — les 102 sans statut ne seront pas remplies d'office.**
+Vérifié d'abord qu'aucune déduction n'est possible : une seule année
+d'inscriptions (2026-2027, 195 lignes), aucune personne n'en portant deux —
+il n'y a pas de parcours dans le métier, donc rien à déduire. Une valeur posée
+en masse serait ensuite indiscernable d'une valeur dite par la scolarité :
+cent deux cases vides deviendraient cent deux cases douteuses. **Outil plutôt
+que valeur** : filtre de cursus sur la grille, entrée `a_preciser`
+(`annee_de_cycle = 2 AND statut_cursus IS NULL`).
+
+**Décision — le tag `v0.02.4` n'est pas déplacé.** Les trois corrections sont
+postérieures. Déplacer une étiquette publiée la rend incroyable ; ouvrir un
+0.02.5 ferait passer des correctifs pour du travail neuf. Le plan gagne une
+section « après l'étiquette » (§ 6), qui est la forme prévue par prd/README —
+ce qui était prévu et ce qui a eu lieu se lisent côte à côte.

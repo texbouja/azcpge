@@ -88,6 +88,9 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
   const [invitationEnCours, setInvitationEnCours] = useState(false);
   const [compteRendu, setCompteRendu] = useState<Array<{ id: string; etat: string; code?: string }> | null>(null);
   const [recherche, setRecherche] = useState("");
+  // Le filtre de cursus ne se pose qu'où il a un sens : dans une classe de
+  // deuxième année, ou dans la grille des élèves.
+  const [cursus, setCursus] = useState("");
 
   // Le filtre ne part au serveur qu'une fois la frappe retombée : une requête
   // par caractère chargerait la base pour des résultats qu'on ne lit pas.
@@ -103,6 +106,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
   useEffect(() => {
     setSelection(new Set());
     setCompteRendu(null);
+    setCursus("");
   }, [portee]);
 
   useEffect(() => {
@@ -115,6 +119,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
       const parametres = new URLSearchParams();
       if (portee) parametres.set("portee", portee);
       if (filtre) parametres.set("q", filtre);
+      if (cursus) parametres.set("cursus", cursus);
 
       try {
         const reponse = await apiFetch(`/api/sis/personnes?${parametres}`, {
@@ -142,7 +147,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
     return () => {
       vivant = false;
     };
-  }, [rechargement, portee, filtre]);
+  }, [rechargement, portee, filtre, cursus]);
 
   const relire = useCallback(() => {
     setLignes(null);
@@ -252,6 +257,21 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
             className="w-44 sm:w-56 rounded-md border border-border bg-background ps-8 pe-2 py-2 text-sm"
           />
         </label>
+
+        {colonne === "statut" && (
+          <select
+            value={cursus}
+            onChange={(e) => setCursus(e.target.value)}
+            aria-label={t("colonne_statut")}
+            className="rounded-md border border-border bg-background px-2 py-2 text-sm"
+          >
+            <option value="">{t("cursus_tous")}</option>
+            <option value="a_preciser">{t("cursus_a_preciser")}</option>
+            {["3/2", "5/2", "7/2"].map((v) => (
+              <option key={v} value={v}>{v}</option>
+            ))}
+          </select>
+        )}
 
         {peutEcrire && cochees.length > 0 && (
           <>
