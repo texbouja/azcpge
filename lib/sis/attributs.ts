@@ -24,14 +24,25 @@ export interface Definition {
 }
 
 /** Ce qu'une personne est, du point de vue de la portée d'un champ. */
-export type Nature = 'eleve' | 'enseignant';
+export type Nature = 'eleve' | 'enseignant' | 'administration';
 
 /**
- * Un candidat est un élève qui n'est pas encore inscrit (§ 1ter du plan) : il
- * voit donc les mêmes champs. `ancien` aussi — il l'a été.
+ * **Trois natures, pas deux.**
+ *
+ * Un candidat est un élève qui n'est pas encore inscrit : il voit les mêmes
+ * champs. `ancien` aussi — il l'a été. Mais qui **enseigne** et qui
+ * **administre** ne suivent aucune scolarité : ni moyenne du bac, ni rang au
+ * concours d'accès, ni profession des parents.
+ *
+ * L'administration retombait sur `eleve` faute d'être nommée ici, et se voyait
+ * proposer une moyenne du bac. Une nature qui manque ne rend pas la liste
+ * vide : elle la rend fausse.
  */
 export function natureDuStatut(statut: string): Nature {
-  return statut === 'enseignant' ? 'enseignant' : 'eleve';
+  if (statut === 'enseignant') return 'enseignant';
+  if (statut === 'administration') return 'administration';
+
+  return 'eleve';
 }
 
 /** Les champs qui s'appliquent à cette nature, dans l'ordre d'affichage. */

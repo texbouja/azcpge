@@ -86,6 +86,18 @@ describe('un champ ne s’applique qu’à qui il concerne', () => {
     expect(natureDuStatut('ancien')).toBe('eleve');
     expect(natureDuStatut('enseignant')).toBe('enseignant');
   });
+
+  it('qui administre ne suit pas de scolarité', () => {
+    // Elle retombait sur « élève » faute d'être nommée, et se voyait proposer
+    // une moyenne du bac. Une nature qui manque ne rend pas la liste vide :
+    // elle la rend fausse.
+    expect(natureDuStatut('administration')).toBe('administration');
+    expect(pourNature(champs, 'administration').map((d) => d.id)).toEqual(['telephone']);
+  });
+
+  it('l’administration voit exactement ce que voit un professeur', () => {
+    expect(pourNature(champs, 'administration')).toEqual(pourNature(champs, 'enseignant'));
+  });
 });
 
 describe('une valeur tient dans le type déclaré, ou elle est refusée', () => {

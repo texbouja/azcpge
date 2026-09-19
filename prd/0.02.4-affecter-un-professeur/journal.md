@@ -65,3 +65,17 @@ portait encore le libellé « Rang de concours » sur ce qui est devenu le statu
 de cursus, et il s'affichait aussi en **première année**, où le statut se
 déduit de la classe. Corrigé : le champ ne paraît qu'en deuxième année, sous
 son nom, et la première année affiche `1/2` en clair sans le proposer.
+
+**Contradiction (correction, 19 sept.) — l'administration retombait sur
+« élève ».** `natureDuStatut` ne connaissait que deux natures : `enseignant`,
+et tout le reste en `eleve`. Le statut `administration`, créé au chantier
+0.02.3, n'y était pas nommé — ses trois membres se voyaient donc proposer
+moyenne du bac, rang au concours d'accès, date de naissance et profession des
+parents. **Une nature qui manque ne rend pas la liste vide : elle la rend
+fausse.** Trois natures désormais, et une épreuve vérifie que l'administration
+voit exactement ce que voit un professeur.
+
+**Réponse — « Arabe » perdait la moitié du nom.** La matière est « Culture
+arabe et traduction », pas seulement l'arabe : `CAT`, sur le modèle de `HGG`
+et `SI`. Posé en migration plutôt qu'en `UPDATE` de passage, pour qu'une base
+reconstruite depuis les migrations retrouve le même nom.
