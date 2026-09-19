@@ -61,6 +61,24 @@ Le plan précède le code, toujours. Il dit ce qu'on fait, ce qu'on ne fait pas 
 pourquoi, et ce qui reste à trancher. Un chantier dont le plan n'a pas été lu ne
 commence pas.
 
+## Deux registres d'écriture, et ils n'ont pas le même lecteur
+
+**Le plan se lit par un humain qui n'est pas technicien.** Il parle le métier :
+inscrire, inviter, une classe, un rôle, ce que le centre veut voir. La
+technique y entre quand elle contraint une décision, jamais pour elle-même. Un
+plan qu'il faut être développeur pour lire ne peut pas être arbitré par celui
+qui décide — et c'est lui qui décide.
+
+**Le journal se lit par un modèle qui reprend le chantier.** Il note en
+**résumé technique** : le fait, sa cause, ce qui en découle. Pas de développement,
+pas d'effet de style, pas de récit — une entrée doit tenir en quelques lignes.
+Il garde ce qu'un commit ne peut pas porter, et rien d'autre : une Question,
+une Contradiction, un chemin écarté.
+
+*Ces deux règles valent pour ce qui s'écrit à partir du 19 sept. 2026. Les
+plans et journaux existants gardent leur état : les réécrire ferait perdre ce
+qu'ils portent pour gagner une uniformité dont personne n'a besoin.*
+
 Quand un chantier est livré, son `plan.md` gagne une section d'état plutôt
 qu'une réécriture : ce qui était prévu et ce qui a réellement eu lieu ont tous
 deux de la valeur.
