@@ -62,3 +62,42 @@ relever la version de la bibliothèque (elle fournit toutes les icônes de
 l'application, donc ce n'est pas un geste anodin), dessiner celle-ci à la main
 dans le dépôt, ou prendre la plus proche qui existe. En attendant l'arbitrage,
 les candidats portent `user-round-plus`, et la question est posée au journal.
+
+## 5. État à la livraison — 19 sept. 2026
+
+*Ajoutée à la clôture ; le plan ci-dessus n'est pas réécrit (prd/README).*
+
+**Le centre n'a plus de « candidats » par défaut de vocabulaire.** Cent
+quatre-vingt-quatorze élèves, trente-trois enseignants, trois membres de
+l'administration — et zéro personne rangée sous un mot qui n'est pas le sien.
+Les trois portent leur titre, déduit de leur fonction : *Direction
+pédagogique* pour Najia BAKAL et Hamza MOUHTAJ, *Administration* pour Achraf
+IDBARKA.
+
+**Les quatre sections se nomment et s'illustrent.** Candidats, Élèves,
+Enseignants, Administration — et chacune montre ce qu'elle doit : le statut de
+cursus et le rang pour un élève, la matière pour un professeur, le titre pour
+qui administre. Une colonne unique qui aurait valu pour les trois n'aurait
+valu pour aucun.
+
+**Deux corrections de Sadik ont changé le plan en cours de route**, et toutes
+deux portaient sur le métier :
+
+1. **Un professeur tient à des classes, et à plusieurs.** J'allais retirer la
+   classe de sa fiche ; c'était faux. Le lien existe déjà — classe, matière,
+   année — et c'est lui qui permettra à l'emploi du temps de ne citer que la
+   matière. La fiche les montre ; les modifier viendra avec l'emploi du temps.
+2. **« 3/2 » n'est pas un rang, c'est un statut de cursus.** Il qualifie la
+   deuxième année : première, deuxième ou troisième fois qu'on la fait. Le
+   rang, lui, est celui du concours d'accès au centre, il appartient à la
+   personne, et un candidat en porte un avant même d'être inscrit. Deux
+   champs, deux sens, deux durées de vie.
+
+**Et une règle du métier a simplifié le modèle** plutôt que de l'alourdir :
+on ne double pas la première année en prépa — on passe, ou l'on s'en va. La
+première année n'a donc qu'un statut possible, qui se lit de la classe. Il ne
+s'écrit nulle part, et ne peut pas diverger.
+
+**Vérifié en ligne.** MPSI1 rend `1/2`, MP1 rend `3/2`, sans qu'aucune ligne
+ne porte l'un ou l'autre en base. Les quatre grilles rendent des cartes à
+375 px, sans débordement.
