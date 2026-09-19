@@ -105,6 +105,10 @@ export async function GET(request: NextRequest) {
     normalizedServerUrl,
     impersonatedUsername,
     config.masterPassword,
+    // Une session d'assistance est privilégiée : elle relève de l'expiration
+    // d'inactivité comme les autres, et son cookie meurt déjà avec le
+    // navigateur (voir `impersonationCookieOptions`).
+    { seen: Date.now(), persist: false },
   );
   cookieStore.set(sessionCookieName(IMPERSONATION_SLOT), sessionToken, impersonationCookieOptions());
   setStalwartAuthContextInStore(cookieStore, IMPERSONATION_SLOT, {

@@ -3,6 +3,11 @@ import { cookies } from 'next/headers';
 import { encryptSession, decryptSession } from '@/lib/auth/crypto';
 import { SESSION_COOKIE_MAX_AGE, sessionCookieName } from '@/lib/auth/session-cookie';
 import { getCookieOptions } from '@/lib/oauth/cookie-config';
+
+function getCookieOptionsSansDuree() {
+  const { maxAge: _ignore, ...base } = getCookieOptions();
+  return base;
+}
 import { sessionInactive, activiteARafraichir } from '@/lib/auth/session-idle';
 import { MAX_ACCOUNT_SLOTS } from '@/lib/account-utils';
 
@@ -55,8 +60,16 @@ export async function POST(request: NextRequest) {
   if (activiteARafraichir(credentials.seen)) {
     cookieStore.set(
       cookieName,
-      encryptSession(credentials.serverUrl, credentials.username, credentials.password, Date.now()),
-      { ...getCookieOptions(), maxAge: SESSION_COOKIE_MAX_AGE }
+      encryptSession(credentials.serverUrl, credentials.username, credentials.password, {
+        seen: Date.now(),
+        persist: credentials.persist,
+      }),
+      // Le battement ne change pas la nature du cookie : un cookie de session
+      // le reste, sinon un poste partagé deviendrait persistant au premier
+      // geste de son utilisateur.
+      credentials.persist === false
+        ? getCookieOptionsSansDuree()
+        : { ...getCookieOptions(), maxAge: SESSION_COOKIE_MAX_AGE }
     );
   }
 

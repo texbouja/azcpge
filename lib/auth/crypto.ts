@@ -29,19 +29,41 @@ function getKey(): Buffer {
  * pas de migration à conduire, et personne n'est déconnecté par le
  * déploiement.
  */
-export function encryptSession(serverUrl: string, username: string, password: string, seen?: number): string {
+export interface SessionMeta {
+  /** Dernière activité constatée, en millisecondes. */
+  seen?: number;
+  /**
+   * Le cookie doit-il survivre à la fermeture du navigateur ?
+   *
+   * Il vit **dans la charge chiffrée** et non dans les seules options du
+   * cookie, parce qu'un cookie ne renvoie que son nom et sa valeur : le
+   * serveur ne peut pas relire sa propre durée. Sans ça, le premier
+   * rafraîchissement d'horodatage promouvrait en persistant le cookie de
+   * session d'un poste partagé — l'inverse exact du but.
+   */
+  persist?: boolean;
+}
+
+export function encryptSession(
+  serverUrl: string,
+  username: string,
+  password: string,
+  meta: SessionMeta = {}
+): string {
   const key = getKey();
   const iv = randomBytes(IV_LENGTH);
   const cipher = createCipheriv(ALGORITHM, key, iv);
 
-  const payload = JSON.stringify({ v: 1, serverUrl, username, password, seen });
+  const payload = JSON.stringify({ v: 1, serverUrl, username, password, seen: meta.seen, persist: meta.persist });
   const encrypted = Buffer.concat([cipher.update(payload, 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
 
   return Buffer.concat([iv, tag, encrypted]).toString('base64');
 }
 
-export function decryptSession(token: string): { serverUrl: string; username: string; password: string; seen?: number } | null {
+export function decryptSession(
+  token: string
+): { serverUrl: string; username: string; password: string; seen?: number; persist?: boolean } | null {
   try {
     const key = getKey();
     const data = Buffer.from(token, 'base64');
@@ -58,7 +80,17 @@ export function decryptSession(token: string): { serverUrl: string; username: st
     const parsed = JSON.parse(decrypted.toString('utf8'));
 
     if (parsed.v !== 1 || !parsed.serverUrl || !parsed.username || !parsed.password) return null;
-    return { serverUrl: parsed.serverUrl, username: parsed.username, password: parsed.password };
+
+    // `seen` et `persist` sont facultatifs : les cookies posés avant eux se
+    // déchiffrent sans, et valent respectivement « jamais vu » et « on ne
+    // sait pas », deux valeurs que les appelants savent traiter.
+    return {
+      serverUrl: parsed.serverUrl,
+      username: parsed.username,
+      password: parsed.password,
+      seen: typeof parsed.seen === 'number' ? parsed.seen : undefined,
+      persist: typeof parsed.persist === 'boolean' ? parsed.persist : undefined,
+    };
   } catch (error) {
     logger.warn('Session decryption failed', {
       error: error instanceof Error ? error.message : 'Unknown error',

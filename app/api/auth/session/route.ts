@@ -31,9 +31,13 @@ import { MAX_ACCOUNT_SLOTS } from '@/lib/account-utils';
  * pas au cookie : l'interface promettait ce qu'elle ne tenait pas.
  */
 function sessionCookieOptions(persistant = true) {
-  const options = getCookieOptions();
+  const { maxAge: _ignore, ...base } = getCookieOptions();
 
-  return persistant ? { ...options, maxAge: SESSION_COOKIE_MAX_AGE } : options;
+  // `getCookieOptions()` porte déjà un `maxAge` de trente jours : le garder
+  // pour le cas non persistant aurait rendu le choix inopérant — c'est ce que
+  // la recette en ligne a montré. On le retire, puis on ne le repose que si
+  // la session doit survivre au navigateur.
+  return persistant ? { ...base, maxAge: SESSION_COOKIE_MAX_AGE } : base;
 }
 
 function getSlot(request: NextRequest): number {
@@ -100,7 +104,14 @@ export async function POST(request: NextRequest) {
     const normalizedServerUrl = upstreamTrusted
       ? (validateProxyAuthHeader(authHeader), normalizeJmapServerUrl(upstreamUrl))
       : await verifyJmapAuth(upstreamUrl, authHeader, { trusted: false });
-    const token = encryptSession(normalizedServerUrl, username, password);
+    // L'horloge d'inactivité part à la connexion, pas au premier
+    // rafraîchissement : sans ça une session jamais restaurée n'expirerait
+    // jamais. Et le choix de la machine voyage dans la charge, seul endroit
+    // où le serveur pourra le relire.
+    const token = encryptSession(normalizedServerUrl, username, password, {
+      seen: Date.now(),
+      persist: persistant,
+    });
     const cookieStore = await cookies();
     cookieStore.set(cookieName, token, sessionCookieOptions(persistant));
     setStalwartAuthContextInStore(cookieStore, slot, {
@@ -156,8 +167,11 @@ export async function GET(request: NextRequest) {
     if (activiteARafraichir(credentials.seen)) {
       cookieStore.set(
         cookieName,
-        encryptSession(credentials.serverUrl, credentials.username, credentials.password, Date.now()),
-        sessionCookieOptions()
+        encryptSession(credentials.serverUrl, credentials.username, credentials.password, {
+          seen: Date.now(),
+          persist: credentials.persist,
+        }),
+        sessionCookieOptions(credentials.persist !== false)
       );
     }
 

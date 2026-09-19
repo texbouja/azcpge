@@ -93,3 +93,38 @@ describe('encryptPayload / decryptPayload', () => {
     expect(decryptPayload(buf.toString('base64'))).toBeNull();
   });
 });
+
+// La charge chiffrée porte depuis 0.02.1 deux champs de politique. Le second
+// n'est pas un confort : un cookie ne renvoie que son nom et sa valeur, donc
+// le serveur ne peut pas relire sa propre durée. Sans `persist` dans la
+// charge, le premier rafraîchissement d'horodatage promouvrait en persistant
+// le cookie de session d'un poste partagé.
+describe('charge de session — horodatage et choix de la machine', () => {
+  it('conserve seen et persist à l’aller-retour', async () => {
+    const { encryptSession, decryptSession } = await import('@/lib/auth/crypto');
+
+    const token = encryptSession('https://mail.example.com', 'alice', 's3cret', {
+      seen: 1_700_000_000_000,
+      persist: false,
+    });
+    const lu = decryptSession(token);
+
+    expect(lu).toMatchObject({
+      serverUrl: 'https://mail.example.com',
+      username: 'alice',
+      password: 's3cret',
+      seen: 1_700_000_000_000,
+      persist: false,
+    });
+  });
+
+  it('tolère une charge sans les deux champs — les cookies d’avant', async () => {
+    const { encryptSession, decryptSession } = await import('@/lib/auth/crypto');
+
+    const lu = decryptSession(encryptSession('https://x', 'u', 'p'));
+
+    expect(lu?.username).toBe('u');
+    expect(lu?.seen).toBeUndefined();
+    expect(lu?.persist).toBeUndefined();
+  });
+});
