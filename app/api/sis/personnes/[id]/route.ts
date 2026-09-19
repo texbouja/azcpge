@@ -21,9 +21,9 @@
  *    le changement à Stalwart est un autre geste, explicite (FOUNDATIONS).
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { personnes, inscriptions, classes, attributsValeurs, affectations } from '@/db/schema';
+import { personnes, inscriptions, classes, attributsValeurs, affectations, matieres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { normaliserNom, normaliserPrenom } from '@/lib/sis/noms';
@@ -113,15 +113,40 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
     // **Un enseignant tient à ses classes par ses affectations**, et il en a
     // plusieurs pour une même matière. On les rassemble par matière : c'est
     // ainsi qu'il les nomme, et c'est ce dont l'emploi du temps se servira.
-    const sesAffectations = await base
+    // Rendue **par matière**, avec les identifiants de classe : c'est ainsi
+    // qu'un professeur la dit — « j'enseigne telle matière dans ces
+    // classes-là » — et c'est ce que la fenêtre a besoin de modifier.
+    const lignesAffectees = await base
       .select({
-        matiere: affectations.matiere,
-        classes: sql<string>`string_agg(distinct ${classes.nom}, ', ' order by ${classes.nom})`
+        matiereId: affectations.matiereId,
+        matiere: matieres.nom,
+        classeId: affectations.classeId,
+        classe: classes.nom,
+        annee: affectations.annee
       })
       .from(affectations)
       .leftJoin(classes, eq(classes.id, affectations.classeId))
+      .leftJoin(matieres, eq(matieres.id, affectations.matiereId))
       .where(eq(affectations.personneId, id))
-      .groupBy(affectations.matiere);
+      .orderBy(matieres.nom, classes.nom);
+
+    const parMatiere = new Map<string, { matiereId: string; matiere: string; annee: string; classeIds: string[]; classes: string[] }>();
+
+    for (const ligne of lignesAffectees) {
+      if (!ligne.matiereId) continue;
+      const deja = parMatiere.get(ligne.matiereId) ?? {
+        matiereId: ligne.matiereId,
+        matiere: ligne.matiere ?? ligne.matiereId,
+        annee: ligne.annee,
+        classeIds: [],
+        classes: []
+      };
+      deja.classeIds.push(ligne.classeId);
+      deja.classes.push(ligne.classe ?? ligne.classeId);
+      parMatiere.set(ligne.matiereId, deja);
+    }
+
+    const sesAffectations = [...parMatiere.values()];
 
     return NextResponse.json({
       personne: fiche,

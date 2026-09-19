@@ -125,6 +125,29 @@ export const inscriptions = pgTable(
  * ignore qu'elle enseigne les mathématiques en MP2 — et une portée qui vivrait
  * dans un jeton serait une portée que le SIS ne peut plus corriger.
  */
+/**
+ * **Les matières du centre — une liste, pas du texte libre.**
+ *
+ * Elle était ouverte tant que personne ne la saisissait : la reprise l'avait
+ * remplie d'un coup depuis l'ancien outil. Dès qu'un écran la propose, un
+ * vocabulaire ouvert dérive — « Maths » et « Mathématiques » deviennent deux
+ * matières, et l'emploi du temps les traite comme deux.
+ *
+ * **Extensible par le centre** : ouvrir une matière ne demande pas de
+ * déploiement, comme pour les champs du métier.
+ */
+export const matieres = pgTable(
+  'matieres',
+  {
+    id: text('id').primaryKey(),
+    nom: text('nom').notNull(),
+    creeLe: instant('cree_le')
+      .notNull()
+      .default(sql`now()`)
+  },
+  (table) => [uniqueIndex('matieres_nom').on(table.nom)]
+);
+
 export const affectations = pgTable(
   'affectations',
   {
@@ -135,7 +158,14 @@ export const affectations = pgTable(
     classeId: text('classe_id')
       .notNull()
       .references(() => classes.id),
+    /**
+     * **L'ancienne forme, en texte libre.** Conservée le temps d'un passage :
+     * la retirer est destructeur et se fait à part (migration 0006). Le code
+     * écrit `matiereId` et ne lit plus celle-ci.
+     */
     matiere: text('matiere').notNull(),
+    /** La matière, prise dans la liste du centre. */
+    matiereId: text('matiere_id').references(() => matieres.id),
     annee: text('annee').notNull()
   },
   (table) => [

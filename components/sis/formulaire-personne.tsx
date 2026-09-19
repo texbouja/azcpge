@@ -27,6 +27,12 @@ interface Classe {
   annee: string;
 }
 
+/** Une matière, et les classes où la personne l'enseigne. */
+export interface Affectation {
+  matiereId: string;
+  classeIds: string[];
+}
+
 export interface Attribut {
   id: string;
   libelle: string;
@@ -71,7 +77,8 @@ export function FormulairePersonne({
   const suitUneScolarite = (s: string) => s !== "enseignant" && s !== "administration";
   const [prenom, setPrenom] = useState("");
   const [attributs, setAttributs] = useState<Attribut[]>([]);
-  const [affectations, setAffectations] = useState<Array<{ matiere: string; classes: string }>>([]);
+  const [affectations, setAffectations] = useState<Affectation[]>([]);
+  const [matieresDispo, setMatieresDispo] = useState<Array<{ id: string; nom: string }>>([]);
   // **L'adresse du centre se verrouille dès qu'un compte existe** : elle est
   // l'identité de la personne et la clé qui la relie à son compte. Le serveur
   // le refuse de toute façon ; le griser évite de faire saisir en vain.
@@ -98,6 +105,12 @@ export function FormulairePersonne({
         if (!reponse.ok) return;
         const corps = (await reponse.json()) as { classes: Classe[] };
         setClassesDispo(corps.classes ?? []);
+
+        const rm = await apiFetch("/api/sis/matieres", { headers: getActiveAccountSlotHeaders() });
+        if (rm.ok) {
+          const cm = (await rm.json()) as { matieres: Array<{ id: string; nom: string }> };
+          setMatieresDispo(cm.matieres ?? []);
+        }
       } catch {
         // Sans classes, on inscrit sans classe : c'est un état licite.
       }
@@ -121,7 +134,7 @@ export function FormulairePersonne({
           inscription: { classeId: string; statutCursus: string | null; groupeTp: string | null } | null;
           compte: string;
           attributs: Attribut[];
-          affectations?: Array<{ matiere: string; classes: string }>;
+          affectations?: Array<{ matiereId: string; classeIds: string[] }>;
         };
 
         setPrenom(corps.personne.prenom);
@@ -135,7 +148,7 @@ export function FormulairePersonne({
         setRangConcours(corps.inscription?.statutCursus ?? "");
         setGroupeTp(corps.inscription?.groupeTp ?? "");
         setAttributs(corps.attributs ?? []);
-        setAffectations(corps.affectations ?? []);
+        setAffectations((corps.affectations ?? []).map((a) => ({ matiereId: a.matiereId, classeIds: a.classeIds })));
         setAdresseFigee(corps.compte !== "absent");
       } catch {
         // La fenêtre s'ouvre quand même : mieux vaut un formulaire vide qu'un
@@ -188,6 +201,26 @@ export function FormulairePersonne({
       });
 
       if (reponse.ok) {
+        // **Les affectations sont un second geste**, et il ne part que si le
+        // premier a réussi : une fiche à moitié écrite vaut mieux qu'une
+        // fiche dont les affectations parlent d'une personne qui n'existe pas.
+        if (statut === "enseignant") {
+          const cible = correction ? personneId : ((await reponse.json().catch(() => ({}))) as { id?: string }).id;
+          const anneeCourante = classesDispo[0]?.annee;
+
+          if (cible && anneeCourante) {
+            await apiFetch(`/api/sis/personnes/${cible}/affectations`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+              body: JSON.stringify({
+                annee: anneeCourante,
+                // Une matière non choisie n'affecte rien : on ne l'envoie pas.
+                affectations: affectations.filter((a) => a.matiereId && a.classeIds.length > 0),
+              }),
+            });
+          }
+        }
+
         onInscrit();
         return;
       }
@@ -290,18 +323,74 @@ export function FormulairePersonne({
             </div>
           )}
 
-          {affectations.length > 0 && (
-            <section className="space-y-1 border-t border-border pt-3">
+          {/* **Affecter un professeur** : une matière, les classes où il
+              l'enseigne, et autant de fois qu'il enseigne de matières — un
+              professeur du centre en a déjà deux. */}
+          {statut === "enseignant" && (
+            <section className="space-y-3 border-t border-border pt-3">
               <h3 className="text-xs text-muted-foreground">{t("champ_affectations")}</h3>
-              <ul className="space-y-1 text-sm">
-                {affectations.map((a) => (
-                  <li key={`${a.matiere}-${a.classes}`}>
-                    <span className="font-medium">{a.matiere}</span>
-                    <span className="text-muted-foreground"> — {a.classes}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="text-xs text-muted-foreground">{t("champ_affectations_aide")}</p>
+
+              {affectations.map((a, index) => (
+                <div key={index} className="space-y-2 rounded-md border border-border p-2">
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={a.matiereId}
+                      onChange={(e) =>
+                        setAffectations((avant) =>
+                          avant.map((autre, i) => (i === index ? { ...autre, matiereId: e.target.value } : autre))
+                        )
+                      }
+                      className={cn(champ("matiereId"), "flex-1")}
+                    >
+                      <option value="">{t("champ_matiere_aucune")}</option>
+                      {matieresDispo.map((m) => (
+                        <option key={m.id} value={m.id}>{m.nom}</option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => setAffectations((avant) => avant.filter((_, i) => i !== index))}
+                      className="rounded-md border border-border px-2 py-2 text-xs hover:bg-muted"
+                    >
+                      {t("retirer")}
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-x-3 gap-y-1">
+                    {classesDispo.map((c) => (
+                      <label key={c.id} className="inline-flex items-center gap-1.5 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={a.classeIds.includes(c.id)}
+                          onChange={() =>
+                            setAffectations((avant) =>
+                              avant.map((autre, i) =>
+                                i === index
+                                  ? {
+                                      ...autre,
+                                      classeIds: autre.classeIds.includes(c.id)
+                                        ? autre.classeIds.filter((x) => x !== c.id)
+                                        : [...autre.classeIds, c.id],
+                                    }
+                                  : autre
+                              )
+                            )
+                          }
+                        />
+                        {c.nom}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ))}
+
+              <button
+                type="button"
+                onClick={() => setAffectations((avant) => [...avant, { matiereId: "", classeIds: [] }])}
+                className="rounded-md border border-border px-3 py-2 text-sm hover:bg-muted"
+              >
+                {t("ajouter_matiere")}
+              </button>
             </section>
           )}
 
