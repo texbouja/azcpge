@@ -4,6 +4,7 @@ import { baseSis } from '@/db/client';
 import { personnes, inscriptions, classes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
+import { normaliserNom, normaliserPrenom } from '@/lib/sis/noms';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { constaterComptes } from '@/lib/sis/annuaire';
 import { logger } from '@/lib/logger';
@@ -115,8 +116,11 @@ export async function POST(request: NextRequest) {
   const corps = (await request.json().catch(() => ({}))) as Corps;
 
   const email = texte(corps.email).toLowerCase();
-  const prenom = texte(corps.prenom);
-  const nom = texte(corps.nom);
+  // La forme se conforme à l'écriture, jamais à l'affichage : conformer au
+  // rendu laisserait la base se remplir de casses divergentes, et le tri les
+  // montrerait toutes.
+  const prenom = normaliserPrenom(texte(corps.prenom));
+  const nom = normaliserNom(texte(corps.nom));
   const statut = texte(corps.statut) || 'candidat';
 
   const manquants = [

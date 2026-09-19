@@ -16,7 +16,17 @@ describe('lecture du fichier de rentrée', () => {
     const lignes = lireImport('﻿\nNOM,PRÉNOM,,CLASSE,MAIL\nDupont,Jean,,MPSI1,jean@exemple.fr', contexte);
 
     expect(lignes).toHaveLength(1);
-    expect(lignes[0]).toMatchObject({ nom: 'Dupont', email: 'dupont.jean@mpstar.ma', motif: null });
+    expect(lignes[0]).toMatchObject({ nom: 'DUPONT', email: 'dupont.jean@mpstar.ma', motif: null });
+  });
+
+  it('conforme la casse à la lecture, pour que l’aperçu montre ce qui sera écrit', () => {
+    // Un fichier vient d'un tableur : sa casse est celle que quelqu'un a
+    // tapée. L'adresse, elle, ne bouge pas — elle ignore la casse.
+    const [l] = lireImport('el amrani,mohamed taha,,MPSI1,', contexte);
+
+    expect(l.nom).toBe('EL AMRANI');
+    expect(l.prenom).toBe('Mohamed Taha');
+    expect(l.email).toBe('elamrani.mohamedtaha@mpstar.ma');
   });
 
   it('forme l’adresse du centre, et garde le mail du fichier comme canal', () => {

@@ -6,6 +6,7 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { pousserDansAnnuaire, PousseeRefusee } from '@/lib/sis/poussee';
 import { tracer } from '@/lib/sis/trace';
+import { lireFonctions, roleMetier } from '@/lib/sis/fonctions';
 import { logger } from '@/lib/logger';
 
 /**
@@ -19,6 +20,10 @@ import { logger } from '@/lib/logger';
  * Le rôle poussé vient du **métier**, pas d'une case à cocher : une personne
  * qui a des affectations enseigne, et porte `tutor` ; sinon `eleve`. Laisser
  * choisir le rôle à la main, c'est laisser diverger l'annuaire du SIS.
+ *
+ * Les **fonctions** (scolarité, direction) font exception, parce qu'elles ne
+ * s'expriment pas en cours : elles vivent en base (`lib/sis/fonctions.ts`), et
+ * la même source sert au script de bascule.
  */
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const verdict = await exigerEcran(request, 'inscriptions', 'ecrire', 'ecriture');
@@ -57,7 +62,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       .where(eq(affectations.personneId, id))
       .limit(1);
 
-    const role = enseigne.length > 0 ? 'tutor' : 'eleve';
+    // La fonction l'emporte sur le métier : sans cela, pousser une directrice
+    // depuis la liste la rétrograderait en élève — rien dans ses affectations
+    // ne dit qu'elle dirige.
+    const role = roleMetier(personne.email, enseigne.length > 0, await lireFonctions());
 
     const resultat = await pousserDansAnnuaire(creds, { ...personne, role });
 

@@ -10,7 +10,8 @@
  * - une personne qui a des affectations enseigne → `tutor` ;
  * - toute autre personne inscrite → `eleve` ;
  * - la scolarité et la direction → `staff` / `superStaff`, par la
- *   correspondance constatée chez cpge et nommée dans le plan (§ 5) ;
+ *   correspondance de `parametres.fonctions`, en base et non dans ce fichier :
+ *   nommer quelqu'un ne doit pas demander de modifier un script ;
  * - les comptes **non-personnes** ne sont pas touchés.
  *
  * **Basculement, pas coexistence** : après ce passage, plus aucun compte de
@@ -45,10 +46,6 @@ if (!url || !stalwart || !utilisateur || !motDePasse) {
   process.exit(1);
 }
 
-/** Les personnes de service : elles ont un rôle par fonction, pas par métier. */
-const SCOLARITE = new Set(['elhaddad.rim', 'essekhyry.meryem', 'idbarka.achraf']);
-const DIRECTION = new Set(['bakal.najia']);
-
 /** Les comptes qui ne sont pas des personnes — ils gardent ce qu'ils ont. */
 const HORS_BASCULE = new Set(['admin', 'sisadmin', 'recette', 'recette-totp', 'diffuseur']);
 
@@ -70,6 +67,16 @@ async function jmap(methodCalls, using = ['urn:ietf:params:jmap:core', 'urn:stal
 const sql = postgres(url, { prepare: false, max: 1 });
 
 try {
+  // Les fonctions du centre vivent en base (`parametres.fonctions`), lues ici
+  // comme par la poussée depuis l'écran : une seule source, sinon les deux
+  // chemins finissent par se contredire sur qui dirige.
+  const ligneFonctions = await sql`SELECT valeur FROM parametres WHERE cle = 'fonctions'`;
+  const fonctions = new Map(
+    Object.entries(ligneFonctions.length > 0 ? JSON.parse(ligneFonctions[0].valeur) : {}).map(
+      ([local, role]) => [local.toLowerCase(), role]
+    )
+  );
+
   const personnes = await sql`
     SELECT p.email,
            EXISTS (SELECT 1 FROM affectations a WHERE a.personne_id = p.id) AS enseigne
@@ -119,13 +126,7 @@ try {
       continue;
     }
 
-    const role = DIRECTION.has(local)
-      ? 'superStaff'
-      : SCOLARITE.has(local)
-        ? 'staff'
-        : personne.enseigne
-          ? 'tutor'
-          : 'eleve';
+    const role = fonctions.get(local) ?? (personne.enseigne ? 'tutor' : 'eleve');
 
     const porte = compte.roles?.['@type'] === 'Custom' ? Object.keys(compte.roles.roleIds ?? {}) : [];
 

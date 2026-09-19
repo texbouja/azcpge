@@ -1,4 +1,5 @@
 import { adresseProposee } from '@/lib/sis/adresse';
+import { normaliserNom, normaliserPrenom } from '@/lib/sis/noms';
 
 /**
  * **L'import de la rentrée — lu, simulé, puis seulement écrit.**
@@ -109,7 +110,12 @@ export function lireImport(contenu: string, contexte: ContexteImport): LigneImpo
       continue;
     }
 
-    const [nom = '', prenom = '', , classe = '', mailSecondaire = ''] = champs;
+    const [nomBrut = '', prenomBrut = '', , classe = '', mailSecondaire = ''] = champs;
+    // Un fichier vient d'un tableur : sa casse est celle que quelqu'un a
+    // tapée. On conforme à la lecture, pour que l'aperçu montre ce qui sera
+    // écrit — et non ce qui a été saisi.
+    const nom = normaliserNom(nomBrut);
+    const prenom = normaliserPrenom(prenomBrut);
     const rang = i + 1;
 
     const pousser = (motif: string | null) =>

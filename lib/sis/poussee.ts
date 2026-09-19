@@ -1,6 +1,7 @@
 import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
 import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
+import { nomAffiche } from '@/lib/sis/noms';
 
 /**
  * **La poussée dans l'annuaire — le geste, et rien de plus.**
@@ -151,7 +152,9 @@ export async function pousserDansAnnuaire(
   }
 
   const champs: Record<string, unknown> = {
-    description: `${cible.prenom} ${cible.nom}`.trim(),
+    // « Prénom NOM », la même convention qu'en base : l'annuaire et le SIS
+    // doivent afficher la même personne de la même façon.
+    description: nomAffiche(cible.prenom, cible.nom),
     roles: { '@type': 'Custom', roleIds: { [roleId]: true } }
   };
 
