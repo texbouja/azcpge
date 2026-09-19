@@ -153,3 +153,41 @@ fait, ou qu'on a détachée, survit à sa règle et s'en détache.
 du temps porte ce qui est **récurrent par nature**, programmé une fois en
 début d'année ; l'agenda porte ce qui est **sans récurrence**, à n'importe
 quelle période. C'est ce qui justifie deux vues plutôt qu'une.
+
+**Contradiction (19 sept.) — des vitrines en lecture seule.** Sadik : « tout
+était déjà implémenté dans cpgesis. On n'a fait que récupérer les données et
+les habiller en lecture seule. La logique métier (l'essentiel) a été ignorée. »
+Le reproche est fondé : les lots 3 à 5 avaient livré trois écrans qui lisent,
+et une seule route d'écriture — l'appel.
+
+**Contradiction — « les emplois du temps sont vides ».** Diagnostic : l'écran
+ouvre sur *mes séances*, et `sisadmin@` **n'a pas de fiche** — la liste ne
+pouvait rien rendre. Sous son propre compte, Sadik aurait vu ses 125 séances
+de MP2. Corrigé : la route dit `aUneFiche`, et l'écran ouvre sur une classe
+quand la réponse est non. Une grille vide qui ressemble à une panne vaut
+condamnation de l'écran.
+
+**Précision (Sadik) — l'édition est l'affaire du staff et du superStaff**,
+« les responsables des données temporelles » ; les autres consultent. Le lot 3
+avait donné l'emploi du temps au staff mais gardé l'agenda pour le seul
+superStaff : une coupure qui ne correspond à rien du métier. Corrigée
+(migration 0013) — qui pose les grilles pose aussi les vacances.
+
+**Décision — corriger une règle, c'est la refaire.** La modale retire
+l'ancienne puis pose la nouvelle. Une modification en place devrait décider
+séance par séance lesquelles déplacer, et se tromperait un jour sur l'une
+d'elles. Ce qui a déjà servi — appel fait, séance détachée — survit dans les
+deux cas.
+
+**Décision — la récurrence ne se saisit pas en RFC 5545.** Personne ne tape
+`FREQ=WEEKLY;BYDAY=TU;UNTIL=20270612` dans un formulaire de scolarité : on
+choisit un jour et une date de fin, et `ecrireLaRecurrence` compose. La forme
+brute reste celle des calendriers, parce que c'est vers eux que ces séances
+partiront.
+
+**Éprouvé en ligne, sous le compte staff d'Achraf** : une règle posée sur ECS1
+engendre 14 séances, le professeur s'y déduit (Rachid KHALES), une récurrence
+mensuelle est refusée en nommant son champ. Un concours blanc de trois jours
+s'intègre en 3 séances, se retire, et la séance de règle qui partageait la
+semaine reste. Épreuves détruites, recomptes d'origine : 133 règles,
+3 567 séances, 3 périodes, 58 présences.

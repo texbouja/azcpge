@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarDays, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Loader2, Plus } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { enColonnes, minutesDeLHeure } from "@/lib/sis/edt-colonnes";
+import { ModaleRegle, type RegleExistante } from "@/components/sis/modale-regle";
 
 /**
  * **L'emploi du temps — au format d'un calendrier.**
@@ -38,6 +39,8 @@ interface Seance {
   professeur: string | null;
   remplace: boolean;
   appelFait: boolean;
+  /** La règle qui l'a engendrée — ce qu'on ouvre pour la corriger. */
+  regleId: string | null;
 }
 
 interface Classe {
@@ -92,6 +95,11 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
   const [classes, setClasses] = useState<Classe[]>([]);
   // Le staff regarde une classe à la fois : c'est lui qui pose les grilles.
   const [classeVue, setClasseVue] = useState<string>("");
+  const [peutEcrire, setPeutEcrire] = useState(false);
+  const [regles, setRegles] = useState<RegleExistante[]>([]);
+  // `null` = poser une règle neuve ; une règle = la corriger.
+  const [edite, setEdite] = useState<{ regle: RegleExistante | null } | null>(null);
+  const [rechargement, setRechargement] = useState(0);
 
   const cible = classeId ?? classeVue;
   // La grille d'un mois déborde sur ses voisins : elle commence au lundi qui
@@ -130,8 +138,16 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
           setErreur(r.status === 404 ? "sans_acces" : "indisponible");
           return;
         }
-        const corps = (await r.json()) as { seances: Seance[] };
+        const corps = (await r.json()) as { seances: Seance[]; aUneFiche?: boolean; peutEcrire?: boolean };
         setSeances(corps.seances ?? []);
+        setPeutEcrire(!!corps.peutEcrire);
+
+        // **Sans fiche, « mes séances » ne peut rien rendre** — c'est le cas
+        // de l'administration applicative. Ouvrir sur une grille vide
+        // ressemble à une panne ; on ouvre donc sur une classe.
+        if (corps.aUneFiche === false && !classeId && !classeVue && classes.length > 0) {
+          setClasseVue(classes[0].id);
+        }
       } catch {
         if (vivant) setErreur("indisponible");
       }
@@ -140,7 +156,20 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
     return () => {
       vivant = false;
     };
-  }, [du, au, cible]);
+  }, [du, au, cible, classeId, classeVue, classes, rechargement]);
+
+  // Les règles de la classe regardée : c'est elles qu'on corrige, pas les
+  // séances — corriger une séance ne corrigerait qu'un mardi sur trente.
+  useEffect(() => {
+    if (!cible || !peutEcrire) return;
+
+    (async () => {
+      const r = await apiFetch(`/api/sis/regles?classe=${cible}`, { headers: getActiveAccountSlotHeaders() });
+      if (!r.ok) return;
+      const c = (await r.json()) as { regles: RegleExistante[] };
+      setRegles(c.regles ?? []);
+    })();
+  }, [cible, peutEcrire, rechargement]);
 
   const jours = useMemo(
     () => (vue === "jour" ? [ancre] : [...Array(7)].map((_, i) => decale(lundiDe(ancre), i))),
@@ -187,6 +216,16 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
               <option key={c.id} value={c.id}>{c.nom}</option>
             ))}
           </select>
+        )}
+
+        {peutEcrire && cible && (
+          <button
+            onClick={() => setEdite({ regle: null })}
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
+          >
+            <Plus className="w-4 h-4" />
+            {t("regle_poser")}
+          </button>
         )}
 
         <div className="inline-flex rounded-md border border-border overflow-hidden">
@@ -323,9 +362,20 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
                           }}
                           className={cn(
                             "absolute rounded-md border px-1.5 py-1 overflow-hidden text-xs",
+                            peutEcrire && s.regleId && "cursor-pointer hover:ring-1 hover:ring-primary",
                             s.appelFait ? "border-primary/40 bg-primary/10" : "border-border bg-muted/60"
                           )}
                           title={`${s.matiere ?? ""} ${heureDe(s.debut)}–${heureDe(s.fin)}${s.salle ? ` · ${s.salle}` : ""}`}
+                          onClick={
+                            peutEcrire && s.regleId
+                              ? () => {
+                                  const r = regles.find((x) => x.id === s.regleId);
+                                  if (r) setEdite({ regle: r });
+                                }
+                              : undefined
+                          }
+                          role={peutEcrire && s.regleId ? "button" : undefined}
+                          tabIndex={peutEcrire && s.regleId ? 0 : undefined}
                         >
                           <div className="font-medium truncate">{s.matiereCourt ?? s.matiere ?? "—"}</div>
                           <div className="text-muted-foreground truncate">
@@ -345,8 +395,31 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
           </div>
         )}
       </div>
+
+      {edite && cible && (
+        <ModaleRegle
+          classeId={cible}
+          annee={seances?.[0]?.debut.slice(0, 4) ? anneeScolaire(du) : anneeScolaire(du)}
+          regle={edite.regle}
+          onFerme={() => setEdite(null)}
+          onPosee={() => {
+            setEdite(null);
+            setRechargement((n) => n + 1);
+          }}
+        />
+      )}
     </div>
   );
+}
+
+/**
+ * L'année scolaire d'une date — « 2026-2027 » de septembre à août. Le centre
+ * la nomme ainsi partout, et elle ne se déduit pas d'une année civile.
+ */
+function anneeScolaire(iso: string): string {
+  const a = Number(iso.slice(0, 4));
+  const m = Number(iso.slice(5, 7));
+  return m >= 9 ? `${a}-${a + 1}` : `${a - 1}-${a}`;
 }
 
 function Vide({ message }: { message: string }) {

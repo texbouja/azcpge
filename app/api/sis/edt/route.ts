@@ -16,6 +16,7 @@ import { and, asc, eq, gte, lt, or } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { affectations, classes, matieres, personnes, seances } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
+import { peutEcrire } from '@/lib/sis/rbac';
 import { nomAffiche } from '@/lib/sis/noms';
 import { logger } from '@/lib/logger';
 
@@ -46,8 +47,11 @@ export async function GET(request: NextRequest) {
         .from(personnes)
         .where(eq(personnes.email, verdict.garde.adresse))
         .limit(1);
-      // Sans fiche, pas de séances — et c'est un état licite, pas une erreur.
-      if (!p) return NextResponse.json({ seances: [] });
+      // **Sans fiche, « mes séances » n'a pas de sens** — c'est le cas de
+      // l'administration applicative, qui n'enseigne pas. L'écran doit le
+      // savoir pour ouvrir sur une classe au lieu d'une grille vide qui
+      // ressemble à une panne.
+      if (!p) return NextResponse.json({ seances: [], aUneFiche: false, peutEcrire: verdict.garde.acces === 'ecriture' });
       moi = p.id;
     }
 
@@ -62,6 +66,7 @@ export async function GET(request: NextRequest) {
         salle: seances.salle,
         groupeId: seances.groupeId,
         appelLe: seances.appelLe,
+        regleId: seances.regleId,
         classe: classes.nom,
         classeId: seances.classeId,
         matiere: matieres.nom,
@@ -109,9 +114,11 @@ export async function GET(request: NextRequest) {
         matiereCourt: l.matiereCourt,
         professeur: l.titulaireNom ? nomAffiche(l.titulairePrenom ?? '', l.titulaireNom) : null,
         remplace: !!l.remplacantId,
-        appelFait: !!l.appelLe
+        appelFait: !!l.appelLe,
+        regleId: l.regleId
       })),
-      peutEcrire: verdict.garde.acces === 'ecriture'
+      aUneFiche: true,
+      peutEcrire: peutEcrire(verdict.garde.session.ecrans, 'edt', 'ecrire')
     });
   } catch (error) {
     logger.error('SIS : l’emploi du temps a échoué', {

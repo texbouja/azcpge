@@ -1,0 +1,286 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Loader2 } from "lucide-react";
+import { apiFetch } from "@/lib/browser-navigation";
+import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
+import { ecrireLaRecurrence, lireLaRecurrence, type JourRrule } from "@/lib/sis/recurrence";
+import { cn } from "@/lib/utils";
+
+/**
+ * **La saisie d'une règle — c'est par ici que le temps arrive.**
+ *
+ * Une règle dit ce qui se répète : « physique, MPSI1, mardi 8 h – 10 h, toutes
+ * les semaines jusqu'au 12 juin ». Le serveur en tire les trente séances que
+ * l'appel, l'agenda du téléphone et le bulletin iront chercher.
+ *
+ * **La récurrence ne se saisit pas en RFC 5545.** Personne ne tape
+ * `FREQ=WEEKLY;BYDAY=TU;UNTIL=20270612` dans un formulaire de scolarité : on
+ * choisit un jour et une date de fin, et la règle s'écrit toute seule. La
+ * forme brute reste celle des calendriers, parce que c'est vers eux que ces
+ * séances partiront.
+ */
+const JOURS: Array<{ code: JourRrule; cle: string }> = [
+  { code: "MO", cle: "jour_lundi" },
+  { code: "TU", cle: "jour_mardi" },
+  { code: "WE", cle: "jour_mercredi" },
+  { code: "TH", cle: "jour_jeudi" },
+  { code: "FR", cle: "jour_vendredi" },
+  { code: "SA", cle: "jour_samedi" },
+  { code: "SU", cle: "jour_dimanche" },
+];
+
+export interface RegleExistante {
+  id: string;
+  annee: string;
+  classeId: string;
+  groupeId: string | null;
+  type: string;
+  matiereId: string;
+  salle: string | null;
+  debutLe: string;
+  heureDebut: string;
+  heureFin: string;
+  rrule: string;
+  exdates: string | null;
+}
+
+export interface ModaleRegleProps {
+  classeId: string;
+  annee: string;
+  regle?: RegleExistante | null;
+  onFerme: () => void;
+  onPosee: () => void;
+}
+
+export function ModaleRegle({ classeId, annee, regle = null, onFerme, onPosee }: ModaleRegleProps) {
+  const t = useTranslations("sis");
+  const [matieres, setMatieres] = useState<Array<{ id: string; nom: string }>>([]);
+  const [matiereId, setMatiereId] = useState(regle?.matiereId ?? "");
+  const [type, setType] = useState(regle?.type ?? "cours");
+  const [groupeId, setGroupeId] = useState(regle?.groupeId ?? "");
+  const [salle, setSalle] = useState(regle?.salle ?? "");
+  const [debutLe, setDebutLe] = useState(regle?.debutLe ?? "");
+  const [heureDebut, setHeureDebut] = useState(regle?.heureDebut ?? "08:00");
+  const [heureFin, setHeureFin] = useState(regle?.heureFin ?? "10:00");
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [champsFautifs, setChampsFautifs] = useState<string[]>([]);
+
+  const lue = useMemo(() => {
+    if (!regle) return null;
+    try {
+      return lireLaRecurrence(regle.rrule);
+    } catch {
+      // Une règle que la lecture refuse s'ouvre quand même : on la corrige en
+      // la réécrivant, ce qui est précisément ce qu'on vient faire ici.
+      return null;
+    }
+  }, [regle]);
+
+  const [jour, setJour] = useState<JourRrule>(lue?.jour ?? "MO");
+  const [jusquAu, setJusquAu] = useState(lue?.jusquAu ?? "");
+
+  useEffect(() => {
+    (async () => {
+      const r = await apiFetch("/api/sis/matieres", { headers: getActiveAccountSlotHeaders() });
+      if (!r.ok) return;
+      const c = (await r.json()) as { matieres: Array<{ id: string; nom: string }> };
+      setMatieres(c.matieres ?? []);
+    })();
+  }, []);
+
+  const champ = (nom: string) =>
+    cn(
+      "w-full rounded-md border bg-background px-3 py-2 text-sm",
+      champsFautifs.includes(nom) ? "border-red-500" : "border-border"
+    );
+
+  const envoyer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEnCours(true);
+    setErreur(null);
+    setChampsFautifs([]);
+
+    try {
+      // **Corriger une règle, c'est la refaire.** On retire l'ancienne — qui
+      // laisse derrière elle ce qui a déjà servi — et on pose la nouvelle.
+      // Une modification en place devrait décider séance par séance
+      // lesquelles bouger, et se tromperait un jour sur l'une d'elles.
+      if (regle) {
+        const suppression = await apiFetch(`/api/sis/regles?id=${regle.id}`, {
+          method: "DELETE",
+          headers: getActiveAccountSlotHeaders(),
+        });
+        if (!suppression.ok) {
+          setErreur("indisponible");
+          return;
+        }
+      }
+
+      const r = await apiFetch("/api/sis/regles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({
+          annee,
+          classeId,
+          matiereId,
+          type,
+          groupeId: groupeId || undefined,
+          salle: salle || undefined,
+          debutLe,
+          heureDebut,
+          heureFin,
+          rrule: ecrireLaRecurrence(jour, jusquAu),
+          exdates: regle?.exdates ?? undefined,
+        }),
+      });
+
+      if (r.ok) {
+        onPosee();
+        return;
+      }
+
+      const corps = (await r.json().catch(() => ({}))) as { error?: string; champs?: string[] };
+      setErreur(corps.error ?? "indisponible");
+      setChampsFautifs(corps.champs ?? []);
+    } catch {
+      setErreur("indisponible");
+    } finally {
+      setEnCours(false);
+    }
+  };
+
+  const supprimer = async () => {
+    if (!regle) return;
+    setEnCours(true);
+
+    try {
+      const r = await apiFetch(`/api/sis/regles?id=${regle.id}`, {
+        method: "DELETE",
+        headers: getActiveAccountSlotHeaders(),
+      });
+      if (r.ok) onPosee();
+      else setErreur("indisponible");
+    } catch {
+      setErreur("indisponible");
+    } finally {
+      setEnCours(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <form
+        onSubmit={envoyer}
+        className="w-full max-w-lg max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg"
+      >
+        <header className="border-b border-border px-4 py-3">
+          <h2 className="text-base font-semibold">{regle ? t("regle_corriger") : t("regle_poser")}</h2>
+        </header>
+
+        <div className="space-y-3 px-4 py-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="block space-y-1">
+              <span className="text-xs text-muted-foreground">{t("champ_matiere")}</span>
+              <select value={matiereId} onChange={(e) => setMatiereId(e.target.value)} className={champ("matiereId")}>
+                <option value="">{t("champ_matiere_aucune")}</option>
+                {matieres.map((m) => (
+                  <option key={m.id} value={m.id}>{m.nom}</option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block space-y-1">
+              <span className="text-xs text-muted-foreground">{t("champ_type_seance")}</span>
+              <select value={type} onChange={(e) => setType(e.target.value)} className={champ("type")}>
+                {["cours", "tp", "preparation"].map((v) => (
+                  <option key={v} value={v}>{t(`type_${v}`)}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label className="block space-y-1">
+              <span className="text-xs text-muted-foreground">{t("champ_jour")}</span>
+              <select value={jour} onChange={(e) => setJour(e.target.value as JourRrule)} className={champ("rrule")}>
+                {JOURS.map((j) => (
+                  <option key={j.code} value={j.code}>{t(j.cle)}</option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block space-y-1">
+              <span className="text-xs text-muted-foreground">{t("champ_heure_debut")}</span>
+              <input type="time" value={heureDebut} onChange={(e) => setHeureDebut(e.target.value)} className={champ("heureDebut")} />
+            </label>
+
+            <label className="block space-y-1">
+              <span className="text-xs text-muted-foreground">{t("champ_heure_fin")}</span>
+              <input type="time" value={heureFin} onChange={(e) => setHeureFin(e.target.value)} className={champ("heureFin")} />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="block space-y-1">
+              <span className="text-xs text-muted-foreground">{t("champ_premiere_seance")}</span>
+              <input type="date" value={debutLe} onChange={(e) => setDebutLe(e.target.value)} className={champ("debutLe")} />
+            </label>
+
+            <label className="block space-y-1">
+              <span className="text-xs text-muted-foreground">{t("champ_jusquau")}</span>
+              <input type="date" value={jusquAu} onChange={(e) => setJusquAu(e.target.value)} className={champ("rrule")} />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="block space-y-1">
+              <span className="text-xs text-muted-foreground">{t("champ_groupe")}</span>
+              <select value={groupeId} onChange={(e) => setGroupeId(e.target.value)} className={champ("groupeId")}>
+                <option value="">{t("groupe_classe_entiere")}</option>
+                {["G1", "G2"].map((g) => (
+                  <option key={g} value={g}>{g}</option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block space-y-1">
+              <span className="text-xs text-muted-foreground">{t("champ_salle")}</span>
+              <input value={salle} onChange={(e) => setSalle(e.target.value)} className={champ("salle")} />
+            </label>
+          </div>
+
+          <p className="text-xs text-muted-foreground">{t("regle_aide")}</p>
+
+          {erreur && <p className="text-sm text-red-500">{t(`erreur_${erreur}`)}</p>}
+        </div>
+
+        <footer className="flex items-center gap-2 border-t border-border px-4 py-3">
+          {regle && (
+            <button
+              type="button"
+              onClick={supprimer}
+              disabled={enCours}
+              className="rounded-md px-3 py-2 text-sm text-destructive hover:bg-muted disabled:opacity-60"
+            >
+              {t("regle_retirer")}
+            </button>
+          )}
+          <button type="button" onClick={onFerme} className="ms-auto rounded-md px-3 py-2 text-sm hover:bg-muted">
+            {t("annuler")}
+          </button>
+          <button
+            type="submit"
+            disabled={enCours}
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
+          >
+            {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
+            {t("enregistrer")}
+          </button>
+        </footer>
+      </form>
+    </div>
+  );
+}

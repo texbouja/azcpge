@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarPlus, Loader2 } from "lucide-react";
+import { CalendarPlus, Loader2, Pencil, Plus, Trash2, Undo2, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
+import { ModalePeriode, type PeriodeExistante } from "@/components/sis/modale-periode";
 
 /**
  * **L'agenda — les périodes de l'année.**
@@ -32,6 +33,7 @@ interface Periode {
   heureFin: string;
   etat: string;
   classes: Array<string | null>;
+  classeIds: string[];
 }
 
 export function Agenda() {
@@ -39,6 +41,9 @@ export function Agenda() {
   const [periodes, setPeriodes] = useState<Periode[] | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [peutEcrire, setPeutEcrire] = useState(false);
+  const [edite, setEdite] = useState<{ periode: PeriodeExistante | null } | null>(null);
+  const [enCours, setEnCours] = useState<string | null>(null);
+  const [rechargement, setRechargement] = useState(0);
 
   useEffect(() => {
     let vivant = true;
@@ -62,7 +67,44 @@ export function Agenda() {
     return () => {
       vivant = false;
     };
-  }, []);
+  }, [rechargement]);
+
+  /**
+   * **L'intégration est un acte.** Elle fait descendre la période dans les
+   * emplois du temps et les feuilles d'appel — et, par eux, dans les
+   * téléphones. On ne la déclenche donc pas en enregistrant un formulaire.
+   */
+  const integrer = async (id: string, veut: boolean) => {
+    setEnCours(id);
+
+    try {
+      const r = await apiFetch(`/api/sis/periodes/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ integrer: veut }),
+      });
+      if (!r.ok) setErreur("indisponible");
+      else setRechargement((n) => n + 1);
+    } catch {
+      setErreur("indisponible");
+    } finally {
+      setEnCours(null);
+    }
+  };
+
+  const retirer = async (id: string) => {
+    setEnCours(id);
+
+    try {
+      const r = await apiFetch(`/api/sis/periodes/${id}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() });
+      if (!r.ok) setErreur("indisponible");
+      else setRechargement((n) => n + 1);
+    } catch {
+      setErreur("indisponible");
+    } finally {
+      setEnCours(null);
+    }
+  };
 
   return (
     <div className="flex flex-col h-full min-h-0">
@@ -71,6 +113,16 @@ export function Agenda() {
           <span className="hidden sm:inline">{t("ecran_agenda")}</span>
           {periodes && <span className="text-sm font-normal text-muted-foreground sm:ms-2">{periodes.length}</span>}
         </h2>
+
+        {peutEcrire && (
+          <button
+            onClick={() => setEdite({ periode: null })}
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
+          >
+            <Plus className="w-4 h-4" />
+            {t("periode_poser")}
+          </button>
+        )}
       </div>
 
       <div className="flex-1 min-h-0 overflow-auto p-4">
@@ -104,6 +156,45 @@ export function Agenda() {
                 {p.classes.length > 0 && (
                   <div className="mt-1 text-xs text-muted-foreground">{p.classes.filter(Boolean).join(", ")}</div>
                 )}
+
+                {peutEcrire && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <button
+                      onClick={() => integrer(p.id, p.etat !== "integree")}
+                      disabled={enCours === p.id}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs disabled:opacity-60",
+                        p.etat === "integree" ? "border-border hover:bg-muted" : "border-primary text-primary hover:bg-primary/10"
+                      )}
+                    >
+                      {enCours === p.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : p.etat === "integree" ? (
+                        <Undo2 className="w-3.5 h-3.5" />
+                      ) : (
+                        <Upload className="w-3.5 h-3.5" />
+                      )}
+                      {p.etat === "integree" ? t("periode_retirer_des_edt") : t("periode_integrer")}
+                    </button>
+
+                    <button
+                      onClick={() => setEdite({ periode: { ...p, classeIds: p.classeIds } })}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1.5 text-xs hover:bg-muted"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      {t("editer")}
+                    </button>
+
+                    <button
+                      onClick={() => retirer(p.id)}
+                      disabled={enCours === p.id}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1.5 text-xs text-destructive hover:bg-muted disabled:opacity-60"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      {t("periode_supprimer")}
+                    </button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -112,6 +203,17 @@ export function Agenda() {
 
       {peutEcrire && periodes && (
         <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">{t("agenda_integration_aide")}</p>
+      )}
+
+      {edite && (
+        <ModalePeriode
+          periode={edite.periode}
+          onFerme={() => setEdite(null)}
+          onPosee={() => {
+            setEdite(null);
+            setRechargement((n) => n + 1);
+          }}
+        />
       )}
     </div>
   );

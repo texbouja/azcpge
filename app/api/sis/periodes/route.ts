@@ -45,14 +45,17 @@ export async function GET(request: NextRequest) {
       .orderBy(asc(periodes.debutLe));
 
     const liens = await base
-      .select({ periodeId: periodesClasses.periodeId, classe: classes.nom })
+      .select({ periodeId: periodesClasses.periodeId, classeId: periodesClasses.classeId, classe: classes.nom })
       .from(periodesClasses)
       .leftJoin(classes, eq(classes.id, periodesClasses.classeId));
 
     return NextResponse.json({
       periodes: lignes.map((p) => ({
         ...p,
-        classes: liens.filter((l) => l.periodeId === p.id).map((l) => l.classe)
+        classes: liens.filter((l) => l.periodeId === p.id).map((l) => l.classe),
+        // Les identifiants aussi : la fenêtre de correction coche des classes,
+        // et un nom ne se recoche pas.
+        classeIds: liens.filter((l) => l.periodeId === p.id).map((l) => l.classeId)
       })),
       peutEcrire: verdict.garde.acces === 'ecriture'
     });

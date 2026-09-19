@@ -1,0 +1,229 @@
+/**
+ * Une période — sa correction, son retrait, et **son intégration**.
+ *
+ * L'intégration est le cœur de l'agenda : elle fait descendre la période dans
+ * les emplois du temps sous forme de séances, une par jour et par classe. Le
+ * chemin inverse les retire.
+ *
+ * **C'est un acte, pas un effet de bord.** On ne publie pas en enregistrant un
+ * formulaire, parce que publier fait sonner deux cents téléphones. Et
+ * **modifier une période intégrée la ramène à planifiée** : changer les
+ * classes d'un concours blanc déjà descendu laisserait sinon des séances dans
+ * une classe qu'on vient d'en retirer.
+ */
+import { NextRequest, NextResponse } from 'next/server';
+import { and, eq, isNotNull, isNull, or } from 'drizzle-orm';
+import { baseSis } from '@/db/client';
+import { classes, periodes, periodesClasses, seances } from '@/db/schema';
+import { exigerEcran } from '@/lib/sis/garde';
+import { tracer } from '@/lib/sis/trace';
+import { jourDecale } from '@/lib/sis/recurrence';
+import { logger } from '@/lib/logger';
+
+const TYPES = new Set(['trimestre', 'vacance', 'concentration', 'conseil', 'atelier', 'devoir', 'concours']);
+const texte = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+
+async function laPeriode(id: string) {
+  const [p] = await baseSis().select().from(periodes).where(eq(periodes.id, id)).limit(1);
+  return p;
+}
+
+/** Retire les séances qu'une période a posées, **sauf celles qui ont servi**. */
+async function retirerLesSeances(tx: Parameters<Parameters<ReturnType<typeof baseSis>['transaction']>[0]>[0], periodeId: string) {
+  const gardees = await tx
+    .select({ id: seances.id })
+    .from(seances)
+    .where(and(eq(seances.periodeId, periodeId), or(isNotNull(seances.appelLe), eq(seances.detachee, true))));
+
+  await tx
+    .delete(seances)
+    .where(and(eq(seances.periodeId, periodeId), isNull(seances.appelLe), eq(seances.detachee, false)));
+
+  // Ce qui a servi survit, détaché de la période qui l'a posé.
+  await tx.update(seances).set({ periodeId: null, detachee: true }).where(eq(seances.periodeId, periodeId));
+
+  return gardees.length;
+}
+
+export async function PATCH(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
+  const verdict = await exigerEcran(request, 'agenda', 'ecrire', 'ecriture');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { garde } = verdict;
+  const { id } = await contexte.params;
+  const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+
+  try {
+    const avant = await laPeriode(id);
+    if (!avant) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+
+    const libelle = texte(corps.libelle) || avant.libelle;
+    const type = texte(corps.type) || avant.type;
+    const debutLe = texte(corps.debutLe) || avant.debutLe;
+    const finLe = texte(corps.finLe) || avant.finLe;
+    const heureDebut = texte(corps.heureDebut) || avant.heureDebut;
+    const heureFin = texte(corps.heureFin) || avant.heureFin;
+
+    if (!TYPES.has(type)) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
+    if (finLe < debutLe) return NextResponse.json({ error: 'dates_inversees', champs: ['finLe'] }, { status: 400 });
+
+    const base = baseSis();
+    const connues = new Set((await base.select({ id: classes.id }).from(classes)).map((c) => c.id));
+    const voulues = Array.isArray(corps.classeIds)
+      ? corps.classeIds.filter((c): c is string => typeof c === 'string' && connues.has(c))
+      : null;
+
+    await base.transaction(async (tx) => {
+      // **Modifier une période intégrée la ramène à planifiée.** Ses séances
+      // s'en vont avec elle : les garder décrirait un état que la période ne
+      // dit plus.
+      if (avant.etat === 'integree') await retirerLesSeances(tx, id);
+
+      await tx
+        .update(periodes)
+        .set({ libelle, type, debutLe, finLe, heureDebut, heureFin, etat: 'planifiee', integreeLe: null })
+        .where(eq(periodes.id, id));
+
+      if (voulues) {
+        await tx.delete(periodesClasses).where(eq(periodesClasses.periodeId, id));
+        if (voulues.length > 0) {
+          await tx.insert(periodesClasses).values(voulues.map((classeId) => ({ periodeId: id, classeId })));
+        }
+      }
+    });
+
+    await tracer({
+      sujet: garde.adresse,
+      role: garde.session.roles[0] ?? 'inconnu',
+      genre: 'ecriture',
+      objet: 'periode',
+      objetId: id,
+      detail: avant.etat === 'integree' ? `« ${libelle} » corrigée, ramenée à planifiée` : `« ${libelle} » corrigée`
+    });
+
+    return NextResponse.json({ id, etat: 'planifiee' });
+  } catch (error) {
+    logger.error('SIS : la période n’a pas pu se corriger', {
+      error: error instanceof Error ? error.message : 'inconnu'
+    });
+
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}
+
+/**
+ * L'intégration, et son retrait.
+ *
+ * `{ integrer: true }` fait descendre une séance par jour et par classe, de la
+ * date de début à celle de fin, aux heures de la période. `false` les retire.
+ */
+export async function PUT(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
+  const verdict = await exigerEcran(request, 'agenda', 'ecrire', 'ecriture');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { garde } = verdict;
+  const { id } = await contexte.params;
+  const corps = (await request.json().catch(() => ({}))) as { integrer?: unknown };
+  const integrer = corps.integrer !== false;
+
+  try {
+    const periode = await laPeriode(id);
+    if (!periode) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+
+    const base = baseSis();
+    let posees = 0;
+    let gardees = 0;
+
+    await base.transaction(async (tx) => {
+      gardees = await retirerLesSeances(tx, id);
+
+      if (!integrer) {
+        await tx.update(periodes).set({ etat: 'planifiee', integreeLe: null }).where(eq(periodes.id, id));
+        return;
+      }
+
+      const visees = await tx
+        .select({ classeId: periodesClasses.classeId })
+        .from(periodesClasses)
+        .where(eq(periodesClasses.periodeId, id));
+
+      // Un jour après l'autre, en arithmétique de calendrier : aucune date
+      // ne devient un instant, et les heures restent murales.
+      const aPoser: Array<typeof seances.$inferInsert> = [];
+
+      for (let jour = periode.debutLe; jour <= periode.finLe; jour = jourDecale(jour, 1)) {
+        for (const { classeId } of visees) {
+          aPoser.push({
+            id: crypto.randomUUID(),
+            type: 'preparation',
+            annee: periode.annee,
+            classeId,
+            debut: `${jour} ${periode.heureDebut}:00`,
+            fin: `${jour} ${periode.heureFin}:00`,
+            periodeId: id
+          });
+        }
+      }
+
+      if (aPoser.length > 0) await tx.insert(seances).values(aPoser);
+      posees = aPoser.length;
+
+      await tx.update(periodes).set({ etat: 'integree', integreeLe: new Date() }).where(eq(periodes.id, id));
+    });
+
+    await tracer({
+      sujet: garde.adresse,
+      role: garde.session.roles[0] ?? 'inconnu',
+      genre: 'ecriture',
+      objet: 'periode',
+      objetId: id,
+      detail: integrer
+        ? `« ${periode.libelle} » intégrée, ${posees} séance(s) posée(s)`
+        : `« ${periode.libelle} » retirée des emplois du temps${gardees > 0 ? `, ${gardees} conservée(s)` : ''}`
+    });
+
+    return NextResponse.json({ etat: integrer ? 'integree' : 'planifiee', seances: posees, conservees: gardees });
+  } catch (error) {
+    logger.error('SIS : l’intégration a échoué', { error: error instanceof Error ? error.message : 'inconnu' });
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}
+
+export async function DELETE(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
+  const verdict = await exigerEcran(request, 'agenda', 'ecrire', 'ecriture');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { garde } = verdict;
+  const { id } = await contexte.params;
+
+  try {
+    const periode = await laPeriode(id);
+    if (!periode) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+
+    const base = baseSis();
+    let gardees = 0;
+
+    await base.transaction(async (tx) => {
+      gardees = await retirerLesSeances(tx, id);
+      await tx.delete(periodesClasses).where(eq(periodesClasses.periodeId, id));
+      await tx.delete(periodes).where(eq(periodes.id, id));
+    });
+
+    await tracer({
+      sujet: garde.adresse,
+      role: garde.session.roles[0] ?? 'inconnu',
+      genre: 'ecriture',
+      objet: 'periode',
+      objetId: id,
+      detail: `« ${periode.libelle} » retirée${gardees > 0 ? `, ${gardees} séance(s) conservée(s)` : ''}`
+    });
+
+    return NextResponse.json({ conservees: gardees });
+  } catch (error) {
+    logger.error('SIS : la période n’a pas pu se retirer', {
+      error: error instanceof Error ? error.message : 'inconnu'
+    });
+
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}
