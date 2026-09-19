@@ -175,6 +175,27 @@ try {
     const [{ count: np }] = await sql`SELECT count(*)::int FROM periodes`;
     const [{ count: npr }] = await sql`SELECT count(*)::int FROM presences`;
     console.log(`\nRepris : ${nr} règles, ${ns} séances, ${np} périodes, ${npr} présences.`);
+
+    /**
+     * **Ce qu'on a lu n'est pas ce qu'on a écrit**, et c'est la seule chose
+     * qui compte. Une reprise qui annonce « 133 règles » en ayant inséré 132
+     * ne se remarque pas : il a fallu, un jour, compter les règles par classe
+     * et les comparer au dump pour découvrir qu'une d'elles manquait — MP2,
+     * mathématiques, le mercredi. Le script dit désormais l'écart.
+     */
+    const ecarts = [
+      ['règles', regles.filter((r) => classes.has(r.classe_id)).length, nr],
+      ['périodes', periodes.length, np],
+      ['séances', seances.filter((s) => classes.has(s.classe_id)).length, ns],
+      ['présences', presences.filter((p) => personnes.has(p.personne_id)).length, npr]
+    ].filter(([, lu, ecrit]) => lu !== ecrit);
+
+    if (ecarts.length > 0) {
+      console.error('\n⚠ La base ne porte pas ce que le dump annonce :');
+      for (const [quoi, lu, ecrit] of ecarts) console.error(`    ${quoi} : ${lu} lue(s), ${ecrit} en base`);
+      console.error('  (un écart peut être légitime si la base portait déjà des lignes)');
+      process.exitCode = 1;
+    }
   }
 } finally {
   await sql.end({ timeout: 5 });
