@@ -155,6 +155,12 @@ Le catalogue, lui, se range par **école et par filière** — `CCMP-MP`,
 pas les mêmes épreuves selon la voie. Et il porte une entrée **sur mesure**,
 qui part de rien.
 
+**On n'y met que les filières que le centre a** — aujourd'hui **MP** et
+**ECS**, et rien d'autre. Relever un barème demande du soin, et un barème
+relevé pour une voie qu'on n'ouvre pas est une occasion d'erreur sans
+contrepartie. Les premières années n'en ont pas besoin : elles ne présentent
+pas de concours.
+
 **13. Un concours liste des épreuves, un centre a des matières. Trois règles
 suffisent à passer des unes aux autres.**
 
@@ -315,6 +321,10 @@ justifiées**, qui en sont une colonne. C'est le chantier 0.03.1.
   prise.
 - **Le dessin du bulletin par interface.** Un gabarit d'abord, paramétré par
   les données ; les réglages à l'écran quand le document aura servi.
+- **L'édition du catalogue de barèmes.** Il se remplit avec le chantier ; le
+  définir à l'écran viendra plus tard, dans les Paramètres, à la charge de la
+  direction. En attendant, l'entrée sur mesure d'un conseil suffit à tout ce
+  que le catalogue ne couvre pas.
 
 ## 6. Les lots
 
@@ -339,9 +349,9 @@ rang, puis le champ où l'on écrit. Celle du devoir, en **grille** : nom, note,
 rang dans le DS, et le champ. Si la carte sert les deux sans rien perdre, ils
 la partageront.
 
-**Lot 5 — le catalogue des barèmes.** Les coefficients publiés, rangés par
-école et par filière, plus l'entrée sur mesure. Rien qui décide : de quoi
-charger sans ressaisir.
+**Lot 5 — le catalogue des barèmes.** Les coefficients publiés des filières du
+centre — **MP et ECS**, rien d'autre —, rangés par école et par filière, plus
+l'entrée sur mesure. Rien qui décide : de quoi charger sans ressaisir.
 
 **Lot 6 — le conseil.** Le carrousel sur rendu vivant, le chargement puis
 l'édition des coefficients dans la page, l'appréciation globale, la décision de
@@ -356,12 +366,6 @@ en est la conclusion et non le support.
 **Lot 8 — recette et clôture.**
 
 ## 7. Ce qui reste à trancher
-
-**Par quelles filières commencer.** Le catalogue se remplit école par école et
-filière par filière ; il n'y a pas d'urgence à le faire en entier, puisqu'un
-conseil peut partir de l'entrée sur mesure. Reste à savoir dans quel ordre — et
-ce que l'écran dit d'une classe pour laquelle aucun barème n'est encore
-chargé : le signale-t-il, ou n'affiche-t-il rien ?
 
 **Ce que la clôture emporte exactement.** Elle est définitive, elle verrouille
 les coefficients et ouvre la production des bulletins. Verrouille-t-elle aussi

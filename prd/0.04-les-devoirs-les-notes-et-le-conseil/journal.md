@@ -263,3 +263,16 @@ désormais la clôture définitive ; le bulletin-document reste seul en 17.
 catalogue, et **ce que la clôture emporte exactement** — verrouille-t-elle
 aussi l'appréciation globale et la décision de passage, ou seulement les
 chiffres ?
+
+**Décision (Sadik, 20 sept.) — le catalogue se limite aux filières du
+centre : MP et ECS.** Rien d'autre. Un barème relevé pour une voie qu'on
+n'ouvre pas est une occasion d'erreur sans contrepartie ; les premières années
+ne présentent pas de concours.
+
+**L'édition du catalogue viendra dans Paramètres**, à la charge du
+`superStaff`, et sort du périmètre de 0.04. L'entrée sur mesure d'un conseil
+couvre l'intervalle.
+
+**Une question du plan se referme.** Il n'en reste qu'une (§ 7) : ce que la
+clôture emporte — les coefficients seuls, ou aussi l'appréciation globale et
+la décision de passage.
