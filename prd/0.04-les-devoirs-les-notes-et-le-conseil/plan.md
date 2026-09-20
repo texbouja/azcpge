@@ -30,12 +30,18 @@ ressortent ici. Ce plan est donc plus long que les autres — il est la relectur
 Elles sont toutes de vous, et aucune ne se devine. Les voici telles que le code
 de cpgesis les porte, pour que vous puissiez dire si elles tiennent encore.
 
-**1. Le professeur ne saisit pas les notes.** Sous anonymat, les copies sont
-mélangées : un correcteur ne reçoit pas celles de ses classes, et le nom de
-l'élève ne lui est pas connu au moment où il note. Il ne *peut* pas saisir.
-C'est la scolarité qui édite.
+**1. La saisie des notes revient à la scolarité.** Le professeur lit, il
+n'écrit pas.
 
 > **Il ne perd pas la vue, il perd la plume.**
+
+*La règle tient, sa raison a changé.* cpgesis l'appuyait sur l'anonymat : les
+copies mélangées, un correcteur qui ne reçoit pas celles de ses classes, un
+nom qu'il ignore au moment où il note — il ne *pouvait* pas saisir. Sadik,
+20 sept. : **l'anonymat sort de l'application**, il se traite dehors, et la
+saisie se fait en clair. Ce qui reste est donc un **partage des tâches** du
+centre, pas une impossibilité matérielle. Il se tient toujours, et il commande
+les mêmes écrans.
 
 **2. D'où la demande de rectification.** Le professeur voit une note qui lui
 paraît fausse : il la signale, la scolarité tranche. Deux personnes qui
@@ -50,9 +56,11 @@ personne ne saurait dire lequel des deux est vrai. Seule la note brute se
 stocke — c'est la seule chose que le correcteur ait écrite.
 
 **4. L'harmonisation porte sur l'épreuve entière, jamais sur la classe qu'on
-regarde.** Un DS commun aux quatre MPSI a **une** échelle. Harmoniser classe
-par classe paraît naturel et donnerait quatre échelles différentes, sous
-lesquelles le rang du niveau ne veut plus rien dire.
+regarde.** L'épreuve, c'est **le devoir et toutes les classes qu'il vise** :
+la collecte des notes et l'harmonisation se font sur la liste complète de
+leurs élèves. Harmoniser classe par classe paraît naturel et donnerait quatre
+échelles différentes, sous lesquelles le rang du niveau ne veut plus rien
+dire.
 
 **5. Une absence n'est pas un zéro.** Elle sort du numérateur et du
 dénominateur, elle n'a pas de rang, et elle n'entre pas dans les extrêmes qui
@@ -60,11 +68,20 @@ fixent l'échelle. Une copie jamais rendue tirerait l'harmonisation vers le bas
 et donnerait à toute la classe une note que personne n'a méritée. Ce qui manque
 relève de l'assiduité, qui a sa propre colonne au bulletin.
 
-**6. Un devoir s'accroche à une période de l'agenda**, qui dit quand il se
-tient et quelles classes le passent. Ce seul rattachement donne les deux cas du
-centre sans rien ajouter : un DS **commun** aux quatre MPSI est une période sur
-quatre classes ; le même DS passé **classe par classe** est quatre périodes,
-chacune avec son devoir.
+**6. Un devoir porte les classes que la scolarité lui donne — et c'est ce
+choix, et lui seul, qui le rend commun.** Rien dans le code ne distingue un DS
+commun d'un DS de classe : quatre classes cochées font un DS commun, une seule
+fait un DS de classe, et c'est le même objet dans les deux cas.
+
+Cela compte parce que **le DS commun n'est pas pratiqué partout** (Sadik,
+20 sept.). Une application qui le porterait en dur serait à défaire dans le
+premier centre qui ne le pratique pas ; ici il n'y a rien à défaire, il y a
+une case à ne pas cocher.
+
+Le devoir se **programme** dans l'agenda comme le reste du temps du centre :
+c'est de là qu'il tire sa date et qu'il apparaît dans les emplois du temps des
+élèves. Les classes, elles, se choisissent **une fois, sur le devoir** — les
+recopier à deux endroits serait les faire diverger.
 
 **7. Le trimestre ne se saisit pas, il se déduit** de la date de la période.
 Le demander au formulaire ouvrirait la porte à un DS du 10 décembre rangé dans
@@ -148,6 +165,10 @@ cours.
 
 ## 5. Ce qu'on ne fait pas
 
+- **L'anonymat des copies.** Il se traite hors de l'application, et la saisie
+  se fait en clair. C'est un sous-système entier qui sort du périmètre —
+  cpgesis prévoyait une table d'anonymat et une distribution aveugle des
+  copies.
 - **Les colles.** Le colloscope reste un chantier à lui seul.
 - **L'envoi des bulletins aux familles.** Le document se produit et se
   consulte ; à qui et par quel canal il part est une décision qui n'est pas
@@ -158,9 +179,10 @@ cours.
 
 ## 6. Les lots
 
-**Lot 1 — le devoir et sa note.** Le devoir accroché à une période, son barème,
-son coefficient, ses cibles d'harmonisation ; la saisie des notes par la
-scolarité ; la demande de rectification par le professeur.
+**Lot 1 — le devoir et sa note.** Le devoir, **ses classes**, sa date, son
+barème, son coefficient, ses cibles d'harmonisation ; la saisie des notes par
+la scolarité, en clair, sur la liste des élèves de toutes les classes cochées ;
+la demande de rectification par le professeur.
 
 **Lot 2 — le calcul, repris tel quel.** L'harmonisation, les rangs, les
 moyennes par matière. Du calcul pur, avec ses épreuves — c'est le morceau qui
@@ -231,6 +253,13 @@ Celle du bulletin, elle, ne se lit que sur le bulletin, que l'élève ne voit
 pas.
 
 ## 9. Ce qui reste à trancher
+
+**Le devoir et sa période.** Le plan lit votre décision ainsi : la scolarité
+crée un devoir, y coche ses classes et dit quand — et c'est le devoir qui fait
+naître la période de l'agenda, pas l'inverse. cpgesis allait dans l'autre
+sens : on posait une période, un devoir s'y accrochait, et les classes étaient
+celles de la période. Les deux marchent ; l'ordre retenu ici évite que les
+classes soient écrites à deux endroits. **Une ligne suffit à me corriger.**
 
 **Les quatre barèmes de concours.** cpgesis les a relevés sur les coefficients
 d'**admissibilité** de la session 2026 — l'écrit seul, puisque c'est ce qu'un

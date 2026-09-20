@@ -65,3 +65,26 @@ bulletin reste invisible à l'élève, qui ne voit pas le bulletin.
 
 **L'appréciation globale du conseil est hors de ce compte** : écrite par le
 conseil en séance, elle vit avec la décision de passage.
+
+**Décisions (Sadik, 20 sept.) — l'anonymat sort, le DS commun devient un
+choix.**
+
+1. **L'anonymat quitte l'application.** Saisie en clair ; l'anonymat se traite
+   dehors. Sort du périmètre : table d'anonymat et distribution aveugle des
+   copies.
+2. **Conséquence sur la règle 1 — la règle tient, sa raison change.** cpgesis
+   l'appuyait sur une impossibilité matérielle (« il ne *peut* pas saisir ») ;
+   c'est désormais un partage des tâches du centre. Les écrans ne bougent pas :
+   champ modifiable à côté de chiffres qui ne le sont pas, réclamation au lieu
+   de correction.
+3. **Le DS commun n'est pas pratiqué partout, ni l'anonymat.** Donc aucune
+   logique en dur ne distingue un DS commun d'un DS de classe : la scolarité
+   coche les classes à la création du devoir, et ce choix suffit.
+4. **La collecte et l'harmonisation portent sur tous les élèves des classes
+   cochées.** C'est la définition nette que la règle 4 attendait : « l'épreuve
+   entière » = le devoir et ses classes.
+
+**Contradiction ouverte (plan § 9) — le sens du lien devoir ↔ période.**
+cpgesis : la période porte les classes, le devoir s'y accroche. Le plan
+retient l'inverse — le devoir porte ses classes et fait naître sa période —
+pour que les classes ne soient pas écrites à deux endroits. À confirmer.
