@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { enColonnes, minutesDeLHeure } from "@/lib/sis/edt-colonnes";
+import { cleDeLaNature } from "@/lib/sis/natures";
 import { ModaleRegle, type GesteDeRegle, type RegleExistante } from "@/components/sis/modale-regle";
 
 /**
@@ -36,6 +37,8 @@ interface Seance {
   classeId: string;
   matiere: string | null;
   matiereCourt: string | null;
+  /** Le nom de la période dont elle descend — un DS, des vacances, un conseil. */
+  libellePeriode: string | null;
   professeur: string | null;
   remplace: boolean;
   appelFait: boolean;
@@ -50,6 +53,17 @@ interface Classe {
 
 /** Les mesures du calendrier, reprises telles quelles pour que ça s'y confonde. */
 const HAUTEUR_HEURE = 60;
+
+/**
+ * **La dernière classe ouverte, retenue par le navigateur.**
+ *
+ * Une scolarité travaille sur une classe pendant des heures ; rouvrir l'écran
+ * sur la première de la liste lui coûte un geste à chaque fois. C'est un
+ * confort par poste, pas une donnée : il vit dans le navigateur, il ne
+ * voyage pas, et son absence ne change rien — on retombe alors sur la
+ * première classe, comme avant.
+ */
+const MEMOIRE_CLASSE = "azcpge.sis.edt.classe";
 
 const minutes = minutesDeLHeure;
 const jourDe = (mural: string) => mural.slice(0, 10);
@@ -113,6 +127,13 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
   const [classes, setClasses] = useState<Classe[]>([]);
   // Le staff regarde une classe à la fois : c'est lui qui pose les grilles.
   const [classeVue, setClasseVue] = useState<string>("");
+  /**
+   * Ce que le navigateur a retenu. `undefined` = pas encore lu ; `null` =
+   * aucun choix n'a jamais été fait. La nuance compte : « Mes séances » est
+   * un choix, et se distingue par là de l'absence de choix, qui, elle, ouvre
+   * sur une classe.
+   */
+  const [choixRetenu, setChoixRetenu] = useState<string | null | undefined>(undefined);
   const [peutEcrire, setPeutEcrire] = useState(false);
   const [regles, setRegles] = useState<RegleExistante[]>([]);
   // `null` = poser une règle neuve ; une règle = la corriger.
@@ -144,10 +165,50 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
   const [synchro, setSynchro] = useState<{ etat: "en_cours" } | { etat: "fait"; dit: string } | { etat: "refus"; code: string } | null>(null);
 
   const cible = classeId ?? classeVue;
+
+  /**
+   * **Le nom d'une séance dans la grille.** Sa matière d'abord ; sinon le
+   * libellé de la période dont elle descend — un DS, des vacances, un
+   * conseil n'ont pas de matière ; sinon sa nature, faute de mieux. La case
+   * portait « — » jusqu'au 20 sept. pour tout ce qui venait de l'agenda.
+   */
+  const nomDe = useCallback(
+    (s: Seance) => s.matiereCourt ?? s.matiere ?? s.libellePeriode ?? t(cleDeLaNature(s.type)),
+    [t]
+  );
   // La grille d'un mois déborde sur ses voisins : elle commence au lundi qui
   // porte le premier, et tient six semaines pleines.
   const du = vue === "jour" ? ancre : vue === "semaine" ? lundiDe(ancre) : debutDuMois(ancre);
   const au = vue === "jour" ? ancre : vue === "semaine" ? decale(lundiDe(ancre), 6) : decale(debutDuMois(ancre), 41);
+
+  /**
+   * La lecture se fait dans un effet, pas à l'initialisation de l'état : le
+   * rendu du serveur n'a pas de `localStorage`, et partir d'une valeur que
+   * lui ignore ferait diverger l'hydratation.
+   */
+  useEffect(() => {
+    try {
+      const retenue = localStorage.getItem(MEMOIRE_CLASSE);
+      setChoixRetenu(retenue);
+      // Noter le choix ne suffit pas : il faut le **poser**. La première
+      // version ne faisait que le lire, et l'écran rouvrait sur la première
+      // classe en ayant la bonne réponse sous la main.
+      if (retenue) setClasseVue(retenue);
+    } catch {
+      // Stockage fermé — navigation privée, cookies refusés. On ouvre comme
+      // avant, sur la première classe : le confort manque, rien ne casse.
+      setChoixRetenu(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (choixRetenu === undefined || classeId) return;
+    try {
+      localStorage.setItem(MEMOIRE_CLASSE, classeVue);
+    } catch {
+      /* Rien à faire : c'est un confort, pas une donnée. */
+    }
+  }, [classeVue, choixRetenu, classeId]);
 
   useEffect(() => {
     (async () => {
@@ -197,7 +258,15 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
          */
         const poseLesGrilles = !!corps.peutEcrire || corps.aUneFiche === false;
 
-        if (poseLesGrilles && !classeId && !classeVue && classes.length > 0) {
+        // **Ce que le navigateur a retenu l'emporte sur la première classe**,
+        // « Mes séances » compris — c'est un choix, pas une absence de choix.
+        // Tant que la mémoire n'est pas lue, on ne choisit rien : ouvrir sur
+        // la première classe puis sauter sur une autre ferait clignoter la
+        // grille et partirait chercher deux semaines au lieu d'une.
+        const memoireLue = choixRetenu !== undefined;
+        const jamaisChoisi = choixRetenu === null;
+
+        if (poseLesGrilles && !classeId && memoireLue && jamaisChoisi && !classeVue && classes.length > 0) {
           setClasseVue(classes[0].id);
         }
       } catch {
@@ -208,7 +277,17 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
     return () => {
       vivant = false;
     };
-  }, [du, au, cible, classeId, classeVue, classes, rechargement]);
+  }, [du, au, cible, classeId, classeVue, classes, choixRetenu, rechargement]);
+
+  /**
+   * **Une classe retenue qui n'existe plus ne bloque pas l'écran.** L'année
+   * change, une classe disparaît, et le navigateur garde son identifiant :
+   * sans ce garde-fou, la grille resterait vide sans rien dire.
+   */
+  useEffect(() => {
+    if (classeId || !classeVue || classes.length === 0) return;
+    if (!classes.some((c) => c.id === classeVue)) setClasseVue(classes[0].id);
+  }, [classeVue, classes, classeId]);
 
   // Les règles de la classe regardée : c'est elles qu'on corrige, pas les
   // séances — corriger une séance ne corrigerait qu'un mardi sur trente.
@@ -374,11 +453,16 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
   return (
     <div className="flex flex-col h-full min-h-0">
       {/* **L'écran dit déjà ce qu'il est** : un titre « Emploi du temps »
-          au-dessus d'une grille d'emploi du temps ne renseigne personne. Sa
-          place va au choix de la classe, qui est la vraie question.
+          au-dessus d'une grille d'emploi du temps ne renseigne personne.
 
-          Sur écran étroit, la classe tient sa ligne et le reste passe
-          dessous — trois groupes de boutons sur 375 px ne tiennent pas. */}
+          Trois zones, et chacune répond à une question différente : **quelle
+          classe** à gauche, **quand** au centre, **que faire** à droite. Le
+          centre est ce qu'on manipule le plus — on avance de semaine en
+          semaine bien plus souvent qu'on ne pose une règle — et le centre est
+          l'endroit où la main revient sans chercher.
+
+          Sur écran étroit les trois zones s'empilent : trois groupes de
+          boutons sur 375 px ne tiennent pas sur une ligne. */}
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
         {!classeId && classes.length > 0 ? (
           <select
@@ -396,11 +480,12 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
           <span className="text-base font-semibold">{titre}</span>
         )}
 
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:ms-auto">
-
+        {/* Le centre : où l'on est, et à quelle échelle on regarde. */}
+        <div className="flex flex-wrap items-center justify-center gap-2 w-full sm:w-auto sm:flex-1">
           <div className="flex items-center gap-1">
             <button
               onClick={() => setAncre((a) => (vue === "mois" ? moisDecale(a, -1) : decale(a, vue === "jour" ? -1 : -7)))}
+              title={t("semaine_precedente")}
               aria-label={t("semaine_precedente")}
               className="rounded-md border border-border p-2 hover:bg-muted"
             >
@@ -411,6 +496,7 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
             </span>
             <button
               onClick={() => setAncre((a) => (vue === "mois" ? moisDecale(a, 1) : decale(a, vue === "jour" ? 1 : 7)))}
+              title={t("semaine_suivante")}
               aria-label={t("semaine_suivante")}
               className="rounded-md border border-border p-2 hover:bg-muted"
             >
@@ -429,61 +515,64 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
               </button>
             ))}
           </div>
+        </div>
 
-          {peutEcrire && cible && (
+        {/* **La droite : les gestes, en icônes.** Quatre boutons libellés
+            poussaient le centre hors de l'écran ; leur mot revient au survol
+            et reste lisible aux lecteurs d'écran (`aria-label`).
+
+            **Publier est le dernier, tout à droite.** C'est le seul qui sorte
+            de l'application — il fait sonner deux cents téléphones — et la
+            place la plus à l'écart est celle où l'on ne clique pas par
+            mégarde en visant son voisin. */}
+        {peutEcrire && cible && (
+          <div className="flex items-center gap-1 w-full justify-end sm:w-auto">
             <button
               onClick={() => setEdite({ regle: null })}
-              className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
+              title={t("regle_poser")}
+              aria-label={t("regle_poser")}
+              className="rounded-md bg-primary p-2 text-primary-foreground hover:bg-primary/90"
             >
               <Plus className="w-4 h-4" />
-              {t("ajouter")}
             </button>
-          )}
 
-          {/* **Publier est un acte séparé.** La grille se remanie sans que
-              rien ne parte ; ce bouton envoie l'année de la classe dans le
-              calendrier de son groupe, en une fois. */}
-          {peutEcrire && cible && (
+            {/* Annuler et rétablir : poser une séance n'est pas un geste
+                rapide, et une fausse manœuvre qu'on ne peut pas défaire coûte
+                plusieurs minutes de ressaisie — donc décourage d'essayer. */}
+            <button
+              onClick={annuler}
+              disabled={pile.faites.length === 0 || enCoursHistoire}
+              title={t("annuler_action")}
+              aria-label={t("annuler_action")}
+              className="rounded-md border border-border p-2 hover:bg-muted disabled:opacity-40"
+            >
+              <Undo2 className="w-4 h-4" />
+            </button>
+            <button
+              onClick={retablir}
+              disabled={pile.defaites.length === 0 || enCoursHistoire}
+              title={t("retablir_action")}
+              aria-label={t("retablir_action")}
+              className="rounded-md border border-border p-2 hover:bg-muted disabled:opacity-40"
+            >
+              <Redo2 className="w-4 h-4" />
+            </button>
+
             <button
               onClick={synchroniser}
               disabled={synchro?.etat === "en_cours"}
-              className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-60"
+              title={t("edt_synchroniser")}
+              aria-label={t("edt_synchroniser")}
+              className="rounded-md border border-border p-2 hover:bg-muted disabled:opacity-60"
             >
               {synchro?.etat === "en_cours" ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <CalendarSync className="w-4 h-4" />
               )}
-              {t("edt_synchroniser")}
             </button>
-          )}
-
-          {/* **Annuler et rétablir, tout à droite.** Poser une séance n'est pas
-              un geste rapide : une fausse manœuvre qu'on ne peut pas défaire
-              coûte plusieurs minutes de ressaisie, et décourage d'essayer. */}
-          {peutEcrire && cible && (
-            <div className="flex items-center gap-1 ms-auto sm:ms-0">
-              <button
-                onClick={annuler}
-                disabled={pile.faites.length === 0 || enCoursHistoire}
-                title={t("annuler_action")}
-                aria-label={t("annuler_action")}
-                className="rounded-md border border-border p-2 hover:bg-muted disabled:opacity-40"
-              >
-                <Undo2 className="w-4 h-4" />
-              </button>
-              <button
-                onClick={retablir}
-                disabled={pile.defaites.length === 0 || enCoursHistoire}
-                title={t("retablir_action")}
-                aria-label={t("retablir_action")}
-                className="rounded-md border border-border p-2 hover:bg-muted disabled:opacity-40"
-              >
-                <Redo2 className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Ce que la publication a fait, en une ligne. Un bouton qui ne dit rien
@@ -540,14 +629,13 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
                     {duJour.map((s) => (
                       <div
                         key={s.id}
-                        title={`${s.matiere ?? ""} ${heureDe(s.debut)}–${heureDe(s.fin)}`}
+                        title={`${nomDe(s)} ${heureDe(s.debut)}–${heureDe(s.fin)}`}
                         className={cn(
                           "truncate rounded px-1 py-0.5 text-[11px] leading-tight",
                           s.appelFait ? "bg-primary/10 text-primary" : "bg-muted"
                         )}
                       >
-                        <span className="tabular-nums">{heureDe(s.debut)}</span>{" "}
-                        {s.matiereCourt ?? s.matiere ?? "—"}
+                        <span className="tabular-nums">{heureDe(s.debut)}</span> {nomDe(s)}
                       </div>
                     ))}
                   </div>
@@ -607,7 +695,7 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
                             peutEcrire && s.regleId && "cursor-pointer hover:ring-1 hover:ring-primary",
                             s.appelFait ? "border-primary/40 bg-primary/10" : "border-border bg-muted/60"
                           )}
-                          title={`${s.matiere ?? ""} ${heureDe(s.debut)}–${heureDe(s.fin)}${s.salle ? ` · ${s.salle}` : ""}`}
+                          title={`${nomDe(s)} ${heureDe(s.debut)}–${heureDe(s.fin)}${s.salle ? ` · ${s.salle}` : ""}`}
                           onClick={
                             peutEcrire && s.regleId
                               ? () => {
@@ -619,14 +707,23 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
                           role={peutEcrire && s.regleId ? "button" : undefined}
                           tabIndex={peutEcrire && s.regleId ? 0 : undefined}
                         >
-                          <div className="font-medium truncate">{s.matiereCourt ?? s.matiere ?? "—"}</div>
-                          <div className="text-muted-foreground truncate">
-                            {heureDe(s.debut)}–{heureDe(s.fin)}
-                            {s.groupe ? ` · ${s.groupe}` : ""}
-                          </div>
+                          {/* **Les heures ne sont pas écrites ici** : la case
+                              commence où la séance commence et s'arrête où
+                              elle s'arrête — le dessin les dit déjà, et les
+                              répéter mangeait la place du reste. Elles
+                              restent au survol, pour qui veut la minute. */}
+                          <div className="font-medium truncate">{nomDe(s)}</div>
+                          {s.groupe && <div className="text-muted-foreground truncate">{s.groupe}</div>}
                           {!cible && s.classe && <div className="truncate">{s.classe}</div>}
                           {cible && s.professeur && (
                             <div className={cn("truncate", s.remplace && "text-primary")}>{s.professeur}</div>
+                          )}
+                          {/* **La nature, dès qu'elle n'est pas le cas ordinaire.**
+                              Un DS et un TP ne se distinguent pas de leur seul
+                              libellé, et ce qui descend d'une période n'a pas
+                              de professeur à afficher à la place. */}
+                          {s.type !== "cours" && (
+                            <div className="truncate text-muted-foreground">{t(cleDeLaNature(s.type))}</div>
                           )}
                         </article>
                       );

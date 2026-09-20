@@ -100,8 +100,16 @@ describe('le titre dit ce qui a lieu, et pour qui', () => {
 
   it('une séance descendue d’une période porte le libellé de la période', () => {
     expect(
-      titreDeSeance(seance({ type: 'preparation', matiere: null, libellePeriode: 'Concours blanc n°1' }))
+      titreDeSeance(seance({ type: 'concours', matiere: null, libellePeriode: 'Concours blanc n°1' }))
     ).toBe('Concours blanc n°1');
+  });
+
+  it('une période sans libellé se dit au moins par sa nature', () => {
+    // Le cas qui donnait une case vide : ni matière, ni nom. Mieux vaut
+    // « Devoir surveillé » que rien du tout.
+    expect(titreDeSeance(seance({ type: 'devoir', matiere: null, libellePeriode: null }))).toBe(
+      'Devoir surveillé'
+    );
   });
 
   it('la classe n’est jamais dans le titre — le calendrier est le sien', () => {

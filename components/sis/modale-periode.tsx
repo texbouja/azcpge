@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
+import { NATURES_DE_PERIODE } from "@/lib/sis/natures";
 
 /**
  * **La saisie d'une période de l'année.**
@@ -14,7 +15,6 @@ import { cn } from "@/lib/utils";
  * un concours blanc sur trois jours. Elle naît **planifiée** — une période qui
  * descendrait en naissant retirerait à la scolarité le temps de se relire.
  */
-const TYPES = ["trimestre", "vacance", "concentration", "conseil", "atelier", "devoir", "concours"];
 
 export interface PeriodeExistante {
   id: string;
@@ -124,7 +124,7 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
           <label className="block space-y-1">
             <span className="text-xs text-muted-foreground">{t("champ_type_periode")}</span>
             <select value={type} onChange={(e) => setType(e.target.value)} className={champ("type")}>
-              {TYPES.map((v) => (
+              {NATURES_DE_PERIODE.map((v) => (
                 <option key={v} value={v}>{t(`periode_${v}`)}</option>
               ))}
             </select>

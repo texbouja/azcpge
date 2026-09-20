@@ -14,7 +14,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, eq, gte, lt, or } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { affectations, classes, matieres, personnes, seances } from '@/db/schema';
+import { affectations, classes, matieres, periodes, personnes, seances } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { nomAffiche } from '@/lib/sis/noms';
 import { logger } from '@/lib/logger';
@@ -70,6 +70,10 @@ export async function GET(request: NextRequest) {
         classeId: seances.classeId,
         matiere: matieres.nom,
         matiereCourt: matieres.nomCourt,
+        // **Ce qui descend d'une période n'a pas de matière** — un DS, des
+        // vacances, un conseil. Sans son libellé, la grille n'aurait rien à
+        // écrire dans la case, et une case vide ressemble à un défaut.
+        libellePeriode: periodes.libelle,
         titulaireNom: prof.nom,
         titulairePrenom: prof.prenom,
         titulaireId: prof.id,
@@ -78,6 +82,7 @@ export async function GET(request: NextRequest) {
       .from(seances)
       .leftJoin(classes, eq(classes.id, seances.classeId))
       .leftJoin(matieres, eq(matieres.id, seances.matiereId))
+      .leftJoin(periodes, eq(periodes.id, seances.periodeId))
       // La déduction, en une jointure : classe + matière + année → l'affecté.
       .leftJoin(
         affectations,
@@ -111,6 +116,7 @@ export async function GET(request: NextRequest) {
         classeId: l.classeId,
         matiere: l.matiere,
         matiereCourt: l.matiereCourt,
+        libellePeriode: l.libellePeriode,
         professeur: l.titulaireNom ? nomAffiche(l.titulairePrenom ?? '', l.titulaireNom) : null,
         remplace: !!l.remplacantId,
         appelFait: !!l.appelLe,

@@ -165,7 +165,11 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
         for (const { classeId } of visees) {
           aPoser.push({
             id: crypto.randomUUID(),
-            type: 'preparation',
+            // **La nature descend, elle ne se traduit pas.** Écrire
+            // `preparation` pour tout — un DS, des vacances, un conseil —
+            // perdait l'information au passage : la grille recevait une
+            // séance sans matière et sans nom, donc vide à l'écran.
+            type: periode.type,
             annee: periode.annee,
             classeId,
             debut: `${jour} ${periode.heureDebut}:00`,

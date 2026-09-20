@@ -407,3 +407,72 @@ jusqu'aux élèves en lecture, et le script le fera de la même façon.
 **Publié en éprouvant — MPSI1 porte ses 701 séances.** L'épreuve du lot était
 une publication réelle, et elle tient : les huit autres classes sont
 inchangées. À retirer d'un geste si Sadik préfère décider lui-même du moment.
+
+**Contradictions (20 sept.) — trois corrections de Sadik, et une cause
+commune aux deux premières.**
+
+1. « Pousser depuis Agenda vers EDT dépose un event presque vide, même pas un
+   libellé. »
+2. « Le vocabulaire des natures dans EDT est pauvre par rapport à celui
+   d'Agenda. On devrait peut-être intégrer les natures que reconnaît Agenda et
+   ainsi conserver la donnée "nature" en passant dans EDT. »
+
+Le second explique le premier. L'intégration écrivait `preparation` pour tout
+ce qu'elle posait — un DS, des vacances, un conseil — parce que c'était la
+seule nature du plan des séances qui pût accueillir ce qui n'est pas un cours.
+La nature se perdait en descendant ; et comme une séance de période n'a pas de
+matière, la grille n'avait plus rien à écrire dans la case : elle affichait
+« — ».
+
+**La nature descend désormais au lieu de se traduire** (migration 0018). Le
+plan des séances accueille les six natures de période qui posent quelque
+chose ; le trimestre reste dehors, parce qu'il encadre l'année sans y rien
+poser (0014). **Le plan des règles ne bouge pas** : une règle est ce qui se
+répète, et des vacances ne se répètent pas. Les trois séances du « DS Maths —
+MP » sont reprises ; les 318 préparations venues de règles ne sont pas
+touchées — celles-là sont des préparations pour de bon.
+
+L'épreuve des vocabulaires relit **toutes** les migrations dans l'ordre et
+retient la dernière contrainte posée sur chaque table. La première version
+était clouée à 0015 ; elle aurait menti dès 0018.
+
+**Chemin écarté — renommer les clés de traduction en un seul vocabulaire.**
+`type_*` et `periode_*` existaient déjà et disent bien ce qu'elles disent ;
+les fondre n'aurait déplacé le problème que d'un cran. `cleDeLaNature` mène
+chaque nature à la clé du vocabulaire où elle est née.
+
+**Contradiction (mon défaut, trouvé par l'épreuve) — la classe retenue se
+lisait sans se poser.** La mémoire du navigateur était bien écrite et bien
+relue, et l'écran rouvrait quand même sur la première classe : l'effet
+enregistrait le choix sans appeler `setClasseVue`. Vu à l'épreuve en ligne,
+pas à la relecture — un écran qui fait presque ce qu'il faut ne se dénonce
+pas.
+
+Deux nuances gardées : « Mes séances » est un choix retenu comme un autre, et
+une classe retenue qui n'existe plus retombe sur la première au lieu de
+laisser une grille vide.
+
+**Corrections d'écran (Sadik, 20 sept.) — trois demandes, une même
+économie de place.**
+
+« Le texte d'un créneau n'a pas besoin de porter la durée, elle se lit sur le
+dessin. » Juste : la case commence où la séance commence et s'arrête où elle
+s'arrête. Les heures écrites doublaient le dessin et mangeaient la place de
+ce qu'il ne dit pas — la matière, le groupe, le professeur, la nature. Elles
+restent au survol, pour qui veut la minute.
+
+« Remplacer "ajouter", "publier au calendrier" par des icônes (avec
+tooltip). » Quatre boutons libellés poussaient le centre hors de l'écran. Le
+mot revient au survol, et `aria-label` le garde pour les lecteurs d'écran.
+
+« Publier le plus à droite » — et c'est le bon rang : c'est le seul geste qui
+**sort de l'application**. La place la plus à l'écart est celle où l'on ne
+clique pas de travers en visant son voisin.
+
+« Avance dans le temps, mode de vue occupent le centre. » Trois zones, trois
+questions : quelle classe à gauche, quand au centre, que faire à droite. Le
+centre est ce qu'on manipule le plus — on avance de semaine en semaine bien
+plus souvent qu'on ne pose une règle.
+
+Vérifié à 1280 px et à 375 px : aucun débordement, et sur téléphone les trois
+zones s'empilent au lieu de se serrer.

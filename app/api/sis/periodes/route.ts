@@ -16,9 +16,9 @@ import { baseSis } from '@/db/client';
 import { classes, periodes, periodesClasses } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
+import { estUneNatureDePeriode } from '@/lib/sis/natures';
 import { logger } from '@/lib/logger';
 
-const TYPES = new Set(['trimestre', 'vacance', 'concentration', 'conseil', 'atelier', 'devoir', 'concours']);
 
 export async function GET(request: NextRequest) {
   const verdict = await exigerEcran(request, 'agenda', 'consulter');
@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
   if (manquants.length > 0) {
     return NextResponse.json({ error: 'champs_manquants', champs: manquants }, { status: 400 });
   }
-  if (!TYPES.has(type)) {
+  if (!estUneNatureDePeriode(type)) {
     return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
   }
   if (finLe < debutLe) {

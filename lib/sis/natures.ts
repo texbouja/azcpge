@@ -1,35 +1,91 @@
 /**
- * **Les natures d'une séance — la liste, une seule fois.**
+ * **Les natures du temps — les listes, une seule fois.**
  *
- * Elle vivait à quatre endroits : la contrainte de la base, la route qui pose
- * une règle, celle qui la corrige, et le formulaire. Le TD est entré dans
- * trois d'entre eux. Le quatrième — la pose — a continué de le refuser
- * pendant que le formulaire le proposait : on pouvait convertir une règle en
- * TD, jamais en créer un.
+ * Elles vivaient à plusieurs endroits : les contraintes de la base, les
+ * routes, les formulaires. Le TD est entré dans trois d'entre eux et la route
+ * qui pose une règle a continué de le refuser pendant que le formulaire le
+ * proposait. C'est le défaut ordinaire d'une règle écrite plusieurs fois :
+ * c'est l'endroit qu'on a oublié qui parle en dernier.
  *
- * C'est le défaut ordinaire d'une règle écrite plusieurs fois : elle finit
- * par y être écrite de plusieurs façons, et c'est l'endroit qu'on a oublié
- * qui parle en dernier. Une épreuve tient désormais cette liste et le `CHECK`
- * de la migration côte à côte.
+ * **Deux plans, et une séance qui les traverse.** Une *règle* engendre ce qui
+ * se répète : un cours, un TD, un TP, une préparation. Une *période* pose ce
+ * qui a une durée sans récurrence : des vacances, un DS, un conseil. Les deux
+ * descendent dans les mêmes grilles — et une séance descendue d'une période
+ * **garde la nature de sa période**. Elle valait `preparation` jusqu'au
+ * 20 sept., ce qui perdait l'information au passage : un DS de quatre heures
+ * s'affichait comme une préparation sans nom.
  */
-export const NATURES_DE_SEANCE = ['cours', 'td', 'tp', 'preparation'] as const;
 
+/** Ce qu'une règle engendre — ce qui se répète, semaine après semaine. */
+export const NATURES_DE_REGLE = ['cours', 'td', 'tp', 'preparation'] as const;
+
+/** Ce qu'une période pose — ce qui a une durée et pas de récurrence. */
+export const NATURES_DE_PERIODE = [
+  'trimestre',
+  'vacance',
+  'concentration',
+  'conseil',
+  'atelier',
+  'devoir',
+  'concours'
+] as const;
+
+/**
+ * **Le trimestre encadre l'année, il n'y pose rien** (migration 0014). Il est
+ * donc la seule nature de période qu'aucune séance ne peut porter.
+ */
+export const NATURE_QUI_N_ENCADRE_QUE = 'trimestre';
+
+/** Tout ce qu'une séance peut être : ce qui se répète, et ce qui descend. */
+export const NATURES_DE_SEANCE = [
+  ...NATURES_DE_REGLE,
+  ...NATURES_DE_PERIODE.filter((n) => n !== NATURE_QUI_N_ENCADRE_QUE)
+] as const;
+
+export type NatureDeRegle = (typeof NATURES_DE_REGLE)[number];
+export type NatureDePeriode = (typeof NATURES_DE_PERIODE)[number];
 export type NatureDeSeance = (typeof NATURES_DE_SEANCE)[number];
 
-const CONNUES: ReadonlySet<string> = new Set(NATURES_DE_SEANCE);
+const REGLES: ReadonlySet<string> = new Set(NATURES_DE_REGLE);
+const PERIODES: ReadonlySet<string> = new Set(NATURES_DE_PERIODE);
+const SEANCES: ReadonlySet<string> = new Set(NATURES_DE_SEANCE);
+
+export function estUneNatureDeRegle(valeur: string): valeur is NatureDeRegle {
+  return REGLES.has(valeur);
+}
+
+export function estUneNatureDePeriode(valeur: string): valeur is NatureDePeriode {
+  return PERIODES.has(valeur);
+}
 
 export function estUneNature(valeur: string): valeur is NatureDeSeance {
-  return CONNUES.has(valeur);
+  return SEANCES.has(valeur);
+}
+
+/**
+ * La clé de traduction d'une nature, **dans le vocabulaire où elle est née** :
+ * les natures de règle sont des `type_…`, celles de période des `periode_…`.
+ * Les deux listes existaient avant celle-ci et l'écran les dit déjà bien ;
+ * les renommer n'aurait déplacé le problème que d'un cran.
+ */
+export function cleDeLaNature(nature: string): string {
+  return estUneNatureDePeriode(nature) ? `periode_${nature}` : `type_${nature}`;
 }
 
 /**
  * Le mot français de chaque nature, **pour ce qui se lit hors de
  * l'application** : un titre d'événement dans l'agenda d'un téléphone, qui ne
- * porte aucune de nos traductions. À l'écran, c'est `t('type_…')` qui parle.
+ * porte aucune de nos traductions. À l'écran, c'est `cleDeLaNature` qui parle.
  */
 export const MOT_DE_LA_NATURE: Record<NatureDeSeance, string> = {
   cours: 'Cours',
   td: 'TD',
   tp: 'TP',
-  preparation: 'Préparation'
+  preparation: 'Préparation',
+  vacance: 'Vacances',
+  concentration: 'Concentration',
+  conseil: 'Conseil de classe',
+  atelier: 'Atelier',
+  devoir: 'Devoir surveillé',
+  concours: 'Concours blanc'
 };

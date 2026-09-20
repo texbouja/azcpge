@@ -1,45 +1,96 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { estUneNature, MOT_DE_LA_NATURE, NATURES_DE_SEANCE } from '@/lib/sis/natures';
+import {
+  cleDeLaNature,
+  estUneNature,
+  estUneNatureDePeriode,
+  estUneNatureDeRegle,
+  MOT_DE_LA_NATURE,
+  NATURES_DE_PERIODE,
+  NATURES_DE_REGLE,
+  NATURES_DE_SEANCE
+} from '@/lib/sis/natures';
 
-// La liste des natures vivait à quatre endroits — la base, deux routes, le
-// formulaire. Le TD est entré dans trois d'entre eux, et la pose a continué
-// de le refuser pendant que le formulaire le proposait : on pouvait convertir
-// une règle en TD, jamais en créer un.
+// Les vocabulaires du temps vivaient à plusieurs endroits — la base, les
+// routes, les formulaires. Le TD est entré dans trois d'entre eux, et la
+// route qui pose une règle l'a refusé pendant que le formulaire le proposait.
 //
-// Cette épreuve tient la liste et le `CHECK` de la migration côte à côte. Si
-// une nature s'ajoute d'un seul côté, elle le dit.
+// Cette épreuve tient les listes et les `CHECK` de la base côte à côte. Elle
+// relit **toutes** les migrations dans l'ordre et retient la dernière
+// contrainte posée sur chaque table : c'est celle qui vaut, et une épreuve
+// clouée à un numéro de migration mentirait dès la suivante.
 
-describe('les natures de séance', () => {
-  it('le code dit exactement ce que la base accepte', () => {
-    const sql = readFileSync(
-      join(process.cwd(), 'db/migrations/0015-le-td-est-une-nature.sql'),
-      'utf8'
-    );
+const RACINE = join(process.cwd(), 'db/migrations');
 
-    const contraintes = [...sql.matchAll(/CHECK \(type IN \(([^)]*)\)\)/g)].map((m) =>
-      m[1].split(',').map((v) => v.trim().replace(/^'|'$/g, ''))
-    );
+/** La dernière liste qu'un `CHECK (type IN (…))` pose sur cette table. */
+function vocabulaireEnBase(table: string): string[] | null {
+  let dernier: string[] | null = null;
 
-    expect(contraintes.length).toBeGreaterThan(0);
+  for (const fichier of readdirSync(RACINE).sort()) {
+    const sql = readFileSync(join(RACINE, fichier), 'utf8');
+    const morceaux = sql.split(/ALTER TABLE\s+/i).slice(1);
 
-    for (const acceptees of contraintes) {
-      expect(acceptees).toEqual([...NATURES_DE_SEANCE]);
+    for (const morceau of morceaux) {
+      if (!morceau.startsWith(table)) continue;
+      const trouve = morceau.match(/CHECK \(\s*type IN \(([^)]*)\)\s*\)/i);
+      if (trouve) dernier = trouve[1].split(',').map((v) => v.trim().replace(/^'|'$/g, ''));
     }
+  }
+
+  return dernier;
+}
+
+describe('les vocabulaires du temps', () => {
+  it('une séance peut être tout ce que la base accepte, ni plus ni moins', () => {
+    expect(vocabulaireEnBase('seances')?.sort()).toEqual([...NATURES_DE_SEANCE].sort());
   });
 
-  it('chaque nature porte son mot français, pour ce qui se lit hors de l’application', () => {
+  it('une règle reste ce qui se répète : son vocabulaire ne s’élargit pas', () => {
+    expect(vocabulaireEnBase('regles_seance')?.sort()).toEqual([...NATURES_DE_REGLE].sort());
+  });
+
+  it('une période garde les sept natures de l’agenda', () => {
+    expect(vocabulaireEnBase('periodes')?.sort()).toEqual([...NATURES_DE_PERIODE].sort());
+  });
+});
+
+describe('une séance accueille ce qui descend d’une période', () => {
+  it('un devoir surveillé est une nature de séance', () => {
+    // Jusqu'au 20 sept., l'intégration l'écrivait `preparation` : la nature
+    // se perdait en descendant, et la grille n'avait plus rien à afficher.
+    expect(estUneNature('devoir')).toBe(true);
+    expect(estUneNature('concours')).toBe(true);
+    expect(estUneNature('vacance')).toBe(true);
+  });
+
+  it('le trimestre n’en est pas une — il encadre l’année, il n’y pose rien', () => {
+    expect(estUneNatureDePeriode('trimestre')).toBe(true);
+    expect(estUneNature('trimestre')).toBe(false);
+  });
+
+  it('une règle ne peut pas être des vacances', () => {
+    expect(estUneNatureDeRegle('vacance')).toBe(false);
+    expect(estUneNatureDeRegle('td')).toBe(true);
+  });
+
+  it('une nature inventée se refuse partout', () => {
+    expect(estUneNature('colle')).toBe(false);
+    expect(estUneNatureDeRegle('colle')).toBe(false);
+    expect(estUneNatureDePeriode('colle')).toBe(false);
+  });
+});
+
+describe('chaque nature sait se dire', () => {
+  it('à l’écran, dans le vocabulaire où elle est née', () => {
+    expect(cleDeLaNature('td')).toBe('type_td');
+    expect(cleDeLaNature('devoir')).toBe('periode_devoir');
+  });
+
+  it('et hors de l’application, en toutes lettres', () => {
     // Le titre d'un événement part dans l'agenda d'un téléphone, qui ne porte
     // aucune de nos traductions.
     expect(Object.keys(MOT_DE_LA_NATURE).sort()).toEqual([...NATURES_DE_SEANCE].sort());
-  });
-
-  it('le TD est une nature — celle que la pose refusait', () => {
-    expect(estUneNature('td')).toBe(true);
-  });
-
-  it('une nature inventée se refuse', () => {
-    expect(estUneNature('colle')).toBe(false);
+    for (const mot of Object.values(MOT_DE_LA_NATURE)) expect(mot.trim()).not.toBe('');
   });
 });
