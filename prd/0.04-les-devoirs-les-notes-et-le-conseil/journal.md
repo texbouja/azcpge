@@ -418,3 +418,24 @@ traité « les droits suivent » comme une bonne nouvelle au lieu d'une exigence
 à part — le chantier éprouve la forme d'abord.
 
 **Renumérotation** : vingt-trois règles → vingt-cinq.
+
+**Recadrage (Sadik, 20 sept.) — c'est la liste de l'en-tête qui juge, pas un
+barème.** « Éditer » la liste finale inclut **l'ajout de matières**, pas
+seulement la correction de nombres. Un barème de concours n'a aucune raison de
+couvrir tout ce que le centre enseigne ; la liste du conseil, si.
+
+**La question du plan § 7 tombe.** « Une matière que les coefficients
+ignorent pèserait zéro dans le vote » n'existe pas : le conseil ajoute la
+ligne. Ce qui restait d'un cadrage faux — raisonner en *grille de concours*
+là où l'objet est *la liste du conseil*.
+
+**Conséquence sur la règle 14, dont la justification change** : une matière
+absente de la liste l'est **par décision du conseil**, pas par un manque du
+barème. Le comportement ne bouge pas (absente → hors calcul), sa raison si.
+
+**Exigence nouvelle sur l'éditeur (lot 6)** : il doit savoir **ajouter une
+matière** autant que corriger un nombre. Sans cela tout le dispositif tombe —
+c'est la capacité qui rend la liste auto-suffisante.
+
+**Note de vocabulaire** : les exemples de langues et de matières hors barème
+sont illustratifs ; aucun nom de matière n'entre dans la logique.

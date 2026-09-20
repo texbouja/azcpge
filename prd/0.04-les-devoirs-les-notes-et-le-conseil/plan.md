@@ -128,16 +128,24 @@ rien d'écrit se conteste. C'est donc un **réglage du centre**, absent par
 défaut.
 
 Elle se calcule avec **les coefficients que le conseil a retenus** (règle 12).
-Le bulletin ne nomme aucune grille et n'en montre aucun chiffre — mais ce sont
-eux qui l'ont produite.
+Le bulletin ne montre aucun coefficient — mais ce sont eux qui l'ont
+produite.
 
 **12. Les coefficients vivent dans le conseil. Une grille n'est qu'un moyen
 de les charger.**
 
-C'est le point qui désamorce tout le reste. Une grille ne décide de rien, ne
-s'adopte pas, ne s'attache à rien : elle sert à **ne pas saisir quarante
-nombres à la main**. On en charge une, ses coefficients se déroulent dans la
+C'est le point qui désamorce tout le reste. Un barème du catalogue ne décide de
+rien, ne s'adopte pas, ne s'attache à rien : il sert à **ne pas saisir quarante
+nombres à la main**. On en charge un, les coefficients se déroulent dans la
 page, et à partir de là ce sont des nombres du conseil comme les autres.
+
+**Et la liste s'augmente autant qu'elle se corrige.** Éditer, ce n'est pas
+seulement changer un chiffre : c'est **ajouter les matières qui manquent**. Un
+barème de concours n'a aucune raison de couvrir tout ce que le centre
+enseigne — telle matière n'y figure jamais, telle langue n'y figure que sous
+certaines formes. La liste de l'en-tête est **celle du conseil**, pas celle
+d'une école : elle porte les matières que le centre enseigne, avec les poids
+que le conseil leur donne.
 
 Deux conséquences immédiates :
 
@@ -194,18 +202,20 @@ l'ignorer** — l'élève a l'une ou l'autre matière, et elle pèse pareil.
 l'algèbre de l'analyse dans un DS : le thème suit la période, et se lit dans
 son intitulé, pas dans le modèle.
 
-**14. Quand des coefficients s'appliquent, les deux écarts ne se traitent pas
-pareil.**
+**14. C'est la liste de l'en-tête qui juge, et ses deux écarts ne se traitent
+pas pareil.**
 
-- *une matière notée qu'ils n'adressent pas* — elle **n'entre pas dans le
-  calcul**, ni au numérateur ni au dénominateur ;
-- *une matière qu'ils exigent et que l'élève n'a pas notée* — **refus
-  bruyant**. Il n'y a pas de moyenne à rendre : la calculer sans cette matière
-  donnerait un chiffre comparable à rien, et compter zéro punirait sans borne.
+- *une matière notée qui n'y figure pas* — elle **n'entre pas dans le
+  calcul**, ni au numérateur ni au dénominateur. Elle en est absente parce que
+  le conseil ne l'y a pas mise : c'est une décision, pas un oubli du
+  logiciel ;
+- *une matière qui y figure et que l'élève n'a pas notée* — **refus bruyant**.
+  Il n'y a pas de moyenne à rendre : la calculer sans elle donnerait un chiffre
+  comparable à rien, et compter zéro punirait sans borne.
 
-Le second cas est celui qui coûte cher : une matière de trop **sort du
-classement tous les élèves qui ne l'ont pas**, et déclasse une classe entière.
-Il doit se voir, pas se lire dans une case vide.
+Le second cas est celui qui coûte cher : une matière de trop dans la liste
+**sort du calcul tous les élèves qui ne l'ont pas**, et déclasse une classe
+entière. Il doit se voir, pas se lire dans une case vide.
 
 **15. Le conseil naît dans l'agenda, et sa sélection de classes décide du
 rang.** Un conseil se tient tantôt classe par classe, tantôt sur toutes les
@@ -279,7 +289,10 @@ coefficient de la matière de celui qui la donne**, pris tel qu'il apparaît
 dans l'en-tête du conseil.
 
 Cela dit quelque chose de juste — celui qui porte le plus de poids dans la
-décision d'un élève porte le même poids dans la décision de clore.
+décision d'un élève porte le même poids dans la décision de clore. Et
+personne n'en est privé : la liste de l'en-tête porte **toutes** les matières
+du centre, celles que le conseil y ajoute comme celles qu'un barème y a
+mises (règle 12).
 
 | | |
 | --- | --- |
@@ -502,7 +515,9 @@ la partageront.
 
 **Lot 6 — le catalogue des barèmes.** Les coefficients publiés des filières du
 centre — **MP et ECS**, rien d'autre —, rangés par école et par filière, plus
-l'entrée sur mesure. Rien qui décide : de quoi charger sans ressaisir.
+l'entrée sur mesure. Rien qui décide : de quoi charger sans ressaisir. Et
+l'éditeur qui va avec, qui doit savoir **ajouter une matière** autant que
+corriger un nombre — sans quoi tout le reste tombe.
 
 **Lot 7 — le conseil.** Le carrousel sur rendu vivant, le chargement puis
 l'édition des coefficients dans la page, l'appréciation globale, la décision de
@@ -523,26 +538,6 @@ en est la conclusion et non le support.
 **Lot 10 — recette et clôture du chantier.**
 
 ## 7. Ce qui reste à trancher
-
-**Le poids d'une matière que les coefficients ignorent.** Les coefficients de
-l'en-tête servent maintenant à deux choses : pondérer les moyennes, et
-pondérer les voix. Or une grille de concours **ne coefficiente pas tout ce que
-le centre enseigne** (règle 14) — un professeur de philosophie ou de langue
-pourrait donc peser **zéro** dans un vote auquel il est appelé, et ne jamais
-pouvoir contribuer au seuil.
-
-Les deux usages ne demandent pas la même chose : ignorer une matière dans une
-moyenne de concours est juste, l'ignorer dans une délibération ne l'est pas.
-Trois sorties possibles :
-
-1. **un plancher** — toute matière appelée à voter pèse au moins 1 ;
-2. **deux colonnes** dans l'en-tête — le coefficient du concours, et celui de
-   la voix, le second étant par défaut le premier ;
-3. **le poids de voix est le coefficient, et une matière à zéro ne vote pas** —
-   cohérent, mais il faut alors l'assumer devant l'intéressé.
-
-Ma préférence va au **plancher** : une ligne de règle, aucun écran de plus, et
-personne qui enseigne ne se retrouve sans voix.
 
 **Deux détails d'arithmétique à confirmer** :
 
