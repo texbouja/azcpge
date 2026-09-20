@@ -225,3 +225,41 @@ particulier).
 **Renumérotation** : seize règles → dix-sept. La nouvelle (15) sépare la
 séance vivante du document produit. Lots 6 et 7 échangés : le conseil précède
 le bulletin, dont il est la conclusion et non le support.
+
+**Refonte (Sadik, 20 sept.) — les grilles sortent du chemin de décision.**
+« On refactorise pour ne pas subir toute cette complexité : les grilles ne
+jouent plus aucun rôle de décision et n'apparaissent même plus au premier plan
+dans l'écran du conseil. »
+
+Forme retenue : une entrée *Grille* dans l'en-tête ouvre le catalogue (les
+concours, plus une entrée sur mesure) ; le jeu chargé **se déroule dans la
+page et devient éditable** ; la **clôture par intention, définitive**,
+verrouille les valeurs et fait apparaître *Générer les bulletins*.
+
+**Conséquence : une grille n'est plus qu'un raccourci de saisie.** Elle ne
+s'adopte pas, ne s'attache à rien. Les coefficients sont des nombres du
+conseil dès le chargement.
+
+**Deux questions de transcription se referment :**
+
+1. **Épreuve mêlant deux matières** — c'est *la composition du bulletin* qui
+   décide. Entrée Chimie présente → la chimie pèse à part ; absente → elle est
+   fusionnée à la physique (pratique courante) et son coefficient s'y ajoute.
+   Aucune table de correspondance à tenir.
+2. **Épreuve au choix (informatique / SI)** — en MP, deux branches : option SI
+   par défaut, option Info choisie après le premier trimestre de première
+   année, les optionnaires ne suivant plus la SI. Certains concours ont une
+   informatique *commune* (tout le monde) et une *de spécialité* (à la place
+   de la SI) ; d'autres n'ont pas d'informatique commune, évaluée dans les
+   maths, la physique et la SI. **Le coefficient de la spécialité vaut celui
+   de la SI** — sinon le concours ne serait pas équitable entre branches —
+   donc il s'ignore. Seul celui de l'épreuve commune se distingue.
+
+**Renumérotation** : dix-sept règles → dix-neuf. La transcription (13) et les
+deux écarts (14) deviennent des règles propres ; l'écran du conseil (16) porte
+désormais la clôture définitive ; le bulletin-document reste seul en 17.
+
+**Questions ouvertes restantes** (plan § 7) : par quelles filières remplir le
+catalogue, et **ce que la clôture emporte exactement** — verrouille-t-elle
+aussi l'appréciation globale et la décision de passage, ou seulement les
+chiffres ?
