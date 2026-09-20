@@ -1,0 +1,83 @@
+#!/bin/sh
+# **La sentinelle du courrier.**
+#
+# Trois pannes en huit jours, toutes trouvées par hasard, après trois, quatre
+# et sept heures. Ce qui manquait n'était pas le correctif : c'était que
+# quelqu'un sache.
+#
+# Elle vérifie une chose et en répare une seule : si `mail.` ne répond plus
+# **alors que Stalwart répond de l'intérieur**, c'est que la passerelle est
+# bannie — le diagnostic des trois rapports d'incident, en deux appels. Elle
+# lève alors ce seul bannissement, et l'écrit.
+#
+# Elle ne touche jamais aux bannissements d'adresses publiques : ceux-là sont
+# le travail légitime du serveur.
+#
+#   veiller-sur-stalwart.sh            vérifie, répare, journalise
+#   veiller-sur-stalwart.sh --dire     n'écrit rien, dit ce qu'il ferait
+#
+# À poser dans la crontab de `deploy`, toutes les cinq minutes.
+
+JOURNAL="${STALWART_VEILLE_JOURNAL:-/opt/mail/data/journal/veille.log}"
+URL="${STALWART_VEILLE_URL:-https://mail.mpstar.ma/jmap/session}"
+DIRE=0
+[ "$1" = "--dire" ] && DIRE=1
+
+dire() { printf '%s %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$1"; }
+noter() {
+  dire "$1"
+  [ "$DIRE" -eq 1 ] && return 0
+  sudo -u deploy -- docker exec stalwart sh -c "printf '%s\n' \"$(dire "$1")\" >> $JOURNAL" 2>/dev/null
+}
+
+dehors=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$URL")
+[ "$dehors" = "200" ] && exit 0
+
+dedans=$(sudo -u deploy -- docker exec stalwart curl -s -o /dev/null -w '%{http_code}' \
+  --max-time 10 -H 'X-Forwarded-For: 127.0.0.1' http://127.0.0.1:8080/jmap/session 2>/dev/null)
+
+if [ "$dedans" != "200" ]; then
+  noter "ALERTE le serveur ne repond pas non plus de l'interieur (dehors=$dehors dedans=$dedans) — ce n'est pas un bannissement"
+  exit 2
+fi
+
+# Dehors muet, dedans vivant : la signature du bannissement de la passerelle.
+. /opt/secrets/exploitation.env 2>/dev/null
+
+internes=$(sudo -u deploy -- docker exec -e P="$STALWART_ADMIN_PASSWORD" stalwart sh -c \
+  'curl -s --max-time 10 -u "admin@mpstar.ma:$P" -H "Content-Type: application/json" \
+   -d "{\"using\":[\"urn:ietf:params:jmap:core\",\"urn:stalwart:jmap\"],\"methodCalls\":[[\"x:BlockedIp/get\",{\"accountId\":\"b\",\"ids\":null,\"properties\":[\"address\"]},\"g\"]]}" \
+   http://127.0.0.1:8080/jmap' 2>/dev/null |
+  python3 -c "
+import json,sys
+l=json.load(sys.stdin)['methodResponses'][0][1]['list']
+prives=[e for e in l if e['address'].startswith(('172.','10.','192.168.','127.'))]
+print(' '.join(e['id'] for e in prives))
+print(' '.join(e['address'] for e in prives))
+" 2>/dev/null)
+
+ids=$(printf '%s' "$internes" | sed -n 1p)
+adresses=$(printf '%s' "$internes" | sed -n 2p)
+
+if [ -z "$ids" ]; then
+  noter "ALERTE dehors=$dehors dedans=200 mais aucune adresse interne bannie — cause inconnue"
+  exit 2
+fi
+
+noter "PANNE passerelle bannie ($adresses) — levee en cours"
+[ "$DIRE" -eq 1 ] && exit 1
+
+liste=$(printf '%s' "$ids" | tr ' ' '\n' | sed 's/.*/"&"/' | paste -sd, -)
+sudo -u deploy -- docker exec -e P="$STALWART_ADMIN_PASSWORD" -e L="$liste" stalwart sh -c \
+  'curl -s --max-time 10 -u "admin@mpstar.ma:$P" -H "Content-Type: application/json" \
+   -d "{\"using\":[\"urn:ietf:params:jmap:core\",\"urn:stalwart:jmap\"],\"methodCalls\":[[\"x:BlockedIp/set\",{\"accountId\":\"b\",\"destroy\":[$L]},\"d\"],[\"x:Action/set\",{\"accountId\":\"b\",\"create\":{\"r\":{\"@type\":\"ReloadBlockedIps\"}}},\"r\"]]}" \
+   http://127.0.0.1:8080/jmap' >/dev/null 2>&1
+
+sleep 3
+apres=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$URL")
+if [ "$apres" = "200" ]; then
+  noter "RETABLI apres levee de $adresses"
+  exit 0
+fi
+noter "ALERTE levee faite mais le service ne repond toujours pas ($apres)"
+exit 2

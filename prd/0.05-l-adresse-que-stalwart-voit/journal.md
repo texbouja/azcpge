@@ -49,3 +49,67 @@ qu'accuser à tort.
 conteneur), a été **refusée par l'outil d'exécution** au motif d'écriture
 distante. Commande passée à Sadik. Le service est resté coupé pendant ce
 temps.
+
+---
+
+## Exécution, 20 sept.
+
+**Lot 1 — posé.** `x:Http.useXForwarded = true`, écrit depuis un instantané
+complet (8 propriétés, une seule valeur changée) : relecture après coup, 8 → 8,
+rien d'effacé. Le mode d'échec du 12 sept. — un fragment remplaçant l'objet —
+ne peut pas se reproduire par cette méthode. Service vérifié après écriture.
+Instantané de retour arrière : `snapshot Http`.
+
+**Lot 2 — l'épreuve infirme l'attente, et c'est le résultat le plus
+important.** `useXForwarded` **ne corrige pas l'attribution des
+bannissements**. Le journal du serveur le montre sans ambiguïté : des
+authentifications passées par nginx depuis `127.0.0.1` sont notées
+`remoteIp = 172.22.0.1`.
+
+Cause, documentée en amont (discussion 2806, v0.15 ; issue 2121, v0.13 ; même
+comportement ici en v0.16.19) : **le repère de trace est créé à l'acceptation
+de la connexion TCP, avant que le traitement HTTP ne lise l'en-tête.** Les
+événements d'authentification — donc la défense anti-force-brute — voient
+toujours le pair TCP.
+
+La solution recommandée en amont est le **protocole PROXY sur un écouteur en
+passe-through TLS**, ce qui suppose que Stalwart porte les certificats. Or il
+n'en a aucun : `WARN No TLS certificates available (total = 0)`. Voie fermée
+à ce stade, et **constat à traiter par ailleurs** — c'est un défaut distinct.
+
+Tentative de provoquer un bannissement par HTTP : 35 sondes `/drupal` (chemin
+présent dans `scanBanPaths`, absent du filtre nginx) — **aucun bannissement**.
+Le seuil est de 30 par jour, non immédiat comme le rapport du 13 le supposait ;
+et `redirectRoot = /account` renvoie 302 avant, semble-t-il, toute
+qualification de sonde. L'attribution n'a donc **pas pu être éprouvée** : à
+refaire si l'occasion se présente.
+
+**Lot 4 — posé, et il devient le vrai correctif.** Les quatre durées de
+bannissement étaient nulles, c'est-à-dire **définitives**. Désormais : sonde
+1 h, authentification / abus / flânerie 1 j. Une récidive coûte une heure, non
+une nuit. `scanBanPaths` laissé intact, faute de preuve qu'il nuise plus qu'il
+ne protège.
+
+**Lot 3 — posé.** `scripts/veiller-sur-stalwart.sh`, crontab d'`ubuntu`,
+toutes les cinq minutes. Il ne teste qu'une chose — dehors muet **et** dedans
+vivant, la signature des trois rapports — et ne répare qu'une chose : les
+bannissements d'adresses privées. Les adresses publiques sont le travail
+légitime du serveur et ne sont jamais touchées. Branches éprouvées à blanc.
+
+**Constat — Stalwart ne journalisait rien.** Le traceur était actif et pointait
+`/var/log/stalwart`, **dossier inexistant dans l'image** : rien n'était écrit,
+sans le moindre avertissement. Trois pannes ont dû être reconstituées depuis
+les journaux de nginx faute de journal serveur. Chemin corrigé vers
+`/var/lib/stalwart/journal`, qui est le volume persistant et appartient à
+l'utilisateur du conteneur — donc sans `root` et sans toucher au compose.
+Vérifié : 78 lignes écrites, rotation quotidienne.
+
+**Chemin écarté — journaliser sur la sortie standard** (traceur `Stdout`, lu
+par `docker logs`). Posé puis retiré à la demande de Sadik : « une vraie
+journalisation, sans passer par des intermédiaires ». Le pilote de journal de
+Docker en est un.
+
+**Redémarrage du conteneur** — nécessaire, le traceur n'étant relu qu'au
+démarrage. Six secondes de coupure. C'était aussi l'épreuve du 12 sept., où le
+serveur n'était pas reparti : il est reparti, et `SystemSettings.services` est
+resté à 8. Instantané pris avant.
