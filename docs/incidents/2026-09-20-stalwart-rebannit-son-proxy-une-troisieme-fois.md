@@ -6,7 +6,7 @@ terminait par « la cause de fond est toujours là ». Elle l'était.
 | | |
 | --- | --- |
 | Service touché | `mail.mpstar.ma` — webmail, API JMAP, `stalwart-cli`, et le SIS qui s'y authentifie |
-| Panne | 08h49 UTC → *en cours à l'heure de ce rapport* (12h05 UTC), soit **plus de trois heures** |
+| Panne | 08h49 → 12h20 UTC, soit **3 h 31** |
 | Découverte | par hasard, en vérifiant un écran du SIS |
 | Données perdues | aucune |
 
@@ -101,8 +101,8 @@ vhost de `mail.`. Il ne manquait que de dire à Stalwart de le lire.
 
 | | |
 | --- | --- |
-| **Le bannissement** | pas encore levé — l'outil d'exécution a refusé l'écriture distante, la commande est passée à Sadik |
-| **La correction de fond** | identifiée, non posée. Chantier `prd/0.05` |
+| **Le bannissement** | levé à 12h20. La première commande transmise était fausse — `x:BlockedIp/delete` n'existe pas, le verbe JMAP est `set`/`destroy` — et elle a échoué en silence sous un `curl -s` dont personne n'a lu la réponse |
+| **La correction de fond** | traitée au chantier `prd/0.05` : contenue, pas supprimée. Voir son § 8 |
 | **La surveillance** | troisième panne d'affilée trouvée par hasard ; trois, quatre et sept heures |
 | **Le relèvement** | rien ne lève un bannissement interne : il faut un humain, qui doit d'abord savoir |
 

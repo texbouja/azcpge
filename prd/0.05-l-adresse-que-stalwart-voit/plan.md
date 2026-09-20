@@ -112,3 +112,44 @@ enfin correct, mais fera monter le nombre de bannissements réels.
 **Jusqu'où va la supervision.** Surveiller cet hôte est simple ; en faire une
 surveillance de tout le socle est un chantier à part, et mieux vaut le dire
 maintenant que de le découvrir en route.
+
+## 8. État au 20 septembre — le service est revenu, la cause est contenue
+
+**Le service est rétabli** : `mail.mpstar.ma` répond, le webmail et le module
+SIS avec lui, et aucune adresse interne n'est bannie.
+
+**Le chantier n'est pas clos pour autant.** Ce qui a changé est l'ampleur des
+dégâts, pas leur origine.
+
+| Lot | |
+| --- | --- |
+| 1 — poser le réglage | **fait**, et vérifié : rien d'autre n'a bougé dans l'objet |
+| 2 — l'éprouver | **n'a pas pu se faire**, et ce qu'on a vu est négatif : le réglage ne corrige pas l'attribution des bannissements |
+| 3 — que la panne se voie | **fait** : le serveur journalise enfin, et une sentinelle veille toutes les cinq minutes |
+| 4 — que la porte ne se referme plus | **fait** : plus aucun bannissement définitif |
+
+### Ce que ça change concrètement
+
+| | avant | maintenant |
+|---|---|---|
+| durée d'une panne de cette famille | **indéfinie** — 7 h, 4 h, 3 h 30 | **5 minutes** au pire, la sentinelle relevant |
+| qui s'en aperçoit | personne, trois fois par hasard | la sentinelle, et elle l'écrit |
+| journal du serveur | **inexistant** | écrit, tourné chaque jour |
+
+### Ce qui reste, et ce qui le bloque
+
+**La cause de fond est intacte** : Stalwart ne voit pas l'adresse de ses
+visiteurs sur le chemin HTTP, parce qu'un relais s'y interpose. Le réglage
+d'en-tête ne la corrige pas — la défense anti-force-brute décide **avant** que
+l'en-tête ne soit lu, et c'est une limite du logiciel, pas de sa
+configuration.
+
+La seule correction complète est de **sortir le courrier de derrière le
+relais**, en lui donnant une adresse à lui. Elle demande une adresse IP
+supplémentaire chez l'hébergeur — **décision mise de côté par Sadik le 20
+septembre**, et le chantier reste ouvert à ce titre.
+
+Elle suppose aussi que Stalwart termine lui-même le TLS, donc qu'il **charge
+son certificat** — ce qu'il ne fait pas aujourd'hui, servant un certificat
+auto-signé sur IMAPS et SMTPS. Ce point-là ne dépend de rien d'autre et
+pourrait se faire seul.
