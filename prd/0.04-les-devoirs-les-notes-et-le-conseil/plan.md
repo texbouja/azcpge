@@ -471,37 +471,39 @@ classe de destination qui n'est pas celle du conseil — et l'effectif de la
 classe d'arrivée s'agrège après, sans jamais bloquer un conseil qui attendrait
 les autres.
 
-**26. Le correcteur se décide à la saisie, ligne par ligne.** Il appartient à
-la **copie**, et non au devoir : c'est un fait constaté au moment où la note
-s'écrit — *celui-ci a corrigé celle-là* —, et non une répartition annoncée
-d'avance.
+**26. Le correcteur se constate à la saisie, ligne par ligne.** Il appartient
+à la **copie**, et non au devoir — et ce n'est pas un choix d'interface, c'est
+ce que le métier impose. La chaîne se lit en quatre temps, et chacun ferme une
+porte :
 
-Un DS commun à quatre classes se corrige d'ordinaire à quatre, chacun prenant
-les copies de la sienne ; mais rien ne garantit que cela se passera ainsi, et
-une répartition posée à la programmation serait à défaire au premier
-imprévu. Le champ vit donc **sur la ligne de note**, et il se remplit avec
-elle.
+1. **le centre peut pratiquer l'anonymat.** Il se traite hors de l'application
+   (§ 5), mais il ne la laisse pas indemne pour autant ;
+2. **un élève n'est donc connu qu'au moment de la saisie.** Avant, il n'y a
+   que des copies sans nom — et **rien à quoi rattacher un correcteur** ;
+3. **le correcteur se note parce qu'il faudra le retrouver.** Un élève
+   réclame ; il faut dire qui a corrigé. C'est une information d'**après**, et
+   c'est son seul emploi ;
+4. **un professeur n'a pas besoin de savoir ce qu'il *va* corriger.** Il
+   reçoit des copies physiques, il corrige, il rend. C'est le staff qui
+   saisit.
+
+D'où : aucune répartition annoncée d'avance, aucune liste d'affectation de
+copies, et **le champ sur la ligne de note**, rempli avec elle.
 
 **La liste est fermée** — les professeurs responsables de la matière dans les
 classes que le devoir vise — pour la même raison que celle des matières : un
 champ libre laisserait entrer « M. Bennani », « Bennani » et « bennani » comme
-trois correcteurs, et le jour où l'on cherchera ce qu'un professeur a corrigé,
-on n'en trouverait qu'un tiers.
+trois correcteurs, et le jour où l'on cherchera qui a corrigé, on n'en
+trouverait qu'un tiers.
 
 **Elle est la même pour toutes les copies de l'épreuve, et ne se restreint pas
-à la classe de l'élève.** Les copies s'anonymisent et se brassent avant
-correction : le professeur de MP1 corrige des copies de MP2. L'anonymat se
-traite hors de l'application (§ 5), mais il continue de commander la logique —
-et c'est le genre de déduction qu'on refait par réflexe.
+à la classe de l'élève** : les copies se brassent, et le professeur d'une
+classe corrige celles d'une autre. C'est le genre de déduction qu'on refait
+par réflexe.
 
 *Corriger à plusieurs ne divise pas l'épreuve* : l'harmonisation porte sur le
 devoir entier et toutes ses classes (règle 4), quel que soit le nombre de
 mains qui ont noté.
-
-Le correcteur **entre dans le filtrage** de l'écran des devoirs. Mais comme il
-naît avec la note, il répond à « **ce que j'ai corrigé** » et non à « ce que
-j'ai à corriger » — cette seconde question se lit dans les copies qui
-manquent, pas dans un nom posé d'avance.
 
 ## 3. Le bulletin, la donnée la plus sensible du centre
 

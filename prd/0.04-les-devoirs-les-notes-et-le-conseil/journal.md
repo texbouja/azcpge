@@ -814,3 +814,23 @@ manquantes.
 de maths de MP*, MP1, MP2), identique pour les 89 copies ; note posée puis
 correcteur posé seul (la note survit) ; `correcteur_hors_liste` sur un
 professeur d'anglais. Jetable détruit, 0 note en base.
+
+**Logique rappelée par Sadik (20 sept.), pour que les déductions cessent de
+déraper.** Le centre **peut** pratiquer l'anonymat ; un élève n'est donc connu
+qu'à la saisie ; le correcteur ne peut pas être déduit avant ce moment ; il se
+note **pour la réclamation**, c'est-à-dire après ; et un professeur n'a pas
+besoin de savoir ce qu'il *va* corriger — il reçoit des copies physiques,
+corrige, rend, et c'est le staff qui saisit. Portée en règle 26, en quatre
+temps, parce que c'est la chaîne entière qui manquait et non un de ses
+maillons.
+
+**Question ouverte — l'écran du professeur.** Son rôle dans l'application est
+très limité. En principe seules l'intéressent les notes de ses élèves, et
+dans sa seule matière : l'écran se monterait donc autrement que celui du
+staff. *Non tranché* (Sadik, 20 sept.) — à ne pas déduire en attendant.
+
+**Conséquence sur le filtre par correcteur.** Je l'avais annoncé comme
+« ce que j'ai à corriger » : cette question n'existe pas, puisqu'un professeur
+n'a pas à savoir ce qui l'attend. Reste « qui a corrigé cette copie », qui se
+lit sur la ligne. Le filtre en en-tête n'est donc pas posé tant que son usage
+n'est pas nommé.
