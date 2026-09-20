@@ -288,11 +288,21 @@ pondérée**, et la pondération n'est pas arbitraire : **une voix pèse le
 coefficient de la matière de celui qui la donne**, pris tel qu'il apparaît
 dans l'en-tête du conseil.
 
+**Le poids appartient à la matière, pas à la personne.** C'est ce qui rend le
+reste évident : celui qui tient plusieurs charges dans le même conseil — deux
+classes de la même matière, ou deux matières — vote **une fois, du cumul de ce
+qu'il porte**. Il ne vote pas plusieurs fois ; c'est la matière qui pèse, et
+il en porte plusieurs.
+
 Cela dit quelque chose de juste — celui qui porte le plus de poids dans la
 décision d'un élève porte le même poids dans la décision de clore. Et
 personne n'en est privé : la liste de l'en-tête porte **toutes** les matières
 du centre, celles que le conseil y ajoute comme celles qu'un barème y a
 mises (règle 12).
+
+Le **poids appelé** est donc la somme des charges du conseil — le coefficient
+d'une matière compté une fois par classe où elle s'enseigne —, et les deux
+seuils s'entendent en pourcentage de cette somme.
 
 | | |
 | --- | --- |
@@ -549,8 +559,19 @@ en est la conclusion et non le support.
 
 **Lot 10 — recette et clôture du chantier.**
 
-## 7. Ce qui reste à trancher
+## 7. Ce qui se décidera en exécution
 
-**Un détail d'arithmétique à confirmer** : un professeur qui tient
-**plusieurs matières ou plusieurs classes** du même conseil vote une fois, du
-**cumul** de ses coefficients.
+**Plus rien n'attend d'arbitrage.** Ce qui suit se tranchera en construisant,
+et se montrera au fur et à mesure.
+
+**Le relevé des barèmes** (lot 6). Ils sont publics et les règles de
+transcription sont posées — somme des épreuves d'une matière, fusion selon la
+composition du bulletin, coefficient de spécialité ignoré. Reste le travail
+lui-même, école par école, pour les deux filières du centre. Chaque choix se
+lira sous son barème et se corrigera à l'écran.
+
+**Le rendu du document** (lot 9). Un bulletin est un document paginé, et un
+trimestre en fait quelques centaines. L'outil de composition sera à choisir,
+à éprouver sur cette machine — rien ne l'y a encore été — et à épingler comme
+le sont les autres briques extérieures. Son installation demande un geste que
+l'agent ne fait pas seul.

@@ -459,3 +459,18 @@ lot 2 citait les règles 20-21 au lieu de 22-23 ; la règle 20 promettait encore
 vue vivante (c'est la 16). Le § 4 disait la portée réglée alors que la règle
 21 la reprend — corrigé aussi, et la redite entre les règles 21 et 22 est
 supprimée.
+
+**Précision (Sadik, 20 sept.) — le poids va à la matière, pas à la
+personne.** Un professeur qui cumule des charges vote **une fois, du cumul**
+de ce qu'il porte : deux classes de la même matière, ou deux matières. Il ne
+vote pas plusieurs fois ; c'est la matière qui pèse, et il en porte
+plusieurs.
+
+**Conséquence écrite** : le *poids appelé* est la somme des charges du
+conseil — le coefficient d'une matière compté une fois par classe où elle
+s'enseigne —, et les deux seuils s'entendent en pourcentage de cette somme.
+
+**Le plan n'a plus de question ouverte.** Le § 7 devient « ce qui se décidera
+en exécution » : le relevé des barèmes (lot 6) et le choix de l'outil de
+composition du document (lot 9), qui n'a jamais été éprouvé sur cette machine
+et dont l'installation demande un geste `root`.
