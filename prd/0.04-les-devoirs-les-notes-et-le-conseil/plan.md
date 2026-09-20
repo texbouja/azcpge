@@ -25,7 +25,7 @@ données à faire, donc pas de recomptes pour la contrôler : la seule preuve qu
 le portage est juste, c'est que vous relisiez les règles telles qu'elles
 ressortent ici. Ce plan est donc plus long que les autres — il est la relecture.
 
-## 2. Les onze règles du métier
+## 2. Les douze règles du métier
 
 Elles sont toutes de vous, et aucune ne se devine. Les voici telles que le code
 de cpgesis les porte, pour que vous puissiez dire si elles tiennent encore.
@@ -95,7 +95,21 @@ ignore ; le **conseil** peut en adopter une pour départager. Une grille est une
 conseil par trimestre et par classe. L'écran est un carrousel — un bulletin par
 écran, on avance élève par élève, l'appréciation s'enregistre à la frappe.
 
-**11. La MP\* est transversale, et c'est elle qui commande le modèle.** Elle
+**11. Le professeur garde la plume sur l'appréciation — et il y en a deux.**
+C'est l'exact pendant de la règle 1 : il perd la plume sur les notes, il la
+garde sur le commentaire. Les deux appréciations s'écrivent dans la même
+position — **un champ modifiable posé à côté de chiffres qui ne le sont
+pas** — et elles ne servent pas à la même chose.
+
+*Celle du bulletin* se fait **une fois par trimestre et par matière**, sur la
+base des notes, **avant le conseil de classe**. C'est la sixième colonne du
+bulletin.
+
+*Celle du devoir* se fait **DS par DS**. Elle est moins formelle, et c'est sa
+valeur : elle porte les conseils pédagogiques qu'un élève peut suivre pendant
+qu'il s'en souvient encore. Elle n'attend pas le trimestre.
+
+**12. La MP\* est transversale, et c'est elle qui commande le modèle.** Elle
 rassemble les meilleurs éléments de **toutes** les MPSI : le dernier conseil de
 chaque MPSI désigne ses candidats, mais la classe qui se forme n'est celle
 d'aucun conseil. Une décision est donc prise par *un* conseil, pour *un* élève,
@@ -152,8 +166,21 @@ scolarité ; la demande de rectification par le professeur.
 moyennes par matière. Du calcul pur, avec ses épreuves — c'est le morceau qui
 se reprend le plus directement, et celui qu'il ne faut surtout pas réécrire.
 
-**Lot 3 — les appréciations.** Le professeur écrit celle de sa matière, pour
-ses classes. *Sous réserve du § 8.*
+**Lot 3 — les deux appréciations du professeur.** Deux écrans, une même
+disposition : ce que le professeur lit ne se modifie pas, ce qu'il écrit se
+modifie.
+
+*L'appréciation de bulletin* — une **liste de cartes**, une par élève. Chaque
+carte porte ce qu'il faut pour juger : l'historique de ses notes de DS, sa
+moyenne, son rang. Puis le champ où l'appréciation s'écrit. Une grille aurait
+serré tout cela en colonnes illisibles ; une carte laisse la place aux
+chiffres *et* au texte.
+
+*L'appréciation de devoir* — une **grille**, cette fois : le nom, la note, le
+rang dans le DS, et le champ. Il y a moins à lire par élève, et plus d'élèves
+à parcourir d'affilée. Si les deux écrans peuvent partager la carte sans rien
+perdre, ils la partageront — une seule disposition à tenir vaut mieux que deux
+qui se ressemblent.
 
 **Lot 4 — les grilles.** Les quatre barèmes de concours MP en données de
 référence, les grilles que le centre se fabrique, et la grande vue : tous les
@@ -182,19 +209,28 @@ cette machine**, et il en est à une version `0.x` — donc à épingler comme l
 sont Stalwart et Bulwark. L'installer demande un geste que l'agent ne fait pas
 seul.
 
-## 8. Ce qui reste à trancher — et le premier point bloque un lot
+## 8. Tranché en cours de plan — les appréciations
 
-**Les appréciations.** Vous avez dit qu'elles sont « dispensables, telles
-qu'elles étaient implémentées ». Or le code de cpgesis leur donne deux rôles
-différents, et le second n'est pas dispensable :
+« Dispensables telles qu'elles étaient implémentées » ne voulait pas dire
+dispensables. Sadik, 20 sept. : **il y en a deux**, et cpgesis n'en portait
+qu'une.
 
-1. **l'appréciation d'un professeur dans sa matière** — c'est la sixième
-   colonne du bulletin, et la seule chose que le professeur y écrive ;
-2. **l'appréciation globale du conseil** — saisie en séance, sur le carrousel,
-   et reportée en bas du bulletin.
+Ce qui était dispensable, c'est donc la **forme** de cpgesis : une seule
+appréciation, par trimestre et par matière, dans une grille. Ce qui la
+remplace est au § 2, règle 11, et au lot 3.
 
-Les retirer toutes les deux laisserait un bulletin sans un mot de commentaire
-et un conseil qui ne consigne rien. **Laquelle est dispensable ?**
+**L'appréciation globale du conseil ne fait pas partie du compte.** Ce n'est
+pas un professeur qui l'écrit mais le conseil, en séance, et elle vit là où
+cpgesis la mettait — avec la décision de passage, pas avec les appréciations.
+
+Reste à dire, et c'est un point d'accès plus qu'un point de forme :
+**l'élève lit-il l'appréciation de son DS ?** Le métier le suggère — des
+conseils pédagogiques que personne ne lit ne servent à rien. Par défaut, elle
+suivra donc la note : visible quand le devoir est publié, invisible avant.
+Celle du bulletin, elle, ne se lit que sur le bulletin, que l'élève ne voit
+pas.
+
+## 9. Ce qui reste à trancher
 
 **Les quatre barèmes de concours.** cpgesis les a relevés sur les coefficients
 d'**admissibilité** de la session 2026 — l'écrit seul, puisque c'est ce qu'un

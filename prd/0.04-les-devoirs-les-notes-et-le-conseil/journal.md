@@ -37,3 +37,31 @@ Son en-tête affirme qu'un coefficient « entre au bulletin » ; il a été écr
 d'après un artefact d'architecture, pas d'après le métier, et cpgesis l'avait
 elle-même signalé comme contredit. Le coefficient appartient à la grille de
 concours.
+
+**Réponse (Sadik, 20 sept.) — les appréciations ne sont pas dispensables, il
+y en a deux, et cpgesis n'en portait qu'une.** « Dispensable telle qu'elle
+était implémentée » visait la **forme**, pas l'objet.
+
+1. **Appréciation de bulletin** — par trimestre et par matière, écrite par le
+   professeur de la matière sur la base des notes, **avant le conseil**. Écran
+   dédié : **liste de cartes**, une par élève, portant l'historique des notes
+   de DS, la moyenne et le rang (non modifiables) plus le champ de saisie.
+2. **Appréciation de devoir** — DS par DS, moins formelle, portant des
+   conseils pédagogiques destinés à l'élève. Écran en **grille** : nom, note,
+   rang dans le DS (non modifiables) plus le champ. Sadik autorise la carte si
+   elle simplifie.
+
+**Invariant commun, et c'est le pendant de la règle 1** : dans les deux cas un
+champ modifiable posé à côté de chiffres qui ne le sont pas. Le professeur ne
+corrige pas une note — il adresse une réclamation.
+
+**Conséquence sur le modèle** : deux objets distincts, pas une table à portée
+variable. L'un est clé sur (trimestre, matière, élève), l'autre sur (devoir,
+élève) ; lifecycles, audiences et écrans diffèrent.
+
+**Point d'accès nouveau** : l'appréciation de DS est écrite *pour l'élève*.
+Par défaut elle suivra la publication du devoir, comme la note. Celle du
+bulletin reste invisible à l'élève, qui ne voit pas le bulletin.
+
+**L'appréciation globale du conseil est hors de ce compte** : écrite par le
+conseil en séance, elle vit avec la décision de passage.
