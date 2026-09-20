@@ -182,7 +182,12 @@ export function Devoirs() {
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-auto px-4 py-4">
+      <div className="flex-1 min-h-0 overflow-auto px-4 py-4 space-y-4">
+        {/* **Ce qui attend un arbitrage passe devant.** Une demande en
+            souffrance bloque un élève qui conteste sa note ; l'enterrer dans
+            la liste reviendrait à ne pas la traiter. */}
+        <AArbitrer onTranche={charger} />
+
         {montres.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             {etat.devoirs.length === 0 ? t("devoirs_aucun") : t("filtre_sans_reponse")}
@@ -333,6 +338,9 @@ interface LigneDeNote {
   absent: boolean;
   /** Qui a corrigé cette copie — décidé à la saisie, ligne par ligne. */
   correcteurId: string | null;
+  /** `null` tant que rien n'est saisi : il n'y a alors rien à contester. */
+  noteId: string | null;
+  contestee: boolean;
 }
 
 interface FeuilleChargee {
@@ -347,6 +355,7 @@ interface FeuilleChargee {
    */
   correcteurs: Array<{ personneId: string; qui: string }>;
   peutSaisir: boolean;
+  peutRectifier: boolean;
 }
 
 /**
@@ -465,6 +474,12 @@ function Feuille({ devoirId, onSaisi }: { devoirId: string; onSaisi: () => void 
                 <span className="text-xs tabular-nums">
                   {l.absent ? t("absent") : (l.valeur ?? "—")}
                 </span>
+
+                {/* **Le professeur signale, il ne corrige pas** (règle 2).
+                    Le geste n'existe que sur une note qui existe. */}
+                {feuille.peutRectifier && l.noteId && (
+                  <Signalement ligne={l} onSignale={charger} />
+                )}
               </>
             )}
           </li>
@@ -542,5 +557,218 @@ function CaseDeNote({
         <span className="text-xs text-muted-foreground">{t("absent")}</span>
       </label>
     </span>
+  );
+}
+
+/**
+ * **Signaler une note qu'on croit fausse** (règle 2).
+ *
+ * Le professeur ne corrige pas : il dit ce qu'il croit juste, la scolarité
+ * tranche. Deux personnes qui corrigent la même note finissent par se
+ * contredire, et le conflit se règle entre humains, pas entre versions.
+ *
+ * Tant que rien n'est tranché, **la note affichée ne bouge pas** : c'est celle
+ * qui compte.
+ */
+function Signalement({ ligne, onSignale }: { ligne: LigneDeNote; onSignale: () => void }) {
+  const t = useTranslations("sis");
+  const [ouvert, setOuvert] = useState(false);
+  const [valeur, setValeur] = useState("");
+  const [motif, setMotif] = useState("");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [enCours, setEnCours] = useState(false);
+
+  if (ligne.contestee) {
+    return (
+      <span title={t("rectif_en_attente_aide")} className="text-xs text-muted-foreground">
+        {t("rectif_en_attente")}
+      </span>
+    );
+  }
+
+  if (!ouvert) {
+    return (
+      <button
+        onClick={() => setOuvert(true)}
+        title={t("rectif_signaler_aide")}
+        className="rounded-md border border-border px-2 py-0.5 text-xs hover:bg-muted"
+      >
+        {t("rectif_signaler")}
+      </button>
+    );
+  }
+
+  const envoyer = async () => {
+    setEnCours(true);
+    setErreur(null);
+
+    try {
+      const r = await apiFetch("/api/sis/rectifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ noteId: ligne.noteId, valeurProposee: valeur, motif }),
+      });
+
+      if (r.ok) {
+        setOuvert(false);
+        onSignale();
+        return;
+      }
+
+      const c = (await r.json().catch(() => ({}))) as { error?: string };
+      setErreur(c.error ?? "indisponible");
+    } catch {
+      setErreur("indisponible");
+    } finally {
+      setEnCours(false);
+    }
+  };
+
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <input
+        inputMode="decimal"
+        value={valeur}
+        autoFocus
+        title={t("rectif_valeur_aide")}
+        onChange={(e) => setValeur(e.target.value)}
+        className="w-16 rounded-md border border-border bg-background px-2 py-0.5 text-xs tabular-nums text-end"
+      />
+      <input
+        value={motif}
+        placeholder={t("rectif_motif")}
+        onChange={(e) => setMotif(e.target.value)}
+        className="w-40 rounded-md border border-border bg-background px-2 py-0.5 text-xs"
+      />
+      <button
+        onClick={envoyer}
+        disabled={enCours}
+        className="rounded-md bg-primary px-2 py-0.5 text-xs text-primary-foreground disabled:opacity-60"
+      >
+        {t("rectif_envoyer")}
+      </button>
+      <button onClick={() => setOuvert(false)} className="rounded-md px-2 py-0.5 text-xs hover:bg-muted">
+        {t("annuler")}
+      </button>
+      {erreur && <span className="text-xs text-destructive">{t(`erreur_${erreur}`)}</span>}
+    </span>
+  );
+}
+
+interface Demande {
+  id: string;
+  libelle: string;
+  jour: string;
+  matiere: string | null;
+  classe: string;
+  eleve: string;
+  actuelle: string | null;
+  actuelleAbsente: boolean;
+  proposee: string | null;
+  proposeeAbsente: boolean;
+  motif: string | null;
+  par: string;
+}
+
+/**
+ * **Les demandes de rectification qui attendent** (règle 2).
+ *
+ * La scolarité tranche : elle accepte — et la note prend la valeur demandée —
+ * ou elle refuse, et la note ne bouge pas. Dans les deux cas la demande reste
+ * en base : c'est la trace du désaccord.
+ *
+ * La section ne se rend pas quand il n'y a rien : une rubrique vide annoncerait
+ * un travail qui n'existe pas.
+ */
+function AArbitrer({ onTranche }: { onTranche: () => void }) {
+  const t = useTranslations("sis");
+  const [demandes, setDemandes] = useState<Demande[]>([]);
+  const [peutTrancher, setPeutTrancher] = useState(false);
+  const [enCours, setEnCours] = useState<string | null>(null);
+
+  const charger = useCallback(async () => {
+    try {
+      const r = await apiFetch("/api/sis/rectifications", { headers: getActiveAccountSlotHeaders() });
+      if (!r.ok) return;
+
+      const c = (await r.json()) as { rectifications: Demande[]; peutTrancher: boolean };
+      setDemandes(c.rectifications ?? []);
+      setPeutTrancher(c.peutTrancher);
+    } catch {
+      // Une section annexe qui échoue ne doit pas emporter l'écran.
+    }
+  }, []);
+
+  useEffect(() => {
+    charger();
+  }, [charger]);
+
+  const trancher = async (id: string, accepter: boolean) => {
+    setEnCours(id);
+
+    try {
+      const r = await apiFetch(`/api/sis/rectifications/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ accepter }),
+      });
+
+      if (r.ok) {
+        await charger();
+        onTranche();
+      }
+    } finally {
+      setEnCours(null);
+    }
+  };
+
+  if (demandes.length === 0) return null;
+
+  const dit = (valeur: string | null, absente: boolean) => (absente ? t("absent") : (valeur ?? "—"));
+
+  return (
+    <section className="space-y-2">
+      <h3 className="text-sm font-semibold">{t("rectif_a_arbitrer")}</h3>
+
+      <ul className="space-y-1">
+        {demandes.map((d) => (
+          <li
+            key={d.id}
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-border px-3 py-2 text-sm"
+          >
+            <span className="font-medium">{d.eleve}</span>
+            <span className="text-xs text-muted-foreground">{d.classe}</span>
+            <span className="text-xs text-muted-foreground">{d.matiere ?? d.libelle}</span>
+            <span className="text-xs text-muted-foreground tabular-nums">{d.jour}</span>
+
+            <span className="tabular-nums">
+              {dit(d.actuelle, d.actuelleAbsente)} → {dit(d.proposee, d.proposeeAbsente)}
+            </span>
+
+            {d.motif && <span className="text-xs text-muted-foreground">{d.motif}</span>}
+            <span className="text-xs text-muted-foreground">{d.par}</span>
+
+            {peutTrancher && (
+              <span className="ms-auto inline-flex gap-2">
+                <button
+                  onClick={() => trancher(d.id, true)}
+                  disabled={enCours === d.id}
+                  className="rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground disabled:opacity-60"
+                >
+                  {t("rectif_accepter")}
+                </button>
+                <button
+                  onClick={() => trancher(d.id, false)}
+                  disabled={enCours === d.id}
+                  className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-60"
+                >
+                  {t("rectif_refuser")}
+                </button>
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

@@ -6,7 +6,12 @@ import {
   etendueDuLien,
   etendueLaPlusLarge
 } from '@/lib/sis/liens';
-import { etendueSurLaClasse, liensDesCharges, type Portee } from '@/lib/sis/portee';
+import {
+  etendueSurLaClasse,
+  etendueSurLesNotes,
+  liensDesCharges,
+  type Portee
+} from '@/lib/sis/portee';
 
 // Le tableau des liens est le jumeau du tableau des droits : celui-là dit ce
 // qu'un rôle peut faire, celui-ci sur qui il le fait. Tout l'intérêt est qu'il
@@ -181,5 +186,55 @@ describe('la clause fait naître un lien, elle n’en élargit pas un', () => {
   it('une inscription n’a pas de prise de charge — on ne reprend pas une scolarité', () => {
     const liens = liensDesCharges([], ['mp2', 'mp2']);
     expect(liens).toEqual([{ classeId: 'mp2', nature: 'etudie', depuis: null }]);
+  });
+});
+
+describe('un remplaçant ne voit pas d’office ce qui précède son arrivée', () => {
+  const tableau = tableauPose();
+
+  /** Arrivé le 12 janvier, sans clause. */
+  const remplacant = (anterieures: boolean): Portee => ({
+    personneId: 'p9',
+    toutes: false,
+    enseigne: true,
+    classes: [{ id: 'mp1', nom: 'MP1' }],
+    liens: liensDesCharges([{ id: 'mp1', depuis: '2027-01-12', anterieures }], [])
+  });
+
+  it('il voit les devoirs qui suivent sa prise de charge', () => {
+    expect(etendueSurLesNotes(tableau, remplacant(false), 'mp1', '2027-01-12')).toBe('classe');
+    expect(etendueSurLesNotes(tableau, remplacant(false), 'mp1', '2027-03-06')).toBe('classe');
+  });
+
+  // C'est tout ce que la frontière protège : sans elle, l'accès suivrait le
+  // transfert rétroactivement.
+  it('il ne voit pas ceux d’avant', () => {
+    expect(etendueSurLesNotes(tableau, remplacant(false), 'mp1', '2026-09-12')).toBeNull();
+    expect(etendueSurLesNotes(tableau, remplacant(false), 'mp1', '2027-01-11')).toBeNull();
+  });
+
+  it('la clause fait sauter la frontière, et c’est son seul effet', () => {
+    expect(etendueSurLesNotes(tableau, remplacant(true), 'mp1', '2026-09-12')).toBe('classe');
+  });
+
+  it('qui tient le temps voit tout, quelle que soit la date', () => {
+    const scolarite: Portee = { personneId: 'p1', toutes: true, enseigne: false, classes: [], liens: [] };
+    expect(etendueSurLesNotes(tableau, scolarite, 'mp1', '2026-09-12')).toBe('classe');
+  });
+
+  it('un élève voit les siennes, sans frontière de date', () => {
+    const eleve: Portee = {
+      personneId: 'e1',
+      toutes: false,
+      enseigne: false,
+      classes: [{ id: 'mp1', nom: 'MP1' }],
+      liens: liensDesCharges([], ['mp1'])
+    };
+
+    expect(etendueSurLesNotes(tableau, eleve, 'mp1', '2026-09-12')).toBe('soi');
+  });
+
+  it('une classe qu’on ne tient pas n’ouvre rien, même après la date', () => {
+    expect(etendueSurLesNotes(tableau, remplacant(true), 'mp2', '2027-03-06')).toBeNull();
   });
 });

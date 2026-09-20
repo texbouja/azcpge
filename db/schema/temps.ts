@@ -312,3 +312,44 @@ export const notes = pgTable(
     index('notes_correcteur').on(table.correcteurId)
   ]
 );
+
+/**
+ * **Le professeur signale, la scolarité tranche** (règle 2).
+ *
+ * Il ne perd pas la vue, il perd la plume : la saisie revient à la scolarité
+ * (règle 1), et qui voit une note fausse la **signale** plutôt que de la
+ * corriger. Deux personnes qui corrigent la même note finissent par se
+ * contredire, et le conflit se règle entre humains, pas entre versions.
+ *
+ * **Une demande, pas une version.** La note reste celle qui est saisie tant
+ * que la demande n'est pas acceptée : garder deux valeurs obligerait tout ce
+ * qui lit une note — moyenne, rang, bulletin — à choisir laquelle compte.
+ *
+ * Tranchée, la demande **ne disparaît pas** : c'est la trace du désaccord.
+ */
+export const rectifications = pgTable(
+  'rectifications',
+  {
+    id: text('id').primaryKey(),
+    noteId: text('note_id')
+      .notNull()
+      .references(() => notes.id, { onDelete: 'cascade' }),
+    demandeePar: text('demandee_par')
+      .notNull()
+      .references(() => personnes.id),
+    demandeeLe: instant('demandee_le')
+      .notNull()
+      .default(sql`now()`),
+    /** Ce que le professeur croit juste — sans quoi l'écrit ne sert à rien. */
+    valeurProposee: numeric('valeur_proposee', { precision: 6, scale: 2 }),
+    absentPropose: boolean('absent_propose').notNull().default(false),
+    motif: text('motif'),
+    /** `demandee` | `acceptee` | `refusee`. */
+    etat: text('etat').notNull().default('demandee'),
+    trancheePar: text('tranchee_par').references(() => personnes.id),
+    trancheeLe: instant('tranchee_le')
+  },
+  (table) => [
+    index('rectifications_note').on(table.noteId)
+  ]
+);

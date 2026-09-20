@@ -834,3 +834,44 @@ staff. *Non tranché* (Sadik, 20 sept.) — à ne pas déduire en attendant.
 n'a pas à savoir ce qui l'attend. Reste « qui a corrigé cette copie », qui se
 lit sur la ligne. Le filtre en en-tête n'est donc pas posé tant que son usage
 n'est pas nommé.
+
+## 20 sept. 2026 — le remplaçant et la rectification (lot 3, suite)
+
+**L'accès borné du remplaçant (règle 23) est branché.** `etendueSurLesNotes`
+ajoute la frontière de date à `etendueSurLaClasse` : un `enseigne` ne montre
+que les devoirs postérieurs à sa prise de charge, `enseigne_anterieur` fait
+sauter la borne. Sans elle, l'accès suivait le transfert **rétroactivement** —
+la classe devient sienne, donc son passé aussi. Branché sur les trois routes
+qui montrent des notes. Six cas éprouvés.
+
+**Décision — `rectifications.demandee_par` est obligatoire, là où
+`notes.saisie_par` ne l'est pas.** Ce n'est pas une incohérence : une note
+saisie sans fiche reste imputable (la trace porte l'adresse) ; une **demande**
+sans auteur est une demande à laquelle la scolarité ne peut pas répondre. Une
+négociation a deux parties.
+
+**Décision — une demande, pas une version.** La note ne bouge que sur
+acceptation. Garder deux valeurs obligerait tout ce qui lit une note —
+moyenne, rang, bulletin — à choisir laquelle compte. Une demande tranchée ne
+disparaît pas : c'est la trace du désaccord. Index unique partiel : **une
+seule demande en attente par note**, sinon l'arbitrage est ambigu.
+
+**Contradiction trouvée en recette — le refus avant la forme.** `sans_fiche`
+tombait avant les contrôles de forme, si bien qu'une demande vide recevait le
+mauvais refus. Une demande mal formée se refuse sur sa forme, quel que soit
+l'expéditeur. Réordonné.
+
+**Contradiction trouvée en recette — `11` ≠ `11.00`.** La détection « rien à
+rectifier » comparait les notes comme des **chaînes** ; PostgreSQL rend
+`11.00` là où l'on tape `11`, donc elle ne se déclenchait jamais et une
+demande qui ne demandait rien serait allée jusqu'à l'arbitrage. Comparaison
+numérique. **Ni le typecheck ni les épreuves unitaires ne pouvaient la voir** :
+il fallait une vraie base.
+
+**Recette en ligne** — demande déposée au nom d'un professeur de maths de MP
+(l'API la refuse à `sisadmin`, et c'est voulu), lue dans « À arbitrer » avec
+ses deux valeurs, son motif et son auteur ; acceptée → la note passe de 11 à
+14 ; `deja_tranchee` au second passage ; `verdict_manquant` sans verdict ;
+`valeur_invalide`, `rien_a_rectifier`, `introuvable` vérifiés. **Non couvert
+faute de compte** : le dépôt par l'écran d'un vrai professeur. Jetables
+détruits — 0 note, 0 rectification.

@@ -26,9 +26,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { classes, devoirs, inscriptions, matieres, notes, periodes, personnes } from '@/db/schema';
+import {
+  classes,
+  devoirs,
+  inscriptions,
+  matieres,
+  notes,
+  periodes,
+  personnes,
+  rectifications
+} from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
-import { etendueSurLaClasse, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
+import { etendueSurLesNotes, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { liensDeLEcran } from '@/lib/sis/liens';
 import { classesDeLaPeriode, correcteursPossibles } from '@/lib/sis/devoir-en-base';
 import { nomAffiche } from '@/lib/sis/noms';
@@ -71,13 +80,18 @@ async function laRegarde(
   base: ReturnType<typeof baseSis>,
   adresse: string,
   tient: boolean,
-  classeIds: string[]
+  epreuve: { classeIds: string[]; jour: string }
 ) {
   const portee = await porteeDeLaPersonne(base, adresse, tient);
   if (portee.toutes) return true;
 
   const tableau = await liensDeLEcran(base, 'notes');
-  return classeIds.some((c) => etendueSurLaClasse(tableau, portee, c, 'notes', 'consulter') === 'classe');
+
+  // La date compte : un professeur arrivé en janvier n'ouvre pas la feuille
+  // d'un DS de septembre, sauf clause (règle 23).
+  return epreuve.classeIds.some(
+    (c) => etendueSurLesNotes(tableau, portee, c, epreuve.jour) === 'classe'
+  );
 }
 
 export async function GET(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
@@ -92,7 +106,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
     const epreuve = await lEpreuve(base, id);
     if (!epreuve) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
-    if (!(await laRegarde(base, garde.adresse, tientLeTemps(garde), epreuve.classeIds))) {
+    if (!(await laRegarde(base, garde.adresse, tientLeTemps(garde), epreuve))) {
       return NextResponse.json({ error: 'introuvable' }, { status: 404 });
     }
 
@@ -118,6 +132,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
       (
         await base
           .select({
+            id: notes.id,
             personneId: notes.personneId,
             valeur: notes.valeur,
             absent: notes.absent,
@@ -141,6 +156,21 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
         })
       : [];
 
+    /**
+     * **Ce qui attend un arbitrage.** Une note contestée se signale sur sa
+     * ligne : renvoyer le professeur ailleurs pour voir où en est sa demande
+     * lui ferait tenir deux écrans pour une seule question.
+     */
+    const contestees = new Set(
+      (
+        await base
+          .select({ noteId: rectifications.noteId })
+          .from(rectifications)
+          .innerJoin(notes, eq(notes.id, rectifications.noteId))
+          .where(and(eq(notes.devoirId, id), eq(rectifications.etat, 'demandee')))
+      ).map((r) => r.noteId)
+    );
+
     const lignes = eleves.map((e) => {
       const note = posees.get(e.personneId);
 
@@ -152,7 +182,10 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
         /** `null` : pas encore corrigé. Ce n'est pas la même chose qu'absent. */
         valeur: note?.valeur ?? null,
         absent: note?.absent ?? false,
-        correcteurId: note?.correcteurId ?? null
+        correcteurId: note?.correcteurId ?? null,
+        /** `null` tant que rien n'est saisi : il n'y a alors rien à contester. */
+        noteId: note?.id ?? null,
+        contestee: note ? contestees.has(note.id) : false
       };
     });
 
@@ -175,7 +208,8 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
         personneId: c.personneId,
         qui: nomAffiche(c.prenom, c.nom)
       })),
-      peutSaisir: garde.peut('notes', 'saisir')
+      peutSaisir: garde.peut('notes', 'saisir'),
+      peutRectifier: garde.peut('notes', 'rectifier')
     });
   } catch (error) {
     logger.error('SIS : la feuille du devoir ne s’est pas lue', {
@@ -208,7 +242,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
     const epreuve = await lEpreuve(base, id);
     if (!epreuve) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
-    if (!(await laRegarde(base, garde.adresse, tientLeTemps(garde), epreuve.classeIds))) {
+    if (!(await laRegarde(base, garde.adresse, tientLeTemps(garde), epreuve))) {
       return NextResponse.json({ error: 'introuvable' }, { status: 404 });
     }
 

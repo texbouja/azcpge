@@ -236,3 +236,42 @@ export function liensDesCharges(charges: Charge[], inscrites: string[]): Portee[
     ...[...new Set(inscrites)].map((id) => ({ classeId: id, nature: 'etudie' as const, depuis: null }))
   ];
 }
+
+/**
+ * **Ce qu'une personne voit des notes d'une classe, à une date donnée.**
+ *
+ * C'est `etendueSurLaClasse` avec la frontière que la règle 23 réclame : qui
+ * reprend une classe en cours d'année **ne voit pas d'office** ce qui précède
+ * son arrivée.
+ *
+ * Sans elle, l'accès suivrait le transfert *rétroactivement* — un professeur
+ * arrivé en janvier lirait les notes de septembre parce que la classe est
+ * devenue la sienne. Ce serait donner sans qu'on le demande, exactement le
+ * défaut que la règle 21 reproche à la déduction.
+ *
+ * `enseigne_anterieur` fait sauter la frontière, et c'est son seul effet : la
+ * direction l'a voulu, au moment où elle a posé l'affectation.
+ */
+export function etendueSurLesNotes(
+  tableau: TableauDesLiens,
+  portee: Portee,
+  classeId: string,
+  /** Le jour du devoir, mural. */
+  jour: string
+): Etendue | null {
+  if (portee.toutes) return 'classe';
+
+  const natures = portee.liens
+    .filter((l) => {
+      if (l.classeId !== classeId) return false;
+      // Un enseignement ne montre que ce qui suit sa prise de charge ; la
+      // clause, elle, ne connaît pas de borne — c'est ce qu'elle ouvre.
+      if (l.nature === 'enseigne') return !l.depuis || l.depuis <= jour;
+      return true;
+    })
+    .map((l) => l.nature);
+
+  if (natures.length === 0) return null;
+
+  return etendueLaPlusLarge(tableau, natures, 'notes', 'consulter');
+}

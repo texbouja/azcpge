@@ -17,7 +17,7 @@ import { devoirs, periodes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { faceJugeeLisible } from '@/lib/sis/devoir-corps';
 import { jugerLeDevoir } from '@/lib/sis/devoir-en-base';
-import { etendueSurLaClasse, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
+import { etendueSurLesNotes, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { liensDeLEcran } from '@/lib/sis/liens';
 import { classesDeLaPeriode } from '@/lib/sis/devoir-en-base';
 import { tracer } from '@/lib/sis/trace';
@@ -39,6 +39,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
         id: devoirs.id,
         periodeId: devoirs.periodeId,
         libelle: periodes.libelle,
+        jour: periodes.debutLe,
         bareme: devoirs.bareme,
         coefficient: devoirs.coefficient
       })
@@ -61,7 +62,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       const tableau = await liensDeLEcran(base, 'notes');
       const cibles = await classesDeLaPeriode(base, devoir.periodeId);
       const sienne = cibles.some(
-        (c) => etendueSurLaClasse(tableau, portee, c, 'notes', 'consulter') === 'classe'
+        (c) => etendueSurLesNotes(tableau, portee, c, devoir.jour) === 'classe'
       );
 
       if (!sienne) return NextResponse.json({ error: 'introuvable' }, { status: 404 });

@@ -28,7 +28,12 @@ import {
 } from '@/db/schema';
 import { sql } from 'drizzle-orm';
 import { exigerEcran } from '@/lib/sis/garde';
-import { etendueSurLaClasse, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
+import {
+  etendueSurLaClasse,
+  etendueSurLesNotes,
+  porteeDeLaPersonne,
+  tientLeTemps
+} from '@/lib/sis/portee';
 import { liensDeLEcran } from '@/lib/sis/liens';
 import { trimestreDuJour } from '@/lib/sis/devoir';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
@@ -49,15 +54,19 @@ export async function GET(request: NextRequest) {
     const portee = await porteeDeLaPersonne(base, verdict.garde.adresse, tientLeTemps(verdict.garde));
     const tableau = await liensDeLEcran(base, 'notes');
 
-    // Les classes que cette personne regarde sur **cet** écran — pas celles
-    // que sa portée lui donne en général.
-    const siennes = portee.toutes
-      ? null
-      : portee.classes
-          .filter((c) => etendueSurLaClasse(tableau, portee, c.id, 'notes', 'consulter') !== null)
-          .map((c) => c.id);
+    /**
+     * **Ce que la personne regarde sur cet écran**, et non ce que sa portée
+     * lui donne en général. La date entre dans la réponse : un professeur
+     * arrivé en janvier ne voit pas les devoirs de septembre, sauf si la
+     * direction a posé la clause (règle 23).
+     */
+    const regarde = (classeId: string, jour: string) =>
+      portee.toutes || etendueSurLesNotes(tableau, portee, classeId, jour) !== null;
 
-    if (siennes && siennes.length === 0) {
+    if (
+      !portee.toutes &&
+      portee.classes.every((c) => etendueSurLaClasse(tableau, portee, c.id, 'notes', 'consulter') === null)
+    ) {
       return NextResponse.json({ devoirs: [], sansPortee: true });
     }
 
@@ -149,8 +158,8 @@ export async function GET(request: NextRequest) {
         };
       })
       // **Hors portée, on ne montre pas.** Un devoir dont aucune classe ne
-      // regarde la personne n'a pas à figurer dans sa liste.
-      .filter((d) => !siennes || d.classeIds.some((c) => siennes.includes(c)));
+      // regarde la personne — à sa date — n'a pas à figurer dans sa liste.
+      .filter((d) => d.classeIds.some((c) => regarde(c, d.jour)));
 
     return NextResponse.json({
       annee,
