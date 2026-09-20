@@ -53,3 +53,28 @@ nommée, sauvegarde), pas une préférence d'écran.
 demande cinq points dans `settings-app.tsx` et `lib/settings-search.ts` : le
 type, les chemins de recherche, les mots-clés, l'icône, la liste d'onglets et
 le rendu. Repéré pour les prochains onglets maison.
+
+## 20 sept. 2026 — la recette, et ce qu'elle a trouvé
+
+**Contradiction — la base gardait les présents.** Le plan avait tranché que
+seule l'absence porte une information ; la table les acceptait encore, et
+cinquante-huit lignes `present` venues de la reprise y dormaient. Relevé par
+Sadik. Migration `0021` : les lignes partent, et la contrainte devient
+`presence = 'absent'` — ce que le plan disait, la base le tient maintenant.
+Les deux séances concernées gardent leur `appel_le` : l'appel a eu lieu, et
+personne n'y manquait.
+
+**Contradiction — l'écran calculait le jour dans le navigateur.** Le champ de
+date d'une justification se remplissait de `new Date().toISOString()`. Ce
+n'est pas le fuseau de la machine, mais ce n'est pas non plus le jour du
+centre : à Casablanca les deux coïncident tant que le Maroc est à GMT, et
+divergent quatre heures par jour le reste de l'année. La route connaissait
+déjà `jourDuCentre` ; elle le dit maintenant à l'écran, qui ne le recalcule
+plus. Un emprunt de fuseau qui tombe juste la moitié de l'année est du même
+genre que la règle qui marche soixante-sept fois sur soixante-huit.
+
+**Chemin écarté — vérifier les vues professeur et élève.** Aucun mot de passe
+de professeur ni d'élève n'existe ; la recette s'est faite au nom du staff.
+Les trois lectures d'une même charge utile (pile, récapitulatif, mes
+absences) sont éprouvées par les tests, pas par l'écran. Ce qui reste à voir
+sur un vrai compte est noté au lot 5.
