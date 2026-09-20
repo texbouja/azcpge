@@ -33,7 +33,8 @@ etat.portee = {
   personneId: 'p1',
   toutes: false,
   enseigne: false,
-  classes: [{ id: 'mpsi1', nom: 'MPSI1' }]
+  classes: [{ id: 'mpsi1', nom: 'MPSI1' }],
+  liens: [{ classeId: 'mpsi1', nature: 'etudie' }]
 };
 
 vi.mock('@/lib/sis/garde', () => ({
@@ -84,7 +85,8 @@ describe('la portée de l’emploi du temps', () => {
       personneId: 'p1',
       toutes: false,
       enseigne: false,
-      classes: [{ id: 'mpsi1', nom: 'MPSI1' }]
+      classes: [{ id: 'mpsi1', nom: 'MPSI1' }],
+      liens: [{ classeId: 'mpsi1', nature: 'etudie' }]
     };
   });
 
@@ -105,7 +107,7 @@ describe('la portée de l’emploi du temps', () => {
 
   it('qui tient le temps passe sur toutes les classes', async () => {
     etat.ecrit = true;
-    etat.portee = { personneId: 'p9', toutes: true, enseigne: false, classes: [] };
+    etat.portee = { personneId: 'p9', toutes: true, enseigne: false, classes: [], liens: [] };
 
     const r = await GET(requete({ ...FENETRE, classe: 'mpsi2' }));
 
@@ -130,6 +132,10 @@ describe('la portée de l’emploi du temps', () => {
       classes: [
         { id: 'mp1', nom: 'MP1' },
         { id: 'mp2', nom: 'MP2' }
+      ],
+      liens: [
+        { classeId: 'mp1', nature: 'enseigne' },
+        { classeId: 'mp2', nature: 'enseigne' }
       ]
     };
 
@@ -141,7 +147,7 @@ describe('la portée de l’emploi du temps', () => {
 
   it('sans fiche, « mes séances » le dit au lieu de rendre une grille vide', async () => {
     etat.ecrit = true;
-    etat.portee = { personneId: null, toutes: true, enseigne: false, classes: [] };
+    etat.portee = { personneId: null, toutes: true, enseigne: false, classes: [], liens: [] };
 
     const r = await GET(requete({ ...FENETRE, prof: 'moi' }));
     const corps = (await r.json()) as { aUneFiche?: boolean };

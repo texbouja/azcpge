@@ -11,11 +11,12 @@
  * peut ; la route le vérifie quand même, parce qu'un écran ne garde rien.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, asc, desc, eq, gte, inArray, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lte, or } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { affectations, classes, matieres, periodes, personnes, presences, seances } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
-import { porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
+import { etendueSurLaClasse, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
+import { liensDeLEcran } from '@/lib/sis/liens';
 import { lireLaConfiguration, ConfigurationIncomplete } from '@/lib/sis/configuration';
 import { jourDuCentre } from '@/lib/sis/horloge';
 import {
@@ -62,13 +63,31 @@ export async function GET(request: NextRequest) {
     const justifie = verdict.garde.peut('absences', 'justifier');
     const appelle = verdict.garde.peut('absences', 'appeler');
 
-    // **L'élève ne voit que les siennes.** Sa portée lui donne sa classe — ce
-    // qui suffit pour l'emploi du temps et ne suffit pas ici : l'absence d'un
-    // camarade ne le regarde pas.
-    const siennes = !justifie && !appelle ? portee.personneId : null;
-    const sesClasses = portee.classes.map((c) => c.id);
+    /**
+     * **Jusqu'où chaque classe s'ouvre, classe par classe.**
+     *
+     * C'était une déduction du rôle — « ni justifier ni appeler, donc c'est un
+     * élève, donc les siennes ». Elle tenait, mais elle ne se lisait nulle
+     * part, et elle se serait trompée sur un professeur dont l'enfant étudie
+     * dans une classe voisine. La réponse vient maintenant du tableau des
+     * liens (règle 21) : le lien dit ce qu'il ouvre.
+     */
+    const tableau = await liensDeLEcran(base, 'absences');
+    const entieres: string[] = [];
+    const deSoi: string[] = [];
 
-    if (!portee.toutes && sesClasses.length === 0 && !siennes) {
+    for (const c of portee.classes) {
+      const etendue = etendueSurLaClasse(tableau, portee, c.id, 'absences', 'consulter');
+      if (etendue === 'classe') entieres.push(c.id);
+      else if (etendue === 'soi') deSoi.push(c.id);
+    }
+
+    // L'élève voit son année entière ; qui voit une classe s'en tient à la
+    // période choisie. La distinction porte sur la personne, pas sur la
+    // classe : nul n'a les deux à la fois.
+    const siennes = entieres.length === 0 && deSoi.length > 0 ? portee.personneId : null;
+
+    if (!portee.toutes && entieres.length === 0 && deSoi.length === 0) {
       return NextResponse.json({ absences: [], recapitulatif: [], sansPortee: true });
     }
 
@@ -124,7 +143,20 @@ export async function GET(request: NextRequest) {
           siennes ? eq(presences.personneId, siennes) : undefined,
           siennes ? undefined : gte(seances.debut, `${bornes.du} 00:00:00`),
           siennes ? undefined : lte(seances.debut, `${bornes.au} 23:59:59`),
-          portee.toutes ? undefined : inArray(seances.classeId, sesClasses)
+          // Chaque classe s'ouvre à sa propre largeur : entière, ou la seule
+          // personne. Un `inArray` unique sur toutes les classes de la portée
+          // rendrait à l'élève les absences de ses camarades.
+          portee.toutes
+            ? undefined
+            : or(
+                entieres.length ? inArray(seances.classeId, entieres) : undefined,
+                deSoi.length && portee.personneId
+                  ? and(
+                      inArray(seances.classeId, deSoi),
+                      eq(presences.personneId, portee.personneId)
+                    )
+                  : undefined
+              )
         )
       )
       .orderBy(desc(seances.debut), asc(personnes.nom));

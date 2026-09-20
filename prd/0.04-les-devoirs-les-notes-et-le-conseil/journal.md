@@ -474,3 +474,33 @@ s'enseigne —, et les deux seuils s'entendent en pourcentage de cette somme.
 en exécution » : le relevé des barèmes (lot 6) et le choix de l'outil de
 composition du document (lot 9), qui n'a jamais été éprouvé sur cette machine
 et dont l'installation demande un geste `root`.
+
+## 20 sept. 2026 — le tableau des liens, tel qu'il s'est posé (lot 2)
+
+**Décision — le second axe est l'étendue, pas un second `acces`.** La règle 21
+demande le jumeau de `rbac_ecrans` : *quel lien, quel écran, quelle action*.
+Restait à dire ce que porte la colonne de droite. Lui donner `acces`
+(`lecture`/`ecriture`) aurait recopié ce que `rbac_ecrans` dit déjà, et il
+aurait fallu, le jour où les deux divergent, décider laquelle ment. La colonne
+porte donc **`etendue`** — `classe` ou `soi` : les deux tables se rencontrent,
+l'une dit ce qu'on peut faire, l'autre sur qui.
+
+**Contradiction — la portée était d'un seul bloc, comme la règle l'annonçait.**
+La route des absences déduisait l'étendue du rôle : « ni justifier ni appeler,
+donc c'est un élève, donc les siennes ». Cela tenait, et cela se serait trompé
+sur un professeur dont l'enfant étudie dans une classe voisine — il aurait vu
+les absences de toute la classe de son enfant. `Portee` porte maintenant la
+**nature du lien classe par classe**, et l'étendue se calcule par classe, pas
+par personne. C'est exactement le défaut que la règle 21 nommait ; il existait.
+
+**Chemin écarté — refondre `Portee` en une liste de classes portant leur
+lien.** C'eût été plus net, mais `Portee.classes` est lu par cinq routes et
+trois épreuves ; la forme y aurait changé partout pour un lot qui n'en avait
+pas besoin. `liens` est donc posé **à côté** de `classes`, et les deux se
+lisent ensemble par `etendueSurLaClasse`.
+
+**Contradiction — la base du SIS ne publie aucun port.** `scripts/migrer-sis.
+mjs` ne peut donc pas la joindre par `127.0.0.1`, et rien dans le dépôt ne
+disait par où passer. Elle se joint par l'IP du conteneur sur son réseau
+(`sis_default`), ce qui laisse au script officiel sa sauvegarde et sa tenue de
+`_migrations` — plutôt qu'un `psql` à la main qui les contourne toutes deux.

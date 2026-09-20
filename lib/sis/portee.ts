@@ -2,6 +2,12 @@ import { asc, eq, inArray } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
 import { affectations, classes, inscriptions, personnes } from '@/db/schema';
+import {
+  type Etendue,
+  type NatureDeLien,
+  type TableauDesLiens,
+  etendueLaPlusLarge
+} from '@/lib/sis/liens';
 
 /** La base SIS, telle que `baseSis()` la rend. */
 type Base = PostgresJsDatabase<typeof schema>;
@@ -28,6 +34,11 @@ type Base = PostgresJsDatabase<typeof schema>;
  * **La portée ne se demande jamais à l'écran.** Une route qui accepterait un
  * identifiant de classe sur parole laisserait n'importe quel élève lire
  * l'emploi du temps d'à côté avec une requête à la main.
+ *
+ * **Ce que la portée ne dit pas, c'est ce qu'un lien ouvre.** Elle établit qui
+ * tient quelle classe, et par quel lien ; la table `rbac_liens` dit ce que ce
+ * lien donne à voir, écran par écran (chantier 0.04, règle 21). Les deux se
+ * lisent ensemble par `etendueSurLaClasse`.
  */
 export interface Portee {
   /** La fiche de la personne, quand elle en a une. */
@@ -38,6 +49,15 @@ export interface Portee {
   enseigne: boolean;
   /** Les classes qu'elle regarde, dans l'ordre où le centre les nomme. */
   classes: Array<{ id: string; nom: string }>;
+  /**
+   * **Par quel lien elle tient chacune** — une même classe peut en donner
+   * plusieurs, et c'est le plus large qui vaut.
+   *
+   * Sans ce détail, la portée ne saurait répondre qu'à la personne : un
+   * professeur dont l'enfant étudie dans une classe voisine y gagnerait ce que
+   * son enseignement lui donne ailleurs.
+   */
+  liens: Array<{ classeId: string; nature: NatureDeLien }>;
 }
 
 /**
@@ -64,13 +84,15 @@ export async function porteeDeLaPersonne(
       .from(classes)
       .orderBy(asc(classes.nom));
 
-    return { personneId: fiche?.id ?? null, toutes: true, enseigne: false, classes: toutes };
+    // Qui tient le temps ne tient pas les classes par un lien mais par sa
+    // charge : `rbac_liens` n'a rien à en dire, et n'est pas consultée.
+    return { personneId: fiche?.id ?? null, toutes: true, enseigne: false, classes: toutes, liens: [] };
   }
 
   if (!fiche) {
     // Ni fiche ni pouvoir sur le temps : rien ne le regarde. Le dire ainsi
     // vaut mieux que de tout rendre par défaut.
-    return { personneId: null, toutes: false, enseigne: false, classes: [] };
+    return { personneId: null, toutes: false, enseigne: false, classes: [], liens: [] };
   }
 
   const enseignees = await base
@@ -83,6 +105,11 @@ export async function porteeDeLaPersonne(
     .from(inscriptions)
     .where(eq(inscriptions.personneId, fiche.id));
 
+  const liens: Portee['liens'] = [
+    ...enseignees.map((l) => ({ classeId: l.id, nature: 'enseigne' as const })),
+    ...suivies.map((l) => ({ classeId: l.id, nature: 'etudie' as const }))
+  ];
+
   const ids = [...new Set([...enseignees, ...suivies].map((l) => l.id))];
 
   const siennes = ids.length
@@ -93,7 +120,13 @@ export async function porteeDeLaPersonne(
         .orderBy(asc(classes.nom))
     : [];
 
-  return { personneId: fiche.id, toutes: false, enseigne: enseignees.length > 0, classes: siennes };
+  return {
+    personneId: fiche.id,
+    toutes: false,
+    enseigne: enseignees.length > 0,
+    classes: siennes,
+    liens
+  };
 }
 
 /**
@@ -118,4 +151,33 @@ export function tientLeTemps(garde: { ecrit: (ecran: string) => boolean }): bool
  */
 export function dansLaPortee(portee: Portee, classeId: string): boolean {
   return portee.toutes || portee.classes.some((c) => c.id === classeId);
+}
+
+/**
+ * **Jusqu'où une personne voit dans une classe donnée, sur un écran donné.**
+ *
+ * C'est ici que les deux tableaux se rencontrent : la portée dit *par quel
+ * lien*, `rbac_liens` dit *ce que ce lien ouvre*.
+ *
+ * - `'classe'` — toute la classe est visible ;
+ * - `'soi'` — la personne seulement ;
+ * - `null` — **rien**, et c'est un refus, pas un résultat vide.
+ *
+ * Qui tient le temps voit la classe entière sans qu'aucun lien l'y autorise :
+ * sa charge n'est pas un lien, et c'est pour cela qu'elle n'est pas dans le
+ * tableau.
+ */
+export function etendueSurLaClasse(
+  tableau: TableauDesLiens,
+  portee: Portee,
+  classeId: string,
+  ecran: string,
+  action: string
+): Etendue | null {
+  if (portee.toutes) return 'classe';
+
+  const natures = portee.liens.filter((l) => l.classeId === classeId).map((l) => l.nature);
+  if (natures.length === 0) return null;
+
+  return etendueLaPlusLarge(tableau, natures, ecran, action);
 }

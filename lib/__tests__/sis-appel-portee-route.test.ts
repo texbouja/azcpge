@@ -75,7 +75,8 @@ describe('la feuille d’appel se borne aux classes du professeur', () => {
       personneId: 'p1',
       toutes: false,
       enseigne: true,
-      classes: [{ id: 'mpsi1', nom: 'MPSI1' }]
+      classes: [{ id: 'mpsi1', nom: 'MPSI1' }],
+      liens: [{ classeId: 'mpsi1', nature: 'enseigne' }]
     };
     etat.seance = { id: 's1', classeId: 'mpsi2', groupeId: null, annee: '2026-2027' };
   });
@@ -117,7 +118,7 @@ describe('la feuille d’appel se borne aux classes du professeur', () => {
 
   it('qui tient le temps ouvre toutes les feuilles', async () => {
     etat.ecrit = { appel: true, edt: true, agenda: true };
-    etat.portee = { personneId: 'p9', toutes: true, enseigne: false, classes: [] };
+    etat.portee = { personneId: 'p9', toutes: true, enseigne: false, classes: [], liens: [] };
 
     const r = await GET(requete, contexte);
 

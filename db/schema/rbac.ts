@@ -27,3 +27,38 @@ export const rbacEcrans = pgTable(
   },
   (table) => [primaryKey({ columns: [table.role, table.ecran, table.action] })]
 );
+
+/**
+ * **Le jumeau du tableau des droits : *quel lien, quel écran, quelle action*.**
+ *
+ * `rbacEcrans` dit ce qu'un rôle a le droit de **faire** ; celle-ci dit **sur
+ * qui** il le fait. Les deux se rencontrent, elles ne se répètent pas : une
+ * seconde colonne `acces` ici laisserait les deux tables se contredire, et il
+ * faudrait alors décider laquelle ment.
+ *
+ * Ce sont les **natures de lien** qui s'y déclarent, jamais les classes — une
+ * classe nouvelle est prise en charge sans qu'on y touche. Et comme pour les
+ * écrans, **l'absence de ligne vaut refus**.
+ */
+export const rbacLiens = pgTable(
+  'rbac_liens',
+  {
+    /**
+     * `enseigne` | `enseigne_anterieur` | `etudie`.
+     *
+     * `enseigne_anterieur` n'est pas un lien de plus : c'est le même
+     * enseignement, quand la direction a voulu qu'il porte aussi sur ce qui
+     * précède la prise de charge.
+     */
+    lien: text('lien').notNull(),
+    ecran: text('ecran').notNull(),
+    action: text('action').notNull(),
+    /**
+     * Jusqu'où le lien porte **à l'intérieur** de la classe : `classe` ou
+     * `soi`. C'est la différence entre le professeur qui voit qui manque et
+     * l'élève qui voit ses propres absences.
+     */
+    etendue: text('etendue').notNull()
+  },
+  (table) => [primaryKey({ columns: [table.lien, table.ecran, table.action] })]
+);
