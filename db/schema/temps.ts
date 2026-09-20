@@ -158,6 +158,16 @@ export const presences = pgTable(
     etat: text('etat').notNull().default('constatee'),
     justifieePar: text('justifiee_par').references(() => personnes.id),
     justifieeLe: instant('justifiee_le'),
+    /**
+     * **La date que porte le justificatif** — un certificat du 12 remis le 15.
+     * Elle se saisit, et c'est pour cela qu'elle ne se confond pas avec
+     * `justifieeLe`, qui est l'instant où la scolarité a tranché : l'une dit
+     * quand l'élève était souffrant, l'autre quand le papier est arrivé.
+     *
+     * Une date, donc, et pas un instant : ce que porte un certificat n'a pas
+     * d'heure.
+     */
+    dateJustificatif: date('date_justificatif'),
     motif: text('motif')
   },
   (table) => [

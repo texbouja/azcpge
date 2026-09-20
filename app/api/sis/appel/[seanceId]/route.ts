@@ -43,7 +43,7 @@ async function laSeance(id: string) {
 }
 
 export async function GET(request: NextRequest, contexte: { params: Promise<{ seanceId: string }> }) {
-  const verdict = await exigerEcran(request, 'appel', 'consulter');
+  const verdict = await exigerEcran(request, 'absences', 'consulter');
   if (!verdict.ok) return verdict.reponse;
 
   const { seanceId } = await contexte.params;
@@ -101,7 +101,9 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ se
         appelFait: !!seance.appelLe
       },
       eleves: concernes.map((e) => ({ id: e.id, nom: e.nom, prenom: e.prenom, absent: absents.has(e.id) })),
-      peutEcrire: verdict.garde.ecrit('appel')
+      // **Appeler n'est pas « écrire l'écran »** : la scolarité justifie sans
+      // jamais faire l'appel, et le professeur appelle sans jamais justifier.
+      peutEcrire: verdict.garde.peut('absences', 'appeler')
     });
   } catch (error) {
     logger.error('SIS : la feuille d’appel a échoué', { error: error instanceof Error ? error.message : 'inconnu' });
@@ -111,7 +113,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ se
 
 /** La validation : la liste des absents, et rien d'autre. */
 export async function PUT(request: NextRequest, contexte: { params: Promise<{ seanceId: string }> }) {
-  const verdict = await exigerEcran(request, 'appel', 'ecrire', 'ecriture');
+  const verdict = await exigerEcran(request, 'absences', 'appeler', 'ecriture');
   if (!verdict.ok) return verdict.reponse;
 
   const { garde } = verdict;

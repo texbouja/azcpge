@@ -26,10 +26,9 @@ import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
 
 export async function GET(request: NextRequest) {
-  // `consulter` sur l'écran des absences : la règle se lit par qui la subit.
-  // L'écran s'appelle encore `appel` ; il est renommé au lot 2, avec les
-  // actions que la justification demande.
-  const verdict = await exigerEcran(request, 'appel', 'consulter');
+  // `consulter` sur l'écran des absences : la règle se lit par qui la subit —
+  // l'élève qui veut savoir ce qu'il lui reste, le professeur qui l'explique.
+  const verdict = await exigerEcran(request, 'absences', 'consulter');
   if (!verdict.ok) return verdict.reponse;
 
   try {

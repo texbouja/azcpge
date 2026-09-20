@@ -2,13 +2,20 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CheckCircle2, ClipboardList, Loader2 } from "lucide-react";
+import { CheckCircle2, Loader2, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 
 /**
- * **La feuille d'appel — on ne note que les absents.**
+ * **La feuille d'appel — une fenêtre, plus un écran.**
+ *
+ * L'appel n'est pas ce que le centre regarde : ce qu'il regarde, c'est
+ * l'absence — ce qu'elle devient, qui en décide, sous quel délai. L'appel est
+ * le geste qui la produit, et un geste se fait dans une fenêtre : on l'ouvre,
+ * on valide ou on annule, elle se referme et l'écran reprend.
+ *
+ * **On ne note que les absents.**
  *
  * Présent est l'état courant et ne se saisit pas : trente cases à cocher pour
  * trois absents, ce serait vingt-sept gestes inutiles et autant d'occasions de
@@ -40,7 +47,14 @@ interface Feuille {
   peutEcrire: boolean;
 }
 
-export function Appel({ seanceId }: { seanceId: string }) {
+export interface ModaleAppelProps {
+  seanceId: string;
+  onFerme: () => void;
+  /** Appelée après une validation réussie — l'écran derrière se recharge. */
+  onValide: () => void;
+}
+
+export function ModaleAppel({ seanceId, onFerme, onValide }: ModaleAppelProps) {
   const t = useTranslations("sis");
   const [feuille, setFeuille] = useState<Feuille | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -96,6 +110,7 @@ export function Appel({ seanceId }: { seanceId: string }) {
 
       setValide(true);
       await charger();
+      onValide();
     } catch {
       setErreur("indisponible");
     } finally {
@@ -103,17 +118,27 @@ export function Appel({ seanceId }: { seanceId: string }) {
     }
   };
 
+  const cadre = (contenu: React.ReactNode) => (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="w-full max-w-lg max-h-full flex flex-col rounded-lg border border-border bg-background shadow-lg">
+        {contenu}
+      </div>
+    </div>
+  );
+
   if (erreur === "sans_acces") {
-    return (
-      <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-        <ClipboardList className="w-10 h-10 text-muted-foreground" aria-hidden />
+    return cadre(
+      <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
         <p className="text-sm text-muted-foreground">{t("appel_vide")}</p>
+        <button onClick={onFerme} className="rounded-md border border-border px-3 py-2 text-sm hover:bg-muted">
+          {t("fermer")}
+        </button>
       </div>
     );
   }
 
   if (!feuille) {
-    return (
+    return cadre(
       <div className="flex items-center justify-center py-12">
         <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
       </div>
@@ -122,9 +147,17 @@ export function Appel({ seanceId }: { seanceId: string }) {
 
   const s = feuille.seance;
 
-  return (
-    <div className="flex flex-col h-full min-h-0">
-      <header className="px-4 pt-4">
+  return cadre(
+    <>
+      <header className="border-b border-border px-4 py-3">
+        <button
+          onClick={onFerme}
+          title={t("fermer")}
+          aria-label={t("fermer")}
+          className="float-end rounded-md p-1 text-muted-foreground hover:bg-muted"
+        >
+          <X className="w-4 h-4" />
+        </button>
         <h2 className="text-base font-semibold">
           {s.classe} — {s.matiere ?? "—"}
           {s.groupe && <span className="ms-2 text-sm font-normal text-muted-foreground">{s.groupe}</span>}
@@ -166,8 +199,7 @@ export function Appel({ seanceId }: { seanceId: string }) {
         </ul>
       </div>
 
-      {feuille.peutEcrire && (
-        <footer className="border-t border-border px-4 py-3 flex items-center gap-3">
+      <footer className="border-t border-border px-4 py-3 flex flex-wrap items-center gap-3">
           <span className="text-sm text-muted-foreground me-auto">
             {absents.size === 0 ? t("aucun_absent") : t("compte_absents", { nombre: absents.size })}
           </span>
@@ -179,22 +211,27 @@ export function Appel({ seanceId }: { seanceId: string }) {
             </span>
           )}
 
-          <button
-            onClick={valider}
-            disabled={enCours}
-            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
-          >
-            {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
-            {s.appelFait ? t("revalider_appel") : t("valider_appel")}
+          <button onClick={onFerme} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
+            {t("annuler")}
           </button>
+
+          {feuille.peutEcrire && (
+            <button
+              onClick={valider}
+              disabled={enCours}
+              className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
+            >
+              {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
+              {s.appelFait ? t("revalider_appel") : t("valider_appel")}
+            </button>
+          )}
         </footer>
-      )}
 
       {erreur && (
         <p role="alert" className="mx-4 mb-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
           {t("indisponible")}
         </p>
       )}
-    </div>
+    </>
   );
 }

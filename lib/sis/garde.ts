@@ -42,6 +42,19 @@ export interface Garde {
    * ouvert la porte.
    */
   ecrit: (ecran: string) => boolean;
+  /**
+   * **Ce compte peut-il cette action-ci sur cet écran ?**
+   *
+   * `ecrit` suffit tant qu'un écran n'a qu'une façon d'écrire. Les absences en
+   * ont deux, qui ne vont pas aux mêmes rôles : `appeler` constate,
+   * `justifier` décide du statut. Demander « peut-il écrire ici » rendrait
+   * vrai pour la scolarité, qui justifie sans jamais faire l'appel — et vrai
+   * pour le professeur, qui appelle sans jamais justifier.
+   *
+   * Elle existe pour que personne n'aille lire `session.ecrans` à la main :
+   * c'est ainsi que le défaut de 0.02.2 s'est refait quatre fois.
+   */
+  peut: (ecran: string, action: string) => boolean;
 }
 
 /** Ce que rend le garde : soit de quoi travailler, soit la réponse à renvoyer. */
@@ -101,7 +114,8 @@ export async function exigerEcran(
       session: { ...session, roles: session.roles ?? [], ecrans },
       adresse: creds.username.trim().toLowerCase(),
       acces,
-      ecrit: (cible: string) => peutEcrire(ecrans, cible, 'ecrire')
+      ecrit: (cible: string) => peutEcrire(ecrans, cible, 'ecrire'),
+      peut: (cible: string, quoi: string) => peutEcrire(ecrans, cible, quoi)
     }
   };
 }

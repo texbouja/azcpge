@@ -1,0 +1,279 @@
+/**
+ * GET /api/sis/absences — ce que chacun a le droit de regarder.
+ *
+ * **Trois lectures, un seul écran.** La scolarité voit la pile à justifier et
+ * le récapitulatif de toutes les classes ; le professeur voit les absences du
+ * jour dans ses classes et le rappel de sa matière ; l'élève voit les siennes,
+ * depuis le début de l'année. Ce ne sont pas trois écrans déguisés en un —
+ * c'est le même objet regardé de trois places.
+ *
+ * **La portée décide, jamais le paramètre.** L'écran ne propose que ce qu'il
+ * peut ; la route le vérifie quand même, parce qu'un écran ne garde rien.
+ */
+import { NextRequest, NextResponse } from 'next/server';
+import { and, asc, desc, eq, gte, inArray, lte } from 'drizzle-orm';
+import { baseSis } from '@/db/client';
+import { affectations, classes, matieres, periodes, personnes, presences, seances } from '@/db/schema';
+import { exigerEcran } from '@/lib/sis/garde';
+import { porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
+import { lireLaConfiguration, ConfigurationIncomplete } from '@/lib/sis/configuration';
+import { jourDuCentre } from '@/lib/sis/horloge';
+import {
+  bornesDuRecapitulatif,
+  compter,
+  estUneEtendue,
+  etatDeLAbsence,
+  EtendueIntrouvable,
+  resteAJustifier,
+  type Etendue
+} from '@/lib/sis/absences';
+import { nomAffiche } from '@/lib/sis/noms';
+import { logger } from '@/lib/logger';
+
+/** L'année scolaire d'une date murale — « 2026-2027 » de septembre à août. */
+function anneeScolaire(jour: string): string {
+  const a = Number(jour.slice(0, 4));
+  const m = Number(jour.slice(5, 7));
+
+  return m >= 9 ? `${a}-${a + 1}` : `${a - 1}-${a}`;
+}
+
+export async function GET(request: NextRequest) {
+  const verdict = await exigerEcran(request, 'absences', 'consulter');
+  if (!verdict.ok) return verdict.reponse;
+
+  const p = request.nextUrl.searchParams;
+  const demande = (p.get('etendue') ?? 'trimestre').trim();
+
+  if (!estUneEtendue(demande)) {
+    return NextResponse.json({ error: 'etendue_inconnue', champs: ['etendue'] }, { status: 400 });
+  }
+
+  const etendue: Etendue = demande;
+
+  try {
+    const base = baseSis();
+    const configuration = await lireLaConfiguration(base);
+    const maintenant = new Date();
+    const aujourdhui = jourDuCentre(maintenant, configuration.fuseau);
+    const annee = anneeScolaire(aujourdhui);
+
+    const portee = await porteeDeLaPersonne(base, verdict.garde.adresse, tientLeTemps(verdict.garde));
+    const justifie = verdict.garde.peut('absences', 'justifier');
+    const appelle = verdict.garde.peut('absences', 'appeler');
+
+    // **L'élève ne voit que les siennes.** Sa portée lui donne sa classe — ce
+    // qui suffit pour l'emploi du temps et ne suffit pas ici : l'absence d'un
+    // camarade ne le regarde pas.
+    const siennes = !justifie && !appelle ? portee.personneId : null;
+    const sesClasses = portee.classes.map((c) => c.id);
+
+    if (!portee.toutes && sesClasses.length === 0 && !siennes) {
+      return NextResponse.json({ absences: [], recapitulatif: [], sansPortee: true });
+    }
+
+    const trimestres = await base
+      .select({ du: periodes.debutLe, au: periodes.finLe })
+      .from(periodes)
+      .where(and(eq(periodes.type, 'trimestre'), eq(periodes.annee, annee)))
+      .orderBy(asc(periodes.debutLe));
+
+    const bornesAnnee = { du: `${annee.slice(0, 4)}-09-01`, au: `${annee.slice(5)}-08-31` };
+
+    let bornes: { du: string; au: string };
+
+    try {
+      bornes = bornesDuRecapitulatif(etendue, aujourdhui, bornesAnnee, trimestres);
+    } catch (erreur) {
+      if (erreur instanceof EtendueIntrouvable) {
+        // Hors trimestre — les vacances d'été, par exemple. On le dit plutôt
+        // que de rendre un récapitulatif vide qui ressemble à « aucune absence ».
+        return NextResponse.json({ error: erreur.code }, { status: 409 });
+      }
+      throw erreur;
+    }
+
+    /** Le socle commun : toute absence que ce compte a le droit de regarder. */
+    const lignes = await base
+      .select({
+        id: presences.id,
+        etat: presences.etat,
+        motif: presences.motif,
+        dateJustificatif: presences.dateJustificatif,
+        eleveId: personnes.id,
+        nom: personnes.nom,
+        prenom: personnes.prenom,
+        debut: seances.debut,
+        fin: seances.fin,
+        classeId: seances.classeId,
+        classe: classes.nom,
+        matiereId: seances.matiereId,
+        matiere: matieres.nomCourt,
+        matiereLongue: matieres.nom
+      })
+      .from(presences)
+      .innerJoin(seances, eq(seances.id, presences.seanceId))
+      .innerJoin(personnes, eq(personnes.id, presences.personneId))
+      .leftJoin(classes, eq(classes.id, seances.classeId))
+      .leftJoin(matieres, eq(matieres.id, seances.matiereId))
+      .where(
+        and(
+          eq(presences.presence, 'absent'),
+          eq(seances.annee, annee),
+          // L'élève voit son année entière ; les autres, la période choisie.
+          siennes ? eq(presences.personneId, siennes) : undefined,
+          siennes ? undefined : gte(seances.debut, `${bornes.du} 00:00:00`),
+          siennes ? undefined : lte(seances.debut, `${bornes.au} 23:59:59`),
+          portee.toutes ? undefined : inArray(seances.classeId, sesClasses)
+        )
+      )
+      .orderBy(desc(seances.debut), asc(personnes.nom));
+
+    const avecEtat = lignes.map((l) => ({
+      ...l,
+      etatCalcule: etatDeLAbsence(
+        { etat: l.etat, finDeSeance: l.fin },
+        configuration.fuseau,
+        configuration.delaiJustificationHeures,
+        maintenant
+      ),
+      resteMinutes: resteAJustifier(
+        { etat: l.etat, finDeSeance: l.fin },
+        configuration.fuseau,
+        configuration.delaiJustificationHeures,
+        maintenant
+      )
+    }));
+
+    const enLigne = (l: (typeof avecEtat)[number]) => ({
+      id: l.id,
+      eleve: nomAffiche(l.prenom, l.nom),
+      eleveId: l.eleveId,
+      classe: l.classe,
+      classeId: l.classeId,
+      matiere: l.matiere ?? l.matiereLongue,
+      debut: l.debut,
+      fin: l.fin,
+      etat: l.etatCalcule,
+      motif: l.motif,
+      dateJustificatif: l.dateJustificatif,
+      resteMinutes: l.resteMinutes
+    });
+
+    /**
+     * **La pile ne porte que ce qui est encore justifiable.** Passé le délai,
+     * l'absence quitte l'écran des justifications : elle est comptée, elle
+     * n'est plus décidable. La laisser avec un interrupteur mort inviterait à
+     * le presser.
+     */
+    const pile = justifie ? avecEtat.filter((l) => l.etatCalcule === 'a_justifier').map(enLigne) : [];
+
+    /** Le professeur regarde d'abord le jour : qui manque, toutes matières. */
+    const duJour = appelle
+      ? avecEtat.filter((l) => l.debut.slice(0, 10) === aujourdhui).map(enLigne)
+      : [];
+
+    /**
+     * Le récapitulatif : une ligne par élève **ayant au moins une absence**.
+     * Une liste où tout le monde est à zéro ne se lit plus.
+     */
+    const parEleve = new Map<string, typeof avecEtat>();
+    for (const l of avecEtat) {
+      const cle = `${l.classeId}|${l.eleveId}`;
+      (parEleve.get(cle) ?? parEleve.set(cle, []).get(cle)!).push(l);
+    }
+
+    const recapitulatif = [...parEleve.values()]
+      .map((groupe) => {
+        const tete = groupe[0];
+
+        return {
+          eleveId: tete.eleveId,
+          eleve: nomAffiche(tete.prenom, tete.nom),
+          classe: tete.classe,
+          classeId: tete.classeId,
+          ...compter(
+            groupe.map((l) => ({ etat: l.etat, finDeSeance: l.fin })),
+            configuration.fuseau,
+            configuration.delaiJustificationHeures,
+            maintenant
+          )
+        };
+      })
+      .sort((a, b) => (a.classe ?? '').localeCompare(b.classe ?? '') || a.eleve.localeCompare(b.eleve));
+
+    /**
+     * **Le rappel du professeur ne porte que sa matière.** Il voit toutes les
+     * absences de ses classes pour la journée — un élève parti depuis ce matin
+     * se repère ainsi —, mais son cumul est celui des heures qu'il donne.
+     */
+    let parMatiere: typeof recapitulatif = [];
+
+    if (appelle && !portee.toutes && portee.personneId) {
+      const siennesMatieres = await base
+        .selectDistinct({ classeId: affectations.classeId, matiereId: affectations.matiereId })
+        .from(affectations)
+        .where(and(eq(affectations.personneId, portee.personneId), eq(affectations.annee, annee)));
+
+      const charges = new Set(siennesMatieres.map((a) => `${a.classeId}|${a.matiereId}`));
+
+      const parEleveMatiere = new Map<string, typeof avecEtat>();
+      for (const l of avecEtat) {
+        if (!l.matiereId || !charges.has(`${l.classeId}|${l.matiereId}`)) continue;
+        const cle = `${l.classeId}|${l.matiereId}|${l.eleveId}`;
+        (parEleveMatiere.get(cle) ?? parEleveMatiere.set(cle, []).get(cle)!).push(l);
+      }
+
+      parMatiere = [...parEleveMatiere.values()]
+        .map((groupe) => {
+          const tete = groupe[0];
+
+          return {
+            eleveId: tete.eleveId,
+            eleve: nomAffiche(tete.prenom, tete.nom),
+            classe: tete.classe,
+            classeId: tete.classeId,
+            matiere: tete.matiere ?? tete.matiereLongue,
+            ...compter(
+              groupe.map((l) => ({ etat: l.etat, finDeSeance: l.fin })),
+              configuration.fuseau,
+              configuration.delaiJustificationHeures,
+              maintenant
+            )
+          };
+        })
+        .sort((a, b) => (a.classe ?? '').localeCompare(b.classe ?? '') || a.eleve.localeCompare(b.eleve));
+    }
+
+    return NextResponse.json({
+      etendue,
+      bornes,
+      /**
+       * Le jour du centre, calculé ici parce qu'ici seulement on connaît son
+       * fuseau. Le navigateur ne doit pas le redériver : sa propre horloge et
+       * celle du couloir ne changent pas de jour au même instant.
+       */
+      aujourdhui,
+      delaiHeures: configuration.delaiJustificationHeures,
+      peutJustifier: justifie,
+      peutAppeler: appelle,
+      /** Vrai pour l'élève : il ne voit que les siennes, et toute son année. */
+      sesPropresAbsences: !!siennes,
+      pile,
+      duJour,
+      recapitulatif,
+      parMatiere,
+      mesAbsences: siennes ? avecEtat.map(enLigne) : []
+    });
+  } catch (error) {
+    if (error instanceof ConfigurationIncomplete) {
+      return NextResponse.json({ error: 'configuration_incomplete', cle: error.cle }, { status: 409 });
+    }
+
+    logger.error('SIS : les absences n’ont pas pu se lire', {
+      error: error instanceof Error ? error.message : 'inconnu'
+    });
+
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}

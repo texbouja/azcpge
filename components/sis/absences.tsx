@@ -1,0 +1,534 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { ClipboardList, Loader2, UserRoundCheck } from "lucide-react";
+import { apiFetch } from "@/lib/browser-navigation";
+import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
+import { cn } from "@/lib/utils";
+import { ModaleAppel } from "@/components/sis/modale-appel";
+
+/**
+ * **L'absence — ce qu'elle devient, qui en décide, sous quel délai.**
+ *
+ * Trois personnes la regardent et aucune ne voit la même chose :
+ *
+ * - la **scolarité** a une pile à traiter et un cumul à surveiller ;
+ * - le **professeur** constate, voit qui manque aujourd'hui toutes matières
+ *   confondues, et suit le cumul de sa matière ;
+ * - l'**élève** lit son historique, et le statut de chacune.
+ *
+ * C'est le même objet à trois places, pas trois écrans déguisés en un — d'où
+ * un seul chargement, et des sections qui n'apparaissent que si elles ont un
+ * sens pour qui regarde.
+ */
+interface Ligne {
+  id: string;
+  eleve: string;
+  eleveId: string;
+  classe: string | null;
+  classeId: string;
+  matiere: string | null;
+  debut: string;
+  fin: string;
+  etat: "a_justifier" | "justifiee" | "non_justifiee";
+  motif: string | null;
+  dateJustificatif: string | null;
+  resteMinutes: number | null;
+}
+
+interface Cumul {
+  eleveId: string;
+  eleve: string;
+  classe: string | null;
+  classeId: string;
+  matiere?: string | null;
+  justifiees: number;
+  nonJustifiees: number;
+  aJustifier: number;
+}
+
+interface Etat {
+  etendue: "mois" | "trimestre" | "annee";
+  bornes: { du: string; au: string };
+  /** Le jour du centre, dit par la route — jamais recalculé ici. */
+  aujourdhui: string;
+  delaiHeures: number;
+  peutJustifier: boolean;
+  peutAppeler: boolean;
+  sesPropresAbsences: boolean;
+  pile: Ligne[];
+  duJour: Ligne[];
+  recapitulatif: Cumul[];
+  parMatiere: Cumul[];
+  mesAbsences: Ligne[];
+  sansPortee?: boolean;
+}
+
+interface SeanceDuJour {
+  id: string;
+  matiere: string | null;
+  matiereCourt: string | null;
+  classe: string | null;
+  debut: string;
+  fin: string;
+  appelFait: boolean;
+}
+
+const heure = (mural: string) => mural.slice(11, 16);
+const jour = (mural: string) => mural.slice(0, 10);
+
+/** Par classe, dans l'ordre où le centre les nomme. */
+function parClasse<T extends { classe: string | null }>(lignes: T[]): Array<[string, T[]]> {
+  const tas = new Map<string, T[]>();
+  for (const l of lignes) {
+    const cle = l.classe ?? "—";
+    (tas.get(cle) ?? tas.set(cle, []).get(cle)!).push(l);
+  }
+  return [...tas.entries()].sort(([a], [b]) => a.localeCompare(b));
+}
+
+export function Absences() {
+  const t = useTranslations("sis");
+  const [etat, setEtat] = useState<Etat | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [etendue, setEtendue] = useState<"mois" | "trimestre" | "annee">("trimestre");
+  const [mesSeances, setMesSeances] = useState<SeanceDuJour[]>([]);
+  const [appelOuvert, setAppelOuvert] = useState<string | null>(null);
+  /** Ce qu'on est en train d'écrire, par absence — pour ne pas cliquer deux fois. */
+  const [enCours, setEnCours] = useState<Set<string>>(new Set());
+
+  const charger = useCallback(async () => {
+    setErreur(null);
+
+    try {
+      const r = await apiFetch(`/api/sis/absences?etendue=${etendue}`, {
+        headers: getActiveAccountSlotHeaders(),
+      });
+
+      if (!r.ok) {
+        const corps = (await r.json().catch(() => ({}))) as { error?: string };
+        setErreur(r.status === 404 ? "sans_acces" : (corps.error ?? "indisponible"));
+        return;
+      }
+
+      setEtat((await r.json()) as Etat);
+    } catch {
+      setErreur("indisponible");
+    }
+  }, [etendue]);
+
+  useEffect(() => {
+    charger();
+  }, [charger]);
+
+  /**
+   * Les séances du jour de qui fait l'appel — c'est de là qu'il l'ouvre. On
+   * réemploie l'emploi du temps plutôt que d'inventer une seconde route qui
+   * dirait la même chose d'une autre façon.
+   */
+  useEffect(() => {
+    if (!etat?.peutAppeler) return;
+
+    (async () => {
+      const r = await apiFetch(`/api/sis/edt?du=${etat.aujourdhui}&au=${etat.aujourdhui}&prof=moi`, {
+        headers: getActiveAccountSlotHeaders(),
+      });
+      if (!r.ok) return;
+
+      const corps = (await r.json()) as { seances?: SeanceDuJour[] };
+      setMesSeances(corps.seances ?? []);
+    })();
+  }, [etat?.peutAppeler, etat?.aujourdhui]);
+
+  const justifier = useCallback(
+    async (ligne: Ligne, justifiee: boolean, dateJustificatif: string, motif: string) => {
+      setEnCours((s) => new Set(s).add(ligne.id));
+
+      try {
+        const r = await apiFetch(`/api/sis/absences/${ligne.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+          body: JSON.stringify({ justifiee, dateJustificatif, motif }),
+        });
+
+        if (!r.ok) {
+          const corps = (await r.json().catch(() => ({}))) as { error?: string };
+          setErreur(corps.error ?? "indisponible");
+          return;
+        }
+
+        await charger();
+      } catch {
+        setErreur("indisponible");
+      } finally {
+        setEnCours((s) => {
+          const apres = new Set(s);
+          apres.delete(ligne.id);
+          return apres;
+        });
+      }
+    },
+    [charger]
+  );
+
+  if (erreur === "sans_acces") return <Vide message={t("absences_vide")} />;
+
+  if (!etat) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (etat.sansPortee) return <Vide message={t("absences_vide")} />;
+
+  const choixDePeriode = (
+    <div className="inline-flex rounded-md border border-border overflow-hidden">
+      {(["mois", "trimestre", "annee"] as const).map((e) => (
+        <button
+          key={e}
+          onClick={() => setEtendue(e)}
+          className={cn(
+            "px-3 py-2 text-sm",
+            etendue === e ? "bg-primary/10 text-primary font-medium" : "hover:bg-muted"
+          )}
+        >
+          {t(`etendue_${e}`)}
+        </button>
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col h-full min-h-0">
+      <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
+        <span className="text-base font-semibold">{t("ecran_absences")}</span>
+        {!etat.sesPropresAbsences && <div className="w-full sm:w-auto sm:ms-auto">{choixDePeriode}</div>}
+      </div>
+
+      {erreur && (
+        <p role="alert" className="mx-4 mt-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
+          {t(`erreur_${erreur}`)}
+        </p>
+      )}
+
+      <div className="flex-1 min-h-0 overflow-auto px-4 py-4 space-y-8">
+        {/* ---------- le professeur : faire l'appel ---------- */}
+        {etat.peutAppeler && (
+          <Section titre={t("absences_faire_appel")} aide={t("absences_faire_appel_aide")}>
+            {mesSeances.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t("absences_aucune_seance")}</p>
+            ) : (
+              <ul className="space-y-1">
+                {mesSeances.map((s) => (
+                  <li
+                    key={s.id}
+                    className="flex flex-wrap items-center gap-2 rounded-md border border-border px-3 py-2"
+                  >
+                    <span className="font-medium">{s.matiereCourt ?? s.matiere ?? "—"}</span>
+                    <span className="text-sm text-muted-foreground">{s.classe}</span>
+                    <span className="text-sm text-muted-foreground tabular-nums">
+                      {heure(s.debut)}–{heure(s.fin)}
+                    </span>
+                    <button
+                      onClick={() => setAppelOuvert(s.id)}
+                      className={cn(
+                        "ms-auto inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm",
+                        s.appelFait
+                          ? "border border-border hover:bg-muted"
+                          : "bg-primary text-primary-foreground"
+                      )}
+                    >
+                      <UserRoundCheck className="w-4 h-4" />
+                      {s.appelFait ? t("absences_appel_refaire") : t("absences_appel_faire")}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+        )}
+
+        {/* ---------- la scolarité : la pile à justifier ---------- */}
+        {etat.peutJustifier && (
+          <Section
+            titre={t("absences_a_justifier")}
+            aide={t("absences_a_justifier_aide", { heures: etat.delaiHeures })}
+          >
+            {etat.pile.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t("absences_pile_vide")}</p>
+            ) : (
+              parClasse(etat.pile).map(([classe, lignes]) => (
+                <div key={classe} className="space-y-2">
+                  <h4 className="text-sm font-semibold">{classe}</h4>
+                  {lignes.map((l) => (
+                    <LigneAJustifier
+                      key={l.id}
+                      ligne={l}
+                      aujourdhui={etat.aujourdhui}
+                      enCours={enCours.has(l.id)}
+                      onJustifier={justifier}
+                    />
+                  ))}
+                </div>
+              ))
+            )}
+          </Section>
+        )}
+
+        {/* ---------- le professeur : qui manque aujourd'hui ---------- */}
+        {etat.peutAppeler && (
+          <Section titre={t("absences_du_jour")} aide={t("absences_du_jour_aide")}>
+            {etat.duJour.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t("absences_aucune_du_jour")}</p>
+            ) : (
+              parClasse(etat.duJour).map(([classe, lignes]) => (
+                <div key={classe} className="space-y-1">
+                  <h4 className="text-sm font-semibold">{classe}</h4>
+                  <ul className="space-y-1">
+                    {lignes.map((l) => (
+                      <li
+                        key={l.id}
+                        className="flex flex-wrap items-center gap-2 rounded-md border border-border px-3 py-2 text-sm"
+                      >
+                        <span className="font-medium">{l.eleve}</span>
+                        <span className="text-muted-foreground">{l.matiere ?? "—"}</span>
+                        <span className="text-muted-foreground tabular-nums">
+                          {heure(l.debut)}–{heure(l.fin)}
+                        </span>
+                        <Pastille etat={l.etat} />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))
+            )}
+          </Section>
+        )}
+
+        {/* ---------- les cumuls ---------- */}
+        {etat.peutJustifier && (
+          <Section
+            titre={t("absences_recapitulatif")}
+            aide={t("absences_bornes", { du: etat.bornes.du, au: etat.bornes.au })}
+          >
+            <Cumuls lignes={etat.recapitulatif} />
+          </Section>
+        )}
+
+        {etat.peutAppeler && etat.parMatiere.length > 0 && (
+          <Section
+            titre={t("absences_ma_matiere")}
+            aide={t("absences_bornes", { du: etat.bornes.du, au: etat.bornes.au })}
+          >
+            <Cumuls lignes={etat.parMatiere} avecMatiere />
+          </Section>
+        )}
+
+        {/* ---------- l'élève : son historique ---------- */}
+        {etat.sesPropresAbsences && (
+          <Section titre={t("absences_mon_historique")} aide={t("absences_mon_historique_aide")}>
+            {etat.mesAbsences.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t("absences_aucune_mienne")}</p>
+            ) : (
+              <ul className="space-y-1">
+                {etat.mesAbsences.map((l) => (
+                  <li
+                    key={l.id}
+                    className="flex flex-wrap items-center gap-2 rounded-md border border-border px-3 py-2 text-sm"
+                  >
+                    <span className="tabular-nums">{jour(l.debut)}</span>
+                    <span className="font-medium">{l.matiere ?? "—"}</span>
+                    <span className="text-muted-foreground tabular-nums">
+                      {heure(l.debut)}–{heure(l.fin)}
+                    </span>
+                    <Pastille etat={l.etat} />
+                    {l.motif && <span className="w-full text-muted-foreground">{l.motif}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+        )}
+      </div>
+
+      {appelOuvert && (
+        <ModaleAppel
+          seanceId={appelOuvert}
+          onFerme={() => setAppelOuvert(null)}
+          onValide={() => {
+            setAppelOuvert(null);
+            charger();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function Section({ titre, aide, children }: { titre: string; aide?: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <div>
+        <h3 className="text-sm font-semibold">{titre}</h3>
+        {aide && <p className="text-xs text-muted-foreground mt-0.5">{aide}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * **Un champ modifiable posé à côté de ce qui ne l'est pas.** La date et le
+ * motif restent gris tant que l'interrupteur est fermé : ce sont les pièces
+ * d'une décision qui n'a pas été prise.
+ */
+function LigneAJustifier({
+  ligne,
+  aujourdhui,
+  enCours,
+  onJustifier,
+}: {
+  ligne: Ligne;
+  aujourdhui: string;
+  enCours: boolean;
+  onJustifier: (l: Ligne, justifiee: boolean, date: string, motif: string) => void;
+}) {
+  const t = useTranslations("sis");
+  const [justifiee, setJustifiee] = useState(ligne.etat === "justifiee");
+  const [date, setDate] = useState(ligne.dateJustificatif ?? aujourdhui);
+  const [motif, setMotif] = useState(ligne.motif ?? "");
+
+  const heuresRestantes = ligne.resteMinutes === null ? null : Math.floor(ligne.resteMinutes / 60);
+
+  return (
+    <div className="rounded-md border border-border px-3 py-2.5 space-y-2">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="font-medium">{ligne.eleve}</span>
+        <span className="text-muted-foreground tabular-nums">
+          {jour(ligne.debut)} · {heure(ligne.debut)}–{heure(ligne.fin)}
+        </span>
+        <span className="text-muted-foreground">{ligne.matiere ?? "—"}</span>
+        {heuresRestantes !== null && (
+          <span
+            className={cn(
+              "ms-auto text-xs tabular-nums",
+              heuresRestantes < 6 ? "text-destructive font-medium" : "text-muted-foreground"
+            )}
+          >
+            {t("absences_reste", { heures: Math.max(0, heuresRestantes) })}
+          </span>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="inline-flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={justifiee}
+            disabled={enCours}
+            onChange={(e) => {
+              setJustifiee(e.target.checked);
+              onJustifier(ligne, e.target.checked, date, motif);
+            }}
+            className="h-4 w-4 rounded border-border"
+          />
+          {t("absences_justifiee")}
+        </label>
+
+        <label className="inline-flex items-center gap-2 text-sm">
+          <span className="text-xs text-muted-foreground">{t("absences_date_justificatif")}</span>
+          <input
+            type="date"
+            value={date}
+            disabled={!justifiee || enCours}
+            onChange={(e) => setDate(e.target.value)}
+            onBlur={() => justifiee && onJustifier(ligne, true, date, motif)}
+            className="rounded-md border border-border bg-background px-2 py-1 text-sm disabled:opacity-50"
+          />
+        </label>
+
+        <label className="flex-1 min-w-[12rem] inline-flex items-center gap-2 text-sm">
+          <span className="text-xs text-muted-foreground">{t("absences_motif")}</span>
+          <input
+            value={motif}
+            disabled={!justifiee || enCours}
+            onChange={(e) => setMotif(e.target.value)}
+            onBlur={() => justifiee && onJustifier(ligne, true, date, motif)}
+            className="w-full rounded-md border border-border bg-background px-2 py-1 text-sm disabled:opacity-50"
+          />
+        </label>
+
+        {enCours && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
+      </div>
+    </div>
+  );
+}
+
+function Cumuls({ lignes, avecMatiere = false }: { lignes: Cumul[]; avecMatiere?: boolean }) {
+  const t = useTranslations("sis");
+
+  if (lignes.length === 0) return <p className="text-sm text-muted-foreground">{t("absences_aucun_cumul")}</p>;
+
+  return (
+    <div className="space-y-4">
+      {parClasse(lignes).map(([classe, groupe]) => (
+        <div key={classe} className="space-y-1">
+          <h4 className="text-sm font-semibold">{classe}</h4>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[26rem] text-sm">
+              <thead>
+                <tr className="text-xs text-muted-foreground text-start">
+                  <th className="py-1 text-start font-normal">{t("absences_eleve")}</th>
+                  {avecMatiere && <th className="py-1 text-start font-normal">{t("champ_matiere")}</th>}
+                  <th className="py-1 text-end font-normal">{t("absences_justifiees")}</th>
+                  <th className="py-1 text-end font-normal">{t("absences_non_justifiees")}</th>
+                  <th className="py-1 text-end font-normal">{t("absences_en_attente")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {groupe.map((c) => (
+                  <tr key={`${c.eleveId}-${c.matiere ?? ""}`} className="border-t border-border">
+                    <td className="py-1.5">{c.eleve}</td>
+                    {avecMatiere && <td className="py-1.5 text-muted-foreground">{c.matiere ?? "—"}</td>}
+                    <td className="py-1.5 text-end tabular-nums">{c.justifiees}</td>
+                    <td className="py-1.5 text-end tabular-nums font-medium">{c.nonJustifiees}</td>
+                    <td className="py-1.5 text-end tabular-nums text-muted-foreground">{c.aJustifier}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Pastille({ etat }: { etat: Ligne["etat"] }) {
+  const t = useTranslations("sis");
+
+  return (
+    <span
+      className={cn(
+        "ms-auto rounded-full px-2 py-0.5 text-xs",
+        etat === "justifiee" && "bg-primary/10 text-primary",
+        etat === "non_justifiee" && "bg-destructive/10 text-destructive",
+        etat === "a_justifier" && "bg-muted text-muted-foreground"
+      )}
+    >
+      {t(`absence_${etat}`)}
+    </span>
+  );
+}
+
+function Vide({ message }: { message: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
+      <ClipboardList className="w-10 h-10 text-muted-foreground" aria-hidden />
+      <p className="text-sm text-muted-foreground max-w-sm">{message}</p>
+    </div>
+  );
+}

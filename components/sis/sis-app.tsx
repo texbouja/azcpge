@@ -17,7 +17,7 @@ import { ECRANS, THEMES, ecranDeClasse, type ClasseSis } from "@/components/sis/
 import { Grille } from "@/components/sis/grille";
 import { EmploiDuTemps } from "@/components/sis/emploi-du-temps";
 import { Agenda } from "@/components/sis/agenda";
-import { Appel } from "@/components/sis/appel";
+import { Absences } from "@/components/sis/absences";
 import { MaFiche } from "@/components/sis/ma-fiche";
 import { Import } from "@/components/sis/import";
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
@@ -319,16 +319,10 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               />
             ) : actif.id === "agenda" ? (
               <Agenda />
-            ) : actif.id === "appel" ? (
-              // Le second segment est la séance dont on fait l'appel.
-              portee ? (
-                <Appel seanceId={portee} />
-              ) : (
-                <div className="max-w-3xl mx-auto px-4 py-10 text-center space-y-3">
-                  <IconeEcran className="w-10 h-10 text-muted-foreground mx-auto" />
-                  <p className="text-sm text-muted-foreground">{t("appel_sans_seance")}</p>
-                </div>
-              )
+            ) : actif.id === "absences" ? (
+              // L'appel n'est plus un écran : il s'ouvre en fenêtre depuis
+              // celui-ci, sur la séance que le professeur choisit.
+              <Absences />
             ) : actif.id === "fiche" ? (
               <MaFiche />
             ) : actif.id === "import" ? (

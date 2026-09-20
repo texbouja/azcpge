@@ -106,7 +106,8 @@ const IMPORT: EcranSis = {
 /**
  * **Le temps du centre.** L'emploi du temps se consulte par tous — un élève a
  * le droit de savoir quand il a cours ; l'agenda porte les périodes de
- * l'année ; l'appel se tient devant la classe.
+ * l'année ; les absences se constatent devant la classe et se justifient à la
+ * scolarité.
  */
 const EDT: EcranSis = {
   id: "edt",
@@ -122,11 +123,17 @@ const AGENDA: EcranSis = {
   vide: "agenda_vide",
 };
 
-const APPEL: EcranSis = {
-  id: "appel",
-  href: "/sis/appel",
+/**
+ * **L'absence, et non l'appel.** L'appel n'est qu'un geste — cocher les
+ * absents d'une séance ; ce que le centre regarde, c'est ce que l'absence
+ * devient : justifiée, ou comptée comme ne l'étant pas passé le délai du
+ * règlement. Le geste s'ouvre en fenêtre depuis cet écran.
+ */
+const ABSENCES: EcranSis = {
+  id: "absences",
+  href: "/sis/absences",
   icone: ClipboardList,
-  vide: "appel_vide",
+  vide: "absences_vide",
 };
 
 const FICHE: EcranSis = {
@@ -137,7 +144,7 @@ const FICHE: EcranSis = {
 };
 
 /** Tous les écrans du périmètre, à plat — pour résoudre un permalien. */
-export const ECRANS: EcranSis[] = [INSCRIPTIONS, EDT, AGENDA, APPEL, FICHE, IMPORT];
+export const ECRANS: EcranSis[] = [INSCRIPTIONS, EDT, AGENDA, ABSENCES, FICHE, IMPORT];
 
 /**
  * Les thèmes du périmètre 0.02, dans l'ordre où ils se montrent. Un thème
@@ -145,7 +152,7 @@ export const ECRANS: EcranSis[] = [INSCRIPTIONS, EDT, AGENDA, APPEL, FICHE, IMPO
  * annoncerait une porte qui n'existe pas.
  */
 export const THEMES: ThemeSis[] = [
-  { id: "temps", ecrans: [EDT, AGENDA, APPEL] },
+  { id: "temps", ecrans: [EDT, AGENDA, ABSENCES] },
   { id: "annuaire", ecrans: [CANDIDATS, ELEVES, ENSEIGNANTS, ADMINISTRATION, IMPORT] },
   { id: "moi", ecrans: [FICHE] },
 ];
