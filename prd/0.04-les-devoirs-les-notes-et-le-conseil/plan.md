@@ -512,10 +512,16 @@ un concours blanc ne pèsent pas pareil dans la moyenne du trimestre. Il faut
 donc une grille **avant** la moyenne de matière, comme il en faut une avant la
 moyenne générale.
 
+Chacune se nomme par **ce qu'elle pèse**, et non par l'écran qui la montre :
+
 | | ce qu'elle pondère | où elle se règle |
 | --- | --- | --- |
-| grille des **devoirs** | les DS d'une matière, pour un trimestre | l'en-tête de la grille de cette matière |
-| grille des **matières** | les matières, pour la moyenne générale | le conseil (règle 12) |
+| les **coefficients de devoir** | les DS d'une matière, entre eux, pour un trimestre | l'en-tête de la grille de cette matière, dans *Moyennes* |
+| les **coefficients de matière** | les matières, entre elles, pour la moyenne générale | le conseil (règle 12) |
+
+**Le coefficient est une propriété du devoir**, pas de la vue : un DS pèse le
+même poids quelle que soit la classe qui le regarde. Il se **règle** dans
+*Moyennes* parce que c'est là qu'on en voit l'effet, et nulle part ailleurs.
 
 **Un coefficient vaut 1,00 par défaut.** C'est le cas courant, et l'exiger
 obligerait à saisir autant de nombres qu'il y a de DS pour obtenir ce que tout
@@ -657,6 +663,13 @@ faire dans *Le temps* : le temps programme, les devoirs jugent.
 | --- | --- | --- |
 | **Saisie** | la porte d'entrée de toutes les notes, et la rampe de leur rectification | la scolarité **seule** |
 | **Moyennes** | les notes rangées classe par classe, une grille par matière | la scolarité, et le professeur **en lecture** |
+
+**L'écran actuel devient *Saisie* sans changer de métier** : il reste la porte
+d'entrée des notes et la rampe des rectifications. Il garde ce qui concerne la
+**correction de l'épreuve** — le barème, et la fourchette d'harmonisation, qui
+se décident quand les copies sont là. Il **perd le coefficient**, qui n'a rien
+à y faire : on ne voit pas son effet sur une feuille d'épreuve, on le voit sur
+une moyenne.
 
 **La grille des moyennes.** Une par matière et par classe ; elle rassemble
 tous les DS de la matière, un par colonne. Son **en-tête porte les
