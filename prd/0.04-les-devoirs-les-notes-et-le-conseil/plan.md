@@ -30,7 +30,7 @@ Ce chantier se juge donc sur quatre points, lot par lot :
    *copie non rendue* ne sont pas la même chose ; un écran qui les affiche
    pareil a perdu l'information.
 
-## 2. Les vingt-deux règles du métier
+## 2. Les vingt-trois règles du métier
 
 **1. La saisie des notes revient à la scolarité.** Le professeur lit, il
 n'écrit pas.
@@ -289,7 +289,29 @@ trace de ce qui a été arrêté, ce jour-là, et par qui. Le bouton **Générer
 bulletins** n'apparaît qu'une fois le conseil clos, donc une fois toutes les
 validations réunies.
 
-**20. Un remplaçant ne voit pas d'office ce qui s'est passé avant lui — cela se
+**20. Une classe se transfère d'un professeur à l'autre, en un seul geste.**
+
+Un professeur qui arrive — à la rentrée ou en cours d'année — reçoit son
+inscription, et **la classe qu'il prend en charge est retirée au sortant du
+même mouvement**. Rien ne change pour un professeur déjà inscrit qui prend une
+classe de plus : elle entre dans sa liste et sort de celle de l'autre.
+
+**Un seul geste, et c'est une condition, pas un confort.** Une classe n'a qu'un
+professeur par matière et par année, et la base le tient. Donner d'abord la
+classe au nouveau est donc refusé tant que l'ancien l'a encore — l'ordre
+naturel ne marche pas. Le transfert doit être un mouvement, pas deux, sans quoi
+l'écran oblige à défaire avant de faire, et l'on se retrouve un instant avec une
+classe sans professeur.
+
+**L'accès suit tout seul, mais pas par où l'on croit.** Ce n'est pas le tableau
+des droits qui dit quel professeur atteint quelle classe : celui-là ne connaît
+que des écrans et des rôles. C'est l'affectation elle-même — qui enseigne quoi,
+où — qui fait la portée de chacun. Transférer une classe déplace donc l'accès
+sans qu'on ait rien d'autre à faire, et c'est bien ce qu'on veut. *La nuance
+compte pour la suite : mettre les classes dans le tableau des droits
+obligerait à le reprendre à chaque rentrée.*
+
+**21. Un remplaçant ne voit pas d'office ce qui s'est passé avant lui — cela se
 donne.**
 
 Qui reprend une classe en cours d'année doit pouvoir lire les notes qui
@@ -299,11 +321,12 @@ qui s'ouvre tout seul : **c'est la direction qui le donne, par intention**, au
 moment où elle pose l'affectation. La clause vit donc sur l'écran
 d'inscription, là où le remplacement se décide.
 
-**Ce que cela demande du modèle.** « Avant son arrivée » n'a de sens que si
-l'affectation dit **depuis quand** — sans date de prise de charge, il n'y a pas
-de frontière entre ce qu'il a vu et ce qu'il n'a pas vu. Et si une affectation
-nouvelle efface celle qu'elle remplace, la frontière disparaît avec elle. Ce
-sont deux points à régler au lot où l'accès aux notes se pose.
+**Et c'est pour cela que l'affectation doit dire depuis quand.** L'accès à la
+classe suit le transfert, on vient de le voir ; sans **date de prise de
+charge**, il n'y aurait aucune frontière entre ce que le nouveau venu a suivi
+et ce qui s'est joué avant lui — la clause n'aurait rien à ouvrir, puisque tout
+serait déjà ouvert. Une date sur l'affectation suffit : il n'y a pas besoin de
+garder celle du sortant, la trace de son retrait en dit assez.
 
 *Ce qui se passe ensuite ne regarde pas l'application* : le remplaçant endosse
 la responsabilité de ce qu'il signe, s'accorde avec le sortant s'il le faut, et
@@ -311,7 +334,7 @@ peut exiger la révision de copies pour se faire une opinion propre avant le
 conseil. Cela se règle entre personnes, et l'écrire dans le logiciel ne
 l'aiderait pas.
 
-**21. Le professeur garde la plume sur l'appréciation — et il y en a deux.**
+**22. Le professeur garde la plume sur l'appréciation — et il y en a deux.**
 C'est l'exact pendant de la règle 1 : il perd la plume sur les notes, il la
 garde sur le commentaire. Les deux s'écrivent dans la même position — **un
 champ modifiable posé à côté de chiffres qui ne le sont pas**.
@@ -323,7 +346,7 @@ des notes, avant le conseil. C'est la sixième colonne.
 valeur : elle porte les conseils pédagogiques qu'un élève peut suivre pendant
 qu'il s'en souvient encore.
 
-**22. Au troisième trimestre, le conseil décide du passage, et la classe qui se
+**23. Au troisième trimestre, le conseil décide du passage, et la classe qui se
 forme n'est pas toujours la sienne.** Une classe d'élite rassemble des élèves
 venus de plusieurs classes : c'est le dernier conseil de chacune qui désigne
 ses candidats, mais la classe qui en naît est transversale.
@@ -387,41 +410,46 @@ coefficient, ses cibles d'harmonisation. Et la matrice de la règle 10 : ce qui
 arrive au devoir quand l'agenda change, refus compris, tenue en base et pas
 seulement à l'écran.
 
-**Lot 2 — les notes.** Le déroulé de la liste par intention, la saisie en clair
-par la scolarité, la distinction entre *non saisi* et *absent*, la demande de
-rectification par le professeur. Et qui lit quoi : la date de prise de charge
-d'une affectation, la clause d'accès aux notes antérieures sur l'écran
-d'inscription (règle 20).
+**Lot 2 — le transfert d'une classe.** Un défaut à corriger avant tout le
+reste : l'écran d'inscription doit transférer une classe **en un geste**, la
+retirer au sortant et la donner au nouveau. Il y gagne la **date de prise de
+charge** et la **clause d'accès aux notes antérieures** (règles 20 et 21).
+C'est un lot court, mais il est en amont : sans la date, la clause du lot
+suivant n'a pas de frontière à tracer.
 
-**Lot 3 — le calcul.** L'harmonisation sur l'épreuve entière, les rangs, les
+**Lot 3 — les notes.** Le déroulé de la liste par intention, la saisie en clair
+par la scolarité, la distinction entre *non saisi* et *absent*, la demande de
+rectification par le professeur, et l'accès borné du remplaçant.
+
+**Lot 4 — le calcul.** L'harmonisation sur l'épreuve entière, les rangs, les
 moyennes par matière. Du calcul pur, éprouvé pour lui-même, qui n'écrit rien.
 
-**Lot 4 — les deux appréciations.** Celle du bulletin, en **liste de cartes** :
+**Lot 5 — les deux appréciations.** Celle du bulletin, en **liste de cartes** :
 une carte par élève, portant l'historique de ses notes de DS, sa moyenne, son
 rang, puis le champ où l'on écrit. Celle du devoir, en **grille** : nom, note,
 rang dans le DS, et le champ. Si la carte sert les deux sans rien perdre, ils
 la partageront.
 
-**Lot 5 — le catalogue des barèmes.** Les coefficients publiés des filières du
+**Lot 6 — le catalogue des barèmes.** Les coefficients publiés des filières du
 centre — **MP et ECS**, rien d'autre —, rangés par école et par filière, plus
 l'entrée sur mesure. Rien qui décide : de quoi charger sans ressaisir.
 
-**Lot 6 — le conseil.** Le carrousel sur rendu vivant, le chargement puis
+**Lot 7 — le conseil.** Le carrousel sur rendu vivant, le chargement puis
 l'édition des coefficients dans la page, l'appréciation globale, la décision de
 passage, l'agrégation de la classe d'arrivée.
 
-**Lot 7 — la clôture collective.** Les trois états du conseil, l'écran de
+**Lot 8 — la clôture collective.** Les trois états du conseil, l'écran de
 validation **conçu pour un téléphone**, les validations nominatives et datées,
 la réouverture par le même chemin. C'est un lot à soi : ce n'est pas un bouton
 de plus sur l'écran du conseil, c'est une procédure à plusieurs, et elle porte
 la valeur légale de tout ce qui suit.
 
-**Lot 8 — le bulletin, document officiel.** Le gabarit, la production par
+**Lot 9 — le bulletin, document officiel.** Le gabarit, la production par
 intention de la direction, le gel des chiffres, le jeton d'accès et la
 journalisation de la consultation. Il vient **après** la clôture, parce qu'il
 en est la conclusion et non le support.
 
-**Lot 9 — recette et clôture du chantier.**
+**Lot 10 — recette et clôture du chantier.**
 
 ## 7. Ce qui reste à trancher
 
@@ -436,8 +464,4 @@ des validations manquantes, **inscrit dans la trace** ; ou une **suppléance**
 nominative, décidée à l'avance. Dans les deux cas, ce qui manque doit rester
 visible sur le document.
 
-**Ce qu'il advient de l'affectation qu'un remplacement remplace.** Aujourd'hui
-une classe n'a qu'un professeur par matière et par année ; poser le suivant
-efface le précédent. Le garder demande de dire comment — une affectation qui se
-clôt plutôt qu'elle ne disparaît — et c'est ce qui donne sa frontière à la
-règle 20.
+**Rien d'autre.** Le reste est arbitré.

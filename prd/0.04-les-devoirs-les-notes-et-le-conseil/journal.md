@@ -337,3 +337,33 @@ avec lui. Deux points à régler au lot 2 : dater la prise de charge, et clore
 une affectation plutôt que la supprimer.
 
 **Renumérotation** : vingt et une règles → vingt-deux.
+
+**Décision (Sadik, 20 sept.) — le transfert d'une classe est un défaut
+d'inscription à corriger.** « La logique app est imposée par la logique métier
+qui est elle transparente. » Un arrivant reçoit son inscription et la classe
+lui est **transférée** : retirée au sortant, donnée au nouveau. Idem pour un
+professeur déjà inscrit qui prend une classe de plus.
+
+**Conséquence non dite — le transfert doit être UN geste.** L'index
+`affectations_un_professeur` (classe × matière × année) refuse de donner la
+classe au nouveau tant que l'ancien l'a : l'ordre naturel échoue, et le faire
+en deux temps laisse un instant une classe sans professeur. Devient le **lot
+2**, en amont du reste.
+
+**Correction d'une prémisse de Sadik, et elle compte.** « Les droits d'accès
+sont dans le rbac et le rbac dit quel prof peut accéder à quelle classe » —
+non. `rbac_ecrans` ne connaît que (rôle × écran × action). C'est
+`lib/sis/portee.ts` qui traduit les **affectations** en classes visibles. La
+conclusion est juste — l'accès suit le transfert tout seul — mais par la
+portée, pas par le RBAC. Mettre les classes dans le RBAC obligerait à le
+reprendre à chaque rentrée (décision déjà prise au 0.02).
+
+**Conséquence sur la règle 21 : l'accès automatique la viderait.** Puisque la
+portée donne au nouveau venu toute sa classe, il verrait d'office les notes
+d'avant son arrivée — ce que la règle interdit. D'où la **date de prise de
+charge** sur l'affectation : sans elle la clause n'a pas de frontière à
+ouvrir, puisque tout serait déjà ouvert. Une seule date suffit : garder
+l'affectation du sortant est inutile, la trace de son retrait en dit assez.
+*Question du plan § 7 fermée par là.*
+
+**Renumérotation** : vingt-deux règles → vingt-trois ; neuf lots → dix.
