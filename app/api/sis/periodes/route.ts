@@ -15,6 +15,7 @@ import { asc, eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { classes, periodes, periodesClasses } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
+import { porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { tracer } from '@/lib/sis/trace';
 import { estUneNatureDePeriode } from '@/lib/sis/natures';
 import { logger } from '@/lib/logger';
@@ -26,6 +27,8 @@ export async function GET(request: NextRequest) {
 
   try {
     const base = baseSis();
+    const peutEcrire = verdict.garde.ecrit('agenda');
+    const portee = await porteeDeLaPersonne(base, verdict.garde.adresse, tientLeTemps(verdict.garde));
 
     const lignes = await base
       .select({
@@ -49,15 +52,33 @@ export async function GET(request: NextRequest) {
       .from(periodesClasses)
       .leftJoin(classes, eq(classes.id, periodesClasses.classeId));
 
+    /**
+     * **L'agenda se borne à ce qui concerne la personne.** Une période porte
+     * les classes qu'elle vise ; qui ne tient pas le temps ne voit que celles
+     * qui touchent les siennes — un professeur, ses classes ; un élève, la
+     * sienne.
+     *
+     * Le trimestre reste visible de tous sans cas particulier : il vise
+     * **toutes** les classes, et il tombe donc dans la portée de chacun. Une
+     * exception écrite ici pour lui aurait été à maintenir ; celle-là se
+     * maintient toute seule.
+     */
+    const sienne = new Set(portee.classes.map((c) => c.id));
+    const visibles = portee.toutes
+      ? lignes
+      : lignes.filter((p) =>
+          liens.some((l) => l.periodeId === p.id && sienne.has(l.classeId))
+        );
+
     return NextResponse.json({
-      periodes: lignes.map((p) => ({
+      periodes: visibles.map((p) => ({
         ...p,
         classes: liens.filter((l) => l.periodeId === p.id).map((l) => l.classe),
         // Les identifiants aussi : la fenêtre de correction coche des classes,
         // et un nom ne se recoche pas.
         classeIds: liens.filter((l) => l.periodeId === p.id).map((l) => l.classeId)
       })),
-      peutEcrire: verdict.garde.ecrit('agenda')
+      peutEcrire
     });
   } catch (error) {
     logger.error('SIS : l’agenda a échoué', { error: error instanceof Error ? error.message : 'inconnu' });

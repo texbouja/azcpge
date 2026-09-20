@@ -124,7 +124,14 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
   const [ancre, setAncre] = useState(() => new Date().toISOString().slice(0, 10));
   const [seances, setSeances] = useState<Seance[] | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  /**
+   * **Les classes viennent avec la grille**, et non de l'annuaire : ni un
+   * professeur ni un élève n'a le droit de lire les inscriptions, et leur
+   * menu restait donc vide — avec l'emploi du temps derrière.
+   */
   const [classes, setClasses] = useState<Classe[]>([]);
+  /** Vrai pour un élève : une seule classe le regarde, le menu n'a rien à offrir. */
+  const [porteeUnique, setPorteeUnique] = useState(false);
   // Le staff regarde une classe à la fois : c'est lui qui pose les grilles.
   const [classeVue, setClasseVue] = useState<string>("");
   /**
@@ -211,19 +218,6 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
   }, [classeVue, choixRetenu, classeId]);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const r = await apiFetch("/api/sis/classes", { headers: getActiveAccountSlotHeaders() });
-        if (!r.ok) return;
-        const c = (await r.json()) as { classes: Classe[] };
-        setClasses(c.classes ?? []);
-      } catch {
-        /* Sans classes, on garde « mes séances » : un état licite. */
-      }
-    })();
-  }, []);
-
-  useEffect(() => {
     let vivant = true;
 
     (async () => {
@@ -241,9 +235,17 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
           setErreur(r.status === 404 ? "sans_acces" : "indisponible");
           return;
         }
-        const corps = (await r.json()) as { seances: Seance[]; aUneFiche?: boolean; peutEcrire?: boolean };
+        const corps = (await r.json()) as {
+          seances: Seance[];
+          aUneFiche?: boolean;
+          peutEcrire?: boolean;
+          classes?: Classe[];
+          porteeUnique?: boolean;
+        };
         setSeances(corps.seances ?? []);
         setPeutEcrire(!!corps.peutEcrire);
+        setClasses(corps.classes ?? []);
+        setPorteeUnique(!!corps.porteeUnique);
 
         /**
          * **Qui pose les grilles ne s'y trouve pas.** « Mes séances » n'a de
@@ -266,8 +268,10 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
         const memoireLue = choixRetenu !== undefined;
         const jamaisChoisi = choixRetenu === null;
 
-        if (poseLesGrilles && !classeId && memoireLue && jamaisChoisi && !classeVue && classes.length > 0) {
-          setClasseVue(classes[0].id);
+        const aChoisir = corps.classes ?? [];
+
+        if (poseLesGrilles && !classeId && memoireLue && jamaisChoisi && !classeVue && aChoisir.length > 0) {
+          setClasseVue(aChoisir[0].id);
         }
       } catch {
         if (vivant) setErreur("indisponible");
@@ -277,7 +281,10 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
     return () => {
       vivant = false;
     };
-  }, [du, au, cible, classeId, classeVue, classes, choixRetenu, rechargement]);
+    // `classes` n'est pas ici : cet effet la **pose**, et une liste neuve à
+    // chaque réponse le relancerait sans fin. Ce qu'il lui faut voyage dans
+    // la réponse (`corps.classes`).
+  }, [du, au, cible, classeId, classeVue, choixRetenu, rechargement]);
 
   /**
    * **Une classe retenue qui n'existe plus ne bloque pas l'écran.** L'année
@@ -464,7 +471,11 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
           Sur écran étroit les trois zones s'empilent : trois groupes de
           boutons sur 375 px ne tiennent pas sur une ligne. */}
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
-        {!classeId && classes.length > 0 ? (
+        {/* **Un menu d'une seule ligne n'est pas un choix.** Un élève n'a
+            qu'une classe ; lui proposer de la choisir — ou de choisir entre
+            elle et « mes séances », qui pour lui désignent la même chose —
+            est une question sans réponse alternative. */}
+        {!classeId && classes.length > 0 && !porteeUnique ? (
           <select
             value={classeVue}
             onChange={(e) => setClasseVue(e.target.value)}
@@ -477,7 +488,9 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
             ))}
           </select>
         ) : (
-          <span className="text-base font-semibold">{titre}</span>
+          <span className="text-base font-semibold">
+            {classeId || !porteeUnique ? titre : (classes[0]?.nom ?? titre)}
+          </span>
         )}
 
         {/* Le centre : où l'on est, et à quelle échelle on regarde. */}

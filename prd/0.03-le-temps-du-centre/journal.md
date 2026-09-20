@@ -476,3 +476,51 @@ plus souvent qu'on ne pose une règle.
 
 Vérifié à 1280 px et à 375 px : aucun débordement, et sur téléphone les trois
 zones s'empilent au lieu de se serrer.
+
+**Contradiction (Sadik, 20 sept.) — le temps n'avait pas de portée.** « Dans
+EDT un prof voit tout l'emploi de ses classes, dans AGENDA il ne voit que les
+events qui concernent ses classes. La même chose qu'un élève (sa classe). »
+
+Ce n'était pas une préférence d'affichage : **rien ne bornait quoi que ce
+soit.** Les trois écrans du temps s'ouvraient en entier à qui avait
+`consulter`. Le RBAC dit *quel écran* s'ouvre ; il ne dit pas *ce qu'on y
+voit*, et personne n'avait posé la seconde question. D'où `lib/sis/portee.ts`.
+
+**Trois trous, dont deux que la demande ne nommait pas :**
+
+1. **Un élève ne voyait rien.** Son écran ouvrait sur « mes séances », qui
+   filtre sur les affectations — un élève n'en a aucune. Grille vide. « Ce qui
+   me concerne » ne veut pas la même chose pour tous : les heures qu'il tient
+   pour un professeur, **toute** sa classe pour un élève.
+2. **Le menu des classes venait de l'annuaire**, que ni un professeur ni un
+   élève n'a le droit de lire (`inscriptions: consulter` est réservé au
+   staff). Leur menu restait vide, et l'emploi du temps derrière. Les classes
+   voyagent désormais avec la grille, déjà bornées.
+3. **La feuille d'appel n'était pas bornée non plus** — trouvé en fermant les
+   deux autres. Un professeur lisait, et **écrivait**, celle de n'importe
+   quelle classe : la liste nominative des élèves d'à côté, et le pouvoir de
+   les déclarer absents. Fermer deux portes sur trois est pire que n'en
+   fermer aucune : on se croit à l'abri.
+
+**Piège évité, et nommé dans le code.** Un professeur a `appel: ecriture`.
+Déduire « il voit tout » de « il écrit cet écran » lui aurait rouvert les neuf
+classes par la porte de service. Le critère est donc unique —
+`tientLeTemps(garde)`, c'est-à-dire le droit d'écrire les **grilles** — et une
+épreuve tient ce piège précisément.
+
+**Contradiction — mon 403.** J'avais écrit `403 hors_portee` pour une classe
+hors de la portée, contre la règle du module reprise de cpgesis : **hors de
+portée, c'est introuvable**, parce qu'un refus confirme que la chose existe.
+Corrigé en 404, comme partout ailleurs.
+
+**Le trimestre reste visible de tous sans cas particulier** : il vise *toutes*
+les classes, donc il tombe dans la portée de chacun. Une exception écrite pour
+lui aurait été à maintenir ; celle-là se maintient seule.
+
+**Chemin écarté — vérifier en ligne.** Les seuls mots de passe dont nous
+disposons sont ceux du staff, et qui tient le temps voit tout : aucun d'eux ne
+peut éprouver un refus. Les deux gardes sont donc cloués par des **épreuves de
+route** (onze), qui restent là où un essai manuel ne laisse rien. **Question
+posée à Sadik** : un mot de passe de professeur et un d'élève permettraient la
+recette croisée du lot 7 — et trancheraient du même coup si un élève lit le
+calendrier de son groupe.

@@ -16,6 +16,7 @@ import { and, asc, eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { classes, inscriptions, matieres, personnes, presences, seances } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
+import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
 
@@ -51,6 +52,21 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ se
     const seance = await laSeance(seanceId);
     // 404 et non 403 : le refus ne renseigne pas sur l'existence.
     if (!seance) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+
+    /**
+     * **La feuille d'appel se borne à ses classes.** Un professeur écrit
+     * l'appel — c'est son métier — mais celui de *ses* classes. Sans ce
+     * garde, la feuille de n'importe quelle classe se lisait, et s'écrivait,
+     * avec une requête à la main : la liste nominative des élèves d'à côté,
+     * et le pouvoir de les déclarer absents.
+     *
+     * Introuvable, et non refusé : c'est la règle du module, et elle vaut ici
+     * plus qu'ailleurs — un refus confirmerait que la séance existe.
+     */
+    const portee = await porteeDeLaPersonne(baseSis(), verdict.garde.adresse, tientLeTemps(verdict.garde));
+    if (!dansLaPortee(portee, seance.classeId)) {
+      return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+    }
 
     const base = baseSis();
 
@@ -105,6 +121,21 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ se
   try {
     const seance = await laSeance(seanceId);
     if (!seance) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+
+    /**
+     * **La feuille d'appel se borne à ses classes.** Un professeur écrit
+     * l'appel — c'est son métier — mais celui de *ses* classes. Sans ce
+     * garde, la feuille de n'importe quelle classe se lisait, et s'écrivait,
+     * avec une requête à la main : la liste nominative des élèves d'à côté,
+     * et le pouvoir de les déclarer absents.
+     *
+     * Introuvable, et non refusé : c'est la règle du module, et elle vaut ici
+     * plus qu'ailleurs — un refus confirmerait que la séance existe.
+     */
+    const portee = await porteeDeLaPersonne(baseSis(), verdict.garde.adresse, tientLeTemps(verdict.garde));
+    if (!dansLaPortee(portee, seance.classeId)) {
+      return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+    }
 
     const base = baseSis();
     const [moi] = await base
