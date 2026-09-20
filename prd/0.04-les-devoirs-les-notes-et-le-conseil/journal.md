@@ -875,3 +875,32 @@ ses deux valeurs, son motif et son auteur ; acceptée → la note passe de 11 à
 `valeur_invalide`, `rien_a_rectifier`, `introuvable` vérifiés. **Non couvert
 faute de compte** : le dépôt par l'écran d'un vrai professeur. Jetables
 détruits — 0 note, 0 rectification.
+
+## 20 sept. 2026 — la règle 2 éprouvée sur de vrais comptes
+
+Deux comptes fournis par Sadik (rangés dans le coffre) : un
+`tutor` (Maths, MP2 seulement) et un `superStaff`.
+
+**Boucle complète de la règle 2, bout en bout.** La scolarité saisit 11 ; le
+professeur ne peut pas écrire (404) ; il signale 14 avec motif (201) ; il ne
+peut ni resignaler (`deja_demandee`) ni trancher (404) ; la scolarité voit la
+demande avec ses deux valeurs, son motif et son auteur, et accepte — la note
+passe à 14. Les deux noms sont en base : `demandee_par` Sadik BOUJAIDA,
+`tranchee_par` Najia BAKAL. Jetables détruits.
+
+**Constat à trancher — l'écran des devoirs montre plus que la portée de
+l'EDT.** Le professeur de Maths en MP2 y voit **16 devoirs** couvrant Maths,
+Français, Physique et Chimie, et les classes MP*, MP1, MP2. Deux causes, de
+natures différentes :
+
+1. `rbac_liens` dit `enseigne → notes → classe`, **sans restriction de
+   matière**. Il lit donc les notes de français de sa classe, et peut les
+   signaler. C'est la question que Sadik a laissée ouverte (« seules
+   l'intéressent les notes de ses élèves, et dans sa propre matière ») ;
+2. un DS commun s'ouvre en **entier** dès qu'une de ses classes est dans la
+   portée : ouvrir le DS de français de MP2 montre les 89 élèves de MP*, MP1
+   et MP2. C'est la règle 4 (l'épreuve est indivisible) et c'est cohérent avec
+   la liste des correcteurs, qui ne se restreint pas non plus à une classe.
+
+*Non tranché, et non déduit.* Le second point découle d'une règle posée ; le
+premier attend une décision.

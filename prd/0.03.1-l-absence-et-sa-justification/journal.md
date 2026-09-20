@@ -78,3 +78,19 @@ de professeur ni d'élève n'existe ; la recette s'est faite au nom du staff.
 Les trois lectures d'une même charge utile (pile, récapitulatif, mes
 absences) sont éprouvées par les tests, pas par l'écran. Ce qui reste à voir
 sur un vrai compte est noté au lot 5.
+
+## 20 sept. 2026 — les vues professeur, enfin vérifiables
+
+Sadik a fourni deux comptes (rangés dans le coffre), ce qui lève
+le chemin écarté du 20 sept. : « aucun mot de passe de professeur ni d'élève
+n'existe ».
+
+**Vérifié pour un professeur** (`tutor`, une seule affectation — Maths en
+MP2) : ses écrans sont `fiche`, `edt`, `agenda`, `absences` (consulter en
+lecture, **appeler** en écriture) et `notes` (consulter en lecture,
+**rectifier** en écriture). L'EDT lui propose **une** classe, MP2, et 22
+séances sur la semaine. Les absences lui rendent `peutAppeler: true`,
+`peutJustifier: false`, `sesPropresAbsences: false` — la répartition des
+gestes de 0.03.1 tient sur un vrai compte.
+
+**Reste non couvert** : la vue élève. Aucun compte d'élève n'existe encore.
