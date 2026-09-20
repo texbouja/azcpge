@@ -88,3 +88,26 @@ choix.**
 cpgesis : la période porte les classes, le devoir s'y accroche. Le plan
 retient l'inverse — le devoir porte ses classes et fait naître sa période —
 pour que les classes ne soient pas écrites à deux endroits. À confirmer.
+
+**Décision (Sadik, 20 sept.) — le devoir naît dans l'agenda, et nulle part
+ailleurs.** Ma proposition inverse (le devoir fait naître sa période) est
+écartée. Deux raisons, la seconde étant la vraie :
+
+1. l'agenda sait déjà cocher des classes cibles — rien à dupliquer ;
+2. **ce qui compte n'est pas où vivent les classes mais ce qu'une correction
+   laisserait derrière elle.** Un DS déplacé ou une classe décochée ne doit
+   pas abandonner de lignes mortes en base.
+
+**Deux temps, donc** (règle 11) : l'entrée du devoir naît avec l'événement
+d'agenda ; les **notes** naissent quand la scolarité déroule la liste, par
+intention. Une ligne de note naît à la première saisie, y compris « absent » —
+ce qui distingue *pas encore corrigé* de *copie non rendue*, comme `appel_le`
+distingue « tous présents » de « appel non fait ».
+
+**Défaut latent à prévoir au lot 1** : tant qu'aucune note n'existe, le devoir
+suit l'agenda ; dès la première, il doit cesser de le suivre aveuglément.
+C'est le cas exact de `seances_origine` au 0.03 — une séance dont l'appel
+était fait devait survivre au retrait de sa règle, et la contrainte qui
+l'interdisait n'est apparue qu'à l'usage.
+
+**Renumérotation** : les règles passent de douze à treize.

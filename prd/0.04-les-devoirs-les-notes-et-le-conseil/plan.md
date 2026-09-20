@@ -25,7 +25,7 @@ données à faire, donc pas de recomptes pour la contrôler : la seule preuve qu
 le portage est juste, c'est que vous relisiez les règles telles qu'elles
 ressortent ici. Ce plan est donc plus long que les autres — il est la relecture.
 
-## 2. Les douze règles du métier
+## 2. Les treize règles du métier
 
 Elles sont toutes de vous, et aucune ne se devine. Les voici telles que le code
 de cpgesis les porte, pour que vous puissiez dire si elles tiennent encore.
@@ -78,12 +78,14 @@ Cela compte parce que **le DS commun n'est pas pratiqué partout** (Sadik,
 premier centre qui ne le pratique pas ; ici il n'y a rien à défaire, il y a
 une case à ne pas cocher.
 
-Le devoir se **programme** dans l'agenda comme le reste du temps du centre :
-c'est de là qu'il tire sa date et qu'il apparaît dans les emplois du temps des
-élèves. Les classes, elles, se choisissent **une fois, sur le devoir** — les
-recopier à deux endroits serait les faire diverger.
+**Et il n'y a qu'une porte pour le créer : l'agenda.** C'est déjà lui qui
+programme le temps du centre et qui sait cocher des classes cibles ; poser un
+événement de nature *devoir* y fait naître, du même geste, son entrée dans
+l'écran Devoirs. Aucune autre route. Les classes ne sont donc écrites qu'une
+fois, et il n'y a rien qui puisse diverger.
 
-**7. Le trimestre ne se saisit pas, il se déduit** de la date de la période.
+**7. Le trimestre ne se saisit pas, il se déduit** de la date du devoir dans
+l'agenda.
 Le demander au formulaire ouvrirait la porte à un DS du 10 décembre rangé dans
 le premier trimestre par distraction.
 
@@ -112,7 +114,23 @@ ignore ; le **conseil** peut en adopter une pour départager. Une grille est une
 conseil par trimestre et par classe. L'écran est un carrousel — un bulletin par
 écran, on avance élève par élève, l'appréciation s'enregistre à la frappe.
 
-**11. Le professeur garde la plume sur l'appréciation — et il y en a deux.**
+**11. La liste des élèves se déroule par intention, et rien ne s'écrit
+avant.** L'entrée du devoir existe dès l'agenda ; **les notes n'existent pas
+encore**. Au moment voulu, la scolarité déroule la liste des élèves des
+classes visées et saisit.
+
+La raison est celle qui gouverne déjà tout le reste du SIS : *on n'écrit pas
+en ouvrant un écran.* Créer deux cents lignes vides à la programmation d'un DS
+remplirait la base d'entrées mortes — et une correction dans l'agenda, un DS
+déplacé ou une classe décochée, les laisserait orphelines sans que personne
+les voie.
+
+**Une ligne de note naît donc à la première saisie**, y compris quand cette
+saisie est « absent ». C'est ce qui distingue *pas encore corrigé* de *copie
+non rendue*, exactement comme la date d'appel distingue « tous présents » de
+« personne n'a fait l'appel ».
+
+**12. Le professeur garde la plume sur l'appréciation — et il y en a deux.**
 C'est l'exact pendant de la règle 1 : il perd la plume sur les notes, il la
 garde sur le commentaire. Les deux appréciations s'écrivent dans la même
 position — **un champ modifiable posé à côté de chiffres qui ne le sont
@@ -126,7 +144,7 @@ bulletin.
 valeur : elle porte les conseils pédagogiques qu'un élève peut suivre pendant
 qu'il s'en souvient encore. Elle n'attend pas le trimestre.
 
-**12. La MP\* est transversale, et c'est elle qui commande le modèle.** Elle
+**13. La MP\* est transversale, et c'est elle qui commande le modèle.** Elle
 rassemble les meilleurs éléments de **toutes** les MPSI : le dernier conseil de
 chaque MPSI désigne ses candidats, mais la classe qui se forme n'est celle
 d'aucun conseil. Une décision est donc prise par *un* conseil, pour *un* élève,
@@ -179,10 +197,11 @@ cours.
 
 ## 6. Les lots
 
-**Lot 1 — le devoir et sa note.** Le devoir, **ses classes**, sa date, son
-barème, son coefficient, ses cibles d'harmonisation ; la saisie des notes par
-la scolarité, en clair, sur la liste des élèves de toutes les classes cochées ;
-la demande de rectification par le professeur.
+**Lot 1 — le devoir et sa note.** L'événement *devoir* de l'agenda qui fait
+naître l'entrée — seule porte ; son barème, son coefficient, ses cibles
+d'harmonisation ; le **déroulé** de la liste des élèves des classes visées, et
+la saisie en clair par la scolarité ; la demande de rectification par le
+professeur. Et ce qu'il advient d'un devoir déjà noté quand l'agenda change.
 
 **Lot 2 — le calcul, repris tel quel.** L'harmonisation, les rangs, les
 moyennes par matière. Du calcul pur, avec ses épreuves — c'est le morceau qui
@@ -231,7 +250,9 @@ cette machine**, et il en est à une version `0.x` — donc à épingler comme l
 sont Stalwart et Bulwark. L'installer demande un geste que l'agent ne fait pas
 seul.
 
-## 8. Tranché en cours de plan — les appréciations
+## 8. Tranché en cours de plan
+
+### Les appréciations sont deux, pas zéro
 
 « Dispensables telles qu'elles étaient implémentées » ne voulait pas dire
 dispensables. Sadik, 20 sept. : **il y en a deux**, et cpgesis n'en portait
@@ -239,7 +260,7 @@ qu'une.
 
 Ce qui était dispensable, c'est donc la **forme** de cpgesis : une seule
 appréciation, par trimestre et par matière, dans une grille. Ce qui la
-remplace est au § 2, règle 11, et au lot 3.
+remplace est au § 2, règle 12, et au lot 3.
 
 **L'appréciation globale du conseil ne fait pas partie du compte.** Ce n'est
 pas un professeur qui l'écrit mais le conseil, en séance, et elle vit là où
@@ -252,14 +273,26 @@ suivra donc la note : visible quand le devoir est publié, invisible avant.
 Celle du bulletin, elle, ne se lit que sur le bulletin, que l'élève ne voit
 pas.
 
-## 9. Ce qui reste à trancher
+### Le devoir naît dans l'agenda, et seulement là
 
-**Le devoir et sa période.** Le plan lit votre décision ainsi : la scolarité
-crée un devoir, y coche ses classes et dit quand — et c'est le devoir qui fait
-naître la période de l'agenda, pas l'inverse. cpgesis allait dans l'autre
-sens : on posait une période, un devoir s'y accrochait, et les classes étaient
-celles de la période. Les deux marchent ; l'ordre retenu ici évite que les
-classes soient écrites à deux endroits. **Une ligne suffit à me corriger.**
+J'avais proposé l'inverse — un devoir qui fait naître sa période — pour éviter
+que les classes soient écrites à deux endroits. Sadik tranche dans l'autre
+sens, et l'argument est meilleur que le mien : **l'agenda sait déjà cocher des
+classes cibles**, donc il n'y a rien à dupliquer ; et surtout, ce qui compte
+n'est pas où vivent les classes, c'est **ce qu'une correction laisserait
+derrière elle**. Un DS déplacé ou une classe décochée dans l'agenda ne doit
+pas abandonner des lignes en base.
+
+D'où les deux temps, qui sont la règle 11 : l'entrée du devoir naît avec
+l'événement d'agenda ; les notes naissent quand la scolarité déroule la liste.
+
+**Conséquence à ne pas manquer au lot 1.** Tant qu'aucune note n'existe, le
+devoir suit l'agenda sans réserve. **Dès la première note saisie, il cesse de
+le suivre aveuglément** — le chantier 0.03 a déjà rencontré exactement ce
+cas : une séance dont l'appel avait été fait devait survivre au retrait de sa
+règle, et la contrainte qui l'interdisait n'a été découverte qu'à l'usage.
+
+## 9. Ce qui reste à trancher
 
 **Les quatre barèmes de concours.** cpgesis les a relevés sur les coefficients
 d'**admissibilité** de la session 2026 — l'écrit seul, puisque c'est ce qu'un
