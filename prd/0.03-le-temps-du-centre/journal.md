@@ -553,3 +553,11 @@ reprise, ce qui est leur seul usage légitime.
 **Ce journal garde la trace** — il est en ajout seul (AGENTS), et c'est
 précisément le cas qu'il protège : un chemin de raisonnement écarté sans trace
 se réessaye.
+
+**Précision (Sadik, 20 sept.) — le périmètre de 0.04 ne se découpe pas.** « On
+ne peut porter les devoirs sans intégrer les notes et les grilles, seules les
+appréciations sont dispensables, telles qu'elles étaient implémentées. » Le
+§ 4 est aligné : devoirs, notes, grilles et conseil de classe partent
+ensemble en 0.04 ; seules les appréciations restent dehors, et **dans la forme
+que cpgesis leur donnait** — ce qui n'interdit pas une autre forme. Le dossier
+0.04 est renommé en conséquence.

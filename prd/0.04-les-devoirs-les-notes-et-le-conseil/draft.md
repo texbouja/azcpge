@@ -8,6 +8,12 @@
 > cpgesis, elle n'offre que leur logique métier. C'est celle-ci l'objectif du
 > portage.
 
+*Précision du même jour :*
+
+> On ne peut porter les devoirs sans intégrer "les notes et les grilles",
+> seules les appréciations sont dispensables, telle qu'elles étaient
+> implémentées.
+
 ---
 
 *Note de l'agent, pour qui ouvrira ce chantier :*
@@ -28,5 +34,12 @@ Ce que 0.03 a déjà posé et qui servira : la nature `devoir` et la nature
 temps. Les trois trimestres sont en base et encadrent l'année sans rien y
 poser.
 
-Hors périmètre à ce jour, sans échéance : les notes, les grilles, les
-appréciations.
+**Le périmètre ne se découpe pas.** Un devoir sans notes est une coquille, une
+note sans grille n'a pas de poids, et un conseil de classe qui ne lit ni l'une
+ni l'autre ne décide de rien. Les quatre entrent ensemble : **devoirs, notes,
+grilles, conseil de classe**.
+
+Seules les **appréciations** restent dehors — et Sadik précise *telles
+qu'elles étaient implémentées*, ce qui n'est pas la même chose que « jamais ».
+La porte reste ouverte à une autre forme ; c'est celle de cpgesis qu'on ne
+reprend pas.

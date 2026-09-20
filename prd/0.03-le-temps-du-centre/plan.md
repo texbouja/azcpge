@@ -61,12 +61,12 @@ formulaire : publier fait sonner deux cents téléphones, et cela se décide.
 
 ## 4. Ce qu'on ne fait pas, et pourquoi
 
-- **Les devoirs et le conseil de classe.** Ils font le chantier **0.04** —
-  deux volets intriqués, dont cpgesis porte la logique métier. Ce chantier-ci
-  leur laisse la place : les natures `devoir` et `conseil` sont déjà dans le
-  vocabulaire des périodes et des séances.
-- **Les notes, les grilles, les appréciations.** Hors périmètre à ce jour,
-  sans échéance.
+- **Les devoirs, les notes, les grilles et le conseil de classe.** Ils font le
+  chantier **0.04**, et ensemble : un devoir sans notes est une coquille, une
+  note sans grille n'a pas de poids. Ce chantier-ci leur laisse la place — les
+  natures `devoir` et `conseil` sont déjà dans le vocabulaire des périodes et
+  des séances.
+- **Les appréciations**, telles que cpgesis les implémentait.
 - **Les colles.** Le colloscope est un chantier à lui seul (FOUNDATIONS), et
   la colle n'est pas une séance — c'est une exception du métier, pas un cas
   particulier du même objet.
