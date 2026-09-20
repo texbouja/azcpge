@@ -68,6 +68,18 @@ formulaire : publier fait sonner deux cents téléphones, et cela se décide.
   classe.** Déclarés chez cpgesis, jamais remplis. Les reprendre serait
   reprendre une intention, pas un usage — et une fonction qu'on porte sans
   savoir comment elle sert se porte mal.
+
+  > **Corrigé par Sadik, 20 sept. — et c'est le raisonnement qui était
+  > faux, pas seulement la liste.** Hors de ce chantier ne veut pas dire
+  > abandonné : **les devoirs et le conseil de classe font le chantier
+  > 0.04**. Les deux volets sont intriqués, et s'ils n'ont pas de données
+  > chez cpgesis, celle-ci en porte la **logique métier** — qui est
+  > précisément ce qu'un portage a à reprendre. Une table vide mesure ce
+  > que le centre a eu le temps de saisir ; elle ne mesure pas la valeur du
+  > code qui l'entoure.
+  >
+  > Restent hors périmètre à ce jour, sans échéance : les notes, les grilles
+  > et les appréciations.
 - **Les colles.** Le colloscope est un chantier à lui seul (FOUNDATIONS), et
   la colle n'est pas une séance — c'est une exception du métier, pas un cas
   particulier du même objet.

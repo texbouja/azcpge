@@ -524,3 +524,16 @@ route** (onze), qui restent là où un essai manuel ne laisse rien. **Question
 posée à Sadik** : un mot de passe de professeur et un d'élève permettraient la
 recette croisée du lot 7 — et trancheraient du même coup si un élève lit le
 calendrier de son groupe.
+
+**Contradiction (Sadik, 20 sept.) — « vide en base » ne vaut pas
+« abandonné ».** L'ouverture de ce chantier avait déduit le périmètre du
+remplissage des tables : seize sur vingt-huit vides chez cpgesis, donc écartées
+comme « une intention, pas un usage ». Le raisonnement est faux, et Sadik le
+reprend : **les devoirs et le conseil de classe feront le chantier 0.04**, et
+s'ils n'ont pas de données, cpgesis en porte la **logique métier** — l'objet
+même d'un portage. Une table vide mesure ce que le centre a eu le temps de
+saisir, pas la valeur du code qui l'entoure.
+
+Le plan § 4 porte la correction en regard du texte d'origine, sans le
+réécrire. Hors périmètre à ce jour, sans échéance : notes, grilles,
+appréciations.
