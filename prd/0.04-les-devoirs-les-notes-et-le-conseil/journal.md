@@ -193,3 +193,35 @@ distingue est une vitrine. Quatre critères au plan § 1 ; chaque lot s'y mesure
 **Renumérotation** : quinze règles annoncées en cours de route, seize au plan
 réécrit — la matrice « ce qui est noté ne se déprogramme plus » y devient une
 règle à part entière (10).
+
+**Décisions (Sadik, 20 sept.) — la grille, le conseil, le bulletin.**
+
+1. **Une grille est identifiée par école × filière** : `CCMP-MP`, `CCMP-MPI`,
+   `CCMP-PC`, `CCMP-PSI`. Les mêmes concours n'ont pas les mêmes épreuves
+   selon la voie.
+2. **Coefficient d'une matière = somme des coefficients de ses épreuves.**
+   En MP, deux épreuves de mathématiques → le coefficient de *Mathématiques*
+   est leur somme.
+3. **Les matières du centre ne se subdivisent pas.** Pas d'algèbre / analyse :
+   le thème suit la période et vit dans son intitulé, pas dans le modèle.
+4. **Le conseil adopte des coefficients, pas une grille.** Il part d'une
+   grille, l'ajuste localement, et ce sont **les nombres** qui restent
+   attachés à lui. La grille d'origine ne bouge pas ; un conseil tenu ne
+   change plus quand le catalogue change. C'est ce qui rend une moyenne
+   générale stable et explicable.
+5. **L'écran du conseil ne propose que les grilles de la filière des classes
+   visées.** Même patron que le reste : la sélection suffit, aucun cas
+   particulier écrit.
+6. **Deux moments, deux natures** : le conseil se tient sur du **rendu HTML
+   vivant** (recalculé à la correction d'une note) ; les **bulletins se
+   produisent par intention de la direction**, sur des données figées. Le
+   document est une archive, pas une vue — la règle 3 n'est pas contredite.
+
+**Deux questions du plan se referment d'elles-mêmes** : les coefficients d'une
+moyenne générale (ce sont ceux adoptés par le conseil) et le sort des classes
+de voie commerciale (le filtre par filière ne leur propose rien, sans cas
+particulier).
+
+**Renumérotation** : seize règles → dix-sept. La nouvelle (15) sépare la
+séance vivante du document produit. Lots 6 et 7 échangés : le conseil précède
+le bulletin, dont il est la conclusion et non le support.

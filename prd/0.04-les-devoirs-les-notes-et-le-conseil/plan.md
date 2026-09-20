@@ -30,7 +30,7 @@ Ce chantier se juge donc sur quatre points, lot par lot :
    *copie non rendue* ne sont pas la même chose ; un écran qui les affiche
    pareil a perdu l'information.
 
-## 2. Les seize règles du métier
+## 2. Les dix-sept règles du métier
 
 **1. La saisie des notes revient à la scolarité.** Le professeur lit, il
 n'écrit pas.
@@ -127,24 +127,44 @@ privilèges aux élèves selon leur performance. Un avantage qui ne s'appuie sur
 rien d'écrit se conteste. C'est donc un **réglage du centre**, absent par
 défaut.
 
-**12. Les coefficients appartiennent aux grilles.** La référence, ce sont les
-grilles **publiées par les écoles** ; à côté d'elles, le centre peut se
-fabriquer les siennes, en général en dupliquant une grille d'école et en
-l'ajustant. Une grille est une **lentille** : en changer refait le classement
-sous les yeux et n'écrit rien.
+Elle se calcule avec **les coefficients que le conseil a adoptés** (règle 13).
+Le bulletin ne nomme aucune grille et n'en montre aucun chiffre — mais ce sont
+eux qui l'ont produite.
 
-Quand une grille est adoptée, les deux écarts ne se traitent pas pareil :
+**12. Une grille appartient à une école *et* à une filière.** Ce n'est pas
+« CCMP » mais `CCMP-MP`, `CCMP-MPI`, `CCMP-PC`, `CCMP-PSI` : sous le même nom,
+les mêmes concours n'ont pas les mêmes épreuves selon la voie. Confondre les
+deux fait entrer dans une grille une matière que la filière ne passe pas — et
+la règle du refus bruyant, ci-dessous, sort alors du classement une classe
+entière.
 
-- *une matière notée que la grille n'adresse pas* — elle **n'entre pas dans le
-  calcul**, ni au numérateur ni au dénominateur. Une grille de concours ne
-  coefficiente pas tout ce qu'un centre enseigne ;
-- *une matière que la grille exige et que l'élève n'a pas notée* — **refus
+**Le coefficient d'une matière, c'est la somme des coefficients de ses
+épreuves.** Un concours liste des épreuves, un centre a des matières : en MP
+il y a toujours deux épreuves de mathématiques, et le coefficient de la
+matière *Mathématiques* est leur somme.
+
+**Les matières du centre ne se subdivisent pas** pour autant. On ne distingue
+pas l'algèbre de l'analyse dans un DS : le thème suit la période — telle
+période ne portera que de l'analyse, telle autre les deux — et cela se lit
+dans l'intitulé, pas dans le modèle.
+
+**Une grille n'est qu'une commodité.** C'est une référence qui facilite une
+décision, pas une autorité : ce qui compte est ce que le conseil en retient
+(règle 13). En changer refait le classement sous les yeux et n'écrit rien.
+
+Quand des coefficients s'appliquent, les deux écarts ne se traitent pas
+pareil :
+
+- *une matière notée qu'ils n'adressent pas* — elle **n'entre pas dans le
+  calcul**, ni au numérateur ni au dénominateur. Un concours ne coefficiente
+  pas tout ce qu'un centre enseigne ;
+- *une matière qu'ils exigent et que l'élève n'a pas notée* — **refus
   bruyant**. Il n'y a pas de moyenne à rendre : la calculer sans cette matière
   donnerait un chiffre comparable à rien, et compter zéro punirait sans borne.
 
-Le second cas est celui qui coûte cher : une matière de trop dans une grille
-**sort du classement tous les élèves qui ne l'ont pas**, et déclasse une classe
-entière. Il doit se voir, pas se lire dans une case vide.
+Le second cas est celui qui coûte cher : une matière de trop **sort du
+classement tous les élèves qui ne l'ont pas**, et déclasse une classe entière.
+Il doit se voir, pas se lire dans une case vide.
 
 **13. Le conseil naît dans l'agenda, et sa sélection de classes décide du
 rang.** Un conseil se tient tantôt classe par classe, tantôt sur toutes les
@@ -159,6 +179,25 @@ sont pas les mêmes nombres et ils ne se recopient pas l'un dans l'autre.
 
 > **La sélection des classes dans un conseil est auto-suffisante** : le
 > périmètre du rang, c'est elle.
+
+**Et c'est encore elle qui dit quelles grilles s'offrent.** L'écran ne propose
+que celles de la filière des classes visées : une classe de voie commerciale
+ne se voit pas proposer les banques scientifiques, sans qu'aucun cas
+particulier n'ait été écrit.
+
+**Le conseil adopte des coefficients, il n'adopte pas une grille.** Il en
+choisit une pour partir de quelque part, il l'ajuste s'il le juge bon — et ce
+sont **les nombres retenus** qui restent attachés à lui, pas le nom d'où ils
+viennent. Deux conséquences, et elles sont le cœur du dispositif :
+
+- **la grille d'origine ne bouge pas.** L'ajustement vaut pour ce conseil-ci
+  et ne touche pas le catalogue ;
+- **le conseil ne change plus de chiffres dans le dos de personne.** Corriger
+  une grille l'an prochain ne recompose pas un conseil tenu l'an dernier.
+
+C'est ce qui rend une moyenne générale **stable et explicable**, condition de
+son usage comme pièce officielle : elle dit ce que le conseil a décidé ce
+jour-là.
 
 **14. Le conseil est souverain, et ce qui est clos ne se réécrit plus.**
 L'écran est un carrousel — un bulletin par écran, on avance élève par élève,
@@ -177,7 +216,24 @@ Préparer un conseil, ce n'est donc pas figer ses chiffres : c'est réunir ce qu
 lui manque et tout charger en une fois. Rien de ce qui se calcule ne se stocke
 (règle 3), et c'est cela qui rend la réactivité gratuite.
 
-**15. Le professeur garde la plume sur l'appréciation — et il y en a deux.**
+**15. Le conseil se tient sur du vivant ; le bulletin est un document, et il
+se produit par intention.** Ce sont deux moments, deux écrans, deux natures —
+les confondre coûte l'un ou l'autre.
+
+*Pendant le conseil*, on lit du **rendu HTML** : cela se recalcule à la
+correction d'une note, et une équipe qui délibère a besoin que ce qu'elle voit
+soit vrai à la seconde.
+
+*Après*, la direction **produit les bulletins**. Ce geste est une validation
+du processus : il dit que les données ne bougeront plus, et il fige ce qu'il
+porte. C'est ce qui fait qu'un bulletin fait foi — un document dont les
+chiffres changeraient après signature n'en serait pas un.
+
+La règle 3 n'est pas contredite : rien de ce qui se **calcule** ne se stocke,
+et les écrans restent vivants. Le bulletin produit n'est pas une vue, c'est
+une **archive** — la trace de ce qui a été arrêté, ce jour-là, par qui.
+
+**16. Le professeur garde la plume sur l'appréciation — et il y en a deux.**
 C'est l'exact pendant de la règle 1 : il perd la plume sur les notes, il la
 garde sur le commentaire. Les deux s'écrivent dans la même position — **un
 champ modifiable posé à côté de chiffres qui ne le sont pas**.
@@ -189,7 +245,7 @@ des notes, avant le conseil. C'est la sixième colonne.
 valeur : elle porte les conseils pédagogiques qu'un élève peut suivre pendant
 qu'il s'en souvient encore.
 
-**16. Au troisième trimestre, le conseil décide du passage, et la classe qui se
+**17. Au troisième trimestre, le conseil décide du passage, et la classe qui se
 forme n'est pas toujours la sienne.** Une classe d'élite rassemble des élèves
 venus de plusieurs classes : c'est le dernier conseil de chacune qui désigne
 ses candidats, mais la classe qui en naît est transversale.
@@ -208,6 +264,10 @@ les autres.
 document jamais servi depuis une adresse devinable — un jeton à usage unique,
 qui expire, lié à la session. Aucun envoi automatique tant que la remise n'est
 pas tranchée.
+
+**Produire les bulletins est un acte de la direction**, et un acte qui se
+date : il arrête les chiffres. Ce qui se lit pendant le conseil n'est pas ce
+document — c'est une vue, et elle bouge (règle 15).
 
 ## 4. Ce sur quoi le chantier s'appuie
 
@@ -263,41 +323,34 @@ fabrique, et la grande vue : tous les élèves, toutes les matières, un sélect
 de grille qui refait le classement sous les yeux — avec le refus bruyant de la
 règle 12 quand une matière exigée manque.
 
-**Lot 6 — le bulletin.** Le gabarit, le rendu, le jeton, la journalisation de
-la consultation.
+**Lot 6 — le conseil.** Le carrousel sur rendu vivant, le choix et
+l'ajustement des coefficients, l'appréciation globale, la clôture, la décision
+de passage et l'agrégation de la classe d'arrivée.
 
-**Lot 7 — le conseil.** Le carrousel, l'appréciation globale, la clôture, la
-décision de passage et l'agrégation de la classe d'arrivée.
+**Lot 7 — le bulletin, document officiel.** Le gabarit, la production par
+intention de la direction, le gel des chiffres, le jeton d'accès et la
+journalisation de la consultation. Il vient **après** le conseil, parce qu'il
+en est la conclusion et non le support.
 
 **Lot 8 — recette et clôture.**
 
 ## 7. Ce qui reste à trancher
 
-**Avec quels coefficients une moyenne générale se calculerait-elle ?** Trois
-possibles :
+**Les barèmes, un par un.** Ils sont publics, et la règle de transcription est
+posée — le coefficient d'une matière est la somme de ceux de ses épreuves.
+Restent deux cas que la somme ne tranche pas :
 
-1. **ceux d'une grille adoptée** — cohérent avec le reste, mais le bulletin
-   dirait alors quelque chose qui dépend d'un concours visé, et changerait si
-   l'on change de grille ;
-2. **aucun** — la moyenne des moyennes de matières, à poids égaux. Simple,
-   défendable, elle ne prétend rien d'autre que ce qu'elle est ;
-3. **des coefficients propres au centre**, posés une fois dans sa
-   configuration, indépendants des concours.
+- **une épreuve qui mêle deux matières.** Un « physique-chimie » où la chimie
+  tient une question : va-t-elle entière à la physique, ou se partage-t-elle ?
+  La partager donne à la chimie un poids que le concours ne lui donne pas ;
+- **une épreuve au choix** — informatique *ou* sciences de l'ingénieur. Elle
+  ne peut aller qu'à une matière : la porter sur les deux sortirait du
+  classement tous ceux qui n'ont pas les deux.
 
-Pour un usage juridique, le chiffre doit être **stable et explicable** : cela
-plaide pour 2 ou 3, et contre 1. Le bulletin devrait dire sur quoi il s'appuie,
-quelle que soit la réponse.
+Chaque choix doit se lire **sous sa grille**, et se corriger à l'écran. Et
+chaque grille se relève **par filière** : c'est là que les erreurs se logent.
 
-**Les barèmes de concours, un par un.** Ils sont publics, mais les relever
-demande trois décisions que le règlement ne prend pas à notre place : deux
-épreuves d'une même matière s'additionnent ; une épreuve qui mêle deux matières
-va à la matière dominante et ne se partage pas ; une épreuve au choix va à une
-seule matière. Chaque choix se lit sous sa grille, et se corrige à l'écran.
-
-Et la filière compte : les mêmes concours ont, sous le même nom, des épreuves
-différentes selon la voie. **Une matière de trop déclasse une classe entière en
-silence** — d'où le refus bruyant de la règle 12.
-
-**Les classes d'ECS.** La voie commerciale a ses propres banques, auxquelles
-ces grilles ne s'adressent pas. L'écran le dit-il et s'arrête-t-il là, ou leur
-donne-t-on leurs grilles ?
+**Quelles filières le centre vise.** Les grilles se posent filière par
+filière, et l'écran n'offre que celles des classes visées. Il faut donc savoir
+lesquelles poser d'abord — et ce qu'il advient d'une classe pour laquelle
+aucune grille n'existe encore : l'écran le dit-il, ou se tait-il ?
