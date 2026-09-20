@@ -30,7 +30,7 @@ Ce chantier se juge donc sur quatre points, lot par lot :
    *copie non rendue* ne sont pas la même chose ; un écran qui les affiche
    pareil a perdu l'information.
 
-## 2. Les dix-neuf règles du métier
+## 2. Les vingt et une règles du métier
 
 **1. La saisie des notes revient à la scolarité.** Le professeur lit, il
 n'écrit pas.
@@ -224,8 +224,7 @@ sont pas les mêmes nombres et ils ne se recopient pas l'un dans l'autre.
 Et c'est encore elle qui dit quelles grilles s'offrent au chargement : celles
 de la filière des classes visées, et rien d'autre.
 
-**16. L'écran du conseil se tient sur du vivant, et se clôt par une intention
-définitive.**
+**16. L'écran du conseil se tient sur du vivant.**
 
 C'est un **carrousel** — un bulletin par écran, on avance élève par élève,
 l'appréciation s'enregistre à la frappe. Les coefficients ne sont pas au
@@ -246,21 +245,46 @@ Préparer un conseil, ce n'est donc pas figer ses chiffres : c'est réunir ce qu
 lui manque et tout charger en une fois. Rien de ce qui se calcule ne se stocke
 (règle 3), et c'est cela qui rend la réactivité gratuite.
 
-**Puis le conseil se clôt, par intention, et cette intention est définitive.**
-La clôture verrouille les coefficients retenus et arrête ce qui sera porté au
-bulletin. C'est elle, et elle seule, qui fait apparaître le bouton **Générer
-les bulletins**.
+**17. La clôture n'est pas un clic, c'est un acte collectif.**
 
-**17. Le bulletin est un document, pas une vue.** Il se produit après la
+Un bulletin se décide **en conseil de classe**, pas par une décision
+personnelle, quelle qu'elle soit. C'est une disposition légale, et c'est elle
+qui commande la forme de cette étape.
+
+**Tous les professeurs du conseil valident la clôture** — tous ceux de toutes
+les classes visées —, chacun **depuis son propre compte**, et en pratique
+**depuis son téléphone** : cet écran-là se conçoit pour un écran de main, pas
+pour un poste de bureau. Chaque validation est **nominative et datée** ; c'est
+ce qui fait la valeur du document produit ensuite.
+
+Le conseil connaît donc trois états, et non deux : *en délibération*, *en
+attente des validations*, *clos*.
+
+**Ce qui est clos est clos entièrement.** La clôture ne verrouille pas que les
+chiffres : elle ferme **toute édition** — coefficients, appréciation globale,
+décision de passage. Plus rien ne se corrige sur un conseil clos.
+
+**18. Rouvrir un conseil suit le chemin inverse, et le referme par le même.**
+On ne revient pas sur une décision collective par un geste individuel : la
+réouverture se demande et se valide comme la clôture. Et une fois le conseil
+rouvert et corrigé, **le refermer redéclenche la procédure entière** — les
+professeurs revalident.
+
+C'est plus lourd qu'un bouton, et c'est le but : ce qui a été décidé à
+plusieurs ne se défait pas discrètement.
+
+**19. Le bulletin est un document, pas une vue.** Il se produit après la
 clôture, sur des données qui ne bougeront plus, et c'est ce qui fait qu'il fait
 foi — un document dont les chiffres changeraient après signature n'en serait
 pas un.
 
 La règle 3 n'est pas contredite : rien de ce qui se **calcule** ne se stocke,
 et les écrans restent vivants. Le bulletin produit est une **archive** — la
-trace de ce qui a été arrêté, ce jour-là, par qui.
+trace de ce qui a été arrêté, ce jour-là, et par qui. Le bouton **Générer les
+bulletins** n'apparaît qu'une fois le conseil clos, donc une fois toutes les
+validations réunies.
 
-**18. Le professeur garde la plume sur l'appréciation — et il y en a deux.**
+**20. Le professeur garde la plume sur l'appréciation — et il y en a deux.**
 C'est l'exact pendant de la règle 1 : il perd la plume sur les notes, il la
 garde sur le commentaire. Les deux s'écrivent dans la même position — **un
 champ modifiable posé à côté de chiffres qui ne le sont pas**.
@@ -272,7 +296,7 @@ des notes, avant le conseil. C'est la sixième colonne.
 valeur : elle porte les conseils pédagogiques qu'un élève peut suivre pendant
 qu'il s'en souvient encore.
 
-**19. Au troisième trimestre, le conseil décide du passage, et la classe qui se
+**21. Au troisième trimestre, le conseil décide du passage, et la classe qui se
 forme n'est pas toujours la sienne.** Une classe d'élite rassemble des élèves
 venus de plusieurs classes : c'est le dernier conseil de chacune qui désigne
 ses candidats, mais la classe qui en naît est transversale.
@@ -316,9 +340,9 @@ justifiées**, qui en sont une colonne. C'est le chantier 0.03.1.
 - **L'anonymat des copies.** Il se traite hors de l'application ; la saisie se
   fait en clair.
 - **Les colles.** Le colloscope est un chantier à lui seul.
-- **L'envoi des bulletins aux familles.** Le document se produit et se
-  consulte ; à qui et par quel canal il part est une décision qui n'est pas
-  prise.
+- **La distribution des bulletins.** Le document se produit et se consulte
+  ici ; à qui il part, par quel canal et avec quelle preuve de remise fait le
+  chantier **0.04.1**.
 - **Le dessin du bulletin par interface.** Un gabarit d'abord, paramétré par
   les données ; les réglages à l'écran quand le document aura servi.
 - **L'édition du catalogue de barèmes.** Il se remplit avec le chantier ; le
@@ -355,19 +379,36 @@ l'entrée sur mesure. Rien qui décide : de quoi charger sans ressaisir.
 
 **Lot 6 — le conseil.** Le carrousel sur rendu vivant, le chargement puis
 l'édition des coefficients dans la page, l'appréciation globale, la décision de
-passage, l'agrégation de la classe d'arrivée — et la **clôture définitive**,
-qui verrouille et ouvre la production.
+passage, l'agrégation de la classe d'arrivée.
 
-**Lot 7 — le bulletin, document officiel.** Le gabarit, la production par
+**Lot 7 — la clôture collective.** Les trois états du conseil, l'écran de
+validation **conçu pour un téléphone**, les validations nominatives et datées,
+la réouverture par le même chemin. C'est un lot à soi : ce n'est pas un bouton
+de plus sur l'écran du conseil, c'est une procédure à plusieurs, et elle porte
+la valeur légale de tout ce qui suit.
+
+**Lot 8 — le bulletin, document officiel.** Le gabarit, la production par
 intention de la direction, le gel des chiffres, le jeton d'accès et la
 journalisation de la consultation. Il vient **après** la clôture, parce qu'il
 en est la conclusion et non le support.
 
-**Lot 8 — recette et clôture.**
+**Lot 9 — recette et clôture du chantier.**
 
 ## 7. Ce qui reste à trancher
 
-**Ce que la clôture emporte exactement.** Elle est définitive, elle verrouille
-les coefficients et ouvre la production des bulletins. Verrouille-t-elle aussi
-l'appréciation globale et la décision de passage — autrement dit, la clôture
-est-elle la fin de la délibération, ou seulement l'arrêt des chiffres ?
+**Un professeur qui ne valide pas.** La clôture attend **toutes** les
+validations. Un professeur en arrêt, parti du centre, ou qui oublie, bloque
+alors un conseil — et avec lui les bulletins de plusieurs classes.
+
+Il faut donc dire ce qui se passe dans ce cas, et la réponse ne peut pas être
+« la direction valide à sa place » : cela viderait la règle 17 de son sens. Ce
+qui se conçoit : un **délai** au-delà duquel le conseil se clôt avec le compte
+des validations manquantes, **inscrit dans la trace** ; ou une **suppléance**
+nominative, décidée à l'avance. Dans les deux cas, ce qui manque doit rester
+visible sur le document.
+
+**Qui, exactement, est « professeur du conseil ».** Ceux qui enseignent aux
+classes visées, l'affectation faisant foi. Reste le cas d'un professeur arrivé
+en cours d'année, ou d'une matière enseignée par deux personnes
+successivement : est-ce celui qui enseigne **aujourd'hui**, ou celui qui a
+enseigné **pendant le trimestre** ?

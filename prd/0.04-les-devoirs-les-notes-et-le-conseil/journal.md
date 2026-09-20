@@ -276,3 +276,41 @@ couvre l'intervalle.
 **Une question du plan se referme.** Il n'en reste qu'une (§ 7) : ce que la
 clôture emporte — les coefficients seuls, ou aussi l'appréciation globale et
 la décision de passage.
+
+**Décisions (Sadik, 20 sept.) — la clôture est un acte collectif.**
+
+1. **Clôturer ferme toute édition**, pas seulement les chiffres :
+   coefficients, appréciation globale, décision de passage. Fondement légal —
+   un bulletin se décide en conseil de classe, jamais par décision
+   personnelle.
+2. **Tous les professeurs des classes visées valident la clôture**, chacun
+   depuis son compte, **depuis leur téléphone**. Validations nominatives et
+   datées : c'est ce qui donne sa valeur au document.
+3. **Trois états** et non deux : *en délibération*, *en attente des
+   validations*, *clos*.
+4. **Rouvrir suit le chemin inverse** et se valide comme la clôture ; refermer
+   ensuite **redéclenche la procédure entière**.
+5. **La distribution des bulletins** sort du chantier : sous-chantier
+   **0.04.1**, dossier ouvert avec l'intention.
+
+**Conséquence sur les lots** : la clôture collective devient le **lot 7**, à
+part — ce n'est pas un bouton de plus sur l'écran du conseil mais une
+procédure à plusieurs, sur un écran conçu pour un téléphone, et elle porte la
+valeur légale de tout ce qui suit. Neuf lots au total.
+
+**Question fermée** : ce que la clôture emporte — tout.
+
+**Questions ouvertes (plan § 7), et la première est bloquante à terme :**
+
+- **un professeur qui ne valide pas** bloque un conseil, donc les bulletins de
+  plusieurs classes. « La direction valide à sa place » viderait la règle 17
+  de son sens. Pistes : un délai au-delà duquel le conseil se clôt avec le
+  compte des validations manquantes **inscrit dans la trace**, ou une
+  suppléance nominative décidée à l'avance. Ce qui manque doit rester visible
+  sur le document.
+- **qui est « professeur du conseil »** — l'affectation fait foi, mais pour un
+  professeur arrivé en cours d'année ou une matière passée d'une personne à
+  une autre : celui qui enseigne aujourd'hui, ou celui qui a enseigné pendant
+  le trimestre ?
+
+**Renumérotation** : dix-neuf règles → vingt et une.
