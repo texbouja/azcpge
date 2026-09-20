@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarRange, ClipboardList, GraduationCap, ShieldUser, Upload, UserRound, UserRoundPlus, UserStar, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, CalendarRange, ClipboardList, FileText, GraduationCap, ShieldUser, Upload, UserRound, UserRoundPlus, UserStar, Users, type LucideIcon } from "lucide-react";
 
 /**
  * **La nomenclature du module — les écrans, et les thèmes qui les rangent.**
@@ -36,6 +36,14 @@ export interface EcranSis {
   icone: LucideIcon;
   /** La clé du texte affiché quand l'écran est encore vide. */
   vide: string;
+  /**
+   * Le **droit** qui l'ouvre, quand il ne porte pas le nom de l'écran.
+   *
+   * L'écran des devoirs est protégé par `notes` : c'est d'elles qu'il s'agit
+   * dès qu'on parle de qui voit et de qui écrit, et c'est ce nom-là que porte
+   * la clause du remplaçant. Absent, le droit est l'identifiant.
+   */
+  droit?: string;
 }
 
 export interface ThemeSis {
@@ -136,6 +144,23 @@ const ABSENCES: EcranSis = {
   vide: "absences_vide",
 };
 
+/**
+ * **Les devoirs, et non les notes.** Ce que le centre programme est un devoir ;
+ * les notes sont ce qu'il devient une fois corrigé. Un devoir naît dans
+ * l'agenda et nulle part ailleurs (chantier 0.04, règle 6) : cet écran le lit
+ * et le fait noter, il ne le crée pas.
+ *
+ * Son droit s'appelle `notes`, parce que c'est d'elles qu'il s'agit dès qu'on
+ * parle de qui voit et de qui écrit.
+ */
+const DEVOIRS: EcranSis = {
+  id: "devoirs",
+  href: "/sis/devoirs",
+  icone: FileText,
+  droit: "notes",
+  vide: "devoirs_vide",
+};
+
 const FICHE: EcranSis = {
   id: "fiche",
   href: "/sis/fiche",
@@ -144,7 +169,7 @@ const FICHE: EcranSis = {
 };
 
 /** Tous les écrans du périmètre, à plat — pour résoudre un permalien. */
-export const ECRANS: EcranSis[] = [INSCRIPTIONS, EDT, AGENDA, ABSENCES, FICHE, IMPORT];
+export const ECRANS: EcranSis[] = [INSCRIPTIONS, EDT, AGENDA, ABSENCES, DEVOIRS, FICHE, IMPORT];
 
 /**
  * Les thèmes du périmètre 0.02, dans l'ordre où ils se montrent. Un thème
@@ -152,7 +177,7 @@ export const ECRANS: EcranSis[] = [INSCRIPTIONS, EDT, AGENDA, ABSENCES, FICHE, I
  * annoncerait une porte qui n'existe pas.
  */
 export const THEMES: ThemeSis[] = [
-  { id: "temps", ecrans: [EDT, AGENDA, ABSENCES] },
+  { id: "temps", ecrans: [EDT, AGENDA, ABSENCES, DEVOIRS] },
   { id: "annuaire", ecrans: [CANDIDATS, ELEVES, ENSEIGNANTS, ADMINISTRATION, IMPORT] },
   { id: "moi", ecrans: [FICHE] },
 ];

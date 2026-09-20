@@ -131,3 +131,17 @@ export function jourDuCentre(maintenant: Date, fuseau: string): string {
 
   return `${valeur('year')}-${valeur('month')}-${valeur('day')}`;
 }
+
+/**
+ * **L'année scolaire d'un jour mural** — « 2026-2027 » de septembre à août.
+ *
+ * Elle ne prend pas de fuseau, et c'est voulu : elle travaille sur un jour
+ * déjà arrêté, que `jourDuCentre` a rendu. Lui passer un instant la ferait
+ * dépendre d'une zone, et septembre commencerait une heure trop tôt.
+ */
+export function anneeScolaire(jour: string): string {
+  const a = Number(jour.slice(0, 4));
+  const m = Number(jour.slice(5, 7));
+
+  return m >= 9 ? `${a}-${a + 1}` : `${a - 1}-${a}`;
+}

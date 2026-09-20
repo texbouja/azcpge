@@ -13,11 +13,12 @@ import { useUIStore } from "@/stores/ui-store";
 import { useSidebarApps } from "@/hooks/use-sidebar-apps";
 import { useEmailStore } from "@/stores/email-store";
 import { SisSidebar } from "@/components/sis/sis-sidebar";
-import { ECRANS, THEMES, ecranDeClasse, type ClasseSis } from "@/components/sis/nomenclature";
+import { ECRANS, THEMES, ecranDeClasse, type EcranSis, type ClasseSis } from "@/components/sis/nomenclature";
 import { Grille } from "@/components/sis/grille";
 import { EmploiDuTemps } from "@/components/sis/emploi-du-temps";
 import { Agenda } from "@/components/sis/agenda";
 import { Absences } from "@/components/sis/absences";
+import { Devoirs } from "@/components/sis/devoirs";
 import { MaFiche } from "@/components/sis/ma-fiche";
 import { Import } from "@/components/sis/import";
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
@@ -115,12 +116,15 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
     [session]
   );
 
-  const visibles = useMemo(() => ECRANS.filter((ecran) => permis(ecran.id)), [permis]);
+  /** Le droit d'un écran — son identifiant, sauf s'il en désigne un autre. */
+  const ouvert = useCallback((ecran: EcranSis) => permis(ecran.droit ?? ecran.id), [permis]);
+
+  const visibles = useMemo(() => ECRANS.filter(ouvert), [ouvert]);
 
   // Un thème dont aucun écran n'est permis ne se rend pas : une section vide
   // annoncerait une porte qui n'existe pas.
   const themes = useMemo(() => {
-    const fixes = THEMES.map((theme) => ({ ...theme, ecrans: theme.ecrans.filter((e) => permis(e.id)) })).filter(
+    const fixes = THEMES.map((theme) => ({ ...theme, ecrans: theme.ecrans.filter(ouvert) })).filter(
       (theme) => theme.ecrans.length > 0
     );
 
@@ -134,7 +138,7 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
     };
 
     return [fixes[0], classes, ...fixes.slice(1)].filter(Boolean);
-  }, [permis, classesSis]);
+  }, [permis, ouvert, classesSis]);
 
   useEffect(() => {
     let vivant = true;
@@ -323,6 +327,10 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               // L'appel n'est plus un écran : il s'ouvre en fenêtre depuis
               // celui-ci, sur la séance que le professeur choisit.
               <Absences />
+            ) : actif.id === "devoirs" ? (
+              // Rien ne s'y crée : un devoir naît dans l'agenda, et cet écran
+              // le lit.
+              <Devoirs />
             ) : actif.id === "fiche" ? (
               <MaFiche />
             ) : actif.id === "import" ? (

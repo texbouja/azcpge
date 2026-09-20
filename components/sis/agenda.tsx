@@ -34,6 +34,10 @@ interface Periode {
   etat: string;
   classes: Array<string | null>;
   classeIds: string[];
+  /** La face métier, quand la nature est `devoir` — sinon `null`. */
+  matiereId: string | null;
+  bareme: string | null;
+  coefficient: string | null;
 }
 
 export function Agenda() {

@@ -18,7 +18,7 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { etendueSurLaClasse, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { liensDeLEcran } from '@/lib/sis/liens';
 import { lireLaConfiguration, ConfigurationIncomplete } from '@/lib/sis/configuration';
-import { jourDuCentre } from '@/lib/sis/horloge';
+import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import {
   bornesDuRecapitulatif,
   compter,
@@ -30,14 +30,6 @@ import {
 } from '@/lib/sis/absences';
 import { nomAffiche } from '@/lib/sis/noms';
 import { logger } from '@/lib/logger';
-
-/** L'année scolaire d'une date murale — « 2026-2027 » de septembre à août. */
-function anneeScolaire(jour: string): string {
-  const a = Number(jour.slice(0, 4));
-  const m = Number(jour.slice(5, 7));
-
-  return m >= 9 ? `${a}-${a + 1}` : `${a - 1}-${a}`;
-}
 
 export async function GET(request: NextRequest) {
   const verdict = await exigerEcran(request, 'absences', 'consulter');

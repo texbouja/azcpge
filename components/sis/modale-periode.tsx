@@ -27,6 +27,10 @@ export interface PeriodeExistante {
   heureFin: string;
   etat: string;
   classeIds?: string[];
+  /** La face métier, quand la nature est `devoir` (chantier 0.04, règle 6). */
+  matiereId?: string | null;
+  bareme?: string | null;
+  coefficient?: string | null;
 }
 
 export interface ModalePeriodeProps {
@@ -45,6 +49,15 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
   const [heureDebut, setHeureDebut] = useState(periode?.heureDebut ?? "08:00");
   const [heureFin, setHeureFin] = useState(periode?.heureFin ?? "18:00");
   const [choisies, setChoisies] = useState<Set<string>>(new Set(periode?.classeIds ?? []));
+  /**
+   * **Un devoir naît ici, et nulle part ailleurs** (règle 6). Il naît donc
+   * avec sa face métier : une entrée sans barème serait à compléter dans un
+   * second écran, et rien ne garantirait qu'on y aille.
+   */
+  const [matieres, setMatieres] = useState<Array<{ id: string; nom: string }>>([]);
+  const [matiereId, setMatiereId] = useState(periode?.matiereId ?? "");
+  const [bareme, setBareme] = useState(periode?.bareme ?? "20");
+  const [coefficient, setCoefficient] = useState(periode?.coefficient ?? "1");
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [champsFautifs, setChampsFautifs] = useState<string[]>([]);
@@ -55,6 +68,13 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
       if (!r.ok) return;
       const c = (await r.json()) as { classes: Array<{ id: string; nom: string; annee: string }> };
       setClasses(c.classes ?? []);
+    })();
+
+    (async () => {
+      const r = await apiFetch("/api/sis/matieres", { headers: getActiveAccountSlotHeaders() });
+      if (!r.ok) return;
+      const m = (await r.json()) as { matieres: Array<{ id: string; nom: string }> };
+      setMatieres(m.matieres ?? []);
     })();
   }, []);
 
@@ -81,6 +101,9 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
       // Un trimestre encadre tout le centre : ses classes ne se choisissent
       // pas, elles sont toutes.
       classeIds: type === "trimestre" ? classes.map((c) => c.id) : [...choisies],
+      // La face métier ne part que si la nature la réclame : l'envoyer pour un
+      // atelier ferait porter à la période une matière qu'elle n'a pas.
+      ...(type === "devoir" ? { matiereId, bareme, coefficient } : {}),
     };
 
     try {
@@ -154,6 +177,45 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
 
           {/* **Un trimestre vaut pour toutes les classes** : le demander
               serait proposer un choix qui n'en est pas un. */}
+          {/* **La face métier apparaît avec la nature qui l'appelle.** Un
+              atelier n'a ni barème ni coefficient, et les montrer grisés
+              ferait chercher à quoi ils servent. */}
+          {type === "devoir" && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-md bg-muted/50 p-2">
+              <label className="block space-y-1 sm:col-span-3">
+                <span className="text-xs text-muted-foreground">{t("champ_matiere")}</span>
+                <select value={matiereId} onChange={(e) => setMatiereId(e.target.value)} className={champ("matiereId")}>
+                  <option value="">{t("champ_matiere_aucune")}</option>
+                  {matieres.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.nom}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block space-y-1" title={t("champ_bareme_aide")}>
+                <span className="text-xs text-muted-foreground">{t("champ_bareme")}</span>
+                <input
+                  inputMode="decimal"
+                  value={bareme}
+                  onChange={(e) => setBareme(e.target.value)}
+                  className={champ("bareme")}
+                />
+              </label>
+
+              <label className="block space-y-1" title={t("champ_coefficient_aide")}>
+                <span className="text-xs text-muted-foreground">{t("champ_coefficient")}</span>
+                <input
+                  inputMode="decimal"
+                  value={coefficient}
+                  onChange={(e) => setCoefficient(e.target.value)}
+                  className={champ("coefficient")}
+                />
+              </label>
+            </div>
+          )}
+
           {type === "trimestre" ? (
             <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
               {t("trimestre_encadre")}

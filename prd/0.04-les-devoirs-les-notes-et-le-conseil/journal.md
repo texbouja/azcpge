@@ -563,3 +563,60 @@ professeur qui enseigne **deux matières dans la même classe** y tient deux
 affectations, et c'est la plus ancienne prise de charge qui vaut — sans quoi
 la seconde matière, prise en janvier, aurait refermé une frontière déjà
 ouverte.
+
+## 20 sept. 2026 — le devoir, et ce qui ne peut plus le défaire (lot 1)
+
+**Décision — la table des notes naît avec le lot 1, pas avec le lot 3.** Le
+lot 3 porte la saisie ; mais la règle 10 **compte** les notes pour refuser, et
+un compte sur une table qui n'existe pas ne refuse rien. La table est donc
+posée ici, vide, et le lot 3 la remplira. C'est la condition pour que la
+matrice soit « tenue en base et pas seulement à l'écran ».
+
+**Décision — la clé étrangère du devoir vers sa période n'est pas en
+cascade.** C'était le réflexe, et il aurait supprimé en silence exactement ce
+que la règle 10 refuse de supprimer. Le retrait se fait donc à la main dans la
+route, après le verdict, pour qu'il se voie.
+
+**Décision — l'écran s'appelle « Devoirs », son droit s'appelle `notes`.** Ce
+que le centre programme est un devoir ; ce qu'on protège, ce sont les notes,
+et c'est ce nom-là que porte la clause du remplaçant (règle 23). `EcranSis`
+gagne donc un champ `droit`, qui vaut l'identifiant par défaut.
+
+**Décision — le barème n'a pas de valeur par défaut, le coefficient en a
+une.** Un DS pèse une fois sauf avis contraire, et c'est le cas courant. Mais
+« sur combien » ne se devine pas : supposer 20 rangerait un jour une copie
+sur 40 à la moitié de ce qu'elle vaut, sans que rien ne le signale.
+
+**Contradiction — `anneeScolaire` était enfermée dans la route des absences.**
+La route des devoirs en avait besoin. Deux copies auraient divergé au premier
+centre dont l'année ne commence pas en septembre ; elle est passée dans
+`lib/sis/horloge.ts`, avec la raison pour laquelle elle **ne prend pas de
+fuseau** — elle travaille sur un jour déjà arrêté.
+
+**Chemin écarté — une route POST sur `/api/sis/devoirs`.** Elle aurait été
+commode pour éprouver le lot sans passer par l'agenda. Mais une seconde porte
+d'entrée ferait deux sources pour les mêmes classes, et la règle 6 existe
+précisément pour qu'elles ne puissent pas diverger. L'écran des devoirs lit,
+il ne crée pas.
+
+**Ce que la matrice ne tient pas encore** : « sauf s'il quitte un trimestre
+déjà clos », au déplacement d'un devoir noté. La clôture est le lot 8. Le
+verdict rend `deplace` pour que ce lot n'ait qu'une condition à poser.
+
+**Contradiction — 49 devoirs existaient déjà dans l'agenda.** Le plan suppose
+qu'un devoir naît avec sa face métier (règle 6). Or l'agenda porte déjà 49
+périodes de nature `devoir`, intégrées, avec leurs classes — et **sans**
+matière, barème ni coefficient, puisque ces colonnes viennent d'être créées.
+Elles n'ont donc pas d'entrée et n'apparaissent pas dans l'écran Devoirs.
+
+Rien n'est cassé : corriger l'une d'elles dans l'agenda exige désormais sa
+face métier (400 `matiere_manquante`), donc elle se complète au premier
+passage. Mais 49 passages manuels, et 49 DS invisibles en attendant.
+
+**Chemin écarté — déduire la matière du libellé** (« DS Maths — MPSI »). Elle
+s'y lit, et c'est justement l'interdit : une chaîne d'affichage n'est pas une
+donnée. Le barème et le coefficient resteraient inventés de toute façon.
+
+**Question à Sadik** : les compléter une par une dans l'agenda, ou un geste de
+reprise en un passage (choisir matière/barème/coefficient pour un lot de DS
+qui partagent leur libellé) ? Le second est un lot en soi.

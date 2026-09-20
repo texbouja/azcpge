@@ -13,7 +13,7 @@
  * quelque part.
  */
 import { sql } from 'drizzle-orm';
-import { boolean, date, index, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { boolean, date, index, numeric, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
 import { classes, matieres, personnes } from './personnes';
 
@@ -173,5 +173,98 @@ export const presences = pgTable(
   (table) => [
     uniqueIndex('presences_seance_personne').on(table.seanceId, table.personneId),
     index('presences_personne').on(table.personneId)
+  ]
+);
+
+/**
+ * **Le devoir — la face métier d'une période de nature `devoir`.**
+ *
+ * Il naît dans l'agenda et nulle part ailleurs (règle 6) : poser l'événement
+ * fait naître son entrée du même geste. Ses **classes ne sont pas ici** — elles
+ * vivent dans `periodesClasses`, écrites une seule fois, et ce sont elles, et
+ * elles seules, qui rendent un devoir commun (règle 7).
+ *
+ * Son **trimestre** n'est pas ici non plus : il se déduit de la date de la
+ * période (règle 8). Le demander ouvrirait la porte à un DS du 10 décembre
+ * rangé dans le premier trimestre par distraction.
+ */
+export const devoirs = pgTable(
+  'devoirs',
+  {
+    id: text('id').primaryKey(),
+    /**
+     * Un contre un avec la période, et **sans cascade** : la règle 10 refuse
+     * de supprimer un devoir noté, et une cascade l'aurait emporté en silence.
+     */
+    periodeId: text('periode_id')
+      .notNull()
+      .references(() => periodes.id),
+    /**
+     * La matière. Elle ne se déduit pas de la période, qui n'en porte pas :
+     * un concours blanc couvre plusieurs matières, un DS en vise une.
+     */
+    matiereId: text('matiere_id')
+      .notNull()
+      .references(() => matieres.id),
+    /**
+     * Sur combien la copie est notée. La ramener sur 20 est un calcul, et
+     * **rien de ce qui se calcule ne se stocke** (règle 3).
+     */
+    bareme: numeric('bareme', { precision: 6, scale: 2 }).notNull(),
+    /** Ce que le devoir pèse dans la moyenne de sa matière. */
+    coefficient: numeric('coefficient', { precision: 6, scale: 2 }).notNull().default('1'),
+    creeLe: instant('cree_le')
+      .notNull()
+      .default(sql`now()`),
+    creePar: text('cree_par').references(() => personnes.id)
+  },
+  (table) => [
+    uniqueIndex('devoirs_periode').on(table.periodeId),
+    index('devoirs_matiere').on(table.matiereId)
+  ]
+);
+
+/**
+ * **Une note naît à sa première saisie**, y compris quand cette saisie est
+ * « absent » (règle 9).
+ *
+ * Créer deux cents lignes vides à la programmation d'un DS remplirait la base
+ * d'entrées mortes, qu'une correction dans l'agenda laisserait orphelines sans
+ * que personne les voie. C'est aussi ce qui distingue *pas encore corrigé* —
+ * aucune ligne — de *copie non rendue* : une ligne, absente.
+ */
+export const notes = pgTable(
+  'notes',
+  {
+    id: text('id').primaryKey(),
+    devoirId: text('devoir_id')
+      .notNull()
+      .references(() => devoirs.id, { onDelete: 'cascade' }),
+    personneId: text('personne_id')
+      .notNull()
+      .references(() => personnes.id),
+    /**
+     * **La note brute, et elle seule** : la seule chose que le correcteur ait
+     * écrite. La note sur 20, la moyenne et le rang se calculent — les écrire
+     * ici donnerait des chiffres d'avant que plus rien ne corrigerait.
+     */
+    valeur: numeric('valeur', { precision: 6, scale: 2 }),
+    /**
+     * **Une absence n'est pas un zéro** (règle 5) : elle sort du numérateur et
+     * du dénominateur, n'a pas de rang, et n'entre pas dans les extrêmes qui
+     * fixent l'échelle.
+     */
+    absent: boolean('absent').notNull().default(false),
+    saisiePar: text('saisie_par')
+      .notNull()
+      .references(() => personnes.id),
+    saisieLe: instant('saisie_le')
+      .notNull()
+      .default(sql`now()`)
+  },
+  (table) => [
+    uniqueIndex('notes_unique').on(table.devoirId, table.personneId),
+    index('notes_devoir').on(table.devoirId),
+    index('notes_personne').on(table.personneId)
   ]
 );

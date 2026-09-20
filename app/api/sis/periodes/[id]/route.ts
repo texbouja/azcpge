@@ -1,6 +1,12 @@
 /**
  * Une période — sa correction, son retrait, et **son intégration**.
  *
+ * **Et, depuis 0.04, ce que le devoir y ajoute.** Un événement de nature
+ * `devoir` porte une entrée dans l'écran Devoirs (règle 6) ; dès qu'elle porte
+ * des notes, l'agenda perd le droit de la défaire (règle 10). Les trois gestes
+ * de ce fichier — corriger, intégrer, retirer — passent donc par la matrice
+ * avant d'écrire.
+ *
  * L'intégration est le cœur de l'agenda : elle fait descendre la période dans
  * les emplois du temps sous forme de séances, une par jour et par classe. Le
  * chemin inverse les retire.
@@ -12,16 +18,58 @@
  * une classe qu'on vient d'en retirer.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, eq, isNotNull, isNull, or } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { classes, periodes, periodesClasses, seances } from '@/db/schema';
+import { classes, devoirs, periodes, periodesClasses, seances } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
+import { examinerLeChangement, type Avertissement, type Refus } from '@/lib/sis/devoir';
+import {
+  accorderLeDevoir,
+  classesDeLaPeriode,
+  devoirDeLaPeriode,
+  matiereConnue,
+  notesParClasse
+} from '@/lib/sis/devoir-en-base';
+import { faceMetierLisible } from '@/lib/sis/devoir-corps';
 import { tracer } from '@/lib/sis/trace';
 import { jourDecale } from '@/lib/sis/recurrence';
 import { logger } from '@/lib/logger';
 
 const TYPES = new Set(['trimestre', 'vacance', 'concentration', 'conseil', 'atelier', 'devoir', 'concours']);
 const texte = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+
+/**
+ * Le nom d'une classe, par son identifiant.
+ *
+ * **Un refus qui désigne « c1 » ne se discute pas** : celui qui le lit cherche
+ * laquelle. Le chiffre disait déjà combien ; le nom dit laquelle.
+ */
+async function nomsDesClasses(base: ReturnType<typeof baseSis>, ids: string[]) {
+  if (ids.length === 0) return new Map<string, string>();
+
+  const lignes = await base
+    .select({ id: classes.id, nom: classes.nom })
+    .from(classes)
+    .where(inArray(classes.id, ids));
+
+  return new Map(lignes.map((c) => [c.id, c.nom]));
+}
+
+async function nommerLeRefus(base: ReturnType<typeof baseSis>, refus: Refus) {
+  const noms = await nomsDesClasses(base, refus.classeId ? [refus.classeId] : []);
+
+  return {
+    error: refus.code,
+    ...(refus.notes !== undefined ? { notes: refus.notes } : {}),
+    ...(refus.classeId ? { classe: noms.get(refus.classeId) ?? refus.classeId } : {})
+  };
+}
+
+async function nommerLesAvertissements(base: ReturnType<typeof baseSis>, avis: Avertissement[]) {
+  const noms = await nomsDesClasses(base, avis.flatMap((a) => a.classes));
+
+  return avis.map((a) => ({ code: a.code, classes: a.classes.map((c) => noms.get(c) ?? c) }));
+}
 
 async function laPeriode(id: string) {
   const [p] = await baseSis().select().from(periodes).where(eq(periodes.id, id)).limit(1);
@@ -73,6 +121,46 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       ? corps.classeIds.filter((c): c is string => typeof c === 'string' && connues.has(c))
       : null;
 
+    /**
+     * **Ce qui est noté ne se déprogramme plus** (règle 10). On demande à la
+     * matrice avant d'écrire quoi que ce soit : refuser après coup obligerait
+     * à défaire, et défaire une transaction à la main est le meilleur moyen de
+     * n'en défaire que la moitié.
+     */
+    const devoirAvant = await devoirDeLaPeriode(base, id);
+    const classesAvant = await classesDeLaPeriode(base, id);
+    const compte = devoirAvant ? await notesParClasse(base, devoirAvant.id) : {};
+
+    const jugement = examinerLeChangement(
+      {
+        natureAvant: avant.type,
+        natureApres: type,
+        classesAvant,
+        classesApres: voulues ?? classesAvant,
+        jourAvant: avant.debutLe,
+        jourApres: debutLe
+      },
+      compte
+    );
+
+    if (!jugement.ok) {
+      return NextResponse.json(await nommerLeRefus(base, jugement.refus!), { status: 409 });
+    }
+
+    // La face métier n'est exigée qu'à la naissance : corriger les dates d'un
+    // devoir existant ne doit pas forcer à redire son barème.
+    const face = faceMetierLisible(corps);
+
+    if (type === 'devoir' && !devoirAvant && !face.ok) {
+      return NextResponse.json({ error: face.erreur, champs: face.champs }, { status: 400 });
+    }
+
+    // Une matière inconnue est un refus, pas une panne : sans ce contrôle, la
+    // clé étrangère l'attrape et la route rend 503.
+    if (face.ok && !(await matiereConnue(base, face.face.matiereId))) {
+      return NextResponse.json({ error: 'matiere_inconnue', champs: ['matiereId'] }, { status: 400 });
+    }
+
     await base.transaction(async (tx) => {
       // **Modifier une période intégrée la ramène à planifiée.** Ses séances
       // s'en vont avec elle : les garder décrirait un état que la période ne
@@ -90,6 +178,13 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
           await tx.insert(periodesClasses).values(voulues.map((classeId) => ({ periodeId: id, classeId })));
         }
       }
+
+      await accorderLeDevoir(tx, {
+        periodeId: id,
+        nature: type,
+        face: face.ok ? face.face : null,
+        parId: null
+      });
     });
 
     await tracer({
@@ -101,7 +196,13 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       detail: avant.etat === 'integree' ? `« ${libelle} » corrigée, ramenée à planifiée` : `« ${libelle} » corrigée`
     });
 
-    return NextResponse.json({ id, etat: 'planifiee' });
+    // **L'effet large s'annonce** : une classe qui entre dans un devoir déjà
+    // noté déplace l'échelle de tout le monde (règle 4).
+    return NextResponse.json({
+      id,
+      etat: 'planifiee',
+      avertissements: await nommerLesAvertissements(base, jugement.avertissements)
+    });
   } catch (error) {
     logger.error('SIS : la période n’a pas pu se corriger', {
       error: error instanceof Error ? error.message : 'inconnu'
@@ -217,8 +318,36 @@ export async function DELETE(request: NextRequest, contexte: { params: Promise<{
     const base = baseSis();
     let gardees = 0;
 
+    /**
+     * **On refuse plutôt qu'on ne détache.** Un devoir sans événement n'a plus
+     * de date, donc plus de trimestre, donc plus de bulletin où aller — et le
+     * cas ne se présente que par erreur : on ne déprogramme pas un DS dont les
+     * copies sont corrigées, puisqu'il a eu lieu.
+     */
+    const devoir = await devoirDeLaPeriode(base, id);
+
+    const jugement = examinerLeChangement(
+      {
+        natureAvant: periode.type,
+        natureApres: periode.type,
+        classesAvant: await classesDeLaPeriode(base, id),
+        classesApres: [],
+        jourAvant: periode.debutLe,
+        jourApres: periode.debutLe,
+        supprime: true
+      },
+      devoir ? await notesParClasse(base, devoir.id) : {}
+    );
+
+    if (!jugement.ok) {
+      return NextResponse.json(await nommerLeRefus(base, jugement.refus!), { status: 409 });
+    }
+
     await base.transaction(async (tx) => {
       gardees = await retirerLesSeances(tx, id);
+      // L'entrée du devoir part avant la période : la clé étrangère n'est pas
+      // en cascade, délibérément, pour que ce retrait se voie ici.
+      if (devoir) await tx.delete(devoirs).where(eq(devoirs.id, devoir.id));
       await tx.delete(periodesClasses).where(eq(periodesClasses.periodeId, id));
       await tx.delete(periodes).where(eq(periodes.id, id));
     });
