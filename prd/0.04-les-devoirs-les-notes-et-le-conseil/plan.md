@@ -30,7 +30,7 @@ Ce chantier se juge donc sur quatre points, lot par lot :
    *copie non rendue* ne sont pas la même chose ; un écran qui les affiche
    pareil a perdu l'information.
 
-## 2. Les vingt-six règles du métier
+## 2. Les vingt-huit règles du métier
 
 **1. La saisie des notes revient à la scolarité.** Le professeur lit, il
 n'écrit pas.
@@ -505,6 +505,42 @@ par réflexe.
 devoir entier et toutes ses classes (règle 4), quel que soit le nombre de
 mains qui ont noté.
 
+**27. Une moyenne se calcule sur une grille de coefficients, et il y en a
+deux.** Le plan n'en portait qu'une, et c'est un manque du métier — relevé par
+Sadik le 20 sept. Les devoirs d'une matière **ne se valent pas** : deux DS et
+un concours blanc ne pèsent pas pareil dans la moyenne du trimestre. Il faut
+donc une grille **avant** la moyenne de matière, comme il en faut une avant la
+moyenne générale.
+
+| | ce qu'elle pondère | où elle se règle |
+| --- | --- | --- |
+| grille des **devoirs** | les DS d'une matière, pour un trimestre | l'en-tête de la grille de cette matière |
+| grille des **matières** | les matières, pour la moyenne générale | le conseil (règle 12) |
+
+**Un coefficient vaut 1,00 par défaut.** C'est le cas courant, et l'exiger
+obligerait à saisir autant de nombres qu'il y a de DS pour obtenir ce que tout
+le monde attend.
+
+**28. Une moyenne n'est pas une donnée de la base — jusqu'à ce qu'on la gèle.**
+
+Elle se **calcule dans la page**, après qu'on a posé ou changé les
+coefficients. Autrement, à quoi servirait de pouvoir les changer ? Un bouton
+**Appliquer** la recalcule, plutôt qu'un rafraîchissement à chaque frappe qui
+ferait clignoter la colonne.
+
+Un **second** geste, global à la page, l'**enregistre**. Il écrase ce qui s'y
+trouvait déjà : une moyenne gelée deux fois ne coexiste pas avec elle-même.
+
+> **Ce n'est pas une entorse à la règle 3, c'est un gel.** La règle 3 interdit
+> de *cacher* un calcul, parce qu'il se périmerait en silence. Ici, geler est
+> l'acte par lequel le conseil arrête ses chiffres — le même geste que la
+> production du bulletin (règle 20), et il se date comme elle.
+
+**Tant que rien n'est gelé, aucune moyenne n'entre au bulletin.** Beaucoup de
+bulletins de prépa n'en portent pas ; **y mettre une moyenne générale est
+l'exception**, pas la règle. Le reste du temps, l'écran des moyennes sert à
+**suivre les notes dans la durée**, et rien de plus.
+
 ## 3. Le bulletin, la donnée la plus sensible du centre
 
 > **Ni les professeurs ni les élèves ne voient les bulletins.** Scolarité et
@@ -609,6 +645,37 @@ retour est un **refus nommé**, pas une ligne ignorée en silence.
 
 **Lot 4 — le calcul.** L'harmonisation sur l'épreuve entière, les rangs, les
 moyennes par matière. Du calcul pur, éprouvé pour lui-même, qui n'écrit rien.
+
+**Lot 4.1 — les devoirs quittent le temps, et gagnent leurs moyennes.**
+*Inséré après coup* : le plan ne portait pas la grille des devoirs (règle 27),
+et aucun écran ne permettait donc de calculer la moyenne d'une matière.
+
+**Une section à eux, et deux modules dedans.** L'écran des devoirs n'a rien à
+faire dans *Le temps* : le temps programme, les devoirs jugent.
+
+| | ce qu'il fait | qui le voit |
+| --- | --- | --- |
+| **Saisie** | la porte d'entrée de toutes les notes, et la rampe de leur rectification | la scolarité **seule** |
+| **Moyennes** | les notes rangées classe par classe, une grille par matière | la scolarité, et le professeur **en lecture** |
+
+**La grille des moyennes.** Une par matière et par classe ; elle rassemble
+tous les DS de la matière, un par colonne. Son **en-tête porte les
+coefficients**, modifiables, à 1,00 par défaut. Sa **dernière colonne est
+calculée dans la page** — elle ne vient pas de la base —, et **Appliquer** la
+recalcule après un changement de coefficients.
+
+**Enregistrer** est le second geste, global à la page : il gèle les moyennes
+en base et écrase celles qui s'y trouvaient. Il ne sert qu'en préliminaire au
+conseil.
+
+**Un filtre en en-tête**, sur le patron de celui de *Saisie*.
+
+**Ce que la répartition résout.** La saisie n'est pas du ressort du
+professeur : le module ne lui est pas montré. Les coefficients se communiquent
+à la scolarité, seule habilitée à les modifier. Et la question restée en
+suspens — *un professeur voit-il les résultats des autres classes ?* — se règle
+ici sans toucher aux droits : sa page est **filtrée d'office sur sa matière et
+ses classes**, et **sa barre de filtre est masquée**.
 
 **Lot 5 — les deux appréciations.** Celle du bulletin, en **liste de cartes** :
 une carte par élève, portant l'historique de ses notes de DS, sa moyenne, son

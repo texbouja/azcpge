@@ -945,3 +945,33 @@ deux moyennes coïncidaient par hasard et ne prouvaient rien.
 de fourchette (`incomplete`, `inversee`, `invalide`) vérifiés, puis
 `epreuve_sans_etendue` en portant les quatre copies à 12. Tout détruit :
 0 note, 0 fourchette.
+
+## 21 sept. 2026 — ce que le plan ne portait pas (Sadik)
+
+**Manquement du métier, relevé par Sadik.** Les devoirs d'une matière ne se
+valent pas : la moyenne d'un trimestre demande une **grille de coefficients**,
+exactement comme la moyenne générale en demande une (règle 12). Le plan n'en
+portait qu'une, et aucun écran n'offrait la seconde. Porté en **règle 27**.
+
+**Et une moyenne n'est pas une donnée de la base** (règle 28) : elle se calcule
+dans la page après qu'on a posé les coefficients — sinon à quoi bon pouvoir les
+changer. Un bouton **Appliquer** la recalcule ; un second, global,
+l'**enregistre** en écrasant ce qui s'y trouvait. Tant que rien n'est
+enregistré, aucune moyenne n'entre au bulletin — et en prépa, **porter une
+moyenne générale est l'exception**.
+
+*Tension à ne pas confondre avec une entorse* : la règle 3 interdit de cacher
+un calcul, qui se périmerait en silence. Enregistrer ici est un **gel**, daté,
+préliminaire au conseil — le même geste que la production du bulletin.
+
+**Réorganisation** : les devoirs quittent la section *Le temps* pour une
+section à eux, avec **Saisie** (scolarité seule) et **Moyennes** (scolarité +
+professeur en lecture). Lot **4.1**, inséré après coup et marqué comme tel.
+
+**La question laissée en suspens se règle par là.** « Un professeur voit-il les
+résultats des autres classes ? » : pas par les droits, mais par la page —
+filtrée d'office sur sa matière et ses classes, barre de filtre masquée.
+
+**Leçon (Sadik, et je la prends aussi).** Nous sommes allés trop vite sur ce
+plan : il manquait des faits du métier que je ne pouvais pas deviner, et je ne
+les ai pas assez cherchés. Les plans suivants se ficellent avant d'exécuter.
