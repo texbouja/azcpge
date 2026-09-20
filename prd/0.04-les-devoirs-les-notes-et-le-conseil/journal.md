@@ -975,3 +975,40 @@ filtrée d'office sur sa matière et ses classes, barre de filtre masquée.
 **Leçon (Sadik, et je la prends aussi).** Nous sommes allés trop vite sur ce
 plan : il manquait des faits du métier que je ne pouvais pas deviner, et je ne
 les ai pas assez cherchés. Les plans suivants se ficellent avant d'exécuter.
+
+## 21 sept. 2026 — recette du lot 4.1, et une contradiction entre deux plans
+
+**Recette en ligne, deux comptes réels.** Épreuve jetable : deux DS de maths
+en MP (12 sept., coefficient 1 ; 10 oct., coefficient 2) et un DS de physique,
+notés sur quatre élèves de MP2 et deux de MP1, un absent, fourchette 2–18.
+
+*Scolarité* (superStaff) : trois grilles — MP1/Maths, MP2/Maths, MP2/Physique
+— barre de filtre ouverte, quatre champs de coefficient, trois boutons
+*Appliquer*. L'harmonisation porte bien sur **l'épreuve entière** : les
+extrêmes 4 et 36 viennent de MP1, et les notes de MP2 s'y rangent (10 → 5,
+30 → 15, 20 → 10), conformes au calcul à la main.
+
+*Professeur* (tutor, Maths en MP2) : **une seule grille**, MP2/Maths. Pas
+d'entrée *Saisie* dans le menu, pas de barre de filtre, coefficients en
+lecture (`×1.00`, `×2.00`). Moyennes 13,67 / 6,33 / 10 — soit (5·1+18·2)/3
+pour la première. `PUT` d'une note et `PATCH` d'un coefficient : 404 tous les
+deux. Aucun débordement horizontal à 375 px pour l'un ni pour l'autre.
+
+Tout détruit ensuite : 0 note, 0 fourchette, 0 barème, aucun coefficient hors
+1.00, 40 devoirs — l'état d'avant.
+
+**Contradiction relevée, et laissée telle quelle.** L'écran *Saisie* est fermé
+au professeur, mais **ses routes continuent de le servir en lecture** :
+`GET /api/sis/devoirs` lui rend 16 devoirs en quatre matières, et la feuille
+d'un DS de **physique** lui rend les 89 lignes des trois classes de MP. La
+cause est que `etendueSurLesNotes` ne connaît que les **classes** : le lien
+*enseigne* ouvre la classe, jamais « la classe dans cette matière ». Les deux
+plans se contredisent donc — *Moyennes* restreint à la matière, la feuille
+non.
+
+Ce n'est pas une régression du lot 4.1 (le défaut est dans le lot 3, et le
+professeur ne peut rien écrire : `peutSaisir` est faux), et ce n'est pas à moi
+de trancher : Sadik a explicitement laissé en suspens la forme de l'écran des
+notes du professeur — « on ne décide pas sur ce point maintenant ». **Question
+posée** : la matière doit-elle devenir un second axe de la portée, à côté de
+la classe ?

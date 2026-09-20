@@ -240,12 +240,6 @@ export function Devoirs() {
                         /{d.bareme}
                       </span>
                     )}
-                    <span
-                      title={t("devoirs_coefficient_aide")}
-                      className={cn("text-xs tabular-nums text-muted-foreground", !d.bareme && "ms-auto")}
-                    >
-                      ×{d.coefficient}
-                    </span>
                   </>
                 )}
 
@@ -282,14 +276,18 @@ export function Devoirs() {
 function Reglage({ devoir, onRegle }: { devoir: Devoir; onRegle: () => void }) {
   const t = useTranslations("sis");
   const [bareme, setBareme] = useState(devoir.bareme ?? "");
-  const [coefficient, setCoefficient] = useState(devoir.coefficient);
   const [min20, setMin20] = useState(devoir.noteMin20 ?? "");
   const [max20, setMax20] = useState(devoir.noteMax20 ?? "");
   const [refuse, setRefuse] = useState(false);
 
+  /**
+   * **Le coefficient n'est plus ici.** Il se règle dans *Moyennes*, où l'on
+   * voit son effet : sur une feuille d'épreuve, il ne dit rien. Ce qui reste
+   * touche à la **correction de cette épreuve**, et se décide quand les copies
+   * sont là.
+   */
   const dejaLa: Record<string, string> = {
     bareme: devoir.bareme ?? "",
-    coefficient: devoir.coefficient,
     noteMin20: devoir.noteMin20 ?? "",
     noteMax20: devoir.noteMax20 ?? "",
   };
@@ -327,16 +325,6 @@ function Reglage({ devoir, onRegle }: { devoir: Devoir; onRegle: () => void }) {
         onBlur={() => poser("bareme", bareme)}
         className={champ}
       />
-      <span className="text-xs text-muted-foreground">×</span>
-      <input
-        inputMode="decimal"
-        value={coefficient}
-        title={t("devoirs_coefficient_aide")}
-        onChange={(e) => setCoefficient(e.target.value)}
-        onBlur={() => poser("coefficient", coefficient)}
-        className={champ}
-      />
-
       {/* **La fourchette se règle où le barème se règle** : les deux se
           décident quand les copies sont là, pas à la programmation. */}
       <span className="text-xs text-muted-foreground">→</span>

@@ -19,6 +19,7 @@ import { EmploiDuTemps } from "@/components/sis/emploi-du-temps";
 import { Agenda } from "@/components/sis/agenda";
 import { Absences } from "@/components/sis/absences";
 import { Devoirs } from "@/components/sis/devoirs";
+import { Moyennes } from "@/components/sis/moyennes";
 import { MaFiche } from "@/components/sis/ma-fiche";
 import { Import } from "@/components/sis/import";
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
@@ -117,7 +118,19 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
   );
 
   /** Le droit d'un écran — son identifiant, sauf s'il en désigne un autre. */
-  const ouvert = useCallback((ecran: EcranSis) => permis(ecran.droit ?? ecran.id), [permis]);
+  /**
+   * Un écran s'ouvre sur son droit — et sur une **action** précise quand
+   * toutes ne se valent pas : la saisie n'est pas la consultation.
+   */
+  const ouvert = useCallback(
+    (ecran: EcranSis) => {
+      const actions = session?.ecrans[ecran.droit ?? ecran.id];
+      if (!actions) return false;
+
+      return ecran.action ? !!actions[ecran.action] : Object.keys(actions).length > 0;
+    },
+    [session]
+  );
 
   const visibles = useMemo(() => ECRANS.filter(ouvert), [ouvert]);
 
@@ -327,10 +340,12 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               // L'appel n'est plus un écran : il s'ouvre en fenêtre depuis
               // celui-ci, sur la séance que le professeur choisit.
               <Absences />
-            ) : actif.id === "devoirs" ? (
+            ) : actif.id === "saisie" ? (
               // Rien ne s'y crée : un devoir naît dans l'agenda, et cet écran
-              // le lit.
+              // le lit pour le faire noter.
               <Devoirs />
+            ) : actif.id === "moyennes" ? (
+              <Moyennes />
             ) : actif.id === "fiche" ? (
               <MaFiche />
             ) : actif.id === "import" ? (

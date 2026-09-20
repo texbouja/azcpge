@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarRange, ClipboardList, FileText, GraduationCap, ShieldUser, Upload, UserRound, UserRoundPlus, UserStar, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, CalendarRange, ClipboardList, FileText, GraduationCap, Sigma, ShieldUser, Upload, UserRound, UserRoundPlus, UserStar, Users, type LucideIcon } from "lucide-react";
 
 /**
  * **La nomenclature du module — les écrans, et les thèmes qui les rangent.**
@@ -44,6 +44,14 @@ export interface EcranSis {
    * la clause du remplaçant. Absent, le droit est l'identifiant.
    */
   droit?: string;
+  /**
+   * L'**action** qui l'ouvre, quand toutes ne se valent pas.
+   *
+   * *Saisie* ne s'ouvre qu'à qui écrit les notes : la montrer à un professeur
+   * en lecture seule lui promettrait un écran dont chaque champ lui serait
+   * refusé. Absent, il suffit d'avoir une action quelconque sur le droit.
+   */
+  action?: string;
 }
 
 export interface ThemeSis {
@@ -145,20 +153,42 @@ const ABSENCES: EcranSis = {
 };
 
 /**
- * **Les devoirs, et non les notes.** Ce que le centre programme est un devoir ;
- * les notes sont ce qu'il devient une fois corrigé. Un devoir naît dans
- * l'agenda et nulle part ailleurs (chantier 0.04, règle 6) : cet écran le lit
- * et le fait noter, il ne le crée pas.
+ * **La saisie — la porte d'entrée de toutes les notes**, et la rampe de leurs
+ * rectifications (chantier 0.04, lot 4.1).
  *
- * Son droit s'appelle `notes`, parce que c'est d'elles qu'il s'agit dès qu'on
- * parle de qui voit et de qui écrit.
+ * Un devoir naît dans l'agenda et nulle part ailleurs (règle 6) : cet écran le
+ * lit et le fait noter, il ne le crée pas.
+ *
+ * **Elle ne s'ouvre qu'à qui écrit.** La saisie n'est pas du ressort du
+ * professeur ; la lui montrer en lecture seule lui promettrait un écran dont
+ * chaque champ lui serait refusé.
  */
-const DEVOIRS: EcranSis = {
-  id: "devoirs",
-  href: "/sis/devoirs",
+const SAISIE: EcranSis = {
+  id: "saisie",
+  href: "/sis/saisie",
   icone: FileText,
   droit: "notes",
+  action: "saisir",
   vide: "devoirs_vide",
+};
+
+/**
+ * **Les moyennes — les notes rangées, et ce qu'elles pèsent.**
+ *
+ * Une grille par matière et par classe, dont l'en-tête porte les coefficients
+ * des devoirs (règle 27). La dernière colonne **se calcule dans la page** :
+ * une moyenne n'est pas une donnée de la base tant qu'on ne l'a pas gelée
+ * (règle 28).
+ *
+ * Le professeur la lit ; il ne touche pas aux coefficients.
+ */
+const MOYENNES: EcranSis = {
+  id: "moyennes",
+  href: "/sis/moyennes",
+  icone: Sigma,
+  droit: "notes",
+  action: "consulter",
+  vide: "moyennes_vide",
 };
 
 const FICHE: EcranSis = {
@@ -169,7 +199,7 @@ const FICHE: EcranSis = {
 };
 
 /** Tous les écrans du périmètre, à plat — pour résoudre un permalien. */
-export const ECRANS: EcranSis[] = [INSCRIPTIONS, EDT, AGENDA, ABSENCES, DEVOIRS, FICHE, IMPORT];
+export const ECRANS: EcranSis[] = [INSCRIPTIONS, EDT, AGENDA, ABSENCES, SAISIE, MOYENNES, FICHE, IMPORT];
 
 /**
  * Les thèmes du périmètre 0.02, dans l'ordre où ils se montrent. Un thème
@@ -177,7 +207,9 @@ export const ECRANS: EcranSis[] = [INSCRIPTIONS, EDT, AGENDA, ABSENCES, DEVOIRS,
  * annoncerait une porte qui n'existe pas.
  */
 export const THEMES: ThemeSis[] = [
-  { id: "temps", ecrans: [EDT, AGENDA, ABSENCES, DEVOIRS] },
+  { id: "temps", ecrans: [EDT, AGENDA, ABSENCES] },
+  // **Les devoirs ne sont pas du temps.** Le temps programme ; eux jugent.
+  { id: "devoirs", ecrans: [SAISIE, MOYENNES] },
   { id: "annuaire", ecrans: [CANDIDATS, ELEVES, ENSEIGNANTS, ADMINISTRATION, IMPORT] },
   { id: "moi", ecrans: [FICHE] },
 ];
