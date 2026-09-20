@@ -715,3 +715,28 @@ pose à l'écran — le manque se voit, et il se répare là où quelqu'un sait.
 **Ce que ces trois corrections ont en commun** : j'ai chaque fois transformé
 un cas particulier en règle de conception. Un enregistrement fautif ne
 condamne pas la règle ; une donnée manquante ne se déduit pas.
+
+## 20 sept. 2026 — l'écran des devoirs n'avait pas à naître au lot 1
+
+**Contradiction — un écran livré que le lot ne demandait pas.** Le lot 1 dit
+« l'événement d'agenda qui le fait naître, son barème, son coefficient, ses
+cibles d'harmonisation, et la matrice de la règle 10 ». Aucun écran. J'ai
+ajouté une liste en lecture seule en me disant que c'était « la plus petite
+chose qui se montre » — c'était contourner le critère du § 1 (« le geste
+aboutit ») plutôt que le satisfaire. Relevé par Sadik : elle redit l'agenda et
+ne sert à rien. Elle le restera jusqu'au lot 3.
+
+**Réponses de Sadik (20 sept.) — pour le lot 3 :**
+
+1. *Un seul DS déroulé à la fois.* Deux grilles ouvertes, ce sont soixante
+   lignes de saisie sans savoir laquelle on remplit.
+2. *Un filtre en en-tête*, pas un découpage imposé du temps : matière, classe,
+   période, trimestre, correcteur. Une filière porte 29 DS dans l'année.
+3. *Un devoir a **ses correcteurs**, en principe tous ceux de ses classes* —
+   un DS commun à quatre classes se corrige à quatre, chacun prenant les
+   copies de la sienne. Liste fermée (les professeurs responsables de la
+   matière dans les classes visées), **proposée d'emblée au complet** : on en
+   retire, on n'en ajoute pas un par un. Ils entrent dans le filtrage. Posés
+   en **règle 26**, rattachés au lot 3 qui fixe les champs de la grille.
+
+   *Première rédaction au singulier, corrigée par Sadik dans la foulée.*

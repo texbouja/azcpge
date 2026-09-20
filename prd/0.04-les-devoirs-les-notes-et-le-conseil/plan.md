@@ -30,7 +30,7 @@ Ce chantier se juge donc sur quatre points, lot par lot :
    *copie non rendue* ne sont pas la même chose ; un écran qui les affiche
    pareil a perdu l'information.
 
-## 2. Les vingt-cinq règles du métier
+## 2. Les vingt-six règles du métier
 
 **1. La saisie des notes revient à la scolarité.** Le professeur lit, il
 n'écrit pas.
@@ -471,6 +471,27 @@ classe de destination qui n'est pas celle du conseil — et l'effectif de la
 classe d'arrivée s'agrège après, sans jamais bloquer un conseil qui attendrait
 les autres.
 
+**26. Un devoir a ses correcteurs — en principe tous ceux de ses classes.**
+Un DS commun à quatre classes se corrige à quatre : chacun prend les copies
+de la sienne. C'est le cas ordinaire, pas l'exception, et le champ le dit —
+il **propose d'emblée tous** les professeurs responsables de la matière dans
+les classes visées. On en retire un quand il y a une raison de le faire ; on
+n'a pas à les ajouter un par un.
+
+**La liste est fermée** pour la même raison que celle des matières : un champ
+libre laisserait entrer « M. Bennani », « Bennani » et « bennani » comme
+trois correcteurs, et le jour où l'on cherchera ce qu'un professeur a corrigé,
+on n'en trouverait qu'un tiers.
+
+*Corriger à plusieurs ne divise pas l'épreuve* : l'harmonisation porte sur le
+devoir entier et toutes ses classes (règle 4), quel que soit le nombre de
+mains qui ont noté.
+
+Les correcteurs **entrent dans le filtrage** de l'écran des devoirs, au même
+titre que la matière, la classe et le trimestre : « ce que j'ai à corriger »
+est la question qu'on pose le plus souvent, et elle n'a pas de réponse sans
+eux.
+
 ## 3. Le bulletin, la donnée la plus sensible du centre
 
 > **Ni les professeurs ni les élèves ne voient les bulletins.** Scolarité et
@@ -539,7 +560,22 @@ clause n'a pas de frontière à tracer ; et sans le tableau des liens, chaque
 
 **Lot 3 — les notes.** Le déroulé de la liste par intention, la saisie en clair
 par la scolarité, la distinction entre *non saisi* et *absent*, la demande de
-rectification par le professeur, et l'accès borné du remplaçant.
+rectification par le professeur, et l'accès borné du remplaçant. C'est lui qui
+fixe les champs de la grille, donc lui qui pose les **correcteurs**
+(règle 26).
+
+**Et c'est lui qui rend l'écran des devoirs utile.** Sans le déroulé, cet
+écran redit l'agenda et ne sert à rien : tout ce qu'il montre est déjà là-bas.
+
+Deux choses s'y décident, parce qu'une filière porte **vingt-neuf DS** dans
+l'année et qu'une liste à plat n'en tient pas la moitié :
+
+- **un seul DS déroulé à la fois.** Deux grilles ouvertes côte à côte, ce sont
+  soixante lignes de saisie sans savoir laquelle on remplit ;
+- **un filtre en en-tête**, et non un découpage imposé du temps. Matière,
+  classe, période, trimestre, correcteur — ce qui a un sens pour qui cherche.
+  Découper d'office par trimestre suppose qu'on sait ce qu'on cherche ; le
+  filtre laisse la question ouverte.
 
 **Lot 4 — le calcul.** L'harmonisation sur l'épreuve entière, les rangs, les
 moyennes par matière. Du calcul pur, éprouvé pour lui-même, qui n'écrit rien.
