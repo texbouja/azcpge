@@ -439,3 +439,23 @@ c'est la capacité qui rend la liste auto-suffisante.
 
 **Note de vocabulaire** : les exemples de langues et de matières hors barème
 sont illustratifs ; aucun nom de matière n'entre dans la logique.
+
+**Correction (Sadik, 20 sept.) — l'arithmétique de la mesure d'exception.**
+Les poids des professeurs **ne bougent pas** et la somme des coefficients non
+plus : la voix du superStaff **ajoute 50 points** au cumul, le seuil monte à
+90. Les professeurs n'ont donc à fournir que **40 %** du poids, non 80 comme
+je l'avais lu.
+
+**Ma justification était donc fausse et est retirée.** J'avais écrit que la
+mesure d'exception « coûte plus cher que la voie ordinaire ». Elle coûte
+*moins* en soutien professoral — 40 % au lieu de 66 % — et davantage en
+responsabilité : la direction met son nom pour 50 points. Formulation
+retenue : **ce n'est pas plus de monde qu'il faut, c'est un responsable.** Et
+elle ne peut rien emporter seule, 50 ne faisant pas 90.
+
+**Trois renvois faux corrigés**, restes des renumérotations successives : le
+lot 2 citait les règles 20-21 au lieu de 22-23 ; la règle 20 promettait encore
+« toutes les validations réunies » ; le § 3 renvoyait à la règle 15 pour la
+vue vivante (c'est la 16). Le § 4 disait la portée réglée alors que la règle
+21 la reprend — corrigé aussi, et la redite entre les règles 21 et 22 est
+supprimée.

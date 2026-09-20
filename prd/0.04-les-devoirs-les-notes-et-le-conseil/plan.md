@@ -300,18 +300,29 @@ mises (règle 12).
 | **le superStaff qui supervise** la première tenue | **poids nul** — il préside, il ne vote pas |
 
 **En cas de litige ou de révision**, une **mesure d'exception** s'ouvre, et
-elle est déclenchée par un superStaff :
+elle est déclenchée par un superStaff.
 
-| | |
-| --- | --- |
-| **sa voix** | **50 %** |
-| **seuil** | **90 %** |
-| **la charge** | c'est à lui d'aller chercher les validations qui manquent |
+Elle n'est pas un second barème : **les poids des professeurs ne bougent
+pas**, et la somme des coefficients non plus. Ce qui change, c'est que la voix
+du superStaff **ajoute cinquante points** au cumul, et que le seuil monte à
+**quatre-vingt-dix**.
 
-Elle est volontairement plus exigeante que la voie ordinaire : revenir sur une
-décision collective doit coûter plus cher que la prendre. Le superStaff ne
-peut rien emporter seul — sa moitié ne suffit pas, et il lui faut encore la
-quasi-totalité du reste.
+| | Voie ordinaire | Mesure d'exception |
+| --- | --- | --- |
+| voix du superStaff | nulle — il préside | **+ 50 points** |
+| seuil | 66 % | **90 %** |
+| ce qu'il faut de professeurs | 66 % du poids | **40 % du poids** |
+
+Sur cent points de coefficients : la voie ordinaire demande soixante-six
+points de validations professorales ; la mesure d'exception en demande
+quarante, le superStaff apportant les cinquante autres.
+
+**Ce n'est donc pas plus de monde qu'il faut, c'est un responsable.** Dans un
+litige, réunir les deux tiers peut être précisément ce qui n'est plus
+possible : la direction met alors son nom sur la décision et abaisse la barre
+des professeurs de deux tiers à deux cinquièmes. Mais **elle ne peut rien
+emporter seule** — cinquante ne fait pas quatre-vingt-dix —, et c'est ce qui
+garde à la clôture son caractère collectif.
 
 **Ce qui a manqué reste écrit.** Le conseil garde qui a validé, quand, et à
 quel poids on s'est arrêté. Un bulletin clos à 71 % ne se lit pas comme un
@@ -325,8 +336,8 @@ pas un.
 La règle 3 n'est pas contredite : rien de ce qui se **calcule** ne se stocke,
 et les écrans restent vivants. Le bulletin produit est une **archive** — la
 trace de ce qui a été arrêté, ce jour-là, et par qui. Le bouton **Générer les
-bulletins** n'apparaît qu'une fois le conseil clos, donc une fois toutes les
-validations réunies.
+bulletins** n'apparaît qu'une fois le conseil clos, donc une fois le seuil
+atteint (règle 18).
 
 **21. Ce qu'un lien ouvre se déclare, il ne se déduit pas.**
 
@@ -386,13 +397,9 @@ naturel ne marche pas. Le transfert doit être un mouvement, pas deux, sans quoi
 l'écran oblige à défaire avant de faire, et l'on se retrouve un instant avec une
 classe sans professeur.
 
-**L'accès suit tout seul, mais pas par où l'on croit.** Ce n'est pas le tableau
-des droits qui dit quel professeur atteint quelle classe : celui-là ne connaît
-que des écrans et des rôles. C'est l'affectation elle-même — qui enseigne quoi,
-où — qui fait la portée de chacun. Transférer une classe déplace donc l'accès
-sans qu'on ait rien d'autre à faire, et c'est bien ce qu'on veut. *La nuance
-compte pour la suite : mettre les classes dans le tableau des droits
-obligerait à le reprendre à chaque rentrée.*
+**Et l'accès suit du même mouvement**, puisque c'est le lien qui l'ouvre
+(règle 21) : transférer la classe transfère ce qu'elle donne à voir, sans
+qu'on ait rien d'autre à faire.
 
 **23. Un remplaçant ne voit pas d'office ce qui s'est passé avant lui — cela se
 donne.**
@@ -451,14 +458,15 @@ pas tranchée.
 
 **Produire les bulletins est un acte de la direction**, et un acte qui se
 date : il arrête les chiffres. Ce qui se lit pendant le conseil n'est pas ce
-document — c'est une vue, et elle bouge (règle 15).
+document — c'est une vue, et elle bouge (règle 16).
 
 ## 4. Ce sur quoi le chantier s'appuie
 
 Quatre choses sont déjà posées et ne sont pas à refaire :
 
-- **les rôles et la portée** — qui voit quelles classes est répondu ; il reste
-  à dire, écran par écran, qui écrit ;
+- **les rôles**, et le tableau qui dit quel rôle ouvre quel écran ;
+- **la portée** — quelles classes regardent une personne —, qui existe et qui
+  tient, mais qu'il reste à **déclarer** plutôt qu'à déduire (règle 21) ;
 - **l'agenda et ses natures** — `devoir` et `conseil` y sont déjà, et un
   événement de ces natures descend dans les emplois du temps ;
 - **les trimestres**, en base, qui couvrent l'année sans trou : la déduction du
@@ -493,12 +501,16 @@ coefficient, ses cibles d'harmonisation. Et la matrice de la règle 10 : ce qui
 arrive au devoir quand l'agenda change, refus compris, tenue en base et pas
 seulement à l'écran.
 
-**Lot 2 — le transfert d'une classe.** Un défaut à corriger avant tout le
-reste : l'écran d'inscription doit transférer une classe **en un geste**, la
+**Lot 2 — la portée déclarée, et le transfert d'une classe.** Un défaut à
+corriger avant tout le reste : l'écran d'inscription doit transférer une classe **en un geste**, la
 retirer au sortant et la donner au nouveau. Il y gagne la **date de prise de
-charge** et la **clause d'accès aux notes antérieures** (règles 20 et 21).
-C'est un lot court, mais il est en amont : sans la date, la clause du lot
-suivant n'a pas de frontière à tracer.
+charge** et la **clause d'accès aux notes antérieures** (règles 22 et 23).
+Et le **tableau des liens** de la règle 21 : ce qu'un lien ouvre, écrit là où
+on peut le lire.
+
+Il est en amont de tout le reste, et pour deux raisons : sans la date, la
+clause n'a pas de frontière à tracer ; et sans le tableau des liens, chaque
+écran des lots suivants réinventerait sa propre réponse à « qui voit quoi ».
 
 **Lot 3 — les notes.** Le déroulé de la liste par intention, la saisie en clair
 par la scolarité, la distinction entre *non saisi* et *absent*, la demande de
@@ -539,11 +551,6 @@ en est la conclusion et non le support.
 
 ## 7. Ce qui reste à trancher
 
-**Deux détails d'arithmétique à confirmer** :
-
-- un professeur qui tient **plusieurs matières ou plusieurs classes** du même
-  conseil vote une fois, du **cumul** de ses coefficients ;
-- dans la mesure d'exception, les voix des professeurs se partagent l'autre
-  **moitié** : atteindre 90 % demande donc au superStaff de réunir **80 % du
-  poids enseignant**. C'est bien l'intention — revenir sur une décision coûte
-  plus cher que la prendre — mais autant que le chiffre soit dit.
+**Un détail d'arithmétique à confirmer** : un professeur qui tient
+**plusieurs matières ou plusieurs classes** du même conseil vote une fois, du
+**cumul** de ses coefficients.
