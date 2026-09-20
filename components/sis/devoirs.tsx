@@ -25,6 +25,7 @@ interface Devoir {
   jour: string;
   heureDebut: string;
   heureFin: string;
+  matiereId: string | null;
   matiere: string | null;
   matiereCourt: string | null;
   /** `null` tant que les notes ne sont pas saisies. */
@@ -35,6 +36,8 @@ interface Devoir {
   /** Le rang du trimestre, ou `null` quand le devoir tombe hors année. */
   trimestre: number | null;
   notes: number;
+  /** Combien de copies l'épreuve attend — l'effectif de ses classes. */
+  attendues: number;
 }
 
 interface Etat {
@@ -55,6 +58,17 @@ export function Devoirs() {
    * saisie sans savoir laquelle on remplit.
    */
   const [deroule, setDeroule] = useState<string | null>(null);
+  /**
+   * **Le filtre se pose en en-tête, il ne découpe pas d'office.**
+   *
+   * Ranger les DS par trimestre supposerait qu'on sait ce qu'on cherche ; le
+   * filtre laisse la question ouverte. Il travaille sur la liste déjà
+   * chargée — une année en porte quarante-neuf, pas quarante-neuf mille.
+   */
+  const [matiere, setMatiere] = useState("");
+  const [classe, setClasse] = useState("");
+  const [trimestre, setTrimestre] = useState("");
+  const [reste, setReste] = useState("");
 
   const charger = useCallback(async () => {
     setErreur(null);
@@ -98,19 +112,84 @@ export function Devoirs() {
     return <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t("devoirs_vide")}</p>;
   }
 
+  // Les options viennent de ce qui est là : proposer une matière qu'aucun
+  // devoir ne porte ferait chercher une liste vide.
+  const matieres = [
+    ...new Map(
+      etat.devoirs.filter((d) => d.matiereId).map((d) => [d.matiereId!, d.matiere ?? d.matiereId!])
+    ).entries()
+  ].sort((a, b) => a[1].localeCompare(b[1]));
+  const lesClasses = [...new Set(etat.devoirs.flatMap((d) => d.classes))].sort();
+  const trimestres = [...new Set(etat.devoirs.map((d) => d.trimestre))].filter((r) => r !== null).sort();
+
+  const montres = etat.devoirs.filter(
+    (d) =>
+      (!matiere || d.matiereId === matiere) &&
+      (!classe || d.classes.includes(classe)) &&
+      (!trimestre || String(d.trimestre) === trimestre) &&
+      (!reste ||
+        (reste === "a_corriger" ? d.notes < d.attendues : d.attendues > 0 && d.notes >= d.attendues))
+  );
+
+  const filtre = "rounded-md border border-border bg-background px-2 py-1 text-xs";
+
   return (
     <div className="flex flex-col h-full min-h-0">
-      <div className="flex flex-wrap items-baseline gap-2 px-4 pt-4">
+      <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
         <span className="text-base font-semibold">{t("ecran_devoirs")}</span>
         <span className="text-xs text-muted-foreground tabular-nums">{etat.annee}</span>
+
+        <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
+          <select value={matiere} onChange={(e) => setMatiere(e.target.value)} className={filtre}>
+            <option value="">{t("filtre_toutes_matieres")}</option>
+            {matieres.map(([id, nom]) => (
+              <option key={id} value={id}>
+                {nom}
+              </option>
+            ))}
+          </select>
+
+          <select value={classe} onChange={(e) => setClasse(e.target.value)} className={filtre}>
+            <option value="">{t("filtre_toutes_classes")}</option>
+            {lesClasses.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+
+          <select value={trimestre} onChange={(e) => setTrimestre(e.target.value)} className={filtre}>
+            <option value="">{t("filtre_toute_annee")}</option>
+            {trimestres.map((r) => (
+              <option key={r} value={String(r)}>
+                {t("devoirs_trimestre", { rang: r })}
+              </option>
+            ))}
+          </select>
+
+          {/* C'est la question qu'on pose neuf fois sur dix devant la liste. */}
+          <select value={reste} onChange={(e) => setReste(e.target.value)} className={filtre}>
+            <option value="">{t("filtre_tout_etat")}</option>
+            <option value="a_corriger">{t("filtre_a_corriger")}</option>
+            <option value="corriges">{t("filtre_corriges")}</option>
+          </select>
+
+          {montres.length !== etat.devoirs.length && (
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {montres.length} / {etat.devoirs.length}
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="flex-1 min-h-0 overflow-auto px-4 py-4">
-        {etat.devoirs.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("devoirs_aucun")}</p>
+        {montres.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {etat.devoirs.length === 0 ? t("devoirs_aucun") : t("filtre_sans_reponse")}
+          </p>
         ) : (
           <ul className="space-y-1">
-            {etat.devoirs.map((d) => (
+            {montres.map((d) => (
               <li key={d.id} className="rounded-md border border-border">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-sm">
                 <button
@@ -162,9 +241,16 @@ export function Devoirs() {
                   </>
                 )}
 
-                {/* Zéro note n'est pas « rien » : c'est « pas encore corrigé ». */}
-                <span title={t("devoirs_notes_aide")} className="text-xs tabular-nums">
-                  {d.notes}
+                {/* « 0 » seul ne dit rien : intacte, ou sans candidat ? Le
+                    rapport dit où en est la correction. */}
+                <span
+                  title={t("devoirs_notes_aide")}
+                  className={cn(
+                    "text-xs tabular-nums",
+                    d.attendues > 0 && d.notes >= d.attendues && "text-muted-foreground"
+                  )}
+                >
+                  {d.notes} / {d.attendues}
                 </span>
               </div>
 

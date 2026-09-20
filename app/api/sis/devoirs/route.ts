@@ -16,7 +16,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { asc, eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { classes, devoirs, matieres, notes, periodes, periodesClasses, trimestres } from '@/db/schema';
+import {
+  classes,
+  devoirs,
+  inscriptions,
+  matieres,
+  notes,
+  periodes,
+  periodesClasses,
+  trimestres
+} from '@/db/schema';
 import { sql } from 'drizzle-orm';
 import { exigerEcran } from '@/lib/sis/garde';
 import { etendueSurLaClasse, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
@@ -98,6 +107,26 @@ export async function GET(request: NextRequest) {
 
     const parDevoir = new Map(comptes.map((c) => [c.devoirId, c.combien]));
 
+    /**
+     * **Combien de copies chaque épreuve attend.**
+     *
+     * Sans ce nombre, « 0 » ne dit rien : on ne sait pas si l'épreuve est
+     * intacte ou vide de candidats. Avec lui, la ligne repliée dit où en est
+     * la correction — et le filtre « à corriger » devient calculable.
+     *
+     * Une seule requête pour tout l'écran : l'effectif se compte par classe,
+     * et chaque devoir additionne les siennes.
+     */
+    const effectifs = new Map(
+      (
+        await base
+          .select({ classeId: inscriptions.classeId, combien: sql<number>`count(*)::int` })
+          .from(inscriptions)
+          .where(eq(inscriptions.annee, annee))
+          .groupBy(inscriptions.classeId)
+      ).map((e) => [e.classeId, e.combien])
+    );
+
     const bornes = await base
       .select({ id: trimestres.id, rang: trimestres.rang, debut: trimestres.debut, fin: trimestres.fin })
       .from(trimestres)
@@ -115,7 +144,8 @@ export async function GET(request: NextRequest) {
           classeIds: classesVisees.map((c) => c.classeId),
           /** Déduit, jamais stocké : `null` veut dire « hors année scolaire ». */
           trimestre: trimestre?.rang ?? null,
-          notes: parDevoir.get(l.id) ?? 0
+          notes: parDevoir.get(l.id) ?? 0,
+          attendues: classesVisees.reduce((n, c) => n + (effectifs.get(c.classeId) ?? 0), 0)
         };
       })
       // **Hors portée, on ne montre pas.** Un devoir dont aucune classe ne
