@@ -750,3 +750,30 @@ notre code et non sur ses dépendances permissives. Seuls Handsontable
 sont hors d'atteinte. L'obstacle est la **formule** : elle stockerait du
 calculé, ce que la règle 3 interdit. Retenu à la place : l'**import**, en
 option du lot 3. Le tableur reste le bon outil, mais dehors.
+
+## 20 sept. 2026 — le déroulé et la saisie (lot 3, première étape)
+
+**Contradiction — `notes.saisie_par` était `NOT NULL`.** Un compte sans fiche
+au centre ne pouvait donc pas saisir, alors que `rbac_ecrans` lui accorde
+`notes.saisir` — l'administration applicative en est un. Le refus tombait
+après tous les autres contrôles, sur une règle qu'aucun plan n'a posée. La
+route sœur (`presences.justifiee_par`, 0.03.1) rend cette colonne nullable et
+laisse `traces` porter le nom, qui est une **adresse** et répond donc pour
+tout le monde. Migration `0028` : la colonne s'aligne. Deux colonnes qui font
+le même travail n'ont pas à le faire de deux façons.
+
+**Décision — vider le champ retire la ligne.** « Pas encore corrigé » est un
+état, pas une valeur : une ligne sans note ni absence ne dirait rien, et la
+contrainte `notes_absent_ou_notee` la refuse de toute façon. C'est ce qui rend
+les trois états de la règle 9 lisibles en base sans colonne d'état.
+
+**Recette en ligne (20 sept.)** — DS Maths — MP, 89 élèves sur trois classes
+(MP* 32, MP1 28, MP2 29) : l'épreuve entière se déroule d'un bloc (règle 4).
+Éprouvés : note avec virgule (13,5 → 13.5), passage à absent, retour à vide,
+et les refus `absent_ou_note`, `valeur_invalide`, `hors_epreuve` (un MPSI sur
+un DS de MP, et un identifiant inventé). Jetables détruits, 0 note en base.
+
+**Chemin écarté — refuser une note supérieure au barème.** Tentant, mais le
+barème est déclaré purement informatif et peut manquer ; en faire une borne
+le ferait entrer dans une décision, et bloquerait la saisie tant qu'il n'est
+pas su.

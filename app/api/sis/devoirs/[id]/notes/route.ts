@@ -1,0 +1,278 @@
+/**
+ * **La feuille d'un devoir — l'épreuve entière, et ce qu'on y saisit.**
+ *
+ * `GET` déroule la liste : **tous les élèves de toutes les classes visées**,
+ * et non ceux de la classe qu'on regarde. L'harmonisation porte sur l'épreuve
+ * entière (règle 4) ; dérouler classe par classe donnerait autant d'échelles
+ * que de classes, sous lesquelles un rang ne veut plus rien dire.
+ *
+ * `PUT` pose une note, et **c'est elle qui fait naître la ligne** (règle 9).
+ * Rien ne s'écrit avant : créer deux cents lignes vides à la programmation
+ * remplirait la base d'entrées mortes, qu'une correction dans l'agenda
+ * laisserait orphelines sans que personne les voie.
+ *
+ * **Trois états, et ils se distinguent** :
+ *
+ * | | en base | ce que cela dit |
+ * | --- | --- | --- |
+ * | pas encore corrigé | aucune ligne | la copie attend |
+ * | copie non rendue | une ligne, `absent` | l'élève n'a pas composé |
+ * | noté | une ligne, `valeur` | ce que le correcteur a écrit |
+ *
+ * Et **une absence n'est pas un zéro** (règle 5) : elle sort du numérateur et
+ * du dénominateur, n'a pas de rang, et n'entre pas dans les extrêmes qui
+ * fixent l'échelle.
+ */
+import { NextRequest, NextResponse } from 'next/server';
+import { and, asc, eq, inArray } from 'drizzle-orm';
+import { baseSis } from '@/db/client';
+import { classes, devoirs, inscriptions, matieres, notes, periodes, personnes } from '@/db/schema';
+import { exigerEcran } from '@/lib/sis/garde';
+import { etendueSurLaClasse, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
+import { liensDeLEcran } from '@/lib/sis/liens';
+import { classesDeLaPeriode } from '@/lib/sis/devoir-en-base';
+import { nomAffiche } from '@/lib/sis/noms';
+import { tracer } from '@/lib/sis/trace';
+import { logger } from '@/lib/logger';
+
+/** Le devoir, son événement, et les classes qu'il vise. */
+async function lEpreuve(base: ReturnType<typeof baseSis>, id: string) {
+  const [devoir] = await base
+    .select({
+      id: devoirs.id,
+      periodeId: devoirs.periodeId,
+      libelle: periodes.libelle,
+      jour: periodes.debutLe,
+      annee: periodes.annee,
+      matiere: matieres.nom,
+      matiereCourt: matieres.nomCourt,
+      bareme: devoirs.bareme,
+      coefficient: devoirs.coefficient
+    })
+    .from(devoirs)
+    .innerJoin(periodes, eq(periodes.id, devoirs.periodeId))
+    .leftJoin(matieres, eq(matieres.id, periodes.matiereId))
+    .where(eq(devoirs.id, id))
+    .limit(1);
+
+  if (!devoir) return null;
+
+  return { ...devoir, classeIds: await classesDeLaPeriode(base, devoir.periodeId) };
+}
+
+/**
+ * **Hors portée, on répond comme si le devoir n'existait pas.**
+ *
+ * Un 403 confirmerait son existence à qui n'a pas à la connaître ; le 404 est
+ * la même réponse que pour un identifiant inventé.
+ */
+async function laRegarde(
+  base: ReturnType<typeof baseSis>,
+  adresse: string,
+  tient: boolean,
+  classeIds: string[]
+) {
+  const portee = await porteeDeLaPersonne(base, adresse, tient);
+  if (portee.toutes) return true;
+
+  const tableau = await liensDeLEcran(base, 'notes');
+  return classeIds.some((c) => etendueSurLaClasse(tableau, portee, c, 'notes', 'consulter') === 'classe');
+}
+
+export async function GET(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
+  const verdict = await exigerEcran(request, 'notes', 'consulter');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { garde } = verdict;
+  const { id } = await contexte.params;
+
+  try {
+    const base = baseSis();
+    const epreuve = await lEpreuve(base, id);
+    if (!epreuve) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+
+    if (!(await laRegarde(base, garde.adresse, tientLeTemps(garde), epreuve.classeIds))) {
+      return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+    }
+
+    const eleves = epreuve.classeIds.length
+      ? await base
+          .select({
+            personneId: personnes.id,
+            nom: personnes.nom,
+            prenom: personnes.prenom,
+            classeId: inscriptions.classeId,
+            classe: classes.nom
+          })
+          .from(inscriptions)
+          .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
+          .innerJoin(classes, eq(classes.id, inscriptions.classeId))
+          .where(
+            and(inArray(inscriptions.classeId, epreuve.classeIds), eq(inscriptions.annee, epreuve.annee))
+          )
+          .orderBy(asc(classes.nom), asc(personnes.nom), asc(personnes.prenom))
+      : [];
+
+    const posees = new Map(
+      (
+        await base
+          .select({ personneId: notes.personneId, valeur: notes.valeur, absent: notes.absent })
+          .from(notes)
+          .where(eq(notes.devoirId, id))
+      ).map((n) => [n.personneId, n])
+    );
+
+    const lignes = eleves.map((e) => {
+      const note = posees.get(e.personneId);
+
+      return {
+        personneId: e.personneId,
+        eleve: nomAffiche(e.prenom, e.nom),
+        classe: e.classe,
+        classeId: e.classeId,
+        /** `null` : pas encore corrigé. Ce n'est pas la même chose qu'absent. */
+        valeur: note?.valeur ?? null,
+        absent: note?.absent ?? false
+      };
+    });
+
+    return NextResponse.json({
+      devoir: {
+        id: epreuve.id,
+        libelle: epreuve.libelle,
+        jour: epreuve.jour,
+        matiere: epreuve.matiere,
+        matiereCourt: epreuve.matiereCourt,
+        bareme: epreuve.bareme,
+        coefficient: epreuve.coefficient
+      },
+      lignes,
+      /** Trois comptes, parce que trois états — et le vide n'est pas l'absence. */
+      attendues: lignes.length,
+      saisies: lignes.filter((l) => l.valeur !== null || l.absent).length,
+      absents: lignes.filter((l) => l.absent).length,
+      peutSaisir: garde.peut('notes', 'saisir')
+    });
+  } catch (error) {
+    logger.error('SIS : la feuille du devoir ne s’est pas lue', {
+      error: error instanceof Error ? error.message : 'inconnu'
+    });
+
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}
+
+const nombre = (v: unknown): string | null => {
+  if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? String(v) : null;
+  if (typeof v !== 'string') return null;
+
+  const propre = v.trim().replace(',', '.');
+  return /^\d+(\.\d{1,2})?$/.test(propre) ? propre : null;
+};
+
+export async function PUT(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
+  const verdict = await exigerEcran(request, 'notes', 'saisir', 'ecriture');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { garde } = verdict;
+  const { id } = await contexte.params;
+  const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const personneId = typeof corps.personneId === 'string' ? corps.personneId.trim() : '';
+
+  try {
+    const base = baseSis();
+    const epreuve = await lEpreuve(base, id);
+    if (!epreuve) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+
+    if (!(await laRegarde(base, garde.adresse, tientLeTemps(garde), epreuve.classeIds))) {
+      return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+    }
+
+    /**
+     * **L'élève doit composer cette épreuve.** Sans ce contrôle, une note
+     * pourrait se poser sur quelqu'un d'une autre classe — et elle entrerait
+     * dans les extrêmes qui fixent l'échelle de tous les autres.
+     */
+    const [inscrit] = await base
+      .select({ id: inscriptions.id })
+      .from(inscriptions)
+      .where(
+        and(
+          eq(inscriptions.personneId, personneId),
+          inArray(inscriptions.classeId, epreuve.classeIds),
+          eq(inscriptions.annee, epreuve.annee)
+        )
+      )
+      .limit(1);
+
+    if (!inscrit) return NextResponse.json({ error: 'hors_epreuve' }, { status: 409 });
+
+    /**
+     * **Qui saisit, quand il a une fiche.** L'administration applicative n'en
+     * a pas, et le tableau des droits lui accorde pourtant la saisie : exiger
+     * la fiche ici lui refuserait un droit qu'on lui a donné. La
+     * responsabilité nominative est dans la trace, qui porte l'adresse.
+     */
+    const [scribe] = await base
+      .select({ id: personnes.id })
+      .from(personnes)
+      .where(eq(personnes.email, garde.adresse))
+      .limit(1);
+
+    const absent = corps.absent === true;
+    const vide = corps.valeur === undefined || corps.valeur === null || corps.valeur === '';
+
+    /**
+     * **Effacer une saisie, c'est retirer la ligne** — et non poser un vide.
+     * Une ligne sans valeur ni absence ne dirait rien, et la base la refuse
+     * (contrainte `notes_absent_ou_notee`). Revenir à « pas encore corrigé »
+     * est un état, pas une valeur.
+     */
+    if (!absent && vide) {
+      await base.delete(notes).where(and(eq(notes.devoirId, id), eq(notes.personneId, personneId)));
+      return NextResponse.json({ personneId, valeur: null, absent: false });
+    }
+
+    if (absent && !vide) {
+      return NextResponse.json({ error: 'absent_ou_note', champs: ['valeur'] }, { status: 400 });
+    }
+
+    const valeur = absent ? null : nombre(corps.valeur);
+
+    if (!absent && valeur === null) {
+      return NextResponse.json({ error: 'valeur_invalide', champs: ['valeur'] }, { status: 400 });
+    }
+
+    await base
+      .insert(notes)
+      .values({
+        id: crypto.randomUUID(),
+        devoirId: id,
+        personneId,
+        valeur,
+        absent,
+        saisiePar: scribe?.id ?? null
+      })
+      .onConflictDoUpdate({
+        target: [notes.devoirId, notes.personneId],
+        set: { valeur, absent, saisiePar: scribe?.id ?? null }
+      });
+
+    await tracer({
+      sujet: garde.adresse,
+      role: garde.session.roles[0] ?? 'inconnu',
+      genre: 'ecriture',
+      objet: 'note',
+      objetId: id,
+      detail: `${epreuve.libelle} — ${absent ? 'absent' : valeur}`
+    });
+
+    return NextResponse.json({ personneId, valeur, absent });
+  } catch (error) {
+    logger.error('SIS : la note n’a pas pu s’écrire', {
+      error: error instanceof Error ? error.message : 'inconnu'
+    });
+
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}

@@ -278,9 +278,14 @@ export const notes = pgTable(
      * fixent l'échelle.
      */
     absent: boolean('absent').notNull().default(false),
-    saisiePar: text('saisie_par')
-      .notNull()
-      .references(() => personnes.id),
+    /**
+     * La fiche de qui a saisi, **quand il en a une**.
+     *
+     * La responsabilité nominative n'est pas ici : elle est dans `traces`, en
+     * ajout seul, qui porte l'adresse et répond donc aussi pour les comptes
+     * sans fiche — l'administration applicative en est un.
+     */
+    saisiePar: text('saisie_par').references(() => personnes.id),
     saisieLe: instant('saisie_le')
       .notNull()
       .default(sql`now()`)

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
@@ -49,6 +49,12 @@ export function Devoirs() {
   const t = useTranslations("sis");
   const [etat, setEtat] = useState<Etat | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  /**
+   * **Un seul DS déroulé à la fois.** Une filière porte vingt-neuf DS dans
+   * l'année ; deux grilles ouvertes côte à côte, ce sont soixante lignes de
+   * saisie sans savoir laquelle on remplit.
+   */
+  const [deroule, setDeroule] = useState<string | null>(null);
 
   const charger = useCallback(async () => {
     setErreur(null);
@@ -105,10 +111,21 @@ export function Devoirs() {
         ) : (
           <ul className="space-y-1">
             {etat.devoirs.map((d) => (
-              <li
-                key={d.id}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-border px-3 py-2.5 text-sm"
-              >
+              <li key={d.id} className="rounded-md border border-border">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-sm">
+                <button
+                  onClick={() => setDeroule((ouvert) => (ouvert === d.id ? null : d.id))}
+                  title={t(deroule === d.id ? "devoirs_replier" : "devoirs_derouler")}
+                  aria-expanded={deroule === d.id}
+                  className="-ms-1 rounded-md p-1 text-muted-foreground hover:bg-muted"
+                >
+                  {deroule === d.id ? (
+                    <ChevronDown className="w-4 h-4" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4" />
+                  )}
+                </button>
+
                 <span className="font-medium">{d.matiereCourt ?? d.matiere ?? "—"}</span>
                 <span className="text-muted-foreground tabular-nums">{d.jour}</span>
 
@@ -149,6 +166,9 @@ export function Devoirs() {
                 <span title={t("devoirs_notes_aide")} className="text-xs tabular-nums">
                   {d.notes}
                 </span>
+              </div>
+
+              {deroule === d.id && <Feuille devoirId={d.id} onSaisi={charger} />}
               </li>
             ))}
           </ul>
@@ -213,6 +233,190 @@ function Reglage({ devoir, onRegle }: { devoir: Devoir; onRegle: () => void }) {
         onBlur={() => poser("coefficient", coefficient)}
         className={champ}
       />
+    </span>
+  );
+}
+
+interface LigneDeNote {
+  personneId: string;
+  eleve: string;
+  classe: string;
+  classeId: string;
+  /** `null` : pas encore corrigé. Ce n'est pas la même chose qu'absent. */
+  valeur: string | null;
+  absent: boolean;
+}
+
+interface FeuilleChargee {
+  lignes: LigneDeNote[];
+  attendues: number;
+  saisies: number;
+  absents: number;
+  peutSaisir: boolean;
+}
+
+/**
+ * **La feuille d'un devoir — l'épreuve entière.**
+ *
+ * Tous les élèves de toutes les classes visées, et non ceux d'une seule :
+ * l'harmonisation porte sur l'épreuve entière (règle 4), et saisir classe par
+ * classe donnerait autant d'échelles que de classes.
+ *
+ * **La ligne naît à la première saisie** (règle 9). Tant qu'on n'a rien écrit,
+ * il n'y a rien en base — et c'est ce qui distingue *pas encore corrigé* de
+ * *copie non rendue*.
+ */
+function Feuille({ devoirId, onSaisi }: { devoirId: string; onSaisi: () => void }) {
+  const t = useTranslations("sis");
+  const [feuille, setFeuille] = useState<FeuilleChargee | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  const charger = useCallback(async () => {
+    try {
+      const r = await apiFetch(`/api/sis/devoirs/${devoirId}/notes`, {
+        headers: getActiveAccountSlotHeaders(),
+      });
+
+      if (!r.ok) {
+        const c = (await r.json().catch(() => ({}))) as { error?: string };
+        setErreur(c.error ?? "indisponible");
+        return;
+      }
+
+      setFeuille((await r.json()) as FeuilleChargee);
+    } catch {
+      setErreur("indisponible");
+    }
+  }, [devoirId]);
+
+  useEffect(() => {
+    charger();
+  }, [charger]);
+
+  const poser = async (personneId: string, corps: { valeur?: string; absent?: boolean }) => {
+    setErreur(null);
+
+    try {
+      const r = await apiFetch(`/api/sis/devoirs/${devoirId}/notes`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ personneId, ...corps }),
+      });
+
+      if (!r.ok) {
+        const c = (await r.json().catch(() => ({}))) as { error?: string };
+        setErreur(c.error ?? "indisponible");
+        return;
+      }
+
+      await charger();
+      // Le compte de la ligne repliée suit : il dit où en est la correction.
+      onSaisi();
+    } catch {
+      setErreur("indisponible");
+    }
+  };
+
+  if (erreur) {
+    return (
+      <p role="alert" className="mx-3 mb-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs">
+        {t(`erreur_${erreur}`)}
+      </p>
+    );
+  }
+
+  if (!feuille) {
+    return (
+      <div className="flex justify-center py-6">
+        <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="border-t border-border">
+      <div className="flex flex-wrap items-center gap-x-3 px-3 py-2 text-xs text-muted-foreground tabular-nums">
+        <span title={t("feuille_saisies_aide")}>
+          {feuille.saisies} / {feuille.attendues}
+        </span>
+        {feuille.absents > 0 && <span title={t("feuille_absents_aide")}>{feuille.absents}</span>}
+      </div>
+
+      <ul>
+        {feuille.lignes.map((l, i) => (
+          <li
+            key={l.personneId}
+            className={cn(
+              "flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-sm",
+              // La classe ne se répète pas à chaque ligne : elle se voit au
+              // changement, là où elle apprend quelque chose.
+              i > 0 && feuille.lignes[i - 1].classe !== l.classe && "border-t border-border"
+            )}
+          >
+            <span className="w-14 shrink-0 text-xs text-muted-foreground">
+              {i === 0 || feuille.lignes[i - 1].classe !== l.classe ? l.classe : ""}
+            </span>
+            <span className="flex-1 min-w-32">{l.eleve}</span>
+
+            {feuille.peutSaisir ? (
+              <CaseDeNote ligne={l} onPose={poser} />
+            ) : (
+              <span className="text-xs tabular-nums">
+                {l.absent ? t("absent") : (l.valeur ?? "—")}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * Une note, et l'absence à côté.
+ *
+ * **Vider le champ revient à « pas encore corrigé »** : la ligne s'en va. Ce
+ * n'est pas un zéro, et ce n'est pas une absence — c'est une copie qui attend.
+ */
+function CaseDeNote({
+  ligne,
+  onPose,
+}: {
+  ligne: LigneDeNote;
+  onPose: (personneId: string, corps: { valeur?: string; absent?: boolean }) => Promise<void>;
+}) {
+  const t = useTranslations("sis");
+  const [valeur, setValeur] = useState(ligne.valeur ?? "");
+
+  useEffect(() => {
+    setValeur(ligne.valeur ?? "");
+  }, [ligne.valeur]);
+
+  return (
+    <span className="inline-flex items-center gap-2">
+      <input
+        inputMode="decimal"
+        value={valeur}
+        disabled={ligne.absent}
+        title={t("feuille_note_aide")}
+        onChange={(e) => setValeur(e.target.value)}
+        onBlur={() => {
+          if (valeur !== (ligne.valeur ?? "")) onPose(ligne.personneId, { valeur });
+        }}
+        className={cn(
+          "w-16 rounded-md border border-border bg-background px-2 py-1 text-sm tabular-nums text-end",
+          "disabled:opacity-40"
+        )}
+      />
+
+      <label className="inline-flex items-center gap-1.5" title={t("feuille_absent_aide")}>
+        <input
+          type="checkbox"
+          checked={ligne.absent}
+          onChange={() => onPose(ligne.personneId, ligne.absent ? {} : { absent: true })}
+        />
+        <span className="text-xs text-muted-foreground">{t("absent")}</span>
+      </label>
     </span>
   );
 }
