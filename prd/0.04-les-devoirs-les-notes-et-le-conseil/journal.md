@@ -504,3 +504,62 @@ mjs` ne peut donc pas la joindre par `127.0.0.1`, et rien dans le dépôt ne
 disait par où passer. Elle se joint par l'IP du conteneur sur son réseau
 (`sis_default`), ce qui laisse au script officiel sa sauvegarde et sa tenue de
 `_migrations` — plutôt qu'un `psql` à la main qui les contourne toutes deux.
+
+## 20 sept. 2026 — la date, la clause et le transfert (lot 2, suite)
+
+**Décision — la décision du transfert est pure, la route l'exécute.**
+`preparerLeMouvement` dit ce qu'il y aura à retirer, à qui, et avec quelle
+date ; la route l'écrit en une transaction. C'est l'habitude du SIS
+(`calendrier.ts`, `absences.ts`, `horloge.ts`) et c'est ce qui permet
+d'éprouver la règle 22 sans base — l'index unique qu'elle contourne ne se
+simule pas facilement.
+
+**Décision — trois cas pour la date de prise de charge, aucune inventée.** La
+direction l'a dite : on la prend. Sinon celle qu'on avait déjà sur cette
+paire, car réécrire l'année entière ne doit pas rajeunir une prise de charge
+et effacer la frontière d'un remplacement passé. Sinon **aujourd'hui** si
+c'est une reprise, la **rentrée** si la paire était libre : une paire libre
+n'a pas de passé à border.
+
+**Contradiction — le corps groupait par matière, la base range par paire.**
+`{matiereId, classeIds[]}` ne pouvait pas porter une date ni une clause, qui
+vivent sur la paire : un professeur prend MP1 à la rentrée et MP2 en janvier,
+et la frontière n'est pas la même. Le corps est donc plat, comme la table ; le
+groupement par matière ne subsiste qu'à l'écran, parce que c'est ainsi qu'un
+professeur nomme sa charge.
+
+**Contradiction — la fiche tirait l'année de la personne éditée.** La liste
+des détenteurs aurait été vide précisément pour un professeur qui arrive,
+c'est-à-dire dans le seul cas où le transfert a lieu. L'année vient des
+classes.
+
+**Chemin écarté — annoncer les reprises après coup.** La réponse les nomme, et
+il eût été plus simple de les afficher au retour. Mais le § 1 dit que l'effet
+large **s'annonce** : après l'écriture, ce n'est plus une annonce, c'est un
+compte rendu. L'écran montre donc le détenteur à côté de chaque classe avant
+qu'on la coche, et demande confirmation en les nommant avant d'envoyer.
+
+**Chemin écarté — poser la clause partout.** `enseigne_anterieur` n'ouvre que
+`notes`. On aurait pu lui donner l'agenda ou l'appel « tant qu'on y est » : ce
+qui se donne sans qu'on le demande est exactement le défaut que la règle 21
+reproche à l'ancien mécanisme.
+
+**Recette (lot 2, en ligne)** — Anglais/MPSI4 transférée de Hicham OUALI à
+Souad BOUCHENTOUF par la route réelle, puis rendue. Vérifié : le retrait et la
+remise sortent d'un seul appel ; la reprise est nommée avec son sortant dans
+la réponse ; la nouvelle charge date d'aujourd'hui (20 sept.) et porte la
+clause ; **les trois autres charges de Souad gardent le 1er septembre** — la
+réécriture de l'année ne les a pas rajeunies ; deux traces nominatives, une
+sur chaque professeur. Les deux refus (`depuis_hors_annee`,
+`depuis_invalide`) rendent 400 **sans rien modifier**, ce qui comptait : la
+charge utile ne portait qu'une affectation et aurait effacé les trois autres.
+Après remise en place : 69 affectations, aucune hors rentrée, aucune clause
+ouverte — l'état d'avant, à l'identique.
+
+**Contradiction — la dérivation des liens n'était éprouvée par rien.** Elle
+vivait dans `porteeDeLaPersonne`, liée à la base, donc hors de portée des
+épreuves. Extraite en `liensDesCharges`, pure. Le cas qu'elle cachait : un
+professeur qui enseigne **deux matières dans la même classe** y tient deux
+affectations, et c'est la plus ancienne prise de charge qui vaut — sans quoi
+la seconde matière, prise en janvier, aurait refermé une frontière déjà
+ouverte.

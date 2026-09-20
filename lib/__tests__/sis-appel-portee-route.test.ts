@@ -76,7 +76,7 @@ describe('la feuille d’appel se borne aux classes du professeur', () => {
       toutes: false,
       enseigne: true,
       classes: [{ id: 'mpsi1', nom: 'MPSI1' }],
-      liens: [{ classeId: 'mpsi1', nature: 'enseigne' }]
+      liens: [{ classeId: 'mpsi1', nature: 'enseigne', depuis: '2026-09-01' }]
     };
     etat.seance = { id: 's1', classeId: 'mpsi2', groupeId: null, annee: '2026-2027' };
   });

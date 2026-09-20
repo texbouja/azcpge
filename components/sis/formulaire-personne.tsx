@@ -9,6 +9,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { adresseProposee, domaineDe } from "@/lib/sis/adresse";
 import { PREMIERE_ANNEE, STATUTS_CURSUS, seSaisit } from "@/lib/sis/cursus";
 import { cn } from "@/lib/utils";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 /**
  * **Le formulaire d'inscription — il écrit en base, et rien d'autre.**
@@ -31,9 +32,28 @@ interface Classe {
 }
 
 /** Une matière, et les classes où la personne l'enseigne. */
+/**
+ * Ce qu'un professeur tient dans une classe, pour une matière : depuis quand,
+ * et si la direction lui a ouvert les notes d'avant.
+ */
+export interface Charge {
+  classeId: string;
+  /** Le jour de prise de charge. `null` : la route posera la rentrée. */
+  depuis: string | null;
+  notesAnterieures: boolean;
+}
+
 export interface Affectation {
   matiereId: string;
-  classeIds: string[];
+  charges: Charge[];
+}
+
+/** Qui tient déjà une paire (matière, classe), cette année. */
+export interface Detenteur {
+  personneId: string;
+  matiereId: string;
+  classeId: string;
+  qui: string;
 }
 
 export interface Attribut {
@@ -81,6 +101,15 @@ export function FormulairePersonne({
   const [prenom, setPrenom] = useState("");
   const [attributs, setAttributs] = useState<Attribut[]>([]);
   const [affectations, setAffectations] = useState<Affectation[]>([]);
+  /**
+   * **Qui tient déjà quoi.** C'est ce qui permet de montrer qu'une classe est
+   * prise *avant* de la cocher : sans cela le transfert se découvrirait sur un
+   * refus de l'index unique, c'est-à-dire trop tard et sans nom.
+   */
+  const [detenteurs, setDetenteurs] = useState<Detenteur[]>([]);
+  /** Le jour du centre, dit par la route — jamais recalculé ici. */
+  const [aujourdhui, setAujourdhui] = useState<string | null>(null);
+  const [aConfirmer, setAConfirmer] = useState<string[] | null>(null);
   const [matieresDispo, setMatieresDispo] = useState<Array<{ id: string; nom: string; nomCourt: string }>>([]);
   // **L'adresse du centre se verrouille dès qu'un compte existe** : elle est
   // l'identité de la personne et la clé qui la relie à son compte. Le serveur
@@ -137,7 +166,9 @@ export function FormulairePersonne({
           inscription: { classeId: string; statutCursus: string | null; groupeTp: string | null } | null;
           compte: string;
           attributs: Attribut[];
-          affectations?: Array<{ matiereId: string; classeIds: string[] }>;
+          affectations?: Array<{ matiereId: string; charges: Charge[] }>;
+          detenteurs?: Detenteur[];
+          aujourdhui?: string;
         };
 
         setPrenom(corps.personne.prenom);
@@ -151,7 +182,9 @@ export function FormulairePersonne({
         setStatutCursus(corps.inscription?.statutCursus ?? "");
         setGroupeTp(corps.inscription?.groupeTp ?? "");
         setAttributs(corps.attributs ?? []);
-        setAffectations((corps.affectations ?? []).map((a) => ({ matiereId: a.matiereId, classeIds: a.classeIds })));
+        setAffectations((corps.affectations ?? []).map((a) => ({ matiereId: a.matiereId, charges: a.charges })));
+        setDetenteurs(corps.detenteurs ?? []);
+        setAujourdhui(corps.aujourdhui ?? null);
         setAdresseFigee(corps.compte !== "absent");
       } catch {
         // La fenêtre s'ouvre quand même : mieux vaut un formulaire vide qu'un
@@ -184,8 +217,42 @@ export function FormulairePersonne({
   // cursus se saisit, et elle seule.
   const classeChoisie = classe;
 
+  /** Qui tient cette paire aujourd'hui, si ce n'est pas la personne éditée. */
+  const sortantDe = (matiereId: string, classeId: string) =>
+    detenteurs.find(
+      (d) => d.matiereId === matiereId && d.classeId === classeId && d.personneId !== personneId
+    );
+
+  /**
+   * Les classes cochées que quelqu'un d'autre tient encore : les valider,
+   * c'est les lui retirer. **L'effet large s'annonce avant le geste**, et pas
+   * après — d'où la confirmation.
+   */
+  const reprises = () =>
+    affectations.flatMap((a) =>
+      a.charges
+        .map((c) => ({ charge: c, sortant: sortantDe(a.matiereId, c.classeId) }))
+        .filter((x) => x.sortant)
+        .map(
+          (x) =>
+            `${classesDispo.find((c) => c.id === x.charge.classeId)?.nom ?? x.charge.classeId} — ` +
+            `${matieresDispo.find((m) => m.id === a.matiereId)?.nom ?? a.matiereId} : ${x.sortant!.qui}`
+        )
+    );
+
   const envoyer = async (evenement: React.FormEvent) => {
     evenement.preventDefault();
+
+    // Demandée une fois, puis relâchée : `aConfirmer` non nul dit qu'on
+    // revient de la fenêtre et qu'il n'y a plus à demander.
+    if (statut === "enseignant" && aConfirmer === null) {
+      const liste = reprises();
+      if (liste.length > 0) {
+        setAConfirmer(liste);
+        return;
+      }
+    }
+
     setEnCours(true);
     setErreur(null);
     setChampsFautifs([]);
@@ -220,8 +287,20 @@ export function FormulairePersonne({
               headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
               body: JSON.stringify({
                 annee: anneeCourante,
-                // Une matière non choisie n'affecte rien : on ne l'envoie pas.
-                affectations: affectations.filter((a) => a.matiereId && a.classeIds.length > 0),
+                // La base range une ligne par paire (matière, classe) : le
+                // corps la dit de même. Le groupement par matière n'existe
+                // qu'à l'écran, parce que c'est ainsi qu'un professeur la
+                // nomme. Une matière non choisie n'affecte rien.
+                affectations: affectations
+                  .filter((a) => a.matiereId)
+                  .flatMap((a) =>
+                    a.charges.map((c) => ({
+                      matiereId: a.matiereId,
+                      classeId: c.classeId,
+                      depuis: c.depuis ?? undefined,
+                      notesAnterieures: c.notesAnterieures,
+                    }))
+                  ),
               }),
             });
           }
@@ -377,36 +456,125 @@ export function FormulairePersonne({
                   </div>
 
                   <div className="flex flex-wrap gap-x-3 gap-y-1">
-                    {classesDispo.map((c) => (
-                      <label key={c.id} className="inline-flex items-center gap-1.5 text-sm">
-                        <input
-                          type="checkbox"
-                          checked={a.classeIds.includes(c.id)}
-                          onChange={() =>
-                            setAffectations((avant) =>
-                              avant.map((autre, i) =>
-                                i === index
-                                  ? {
-                                      ...autre,
-                                      classeIds: autre.classeIds.includes(c.id)
-                                        ? autre.classeIds.filter((x) => x !== c.id)
-                                        : [...autre.classeIds, c.id],
-                                    }
-                                  : autre
+                    {classesDispo.map((c) => {
+                      const sortant = a.matiereId ? sortantDe(a.matiereId, c.id) : undefined;
+
+                      return (
+                        <label key={c.id} className="inline-flex items-center gap-1.5 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={a.charges.some((ch) => ch.classeId === c.id)}
+                            onChange={() =>
+                              setAffectations((avant) =>
+                                avant.map((autre, i) =>
+                                  i === index
+                                    ? {
+                                        ...autre,
+                                        charges: autre.charges.some((ch) => ch.classeId === c.id)
+                                          ? autre.charges.filter((ch) => ch.classeId !== c.id)
+                                          : [
+                                              ...autre.charges,
+                                              {
+                                                classeId: c.id,
+                                                // Une reprise commence
+                                                // aujourd'hui ; une prise
+                                                // fraîche laisse la route
+                                                // poser la rentrée.
+                                                depuis: sortant ? aujourdhui : null,
+                                                notesAnterieures: false,
+                                              },
+                                            ],
+                                      }
+                                    : autre
+                                )
                               )
-                            )
-                          }
-                        />
-                        {c.nom}
-                      </label>
-                    ))}
+                            }
+                          />
+                          {c.nom}
+                          {/* **Qui la tient, s'il y a quelqu'un.** La cocher
+                              la lui retire : autant que cela se voie avant le
+                              geste et non après. */}
+                          {sortant && (
+                            <span title={t("affectation_deja_tenue")} className="text-xs text-muted-foreground">
+                              {sortant.qui}
+                            </span>
+                          )}
+                        </label>
+                      );
+                    })}
                   </div>
+
+                  {/* La prise de charge et la clause n'apparaissent que sur
+                      une reprise : sans sortant, il n'y a ni frontière à
+                      tracer ni passé à ouvrir. */}
+                  {a.charges
+                    .filter((ch) => a.matiereId && sortantDe(a.matiereId, ch.classeId))
+                    .map((ch) => (
+                      <div
+                        key={ch.classeId}
+                        className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-muted/50 px-2 py-1.5 text-sm"
+                      >
+                        <span className="font-medium">
+                          {classesDispo.find((c) => c.id === ch.classeId)?.nom ?? ch.classeId}
+                        </span>
+
+                        <label className="inline-flex items-center gap-1.5">
+                          <span className="text-xs text-muted-foreground">{t("champ_depuis")}</span>
+                          <input
+                            type="date"
+                            value={ch.depuis ?? ""}
+                            title={t("champ_depuis_aide")}
+                            onChange={(e) =>
+                              setAffectations((avant) =>
+                                avant.map((autre, i) =>
+                                  i === index
+                                    ? {
+                                        ...autre,
+                                        charges: autre.charges.map((x) =>
+                                          x.classeId === ch.classeId
+                                            ? { ...x, depuis: e.target.value || null }
+                                            : x
+                                        ),
+                                      }
+                                    : autre
+                                )
+                              )
+                            }
+                            className="rounded-md border border-border bg-background px-2 py-1 text-sm"
+                          />
+                        </label>
+
+                        <label className="inline-flex items-center gap-1.5" title={t("champ_notes_anterieures_aide")}>
+                          <input
+                            type="checkbox"
+                            checked={ch.notesAnterieures}
+                            onChange={() =>
+                              setAffectations((avant) =>
+                                avant.map((autre, i) =>
+                                  i === index
+                                    ? {
+                                        ...autre,
+                                        charges: autre.charges.map((x) =>
+                                          x.classeId === ch.classeId
+                                            ? { ...x, notesAnterieures: !x.notesAnterieures }
+                                            : x
+                                        ),
+                                      }
+                                    : autre
+                                )
+                              )
+                            }
+                          />
+                          <span className="text-xs">{t("champ_notes_anterieures")}</span>
+                        </label>
+                      </div>
+                    ))}
                 </div>
               ))}
 
               <button
                 type="button"
-                onClick={() => setAffectations((avant) => [...avant, { matiereId: "", classeIds: [] }])}
+                onClick={() => setAffectations((avant) => [...avant, { matiereId: "", charges: [] }])}
                 className="rounded-md border border-border px-3 py-2 text-sm hover:bg-muted"
               >
                 {t("ajouter_matiere")}
@@ -462,6 +630,21 @@ export function FormulairePersonne({
           </button>
         </footer>
       </form>
+
+      {/* **L'effet large s'annonce.** Valider retire ces classes à ceux qui
+          les tiennent ; la fenêtre les nomme, un par ligne. */}
+      <ConfirmDialog
+        isOpen={aConfirmer !== null}
+        onClose={() => setAConfirmer(null)}
+        onConfirm={() => {
+          // `aConfirmer` reste posé : c'est lui qui dit à `envoyer` qu'on
+          // revient de la fenêtre et qu'il n'y a plus à demander.
+          void envoyer({ preventDefault: () => {} } as React.FormEvent);
+        }}
+        title={t("transfert_titre")}
+        message={(aConfirmer ?? []).join("\n")}
+        confirmText={t("transfert_confirmer")}
+      />
     </div>
   );
 }

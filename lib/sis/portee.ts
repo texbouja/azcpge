@@ -57,7 +57,16 @@ export interface Portee {
    * professeur dont l'enfant étudie dans une classe voisine y gagnerait ce que
    * son enseignement lui donne ailleurs.
    */
-  liens: Array<{ classeId: string; nature: NatureDeLien }>;
+  liens: Array<{
+    classeId: string;
+    nature: NatureDeLien;
+    /**
+     * Le jour de prise de charge, pour un lien d'enseignement — la frontière
+     * que `enseigne_anterieur` fait sauter. `null` pour qui étudie : on ne
+     * reprend pas une scolarité en cours d'année.
+     */
+    depuis: string | null;
+  }>;
 }
 
 /**
@@ -96,7 +105,11 @@ export async function porteeDeLaPersonne(
   }
 
   const enseignees = await base
-    .selectDistinct({ id: affectations.classeId })
+    .select({
+      id: affectations.classeId,
+      depuis: affectations.depuis,
+      anterieures: affectations.notesAnterieures
+    })
     .from(affectations)
     .where(eq(affectations.personneId, fiche.id));
 
@@ -105,10 +118,7 @@ export async function porteeDeLaPersonne(
     .from(inscriptions)
     .where(eq(inscriptions.personneId, fiche.id));
 
-  const liens: Portee['liens'] = [
-    ...enseignees.map((l) => ({ classeId: l.id, nature: 'enseigne' as const })),
-    ...suivies.map((l) => ({ classeId: l.id, nature: 'etudie' as const }))
-  ];
+  const liens = liensDesCharges(enseignees, suivies.map((l) => l.id));
 
   const ids = [...new Set([...enseignees, ...suivies].map((l) => l.id))];
 
@@ -180,4 +190,49 @@ export function etendueSurLaClasse(
   if (natures.length === 0) return null;
 
   return etendueLaPlusLarge(tableau, natures, ecran, action);
+}
+
+/** Une affectation, réduite à ce dont les liens ont besoin. */
+export interface Charge {
+  /** L'identifiant de la classe. */
+  id: string;
+  depuis: string;
+  /** La clause de la règle 23, telle que la direction l'a posée. */
+  anterieures: boolean;
+}
+
+/**
+ * **Les liens que des charges et des inscriptions font naître.**
+ *
+ * La clause fait naître un **second lien**, elle n'en élargit pas un.
+ * `enseigne_anterieur` est le même enseignement, quand la direction a voulu
+ * qu'il porte aussi sur ce qui précède la prise de charge. En faire un lien à
+ * part le rend lisible dans `rbac_liens` : on y voit d'un coup ce que la
+ * clause ouvre, et **rien d'autre ne s'ouvre avec elle**.
+ *
+ * Un professeur qui enseigne deux matières dans la même classe y tient deux
+ * affectations : c'est la **plus ancienne** prise de charge qui vaut, puisque
+ * c'est de là qu'il a suivi la classe, et la clause de l'une suffit à
+ * l'ouvrir.
+ */
+export function liensDesCharges(charges: Charge[], inscrites: string[]): Portee['liens'] {
+  const parClasse = new Map<string, { depuis: string; anterieures: boolean }>();
+
+  for (const c of charges) {
+    const vu = parClasse.get(c.id);
+    parClasse.set(c.id, {
+      depuis: vu && vu.depuis < c.depuis ? vu.depuis : c.depuis,
+      anterieures: (vu?.anterieures ?? false) || c.anterieures
+    });
+  }
+
+  return [
+    ...[...parClasse].flatMap(([classeId, { depuis, anterieures }]) => [
+      { classeId, nature: 'enseigne' as const, depuis },
+      ...(anterieures ? [{ classeId, nature: 'enseigne_anterieur' as const, depuis }] : [])
+    ]),
+    // On ne reprend pas une scolarité en cours d'année : une inscription n'a
+    // pas de prise de charge, et rien à rouvrir derrière elle.
+    ...[...new Set(inscrites)].map((id) => ({ classeId: id, nature: 'etudie' as const, depuis: null }))
+  ];
 }

@@ -14,7 +14,7 @@ const portee = (p: Partial<Portee> = {}): Portee => ({
   toutes: false,
   enseigne: false,
   classes: [{ id: 'mpsi1', nom: 'MPSI1' }],
-  liens: [{ classeId: 'mpsi1', nature: 'etudie' as const }],
+  liens: [{ classeId: 'mpsi1', nature: 'etudie' as const, depuis: null }],
   ...p
 });
 

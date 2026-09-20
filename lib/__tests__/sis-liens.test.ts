@@ -6,7 +6,7 @@ import {
   etendueDuLien,
   etendueLaPlusLarge
 } from '@/lib/sis/liens';
-import { etendueSurLaClasse, type Portee } from '@/lib/sis/portee';
+import { etendueSurLaClasse, liensDesCharges, type Portee } from '@/lib/sis/portee';
 
 // Le tableau des liens est le jumeau du tableau des droits : celui-là dit ce
 // qu'un rôle peut faire, celui-ci sur qui il le fait. Tout l'intérêt est qu'il
@@ -33,7 +33,7 @@ const portee = (p: Partial<Portee> = {}): Portee => ({
   toutes: false,
   enseigne: false,
   classes: [{ id: 'mp1', nom: 'MP1' }],
-  liens: [{ classeId: 'mp1', nature: 'etudie' }],
+  liens: [{ classeId: 'mp1', nature: 'etudie', depuis: null }],
   ...p
 });
 
@@ -104,8 +104,8 @@ describe('l’étendue se calcule classe par classe', () => {
         { id: 'mp2', nom: 'MP2' }
       ],
       liens: [
-        { classeId: 'mp1', nature: 'enseigne' },
-        { classeId: 'mp2', nature: 'etudie' }
+        { classeId: 'mp1', nature: 'enseigne', depuis: '2026-09-01' },
+        { classeId: 'mp2', nature: 'etudie', depuis: null }
       ]
     });
 
@@ -120,5 +120,66 @@ describe('l’étendue se calcule classe par classe', () => {
   it('qui tient le temps voit la classe entière sans qu’aucun lien l’y autorise', () => {
     const scolarite = portee({ toutes: true, classes: [], liens: [] });
     expect(etendueSurLaClasse(tableau, scolarite, 'mps', 'absences', 'consulter')).toBe('classe');
+  });
+});
+
+describe('la clause fait naître un lien, elle n’en élargit pas un', () => {
+  const tableau = tableauPose();
+
+  it('sans clause, un seul lien — enseigner', () => {
+    const liens = liensDesCharges([{ id: 'mp1', depuis: '2026-09-01', anterieures: false }], []);
+    expect(liens.map((l) => l.nature)).toEqual(['enseigne']);
+  });
+
+  it('avec clause, deux liens sur la même classe', () => {
+    const liens = liensDesCharges([{ id: 'mp1', depuis: '2026-01-12', anterieures: true }], []);
+    expect(liens.map((l) => l.nature)).toEqual(['enseigne', 'enseigne_anterieur']);
+  });
+
+  // Ce que la clause ouvre, et rien de plus. Lui donner l'agenda « tant qu'on
+  // y est » serait exactement le défaut que la règle 21 reproche à l'ancien
+  // mécanisme : donner sans qu'on le demande.
+  it('elle n’ouvre que les notes', () => {
+    const liens = liensDesCharges([{ id: 'mp1', depuis: '2026-01-12', anterieures: true }], []);
+    const portee: Portee = {
+      personneId: 'p1',
+      toutes: false,
+      enseigne: true,
+      classes: [{ id: 'mp1', nom: 'MP1' }],
+      liens
+    };
+
+    expect(etendueSurLaClasse(tableau, portee, 'mp1', 'notes', 'consulter')).toBe('classe');
+    expect(etendueSurLaClasse(tableau, portee, 'mp1', 'absences', 'justifier')).toBeNull();
+  });
+
+  it('deux matières dans la même classe : la plus ancienne prise de charge vaut', () => {
+    const liens = liensDesCharges(
+      [
+        { id: 'mp1', depuis: '2026-01-12', anterieures: false },
+        { id: 'mp1', depuis: '2026-09-01', anterieures: false }
+      ],
+      []
+    );
+
+    expect(liens).toHaveLength(1);
+    expect(liens[0].depuis).toBe('2026-01-12');
+  });
+
+  it('la clause de l’une suffit à ouvrir la classe', () => {
+    const liens = liensDesCharges(
+      [
+        { id: 'mp1', depuis: '2026-09-01', anterieures: false },
+        { id: 'mp1', depuis: '2026-01-12', anterieures: true }
+      ],
+      []
+    );
+
+    expect(liens.map((l) => l.nature)).toEqual(['enseigne', 'enseigne_anterieur']);
+  });
+
+  it('une inscription n’a pas de prise de charge — on ne reprend pas une scolarité', () => {
+    const liens = liensDesCharges([], ['mp2', 'mp2']);
+    expect(liens).toEqual([{ classeId: 'mp2', nature: 'etudie', depuis: null }]);
   });
 });

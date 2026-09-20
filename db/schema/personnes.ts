@@ -7,7 +7,7 @@
  * personne — et c'est ce qui fait que les anciens ne coûtent rien.
  */
 import { sql } from 'drizzle-orm';
-import { index, integer, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core';
+import { boolean, date, index, integer, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
 
 /**
@@ -184,7 +184,31 @@ export const affectations = pgTable(
     matiere: text('matiere').notNull(),
     /** La matière, prise dans la liste du centre. */
     matiereId: text('matiere_id').references(() => matieres.id),
-    annee: text('annee').notNull()
+    annee: text('annee').notNull(),
+    /**
+     * **Le jour de prise de charge** — la rentrée pour qui était déjà là, le
+     * jour du transfert pour qui reprend en cours d'année.
+     *
+     * Une date murale, jamais un instant : c'est un jour de calendrier, pas
+     * un moment. Sans elle, la clause ci-dessous n'aurait aucune frontière à
+     * tracer, puisque tout serait déjà ouvert.
+     *
+     * Il n'y a pas besoin de garder celle du sortant : la trace de son
+     * retrait en dit assez.
+     */
+    depuis: date('depuis').notNull(),
+    /**
+     * **La clause de la règle 23**, et elle ne s'ouvre pas toute seule : la
+     * direction la donne, au moment où elle pose l'affectation.
+     *
+     * Qui reprend une classe en cours d'année doit pouvoir lire les notes qui
+     * précèdent son arrivée — sans elles, il tient une appréciation de
+     * trimestre sur un tiers des faits, et il devra pourtant la signer.
+     *
+     * C'est elle qui fait naître le lien `enseigne_anterieur` de
+     * `rbac_liens`.
+     */
+    notesAnterieures: boolean('notes_anterieures').notNull().default(false)
   },
   (table) => [
     uniqueIndex('affectations_unique').on(

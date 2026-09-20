@@ -34,7 +34,7 @@ etat.portee = {
   toutes: false,
   enseigne: false,
   classes: [{ id: 'mpsi1', nom: 'MPSI1' }],
-  liens: [{ classeId: 'mpsi1', nature: 'etudie' }]
+  liens: [{ classeId: 'mpsi1', nature: 'etudie', depuis: null }]
 };
 
 vi.mock('@/lib/sis/garde', () => ({
@@ -86,7 +86,7 @@ describe('la portée de l’emploi du temps', () => {
       toutes: false,
       enseigne: false,
       classes: [{ id: 'mpsi1', nom: 'MPSI1' }],
-      liens: [{ classeId: 'mpsi1', nature: 'etudie' }]
+      liens: [{ classeId: 'mpsi1', nature: 'etudie', depuis: null }]
     };
   });
 
@@ -134,8 +134,8 @@ describe('la portée de l’emploi du temps', () => {
         { id: 'mp2', nom: 'MP2' }
       ],
       liens: [
-        { classeId: 'mp1', nature: 'enseigne' },
-        { classeId: 'mp2', nature: 'enseigne' }
+        { classeId: 'mp1', nature: 'enseigne', depuis: '2026-09-01' },
+        { classeId: 'mp2', nature: 'enseigne', depuis: '2026-09-01' }
       ]
     };
 

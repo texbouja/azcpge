@@ -32,6 +32,8 @@ import { constaterComptes } from '@/lib/sis/annuaire';
 import { definitions, natureDuStatut, pourNature, poserValeurs, valeurFautive } from '@/lib/sis/attributs';
 import { adresseVerrouillee, detailDeLaTrace, statutDeduit } from '@/lib/sis/correction';
 import { statutAStocker } from '@/lib/sis/cursus';
+import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
+import { jourDuCentre } from '@/lib/sis/horloge';
 import { logger } from '@/lib/logger';
 
 
@@ -122,7 +124,9 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
         matiere: matieres.nom,
         classeId: affectations.classeId,
         classe: classes.nom,
-        annee: affectations.annee
+        annee: affectations.annee,
+        depuis: affectations.depuis,
+        notesAnterieures: affectations.notesAnterieures
       })
       .from(affectations)
       .leftJoin(classes, eq(classes.id, affectations.classeId))
@@ -130,7 +134,11 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
       .where(eq(affectations.personneId, id))
       .orderBy(matieres.nom, classes.nom);
 
-    const parMatiere = new Map<string, { matiereId: string; matiere: string; annee: string; classeIds: string[]; classes: string[] }>();
+    type Charge = { classeId: string; classe: string; depuis: string; notesAnterieures: boolean };
+    const parMatiere = new Map<
+      string,
+      { matiereId: string; matiere: string; annee: string; charges: Charge[] }
+    >();
 
     for (const ligne of lignesAffectees) {
       if (!ligne.matiereId) continue;
@@ -138,24 +146,82 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
         matiereId: ligne.matiereId,
         matiere: ligne.matiere ?? ligne.matiereId,
         annee: ligne.annee,
-        classeIds: [],
-        classes: []
+        charges: []
       };
-      deja.classeIds.push(ligne.classeId);
-      deja.classes.push(ligne.classe ?? ligne.classeId);
+      // La prise de charge et la clause vivent sur la **paire**, pas sur la
+      // matière : un professeur peut prendre MP1 à la rentrée et MP2 en
+      // janvier, et la frontière n'est pas la même.
+      deja.charges.push({
+        classeId: ligne.classeId,
+        classe: ligne.classe ?? ligne.classeId,
+        depuis: ligne.depuis,
+        notesAnterieures: ligne.notesAnterieures
+      });
       parMatiere.set(ligne.matiereId, deja);
     }
 
     const sesAffectations = [...parMatiere.values()];
 
+    /**
+     * **Qui tient quoi, cette année.** Sans cela l'écran ne pourrait pas
+     * montrer qu'une classe est déjà prise, et le transfert se découvrirait
+     * sur un refus de l'index unique — c'est-à-dire trop tard, et sans nom.
+     *
+     * Une soixantaine de lignes : le centre a neuf classes.
+     *
+     * **L'année vient des classes, pas de la personne.** La tirer de ses
+     * propres affectations aurait rendu la liste vide précisément pour un
+     * professeur qui arrive — c'est-à-dire dans le seul cas où le transfert
+     * a lieu.
+     */
+    const [derniere] = await base
+      .select({ annee: classes.annee })
+      .from(classes)
+      .orderBy(desc(classes.annee))
+      .limit(1);
+
+    const anneeCourante = derniere?.annee ?? null;
+
+    const aujourdhui = jourDuCentre(new Date(), (await lireLaConfiguration(base)).fuseau);
+
+    const detenteurs = await base
+      .select({
+        personneId: affectations.personneId,
+        matiereId: affectations.matiereId,
+        classeId: affectations.classeId,
+        nom: personnes.nom,
+        prenom: personnes.prenom,
+        annee: affectations.annee
+      })
+      .from(affectations)
+      .innerJoin(personnes, eq(personnes.id, affectations.personneId));
+
     return NextResponse.json({
       personne: fiche,
       inscription: inscription ?? null,
       affectations: sesAffectations,
+      /**
+       * Le jour du centre, dit par la route parce qu'ici seulement on connaît
+       * son fuseau. C'est la prise de charge que l'écran proposera pour une
+       * reprise ; le navigateur ne doit pas la redériver.
+       */
+      aujourdhui,
+      detenteurs: detenteurs
+        .filter((d) => d.matiereId && d.annee === anneeCourante)
+        .map((d) => ({
+          personneId: d.personneId,
+          matiereId: d.matiereId,
+          classeId: d.classeId,
+          qui: `${d.prenom} ${d.nom}`.trim()
+        })),
       compte: comptes.get(fiche.email.toLowerCase()) ?? 'inconnu',
       attributs: applicables.map((d) => ({ ...d, valeur: posees.get(d.id) ?? null }))
     });
   } catch (error) {
+    if (error instanceof ConfigurationIncomplete) {
+      return NextResponse.json({ error: 'configuration_incomplete', cle: error.cle }, { status: 409 });
+    }
+
     logger.error('SIS : la fiche ne s’est pas lue', { error: error instanceof Error ? error.message : 'inconnu' });
     return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
   }
