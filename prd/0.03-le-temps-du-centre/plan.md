@@ -24,22 +24,19 @@ lui qu'on reprend — **les règles, pas le code**.
 
 Le travail du modèle précédent existe sous forme exécutable — le script de
 reprise du non-temporel, déjà passé. Il annonçait que le temporel « reste au
-dump ». **Vérification faite sur le dump lui-même**, et elle corrige une idée
-fausse : le schéma de cpgesis déclare bien plus de fonctions qu'il n'en a
-jamais porté.
+dump ». **Vérification faite sur le dump lui-même** : voici ce qu'il y a à
+reprendre, et en quelle quantité.
 
-| Ce qui a des données | | Ce qui est vide |
-| --- | --- | --- |
-| séances | 3 567 | appréciations, conseils, décisions |
-| règles de séance | 133 | devoirs, notes, grilles, coefficients |
-| périodes | 3 | colles et leurs élèves, présences de colle |
-| périodes × classes | 27 | notifications et leurs préférences |
-| présences | 58 | remises, périodes × matières |
+| | |
+| --- | --- |
+| séances | 3 567 |
+| règles de séance | 133 |
+| périodes | 3 |
+| périodes × classes | 27 |
+| présences | 58 |
 
-**Seize tables sur vingt-huit n'ont jamais servi.** Le périmètre ne se déduit
-donc pas du schéma ancien : il se déduit de ce que le centre a réellement
-fait — et ce que le centre a fait, ce sont exactement les trois fonctions que
-Sadik nomme.
+Ces nombres sont ce que la reprise aura à recompter à l'arrivée : c'est à cela
+qu'on saura qu'elle est passée entière.
 
 ## 3. Ce qu'on fait
 
@@ -64,26 +61,16 @@ formulaire : publier fait sonner deux cents téléphones, et cela se décide.
 
 ## 4. Ce qu'on ne fait pas, et pourquoi
 
-- **Les devoirs, les notes, les grilles, les appréciations, le conseil de
-  classe.** Déclarés chez cpgesis, jamais remplis. Les reprendre serait
-  reprendre une intention, pas un usage — et une fonction qu'on porte sans
-  savoir comment elle sert se porte mal.
-
-  > **Corrigé par Sadik, 20 sept. — et c'est le raisonnement qui était
-  > faux, pas seulement la liste.** Hors de ce chantier ne veut pas dire
-  > abandonné : **les devoirs et le conseil de classe font le chantier
-  > 0.04**. Les deux volets sont intriqués, et s'ils n'ont pas de données
-  > chez cpgesis, celle-ci en porte la **logique métier** — qui est
-  > précisément ce qu'un portage a à reprendre. Une table vide mesure ce
-  > que le centre a eu le temps de saisir ; elle ne mesure pas la valeur du
-  > code qui l'entoure.
-  >
-  > Restent hors périmètre à ce jour, sans échéance : les notes, les grilles
-  > et les appréciations.
+- **Les devoirs et le conseil de classe.** Ils font le chantier **0.04** —
+  deux volets intriqués, dont cpgesis porte la logique métier. Ce chantier-ci
+  leur laisse la place : les natures `devoir` et `conseil` sont déjà dans le
+  vocabulaire des périodes et des séances.
+- **Les notes, les grilles, les appréciations.** Hors périmètre à ce jour,
+  sans échéance.
 - **Les colles.** Le colloscope est un chantier à lui seul (FOUNDATIONS), et
   la colle n'est pas une séance — c'est une exception du métier, pas un cas
   particulier du même objet.
-- **Les notifications.** Vides elles aussi. Le socle a déjà les siennes.
+- **Les notifications.** Le socle a déjà les siennes.
 - **Un compte diffuseur.** Il avait sa raison d'être quand le SIS était
   dehors ; il n'en a plus. Chacun publie en son nom (FOUNDATIONS, décision 8).
 

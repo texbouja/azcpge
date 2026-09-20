@@ -12,10 +12,10 @@
 
 *Note de l'agent, pour qui ouvrira ce chantier :*
 
-Le raisonnement du 0.03 — « table vide, donc intention et non usage, donc on
-ne reprend pas » — est écarté ici. **L'objet du portage est la logique, pas
-les lignes.** Une table vide mesure ce que le centre a eu le temps de saisir ;
-elle ne dit rien de la valeur du code qui l'entoure.
+**L'objet du portage est la logique, pas les lignes.** Une table vide mesure
+ce que le centre a eu le temps de saisir ; elle ne dit rien de la valeur du
+code qui l'entoure. C'est même l'inverse : là où il n'y a pas de données, la
+logique est tout ce qu'il y a à reprendre.
 
 Conséquence pratique : la reprise ne pourra pas se contrôler par des
 recomptes, comme l'ont fait 0.02 et 0.03. Il faudra **lire le code de cpgesis**

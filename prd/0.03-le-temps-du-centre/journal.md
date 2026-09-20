@@ -537,3 +537,19 @@ saisir, pas la valeur du code qui l'entoure.
 Le plan § 4 porte la correction en regard du texte d'origine, sans le
 réécrire. Hors périmètre à ce jour, sans échéance : notes, grilles,
 appréciations.
+
+**Suite — le plan est amendé, les mentions fautives retirées.** Sadik :
+« il faut amender 0.03, voire supprimer les mentions fautives puisqu'elles
+n'ont aucune incidence sur ses objectifs. » Juste : un argument faux laissé en
+place avec sa correction en regard fait deux choses à lire pour une décision
+qui n'en demandait aucune.
+
+Retiré du plan : l'inférence « seize tables sur vingt-huit n'ont jamais servi,
+donc le périmètre se déduit de l'usage » (§ 2), l'exclusion des devoirs et du
+conseil motivée par le vide des tables (§ 4), et « vides elles aussi » pour les
+notifications. Les nombres restent en § 2 : ils servaient à recompter la
+reprise, ce qui est leur seul usage légitime.
+
+**Ce journal garde la trace** — il est en ajout seul (AGENTS), et c'est
+précisément le cas qu'il protège : un chemin de raisonnement écarté sans trace
+se réessaye.
