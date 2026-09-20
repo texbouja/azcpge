@@ -64,6 +64,27 @@ tmux capture-pane -pt bascule # où ça en est, sans s'y attacher
 Tout composant est vérifié sur un téléphone avant d'être dit livré. Ce n'est
 pas une étape de recette, c'est une condition de livraison.
 
+## L'écran ne commente pas ce qu'il fait
+
+Le SIS est une application de gestion au quotidien, au sens des applications
+de bureau d'autrefois. **Une fonction acquise n'a plus besoin d'explication**,
+et l'utilisateur la tient après deux usages — mais la phrase, elle, reste à
+l'écran tous les jours.
+
+**Seule l'action préside** : des menus, des intitulés, des boutons. Ce qui
+explique passe derrière un `title` — succinct, une ligne, pas une phrase qui
+raconte. Ce qui informe sans expliquer (un délai, des bornes de période, un
+compte) est une **donnée** : il se montre comme telle, court et à sa place,
+jamais en prose.
+
+Et **le style narratif est proscrit**. « Un élève parti depuis ce matin se
+repère ici », « Rien n'attend de décision » : c'est le ton d'un modèle qui
+commente son propre travail, pas celui d'un outil. L'UX de référence est
+celle des écrans Bulwark — le modèle d'origine, qui n'explique rien et se
+laisse utiliser.
+
+Valable partout, pas seulement sur les écrans neufs.
+
 ## Commits
 
 [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/), en

@@ -165,7 +165,6 @@ export function ModaleAppel({ seanceId, onFerme, onValide }: ModaleAppelProps) {
         <p className="text-sm text-muted-foreground tabular-nums">
           {s.debut.slice(0, 10)} · {s.debut.slice(11, 16)}–{s.fin.slice(11, 16)}
         </p>
-        <p className="mt-2 text-xs text-muted-foreground">{t("appel_aide")}</p>
       </header>
 
       <div className="flex-1 min-h-0 overflow-auto px-4 py-3">
@@ -219,6 +218,7 @@ export function ModaleAppel({ seanceId, onFerme, onValide }: ModaleAppelProps) {
             <button
               onClick={valider}
               disabled={enCours}
+              title={t("valider_appel_aide")}
               className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
             >
               {enCours && <Loader2 className="w-4 h-4 animate-spin" />}

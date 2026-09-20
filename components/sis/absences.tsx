@@ -217,7 +217,7 @@ export function Absences() {
       <div className="flex-1 min-h-0 overflow-auto px-4 py-4 space-y-8">
         {/* ---------- le professeur : faire l'appel ---------- */}
         {etat.peutAppeler && (
-          <Section titre={t("absences_faire_appel")} aide={t("absences_faire_appel_aide")}>
+          <Section titre={t("absences_faire_appel")}>
             {mesSeances.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("absences_aucune_seance")}</p>
             ) : (
@@ -255,7 +255,8 @@ export function Absences() {
         {etat.peutJustifier && (
           <Section
             titre={t("absences_a_justifier")}
-            aide={t("absences_a_justifier_aide", { heures: etat.delaiHeures })}
+            indice={t("absences_delai", { heures: etat.delaiHeures })}
+            aide={t("absences_delai_aide")}
           >
             {etat.pile.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("absences_pile_vide")}</p>
@@ -280,7 +281,7 @@ export function Absences() {
 
         {/* ---------- le professeur : qui manque aujourd'hui ---------- */}
         {etat.peutAppeler && (
-          <Section titre={t("absences_du_jour")} aide={t("absences_du_jour_aide")}>
+          <Section titre={t("absences_du_jour")}>
             {etat.duJour.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("absences_aucune_du_jour")}</p>
             ) : (
@@ -312,7 +313,8 @@ export function Absences() {
         {etat.peutJustifier && (
           <Section
             titre={t("absences_recapitulatif")}
-            aide={t("absences_bornes", { du: etat.bornes.du, au: etat.bornes.au })}
+            indice={t("absences_bornes", { du: etat.bornes.du, au: etat.bornes.au })}
+            aide={t("absences_bornes_aide")}
           >
             <Cumuls lignes={etat.recapitulatif} />
           </Section>
@@ -321,7 +323,8 @@ export function Absences() {
         {etat.peutAppeler && etat.parMatiere.length > 0 && (
           <Section
             titre={t("absences_ma_matiere")}
-            aide={t("absences_bornes", { du: etat.bornes.du, au: etat.bornes.au })}
+            indice={t("absences_bornes", { du: etat.bornes.du, au: etat.bornes.au })}
+            aide={t("absences_bornes_aide")}
           >
             <Cumuls lignes={etat.parMatiere} avecMatiere />
           </Section>
@@ -329,7 +332,7 @@ export function Absences() {
 
         {/* ---------- l'élève : son historique ---------- */}
         {etat.sesPropresAbsences && (
-          <Section titre={t("absences_mon_historique")} aide={t("absences_mon_historique_aide")}>
+          <Section titre={t("absences_mon_historique")}>
             {etat.mesAbsences.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("absences_aucune_mienne")}</p>
             ) : (
@@ -368,12 +371,31 @@ export function Absences() {
   );
 }
 
-function Section({ titre, aide, children }: { titre: string; aide?: string; children: React.ReactNode }) {
+/**
+ * Un titre, et au plus une **donnée** à côté — un délai, des bornes. Ce qui
+ * expliquerait va dans son `title` : la fonction d'un écran de gestion
+ * s'acquiert en deux usages, la phrase resterait tous les jours.
+ */
+function Section({
+  titre,
+  indice,
+  aide,
+  children,
+}: {
+  titre: string;
+  indice?: string;
+  aide?: string;
+  children: React.ReactNode;
+}) {
   return (
     <section className="space-y-3">
-      <div>
+      <div className="flex items-baseline gap-2">
         <h3 className="text-sm font-semibold">{titre}</h3>
-        {aide && <p className="text-xs text-muted-foreground mt-0.5">{aide}</p>}
+        {indice && (
+          <span title={aide} className="text-xs text-muted-foreground tabular-nums">
+            {indice}
+          </span>
+        )}
       </div>
       {children}
     </section>
@@ -413,6 +435,7 @@ function LigneAJustifier({
         <span className="text-muted-foreground">{ligne.matiere ?? "—"}</span>
         {heuresRestantes !== null && (
           <span
+            title={t("absences_reste_aide")}
             className={cn(
               "ms-auto text-xs tabular-nums",
               heuresRestantes < 6 ? "text-destructive font-medium" : "text-muted-foreground"
