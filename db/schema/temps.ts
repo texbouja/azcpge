@@ -286,6 +286,21 @@ export const notes = pgTable(
      * sans fiche — l'administration applicative en est un.
      */
     saisiePar: text('saisie_par').references(() => personnes.id),
+    /**
+     * **Qui a corrigé cette copie** — décidé à la saisie, ligne par ligne
+     * (règle 26).
+     *
+     * Ce n'est pas `saisiePar` : celle-là dit qui a **tapé** la note — la
+     * scolarité, qui tient la plume (règle 1) —, celle-ci dit qui a **corrigé
+     * la copie**, un professeur qui ne la tape pas. Les confondre rendrait
+     * illisible « ce que j'ai corrigé » dès que la saisie est déléguée,
+     * c'est-à-dire toujours.
+     *
+     * Il appartient à la copie et non au devoir : un DS commun se corrige
+     * d'ordinaire à plusieurs, mais rien ne garantit la répartition, et
+     * l'annoncer d'avance serait à défaire au premier imprévu.
+     */
+    correcteurId: text('correcteur_id').references(() => personnes.id),
     saisieLe: instant('saisie_le')
       .notNull()
       .default(sql`now()`)
@@ -293,6 +308,7 @@ export const notes = pgTable(
   (table) => [
     uniqueIndex('notes_unique').on(table.devoirId, table.personneId),
     index('notes_devoir').on(table.devoirId),
-    index('notes_personne').on(table.personneId)
+    index('notes_personne').on(table.personneId),
+    index('notes_correcteur').on(table.correcteurId)
   ]
 );

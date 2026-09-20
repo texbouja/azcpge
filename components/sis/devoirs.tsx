@@ -331,6 +331,8 @@ interface LigneDeNote {
   /** `null` : pas encore corrigé. Ce n'est pas la même chose qu'absent. */
   valeur: string | null;
   absent: boolean;
+  /** Qui a corrigé cette copie — décidé à la saisie, ligne par ligne. */
+  correcteurId: string | null;
 }
 
 interface FeuilleChargee {
@@ -338,6 +340,12 @@ interface FeuilleChargee {
   attendues: number;
   saisies: number;
   absents: number;
+  /**
+   * **La liste fermée, la même pour toutes les copies** : les copies
+   * s'anonymisent et se brassent avant correction, donc le professeur de MP1
+   * corrige des copies de MP2.
+   */
+  correcteurs: Array<{ personneId: string; qui: string }>;
   peutSaisir: boolean;
 }
 
@@ -379,7 +387,10 @@ function Feuille({ devoirId, onSaisi }: { devoirId: string; onSaisi: () => void 
     charger();
   }, [charger]);
 
-  const poser = async (personneId: string, corps: { valeur?: string; absent?: boolean }) => {
+  const poser = async (
+    personneId: string,
+    corps: { valeur?: string; absent?: boolean; correcteurId?: string }
+  ) => {
     setErreur(null);
 
     try {
@@ -445,11 +456,16 @@ function Feuille({ devoirId, onSaisi }: { devoirId: string; onSaisi: () => void 
             <span className="flex-1 min-w-32">{l.eleve}</span>
 
             {feuille.peutSaisir ? (
-              <CaseDeNote ligne={l} onPose={poser} />
+              <CaseDeNote ligne={l} correcteurs={feuille.correcteurs} onPose={poser} />
             ) : (
-              <span className="text-xs tabular-nums">
-                {l.absent ? t("absent") : (l.valeur ?? "—")}
-              </span>
+              <>
+                <span className="text-xs text-muted-foreground">
+                  {feuille.correcteurs.find((c) => c.personneId === l.correcteurId)?.qui ?? ""}
+                </span>
+                <span className="text-xs tabular-nums">
+                  {l.absent ? t("absent") : (l.valeur ?? "—")}
+                </span>
+              </>
             )}
           </li>
         ))}
@@ -466,10 +482,15 @@ function Feuille({ devoirId, onSaisi }: { devoirId: string; onSaisi: () => void 
  */
 function CaseDeNote({
   ligne,
+  correcteurs,
   onPose,
 }: {
   ligne: LigneDeNote;
-  onPose: (personneId: string, corps: { valeur?: string; absent?: boolean }) => Promise<void>;
+  correcteurs: Array<{ personneId: string; qui: string }>;
+  onPose: (
+    personneId: string,
+    corps: { valeur?: string; absent?: boolean; correcteurId?: string }
+  ) => Promise<void>;
 }) {
   const t = useTranslations("sis");
   const [valeur, setValeur] = useState(ligne.valeur ?? "");
@@ -494,6 +515,23 @@ function CaseDeNote({
           "disabled:opacity-40"
         )}
       />
+
+      {/* **Le correcteur se décide à la saisie**, sur la ligne (règle 26).
+          La liste est la même pour toutes les copies : elles se brassent
+          avant correction. */}
+      <select
+        value={ligne.correcteurId ?? ""}
+        title={t("feuille_correcteur_aide")}
+        onChange={(e) => onPose(ligne.personneId, { correcteurId: e.target.value })}
+        className="w-36 rounded-md border border-border bg-background px-1.5 py-1 text-xs"
+      >
+        <option value="">{t("feuille_sans_correcteur")}</option>
+        {correcteurs.map((c) => (
+          <option key={c.personneId} value={c.personneId}>
+            {c.qui}
+          </option>
+        ))}
+      </select>
 
       <label className="inline-flex items-center gap-1.5" title={t("feuille_absent_aide")}>
         <input

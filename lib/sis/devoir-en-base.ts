@@ -1,7 +1,7 @@
-import { eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
-import { devoirs, matieres, notes, periodesClasses, inscriptions } from '@/db/schema';
+import { affectations, devoirs, matieres, notes, periodesClasses, personnes, inscriptions } from '@/db/schema';
 import type { FaceJugee } from '@/lib/sis/devoir-corps';
 
 type Base = PostgresJsDatabase<typeof schema>;
@@ -134,4 +134,46 @@ export async function devoirsDesPeriodes(base: Base, periodeIds: string[]) {
 export async function matiereConnue(base: Base, matiereId: string): Promise<boolean> {
   const [m] = await base.select({ id: matieres.id }).from(matieres).where(eq(matieres.id, matiereId)).limit(1);
   return !!m;
+}
+
+/**
+ * **Qui peut avoir corrigé une copie de cette épreuve — la liste fermée de la
+ * règle 26.**
+ *
+ * Les professeurs responsables de **la matière du devoir** dans **les classes
+ * qu'il vise** — tous, et la même liste pour chaque copie.
+ *
+ * **Elle ne se restreint pas à la classe de l'élève**, et c'est le point à ne
+ * pas redéduire : les copies s'anonymisent et se brassent avant correction.
+ * L'anonymat se traite hors de l'application, mais il continue de commander
+ * la logique — le professeur de MP1 corrige des copies de MP2, et proposer
+ * son seul collègue de MP2 sur ces lignes-là rendrait la saisie impossible.
+ *
+ * C'est l'affectation qui répond, jamais une liste tenue à part : dire deux
+ * fois qui enseigne quoi, c'est accepter que les deux se contredisent. Le
+ * transfert d'une classe (règle 22) déplace donc le correcteur possible du
+ * même mouvement.
+ */
+export async function correcteursPossibles(
+  base: Base,
+  entree: { matiereId: string; annee: string; classeIds: string[] }
+) {
+  if (entree.classeIds.length === 0) return [];
+
+  return base
+    .selectDistinct({
+      personneId: personnes.id,
+      nom: personnes.nom,
+      prenom: personnes.prenom
+    })
+    .from(affectations)
+    .innerJoin(personnes, eq(personnes.id, affectations.personneId))
+    .where(
+      and(
+        eq(affectations.matiereId, entree.matiereId),
+        eq(affectations.annee, entree.annee),
+        inArray(affectations.classeId, entree.classeIds)
+      )
+    )
+    .orderBy(asc(personnes.nom), asc(personnes.prenom));
 }

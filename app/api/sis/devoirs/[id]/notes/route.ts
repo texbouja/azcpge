@@ -30,7 +30,7 @@ import { classes, devoirs, inscriptions, matieres, notes, periodes, personnes } 
 import { exigerEcran } from '@/lib/sis/garde';
 import { etendueSurLaClasse, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { liensDeLEcran } from '@/lib/sis/liens';
-import { classesDeLaPeriode } from '@/lib/sis/devoir-en-base';
+import { classesDeLaPeriode, correcteursPossibles } from '@/lib/sis/devoir-en-base';
 import { nomAffiche } from '@/lib/sis/noms';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
@@ -46,6 +46,7 @@ async function lEpreuve(base: ReturnType<typeof baseSis>, id: string) {
       annee: periodes.annee,
       matiere: matieres.nom,
       matiereCourt: matieres.nomCourt,
+      matiereId: periodes.matiereId,
       bareme: devoirs.bareme,
       coefficient: devoirs.coefficient
     })
@@ -116,11 +117,29 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
     const posees = new Map(
       (
         await base
-          .select({ personneId: notes.personneId, valeur: notes.valeur, absent: notes.absent })
+          .select({
+            personneId: notes.personneId,
+            valeur: notes.valeur,
+            absent: notes.absent,
+            correcteurId: notes.correcteurId
+          })
           .from(notes)
           .where(eq(notes.devoirId, id))
       ).map((n) => [n.personneId, n])
     );
+
+    /**
+     * **La liste fermée des correcteurs, la même pour toutes les copies.**
+     * Les copies s'anonymisent et se brassent avant correction : restreindre
+     * à la classe de l'élève rendrait la saisie impossible (règle 26).
+     */
+    const possibles = epreuve.matiereId
+      ? await correcteursPossibles(base, {
+          matiereId: epreuve.matiereId,
+          annee: epreuve.annee,
+          classeIds: epreuve.classeIds
+        })
+      : [];
 
     const lignes = eleves.map((e) => {
       const note = posees.get(e.personneId);
@@ -132,7 +151,8 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
         classeId: e.classeId,
         /** `null` : pas encore corrigé. Ce n'est pas la même chose qu'absent. */
         valeur: note?.valeur ?? null,
-        absent: note?.absent ?? false
+        absent: note?.absent ?? false,
+        correcteurId: note?.correcteurId ?? null
       };
     });
 
@@ -151,6 +171,10 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
       attendues: lignes.length,
       saisies: lignes.filter((l) => l.valeur !== null || l.absent).length,
       absents: lignes.filter((l) => l.absent).length,
+      correcteurs: possibles.map((c) => ({
+        personneId: c.personneId,
+        qui: nomAffiche(c.prenom, c.nom)
+      })),
       peutSaisir: garde.peut('notes', 'saisir')
     });
   } catch (error) {
@@ -219,8 +243,51 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
       .where(eq(personnes.email, garde.adresse))
       .limit(1);
 
-    const absent = corps.absent === true;
-    const vide = corps.valeur === undefined || corps.valeur === null || corps.valeur === '';
+    /**
+     * **Ce que le corps ne dit pas ne change pas.** Poser un correcteur
+     * n'envoie que lui ; sans cette lecture, la note s'effacerait au passage —
+     * l'absence d'un champ deviendrait un ordre de l'effacer.
+     */
+    const [avant] = await base
+      .select({ valeur: notes.valeur, absent: notes.absent, correcteurId: notes.correcteurId })
+      .from(notes)
+      .where(and(eq(notes.devoirId, id), eq(notes.personneId, personneId)))
+      .limit(1);
+
+    const absent = corps.absent === undefined ? (avant?.absent ?? false) : corps.absent === true;
+    const brute = corps.valeur === undefined ? (avant?.valeur ?? null) : corps.valeur;
+    const vide = brute === null || brute === '';
+
+    /**
+     * **Le correcteur se prend dans la liste fermée.** Un nom hors liste est
+     * un refus nommé : sans lui, n'importe qui se retrouverait correcteur, et
+     * « ce que j'ai corrigé » montrerait à chacun ce qui ne le regarde pas.
+     */
+    const correcteurId =
+      corps.correcteurId === undefined
+        ? (avant?.correcteurId ?? null)
+        : typeof corps.correcteurId === 'string' && corps.correcteurId.trim()
+          ? corps.correcteurId.trim()
+          : null;
+
+    if (correcteurId) {
+      if (!epreuve.matiereId) {
+        return NextResponse.json({ error: 'matiere_manquante', champs: ['correcteurId'] }, { status: 409 });
+      }
+
+      const possibles = await correcteursPossibles(base, {
+        matiereId: epreuve.matiereId,
+        annee: epreuve.annee,
+        classeIds: epreuve.classeIds
+      });
+
+      if (!possibles.some((c) => c.personneId === correcteurId)) {
+        return NextResponse.json(
+          { error: 'correcteur_hors_liste', champs: ['correcteurId'] },
+          { status: 409 }
+        );
+      }
+    }
 
     /**
      * **Effacer une saisie, c'est retirer la ligne** — et non poser un vide.
@@ -230,14 +297,14 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
      */
     if (!absent && vide) {
       await base.delete(notes).where(and(eq(notes.devoirId, id), eq(notes.personneId, personneId)));
-      return NextResponse.json({ personneId, valeur: null, absent: false });
+      return NextResponse.json({ personneId, valeur: null, absent: false, correcteurId: null });
     }
 
     if (absent && !vide) {
       return NextResponse.json({ error: 'absent_ou_note', champs: ['valeur'] }, { status: 400 });
     }
 
-    const valeur = absent ? null : nombre(corps.valeur);
+    const valeur = absent ? null : nombre(brute);
 
     if (!absent && valeur === null) {
       return NextResponse.json({ error: 'valeur_invalide', champs: ['valeur'] }, { status: 400 });
@@ -251,11 +318,12 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
         personneId,
         valeur,
         absent,
+        correcteurId,
         saisiePar: scribe?.id ?? null
       })
       .onConflictDoUpdate({
         target: [notes.devoirId, notes.personneId],
-        set: { valeur, absent, saisiePar: scribe?.id ?? null }
+        set: { valeur, absent, correcteurId, saisiePar: scribe?.id ?? null }
       });
 
     await tracer({
@@ -267,7 +335,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
       detail: `${epreuve.libelle} — ${absent ? 'absent' : valeur}`
     });
 
-    return NextResponse.json({ personneId, valeur, absent });
+    return NextResponse.json({ personneId, valeur, absent, correcteurId });
   } catch (error) {
     logger.error('SIS : la note n’a pas pu s’écrire', {
       error: error instanceof Error ? error.message : 'inconnu'

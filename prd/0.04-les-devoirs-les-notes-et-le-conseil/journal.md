@@ -777,3 +777,40 @@ un DS de MP, et un identifiant inventé). Jetables détruits, 0 note en base.
 barème est déclaré purement informatif et peut manquer ; en faire une borne
 le ferait entrer dans une décision, et bloquerait la saisie tant qu'il n'est
 pas su.
+
+## 20 sept. 2026 — le correcteur, et deux déductions corrigées
+
+**Correction — le correcteur appartient à la copie, pas au devoir.** J'avais
+posé une table `devoirs_correcteurs` et semé la liste complète à la
+publication. Sadik : « le correcteur se décide à la saisie, pas avant »,
+« ligne par ligne ». Table supprimée, migrations retirées de `_migrations`,
+code reverti — rien n'était commis. À la place : `notes.correcteur_id`
+(migration 0029).
+
+**Correction — la liste ne se restreint pas à la classe de l'élève.**
+J'allais proposer, sur une copie de MP1, le seul professeur de MP1. Faux : les
+copies s'anonymisent et se brassent avant correction. **L'anonymat est hors
+périmètre de l'application mais continue de commander sa logique** — c'est
+écrit dans la règle 26 et dans `correcteursPossibles`, parce que c'est une
+déduction qu'on refait par réflexe.
+
+**Décision — `correcteur_id` n'est pas `saisie_par`.** La première dit qui a
+*corrigé la copie* (un professeur), la seconde qui a *tapé la note* (la
+scolarité, règle 1). Les confondre rendrait « ce que j'ai corrigé » illisible
+dès que la saisie est déléguée, c'est-à-dire toujours.
+
+**Contradiction trouvée en écrivant** — poser un correcteur seul effaçait la
+note : le corps ne redisait pas la valeur, et `vide` déclenchait la
+suppression de la ligne. L'absence d'un champ était devenue un ordre de
+l'effacer. La route lit désormais l'état précédent : ce que le corps ne dit
+pas ne change pas.
+
+**Conséquence à assumer** — le correcteur naissant avec la note, le filtre par
+correcteur répond à « ce que j'ai corrigé » et non à « ce que j'ai à
+corriger ». Cette seconde question se lit dans le compte des copies
+manquantes.
+
+**Recette en ligne** — DS Maths — MP : liste fermée à trois (les professeurs
+de maths de MP*, MP1, MP2), identique pour les 89 copies ; note posée puis
+correcteur posé seul (la note survit) ; `correcteur_hors_liste` sur un
+professeur d'anglais. Jetable détruit, 0 note en base.
