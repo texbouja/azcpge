@@ -27,7 +27,8 @@ interface Devoir {
   heureFin: string;
   matiere: string | null;
   matiereCourt: string | null;
-  bareme: string;
+  /** `null` tant que les notes ne sont pas saisies. */
+  bareme: string | null;
   coefficient: string;
   classes: string[];
   classeIds: string[];
@@ -121,10 +122,17 @@ export function Devoirs() {
 
                 <span className="text-muted-foreground">{d.classes.join(" · ") || "—"}</span>
 
-                <span title={t("devoirs_bareme_aide")} className="ms-auto text-xs tabular-nums text-muted-foreground">
-                  /{d.bareme}
-                </span>
-                <span title={t("devoirs_coefficient_aide")} className="text-xs tabular-nums text-muted-foreground">
+                {/* Le barème ne se montre que s'il est su : un « /— » ferait
+                    chercher ce qui manque là où il n'y a rien à chercher. */}
+                {d.bareme && (
+                  <span title={t("devoirs_bareme_aide")} className="ms-auto text-xs tabular-nums text-muted-foreground">
+                    /{d.bareme}
+                  </span>
+                )}
+                <span
+                  title={t("devoirs_coefficient_aide")}
+                  className={cn("text-xs tabular-nums text-muted-foreground", !d.bareme && "ms-auto")}
+                >
                   ×{d.coefficient}
                 </span>
 

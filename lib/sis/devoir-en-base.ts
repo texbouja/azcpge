@@ -53,7 +53,8 @@ export async function classesDeLaPeriode(base: Base | Transaction, periodeId: st
 
 export interface FaceMetier {
   matiereId: string;
-  bareme: string;
+  /** `null` tant que les notes ne sont pas saisies : il se décide avec le sujet. */
+  bareme: string | null;
   coefficient: string;
 }
 

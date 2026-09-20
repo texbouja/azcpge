@@ -1,30 +1,50 @@
 import { describe, it, expect } from 'vitest';
 import { faceMetierLisible } from '@/lib/sis/devoir-corps';
 
-// Un devoir naît avec sa face métier. Une entrée sans barème serait une entrée
-// qu'il faudrait aller compléter ailleurs, et rien ne garantirait qu'on y aille.
+// Ce qu'un devoir dit de lui-même **au moment où on le programme** — et ce
+// qu'il ne peut pas encore dire. Le barème se décide avec le sujet, pas avec
+// la date ; l'exiger ici forçait à inventer un 20 qu'on aurait oublié.
 
-const corps = (p: Record<string, unknown> = {}) => ({ matiereId: 'maths', bareme: '20', ...p });
+const corps = (p: Record<string, unknown> = {}) => ({ matiereId: 'mathematiques', ...p });
 
-describe('ce qu’un devoir doit dire de lui-même', () => {
-  it('une matière, un barème, et le coefficient vaut un par défaut', () => {
-    const r = faceMetierLisible(corps());
-    expect(r).toEqual({ ok: true, face: { matiereId: 'maths', bareme: '20', coefficient: '1' } });
+describe('à la programmation, seule la matière est exigée', () => {
+  it('une matière suffit ; le poids vaut un, le barème reste inconnu', () => {
+    expect(faceMetierLisible(corps())).toEqual({
+      ok: true,
+      face: { matiereId: 'mathematiques', bareme: null, coefficient: '1' }
+    });
   });
 
+  // C'est elle qui range le devoir dans une colonne du bulletin ; sans elle il
+  // n'irait nulle part.
   it('sans matière, refus nommé', () => {
-    expect(faceMetierLisible({ bareme: '20' })).toMatchObject({ ok: false, erreur: 'matiere_manquante' });
+    expect(faceMetierLisible({})).toMatchObject({ ok: false, erreur: 'matiere_manquante' });
   });
 
-  // « Sur combien » ne se devine pas : supposer 20 rangerait un jour une copie
-  // sur 40 à moitié de ce qu'elle vaut.
-  it('sans barème, refus nommé — et surtout pas un défaut', () => {
-    expect(faceMetierLisible({ matiereId: 'maths' })).toMatchObject({ ok: false, erreur: 'bareme_invalide' });
+  // `null` dit « pas encore su ». Un 20 posé d'office dirait « su, et c'est 20 ».
+  it('un barème vide n’est pas une faute — il est simplement pas encore su', () => {
+    for (const vide of [undefined, null, '']) {
+      expect(faceMetierLisible(corps({ bareme: vide }))).toMatchObject({ ok: true, face: { bareme: null } });
+    }
+  });
+});
+
+describe('ce qui est donné doit être un nombre', () => {
+  it('un barème donné se garde', () => {
+    expect(faceMetierLisible(corps({ bareme: '40' }))).toMatchObject({ ok: true, face: { bareme: '40' } });
   });
 
-  it('un barème nul ou négatif ne divise rien', () => {
-    expect(faceMetierLisible(corps({ bareme: '0' }))).toMatchObject({ ok: false });
-    expect(faceMetierLisible(corps({ bareme: '-5' }))).toMatchObject({ ok: false });
+  it('un barème nul ou négatif se refuse', () => {
+    expect(faceMetierLisible(corps({ bareme: '0' }))).toMatchObject({ ok: false, erreur: 'bareme_invalide' });
+    expect(faceMetierLisible(corps({ bareme: '-5' }))).toMatchObject({ ok: false, erreur: 'bareme_invalide' });
+  });
+
+  it('ce qui n’est pas un nombre se refuse', () => {
+    expect(faceMetierLisible(corps({ bareme: 'vingt' }))).toMatchObject({ ok: false, erreur: 'bareme_invalide' });
+    expect(faceMetierLisible(corps({ coefficient: 'lourd' }))).toMatchObject({
+      ok: false,
+      erreur: 'coefficient_invalide'
+    });
   });
 
   // Un francophone tape la virgule ; la refuser ferait perdre une saisie juste.
@@ -36,14 +56,6 @@ describe('ce qu’un devoir doit dire de lui-même', () => {
     expect(faceMetierLisible(corps({ bareme: 40, coefficient: 3 }))).toMatchObject({
       ok: true,
       face: { bareme: '40', coefficient: '3' }
-    });
-  });
-
-  it('ce qui n’est pas un nombre se refuse', () => {
-    expect(faceMetierLisible(corps({ bareme: 'vingt' }))).toMatchObject({ ok: false, erreur: 'bareme_invalide' });
-    expect(faceMetierLisible(corps({ coefficient: 'lourd' }))).toMatchObject({
-      ok: false,
-      erreur: 'coefficient_invalide'
     });
   });
 

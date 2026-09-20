@@ -207,10 +207,19 @@ export const devoirs = pgTable(
       .notNull()
       .references(() => matieres.id),
     /**
-     * Sur combien la copie est notée. La ramener sur 20 est un calcul, et
-     * **rien de ce qui se calcule ne se stocke** (règle 3).
+     * **Sur combien la copie a été notée — et rien de plus.**
+     *
+     * Vide tant que les notes ne sont pas saisies : le barème se décide avec
+     * le sujet, pas avec la date, et un DS se programme des semaines à
+     * l'avance. Un `20` posé d'office à la création dirait « su, et c'est 20 »
+     * là où il faut dire « pas encore su ».
+     *
+     * **Il n'entre dans aucun calcul.** L'harmonisation lit les extrêmes
+     * **effectifs** de l'épreuve, dans la table des notes ; s'appuyer sur le
+     * barème donnerait une échelle qu'aucune copie n'atteint. Il se lit à côté
+     * des notes, et il dit ce qu'elles valaient.
      */
-    bareme: numeric('bareme', { precision: 6, scale: 2 }).notNull(),
+    bareme: numeric('bareme', { precision: 6, scale: 2 }),
     /** Ce que le devoir pèse dans la moyenne de sa matière. */
     coefficient: numeric('coefficient', { precision: 6, scale: 2 }).notNull().default('1'),
     creeLe: instant('cree_le')
