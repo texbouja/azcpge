@@ -314,3 +314,26 @@ valeur légale de tout ce qui suit. Neuf lots au total.
   le trimestre ?
 
 **Renumérotation** : dix-neuf règles → vingt et une.
+
+**Décisions (Sadik, 20 sept.) — le professeur du conseil, et le remplaçant.**
+
+1. **Le professeur du conseil est celui qui a couramment la charge** de la
+   classe pour sa matière — celui qui enseigne aujourd'hui, pas celui qui
+   enseignait en octobre. « C'est lui qui est immédiatement disponible. » Un
+   départ en cours d'année ne laisse donc aucune validation en suspens.
+   *Question du plan § 7 fermée.*
+2. **Un remplaçant gagne la consultation des notes antérieures à son arrivée,
+   mais elle se donne** : intention du `superStaff`, au moment où il pose
+   l'affectation, par une **clause sur l'écran d'inscription**.
+3. **Hors logique applicative**, noté tel quel : le remplaçant endosse la
+   responsabilité de ce qu'il signe, s'accorde avec le sortant si besoin, et
+   peut exiger la révision de copies avant le conseil. Ne pas modéliser.
+
+**Contradiction structurelle relevée (plan § 7)** — « avant son arrivée » n'a
+de sens que si l'affectation porte une **date de prise de charge**. Or
+`affectations_un_professeur` est unique sur (classe, matière, année) :
+poser un remplaçant **efface** son prédécesseur, et la frontière disparaît
+avec lui. Deux points à régler au lot 2 : dater la prise de charge, et clore
+une affectation plutôt que la supprimer.
+
+**Renumérotation** : vingt et une règles → vingt-deux.

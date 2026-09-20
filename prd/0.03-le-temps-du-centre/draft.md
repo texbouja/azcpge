@@ -15,3 +15,4 @@
 > - Les fonctions importantes restantes sont : emploi du temps, agenda,
 >   absence, sachant que toute la partie gestion des utilisateurs et des rôles
 >   a déjà été implémentée de notre côté.
+

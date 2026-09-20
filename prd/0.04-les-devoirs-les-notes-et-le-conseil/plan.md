@@ -30,7 +30,7 @@ Ce chantier se juge donc sur quatre points, lot par lot :
    *copie non rendue* ne sont pas la même chose ; un écran qui les affiche
    pareil a perdu l'information.
 
-## 2. Les vingt et une règles du métier
+## 2. Les vingt-deux règles du métier
 
 **1. La saisie des notes revient à la scolarité.** Le professeur lit, il
 n'écrit pas.
@@ -257,6 +257,11 @@ les classes visées —, chacun **depuis son propre compte**, et en pratique
 pour un poste de bureau. Chaque validation est **nominative et datée** ; c'est
 ce qui fait la valeur du document produit ensuite.
 
+**Le professeur du conseil est celui qui a couramment la charge de la classe
+pour sa matière** — celui qui l'enseigne aujourd'hui, pas celui qui
+l'enseignait en octobre. C'est lui qui est là, et c'est lui qui répond. Un
+départ en cours d'année ne laisse donc aucune validation en suspens.
+
 Le conseil connaît donc trois états, et non deux : *en délibération*, *en
 attente des validations*, *clos*.
 
@@ -284,7 +289,29 @@ trace de ce qui a été arrêté, ce jour-là, et par qui. Le bouton **Générer
 bulletins** n'apparaît qu'une fois le conseil clos, donc une fois toutes les
 validations réunies.
 
-**20. Le professeur garde la plume sur l'appréciation — et il y en a deux.**
+**20. Un remplaçant ne voit pas d'office ce qui s'est passé avant lui — cela se
+donne.**
+
+Qui reprend une classe en cours d'année doit pouvoir lire les notes qui
+précèdent son arrivée : sans elles, il tient une appréciation de trimestre sur
+un tiers des faits, et il devra pourtant la signer. Mais ce n'est pas un droit
+qui s'ouvre tout seul : **c'est la direction qui le donne, par intention**, au
+moment où elle pose l'affectation. La clause vit donc sur l'écran
+d'inscription, là où le remplacement se décide.
+
+**Ce que cela demande du modèle.** « Avant son arrivée » n'a de sens que si
+l'affectation dit **depuis quand** — sans date de prise de charge, il n'y a pas
+de frontière entre ce qu'il a vu et ce qu'il n'a pas vu. Et si une affectation
+nouvelle efface celle qu'elle remplace, la frontière disparaît avec elle. Ce
+sont deux points à régler au lot où l'accès aux notes se pose.
+
+*Ce qui se passe ensuite ne regarde pas l'application* : le remplaçant endosse
+la responsabilité de ce qu'il signe, s'accorde avec le sortant s'il le faut, et
+peut exiger la révision de copies pour se faire une opinion propre avant le
+conseil. Cela se règle entre personnes, et l'écrire dans le logiciel ne
+l'aiderait pas.
+
+**21. Le professeur garde la plume sur l'appréciation — et il y en a deux.**
 C'est l'exact pendant de la règle 1 : il perd la plume sur les notes, il la
 garde sur le commentaire. Les deux s'écrivent dans la même position — **un
 champ modifiable posé à côté de chiffres qui ne le sont pas**.
@@ -296,7 +323,7 @@ des notes, avant le conseil. C'est la sixième colonne.
 valeur : elle porte les conseils pédagogiques qu'un élève peut suivre pendant
 qu'il s'en souvient encore.
 
-**21. Au troisième trimestre, le conseil décide du passage, et la classe qui se
+**22. Au troisième trimestre, le conseil décide du passage, et la classe qui se
 forme n'est pas toujours la sienne.** Une classe d'élite rassemble des élèves
 venus de plusieurs classes : c'est le dernier conseil de chacune qui désigne
 ses candidats, mais la classe qui en naît est transversale.
@@ -362,7 +389,9 @@ seulement à l'écran.
 
 **Lot 2 — les notes.** Le déroulé de la liste par intention, la saisie en clair
 par la scolarité, la distinction entre *non saisi* et *absent*, la demande de
-rectification par le professeur.
+rectification par le professeur. Et qui lit quoi : la date de prise de charge
+d'une affectation, la clause d'accès aux notes antérieures sur l'écran
+d'inscription (règle 20).
 
 **Lot 3 — le calcul.** L'harmonisation sur l'épreuve entière, les rangs, les
 moyennes par matière. Du calcul pur, éprouvé pour lui-même, qui n'écrit rien.
@@ -407,8 +436,8 @@ des validations manquantes, **inscrit dans la trace** ; ou une **suppléance**
 nominative, décidée à l'avance. Dans les deux cas, ce qui manque doit rester
 visible sur le document.
 
-**Qui, exactement, est « professeur du conseil ».** Ceux qui enseignent aux
-classes visées, l'affectation faisant foi. Reste le cas d'un professeur arrivé
-en cours d'année, ou d'une matière enseignée par deux personnes
-successivement : est-ce celui qui enseigne **aujourd'hui**, ou celui qui a
-enseigné **pendant le trimestre** ?
+**Ce qu'il advient de l'affectation qu'un remplacement remplace.** Aujourd'hui
+une classe n'a qu'un professeur par matière et par année ; poser le suivant
+efface le précédent. Le garder demande de dire comment — une affectation qui se
+clôt plutôt qu'elle ne disparaît — et c'est ce qui donne sa frontière à la
+règle 20.
