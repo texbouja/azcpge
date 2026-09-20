@@ -113,3 +113,31 @@ Docker en est un.
 démarrage. Six secondes de coupure. C'était aussi l'épreuve du 12 sept., où le
 serveur n'était pas reparti : il est reparti, et `SystemSettings.services` est
 resté à 8. Instantané pris avant.
+
+**Précision (Sadik, 20 sept.) — « as-tu renoncé au XForward ? »** Non :
+`useXForwarded` reste posé. Ce qui est établi est plus étroit que « il ne
+marche pas » — il ne corrige **pas l'attribution des bannissements**, et c'est
+tout ce que l'observation permet d'affirmer.
+
+**Quatre tentatives pour savoir s'il est honoré ailleurs dans la couche HTTP,
+et aucune n'a pu répondre.** À ne pas refaire à l'identique :
+
+1. *limite de débit anonyme sur `/`* — 300 requêtes en 2 s, aucun 429. La
+   limite (100/min) ne s'engage pas sur une redirection ;
+2. *idem sur `/jmap/session`* — 400 requêtes, aucun 429 non plus. Le compteur
+   ne s'applique pas à ce chemin ;
+3. *expression `allowedEndpoints` en carte* `{"cond": "403"}` — refusée,
+   `invalidPatch / Invalid key`. `match` est une **liste d'objets**
+   `x:ExpressionMatch` (`if` / `then`), pas une carte ;
+4. *idem en liste* `[{"if": "remote_ip = '…'", "then": "403"}]` — refusée,
+   `Invalid value`. La syntaxe de la condition reste à trouver.
+
+Le serveur a **refusé sans rien modifier** à chaque fois : état relu après
+coup, aucun écart. C'est la bonne propriété d'une validation en amont, et elle
+rend cette voie sûre à explorer.
+
+**Ce qui reste su** : la correction d'attribution passe par le protocole PROXY
+à l'acceptation de connexion (discussion amont 2806), donc par un écouteur en
+passe-through TLS, donc par des certificats que Stalwart **n'a pas**
+(`tls.no-certificates-available, total = 0`). C'est le prochain verrou, et
+c'est un défaut distinct découvert grâce au journal qu'on vient d'allumer.
