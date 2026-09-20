@@ -367,3 +367,54 @@ l'affectation du sortant est inutile, la trace de son retrait en dit assez.
 *Question du plan § 7 fermée par là.*
 
 **Renumérotation** : vingt-deux règles → vingt-trois ; neuf lots → dix.
+
+**Décision (Sadik, 20 sept.) — la clôture se prononce à un seuil pondéré.**
+Remplace l'unanimité, qui laissait un absent bloquer plusieurs classes.
+
+- **Une voix pèse le coefficient de la matière de celui qui la donne**, pris
+  dans l'en-tête du conseil (donc les coefficients chargés puis édités,
+  règle 12).
+- **Seuil ordinaire : deux tiers** (66 %) du poids appelé.
+- **Le superStaff qui supervise la première tenue a un poids nul** : il
+  préside, il ne vote pas.
+- **Mesure d'exception** (litige, révision), déclenchée par un superStaff :
+  **sa voix vaut 50 %**, **seuil 90 %**, et la charge de réunir le reste lui
+  incombe. Plus exigeant que la voie ordinaire, délibérément.
+- La réouverture (règle 19) passe par cette mesure.
+- **Le poids atteint est inscrit** : un bulletin clos à 71 % ne se lit pas
+  comme un bulletin clos à 100 %.
+
+**Conséquence relevée, non dite — une matière sans coefficient pèserait
+zéro.** Les coefficients servent désormais à deux choses : pondérer les
+moyennes et pondérer les voix. Une grille de concours n'adresse pas tout ce
+que le centre enseigne (règle 14) : philosophie, langues peuvent valoir 0 et
+donc ne jamais contribuer au seuil. Trois sorties au plan § 7 ; préférence
+exprimée pour un **plancher à 1**.
+
+**Décision (Sadik, 20 sept.) — la réorientation de la portée entre dans ce
+prd.** « Inclus tes suggestions dans les prd correspondants […] tout se fait
+dans le prd courant. » Devient la **règle 21** et le **lot 2**.
+
+Forme retenue : un tableau **(nature de lien × écran × action)**, jumeau du
+RBAC (rôle × écran × action). Une dizaine de lignes, stables à la rentrée —
+ce sont les natures de lien qui s'y déclarent, jamais les classes. L'affectation
+reste la source unique de « qui enseigne où » ; ce qu'on ajoute est la phrase
+manquante : *ce qu'un tel lien donne le droit de voir*.
+
+**Chemin écarté — mettre les classes dans `rbac_ecrans`**, comme Sadik le
+suggérait. Deux raisons : cela dupliquerait l'affectation (deux sources pour
+« qui enseigne MP1-Maths », qui divergeraient), et le tableau serait à
+reprendre chaque septembre, une classe nouvelle restant invisible sans ses
+lignes.
+
+**Défaut de méthode reconnu** : quand Sadik a posé « affecter les classes par
+inscription », c'était une condition métier qui faisait de l'affectation une
+clé d'accès. Le modèle aurait dû le remonter et proposer de la nommer ; il a
+traité « les droits suivent » comme une bonne nouvelle au lieu d'une exigence
+à concevoir.
+
+**Réserve** : cette règle ajoute un **troisième plan de droits** aux deux de
+`FOUNDATIONS.md` (décision 7). Le porter dans les fondations est un arbitrage
+à part — le chantier éprouve la forme d'abord.
+
+**Renumérotation** : vingt-trois règles → vingt-cinq.

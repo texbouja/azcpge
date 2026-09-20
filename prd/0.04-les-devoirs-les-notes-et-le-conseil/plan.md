@@ -30,7 +30,7 @@ Ce chantier se juge donc sur quatre points, lot par lot :
    *copie non rendue* ne sont pas la même chose ; un écran qui les affiche
    pareil a perdu l'information.
 
-## 2. Les vingt-trois règles du métier
+## 2. Les vingt-cinq règles du métier
 
 **1. La saisie des notes revient à la scolarité.** Le professeur lit, il
 n'écrit pas.
@@ -251,11 +251,11 @@ Un bulletin se décide **en conseil de classe**, pas par une décision
 personnelle, quelle qu'elle soit. C'est une disposition légale, et c'est elle
 qui commande la forme de cette étape.
 
-**Tous les professeurs du conseil valident la clôture** — tous ceux de toutes
-les classes visées —, chacun **depuis son propre compte**, et en pratique
-**depuis son téléphone** : cet écran-là se conçoit pour un écran de main, pas
-pour un poste de bureau. Chaque validation est **nominative et datée** ; c'est
-ce qui fait la valeur du document produit ensuite.
+**Tous les professeurs du conseil sont appelés à valider** — tous ceux de
+toutes les classes visées —, chacun **depuis son propre compte**, et en
+pratique **depuis son téléphone** : cet écran-là se conçoit pour un écran de
+main, pas pour un poste de bureau. Chaque validation est **nominative et
+datée** ; c'est ce qui fait la valeur du document produit ensuite.
 
 **Le professeur du conseil est celui qui a couramment la charge de la classe
 pour sa matière** — celui qui l'enseigne aujourd'hui, pas celui qui
@@ -269,16 +269,42 @@ attente des validations*, *clos*.
 chiffres : elle ferme **toute édition** — coefficients, appréciation globale,
 décision de passage. Plus rien ne se corrige sur un conseil clos.
 
-**18. Rouvrir un conseil suit le chemin inverse, et le referme par le même.**
-On ne revient pas sur une décision collective par un geste individuel : la
-réouverture se demande et se valide comme la clôture. Et une fois le conseil
-rouvert et corrigé, **le refermer redéclenche la procédure entière** — les
-professeurs revalident.
+**18. La clôture se prononce à un seuil, et chaque voix pèse ce que pèse sa
+matière.**
 
-C'est plus lourd qu'un bouton, et c'est le but : ce qui a été décidé à
-plusieurs ne se défait pas discrètement.
+Attendre que tout le monde ait cliqué, c'est laisser un absent bloquer les
+bulletins de plusieurs classes. Le conseil se clôt donc à une **majorité
+pondérée**, et la pondération n'est pas arbitraire : **une voix pèse le
+coefficient de la matière de celui qui la donne**, pris tel qu'il apparaît
+dans l'en-tête du conseil.
 
-**19. Le bulletin est un document, pas une vue.** Il se produit après la
+Cela dit quelque chose de juste — celui qui porte le plus de poids dans la
+décision d'un élève porte le même poids dans la décision de clore.
+
+| | |
+| --- | --- |
+| **seuil ordinaire** | **deux tiers** du poids appelé (66 %) |
+| **le superStaff qui supervise** la première tenue | **poids nul** — il préside, il ne vote pas |
+
+**En cas de litige ou de révision**, une **mesure d'exception** s'ouvre, et
+elle est déclenchée par un superStaff :
+
+| | |
+| --- | --- |
+| **sa voix** | **50 %** |
+| **seuil** | **90 %** |
+| **la charge** | c'est à lui d'aller chercher les validations qui manquent |
+
+Elle est volontairement plus exigeante que la voie ordinaire : revenir sur une
+décision collective doit coûter plus cher que la prendre. Le superStaff ne
+peut rien emporter seul — sa moitié ne suffit pas, et il lui faut encore la
+quasi-totalité du reste.
+
+**Ce qui a manqué reste écrit.** Le conseil garde qui a validé, quand, et à
+quel poids on s'est arrêté. Un bulletin clos à 71 % ne se lit pas comme un
+bulletin clos à 100 %, et cela ne doit pas se deviner.
+
+**20. Le bulletin est un document, pas une vue.** Il se produit après la
 clôture, sur des données qui ne bougeront plus, et c'est ce qui fait qu'il fait
 foi — un document dont les chiffres changeraient après signature n'en serait
 pas un.
@@ -289,7 +315,51 @@ trace de ce qui a été arrêté, ce jour-là, et par qui. Le bouton **Générer
 bulletins** n'apparaît qu'une fois le conseil clos, donc une fois toutes les
 validations réunies.
 
-**20. Une classe se transfère d'un professeur à l'autre, en un seul geste.**
+**21. Ce qu'un lien ouvre se déclare, il ne se déduit pas.**
+
+Le centre a un tableau des droits : *quel rôle, quel écran, quelle action*. Il
+se lit, il se discute, il s'audite. Mais il ne dit rien des **classes** — et
+c'est pourtant de classes qu'il s'agit dès qu'on parle d'un professeur ou d'un
+élève.
+
+Aujourd'hui, cette part-là n'est écrite nulle part : elle se déduit du fait
+qu'une affectation existe. Le contrôle est bien fait et il tient, mais **la
+règle n'existe que dans du code**, et elle a trois défauts qui ne se voient
+qu'à l'usage :
+
+- **elle ne se lit pas.** Personne ne peut vérifier « un professeur voit ses
+  classes » sans ouvrir un fichier ;
+- **elle est d'un seul bloc.** Être affecté ouvre tout ce que les écrans
+  exposent de cette classe — c'est pour cela que le cas du remplaçant n'avait
+  aucun endroit où exister, et qu'il a fallu lui inventer une date ;
+- **elle donne sans qu'on le demande.** Le jour où une affectation servira à
+  autre chose qu'enseigner — un co-intervenant, un remplaçant noté à l'avance,
+  un nom posé pour la planification — elle ouvrira l'accès en silence.
+
+**Ce qui manque est le jumeau du tableau des droits : *quel lien, quel écran,
+quelle action*.**
+
+| Le lien | ce qu'il ouvre |
+| --- | --- |
+| enseigne cette classe | emploi du temps, appel, notes de la classe |
+| enseigne — *et la direction l'a voulu* | et les notes d'avant sa prise de charge |
+| étudie dans cette classe | emploi du temps, ses absences, ses notes |
+
+**Une dizaine de lignes, et elles ne changent pas à la rentrée.** C'est tout
+l'intérêt : ce sont les **natures de lien** qui s'y déclarent, pas les classes.
+Mettre les classes dans un tableau de droits obligerait à le reprendre chaque
+septembre, et une classe nouvelle serait invisible tant que personne n'aurait
+ajouté ses lignes — sans compter qu'on dirait à deux endroits qui enseigne
+quoi, et que les deux finiraient par se contredire.
+
+L'affectation reste donc la seule source de « qui enseigne où ». Ce qu'on
+ajoute, c'est la phrase qui manquait : **ce qu'un tel lien donne le droit de
+voir.**
+
+*Cela ajoute un troisième plan aux deux que le centre s'est donnés. Le porter
+dans les fondations est une décision à part ; ce chantier l'éprouve d'abord.*
+
+**22. Une classe se transfère d'un professeur à l'autre, en un seul geste.**
 
 Un professeur qui arrive — à la rentrée ou en cours d'année — reçoit son
 inscription, et **la classe qu'il prend en charge est retirée au sortant du
@@ -311,7 +381,7 @@ sans qu'on ait rien d'autre à faire, et c'est bien ce qu'on veut. *La nuance
 compte pour la suite : mettre les classes dans le tableau des droits
 obligerait à le reprendre à chaque rentrée.*
 
-**21. Un remplaçant ne voit pas d'office ce qui s'est passé avant lui — cela se
+**23. Un remplaçant ne voit pas d'office ce qui s'est passé avant lui — cela se
 donne.**
 
 Qui reprend une classe en cours d'année doit pouvoir lire les notes qui
@@ -334,7 +404,7 @@ peut exiger la révision de copies pour se faire une opinion propre avant le
 conseil. Cela se règle entre personnes, et l'écrire dans le logiciel ne
 l'aiderait pas.
 
-**22. Le professeur garde la plume sur l'appréciation — et il y en a deux.**
+**24. Le professeur garde la plume sur l'appréciation — et il y en a deux.**
 C'est l'exact pendant de la règle 1 : il perd la plume sur les notes, il la
 garde sur le commentaire. Les deux s'écrivent dans la même position — **un
 champ modifiable posé à côté de chiffres qui ne le sont pas**.
@@ -346,7 +416,7 @@ des notes, avant le conseil. C'est la sixième colonne.
 valeur : elle porte les conseils pédagogiques qu'un élève peut suivre pendant
 qu'il s'en souvient encore.
 
-**23. Au troisième trimestre, le conseil décide du passage, et la classe qui se
+**25. Au troisième trimestre, le conseil décide du passage, et la classe qui se
 forme n'est pas toujours la sienne.** Une classe d'élite rassemble des élèves
 venus de plusieurs classes : c'est le dernier conseil de chacune qui désigne
 ses candidats, mais la classe qui en naît est transversale.
@@ -440,7 +510,8 @@ passage, l'agrégation de la classe d'arrivée.
 
 **Lot 8 — la clôture collective.** Les trois états du conseil, l'écran de
 validation **conçu pour un téléphone**, les validations nominatives et datées,
-la réouverture par le même chemin. C'est un lot à soi : ce n'est pas un bouton
+le décompte pondéré et ses deux seuils, la réouverture par la mesure
+d'exception. C'est un lot à soi : ce n'est pas un bouton
 de plus sur l'écran du conseil, c'est une procédure à plusieurs, et elle porte
 la valeur légale de tout ce qui suit.
 
@@ -453,15 +524,31 @@ en est la conclusion et non le support.
 
 ## 7. Ce qui reste à trancher
 
-**Un professeur qui ne valide pas.** La clôture attend **toutes** les
-validations. Un professeur en arrêt, parti du centre, ou qui oublie, bloque
-alors un conseil — et avec lui les bulletins de plusieurs classes.
+**Le poids d'une matière que les coefficients ignorent.** Les coefficients de
+l'en-tête servent maintenant à deux choses : pondérer les moyennes, et
+pondérer les voix. Or une grille de concours **ne coefficiente pas tout ce que
+le centre enseigne** (règle 14) — un professeur de philosophie ou de langue
+pourrait donc peser **zéro** dans un vote auquel il est appelé, et ne jamais
+pouvoir contribuer au seuil.
 
-Il faut donc dire ce qui se passe dans ce cas, et la réponse ne peut pas être
-« la direction valide à sa place » : cela viderait la règle 17 de son sens. Ce
-qui se conçoit : un **délai** au-delà duquel le conseil se clôt avec le compte
-des validations manquantes, **inscrit dans la trace** ; ou une **suppléance**
-nominative, décidée à l'avance. Dans les deux cas, ce qui manque doit rester
-visible sur le document.
+Les deux usages ne demandent pas la même chose : ignorer une matière dans une
+moyenne de concours est juste, l'ignorer dans une délibération ne l'est pas.
+Trois sorties possibles :
 
-**Rien d'autre.** Le reste est arbitré.
+1. **un plancher** — toute matière appelée à voter pèse au moins 1 ;
+2. **deux colonnes** dans l'en-tête — le coefficient du concours, et celui de
+   la voix, le second étant par défaut le premier ;
+3. **le poids de voix est le coefficient, et une matière à zéro ne vote pas** —
+   cohérent, mais il faut alors l'assumer devant l'intéressé.
+
+Ma préférence va au **plancher** : une ligne de règle, aucun écran de plus, et
+personne qui enseigne ne se retrouve sans voix.
+
+**Deux détails d'arithmétique à confirmer** :
+
+- un professeur qui tient **plusieurs matières ou plusieurs classes** du même
+  conseil vote une fois, du **cumul** de ses coefficients ;
+- dans la mesure d'exception, les voix des professeurs se partagent l'autre
+  **moitié** : atteindre 90 % demande donc au superStaff de réunir **80 % du
+  poids enseignant**. C'est bien l'intention — revenir sur une décision coûte
+  plus cher que la prendre — mais autant que le chiffre soit dit.
