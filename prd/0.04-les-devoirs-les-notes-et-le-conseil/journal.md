@@ -1,0 +1,39 @@
+# 0.04 — journal
+
+**Constat (ouverture, 20 sept.) — la logique de cpgesis est intacte et
+documentée.** Relevé sur `/opt/cpge` : `packages/notation` (198 l. + 146
+d'épreuves), `packages/grilles` (215 + 188) et son `concours.ts` (262 + 286),
+`packages/acces/devoirs.ts` (723), `moyennes.ts` (268), `grilles.ts` (289),
+`appreciations.ts` (231), plus les routes et six écrans. La spécification
+normative est `prd/0.07-le-socle-du-sis/plan.md` § 10, datée des arbitrages de
+Sadik des 12 et 14 sept. 2026.
+
+**Constat — trois étages qui ne se recouvrent pas**, et le portage doit les
+garder séparés : `notation` harmonise et moyenne (calcul pur, sans base) ;
+`acces/moyennes` lit et borne (base, sans calcul inventé) ; `grilles` pondère
+les matières entre elles (lentille, n'écrit rien).
+
+**Contradiction — les matières.** cpgesis porte `matiere: text` sur devoirs,
+appréciations et coefficients de grille ; azcpge a une table `matieres` avec
+identifiant (migration 0006). Seule différence structurelle du portage ; elle
+va dans le bon sens mais touche toutes les signatures reprises.
+
+**Dépendance — le bulletin attend 0.03.1.** Les absences justifiées / non
+justifiées sont une de ses colonnes.
+
+**Contradiction — « les appréciations sont dispensables ».** Le code leur donne
+deux rôles : l'appréciation du professeur dans sa matière (sixième colonne du
+bulletin) et l'appréciation globale du conseil (saisie au carrousel, bas du
+bulletin). Retirer les deux laisse un bulletin sans commentaire et un conseil
+qui ne consigne rien. **Question posée à Sadik** (plan § 8) ; le lot 3 est
+suspendu à la réponse.
+
+**Réserve reprise de cpgesis — Typst n'a jamais été éprouvé sur cette
+machine**, et il est en `0.x` : à épingler comme Stalwart et Bulwark, et son
+installation demande un geste `root`.
+
+**Chemin écarté — reprendre `packages/domain/src/notation.ts` de cpgesis.**
+Son en-tête affirme qu'un coefficient « entre au bulletin » ; il a été écrit
+d'après un artefact d'architecture, pas d'après le métier, et cpgesis l'avait
+elle-même signalé comme contredit. Le coefficient appartient à la grille de
+concours.

@@ -1,0 +1,209 @@
+# 0.04 — Les devoirs, les notes, les grilles et le conseil de classe
+
+*Le chantier qui porte la sortie de tout l'édifice : un devoir a lieu, des
+copies reviennent, des moyennes se lisent, et un conseil décide.*
+
+## 1. Ce qu'on reprend, et d'où ça vient
+
+cpgesis n'a **aucune donnée** dans ces tables. Elle a le reste, et le reste est
+considérable : trois mille cinq cents lignes de règles écrites, commentées et
+éprouvées, dont l'essentiel vient de vos arbitrages des 12 et 14 septembre.
+
+| Ce qui existe chez cpgesis | |
+| --- | --- |
+| le calcul des notes et des moyennes | 198 lignes, 146 d'épreuves |
+| le classement sous une grille | 215 lignes, 188 d'épreuves |
+| les quatre barèmes de concours MP | 262 lignes, 286 d'épreuves |
+| les devoirs et les notes, en base | 723 lignes |
+| les moyennes par matière | 268 lignes |
+| les grilles du centre | 289 lignes |
+| les appréciations | 231 lignes |
+| le gabarit du bulletin | un fichier Typst |
+
+**C'est cela l'objet du portage, et rien d'autre.** Il n'y a pas de reprise de
+données à faire, donc pas de recomptes pour la contrôler : la seule preuve que
+le portage est juste, c'est que vous relisiez les règles telles qu'elles
+ressortent ici. Ce plan est donc plus long que les autres — il est la relecture.
+
+## 2. Les onze règles du métier
+
+Elles sont toutes de vous, et aucune ne se devine. Les voici telles que le code
+de cpgesis les porte, pour que vous puissiez dire si elles tiennent encore.
+
+**1. Le professeur ne saisit pas les notes.** Sous anonymat, les copies sont
+mélangées : un correcteur ne reçoit pas celles de ses classes, et le nom de
+l'élève ne lui est pas connu au moment où il note. Il ne *peut* pas saisir.
+C'est la scolarité qui édite.
+
+> **Il ne perd pas la vue, il perd la plume.**
+
+**2. D'où la demande de rectification.** Le professeur voit une note qui lui
+paraît fausse : il la signale, la scolarité tranche. Deux personnes qui
+corrigent la même note finissent par se contredire, et le conflit se règle
+entre humains, pas entre versions.
+
+**3. Rien de ce qui se calcule ne se stocke.** Ni la note ramenée sur 20, ni la
+moyenne, ni le rang. La raison est dans le calcul : l'harmonisation d'une copie
+dépend des extrêmes de l'épreuve, donc **corriger une copie après réclamation
+déplace toute la classe**. Un nombre écrit en base resterait celui d'avant, et
+personne ne saurait dire lequel des deux est vrai. Seule la note brute se
+stocke — c'est la seule chose que le correcteur ait écrite.
+
+**4. L'harmonisation porte sur l'épreuve entière, jamais sur la classe qu'on
+regarde.** Un DS commun aux quatre MPSI a **une** échelle. Harmoniser classe
+par classe paraît naturel et donnerait quatre échelles différentes, sous
+lesquelles le rang du niveau ne veut plus rien dire.
+
+**5. Une absence n'est pas un zéro.** Elle sort du numérateur et du
+dénominateur, elle n'a pas de rang, et elle n'entre pas dans les extrêmes qui
+fixent l'échelle. Une copie jamais rendue tirerait l'harmonisation vers le bas
+et donnerait à toute la classe une note que personne n'a méritée. Ce qui manque
+relève de l'assiduité, qui a sa propre colonne au bulletin.
+
+**6. Un devoir s'accroche à une période de l'agenda**, qui dit quand il se
+tient et quelles classes le passent. Ce seul rattachement donne les deux cas du
+centre sans rien ajouter : un DS **commun** aux quatre MPSI est une période sur
+quatre classes ; le même DS passé **classe par classe** est quatre périodes,
+chacune avec son devoir.
+
+**7. Le trimestre ne se saisit pas, il se déduit** de la date de la période.
+Le demander au formulaire ouvrirait la porte à un DS du 10 décembre rangé dans
+le premier trimestre par distraction.
+
+**8. Le bulletin de prépa n'a ni coefficient ni moyenne générale.** Les
+matières sont autonomes. Six colonnes pour chacune :
+
+| | |
+| --- | --- |
+| moyenne de l'élève | la sienne, dans cette matière |
+| rang | sa place dans la classe, matière par matière |
+| moyenne de la classe | le repère |
+| moyenne minimale | l'étendue basse |
+| moyenne maximale | l'étendue haute |
+| appréciation | celle du professeur de la matière |
+
+Puis, sur le document entier : les **absences** justifiées et non justifiées
+distinguées, une **appréciation globale** écrite par le conseil, et au
+troisième trimestre seulement, la **décision de passage**.
+
+**9. Les coefficients appartiennent aux concours, pas au bulletin.** Chaque
+école a sa grille, par filière, et elles sont publiques. Le bulletin les
+ignore ; le **conseil** peut en adopter une pour départager. Une grille est une
+**lentille** : en changer refait le classement sous les yeux et n'écrit rien.
+
+**10. Le conseil est souverain, et ce qui est clos ne se réécrit plus.** Un
+conseil par trimestre et par classe. L'écran est un carrousel — un bulletin par
+écran, on avance élève par élève, l'appréciation s'enregistre à la frappe.
+
+**11. La MP\* est transversale, et c'est elle qui commande le modèle.** Elle
+rassemble les meilleurs éléments de **toutes** les MPSI : le dernier conseil de
+chaque MPSI désigne ses candidats, mais la classe qui se forme n'est celle
+d'aucun conseil. Une décision est donc prise par *un* conseil, pour *un* élève,
+vers *une* classe qui n'est pas la sienne — et l'effectif de MP\* s'agrège
+après, sans jamais bloquer un conseil qui attendrait les autres.
+
+## 3. Le bulletin, la donnée la plus sensible du centre
+
+> **Ni les professeurs ni les élèves ne voient les bulletins.** Scolarité et
+> direction, exclusivement.
+
+Écran réservé, **journalisé à la consultation autant qu'à l'écriture**, et le
+document jamais servi depuis une adresse devinable — un jeton à usage unique,
+qui expire, lié à la session. Aucun envoi automatique tant que la remise n'est
+pas tranchée.
+
+## 4. Ce qui change parce que le SIS n'est plus dehors
+
+Le portage n'est pas une recopie. Quatre choses ont bougé depuis cpgesis, et
+elles simplifient toutes :
+
+- **les rôles et la portée sont posés.** Qui voit quelles classes est déjà
+  répondu (0.03.1) ; il n'y a plus qu'à dire, écran par écran, qui écrit ;
+- **les périodes existent**, et les natures `devoir` et `conseil` sont déjà
+  dans leur vocabulaire. Un conseil de classe descend déjà dans les emplois du
+  temps ;
+- **les trimestres sont en base** et encadrent l'année sans trou : la déduction
+  du trimestre par la date est donc totale ;
+- **les matières sont une table**, avec un identifiant. cpgesis les portait en
+  texte libre sur chaque ligne. C'est la seule différence structurelle qui
+  demande du travail, et elle va dans le bon sens.
+
+Une chose manque encore et conditionne le bulletin : **les absences justifiées
+et non justifiées**, qui sont une de ses colonnes. C'est le chantier 0.03.1, en
+cours.
+
+## 5. Ce qu'on ne fait pas
+
+- **Les colles.** Le colloscope reste un chantier à lui seul.
+- **L'envoi des bulletins aux familles.** Le document se produit et se
+  consulte ; à qui et par quel canal il part est une décision qui n'est pas
+  prise, et un chantier de notifications qu'on n'a pas ouvert.
+- **Le dessin du bulletin par interface.** Un gabarit générique d'abord,
+  paramétré par les données. Les réglages à l'écran viendront quand le document
+  aura servi une fois.
+
+## 6. Les lots
+
+**Lot 1 — le devoir et sa note.** Le devoir accroché à une période, son barème,
+son coefficient, ses cibles d'harmonisation ; la saisie des notes par la
+scolarité ; la demande de rectification par le professeur.
+
+**Lot 2 — le calcul, repris tel quel.** L'harmonisation, les rangs, les
+moyennes par matière. Du calcul pur, avec ses épreuves — c'est le morceau qui
+se reprend le plus directement, et celui qu'il ne faut surtout pas réécrire.
+
+**Lot 3 — les appréciations.** Le professeur écrit celle de sa matière, pour
+ses classes. *Sous réserve du § 8.*
+
+**Lot 4 — les grilles.** Les quatre barèmes de concours MP en données de
+référence, les grilles que le centre se fabrique, et la grande vue : tous les
+élèves, toutes les matières, un sélecteur de grille qui refait le classement
+sous les yeux.
+
+**Lot 5 — le bulletin.** Le gabarit, le rendu, le jeton, la journalisation de
+la consultation.
+
+**Lot 6 — le conseil.** Le carrousel, l'appréciation globale, la clôture, la
+décision de passage et l'agrégation MP\*.
+
+**Lot 7 — recette et clôture.**
+
+## 7. Ce que le portage devra trancher techniquement
+
+**Le rendu du document.** cpgesis avait choisi **Typst** plutôt qu'un
+navigateur sans écran, et l'argument tient toujours : un bulletin est un
+document paginé, un trimestre fait quatre cents rendus, et un système de
+composition est un *langage* — c'est ce qui fait qu'un document de 1990 se
+compile encore. Le même gabarit sert le SVG du carrousel et le PDF de
+l'archive.
+
+Deux réserves de cpgesis restent entières : Typst n'a **jamais été éprouvé sur
+cette machine**, et il en est à une version `0.x` — donc à épingler comme le
+sont Stalwart et Bulwark. L'installer demande un geste que l'agent ne fait pas
+seul.
+
+## 8. Ce qui reste à trancher — et le premier point bloque un lot
+
+**Les appréciations.** Vous avez dit qu'elles sont « dispensables, telles
+qu'elles étaient implémentées ». Or le code de cpgesis leur donne deux rôles
+différents, et le second n'est pas dispensable :
+
+1. **l'appréciation d'un professeur dans sa matière** — c'est la sixième
+   colonne du bulletin, et la seule chose que le professeur y écrive ;
+2. **l'appréciation globale du conseil** — saisie en séance, sur le carrousel,
+   et reportée en bas du bulletin.
+
+Les retirer toutes les deux laisserait un bulletin sans un mot de commentaire
+et un conseil qui ne consigne rien. **Laquelle est dispensable ?**
+
+**Les quatre barèmes de concours.** cpgesis les a relevés sur les coefficients
+d'**admissibilité** de la session 2026 — l'écrit seul, puisque c'est ce qu'un
+conseil peut simuler — et a écarté une grille saisie à la main qui donnait à
+CCINP un total de 31 là où le barème publié en donne 58. Ils sont à vérifier
+une fois de plus avant d'être repris : une matière de trop dans une grille
+**sort du classement tout élève qui ne l'a pas**, et déclasse une classe
+entière en silence.
+
+**Les deux classes d'ECS.** Ces grilles ne s'adressent pas à elles — la voie
+commerciale a ses propres banques. cpgesis le disait à l'écran. Reprend-on ce
+comportement, ou leur donne-t-on leurs grilles ?
