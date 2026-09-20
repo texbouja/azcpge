@@ -14,32 +14,27 @@
 > seules les appréciations sont dispensables, telle qu'elles étaient
 > implémentées.
 
+*Virage du même jour :*
+
+> Je crois que maintenant qu'il n'y a plus grand chose à emprunter à cpgesis
+> et que cela risque même de corrompre la logique à mettre en place. La
+> contrainte devient maintenant d'implémenter la logique compète et de ne pas
+> se contenter de vitrines inertes pour les écrans. La logique vit dans
+> l'interface autant que dans le code qui s'exécute dans le fond. Cela
+> nécessite une réecriture complète du plan, peut être même une réecriture à
+> zéro puisque le point d'ancrage initial n'est plus cpgesis. Le prd devient
+> un chantier sans historique, porter une histoire dans le plan serait à
+> contre sens.
+
 ---
 
 *Note de l'agent, pour qui ouvrira ce chantier :*
 
-**L'objet du portage est la logique, pas les lignes.** Une table vide mesure
-ce que le centre a eu le temps de saisir ; elle ne dit rien de la valeur du
-code qui l'entoure. C'est même l'inverse : là où il n'y a pas de données, la
-logique est tout ce qu'il y a à reprendre.
+**Le plan ne se lit pas comme une reprise, et c'est voulu.** Il ne cite aucune
+source antérieure et ne raconte pas d'où il vient : un chantier qui s'ouvre
+n'a pas d'histoire à porter, et faire lire le passé à qui doit construire le
+détourne de ce qu'il a à faire. Les règles y sont énoncées pour elles-mêmes.
 
-Conséquence pratique : la reprise ne pourra pas se contrôler par des
-recomptes, comme l'ont fait 0.02 et 0.03. Il faudra **lire le code de cpgesis**
-et le faire relire par Sadik, puisque c'est le seul endroit où la règle du
-centre est écrite.
-
-Ce que 0.03 a déjà posé et qui servira : la nature `devoir` et la nature
-`conseil` existent dans le vocabulaire des périodes et des séances (migrations
-0010, 0014, 0018), un conseil de classe descend donc déjà dans les emplois du
-temps. Les trois trimestres sont en base et encadrent l'année sans rien y
-poser.
-
-**Le périmètre ne se découpe pas.** Un devoir sans notes est une coquille, une
-note sans grille n'a pas de poids, et un conseil de classe qui ne lit ni l'une
-ni l'autre ne décide de rien. Les quatre entrent ensemble : **devoirs, notes,
-grilles, conseil de classe**.
-
-Seules les **appréciations** restent dehors — et Sadik précise *telles
-qu'elles étaient implémentées*, ce qui n'est pas la même chose que « jamais ».
-La porte reste ouverte à une autre forme ; c'est celle de cpgesis qu'on ne
-reprend pas.
+**Ce qui est demandé n'est pas un habillage.** Un écran se juge sur ce qu'il
+refuse et sur ce qu'il annonce autant que sur ce qu'il affiche — le § 1 du
+plan en fait quatre critères, et chaque lot s'y mesure.

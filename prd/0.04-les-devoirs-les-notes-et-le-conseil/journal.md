@@ -170,3 +170,26 @@ l'appel avait déjà été fait.
 d'élite, injustice d'une mise à l'échelle commune — est *« une explication des
 choix, elle n'est pas à porter dans le code »*. Elle vit donc ici et au plan.
 Le code ne dira que : le périmètre du rang est la sélection du conseil.
+
+**Virage (Sadik, 20 sept.) — cpgesis n'est plus le point d'ancrage.** « Il n'y
+a plus grand chose à emprunter, et cela risque même de corrompre la logique à
+mettre en place. »
+
+**Conséquence sur le plan : réécrit à zéro.** Il ne cite plus aucune source
+antérieure, ne compare plus, ne raconte plus d'où il vient. Un chantier qui
+s'ouvre n'a pas d'histoire à porter — la porter dans le plan détournerait de
+ce qu'il y a à faire. Seize règles, énoncées pour elles-mêmes.
+
+**À qui reprend ce chantier : ne pas retourner lire cpgesis.** Les entrées
+antérieures de ce journal la citent parce qu'elle a servi à établir les
+règles ; elles n'en font pas une référence. Le plan fait foi. `/opt/cpge` ne
+se consulte plus.
+
+**Nouvelle contrainte, et elle change la définition de « livré ».** La logique
+vit dans l'interface autant que dans le code. Un écran qui affiche juste mais
+ne refuse rien, n'avertit de rien et n'affiche pas deux états que le métier
+distingue est une vitrine. Quatre critères au plan § 1 ; chaque lot s'y mesure.
+
+**Renumérotation** : quinze règles annoncées en cours de route, seize au plan
+réécrit — la matrice « ce qui est noté ne se déprogramme plus » y devient une
+règle à part entière (10).
