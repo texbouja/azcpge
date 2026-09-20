@@ -25,7 +25,7 @@ données à faire, donc pas de recomptes pour la contrôler : la seule preuve qu
 le portage est juste, c'est que vous relisiez les règles telles qu'elles
 ressortent ici. Ce plan est donc plus long que les autres — il est la relecture.
 
-## 2. Les treize règles du métier
+## 2. Les quatorze règles du métier
 
 Elles sont toutes de vous, et aucune ne se devine. Les voici telles que le code
 de cpgesis les porte, pour que vous puissiez dire si elles tiennent encore.
@@ -89,13 +89,13 @@ l'agenda.
 Le demander au formulaire ouvrirait la porte à un DS du 10 décembre rangé dans
 le premier trimestre par distraction.
 
-**8. Le bulletin de prépa n'a ni coefficient ni moyenne générale.** Les
-matières sont autonomes. Six colonnes pour chacune :
+**8. Le bulletin de prépa donne ses matières une par une.** Six colonnes pour
+chacune :
 
 | | |
 | --- | --- |
 | moyenne de l'élève | la sienne, dans cette matière |
-| rang | sa place dans la classe, matière par matière |
+| rang | sa place — *voir la règle 10 pour le périmètre* |
 | moyenne de la classe | le repère |
 | moyenne minimale | l'étendue basse |
 | moyenne maximale | l'étendue haute |
@@ -105,16 +105,71 @@ Puis, sur le document entier : les **absences** justifiées et non justifiées
 distinguées, une **appréciation globale** écrite par le conseil, et au
 troisième trimestre seulement, la **décision de passage**.
 
-**9. Les coefficients appartiennent aux concours, pas au bulletin.** Chaque
-école a sa grille, par filière, et elles sont publiques. Le bulletin les
-ignore ; le **conseil** peut en adopter une pour départager. Une grille est une
-**lentille** : en changer refait le classement sous les yeux et n'écrit rien.
+**Et une moyenne générale, si le centre en veut une.** *Correction de Sadik,
+20 sept. — la version précédente de cette règle disait qu'il n'y en a jamais.*
+Certains centres en portent une, et pour une raison qui n'est pas pédagogique :
+le bulletin est un **document officiel**, et il leur sert d'appui juridique
+quand ils accordent des privilèges aux élèves selon leur performance. Un
+avantage qui ne s'appuie sur rien d'écrit se conteste.
 
-**10. Le conseil est souverain, et ce qui est clos ne se réécrit plus.** Un
-conseil par trimestre et par classe. L'écran est un carrousel — un bulletin par
-écran, on avance élève par élève, l'appréciation s'enregistre à la frappe.
+C'est donc un **réglage du centre**, comme le délai de justification, et non
+une décision du logiciel. Par défaut, le bulletin de prépa n'en porte pas.
 
-**11. La liste des élèves se déroule par intention, et rien ne s'écrit
+**9. Les coefficients appartiennent aux grilles.** La référence, ce sont les
+grilles **publiées par les écoles** ; à côté d'elles, le centre peut se
+fabriquer les siennes — en général en dupliquant une grille d'école et en
+l'ajustant. Une grille est une **lentille** : en changer refait le classement
+sous les yeux et n'écrit rien.
+
+**Quand une grille est adoptée, les deux écarts ne se traitent pas pareil.**
+
+- *Une matière notée au bulletin que la grille n'adresse pas* — elle
+  **n'entre pas dans le calcul**, ni au numérateur ni au dénominateur. C'est
+  normal : une grille de concours ne coefficiente pas tout ce qu'un centre
+  enseigne.
+- *Une matière que la grille exige et que l'élève n'a pas notée* — **refus
+  bruyant**. Il n'y a pas de moyenne à rendre. La lui calculer sans cette
+  matière donnerait un chiffre comparable à rien, et compter zéro punirait
+  sans borne.
+
+Le second cas est celui qui coûte cher : une matière de trop dans une grille
+**sort du classement tous les élèves qui ne l'ont pas**, et déclasse une classe
+entière. Il doit se voir, pas se lire dans une case vide.
+
+**10. Le conseil naît dans l'agenda, comme le devoir — et sa sélection de
+classes décide du rang.**
+
+Un conseil se tient tantôt classe par classe, tantôt sur **toutes les classes
+d'une même filière ou d'un même niveau** : cela dépend des traditions du
+centre. Rien de cela n'a à vivre dans le code. L'agenda coche les classes, et
+ce choix suffit — exactement comme il suffit à rendre un DS commun (règle 6).
+
+**Le rang du bulletin se calcule sur les classes du conseil**, et non sur le
+rang que portait le devoir. Un rang de DS dit une place dans une épreuve ; un
+rang de bulletin dit une place dans un groupe que le conseil a défini. Ce ne
+sont pas les mêmes nombres et ils ne se recopient pas l'un dans l'autre.
+
+> **La sélection des classes dans un conseil est auto-suffisante** : le
+> périmètre du rang, c'est elle, et il n'y a rien d'autre à dire au code.
+
+**11. Le conseil est souverain, et ce qui est clos ne se réécrit plus.**
+L'écran est un carrousel — un bulletin par écran, on avance élève par élève,
+l'appréciation s'enregistre à la frappe.
+
+**Il se prépare, et il reste vivant.** Ouvrir un conseil n'est pas dérouler une
+liste presque vide comme pour un DS : il y a un calcul, et il se fait sur toute
+la sélection. Deux exigences qui paraissent s'opposer et ne s'opposent pas :
+
+- **préparé à l'avance** — les bulletins de la sélection se chargent d'un
+  coup, pour qu'avancer et revenir soient instantanés devant une équipe ;
+- **réactif** — corriger une note dans un devoir met à jour **tous** les
+  bulletins concernés, parce qu'elle déplace des rangs.
+
+Préparer un conseil, ce n'est donc **pas figer ses chiffres** : c'est réunir ce
+qui lui manque et tout charger en une fois. Rien de ce qui se calcule ne se
+stocke (règle 3), et c'est précisément ce qui rend la réactivité gratuite.
+
+**12. La liste des élèves se déroule par intention, et rien ne s'écrit
 avant.** L'entrée du devoir existe dès l'agenda ; **les notes n'existent pas
 encore**. Au moment voulu, la scolarité déroule la liste des élèves des
 classes visées et saisit.
@@ -130,7 +185,7 @@ saisie est « absent ». C'est ce qui distingue *pas encore corrigé* de *copie
 non rendue*, exactement comme la date d'appel distingue « tous présents » de
 « personne n'a fait l'appel ».
 
-**12. Le professeur garde la plume sur l'appréciation — et il y en a deux.**
+**13. Le professeur garde la plume sur l'appréciation — et il y en a deux.**
 C'est l'exact pendant de la règle 1 : il perd la plume sur les notes, il la
 garde sur le commentaire. Les deux appréciations s'écrivent dans la même
 position — **un champ modifiable posé à côté de chiffres qui ne le sont
@@ -144,7 +199,7 @@ bulletin.
 valeur : elle porte les conseils pédagogiques qu'un élève peut suivre pendant
 qu'il s'en souvient encore. Elle n'attend pas le trimestre.
 
-**13. La MP\* est transversale, et c'est elle qui commande le modèle.** Elle
+**14. La MP\* est transversale, et c'est elle qui commande le modèle.** Elle
 rassemble les meilleurs éléments de **toutes** les MPSI : le dernier conseil de
 chaque MPSI désigne ses candidats, mais la classe qui se forme n'est celle
 d'aucun conseil. Une décision est donc prise par *un* conseil, pour *un* élève,
@@ -260,7 +315,7 @@ qu'une.
 
 Ce qui était dispensable, c'est donc la **forme** de cpgesis : une seule
 appréciation, par trimestre et par matière, dans une grille. Ce qui la
-remplace est au § 2, règle 12, et au lot 3.
+remplace est au § 2, règle 13, et au lot 3.
 
 **L'appréciation globale du conseil ne fait pas partie du compte.** Ce n'est
 pas un professeur qui l'écrit mais le conseil, en séance, et elle vit là où
@@ -283,7 +338,7 @@ n'est pas où vivent les classes, c'est **ce qu'une correction laisserait
 derrière elle**. Un DS déplacé ou une classe décochée dans l'agenda ne doit
 pas abandonner des lignes en base.
 
-D'où les deux temps, qui sont la règle 11 : l'entrée du devoir naît avec
+D'où les deux temps, qui sont la règle 12 : l'entrée du devoir naît avec
 l'événement d'agenda ; les notes naissent quand la scolarité déroule la liste.
 
 ### Ce qu'il advient du devoir quand l'agenda change
@@ -325,7 +380,7 @@ une classe change la note d'un élève d'une autre.
 déduit de sa date (règle 7). Il quitte alors un bulletin et entre dans un
 autre. C'est licite tant que rien n'est clos ; **si le conseil du trimestre
 qu'il quitte est déjà tenu, c'est un refus** — un bulletin arrêté ne se
-recompose pas dans le dos de ceux qui l'ont signé (règle 10).
+recompose pas dans le dos de ceux qui l'ont signé (règle 11).
 
 **Et la base tient ces refus, pas seulement l'écran.** Un bouton masqué
 n'empêche pas une route, et c'est la leçon que 0.03 a payée : la contrainte
@@ -333,6 +388,22 @@ qui interdisait de détacher une séance n'est apparue qu'à l'usage, un soir,
 sur une règle dont l'appel avait déjà été fait.
 
 ## 9. Ce qui reste à trancher
+
+**Avec quels coefficients une moyenne générale se calculerait-elle ?** La
+question naît de la règle 8, et elle n'a pas de réponse évidente. Trois
+possibles :
+
+1. **ceux d'une grille adoptée** — cohérent avec le reste, mais le bulletin
+   dirait alors quelque chose qui dépend d'un concours visé, et changerait de
+   moyenne si l'on change de grille ;
+2. **aucun** — la moyenne des moyennes de matières, à poids égaux. Simple,
+   défendable, et elle ne prétend rien d'autre que ce qu'elle est ;
+3. **des coefficients propres au centre**, posés une fois dans sa
+   configuration, indépendants des concours.
+
+Pour un usage **juridique**, le chiffre doit surtout être **stable et
+explicable** : c'est ce qui plaide pour 2 ou 3, et contre 1. Le bulletin
+devrait dire sur quoi il s'appuie, quelle que soit la réponse.
 
 **Les quatre barèmes de concours.** cpgesis les a relevés sur les coefficients
 d'**admissibilité** de la session 2026 — l'écrit seul, puisque c'est ce qu'un

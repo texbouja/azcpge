@@ -138,3 +138,35 @@ gêne à l'usage.
 **Les refus vivent en base, pas seulement à l'écran** — leçon de 0.03 :
 `seances_origine` n'a montré son défaut qu'à l'usage, sur une règle dont
 l'appel avait déjà été fait.
+
+**Décisions (Sadik, 20 sept.) — grilles, moyenne générale, conseil.**
+
+1. **La référence des coefficients, ce sont les grilles publiées par les
+   écoles** ; une grille *custom* existe déjà chez cpgesis (table `grilles`,
+   `issueDe` portant la provenance du concours dupliqué).
+2. **Les deux écarts d'une grille adoptée ne se traitent pas pareil** :
+   matière notée mais hors grille → **ignorée** (ni numérateur ni
+   dénominateur) ; matière exigée par la grille mais non notée → **refus
+   bruyant**. Durcissement par rapport à cpgesis, qui rendait `null` + le nom
+   de la matière manquante ; Sadik veut que ça se voie.
+3. **La moyenne générale entre au bulletin si le centre le veut** —
+   renversement de la règle posée le 12 sept. Motif : le bulletin est un
+   document officiel servant d'appui juridique à l'attribution de privilèges
+   selon la performance. Devient un **réglage du centre** (comme le délai de
+   justification) ; défaut : absente. **Question ouverte au plan § 9** : avec
+   quels coefficients ?
+4. **Le conseil naît dans l'agenda**, même patron que le devoir : la sélection
+   des classes y décide du périmètre — classe par classe, ou toute une
+   filière/niveau selon les traditions. Aucune logique en dur.
+5. **Le rang du bulletin se calcule sur les classes du conseil**, jamais
+   repris du rang d'un devoir. Deux nombres différents, deux périmètres.
+6. **Préparation et réactivité ne s'opposent pas** : préparer un conseil, ce
+   n'est pas figer ses chiffres — c'est réunir ce qui manque et charger tous
+   les bulletins d'un coup. Corriger une note met à jour tous les bulletins
+   concernés, parce qu'elle déplace des rangs. La règle 3 (rien de calculé
+   n'est stocké) rend la réactivité gratuite.
+
+**Consigne de rédaction, notée telle quelle** : l'explication MP\* — classe
+d'élite, injustice d'une mise à l'échelle commune — est *« une explication des
+choix, elle n'est pas à porter dans le code »*. Elle vit donc ici et au plan.
+Le code ne dira que : le périmètre du rang est la sélection du conseil.
