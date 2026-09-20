@@ -620,3 +620,42 @@ donnée. Le barème et le coefficient resteraient inventés de toute façon.
 **Question à Sadik** : les compléter une par une dans l'agenda, ou un geste de
 reprise en un passage (choisir matière/barème/coefficient pour un lot de DS
 qui partagent leur libellé) ? Le second est un lot en soi.
+
+## 20 sept. 2026 — le barème, et la reprise de la matière
+
+**Correction de ma part (Sadik, 20 sept.)** — j'avais lu « le barème est hors
+périmètre » comme « la colonne disparaît ». Faux : c'est le **détail** du
+barème (le découpage par exercice) qui est hors périmètre. Le total se garde.
+Migration `0025` détruite et refaite sous son vrai nom avant tout commit ;
+elle n'avait aucune ligne à porter.
+
+**Décision — le barème n'est pas connu à la création.** Un DS se programme des
+semaines à l'avance ; sur combien la copie sera notée se décide avec le sujet.
+La colonne est donc nullable, absente du formulaire d'agenda, et se saisira
+avec les notes (lot 3), à côté des extrêmes sur 20.
+
+**Décision — le barème n'entre dans aucun calcul.** Il est purement
+informatif. L'harmonisation n'a besoin que des extrêmes **effectifs** de
+l'épreuve, prélevés dans la table des notes. S'appuyer sur le barème
+donnerait une échelle qu'aucune copie n'atteint forcément. À tenir au lot 4.
+
+**Contradiction — la matière des 49 DS n'était que dans l'intitulé.** Le
+tableau source (`poser-le-planning.mjs`) la porte semaine par semaine ; le
+script d'origine ne l'a mise que dans `libelle`. Réparé par
+`scripts/reprendre-la-matiere-des-devoirs.mjs`, qui relit le **tableau** et
+apparie sur (date, classes) — jamais sur le libellé, sinon on ferait du
+balisage la source, ce qu'on répare.
+
+**Décision — la table du planning sort dans `scripts/planning-du-centre.mjs`.**
+Deux scripts la lisent ; deux copies auraient divergé, et l'une se serait mise
+à poser des DS de la mauvaise matière sans que rien ne le signale.
+
+**Réponse de Sadik — SI-Info.** Le planning écrit « SI-Info » là où le centre
+fait alterner SI et Informatique : **alternance en commençant par la SI**.
+Comptée **par planning**, MPSI et MP ayant chacun leur suite. Résultat : MPSI
+SI / Info / SI / Info, MP SI / Info.
+
+**Question à Sadik — « DS Langues ».** Trois DS (MPSI 2027-02-13 et
+2027-05-29, MP 2027-02-13) portent « Langues », qui n'est pas une matière du
+centre — il y a Anglais et Culture arabe et traduction. Laissés sans entrée
+plutôt qu'attribués au hasard. 46 devoirs sur 49 ont leur matière.
