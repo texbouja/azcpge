@@ -20,17 +20,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { classes, devoirs, periodes, periodesClasses, seances } from '@/db/schema';
+import { classes, periodes, periodesClasses, seances } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { examinerLeChangement, type Avertissement, type Refus } from '@/lib/sis/devoir';
 import {
-  accorderLeDevoir,
+  accorderLaNature,
   classesDeLaPeriode,
   devoirDeLaPeriode,
-  matiereConnue,
-  notesParClasse
+  notesParClasse,
+  retirerLeDevoir
 } from '@/lib/sis/devoir-en-base';
-import { faceMetierLisible } from '@/lib/sis/devoir-corps';
 import { tracer } from '@/lib/sis/trace';
 import { jourDecale } from '@/lib/sis/recurrence';
 import { logger } from '@/lib/logger';
@@ -147,20 +146,6 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       return NextResponse.json(await nommerLeRefus(base, jugement.refus!), { status: 409 });
     }
 
-    // La face métier n'est exigée qu'à la naissance : corriger les dates d'un
-    // devoir existant ne doit pas forcer à redire son barème.
-    const face = faceMetierLisible(corps);
-
-    if (type === 'devoir' && !devoirAvant && !face.ok) {
-      return NextResponse.json({ error: face.erreur, champs: face.champs }, { status: 400 });
-    }
-
-    // Une matière inconnue est un refus, pas une panne : sans ce contrôle, la
-    // clé étrangère l'attrape et la route rend 503.
-    if (face.ok && !(await matiereConnue(base, face.face.matiereId))) {
-      return NextResponse.json({ error: 'matiere_inconnue', champs: ['matiereId'] }, { status: 400 });
-    }
-
     await base.transaction(async (tx) => {
       // **Modifier une période intégrée la ramène à planifiée.** Ses séances
       // s'en vont avec elle : les garder décrirait un état que la période ne
@@ -179,12 +164,10 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
         }
       }
 
-      await accorderLeDevoir(tx, {
-        periodeId: id,
-        nature: type,
-        face: face.ok ? face.face : null,
-        parId: null
-      });
+      // **La correction ne publie pas** — cela se fait depuis la carte, par
+      // intention (règle 6). Elle ne laisse pas non plus l'entrée parler d'un
+      // atelier : si la nature change, l'entrée s'en va.
+      await accorderLaNature(tx, { periodeId: id, nature: type });
     });
 
     await tracer({
@@ -347,7 +330,7 @@ export async function DELETE(request: NextRequest, contexte: { params: Promise<{
       gardees = await retirerLesSeances(tx, id);
       // L'entrée du devoir part avant la période : la clé étrangère n'est pas
       // en cascade, délibérément, pour que ce retrait se voie ici.
-      if (devoir) await tx.delete(devoirs).where(eq(devoirs.id, devoir.id));
+      if (devoir) await retirerLeDevoir(tx, id);
       await tx.delete(periodesClasses).where(eq(periodesClasses.periodeId, id));
       await tx.delete(periodes).where(eq(periodes.id, id));
     });

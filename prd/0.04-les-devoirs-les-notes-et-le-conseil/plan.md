@@ -61,11 +61,19 @@ fixent l'échelle. Une copie jamais rendue tirerait l'harmonisation vers le bas
 et donnerait à toute la classe une note que personne n'a méritée. Ce qui manque
 relève de l'assiduité, qui a sa propre colonne au bulletin.
 
-**6. Un devoir naît dans l'agenda, et nulle part ailleurs.** C'est déjà
-l'agenda qui programme le temps du centre et qui sait cocher des classes
-cibles : poser un événement de nature *devoir* y fait naître, du même geste,
-son entrée dans l'écran Devoirs. Les classes ne sont donc écrites qu'une fois,
-et rien ne peut diverger.
+**6. Un devoir naît dans l'agenda, et nulle part ailleurs — mais il se publie
+par intention.** C'est déjà l'agenda qui programme le temps du centre et qui
+sait cocher des classes cibles ; son entrée dans l'écran Devoirs se pose donc
+depuis la carte de l'événement, et de là seulement. Les classes ne sont ainsi
+écrites qu'une fois, et rien ne peut diverger.
+
+**La publication est un geste à part, sur un bouton à part** — comme
+l'intégration l'est déjà. Un événement se programme des semaines à l'avance,
+souvent incomplet ; le publier du même mouvement rendait l'agenda **bloquant**
+: on ne pouvait plus poser un DS sans lui trouver séance tenante une matière.
+Séparés, l'agenda accepte ce qu'on lui donne, et **la publication refuse
+bruyamment** ce qui ne tient pas — sans matière, sans classe, hors de l'année
+scolaire. L'éditeur corrige, et republie.
 
 **7. Ce sont ces classes, et elles seules, qui rendent un devoir commun.** Rien
 dans le code ne distingue un DS commun d'un DS de classe : quatre classes

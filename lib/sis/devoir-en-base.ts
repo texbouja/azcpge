@@ -59,39 +59,20 @@ export interface FaceMetier {
 }
 
 /**
- * **Fait exister l'entrée du devoir, la corrige, ou la retire** — selon ce que
- * la période est devenue.
+ * **Publier le devoir : poser son entrée, ou la corriger.**
  *
- * Trois passages, et ils suivent le geste plutôt que de le deviner :
- *
- * - la période **devient** un devoir : l'entrée naît ;
- * - elle **reste** un devoir : sa face métier se corrige, si on la redit ;
- * - elle **cesse** d'en être un : l'entrée s'en va — la matrice a déjà refusé
- *   le cas où elle portait des notes.
+ * C'est un **acte**, appelé depuis la carte de l'événement et de là seulement
+ * (règle 6). L'agenda accepte des événements incomplets — un DS se programme
+ * des semaines à l'avance ; c'est la publication qui exige ce qu'il faut, et
+ * qui le refuse bruyamment quand il manque.
  */
-export async function accorderLeDevoir(
+export async function publierLeDevoir(
   tx: Transaction,
-  entree: {
-    periodeId: string;
-    nature: string;
-    face: FaceMetier | null;
-    /** Qui agit — la trace du devoir est nominative comme les autres. */
-    parId: string | null;
-  }
-): Promise<'ne' | 'corrige' | 'retire' | 'rien'> {
+  entree: { periodeId: string; face: FaceMetier; parId: string | null }
+): Promise<'ne' | 'corrige'> {
   const existant = await devoirDeLaPeriode(tx, entree.periodeId);
 
-  if (entree.nature !== 'devoir') {
-    if (!existant) return 'rien';
-    await tx.delete(devoirs).where(eq(devoirs.id, existant.id));
-    return 'retire';
-  }
-
   if (!existant) {
-    // Sans face métier, pas d'entrée : la route l'a exigée avant d'en arriver
-    // ici, et le redire ici serait une seconde vérité sur la même règle.
-    if (!entree.face) return 'rien';
-
     await tx.insert(devoirs).values({
       id: crypto.randomUUID(),
       periodeId: entree.periodeId,
@@ -104,8 +85,6 @@ export async function accorderLeDevoir(
     return 'ne';
   }
 
-  if (!entree.face) return 'rien';
-
   await tx
     .update(devoirs)
     .set({
@@ -116,6 +95,31 @@ export async function accorderLeDevoir(
     .where(eq(devoirs.id, existant.id));
 
   return 'corrige';
+}
+
+/** Dépublier : l'entrée s'en va. La matrice a déjà tranché sur les notes. */
+export async function retirerLeDevoir(tx: Transaction, periodeId: string): Promise<boolean> {
+  const existant = await devoirDeLaPeriode(tx, periodeId);
+  if (!existant) return false;
+
+  await tx.delete(devoirs).where(eq(devoirs.id, existant.id));
+  return true;
+}
+
+/**
+ * **L'entrée ne survit pas à un événement qui cesse d'être un devoir.**
+ *
+ * C'est le seul cas où la correction d'une période touche encore à l'entrée :
+ * elle ne la crée jamais — cela se publie —, mais elle ne la laisse pas
+ * parler d'un atelier. La matrice a déjà refusé le cas où elle portait des
+ * notes.
+ */
+export async function accorderLaNature(
+  tx: Transaction,
+  entree: { periodeId: string; nature: string }
+): Promise<boolean> {
+  if (entree.nature === 'devoir') return false;
+  return retirerLeDevoir(tx, entree.periodeId);
 }
 
 /** Les devoirs attachés à un lot de périodes — pour ne pas requêter en boucle. */

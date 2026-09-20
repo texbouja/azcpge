@@ -659,3 +659,31 @@ SI / Info / SI / Info, MP SI / Info.
 2027-05-29, MP 2027-02-13) portent « Langues », qui n'est pas une matière du
 centre — il y a Anglais et Culture arabe et traduction. Laissés sans entrée
 plutôt qu'attribués au hasard. 46 devoirs sur 49 ont leur matière.
+
+## 20 sept. 2026 — la publication devient un acte (règle 6 amendée)
+
+**Arbitrage Sadik** — la publication dans Devoirs ne se fait plus à la
+création de l'événement. Motif : une programmation non conforme **bloquait**
+l'agenda, on ne pouvait plus poser un DS sans lui trouver séance tenante une
+matière. Séparés, l'agenda accepte l'incomplet et la publication refuse
+bruyamment. Règle 6 du plan amendée en conséquence.
+
+**Décision — la face métier quitte la fenêtre d'édition pour l'acte.** Un
+événement est une durée et des classes ; matière et coefficient sont ce qui en
+fait un devoir, donc ils appartiennent au geste qui le publie. Les laisser
+dans l'édition les aurait posés là où rien ne les enregistrait, puisque
+`periodes` ne porte pas de matière.
+
+**Décision — `PUT /api/sis/periodes/[id]/devoir`, pas `POST /api/sis/devoirs`.**
+Le bouton est sur la carte de l'événement : la route vit donc sous la période,
+comme l'intégration. Une route sous `devoirs` aurait été la seconde porte
+d'entrée que la règle 6 interdit.
+
+**Quatre conformités, vérifiées à la publication et nommées** :
+`nature_non_devoir`, `sans_classe`, `hors_annee_scolaire`,
+`matiere_manquante`/`matiere_inconnue`. Éprouvées en ligne le 20 sept., avec
+le chemin nominal (publier, republier sans redire la matière, dépublier).
+
+**Ce qui reste automatique** : la correction d'une période qui **cesse**
+d'être un devoir retire son entrée (`accorderLaNature`). Elle ne la crée
+jamais. Une entrée qui parlerait d'un atelier serait pire qu'absente.

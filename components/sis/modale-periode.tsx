@@ -27,10 +27,6 @@ export interface PeriodeExistante {
   heureFin: string;
   etat: string;
   classeIds?: string[];
-  /** La face métier, quand la nature est `devoir` (chantier 0.04, règle 6). */
-  matiereId?: string | null;
-  bareme?: string | null;
-  coefficient?: string | null;
 }
 
 export interface ModalePeriodeProps {
@@ -49,15 +45,6 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
   const [heureDebut, setHeureDebut] = useState(periode?.heureDebut ?? "08:00");
   const [heureFin, setHeureFin] = useState(periode?.heureFin ?? "18:00");
   const [choisies, setChoisies] = useState<Set<string>>(new Set(periode?.classeIds ?? []));
-  /**
-   * **Un devoir naît ici, et nulle part ailleurs** (règle 6). Il naît avec ce
-   * qu'on sait de lui à la programmation : sa matière et son poids. Le barème
-   * n'en fait pas partie — il se décide avec le sujet et se saisit avec les
-   * notes.
-   */
-  const [matieres, setMatieres] = useState<Array<{ id: string; nom: string }>>([]);
-  const [matiereId, setMatiereId] = useState(periode?.matiereId ?? "");
-  const [coefficient, setCoefficient] = useState(periode?.coefficient ?? "1");
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [champsFautifs, setChampsFautifs] = useState<string[]>([]);
@@ -70,12 +57,6 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
       setClasses(c.classes ?? []);
     })();
 
-    (async () => {
-      const r = await apiFetch("/api/sis/matieres", { headers: getActiveAccountSlotHeaders() });
-      if (!r.ok) return;
-      const m = (await r.json()) as { matieres: Array<{ id: string; nom: string }> };
-      setMatieres(m.matieres ?? []);
-    })();
   }, []);
 
   const champ = (nom: string) =>
@@ -100,12 +81,10 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
       annee: periode?.annee ?? classes[0]?.annee,
       // Un trimestre encadre tout le centre : ses classes ne se choisissent
       // pas, elles sont toutes.
+      // **La face métier n'est pas ici.** Un événement est une durée et des
+      // classes ; ce qui fait de lui un devoir — sa matière, son poids — vit
+      // dans l'acte de publication, qui l'exige et le refuse bruyamment.
       classeIds: type === "trimestre" ? classes.map((c) => c.id) : [...choisies],
-      // La face métier ne part que si la nature la réclame : l'envoyer pour un
-      // atelier ferait porter à la période une matière qu'elle n'a pas.
-      // **Pas de barème ici** : il se décide avec le sujet, pas avec la date,
-      // et il se saisira avec les notes.
-      ...(type === "devoir" ? { matiereId, coefficient } : {}),
     };
 
     try {
@@ -179,35 +158,6 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
 
           {/* **Un trimestre vaut pour toutes les classes** : le demander
               serait proposer un choix qui n'en est pas un. */}
-          {/* **La face métier apparaît avec la nature qui l'appelle.** Un
-              atelier n'a ni barème ni coefficient, et les montrer grisés
-              ferait chercher à quoi ils servent. */}
-          {type === "devoir" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-md bg-muted/50 p-2">
-              <label className="block space-y-1">
-                <span className="text-xs text-muted-foreground">{t("champ_matiere")}</span>
-                <select value={matiereId} onChange={(e) => setMatiereId(e.target.value)} className={champ("matiereId")}>
-                  <option value="">{t("champ_matiere_aucune")}</option>
-                  {matieres.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.nom}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="block space-y-1" title={t("champ_coefficient_aide")}>
-                <span className="text-xs text-muted-foreground">{t("champ_coefficient")}</span>
-                <input
-                  inputMode="decimal"
-                  value={coefficient}
-                  onChange={(e) => setCoefficient(e.target.value)}
-                  className={champ("coefficient")}
-                />
-              </label>
-            </div>
-          )}
-
           {type === "trimestre" ? (
             <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
               {t("trimestre_encadre")}

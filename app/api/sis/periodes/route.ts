@@ -15,9 +15,7 @@ import { asc, eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { classes, periodes, periodesClasses } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
-import { accorderLeDevoir, devoirsDesPeriodes } from '@/lib/sis/devoir-en-base';
-import { faceMetierLisible } from '@/lib/sis/devoir-corps';
-import { matiereConnue } from '@/lib/sis/devoir-en-base';
+import { devoirsDesPeriodes } from '@/lib/sis/devoir-en-base';
 import { porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { tracer } from '@/lib/sis/trace';
 import { estUneNatureDePeriode } from '@/lib/sis/natures';
@@ -109,10 +107,6 @@ interface Corps {
   heureDebut?: unknown;
   heureFin?: unknown;
   classeIds?: unknown;
-  /** La face métier, quand la nature est `devoir` (chantier 0.04, règle 6). */
-  matiereId?: unknown;
-  bareme?: unknown;
-  coefficient?: unknown;
 }
 
 const texte = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
@@ -146,18 +140,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'dates_inversees', champs: ['finLe'] }, { status: 400 });
   }
 
-  /**
-   * **Un devoir naît dans l'agenda, et nulle part ailleurs** (règle 6). Il
-   * naît donc **avec** sa face métier : une entrée sans barème serait une
-   * entrée qu'il faudrait aller compléter dans un second écran, et rien ne
-   * garantirait qu'on y aille.
-   */
-  const face = type === 'devoir' ? faceMetierLisible(corps as Record<string, unknown>) : null;
-
-  if (face && !face.ok) {
-    return NextResponse.json({ error: face.erreur, champs: face.champs }, { status: 400 });
-  }
-
   try {
     const base = baseSis();
     const connues = new Set((await base.select({ id: classes.id }).from(classes)).map((c) => c.id));
@@ -165,12 +147,6 @@ export async function POST(request: NextRequest) {
       (c): c is string => typeof c === 'string' && connues.has(c)
     );
 
-    // **Une matière inconnue est un refus, pas une panne.** Sans ce contrôle,
-    // la clé étrangère l'attrapait — et la route rendait 503 « base
-    // injoignable », alors que la base allait très bien et refusait à raison.
-    if (face && face.ok && !(await matiereConnue(base, face.face.matiereId))) {
-      return NextResponse.json({ error: 'matiere_inconnue', champs: ['matiereId'] }, { status: 400 });
-    }
 
     const id = crypto.randomUUID();
 
@@ -182,15 +158,6 @@ export async function POST(request: NextRequest) {
       if (voulues.length > 0) {
         await tx.insert(periodesClasses).values(voulues.map((classeId) => ({ periodeId: id, classeId })));
       }
-
-      // Du même geste : les classes ne sont écrites qu'une fois, et l'entrée
-      // du devoir ne peut pas diverger de l'événement qui la porte.
-      await accorderLeDevoir(tx, {
-        periodeId: id,
-        nature: type,
-        face: face && face.ok ? face.face : null,
-        parId: null
-      });
     });
 
     await tracer({
