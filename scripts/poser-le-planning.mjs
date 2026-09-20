@@ -42,10 +42,10 @@ if (!url) {
 const appliquer = process.argv.includes('--appliquer');
 import {
   ANNEE,
+  devoirsDuPlanning,
   jourDe,
   lundiDe,
   PLANNINGS,
-  SAMEDI,
   VENDREDI
 } from './planning-du-centre.mjs';
 
@@ -92,22 +92,24 @@ try {
       });
     }
 
-    const devoir = (s, matiere, rang) => {
-      const jour = jourDe(s, rang);
+    /**
+     * **La matière est une donnée, pas un morceau de titre.** La première
+     * rédaction ne la mettait que dans le libellé, faute de colonne : les 49 DS
+     * de l'année sont restés illisibles jusqu'à ce qu'on les reprenne.
+     */
+    for (const ds of devoirsDuPlanning(planning)) {
       aPoser.push({
-        libelle: `DS ${matiere} — ${planning.nom}`,
+        libelle: `DS ${ds.nom} — ${planning.nom}`,
+        matiereId: ds.matiereId,
         type: 'devoir',
-        debutLe: jour,
-        finLe: jour,
+        debutLe: ds.jour,
+        finLe: ds.jour,
         heureDebut: '08:00',
         heureFin: '12:00',
         classes: ids,
         pour: planning.nom
       });
-    };
-
-    for (const [s, matiere] of Object.entries(planning.devoirs)) devoir(Number(s), matiere, SAMEDI);
-    for (const [s, matiere] of Object.entries(planning.devoirsVendredi)) devoir(Number(s), matiere, VENDREDI);
+    }
 
     // Le concours blanc occupe la semaine ouvrée, écrites et orales ensemble :
     // le document les sépare, mais pas à une date qu'on puisse lire.

@@ -3788,6 +3788,7 @@
     "ecran_devoirs": "Assessments",
     "devoir_publier": "Publish",
     "devoir_publier_aide": "Publish this assessment to the Assessments screen.",
+    "devoir_depublier_aide": "Withdraw this assessment from the Assessments screen.",
     "devoir_publie": "Published",
     "devoir_republier": "Republish",
     "devoir_republier_aide": "Correct what was published, or withdraw it.",

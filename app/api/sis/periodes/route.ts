@@ -15,7 +15,7 @@ import { asc, eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { classes, periodes, periodesClasses } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
-import { devoirsDesPeriodes } from '@/lib/sis/devoir-en-base';
+import { devoirsDesPeriodes, matiereConnue } from '@/lib/sis/devoir-en-base';
 import { porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { tracer } from '@/lib/sis/trace';
 import { estUneNatureDePeriode } from '@/lib/sis/natures';
@@ -82,7 +82,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       periodes: visibles.map((p) => ({
         ...p,
-        matiereId: faces.get(p.id)?.matiereId ?? null,
+        // La matière est déjà dans `p` : elle est de l'événement. Ce que
+        // `faces` ajoute, c'est **si** il est publié, et ce que l'écran des
+        // devoirs en a décidé.
+        publie: faces.has(p.id),
         bareme: faces.get(p.id)?.bareme ?? null,
         coefficient: faces.get(p.id)?.coefficient ?? null,
         classes: liens.filter((l) => l.periodeId === p.id).map((l) => l.classe),
@@ -107,6 +110,8 @@ interface Corps {
   heureDebut?: unknown;
   heureFin?: unknown;
   classeIds?: unknown;
+  /** La matière de l'événement, connue dès la programmation. */
+  matiereId?: unknown;
 }
 
 const texte = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
@@ -148,12 +153,23 @@ export async function POST(request: NextRequest) {
     );
 
 
+    // **Une matière inconnue est un refus, pas une panne.** Sans ce contrôle
+    // la clé étrangère l'attrape, et la route rend 503 « base injoignable »
+    // alors que la base va très bien et refuse à raison.
+    const matiereId = texte(corps.matiereId) || null;
+
+    if (matiereId && !(await matiereConnue(base, matiereId))) {
+      return NextResponse.json({ error: 'matiere_inconnue', champs: ['matiereId'] }, { status: 400 });
+    }
+
     const id = crypto.randomUUID();
 
     await base.transaction(async (tx) => {
       // Née planifiée : une période qui descendrait en naissant retirerait à
       // la scolarité le temps de se relire.
-      await tx.insert(periodes).values({ id, annee, libelle, type, debutLe, finLe, heureDebut, heureFin });
+      await tx
+        .insert(periodes)
+        .values({ id, annee, libelle, type, debutLe, finLe, heureDebut, heureFin, matiereId });
 
       if (voulues.length > 0) {
         await tx.insert(periodesClasses).values(voulues.map((classeId) => ({ periodeId: id, classeId })));

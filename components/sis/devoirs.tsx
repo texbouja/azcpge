@@ -122,19 +122,28 @@ export function Devoirs() {
 
                 <span className="text-muted-foreground">{d.classes.join(" · ") || "—"}</span>
 
-                {/* Le barème ne se montre que s'il est su : un « /— » ferait
-                    chercher ce qui manque là où il n'y a rien à chercher. */}
-                {d.bareme && (
-                  <span title={t("devoirs_bareme_aide")} className="ms-auto text-xs tabular-nums text-muted-foreground">
-                    /{d.bareme}
-                  </span>
+                {/* **Ce qui juge se règle ici**, pas à l'agenda : le poids du
+                    devoir, et le barème une fois le sujet écrit. */}
+                {etat.peutSaisir ? (
+                  <Reglage devoir={d} onRegle={charger} />
+                ) : (
+                  <>
+                    {d.bareme && (
+                      <span
+                        title={t("devoirs_bareme_aide")}
+                        className="ms-auto text-xs tabular-nums text-muted-foreground"
+                      >
+                        /{d.bareme}
+                      </span>
+                    )}
+                    <span
+                      title={t("devoirs_coefficient_aide")}
+                      className={cn("text-xs tabular-nums text-muted-foreground", !d.bareme && "ms-auto")}
+                    >
+                      ×{d.coefficient}
+                    </span>
+                  </>
                 )}
-                <span
-                  title={t("devoirs_coefficient_aide")}
-                  className={cn("text-xs tabular-nums text-muted-foreground", !d.bareme && "ms-auto")}
-                >
-                  ×{d.coefficient}
-                </span>
 
                 {/* Zéro note n'est pas « rien » : c'est « pas encore corrigé ». */}
                 <span title={t("devoirs_notes_aide")} className="text-xs tabular-nums">
@@ -146,5 +155,64 @@ export function Devoirs() {
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * **Le poids et le barème, réglés sur la ligne.**
+ *
+ * Pas de fenêtre : ce sont deux nombres, et les ouvrir ailleurs ferait un
+ * geste de plus pour ce qui se corrige d'un caractère. Ils partent à la
+ * sortie du champ — on ne valide pas un chiffre qu'on vient de taper.
+ */
+function Reglage({ devoir, onRegle }: { devoir: Devoir; onRegle: () => void }) {
+  const t = useTranslations("sis");
+  const [bareme, setBareme] = useState(devoir.bareme ?? "");
+  const [coefficient, setCoefficient] = useState(devoir.coefficient);
+  const [refuse, setRefuse] = useState(false);
+
+  const poser = async (champ: "bareme" | "coefficient", valeur: string) => {
+    if (valeur === (champ === "bareme" ? (devoir.bareme ?? "") : devoir.coefficient)) return;
+
+    try {
+      const r = await apiFetch(`/api/sis/devoirs/${devoir.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ [champ]: valeur }),
+      });
+
+      setRefuse(!r.ok);
+      if (r.ok) onRegle();
+    } catch {
+      setRefuse(true);
+    }
+  };
+
+  const champ = cn(
+    "w-14 rounded-md border bg-background px-1.5 py-0.5 text-xs tabular-nums text-end",
+    refuse ? "border-red-500" : "border-border"
+  );
+
+  return (
+    <span className="ms-auto inline-flex items-center gap-1.5">
+      <span className="text-xs text-muted-foreground">/</span>
+      <input
+        inputMode="decimal"
+        value={bareme}
+        title={t("devoirs_bareme_aide")}
+        onChange={(e) => setBareme(e.target.value)}
+        onBlur={() => poser("bareme", bareme)}
+        className={champ}
+      />
+      <span className="text-xs text-muted-foreground">×</span>
+      <input
+        inputMode="decimal"
+        value={coefficient}
+        title={t("devoirs_coefficient_aide")}
+        onChange={(e) => setCoefficient(e.target.value)}
+        onBlur={() => poser("coefficient", coefficient)}
+        className={champ}
+      />
+    </span>
   );
 }

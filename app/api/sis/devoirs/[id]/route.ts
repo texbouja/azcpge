@@ -1,0 +1,100 @@
+/**
+ * PATCH /api/sis/devoirs/[id] — ce que l'écran des devoirs décide.
+ *
+ * **Le coefficient ne se règle pas à l'agenda.** L'agenda programme du temps ;
+ * ce qui **juge** — le poids d'un devoir dans la moyenne de sa matière — se
+ * règle là où l'on juge. La matière, elle, reste de l'événement : elle est
+ * connue dès la programmation et ne se corrige pas ici.
+ *
+ * **Le barème s'y saisit aussi**, une fois le sujet écrit et les copies
+ * rendues. Il est purement informatif : l'harmonisation lit les extrêmes
+ * effectifs de l'épreuve, jamais lui.
+ */
+import { NextRequest, NextResponse } from 'next/server';
+import { eq } from 'drizzle-orm';
+import { baseSis } from '@/db/client';
+import { devoirs, periodes } from '@/db/schema';
+import { exigerEcran } from '@/lib/sis/garde';
+import { faceJugeeLisible } from '@/lib/sis/devoir-corps';
+import { jugerLeDevoir } from '@/lib/sis/devoir-en-base';
+import { etendueSurLaClasse, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
+import { liensDeLEcran } from '@/lib/sis/liens';
+import { classesDeLaPeriode } from '@/lib/sis/devoir-en-base';
+import { tracer } from '@/lib/sis/trace';
+import { logger } from '@/lib/logger';
+
+export async function PATCH(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
+  const verdict = await exigerEcran(request, 'notes', 'saisir', 'ecriture');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { garde } = verdict;
+  const { id } = await contexte.params;
+  const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+
+  try {
+    const base = baseSis();
+
+    const [devoir] = await base
+      .select({
+        id: devoirs.id,
+        periodeId: devoirs.periodeId,
+        libelle: periodes.libelle,
+        bareme: devoirs.bareme,
+        coefficient: devoirs.coefficient
+      })
+      .from(devoirs)
+      .innerJoin(periodes, eq(periodes.id, devoirs.periodeId))
+      .where(eq(devoirs.id, id))
+      .limit(1);
+
+    // 404 et non 403 : le refus ne renseigne pas sur l'existence.
+    if (!devoir) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+
+    /**
+     * **Hors portée, on refuse — et de la même façon.** Qui ne voit pas le
+     * devoir ne le règle pas ; répondre 404 ici comme ailleurs évite que le
+     * code de retour dise ce que la réponse tait.
+     */
+    const portee = await porteeDeLaPersonne(base, garde.adresse, tientLeTemps(garde));
+
+    if (!portee.toutes) {
+      const tableau = await liensDeLEcran(base, 'notes');
+      const cibles = await classesDeLaPeriode(base, devoir.periodeId);
+      const sienne = cibles.some(
+        (c) => etendueSurLaClasse(tableau, portee, c, 'notes', 'consulter') === 'classe'
+      );
+
+      if (!sienne) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+    }
+
+    // Ce que le corps ne dit pas ne change pas : régler un coefficient ne doit
+    // pas effacer un barème déjà saisi.
+    const face = faceJugeeLisible({
+      bareme: corps.bareme === undefined ? devoir.bareme : corps.bareme,
+      coefficient: corps.coefficient === undefined ? devoir.coefficient : corps.coefficient
+    });
+
+    if (!face.ok) {
+      return NextResponse.json({ error: face.erreur, champs: face.champs }, { status: 400 });
+    }
+
+    await jugerLeDevoir(base, id, face.face);
+
+    await tracer({
+      sujet: garde.adresse,
+      role: garde.session.roles[0] ?? 'inconnu',
+      genre: 'ecriture',
+      objet: 'devoir',
+      objetId: id,
+      detail: `« ${devoir.libelle} » — coefficient ${face.face.coefficient}, barème ${face.face.bareme ?? '—'}`
+    });
+
+    return NextResponse.json({ id, ...face.face });
+  } catch (error) {
+    logger.error('SIS : le devoir n’a pas pu se régler', {
+      error: error instanceof Error ? error.message : 'inconnu'
+    });
+
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}

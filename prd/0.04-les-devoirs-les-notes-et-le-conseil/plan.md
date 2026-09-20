@@ -67,13 +67,20 @@ sait cocher des classes cibles ; son entrée dans l'écran Devoirs se pose donc
 depuis la carte de l'événement, et de là seulement. Les classes ne sont ainsi
 écrites qu'une fois, et rien ne peut diverger.
 
-**La publication est un geste à part, sur un bouton à part** — comme
-l'intégration l'est déjà. Un événement se programme des semaines à l'avance,
-souvent incomplet ; le publier du même mouvement rendait l'agenda **bloquant**
-: on ne pouvait plus poser un DS sans lui trouver séance tenante une matière.
-Séparés, l'agenda accepte ce qu'on lui donne, et **la publication refuse
-bruyamment** ce qui ne tient pas — sans matière, sans classe, hors de l'année
-scolaire. L'éditeur corrige, et republie.
+**La publication est un geste à part, sur un bouton à part** — de la même
+forme que l'intégration dans les emplois du temps. Un événement se programme
+des semaines à l'avance, parfois avant d'être complet ; le publier du même
+mouvement rendait l'agenda **bloquant**, puisqu'un enregistrement non conforme
+empêchait de poser l'événement. Séparés, l'agenda accepte ce qu'on lui donne,
+et **la publication refuse bruyamment** ce qui ne tient pas — pas la bonne
+nature, aucune classe visée, une date hors de l'année scolaire, pas de
+matière. L'éditeur corrige, et republie.
+
+**Chaque donnée se saisit là où elle est connue.** La **matière** est de
+l'événement : le planning du centre la donne semaine par semaine, dès la
+programmation. Le **coefficient** ne l'est pas — l'agenda programme du temps,
+et ce qui *juge* se règle dans l'écran des devoirs. Le **barème** encore moins :
+il se décide avec le sujet, et se saisit avec les notes.
 
 **7. Ce sont ces classes, et elles seules, qui rendent un devoir commun.** Rien
 dans le code ne distingue un DS commun d'un DS de classe : quatre classes

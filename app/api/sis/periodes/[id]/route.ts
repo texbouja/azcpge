@@ -27,6 +27,7 @@ import {
   accorderLaNature,
   classesDeLaPeriode,
   devoirDeLaPeriode,
+  matiereConnue,
   notesParClasse,
   retirerLeDevoir
 } from '@/lib/sis/devoir-en-base';
@@ -110,11 +111,19 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
     const finLe = texte(corps.finLe) || avant.finLe;
     const heureDebut = texte(corps.heureDebut) || avant.heureDebut;
     const heureFin = texte(corps.heureFin) || avant.heureFin;
+    // Une matière se retire en envoyant la chaîne vide ; l'absence du champ
+    // garde celle qui est posée.
+    const matiereId = corps.matiereId === undefined ? avant.matiereId : texte(corps.matiereId) || null;
 
     if (!TYPES.has(type)) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
     if (finLe < debutLe) return NextResponse.json({ error: 'dates_inversees', champs: ['finLe'] }, { status: 400 });
 
     const base = baseSis();
+
+    if (matiereId && !(await matiereConnue(base, matiereId))) {
+      return NextResponse.json({ error: 'matiere_inconnue', champs: ['matiereId'] }, { status: 400 });
+    }
+
     const connues = new Set((await base.select({ id: classes.id }).from(classes)).map((c) => c.id));
     const voulues = Array.isArray(corps.classeIds)
       ? corps.classeIds.filter((c): c is string => typeof c === 'string' && connues.has(c))
@@ -154,7 +163,17 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
 
       await tx
         .update(periodes)
-        .set({ libelle, type, debutLe, finLe, heureDebut, heureFin, etat: 'planifiee', integreeLe: null })
+        .set({
+          libelle,
+          type,
+          debutLe,
+          finLe,
+          heureDebut,
+          heureFin,
+          matiereId,
+          etat: 'planifiee',
+          integreeLe: null
+        })
         .where(eq(periodes.id, id));
 
       if (voulues) {

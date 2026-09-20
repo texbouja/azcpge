@@ -7,7 +7,6 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { ModalePeriode, type PeriodeExistante } from "@/components/sis/modale-periode";
-import { ModaleDevoir, type DevoirAPublier } from "@/components/sis/modale-devoir";
 
 /**
  * **L'agenda — les périodes de l'année.**
@@ -35,10 +34,10 @@ interface Periode {
   etat: string;
   classes: Array<string | null>;
   classeIds: string[];
-  /** La face métier, quand la nature est `devoir` — sinon `null`. */
+  /** La matière de l'événement, quand il en vise une. */
   matiereId: string | null;
-  bareme: string | null;
-  coefficient: string | null;
+  /** Vrai s'il a son entrée dans l'écran Devoirs. */
+  publie: boolean;
 }
 
 export function Agenda() {
@@ -48,11 +47,12 @@ export function Agenda() {
   const [peutEcrire, setPeutEcrire] = useState(false);
   const [edite, setEdite] = useState<{ periode: PeriodeExistante | null } | null>(null);
   /**
-   * **La publication dans Devoirs est un acte à part** (règle 6). L'agenda
-   * accepte un DS incomplet — il se programme des semaines à l'avance ; c'est
-   * la publication qui exige une matière, et qui refuse bruyamment sans elle.
+   * **La publication dans Devoirs est un acte à part** (règle 6), de la même
+   * forme que l'intégration dans les emplois du temps : un bouton qui bascule.
+   * Ce qui ne tient pas se dit au moment de publier, pas au moment de
+   * programmer.
    */
-  const [aPublier, setAPublier] = useState<DevoirAPublier | null>(null);
+  const [refusDePublier, setRefusDePublier] = useState<{ id: string; erreur: string } | null>(null);
   const [enCours, setEnCours] = useState<string | null>(null);
   const [rechargement, setRechargement] = useState(0);
 
@@ -98,6 +98,38 @@ export function Agenda() {
       else setRechargement((n) => n + 1);
     } catch {
       setErreur("indisponible");
+    } finally {
+      setEnCours(null);
+    }
+  };
+
+  /**
+   * **Publier dans Devoirs, ou l'en retirer.**
+   *
+   * Le refus se nomme et **s'affiche sur la carte** : c'est là que l'éditeur
+   * regarde, et c'est là qu'il corrigera. Le renvoyer dans un bandeau commun
+   * lui ferait chercher de quel événement il parle.
+   */
+  const publier = async (id: string, veut: boolean) => {
+    setEnCours(id);
+    setRefusDePublier(null);
+
+    try {
+      const r = await apiFetch(`/api/sis/periodes/${id}/devoir`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ publier: veut }),
+      });
+
+      if (r.ok) {
+        setRechargement((n) => n + 1);
+        return;
+      }
+
+      const c = (await r.json().catch(() => ({}))) as { error?: string };
+      setRefusDePublier({ id, erreur: c.error ?? "indisponible" });
+    } catch {
+      setRefusDePublier({ id, erreur: "indisponible" });
     } finally {
       setEnCours(null);
     }
@@ -205,25 +237,18 @@ export function Agenda() {
                     {/* Le bouton n'existe que sur ce qu'il peut publier. */}
                     {p.type === "devoir" && (
                       <button
-                        onClick={() =>
-                          setAPublier({
-                            periodeId: p.id,
-                            libelle: p.libelle,
-                            matiereId: p.matiereId,
-                            coefficient: p.coefficient,
-                            publie: !!p.matiereId,
-                          })
-                        }
-                        title={p.matiereId ? t("devoir_republier_aide") : t("devoir_publier_aide")}
+                        onClick={() => publier(p.id, !p.publie)}
+                        disabled={enCours === p.id}
+                        title={p.publie ? t("devoir_depublier_aide") : t("devoir_publier_aide")}
                         className={cn(
-                          "inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs",
-                          p.matiereId
+                          "inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs disabled:opacity-60",
+                          p.publie
                             ? "border-border hover:bg-muted"
                             : "border-primary text-primary hover:bg-primary/10"
                         )}
                       >
                         <FileText className="w-3.5 h-3.5" />
-                        {p.matiereId ? t("devoir_publie") : t("devoir_publier")}
+                        {p.publie ? t("devoir_depublier") : t("devoir_publier")}
                       </button>
                     )}
 
@@ -245,6 +270,16 @@ export function Agenda() {
                     </button>
                   </div>
                 )}
+
+                {/* Le refus se lit sur la carte qu'il concerne. */}
+                {refusDePublier?.id === p.id && (
+                  <p
+                    role="alert"
+                    className="mt-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs"
+                  >
+                    {t(`erreur_${refusDePublier.erreur}`)}
+                  </p>
+                )}
               </li>
             ))}
           </ul>
@@ -253,17 +288,6 @@ export function Agenda() {
 
       {peutEcrire && periodes && (
         <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">{t("agenda_integration_aide")}</p>
-      )}
-
-      {aPublier && (
-        <ModaleDevoir
-          cible={aPublier}
-          onFerme={() => setAPublier(null)}
-          onPublie={() => {
-            setAPublier(null);
-            setRechargement((n) => n + 1);
-          }}
-        />
       )}
 
       {edite && (

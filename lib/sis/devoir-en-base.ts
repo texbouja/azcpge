@@ -2,6 +2,7 @@ import { eq, inArray, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
 import { devoirs, matieres, notes, periodesClasses, inscriptions } from '@/db/schema';
+import type { FaceJugee } from '@/lib/sis/devoir-corps';
 
 type Base = PostgresJsDatabase<typeof schema>;
 type Transaction = Parameters<Parameters<Base['transaction']>[0]>[0];
@@ -51,13 +52,6 @@ export async function classesDeLaPeriode(base: Base | Transaction, periodeId: st
   return lignes.map((l) => l.classeId);
 }
 
-export interface FaceMetier {
-  matiereId: string;
-  /** `null` tant que les notes ne sont pas saisies : il se décide avec le sujet. */
-  bareme: string | null;
-  coefficient: string;
-}
-
 /**
  * **Publier le devoir : poser son entrée, ou la corriger.**
  *
@@ -68,33 +62,33 @@ export interface FaceMetier {
  */
 export async function publierLeDevoir(
   tx: Transaction,
-  entree: { periodeId: string; face: FaceMetier; parId: string | null }
-): Promise<'ne' | 'corrige'> {
+  entree: { periodeId: string; parId: string | null }
+): Promise<'ne' | 'deja'> {
   const existant = await devoirDeLaPeriode(tx, entree.periodeId);
+  if (existant) return 'deja';
 
-  if (!existant) {
-    await tx.insert(devoirs).values({
-      id: crypto.randomUUID(),
-      periodeId: entree.periodeId,
-      matiereId: entree.face.matiereId,
-      bareme: entree.face.bareme,
-      coefficient: entree.face.coefficient,
-      creePar: entree.parId
-    });
+  // **L'entrée naît nue.** Sa matière est sur la période ; son coefficient
+  // vaut un jusqu'à ce que l'écran des devoirs en décide ; son barème attend
+  // les notes. Rien ici n'est à redire au moment de publier.
+  await tx.insert(devoirs).values({
+    id: crypto.randomUUID(),
+    periodeId: entree.periodeId,
+    creePar: entree.parId
+  });
 
-    return 'ne';
-  }
+  return 'ne';
+}
 
+/** Ce que l'écran des devoirs décide : le poids, et le barème une fois su. */
+export async function jugerLeDevoir(
+  tx: Transaction | Base,
+  devoirId: string,
+  face: FaceJugee
+): Promise<void> {
   await tx
     .update(devoirs)
-    .set({
-      matiereId: entree.face.matiereId,
-      bareme: entree.face.bareme,
-      coefficient: entree.face.coefficient
-    })
-    .where(eq(devoirs.id, existant.id));
-
-  return 'corrige';
+    .set({ bareme: face.bareme, coefficient: face.coefficient })
+    .where(eq(devoirs.id, devoirId));
 }
 
 /** Dépublier : l'entrée s'en va. La matrice a déjà tranché sur les notes. */

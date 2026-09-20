@@ -77,7 +77,19 @@ export const periodes = pgTable('periodes', {
   heureFin: text('heure_fin').notNull(),
   /** `planifiee` | `integree`. */
   etat: text('etat').notNull().default('planifiee'),
-  integreeLe: instant('integree_le')
+  integreeLe: instant('integree_le'),
+  /**
+   * **La matière de l'événement, quand il en vise une.**
+   *
+   * Elle est connue dès la programmation — le planning du centre la donne
+   * semaine par semaine —, bien avant qu'on sache ce que le devoir pèsera.
+   * C'est pour n'avoir pas eu cette colonne que l'import de septembre l'a
+   * mise dans le libellé, où rien ne pouvait la lire.
+   *
+   * Vide pour ce qui n'en porte pas : des vacances, un conseil, un concours
+   * blanc qui couvre plusieurs matières.
+   */
+  matiereId: text('matiere_id').references(() => matieres.id)
 });
 
 export const periodesClasses = pgTable('periodes_classes', {
@@ -184,9 +196,15 @@ export const presences = pgTable(
  * vivent dans `periodesClasses`, écrites une seule fois, et ce sont elles, et
  * elles seules, qui rendent un devoir commun (règle 7).
  *
- * Son **trimestre** n'est pas ici non plus : il se déduit de la date de la
- * période (règle 8). Le demander ouvrirait la porte à un DS du 10 décembre
- * rangé dans le premier trimestre par distraction.
+ * Sa **matière** n'est pas ici non plus, et son **trimestre** pas davantage :
+ * la première vit sur la période, connue dès la programmation ; le second se
+ * déduit de sa date (règle 8). Les tenir aux deux endroits les ferait
+ * diverger, et l'un des deux rangerait des notes dans la mauvaise colonne de
+ * bulletin.
+ *
+ * Ce qui reste ici est ce que l'agenda ne sait pas : le **coefficient**, qui
+ * se décide dans l'écran des devoirs, et le **barème**, qui se saisit avec
+ * les notes.
  */
 export const devoirs = pgTable(
   'devoirs',
@@ -199,13 +217,6 @@ export const devoirs = pgTable(
     periodeId: text('periode_id')
       .notNull()
       .references(() => periodes.id),
-    /**
-     * La matière. Elle ne se déduit pas de la période, qui n'en porte pas :
-     * un concours blanc couvre plusieurs matières, un DS en vise une.
-     */
-    matiereId: text('matiere_id')
-      .notNull()
-      .references(() => matieres.id),
     /**
      * **Sur combien la copie a été notée — et rien de plus.**
      *
@@ -220,17 +231,20 @@ export const devoirs = pgTable(
      * des notes, et il dit ce qu'elles valaient.
      */
     bareme: numeric('bareme', { precision: 6, scale: 2 }),
-    /** Ce que le devoir pèse dans la moyenne de sa matière. */
+    /**
+     * **Ce que le devoir pèse dans la moyenne de sa matière.**
+     *
+     * Il se décide dans l'écran des devoirs, avec le reste de ce qui juge —
+     * pas à l'agenda, qui programme du temps. Un par défaut : un DS pèse une
+     * fois sauf avis contraire.
+     */
     coefficient: numeric('coefficient', { precision: 6, scale: 2 }).notNull().default('1'),
     creeLe: instant('cree_le')
       .notNull()
       .default(sql`now()`),
     creePar: text('cree_par').references(() => personnes.id)
   },
-  (table) => [
-    uniqueIndex('devoirs_periode').on(table.periodeId),
-    index('devoirs_matiere').on(table.matiereId)
-  ]
+  (table) => [uniqueIndex('devoirs_periode').on(table.periodeId)]
 );
 
 /**

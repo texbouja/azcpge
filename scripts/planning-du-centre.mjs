@@ -73,4 +73,59 @@ const PLANNINGS = [
   }
 ];
 
-export { ANNEE, SEMAINE_1, jourDecale, lundiDe, jourDe, SAMEDI, VENDREDI, PLANNINGS };
+/**
+ * Du nom qu'écrit le planning à l'identifiant du centre.
+ *
+ * **Ce qui n'y figure pas reste sans matière**, et c'est voulu. « SI-Info »
+ * et « Langues » désignent chacun deux matières du centre sans dire laquelle ;
+ * les départager demande de savoir ce que le centre fait cette année-là. Cela
+ * se décide à l'écran, par le staff, sur l'événement — pas dans ce fichier,
+ * où ce serait une règle inventée qu'aucune donnée ne soutient.
+ */
+const MATIERES = {
+  Maths: 'mathematiques',
+  Français: 'francais',
+  Physique: 'physique',
+  Chimie: 'chimie'
+};
+
+/**
+ * **Les DS d'un planning, datés et rapportés à une matière quand elle se
+ * lit.**
+ *
+ * Un seul endroit pour cette lecture : le script qui pose le planning et celui
+ * qui reprend la matière doivent tomber sur la même réponse, sans quoi l'un
+ * des deux rangerait des notes dans la mauvaise colonne de bulletin.
+ *
+ * `matiereId` vaut `null` quand le planning nomme sans trancher. Le laisser
+ * vide fait apparaître le DS dans l'agenda sans sa matière, et la publication
+ * le refuse jusqu'à ce qu'on la pose : le manque se voit, et il se répare là
+ * où quelqu'un sait.
+ */
+function devoirsDuPlanning(planning) {
+  return [
+    ...Object.entries(planning.devoirs).map(([s, nom]) => ({
+      jour: jourDe(Number(s), SAMEDI),
+      nom
+    })),
+    ...Object.entries(planning.devoirsVendredi ?? {}).map(([s, nom]) => ({
+      jour: jourDe(Number(s), VENDREDI),
+      nom
+    }))
+  ]
+    .sort((a, b) => a.jour.localeCompare(b.jour))
+    .map((ds) => ({ ...ds, matiereId: MATIERES[ds.nom] ?? null }));
+}
+
+export {
+  ANNEE,
+  SEMAINE_1,
+  jourDecale,
+  lundiDe,
+  jourDe,
+  SAMEDI,
+  VENDREDI,
+  PLANNINGS,
+  MATIERES,
+  devoirsDuPlanning
+};

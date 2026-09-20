@@ -27,6 +27,8 @@ export interface PeriodeExistante {
   heureFin: string;
   etat: string;
   classeIds?: string[];
+  /** La matière de l'événement, connue dès la programmation. */
+  matiereId?: string | null;
 }
 
 export interface ModalePeriodeProps {
@@ -45,6 +47,14 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
   const [heureDebut, setHeureDebut] = useState(periode?.heureDebut ?? "08:00");
   const [heureFin, setHeureFin] = useState(periode?.heureFin ?? "18:00");
   const [choisies, setChoisies] = useState<Set<string>>(new Set(periode?.classeIds ?? []));
+  /**
+   * **La matière est une donnée de l'événement**, connue dès qu'on le
+   * programme : le planning du centre la donne semaine par semaine. Ce que
+   * l'agenda ne sait pas — le poids du devoir, son barème — se décide
+   * ailleurs.
+   */
+  const [matieres, setMatieres] = useState<Array<{ id: string; nom: string }>>([]);
+  const [matiereId, setMatiereId] = useState(periode?.matiereId ?? "");
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [champsFautifs, setChampsFautifs] = useState<string[]>([]);
@@ -57,6 +67,12 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
       setClasses(c.classes ?? []);
     })();
 
+    (async () => {
+      const r = await apiFetch("/api/sis/matieres", { headers: getActiveAccountSlotHeaders() });
+      if (!r.ok) return;
+      const m = (await r.json()) as { matieres: Array<{ id: string; nom: string }> };
+      setMatieres(m.matieres ?? []);
+    })();
   }, []);
 
   const champ = (nom: string) =>
@@ -81,10 +97,10 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
       annee: periode?.annee ?? classes[0]?.annee,
       // Un trimestre encadre tout le centre : ses classes ne se choisissent
       // pas, elles sont toutes.
-      // **La face métier n'est pas ici.** Un événement est une durée et des
-      // classes ; ce qui fait de lui un devoir — sa matière, son poids — vit
-      // dans l'acte de publication, qui l'exige et le refuse bruyamment.
       classeIds: type === "trimestre" ? classes.map((c) => c.id) : [...choisies],
+      // Vide pour ce qui n'en porte pas : des vacances, un conseil, un
+      // concours blanc qui couvre plusieurs matières.
+      matiereId: type === "devoir" ? matiereId : "",
     };
 
     try {
@@ -158,6 +174,20 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
 
           {/* **Un trimestre vaut pour toutes les classes** : le demander
               serait proposer un choix qui n'en est pas un. */}
+          {type === "devoir" && (
+            <label className="block space-y-1">
+              <span className="text-xs text-muted-foreground">{t("champ_matiere")}</span>
+              <select value={matiereId} onChange={(e) => setMatiereId(e.target.value)} className={champ("matiereId")}>
+                <option value="">{t("champ_matiere_aucune")}</option>
+                {matieres.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.nom}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
           {type === "trimestre" ? (
             <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
               {t("trimestre_encadre")}

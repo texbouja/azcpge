@@ -687,3 +687,31 @@ le chemin nominal (publier, republier sans redire la matière, dépublier).
 **Ce qui reste automatique** : la correction d'une période qui **cesse**
 d'être un devoir retire son entrée (`accorderLaNature`). Elle ne la crée
 jamais. Une entrée qui parlerait d'un atelier serait pire qu'absente.
+
+## 20 sept. 2026 — trois corrections de Sadik, et ce qu'elles apprennent
+
+**Correction — la matière reste dans l'Agenda ; seul le coefficient en sort.**
+J'avais retiré les deux, au motif qu'un enregistrement non conforme bloquait
+la création. Sadik : « Ce n'est pas parce qu'un enregistrement pose problème
+qu'on résilie la règle » — et l'intention dans la publication avait déjà réglé
+le blocage. La matière **est** connue dès la programmation : le planning la
+donne semaine par semaine. Elle vit donc sur `periodes.matiere_id`
+(migration 0026), ce qui répare du même coup la faute d'origine — elle n'était
+allée dans le libellé que faute de colonne.
+
+**Décision — une seule source pour la matière.** Elle quitte `devoirs` : la
+matière d'un devoir **est** celle de son événement. Aux deux endroits, l'un
+des deux aurait fini par ranger des notes dans la mauvaise colonne de
+bulletin.
+
+**Correction — l'alternance SI/Info n'est pas à coder.** Je l'avais résolue
+dans un script (SI puis Info, par planning). Sadik : le staff s'en occupe.
+« SI-Info » et « Langues » nomment chacun deux matières sans dire laquelle, et
+les départager demande de savoir ce que le centre fait cette année-là. Les six
+entrées que ma règle avait produites sont supprimées, et la règle avec. Ces
+neuf DS restent sans matière ; la publication les refuse jusqu'à ce qu'on la
+pose à l'écran — le manque se voit, et il se répare là où quelqu'un sait.
+
+**Ce que ces trois corrections ont en commun** : j'ai chaque fois transformé
+un cas particulier en règle de conception. Un enregistrement fautif ne
+condamne pas la règle ; une donnée manquante ne se déduit pas.

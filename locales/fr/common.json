@@ -3788,6 +3788,7 @@
     "ecran_devoirs": "Devoirs",
     "devoir_publier": "Publier",
     "devoir_publier_aide": "Publier ce DS dans l’écran Devoirs.",
+    "devoir_depublier_aide": "Retirer ce DS de l’écran Devoirs.",
     "devoir_publie": "Publié",
     "devoir_republier": "Republier",
     "devoir_republier_aide": "Corriger ce qui a été publié, ou le retirer.",

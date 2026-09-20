@@ -1,23 +1,27 @@
-import type { FaceMetier } from '@/lib/sis/devoir-en-base';
-
 /**
- * **Lire la face métier d'un devoir dans une charge utile d'agenda.**
+ * **Lire ce que l'écran des devoirs décide d'un devoir.**
  *
- * L'agenda pose des événements ; quand l'un d'eux est de nature `devoir`, il
- * porte en plus une matière et un coefficient.
+ * Deux choses, et elles ne viennent ni l'une ni l'autre de l'agenda :
  *
- * **Le barème n'y est pas exigé** : il se décide avec le sujet, pas avec la
- * date, et un DS se programme des semaines à l'avance. L'imposer ici forçait à
- * inventer un 20 qui ne voulait rien dire et qu'on aurait oublié de corriger.
- * Il se saisit avec les notes, et il reste **purement informatif** —
- * l'harmonisation lit les extrêmes effectifs de l'épreuve, jamais lui.
+ * - le **coefficient**, ce que le devoir pèse dans la moyenne de sa matière.
+ *   L'agenda programme du temps ; ce qui juge se règle là où l'on juge ;
+ * - le **barème**, sur combien la copie a été notée. Il se décide avec le
+ *   sujet, pas avec la date, et se saisit donc avec les notes. Il reste
+ *   **purement informatif** : l'harmonisation lit les extrêmes effectifs de
+ *   l'épreuve, jamais lui.
  *
- * Cette lecture est la même à la création et à la correction : la tenir à un
- * seul endroit évite que les deux routes divergent.
+ * La **matière** n'est pas ici : elle vit sur la période, connue dès la
+ * programmation.
  */
 
+export interface FaceJugee {
+  /** `null` tant que les notes ne sont pas saisies. */
+  bareme: string | null;
+  coefficient: string;
+}
+
 export type Lecture =
-  | { ok: true; face: FaceMetier }
+  | { ok: true; face: FaceJugee }
   | { ok: false; erreur: string; champs: string[] };
 
 /**
@@ -38,13 +42,7 @@ function nombrePositif(v: unknown): string | null {
 
 const absent = (v: unknown) => v === undefined || v === null || v === '';
 
-export function faceMetierLisible(corps: Record<string, unknown>): Lecture {
-  const matiereId = typeof corps.matiereId === 'string' ? corps.matiereId.trim() : '';
-
-  // **La matière, seule, est exigée.** C'est elle qui range le devoir dans une
-  // colonne du bulletin ; sans elle il n'irait nulle part.
-  if (!matiereId) return { ok: false, erreur: 'matiere_manquante', champs: ['matiereId'] };
-
+export function faceJugeeLisible(corps: Record<string, unknown>): Lecture {
   // Absent, il le reste : `null` dit « pas encore su », là où un 20 posé
   // d'office dirait « su, et c'est 20 ».
   const bareme = absent(corps.bareme) ? null : nombrePositif(corps.bareme);
@@ -52,10 +50,9 @@ export function faceMetierLisible(corps: Record<string, unknown>): Lecture {
     return { ok: false, erreur: 'bareme_invalide', champs: ['bareme'] };
   }
 
-  // Le coefficient, lui, a un défaut : un DS pèse une fois sauf avis
-  // contraire, et c'est le cas courant.
+  // Le coefficient a un défaut : un DS pèse une fois sauf avis contraire.
   const coefficient = absent(corps.coefficient) ? '1' : nombrePositif(corps.coefficient);
   if (!coefficient) return { ok: false, erreur: 'coefficient_invalide', champs: ['coefficient'] };
 
-  return { ok: true, face: { matiereId, bareme, coefficient } };
+  return { ok: true, face: { bareme, coefficient } };
 }

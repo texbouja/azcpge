@@ -63,13 +63,13 @@ export async function GET(request: NextRequest) {
         annee: periodes.annee,
         matiere: matieres.nom,
         matiereCourt: matieres.nomCourt,
-        matiereId: devoirs.matiereId,
+        matiereId: periodes.matiereId,
         bareme: devoirs.bareme,
         coefficient: devoirs.coefficient
       })
       .from(devoirs)
       .innerJoin(periodes, eq(periodes.id, devoirs.periodeId))
-      .leftJoin(matieres, eq(matieres.id, devoirs.matiereId))
+      .leftJoin(matieres, eq(matieres.id, periodes.matiereId))
       .where(eq(periodes.annee, annee))
       .orderBy(asc(periodes.debutLe));
 

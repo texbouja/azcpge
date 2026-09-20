@@ -25,12 +25,10 @@ import { examinerLeChangement, trimestreDuJour } from '@/lib/sis/devoir';
 import {
   classesDeLaPeriode,
   devoirDeLaPeriode,
-  matiereConnue,
   notesParClasse,
   publierLeDevoir,
   retirerLeDevoir
 } from '@/lib/sis/devoir-en-base';
-import { faceMetierLisible } from '@/lib/sis/devoir-corps';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
 
@@ -122,41 +120,29 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
       return NextResponse.json({ error: 'hors_annee_scolaire', jour: periode.debutLe }, { status: 409 });
     }
 
-    // Republier sans redire la matière garde celle qui est posée : corriger un
-    // coefficient ne doit pas obliger à tout ressaisir.
-    const face = faceMetierLisible({
-      matiereId: corps.matiereId ?? devoir?.matiereId,
-      bareme: corps.bareme ?? devoir?.bareme,
-      coefficient: corps.coefficient ?? devoir?.coefficient
-    });
-
-    if (!face.ok) {
-      return NextResponse.json({ error: face.erreur, champs: face.champs }, { status: 400 });
+    /**
+     * **Sans matière, rien à publier.** Elle est connue dès la programmation
+     * et vit sur l'événement ; publier sans elle donnerait un devoir qu'aucune
+     * colonne de bulletin n'accueillerait.
+     */
+    if (!periode.matiereId) {
+      return NextResponse.json({ error: 'matiere_manquante', champs: ['matiereId'] }, { status: 409 });
     }
 
-    // Une matière inconnue est un refus, pas une panne : sans ce contrôle, la
-    // clé étrangère l'attrape et la route rend 503.
-    if (!(await matiereConnue(base, face.face.matiereId))) {
-      return NextResponse.json({ error: 'matiere_inconnue', champs: ['matiereId'] }, { status: 400 });
+    const sort = await base.transaction((tx) => publierLeDevoir(tx, { periodeId: id, parId: null }));
+
+    if (sort === 'ne') {
+      await tracer({
+        sujet: garde.adresse,
+        role: garde.session.roles[0] ?? 'inconnu',
+        genre: 'ecriture',
+        objet: 'periode',
+        objetId: id,
+        detail: `« ${periode.libelle} » publiée dans Devoirs (${periode.matiereId}, T${trimestre.rang})`
+      });
     }
 
-    const sort = await base.transaction((tx) =>
-      publierLeDevoir(tx, { periodeId: id, face: face.face, parId: null })
-    );
-
-    await tracer({
-      sujet: garde.adresse,
-      role: garde.session.roles[0] ?? 'inconnu',
-      genre: 'ecriture',
-      objet: 'periode',
-      objetId: id,
-      detail:
-        sort === 'ne'
-          ? `« ${periode.libelle} » publiée dans Devoirs (${face.face.matiereId}, T${trimestre.rang})`
-          : `« ${periode.libelle} » republiée dans Devoirs (${face.face.matiereId})`
-    });
-
-    return NextResponse.json({ publie: true, trimestre: trimestre.rang, ...face.face });
+    return NextResponse.json({ publie: true, trimestre: trimestre.rang, matiereId: periode.matiereId });
   } catch (error) {
     logger.error('SIS : le devoir n’a pas pu se publier', {
       error: error instanceof Error ? error.message : 'inconnu'
