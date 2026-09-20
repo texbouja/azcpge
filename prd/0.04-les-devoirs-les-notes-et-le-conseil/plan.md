@@ -536,6 +536,13 @@ justifiées**, qui en sont une colonne. C'est le chantier 0.03.1.
   définir à l'écran viendra plus tard, dans les Paramètres, à la charge de la
   direction. En attendant, l'entrée sur mesure d'un conseil suffit à tout ce
   que le catalogue ne couvre pas.
+- **Un tableur dans l'application.** Il rendrait la saisie plus souple, et la
+  licence n'est pas l'obstacle — plusieurs sont en MIT ou Apache. L'obstacle
+  est la **formule** : la règle 3 dit que rien de ce qui se calcule ne se
+  stocke, parce qu'harmoniser une copie déplace toute l'épreuve. Une colonne
+  de formules produirait justement des nombres qui ont l'air d'autorité et que
+  plus rien ne recalcule quand une copie est revue. Le tableur est le bon
+  outil **dehors** — c'est à cela que sert l'import.
 
 ## 6. Les lots
 
@@ -576,6 +583,16 @@ l'année et qu'une liste à plat n'en tient pas la moitié :
   classe, période, trimestre, correcteur — ce qui a un sens pour qui cherche.
   Découper d'office par trimestre suppose qu'on sait ce qu'on cherche ; le
   filtre laisse la question ouverte.
+
+**En option, à côté du déroulé : l'aller-retour tableur.** Un bouton exporte le
+modèle — une ligne par élève de l'épreuve, toutes classes visées — et un autre
+le réimporte rempli. La scolarité travaille alors dans l'outil où elle est
+déjà rapide, et l'application ne garde que le résultat.
+
+**L'appariement se fait sur un identifiant stable, jamais sur le nom.** Deux
+homonymes existent dans un centre, et retaper les noms ferait de l'affichage la
+source — la faute qu'on vient de réparer sur les matières. Un nom inconnu au
+retour est un **refus nommé**, pas une ligne ignorée en silence.
 
 **Lot 4 — le calcul.** L'harmonisation sur l'épreuve entière, les rangs, les
 moyennes par matière. Du calcul pur, éprouvé pour lui-même, qui n'écrit rien.

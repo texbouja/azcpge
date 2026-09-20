@@ -740,3 +740,13 @@ ne sert à rien. Elle le restera jusqu'au lot 3.
    en **règle 26**, rattachés au lot 3 qui fixe les champs de la grille.
 
    *Première rédaction au singulier, corrigée par Sadik dans la foulée.*
+
+**Chemin écarté — un tableur JS dans l'application (Sadik, 20 sept.).** La
+licence n'était pas l'obstacle : vérifié sur npm, `ag-grid-community` (MIT),
+`react-datasheet-grid` (MIT), `@glideapps/glide-data-grid` (MIT) et
+`@univerjs/core` (Apache-2.0) sont compatibles AGPL-3.0, qui est copyleft sur
+notre code et non sur ses dépendances permissives. Seuls Handsontable
+(licence propriétaire) et `jspreadsheet-ce` 5 (**aucune licence déclarée**)
+sont hors d'atteinte. L'obstacle est la **formule** : elle stockerait du
+calculé, ce que la règle 3 interdit. Retenu à la place : l'**import**, en
+option du lot 3. Le tableur reste le bon outil, mais dehors.
