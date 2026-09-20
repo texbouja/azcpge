@@ -41,7 +41,9 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
         libelle: periodes.libelle,
         jour: periodes.debutLe,
         bareme: devoirs.bareme,
-        coefficient: devoirs.coefficient
+        coefficient: devoirs.coefficient,
+        noteMin20: devoirs.noteMin20,
+        noteMax20: devoirs.noteMax20
       })
       .from(devoirs)
       .innerJoin(periodes, eq(periodes.id, devoirs.periodeId))
@@ -70,9 +72,13 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
 
     // Ce que le corps ne dit pas ne change pas : régler un coefficient ne doit
     // pas effacer un barème déjà saisi.
+    // Ce que le corps ne dit pas ne change pas : régler un coefficient ne doit
+    // pas effacer une fourchette déjà posée.
     const face = faceJugeeLisible({
       bareme: corps.bareme === undefined ? devoir.bareme : corps.bareme,
-      coefficient: corps.coefficient === undefined ? devoir.coefficient : corps.coefficient
+      coefficient: corps.coefficient === undefined ? devoir.coefficient : corps.coefficient,
+      noteMin20: corps.noteMin20 === undefined ? devoir.noteMin20 : corps.noteMin20,
+      noteMax20: corps.noteMax20 === undefined ? devoir.noteMax20 : corps.noteMax20
     });
 
     if (!face.ok) {

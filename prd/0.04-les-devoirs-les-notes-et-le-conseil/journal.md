@@ -904,3 +904,44 @@ natures différentes :
 
 *Non tranché, et non déduit.* Le second point découle d'une règle posée ; le
 premier attend une décision.
+
+## 20 sept. 2026 — le calcul (lot 4)
+
+**Inférence à confirmer — d'où vient la fourchette d'arrivée.** Sadik a dit
+que le barème se saisit « à côté de la note minimale et la note maximale
+sur 20 », et que la formule n'a besoin que des extrêmes **effectifs**. J'en
+tire : les extrêmes effectifs sont le **départ** (prélevés dans les notes), et
+ces deux bornes sont l'**arrivée**, saisies par le centre sur l'épreuve.
+L'harmonisation est alors une application affine croissante de l'une vers
+l'autre.
+
+Conséquence qui en découle et qu'il faut valider : le barème étant purement
+informatif, **l'harmonisation est le seul chemin d'une note brute vers une
+note sur 20**. Sans fourchette, une épreuve n'a pas de colonne de bulletin.
+
+*Le module ne dépend pas de cette lecture* — la cible y est un **argument**,
+pas une constante. Si l'intention était autre, seule la migration 0031 est à
+défaire.
+
+**Décision — deux refus plutôt qu'un nombre.** `epreuve_vide` (aucune copie
+composée) et `epreuve_sans_etendue` (toutes les copies à la même note). On ne
+redresse pas un point : lui choisir une valeur dans la fourchette inventerait
+un écart qui n'existe pas. L'étendue constatée revient **avec** le refus,
+puisque c'est elle qui l'explique.
+
+**Décision — les rangs se comptent sur les notes brutes.** L'harmonisation est
+croissante, donc elle ne change pas l'ordre ; passer par l'échelle
+n'apporterait rien et échouerait quand elle refuse. Vérifié en ligne : les
+rangs s'affichent avant même qu'une fourchette soit posée.
+
+**Décision — l'arrondi est à part (`pourAfficher`).** Arrondir avant de
+moyenner fait dériver le résultat. Une épreuve le pin, et elle a dû être
+reprise : mon premier cas (1/3 et 2/3) s'arrondissait symétriquement, donc les
+deux moyennes coïncidaient par hasard et ne prouvaient rien.
+
+**Recette en ligne** — quatre copies à 8, 11, 14, 20 sur un DS de MP ;
+étendue constatée 8–20, moyenne 13,25 ; fourchette 4–18 ; harmonisées 4 / 7,5
+/ 11 / 18, **identiques au calcul à la main**. Rangs 4/3/2/1. Les trois refus
+de fourchette (`incomplete`, `inversee`, `invalide`) vérifiés, puis
+`epreuve_sans_etendue` en portant les quatre copies à 12. Tout détruit :
+0 note, 0 fourchette.

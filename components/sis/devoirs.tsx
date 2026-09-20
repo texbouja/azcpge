@@ -31,6 +31,9 @@ interface Devoir {
   /** `null` tant que les notes ne sont pas saisies. */
   bareme: string | null;
   coefficient: string;
+  /** La fourchette d'arrivée de l'harmonisation, sur 20. */
+  noteMin20: string | null;
+  noteMax20: string | null;
   classes: string[];
   classeIds: string[];
   /** Le rang du trimestre, ou `null` quand le devoir tombe hors année. */
@@ -280,10 +283,19 @@ function Reglage({ devoir, onRegle }: { devoir: Devoir; onRegle: () => void }) {
   const t = useTranslations("sis");
   const [bareme, setBareme] = useState(devoir.bareme ?? "");
   const [coefficient, setCoefficient] = useState(devoir.coefficient);
+  const [min20, setMin20] = useState(devoir.noteMin20 ?? "");
+  const [max20, setMax20] = useState(devoir.noteMax20 ?? "");
   const [refuse, setRefuse] = useState(false);
 
-  const poser = async (champ: "bareme" | "coefficient", valeur: string) => {
-    if (valeur === (champ === "bareme" ? (devoir.bareme ?? "") : devoir.coefficient)) return;
+  const dejaLa: Record<string, string> = {
+    bareme: devoir.bareme ?? "",
+    coefficient: devoir.coefficient,
+    noteMin20: devoir.noteMin20 ?? "",
+    noteMax20: devoir.noteMax20 ?? "",
+  };
+
+  const poser = async (champ: keyof typeof dejaLa, valeur: string) => {
+    if (valeur === dejaLa[champ]) return;
 
     try {
       const r = await apiFetch(`/api/sis/devoirs/${devoir.id}`, {
@@ -324,6 +336,27 @@ function Reglage({ devoir, onRegle }: { devoir: Devoir; onRegle: () => void }) {
         onBlur={() => poser("coefficient", coefficient)}
         className={champ}
       />
+
+      {/* **La fourchette se règle où le barème se règle** : les deux se
+          décident quand les copies sont là, pas à la programmation. */}
+      <span className="text-xs text-muted-foreground">→</span>
+      <input
+        inputMode="decimal"
+        value={min20}
+        title={t("feuille_cible_aide")}
+        onChange={(e) => setMin20(e.target.value)}
+        onBlur={() => poser("noteMin20", min20)}
+        className={champ}
+      />
+      <span className="text-xs text-muted-foreground">–</span>
+      <input
+        inputMode="decimal"
+        value={max20}
+        title={t("feuille_cible_aide")}
+        onChange={(e) => setMax20(e.target.value)}
+        onBlur={() => poser("noteMax20", max20)}
+        className={champ}
+      />
     </span>
   );
 }
@@ -341,6 +374,10 @@ interface LigneDeNote {
   /** `null` tant que rien n'est saisi : il n'y a alors rien à contester. */
   noteId: string | null;
   contestee: boolean;
+  /** Recalculée à chaque lecture, jamais stockée (règle 3). */
+  sur20: number | null;
+  /** Un absent n'a pas de rang (règle 5). */
+  rang: number | null;
 }
 
 interface FeuilleChargee {
@@ -354,6 +391,10 @@ interface FeuilleChargee {
    * corrige des copies de MP2.
    */
   correcteurs: Array<{ personneId: string; qui: string }>;
+  /** L'étendue constatée — celle des copies, pas celle du barème. */
+  etendue: { min: number; max: number; moyenne: number; copies: number } | null;
+  cible: { min: number; max: number } | null;
+  refusDHarmonisation: string | null;
   peutSaisir: boolean;
   peutRectifier: boolean;
 }
@@ -441,11 +482,32 @@ function Feuille({ devoirId, onSaisi }: { devoirId: string; onSaisi: () => void 
 
   return (
     <div className="border-t border-border">
-      <div className="flex flex-wrap items-center gap-x-3 px-3 py-2 text-xs text-muted-foreground tabular-nums">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-xs text-muted-foreground tabular-nums">
         <span title={t("feuille_saisies_aide")}>
           {feuille.saisies} / {feuille.attendues}
         </span>
         {feuille.absents > 0 && <span title={t("feuille_absents_aide")}>{feuille.absents}</span>}
+
+        {/* **L'étendue constatée** — celle des copies, jamais celle du barème :
+            une épreuve sur 40 dont personne n'a dépassé 20 s'harmonise sur ce
+            que les copies disent. */}
+        {feuille.etendue && (
+          <span title={t("feuille_etendue_aide")}>
+            {feuille.etendue.min} – {feuille.etendue.max} · {feuille.etendue.moyenne}
+          </span>
+        )}
+
+        {feuille.cible && (
+          <span title={t("feuille_cible_aide")}>
+            → {feuille.cible.min} – {feuille.cible.max}
+          </span>
+        )}
+
+        {/* Le refus se nomme : l'écran doit pouvoir dire pourquoi la colonne
+            harmonisée est vide. */}
+        {feuille.refusDHarmonisation && (
+          <span className="text-destructive">{t(`erreur_${feuille.refusDHarmonisation}`)}</span>
+        )}
       </div>
 
       <ul>
@@ -463,6 +525,14 @@ function Feuille({ devoirId, onSaisi }: { devoirId: string; onSaisi: () => void 
               {i === 0 || feuille.lignes[i - 1].classe !== l.classe ? l.classe : ""}
             </span>
             <span className="flex-1 min-w-32">{l.eleve}</span>
+
+            {/* Calculées à chaque lecture, jamais stockées. */}
+            <span title={t("feuille_rang_aide")} className="w-8 text-xs tabular-nums text-muted-foreground">
+              {l.rang ?? ""}
+            </span>
+            <span title={t("feuille_sur20_aide")} className="w-12 text-xs tabular-nums text-end">
+              {l.sur20 ?? ""}
+            </span>
 
             {feuille.peutSaisir ? (
               <CaseDeNote ligne={l} correcteurs={feuille.correcteurs} onPose={poser} />

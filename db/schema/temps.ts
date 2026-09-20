@@ -239,6 +239,22 @@ export const devoirs = pgTable(
      * fois sauf avis contraire.
      */
     coefficient: numeric('coefficient', { precision: 6, scale: 2 }).notNull().default('1'),
+    /**
+     * **La fourchette d'arrivée de l'harmonisation, sur 20.**
+     *
+     * Les extrêmes **effectifs** se prélèvent dans les notes ; celle-ci est
+     * une décision du centre sur cette épreuve. Elle se saisit avec les notes,
+     * à côté du barème : ni l'une ni l'autre n'est connue à la programmation.
+     *
+     * Vide tant qu'on n'a pas décidé — un `0`/`20` posé d'office dirait que le
+     * centre a choisi de porter le plus faible à zéro, ce qui est un choix.
+     *
+     * **Sans elle, pas de note sur 20** : le barème est informatif et ne
+     * divise rien, donc c'est l'harmonisation seule qui fait d'une note brute
+     * une note de bulletin.
+     */
+    noteMin20: numeric('note_min_20', { precision: 4, scale: 2 }),
+    noteMax20: numeric('note_max_20', { precision: 4, scale: 2 }),
     creeLe: instant('cree_le')
       .notNull()
       .default(sql`now()`),

@@ -40,6 +40,7 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { etendueSurLesNotes, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { liensDeLEcran } from '@/lib/sis/liens';
 import { classesDeLaPeriode, correcteursPossibles } from '@/lib/sis/devoir-en-base';
+import { etendue, harmoniser, pourAfficher, rangs, type Copie } from '@/lib/sis/calcul';
 import { nomAffiche } from '@/lib/sis/noms';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
@@ -57,7 +58,9 @@ async function lEpreuve(base: ReturnType<typeof baseSis>, id: string) {
       matiereCourt: matieres.nomCourt,
       matiereId: periodes.matiereId,
       bareme: devoirs.bareme,
-      coefficient: devoirs.coefficient
+      coefficient: devoirs.coefficient,
+      noteMin20: devoirs.noteMin20,
+      noteMax20: devoirs.noteMax20
     })
     .from(devoirs)
     .innerJoin(periodes, eq(periodes.id, devoirs.periodeId))
@@ -171,6 +174,32 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
       ).map((r) => r.noteId)
     );
 
+    /**
+     * **Le calcul se montre, il ne se stocke pas** (règle 3).
+     *
+     * L'harmonisation dépend des extrêmes de l'épreuve : corriger une copie
+     * déplace toute la classe. Un nombre écrit en base resterait celui
+     * d'avant, et personne ne saurait dire lequel des deux est vrai. Il se
+     * recalcule donc à chaque lecture — c'est ce qui le rend toujours juste.
+     */
+    const copies: Copie[] = eleves.map((e) => {
+      const n = posees.get(e.personneId);
+      return {
+        personneId: e.personneId,
+        valeur: n && n.valeur !== null ? Number(n.valeur) : null,
+        absent: n?.absent ?? false
+      };
+    });
+
+    const cible =
+      epreuve.noteMin20 !== null && epreuve.noteMax20 !== null
+        ? { min: Number(epreuve.noteMin20), max: Number(epreuve.noteMax20) }
+        : null;
+
+    const calcul = cible ? harmoniser(copies, cible) : null;
+    const places = rangs(copies);
+    const constatee = etendue(copies);
+
     const lignes = eleves.map((e) => {
       const note = posees.get(e.personneId);
 
@@ -185,7 +214,14 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
         correcteurId: note?.correcteurId ?? null,
         /** `null` tant que rien n'est saisi : il n'y a alors rien à contester. */
         noteId: note?.id ?? null,
-        contestee: note ? contestees.has(note.id) : false
+        contestee: note ? contestees.has(note.id) : false,
+        /** Recalculée à chaque lecture, jamais stockée. */
+        sur20:
+          calcul?.ok && calcul.notes.has(e.personneId)
+            ? pourAfficher(calcul.notes.get(e.personneId)!)
+            : null,
+        /** Un absent n'a pas de rang (règle 5). */
+        rang: places.get(e.personneId) ?? null
       };
     });
 
@@ -208,6 +244,24 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
         personneId: c.personneId,
         qui: nomAffiche(c.prenom, c.nom)
       })),
+      /**
+       * **L'étendue constatée, et ce que l'harmonisation en fait.**
+       *
+       * Elle se montre même quand l'harmonisation refuse : c'est elle qui
+       * explique le refus — une épreuve dont toutes les copies portent la
+       * même note n'a rien à redresser.
+       */
+      etendue: constatee
+        ? {
+            min: pourAfficher(constatee.min),
+            max: pourAfficher(constatee.max),
+            moyenne: pourAfficher(constatee.moyenne),
+            copies: constatee.copies
+          }
+        : null,
+      cible,
+      /** Nommé plutôt que tu : l'écran doit pouvoir dire pourquoi rien ne s'affiche. */
+      refusDHarmonisation: calcul && !calcul.ok ? calcul.refus : null,
       peutSaisir: garde.peut('notes', 'saisir'),
       peutRectifier: garde.peut('notes', 'rectifier')
     });

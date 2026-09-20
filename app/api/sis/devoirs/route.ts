@@ -83,7 +83,9 @@ export async function GET(request: NextRequest) {
         matiereCourt: matieres.nomCourt,
         matiereId: periodes.matiereId,
         bareme: devoirs.bareme,
-        coefficient: devoirs.coefficient
+        coefficient: devoirs.coefficient,
+        noteMin20: devoirs.noteMin20,
+        noteMax20: devoirs.noteMax20
       })
       .from(devoirs)
       .innerJoin(periodes, eq(periodes.id, devoirs.periodeId))

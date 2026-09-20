@@ -87,7 +87,12 @@ export async function jugerLeDevoir(
 ): Promise<void> {
   await tx
     .update(devoirs)
-    .set({ bareme: face.bareme, coefficient: face.coefficient })
+    .set({
+      bareme: face.bareme,
+      coefficient: face.coefficient,
+      noteMin20: face.noteMin20,
+      noteMax20: face.noteMax20
+    })
     .where(eq(devoirs.id, devoirId));
 }
 

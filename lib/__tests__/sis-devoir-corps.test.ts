@@ -6,8 +6,11 @@ import { faceJugeeLisible } from '@/lib/sis/devoir-corps';
 // connue dès la programmation.
 
 describe('le poids a un défaut, le barème attend', () => {
-  it('rien de dit : le devoir pèse une fois, son barème n’est pas encore su', () => {
-    expect(faceJugeeLisible({})).toEqual({ ok: true, face: { bareme: null, coefficient: '1' } });
+  it('rien de dit : le devoir pèse une fois, et rien d’autre n’est encore su', () => {
+    expect(faceJugeeLisible({})).toEqual({
+      ok: true,
+      face: { bareme: null, coefficient: '1', noteMin20: null, noteMax20: null }
+    });
   });
 
   // `null` dit « pas encore su ». Un 20 posé d'office dirait « su, et c'est 20 ».
@@ -49,6 +52,62 @@ describe('ce qui est donné doit être un nombre positif', () => {
     expect(faceJugeeLisible({ bareme: 40, coefficient: 3 })).toMatchObject({
       ok: true,
       face: { bareme: '40', coefficient: '3' }
+    });
+  });
+});
+
+describe('la fourchette d’arrivée de l’harmonisation', () => {
+  it('les deux bornes se gardent telles quelles', () => {
+    expect(faceJugeeLisible({ noteMin20: '4', noteMax20: '18' })).toMatchObject({
+      ok: true,
+      face: { noteMin20: '4', noteMax20: '18' }
+    });
+  });
+
+  // Une fourchette à moitié posée ne définit pas d'échelle, et l'accepter
+  // laisserait l'harmonisation échouer sans qu'on sache pourquoi.
+  it('une seule borne se refuse', () => {
+    expect(faceJugeeLisible({ noteMin20: '4' })).toMatchObject({
+      ok: false,
+      erreur: 'fourchette_incomplete'
+    });
+    expect(faceJugeeLisible({ noteMax20: '18' })).toMatchObject({
+      ok: false,
+      erreur: 'fourchette_incomplete'
+    });
+  });
+
+  it('une borne hors de 0–20 se refuse', () => {
+    expect(faceJugeeLisible({ noteMin20: '4', noteMax20: '25' })).toMatchObject({
+      ok: false,
+      erreur: 'fourchette_invalide'
+    });
+  });
+
+  // Inversée ou plate, elle renverrait tout le monde à la même note.
+  it('inversée ou plate, elle se refuse', () => {
+    expect(faceJugeeLisible({ noteMin20: '18', noteMax20: '4' })).toMatchObject({
+      ok: false,
+      erreur: 'fourchette_inversee'
+    });
+    expect(faceJugeeLisible({ noteMin20: '10', noteMax20: '10' })).toMatchObject({
+      ok: false,
+      erreur: 'fourchette_inversee'
+    });
+  });
+
+  it('la virgule s’y accepte aussi', () => {
+    expect(faceJugeeLisible({ noteMin20: '3,5', noteMax20: '17,5' })).toMatchObject({
+      ok: true,
+      face: { noteMin20: '3.5', noteMax20: '17.5' }
+    });
+  });
+
+  // Les deux vides sont un état, pas une faute : le centre n'a pas décidé.
+  it('les deux vides passent, et disent « pas encore décidé »', () => {
+    expect(faceJugeeLisible({ noteMin20: '', noteMax20: '' })).toMatchObject({
+      ok: true,
+      face: { noteMin20: null, noteMax20: null }
     });
   });
 });

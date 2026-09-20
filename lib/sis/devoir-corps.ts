@@ -18,6 +18,12 @@ export interface FaceJugee {
   /** `null` tant que les notes ne sont pas saisies. */
   bareme: string | null;
   coefficient: string;
+  /**
+   * La fourchette d'arrivée de l'harmonisation, sur 20. Les deux bornes vont
+   * ensemble : une seule ne définit pas d'échelle.
+   */
+  noteMin20: string | null;
+  noteMax20: string | null;
 }
 
 export type Lecture =
@@ -42,6 +48,18 @@ function nombrePositif(v: unknown): string | null {
 
 const absent = (v: unknown) => v === undefined || v === null || v === '';
 
+/** Un nombre entre 0 et 20 — la fourchette d'arrivée y vit, et nulle part ailleurs. */
+function surVingt(v: unknown): string | null {
+  if (typeof v === 'number') return Number.isFinite(v) && v >= 0 && v <= 20 ? String(v) : null;
+  if (typeof v !== 'string') return null;
+
+  const propre = v.trim().replace(',', '.');
+  if (!/^\d+(\.\d{1,2})?$/.test(propre)) return null;
+
+  const n = Number(propre);
+  return n >= 0 && n <= 20 ? propre : null;
+}
+
 export function faceJugeeLisible(corps: Record<string, unknown>): Lecture {
   // Absent, il le reste : `null` dit « pas encore su », là où un 20 posé
   // d'office dirait « su, et c'est 20 ».
@@ -54,5 +72,32 @@ export function faceJugeeLisible(corps: Record<string, unknown>): Lecture {
   const coefficient = absent(corps.coefficient) ? '1' : nombrePositif(corps.coefficient);
   if (!coefficient) return { ok: false, erreur: 'coefficient_invalide', champs: ['coefficient'] };
 
-  return { ok: true, face: { bareme, coefficient } };
+  /**
+   * **Les deux bornes vont ensemble.** Une fourchette à moitié posée ne
+   * définit pas d'échelle, et l'accepter laisserait une épreuve dans un état
+   * où l'harmonisation échouerait sans qu'on sache pourquoi.
+   */
+  const videMin = absent(corps.noteMin20);
+  const videMax = absent(corps.noteMax20);
+
+  if (videMin !== videMax) {
+    return { ok: false, erreur: 'fourchette_incomplete', champs: ['noteMin20', 'noteMax20'] };
+  }
+
+  if (videMin) return { ok: true, face: { bareme, coefficient, noteMin20: null, noteMax20: null } };
+
+  const noteMin20 = surVingt(corps.noteMin20);
+  const noteMax20 = surVingt(corps.noteMax20);
+
+  if (noteMin20 === null || noteMax20 === null) {
+    return { ok: false, erreur: 'fourchette_invalide', champs: ['noteMin20', 'noteMax20'] };
+  }
+
+  // Inversée ou plate, elle ne porte rien : le refus vaut mieux qu'une échelle
+  // qui renverrait tout le monde à la même note.
+  if (Number(noteMin20) >= Number(noteMax20)) {
+    return { ok: false, erreur: 'fourchette_inversee', champs: ['noteMin20', 'noteMax20'] };
+  }
+
+  return { ok: true, face: { bareme, coefficient, noteMin20, noteMax20 } };
 }
