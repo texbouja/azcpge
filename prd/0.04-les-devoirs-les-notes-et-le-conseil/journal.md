@@ -111,3 +111,30 @@ C'est le cas exact de `seances_origine` au 0.03 — une séance dont l'appel
 l'interdisait n'est apparue qu'à l'usage.
 
 **Renumérotation** : les règles passent de douze à treize.
+
+**Contradiction (Sadik, 20 sept.) — « le sort d'une entrée devoir quand
+l'événement d'agenda est édité ou supprimé n'est pas clair dans le plan ».**
+Juste : le plan écrivait « il cesse de le suivre aveuglément », ce qui nomme
+le problème sans le trancher. Matrice posée au § 8.
+
+**Règle retenue : ce qui est noté ne se déprogramme plus.** Sans note, le
+devoir suit l'agenda en tout ; avec notes — classe retirée, nature changée,
+événement supprimé — **refus nommé, avec le nombre de notes en jeu**.
+
+**Chemin écarté — détacher, comme 0.03 le fait des séances.** Un devoir sans
+événement n'a plus de date, donc plus de trimestre, donc plus de bulletin où
+aller. Le détachement laisserait un objet à moitié. Repli possible si le refus
+gêne à l'usage.
+
+**Deux cas restent permis, et ils demandent un avertissement, pas un refus :**
+
+- *classe ajoutée* — l'épreuve grandit, donc les extrêmes bougent, donc **les
+  notes sur 20 de tous les élèves changent** (règle 4). Comportement voulu ;
+  l'écran doit le dire avant.
+- *DS déplacé* — peut le faire changer de trimestre (règle 7), donc de
+  bulletin. Licite, **sauf si le conseil du trimestre quitté est clos** :
+  refus, au titre de la règle 10.
+
+**Les refus vivent en base, pas seulement à l'écran** — leçon de 0.03 :
+`seances_origine` n'a montré son défaut qu'à l'usage, sur une règle dont
+l'appel avait déjà été fait.

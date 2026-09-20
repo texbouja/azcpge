@@ -286,11 +286,51 @@ pas abandonner des lignes en base.
 D'où les deux temps, qui sont la règle 11 : l'entrée du devoir naît avec
 l'événement d'agenda ; les notes naissent quand la scolarité déroule la liste.
 
-**Conséquence à ne pas manquer au lot 1.** Tant qu'aucune note n'existe, le
-devoir suit l'agenda sans réserve. **Dès la première note saisie, il cesse de
-le suivre aveuglément** — le chantier 0.03 a déjà rencontré exactement ce
-cas : une séance dont l'appel avait été fait devait survivre au retrait de sa
-règle, et la contrainte qui l'interdisait n'a été découverte qu'à l'usage.
+### Ce qu'il advient du devoir quand l'agenda change
+
+Tant qu'aucune note n'existe, le devoir suit l'agenda sans réserve : c'est tout
+l'intérêt de ne rien écrire d'avance. **Dès la première note, la règle
+s'inverse** :
+
+> **Ce qui est noté ne se déprogramme plus.**
+
+| Ce qui arrive dans l'agenda | Devoir sans note | Devoir avec notes |
+| --- | --- | --- |
+| le DS est **déplacé** | il suit | il suit — *voir le trimestre, ci-dessous* |
+| une classe est **ajoutée** | elle entre | elle entre, **et les notes sur 20 de tout le monde bougent** |
+| une classe est **retirée** | elle sort | **refus**, en disant combien de notes elle porte |
+| l'événement **change de nature** | l'entrée disparaît | **refus** |
+| l'événement est **supprimé** | l'entrée disparaît | **refus** |
+
+Trois de ces cases demandent un mot.
+
+**Refuser plutôt que détacher.** Le chantier 0.03 avait choisi l'inverse pour
+les séances : retirer une règle *détache* celles dont l'appel avait été fait,
+au lieu de les détruire. Ici le détachement ne vaut rien — un devoir sans
+événement n'a plus de date, donc plus de trimestre, donc plus de bulletin où
+aller. On refuse, on dit **combien de notes** sont en jeu, et la scolarité
+décide. Un refus ne coûte rien ; une donnée orpheline coûte un trimestre.
+
+Le cas, du reste, ne se présente que par erreur : on ne déprogramme pas un DS
+dont les copies sont corrigées, puisqu'il a eu lieu.
+
+**Ajouter une classe déplace les notes de tout le monde.** Ce n'est pas un
+défaut, c'est la règle 4 qui s'exerce : l'harmonisation prend les extrêmes de
+l'épreuve entière, et l'épreuve vient de grandir. Les notes sur 20 se
+recalculent — elles ne sont stockées nulle part, précisément pour cela.
+L'écran doit **le dire avant**, parce que personne ne s'attend à ce qu'ajouter
+une classe change la note d'un élève d'une autre.
+
+**Déplacer un DS peut le faire changer de trimestre**, puisque le trimestre se
+déduit de sa date (règle 7). Il quitte alors un bulletin et entre dans un
+autre. C'est licite tant que rien n'est clos ; **si le conseil du trimestre
+qu'il quitte est déjà tenu, c'est un refus** — un bulletin arrêté ne se
+recompose pas dans le dos de ceux qui l'ont signé (règle 10).
+
+**Et la base tient ces refus, pas seulement l'écran.** Un bouton masqué
+n'empêche pas une route, et c'est la leçon que 0.03 a payée : la contrainte
+qui interdisait de détacher une séance n'est apparue qu'à l'usage, un soir,
+sur une règle dont l'appel avait déjà été fait.
 
 ## 9. Ce qui reste à trancher
 
