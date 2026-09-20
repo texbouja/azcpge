@@ -922,6 +922,7 @@
       "contacts": "Contacts",
       "protocol_handlers": "Applications par défaut",
       "sidebar_apps": "Apps de la barre latérale",
+      "sis": "SIS — le centre",
       "notifications": "Notifications",
       "layout": "Mise en page",
       "reading": "Lecture",
@@ -1898,6 +1899,22 @@
       "managed_description": "Ces applications sont configurées pour tout le monde et ne peuvent pas être modifiées.",
       "manage_title": "Apps personnalisées",
       "manage_description": "Ajouter, modifier ou supprimer des apps personnalisées de la barre latérale"
+    },
+    "sis": {
+      "absences_title": "Absences",
+      "absences_description": "Sous quel délai une absence peut encore être justifiée.",
+      "delai_label": "Délai de justification (heures)",
+      "delai_aide": "Le règlement du centre dit quarante-huit heures. Le délai court à partir de la fin de la séance manquée ; passé ce terme, l’absence est comptée comme non justifiée et quitte la pile des justifications. L’allonger y fait revenir des absences qui en étaient sorties.",
+      "fuseau_title": "Fuseau du centre",
+      "fuseau_description": "Les heures de séance se disent à l’heure du couloir ; le fuseau dit à quel instant elles correspondent. Il se pose à l’ouverture du centre — le changer déplacerait toutes les heures déjà posées.",
+      "enregistrer": "Enregistrer",
+      "enregistre": "Enregistré.",
+      "erreur_delai_invalide": "Le délai doit être un nombre d’heures entre 1 et 8760.",
+      "erreur_fuseau_invalide": "Ce fuseau n’existe pas.",
+      "erreur_configuration_incomplete": "La configuration du centre est incomplète : une valeur manque et rien ne la remplace.",
+      "erreur_rien_a_poser": "Rien n’a changé.",
+      "erreur_base_injoignable": "La base SIS est injoignable.",
+      "erreur_indisponible": "L’enregistrement n’a pas pu se faire. Rien n’a été écrit."
     },
     "contacts": {
       "title": "Contacts",

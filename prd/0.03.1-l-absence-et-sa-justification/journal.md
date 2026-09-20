@@ -27,3 +27,29 @@ aujourd'hui pour `admin`, `superStaff`, `tutor` ; le `staff` n'a que
 saisie (date du justificatif) ou constatée (date de la saisie) ? Et un
 professeur peut-il faire l'appel d'une séance qu'il ne donne pas, dans une de
 ses classes ?
+
+**Réponses (Sadik, 20 sept.)** : la date de justification est celle **du
+justificatif**, saisie — une colonne à ajouter, distincte de la trace
+`justifiee_le`. Et l'appel **suit l'affectation** : un professeur n'appelle
+que ses propres heures ; un remplacement doit être déclaré sur la séance.
+
+**Constat (lot 1) — le Maroc a basculé le jour même.** Les données ICU
+posent le passage de +1 à +0 au **20 sept. 2026, 01 h UTC**. La machine
+d'exécution est à `Europe/Berlin`. Les deux côtés de la bascule sont donc
+éprouvés par des instants absolus : une seule ligne empruntant le fuseau de
+la machine décale les attentes d'une ou deux heures.
+
+**Décision — la configuration refuse d'inventer.** `lireLaConfiguration`
+lève `ConfigurationIncomplete` en nommant la clé plutôt que de se rabattre
+sur `48` ou `Africa/Casablanca`. Un défaut écrit dans le code remettrait
+exactement ce qu'on vient d'en sortir, et le manque ne se verrait qu'au
+moment où il compte.
+
+**Décision — le fuseau se montre, il ne se règle pas.** Le changer
+déplacerait tous les instants déjà calculés : c'est une bascule (étape
+nommée, sauvegarde), pas une préférence d'écran.
+
+**Constat — l'onglet des Paramètres touche le fork amont.** Ajouter `sis`
+demande cinq points dans `settings-app.tsx` et `lib/settings-search.ts` : le
+type, les chemins de recherche, les mots-clés, l'icône, la liste d'onglets et
+le rendu. Repéré pour les prochains onglets maison.

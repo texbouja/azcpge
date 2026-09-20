@@ -925,6 +925,7 @@
       "encryption": "Encryption",
       "protocol_handlers": "Default apps",
       "sidebar_apps": "Sidebar Apps",
+      "sis": "SIS — the centre",
       "notifications": "Notifications",
       "layout": "Layout",
       "reading": "Reading",
@@ -1905,6 +1906,22 @@
       "managed_description": "These apps are set up for everyone and cannot be changed.",
       "manage_title": "Custom Apps",
       "manage_description": "Add, edit, or remove custom apps from your sidebar"
+    },
+    "sis": {
+      "absences_title": "Absences",
+      "absences_description": "How long an absence can still be justified.",
+      "delai_label": "Justification window (hours)",
+      "delai_aide": "The centre’s rules say forty-eight hours. The window runs from the end of the missed session; past that point the absence counts as unjustified and leaves the justification list. Extending it brings back absences that had left.",
+      "fuseau_title": "Centre time zone",
+      "fuseau_description": "Session times are stated as the corridor clock reads them; the time zone says which instant they correspond to. It is set when the centre opens — changing it would move every time already recorded.",
+      "enregistrer": "Save",
+      "enregistre": "Saved.",
+      "erreur_delai_invalide": "The window must be a whole number of hours between 1 and 8760.",
+      "erreur_fuseau_invalide": "No such time zone.",
+      "erreur_configuration_incomplete": "The centre’s configuration is incomplete: a value is missing and nothing stands in for it.",
+      "erreur_rien_a_poser": "Nothing changed.",
+      "erreur_base_injoignable": "The SIS database is unreachable.",
+      "erreur_indisponible": "Saving failed. Nothing was written."
     },
     "contacts": {
       "title": "Contacts",

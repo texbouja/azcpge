@@ -1,0 +1,97 @@
+import { inArray } from 'drizzle-orm';
+import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import type * as schema from '@/db/schema';
+import { parametres } from '@/db/schema';
+
+/**
+ * **La configuration du centre — ce que le règlement décide, et que le code
+ * ne devine pas.**
+ *
+ * Deux valeurs pour l'instant, et elles ont la même nature : ce sont des
+ * règles de *ce* centre, pas des constantes du logiciel.
+ *
+ * - `fuseau` — où se trouve le centre. La règle du projet est stricte :
+ *   aucun code ne porte de fuseau et aucun n'en emprunte. Il vient d'ici, et
+ *   les fonctions d'horloge le prennent en argument.
+ * - `delaiJustificationHeures` — sous combien de temps une absence peut
+ *   encore se justifier. Le règlement dit quarante-huit heures ; il pourrait
+ *   dire autre chose l'an prochain.
+ *
+ * **Rien ne se remplace par une valeur par défaut.** Écrire `?? 48` ou
+ * `?? 'Africa/Casablanca'` remettrait dans le code exactement ce qu'on vient
+ * d'en sortir, et le manque passerait inaperçu jusqu'au jour où il compterait.
+ * Une configuration incomplète se dit.
+ */
+type Base = PostgresJsDatabase<typeof schema>;
+
+export const CLE_FUSEAU = 'fuseau';
+export const CLE_DELAI = 'delai_justification_heures';
+
+export class ConfigurationIncomplete extends Error {
+  constructor(
+    message: string,
+    /** La clé qui manque ou qui ne se lit pas. */
+    readonly cle: string
+  ) {
+    super(message);
+    this.name = 'ConfigurationIncomplete';
+  }
+}
+
+export interface ConfigurationDuCentre {
+  fuseau: string;
+  delaiJustificationHeures: number;
+}
+
+/**
+ * Un délai lisible, ou rien.
+ *
+ * Bornes : au moins une heure — un délai nul rendrait toute absence
+ * injustifiable dès sa saisie —, au plus un an. La borne haute n'est pas une
+ * méfiance de saisie, c'est ce qui distingue « on allonge le délai » de « on
+ * supprime la règle », qui n'est pas la même décision.
+ */
+export function delaiLisible(valeur: unknown): number | null {
+  const n = typeof valeur === 'number' ? valeur : Number(String(valeur ?? '').trim());
+
+  if (!Number.isInteger(n) || n < 1 || n > 8760) return null;
+
+  return n;
+}
+
+/** Un nom de fuseau que l'environnement sait résoudre, ou rien. */
+export function fuseauLisible(valeur: unknown): string | null {
+  const nom = String(valeur ?? '').trim();
+
+  if (!nom) return null;
+
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: nom });
+    return nom;
+  } catch {
+    // Un fuseau inventé ferait des instants faux sans jamais lever : mieux
+    // vaut refuser la saisie que découvrir le décalage six mois plus tard.
+    return null;
+  }
+}
+
+export async function lireLaConfiguration(base: Base): Promise<ConfigurationDuCentre> {
+  const lignes = await base
+    .select({ cle: parametres.cle, valeur: parametres.valeur })
+    .from(parametres)
+    .where(inArray(parametres.cle, [CLE_FUSEAU, CLE_DELAI]));
+
+  const par = new Map(lignes.map((l) => [l.cle, l.valeur]));
+
+  const fuseau = fuseauLisible(par.get(CLE_FUSEAU));
+  if (!fuseau) {
+    throw new ConfigurationIncomplete('Le fuseau du centre n’est pas déclaré.', CLE_FUSEAU);
+  }
+
+  const delai = delaiLisible(par.get(CLE_DELAI));
+  if (!delai) {
+    throw new ConfigurationIncomplete('Le délai de justification n’est pas déclaré.', CLE_DELAI);
+  }
+
+  return { fuseau, delaiJustificationHeures: delai };
+}

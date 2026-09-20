@@ -5,37 +5,38 @@ import { useRouter } from '@/i18n/navigation';
 import { useTranslations, useMessages } from 'next-intl';
 import {
   ArrowLeft,
-  ChevronRight,
-  LogOut,
-  Settings as SettingsIcon,
-  Palette,
-  Search,
-  User,
-  Shield,
-  UserPen,
-  PalmtreeIcon,
-  Calendar,
-  Filter,
-  FileText,
-  FolderOpen,
-  Tags,
-  HardDrive,
-  BookUser,
-  PanelLeftClose,
   Bell,
-  Puzzle,
+  BookOpen,
+  BookUser,
+  Bug,
+  Calendar,
+  ChevronRight,
+  Download,
+  EyeOff,
+  FileText,
+  Filter,
+  FolderOpen,
+  GraduationCap,
+  HardDrive,
+  Info,
+  Languages,
   LayoutGrid,
   Link as LinkIcon,
-  BookOpen,
+  LogOut,
+  Palette,
+  PalmtreeIcon,
+  PanelLeftClose,
   PenLine,
-  EyeOff,
-  Languages,
-  Info,
-  Bug,
+  Puzzle,
+  Search,
+  Settings as SettingsIcon,
+  Shield,
   SwatchBook,
-  Download,
-  X,
+  Tags,
   type LucideIcon,
+  User,
+  UserPen,
+  X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -62,6 +63,7 @@ import { AccountSecuritySettings } from '@/components/settings/account-security-
 import { FilesSettingsComponent } from '@/components/settings/files-settings';
 import { DownloadsSettings } from '@/components/settings/downloads-settings';
 import { ContactsSettings } from '@/components/settings/contacts-settings';
+import { SisSettings } from '@/components/settings/sis-settings';
 import { SidebarAppsSettings } from '@/components/settings/sidebar-apps-settings';
 import { NotificationSettings } from '@/components/settings/notification-settings';
 import { ThemesSettings } from '@/components/settings/themes-settings';
@@ -140,6 +142,7 @@ const tabIcons: Record<Tab, LucideIcon> = {
   files: HardDrive,
   protocol_handlers: LinkIcon,
   sidebar_apps: PanelLeftClose,
+  sis: GraduationCap,
   about_data: Info,
   themes: SwatchBook,
   plugins: Puzzle,
@@ -559,6 +562,11 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
     ...(isFeatureEnabled('contactsEnabled') ? [{ id: 'contacts' as Tab, label: t('tabs.contacts'), icon: tabIcons.contacts, group: 'apps' as TabGroup }] : []),
     ...(supportsFiles && isFeatureEnabled('filesEnabled') ? [{ id: 'files' as Tab, label: t('tabs.files'), icon: tabIcons.files, group: 'apps' as TabGroup }] : []),
     ...(isFeatureEnabled('sidebarAppsEnabled') ? [{ id: 'sidebar_apps' as Tab, label: t('tabs.sidebar_apps'), icon: tabIcons.sidebar_apps, group: 'apps' as TabGroup }] : []),
+    // Le SIS est un module du socle au même titre que le calendrier ou les
+    // contacts : ses réglages se rangent avec les leurs. Ce qui s'y règle
+    // n'est pas une préférence de compte mais une règle du centre — le garde
+    // de la route décide qui peut l'écrire, l'onglet se montre à tous.
+    ...(isFeatureEnabled('sisEnabled') ? [{ id: 'sis' as Tab, label: t('tabs.sis'), icon: tabIcons.sis, group: 'apps' as TabGroup }] : []),
     // Plugin-contributed settings pages: one entry per active plugin that
     // offers a `settings-section` slot (e.g. S/MIME key & certificate manager).
     ...pluginSettingsOffers.map((offer): TabDef => ({
@@ -690,6 +698,7 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
           ? <AddressBookManagementSettings />
           : <><ContactsSettings /><div className="mt-8"><AddressBookManagementSettings /></div></>
       )}
+      {effectiveActiveTab === 'sis' && <SisSettings />}
       {effectiveActiveTab === 'files' && <FilesSettingsComponent />}
       {effectiveActiveTab === 'protocol_handlers' && <ProtocolHandlerSettings supportsCalendar={supportsCalendar} />}
       {effectiveActiveTab === 'sidebar_apps' && <SidebarAppsSettings />}

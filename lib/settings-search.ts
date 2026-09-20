@@ -24,6 +24,7 @@ export type SettingsSearchTab =
   | 'files'
   | 'protocol_handlers'
   | 'sidebar_apps'
+  | 'sis'
   | 'about_data'
   | 'themes'
   | 'plugins'
@@ -127,6 +128,7 @@ export const tabSearchPaths: Record<Tab, string[]> = {
   files: ['settings.files'],
   protocol_handlers: ['protocol_handlers'],
   sidebar_apps: ['settings.sidebar_apps', 'sidebar_apps'],
+  sis: ['settings.sis'],
   about_data: ['settings.advanced'],
   themes: [],
   plugins: [],
@@ -157,6 +159,7 @@ export const tabKeywords: Record<Tab, string> = {
   files: 'attachments cloud drive storage upload',
   protocol_handlers: 'mailto webcal links default app protocol handler',
   sidebar_apps: 'apps webview iframe',
+  sis: 'absence justification delay school centre scolarite retard appel',
   about_data: 'export import storage quota privacy backup',
   themes: 'custom theme css skin appearance',
   plugins: 'extensions addons',
