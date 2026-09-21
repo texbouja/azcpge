@@ -15,6 +15,12 @@
  * **Quatre conformités, et chacune se nomme** : la nature, la matière, au
  * moins une classe, et une date dans l'année scolaire. Aucune ne se devine et
  * aucune ne se tait.
+ *
+ * **Publier pose aussi les séances** (règle 32). L'agenda portait deux
+ * boutons, et rien n'obligeait à presser les deux : 38 devoirs sur 40 se sont
+ * retrouvés sans aucune séance. Or un devoir sans séance ne se surveille
+ * pas — pas de séance, pas d'appel, pas d'absence, et l'élève qui ne compose
+ * pas n'existe nulle part.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { asc, eq } from 'drizzle-orm';
@@ -29,6 +35,7 @@ import {
   publierLeDevoir,
   retirerLeDevoir
 } from '@/lib/sis/devoir-en-base';
+import { poserLesSeances, retirerLesSeances } from '@/lib/sis/seances-de-la-periode';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
 
@@ -129,7 +136,25 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
       return NextResponse.json({ error: 'matiere_manquante', champs: ['matiereId'] }, { status: 409 });
     }
 
-    const sort = await base.transaction((tx) => publierLeDevoir(tx, { periodeId: id, parId: null }));
+    /**
+     * **Un seul geste, une seule transaction.** Publier sans poser, ou poser
+     * sans publier, laisserait un devoir à moitié né — et c'est exactement
+     * l'état qu'on vient corriger.
+     *
+     * Les séances se reposent à chaque publication : une date déplacée dans
+     * l'agenda doit déplacer les séances avec elle. Celles qui ont servi —
+     * appel fait — survivent, détachées (`retirerLesSeances`).
+     */
+    let posees = 0;
+
+    const sort = await base.transaction(async (tx) => {
+      const etat = await publierLeDevoir(tx, { periodeId: id, parId: null });
+
+      await retirerLesSeances(tx, id);
+      posees = await poserLesSeances(tx, periode, periode.matiereId);
+
+      return etat;
+    });
 
     if (sort === 'ne') {
       await tracer({
@@ -138,11 +163,17 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
         genre: 'ecriture',
         objet: 'periode',
         objetId: id,
-        detail: `« ${periode.libelle} » publiée dans Devoirs (${periode.matiereId}, T${trimestre.rang})`
+        detail: `« ${periode.libelle} » publiée dans Devoirs (${periode.matiereId}, T${trimestre.rang}), ${posees} séance(s) posée(s)`
       });
     }
 
-    return NextResponse.json({ publie: true, trimestre: trimestre.rang, matiereId: periode.matiereId });
+    return NextResponse.json({
+      publie: true,
+      trimestre: trimestre.rang,
+      matiereId: periode.matiereId,
+      /** Ce que la publication a posé à l'emploi du temps — sans quoi pas d'appel. */
+      seances: posees
+    });
   } catch (error) {
     logger.error('SIS : le devoir n’a pas pu se publier', {
       error: error instanceof Error ? error.message : 'inconnu'

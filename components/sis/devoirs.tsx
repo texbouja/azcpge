@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, ChevronRight, Loader2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Loader2, UserRoundCheck } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
+import { ModaleAppel } from "@/components/sis/modale-appel";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +36,10 @@ interface Devoir {
   noteMin20: string | null;
   noteMax20: string | null;
   classes: string[];
+  /** Les séances à appeler — une par classe (règle 33). Vide : pas à l'emploi du temps. */
+  seanceIds: string[];
+  /** Vrai quand **toutes** ont été appelées : une salle oubliée n'est pas un appel fait. */
+  appelFait: boolean;
   classeIds: string[];
   /** Le rang du trimestre, ou `null` quand le devoir tombe hors année. */
   trimestre: number | null;
@@ -48,6 +53,8 @@ interface Etat {
   devoirs: Devoir[];
   peutSaisir: boolean;
   peutRectifier: boolean;
+  /** La surveillance des DS revient à la scolarité (règle 33). */
+  peutAppeler: boolean;
   sansPortee?: boolean;
 }
 
@@ -61,6 +68,8 @@ export function Devoirs() {
    * saisie sans savoir laquelle on remplit.
    */
   const [deroule, setDeroule] = useState<string | null>(null);
+  /** Le devoir dont on relève l'appel — une fenêtre, jamais un écran. */
+  const [appelOuvert, setAppelOuvert] = useState<Devoir | null>(null);
   /**
    * **Le filtre se pose en en-tête, il ne découpe pas d'office.**
    *
@@ -226,6 +235,26 @@ export function Devoirs() {
 
                 <span className="text-muted-foreground">{d.classes.join(" · ") || "—"}</span>
 
+                {/* **L'appel du devoir** (règle 33). Pendant un DS la
+                    surveillance revient à la scolarité : les professeurs n'y
+                    assistent pas, et c'est elle qui relève les absents. Le
+                    geste appartient au devoir, pas à l'écran des absences. */}
+                {etat.peutAppeler && (
+                  <button
+                    onClick={() => setAppelOuvert(d)}
+                    disabled={d.seanceIds.length === 0}
+                    title={t(d.seanceIds.length === 0 ? "devoirs_appel_sans_seance" : "devoirs_appel_aide")}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs",
+                      "disabled:opacity-40",
+                      d.appelFait ? "border-border hover:bg-muted" : "border-primary/50 text-primary hover:bg-primary/10"
+                    )}
+                  >
+                    <UserRoundCheck className="w-3.5 h-3.5" />
+                    {t(d.appelFait ? "absences_appel_refaire" : "absences_appel_faire")}
+                  </button>
+                )}
+
                 {/* **Ce qui juge se règle ici**, pas à l'agenda : le poids du
                     devoir, et le barème une fois le sujet écrit. */}
                 {etat.peutSaisir ? (
@@ -262,6 +291,21 @@ export function Devoirs() {
           </ul>
         )}
       </div>
+
+      {/* **L'appel du devoir, en fenêtre** : on l'ouvre, on valide ou on
+          annule, elle se referme et l'écran reprend. Une section par classe,
+          parce qu'un surveillant tient une salle à la fois (règle 33). */}
+      {appelOuvert && (
+        <ModaleAppel
+          seanceIds={appelOuvert.seanceIds}
+          titre={`${appelOuvert.matiereCourt ?? appelOuvert.matiere ?? ""} — ${appelOuvert.jour}`}
+          onFerme={() => setAppelOuvert(null)}
+          onValide={() => {
+            setAppelOuvert(null);
+            charger();
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -509,7 +553,17 @@ function Feuille({ devoirId, onSaisi }: { devoirId: string; onSaisi: () => void 
               i > 0 && feuille.lignes[i - 1].classe !== l.classe && "border-t border-border"
             )}
           >
-            <span className="w-14 shrink-0 text-xs text-muted-foreground">
+            {/* **La classe prend sa propre ligne sur un téléphone.** En
+                colonne, elle réservait 3,5 rem sur *chaque* ligne pour un
+                texte qui n'apparaît qu'au changement de classe — de la place
+                perdue là où il y en a le moins. Au-dessus de `sm`, la colonne
+                reprend : l'espace y est disponible et l'œil suit mieux. */}
+            {(i === 0 || feuille.lignes[i - 1].classe !== l.classe) && (
+              <span className="w-full sm:hidden text-xs font-medium text-muted-foreground">
+                {l.classe}
+              </span>
+            )}
+            <span className="hidden sm:block w-14 shrink-0 text-xs text-muted-foreground">
               {i === 0 || feuille.lignes[i - 1].classe !== l.classe ? l.classe : ""}
             </span>
             <span className="flex-1 min-w-32">{l.eleve}</span>
@@ -606,14 +660,16 @@ function CaseDeNote({
         ))}
       </select>
 
-      <label className="inline-flex items-center gap-1.5" title={t("feuille_absent_aide")}>
-        <input
-          type="checkbox"
-          checked={ligne.absent}
-          onChange={() => onPose(ligne.personneId, ligne.absent ? {} : { absent: true })}
-        />
-        <span className="text-xs text-muted-foreground">{t("absent")}</span>
-      </label>
+      {/* **L'absence ne se coche plus ici** (règle 33). Elle se constate à
+          l'appel, dans l'en-tête du devoir : la case écrivait une absence
+          hors du sous-système des absences — invisible aux justifications,
+          au bilan, aux parents. Elle se **montre** encore, parce qu'elle
+          explique un champ éteint. */}
+      {ligne.absent && (
+        <span className="text-xs text-destructive" title={t("feuille_absent_aide")}>
+          {t("absent")}
+        </span>
+      )}
     </span>
   );
 }

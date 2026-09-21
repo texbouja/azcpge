@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CheckCircle2, Loader2, X } from "lucide-react";
+import { CheckCircle2, ChevronDown, Loader2, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
@@ -25,6 +25,11 @@ import { cn } from "@/lib/utils";
  * retire ne doit pas laisser de trace : la feuille se tient ici, elle part
  * d'un seul geste. Ce geste est aussi ce qui date l'appel — la seule chose qui
  * distingue « tous présents » de « personne n'a fait l'appel ».
+ *
+ * **Une séance, ou plusieurs** (règle 33). Un DS en vise une par classe, et la
+ * scolarité qui le surveille les relève toutes. Chaque classe a alors **sa
+ * section, pliable et nommée** : quatre-vingt-dix noms d'affilée ne se
+ * relèvent pas, et le surveillant tient une salle à la fois.
  */
 interface Eleve {
   id: string;
@@ -48,64 +53,112 @@ interface Feuille {
 }
 
 export interface ModaleAppelProps {
-  seanceId: string;
+  /** Une séance, ou plusieurs — un DS en vise une par classe. */
+  seanceIds: string[];
+  /** Ce qui s'écrit en tête quand il y en a plusieurs : le nom du devoir. */
+  titre?: string;
   onFerme: () => void;
   /** Appelée après une validation réussie — l'écran derrière se recharge. */
   onValide: () => void;
 }
 
-export function ModaleAppel({ seanceId, onFerme, onValide }: ModaleAppelProps) {
+export function ModaleAppel({ seanceIds, titre, onFerme, onValide }: ModaleAppelProps) {
   const t = useTranslations("sis");
-  const [feuille, setFeuille] = useState<Feuille | null>(null);
+  const [feuilles, setFeuilles] = useState<Feuille[] | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
-  // L'état de la feuille vit ici, et nulle part ailleurs, jusqu'à validation.
-  const [absents, setAbsents] = useState<Set<string>>(new Set());
+  /** L'état des feuilles vit ici, et nulle part ailleurs, jusqu'à validation. */
+  const [absents, setAbsents] = useState<Record<string, Set<string>>>({});
+  const [ouvertes, setOuvertes] = useState<Set<string>>(new Set());
   const [enCours, setEnCours] = useState(false);
   const [valide, setValide] = useState(false);
 
+  const cle = seanceIds.join(",");
+
   const charger = useCallback(async () => {
     setErreur(null);
+
     try {
-      const r = await apiFetch(`/api/sis/appel/${seanceId}`, { headers: getActiveAccountSlotHeaders() });
-      if (!r.ok) {
-        setErreur(r.status === 404 ? "sans_acces" : "indisponible");
+      const reponses = await Promise.all(
+        cle.split(",").map(async (id) => {
+          const r = await apiFetch(`/api/sis/appel/${id}`, { headers: getActiveAccountSlotHeaders() });
+          return r.ok ? ((await r.json()) as Feuille) : null;
+        })
+      );
+
+      const tenues = reponses.filter((f): f is Feuille => f !== null);
+
+      // Aucune feuille lisible : c'est la même réponse que pour une séance
+      // inventée — elle ne dit rien de ce qui existe.
+      if (tenues.length === 0) {
+        setErreur("sans_acces");
         return;
       }
-      const corps = (await r.json()) as Feuille;
-      setFeuille(corps);
-      setAbsents(new Set(corps.eleves.filter((e) => e.absent).map((e) => e.id)));
+
+      tenues.sort((a, b) => (a.seance.classe ?? "").localeCompare(b.seance.classe ?? ""));
+
+      setFeuilles(tenues);
+      setAbsents(
+        Object.fromEntries(
+          tenues.map((f) => [f.seance.id, new Set(f.eleves.filter((e) => e.absent).map((e) => e.id))])
+        )
+      );
+      // Une seule classe : rien à plier. Plusieurs : la première s'ouvre, les
+      // autres attendent — on surveille une salle à la fois.
+      setOuvertes(new Set(tenues.slice(0, 1).map((f) => f.seance.id)));
     } catch {
       setErreur("indisponible");
     }
-  }, [seanceId]);
+  }, [cle]);
 
   useEffect(() => {
     charger();
   }, [charger]);
 
-  const basculer = (id: string) =>
+  const basculer = (seanceId: string, eleveId: string) =>
     setAbsents((avant) => {
-      const apres = new Set(avant);
-      if (apres.has(id)) apres.delete(id);
-      else apres.add(id);
+      const apres = new Set(avant[seanceId] ?? []);
+      if (apres.has(eleveId)) apres.delete(eleveId);
+      else apres.add(eleveId);
       setValide(false);
+      return { ...avant, [seanceId]: apres };
+    });
+
+  const plier = (seanceId: string) =>
+    setOuvertes((avant) => {
+      const apres = new Set(avant);
+      if (apres.has(seanceId)) apres.delete(seanceId);
+      else apres.add(seanceId);
       return apres;
     });
 
+  const total = useMemo(
+    () => Object.values(absents).reduce((n, s) => n + s.size, 0),
+    [absents]
+  );
+
   const valider = async () => {
+    if (!feuilles) return;
+
     setEnCours(true);
     setErreur(null);
 
     try {
-      const r = await apiFetch(`/api/sis/appel/${seanceId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({ absents: [...absents] }),
-      });
+      // **Une requête par séance, et l'échec de l'une n'annule pas les
+      // autres.** Un appel est un geste par salle : avoir relevé MP1 reste
+      // vrai même si MP2 n'a pas pu s'écrire.
+      for (const f of feuilles) {
+        if (!f.peutEcrire) continue;
 
-      if (!r.ok) {
-        setErreur("indisponible");
-        return;
+        const r = await apiFetch(`/api/sis/appel/${f.seance.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+          body: JSON.stringify({ absents: [...(absents[f.seance.id] ?? [])] }),
+        });
+
+        if (!r.ok) {
+          setErreur("indisponible");
+          return;
+        }
       }
 
       setValide(true);
@@ -137,7 +190,7 @@ export function ModaleAppel({ seanceId, onFerme, onValide }: ModaleAppelProps) {
     );
   }
 
-  if (!feuille) {
+  if (!feuilles) {
     return cadre(
       <div className="flex items-center justify-center py-12">
         <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
@@ -145,7 +198,10 @@ export function ModaleAppel({ seanceId, onFerme, onValide }: ModaleAppelProps) {
     );
   }
 
-  const s = feuille.seance;
+  const premiere = feuilles[0].seance;
+  const plusieurs = feuilles.length > 1;
+  const peutEcrire = feuilles.some((f) => f.peutEcrire);
+  const dejaFait = feuilles.every((f) => f.seance.appelFait);
 
   return cadre(
     <>
@@ -158,74 +214,116 @@ export function ModaleAppel({ seanceId, onFerme, onValide }: ModaleAppelProps) {
         >
           <X className="w-4 h-4" />
         </button>
+
         <h2 className="text-base font-semibold">
-          {s.classe} — {s.matiere ?? "—"}
-          {s.groupe && <span className="ms-2 text-sm font-normal text-muted-foreground">{s.groupe}</span>}
+          {plusieurs ? (titre ?? premiere.matiere ?? "—") : `${premiere.classe} — ${premiere.matiere ?? "—"}`}
+          {!plusieurs && premiere.groupe && (
+            <span className="ms-2 text-sm font-normal text-muted-foreground">{premiere.groupe}</span>
+          )}
         </h2>
+
         <p className="text-sm text-muted-foreground tabular-nums">
-          {s.debut.slice(0, 10)} · {s.debut.slice(11, 16)}–{s.fin.slice(11, 16)}
+          {premiere.debut.slice(0, 10)} · {premiere.debut.slice(11, 16)}–{premiere.fin.slice(11, 16)}
         </p>
       </header>
 
-      <div className="flex-1 min-h-0 overflow-auto px-4 py-3">
-        <ul className="space-y-1">
-          {feuille.eleves.map((e) => {
-            const estAbsent = absents.has(e.id);
+      <div className="flex-1 min-h-0 overflow-auto px-4 py-3 space-y-2">
+        {feuilles.map((f) => {
+          const ouverte = !plusieurs || ouvertes.has(f.seance.id);
+          const sesAbsents = absents[f.seance.id] ?? new Set<string>();
 
-            return (
-              <li key={e.id}>
+          return (
+            <section key={f.seance.id}>
+              {/* **La classe se nomme, et sa section se plie.** Un DS en vise
+                  plusieurs, et le surveillant tient une salle à la fois. */}
+              {plusieurs && (
                 <button
                   type="button"
-                  disabled={!feuille.peutEcrire}
-                  onClick={() => basculer(e.id)}
-                  aria-pressed={estAbsent}
-                  className={cn(
-                    "w-full flex items-center justify-between rounded-md border px-3 py-2.5 text-start transition-colors",
-                    "disabled:opacity-60",
-                    estAbsent
-                      ? "border-destructive/50 bg-destructive/10 text-foreground"
-                      : "border-border hover:bg-muted"
-                  )}
+                  onClick={() => plier(f.seance.id)}
+                  aria-expanded={ouverte}
+                  className="w-full flex items-center gap-2 rounded-md px-2 py-2 text-start hover:bg-muted"
                 >
-                  <span className="font-medium">{`${e.prenom} ${e.nom}`}</span>
-                  <span className={cn("text-xs", estAbsent ? "text-destructive font-medium" : "text-muted-foreground")}>
-                    {estAbsent ? t("absent") : t("present")}
+                  <ChevronDown className={cn("w-4 h-4 shrink-0 transition-transform", !ouverte && "-rotate-90")} />
+                  <span className="font-medium">{f.seance.classe}</span>
+                  {f.seance.groupe && (
+                    <span className="text-xs text-muted-foreground">{f.seance.groupe}</span>
+                  )}
+                  <span className="ms-auto text-xs tabular-nums text-muted-foreground">
+                    {sesAbsents.size > 0
+                      ? t("compte_absents", { nombre: sesAbsents.size })
+                      : `${f.eleves.length}`}
                   </span>
                 </button>
-              </li>
-            );
-          })}
-        </ul>
+              )}
+
+              {ouverte && (
+                <ul className={cn("space-y-1", plusieurs && "mt-1")}>
+                  {f.eleves.map((e) => {
+                    const estAbsent = sesAbsents.has(e.id);
+
+                    return (
+                      <li key={e.id}>
+                        <button
+                          type="button"
+                          disabled={!f.peutEcrire}
+                          onClick={() => basculer(f.seance.id, e.id)}
+                          aria-pressed={estAbsent}
+                          className={cn(
+                            "w-full flex items-center justify-between rounded-md border px-3 py-2.5 text-start transition-colors",
+                            "disabled:opacity-60",
+                            estAbsent
+                              ? "border-destructive/50 bg-destructive/10 text-foreground"
+                              : "border-border hover:bg-muted"
+                          )}
+                        >
+                          <span className="font-medium">{`${e.prenom} ${e.nom}`}</span>
+                          <span
+                            className={cn(
+                              "text-xs",
+                              estAbsent ? "text-destructive font-medium" : "text-muted-foreground"
+                            )}
+                          >
+                            {estAbsent ? t("absent") : t("present")}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          );
+        })}
       </div>
 
       <footer className="border-t border-border px-4 py-3 flex flex-wrap items-center gap-3">
-          <span className="text-sm text-muted-foreground me-auto">
-            {absents.size === 0 ? t("aucun_absent") : t("compte_absents", { nombre: absents.size })}
+        <span className="text-sm text-muted-foreground me-auto">
+          {total === 0 ? t("aucun_absent") : t("compte_absents", { nombre: total })}
+        </span>
+
+        {valide && (
+          <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+            <CheckCircle2 className="w-4 h-4" />
+            {t("appel_valide")}
           </span>
+        )}
 
-          {valide && (
-            <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-              <CheckCircle2 className="w-4 h-4" />
-              {t("appel_valide")}
-            </span>
-          )}
+        <button onClick={onFerme} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
+          {t("annuler")}
+        </button>
 
-          <button onClick={onFerme} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
-            {t("annuler")}
+        {peutEcrire && (
+          <button
+            onClick={valider}
+            disabled={enCours}
+            title={t("valider_appel_aide")}
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
+          >
+            {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
+            {dejaFait ? t("revalider_appel") : t("valider_appel")}
           </button>
-
-          {feuille.peutEcrire && (
-            <button
-              onClick={valider}
-              disabled={enCours}
-              title={t("valider_appel_aide")}
-              className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
-            >
-              {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
-              {s.appelFait ? t("revalider_appel") : t("valider_appel")}
-            </button>
-          )}
-        </footer>
+        )}
+      </footer>
 
       {erreur && (
         <p role="alert" className="mx-4 mb-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">

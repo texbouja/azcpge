@@ -14,7 +14,7 @@
  * jamais par une déduction du rôle.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import {
   classes,
@@ -24,6 +24,7 @@ import {
   notes,
   periodes,
   periodesClasses,
+  seances,
   trimestres
 } from '@/db/schema';
 import { sql } from 'drizzle-orm';
@@ -138,6 +139,21 @@ export async function GET(request: NextRequest) {
       ).map((e) => [e.classeId, e.combien])
     );
 
+    /**
+     * **Les séances du devoir, une par classe** — c'est d'elles que l'appel se
+     * fait (règle 33). Sans séance, pas d'appel : le bouton reste éteint et
+     * dit pourquoi, au lieu d'ouvrir une feuille vide.
+     */
+    const lesSeances = await base
+      .select({
+        id: seances.id,
+        periodeId: seances.periodeId,
+        classeId: seances.classeId,
+        appelLe: seances.appelLe
+      })
+      .from(seances)
+      .where(and(eq(seances.annee, annee), eq(seances.type, 'devoir')));
+
     const bornes = await base
       .select({ id: trimestres.id, rang: trimestres.rang, debut: trimestres.debut, fin: trimestres.fin })
       .from(trimestres)
@@ -149,10 +165,16 @@ export async function GET(request: NextRequest) {
         const classesVisees = cibles.filter((c) => c.periodeId === l.periodeId);
         const trimestre = trimestreDuJour(l.jour, bornes);
 
+        const siennes = lesSeances.filter((x) => x.periodeId === l.periodeId);
+
         return {
           ...l,
           classes: classesVisees.map((c) => c.classe),
           classeIds: classesVisees.map((c) => c.classeId),
+          /** Les séances à appeler — vide quand le devoir n'est pas à l'emploi du temps. */
+          seanceIds: siennes.map((x) => x.id),
+          /** Vrai quand **toutes** ont été appelées : une salle oubliée n'est pas un appel fait. */
+          appelFait: siennes.length > 0 && siennes.every((x) => x.appelLe !== null),
           /** Déduit, jamais stocké : `null` veut dire « hors année scolaire ». */
           trimestre: trimestre?.rang ?? null,
           notes: parDevoir.get(l.id) ?? 0,
@@ -167,7 +189,9 @@ export async function GET(request: NextRequest) {
       annee,
       devoirs: vus,
       peutSaisir: verdict.garde.peut('notes', 'saisir'),
-      peutRectifier: verdict.garde.peut('notes', 'rectifier')
+      peutRectifier: verdict.garde.peut('notes', 'rectifier'),
+      /** La surveillance des DS revient à la scolarité (règle 33). */
+      peutAppeler: verdict.garde.peut('absences', 'appeler')
     });
   } catch (error) {
     if (error instanceof ConfigurationIncomplete) {

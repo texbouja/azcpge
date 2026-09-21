@@ -17,6 +17,7 @@ import { baseSis } from '@/db/client';
 import { classes, inscriptions, matieres, personnes, presences, seances } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
+import { reporterLAppelSurLesNotes } from '@/lib/sis/devoir-en-base';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
 
@@ -163,6 +164,9 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ se
 
     const absents = [...new Set(voulus.filter((id) => inscrits.has(id)))];
 
+    /** Les copies notées que l'appel contredit — rapportées, jamais écrasées. */
+    let contredits: string[] = [];
+
     await base.transaction(async (tx) => {
       // La feuille se réécrit en entier : corriger un appel, c'est le refaire,
       // et ce qui n'y est plus redevient présent.
@@ -184,6 +188,14 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ se
         .update(seances)
         .set({ appelLe: new Date(), appelPar: moi?.id ?? null })
         .where(eq(seances.id, seanceId));
+
+      /**
+       * **Si c'est un devoir, l'appel descend dans les notes** (règle 33).
+       * La case à cocher de la feuille a disparu : l'appel est désormais la
+       * seule plume sur l'absence, et une absence qui ne descendrait pas
+       * laisserait la grille croire que la copie attend encore.
+       */
+      contredits = await reporterLAppelSurLesNotes(tx, { seanceId, absents });
     });
 
     await tracer({
@@ -195,7 +207,15 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ se
       detail: absents.length === 0 ? 'appel validé, aucun absent' : `appel validé, ${absents.length} absent(s)`
     });
 
-    return NextResponse.json({ absents: absents.length });
+    return NextResponse.json({
+      absents: absents.length,
+      /**
+       * **Ce que l'appel n'a pas pu écrire** : des copies qui portent une
+       * note alors qu'on déclare l'élève absent. On ne tranche pas à sa
+       * place — effacer une correction serait pire que le désaccord.
+       */
+      copiesNotees: contredits.length
+    });
   } catch (error) {
     logger.error('SIS : la validation de l’appel a échoué', {
       error: error instanceof Error ? error.message : 'inconnu'

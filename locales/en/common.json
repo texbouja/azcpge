@@ -3869,6 +3869,8 @@
     "devoirs_trimestre_aide": "Term, derived from the date.",
     "devoirs_hors_annee": "outside the year",
     "devoirs_bareme_aide": "Scale — what the paper is marked out of.",
+    "devoirs_appel_aide": "Record who was absent, class by class.",
+    "devoirs_appel_sans_seance": "This assignment is not on the timetable.",
     "devoirs_coefficient_aide": "Weight in the subject average.",
     "devoirs_notes_aide": "Papers entered.",
     "champ_bareme": "Scale",

@@ -1162,3 +1162,62 @@ commande avec `tsc` et `lint` ; une expiration sous charge est l'explication
 la plus simple, mais elle n'est pas démontrée. Noté ici parce qu'un test
 instable dans la porte de bascule finira par bloquer un déploiement sans
 raison, et qu'un symptôme sans trace se réessaye.
+
+## 21 sept. 2026 — lot 4.3, l'appel du devoir
+
+**Correction d'analyse, par Sadik.** J'avais commencé à traiter « un devoir
+sans séance » comme un cas à refuser proprement. Sa réponse : *« Pour éviter
+ce problème à l'avenir le bouton pour Saisie fait les deux : intégration dans
+EDT et dans Saisie. Un devoir devient systématiquement lié à une séance. »*
+C'est la bonne racine — je soignais le symptôme.
+
+**Contradiction relevée, puis expliquée.** À 9h50, 38 périodes de devoir sur
+40 n'avaient aucune séance. À 12h30, une seule. Entre les deux, les traces
+disent : `bakal.najia@mpstar.ma`, 29 intégrations entre 10h04 et 10h07 —
+Sadik, à la main, pendant que j'écrivais. Le constat était donc juste, et la
+règle 32 supprime exactement ce rattrapage manuel : celui qu'il faut penser à
+faire, et dont l'oubli ne se voit qu'au moment où l'appel manque.
+
+**Un manque que la réparation a révélé.** Les 140 séances déjà posées
+n'avaient pas de `matiere_id` : l'intégration ne la faisait pas descendre
+depuis la période. La feuille d'appel affichait « MP* — — », et le surveillant
+aurait dû deviner l'épreuve. Corrigé dans `poserLesSeances`, rattrapé par la
+migration 0036.
+
+**Question tranchée sans Sadik, et signalée ici.** Retirer la case à cocher
+oblige à décider **qui écrit `notes.absent`**. J'ai posé : l'appel, et lui
+seul — `reporterLAppelSurLesNotes`. Il **ne recouvre jamais une copie notée** :
+un élève qui porte déjà une note a composé, et le marquer absent effacerait
+une correction. L'écart se rapporte (`copiesNotees`) au lieu de se trancher.
+
+**Chemin écarté : dériver l'absence de `presences` à la lecture.** C'eût été
+une source de vérité unique, mais tout ce qui lit une note — harmonisation,
+rangs, trous, moyennes — passe par `notes.absent`. Faire descendre l'appel
+dans la colonne existante ne change aucun chemin de lecture ; dériver les
+aurait tous touchés.
+
+**Deux gardes-fous refaits sur le bon critère.** La section *Faire l'appel* de
+l'écran des absences était d'abord gardée par le droit, puis par « a-t-il des
+séances ». Les deux étaient faux : la scolarité détient à nouveau
+`absences.appeler` (migration 0035, pour surveiller les DS), et
+`edt?prof=moi` lui rend **30 séances** puisqu'elle porte toute la scolarité.
+Le critère juste est **l'affectation** : qui n'enseigne pas n'a rien à appeler
+ici. Même correction pour la section *Aujourd'hui*, qui s'ouvrait sur le droit
+d'appel alors qu'elle parle de qui enseigne ou qui justifie.
+
+**Recette en ligne.** Scolarité : 40 boutons d'appel dans *Saisie*, zéro case
+à cocher dans la feuille, section *Faire l'appel* disparue de l'écran des
+absences. Professeur : la section lui reste. Fenêtre d'appel d'un DS de MPSI :
+titre « Maths — 2026-09-12 », **quatre sections de classe pliables** avec leur
+effectif.
+
+Appel d'une salle sur trois : 2 présences, 2 notes absentes, `appelFait` reste
+**faux** — une salle oubliée n'est pas un appel fait. Copie notée contredite :
+`copiesNotees: 1`, la note 12,00 intacte. Retour à zéro absent : les lignes
+d'absence s'en vont, la copie notée reste.
+
+Intitulé de classe pleine ligne : **invisible à 1280 px, visible à 375 px**,
+aucun débordement nulle part.
+
+Tout détruit : 0 note, 0 présence, 0 moyenne gelée. Restent deux appels de
+Sadik des 14 et 15 septembre — de vraies données, pas les miennes.

@@ -1,0 +1,94 @@
+/**
+ * **Les séances qu'une période pose, et qu'elle retire.**
+ *
+ * Extrait de la route d'intégration, où ce code était né pour le bouton
+ * *intégrer à l'EDT*. Il sert désormais aussi à la **publication d'un
+ * devoir** : publier pose les séances du même geste (règle 32), parce qu'un
+ * devoir sans séance ne peut pas être surveillé — pas de séance, pas d'appel,
+ * pas d'absence, et l'élève qui ne compose pas n'existe nulle part.
+ *
+ * Deux appelants, une seule écriture : deux copies auraient divergé au
+ * premier changement d'horaire.
+ */
+import { and, eq, isNotNull, isNull, or } from 'drizzle-orm';
+import type { baseSis } from '@/db/client';
+import { periodes, periodesClasses, seances } from '@/db/schema';
+import { jourDecale } from '@/lib/sis/recurrence';
+
+type Tx = Parameters<Parameters<ReturnType<typeof baseSis>['transaction']>[0]>[0];
+
+export interface PeriodeAPoser {
+  id: string;
+  type: string;
+  annee: string;
+  debutLe: string;
+  finLe: string;
+  heureDebut: string;
+  heureFin: string;
+}
+
+/** Retire les séances qu'une période a posées, **sauf celles qui ont servi**. */
+export async function retirerLesSeances(tx: Tx, periodeId: string): Promise<number> {
+  const gardees = await tx
+    .select({ id: seances.id })
+    .from(seances)
+    .where(and(eq(seances.periodeId, periodeId), or(isNotNull(seances.appelLe), eq(seances.detachee, true))));
+
+  await tx
+    .delete(seances)
+    .where(and(eq(seances.periodeId, periodeId), isNull(seances.appelLe), eq(seances.detachee, false)));
+
+  // Ce qui a servi survit, détaché de la période qui l'a posé.
+  await tx.update(seances).set({ periodeId: null, detachee: true }).where(eq(seances.periodeId, periodeId));
+
+  return gardees.length;
+}
+
+/**
+ * **Fait descendre une séance par jour et par classe**, de la date de début à
+ * celle de fin, aux heures de la période.
+ *
+ * **La nature descend, elle ne se traduit pas** : écrire `preparation` pour
+ * tout — un DS, des vacances, un conseil — perdrait l'information au passage,
+ * et la grille recevrait une séance sans matière et sans nom.
+ *
+ * **La matière descend aussi**, quand la période en porte une. Sans elle, la
+ * séance d'un DS serait muette à l'emploi du temps, et la feuille d'appel ne
+ * saurait pas de quoi elle parle.
+ *
+ * Rend le nombre de séances posées. Les heures restent **murales** : un jour
+ * s'ajoute en arithmétique de calendrier, aucune date ne devient un instant.
+ */
+export async function poserLesSeances(
+  tx: Tx,
+  periode: PeriodeAPoser,
+  matiereId: string | null
+): Promise<number> {
+  const visees = await tx
+    .select({ classeId: periodesClasses.classeId })
+    .from(periodesClasses)
+    .where(eq(periodesClasses.periodeId, periode.id));
+
+  const aPoser: Array<typeof seances.$inferInsert> = [];
+
+  for (let jour = periode.debutLe; jour <= periode.finLe; jour = jourDecale(jour, 1)) {
+    for (const { classeId } of visees) {
+      aPoser.push({
+        id: crypto.randomUUID(),
+        type: periode.type,
+        annee: periode.annee,
+        classeId,
+        matiereId,
+        debut: `${jour} ${periode.heureDebut}:00`,
+        fin: `${jour} ${periode.heureFin}:00`,
+        periodeId: periode.id
+      });
+    }
+  }
+
+  if (aPoser.length > 0) await tx.insert(seances).values(aPoser);
+
+  await tx.update(periodes).set({ etat: 'integree', integreeLe: new Date() }).where(eq(periodes.id, periode.id));
+
+  return aPoser.length;
+}

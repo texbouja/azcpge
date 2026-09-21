@@ -3869,6 +3869,8 @@
     "devoirs_trimestre_aide": "Trimestre, déduit de la date.",
     "devoirs_hors_annee": "hors année",
     "devoirs_bareme_aide": "Barème — sur combien la copie est notée.",
+    "devoirs_appel_aide": "Relever les absents du devoir, classe par classe.",
+    "devoirs_appel_sans_seance": "Ce devoir n’est pas à l’emploi du temps.",
     "devoirs_coefficient_aide": "Coefficient dans la moyenne de la matière.",
     "devoirs_notes_aide": "Copies saisies.",
     "champ_bareme": "Barème",

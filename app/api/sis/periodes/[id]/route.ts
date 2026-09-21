@@ -18,9 +18,9 @@
  * une classe qu'on vient d'en retirer.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { classes, periodes, periodesClasses, seances } from '@/db/schema';
+import { classes, periodes, periodesClasses } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { examinerLeChangement, type Avertissement, type Refus } from '@/lib/sis/devoir';
 import {
@@ -32,7 +32,7 @@ import {
   retirerLeDevoir
 } from '@/lib/sis/devoir-en-base';
 import { tracer } from '@/lib/sis/trace';
-import { jourDecale } from '@/lib/sis/recurrence';
+import { poserLesSeances, retirerLesSeances } from '@/lib/sis/seances-de-la-periode';
 import { logger } from '@/lib/logger';
 
 const TYPES = new Set(['trimestre', 'vacance', 'concentration', 'conseil', 'atelier', 'devoir', 'concours']);
@@ -74,23 +74,6 @@ async function nommerLesAvertissements(base: ReturnType<typeof baseSis>, avis: A
 async function laPeriode(id: string) {
   const [p] = await baseSis().select().from(periodes).where(eq(periodes.id, id)).limit(1);
   return p;
-}
-
-/** Retire les séances qu'une période a posées, **sauf celles qui ont servi**. */
-async function retirerLesSeances(tx: Parameters<Parameters<ReturnType<typeof baseSis>['transaction']>[0]>[0], periodeId: string) {
-  const gardees = await tx
-    .select({ id: seances.id })
-    .from(seances)
-    .where(and(eq(seances.periodeId, periodeId), or(isNotNull(seances.appelLe), eq(seances.detachee, true))));
-
-  await tx
-    .delete(seances)
-    .where(and(eq(seances.periodeId, periodeId), isNull(seances.appelLe), eq(seances.detachee, false)));
-
-  // Ce qui a servi survit, détaché de la période qui l'a posé.
-  await tx.update(seances).set({ periodeId: null, detachee: true }).where(eq(seances.periodeId, periodeId));
-
-  return gardees.length;
 }
 
 export async function PATCH(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
@@ -255,37 +238,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
         return;
       }
 
-      const visees = await tx
-        .select({ classeId: periodesClasses.classeId })
-        .from(periodesClasses)
-        .where(eq(periodesClasses.periodeId, id));
-
-      // Un jour après l'autre, en arithmétique de calendrier : aucune date
-      // ne devient un instant, et les heures restent murales.
-      const aPoser: Array<typeof seances.$inferInsert> = [];
-
-      for (let jour = periode.debutLe; jour <= periode.finLe; jour = jourDecale(jour, 1)) {
-        for (const { classeId } of visees) {
-          aPoser.push({
-            id: crypto.randomUUID(),
-            // **La nature descend, elle ne se traduit pas.** Écrire
-            // `preparation` pour tout — un DS, des vacances, un conseil —
-            // perdait l'information au passage : la grille recevait une
-            // séance sans matière et sans nom, donc vide à l'écran.
-            type: periode.type,
-            annee: periode.annee,
-            classeId,
-            debut: `${jour} ${periode.heureDebut}:00`,
-            fin: `${jour} ${periode.heureFin}:00`,
-            periodeId: id
-          });
-        }
-      }
-
-      if (aPoser.length > 0) await tx.insert(seances).values(aPoser);
-      posees = aPoser.length;
-
-      await tx.update(periodes).set({ etat: 'integree', integreeLe: new Date() }).where(eq(periodes.id, id));
+      posees = await poserLesSeances(tx, periode, periode.matiereId);
     });
 
     await tracer({

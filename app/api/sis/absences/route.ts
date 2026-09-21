@@ -190,12 +190,41 @@ export async function GET(request: NextRequest) {
      * n'est plus décidable. La laisser avec un interrupteur mort inviterait à
      * le presser.
      */
+    /**
+     * **Enseigne-t-il ?** C'est ce qui décide si l'écran lui propose de faire
+     * l'appel, et non le droit (règle 33). La scolarité **détient** ce
+     * droit — il lui faut, pour surveiller les DS — mais ce geste-là se fait
+     * depuis l'en-tête du devoir, dans *Saisie des notes*.
+     *
+     * Le droit ne sait pas distinguer les deux circonstances ; l'affectation,
+     * si : qui n'a aucune classe n'a aucune séance à appeler ici.
+     */
+    const enseigne =
+      !!portee.personneId &&
+      (
+        await base
+          .select({ id: affectations.id })
+          .from(affectations)
+          .where(and(eq(affectations.personneId, portee.personneId), eq(affectations.annee, annee)))
+          .limit(1)
+      ).length > 0;
+
     const pile = justifie ? avecEtat.filter((l) => l.etatCalcule === 'a_justifier').map(enLigne) : [];
 
-    /** Le professeur regarde d'abord le jour : qui manque, toutes matières. */
-    const duJour = appelle
-      ? avecEtat.filter((l) => l.debut.slice(0, 10) === aujourdhui).map(enLigne)
-      : [];
+    /**
+     * **Le jour : qui manque, toutes matières.** Le professeur le regarde en
+     * premier — un élève parti depuis ce matin se repère ainsi —, et la
+     * scolarité aussi, puisque c'est elle qui justifiera.
+     *
+     * **La condition n'est plus le droit d'appel.** Depuis la règle 33, la
+     * scolarité détient ce droit pour surveiller les DS : s'en servir ici lui
+     * ouvrirait cette section pour une raison qui n'a rien à voir. On dit
+     * donc ce qu'on veut dire — qui enseigne, ou qui justifie.
+     */
+    const duJour =
+      enseigne || justifie
+        ? avecEtat.filter((l) => l.debut.slice(0, 10) === aujourdhui).map(enLigne)
+        : [];
 
     /**
      * Le récapitulatif : une ligne par élève **ayant au moins une absence**.
@@ -315,6 +344,8 @@ export async function GET(request: NextRequest) {
       delaiHeures: configuration.delaiJustificationHeures,
       peutJustifier: justifie,
       peutAppeler: appelle,
+      /** Il tient des classes : l'appel de ses séances le regarde. */
+      enseigne,
       /** Vrai pour l'élève : il ne voit que les siennes, et toute son année. */
       sesPropresAbsences: !!siennes,
       pile,

@@ -56,6 +56,8 @@ interface Etat {
   delaiHeures: number;
   peutJustifier: boolean;
   peutAppeler: boolean;
+  /** Il tient des classes — sans quoi il n'a aucune séance à appeler ici. */
+  enseigne: boolean;
   sesPropresAbsences: boolean;
   pile: Ligne[];
   duJour: Ligne[];
@@ -133,7 +135,11 @@ export function Absences() {
    * dirait la même chose d'une autre façon.
    */
   useEffect(() => {
-    if (!etat?.peutAppeler) return;
+    // La scolarité détient le droit d'appel pour surveiller les DS, mais ce
+    // geste-là se fait depuis l'en-tête du devoir (règle 33). Ici, seul qui
+    // enseigne a des séances à appeler — et on ne va pas les chercher pour
+    // les autres.
+    if (!etat?.peutAppeler || !etat.enseigne) return;
 
     (async () => {
       const r = await apiFetch(`/api/sis/edt?du=${etat.aujourdhui}&au=${etat.aujourdhui}&prof=moi`, {
@@ -144,7 +150,7 @@ export function Absences() {
       const corps = (await r.json()) as { seances?: SeanceDuJour[] };
       setMesSeances(corps.seances ?? []);
     })();
-  }, [etat?.peutAppeler, etat?.aujourdhui]);
+  }, [etat?.peutAppeler, etat?.enseigne, etat?.aujourdhui]);
 
   const justifier = useCallback(
     async (ligne: Ligne, justifiee: boolean, dateJustificatif: string, motif: string) => {
@@ -305,12 +311,17 @@ export function Absences() {
       )}
 
       <div className="flex-1 min-h-0 overflow-auto px-4 py-4 space-y-8">
-        {/* ---------- le professeur : faire l'appel ---------- */}
-        {etat.peutAppeler && (
+        {/* ---------- le professeur : faire l'appel ----------
+
+            **Ses séances à lui, et rien d'autre** (règle 33). La scolarité
+            détient aussi le droit d'appel — il lui faut, pour surveiller les
+            DS —, mais ce geste-là se fait depuis l'en-tête du devoir, dans
+            *Saisie des notes*. Ici elle n'a aucune séance : la section ne
+            s'affiche donc pas. Un « aucune séance » afficherait une porte
+            derrière laquelle il n'y a rien. */}
+        {etat.peutAppeler && etat.enseigne && mesSeances.length > 0 && (
           <Section titre={t("absences_faire_appel")}>
-            {mesSeances.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("absences_aucune_seance")}</p>
-            ) : (
+            {(
               <ul className="space-y-1">
                 {mesSeances.map((s) => (
                   <li
@@ -449,7 +460,7 @@ export function Absences() {
 
       {appelOuvert && (
         <ModaleAppel
-          seanceId={appelOuvert}
+          seanceIds={[appelOuvert]}
           onFerme={() => setAppelOuvert(null)}
           onValide={() => {
             setAppelOuvert(null);

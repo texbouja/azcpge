@@ -30,7 +30,7 @@ Ce chantier se juge donc sur quatre points, lot par lot :
    *copie non rendue* ne sont pas la même chose ; un écran qui les affiche
    pareil a perdu l'information.
 
-## 2. Les trente-et-une règles du métier
+## 2. Les trente-trois règles du métier
 
 **1. La saisie des notes revient à la scolarité.** Le professeur lit, il
 n'écrit pas.
@@ -586,6 +586,48 @@ conseil**, celui où la moyenne se calcule et ne s'écrit nulle part. C'est le
 même droit que geler — qui arrête les chiffres peut les relâcher —, et cela se
 trace comme le gel.
 
+**32. Publier un devoir le pose aussi à l'emploi du temps.** L'agenda portait
+deux boutons — *intégrer à l'EDT* et *publier dans Saisie* —, et rien
+n'obligeait à presser les deux. Résultat constaté en base le 21 sept. 2026 à
+9h50 : **38 périodes de devoir sur 40 sans aucune séance**.
+
+> Sadik les a intégrées à la main dans l'heure qui a suivi. C'est exactement
+> ce que la règle supprime : un rattrapage manuel qu'il faut penser à faire,
+> et dont l'oubli ne se voit qu'au moment où l'appel manque.
+
+Un devoir sans séance n'est pas un demi-devoir, c'est un devoir **qu'on ne
+peut pas surveiller** : pas de séance, donc pas d'appel, donc pas d'absence, et
+l'élève qui ne compose pas n'existe nulle part. Publier fait donc les deux,
+d'un seul geste : **un devoir est systématiquement lié à ses séances**.
+
+> Le bouton d'intégration reste, pour ce qui n'est pas un devoir — un atelier,
+> une concentration, un conseil.
+
+**33. L'absence à un devoir se constate par l'appel, pas par une case.**
+Pendant un DS, **la surveillance revient à la scolarité** : les professeurs
+n'y assistent pas. C'est donc elle qui relève les absents, et il lui faut
+l'appel.
+
+**Mais pas sur l'écran des absences**, qui lui sert à justifier et à suivre le
+bilan : le geste appartient au devoir, et le bouton vit dans **l'en-tête du
+devoir**, dans *Saisie des notes*. La règle 29 n'est pas contredite — l'appel
+quitte l'écran des absences pour la scolarité, il ne revient pas.
+
+**La case à cocher de chaque ligne disparaît.** Elle écrivait une absence
+**hors du sous-système des absences** : invisible aux justifications,
+invisible au bilan, invisible aux parents. Deux façons de dire la même chose,
+dont une seule comptait.
+
+> **Une seule plume sur l'absence** : l'appel. La colonne `notes.absent`
+> demeure — l'harmonisation, les rangs et les trous la lisent —, mais
+> **l'appel seul l'écrit**. Un appel ne recouvre jamais une copie qui porte
+> déjà une note : ce serait effacer une correction, et l'écart se montre
+> plutôt qu'il ne se tranche.
+
+**La feuille d'appel d'un devoir nomme les classes.** Un DS en vise plusieurs,
+et une liste de quatre-vingt-dix noms d'affilée ne se relève pas. Une section
+pliable par classe, parce que le surveillant tient une salle à la fois.
+
 ## 3. Le bulletin, la donnée la plus sensible du centre
 
 > **Ni les professeurs ni les élèves ne voient les bulletins.** Scolarité et
@@ -762,6 +804,23 @@ une classe entière, et un appel filtré serait un appel faux.
 *Le temps*, et *Saisie* devient *Saisie des notes*. Une section qui porte
 l'appel, les absences, la saisie et les moyennes ne parle plus des devoirs —
 elle parle de la scolarité.
+
+**Lot 4.3 — l'appel du devoir.** *Inséré après coup* : la scolarité surveille
+les DS, et n'avait aucun moyen d'y relever les absents.
+
+**Publier intègre** (règle 32), et les 38 devoirs déjà publiés sans séance se
+réparent.
+
+**Le bouton *Faire l'appel* entre dans l'en-tête du devoir** (règle 33), avec
+la mécanique existante — elle ne change pas, elle se répète par classe.
+
+**La feuille d'appel nomme les classes** et se plie par section.
+
+**Les cases à cocher quittent la liste déroulée** : l'appel est désormais la
+seule plume sur l'absence, et il descend dans `notes.absent`.
+
+**Le déroulé se relit sur un téléphone** : l'intitulé de classe prend sa
+propre ligne aux petites largeurs, au lieu d'une colonne qui mange l'espace.
 
 **Lot 5 — les deux appréciations.** Celle du bulletin, en **liste de cartes** :
 une carte par élève, portant l'historique de ses notes de DS, sa moyenne, son

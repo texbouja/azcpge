@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
-import { affectations, devoirs, matieres, notes, periodesClasses, personnes, inscriptions } from '@/db/schema';
+import { affectations, devoirs, matieres, notes, periodesClasses, personnes, inscriptions, seances } from '@/db/schema';
 import type { FaceJugee } from '@/lib/sis/devoir-corps';
 
 type Base = PostgresJsDatabase<typeof schema>;
@@ -181,4 +181,93 @@ export async function correcteursPossibles(
       )
     )
     .orderBy(asc(personnes.nom), asc(personnes.prenom));
+}
+
+/**
+ * **L'appel d'une séance de devoir descend dans les notes** (règle 33).
+ *
+ * L'absence à un DS se constate à l'appel, et nulle part ailleurs : la case à
+ * cocher de la feuille écrivait une absence **hors du sous-système des
+ * absences** — invisible aux justifications, au bilan et aux parents. Une
+ * seule plume, donc, et c'est l'appel.
+ *
+ * **Il ne recouvre jamais une copie notée.** Un élève qui porte déjà une note
+ * a composé : le marquer absent effacerait une correction. L'écart se
+ * **rapporte** plutôt qu'il ne se tranche — c'est à un humain de dire lequel
+ * des deux s'est trompé.
+ *
+ * Rend les personnes dont la copie notée contredit l'appel.
+ */
+export async function reporterLAppelSurLesNotes(
+  tx: Transaction,
+  { seanceId, absents }: { seanceId: string; absents: string[] }
+): Promise<string[]> {
+  const [seance] = await tx
+    .select({ periodeId: seances.periodeId, classeId: seances.classeId, annee: seances.annee })
+    .from(seances)
+    .where(eq(seances.id, seanceId))
+    .limit(1);
+
+  if (!seance?.periodeId) return [];
+
+  const devoir = await devoirDeLaPeriode(tx, seance.periodeId);
+  if (!devoir) return [];
+
+  const posees = await tx
+    .select({ personneId: notes.personneId, valeur: notes.valeur })
+    .from(notes)
+    .where(eq(notes.devoirId, devoir.id));
+
+  const notees = new Set(posees.filter((n) => n.valeur !== null).map((n) => n.personneId));
+  const existantes = new Set(posees.map((n) => n.personneId));
+
+  /** Les élèves de **cette** classe : l'appel d'une salle ne parle que d'elle. */
+  const siens = (
+    await tx
+      .select({ personneId: inscriptions.personneId })
+      .from(inscriptions)
+      .where(and(eq(inscriptions.classeId, seance.classeId), eq(inscriptions.annee, seance.annee)))
+  ).map((i) => i.personneId);
+
+  const vises = new Set(absents.filter((id) => siens.includes(id)));
+  const contredits: string[] = [];
+
+  for (const personneId of siens) {
+    if (vises.has(personneId)) {
+      if (notees.has(personneId)) {
+        contredits.push(personneId);
+        continue;
+      }
+
+      if (existantes.has(personneId)) {
+        await tx
+          .update(notes)
+          .set({ absent: true, valeur: null })
+          .where(and(eq(notes.devoirId, devoir.id), eq(notes.personneId, personneId)));
+      } else {
+        await tx.insert(notes).values({
+          id: crypto.randomUUID(),
+          devoirId: devoir.id,
+          personneId,
+          valeur: null,
+          absent: true
+        });
+      }
+
+      continue;
+    }
+
+    /**
+     * **Redevenu présent, la ligne d'absence s'en va.** Elle ne devient pas
+     * une note vide : « pas encore corrigé » est un état, pas une valeur, et
+     * il se dit par l'absence de ligne (règle 9).
+     */
+    if (existantes.has(personneId) && !notees.has(personneId)) {
+      await tx
+        .delete(notes)
+        .where(and(eq(notes.devoirId, devoir.id), eq(notes.personneId, personneId), eq(notes.absent, true)));
+    }
+  }
+
+  return contredits;
 }
