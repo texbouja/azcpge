@@ -13,7 +13,7 @@
  * quelque part.
  */
 import { sql } from 'drizzle-orm';
-import { boolean, date, index, numeric, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { boolean, date, index, integer, numeric, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
 import { classes, matieres, personnes } from './personnes';
 
@@ -367,5 +367,64 @@ export const rectifications = pgTable(
   },
   (table) => [
     index('rectifications_note').on(table.noteId)
+  ]
+);
+
+/**
+ * **Les moyennes que le centre a arrêtées** (règle 28).
+ *
+ * Une moyenne n'est pas une donnée de la base : elle se calcule dans la page,
+ * sur une grille de coefficients que le centre pose (règle 27). Rien n'entre
+ * ici par le calcul — une moyenne ne s'y écrit que **gelée**, datée et signée.
+ *
+ * **Ce n'est pas une entorse à la règle 3.** Celle-ci interdit de *cacher* un
+ * calcul, qui se périmerait en silence : une copie rouverte déplace toute
+ * l'échelle, et le nombre en réserve resterait celui d'avant. Ici on ne met
+ * rien en réserve — on **arrête** des chiffres, l'acte du conseil, le même
+ * geste que la production du bulletin (règle 20). Un gel se date ; un cache,
+ * non.
+ *
+ * **Un trimestre, obligatoirement** : une moyenne sans période ne se rattache
+ * à aucun conseil, et aucun bulletin ne saurait où la lire.
+ */
+export const moyennesGelees = pgTable(
+  'moyennes_gelees',
+  {
+    id: text('id').primaryKey(),
+    annee: text('annee').notNull(),
+    /** Le rang du trimestre : le bulletin parle du premier trimestre, pas d'une ligne de table. */
+    trimestre: integer('trimestre').notNull(),
+    classeId: text('classe_id')
+      .notNull()
+      .references(() => classes.id),
+    matiereId: text('matiere_id')
+      .notNull()
+      .references(() => matieres.id),
+    personneId: text('personne_id')
+      .notNull()
+      .references(() => personnes.id),
+    /** Sur 20, comme les notes harmonisées dont elle sort. */
+    valeur: numeric('valeur', { precision: 5, scale: 2 }).notNull(),
+    /**
+     * **Sur combien de devoirs.** Sans ce compte, une moyenne portant sur un
+     * seul DS ressemble à une moyenne de trimestre, et rien ne le dirait.
+     */
+    devoirs: integer('devoirs').notNull(),
+    geleeLe: instant('gelee_le')
+      .notNull()
+      .default(sql`now()`),
+    /** Qui a gelé, **quand il a une fiche** — la trace porte l'adresse et répond du nom. */
+    geleePar: text('gelee_par').references(() => personnes.id)
+  },
+  (table) => [
+    uniqueIndex('moyennes_gelees_unique').on(
+      table.annee,
+      table.trimestre,
+      table.classeId,
+      table.matiereId,
+      table.personneId
+    ),
+    index('moyennes_gelees_personne').on(table.personneId, table.annee, table.trimestre),
+    index('moyennes_gelees_classe').on(table.annee, table.trimestre, table.classeId)
   ]
 );

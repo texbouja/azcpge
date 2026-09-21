@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
-import { moyenne, pourAfficher } from "@/lib/sis/calcul";
+import { moyennesDeLaGrille, type DevoirDeGrille, type Grille, type Moyenne } from "@/lib/sis/moyennes";
 import { cn } from "@/lib/utils";
 
 /**
@@ -18,42 +18,35 @@ import { cn } from "@/lib/utils";
  * ici, à partir des coefficients de l'en-tête, et seulement quand on le
  * demande — sinon elle clignoterait à chaque frappe.
  *
+ * **Enregistrer la gèle.** C'est l'acte du conseil, global à la page : il
+ * arrête les chiffres d'un trimestre et écrase ceux qui s'y trouvaient. Tant
+ * que rien n'est gelé, aucune moyenne n'entre au bulletin.
+ *
  * **Le professeur lit.** Les coefficients se règlent par la scolarité, et sa
  * page ne lui propose que sa matière dans ses classes : sa barre de filtre est
  * masquée, parce qu'elle ne servirait qu'à lui montrer qu'il existe autre
  * chose.
  */
-interface DevoirDeGrille {
-  id: string;
-  libelle: string;
-  jour: string;
-  trimestre: number | null;
-  coefficient: string;
-  /** Vrai quand l'épreuve n'a pas de fourchette : rien n'est sur 20. */
-  sansEchelle: boolean;
-}
-
-interface EleveDeGrille {
-  personneId: string;
-  eleve: string;
-  notes: Record<string, number | null>;
-}
-
-interface Grille {
+interface Gelee {
+  trimestre: number;
   classeId: string;
-  classe: string;
   matiereId: string;
-  matiere: string;
-  devoirs: DevoirDeGrille[];
-  eleves: EleveDeGrille[];
+  personneId: string;
+  valeur: number;
+  geleeLe: string;
 }
 
 interface Etat {
   annee: string;
   grilles: Grille[];
+  gelees: Gelee[];
   regleLesCoefficients: boolean;
+  peutGeler: boolean;
   filtreOuvert: boolean;
 }
+
+const coefficientsDe = (grilles: Grille[]): Record<string, string> =>
+  Object.fromEntries(grilles.flatMap((g) => g.devoirs.map((d) => [d.id, d.coefficient])));
 
 export function Moyennes() {
   const t = useTranslations("sis");
@@ -62,6 +55,12 @@ export function Moyennes() {
   const [classe, setClasse] = useState("");
   const [matiere, setMatiere] = useState("");
   const [trimestre, setTrimestre] = useState("");
+  const [enGel, setEnGel] = useState(false);
+
+  /** Ce qui est tapé dans les en-têtes, avant qu'on l'applique. */
+  const [saisis, setSaisis] = useState<Record<string, string>>({});
+  /** Ce qui sert au calcul — il ne bouge qu'à « Appliquer ». */
+  const [appliques, setAppliques] = useState<Record<string, string>>({});
 
   const charger = useCallback(async () => {
     setErreur(null);
@@ -75,7 +74,10 @@ export function Moyennes() {
         return;
       }
 
-      setEtat((await r.json()) as Etat);
+      const frais = (await r.json()) as Etat;
+      setEtat(frais);
+      setSaisis(coefficientsDe(frais.grilles));
+      setAppliques(coefficientsDe(frais.grilles));
     } catch {
       setErreur("indisponible");
     }
@@ -98,7 +100,47 @@ export function Moyennes() {
       .filter((g) => g.devoirs.length > 0);
   }, [etat, classe, matiere, trimestre]);
 
-  if (erreur) {
+  /**
+   * **On ne gèle pas ce qui n'est pas appliqué.** Un coefficient tapé mais non
+   * appliqué donne à l'écran une colonne et à la base une autre : le gel
+   * écrirait au bulletin un nombre que personne n'a vu.
+   */
+  const enAttente = useMemo(
+    () => montrees.some((g) => g.devoirs.some((d) => saisis[d.id] !== appliques[d.id])),
+    [montrees, saisis, appliques]
+  );
+
+  const geler = async () => {
+    if (!trimestre) return;
+
+    setEnGel(true);
+    setErreur(null);
+
+    try {
+      const r = await apiFetch("/api/sis/moyennes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({
+          trimestre: Number(trimestre),
+          grilles: montrees.map((g) => ({ classeId: g.classeId, matiereId: g.matiereId })),
+        }),
+      });
+
+      if (!r.ok) {
+        const c = (await r.json().catch(() => ({}))) as { error?: string };
+        setErreur(c.error ?? "indisponible");
+        return;
+      }
+
+      await charger();
+    } catch {
+      setErreur("indisponible");
+    } finally {
+      setEnGel(false);
+    }
+  };
+
+  if (erreur && !etat) {
     return (
       <p role="alert" className="mx-4 mt-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
         {t(`erreur_${erreur}`)}
@@ -118,9 +160,9 @@ export function Moyennes() {
   const lesMatieres = [...new Map(etat.grilles.map((g) => [g.matiereId, g.matiere])).entries()].sort(
     (a, b) => a[1].localeCompare(b[1])
   );
-  const lesTrimestres = [
-    ...new Set(etat.grilles.flatMap((g) => g.devoirs.map((d) => d.trimestre)))
-  ].filter((r): r is number => r !== null).sort();
+  const lesTrimestres = [...new Set(etat.grilles.flatMap((g) => g.devoirs.map((d) => d.trimestre)))]
+    .filter((r): r is number => r !== null)
+    .sort();
 
   const filtre = "rounded-md border border-border bg-background px-2 py-1 text-xs";
 
@@ -161,9 +203,29 @@ export function Moyennes() {
                 </option>
               ))}
             </select>
+
+            {/* **Le gel, global à la page.** Un trimestre est exigé : une
+                moyenne d'année n'est celle d'aucun conseil. */}
+            {etat.peutGeler && (
+              <button
+                onClick={geler}
+                disabled={!trimestre || enAttente || enGel || montrees.length === 0}
+                title={t(trimestre ? "moyennes_geler_aide" : "moyennes_geler_sans_trimestre")}
+                className="inline-flex items-center gap-2 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-40"
+              >
+                {enGel && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {t("moyennes_geler")}
+              </button>
+            )}
           </div>
         )}
       </div>
+
+      {erreur && (
+        <p role="alert" className="mx-4 mt-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs">
+          {t(`erreur_${erreur}`)}
+        </p>
+      )}
 
       <div className="flex-1 min-h-0 overflow-auto px-4 py-4 space-y-6">
         {montrees.length === 0 ? (
@@ -175,8 +237,19 @@ export function Moyennes() {
             <GrilleDeMatiere
               key={`${g.classeId}-${g.matiereId}`}
               grille={g}
+              trimestre={trimestre ? Number(trimestre) : null}
+              gelees={etat.gelees.filter(
+                (x) =>
+                  x.classeId === g.classeId &&
+                  x.matiereId === g.matiereId &&
+                  (!trimestre || x.trimestre === Number(trimestre))
+              )}
               regleLesCoefficients={etat.regleLesCoefficients}
-              onCoefficients={charger}
+              saisis={saisis}
+              onSaisir={(id, v) => setSaisis((s) => ({ ...s, [id]: v }))}
+              appliques={appliques}
+              onApplique={() => setAppliques(saisis)}
+              onErreur={setErreur}
             />
           ))
         )}
@@ -195,57 +268,52 @@ export function Moyennes() {
  */
 function GrilleDeMatiere({
   grille,
+  trimestre,
+  gelees,
   regleLesCoefficients,
-  onCoefficients,
+  saisis,
+  onSaisir,
+  appliques,
+  onApplique,
+  onErreur,
 }: {
   grille: Grille;
+  trimestre: number | null;
+  gelees: Gelee[];
   regleLesCoefficients: boolean;
-  onCoefficients: () => void;
+  saisis: Record<string, string>;
+  onSaisir: (devoirId: string, valeur: string) => void;
+  appliques: Record<string, string>;
+  onApplique: () => void;
+  onErreur: (code: string | null) => void;
 }) {
   const t = useTranslations("sis");
-  /** Ce qui est tapé dans l'en-tête, avant qu'on l'applique. */
-  const [saisis, setSaisis] = useState<Record<string, string>>(() =>
-    Object.fromEntries(grille.devoirs.map((d) => [d.id, d.coefficient]))
-  );
-  /** Ce qui sert au calcul — il ne bouge qu'à « Appliquer ». */
-  const [appliques, setAppliques] = useState(saisis);
   const [enCours, setEnCours] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
-
-  useEffect(() => {
-    const frais = Object.fromEntries(grille.devoirs.map((d) => [d.id, d.coefficient]));
-    setSaisis(frais);
-    setAppliques(frais);
-  }, [grille.devoirs]);
 
   const enAttente = grille.devoirs.some((d) => saisis[d.id] !== appliques[d.id]);
 
-  const moyennes = useMemo(() => {
-    const parEleve = new Map<string, number | null>();
+  const moyennes = useMemo(
+    () => moyennesDeLaGrille(grille, (d: DevoirDeGrille) => Number(appliques[d.id] ?? 1)),
+    [grille, appliques]
+  );
 
-    for (const e of grille.eleves) {
-      // **Une absence sort du numérateur et du dénominateur** (règle 5) : une
-      // note manquante n'entre pas dans la liste, donc son coefficient ne pèse
-      // nulle part.
-      const pesees = grille.devoirs
-        .filter((d) => e.notes[d.id] !== null && e.notes[d.id] !== undefined)
-        .map((d) => ({ note: e.notes[d.id]!, coefficient: Number(appliques[d.id] ?? 1) }))
-        .filter((p) => Number.isFinite(p.coefficient) && p.coefficient > 0);
+  /** Ce que le conseil a arrêté, par élève — pour le trimestre qu'on regarde. */
+  const arretees = useMemo(
+    () => new Map(gelees.map((g) => [g.personneId, g])),
+    [gelees]
+  );
 
-      const m = moyenne(pesees);
-      parEleve.set(e.personneId, m === null ? null : pourAfficher(m));
-    }
-
-    return parEleve;
-  }, [grille, appliques]);
+  const geleeLe = gelees.length
+    ? gelees.reduce((a, b) => (a.geleeLe > b.geleeLe ? a : b)).geleeLe.slice(0, 10)
+    : null;
 
   const appliquer = async () => {
     setEnCours(true);
-    setErreur(null);
+    onErreur(null);
 
     try {
       // Les coefficients sont une propriété du devoir : on les écrit, puis la
-      // page se relit. Le calcul, lui, reste dans la page.
+      // page recalcule. Le calcul, lui, reste dans la page.
       for (const d of grille.devoirs) {
         if (saisis[d.id] === d.coefficient) continue;
 
@@ -257,15 +325,14 @@ function GrilleDeMatiere({
 
         if (!r.ok) {
           const c = (await r.json().catch(() => ({}))) as { error?: string };
-          setErreur(c.error ?? "indisponible");
+          onErreur(c.error ?? "indisponible");
           return;
         }
       }
 
-      setAppliques(saisis);
-      onCoefficients();
+      onApplique();
     } catch {
-      setErreur("indisponible");
+      onErreur("indisponible");
     } finally {
       setEnCours(false);
     }
@@ -276,6 +343,13 @@ function GrilleDeMatiere({
       <div className="flex flex-wrap items-baseline gap-2">
         <h3 className="text-sm font-semibold">{grille.classe}</h3>
         <span className="text-sm text-muted-foreground">{grille.matiere}</span>
+
+        {/* Une donnée, pas une phrase : la date du gel, et rien de plus. */}
+        {geleeLe && trimestre !== null && (
+          <span className="text-xs text-muted-foreground tabular-nums" title={t("moyennes_gelee_aide")}>
+            {t("moyennes_gelee_le", { jour: geleeLe })}
+          </span>
+        )}
 
         {regleLesCoefficients && (
           <button
@@ -290,20 +364,14 @@ function GrilleDeMatiere({
         )}
       </div>
 
-      {erreur && (
-        <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs">
-          {t(`erreur_${erreur}`)}
-        </p>
-      )}
-
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-xs text-muted-foreground">
-              <th className="text-start font-normal py-1 pe-3">{t("absences_eleve")}</th>
+              <th className="text-start font-normal py-1 pe-3 w-full">{t("absences_eleve")}</th>
 
               {grille.devoirs.map((d) => (
-                <th key={d.id} className="px-2 py-1 font-normal">
+                <th key={d.id} className="px-2 py-1 font-normal whitespace-nowrap">
                   <div className="space-y-1">
                     <div className="tabular-nums" title={d.libelle}>
                       {d.jour.slice(5)}
@@ -319,7 +387,7 @@ function GrilleDeMatiere({
                         inputMode="decimal"
                         value={saisis[d.id] ?? ""}
                         title={t("devoirs_coefficient_aide")}
-                        onChange={(e) => setSaisis((s) => ({ ...s, [d.id]: e.target.value }))}
+                        onChange={(e) => onSaisir(d.id, e.target.value)}
                         className={cn(
                           "w-14 rounded-md border bg-background px-1.5 py-0.5 text-xs tabular-nums text-center",
                           saisis[d.id] !== appliques[d.id] ? "border-primary" : "border-border"
@@ -332,34 +400,52 @@ function GrilleDeMatiere({
                 </th>
               ))}
 
-              <th className="px-2 py-1 font-normal text-end" title={t("moyennes_colonne_aide")}>
+              <th className="px-2 py-1 font-normal text-end whitespace-nowrap" title={t("moyennes_colonne_aide")}>
                 {t("moyennes_colonne")}
               </th>
             </tr>
           </thead>
 
           <tbody>
-            {grille.eleves.map((e) => (
-              <tr key={e.personneId} className="border-t border-border">
-                <td className="py-1 pe-3">{e.eleve}</td>
+            {grille.eleves.map((e) => {
+              const calculee: Moyenne | null = moyennes.get(e.personneId) ?? null;
+              const arretee = arretees.get(e.personneId);
+              // Le chiffre a bougé depuis que le conseil l'a arrêté : c'est
+              // une donnée, et la taire ferait croire le bulletin à jour.
+              const derive = !!arretee && calculee !== null && arretee.valeur !== calculee.valeur;
 
-                {grille.devoirs.map((d) => (
-                  <td key={d.id} className="px-2 py-1 text-center tabular-nums text-muted-foreground">
-                    {/* Sans fourchette, rien n'est sur 20 : le dire vaut mieux
-                        qu'un blanc qu'on prendrait pour une absence. */}
-                    {d.sansEchelle ? (
-                      <span title={t("moyennes_sans_echelle_aide")}>—</span>
-                    ) : (
-                      (e.notes[d.id] ?? "")
+              return (
+                <tr key={e.personneId} className="border-t border-border">
+                  <td className="py-1 pe-3">{e.eleve}</td>
+
+                  {grille.devoirs.map((d) => (
+                    <td key={d.id} className="px-2 py-1 text-center tabular-nums text-muted-foreground">
+                      {/* Sans fourchette, rien n'est sur 20 : le dire vaut mieux
+                          qu'un blanc qu'on prendrait pour une absence. */}
+                      {d.sansEchelle ? (
+                        <span title={t("moyennes_sans_echelle_aide")}>—</span>
+                      ) : (
+                        (e.notes[d.id] ?? "")
+                      )}
+                    </td>
+                  ))}
+
+                  <td
+                    className={cn(
+                      "px-2 py-1 text-end tabular-nums font-medium",
+                      derive && "text-primary"
                     )}
+                    title={
+                      derive
+                        ? t("moyennes_derive_aide", { gelee: arretee!.valeur })
+                        : undefined
+                    }
+                  >
+                    {calculee?.valeur ?? ""}
                   </td>
-                ))}
-
-                <td className="px-2 py-1 text-end tabular-nums font-medium">
-                  {moyennes.get(e.personneId) ?? ""}
-                </td>
-              </tr>
-            ))}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

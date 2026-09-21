@@ -1,0 +1,208 @@
+/**
+ * **Les grilles de moyennes, lues une seule fois pour deux usages.**
+ *
+ * L'écran les affiche, et le gel les écrit (règle 28). Les deux doivent voir
+ * **exactement** les mêmes nombres : un gel qui recalculerait à sa façon
+ * écrirait au bulletin autre chose que ce qui était sous les yeux au moment
+ * où on a cliqué. C'est pour cela que le calcul est ici, et nulle part deux
+ * fois.
+ *
+ * **Rien ne se stocke au passage** (règle 3) : l'harmonisation se refait à
+ * chaque lecture, parce qu'elle dépend des extrêmes de l'épreuve et qu'une
+ * copie rouverte déplace toute la classe.
+ */
+import { and, asc, eq, inArray } from 'drizzle-orm';
+import type { baseSis } from '@/db/client';
+import {
+  affectations,
+  classes,
+  devoirs,
+  inscriptions,
+  matieres,
+  notes,
+  periodes,
+  personnes,
+  trimestres
+} from '@/db/schema';
+import { etendueSurLesNotes, type Portee } from '@/lib/sis/portee';
+import type { TableauDesLiens } from '@/lib/sis/liens';
+import { harmoniser, pourAfficher, type Copie } from '@/lib/sis/calcul';
+import { trimestreDuJour } from '@/lib/sis/devoir';
+import { nomAffiche } from '@/lib/sis/noms';
+import type { Grille } from '@/lib/sis/moyennes';
+
+type Base = ReturnType<typeof baseSis>;
+
+/**
+ * **Ce que le professeur regarde se décide ici, pas à l'écran.**
+ *
+ * Il enseigne une matière dans des classes : sa page s'ouvre dessus. `null`
+ * pour qui porte toute la scolarité — il n'y a alors rien à restreindre.
+ */
+export async function sesAffectations(base: Base, portee: Portee, annee: string) {
+  if (portee.toutes) return null;
+
+  return base
+    .selectDistinct({ classeId: affectations.classeId, matiereId: affectations.matiereId })
+    .from(affectations)
+    .where(and(eq(affectations.personneId, portee.personneId ?? ''), eq(affectations.annee, annee)));
+}
+
+export async function grillesDesMoyennes(
+  base: Base,
+  {
+    annee,
+    portee,
+    tableau,
+    siennes
+  }: {
+    annee: string;
+    portee: Portee;
+    tableau: TableauDesLiens;
+    siennes: Array<{ classeId: string; matiereId: string | null }> | null;
+  }
+): Promise<Grille[]> {
+  const bornes = await base
+    .select({ id: trimestres.id, rang: trimestres.rang, debut: trimestres.debut, fin: trimestres.fin })
+    .from(trimestres)
+    .where(eq(trimestres.annee, annee))
+    .orderBy(asc(trimestres.rang));
+
+  /** Tous les devoirs publiés de l'année, avec ce qui les pèse et les échelle. */
+  const lesDevoirs = await base
+    .select({
+      id: devoirs.id,
+      libelle: periodes.libelle,
+      jour: periodes.debutLe,
+      matiereId: periodes.matiereId,
+      matiere: matieres.nom,
+      coefficient: devoirs.coefficient,
+      noteMin20: devoirs.noteMin20,
+      noteMax20: devoirs.noteMax20
+    })
+    .from(devoirs)
+    .innerJoin(periodes, eq(periodes.id, devoirs.periodeId))
+    .leftJoin(matieres, eq(matieres.id, periodes.matiereId))
+    .where(eq(periodes.annee, annee))
+    .orderBy(asc(periodes.debutLe));
+
+  if (lesDevoirs.length === 0) return [];
+
+  const toutesLesNotes = await base
+    .select({
+      devoirId: notes.devoirId,
+      personneId: notes.personneId,
+      valeur: notes.valeur,
+      absent: notes.absent
+    })
+    .from(notes)
+    .where(
+      inArray(
+        notes.devoirId,
+        lesDevoirs.map((d) => d.id)
+      )
+    );
+
+  const eleves = await base
+    .select({
+      personneId: personnes.id,
+      nom: personnes.nom,
+      prenom: personnes.prenom,
+      classeId: inscriptions.classeId,
+      classe: classes.nom
+    })
+    .from(inscriptions)
+    .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
+    .innerJoin(classes, eq(classes.id, inscriptions.classeId))
+    .where(eq(inscriptions.annee, annee))
+    .orderBy(asc(classes.nom), asc(personnes.nom), asc(personnes.prenom));
+
+  /**
+   * **L'harmonisation porte sur l'épreuve entière** (règle 4) — le devoir et
+   * toutes ses classes, sans distinction. Classe par classe, on obtiendrait
+   * autant d'échelles que de classes, sous lesquelles un rang ne veut plus
+   * rien dire.
+   */
+  const sur20 = new Map<string, Map<string, number>>();
+
+  for (const d of lesDevoirs) {
+    if (d.noteMin20 === null || d.noteMax20 === null) continue;
+
+    const copies: Copie[] = toutesLesNotes
+      .filter((n) => n.devoirId === d.id)
+      .map((n) => ({
+        personneId: n.personneId,
+        valeur: n.valeur === null ? null : Number(n.valeur),
+        absent: n.absent
+      }));
+
+    const h = harmoniser(copies, { min: Number(d.noteMin20), max: Number(d.noteMax20) });
+    if (h.ok) sur20.set(d.id, h.notes);
+  }
+
+  const parClasse = new Map<string, typeof eleves>();
+  for (const e of eleves) {
+    parClasse.set(e.classeId, [...(parClasse.get(e.classeId) ?? []), e]);
+  }
+
+  /** Rien pour ce qui n'a pas de matière : une moyenne de quoi ? */
+  const devoirsParMatiere = new Map<string, typeof lesDevoirs>();
+  for (const d of lesDevoirs) {
+    if (!d.matiereId) continue;
+    devoirsParMatiere.set(d.matiereId, [...(devoirsParMatiere.get(d.matiereId) ?? []), d]);
+  }
+
+  const grilles: Grille[] = [];
+
+  for (const [classeId, sesEleves] of parClasse) {
+    for (const [matiereId, sesDevoirs] of devoirsParMatiere) {
+      if (siennes && !siennes.some((s) => s.classeId === classeId && s.matiereId === matiereId)) {
+        continue;
+      }
+
+      // La portée de l'écran vaut aussi ici : un remplaçant ne voit pas ce qui
+      // précède son arrivée (règle 23).
+      const lisibles = sesDevoirs.filter(
+        (d) => portee.toutes || etendueSurLesNotes(tableau, portee, classeId, d.jour) === 'classe'
+      );
+
+      // Un devoir ne concerne cette classe que si l'un de ses élèves y a une
+      // note. On lit cette forme-là : elle suffit à ranger, et elle ne demande
+      // pas une requête de plus.
+      const concernes = lisibles.filter((d) =>
+        toutesLesNotes.some(
+          (n) => n.devoirId === d.id && sesEleves.some((e) => e.personneId === n.personneId)
+        )
+      );
+
+      if (concernes.length === 0) continue;
+
+      grilles.push({
+        classeId,
+        classe: sesEleves[0].classe,
+        matiereId,
+        matiere: concernes[0].matiere ?? matiereId,
+        devoirs: concernes.map((d) => ({
+          id: d.id,
+          libelle: d.libelle,
+          jour: d.jour,
+          trimestre: trimestreDuJour(d.jour, bornes)?.rang ?? null,
+          coefficient: d.coefficient,
+          sansEchelle: d.noteMin20 === null || d.noteMax20 === null
+        })),
+        eleves: sesEleves.map((e) => ({
+          personneId: e.personneId,
+          eleve: nomAffiche(e.prenom, e.nom),
+          notes: Object.fromEntries(
+            concernes.map((d) => {
+              const n = sur20.get(d.id)?.get(e.personneId);
+              return [d.id, n === undefined ? null : pourAfficher(n)];
+            })
+          )
+        }))
+      });
+    }
+  }
+
+  return grilles.sort((a, b) => a.classe.localeCompare(b.classe) || a.matiere.localeCompare(b.matiere));
+}

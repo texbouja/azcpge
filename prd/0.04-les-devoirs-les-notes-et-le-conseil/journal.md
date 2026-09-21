@@ -1012,3 +1012,86 @@ de trancher : Sadik a explicitement laissé en suspens la forme de l'écran des
 notes du professeur — « on ne décide pas sur ce point maintenant ». **Question
 posée** : la matière doit-elle devenir un second axe de la portée, à côté de
 la classe ?
+
+## 21 sept. 2026 — le gel, et trois choix que le plan ne tranchait pas
+
+La règle 28 dit *qu'*on gèle et *pourquoi*, pas *comment*. Trois points ont dû
+se décider, et les voici pour qu'on puisse les défaire.
+
+**1. Geler n'est pas saisir — une action à part.** `notes.geler` s'ajoute au
+tableau des droits plutôt que de se glisser sous `notes.saisir`. Saisir écrit
+ce qu'un correcteur a mis sur une copie ; geler arrête les chiffres d'un
+conseil. Les confondre donnerait le second à qui n'a reçu que le premier, et
+interdirait de les séparer le jour où le centre le voudra. Portée : `admin`,
+`superStaff`, `staff` — les mêmes que `saisir`. **Question à Sadik** : le gel
+doit-il se restreindre à la direction ? La règle 28 le dit « acte du conseil »
+et la règle 20 fait de la production des bulletins un acte de la direction ;
+j'ai suivi la forme existante plutôt que d'inventer une hiérarchie dans la
+scolarité, mais retirer `staff` n'est qu'une ligne.
+
+**2. Un trimestre est exigé.** Geler « toute l'année » donnerait un nombre qui
+n'est celui d'aucun conseil, et qu'aucun bulletin ne saurait où lire. Refus
+nommé `trimestre_non_choisi` ; le bouton reste éteint tant qu'aucun trimestre
+n'est choisi, et son `title` dit lequel il attend.
+
+**3. Le gel ne croit pas le nombre qu'on lui envoie.** La page poste une
+portée — un trimestre, des grilles —, jamais des valeurs : sans quoi n'importe
+quel appelant écrirait au bulletin ce qu'il voudrait. Le calcul se refait dans
+la route, **par le même code** que l'affichage : `moyennesDeLaGrille`, pur,
+dans `lib/sis/moyennes.ts`. C'est la seule protection contre le pire défaut
+possible ici — un chiffre gelé différent de celui qui était sous les yeux.
+
+Corollaire à l'écran : *Enregistrer* s'éteint tant qu'un coefficient est tapé
+sans être appliqué. Sinon l'écran montre une colonne et la base en pèse une
+autre.
+
+**Chemin écarté : geler la grille de coefficients avec la moyenne.** Une
+moyenne gelée n'est alors plus reproductible si un coefficient change après
+coup. Écarté quand même : c'est justement ce qu'un gel *est* — le chiffre que
+le conseil a arrêté, pas une recette pour le refaire. La ligne porte en
+revanche `devoirs`, le nombre de DS qui y sont entrés, sans quoi une moyenne
+tirée d'un seul DS ressemble à une moyenne de trimestre.
+
+**Fuite rattrapée avant la bascule.** Les moyennes gelées se lisaient par
+`classe_id` seul : le professeur de maths aurait reçu celles de physique de sa
+classe, que sa page ne lui montre justement pas. Filtrées désormais sur les
+paires (classe, matière) réellement rendues.
+
+**Recette du gel, en ligne.** Refus d'abord : le professeur 404, le gel sans
+trimestre et avec un trimestre 4 refusés `trimestre_non_choisi`, une grille
+inventée `rien_a_geler` — la même réponse que pour une grille hors portée, qui
+ne dit donc rien de ce qui existe.
+
+Gel du T1 sur MP2/Maths : **13,67 / 6,33 / 10**, soit exactement les nombres
+que la page affichait. C'est le contrôle qui comptait — la route et l'écran
+passent par le même calcul.
+
+Puis une note portée de 8 à 22 sur 40, et regel : `3 retirées, 3 posées`, les
+valeurs deviennent 13,67 / 14,33 / 4,67. La troisième a *baissé* sans que sa
+copie bouge — l'épreuve s'est resserrée, et l'harmonisation a suivi. C'est
+précisément ce que la règle 3 protège.
+
+Deux notes effacées, regel : `3 retirées, 1 posée`. Une moyenne gelée dont la
+note a disparu **disparaît avec elle**, sans quoi le bulletin porterait un
+chiffre que plus rien ne soutient. Gel d'un T3 sans copie : `0 posée`.
+
+Fuite vérifiée corrigée : après gel de la physique en MP2, la scolarité voit
+`{maths: 3, physique: 2}`, le professeur de maths `{maths: 3}`.
+
+À l'écran : *Enregistrer* éteint sans trimestre (`title` : « Choisir un
+trimestre. »), allumé avec, **et éteint de nouveau** dès qu'un coefficient est
+tapé sans être appliqué. L'en-tête porte « Arrêtée le 2026-09-21 » ; les
+moyennes qui ont dérivé depuis le gel sont marquées, avec la valeur arrêtée
+dans leur `title`, et celle qui n'a pas bougé ne l'est pas. Rien à 375 px ne
+déborde.
+
+Tout détruit : 0 note, 0 moyenne gelée, 0 fourchette, 40 devoirs. Les six
+traces du gel restent — la table est en ajout seul, et c'est ce qu'on lui
+demande.
+
+**Manque relevé, non comblé.** Une grille sans aucune note ne s'affiche pas ;
+ses moyennes gelées deviennent alors **injoignables par l'écran** — regeler
+répond `rien_a_geler`. Le cas ne s'atteint qu'en effaçant toutes les notes
+d'une matière après un gel, ce qui ne se produira pas en exploitation, et le
+combler demanderait un « dégeler » que le plan ne porte pas. Noté plutôt
+qu'inventé.
