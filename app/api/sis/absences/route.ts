@@ -13,7 +13,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, desc, eq, gte, inArray, lte, or } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { affectations, classes, matieres, periodes, personnes, presences, seances } from '@/db/schema';
+import { affectations, classes, inscriptions, matieres, periodes, personnes, presences, seances } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { etendueSurLaClasse, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { liensDeLEcran } from '@/lib/sis/liens';
@@ -269,6 +269,40 @@ export async function GET(request: NextRequest) {
         .sort((a, b) => (a.classe ?? '').localeCompare(b.classe ?? '') || a.eleve.localeCompare(b.eleve));
     }
 
+    /**
+     * **Les élèves que ce compte regarde** — pour le filtre par nom (lot 4.2).
+     *
+     * La liste ne se déduit **pas** des absences chargées : un élève sans
+     * absence doit pouvoir se chercher, et la réponse « aucune absence » est
+     * justement celle qu'on venait vérifier. Elle vient donc des inscriptions,
+     * bornée par la même portée que le reste de l'écran.
+     *
+     * Vide pour l'élève : chercher parmi les siens n'a pas d'objet.
+     */
+    const ouvertes = portee.toutes ? null : entieres;
+
+    const eleves =
+      siennes || (ouvertes && ouvertes.length === 0)
+        ? []
+        : (
+            await base
+              .select({
+                id: personnes.id,
+                nom: personnes.nom,
+                prenom: personnes.prenom,
+                classe: classes.nom
+              })
+              .from(inscriptions)
+              .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
+              .innerJoin(classes, eq(classes.id, inscriptions.classeId))
+              .where(
+                ouvertes
+                  ? and(eq(inscriptions.annee, annee), inArray(inscriptions.classeId, ouvertes))
+                  : eq(inscriptions.annee, annee)
+              )
+              .orderBy(asc(classes.nom), asc(personnes.nom), asc(personnes.prenom))
+          ).map((e) => ({ id: e.id, eleve: nomAffiche(e.prenom, e.nom), classe: e.classe }));
+
     return NextResponse.json({
       etendue,
       bornes,
@@ -287,7 +321,9 @@ export async function GET(request: NextRequest) {
       duJour,
       recapitulatif,
       parMatiere,
-      mesAbsences: siennes ? avecEtat.map(enLigne) : []
+      mesAbsences: siennes ? avecEtat.map(enLigne) : [],
+      /** Ceux qu'on peut chercher par leur nom. */
+      eleves
     });
   } catch (error) {
     if (error instanceof ConfigurationIncomplete) {

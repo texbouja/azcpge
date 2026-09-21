@@ -207,9 +207,14 @@ export const ECRANS: EcranSis[] = [INSCRIPTIONS, EDT, AGENDA, ABSENCES, SAISIE, 
  * annoncerait une porte qui n'existe pas.
  */
 export const THEMES: ThemeSis[] = [
-  { id: "temps", ecrans: [EDT, AGENDA, ABSENCES] },
-  // **Les devoirs ne sont pas du temps.** Le temps programme ; eux jugent.
-  { id: "devoirs", ecrans: [SAISIE, MOYENNES] },
+  { id: "temps", ecrans: [EDT, AGENDA] },
+  /**
+   * **La scolarité, et non les devoirs.** Le temps *programme* — un emploi du
+   * temps, un agenda. Ce qui suit *constate* : qui était là, ce que la copie
+   * valait, ce que la moyenne dit. Une section qui porte l'absence, la saisie
+   * et les moyennes ne parle plus des devoirs (lot 4.2).
+   */
+  { id: "scolarite", ecrans: [ABSENCES, SAISIE, MOYENNES] },
   { id: "annuaire", ecrans: [CANDIDATS, ELEVES, ENSEIGNANTS, ADMINISTRATION, IMPORT] },
   { id: "moi", ecrans: [FICHE] },
 ];

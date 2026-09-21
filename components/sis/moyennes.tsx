@@ -5,7 +5,13 @@ import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
-import { moyennesDeLaGrille, type DevoirDeGrille, type Grille, type Moyenne } from "@/lib/sis/moyennes";
+import {
+  moyennesDeLaGrille,
+  trousDeLaGrille,
+  type DevoirDeGrille,
+  type Grille,
+  type Moyenne,
+} from "@/lib/sis/moyennes";
 import { cn } from "@/lib/utils";
 
 /**
@@ -30,10 +36,23 @@ import { cn } from "@/lib/utils";
 interface Gelee {
   trimestre: number;
   classeId: string;
+  classe: string;
   matiereId: string;
+  matiere: string;
   personneId: string;
   valeur: number;
   geleeLe: string;
+}
+
+/** Une case que le gel refuse : ni note ni absence (règle 30). */
+interface Trou {
+  personneId: string;
+  eleve: string;
+  devoirId: string;
+  devoir: string;
+  jour: string;
+  classe: string;
+  matiere: string;
 }
 
 interface Etat {
@@ -56,6 +75,8 @@ export function Moyennes() {
   const [matiere, setMatiere] = useState("");
   const [trimestre, setTrimestre] = useState("");
   const [enGel, setEnGel] = useState(false);
+  /** Les cases que le dernier gel a refusées (règle 30). */
+  const [trous, setTrous] = useState<Trou[]>([]);
 
   /** Ce qui est tapé dans les en-têtes, avant qu'on l'applique. */
   const [saisis, setSaisis] = useState<Record<string, string>>({});
@@ -76,6 +97,7 @@ export function Moyennes() {
 
       const frais = (await r.json()) as Etat;
       setEtat(frais);
+      setTrous([]);
       setSaisis(coefficientsDe(frais.grilles));
       setAppliques(coefficientsDe(frais.grilles));
     } catch {
@@ -127,11 +149,44 @@ export function Moyennes() {
       });
 
       if (!r.ok) {
+        const c = (await r.json().catch(() => ({}))) as { error?: string; trous?: Trou[] };
+        setErreur(c.error ?? "indisponible");
+        // Le refus nomme les cases : l'écran les marque plutôt que de
+        // renvoyer à une relecture à l'œil.
+        setTrous(c.trous ?? []);
+        return;
+      }
+
+      setTrous([]);
+      await charger();
+    } catch {
+      setErreur("indisponible");
+    } finally {
+      setEnGel(false);
+    }
+  };
+
+  /**
+   * **Dégeler** (règle 31) : rendre la grille à son état d'avant le conseil.
+   * Sans cela, une grille corrigée reste bloquée sur un chiffre périmé.
+   */
+  const degeler = async (classeId: string, matiereId: string) => {
+    setEnGel(true);
+    setErreur(null);
+
+    try {
+      const r = await apiFetch(
+        `/api/sis/moyennes?trimestre=${trimestre}&classeId=${encodeURIComponent(classeId)}&matiereId=${encodeURIComponent(matiereId)}`,
+        { method: "DELETE", headers: getActiveAccountSlotHeaders() }
+      );
+
+      if (!r.ok) {
         const c = (await r.json().catch(() => ({}))) as { error?: string };
         setErreur(c.error ?? "indisponible");
         return;
       }
 
+      setTrous([]);
       await charger();
     } catch {
       setErreur("indisponible");
@@ -238,6 +293,9 @@ export function Moyennes() {
               key={`${g.classeId}-${g.matiereId}`}
               grille={g}
               trimestre={trimestre ? Number(trimestre) : null}
+              trous={trous.filter((x) => x.classe === g.classe && x.matiere === g.matiere)}
+              peutGeler={etat.peutGeler}
+              onDegeler={() => degeler(g.classeId, g.matiereId)}
               gelees={etat.gelees.filter(
                 (x) =>
                   x.classeId === g.classeId &&
@@ -269,6 +327,9 @@ export function Moyennes() {
 function GrilleDeMatiere({
   grille,
   trimestre,
+  trous,
+  peutGeler,
+  onDegeler,
   gelees,
   regleLesCoefficients,
   saisis,
@@ -279,6 +340,9 @@ function GrilleDeMatiere({
 }: {
   grille: Grille;
   trimestre: number | null;
+  trous: Trou[];
+  peutGeler: boolean;
+  onDegeler: () => void;
   gelees: Gelee[];
   regleLesCoefficients: boolean;
   saisis: Record<string, string>;
@@ -296,6 +360,21 @@ function GrilleDeMatiere({
     () => moyennesDeLaGrille(grille, (d: DevoirDeGrille) => Number(appliques[d.id] ?? 1)),
     [grille, appliques]
   );
+
+  /**
+   * **Les cases qui empêcheraient le gel** — celles que le refus a nommées,
+   * et, à défaut, celles que la page voit elle-même. Les montrer avant
+   * d'essayer vaut mieux que de les montrer après : on corrige, puis on gèle.
+   */
+  const manquantes = useMemo(() => {
+    const vues = trous.length
+      ? trous
+      : trimestre !== null
+        ? trousDeLaGrille(grille, trimestre)
+        : [];
+
+    return new Set(vues.map((x) => `${x.personneId}\u0000${x.devoirId}`));
+  }, [trous, grille, trimestre]);
 
   /** Ce que le conseil a arrêté, par élève — pour le trimestre qu'on regarde. */
   const arretees = useMemo(
@@ -346,9 +425,23 @@ function GrilleDeMatiere({
 
         {/* Une donnée, pas une phrase : la date du gel, et rien de plus. */}
         {geleeLe && trimestre !== null && (
-          <span className="text-xs text-muted-foreground tabular-nums" title={t("moyennes_gelee_aide")}>
-            {t("moyennes_gelee_le", { jour: geleeLe })}
-          </span>
+          <>
+            <span className="text-xs text-muted-foreground tabular-nums" title={t("moyennes_gelee_aide")}>
+              {t("moyennes_gelee_le", { jour: geleeLe })}
+            </span>
+
+            {/* **Dégeler** (règle 31) : sans lui, une grille corrigée reste
+                bloquée sur un chiffre que plus rien ne soutient. */}
+            {peutGeler && (
+              <button
+                onClick={onDegeler}
+                title={t("moyennes_degeler_aide")}
+                className="rounded-md border border-border px-2 py-0.5 text-xs hover:bg-muted"
+              >
+                {t("moyennes_degeler")}
+              </button>
+            )}
+          </>
         )}
 
         {regleLesCoefficients && (
@@ -418,17 +511,32 @@ function GrilleDeMatiere({
                 <tr key={e.personneId} className="border-t border-border">
                   <td className="py-1 pe-3">{e.eleve}</td>
 
-                  {grille.devoirs.map((d) => (
-                    <td key={d.id} className="px-2 py-1 text-center tabular-nums text-muted-foreground">
-                      {/* Sans fourchette, rien n'est sur 20 : le dire vaut mieux
-                          qu'un blanc qu'on prendrait pour une absence. */}
-                      {d.sansEchelle ? (
-                        <span title={t("moyennes_sans_echelle_aide")}>—</span>
-                      ) : (
-                        (e.notes[d.id] ?? "")
-                      )}
-                    </td>
-                  ))}
+                  {grille.devoirs.map((d) => {
+                    const trouee = manquantes.has(`${e.personneId}\u0000${d.id}`);
+
+                    return (
+                      <td
+                        key={d.id}
+                        className={cn(
+                          "px-2 py-1 text-center tabular-nums text-muted-foreground",
+                          // Ni note ni absence : la case bloque le gel, et
+                          // c'est elle qu'il faut aller remplir (règle 30).
+                          trouee && "bg-destructive/10 text-destructive"
+                        )}
+                        title={trouee ? t("moyennes_trou_aide") : undefined}
+                      >
+                        {/* Sans fourchette, rien n'est sur 20 : le dire vaut mieux
+                            qu'un blanc qu'on prendrait pour une absence. */}
+                        {d.sansEchelle ? (
+                          <span title={t("moyennes_sans_echelle_aide")}>—</span>
+                        ) : trouee ? (
+                          "?"
+                        ) : (
+                          (e.notes[d.id] ?? "")
+                        )}
+                      </td>
+                    );
+                  })}
 
                   <td
                     className={cn(

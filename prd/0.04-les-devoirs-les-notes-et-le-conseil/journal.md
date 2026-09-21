@@ -1095,3 +1095,70 @@ répond `rien_a_geler`. Le cas ne s'atteint qu'en effaçant toutes les notes
 d'une matière après un gel, ce qui ne se produira pas en exploitation, et le
 combler demanderait un « dégeler » que le plan ne porte pas. Noté plutôt
 qu'inventé.
+
+## 21 sept. 2026 — lot 4.2, les reprises demandées après recette (Sadik)
+
+**Cinq reprises**, portées en règles 29 à 31 et exécutées d'un trait.
+
+**Le professeur retrouve son équipe (règle 29).** Ma restriction du lot 4.1 —
+la page épinglée sur *sa* matière, barre de filtre masquée — était juste sur
+la forme et fausse sur le fond. Sadik : « *les profs forment d'une même classe
+une équipe de coachs (ils préparent à des concours) avec un objectif
+commun* ». Il reçoit désormais **toutes les matières de ses classes**, filtre
+ouvert. La classe demeure la limite. `sesAffectations` a disparu plutôt que
+d'être mise en veille : laissée là, elle aurait re-rétréci la page le jour où
+quelqu'un donnerait `geler` à un professeur.
+
+**Contradiction résolue par là.** Le lot 4.1 laissait *Moyennes* restreint à
+la matière et la feuille de *Saisie* non — deux plans qui se contredisaient.
+C'est *Moyennes* qui avait tort. Il n'y a plus d'écart, et la **question du
+second axe de portée est close** : la matière n'en est pas un.
+
+**L'appel quitte l'écran de la scolarité — par le droit, pas par l'écran.**
+`superStaff` portait `absences.appeler` (migration 0033 le retire).
+Corriger à l'écran aurait laissé le droit ouvert derrière, et la route
+l'aurait honoré. `admin` le garde : ce rôle n'est pas un poste, c'est le
+recours.
+
+**Chemin écarté : déduire la liste du filtre des absences chargées.** C'eût
+été une requête de moins, mais un élève sans absence serait devenu
+introuvable — or « aucune absence » est justement la réponse qu'on vient
+vérifier. La liste vient des inscriptions, bornée par la même portée.
+
+**Le trou et l'absence se distinguent en base, pas à l'écran.** Une absence
+est une ligne de `notes` ; un trou n'est rien du tout. La grille rend les deux
+`null` : il a donc fallu faire descendre `absents` jusqu'au module pur, sans
+quoi `trousDeLaGrille` aurait compté les absents comme des oublis et rien
+n'aurait jamais pu se geler.
+
+**Recette en ligne.** La scolarité n'a plus `absences.appeler` et sa page
+perd la section ; le professeur la garde. Filtre par nom : 194 élèves sur 9
+classes pour la scolarité, 29 sur MP2 pour le professeur, complétion vérifiée
+sur « ABY ». Menu : *Le temps*, *Classes*, **Scolarité**, *L'annuaire*, *Moi*.
+
+Le professeur voit maintenant MP2/Mathématiques **et** MP2/Physique, filtre
+ouvert, coefficients en lecture, sans *Dégeler*.
+
+Gel refusé sur grille trouée : **51 trous nommés**, et Othmane DOUZI n'y
+figure que pour le DS où il n'a rien — pas pour celui où il est déclaré
+absent. Après déclaration des absences, gel accepté : 3 posées.
+
+**Le blocage de la règle 31, reproduit.** Une note retirée pour vérification →
+1 trou → regel refusé → les trois chiffres gelés restent, dont celui d'une
+élève dont la note n'existe plus. `DELETE` par la scolarité : 3 retirées.
+Le professeur : 404.
+
+Tout détruit : 0 note, 0 moyenne gelée, 0 fourchette, 40 devoirs.
+
+**Non éprouvé en ligne, faute de compte.** La branche de portée du dégel — un
+compte qui détient `geler` sans porter toute la scolarité — n'existe pas dans
+les données : `superStaff` a `portee.toutes`. Le garde-fou est écrit et lu,
+il n'est pas constaté.
+
+**Un échec de test non reproduit.** Une exécution de la suite a rendu
+`1 failed | 4085 passed`, sans que le rapport nomme le cas. **Cinq exécutions
+suivantes sont vertes** (4086 passés). Celle qui a échoué partageait sa
+commande avec `tsc` et `lint` ; une expiration sous charge est l'explication
+la plus simple, mais elle n'est pas démontrée. Noté ici parce qu'un test
+instable dans la porte de bascule finira par bloquer un déploiement sans
+raison, et qu'un symptôme sans trace se réessaye.

@@ -11,10 +11,9 @@
  * chaque lecture, parce qu'elle dépend des extrêmes de l'épreuve et qu'une
  * copie rouverte déplace toute la classe.
  */
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import {
-  affectations,
   classes,
   devoirs,
   inscriptions,
@@ -33,33 +32,16 @@ import type { Grille } from '@/lib/sis/moyennes';
 
 type Base = ReturnType<typeof baseSis>;
 
-/**
- * **Ce que le professeur regarde se décide ici, pas à l'écran.**
- *
- * Il enseigne une matière dans des classes : sa page s'ouvre dessus. `null`
- * pour qui porte toute la scolarité — il n'y a alors rien à restreindre.
- */
-export async function sesAffectations(base: Base, portee: Portee, annee: string) {
-  if (portee.toutes) return null;
-
-  return base
-    .selectDistinct({ classeId: affectations.classeId, matiereId: affectations.matiereId })
-    .from(affectations)
-    .where(and(eq(affectations.personneId, portee.personneId ?? ''), eq(affectations.annee, annee)));
-}
-
 export async function grillesDesMoyennes(
   base: Base,
   {
     annee,
     portee,
-    tableau,
-    siennes
+    tableau
   }: {
     annee: string;
     portee: Portee;
     tableau: TableauDesLiens;
-    siennes: Array<{ classeId: string; matiereId: string | null }> | null;
   }
 ): Promise<Grille[]> {
   const bornes = await base
@@ -140,6 +122,11 @@ export async function grillesDesMoyennes(
     if (h.ok) sur20.set(d.id, h.notes);
   }
 
+  /** Les copies déclarées absentes — une ligne de `notes`, et non l'absence de ligne. */
+  const declares = new Set(
+    toutesLesNotes.filter((n) => n.absent).map((n) => `${n.devoirId}\u0000${n.personneId}`)
+  );
+
   const parClasse = new Map<string, typeof eleves>();
   for (const e of eleves) {
     parClasse.set(e.classeId, [...(parClasse.get(e.classeId) ?? []), e]);
@@ -156,10 +143,10 @@ export async function grillesDesMoyennes(
 
   for (const [classeId, sesEleves] of parClasse) {
     for (const [matiereId, sesDevoirs] of devoirsParMatiere) {
-      if (siennes && !siennes.some((s) => s.classeId === classeId && s.matiereId === matiereId)) {
-        continue;
-      }
-
+      // **La classe est la seule limite** (règle 29). La matière n'en est pas
+      // une : les professeurs d'une classe forment une équipe, et restreindre
+      // chacun à la sienne les traiterait en intrus chez leurs propres élèves.
+      //
       // La portée de l'écran vaut aussi ici : un remplaçant ne voit pas ce qui
       // précède son arrivée (règle 23).
       const lisibles = sesDevoirs.filter(
@@ -198,7 +185,12 @@ export async function grillesDesMoyennes(
               const n = sur20.get(d.id)?.get(e.personneId);
               return [d.id, n === undefined ? null : pourAfficher(n)];
             })
-          )
+          ),
+          // Déclarés absents : la grille les rend `null` comme les cases
+          // oubliées, et seule cette liste les en distingue (règle 30).
+          absents: concernes
+            .filter((d) => declares.has(`${d.id}\u0000${e.personneId}`))
+            .map((d) => d.id)
         }))
       });
     }

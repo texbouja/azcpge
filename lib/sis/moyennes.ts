@@ -24,6 +24,12 @@ export interface EleveDeGrille {
   eleve: string;
   /** Une note sur 20 par devoir, `null` sans saisie ou en cas d'absence. */
   notes: Record<string, number | null>;
+  /**
+   * Les devoirs où l'élève est **déclaré absent**. Sans cette liste, rien ne
+   * distinguerait une absence d'une case oubliée : les deux valent `null`
+   * dans `notes`, et geler la seconde ferait peser un devoir non saisi.
+   */
+  absents?: string[];
 }
 
 export interface Grille {
@@ -87,4 +93,60 @@ export function moyennesDeLaGrille(
   }
 
   return parEleve;
+}
+
+/** Une copie qu'on n'a ni notée ni déclarée absente. */
+export interface Trou {
+  personneId: string;
+  eleve: string;
+  devoirId: string;
+  devoir: string;
+  jour: string;
+}
+
+/**
+ * **Les trous d'une grille** — les cases qui empêchent de la geler (règle 30).
+ *
+ * Un trou, ce n'est pas une absence. L'absence se **déclare** dans *Saisie des
+ * notes*, et c'est une réponse : l'élève n'a pas composé, et son coefficient
+ * ne pèse nulle part (règle 5). Le vide n'en est pas une — c'est l'aveu qu'on
+ * n'a pas fini de saisir. Geler dessus ferait peser sur l'élève un devoir
+ * qu'on a seulement oublié.
+ *
+ * **Ce qui les distingue en base** : une absence est une ligne de `notes`, un
+ * trou n'est rien du tout. La grille les rend tous deux `null`, et c'est ce
+ * qui oblige à les départager ici — `absent` porte l'information.
+ *
+ * Un devoir **sans fourchette** n'est pas un trou : rien n'y est sur 20, donc
+ * il n'entre dans aucune moyenne et ne peut manquer à personne.
+ */
+export function trousDeLaGrille(
+  grille: Pick<Grille, 'devoirs' | 'eleves'>,
+  trimestre?: number | null
+): Trou[] {
+  const retenus = grille.devoirs.filter(
+    (d) =>
+      !d.sansEchelle &&
+      (trimestre === undefined || trimestre === null || d.trimestre === trimestre)
+  );
+
+  const trous: Trou[] = [];
+
+  for (const e of grille.eleves) {
+    for (const d of retenus) {
+      if (e.notes[d.id] === null || e.notes[d.id] === undefined) {
+        if (!e.absents?.includes(d.id)) {
+          trous.push({
+            personneId: e.personneId,
+            eleve: e.eleve,
+            devoirId: d.id,
+            devoir: d.libelle,
+            jour: d.jour
+          });
+        }
+      }
+    }
+  }
+
+  return trous;
 }

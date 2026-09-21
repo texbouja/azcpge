@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { moyennesDeLaGrille, type DevoirDeGrille, type EleveDeGrille } from '@/lib/sis/moyennes';
+import {
+  moyennesDeLaGrille,
+  trousDeLaGrille,
+  type DevoirDeGrille,
+  type EleveDeGrille
+} from '@/lib/sis/moyennes';
 
 // La dernière colonne de la grille des moyennes (chantier 0.04, lot 4.1).
 // Elle est pure parce que **deux appelants doivent trouver le même nombre** :
@@ -164,5 +169,71 @@ describe('le trimestre restreint ce qui entre', () => {
   // composé ce trimestre-là.
   it('un trimestre sans devoir composé ne donne pas de moyenne', () => {
     expect(moyennesDeLaGrille(grille, surLeDevoir, 3).get('x')).toBeNull();
+  });
+});
+
+describe('une grille trouée ne se gèle pas', () => {
+  // Règle 30. Un trou, ce n'est pas une absence : l'absence se déclare et
+  // c'est une réponse ; le vide est l'aveu qu'on n'a pas fini de saisir.
+  // Geler dessus ferait peser sur l'élève un devoir qu'on a seulement oublié.
+  it('une case sans note ni absence est un trou, et il se nomme', () => {
+    const trous = trousDeLaGrille({
+      devoirs: [ds('a', 1), ds('b', 1)],
+      eleves: [eleve('x', { a: 12, b: null })]
+    });
+
+    expect(trous).toHaveLength(1);
+    expect(trous[0]).toMatchObject({ personneId: 'x', eleve: 'X', devoirId: 'b', devoir: 'DS b' });
+  });
+
+  it('une absence déclarée n’est pas un trou', () => {
+    const trous = trousDeLaGrille({
+      devoirs: [ds('a', 1), ds('b', 1)],
+      eleves: [{ ...eleve('x', { a: 12, b: null }), absents: ['b'] }]
+    });
+
+    expect(trous).toEqual([]);
+  });
+
+  // Rien n'y est sur 20, donc l'épreuve n'entre dans aucune moyenne : elle ne
+  // peut manquer à personne.
+  it('un devoir sans fourchette ne troue rien', () => {
+    const sansEchelle: DevoirDeGrille = { ...ds('b', 1), sansEchelle: true };
+
+    expect(
+      trousDeLaGrille({
+        devoirs: [ds('a', 1), sansEchelle],
+        eleves: [eleve('x', { a: 12, b: null })]
+      })
+    ).toEqual([]);
+  });
+
+  // C'est ce qui permet de geler le T1 pendant que le T2 se saisit encore.
+  it('le trimestre borne l’exigence', () => {
+    const grille = {
+      devoirs: [ds('a', 1), ds('b', 2)],
+      eleves: [eleve('x', { a: 12, b: null })]
+    };
+
+    expect(trousDeLaGrille(grille, 1)).toEqual([]);
+    expect(trousDeLaGrille(grille, 2)).toHaveLength(1);
+  });
+
+  it('une grille pleine n’a pas de trou', () => {
+    expect(
+      trousDeLaGrille({
+        devoirs: [ds('a', 1), ds('b', 1)],
+        eleves: [eleve('x', { a: 12, b: 8 }), { ...eleve('y', { a: 5, b: null }), absents: ['b'] }]
+      })
+    ).toEqual([]);
+  });
+
+  it('elle les rapporte tous, élève par élève et devoir par devoir', () => {
+    const trous = trousDeLaGrille({
+      devoirs: [ds('a', 1), ds('b', 1)],
+      eleves: [eleve('x', { a: null, b: null }), eleve('y', { a: 10, b: null })]
+    });
+
+    expect(trous.map((t) => `${t.personneId}/${t.devoirId}`)).toEqual(['x/a', 'x/b', 'y/b']);
   });
 });

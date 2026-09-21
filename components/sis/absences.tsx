@@ -62,6 +62,8 @@ interface Etat {
   recapitulatif: Cumul[];
   parMatiere: Cumul[];
   mesAbsences: Ligne[];
+  /** Ceux qu'on peut chercher par leur nom — vide pour l'élève. */
+  eleves: Array<{ id: string; eleve: string; classe: string | null }>;
   sansPortee?: boolean;
 }
 
@@ -95,6 +97,9 @@ export function Absences() {
   const [etendue, setEtendue] = useState<"mois" | "trimestre" | "annee">("trimestre");
   const [mesSeances, setMesSeances] = useState<SeanceDuJour[]>([]);
   const [appelOuvert, setAppelOuvert] = useState<string | null>(null);
+  /** L'élève cherché, et ce qui est tapé pour le trouver (lot 4.2). */
+  const [cherche, setCherche] = useState("");
+  const [eleveId, setEleveId] = useState<string | null>(null);
   /** Ce qu'on est en train d'écrire, par absence — pour ne pas cliquer deux fois. */
   const [enCours, setEnCours] = useState<Set<string>>(new Set());
 
@@ -184,6 +189,38 @@ export function Absences() {
 
   if (etat.sansPortee) return <Vide message={t("absences_vide")} />;
 
+  /**
+   * **Le filtre ne touche pas à l'appel.** Faire l'appel porte sur une classe
+   * entière, devant elle : un appel filtré sur un nom serait un appel faux.
+   * Il ne s'applique donc qu'aux lectures — la pile, le jour, les cumuls.
+   */
+  const montre = <T extends { eleveId: string }>(lignes: T[]) =>
+    eleveId ? lignes.filter((l) => l.eleveId === eleveId) : lignes;
+
+  const pile = montre(etat.pile);
+  const duJour = montre(etat.duJour);
+  const recapitulatif = eleveId
+    ? etat.recapitulatif.filter((c) => c.eleveId === eleveId)
+    : etat.recapitulatif;
+  const parMatiere = eleveId
+    ? etat.parMatiere.filter((c) => c.eleveId === eleveId)
+    : etat.parMatiere;
+
+  /**
+   * Ce que la saisie propose : au plus huit noms, sur le nom **et** la classe
+   * — on cherche aussi bien « Aya » que « MP2 ». Au-delà, la liste cesse
+   * d'aider ; il suffit de taper une lettre de plus.
+   */
+  const propositions = cherche.trim()
+    ? etat.eleves
+        .filter((e) =>
+          `${e.eleve} ${e.classe ?? ""}`.toLowerCase().includes(cherche.trim().toLowerCase())
+        )
+        .slice(0, 8)
+    : [];
+
+  const choisi = eleveId ? etat.eleves.find((e) => e.id === eleveId) ?? null : null;
+
   const choixDePeriode = (
     <div className="inline-flex rounded-md border border-border overflow-hidden">
       {(["mois", "trimestre", "annee"] as const).map((e) => (
@@ -205,6 +242,59 @@ export function Absences() {
     <div className="flex flex-col h-full min-h-0">
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
         <span className="text-base font-semibold">{t("ecran_absences")}</span>
+
+        {/* **Chercher un élève par son nom.** Sur plusieurs centaines de
+            lignes, le faire à l'œil est le travail que l'écran doit rendre.
+            Absent pour l'élève : chercher parmi les siens n'a pas d'objet. */}
+        {etat.eleves.length > 0 && (
+          <div className="relative w-full sm:w-64">
+            <input
+              value={choisi ? choisi.eleve : cherche}
+              onChange={(e) => {
+                setCherche(e.target.value);
+                setEleveId(null);
+              }}
+              placeholder={t("absences_chercher")}
+              title={t("absences_chercher_aide")}
+              className="w-full rounded-md border border-border bg-background px-2 py-1 text-sm"
+            />
+
+            {choisi ? (
+              <button
+                onClick={() => {
+                  setEleveId(null);
+                  setCherche("");
+                }}
+                title={t("absences_chercher_effacer")}
+                className="absolute end-1 top-1/2 -translate-y-1/2 rounded px-1.5 text-xs text-muted-foreground hover:bg-muted"
+              >
+                ×
+              </button>
+            ) : (
+              propositions.length > 0 && (
+                <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-md border border-border bg-background shadow-md">
+                  {propositions.map((e) => (
+                    <li key={e.id}>
+                      <button
+                        onClick={() => {
+                          setEleveId(e.id);
+                          setCherche("");
+                        }}
+                        className="flex w-full items-baseline gap-2 px-2 py-1 text-start text-sm hover:bg-muted"
+                      >
+                        <span>{e.eleve}</span>
+                        {e.classe && (
+                          <span className="ms-auto text-xs text-muted-foreground">{e.classe}</span>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )
+            )}
+          </div>
+        )}
+
         {!etat.sesPropresAbsences && <div className="w-full sm:w-auto sm:ms-auto">{choixDePeriode}</div>}
       </div>
 
@@ -258,10 +348,10 @@ export function Absences() {
             indice={t("absences_delai", { heures: etat.delaiHeures })}
             aide={t("absences_delai_aide")}
           >
-            {etat.pile.length === 0 ? (
+            {pile.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("absences_pile_vide")}</p>
             ) : (
-              parClasse(etat.pile).map(([classe, lignes]) => (
+              parClasse(pile).map(([classe, lignes]) => (
                 <div key={classe} className="space-y-2">
                   <h4 className="text-sm font-semibold">{classe}</h4>
                   {lignes.map((l) => (
@@ -282,10 +372,10 @@ export function Absences() {
         {/* ---------- le professeur : qui manque aujourd'hui ---------- */}
         {etat.peutAppeler && (
           <Section titre={t("absences_du_jour")}>
-            {etat.duJour.length === 0 ? (
+            {duJour.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("absences_aucune_du_jour")}</p>
             ) : (
-              parClasse(etat.duJour).map(([classe, lignes]) => (
+              parClasse(duJour).map(([classe, lignes]) => (
                 <div key={classe} className="space-y-1">
                   <h4 className="text-sm font-semibold">{classe}</h4>
                   <ul className="space-y-1">
@@ -316,17 +406,17 @@ export function Absences() {
             indice={t("absences_bornes", { du: etat.bornes.du, au: etat.bornes.au })}
             aide={t("absences_bornes_aide")}
           >
-            <Cumuls lignes={etat.recapitulatif} />
+            <Cumuls lignes={recapitulatif} />
           </Section>
         )}
 
-        {etat.peutAppeler && etat.parMatiere.length > 0 && (
+        {etat.peutAppeler && parMatiere.length > 0 && (
           <Section
             titre={t("absences_ma_matiere")}
             indice={t("absences_bornes", { du: etat.bornes.du, au: etat.bornes.au })}
             aide={t("absences_bornes_aide")}
           >
-            <Cumuls lignes={etat.parMatiere} avecMatiere />
+            <Cumuls lignes={parMatiere} avecMatiere />
           </Section>
         )}
 

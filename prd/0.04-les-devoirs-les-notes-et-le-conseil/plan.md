@@ -30,7 +30,7 @@ Ce chantier se juge donc sur quatre points, lot par lot :
    *copie non rendue* ne sont pas la même chose ; un écran qui les affiche
    pareil a perdu l'information.
 
-## 2. Les vingt-huit règles du métier
+## 2. Les trente-et-une règles du métier
 
 **1. La saisie des notes revient à la scolarité.** Le professeur lit, il
 n'écrit pas.
@@ -547,6 +547,45 @@ bulletins de prépa n'en portent pas ; **y mettre une moyenne générale est
 l'exception**, pas la règle. Le reste du temps, l'écran des moyennes sert à
 **suivre les notes dans la durée**, et rien de plus.
 
+**29. Les professeurs d'une classe forment une équipe.** Ils préparent les
+mêmes élèves au même concours ; ce que fait la classe en physique regarde
+celui qui l'a en maths. Le professeur reçoit donc les moyennes de **toutes les
+matières de ses classes**, et **sa barre de filtre reste ouverte** pour qu'il
+puisse se ramener à la sienne.
+
+C'est une **révision** de ce que le lot 4.1 avait posé — la page filtrée
+d'office sur sa matière, barre masquée. La restriction était juste sur la
+forme et fausse sur le fond : elle traitait un professeur comme un intrus chez
+ses propres élèves. Ce qui demeure : **la classe reste la limite**. Il ne voit
+rien des classes qu'il n'a pas, et la saisie ne lui est toujours pas ouverte
+(règle 1).
+
+**30. Une grille trouée ne se gèle pas.** Si une copie n'a ni note ni absence,
+c'est qu'on ne sait pas encore ce qu'elle vaut — et une moyenne calculée
+dessus ferait peser sur l'élève un devoir qu'on a seulement oublié de saisir.
+*Moyennes* **refuse alors d'enregistrer la grille fautive**, et désigne
+**précisément la case** : cet élève, ce devoir.
+
+> Un refus qui dirait « grille incomplète » sans dire où obligerait à relire
+> trente lignes à l'œil. Le refus **nomme**, ou il ne sert à rien.
+
+**Un trou, ce n'est pas une absence.** L'absence se saisit, elle se déclare
+dans *Saisie des notes*, et elle est une réponse (règle 5). Le vide n'en est
+pas une : c'est l'aveu qu'on n'a pas fini.
+
+**Le conseil applique la même exigence un cran plus haut** : il ne clôt pas
+sur une matière dont la moyenne manque. Même raison, même refus nommé.
+
+**31. Ce qui se gèle se dégèle.** Sans cela, **blocage garanti** : une grille
+gelée puis corrigée — une note retirée le temps d'une vérification — devient
+trouée, le regel se refuse (règle 30), et le chiffre périmé reste au bulletin
+sans que rien puisse l'en retirer.
+
+Dégeler n'est pas corriger : c'est **rendre la grille à son état d'avant le
+conseil**, celui où la moyenne se calcule et ne s'écrit nulle part. C'est le
+même droit que geler — qui arrête les chiffres peut les relâcher —, et cela se
+trace comme le gel.
+
 ## 3. Le bulletin, la donnée la plus sensible du centre
 
 > **Ni les professeurs ni les élèves ne voient les bulletins.** Scolarité et
@@ -687,8 +726,42 @@ conseil.
 professeur : le module ne lui est pas montré. Les coefficients se communiquent
 à la scolarité, seule habilitée à les modifier. Et la question restée en
 suspens — *un professeur voit-il les résultats des autres classes ?* — se règle
-ici sans toucher aux droits : sa page est **filtrée d'office sur sa matière et
-ses classes**, et **sa barre de filtre est masquée**.
+ici sans toucher aux droits : sa page est **filtrée d'office sur ses classes**.
+
+> **Révisé après recette (règle 29).** Le lot a d'abord restreint la page à
+> **sa matière**, barre de filtre masquée. C'était une erreur de métier : les
+> professeurs d'une classe forment une équipe. Il reçoit **toutes les matières
+> de ses classes**, et la barre de filtre lui est rendue. Corrigé au lot 4.2.
+
+**Lot 4.2 — les reprises demandées après recette.** *Inséré après coup* : ce
+que la mise en ligne du lot 4.1 a fait apparaître, et que le plan ne pouvait
+pas deviner. Cinq reprises, dont deux touchent au métier et trois à la forme.
+
+**Le professeur retrouve ses collègues** (règle 29) : sa page porte toutes les
+matières de ses classes, barre de filtre rendue.
+
+**Le gel exige une grille pleine** (règle 30) : refus nommé, désignant élève
+et devoir, et l'écran marque les cases fautives plutôt que de renvoyer à une
+relecture à l'œil.
+
+**Dégeler** (règle 31), sans quoi une grille corrigée reste bloquée sur un
+chiffre périmé.
+
+**L'appel disparaît de l'écran des absences pour la scolarité.** Faire l'appel
+est un geste de classe, devant les élèves : la scolarité ne l'a jamais fait et
+ne le fera pas. Le bouton lui proposait une action sans objet.
+
+**Les absences gagnent un filtre par élève**, en saisie qui se complète : ses
+classes pour le professeur, toutes pour la scolarité. Sur une liste de
+plusieurs centaines de lignes, chercher un élève à l'œil est le travail que
+l'écran doit faire. **Il ne touche pas à l'appel** : faire l'appel porte sur
+une classe entière, et un appel filtré serait un appel faux.
+
+**La nomenclature suit ce que les écrans sont devenus** : la section
+*Les devoirs* devient **Scolarité**, *Les absences* la rejoint en quittant
+*Le temps*, et *Saisie* devient *Saisie des notes*. Une section qui porte
+l'appel, les absences, la saisie et les moyennes ne parle plus des devoirs —
+elle parle de la scolarité.
 
 **Lot 5 — les deux appréciations.** Celle du bulletin, en **liste de cartes** :
 une carte par élève, portant l'historique de ses notes de DS, sa moyenne, son
