@@ -1509,3 +1509,57 @@ lisible sans faire défiler. Vérifié aux deux tailles, sur les deux comptes.
 
 Tout détruit : 0 conseil, 0 validation, 0 note, 0 appréciation. Le barème
 CCINP reste — il est de Sadik.
+
+## 22 sept. 2026 — lot 9, les polices et les paquets
+
+Questions de Sadik : *« comment intégrer une police truetype/opentype dans le
+chemin de recherche suivi par typst. Comment en général gérer les packages
+typst maintenant que le binaire est embarqué dans l'image docker »*.
+
+**La réponse est dans le binaire, et `typst info` la rend** — c'est lui
+l'autorité sur la version posée, et il liste ses propres variables :
+`TYPST_FONT_PATHS`, `TYPST_IGNORE_SYSTEM_FONTS`, `TYPST_PACKAGE_PATH`,
+`TYPST_PACKAGE_CACHE_PATH`. Tout se déclare donc par l'environnement, **et
+nulle part ailleurs** : une seconde façon de le dire finirait par contredire
+la première.
+
+**Découverte qui décide de tout : le conteneur a une sortie réseau, et
+`@preview` s'en sert.** Éprouvé sur l'image en ligne — Typst a **téléchargé**
+`@preview/cetz` au moment de compiler. Pour un bulletin, c'est inacceptable :
+il ne s'imprimerait pas si un serveur distant tombait, et la version obtenue
+n'est épinglée par rien.
+
+**`@local`, lui, ne touche jamais le réseau** — vérifié : un paquet absent
+rend aussitôt `package not found`, sans aucun appel sortant. Le style de
+maison est donc un paquet local, `@local/azcpge:0.1.0`, qui entre dans
+l'image avec le reste.
+
+**Chemin écarté : un cache non inscriptible comme coupe-réseau.** Éprouvé :
+Typst 0.15 **télécharge d'abord** et échoue ensuite à écrire. L'appel sortant
+a donc bien lieu. Ce que le chemin interdit garantit n'est pas l'absence
+d'appel, c'est qu'il **ne peut pas aboutir en silence** — la composition
+échoue, et la faute se voit en développement au lieu de se découvrir au
+trimestre. Il n'existe pas de mode hors-ligne en 0.15.1 ; c'est le second
+verrou, pas le premier. Le premier est la règle : `@preview` est proscrit.
+
+**Défaut posé puis pris par la route d'état.** J'avais écrit
+`TYPST_IGNORE_SYSTEM_FONTS=1`. Typst refuse : il attend `true` ou `false`. Ce
+qui rend le cas instructif, c'est que **`typst info` ne s'en plaignait pas** —
+il affichait « System fonts on » comme si de rien n'était, et seul `compile`
+tranchait. C'est exactement ce que la route d'état existe pour attraper : elle
+**compose vraiment** au lieu de lire une configuration.
+
+**Liberation vient d'Alpine, et n'est pas recopiée.** `apk add
+font-liberation` pose `/usr/share/fonts/liberation`, qu'on ajoute au chemin de
+recherche. Metric-compatible avec Arial : un bulletin imprimé ici et relu
+ailleurs garde ses sauts de ligne.
+
+**Piège du gabarit, à retenir.** Ma fonction de mise en page s'appelait
+`document` — le nom d'un élément natif de Typst. Elle le masquait, et
+`set document(title: …)` désignait alors ma propre fonction : *« only element
+functions can be used in set rules »*. Renommée `feuille`, avec la raison
+écrite dans le fichier.
+
+**Recette en ligne.** `tient: true`, 36 926 octets composés **à travers le
+style de maison**, sept familles disponibles dont les trois Liberation,
+polices système **coupées**, `@preview` refusé, `@local` résolu sans réseau.

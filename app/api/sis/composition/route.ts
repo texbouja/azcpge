@@ -16,7 +16,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { exigerEcran } from '@/lib/sis/garde';
-import { composer, CompositionRefusee, versionDeTypst } from '@/lib/sis/typst';
+import { composer, CompositionRefusee, polices, versionDeTypst } from '@/lib/sis/typst';
 import { valeurTypst } from '@/lib/sis/typst-valeur';
 import { logger } from '@/lib/logger';
 
@@ -24,6 +24,10 @@ import { logger } from '@/lib/logger';
  * Le document d'épreuve. Il porte **ce qui casse d'ordinaire** : un guillemet,
  * une barre oblique, un accent, un tiret cadratin, une valeur absente. Une
  * page blanche ne prouverait que l'exécution du binaire.
+ *
+ * **Et il passe par le style de maison**, `@local/azcpge` : c'est la seule
+ * façon de vérifier d'un coup que le paquet local se résout, que la police
+ * qu'il nomme existe, et que la chaîne compose.
  */
 const EPREUVE = {
   eleve: 'Épreuve "de" chaîne \\ MP2',
@@ -38,14 +42,23 @@ export async function GET(request: NextRequest) {
 
   const version = await versionDeTypst();
 
-  const source = `#set page(width: 300pt, height: 140pt, margin: 12pt)
-#set text(font: "Libertinus Serif", size: 9pt)
+  const source = `#import "@local/azcpge:0.1.0": *
+
 #let d = ${valeurTypst(EPREUVE)}
 
-= #d.eleve
-#d.commentaire
+#show: feuille.with(titre: "Épreuve de chaîne", centre: "CPGE Al Zahrawi", pied: "épreuve")
 
-Moyenne : #d.moyenne — rang : #{if d.rang == none [—] else [#d.rang]}
+#section[Identité]
+#champ("Élève", d.eleve)
+
+#section[Chiffres]
+#table(
+  columns: 3,
+  [Moyenne], [Rang], [Appréciation],
+  nombre(d.moyenne), nombre(d.rang), appreciation(d.commentaire),
+)
+
+#manque[Ce qui manque se voit.]
 `;
 
   try {
@@ -56,8 +69,18 @@ Moyenne : #d.moyenne — rang : #{if d.rang == none [—] else [#d.rang]}
       version,
       /** Les octets produits : une chaîne qui rend zéro ne tient pas. */
       octets: pdf.length,
-      /** Ce que le gabarit pourra employer sans rien installer. */
-      polices: ['Libertinus Serif', 'New Computer Modern', 'DejaVu Sans Mono']
+      /**
+       * **Ce que les gabarits peuvent nommer.** Une famille absente ne se
+       * signale qu'à la composition, et alors il est trop tard : c'est ce
+       * qu'on regarde après avoir déposé un `.ttf` dans `typst/polices/`.
+       */
+      polices: await polices(),
+      /** Où Typst cherche — pour que la pose se vérifie au lieu de se deviner. */
+      chemins: {
+        polices: process.env.TYPST_FONT_PATHS ?? null,
+        paquets: process.env.TYPST_PACKAGE_PATH ?? null,
+        systeme: process.env.TYPST_IGNORE_SYSTEM_FONTS ? 'ignorées' : 'cherchées'
+      }
     });
   } catch (error) {
     if (error instanceof CompositionRefusee) {

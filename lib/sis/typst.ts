@@ -14,13 +14,25 @@
  * Typst n'a alors besoin ni de cache ni de `HOME` inscriptible — vérifié.
  * C'est ce qui permet de le faire tourner sous un compte sans écriture.
  *
- * **Les polices sont celles qu'il embarque.** Alpine n'en installe aucune, et
- * c'est très bien : `Libertinus Serif`, `New Computer Modern` et
- * `DejaVu Sans Mono` suffisent à un bulletin, et **elles ne changent pas
- * d'une machine à l'autre**. Le rendu est donc reproductible — condition d'un
- * document officiel. On coupe explicitement les polices système pour qu'une
- * police installée un jour sur l'hôte ne déplace pas silencieusement la mise
- * en page.
+ * **Les polices et les paquets se déclarent par l'environnement**, qui est le
+ * mécanisme de Typst lui-même — `typst info` le rend, ce qui permet de
+ * vérifier la pose sans deviner. L'image pose :
+ *
+ * | | |
+ * | --- | --- |
+ * | `TYPST_FONT_PATHS` | `/app/typst/polices` et les Liberation d'Alpine |
+ * | `TYPST_IGNORE_SYSTEM_FONTS` | seuls les chemins déclarés comptent |
+ * | `TYPST_PACKAGE_PATH` | `/app/typst/paquets` — le namespace `@local` |
+ * | `TYPST_PACKAGE_CACHE_PATH` | un chemin qui n'existe pas, pour que `@preview` échoue |
+ *
+ * **Rien n'est passé en argument ici**, et c'est délibéré : une seconde façon
+ * de dire la même chose finirait par contredire la première, et l'image
+ * serait alors configurée à deux endroits. Voir `typst/LISEZMOI.md`.
+ *
+ * **`@preview` est proscrit.** Il se résout par le réseau, à la composition :
+ * un bulletin qui ne s'imprime pas parce qu'un serveur distant est en panne
+ * n'est pas acceptable, et la version obtenue n'est épinglée par rien. Le
+ * style de maison est donc un paquet **local**, `@local/azcpge`.
  */
 import { spawn } from 'node:child_process';
 import { logger } from '@/lib/logger';
@@ -63,10 +75,6 @@ export async function composer(source: string): Promise<Buffer> {
         'compile',
         '--format',
         'pdf',
-        // Les polices embarquées, et elles seules : le rendu doit être le même
-        // partout, et une police installée sur l'hôte ne doit pas déplacer une
-        // mise en page qui fait foi.
-        '--ignore-system-fonts',
         '-',
         '-'
       ],
@@ -147,5 +155,33 @@ export async function versionDeTypst(): Promise<string | null> {
     typst.stdout.on('data', (m: Buffer) => (sortie += m.toString('utf8')));
     typst.on('error', () => resoudre(null));
     typst.on('close', (code) => resoudre(code === 0 ? sortie.trim() : null));
+  });
+}
+
+/**
+ * **Les familles de polices que Typst voit.**
+ *
+ * Elle se lit pour vérifier la pose : un gabarit qui nomme une famille absente
+ * ne le dit qu'à la composition, et alors il est trop tard. C'est aussi ce
+ * qu'on regarde après avoir déposé un `.ttf` dans `typst/polices/`.
+ */
+export async function polices(): Promise<string[]> {
+  return new Promise((resoudre) => {
+    const typst = spawn(BINAIRE, ['fonts'], { stdio: ['ignore', 'pipe', 'ignore'] });
+    let sortie = '';
+
+    typst.stdout.on('data', (m: Buffer) => (sortie += m.toString('utf8')));
+    typst.on('error', () => resoudre([]));
+    typst.on('close', (code) =>
+      resoudre(
+        code === 0
+          ? sortie
+              .split('\n')
+              .map((l) => l.trim())
+              .filter(Boolean)
+              .sort()
+          : []
+      )
+    );
   });
 }

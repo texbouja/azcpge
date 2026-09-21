@@ -55,6 +55,36 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY .build/typst /usr/local/bin/typst
 COPY .build/typst.version .build/typst.sha256 /app/typst/
 
+# **Les polices du centre, et ses paquets.**
+#
+# `typst/` entre tel quel : `polices/` reçoit les `.ttf`/`.otf` du centre,
+# `paquets/local/` les paquets épinglés. Rien n'est téléchargé à la
+# composition — un document officiel ne dépend pas d'un service extérieur au
+# moment où on l'imprime.
+COPY typst/ /app/typst/
+
+# Liberation — metric-compatible avec Arial, donc un bulletin imprimé ici et
+# relu ailleurs garde ses sauts de ligne. Le paquet Alpine sert de source ; on
+# ne recopie pas ses fichiers, on ajoute son dossier au chemin de recherche.
+RUN apk add --no-cache font-liberation
+
+# **Ce que Typst cherche, et où.** Ces variables sont les siennes — `typst
+# info` les rend, ce qui permet de vérifier la pose sans deviner.
+ENV TYPST_FONT_PATHS="/app/typst/polices:/usr/share/fonts/liberation"
+# Seuls les chemins déclarés comptent, plus les quatre polices embarquées : une
+# police installée un jour pour autre chose ne doit pas déplacer une mise en
+# page qui fait foi.
+# `true`, et non `1` : Typst attend un booléen nommé et refuse le reste. La
+# route d'état l'a pris — `typst info` affichait pourtant « System fonts on »
+# sans se plaindre, et seul `compile` tranchait.
+ENV TYPST_IGNORE_SYSTEM_FONTS=true
+ENV TYPST_PACKAGE_PATH="/app/typst/paquets"
+# **Second verrou contre `@preview`.** Typst 0.15 n'a pas de mode hors-ligne :
+# un import oublié tente encore l'appel réseau, mais il ne peut pas aboutir —
+# la composition échoue au lieu de dépendre en silence d'un service extérieur.
+ENV TYPST_PACKAGE_CACHE_PATH="/app/typst/cache-interdit"
+
+
 RUN mkdir -p /app/data/settings /app/data/admin /app/data/admin-state /app/data/telemetry && chown -R nextjs:nodejs /app/data
 USER nextjs
 EXPOSE 3000
