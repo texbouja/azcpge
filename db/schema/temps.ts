@@ -134,6 +134,14 @@ export const seances = pgTable(
      * ressembleraient sans elle, et dont le second cache une absence.
      */
     appelLe: instant('appel_le'),
+    /**
+     * **Quand le rappel d'appel est parti** (sous-chantier 0.04.2).
+     *
+     * Il ne part qu'une fois : un rappel qui revient toutes les cinq minutes
+     * devient un bruit qu'on filtre. Vide veut dire qu'aucun rappel n'est
+     * parti — jamais « pas besoin ».
+     */
+    rappelAppelLe: instant('rappel_appel_le'),
     appelPar: text('appel_par').references(() => personnes.id)
   },
   (table) => [

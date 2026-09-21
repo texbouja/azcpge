@@ -1,6 +1,7 @@
 import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
 import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
+import { CourrierRefuse, expedierCourrier } from '@/lib/sis/courrier';
 
 /**
  * **L'invitation — le geste qui rend un compte muet capable d'entrer.**
@@ -96,80 +97,17 @@ export interface Courrier {
 /**
  * Expédie l'invitation depuis la boîte de qui invite.
  *
- * Le brouillon puis la soumission, dans le même appel : c'est le chemin que le
- * fork emprunte déjà pour tout envoi (`lib/jmap/client.ts`), et le reprendre
- * évite d'inventer une forme que le serveur refuserait.
+ * **L'envoi lui-même vit dans `lib/sis/courrier.ts`** : il sert aussi au
+ * rappel d'appel, et deux chemins d'envoi finiraient par diverger. Ce qui
+ * reste ici est ce qui appartient à l'invitation — elle part au nom de qui
+ * invite, jamais d'un compte de service.
  */
 export async function expedierInvitation(creds: StalwartCredentials, courrier: Courrier): Promise<void> {
-  const session = await fetchJmapSession(creds.serverUrl, creds.authHeader, { trusted: creds.trusted });
-  const compteCourrier = session?.primaryAccounts?.['urn:ietf:params:jmap:mail'];
-
-  if (!compteCourrier) throw new InvitationRefusee('Ce compte n’a pas de boîte.', 'sans_boite');
-
-  // Les capacités du courrier, déclarées : `Email/set` et
-  // `EmailSubmission/set` n'existent pas sous celles de la gestion.
-  const COURRIER = [
-    'urn:ietf:params:jmap:core',
-    'urn:ietf:params:jmap:mail',
-    'urn:ietf:params:jmap:submission'
-  ];
-
-  const prepare = await serverStalwartJmap(
-    creds,
-    [
-      ['Identity/get', { accountId: compteCourrier, ids: null }, 'i'],
-      ['Mailbox/query', { accountId: compteCourrier, filter: { role: 'drafts' } }, 'm']
-    ],
-    COURRIER
-  );
-
-  const identites = resultat<{ list?: Array<{ id: string; email?: string }> }>(prepare, 'Identity/get')?.list ?? [];
-  const identite = identites.find((i) => i.email?.toLowerCase() === creds.username.toLowerCase()) ?? identites[0];
-  const brouillons = resultat<{ ids?: string[] }>(prepare, 'Mailbox/query')?.ids ?? [];
-
-  if (!identite) throw new InvitationRefusee('Aucune identité d’expédition.', 'sans_identite');
-  if (brouillons.length === 0) throw new InvitationRefusee('Aucune boîte de brouillons.', 'sans_brouillons');
-
-  const envoi = await serverStalwartJmap(
-    creds,
-    [
-    [
-      'Email/set',
-      {
-        accountId: compteCourrier,
-        create: {
-          invitation: {
-            mailboxIds: { [brouillons[0]]: true },
-            keywords: { $draft: true, $seen: true },
-            from: [{ email: identite.email ?? creds.username }],
-            to: [{ email: courrier.destinataire }],
-            subject: courrier.sujet,
-            bodyValues: { corps: { value: courrier.corps, charset: 'utf-8' } },
-            textBody: [{ partId: 'corps', type: 'text/plain' }]
-          }
-        }
-      },
-      'e'
-    ],
-    [
-      'EmailSubmission/set',
-      {
-        accountId: compteCourrier,
-        create: { envoi: { emailId: '#invitation', identityId: identite.id } }
-      },
-      's'
-    ]
-    ],
-    COURRIER
-  );
-
-  const soumis = resultat<{
-    created?: Record<string, unknown>;
-    notCreated?: Record<string, { type?: string; description?: string }>;
-  }>(envoi, 'EmailSubmission/set');
-  const refus = Object.values(soumis?.notCreated ?? {})[0];
-
-  if (refus || !soumis?.created) {
-    throw new InvitationRefusee(refus?.description ?? 'L’envoi a été refusé.', refus?.type ?? 'envoi_refuse');
+  try {
+    await expedierCourrier(creds, courrier);
+  } catch (erreur) {
+    // Le refus garde son nom d'ici : la route d'invitation le lit.
+    if (erreur instanceof CourrierRefuse) throw new InvitationRefusee(erreur.message, erreur.code);
+    throw erreur;
   }
 }

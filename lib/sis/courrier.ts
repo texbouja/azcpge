@@ -1,0 +1,117 @@
+/**
+ * **Expédier un courrier au nom d'un compte.**
+ *
+ * Extrait de `lib/sis/invitation.ts`, où ce chemin était né pour l'invitation
+ * seule. Il sert désormais à deux gestes qui n'ont rien à voir — inviter
+ * quelqu'un, et lui rappeler qu'il n'a pas fait l'appel —, et **un seul chemin
+ * d'envoi vaut mieux que deux qui divergeront**.
+ *
+ * **Le courrier est le porteur de notification du SIS.** Un push JMAP ne
+ * transporte aucun contenu applicatif (RFC 8620 §7) : il annonce qu'un compte
+ * a changé, et le client va lire. Le socle n'abonne que `EmailDelivery`. Pour
+ * qu'un téléphone sonne, il faut donc qu'un message arrive — et c'est ce que
+ * fait cette fonction (sous-chantier 0.04.2).
+ */
+import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
+import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
+import type { StalwartCredentials } from '@/lib/stalwart/credentials';
+
+export class CourrierRefuse extends Error {
+  constructor(message: string, readonly code: string) {
+    super(message);
+    this.name = 'CourrierRefuse';
+  }
+}
+
+export interface Courrier {
+  destinataire: string;
+  sujet: string;
+  corps: string;
+}
+
+function resultat<T>(reponses: Array<[string, unknown, string]>, methode: string): T | undefined {
+  return reponses.find((r) => r[0] === methode)?.[1] as T | undefined;
+}
+
+/**
+ * Le brouillon puis la soumission, dans le même appel : c'est le chemin que le
+ * fork emprunte déjà pour tout envoi (`lib/jmap/client.ts`), et le reprendre
+ * évite d'inventer une forme que le serveur refuserait.
+ *
+ * **Les capacités du courrier se déclarent** : `Email/set` et
+ * `EmailSubmission/set` n'existent pas sous celles de la gestion.
+ */
+export async function expedierCourrier(
+  creds: StalwartCredentials,
+  courrier: Courrier
+): Promise<void> {
+  const session = await fetchJmapSession(creds.serverUrl, creds.authHeader, { trusted: creds.trusted });
+  const compteCourrier = session?.primaryAccounts?.['urn:ietf:params:jmap:mail'];
+
+  if (!compteCourrier) throw new CourrierRefuse('Ce compte n’a pas de boîte.', 'sans_boite');
+
+  const COURRIER = [
+    'urn:ietf:params:jmap:core',
+    'urn:ietf:params:jmap:mail',
+    'urn:ietf:params:jmap:submission'
+  ];
+
+  const prepare = await serverStalwartJmap(
+    creds,
+    [
+      ['Identity/get', { accountId: compteCourrier, ids: null }, 'i'],
+      ['Mailbox/query', { accountId: compteCourrier, filter: { role: 'drafts' } }, 'm']
+    ],
+    COURRIER
+  );
+
+  const identites = resultat<{ list?: Array<{ id: string; email?: string }> }>(prepare, 'Identity/get')?.list ?? [];
+  const identite = identites.find((i) => i.email?.toLowerCase() === creds.username.toLowerCase()) ?? identites[0];
+  const brouillons = resultat<{ ids?: string[] }>(prepare, 'Mailbox/query')?.ids ?? [];
+
+  if (!identite) throw new CourrierRefuse('Aucune identité d’expédition.', 'sans_identite');
+  if (brouillons.length === 0) throw new CourrierRefuse('Aucune boîte de brouillons.', 'sans_brouillons');
+
+  const envoi = await serverStalwartJmap(
+    creds,
+    [
+      [
+        'Email/set',
+        {
+          accountId: compteCourrier,
+          create: {
+            message: {
+              mailboxIds: { [brouillons[0]]: true },
+              keywords: { $draft: true, $seen: true },
+              from: [{ email: identite.email ?? creds.username }],
+              to: [{ email: courrier.destinataire }],
+              subject: courrier.sujet,
+              bodyValues: { corps: { value: courrier.corps, charset: 'utf-8' } },
+              textBody: [{ partId: 'corps', type: 'text/plain' }]
+            }
+          }
+        },
+        'e'
+      ],
+      [
+        'EmailSubmission/set',
+        {
+          accountId: compteCourrier,
+          create: { envoi: { emailId: '#message', identityId: identite.id } }
+        },
+        's'
+      ]
+    ],
+    COURRIER
+  );
+
+  const soumis = resultat<{
+    created?: Record<string, unknown>;
+    notCreated?: Record<string, { type?: string; description?: string }>;
+  }>(envoi, 'EmailSubmission/set');
+  const refus = Object.values(soumis?.notCreated ?? {})[0];
+
+  if (refus || !soumis?.created) {
+    throw new CourrierRefuse(refus?.description ?? 'L’envoi a été refusé.', refus?.type ?? 'envoi_refuse');
+  }
+}
