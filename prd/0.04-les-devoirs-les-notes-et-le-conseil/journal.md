@@ -1253,3 +1253,56 @@ inscriptions ont toutes un groupe.
 
 Vérifié après correction : l'intrus de G2 est écarté, le légitime de G1 passe.
 Tout défait, 0 présence.
+
+## 21 sept. 2026 — lot 5, les deux appréciations
+
+**Deux tables plutôt qu'une à discriminant.** Une seule aurait exigé un
+`portee = 'trimestre' | 'devoir'` et deux colonnes nulles l'une pour l'autre,
+et chaque lecture aurait eu à trancher laquelle compte. Elles n'ont pas la
+même clé : l'une se tient par (trimestre, matière), l'autre par devoir.
+
+**Un écran à soi, et c'était forcé.** La saisie des notes est fermée au
+professeur (règle 1) ; l'appréciation lui appartient (règle 24). La loger dans
+*Saisie des notes* l'aurait rendue inatteignable pour celui-là même qui doit
+l'écrire.
+
+**Deux portées distinctes sur le même écran, et c'est voulu.** Il **lit**
+toutes les matières de ses classes (règle 29 — il fait équipe) et n'**écrit**
+que dans la sienne : commenter à la place d'un collègue n'est pas faire
+équipe. Vérifié : MP2/Mathématiques `peutEcrire: true`, MP2/Physique `false`,
+29 champs sur 58 cartes.
+
+**Défaut trouvé en recette, et il était invisible au typage.**
+`grillesDesMoyennes` consulte `notes/consulter` en dur ; je lui passais le
+tableau des liens chargé pour `appreciations`. Aucune ligne ne correspondait,
+donc **zéro carte** pour un professeur qui a pourtant ses classes. Corrigé en
+lui passant le tableau des **notes** : ce que la grille montre *est* de la
+note, et sa visibilité obéit à la règle des notes.
+
+> La leçon est que `liensDeLEcran` et la fonction qui le consulte doivent
+> parler du même écran, et que rien dans les types ne l'impose. À surveiller
+> au prochain appelant.
+
+**La trace ne porte jamais le texte.** Elle dit qu'on a écrit, pas ce qu'on a
+écrit : une appréciation est une appréciation, et le journal n'en est pas la
+copie. Vérifié : `retirée — <id>`.
+
+**Recette.** Carte d'Aya ABY : moyenne 13,67, rang 1, ses deux DS à 5 et 18 —
+les chiffres qui fondent le commentaire sont sous les yeux de qui l'écrit.
+Grille du DS : rangs 4/2/3 pour MP2, parce que le rang porte sur **l'épreuve
+entière** (règle 4) et que MP1 tient les places 1 et 5. La scolarité : 86
+cartes, **zéro champ**.
+
+Refus éprouvés : la scolarité qui écrit (404), le professeur dans la matière
+d'un collègue (404), ni trimestre ni devoir (`appreciation_sans_objet`), 1001
+caractères (`texte_trop_long`, avec la longueur). Champ vidé : la ligne s'en
+va.
+
+**Hors périmètre, mais corrigé au passage.** Le test instable que j'avais noté
+est identifié : `admin-auth-stalwart-access`, un test **amont**, qui expirait
+à 5 s sous la charge de 327 fichiers en parallèle — jamais reproductible seul.
+La suite étant la porte de `bascule.sh`, un déploiement s'en trouvait refusé
+sans raison. `testTimeout` passe à 15 s : cela n'affaiblit aucune assertion,
+cela ne règle que la patience du harnais. Trois exécutions vertes d'affilée.
+
+Tout détruit : 0 note, 0 appréciation, 40 devoirs.

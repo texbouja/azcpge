@@ -436,3 +436,75 @@ export const moyennesGelees = pgTable(
     index('moyennes_gelees_classe').on(table.annee, table.trimestre, table.classeId)
   ]
 );
+
+/**
+ * **La sixième colonne du bulletin** (règle 24).
+ *
+ * Le professeur perd la plume sur les notes (règle 1) et la garde sur le
+ * commentaire. Elle se fait une fois par trimestre et par matière, sur la
+ * base des notes, avant le conseil.
+ *
+ * **Le texte est du texte** : pas de balisage, pas de chaîne traduite, pas de
+ * valeur recopiée d'ailleurs. Une appréciation vide n'existe pas — effacer le
+ * champ retire la ligne, comme pour une note (règle 9).
+ */
+export const appreciationsDeTrimestre = pgTable(
+  'appreciations_de_trimestre',
+  {
+    id: text('id').primaryKey(),
+    annee: text('annee').notNull(),
+    /** Le rang : le bulletin parle du premier trimestre, pas d'une ligne de table. */
+    trimestre: integer('trimestre').notNull(),
+    classeId: text('classe_id')
+      .notNull()
+      .references(() => classes.id),
+    matiereId: text('matiere_id')
+      .notNull()
+      .references(() => matieres.id),
+    personneId: text('personne_id')
+      .notNull()
+      .references(() => personnes.id),
+    texte: text('texte').notNull(),
+    /** Qui l'a écrite, **quand il a une fiche** — la trace porte l'adresse. */
+    ecritePar: text('ecrite_par').references(() => personnes.id),
+    ecriteLe: instant('ecrite_le')
+      .notNull()
+      .default(sql`now()`)
+  },
+  (table) => [
+    uniqueIndex('appreciations_de_trimestre_unique').on(
+      table.annee,
+      table.trimestre,
+      table.classeId,
+      table.matiereId,
+      table.personneId
+    ),
+    index('appreciations_de_trimestre_personne').on(table.personneId, table.annee, table.trimestre)
+  ]
+);
+
+/**
+ * **Ce que le professeur écrit sur une copie** (règle 24).
+ *
+ * Moins formelle que celle du bulletin, et **c'est sa valeur** : elle porte
+ * les conseils pédagogiques qu'un élève peut suivre pendant qu'il s'en
+ * souvient encore.
+ */
+export const appreciationsDeDevoir = pgTable(
+  'appreciations_de_devoir',
+  {
+    id: text('id').primaryKey(),
+    devoirId: text('devoir_id')
+      .notNull()
+      .references(() => devoirs.id, { onDelete: 'cascade' }),
+    personneId: text('personne_id')
+      .notNull()
+      .references(() => personnes.id),
+    texte: text('texte').notNull(),
+    ecritePar: text('ecrite_par').references(() => personnes.id),
+    ecriteLe: instant('ecrite_le')
+      .notNull()
+      .default(sql`now()`)
+  },
+  (table) => [uniqueIndex('appreciations_de_devoir_unique').on(table.devoirId, table.personneId)]
+);

@@ -8,6 +8,14 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./vitest.setup.ts'],
+    // La suite compte plus de trois cents fichiers, exécutés en parallèle : à
+    // 5 s (le défaut), un test purement asynchrone expire non parce qu'il est
+    // faux mais parce que la machine est chargée. Constaté trois fois sur
+    // `admin-auth-stalwart-access`, jamais reproductible seul — et la suite
+    // est la porte de `bascule.sh`, donc un déploiement s'en trouvait refusé
+    // sans raison. Élargir la limite n'affaiblit aucune assertion : elle ne
+    // règle que la patience du harnais.
+    testTimeout: 15_000,
     // integration/** is the dockerized Playwright suite (run via
     // `npm run test:integration`); examples/** is untracked sample code; and
     // repos/** holds sibling checkouts with their own runners. node_modules

@@ -1,4 +1,19 @@
-import { CalendarDays, CalendarRange, ClipboardList, FileText, GraduationCap, Sigma, ShieldUser, Upload, UserRound, UserRoundPlus, UserStar, Users, type LucideIcon } from "lucide-react";
+import {
+  CalendarDays,
+  CalendarRange,
+  ClipboardList,
+  FileText,
+  GraduationCap,
+  MessageSquareText,
+  ShieldUser,
+  Sigma,
+  Upload,
+  UserRound,
+  UserRoundPlus,
+  UserStar,
+  Users,
+  type LucideIcon
+} from "lucide-react";
 
 /**
  * **La nomenclature du module — les écrans, et les thèmes qui les rangent.**
@@ -191,6 +206,21 @@ const MOYENNES: EcranSis = {
   vide: "moyennes_vide",
 };
 
+/**
+ * **Les appréciations — la plume du professeur** (règle 24).
+ *
+ * Exact pendant de la règle 1 : il perd la plume sur les notes, il garde
+ * celle du commentaire. Un écran à soi, parce que la saisie des notes lui est
+ * fermée : l'y loger l'aurait rendue inatteignable pour celui-là même qui
+ * doit l'écrire.
+ */
+const APPRECIATIONS: EcranSis = {
+  id: "appreciations",
+  href: "/sis/appreciations",
+  icone: MessageSquareText,
+  vide: "appreciations_vide",
+};
+
 const FICHE: EcranSis = {
   id: "fiche",
   href: "/sis/fiche",
@@ -199,7 +229,17 @@ const FICHE: EcranSis = {
 };
 
 /** Tous les écrans du périmètre, à plat — pour résoudre un permalien. */
-export const ECRANS: EcranSis[] = [INSCRIPTIONS, EDT, AGENDA, ABSENCES, SAISIE, MOYENNES, FICHE, IMPORT];
+export const ECRANS: EcranSis[] = [
+  INSCRIPTIONS,
+  EDT,
+  AGENDA,
+  ABSENCES,
+  SAISIE,
+  MOYENNES,
+  APPRECIATIONS,
+  FICHE,
+  IMPORT
+];
 
 /**
  * Les thèmes du périmètre 0.02, dans l'ordre où ils se montrent. Un thème
@@ -214,7 +254,7 @@ export const THEMES: ThemeSis[] = [
    * valait, ce que la moyenne dit. Une section qui porte l'absence, la saisie
    * et les moyennes ne parle plus des devoirs (lot 4.2).
    */
-  { id: "scolarite", ecrans: [ABSENCES, SAISIE, MOYENNES] },
+  { id: "scolarite", ecrans: [ABSENCES, SAISIE, MOYENNES, APPRECIATIONS] },
   { id: "annuaire", ecrans: [CANDIDATS, ELEVES, ENSEIGNANTS, ADMINISTRATION, IMPORT] },
   { id: "moi", ecrans: [FICHE] },
 ];
