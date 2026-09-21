@@ -1306,3 +1306,41 @@ sans raison. `testTimeout` passe à 15 s : cela n'affaiblit aucune assertion,
 cela ne règle que la patience du harnais. Trois exécutions vertes d'affilée.
 
 Tout détruit : 0 note, 0 appréciation, 40 devoirs.
+
+## 21 sept. 2026 — lot 6, le catalogue des barèmes
+
+**Ce que la table doit rendre vrai, et comment.** La règle 12 tire deux
+conséquences — la grille d'origine ne bouge jamais, un conseil tenu ne change
+plus de chiffres. Elles tiennent parce que **rien ne référence un barème** :
+aucune clé étrangère ne part du catalogue vers un conseil, et le chargement
+**recopie**. C'est l'inverse de ce qu'un schéma normalisé suggérerait, et
+c'est écrit dans la migration pour que personne ne « corrige » ça plus tard.
+
+**Deux colonnes ajoutées au-delà du plan, et pourquoi.** `source` : un
+coefficient sans provenance ne se vérifie pas. `a_verifier`, vrai par défaut :
+un barème relevé n'est **pas** un barème confronté à sa publication, et
+laisser croire l'inverse serait le plus sûr moyen de produire une moyenne
+générale fausse sur un document officiel. Seul un humain lève le doute —
+jamais l'application. `intitule_source` sur la ligne porte le nom de l'épreuve
+chez l'école, sans quoi une transcription ne se relit pas.
+
+**Défaut trouvé en recette : un refus qui n'en était pas un.** Le doublon
+rendait `base_injoignable` (503) au lieu de `bareme_deja_la`. Cause :
+**Drizzle enveloppe l'erreur du pilote** — `error.message` ne dit que
+« Failed query: insert into … », et le nom de la contrainte vit dans la
+*cause*. Corrigé en vérifiant **avant** d'écrire plutôt qu'en lisant une
+chaîne de pilote : ce qui doit se nommer se vérifie. Bornes éprouvées — même
+nom sous une autre filière ou une autre école : accepté.
+
+**Ce que ce lot ne livre pas, et c'est délibéré.** Le catalogue est **vide**.
+Le plan (§7) annonçait « le travail lui-même, école par école, pour les deux
+filières » ; je n'ai rien relevé. **Transcrire un barème de concours est un
+travail de source**, et un coefficient inventé produirait une moyenne générale
+fausse sur un document qui sert d'appui juridique (règle 11). L'outil est
+prêt à le recevoir, chaque barème porte sa source et se déclare *à vérifier*
+tant qu'un humain ne l'a pas confronté à la publication.
+
+**Question à Sadik** : veux-tu que je tente un premier relevé — CCINP,
+Centrale, Mines pour MP ; BCE, ECRICOME pour ECS — sachant qu'il faudra le
+vérifier ligne à ligne, ou préfères-tu que le staff le saisisse depuis les
+brochures ?

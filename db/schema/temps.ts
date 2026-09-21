@@ -508,3 +508,60 @@ export const appreciationsDeDevoir = pgTable(
   },
   (table) => [uniqueIndex('appreciations_de_devoir_unique').on(table.devoirId, table.personneId)]
 );
+
+/**
+ * **Le catalogue des barèmes** (règle 12).
+ *
+ * Un barème **ne décide de rien** : il ne s'adopte pas, ne s'attache à rien,
+ * ne pèse sur aucun conseil. Il sert à *ne pas saisir quarante nombres à la
+ * main* — on en charge un, les coefficients se déroulent dans la page du
+ * conseil, et ce sont dès lors des nombres du conseil comme les autres.
+ *
+ * **Rien ne le référence**, et c'est volontaire : aucune clé étrangère ne
+ * part d'ici vers un conseil. Le chargement **recopie**, il ne relie pas.
+ * C'est ce qui rend vraies les deux conséquences de la règle 12 — la grille
+ * d'origine ne bouge jamais, et un conseil tenu ne change plus de chiffres.
+ */
+export const baremes = pgTable(
+  'baremes',
+  {
+    id: text('id').primaryKey(),
+    /** L'école qui le publie. Vide pour un barème du centre. */
+    ecole: text('ecole'),
+    /** `MP` | `ECS` — les deux filières du centre, et rien d'autre. */
+    filiere: text('filiere').notNull(),
+    libelle: text('libelle').notNull(),
+    /** D'où il vient : un coefficient sans source ne se vérifie pas. */
+    source: text('source'),
+    /**
+     * **Vrai tant que personne ne l'a confronté à la publication officielle.**
+     * Laisser croire qu'un barème relevé est un barème vérifié serait le plus
+     * sûr moyen de produire une moyenne générale fausse sur un document
+     * officiel.
+     */
+    aVerifier: boolean('a_verifier').notNull().default(true),
+    creeLe: instant('cree_le')
+      .notNull()
+      .default(sql`now()`),
+    creePar: text('cree_par').references(() => personnes.id)
+  },
+  (table) => [index('baremes_filiere').on(table.filiere, table.ecole)]
+);
+
+/** Ce qu'une matière pèse dans un barème, et sous quel nom l'école la nomme. */
+export const baremesLignes = pgTable(
+  'baremes_lignes',
+  {
+    id: text('id').primaryKey(),
+    baremeId: text('bareme_id')
+      .notNull()
+      .references(() => baremes.id, { onDelete: 'cascade' }),
+    matiereId: text('matiere_id')
+      .notNull()
+      .references(() => matieres.id),
+    coefficient: numeric('coefficient', { precision: 5, scale: 2 }).notNull(),
+    /** Le nom de l'épreuve chez l'école — sans lui, une transcription ne se relit pas. */
+    intituleSource: text('intitule_source')
+  },
+  (table) => [uniqueIndex('baremes_lignes_unique').on(table.baremeId, table.matiereId)]
+);

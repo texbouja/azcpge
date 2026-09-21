@@ -5,6 +5,7 @@ import {
   FileText,
   GraduationCap,
   MessageSquareText,
+  Scale,
   ShieldUser,
   Sigma,
   Upload,
@@ -221,6 +222,21 @@ const APPRECIATIONS: EcranSis = {
   vide: "appreciations_vide",
 };
 
+/**
+ * **Le catalogue des barèmes** (règle 12).
+ *
+ * Il ne décide de rien : on y relève les coefficients publiés pour ne pas
+ * avoir à saisir quarante nombres à la main quand le conseil s'ouvre. Ce
+ * n'est pas un écran de professeur — un barème ne se commente pas, il se
+ * relève.
+ */
+const BAREMES: EcranSis = {
+  id: "baremes",
+  href: "/sis/baremes",
+  icone: Scale,
+  vide: "baremes_vide",
+};
+
 const FICHE: EcranSis = {
   id: "fiche",
   href: "/sis/fiche",
@@ -237,6 +253,7 @@ export const ECRANS: EcranSis[] = [
   SAISIE,
   MOYENNES,
   APPRECIATIONS,
+  BAREMES,
   FICHE,
   IMPORT
 ];
@@ -254,7 +271,7 @@ export const THEMES: ThemeSis[] = [
    * valait, ce que la moyenne dit. Une section qui porte l'absence, la saisie
    * et les moyennes ne parle plus des devoirs (lot 4.2).
    */
-  { id: "scolarite", ecrans: [ABSENCES, SAISIE, MOYENNES, APPRECIATIONS] },
+  { id: "scolarite", ecrans: [ABSENCES, SAISIE, MOYENNES, APPRECIATIONS, BAREMES] },
   { id: "annuaire", ecrans: [CANDIDATS, ELEVES, ENSEIGNANTS, ADMINISTRATION, IMPORT] },
   { id: "moi", ecrans: [FICHE] },
 ];

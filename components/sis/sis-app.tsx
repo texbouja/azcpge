@@ -21,6 +21,7 @@ import { Absences } from "@/components/sis/absences";
 import { Devoirs } from "@/components/sis/devoirs";
 import { Moyennes } from "@/components/sis/moyennes";
 import { Appreciations } from "@/components/sis/appreciations";
+import { Baremes } from "@/components/sis/baremes";
 import { MaFiche } from "@/components/sis/ma-fiche";
 import { Import } from "@/components/sis/import";
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
@@ -347,6 +348,9 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               <Devoirs />
             ) : actif.id === "moyennes" ? (
               <Moyennes />
+            ) : actif.id === "baremes" ? (
+              // Il ne décide de rien : on y relève, le conseil y puise.
+              <Baremes />
             ) : actif.id === "appreciations" ? (
               // La plume du professeur (règle 24) : il perd celle des notes,
               // il garde celle du commentaire.
