@@ -3953,6 +3953,8 @@
     "periode_etat_planifiee": "planned",
     "periode_etat_integree": "integrated",
     "appel_vide": "No attendance sheet concerns you.",
+    "appel_sans_groupe": "{nombre} ungrouped",
+    "appel_sans_groupe_aide": "Enrolled with no lab group: no sheet lists them.",
     "appel_sans_seance": "Pick a session in the timetable to take attendance.",
     "valider_appel_aide": "Only absences are recorded.",
     "present": "present",

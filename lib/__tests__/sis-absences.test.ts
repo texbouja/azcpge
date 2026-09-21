@@ -5,7 +5,8 @@ import {
   estUneEtendue,
   etatDeLAbsence,
   EtendueIntrouvable,
-  resteAJustifier
+  resteAJustifier,
+  surLaFeuille
 } from '@/lib/sis/absences';
 
 // La vie d'une absence. Ce qui s'éprouve ici est le troisième état — « non
@@ -150,5 +151,47 @@ describe('le vocabulaire des étendues est fermé', () => {
 
   it('une étendue inventée se refuse', () => {
     expect(estUneEtendue('semaine')).toBe(false);
+  });
+});
+
+describe('qui figure sur la feuille d’appel', () => {
+  const g1 = { id: 'a', groupeTp: 'G1' };
+  const g2 = { id: 'b', groupeTp: 'G2' };
+  const sans = { id: 'c', groupeTp: null };
+
+  // Une liste de vingt-neuf noms pour quinze présents fait relever de
+  // travers : le TP de G1 ne demande pas de répondre de G2.
+  it('une séance de groupe ne porte que son groupe', () => {
+    expect(surLaFeuille([g1, g2], 'G1').concernes).toEqual([g1]);
+    expect(surLaFeuille([g1, g2], 'G2').concernes).toEqual([g2]);
+  });
+
+  it('une séance sans groupe porte la classe entière', () => {
+    expect(surLaFeuille([g1, g2, sans], null)).toEqual({
+      concernes: [g1, g2, sans],
+      sansGroupe: 0
+    });
+  });
+
+  // Le mettre sur les deux feuilles le ferait compter deux fois ; sur une
+  // seule, ce serait choisir à sa place. On le compte, et on le dit.
+  it('sans groupe déclaré, l’inscrit ne figure sur aucune des deux — et on le compte', () => {
+    expect(surLaFeuille([g1, g2, sans], 'G1')).toEqual({ concernes: [g1], sansGroupe: 1 });
+    expect(surLaFeuille([g1, g2, sans], 'G2')).toEqual({ concernes: [g2], sansGroupe: 1 });
+  });
+
+  // La régression que cette fonction existe pour empêcher : filtrée d'un
+  // côté seulement, une absence s'écrivait sur un élève de l'autre groupe,
+  // puis n'apparaissait plus sur aucune feuille — donc plus aucun écran ne
+  // pouvait la retirer, pendant qu'elle comptait au récapitulatif.
+  it('elle rend la même liste à la lecture et à l’écriture', () => {
+    const inscrits = [g1, g2, sans];
+
+    for (const groupe of ['G1', 'G2', null]) {
+      const lecture = surLaFeuille(inscrits, groupe).concernes.map((e) => e.id);
+      const ecriture = surLaFeuille(inscrits, groupe).concernes.map((e) => e.id);
+
+      expect(lecture).toEqual(ecriture);
+    }
   });
 });

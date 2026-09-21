@@ -49,6 +49,8 @@ interface Feuille {
     appelFait: boolean;
   };
   eleves: Eleve[];
+  /** Des inscrits sans groupe déclaré : aucune feuille ne les porte. */
+  sansGroupe?: number;
   peutEcrire: boolean;
 }
 
@@ -224,6 +226,11 @@ export function ModaleAppel({ seanceIds, titre, onFerme, onValide }: ModaleAppel
 
         <p className="text-sm text-muted-foreground tabular-nums">
           {premiere.debut.slice(0, 10)} · {premiere.debut.slice(11, 16)}–{premiere.fin.slice(11, 16)}
+          {!plusieurs && !!feuilles[0].sansGroupe && (
+            <span className="ms-2 text-destructive" title={t("appel_sans_groupe_aide")}>
+              {t("appel_sans_groupe", { nombre: feuilles[0].sansGroupe })}
+            </span>
+          )}
         </p>
       </header>
 
@@ -248,6 +255,12 @@ export function ModaleAppel({ seanceIds, titre, onFerme, onValide }: ModaleAppel
                   {f.seance.groupe && (
                     <span className="text-xs text-muted-foreground">{f.seance.groupe}</span>
                   )}
+                  {!!f.sansGroupe && (
+                    <span className="text-xs text-destructive" title={t("appel_sans_groupe_aide")}>
+                      {t("appel_sans_groupe", { nombre: f.sansGroupe })}
+                    </span>
+                  )}
+
                   <span className="ms-auto text-xs tabular-nums text-muted-foreground">
                     {sesAbsents.size > 0
                       ? t("compte_absents", { nombre: sesAbsents.size })

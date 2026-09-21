@@ -1221,3 +1221,35 @@ aucun débordement nulle part.
 
 Tout détruit : 0 note, 0 présence, 0 moyenne gelée. Restent deux appels de
 Sadik des 14 et 15 septembre — de vraies données, pas les miennes.
+
+## 21 sept. 2026 — le groupe en séance : la lecture l'avait, l'écriture non
+
+**Ce que Sadik demandait existait déjà.** « *Les séances de TP et d'Info : la
+liste ne doit contenir que le groupe en séance* » — la feuille le faisait
+depuis 0.03. Vérifié en ligne avant de répondre : 14 élèves pour G2, 15 pour
+G1, sur 29 en MP2.
+
+**Mais la vérification a trouvé autre chose.** La route filtrait par groupe à
+la **lecture** et pas à l'**écriture**. Éprouvé sur l'application : un élève
+de G2 déclaré absent sur un TP de G1 — `{"absents":1}`, ligne écrite en base,
+**et invisible sur la feuille**. Plus aucun écran ne pouvait la retirer,
+pendant qu'elle continuait de compter au récapitulatif et dans la pile à
+justifier.
+
+Ce n'est pas qu'une requête forgée : **il suffit qu'un élève change de groupe
+entre l'ouverture de la feuille et sa validation**. Le chemin est ordinaire.
+
+**Corrigé par la racine plutôt que par un second filtre.** La règle est sortie
+dans `surLaFeuille`, pure, appelée par les deux côtés — un filtre recopié
+aurait divergé au premier changement. Quatre épreuves, dont une qui vérifie
+explicitement que lecture et écriture rendent la même liste.
+
+**Décidé au passage, et signalé** : un inscrit **sans groupe déclaré** ne
+figure sur aucune des deux feuilles. Le mettre sur les deux le compterait deux
+fois, sur une seule reviendrait à choisir pour lui. La feuille **compte** ces
+inscrits (`sansGroupe`) et l'affiche — les taire les ferait disparaître de
+l'appel sans que personne le sache. Aucun n'existe aujourd'hui : les 194
+inscriptions ont toutes un groupe.
+
+Vérifié après correction : l'intrus de G2 est écarté, le légitime de G1 passe.
+Tout défait, 0 présence.

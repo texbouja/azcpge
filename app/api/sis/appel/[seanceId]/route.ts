@@ -15,6 +15,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { classes, inscriptions, matieres, personnes, presences, seances } from '@/db/schema';
+import { surLaFeuille } from '@/lib/sis/absences';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { reporterLAppelSurLesNotes } from '@/lib/sis/devoir-en-base';
@@ -80,7 +81,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ se
       .where(and(eq(inscriptions.classeId, seance.classeId), eq(inscriptions.annee, seance.annee)))
       .orderBy(asc(personnes.nom), asc(personnes.prenom));
 
-    const concernes = seance.groupeId ? eleves.filter((e) => e.groupeTp === seance.groupeId) : eleves;
+    const { concernes, sansGroupe } = surLaFeuille(eleves, seance.groupeId);
 
     const absents = new Set(
       (
@@ -102,6 +103,12 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ se
         appelFait: !!seance.appelLe
       },
       eleves: concernes.map((e) => ({ id: e.id, nom: e.nom, prenom: e.prenom, absent: absents.has(e.id) })),
+      /**
+       * **Des inscrits qu'aucune feuille ne porte.** Sans groupe déclaré, ils
+       * ne figurent ni en G1 ni en G2 : les taire les ferait disparaître de
+       * l'appel sans que personne le sache.
+       */
+      sansGroupe,
       // **Appeler n'est pas « écrire l'écran »** : la scolarité justifie sans
       // jamais faire l'appel, et le professeur appelle sans jamais justifier.
       peutEcrire: verdict.garde.peut('absences', 'appeler')
@@ -151,15 +158,28 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ se
       (v): v is string => typeof v === 'string' && v.length > 0
     );
 
-    // On ne note absent que qui est inscrit dans la classe de la séance :
-    // une liste venue de l'écran ne fait pas foi sur qui appartient où.
+    /**
+     * **On ne note absent que qui est sur la feuille** — la classe, et le
+     * **groupe** quand la séance n'en prend qu'un. Une liste venue de l'écran
+     * ne fait pas foi sur qui appartient où.
+     *
+     * **Le groupe compte autant que la classe.** Sans lui, un élève de G2
+     * pouvait être déclaré absent sur un TP de G1 : l'absence s'écrivait,
+     * puis **n'apparaissait plus sur aucune feuille** — donc plus aucun écran
+     * ne pouvait la retirer, pendant qu'elle continuait de compter au
+     * récapitulatif et dans la pile à justifier.
+     *
+     * Le chemin n'est pas qu'une requête forgée : il suffit qu'un élève
+     * change de groupe entre l'ouverture de la feuille et sa validation.
+     */
     const inscrits = new Set(
-      (
+      surLaFeuille(
         await base
-          .select({ personneId: inscriptions.personneId })
+          .select({ id: inscriptions.personneId, groupeTp: inscriptions.groupeTp })
           .from(inscriptions)
-          .where(and(eq(inscriptions.classeId, seance.classeId), eq(inscriptions.annee, seance.annee)))
-      ).map((i) => i.personneId)
+          .where(and(eq(inscriptions.classeId, seance.classeId), eq(inscriptions.annee, seance.annee))),
+        seance.groupeId
+      ).concernes.map((i) => i.id)
     );
 
     const absents = [...new Set(voulus.filter((id) => inscrits.has(id)))];

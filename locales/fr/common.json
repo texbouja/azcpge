@@ -3953,6 +3953,8 @@
     "periode_etat_planifiee": "planifiée",
     "periode_etat_integree": "intégrée",
     "appel_vide": "Aucune feuille d’appel ne vous concerne.",
+    "appel_sans_groupe": "{nombre} sans groupe",
+    "appel_sans_groupe_aide": "Inscrits sans groupe de TP : aucune feuille ne les porte.",
     "appel_sans_seance": "Choisissez une séance dans l’emploi du temps pour en faire l’appel.",
     "valider_appel_aide": "Seuls les absents sont enregistrés.",
     "present": "présent",

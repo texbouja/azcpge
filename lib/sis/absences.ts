@@ -167,3 +167,44 @@ export function bornesDuRecapitulatif(
 
   return courant;
 }
+
+/** Un inscrit, réduit à ce qui décide de sa présence sur une feuille d'appel. */
+export interface Inscrit {
+  id: string;
+  /** Son groupe de TP, `null` quand il n'en a pas. */
+  groupeTp: string | null;
+}
+
+/**
+ * **Qui figure sur la feuille d'appel d'une séance.**
+ *
+ * La classe entière — sauf quand la séance ne prend **qu'un groupe** : un TP
+ * de G1 ne demande pas de répondre de G2, et une liste de vingt-neuf noms
+ * pour quinze présents fait relever de travers.
+ *
+ * **La même règle vaut à la lecture et à l'écriture**, et c'est pour cela
+ * qu'elle est ici. Filtrée d'un côté seulement, un élève de l'autre groupe
+ * pouvait être déclaré absent sur un TP où il n'était pas attendu :
+ * l'absence s'écrivait, puis **n'apparaissait plus sur aucune feuille** —
+ * donc plus aucun écran ne pouvait la retirer, pendant qu'elle continuait de
+ * compter au récapitulatif et dans la pile à justifier.
+ *
+ * Le chemin n'est pas qu'une requête forgée : il suffit qu'un élève change de
+ * groupe entre l'ouverture de la feuille et sa validation.
+ *
+ * **Sans groupe déclaré, on ne devine pas.** Un inscrit dont le groupe est
+ * vide ne figure sur aucune des deux feuilles — le mettre sur les deux le
+ * ferait compter deux fois, le mettre sur une reviendrait à choisir pour lui.
+ * L'appelant a `sansGroupe` pour le dire plutôt que de le taire.
+ */
+export function surLaFeuille<T extends Inscrit>(
+  inscrits: T[],
+  groupeDeLaSeance: string | null
+): { concernes: T[]; sansGroupe: number } {
+  if (!groupeDeLaSeance) return { concernes: inscrits, sansGroupe: 0 };
+
+  return {
+    concernes: inscrits.filter((e) => e.groupeTp === groupeDeLaSeance),
+    sansGroupe: inscrits.filter((e) => !e.groupeTp).length
+  };
+}
