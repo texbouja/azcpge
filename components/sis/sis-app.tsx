@@ -22,6 +22,7 @@ import { Devoirs } from "@/components/sis/devoirs";
 import { Moyennes } from "@/components/sis/moyennes";
 import { Appreciations } from "@/components/sis/appreciations";
 import { Baremes } from "@/components/sis/baremes";
+import { Conseils } from "@/components/sis/conseils";
 import { MaFiche } from "@/components/sis/ma-fiche";
 import { Import } from "@/components/sis/import";
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
@@ -348,6 +349,10 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               <Devoirs />
             ) : actif.id === "moyennes" ? (
               <Moyennes />
+            ) : actif.id === "conseils" ? (
+              // Il naît dans l'agenda ; sa sélection de classes est le
+              // périmètre du rang (règle 15).
+              <Conseils />
             ) : actif.id === "baremes" ? (
               // Il ne décide de rien : on y relève, le conseil y puise.
               <Baremes />

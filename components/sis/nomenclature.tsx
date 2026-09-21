@@ -3,6 +3,7 @@ import {
   CalendarRange,
   ClipboardList,
   FileText,
+  Gavel,
   GraduationCap,
   MessageSquareText,
   Scale,
@@ -237,6 +238,20 @@ const BAREMES: EcranSis = {
   vide: "baremes_vide",
 };
 
+/**
+ * **Le conseil de classe** (règles 15 à 18).
+ *
+ * Il naît dans l'agenda, et sa sélection de classes décide du périmètre du
+ * rang. Le professeur y entre — il valide, et c'est un acte collectif que la
+ * loi impose ; l'édition revient à la scolarité.
+ */
+const CONSEILS: EcranSis = {
+  id: "conseils",
+  href: "/sis/conseils",
+  icone: Gavel,
+  vide: "conseils_vide",
+};
+
 const FICHE: EcranSis = {
   id: "fiche",
   href: "/sis/fiche",
@@ -254,6 +269,7 @@ export const ECRANS: EcranSis[] = [
   MOYENNES,
   APPRECIATIONS,
   BAREMES,
+  CONSEILS,
   FICHE,
   IMPORT
 ];
@@ -271,7 +287,7 @@ export const THEMES: ThemeSis[] = [
    * valait, ce que la moyenne dit. Une section qui porte l'absence, la saisie
    * et les moyennes ne parle plus des devoirs (lot 4.2).
    */
-  { id: "scolarite", ecrans: [ABSENCES, SAISIE, MOYENNES, APPRECIATIONS, BAREMES] },
+  { id: "scolarite", ecrans: [ABSENCES, SAISIE, MOYENNES, APPRECIATIONS, BAREMES, CONSEILS] },
   { id: "annuaire", ecrans: [CANDIDATS, ELEVES, ENSEIGNANTS, ADMINISTRATION, IMPORT] },
   { id: "moi", ecrans: [FICHE] },
 ];

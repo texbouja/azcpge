@@ -565,3 +565,90 @@ export const baremesLignes = pgTable(
   },
   (table) => [uniqueIndex('baremes_lignes_unique').on(table.baremeId, table.matiereId)]
 );
+
+/**
+ * **Le conseil de classe** (règles 15 à 17).
+ *
+ * Il naît dans l'agenda, et **sa sélection de classes est auto-suffisante** :
+ * elle vit dans `periodesClasses` et n'est pas recopiée ici — la recopier
+ * donnerait deux vérités à départager.
+ *
+ * **Trois états, et non deux** : un bulletin se décide en conseil de classe,
+ * pas par une décision personnelle. La disposition est légale, et elle impose
+ * l'étape où l'on attend les validations.
+ */
+export const conseils = pgTable('conseils', {
+  id: text('id').primaryKey(),
+  periodeId: text('periode_id')
+    .notNull()
+    .unique()
+    .references(() => periodes.id, { onDelete: 'cascade' }),
+  annee: text('annee').notNull(),
+  trimestre: integer('trimestre').notNull(),
+  /** `delibere` | `attente_validations` | `clos`. */
+  etat: text('etat').notNull().default('delibere'),
+  /**
+   * **La mesure d'exception** (règle 18). Elle ne déplace pas les poids des
+   * professeurs : elle ajoute cinquante points à la voix du superStaff et
+   * monte le seuil à quatre-vingt-dix.
+   */
+  exception: boolean('exception').notNull().default(false),
+  exceptionPar: text('exception_par').references(() => personnes.id),
+  exceptionLe: instant('exception_le'),
+  /** **Ce qui a manqué reste écrit** : 71 % ne se lit pas comme 100 %. */
+  closLe: instant('clos_le'),
+  poidsAppele: numeric('poids_appele', { precision: 8, scale: 2 }),
+  poidsAtteint: numeric('poids_atteint', { precision: 8, scale: 2 }),
+  ouvertLe: instant('ouvert_le')
+    .notNull()
+    .default(sql`now()`),
+  ouvertPar: text('ouvert_par').references(() => personnes.id)
+});
+
+/**
+ * **L'en-tête du conseil : ses coefficients.**
+ *
+ * Chargés d'un barème puis édités **ici** (règle 12). Rien ne référence le
+ * barème — le chargement recopie, et c'est ce qui fait qu'un conseil tenu ne
+ * change plus de chiffres.
+ */
+export const conseilsCoefficients = pgTable(
+  'conseils_coefficients',
+  {
+    id: text('id').primaryKey(),
+    conseilId: text('conseil_id')
+      .notNull()
+      .references(() => conseils.id, { onDelete: 'cascade' }),
+    matiereId: text('matiere_id')
+      .notNull()
+      .references(() => matieres.id),
+    coefficient: numeric('coefficient', { precision: 5, scale: 2 }).notNull()
+  },
+  (table) => [uniqueIndex('conseils_coefficients_unique').on(table.conseilId, table.matiereId)]
+);
+
+/** Ce que le conseil décide, élève par élève. */
+export const conseilsEleves = pgTable(
+  'conseils_eleves',
+  {
+    id: text('id').primaryKey(),
+    conseilId: text('conseil_id')
+      .notNull()
+      .references(() => conseils.id, { onDelete: 'cascade' }),
+    personneId: text('personne_id')
+      .notNull()
+      .references(() => personnes.id),
+    /** L'appréciation globale du conseil — celle du document entier (règle 11). */
+    appreciation: text('appreciation'),
+    /** `passe` | `redouble` | `reoriente` — au troisième trimestre seulement (règle 25). */
+    decision: text('decision'),
+    /** La classe qui se forme n'est pas toujours celle du conseil (règle 25). */
+    classeDestinationId: text('classe_destination_id').references(() => classes.id),
+    decidePar: text('decide_par').references(() => personnes.id),
+    decideLe: instant('decide_le')
+  },
+  (table) => [
+    uniqueIndex('conseils_eleves_unique').on(table.conseilId, table.personneId),
+    index('conseils_eleves_personne').on(table.personneId)
+  ]
+);

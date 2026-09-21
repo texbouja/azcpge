@@ -1409,3 +1409,50 @@ Le refus se nomme et porte le message de Typst : éprouvé sur `#panic(…)` →
 **Reste du lot 9** : le gabarit du bulletin, la production par intention de la
 direction, le gel des chiffres, le jeton d'accès et la journalisation de la
 consultation.
+
+## 21 sept. 2026 — lot 7, le conseil
+
+**Ce que la table ne porte pas, et pourquoi.** Aucune liste de classes dans
+`conseils` : elle est déjà dans `periodes_classes`, et **la sélection de
+l'agenda est le périmètre** (règle 15) — celui du rang comme celui des
+grilles qu'on peut charger. La recopier donnerait deux vérités à départager.
+
+**Préparé et réactif à la fois** (règle 16). Les 89 bulletins d'un conseil de
+MP se chargent d'un coup, pour qu'avancer et revenir soient instantanés
+devant une équipe ; *Recalculer* les reprend tous, parce qu'une note corrigée
+déplace des rangs. Rien n'est figé — c'est la règle 3 qui rend la réactivité
+gratuite.
+
+**Le rang du bulletin n'est pas celui du DS**, et la recette le montre :
+Hicham (MP1) 1er, Aya (MP2) 2e, Benamar (MP2) 3e — **sur les trois classes du
+conseil**, pas dans la leur.
+
+**Le refus bruyant de la règle 14, vu en vrai.** Avec la seule matière de
+l'en-tête et cinq élèves notés, **84 bulletins sur 89 refusent leur moyenne**
+et nomment « Mathématiques ». C'est exactement le cas que la règle dit coûter
+cher — une matière de trop sort du calcul tous ceux qui ne l'ont pas —, et il
+se voit au lieu de se lire dans une case vide.
+
+**Deux données réelles à corriger par le centre, que les refus ont exposées :**
+
+1. **Le conseil T3 MPSI est daté du 28 juin 2027**, après la fin du troisième
+   trimestre (12 juin). Son ouverture refuse `hors_annee_scolaire` en nommant
+   la date. Ce n'est pas un défaut du logiciel : le conseil n'a pas de
+   trimestre où se ranger.
+2. **Il manque le conseil T3 — MP**, et aucun conseil ECS n'est à l'agenda.
+
+**Sadik a créé un barème CCINP pendant que j'écrivais** — il ne porte qu'une
+matière pour l'instant. Le chargement dans le conseil a été éprouvé dessus :
+`charge: 1`, l'en-tête reçoit Mathématiques ×1, et **le barème n'est pas
+référencé** — la recopie est effective (règle 12).
+
+**Ordre des refus, à noter.** Une décision de passage posée au premier
+trimestre rend `decision_hors_troisieme_trimestre` **avant** de vérifier que
+le mot est connu : à T1 aucune décision n'est valide, quel que soit son nom.
+`decision_inconnue` n'est donc atteignable qu'au T3, et n'a pas été éprouvé en
+ligne.
+
+**Recette.** Grille d'une autre filière : `grille_hors_filiere`. Appréciation
+globale : blancs coupés, posée. Le professeur lit les 89 bulletins de ses
+classes (`peutTenir: false`) et son `PATCH` rend 404. Aucun débordement à
+375 px.
