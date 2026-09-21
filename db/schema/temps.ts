@@ -652,3 +652,40 @@ export const conseilsEleves = pgTable(
     index('conseils_eleves_personne').on(table.personneId)
   ]
 );
+
+/**
+ * **Qui a validé la clôture d'un conseil** (règles 17 et 18).
+ *
+ * Un bulletin se décide en conseil de classe, pas par une décision
+ * personnelle : la disposition est légale, et chaque validation est
+ * **nominative et datée** — c'est ce qui fait la valeur du document produit
+ * ensuite.
+ *
+ * **Le poids est celui porté au moment de valider.** Le conseil édite son
+ * en-tête jusqu'à la clôture ; recalculer une validation d'hier avec le
+ * barème d'aujourd'hui reviendrait à faire dire à quelqu'un autre chose que
+ * ce qu'il a dit.
+ */
+export const conseilsValidations = pgTable(
+  'conseils_validations',
+  {
+    id: text('id').primaryKey(),
+    conseilId: text('conseil_id')
+      .notNull()
+      .references(() => conseils.id, { onDelete: 'cascade' }),
+    personneId: text('personne_id')
+      .notNull()
+      .references(() => personnes.id),
+    /** La somme de ses charges : il vote **une fois, du cumul de ce qu'il porte**. */
+    poids: numeric('poids', { precision: 8, scale: 2 }).notNull(),
+    /** La voix du superStaff qui préside : nulle en voie ordinaire. */
+    preside: boolean('preside').notNull().default(false),
+    valideLe: instant('valide_le')
+      .notNull()
+      .default(sql`now()`)
+  },
+  (table) => [
+    uniqueIndex('conseils_validations_unique').on(table.conseilId, table.personneId),
+    index('conseils_validations_personne').on(table.personneId)
+  ]
+);

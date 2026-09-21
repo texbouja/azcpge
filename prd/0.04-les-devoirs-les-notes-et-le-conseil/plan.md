@@ -334,9 +334,19 @@ du superStaff **ajoute cinquante points** au cumul, et que le seuil monte à
 
 | | Voie ordinaire | Mesure d'exception |
 | --- | --- | --- |
-| voix du superStaff | nulle — il préside | **+ 50 points** |
+| voix du superStaff | nulle — il préside | **la moitié du poids appelé** |
 | seuil | 66 % | **90 %** |
 | ce qu'il faut de professeurs | 66 % du poids | **40 % du poids** |
+
+> **Corrigé à l'exécution, et à confirmer.** La règle disait « + 50 points ».
+> Pris absolument, le nombre la contredit dès qu'un conseil pèse moins d'une
+> soixantaine de points : sur un poids appelé de **3** — constaté en recette
+> le 21 sept. 2026 —, cinquante points franchissent seuls un seuil de 2,7,
+> alors que la règle garantit que la direction **ne peut rien emporter
+> seule**. Les deux invariants qu'elle énonce (seuil 90 %, professeurs 40 %)
+> ne tiennent ensemble qu'en lisant la part **proportionnellement**. Sur cent
+> points, les deux lectures coïncident — c'est ce qui rendait l'illustration
+> trompeuse.
 
 Sur cent points de coefficients : la voie ordinaire demande soixante-six
 points de validations professorales ; la mesure d'exception en demande

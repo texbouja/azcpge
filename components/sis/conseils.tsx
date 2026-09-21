@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, Loader2, RefreshCw } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
+import { Cloture } from "@/components/sis/cloture";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 
@@ -81,12 +82,15 @@ interface Ligne {
   exception: boolean;
   matieres: number;
   closLe: string | null;
+  decompte: { pourcentage: number; atteint: boolean; poidsAppele: number } | null;
 }
 
 export function Conseils() {
   const t = useTranslations("sis");
   const [liste, setListe] = useState<{ conseils: Ligne[]; peutTenir: boolean } | null>(null);
   const [ouvert, setOuvert] = useState<string | null>(null);
+  /** Le conseil dont on regarde la clôture — l'écran de validation (règle 17). */
+  const [clot, setClot] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
 
   const charger = useCallback(async () => {
@@ -145,6 +149,10 @@ export function Conseils() {
     );
   }
 
+  if (clot) {
+    return <Cloture conseilId={clot} onFerme={() => { setClot(null); charger(); }} />;
+  }
+
   if (ouvert) {
     return <Delibere conseilId={ouvert} onFerme={() => { setOuvert(null); charger(); }} />;
   }
@@ -193,13 +201,33 @@ export function Conseils() {
                   </span>
                 )}
 
-                {c.conseilId ? (
-                  <button
-                    onClick={() => setOuvert(c.conseilId)}
-                    className="ms-auto rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
+                {/* Où en est la clôture — une donnée, pas une phrase. */}
+                {c.decompte && c.decompte.poidsAppele > 0 && (
+                  <span
+                    className={cn("text-xs tabular-nums", c.decompte.atteint ? "text-primary" : "text-muted-foreground")}
+                    title={t("cloture_seuil_aide")}
                   >
-                    {t("conseils_tenir")}
-                  </button>
+                    {Math.round(c.decompte.pourcentage)} %
+                  </span>
+                )}
+
+                {c.conseilId ? (
+                  <span className="ms-auto flex items-center gap-2">
+                    <button
+                      onClick={() => setClot(c.conseilId)}
+                      title={t("cloture_aide")}
+                      className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
+                    >
+                      {t("cloture")}
+                    </button>
+
+                    <button
+                      onClick={() => setOuvert(c.conseilId)}
+                      className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
+                    >
+                      {t("conseils_tenir")}
+                    </button>
+                  </span>
                 ) : (
                   liste.peutTenir && (
                     <button

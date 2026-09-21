@@ -9,13 +9,14 @@
  * `POST` en ouvre un sur un événement d'agenda de nature `conseil`.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { conseils, periodes, personnes, trimestres } from '@/db/schema';
+import { conseils, conseilsValidations, periodes, personnes, trimestres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
-import { classesDuConseil, enTeteDuConseil } from '@/lib/sis/conseil-en-base';
+import { chargesDuConseil, classesDuConseil, enTeteDuConseil } from '@/lib/sis/conseil-en-base';
 import { filiereDuConseil } from '@/lib/sis/conseil';
+import { decompter } from '@/lib/sis/cloture';
 import { trimestreDuJour } from '@/lib/sis/devoir';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
@@ -59,6 +60,19 @@ export async function GET(request: NextRequest) {
       .where(eq(trimestres.annee, annee))
       .orderBy(asc(trimestres.rang));
 
+    const ouverts = evenements.filter((e) => e.conseilId).map((e) => e.conseilId!);
+
+    const validations = ouverts.length
+      ? await base
+          .select({
+            conseilId: conseilsValidations.conseilId,
+            personneId: conseilsValidations.personneId,
+            preside: conseilsValidations.preside
+          })
+          .from(conseilsValidations)
+          .where(inArray(conseilsValidations.conseilId, ouverts))
+      : [];
+
     const lignes = [];
 
     for (const e of evenements) {
@@ -85,6 +99,23 @@ export async function GET(request: NextRequest) {
         etat: e.etat ?? null,
         exception: e.exception ?? false,
         matieres: enTete.length,
+        /** Où en est la clôture — c'est ce qu'on vient voir sur la liste. */
+        decompte: e.conseilId
+          ? decompter({
+              charges: await chargesDuConseil(base, {
+                annee,
+                classeIds: sesClasses.map((c) => c.id),
+                enTete
+              }),
+              valide: new Set(
+                validations
+                  .filter((v) => v.conseilId === e.conseilId && !v.preside)
+                  .map((v) => v.personneId)
+              ),
+              exception: e.exception ?? false,
+              directionAValide: validations.some((v) => v.conseilId === e.conseilId && v.preside)
+            })
+          : null,
         closLe: e.closLe ? e.closLe.toISOString() : null
       });
     }

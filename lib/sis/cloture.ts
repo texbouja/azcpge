@@ -44,8 +44,26 @@ export interface Decompte {
 export const SEUIL_ORDINAIRE = 2 / 3;
 /** Quatre-vingt-dix pour cent : le seuil sous mesure d'exception. */
 export const SEUIL_EXCEPTION = 0.9;
-/** Ce que la voix du superStaff ajoute sous mesure d'exception, en points. */
-export const APPORT_DIRECTION = 50;
+/**
+ * **Ce que la voix du superStaff apporte sous mesure d'exception.**
+ *
+ * La règle 18 l'écrit « cinquante points », et l'illustre « sur cent points de
+ * coefficients ». Pris **absolument**, le nombre contredit la règle elle-même
+ * dès que le conseil pèse moins d'une soixantaine de points : sur un poids
+ * appelé de 3 — constaté en recette —, cinquante points franchissent seuls un
+ * seuil de 2,7, alors que la règle garantit que la direction **ne peut rien
+ * emporter seule**.
+ *
+ * Les deux invariants qu'elle énonce ne tiennent ensemble qu'en lisant la
+ * part **proportionnellement** : seuil 90 %, direction 50 %, professeurs
+ * 40 %. Sur cent points, les deux lectures coïncident — c'est ce qui rend
+ * l'illustration trompeuse.
+ *
+ * **Interprétation, signalée comme telle** (journal du 21 sept. 2026). Elle
+ * préserve les deux garanties à toute échelle ; la trancher autrement est une
+ * constante à changer.
+ */
+export const PART_DIRECTION = 0.5;
 
 /**
  * **Le décompte, et sur quoi il tranche.**
@@ -66,7 +84,7 @@ export const APPORT_DIRECTION = 50;
  *
  * | | ordinaire | exception |
  * | --- | --- | --- |
- * | voix du superStaff | nulle — il préside | + 50 points |
+ * | voix du superStaff | nulle — il préside | **la moitié du poids appelé** |
  * | seuil | 66 % | 90 % |
  * | ce qu'il faut de professeurs | 66 % du poids | 40 % du poids |
  *
@@ -75,6 +93,9 @@ export const APPORT_DIRECTION = 50;
  * direction apportant les cinquante autres. **Elle ne peut rien emporter
  * seule** — cinquante ne fait pas quatre-vingt-dix —, et c'est ce qui garde à
  * la clôture son caractère collectif.
+ *
+ * Voir `PART_DIRECTION` : la part est **proportionnelle**, faute de quoi la
+ * garantie ci-dessus tombe sur un conseil qui pèse peu.
  */
 export function decompter({
   charges,
@@ -102,7 +123,7 @@ export function decompter({
     .filter(([personneId]) => valide.has(personneId))
     .reduce((s, [, poids]) => s + poids, 0);
 
-  const poidsDirection = exception && directionAValide ? APPORT_DIRECTION : 0;
+  const poidsDirection = exception && directionAValide ? poidsAppele * PART_DIRECTION : 0;
   const poidsAtteint = poidsProfesseurs + poidsDirection;
 
   const seuil = poidsAppele * (exception ? SEUIL_EXCEPTION : SEUIL_ORDINAIRE);

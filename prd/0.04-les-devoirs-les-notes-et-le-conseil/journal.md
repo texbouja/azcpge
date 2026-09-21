@@ -1456,3 +1456,56 @@ ligne.
 globale : blancs coupés, posée. Le professeur lit les 89 bulletins de ses
 classes (`peutTenir: false`) et son `PATCH` rend 404. Aucun débordement à
 375 px.
+
+## 21 sept. 2026 — lot 8, la clôture collective
+
+**Contradiction dans la règle 18, trouvée en recette et corrigée au plan.**
+
+Elle écrit que la voix du superStaff « **ajoute cinquante points** », et
+l'illustre « sur cent points de coefficients ». Prise **absolument**, elle se
+contredit elle-même dès qu'un conseil pèse peu. Constaté sur l'application :
+un en-tête d'une matière ×1 sur trois classes donne un **poids appelé de 3**,
+un seuil d'exception de 2,7 — et cinquante points le franchissent seuls,
+alors que la règle garantit que la direction **ne peut rien emporter seule**.
+
+Les deux invariants qu'elle énonce — seuil 90 %, professeurs 40 % — ne
+tiennent ensemble qu'en lisant la part **proportionnellement** : la moitié du
+poids appelé. Sur cent points les deux lectures coïncident, et c'est ce qui
+rendait l'illustration trompeuse.
+
+**Interprétation assumée, à confirmer par Sadik.** J'ai pris le
+proportionnel, parce que c'est la seule lecture sous laquelle le tableau de la
+règle *et* sa garantie sont vrais à toute échelle. Le plan porte la
+correction ; `PART_DIRECTION` est la constante à changer si la lecture
+littérale était l'intention.
+
+Vérifié après correction, sur un poids appelé de 3 : direction seule 1,5 <
+2,7 → ouvert ; direction + un professeur 2,5 < 2,7 → ouvert ; il faut bien
+deux professeurs sur trois, **exactement les 40 % que la règle annonce**.
+
+**Le seuil se franchit tout seul**, et c'était un choix : attendre un geste de
+plus rendrait la clôture dépendante de qui pense à cliquer en dernier.
+Éprouvé — la deuxième voix porte le cumul à 2 sur un seuil de 2, et le conseil
+se clôt dans la même requête.
+
+**Ce qui a manqué reste écrit** : `clos_le`, `poids_appele = 3.00`,
+`poids_atteint = 2.00`. Un conseil clos à 67 % ne se lit pas comme un conseil
+clos à 100 %.
+
+**Ce qui est clos est clos entièrement** (règle 17) : après clôture,
+`PATCH` d'un coefficient rend `conseil_clos` (409), et `peutValider` tombe.
+
+**Le poids est figé à la validation, pas recalculé.** L'en-tête bouge jusqu'à
+l'appel ; recalculer une voix d'hier avec le barème d'aujourd'hui ferait dire
+à quelqu'un autre chose que ce qu'il a dit.
+
+**Deux gardes que la recette a confirmés** : on ne valide pas ce qui se
+délibère encore (`validations_non_appelees`), et la présidence ne vote pas
+hors mesure d'exception (`preside_sans_exception`).
+
+**L'écran est fait pour un téléphone** (règle 17) : une colonne, 375 px sur
+mobile, bornée à 448 px ailleurs, le bouton sous le pouce, et le décompte
+lisible sans faire défiler. Vérifié aux deux tailles, sur les deux comptes.
+
+Tout détruit : 0 conseil, 0 validation, 0 note, 0 appréciation. Le barème
+CCINP reste — il est de Sadik.

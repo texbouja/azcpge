@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-  APPORT_DIRECTION,
   decompter,
+  PART_DIRECTION,
   SEUIL_EXCEPTION,
   SEUIL_ORDINAIRE,
   type Charge
@@ -128,7 +128,7 @@ describe('la mesure d’exception', () => {
     });
 
     expect(d.poidsProfesseurs).toBe(40);
-    expect(d.poidsDirection).toBe(APPORT_DIRECTION);
+    expect(d.poidsDirection).toBe(50);
     expect(d.poidsAtteint).toBe(90);
     expect(d.seuil).toBeCloseTo(100 * SEUIL_EXCEPTION);
     expect(d.atteint).toBe(true);
@@ -168,6 +168,45 @@ describe('la mesure d’exception', () => {
 
     expect(d.poidsAtteint).toBe(70);
     expect(d.atteint).toBe(false);
+  });
+});
+
+describe('la part de la direction est proportionnelle, et il le faut', () => {
+  // La règle 18 l'écrit « cinquante points » et l'illustre « sur cent points
+  // de coefficients ». Prise absolument, elle se contredit dès que le conseil
+  // pèse peu : c'est le cas constaté en recette, poids appelé de 3.
+  const PETIT = [c('maths', 'mp1', 'maths', 1), c('maths2', 'mp2', 'maths', 1), c('maths3', 'mp*', 'maths', 1)];
+
+  it('sur un petit conseil, la direction ne l’emporte toujours pas seule', () => {
+    const d = decompter({ charges: PETIT, valide: new Set(), exception: true, directionAValide: true });
+
+    expect(d.poidsAppele).toBe(3);
+    expect(d.poidsDirection).toBe(3 * PART_DIRECTION);
+    expect(d.atteint).toBe(false);
+  });
+
+  // C'était le défaut : 1 professeur + 50 points absolus franchissaient un
+  // seuil de 2,7, et la direction seule l'aurait franchi aussi.
+  it('et un seul professeur ne suffit pas à franchir les quatre-vingt-dix', () => {
+    const d = decompter({ charges: PETIT, valide: new Set(['maths']), exception: true, directionAValide: true });
+
+    expect(d.poidsAtteint).toBe(1 + 1.5);
+    expect(d.seuil).toBeCloseTo(2.7);
+    // 2,5 < 2,7 : il en faut un second, exactement comme sur cent points.
+    expect(d.atteint).toBe(false);
+  });
+
+  it('deux professeurs sur trois suffisent, à toute échelle', () => {
+    for (const charges of [PETIT, CENT]) {
+      const total = charges.reduce((s, x) => s + x.coefficient, 0);
+      const deux = charges.slice(0, 2).map((x) => x.personneId);
+
+      const d = decompter({ charges, valide: new Set(deux), exception: true, directionAValide: true });
+      const part = d.poidsProfesseurs / total;
+
+      // 40 % de professeurs + 50 % de direction = 90 %.
+      expect(d.atteint).toBe(part >= 0.4 - 1e-9);
+    }
   });
 });
 
