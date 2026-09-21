@@ -1344,3 +1344,68 @@ tant qu'un humain ne l'a pas confronté à la publication.
 Centrale, Mines pour MP ; BCE, ECRICOME pour ECS — sachant qu'il faudra le
 vérifier ligne à ligne, ou préfères-tu que le staff le saisisse depuis les
 brochures ?
+
+## 21 sept. 2026 — lot 9, la chaîne de composition (Typst)
+
+Sadik : *« il faut commencer par mettre en place la chaîne de compilation
+Typst. Le binaire est installé dans le système. C'est un exécutable autonome
+donc il est possible de le copier et de l'utiliser à l'intérieur du docker.
+Le bind mount aussi est envisageable. »*
+
+**Version posée : 0.15.1**, `static-pie`, 56 Mo. Vérifiée sur `node:24-alpine`
+avant toute décision : elle y tourne telle quelle, et ses quatre polices
+embarquées sont disponibles sans qu'aucune police système soit installée.
+
+**Copié dans l'image, pas monté — et c'est un arbitrage.** Le bind mount
+marche, Sadik l'envisageait. Mais la version du poste changerait alors sous le
+conteneur **sans qu'aucune bascule ait lieu**, et un bulletin ne se
+recomposerait plus pareil. `AGENTS.md` le pose pour toutes les briques
+extérieures : la version est une contrainte. Copié, il est épinglé avec
+l'image, et un `rollback` le ramène avec le reste. Coût mesuré : **400 Mo →
+481 Mo**.
+
+`scripts/bascule.sh` le dépose dans le contexte sous `.build/` (hors dépôt),
+avec sa version et son empreinte à côté — une dérive se lit, elle ne se
+devine pas.
+
+**Chemin écarté, et c'est la découverte du lot : `--input`.** C'était la voie
+évidente pour passer les données — `sys.inputs`, lu par `json()`. Mesuré sur
+la version posée : **elle plafonne à 128 Ko**, la limite Linux d'un argument
+(`MAX_ARG_STRLEN`). 120 Ko passent, 240 Ko rendent `Argument list too long`.
+Une classe entière la dépasserait, et l'échec serait un `E2BIG` du noyau **au
+moment précis où l'on compose les bulletins du trimestre**.
+
+La source, elle, n'a pas de limite : **1,3 Mo par l'entrée standard compilent
+sans broncher**. Les données voyagent donc dans la source.
+
+**Chemin écarté : du JSON dans une chaîne Typst.** Typst sait décoder du JSON,
+mais il faudrait l'écrire dans une chaîne Typst, donc l'échapper deux fois —
+et les deux syntaxes divergent précisément là où ça compte : **JSON écrit
+`\uXXXX`, Typst veut `\u{XXXX}`**. Une appréciation contenant un caractère de
+contrôle produirait une source refusée, à la composition. D'où
+`typst-valeur.ts`, qui écrit le littéral directement avec **un seul** jeu de
+règles, éprouvé par aller-retour contre le binaire réel.
+
+**Tout par des tubes, rien par le disque.** `typst compile - -` : source sur
+l'entrée, PDF sur la sortie. Pas de fichier temporaire, donc pas de nettoyage
+à oublier, pas de collision entre deux requêtes, rien à effacer si le
+processus meurt. Vérifié aussi qu'**aucun cache ni `HOME` inscriptible** n'est
+nécessaire tant que le gabarit n'importe rien de `@preview`.
+
+**`--ignore-system-fonts`, délibérément.** Le rendu d'un document officiel
+doit être le même partout ; une police installée un jour sur l'hôte ne doit
+pas déplacer une mise en page qui fait foi.
+
+**Recette en ligne.** `GET /api/sis/composition` **compose vraiment** au lieu
+de lire un numéro de version — un binaire présent n'est pas un binaire qui
+marche. Réponse : `tient: true`, 0.15.1, **12 887 octets** produits à partir
+de données portant guillemet, barre oblique, accents, tiret cadratin, retour
+à la ligne et valeur absente. Dans le conteneur, sous le compte `nextjs` non
+privilégié. Le professeur : 404.
+
+Le refus se nomme et porte le message de Typst : éprouvé sur `#panic(…)` →
+`typst_refuse — error: panicked with: cassé exprès`.
+
+**Reste du lot 9** : le gabarit du bulletin, la production par intention de la
+direction, le gel des chiffres, le jeton d'accès et la journalisation de la
+consultation.

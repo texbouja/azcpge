@@ -43,6 +43,18 @@ RUN apk upgrade --no-cache && \
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+# **Typst, le compositeur du bulletin** (chantier 0.04, lot 9).
+#
+# Binaire autonome — statique, sans dépendance glibc — donc il tourne tel quel
+# sur Alpine ; vérifié sur la version posée (0.15.1). Il entre dans l'image
+# plutôt que de s'y monter : monté, la version du poste changerait sous le
+# conteneur sans bascule, et un bulletin ne se recomposerait plus pareil.
+#
+# `scripts/bascule.sh` le dépose dans le contexte, avec sa version et son
+# empreinte à côté.
+COPY .build/typst /usr/local/bin/typst
+COPY .build/typst.version .build/typst.sha256 /app/typst/
+
 RUN mkdir -p /app/data/settings /app/data/admin /app/data/admin-state /app/data/telemetry && chown -R nextjs:nodejs /app/data
 USER nextjs
 EXPOSE 3000

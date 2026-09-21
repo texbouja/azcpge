@@ -104,7 +104,39 @@ smoke() {
   esac
 }
 
+# **Typst entre dans l'image, il ne s'y monte pas.**
+#
+# Le binaire est autonome (statique, 56 Mo) : un `bind mount` marcherait, et
+# c'est justement le problème — la version du poste changerait sous le
+# conteneur sans qu'aucune bascule ait lieu, et le bulletin d'hier ne se
+# recomposerait plus pareil. AGENTS.md le dit pour toutes les briques
+# extérieures : la version est une contrainte. Copié dans l'image, il est
+# épinglé avec elle, et un `rollback` le ramène avec le reste.
+#
+# Le contexte de build, c'est le dépôt : on l'y dépose sous `.build/`, qui est
+# hors dépôt.
+poser_typst() {
+  typst_src="${TYPST_BIN:-/usr/local/bin/typst}"
+
+  if [ ! -x "$typst_src" ]; then
+    echo "typst introuvable ($typst_src). Le bulletin ne se composera pas." >&2
+    return 1
+  fi
+
+  mkdir -p .build
+  cp "$typst_src" .build/typst
+  chmod 0755 .build/typst
+
+  # La version et l'empreinte sont écrites à côté : une dérive se lit, elle ne
+  # se devine pas.
+  "$typst_src" --version > .build/typst.version
+  sha256sum .build/typst | cut -d' ' -f1 > .build/typst.sha256
+
+  echo "— typst posé dans le contexte ($(cat .build/typst.version), $(cut -c1-12 .build/typst.sha256)…)"
+}
+
 basculer() {
+  poser_typst
   echo "— l'image courante devient $PREV"
   docker tag "$IMAGE" "$PREV" 2>/dev/null || true
   echo "— build de $IMAGE ($(build_args_env))"
