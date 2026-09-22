@@ -87,6 +87,12 @@ pour apprendre que le centre ignore sa moyenne du bac.
 - **Aucune saisie depuis la fiche.** On lit ; on corrige là où l'on pose.
 - **Le bulletin ne bouge pas.** Il reste produit après clôture, sur les tuples
   gelés, et l'élève n'y accède que par son jeton (0.04, lot 9).
+- **La réclamation.** *Ma fiche* est un récapitulatif de ce que le système
+  détient ; qui y lit une erreur la signale **par les canaux du centre**, pas
+  par l'application (Sadik, 23 sept. 2026). Pas de bouton, pas de fil à
+  suivre, pas de table : une logique secondaire coûterait plus à porter
+  qu'elle ne ferait gagner, et la correction se fait de toute façon dans
+  *Inscriptions*, où elle se saisit.
 
 ## 6. L'atterrissage — tranché
 
