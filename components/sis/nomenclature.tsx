@@ -259,9 +259,29 @@ const FICHE: EcranSis = {
   vide: "fiche_vide",
 };
 
+/**
+ * **L'écran d'une classe** (chantier 0.11) — une carte par élève.
+ *
+ * Il n'a pas d'entrée à lui dans la barre latérale : ce sont les classes,
+ * lues en base, qui en ouvrent chacune une portée (`ecranDeClasse`). Mais il
+ * doit **figurer dans `ECRANS`** quand même, parce que c'est là que le
+ * permalien se résout : sans cette ligne, `/sis/classes/<id>` ne trouve aucun
+ * écran de ce nom et retombe en silence sur le premier permis —
+ * *Inscriptions*, qui filtre par la classe et rend l'ancien tableau. Le défaut
+ * ne se voit nulle part : ni type, ni test, ni erreur, juste l'écran d'avant.
+ */
+const CLASSES: EcranSis = {
+  id: "classes",
+  href: "/sis/classes",
+  icone: Users,
+  droit: "inscriptions",
+  vide: "classes_vide",
+};
+
 /** Tous les écrans du périmètre, à plat — pour résoudre un permalien. */
 export const ECRANS: EcranSis[] = [
   INSCRIPTIONS,
+  CLASSES,
   EDT,
   AGENDA,
   ABSENCES,
