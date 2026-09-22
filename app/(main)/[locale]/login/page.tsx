@@ -14,6 +14,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useConfig } from "@/hooks/use-config";
 import { useMenuNavigation } from "@/hooks/use-menu-navigation";
 import { apiFetch, getPathPrefix, toRouterPath, withBasePath } from "@/lib/browser-navigation";
+import { ACCUEIL } from "@/lib/accueil";
 import { cn } from "@/lib/utils";
 import { AlertCircle, Loader2, X, Info, Eye, EyeOff, LogIn, Sun, Moon, Monitor, Check, Shield, Play, Copy } from "lucide-react";
 import { type OAuthMetadata } from "@/lib/oauth/discovery";
@@ -291,7 +292,7 @@ export default function LoginPage() {
         window.location.replace(`${mobileRedirectUri}#${fragment.toString()}`);
         return;
       }
-      let redirectTo = '/';
+      let redirectTo = ACCUEIL;
       try {
         const saved = sessionStorage.getItem('redirect_after_login');
         if (saved) {
@@ -667,7 +668,8 @@ export default function LoginPage() {
         // do here. Don't push to / - that would race the deep link.
         return;
       }
-      router.push('/');
+      // La porte du socle, pas la boîte de réception (lib/accueil.ts).
+      router.push(ACCUEIL);
     } else if (isMobileHandoff) {
       // Stale payload should never feed into a later retry's redirect.
       mobileHandoffPayloadRef.current = null;
@@ -680,7 +682,7 @@ export default function LoginPage() {
     // instead of bouncing to the login page.
     const success = await login(serverUrl, "dev@localhost", "dev", undefined, rememberMeEnabled);
     if (success) {
-      let redirectTo = '/';
+      let redirectTo = ACCUEIL;
       try {
         const saved = sessionStorage.getItem('redirect_after_login');
         if (saved) {

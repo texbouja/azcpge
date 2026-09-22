@@ -1,0 +1,140 @@
+/**
+ * **Le suivi d'un élève — ses notes et ses absences** (chantier 0.12).
+ *
+ * Extrait de `classe-fiches.ts` quand *Ma fiche* en a eu besoin à son tour :
+ * l'élève y lit désormais son propre suivi, et la scolarité le lit de lui
+ * dans *Classes*. Les deux doivent voir **le même chiffre** — ce qui n'est
+ * vrai que s'il n'est calculé qu'une fois.
+ *
+ * Rien ici n'est neuf : la grille vient du calcul de *Moyennes* et du
+ * bulletin (`grillesDesMoyennes`, `moyennesDeLaGrille`), les absences de
+ * celui de l'écran *Absences* (`etatDeLAbsence`). Ce module les lit **par
+ * classe**, et rend de quoi servir un élève ou trente.
+ *
+ * **C'est une vue vivante, pas un bulletin** (règles 16 et 20) : elle bouge à
+ * chaque note saisie, et aucun conseil ne l'a arrêtée. Le bulletin, lui, se
+ * compose après la clôture sur des tuples gelés.
+ */
+import { and, eq } from 'drizzle-orm';
+import type { baseSis } from '@/db/client';
+import { presences, seances } from '@/db/schema';
+import type { Portee } from '@/lib/sis/portee';
+import type { TableauDesLiens } from '@/lib/sis/liens';
+import { grillesDesMoyennes } from '@/lib/sis/moyennes-en-base';
+import { moyennesDeLaGrille } from '@/lib/sis/moyennes';
+import { etatDeLAbsence } from '@/lib/sis/absences';
+
+type Base = ReturnType<typeof baseSis>;
+
+export interface DevoirDeSuivi {
+  id: string;
+  libelle: string;
+  jour: string;
+  /** `null` : ni note saisie, ni fourchette d'harmonisation posée. */
+  note: number | null;
+}
+
+export interface MatiereDeSuivi {
+  matiereId: string;
+  matiere: string;
+  devoirs: DevoirDeSuivi[];
+  /** `null` : rien de noté — ce n'est pas zéro (règle 5). */
+  moyenne: number | null;
+}
+
+export interface Suivi {
+  matieres: MatiereDeSuivi[];
+  absences: { justifiees: number; nonJustifiees: number };
+}
+
+/**
+ * **Le suivi de chaque élève d'une classe**, par identifiant de personne.
+ *
+ * La portée passée est celle de l'appelant : elle décide des devoirs qu'il a
+ * le droit de lire (règle 23, le remplaçant). Un élève qui lit sa propre
+ * fiche a la sienne, et elle suffit — il est inscrit dans la classe.
+ */
+export async function suiviDesEleves(
+  base: Base,
+  {
+    classeId,
+    annee,
+    portee,
+    tableau,
+    fuseau,
+    delaiHeures,
+    maintenant
+  }: {
+    classeId: string;
+    annee: string;
+    portee: Portee;
+    tableau: TableauDesLiens;
+    fuseau: string;
+    delaiHeures: number;
+    maintenant: Date;
+  }
+): Promise<Map<string, Suivi>> {
+  const grilles = (await grillesDesMoyennes(base, { annee, portee, tableau })).filter(
+    (g) => g.classeId === classeId
+  );
+
+  const lesAbsences = await base
+    .select({ personneId: presences.personneId, etat: presences.etat, fin: seances.fin })
+    .from(presences)
+    .innerJoin(seances, eq(seances.id, presences.seanceId))
+    .where(
+      and(eq(presences.presence, 'absent'), eq(seances.annee, annee), eq(seances.classeId, classeId))
+    );
+
+  const comptes = new Map<string, { justifiees: number; nonJustifiees: number }>();
+
+  for (const a of lesAbsences) {
+    const compte = comptes.get(a.personneId) ?? { justifiees: 0, nonJustifiees: 0 };
+    const verdict = etatDeLAbsence({ etat: a.etat, finDeSeance: a.fin }, fuseau, delaiHeures, maintenant);
+
+    if (verdict === 'justifiee') compte.justifiees += 1;
+    else if (verdict === 'non_justifiee') compte.nonJustifiees += 1;
+
+    comptes.set(a.personneId, compte);
+  }
+
+  /** Les moyennes de chaque grille, calculées une fois pour toute la classe. */
+  const moyennes = grilles.map((g) => ({
+    grille: g,
+    parEleve: moyennesDeLaGrille(g, (d) => Number(d.coefficient))
+  }));
+
+  const suivis = new Map<string, Suivi>();
+  const inscrits = new Set(grilles.flatMap((g) => g.eleves.map((e) => e.personneId)));
+
+  for (const personneId of [...inscrits, ...comptes.keys()]) {
+    if (suivis.has(personneId)) continue;
+
+    suivis.set(personneId, {
+      matieres: moyennes.map(({ grille, parEleve }) => {
+        const sienne = grille.eleves.find((x) => x.personneId === personneId);
+
+        return {
+          matiereId: grille.matiereId,
+          matiere: grille.matiere,
+          devoirs: grille.devoirs.map((d) => ({
+            id: d.id,
+            libelle: d.libelle,
+            jour: d.jour,
+            note: sienne?.notes[d.id] ?? null
+          })),
+          moyenne: parEleve.get(personneId)?.valeur ?? null
+        };
+      }),
+      absences: comptes.get(personneId) ?? { justifiees: 0, nonJustifiees: 0 }
+    });
+  }
+
+  return suivis;
+}
+
+/** Un suivi vide — pour qui est inscrit sans qu'aucune grille ne le porte encore. */
+export const suiviVide = (): Suivi => ({
+  matieres: [],
+  absences: { justifiees: 0, nonJustifiees: 0 }
+});

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2, AlertTriangle, UserRound } from "lucide-react";
+import { Fiche, type DonneeDeFiche, type SuiviDeFiche } from "@/components/sis/fiche";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 
@@ -51,6 +52,7 @@ export function MaFiche() {
     personne: Personne | null;
     affectations: Affectation[];
     attributs: Attribut[];
+    suivi: SuiviDeFiche | null;
     roles: string[];
   } | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -115,78 +117,61 @@ export function MaFiche() {
   // titre.
   const scolaire = p.nature === "eleve";
 
-  const lignes: Array<[string, string | null]> = [
-    // « Prénom NOM », la convention du centre — la même qu'en base et dans
-    // l'annuaire.
-    ["champ_nom", `${p.prenom} ${p.nom}`],
-    ["champ_email", p.email],
-    ["champ_mail_secondaire", p.mailSecondaire],
+  /**
+   * **Ce que le centre sait de moi, dans le composant partagé** — le même que
+   * la carte d'un élève dans *Classes* (chantier 0.12). Les champs vides ne
+   * s'y montrent pas : la fiche n'a pas à énumérer ce qu'on ignore de nous.
+   */
+  const identite: DonneeDeFiche[] = [
+    // « Prénom NOM », la convention du centre — la même qu'en base.
+    { libelle: t("champ_nom"), valeur: `${p.prenom} ${p.nom}` },
     // **Le titre l'emporte sur le mot de vocabulaire** : un superStaff lit
-    // « Direction pédagogique », pas « Administration », qui le rangerait avec
-    // ceux dont ce n'est pas la fonction.
-    ["champ_statut", p.titre ?? t(`statut_${p.statut}`)],
-    ...(scolaire
-      ? ([
-          ["champ_classe", p.classe],
-          ["champ_statut_cursus", p.statutCursus],
-          ["champ_groupe", p.groupeTp],
-        ] as Array<[string, string | null]>)
-      : []),
-    ["colonne_invitation", t(`invitation_${p.etatInvitation}`)],
+    // « Direction pédagogique », pas « Administration ».
+    { libelle: t("champ_statut"), valeur: p.titre ?? t(`statut_${p.statut}`) },
+    { libelle: t("colonne_invitation"), valeur: t(`invitation_${p.etatInvitation}`) },
   ];
 
+  // Une classe n'a pas de sens pour qui enseigne ou administre.
+  const scolarite: DonneeDeFiche[] = scolaire
+    ? [
+        { libelle: t("champ_classe"), valeur: p.classe },
+        { libelle: t("champ_statut_cursus"), valeur: p.statutCursus },
+        { libelle: t("champ_groupe"), valeur: p.groupeTp },
+      ]
+    : [];
+
+  /** Ce qu'un enseignant vient chercher : ce qu'il enseigne, et où. */
+  const enseignement: DonneeDeFiche[] = [
+    ...new Map(fiche.affectations.map((a) => [a.matiere, ""])).keys(),
+  ].map((matiere) => ({
+    libelle: matiere,
+    valeur: fiche.affectations
+      .filter((a) => a.matiere === matiere)
+      .map((a) => a.classe)
+      .join(", "),
+  }));
+
+  const telephone = fiche.attributs.find((a) => a.nom === "telephone")?.valeur ?? null;
+
   return (
-    <div className="max-w-2xl mx-auto p-4 space-y-6">
-      <section className="rounded-md border border-border overflow-hidden">
-        <h2 className="border-b border-border bg-muted/40 px-3 py-2 text-sm font-semibold">
-          {t("ecran_fiche")}
-        </h2>
-        <dl className="divide-y divide-border">
-          {lignes.map(([cle, valeur]) => (
-            <div key={cle} className="flex flex-col gap-0.5 px-3 py-2 sm:flex-row sm:gap-4">
-              <dt className="w-48 shrink-0 text-xs text-muted-foreground sm:pt-0.5">{t(cle)}</dt>
-              <dd className="text-sm">{valeur || "—"}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+    <div className="max-w-2xl mx-auto p-4 space-y-4">
+      <h2 className="text-base font-semibold">{`${p.prenom} ${p.nom}`}</h2>
 
-      {fiche.affectations.length > 0 && (
-        <section className="rounded-md border border-border overflow-hidden">
-          <h2 className="border-b border-border bg-muted/40 px-3 py-2 text-sm font-semibold">
-            {t("champ_affectations")}
-          </h2>
-          <dl className="divide-y divide-border">
-            {[...new Map(fiche.affectations.map((a) => [a.matiere, [] as string[]])).keys()].map((matiere) => (
-              <div key={matiere} className="flex flex-col gap-0.5 px-3 py-2 sm:flex-row sm:gap-4">
-                <dt className="w-48 shrink-0 text-xs text-muted-foreground sm:pt-0.5">{matiere}</dt>
-                <dd className="text-sm">
-                  {fiche.affectations
-                    .filter((a) => a.matiere === matiere)
-                    .map((a) => a.classe)
-                    .join(", ")}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
-
-      {fiche.attributs.length > 0 && (
-        <section className="rounded-md border border-border overflow-hidden">
-          <h2 className="border-b border-border bg-muted/40 px-3 py-2 text-sm font-semibold">
-            {t("fiche_attributs")}
-          </h2>
-          <dl className="divide-y divide-border">
-            {fiche.attributs.map((a) => (
-              <div key={a.nom} className="flex flex-col gap-0.5 px-3 py-2 sm:flex-row sm:gap-4">
-                <dt className="w-48 shrink-0 text-xs text-muted-foreground sm:pt-0.5">{a.libelle}</dt>
-                <dd className="text-sm">{a.valeur || "—"}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
+      <Fiche
+        contact={{ email: p.email, telephone, mailSecondaire: p.mailSecondaire }}
+        blocs={[
+          { titre: t("ecran_fiche"), donnees: identite },
+          { titre: t("classes_section_scolarite"), donnees: scolarite },
+          { titre: t("champ_affectations"), donnees: enseignement },
+          {
+            titre: t("classes_section_champs"),
+            donnees: fiche.attributs
+              .filter((a) => a.nom !== "telephone")
+              .map((a) => ({ libelle: a.libelle, valeur: a.valeur })),
+          },
+        ]}
+        suivi={fiche.suivi}
+      />
 
       <p className="text-xs text-muted-foreground">{t("fiche_securite_ailleurs")}</p>
     </div>

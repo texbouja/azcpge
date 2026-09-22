@@ -25,16 +25,12 @@ import {
   attributsValeurs,
   classes,
   inscriptions,
-  personnes,
-  presences,
-  seances
+  personnes
 } from '@/db/schema';
 import type { Garde } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { liensDeLEcran } from '@/lib/sis/liens';
-import { grillesDesMoyennes } from '@/lib/sis/moyennes-en-base';
-import { moyennesDeLaGrille } from '@/lib/sis/moyennes';
-import { etatDeLAbsence } from '@/lib/sis/absences';
+import { suiviDesEleves, suiviVide } from '@/lib/sis/suivi';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { nomAffiche } from '@/lib/sis/noms';
@@ -159,37 +155,21 @@ export async function chargerLesFichesDeClasse(
 
   const idsDesEleves = eleves.map((e) => e.personneId);
 
-  /** Les grilles de la classe, une par matière — même lecture que *Moyennes*. */
+  /**
+   * **Le suivi vient d'un seul endroit** (`lib/sis/suivi.ts`) : *Ma fiche*
+   * le lit aussi depuis le chantier 0.12, et l'élève comme la scolarité
+   * doivent voir le même chiffre.
+   */
   const tableau = await liensDeLEcran(base, 'notes');
-  const grilles = (await grillesDesMoyennes(base, { annee, portee, tableau })).filter(
-    (g) => g.classeId === classeId
-  );
-
-  /** Le bilan d'absences — même lecture que le bulletin (`assemblerBulletins`). */
-  const lesAbsences = await base
-    .select({ personneId: presences.personneId, etat: presences.etat, fin: seances.fin })
-    .from(presences)
-    .innerJoin(seances, eq(seances.id, presences.seanceId))
-    .where(
-      and(eq(presences.presence, 'absent'), eq(seances.annee, annee), eq(seances.classeId, classeId))
-    );
-
-  const comptesAbsences = new Map<string, { justifiees: number; nonJustifiees: number }>();
-
-  for (const a of lesAbsences) {
-    const compte = comptesAbsences.get(a.personneId) ?? { justifiees: 0, nonJustifiees: 0 };
-    const verdict = etatDeLAbsence(
-      { etat: a.etat, finDeSeance: a.fin },
-      configuration.fuseau,
-      configuration.delaiJustificationHeures,
-      new Date()
-    );
-
-    if (verdict === 'justifiee') compte.justifiees += 1;
-    else if (verdict === 'non_justifiee') compte.nonJustifiees += 1;
-
-    comptesAbsences.set(a.personneId, compte);
-  }
+  const suivis = await suiviDesEleves(base, {
+    classeId,
+    annee,
+    portee,
+    tableau,
+    fuseau: configuration.fuseau,
+    delaiHeures: configuration.delaiJustificationHeures,
+    maintenant: new Date()
+  });
 
   /**
    * **Le détail ne se lit que pour qui tient le temps** (§2 du plan). Deux
@@ -242,22 +222,7 @@ export async function chargerLesFichesDeClasse(
   }
 
   const fiches: FicheEleve[] = eleves.map((e) => {
-    const matieres: MatiereDeFiche[] = grilles.map((g) => {
-      const sienne = g.eleves.find((x) => x.personneId === e.personneId);
-      const moyenne = moyennesDeLaGrille(g, (d) => Number(d.coefficient)).get(e.personneId);
-
-      return {
-        matiereId: g.matiereId,
-        matiere: g.matiere,
-        devoirs: g.devoirs.map((d) => ({
-          id: d.id,
-          libelle: d.libelle,
-          jour: d.jour,
-          note: sienne?.notes[d.id] ?? null
-        })),
-        moyenne: moyenne?.valeur ?? null
-      };
-    });
+    const suivi = suivis.get(e.personneId) ?? suiviVide();
 
     return {
       personneId: e.personneId,
@@ -274,8 +239,8 @@ export async function chargerLesFichesDeClasse(
             entreeLe: e.entreeLe ? e.entreeLe.toISOString().slice(0, 10) : null
           }
         : null,
-      matieres,
-      absences: comptesAbsences.get(e.personneId) ?? { justifiees: 0, nonJustifiees: 0 }
+      matieres: suivi.matieres,
+      absences: suivi.absences
     };
   });
 

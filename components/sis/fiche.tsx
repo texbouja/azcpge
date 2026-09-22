@@ -1,0 +1,242 @@
+"use client";
+
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { Check, Copy, Mail, Phone } from "lucide-react";
+import { toast } from "@/stores/toast-store";
+import { cn } from "@/lib/utils";
+
+/**
+ * **La fiche d'une personne — ce que le centre sait d'elle** (chantier 0.12).
+ *
+ * Un seul composant pour les deux endroits où cela se lit : la carte d'un
+ * élève dans *Classes*, et *Ma fiche*, qui est depuis le 23 sept. 2026 la
+ * porte du socle entier. Les deux montraient la même chose de deux façons,
+ * et aucune ne savait ce que l'autre affichait.
+ *
+ * **Il reçoit une personne déjà chargée.** Il ne va pas la chercher : c'est
+ * l'écran qui sait de qui il parle — *Classes* en charge trente d'un coup,
+ * *Ma fiche* une seule, déduite du compte. Un composant qui appellerait
+ * lui-même une route ne pourrait servir qu'un des deux.
+ *
+ * **Un champ vide ne se montre pas.** Ni tiret, ni intitulé en gris, ni liste
+ * de ce qui manque : personne ne lit sa fiche pour apprendre que le centre
+ * ignore sa moyenne du bac. Ce qui manque doit se voir là où on le saisit —
+ * dans *Inscriptions* —, pas ici.
+ */
+export interface DonneeDeFiche {
+  libelle: string;
+  valeur: string | null;
+  /** `texte` | `nombre` | `date` — sert à présenter, jamais à valider. */
+  type?: string;
+}
+
+export interface BlocDeFiche {
+  titre: string;
+  donnees: DonneeDeFiche[];
+}
+
+export interface DevoirDeSuivi {
+  id: string;
+  libelle: string;
+  jour: string;
+  note: number | null;
+}
+
+export interface MatiereDeSuivi {
+  matiereId: string;
+  matiere: string;
+  devoirs: DevoirDeSuivi[];
+  moyenne: number | null;
+}
+
+export interface SuiviDeFiche {
+  matieres: MatiereDeSuivi[];
+  absences: { justifiees: number; nonJustifiees: number };
+}
+
+export interface ContactDeFiche {
+  /** L'adresse du centre — toujours là, c'est l'identité. */
+  email: string;
+  telephone?: string | null;
+  mailSecondaire?: string | null;
+}
+
+export function Fiche({
+  contact,
+  blocs,
+  suivi,
+}: {
+  contact: ContactDeFiche;
+  blocs: BlocDeFiche[];
+  /** `null` pour qui ne suit pas de scolarité — un enseignant, l'administration. */
+  suivi: SuiviDeFiche | null;
+}) {
+  const t = useTranslations("sis");
+  const [copie, setCopie] = useState(false);
+
+  const copierEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(contact.email);
+      setCopie(true);
+      toast.success(t("classes_email_copie"));
+      setTimeout(() => setCopie(false), 2000);
+    } catch {
+      toast.error(t("erreur_indisponible"));
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* **Ce par quoi on joint la personne, en premier.** C'est l'action de
+          la fiche ; le reste se lit. */}
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <button
+          onClick={copierEmail}
+          className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 hover:bg-muted"
+          title={t("classes_copier_email_aide")}
+        >
+          <Mail className="w-3.5 h-3.5 text-muted-foreground" />
+          <span className="font-medium">{contact.email}</span>
+          {copie ? <Check className="w-3.5 h-3.5 text-primary" /> : <Copy className="w-3.5 h-3.5 text-muted-foreground" />}
+        </button>
+
+        {contact.telephone && (
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1">
+            <Phone className="w-3.5 h-3.5 text-muted-foreground" />
+            <span className="font-medium tabular-nums">{contact.telephone}</span>
+          </span>
+        )}
+
+        {contact.mailSecondaire && (
+          <span className="inline-flex items-center gap-1.5 text-muted-foreground" title={t("classes_mail_secondaire_aide")}>
+            <Mail className="w-3.5 h-3.5" />
+            {contact.mailSecondaire}
+          </span>
+        )}
+      </div>
+
+      {/* **Un bloc dont rien n'est renseigné ne se rend pas.** Le filtre est
+          ici et non dans `Bloc` : un élément React n'est jamais `null`, et
+          `Bloc` ne peut donc pas deviner que son contenu le sera. */}
+      {blocs
+        .filter((bloc) => bloc.donnees.some((d) => d.valeur !== null && d.valeur !== ""))
+        .map((bloc) => (
+          <Bloc key={bloc.titre} titre={bloc.titre}>
+            <Donnees valeurs={bloc.donnees} />
+          </Bloc>
+        ))}
+
+      {suivi && (
+        <>
+          <Bloc titre={t("classes_section_notes")}>
+            {suivi.matieres.length === 0 ? (
+              <p className="text-xs text-muted-foreground">{t("classes_aucune_note")}</p>
+            ) : (
+              <div className="space-y-1">
+                {suivi.matieres.map((m) => (
+                  <div
+                    key={m.matiereId}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1.5 odd:bg-muted/40"
+                  >
+                    <span className="w-full sm:w-32 flex-none truncate text-xs font-medium">{m.matiere}</span>
+
+                    <div className="flex flex-1 flex-wrap items-center gap-1">
+                      {m.devoirs.map((d) => (
+                        <span
+                          key={d.id}
+                          title={`${d.libelle} — ${d.jour}`}
+                          className={cn(
+                            "rounded border px-1.5 py-0.5 text-[11px] tabular-nums",
+                            d.note === null
+                              ? "border-dashed border-border text-muted-foreground"
+                              : "border-border bg-background"
+                          )}
+                        >
+                          {d.note ?? "—"}
+                        </span>
+                      ))}
+                    </div>
+
+                    {/* **La moyenne ferme la ligne**, et son `title` dit ce
+                        qu'elle n'est pas : un chiffre vivant, pas celui d'un
+                        bulletin, qu'aucun conseil n'a arrêté (règles 16 et 20). */}
+                    <span
+                      className={cn(
+                        "flex-none rounded px-2 py-0.5 text-sm font-semibold tabular-nums",
+                        m.moyenne === null ? "text-muted-foreground" : "bg-primary/10 text-primary"
+                      )}
+                      title={t("fiche_moyenne_vivante_aide")}
+                    >
+                      {m.moyenne ?? "—"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Bloc>
+
+          <Bloc titre={t("classes_section_absences")}>
+            <div className="flex flex-wrap items-baseline gap-4 text-xs">
+              <span className="tabular-nums">
+                {t("classes_absences_justifiees", { n: suivi.absences.justifiees })}
+              </span>
+              <span
+                className={cn(
+                  "tabular-nums",
+                  suivi.absences.nonJustifiees > 0 && "font-semibold text-destructive"
+                )}
+              >
+                {t("classes_absences_non_justifiees", { n: suivi.absences.nonJustifiees })}
+              </span>
+            </div>
+          </Bloc>
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * **Un bloc de la fiche** — un intitulé en cartouche, puis son contenu.
+ *
+ * Le cartouche reprend la façon du bulletin : petites capitales, discrètes,
+ * au-dessus de ce qu'elles nomment. C'est ce qui donne une hiérarchie sans
+ * une ligne de prose (clause de forme, plan 0.11).
+ *
+ * **Il ne décide pas de sa propre absence** : c'est l'appelant qui écarte un
+ * bloc dont rien n'est renseigné, parce que lui seul peut le savoir avant le
+ * rendu.
+ */
+function Bloc({ titre, children }: { titre: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{titre}</p>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * **Une grille d'intitulés et de valeurs**, deux colonnes sur écran large,
+ * une seule sur téléphone — un élève regarde la sienne sur son téléphone,
+ * et la scolarité la lit sur un poste.
+ */
+function Donnees({ valeurs }: { valeurs: DonneeDeFiche[] }) {
+  const montrees = valeurs.filter((v) => v.valeur !== null && v.valeur !== "");
+
+  if (montrees.length === 0) return null;
+
+  return (
+    <dl className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
+      {montrees.map((v) => (
+        <div key={v.libelle} className="flex items-baseline justify-between gap-3 border-b border-border/60 pb-1">
+          <dt className="text-xs text-muted-foreground">{v.libelle}</dt>
+          <dd className={cn("text-xs font-medium text-end", v.type === "nombre" && "tabular-nums")}>
+            {v.valeur}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

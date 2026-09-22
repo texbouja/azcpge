@@ -7,6 +7,11 @@ import { lireFonctions, roleMetier } from '@/lib/sis/fonctions';
 import { titreDeLaFonction } from '@/lib/sis/titres';
 import { statutAffiche } from '@/lib/sis/cursus';
 import { natureDuStatut } from '@/lib/sis/attributs';
+import { suiviDesEleves, type Suivi } from '@/lib/sis/suivi';
+import { porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
+import { liensDeLEcran } from '@/lib/sis/liens';
+import { lireLaConfiguration } from '@/lib/sis/configuration';
+import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { logger } from '@/lib/logger';
 
 /**
@@ -37,6 +42,7 @@ export async function GET(request: NextRequest) {
         statut: personnes.statut,
         etatInvitation: personnes.etatInvitation,
         mailSecondaire: personnes.mailSecondaire,
+        classeId: inscriptions.classeId,
         classe: classes.nom,
         annee: inscriptions.annee,
         anneeDeCycle: inscriptions.anneeDeCycle,
@@ -106,6 +112,34 @@ export async function GET(request: NextRequest) {
     // mot de vocabulaire qui le range avec les autres.
     const fonctions = await lireFonctions();
 
+    /**
+     * **L'élève lit son propre suivi** (chantier 0.12) — la même lecture que
+     * celle que la scolarité fait de lui dans *Classes*, par le même module,
+     * pour que les deux ne puissent pas donner deux chiffres.
+     *
+     * Rien pour qui n'en suit pas : un enseignant, l'administration. Rien non
+     * plus sans classe — un candidat n'a pas encore de scolarité à suivre.
+     */
+    let suivi: Suivi | null = null;
+
+    if (nature === 'eleve' && personne.classeId) {
+      const configuration = await lireLaConfiguration(base);
+      const annee = anneeScolaire(jourDuCentre(new Date(), configuration.fuseau));
+      const portee = await porteeDeLaPersonne(base, verdict.garde.adresse, tientLeTemps(verdict.garde));
+
+      const suivis = await suiviDesEleves(base, {
+        classeId: personne.classeId,
+        annee,
+        portee,
+        tableau: await liensDeLEcran(base, 'notes'),
+        fuseau: configuration.fuseau,
+        delaiHeures: configuration.delaiJustificationHeures,
+        maintenant: new Date()
+      });
+
+      suivi = suivis.get(personne.id) ?? null;
+    }
+
     return NextResponse.json({
       personne: {
         ...personne,
@@ -116,6 +150,7 @@ export async function GET(request: NextRequest) {
       },
       affectations: sesAffectations,
       attributs: attributs.filter((a) => a.valeur !== null),
+      suivi,
       roles: verdict.garde.session.roles
     });
   } catch (error) {

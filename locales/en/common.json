@@ -3743,6 +3743,7 @@
     "classes_compte": "Account",
     "classes_mail_secondaire_aide": "Personal email — the invitation channel.",
     "classes_a_completer": "To fill in: {champs}",
+    "fiche_moyenne_vivante_aide": "Live average — it moves with each mark. The report card is settled by the council.",
     "classes_section_notes": "Marks",
     "classes_aucune_note": "No mark recorded this year.",
     "classes_moyenne_matiere_aide": "Subject average.",
