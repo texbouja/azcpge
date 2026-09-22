@@ -280,6 +280,12 @@ export const ECRANS: EcranSis[] = [
  * annoncerait une porte qui n'existe pas.
  */
 export const THEMES: ThemeSis[] = [
+  /**
+   * **En tête.** C'est par là qu'une personne entre dans la base — la porte
+   * d'entrée de toute nouvelle information, élève ou enseignant (0.11) —, et
+   * c'est ce qui justifie qu'elle passe devant le temps et la scolarité.
+   */
+  { id: "annuaire", ecrans: [CANDIDATS, ELEVES, ENSEIGNANTS, ADMINISTRATION, IMPORT] },
   { id: "temps", ecrans: [EDT, AGENDA] },
   /**
    * **La scolarité, et non les devoirs.** Le temps *programme* — un emploi du
@@ -288,7 +294,6 @@ export const THEMES: ThemeSis[] = [
    * et les moyennes ne parle plus des devoirs (lot 4.2).
    */
   { id: "scolarite", ecrans: [ABSENCES, SAISIE, MOYENNES, APPRECIATIONS, BAREMES, CONSEILS] },
-  { id: "annuaire", ecrans: [CANDIDATS, ELEVES, ENSEIGNANTS, ADMINISTRATION, IMPORT] },
   { id: "moi", ecrans: [FICHE] },
 ];
 

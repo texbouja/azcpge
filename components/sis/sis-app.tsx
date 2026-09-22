@@ -146,8 +146,9 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
 
     if (classesSis.length === 0 || !permis("inscriptions")) return fixes;
 
-    // Le thème des classes se glisse après l'annuaire : c'est là qu'on va le
-    // plus souvent, une fois la rentrée faite.
+    // Le thème des classes se glisse après l'annuaire (Inscriptions, en tête
+    // depuis le 22 sept. 2026) : c'est là qu'on va le plus souvent, une fois
+    // la rentrée faite.
     const classes = {
       id: "classes",
       ecrans: classesSis.map((c) => ({ ...ecranDeClasse(c), libelle: c.nom, badge: c.effectif })),
