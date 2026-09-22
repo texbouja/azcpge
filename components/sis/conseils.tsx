@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, Loader2, RefreshCw } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileDown, Loader2, RefreshCw } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { Cloture } from "@/components/sis/cloture";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -394,6 +394,7 @@ function Delibere({ conseilId, onFerme }: { conseilId: string; onFerme: () => vo
           <BulletinVu
             bulletin={bulletin}
             conseil={conseil}
+            conseilId={conseilId}
             destinations={etat.destinations}
             peutTenir={etat.peutTenir}
             onPose={poser}
@@ -556,12 +557,14 @@ function EnTete({
 function BulletinVu({
   bulletin,
   conseil,
+  conseilId,
   destinations,
   peutTenir,
   onPose,
 }: {
   bulletin: Bulletin;
   conseil: Conseil;
+  conseilId: string;
   destinations: Array<{ id: string; nom: string }>;
   peutTenir: boolean;
   onPose: (corps: Record<string, unknown>, rechargeTout?: boolean) => Promise<boolean>;
@@ -584,6 +587,21 @@ function BulletinVu({
         </span>
         {bulletin.rangGeneral && (
           <span className="text-xs tabular-nums text-muted-foreground">#{bulletin.rangGeneral}</span>
+        )}
+
+        {/* **Le bulletin est un document, pas une vue** (règle 20). Ce qu'on
+            lit ici bouge ; ce qui sort de là s'imprime et se signe. */}
+        {peutTenir && (
+          <a
+            href={`/api/sis/conseils/${conseilId}/bulletin?eleve=${bulletin.personneId}`}
+            target="_blank"
+            rel="noopener"
+            title={t("conseils_bulletin_aide")}
+            className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
+          >
+            <FileDown className="w-3.5 h-3.5" />
+            {t("conseils_bulletin")}
+          </a>
         )}
       </div>
 

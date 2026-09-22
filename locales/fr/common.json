@@ -3813,6 +3813,8 @@
     "conseils_ouvrir": "Ouvrir",
     "conseils_ouvrir_aide": "Ouvrir la délibération sur cet événement.",
     "conseils_tenir": "Tenir",
+    "conseils_bulletin": "Bulletin",
+    "conseils_bulletin_aide": "Composer le bulletin de cet élève en PDF.",
     "conseils_etat_delibere": "en délibération",
     "conseils_etat_attente_validations": "en attente des validations",
     "conseils_etat_clos": "clos",

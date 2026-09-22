@@ -46,19 +46,21 @@ export async function GET(request: NextRequest) {
 
 #let d = ${valeurTypst(EPREUVE)}
 
-#show: feuille.with(titre: "Épreuve de chaîne", centre: "CPGE Al Zahrawi", pied: "épreuve")
+#show: feuille.with(titre: "Épreuve de chaîne", sous-titre: "recette", pied: "épreuve")
 
-#section[Identité]
-#champ("Élève", d.eleve)
+#v(4mm)
+#identite(eleve: d.eleve, classe: "MP2", rang-general: 2, effectif: 89, moyenne: d.moyenne)
 
-#section[Chiffres]
+#v(4mm)
+#cartouche[Chiffres]
 #table(
   columns: 3,
-  [Moyenne], [Rang], [Appréciation],
-  nombre(d.moyenne), nombre(d.rang), appreciation(d.commentaire),
+  table.header(cartouche[Moyenne], cartouche[Rang], cartouche[Appréciation]),
+  note(nombre(d.moyenne)), rang(d.rang, 89), appreciation(d.commentaire),
 )
 
-#manque[Ce qui manque se voit.]
+#manque[Ce qui manque se dit en italique, jamais en rouge.]
+#mot-du-conseil(d.commentaire)
 `;
 
   try {

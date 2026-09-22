@@ -7,90 +7,134 @@
 // écrites par `lib/sis/typst-valeur.ts` ; ce fichier dit comment elles se
 // montrent, et rien de ce qu'elles valent.
 
-#let encre = rgb("#1a1a1a")
-#let trait = rgb("#c9c9c9")
-#let discret = rgb("#6b6b6b")
-#let alerte = rgb("#a11")
+// ─── les couleurs du centre ─────────────────────────────────────────────────
+//
+// Relevées sur le déploiement : `PWA_THEME_COLOR` et `PWA_BACKGROUND_COLOR`,
+// que le monogramme confirme. Elles ne se devinent pas.
+#let bordeaux = rgb("#861932")
+#let creme = rgb("#f4ebe3")
 
-// **Liberation Sans**, fournie par l'image. Metric-compatible avec Arial :
-// un bulletin imprimé ici et relu ailleurs garde ses sauts de ligne.
-#let police = "Liberation Sans"
-#let police-titre = "Liberation Serif"
+// **Un noir chaud.** Un gris-bleu ardoise sur une crème beige donne un voile
+// sale : les deux familles ne s'accordent pas.
+#let encre = rgb("#1f1b1a")
+#let discret = rgb("#6b625d")
+// La crème assombrie. Un filet froid trancherait sur le fond chaud à chaque
+// ligne du tableau.
+#let filet = rgb("#d8cdc4")
+
+// **Fira Sans**, la police du socle. Typst fond Fira Sans Condensed dans la
+// *même* famille, à `stretch: 75%` — la hiérarchie s'obtient donc par la
+// largeur, sans appeler un second caractère.
+#let police = "Fira Sans"
+
+/// Du condensé : pour les cartouches et les en-têtes de tableau.
+#let etroit(corps, poids: "semibold", taille: 7pt, couleur: discret) = text(
+  font: police, stretch: 75%, weight: poids, size: taille, fill: couleur, corps)
+
+/// Un intitulé de rubrique.
+#let cartouche(titre) = etroit(upper(titre))
 
 /// La mise en page commune à tout document officiel du centre.
 ///
-/// - `titre` : ce qui s'écrit en tête et dans les propriétés du PDF ;
-/// - `centre` : le nom du centre, tel qu'il doit apparaître ;
-/// - `pied` : ce qui s'écrit en bas de chaque page, à gauche.
-///
 /// **Elle ne s'appelle pas `document`** : ce nom est celui d'un élément natif
-/// de Typst, et le reprendre le masquerait — `set document(...)` désignerait
-/// alors cette fonction-ci, et le compilateur refuserait la règle.
-#let feuille(titre: "", centre: "", pied: "", corps) = {
+/// de Typst, et le reprendre le masquerait — `set document(title: …)`
+/// désignerait alors cette fonction-ci, et le compilateur refuserait la règle.
+#let feuille(titre: "", sous-titre: "", centre: "CPGE Al Zahrawi", ville: "Rabat", pied: "", corps) = {
   set document(title: titre)
 
   set page(
     paper: "a4",
-    margin: (x: 18mm, y: 16mm),
+    margin: (x: 16mm, top: 14mm, bottom: 16mm),
     footer: context [
-      #set text(size: 7.5pt, fill: discret)
-      #grid(
-        columns: (1fr, auto),
-        align: (left, right),
-        pied,
-        [#counter(page).display("1") / #counter(page).final().first()],
-      )
+      #set text(font: police, size: 7pt, fill: discret)
+      #line(length: 100%, stroke: 0.4pt + filet)
+      #v(1.2mm)
+      #grid(columns: (1fr, auto, 1fr), align: (left, center, right),
+        pied, centre,
+        [#counter(page).display("1")/#counter(page).final().first()])
     ],
   )
 
-  set text(font: police, size: 9.5pt, fill: encre, lang: "fr")
-  set par(justify: false, leading: 0.6em)
+  // **Chiffres tabulaires.** Sans eux, un `1` est plus étroit qu'un `8` et la
+  // colonne des moyennes ondule — le premier défaut qu'un œil repère sur un
+  // tableau de notes.
+  set text(font: police, size: 9pt, lang: "fr", fill: encre,
+           number-type: "lining", number-width: "tabular")
+  set par(leading: 0.62em)
 
-  // Un trait, pas un cadre : le tableau d'un bulletin se lit en lignes.
-  set table(stroke: (x, y) => (bottom: 0.4pt + trait))
+  grid(columns: (1fr, auto), align: (left + bottom, right + bottom),
+    [
+      #text(size: 15pt, weight: "semibold", tracking: -0.01em)[#centre]
+      #h(2mm) #text(size: 9pt, fill: discret)[#ville]
+    ],
+    [
+      #text(size: 10.5pt, weight: "medium")[#titre]
+      #linebreak()
+      #align(right, text(size: 8pt, fill: discret)[#sous-titre])
+    ])
 
-  if centre != "" or titre != "" {
-    block(width: 100%, below: 8mm)[
-      #set text(font: police-titre)
-      #if centre != "" [#text(size: 13pt, weight: "bold")[#centre]]
-      #if titre != "" [
-        #v(1mm)
-        #text(size: 10.5pt, fill: discret)[#titre]
-      ]
-      #v(2mm)
-      #line(length: 100%, stroke: 0.6pt + encre)
-    ]
-  }
+  v(2mm)
+  line(length: 100%, stroke: 1.2pt + bordeaux)
 
   corps
 }
 
-/// Un intitulé de section : discret, en petites capitales espacées.
-#let section(titre) = block(above: 6mm, below: 2mm)[
-  #text(size: 8pt, weight: "bold", tracking: 0.08em, fill: discret)[#upper(titre)]
-]
+/// Une note de l'élève : ce que l'œil doit trouver en premier sur sa ligne.
+#let note(v) = if v == none { text(fill: discret)[—] } else {
+  text(size: 10pt, weight: "medium")[#v] }
 
-/// Une paire « intitulé : valeur », pour les en-têtes d'identité.
-#let champ(intitule, valeur) = [
-  #text(size: 8pt, fill: discret)[#intitule] #h(2mm) #valeur
-]
+/// Un repère de groupe — moyenne de classe, minimale, maximale. Plus petit et
+/// gris : la hiérarchie est **dans** la ligne, pas seulement entre les lignes.
+#let repere(v) = if v == none { text(fill: discret, size: 7.5pt)[—] } else {
+  text(size: 7.5pt, fill: discret)[#v] }
 
-/// Un nombre tel qu'un bulletin le montre : deux décimales, ou un tiret quand
-/// il n'y a rien. **Rien n'est zéro** — une moyenne absente n'est pas une
-/// moyenne nulle, et le tiret le dit.
-#let nombre(v) = {
-  if v == none { text(fill: discret)[—] } else { str(v) }
-}
+/// Un rang, avec son effectif. **Un rang nu ne veut rien dire** sans le groupe
+/// sur lequel il se compte — et ce groupe est celui du conseil (règle 15).
+#let rang(r, effectif) = if r == none { text(fill: discret, size: 8pt)[—] } else {
+  text(size: 8pt)[#r#text(fill: discret)[\/#effectif]] }
 
 /// Une appréciation : le texte de l'auteur, tel quel, ou un tiret.
-#let appreciation(texte) = {
-  if texte == none or texte == "" {
-    text(fill: discret, size: 8.5pt)[—]
-  } else {
-    text(size: 8.5pt)[#texte]
-  }
-}
+#let appreciation(texte) = if texte == none or texte == "" {
+  text(fill: discret, size: 8.5pt)[—] } else { text(size: 8.5pt)[#texte] }
 
-/// Ce qui manque et qui devrait être là. En rouge, parce qu'un document
-/// incomplet doit se voir avant d'être signé.
-#let manque(texte) = text(fill: alerte, size: 8.5pt, weight: "medium")[#texte]
+/// Ce qui manque et devrait être là.
+///
+/// **En italique, jamais en rouge** : la couleur de marque du centre est déjà
+/// un rouge, et demander au lecteur de distinguer « institution » de
+/// « problème » à la nuance près, c'est le lui demander en vain.
+#let manque(texte) = text(size: 8.5pt, style: "italic")[#texte]
+
+/// Un chiffre du document, à deux décimales et virgule française.
+/// `none` rend un tiret — **une moyenne absente n'est pas une moyenne nulle**.
+#let nombre(v) = if v == none { text(fill: discret)[—] } else {
+  [#{ let s = str(calc.round(v, digits: 2)); s.replace(".", ",") }] }
+
+/// Le bandeau d'identité : ce que tout le monde cherche d'abord.
+#let identite(eleve: "", classe: "", rang-general: none, effectif: 0, moyenne: none) = block(
+  fill: creme, inset: (x: 5mm, y: 4mm), radius: 1.5mm, width: 100%,
+)[
+  #grid(columns: (1.6fr, auto, auto, auto), column-gutter: 6mm,
+        align: (left, left, left, right),
+    [ #cartouche[Élève] #linebreak() #text(size: 13pt, weight: "medium")[#eleve] ],
+    [ #cartouche[Classe] #linebreak() #text(size: 11pt)[#classe] ],
+    [ #cartouche[Rang général] #linebreak() #text(size: 11pt)[#rang(rang-general, effectif)] ],
+    [
+      #cartouche[Moyenne générale]
+      #linebreak()
+      #text(size: 17pt, weight: "semibold", fill: bordeaux)[#nombre(moyenne)]
+    ])
+]
+
+/// Le bloc de l'appréciation du conseil — la voix humaine du document.
+#let mot-du-conseil(texte) = block(
+  width: 100%, inset: (left: 4mm, rest: 3mm),
+  stroke: (left: 2pt + bordeaux), fill: creme,
+)[#appreciation(texte)]
+
+/// Le pavé de visa. **Un bulletin est un document qu'on signe.**
+#let visa(gauche: "Le chef d’établissement", droite: "Signature des responsables") = {
+  v(1fr)
+  grid(columns: (1fr, 1fr), column-gutter: 12mm,
+    [ #cartouche(gauche) #v(12mm) #line(length: 60%, stroke: 0.4pt + filet) ],
+    [ #cartouche(droite) #v(12mm) #line(length: 60%, stroke: 0.4pt + filet) ])
+}

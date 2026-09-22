@@ -1563,3 +1563,67 @@ functions can be used in set rules »*. Renommée `feuille`, avec la raison
 **Recette en ligne.** `tient: true`, 36 926 octets composés **à travers le
 style de maison**, sept familles disponibles dont les trois Liberation,
 polices système **coupées**, `@preview` refusé, `@local` résolu sans réseau.
+
+## 22 sept. 2026 — lot 9, le gabarit du bulletin
+
+**Fira Sans, la police du socle** (Sadik). Le socle sert du **woff2**, que
+Typst ne lit pas — vérifié. Les TTF viennent de Google Fonts, mêmes dessins,
+OFL 1.1, licence embarquée à côté. Cinq coupes seulement (400, 400 italique,
+500, 600, et 600 condensé) : les neuf pèseraient 4 Mo pour rien. 2,3 Mo posés.
+
+**Trouvaille utile** : Typst fond Fira Sans Condensed dans la **même famille**,
+à `stretch: 75%`. La hiérarchie s'obtient donc par la largeur, sans appeler un
+second caractère — c'est ce que font les cartouches et l'en-tête du tableau.
+
+**Les couleurs du centre, relevées et non devinées.** `PWA_THEME_COLOR =
+#861932` et `PWA_BACKGROUND_COLOR = #F4EBE3`, que le monogramme confirme
+(`#851831` clair, `#d81b46` sombre, `#f4eae2`).
+
+**Le teal reste introuvable.** Sadik le dit sur l'écran de connexion ; il n'est
+ni dans la page servie, ni dans les feuilles compilées, ni dans les deux
+monogrammes. **Question posée**, et rien inventé : une couleur de marque
+approximative sur un document officiel est pire que pas de couleur.
+
+**Trois conséquences que la palette a imposées**, et qui ne sont pas
+cosmétiques :
+
+1. **le noir est chaud** (`#1f1b1a`) — un gris-bleu ardoise sur une crème
+   beige donne un voile sale ;
+2. **les filets sont la crème assombrie** (`#d8cdc4`) — un filet froid
+   trancherait à chaque ligne du tableau ;
+3. **l'alerte n'est plus rouge.** La couleur de marque *est* un rouge :
+   demander au lecteur de distinguer « institution » de « problème » à la
+   nuance près, c'est le lui demander en vain. Ce qui manque se dit en
+   **italique** et par sa mention. C'est précisément le rôle qu'un teal
+   prendrait, s'il existe.
+
+**Ce que le design porte et qu'aucun autre bulletin ne porte** : le pied dit
+« clos à N % du poids appelé ». C'est la règle 18 rendue sur le papier — *un
+bulletin clos à 71 % ne se lit pas comme un bulletin clos à 100 %* — et nous
+pouvons le dire parce que la clôture l'écrit.
+
+**Hiérarchie dans la ligne, pas seulement entre les lignes** : la note de
+l'élève en 10 pt medium, les repères de groupe en 7,5 pt gris. Un tableau où
+tout pèse pareil ne se lit pas, il se déchiffre.
+
+**Piège pris deux fois, à retenir.** La route d'état composait avec l'ancienne
+API du paquet et rendait `unknown variable: section`. C'est le bon
+comportement : elle **compose vraiment** au lieu de lire une configuration, et
+c'est elle qui a signalé que le paquet avait changé de signature. Un gabarit
+et sa sonde doivent évoluer ensemble.
+
+**Recette en ligne.** `GET /api/sis/conseils/{id}/bulletin?eleve=…` rend
+50 847 octets de PDF 1.7 sur les vraies données d'un conseil T1 — MP, avec
+`Content-Disposition` nommé et `Cache-Control: no-store` (un bulletin se
+recompose, il ne se met pas en cache — règle 3). Le professeur : **404** —
+§3 du plan, scolarité et direction exclusivement. La consultation est
+**journalisée** : `genre: consultation`, l'élève nommé, aucune note ni
+appréciation dans la trace.
+
+Tout détruit : 0 conseil, 0 note. Restent le barème CCINP de Sadik et deux
+traces de consultation — la table est en ajout seul.
+
+**Reste du lot 9** : le gel des chiffres au moment de produire, le jeton
+d'accès à usage unique lié à la session, et la remise aux familles. Jusque-là
+la route sert la scolarité, pas les familles — et c'est écrit dans son
+en-tête.
