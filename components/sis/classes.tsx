@@ -230,12 +230,14 @@ function CarteEleve({ fiche }: { fiche: FicheEleve }) {
           )}
         </span>
 
-        <span
-          className="flex-none text-sm font-medium tabular-nums"
-          title={t("classes_apercu_aide")}
-        >
-          {moyenne ?? "—"}
-        </span>
+        {/* **Pas de moyenne, pas de tiret.** Sans note saisie, la colonne
+            alignait un tiret par élève sur toute la hauteur de la page —
+            le même mur que les champs vides ailleurs. */}
+        {moyenne !== null && (
+          <span className="flex-none text-sm font-semibold tabular-nums" title={t("classes_apercu_aide")}>
+            {moyenne}
+          </span>
+        )}
 
         <ChevronDown className={cn("w-4 h-4 flex-none text-muted-foreground transition-transform", ouverte && "rotate-180")} />
       </button>

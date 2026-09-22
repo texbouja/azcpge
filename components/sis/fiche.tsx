@@ -107,11 +107,11 @@ export function Fiche({
           `3/2` pour un élève, son titre pour qui n'en est pas un. Le nom
           lui-même est rendu par l'écran qui entoure la fiche — une carte
           pliable le porte dans son en-tête, *Ma fiche* dans son titre. */}
-      {statut && <p className="-mt-1 text-xs text-muted-foreground">{statut}</p>}
+      {statut && <p className="-mt-1 text-sm text-muted-foreground">{statut}</p>}
 
       {/* **Ce par quoi on joint la personne, en premier.** C'est l'action de
           la fiche ; le reste se lit. */}
-      <div className="flex flex-wrap items-center gap-2 text-xs">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
         <button
           onClick={copierEmail}
           className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 hover:bg-muted"
@@ -175,7 +175,7 @@ export function Fiche({
         <>
           <Bloc titre={t("classes_section_notes")}>
             {suivi.matieres.length === 0 ? (
-              <p className="text-xs text-muted-foreground">{t("classes_aucune_note")}</p>
+              <p className="text-sm text-muted-foreground">{t("classes_aucune_note")}</p>
             ) : (
               <div className="space-y-1">
                 {suivi.matieres.map((m) => (
@@ -183,7 +183,7 @@ export function Fiche({
                     key={m.matiereId}
                     className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1.5 odd:bg-muted/40"
                   >
-                    <span className="w-full sm:w-32 flex-none truncate text-xs font-medium">{m.matiere}</span>
+                    <span className="w-full sm:w-36 flex-none truncate text-sm font-medium">{m.matiere}</span>
 
                     <div className="flex flex-1 flex-wrap items-center gap-1">
                       {m.devoirs.map((d) => (
@@ -191,7 +191,7 @@ export function Fiche({
                           key={d.id}
                           title={`${d.libelle} — ${d.jour}`}
                           className={cn(
-                            "rounded border px-1.5 py-0.5 text-[11px] tabular-nums",
+                            "rounded border px-2 py-0.5 text-xs tabular-nums",
                             d.note === null
                               ? "border-dashed border-border text-muted-foreground"
                               : "border-border bg-background"
@@ -205,15 +205,14 @@ export function Fiche({
                     {/* **La moyenne ferme la ligne**, et son `title` dit ce
                         qu'elle n'est pas : un chiffre vivant, pas celui d'un
                         bulletin, qu'aucun conseil n'a arrêté (règles 16 et 20). */}
-                    <span
-                      className={cn(
-                        "flex-none rounded px-2 py-0.5 text-sm font-semibold tabular-nums",
-                        m.moyenne === null ? "text-muted-foreground" : "bg-primary/10 text-primary"
-                      )}
-                      title={t("fiche_moyenne_vivante_aide")}
-                    >
-                      {m.moyenne ?? "—"}
-                    </span>
+                    {m.moyenne !== null && (
+                      <span
+                        className="flex-none rounded bg-primary/10 px-2 py-0.5 text-sm font-semibold tabular-nums text-primary"
+                        title={t("fiche_moyenne_vivante_aide")}
+                      >
+                        {m.moyenne}
+                      </span>
+                    )}
                   </div>
                 ))}
               </div>
@@ -221,7 +220,7 @@ export function Fiche({
           </Bloc>
 
           <Bloc titre={t("classes_section_absences")}>
-            <div className="flex flex-wrap items-baseline gap-4 text-xs">
+            <div className="flex flex-wrap items-baseline gap-6 text-sm">
               <span className="tabular-nums">
                 {t("classes_absences_justifiees", { n: suivi.absences.justifiees })}
               </span>
@@ -262,9 +261,17 @@ function Bloc({ titre, children }: { titre: string; children: React.ReactNode })
 }
 
 /**
- * **Une grille d'intitulés et de valeurs**, deux colonnes sur écran large,
- * une seule sur téléphone — un élève regarde la sienne sur son téléphone,
- * et la scolarité la lit sur un poste.
+ * **Une fiche se lit, elle ne se dépouille pas.**
+ *
+ * La première version étirait chaque intitulé et sa valeur aux deux bouts
+ * d'une colonne : sur un écran large, « Classe » et « MPSI4 » se retrouvaient
+ * séparés de six cents pixels de vide, et l'œil devait traverser la page pour
+ * apparier deux mots. C'était un tableau qui débale des données.
+ *
+ * Ici la valeur se pose **sous son intitulé**, et les couples s'enchaînent au
+ * fil de la largeur — la même façon que le bandeau du bulletin, qui se lit
+ * bien sur papier pour la même raison. La valeur est à la **taille du
+ * corps** : ce qu'on vient lire ne peut pas être plus petit que le reste.
  */
 function Donnees({ valeurs }: { valeurs: DonneeDeFiche[] }) {
   const montrees = valeurs.filter((v) => v.valeur !== null && v.valeur !== "");
@@ -272,13 +279,13 @@ function Donnees({ valeurs }: { valeurs: DonneeDeFiche[] }) {
   if (montrees.length === 0) return null;
 
   return (
-    <dl className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
+    <dl className="flex flex-wrap gap-x-10 gap-y-3">
       {montrees.map((v) => (
-        <div key={v.libelle} className="flex items-baseline justify-between gap-3 border-b border-border/60 pb-1">
-          <dt className="text-xs text-muted-foreground">{v.libelle}</dt>
-          <dd className={cn("text-xs font-medium text-end", v.type === "nombre" && "tabular-nums")}>
-            {v.valeur}
-          </dd>
+        <div key={v.libelle} className="min-w-[7rem]">
+          <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            {v.libelle}
+          </dt>
+          <dd className={cn("text-sm", v.type === "nombre" && "tabular-nums")}>{v.valeur}</dd>
         </div>
       ))}
     </dl>
