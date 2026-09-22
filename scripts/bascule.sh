@@ -58,13 +58,22 @@ build_args_env() {
 
 verif_local() {
   echo "— gates locales (typecheck, lint, tests)"
-  npm run typecheck
-  npm run lint
+  # **`|| exit 1` explicite, pas `set -e` seul.** Cette fonction s'appelle
+  # `verif_local && basculer` (case par défaut, plus bas) : bash désarme
+  # `errexit` pour *toute* commande à l'intérieur d'une fonction appelée en
+  # membre gauche d'un `&&`. Sans ce filet, une gate qui échoue ici se tait —
+  # `npm test` peut planter et le script enchaîne quand même sur le build et
+  # la bascule. Constaté en direct le 22 sept. 2026 : deux fichiers de test en
+  # échec, gates_locales rendue 0 par sa dernière commande (`docker info`),
+  # `basculer` lancée derrière avec des tests rouges. Rattrapé avant la
+  # bascule du conteneur, corrigé ici.
+  npm run typecheck || exit 1
+  npm run lint || exit 1
   # Les tests passent ici, et nulle part ailleurs : le pre-commit ne peut pas
   # les porter (297 fichiers à chaque commit), et rien d'autre ne s'exécute
   # avant qu'une image parte en ligne. Une suite qu'aucune porte ne lance
   # n'est pas une suite, c'est une archive.
-  npm test
+  npm test || exit 1
   echo "— env de déploiement présent ?"
   test -f "$ENV_FILE" || {
     echo "Il manque $ENV_FILE (jamais commité). Copier .env.example puis le régler." >&2
@@ -164,7 +173,11 @@ case "${1:-}" in
   preflight) verif_local ;;
   status) docker compose -f "$COMPOSE" ps; docker images azcpge ;;
   rollback) rollback ;;
-  "") verif_local && basculer ;;
+  # **Deux instructions, pas un `&&`.** `verif_local` sort déjà explicitement
+  # (`|| exit 1`, ci-dessus) sur toute gate en échec ; un `&&` ici suggérerait
+  # une branche sur code de retour qui n'a plus lieu d'être, et redonnerait
+  # prise au même piège si une gate future oubliait son `|| exit 1`.
+  "") verif_local; basculer ;;
   --help|-h) usage ;;
   *) usage 1 ;;
 esac
