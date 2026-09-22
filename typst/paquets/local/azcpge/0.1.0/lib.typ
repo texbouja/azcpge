@@ -6,6 +6,16 @@
 // Il ne porte **que du style**. Les données arrivent en littéral Typst,
 // écrites par `lib/sis/typst-valeur.ts` ; ce fichier dit comment elles se
 // montrent, et rien de ce qu'elles valent.
+//
+// **Un seul paquet, plusieurs documents.** Le bulletin (chantier 0.04) n'est
+// pas le dernier document du SIS : les planches de colle et leurs comptes
+// rendus (chantier 0.06) suivront le même chemin — Typst, ce paquet, une
+// source par document. Rien ici ne connaît donc « le bulletin », « le
+// conseil » ou « l'élève ». Ce que ces fonctions savent, c'est un champ, une
+// note, un rang, une voix qui parle — le vocabulaire d'un document
+// quelconque du centre. Le vocabulaire d'*un* document précis vit dans son
+// propre module (`lib/sis/bulletin.ts`, demain `lib/sis/planche-de-colle.ts`),
+// jamais ici.
 
 // ─── les couleurs du centre ─────────────────────────────────────────────────
 //
@@ -95,7 +105,9 @@
   text(size: 7.5pt, fill: discret)[#v] }
 
 /// Un rang, avec son effectif. **Un rang nu ne veut rien dire** sans le groupe
-/// sur lequel il se compte — et ce groupe est celui du conseil (règle 15).
+/// sur lequel il se compte — pour un bulletin, celui du conseil (règle 15) ;
+/// pour une colle, celui du groupe qui compose la même semaine. Le groupe
+/// change avec le document ; la façon de l'écrire, non.
 #let rang(r, effectif) = if r == none { text(fill: discret, size: 8pt)[—] } else {
   text(size: 8pt)[#r#text(fill: discret)[\/#effectif]] }
 
@@ -117,24 +129,62 @@
 #let nombre(v) = if v == none { text(fill: discret)[—] } else {
   [#{ let s = str(calc.round(v, digits: 2)); s.replace(".", ",") }] }
 
-/// Le bandeau d'identité : ce que tout le monde cherche d'abord.
-#let identite(eleve: "", classe: "", rang-general: none, effectif: 0, moyenne: none) = block(
-  fill: creme, inset: (x: 5mm, y: 4mm), radius: 1.5mm, width: 100%,
-)[
-  #grid(columns: (1.6fr, auto, auto, auto), column-gutter: 6mm,
-        align: (left, left, left, right),
-    [ #cartouche[Élève] #linebreak() #text(size: 13pt, weight: "medium")[#eleve] ],
-    [ #cartouche[Classe] #linebreak() #text(size: 11pt)[#classe] ],
-    [ #cartouche[Rang général] #linebreak() #text(size: 11pt)[#rang(rang-general, effectif)] ],
-    [
-      #cartouche[Moyenne générale]
-      #linebreak()
-      #text(size: 17pt, weight: "semibold", fill: bordeaux)[#nombre(moyenne)]
-    ])
-]
+/// **Le bandeau de champs : ce que tout le monde cherche d'abord.**
+///
+/// Un fond de marque, des champs labellisés, et une **vedette** optionnelle —
+/// le chiffre qui compte, mis en évidence à droite. Aucun des deux ne connaît
+/// le nom d'un champ : c'est l'appelant qui sait qu'un bulletin montre
+/// l'élève et sa moyenne générale, qu'une planche de colle montre la matière
+/// et le créneau, qu'un compte rendu montre le colleur et la note du jour.
+///
+/// Chaque champ est un dictionnaire `(titre: ..., valeur: ...)`, avec en
+/// options `taille` (11pt par défaut), `poids` (`"regular"` par défaut) et
+/// `largeur` (`auto` par défaut — passer `1.6fr` au champ qui doit dominer,
+/// comme le nom d'un élève sur son bulletin).
+///
+/// `vedette`, s'il est donné, suit la même forme et se pose en dernière
+/// colonne, alignée à droite, dans le bordeaux du centre.
+#let bandeau(vedette: none, ..champs) = {
+  let normal = (titre: "", valeur: none, taille: 11pt, poids: "regular", largeur: auto)
 
-/// Le bloc de l'appréciation du conseil — la voix humaine du document.
-#let mot-du-conseil(texte) = block(
+  // **Étiqueté, pas comparé.** Marquer la vedette par un drapeau porté à côté
+  // du champ, plutôt que de la retrouver par égalité structurelle une fois
+  // fusionnée avec `normal` : deux dictionnaires « égaux en apparence » ne le
+  // resteraient pas après fusion, et la vedette perdrait sa couleur en
+  // silence.
+  // Entre parenthèses : Typst termine une expression à la fin de la ligne, et
+  // seules les parenthèses l'autorisent à continuer sur la suivante.
+  let etiquetes = (
+    champs.pos().map(c => (champ: c, vedette: false))
+      + if vedette != none { ((champ: vedette, vedette: true),) } else { () }
+  )
+
+  let rendu = e => {
+    let c = normal + e.champ
+    [
+      #cartouche[#c.titre]
+      #linebreak()
+      #text(size: c.taille, weight: c.poids, fill: if e.vedette { bordeaux } else { encre })[#c.valeur]
+    ]
+  }
+
+  block(fill: creme, inset: (x: 5mm, y: 4mm), radius: 1.5mm, width: 100%)[
+    #grid(
+      columns: etiquetes.map(e => (normal + e.champ).largeur),
+      column-gutter: 6mm,
+      align: etiquetes.map(e => if e.vedette { right } else { left }),
+      ..etiquetes.map(rendu)
+    )
+  ]
+}
+
+/// **Une voix qui parle : le seul bloc que le style destine à un humain.**
+///
+/// Le filet bordeaux et le fond de marque disent « ce qui suit est écrit par
+/// quelqu'un, pas calculé » — l'appréciation d'un conseil, la remarque d'un
+/// colleur sur une prestation, peu importe qui. Le bloc ne le sait pas et n'a
+/// pas à le savoir.
+#let voix(texte) = block(
   width: 100%, inset: (left: 4mm, rest: 3mm),
   stroke: (left: 2pt + bordeaux), fill: creme,
 )[#appreciation(texte)]

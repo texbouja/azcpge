@@ -29,7 +29,13 @@ export interface Entete {
   quorum: number | null;
 }
 
-const ORDINAL = ['', '1<sup>er</sup>', '2<sup>e</sup>', '3<sup>e</sup>'];
+/**
+ * **En syntaxe Typst, pas en HTML.** `<sup>` n'est pas du balisage que Typst
+ * interprète : il l'imprime tel quel, lettre à lettre, dans le titre du
+ * document. La bonne forme est l'appel `#super[…]`, valide à l'intérieur
+ * d'un bloc de contenu `[...]` comme celui qui reçoit `titre`.
+ */
+const ORDINAL = ['', '1#super[er]', '2#super[e]', '3#super[e]'];
 
 /**
  * **La source Typst d'un bulletin.**
@@ -59,7 +65,7 @@ export function sourceDuBulletin(bulletin: Bulletin, entete: Entete): string {
     }))
   });
 
-  const ordinal = ORDINAL[entete.trimestre] ?? `${entete.trimestre}<sup>e</sup>`;
+  const ordinal = ORDINAL[entete.trimestre] ?? `${entete.trimestre}#super[e]`;
 
   /**
    * **Le pied porte la date du conseil et son quorum.** C'est la seule place
@@ -83,12 +89,11 @@ export function sourceDuBulletin(bulletin: Bulletin, entete: Entete): string {
 )
 
 #v(4mm)
-#identite(
-  eleve: d.eleve,
-  classe: d.classe,
-  rang-general: d.rang,
-  effectif: effectif,
-  moyenne: d.moyenne,
+#bandeau(
+  vedette: (titre: "Moyenne générale", valeur: nombre(d.moyenne), taille: 17pt, poids: "semibold"),
+  (titre: "Élève", valeur: d.eleve, taille: 13pt, poids: "medium", largeur: 1.6fr),
+  (titre: "Classe", valeur: d.classe),
+  (titre: "Rang général", valeur: rang(d.rang, effectif)),
 )
 
 #v(5mm)
@@ -136,7 +141,7 @@ ${
 #v(4mm)
 #cartouche[Appréciation du conseil]
 #v(1.5mm)
-#mot-du-conseil(d.appreciation)
+#voix(d.appreciation)
 
 #visa()
 `;

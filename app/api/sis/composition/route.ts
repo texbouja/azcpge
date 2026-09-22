@@ -49,7 +49,12 @@ export async function GET(request: NextRequest) {
 #show: feuille.with(titre: "Épreuve de chaîne", sous-titre: "recette", pied: "épreuve")
 
 #v(4mm)
-#identite(eleve: d.eleve, classe: "MP2", rang-general: 2, effectif: 89, moyenne: d.moyenne)
+#bandeau(
+  vedette: (titre: "Moyenne", valeur: nombre(d.moyenne), taille: 17pt, poids: "semibold"),
+  (titre: "Élève", valeur: d.eleve, largeur: 1.6fr),
+  (titre: "Classe", valeur: "MP2"),
+  (titre: "Rang", valeur: rang(d.rang, 89)),
+)
 
 #v(4mm)
 #cartouche[Chiffres]
@@ -59,8 +64,8 @@ export async function GET(request: NextRequest) {
   note(nombre(d.moyenne)), rang(d.rang, 89), appreciation(d.commentaire),
 )
 
-#manque[Ce qui manque se dit en italique, jamais en rouge.]
-#mot-du-conseil(d.commentaire)
+#manque[Ce qui manque se dit en teal, jamais en rouge.]
+#voix(d.commentaire)
 `;
 
   try {

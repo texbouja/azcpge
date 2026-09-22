@@ -1627,3 +1627,74 @@ traces de consultation — la table est en ajout seul.
 d'accès à usage unique lié à la session, et la remise aux familles. Jusque-là
 la route sert la scolarité, pas les familles — et c'est écrit dans son
 en-tête.
+
+## 22 sept. 2026 — lot 9, le paquet Typst généralisé (Sadik)
+
+Sadik : *« la même mécanique produira les planches de colles (0.06). Le
+système de production ne doit donc pas être trop spécialisé. »*
+
+**Vérification faite avant de généraliser.** Deux appelants seulement
+utilisaient les fonctions de bulletin du paquet Typst : `lib/sis/bulletin.ts`
+et la route d'état (`composition/route.ts`, qui compose un document
+d'épreuve). Aucun troisième usage à concilier — le bon moment pour reprendre
+la forme sans casser quoi que ce soit d'exploité.
+
+**Ce qui portait le vocabulaire d'un seul document, et rien d'autre :**
+
+- `identite(eleve:, classe:, rang-general:, effectif:, moyenne:)` — quatre
+  champs nommés en dur, aucun autre document du SIS n'a un « élève » et une
+  « moyenne générale » sous cette forme ;
+- `mot-du-conseil(texte)` — un nom qui suppose qu'un conseil est la seule
+  source d'une voix humaine dans un document.
+
+**Généralisées sans changer un pixel du rendu** (vérifié en image, avant/
+après identiques au pavé de couleur près) :
+
+- `bandeau(vedette: none, ..champs)` — des champs quelconques
+  `(titre:, valeur:, taille:, poids:, largeur:)`, une vedette optionnelle mise
+  en évidence en bordeaux. Le paquet ne sait plus qu'un bulletin a un élève ;
+  c'est `bulletin.ts` qui le lui dit en l'appelant ;
+- `voix(texte)` — le même bloc bordé, sans savoir qui parle.
+
+**Éprouvé qu'un second document marche sans toucher au paquet.** Un bandeau
+Matière / Colleur / Créneau / Salle — le vocabulaire d'une planche de colle,
+pas d'un bulletin — compose avec la même fonction, sans vedette, quatre
+champs de largeur égale. C'est la preuve que 0.06 pourra composer sans rouvrir
+`lib.typ`.
+
+**Piège Typst noté au passage** : `a + if … {} else {}` sur deux lignes ne
+continue pas l'expression — Typst termine une expression à la fin de la
+ligne, contrairement à ce qu'on attendrait d'un opérateur binaire en position
+finale. Il faut parenthéser explicitement pour forcer la continuation.
+Documenté dans le commentaire du code, pas seulement ici.
+
+**Un défaut trouvé au passage, sans lien avec la généralisation** : le titre
+du bulletin portait du HTML littéral, `1<sup>er</sup> trimestre`, que Typst
+n'interprète pas — il l'imprimait caractère pour caractère. Confirmé par
+`git diff` que ce n'est pas une régression du refactor : la ligne n'avait pas
+été touchée depuis la première version du gabarit. Corrigé avec la syntaxe
+Typst native, `#super[er]`, à l'intérieur du bloc de contenu qui reçoit le
+titre.
+
+**Convention posée dans `typst/LISEZMOI.md`** : trois étages — le paquet
+(style pur, aucun vocabulaire métier), un module `lib/sis/<document>.ts` par
+document (source Typst + assemblage de données), une route par document
+(droits, journalisation). Un nom de fonction du paquet qui porte le
+vocabulaire d'un seul document est le signal qu'elle a dérivé — et c'est
+exactement ce qui vient d'être corrigé.
+
+**Recette.** `GET /api/sis/composition` compose toujours (`tient: true`).
+Un vrai bulletin du conseil T1 — MP, produit après le refactor : octets
+distincts de l'avant (recalcul, normal — les identifiants de police ont
+changé), même mise en page à l'image près, plus de `<sup>` littéral dans le
+PDF (vérifié par recherche d'octets). Tout détruit ensuite : 0 conseil,
+0 note. Reste le barème CCINP de Sadik.
+
+**Incident de permissions, dans la foulée, et refermé.** Un `sed -i` sur
+le coffre (correction de `PWA_THEME_COLOR`) a réécrit le
+fichier au lieu de l'éditer en place, lui faisant perdre son groupe `deploy`
+et bloquant une bascule (`docker compose` : *permission denied*). Le site
+n'est jamais tombé — l'ancien conteneur a continué de servir pendant toute la
+panne. Réparé par Sadik (`chgrp`, hors de portée de l'agent — droits de
+fichiers). Retenu : un fichier dont les droits comptent s'édite par écriture
+in situ, jamais par remplacement.

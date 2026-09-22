@@ -61,3 +61,31 @@ avec l'image, comme le binaire lui-même.
 > n'existe pas. Un `@preview` oublié tente encore l'appel réseau — Typst 0.15
 > n'a pas de mode hors-ligne — mais **ne peut pas aboutir** : la composition
 > échoue au lieu de dépendre en silence d'un service extérieur.
+
+## Un document du SIS, la forme qu'il prend
+
+Le bulletin (chantier 0.04) n'est pas le seul document que le SIS produira :
+les planches de colle et leurs comptes rendus (chantier 0.06) suivront. Pour
+qu'aucun des deux ne fige la chaîne autour de sa propre forme, la coupe est
+toujours la même, à trois étages :
+
+| étage | porte | ne connaît pas |
+| --- | --- | --- |
+| `@local/azcpge` (`paquets/local/azcpge/…/lib.typ`) | le **style** : couleurs, police, mise en page, primitives (`bandeau`, `voix`, `nombre`, `rang`, …) | le nom d'un document, d'une matière, d'un champ métier |
+| `lib/sis/<document>.ts` (ex. `bulletin.ts`) | la **source Typst d'un document** : quels champs vont dans quel `bandeau`, quelle table, quelle `voix` | comment ces primitives se dessinent |
+| `app/api/sis/.../route.ts` | l'**assemblage** : lire les données, composer, décider qui a le droit de le demander, journaliser | tout le reste |
+
+**Chaque document neuf ajoute un fichier au deuxième étage, jamais une
+fonction spécialisée au premier.** Le style package ne s'est pas mis à
+connaître « l'élève » ou « le conseil » en écrivant le bulletin — `bandeau`
+prend des champs quelconques et une vedette optionnelle ; c'est
+`lib/sis/bulletin.ts` qui sait que *ses* champs s'appellent Élève, Classe,
+Rang général. Une planche de colle appelle le même `bandeau` avec Matière,
+Colleur, Créneau, Salle, sans toucher au paquet — c'est vérifié, voir le
+journal du chantier 0.04.
+
+**Signe qu'une primitive a dérivé vers un seul document** : son nom porte le
+vocabulaire de ce document (`identite`, `mot-du-conseil` l'ont fait, et ont
+été généralisées en `bandeau`, `voix`). Un nom de fonction qui ne survivrait
+pas à un second document est à reprendre avant que ce second document
+n'arrive.
