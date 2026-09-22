@@ -9,18 +9,20 @@
  * ce qui se calcule ne se stocke (règle 3). Le gel des chiffres et le jeton
  * d'accès à usage unique restent à poser — ils viennent avec la remise, et
  * jusque-là cette route sert la scolarité, pas les familles.
+ *
+ * **Chargement partagé avec la route par lot** (`bulletins/route.ts`) :
+ * `chargerLeConseilPourBulletin` porte tout ce que les deux ont en commun —
+ * le conseil, sa portée, ses bulletins déjà calculés. Ce qui distingue les
+ * deux routes, c'est combien d'élèves elles en tirent, pas comment le
+ * conseil se charge.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { eq } from 'drizzle-orm';
-import { baseSis } from '@/db/client';
-import { conseils, periodes } from '@/db/schema';
-import { exigerEcran } from '@/lib/sis/garde';
-import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
-import { liensDeLEcran } from '@/lib/sis/liens';
-import { bulletinsDuConseil, classesDuConseil, enTeteDuConseil } from '@/lib/sis/conseil-en-base';
+import { chargerLeConseilPourBulletin, nomDeFichier } from '@/lib/sis/bulletin-en-base';
 import { sourceDuBulletin } from '@/lib/sis/bulletin';
 import { composer, CompositionRefusee } from '@/lib/sis/typst';
-import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
+import { exigerEcran } from '@/lib/sis/garde';
+import { baseSis } from '@/db/client';
+import { ConfigurationIncomplete } from '@/lib/sis/configuration';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
 
@@ -44,81 +46,17 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
 
   try {
     const base = baseSis();
-    const configuration = await lireLaConfiguration(base);
-    const maintenant = new Date();
+    const chargement = await chargerLeConseilPourBulletin(base, { id, garde });
 
-    const [conseil] = await base
-      .select({
-        id: conseils.id,
-        periodeId: conseils.periodeId,
-        annee: conseils.annee,
-        trimestre: conseils.trimestre,
-        etat: conseils.etat,
-        poidsAppele: conseils.poidsAppele,
-        poidsAtteint: conseils.poidsAtteint,
-        libelle: periodes.libelle,
-        jour: periodes.debutLe
-      })
-      .from(conseils)
-      .innerJoin(periodes, eq(periodes.id, conseils.periodeId))
-      .where(eq(conseils.id, id))
-      .limit(1);
+    // 404 et non 403 : le refus ne renseigne pas sur l'existence.
+    if (!chargement.ok) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
-    if (!conseil) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
-
-    const portee = await porteeDeLaPersonne(base, garde.adresse, tientLeTemps(garde));
-    const sesClasses = await classesDuConseil(base, conseil.periodeId);
-
-    if (!portee.toutes && !sesClasses.some((c) => dansLaPortee(portee, c.id))) {
-      return NextResponse.json({ error: 'introuvable' }, { status: 404 });
-    }
-
-    const classeIds = sesClasses.map((c) => c.id);
-    const enTete = await enTeteDuConseil(base, id);
-
-    const bulletins = await bulletinsDuConseil(base, {
-      conseilId: id,
-      annee: conseil.annee,
-      trimestre: conseil.trimestre,
-      classeIds,
-      enTete,
-      portee,
-      tableau: await liensDeLEcran(base, 'notes'),
-      fuseau: configuration.fuseau,
-      delaiHeures: configuration.delaiJustificationHeures,
-      maintenant
-    });
+    const { conseil, bulletins, entete } = chargement;
 
     const sien = bulletins.find((b) => b.personneId === eleveId);
     if (!sien) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
-    /**
-     * **L'effectif du conseil**, sur lequel les rangs se comptent — celui de
-     * ses classes, pas de la classe de l'élève (règle 15). Un rang nu ne veut
-     * rien dire sans lui.
-     */
-    /**
-     * **L'effectif du conseil**, sur lequel les rangs se comptent — celui de
-     * ses classes, pas de la classe de l'élève (règle 15). Un rang nu ne veut
-     * rien dire sans lui, et `bulletinsDuConseil` les a déjà tous réunis.
-     */
-    const effectif = bulletins.length;
-
-    const quorum =
-      conseil.etat === 'clos' && conseil.poidsAppele && Number(conseil.poidsAppele) > 0
-        ? (Number(conseil.poidsAtteint ?? 0) / Number(conseil.poidsAppele)) * 100
-        : null;
-
-    const pdf = await composer(
-      sourceDuBulletin(sien, {
-        libelle: conseil.libelle,
-        annee: conseil.annee,
-        trimestre: conseil.trimestre,
-        jour: conseil.jour,
-        effectif,
-        quorum
-      })
-    );
+    const pdf = await composer(sourceDuBulletin(sien, entete));
 
     /**
      * **Journalisé à la consultation autant qu'à l'écriture** (§3 du plan) :
@@ -134,10 +72,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
       detail: `« ${conseil.libelle} » — ${sien.eleve} (${sien.classe})`
     });
 
-    const nom = `bulletin-${sien.classe}-${sien.eleve}-T${conseil.trimestre}.pdf`
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .replace(/[^A-Za-z0-9.-]+/g, '-');
+    const nom = nomDeFichier(['bulletin', sien.classe, sien.eleve, `T${conseil.trimestre}`], 'pdf');
 
     return new NextResponse(new Uint8Array(pdf), {
       headers: {

@@ -374,6 +374,23 @@ function Delibere({ conseilId, onFerme }: { conseilId: string; onFerme: () => vo
             <RefreshCw className={cn("w-3.5 h-3.5", enCours && "animate-spin")} />
             {t("conseils_recalculer")}
           </button>
+
+          {/* **Le lot, sans perdre l'individuel** : ce lien télécharge tous
+              les bulletins du conseil en un seul PDF, composé en un seul
+              appel Typst — le bouton par élève reste plus bas, sur chaque
+              carte, pour vérifier une correction sans tout relancer. */}
+          {etat.peutTenir && (
+            <a
+              href={`/api/sis/conseils/${conseilId}/bulletins`}
+              target="_blank"
+              rel="noopener"
+              title={t("conseils_bulletins_lot_aide")}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              {t("conseils_bulletins_lot")}
+            </a>
+          )}
         </div>
       </div>
 

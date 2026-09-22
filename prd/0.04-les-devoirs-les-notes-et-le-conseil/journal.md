@@ -1698,3 +1698,111 @@ n'est jamais tombé — l'ancien conteneur a continué de servir pendant toute l
 panne. Réparé par Sadik (`chgrp`, hors de portée de l'agent — droits de
 fichiers). Retenu : un fichier dont les droits comptent s'édite par écriture
 in situ, jamais par remplacement.
+
+## 22 sept. 2026 — lot 9, le lot de bulletins, et sa mesure (Sadik)
+
+Sadik : *« La génération des bulletins doit aussi être possible par lot, sans
+perdre celle individuelle. Ensuite en simulation, mesure du temps nécessaire
+pour générer disons 50 bulletins. Le temps de préparation des données ne
+doit pas entrer en compte. Seule la partie qui sera effectivement exécutée
+une fois le bouton 'générer les bulletins' actionné. »*
+
+**Un lot n'est pas la route individuelle en boucle.** Boucler donnerait N
+chargements du conseil — inutile, il ne change pas d'un élève à l'autre — et
+surtout **N processus Typst**, dont le coût fixe de démarrage se paierait N
+fois. La bonne forme, vérifiée dès l'exploration de la chaîne (22 sept.,
+plus haut) : plusieurs `#show: feuille.with(...)` consécutifs composent
+chacun leur propre page dans **une seule source**, donc un seul appel à
+`composer()`.
+
+**Piège Typst rencontré en le construisant** : `tableau + if … {} else {}`
+sur deux lignes ne poursuit pas l'expression — contrairement à l'intuition
+d'un opérateur binaire en position finale de ligne, Typst termine
+l'expression à la fin de la ligne. Il faut parenthéser explicitement pour
+forcer la continuation. Un second cas du même principe que celui déjà noté
+pour `bandeau`.
+
+**Refactor sans régression, prouvé et non simplement affirmé.** `bulletin.ts`
+se scinde en `IMPORT` + `corpsDuBulletin()` (privé) + `sourceDuBulletin()`
+(inchangée) + `sourceDesBulletins()` (nouvelle). Vérifié par un worktree Git
+au commit précédent : la même donnée, passée aux deux versions de
+`sourceDuBulletin`, rend une sortie **identique octet pour octet** — le
+`diff` est vide.
+
+**Le chargement du conseil est partagé** entre la route individuelle et la
+route par lot via `lib/sis/bulletin-en-base.ts` (`chargerLeConseilPourBulletin`),
+sur le modèle déjà en place dans le dépôt (`conseil-en-base.ts`,
+`moyennes-en-base.ts`) : un module pur `bulletin.ts` (source Typst), un module
+`-en-base.ts` (la base). La route individuelle en sort **plus courte**
+qu'avant, pas seulement inchangée.
+
+**La pagination du pied reste continue sur tout le lot** — 1/50, 2/50… — et
+c'est un choix, pas un oubli : un lot se produit pour être imprimé en pile,
+et une pile qu'on doit trier se compte en continu, pas bulletin par
+bulletin. Vérifié en image sur un lot de 3 : page 3 affiche bien « 3/3 »,
+`visa()` correctement plaqué au bas de sa propre page après le `pagebreak()`.
+
+**La route accepte `?classe=`** en plus du conseil entier — un conseil vise
+souvent plusieurs classes (règle 15), et rien n'imposait de tout imprimer
+d'un coup. Un lot vide (classe inventée) se refuse nommément
+(`aucun_eleve`), avant que Typst n'ait à refuser une source sans page.
+
+**La trace reste par élève, même en lot**, et volontairement lancée en
+parallèle (`Promise.all`) plutôt qu'en séquence : le bulletin est la donnée
+la plus sensible du centre (§3 du plan), et un lot ne doit pas rendre l'audit
+plus grossier que le chemin qu'il remplace — mais 50 écritures séquentielles
+auraient allongé la réponse d'autant, ce que rien n'imposait ici.
+
+### La mesure
+
+**Défaut trouvé en le préparant, déjà commis dans l'historique — corrigé à
+part.** En cherchant où insérer une clé de traduction, la clé voisine
+attendue s'est révélée à 80 lignes de son point d'insertion réel. Diagnostic :
+**123 lignes des deux locales `fr` et `en` portaient un LF nu** au lieu du
+CRLF que tout le reste du fichier observe — une régression que j'avais
+moi-même introduite plus tôt dans cette session, dans plusieurs commits
+distincts, avec une regex `"cle": .*?$` en mode MULTILINE dont le `.` avale
+le `\r` avant que `$` ne s'ancre : `s[m.end()] == '\r'` retombait donc
+toujours sur `\n`. Corrigé en un commit séparé, purement mécanique — un
+`diff` du contenu débarrassé de tout `\r` est vide des deux côtés, preuve
+qu'aucune traduction n'a changé, seule la fin de ligne. Les vingt-quatre
+autres locales de Bulwark, jamais éditées, n'étaient pas touchées.
+
+**Protocole.** Cinquante bulletins synthétiques mais réalistes — 3 à 6
+matières par élève (le format d'une CPGE), appréciations de longueur
+variable dont certaines vides, une ligne sur onze avec une matière sans
+note pour exercer le bloc d'alerte — engendrés par le **vrai code de
+production** (`sourceDesBulletins`), pas une source écrite à la main.
+Composés **dans le conteneur en ligne**, avec les mêmes variables
+d'environnement que celles que `composer()` utilise réellement
+(`TYPST_FONT_PATHS`, `TYPST_IGNORE_SYSTEM_FONTS=true`, `TYPST_PACKAGE_PATH`,
+`TYPST_PACKAGE_CACHE_PATH`), chronométrés par `/usr/bin/time`, cinq passes.
+
+**Ce qui est mesuré, et ce qui ne l'est pas.** Uniquement ce qui court après
+que les données sont déjà en mémoire — la construction de la source Typst
+et l'appel à `composer()`. Le chargement du conseil (`chargerLeConseilPourBulletin`
+— requêtes SQL, calcul des moyennes et des rangs) n'entre dans aucune des
+mesures : c'est exactement la ligne que Sadik a tracée.
+
+| | temps réel, médiane sur 5 passes |
+| --- | --- |
+| 1 bulletin (= la route individuelle) | **≈ 40 ms** |
+| 10 bulletins, un seul appel Typst | **≈ 180 ms** |
+| 50 bulletins, un seul appel Typst (la route par lot) | **≈ 810 ms** |
+| 50 bulletins, 50 appels Typst séparés (la route individuelle en boucle) | **≈ 2 950 ms** (mesuré, pas extrapolé) |
+
+`sourceDesBulletins(50)` : **0,6 ms** en moyenne sur cent passes — sous 0,1 %
+du total, négligeable comme attendu.
+
+**Lecture.** Le coût fixe d'un processus Typst — résolution des polices, du
+paquet, démarrage — est d'environ 40 ms, et se paie **une fois** dans le lot
+contre **cinquante fois** en boucle. Le coût marginal par bulletin
+supplémentaire dans un même processus est d'environ 15,7 ms, cohérent entre
+la mesure à 10 et celle à 50 (40 + 49 × 15,7 ≈ 810, exactement la valeur
+observée). **Le lot compose 50 bulletins en moins d'une seconde, contre
+environ trois secondes en appelant la route individuelle cinquante fois** —
+un facteur **3,6**, entièrement expliqué par le coût fixe qui cesse de se
+répéter.
+
+Fichiers d'épreuve détruits dans le conteneur après mesure ; rien de tout
+cela n'a touché la base de données.

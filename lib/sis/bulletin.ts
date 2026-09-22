@@ -38,13 +38,25 @@ export interface Entete {
 const ORDINAL = ['', '1#super[er]', '2#super[e]', '3#super[e]'];
 
 /**
- * **La source Typst d'un bulletin.**
+ * **Le préambule — une fois, quel que soit le nombre de bulletins.**
+ *
+ * Un lot concatène plusieurs corps de document dans **une seule source**,
+ * donc **un seul appel** à Typst : c'est ce qui évite de payer, cinquante
+ * fois, le coût fixe d'un nouveau processus. L'import ne peut alors figurer
+ * qu'une fois — Typst ne s'en offusque pas s'il apparaissait deux fois, mais
+ * la répétition n'apporterait rien.
+ */
+const IMPORT = '#import "@local/azcpge:0.1.0": *\n';
+
+/**
+ * **Le corps d'un bulletin — sans l'import.** Une page complète (ou plus, si
+ * le contenu déborde), prête à suivre un `#pagebreak()` ou à clore la source.
  *
  * Les données passent par `valeurTypst` — littéral, jamais du JSON dans une
  * chaîne : les deux syntaxes divergent sur les caractères de contrôle, et une
  * appréciation en porterait un jour.
  */
-export function sourceDuBulletin(bulletin: Bulletin, entete: Entete): string {
+function corpsDuBulletin(bulletin: Bulletin, entete: Entete): string {
   const donnees = valeurTypst({
     eleve: bulletin.eleve,
     classe: bulletin.classe,
@@ -77,8 +89,7 @@ export function sourceDuBulletin(bulletin: Bulletin, entete: Entete): string {
       : `Conseil du ${entete.jour} · clos à ${Math.round(entete.quorum)} % du poids appelé`
   );
 
-  return `#import "@local/azcpge:0.1.0": *
-
+  return `
 #let d = ${donnees}
 #let effectif = ${entete.effectif}
 
@@ -145,4 +156,34 @@ ${
 
 #visa()
 `;
+}
+
+/**
+ * **La source Typst d'un seul bulletin** — ce que la route individuelle
+ * compose. Un import, un corps : inchangée depuis avant l'extraction du lot,
+ * caractère pour caractère.
+ */
+export function sourceDuBulletin(bulletin: Bulletin, entete: Entete): string {
+  return IMPORT + corpsDuBulletin(bulletin, entete);
+}
+
+/**
+ * **La source Typst d'un lot de bulletins — un seul appel à Typst, N pages.**
+ *
+ * `entete` est **partagé** : tous les bulletins d'un même conseil portent le
+ * même effectif, la même date, le même quorum. Seul `d`, propre à chaque
+ * corps, change de page en page.
+ *
+ * **Chaque bulletin commence sur sa propre page** (`pagebreak()` entre deux),
+ * jamais à la suite d'un précédent qui n'aurait pas rempli la sienne. La
+ * numérotation du pied, elle, **reste continue sur tout le lot** — 1/50,
+ * 2/50, … — et c'est voulu : un lot se produit pour être imprimé en pile, et
+ * une pile qu'on doit trier se compte en continu, pas bulletin par bulletin.
+ *
+ * Vide sur un lot vide : Typst composerait un document sans page, que
+ * `composer()` refuse déjà (`typst_refuse`, sortie non-PDF) — inutile de le
+ * refuser une seconde fois ici.
+ */
+export function sourceDesBulletins(bulletins: Bulletin[], entete: Entete): string {
+  return IMPORT + bulletins.map((b) => corpsDuBulletin(b, entete)).join('\n#pagebreak()\n');
 }
