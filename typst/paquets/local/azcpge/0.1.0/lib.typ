@@ -9,18 +9,24 @@
 
 // ─── les couleurs du centre ─────────────────────────────────────────────────
 //
-// Relevées sur le déploiement : `PWA_THEME_COLOR` et `PWA_BACKGROUND_COLOR`,
-// que le monogramme confirme. Elles ne se devinent pas.
-#let bordeaux = rgb("#861932")
-#let creme = rgb("#f4ebe3")
+// **Elles ne sont pas écrites ici.** `couleurs.json` est posé à côté de ce
+// fichier, et il est engendré depuis `marque/couleurs.json`, la source unique
+// du dépôt. Un paquet Typst **ne sort pas de sa racine** — vérifié :
+// « path would escape the package root » — d'où la copie, qu'une épreuve
+// garde alignée.
+#let _c = json("couleurs.json")
 
-// **Un noir chaud.** Un gris-bleu ardoise sur une crème beige donne un voile
-// sale : les deux familles ne s'accordent pas.
-#let encre = rgb("#1f1b1a")
-#let discret = rgb("#6b625d")
-// La crème assombrie. Un filet froid trancherait sur le fond chaud à chaque
-// ligne du tableau.
-#let filet = rgb("#d8cdc4")
+/// La couleur de l'institution. Elle dit « le centre », jamais « attention ».
+#let bordeaux = rgb(_c.bordeaux)
+/// **Le signal.** C'est la couleur que le bordeaux ne peut pas porter :
+/// marque de l'institution, il ne peut pas aussi marquer le problème.
+#let teal = rgb(_c.teal)
+#let creme = rgb(_c.creme)
+/// Un noir **chaud** : un gris-bleu ardoise sur une crème beige fait un voile sale.
+#let encre = rgb(_c.encre)
+#let discret = rgb(_c.discret)
+/// La crème assombrie — un filet froid trancherait à chaque ligne du tableau.
+#let filet = rgb(_c.filet)
 
 // **Fira Sans**, la police du socle. Typst fond Fira Sans Condensed dans la
 // *même* famille, à `stretch: 75%` — la hiérarchie s'obtient donc par la
@@ -99,10 +105,12 @@
 
 /// Ce qui manque et devrait être là.
 ///
-/// **En italique, jamais en rouge** : la couleur de marque du centre est déjà
-/// un rouge, et demander au lecteur de distinguer « institution » de
-/// « problème » à la nuance près, c'est le lui demander en vain.
-#let manque(texte) = text(size: 8.5pt, style: "italic")[#texte]
+/// **En teal, jamais en rouge.** La couleur de marque du centre est déjà un
+/// rouge : demander au lecteur de distinguer « institution » de « problème »
+/// à la nuance près, c'est le lui demander en vain. Le teal est assez loin du
+/// bordeaux pour qu'aucune confusion ne soit possible — c'est précisément son
+/// rôle.
+#let manque(texte) = text(size: 8.5pt, weight: "medium", fill: teal)[#texte]
 
 /// Un chiffre du document, à deux décimales et virgule française.
 /// `none` rend un tiret — **une moyenne absente n'est pas une moyenne nulle**.

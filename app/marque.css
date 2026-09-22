@@ -1,0 +1,10 @@
+/* Écrit par scripts/poser-la-marque.mjs — ne pas modifier à la main.
+ * Source : marque/couleurs.json */
+:root {
+  --marque-bordeaux: #86171c;
+  --marque-teal: #0a6d6b;
+  --marque-creme: #f4ebe3;
+  --marque-encre: #1f1b1a;
+  --marque-discret: #6b625d;
+  --marque-filet: #d8cdc4;
+}

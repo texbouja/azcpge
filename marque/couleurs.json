@@ -1,0 +1,36 @@
+{
+  "_": "Les couleurs du centre. CE FICHIER EST LA SOURCE — les autres en dérivent.",
+  "_comment": "Après modification : node scripts/poser-la-marque.mjs. Une épreuve refuse la bascule si les fichiers dérivés ne correspondent plus.",
+  "couleurs": {
+    "bordeaux": {
+      "valeur": "#86171c",
+      "role": "La couleur de l'institution. Elle dit « le centre », jamais « attention ».",
+      "sur": "en-têtes, filets de titre, le chiffre qui compte"
+    },
+    "teal": {
+      "valeur": "#0a6d6b",
+      "role": "Le signal. C'est la couleur que le bordeaux ne peut pas porter : marque de l'institution, il ne peut pas aussi marquer le problème.",
+      "sur": "ce qui manque, ce qui attend une décision"
+    },
+    "creme": {
+      "valeur": "#f4ebe3",
+      "role": "Le fond de marque. Les bandeaux, les blocs qui portent une voix.",
+      "sur": "bandeau d'identité, appréciation du conseil"
+    },
+    "encre": {
+      "valeur": "#1f1b1a",
+      "role": "Un noir CHAUD. Un gris-bleu ardoise sur une crème beige donne un voile sale : les deux familles ne s'accordent pas.",
+      "sur": "le texte courant"
+    },
+    "discret": {
+      "valeur": "#6b625d",
+      "role": "Gris chaud, de la même famille que la crème.",
+      "sur": "cartouches, repères, mentions secondaires"
+    },
+    "filet": {
+      "valeur": "#d8cdc4",
+      "role": "La crème assombrie. Un filet froid trancherait sur le fond chaud à chaque ligne d'un tableau.",
+      "sur": "les traits des tableaux et des séparations"
+    }
+  }
+}

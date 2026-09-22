@@ -1,4 +1,8 @@
 @import "tailwindcss";
+
+/* Les couleurs du centre, engendrées depuis marque/couleurs.json. Des
+ * variables, pas des règles : les employer est une décision d'écran. */
+@import "./marque.css";
 @import "tw-animate-css";
 @import "./fonts.css";
 
