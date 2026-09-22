@@ -378,8 +378,10 @@ function Delibere({ conseilId, onFerme }: { conseilId: string; onFerme: () => vo
           {/* **Le lot, sans perdre l'individuel** : ce lien télécharge tous
               les bulletins du conseil en un seul PDF, composé en un seul
               appel Typst — le bouton par élève reste plus bas, sur chaque
-              carte, pour vérifier une correction sans tout relancer. */}
-          {etat.peutTenir && (
+              carte, pour vérifier une correction sans tout relancer.
+              N'apparaît qu'une fois clos : avant, il n'y a rien de gelé à
+              composer (§3 du plan). */}
+          {etat.peutTenir && conseil.etat === "clos" && (
             <a
               href={`/api/sis/conseils/${conseilId}/bulletins`}
               target="_blank"
@@ -607,8 +609,9 @@ function BulletinVu({
         )}
 
         {/* **Le bulletin est un document, pas une vue** (règle 20). Ce qu'on
-            lit ici bouge ; ce qui sort de là s'imprime et se signe. */}
-        {peutTenir && (
+            lit ici bouge ; ce qui sort de là s'imprime et se signe.
+            N'apparaît qu'une fois clos : avant, rien n'est gelé à composer. */}
+        {peutTenir && conseil.etat === "clos" && (
           <a
             href={`/api/sis/conseils/${conseilId}/bulletin?eleve=${bulletin.personneId}`}
             target="_blank"
@@ -620,6 +623,7 @@ function BulletinVu({
             {t("conseils_bulletin")}
           </a>
         )}
+
       </div>
 
       {/* **Refus bruyant** (règle 14) : une matière de trop dans la liste sort

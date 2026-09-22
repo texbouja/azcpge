@@ -31,6 +31,12 @@ interface Decompte {
   manquants: Array<{ personneId: string; poids: number; qui: string }>;
 }
 
+/** Ce qui bloque le gel — trous ou matières manquantes (règle 30, portée au conseil). */
+interface Blocage {
+  trous: Array<{ eleve: string; devoir: string; classe: string; matiere: string }>;
+  manquantes: Array<{ eleve: string; matiere: string }>;
+}
+
 interface Etat {
   conseil: {
     id: string;
@@ -54,6 +60,7 @@ interface Etat {
   peutValider: boolean;
   peutAppeler: boolean;
   peutExcepter: boolean;
+  blocage: Blocage | null;
 }
 
 export function Cloture({ conseilId, onFerme }: { conseilId: string; onFerme: () => void }) {
@@ -187,8 +194,40 @@ export function Cloture({ conseilId, onFerme }: { conseilId: string; onFerme: ()
         )}
       </div>
 
+      {/* **Le seuil est atteint, la grille ne l'est pas** (règle 30) : la
+          clôture attend, et le refus nomme ce qui manque plutôt que de
+          laisser un conseil « à 100 % » rester silencieusement ouvert. */}
+      {etat.blocage && (etat.blocage.trous.length > 0 || etat.blocage.manquantes.length > 0) && (
+        <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 space-y-1 text-xs">
+          <p className="font-medium text-destructive">{t("cloture_bloquee")}</p>
+          <ul className="space-y-0.5 text-muted-foreground">
+            {etat.blocage.trous.map((x, i) => (
+              <li key={`t-${i}`}>{t("cloture_bloquee_trou", { eleve: x.eleve, devoir: x.devoir })}</li>
+            ))}
+            {etat.blocage.manquantes.map((x, i) => (
+              <li key={`m-${i}`}>{t("cloture_bloquee_manquante", { eleve: x.eleve, matiere: x.matiere })}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {conseil.etat === "clos" ? (
-        <p className="rounded-md border border-border px-3 py-2 text-sm">{t("cloture_close")}</p>
+        <div className="space-y-2">
+          <p className="rounded-md border border-border px-3 py-2 text-sm">{t("cloture_close")}</p>
+
+          {/* **La mesure d'exception rouvre** (règle 31, portée au conseil) :
+              vide les tuples gelés et les validations pour un nouveau tour. */}
+          {etat.peutExcepter && (
+            <button
+              onClick={() => appeler("POST", { exception: true })}
+              disabled={enCours}
+              title={t("cloture_rouvrir_aide")}
+              className="w-full rounded-md border border-destructive/40 px-3 py-2 text-xs text-destructive hover:bg-destructive/10 disabled:opacity-40"
+            >
+              {t("cloture_rouvrir")}
+            </button>
+          )}
+        </div>
       ) : (
         <>
           {/* **Ce que moi j'ai à faire** — la seule question de cet écran. */}

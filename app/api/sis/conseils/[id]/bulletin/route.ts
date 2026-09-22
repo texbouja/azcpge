@@ -5,9 +5,13 @@
  * l'écran bouge (règle 16) ; ce qui sort d'ici est un objet daté, composé,
  * qu'on imprime et qu'on signe.
  *
- * **Il se recompose à chaque demande**, sur les chiffres du moment : rien de
- * ce qui se calcule ne se stocke (règle 3). Le gel des chiffres et le jeton
- * d'accès à usage unique restent à poser — ils viennent avec la remise, et
+ * **Il ne se compose qu'une fois le conseil clos** : produire les bulletins
+ * est un acte de la direction qui arrête les chiffres (§3 du plan). Avant la
+ * clôture, il n'y a rien à figer — `chargerLeConseilPourBulletin` refuse
+ * nommé (`non_clos`). Une fois clos, il se recompose à chaque demande, mais
+ * sur les **tuples gelés**, pas sur `notes` : rien de ce qui se calcule ne se
+ * stocke (règle 3), mais ce qui a été arrêté ne bouge plus non plus. Le
+ * jeton d'accès à usage unique reste à poser — il vient avec la remise, et
  * jusque-là cette route sert la scolarité, pas les familles.
  *
  * **Chargement partagé avec la route par lot** (`bulletins/route.ts`) :
@@ -48,8 +52,15 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
     const base = baseSis();
     const chargement = await chargerLeConseilPourBulletin(base, { id, garde });
 
-    // 404 et non 403 : le refus ne renseigne pas sur l'existence.
-    if (!chargement.ok) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+    // 404 : le refus ne renseigne pas sur l'existence. 409 nommé : le
+    // conseil existe, mais rien n'y est gelé tant qu'il n'est pas clos — le
+    // PDF n'est créé qu'après le gel des bulletins.
+    if (!chargement.ok) {
+      return NextResponse.json(
+        { error: chargement.raison },
+        { status: chargement.raison === 'non_clos' ? 409 : 404 }
+      );
+    }
 
     const { conseil, bulletins, entete } = chargement;
 

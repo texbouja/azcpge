@@ -772,6 +772,26 @@ recalcule après un changement de coefficients.
 en base et écrase celles qui s'y trouvaient. Il ne sert qu'en préliminaire au
 conseil.
 
+> **Retiré à l'exécution, lot 8-9 (2026-09-22).** Ce paragraphe gelait une
+> **sortie** — la moyenne d'une matière, agrégée. Sadik a corrigé : « La
+> moyenne ne doit pas elle-même exister comme une valeur dans la base pour
+> être gelable. Elle doit être recalculée au moment de son import dans le
+> bulletin. Geler les bulletins revient donc à geler les tuples formés des
+> notes et de leurs coefficients. » — c'est la règle 3 poussée à son point
+> juste : on gèle l'**entrée la plus fine**, jamais une sortie qu'on aurait pu
+> recalculer.
+>
+> `moyennes_gelees` est retirée de la base, avec le bouton *Enregistrer* et
+> son **Dégeler** de cette page. Le gel se fait désormais **à la clôture du
+> conseil** (§3, lot 8) : une table `conseils_notes_gelees` arrête, par élève
+> et par devoir, la note déjà harmonisée et le coefficient qui pesait à cet
+> instant — jamais la moyenne elle-même, toujours recalculée à la lecture. Le
+> bulletin ne se compose qu'une fois le conseil clos, et lit ces tuples, pas
+> `notes`. *Moyennes* reste un **aperçu vivant**, sans acte de gel : elle
+> continue de montrer les trous (règle 30) en préparation, mais ne les refuse
+> plus elle-même — c'est la clôture du conseil qui les refuse, au même refus
+> nommé.
+
 **Un filtre en en-tête**, sur le patron de celui de *Saisie*.
 
 **Ce que la répartition résout.** La saisie n'est pas du ressort du
@@ -798,6 +818,13 @@ relecture à l'œil.
 
 **Dégeler** (règle 31), sans quoi une grille corrigée reste bloquée sur un
 chiffre périmé.
+
+> **Portées au conseil, lot 8-9 (2026-09-22).** Ces deux règles visaient le
+> gel de *Moyennes*, retiré (note ci-dessus). Elles restent vraies, un cran
+> plus haut : la clôture d'un conseil refuse nommé sur une grille trouée ou
+> une matière sans moyenne (règle 30), et la mesure d'exception rouvre un
+> conseil clos — vidant tuples et validations pour un nouveau tour (règle 31)
+> —, exactement comme *Moyennes* l'aurait fait pour une seule grille.
 
 **L'appel disparaît de l'écran des absences pour la scolarité.** Faire l'appel
 est un geste de classe, devant les élèves : la scolarité ne l'a jamais fait et

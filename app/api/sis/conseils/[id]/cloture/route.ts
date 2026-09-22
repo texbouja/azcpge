@@ -20,7 +20,14 @@ import { baseSis } from '@/db/client';
 import { conseils, conseilsValidations, periodes, personnes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
-import { chargesDuConseil, classesDuConseil, enTeteDuConseil } from '@/lib/sis/conseil-en-base';
+import {
+  chargesDuConseil,
+  classesDuConseil,
+  degelerLeConseil,
+  enTeteDuConseil,
+  gelerLeConseil,
+  problemesDeGel
+} from '@/lib/sis/conseil-en-base';
 import { decompter } from '@/lib/sis/cloture';
 import { nomAffiche } from '@/lib/sis/noms';
 import { tracer } from '@/lib/sis/trace';
@@ -122,6 +129,23 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
     /** Ce que **moi** j'ai à faire — c'est la seule question de cet écran. */
     const mien = etat.charges.filter((c) => c.personneId === portee.personneId);
 
+    /**
+     * **Le seuil peut être atteint sans que le conseil soit clos** : la
+     * dernière voix a rencontré une grille trouée (règle 30), et la clôture
+     * attend qu'elle se remplisse. On le montre à chaque lecture — pas
+     * seulement à la voix qui l'a découvert — sans quoi rien ne dirait
+     * pourquoi un conseil « à 100 % » reste ouvert.
+     */
+    const blocage =
+      etat.decompte.atteint && conseil.etat !== 'clos'
+        ? await problemesDeGel(base, {
+            annee: conseil.annee,
+            trimestre: conseil.trimestre,
+            classeIds: conseil.classes.map((c) => c.id),
+            enTete: etat.enTete
+          })
+        : null;
+
     return NextResponse.json({
       conseil: {
         id: conseil.id,
@@ -139,7 +163,8 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
       aiValide: etat.validations.some((v) => v.personneId === portee.personneId),
       peutValider: garde.peut('conseils', 'valider') && conseil.etat === 'attente_validations',
       peutAppeler: garde.peut('conseils', 'tenir'),
-      peutExcepter: garde.peut('conseils', 'excepter')
+      peutExcepter: garde.peut('conseils', 'excepter'),
+      blocage
     });
   } catch (error) {
     logger.error('SIS : la clôture ne s’est pas lue', {
@@ -178,10 +203,6 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
     const conseil = await leConseil(base, id);
     if (!conseil) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
-    if (conseil.etat === 'clos') {
-      return NextResponse.json({ error: 'conseil_clos' }, { status: 409 });
-    }
-
     const [auteur] = await base
       .select({ id: personnes.id })
       .from(personnes)
@@ -189,6 +210,43 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
       .limit(1);
 
     if (exception) {
+      /**
+       * **Un conseil clos, l'exception le rouvre** (règle 31, portée au
+       * conseil) : c'est la seule voie de réouverture, et elle vide les
+       * tuples gelés et les validations — un nouveau tour recommence de zéro
+       * sur les chiffres révisés, pas sur des voix qui répondaient d'autre
+       * chose.
+       */
+      if (conseil.etat === 'clos') {
+        await base.transaction(async (tx) => {
+          await degelerLeConseil(tx, id);
+          await tx.delete(conseilsValidations).where(eq(conseilsValidations.conseilId, id));
+          await tx
+            .update(conseils)
+            .set({
+              etat: 'delibere',
+              closLe: null,
+              poidsAppele: null,
+              poidsAtteint: null,
+              exception: true,
+              exceptionPar: auteur?.id ?? null,
+              exceptionLe: new Date()
+            })
+            .where(eq(conseils.id, id));
+        });
+
+        await tracer({
+          sujet: garde.adresse,
+          role: garde.session.roles[0] ?? 'inconnu',
+          genre: 'ecriture',
+          objet: 'conseil',
+          objetId: id,
+          detail: `réouverture — mesure d’exception sur « ${conseil.libelle} »`
+        });
+
+        return NextResponse.json({ exception: true, reouvert: true });
+      }
+
       await base
         .update(conseils)
         .set({ exception: true, exceptionPar: auteur?.id ?? null, exceptionLe: new Date() })
@@ -206,6 +264,10 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
       return NextResponse.json({ exception: true });
     }
 
+    if (conseil.etat === 'clos') {
+      return NextResponse.json({ error: 'conseil_clos' }, { status: 409 });
+    }
+
     /**
      * **On n'appelle pas sur un en-tête vide.** Sans coefficient, le poids
      * appelé est nul : personne ne répondrait de rien, et zéro sur zéro
@@ -215,6 +277,22 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
 
     if (enTete.length === 0) {
       return NextResponse.json({ error: 'en_tete_vide' }, { status: 409 });
+    }
+
+    /**
+     * **On n'appelle pas non plus sur une grille trouée** (règle 30, portée
+     * au conseil) : signer des voix sur des chiffres qui vont encore bouger
+     * répondrait d'autre chose que ce que la clôture produira.
+     */
+    const problemes = await problemesDeGel(base, {
+      annee: conseil.annee,
+      trimestre: conseil.trimestre,
+      classeIds: conseil.classes.map((c) => c.id),
+      enTete
+    });
+
+    if (problemes.trous.length > 0 || problemes.manquantes.length > 0) {
+      return NextResponse.json({ error: 'conseil_non_gelable', ...problemes }, { status: 409 });
     }
 
     await base.update(conseils).set({ etat: 'attente_validations' }).where(eq(conseils.id, id));
@@ -327,20 +405,53 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
     /** Le décompte se refait, et **le seuil se franchit tout seul**. */
     const apres = await etatDeLaCloture(base, conseil);
     let clos = false;
+    let blocage: Awaited<ReturnType<typeof problemesDeGel>> | null = null;
 
     if (apres.decompte.atteint) {
-      await base
-        .update(conseils)
-        .set({
-          etat: 'clos',
-          closLe: new Date(),
-          // **Ce qui a manqué reste écrit** : 71 % ne se lit pas comme 100 %.
-          poidsAppele: String(apres.decompte.poidsAppele),
-          poidsAtteint: String(apres.decompte.poidsAtteint)
-        })
-        .where(eq(conseils.id, id));
+      /**
+       * **Le gel et le passage à `clos` réussissent ou échouent ensemble** :
+       * un conseil clos sans ses tuples gelés n'aurait pas de bulletin à
+       * produire, et un gel écrit sans le passage à `clos` laisserait des
+       * tuples orphelins d'un conseil resté « en attente ».
+       *
+       * **Le seuil peut être atteint sur une grille trouée** — un trou
+       * ouvert entre l'appel et cette dernière voix, malgré le contrôle déjà
+       * fait à l'appel. Le refus ne perd alors rien : la voix qu'on vient de
+       * donner reste enregistrée, seule la clôture attend. **Revalider**
+       * (même déjà fait, l'insertion ci-dessus ne réécrit rien) refait ce
+       * contrôle et referme dès que la grille est complète — inutile d'un
+       * geste de plus rien que pour ça.
+       */
+      const resultat = await base.transaction(async (tx) => {
+        const gel = await gelerLeConseil(tx, {
+          conseilId: id,
+          annee: conseil.annee,
+          trimestre: conseil.trimestre,
+          classeIds: conseil.classes.map((c) => c.id),
+          enTete
+        });
 
-      clos = true;
+        if (!gel.ok) return gel;
+
+        await tx
+          .update(conseils)
+          .set({
+            etat: 'clos',
+            closLe: new Date(),
+            // **Ce qui a manqué reste écrit** : 71 % ne se lit pas comme 100 %.
+            poidsAppele: String(apres.decompte.poidsAppele),
+            poidsAtteint: String(apres.decompte.poidsAtteint)
+          })
+          .where(eq(conseils.id, id));
+
+        return gel;
+      });
+
+      if (resultat.ok) {
+        clos = true;
+      } else {
+        blocage = { trous: resultat.trous, manquantes: resultat.manquantes };
+      }
     }
 
     await tracer({
@@ -349,10 +460,17 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
       genre: 'ecriture',
       objet: 'conseil',
       objetId: id,
-      detail: `validation ${preside ? '(présidence) ' : ''}— poids ${preside ? 0 : poids}, cumul ${apres.decompte.poidsAtteint}/${apres.decompte.poidsAppele}${clos ? ' — clos' : ''}`
+      detail: `validation ${preside ? '(présidence) ' : ''}— poids ${preside ? 0 : poids}, cumul ${apres.decompte.poidsAtteint}/${apres.decompte.poidsAppele}${clos ? ' — clos' : blocage ? ' — seuil atteint, grille incomplète' : ''}`
     });
 
-    return NextResponse.json({ valide: true, preside, poids: preside ? 0 : poids, clos, decompte: apres.decompte });
+    return NextResponse.json({
+      valide: true,
+      preside,
+      poids: preside ? 0 : poids,
+      clos,
+      decompte: apres.decompte,
+      blocage
+    });
   } catch (error) {
     logger.error('SIS : la validation a échoué', {
       error: error instanceof Error ? error.message : 'inconnu'

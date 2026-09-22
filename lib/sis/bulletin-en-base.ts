@@ -1,19 +1,19 @@
 /**
- * **Charger un conseil pour en tirer des bulletins** (chantier 0.04, lot 9).
+ * **Charger un conseil clos pour en tirer des bulletins** (chantier 0.04, lot 9).
  *
  * Commun à la route individuelle et à la route par lot : les deux partent du
- * même conseil, la même portée, les mêmes bulletins déjà calculés
- * (`bulletinsDuConseil`, règle 3 — rien de ce qui se calcule ne se stocke).
- * Ce qui diffère entre les deux routes, c'est **combien d'élèves elles en
- * tirent**, pas comment le conseil se charge.
+ * même conseil, la même portée, les mêmes bulletins déjà calculés — mais sur
+ * les **tuples gelés** (`bulletinsGelesDuConseil`), pas sur `notes` : le
+ * document ne se compose qu'une fois le conseil clos (§3 du plan). Ce qui
+ * diffère entre les deux routes, c'est **combien d'élèves elles en tirent**,
+ * pas comment le conseil se charge.
  */
 import { eq } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { conseils, periodes } from '@/db/schema';
 import type { Garde } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
-import { liensDeLEcran } from '@/lib/sis/liens';
-import { bulletinsDuConseil, classesDuConseil, enTeteDuConseil, type Bulletin } from '@/lib/sis/conseil-en-base';
+import { bulletinsGelesDuConseil, classesDuConseil, enTeteDuConseil, type Bulletin } from '@/lib/sis/conseil-en-base';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import type { Entete } from '@/lib/sis/bulletin';
 
@@ -35,15 +35,18 @@ export type ChargementDuConseil =
       bulletins: Bulletin[];
       entete: Entete;
     }
-  | { ok: false };
+  | { ok: false; raison: 'introuvable' | 'non_clos' };
 
 /**
- * **Un conseil, ses classes vérifiées par la portée, tous ses bulletins.**
+ * **Un conseil, ses classes vérifiées par la portée, tous ses bulletins —
+ * arrêtés à la clôture** (§3 du plan : « produire les bulletins est un acte
+ * de la direction… il arrête les chiffres »).
  *
- * 404 et non 403 pour tout ce qui échoue — introuvable, hors portée, ou hors
- * année scolaire — parce qu'un refus ne renseigne pas sur l'existence
- * (garde.ts). L'appelant n'a donc qu'un `if (!chargement.ok)` à écrire, la
- * même réponse déjà en place dans la route individuelle.
+ * **404 pour ce qui n'existe pas ou n'est pas dans la portée** — un refus ne
+ * renseigne pas sur l'existence (garde.ts). **409 nommé** pour un conseil qui
+ * existe et se regarde, mais n'est pas encore clos : il n'y a alors rien à
+ * geler, donc rien à composer — le PDF n'est créé qu'après le gel des
+ * bulletins.
  */
 export async function chargerLeConseilPourBulletin(
   base: Base,
@@ -69,26 +72,28 @@ export async function chargerLeConseilPourBulletin(
     .where(eq(conseils.id, id))
     .limit(1);
 
-  if (!conseil) return { ok: false };
+  if (!conseil) return { ok: false, raison: 'introuvable' };
 
   const portee = await porteeDeLaPersonne(base, garde.adresse, tientLeTemps(garde));
   const sesClasses = await classesDuConseil(base, conseil.periodeId);
 
   if (!portee.toutes && !sesClasses.some((c) => dansLaPortee(portee, c.id))) {
-    return { ok: false };
+    return { ok: false, raison: 'introuvable' };
+  }
+
+  if (conseil.etat !== 'clos') {
+    return { ok: false, raison: 'non_clos' };
   }
 
   const classeIds = sesClasses.map((c) => c.id);
   const enTete = await enTeteDuConseil(base, id);
 
-  const bulletins = await bulletinsDuConseil(base, {
+  const bulletins = await bulletinsGelesDuConseil(base, {
     conseilId: id,
     annee: conseil.annee,
     trimestre: conseil.trimestre,
     classeIds,
     enTete,
-    portee,
-    tableau: await liensDeLEcran(base, 'notes'),
     fuseau: configuration.fuseau,
     delaiHeures: configuration.delaiJustificationHeures,
     maintenant
@@ -96,13 +101,14 @@ export async function chargerLeConseilPourBulletin(
 
   /**
    * **L'effectif du conseil**, sur lequel les rangs se comptent — celui de
-   * ses classes, pas de la classe d'un élève (règle 15). `bulletinsDuConseil`
+   * ses classes, pas de la classe d'un élève (règle 15). `bulletinsGelesDuConseil`
    * les a déjà tous réunis : leur nombre est l'effectif.
    */
   const effectif = bulletins.length;
 
+  /** Toujours clos ici (garde plus haut) — reste le cas d'un poids nul, en théorie impossible mais non prouvé ici. */
   const quorum =
-    conseil.etat === 'clos' && conseil.poidsAppele && Number(conseil.poidsAppele) > 0
+    conseil.poidsAppele && Number(conseil.poidsAppele) > 0
       ? (Number(conseil.poidsAtteint ?? 0) / Number(conseil.poidsAppele)) * 100
       : null;
 

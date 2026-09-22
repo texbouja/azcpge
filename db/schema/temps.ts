@@ -379,65 +379,6 @@ export const rectifications = pgTable(
 );
 
 /**
- * **Les moyennes que le centre a arrêtées** (règle 28).
- *
- * Une moyenne n'est pas une donnée de la base : elle se calcule dans la page,
- * sur une grille de coefficients que le centre pose (règle 27). Rien n'entre
- * ici par le calcul — une moyenne ne s'y écrit que **gelée**, datée et signée.
- *
- * **Ce n'est pas une entorse à la règle 3.** Celle-ci interdit de *cacher* un
- * calcul, qui se périmerait en silence : une copie rouverte déplace toute
- * l'échelle, et le nombre en réserve resterait celui d'avant. Ici on ne met
- * rien en réserve — on **arrête** des chiffres, l'acte du conseil, le même
- * geste que la production du bulletin (règle 20). Un gel se date ; un cache,
- * non.
- *
- * **Un trimestre, obligatoirement** : une moyenne sans période ne se rattache
- * à aucun conseil, et aucun bulletin ne saurait où la lire.
- */
-export const moyennesGelees = pgTable(
-  'moyennes_gelees',
-  {
-    id: text('id').primaryKey(),
-    annee: text('annee').notNull(),
-    /** Le rang du trimestre : le bulletin parle du premier trimestre, pas d'une ligne de table. */
-    trimestre: integer('trimestre').notNull(),
-    classeId: text('classe_id')
-      .notNull()
-      .references(() => classes.id),
-    matiereId: text('matiere_id')
-      .notNull()
-      .references(() => matieres.id),
-    personneId: text('personne_id')
-      .notNull()
-      .references(() => personnes.id),
-    /** Sur 20, comme les notes harmonisées dont elle sort. */
-    valeur: numeric('valeur', { precision: 5, scale: 2 }).notNull(),
-    /**
-     * **Sur combien de devoirs.** Sans ce compte, une moyenne portant sur un
-     * seul DS ressemble à une moyenne de trimestre, et rien ne le dirait.
-     */
-    devoirs: integer('devoirs').notNull(),
-    geleeLe: instant('gelee_le')
-      .notNull()
-      .default(sql`now()`),
-    /** Qui a gelé, **quand il a une fiche** — la trace porte l'adresse et répond du nom. */
-    geleePar: text('gelee_par').references(() => personnes.id)
-  },
-  (table) => [
-    uniqueIndex('moyennes_gelees_unique').on(
-      table.annee,
-      table.trimestre,
-      table.classeId,
-      table.matiereId,
-      table.personneId
-    ),
-    index('moyennes_gelees_personne').on(table.personneId, table.annee, table.trimestre),
-    index('moyennes_gelees_classe').on(table.annee, table.trimestre, table.classeId)
-  ]
-);
-
-/**
  * **La sixième colonne du bulletin** (règle 24).
  *
  * Le professeur perd la plume sur les notes (règle 1) et la garde sur le
@@ -687,5 +628,58 @@ export const conseilsValidations = pgTable(
   (table) => [
     uniqueIndex('conseils_validations_unique').on(table.conseilId, table.personneId),
     index('conseils_validations_personne').on(table.personneId)
+  ]
+);
+
+/**
+ * **Ce que le conseil a gelé — un devoir, une note, un coefficient.**
+ *
+ * **Pas une moyenne.** Une moyenne se recalcule au moment de son import dans
+ * le bulletin (règle 3) ; ce qui se gèle, c'est l'entrée la plus fine, le
+ * tuple qui **sert** à la calculer — la note déjà harmonisée d'un devoir, et
+ * le coefficient qu'il portait à l'instant de la clôture. Une ligne par
+ * (conseil, élève, devoir) : seulement pour les devoirs qui **pèsent**
+ * réellement dans la moyenne de leur matière — un devoir sans note pour cet
+ * élève, ou de coefficient nul, ne laisse aucune ligne, comme il ne pesait
+ * déjà rien avant le gel (règle 5).
+ *
+ * **Pourquoi la note harmonisée, et non la brute** : l'harmonisation porte
+ * sur l'épreuve entière, toutes classes confondues (règle 4). Ne geler que la
+ * note brute laisserait un bulletin déjà validé dériver si une autre classe,
+ * dont le conseil n'est pas clos, voit sa copie corrigée après coup.
+ *
+ * **Le gel se dégèle** (règle 31, portée au conseil) : la mesure d'exception
+ * rouvre un conseil clos en vidant ces lignes et les validations, pour un
+ * nouveau tour.
+ */
+export const conseilsNotesGelees = pgTable(
+  'conseils_notes_gelees',
+  {
+    id: text('id').primaryKey(),
+    conseilId: text('conseil_id')
+      .notNull()
+      .references(() => conseils.id, { onDelete: 'cascade' }),
+    personneId: text('personne_id')
+      .notNull()
+      .references(() => personnes.id),
+    devoirId: text('devoir_id')
+      .notNull()
+      .references(() => devoirs.id),
+    /** Recopiée pour le rassemblement par matière — le devoir ne bouge pas de matière une fois gelé. */
+    matiereId: text('matiere_id')
+      .notNull()
+      .references(() => matieres.id),
+    /** Sur 20, déjà harmonisée. */
+    note: numeric('note', { precision: 5, scale: 2 }).notNull(),
+    /** Le coefficient du devoir, tel qu'il pesait à l'instant du gel. */
+    coefficient: numeric('coefficient', { precision: 6, scale: 2 }).notNull(),
+    geleeLe: instant('gelee_le')
+      .notNull()
+      .default(sql`now()`)
+  },
+  (table) => [
+    uniqueIndex('conseils_notes_gelees_unique').on(table.conseilId, table.personneId, table.devoirId),
+    index('conseils_notes_gelees_conseil').on(table.conseilId, table.personneId),
+    index('conseils_notes_gelees_matiere').on(table.conseilId, table.matiereId)
   ]
 );

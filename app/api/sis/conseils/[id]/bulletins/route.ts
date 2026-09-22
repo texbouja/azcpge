@@ -43,8 +43,14 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
     const base = baseSis();
     const chargement = await chargerLeConseilPourBulletin(base, { id, garde });
 
-    // 404 et non 403 : le refus ne renseigne pas sur l'existence.
-    if (!chargement.ok) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+    // 404 : le refus ne renseigne pas sur l'existence. 409 nommé : rien
+    // n'est gelé tant que le conseil n'est pas clos.
+    if (!chargement.ok) {
+      return NextResponse.json(
+        { error: chargement.raison },
+        { status: chargement.raison === 'non_clos' ? 409 : 404 }
+      );
+    }
 
     const { conseil, bulletins, entete } = chargement;
 

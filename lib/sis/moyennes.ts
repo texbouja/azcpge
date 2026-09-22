@@ -2,9 +2,10 @@
  * **La grille des moyennes — sa forme, et le calcul de sa dernière colonne.**
  *
  * Pur, et c'est délibéré : **l'écran et le gel doivent trouver le même
- * nombre** (règle 28). Un gel qui recalculerait à sa façon écrirait au
- * bulletin autre chose que ce qui était sous les yeux au moment où l'on a
- * cliqué, et personne ne saurait lequel des deux est le bon.
+ * nombre** (règle 28). Le gel n'a plus lieu ici — il arrête les tuples d'un
+ * conseil à sa clôture (`tuplesDeLaGrille`), pas les moyennes de cet écran —
+ * mais l'exigence demeure : les deux partent des mêmes pesées, pour que le
+ * conseil et le bulletin ne trouvent jamais deux nombres différents.
  */
 import { moyenne, pourAfficher } from '@/lib/sis/calcul';
 
@@ -93,6 +94,49 @@ export function moyennesDeLaGrille(
   }
 
   return parEleve;
+}
+
+/** Ce qui pèse dans la moyenne d'un élève pour un devoir — le tuple à geler. */
+export interface Tuple {
+  personneId: string;
+  devoirId: string;
+  note: number;
+  coefficient: number;
+}
+
+/**
+ * **Les tuples d'une grille — ce que le gel doit arrêter.**
+ *
+ * La même sélection que `moyennesDeLaGrille` (mêmes `retenus`, même filtre de
+ * coefficient) : le conseil et le gel doivent trouver le même nombre, et le
+ * gel ne peut être fidèle à l'écran que s'il part exactement des mêmes
+ * pesées. Un devoir sans note pour l'élève, ou de coefficient nul, ne pesait
+ * déjà rien avant le gel (règle 5) — il n'y laisse donc aucune ligne.
+ */
+export function tuplesDeLaGrille(
+  grille: Pick<Grille, 'devoirs' | 'eleves'>,
+  coefficient: (devoir: DevoirDeGrille) => number,
+  trimestre?: number | null
+): Tuple[] {
+  const retenus = grille.devoirs.filter(
+    (d) => trimestre === undefined || trimestre === null || d.trimestre === trimestre
+  );
+
+  const tuples: Tuple[] = [];
+
+  for (const e of grille.eleves) {
+    for (const d of retenus) {
+      const note = e.notes[d.id];
+      if (note === null || note === undefined) continue;
+
+      const c = coefficient(d);
+      if (!Number.isFinite(c) || c <= 0) continue;
+
+      tuples.push({ personneId: e.personneId, devoirId: d.id, note, coefficient: c });
+    }
+  }
+
+  return tuples;
 }
 
 /** Une copie qu'on n'a ni notée ni déclarée absente. */

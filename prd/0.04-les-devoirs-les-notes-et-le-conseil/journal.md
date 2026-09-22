@@ -1806,3 +1806,57 @@ répéter.
 
 Fichiers d'épreuve détruits dans le conteneur après mesure ; rien de tout
 cela n'a touché la base de données.
+
+## 22 sept. 2026 — le gel n'est pas une moyenne, et le PDF attend la clôture (Sadik)
+
+**Contradiction relevée entre le plan (lot 4.1) et le principe posé cette
+session.** Le plan faisait geler à *Moyennes* une **sortie** : le bouton
+*Enregistrer* écrivait dans `moyennes_gelees` la moyenne déjà agrégée d'une
+matière, par élève et par trimestre (règle 28). Ayant retrouvé, en répondant
+« que reste-t-il dans 0.04 », que le gel et la réouverture par mesure
+d'exception avaient été longuement discutés sans jamais être construits,
+Sadik a posé le principe qui tranche : « La moyenne ne doit pas elle-même
+exister comme une valeur dans la base pour être gelable. Elle doit être
+recalculée au moment de son import dans le bulletin. Geler les bulletins
+revient donc à geler les tuples formés des notes et de leurs coefficients. »
+Puis : « Le PDF n'est créé qu'après le gel des bulletins. `moyennes_gelees`
+n'est pas sensé exister à la base. On s'en débarrasse. »
+
+**Ce que ça change.** `moyennes_gelees` retirée (migration 0041), avec
+`notes.geler` (RBAC) et tout le mécanisme *Enregistrer*/*Dégeler* de
+*Moyennes*, qui redevient un aperçu vivant sans acte d'écriture. Une table
+neuve, `conseils_notes_gelees`, arrête à la clôture d'un conseil — un
+tuple par élève et par devoir, note **déjà harmonisée** (règle 4 : sans quoi
+une correction dans une autre classe, dont le conseil n'est pas clos, ferait
+dériver un bulletin déjà validé) et coefficient au moment du gel. La moyenne
+de matière et la moyenne générale restent des calculs, jamais des colonnes —
+recomposées depuis ces tuples à chaque lecture du bulletin, par le même
+`moyenne()` qu'ailleurs (règle 28 : l'écran et le gel doivent trouver le même
+nombre).
+
+`chargerLeConseilPourBulletin` refuse nommé (`non_clos`, 409) tant que le
+conseil n'est pas clos : il n'y a alors rien de gelé à composer. Une fois
+clos, les deux routes de bulletin (individuelle et par lot) lisent
+`bulletinsGelesDuConseil`, plus jamais `notes` — exactement ce que la règle
+20 disait déjà (« le bulletin se produit après la clôture, sur des données
+qui ne bougeront plus ») sans qu'aucun code ne l'ait jusqu'ici fait respecter.
+
+**La réouverture, nommée au plan (ligne 853 de l'ancienne version) mais
+jamais construite, l'est désormais** : `POST {exception:true}` sur un conseil
+`clos` vide les tuples gelés et les validations, et rend l'état à `delibere`
+— un nouveau tour de vote, sur des chiffres révisés, sous la mesure
+d'exception. Les trois méthodes d'écriture de la route de clôture refusaient
+inconditionnellement sur `clos` ; seule `POST` avec `exception:true` l'admet
+désormais, les deux autres (`PUT`, `DELETE`) continuant de refuser.
+
+**Chemin écarté : dupliquer les contrôles trous/manquantes entre
+`gelerLeConseil` et `problemesDeGel`.** Écrit une première fois en double,
+repris pour que `gelerLeConseil` appelle `problemesDeGel` et ne refasse
+qu'une lecture de grilles supplémentaire pour les tuples — plus court, un
+seul endroit qui sait ce qui bloque un gel.
+
+**Non vérifié en ligne.** Tout ce chantier de ce tour — migration, routes,
+écrans — est passé par `npm run typecheck`, `npm run lint` et la suite
+`vitest` (332 fichiers, 4156 tests, 0 échec), mais **pas** par une recette
+sur de vraies données ni par `scripts/bascule.sh` : la bascule reste à faire,
+et avec elle l'épreuve d'un conseil réel mené jusqu'à la clôture puis rouvert.

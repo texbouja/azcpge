@@ -24,43 +24,20 @@ import { cn } from "@/lib/utils";
  * ici, à partir des coefficients de l'en-tête, et seulement quand on le
  * demande — sinon elle clignoterait à chaque frappe.
  *
- * **Enregistrer la gèle.** C'est l'acte du conseil, global à la page : il
- * arrête les chiffres d'un trimestre et écrase ceux qui s'y trouvaient. Tant
- * que rien n'est gelé, aucune moyenne n'entre au bulletin.
+ * **Un aperçu, pas un acte.** Rien ne se gèle ici : le gel arrête les tuples
+ * d'un conseil à sa clôture, pas les moyennes de cet écran. Cette page ne
+ * sert donc qu'à préparer — poser les coefficients, repérer les trous avant
+ * que le conseil ne les refuse à son tour.
  *
  * **Le professeur lit.** Les coefficients se règlent par la scolarité, et sa
  * page ne lui propose que sa matière dans ses classes : sa barre de filtre est
  * masquée, parce qu'elle ne servirait qu'à lui montrer qu'il existe autre
  * chose.
  */
-interface Gelee {
-  trimestre: number;
-  classeId: string;
-  classe: string;
-  matiereId: string;
-  matiere: string;
-  personneId: string;
-  valeur: number;
-  geleeLe: string;
-}
-
-/** Une case que le gel refuse : ni note ni absence (règle 30). */
-interface Trou {
-  personneId: string;
-  eleve: string;
-  devoirId: string;
-  devoir: string;
-  jour: string;
-  classe: string;
-  matiere: string;
-}
-
 interface Etat {
   annee: string;
   grilles: Grille[];
-  gelees: Gelee[];
   regleLesCoefficients: boolean;
-  peutGeler: boolean;
   filtreOuvert: boolean;
 }
 
@@ -74,9 +51,6 @@ export function Moyennes() {
   const [classe, setClasse] = useState("");
   const [matiere, setMatiere] = useState("");
   const [trimestre, setTrimestre] = useState("");
-  const [enGel, setEnGel] = useState(false);
-  /** Les cases que le dernier gel a refusées (règle 30). */
-  const [trous, setTrous] = useState<Trou[]>([]);
 
   /** Ce qui est tapé dans les en-têtes, avant qu'on l'applique. */
   const [saisis, setSaisis] = useState<Record<string, string>>({});
@@ -97,7 +71,6 @@ export function Moyennes() {
 
       const frais = (await r.json()) as Etat;
       setEtat(frais);
-      setTrous([]);
       setSaisis(coefficientsDe(frais.grilles));
       setAppliques(coefficientsDe(frais.grilles));
     } catch {
@@ -121,79 +94,6 @@ export function Moyennes() {
       )
       .filter((g) => g.devoirs.length > 0);
   }, [etat, classe, matiere, trimestre]);
-
-  /**
-   * **On ne gèle pas ce qui n'est pas appliqué.** Un coefficient tapé mais non
-   * appliqué donne à l'écran une colonne et à la base une autre : le gel
-   * écrirait au bulletin un nombre que personne n'a vu.
-   */
-  const enAttente = useMemo(
-    () => montrees.some((g) => g.devoirs.some((d) => saisis[d.id] !== appliques[d.id])),
-    [montrees, saisis, appliques]
-  );
-
-  const geler = async () => {
-    if (!trimestre) return;
-
-    setEnGel(true);
-    setErreur(null);
-
-    try {
-      const r = await apiFetch("/api/sis/moyennes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({
-          trimestre: Number(trimestre),
-          grilles: montrees.map((g) => ({ classeId: g.classeId, matiereId: g.matiereId })),
-        }),
-      });
-
-      if (!r.ok) {
-        const c = (await r.json().catch(() => ({}))) as { error?: string; trous?: Trou[] };
-        setErreur(c.error ?? "indisponible");
-        // Le refus nomme les cases : l'écran les marque plutôt que de
-        // renvoyer à une relecture à l'œil.
-        setTrous(c.trous ?? []);
-        return;
-      }
-
-      setTrous([]);
-      await charger();
-    } catch {
-      setErreur("indisponible");
-    } finally {
-      setEnGel(false);
-    }
-  };
-
-  /**
-   * **Dégeler** (règle 31) : rendre la grille à son état d'avant le conseil.
-   * Sans cela, une grille corrigée reste bloquée sur un chiffre périmé.
-   */
-  const degeler = async (classeId: string, matiereId: string) => {
-    setEnGel(true);
-    setErreur(null);
-
-    try {
-      const r = await apiFetch(
-        `/api/sis/moyennes?trimestre=${trimestre}&classeId=${encodeURIComponent(classeId)}&matiereId=${encodeURIComponent(matiereId)}`,
-        { method: "DELETE", headers: getActiveAccountSlotHeaders() }
-      );
-
-      if (!r.ok) {
-        const c = (await r.json().catch(() => ({}))) as { error?: string };
-        setErreur(c.error ?? "indisponible");
-        return;
-      }
-
-      setTrous([]);
-      await charger();
-    } catch {
-      setErreur("indisponible");
-    } finally {
-      setEnGel(false);
-    }
-  };
 
   if (erreur && !etat) {
     return (
@@ -258,20 +158,6 @@ export function Moyennes() {
                 </option>
               ))}
             </select>
-
-            {/* **Le gel, global à la page.** Un trimestre est exigé : une
-                moyenne d'année n'est celle d'aucun conseil. */}
-            {etat.peutGeler && (
-              <button
-                onClick={geler}
-                disabled={!trimestre || enAttente || enGel || montrees.length === 0}
-                title={t(trimestre ? "moyennes_geler_aide" : "moyennes_geler_sans_trimestre")}
-                className="inline-flex items-center gap-2 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-40"
-              >
-                {enGel && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                {t("moyennes_geler")}
-              </button>
-            )}
           </div>
         )}
       </div>
@@ -293,15 +179,6 @@ export function Moyennes() {
               key={`${g.classeId}-${g.matiereId}`}
               grille={g}
               trimestre={trimestre ? Number(trimestre) : null}
-              trous={trous.filter((x) => x.classe === g.classe && x.matiere === g.matiere)}
-              peutGeler={etat.peutGeler}
-              onDegeler={() => degeler(g.classeId, g.matiereId)}
-              gelees={etat.gelees.filter(
-                (x) =>
-                  x.classeId === g.classeId &&
-                  x.matiereId === g.matiereId &&
-                  (!trimestre || x.trimestre === Number(trimestre))
-              )}
               regleLesCoefficients={etat.regleLesCoefficients}
               saisis={saisis}
               onSaisir={(id, v) => setSaisis((s) => ({ ...s, [id]: v }))}
@@ -327,10 +204,6 @@ export function Moyennes() {
 function GrilleDeMatiere({
   grille,
   trimestre,
-  trous,
-  peutGeler,
-  onDegeler,
-  gelees,
   regleLesCoefficients,
   saisis,
   onSaisir,
@@ -340,10 +213,6 @@ function GrilleDeMatiere({
 }: {
   grille: Grille;
   trimestre: number | null;
-  trous: Trou[];
-  peutGeler: boolean;
-  onDegeler: () => void;
-  gelees: Gelee[];
   regleLesCoefficients: boolean;
   saisis: Record<string, string>;
   onSaisir: (devoirId: string, valeur: string) => void;
@@ -362,29 +231,19 @@ function GrilleDeMatiere({
   );
 
   /**
-   * **Les cases qui empêcheraient le gel** — celles que le refus a nommées,
-   * et, à défaut, celles que la page voit elle-même. Les montrer avant
-   * d'essayer vaut mieux que de les montrer après : on corrige, puis on gèle.
+   * **Les cases qui empêcheraient un conseil de geler** (règle 30, portée au
+   * conseil) : ni note ni absence. Les montrer ici, en préparation, vaut
+   * mieux que de les découvrir au refus de la clôture.
    */
-  const manquantes = useMemo(() => {
-    const vues = trous.length
-      ? trous
-      : trimestre !== null
-        ? trousDeLaGrille(grille, trimestre)
-        : [];
-
-    return new Set(vues.map((x) => `${x.personneId}\u0000${x.devoirId}`));
-  }, [trous, grille, trimestre]);
-
-  /** Ce que le conseil a arrêté, par élève — pour le trimestre qu'on regarde. */
-  const arretees = useMemo(
-    () => new Map(gelees.map((g) => [g.personneId, g])),
-    [gelees]
+  const trous = useMemo(
+    () => (trimestre !== null ? trousDeLaGrille(grille, trimestre) : []),
+    [grille, trimestre]
   );
 
-  const geleeLe = gelees.length
-    ? gelees.reduce((a, b) => (a.geleeLe > b.geleeLe ? a : b)).geleeLe.slice(0, 10)
-    : null;
+  const manquantes = useMemo(
+    () => new Set(trous.map((x) => `${x.personneId}\u0000${x.devoirId}`)),
+    [trous]
+  );
 
   const appliquer = async () => {
     setEnCours(true);
@@ -422,27 +281,6 @@ function GrilleDeMatiere({
       <div className="flex flex-wrap items-baseline gap-2">
         <h3 className="text-sm font-semibold">{grille.classe}</h3>
         <span className="text-sm text-muted-foreground">{grille.matiere}</span>
-
-        {/* Une donnée, pas une phrase : la date du gel, et rien de plus. */}
-        {geleeLe && trimestre !== null && (
-          <>
-            <span className="text-xs text-muted-foreground tabular-nums" title={t("moyennes_gelee_aide")}>
-              {t("moyennes_gelee_le", { jour: geleeLe })}
-            </span>
-
-            {/* **Dégeler** (règle 31) : sans lui, une grille corrigée reste
-                bloquée sur un chiffre que plus rien ne soutient. */}
-            {peutGeler && (
-              <button
-                onClick={onDegeler}
-                title={t("moyennes_degeler_aide")}
-                className="rounded-md border border-border px-2 py-0.5 text-xs hover:bg-muted"
-              >
-                {t("moyennes_degeler")}
-              </button>
-            )}
-          </>
-        )}
 
         {regleLesCoefficients && (
           <button
@@ -502,10 +340,6 @@ function GrilleDeMatiere({
           <tbody>
             {grille.eleves.map((e) => {
               const calculee: Moyenne | null = moyennes.get(e.personneId) ?? null;
-              const arretee = arretees.get(e.personneId);
-              // Le chiffre a bougé depuis que le conseil l'a arrêté : c'est
-              // une donnée, et la taire ferait croire le bulletin à jour.
-              const derive = !!arretee && calculee !== null && arretee.valeur !== calculee.valeur;
 
               return (
                 <tr key={e.personneId} className="border-t border-border">
@@ -519,8 +353,8 @@ function GrilleDeMatiere({
                         key={d.id}
                         className={cn(
                           "px-2 py-1 text-center tabular-nums text-muted-foreground",
-                          // Ni note ni absence : la case bloque le gel, et
-                          // c'est elle qu'il faut aller remplir (règle 30).
+                          // Ni note ni absence : la case bloquerait la
+                          // clôture du conseil (règle 30).
                           trouee && "bg-destructive/10 text-destructive"
                         )}
                         title={trouee ? t("moyennes_trou_aide") : undefined}
@@ -538,19 +372,7 @@ function GrilleDeMatiere({
                     );
                   })}
 
-                  <td
-                    className={cn(
-                      "px-2 py-1 text-end tabular-nums font-medium",
-                      derive && "text-primary"
-                    )}
-                    title={
-                      derive
-                        ? t("moyennes_derive_aide", { gelee: arretee!.valeur })
-                        : undefined
-                    }
-                  >
-                    {calculee?.valeur ?? ""}
-                  </td>
+                  <td className="px-2 py-1 text-end tabular-nums font-medium">{calculee?.valeur ?? ""}</td>
                 </tr>
               );
             })}

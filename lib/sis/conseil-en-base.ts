@@ -21,6 +21,7 @@ import {
   classes,
   conseilsCoefficients,
   conseilsEleves,
+  conseilsNotesGelees,
   inscriptions,
   matieres,
   periodesClasses,
@@ -29,15 +30,17 @@ import {
   seances
 } from '@/db/schema';
 import type { Portee } from '@/lib/sis/portee';
-import type { TableauDesLiens } from '@/lib/sis/liens';
+import { liensDeLEcran, type TableauDesLiens } from '@/lib/sis/liens';
 import { grillesDesMoyennes } from '@/lib/sis/moyennes-en-base';
-import { moyennesDeLaGrille } from '@/lib/sis/moyennes';
+import { moyennesDeLaGrille, trousDeLaGrille, tuplesDeLaGrille, type Trou } from '@/lib/sis/moyennes';
 import { moyenneGenerale, rangsDuConseil, type Poids } from '@/lib/sis/conseil';
-import { pourAfficher } from '@/lib/sis/calcul';
+import { moyenne, pourAfficher } from '@/lib/sis/calcul';
 import { etatDeLAbsence } from '@/lib/sis/absences';
 import { nomAffiche } from '@/lib/sis/noms';
 
 type Base = ReturnType<typeof baseSis>;
+/** Un client de base, ou la transaction qui le contient — même interface pour écrire. */
+type BaseOuTx = Base | Parameters<Parameters<Base['transaction']>[0]>[0];
 
 /** Les six colonnes d'une matière, pour un élève (règle 11). */
 export interface ColonneDeMatiere {
@@ -148,11 +151,16 @@ export async function chargesDuConseil(
 }
 
 /**
- * **Tous les bulletins du conseil, d'un coup.**
+ * **Tous les bulletins du conseil, d'un coup — sur les moyennes vivantes.**
  *
  * C'est la préparation de la règle 16 : une seule lecture pour toute la
  * sélection, de sorte qu'avancer d'un élève au suivant soit instantané devant
  * une équipe. Et rien n'est figé — le prochain appel recalcule tout.
+ *
+ * **C'est la vue de l'écran, jamais celle du document produit.** Une fois le
+ * conseil clos, le bulletin lui-même se compose depuis `bulletinsGelesDuConseil`
+ * — les tuples arrêtés à la clôture, pas ce calcul-ci, qui continue de bouger
+ * (règle 16).
  */
 export async function bulletinsDuConseil(
   base: Base,
@@ -180,6 +188,116 @@ export async function bulletinsDuConseil(
     maintenant: Date;
   }
 ): Promise<Bulletin[]> {
+  /** Les grilles, d'où sortent les moyennes de matière du trimestre. */
+  const grilles = await grillesDesMoyennes(base, { annee, portee, tableau });
+
+  /** (personne, matière) → moyenne du trimestre. */
+  const siennes = new Map<string, number>();
+
+  for (const g of grilles) {
+    if (!classeIds.includes(g.classeId)) continue;
+
+    const calculees = moyennesDeLaGrille(g, (d) => Number(d.coefficient), trimestre);
+
+    for (const [personneId, m] of calculees) {
+      if (m) siennes.set(`${personneId}\u0000${g.matiereId}`, m.valeur);
+    }
+  }
+
+  return assemblerBulletins(base, { conseilId, annee, trimestre, classeIds, enTete, fuseau, delaiHeures, maintenant, siennes });
+}
+
+/**
+ * **Tous les bulletins d'un conseil clos — sur les tuples gelés.**
+ *
+ * **C'est le document, pas la vue** (règle 20) : une fois le conseil clos,
+ * plus rien ne se relit dans `notes` — seuls comptent les tuples que la
+ * clôture a arrêtés (`conseils_notes_gelees`). La moyenne d'une matière reste
+ * calculée, jamais stockée (règle 3) : elle se recompose ici, sur ces tuples,
+ * exactement comme `moyenneGenerale` la recompose sur les moyennes de
+ * matière — un seul et même calcul, deux sources.
+ */
+export async function bulletinsGelesDuConseil(
+  base: Base,
+  {
+    conseilId,
+    annee,
+    trimestre,
+    classeIds,
+    enTete,
+    fuseau,
+    delaiHeures,
+    maintenant
+  }: {
+    conseilId: string;
+    annee: string;
+    trimestre: number;
+    classeIds: string[];
+    enTete: Poids[];
+    fuseau: string;
+    delaiHeures: number;
+    maintenant: Date;
+  }
+): Promise<Bulletin[]> {
+  const gelees = await base
+    .select({
+      personneId: conseilsNotesGelees.personneId,
+      matiereId: conseilsNotesGelees.matiereId,
+      note: conseilsNotesGelees.note,
+      coefficient: conseilsNotesGelees.coefficient
+    })
+    .from(conseilsNotesGelees)
+    .where(eq(conseilsNotesGelees.conseilId, conseilId));
+
+  const parPersonneMatiere = new Map<string, Array<{ note: number; coefficient: number }>>();
+
+  for (const g of gelees) {
+    const cle = `${g.personneId}\u0000${g.matiereId}`;
+    const pesees = parPersonneMatiere.get(cle) ?? [];
+    pesees.push({ note: Number(g.note), coefficient: Number(g.coefficient) });
+    parPersonneMatiere.set(cle, pesees);
+  }
+
+  const siennes = new Map<string, number>();
+
+  for (const [cle, pesees] of parPersonneMatiere) {
+    const m = moyenne(pesees);
+    if (m !== null) siennes.set(cle, pourAfficher(m));
+  }
+
+  return assemblerBulletins(base, { conseilId, annee, trimestre, classeIds, enTete, fuseau, delaiHeures, maintenant, siennes });
+}
+
+/**
+ * **Le corps commun aux deux sources** — vivante ou gelée. Ce qui distingue
+ * `bulletinsDuConseil` de `bulletinsGelesDuConseil`, c'est uniquement d'où
+ * vient `siennes` (personne, matière → moyenne) ; tout le reste — repères,
+ * rangs, appréciations, absences, décisions du conseil — se lit pareil.
+ */
+async function assemblerBulletins(
+  base: Base,
+  {
+    conseilId,
+    annee,
+    trimestre,
+    classeIds,
+    enTete,
+    fuseau,
+    delaiHeures,
+    maintenant,
+    siennes
+  }: {
+    conseilId: string;
+    annee: string;
+    trimestre: number;
+    classeIds: string[];
+    enTete: Poids[];
+    fuseau: string;
+    delaiHeures: number;
+    maintenant: Date;
+    siennes: Map<string, number>;
+  }
+): Promise<Bulletin[]> {
   if (classeIds.length === 0) return [];
 
   const eleves = await base
@@ -197,22 +315,6 @@ export async function bulletinsDuConseil(
     .orderBy(asc(classes.nom), asc(personnes.nom), asc(personnes.prenom));
 
   if (eleves.length === 0) return [];
-
-  /** Les grilles, d'où sortent les moyennes de matière du trimestre. */
-  const grilles = await grillesDesMoyennes(base, { annee, portee, tableau });
-
-  /** (personne, matière) → moyenne du trimestre. */
-  const siennes = new Map<string, number>();
-
-  for (const g of grilles) {
-    if (!classeIds.includes(g.classeId)) continue;
-
-    const calculees = moyennesDeLaGrille(g, (d) => Number(d.coefficient), trimestre);
-
-    for (const [personneId, m] of calculees) {
-      if (m) siennes.set(`${personneId}\u0000${g.matiereId}`, m.valeur);
-    }
-  }
 
   /**
    * **Le repère de chaque matière, sur les classes du conseil** — moyenne du
@@ -355,4 +457,141 @@ export async function bulletinsDuConseil(
   );
 
   return provisoires.map((b) => ({ ...b, rangGeneral: places.get(b.personneId) ?? null }));
+}
+
+/** Une case que le gel refuse : ni note ni absence (règle 30, portée au conseil). */
+export type TrouDeConseil = Trou & { classeId: string; classe: string; matiereId: string; matiere: string };
+
+/** Un élève sans aucune moyenne dans une matière de l'en-tête — la clôture refuse aussi ce cas-là (règle 14 et 30). */
+export interface MatiereManquante {
+  personneId: string;
+  eleve: string;
+  matiereId: string;
+  matiere: string;
+}
+
+/**
+ * **Ce qui empêcherait un conseil de se geler** — la portée de la règle 30 au
+ * conseil, et non plus à une seule grille : « Le conseil applique la même
+ * exigence un cran plus haut : il ne clôt pas sur une matière dont la
+ * moyenne manque. »
+ *
+ * **La portée est toujours entière**, quel que soit qui déclenche la clôture
+ * — souvent le dernier professeur à valider, dont la portée ne couvre que ses
+ * propres classes. Un trou dans une matière qu'il ne regarde pas doit tout de
+ * même bloquer.
+ */
+export async function problemesDeGel(
+  base: BaseOuTx,
+  { annee, trimestre, classeIds, enTete }: { annee: string; trimestre: number; classeIds: string[]; enTete: Poids[] }
+): Promise<{ trous: TrouDeConseil[]; manquantes: MatiereManquante[] }> {
+  const portee: Portee = { personneId: null, toutes: true, enseigne: false, classes: [], liens: [] };
+  const tableau = await liensDeLEcran(base, 'notes');
+  const grilles = await grillesDesMoyennes(base, { annee, portee, tableau });
+
+  const retenues = grilles.filter(
+    (g) => classeIds.includes(g.classeId) && enTete.some((p) => p.matiereId === g.matiereId)
+  );
+
+  const trous: TrouDeConseil[] = [];
+  const tousLesTuples: Array<{ personneId: string; matiereId: string }> = [];
+
+  for (const g of retenues) {
+    for (const t of trousDeLaGrille(g, trimestre)) {
+      trous.push({ ...t, classeId: g.classeId, classe: g.classe, matiereId: g.matiereId, matiere: g.matiere });
+    }
+
+    for (const t of tuplesDeLaGrille(g, (d) => Number(d.coefficient), trimestre)) {
+      tousLesTuples.push({ personneId: t.personneId, matiereId: g.matiereId });
+    }
+  }
+
+  const presentes = new Set(tousLesTuples.map((t) => `${t.personneId}\u0000${t.matiereId}`));
+
+  const eleves = await base
+    .select({ personneId: personnes.id, nom: personnes.nom, prenom: personnes.prenom })
+    .from(inscriptions)
+    .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
+    .where(and(eq(inscriptions.annee, annee), inArray(inscriptions.classeId, classeIds)));
+
+  const manquantes: MatiereManquante[] = [];
+
+  for (const e of eleves) {
+    for (const p of enTete) {
+      if (!presentes.has(`${e.personneId}\u0000${p.matiereId}`)) {
+        manquantes.push({ personneId: e.personneId, eleve: nomAffiche(e.prenom, e.nom), matiereId: p.matiereId, matiere: p.matiere });
+      }
+    }
+  }
+
+  return { trous, manquantes };
+}
+
+export type ResultatDuGel = { ok: true; poses: number } | { ok: false; trous: TrouDeConseil[]; manquantes: MatiereManquante[] };
+
+/**
+ * **Geler un conseil — arrêter les tuples qui pèsent dans ses moyennes.**
+ *
+ * Refait le contrôle de `problemesDeGel` avant d'écrire quoi que ce soit :
+ * geler la moitié d'un conseil laisserait un bulletin arrêté pour certaines
+ * matières et vivant pour d'autres, sans que rien ne le dise. Et **la note
+ * gelée est déjà harmonisée** (règle 4) — c'est elle, et non la brute, qui
+ * insulate un bulletin validé d'une correction faite après coup dans une
+ * autre classe dont le conseil n'est pas clos.
+ *
+ * **Appelé à l'intérieur de la transaction qui clôt le conseil** : l'appelant
+ * passe son propre client (`tx`), pour que l'écriture des tuples et le
+ * passage à `clos` réussissent ou échouent ensemble.
+ */
+export async function gelerLeConseil(
+  base: BaseOuTx,
+  { conseilId, annee, trimestre, classeIds, enTete }: { conseilId: string; annee: string; trimestre: number; classeIds: string[]; enTete: Poids[] }
+): Promise<ResultatDuGel> {
+  const problemes = await problemesDeGel(base, { annee, trimestre, classeIds, enTete });
+
+  if (problemes.trous.length > 0 || problemes.manquantes.length > 0) {
+    return { ok: false, ...problemes };
+  }
+
+  const portee: Portee = { personneId: null, toutes: true, enseigne: false, classes: [], liens: [] };
+  const tableau = await liensDeLEcran(base, 'notes');
+  const grilles = await grillesDesMoyennes(base, { annee, portee, tableau });
+
+  const retenues = grilles.filter(
+    (g) => classeIds.includes(g.classeId) && enTete.some((p) => p.matiereId === g.matiereId)
+  );
+
+  const lignes = retenues.flatMap((g) =>
+    tuplesDeLaGrille(g, (d) => Number(d.coefficient), trimestre).map((t) => ({
+      id: crypto.randomUUID(),
+      conseilId,
+      personneId: t.personneId,
+      devoirId: t.devoirId,
+      matiereId: g.matiereId,
+      note: t.note.toFixed(2),
+      coefficient: t.coefficient.toFixed(2)
+    }))
+  );
+
+  if (lignes.length > 0) {
+    await base.insert(conseilsNotesGelees).values(lignes);
+  }
+
+  return { ok: true, poses: lignes.length };
+}
+
+/**
+ * **Dégeler un conseil — le rendre à son état d'avant la clôture** (règle 31,
+ * portée au conseil).
+ *
+ * Sans cela, blocage garanti : un conseil clos puis corrigé — une note
+ * reprise le temps d'une vérification — ne pourrait plus se refermer, faute
+ * de pouvoir écraser des tuples qui datent d'avant la correction.
+ *
+ * Dégeler n'est pas corriger : ça vide les tuples et les validations,
+ * c'est tout — un nouveau tour de vote recommence de zéro sur les chiffres
+ * révisés.
+ */
+export async function degelerLeConseil(base: BaseOuTx, conseilId: string): Promise<void> {
+  await base.delete(conseilsNotesGelees).where(eq(conseilsNotesGelees.conseilId, conseilId));
 }
