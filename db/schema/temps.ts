@@ -632,6 +632,41 @@ export const conseilsValidations = pgTable(
 );
 
 /**
+ * **Un accès à usage unique au bulletin d'un élève** (chantier 0.04, lot 9,
+ * §3 du plan).
+ *
+ * **La direction pose, l'élève consomme.** `valeur` est le secret qui figure
+ * dans l'URL — distinct de `id` : la clé primaire d'une table ne devient
+ * jamais, en soi, une valeur qu'on distribue. Il ne donne accès qu'au
+ * bulletin d'**un** élève, dans **un** conseil, et `consomme_le` — posé à la
+ * première lecture réussie, et à elle seule — en fait un jeton à usage
+ * unique plutôt qu'un lien qui resterait ouvert.
+ */
+export const bulletinsJetons = pgTable(
+  'bulletins_jetons',
+  {
+    id: text('id').primaryKey(),
+    valeur: text('valeur').notNull(),
+    conseilId: text('conseil_id')
+      .notNull()
+      .references(() => conseils.id, { onDelete: 'cascade' }),
+    personneId: text('personne_id')
+      .notNull()
+      .references(() => personnes.id),
+    creeLe: instant('cree_le')
+      .notNull()
+      .default(sql`now()`),
+    creePar: text('cree_par').references(() => personnes.id),
+    expireLe: instant('expire_le').notNull(),
+    consommeLe: instant('consomme_le')
+  },
+  (table) => [
+    uniqueIndex('bulletins_jetons_valeur').on(table.valeur),
+    index('bulletins_jetons_conseil_personne').on(table.conseilId, table.personneId)
+  ]
+);
+
+/**
  * **Ce que le conseil a gelé — un devoir, une note, un coefficient.**
  *
  * **Pas une moyenne.** Une moyenne se recalcule au moment de son import dans

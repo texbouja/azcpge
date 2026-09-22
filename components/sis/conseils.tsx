@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, FileDown, Loader2, RefreshCw } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileDown, Link as LinkIcon, Loader2, RefreshCw } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { Cloture } from "@/components/sis/cloture";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
+import { toast } from "@/stores/toast-store";
 import { cn } from "@/lib/utils";
 
 /**
@@ -590,10 +591,43 @@ function BulletinVu({
 }) {
   const t = useTranslations("sis");
   const [appreciation, setAppreciation] = useState(bulletin.appreciation);
+  const [enJeton, setEnJeton] = useState(false);
 
   useEffect(() => {
     setAppreciation(bulletin.appreciation);
   }, [bulletin.personneId, bulletin.appreciation]);
+
+  /**
+   * **Poser un jeton, et le rendre** : le lien se copie dans le
+   * presse-papiers pour être remis — en main propre, en attendant que le
+   * chantier 0.04.1 décide d'un canal. Aucun envoi automatique n'a lieu ici.
+   */
+  const copierLeLien = async () => {
+    setEnJeton(true);
+
+    try {
+      const r = await apiFetch(
+        `/api/sis/conseils/${conseilId}/bulletin/jeton?eleve=${bulletin.personneId}`,
+        { method: "POST", headers: getActiveAccountSlotHeaders() }
+      );
+
+      if (!r.ok) {
+        const c = (await r.json().catch(() => ({}))) as { error?: string };
+        toast.error(t(`erreur_${c.error ?? "indisponible"}`));
+        return;
+      }
+
+      const { valeur } = (await r.json()) as { valeur: string; expireLe: string };
+      const lien = `${window.location.origin}/api/sis/mon-bulletin/${valeur}`;
+
+      await navigator.clipboard.writeText(lien);
+      toast.success(t("conseils_lien_eleve_copie"));
+    } catch {
+      toast.error(t("erreur_indisponible"));
+    } finally {
+      setEnJeton(false);
+    }
+  };
 
   return (
     <div className="space-y-3">
@@ -624,6 +658,20 @@ function BulletinVu({
           </a>
         )}
 
+        {/* **Seul l'élève ayant droit accède à son bulletin** (§3 du plan) :
+            le lien pose un jeton à usage unique sur son propre compte, jamais
+            une pièce jointe ni un envoi depuis ce poste-ci. */}
+        {peutTenir && conseil.etat === "clos" && (
+          <button
+            onClick={copierLeLien}
+            disabled={enJeton}
+            title={t("conseils_lien_eleve_aide")}
+            className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-40"
+          >
+            {enJeton ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LinkIcon className="w-3.5 h-3.5" />}
+            {t("conseils_lien_eleve")}
+          </button>
+        )}
       </div>
 
       {/* **Refus bruyant** (règle 14) : une matière de trop dans la liste sort

@@ -1860,3 +1860,55 @@ seul endroit qui sait ce qui bloque un gel.
 `vitest` (332 fichiers, 4156 tests, 0 échec), mais **pas** par une recette
 sur de vraies données ni par `scripts/bascule.sh` : la bascule reste à faire,
 et avec elle l'épreuve d'un conseil réel mené jusqu'à la clôture puis rouvert.
+
+## 22 sept. 2026 — lot 9, le jeton d'accès (Sadik)
+
+**Question posée, et réponse.** Le jeton donne-t-il accès à un élève déjà
+connecté à son propre compte, ou remplace-t-il la connexion (lien magique,
+sans compte élève requis) ? Sadik a tranché : le compte élève existant, gaté
+en plus par le jeton — « Seul l'élève ayant droit à accès à son bulletin. »
+Le rôle `eleve` a déjà des routes en lecture (EDT, agenda, absences, notes,
+appréciations) ; le bulletin en gagne une, mais qui ne s'ouvre que sur
+présentation d'un jeton posé pour ce compte précis.
+
+**Ce que ça change au plan.** Rien : §3 nommait déjà « un jeton à usage
+unique, qui expire, lié à la session » et « le jeton d'accès » comme reste du
+lot 9 — ce tour construit ce qui était déjà écrit, pas une révision.
+
+**La forme retenue.** Table `bulletins_jetons` (migration 0042) : un secret
+(`valeur`, distinct de l'identifiant de ligne) par (conseil, élève), posé par
+la direction (`conseils.tenir`, même garde que la production du bulletin),
+consommé par l'élève depuis son propre compte (`bulletin.consulter`, RBAC
+neuf pour `eleve` seul). **Au plus un jeton vivant par élève et par
+conseil** : en reposer un supprime d'abord ceux qui restaient, pour qu'aucun
+lien à usage unique ne reste ouvert en double.
+
+**Consommation atomique.** Un seul `UPDATE ... WHERE consomme_le IS NULL AND
+expire_le > now() AND personne_id = <celui qui appelle> RETURNING`, qui ne
+peut réussir qu'une fois même sous deux lectures concurrentes du même lien.
+Un jeton posé pour un autre élève, expiré, ou déjà consommé rend le même 404
+« introuvable » — le refus ne dit pas lequel des trois s'est produit (garde.ts).
+
+**Chemin écarté, à temps.** Premier jet : consommer le jeton, puis composer.
+Repéré avant d'aller plus loin — une panne de composition (Typst, ou un
+bulletin devenu introuvable entre-temps) aurait brûlé l'unique lien de
+l'élève pour un problème qui n'est pas le sien. Corrigé : le jeton se
+restaure (`restaurerJetonDeBulletin`) si rien n'a été effectivement remis, et
+ne reste consommé que sur un PDF réellement servi.
+
+**Durée retenue, à confirmer : 72 heures.** Le plan ne chiffre rien. Assez
+pour que la direction pose le jeton et le remette en main propre — la remise
+elle-même reste au chantier 0.04.1, qui décidera d'un canal — sans qu'un lien
+oublié traîne indéfiniment. Nommée `JETON_DUREE_MS` dans
+`lib/sis/bulletin-jeton.ts`, sur le patron de `SESSION_IDLE_MS` : à ajuster
+d'un seul endroit si la valeur ne convient pas à l'usage.
+
+**Écran.** Bouton *Lien élève* sur chaque carte du carrousel, à côté du
+bouton *Bulletin* existant — les deux n'apparaissent qu'une fois le conseil
+clos (avant, rien n'est gelé à composer, et le bouton *Bulletin* menait déjà
+à un 404 sans ce garde-fou côté écran). Le clic pose le jeton et copie le
+lien dans le presse-papiers ; rien ne part automatiquement — la remise reste
+un geste humain.
+
+**Non vérifié en ligne**, comme le reste de ce tour : `typecheck`, `lint` et
+`vitest` passent, aucune recette sur de vraies données.
