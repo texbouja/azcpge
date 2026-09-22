@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
         classe: classes.nom,
         annee: inscriptions.annee,
         anneeDeCycle: inscriptions.anneeDeCycle,
-        statutCursus: inscriptions.statutCursus,
+        statutCursus: inscriptions.statutEleve,
         groupeTp: inscriptions.groupeTp
       })
       .from(personnes)

@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
           classeId: inscriptions.classeId,
           annee: inscriptions.annee,
           anneeDeCycle: inscriptions.anneeDeCycle,
-          statutCursus: inscriptions.statutCursus,
+          statutCursus: inscriptions.statutEleve,
           groupeTp: inscriptions.groupeTp,
           rang: sql<number>`row_number() over (partition by ${inscriptions.personneId} order by ${inscriptions.annee} desc)`.as('rang')
         })
@@ -324,7 +324,7 @@ export async function POST(request: NextRequest) {
           anneeDeCycle: classe.anneeDeCycle,
           // `1/2` ne s'écrit jamais : il se relit de l'année de cycle de la
           // classe (lib/sis/cursus.ts).
-          statutCursus: statutAStocker(classe.anneeDeCycle, statutCursus),
+          statutEleve: statutAStocker(classe.anneeDeCycle, statutCursus),
           groupeTp
         });
       }

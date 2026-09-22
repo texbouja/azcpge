@@ -1,60 +1,81 @@
 /**
- * **Le statut de cursus — où en est un élève dans sa prépa.**
+ * **Le statut d'un élève — où il en est dans sa prépa.**
  *
  * `1/2` en première année ; en deuxième, `3/2` la première fois, `5/2` la
  * deuxième, `7/2` la troisième.
  *
- * **`1/2` ne se stocke pas, il se déduit de la classe.** Les classes portent
- * leur année de cycle, et **on ne double pas la première année en CPGE** : on
- * passe, ou l'on s'en va. Un élève de première année est donc `1/2` par
- * construction, sans ambiguïté possible. L'enregistrer en plus, ce serait se
- * donner une seconde vérité — qui divergerait de la classe le jour d'une
- * réaffectation, et qu'il faudrait alors arbitrer.
+ * **Il se stocke, il ne se déduit plus** (Sadik, 23 sept. 2026). Le champ
+ * porte une **valeur par défaut éditable** : `1/2` en première année — où
+ * aucune autre n'est possible, puisqu'on ne la double pas —, `3/2` en
+ * deuxième, que la scolarité corrige pour un `5/2` ou un `7/2`.
  *
- * À ne pas confondre avec le **rang**, qui est celui du concours d'accès au
- * centre et appartient à la personne : deux champs, deux sens, deux durées de
- * vie.
+ * > **Ce que cela renverse, et pourquoi.** Le 19 sept., la déduction avait
+ * > été écartée : un élève peut intégrer le centre directement en `3/2`,
+ * > `5/2` ou `7/2`, et « afficher une présomption comme un fait la rend
+ * > indiscernable d'une saisie ». L'objection valait contre un affichage
+ * > calculé, qu'aucun geste ne pouvait corriger. Elle ne vaut plus contre une
+ * > valeur écrite dans un champ éditable, que la fiche d'un inscrit montre et
+ * > redresse — et qui peut rester vide quand on entre en cours de parcours.
+ *
+ * À ne pas confondre avec le **rang**, celui du concours d'accès, qui
+ * appartient à la personne : deux champs, deux sens, deux durées de vie.
  */
 
-/** Les seuls statuts qui se saisissent — ceux de la deuxième année. */
-export const STATUTS_CURSUS = ['3/2', '5/2', '7/2'] as const;
+/** Les statuts qui se saisissent — les quatre, `1/2` compris depuis le 23 sept. */
+export const STATUTS = ['1/2', '3/2', '5/2', '7/2'] as const;
 
-export type StatutCursus = (typeof STATUTS_CURSUS)[number];
+export type Statut = (typeof STATUTS)[number];
 
-/** La première année n'a qu'un statut, et il ne se choisit pas. */
-export const PREMIERE_ANNEE = '1/2';
+/** La valeur que prend une inscription neuve, selon l'année de cycle. */
+export function statutParDefaut(anneeDeCycle: number | null | undefined): Statut | null {
+  if (anneeDeCycle === 1) return '1/2';
+  if (anneeDeCycle === 2) return '3/2';
+
+  return null;
+}
 
 /**
- * Ce qu'on affiche pour une inscription.
+ * Ce qu'on affiche pour une inscription — la valeur stockée, et rien d'autre.
  *
- * Sans classe, rien à dire : un candidat n'a pas de cursus, il en attend un.
- *
- * **Une deuxième année sans mention ne se devine pas.** On a d'abord présumé
- * `3/2` — le cas le plus fréquent — et c'était une erreur : **un élève peut
- * intégrer le centre directement en `3/2`, `5/2` ou `7/2`** (Sadik, 19 sept.).
- * Le parcours qui permettrait de déduire n'existe pas dans le métier, et
- * afficher une présomption comme un fait la rend indiscernable d'une saisie.
- * Tant que personne ne l'a dit, on ne dit rien.
+ * Sans classe, rien à dire : un candidat n'a pas de statut, il en attend un.
+ * Un champ vide reste vide : c'est une inscription en cours de parcours que
+ * personne n'a encore renseignée, et l'écran l'ignore en silence.
  */
-export function statutAffiche(anneeDeCycle: number | null | undefined, stocke: string | null | undefined): string | null {
+export function statutAffiche(
+  anneeDeCycle: number | null | undefined,
+  stocke: string | null | undefined
+): string | null {
   if (!anneeDeCycle) return null;
-  if (anneeDeCycle === 1) return PREMIERE_ANNEE;
 
   return stocke ?? null;
 }
 
 /**
- * Ce qu'on écrit en base. La première année ne stocke rien — sa valeur se
- * relit de la classe, et deux sources pour une même vérité finissent par se
- * contredire.
+ * **Le statut se saisit dès qu'il y a une inscription**, première année
+ * comprise depuis le 23 sept. 2026.
+ *
+ * Il n'y avait rien à saisir en première année tant que `1/2` se déduisait de
+ * la classe. Maintenant qu'il s'écrit, il s'édite : une inscription en cours
+ * de parcours peut fort bien n'être ni `1/2` ni `3/2`.
  */
-export function statutAStocker(anneeDeCycle: number | null | undefined, saisi: string | null | undefined): string | null {
-  if (anneeDeCycle !== 2) return null;
-
-  return saisi && (STATUTS_CURSUS as readonly string[]).includes(saisi) ? saisi : null;
+export function seSaisit(anneeDeCycle: number | null | undefined): boolean {
+  return !!anneeDeCycle;
 }
 
-/** Le statut se saisit-il ? Seulement en deuxième année. */
-export function seSaisit(anneeDeCycle: number | null | undefined): boolean {
-  return anneeDeCycle === 2;
+/**
+ * Ce qui s'écrit en base pour une inscription — la valeur proposée si elle
+ * appartient au vocabulaire, sinon rien.
+ *
+ * **Une valeur hors vocabulaire ne s'écrit pas** plutôt que de faire échouer
+ * le geste entier : la contrainte de la table la refuserait de toute façon,
+ * et un statut mal orthographié ne doit pas empêcher d'inscrire quelqu'un.
+ */
+export function statutAStocker(
+  anneeDeCycle: number | null | undefined,
+  propose: string | null | undefined
+): Statut | null {
+  if (!anneeDeCycle) return null;
+  if (!propose) return statutParDefaut(anneeDeCycle);
+
+  return (STATUTS as readonly string[]).includes(propose) ? (propose as Statut) : null;
 }

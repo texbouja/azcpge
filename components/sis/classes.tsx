@@ -53,10 +53,9 @@ interface ChampDeFiche {
 interface DetailEleve {
   mailSecondaire: string | null;
   champs: ChampDeFiche[];
-  statutCursus: string | null;
-  anneeDeCycle: number | null;
+  statut: string | null;
+  classe: string | null;
   groupeTp: string | null;
-  etatInvitation: string;
   entreeLe: string | null;
 }
 
@@ -255,10 +254,8 @@ function CarteEleve({ fiche }: { fiche: FicheEleve }) {
                     {
                       titre: t("classes_section_scolarite"),
                       donnees: [
-                        { libelle: t("classes_annee_de_cycle"), valeur: fiche.detail.anneeDeCycle?.toString() ?? null },
-                        { libelle: t("classes_statut_cursus"), valeur: fiche.detail.statutCursus },
+                        { libelle: t("champ_classe"), valeur: fiche.detail.classe },
                         { libelle: t("classes_groupe_tp"), valeur: fiche.detail.groupeTp },
-                        { libelle: t("classes_compte"), valeur: t(`invitation_${fiche.detail.etatInvitation}`) },
                       ],
                     },
                     {
@@ -268,6 +265,8 @@ function CarteEleve({ fiche }: { fiche: FicheEleve }) {
                   ]
                 : []
             }
+            usage="joindre"
+            statut={fiche.detail?.statut ?? null}
             suivi={{ matieres: fiche.matieres, absences: fiche.absences }}
           />
         </div>

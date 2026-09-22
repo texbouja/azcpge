@@ -7,7 +7,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
 import { adresseProposee, domaineDe } from "@/lib/sis/adresse";
-import { PREMIERE_ANNEE, STATUTS_CURSUS, seSaisit } from "@/lib/sis/cursus";
+import { STATUTS, seSaisit } from "@/lib/sis/cursus";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
@@ -391,26 +391,20 @@ export function FormulairePersonne({
 
           {suitUneScolarite(statut) && classeId && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* **Le statut de cursus ne se saisit qu'en deuxième année.** La
-                  première n'en a qu'un, `1/2`, qui se lit de la classe — on ne
-                  double pas la première année en prépa.
-
-                  En deuxième, il **doit** se saisir et ne se devine pas : un
-                  élève peut intégrer le centre directement en 3/2, 5/2 ou 7/2,
-                  et le parcours qui permettrait de déduire n'existe pas. */}
-              {seSaisit(classeChoisie?.anneeDeCycle) ? (
+              {/* **Le statut se saisit dès qu'il y a une inscription** (23 sept.
+                  2026). Il porte une valeur par défaut — `1/2` en première
+                  année, `3/2` en deuxième — que l'on corrige ici : un élève
+                  peut intégrer le centre directement en 3/2, 5/2 ou 7/2, et
+                  c'est ce champ, non une déduction, qui le dit. */}
+              {seSaisit(classeChoisie?.anneeDeCycle) && (
                 <label className="block space-y-1">
-                  <span className="text-xs text-muted-foreground">{t("champ_statut_cursus")}</span>
+                  <span className="text-xs text-muted-foreground">{t("champ_statut_eleve")}</span>
                   <select value={statutCursus} onChange={(e) => setStatutCursus(e.target.value)} className={champ("statutCursus")}>
                     <option value="">{t("champ_statut_cursus_aucun")}</option>
-                    {STATUTS_CURSUS.map((v) => <option key={v} value={v}>{v}</option>)}
+                    {STATUTS.map((v) => <option key={v} value={v}>{v}</option>)}
                   </select>
-                  <span className="block text-xs text-muted-foreground">{t("champ_statut_cursus_aide")}</span>
+                  <span className="block text-xs text-muted-foreground">{t("champ_statut_eleve_aide")}</span>
                 </label>
-              ) : (
-                <p className="text-xs text-muted-foreground self-end pb-2">
-                  {t("statut_cursus_premiere", { statut: PREMIERE_ANNEE })}
-                </p>
               )}
               <label className="block space-y-1">
                 <span className="text-xs text-muted-foreground">{t("champ_groupe")}</span>

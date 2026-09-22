@@ -35,6 +35,7 @@ import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { nomAffiche } from '@/lib/sis/noms';
 import { definitions, pourNature } from '@/lib/sis/attributs';
+import { statutAffiche } from '@/lib/sis/cursus';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -70,12 +71,11 @@ export interface DetailEleve {
   mailSecondaire: string | null;
   /** Tous les champs déclarés pour cette nature, renseignés ou non. */
   champs: ChampDeFiche[];
-  /** Où il en est de son cursus : `3/2`, `5/2`… Vide en première année. */
-  statutCursus: string | null;
-  anneeDeCycle: number | null;
+  /** Son statut : `1/2`, `3/2`, `5/2`, `7/2`. Vide si personne ne l'a renseigné. */
+  statut: string | null;
+  /** Sa classe, telle que le centre la nomme. */
+  classe: string | null;
   groupeTp: string | null;
-  /** `jamaisInvitee` | `invitee` | … — le compte existe-t-il, et depuis quand. */
-  etatInvitation: string;
   entreeLe: string | null;
 }
 
@@ -140,7 +140,7 @@ export async function chargerLesFichesDeClasse(
       statut: personnes.statut,
       etatInvitation: personnes.etatInvitation,
       entreeLe: personnes.entreeLe,
-      statutCursus: inscriptions.statutCursus,
+      statutEleve: inscriptions.statutEleve,
       anneeDeCycle: inscriptions.anneeDeCycle,
       groupeTp: inscriptions.groupeTp
     })
@@ -232,10 +232,9 @@ export async function chargerLesFichesDeClasse(
         ? {
             mailSecondaire: e.mailSecondaire,
             champs: champsParPersonne.get(e.personneId) ?? [],
-            statutCursus: e.statutCursus,
-            anneeDeCycle: e.anneeDeCycle,
+            statut: statutAffiche(e.anneeDeCycle, e.statutEleve),
+            classe: classe.nom,
             groupeTp: e.groupeTp,
-            etatInvitation: e.etatInvitation,
             entreeLe: e.entreeLe ? e.entreeLe.toISOString().slice(0, 10) : null
           }
         : null,

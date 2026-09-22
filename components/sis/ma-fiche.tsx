@@ -122,23 +122,30 @@ export function MaFiche() {
    * la carte d'un élève dans *Classes* (chantier 0.12). Les champs vides ne
    * s'y montrent pas : la fiche n'a pas à énumérer ce qu'on ignore de nous.
    */
-  const identite: DonneeDeFiche[] = [
-    // « Prénom NOM », la convention du centre — la même qu'en base.
-    { libelle: t("champ_nom"), valeur: `${p.prenom} ${p.nom}` },
-    // **Le titre l'emporte sur le mot de vocabulaire** : un superStaff lit
-    // « Direction pédagogique », pas « Administration ».
-    { libelle: t("champ_statut"), valeur: p.titre ?? t(`statut_${p.statut}`) },
-    { libelle: t("colonne_invitation"), valeur: t(`invitation_${p.etatInvitation}`) },
-  ];
+  /**
+   * **Le statut est le sous-titre du nom**, plus une ligne de tableau : pour
+   * un élève son `1/2` ou `3/2`, pour les autres leur titre — un superStaff
+   * lit « Direction pédagogique », pas le mot de vocabulaire qui le range
+   * avec ceux dont ce n'est pas la fonction.
+   */
+  // `p.statut` dit la **nature** (élève, enseignant) ; `p.statutCursus` dit le
+  // statut de l'élève (`1/2`, `3/2`). Les confondre affichait « eleve » en
+  // sous-titre d'un élève.
+  const statut = scolaire ? p.statutCursus : (p.titre ?? t(`statut_${p.statut}`));
 
-  // Une classe n'a pas de sens pour qui enseigne ou administre.
-  const scolarite: DonneeDeFiche[] = scolaire
-    ? [
-        { libelle: t("champ_classe"), valeur: p.classe },
-        { libelle: t("champ_statut_cursus"), valeur: p.statutCursus },
-        { libelle: t("champ_groupe"), valeur: p.groupeTp },
-      ]
-    : [];
+  /**
+   * **« Classe » remplace l'année de cycle** (23 sept. 2026) : un élève y lit
+   * la sienne, un enseignant celles où il intervient, et le reste du centre
+   * n'en a pas — le bloc disparaît alors de lui-même.
+   */
+  const classes = scolaire
+    ? p.classe
+    : [...new Set(fiche.affectations.map((a) => a.classe))].join(", ") || null;
+
+  const scolarite: DonneeDeFiche[] = [
+    { libelle: t("champ_classe"), valeur: classes },
+    ...(scolaire ? [{ libelle: t("champ_groupe"), valeur: p.groupeTp }] : []),
+  ];
 
   /** Ce qu'un enseignant vient chercher : ce qu'il enseigne, et où. */
   const enseignement: DonneeDeFiche[] = [
@@ -160,7 +167,6 @@ export function MaFiche() {
       <Fiche
         contact={{ email: p.email, telephone, mailSecondaire: p.mailSecondaire }}
         blocs={[
-          { titre: t("ecran_fiche"), donnees: identite },
           { titre: t("classes_section_scolarite"), donnees: scolarite },
           { titre: t("champ_affectations"), donnees: enseignement },
           {
@@ -171,6 +177,8 @@ export function MaFiche() {
           },
         ]}
         suivi={fiche.suivi}
+        usage="relire"
+        statut={statut}
       />
 
       <p className="text-xs text-muted-foreground">{t("fiche_securite_ailleurs")}</p>

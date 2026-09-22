@@ -62,15 +62,30 @@ export interface ContactDeFiche {
   mailSecondaire?: string | null;
 }
 
+/**
+ * **Joindre quelqu'un, ou se relire.**
+ *
+ * Dans *Classes*, la scolarité regarde **un autre** : son adresse personnelle
+ * ouvre un message, son téléphone ouvre un appel. Dans *Ma fiche*, on se
+ * regarde soi — personne ne s'appelle lui-même, et les mêmes valeurs y
+ * restent du texte inerte.
+ */
+export type UsageDeFiche = "joindre" | "relire";
+
 export function Fiche({
   contact,
   blocs,
   suivi,
+  usage,
+  statut,
 }: {
   contact: ContactDeFiche;
   blocs: BlocDeFiche[];
   /** `null` pour qui ne suit pas de scolarité — un enseignant, l'administration. */
   suivi: SuiviDeFiche | null;
+  usage: UsageDeFiche;
+  /** Le statut, en sous-titre du nom — `1/2`, `3/2`, ou le titre de qui n'est pas élève. */
+  statut?: string | null;
 }) {
   const t = useTranslations("sis");
   const [copie, setCopie] = useState(false);
@@ -88,6 +103,12 @@ export function Fiche({
 
   return (
     <div className="space-y-4">
+      {/* **Le statut est le sous-titre du nom** (23 sept. 2026) : `1/2`,
+          `3/2` pour un élève, son titre pour qui n'en est pas un. Le nom
+          lui-même est rendu par l'écran qui entoure la fiche — une carte
+          pliable le porte dans son en-tête, *Ma fiche* dans son titre. */}
+      {statut && <p className="-mt-1 text-xs text-muted-foreground">{statut}</p>}
+
       {/* **Ce par quoi on joint la personne, en premier.** C'est l'action de
           la fiche ; le reste se lit. */}
       <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -101,19 +122,42 @@ export function Fiche({
           {copie ? <Check className="w-3.5 h-3.5 text-primary" /> : <Copy className="w-3.5 h-3.5 text-muted-foreground" />}
         </button>
 
-        {contact.telephone && (
-          <span className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1">
-            <Phone className="w-3.5 h-3.5 text-muted-foreground" />
-            <span className="font-medium tabular-nums">{contact.telephone}</span>
-          </span>
-        )}
+        {contact.telephone &&
+          (usage === "joindre" ? (
+            /* **Le téléphone appelle**, sur le téléphone de la scolarité. */
+            <a
+              href={`tel:${contact.telephone.replace(/\s/g, "")}`}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 hover:bg-muted"
+              title={t("fiche_appeler_aide")}
+            >
+              <Phone className="w-3.5 h-3.5 text-muted-foreground" />
+              <span className="font-medium tabular-nums">{contact.telephone}</span>
+            </a>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1">
+              <Phone className="w-3.5 h-3.5 text-muted-foreground" />
+              <span className="font-medium tabular-nums">{contact.telephone}</span>
+            </span>
+          ))}
 
-        {contact.mailSecondaire && (
-          <span className="inline-flex items-center gap-1.5 text-muted-foreground" title={t("classes_mail_secondaire_aide")}>
-            <Mail className="w-3.5 h-3.5" />
-            {contact.mailSecondaire}
-          </span>
-        )}
+        {contact.mailSecondaire &&
+          (usage === "joindre" ? (
+            /* **L'adresse personnelle ouvre un message** : c'est par elle que
+               la scolarité écrit à la famille. */
+            <a
+              href={`mailto:${contact.mailSecondaire}`}
+              className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground hover:underline"
+              title={t("fiche_ecrire_aide")}
+            >
+              <Mail className="w-3.5 h-3.5" />
+              {contact.mailSecondaire}
+            </a>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-muted-foreground" title={t("classes_mail_secondaire_aide")}>
+              <Mail className="w-3.5 h-3.5" />
+              {contact.mailSecondaire}
+            </span>
+          ))}
       </div>
 
       {/* **Un bloc dont rien n'est renseigné ne se rend pas.** Le filtre est

@@ -109,7 +109,7 @@ export const inscriptions = pgTable(
      * Ce n'est pas un rang : celui du concours d'accès appartient à la
      * personne, et vit dans les champs du centre.
      */
-    statutCursus: text('statut_cursus'),
+    statutEleve: text('statut'),
     /**
      * `G1` | `G2` — le groupe de travaux pratiques.
      *

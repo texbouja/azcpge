@@ -88,7 +88,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
         classeId: inscriptions.classeId,
         classe: classes.nom,
         annee: inscriptions.annee,
-        statutCursus: inscriptions.statutCursus,
+        statutCursus: inscriptions.statutEleve,
         groupeTp: inscriptions.groupeTp
       })
       .from(inscriptions)
@@ -346,7 +346,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
             .set({
               classeId: classe.id,
               anneeDeCycle: classe.anneeDeCycle,
-              statutCursus: statutAStocker(classe.anneeDeCycle, statutCursus),
+              statutEleve: statutAStocker(classe.anneeDeCycle, statutCursus),
               groupeTp
             })
             .where(eq(inscriptions.id, meme.id));
@@ -357,7 +357,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
             classeId: classe.id,
             annee,
             anneeDeCycle: classe.anneeDeCycle,
-            statutCursus: statutAStocker(classe.anneeDeCycle, statutCursus),
+            statutEleve: statutAStocker(classe.anneeDeCycle, statutCursus),
             groupeTp
           });
         }
