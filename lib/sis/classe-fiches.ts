@@ -9,14 +9,19 @@
  *
  * **La carte n'est pas la même pour tous** (§2 du plan). `carteEntiere`
  * distingue les deux : vrai pour qui tient le temps (scolarité, direction,
- * administration), faux pour un professeur — auquel cas `contact` est
+ * administration), faux pour un professeur — auquel cas `detail` est
  * toujours `null`, jamais une valeur qu'il faudrait cacher côté écran. Ce
  * qui ne doit pas se voir ne se sert pas.
+ *
+ * **Tout ce qu'*Inscriptions* détient sur une personne se retrouve ici** —
+ * y compris les champs que sa grille ne montre pas et qui ne s'éditent que
+ * dans la fiche d'un inscrit. La liste se lit dans `attributs_definitions`,
+ * par la portée du champ : c'est la seule façon qu'un champ déclaré demain
+ * n'attende pas un déploiement pour apparaître.
  */
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import {
-  attributsDefinitions,
   attributsValeurs,
   classes,
   inscriptions,
@@ -33,14 +38,49 @@ import { etatDeLAbsence } from '@/lib/sis/absences';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { nomAffiche } from '@/lib/sis/noms';
+import { definitions, pourNature } from '@/lib/sis/attributs';
 
 type Base = ReturnType<typeof baseSis>;
 
-/** Ce que l'identité et les attributs déjà déclarés portent — jamais rendu à un professeur. */
-export interface ContactEleve {
-  telephone: string | null;
-  professionPere: string | null;
-  professionMere: string | null;
+/**
+ * **Un champ du centre, tel qu'il est déclaré** — et sa valeur, si elle existe.
+ *
+ * La liste n'est pas écrite ici : elle vient de `attributs_definitions`, par
+ * la portée du champ (`pourNature`), exactement comme le formulaire
+ * d'édition d'un inscrit la construit. Un centre qui déclare un champ de plus
+ * le voit apparaître sur la fiche sans qu'on redéploie — et surtout, aucun
+ * champ déjà éditable ne peut rester invisible ici, ce qui était le défaut de
+ * la première version : trois champs choisis à la main sur les sept posés.
+ *
+ * **Les champs vides sont rendus quand même**, avec `valeur: null` : la fiche
+ * sert autant à voir ce qui manque qu'à lire ce qui est là.
+ */
+export interface ChampDeFiche {
+  id: string;
+  libelle: string;
+  /** `texte` | `nombre` | `date` — l'écran s'en sert pour présenter, pas pour valider. */
+  type: string;
+  valeur: string | null;
+}
+
+/**
+ * **Ce qui n'est pas rendu à un professeur** (§2 du plan 0.11) : les champs
+ * du centre — téléphone, adresse, professions des parents, moyenne du bac —
+ * et le second courriel. Ce qu'un professeur garde : l'identité, l'adresse du
+ * centre, et le suivi.
+ */
+export interface DetailEleve {
+  /** Le courriel personnel, canal d'invitation — distinct de l'adresse du centre. */
+  mailSecondaire: string | null;
+  /** Tous les champs déclarés pour cette nature, renseignés ou non. */
+  champs: ChampDeFiche[];
+  /** Où il en est de son cursus : `3/2`, `5/2`… Vide en première année. */
+  statutCursus: string | null;
+  anneeDeCycle: number | null;
+  groupeTp: string | null;
+  /** `jamaisInvitee` | `invitee` | … — le compte existe-t-il, et depuis quand. */
+  etatInvitation: string;
+  entreeLe: string | null;
 }
 
 export interface DevoirDeFiche {
@@ -64,7 +104,7 @@ export interface FicheEleve {
   eleve: string;
   email: string;
   /** `null` sur une carte restreinte (professeur) — jamais une valeur tue côté écran. */
-  contact: ContactEleve | null;
+  detail: DetailEleve | null;
   matieres: MatiereDeFiche[];
   absences: { justifiees: number; nonJustifiees: number };
 }
@@ -72,8 +112,6 @@ export interface FicheEleve {
 export type ChargementDesFiches =
   | { ok: true; classe: { id: string; nom: string }; carteEntiere: boolean; fiches: FicheEleve[] }
   | { ok: false };
-
-const ATTRIBUTS_DE_CONTACT = ['telephone', 'profession_pere', 'profession_mere'] as const;
 
 export async function chargerLesFichesDeClasse(
   base: Base,
@@ -101,7 +139,14 @@ export async function chargerLesFichesDeClasse(
       personneId: personnes.id,
       nom: personnes.nom,
       prenom: personnes.prenom,
-      email: personnes.email
+      email: personnes.email,
+      mailSecondaire: personnes.mailSecondaire,
+      statut: personnes.statut,
+      etatInvitation: personnes.etatInvitation,
+      entreeLe: personnes.entreeLe,
+      statutCursus: inscriptions.statutCursus,
+      anneeDeCycle: inscriptions.anneeDeCycle,
+      groupeTp: inscriptions.groupeTp
     })
     .from(inscriptions)
     .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
@@ -147,40 +192,52 @@ export async function chargerLesFichesDeClasse(
   }
 
   /**
-   * **Le contact ne se lit que pour qui tient le temps** (§2 du plan). Une
-   * requête en moins pour un professeur, et surtout rien à filtrer après
+   * **Le détail ne se lit que pour qui tient le temps** (§2 du plan). Deux
+   * requêtes en moins pour un professeur, et surtout rien à filtrer après
    * coup : ce qui ne doit pas se voir ne se sert pas.
+   *
+   * **Les champs viennent de leur déclaration, jamais d'une liste écrite
+   * ici.** `pourNature` est la même règle que le formulaire d'édition d'un
+   * inscrit : ce qu'on peut y poser se lit donc forcément ici. La première
+   * version en choisissait trois sur les sept posés — un champ éditable
+   * restait invisible, ce qui est exactement ce que la fiche doit empêcher.
    */
-  const contactsParPersonne = new Map<string, ContactEleve>();
+  const champsParPersonne = new Map<string, ChampDeFiche[]>();
 
   if (portee.toutes) {
-    const lignes = await base
-      .select({
-        personneId: attributsValeurs.personneId,
-        nom: attributsDefinitions.nom,
-        valeur: attributsValeurs.valeur
-      })
-      .from(attributsValeurs)
-      .innerJoin(attributsDefinitions, eq(attributsDefinitions.id, attributsValeurs.definitionId))
-      .where(
-        and(
-          inArray(attributsValeurs.personneId, idsDesEleves),
-          inArray(attributsDefinitions.nom, [...ATTRIBUTS_DE_CONTACT])
-        )
+    const declarations = pourNature(await definitions(), 'eleve');
+
+    const valeurs = declarations.length
+      ? await base
+          .select({
+            personneId: attributsValeurs.personneId,
+            definitionId: attributsValeurs.definitionId,
+            valeur: attributsValeurs.valeur
+          })
+          .from(attributsValeurs)
+          .where(
+            and(
+              inArray(attributsValeurs.personneId, idsDesEleves),
+              inArray(
+                attributsValeurs.definitionId,
+                declarations.map((d) => d.id)
+              )
+            )
+          )
+      : [];
+
+    const parCle = new Map(valeurs.map((v) => [`${v.personneId}\u0000${v.definitionId}`, v.valeur]));
+
+    for (const id of idsDesEleves) {
+      champsParPersonne.set(
+        id,
+        declarations.map((d) => ({
+          id: d.id,
+          libelle: d.libelle,
+          type: d.type,
+          valeur: parCle.get(`${id}\u0000${d.id}`) ?? null
+        }))
       );
-
-    for (const l of lignes) {
-      const contact = contactsParPersonne.get(l.personneId) ?? {
-        telephone: null,
-        professionPere: null,
-        professionMere: null
-      };
-
-      if (l.nom === 'telephone') contact.telephone = l.valeur;
-      else if (l.nom === 'profession_pere') contact.professionPere = l.valeur;
-      else if (l.nom === 'profession_mere') contact.professionMere = l.valeur;
-
-      contactsParPersonne.set(l.personneId, contact);
     }
   }
 
@@ -206,7 +263,17 @@ export async function chargerLesFichesDeClasse(
       personneId: e.personneId,
       eleve: nomAffiche(e.prenom, e.nom),
       email: e.email,
-      contact: contactsParPersonne.get(e.personneId) ?? (portee.toutes ? { telephone: null, professionPere: null, professionMere: null } : null),
+      detail: portee.toutes
+        ? {
+            mailSecondaire: e.mailSecondaire,
+            champs: champsParPersonne.get(e.personneId) ?? [],
+            statutCursus: e.statutCursus,
+            anneeDeCycle: e.anneeDeCycle,
+            groupeTp: e.groupeTp,
+            etatInvitation: e.etatInvitation,
+            entreeLe: e.entreeLe ? e.entreeLe.toISOString().slice(0, 10) : null
+          }
+        : null,
       matieres,
       absences: comptesAbsences.get(e.personneId) ?? { justifiees: 0, nonJustifiees: 0 }
     };

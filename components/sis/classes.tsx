@@ -43,17 +43,28 @@ interface MatiereDeFiche {
   moyenne: number | null;
 }
 
-interface ContactEleve {
-  telephone: string | null;
-  professionPere: string | null;
-  professionMere: string | null;
+interface ChampDeFiche {
+  id: string;
+  libelle: string;
+  type: string;
+  valeur: string | null;
+}
+
+interface DetailEleve {
+  mailSecondaire: string | null;
+  champs: ChampDeFiche[];
+  statutCursus: string | null;
+  anneeDeCycle: number | null;
+  groupeTp: string | null;
+  etatInvitation: string;
+  entreeLe: string | null;
 }
 
 interface FicheEleve {
   personneId: string;
   eleve: string;
   email: string;
-  contact: ContactEleve | null;
+  detail: DetailEleve | null;
   matieres: MatiereDeFiche[];
   absences: { justifiees: number; nonJustifiees: number };
 }
@@ -167,14 +178,20 @@ export function Classes({ classeId }: { classeId: string | null }) {
             {etat.fiches.length === 0 ? t("classes_vide") : t("filtre_sans_reponse")}
           </p>
         ) : (
-          filtrees.map((f) => <CarteEleve key={f.personneId} fiche={f} carteEntiere={etat.carteEntiere} />)
+          filtrees.map((f) => <CarteEleve key={f.personneId} fiche={f} />)
         )}
       </div>
     </div>
   );
 }
 
-function CarteEleve({ fiche, carteEntiere }: { fiche: FicheEleve; carteEntiere: boolean }) {
+/**
+ * **Une carte d'élève.** Ce qu'elle montre ne dépend pas d'un drapeau qu'on
+ * lui passe : `detail` vaut `null` quand le serveur a décidé de ne pas le
+ * servir (un professeur). Une seule source décide, et l'écran ne peut pas la
+ * contredire.
+ */
+function CarteEleve({ fiche }: { fiche: FicheEleve }) {
   const t = useTranslations("sis");
   const [ouverte, setOuverte] = useState(false);
   const [copie, setCopie] = useState(false);
@@ -189,6 +206,17 @@ function CarteEleve({ fiche, carteEntiere }: { fiche: FicheEleve; carteEntiere: 
       toast.error(t("erreur_indisponible"));
     }
   };
+
+  /**
+   * **Le téléphone sort de la grille** pour rejoindre la ligne de contact :
+   * c'est une façon de joindre quelqu'un, pas une donnée d'état civil. Il
+   * reste déclaré comme les autres, il se présente seulement ailleurs.
+   */
+  const champs = fiche.detail?.champs ?? [];
+  const telephone = champs.find((c) => c.id === "telephone")?.valeur ?? null;
+  const autres = champs.filter((c) => c.id !== "telephone");
+  const renseignes = autres.filter((c) => c.valeur !== null && c.valeur !== "");
+  const vides = autres.filter((c) => c.valeur === null || c.valeur === "");
 
   const moyenne = apercu(fiche.matieres);
   const matiereSansNote = fiche.matieres.some((m) => m.moyenne === null);
@@ -229,63 +257,86 @@ function CarteEleve({ fiche, carteEntiere }: { fiche: FicheEleve; carteEntiere: 
 
       {ouverte && (
         <div className="space-y-4 border-t border-border px-3 py-3">
-          <div className="flex flex-wrap items-center gap-3 text-xs">
+          {/* **Ce par quoi on joint l'élève, en premier.** C'est l'action de
+              cette carte ; le reste se lit. */}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             <button
               onClick={copierEmail}
               className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 hover:bg-muted"
               title={t("classes_copier_email_aide")}
             >
-              <Mail className="w-3.5 h-3.5" />
-              {fiche.email}
+              <Mail className="w-3.5 h-3.5 text-muted-foreground" />
+              <span className="font-medium">{fiche.email}</span>
               {copie ? <Check className="w-3.5 h-3.5 text-primary" /> : <Copy className="w-3.5 h-3.5 text-muted-foreground" />}
             </button>
 
-            {carteEntiere && fiche.contact?.telephone && (
-              <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                <Phone className="w-3.5 h-3.5" />
-                {fiche.contact.telephone}
+            {telephone && (
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1">
+                <Phone className="w-3.5 h-3.5 text-muted-foreground" />
+                <span className="font-medium tabular-nums">{telephone}</span>
+              </span>
+            )}
+
+            {fiche.detail?.mailSecondaire && (
+              <span className="inline-flex items-center gap-1.5 text-muted-foreground" title={t("classes_mail_secondaire_aide")}>
+                <Mail className="w-3.5 h-3.5" />
+                {fiche.detail.mailSecondaire}
               </span>
             )}
           </div>
 
-          {carteEntiere && fiche.contact && (fiche.contact.professionPere || fiche.contact.professionMere) && (
-            <div className="space-y-0.5">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                {t("classes_section_parents")}
-              </p>
-              <p className="text-xs">
-                {fiche.contact.professionPere && (
-                  <span>{t("classes_profession_pere", { profession: fiche.contact.professionPere })}</span>
-                )}
-                {fiche.contact.professionPere && fiche.contact.professionMere && " · "}
-                {fiche.contact.professionMere && (
-                  <span>{t("classes_profession_mere", { profession: fiche.contact.professionMere })}</span>
-                )}
-              </p>
-            </div>
+          {/* La scolarité : ce qui situe l'élève dans le centre. */}
+          {fiche.detail && (
+            <Bloc titre={t("classes_section_scolarite")}>
+              <Donnees
+                valeurs={[
+                  { libelle: t("classes_annee_de_cycle"), valeur: fiche.detail.anneeDeCycle?.toString() ?? null },
+                  { libelle: t("classes_statut_cursus"), valeur: fiche.detail.statutCursus },
+                  { libelle: t("classes_groupe_tp"), valeur: fiche.detail.groupeTp },
+                  { libelle: t("classes_compte"), valeur: t(`invitation_${fiche.detail.etatInvitation}`) },
+                ]}
+              />
+            </Bloc>
           )}
 
-          <div className="space-y-1.5">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-              {t("classes_section_notes")}
-            </p>
+          {/* **Les champs du centre, tous.** Ceux qui sont renseignés se
+              lisent ; ceux qui manquent se disent en une ligne plutôt qu'en
+              une colonne de tirets — la fiche sert aussi à voir ce qui
+              reste à saisir. */}
+          {fiche.detail && renseignes.length > 0 && (
+            <Bloc titre={t("classes_section_champs")}>
+              <Donnees valeurs={renseignes.map((c) => ({ libelle: c.libelle, valeur: c.valeur, type: c.type }))} />
+            </Bloc>
+          )}
 
+          {fiche.detail && vides.length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {t("classes_a_completer", { champs: vides.map((c) => c.libelle).join(", ") })}
+            </p>
+          )}
+
+          <Bloc titre={t("classes_section_notes")}>
             {fiche.matieres.length === 0 ? (
               <p className="text-xs text-muted-foreground">{t("classes_aucune_note")}</p>
             ) : (
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 {fiche.matieres.map((m) => (
-                  <div key={m.matiereId} className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className="w-28 flex-none truncate text-xs font-medium">{m.matiere}</span>
+                  <div
+                    key={m.matiereId}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1.5 odd:bg-muted/40"
+                  >
+                    <span className="w-full sm:w-32 flex-none truncate text-xs font-medium">{m.matiere}</span>
 
-                    <div className="flex flex-1 flex-wrap gap-1">
+                    <div className="flex flex-1 flex-wrap items-center gap-1">
                       {m.devoirs.map((d) => (
                         <span
                           key={d.id}
                           title={`${d.libelle} — ${d.jour}`}
                           className={cn(
-                            "rounded px-1.5 py-0.5 text-[11px] tabular-nums",
-                            d.note === null ? "bg-muted text-muted-foreground" : "bg-muted"
+                            "rounded border px-1.5 py-0.5 text-[11px] tabular-nums",
+                            d.note === null
+                              ? "border-dashed border-border text-muted-foreground"
+                              : "border-border bg-background"
                           )}
                         >
                           {d.note ?? "—"}
@@ -293,26 +344,83 @@ function CarteEleve({ fiche, carteEntiere }: { fiche: FicheEleve; carteEntiere: 
                       ))}
                     </div>
 
-                    <span className="flex-none text-xs font-medium tabular-nums" title={t("classes_moyenne_matiere_aide")}>
+                    {/* La moyenne ferme la ligne : c'est ce qu'on y cherche. */}
+                    <span
+                      className={cn(
+                        "flex-none rounded px-2 py-0.5 text-sm font-semibold tabular-nums",
+                        m.moyenne === null ? "text-muted-foreground" : "bg-primary/10 text-primary"
+                      )}
+                      title={t("classes_moyenne_matiere_aide")}
+                    >
                       {m.moyenne ?? "—"}
                     </span>
                   </div>
                 ))}
               </div>
             )}
-          </div>
+          </Bloc>
 
-          <div className="flex items-center gap-4 text-xs">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-              {t("classes_section_absences")}
-            </p>
-            <span>{t("classes_absences_justifiees", { n: fiche.absences.justifiees })}</span>
-            <span className={cn(fiche.absences.nonJustifiees > 0 && "font-medium text-destructive")}>
-              {t("classes_absences_non_justifiees", { n: fiche.absences.nonJustifiees })}
-            </span>
-          </div>
+          <Bloc titre={t("classes_section_absences")}>
+            <div className="flex flex-wrap items-baseline gap-4 text-xs">
+              <span className="tabular-nums">
+                {t("classes_absences_justifiees", { n: fiche.absences.justifiees })}
+              </span>
+              <span
+                className={cn(
+                  "tabular-nums",
+                  fiche.absences.nonJustifiees > 0 && "font-semibold text-destructive"
+                )}
+              >
+                {t("classes_absences_non_justifiees", { n: fiche.absences.nonJustifiees })}
+              </span>
+            </div>
+          </Bloc>
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * **Un bloc de la carte** — un intitulé en cartouche, puis son contenu.
+ *
+ * Le cartouche reprend la façon du bulletin : petites capitales, discrètes,
+ * au-dessus de ce qu'elles nomment. C'est ce qui donne à la carte une
+ * hiérarchie sans une ligne de prose (clause de forme, plan 0.11).
+ */
+function Bloc({ titre, children }: { titre: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{titre}</p>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * **Une grille d'intitulés et de valeurs**, deux colonnes sur écran large,
+ * une seule sur téléphone — un élève regarde la sienne sur son téléphone,
+ * et la scolarité la lit sur un poste.
+ */
+function Donnees({
+  valeurs,
+}: {
+  valeurs: Array<{ libelle: string; valeur: string | null; type?: string }>;
+}) {
+  const montrees = valeurs.filter((v) => v.valeur !== null && v.valeur !== "");
+
+  if (montrees.length === 0) return null;
+
+  return (
+    <dl className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
+      {montrees.map((v) => (
+        <div key={v.libelle} className="flex items-baseline justify-between gap-3 border-b border-border/60 pb-1">
+          <dt className="text-xs text-muted-foreground">{v.libelle}</dt>
+          <dd className={cn("text-xs font-medium text-end", v.type === "nombre" && "tabular-nums")}>
+            {v.valeur}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
