@@ -28,6 +28,15 @@ avant `0.2` dans un `ls`.
 deux autres, ou une suite directe qu'on n'avait pas prévue. Il remplace le
 suffixe `bis`.
 
+**Une dizaine par genre de chantier**, à partir de `0.11`. Les chantiers
+`0.01` à `0.09` restent la suite ordinaire — un module, une correction — dans
+l'ordre où ils ont eu lieu. `0.10` a ouvert l'infrastructure (CI/CD). `0.11`
+ouvre les **refactorisations couplées** : un changement de structure qui
+traverse plusieurs modules à la fois, distinct d'un chantier qui ajoute ou
+corrige une fonction. Une dizaine par genre laisse la place d'y ranger une
+suite sans déborder sur la suivante ; le mineur y reste séquentiel, dans
+l'ordre où ces chantiers-là ont eu lieu (`0.11`, `0.12`, …).
+
 **Un numéro ne se redistribue jamais.** Décaler des voisins rendrait faux d'un
 coup tous les renvois croisés.
 
