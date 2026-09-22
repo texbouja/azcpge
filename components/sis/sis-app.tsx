@@ -15,6 +15,7 @@ import { useEmailStore } from "@/stores/email-store";
 import { SisSidebar } from "@/components/sis/sis-sidebar";
 import { ECRANS, THEMES, ecranDeClasse, type EcranSis, type ClasseSis } from "@/components/sis/nomenclature";
 import { Grille } from "@/components/sis/grille";
+import { Classes } from "@/components/sis/classes";
 import { EmploiDuTemps } from "@/components/sis/emploi-du-temps";
 import { Agenda } from "@/components/sis/agenda";
 import { Absences } from "@/components/sis/absences";
@@ -319,7 +320,7 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               ce qui n'existe pas vaut moins qu'une barre sobre. */}
           {!inlineApp && (
             <MobileHeader
-              title={actif.id === "inscriptions" ? titreDeLaPortee : t(`ecran_${actif.id}`)}
+              title={actif.id === "inscriptions" || actif.id === "classes" ? titreDeLaPortee : t(`ecran_${actif.id}`)}
               sidebarId={idDuPanneau}
             />
           )}
@@ -332,6 +333,8 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
                 statutImplicite={portee === "enseignants" ? "enseignant" : undefined}
                 classeImplicite={classeRegardee?.id ?? null}
               />
+            ) : actif.id === "classes" ? (
+              <Classes classeId={classeRegardee?.id ?? null} />
             ) : actif.id === "edt" ? (
               // Sans portée, « mes séances » ; avec, celles d'une classe.
               <EmploiDuTemps

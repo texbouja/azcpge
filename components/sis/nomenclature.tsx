@@ -312,9 +312,14 @@ export interface ClasseSis {
 
 export function ecranDeClasse(classe: ClasseSis): EcranSis {
   return {
-    id: "inscriptions",
-    href: `/sis/inscriptions/${classe.id}`,
+    id: "classes",
+    // **Même droit qu'Inscriptions, un écran différent** (chantier 0.11) :
+    // ce n'est pas une nouvelle porte à ouvrir dans le RBAC, seulement une
+    // présentation neuve — une carte par élève plutôt qu'une ligne — de ce
+    // que ce droit ouvre déjà.
+    droit: "inscriptions",
+    href: `/sis/classes/${classe.id}`,
     icone: Users,
-    vide: "grille_vide",
+    vide: "classes_vide",
   };
 }
