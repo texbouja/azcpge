@@ -632,6 +632,27 @@ export const conseilsValidations = pgTable(
 );
 
 /**
+ * **Ce que le conseil a gelé — un devoir, une note, un coefficient.**
+ *
+ * **Pas une moyenne.** Une moyenne se recalcule au moment de son import dans
+ * le bulletin (règle 3) ; ce qui se gèle, c'est l'entrée la plus fine, le
+ * tuple qui **sert** à la calculer — la note déjà harmonisée d'un devoir, et
+ * le coefficient qu'il portait à l'instant de la clôture. Une ligne par
+ * (conseil, élève, devoir) : seulement pour les devoirs qui **pèsent**
+ * réellement dans la moyenne de leur matière — un devoir sans note pour cet
+ * élève, ou de coefficient nul, ne laisse aucune ligne, comme il ne pesait
+ * déjà rien avant le gel (règle 5).
+ *
+ * **Pourquoi la note harmonisée, et non la brute** : l'harmonisation porte
+ * sur l'épreuve entière, toutes classes confondues (règle 4). Ne geler que la
+ * note brute laisserait un bulletin déjà validé dériver si une autre classe,
+ * dont le conseil n'est pas clos, voit sa copie corrigée après coup.
+ *
+ * **Le gel se dégèle** (règle 31, portée au conseil) : la mesure d'exception
+ * rouvre un conseil clos en vidant ces lignes et les validations, pour un
+ * nouveau tour.
+ */
+/**
  * **Un accès à usage unique au bulletin d'un élève** (chantier 0.04, lot 9,
  * §3 du plan).
  *
@@ -666,27 +687,6 @@ export const bulletinsJetons = pgTable(
   ]
 );
 
-/**
- * **Ce que le conseil a gelé — un devoir, une note, un coefficient.**
- *
- * **Pas une moyenne.** Une moyenne se recalcule au moment de son import dans
- * le bulletin (règle 3) ; ce qui se gèle, c'est l'entrée la plus fine, le
- * tuple qui **sert** à la calculer — la note déjà harmonisée d'un devoir, et
- * le coefficient qu'il portait à l'instant de la clôture. Une ligne par
- * (conseil, élève, devoir) : seulement pour les devoirs qui **pèsent**
- * réellement dans la moyenne de leur matière — un devoir sans note pour cet
- * élève, ou de coefficient nul, ne laisse aucune ligne, comme il ne pesait
- * déjà rien avant le gel (règle 5).
- *
- * **Pourquoi la note harmonisée, et non la brute** : l'harmonisation porte
- * sur l'épreuve entière, toutes classes confondues (règle 4). Ne geler que la
- * note brute laisserait un bulletin déjà validé dériver si une autre classe,
- * dont le conseil n'est pas clos, voit sa copie corrigée après coup.
- *
- * **Le gel se dégèle** (règle 31, portée au conseil) : la mesure d'exception
- * rouvre un conseil clos en vidant ces lignes et les validations, pour un
- * nouveau tour.
- */
 export const conseilsNotesGelees = pgTable(
   'conseils_notes_gelees',
   {
