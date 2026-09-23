@@ -153,3 +153,125 @@ Elle suppose aussi que Stalwart termine lui-même le TLS, donc qu'il **charge
 son certificat** — ce qu'il ne fait pas aujourd'hui, servant un certificat
 auto-signé sur IMAPS et SMTPS. Ce point-là ne dépend de rien d'autre et
 pourrait se faire seul.
+
+## 9. Lot 5 — l'adresse à lui (23 sept. 2026)
+
+**Le blocage est levé** : Sadik a acquis une seconde adresse IP. Ce lot
+exécute la correction que le § 8 nommait sans pouvoir la faire, et Sadik y
+ajoute une exigence : *« une conf firewall plus solide devrait peut-être être
+mise en place, en plus des protections propres à Stalwart »*.
+
+### 9.1 Ce que l'état des lieux a corrigé dans la question
+
+Trois constats relevés sur la machine avant d'écrire une ligne. Les trois
+changent le périmètre.
+
+**Seul le chemin HTTP est derrière le relais.** Les ports du courrier — 25,
+465, 587, 993 — sont déjà publiés en direct par le conteneur, et les trois
+incidents ne les ont jamais touchés : « la remise du courrier n'est pas
+touchée » (rapport du 20 sept.). Ce qui tombait, c'est `https://mail.mpstar.ma`
+— JMAP, le webmail, le SIS qui s'y authentifie, `stalwart-cli`.
+
+> **Le lot est donc beaucoup plus petit qu'il n'y paraît** : on déplace **une
+> seule surface**, le HTTPS, et on ne touche ni au courrier, ni à sa
+> réputation, ni à son enregistrement inverse.
+
+**`ufw` ne protège pas ce que Docker publie.** La chaîne `FORWARD` les
+ordonne ainsi :
+
+```
+1  DOCKER-USER
+2  DOCKER-FORWARD
+3+ ufw-before-forward, ufw-after-forward, …
+```
+
+Docker fait son `DNAT` en `PREROUTING` et accepte en `DOCKER-FORWARD`, **avant**
+que la moindre règle `ufw` ne soit consultée. Les quatre règles `ufw` qui
+portent fièrement « SMTP entrant (MX Stalwart) », « IMAPS (Stalwart) » sont
+donc **décoratives** : le trafic atteint le conteneur qu'elles soient là ou
+non. Et `DOCKER-USER`, la seule chaîne qui précède Docker, est **vide**.
+
+> Autrement dit : **aujourd'hui, rien ne filtre les ports de Stalwart sauf
+> Stalwart**. Ce n'est pas une conséquence du déplacement à venir — c'est
+> l'état actuel, et il vaut d'être su.
+
+**La machine n'a qu'une adresse.** `169.58.239.245` sur `eth0` ; la seconde
+n'est pas encore posée sur l'interface.
+
+### 9.2 La forme retenue
+
+| | reste sur l'IP actuelle | passe sur la seconde IP |
+| --- | --- | --- |
+| nginx — `az.mpstar.ma`, les autres hôtes | oui | |
+| courrier — 25, 465, 587, 993 | **oui, inchangé** | |
+| `mail.mpstar.ma` — HTTPS, JMAP, autoconfig | | **oui, servi par Stalwart lui-même** |
+
+nginx garde `IP1:443`, le conteneur publie `IP2:443`. Les deux cohabitent sans
+se gêner. `mail.mpstar.ma` change d'enregistrement `A` et cesse de passer par
+le relais.
+
+**Pourquoi ne pas tout déplacer.** Une adresse neuve n'a **aucune réputation**,
+pas d'enregistrement inverse, et un passé inconnu des listes de blocage. Y
+déplacer l'émission du courrier, c'est risquer que le centre ne soit plus
+distribué — un dommage bien pire que celui qu'on répare. Le courrier reste où
+il est ; on ne déplace que ce qui tombait.
+
+### 9.3 Ce que le déplacement expose, et ce qu'on met en face
+
+| ce qui change | le risque | la réponse |
+| --- | --- | --- |
+| Stalwart sert HTTPS en direct | toutes les sondes d'Internet l'atteignent, là où le relais en filtrait une partie | c'est **voulu** : il verra enfin la vraie adresse et bannira le bon coupable. Le filtre de sondes du relais disparaît avec lui, et c'est le but |
+| le tableau de bord `/admin` devient joignable de l'extérieur | surface d'administration exposée | il est **déjà fermé** (404) et ne s'ouvre que par le CLI, procédure dans le coffre. À vérifier après bascule |
+| TLS n'est plus terminé par nginx | Stalwart sert aujourd'hui un certificat **auto-signé** sur IMAPS/SMTPS | **prérequis bloquant** : Stalwart doit charger un vrai certificat. ACME chez lui, ou recopie du certificat existant |
+| `DOCKER-USER` vide | rien ne filtre les ports publiés | poser les règles **là**, et pas dans `ufw` qui ne les voit pas |
+| le SIS s'authentifie auprès de Stalwart | un bannissement ferme aussi le SIS | inchangé par ce lot ; c'est le sujet de l'étude sur l'autorité d'identité |
+
+### 9.4 Les étapes, dans l'ordre
+
+Chacune est réversible, et aucune ne dépend de la suivante pour tenir.
+
+1. **Poser la seconde adresse sur l'interface** et vérifier qu'elle répond de
+   l'extérieur. *(root — Sadik)*
+2. **Le certificat de `mail.mpstar.ma` dans Stalwart**, avant tout
+   déplacement : tant qu'il sert de l'auto-signé, le sortir du relais casse
+   tous les clients. C'est le prérequis qui « ne dépend de rien d'autre »
+   du § 8.
+3. **Publier le HTTPS du conteneur sur `IP2:443`** sans rien retirer :
+   Stalwart écoute alors aux deux endroits, et l'on vérifie le nouveau chemin
+   pendant que l'ancien sert encore.
+4. **Poser les règles dans `DOCKER-USER`** — la surface d'administration
+   n'a aucune raison d'être ouverte au monde, et `8080` doit rester sur la
+   boucle locale. *(root — Sadik)*
+5. **Basculer le `A` de `mail.mpstar.ma` vers IP2**, TTL abaissé la veille.
+6. **Retirer le vhost du relais** une fois le trafic confirmé ailleurs, et
+   **le filtre de sondes avec lui** — il n'a plus d'objet une fois que
+   Stalwart voit les vraies adresses (§ 4).
+7. **Éprouver ce que les trois incidents n'ont jamais permis d'éprouver** :
+   une sonde volontaire depuis une adresse connue doit faire bannir **cette
+   adresse**, et le webmail rester debout. C'est le lot 2 du § 5, qui n'avait
+   « pas pu se faire ».
+
+### 9.5 Le retour arrière
+
+À chaque étape : remettre le `A` sur IP1 et réactiver le vhost. Le relais
+reste en place jusqu'à l'étape 6, donc le chemin d'avant fonctionne tant
+qu'on ne l'a pas retiré. **Ne pas supprimer le vhost avant d'avoir éprouvé
+l'étape 7** — c'est lui, le retour arrière.
+
+### 9.6 Ce qui demande `root`, donc Sadik
+
+L'agent prépare les commandes exactes et le contenu ; il ne les exécute pas
+(`AGENTS.md`).
+
+- poser l'adresse sur `eth0` et la rendre persistante ;
+- les règles `DOCKER-USER` ;
+- le vhost nginx, puis son retrait ;
+- le certificat, selon la voie retenue à l'étape 2.
+
+### 9.7 Ce qui reste à trancher
+
+**Par où Stalwart obtient son certificat.** ACME chez lui demande que le port
+80 de IP2 lui soit ouvert, ou un défi DNS ; recopier le certificat du relais
+est plus simple mais crée une dépendance au renouvellement d'à côté. Le choix
+se fait à l'étape 2, et je n'ai pas pu lire `/etc/letsencrypt` ni les vhosts
+pour dire ce qui existe aujourd'hui — **à établir avec Sadik**.
