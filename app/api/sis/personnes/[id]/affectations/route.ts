@@ -30,7 +30,9 @@ import { baseSis } from '@/db/client';
 import { affectations, classes, matieres, personnes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
-import { jourDuCentre } from '@/lib/sis/horloge';
+import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
+import { getStalwartCredentials } from '@/lib/stalwart/credentials';
+import { alignerLesGroupesDe } from '@/lib/lms/aligner';
 import { depuisDansLAnnee, preparerLeMouvement } from '@/lib/sis/transfert';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
@@ -240,7 +242,20 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
       });
     }
 
-    return NextResponse.json({ annee, affectations: voulues.size, reprises });
+    // **Les groupes suivent la charge** : le professeur qui reçoit entre dans
+    // les groupes de ses matières, celui qui cède en sort (plan 0.20, § 8).
+    // Au nom de qui affecte, comme le reste du geste.
+    const creds = await getStalwartCredentials(request);
+    const reserves = creds
+      ? await alignerLesGroupesDe(
+          creds,
+          base,
+          [id, ...reprises.map((r) => r.sortantId)],
+          anneeScolaire(aujourdhui)
+        )
+      : [];
+
+    return NextResponse.json({ annee, affectations: voulues.size, reprises, reserves });
   } catch (error) {
     if (error instanceof ConfigurationIncomplete) {
       return NextResponse.json({ error: 'configuration_incomplete', cle: error.cle }, { status: 409 });

@@ -168,3 +168,23 @@ cherché dans le compte principal. Défaut du fork, hors 0.20 ; le LMS passe
 **Relevé — droits Stalwart des rôles maison.** `superStaff` (`n`, hérite de
 `staff`, `User`) porte `sysAccountCreate`/`sysAccountUpdate` : il peut tenir les
 groupes au lot 2. `admin@` ne peut accorder ni `Default` ni `superStaff`.
+
+## 24 sept. 2026 — lot 2, l'annuaire
+
+**Contradiction (nommage).** Niveaux en base : `MPSI`, `MP`, `ECS1`, `ECS2` ;
+ECS1 est seule de son niveau. Tiret partout → promotion et niveau tous deux
+`ecs1-2026`. Retenu : promotion avec tiret (`ecs1-2026`), niveau sans
+(`ecs12026`, forme de Sadik) — distincts dans tous les cas. Matière-niveau
+nommée par le nom court en base (`Maths` → `maths-mp`, Sadik écrivait
+`math-mp`).
+
+**Contradiction — la poussée cherchait la classe par son nom.** `MP*` →
+`mp*` ne trouvait pas le groupe `mps` (`groupe_absent` en silence). La
+résolution passe désormais par `classes.adresse_groupe` (0017).
+
+**Relevé — application.** `scripts/poser-les-groupes-lms.ts --appliquer`
+sous `admin@` : 46 groupes créés (dont `lms`), 231 appartenances écrites,
+aucune perdue (comparé à un relevé `id/name/memberGroupIds` pris avant,
+scratchpad `annuaire-avant-lot2.json`). Annuaire : 292 comptes, 55 groupes.
+Le script s'exécute par `npx tsx` pour importer les règles du socle au lieu
+de les recopier (précédent `basculer-roles.mjs`, qui recopiait `roleMetier`).

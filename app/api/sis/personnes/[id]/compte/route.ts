@@ -7,6 +7,9 @@ import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { pousserDansAnnuaire, PousseeRefusee } from '@/lib/sis/poussee';
 import { tracer } from '@/lib/sis/trace';
 import { lireFonctions, roleMetier } from '@/lib/sis/fonctions';
+import { lireLaConfiguration } from '@/lib/sis/configuration';
+import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
+import { groupesVoulusPour, lireLesGroupesTenus } from '@/lib/lms/groupes-en-base';
 import { logger } from '@/lib/logger';
 
 /**
@@ -65,9 +68,21 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     // La fonction l'emporte sur le métier : sans cela, pousser une directrice
     // depuis la liste la rétrograderait en élève — rien dans ses affectations
     // ne dit qu'elle dirige.
-    const role = roleMetier(personne.email, enseigne.length > 0, await lireFonctions());
+    const fonctions = await lireFonctions();
+    const role = roleMetier(personne.email, enseigne.length > 0, fonctions);
 
-    const resultat = await pousserDansAnnuaire(creds, { ...personne, role });
+    // **Les groupes suivent le métier** — classe de l'année, promotions et
+    // niveaux de toutes ses années, matières enseignées, direction
+    // (plan 0.20, § 8). L'année se lit à l'horloge du centre.
+    const configuration = await lireLaConfiguration(base);
+    const annee = anneeScolaire(jourDuCentre(new Date(), configuration.fuseau));
+    const fonction = fonctions.get(personne.email.split('@')[0].toLowerCase()) ?? null;
+    const groupes = {
+      voulus: await groupesVoulusPour(base, id, fonction, annee),
+      tenus: await lireLesGroupesTenus(base)
+    };
+
+    const resultat = await pousserDansAnnuaire(creds, { ...personne, role, groupes });
 
     await tracer({
       sujet: garde.adresse,

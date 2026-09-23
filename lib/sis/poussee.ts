@@ -2,6 +2,8 @@ import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
 import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 import { nomAffiche } from '@/lib/sis/noms';
+import { resoudreLesGroupes } from '@/lib/lms/annuaire';
+import type { GroupesVoulus } from '@/lib/lms/groupes';
 
 /**
  * **La poussée dans l'annuaire — le geste, et rien de plus.**
@@ -31,6 +33,12 @@ export interface CibleDePoussee {
   role: string;
   /** Le nom de la classe, si la personne en a une — elle est un groupe. */
   classe?: string | null;
+  /**
+   * **Les groupes voulus, et ceux que le SIS tient** (`lib/lms/groupes.ts`).
+   * Quand ils sont là, ils remplacent la seule classe : la personne garde ses
+   * promotions passées, et les groupes que le SIS ne tient pas restent.
+   */
+  groupes?: { voulus: GroupesVoulus; tenus: Set<string> };
 }
 
 export interface ResultatPoussee {
@@ -141,8 +149,21 @@ export async function pousserDansAnnuaire(
   // classe absente ne fait pas échouer la poussée : la personne existe, son
   // rattachement se corrige. On le dit, on ne le tait pas.
   let groupeId: string | undefined;
+  let appartenances: Record<string, boolean> | undefined;
 
-  if (cible.classe) {
+  if (cible.groupes) {
+    const resolus = await resoudreLesGroupes(
+      creds,
+      accountId,
+      domainId,
+      comptes,
+      Object.keys(existant?.memberGroupIds ?? {}),
+      cible.groupes.voulus,
+      cible.groupes.tenus
+    );
+    appartenances = resolus.memberGroupIds;
+    reserves.push(...resolus.reserves);
+  } else if (cible.classe) {
     const cherche = cible.classe.trim().toLowerCase().replace(/\s+/g, '');
     groupeId = comptes.find(
       (c) => c['@type'] === 'Group' && c.name?.trim().toLowerCase().replace(/\s+/g, '') === cherche
@@ -160,7 +181,8 @@ export async function pousserDansAnnuaire(
 
   // `memberGroupIds` est un **ensemble**, sérialisé en carte : `["b"]` est
   // refusé là où `{"b": true}` passe. La même forme vaut pour les rôles.
-  if (groupeId) champs.memberGroupIds = { [groupeId]: true };
+  if (appartenances) champs.memberGroupIds = appartenances;
+  else if (groupeId) champs.memberGroupIds = { [groupeId]: true };
 
   const reponse = existant
     ? await serverStalwartJmap(creds, [
