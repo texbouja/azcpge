@@ -349,3 +349,66 @@ une seule édition du compose, une seule coupure.
 *Vérifié dans la foulée* : `admin` nu rend toujours **401**, `admin@mpstar.ma`
 rend **200**. `defaultDomainId` n'a donc rien assoupli, et `AGENTS.md` reste
 exact sur ce point. Le doute est clos, qu'on ne le rouvre pas.
+
+## 23 septembre 2026 — la bascule, et ce que deux sessions concurrentes ont appris
+
+**Bascule faite par Sadik.** `mail.mpstar.ma` pointe sur `84.247.132.33`.
+Propagation constatée en 135 s (TTL 300). Le certificat importé a fait son
+office : **aucune fenêtre**, le socle n'a pas cillé — `/jmap/session` rend 200
+depuis le conteneur azcpge, `/api/health` rend 200.
+
+**L'objet du chantier est atteint, et il se lit dans le journal :**
+
+```
+auth.success  listenerId = "https", localPort = 443, remoteIp = 105.71.19.63
+```
+
+Stalwart voit enfin de vraies adresses clientes, là où tout arrivait avec
+celle du relais.
+
+**Et ça ouvrait aussitôt une brèche.** `useXForwarded` valait `true` avec
+`proxyTrustedNetworks` **vide** : Stalwart étant désormais exposé en direct,
+n'importe qui pouvait lui envoyer `X-Forwarded-For: <adresse d'un tiers>` et
+faire bannir cette adresse à sa place, ou masquer la sienne. Le mécanisme de
+bannissement retourné contre lui-même. Fermé (`useXForwarded=false` +
+`ReloadSettings`), et le journal montre depuis de vraies adresses sans
+avertissement.
+
+> Le réglage n'était pas faux avant : derrière nginx il avait un sens. Sortir
+> une machine de derrière un relais **change la valeur de ses réglages sans
+> les changer**. Ce qui protégeait peut se mettre à nuire.
+
+**Contradiction — j'ai lu `renewBefore` à l'envers.** Voulant provoquer une
+délivrance pour l'éprouver, j'ai posé `R45` en croyant avancer l'échéance.
+Elle a reculé :
+
+```
+R12 → renouvellement dû le 2026-10-12
+R45 → renouvellement dû le 2026-11-08
+```
+
+Le seuil compte le temps **écoulé**, pas le temps restant : `R12` est le plus
+précoce des quatre, `R45` le plus tardif. Remis à `R12`. Conséquence qui
+compte : **aucun réglage ne rend le renouvellement exigible aujourd'hui**, le
+certificat étant trop frais (délivré le 28 août). La délivrance par ACME reste
+donc **non éprouvée**.
+
+**Deux sessions concurrentes ont travaillé sur la même tâche**, et Sadik les a
+arrêtées. L'état trouvé après coup : `renewBefore` revenu à `R12`, l'objet
+`Certificate` **supprimé**, `defaultCertificateId` vide — et deux redémarrages
+au journal (12:09:39, puis 12:11:16 que je n'ai pas commandé).
+
+**Le piège que ça révèle, et qui vaut pour lui-même : un certificat servi
+n'est pas un certificat persisté.** Malgré l'objet supprimé et la référence
+vide, `openssl` montrait toujours le bon certificat sur 443 comme sur 993 —
+le processus le tenait **en mémoire**. Tout paraissait sain. Un redémarrage
+l'aurait perdu, Stalwart serait retombé sur l'auto-signé, et le socle se
+serait fermé sur lui-même. Vérifier ce qui est servi ne dit **rien** de ce qui
+survivra au prochain démarrage : il faut interroger le magasin.
+
+Rétabli : certificat réimporté (`jgcxix07aaqa`), `defaultCertificateId` posé.
+
+**Chemin écarté — supprimer le certificat manuel pour forcer une délivrance.**
+C'est ce que l'autre session semble avoir tenté. Ça ne déclenche rien : la
+tâche de renouvellement continue de répondre « encore valide », puisqu'elle
+lit le certificat en mémoire et non l'objet. On n'y gagne que la fragilité.

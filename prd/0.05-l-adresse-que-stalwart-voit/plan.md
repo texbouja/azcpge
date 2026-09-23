@@ -437,8 +437,9 @@ Chacune est réversible, et aucune ne dépend de la suivante pour tenir.
    `ns1-4.nameservers.ma`, qui sont quatre noms pour **une seule machine**
    (`89.38.129.136`) : la redondance annoncée n'existe pas.)*
    **b. Passer ensuite le domaine en gestion ACME**, défi `TlsAlpn01` —
-   il faut que Let's Encrypt atteigne `IP2:443`, donc que ce `A` soit déjà
-   posé. Vérifier la délivrance avant de continuer.
+   **fait le 23 sept.**, mais **la délivrance n'est pas éprouvée** (voir
+   § 9.8). Compte Let's Encrypt `acct/3781506036`, domaine en gestion
+   automatique, SAN restreint à `mail.mpstar.ma`.
    **Échéance dure** : le certificat importé en 2a expire le **26 nov. 2026**,
    et certbot cesse de le renouveler dès cette bascule (son défi *webroot*
    part sur IP1). L'ACME de Stalwart doit être délivrant avant cette date,
@@ -507,3 +508,49 @@ passe par `stalwart-cli` (étapes 2a et 2b).
 - **`pop3s` (995) et `sieve` (4190) écoutent sans être publiés** — l'inverse
   du précédent, et sans danger. Noté pour que le prochain relevé ne le
   reprenne pas pour une anomalie.
+
+### 9.8 Ce qui reste à éprouver : la délivrance ACME
+
+**L'état posé.** Le domaine est en gestion automatique, fournisseur Let's
+Encrypt (`acct/3781506036`), défi `TlsAlpn01`, seuil `R12` — renouvellement dû
+le **12 octobre**, pour un certificat qui expire le 26 novembre.
+
+**Ce qui est déjà prouvé.** Le journal montre, pour `mail.mpstar.ma` :
+
+```
+acme.auth-start        hostname = "mail.mpstar.ma", type = "tls-alpn-01"
+acme.tls-alpn-received listenerId = "https"
+acme.auth-pending      hostname = "mail.mpstar.ma"
+```
+
+Let's Encrypt a donc bien atteint `IP2:443`, Stalwart a répondu au défi, et
+**aucune erreur n'a porté sur ce nom**. La commande n'a échoué que sur quatre
+noms que Stalwart ajoute d'office — `autoconfig`, `autodiscover`, `mta-sts`,
+`ua-auto-config` — dont **aucun n'existe en DNS**, chacun rendant `NXDOMAIN`.
+Une seule autorisation invalide fait tomber la commande entière ; d'où la
+restriction du SAN au seul nom qui existe.
+
+**Ce qui n'est pas prouvé.** La délivrance finale. Et elle ne *peut* pas
+l'être aujourd'hui : le certificat en place est trop récent pour qu'un
+renouvellement soit exigible, et `renewBefore` ne sait qu'**avancer vers
+l'expiration**, jamais la devancer (§ journal du 23 sept.). Supprimer le
+certificat ne force rien non plus — la tâche lit celui que le processus tient
+en mémoire.
+
+**La voie qui l'éprouverait, et qui sert à autre chose.** Faire porter au
+certificat **un nom de plus**. Le certificat en place ne le couvrant pas,
+le renouvellement devient exigible **immédiatement**, et la délivrance se
+constate le jour même au lieu de se découvrir le 12 octobre.
+
+Le candidat naturel est `autoconfig.mpstar.ma` — celui que les clients de
+messagerie interrogent pour se configurer seuls, et que Stalwart réclamait
+déjà de lui-même. Il demande :
+
+1. *(Sadik)* un enregistrement `A` : `autoconfig.mpstar.ma → 84.247.132.33` ;
+2. son ajout au SAN, puis un changement réel de `certificateManagement` —
+   c'est le changement qui déclenche la commande, pas le réglage du seuil.
+
+**Tant que ce n'est pas fait**, une échéance tient : le certificat courant
+expire le **26 novembre**, et certbot ne le renouvelle plus depuis la bascule
+du `A`. Le 12 octobre est la date à laquelle on saura — et il reste alors six
+semaines de marge, ce qui est confortable mais se surveille.
