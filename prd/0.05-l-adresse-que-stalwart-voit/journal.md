@@ -412,3 +412,53 @@ Rétabli : certificat réimporté (`jgcxix07aaqa`), `defaultCertificateId` posé
 C'est ce que l'autre session semble avoir tenté. Ça ne déclenche rien : la
 tâche de renouvellement continue de répondre « encore valide », puisqu'elle
 lit le certificat en mémoire et non l'objet. On n'y gagne que la fragilité.
+
+## 23 septembre 2026 — la délivrance, et ce qui la déclenche
+
+**Réponse de Sadik** : `autoconfig.mpstar.ma → 84.247.132.33` posé. Le
+certificat en place ne couvrant pas ce nom, le renouvellement devenait
+exigible aussitôt — et la délivrance a eu lieu dans la minute, pour les deux
+noms, valable jusqu'au 22 décembre, prochaine échéance au 7 novembre.
+
+**Ce qu'il a fallu trois essais pour établir : le déclencheur.** Aucune des
+deux voies évidentes ne provoque de commande ACME.
+
+1. **`renewBefore` du fournisseur** — ne déclenche rien, et je l'avais en
+   outre lu à l'envers (entrée précédente) ;
+2. **la liste des noms** (`subjectAlternativeNames`) — ne déclenche rien non
+   plus, alors même que le certificat en place ne couvre plus ce qu'on
+   demande. Aucune tâche n'est créée ;
+3. **le *type* de gestion** (`Manual` ⇄ `Automatic`) — **c'est lui**. La
+   commande part dans la seconde.
+
+Et réécrire une valeur identique ne compte pas : sans changement réel, aucun
+événement, donc aucune tâche. C'est ce qui m'avait fait croire deux fois que
+le mécanisme ne répondait pas, alors qu'il n'avait simplement rien reçu.
+
+> **À retenir pour tout objet de ce serveur** : la tâche naît d'un
+> *changement*, pas d'un état. Poser la bonne valeur ne suffit pas si elle y
+> est déjà — il faut que le serveur voie passer une transition.
+
+**Chemin écarté — supprimer le certificat pour forcer la main.** Essayé par
+l'autre session, et sans effet : la tâche lit le certificat que le processus
+tient en mémoire, pas l'objet du magasin. On n'y gagne que la fragilité
+décrite plus haut.
+
+**Relevé qui vaut pour la suite** : Stalwart ajoute **quatre noms de
+lui-même** — `autoconfig`, `autodiscover`, `mta-sts`, `ua-auto-config` — et
+une seule autorisation invalide fait tomber la commande entière. Tant que ces
+noms n'existent pas en DNS, le SAN doit être restreint explicitement, sinon
+**aucune délivrance n'aboutit jamais**. C'est exactement ce qui se serait
+passé le 12 octobre si on s'était contenté de poser la gestion automatique et
+d'attendre : trois tentatives silencieuses, puis un certificat expiré.
+
+**Nettoyage fait** : `defaultCertificateId` vidé. Il désignait le certificat
+importé, qui expire le 26 nov. et que plus personne ne renouvelle — une
+référence devenue piège. Vérifié qu'il n'en faut pas : le port 25, qui ne
+présente aucun SNI, sert bien le certificat géré du domaine.
+
+**Ce qui n'est toujours pas prouvé, et qu'on n'anticipe pas** : le
+renouvellement *automatique* du 7 novembre. On sait que Stalwart sait
+délivrer ; on ne sait pas encore qu'il sait se renouveler seul. Rien ne se
+supprime — ni le certificat importé, ni la lignée certbot, ni son hook — avant
+de l'avoir constaté.

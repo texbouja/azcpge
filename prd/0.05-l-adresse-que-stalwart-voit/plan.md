@@ -509,7 +509,7 @@ passe par `stalwart-cli` (étapes 2a et 2b).
   du précédent, et sans danger. Noté pour que le prochain relevé ne le
   reprenne pas pour une anomalie.
 
-### 9.8 Ce qui reste à éprouver : la délivrance ACME
+### 9.8 La délivrance ACME — éprouvée le 23 sept.
 
 **L'état posé.** Le domaine est en gestion automatique, fournisseur Let's
 Encrypt (`acct/3781506036`), défi `TlsAlpn01`, seuil `R12` — renouvellement dû
@@ -530,27 +530,56 @@ noms que Stalwart ajoute d'office — `autoconfig`, `autodiscover`, `mta-sts`,
 Une seule autorisation invalide fait tomber la commande entière ; d'où la
 restriction du SAN au seul nom qui existe.
 
-**Ce qui n'est pas prouvé.** La délivrance finale. Et elle ne *peut* pas
-l'être aujourd'hui : le certificat en place est trop récent pour qu'un
-renouvellement soit exigible, et `renewBefore` ne sait qu'**avancer vers
-l'expiration**, jamais la devancer (§ journal du 23 sept.). Supprimer le
-certificat ne force rien non plus — la tâche lit celui que le processus tient
-en mémoire.
+**Ce qui a fini par le prouver.** Sadik a posé
+`autoconfig.mpstar.ma → 84.247.132.33`. Le certificat en place ne couvrant pas
+ce nom, le renouvellement devenait exigible sur-le-champ :
 
-**La voie qui l'éprouverait, et qui sert à autre chose.** Faire porter au
-certificat **un nom de plus**. Le certificat en place ne le couvrant pas,
-le renouvellement devient exigible **immédiatement**, et la délivrance se
-constate le jour même au lieu de se découvrir le 12 octobre.
+```
+acme.auth-valid      hostname = "autoconfig.mpstar.ma"
+acme.order-completed hostname = ["autoconfig.mpstar.ma", "mail.mpstar.ma"]
+                     validFrom = 2026-09-23  validTo = 2026-12-22
+                     nextRetry = 2026-11-07
+```
 
-Le candidat naturel est `autoconfig.mpstar.ma` — celui que les clients de
-messagerie interrogent pour se configurer seuls, et que Stalwart réclamait
-déjà de lui-même. Il demande :
+**Stalwart obtient et sert désormais son certificat sans personne.** Vérifié
+sur les cinq chemins : HTTPS des deux noms, 993, 465, et le port 25 qui ne
+présente aucun SNI.
 
-1. *(Sadik)* un enregistrement `A` : `autoconfig.mpstar.ma → 84.247.132.33` ;
-2. son ajout au SAN, puis un changement réel de `certificateManagement` —
-   c'est le changement qui déclenche la commande, pas le réglage du seuil.
+**Le déclencheur n'est ni le seuil, ni la liste des noms.** Trois essais pour
+l'établir :
 
-**Tant que ce n'est pas fait**, une échéance tient : le certificat courant
-expire le **26 novembre**, et certbot ne le renouvelle plus depuis la bascule
-du `A`. Le 12 octobre est la date à laquelle on saura — et il reste alors six
-semaines de marge, ce qui est confortable mais se surveille.
+| ce qu'on change | ce qui se passe |
+| --- | --- |
+| `renewBefore` du fournisseur | rien — et le seuil ne sait qu'**avancer vers l'expiration**, jamais la devancer |
+| la liste des noms (`subjectAlternativeNames`) | rien — aucune tâche n'est créée |
+| **le *type* de gestion** (`Manual` ⇄ `Automatic`) | **une commande part** |
+
+Réécrire une valeur identique ne compte pas non plus : sans changement réel,
+aucun événement, donc aucune tâche. C'est ce qui a fait croire deux fois que
+le mécanisme ne répondait pas.
+
+**Stalwart ajoute quatre noms de lui-même** — `autoconfig`, `autodiscover`,
+`mta-sts`, `ua-auto-config` — et **une seule autorisation invalide fait tomber
+la commande entière**. Tant que ces noms n'existent pas en DNS, le SAN doit
+être restreint explicitement, sinon aucune délivrance n'aboutit jamais.
+
+**`defaultCertificateId` a été vidé.** Il désignait le certificat importé, qui
+expire le 26 nov. et que plus personne ne renouvelle : une référence qui
+serait devenue un piège silencieux. Vérifié qu'il n'en faut pas — le port 25,
+sans SNI, sert le certificat géré du domaine.
+
+**L'échéance du 26 novembre n'existe plus.** Le certificat courant court
+jusqu'au 22 décembre et se renouvelle seul le 7 novembre.
+
+### 9.9 Ce qui reste
+
+- **Constater le renouvellement du 7 novembre.** C'est la seule chose qu'on ne
+  peut pas éprouver d'avance : on sait que Stalwart sait *délivrer*, pas
+  encore qu'il sait *se renouveler seul*. Point ouvert : l'objet certificat
+  est-il mis à jour en place ou remplacé par un nouvel identifiant.
+- **Puis seulement, faire le ménage** — le certificat importé
+  (`jgcxix07aaqa`), la lignée certbot de `mail.mpstar.ma`, et le hook
+  `stalwart-certs.sh` qui redémarre le serveur tous les soixante jours pour
+  recopier un fichier sans effet. **Rien de tout cela ne se retire avant
+  d'avoir vu un renouvellement automatique réussir.**
+- Les étapes 4, 6 et 7 du § 9.4, et les deux arbitrages du § 9.7.
