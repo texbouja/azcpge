@@ -135,3 +135,36 @@ gardent le tiret, `mpsi1-2026@`. À signaler à Sadik si la forme lui importe.
 **Relevé sur l'instance.** `stalwart-cli get Sharing` : `maxShares: 32` par
 élément partagé, `allowDirectoryQueries: No`. Sans effet sur les partages par
 groupe ; borne un partage nominatif.
+
+## 24 sept. 2026 — lot 1, la mesure
+
+Comptes `epreuve-l1-*` (4 groupes sans rôle, 7 utilisateurs `tutor`/`eleve`),
+détruits en fin de script ; annuaire recompté à 246, aucun `epreuve`. Script
+lancé en tmux (attente d'expiration de clé). 29 constats sur 30 conformes au
+plan (§§ 8, 9).
+
+**Contradiction — l'annonce à l'adresse d'un groupe.** Groupe sans rôle :
+rejet `550 5.5.0 This account is not authorized to receive email` (DSN chez
+l'expéditeur, `EmailSubmission` pourtant `250 Queued`). Groupe avec
+`permissions: {"@type":"Merge","enabledPermissions":{"emailReceive":true}}`
+(accordable par `admin@`) : livré dans la boîte **du compte de groupe**
+(visible par le membre via le compte partagé), rien dans sa boîte propre →
+pas de push. Plan § 3 : l'annonce part à l'adresse de chaque élève.
+
+**Relevé — clé déléguée.** `x:AppPassword/set` par le compte lui-même (le rôle
+`User`, hérité par tous les rôles maison, porte `sysAppPasswordCreate`).
+`Replace` avec `authenticate` + trois `jmapFileNode*` suffit. Authentification
+en Basic `adresse:secret` (200) ; Bearer `secret` → 401.
+
+**Contradiction — l'aperçu de Files sur un compte partagé.**
+`stores/file-store.ts` (`downloadResource`, `getImageUrl`, `getFileContent`)
+n'envoie pas `ownerAccountId` à `getBlobDownloadUrl` / `fetchBlob` : le blob est
+cherché dans le compte principal. Défaut du fork, hors 0.20 ; le LMS passe
+`accountId`.
+
+**Contradiction — `sisadmin@` sans second facteur.** Une credential
+`Password`, sans `otpAuth`. Condition de mise en service (plan § 8).
+
+**Relevé — droits Stalwart des rôles maison.** `superStaff` (`n`, hérite de
+`staff`, `User`) porte `sysAccountCreate`/`sysAccountUpdate` : il peut tenir les
+groupes au lot 2. `admin@` ne peut accorder ni `Default` ni `superStaff`.

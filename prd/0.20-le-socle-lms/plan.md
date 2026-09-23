@@ -74,8 +74,11 @@ Une publication **se complète** : on y ajoute, retire ou remplace des pièces
 sans la republier. Qui a l'écriture le peut.
 
 **L'annonce** est un courrier du professeur aux élèves d'un cours, envoyé
-depuis le LMS à l'adresse de la promotion. Elle vit dans les boîtes aux
-lettres, comme toute notification du socle (0.04.2) : le LMS ne la garde pas.
+depuis le LMS **à l'adresse de chaque élève**, résolue par le SIS. Mesuré au
+lot 1 : un courrier adressé à un groupe arrive dans la boîte **du compte de
+groupe**, pas dans celle de l'élève, et ne réveille donc pas son téléphone.
+L'annonce vit dans les boîtes aux lettres, comme toute notification du socle
+(0.04.2) : le LMS ne la garde pas.
 
 ## 4. Les catégories
 
@@ -206,7 +209,8 @@ modèle, ses conséquences sont les suivantes :
   entier (§ 11), et son quota se surveille en un point ;
 - **`admin` lit tout, DS à venir compris** : `sisadmin@` devient le compte le
   plus sensible du centre, et son second facteur une condition de mise en
-  service ;
+  service. **Relevé le 24 sept. : il n'en a pas** — une seule credential, un
+  mot de passe ;
 - **dans Files, le professeur trouve ses documents LMS sous le compte `lms`**,
   à côté de son propre espace, et de même dans un client WebDAV ;
 - **un départ ne coûte rien** : confier les documents, c'est changer le
@@ -218,18 +222,29 @@ modèle, ses conséquences sont les suivantes :
   professeur dans son Files personnel est une copie entre comptes, à mesurer
   le jour où on en aurait besoin.
 
-À mesurer au lot 1 :
+**Mesuré au lot 1** (24 sept., comptes jetables détruits, annuaire recompté) —
+tout le montage tient :
 
-1. `admin`, membre du compte `lms`, y lit tout sans figurer dans aucun
-   `shareWith` visible d'un professeur ;
-2. un professeur, par le partage de son dossier, y crée sous-dossiers et
-   pièces, et **partage à son tour** une publication à un groupe d'élèves ;
-3. un membre de `math-mpsi@` écrit dans l'espace commun, un professeur d'une
-   autre matière n'y voit rien ;
-4. un professeur ne voit rien du dossier d'un collègue ;
-5. l'élève d'un groupe visé lit, télécharge, ne modifie rien ; l'aperçu du
-   socle ouvre la pièce ;
-6. le retrait d'un compte d'un groupe lui retire l'accès aussitôt.
+| constat | résultat |
+| --- | --- |
+| `admin`, membre de `lms`, pose l'arborescence et ses partages | oui |
+| `admin` lit tout, publié ou non | oui |
+| `admin` absent de tout partage visible d'un professeur, et du principal `lms` | oui |
+| un professeur crée catégories, publications et pièces sous son dossier (blob de son propre compte) | oui |
+| il partage à son tour une publication à une promotion et à `direction@` | oui |
+| un collègue ne voit rien de son dossier | oui |
+| un membre de `math-mpsi@` écrit dans l'espace commun, un autre membre le lit | oui |
+| un professeur d'une autre matière, et la direction, ne voient pas l'espace commun | oui |
+| l'élève de la promotion lit et télécharge ; ne renomme ni ne supprime | oui |
+| l'élève et la direction ne voient pas une publication non encore partagée | oui |
+| un élève hors promotion ne voit rien | oui |
+| un élève retiré du groupe perd l'accès aussitôt | oui |
+
+**L'aperçu** : le client JMAP du socle sait télécharger une pièce d'un autre
+compte (`getBlobDownloadUrl(…, accountId)`), mais le magasin de Files ne lui
+passe pas le compte du fichier (`stores/file-store.ts`, aperçu et
+téléchargement). Les écrans du LMS passent le compte `lms` ; le défaut de
+Files sur les fichiers partagés se traite à part.
 
 ## 9. La programmation
 
@@ -253,9 +268,12 @@ l'objet **`AppPassword`** (`stalwart-cli describe AppPassword`) porte
 de la publication, puis la clé expire. Aucun compte de service ; chaque
 publication programmée garde un auteur.
 
-À mesurer au lot 1 : un compte crée son propre `AppPassword` par JMAP ; la
-clé restreinte pose un `shareWith` ; elle est refusée sur toute autre méthode ;
-elle est refusée hors de l'adresse permise et après expiration.
+**Mesuré au lot 1** : un professeur crée sa propre clé (`x:AppPassword/set`,
+permissions `Replace` : `authenticate`, `jmapFileNodeGet`, `jmapFileNodeQuery`,
+`jmapFileNodeUpdate`). Elle s'emploie en **Basic, sous l'adresse du
+professeur** (Bearer : 401). Elle pose le partage d'une publication, et
+l'élève lit aussitôt ; elle est refusée sur le courrier, à la suppression,
+hors de l'adresse permise et après son expiration.
 
 `FOUNDATIONS.md` suit : sa décision 8 écartait le minuteur pour l'intention
 de la scolarité ; elle s'amende pour dire qu'un geste peut porter une
@@ -319,5 +337,6 @@ groupes ; les groupes d'élèves portent l'année de rentrée (`mpsi2026@`) ;
 lui restent fermés ; `admin` lit tout sans apparaître ; les documents vivent
 dans le compte `lms`.
 
-**Reste à vérifier au lot 1, sans arbitrage attendu :** les mesures des
-§§ 8 et 9, et le second facteur de `sisadmin@`.
+**Lot 1 clos le 24 sept.** : les §§ 8 et 9 tiennent tels qu'écrits. Deux
+conditions de mise en service en sortent — le second facteur de `sisadmin@`,
+la sauvegarde planifiée de Stalwart (§ 11).
