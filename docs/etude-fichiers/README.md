@@ -46,11 +46,24 @@ C'est **plus fin que Google Drive**, qui ne connaît que lecteur, commentateur,
 éditeur et propriétaire. La révocation se fait en posant `null` — un geste,
 pas un écran de gestion.
 
-**Les principals peuvent être des groupes.** Le type que le socle manipule
-porte `'individual' | 'group' | 'resource' | 'location'`, et Stalwart connaît
-une variante de compte `Group` avec un `memberGroupIds` sur chaque compte.
-**Aucun groupe n'existe aujourd'hui** — les 246 comptes sont des `User` — mais
-le mécanisme est là.
+**Les groupes de classe existent déjà, et ils sont à jour.** L'annuaire porte
+**neuf comptes `Group`** — `mp1`, `mp2`, `mps`, `mpsi1` à `mpsi4`, `ecs1`,
+`ecs2` — créés le 9 sept., et **194 comptes y sont rattachés**. Effectif par
+effectif, la correspondance avec les classes du SIS est exacte :
+
+```
+annuaire   ecs1 7  ecs2 12  mp1 28  mp2 29  mps 32  mpsi1 23  mpsi2..4 21
+SIS        ECS1 7  ECS2 12  MP1 28  MP2 29  MP*  32  MPSI1 23  MPSI2..4 21
+```
+
+**Et c'est le SIS qui les tient.** `lib/sis/poussee.ts` cherche la classe
+parmi les comptes `Group`, pose `memberGroupIds` sur la personne, et signale
+`groupe_absent` en réserve si la classe manque à l'annuaire — sans faire
+échouer le reste. Le rattachement se refait donc à chaque poussée.
+
+**Et ils sont partageables.** Vérifié par `Principal/get` : les neuf groupes
+apparaissent comme principals de type `group`, chacun avec son identifiant.
+Partager un dossier avec `h`, c'est le partager à toute la MP2.
 
 **L'édition bureautique en ligne est prévue.** Le socle implémente WOPI
 (`/api/wopi/…`, jetons de 6 h) et sait parler à Collabora, OnlyOffice ou
@@ -77,7 +90,7 @@ est vide, et il faudrait faire tourner un de ces serveurs.
 | --- | --- | --- |
 | stockage | service séparé, compte Google | **dans le compte du centre**, avec le courrier |
 | partage nominatif | 4 rôles | **6 droits** combinables |
-| partage à un groupe | oui (Google Groups) | oui — *les groupes restent à créer* |
+| partage à un groupe | oui (Google Groups) | **oui, et les neuf classes y sont déjà** |
 | lien public | oui | **non** |
 | versions | oui | non |
 | commentaires | oui | non |
@@ -107,7 +120,8 @@ Un dossier par classe, partagé **en lecture seule** avec le groupe de la
 classe. Le professeur y dépose sujets et corrigés depuis Files ; les élèves
 les voient dans leur propre Files, sans qu'on écrive une ligne d'interface.
 
-*Ce qu'il faut* : que les groupes existent et suivent les classes.
+*Ce qu'il faut* : **rien de plus que ce qui existe**. Un professeur peut le
+faire aujourd'hui, à la main, depuis Files.
 
 ### b. La boîte de dépôt d'un devoir — et c'est ici que les six droits paient
 
@@ -116,7 +130,8 @@ Un dossier par devoir, partagé avec le groupe classe en
 copie **sans voir celles des autres**. Google Drive **ne sait pas exprimer
 ça** : y déposer sans voir demande un formulaire tiers.
 
-*Ce qu'il faut* : les groupes, et un écran qui crée le dossier au bon endroit.
+*Ce qu'il faut* : un écran du SIS qui crée le dossier et pose les droits — le
+partage lui-même est déjà exprimable.
 
 ### c. Le bulletin déposé plutôt que servi
 
@@ -134,10 +149,8 @@ Un sujet de colle, un énoncé attaché à une séance. Techniquement identique 
 
 ## 6. Ce qu'il faut décider avant de commencer
 
-**1. Les groupes — qui les crée, et d'après quoi.** C'est le verrou de (a) et
-(b). Le SIS connaît les classes et les inscriptions ; il serait la source de
-vérité, et poserait les groupes dans l'annuaire comme il y pose déjà les
-comptes. C'est un mécanisme à écrire, du même genre que la poussée existante.
+**1. Rien, du côté des groupes.** ~~C'était le verrou.~~ Il n'existe pas :
+les groupes sont là, à jour, maintenus par la poussée, et partageables.
 
 **2. Le quota.** Aucun n'est posé. Ouvrir le dépôt de fichiers à 246 comptes
 sans limite est une décision de disque qu'il vaut mieux prendre avant qu'après.
@@ -151,10 +164,24 @@ maintenir, pas une case à cocher.
 
 ## 7. Ce que je recommanderais
 
-**Commencer par (a) et (b), qui ne demandent qu'une chose : les groupes.**
-Ensemble, ils couvrent l'essentiel de ce que Classroom sert au quotidien —
-distribuer et relever — sans dépendre de personne, et sans écrire d'interface
-de fichiers puisque Files existe déjà.
+> **Correction du 23 sept., même jour.** La première version de cette étude
+> affirmait qu'aucun groupe n'existait et en faisait le verrou du sujet. C'était
+> faux : je l'avais déduit d'un relevé mal fait — un `--fields name` qui
+> n'incluait pas `@type` — au lieu de le mesurer. Sadik l'a relevé en citant
+> `mp2@mpstar.ma`. La leçon est celle du dépôt : **une affirmation sur l'état
+> d'un serveur se mesure, elle ne se déduit pas d'une commande dont on n'a pas
+> lu la sortie.**
+
+**(a) est disponible aujourd'hui, sans une ligne de code.** Un professeur qui
+dépose un dossier dans son Files et le partage à `mp2@mpstar.ma` en lecture a
+distribué une ressource à toute sa classe. Ça mérite d'être essayé avant
+d'être programmé : c'est la meilleure façon de savoir ce qu'il manque
+vraiment.
+
+**(b) ne demande qu'un écran**, pas un mécanisme : créer le dossier du devoir
+et y poser `mayAddChildren` sans `mayRead`. Ensemble, (a) et (b) couvrent
+l'essentiel de ce que Classroom sert au quotidien — distribuer et relever —
+sans dépendre de personne.
 
 **Ne pas imiter Drive.** L'absence de lien public n'est pas un manque ici :
 dans un centre, un document se partage à des personnes qu'on connaît. Ce qui
