@@ -24,10 +24,13 @@ range.
 | **corriger une publication** : remplacer une pièce, dater la modification | un corrigé erroné se remplace sur place | 0.20 |
 | **la recherche** dans les titres et descriptions | au bout de deux ans, un fil ne se parcourt plus à l'œil | 0.20 |
 | **le repère « nouveau »** pour l'élève, par cours | savoir ce qui est arrivé depuis sa dernière visite | 0.20 — pour l'élève seul |
-| **révéler une pièce plus tard** : l'énoncé avant le DS, le corrigé après | l'usage des DS le demande dès la première semaine | 0.20, à confirmer (§ 12) |
-| **prévenir** d'une nouvelle publication | l'élève ne vient pas voir tous les jours | chantier des notifications |
-| **l'annonce** : un message court au cours, sans pièce | « un mécanisme de base pour communiquer autour » | à confirmer (§ 12) |
-| **commenter** une publication | idem | chantier à part, exploration d'une dépendance |
+| **compléter une publication** : ajouter des pièces après coup | le corrigé rejoint l'énoncé | 0.20 |
+| **programmer** une publication ou une pièce : l'énoncé avant le DS, le corrigé après | l'usage des DS le demande dès la première semaine | 0.20 — se heurte au minuteur (§ 9) |
+| **les droits d'une publication** : lecture, écriture, accordées par l'auteur | écrire à deux, ouvrir un document à un élève d'une autre classe | 0.20 (§ 8) |
+| **l'annonce** : un message court aux élèves d'un cours | « un mécanisme de base pour communiquer autour » | 0.20 — un courrier du professeur à la promotion, le mécanisme de 0.04.2 |
+| **prévenir** d'une nouvelle publication | l'élève ne vient pas voir tous les jours | 0.20 — le même courrier, une case à la publication |
+| **commenter** une publication | discuter un document là où il est | chantier à part, exploration d'une dépendance |
+| **les colles** | leur place naturelle est le LMS ; leurs évaluations se lisent dans le SIS | chantier LMS à part (§ 12) |
 | **les quiz** | un objet à lui | chantier à part |
 | **la boîte de dépôt** des copies | mesurée : dépôt à l'aveugle (`docs/etude-fichiers`, § 5) | chantier à part |
 | **la sauvegarde** planifiée des fichiers | une archive sans sauvegarde est une promesse vide | exploitation, avant la mise en service (§ 10) |
@@ -60,24 +63,32 @@ Mathématiques, 2026-2027 » est un cours.
 | catégorie | une de la liste (§ 4) |
 | titre | court, obligatoire |
 | description | texte brut, facultatif — ce que l'auteur a écrit, sans mise en forme |
-| pièces | un fichier ou plusieurs ; chacune peut porter une date de révélation (§ 12) |
+| pièces | un fichier ou plusieurs ; chacune peut porter sa propre date de publication |
 | cours visés | un ou plusieurs cours de l'auteur, même matière, même année |
+| publication programmée | une date et une heure ; sans elles, visible aussitôt |
+| droits | **lecture** : les promotions visées, et les personnes que l'auteur ajoute ; **écriture** : l'auteur, et les collègues qu'il désigne |
+| prévenir | une case : un courrier part à la promotion quand la publication devient visible |
 | auteur, date de publication, date de modification | posés par le serveur |
+
+Une publication **se complète** : on y ajoute, retire ou remplace des pièces
+sans la republier. Qui a l'écriture le peut.
+
+**L'annonce** est un courrier du professeur aux élèves d'un cours, envoyé
+depuis le LMS à l'adresse de la promotion. Elle vit dans les boîtes aux
+lettres, comme toute notification du socle (0.04.2) : le LMS ne la garde pas.
 
 ## 4. Les catégories
 
-**Cours, Exercices, Sujets de synthèse, Sujets de concours**, dans cet ordre,
-écrites en base par la migration. Le fil d'un cours se filtre par catégorie.
-
-Les énoncés et corrigés de **DS** et de **devoirs libres** — l'exemple même
-du draft — n'ont pas de catégorie dans cette liste (§ 12).
+**Cours, Exercices, DS, DL, Sujets de synthèse, Sujets de concours**, dans
+cet ordre, écrites en base par la migration ; `admin` en tient la liste
+ensuite. Le fil d'un cours se filtre par catégorie.
 
 ## 5. Qui voit quoi
 
 | rôle | ce qu'il voit | ce qu'il fait |
 | --- | --- | --- |
 | `staff` | rien — pas d'entrée LMS | — |
-| `tutor` | ses cours, de l'année et des années passées | publie dans ses cours de l'année ; modifie et retire les siennes |
+| `tutor` | ses cours, de l'année et des années passées | publie dans ses cours de l'année ; modifie les publications où il a l'écriture ; retire les siennes |
 | `eleve` | les cours de toutes ses classes, année par année | lit |
 | `superStaff` | tous les cours de toutes les années | lit |
 | `admin` | tout, comme `superStaff` | et administre : retirer toute publication, rendre un fonds à un nouveau titulaire, tenir la liste des catégories |
@@ -138,82 +149,104 @@ donnée : elle sert l'élève seul.
 
 **Le montage proposé**, à mesurer au lot 1 avant d'écrire une ligne :
 
-- **un fonds par matière** — un compte de groupe (`fonds-maths@…`) dont les
-  **professeurs** de la matière sont membres, et eux seuls. Les pièces y
-  vivent : elles survivent au départ d'un professeur, qu'on retire du groupe.
-  Un professeur peut y modifier le fichier d'un collègue de sa matière,
-  comme dans une salle des professeurs ;
-- **un groupe par promotion** — une classe d'une année (`mpsi1-2026@…`) —
-  que la poussée **ajoute** à l'élève sans retirer les précédents. Chaque
-  dossier de publication est partagé en lecture aux promotions visées : l'élève
-  garde l'accès d'une année sur l'autre, et la promotion suivante ne voit pas
-  ce qui ne lui était pas destiné ;
+- **un groupe par promotion** — une classe d'une année (`mpsi1-2026@…`),
+  créé à la rentrée **depuis les données** : autant de promotions que le SIS
+  compte de classes cette année-là. La poussée **ajoute** la promotion à
+  l'élève sans retirer les précédentes. Chaque dossier de publication est
+  partagé en lecture aux promotions visées ;
 - **la direction** : un groupe `direction` réunissant `superStaff` et `admin`,
-  en lecture sur chaque fonds.
+  en lecture sur toutes les publications ;
+- **les droits d'une publication** portés par le partage de son dossier :
+  lecture aux promotions et aux personnes ajoutées, écriture aux collègues
+  désignés.
 
-À mesurer au lot 1 : un membre du fonds peut-il partager un dossier du fonds
-à un groupe tiers ; l'élève y lit-il comme dans le dossier d'un professeur ;
-que fait l'aperçu du socle d'un fichier situé dans un compte de groupe. Si la
-mesure ferme cette voie, le plan revient ici avant tout code.
+**Reste le propriétaire des pièces, et deux exigences tirent en sens
+contraire :**
+
+| | pièces dans un **fonds par matière** (compte de groupe des professeurs de la matière) | pièces dans le **Files de l'auteur** |
+| --- | --- | --- |
+| départ d'un professeur | rien à faire : on le retire du groupe | les pièces partent avec son compte ; `admin` doit les confier à un successeur avant la fermeture |
+| droits d'écriture | **tout membre écrit partout** (mesuré) : le LMS restreint à l'auteur et aux désignés, mais Files ouvre le fonds entier à chaque professeur de la matière | tenus par Stalwart lui-même, partout, Files compris |
+
+Le lot 1 mesure ce qui peut rapprocher les deux : un partage posé sur un nœud
+du fonds restreint-il un membre du groupe ; `admin` peut-il transférer les
+dossiers d'un compte à un autre. Le choix se fait sur ces mesures (§ 12).
 
 La base du LMS garde la publication et **la référence** de chaque pièce ; le
 nom, la taille et le type se lisent dans Files au moment d'afficher.
 
-## 9. La base
+## 9. La programmation, et le minuteur
+
+Une publication programmée doit devenir visible **à l'heure dite, sans que
+personne n'agisse** — c'est un minuteur. Or ses pièces se lisent par le
+partage de Stalwart : tant que le dossier n'est pas partagé, l'élève ne lit
+rien, et le partager est un acte qui demande les droits de quelqu'un.
+`FOUNDATIONS.md` écarte le minuteur et le compte de service (décisions 6
+et 8). Trois voies :
+
+| voie | ce qu'elle coûte |
+| --- | --- |
+| **a.** à l'heure dite, la publication passe « à publier » chez son auteur, qui reçoit un courrier et publie d'un geste | tient les fondations ; le corrigé attend que le professeur agisse |
+| **b.** un minuteur du socle publie à l'heure, avec une **clé que l'auteur délègue** en programmant, limitée à ses fichiers — si la version posée de Stalwart sait restreindre une clé ainsi | automatique ; **amende les décisions 6 et 8** de `FOUNDATIONS.md` |
+| **c.** partager dès la création, cacher dans le LMS jusqu'à l'heure | écartée : le corrigé se lit dans Files avant le DS |
+
+La voie **b** se lit d'abord dans la documentation de Stalwart v0.16.19,
+puis se mesure au lot 1. Si la clé ne se restreint pas, reste **a**.
+
+## 10. La base
 
 Les tables du LMS vivent dans la base du SIS, comme le prévoit
-`FOUNDATIONS.md` : catégories, publications, cours visés, pièces, dernières
-visites. Le RBAC d'écran du LMS s'écrit dans la même table que celui du SIS,
+`FOUNDATIONS.md` : catégories, publications, cours visés, pièces, droits,
+programmation, dernières visites. Le RBAC d'écran du LMS s'écrit dans la même table que celui du SIS,
 sous des écrans qui lui sont propres.
 
 La migration est **additive**. Elle passe à part du déploiement, par
 `scripts/migrer-sis.mjs` : le code qui tolère l'absence des tables part
 d'abord, le module reste éteint, puis on migre.
 
-## 10. Exploitation
+## 11. Exploitation
 
 - **La sauvegarde de Stalwart devient une condition de mise en service.**
   Aujourd'hui elle est manuelle : dernière archive le 15 sept., aucune tâche
   planifiée visible. L'archive du LMS en dépend entièrement.
-- **Le quota.** Aucun n'est posé (`docs/etude-fichiers`, § 6). Un fonds par
-  matière concentre le volume en neuf ou dix comptes : c'est là qu'un quota
-  se pose et se surveille.
+- **Le quota.** Aucun n'est posé (`docs/etude-fichiers`, § 6). Il se pose
+  sur les comptes qui portent les pièces : les fonds, ou les comptes des
+  professeurs (§ 8).
 - **25 Mo par fichier** suffisent aux énoncés et aux scans ; la limite reste
   celle de Stalwart.
 
-## 11. Les lots
+## 12. Les lots
 
 Un commit par étape ; chaque lot se montre en ligne par `scripts/bascule.sh`.
 
 | lot | ce qui se montre |
 | --- | --- |
-| 1 — la mesure | fonds, promotions, direction éprouvés sur comptes jetables ; le § 8 confirmé ou repris |
-| 2 — l'annuaire | fonds, promotions et `direction` créés ; la poussée ajoute la promotion |
+| 1 — la mesure | promotions, direction, partage d'un nœud de fonds, transfert entre comptes, clé déléguée, courrier à une adresse de groupe — sur comptes jetables ; §§ 8 et 9 confirmés ou repris |
+| 2 — l'annuaire | promotions de l'année et `direction` créées ; la poussée ajoute la promotion |
 | 3 — la base | tables, catégories, RBAC ; migration passée |
 | 4 — la coque | l'entrée LMS, la barre latérale selon le rôle et l'année |
-| 5 — publier | un professeur publie ; les pièces partent au fonds et se partagent |
+| 5 — publier | publier, compléter, programmer, accorder des droits |
 | 6 — consulter | le fil, les filtres, la recherche, la page, l'aperçu, le repère « nouveau » |
-| 7 — corriger, retirer | l'auteur remplace une pièce ou retire ; l'admin retire |
-| 8 — recette | un compte de chaque rôle, sur téléphone et sur poste |
+| 7 — communiquer | l'annonce et l'avis de publication, par courrier |
+| 8 — retirer, administrer | l'auteur retire ; `admin` retire, confie, tient les catégories |
+| 9 — recette | un compte de chaque rôle, sur téléphone et sur poste |
 
 Le lot 2 touche l'annuaire de production et la poussée du SIS : il se passe
 seul, après accord sur le § 8.
 
-## 12. À trancher
+## 13. À trancher
 
-1. **Les DS et devoirs libres** : une catégorie de plus (« Devoirs »), ou
-   rangés sous une des quatre ?
-2. **La révélation différée** d'une pièce — le corrigé après le DS : dès
-   0.20 ?
-3. **L'annonce**, message court sans pièce : dans 0.20, ou avec les
-   commentaires ?
-4. **Le fonds par matière** : acceptes-tu que les professeurs d'une même
-   matière puissent modifier les fichiers les uns des autres ?
-5. **Les promotions** : ajouter un groupe par classe et par année à
-   l'annuaire, soit neuf groupes de plus à chaque rentrée.
-6. **Les colles.** `0.06` est ouvert dans la suite ordinaire. Le draft 0.20
-   les renvoie à « un chantier à part » : `0.06` reste ce chantier, ou les
-   colles passent dans la dizaine du LMS ?
-7. **L'administration de `admin`** : les trois gestes du § 5 (retirer, rendre
-   un fonds, tenir les catégories) couvrent-ils ce que tu entends par « au-delà
-   de superStaff » ?
+**Tranché le 23 sept.** — DS et DL rejoignent les catégories ; la
+programmation et le complément d'une publication entrent dans 0.20 ; les
+annonces passent par le courrier (0.04.2), les commentaires restent un
+chantier à part ; les droits par publication sont souhaités ; le nombre de
+promotions suit les données ; les colles deviennent un chantier LMS dont les
+évaluations se lisent dans un écran du SIS ; les gestes d'`admin` sont
+validés.
+
+**Reste à trancher, après la mesure du lot 1 :**
+
+1. **Le propriétaire des pièces** (§ 8) : fonds par matière, ou Files de
+   l'auteur avec transfert au départ.
+2. **La programmation** (§ 9) : amender `FOUNDATIONS.md` pour une clé
+   déléguée, ou publier d'un geste à l'heure dite.

@@ -58,3 +58,24 @@ tiers, lecture élève, aperçu du socle sur un compte de groupe.
 archives Stalwart manuelles (dernière : 15 sept., `stalwart-avant-maxshares`) ;
 la crontab d'`ubuntu` n'a que la veille de Stalwart. Celle de `root` n'est pas
 lisible d'ici. Plan § 10 : sauvegarde planifiée, condition de mise en service.
+
+## 23 sept. 2026 — réponses de Sadik au § 12
+
+**Questions → réponses.** DS et DL : deux catégories de plus. Programmation
+d'une publication et ajout de pièces après coup : souhaités. Annonces : par
+les notifications de 0.04.2 (courrier) ; commentaires : chantier à part.
+Droits lecture/écriture par publication : « si possible ». Promotions : leur
+nombre vient des données, pas du code. Colles : chantier LMS, évaluations en
+base, lues dans un écran SIS. Gestes d'`admin` : validés.
+
+**Contradiction — programmation contre FOUNDATIONS.** Publier à heure fixe
+= partager le dossier sans geste humain = minuteur tenant les droits de
+l'auteur ; décisions 6 et 8 l'excluent. Partager tôt et cacher au LMS fuit
+par Files. Plan § 9 : geste de l'auteur, ou clé déléguée restreinte (doc
+v0.16.19 puis mesure) avec amendement de FOUNDATIONS.
+
+**Contradiction — droits par publication contre fonds par matière.** Mesure
+du 23 sept. : dans un compte de groupe, un membre détruit le nœud d'un autre
+sans partage posé. Un fonds ne tient donc pas l'écriture réservée ; le LMS
+peut la restreindre, Files non. Plan § 8 : à mesurer si un `shareWith` sur
+un nœud du fonds restreint un membre ; sinon choix fonds / Files de l'auteur.
