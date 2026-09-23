@@ -743,3 +743,34 @@ travail qu'au matin le jour où il en aura une.
 rend 200 et les trois ports de courrier présentent un certificat valide.
 `mpstar.ma` répond désormais dans les deux familles : le site a gagné l'IPv6
 sans que rien d'autre ne change.
+
+**Décision de Sadik (23 sept.) — `sis.`, `lms.`, `login.` et `pim.` sont morts
+de belle mort ; `tex.` revient.** Retiré en conséquence, après archivage dans
+`/root/sauvegardes/retrait-pim-login-20260923/` (40 Mo, surtout la base
+Authentik) :
+
+| | retiré |
+| --- | --- |
+| vhosts nginx | `pim.`, `login.`, `sis.`, `lms.` — fichiers et liens |
+| lignées certbot | `pim.mpstar.ma`, `login.mpstar.ma` |
+| conteneurs | `bulwark`, `login-worker`, `login-server`, `login-postgres`, `login-ldap` |
+| volumes | les quatre `pim_bulwark-*`, et `login_database` |
+| image | `ghcr.io/bulwarkmail/webmail:latest` |
+| dossiers | `/opt/pim`, `/opt/login` |
+| réseaux | `pim_default`, `login_default` |
+
+**Un homonyme à ne pas confondre** : le conteneur `sis-db` qui tourne est la
+base du SIS **actuel**. Retirer « sis » ne le concerne pas, et c'est
+exactement le genre de nom qui fait faire une bêtise en nettoyant.
+
+**Constat au passage — une lignée certbot survivait à son nom.**
+`pim.mpstar.ma` n'avait plus aucun enregistrement DNS mais gardait son
+certificat : son renouvellement ne pouvait plus aboutir. Il n'avait pas encore
+échoué (l'échéance n'était pas atteinte), mais il allait le faire en
+silence — le hook `reload-nginx.sh` rendant `0` quoi qu'il arrive. Retirer le
+nom d'une zone sans retirer sa lignée pose une panne à retardement.
+
+**Rien d'autre n'a bougé** : `mpstar.ma` 200, `az.` 307, `mail.` 302, le socle
+joint Stalwart, IMAPS présente un certificat valide, la base SIS répond.
+Restent debout et hors de ce ménage : `atelier*` et `cpge-postgres`, d'autres
+projets à la charge de leur propriétaire.
