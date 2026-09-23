@@ -34,3 +34,27 @@ refusé a laissé trois utilisateurs et un groupe `epreuve-lms-*` : le script ne
 retenait les identifiants qu'en cas de succès total. Détruits aussitôt,
 annuaire recompté à 246, aucun `epreuve`. Le script retient désormais les
 créations partielles.
+
+## 23 sept. 2026 — draft remanié par Sadik, plan repris
+
+**Question → réponse.** `admin` voit-il le LMS ? Sadik : « admin voit tout, au
+delà même de ce que voit superstaff ». Plan § 5 : lecture totale et trois
+gestes d'administration proposés ; leur liste reste à valider (§ 12.7).
+
+**Contradiction — l'archive contre les groupes de classe.** Le draft remanié
+demande que l'élève revienne aux documents tout le cursus. `lib/sis/poussee.ts`
+pose `memberGroupIds = {<groupe de la classe courante>: true}` : l'ensemble
+est **remplacé** à chaque poussée, l'élève sort du groupe de l'an passé. Un
+partage au groupe `mpsi1` suit donc la promotion suivante. Plan § 8 : groupes
+de promotion ajoutés sans retrait, à mesurer.
+
+**Contradiction — l'archive contre le stockage chez le professeur.** La voie
+retenue à l'ouverture (Files du professeur) perd les pièces à la fermeture du
+compte. Plan § 8 : fonds par matière (compte de groupe réservé aux
+professeurs), à mesurer au lot 1 — partage d'un nœud du fonds à un groupe
+tiers, lecture élève, aperçu du socle sur un compte de groupe.
+
+**Contradiction — la sauvegarde.** `/opt/sauvegardes` ne porte que des
+archives Stalwart manuelles (dernière : 15 sept., `stalwart-avant-maxshares`) ;
+la crontab d'`ubuntu` n'a que la veille de Stalwart. Celle de `root` n'est pas
+lisible d'ici. Plan § 10 : sauvegarde planifiée, condition de mise en service.
