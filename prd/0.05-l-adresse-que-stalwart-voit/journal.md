@@ -655,3 +655,37 @@ valeurs. À supprimer chez Contabo quand l'occasion se présentera.
 l'adresse, dans la gestion des IP du VPS — d'où la confusion. La preuve qu'il
 est accessible : `169.58.239.245` porte déjà `mail.mpstar.ma`, qui n'est pas
 un nom Contabo.
+
+**Résolu — le rDNS posé, la remise passe.** Sadik a posé les deux inverses
+chez Contabo (gestion des IP, onglet *Reverse DNS Management*, distinct de la
+gestion de zone — d'où la confusion) :
+
+| adresse | PTR | résout en | boucle |
+| --- | --- | --- | --- |
+| `84.247.132.33` | `mail.mpstar.ma` | `84.247.132.33` | oui |
+| `169.58.239.245` | `mpstar.ma` | `169.58.239.245` | oui |
+
+Invitation renvoyée : `delivery.delivered`, Gmail accepte. **Le PTR suffisait**
+— SPF échoue toujours pour l'adresse émettrice, mais DKIM signe et DMARC est
+en `p=none`, si bien que l'alignement tient. À corriger quand même (§ 9.10
+bis) : un `-all` qui échoue pèse chez d'autres destinataires que Gmail.
+
+**Contradiction — j'ai cru que la zone Contabo portait `mail` et
+`autoconfig`.** Elle ne les porte pas : elle contient un **joker**
+`*.mpstar.ma → 169.58.239.245`, qui répondait pour n'importe quel nom. Sadik
+avait raison, mon interprétation était fausse — la mesure était bonne, sa
+lecture non. Vérifié en interrogeant un nom inventé, qui répondait aussi.
+
+**Chemin écarté — forcer l'adresse d'émission par `sourceIps`.** Entrepris
+avant de constater que le PTR seul suffisait. La forme du champ résiste :
+`{"0":{"@type":"Ip", …}}` fait accepter la clé et le type, mais aucun des noms
+de propriété essayés (`ip`, `address`, `ipAddress`, `host`, `hostname`,
+`name`, `value`) n'est retenu. Abandonné faute d'utilité — le courrier part
+et arrive. À reprendre seulement si l'on veut vraiment émettre depuis la
+seconde adresse, et alors en cherchant la forme dans la source de la v0.16.19
+plutôt qu'à tâtons.
+
+**Nettoyage** : le coffre retiré. Le mot
+de passe du 19 sept. avait été remplacé par la première invitation ; celui qui
+vaut aujourd'hui est dans la boîte personnelle de Hamza, et n'a pas à vivre
+ailleurs — c'est un mot de passe initial, qu'il doit changer.
