@@ -226,12 +226,47 @@ il est ; on ne déplace que ce qui tombait.
 | `DOCKER-USER` vide | rien ne filtre les ports publiés | poser les règles **là**, et pas dans `ufw` qui ne les voit pas |
 | le SIS s'authentifie auprès de Stalwart | un bannissement ferme aussi le SIS | inchangé par ce lot ; c'est le sujet de l'étude sur l'autorité d'identité |
 
+### 9.3 bis — Deux obstacles relevés le 23 sept. au soir
+
+**nginx écoute sur *toutes* les adresses.** Les sockets ouverts sont
+`0.0.0.0:80` et `0.0.0.0:443`. Dès que la seconde adresse sera posée sur
+`eth0`, nginx y répondra aussi — et **Docker ne pourra pas publier Stalwart
+sur `IP2:443`**, le port étant déjà tenu.
+
+> Il faut donc **épingler nginx sur IP1 avant tout le reste** : chaque
+> `listen` devient `169.58.239.245:443 ssl` (et `:80`). C'est un geste à
+> risque — mal fait, il éteint tous les hôtes à la fois — et il précède
+> l'étape 3.
+
+**Le renouvellement du certificat casse au changement de DNS.** Le certificat
+de `mail.mpstar.ma` est un certbot qui se renouvelle par **webroot** :
+
+```
+authenticator = webroot
+webroot_map   = mail.mpstar.ma → /var/www/acme
+```
+
+Let's Encrypt viendra donc chercher `http://mail.mpstar.ma/.well-known/
+acme-challenge/…` — c'est-à-dire, après bascule du `A`, **sur IP2**. Si rien
+n'y sert ce chemin, le renouvellement échoue **en silence** et le certificat
+meurt sous quatre-vingt-dix jours, emportant le TLS du courrier.
+
+Trois voies, à trancher (§ 9.7) :
+
+| | ce que ça demande | ce que ça coûte |
+| --- | --- | --- |
+| **a. ACME dans Stalwart** | publier le port 80 du conteneur sur IP2 | Stalwart devient maître de son certificat — plus de dépendance au relais |
+| **b. certbot, défi servi depuis IP2** | un serveur sur `IP2:80` servant `/var/www/acme`, plus un *deploy-hook* qui recopie dans Stalwart | garde une seule autorité, mais maintient le couplage qu'on cherche à défaire |
+| **c. défi DNS-01** | des identifiants d'API chez l'hébergeur DNS | aucun port 80 nécessaire ; dépend du fournisseur |
+
 ### 9.4 Les étapes, dans l'ordre
 
 Chacune est réversible, et aucune ne dépend de la suivante pour tenir.
 
+0. **Épingler nginx sur IP1** (§ 9.3 bis), sans quoi l'étape 3 est
+   impossible. *(root)*
 1. **Poser la seconde adresse sur l'interface** et vérifier qu'elle répond de
-   l'extérieur. *(root — Sadik)*
+   l'extérieur. *(root)*
 2. **Le certificat de `mail.mpstar.ma` dans Stalwart**, avant tout
    déplacement : tant qu'il sert de l'auto-signé, le sortir du relais casse
    tous les clients. C'est le prérequis qui « ne dépend de rien d'autre »
