@@ -635,3 +635,23 @@ l'a fait abandonner.
 émettrice ne peut plus servir à justifier qu'on y reste — elle ne délivre
 pas. Les deux corrections possibles sont au § 9.10, et l'une comme l'autre
 demandent Sadik, le PTR se posant chez l'hébergeur.
+
+**Contradiction — deux zones `mpstar.ma`, et une seule compte.** Cherchant où
+poser le PTR, Sadik a trouvé une zone `mpstar.ma` chez Contabo et s'est étonné
+que `mail` n'y soit pas. Relevé :
+
+| | autorité (`nameservers.ma`) | zone Contabo |
+| --- | --- | --- |
+| `mail.mpstar.ma` | `84.247.132.33` | `169.58.239.245` |
+| `autoconfig.mpstar.ma` | `84.247.132.33` | `169.58.239.245` |
+
+Le registre `.ma` délègue à `ns1-4.nameservers.ma` ; les serveurs de Contabo
+répondent pourtant avec leur propre SOA. **Leur zone est une copie figée
+d'avant la bascule, que personne n'interroge.** Y écrire ne produit aucun
+effet — et si la délégation changeait un jour, elle ressusciterait de vieilles
+valeurs. À supprimer chez Contabo quand l'occasion se présentera.
+
+**Et le rDNS n'est pas un enregistrement de zone.** Il est attaché à
+l'adresse, dans la gestion des IP du VPS — d'où la confusion. La preuve qu'il
+est accessible : `169.58.239.245` porte déjà `mail.mpstar.ma`, qui n'est pas
+un nom Contabo.
