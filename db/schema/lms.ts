@@ -1,0 +1,110 @@
+/**
+ * **Le LMS en base** — la publication, à qui elle s'adresse, et la référence
+ * de ses pièces. Les pièces elles-mêmes vivent dans le compte de ressource
+ * `lms` de Stalwart (plan 0.20, § 8) ; leur nom se lit dans Files.
+ *
+ * Migration : `db/migrations/0047-le-socle-lms.sql`.
+ */
+import { sql } from 'drizzle-orm';
+import { index, integer, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
+import { heureMurale, instant } from './colonnes';
+import { classes, matieres } from './personnes';
+
+export const lmsCategories = pgTable('lms_categories', {
+  id: text('id').primaryKey(),
+  nom: text('nom').notNull(),
+  rang: integer('rang').notNull()
+});
+
+export const lmsPublications = pgTable(
+  'lms_publications',
+  {
+    id: text('id').primaryKey(),
+    /** L'adresse du centre de l'auteur. */
+    auteur: text('auteur').notNull(),
+    annee: text('annee').notNull(),
+    matiereId: text('matiere_id')
+      .notNull()
+      .references(() => matieres.id),
+    categorieId: text('categorie_id')
+      .notNull()
+      .references(() => lmsCategories.id),
+    titre: text('titre').notNull(),
+    /** Ce que l'auteur a écrit, en texte brut. */
+    description: text('description'),
+    /** `null` : le dossier du professeur ; sinon l'espace commun. */
+    espace: text('espace'),
+    /** Le FileNode du dossier de la publication, dans le compte `lms`. */
+    dossier: text('dossier'),
+    programmeePour: heureMurale('programmee_pour'),
+    /** Vide tant que la publication n'est pas visible. */
+    publieeLe: instant('publiee_le'),
+    creeeLe: instant('creee_le')
+      .notNull()
+      .default(sql`now()`),
+    modifieeLe: instant('modifiee_le'),
+    retireeLe: instant('retiree_le')
+  },
+  (table) => [
+    index('lms_publications_auteur').on(table.auteur, table.annee),
+    index('lms_publications_matiere').on(table.matiereId, table.annee)
+  ]
+);
+
+export const lmsPublicationsClasses = pgTable(
+  'lms_publications_classes',
+  {
+    publicationId: text('publication_id')
+      .notNull()
+      .references(() => lmsPublications.id, { onDelete: 'cascade' }),
+    classeId: text('classe_id')
+      .notNull()
+      .references(() => classes.id)
+  },
+  (table) => [primaryKey({ columns: [table.publicationId, table.classeId] })]
+);
+
+export const lmsPieces = pgTable(
+  'lms_pieces',
+  {
+    id: text('id').primaryKey(),
+    publicationId: text('publication_id')
+      .notNull()
+      .references(() => lmsPublications.id, { onDelete: 'cascade' }),
+    /** Le FileNode de la pièce dans le compte `lms`. */
+    noeud: text('noeud').notNull(),
+    rang: integer('rang').notNull().default(0),
+    programmeePour: heureMurale('programmee_pour'),
+    publieeLe: instant('publiee_le')
+  },
+  (table) => [index('lms_pieces_publication').on(table.publicationId, table.rang)]
+);
+
+export const lmsDroits = pgTable(
+  'lms_droits',
+  {
+    publicationId: text('publication_id')
+      .notNull()
+      .references(() => lmsPublications.id, { onDelete: 'cascade' }),
+    adresse: text('adresse').notNull(),
+    /** `lecture` | `ecriture`. */
+    acces: text('acces').notNull()
+  },
+  (table) => [primaryKey({ columns: [table.publicationId, table.adresse] })]
+);
+
+/** La dernière visite d'un élève à un cours — pour lui seul. */
+export const lmsVisites = pgTable(
+  'lms_visites',
+  {
+    adresse: text('adresse').notNull(),
+    classeId: text('classe_id')
+      .notNull()
+      .references(() => classes.id),
+    matiereId: text('matiere_id')
+      .notNull()
+      .references(() => matieres.id),
+    vueLe: instant('vue_le').notNull()
+  },
+  (table) => [primaryKey({ columns: [table.adresse, table.classeId, table.matiereId] })]
+);
