@@ -486,12 +486,21 @@ passe par `stalwart-cli` (étapes 2a et 2b).
   renouvellement qui échouera en silence — le défaut même qu'on répare. Elle
   ne se retire qu'**après** avoir constaté une délivrance par Stalwart, jamais
   avant.
-- **Cinq vhosts nginx à retirer avec celui de `mail.` (étape 6).** Relevé le
-  23 sept. en relisant la zone : `sis.`, `pim.` et `lms.` n'ont **aucun
-  enregistrement** — leurs vhosts ne servent rien. `login.` et `tex.`
-  résolvent mais leur amont est mort depuis le gel du 9 sept. : un visiteur y
-  reçoit un **502**, ce qui est pire que rien. Ces deux-là demandent une
-  décision de Sadik — retirer le nom, ou remonter le service.
+- **Le ménage des vhosts, à l'étape 6 — et ce qui n'en relève pas.** Relevé
+  le 23 sept. en relisant la zone :
+
+  | | état | sort |
+  | --- | --- | --- |
+  | `sis.`, `pim.`, `lms.` | **aucun enregistrement DNS** ; les vhosts ne servent rien | à retirer avec celui de `mail.` |
+  | `login.` | résout, amont mort depuis le gel du 9 sept. → **502** | à trancher (Sadik) |
+  | `tex.` | résout, amont mort → **502** | **à garder** |
+
+  **`tex.mpstar.ma` revient** (Sadik, 23 sept.) : le service sera remonté plus
+  tard, **autonome et portant sa propre authentification** — il ne dépendra
+  donc ni du socle ni de Stalwart pour entrer. Son nom et son vhost restent en
+  place ; ce n'est pas un reste de la pile gelée mais un chantier à venir.
+  En attendant, il rend un 502 visible de tous : à couvrir par une réponse
+  neutre si l'attente se prolonge.
 - **Les ports de courrier sont publiés sur `0.0.0.0`, donc aussi sur IP2.**
   Le § 9.2 dit « le courrier reste où il est » ; dans les faits, 25, 465 et
   993 répondent désormais aux deux adresses. Sans danger — c'est le même
