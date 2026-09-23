@@ -689,3 +689,23 @@ plutôt qu'à tâtons.
 de passe du 19 sept. avait été remplacé par la première invitation ; celui qui
 vaut aujourd'hui est dans la boîte personnelle de Hamza, et n'a pas à vivre
 ailleurs — c'est un mot de passe initial, qu'il doit changer.
+
+**Relevé par Sadik — un rDNS IPv6 qui annonce un nom sans `AAAA`.** Le
+panneau Contabo portait une troisième ligne :
+
+```
+2a02:c207:2353:5060::1  →  mail.mpstar.ma
+```
+
+Elle ne peut pas boucler : `mail.mpstar.ma` n'a aucun `AAAA`. Et elle ne sert
+à rien — **le conteneur Stalwart n'a aucune adresse IPv6**, vérifié sur ses
+deux réseaux (`annuaire` et `mail_default`, `EnableIPv6=false` tous les deux ;
+`/proc/net/if_inet6` ne montre que `::1` sur `lo`). Le serveur de courrier ne
+peut donc ni émettre ni recevoir en IPv6. À supprimer, et c'est tout.
+
+**Chemin écarté — donner une `AAAA` à `mail.mpstar.ma`** pour faire boucler
+cette ligne. Ce serait le piège : les clients IPv6 arriveraient alors sur
+nginx, qui tient `[::]:443` — le relais que ce lot retire — et tout casserait
+à l'étape 6 avec le vhost. Si l'IPv6 doit venir un jour pour le courrier, il
+faudra l'activer côté Docker et donner à Stalwart une adresse à lui dans le
+`/64` disponible, pas emprunter celle de la machine.
