@@ -141,3 +141,57 @@ rend cette voie sûre à explorer.
 passe-through TLS, donc par des certificats que Stalwart **n'a pas**
 (`tls.no-certificates-available, total = 0`). C'est le prochain verrou, et
 c'est un défaut distinct découvert grâce au journal qu'on vient d'allumer.
+
+## 23 septembre 2026 — le certificat, et la portée de `root`
+
+**Question à Sadik — par où `mail.mpstar.ma` obtient-il son certificat une
+fois sur IP2 ?** Trois voies proposées (ACME chez Stalwart, certbot avec défi
+servi depuis IP2, défi DNS-01). Réponse : « ça me dépasse, je m'en remets à
+toi ». Le choix est donc le mien, et il est motivé au § 9.3 quater : **ACME
+dans Stalwart, défi TLS-ALPN-01**.
+
+**Question à Sadik — jusqu'où va l'accès `root` ?** `AGENTS.md` dit qu'aucune
+tâche ne passe par `sudo` et que la pose système est la sienne. Réponse :
+« uniquement pour la configuration système à venir. Une fois retourné dans le
+dev app, le recours à root n'offre plus rien et augmente les risques ». La
+règle est donc amendée en exception bornée, pas levée.
+
+**Contradiction — le plan parlait de préserver un renouvellement ; il n'y a
+rien à renouveler.** Le § 9.3 bis, écrit la veille, s'inquiétait de voir le
+défi *webroot* de certbot partir sur IP2 après la bascule du `A`. Le relevé
+fait mentir la prémisse : `query Certificate` et `query AcmeProvider` rendent
+**zéro**, le domaine est en gestion `Manual`, et les ports 25, 465 et 993
+servent tous un auto-signé `rcgen` — vérifié à l'`openssl s_client`. Le
+certificat valide de `mail.mpstar.ma` n'a jamais été celui de Stalwart :
+c'est celui que nginx présente sur le seul HTTPS.
+
+Le `/opt/mail/certs` monté en lecture seule entretenait l'illusion : une copie
+figée au 28 août, que la v0.16 ne lit pas — sa configuration vit dans son
+magasin, plus dans un fichier. Un montage qui a l'air de poser un certificat
+et n'en pose aucun est pire que pas de montage du tout ; il fait passer la
+vérification.
+
+Conséquence sur l'ordre des étapes : TLS-ALPN-01 exige que Let's Encrypt
+atteigne `IP2:443`, donc que le `A` pointe **déjà** sur IP2 — or le plan
+plaçait le certificat *avant* la bascule. L'étape 2 se coupe en deux : 2a
+importe le certificat existant tout de suite (et répare l'auto-signé pour
+lui-même), 2b passe à l'ACME après la bascule.
+
+**Chemins écartés, et pourquoi.**
+
+1. *certbot, défi servi depuis IP2 + deploy-hook recopiant dans Stalwart* —
+   rétablit par un autre fil le couplage au relais que ce lot défait. Surtout :
+   ce mécanisme de recopie **a déjà échoué ici, en silence**. `/opt/mail/certs`
+   *est* ce chemin-là, quatre semaines plus tard.
+2. *DNS-01* — ajoute un identifiant d'API à obtenir et à garder dans
+   `/opt/secrets`, pour résoudre un problème que le 443 résout sans lui.
+   À reconsidérer si TLS-ALPN-01 se dérobe : le schéma le connaît
+   (`Dns01`, `DnsPersist01`), la voie reste ouverte.
+3. *HTTP-01 chez Stalwart* — la voie « a » d'hier. Écartée après relevé :
+   aucun écouteur n'existe sur le port 80, il faudrait en créer un et le
+   publier, là où l'écouteur `https` sur `[::]:443` est **déjà posé** et
+   attend seulement d'être publié.
+
+**Découverte au passage — le port 587 est publié sur rien.** Le compose
+expose `587:587` ; `NetworkListener` n'en connaît pas. Connexion refusée
+depuis l'extérieur. Porté au § 9.7.

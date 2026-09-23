@@ -251,13 +251,78 @@ acme-challenge/…` — c'est-à-dire, après bascule du `A`, **sur IP2**. Si ri
 n'y sert ce chemin, le renouvellement échoue **en silence** et le certificat
 meurt sous quatre-vingt-dix jours, emportant le TLS du courrier.
 
-Trois voies, à trancher (§ 9.7) :
+### 9.3 ter — Ce que Stalwart sert vraiment aujourd'hui
 
-| | ce que ça demande | ce que ça coûte |
+Relevé le 23 sept. sur la machine, contre le schéma de la v0.16.19 :
+
+```sh
+openssl s_client -connect mail.mpstar.ma:993 -servername mail.mpstar.ma
+  subject = CN = rcgen self signed cert      # 465 et 25 : le même
+stalwart-cli query Certificate   →  aucun
+stalwart-cli query AcmeProvider  →  aucun
+stalwart-cli query Domain --fields name,certificateManagement
+  mpstar.ma   Manual TLS certificate management
+```
+
+**Stalwart n'a aucun certificat, et n'en a jamais eu.** Les trois ports de
+courrier servent un auto-signé `rcgen` — donc tout client de messagerie
+sérieux avertit, aujourd'hui, avant même qu'on ait déplacé quoi que ce soit.
+Ce n'est pas une conséquence du déplacement : c'est l'état courant, et le
+journal l'avait déjà croisé sous la forme `tls.no-certificates-available`.
+
+Le `/opt/mail/certs` monté en lecture seule est un **vestige** : une copie du
+28 août, que rien ne met à jour et que le serveur **ne lit pas** — la v0.16
+tient sa configuration dans son magasin, plus dans un fichier. Ce montage
+donne l'illusion d'un certificat posé ; il n'en pose aucun.
+
+> Le défaut du renouvellement n'est donc pas le vrai sujet. Le vrai sujet est
+> qu'il n'y a **rien à renouveler**. On ne préserve pas une chaîne, on en
+> établit une.
+
+**Ce que le serveur offre déjà**, et qui décide de la voie :
+
+| | relevé |
+| --- | --- |
+| écouteur `https` | `[::]:443`, TLS implicite — **posé, simplement pas publié** sur l'hôte |
+| écouteur sur le port 80 | **aucun** |
+| défis ACME connus du schéma | `TlsAlpn01`, `Dns01`, `DnsPersist01`, `Http01` |
+| certificat sans SNI | `SystemSettings.defaultCertificateId` |
+
+### 9.3 quater — La voie retenue : TLS-ALPN-01, chez Stalwart
+
+**TLS-ALPN-01 se joue sur le 443**, celui-là même que le conteneur publiera
+sur IP2. Conséquences, dans l'ordre où elles comptent :
+
+- **aucun port 80 n'entre dans l'affaire** — ni sur IP1, où nginx le garde
+  pour les sept autres hôtes et leur webroot, ni sur IP2, où rien n'a besoin
+  d'écouter. Un écouteur de moins à ouvrir, une règle de moins à écrire ;
+- **aucun identifiant d'API DNS** à obtenir, ni à garder dans
+  `/opt/secrets` — c'est ce que coûtait DNS-01 ;
+- **aucun *deploy-hook*** qui recopie des fichiers d'un service à l'autre. Ce
+  mécanisme-là a **déjà échoué ici, en silence** : c'est exactement ce
+  qu'est `/opt/mail/certs` ;
+- Stalwart devient **maître de son propre TLS**, ce qui est l'objet même du
+  lot : le sortir du relais, et pas l'y rattacher par un autre fil.
+
+Les deux autres voies sont écartées pour ces raisons, non parce qu'elles ne
+marcheraient pas : certbot avec défi servi depuis IP2 rétablit le couplage au
+relais que ce lot défait ; DNS-01 ajoute un secret à garder pour résoudre un
+problème que le 443 résout sans lui.
+
+**Mais TLS-ALPN-01 demande que Let's Encrypt atteigne `IP2:443`** — donc que
+le `A` pointe *déjà* sur IP2. L'ordre du § 9.4 ne tenait pas : il plaçait le
+certificat (étape 2) avant la bascule du `A` (étape 5). Le certificat se pose
+donc **en deux temps**, et le premier vaut pour lui seul :
+
+| | quand | ce que ça fait |
 | --- | --- | --- |
-| **a. ACME dans Stalwart** | publier le port 80 du conteneur sur IP2 | Stalwart devient maître de son certificat — plus de dépendance au relais |
-| **b. certbot, défi servi depuis IP2** | un serveur sur `IP2:80` servant `/var/www/acme`, plus un *deploy-hook* qui recopie dans Stalwart | garde une seule autorité, mais maintient le couplage qu'on cherche à défaire |
-| **c. défi DNS-01** | des identifiants d'API chez l'hébergeur DNS | aucun port 80 nécessaire ; dépend du fournisseur |
+| **2a — importer le certificat existant** comme objet `Certificate`, et le désigner en `defaultCertificateId` | **maintenant**, sans rien déplacer | éteint l'auto-signé sur 25/465/993. Un défaut réparé indépendamment du déplacement, et le filet si l'ACME se dérobe |
+| **2b — passer le domaine en gestion ACME**, défi `TlsAlpn01` | **après** la bascule du `A` | le renouvellement devient autonome et ne dépend plus de personne |
+
+**La fenêtre à assumer** : entre la bascule du `A` et la délivrance par ACME,
+`https://mail.mpstar.ma` sert le certificat importé en 2a — valable jusqu'au
+26 nov. 2026, donc **pas de fenêtre du tout** tant que cette date n'est pas
+passée. C'est la raison d'être de 2a : il n'y a pas de trou à couvrir.
 
 ### 9.4 Les étapes, dans l'ordre
 
@@ -267,10 +332,10 @@ Chacune est réversible, et aucune ne dépend de la suivante pour tenir.
    impossible. *(root)*
 1. **Poser la seconde adresse sur l'interface** et vérifier qu'elle répond de
    l'extérieur. *(root)*
-2. **Le certificat de `mail.mpstar.ma` dans Stalwart**, avant tout
-   déplacement : tant qu'il sert de l'auto-signé, le sortir du relais casse
-   tous les clients. C'est le prérequis qui « ne dépend de rien d'autre »
-   du § 8.
+2. **a. Importer le certificat dans Stalwart** (§ 9.3 quater) : objet
+   `Certificate`, puis `SystemSettings.defaultCertificateId`. Éteint
+   l'auto-signé sur 25/465/993 — un défaut réparé pour lui-même, qui ne
+   dépend d'aucune des autres étapes et peut se faire **le premier**.
 3. **Publier le HTTPS du conteneur sur `IP2:443`** sans rien retirer :
    Stalwart écoute alors aux deux endroits, et l'on vérifie le nouveau chemin
    pendant que l'ancien sert encore.
@@ -278,6 +343,13 @@ Chacune est réversible, et aucune ne dépend de la suivante pour tenir.
    n'a aucune raison d'être ouverte au monde, et `8080` doit rester sur la
    boucle locale. *(root — Sadik)*
 5. **Basculer le `A` de `mail.mpstar.ma` vers IP2**, TTL abaissé la veille.
+   **b. Passer ensuite le domaine en gestion ACME**, défi `TlsAlpn01` —
+   il faut que Let's Encrypt atteigne `IP2:443`, donc que ce `A` soit déjà
+   posé. Vérifier la délivrance avant de continuer.
+   **Échéance dure** : le certificat importé en 2a expire le **26 nov. 2026**,
+   et certbot cesse de le renouveler dès cette bascule (son défi *webroot*
+   part sur IP1). L'ACME de Stalwart doit être délivrant avant cette date,
+   sans quoi le TLS du courrier tombe.
 6. **Retirer le vhost du relais** une fois le trafic confirmé ailleurs, et
    **le filtre de sondes avec lui** — il n'a plus d'objet une fois que
    Stalwart voit les vraies adresses (§ 4).
@@ -293,20 +365,33 @@ reste en place jusqu'à l'étape 6, donc le chemin d'avant fonctionne tant
 qu'on ne l'a pas retiré. **Ne pas supprimer le vhost avant d'avoir éprouvé
 l'étape 7** — c'est lui, le retour arrière.
 
-### 9.6 Ce qui demande `root`, donc Sadik
+### 9.6 Ce qui demande `root`
 
-L'agent prépare les commandes exactes et le contenu ; il ne les exécute pas
-(`AGENTS.md`).
+Sadik a ouvert `sudo` **pour cette pose système, et pour elle seule** : le
+retour au développement applicatif la referme (`AGENTS.md`, « L'utilisateur
+deploy »). Tout ce qui suit s'exécute donc dans ce lot, et rien au-delà :
 
-- poser l'adresse sur `eth0` et la rendre persistante ;
-- les règles `DOCKER-USER` ;
-- le vhost nginx, puis son retrait ;
-- le certificat, selon la voie retenue à l'étape 2.
+- épingler les `listen` de nginx sur IP1 (étape 0) ;
+- poser l'adresse sur `eth0` et la rendre persistante (étape 1) ;
+- les règles `DOCKER-USER` (étape 4) ;
+- le retrait du vhost (étape 6).
 
-### 9.7 Ce qui reste à trancher
+Hors `root`, sous `deploy` : la publication du port (étape 3) et tout ce qui
+passe par `stalwart-cli` (étapes 2a et 2b).
 
-**Par où Stalwart obtient son certificat.** ACME chez lui demande que le port
-80 de IP2 lui soit ouvert, ou un défi DNS ; recopier le certificat du relais
-est plus simple mais crée une dépendance au renouvellement d'à côté. Le choix
-se fait à l'étape 2, et je n'ai pas pu lire `/etc/letsencrypt` ni les vhosts
-pour dire ce qui existe aujourd'hui — **à établir avec Sadik**.
+### 9.7 Ce qui reste ouvert
+
+- **Retirer la lignée certbot de `mail.mpstar.ma`** une fois l'ACME de
+  Stalwart délivrant (après 2b). La laisser, c'est garder un renouvellement
+  qui échouera tous les soixante jours en silence — le défaut même qu'on
+  répare. Elle ne se retire qu'**après** avoir constaté une délivrance par
+  Stalwart, jamais avant.
+- **Le port 587 est publié sur rien.** Le compose expose `587:587`, et aucun
+  écouteur ne s'y trouve : `NetworkListener` connaît `smtp` (25),
+  `submissions` (465), mais pas de soumission STARTTLS. Vérifié de
+  l'extérieur — connexion refusée. À trancher au passage : ouvrir l'écouteur,
+  ou retirer la publication. Ne pas laisser un port ouvert qui ne mène
+  nulle part.
+- **`pop3s` (995) et `sieve` (4190) écoutent sans être publiés** — l'inverse
+  du précédent, et sans danger. Noté pour que le prochain relevé ne le
+  reprenne pas pour une anomalie.
