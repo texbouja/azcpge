@@ -196,3 +196,17 @@ réelle (6 catégories, 8 lignes RBAC, `to_regclass` nul après `ROLLBACK`),
 puis passée par `scripts/migrer-sis.mjs --appliquer` après la bascule, base
 jointe par l'IP du conteneur sur `sis_default` (précédent 0.04). Sauvegarde du
 script : `.build/sauvegardes-sis/avant-migration-2026-09-23T22-46-03-947Z.sql`.
+
+## 24 sept. 2026 — lot 4, la vérification sur téléphone
+
+**Chemin écarté — vérifier avec un compte réel.** le coffre est
+« un humain seulement » (`LISEZMOI.md`) ; `admin@` ne peut accorder ni
+`admin` ni `superStaff`. Vérifié avec deux comptes jetables `epreuve-l4-*`
+(`eleve`, `tutor`) et leurs lignes en base : une inscription en MP2, une
+affectation MP2 · Éco-Droit — la seule paire libre de MP2, pour ne heurter
+aucune affectation réelle (`affectations_un_professeur`). Playwright,
+iPhone 13 et 1366 × 800 : barre de l'élève (MP2, ses matières), du
+professeur (Mes cours, Espaces communs), tiroir, pas de défilement
+horizontal. Lignes et comptes détruits ensuite ; 230 personnes, aucun
+`epreuve` dans l'annuaire. La vue `consulter_tout` (direction, admin) n'a
+pas pu être vue faute de rôle accordable.
