@@ -316,13 +316,43 @@ donc **en deux temps**, et le premier vaut pour lui seul :
 
 | | quand | ce que ça fait |
 | --- | --- | --- |
-| **2a — importer le certificat existant** comme objet `Certificate`, et le désigner en `defaultCertificateId` | **maintenant**, sans rien déplacer | éteint l'auto-signé sur 25/465/993. Un défaut réparé indépendamment du déplacement, et le filet si l'ACME se dérobe |
+| **2a — armer le certificat existant** : objet `Certificate` recopié du certbot, puis `SystemSettings.defaultCertificateId` | **à l'étape 3**, juste avant la bascule | Stalwart tient un certificat valide **au moment où il devient seul à servir le nom** |
 | **2b — passer le domaine en gestion ACME**, défi `TlsAlpn01` | **après** la bascule du `A` | le renouvellement devient autonome et ne dépend plus de personne |
 
-**La fenêtre à assumer** : entre la bascule du `A` et la délivrance par ACME,
-`https://mail.mpstar.ma` sert le certificat importé en 2a — valable jusqu'au
-26 nov. 2026, donc **pas de fenêtre du tout** tant que cette date n'est pas
-passée. C'est la raison d'être de 2a : il n'y a pas de trou à couvrir.
+**Pourquoi 2a n'est pas facultatif, et pourquoi ce n'est pas pour le
+courrier.** La première raison écrite ici était mauvaise : « ça éteint
+l'auto-signé sur 25/465/993 ». C'est vrai et sans urgence — le journal ne
+montre **aucune session IMAP ni de soumission** en quatre jours ; personne
+n'est gêné par cet auto-signé.
+
+La vraie raison est le socle :
+
+```
+JMAP_SERVER_URL=https://mail.mpstar.ma        # le coffre
+```
+
+**Le socle authentifie tout le monde contre ce nom.** Après la bascule du `A`,
+c'est Stalwart qui le sert, avec son propre TLS. Or TLS-ALPN-01 ne peut
+s'exécuter qu'**une fois le `A` posé sur IP2** — Let's Encrypt doit atteindre
+`IP2:443`. Il existe donc, par construction, un instant où Stalwart sert le
+nom sans avoir encore rien obtenu. S'il n'a pas déjà un certificat valide à
+cet instant, la vérification TLS échoue depuis le conteneur azcpge et
+**plus personne ne se connecte au socle**, jusqu'à remise du `A` en arrière.
+
+2a est ce filet, et rien d'autre. Il se tend **juste avant le saut** (étape 3),
+pas des semaines avant : l'armer tôt ne protège de rien et modifie la
+production sans contrepartie.
+
+> **Un certificat ne porte pas d'adresse.** Il porte un nom. `mail.mpstar.ma`
+> ne change pas — seule l'adresse derrière lui change. C'est pourquoi celui
+> de certbot traverse la bascule sans rien perdre, et pourquoi il n'y a
+> jamais eu lieu d'en *demander* un nouveau pour l'occasion.
+
+**État au 23 sept.** : l'objet `Certificate` est créé (`jgak9bdyaeaa`, SAN
+`mail.mpstar.ma`, valable jusqu'au 26 nov. 2026) mais **inerte** — ni
+`defaultCertificateId`, ni rattachement au domaine. Vérifié après coup : les
+trois ports servent toujours l'auto-signé, donc rien n'a changé en
+production. Il ne reste qu'à l'armer, à l'étape 3.
 
 ### 9.4 Les étapes, dans l'ordre
 
@@ -332,13 +362,16 @@ Chacune est réversible, et aucune ne dépend de la suivante pour tenir.
    impossible. *(root)*
 1. **Poser la seconde adresse sur l'interface** et vérifier qu'elle répond de
    l'extérieur. *(root)*
-2. **a. Importer le certificat dans Stalwart** (§ 9.3 quater) : objet
-   `Certificate`, puis `SystemSettings.defaultCertificateId`. Éteint
-   l'auto-signé sur 25/465/993 — un défaut réparé pour lui-même, qui ne
-   dépend d'aucune des autres étapes et peut se faire **le premier**.
+2. *(fait, et volontairement inerte)* L'objet `Certificate` est dans le
+   magasin. Il ne s'arme qu'à l'étape suivante — voir § 9.3 quater.
 3. **Publier le HTTPS du conteneur sur `IP2:443`** sans rien retirer :
    Stalwart écoute alors aux deux endroits, et l'on vérifie le nouveau chemin
    pendant que l'ancien sert encore.
+   **a. Armer le certificat dans le même passage** :
+   `SystemSettings.defaultCertificateId`, puis vérifier à l'`openssl` que
+   `IP2:443` et les ports de courrier servent bien `CN=mail.mpstar.ma` et non
+   plus `rcgen`. **Ne pas passer à l'étape 5 tant que ce contrôle n'est pas
+   vert** — c'est lui qui empêche le socle de se fermer sur lui-même.
 4. **Poser les règles dans `DOCKER-USER`** — la surface d'administration
    n'a aucune raison d'être ouverte au monde, et `8080` doit rester sur la
    boucle locale. *(root — Sadik)*

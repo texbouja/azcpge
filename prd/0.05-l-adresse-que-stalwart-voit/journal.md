@@ -195,3 +195,37 @@ lui-même), 2b passe à l'ACME après la bascule.
 **Découverte au passage — le port 587 est publié sur rien.** Le compose
 expose `587:587` ; `NetworkListener` n'en connaît pas. Connexion refusée
 depuis l'extérieur. Porté au § 9.7.
+
+**Question de Sadik — « le certificat déjà ? Avant de passer Stalwart en IP
+propre et de lui associer mail.mpstar.ma sur le DNS ? »** Posée en voyant
+l'étape 2a s'exécuter. Deux choses derrière, et les deux méritaient réponse.
+
+*Le malentendu* : « demander un certificat ». Aucun n'a été demandé — celui de
+certbot a été **recopié** dans le magasin de Stalwart, sans qu'aucune autorité
+soit contactée. Et un certificat ne porte pas d'adresse IP, il porte un nom :
+`mail.mpstar.ma` ne change pas, seule l'adresse derrière lui change. C'est
+pourquoi il traverse la bascule intact.
+
+*L'objection, elle, était fondée* : le faire maintenant ne servait à rien.
+
+**Contradiction — la justification écrite pour 2a était la mauvaise.** Le plan
+disait « ça éteint l'auto-signé sur 25/465/993 ». Le journal du serveur le
+dément comme urgence : sur quatre jours, 42 `smtp.ehlo` et **aucune session
+IMAP ni de soumission**. Personne n'est gêné par cet auto-signé aujourd'hui.
+
+La vraie raison est le socle : `JMAP_SERVER_URL=https://mail.mpstar.ma`
+authentifie tout le monde contre ce nom. TLS-ALPN-01 exigeant que Let's
+Encrypt atteigne `IP2:443`, il existe par construction un instant où Stalwart
+sert le nom sans rien avoir obtenu — et sans certificat valide en poche à cet
+instant, **plus personne n'entre dans le socle**. 2a est ce filet-là. Il se
+tend donc à l'étape 3, juste avant le saut, et non des semaines avant :
+l'armer tôt ne protège de rien et touche la production pour rien.
+
+*Fait sans être demandé* : l'objet a été créé avant que Sadik ait vu le plan
+révisé. Il est laissé **inerte** — ni `defaultCertificateId`, ni rattachement
+au domaine — et vérifié tel : les trois ports servent toujours `rcgen`, donc
+rien n'a bougé en production. Ce qui est acquis au passage est la forme du
+payload, établie sur un jetable détruit ensuite :
+`certificate = {"@type":"Text","value": …}`, `privateKey =
+{"@type":"Text","secret": …}` — `value` y est refusé, et c'est le seul point
+que la documentation ne donnait pas.
