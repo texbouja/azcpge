@@ -142,13 +142,39 @@ corrigés depuis Files ; les élèves les voient dans leur propre Files.
 faire aujourd'hui, à la main, depuis Files — avant que le LMS existe.
 
 **b. La boîte de dépôt d'un devoir.** Un dossier par devoir, partagé avec le
-groupe classe en `mayAddChildren: true` et **`mayRead: false`** : chaque élève
-y déposerait sa copie **sans voir celles des autres** — ce que Drive exprime
-seulement par un formulaire tiers. **Non mesuré** : que Stalwart présente à
-l'élève un dossier qu'il ne peut pas lire reste à éprouver sur des comptes
-jetables avant d'en faire un lot.
+groupe classe en `mayAddChildren: true` et `mayRead: false`. **Mesuré le
+23 sept.** sur des comptes jetables (un professeur, deux élèves, un groupe) :
 
-*Ce qu'il faut* : un écran du LMS qui crée le dossier et pose les droits.
+| constat | résultat |
+| --- | --- |
+| l'élève voit le dossier | **non** — `notFound` au `get`, absent du `query` |
+| l'élève y dépose, l'identifiant du dossier connu | **oui** — blob de son propre compte, `FileNode/set` dans le compte du professeur |
+| l'élève voit la copie d'un autre | **non** |
+| l'élève voit **sa propre** copie | **non** — elle hérite du `mayRead: false` du dossier |
+| l'élève s'accorde `mayRead` sur sa copie | **non** — `forbidden` |
+| le professeur pose `mayRead` pour cet élève sur sa copie | **oui** — l'élève la voit, les autres non ; le dossier, lui, reste `notFound` |
+| le professeur voit toutes les copies | **oui** |
+
+Le dépôt « sans voir les autres » tient donc au serveur, mais **à l'aveugle** :
+l'élève ne trouve pas le dossier et ne revoit pas ce qu'il a rendu. Ce qui
+le lui rend est un geste par copie — un `mayRead` nominatif posé après le
+dépôt — et c'est l'application qui le fait, pas Files.
+
+Deux écarts à connaître :
+
+- **Stalwart s'écarte du draft** (`draft-ietf-jmap-filenode-14`, § Access
+  Control) : le draft rend visible, `mayRead: false`, tout ancêtre d'un nœud
+  lisible ; ici le dossier reste introuvable ;
+- **le socle ne sait pas déposer chez un autre**, quels que soient les
+  droits : `uploadFile` crée toujours le nœud dans le compte de l'utilisateur
+  (`stores/file-store.ts`, `createFileNode`), avec l'identifiant préfixé du
+  dossier partagé. Un blob envoyé directement vers le compte du professeur
+  est d'ailleurs refusé à l'usage (« You do not have access to blobId ») :
+  la voie qui passe est le blob du compte de l'élève.
+
+*Ce qu'il faut* : un écran du LMS qui connaît l'identifiant du dossier,
+dépose au nom de l'élève, puis fait poser par le professeur le `mayRead` de
+chaque copie à son auteur.
 
 **c. Les pièces d'une séance ou d'une colle.** Un sujet de colle, un énoncé
 attaché à une séance. Même mécanisme que (a) ; le LMS les rattache à la séance
@@ -185,8 +211,9 @@ distribué une ressource à toute sa classe. Ça mérite d'être essayé avant
 d'être programmé : c'est la meilleure façon de savoir ce qu'il manque
 vraiment.
 
-**(b) demande un écran du LMS**, une fois le partage `mayAddChildren` sans
-`mayRead` mesuré. Ensemble, (a) et (b) couvrent l'essentiel de ce que
+**(b) demande un écran du LMS**, et plus qu'un réglage de droits : le dépôt
+se fait à l'aveugle (§ 5), et la vue de l'élève sur sa copie se pose copie par
+copie. Ensemble, (a) et (b) couvrent l'essentiel de ce que
 Classroom sert au quotidien — distribuer et relever — sans dépendre de
 personne.
 
