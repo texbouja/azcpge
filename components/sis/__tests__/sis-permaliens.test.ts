@@ -55,11 +55,19 @@ describe('les permaliens du SIS se résolvent', () => {
     expect(ECRANS.map((e) => e.id)).toContain(ecran.id);
   });
 
-  it('un écran qui emprunte son droit le nomme, et ce droit n’est pas son identifiant', () => {
-    // `droit` existe pour que « classes » s'ouvre sur les droits
-    // d'`inscriptions` sans créer une ligne de RBAC de plus (chantier 0.11).
+  it('l’écran des classes ne prend pas le droit de l’annuaire', () => {
+    // **La leçon du 23 sept. 2026.** `classes` avait d'abord emprunté
+    // `inscriptions`, pour n'ajouter aucune ligne au RBAC. Donner ce droit au
+    // professeur lui a ouvert du même coup tout l'annuaire : la liste de
+    // n'importe quelle classe, avec téléphone et adresse personnelle, et la
+    // fiche entière de n'importe qui. Une action RBAC ouvre **tout ce qui la
+    // nomme**, pas seulement la route qu'on est en train d'écrire.
     const classes = ECRANS.find((e) => e.id === 'classes');
+    const parClasse = ecranDeClasse({ id: 'c1', nom: 'MP2', effectif: 30 });
 
-    expect(classes?.droit).toBe('inscriptions');
+    for (const ecran of [classes, parClasse]) {
+      expect(ecran?.droit ?? ecran?.id).toBe('classes');
+      expect(ecran?.droit).not.toBe('inscriptions');
+    }
   });
 });

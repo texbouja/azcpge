@@ -401,7 +401,10 @@ export function AccountSwitcher({ variant = "rail", className }: AccountSwitcher
               role="menuitem"
             >
               <LogOut className="w-4 h-4" />
-              {t("sign_out_of", { account: displayEmail })}
+              {/* **« Se déconnecter », sans l'adresse.** Avec elle, l'entrée
+                  passait à la ligne et rompait l'alignement des autres ; et le
+                  compte est déjà nommé dans l'en-tête du menu, juste au-dessus. */}
+              {t("sign_out")}
             </button>
             {accounts.length > 1 && (
               <button

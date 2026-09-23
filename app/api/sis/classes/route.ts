@@ -3,6 +3,7 @@ import { and, count, desc, eq, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { classes, inscriptions, personnes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
+import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { logger } from '@/lib/logger';
 
 /**
@@ -23,11 +24,12 @@ import { logger } from '@/lib/logger';
  * coûterait neuf requêtes pour la même page.
  */
 export async function GET(request: NextRequest) {
-  const verdict = await exigerEcran(request, 'inscriptions', 'consulter');
+  const verdict = await exigerEcran(request, 'classes', 'consulter');
   if (!verdict.ok) return verdict.reponse;
 
   try {
     const base = baseSis();
+    const portee = await porteeDeLaPersonne(base, verdict.garde.adresse, tientLeTemps(verdict.garde));
 
     // L'année la plus récente fait foi : une personne réinscrite l'an suivant
     // ne doit pas compter deux fois dans la classe qu'elle a quittée.
@@ -56,17 +58,30 @@ export async function GET(request: NextRequest) {
       .groupBy(classes.id, classes.nom, classes.niveau, classes.anneeDeCycle, classes.annee)
       .orderBy(desc(classes.annee), classes.nom);
 
+    /**
+     * **La classe est une portée, et cette route l'impose enfin.**
+     *
+     * Elle rendait toutes les classes du centre, ce qui ne se voyait pas tant
+     * que seuls des rôles à portée entière l'atteignaient. Le professeur
+     * arrivé le 23 sept. y lisait les neuf classes, dont les huit qu'il
+     * n'enseigne pas. Le commentaire en tête de ce fichier le disait depuis
+     * toujours — « la classe est une *portée* » — sans que rien ne l'applique.
+     */
+    const siennes = portee.toutes
+      ? lignes
+      : lignes.filter((l) => dansLaPortee(portee, l.id));
+
     // Les deux groupes qui ne sont pas des classes : ceux qui attendent une
-    // affectation, et ceux qui enseignent.
-    const parStatut = await base
-      .select({ statut: personnes.statut, effectif: count() })
-      .from(personnes)
-      .groupBy(personnes.statut);
+    // affectation, et ceux qui enseignent. **Ils n'appartiennent qu'à
+    // l'annuaire** : qui ne tient pas le temps n'a rien à y compter.
+    const parStatut = portee.toutes
+      ? await base.select({ statut: personnes.statut, effectif: count() }).from(personnes).groupBy(personnes.statut)
+      : [];
 
     const compte = (statut: string) => parStatut.find((l) => l.statut === statut)?.effectif ?? 0;
 
     return NextResponse.json({
-      classes: lignes,
+      classes: siennes,
       groupes: { candidats: compte('candidat'), enseignants: compte('enseignant'), anciens: compte('ancien') }
     });
   } catch (error) {

@@ -274,7 +274,6 @@ const CLASSES: EcranSis = {
   id: "classes",
   href: "/sis/classes",
   icone: Users,
-  droit: "inscriptions",
   vide: "classes_vide",
 };
 
@@ -333,11 +332,11 @@ export interface ClasseSis {
 export function ecranDeClasse(classe: ClasseSis): EcranSis {
   return {
     id: "classes",
-    // **Même droit qu'Inscriptions, un écran différent** (chantier 0.11) :
-    // ce n'est pas une nouvelle porte à ouvrir dans le RBAC, seulement une
-    // présentation neuve — une carte par élève plutôt qu'une ligne — de ce
-    // que ce droit ouvre déjà.
-    droit: "inscriptions",
+    // **Un droit à soi** (correctif du 23 sept. 2026). L'écran a d'abord
+    // emprunté celui d'*Inscriptions* : donner ce dernier au professeur lui
+    // ouvrait du même coup tout l'annuaire — les listes de n'importe quelle
+    // classe, téléphone compris. Une action RBAC ouvre tout ce qui la nomme,
+    // pas seulement la route qu'on écrit.
     href: `/sis/classes/${classe.id}`,
     icone: Users,
     vide: "classes_vide",

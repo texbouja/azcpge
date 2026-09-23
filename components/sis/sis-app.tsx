@@ -145,7 +145,7 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
       (theme) => theme.ecrans.length > 0
     );
 
-    if (classesSis.length === 0 || !permis("inscriptions")) return fixes;
+    if (classesSis.length === 0 || !permis("classes")) return fixes;
 
     // Le thème des classes se glisse après l'annuaire (Inscriptions, en tête
     // depuis le 22 sept. 2026) : c'est là qu'on va le plus souvent, une fois
