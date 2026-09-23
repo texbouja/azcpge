@@ -203,7 +203,8 @@ n'est pas encore posée sur l'interface.
 | | reste sur l'IP actuelle | passe sur la seconde IP |
 | --- | --- | --- |
 | nginx — `az.mpstar.ma`, les autres hôtes | oui | |
-| courrier — 25, 465, 587, 993 | **oui, inchangé** | |
+| courrier **sortant** — réputation, PTR | **oui**, la machine émet toujours depuis IP1 | |
+| courrier **entrant** — 25 | | **oui, malgré le § — voir 9.10** : le `MX` pointe le *nom*, qui a suivi |
 | `mail.mpstar.ma` — HTTPS, JMAP, autoconfig | | **oui, servi par Stalwart lui-même** |
 
 nginx garde `IP1:443`, le conteneur publie `IP2:443`. Les deux cohabitent sans
@@ -427,9 +428,12 @@ Chacune est réversible, et aucune ne dépend de la suivante pour tenir.
    `/jmap/session` rend 200 par le nouveau chemin **et** par l'ancien ;
    depuis l'extérieur, la poignée de main TLS aboutit et ne bute que sur le
    nom (on a joint par l'IP) — preuve que l'adresse est routée jusqu'ici.
-4. **Poser les règles dans `DOCKER-USER`** — la surface d'administration
-   n'a aucune raison d'être ouverte au monde, et `8080` doit rester sur la
-   boucle locale. *(root — Sadik)*
+4. ~~**Poser les règles dans `DOCKER-USER`**~~ — **fait le 23 sept.**
+   `/usr/local/sbin/pare-feu-conteneurs.sh`, rejoué par l'unité systemd
+   `pare-feu-conteneurs.service` (`PartOf=docker.service`, donc reposé aussi
+   quand Docker redémarre). **Refus par défaut** sur les deux piles : seuls
+   25, 465, 993 et le 443 de l'adresse propre sont permis depuis `eth0`.
+   `8080` et `3095` étaient déjà sur la boucle locale. *(root)*
 5. **Basculer le `A` de `mail.mpstar.ma` vers IP2.** ~~TTL abaissé la
    veille~~ — inutile : relevé le 23 sept. à l'autorité, le TTL vaut déjà
    **300 s**. Le retour arrière prend donc cinq minutes, pas une journée.
@@ -583,3 +587,53 @@ jusqu'au 22 décembre et se renouvelle seul le 7 novembre.
   recopier un fichier sans effet. **Rien de tout cela ne se retire avant
   d'avoir vu un renouvellement automatique réussir.**
 - Les étapes 4, 6 et 7 du § 9.4, et les deux arbitrages du § 9.7.
+
+### 9.10 Ce que la bascule a emporté sans le dire : SPF
+
+**Le § 9.2 affirmait « le courrier reste où il est ». C'est faux pour le
+courrier entrant**, et il fallait le voir avant d'écrire une règle de
+pare-feu :
+
+```
+MX de mpstar.ma  →  mail.mpstar.ma  →  84.247.132.33
+```
+
+Le `MX` désigne un **nom**, pas une adresse. Le nom a bougé, donc le courrier
+entrant arrive désormais sur la seconde adresse. Ce qui reste sur la première,
+c'est l'**émission** : la machine sort par sa route par défaut, donc par
+`169.58.239.245`, dont le PTR dit bien `mail.mpstar.ma`.
+
+**Et c'est là que ça casse.** L'enregistrement SPF du domaine dit :
+
+```
+v=spf1 mx -all
+```
+
+`mx` autorise les adresses des `MX` — c'est-à-dire, depuis la bascule,
+**`84.247.132.33` et elle seule**. Or la machine émet depuis
+`169.58.239.245`. Tout courrier sortant échoue donc SPF, et `-all` est un
+échec **dur**.
+
+| | avant la bascule | maintenant |
+| --- | --- | --- |
+| `mx` se résout en | `169.58.239.245` | `84.247.132.33` |
+| la machine émet depuis | `169.58.239.245` | `169.58.239.245` |
+| SPF | **passe** | **échoue** |
+
+**Ce qui limite les dégâts** : DKIM est publié et signe (`v1-rsa-20260909`,
+`v1-ed25519-20260909`), et DMARC est en `p=none`. L'alignement DMARC tient
+donc par DKIM. Mais beaucoup de destinataires pèsent SPF pour lui-même, et un
+`-all` qui échoue pousse vers l'indésirable.
+
+**La correction, et pourquoi celle-là.** Émettre depuis la seconde adresse
+ferait passer SPF — mais son PTR est `vmi2762057.contaboserver.net`, donc sans
+correspondance inverse avec le nom : c'est pire. On garde l'émission sur la
+première adresse, avec son PTR correct et sa réputation, et **on l'ajoute au
+SPF** :
+
+```
+v=spf1 mx ip4:169.58.239.245 -all
+```
+
+*(Sadik — enregistrement TXT de `mpstar.ma`.)* `mx` est conservé : il couvre
+la seconde adresse si l'émission devait y passer un jour.

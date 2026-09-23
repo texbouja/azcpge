@@ -462,3 +462,59 @@ renouvellement *automatique* du 7 novembre. On sait que Stalwart sait
 délivrer ; on ne sait pas encore qu'il sait se renouveler seul. Rien ne se
 supprime — ni le certificat importé, ni la lignée certbot, ni son hook — avant
 de l'avoir constaté.
+
+## 23 septembre 2026 — le pare-feu, et une épreuve qui mentait
+
+**Contradiction — le § 9.2 disait « le courrier reste où il est ».** Vérifié
+avant d'écrire la moindre règle, et faux pour l'entrant : le `MX` désigne
+`mail.mpstar.ma`, un **nom**, qui a suivi la bascule. Le courrier entrant
+arrive donc sur la seconde adresse. Seule l'**émission** reste sur la
+première, par la route par défaut.
+
+Et cela casse SPF, qui dit `v=spf1 mx -all` : `mx` ne résout plus que la
+seconde adresse, alors que la machine émet depuis la première. Tout courrier
+sortant échoue SPF en échec dur. DKIM et `p=none` limitent les dégâts, pas
+plus. Porté au § 9.10 avec la correction, qui revient à Sadik.
+
+> **La leçon**, et elle vaut au-delà d'ici : déplacer un nom déplace tout ce
+> qui le désigne. Le plan raisonnait en adresses ; le DNS raisonne en noms.
+
+**Chemin écarté — émettre depuis la seconde adresse** pour faire passer SPF
+sans toucher au DNS. Son PTR est `vmi2762057.contaboserver.net` : aucune
+correspondance inverse avec le nom du serveur, ce que beaucoup de
+destinataires vérifient. On perdrait plus qu'on ne gagnerait.
+
+**Une épreuve qui mentait, et qui a failli me faire conclure l'inverse.**
+Pour vérifier le refus par défaut, j'ai sondé le port 587 depuis l'extérieur —
+publié, mais derrière aucun service, donc parfait pour un témoin négatif. La
+sonde a rendu `ECONNREFUSED` au lieu du silence attendu d'un `DROP`. J'en ai
+d'abord conclu que `DOCKER-USER` ne voyait pas ce trafic, et donc que mes
+règles étaient décoratives — exactement le reproche fait aux règles `ufw`.
+
+Une chaîne jetable posée dans `INPUT`, qui compte et rend la main sans rien
+changer, a montré que **le paquet n'était jamais arrivé** : ni `INPUT` ni
+`DOCKER-USER` ne comptaient. Le refus venait de l'infrastructure qui sonde —
+les hébergeurs bloquent couramment les ports SMTP en sortie. **On ne peut pas
+éprouver 25, 465 ni 587 depuis un client d'hébergeur.**
+
+L'épreuve valide s'est faite sur 993, qui n'est pas un port SMTP : retiré de
+la liste blanche, cinq SYN comptés par la règle de refus ; remis, la poignée
+de main TLS aboutit. Chaîne jetable détruite.
+
+> **Un test négatif qui échoue ne prouve rien tant qu'on n'a pas vérifié que
+> la sonde atteint la cible.** Sans les compteurs, j'aurais défait des règles
+> correctes.
+
+**Ce que le pare-feu apporte réellement, et ce qu'il n'apporte pas.** Les
+quatre ports du courrier et le 443 doivent rester ouverts au monde — un MX se
+joint de partout, un client de messagerie aussi. Le pare-feu ne réduit donc
+presque rien de la surface *actuelle*. Son apport est ailleurs : **publier
+n'expose plus**. Sans cette chaîne, un `-p 5432:5432` posé par mégarde dans un
+compose ouvre la base au monde à la seconde même, sans que rien ne le dise.
+C'est ce trou-là qui est fermé, et il valait d'être nommé plutôt que de
+laisser croire à une protection qu'il n'offre pas.
+
+**Persistance** : unité systemd `pare-feu-conteneurs.service`, avec
+`PartOf=docker.service` — sans quoi les règles disparaissent au premier
+`systemctl restart docker` en silence. Éprouvée en vidant la chaîne : le
+service la repose.
