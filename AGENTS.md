@@ -225,6 +225,17 @@ npm global), ni pose système (nginx, certificats, groupes, droits de fichiers),
 ni reprise des fichiers d'un dépôt. Ce qui exige `root` se demande à Sadik, qui
 l'exécute ; l'agent prépare les commandes exactes et le contenu.
 
+**L'exception se nomme et se referme.** Sadik peut ouvrir `sudo` sans mot de
+passe **pour une pose système désignée** — une seule, dite par son chantier et
+son lot. Elle vaut alors pour ce qu'elle nomme, et rien d'autre : le
+développement applicatif n'en relève jamais, où `root` n'apporte aucune
+capacité et n'ajoute que du risque. **Le retour au dev referme l'exception**,
+sans qu'il soit besoin de le redire. Une exception ouverte se lit dans le plan
+du lot, jamais ici : ce paragraphe dit comment on ouvre, le plan dit ce qui
+est ouvert.
+
+*Ouverte le 23 sept. 2026 pour le chantier 0.05, lot 5 — § 9.6 de son plan.*
+
 La bascule se conduit sous `deploy`, tmux détaché compris :
 
 ```sh
