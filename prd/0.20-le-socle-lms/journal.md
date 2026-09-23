@@ -79,3 +79,24 @@ du 23 sept. : dans un compte de groupe, un membre détruit le nœud d'un autre
 sans partage posé. Un fonds ne tient donc pas l'écriture réservée ; le LMS
 peut la restreindre, Files non. Plan § 8 : à mesurer si un `shareWith` sur
 un nœud du fonds restreint un membre ; sinon choix fonds / Files de l'auteur.
+
+## 23 sept. 2026 — second passage de Sadik
+
+**Question → réponse (programmation).** Sadik : le besoin du projet décide,
+dans ce que le système permet ; FOUNDATIONS suit. Programmer est livré
+automatique. Doc de la version posée : `stalwart-cli describe AppPassword` /
+`ApiKey` — `permissions` (méthodes JMAP, dont `jmapFileNode*`), `expiresAt`,
+`allowedIps`. Voie retenue : `AppPassword` de l'auteur, restreint, créé à la
+programmation. `describe CredentialPermissions` → objet inconnu du CLI : la
+forme exacte de `permissions` reste à lire avant la mesure.
+
+**Question → réponse (arborescence).** Sadik : le LMS tient
+`<Matière>/<Catégorie>/<Publication>` dans Files ; accès entre professeurs
+par dossier de matière ; à défaut, groupes classe-matière-année. Proposé
+(plan § 8) : compte de groupe `lms`, `admin` seul membre, porteur de
+l'arborescence — continuité sans compte personnel, aucun droit par
+appartenance pour les professeurs.
+
+**Chemin écarté — révélation d'une pièce par un geste de l'auteur à l'heure
+dite.** Tenait FOUNDATIONS tel qu'écrit ; écarté par Sadik : le besoin est
+une publication automatique.

@@ -25,7 +25,7 @@ range.
 | **la recherche** dans les titres et descriptions | au bout de deux ans, un fil ne se parcourt plus à l'œil | 0.20 |
 | **le repère « nouveau »** pour l'élève, par cours | savoir ce qui est arrivé depuis sa dernière visite | 0.20 — pour l'élève seul |
 | **compléter une publication** : ajouter des pièces après coup | le corrigé rejoint l'énoncé | 0.20 |
-| **programmer** une publication ou une pièce : l'énoncé avant le DS, le corrigé après | l'usage des DS le demande dès la première semaine | 0.20 — se heurte au minuteur (§ 9) |
+| **programmer** une publication ou une pièce : l'énoncé avant le DS, le corrigé après | l'usage des DS le demande dès la première semaine | 0.20 — au nom de l'auteur, par une clé déléguée (§ 9) |
 | **les droits d'une publication** : lecture, écriture, accordées par l'auteur | écrire à deux, ouvrir un document à un élève d'une autre classe | 0.20 (§ 8) |
 | **l'annonce** : un message court aux élèves d'un cours | « un mécanisme de base pour communiquer autour » | 0.20 — un courrier du professeur à la promotion, le mécanisme de 0.04.2 |
 | **prévenir** d'une nouvelle publication | l'élève ne vient pas voir tous les jours | 0.20 — le même courrier, une case à la publication |
@@ -147,51 +147,84 @@ donnée : elle sert l'élève seul.
 2. **Un compte personnel part avec son titulaire.** Des pièces rangées dans le
    Files du professeur disparaissent de l'archive quand son compte se ferme.
 
-**Le montage proposé**, à mesurer au lot 1 avant d'écrire une ligne :
+**L'arborescence est tenue par le LMS** (Sadik, 23 sept.) :
 
-- **un groupe par promotion** — une classe d'une année (`mpsi1-2026@…`),
+```
+<Matière>/
+  <Catégorie>/
+    <Publication>/
+      pièces…
+```
+
+- **Un compte de ressource `lms`**, compte de groupe dont aucun élève ni
+  professeur n'est membre — `admin` seul. L'arborescence y vit : elle
+  survit au départ de n'importe quel professeur, et personne n'y a de droit
+  par appartenance.
+- **Le dossier d'une matière est partagé aux professeurs de cette matière**,
+  en écriture et en partage : ils y créent catégories, publications et pièces,
+  et s'y corrigent entre collègues. C'est à ce niveau que se fait l'accès entre
+  professeurs.
+- **Le dossier d'une publication est partagé en lecture** aux promotions
+  visées, aux personnes que l'auteur ajoute, et au groupe `direction`.
+- **Un groupe par promotion** — une classe d'une année (`mpsi1-2026@…`),
   créé à la rentrée **depuis les données** : autant de promotions que le SIS
   compte de classes cette année-là. La poussée **ajoute** la promotion à
-  l'élève sans retirer les précédentes. Chaque dossier de publication est
-  partagé en lecture aux promotions visées ;
-- **la direction** : un groupe `direction` réunissant `superStaff` et `admin`,
-  en lecture sur toutes les publications ;
-- **les droits d'une publication** portés par le partage de son dossier :
-  lecture aux promotions et aux personnes ajoutées, écriture aux collègues
-  désignés.
+  l'élève sans retirer les précédentes.
+- **La direction** : un groupe `direction` réunissant `superStaff` et
+  `admin`.
 
-**Reste le propriétaire des pièces, et deux exigences tirent en sens
-contraire :**
+**Si le partage par dossier de matière ne tient pas** à la mesure, on crée
+des groupes Stalwart **classe-matière-année** (`mpsi1-maths-2026@…`),
+professeur et élèves du cours, et les droits passent par eux (Sadik, 23
+sept.).
 
-| | pièces dans un **fonds par matière** (compte de groupe des professeurs de la matière) | pièces dans le **Files de l'auteur** |
-| --- | --- | --- |
-| départ d'un professeur | rien à faire : on le retire du groupe | les pièces partent avec son compte ; `admin` doit les confier à un successeur avant la fermeture |
-| droits d'écriture | **tout membre écrit partout** (mesuré) : le LMS restreint à l'auteur et aux désignés, mais Files ouvre le fonds entier à chaque professeur de la matière | tenus par Stalwart lui-même, partout, Files compris |
+À mesurer au lot 1 :
 
-Le lot 1 mesure ce qui peut rapprocher les deux : un partage posé sur un nœud
-du fonds restreint-il un membre du groupe ; `admin` peut-il transférer les
-dossiers d'un compte à un autre. Le choix se fait sur ces mesures (§ 12).
+1. un compte de groupe sans membre élève porte l'arborescence ; `admin`,
+   membre, y crée les dossiers de matière et les partage ;
+2. un professeur, par le seul partage du dossier de matière, y crée
+   sous-dossiers et pièces, et **partage à son tour** le dossier d'une
+   publication à une promotion ;
+3. un professeur d'une autre matière n'y voit rien ;
+4. l'élève de la promotion lit, télécharge, et ne peut rien modifier ;
+5. l'aperçu du socle ouvre une pièce située dans ce compte.
+
+**Qui tient les partages de matière** quand une affectation change : le geste
+d'affectation du SIS, fait par la scolarité, les met à jour au même moment —
+à mesurer avec les droits réels d'un compte `superStaff` (§ 13).
 
 La base du LMS garde la publication et **la référence** de chaque pièce ; le
 nom, la taille et le type se lisent dans Files au moment d'afficher.
 
-## 9. La programmation, et le minuteur
+## 9. La programmation
 
-Une publication programmée doit devenir visible **à l'heure dite, sans que
-personne n'agisse** — c'est un minuteur. Or ses pièces se lisent par le
-partage de Stalwart : tant que le dossier n'est pas partagé, l'élève ne lit
-rien, et le partager est un acte qui demande les droits de quelqu'un.
-`FOUNDATIONS.md` écarte le minuteur et le compte de service (décisions 6
-et 8). Trois voies :
+**Programmer une publication est un besoin des professeurs**, et 0.20 le
+livre (Sadik, 23 sept.) : l'énoncé part à l'heure du DS, le corrigé à la
+fin de l'épreuve.
 
-| voie | ce qu'elle coûte |
+**Programmer est un geste de l'auteur, dont l'effet est différé.** Le socle
+l'exécute à l'heure dite **au nom de l'auteur**, avec une clé que celui-ci lui
+délègue au moment de programmer. La version posée de Stalwart le permet :
+l'objet **`AppPassword`** (`stalwart-cli describe AppPassword`) porte
+
+| champ | ce qu'on y met |
 | --- | --- |
-| **a.** à l'heure dite, la publication passe « à publier » chez son auteur, qui reçoit un courrier et publie d'un geste | tient les fondations ; le corrigé attend que le professeur agisse |
-| **b.** un minuteur du socle publie à l'heure, avec une **clé que l'auteur délègue** en programmant, limitée à ses fichiers — si la version posée de Stalwart sait restreindre une clé ainsi | automatique ; **amende les décisions 6 et 8** de `FOUNDATIONS.md` |
-| **c.** partager dès la création, cacher dans le LMS jusqu'à l'heure | écartée : le corrigé se lit dans Files avant le DS |
+| `permissions` | les seules méthodes de fichiers (`jmapFileNodeGet`, `jmapFileNodeUpdate`…) : la clé ne lit ni courrier ni agenda |
+| `expiresAt` | peu après l'heure programmée : la clé meurt avec sa tâche |
+| `allowedIps` | l'adresse du socle : la clé ne sert nulle part ailleurs |
+| `description` | la publication qu'elle sert |
 
-La voie **b** se lit d'abord dans la documentation de Stalwart v0.16.19,
-puis se mesure au lot 1. Si la clé ne se restreint pas, reste **a**.
+À l'heure dite, le minuteur du socle pose le partage de lecture sur le dossier
+de la publication, puis la clé expire. Aucun compte de service ; chaque
+publication programmée garde un auteur.
+
+À mesurer au lot 1 : un compte crée son propre `AppPassword` par JMAP ; la
+clé restreinte pose un `shareWith` ; elle est refusée sur toute autre méthode ;
+elle est refusée hors de l'adresse permise et après expiration.
+
+`FOUNDATIONS.md` suit : sa décision 8 écartait le minuteur pour l'intention
+de la scolarité ; elle s'amende pour dire qu'un geste peut porter une
+échéance.
 
 ## 10. La base
 
@@ -221,15 +254,16 @@ Un commit par étape ; chaque lot se montre en ligne par `scripts/bascule.sh`.
 
 | lot | ce qui se montre |
 | --- | --- |
-| 1 — la mesure | promotions, direction, partage d'un nœud de fonds, transfert entre comptes, clé déléguée, courrier à une adresse de groupe — sur comptes jetables ; §§ 8 et 9 confirmés ou repris |
-| 2 — l'annuaire | promotions de l'année et `direction` créées ; la poussée ajoute la promotion |
+| 1 — la mesure | compte `lms`, partage par matière, partage en cascade, promotions, `AppPassword` restreint, courrier à une adresse de groupe — sur comptes jetables ; §§ 8 et 9 confirmés ou repris |
+| 2 — l'annuaire | compte `lms`, promotions de l'année et `direction` créés ; la poussée ajoute la promotion |
 | 3 — la base | tables, catégories, RBAC ; migration passée |
 | 4 — la coque | l'entrée LMS, la barre latérale selon le rôle et l'année |
-| 5 — publier | publier, compléter, programmer, accorder des droits |
-| 6 — consulter | le fil, les filtres, la recherche, la page, l'aperçu, le repère « nouveau » |
-| 7 — communiquer | l'annonce et l'avis de publication, par courrier |
-| 8 — retirer, administrer | l'auteur retire ; `admin` retire, confie, tient les catégories |
-| 9 — recette | un compte de chaque rôle, sur téléphone et sur poste |
+| 5 — publier | l'arborescence, publier, compléter, accorder des droits |
+| 6 — programmer | la clé déléguée, le minuteur, la publication à l'heure dite |
+| 7 — consulter | le fil, les filtres, la recherche, la page, l'aperçu, le repère « nouveau » |
+| 8 — communiquer | l'annonce et l'avis de publication, par courrier |
+| 9 — retirer, administrer | l'auteur retire ; `admin` retire, confie, tient les catégories |
+| 10 — recette | un compte de chaque rôle, sur téléphone et sur poste |
 
 Le lot 2 touche l'annuaire de production et la poussée du SIS : il se passe
 seul, après accord sur le § 8.
@@ -244,9 +278,11 @@ promotions suit les données ; les colles deviennent un chantier LMS dont les
 évaluations se lisent dans un écran du SIS ; les gestes d'`admin` sont
 validés.
 
-**Reste à trancher, après la mesure du lot 1 :**
+**Tranché le 23 sept., second passage** — la programmation est livrée
+automatique, au nom de l'auteur ; le LMS tient l'arborescence
+matière / catégorie / publication, l'accès entre professeurs se fait par
+dossier de matière, et à défaut par groupes classe-matière-année.
 
-1. **Le propriétaire des pièces** (§ 8) : fonds par matière, ou Files de
-   l'auteur avec transfert au départ.
-2. **La programmation** (§ 9) : amender `FOUNDATIONS.md` pour une clé
-   déléguée, ou publier d'un geste à l'heure dite.
+**Reste à vérifier au lot 1, sans arbitrage attendu :** les mesures des
+§§ 8 et 9, et les droits réels d'un compte `superStaff` pour tenir les
+partages de matière au geste d'affectation.
