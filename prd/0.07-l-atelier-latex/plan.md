@@ -28,7 +28,10 @@ n'existe. C'est bien le même ensemble — les personnes qui enseignent.*
 
 - **Les inscriptions sont fermées.** Le fork ouvre une page « S'inscrire »
   *par défaut* dès qu'on quitte l'authentification externe : elle est fermée
-  explicitement, et on vérifie qu'elle rend 404.
+  explicitement. *(Pas de 404 à attendre : l'atelier renvoie toute adresse
+  inconnue vers la connexion. `/register` s'y comporte donc comme une adresse
+  qui n'existe pas, et la page de connexion n'offre plus de lien pour
+  s'inscrire.)*
 - **Le courtier disparaît de la configuration**, en une fois : pas de bouton
   « Se connecter avec… » qui mènerait à une page morte. Basculement, pas
   coexistence.
@@ -106,7 +109,7 @@ client OIDC notamment). Les trois copies `.env*` de `/opt/atelier` et
 
 | Lot | ce qui se montre |
 | --- | --- |
-| **1 — la porte** | environnement déplacé, courtier retiré, inscriptions fermées, atelier redémarré. `/login` montre un formulaire nu, `/register` rend 404, tes deux projets sont là |
+| **1 — la porte** | environnement déplacé, courtier retiré, inscriptions fermées, atelier redémarré. `/login` montre un formulaire nu, `/register` renvoie à la connexion comme une adresse inexistante, tes deux projets sont là |
 | **2 — les comptes** | l'outil, puis son premier passage : 33 comptes, toi administrateur, `texadmin` supprimé. Épreuve : une connexion avec le mot de passe Stalwart, une avec un mot de passe du trousseau, un refus pour une adresse d'élève |
 | **3 — la relève** | l'outil rejoué : rien à créer, aucun doublon ; une entrée de trousseau dont le mot de passe a changé est détruite. Page de connexion vérifiée sur un téléphone |
 

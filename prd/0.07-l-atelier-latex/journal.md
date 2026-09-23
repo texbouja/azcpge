@@ -39,3 +39,26 @@ arrêté.
 
 **Question (Sadik).** `taibi.mimoun` a une credential Stalwart mais aucun
 fichier dans le coffre — reprise ou trousseau ? Plan § 8.1.
+
+## 24 sept. 2026 — réponses
+
+**Question § 8 — réponses (Sadik) : les trois recommandations.**
+`taibi.mimoun` → trousseau ; un départ du rôle `tutor` est signalé, jamais
+supprimé ; `texadmin` supprimé, Sadik administrateur sur son compte.
+
+## 24 sept. 2026 — lot 1
+
+**Contradiction (plan § 2, lot 1).** « `/register` rend 404 » : impossible
+dans Overleaf, qui redirige (302 → `/login`) toute route inconnue pour un
+visiteur anonyme. Vérifié : `/register`, `/oidc/login` et `/nexiste-pas-xyz`
+rendent la même 302 ; `/login` n'a plus ni lien d'inscription ni bouton OIDC ;
+`printenv` du conteneur : zéro variable OIDC. Plan corrigé.
+
+**Contradiction (secrets).** `chgrp deploy le coffre refusé :
+`ubuntu` n'est pas du groupe `deploy` (le groupe d'`azcpge.env` a été posé par
+`root`). Posé à la place : ACL `user:deploy:r`. Consigné dans
+le coffre.
+
+**Relevé.** `/opt/atelier/COMPTES.md` réduit à un `LISEZMOI.md` sans secret
+(socket, replica set, texmf) ; `COMPTES.md` et les trois `.env*` détruits par
+`shred`.
