@@ -88,15 +88,16 @@ ensuite. Le fil d'un cours se filtre par catégorie.
 | rôle | ce qu'il voit | ce qu'il fait |
 | --- | --- | --- |
 | `staff` | rien — pas d'entrée LMS | — |
-| `tutor` | ses cours, de l'année et des années passées | publie dans ses cours de l'année ; modifie les publications où il a l'écriture ; retire les siennes |
+| `tutor` | ses documents, ses cours de l'année et des années passées, les espaces communs de ses groupes | publie ses documents dans ses cours de l'année ; écrit dans les espaces communs de ses groupes ; retire ce qu'il a publié |
 | `eleve` | les cours de toutes ses classes, année par année | lit |
-| `superStaff` | tous les cours de toutes les années | lit |
-| `admin` | tout, comme `superStaff` | et administre : retirer toute publication, rendre un fonds à un nouveau titulaire, tenir la liste des catégories |
+| `superStaff` | ce qui est publié aux groupes, toutes années | lit |
+| `admin` | tout, y compris les documents non publiés — **sans jamais apparaître** dans un partage ni une liste | et administre : retirer toute publication, confier les documents d'un professeur qui part, tenir la liste des catégories |
 
 **La barre latérale se monte selon le rôle :**
 
-- **professeur** : ses cours de l'année ; une section repliée pour les
-  années passées ;
+- **professeur** : ses cours de l'année ; ses espaces communs (sa matière
+  à son niveau, tous les professeurs) ; une section repliée pour les années
+  passées ;
 - **élève** : les matières de sa classe ; une section par année antérieure ;
 - **superStaff, admin** : une section par classe, les matières dedans ; un
   choix d'année en tête.
@@ -147,54 +148,62 @@ donnée : elle sert l'élève seul.
 2. **Un compte personnel part avec son titulaire.** Des pièces rangées dans le
    Files du professeur disparaissent de l'archive quand son compte se ferme.
 
-**L'arborescence est tenue par le LMS** (Sadik, 23 sept.) :
+**Un professeur a ses propres documents** (Sadik, 23 sept.) : c'est la
+tradition du métier, et le modèle s'y range. Le partage entre collègues
+existe, mais dans des **espaces communs** nommés, jamais par défaut — une
+banque de planches de colles, un DS commun à plusieurs classes d'un niveau.
+
+**Les groupes Stalwart**, tous tirés des données du SIS, aucun écrit dans le
+code :
+
+| groupe | membres | tenu par |
+| --- | --- | --- |
+| **promotion** — `mpsi1-2026@` | les élèves d'une classe une année | la poussée d'inscription, qui l'ajoute sans retirer les précédentes |
+| **niveau** — `mpsi@`, `mp@` | les élèves de toutes les classes d'un niveau | la poussée d'inscription |
+| **matière et niveau** — `math-mpsi@`, `math-mp@` | les professeurs d'une matière à un niveau | le geste d'affectation |
+| **professeurs** — `profs@` | tous les professeurs | le geste d'affectation |
+| **direction** — `direction@` | les comptes `superStaff` | la poussée des rôles |
+
+Les droits entre professeurs passent **par l'appartenance à ces groupes**, et
+non par des partages à reposer : quand une affectation change, le groupe
+change, et l'accès suit.
+
+**L'arborescence, tenue par le LMS dans un compte de ressource `lms`** —
+compte de groupe dont `admin` est le seul membre :
 
 ```
-<Matière>/
-  <Catégorie>/
-    <Publication>/
-      pièces…
+lms/
+  professeurs/<professeur>/<Matière>/<Catégorie>/<Publication>/
+  communs/<matière>-<niveau>/<Catégorie>/<Publication>/
+  communs/professeurs/<Catégorie>/<Publication>/
 ```
 
-- **Un compte de ressource `lms`**, compte de groupe dont aucun élève ni
-  professeur n'est membre — `admin` seul. L'arborescence y vit : elle
-  survit au départ de n'importe quel professeur, et personne n'y a de droit
-  par appartenance.
-- **Le dossier d'une matière est partagé aux professeurs de cette matière**,
-  en écriture et en partage : ils y créent catégories, publications et pièces,
-  et s'y corrigent entre collègues. C'est à ce niveau que se fait l'accès entre
-  professeurs.
-- **Le dossier d'une publication est partagé en lecture** aux promotions
-  visées, aux personnes que l'auteur ajoute, et au groupe `direction`.
-- **Un groupe par promotion** — une classe d'une année (`mpsi1-2026@…`),
-  créé à la rentrée **depuis les données** : autant de promotions que le SIS
-  compte de classes cette année-là. La poussée **ajoute** la promotion à
-  l'élève sans retirer les précédentes.
-- **La direction** : un groupe `direction` réunissant `superStaff` et
-  `admin`.
+| dossier | partagé à | droits |
+| --- | --- | --- |
+| `professeurs/<professeur>` | ce professeur seul | tous : ses documents, qu'il partage à qui il veut |
+| `communs/<matière>-<niveau>` | le groupe `math-mpsi@`… | écriture : l'espace commun d'une matière à un niveau |
+| `communs/professeurs` | `profs@` | écriture : l'espace de tous |
+| une publication | les groupes visés — promotions, niveau — et `direction@` | lecture |
 
-**Si le partage par dossier de matière ne tient pas** à la mesure, on crée
-des groupes Stalwart **classe-matière-année** (`mpsi1-maths-2026@…`),
-professeur et élèves du cours, et les droits passent par eux (Sadik, 23
-sept.).
+**Pourquoi un compte de ressource** plutôt que le Files personnel du
+professeur : ses documents restent les siens par les droits, et survivent à
+son départ — `admin` les confie alors à un successeur ou les laisse en
+archive. **Et `admin` lit tout sans apparaître** : il tient ses droits de son
+appartenance au compte `lms`, jamais d'un partage, et un partage est la seule
+chose qu'un professeur voit dans Files.
 
 À mesurer au lot 1 :
 
-1. un compte de groupe sans membre élève porte l'arborescence ; `admin`,
-   membre, y crée les dossiers de matière et les partage ;
-2. un professeur, par le seul partage du dossier de matière, y crée
-   sous-dossiers et pièces, et **partage à son tour** le dossier d'une
-   publication à une promotion ;
-3. un professeur d'une autre matière n'y voit rien ;
-4. l'élève de la promotion lit, télécharge, et ne peut rien modifier ;
-5. l'aperçu du socle ouvre une pièce située dans ce compte.
-
-**Qui tient les partages de matière** quand une affectation change : le geste
-d'affectation du SIS, fait par la scolarité, les met à jour au même moment —
-à mesurer avec les droits réels d'un compte `superStaff` (§ 13).
-
-La base du LMS garde la publication et **la référence** de chaque pièce ; le
-nom, la taille et le type se lisent dans Files au moment d'afficher.
+1. `admin`, membre du compte `lms`, y lit tout sans figurer dans aucun
+   `shareWith` visible d'un professeur ;
+2. un professeur, par le partage de son dossier, y crée sous-dossiers et
+   pièces, et **partage à son tour** une publication à un groupe d'élèves ;
+3. un membre de `math-mpsi@` écrit dans l'espace commun, un professeur d'une
+   autre matière n'y voit rien ;
+4. un professeur ne voit rien du dossier d'un collègue ;
+5. l'élève d'un groupe visé lit, télécharge, ne modifie rien ; l'aperçu du
+   socle ouvre la pièce ;
+6. le retrait d'un compte d'un groupe lui retire l'accès aussitôt.
 
 ## 9. La programmation
 
@@ -243,8 +252,7 @@ d'abord, le module reste éteint, puis on migre.
   Aujourd'hui elle est manuelle : dernière archive le 15 sept., aucune tâche
   planifiée visible. L'archive du LMS en dépend entièrement.
 - **Le quota.** Aucun n'est posé (`docs/etude-fichiers`, § 6). Il se pose
-  sur les comptes qui portent les pièces : les fonds, ou les comptes des
-  professeurs (§ 8).
+  sur le compte `lms`, qui porte toutes les pièces (§ 8).
 - **25 Mo par fichier** suffisent aux énoncés et aux scans ; la limite reste
   celle de Stalwart.
 
@@ -254,8 +262,8 @@ Un commit par étape ; chaque lot se montre en ligne par `scripts/bascule.sh`.
 
 | lot | ce qui se montre |
 | --- | --- |
-| 1 — la mesure | compte `lms`, partage par matière, partage en cascade, promotions, `AppPassword` restreint, courrier à une adresse de groupe — sur comptes jetables ; §§ 8 et 9 confirmés ou repris |
-| 2 — l'annuaire | compte `lms`, promotions de l'année et `direction` créés ; la poussée ajoute la promotion |
+| 1 — la mesure | compte `lms`, dossiers personnels et espaces communs, partage en cascade, invisibilité d'`admin`, `AppPassword` restreint, courrier à une adresse de groupe — sur comptes jetables ; §§ 8 et 9 confirmés ou repris |
+| 2 — l'annuaire | compte `lms` et groupes de l'année créés depuis les données ; la poussée et le geste d'affectation les tiennent |
 | 3 — la base | tables, catégories, RBAC ; migration passée |
 | 4 — la coque | l'entrée LMS, la barre latérale selon le rôle et l'année |
 | 5 — publier | l'arborescence, publier, compléter, accorder des droits |
@@ -278,11 +286,23 @@ promotions suit les données ; les colles deviennent un chantier LMS dont les
 évaluations se lisent dans un écran du SIS ; les gestes d'`admin` sont
 validés.
 
-**Tranché le 23 sept., second passage** — la programmation est livrée
-automatique, au nom de l'auteur ; le LMS tient l'arborescence
-matière / catégorie / publication, l'accès entre professeurs se fait par
-dossier de matière, et à défaut par groupes classe-matière-année.
+**Tranché le 23 sept., troisième passage** — un professeur a ses propres
+documents ; le partage entre collègues passe par des espaces communs et des
+groupes de niveau, de matière-niveau et de professeurs ; `superStaff` lit ce
+qui est publié aux groupes ; `admin` lit tout sans apparaître.
+
+**À confirmer :**
+
+1. **L'année dans les groupes d'élèves de niveau.** `mpsi@` change de membres
+   à chaque rentrée, comme `mpsi1@` : un DS commun publié à `mpsi@` en 2026
+   serait lu par les MPSI de 2027, et plus par ceux qui l'ont passé. Pour
+   l'archive, le niveau prend l'année comme la promotion : `mpsi-2026@`.
+2. **Ce que lit `superStaff`** : je lis « ce qui est publié aux groupes
+   d'élèves », et pas les documents qu'un professeur garde pour lui ni les
+   espaces communs entre professeurs. Est-ce bien cela ?
+3. **Les documents dans le compte `lms`** plutôt que dans le Files personnel
+   du professeur : c'est ce qui les garde au départ de leur auteur, et ce qui
+   permet à `admin` de tout lire sans apparaître.
 
 **Reste à vérifier au lot 1, sans arbitrage attendu :** les mesures des
-§§ 8 et 9, et les droits réels d'un compte `superStaff` pour tenir les
-partages de matière au geste d'affectation.
+§§ 8 et 9.

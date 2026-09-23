@@ -100,3 +100,22 @@ appartenance pour les professeurs.
 **Chemin écarté — révélation d'une pièce par un geste de l'auteur à l'heure
 dite.** Tenait FOUNDATIONS tel qu'écrit ; écarté par Sadik : le besoin est
 une publication automatique.
+
+## 23 sept. 2026 — troisième passage de Sadik
+
+**Chemin écarté — l'accès entre professeurs par dossier de matière.** Proposé
+au passage précédent (partage du dossier de matière à tous ses professeurs,
+écriture croisée). Refusé par Sadik : contraire à la tradition, un professeur
+a ses propres documents. Le partage entre collègues passe par des espaces
+communs (banque de planches de colles, DS communs).
+
+**Question → réponse.** Groupes demandés : élèves par niveau (`mp@`,
+`mpsi@`), professeurs par matière et niveau (`math-mp@`…), tous les
+professeurs (`profs@`). `superStaff` voit ce qui est publié dans ses groupes ;
+`admin` aussi, sans jamais apparaître à l'écran. Plan § 8 : `admin` lit par
+appartenance au compte `lms` (aucun `shareWith` visible), à mesurer.
+
+**Questions posées (plan § 13).** Année dans les groupes de niveau d'élèves
+(même rotation que les groupes de classe, voir l'entrée « l'archive contre les
+groupes de classe ») ; périmètre exact de `superStaff` ; documents dans le
+compte `lms` plutôt que dans le Files personnel.
