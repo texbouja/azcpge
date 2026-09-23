@@ -1,4 +1,4 @@
-# Étude — ce que Files sait faire, et ce que le SIS pourrait en faire
+# Étude — ce que Files sait faire, et ce que le SIS et le LMS en feront
 
 *23 septembre 2026. Tout ce qui suit est **relevé sur l'instance** — schéma
 Stalwart v0.16.19, code du socle, configuration en ligne — et non lu dans une
@@ -100,52 +100,59 @@ est vide, et il faudrait faire tourner un de ces serveurs.
 | remise / rendu / notation | native (Classroom) | **à construire** |
 | dépendance extérieure | Google | **aucune** |
 
-> **Ce que Classroom fait et que Drive ne fait pas est un *flux de travail*,
-> pas un stockage** : distribuer une copie par élève, relever, rendre annoté,
-> reprendre la main sur le document à l'échéance. Files n'a pas à l'imiter —
-> c'est le SIS qui porterait ce flux, et Files serait ce sur quoi il s'appuie.
+> **Ce que Classroom ajoute à Drive est un *flux de travail*** : distribuer
+> une copie par élève, relever, rendre annoté, reprendre la main sur le
+> document à l'échéance. Ce flux est pédagogique : il revient au **LMS**, et
+> Files est le stockage sur lequel il s'appuie.
 
-## 5. Ce que le SIS pourrait en faire
+## 5. Ce que le SIS et le LMS en feront
 
-**Point de départ : le SIS ne touche à aucun fichier aujourd'hui.** Même le
-bulletin n'en est pas un — il est composé par Typst et **rendu en flux**, sans
-jamais toucher le disque (`lib/sis/typst.ts` : « Pas de fichier »). Le terrain
-est donc vierge, et c'est une chance : rien à défaire.
+Le partage se fait entre les deux modules selon ce qu'ils tiennent : le
+**SIS** tient la scolarité — les personnes, les classes, les groupes, le
+bulletin ; le **LMS** tiendra la pédagogie — ce qu'un professeur distribue et
+ce qu'un élève rend.
 
-Quatre usages, du moins cher au plus cher :
+**Point de départ : aucun des deux ne touche à un fichier aujourd'hui.** Le
+bulletin est composé par Typst et **rendu en flux**, sans jamais toucher le
+disque (`lib/sis/typst.ts` : « Pas de fichier »). Le terrain est vierge : rien
+à défaire.
 
-### a. Les ressources d'une classe — le moins cher, le plus immédiat
+### Au SIS
 
-Un dossier par classe, partagé **en lecture seule** avec le groupe de la
-classe. Le professeur y dépose sujets et corrigés depuis Files ; les élèves
-les voient dans leur propre Files, sans qu'on écrive une ligne d'interface.
+**Les groupes de classe** — déjà faits (§ 2). La poussée les tient à jour ;
+c'est ce que le SIS apporte à tout usage de Files, et au LMS en premier.
 
-*Ce qu'il faut* : **rien de plus que ce qui existe**. Un professeur peut le
-faire aujourd'hui, à la main, depuis Files.
-
-### b. La boîte de dépôt d'un devoir — et c'est ici que les six droits paient
-
-Un dossier par devoir, partagé avec le groupe classe en
-`mayAddChildren: true` et **`mayRead: false`**. Chaque élève peut y déposer sa
-copie **sans voir celles des autres**. Google Drive **ne sait pas exprimer
-ça** : y déposer sans voir demande un formulaire tiers.
-
-*Ce qu'il faut* : un écran du SIS qui crée le dossier et pose les droits — le
-partage lui-même est déjà exprimable.
-
-### c. Le bulletin déposé plutôt que servi
-
-Aujourd'hui le bulletin se retire par un jeton à usage unique. Il pourrait, au
-gel, être **déposé dans le Files de l'élève** — il l'y retrouve sans jeton, sans
-délai, et avec les années précédentes à côté.
+**Le bulletin déposé plutôt que servi.** Aujourd'hui le bulletin se retire par
+un jeton à usage unique. Il pourrait, au gel, être **déposé dans le Files de
+l'élève** — il l'y retrouve sans jeton, sans délai, et avec les années
+précédentes à côté.
 
 *Ce qu'il faut* : trancher si un bulletin gelé est un document qu'on garde
 (il l'est, § règles 16/20) et accepter qu'il occupe de la place.
 
-### d. Les pièces d'une séance ou d'une colle
+### Au LMS
 
-Un sujet de colle, un énoncé attaché à une séance. Techniquement identique à
-(a) ; c'est un choix d'écran, pas de mécanisme.
+Trois usages, du moins cher au plus cher. Aucun n'est un écran du SIS.
+
+**a. Les ressources d'une classe.** Un dossier par classe, partagé **en
+lecture seule** avec le groupe de la classe. Le professeur y dépose sujets et
+corrigés depuis Files ; les élèves les voient dans leur propre Files.
+
+*Ce qu'il faut* : **rien de plus que ce qui existe**. Un professeur peut le
+faire aujourd'hui, à la main, depuis Files — avant que le LMS existe.
+
+**b. La boîte de dépôt d'un devoir.** Un dossier par devoir, partagé avec le
+groupe classe en `mayAddChildren: true` et **`mayRead: false`** : chaque élève
+y déposerait sa copie **sans voir celles des autres** — ce que Drive exprime
+seulement par un formulaire tiers. **Non mesuré** : que Stalwart présente à
+l'élève un dossier qu'il ne peut pas lire reste à éprouver sur des comptes
+jetables avant d'en faire un lot.
+
+*Ce qu'il faut* : un écran du LMS qui crée le dossier et pose les droits.
+
+**c. Les pièces d'une séance ou d'une colle.** Un sujet de colle, un énoncé
+attaché à une séance. Même mécanisme que (a) ; le LMS les rattache à la séance
+ou à la colle que le SIS a posée à l'emploi du temps.
 
 ## 6. Ce qu'il faut décider avant de commencer
 
@@ -178,10 +185,13 @@ distribué une ressource à toute sa classe. Ça mérite d'être essayé avant
 d'être programmé : c'est la meilleure façon de savoir ce qu'il manque
 vraiment.
 
-**(b) ne demande qu'un écran**, pas un mécanisme : créer le dossier du devoir
-et y poser `mayAddChildren` sans `mayRead`. Ensemble, (a) et (b) couvrent
-l'essentiel de ce que Classroom sert au quotidien — distribuer et relever —
-sans dépendre de personne.
+**(b) demande un écran du LMS**, une fois le partage `mayAddChildren` sans
+`mayRead` mesuré. Ensemble, (a) et (b) couvrent l'essentiel de ce que
+Classroom sert au quotidien — distribuer et relever — sans dépendre de
+personne.
+
+**Côté SIS**, le seul usage est le bulletin déposé (§ 5) ; il ne demande
+aucun écran nouveau, seulement une décision de conservation.
 
 **Ne pas imiter Drive.** L'absence de lien public n'est pas un manque ici :
 dans un centre, un document se partage à des personnes qu'on connaît. Ce qui
