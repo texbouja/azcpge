@@ -409,18 +409,24 @@ Chacune est réversible, et aucune ne dépend de la suivante pour tenir.
 
 0. ~~**Épingler nginx sur IP1**~~ — **fait le 23 sept.** (§ 9.3 bis), par
    `restart` et non `reload`. Sans quoi l'étape 3 est impossible. *(root)*
-1. **Poser la seconde adresse sur l'interface** et vérifier qu'elle répond de
-   l'extérieur. *(root)*
+1. ~~**Poser la seconde adresse sur l'interface**~~ — **fait le 23 sept.**
+   `84.247.132.33`, posée en **`/32`** : elle est hors du `/17` de la
+   première, donc la seule forme qui ne revendique aucun voisinage et ne
+   touche à aucune route. Posée d'abord **sans persistance** — un redémarrage
+   l'aurait effacée si quelque chose avait mal tourné — puis inscrite au
+   netplan une fois éprouvée, et `netplan generate` produit exactement l'état
+   courant (aucun `apply`, donc aucun risque de rebond d'interface).
+   Joignabilité vérifiée **de l'extérieur** avant d'aller plus loin. *(root)*
 2. *(fait, et volontairement inerte)* L'objet `Certificate` est dans le
    magasin. Il ne s'arme qu'à l'étape suivante — voir § 9.3 quater.
-3. **Publier le HTTPS du conteneur sur `IP2:443`** sans rien retirer :
-   Stalwart écoute alors aux deux endroits, et l'on vérifie le nouveau chemin
-   pendant que l'ancien sert encore.
-   **a. Armer le certificat dans le même passage** :
-   `SystemSettings.defaultCertificateId`, puis vérifier à l'`openssl` que
-   `IP2:443` et les ports de courrier servent bien `CN=mail.mpstar.ma` et non
-   plus `rcgen`. **Ne pas passer à l'étape 5 tant que ce contrôle n'est pas
-   vert** — c'est lui qui empêche le socle de se fermer sur lui-même.
+3. ~~**Publier le HTTPS du conteneur sur `IP2:443`**~~ — **fait le 23 sept.**,
+   sans rien retirer : Stalwart écoute aux deux endroits, et l'ancien chemin
+   sert encore.
+   **a. Certificat armé dans le même passage.** Contrôles, tous verts :
+   `84.247.132.33:443` et les ports 25/465/993 servent `CN=mail.mpstar.ma` ;
+   `/jmap/session` rend 200 par le nouveau chemin **et** par l'ancien ;
+   depuis l'extérieur, la poignée de main TLS aboutit et ne bute que sur le
+   nom (on a joint par l'IP) — preuve que l'adresse est routée jusqu'ici.
 4. **Poser les règles dans `DOCKER-USER`** — la surface d'administration
    n'a aucune raison d'être ouverte au monde, et `8080` doit rester sur la
    boucle locale. *(root — Sadik)*
@@ -470,6 +476,18 @@ passe par `stalwart-cli` (étapes 2a et 2b).
   renouvellement qui échouera en silence — le défaut même qu'on répare. Elle
   ne se retire qu'**après** avoir constaté une délivrance par Stalwart, jamais
   avant.
+- **Les ports de courrier sont publiés sur `0.0.0.0`, donc aussi sur IP2.**
+  Le § 9.2 dit « le courrier reste où il est » ; dans les faits, 25, 465 et
+  993 répondent désormais aux deux adresses. Sans danger — c'est le même
+  serveur — mais contraire à ce que le plan annonce, et la réputation se
+  construit sur l'adresse *émettrice*, qui elle ne bouge pas. À trancher avec
+  le sort du 587 : les deux se règlent d'une seule édition du compose, donc
+  d'une seule recréation de conteneur. Ne pas en faire deux coupures.
+- **Les règles de pare-feu ne survivent pas à un redémarrage.** L'étape 4
+  pose des règles dans `DOCKER-USER` ; `iptables` seul les perd au reboot. Il
+  faut donc décider *où* elles vivent (`iptables-persistent`, une unité
+  systemd, un script au démarrage) avant de les écrire, sans quoi la
+  protection disparaît au premier redémarrage sans que personne le voie.
 - **`systemctl reload nginx` rend `0` même quand le rechargement échoue.**
   Le hook `reload-nginx.sh` de certbot en dépend : si une configuration
   invalide s'y glisse, le renouvellement se déclarera réussi et nginx servira

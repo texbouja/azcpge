@@ -287,3 +287,65 @@ reste vrai est plus sévère : Stalwart ne lit pas ces fichiers, donc ce hook
 coupe le serveur de courrier tous les soixante jours pour actualiser un
 fichier sans effet. Fossile du modèle d'avant la v0.16, où la configuration
 vivait sur le disque. Porté au § 9.7 : il part avec la lignée certbot.
+
+## 23 septembre 2026 — l'adresse, le certificat, le nouveau chemin
+
+**Réponse de Sadik — l'adresse est `84.247.132.33`**, et le `A` de
+`mail.mpstar.ma` n'est pas encore basculé. Elle est **hors du `/17`** de la
+première : posée en `/32`, la seule forme qui ne revendique aucun voisinage
+et ne modifie aucune route. Posée d'abord sans persistance, inscrite au
+netplan seulement une fois éprouvée.
+
+**Joignabilité établie avant d'aller plus loin, et par l'extérieur.** Une
+sonde jetable sur `IP2:80`, interrogée depuis Internet : `ECONNREFUSED`,
+**pas** un délai d'attente. Un refus veut dire que le paquet a atteint la
+machine et s'est fait renvoyer — donc que le fournisseur route bien l'adresse
+jusqu'ici. Une adresse non routée aurait expiré en silence, et on aurait pu
+construire longtemps sur du vide. Sonde détruite, port recompté.
+
+**Contradiction — `SystemSettings` n'avait jamais été initialisé.** Poser le
+certificat par défaut a été refusé :
+
+```
+defaultHostname: required
+defaultDomainId: required
+```
+
+Le singleton portait `defaultHostname` **vide** et
+`defaultDomainId = p333333333333`, **un identifiant qui n'existe pas** — le
+domaine réel est `b`. Le serveur tourne donc depuis août avec une référence
+morte à son propre domaine par défaut. Réparer les deux n'était pas un choix :
+la validation porte sur l'objet entier, on ne pouvait pas poser le certificat
+sans eux. Posé `defaultHostname = mail.mpstar.ma` (la valeur que le conteneur
+portait déjà en `hostname`) et `defaultDomainId = b`.
+
+> À surveiller : `defaultDomainId` est décrit comme « domaine par défaut pour
+> l'authentification ». Il se peut qu'un identifiant nu (`admin`) soit
+> désormais accepté là où il rendait 401 — c'est un assouplissement, pas une
+> brèche (le mot de passe reste exigé), mais `AGENTS.md` affirme le contraire
+> et devra être revérifié.
+
+**Le certificat ne se prend pas à chaud.** Une fois armé, les trois ports
+servaient encore l'auto-signé. Ce n'est pas un redémarrage qu'il faut, mais
+une action : `create Action/ReloadTlsCertificates`. Après quoi 25, 465 et 993
+servent `CN=mail.mpstar.ma`. **Le défaut vivant depuis août est réparé sans
+une seconde de coupure** — et l'objet `Action` est la bonne porte pour tout
+rechargement, à préférer au `docker restart` que fait le hook de certbot.
+
+**Chemin écarté — recréer le conteneur pour appliquer le certificat.**
+C'était le réflexe, et le hook `stalwart-certs.sh` en fait la démonstration
+permanente. `ReloadTlsCertificates` fait la même chose sans coupure.
+
+**Publication du 443 sur IP2** : une édition du compose, une recréation de
+conteneur (six secondes, conteneur sain). Les deux chemins servent —
+`/jmap/session` rend 200 par IP2 comme par nginx. De l'extérieur, la poignée
+de main TLS aboutit et ne bute que sur le nom, puisqu'on joint par l'IP.
+
+**Relevé au passage, porté au § 9.7** : 25, 465 et 993 sont publiés sur
+`0.0.0.0` et répondent donc aussi sur IP2, alors que le § 9.2 annonce que le
+courrier ne bouge pas. Sans danger, mais à régler en même temps que le 587 —
+une seule édition du compose, une seule coupure.
+
+*Vérifié dans la foulée* : `admin` nu rend toujours **401**, `admin@mpstar.ma`
+rend **200**. `defaultDomainId` n'a donc rien assoupli, et `AGENTS.md` reste
+exact sur ce point. Le doute est clos, qu'on ne le rouvre pas.
