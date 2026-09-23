@@ -709,3 +709,24 @@ nginx, qui tient `[::]:443` — le relais que ce lot retire — et tout casserai
 à l'étape 6 avec le vhost. Si l'IPv6 doit venir un jour pour le courrier, il
 faudra l'activer côté Docker et donner à Stalwart une adresse à lui dans le
 `/64` disponible, pas emprunter celle de la machine.
+
+**Retenu, sur proposition de Sadik — muter l'inverse IPv6 vers `mpstar.ma`
+plutôt que de le supprimer.** Les deux familles sont sur la même interface, et
+`mpstar.ma` est déjà le nom que porte l'inverse de l'adresse IPv4. Meilleur
+que la suppression : l'entrée devient vraie au lieu de disparaître, et le site
+gagne l'IPv6 au passage.
+
+Demande **deux gestes**, et l'un sans l'autre ne corrige rien :
+
+1. chez Contabo, `2a02:c207:2353:5060::1 → mpstar.ma` ;
+2. chez Clouder, `AAAA mpstar.ma → 2a02:c207:2353:5060::1`.
+
+Vérifié avant de le recommander : nginx répond `200` pour `mpstar.ma` sur
+cette adresse IPv6, avec le bon certificat (SAN `mpstar.ma`, `www.mpstar.ma`).
+Et rien d'autre n'en dépend — le `MX` désigne `mail.mpstar.ma`, qui reste sans
+`AAAA`, donc ni la remise ni le mécanisme `mx` de SPF ne changent.
+
+**À ne pas perdre** : les écoutes IPv6 de nginx (`[::]:80`, `[::]:443`) sont
+restées des jokers, l'épinglage de l'étape 0 n'ayant porté que sur l'IPv4.
+C'est sans conséquence tant que Stalwart n'a pas d'IPv6 — et ce sera le même
+travail qu'au matin le jour où il en aura une.
