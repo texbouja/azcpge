@@ -188,3 +188,11 @@ aucune perdue (comparé à un relevé `id/name/memberGroupIds` pris avant,
 scratchpad `annuaire-avant-lot2.json`). Annuaire : 292 comptes, 55 groupes.
 Le script s'exécute par `npx tsx` pour importer les règles du socle au lieu
 de les recopier (précédent `basculer-roles.mjs`, qui recopiait `roleMetier`).
+
+## 24 sept. 2026 — lot 3, la migration en ligne
+
+**Relevé.** 0047 éprouvée d'abord dans une transaction annulée sur la base
+réelle (6 catégories, 8 lignes RBAC, `to_regclass` nul après `ROLLBACK`),
+puis passée par `scripts/migrer-sis.mjs --appliquer` après la bascule, base
+jointe par l'IP du conteneur sur `sis_default` (précédent 0.04). Sauvegarde du
+script : `.build/sauvegardes-sis/avant-migration-2026-09-23T22-46-03-947Z.sql`.
