@@ -119,3 +119,19 @@ appartenance au compte `lms` (aucun `shareWith` visible), à mesurer.
 (même rotation que les groupes de classe, voir l'entrée « l'archive contre les
 groupes de classe ») ; périmètre exact de `superStaff` ; documents dans le
 compte `lms` plutôt que dans le Files personnel.
+
+## 23 sept. 2026 — confirmations de Sadik
+
+**Questions → réponses.** Groupes de niveau d'élèves annuels : `mpsi2026@`,
+nommés par l'année de rentrée. `superStaff` voit ce que voient les élèves ;
+espaces entre professeurs privés — les DS à venir y sont confidentiels, même
+pour la direction. Compte `lms` : retenu (« meilleur modèle »), conséquences
+à moyen terme écrites au plan § 8.
+
+**Contradiction (nommage).** La forme `mpsi2026` appliquée aux promotions
+donnerait `mpsi12026` (MPSI 1, 2026) : illisible et ambigu. Les promotions
+gardent le tiret, `mpsi1-2026@`. À signaler à Sadik si la forme lui importe.
+
+**Relevé sur l'instance.** `stalwart-cli get Sharing` : `maxShares: 32` par
+élément partagé, `allowDirectoryQueries: No`. Sans effet sur les partages par
+groupe ; borne un partage nominatif.

@@ -158,8 +158,8 @@ code :
 
 | groupe | membres | tenu par |
 | --- | --- | --- |
-| **promotion** — `mpsi1-2026@` | les élèves d'une classe une année | la poussée d'inscription, qui l'ajoute sans retirer les précédentes |
-| **niveau** — `mpsi@`, `mp@` | les élèves de toutes les classes d'un niveau | la poussée d'inscription |
+| **promotion** — `mpsi1-2026@` | les élèves d'une classe une année ; le tiret sépare le numéro de la classe de l'année, que `mpsi12026` confondrait | la poussée d'inscription, qui l'ajoute sans retirer les précédentes |
+| **niveau** — `mpsi2026@`, `mp2026@` | les élèves de toutes les classes d'un niveau, une année — nommée par l'année de rentrée | la poussée d'inscription, qui l'ajoute sans retirer les précédents |
 | **matière et niveau** — `math-mpsi@`, `math-mp@` | les professeurs d'une matière à un niveau | le geste d'affectation |
 | **professeurs** — `profs@` | tous les professeurs | le geste d'affectation |
 | **direction** — `direction@` | les comptes `superStaff` | la poussée des rôles |
@@ -183,7 +183,14 @@ lms/
 | `professeurs/<professeur>` | ce professeur seul | tous : ses documents, qu'il partage à qui il veut |
 | `communs/<matière>-<niveau>` | le groupe `math-mpsi@`… | écriture : l'espace commun d'une matière à un niveau |
 | `communs/professeurs` | `profs@` | écriture : l'espace de tous |
-| une publication | les groupes visés — promotions, niveau — et `direction@` | lecture |
+| une publication | les groupes visés — promotions, niveau — et `direction@` | lecture, posée **au moment où elle devient visible** : les élèves et la direction l'obtiennent ensemble |
+
+**`superStaff` voit ce que voient les élèves** (Sadik, 23 sept.) : ce que les
+professeurs ont publié, rien d'autre. Les dossiers personnels et les espaces
+communs restent privés aux professeurs : on y prépare les DS, données
+confidentielles que la direction elle-même ne lit pas avant l'heure de
+l'épreuve. Une publication programmée ne s'ouvre à `direction@` qu'à son
+heure.
 
 **Pourquoi un compte de ressource** plutôt que le Files personnel du
 professeur : ses documents restent les siens par les droits, et survivent à
@@ -191,6 +198,25 @@ son départ — `admin` les confie alors à un successeur ou les laisse en
 archive. **Et `admin` lit tout sans apparaître** : il tient ses droits de son
 appartenance au compte `lms`, jamais d'un partage, et un partage est la seule
 chose qu'un professeur voit dans Files.
+
+**Ce que ce choix engage à moyen terme** — retenu par Sadik comme le meilleur
+modèle, ses conséquences sont les suivantes :
+
+- **un seul compte porte tout le fonds** : sa sauvegarde est celle du LMS
+  entier (§ 11), et son quota se surveille en un point ;
+- **`admin` lit tout, DS à venir compris** : `sisadmin@` devient le compte le
+  plus sensible du centre, et son second facteur une condition de mise en
+  service ;
+- **dans Files, le professeur trouve ses documents LMS sous le compte `lms`**,
+  à côté de son propre espace, et de même dans un client WebDAV ;
+- **un départ ne coûte rien** : confier les documents, c'est changer le
+  partage d'un dossier ;
+- **32 destinataires au plus par élément partagé** (`Sharing.maxShares`, lu
+  sur l'instance) : les groupes restent loin de cette limite, mais un
+  document ouvert à des personnes une à une s'y heurte ;
+- **le chemin inverse reste ouvert** : rapatrier les documents d'un
+  professeur dans son Files personnel est une copie entre comptes, à mesurer
+  le jour où on en aurait besoin.
 
 À mesurer au lot 1 :
 
@@ -288,21 +314,10 @@ validés.
 
 **Tranché le 23 sept., troisième passage** — un professeur a ses propres
 documents ; le partage entre collègues passe par des espaces communs et des
-groupes de niveau, de matière-niveau et de professeurs ; `superStaff` lit ce
-qui est publié aux groupes ; `admin` lit tout sans apparaître.
-
-**À confirmer :**
-
-1. **L'année dans les groupes d'élèves de niveau.** `mpsi@` change de membres
-   à chaque rentrée, comme `mpsi1@` : un DS commun publié à `mpsi@` en 2026
-   serait lu par les MPSI de 2027, et plus par ceux qui l'ont passé. Pour
-   l'archive, le niveau prend l'année comme la promotion : `mpsi-2026@`.
-2. **Ce que lit `superStaff`** : je lis « ce qui est publié aux groupes
-   d'élèves », et pas les documents qu'un professeur garde pour lui ni les
-   espaces communs entre professeurs. Est-ce bien cela ?
-3. **Les documents dans le compte `lms`** plutôt que dans le Files personnel
-   du professeur : c'est ce qui les garde au départ de leur auteur, et ce qui
-   permet à `admin` de tout lire sans apparaître.
+groupes ; les groupes d'élèves portent l'année de rentrée (`mpsi2026@`) ;
+`superStaff` voit ce que voient les élèves, et les espaces entre professeurs
+lui restent fermés ; `admin` lit tout sans apparaître ; les documents vivent
+dans le compte `lms`.
 
 **Reste à vérifier au lot 1, sans arbitrage attendu :** les mesures des
-§§ 8 et 9.
+§§ 8 et 9, et le second facteur de `sisadmin@`.
