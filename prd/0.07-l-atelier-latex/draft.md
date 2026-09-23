@@ -1,0 +1,3 @@
+*(Sadik, 24 sept. 2026 — recopié tel quel.)*
+
+On réanime le docker Overleaf. Son routage reste branché sur tex.mpstar.ma mais il gère sa propre authentification. Le projet d'origine Overleaf CEP a apparement ce qu'il faut pour. Les inscriptions sont fermés, seul les comptes stalwart du groupe tutor y ont accés. Les mots de passe sont  ceux de Stalwart pour les comptes déjà actifs dans celui-ci, sinon un trousseau doit etre crées dans /opt/secrets. Les mots de passes seront communiqués aux utilisateurs par d'autres canaux. Les utilisateurs seront libre de changer les mots de passe comme ils l''entendent après leurs premières connexion.
