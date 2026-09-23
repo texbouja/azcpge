@@ -1,0 +1,268 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { AlertTriangle, Library, Loader2 } from "lucide-react";
+import { apiFetch } from "@/lib/browser-navigation";
+import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
+import { NavigationRail } from "@/components/layout/navigation-rail";
+import { SidebarAppsModal } from "@/components/layout/sidebar-apps-modal";
+import { InlineAppView } from "@/components/layout/inline-app-view";
+import { MobileHeader } from "@/components/layout/mobile-header";
+import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
+import { LmsSidebar } from "@/components/lms/lms-sidebar";
+import { LmsCours } from "@/components/lms/lms-cours";
+import { useUIStore } from "@/stores/ui-store";
+import { useSidebarApps } from "@/hooks/use-sidebar-apps";
+import { useEmailStore } from "@/stores/email-store";
+import { usePolicyStore } from "@/stores/policy-store";
+import { useAuthStore, redirectToLogin, saveRedirectAfterLogin } from "@/stores/auth-store";
+import { useIsMobile } from "@/hooks/use-media-query";
+import { useIsEmbedded } from "@/hooks/use-is-embedded";
+import { hrefDeLEspace, hrefDuCours, monterLaBarre, type DonneesLms } from "@/lib/lms/barre";
+import { cn } from "@/lib/utils";
+
+/**
+ * **Le module LMS — la coque** (chantier 0.20, lot 4) : le rail, la barre
+ * latérale montée selon le rôle et l'année, le fil d'un cours. La forme est
+ * celle du SIS, trait pour trait : un module maison qui invente sa coque se
+ * signale comme pièce rapportée.
+ */
+export interface LmsAppProps {
+  /** Les segments du chemin après `/lms`. */
+  linkSegments?: string[];
+}
+
+interface ReponseCours extends DonneesLms {
+  categories: Array<{ id: string; nom: string }>;
+  administrer: boolean;
+}
+
+type Etat = { phase: "chargement" } | { phase: "refus" } | { phase: "erreur" } | { phase: "pret"; donnees: ReponseCours };
+
+export function LmsApp({ linkSegments = [] }: LmsAppProps) {
+  const t = useTranslations("lms");
+  const lmsEnabled = usePolicyStore((s) => s.isFeatureEnabled("lmsEnabled"));
+  const isMobile = useIsMobile();
+  const isEmbedded = useIsEmbedded();
+  const panneauOuvert = useUIStore((s) => s.sidebarOpen);
+  const setPanneauOuvert = useUIStore((s) => s.setSidebarOpen);
+  const idDuPanneau = "lms-panneau";
+
+  const { showAppsModal, inlineApp, loadedApps, handleManageApps, handleInlineApp, closeInlineApp, closeAppsModal } =
+    useSidebarApps();
+  const { isAuthenticated, checkAuth, isLoading: authLoading, logout } = useAuthStore();
+  const { quota, isPushConnected } = useEmailStore();
+
+  const [verifie, setVerifie] = useState(
+    () => useAuthStore.getState().isAuthenticated && !!useAuthStore.getState().client
+  );
+  useEffect(() => {
+    if (verifie) return;
+    checkAuth().finally(() => setVerifie(true));
+  }, [verifie, checkAuth]);
+  useEffect(() => {
+    if (verifie && !isAuthenticated && !authLoading) {
+      saveRedirectAfterLogin();
+      redirectToLogin();
+    }
+  }, [verifie, isAuthenticated, authLoading]);
+
+  const [etat, setEtat] = useState<Etat>({ phase: "chargement" });
+  const [anneeVue, setAnneeVue] = useState<string | null>(null);
+
+  useEffect(() => {
+    let vivant = true;
+    (async () => {
+      try {
+        const reponse = await apiFetch("/api/lms/cours", { headers: getActiveAccountSlotHeaders() });
+        if (!vivant) return;
+        if (reponse.status === 404) return setEtat({ phase: "refus" });
+        if (!reponse.ok) return setEtat({ phase: "erreur" });
+        setEtat({ phase: "pret", donnees: (await reponse.json()) as ReponseCours });
+      } catch {
+        if (vivant) setEtat({ phase: "erreur" });
+      }
+    })();
+    return () => {
+      vivant = false;
+    };
+  }, []);
+
+  const donnees = etat.phase === "pret" ? etat.donnees : null;
+  const annee = anneeVue ?? donnees?.anneeCourante ?? "";
+
+  const sections = useMemo(
+    () =>
+      donnees
+        ? monterLaBarre(donnees, annee, {
+            mesCours: t("section_mes_cours"),
+            espaces: t("section_espaces"),
+            profs: t("espace_profs"),
+          })
+        : [],
+    [donnees, annee, t]
+  );
+
+  // Ce qu'on regarde : le permalien s'il désigne une entrée de la barre, sinon
+  // la première — un chemin hors de la barre ne mène nulle part.
+  const cheminDemande = linkSegments.length > 0 ? `/lms/${linkSegments.join("/")}` : "";
+  const toutes = sections.flatMap((s) => s.entrees);
+  const regardee = toutes.find((e) => e.href === cheminDemande) ?? toutes[0];
+
+  const titre = useMemo(() => {
+    if (!donnees || !regardee) return t("title");
+    const cours = donnees.cours.find((c) => hrefDuCours(c) === regardee.href);
+    if (cours) return `${cours.classe} · ${cours.matiere}`;
+    const espace = donnees.espaces.find((e) => hrefDeLEspace(e.id) === regardee.href);
+    if (espace) return espace.matiere ? `${espace.matiere} · ${espace.niveau}` : t("espace_profs");
+    return t("title");
+  }, [donnees, regardee, t]);
+
+  if (!lmsEnabled) {
+    return (
+      <PleinEcran>
+        <AlertTriangle className="w-10 h-10 text-yellow-500 mx-auto" />
+        <p className="text-sm font-medium">{t("desactive")}</p>
+      </PleinEcran>
+    );
+  }
+
+  if (!verifie || authLoading || !isAuthenticated || etat.phase === "chargement") {
+    return (
+      <PleinEcran>
+        <Loader2 className="w-8 h-8 animate-spin mx-auto text-muted-foreground" />
+      </PleinEcran>
+    );
+  }
+
+  if (etat.phase === "refus") {
+    return (
+      <PleinEcran>
+        <Library className="w-10 h-10 text-muted-foreground mx-auto" />
+        <p className="text-sm font-medium">{t("sans_acces")}</p>
+      </PleinEcran>
+    );
+  }
+
+  if (etat.phase === "erreur" || !donnees) {
+    return (
+      <PleinEcran>
+        <AlertTriangle className="w-10 h-10 text-yellow-500 mx-auto" />
+        <p className="text-sm font-medium">{t("indisponible")}</p>
+      </PleinEcran>
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        "flex flex-col bg-background overflow-hidden pt-[env(safe-area-inset-top)]",
+        isEmbedded ? "h-full" : "h-dvh"
+      )}
+    >
+      <AppTopBannerSlot />
+      <div className="flex flex-1 min-h-0 overflow-hidden relative">
+        {!isMobile && !isEmbedded && (
+          <div
+            className="w-14 bg-secondary flex flex-col flex-shrink-0"
+            style={{ borderRight: "1px solid rgba(128, 128, 128, 0.3)" }}
+          >
+            <NavigationRail
+              collapsed
+              quota={quota}
+              isPushConnected={isPushConnected}
+              onLogout={logout}
+              onManageApps={handleManageApps}
+              onInlineApp={handleInlineApp}
+              onCloseInlineApp={closeInlineApp}
+              activeAppId={inlineApp?.id ?? null}
+            />
+          </div>
+        )}
+
+        <div
+          id={idDuPanneau}
+          className={cn(
+            "border-e border-border flex flex-col flex-shrink-0 bg-background",
+            isMobile
+              ? cn(
+                  "absolute inset-y-0 left-0 z-50 w-64 pt-[env(safe-area-inset-top)]",
+                  "transform transition-transform duration-300 ease-in-out",
+                  !panneauOuvert && "-translate-x-full"
+                )
+              : "w-56"
+          )}
+        >
+          <header className="border-b border-border px-3 py-3 flex items-center gap-2">
+            <Library className="w-5 h-5 text-primary flex-shrink-0" />
+            <h1 className="text-base font-semibold truncate">{t("title")}</h1>
+            {donnees.tout && donnees.annees.length > 1 && (
+              <select
+                value={annee}
+                onChange={(e) => setAnneeVue(e.target.value)}
+                aria-label={t("annee")}
+                className="ms-auto text-xs bg-transparent border border-border rounded px-1 py-0.5"
+              >
+                {donnees.annees.map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </select>
+            )}
+          </header>
+          {sections.length > 0 ? (
+            <LmsSidebar
+              sections={sections}
+              cheminActif={regardee?.href ?? ""}
+              onChoisir={isMobile ? () => setPanneauOuvert(false) : undefined}
+              ariaLabel={t("title")}
+            />
+          ) : (
+            <p className="px-3 py-4 text-sm text-muted-foreground">{t("sans_cours")}</p>
+          )}
+        </div>
+
+        {isMobile && panneauOuvert && (
+          <div className="absolute inset-0 z-40 bg-black/40" onClick={() => setPanneauOuvert(false)} aria-hidden />
+        )}
+
+        <div className="flex flex-col flex-1 min-w-0 min-h-0">
+          {inlineApp && <InlineAppView apps={loadedApps} activeAppId={inlineApp.id} onClose={closeInlineApp} />}
+          {!inlineApp && <MobileHeader title={titre} sidebarId={idDuPanneau} />}
+
+          <main className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
+            {regardee ? (
+              <LmsCours key={regardee.href} titre={titre} categories={donnees.categories} />
+            ) : (
+              <div className="max-w-3xl mx-auto px-4 py-10 text-center">
+                <Library className="w-10 h-10 text-muted-foreground mx-auto" />
+              </div>
+            )}
+          </main>
+        </div>
+      </div>
+
+      {isMobile && !isEmbedded && (
+        <NavigationRail
+          orientation="horizontal"
+          onManageApps={handleManageApps}
+          onInlineApp={handleInlineApp}
+          onCloseInlineApp={closeInlineApp}
+          activeAppId={inlineApp?.id ?? null}
+        />
+      )}
+
+      <SidebarAppsModal isOpen={showAppsModal} onClose={closeAppsModal} />
+    </div>
+  );
+}
+
+function PleinEcran({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex h-dvh items-center justify-center bg-background p-6">
+      <div className="max-w-lg text-center space-y-3">{children}</div>
+    </div>
+  );
+}

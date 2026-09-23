@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { Mail, Calendar, BookUser, HardDrive, Keyboard, Plus, Shield, LogOut, Check, Search, GraduationCap } from "lucide-react";
+import { Mail, Calendar, BookUser, HardDrive, Keyboard, Plus, Shield, LogOut, Check, Search, GraduationCap, Library } from "lucide-react";
 import { AccountSwitcher } from "./account-switcher";
 import { icons as lucideIcons, type LucideIcon } from "lucide-react";
 import { useConfig } from "@/hooks/use-config";
@@ -55,13 +55,13 @@ interface NavigationRailProps {
    * Pro interface to open the route as a tab instead. The visual rail is
    * unchanged.
    */
-  onNavigate?: (itemId: 'mail' | 'calendar' | 'contacts' | 'files' | 'sis' | 'settings') => boolean | void;
+  onNavigate?: (itemId: 'mail' | 'calendar' | 'contacts' | 'files' | 'sis' | 'lms' | 'settings') => boolean | void;
   /**
    * When `onNavigate` is in use, this controls which nav item the rail
    * highlights as active (since the URL alone no longer reflects the
    * active app).
    */
-  activeItemId?: 'mail' | 'calendar' | 'contacts' | 'files' | 'sis' | 'settings' | null;
+  activeItemId?: 'mail' | 'calendar' | 'contacts' | 'files' | 'sis' | 'lms' | 'settings' | null;
   /**
    * Pro shell only: renders a Search entry that opens the global search
    * palette (#641) instead of navigating anywhere.
@@ -217,6 +217,7 @@ export function NavigationRail({
   const contactsEnabled = usePolicyStore((s) => s.isFeatureEnabled('contactsEnabled'));
   const calendarEnabled = usePolicyStore((s) => s.isFeatureEnabled('calendarEnabled'));
   const sisEnabled = usePolicyStore((s) => s.isFeatureEnabled('sisEnabled'));
+  const lmsEnabled = usePolicyStore((s) => s.isFeatureEnabled('lmsEnabled'));
   // The SIS session decides whether the module exists for this account: no
   // house role, no item - the policy switch alone shows nothing to anyone.
   const sisSession = useSisStore((s) => s.session);
@@ -325,6 +326,8 @@ export function NavigationRail({
     // **Le SIS d'abord** : c'est le module qu'on ouvre le plus au centre. Il
     // était le dernier pour n'être arrivé que le dernier.
     { id: "sis", icon: GraduationCap, labelKey: "sis", href: "/sis", hidden: !sisEnabled || !sisSession || sisSession.roles.length === 0 || !!onNavigate },
+    // Le LMS s'ouvre par son écran au RBAC : la scolarité n'en a pas, et ne le voit pas.
+    { id: "lms", icon: Library, labelKey: "lms", href: "/lms", hidden: !lmsEnabled || !sisSession?.ecrans?.lms || !!onNavigate },
     { id: "mail", icon: Mail, labelKey: "mail", href: "/", badge: inboxUnread },
     { id: "calendar", icon: Calendar, labelKey: "calendar", href: "/calendar", hidden: !supportsCalendar || !calendarEnabled },
     { id: "contacts", icon: BookUser, labelKey: "contacts", href: "/contacts", hidden: !supportsContacts || !contactsEnabled },
@@ -347,7 +350,7 @@ export function NavigationRail({
     return pathname.startsWith(href);
   };
 
-  const handleNavClick = (itemId: 'mail' | 'calendar' | 'contacts' | 'files' | 'sis' | 'settings') =>
+  const handleNavClick = (itemId: 'mail' | 'calendar' | 'contacts' | 'files' | 'sis' | 'lms' | 'settings') =>
     (e: React.MouseEvent) => {
       if (onNavigate) {
         const intercepted = onNavigate(itemId);
@@ -375,7 +378,7 @@ export function NavigationRail({
             <Link
               key={item.id}
               href={item.href}
-              onClick={handleNavClick(item.id as 'mail' | 'calendar' | 'contacts' | 'files' | 'sis' | 'settings')}
+              onClick={handleNavClick(item.id as 'mail' | 'calendar' | 'contacts' | 'files' | 'sis' | 'lms' | 'settings')}
               className={cn(
                 "flex flex-col items-center justify-center gap-1 py-2 px-1 min-h-[44px] grow shrink-0 basis-[64px]",
                 "transition-colors duration-150",
@@ -529,7 +532,7 @@ export function NavigationRail({
             <Link
               key={item.id}
               href={item.href}
-              onClick={handleNavClick(item.id as 'mail' | 'calendar' | 'contacts' | 'files' | 'sis' | 'settings')}
+              onClick={handleNavClick(item.id as 'mail' | 'calendar' | 'contacts' | 'files' | 'sis' | 'lms' | 'settings')}
               data-tour={`nav-${item.id}`}
               className={cn(
                 "relative flex items-center gap-2.5 rounded-md transition-colors duration-150",

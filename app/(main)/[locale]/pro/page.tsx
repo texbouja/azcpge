@@ -333,10 +333,10 @@ export default function ProHome() {
     return () => window.removeEventListener('keydown', onSearchShortcut);
   }, []);
 
-  const handleRailNavigate = (itemId: 'mail' | 'calendar' | 'contacts' | 'files' | 'sis' | 'settings') => {
-    // The SIS module has no Pro tab yet - the rail hides it in the Pro shell,
-    // and a stray click falls through to the standard route.
-    if (itemId === 'sis') return false;
+  const handleRailNavigate = (itemId: 'mail' | 'calendar' | 'contacts' | 'files' | 'sis' | 'lms' | 'settings') => {
+    // The SIS and LMS modules have no Pro tab yet - the rail hides them in the
+    // Pro shell, and a stray click falls through to the standard route.
+    if (itemId === 'sis' || itemId === 'lms') return false;
     openTab(itemId);
     return true;
   };

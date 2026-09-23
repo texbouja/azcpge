@@ -62,6 +62,8 @@ export interface FeatureGates {
   contactsEnabled: boolean;
   /** Whether the SIS module (school records) is offered at all. */
   sisEnabled: boolean;
+  /** Whether the LMS module (course documents) is offered at all. */
+  lmsEnabled: boolean;
   /** @deprecated Folded into `crossAllViewEnabled`; normalized forward on policy load. */
   allMailViewEnabled: boolean;
   crossUnreadViewEnabled: boolean;
@@ -90,6 +92,7 @@ export const DEFAULT_FEATURE_GATES: FeatureGates = {
   filesEnabled: true,
   contactsEnabled: true,
   sisEnabled: true,
+  lmsEnabled: true,
   allMailViewEnabled: false,
   crossUnreadViewEnabled: false,
   crossStarredViewEnabled: false,

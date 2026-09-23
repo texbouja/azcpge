@@ -144,7 +144,8 @@
     "unified_all_mail": "All mail",
     "remove_account": "Remove account",
     "remove_account_confirm": "Remove {account} from this device? You can add it back later.",
-    "sis": "SIS"
+    "sis": "SIS",
+    "lms": "LMS"
   },
   "protocol_handlers": {
     "title": "Default apps",
@@ -3641,6 +3642,20 @@
     "preview_empty": "Select a result to preview it",
     "open_full": "Open",
     "view_label": "View"
+  },
+  "lms": {
+    "title": "LMS",
+    "desactive": "The LMS module is disabled by your administrator.",
+    "indisponible": "The LMS module is unavailable. Try again later.",
+    "sans_acces": "Your account has no access to the LMS.",
+    "sans_cours": "No courses",
+    "section_mes_cours": "My courses",
+    "section_espaces": "Shared spaces",
+    "espace_profs": "Teachers",
+    "annee": "Year",
+    "categories": "Categories",
+    "toutes": "All",
+    "aucune_publication": "No posts"
   },
   "sis": {
     "title": "SIS",
