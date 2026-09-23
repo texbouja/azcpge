@@ -40,3 +40,11 @@ agit (FOUNDATIONS décision 8, module courrier du socle) ; les pièces jointes
 **Référence** : `https://github.com/texbouja/azprose` (Tauri/Svelte, SQLite) —
 porte la logique métier, pas le stockage des évaluations. À lire avant le
 plan, pour les règles, pas pour le code.
+
+## 23 sept. 2026 — les colles passent au LMS
+
+**Question → réponse** (posée au plan 0.20, § 12). Sadik : les colles
+deviennent un chantier LMS, « leur place naturelle ». Les évaluations sont
+stockées en base et montées dans un écran spécifique du SIS. Le chantier se
+rouvre dans la dizaine `0.2x` à son tour ; `0.06` garde son numéro (règle :
+un numéro ne se redistribue jamais) et son draft sert de point de départ.
