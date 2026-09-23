@@ -238,6 +238,41 @@ sur `IP2:443`**, le port étant déjà tenu.
 > risque — mal fait, il éteint tous les hôtes à la fois — et il précède
 > l'étape 3.
 
+**Fait le 23 sept.** Seize directives IPv4 sur huit vhosts. Les seize lignes
+`[::]` sont **laissées telles quelles** : depuis nginx 1.3.4 `ipv6only` vaut
+`on` par défaut, ces sockets sont donc purement IPv6 et n'entrent pas en
+conflit avec une seconde adresse IPv4 — vérifié, `ss` montre bien quatre
+sockets distinctes.
+
+**Et le rechargement ne suffit pas — il échoue, en rendant `0`.** C'est la
+trouvaille de l'étape, et elle vaut d'être retenue :
+
+```
+[emerg] bind() to 169.58.239.245:443 failed (98: Address already in use)
+[emerg] still could not bind()
+```
+
+nginx ne peut pas lier l'adresse précise tant que **ses propres** sockets
+`0.0.0.0:443` tiennent le port : le noyau refuse un `bind` spécifique sous un
+`bind` joker, quel que soit `SO_REUSEADDR` des deux côtés (éprouvé sur un
+jetable avant d'y croire). nginx s'est bien conduit — configuration refusée,
+anciens workers gardés, **aucune coupure**. Mais `systemctl reload nginx` a
+rendu **0** : `nginx -s reload` envoie un signal et sort victorieux sans
+savoir ce que le maître en fait. Une barrière qui ne barre pas, de la même
+famille que celle trouvée dans `bascule.sh`.
+
+> **L'épinglage exige donc `restart`, pas `reload`.** Et tant qu'il n'est pas
+> fait, la configuration sur disque diffère de celle qui tourne — un état
+> qu'on ne laisse pas derrière soi : le prochain redémarrage, une mise à jour
+> de paquet ou un `reboot` l'appliquerait sans témoin. **On termine ou on
+> revient en arrière, jamais entre les deux.**
+
+Contrôle après redémarrage : les trois hôtes vivants (`az`, `mail`,
+`mpstar.ma`) répondent. Les quatre en 502 (`sis`, `pim`, `login`, `tex`)
+l'étaient **avant** — aucun amont n'écoute, ce sont les hôtes de la pile gelée
+le 9 sept. `lms` n'a pas de bloc TLS, donc pas de HTTPS : normal aussi.
+Sauvegarde du filet dans `/root/sauvegardes/nginx-20260923-032613`.
+
 **Le renouvellement du certificat casse au changement de DNS.** Le certificat
 de `mail.mpstar.ma` est un certbot qui se renouvelle par **webroot** :
 
@@ -271,9 +306,23 @@ Ce n'est pas une conséquence du déplacement : c'est l'état courant, et le
 journal l'avait déjà croisé sous la forme `tls.no-certificates-available`.
 
 Le `/opt/mail/certs` monté en lecture seule est un **vestige** : une copie du
-28 août, que rien ne met à jour et que le serveur **ne lit pas** — la v0.16
-tient sa configuration dans son magasin, plus dans un fichier. Ce montage
-donne l'illusion d'un certificat posé ; il n'en pose aucun.
+28 août que le serveur **ne lit pas** — la v0.16 tient sa configuration dans
+son magasin, plus dans un fichier. Ce montage donne l'illusion d'un
+certificat posé ; il n'en pose aucun.
+
+**Et il est entretenu.** `/etc/letsencrypt/renewal-hooks/deploy/stalwart-certs.sh`
+recopie le certificat à chaque renouvellement **puis redémarre le conteneur** :
+
+```sh
+install -o 2000 -g 2000 -m 644 "$RENEWED_LINEAGE/fullchain.pem" /opt/mail/certs/fullchain.pem
+install -o 2000 -g 2000 -m 640 "$RENEWED_LINEAGE/privkey.pem"   /opt/mail/certs/privkey.pem
+docker restart stalwart
+```
+
+Soit, tous les soixante jours, **une coupure du serveur de courrier pour
+actualiser un fichier sans effet**. C'est un fossile du modèle d'avant la
+v0.16, où la configuration vivait sur le disque. Il part à l'étape 6, avec le
+reste de la lignée certbot.
 
 > Le défaut du renouvellement n'est donc pas le vrai sujet. Le vrai sujet est
 > qu'il n'y a **rien à renouveler**. On ne préserve pas une chaîne, on en
@@ -358,8 +407,8 @@ production. Il ne reste qu'à l'armer, à l'étape 3.
 
 Chacune est réversible, et aucune ne dépend de la suivante pour tenir.
 
-0. **Épingler nginx sur IP1** (§ 9.3 bis), sans quoi l'étape 3 est
-   impossible. *(root)*
+0. ~~**Épingler nginx sur IP1**~~ — **fait le 23 sept.** (§ 9.3 bis), par
+   `restart` et non `reload`. Sans quoi l'étape 3 est impossible. *(root)*
 1. **Poser la seconde adresse sur l'interface** et vérifier qu'elle répond de
    l'extérieur. *(root)*
 2. *(fait, et volontairement inerte)* L'objet `Certificate` est dans le
@@ -415,10 +464,17 @@ passe par `stalwart-cli` (étapes 2a et 2b).
 ### 9.7 Ce qui reste ouvert
 
 - **Retirer la lignée certbot de `mail.mpstar.ma`** une fois l'ACME de
-  Stalwart délivrant (après 2b). La laisser, c'est garder un renouvellement
-  qui échouera tous les soixante jours en silence — le défaut même qu'on
-  répare. Elle ne se retire qu'**après** avoir constaté une délivrance par
-  Stalwart, jamais avant.
+  Stalwart délivrant (après 2b), **et le hook `stalwart-certs.sh` avec elle** —
+  sans quoi il continue de redémarrer le serveur de courrier tous les soixante
+  jours pour recopier un fichier sans effet. La laisser, c'est garder un
+  renouvellement qui échouera en silence — le défaut même qu'on répare. Elle
+  ne se retire qu'**après** avoir constaté une délivrance par Stalwart, jamais
+  avant.
+- **`systemctl reload nginx` rend `0` même quand le rechargement échoue.**
+  Le hook `reload-nginx.sh` de certbot en dépend : si une configuration
+  invalide s'y glisse, le renouvellement se déclarera réussi et nginx servira
+  l'ancien certificat jusqu'à expiration. Hors périmètre de ce lot, mais à ne
+  pas perdre.
 - **Le port 587 est publié sur rien.** Le compose expose `587:587`, et aucun
   écouteur ne s'y trouve : `NetworkListener` connaît `smtp` (25),
   `submissions` (465), mais pas de soumission STARTTLS. Vérifié de

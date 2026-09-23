@@ -229,3 +229,61 @@ payload, établie sur un jetable détruit ensuite :
 `certificate = {"@type":"Text","value": …}`, `privateKey =
 {"@type":"Text","secret": …}` — `value` y est refusé, et c'est le seul point
 que la documentation ne donnait pas.
+
+## 23 septembre 2026 — l'étape 0, et une barrière qui ne barre pas
+
+**Chemin écarté — espérer que Docker puisse publier `IP2:443` sous le joker
+de nginx.** L'idée valait d'être essayée : elle supprimait l'étape la plus
+risquée du lot. `SO_REUSEADDR` autorise, dans certains cas, un `bind`
+spécifique sous un `bind` joker. Éprouvé sur un jetable avant d'y croire —
+socket joker puis socket spécifique sur un port inutilisé, dans les deux
+configurations de `SO_REUSEADDR` :
+
+```
+joker SO_REUSEADDR=True  -> bind specifique REFUSE (Address already in use)
+joker SO_REUSEADDR=False -> bind specifique REFUSE (Address already in use)
+```
+
+Le noyau refuse. L'épinglage de nginx reste obligatoire, et l'étape 0 tient.
+Vérifié aussi qu'il le faut vraiment : `EnableUserlandProxy: true`, donc
+Docker ouvre de vraies sockets (`docker-proxy` visible dans `ss`) et ne se
+contente pas d'un DNAT qui aurait contourné la question.
+
+**Contradiction — `systemctl reload nginx` rend `0` quand le rechargement
+échoue.** L'épinglage posé, le rechargement a rendu un succès et **rien n'a
+changé** : mêmes workers, mêmes sockets `0.0.0.0`. Le journal d'erreurs dit
+pourquoi :
+
+```
+[emerg] bind() to 169.58.239.245:443 failed (98: Address already in use)
+[emerg] still could not bind()
+```
+
+nginx ne peut pas lier l'adresse précise tant que **ses propres** sockets
+joker tiennent le port — la règle du noyau qu'on venait d'éprouver, appliquée
+à nginx se rechargeant contre lui-même. Le serveur s'est bien conduit :
+configuration refusée, anciens workers gardés, aucune coupure. Mais
+`nginx -s reload` n'envoie qu'un signal et sort victorieux sans savoir ce que
+le maître en fait, et `systemd` le croit. Même famille de défaut que les
+gates de `bascule.sh` en février : **une commande qui réussit sans avoir
+rien fait**.
+
+Conséquence : l'épinglage demande `restart`. Fait, après `nginx -t` et
+sauvegarde dans `/root/sauvegardes/nginx-20260923-032613`. Les trois hôtes
+vivants répondent ; les quatre en 502 l'étaient déjà — aucun amont n'écoute
+(`sis` 3020, `pim` 3090, `login` 9000, `tex` 3100), ce sont les hôtes de la
+pile gelée le 9 sept.
+
+**Ne jamais laisser la configuration sur disque diverger de celle qui
+tourne.** Entre l'échec du rechargement et le redémarrage, l'épinglage était
+écrit mais inactif — état où un `reboot` ou une mise à jour de paquet
+l'aurait appliqué sans témoin. On termine, ou on revient en arrière.
+
+**Correction — j'ai écrit hier que `/opt/mail/certs` était « une copie que
+rien ne met à jour ». C'est faux.** Un hook existe :
+`/etc/letsencrypt/renewal-hooks/deploy/stalwart-certs.sh`, qui recopie le
+certificat **et redémarre le conteneur** à chaque renouvellement. Ce qui
+reste vrai est plus sévère : Stalwart ne lit pas ces fichiers, donc ce hook
+coupe le serveur de courrier tous les soixante jours pour actualiser un
+fichier sans effet. Fossile du modèle d'avant la v0.16, où la configuration
+vivait sur le disque. Porté au § 9.7 : il part avec la lignée certbot.
