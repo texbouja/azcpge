@@ -730,3 +730,16 @@ Et rien d'autre n'en dépend — le `MX` désigne `mail.mpstar.ma`, qui reste sa
 restées des jokers, l'épinglage de l'étape 0 n'ayant porté que sur l'IPv4.
 C'est sans conséquence tant que Stalwart n'a pas d'IPv6 — et ce sera le même
 travail qu'au matin le jour où il en aura une.
+
+**Vérifié après les deux gestes de Sadik** — les trois inverses bouclent :
+
+| adresse | PTR | résout en |
+| --- | --- | --- |
+| `169.58.239.245` | `mpstar.ma` | `169.58.239.245` |
+| `84.247.132.33` | `mail.mpstar.ma` | `84.247.132.33` |
+| `2a02:c207:2353:5060::1` | `mpstar.ma` | `2a02:c207:2353:5060::1` |
+
+`mail.mpstar.ma` garde son `A` seul, le `MX` et le SPF sont intacts, le socle
+rend 200 et les trois ports de courrier présentent un certificat valide.
+`mpstar.ma` répond désormais dans les deux familles : le site a gagné l'IPv6
+sans que rien d'autre ne change.
