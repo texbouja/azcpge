@@ -486,6 +486,12 @@ passe par `stalwart-cli` (étapes 2a et 2b).
   renouvellement qui échouera en silence — le défaut même qu'on répare. Elle
   ne se retire qu'**après** avoir constaté une délivrance par Stalwart, jamais
   avant.
+- **Cinq vhosts nginx à retirer avec celui de `mail.` (étape 6).** Relevé le
+  23 sept. en relisant la zone : `sis.`, `pim.` et `lms.` n'ont **aucun
+  enregistrement** — leurs vhosts ne servent rien. `login.` et `tex.`
+  résolvent mais leur amont est mort depuis le gel du 9 sept. : un visiteur y
+  reçoit un **502**, ce qui est pire que rien. Ces deux-là demandent une
+  décision de Sadik — retirer le nom, ou remonter le service.
 - **Les ports de courrier sont publiés sur `0.0.0.0`, donc aussi sur IP2.**
   Le § 9.2 dit « le courrier reste où il est » ; dans les faits, 25, 465 et
   993 répondent désormais aux deux adresses. Sans danger — c'est le même
