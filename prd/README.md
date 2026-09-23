@@ -37,6 +37,10 @@ corrige une fonction. Une dizaine par genre laisse la place d'y ranger une
 suite sans déborder sur la suivante ; le mineur y reste séquentiel, dans
 l'ordre où ces chantiers-là ont eu lieu (`0.11`, `0.12`, …).
 
+**Un module neuf prend sa dizaine.** `0.20` ouvre le **module LMS** : ses
+chantiers s'y suivent (`0.20`, `0.21`, …), sans puiser dans la suite
+ordinaire.
+
 **Un numéro ne se redistribue jamais.** Décaler des voisins rendrait faux d'un
 coup tous les renvois croisés.
 
