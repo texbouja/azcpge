@@ -430,7 +430,12 @@ Chacune est réversible, et aucune ne dépend de la suivante pour tenir.
 4. **Poser les règles dans `DOCKER-USER`** — la surface d'administration
    n'a aucune raison d'être ouverte au monde, et `8080` doit rester sur la
    boucle locale. *(root — Sadik)*
-5. **Basculer le `A` de `mail.mpstar.ma` vers IP2**, TTL abaissé la veille.
+5. **Basculer le `A` de `mail.mpstar.ma` vers IP2.** ~~TTL abaissé la
+   veille~~ — inutile : relevé le 23 sept. à l'autorité, le TTL vaut déjà
+   **300 s**. Le retour arrière prend donc cinq minutes, pas une journée.
+   *(Sadik — la zone se gère chez clouder.ma, servie par
+   `ns1-4.nameservers.ma`, qui sont quatre noms pour **une seule machine**
+   (`89.38.129.136`) : la redondance annoncée n'existe pas.)*
    **b. Passer ensuite le domaine en gestion ACME**, défi `TlsAlpn01` —
    il faut que Let's Encrypt atteigne `IP2:443`, donc que ce `A` soit déjà
    posé. Vérifier la délivrance avant de continuer.
