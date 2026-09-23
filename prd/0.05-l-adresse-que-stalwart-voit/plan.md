@@ -588,7 +588,46 @@ jusqu'au 22 décembre et se renouvelle seul le 7 novembre.
   d'avoir vu un renouvellement automatique réussir.**
 - Les étapes 4, 6 et 7 du § 9.4, et les deux arbitrages du § 9.7.
 
-### 9.10 Ce que la bascule a emporté sans le dire : SPF
+### 9.10 Ce que la bascule a emporté : la correspondance inverse, puis SPF
+
+**Constaté en vrai le 23 sept. à 14:56**, sur la première invitation envoyée
+depuis la bascule — rejetée par Gmail :
+
+```
+550 5.7.25 [169.58.239.245] The IP address sending this message does not have
+a PTR record setup, or the corresponding forward DNS entry does not match
+the sending IP.
+```
+
+**L'aller-retour ne boucle plus, et sur aucune des deux adresses :**
+
+| | PTR | ce nom résout en | boucle ? |
+| --- | --- | --- | --- |
+| `169.58.239.245` (émettrice) | `mail.mpstar.ma` | `84.247.132.33` | **non** |
+| `84.247.132.33` | `vmi2762057.contaboserver.net` | *rien* | **non** |
+
+Le PTR de l'adresse émettrice était juste et l'est resté ; c'est le **nom**
+qui a bougé sous lui. Gmail exige que `PTR(ip)` rende un nom dont le `A`
+contienne cette même adresse, et refuse tout le reste. **Tout le courrier
+sortant vers Gmail est donc rejeté depuis la bascule**, et vers beaucoup
+d'autres qui appliquent la même règle.
+
+> C'est plus grave que SPF, et ça vient avant : un message rejeté à la porte
+> n'arrive jamais jusqu'à la question de son authentification.
+
+**Deux corrections possibles, et elles demandent toutes deux Sadik** (le PTR
+se pose chez l'hébergeur, pas ici) :
+
+| | ce qu'il faut faire | ce que ça coûte |
+| --- | --- | --- |
+| **B — porter l'émission sur la seconde adresse** *(recommandé)* | PTR de `84.247.132.33` → `mail.mpstar.ma` chez Contabo, puis `sourceIps` côté Stalwart | **un seul changement externe**. SPF passe alors sans retouche (`mx` désigne déjà cette adresse), et `defaultHostname` est déjà le bon. Le service courrier tient sur une seule adresse, celle que le `MX` désigne |
+| **A — garder l'émission sur la première** | un `A` neuf `smtp.mpstar.ma → 169.58.239.245`, le PTR de cette adresse vers ce nom, `ip4:169.58.239.245` ajouté au SPF, et `defaultHostname` mis à `smtp.mpstar.ma` | quatre changements coordonnés, mais garde l'adresse émettrice historique |
+
+La réputation que le § 9.2 voulait protéger ne joue plus comme argument pour
+A : **aucune des deux adresses ne délivre aujourd'hui**, il n'y a donc rien à
+préserver en restant sur la première.
+
+### 9.10 bis — SPF, qui vient ensuite
 
 **Le § 9.2 affirmait « le courrier reste où il est ». C'est faux pour le
 courrier entrant**, et il fallait le voir avant d'écrire une règle de

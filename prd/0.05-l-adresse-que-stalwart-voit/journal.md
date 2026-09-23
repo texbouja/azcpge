@@ -576,3 +576,62 @@ l'IPv6 (aucun `AAAA` sur les hôtes en jeu).
 connexion **directe du navigateur** à `mail.mpstar.ma` qui échouait, et elle
 ne laisse aucune trace dans les journaux de nginx puisqu'elle ne passe plus
 par lui. Un échec sans trace, sur un chemin qu'on venait de rendre invisible.
+
+## 23 septembre 2026 — une invitation rejetée révèle ce que la bascule a cassé
+
+**Demande de Sadik** : activer le compte de `mouhtaj.hamza@` (superStaff) et
+lui envoyer une invitation depuis `sisadmin@` ou `bakal.najia@`.
+
+**État constaté avant d'agir** — rien à activer, tout était déjà posé : compte
+Stalwart existant depuis le 19 sept., credential `Password`, rôle `n` qui est
+**superStaff**. Côté SIS, `etat_invitation = invitee` depuis le 19, et
+`entree_le` **vide** : invité, jamais entré. Le geste juste était donc de
+**réinviter**, non d'activer.
+
+Invitation envoyée au nom de `sisadmin@` (rôle `admin`, qui porte
+`inscriptions ecrire`), plutôt que de faire partir un courrier au nom de Najia
+sans qu'elle l'ait fait.
+
+**Contradiction — la route rend « invitée » alors que le courrier est
+rejeté.** `POST /api/sis/invitations` a répondu `{"etat":"invitee"}`, la base
+a été datée, et **Gmail a refusé le message une seconde plus tard**. Le
+commentaire du code dit « l'état ne passe à invitée qu'une fois le courrier
+parti » — mais *parti* y veut dire *mis en file*, pas *remis*. La remise est
+asynchrone ; son échec n'a aucun chemin de retour vers l'état de la personne.
+
+**Et le mot de passe, lui, avait déjà changé.** La route pose le mot de passe
+initial **avant** d'expédier. Vérifié : l'ancien mot de passe consigné le 19
+rend désormais `401`. Hamza n'a donc **plus aucun identifiant utilisable** —
+l'ancien est mort, le nouveau n'est arrivé nulle part. Sans conséquence
+pratique ici, puisqu'il n'était jamais entré, mais l'ordre des opérations est
+à revoir : ce qui est irréversible ne devrait pas précéder ce qui peut
+échouer.
+
+**La cause, et elle est à nous.** Le rejet dit :
+
+```
+550 5.7.25 [169.58.239.245] The IP address sending this message does not have
+a PTR record setup, or the corresponding forward DNS entry does not match
+```
+
+Le PTR de l'adresse émettrice dit `mail.mpstar.ma` et l'a toujours dit. C'est
+le **nom qui a bougé sous lui** ce matin : il résout désormais vers la seconde
+adresse. L'aller-retour ne boucle plus, et Gmail refuse tout ce qui ne boucle
+pas. **Tout le courrier sortant vers Gmail est rejeté depuis la bascule** —
+un seul message l'a éprouvé parce que c'était le seul envoyé depuis.
+
+> **Déplacer un nom déplace tout ce qui le désigne.** Le journal l'avait déjà
+> écrit ce matin pour le `MX` et SPF. La même phrase valait pour le PTR, et je
+> ne l'ai pas vue : un PTR ne pointe pas une adresse, il pointe un **nom**,
+> et c'est le nom qu'on avait déménagé.
+
+**Chemin écarté — émettre depuis la seconde adresse tout de suite**, ce qui
+aurait réparé sans toucher au DNS. Son PTR est `vmi2762057.contaboserver.net`,
+**qui ne résout vers rien** : l'aller-retour échoue là aussi. Aucune des deux
+adresses ne délivre aujourd'hui. Vérifié avant de le proposer, et c'est ce qui
+l'a fait abandonner.
+
+**Conséquence sur l'argument du § 9.2** : la réputation de l'adresse
+émettrice ne peut plus servir à justifier qu'on y reste — elle ne délivre
+pas. Les deux corrections possibles sont au § 9.10, et l'une comme l'autre
+demandent Sadik, le PTR se posant chez l'hébergeur.
