@@ -229,3 +229,63 @@ promeut plus le premier en second. `slots` rend `[0]`, la restauration répond
 **Reste, et ne peut pas se faire ici** : l'expiration à trente minutes demande
 une horloge murale — c'est la recette humaine (T7.2), avec la propagation
 entre onglets, le retour arrière après déconnexion, et le téléphone.
+
+## 2026-09-23
+
+**Contradiction — la cause du symptôme de Sadik n'était pas dans ce chantier,
+et les correctifs du 18 n'y touchaient pas.** Sadik : « Actualiser le site
+provoque un sursaut vers la fenêtre de connexion alors que la session est
+toujours vivante dans le browser », et « rien n'a jamais marché, c'est juste
+que je n'avais pas fait de retour ». Les deux causes trouvées le 18 (le pari
+sur l'emplacement, le cookie absent sans « se souvenir ») étaient réelles et
+corrigées ; aucune n'était celle-là.
+
+**La cause, démontrée.** `checkAuth` portait une garde :
+
+```ts
+if (account.authMode === 'basic' && !account.rememberMe) {
+  evictAccount(account.id);
+  accountStore.removeAccount(account.id);
+  return;
+}
+```
+
+Elle évince **sans interroger le serveur**. Sa prémisse — « sans se souvenir,
+il n'y a rien à restaurer » — était vraie chez l'amont, et **a cessé de
+l'être le 18 sept.** avec `48025fc8` : le cookie s'écrit désormais toujours,
+la case n'en décide que la durée. Une session de navigateur parfaitement
+vivante était donc jetée à chaque rechargement.
+
+**Provenance** : `4400a7ab`, *fix: evict unrecoverable basic-auth accounts on
+reload*, **30 avril 2026**, Linus Rath — quatre mois et demi avant le premier
+commit d'azcpge (`e46b83b9`, 16 sept.). Ce n'est pas nous qui l'avons écrite,
+et c'est pour ça qu'elle a toujours été là.
+
+> **La règle de relecture d'`AGENTS.md` l'aurait attrapée.** Cette garde
+> n'était pas une décision : c'était le contournement d'une contrainte d'un
+> modèle qui n'existe plus. Un fork hérite de ses raisons autant que de son
+> code, et elles périment sans prévenir.
+
+**Ce que notre remaniement y a ajouté**, et que Sadik a vu juste : la garde
+d'authentification du module SIS appelle `checkAuth` au montage. « Ma Fiche »
+étant devenue la porte du socle (0.12), **chaque rafraîchissement** passe
+désormais par là. La garde héritée était sur un chemin de côté ; elle est
+maintenant sur le chemin de tout le monde.
+
+**Vérifié sur l'instance avant de toucher au code**, la méthode du 19 : une
+connexion par `curl` **sans** « rester connecté » pose bien un cookie de
+session (`jmap_session`, sans expiration), et `PUT /api/auth/session` comme
+`POST /api/auth/session/activity` rendent **200**. La couche serveur était
+donc saine de bout en bout : il ne restait que le client à mettre en cause.
+
+**Chemin écarté — le pare-feu posé le jour même (chantier 0.05).** Les `401`
+relevés dans les journaux de nginx tombaient tous dans la fenêtre où ma règle
+du 443 était morte, ce qui faisait une corrélation convaincante et fausse :
+Sadik a rappelé que le symptôme précède de loin cette pose. Écarté, et il
+fallait l'écarter — la corrélation était le genre d'hypothèse qui fait perdre
+une session entière.
+
+**Réserve** : la garde ne mord que si le compte porte `rememberMe: false`.
+Que ce soit bien le cas de Sadik reste à confirmer par lui ; si sa case est
+cochée, le défaut corrigé ici est réel mais n'est pas le sien, et il faudra
+chercher ailleurs.

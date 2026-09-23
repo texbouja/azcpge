@@ -518,3 +518,61 @@ laisser croire à une protection qu'il n'offre pas.
 `PartOf=docker.service` — sans quoi les règles disparaissent au premier
 `systemctl restart docker` en silence. Éprouvée en vidant la chaîne : le
 service la repose.
+
+## 23 septembre 2026 — la panne que le pare-feu a causée
+
+**Sadik ne pouvait plus se connecter depuis son téléphone**, message « Échec
+de la connexion au serveur ». Coupure de **52 minutes**, de 12:57:32Z
+(démarrage de l'unité) à 13:49:45Z (correction). Elle est de mon fait.
+
+**La cause.** La règle qui autorise le HTTPS de Stalwart s'écrivait :
+
+```sh
+iptables -A DOCKER-USER -i eth0 -d 84.247.132.33 -p tcp --dport 443 -j RETURN
+```
+
+Elle ne correspond **jamais**. Quand le paquet atteint `FORWARD`, le DNAT de
+Docker a déjà réécrit la destination : ce n'est plus l'adresse publique mais
+celle du conteneur. Toutes les connexions HTTPS neuves tombaient donc dans le
+`DROP` final. Les ports 25, 465 et 993 passaient, eux, parce qu'ils ne
+filtrent que le **port**, qui n'est pas traduit — d'où un courrier qui
+continuait d'arriver pendant que le webmail était inaccessible.
+
+Il faut interroger conntrack sur la destination **d'origine** :
+
+```sh
+iptables -A DOCKER-USER -i eth0 -p tcp --dport 443 \
+         -m conntrack --ctorigdst 84.247.132.33 -j RETURN
+```
+
+**Ce qui a permis à l'erreur de tenir près d'une heure**, et c'est le vrai
+sujet :
+
+1. **Mon contrôle « de bout en bout » partait de la machine elle-même.** Un
+   `curl` depuis l'hôte vers son adresse publique ne traverse pas `FORWARD` —
+   donc pas `DOCKER-USER`. Il ne prouvait rien de ce qu'il prétendait prouver.
+2. **La sonde externe a répondu 200 alors que la règle était morte** : sa
+   réponse venait de son cache (quinze minutes par URL). Deux confirmations
+   fausses de suite.
+3. **Le compteur disait la vérité depuis le début.** Règle 4 à **0 paquet**
+   alors que 1847 partaient au refus : je l'avais vu, noté comme « bizarre »,
+   et poursuivi. La seule mesure fiable était sous les yeux.
+
+> **Une règle de pare-feu ne se vérifie que par son compteur.** Ni depuis la
+> machine qu'elle protège, ni par une sonde dont on ne maîtrise pas le cache.
+> Un compteur à zéro sur une règle censée servir n'est pas une curiosité :
+> c'est la panne.
+
+**Écarté en chemin, et à ne pas réessayer** : le bannissement de
+`87.192.41.15` (« banni pour scan », chemin `/config/…`) n'y était pour rien —
+c'était un vrai scanner, banni en une seconde, 146 tentatives bloquées
+ensuite. C'est la protection du chantier 0.05 fonctionnant pour la première
+fois comme prévu. Vérifié aussi, et sans rapport : la chaîne de certificats
+(complète, `Verification: OK`), le CORS (identique sur les deux chemins),
+l'IPv6 (aucun `AAAA` sur les hôtes en jeu).
+
+**Relevé au passage** : le pré-contrôle `/api/auth/verify` rendait bien
+`{"result":"ok"}` — l'authentification côté serveur réussissait. C'est la
+connexion **directe du navigateur** à `mail.mpstar.ma` qui échouait, et elle
+ne laisse aucune trace dans les journaux de nginx puisqu'elle ne passe plus
+par lui. Un échec sans trace, sur un chemin qu'on venait de rendre invisible.

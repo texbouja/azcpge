@@ -1903,14 +1903,19 @@ export const useAuthStore = create<AuthState>()(
           const restoreAccount = async (account: (typeof accounts)[number]) => {
             if (clients.has(account.id)) return; // Already connected
 
-            // Basic auth without rememberMe leaves nothing to restore - the
-            // user logged in without persisting credentials. Evict silently
-            // so the login screen is shown without flagging a fake error.
-            if (account.authMode === 'basic' && !account.rememberMe) {
-              evictAccount(account.id);
-              accountStore.removeAccount(account.id);
-              return;
-            }
+            // **Ne pas court-circuiter le serveur ici.** Une garde héritée de
+            // Bulwark (30 avril 2026) évinçait à cet endroit tout compte
+            // `basic` sans « rester connecté », au motif qu'il n'y avait rien
+            // à restaurer. C'était vrai chez l'amont, et ça ne l'est plus
+            // depuis le 18 sept. 2026 : le cookie **s'écrit toujours**, la
+            // case n'en décide que la **durée** — cookie de session, qui meurt
+            // avec le navigateur, ou trente jours.
+            //
+            // La garde décidait donc à la place du serveur, et actualiser la
+            // page renvoyait à l'écran de connexion alors que la session était
+            // vivante. Seul le serveur sait si le cookie existe encore : il
+            // répond 200 tant qu'il vit, 401 quand il a disparu, et la branche
+            // d'erreur ci-dessous évince alors proprement.
 
             try {
               if (account.authMode === 'oauth') {
