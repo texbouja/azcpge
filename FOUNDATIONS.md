@@ -95,8 +95,16 @@ nature**.
 
 La base du SIS reste le dépôt du non-temporel ; elle porte aussi l'**intention**
 — l'état que la scolarité veut voir. Rien ne remonte à Stalwart sans un geste
-explicite de son auteur : **pas de minuteur, pas de compte de service**. Le
+explicite de son auteur, et **aucun compte de service** n'agit à sa place. Le
 socle devient la **source de vérité sur le temps**.
+
+**Un geste peut porter une échéance.** Programmer une publication est un
+geste de son auteur, dont l'effet est différé : le socle l'exécute à l'heure
+dite **au nom de l'auteur**, par une clé que celui-ci lui délègue — bornée aux
+méthodes utiles, à l'adresse du socle, et datée. Le minuteur n'est écarté que
+là où l'intention suffit, comme pour la scolarité ; il revient dès qu'une
+fonction en a besoin. C'est le besoin du centre qui décide, dans ce que le
+système sait faire.
 
 ## La base
 
@@ -134,4 +142,4 @@ ne bouge pas.
 | 5 | Un chantier achevé se pousse sur la forge `texbouja/azcpge` — au plus tard au dernier lot, chaque lot et chaque bascule si tel est le rythme. |
 | 6 | Les capacités administratives de Stalwart s'accordent par rôles `sys*` à des comptes ordinaires ; aucun compte d'administration ni de service. |
 | 7 | Deux plans de droits : RBAC d'écran dans la base du module, permissions `sys*` dans Stalwart ; le partage est ACL ou ressource de groupe. |
-| 8 | Rien ne remonte à Stalwart sans un geste explicite de son auteur : la base SIS porte l'intention, le minuteur disparaît. |
+| 8 | Rien ne remonte à Stalwart sans un geste explicite de son auteur : la base SIS porte l'intention. Un geste peut porter une échéance, exécutée au nom de l'auteur par une clé déléguée, bornée et datée (amendé le 23 sept. 2026, chantier 0.20). |
