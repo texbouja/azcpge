@@ -93,3 +93,17 @@ projet : l'intérieur garde « atelier ». Seul l'écran dit « Forge LaTeX ».
 `_metadata.pug` préfère `metadata.title` : posé à « Connexion » dans
 `login.pug`. Nom pris au démarrage : `up -d` (recréation), un `restart` ne
 relit pas `env_file`.
+
+## 24 sept. 2026 — lot 3, les polices
+
+**Contradiction (source / image).** `frontend/js/shared/utils/styles.ts` et
+`theme.ts` donnent `monaco` pour défaut de l'éditeur ; dans l'atelier, un
+compte neuf reçoit `lucida` (`.cm-content` calculé : « Lucida Console, Source
+Code Pro, monospace »). Un seul alias « Monaco » ne changeait rien. Retenu :
+Fira Code déclarée sous `Lucida Console`, `Source Code Pro` et `Monaco` ;
+OpenDyslexic reste disponible.
+
+**Épreuve (jetable, `document.fonts`).** Chargées : Fira Sans 400/500/700,
+« Lucida Console 300 700 » (le Fira Code variable, sous l'alias) ; Source
+Code Pro et Noto Sans ne sont plus téléchargées. Jetable détruit : 33 comptes,
+2 projets.
