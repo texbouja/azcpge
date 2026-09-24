@@ -223,6 +223,7 @@ interface Corps {
   prenom?: unknown;
   nom?: unknown;
   mailSecondaire?: unknown;
+  codeInscription?: unknown;
   statut?: unknown;
   classeId?: unknown;
   annee?: unknown;
@@ -293,6 +294,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'adresse_deja_prise', champs: ['email'] }, { status: 409 });
     }
 
+    const codeInscription = texte(corps.codeInscription) || null;
+    if (codeInscription) {
+      const [porteur] = await base.select({ id: personnes.id }).from(personnes).where(eq(personnes.codeInscription, codeInscription)).limit(1);
+      if (porteur) return NextResponse.json({ error: 'code_deja_pris', champs: ['codeInscription'] }, { status: 409 });
+    }
+
     let classe: { id: string; annee: string; anneeDeCycle: number } | undefined;
 
     if (inscrit) {
@@ -311,7 +318,7 @@ export async function POST(request: NextRequest) {
     const id = crypto.randomUUID();
 
     await base.transaction(async (tx) => {
-      await tx.insert(personnes).values({ id, email, prenom, nom, statut, mailSecondaire: texte(corps.mailSecondaire) || null });
+      await tx.insert(personnes).values({ id, email, prenom, nom, statut, mailSecondaire: texte(corps.mailSecondaire) || null, codeInscription });
 
       if (classe) {
         await tx.insert(inscriptions).values({

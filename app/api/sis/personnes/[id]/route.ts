@@ -44,6 +44,7 @@ interface Corps {
   nom?: unknown;
   email?: unknown;
   mailSecondaire?: unknown;
+  codeInscription?: unknown;
   statut?: unknown;
   classeId?: unknown;
   annee?: unknown;
@@ -70,6 +71,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
         id: personnes.id,
         email: personnes.email,
         mailSecondaire: personnes.mailSecondaire,
+        codeInscription: personnes.codeInscription,
         prenom: personnes.prenom,
         nom: personnes.nom,
         statut: personnes.statut,
@@ -271,6 +273,20 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       }
     }
 
+    // **Le code d'inscription reconnaît la personne** : il ne peut en désigner
+    // qu'une (chantier 0.13, lot 6).
+    const codeInscription = texte(corps.codeInscription) || null;
+    if (codeInscription) {
+      const [porteur] = await base
+        .select({ id: personnes.id })
+        .from(personnes)
+        .where(eq(personnes.codeInscription, codeInscription))
+        .limit(1);
+      if (porteur && porteur.id !== id) {
+        return NextResponse.json({ error: 'code_deja_pris', champs: ['codeInscription'] }, { status: 409 });
+      }
+    }
+
     const classeId = texte(corps.classeId);
     const annee = texte(corps.annee);
     const statutCursus = texte(corps.statutCursus) || null;
@@ -328,7 +344,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
     await base.transaction(async (tx) => {
       await tx
         .update(personnes)
-        .set({ prenom, nom, email, statut, mailSecondaire: texte(corps.mailSecondaire) || null })
+        .set({ prenom, nom, email, statut, mailSecondaire: texte(corps.mailSecondaire) || null, codeInscription })
         .where(eq(personnes.id, id));
 
       if (classe) {

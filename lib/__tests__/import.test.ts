@@ -1,16 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import { cellule, extraire, lireCsv, normaliserEntete, trouverEntete } from '@/lib/import/lecture';
 import { IMPORT_CANDIDATS, IMPORT_RENTREE } from '@/lib/import/declarations';
-import { verifierPersonnes, type ContextePersonnes } from '@/lib/import/personnes';
+import { adresseLibre, verifierPersonnes, type ContextePersonnes, type PersonneConnue } from '@/lib/import/personnes';
 import { normaliserClasse } from '@/lib/sis/import-csv';
+
+const connue = (email: string, nom: string, prenom: string, reste: Partial<PersonneConnue> = {}): PersonneConnue => ({
+  id: `p-${email}`,
+  email,
+  nom,
+  prenom,
+  mail: '',
+  statut: 'eleve',
+  code: '',
+  rang: '',
+  classe: null,
+  ...reste
+});
+
+const pris = connue('pris.deja@mpstar.ma', 'PRIS', 'Deja');
+const ali = connue('elamrani.ali@mpstar.ma', 'EL AMRANI', 'Ali', { code: 'INS-1', mail: 'ali@gmail.com', classe: { id: 'c-mpsi1', nom: 'MPSI1' } });
+const candidat = connue('bennani.sara@mpstar.ma', 'BENNANI', 'Sara', { statut: 'candidat', rang: '40' });
 
 const ctx: ContextePersonnes = {
   domaine: 'mpstar.ma',
+  anneeCourante: '2026-2027',
   classes: new Map([
-    ['mpsi1', { id: 'c-mpsi1', annee: '2026-2027', anneeDeCycle: 1 }],
-    ['mps', { id: 'c-mps', annee: '2026-2027', anneeDeCycle: 2 }]
+    ['mpsi1', { id: 'c-mpsi1', nom: 'MPSI1', annee: '2026-2027', anneeDeCycle: 1 }],
+    ['mps', { id: 'c-mps', nom: 'MP*', annee: '2026-2027', anneeDeCycle: 2 }]
   ]),
-  adressesPrises: new Set(['deja.pris@mpstar.ma'])
+  parEmail: new Map([pris, ali, candidat].map((p) => [p.email, p])),
+  parCode: new Map([[ali.code, ali]])
 };
 
 const lire = (texte: string, declaration = IMPORT_RENTREE) => {
@@ -24,7 +43,7 @@ describe('import — la lecture', () => {
   it('saute le BOM d’Excel et reconnaît les colonnes par leur nom, dans n’importe quel ordre', () => {
     const l = lire('﻿CLASSE,Prénom,NOM,Autre\nMPSI1,ali,EL AMRANI,x\n');
     expect(l).toHaveLength(1);
-    expect(l[0].valeurs).toEqual({ nom: 'EL AMRANI', prenom: 'ali', classe: 'MPSI1', mail: '' });
+    expect(l[0].valeurs).toMatchObject({ nom: 'EL AMRANI', prenom: 'ali', classe: 'MPSI1', mail: '', code: '' });
   });
 
   it('devine le point-virgule d’un Excel français, et respecte les guillemets', () => {
@@ -55,37 +74,83 @@ describe('import — la lecture', () => {
 });
 
 describe('import — la vérification des personnes', () => {
-  it('conforme la casse, forme l’adresse du centre, garde le mail comme canal', () => {
-    const [v] = verifierPersonnes(lire('NOM,PRÉNOM,MAIL\nel amrani,ALI,ali@gmail.com'), ctx, false);
-    expect(v.erreurs).toEqual({});
-    expect(v.propre).toMatchObject({ nom: 'EL AMRANI', prenom: 'Ali', mail: 'ali@gmail.com' });
-    expect(v.propre.email).toMatch(/@mpstar\.ma$/);
+  it('crée une personne nouvelle : casse conformée, adresse du centre, mail comme canal', () => {
+    const [v] = verifierPersonnes(lire('NOM,PRÉNOM,MAIL\nel idrissi,OMAR,omar@gmail.com'), ctx, false);
+    expect(v).toMatchObject({ nature: 'nouvelle', erreurs: {}, propre: { nom: 'EL IDRISSI', prenom: 'Omar', email: 'elidrissi.omar@mpstar.ma' } });
   });
 
   it('rattache chaque erreur à son champ, et rend toutes les lignes', () => {
-    const v = verifierPersonnes(
-      lire('NOM,PRÉNOM,CLASSE,MAIL\n,Ali,,\nPRIS,Deja,,\nX,Y,MPSI9,\nX,Y,,pas-un-mail\nADMIN,,,'),
-      { ...ctx, adressesPrises: new Set([`deja.pris@mpstar.ma`]) },
-      false
-    );
-    expect(v).toHaveLength(5);
+    const v = verifierPersonnes(lire('NOM,PRÉNOM,CLASSE,MAIL\n,Ali,,\nX,Y,MPSI9,\nX,Y,,pas-un-mail\nADMIN,,,'), ctx, false);
+    expect(v).toHaveLength(4);
     expect(v[0].erreurs).toEqual({ nom: 'manquant' });
-    expect(v[2].erreurs).toEqual({ classe: 'classe_inconnue' });
-    expect(v[3].erreurs).toMatchObject({ nom: 'doublon_dans_le_fichier', mail: 'mail_invalide' });
-    expect(v[4].erreurs).toMatchObject({ prenom: 'manquant' });
+    expect(v[1].erreurs).toEqual({ classe: 'classe_inconnue' });
+    expect(v[2].erreurs).toMatchObject({ nom: 'doublon_dans_le_fichier', mail: 'mail_invalide' });
+    expect(v[3].erreurs).toMatchObject({ prenom: 'manquant' });
   });
 
   it('n’inscrit jamais un compte de service', () => {
-    // `sisadmin`, `diffuseur`… : un fichier ne doit pas pouvoir les recréer.
     const [v] = verifierPersonnes(lire('NOM,PRÉNOM\nsisadmin,'), ctx, false);
     expect(Object.keys(v.erreurs).length).toBeGreaterThan(0);
   });
 
   it('refuse un rang qui n’est pas un nombre, pour les candidats seulement', () => {
-    const lignes = lire('NOM,PRÉNOM,RANG\nA,B,12\nC,D,douze', IMPORT_CANDIDATS);
-    const v = verifierPersonnes(lignes, ctx, true);
+    const v = verifierPersonnes(lire('NOM,PRÉNOM,RANG\nA,B,12\nC,D,douze', IMPORT_CANDIDATS), ctx, true);
     expect(v[0].erreurs).toEqual({});
     expect(v[1].erreurs).toEqual({ rang: 'rang_invalide' });
+  });
+});
+
+describe('import — la mise à jour', () => {
+  it('complète une personne trouvée par son nom, en montrant l’écart, et signale l’ambiguïté', () => {
+    const [v] = verifierPersonnes(lire('NOM,PRÉNOM,RANG,MAIL\nBennani,Sara,12,sara@gmail.com', IMPORT_CANDIDATS), ctx, true);
+    expect(v.nature).toBe('maj');
+    expect(v.ambigue).toBe(true);
+    expect(v.changements).toEqual([
+      { cle: 'mail', avant: '', apres: 'sara@gmail.com' },
+      { cle: 'rang', avant: '40', apres: '12' }
+    ]);
+  });
+
+  it('une cellule vide n’efface rien : la ligne est inchangée', () => {
+    const [v] = verifierPersonnes(lire('NOM,PRÉNOM,CLASSE,MAIL\nEl Amrani,Ali,,'), ctx, false);
+    expect(v).toMatchObject({ nature: 'inchangee', erreurs: {}, changements: [] });
+  });
+
+  it('inscrit dans la classe une personne qui n’en a pas cette année, et fait d’un candidat un élève', () => {
+    const [v] = verifierPersonnes(lire('NOM,PRÉNOM,CLASSE\nBennani,Sara,MPSI1', IMPORT_CANDIDATS), ctx, true);
+    expect(v.changements).toContainEqual({ cle: 'classe', avant: '', apres: 'MPSI1' });
+  });
+
+  it('ne change pas la classe par import', () => {
+    const [v] = verifierPersonnes(lire('NOM,PRÉNOM,CLASSE\nEl Amrani,Ali,MP*'), ctx, false);
+    expect(v.erreurs).toEqual({ classe: 'deja_inscrit_ailleurs' });
+  });
+
+  it('par le code, corrige un nom mal orthographié, sans toucher l’adresse', () => {
+    const [v] = verifierPersonnes(lire('CODE,NOM,PRÉNOM\nINS-1,El Amrany,Ali'), ctx, false);
+    expect(v).toMatchObject({ nature: 'maj', ambigue: false, propre: { email: 'elamrani.ali@mpstar.ma' } });
+    expect(v.changements).toEqual([{ cle: 'nom', avant: 'EL AMRANI', apres: 'EL AMRANY' }]);
+  });
+
+  it('un code différent derrière la même adresse est un homonyme : une personne nouvelle, adresse suffixée', () => {
+    const [v] = verifierPersonnes(lire('CODE,NOM,PRÉNOM\nINS-2,El Amrani,Ali'), ctx, false);
+    expect(v).toMatchObject({ nature: 'nouvelle', propre: { email: 'elamrani.ali2@mpstar.ma', code: 'INS-2' } });
+  });
+
+  it('sans code, le geste « personne nouvelle » donne l’adresse suffixée', () => {
+    const lignes = lire('NOM,PRÉNOM\nEl Amrani,Ali').map((l) => ({ ...l, nouvelle: true }));
+    const [v] = verifierPersonnes(lignes, ctx, false);
+    expect(v).toMatchObject({ nature: 'nouvelle', propre: { email: 'elamrani.ali2@mpstar.ma' } });
+  });
+
+  it('pose le code d’une personne qui n’en avait pas', () => {
+    const [v] = verifierPersonnes(lire('CODE,NOM,PRÉNOM\nINS-9,Pris,Deja'), ctx, false);
+    expect(v.changements).toEqual([{ cle: 'code', avant: '', apres: 'INS-9' }]);
+  });
+
+  it('prend la première adresse libre', () => {
+    const prises = new Set(['a.b@x.ma', 'a.b2@x.ma']);
+    expect(adresseLibre('a.b@x.ma', (a) => prises.has(a))).toBe('a.b3@x.ma');
   });
 });
 

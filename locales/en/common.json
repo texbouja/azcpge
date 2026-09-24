@@ -3647,7 +3647,7 @@
     "formats": "CSV or XLSX",
     "choisir": "Choose a file",
     "autre_fichier": "Another file",
-    "compte": "{pretes} ready · {erreurs} to fix",
+    "compte": "{nouvelles} new · {maj} updated · {inchangees} unchanged · {erreurs} to fix",
     "ecrites": "{n} saved",
     "a_corriger": "To fix",
     "enregistrer": "Save {n}",
@@ -3670,7 +3670,16 @@
     "motif_adresse_deja_prise": "Already enrolled",
     "motif_classe_inconnue": "Unknown class",
     "motif_mail_invalide": "Invalid address",
-    "motif_rang_invalide": "Number expected"
+    "motif_rang_invalide": "Number expected",
+    "nature_nouvelle": "New",
+    "nature_maj": "Update",
+    "nature_inchangee": "Unchanged",
+    "trouvee": "Found",
+    "personne_nouvelle": "New person",
+    "meme_personne": "Same person",
+    "motif_deja_inscrit_ailleurs": "Already in another class",
+    "motif_code_d_une_autre_personne": "Code of another person",
+    "motif_hors_du_centre": "Address outside the centre"
   },
   "lms": {
     "title": "LMS",
@@ -4290,6 +4299,8 @@
     "indisponible": "The SIS module is unavailable. Try again later.",
     "sans_acces": "Your account has no access to the SIS.",
     "chargement": "Loading…",
-    "importer": "Import"
+    "importer": "Import",
+    "champ_code_inscription": "Registration code",
+    "erreur_code_deja_pris": "Code already held by another person"
   }
 }

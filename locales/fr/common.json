@@ -3647,7 +3647,7 @@
     "formats": "CSV ou XLSX",
     "choisir": "Choisir un fichier",
     "autre_fichier": "Autre fichier",
-    "compte": "{pretes} prêtes · {erreurs} à corriger",
+    "compte": "{nouvelles} nouvelles · {maj} mises à jour · {inchangees} inchangées · {erreurs} à corriger",
     "ecrites": "{n} enregistrées",
     "a_corriger": "À corriger",
     "enregistrer": "Enregistrer {n}",
@@ -3670,7 +3670,16 @@
     "motif_adresse_deja_prise": "Déjà inscrit",
     "motif_classe_inconnue": "Classe inconnue",
     "motif_mail_invalide": "Adresse invalide",
-    "motif_rang_invalide": "Nombre attendu"
+    "motif_rang_invalide": "Nombre attendu",
+    "nature_nouvelle": "Nouvelle",
+    "nature_maj": "Mise à jour",
+    "nature_inchangee": "Inchangée",
+    "trouvee": "Trouvée",
+    "personne_nouvelle": "Personne nouvelle",
+    "meme_personne": "Même personne",
+    "motif_deja_inscrit_ailleurs": "Déjà inscrit dans une autre classe",
+    "motif_code_d_une_autre_personne": "Code d’une autre personne",
+    "motif_hors_du_centre": "Adresse hors du centre"
   },
   "lms": {
     "title": "LMS",
@@ -4290,6 +4299,8 @@
     "indisponible": "Le module SIS est indisponible. Réessayez plus tard.",
     "sans_acces": "Votre compte n’a pas accès au SIS.",
     "chargement": "Chargement…",
-    "importer": "Importer"
+    "importer": "Importer",
+    "champ_code_inscription": "Code d’inscription",
+    "erreur_code_deja_pris": "Code déjà porté par une autre personne"
   }
 }

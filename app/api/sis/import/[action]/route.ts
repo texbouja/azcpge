@@ -4,8 +4,9 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { domaineDe } from '@/lib/sis/adresse';
 import { tracer } from '@/lib/sis/trace';
 import { IMPORTS } from '@/lib/import/declarations';
-import type { LigneImportee } from '@/lib/import/lecture';
-import { contexteDesPersonnes, ecrirePersonnes, verifierPersonnes } from '@/lib/import/personnes';
+import { contexteDesPersonnes, ecrirePersonnes, verifierPersonnes, type LigneDePersonne } from '@/lib/import/personnes';
+import { lireLaConfiguration } from '@/lib/sis/configuration';
+import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { logger } from '@/lib/logger';
 
 /**
@@ -41,14 +42,20 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ a
   if (brutes.length === 0) return NextResponse.json({ error: 'fichier_vide' }, { status: 400 });
 
   // Seuls les champs déclarés passent : le reste d'une ligne n'existe pas ici.
-  const lignes: LigneImportee[] = brutes.map((b, i) => {
-    const l = (b ?? {}) as { id?: unknown; source?: unknown; valeurs?: Record<string, unknown> };
+  const lignes: LigneDePersonne[] = brutes.map((b, i) => {
+    const l = (b ?? {}) as { id?: unknown; source?: unknown; valeurs?: Record<string, unknown>; nouvelle?: unknown };
     const valeurs: Record<string, string> = {};
     for (const champ of declaration.champs) {
       const v = l.valeurs?.[champ.cle];
       valeurs[champ.cle] = typeof v === 'string' ? v.slice(0, 300) : '';
     }
-    return { id: typeof l.id === 'string' ? l.id : String(i), source: typeof l.source === 'string' ? l.source : '', valeurs };
+    return {
+      id: typeof l.id === 'string' ? l.id : String(i),
+      source: typeof l.source === 'string' ? l.source : '',
+      valeurs,
+      // Le geste de la carte : « ce n'est pas elle, c'est une personne nouvelle ».
+      nouvelle: l.nouvelle === true
+    };
   });
 
   const domaine = domaineDe(garde.adresse);
@@ -56,7 +63,8 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ a
 
   try {
     const base = baseSis();
-    const ctx = await contexteDesPersonnes(base, domaine);
+    const { fuseau } = await lireLaConfiguration(base);
+    const ctx = await contexteDesPersonnes(base, domaine, anneeScolaire(jourDuCentre(new Date(), fuseau)));
     const verdicts = verifierPersonnes(lignes, ctx, acces.avecRang);
 
     let ecrites: string[] = [];
@@ -72,7 +80,16 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ a
     }
 
     return NextResponse.json({
-      lignes: verdicts.map((v) => ({ id: v.id, erreurs: v.erreurs, propre: v.propre, ecrite: ecrites.includes(v.id) }))
+      lignes: verdicts.map((v) => ({
+        id: v.id,
+        nature: v.nature,
+        erreurs: v.erreurs,
+        propre: v.propre,
+        trouvee: v.trouvee,
+        changements: v.changements,
+        ambigue: v.ambigue,
+        ecrite: ecrites.includes(v.id)
+      }))
     });
   } catch (error) {
     logger.error('SIS : l’import a échoué', { error: error instanceof Error ? error.message : 'inconnu' });

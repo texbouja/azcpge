@@ -199,7 +199,8 @@ ce qui existe déjà.
    classe touche notes, absences et groupes, et reste un geste de la fiche.
 3. **La personne se trouve par le plus sûr de ce que porte la ligne** :
    - le **code d'inscription**, s'il est là ;
-   - sinon l'**adresse du centre**, si une colonne `ADRESSE` la donne ;
+   - sinon l'**adresse du centre**, si une colonne `ADRESSE DU CENTRE` la
+     donne — `ADRESSE` seule nommerait l'adresse postale, champ du centre ;
    - sinon le **nom et le prénom**, par l'adresse qu'ils forment.
 
 **Les homonymes** (Sadik, 24 sept.) : l'adresse du centre sert à deux choses

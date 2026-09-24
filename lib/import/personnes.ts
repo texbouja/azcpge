@@ -1,3 +1,4 @@
+import { and, eq } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
 import { attributsValeurs, classes, inscriptions, personnes } from '@/db/schema';
@@ -9,71 +10,206 @@ import type { LigneImportee } from '@/lib/import/lecture';
 type Base = PostgresJsDatabase<typeof schema>;
 
 /**
- * **Vérifier puis écrire des personnes** — la rentrée et les candidats.
+ * **Importer des personnes : créer, ou mettre à jour** — la rentrée et les
+ * candidats (chantier 0.13, lots 2 et 6).
  *
- * Toutes les lignes se rendent, bonnes comme mauvaises : celui qui corrige
- * un fichier de deux cents lignes veut voir toutes les erreurs d'un coup. Une
- * erreur se rattache **au champ** qui la porte, pour que la carte la montre là
- * où elle se corrige. Rien ne se détruit jamais : une personne absente du
- * fichier reste où elle est.
+ * Chaque ligne retrouve sa personne par le plus sûr de ce qu'elle porte : le
+ * **code d'inscription**, sinon l'**adresse du centre**, sinon le **nom et le
+ * prénom** par l'adresse qu'ils forment. Elle dit alors ce qu'elle fera :
+ * créer (`nouvelle`), mettre à jour en montrant l'écart (`maj`), ou rien
+ * (`inchangee`).
+ *
+ * - **Une cellule vide n'efface rien** : elle dit « pas d'information ».
+ * - **La classe ne se change pas par import** : sans inscription de l'année,
+ *   elle inscrit ; inscrite ailleurs, la ligne est en erreur.
+ * - **Le code reconnaît, l'adresse connecte** : un code différent derrière
+ *   la même adresse, c'est un homonyme — une personne nouvelle, à l'adresse
+ *   suffixée. Sans code, la carte montre la personne trouvée, et un geste
+ *   (`nouvelle`) en fait une autre.
+ * - **Une adresse ne change jamais** : même quand le code corrige le nom.
  */
+export interface PersonneConnue {
+  id: string;
+  email: string;
+  nom: string;
+  prenom: string;
+  mail: string;
+  statut: string;
+  code: string;
+  rang: string;
+  /** Sa classe de l'année, si elle est inscrite. */
+  classe: { id: string; nom: string } | null;
+}
+
 export interface ContextePersonnes {
   domaine: string;
-  /** Les classes ouvertes, par nom normalisé. */
-  classes: Map<string, { id: string; annee: string; anneeDeCycle: number }>;
-  /** Les adresses du centre déjà prises. */
-  adressesPrises: Set<string>;
+  anneeCourante: string;
+  /** Les classes de l'année, par nom normalisé. */
+  classes: Map<string, { id: string; nom: string; annee: string; anneeDeCycle: number }>;
+  parEmail: Map<string, PersonneConnue>;
+  parCode: Map<string, PersonneConnue>;
+}
+
+export type Nature = 'nouvelle' | 'maj' | 'inchangee';
+
+export interface Changement {
+  cle: string;
+  avant: string;
+  apres: string;
+}
+
+export interface Propre {
+  nom: string;
+  prenom: string;
+  email: string;
+  classe: string;
+  mail: string;
+  rang: string;
+  code: string;
 }
 
 export interface Verdict {
   id: string;
+  nature: Nature;
   /** Champ → motif ; vide quand la ligne est prête. */
   erreurs: Record<string, string>;
-  /** Ce qui s'écrira, conformé : la carte montre ce qui sera écrit. */
-  propre: { nom: string; prenom: string; email: string; classe: string; mail: string; rang: string };
+  /** Ce qui s'écrira, conformé. */
+  propre: Propre;
+  /** La personne trouvée, pour une mise à jour. */
+  trouvee: (Omit<PersonneConnue, 'classe' | 'id' | 'statut'> & { classe: string }) | null;
+  changements: Changement[];
+  /** Trouvée par son nom seul : le geste « personne nouvelle » est offert. */
+  ambigue: boolean;
+  personneId: string | null;
 }
+
+export type LigneDePersonne = LigneImportee & { nouvelle?: boolean };
 
 const MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function verifierPersonnes(lignes: LigneImportee[], ctx: ContextePersonnes, avecRang: boolean): Verdict[] {
+/** La première adresse libre : `elamrani.ali@`, puis `elamrani.ali2@`… */
+export function adresseLibre(formee: string, prises: (adresse: string) => boolean): string {
+  if (!prises(formee)) return formee;
+  const [local, domaine] = formee.split('@');
+  for (let n = 2; ; n++) if (!prises(`${local}${n}@${domaine}`)) return `${local}${n}@${domaine}`;
+}
+
+export function verifierPersonnes(lignes: LigneDePersonne[], ctx: ContextePersonnes, avecRang: boolean): Verdict[] {
+  const attribuees = new Set<string>();
   const vues = new Set<string>();
 
   return lignes.map((ligne) => {
     const v = ligne.valeurs;
-    // La casse d'un tableur est celle que quelqu'un a tapée : on conforme à
-    // la lecture, pour montrer ce qui sera écrit.
     const nom = normaliserNom(v.nom ?? '');
     const prenom = normaliserPrenom(v.prenom ?? '');
     const classe = (v.classe ?? '').trim();
     const mail = (v.mail ?? '').trim();
-    const rang = (v.rang ?? '').trim();
+    const rang = avecRang ? (v.rang ?? '').trim() : '';
+    const code = (v.code ?? '').trim();
+    const identifiant = (v.identifiant ?? '').trim().toLowerCase();
     const erreurs: Record<string, string> = {};
+    const formee = nom && prenom ? adresseProposee(prenom, nom, ctx.domaine) : '';
 
-    if (!nom) erreurs.nom = 'manquant';
-    if (!prenom) erreurs.prenom = 'manquant';
-
-    const email = nom && prenom ? adresseProposee(prenom, nom, ctx.domaine) ?? '' : '';
-    if (nom && prenom) {
-      const local = email.split('@')[0];
-      if (!email) erreurs.nom = 'adresse_impossible';
-      else if (NON_PERSONNES.has(local)) erreurs.nom = 'compte_de_service';
-      else if (vues.has(email)) erreurs.nom = 'doublon_dans_le_fichier';
-      else if (ctx.adressesPrises.has(email)) erreurs.nom = 'adresse_deja_prise';
-      if (email) vues.add(email);
+    // ------------------------------------------------ qui est-ce ?
+    let cible: PersonneConnue | undefined;
+    let parCode = false;
+    if (code && ctx.parCode.has(code)) {
+      cible = ctx.parCode.get(code);
+      parCode = true;
+    } else if (identifiant) {
+      cible = ctx.parEmail.get(identifiant);
+      if (cible?.code && code && cible.code !== code) erreurs.code = 'code_d_une_autre_personne';
+    } else if (formee && !ligne.nouvelle) {
+      const homonyme = ctx.parEmail.get(formee);
+      // Un code différent derrière la même adresse : ce n'est pas elle.
+      if (homonyme && !(code && homonyme.code && homonyme.code !== code)) cible = homonyme;
     }
 
-    if (classe && !ctx.classes.has(normaliserClasse(classe))) erreurs.classe = 'classe_inconnue';
-    if (mail && !MAIL.test(mail)) erreurs.mail = 'mail_invalide';
-    if (avecRang && rang && !/^\d+$/.test(rang)) erreurs.rang = 'rang_invalide';
+    const cle = cible?.id ?? (identifiant || formee);
+    if (cle && vues.has(cle)) erreurs.nom = 'doublon_dans_le_fichier';
+    if (cle) vues.add(cle);
 
-    return { id: ligne.id, erreurs, propre: { nom, prenom, email, classe, mail, rang } };
+    const classeDuCentre = classe ? ctx.classes.get(normaliserClasse(classe)) : undefined;
+    if (classe && !classeDuCentre) erreurs.classe = 'classe_inconnue';
+    if (mail && !MAIL.test(mail)) erreurs.mail = 'mail_invalide';
+    if (rang && !/^\d+$/.test(rang)) erreurs.rang = 'rang_invalide';
+
+    // ------------------------------------------------ une mise à jour
+    if (cible) {
+      const changements: Changement[] = [];
+      const change = (cleChamp: string, avant: string, apres: string) => {
+        if (apres && apres !== avant) changements.push({ cle: cleChamp, avant, apres });
+      };
+      // Le nom ne se corrige que si le code a désigné la personne : par son
+      // nom, elle ne pouvait être trouvée que sous ce nom-là.
+      if (parCode) {
+        change('nom', cible.nom, nom);
+        change('prenom', cible.prenom, prenom);
+      }
+      change('mail', cible.mail, mail);
+      if (avecRang) change('rang', cible.rang, rang);
+      if (code && !cible.code) change('code', '', code);
+      if (classeDuCentre) {
+        if (!cible.classe) change('classe', '', classeDuCentre.nom);
+        else if (cible.classe.id !== classeDuCentre.id) erreurs.classe = 'deja_inscrit_ailleurs';
+      }
+
+      return {
+        id: ligne.id,
+        nature: changements.length ? 'maj' : 'inchangee',
+        erreurs,
+        propre: { nom: nom || cible.nom, prenom: prenom || cible.prenom, email: cible.email, classe, mail, rang, code },
+        trouvee: {
+          email: cible.email,
+          nom: cible.nom,
+          prenom: cible.prenom,
+          mail: cible.mail,
+          code: cible.code,
+          rang: cible.rang,
+          classe: cible.classe?.nom ?? ''
+        },
+        changements,
+        ambigue: !parCode && !identifiant,
+        personneId: cible.id
+      };
+    }
+
+    // ------------------------------------------------ une personne nouvelle
+    if (!nom) erreurs.nom = erreurs.nom ?? 'manquant';
+    if (!prenom) erreurs.prenom = 'manquant';
+
+    let email = '';
+    if (identifiant) {
+      email = identifiant;
+      if (!identifiant.endsWith(`@${ctx.domaine}`)) erreurs.identifiant = 'hors_du_centre';
+    } else if (formee) {
+      email = adresseLibre(formee, (a) => ctx.parEmail.has(a) || attribuees.has(a));
+    } else if (nom && prenom) {
+      erreurs.nom = 'adresse_impossible';
+    }
+    if (email) {
+      attribuees.add(email);
+      if (NON_PERSONNES.has(email.split('@')[0])) erreurs.nom = 'compte_de_service';
+    }
+
+    return {
+      id: ligne.id,
+      nature: 'nouvelle',
+      erreurs,
+      propre: { nom, prenom, email, classe, mail, rang, code },
+      trouvee: null,
+      changements: [],
+      ambigue: false,
+      personneId: null
+    };
   });
 }
 
 /**
- * Écrit les lignes prêtes, en une transaction. `statut` dit ce que devient
- * une personne **sans classe** : un élève à la rentrée, un candidat sinon ;
- * une classe renseignée fait toujours un élève inscrit.
+ * **Écrit les lignes prêtes**, en une transaction : les nouvelles se créent,
+ * les mises à jour ne touchent que ce qui change. `sansClasse` dit ce que
+ * devient une personne nouvelle sans classe : un élève à la rentrée, un
+ * candidat sinon.
  */
 export async function ecrirePersonnes(
   base: Base,
@@ -81,51 +217,113 @@ export async function ecrirePersonnes(
   ctx: ContextePersonnes,
   sansClasse: 'eleve' | 'candidat'
 ): Promise<string[]> {
-  const pretes = verdicts.filter((v) => Object.keys(v.erreurs).length === 0);
+  const pretes = verdicts.filter((v) => Object.keys(v.erreurs).length === 0 && v.nature !== 'inchangee');
   if (pretes.length === 0) return [];
 
   await base.transaction(async (tx) => {
-    for (const v of pretes) {
-      const id = crypto.randomUUID();
-      const classe = v.propre.classe ? ctx.classes.get(normaliserClasse(v.propre.classe)) : undefined;
-
-      await tx.insert(personnes).values({
-        id,
-        email: v.propre.email,
-        prenom: v.propre.prenom,
-        nom: v.propre.nom,
-        mailSecondaire: v.propre.mail || null,
-        statut: classe ? 'eleve' : sansClasse
+    const poserRang = async (personneId: string, rang: string) => {
+      await tx
+        .insert(attributsValeurs)
+        .values({ personneId, definitionId: 'rang_admission', valeur: rang })
+        .onConflictDoUpdate({ target: [attributsValeurs.personneId, attributsValeurs.definitionId], set: { valeur: rang } });
+    };
+    const inscrire = async (personneId: string, nomDeClasse: string) => {
+      const classe = ctx.classes.get(normaliserClasse(nomDeClasse));
+      if (!classe) return;
+      await tx.insert(inscriptions).values({
+        id: crypto.randomUUID(),
+        personneId,
+        classeId: classe.id,
+        annee: classe.annee,
+        anneeDeCycle: classe.anneeDeCycle
       });
+    };
 
-      if (classe) {
-        await tx.insert(inscriptions).values({
-          id: crypto.randomUUID(),
-          personneId: id,
-          classeId: classe.id,
-          annee: classe.annee,
-          anneeDeCycle: classe.anneeDeCycle
+    for (const v of pretes) {
+      if (v.nature === 'nouvelle') {
+        const id = crypto.randomUUID();
+        await tx.insert(personnes).values({
+          id,
+          email: v.propre.email,
+          prenom: v.propre.prenom,
+          nom: v.propre.nom,
+          mailSecondaire: v.propre.mail || null,
+          codeInscription: v.propre.code || null,
+          statut: v.propre.classe ? 'eleve' : sansClasse
         });
+        if (v.propre.classe) await inscrire(id, v.propre.classe);
+        if (v.propre.rang) await poserRang(id, v.propre.rang);
+        continue;
       }
 
-      if (v.propre.rang) {
-        await tx.insert(attributsValeurs).values({ personneId: id, definitionId: 'rang_admission', valeur: v.propre.rang });
+      const personneId = v.personneId as string;
+      const champs: Partial<typeof personnes.$inferInsert> = {};
+      for (const c of v.changements) {
+        if (c.cle === 'nom') champs.nom = c.apres;
+        if (c.cle === 'prenom') champs.prenom = c.apres;
+        if (c.cle === 'mail') champs.mailSecondaire = c.apres;
+        if (c.cle === 'code') champs.codeInscription = c.apres;
+        if (c.cle === 'classe') champs.statut = 'eleve';
       }
+      if (Object.keys(champs).length) await tx.update(personnes).set(champs).where(eq(personnes.id, personneId));
+      const classe = v.changements.find((c) => c.cle === 'classe');
+      if (classe) await inscrire(personneId, classe.apres);
+      const rang = v.changements.find((c) => c.cle === 'rang');
+      if (rang) await poserRang(personneId, rang.apres);
     }
   });
 
   return pretes.map((v) => v.id);
 }
 
-/** Ce que la vérification doit savoir de la base. */
-export async function contexteDesPersonnes(base: Base, domaine: string): Promise<ContextePersonnes> {
-  const [ouvertes, prises] = await Promise.all([
-    base.select({ id: classes.id, nom: classes.nom, annee: classes.annee, anneeDeCycle: classes.anneeDeCycle }).from(classes),
-    base.select({ email: personnes.email }).from(personnes)
+/** Ce que la vérification doit savoir de la base : les classes de l'année, les personnes. */
+export async function contexteDesPersonnes(base: Base, domaine: string, anneeCourante: string): Promise<ContextePersonnes> {
+  const [ouvertes, lesPersonnes, rangs, inscrits] = await Promise.all([
+    base
+      .select({ id: classes.id, nom: classes.nom, annee: classes.annee, anneeDeCycle: classes.anneeDeCycle })
+      .from(classes)
+      .where(eq(classes.annee, anneeCourante)),
+    base
+      .select({
+        id: personnes.id,
+        email: personnes.email,
+        nom: personnes.nom,
+        prenom: personnes.prenom,
+        mail: personnes.mailSecondaire,
+        statut: personnes.statut,
+        code: personnes.codeInscription
+      })
+      .from(personnes),
+    base
+      .select({ personneId: attributsValeurs.personneId, valeur: attributsValeurs.valeur })
+      .from(attributsValeurs)
+      .where(eq(attributsValeurs.definitionId, 'rang_admission')),
+    base
+      .select({ personneId: inscriptions.personneId, classeId: classes.id, classe: classes.nom })
+      .from(inscriptions)
+      .innerJoin(classes, eq(classes.id, inscriptions.classeId))
+      .where(and(eq(inscriptions.annee, anneeCourante)))
   ]);
+
+  const rangDe = new Map(rangs.map((r) => [r.personneId, r.valeur]));
+  const classeDe = new Map(inscrits.map((i) => [i.personneId, { id: i.classeId, nom: i.classe }]));
+  const connues: PersonneConnue[] = lesPersonnes.map((p) => ({
+    id: p.id,
+    email: p.email.toLowerCase(),
+    nom: p.nom,
+    prenom: p.prenom,
+    mail: p.mail ?? '',
+    statut: p.statut,
+    code: p.code ?? '',
+    rang: rangDe.get(p.id) ?? '',
+    classe: classeDe.get(p.id) ?? null
+  }));
+
   return {
     domaine,
-    classes: new Map(ouvertes.map((c) => [normaliserClasse(c.nom), { id: c.id, annee: c.annee, anneeDeCycle: c.anneeDeCycle }])),
-    adressesPrises: new Set(prises.map((p) => p.email.toLowerCase()))
+    anneeCourante,
+    classes: new Map(ouvertes.map((c) => [normaliserClasse(c.nom), c])),
+    parEmail: new Map(connues.map((p) => [p.email, p])),
+    parCode: new Map(connues.filter((p) => p.code).map((p) => [p.code, p]))
   };
 }

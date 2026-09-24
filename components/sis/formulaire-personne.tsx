@@ -120,6 +120,7 @@ export function FormulairePersonne({
   const [email, setEmail] = useState("");
   const [emailTouche, setEmailTouche] = useState(false);
   const [mailSecondaire, setMailSecondaire] = useState("");
+  const [codeInscription, setCodeInscription] = useState("");
   const [statut, setStatut] = useState("candidat");
   const [classeId, setClasseId] = useState("");
   const [statutCursus, setStatutCursus] = useState("");
@@ -162,7 +163,7 @@ export function FormulairePersonne({
         if (!reponse.ok || !vivant) return;
 
         const corps = (await reponse.json()) as {
-          personne: { prenom: string; nom: string; email: string; mailSecondaire: string | null; statut: string };
+          personne: { prenom: string; nom: string; email: string; mailSecondaire: string | null; codeInscription?: string | null; statut: string };
           inscription: { classeId: string; statutCursus: string | null; groupeTp: string | null } | null;
           compte: string;
           attributs: Attribut[];
@@ -177,6 +178,7 @@ export function FormulairePersonne({
         // L'adresse ne doit plus suivre les noms : elle est arrêtée.
         setEmailTouche(true);
         setMailSecondaire(corps.personne.mailSecondaire ?? "");
+        setCodeInscription(corps.personne.codeInscription ?? "");
         setStatut(corps.personne.statut);
         setClasseId(corps.inscription?.classeId ?? "");
         setStatutCursus(corps.inscription?.statutCursus ?? "");
@@ -262,7 +264,7 @@ export function FormulairePersonne({
         method: correction ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
         body: JSON.stringify({
-          email, prenom, nom, mailSecondaire, statut,
+          email, prenom, nom, mailSecondaire, codeInscription, statut,
           classeId: classeId || undefined,
           annee: classe?.annee,
           statutCursus: statutCursus || undefined,
@@ -368,6 +370,11 @@ export function FormulairePersonne({
             <span className="text-xs text-muted-foreground">{t("champ_mail_secondaire")}</span>
             <input value={mailSecondaire} onChange={(e) => setMailSecondaire(e.target.value)} className={champ("mailSecondaire")} />
             <span className="block text-xs text-muted-foreground">{t("champ_mail_secondaire_aide")}</span>
+          </label>
+
+          <label className="block space-y-1">
+            <span className="text-xs text-muted-foreground">{t("champ_code_inscription")}</span>
+            <input value={codeInscription} onChange={(e) => setCodeInscription(e.target.value)} className={champ("codeInscription")} />
           </label>
 
           {suitUneScolarite(statut) && (

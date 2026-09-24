@@ -124,3 +124,24 @@ qu'écrite au § 10, aurait confondu l'homonyme avec la personne existante.
 Plan § 10 repris : le code reconnaît, l'adresse connecte ; adresse
 d'homonyme suffixée (`…2@`), proposée et modifiable ; sans code, geste
 explicite sur la carte ; une adresse ne change jamais.
+
+## 24 sept. 2026 — lot 6, la mise à jour par import
+
+**Contradiction — la colonne `ADRESSE`.** Le plan nommait ainsi la colonne de
+l'adresse du centre ; `attributs_definitions` a déjà `adresse` (« Adresse »,
+postale). Colonne nommée `ADRESSE DU CENTRE` (alias `IDENTIFIANT`, `EMAIL DU
+CENTRE`), clé `identifiant`.
+
+**Relevé — migration avant bascule.** 0050 (`personnes.code_inscription`,
+index unique partiel) passée avant la bascule : le code en ligne l'ignore, le
+code nouveau la lit.
+
+**Relevé — épreuve d'écriture sur la base réelle.** Classe jetable
+`epreuve-lot6` et personnes `epreuve.*`, trois passes candidats : (1) deux
+nouvelles, créées candidates, code posé ; (2) mise à jour mail/rang/classe —
+statut passé à élève —, l'autre inchangée (cellules vides) ; (3) `EPR-1`
+corrige le nom `EPREUV` sans toucher l'adresse, `EPR-2` derrière la même
+adresse → homonyme, `epreuve.zeta2@`. Tout détruit ; 230 personnes.
+
+**Relevé — l'ancien motif.** `adresse_deja_prise` ne sort plus de l'import :
+une adresse prise désigne désormais la personne à mettre à jour.

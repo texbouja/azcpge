@@ -7,11 +7,19 @@ import type { DeclarationImport } from '@/lib/import/lecture';
 const MAIL = { cle: 'mail', entete: 'MAIL', alias: ['EMAIL', 'EMAILS', 'E-MAIL', 'COURRIEL', 'MAIL SECONDAIRE'], genre: 'donnee' } as const;
 const NOM = { cle: 'nom', entete: 'NOM', genre: 'donnee', obligatoire: true } as const;
 const PRENOM = { cle: 'prenom', entete: 'PRÉNOM', genre: 'donnee', obligatoire: true } as const;
+/** Le code d'inscription du centre : il reconnaît la personne, même mal orthographiée. */
+const CODE = { cle: 'code', entete: 'CODE', alias: ['CODE INSCRIPTION', 'CODE D’INSCRIPTION', "CODE D'INSCRIPTION"], genre: 'identification' } as const;
+/**
+ * L'adresse du centre, quand le fichier la donne : elle désigne la personne
+ * mieux que son nom. « ADRESSE » seule nommerait l'adresse postale, qui est un
+ * champ du centre.
+ */
+const IDENTIFIANT = { cle: 'identifiant', entete: 'ADRESSE DU CENTRE', alias: ['IDENTIFIANT', 'EMAIL DU CENTRE'], genre: 'identification' } as const;
 
 /** La rentrée : des élèves, inscrits dans leur classe. */
 export const IMPORT_RENTREE: DeclarationImport = {
   id: 'rentree',
-  champs: [NOM, PRENOM, { cle: 'classe', entete: 'CLASSE', genre: 'donnee' }, MAIL],
+  champs: [CODE, IDENTIFIANT, NOM, PRENOM, { cle: 'classe', entete: 'CLASSE', genre: 'donnee' }, MAIL],
   resume: ['nom', 'prenom', 'classe']
 };
 
@@ -22,6 +30,8 @@ export const IMPORT_RENTREE: DeclarationImport = {
 export const IMPORT_CANDIDATS: DeclarationImport = {
   id: 'candidats',
   champs: [
+    CODE,
+    IDENTIFIANT,
     NOM,
     PRENOM,
     MAIL,

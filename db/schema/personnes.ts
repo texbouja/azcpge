@@ -33,6 +33,12 @@ export const personnes = pgTable(
     email: text('email').notNull(),
     /** Le canal d'invitation, et rien d'autre. Peut manquer. */
     mailSecondaire: text('mail_secondaire'),
+    /**
+     * **Le code d'inscription du centre** — il reconnaît la personne d'un
+     * fichier à l'autre, là où l'adresse ne sert qu'à se connecter. Unique
+     * quand il est là (index partiel, migration 0050).
+     */
+    codeInscription: text('code_inscription'),
     prenom: text('prenom').notNull(),
     nom: text('nom').notNull(),
     /** `candidat` | `eleve` | `ancien` | `enseignant` | `administration`. */
