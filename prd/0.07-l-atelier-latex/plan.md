@@ -121,3 +121,27 @@ Aucun `root` n'est nécessaire : tout passe par `deploy` (conteneurs) et
 1. **`taibi.mimoun`** : au trousseau, comme les 31 autres.
 2. **Les départs** : signalés par l'outil, jamais supprimés.
 3. **`texadmin`** : supprimé ; tu administres l'atelier sur ton compte.
+
+## 9. État — 24 sept. 2026
+
+**Livré.** `tex.mpstar.ma` répond de nouveau ; on y entre par un formulaire
+nu, sans inscription ni courtier. Les 33 professeurs ont leur compte ; toi,
+avec ton mot de passe du courrier, et administrateur ; les 32 autres, avec
+le mot de passe du trousseau le coffre, à leur communiquer.
+
+**Rejouer l'outil** après toute arrivée d'un professeur :
+
+    set -a; . le coffre; set +a
+    export STALWART_URL=https://mail.mpstar.ma STALWART_USER=admin@mpstar.ma \
+           STALWART_PASSWORD="$le mot de passe d'administration de Stalwart"
+    node scripts/atelier-comptes.mjs              # à blanc
+    node scripts/atelier-comptes.mjs --appliquer
+
+**Ce qui a différé du plan.** `/register` ne rend pas 404 : l'atelier renvoie
+toute adresse inconnue à la connexion (§ 2). L'outil est en `.mjs`, pas `.sh`.
+`atelier.env` est lisible par `deploy` par une ACL, faute de pouvoir lui
+donner le groupe sans `root`.
+
+**Deux restes visibles, hors de ce chantier** : le lien « Mot de passe
+oublié ? » reste affiché mais n'envoie rien, et le bouton de connexion se lit
+« Identifiant ». Les deux viennent d'Overleaf.

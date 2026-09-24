@@ -81,3 +81,21 @@ un fichier du coffre (« rien du code ne le lit »). `texadmin` supprimé par
 le coffre) → 200, `/project` 200 ; `elhosainy.ikbal` (trousseau) → 200,
 `/project` 200 ; un élève (`touilila.ilyas`) → 401. Effet de bord : un
 `lastLoggedIn` posé sur `elhosainy.ikbal`, sans autre trace.
+
+## 24 sept. 2026 — lot 3
+
+**Épreuve (jetable).** `jetable.atelier@mpstar.ma` créé dans Stalwart (id
+`md`, rôle `tutor`, sans credential ni groupe). Outil : créé + trousseau ;
+rejeu : 0 à poser. Le jetable change son mot de passe par
+`POST /user/password/update` (la route de l'écran) → 200 ; outil : entrée
+périmée détruite. Stalwart `delete md` → l'outil le signale en départ, sans
+supprimer. `delete-user.mjs` → recompte : 33 `tutor`, 33 comptes, 32 entrées
+au trousseau, `jetable.atelier` absent de Stalwart.
+
+**Relevé.** `db.deletedUsers` garde 2 fiches (`texadmin`, le jetable) :
+suppression douce d'Overleaf, adresse comprise. Sans effet sur l'entrée.
+
+**Relevé (téléphone, Playwright iPhone 13).** `/login` : largeur 390 = vue,
+aucun lien d'inscription. Deux restes amont, hors périmètre : le lien « Mot de
+passe oublié ? » demeure alors qu'aucun courrier ne part (plan § 3), et le
+bouton se lit « Identifiant » (traduction fr de *Log in*).
