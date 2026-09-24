@@ -98,3 +98,6 @@ minimale et la note maximale entrent dans l'harmonisation.
 constatée des copies sur [note min, note max] ; aucun calcul ne lit
 `devoirs.bareme`. Le seul usage est le contrôle `note_hors_bareme` posé au
 lot 1 — posé en question à Sadik.
+
+**Question → réponse.** Sadik : une note au-dessus de la note globale est
+impossible. Le contrôle `note_hors_bareme` reste — c'est une faute de saisie.
