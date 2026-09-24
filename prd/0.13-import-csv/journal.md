@@ -115,3 +115,12 @@ usedDiskQuota` — aucun champ libre ; `description` porte « Prénom NOM ».
 profession_mere, profession_pere, rang_admission, telephone — pas de code.
 Le code se pose en colonne et non en attribut : il identifie, il ne décrit
 pas.
+
+**Contradiction — les homonymes à la connexion.** Sadik : `nom.prenom@` ne
+distingue pas deux homonymes. Constat : `adresseProposee` n'est qu'une
+proposition, le formulaire d'Inscriptions la laisse corriger à la main ;
+l'import la refuse (`adresse_deja_prise`), et la mise à jour par import, telle
+qu'écrite au § 10, aurait confondu l'homonyme avec la personne existante.
+Plan § 10 repris : le code reconnaît, l'adresse connecte ; adresse
+d'homonyme suffixée (`…2@`), proposée et modifiable ; sans code, geste
+explicite sur la carte ; une adresse ne change jamais.

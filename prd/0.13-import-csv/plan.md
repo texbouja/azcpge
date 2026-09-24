@@ -202,9 +202,26 @@ ce qui existe déjà.
    - sinon l'**adresse du centre**, si une colonne `ADRESSE` la donne ;
    - sinon le **nom et le prénom**, par l'adresse qu'ils forment.
 
-   Deux homonymes forment la même adresse : sans code ni adresse, la carte
-   « mise à jour » montre la personne trouvée, pour que l'erreur se voie avant
-   d'être écrite.
+**Les homonymes** (Sadik, 24 sept.) : l'adresse du centre sert à deux choses
+— se connecter, et reconnaître la personne. Deux homonymes forment la même
+`nom.prenom@`, et une mise à jour par nom confondrait l'un avec l'autre. Le
+code d'inscription sépare les deux rôles :
+
+- **reconnaître, c'est le code** : même code, même personne ; un code
+  différent derrière la même adresse, c'est un homonyme — une personne
+  nouvelle ;
+- **se connecter reste l'adresse**, unique : celle d'un homonyme se propose
+  suffixée, `elamrani.ali2@`, puis `3`…, montrée sur la carte et modifiable ;
+  l'invitation part à cette adresse, l'élève n'a pas à la deviner ;
+- **sans code, l'application ne tranche pas seule** : la carte « mise à jour »
+  montre la personne trouvée — classe, rang, mail — et un geste la change en
+  personne nouvelle, à l'adresse suffixée ;
+- **une adresse ne change jamais une fois créée**, même quand le code corrige
+  le nom : ce serait changer l'identifiant de connexion et la boîte.
+
+Aujourd'hui, l'adresse d'un homonyme se choisit à la main dans le formulaire
+d'Inscriptions ; l'import, lui, ne sait que la refuser (« adresse déjà
+prise »).
 
 **Le code d'inscription** (Sadik, 24 sept.) : l'identifiant que le centre
 donne à chaque inscrit, qui tient là où un nom porte une faute de frappe. Le
