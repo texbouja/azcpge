@@ -3679,7 +3679,11 @@
     "meme_personne": "Même personne",
     "motif_deja_inscrit_ailleurs": "Déjà inscrit dans une autre classe",
     "motif_code_d_une_autre_personne": "Code d’une autre personne",
-    "motif_hors_du_centre": "Adresse hors du centre"
+    "motif_hors_du_centre": "Adresse hors du centre",
+    "motif_hors_epreuve": "Hors de l’épreuve",
+    "motif_note_invalide": "Nombre ou abs",
+    "motif_note_hors_bareme": "Au-delà du barème",
+    "motif_correcteur_hors_liste": "Correcteur inconnu"
   },
   "lms": {
     "title": "LMS",
@@ -4301,6 +4305,13 @@
     "chargement": "Chargement…",
     "importer": "Importer",
     "champ_code_inscription": "Code d’inscription",
-    "erreur_code_deja_pris": "Code déjà porté par une autre personne"
+    "erreur_code_deja_pris": "Code déjà porté par une autre personne",
+    "notes_globale": "Note globale",
+    "notes_minimale": "Note minimale",
+    "notes_maximale": "Note maximale",
+    "notes_saisir": "Saisir",
+    "notes_enregistrer": "Enregistrer",
+    "notes_enregistrees": "{n} copies enregistrées",
+    "notes_compte": "{ecrire} à écrire · {erreurs} en erreur · {total}"
   }
 }

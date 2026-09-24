@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronRight, Loader2, UserRoundCheck } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { ModaleAppel } from "@/components/sis/modale-appel";
+import { SaisieDesNotes } from "@/components/sis/saisie-des-notes";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 
@@ -70,6 +71,8 @@ export function Devoirs() {
   const [deroule, setDeroule] = useState<string | null>(null);
   /** Le devoir dont on relève l'appel — une fenêtre, jamais un écran. */
   const [appelOuvert, setAppelOuvert] = useState<Devoir | null>(null);
+  /** Relit la feuille après un enregistrement. */
+  const [lue, setLue] = useState(0);
   /**
    * **Le filtre se pose en en-tête, il ne découpe pas d'office.**
    *
@@ -255,21 +258,10 @@ export function Devoirs() {
                   </button>
                 )}
 
-                {/* **Ce qui juge se règle ici**, pas à l'agenda : le poids du
-                    devoir, et le barème une fois le sujet écrit. */}
-                {etat.peutSaisir ? (
-                  <Reglage devoir={d} onRegle={charger} />
-                ) : (
-                  <>
-                    {d.bareme && (
-                      <span
-                        title={t("devoirs_bareme_aide")}
-                        className="ms-auto text-xs tabular-nums text-muted-foreground"
-                      >
-                        /{d.bareme}
-                      </span>
-                    )}
-                  </>
+                {d.bareme && (
+                  <span title={t("devoirs_bareme_aide")} className="ms-auto text-xs tabular-nums text-muted-foreground">
+                    /{d.bareme}
+                  </span>
                 )}
 
                 {/* « 0 » seul ne dit rien : intacte, ou sans candidat ? Le
@@ -285,7 +277,17 @@ export function Devoirs() {
                 </span>
               </div>
 
-              {deroule === d.id && <Feuille devoirId={d.id} onSaisi={charger} />}
+              {deroule === d.id && etat.peutSaisir && (
+                <SaisieDesNotes
+                  devoirId={d.id}
+                  reglageInitial={{ bareme: d.bareme ?? "", noteMin20: d.noteMin20 ?? "", noteMax20: d.noteMax20 ?? "" }}
+                  onEnregistre={() => {
+                    charger();
+                    setLue((n) => n + 1);
+                  }}
+                />
+              )}
+              {deroule === d.id && <Feuille key={lue} devoirId={d.id} />}
               </li>
             ))}
           </ul>
@@ -307,89 +309,6 @@ export function Devoirs() {
         />
       )}
     </div>
-  );
-}
-
-/**
- * **Le poids et le barème, réglés sur la ligne.**
- *
- * Pas de fenêtre : ce sont deux nombres, et les ouvrir ailleurs ferait un
- * geste de plus pour ce qui se corrige d'un caractère. Ils partent à la
- * sortie du champ — on ne valide pas un chiffre qu'on vient de taper.
- */
-function Reglage({ devoir, onRegle }: { devoir: Devoir; onRegle: () => void }) {
-  const t = useTranslations("sis");
-  const [bareme, setBareme] = useState(devoir.bareme ?? "");
-  const [min20, setMin20] = useState(devoir.noteMin20 ?? "");
-  const [max20, setMax20] = useState(devoir.noteMax20 ?? "");
-  const [refuse, setRefuse] = useState(false);
-
-  /**
-   * **Le coefficient n'est plus ici.** Il se règle dans *Moyennes*, où l'on
-   * voit son effet : sur une feuille d'épreuve, il ne dit rien. Ce qui reste
-   * touche à la **correction de cette épreuve**, et se décide quand les copies
-   * sont là.
-   */
-  const dejaLa: Record<string, string> = {
-    bareme: devoir.bareme ?? "",
-    noteMin20: devoir.noteMin20 ?? "",
-    noteMax20: devoir.noteMax20 ?? "",
-  };
-
-  const poser = async (champ: keyof typeof dejaLa, valeur: string) => {
-    if (valeur === dejaLa[champ]) return;
-
-    try {
-      const r = await apiFetch(`/api/sis/devoirs/${devoir.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({ [champ]: valeur }),
-      });
-
-      setRefuse(!r.ok);
-      if (r.ok) onRegle();
-    } catch {
-      setRefuse(true);
-    }
-  };
-
-  const champ = cn(
-    "w-14 rounded-md border bg-background px-1.5 py-0.5 text-xs tabular-nums text-end",
-    refuse ? "border-red-500" : "border-border"
-  );
-
-  return (
-    <span className="ms-auto inline-flex items-center gap-1.5">
-      <span className="text-xs text-muted-foreground">/</span>
-      <input
-        inputMode="decimal"
-        value={bareme}
-        title={t("devoirs_bareme_aide")}
-        onChange={(e) => setBareme(e.target.value)}
-        onBlur={() => poser("bareme", bareme)}
-        className={champ}
-      />
-      {/* **La fourchette se règle où le barème se règle** : les deux se
-          décident quand les copies sont là, pas à la programmation. */}
-      <span className="text-xs text-muted-foreground">→</span>
-      <input
-        inputMode="decimal"
-        value={min20}
-        title={t("feuille_cible_aide")}
-        onChange={(e) => setMin20(e.target.value)}
-        onBlur={() => poser("noteMin20", min20)}
-        className={champ}
-      />
-      <span className="text-xs text-muted-foreground">–</span>
-      <input
-        inputMode="decimal"
-        value={max20}
-        title={t("feuille_cible_aide")}
-        onChange={(e) => setMax20(e.target.value)}
-        onBlur={() => poser("noteMax20", max20)}
-        className={champ}
-      />
-    </span>
   );
 }
 
@@ -442,7 +361,7 @@ interface FeuilleChargee {
  * il n'y a rien en base — et c'est ce qui distingue *pas encore corrigé* de
  * *copie non rendue*.
  */
-function Feuille({ devoirId, onSaisi }: { devoirId: string; onSaisi: () => void }) {
+function Feuille({ devoirId }: { devoirId: string }) {
   const t = useTranslations("sis");
   const [feuille, setFeuille] = useState<FeuilleChargee | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -468,33 +387,6 @@ function Feuille({ devoirId, onSaisi }: { devoirId: string; onSaisi: () => void 
   useEffect(() => {
     charger();
   }, [charger]);
-
-  const poser = async (
-    personneId: string,
-    corps: { valeur?: string; absent?: boolean; correcteurId?: string }
-  ) => {
-    setErreur(null);
-
-    try {
-      const r = await apiFetch(`/api/sis/devoirs/${devoirId}/notes`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({ personneId, ...corps }),
-      });
-
-      if (!r.ok) {
-        const c = (await r.json().catch(() => ({}))) as { error?: string };
-        setErreur(c.error ?? "indisponible");
-        return;
-      }
-
-      await charger();
-      // Le compte de la ligne repliée suit : il dit où en est la correction.
-      onSaisi();
-    } catch {
-      setErreur("indisponible");
-    }
-  };
 
   if (erreur) {
     return (
@@ -576,101 +468,18 @@ function Feuille({ devoirId, onSaisi }: { devoirId: string; onSaisi: () => void 
               {l.sur20 ?? ""}
             </span>
 
-            {feuille.peutSaisir ? (
-              <CaseDeNote ligne={l} correcteurs={feuille.correcteurs} onPose={poser} />
-            ) : (
-              <>
-                <span className="text-xs text-muted-foreground">
-                  {feuille.correcteurs.find((c) => c.personneId === l.correcteurId)?.qui ?? ""}
-                </span>
-                <span className="text-xs tabular-nums">
-                  {l.absent ? t("absent") : (l.valeur ?? "—")}
-                </span>
+            <span className="text-xs text-muted-foreground">
+              {feuille.correcteurs.find((c) => c.personneId === l.correcteurId)?.qui ?? ""}
+            </span>
+            <span className="text-xs tabular-nums">{l.absent ? t("absent") : (l.valeur ?? "—")}</span>
 
-                {/* **Le professeur signale, il ne corrige pas** (règle 2).
-                    Le geste n'existe que sur une note qui existe. */}
-                {feuille.peutRectifier && l.noteId && (
-                  <Signalement ligne={l} onSignale={charger} />
-                )}
-              </>
-            )}
+            {/* **Le professeur signale, il ne corrige pas** (règle 2).
+                Le geste n'existe que sur une note qui existe. */}
+            {feuille.peutRectifier && l.noteId && <Signalement ligne={l} onSignale={charger} />}
           </li>
         ))}
       </ul>
     </div>
-  );
-}
-
-/**
- * Une note, et l'absence à côté.
- *
- * **Vider le champ revient à « pas encore corrigé »** : la ligne s'en va. Ce
- * n'est pas un zéro, et ce n'est pas une absence — c'est une copie qui attend.
- */
-function CaseDeNote({
-  ligne,
-  correcteurs,
-  onPose,
-}: {
-  ligne: LigneDeNote;
-  correcteurs: Array<{ personneId: string; qui: string }>;
-  onPose: (
-    personneId: string,
-    corps: { valeur?: string; absent?: boolean; correcteurId?: string }
-  ) => Promise<void>;
-}) {
-  const t = useTranslations("sis");
-  const [valeur, setValeur] = useState(ligne.valeur ?? "");
-
-  useEffect(() => {
-    setValeur(ligne.valeur ?? "");
-  }, [ligne.valeur]);
-
-  return (
-    <span className="inline-flex items-center gap-2">
-      <input
-        inputMode="decimal"
-        value={valeur}
-        disabled={ligne.absent}
-        title={t("feuille_note_aide")}
-        onChange={(e) => setValeur(e.target.value)}
-        onBlur={() => {
-          if (valeur !== (ligne.valeur ?? "")) onPose(ligne.personneId, { valeur });
-        }}
-        className={cn(
-          "w-16 rounded-md border border-border bg-background px-2 py-1 text-sm tabular-nums text-end",
-          "disabled:opacity-40"
-        )}
-      />
-
-      {/* **Le correcteur se décide à la saisie**, sur la ligne (règle 26).
-          La liste est la même pour toutes les copies : elles se brassent
-          avant correction. */}
-      <select
-        value={ligne.correcteurId ?? ""}
-        title={t("feuille_correcteur_aide")}
-        onChange={(e) => onPose(ligne.personneId, { correcteurId: e.target.value })}
-        className="w-36 rounded-md border border-border bg-background px-1.5 py-1 text-xs"
-      >
-        <option value="">{t("feuille_sans_correcteur")}</option>
-        {correcteurs.map((c) => (
-          <option key={c.personneId} value={c.personneId}>
-            {c.qui}
-          </option>
-        ))}
-      </select>
-
-      {/* **L'absence ne se coche plus ici** (règle 33). Elle se constate à
-          l'appel, dans l'en-tête du devoir : la case écrivait une absence
-          hors du sous-système des absences — invisible aux justifications,
-          au bilan, aux parents. Elle se **montre** encore, parce qu'elle
-          explique un champ éteint. */}
-      {ligne.absent && (
-        <span className="text-xs text-destructive" title={t("feuille_absent_aide")}>
-          {t("absent")}
-        </span>
-      )}
-    </span>
   );
 }
 

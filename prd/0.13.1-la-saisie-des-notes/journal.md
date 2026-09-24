@@ -46,3 +46,16 @@ normalise avant comparaison.
 par `faceJugeeLisible`/`jugerLeDevoir` (les contrôles du `PATCH` du devoir),
 écriture en une transaction. `correcteursPossibles` rend aussi l'adresse.
 Le `PUT` case par case reste, inutilisé par l'écran.
+
+## 24 sept. 2026 — lot 2
+
+**Contradiction — `abs` et la règle 33.** `CaseDeNote` ne cochait plus
+l'absence : elle se constate à l'appel du DS, dans le sous-système des
+absences. `abs` (réponse de Sadik) écrit `notes.absent` sans passer par
+l'appel ; l'absence ainsi saisie n'entre ni aux justifications ni au bilan.
+Laissé tel que tranché ; à signaler à Sadik.
+
+**Relevé.** `Reglage` (`PATCH` à la sortie du champ) et `CaseDeNote`
+(`PUT` par case) retirés de l'écran : les trois champs sont dans
+`SaisieDesNotes` et partent avec Enregistrer. La feuille ne fait plus que
+lire, et se relit après chaque enregistrement.

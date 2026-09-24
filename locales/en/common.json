@@ -3679,7 +3679,11 @@
     "meme_personne": "Same person",
     "motif_deja_inscrit_ailleurs": "Already in another class",
     "motif_code_d_une_autre_personne": "Code of another person",
-    "motif_hors_du_centre": "Address outside the centre"
+    "motif_hors_du_centre": "Address outside the centre",
+    "motif_hors_epreuve": "Not in this test",
+    "motif_note_invalide": "Number or abs",
+    "motif_note_hors_bareme": "Above the scale",
+    "motif_correcteur_hors_liste": "Unknown marker"
   },
   "lms": {
     "title": "LMS",
@@ -4301,6 +4305,13 @@
     "chargement": "Loading…",
     "importer": "Import",
     "champ_code_inscription": "Registration code",
-    "erreur_code_deja_pris": "Code already held by another person"
+    "erreur_code_deja_pris": "Code already held by another person",
+    "notes_globale": "Out of",
+    "notes_minimale": "Lowest mark",
+    "notes_maximale": "Highest mark",
+    "notes_saisir": "Enter",
+    "notes_enregistrer": "Save",
+    "notes_enregistrees": "{n} papers saved",
+    "notes_compte": "{ecrire} to write · {erreurs} with errors · {total}"
   }
 }
