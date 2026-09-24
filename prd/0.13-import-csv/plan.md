@@ -3,8 +3,8 @@
 Une refactorisation couplée (`prd/README.md`) : elle pose un chemin d'import
 unique, que le SIS et le LMS emprunteront partout où l'on importe un tableau.
 Le draft le demande : **une fonction pour tous les imports**, un fichier CSV
-ou XLSX, une grille éditable, et l'écriture en base seulement sur geste
-explicite, une fois la grille propre.
+ou XLSX, des lignes éditables, et l'écriture en base seulement sur geste
+explicite, une fois les lignes corrigées.
 
 ## 1. Ce qui existe
 
@@ -15,32 +15,37 @@ limites, que ce chantier lève :
 
 - **les colonnes se lisent par position** (`NOM, PRÉNOM, , CLASSE, MAIL`) :
   une colonne déplacée ou ajoutée dans le tableur décale tout ;
-- **pas de grille** : une ligne fautive se corrige dans le fichier, qu'on
-  redépose ;
+- **rien ne se corrige à l'écran** : une ligne fautive se corrige dans le
+  fichier, qu'on redépose ;
 - **pas de XLSX** : il faut exporter en CSV depuis le tableur.
 
-L'écran Candidats, que le draft cite en exemple, n'a pas d'import aujourd'hui
-(§ 8).
+L'écran Candidats, que le draft cite en exemple, n'a pas d'import aujourd'hui :
+ce chantier le crée (§ 7).
 
 ## 2. Le chemin commun
 
 Le même pour toute action d'import, dans cet ordre :
 
-1. **déposer** un fichier `.csv` ou `.xlsx` ;
+1. **déposer** un fichier `.csv` ou `.xlsx` — pour un classeur, **choisir les
+   feuilles** à importer parmi celles qui sont encore actives (§ 4) ;
 2. **lire les en-têtes** : chaque colonne se reconnaît à son nom, dans
    n'importe quel ordre ; les colonnes en trop sont ignorées. **Une colonne
    demandée qui manque arrête l'import**, avec la liste de ce qui manque —
    rien ne s'ouvre ;
-3. **ouvrir la grille** : une ligne par ligne du fichier, chaque cellule
-   éditable ;
+3. **présenter toutes les lignes**, celles en erreur comprises : une carte
+   pliable par ligne du fichier (§ 5) ;
 4. **vérifier** au serveur, ligne à ligne : les champs d'identification se
    cherchent en base, les autres se contrôlent. Ce qui ne va pas se marque
-   **sur la cellule**, sans arrêter les autres lignes ;
-5. **corriger** dans la grille, et revérifier ;
-6. **enregistrer**, par un bouton à part : la seule étape qui écrit.
+   **en couleur d'erreur**, sur la carte et sur le champ, sans arrêter les
+   autres lignes ;
+5. **corriger** dans la carte, et revérifier ;
+6. **enregistrer**, par un bouton à part : la seule étape qui écrit. Les
+   lignes sans reproche s'écrivent ; celles encore en erreur restent à
+   l'écran, en couleur, jusqu'à ce qu'on les corrige (Sadik, 24 sept. : laisser
+   la chance de corriger avant d'enregistrer).
 
 Le fichier lui-même ne quitte pas le poste : il se lit dans le navigateur, et
-seules les lignes de la grille partent au serveur.
+seules les lignes présentées partent au serveur.
 
 ## 3. Ce qu'une action d'import déclare
 
@@ -64,7 +69,15 @@ de bord : `PRÉNOM`, `Prénom` et `prenom` désignent le même champ.
 **`read-excel-file`** (MIT, maintenu — dernière version en août 2026) : il
 lit un classeur dans le navigateur, sans rien écrire, et rend un tableau de
 lignes. Il s'appuie sur `fflate`, déjà présent dans le dépôt, et ajoute trois
-petites dépendances. Seule la **première feuille** se lit (§ 8).
+petites dépendances.
+
+**Les feuilles** : la fenêtre d'import présente les feuilles du classeur et
+l'on choisit celles à importer (Sadik, 24 sept.). Seules les feuilles
+**actives** s'y montrent : un classeur garde souvent la trace de feuilles
+masquées ou retirées, que l'utilisateur ne voit plus dans son tableur. Que
+`read-excel-file` dise l'état d'une feuille, ou qu'il faille le lire dans le
+classeur lui-même (`workbook.xml`, `state` de chaque feuille, par `fflate`), se
+mesure au lot 1.
 
 Écarté : **`xlsx` (SheetJS)** — la version publiée sur npm est figée à
 0.18.5, et ses correctifs de sécurité ne sont distribués que hors du
@@ -74,14 +87,25 @@ tableau.
 Le CSV reste lu sans dépendance, par le découpage déjà éprouvé du SIS, rendu
 commun.
 
-## 5. La grille
+## 5. La présentation : des cartes pliables
 
-Un seul composant pour tous les écrans : en-têtes des champs, une ligne par
-ligne du fichier, chaque cellule éditable, l'erreur d'une cellule en
-infobulle et en couleur, le compte des lignes prêtes, le bouton
-**Enregistrer**. Rien n'y explique ce qu'il fait (`AGENTS.md`).
+**Une seule voie : la carte**, repliée sur une ligne — le nom, l'état en
+couleur —, qui se déplie sur ses champs, et un bouton qui ouvre la fenêtre
+d'édition. C'est la présentation de l'écran Élèves (chantier 0.11), et elle
+généralise la grille éditable que le draft proposait d'abord (Sadik,
+24 sept. : « si tu le décides, on peut adopter seulement la deuxième voie »).
 
-Sur téléphone, la grille défile dans son cadre, sans faire défiler la page.
+Retenue seule, pour trois raisons :
+
+- **le téléphone** : une grille de dizaines de lignes et de cinq champs
+  éditables ne tient pas dans un écran de téléphone ; la carte, si ;
+- **le nombre de champs** : une action qui en demande beaucoup ne rentre pas
+  dans une ligne de grille ;
+- **un seul composant**, donc une seule façon d'importer à apprendre.
+
+En tête : le compte des lignes prêtes et en erreur, un filtre **À corriger**
+qui ne montre que les secondes, et le bouton **Enregistrer**. Rien n'y
+explique ce qu'il fait (`AGENTS.md`).
 
 ## 6. La rentrée, migrée
 
@@ -89,24 +113,47 @@ L'import de la rentrée passe par le chemin commun, sans changer ce qu'il
 fait : mêmes contrôles (nom, prénom, adresse déjà prise, classe inconnue,
 doublon dans le fichier, compte de service), même écriture, rien de
 supprimé. Il déclare ses champs par leur nom — **NOM, PRÉNOM, CLASSE, MAIL**
-— et gagne la grille et le XLSX. Les fichiers déjà en usage, qui portent ces
+— et gagne les cartes et le XLSX. Les fichiers déjà en usage, qui portent ces
 en-têtes, se lisent tels quels.
 
 Toute action d'import à venir emprunte ce chemin.
 
-## 7. Les lots
+## 7. Les candidats, un import neuf
+
+**Candidats tient la liste de ceux qui veulent entrer au centre** (Sadik,
+24 sept.). Le concours d'accès se tient hors de l'application ; la seule
+trace qu'il y laisse est le **rang** du candidat. Un candidat n'a pas de
+classe, mais sa ligne en porte le champ : **dès qu'il est renseigné, le
+candidat quitte Candidats et entre dans Élèves**.
+
+L'import des candidats est l'exemple d'une action **sans champ
+d'identification** — il crée les personnes :
+
+| en-tête | genre | ce qu'il écrit |
+| --- | --- | --- |
+| NOM | donnée, obligatoire | le nom |
+| PRÉNOM | donnée, obligatoire | le prénom ; avec le nom, il forme l'adresse du centre |
+| MAIL | donnée | l'adresse personnelle, canal de l'invitation |
+| RANG | donnée | le rang au concours d'accès (`rang_admission`) |
+| CLASSE | donnée, facultative | vide : la personne entre comme **candidat** ; renseignée : comme **élève**, inscrite dans la classe |
+
+Mêmes contrôles que la rentrée (adresse déjà prise, doublon dans le fichier,
+classe inconnue), plus un rang qui doit être un nombre. L'action se loge dans
+l'écran Candidats, derrière un bouton **Importer**.
+
+## 8. Les lots
 
 | lot | ce qui se montre |
 | --- | --- |
-| 1 — la mesure | `read-excel-file` sur un vrai classeur du centre : lecture, poids ajouté au navigateur |
-| 2 — le chemin commun | lecture CSV et XLSX, reconnaissance des en-têtes, déclaration, grille, vérification et enregistrement ; éprouvés à part |
+| 1 — la mesure | `read-excel-file` sur un vrai classeur du centre : lecture, feuilles actives, poids ajouté au navigateur |
+| 2 — le chemin commun | lecture CSV et XLSX, choix des feuilles, reconnaissance des en-têtes, déclaration, cartes, vérification et enregistrement ; éprouvés à part |
 | 3 — la rentrée | l'import de la rentrée sur le chemin commun, sans rien changer de ce qu'il écrit |
-| 4 — recette | un fichier CSV et un XLSX, en-têtes dans le désordre, une colonne manquante, une classe fautive corrigée dans la grille ; téléphone et poste |
+| 4 — les candidats | l'import des candidats, dans l'écran Candidats |
+| 5 — recette | un CSV et un classeur à feuilles masquées, en-têtes dans le désordre, une colonne manquante, une classe fautive corrigée dans sa carte ; téléphone et poste |
 
-## 8. À trancher
+## 9. Tranché
 
-1. **Enregistrer** : seulement les lignes sans reproche, comme aujourd'hui —
-   les autres restent dans la grille —, ou tout ou rien ?
-2. **Les candidats** : un import à créer dans ce chantier, ou l'exemple d'une
-   action sans champ d'identification, pour plus tard ?
-3. **Le XLSX** : la première feuille suffit-elle ?
+Le 24 sept., par Sadik : les lignes en erreur se présentent, en couleur, et se
+corrigent avant l'enregistrement ; l'import des candidats entre dans ce
+chantier ; la fenêtre d'import choisit les feuilles, parmi les seules
+actives ; la présentation peut se réduire aux cartes — retenu.
