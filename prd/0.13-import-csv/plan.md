@@ -170,3 +170,14 @@ Le 24 sept., par Sadik : les lignes en erreur se présentent, en couleur, et se
 corrigent avant l'enregistrement ; l'import des candidats entre dans ce
 chantier ; la fenêtre d'import choisit les feuilles, parmi les seules
 actives ; la présentation peut se réduire aux cartes — retenu.
+
+## 10. État au 24 sept. 2026
+
+**Livré et en ligne** : le chemin commun (lecture CSV et XLSX, feuilles
+actives, en-têtes par nom et alias, cartes, correction, enregistrement), la
+rentrée migrée, l'import des candidats. Éprouvé sur le colloscope du centre,
+en lecture seule contre la base réelle ; les droits vérifiés en ligne.
+
+**Reste** : voir l'import à l'écran — cartes, choix des feuilles,
+enregistrement — sur téléphone et sur poste, avec un compte `superStaff` ou
+`admin`. Aucun compte jetable ne peut porter ces rôles.

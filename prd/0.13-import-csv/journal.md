@@ -74,3 +74,22 @@ son infobulle. Les anciennes clés `sis.import_*` ne sont plus lues.
 
 **Relevé — `fflate`.** Présent au lock comme dépendance indirecte (0.8.2),
 déclaré en dépendance directe puisque le code l'importe (`^0.8.3`).
+
+## 24 sept. 2026 — lot 5, la recette
+
+**Relevé — sur les vraies données, sans écrire.** `Colloscope.xlsx` par le
+chemin commun (`read-excel-file/node`, `feuillesActives`, `trouverEntete`,
+`verifierPersonnes` contre la base en ligne) : 5 feuilles actives sur 12 ;
+`Eleves` en rentrée et en candidats — en-tête ligne 1, `Emails` lu comme MAIL,
+104 lignes, toutes `classe:classe_inconnue` (classes 2025 `MPs-1`, `MP-1`…),
+6 `nom:adresse_deja_prise` ; `MPs-1` — arrêt, NOM et PRÉNOM manquants.
+
+**Relevé — les droits en ligne.** Élève jetable `epreuve-li-eleve` :
+`POST /api/sis/import/{rentree,candidats,inconnue}` → 404, 404, 404. Détruit ;
+230 personnes, aucun `epreuve`.
+
+**Contradiction — la recette à l'écran.** Importer demande `import:ecrire` ou
+`inscriptions:ecrire` (`superStaff`, `admin`) ; `admin@` ne peut accorder
+aucun des deux rôles à un compte jetable. Les cartes, le choix des feuilles
+et l'enregistrement n'ont pas été vus en ligne, ni sur téléphone : à faire sur
+un compte réel.
