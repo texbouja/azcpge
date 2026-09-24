@@ -52,15 +52,22 @@ ligne, et l'on saisit trente notes d'affilée :
 
 | champ | genre | ce qu'il porte |
 | --- | --- | --- |
-| ID | identification | le code d'inscription de l'élève (0.13, lot 6), ou son adresse du centre |
-| NOM | identification | le nom et le prénom, dans l'ordre qu'on veut |
-| NOTE | donnée | un nombre, de 0 au barème ; ou « abs » pour une copie non rendue |
+| ID | identification | le code d'inscription de l'élève (0.13, lot 6) |
+| NOM | identification | le nom |
+| PRÉNOM | identification | le prénom |
+| NOTE | donnée | un nombre, de 0 au barème ; ou `abs` pour une copie non rendue |
 | CORRECTEUR | donnée | un nom de la liste fermée des correcteurs de l'épreuve |
+
+**Le nom et le prénom sont deux colonnes**, comme à l'import des Inscriptions
+(Sadik, 24 sept.) : la base les tient séparés, avec leur casse — `NOM`,
+`Prénom` —, et l'ordre `NOM Prénom` ou `Prénom NOM` ne se pose plus. Seul
+l'annuaire Stalwart les réunit, dans son unique champ de nom affiché.
 
 **Par saisie**, les cartes sont celles des élèves de l'épreuve, toutes classes
 confondues — l'harmonisation porte sur l'épreuve entière. **Par import**, le
-fichier les remplit : chaque ligne retrouve son élève par l'ID, sinon par le
-nom, **parmi les élèves de l'épreuve seulement**. Au bout, l'écran contient
+fichier les remplit : chaque ligne retrouve son élève par l'ID — les 192
+élèves inscrits portent leur code depuis le 24 sept. —, sinon par le nom et
+le prénom, **parmi les élèves de l'épreuve seulement**. Au bout, l'écran contient
 les mêmes cartes.
 
 **Contrôles**, chacun marqué sur le champ :
@@ -94,13 +101,9 @@ importées s'écrivent ensemble, vérifiées ensemble.
 | 2 — la section | le titre déroulable, les trois champs, les trois boutons, les cartes par saisie et par import |
 | 3 — recette | une épreuve saisie à la main, une autre importée d'un fichier, une note gelée refusée ; téléphone et poste |
 
-## 6. À trancher
+## 6. Tranché
 
-1. **Le NOM** : une seule colonne, nom et prénom dans n'importe quel ordre
-   (`EL AMRANI Ali` comme `Ali EL AMRANI`) ?
-2. **L'ID** : le code d'inscription, et à défaut l'adresse du centre — les
-   deux acceptés dans la même colonne ?
-3. **L'absence** : « abs » dans la colonne NOTE — une autre écriture en usage
-   au centre ?
-4. **L'enregistrement case par case** disparaît au profit du bouton
-   Enregistrer : d'accord ?
+Le 24 sept., par Sadik : NOM et PRÉNOM en deux colonnes ; l'ID est le code
+d'inscription ; `abs` pour l'absence ; l'enregistrement est **une action
+globale et volontaire** — il évite les allers-retours vers la base pendant
+qu'on corrige.

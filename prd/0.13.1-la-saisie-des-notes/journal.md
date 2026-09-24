@@ -17,3 +17,11 @@ personne à la fois ; correcteur contrôlé contre `correcteursPossibles`
 **Contradiction — l'enregistrement case par case.** Le draft veut un bouton
 Enregistrer ; aujourd'hui chaque case part seule. Le plan (§ 4) retient le
 bouton et le pose en question (§ 6.4).
+
+## 24 sept. 2026 — réponses de Sadik
+
+**Questions → réponses.** NOM et PRÉNOM en deux colonnes (la base les
+sépare ; seul Stalwart les réunit dans `description`) ; ID = code
+d'inscription, transmis (`~/codes_eleves.xlsx`) ; absence `abs` ;
+enregistrement global et volontaire, pour éviter les allers-retours vers la
+base pendant la correction.
