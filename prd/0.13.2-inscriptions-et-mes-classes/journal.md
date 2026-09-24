@@ -46,3 +46,20 @@ lues ; leur retrait est une migration à part, après la bascule.
 fichier ; une cellule vide arrête aussi la carte d'une personne **nouvelle**
 (`classe: manquant`) — elle serait sinon créée sans classe. Pour une personne
 reconnue, la cellule vide n'efface rien (0.13).
+
+## 24 sept. 2026 — lot 2
+
+**Relevé — l'écriture reste par personne.** Enregistrer appelle, carte par
+carte, les routes existantes (`POST`/`PATCH /api/sis/personnes`, puis
+`PUT …/affectations`) : pas de transaction commune, mais une erreur reste sur
+sa carte et n'empêche pas les autres. Les reprises de classes de toutes les
+cartes s'annoncent ensemble, avant la première écriture.
+
+**Relevé — la prose du formulaire.** `champ_email_aide`,
+`champ_mail_secondaire_aide`, `statut_deduit_*`, `champ_statut_eleve_aide`
+s'affichaient sous les champs ; ils passent en `title` (`AGENTS.md`).
+
+**Relevé.** La fiche d'une personne ne se lit qu'au premier dépli de sa
+carte. La liste se relit sans se vider après un enregistrement, une
+invitation ou une synchronisation : une carte en cours de saisie ne perd
+rien.

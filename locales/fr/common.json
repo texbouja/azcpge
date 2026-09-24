@@ -4312,6 +4312,8 @@
     "notes_saisir": "Saisir",
     "notes_enregistrer": "Enregistrer",
     "notes_enregistrees": "{n} copies enregistrées",
-    "notes_compte": "{ecrire} à écrire · {erreurs} en erreur · {total}"
+    "notes_compte": "{ecrire} à écrire · {erreurs} en erreur · {total}",
+    "enregistrer_n": "Enregistrer {n}",
+    "personne_nouvelle": "Nouvelle personne"
   }
 }

@@ -4312,6 +4312,8 @@
     "notes_saisir": "Enter",
     "notes_enregistrer": "Save",
     "notes_enregistrees": "{n} papers saved",
-    "notes_compte": "{ecrire} to write · {erreurs} with errors · {total}"
+    "notes_compte": "{ecrire} to write · {erreurs} with errors · {total}",
+    "enregistrer_n": "Save {n}",
+    "personne_nouvelle": "New person"
   }
 }

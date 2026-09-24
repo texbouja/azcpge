@@ -1,14 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, Loader2, Pencil, Phone, Plus, RefreshCw, Search, Send, Upload, Users, X } from "lucide-react";
-import { FormulairePersonne } from "@/components/sis/formulaire-personne";
+import { AlertTriangle, Loader2, Plus, RefreshCw, Search, Send, Upload, Users, X } from "lucide-react";
+import { CartePersonne, type CarteModifiee, type Classe, type Matiere } from "@/components/sis/carte-personne";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ImportFichier } from "@/components/import/import-fichier";
 import { IMPORT_CANDIDATS, IMPORT_ELEVES } from "@/lib/import/declarations";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
-import { cn } from "@/lib/utils";
 
 /**
  * **Une grille de l'annuaire — une classe, les candidats, ou les enseignants.**
@@ -17,11 +17,14 @@ import { cn } from "@/lib/utils";
  * l'écran. Les droits restent ceux d'`inscriptions` — une ligne de droits par
  * classe serait à refaire à chaque rentrée.
  *
- * **L'état vit dans les boutons, pas dans des colonnes.** Une colonne qui ne
- * fait qu'annoncer un état occupe une place permanente pour une information
- * qu'on lit une fois : *Inviter* grisé dit « déjà invitée », *Synchroniser*
- * actif dit « l'annuaire ne l'a pas suivie ». La place gagnée va au téléphone,
- * qui est ce qu'on ouvre l'écran pour trouver.
+ * **Une carte par personne** (chantier 0.13.2), la même au poste et au
+ * téléphone : le tableau et la fenêtre d'édition sont partis. Les champs
+ * s'éditent dans la carte dépliée ; **Enregistrer écrit toutes les cartes
+ * modifiées**, d'un geste, et celles qui échouent restent à l'écran avec leur
+ * erreur.
+ *
+ * **L'état vit dans les boutons.** *Inviter* grisé dit « déjà invitée »,
+ * *Synchroniser* actif dit « l'annuaire ne l'a pas suivie ».
  */
 export interface Ligne {
   id: string;
@@ -48,21 +51,6 @@ export interface Ligne {
   matieres: string | null;
 }
 
-/**
- * **Ce que la deuxième colonne porte, selon la grille qu'on regarde.**
- *
- * Elle ne dit pas la même chose d'un élève, d'un professeur et d'un membre de
- * l'administration : une colonne unique qui vaudrait pour les trois ne
- * vaudrait pour aucun.
- */
-function deuxiemeColonne(portee: string): "statut" | "titre" | "matieres" | null {
-  if (portee === "administration") return "titre";
-  if (portee === "enseignants") return "matieres";
-  if (portee === "candidats") return null;
-
-  return "statut";
-}
-
 export interface GrilleProps {
   /** `''` (tout), `candidats`, `enseignants`, ou l'identifiant d'une classe. */
   portee: string;
@@ -82,7 +70,17 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
   const [lignes, setLignes] = useState<Ligne[] | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [peutEcrire, setPeutEcrire] = useState(false);
-  const [edite, setEdite] = useState<{ id: string | null } | null>(null);
+  const [ouvertes, setOuvertes] = useState<Set<string>>(new Set());
+  /** Les personnes à inscrire, en tête de liste jusqu'à ce qu'elles soient écrites. */
+  const [nouvelles, setNouvelles] = useState<string[]>([]);
+  const [classesDispo, setClassesDispo] = useState<Classe[]>([]);
+  const [matieresDispo, setMatieresDispo] = useState<Matiere[]>([]);
+  /** Les cartes modifiées, par identifiant : ce qu'Enregistrer écrira. */
+  const registre = useRef(new Map<string, CarteModifiee>());
+  const [modifiees, setModifiees] = useState(0);
+  const [enregistrement, setEnregistrement] = useState(false);
+  const [aConfirmer, setAConfirmer] = useState<string[] | null>(null);
+  const silencieux = useRef(false);
   const [rechargement, setRechargement] = useState(0);
   const [importer, setImporter] = useState(false);
   const [enCours, setEnCours] = useState<string | null>(null);
@@ -110,13 +108,33 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
     setSelection(new Set());
     setCompteRendu(null);
     setCursus("");
+    setOuvertes(new Set());
+    setNouvelles([]);
   }, [portee]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const [rc, rm] = await Promise.all([
+          apiFetch("/api/sis/classes", { headers: getActiveAccountSlotHeaders() }),
+          apiFetch("/api/sis/matieres", { headers: getActiveAccountSlotHeaders() }),
+        ]);
+        if (rc.ok) setClassesDispo(((await rc.json()) as { classes: Classe[] }).classes ?? []);
+        if (rm.ok) setMatieresDispo(((await rm.json()) as { matieres: Matiere[] }).matieres ?? []);
+      } catch {
+        // Sans classes, on inscrit sans classe : c'est un état licite.
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     let vivant = true;
 
     (async () => {
-      setLignes(null);
+      // Après un enregistrement, la liste se relit sans se vider : les
+      // cartes en erreur gardent ce qu'on y a saisi.
+      if (!silencieux.current) setLignes(null);
+      silencieux.current = false;
       setErreur(null);
 
       const parametres = new URLSearchParams();
@@ -152,8 +170,9 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
     };
   }, [rechargement, portee, filtre, cursus]);
 
+  // Relire sans vider : une carte en cours de saisie ne perd rien.
   const relire = useCallback(() => {
-    setLignes(null);
+    silencieux.current = true;
     setRechargement((n) => n + 1);
   }, []);
 
@@ -228,7 +247,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
     }
   };
 
-  const colonne = deuxiemeColonne(portee);
+  const cursusFiltrable = portee !== "candidats" && portee !== "enseignants" && portee !== "administration";
   const cochees = useMemo(() => [...selection], [selection]);
   const basculer = (id: string) =>
     setSelection((avant) => {
@@ -237,6 +256,52 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
       else apres.add(id);
       return apres;
     });
+
+  const basculerCarte = (id: string) =>
+    setOuvertes((avant) => {
+      const apres = new Set(avant);
+      if (apres.has(id)) apres.delete(id);
+      else apres.add(id);
+      return apres;
+    });
+
+  // Une fonction par carte, stable : la carte s'inscrit et se retire par elle.
+  const inscripteurs = useRef(new Map<string, (m: CarteModifiee | null) => void>());
+  const inscripteur = (id: string) => {
+    let f = inscripteurs.current.get(id);
+    if (!f) {
+      f = (m) => {
+        if (m) registre.current.set(id, m);
+        else registre.current.delete(id);
+        setModifiees(registre.current.size);
+      };
+      inscripteurs.current.set(id, f);
+    }
+    return f;
+  };
+
+  /**
+   * **Enregistrer, pour toutes les cartes modifiées.** Les reprises de
+   * classes à un autre professeur s'annoncent d'abord, toutes ensemble ;
+   * puis chaque carte s'écrit, et celles qui échouent restent marquées.
+   */
+  const enregistrerTout = async (confirme = false) => {
+    const cartes = [...registre.current.values()];
+    if (cartes.length === 0) return;
+    if (!confirme) {
+      const reprises = cartes.flatMap((c) => c.reprises());
+      if (reprises.length > 0) return setAConfirmer(reprises);
+    }
+    setAConfirmer(null);
+    setEnregistrement(true);
+    let une = false;
+    for (const carte of cartes) une = (await carte.enregistrer()) || une;
+    setEnregistrement(false);
+    if (une) {
+      silencieux.current = true;
+      setRechargement((n) => n + 1);
+    }
+  };
 
   if (erreur === "sans_acces") {
     return <Vide icone={Users} message={t("inscriptions_vide")} />;
@@ -266,7 +331,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
           />
         </label>
 
-        {colonne === "statut" && (
+        {cursusFiltrable && (
           <select
             value={cursus}
             onChange={(e) => setCursus(e.target.value)}
@@ -314,11 +379,25 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
 
         {peutEcrire && (
           <button
-            onClick={() => setEdite({ id: null })}
+            onClick={() => {
+              const id = `nouvelle-${Date.now()}`;
+              setNouvelles((n) => [id, ...n]);
+            }}
             className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
           >
             <Plus className="w-4 h-4" />
             {t("ajouter")}
+          </button>
+        )}
+
+        {peutEcrire && (
+          <button
+            onClick={() => void enregistrerTout()}
+            disabled={modifiees === 0 || enregistrement}
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50"
+          >
+            {enregistrement && <Loader2 className="w-4 h-4 animate-spin" />}
+            {t("enregistrer_n", { n: modifiees })}
           </button>
         )}
       </div>
@@ -369,105 +448,63 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
           <div className="flex items-center justify-center py-12">
             <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
           </div>
-        ) : lignes.length === 0 ? (
+        ) : lignes.length === 0 && nouvelles.length === 0 ? (
           <Vide icone={Users} message={filtre ? t("filtre_sans_resultat") : t("grille_vide")} />
         ) : (
-          <>
-            {/* Sur téléphone, des cartes : un tableau de cette largeur ne se
-                tient pas au doigt, il se fait défiler de côté. */}
-            <ul className="sm:hidden space-y-2">
-              {lignes.map((ligne) => (
-                <Carte
-                  key={ligne.id}
-                  ligne={ligne}
-                  peutEcrire={peutEcrire}
-                  enCours={enCours === ligne.id}
-                  onEditer={() => setEdite({ id: ligne.id })}
-                  onInviter={() => inviter([ligne.id])}
-                  onSynchroniser={() => synchroniser([ligne.id])}
-                />
-              ))}
-            </ul>
-
-            <table className="hidden sm:table w-full text-sm border border-border rounded-md overflow-hidden">
-              <thead className="bg-muted/50 text-muted-foreground">
-                <tr>
-                  <th className="w-10 px-3 py-2" />
-                  <th className="px-3 py-2 text-start font-medium">{t("colonne_nom")}</th>
-                  {colonne && (
-                    <th className="px-3 py-2 text-start font-medium">{t(`colonne_${colonne}`)}</th>
-                  )}
-                  {/* Le rang du concours d'accès suit la personne dès sa
-                      candidature : il paraît donc aussi chez les candidats. */}
-                  {(portee === "candidats" || colonne === "statut") && (
-                    <th className="px-3 py-2 text-start font-medium w-20">{t("colonne_rang")}</th>
-                  )}
-                  <th className="px-3 py-2 text-start font-medium">{t("colonne_telephone")}</th>
-                  <th className="px-3 py-2 text-end font-medium">{t("colonne_actions")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {lignes.map((ligne) => (
-                  <tr key={ligne.id} className="hover:bg-muted/30">
-                    <td className="px-3 py-2">
-                      <input
-                        type="checkbox"
-                        checked={selection.has(ligne.id)}
-                        onChange={() => basculer(ligne.id)}
-                        aria-label={`${ligne.prenom} ${ligne.nom}`}
-                      />
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="font-medium">{`${ligne.prenom} ${ligne.nom}`}</div>
-                      <div className="text-xs text-muted-foreground">{ligne.email}</div>
-                    </td>
-                    {colonne && (
-                      <td className="px-3 py-2">
-                        {(colonne === "titre" ? ligne.titre : colonne === "matieres" ? ligne.matieres : ligne.statutCursus) ?? "—"}
-                      </td>
-                    )}
-                    {(portee === "candidats" || colonne === "statut") && (
-                      <td className="px-3 py-2 whitespace-nowrap tabular-nums">{ligne.rangAdmission ?? "—"}</td>
-                    )}
-                    <td className="px-3 py-2 whitespace-nowrap">
-                      {ligne.telephone ? (
-                        <a href={`tel:${ligne.telephone.replace(/\s/g, "")}`} className="hover:underline">
-                          {ligne.telephone}
-                        </a>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td className="px-3 py-2">
-                      <Actions
-                        ligne={ligne}
-                        peutEcrire={peutEcrire}
-                        enCours={enCours === ligne.id}
-                        onEditer={() => setEdite({ id: ligne.id })}
-                        onInviter={() => inviter([ligne.id])}
-                        onSynchroniser={() => synchroniser([ligne.id])}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </>
+          <ul className="space-y-1.5">
+            {nouvelles.map((id) => (
+              <CartePersonne
+                key={id}
+                ligne={null}
+                portee={portee}
+                ouverte
+                peutEcrire={peutEcrire}
+                classesDispo={classesDispo}
+                matieresDispo={matieresDispo}
+                statutImplicite={statutImplicite ?? (portee === "administration" ? "administration" : undefined)}
+                classeImplicite={classeImplicite ?? undefined}
+                cochee={false}
+                onCocher={() => {}}
+                enCours={false}
+                onInviter={() => {}}
+                onSynchroniser={() => {}}
+                onModifiee={inscripteur(id)}
+                onEcrite={() => setNouvelles((n) => n.filter((x) => x !== id))}
+              />
+            ))}
+            {lignes.map((ligne) => (
+              <CartePersonne
+                key={ligne.id}
+                ligne={ligne}
+                portee={portee}
+                ouverte={ouvertes.has(ligne.id)}
+                onBasculer={() => basculerCarte(ligne.id)}
+                peutEcrire={peutEcrire}
+                classesDispo={classesDispo}
+                matieresDispo={matieresDispo}
+                cochee={selection.has(ligne.id)}
+                onCocher={() => basculer(ligne.id)}
+                enCours={enCours === ligne.id}
+                onInviter={() => inviter([ligne.id])}
+                onSynchroniser={() => synchroniser([ligne.id])}
+                onModifiee={inscripteur(ligne.id)}
+                onEcrite={() => {}}
+              />
+            ))}
+          </ul>
         )}
       </div>
 
-      {edite && (
-        <FormulairePersonne
-          personneId={edite.id}
-          statutImplicite={statutImplicite}
-          classeImplicite={classeImplicite ?? undefined}
-          onFerme={() => setEdite(null)}
-          onInscrit={() => {
-            setEdite(null);
-            relire();
-          }}
-        />
-      )}
+      {/* **L'effet large s'annonce.** Enregistrer retire ces classes à ceux
+          qui les tiennent ; la fenêtre les nomme, un par ligne. */}
+      <ConfirmDialog
+        isOpen={aConfirmer !== null}
+        onClose={() => setAConfirmer(null)}
+        onConfirm={() => void enregistrerTout(true)}
+        title={t("transfert_titre")}
+        message={(aConfirmer ?? []).join("\n")}
+        confirmText={t("transfert_confirmer")}
+      />
     </div>
   );
 }
@@ -478,125 +515,5 @@ function Vide({ icone: Icone, message }: { icone: typeof Users; message: string 
       <Icone className="w-10 h-10 text-muted-foreground" aria-hidden />
       <p className="text-sm text-muted-foreground max-w-sm">{message}</p>
     </div>
-  );
-}
-
-/**
- * Les trois gestes d'une ligne, **et leur état**. Le grisé n'est pas
- * décoratif : il porte l'information qu'une colonne portait avant.
- */
-function Actions({
-  ligne,
-  peutEcrire,
-  enCours,
-  onEditer,
-  onInviter,
-  onSynchroniser,
-}: {
-  ligne: Ligne;
-  peutEcrire: boolean;
-  enCours: boolean;
-  onEditer: () => void;
-  onInviter: () => void;
-  onSynchroniser: () => void;
-}) {
-  const t = useTranslations("sis");
-
-  if (!peutEcrire) return null;
-
-  // Sans adresse personnelle, pas de canal : le bouton le dit avant le clic.
-  const invitable = ligne.etatInvitation === "jamaisInvitee" && !!ligne.mailSecondaire;
-
-  return (
-    <div className="flex items-center justify-end gap-1">
-      <button
-        onClick={onInviter}
-        disabled={!invitable}
-        title={
-          ligne.etatInvitation !== "jamaisInvitee"
-            ? t("deja_invitee")
-            : ligne.mailSecondaire
-              ? t("inviter")
-              : t("sans_canal")
-        }
-        className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1.5 text-xs hover:bg-muted disabled:opacity-40"
-      >
-        <Send className="w-3.5 h-3.5" />
-        <span className="hidden lg:inline">{t("inviter")}</span>
-      </button>
-
-      <button
-        onClick={onSynchroniser}
-        disabled={!ligne.aSynchroniser || enCours}
-        title={ligne.aSynchroniser ? t("a_synchroniser") : t("deja_synchronisee")}
-        className={cn(
-          "inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-xs hover:bg-muted disabled:opacity-40",
-          ligne.aSynchroniser ? "border-primary text-primary" : "border-border"
-        )}
-      >
-        {enCours ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-        <span className="hidden lg:inline">{t("synchroniser")}</span>
-      </button>
-
-      <button
-        onClick={onEditer}
-        title={t("editer")}
-        className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1.5 text-xs hover:bg-muted"
-      >
-        <Pencil className="w-3.5 h-3.5" />
-        <span className="sr-only">{t("editer")}</span>
-      </button>
-    </div>
-  );
-}
-
-function Carte({
-  ligne,
-  peutEcrire,
-  enCours,
-  onEditer,
-  onInviter,
-  onSynchroniser,
-}: {
-  ligne: Ligne;
-  peutEcrire: boolean;
-  enCours: boolean;
-  onEditer: () => void;
-  onInviter: () => void;
-  onSynchroniser: () => void;
-}) {
-  const t = useTranslations("sis");
-
-  return (
-    <li className="rounded-md border border-border p-3">
-      <div className="flex items-baseline gap-2">
-        <span className="font-medium">{`${ligne.prenom} ${ligne.nom}`}</span>
-        {ligne.statutCursus && <span className="text-xs text-muted-foreground">{ligne.statutCursus}</span>}
-        {ligne.rangAdmission && (
-          <span className="text-xs text-muted-foreground">{t("rang_court", { rang: ligne.rangAdmission })}</span>
-        )}
-        {ligne.titre && <span className="text-xs text-muted-foreground">{ligne.titre}</span>}
-      </div>
-      <div className="text-xs text-muted-foreground break-all">{ligne.email}</div>
-      {ligne.matieres && <div className="mt-1 text-xs text-muted-foreground">{ligne.matieres}</div>}
-
-      {ligne.telephone && (
-        <a href={`tel:${ligne.telephone.replace(/\s/g, "")}`} className="mt-2 inline-flex items-center gap-1.5 text-sm">
-          <Phone className="w-3.5 h-3.5" aria-hidden />
-          {ligne.telephone}
-        </a>
-      )}
-
-      <div className="mt-3">
-        <Actions
-          ligne={ligne}
-          peutEcrire={peutEcrire}
-          enCours={enCours}
-          onEditer={onEditer}
-          onInviter={onInviter}
-          onSynchroniser={onSynchroniser}
-        />
-      </div>
-    </li>
   );
 }
