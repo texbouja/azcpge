@@ -171,13 +171,64 @@ corrigent avant l'enregistrement ; l'import des candidats entre dans ce
 chantier ; la fenêtre d'import choisit les feuilles, parmi les seules
 actives ; la présentation peut se réduire aux cartes — retenu.
 
-## 10. État au 24 sept. 2026
+## 10. La mise à jour par import (lot 6)
+
+**Un second fichier complète ou corrige le premier** (Sadik, 24 sept.) : les
+cellules restées vides se renseignent, les erreurs se corrigent ; ce qui
+existe se met à jour, ce qui est nouveau s'ajoute.
+
+**Un seul bouton, et chaque carte dit ce qu'elle fera** :
+
+| carte | ce que fait Enregistrer |
+| --- | --- |
+| **nouvelle** | crée la personne, comme aujourd'hui |
+| **mise à jour** | modifie la personne trouvée ; la carte montre la personne et, champ par champ, l'ancienne et la nouvelle valeur |
+| **inchangée** | rien ; la carte est grisée |
+
+Un second bouton obligerait à trier le fichier soi-même ; l'application sait
+ce qui existe déjà.
+
+**Trois règles :**
+
+1. **Une cellule vide n'efface rien.** Elle dit « pas d'information », jamais
+   « à vider » : c'est ce qui permet de compléter sans détruire. Effacer une
+   valeur se fait sur la fiche.
+2. **La classe ne se change pas par import.** Sans inscription de l'année, la
+   classe du fichier inscrit — un candidat devient élève. Déjà inscrite
+   ailleurs, la ligne est en erreur (« déjà inscrit en MP1 ») : changer de
+   classe touche notes, absences et groupes, et reste un geste de la fiche.
+3. **La personne se trouve par le plus sûr de ce que porte la ligne** :
+   - le **code d'inscription**, s'il est là ;
+   - sinon l'**adresse du centre**, si une colonne `ADRESSE` la donne ;
+   - sinon le **nom et le prénom**, par l'adresse qu'ils forment.
+
+   Deux homonymes forment la même adresse : sans code ni adresse, la carte
+   « mise à jour » montre la personne trouvée, pour que l'erreur se voie avant
+   d'être écrite.
+
+**Le code d'inscription** (Sadik, 24 sept.) : l'identifiant que le centre
+donne à chaque inscrit, qui tient là où un nom porte une faute de frappe. Le
+centre ne l'a pas encore transmis ; le champ se prévoit dès maintenant.
+
+- **Il vit dans la base du SIS**, sur la personne, unique et facultatif. Un
+  compte Stalwart n'a aucun champ libre où le poser (`describe Account`,
+  v0.16.19 : `description` porte déjà le nom affiché).
+- **Il est un champ d'identification** dans les imports (`CODE`, `CODE
+  INSCRIPTION`) : présent, il désigne la personne, et la ligne peut alors
+  corriger son nom et son prénom — jamais son adresse du centre, qui est son
+  identité.
+- **Il se lit et se corrige sur la fiche**, par ceux qui tiennent les
+  inscriptions.
+- **Un code déjà porté par une autre personne** met la ligne en erreur.
+
+## 11. État au 24 sept. 2026
 
 **Livré et en ligne** : le chemin commun (lecture CSV et XLSX, feuilles
 actives, en-têtes par nom et alias, cartes, correction, enregistrement), la
 rentrée migrée, l'import des candidats. Éprouvé sur le colloscope du centre,
 en lecture seule contre la base réelle ; les droits vérifiés en ligne.
 
-**Reste** : voir l'import à l'écran — cartes, choix des feuilles,
+**Reste** : le lot 6, la mise à jour par import et le code d'inscription
+(§ 10) ; voir l'import à l'écran — cartes, choix des feuilles,
 enregistrement — sur téléphone et sur poste, avec un compte `superStaff` ou
 `admin`. Aucun compte jetable ne peut porter ces rôles.

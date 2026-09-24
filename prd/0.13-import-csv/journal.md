@@ -93,3 +93,25 @@ chemin commun (`read-excel-file/node`, `feuillesActives`, `trouverEntete`,
 aucun des deux rôles à un compte jetable. Les cartes, le choix des feuilles
 et l'enregistrement n'ont pas été vus en ligne, ni sur téléphone : à faire sur
 un compte réel.
+
+## 24 sept. 2026 — la mise à jour par import, le code d'inscription
+
+**Question → réponse.** Sadik : un second import complète et corrige ; un
+bouton ou deux, au choix. Retenu : un seul, chaque carte dit « nouvelle »,
+« mise à jour » (avec l'écart champ par champ) ou « inchangée ». Règles
+acceptées : cellule vide n'efface rien ; la classe ne se change pas par
+import ; la personne se trouve par code, sinon adresse, sinon nom et prénom.
+
+**Question → réponse.** Identifiant unique des élèves : le code
+d'inscription du centre, non encore transmis, champ à prévoir. Dans Stalwart
+s'il a un champ pour cela, sinon dans la base seule.
+`stalwart-cli describe Account` (User) : `aliases, createdAt, credentials,
+description, domainId, emailAddress, encryptionAtRest, locale,
+memberGroupIds, memberTenantId, name, permissions, quotas, roles, timeZone,
+usedDiskQuota` — aucun champ libre ; `description` porte « Prénom NOM ».
+→ base du SIS, colonne de `personnes`, unique, facultative.
+
+**Relevé.** `attributs_definitions` : adresse, date_naissance, moyenne_bac,
+profession_mere, profession_pere, rang_admission, telephone — pas de code.
+Le code se pose en colonne et non en attribut : il identifie, il ne décrit
+pas.
