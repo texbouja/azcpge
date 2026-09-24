@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
-import { ECRANS, ecranDeClasse } from '../nomenclature';
+import { ECRANS, THEMES } from '../nomenclature';
 
 /**
  * **Un écran que le permalien ne résout pas retombe en silence sur un autre.**
@@ -47,12 +47,11 @@ describe('les permaliens du SIS se résolvent', () => {
     }
   });
 
-  it('l’écran d’une classe se résout — il n’a pas d’entrée fixe, mais un identifiant', () => {
-    // Une classe n'est pas un écran, c'est une portée : son entrée se fabrique
-    // depuis la base. L'écran qu'elle désigne, lui, doit être résoluble.
-    const ecran = ecranDeClasse({ id: 'c1', nom: 'MP2', effectif: 30 });
+  it('Mes classes a son entrée, dans Scolarité', () => {
+    // Depuis 0.13.2, une seule entrée — plus une par classe.
+    const scolarite = THEMES.find((th) => th.id === 'scolarite');
 
-    expect(ECRANS.map((e) => e.id)).toContain(ecran.id);
+    expect(scolarite?.ecrans.map((e) => e.id)).toContain('classes');
   });
 
   it('l’écran des classes ne prend pas le droit de l’annuaire', () => {
@@ -63,11 +62,8 @@ describe('les permaliens du SIS se résolvent', () => {
     // fiche entière de n'importe qui. Une action RBAC ouvre **tout ce qui la
     // nomme**, pas seulement la route qu'on est en train d'écrire.
     const classes = ECRANS.find((e) => e.id === 'classes');
-    const parClasse = ecranDeClasse({ id: 'c1', nom: 'MP2', effectif: 30 });
 
-    for (const ecran of [classes, parClasse]) {
-      expect(ecran?.droit ?? ecran?.id).toBe('classes');
-      expect(ecran?.droit).not.toBe('inscriptions');
-    }
+    expect(classes?.droit ?? classes?.id).toBe('classes');
+    expect(classes?.droit).not.toBe('inscriptions');
   });
 });

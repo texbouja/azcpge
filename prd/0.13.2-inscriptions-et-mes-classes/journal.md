@@ -63,3 +63,16 @@ s'affichaient sous les champs ; ils passent en `title` (`AGENTS.md`).
 carte. La liste se relit sans se vider après un enregistrement, une
 invitation ou une synchronisation : une carte en cours de saisie ne perd
 rien.
+
+## 24 sept. 2026 — lot 3
+
+**Relevé.** `ecranDeClasse` retiré, et le thème des classes que `sis-app`
+glissait après l'annuaire avec lui ; *Mes classes* est l'écran `classes`,
+premier de *Scolarité*, même droit. `/api/sis/classes` rendait déjà la
+portée de l'appelant : les puces d'un professeur sont ses classes. La
+sélection se retient dans le navigateur (`localStorage`, lecture gardée) ;
+sans elle, la première classe est cochée.
+
+**Relevé — l'épreuve des permaliens.** `sis-permaliens.test.ts` éprouvait
+`ecranDeClasse` ; elle éprouve désormais l'entrée de *Mes classes* dans
+*Scolarité*, et garde la leçon du droit propre à `classes`.

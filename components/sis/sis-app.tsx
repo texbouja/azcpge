@@ -13,7 +13,7 @@ import { useUIStore } from "@/stores/ui-store";
 import { useSidebarApps } from "@/hooks/use-sidebar-apps";
 import { useEmailStore } from "@/stores/email-store";
 import { SisSidebar } from "@/components/sis/sis-sidebar";
-import { ECRANS, THEMES, ecranDeClasse, type EcranSis, type ClasseSis } from "@/components/sis/nomenclature";
+import { ECRANS, THEMES, type EcranSis, type ClasseSis } from "@/components/sis/nomenclature";
 import { Grille } from "@/components/sis/grille";
 import { Classes } from "@/components/sis/classes";
 import { EmploiDuTemps } from "@/components/sis/emploi-du-temps";
@@ -112,14 +112,6 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
     charger();
   }, [charger]);
 
-  // Un écran se montre dès qu'une de ses actions est permise. La carte porte
-  // le détail (écran → action → accès) : le module s'en sert pour ouvrir un
-  // écran, et le garde d'écriture s'en sert pour tenir un bouton.
-  const permis = useCallback(
-    (id: string) => Object.keys(session?.ecrans[id] ?? {}).length > 0,
-    [session]
-  );
-
   /** Le droit d'un écran — son identifiant, sauf s'il en désigne un autre. */
   /**
    * Un écran s'ouvre sur son droit — et sur une **action** précise quand
@@ -140,22 +132,10 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
   // Un thème dont aucun écran n'est permis ne se rend pas : une section vide
   // annoncerait une porte qui n'existe pas.
   const themes = useMemo(() => {
-    const fixes = THEMES.map((theme) => ({ ...theme, ecrans: theme.ecrans.filter(ouvert) })).filter(
+    return THEMES.map((theme) => ({ ...theme, ecrans: theme.ecrans.filter(ouvert) })).filter(
       (theme) => theme.ecrans.length > 0
     );
-
-    if (classesSis.length === 0 || !permis("classes")) return fixes;
-
-    // Le thème des classes se glisse après l'annuaire (Inscriptions, en tête
-    // depuis le 22 sept. 2026) : c'est là qu'on va le plus souvent, une fois
-    // la rentrée faite.
-    const classes = {
-      id: "classes",
-      ecrans: classesSis.map((c) => ({ ...ecranDeClasse(c), libelle: c.nom, badge: c.effectif })),
-    };
-
-    return [fixes[0], classes, ...fixes.slice(1)].filter(Boolean);
-  }, [permis, ouvert, classesSis]);
+  }, [ouvert]);
 
   useEffect(() => {
     let vivant = true;
@@ -319,7 +299,7 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               ce qui n'existe pas vaut moins qu'une barre sobre. */}
           {!inlineApp && (
             <MobileHeader
-              title={actif.id === "inscriptions" || actif.id === "classes" ? titreDeLaPortee : t(`ecran_${actif.id}`)}
+              title={actif.id === "inscriptions" ? titreDeLaPortee : t(`ecran_${actif.id}`)}
               sidebarId={idDuPanneau}
             />
           )}
@@ -333,7 +313,7 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
                 classeImplicite={classeRegardee?.id ?? null}
               />
             ) : actif.id === "classes" ? (
-              <Classes classeId={classeRegardee?.id ?? null} />
+              <Classes classeId={actif.id === demande ? portee || null : null} />
             ) : actif.id === "edt" ? (
               // Sans portée, « mes séances » ; avec, celles d'une classe.
               <EmploiDuTemps

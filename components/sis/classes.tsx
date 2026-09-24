@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown, Loader2, Search, UserRound } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -9,7 +9,8 @@ import { Fiche } from "@/components/sis/fiche";
 import { cn } from "@/lib/utils";
 
 /**
- * **Classes — une carte par élève, pas une ligne** (chantier 0.11).
+ * **Mes classes — une carte par élève, pas une ligne** (chantiers 0.11,
+ * 0.13.2).
  *
  * Ce n'est pas *Inscriptions* redessiné : c'est un écran neuf, qui réunit ce
  * que trois écrans séparés (Inscriptions, Moyennes, Absences) savaient déjà
@@ -82,69 +83,90 @@ function apercu(matieres: MatiereDeFiche[]): number | null {
   return Math.round((valeurs.reduce((s, v) => s + v, 0) / valeurs.length) * 100) / 100;
 }
 
+/** La sélection se retient par navigateur : un confort, jamais une donnée. */
+const CLE_SELECTION = "sis.mes-classes";
+
+function selectionRetenue(): string[] | null {
+  try {
+    const brut = window.localStorage.getItem(CLE_SELECTION);
+    const v = brut ? (JSON.parse(brut) as unknown) : null;
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : null;
+  } catch {
+    return null;
+  }
+}
+
+function retenir(ids: string[]) {
+  try {
+    window.localStorage.setItem(CLE_SELECTION, JSON.stringify(ids));
+  } catch {
+    // Sans stockage, la sélection vaut pour la visite.
+  }
+}
+
+/**
+ * **Mes classes** (chantier 0.13.2) — un seul écran, où l'on coche les
+ * classes à montrer : une, plusieurs, toutes. Les classes sont celles de la
+ * portée — toutes pour la scolarité, les siennes pour un professeur —, et une
+ * section par classe cochée porte ses cartes.
+ */
 export function Classes({ classeId }: { classeId: string | null }) {
   const t = useTranslations("sis");
-  const [etat, setEtat] = useState<Etat | null>(null);
-  const [erreur, setErreur] = useState<string | null>(null);
+  const [classes, setClasses] = useState<Array<{ id: string; nom: string; effectif: number }> | null>(null);
+  const [cochees, setCochees] = useState<string[]>([]);
+  const [etats, setEtats] = useState<Record<string, Etat | "erreur">>({});
   const [recherche, setRecherche] = useState("");
 
   useEffect(() => {
-    if (!classeId) return;
-
     let vivant = true;
-    setEtat(null);
-    setErreur(null);
-
     (async () => {
       try {
-        const r = await apiFetch(`/api/sis/classes/${classeId}/fiches`, {
-          headers: getActiveAccountSlotHeaders()
-        });
-
+        const r = await apiFetch("/api/sis/classes", { headers: getActiveAccountSlotHeaders() });
         if (!vivant) return;
-
-        if (!r.ok) {
-          const c = (await r.json().catch(() => ({}))) as { error?: string };
-          setErreur(r.status === 404 ? "sans_acces" : (c.error ?? "indisponible"));
-          return;
-        }
-
-        setEtat((await r.json()) as Etat);
+        const liste = r.ok ? (((await r.json()) as { classes?: Array<{ id: string; nom: string; effectif: number }> }).classes ?? []) : [];
+        setClasses(liste);
+        const connues = new Set(liste.map((c) => c.id));
+        // Un permalien coche sa classe ; sinon, ce qu'on avait coché ; sinon
+        // la première.
+        const depart = classeId && connues.has(classeId)
+          ? [classeId]
+          : (selectionRetenue() ?? []).filter((id) => connues.has(id));
+        setCochees(depart.length ? depart : liste.slice(0, 1).map((c) => c.id));
       } catch {
-        if (vivant) setErreur("indisponible");
+        if (vivant) setClasses([]);
       }
     })();
-
     return () => {
       vivant = false;
     };
   }, [classeId]);
 
-  const filtrees = useMemo(() => {
-    if (!etat) return [];
-    const q = recherche.trim().toLocaleLowerCase("fr");
-    if (!q) return etat.fiches;
+  // Chaque classe cochée se lit une fois ; décochée, elle garde sa lecture.
+  useEffect(() => {
+    for (const id of cochees) {
+      if (etats[id]) continue;
+      (async () => {
+        try {
+          const r = await apiFetch(`/api/sis/classes/${id}/fiches`, { headers: getActiveAccountSlotHeaders() });
+          const etat = r.ok ? ((await r.json()) as Etat) : "erreur";
+          setEtats((e) => ({ ...e, [id]: etat }));
+        } catch {
+          setEtats((e) => ({ ...e, [id]: "erreur" }));
+        }
+      })();
+    }
+  }, [cochees, etats]);
 
-    return etat.fiches.filter((f) => f.eleve.toLocaleLowerCase("fr").includes(q));
-  }, [etat, recherche]);
+  const cocher = (ids: string[]) => {
+    setCochees(ids);
+    retenir(ids);
+  };
 
-  if (!classeId) {
-    return (
-      <div className="flex items-center justify-center py-16">
-        <p className="text-sm text-muted-foreground">{t("classes_choisir")}</p>
-      </div>
-    );
-  }
+  const q = recherche.trim().toLocaleLowerCase("fr");
+  const montrees = (classes ?? []).filter((c) => cochees.includes(c.id));
+  const toutes = !!classes && classes.length > 1 && cochees.length === classes.length;
 
-  if (erreur) {
-    return (
-      <p role="alert" className="mx-4 mt-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
-        {t(`erreur_${erreur}`)}
-      </p>
-    );
-  }
-
-  if (!etat) {
+  if (!classes) {
     return (
       <div className="flex items-center justify-center py-16">
         <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
@@ -152,13 +174,50 @@ export function Classes({ classeId }: { classeId: string | null }) {
     );
   }
 
+  if (classes.length === 0) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <p className="text-sm text-muted-foreground">{t("classes_vide")}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col h-full min-h-0">
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
-        <span className="text-base font-semibold">{etat.classe.nom}</span>
-        <span className="text-xs text-muted-foreground tabular-nums">
-          {t("classes_effectif", { effectif: etat.fiches.length })}
-        </span>
+        <div className="flex flex-wrap gap-1.5">
+          {classes.length > 1 && (
+            <button
+              type="button"
+              aria-pressed={toutes}
+              onClick={() => cocher(toutes ? classes.slice(0, 1).map((c) => c.id) : classes.map((c) => c.id))}
+              className={cn(
+                "rounded-full border px-3 py-1 text-xs",
+                toutes ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted"
+              )}
+            >
+              {t("classes_toutes")}
+            </button>
+          )}
+          {classes.map((c) => {
+            const cochee = cochees.includes(c.id);
+            return (
+              <button
+                key={c.id}
+                type="button"
+                aria-pressed={cochee}
+                onClick={() => cocher(cochee ? cochees.filter((x) => x !== c.id) : [...cochees, c.id])}
+                className={cn(
+                  "rounded-full border px-3 py-1 text-xs tabular-nums",
+                  cochee ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted"
+                )}
+              >
+                {c.nom}
+                <span className="ms-1.5 opacity-70">{c.effectif}</span>
+              </button>
+            );
+          })}
+        </div>
 
         <div className="relative ms-auto w-full max-w-xs sm:w-56">
           <Search className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
@@ -171,14 +230,31 @@ export function Classes({ classeId }: { classeId: string | null }) {
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-auto px-4 py-4 space-y-2">
-        {filtrees.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {etat.fiches.length === 0 ? t("classes_vide") : t("filtre_sans_reponse")}
-          </p>
-        ) : (
-          filtrees.map((f) => <CarteEleve key={f.personneId} fiche={f} />)
-        )}
+      <div className="flex-1 min-h-0 overflow-auto px-4 py-4 space-y-5">
+        {montrees.length === 0 && <p className="text-sm text-muted-foreground">{t("classes_choisir")}</p>}
+        {montrees.map((c) => {
+          const etat = etats[c.id];
+          const fiches = etat && etat !== "erreur" ? etat.fiches.filter((f) => !q || f.eleve.toLocaleLowerCase("fr").includes(q)) : [];
+          return (
+            <section key={c.id} className="space-y-2">
+              <h2 className="flex items-baseline gap-2 text-sm font-semibold">
+                {c.nom}
+                <span className="text-xs font-normal text-muted-foreground tabular-nums">
+                  {t("classes_effectif", { effectif: c.effectif })}
+                </span>
+              </h2>
+              {!etat ? (
+                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+              ) : etat === "erreur" ? (
+                <p role="alert" className="text-sm text-destructive">{t("erreur_indisponible")}</p>
+              ) : fiches.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{etat.fiches.length === 0 ? t("classes_vide") : t("filtre_sans_reponse")}</p>
+              ) : (
+                fiches.map((f) => <CarteEleve key={f.personneId} fiche={f} />)
+              )}
+            </section>
+          );
+        })}
       </div>
     </div>
   );

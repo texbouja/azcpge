@@ -252,15 +252,10 @@ const FICHE: EcranSis = {
 };
 
 /**
- * **L'écran d'une classe** (chantier 0.11) — une carte par élève.
- *
- * Il n'a pas d'entrée à lui dans la barre latérale : ce sont les classes,
- * lues en base, qui en ouvrent chacune une portée (`ecranDeClasse`). Mais il
- * doit **figurer dans `ECRANS`** quand même, parce que c'est là que le
- * permalien se résout : sans cette ligne, `/sis/classes/<id>` ne trouve aucun
- * écran de ce nom et retombe en silence sur le premier permis —
- * *Inscriptions*, qui filtre par la classe et rend l'ancien tableau. Le défaut
- * ne se voit nulle part : ni type, ni test, ni erreur, juste l'écran d'avant.
+ * **Mes classes** (chantiers 0.11, 0.13.2) — une carte par élève, les
+ * classes cochées en tête d'écran. Une seule entrée, dans *Scolarité* : une
+ * entrée par classe encombrait la barre de neuf lignes. Le permalien
+ * `/sis/classes/<id>` ouvre l'écran, cette classe cochée.
  */
 const CLASSES: EcranSis = {
   id: "classes",
@@ -303,7 +298,7 @@ export const THEMES: ThemeSis[] = [
    * valait, ce que la moyenne dit. Une section qui porte l'absence, la saisie
    * et les moyennes ne parle plus des devoirs (lot 4.2).
    */
-  { id: "scolarite", ecrans: [ABSENCES, SAISIE, MOYENNES, APPRECIATIONS, BAREMES, CONSEILS] },
+  { id: "scolarite", ecrans: [CLASSES, ABSENCES, SAISIE, MOYENNES, APPRECIATIONS, BAREMES, CONSEILS] },
   { id: "moi", ecrans: [FICHE] },
 ];
 
@@ -311,25 +306,10 @@ export const THEMES: ThemeSis[] = [
  * **Une classe du centre, telle qu'elle se montre dans la barre latérale.**
  *
  * Elle vient de la base, pas d'une liste écrite ici : ouvrir une classe au
- * centre la fait apparaître sans qu'on redéploie. Son écran reste
- * `inscriptions` — c'est bien la même porte, regardée sous une autre portée.
+ * centre la fait apparaître sans qu'on redéploie.
  */
 export interface ClasseSis {
   id: string;
   nom: string;
   effectif: number;
-}
-
-export function ecranDeClasse(classe: ClasseSis): EcranSis {
-  return {
-    id: "classes",
-    // **Un droit à soi** (correctif du 23 sept. 2026). L'écran a d'abord
-    // emprunté celui d'*Inscriptions* : donner ce dernier au professeur lui
-    // ouvrait du même coup tout l'annuaire — les listes de n'importe quelle
-    // classe, téléphone compris. Une action RBAC ouvre tout ce qui la nomme,
-    // pas seulement la route qu'on écrit.
-    href: `/sis/classes/${classe.id}`,
-    icone: Users,
-    vide: "classes_vide",
-  };
 }

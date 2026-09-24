@@ -3858,7 +3858,7 @@
     "compte_muet": "Muet",
     "compte_absent": "Absent",
     "theme_annuaire": "Inscriptions",
-    "ecran_classes": "Classes",
+    "ecran_classes": "Mes classes",
     "classes_choisir": "Choisir une classe.",
     "classes_effectif": "{effectif} élève(s)",
     "classes_filtrer": "Chercher un nom…",
@@ -4314,6 +4314,7 @@
     "notes_enregistrees": "{n} copies enregistrées",
     "notes_compte": "{ecrire} à écrire · {erreurs} en erreur · {total}",
     "enregistrer_n": "Enregistrer {n}",
-    "personne_nouvelle": "Nouvelle personne"
+    "personne_nouvelle": "Nouvelle personne",
+    "classes_toutes": "Toutes"
   }
 }
