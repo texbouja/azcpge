@@ -63,7 +63,15 @@ d'elle-même. À relire à chaque reconstruction de l'image.
 
 ## 7. État — 24 sept. 2026
 
-**Livré.** La connexion est la carte du socle — monogramme, *Atelier LaTeX*,
+**Son nom, pour ceux qui s'en servent : Forge LaTeX** — la forge des
+documents pédagogiques de la plateforme. À l'intérieur du projet, il reste
+« l'atelier » : « la forge », dans les fondations, désigne déjà le dépôt
+`texbouja/azcpge`.
+
+**Ses polices** sont celles du socle : Fira Sans pour l'interface, Fira Code
+pour l'éditeur (sauf pour qui choisit OpenDyslexic dans ses réglages).
+
+**Livré.** La connexion est la carte du socle — monogramme, *Forge LaTeX*,
 *Overleaf · mpstar.ma*, bouton bordeaux —, vérifiée sur ordinateur et sur
 téléphone. Dans l'atelier, les actions sont bordeaux, les erreurs teal.
 

@@ -75,3 +75,21 @@ OpenDyslexic à qui en a besoin.
 chargées ; éditeur : face « Lucida Console 300 700 » chargée (l'alias, axe
 variable de Fira Code), Source Code Pro plus téléchargée. Recompte : 33
 comptes, 2 projets.
+
+## 24 sept. 2026 — le nom (Sadik : « forge latex »)
+
+**Question — réponse (Sadik).** « Atelier » ne dit pas le rôle de
+`tex.mpstar.ma` : c'est la forge des documents pédagogiques de la
+plateforme. Nom affiché : **Forge LaTeX** (`OVERLEAF_APP_NAME`,
+`OVERLEAF_NAV_TITLE` dans le coffre, `h1` de `login.pug`).
+
+**Contradiction (vocabulaire).** « La forge » désigne déjà, dans
+`FOUNDATIONS.md`, le dépôt `texbouja/azcpge`. Renommer aussi l'intérieur
+(conteneur `atelier`, `/opt/atelier`, `scripts/atelier-*.mjs`,
+le coffre) ferait deux « forges » dans les documents du
+projet : l'intérieur garde « atelier ». Seul l'écran dit « Forge LaTeX ».
+
+**Relevé.** Titre d'onglet : « Identifiant - … » (`title='login'`, traduit).
+`_metadata.pug` préfère `metadata.title` : posé à « Connexion » dans
+`login.pug`. Nom pris au démarrage : `up -d` (recréation), un `restart` ne
+relit pas `env_file`.

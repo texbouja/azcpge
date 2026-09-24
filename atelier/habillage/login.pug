@@ -7,6 +7,8 @@ block vars
 	- isWebsiteRedesign = true
 	- suppressNavbar = true
 	- suppressFooter = true
+	//- Le titre d'onglet prend metadata avant « title » (_metadata.pug), traduit « Identifiant ».
+	- metadata = { title: 'Connexion' }
 
 block content
 	main#main-content.mp-connexion
@@ -14,7 +16,7 @@ block content
 			.mp-carte
 				.mp-entete
 					img.mp-monogramme(src='/img/mpstar/monogramme.png' alt='AZcpge')
-					h1 Atelier LaTeX
+					h1 Forge LaTeX
 					p.mp-sous-titre Overleaf · mpstar.ma
 				form.mp-formulaire(name='loginForm' data-ol-async-form action='/login' method='POST')
 					input(name='_csrf' type='hidden' value=csrfToken)
