@@ -239,14 +239,33 @@ centre ne l'a pas encore transmis ; le champ se prévoit dès maintenant.
   inscriptions.
 - **Un code déjà porté par une autre personne** met la ligne en erreur.
 
+## 12. Amendement — les champs dans la carte (lot 7)
+
+**Sadik, 24 sept.** : la fenêtre d'édition ne se prête pas à la saisie. Les
+imports se présentant toujours en cartes individuelles, les champs s'y
+éditent **directement**, sans bouton ni fenêtre.
+
+- **La carte dépliée porte ses champs en saisie** : on corrige là où l'on
+  lit l'erreur. La fenêtre d'édition disparaît.
+- **La vérification suit la frappe** : à la sortie d'un champ, la ligne
+  repart au serveur et revient avec sa nature et ses erreurs — le même aller
+  que la correction d'aujourd'hui, sans le geste qui l'ouvrait.
+- **La carte repliée reste une ligne** : nom, état en couleur. Une carte
+  dont les champs sont peu nombreux — la saisie des notes, 0.13.1 — se montre
+  dépliée d'office.
+- **Rien ne s'écrit en base sans Enregistrer** : éditer n'enregistre pas.
+
+Retenu pour la même raison que les cartes elles-mêmes : un seul composant,
+qui sert l'import comme la saisie, et qu'un téléphone tient.
+
 ## 11. État au 24 sept. 2026
 
-**Livré et en ligne** : le chemin commun (lecture CSV et XLSX, feuilles
+**Livré et en ligne** : la mise à jour par import et le code d'inscription
+(§ 10) ; le chemin commun (lecture CSV et XLSX, feuilles
 actives, en-têtes par nom et alias, cartes, correction, enregistrement), la
 rentrée migrée, l'import des candidats. Éprouvé sur le colloscope du centre,
 en lecture seule contre la base réelle ; les droits vérifiés en ligne.
 
-**Reste** : le lot 6, la mise à jour par import et le code d'inscription
-(§ 10) ; voir l'import à l'écran — cartes, choix des feuilles,
+**Reste** : le lot 7, les champs dans la carte (§ 12) ; voir l'import à l'écran — cartes, choix des feuilles,
 enregistrement — sur téléphone et sur poste, avec un compte `superStaff` ou
 `admin`. Aucun compte jetable ne peut porter ces rôles.

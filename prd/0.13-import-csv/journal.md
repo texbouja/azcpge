@@ -145,3 +145,14 @@ adresse → homonyme, `epreuve.zeta2@`. Tout détruit ; 230 personnes.
 
 **Relevé — l'ancien motif.** `adresse_deja_prise` ne sort plus de l'import :
 une adresse prise désigne désormais la personne à mettre à jour.
+
+## 24 sept. 2026 — amendement : les champs dans la carte
+
+**Question → réponse.** Sadik doute du bouton d'édition et de la fenêtre
+pour la saisie : les champs s'éditent dans la carte. Accepté ; amendement de
+0.13 (lot 7), préalable à 0.13.1. Vérification à la sortie d'un champ ;
+Enregistrer reste le seul geste qui écrit.
+
+**Chemin écarté — la fenêtre d'édition d'une ligne.** Un geste pour ouvrir,
+un pour valider, par ligne : trente élèves, soixante gestes pour trente
+notes. Retirée au lot 7.
