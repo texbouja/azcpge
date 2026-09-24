@@ -47,8 +47,8 @@ appel du DS, signalements, arbitrage, étendue et harmonisation.
 
 ## 3. Les cartes d'une épreuve
 
-Une carte par élève, **dépliée d'office** — quatre champs tiennent sur une
-ligne, et l'on saisit trente notes d'affilée :
+Une carte par élève, **dépliée d'office** — cinq champs courts tiennent sur
+une ligne, et l'on saisit trente notes d'affilée :
 
 | champ | genre | ce qu'il porte |
 | --- | --- | --- |
@@ -97,7 +97,7 @@ importées s'écrivent ensemble, vérifiées ensemble.
 
 | lot | ce qui se montre |
 | --- | --- |
-| 1 — l'action d'import des notes | déclaration ID, NOM, NOTE, CORRECTEUR ; vérification et écriture au serveur, sur les élèves de l'épreuve ; éprouvées à part |
+| 1 — l'action d'import des notes | déclaration ID, NOM, PRÉNOM, NOTE, CORRECTEUR ; vérification et écriture au serveur, sur les élèves de l'épreuve ; éprouvées à part |
 | 2 — la section | le titre déroulable, les trois champs, les trois boutons, les cartes par saisie et par import |
 | 3 — recette | une épreuve saisie à la main, une autre importée d'un fichier, une note gelée refusée ; téléphone et poste |
 
