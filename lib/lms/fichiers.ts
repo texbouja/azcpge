@@ -1,0 +1,170 @@
+import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
+import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
+import type { StalwartCredentials } from '@/lib/stalwart/credentials';
+
+/**
+ * **Les fichiers du LMS, dans le compte de ressource `lms`** (plan 0.20, § 8).
+ *
+ * Chaque appel se fait **au nom de qui agit** : ses droits sont ceux que
+ * Stalwart lui reconnaît sur le nœud, et c'est Stalwart qui refuse. Le LMS
+ * ne décide rien que le serveur de fichiers ne tiendrait pas de lui-même —
+ * une pièce qu'un élève ne peut pas lire n'apparaît pas, quoi que dise la
+ * base.
+ */
+export const COMPTE_LMS = 'lms';
+
+const USING = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:filenode'];
+
+export interface Droits {
+  mayRead: boolean;
+  mayAddChildren: boolean;
+  mayRename: boolean;
+  mayDelete: boolean;
+  mayModifyContent: boolean;
+  mayShare: boolean;
+}
+
+const AUCUN: Droits = {
+  mayRead: false,
+  mayAddChildren: false,
+  mayRename: false,
+  mayDelete: false,
+  mayModifyContent: false,
+  mayShare: false
+};
+
+export const LECTURE: Droits = { ...AUCUN, mayRead: true };
+/** L'écriture d'un collègue désigné : tout, sauf repartager. */
+export const ECRITURE: Droits = { ...AUCUN, mayRead: true, mayAddChildren: true, mayRename: true, mayDelete: true, mayModifyContent: true };
+/** Le propriétaire d'un dossier : tout. */
+export const TOUT: Droits = { ...ECRITURE, mayShare: true };
+
+export interface Noeud {
+  id: string;
+  name: string;
+  parentId: string | null;
+  blobId?: string | null;
+  type?: string | null;
+  size?: number | null;
+}
+
+export class FichiersRefuses extends Error {
+  constructor(message: string, readonly code: string) {
+    super(message);
+    this.name = 'FichiersRefuses';
+  }
+}
+
+type Reponse = [string, Record<string, unknown>, string];
+
+async function appel(creds: StalwartCredentials, calls: Array<[string, Record<string, unknown>, string]>) {
+  return (await serverStalwartJmap(creds, calls, USING)) as unknown as Reponse[];
+}
+
+/**
+ * L'identifiant du compte `lms` tel que la session de ce compte le voit — ou
+ * rien : un élève à qui rien n'a encore été publié ne le voit pas.
+ */
+export async function compteLms(creds: StalwartCredentials, domaine: string): Promise<string | null> {
+  const session = await fetchJmapSession(creds.serverUrl, creds.authHeader, { trusted: creds.trusted });
+  const nom = `${COMPTE_LMS}@${domaine}`.toLowerCase();
+  for (const [id, compte] of Object.entries(session?.accounts ?? {})) {
+    if (String((compte as { name?: string }).name ?? '').toLowerCase() === nom) return id;
+  }
+  return null;
+}
+
+/** Les nœuds demandés que ce compte peut lire ; les autres manquent. */
+export async function lireNoeuds(creds: StalwartCredentials, accountId: string, ids: string[]): Promise<Noeud[]> {
+  if (ids.length === 0) return [];
+  const [r] = await appel(creds, [
+    ['FileNode/get', { accountId, ids, properties: ['name', 'parentId', 'blobId', 'type', 'size'] }, 'g']
+  ]);
+  return ((r[1].list as Noeud[] | undefined) ?? []).map((n) => ({ ...n, parentId: n.parentId ?? null }));
+}
+
+/** Tous les nœuds que ce compte peut lire dans `lms`. */
+export async function tousLesNoeuds(creds: StalwartCredentials, accountId: string): Promise<Noeud[]> {
+  const [r] = await appel(creds, [
+    ['FileNode/get', { accountId, ids: null, properties: ['name', 'parentId', 'blobId', 'type', 'size'] }, 'g']
+  ]);
+  return ((r[1].list as Noeud[] | undefined) ?? []).map((n) => ({ ...n, parentId: n.parentId ?? null }));
+}
+
+interface Creation {
+  name: string;
+  parentId: string | null;
+  blobId?: string;
+  type?: string;
+  shareWith?: Record<string, Droits>;
+}
+
+/** Crée des nœuds d'un seul appel ; rend leurs identifiants dans l'ordre. */
+export async function creer(creds: StalwartCredentials, accountId: string, noeuds: Creation[]): Promise<string[]> {
+  if (noeuds.length === 0) return [];
+  const create = Object.fromEntries(
+    noeuds.map((n, i) => {
+      const o: Record<string, unknown> = { name: n.name, parentId: n.parentId };
+      if (n.blobId) {
+        o.blobId = n.blobId;
+        // Un type trop long est refusé : le socle fait de même dans Files.
+        o.type = n.type && n.type.length <= 30 ? n.type : 'application/octet-stream';
+      }
+      if (n.shareWith) o.shareWith = n.shareWith;
+      return [`n${i}`, o];
+    })
+  );
+  const [r] = await appel(creds, [['FileNode/set', { accountId, create }, 's']]);
+  const cree = (r[1].created ?? {}) as Record<string, { id: string }>;
+  const refus = Object.values((r[1].notCreated ?? {}) as Record<string, { type?: string; description?: string }>)[0];
+  if (refus) throw new FichiersRefuses(refus.description ?? 'Création refusée.', refus.type ?? 'refus');
+  return noeuds.map((_, i) => cree[`n${i}`].id);
+}
+
+/** Met à jour des nœuds — partage, nom, parent. */
+export async function modifier(
+  creds: StalwartCredentials,
+  accountId: string,
+  update: Record<string, { shareWith?: Record<string, Droits> | null; name?: string; parentId?: string }>
+): Promise<void> {
+  if (Object.keys(update).length === 0) return;
+  const [r] = await appel(creds, [['FileNode/set', { accountId, update }, 's']]);
+  const refus = Object.values((r[1].notUpdated ?? {}) as Record<string, { type?: string; description?: string }>)[0];
+  if (refus) throw new FichiersRefuses(refus.description ?? 'Modification refusée.', refus.type ?? 'refus');
+}
+
+/** Supprime des nœuds, et ce qu'ils contiennent. */
+export async function supprimer(creds: StalwartCredentials, accountId: string, ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const [r] = await appel(creds, [
+    ['FileNode/set', { accountId, destroy: ids, onDestroyRemoveChildren: true }, 's']
+  ]);
+  const refus = Object.values((r[1].notDestroyed ?? {}) as Record<string, { type?: string; description?: string }>)[0];
+  if (refus) throw new FichiersRefuses(refus.description ?? 'Suppression refusée.', refus.type ?? 'refus');
+}
+
+/**
+ * **Le dossier enfant d'un nom donné**, créé s'il manque — les catégories et
+ * les matières sous le dossier d'un professeur.
+ */
+export async function dossierEnfant(
+  creds: StalwartCredentials,
+  accountId: string,
+  noeuds: Noeud[],
+  parentId: string,
+  nom: string
+): Promise<string> {
+  const present = noeuds.find((n) => n.parentId === parentId && n.name === nom && !n.blobId);
+  if (present) return present.id;
+  const [id] = await creer(creds, accountId, [{ name: nom, parentId }]);
+  noeuds.push({ id, name: nom, parentId });
+  return id;
+}
+
+/** Un nom libre parmi des frères : `DS 1`, puis `DS 1 (2)`… */
+export function nomLibre(noeuds: Noeud[], parentId: string, voulu: string): string {
+  const pris = new Set(noeuds.filter((n) => n.parentId === parentId).map((n) => n.name));
+  const base = voulu.replace(/[/\\]/g, '-').trim() || 'publication';
+  if (!pris.has(base)) return base;
+  for (let i = 2; ; i++) if (!pris.has(`${base} (${i})`)) return `${base} (${i})`;
+}

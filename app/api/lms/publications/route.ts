@@ -1,0 +1,202 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { and, desc, eq, ilike, inArray, or } from 'drizzle-orm';
+import { classes, lmsDroits, lmsPublications, lmsPublicationsClasses, lmsVisites } from '@/db/schema';
+import { exigerEcran } from '@/lib/sis/garde';
+import { tracer } from '@/lib/sis/trace';
+import { acteurDe, contexteDe, peutEcrire, peutLire, relationsDe } from '@/lib/lms/acces';
+import { lireChamps, lireDroits, lirePieces } from '@/lib/lms/entree';
+import { coursDans } from '@/lib/lms/cours';
+import { creerPublication, piecesDe } from '@/lib/lms/publications';
+import { clePourLesEcheances, echec } from '@/lib/lms/reponses';
+
+/**
+ * GET /api/lms/publications — le fil d'un cours (`classeId`, `matiereId`),
+ * d'un espace commun (`espace`) ou de ce qu'on m'a partagé (`partages`),
+ * filtrable par `categorie` et par `q`.
+ *
+ * Un élève qui ouvre un cours y laisse sa visite : c'est ce qui fait le
+ * repère « nouveau » — pour lui seul (plan 0.20, § 7).
+ */
+export async function GET(request: NextRequest) {
+  const verdict = await exigerEcran(request, 'lms', 'consulter');
+  if (!verdict.ok) return verdict.reponse;
+
+  try {
+    const acteur = await acteurDe(request, verdict.garde);
+    if (!acteur) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
+    const { base } = acteur;
+    const p = request.nextUrl.searchParams;
+    const classeId = p.get('classeId');
+    const matiereId = p.get('matiereId');
+    const espace = p.get('espace');
+    const categorie = p.get('categorie');
+    const q = p.get('q')?.trim().slice(0, 100);
+
+    const filtres = [];
+    let coursVu: { classeId: string; matiereId: string } | null = null;
+
+    if (classeId && matiereId) {
+      const cours = coursDans(acteur.cours, classeId, matiereId);
+      if (!cours) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+      coursVu = { classeId, matiereId };
+      const visees = base
+        .select({ id: lmsPublicationsClasses.publicationId })
+        .from(lmsPublicationsClasses)
+        .where(eq(lmsPublicationsClasses.classeId, classeId));
+      filtres.push(eq(lmsPublications.matiereId, matiereId), eq(lmsPublications.annee, cours.annee), inArray(lmsPublications.id, visees));
+    } else if (espace) {
+      if (!acteur.administrer && !acteur.espaces.some((e) => e.id === espace)) {
+        return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+      }
+      filtres.push(eq(lmsPublications.espace, espace));
+    } else if (p.get('partages')) {
+      const miens = base.select({ id: lmsDroits.publicationId }).from(lmsDroits).where(eq(lmsDroits.adresse, acteur.adresse));
+      filtres.push(inArray(lmsPublications.id, miens));
+    } else {
+      return NextResponse.json({ error: 'cours_manquant' }, { status: 400 });
+    }
+
+    if (categorie) filtres.push(eq(lmsPublications.categorieId, categorie));
+    if (q) {
+      const motif = `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+      filtres.push(or(ilike(lmsPublications.titre, motif), ilike(lmsPublications.description, motif)));
+    }
+
+    const lignes = await base
+      .select()
+      .from(lmsPublications)
+      .where(and(...filtres))
+      .orderBy(desc(lmsPublications.creeeLe))
+      .limit(300);
+
+    const relations = await relationsDe(base, lignes.map((l) => l.id));
+    const lisibles = lignes.filter((l) => peutLire(acteur, l, relations));
+    const pieces = await piecesDe(base, lisibles.map((l) => l.id));
+
+    // Le repère « nouveau » : la dernière visite de l'élève à ce cours, puis
+    // celle-ci. Qui enseigne ou voit tout n'en a pas — il ne sert qu'à l'élève.
+    let vueLe: Date | null = null;
+    const eleve = coursVu && !acteur.publier && !acteur.tout;
+    if (eleve && coursVu) {
+      const [visite] = await base
+        .select({ vueLe: lmsVisites.vueLe })
+        .from(lmsVisites)
+        .where(and(eq(lmsVisites.adresse, acteur.adresse), eq(lmsVisites.classeId, coursVu.classeId), eq(lmsVisites.matiereId, coursVu.matiereId)))
+        .limit(1);
+      vueLe = visite?.vueLe ?? null;
+      await base
+        .insert(lmsVisites)
+        .values({ adresse: acteur.adresse, classeId: coursVu.classeId, matiereId: coursVu.matiereId, vueLe: new Date() })
+        .onConflictDoUpdate({ target: [lmsVisites.adresse, lmsVisites.classeId, lmsVisites.matiereId], set: { vueLe: new Date() } });
+    }
+
+    return NextResponse.json({
+      publications: lisibles.map((l) => {
+        const ecrit = peutEcrire(acteur, l, relations);
+        const siennes = pieces.get(l.id) ?? [];
+        return {
+          id: l.id,
+          titre: l.titre,
+          categorieId: l.categorieId,
+          auteur: l.auteur,
+          publieeLe: l.publieeLe,
+          programmeePour: l.programmeePour,
+          retireeLe: l.retireeLe,
+          echec: ecrit ? l.echec : null,
+          pieces: siennes.filter((x) => ecrit || !x.enAttente).length,
+          nouveau: eleve && !!l.publieeLe && (!vueLe || l.publieeLe > vueLe),
+          modifiable: ecrit
+        };
+      })
+    });
+  } catch (error) {
+    return echec(error);
+  }
+}
+
+/**
+ * POST /api/lms/publications — publier. Les pièces sont déjà téléversées dans
+ * le compte de l'auteur (`blobId`) ; la route les range dans `lms`.
+ */
+export async function POST(request: NextRequest) {
+  const verdict = await exigerEcran(request, 'lms', 'publier', 'ecriture');
+  if (!verdict.ok) return verdict.reponse;
+
+  try {
+    const acteur = await acteurDe(request, verdict.garde);
+    if (!acteur) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
+    const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+
+    const champs = lireChamps(corps, acteur.maintenant);
+    if (!champs.ok) return NextResponse.json({ error: champs.erreur, champs: [champs.champ] }, { status: 400 });
+    const pieces = lirePieces(corps.pieces, acteur.maintenant);
+    if (!pieces.ok) return NextResponse.json({ error: pieces.erreur, champs: [pieces.champ] }, { status: 400 });
+    const droits = lireDroits(corps.droits, acteur.domaine);
+    if (!droits.ok) return NextResponse.json({ error: droits.erreur, champs: [droits.champ] }, { status: 400 });
+
+    const espace = typeof corps.espace === 'string' && corps.espace ? corps.espace : null;
+    const classeIds = Array.isArray(corps.classeIds) ? [...new Set(corps.classeIds.filter((c): c is string => typeof c === 'string'))] : [];
+    let matiereId = typeof corps.matiereId === 'string' ? corps.matiereId : '';
+
+    // **La portée de l'auteur, pas celle qu'il déclare.** Ses cours de l'année,
+    // d'une même matière ; ou un espace dont il est, vers les classes de son niveau.
+    const deLAnnee = acteur.enseignes.filter((c) => c.annee === acteur.anneeCourante);
+    if (espace) {
+      const lEspace = acteur.espaces.find((e) => e.id === espace);
+      if (!lEspace) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+      const matiere = deLAnnee.find((c) => c.matiere === lEspace.matiere);
+      matiereId = matiere?.matiereId ?? matiereId;
+      if (classeIds.length) {
+        const duNiveau = await acteur.base
+          .select({ id: classes.id })
+          .from(classes)
+          .where(and(eq(classes.annee, acteur.anneeCourante), eq(classes.niveau, lEspace.niveau ?? '')));
+        const permis = new Set(duNiveau.map((c) => c.id));
+        if (!lEspace.niveau || classeIds.some((c) => !permis.has(c))) {
+          return NextResponse.json({ error: 'classe_hors_portee', champs: ['classeIds'] }, { status: 400 });
+        }
+      }
+      if (!matiereId) {
+        // L'espace de tous les professeurs n'a pas de matière : on prend la
+        // première de l'auteur, et il ne vise aucune classe.
+        matiereId = deLAnnee[0]?.matiereId ?? '';
+        if (classeIds.length) return NextResponse.json({ error: 'classe_hors_portee', champs: ['classeIds'] }, { status: 400 });
+      }
+    } else {
+      if (classeIds.length === 0) return NextResponse.json({ error: 'classe_manquante', champs: ['classeIds'] }, { status: 400 });
+      if (classeIds.some((c) => !deLAnnee.some((x) => x.classeId === c && x.matiereId === matiereId))) {
+        return NextResponse.json({ error: 'classe_hors_portee', champs: ['classeIds'] }, { status: 400 });
+      }
+    }
+    if (!matiereId) return NextResponse.json({ error: 'matiere_manquante' }, { status: 400 });
+
+    const ctx = contexteDe(acteur);
+    const entree = {
+      ...champs.valeur,
+      annee: acteur.anneeCourante,
+      matiereId,
+      classeIds,
+      espace,
+      droits: droits.valeur,
+      pieces: pieces.valeur
+    };
+
+    // La clé d'abord : si elle manque, rien ne se publie à moitié.
+    await clePourLesEcheances(acteur, [entree.programmeePour, ...entree.pieces.map((x) => x.programmeePour)]);
+
+    const { id, inconnues } = await creerPublication(ctx, acteur.adresse, entree, acteur.maintenant);
+
+    await tracer({
+      sujet: acteur.adresse,
+      role: verdict.garde.session.roles[0] ?? 'inconnu',
+      genre: 'ecriture',
+      objet: 'lms_publication',
+      objetId: id,
+      detail: `${entree.programmeePour ? `programmée ${entree.programmeePour}` : 'publiée'} · ${entree.pieces.length} pièce(s)`
+    });
+
+    return NextResponse.json({ id, inconnues }, { status: 201 });
+  } catch (error) {
+    return echec(error);
+  }
+}

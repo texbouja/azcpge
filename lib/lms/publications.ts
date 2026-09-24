@@ -1,0 +1,550 @@
+import { and, asc, eq, inArray } from 'drizzle-orm';
+import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import type * as schema from '@/db/schema';
+import {
+  classes,
+  inscriptions,
+  lmsCategories,
+  lmsDossiers,
+  lmsDroits,
+  lmsPieces,
+  lmsPublications,
+  lmsPublicationsClasses,
+  matieres,
+  personnes
+} from '@/db/schema';
+import type { StalwartCredentials } from '@/lib/stalwart/credentials';
+import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
+import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
+import { expedierCourrier } from '@/lib/sis/courrier';
+import { GROUPE_DIRECTION, groupeDePromotion } from '@/lib/lms/groupes';
+import {
+  type Droits,
+  ECRITURE,
+  LECTURE,
+  creer,
+  dossierEnfant,
+  modifier,
+  nomLibre,
+  supprimer,
+  tousLesNoeuds
+} from '@/lib/lms/fichiers';
+import { logger } from '@/lib/logger';
+
+type Base = PostgresJsDatabase<typeof schema>;
+
+/**
+ * **La publication, du geste au partage** (plan 0.20, §§ 3, 8, 9).
+ *
+ * Une publication est un dossier dans le compte `lms`, sous le dossier de son
+ * auteur ou d'un espace commun :
+ *
+ *     <racine>/<Matière>/<Catégorie>/<Titre>/pièces…     (dossier du professeur)
+ *     <racine>/<Catégorie>/<Titre>/pièces…               (espace commun)
+ *
+ * **Visible, c'est partagé.** Tant que le dossier n'est pas partagé en lecture
+ * aux promotions visées, aucun élève ne le lit, ni dans le LMS ni dans Files ;
+ * la direction l'obtient au même instant qu'eux. Une pièce qui a son heure à
+ * elle attend dans `À venir`, hors du dossier partagé, et le rejoint à son
+ * heure.
+ *
+ * Tout se fait au nom de `ctx.creds` : l'auteur qui publie, l'administration
+ * qui retire, ou la clé que l'auteur a déléguée au minuteur.
+ */
+export interface Contexte {
+  base: Base;
+  creds: StalwartCredentials;
+  /** L'identifiant du compte `lms`. */
+  lmsId: string;
+  domaine: string;
+  /** L'adresse publique du socle, pour le lien des avis. */
+  origine: string;
+}
+
+export const DOSSIER_A_VENIR = 'À venir';
+
+export class PublicationRefusee extends Error {
+  constructor(message: string, readonly code: string) {
+    super(message);
+    this.name = 'PublicationRefusee';
+  }
+}
+
+export interface PieceEntree {
+  blobId: string;
+  nom: string;
+  type: string;
+  /** Heure murale, `YYYY-MM-DDTHH:MM` — vide : avec la publication. */
+  programmeePour: string | null;
+}
+
+export interface DroitEntree {
+  adresse: string;
+  acces: 'lecture' | 'ecriture';
+}
+
+export interface EntreePublication {
+  annee: string;
+  matiereId: string;
+  classeIds: string[];
+  espace: string | null;
+  categorieId: string;
+  titre: string;
+  description: string | null;
+  programmeePour: string | null;
+  prevenir: boolean;
+  droits: DroitEntree[];
+  pieces: PieceEntree[];
+}
+
+// ---------------------------------------------------------------- dossiers
+
+/** L'identifiant d'un dossier racine, ou du compte `lms` (`compte`). */
+export async function dossierRacine(base: Base, cle: string): Promise<string | null> {
+  const [ligne] = await base.select({ noeud: lmsDossiers.noeud }).from(lmsDossiers).where(eq(lmsDossiers.cle, cle)).limit(1);
+  return ligne?.noeud ?? null;
+}
+
+export const cleDuProfesseur = (adresse: string) => `professeur:${adresse.toLowerCase()}`;
+export const cleDeLEspace = (espace: string) => `espace:${espace}`;
+
+// ---------------------------------------------------------------- principaux
+
+async function compteDeLActeur(creds: StalwartCredentials): Promise<string> {
+  const session = await fetchJmapSession(creds.serverUrl, creds.authHeader, { trusted: creds.trusted });
+  const id =
+    session?.primaryAccounts?.['urn:ietf:params:jmap:principals'] ??
+    session?.primaryAccounts?.['urn:stalwart:jmap'] ??
+    Object.keys(session?.accounts ?? {})[0];
+  if (!id) throw new PublicationRefusee('Le document de session ne dit pas le compte courant.', 'session');
+  return id;
+}
+
+/**
+ * Les identifiants Stalwart de quelques adresses — groupes ou personnes. Un
+ * professeur les trouve par `Principal/query` sur l'adresse (mesuré le
+ * 24 sept.) ; l'annuaire, lui, ne lui est pas ouvert.
+ */
+export async function principaux(creds: StalwartCredentials, adresses: string[]): Promise<Map<string, string>> {
+  const uniques = [...new Set(adresses.map((a) => a.toLowerCase()))];
+  if (uniques.length === 0) return new Map();
+  const accountId = await compteDeLActeur(creds);
+  const reponses = (await serverStalwartJmap(
+    creds,
+    uniques.map((email, i) => ['Principal/query', { accountId, filter: { email } }, `p${i}`]),
+    ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:principals']
+  )) as unknown as Array<[string, { ids?: string[] }, string]>;
+  const trouves = new Map<string, string>();
+  for (const [, r, tag] of reponses) {
+    const id = r?.ids?.[0];
+    if (id) trouves.set(uniques[Number(tag.slice(1))], id);
+  }
+  return trouves;
+}
+
+// ---------------------------------------------------------------- partage
+
+async function promotionsDesClasses(base: Base, classeIds: string[]): Promise<string[]> {
+  if (classeIds.length === 0) return [];
+  const lignes = await base
+    .select({ annee: classes.annee, adresseGroupe: classes.adresseGroupe })
+    .from(classes)
+    .where(inArray(classes.id, classeIds));
+  return lignes.filter((c) => c.adresseGroupe).map((c) => groupeDePromotion(c.adresseGroupe as string, c.annee));
+}
+
+/**
+ * **Pose le partage du dossier d'une publication.** L'écriture des collègues
+ * désignés est posée dès la création ; la lecture — promotions, direction,
+ * personnes ajoutées — seulement quand la publication est visible.
+ *
+ * Rend les adresses que l'annuaire n'a pas su nommer.
+ */
+export async function appliquerLePartage(ctx: Contexte, publicationId: string, visible: boolean): Promise<string[]> {
+  const [pub] = await ctx.base.select().from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);
+  if (!pub?.dossier) throw new PublicationRefusee('Publication sans dossier.', 'sans_dossier');
+
+  const [lesClasses, lesDroits] = await Promise.all([
+    ctx.base.select({ classeId: lmsPublicationsClasses.classeId }).from(lmsPublicationsClasses).where(eq(lmsPublicationsClasses.publicationId, publicationId)),
+    ctx.base.select().from(lmsDroits).where(eq(lmsDroits.publicationId, publicationId))
+  ]);
+
+  const voulus = new Map<string, Droits>();
+  for (const d of lesDroits.filter((d) => d.acces === 'ecriture')) voulus.set(d.adresse.toLowerCase(), ECRITURE);
+
+  if (visible) {
+    const groupes = await promotionsDesClasses(ctx.base, lesClasses.map((c) => c.classeId));
+    for (const g of [...groupes, GROUPE_DIRECTION]) voulus.set(`${g}@${ctx.domaine}`, LECTURE);
+    for (const d of lesDroits.filter((d) => d.acces === 'lecture')) {
+      if (!voulus.has(d.adresse.toLowerCase())) voulus.set(d.adresse.toLowerCase(), LECTURE);
+    }
+  }
+
+  const ids = await principaux(ctx.creds, [...voulus.keys()]);
+  const shareWith: Record<string, Droits> = {};
+  const inconnues: string[] = [];
+  for (const [adresse, droits] of voulus) {
+    const id = ids.get(adresse);
+    if (id) shareWith[id] = droits;
+    else inconnues.push(adresse);
+  }
+
+  await modifier(ctx.creds, ctx.lmsId, { [pub.dossier]: { shareWith: Object.keys(shareWith).length ? shareWith : null } });
+  return inconnues;
+}
+
+// ---------------------------------------------------------------- avis
+
+/** Les adresses des élèves inscrits dans des classes. */
+async function elevesDesClasses(base: Base, classeIds: string[]): Promise<Map<string, string[]>> {
+  const parClasse = new Map<string, string[]>();
+  if (classeIds.length === 0) return parClasse;
+  const lignes = await base
+    .select({ classeId: inscriptions.classeId, email: personnes.email })
+    .from(inscriptions)
+    .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
+    .innerJoin(classes, and(eq(classes.id, inscriptions.classeId), eq(classes.annee, inscriptions.annee)))
+    .where(inArray(inscriptions.classeId, classeIds));
+  for (const l of lignes) parClasse.set(l.classeId, [...(parClasse.get(l.classeId) ?? []), l.email]);
+  return parClasse;
+}
+
+/**
+ * **Un courrier par classe visée**, aux élèves en copie cachée, avec le lien
+ * de leur cours. C'est le porteur de notification du socle (0.04.2) : un
+ * message qui arrive fait sonner un téléphone.
+ */
+export async function envoyerAvis(
+  ctx: Contexte,
+  auteur: string,
+  publicationId: string,
+  sujet: string,
+  corps: (lien: string) => string
+): Promise<number> {
+  const [pub] = await ctx.base.select().from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);
+  if (!pub) return 0;
+  const lesClasses = await ctx.base
+    .select({ classeId: lmsPublicationsClasses.classeId })
+    .from(lmsPublicationsClasses)
+    .where(eq(lmsPublicationsClasses.publicationId, publicationId));
+  const eleves = await elevesDesClasses(ctx.base, lesClasses.map((c) => c.classeId));
+  let envoyes = 0;
+  for (const [classeId, adresses] of eleves) {
+    if (adresses.length === 0) continue;
+    const lien = `${ctx.origine}/lms/cours/${classeId}/${pub.matiereId}`;
+    await expedierCourrier(ctx.creds, { destinataire: auteur, copiesCachees: adresses, sujet, corps: corps(lien) });
+    envoyes += adresses.length;
+  }
+  return envoyes;
+}
+
+async function avisDePublication(ctx: Contexte, publicationId: string): Promise<void> {
+  const [ligne] = await ctx.base
+    .select({ pub: lmsPublications, categorie: lmsCategories.nom, matiere: matieres.nom })
+    .from(lmsPublications)
+    .innerJoin(lmsCategories, eq(lmsCategories.id, lmsPublications.categorieId))
+    .innerJoin(matieres, eq(matieres.id, lmsPublications.matiereId))
+    .where(eq(lmsPublications.id, publicationId))
+    .limit(1);
+  if (!ligne) return;
+  const { pub } = ligne;
+  await envoyerAvis(ctx, pub.auteur, publicationId, `${ligne.matiere} — ${pub.titre}`, (lien) =>
+    [`${ligne.categorie} · ${ligne.matiere}`, pub.titre, pub.description ?? '', lien].filter(Boolean).join('\n\n')
+  );
+}
+
+// ---------------------------------------------------------------- visibilité
+
+/**
+ * **Rend une publication visible** : le partage de lecture, la date, l'avis.
+ * Les pièces qui ont leur heure à elles restent dans `À venir`.
+ */
+export async function rendreVisible(ctx: Contexte, publicationId: string): Promise<string[]> {
+  const inconnues = await appliquerLePartage(ctx, publicationId, true);
+  await ctx.base
+    .update(lmsPublications)
+    .set({ publieeLe: new Date(), echec: null })
+    .where(eq(lmsPublications.id, publicationId));
+
+  const [pub] = await ctx.base.select({ prevenir: lmsPublications.prevenir }).from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);
+  if (pub?.prevenir) {
+    await avisDePublication(ctx, publicationId).catch((error) =>
+      logger.warn('LMS : l’avis de publication n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' })
+    );
+  }
+  return inconnues;
+}
+
+/** Une pièce en attente rejoint le dossier de sa publication. */
+export async function revelerPiece(ctx: Contexte, pieceId: string): Promise<void> {
+  const [ligne] = await ctx.base
+    .select({ piece: lmsPieces, dossier: lmsPublications.dossier })
+    .from(lmsPieces)
+    .innerJoin(lmsPublications, eq(lmsPublications.id, lmsPieces.publicationId))
+    .where(eq(lmsPieces.id, pieceId))
+    .limit(1);
+  if (!ligne?.dossier) return;
+  await modifier(ctx.creds, ctx.lmsId, { [ligne.piece.noeud]: { parentId: ligne.dossier } });
+  await ctx.base.update(lmsPieces).set({ publieeLe: new Date() }).where(eq(lmsPieces.id, pieceId));
+}
+
+// ---------------------------------------------------------------- création
+
+/** Une pièce attend si elle a son heure, et qu'elle tombe après celle de la publication. */
+export function pieceEnAttente(piece: { programmeePour: string | null }, heurePublication: string): boolean {
+  return !!piece.programmeePour && piece.programmeePour.slice(0, 16) > heurePublication.slice(0, 16);
+}
+
+async function attenteDe(ctx: Contexte, noeuds: Awaited<ReturnType<typeof tousLesNoeuds>>, racine: string, publicationId: string) {
+  const aVenir = await dossierEnfant(ctx.creds, ctx.lmsId, noeuds, racine, DOSSIER_A_VENIR);
+  return dossierEnfant(ctx.creds, ctx.lmsId, noeuds, aVenir, publicationId);
+}
+
+/**
+ * Pose des pièces : celles qui attendent dans `À venir`, les autres dans le
+ * dossier de la publication. Rend les lignes à écrire en base.
+ */
+async function poserLesPieces(
+  ctx: Contexte,
+  racine: string,
+  dossier: string,
+  publicationId: string,
+  pieces: PieceEntree[],
+  heurePublication: string,
+  rangDepart: number
+) {
+  const noeuds = await tousLesNoeuds(ctx.creds, ctx.lmsId);
+  const lignes: Array<typeof lmsPieces.$inferInsert> = [];
+  const enAttente = pieces.some((p) => pieceEnAttente(p, heurePublication));
+  const attente = enAttente ? await attenteDe(ctx, noeuds, racine, publicationId) : null;
+
+  const creations = pieces.map((p) => {
+    const parent = pieceEnAttente(p, heurePublication) ? (attente as string) : dossier;
+    const nom = nomLibre(noeuds, parent, p.nom);
+    noeuds.push({ id: `tmp-${nom}`, name: nom, parentId: parent });
+    return { name: nom, parentId: parent, blobId: p.blobId, type: p.type };
+  });
+
+  const ids = await creer(ctx.creds, ctx.lmsId, creations);
+  pieces.forEach((p, i) => {
+    const attend = pieceEnAttente(p, heurePublication);
+    lignes.push({
+      id: crypto.randomUUID(),
+      publicationId,
+      noeud: ids[i],
+      rang: rangDepart + i,
+      programmeePour: attend ? (p.programmeePour as string) : null,
+      publieeLe: null
+    });
+  });
+  return lignes;
+}
+
+/**
+ * **Crée une publication.** Le dossier et les pièces d'abord — c'est Stalwart
+ * qui dit si l'auteur a le droit d'écrire là —, la base ensuite.
+ *
+ * `maintenant` est l'heure murale du centre : une publication sans heure est
+ * visible aussitôt.
+ */
+export async function creerPublication(
+  ctx: Contexte,
+  auteur: string,
+  entree: EntreePublication,
+  maintenant: string
+): Promise<{ id: string; inconnues: string[] }> {
+  const cleRacine = entree.espace ? cleDeLEspace(entree.espace) : cleDuProfesseur(auteur);
+  const racine = await dossierRacine(ctx.base, cleRacine);
+  if (!racine) throw new PublicationRefusee('Le dossier n’est pas encore préparé.', 'dossier_absent');
+
+  const [[categorie], [matiere]] = await Promise.all([
+    ctx.base.select({ nom: lmsCategories.nom }).from(lmsCategories).where(eq(lmsCategories.id, entree.categorieId)).limit(1),
+    ctx.base.select({ nomCourt: matieres.nomCourt }).from(matieres).where(eq(matieres.id, entree.matiereId)).limit(1)
+  ]);
+  if (!categorie) throw new PublicationRefusee('Catégorie inconnue.', 'categorie_inconnue');
+  if (!matiere) throw new PublicationRefusee('Matière inconnue.', 'matiere_inconnue');
+
+  const noeuds = await tousLesNoeuds(ctx.creds, ctx.lmsId);
+  const parentMatiere = entree.espace ? racine : await dossierEnfant(ctx.creds, ctx.lmsId, noeuds, racine, matiere.nomCourt);
+  const parent = await dossierEnfant(ctx.creds, ctx.lmsId, noeuds, parentMatiere, categorie.nom);
+  const [dossier] = await creer(ctx.creds, ctx.lmsId, [{ name: nomLibre(noeuds, parent, entree.titre), parentId: parent }]);
+
+  const id = crypto.randomUUID();
+  const heurePublication = entree.programmeePour ?? maintenant;
+
+  try {
+    const pieces = await poserLesPieces(ctx, racine, dossier, id, entree.pieces, heurePublication, 0);
+
+    await ctx.base.transaction(async (tx) => {
+      await tx.insert(lmsPublications).values({
+        id,
+        auteur: auteur.toLowerCase(),
+        annee: entree.annee,
+        matiereId: entree.matiereId,
+        categorieId: entree.categorieId,
+        titre: entree.titre,
+        description: entree.description,
+        espace: entree.espace,
+        dossier,
+        programmeePour: entree.programmeePour,
+        prevenir: entree.prevenir
+      });
+      if (entree.classeIds.length) {
+        await tx.insert(lmsPublicationsClasses).values(entree.classeIds.map((classeId) => ({ publicationId: id, classeId })));
+      }
+      if (pieces.length) await tx.insert(lmsPieces).values(pieces);
+      if (entree.droits.length) {
+        await tx.insert(lmsDroits).values(
+          entree.droits.map((d) => ({ publicationId: id, adresse: d.adresse.toLowerCase(), acces: d.acces }))
+        );
+      }
+    });
+  } catch (error) {
+    // Rien en base : le dossier ne doit pas rester orphelin.
+    await supprimer(ctx.creds, ctx.lmsId, [dossier]).catch(() => undefined);
+    throw error;
+  }
+
+  const inconnues = entree.programmeePour ? await appliquerLePartage(ctx, id, false) : await rendreVisible(ctx, id);
+  return { id, inconnues };
+}
+
+/** Ajoute des pièces à une publication existante. */
+export async function ajouterPieces(
+  ctx: Contexte,
+  publicationId: string,
+  pieces: PieceEntree[],
+  maintenant: string
+): Promise<void> {
+  const [pub] = await ctx.base.select().from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);
+  if (!pub?.dossier) throw new PublicationRefusee('Publication introuvable.', 'introuvable');
+  const racine = await dossierRacine(ctx.base, pub.espace ? cleDeLEspace(pub.espace) : cleDuProfesseur(pub.auteur));
+  if (!racine) throw new PublicationRefusee('Le dossier n’est pas encore préparé.', 'dossier_absent');
+
+  const existantes = await ctx.base.select({ rang: lmsPieces.rang }).from(lmsPieces).where(eq(lmsPieces.publicationId, publicationId));
+  const rang = existantes.reduce((m, p) => Math.max(m, p.rang + 1), 0);
+  const heure = pub.publieeLe ? maintenant : (pub.programmeePour ?? maintenant);
+  const lignes = await poserLesPieces(ctx, racine, pub.dossier, publicationId, pieces, heure, rang);
+  if (lignes.length) await ctx.base.insert(lmsPieces).values(lignes);
+  await ctx.base.update(lmsPublications).set({ modifieeLe: new Date() }).where(eq(lmsPublications.id, publicationId));
+}
+
+/** Retire une pièce : le fichier et sa ligne. */
+export async function retirerPiece(ctx: Contexte, pieceId: string): Promise<void> {
+  const [piece] = await ctx.base.select().from(lmsPieces).where(eq(lmsPieces.id, pieceId)).limit(1);
+  if (!piece) return;
+  await supprimer(ctx.creds, ctx.lmsId, [piece.noeud]).catch((error) => {
+    // Un fichier déjà effacé dans Files ne doit pas bloquer la ligne.
+    logger.warn('LMS : pièce déjà absente', { error: error instanceof Error ? error.message : 'inconnu' });
+  });
+  await ctx.base.delete(lmsPieces).where(eq(lmsPieces.id, pieceId));
+  await ctx.base.update(lmsPublications).set({ modifieeLe: new Date() }).where(eq(lmsPublications.id, piece.publicationId));
+}
+
+/**
+ * **Retire une publication** : plus personne ne la lit, élèves ni direction.
+ * Le dossier reste dans celui de l'auteur — c'est son document.
+ */
+export async function retirerPublication(ctx: Contexte, publicationId: string): Promise<void> {
+  const [pub] = await ctx.base.select().from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);
+  if (!pub) return;
+  if (pub.dossier) await modifier(ctx.creds, ctx.lmsId, { [pub.dossier]: { shareWith: null } });
+  await ctx.base.update(lmsPublications).set({ retireeLe: new Date() }).where(eq(lmsPublications.id, publicationId));
+}
+
+export interface Modification {
+  titre?: string;
+  description?: string | null;
+  categorieId?: string;
+  programmeePour?: string | null;
+  prevenir?: boolean;
+  classeIds?: string[];
+  droits?: DroitEntree[];
+}
+
+/** Modifie une publication ; le partage suit ce qui a changé. */
+export async function modifierPublication(ctx: Contexte, publicationId: string, m: Modification): Promise<string[]> {
+  const [pub] = await ctx.base.select().from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);
+  if (!pub?.dossier) throw new PublicationRefusee('Publication introuvable.', 'introuvable');
+
+  if (m.titre && m.titre !== pub.titre) {
+    const noeuds = await tousLesNoeuds(ctx.creds, ctx.lmsId);
+    const moi = noeuds.find((n) => n.id === pub.dossier);
+    if (moi?.parentId) await modifier(ctx.creds, ctx.lmsId, { [pub.dossier]: { name: nomLibre(noeuds, moi.parentId, m.titre) } });
+  }
+
+  if (m.categorieId && m.categorieId !== pub.categorieId) {
+    const [categorie] = await ctx.base.select({ nom: lmsCategories.nom }).from(lmsCategories).where(eq(lmsCategories.id, m.categorieId)).limit(1);
+    if (!categorie) throw new PublicationRefusee('Catégorie inconnue.', 'categorie_inconnue');
+    const noeuds = await tousLesNoeuds(ctx.creds, ctx.lmsId);
+    const categorieActuelle = noeuds.find((n) => n.id === pub.dossier)?.parentId;
+    const parentMatiere = noeuds.find((n) => n.id === categorieActuelle)?.parentId;
+    if (parentMatiere) {
+      const cible = await dossierEnfant(ctx.creds, ctx.lmsId, noeuds, parentMatiere, categorie.nom);
+      await modifier(ctx.creds, ctx.lmsId, { [pub.dossier]: { parentId: cible } });
+    }
+  }
+
+  await ctx.base.transaction(async (tx) => {
+    await tx
+      .update(lmsPublications)
+      .set({
+        ...(m.titre !== undefined ? { titre: m.titre } : {}),
+        ...(m.description !== undefined ? { description: m.description } : {}),
+        ...(m.categorieId !== undefined ? { categorieId: m.categorieId } : {}),
+        ...(m.prevenir !== undefined ? { prevenir: m.prevenir } : {}),
+        ...(m.programmeePour !== undefined && !pub.publieeLe ? { programmeePour: m.programmeePour, echec: null } : {}),
+        modifieeLe: new Date()
+      })
+      .where(eq(lmsPublications.id, publicationId));
+    if (m.classeIds) {
+      await tx.delete(lmsPublicationsClasses).where(eq(lmsPublicationsClasses.publicationId, publicationId));
+      if (m.classeIds.length) {
+        await tx.insert(lmsPublicationsClasses).values(m.classeIds.map((classeId) => ({ publicationId, classeId })));
+      }
+    }
+    if (m.droits) {
+      await tx.delete(lmsDroits).where(eq(lmsDroits.publicationId, publicationId));
+      if (m.droits.length) {
+        await tx.insert(lmsDroits).values(m.droits.map((d) => ({ publicationId, adresse: d.adresse.toLowerCase(), acces: d.acces })));
+      }
+    }
+  });
+
+  const visible = !!pub.publieeLe && !pub.retireeLe;
+  // Programmée sans heure désormais : elle part maintenant.
+  if (!pub.publieeLe && m.programmeePour === null) return rendreVisible(ctx, publicationId);
+  if (m.classeIds || m.droits) return appliquerLePartage(ctx, publicationId, visible);
+  return [];
+}
+
+// ---------------------------------------------------------------- lecture
+
+export interface PieceLue {
+  id: string;
+  noeud: string;
+  rang: number;
+  programmeePour: string | null;
+  enAttente: boolean;
+}
+
+export async function piecesDe(base: Base, publicationIds: string[]): Promise<Map<string, PieceLue[]>> {
+  const parPublication = new Map<string, PieceLue[]>();
+  if (publicationIds.length === 0) return parPublication;
+  const lignes = await base
+    .select()
+    .from(lmsPieces)
+    .where(inArray(lmsPieces.publicationId, publicationIds))
+    .orderBy(asc(lmsPieces.rang));
+  for (const p of lignes) {
+    parPublication.set(p.publicationId, [
+      ...(parPublication.get(p.publicationId) ?? []),
+      { id: p.id, noeud: p.noeud, rang: p.rang, programmeePour: p.programmeePour, enAttente: !!p.programmeePour && !p.publieeLe }
+    ]);
+  }
+  return parPublication;
+}
+
+/** Les publications visibles et non retirées : ce qu'un élève peut lire. */
+export const estVisible = (p: { publieeLe: Date | null; retireeLe: Date | null }) => !!p.publieeLe && !p.retireeLe;
+

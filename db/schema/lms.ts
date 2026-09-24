@@ -6,7 +6,7 @@
  * Migration : `db/migrations/0047-le-socle-lms.sql`.
  */
 import { sql } from 'drizzle-orm';
-import { index, integer, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
 import { heureMurale, instant } from './colonnes';
 import { classes, matieres } from './personnes';
 
@@ -37,8 +37,12 @@ export const lmsPublications = pgTable(
     /** Le FileNode du dossier de la publication, dans le compte `lms`. */
     dossier: text('dossier'),
     programmeePour: heureMurale('programmee_pour'),
+    /** Un courrier part aux élèves visés quand elle devient visible. */
+    prevenir: boolean('prevenir').notNull().default(false),
     /** Vide tant que la publication n'est pas visible. */
     publieeLe: instant('publiee_le'),
+    /** Ce qui a empêché le minuteur de la publier. */
+    echec: text('echec'),
     creeeLe: instant('creee_le')
       .notNull()
       .default(sql`now()`),
@@ -108,3 +112,20 @@ export const lmsVisites = pgTable(
   },
   (table) => [primaryKey({ columns: [table.adresse, table.classeId, table.matiereId] })]
 );
+
+/** Les dossiers racines du compte `lms` : `professeur:<adresse>`, `espace:<groupe>`. */
+export const lmsDossiers = pgTable('lms_dossiers', {
+  cle: text('cle').primaryKey(),
+  noeud: text('noeud').notNull(),
+  poseLe: instant('pose_le')
+    .notNull()
+    .default(sql`now()`)
+});
+
+/** La clé déléguée par un auteur au minuteur, chiffrée — une par auteur. */
+export const lmsCles = pgTable('lms_cles', {
+  auteur: text('auteur').primaryKey(),
+  cleId: text('cle_id').notNull(),
+  chiffre: text('chiffre').notNull(),
+  expireLe: instant('expire_le').notNull()
+});

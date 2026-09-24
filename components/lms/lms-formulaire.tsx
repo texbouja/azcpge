@@ -1,0 +1,267 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Loader2, Paperclip, Plus, X } from "lucide-react";
+import { apiFetch } from "@/lib/browser-navigation";
+import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
+import { useAuthStore } from "@/stores/auth-store";
+import { cn } from "@/lib/utils";
+import type { Detail, Portee } from "@/components/lms/types";
+
+/**
+ * **Publier, ou corriger une publication.** Les fichiers partent d'abord dans
+ * le compte de l'auteur — le téléversement ordinaire du socle —, puis la
+ * route les range dans le compte `lms`, au nom de l'auteur.
+ */
+export interface LmsFormulaireProps {
+  portee: Portee;
+  matiereId: string | null;
+  categories: Array<{ id: string; nom: string }>;
+  /** Les classes qu'on peut viser ; vide pour l'espace de tous les professeurs. */
+  cibles: Array<{ id: string; nom: string }>;
+  ciblesParDefaut: string[];
+  /** En correction : la publication telle qu'elle est. */
+  detail?: Detail;
+  onFerme: () => void;
+  onFait: (id: string) => void;
+}
+
+interface Fichier {
+  fichier: File;
+  heure: string;
+}
+
+export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesParDefaut, detail, onFerme, onFait }: LmsFormulaireProps) {
+  const t = useTranslations("lms");
+  const client = useAuthStore((s) => s.client);
+  const pub = detail?.publication;
+  const [categorieId, setCategorieId] = useState(pub?.categorieId ?? categories[0]?.id ?? "");
+  const [titre, setTitre] = useState(pub?.titre ?? "");
+  const [description, setDescription] = useState(pub?.description ?? "");
+  const [classeIds, setClasseIds] = useState<string[]>(pub?.classeIds ?? ciblesParDefaut);
+  const [fichiers, setFichiers] = useState<Fichier[]>([]);
+  const [programmer, setProgrammer] = useState(!!pub?.programmeePour && !pub.publieeLe);
+  const [heure, setHeure] = useState(pub?.programmeePour?.slice(0, 16) ?? "");
+  const [prevenir, setPrevenir] = useState(pub?.prevenir ?? false);
+  const [droits, setDroits] = useState(pub?.droits ?? []);
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [fautifs, setFautifs] = useState<string[]>([]);
+  const entree = useRef<HTMLInputElement>(null);
+
+  // L'heure appartient à l'auteur, et une publication déjà partie n'en a plus.
+  const heureModifiable = !pub || (pub.auteurEstMoi && !pub.publieeLe);
+
+  const champ = (nom: string) =>
+    cn("w-full rounded-md border bg-background px-3 py-2 text-sm", fautifs.includes(nom) ? "border-red-500" : "border-border");
+
+  const envoyer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!client) return;
+    setEnCours(true);
+    setErreur(null);
+    setFautifs([]);
+    try {
+      const pieces = [];
+      for (const f of fichiers) {
+        const { blobId, type } = await client.uploadBlob(f.fichier);
+        pieces.push({ blobId, nom: f.fichier.name, type: type || f.fichier.type || "application/octet-stream", programmeePour: f.heure || null });
+      }
+
+      const champs = {
+        categorieId,
+        titre,
+        description,
+        prevenir,
+        ...(heureModifiable ? { programmeePour: programmer && heure ? heure : null } : {}),
+      };
+      const reponse = pub
+        ? await apiFetch(`/api/lms/publications/${pub.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+            body: JSON.stringify({ champs, classeIds: cibles.length ? classeIds : undefined, droits, ajouter: pieces }),
+          })
+        : await apiFetch("/api/lms/publications", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+            body: JSON.stringify({
+              ...champs,
+              matiereId,
+              espace: portee.genre === "espace" ? portee.id : null,
+              classeIds,
+              droits,
+              pieces,
+            }),
+          });
+
+      const corps = (await reponse.json().catch(() => ({}))) as { id?: string; error?: string; champs?: string[] };
+      if (!reponse.ok || !corps.id) {
+        setErreur(corps.error ?? "indisponible");
+        setFautifs(corps.champs ?? []);
+        return;
+      }
+      onFait(corps.id);
+    } catch {
+      setErreur("indisponible");
+    } finally {
+      setEnCours(false);
+    }
+  };
+
+  const cleErreur = erreur ? `erreur_${erreur}` : null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <form
+        onSubmit={envoyer}
+        className="w-full max-w-lg max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg"
+      >
+        <header className="border-b border-border px-4 py-3">
+          <h2 className="text-base font-semibold">{pub ? t("corriger") : t("publier")}</h2>
+        </header>
+
+        <div className="space-y-3 px-4 py-4">
+          <label className="block space-y-1">
+            <span className="text-xs text-muted-foreground">{t("champ_categorie")}</span>
+            <select value={categorieId} onChange={(e) => setCategorieId(e.target.value)} className={champ("categorieId")}>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>{c.nom}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block space-y-1">
+            <span className="text-xs text-muted-foreground">{t("champ_titre")}</span>
+            <input value={titre} onChange={(e) => setTitre(e.target.value)} maxLength={200} required className={champ("titre")} />
+          </label>
+
+          <label className="block space-y-1">
+            <span className="text-xs text-muted-foreground">{t("champ_description")}</span>
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={5000} className={champ("description")} />
+          </label>
+
+          {cibles.length > 0 && (
+            <fieldset className="space-y-1">
+              <legend className="text-xs text-muted-foreground">{t("champ_classes")}</legend>
+              <div className={cn("flex flex-wrap gap-3 rounded-md border px-3 py-2", fautifs.includes("classeIds") ? "border-red-500" : "border-border")}>
+                {cibles.map((c) => (
+                  <label key={c.id} className="inline-flex items-center gap-1.5 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={classeIds.includes(c.id)}
+                      onChange={(e) => setClasseIds((v) => (e.target.checked ? [...v, c.id] : v.filter((x) => x !== c.id)))}
+                    />
+                    {c.nom}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+
+          <div className="space-y-1">
+            <span className="text-xs text-muted-foreground">{pub ? t("champ_ajouter_pieces") : t("champ_pieces")}</span>
+            {fichiers.map((f, i) => (
+              <div key={`${f.fichier.name}-${i}`} className="flex flex-wrap items-center gap-2 rounded-md border border-border px-2 py-1.5">
+                <Paperclip className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                <span className="text-sm truncate flex-1 min-w-0">{f.fichier.name}</span>
+                {heureModifiable && (
+                  <input
+                    type="datetime-local"
+                    value={f.heure}
+                    title={t("piece_heure")}
+                    onChange={(e) => setFichiers((v) => v.map((x, j) => (j === i ? { ...x, heure: e.target.value } : x)))}
+                    className="rounded border border-border bg-background px-1 py-0.5 text-xs"
+                  />
+                )}
+                <button type="button" onClick={() => setFichiers((v) => v.filter((_, j) => j !== i))} aria-label={t("retirer")} className="p-1 hover:bg-muted rounded">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+            <input
+              ref={entree}
+              type="file"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                const choisis = Array.from(e.target.files ?? []);
+                setFichiers((v) => [...v, ...choisis.map((fichier) => ({ fichier, heure: "" }))]);
+                e.target.value = "";
+              }}
+            />
+            <button type="button" onClick={() => entree.current?.click()} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted">
+              <Plus className="w-4 h-4" />
+              {t("ajouter_fichiers")}
+            </button>
+          </div>
+
+          {heureModifiable && (
+            <div className="space-y-1">
+              <label className="inline-flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={programmer} onChange={(e) => setProgrammer(e.target.checked)} />
+                {t("programmer")}
+              </label>
+              {programmer && (
+                <input type="datetime-local" value={heure} onChange={(e) => setHeure(e.target.value)} required className={champ("programmeePour")} />
+              )}
+            </div>
+          )}
+
+          {portee.genre !== "partages" && cibles.length > 0 && (
+            <label className="inline-flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={prevenir} onChange={(e) => setPrevenir(e.target.checked)} />
+              {t("prevenir")}
+            </label>
+          )}
+
+          <fieldset className="space-y-1">
+            <legend className="text-xs text-muted-foreground" title={t("droits_aide")}>{t("champ_droits")}</legend>
+            {droits.map((d, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <input
+                  type="email"
+                  value={d.adresse}
+                  placeholder={t("adresse")}
+                  onChange={(e) => setDroits((v) => v.map((x, j) => (j === i ? { ...x, adresse: e.target.value } : x)))}
+                  className={cn(champ("droits"), "flex-1 min-w-0")}
+                />
+                <select
+                  value={d.acces}
+                  onChange={(e) => setDroits((v) => v.map((x, j) => (j === i ? { ...x, acces: e.target.value as "lecture" | "ecriture" } : x)))}
+                  className="rounded-md border border-border bg-background px-2 py-2 text-sm"
+                >
+                  <option value="lecture">{t("acces_lecture")}</option>
+                  <option value="ecriture">{t("acces_ecriture")}</option>
+                </select>
+                <button type="button" onClick={() => setDroits((v) => v.filter((_, j) => j !== i))} aria-label={t("retirer")} className="p-1 hover:bg-muted rounded">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+            <button type="button" onClick={() => setDroits((v) => [...v, { adresse: "", acces: "lecture" }])} className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline">
+              <Plus className="w-4 h-4" />
+              {t("ajouter_droit")}
+            </button>
+          </fieldset>
+
+          {cleErreur && <p className="text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur) : t("erreur_indisponible")}</p>}
+        </div>
+
+        <footer className="flex justify-end gap-2 border-t border-border px-4 py-3">
+          <button type="button" onClick={onFerme} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
+            {t("annuler")}
+          </button>
+          <button
+            type="submit"
+            disabled={enCours || (!pub && fichiers.length === 0)}
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
+          >
+            {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
+            {pub ? t("enregistrer") : programmer ? t("programmer_bouton") : t("publier")}
+          </button>
+        </footer>
+      </form>
+    </div>
+  );
+}

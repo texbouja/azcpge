@@ -1,0 +1,27 @@
+import { NextResponse } from 'next/server';
+import { ConfigurationIncomplete } from '@/lib/sis/configuration';
+import { instantDeLHeureMurale } from '@/lib/sis/horloge';
+import { assurerLaCle } from '@/lib/lms/cles';
+import type { Acteur } from '@/lib/lms/acces';
+import { PublicationRefusee } from '@/lib/lms/publications';
+import { FichiersRefuses } from '@/lib/lms/fichiers';
+import { logger } from '@/lib/logger';
+
+/** Assure la clé de l'auteur jusqu'à la plus lointaine de ses échéances. */
+export async function clePourLesEcheances(acteur: Acteur, heures: Array<string | null>): Promise<void> {
+  const futures = heures.filter((h): h is string => !!h).sort();
+  if (futures.length === 0) return;
+  const derniere = instantDeLHeureMurale(futures[futures.length - 1], acteur.fuseau);
+  await assurerLaCle(acteur.base, acteur.creds, acteur.adresse, derniere, acteur.origine);
+}
+
+/** La réponse d'un échec, selon sa nature : ce qui est refusé se dit, le reste se tait. */
+export function echec(error: unknown): NextResponse {
+  if (error instanceof ConfigurationIncomplete) {
+    return NextResponse.json({ error: 'configuration_incomplete', cle: error.cle }, { status: 409 });
+  }
+  if (error instanceof PublicationRefusee) return NextResponse.json({ error: error.code }, { status: 409 });
+  if (error instanceof FichiersRefuses) return NextResponse.json({ error: 'fichiers_refuses', code: error.code }, { status: 409 });
+  logger.error('LMS : l’opération a échoué', { error: error instanceof Error ? error.message : 'inconnu' });
+  return NextResponse.json({ error: 'indisponible' }, { status: 503 });
+}

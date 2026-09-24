@@ -27,6 +27,11 @@ export interface Courrier {
   destinataire: string;
   sujet: string;
   corps: string;
+  /**
+   * Les destinataires en copie cachée — une classe entière, sans que chacun
+   * lise l'adresse des autres (avis et annonces du LMS).
+   */
+  copiesCachees?: string[];
 }
 
 function resultat<T>(reponses: Array<[string, unknown, string]>, methode: string): T | undefined {
@@ -46,7 +51,12 @@ export async function expedierCourrier(
   courrier: Courrier
 ): Promise<void> {
   const session = await fetchJmapSession(creds.serverUrl, creds.authHeader, { trusted: creds.trusted });
-  const compteCourrier = session?.primaryAccounts?.['urn:ietf:params:jmap:mail'];
+  // Une clé déléguée sans lecture du courrier ne publie pas de compte de
+  // courrier dans sa session : c'est le même compte, sous un autre nom.
+  const compteCourrier =
+    session?.primaryAccounts?.['urn:ietf:params:jmap:mail'] ??
+    session?.primaryAccounts?.['urn:stalwart:jmap'] ??
+    Object.keys(session?.accounts ?? {})[0];
 
   if (!compteCourrier) throw new CourrierRefuse('Ce compte n’a pas de boîte.', 'sans_boite');
 
@@ -85,6 +95,9 @@ export async function expedierCourrier(
               keywords: { $draft: true, $seen: true },
               from: [{ email: identite.email ?? creds.username }],
               to: [{ email: courrier.destinataire }],
+              ...(courrier.copiesCachees?.length
+                ? { bcc: courrier.copiesCachees.map((email) => ({ email })) }
+                : {}),
               subject: courrier.sujet,
               bodyValues: { corps: { value: courrier.corps, charset: 'utf-8' } },
               textBody: [{ partId: 'corps', type: 'text/plain' }]
