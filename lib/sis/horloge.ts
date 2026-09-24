@@ -133,6 +133,28 @@ export function jourDuCentre(maintenant: Date, fuseau: string): string {
 }
 
 /**
+ * L'heure murale du centre, en `AAAA-MM-JJTHH:MM` — ce que lit l'horloge du
+ * couloir à cet instant. Une publication programmée se compare à elle.
+ */
+export function heureMuraleDuCentre(maintenant: Date, fuseau: string): string {
+  const morceaux = new Intl.DateTimeFormat('en-CA', {
+    timeZone: fuseau,
+    hour12: false,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  }).formatToParts(maintenant);
+
+  const valeur = (type: string) => morceaux.find((m) => m.type === type)?.value ?? '';
+
+  // `% 24` : selon la version d'ICU, minuit se rend « 24 ».
+  const heure = String(Number(valeur('hour')) % 24).padStart(2, '0');
+  return `${valeur('year')}-${valeur('month')}-${valeur('day')}T${heure}:${valeur('minute')}`;
+}
+
+/**
  * **L'année scolaire d'un jour mural** — « 2026-2027 » de septembre à août.
  *
  * Elle ne prend pas de fuseau, et c'est voulu : elle travaille sur un jour

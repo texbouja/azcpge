@@ -210,3 +210,38 @@ professeur (Mes cours, Espaces communs), tiroir, pas de défilement
 horizontal. Lignes et comptes détruits ensuite ; 230 personnes, aucun
 `epreuve` dans l'annuaire. La vue `consulter_tout` (direction, admin) n'a
 pas pu être vue faute de rôle accordable.
+
+## 24 sept. 2026 — lots 5 à 9, les mesures et les écarts
+
+**Contradiction — cinq clés par compte.** `x:AppPassword/set` → `overQuota`,
+« You have exceeded your quota of 5 app passwords ». Le plan § 9 prévoyait
+une clé par publication programmée : tenue impossible dès la sixième. Une
+clé par auteur (`lms_cles.auteur` clé primaire), prolongée par remplacement,
+détruite par elle-même quand plus rien n'attend (`sysAppPasswordDestroy`
+dans ses permissions ; mesuré : la clé se détruit).
+
+**Contradiction — la borne d'adresse de la clé.** Clés à `allowedIps` unique,
+essayées depuis le conteneur `azcpge` et depuis l'hôte : 169.58.239.245,
+172.18.0.1, 127.0.0.1, 172.25.0.3, 172.24.0.2 — toutes refusées (401).
+Stalwart ne voit pas l'adresse qu'on croit derrière nginx ; journaux vides
+par `docker logs`, configuration nginx illisible d'ici. Clé bornée par ses
+permissions et sa durée seulement. Plan § 9 : écart.
+
+**Relevé.** Un professeur trouve un principal par `Principal/query`
+`{filter: {email}}` malgré `allowDirectoryQueries: No` (`{name}` : rien) —
+les partages se résolvent au moment d'agir, sans recopie de l'annuaire.
+`FileNode/get` `ids: null` rend tout le lisible. `admin@`, non membre, lit et
+crée dans `lms` (sys) : l'arborescence se pose par l'exploitation. Une clé à
+permissions de courrier envoie (`bcc` reçu par l'élève dans sa boîte) ; sa
+session ne publie pas de compte courrier — l'identifiant du compte sert.
+
+**Chemin écarté — un professeur crée son propre dossier.** `mayAddChildren`
++ `mayShare` sur `professeurs/` pour `profs@` : chacun hériterait de
+`mayShare` sur les dossiers de ses collègues, et pourrait se les partager
+par identifiant (les identifiants de nœuds sont courts et successifs). Les
+dossiers se posent par l'administration ou l'exploitation.
+
+**Contradiction (méthode) — un commit par lot.** Les lots 5 à 9 partagent
+leurs modules (`lib/lms/publications.ts` porte publier, programmer, avis,
+retrait). Rangés dans le premier lot qui en a besoin : un commit
+intermédiaire ne se construit pas seul ; l'état final passe les portes.

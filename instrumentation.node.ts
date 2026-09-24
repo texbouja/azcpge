@@ -58,6 +58,12 @@ migrateLegacyAdminLayout()
     const { startScheduler } = await import("./lib/version-check");
     await startScheduler();
   })
+  .then(async () => {
+    // Le minuteur du LMS : les publications programmées partent à leur heure,
+    // au nom de leur auteur (chantier 0.20, § 9).
+    const { demarrerLeMinuteur } = await import("./lib/lms/minuteur");
+    demarrerLeMinuteur();
+  })
   .catch((err) => {
     console.warn("Admin dashboard init skipped:", err instanceof Error ? err.message : err);
   });
