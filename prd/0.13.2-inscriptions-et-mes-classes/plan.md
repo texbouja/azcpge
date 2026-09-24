@@ -32,18 +32,32 @@ pour le professeur (ni téléphone ni parents), bornée à ses classes (correcti
 
 ## 2. Inscriptions, en cartes
 
-Les quatre écrans quittent le tableau pour **la carte du chemin commun** — la
-même au poste et au téléphone, celle des imports (0.13) et de *Classes* :
+Les quatre écrans quittent le tableau et la fenêtre de `FormulairePersonne`
+pour **la carte du chemin commun** — celle des imports (0.13, lot 7) : **les
+champs s'éditent dans la carte**, pour toutes les personnes, la même au poste
+et au téléphone.
 
 - **pliée**, une ligne : nom et prénom, puis ce que la portée demande —
   classe et statut (Élèves), rang (Candidats), matières (Enseignants), titre
   (Administration) — et l'état du compte en pastille ;
-- **dépliée** : la fiche (0.12) et les gestes — Modifier, Inviter,
+- **dépliée** : les champs de la personne, éditables — ceux que la fenêtre
+  porte aujourd'hui : identité, adresse secondaire, code d'inscription,
+  classe, cursus, groupe, attributs ; pour un enseignant, ses affectations
+  (matière et classes), en sous-liste ; puis les gestes Inviter et
   Synchroniser ;
-- **en tête d'écran** : la recherche, **Ajouter**, **Importer**, et la
-  sélection pour l'invitation groupée.
+- **en tête d'écran** : la recherche, **Ajouter** (une carte vide en tête de
+  liste), **Importer**, **Enregistrer**, et la sélection pour l'invitation
+  groupée.
 
-Ce qui se lit dans la carte ne change pas ; seule la forme change.
+**Enregistrer écrit toutes les cartes modifiées**, vérifiées ensemble, comme
+à l'import et à la saisie des notes (0.13.1) : un seul geste, rien ne part à
+la sortie d'un champ. Une carte en erreur reste à l'écran, marquée sur le
+champ. L'adresse du centre d'une personne existante ne change pas (0.13,
+§ 10).
+
+**Qui** : `superStaff` seul édite et importe ; `staff` lit — champs figés,
+aucun bouton d'écriture ; `tutor` n'a pas la section, elle est absente de sa
+barre latérale. `admin` garde ses droits de toujours.
 
 ## 3. L'import dans chaque écran
 
@@ -87,16 +101,15 @@ cochée.
 | lot | ce qui se montre |
 | --- | --- |
 | 1 — l'import des élèves | `IMPORT_ELEVES`, CLASSE obligatoire ; Importer dans *Élèves* ; l'entrée Import retirée |
-| 2 — Inscriptions en cartes | les quatre écrans, carte pliée et dépliée, en-tête d'actions ; le tableau retiré |
+| 2 — Inscriptions en cartes | les quatre écrans, champs éditables dans la carte, Enregistrer global ; le tableau et la fenêtre retirés |
 | 3 — Mes classes | l'écran unique, puces de classes, sections ; les entrées par classe retirées ; le permalien |
 | 4 — recette | poste et téléphone, sur chaque rôle |
 
-## 6. Questions
+## 6. Tranché
 
-1. **« Le staff importe ».** `staff` n'a que la lecture d'*Inscriptions* ;
-   seuls `superStaff` et `admin` écrivent et importent. Faut-il donner
-   `inscriptions:ecrire` au staff, ou le mot désigne-t-il la direction ?
-2. **Enseignants et Administration** : importent-ils aussi, ou seulement
-   Candidats et Élèves ?
-3. **Modifier** : la fenêtre `FormulairePersonne` reste-t-elle, ou les champs
-   s'éditent-ils dans la carte, comme à l'import (0.13, lot 7) ?
+Le 24 sept., par Sadik : seul `superStaff` écrit dans *Inscriptions* ; le
+staff lit ; le professeur ne voit pas la section. Les cartes à champs
+éditables valent pour toutes les personnes.
+
+L'import vit dans **Candidats** et **Élèves** ; Enseignants et
+Administration, une dizaine de personnes chacun, se saisissent dans la carte.
