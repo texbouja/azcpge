@@ -14,6 +14,14 @@
  *   vert  → bordeaux, la couleur du centre   (marque/couleurs.json)
  *   rouge → teal, « le signal »
  *
+ * Les polices suivent le même chemin : Noto Sans et Inter deviennent Fira
+ * Sans, DM Mono et Source Code Pro Fira Code — celles du socle, déclarées par
+ * son `app/fonts.css`, repris tel quel. L'éditeur tire sa police d'un réglage
+ * de l'utilisateur, dont les piles commencent par « Lucida Console, Source
+ * Code Pro » (le défaut) ou « Monaco » : Fira Code est aussi déclarée sous ces
+ * trois noms, et une police web l'emporte sur une police système du même nom.
+ * OpenDyslexic, choix d'accessibilité, reste ce qu'il est.
+ *
  * Chaque nuance garde sa clarté relative à la teinte de base de sa gamme :
  * un fond pâle reste pâle, un survol reste plus sombre. Après une montée de
  * version d'Overleaf, rejouer l'outil suffit.
@@ -41,6 +49,7 @@ import postcss from 'postcss';
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCES = join(RACINE, 'atelier', 'habillage');
 const POLICES = join(RACINE, 'public', 'fonts');
+const FONTS_CSS = join(RACINE, 'app', 'fonts.css');
 const DESTINATION = '/opt/atelier/habillage';
 const CONTENEUR = 'atelier';
 const FEUILLES = '/overleaf/services/web/public/stylesheets';
@@ -135,6 +144,22 @@ const recolorer = valeur =>
       return m.includes(',') ? vers.join(',') : vers.join(' ');
     });
 
+// ---- Polices ------------------------------------------------------------------
+
+const FAMILLES = [
+  [/"?\b(Noto Sans|Inter)\b"?(?! Mono)/g, "'Fira Sans'"],
+  [/"?\b(DM Mono|Source Code Pro)\b"?/g, "'Fira Code'"],
+];
+const estPolice = prop => prop === 'font-family' || (prop.startsWith('--') && /font-(family|sans|serif|monospace)/.test(prop));
+const repolicer = valeur => FAMILLES.reduce((v, [motif, par]) => v.replace(motif, par), valeur);
+
+/** Une déclaration, rhabillée ; identique si rien ne la concerne. */
+const habiller = d => {
+  let v = recolorer(d.value);
+  if (estPolice(d.prop)) v = repolicer(v);
+  return v;
+};
+
 /** Même sélecteur, un élément de plus : passe devant les feuilles chargées après. */
 const renforcer = selecteur =>
   selecteur
@@ -150,10 +175,10 @@ for (const { texte } of css) {
     const chaine = [];
     for (let p = regle.parent; p && p.type === 'atrule'; p = p.parent) chaine.unshift(p);
     if (chaine.some(a => /keyframes$/.test(a.name))) {
-      if (regle.nodes.some(d => d.type === 'decl' && recolorer(d.value) !== d.value)) ignorees++;
+      if (regle.nodes.some(d => d.type === 'decl' && habiller(d) !== d.value)) ignorees++;
       return;
     }
-    const decls = regle.nodes.filter(d => d.type === 'decl' && recolorer(d.value) !== d.value);
+    const decls = regle.nodes.filter(d => d.type === 'decl' && habiller(d) !== d.value);
     if (!decls.length) return;
     let hote = sortie;
     for (const a of chaine) {
@@ -164,7 +189,7 @@ for (const { texte } of css) {
     hote.append(
       postcss.rule({
         selector: renforcer(regle.selector),
-        nodes: decls.map(d => postcss.decl({ prop: d.prop, value: recolorer(d.value), important: d.important })),
+        nodes: decls.map(d => postcss.decl({ prop: d.prop, value: habiller(d), important: d.important })),
       }),
     );
     regles++;
@@ -172,10 +197,28 @@ for (const { texte } of css) {
   });
 }
 
+// Les @font-face du socle, adresses ramenées sous /stylesheets/mpstar/fonts ;
+// Fira Code redéclarée sous les noms qui ouvrent les piles de l'éditeur.
+const ALIAS_CODE = ['Lucida Console', 'Source Code Pro', 'Monaco'];
+const polices = postcss.parse(readFileSync(FONTS_CSS, 'utf8'));
+polices.walkDecls('src', d => {
+  d.value = d.value.replaceAll('url(/fonts/', 'url(/stylesheets/mpstar/fonts/');
+});
+polices.walkAtRules('font-face', a => {
+  if (a.nodes.some(d => d.prop === 'font-family' && /Fira Code/.test(d.value))) {
+    for (const nom of ALIAS_CODE) {
+      const alias = a.clone();
+      alias.walkDecls('font-family', d => { d.value = `'${nom}'`; });
+      polices.append(alias);
+    }
+  }
+});
+
 const entete = `/* Écrit par scripts/atelier-habillage.mjs — ne pas modifier à la main.
  * Couleurs : vert d'Overleaf → ${ACCENTS.green} (bordeaux), rouge → ${ACCENTS.red} (teal).
+ * Polices : Fira Sans et Fira Code, celles du socle (app/fonts.css).
  * Déduit de : ${fichiers.map(f => f.replace(FEUILLES + '/', '')).join(', ')} */\n`;
-const feuille = entete + sortie.toString().replace(/\n\s*\n/g, '\n') + '\n\n' + readFileSync(join(SOURCES, 'connexion.css'), 'utf8');
+const feuille = entete + polices.toString().replace(/\/\*[\s\S]*?\*\/\s*/, '') + '\n' + sortie.toString().replace(/\n\s*\n/g, '\n') + '\n\n' + readFileSync(join(SOURCES, 'connexion.css'), 'utf8');
 const login = readFileSync(join(SOURCES, 'login.pug'), 'utf8');
 const version = createHash('sha256').update(feuille).update(login).digest('hex').slice(0, 10);
 
@@ -186,7 +229,7 @@ for (const d of ['views', 'stylesheets/fonts', 'img']) mkdirSync(join(habit, d),
 writeFileSync(join(habit, 'views', '_google_analytics.pug'), readFileSync(join(SOURCES, 'tete.pug'), 'utf8').replaceAll('__VERSION__', version));
 writeFileSync(join(habit, 'views', 'login.pug'), login);
 writeFileSync(join(habit, 'stylesheets', 'atelier.css'), feuille);
-for (const p of readdirSync(POLICES).filter(f => /^fira-sans-latin(-ext)?-(400|500|700)-normal\.woff2$/.test(f))) {
+for (const p of readdirSync(POLICES).filter(f => /^fira-.*\.woff2$/.test(f))) {
   copyFileSync(join(POLICES, p), join(habit, 'stylesheets', 'fonts', p));
 }
 copyFileSync(join(SOURCES, 'monogramme.png'), join(habit, 'img', 'monogramme.png'));
@@ -198,7 +241,7 @@ console.log(`${fichiers.length} feuille(s) lue(s), ${table.size} nuance(s) trans
 for (const [cle, nuances] of Object.entries(gammes)) {
   console.log(`  ${cle.padEnd(12)} ${[...nuances].map(([r, h]) => `${r}:${h}→${table.get(h)}`).join(' ')}`);
 }
-console.log(`${regles} règle(s), ${declarations} déclaration(s) recolorée(s)${ignorees ? ` ; ${ignorees} @keyframes laissé(s)` : ''}.`);
+console.log(`${regles} règle(s), ${declarations} déclaration(s) rhabillée(s)${ignorees ? ` ; ${ignorees} @keyframes laissé(s)` : ''}.`);
 console.log(`Feuille : ${(feuille.length / 1024).toFixed(0)} Kio, version ${version}.`);
 
 if (!appliquer) {

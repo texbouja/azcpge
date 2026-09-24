@@ -53,3 +53,25 @@ et l'illustration « Créer un nouveau projet », des images, pas du CSS.
 Bandeau d'administration en base (`systemmessages`) : « Bienvenu dans le
 serveur Overleaf de la plateforme mpstra.ma » — deux coquilles, donnée de
 Sadik, non touchée.
+
+## 24 sept. 2026 — les polices (Sadik : « fira sans, fira code sur overleaf »)
+
+**Relevé.** Interface : `--font-sans`, `--bs-font-sans-serif`,
+`--ds-font-family-sans` (Noto Sans, Inter) ; code : `--bs-font-monospace`
+(DM Mono). Rhabillés par l'outil comme les couleurs ; `@font-face` repris de
+`app/fonts.css` du socle, adresses sous `/stylesheets/mpstar/fonts`.
+
+**Contradiction.** L'éditeur (CodeMirror) prend `--source-font-family` d'un
+réglage utilisateur. `frontend/js/shared/utils/styles.ts` laissait croire au
+défaut `monaco` ; mesuré : `"Lucida Console", "Source Code Pro", monospace`.
+Fira Code est donc redéclarée sous `Lucida Console`, `Source Code Pro` et
+`Monaco` (une police web l'emporte sur la police système du même nom).
+OpenDyslexic, choix d'accessibilité, intact.
+
+**Chemin écarté — forcer `--source-font-family` en `!important`.** Retirerait
+OpenDyslexic à qui en a besoin.
+
+**Épreuve (jetable, supprimé ensuite).** `body` et menus : Fira Sans 400/500/700
+chargées ; éditeur : face « Lucida Console 300 700 » chargée (l'alias, axe
+variable de Fira Code), Source Code Pro plus téléchargée. Recompte : 33
+comptes, 2 projets.
