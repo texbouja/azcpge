@@ -59,3 +59,23 @@ Laissé tel que tranché ; à signaler à Sadik.
 (`PUT` par case) retirés de l'écran : les trois champs sont dans
 `SaisieDesNotes` et partent avec Enregistrer. La feuille ne fait plus que
 lire, et se relit après chaque enregistrement.
+
+## 24 sept. 2026 — lot 3, la recette
+
+**Relevé — sur la base réelle, sans écrire.** Épreuve de mathématiques du
+12 sept. (86 élèves, tous avec leur code ; correcteurs BASSO, HAMANI,
+NAJMEDDINE). Saisie : 86 cartes, toutes inchangées. Import d'un CSV à `;`
+(`ID INSCRIPTION`, virgule décimale) : ligne par code → note et correcteur
+portés ; par nom et prénom → `abs` ; `21` sur 20 → `note_hors_bareme` ;
+`INCONNU Personne` → carte à part, `hors_epreuve` ; deuxième ligne du même
+code → `doublon_dans_le_fichier` ; `Monsieur Personne` →
+`correcteur_hors_liste`. Rien d'écrit.
+
+**Relevé — les barèmes en base.** Les 40 épreuves de l'année n'ont pas de
+barème : aucune note n'est « hors barème » tant que la note globale n'est pas
+renseignée dans la section.
+
+**Contradiction — la recette à l'écran.** `notes:saisir` n'est qu'à
+`superStaff` et `admin`, qu'`admin@` ne peut accorder à un compte jetable
+(même constat que 0.13, lot 5). La section, l'enregistrement et le
+téléphone restent à voir sur un compte de la direction.
