@@ -1,8 +1,15 @@
 import type { DonneesLms } from '@/lib/lms/barre';
 
 /** Ce que `GET /api/lms/cours` rend. */
+export interface Categorie {
+  id: string;
+  nom: string;
+  abrege: string | null;
+  couleur: string | null;
+}
+
 export interface DonneesCours extends DonneesLms {
-  categories: Array<{ id: string; nom: string }>;
+  categories: Categorie[];
   administrer: boolean;
   fuseau: string;
   nouveaux: Record<string, number>;

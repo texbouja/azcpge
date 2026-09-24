@@ -13,6 +13,10 @@ import { classes, matieres } from './personnes';
 export const lmsCategories = pgTable('lms_categories', {
   id: text('id').primaryKey(),
   nom: text('nom').notNull(),
+  /** Le nom court, dans le disque du menu et du fil : `Crs`, `Exo`. */
+  abrege: text('abrege'),
+  /** Une clé de la palette des étiquettes de Mail (`KEYWORD_PALETTE`). */
+  couleur: text('couleur'),
   rang: integer('rang').notNull()
 });
 

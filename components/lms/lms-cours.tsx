@@ -10,6 +10,7 @@ import { heureMuraleAffichee, jourAffiche } from "@/lib/lms/affichage";
 import { LmsFormulaire } from "@/components/lms/lms-formulaire";
 import { LmsAnnonce } from "@/components/lms/lms-annonce";
 import { LmsPublication } from "@/components/lms/lms-publication";
+import { DisqueCategorie, MenuCategories } from "@/components/lms/lms-categorie";
 import type { DonneesCours, Portee, Resume } from "@/components/lms/types";
 import { cn } from "@/lib/utils";
 
@@ -102,24 +103,7 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
     );
   }
 
-  const puce = (id: string | null, libelle: string) => (
-    <button
-      key={id ?? "tout"}
-      type="button"
-      aria-pressed={filtre === id}
-      onClick={() => setFiltre(id)}
-      className={cn(
-        "px-3 py-1 rounded-full text-sm border transition-colors whitespace-nowrap",
-        filtre === id
-          ? "bg-primary text-primary-foreground border-primary"
-          : "border-border text-muted-foreground hover:bg-muted/40 hover:text-foreground"
-      )}
-    >
-      {libelle}
-    </button>
-  );
-
-  const nomDeCategorie = (id: string) => donnees.categories.find((c) => c.id === id)?.nom ?? "";
+  const categorieDe = (id: string) => donnees.categories.find((c) => c.id === id);
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-4 space-y-4">
@@ -141,20 +125,18 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
         )}
       </div>
 
-      <div className="relative">
-        <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <input
-          type="search"
-          value={recherche}
-          onChange={(e) => setRecherche(e.target.value)}
-          placeholder={t("rechercher")}
-          className="w-full rounded-md border border-border bg-background ps-9 pe-3 py-2 text-sm"
-        />
-      </div>
-
-      <div role="toolbar" aria-label={t("categories")} className="flex gap-2 overflow-x-auto pb-1">
-        {puce(null, t("toutes"))}
-        {donnees.categories.map((c) => puce(c.id, c.nom))}
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1 min-w-0">
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <input
+            type="search"
+            value={recherche}
+            onChange={(e) => setRecherche(e.target.value)}
+            placeholder={t("rechercher")}
+            className="w-full rounded-md border border-border bg-background ps-9 pe-3 py-2 text-sm"
+          />
+        </div>
+        <MenuCategories categories={donnees.categories} filtre={filtre} onChoisir={setFiltre} />
       </div>
 
       {envoyes !== null && <p className="text-sm text-muted-foreground">{t("annonce_envoyee", { n: envoyes })}</p>}
@@ -169,10 +151,10 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
             <li key={p.id}>
               <Link href={`${hrefBase}/p/${p.id}`} className={cn("flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40", p.retireeLe && "opacity-50")}>
                 <span className={cn("w-2 h-2 rounded-full flex-shrink-0", p.nouveau ? "bg-primary" : "bg-transparent")} aria-hidden />
+                {categorieDe(p.categorieId) && <DisqueCategorie categorie={categorieDe(p.categorieId)!} petit />}
                 <div className="min-w-0 flex-1">
                   <p className={cn("text-sm truncate", p.nouveau && "font-semibold")}>{p.titre}</p>
                   <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
-                    <span>{nomDeCategorie(p.categorieId)}</span>
                     {p.publieeLe ? (
                       <span>{jourAffiche(p.publieeLe, donnees.fuseau, locale)}</span>
                     ) : p.programmeePour ? (

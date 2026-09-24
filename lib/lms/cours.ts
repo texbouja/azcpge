@@ -121,9 +121,16 @@ export function coursDans(cours: Cours[], classeId: string, matiereId: string): 
   return cours.find((c) => c.classeId === classeId && c.matiereId === matiereId);
 }
 
-export async function lireLesCategories(base: Base): Promise<Array<{ id: string; nom: string }>> {
+export interface Categorie {
+  id: string;
+  nom: string;
+  abrege: string | null;
+  couleur: string | null;
+}
+
+export async function lireLesCategories(base: Base): Promise<Categorie[]> {
   return base
-    .select({ id: lmsCategories.id, nom: lmsCategories.nom })
+    .select({ id: lmsCategories.id, nom: lmsCategories.nom, abrege: lmsCategories.abrege, couleur: lmsCategories.couleur })
     .from(lmsCategories)
     .orderBy(asc(lmsCategories.rang));
 }

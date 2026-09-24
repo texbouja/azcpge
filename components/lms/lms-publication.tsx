@@ -13,7 +13,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ImagePreviewModal } from "@/components/files/image-preview-modal";
 import { FilePreviewModal } from "@/components/files/file-preview-modal";
 import { LmsFormulaire } from "@/components/lms/lms-formulaire";
-import type { Detail, Portee } from "@/components/lms/types";
+import { DisqueCategorie } from "@/components/lms/lms-categorie";
+import type { Categorie, Detail, Portee } from "@/components/lms/types";
 
 /**
  * **La page d'une publication** : ce que l'auteur a écrit, puis les pièces.
@@ -24,7 +25,7 @@ export interface LmsPublicationProps {
   id: string;
   hrefRetour: string;
   portee: Portee;
-  categories: Array<{ id: string; nom: string }>;
+  categories: Categorie[];
   cibles: Array<{ id: string; nom: string }>;
   fuseau: string;
   onChange: () => void;
@@ -55,7 +56,7 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, fus
   if (!detail) return <Loader2 className="w-6 h-6 animate-spin mx-auto my-10 text-muted-foreground" />;
 
   const { publication: pub, pieces, lmsId } = detail;
-  const categorie = categories.find((c) => c.id === pub.categorieId)?.nom ?? "";
+  const categorie = categories.find((c) => c.id === pub.categorieId);
 
   const telecharger = (p: Detail["pieces"][number]) => {
     if (client && p.blobId && lmsId) void client.downloadBlob(p.blobId, p.nom, p.type ?? undefined, lmsId);
@@ -85,7 +86,7 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, fus
         <Link href={hrefRetour} className="p-1.5 -ms-1.5 rounded hover:bg-muted" aria-label={t("retour")}>
           <ArrowLeft className="w-4 h-4" />
         </Link>
-        <span className="text-xs rounded-full border border-border px-2 py-0.5 text-muted-foreground">{categorie}</span>
+        {categorie && <DisqueCategorie categorie={categorie} petit />}
         <span className="text-xs text-muted-foreground truncate">{etat}</span>
         {pub.modifiable && !pub.retireeLe && (
           <div className="ms-auto flex gap-1">

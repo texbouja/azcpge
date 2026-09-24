@@ -3729,7 +3729,9 @@
     "erreur_sujet_manquant": "Subject required",
     "erreur_texte_manquant": "Message required",
     "erreur_categorie_utilisee": "Category in use",
-    "erreur_categories_invalides": "Invalid list"
+    "erreur_categories_invalides": "Invalid list",
+    "admin_abrege": "Short name",
+    "admin_couleur": "Colour"
   },
   "sis": {
     "title": "SIS",

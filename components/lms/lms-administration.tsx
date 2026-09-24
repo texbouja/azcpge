@@ -4,6 +4,9 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, Loader2, Plus, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
+import { KEYWORD_PALETTE } from "@/stores/settings-store";
+import { DisqueCategorie } from "@/components/lms/lms-categorie";
+import type { Categorie } from "@/components/lms/types";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 
 /**
@@ -12,7 +15,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
  * des catégories.
  */
 export interface LmsAdministrationProps {
-  categories: Array<{ id: string; nom: string }>;
+  categories: Categorie[];
   onChange: () => void;
 }
 
@@ -105,12 +108,30 @@ export function LmsAdministration({ categories, onChange }: LmsAdministrationPro
         <h2 className="text-base font-semibold">{t("categories")}</h2>
         <ul className="space-y-1">
           {liste.map((c, i) => (
-            <li key={c.id} className="flex items-center gap-2">
+            <li key={c.id || `nouvelle-${i}`} className="flex items-center gap-2">
+              <DisqueCategorie categorie={c} petit />
               <input
                 value={c.nom}
                 onChange={(e) => setListe((v) => v.map((x, j) => (j === i ? { ...x, nom: e.target.value } : x)))}
                 className={champ}
               />
+              <input
+                value={c.abrege ?? ""}
+                maxLength={4}
+                title={t("admin_abrege")}
+                onChange={(e) => setListe((v) => v.map((x, j) => (j === i ? { ...x, abrege: e.target.value } : x)))}
+                className="w-16 flex-shrink-0 rounded-md border border-border bg-background px-2 py-2 text-sm"
+              />
+              <select
+                value={c.couleur ?? "gray"}
+                title={t("admin_couleur")}
+                onChange={(e) => setListe((v) => v.map((x, j) => (j === i ? { ...x, couleur: e.target.value } : x)))}
+                className="w-24 flex-shrink-0 rounded-md border border-border bg-background px-1 py-2 text-sm"
+              >
+                {Object.keys(KEYWORD_PALETTE).map((k) => (
+                  <option key={k} value={k}>{k}</option>
+                ))}
+              </select>
               <button type="button" disabled={i === 0} onClick={() => deplacer(i, -1)} className="p-1.5 rounded hover:bg-muted disabled:opacity-30" aria-label={t("monter")}>
                 <ArrowUp className="w-4 h-4" />
               </button>
@@ -129,7 +150,7 @@ export function LmsAdministration({ categories, onChange }: LmsAdministrationPro
             type="button"
             disabled={!nouvelle.trim()}
             onClick={() => {
-              setListe((v) => [...v, { id: "", nom: nouvelle.trim() }]);
+              setListe((v) => [...v, { id: "", nom: nouvelle.trim(), abrege: nouvelle.trim().slice(0, 3), couleur: "gray" }]);
               setNouvelle("");
             }}
             className="p-2 rounded-md border border-border hover:bg-muted disabled:opacity-30"

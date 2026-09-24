@@ -19,11 +19,17 @@ export async function PUT(request: NextRequest) {
   try {
     const corps = (await request.json().catch(() => ({}))) as { categories?: unknown };
     const brutes = Array.isArray(corps.categories) ? (corps.categories as Array<Record<string, unknown>>) : [];
-    const voulues = brutes.map((c, i) => ({
-      id: typeof c.id === 'string' && c.id ? c.id : partieLocale(String(c.nom ?? '')),
-      nom: typeof c.nom === 'string' ? c.nom.trim().slice(0, 60) : '',
-      rang: i + 1
-    }));
+    const voulues = brutes.map((c, i) => {
+      const nom = typeof c.nom === 'string' ? c.nom.trim().slice(0, 60) : '';
+      const abrege = typeof c.abrege === 'string' && c.abrege.trim() ? c.abrege.trim().slice(0, 4) : nom.slice(0, 3);
+      return {
+        id: typeof c.id === 'string' && c.id ? c.id : partieLocale(nom),
+        nom,
+        abrege,
+        couleur: typeof c.couleur === 'string' && /^[a-z]+$/.test(c.couleur) ? c.couleur : 'gray',
+        rang: i + 1
+      };
+    });
     if (voulues.length === 0 || voulues.some((c) => !c.nom || !c.id) || new Set(voulues.map((c) => c.id)).size !== voulues.length) {
       return NextResponse.json({ error: 'categories_invalides', champs: ['categories'] }, { status: 400 });
     }
@@ -47,7 +53,10 @@ export async function PUT(request: NextRequest) {
       for (const [i, c] of toutes.entries()) await tx.update(lmsCategories).set({ rang: 1000 + i }).where(eq(lmsCategories.id, c.id));
       if (retirees.length) await tx.delete(lmsCategories).where(inArray(lmsCategories.id, retirees.map((r) => r.id)));
       for (const c of voulues) {
-        await tx.insert(lmsCategories).values(c).onConflictDoUpdate({ target: lmsCategories.id, set: { nom: c.nom, rang: c.rang } });
+        await tx.insert(lmsCategories).values(c).onConflictDoUpdate({
+          target: lmsCategories.id,
+          set: { nom: c.nom, abrege: c.abrege, couleur: c.couleur, rang: c.rang }
+        });
       }
     });
 
