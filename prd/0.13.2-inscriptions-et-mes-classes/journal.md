@@ -76,3 +76,22 @@ sans elle, la première classe est cochée.
 **Relevé — l'épreuve des permaliens.** `sis-permaliens.test.ts` éprouvait
 `ecranDeClasse` ; elle éprouve désormais l'entrée de *Mes classes* dans
 *Scolarité*, et garde la leçon du droit propre à `classes`.
+
+## 24 sept. 2026 — lot 4, la recette
+
+**Relevé — en ligne, comptes jetables `epreuve-132-*`, classe `EPREUVE`
+(deux élèves), tout détruit ensuite (230 personnes, 9 classes, aucun compte
+`epreuve`).** Professeur (`tutor`) : session sans `inscriptions` ;
+`GET /api/sis/personnes` → 404, `POST /api/sis/import/eleves` → 404 ;
+`/api/sis/classes` → `EPREUVE` seule. *Mes classes*, téléphone et poste :
+puce EPREUVE cochée d'office, section, deux cartes ; carte dépliée : adresse,
+notes, absences, sans téléphone ni parents ; aucun débord horizontal.
+
+**Contradiction — la recette de la direction et du staff.** `admin@` ne peut
+accorder ni `staff` (`m`) ni `superStaff` (`n`) : « not authorized to grant
+permissions: jmapCalendarEvent… ». Les cartes éditables d'*Inscriptions*,
+Enregistrer, Importer dans *Élèves* et la lecture seule du staff restent à
+voir sur un compte réel.
+
+**Relevé — la lecture d'image** a échoué pendant la recette (crochet
+injoignable) ; le constat repose sur le texte rendu et la mesure du débord.
