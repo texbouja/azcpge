@@ -79,3 +79,22 @@ renseignée dans la section.
 `superStaff` et `admin`, qu'`admin@` ne peut accorder à un compte jetable
 (même constat que 0.13, lot 5). La section, l'enregistrement et le
 téléphone restent à voir sur un compte de la direction.
+
+## 24 sept. 2026 — la note globale
+
+**Question → réponse.** Sadik : la note globale n'est connue qu'au jour de la
+saisie, jamais avant ; chaque DS a la sienne — 68, 129, toute valeur —, somme
+des points attribués à ses 20 à 40 questions. Conforme à la section : le
+champ se renseigne avec les notes, et l'agenda n'en porte pas.
+
+## 24 sept. 2026 — la note globale
+
+**Question → réponse.** Sadik : la note globale n'est connue qu'au jour de la
+saisie ; chaque DS a la sienne — 68, 129, toute valeur —, les points étant
+attribués à ses 20 à 40 questions. Elle est **informative** : seules la note
+minimale et la note maximale entrent dans l'harmonisation.
+
+**Relevé — vérifié.** `harmoniser` (`lib/sis/calcul.ts`) projette l'étendue
+constatée des copies sur [note min, note max] ; aucun calcul ne lit
+`devoirs.bareme`. Le seul usage est le contrôle `note_hors_bareme` posé au
+lot 1 — posé en question à Sadik.
