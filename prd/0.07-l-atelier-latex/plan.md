@@ -54,7 +54,7 @@ clair**, dans le coffre.
 | cas | combien | le mot de passe de l'atelier |
 | --- | --- | --- |
 | actif dans Stalwart, mot de passe dans le coffre | 1 — toi | le même que Stalwart |
-| actif dans Stalwart, mot de passe **inconnu de nous** | 1 — `taibi.mimoun` | **question § 8** |
+| actif dans Stalwart, mot de passe **inconnu de nous** | 1 — `taibi.mimoun` | trousseau (§ 8) |
 | pas encore actif dans Stalwart | 31 | tiré au hasard, rangé au trousseau |
 
 ### Le trousseau
@@ -89,7 +89,7 @@ repose un mot de passe neuf (trousseau, puis autre canal).
 
 ## 5. Les arrivées et les départs
 
-Un seul outil, **rejouable** (`scripts/atelier-comptes.sh`) : il lit la liste
+Un seul outil, **rejouable** (`scripts/atelier-comptes.mjs`) : il lit la liste
 des `tutor` dans Stalwart, crée dans l'atelier ce qui manque, et rend compte.
 
 - **arrivée** (un nouveau `tutor`) : compte créé, mot de passe au trousseau ;
@@ -116,13 +116,8 @@ client OIDC notamment). Les trois copies `.env*` de `/opt/atelier` et
 Aucun `root` n'est nécessaire : tout passe par `deploy` (conteneurs) et
 `ubuntu` (secrets).
 
-## 8. Ce qui reste à trancher
+## 8. Tranché le 24 sept.
 
-1. **`taibi.mimoun`** est actif dans Stalwart, mais son mot de passe n'est pas
-   dans le coffre. Soit tu le déposes dans le coffre et l'atelier le
-   reprend, soit il est traité comme les 31 autres (trousseau). *Par défaut :
-   le trousseau.*
-2. **Les départs** : signaler seulement (proposé), ou supprimer compte et
-   projets ?
-3. **`texadmin`** : supprimé (proposé) — le garder n'a de sens que pour une
-   administration sans ton compte.
+1. **`taibi.mimoun`** : au trousseau, comme les 31 autres.
+2. **Les départs** : signalés par l'outil, jamais supprimés.
+3. **`texadmin`** : supprimé ; tu administres l'atelier sur ton compte.

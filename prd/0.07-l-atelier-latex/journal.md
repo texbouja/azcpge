@@ -62,3 +62,22 @@ le coffre.
 **Relevé.** `/opt/atelier/COMPTES.md` réduit à un `LISEZMOI.md` sans secret
 (socket, replica set, texmf) ; `COMPTES.md` et les trois `.env*` détruits par
 `shred`.
+
+## 24 sept. 2026 — lot 2
+
+**Contradiction (outil).** `registerNewUser` seul échoue : `UserCreator`
+exige `analyticsId` (« bug: attributes.analyticsId is missing »), que l'écran
+tire de la session. Premier passage : 32 refus, aucun compte à moitié créé,
+les 32 entrées neuves détruites par l'outil (refus → `shred`). Corrigé comme
+`registerNewUserAndSendActivationEmail` : `crypto.randomUUID()`. Second
+passage : 32 créés.
+
+**Relevé.** Outil en `.mjs` (plan disait `.sh`) : c'est la langue de
+`scripts/`. `STALWART_*` pris dans l'environnement, jamais lus dans
+un fichier du coffre (« rien du code ne le lit »). `texadmin` supprimé par
+`server-ce-scripts/scripts/delete-user.mjs --skip-email`.
+
+**Épreuve (HTTP réel, `POST /login`).** `boujaida.sadik` (mot de passe de
+le coffre) → 200, `/project` 200 ; `elhosainy.ikbal` (trousseau) → 200,
+`/project` 200 ; un élève (`touilila.ilyas`) → 401. Effet de bord : un
+`lastLoggedIn` posé sur `elhosainy.ikbal`, sans autre trace.
