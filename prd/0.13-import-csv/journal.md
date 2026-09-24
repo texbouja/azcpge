@@ -179,3 +179,11 @@ reconnues par le code, non plus par le nom. Retour arrière :
 **Relevé — deux lignes laissées à Sadik.** `KHOYA Wissal` (MP1) : la base a
 `KHOUYA Wissal`, MP1 — faute de frappe d'un côté ou de l'autre ; son code
 n'est pas posé. `SAADI Nazih` (MPSI 2) : absent de la base.
+
+## 24 sept. 2026 — lot 7, les champs dans la carte
+
+**Relevé.** `CarteImport` (`components/import/carte-import.tsx`) porte la
+carte commune : champs éditables en place, liste fermée pour les champs à
+options, champs figés, forme compacte (une ligne) pour les cartes à peu de
+champs. `ImportFichier` s'en sert ; `EditeurLigne` et son bouton retirés.
+Revérification à la sortie d'un champ, et seulement s'il a changé.

@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, ArrowRight, CheckCircle2, ChevronDown, Loader2, Minus, Pencil, RefreshCw, Upload, UserPlus, X } from "lucide-react";
+import { Loader2, Upload, UserPlus } from "lucide-react";
+import { CarteImport } from "@/components/import/carte-import";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { extraire, lireCsv, trouverEntete, type DeclarationImport, type LigneImportee } from "@/lib/import/lecture";
@@ -52,7 +53,7 @@ export function ImportFichier({ declaration, action, onEnregistre }: ImportFichi
   const [manquants, setManquants] = useState<Array<{ source: string; manquants: string[] }> | null>(null);
   const [aCorriger, setACorriger] = useState(false);
   const [ouvertes, setOuvertes] = useState<Set<string>>(new Set());
-  const [editee, setEditee] = useState<Ligne | null>(null);
+  const [modifiee, setModifiee] = useState(false);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [ecrites, setEcrites] = useState(0);
@@ -256,46 +257,35 @@ export function ImportFichier({ declaration, action, onEnregistre }: ImportFichi
         <ul className="space-y-1.5">
           {montrees.map((ligne) => {
             const v = verdicts[ligne.id];
-            const fautive = Object.keys(v?.erreurs ?? {}).length > 0;
-            const ouverte = ouvertes.has(ligne.id);
-            const nature = v?.nature ?? "nouvelle";
             return (
-              <li
+              <CarteImport
                 key={ligne.id}
-                className={cn(
-                  "rounded-md border",
-                  fautive ? "border-red-500/60 bg-red-500/5" : "border-border",
-                  !fautive && nature === "inchangee" && "opacity-60"
-                )}
-              >
-                <div className="flex items-center gap-2 px-3 py-2">
-                  <button
-                    type="button"
-                    aria-expanded={ouverte}
-                    onClick={() =>
-                      setOuvertes((s) => {
-                        const n = new Set(s);
-                        if (n.has(ligne.id)) n.delete(ligne.id);
-                        else n.add(ligne.id);
-                        return n;
-                      })
-                    }
-                    className="flex min-w-0 flex-1 items-center gap-2 text-start"
-                  >
-                    {fautive ? (
-                      <AlertTriangle className="w-4 h-4 flex-none text-red-500" />
-                    ) : nature === "maj" ? (
-                      <RefreshCw className="w-4 h-4 flex-none text-blue-600" aria-label={t("nature_maj")} />
-                    ) : nature === "inchangee" ? (
-                      <Minus className="w-4 h-4 flex-none text-muted-foreground" aria-label={t("nature_inchangee")} />
-                    ) : (
-                      <CheckCircle2 className="w-4 h-4 flex-none text-green-600" aria-label={t("nature_nouvelle")} />
-                    )}
-                    <span className="truncate text-sm font-medium">{libelle(ligne)}</span>
-                    <span className="hidden sm:inline text-xs text-muted-foreground flex-none">{ligne.source}</span>
-                    <ChevronDown className={cn("ms-auto w-4 h-4 flex-none text-muted-foreground transition-transform", ouverte && "rotate-180")} />
-                  </button>
-                  {(v?.ambigue || ligne.nouvelle) && (
+                ligne={ligne}
+                verdict={v}
+                champs={declaration.champs}
+                libelle={libelle(ligne)}
+                ouverte={ouvertes.has(ligne.id)}
+                onBasculer={() =>
+                  setOuvertes((s) => {
+                    const n = new Set(s);
+                    if (n.has(ligne.id)) n.delete(ligne.id);
+                    else n.add(ligne.id);
+                    return n;
+                  })
+                }
+                onChange={(cle, valeur) => {
+                  setModifiee(true);
+                  setLignes((ls) => ls.map((l) => (l.id === ligne.id ? { ...l, valeurs: { ...l.valeurs, [cle]: valeur } } : l)));
+                }}
+                onQuitter={() => {
+                  // La ligne se revérifie à la sortie d'un champ, et seulement
+                  // si quelque chose a changé : rien ne s'écrit en base ici.
+                  if (!modifiee) return;
+                  setModifiee(false);
+                  void envoyer(lignes, false);
+                }}
+                actions={
+                  (v?.ambigue || ligne.nouvelle) && (
                     <button
                       type="button"
                       onClick={() => basculer(ligne)}
@@ -305,135 +295,13 @@ export function ImportFichier({ declaration, action, onEnregistre }: ImportFichi
                     >
                       <UserPlus className="w-4 h-4" />
                     </button>
-                  )}
-                  <button type="button" onClick={() => setEditee(ligne)} title={t("modifier")} className="p-1.5 rounded hover:bg-muted">
-                    <Pencil className="w-4 h-4" />
-                  </button>
-                </div>
-                {ouverte && v?.trouvee && (
-                  <div className="border-t border-border px-3 py-2 text-sm space-y-1">
-                    <p className="text-muted-foreground">
-                      {t("trouvee")} : {v.trouvee.email}
-                      {v.trouvee.classe && ` · ${v.trouvee.classe}`}
-                      {v.trouvee.code && ` · ${v.trouvee.code}`}
-                    </p>
-                    {v.changements.map((c) => (
-                      <p key={c.cle} className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-muted-foreground">{declaration.champs.find((x) => x.cle === c.cle)?.entete ?? c.cle}</span>
-                        <span className="line-through text-muted-foreground">{c.avant || "—"}</span>
-                        <ArrowRight className="w-3 h-3" />
-                        <span className="font-medium">{c.apres}</span>
-                      </p>
-                    ))}
-                    {Object.entries(v.erreurs).map(([cle, motif]) => (
-                      <p key={cle} className="text-red-600">
-                        {declaration.champs.find((x) => x.cle === cle)?.entete ?? cle} :{" "}
-                        {t.has(`motif_${motif}`) ? t(`motif_${motif}`) : motif}
-                      </p>
-                    ))}
-                  </div>
-                )}
-                {ouverte && !v?.trouvee && (
-                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-border px-3 py-2 text-sm">
-                    {declaration.champs.map((c) => {
-                      const motif = v?.erreurs[c.cle];
-                      return (
-                        <div key={c.cle} className="contents">
-                          <dt className="text-muted-foreground">{c.entete}</dt>
-                          <dd className={cn("min-w-0 break-words", motif && "text-red-600")}>
-                            {v?.propre[c.cle] || ligne.valeurs[c.cle] || "—"}
-                            {motif && <span className="ms-2 text-xs">{t.has(`motif_${motif}`) ? t(`motif_${motif}`) : motif}</span>}
-                          </dd>
-                        </div>
-                      );
-                    })}
-                    {v?.propre.email && (
-                      <div className="contents">
-                        <dt className="text-muted-foreground">{t("adresse_du_centre")}</dt>
-                        <dd className="min-w-0 break-words text-muted-foreground">{v.propre.email}</dd>
-                      </div>
-                    )}
-                  </dl>
-                )}
-              </li>
+                  )
+                }
+              />
             );
           })}
         </ul>
       )}
-
-      {editee && (
-        <EditeurLigne
-          ligne={editee}
-          declaration={declaration}
-          erreurs={verdicts[editee.id]?.erreurs ?? {}}
-          onFerme={() => setEditee(null)}
-          onFait={(valeurs) => {
-            const corrigees = lignes.map((l) => (l.id === editee.id ? { ...l, valeurs } : l));
-            setEditee(null);
-            void envoyer(corrigees, false);
-          }}
-        />
-      )}
-    </div>
-  );
-}
-
-/** La fenêtre d'édition d'une ligne : un champ par colonne déclarée. */
-function EditeurLigne({
-  ligne,
-  declaration,
-  erreurs,
-  onFerme,
-  onFait,
-}: {
-  ligne: Ligne;
-  declaration: DeclarationImport;
-  erreurs: Record<string, string>;
-  onFerme: () => void;
-  onFait: (valeurs: Record<string, string>) => void;
-}) {
-  const t = useTranslations("import");
-  const [valeurs, setValeurs] = useState(ligne.valeurs);
-  return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          onFait(valeurs);
-        }}
-        className="w-full max-w-md max-h-full overflow-y-auto rounded-lg border border-border bg-background shadow-lg"
-      >
-        <header className="sticky top-0 flex items-center gap-2 border-b border-border bg-background px-4 py-3">
-          <h2 className="text-base font-semibold">{t("modifier")}</h2>
-          <span className="text-xs text-muted-foreground truncate">{ligne.source}</span>
-          <button type="button" onClick={onFerme} className="ms-auto p-1 rounded hover:bg-muted" aria-label={t("annuler")}>
-            <X className="w-4 h-4" />
-          </button>
-        </header>
-        <div className="space-y-3 px-4 py-4">
-          {declaration.champs.map((c) => (
-            <label key={c.cle} className="block space-y-1">
-              <span className="text-xs text-muted-foreground">{c.entete}</span>
-              <input
-                value={valeurs[c.cle] ?? ""}
-                onChange={(e) => setValeurs((v) => ({ ...v, [c.cle]: e.target.value }))}
-                className={cn(
-                  "w-full rounded-md border bg-background px-3 py-2 text-sm",
-                  erreurs[c.cle] ? "border-red-500" : "border-border"
-                )}
-              />
-            </label>
-          ))}
-        </div>
-        <footer className="sticky bottom-0 flex justify-end gap-2 border-t border-border bg-background px-4 py-3">
-          <button type="button" onClick={onFerme} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
-            {t("annuler")}
-          </button>
-          <button type="submit" className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground">
-            {t("valider")}
-          </button>
-        </footer>
-      </form>
     </div>
   );
 }
