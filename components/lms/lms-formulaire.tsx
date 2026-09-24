@@ -117,7 +117,7 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
         onSubmit={envoyer}
         className="w-full max-w-lg max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg"
       >
-        <header className="border-b border-border px-4 py-3">
+        <header className="sticky top-0 z-10 border-b border-border bg-background px-4 py-3">
           <h2 className="text-base font-semibold">{pub ? t("corriger") : t("publier")}</h2>
         </header>
 
@@ -160,7 +160,7 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
           )}
 
           <div className="space-y-1">
-            <span className="text-xs text-muted-foreground">{pub ? t("champ_ajouter_pieces") : t("champ_pieces")}</span>
+            <span className="block text-xs text-muted-foreground">{pub ? t("champ_ajouter_pieces") : t("champ_pieces")}</span>
             {fichiers.map((f, i) => (
               <div key={`${f.fichier.name}-${i}`} className="flex flex-wrap items-center gap-2 rounded-md border border-border px-2 py-1.5">
                 <Paperclip className="w-4 h-4 text-muted-foreground flex-shrink-0" />
@@ -248,7 +248,7 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
           {cleErreur && <p className="text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur) : t("erreur_indisponible")}</p>}
         </div>
 
-        <footer className="flex justify-end gap-2 border-t border-border px-4 py-3">
+        <footer className="sticky bottom-0 flex justify-end gap-2 border-t border-border bg-background px-4 py-3">
           <button type="button" onClick={onFerme} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
             {t("annuler")}
           </button>
