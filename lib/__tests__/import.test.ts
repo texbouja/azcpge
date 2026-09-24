@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cellule, extraire, lireCsv, normaliserEntete, trouverEntete } from '@/lib/import/lecture';
-import { IMPORT_CANDIDATS, IMPORT_RENTREE } from '@/lib/import/declarations';
+import { IMPORT_CANDIDATS, IMPORT_ELEVES } from '@/lib/import/declarations';
 import { adresseLibre, verifierPersonnes, type ContextePersonnes, type PersonneConnue } from '@/lib/import/personnes';
 import { normaliserClasse } from '@/lib/sis/import-csv';
 
@@ -32,7 +32,7 @@ const ctx: ContextePersonnes = {
   parCode: new Map([[ali.code, ali]])
 };
 
-const lire = (texte: string, declaration = IMPORT_RENTREE) => {
+const lire = (texte: string, declaration = IMPORT_ELEVES) => {
   const lignes = lireCsv(texte);
   const entete = trouverEntete(lignes, declaration.champs);
   if (!entete.ok) throw new Error(`manque ${entete.manquants.join(',')}`);
@@ -53,13 +53,16 @@ describe('import — la lecture', () => {
 
   it('cherche l’en-tête sous un titre, et accepte les autres noms d’un champ', () => {
     const lignes = [['CLASSES PRÉPARATOIRES'], [], ['CODE', 'NOM', 'PRENOM', 'CLASSE', 'Emails'], ['x', 'B', 'W', 'MPSI1', 'w@b.ma']];
-    const entete = trouverEntete(lignes, IMPORT_RENTREE.champs);
+    const entete = trouverEntete(lignes, IMPORT_ELEVES.champs);
     expect(entete).toMatchObject({ ok: true, ligne: 2 });
-    if (entete.ok) expect(extraire(lignes, entete, IMPORT_RENTREE.champs, 'Eleves')[0]).toMatchObject({ source: 'Eleves · ligne 4', valeurs: { mail: 'w@b.ma' } });
+    if (entete.ok) expect(extraire(lignes, entete, IMPORT_ELEVES.champs, 'Eleves')[0]).toMatchObject({ source: 'Eleves · ligne 4', valeurs: { mail: 'w@b.ma' } });
   });
 
   it('s’arrête sur un en-tête obligatoire manquant, et dit lequel', () => {
-    expect(trouverEntete(lireCsv('NOM,CLASSE\nA,MPSI1'), IMPORT_RENTREE.champs)).toEqual({ ok: false, manquants: ['PRÉNOM'] });
+    expect(trouverEntete(lireCsv('NOM,CLASSE\nA,MPSI1'), IMPORT_ELEVES.champs)).toEqual({ ok: false, manquants: ['PRÉNOM'] });
+    // Chez les élèves, la classe arrête le fichier ; chez les candidats, non.
+    expect(trouverEntete(lireCsv('NOM,PRENOM\nA,B'), IMPORT_ELEVES.champs)).toEqual({ ok: false, manquants: ['CLASSE'] });
+    expect(trouverEntete(lireCsv('NOM,PRENOM\nA,B'), IMPORT_CANDIDATS.champs).ok).toBe(true);
   });
 
   it('ramène une date au jour qu’elle nomme, sans fuseau', () => {
@@ -75,7 +78,7 @@ describe('import — la lecture', () => {
 
 describe('import — la vérification des personnes', () => {
   it('crée une personne nouvelle : casse conformée, adresse du centre, mail comme canal', () => {
-    const [v] = verifierPersonnes(lire('NOM,PRÉNOM,MAIL\nel idrissi,OMAR,omar@gmail.com'), ctx, false);
+    const [v] = verifierPersonnes(lire('NOM,PRÉNOM,MAIL\nel idrissi,OMAR,omar@gmail.com', IMPORT_CANDIDATS), ctx, false);
     expect(v).toMatchObject({ nature: 'nouvelle', erreurs: {}, propre: { nom: 'EL IDRISSI', prenom: 'Omar', email: 'elidrissi.omar@mpstar.ma' } });
   });
 
@@ -88,8 +91,14 @@ describe('import — la vérification des personnes', () => {
     expect(v[3].erreurs).toMatchObject({ prenom: 'manquant' });
   });
 
+  it('chez les élèves, une personne nouvelle sans classe est en erreur ; une mise à jour, non', () => {
+    const v = verifierPersonnes(lire('CODE,NOM,PRÉNOM,CLASSE\n,Nouveau,Venu,\nINS-1,El Amrani,Ali,'), ctx, false, true);
+    expect(v[0].erreurs).toEqual({ classe: 'manquant' });
+    expect(v[1].erreurs).toEqual({});
+  });
+
   it('n’inscrit jamais un compte de service', () => {
-    const [v] = verifierPersonnes(lire('NOM,PRÉNOM\nsisadmin,'), ctx, false);
+    const [v] = verifierPersonnes(lire('NOM,PRÉNOM\nsisadmin,', IMPORT_CANDIDATS), ctx, false);
     expect(Object.keys(v.erreurs).length).toBeGreaterThan(0);
   });
 
@@ -127,24 +136,24 @@ describe('import — la mise à jour', () => {
   });
 
   it('par le code, corrige un nom mal orthographié, sans toucher l’adresse', () => {
-    const [v] = verifierPersonnes(lire('CODE,NOM,PRÉNOM\nINS-1,El Amrany,Ali'), ctx, false);
+    const [v] = verifierPersonnes(lire('CODE,NOM,PRÉNOM\nINS-1,El Amrany,Ali', IMPORT_CANDIDATS), ctx, false);
     expect(v).toMatchObject({ nature: 'maj', ambigue: false, propre: { email: 'elamrani.ali@mpstar.ma' } });
     expect(v.changements).toEqual([{ cle: 'nom', avant: 'EL AMRANI', apres: 'EL AMRANY' }]);
   });
 
   it('un code différent derrière la même adresse est un homonyme : une personne nouvelle, adresse suffixée', () => {
-    const [v] = verifierPersonnes(lire('CODE,NOM,PRÉNOM\nINS-2,El Amrani,Ali'), ctx, false);
+    const [v] = verifierPersonnes(lire('CODE,NOM,PRÉNOM\nINS-2,El Amrani,Ali', IMPORT_CANDIDATS), ctx, false);
     expect(v).toMatchObject({ nature: 'nouvelle', propre: { email: 'elamrani.ali2@mpstar.ma', code: 'INS-2' } });
   });
 
   it('sans code, le geste « personne nouvelle » donne l’adresse suffixée', () => {
-    const lignes = lire('NOM,PRÉNOM\nEl Amrani,Ali').map((l) => ({ ...l, nouvelle: true }));
+    const lignes = lire('NOM,PRÉNOM\nEl Amrani,Ali', IMPORT_CANDIDATS).map((l) => ({ ...l, nouvelle: true }));
     const [v] = verifierPersonnes(lignes, ctx, false);
     expect(v).toMatchObject({ nature: 'nouvelle', propre: { email: 'elamrani.ali2@mpstar.ma' } });
   });
 
   it('pose le code d’une personne qui n’en avait pas', () => {
-    const [v] = verifierPersonnes(lire('CODE,NOM,PRÉNOM\nINS-9,Pris,Deja'), ctx, false);
+    const [v] = verifierPersonnes(lire('CODE,NOM,PRÉNOM\nINS-9,Pris,Deja', IMPORT_CANDIDATS), ctx, false);
     expect(v.changements).toEqual([{ cle: 'code', avant: '', apres: 'INS-9' }]);
   });
 

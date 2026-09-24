@@ -94,7 +94,16 @@ export function adresseLibre(formee: string, prises: (adresse: string) => boolea
   for (let n = 2; ; n++) if (!prises(`${local}${n}@${domaine}`)) return `${local}${n}@${domaine}`;
 }
 
-export function verifierPersonnes(lignes: LigneDePersonne[], ctx: ContextePersonnes, avecRang: boolean): Verdict[] {
+/**
+ * `classeRequise` : l'import des élèves (0.13.2) — une personne nouvelle y
+ * entre par sa classe, faute de quoi elle serait un candidat.
+ */
+export function verifierPersonnes(
+  lignes: LigneDePersonne[],
+  ctx: ContextePersonnes,
+  avecRang: boolean,
+  classeRequise = false
+): Verdict[] {
   const attribuees = new Set<string>();
   const vues = new Set<string>();
 
@@ -177,6 +186,7 @@ export function verifierPersonnes(lignes: LigneDePersonne[], ctx: ContextePerson
     // ------------------------------------------------ une personne nouvelle
     if (!nom) erreurs.nom = erreurs.nom ?? 'manquant';
     if (!prenom) erreurs.prenom = 'manquant';
+    if (classeRequise && !classe) erreurs.classe = 'manquant';
 
     let email = '';
     if (identifiant) {

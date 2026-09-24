@@ -25,7 +25,6 @@ import { Appreciations } from "@/components/sis/appreciations";
 import { Baremes } from "@/components/sis/baremes";
 import { Conseils } from "@/components/sis/conseils";
 import { MaFiche } from "@/components/sis/ma-fiche";
-import { Import } from "@/components/sis/import";
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
 import { useSisStore } from "@/stores/sis-store";
 import { usePolicyStore } from "@/stores/policy-store";
@@ -35,11 +34,11 @@ import { useIsEmbedded } from "@/hooks/use-is-embedded";
 import { cn } from "@/lib/utils";
 
 /**
- * Le module SIS — squelette du périmètre 0.02 : les écrans **Inscriptions**,
- * **Ma fiche** et **Import**, chacun vide, chacun déjà gated par le RBAC
+ * Le module SIS — squelette du périmètre 0.02 : les écrans **Inscriptions**
+ * et **Ma fiche**, chacun déjà gated par le RBAC
  * d'écran (l'absence d'écran dans la session vaut refus). Les permaliens
  * suivent le modèle du calendrier : `/sis`, `/sis/inscriptions`,
- * `/sis/fiche`, `/sis/import` — l'écran demandé doit être permis, sinon le
+ * `/sis/fiche` — l'écran demandé doit être permis, sinon le
  * module retombe sur le premier qui l'est.
  */
 
@@ -366,8 +365,6 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               <Appreciations />
             ) : actif.id === "fiche" ? (
               <MaFiche />
-            ) : actif.id === "import" ? (
-              <Import />
             ) : (
               <div className="max-w-3xl mx-auto px-4 py-10 text-center space-y-3">
                 <IconeEcran className="w-10 h-10 text-muted-foreground mx-auto" />

@@ -9,7 +9,6 @@ import {
   Scale,
   ShieldUser,
   Sigma,
-  Upload,
   UserRound,
   UserRoundPlus,
   UserStar,
@@ -127,13 +126,6 @@ const ADMINISTRATION: EcranSis = {
   icone: ShieldUser,
   intitule: "section_administration",
   vide: "administration_vide",
-};
-
-const IMPORT: EcranSis = {
-  id: "import",
-  href: "/sis/import",
-  icone: Upload,
-  vide: "import_vide",
 };
 
 /**
@@ -289,8 +281,7 @@ export const ECRANS: EcranSis[] = [
   APPRECIATIONS,
   BAREMES,
   CONSEILS,
-  FICHE,
-  IMPORT
+  FICHE
 ];
 
 /**
@@ -304,7 +295,7 @@ export const THEMES: ThemeSis[] = [
    * d'entrée de toute nouvelle information, élève ou enseignant (0.11) —, et
    * c'est ce qui justifie qu'elle passe devant le temps et la scolarité.
    */
-  { id: "annuaire", ecrans: [CANDIDATS, ELEVES, ENSEIGNANTS, ADMINISTRATION, IMPORT] },
+  { id: "annuaire", ecrans: [CANDIDATS, ELEVES, ENSEIGNANTS, ADMINISTRATION] },
   { id: "temps", ecrans: [EDT, AGENDA] },
   /**
    * **La scolarité, et non les devoirs.** Le temps *programme* — un emploi du

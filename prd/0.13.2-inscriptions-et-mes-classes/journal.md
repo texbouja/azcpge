@@ -33,3 +33,16 @@ Saisie dans la carte.
 
 **Question → réponse.** Sadik confirme : l'import des enseignants et de
 l'administration n'est pas critique, les listes sont courtes.
+
+## 24 sept. 2026 — lot 1
+
+**Relevé — l'action renommée.** `rentree` devient `eleves` (déclaration
+`IMPORT_ELEVES`, route `/api/sis/import/eleves`) et passe sous
+`inscriptions:ecrire` : les mêmes rôles que l'ancien `import:ecrire`
+(`superStaff`, `admin`). Les lignes `import` de `rbac_ecrans` ne sont plus
+lues ; leur retrait est une migration à part, après la bascule.
+
+**Relevé — la classe d'une personne nouvelle.** L'en-tête CLASSE arrête le
+fichier ; une cellule vide arrête aussi la carte d'une personne **nouvelle**
+(`classe: manquant`) — elle serait sinon créée sans classe. Pour une personne
+reconnue, la cellule vide n'efface rien (0.13).

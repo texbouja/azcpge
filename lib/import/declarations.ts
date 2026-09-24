@@ -16,10 +16,14 @@ const CODE = { cle: 'code', entete: 'CODE', alias: ['CODE INSCRIPTION', 'CODE D�
  */
 const IDENTIFIANT = { cle: 'identifiant', entete: 'ADRESSE DU CENTRE', alias: ['IDENTIFIANT', 'EMAIL DU CENTRE'], genre: 'identification' } as const;
 
-/** La rentrée : des élèves, inscrits dans leur classe. */
-export const IMPORT_RENTREE: DeclarationImport = {
-  id: 'rentree',
-  champs: [CODE, IDENTIFIANT, NOM, PRENOM, { cle: 'classe', entete: 'CLASSE', genre: 'donnee' }, MAIL],
+/**
+ * Les élèves, inscrits dans leur classe (0.13.2) : sans colonne CLASSE, le
+ * fichier s'arrête — un élève entre par sa classe, sans passer par les
+ * candidats.
+ */
+export const IMPORT_ELEVES: DeclarationImport = {
+  id: 'eleves',
+  champs: [CODE, IDENTIFIANT, NOM, PRENOM, { cle: 'classe', entete: 'CLASSE', genre: 'donnee', obligatoire: true }, MAIL],
   resume: ['nom', 'prenom', 'classe']
 };
 
@@ -60,6 +64,6 @@ export const IMPORT_NOTES: DeclarationImport = {
 };
 
 export const IMPORTS: Record<string, DeclarationImport> = {
-  rentree: IMPORT_RENTREE,
+  eleves: IMPORT_ELEVES,
   candidats: IMPORT_CANDIDATS
 };

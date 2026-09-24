@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { AlertTriangle, Loader2, Pencil, Phone, Plus, RefreshCw, Search, Send, Upload, Users, X } from "lucide-react";
 import { FormulairePersonne } from "@/components/sis/formulaire-personne";
 import { ImportFichier } from "@/components/import/import-fichier";
-import { IMPORT_CANDIDATS } from "@/lib/import/declarations";
+import { IMPORT_CANDIDATS, IMPORT_ELEVES } from "@/lib/import/declarations";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
@@ -302,7 +302,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
           </>
         )}
 
-        {peutEcrire && portee === "candidats" && (
+        {peutEcrire && (portee === "candidats" || portee === "eleves") && (
           <button
             onClick={() => setImporter(true)}
             className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted"
@@ -323,8 +323,9 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
         )}
       </div>
 
-      {/* **L'import des candidats**, sur le chemin commun (chantier 0.13) : une
-          classe renseignée fait d'un candidat un élève. */}
+      {/* **L'import**, sur le chemin commun (chantier 0.13) : chez les
+          candidats, une classe renseignée en fait un élève ; chez les élèves,
+          la classe est exigée (0.13.2). */}
       {importer && (
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 overflow-y-auto">
           <div className="w-full max-w-3xl rounded-lg border border-border bg-background shadow-lg">
@@ -336,8 +337,8 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
             </header>
             <div className="p-4">
               <ImportFichier
-                declaration={IMPORT_CANDIDATS}
-                action="candidats"
+                declaration={portee === "eleves" ? IMPORT_ELEVES : IMPORT_CANDIDATS}
+                action={portee === "eleves" ? "eleves" : "candidats"}
                 onEnregistre={() => setRechargement((n) => n + 1)}
               />
             </div>

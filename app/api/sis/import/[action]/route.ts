@@ -17,12 +17,12 @@ import { logger } from '@/lib/logger';
  * chaque ligne revient avec ses erreurs, champ par champ. Avec, les lignes
  * prêtes s'écrivent et celles en erreur restent à corriger.
  *
- * Chaque action dit l'écran et l'action du RBAC qui l'ouvrent : la rentrée
- * garde son écran d'import, les candidats relèvent des inscriptions.
+ * Les deux actions relèvent des inscriptions : écrire dans l'écran, c'est
+ * aussi y importer (0.13.2).
  */
-const ACCES: Record<string, { ecran: string; action: string; sansClasse: 'eleve' | 'candidat'; avecRang: boolean }> = {
-  rentree: { ecran: 'import', action: 'ecrire', sansClasse: 'eleve', avecRang: false },
-  candidats: { ecran: 'inscriptions', action: 'ecrire', sansClasse: 'candidat', avecRang: true }
+const ACCES: Record<string, { ecran: string; action: string; sansClasse: 'eleve' | 'candidat'; avecRang: boolean; classeRequise: boolean }> = {
+  eleves: { ecran: 'inscriptions', action: 'ecrire', sansClasse: 'eleve', avecRang: false, classeRequise: true },
+  candidats: { ecran: 'inscriptions', action: 'ecrire', sansClasse: 'candidat', avecRang: true, classeRequise: false }
 };
 
 const MAX_LIGNES = 2000;
@@ -65,7 +65,7 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ a
     const base = baseSis();
     const { fuseau } = await lireLaConfiguration(base);
     const ctx = await contexteDesPersonnes(base, domaine, anneeScolaire(jourDuCentre(new Date(), fuseau)));
-    const verdicts = verifierPersonnes(lignes, ctx, acces.avecRang);
+    const verdicts = verifierPersonnes(lignes, ctx, acces.avecRang, acces.classeRequise);
 
     let ecrites: string[] = [];
     if (corps.enregistrer === true) {
