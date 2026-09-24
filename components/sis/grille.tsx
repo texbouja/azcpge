@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, Loader2, Pencil, Phone, Plus, RefreshCw, Search, Send, Users } from "lucide-react";
+import { AlertTriangle, Loader2, Pencil, Phone, Plus, RefreshCw, Search, Send, Upload, Users, X } from "lucide-react";
 import { FormulairePersonne } from "@/components/sis/formulaire-personne";
+import { ImportFichier } from "@/components/import/import-fichier";
+import { IMPORT_CANDIDATS } from "@/lib/import/declarations";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
@@ -82,6 +84,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
   const [peutEcrire, setPeutEcrire] = useState(false);
   const [edite, setEdite] = useState<{ id: string | null } | null>(null);
   const [rechargement, setRechargement] = useState(0);
+  const [importer, setImporter] = useState(false);
   const [enCours, setEnCours] = useState<string | null>(null);
   const [echec, setEchec] = useState<string | null>(null);
   const [selection, setSelection] = useState<Set<string>>(new Set());
@@ -299,6 +302,16 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
           </>
         )}
 
+        {peutEcrire && portee === "candidats" && (
+          <button
+            onClick={() => setImporter(true)}
+            className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted"
+          >
+            <Upload className="w-4 h-4" />
+            {t("importer")}
+          </button>
+        )}
+
         {peutEcrire && (
           <button
             onClick={() => setEdite({ id: null })}
@@ -309,6 +322,28 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
           </button>
         )}
       </div>
+
+      {/* **L'import des candidats**, sur le chemin commun (chantier 0.13) : une
+          classe renseignée fait d'un candidat un élève. */}
+      {importer && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 overflow-y-auto">
+          <div className="w-full max-w-3xl rounded-lg border border-border bg-background shadow-lg">
+            <header className="flex items-center border-b border-border px-4 py-3">
+              <h2 className="text-base font-semibold">{t("importer")}</h2>
+              <button onClick={() => setImporter(false)} className="ms-auto p-1 rounded hover:bg-muted" aria-label={t("fermer")}>
+                <X className="w-4 h-4" />
+              </button>
+            </header>
+            <div className="p-4">
+              <ImportFichier
+                declaration={IMPORT_CANDIDATS}
+                action="candidats"
+                onEnregistre={() => setRechargement((n) => n + 1)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {echec && (
         <p role="alert" className="mx-4 mt-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
