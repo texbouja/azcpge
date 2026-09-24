@@ -11,7 +11,8 @@ import {
   modifierPublication,
   piecesDe,
   retirerPiece,
-  retirerPublication
+  retirerPublication,
+  supprimerPublication
 } from '@/lib/lms/publications';
 import { clePourLesEcheances, echec } from '@/lib/lms/reponses';
 
@@ -65,7 +66,8 @@ export async function GET(request: NextRequest, contexte: Contexte) {
         classeIds: relations.classes.get(id) ?? [],
         droits: ecrit ? relations.droits.get(id) ?? [] : [],
         modifiable: ecrit,
-        auteurEstMoi: pub.auteur === acteur.adresse
+        auteurEstMoi: pub.auteur === acteur.adresse,
+        retirable: acteur.administrer && pub.auteur !== acteur.adresse && !!pub.publieeLe && !pub.retireeLe
       },
       lmsId: acteur.lmsId,
       pieces: montrees
@@ -160,26 +162,33 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
   }
 }
 
-/** DELETE — retirer : plus personne ne la lit ; le dossier reste à l'auteur. */
+/**
+ * DELETE — l'auteur supprime : le dossier, les pièces, la ligne.
+ * L'administration retire la publication d'un autre : plus personne ne la
+ * lit, et le dossier reste à l'auteur (plan 0.20, § 5).
+ */
 export async function DELETE(request: NextRequest, contexte: Contexte) {
   const { id } = await contexte.params;
   try {
     const c = await charger(request, id, 'consulter');
     if ('reponse' in c) return c.reponse;
     const { acteur, pub, garde } = c;
-    // Retirer revient à l'auteur, ou à l'administration (plan 0.20, § 5).
-    if (pub.auteur !== acteur.adresse && !acteur.administrer) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+    const auteur = pub.auteur === acteur.adresse;
+    if (!auteur && !acteur.administrer) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
 
-    await retirerPublication(contexteDe(acteur), id);
+    if (auteur) await supprimerPublication(contexteDe(acteur), id);
+    else await retirerPublication(contexteDe(acteur), id);
     await tracer({
       sujet: acteur.adresse,
       role: garde.session.roles[0] ?? 'inconnu',
       genre: 'ecriture',
       objet: 'lms_publication',
       objetId: id,
-      detail: pub.auteur === acteur.adresse ? 'retirée par l’auteur' : `retirée par l’administration (auteur ${pub.auteur})`
+      detail: auteur
+        ? `supprimée par l’auteur · « ${pub.titre} »`
+        : `retirée par l’administration (auteur ${pub.auteur})`
     });
-    return NextResponse.json({ id });
+    return NextResponse.json({ id, supprimee: auteur });
   } catch (error) {
     return echec(error);
   }

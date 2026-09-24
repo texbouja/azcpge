@@ -274,3 +274,27 @@ reprendre si des postes du centre retardent.
 
 **Relevé — traces.** Les gestes des comptes `epreuve-l10-*` restent dans
 `traces`, table en ajout seul par déclencheur : résidu voulu, pas un oubli.
+
+## 25 sept. 2026 — la suppression
+
+**Contradiction — « retirer » ne supprimait rien.** Constat de Sadik : une
+publication « supprimée » laisse ses pièces orphelines, et une pièce retirée
+laisse du texte à l'écran. Dans le code, la corbeille de l'auteur ne faisait
+que retirer le partage de lecture : la ligne, le dossier et les pièces
+restaient, et la publication restait dans le fil, grisée, avec son texte et
+ses pièces, sans plus de crayon ni de corbeille. En base, « Test » et
+« eq diff » sont dans cet état. Le retrait d'une pièce avalait tout refus de
+Stalwart et effaçait la ligne quand même : fichier orphelin dans Files.
+
+**Question — que fait la corbeille ?** Réponse de Sadik : l'auteur
+**supprime** (dossier, pièces, attente dans `À venir/<id>`, ligne) ;
+l'administration **retire** la publication d'un autre ; l'auteur peut
+supprimer une publication retirée. Écartés : la suppression pour tous (l'admin
+détruirait le document d'un professeur), et deux gestes pour l'auteur, retirer
+et supprimer, avec un « republier » à ajouter.
+
+**Chemin écarté — purger à la lecture les pièces absentes de Files.** Une
+pièce effacée directement dans Files garde sa ligne, et le fil la compte
+encore. La purger quand la page ne la lit pas est faux : un collègue qui a
+l'écriture sur le dossier ne lit pas `À venir`, et effacerait les pièces en
+attente.

@@ -133,13 +133,18 @@ export async function modifier(
   if (refus) throw new FichiersRefuses(refus.description ?? 'Modification refusée.', refus.type ?? 'refus');
 }
 
-/** Supprime des nœuds, et ce qu'ils contiennent. */
+/**
+ * Supprime des nœuds, et ce qu'ils contiennent. Un nœud déjà absent
+ * (`notFound`) est tenu pour supprimé ; tout autre refus remonte.
+ */
 export async function supprimer(creds: StalwartCredentials, accountId: string, ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   const [r] = await appel(creds, [
     ['FileNode/set', { accountId, destroy: ids, onDestroyRemoveChildren: true }, 's']
   ]);
-  const refus = Object.values((r[1].notDestroyed ?? {}) as Record<string, { type?: string; description?: string }>)[0];
+  const refus = Object.values((r[1].notDestroyed ?? {}) as Record<string, { type?: string; description?: string }>).find(
+    (e) => e.type !== 'notFound'
+  );
   if (refus) throw new FichiersRefuses(refus.description ?? 'Suppression refusée.', refus.type ?? 'refus');
 }
 

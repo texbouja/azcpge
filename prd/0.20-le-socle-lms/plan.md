@@ -73,6 +73,11 @@ Mathématiques, 2026-2027 » est un cours.
 Une publication **se complète** : on y ajoute, retire ou remplace des pièces
 sans la republier. Qui a l'écriture le peut.
 
+L'auteur la **supprime** : le dossier, les pièces — y compris celles qui
+attendent leur heure — et la ligne disparaissent ensemble. L'administration
+**retire** celle d'un autre : plus personne ne la lit, et le dossier reste à
+l'auteur, qui peut ensuite la supprimer.
+
 **L'annonce** est un courrier du professeur aux élèves d'un cours, envoyé
 depuis le LMS **à l'adresse de chaque élève**, résolue par le SIS. Mesuré au
 lot 1 : un courrier adressé à un groupe arrive dans la boîte **du compte de
@@ -91,7 +96,7 @@ ensuite. Le fil d'un cours se filtre par catégorie.
 | rôle | ce qu'il voit | ce qu'il fait |
 | --- | --- | --- |
 | `staff` | rien — pas d'entrée LMS | — |
-| `tutor` | ses documents, ses cours de l'année et des années passées, les espaces communs de ses groupes | publie ses documents dans ses cours de l'année ; écrit dans les espaces communs de ses groupes ; retire ce qu'il a publié |
+| `tutor` | ses documents, ses cours de l'année et des années passées, les espaces communs de ses groupes | publie ses documents dans ses cours de l'année ; écrit dans les espaces communs de ses groupes ; supprime ce qu'il a publié |
 | `eleve` | les cours de toutes ses classes, année par année | lit |
 | `superStaff` | ce qui est publié aux groupes, toutes années | lit |
 | `admin` | tout, y compris les documents non publiés — **sans jamais apparaître** dans un partage ni une liste | et administre : retirer toute publication, confier les documents d'un professeur qui part, tenir la liste des catégories |

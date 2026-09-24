@@ -450,18 +450,34 @@ export async function ajouterPieces(
 export async function retirerPiece(ctx: Contexte, pieceId: string): Promise<void> {
   const [piece] = await ctx.base.select().from(lmsPieces).where(eq(lmsPieces.id, pieceId)).limit(1);
   if (!piece) return;
-  await supprimer(ctx.creds, ctx.lmsId, [piece.noeud]).catch((error) => {
-    // Un fichier déjà effacé dans Files ne doit pas bloquer la ligne.
-    logger.warn('LMS : pièce déjà absente', { error: error instanceof Error ? error.message : 'inconnu' });
-  });
+  // Un refus garde la ligne : le fichier ne reste pas orphelin dans Files.
+  await supprimer(ctx.creds, ctx.lmsId, [piece.noeud]);
   await ctx.base.delete(lmsPieces).where(eq(lmsPieces.id, pieceId));
   await ctx.base.update(lmsPublications).set({ modifieeLe: new Date() }).where(eq(lmsPublications.id, piece.publicationId));
 }
 
 /**
- * **Retire une publication** : plus personne ne la lit, élèves ni direction.
- * Le dossier reste dans celui de l'auteur — c'est son document, et il en garde
- * la main.
+ * **Supprime une publication** : son dossier et ses pièces, celles qui
+ * attendent dans `À venir/<id>` comme les autres, puis sa ligne — les pièces,
+ * les classes et les droits suivent par cascade. Les fichiers d'abord : un
+ * refus de Stalwart laisse la publication entière, jamais une ligne sans
+ * fichier ni un fichier sans ligne.
+ */
+export async function supprimerPublication(ctx: Contexte, publicationId: string): Promise<void> {
+  const [pub] = await ctx.base.select().from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);
+  if (!pub) return;
+  // Le dossier d'attente porte l'identifiant de la publication pour nom ; il
+  // se trouve ainsi sous la racine où il a été posé, même après `confier`.
+  const noeuds = await tousLesNoeuds(ctx.creds, ctx.lmsId);
+  const attentes = noeuds.filter((n) => n.name === publicationId && !n.blobId).map((n) => n.id);
+  await supprimer(ctx.creds, ctx.lmsId, [...(pub.dossier ? [pub.dossier] : []), ...attentes]);
+  await ctx.base.delete(lmsPublications).where(eq(lmsPublications.id, publicationId));
+}
+
+/**
+ * **Retire une publication** — le geste de l'administration sur celle d'un
+ * autre : plus personne ne la lit, élèves ni direction. Le dossier reste à
+ * l'auteur, qui peut ensuite la supprimer.
  */
 export async function retirerPublication(ctx: Contexte, publicationId: string): Promise<void> {
   const [pub] = await ctx.base.select().from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);

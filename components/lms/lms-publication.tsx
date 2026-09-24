@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeft, Clock, Download, Eye, FileText, Loader2, Pencil, Trash2, X } from "lucide-react";
-import { Link } from "@/i18n/navigation";
+import { ArrowLeft, Clock, Download, Eye, EyeOff, FileText, Loader2, Pencil, Trash2, X } from "lucide-react";
+import { Link, useRouter } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
@@ -35,10 +35,12 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, fus
   const t = useTranslations("lms");
   const locale = useLocale();
   const client = useAuthStore((s) => s.client);
+  const router = useRouter();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [introuvable, setIntrouvable] = useState(false);
   const [apercu, setApercu] = useState<{ nom: string; blobId: string; type: string; image: boolean } | null>(null);
   const [corriger, setCorriger] = useState(false);
+  const [supprimer, setSupprimer] = useState(false);
   const [retirer, setRetirer] = useState(false);
   const [aRetirer, setARetirer] = useState<string | null>(null);
 
@@ -88,18 +90,23 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, fus
         </Link>
         {categorie && <DisqueCategorie categorie={categorie} petit />}
         <span className="text-xs text-muted-foreground truncate">{etat}</span>
-        {pub.modifiable && !pub.retireeLe && (
-          <div className="ms-auto flex gap-1">
+        <div className="ms-auto flex gap-1">
+          {pub.modifiable && !pub.retireeLe && (
             <button type="button" onClick={() => setCorriger(true)} title={t("corriger")} className="p-1.5 rounded hover:bg-muted">
               <Pencil className="w-4 h-4" />
             </button>
-            {pub.auteurEstMoi && (
-              <button type="button" onClick={() => setRetirer(true)} title={t("retirer_publication")} className="p-1.5 rounded hover:bg-muted text-red-600">
-                <Trash2 className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-        )}
+          )}
+          {pub.retirable && (
+            <button type="button" onClick={() => setRetirer(true)} title={t("retirer_publication")} className="p-1.5 rounded hover:bg-muted">
+              <EyeOff className="w-4 h-4" />
+            </button>
+          )}
+          {pub.auteurEstMoi && (
+            <button type="button" onClick={() => setSupprimer(true)} title={t("supprimer_publication")} className="p-1.5 rounded hover:bg-muted text-red-600">
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       <h2 className="text-xl font-semibold break-words">{pub.titre}</h2>
@@ -185,6 +192,21 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, fus
         />
       )}
 
+      <ConfirmDialog
+        isOpen={supprimer}
+        onClose={() => setSupprimer(false)}
+        onConfirm={async () => {
+          setSupprimer(false);
+          const reponse = await apiFetch(`/api/lms/publications/${id}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() });
+          onChange();
+          if (reponse.ok) router.replace(hrefRetour);
+          else await charger();
+        }}
+        title={t("supprimer_publication")}
+        message={pub.titre}
+        confirmText={t("supprimer")}
+        variant="destructive"
+      />
       <ConfirmDialog
         isOpen={retirer}
         onClose={() => setRetirer(false)}
