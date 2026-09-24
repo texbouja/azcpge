@@ -31,3 +31,27 @@ fenêtre d'édition (écran Élèves) comme seconde présentation, adoptable seu
 **Chemin écarté — la grille éditable.** Retenu : les cartes seules.
 Téléphone (une grille de cinq champs éditables sur des dizaines de lignes n'y
 tient pas), nombre de champs variable selon l'action, un seul composant.
+
+## 24 sept. 2026 — lot 1, la mesure
+
+Classeur : `~/Colloscope.xlsx` (Sadik), 140 Ko, 12 feuilles —
+`state="hidden"` : MPETOILE1, MPETOILE2, MP1, MP2, Feuil1, AFF MP, All ;
+`visible` : MPs-1, MPs-2, MP-1, MP-2, Eleves. `read-excel-file` 9.3.10
+(installé hors dépôt, scratchpad) : 12 feuilles en 258 ms (Node) ; paquet
+navigateur (`read-excel-file/browser`, esbuild) 54 777 o minifié,
+17 152 o gzip.
+
+**Contradiction — l'état des feuilles.** `parseSpreadsheetInfo.js` lit
+`<sheet name sheetId r:id>` et ignore `state` ; `Sheet = { sheet, data }`.
+Les feuilles masquées sortent comme les autres. Remède : lire
+`xl/workbook.xml` par `fflate.unzipSync` et filtrer `state` ∈ {`hidden`,
+`veryHidden`}.
+
+**Contradiction — l'en-tête en première ligne.** `All` commence par un titre
+(« CLASSES PRÉPARATOIRES… »), les MPETOILE* ont leur en-tête plus bas. La
+ligne d'en-tête se cherche.
+
+**Relevé — alias et dates.** `Eleves` : `CODE INSCRIPTION, NOM, PRENOM,
+CLASSE, GROUPE DE COLLES, Emails` — `Emails` pour le champ MAIL de la
+rentrée : un champ déclare ses alias. `AFF MP` : cellules de date rendues en
+`Date` à minuit UTC (`2025-09-15T00:00:00.000Z`) — jour lu par composants UTC.

@@ -62,22 +62,35 @@ Une action peut n'avoir **aucun champ d'identification** — un import qui crée
 des lignes, comme celui des candidats.
 
 **La reconnaissance des en-têtes** ignore la casse, les accents et les espaces
-de bord : `PRÉNOM`, `Prénom` et `prenom` désignent le même champ.
+de bord : `PRÉNOM`, `Prénom` et `prenom` désignent le même champ. Un champ
+déclare aussi **ses autres noms** : le classeur du centre écrit `Emails` là
+où la rentrée attend `MAIL`.
+
+**La ligne d'en-tête se cherche**, dans les premières lignes de la feuille :
+c'est la première qui porte tous les champs demandés. Un classeur réel
+commence souvent par un titre (mesuré au lot 1).
+
+**Une date se lit sans fuseau** : une cellule de date arrive du classeur comme
+un instant à minuit UTC ; elle se ramène au jour qu'elle nomme
+(`AAAA-MM-JJ`), par ses composants UTC, jamais par l'horloge du navigateur.
 
 ## 4. Le XLSX
 
 **`read-excel-file`** (MIT, maintenu — dernière version en août 2026) : il
 lit un classeur dans le navigateur, sans rien écrire, et rend un tableau de
 lignes. Il s'appuie sur `fflate`, déjà présent dans le dépôt, et ajoute trois
-petites dépendances.
+petites dépendances. **Mesuré au lot 1** sur `Colloscope.xlsx` (12 feuilles) :
+lu en 258 ms ; 53,5 Ko minifié, **17 Ko compressé** dans le navigateur, chargé
+seulement à l'ouverture d'une fenêtre d'import.
 
 **Les feuilles** : la fenêtre d'import présente les feuilles du classeur et
 l'on choisit celles à importer (Sadik, 24 sept.). Seules les feuilles
 **actives** s'y montrent : un classeur garde souvent la trace de feuilles
-masquées ou retirées, que l'utilisateur ne voit plus dans son tableur. Que
-`read-excel-file` dise l'état d'une feuille, ou qu'il faille le lire dans le
-classeur lui-même (`workbook.xml`, `state` de chaque feuille, par `fflate`), se
-mesure au lot 1.
+masquées ou retirées, que l'utilisateur ne voit plus dans son tableur — sept
+sur douze dans le colloscope du centre. `read-excel-file` ne dit pas l'état
+d'une feuille (mesuré) : il se lit dans le classeur lui-même, `xl/workbook.xml`,
+attribut `state` de chaque feuille, par `fflate` — déjà dans le dépôt, quelques
+lignes.
 
 Écarté : **`xlsx` (SheetJS)** — la version publiée sur npm est figée à
 0.18.5, et ses correctifs de sécurité ne sont distribués que hors du
