@@ -30,3 +30,6 @@ personnes, comme à l'import.
 demandé explicitement ; une dizaine de personnes chacun, et un enseignant
 porte des affectations (matière × classes) qu'une ligne de tableur rend mal.
 Saisie dans la carte.
+
+**Question → réponse.** Sadik confirme : l'import des enseignants et de
+l'administration n'est pas critique, les listes sont courtes.
