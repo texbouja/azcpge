@@ -3643,6 +3643,35 @@
     "open_full": "Ouvrir",
     "view_label": "Affichage"
   },
+  "import": {
+    "formats": "CSV ou XLSX",
+    "choisir": "Choisir un fichier",
+    "autre_fichier": "Autre fichier",
+    "compte": "{pretes} prêtes · {erreurs} à corriger",
+    "ecrites": "{n} enregistrées",
+    "a_corriger": "À corriger",
+    "enregistrer": "Enregistrer {n}",
+    "entetes_manquants": "Colonnes manquantes : {liste}",
+    "feuilles": "Feuilles",
+    "lire": "Lire",
+    "modifier": "Modifier",
+    "annuler": "Annuler",
+    "valider": "Valider",
+    "adresse_du_centre": "Adresse du centre",
+    "erreur_indisponible": "Indisponible. Réessayez plus tard.",
+    "erreur_fichier_vide": "Aucune ligne",
+    "erreur_fichier_illisible": "Fichier illisible",
+    "erreur_classeur_illisible": "Classeur illisible",
+    "erreur_domaine_inconnu": "Domaine inconnu",
+    "motif_manquant": "Manquant",
+    "motif_adresse_impossible": "Adresse impossible à former",
+    "motif_compte_de_service": "Compte de service",
+    "motif_doublon_dans_le_fichier": "En double dans le fichier",
+    "motif_adresse_deja_prise": "Déjà inscrit",
+    "motif_classe_inconnue": "Classe inconnue",
+    "motif_mail_invalide": "Adresse invalide",
+    "motif_rang_invalide": "Nombre attendu"
+  },
   "lms": {
     "title": "LMS",
     "desactive": "Le module LMS est désactivé par votre administrateur.",
@@ -4260,6 +4289,7 @@
     "desactive": "Le module SIS est désactivé par votre administrateur.",
     "indisponible": "Le module SIS est indisponible. Réessayez plus tard.",
     "sans_acces": "Votre compte n’a pas accès au SIS.",
-    "chargement": "Chargement…"
+    "chargement": "Chargement…",
+    "importer": "Importer"
   }
 }

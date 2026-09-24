@@ -3643,6 +3643,35 @@
     "open_full": "Open",
     "view_label": "View"
   },
+  "import": {
+    "formats": "CSV or XLSX",
+    "choisir": "Choose a file",
+    "autre_fichier": "Another file",
+    "compte": "{pretes} ready · {erreurs} to fix",
+    "ecrites": "{n} saved",
+    "a_corriger": "To fix",
+    "enregistrer": "Save {n}",
+    "entetes_manquants": "Missing columns: {liste}",
+    "feuilles": "Sheets",
+    "lire": "Read",
+    "modifier": "Edit",
+    "annuler": "Cancel",
+    "valider": "Apply",
+    "adresse_du_centre": "Centre address",
+    "erreur_indisponible": "Unavailable. Try again later.",
+    "erreur_fichier_vide": "No rows",
+    "erreur_fichier_illisible": "Unreadable file",
+    "erreur_classeur_illisible": "Unreadable workbook",
+    "erreur_domaine_inconnu": "Unknown domain",
+    "motif_manquant": "Missing",
+    "motif_adresse_impossible": "Address cannot be formed",
+    "motif_compte_de_service": "Service account",
+    "motif_doublon_dans_le_fichier": "Duplicate in file",
+    "motif_adresse_deja_prise": "Already enrolled",
+    "motif_classe_inconnue": "Unknown class",
+    "motif_mail_invalide": "Invalid address",
+    "motif_rang_invalide": "Number expected"
+  },
   "lms": {
     "title": "LMS",
     "desactive": "The LMS module is disabled by your administrator.",
@@ -4260,6 +4289,7 @@
     "desactive": "The SIS module is disabled by your administrator.",
     "indisponible": "The SIS module is unavailable. Try again later.",
     "sans_acces": "Your account has no access to the SIS.",
-    "chargement": "Loading…"
+    "chargement": "Loading…",
+    "importer": "Import"
   }
 }

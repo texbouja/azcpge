@@ -55,3 +55,22 @@ ligne d'en-tête se cherche.
 CLASSE, GROUPE DE COLLES, Emails` — `Emails` pour le champ MAIL de la
 rentrée : un champ déclare ses alias. `AFF MP` : cellules de date rendues en
 `Date` à minuit UTC (`2025-09-15T00:00:00.000Z`) — jour lu par composants UTC.
+
+## 24 sept. 2026 — lots 2 à 4
+
+**Relevé — le séparateur.** Un CSV exporté par un Excel en français sépare
+par `;`. L'ancien découpage ne connaissait que `,`. Le séparateur se devine
+sur la première ligne (`,` `;` tabulation), hors guillemets.
+
+**Contradiction — la rentrée sans en-tête.** `lireImport` tolérait un
+fichier sans ligne d'en-tête (colonnes par position). Le chemin commun
+reconnaît les colonnes par leur nom : un fichier sans en-tête s'arrête, en
+nommant les colonnes manquantes. Les fichiers en usage portent l'en-tête.
+
+**Contradiction — la prose de l'écran d'import.** `sis.import_aide` (« Déposez
+le fichier… Il est d'abord simulé : rien n'est écrit… ») racontait l'écran,
+contre `AGENTS.md`. L'écran commun n'a qu'un bouton ; les formats sont dans
+son infobulle. Les anciennes clés `sis.import_*` ne sont plus lues.
+
+**Relevé — `fflate`.** Présent au lock comme dépendance indirecte (0.8.2),
+déclaré en dépendance directe puisque le code l'importe (`^0.8.3`).
