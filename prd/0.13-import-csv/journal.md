@@ -156,3 +156,26 @@ Enregistrer reste le seul geste qui écrit.
 **Chemin écarté — la fenêtre d'édition d'une ligne.** Un geste pour ouvrir,
 un pour valider, par ligne : trente élèves, soixante gestes pour trente
 notes. Retirée au lot 7.
+
+## 24 sept. 2026 — les codes d'inscription posés par la mise à jour
+
+`~/codes_eleves.xlsx` (Sadik) : 4 feuilles actives — `MPSI ` (espace final),
+`MP`, `ECS2`, `ECS1` ; en-tête `ID INSCRIPTION` (MPSI, MP) ou `CODE
+INSCRIPTION` (ECS, en 2e ligne sous une ligne vide) ; codes
+`INS-CPGEA000xxxxx/2026`.
+
+**Contradiction — l'en-tête `ID INSCRIPTION`.** Hors des alias du champ CODE :
+ajoutés `ID INSCRIPTION` et `ID` (ce dernier sert aussi 0.13.1).
+
+**Relevé — la mise à jour, en vrai.** Chemin commun, déclaration rentrée,
+contre la base : 194 lignes → 192 `maj` (code seul), 2 `nouvelle`. Écrites :
+les 192 seulement (script, `ecrirePersonnes` sur les lignes dont le seul
+changement est le code) — aucune personne créée. Avant : 0 code en base ;
+après : 192, tous distincts. Relecture du même fichier : 192 `inchangee`
+reconnues par le code, non plus par le nom. Retour arrière :
+`code_inscription = NULL` sur la liste gardée en scratchpad
+(`codes-poses.txt`).
+
+**Relevé — deux lignes laissées à Sadik.** `KHOYA Wissal` (MP1) : la base a
+`KHOUYA Wissal`, MP1 — faute de frappe d'un côté ou de l'autre ; son code
+n'est pas posé. `SAADI Nazih` (MPSI 2) : absent de la base.

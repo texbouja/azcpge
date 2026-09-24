@@ -8,7 +8,7 @@ const MAIL = { cle: 'mail', entete: 'MAIL', alias: ['EMAIL', 'EMAILS', 'E-MAIL',
 const NOM = { cle: 'nom', entete: 'NOM', genre: 'donnee', obligatoire: true } as const;
 const PRENOM = { cle: 'prenom', entete: 'PRÉNOM', genre: 'donnee', obligatoire: true } as const;
 /** Le code d'inscription du centre : il reconnaît la personne, même mal orthographiée. */
-const CODE = { cle: 'code', entete: 'CODE', alias: ['CODE INSCRIPTION', 'CODE D’INSCRIPTION', "CODE D'INSCRIPTION"], genre: 'identification' } as const;
+const CODE = { cle: 'code', entete: 'CODE', alias: ['CODE INSCRIPTION', 'CODE D’INSCRIPTION', "CODE D'INSCRIPTION", 'ID INSCRIPTION', 'ID'], genre: 'identification' } as const;
 /**
  * L'adresse du centre, quand le fichier la donne : elle désigne la personne
  * mieux que son nom. « ADRESSE » seule nommerait l'adresse postale, qui est un
