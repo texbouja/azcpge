@@ -245,3 +245,32 @@ dossiers se posent par l'administration ou l'exploitation.
 leurs modules (`lib/lms/publications.ts` porte publier, programmer, avis,
 retrait). Rangés dans le premier lot qui en a besoin : un commit
 intermédiaire ne se construit pas seul ; l'état final passe les portes.
+
+## 24 sept. 2026 — lot 10, la recette, et ce qu'elle a trouvé
+
+**Contradiction — un partage posé coupe l'héritage.** Recette : DL programmé
+jamais publié (« You are not allowed to modify this file node », chaque
+minute), retrait 409. Mesuré sur un compte de groupe jetable : un sharee à
+droits hérités (`TOUT` sur le dossier parent) pose une fois le `shareWith`
+d'un nœud neuf ; ensuite ni lui ni sa clé ne le modifient plus — ni
+reposer, ni vider (`{}`, `null`), ni renommer. Le nœud à partage propre
+n'hérite plus. Même un `shareWith: null` posé à la création suffit. Remède
+mesuré : le titulaire (auteur `TOUT`, et le groupe d'un espace commun) figure
+dans chaque partage ; le retrait retire les lecteurs au lieu de vider ;
+`confier` repose le partage de chaque publication au nom du successeur. La
+permission de la clé n'était pas en cause (`davFileAcl`,
+`jmapShareNotificationCreate` n'y changent rien).
+
+**Contradiction — seize appels par requête.** `maxCallsInRequest: 16` : la
+pose de l'arborescence (≈ 50 `Principal/query`) → HTTP 400. Résolution des
+principaux par lots de quinze.
+
+**Contradiction — l'heure dans le navigateur de recette.** Chromium de
+Playwright affiche une publication de 02 h 43 (heure du centre) à 03 h 43 :
+son ICU ignore le passage du Maroc à +0 le 20 sept. 2026, que le serveur
+(Node) connaît. L'affichage passe par `Intl` du navigateur avec le fuseau du
+centre en argument : juste sur un navigateur à jour, faux sur un ancien. À
+reprendre si des postes du centre retardent.
+
+**Relevé — traces.** Les gestes des comptes `epreuve-l10-*` restent dans
+`traces`, table en ajout seul par déclencheur : résidu voulu, pas un oubli.

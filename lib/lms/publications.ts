@@ -22,6 +22,7 @@ import {
   type Droits,
   ECRITURE,
   LECTURE,
+  TOUT,
   creer,
   dossierEnfant,
   modifier,
@@ -129,15 +130,18 @@ export async function principaux(creds: StalwartCredentials, adresses: string[])
   const uniques = [...new Set(adresses.map((a) => a.toLowerCase()))];
   if (uniques.length === 0) return new Map();
   const accountId = await compteDeLActeur(creds);
-  const reponses = (await serverStalwartJmap(
-    creds,
-    uniques.map((email, i) => ['Principal/query', { accountId, filter: { email } }, `p${i}`]),
-    ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:principals']
-  )) as unknown as Array<[string, { ids?: string[] }, string]>;
   const trouves = new Map<string, string>();
-  for (const [, r, tag] of reponses) {
-    const id = r?.ids?.[0];
-    if (id) trouves.set(uniques[Number(tag.slice(1))], id);
+  // Stalwart borne une requête à seize appels (`maxCallsInRequest`).
+  for (let debut = 0; debut < uniques.length; debut += 15) {
+    const reponses = (await serverStalwartJmap(
+      creds,
+      uniques.slice(debut, debut + 15).map((email, i) => ['Principal/query', { accountId, filter: { email } }, `p${debut + i}`]),
+      ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:principals']
+    )) as unknown as Array<[string, { ids?: string[] }, string]>;
+    for (const [, r, tag] of reponses) {
+      const id = r?.ids?.[0];
+      if (id) trouves.set(uniques[Number(tag.slice(1))], id);
+    }
   }
   return trouves;
 }
@@ -158,6 +162,12 @@ async function promotionsDesClasses(base: Base, classeIds: string[]): Promise<st
  * désignés est posée dès la création ; la lecture — promotions, direction,
  * personnes ajoutées — seulement quand la publication est visible.
  *
+ * **Le titulaire y figure toujours, avec tous les droits** — l'auteur, ou le
+ * groupe de l'espace commun. Dans le compte `lms`, un nœud qui porte son
+ * propre partage cesse d'hériter de celui de son parent (mesuré le 24 sept.) :
+ * sans cela, l'auteur perdrait la main sur sa publication dès qu'il la
+ * partage, et ni lui ni sa clé ne pourraient plus la retirer.
+ *
  * Rend les adresses que l'annuaire n'a pas su nommer.
  */
 export async function appliquerLePartage(ctx: Contexte, publicationId: string, visible: boolean): Promise<string[]> {
@@ -170,7 +180,11 @@ export async function appliquerLePartage(ctx: Contexte, publicationId: string, v
   ]);
 
   const voulus = new Map<string, Droits>();
-  for (const d of lesDroits.filter((d) => d.acces === 'ecriture')) voulus.set(d.adresse.toLowerCase(), ECRITURE);
+  voulus.set(pub.auteur.toLowerCase(), TOUT);
+  if (pub.espace) voulus.set(`${pub.espace}@${ctx.domaine}`, TOUT);
+  for (const d of lesDroits.filter((d) => d.acces === 'ecriture')) {
+    if (!voulus.has(d.adresse.toLowerCase())) voulus.set(d.adresse.toLowerCase(), ECRITURE);
+  }
 
   if (visible) {
     const groupes = await promotionsDesClasses(ctx.base, lesClasses.map((c) => c.classeId));
@@ -189,7 +203,10 @@ export async function appliquerLePartage(ctx: Contexte, publicationId: string, v
     else inconnues.push(adresse);
   }
 
-  await modifier(ctx.creds, ctx.lmsId, { [pub.dossier]: { shareWith: Object.keys(shareWith).length ? shareWith : null } });
+  if (!Object.values(shareWith).some((d) => d.mayShare)) {
+    throw new PublicationRefusee('Le titulaire de la publication est introuvable dans l’annuaire.', 'titulaire_inconnu');
+  }
+  await modifier(ctx.creds, ctx.lmsId, { [pub.dossier]: { shareWith } });
   return inconnues;
 }
 
@@ -443,12 +460,13 @@ export async function retirerPiece(ctx: Contexte, pieceId: string): Promise<void
 
 /**
  * **Retire une publication** : plus personne ne la lit, élèves ni direction.
- * Le dossier reste dans celui de l'auteur — c'est son document.
+ * Le dossier reste dans celui de l'auteur — c'est son document, et il en garde
+ * la main.
  */
 export async function retirerPublication(ctx: Contexte, publicationId: string): Promise<void> {
   const [pub] = await ctx.base.select().from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);
   if (!pub) return;
-  if (pub.dossier) await modifier(ctx.creds, ctx.lmsId, { [pub.dossier]: { shareWith: null } });
+  if (pub.dossier) await appliquerLePartage(ctx, publicationId, false);
   await ctx.base.update(lmsPublications).set({ retireeLe: new Date() }).where(eq(lmsPublications.id, publicationId));
 }
 

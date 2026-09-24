@@ -7,7 +7,7 @@ import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
 import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
 import { GROUPE_PROFS, groupeMatiereNiveau } from '@/lib/lms/groupes';
 import { COMPTE_LMS, TOUT, compteLms, creer, modifier } from '@/lib/lms/fichiers';
-import { cleDeLEspace, cleDuProfesseur, dossierRacine, principaux } from '@/lib/lms/publications';
+import { appliquerLePartage, cleDeLEspace, cleDuProfesseur, dossierRacine, principaux } from '@/lib/lms/publications';
 
 type Base = PostgresJsDatabase<typeof schema>;
 
@@ -128,6 +128,14 @@ export async function confier(
   const principal = ids.get(a.toLowerCase());
   if (!principal) return false;
   await modifier(creds, lmsId, { [dossier]: { shareWith: { [principal]: TOUT } } });
-  await base.update(lmsPublications).set({ auteur: a.toLowerCase() }).where(eq(lmsPublications.auteur, de.toLowerCase()));
+  const siennes = await base
+    .update(lmsPublications)
+    .set({ auteur: a.toLowerCase() })
+    .where(eq(lmsPublications.auteur, de.toLowerCase()))
+    .returning({ id: lmsPublications.id, publieeLe: lmsPublications.publieeLe, retireeLe: lmsPublications.retireeLe });
+  // Chaque publication porte son propre partage, où figurait l'ancien titulaire :
+  // il se repose au nom du nouveau, sans quoi celui-ci n'y aurait pas la main.
+  const ctx = { base, creds, lmsId, domaine: a.split('@')[1] ?? '', origine: '' };
+  for (const p of siennes) await appliquerLePartage(ctx, p.id, !!p.publieeLe && !p.retireeLe);
   return true;
 }
