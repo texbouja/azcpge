@@ -12,6 +12,8 @@ import { MobileHeader } from "@/components/layout/mobile-header";
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
 import { LmsSidebar } from "@/components/lms/lms-sidebar";
 import { LmsCours } from "@/components/lms/lms-cours";
+import { LmsAdministration } from "@/components/lms/lms-administration";
+import type { DonneesCours, Portee } from "@/components/lms/types";
 import { useUIStore } from "@/stores/ui-store";
 import { useSidebarApps } from "@/hooks/use-sidebar-apps";
 import { useEmailStore } from "@/stores/email-store";
@@ -19,7 +21,7 @@ import { usePolicyStore } from "@/stores/policy-store";
 import { useAuthStore, redirectToLogin, saveRedirectAfterLogin } from "@/stores/auth-store";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
-import { hrefDeLEspace, hrefDuCours, monterLaBarre, type DonneesLms } from "@/lib/lms/barre";
+import { hrefDeLEspace, hrefDuCours, monterLaBarre } from "@/lib/lms/barre";
 import { cn } from "@/lib/utils";
 
 /**
@@ -33,9 +35,19 @@ export interface LmsAppProps {
   linkSegments?: string[];
 }
 
-interface ReponseCours extends DonneesLms {
-  categories: Array<{ id: string; nom: string }>;
-  administrer: boolean;
+type ReponseCours = DonneesCours;
+
+const HREF_PARTAGES = "/lms/partages";
+const HREF_ADMINISTRATION = "/lms/administration";
+
+/**
+ * Le permalien lu : l'entrée de la barre qu'il désigne, et la publication
+ * ouverte s'il en nomme une (`…/p/<id>`).
+ */
+function lireLeChemin(segments: string[]): { base: string; publicationId: string | null } {
+  const i = segments.indexOf("p");
+  const avant = i >= 0 ? segments.slice(0, i) : segments;
+  return { base: avant.length ? `/lms/${avant.join("/")}` : "", publicationId: i >= 0 ? segments[i + 1] ?? null : null };
 }
 
 type Etat = { phase: "chargement" } | { phase: "refus" } | { phase: "erreur" } | { phase: "pret"; donnees: ReponseCours };
@@ -70,6 +82,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
 
   const [etat, setEtat] = useState<Etat>({ phase: "chargement" });
   const [anneeVue, setAnneeVue] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let vivant = true;
@@ -87,28 +100,45 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     return () => {
       vivant = false;
     };
-  }, []);
+  }, [version]);
 
   const donnees = etat.phase === "pret" ? etat.donnees : null;
   const annee = anneeVue ?? donnees?.anneeCourante ?? "";
 
-  const sections = useMemo(
-    () =>
-      donnees
-        ? monterLaBarre(donnees, annee, {
-            mesCours: t("section_mes_cours"),
-            espaces: t("section_espaces"),
-            profs: t("espace_profs"),
-          })
-        : [],
-    [donnees, annee, t]
-  );
+  const sections = useMemo(() => {
+    if (!donnees) return [];
+    const montees = monterLaBarre(donnees, annee, {
+      mesCours: t("section_mes_cours"),
+      espaces: t("section_espaces"),
+      profs: t("espace_profs"),
+    }).map((s) => ({
+      ...s,
+      // Le repère « nouveau », à côté de la matière : l'élève seul en a.
+      entrees: s.entrees.map((e) => {
+        const [, , , classeId, matiereId] = e.href.split("/");
+        return { ...e, badge: donnees.nouveaux[`${classeId}|${matiereId}`] };
+      }),
+    }));
+    const autres = [];
+    if (donnees.partages) autres.push({ href: HREF_PARTAGES, libelle: t("partages") });
+    if (donnees.administrer) autres.push({ href: HREF_ADMINISTRATION, libelle: t("administration") });
+    return autres.length ? [...montees, { id: "autres", titre: t("section_autres"), entrees: autres }] : montees;
+  }, [donnees, annee, t]);
 
   // Ce qu'on regarde : le permalien s'il désigne une entrée de la barre, sinon
   // la première — un chemin hors de la barre ne mène nulle part.
-  const cheminDemande = linkSegments.length > 0 ? `/lms/${linkSegments.join("/")}` : "";
+  const { base: cheminDemande, publicationId } = lireLeChemin(linkSegments);
   const toutes = sections.flatMap((s) => s.entrees);
   const regardee = toutes.find((e) => e.href === cheminDemande) ?? toutes[0];
+
+  const portee = useMemo<Portee | null>(() => {
+    if (!regardee) return null;
+    const morceaux = regardee.href.split("/");
+    if (morceaux[2] === "cours") return { genre: "cours", classeId: morceaux[3], matiereId: morceaux[4] };
+    if (morceaux[2] === "espace") return { genre: "espace", id: morceaux[3] };
+    if (regardee.href === HREF_PARTAGES) return { genre: "partages" };
+    return null;
+  }, [regardee]);
 
   const titre = useMemo(() => {
     if (!donnees || !regardee) return t("title");
@@ -116,6 +146,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (cours) return `${cours.classe} · ${cours.matiere}`;
     const espace = donnees.espaces.find((e) => hrefDeLEspace(e.id) === regardee.href);
     if (espace) return espace.matiere ? `${espace.matiere} · ${espace.niveau}` : t("espace_profs");
+    if (regardee.href === HREF_PARTAGES) return t("partages");
+    if (regardee.href === HREF_ADMINISTRATION) return t("administration");
     return t("title");
   }, [donnees, regardee, t]);
 
@@ -233,8 +265,18 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
           {!inlineApp && <MobileHeader title={titre} sidebarId={idDuPanneau} />}
 
           <main className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
-            {regardee ? (
-              <LmsCours key={regardee.href} titre={titre} categories={donnees.categories} />
+            {regardee?.href === HREF_ADMINISTRATION ? (
+              <LmsAdministration categories={donnees.categories} onChange={() => setVersion((v) => v + 1)} />
+            ) : regardee && portee ? (
+              <LmsCours
+                key={regardee.href}
+                portee={portee}
+                titre={titre}
+                donnees={donnees}
+                hrefBase={regardee.href}
+                publicationId={publicationId}
+                onChange={() => setVersion((v) => v + 1)}
+              />
             ) : (
               <div className="max-w-3xl mx-auto px-4 py-10 text-center">
                 <Library className="w-10 h-10 text-muted-foreground mx-auto" />
