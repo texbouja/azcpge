@@ -1,0 +1,164 @@
+/* Page de connexion de l'atelier — la carte du socle (app/(main)/[locale]/login).
+ * Neutres du socle (app/globals.css), accent de la marque (marque/couleurs.json).
+ * Portée : .mp-connexion seulement ; le reste de l'atelier garde ses polices. */
+
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 400;
+  src: url(/stylesheets/mpstar/fonts/fira-sans-latin-400-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 400;
+  src: url(/stylesheets/mpstar/fonts/fira-sans-latin-ext-400-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 500;
+  src: url(/stylesheets/mpstar/fonts/fira-sans-latin-500-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 500;
+  src: url(/stylesheets/mpstar/fonts/fira-sans-latin-ext-500-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 700;
+  src: url(/stylesheets/mpstar/fonts/fira-sans-latin-700-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 700;
+  src: url(/stylesheets/mpstar/fonts/fira-sans-latin-ext-700-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+.mp-connexion {
+  --mp-fond: #ffffff;
+  --mp-texte: #0f172a;
+  --mp-bord: #e2e8f0;
+  --mp-champ: #f8fafc;
+  --mp-discret: #64748b;
+  --mp-anneau: #94a3b8;
+  --mp-accent: #86171c;
+  --mp-accent-survol: #6f1317;
+
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  margin: 0;
+  background: linear-gradient(to bottom right, #ffffff, rgba(241, 245, 249, 0.1), rgba(241, 245, 249, 0.3));
+  font-family: 'Fira Sans', system-ui, sans-serif;
+  color: var(--mp-texte);
+}
+
+.mp-connexion .mp-cadre {
+  width: 100%;
+  max-width: 400px;
+}
+
+.mp-connexion .mp-carte {
+  border: 1px solid rgba(226, 232, 240, 0.6);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+}
+
+.mp-connexion .mp-entete {
+  padding: 40px 32px 24px;
+  text-align: center;
+}
+
+.mp-connexion .mp-monogramme {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  margin-bottom: 20px;
+}
+
+.mp-connexion h1 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--mp-texte);
+}
+
+.mp-connexion .mp-sous-titre {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--mp-discret);
+}
+
+.mp-connexion .mp-formulaire {
+  padding: 0 32px 32px;
+}
+
+.mp-connexion .form-group {
+  margin-bottom: 16px;
+}
+
+.mp-connexion label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--mp-texte);
+}
+
+.mp-connexion .form-control {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--mp-bord);
+  border-radius: 12px;
+  background: var(--mp-champ);
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--mp-texte);
+  box-shadow: none;
+}
+
+.mp-connexion .form-control::placeholder {
+  color: var(--mp-discret);
+}
+
+.mp-connexion .form-control:focus {
+  border-color: var(--mp-anneau);
+  background: var(--mp-fond);
+  box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.35);
+  outline: none;
+}
+
+.mp-connexion .mp-bouton {
+  width: 100%;
+  height: 44px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--mp-accent);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  color: #ffffff;
+  box-shadow: 0 4px 6px -1px rgba(134, 23, 28, 0.15), 0 2px 4px -2px rgba(134, 23, 28, 0.15);
+}
+
+.mp-connexion .mp-bouton:hover,
+.mp-connexion .mp-bouton:focus-visible {
+  background: var(--mp-accent-survol);
+  color: #ffffff;
+}
+
+.mp-connexion .notification,
+.mp-connexion [role='alert'] {
+  margin-bottom: 16px;
+  border-radius: 12px;
+}
+
+.mp-connexion .mp-pied {
+  display: block;
+  margin-top: 24px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(100, 116, 139, 0.6);
+  text-decoration: none;
+}
+
+.mp-connexion .mp-pied:hover {
+  color: var(--mp-discret);
+}

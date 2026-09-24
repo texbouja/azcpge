@@ -1,0 +1,45 @@
+//- Page de connexion de l'atelier — la carte de connexion du socle (azcpge).
+//- Remplace user/login.pug de l'image, EN ENTIER : à relire à chaque
+//- reconstruction (plan 0.07.1 § 6). Posé par scripts/atelier-habillage.mjs.
+extends ../layout-website-redesign
+
+block vars
+	- isWebsiteRedesign = true
+	- suppressNavbar = true
+	- suppressFooter = true
+
+block content
+	main#main-content.mp-connexion
+		.mp-cadre
+			.mp-carte
+				.mp-entete
+					img.mp-monogramme(src='/img/mpstar/monogramme.png' alt='AZcpge')
+					h1 Atelier LaTeX
+					p.mp-sous-titre Overleaf · mpstar.ma
+				form.mp-formulaire(name='loginForm' data-ol-async-form action='/login' method='POST')
+					input(name='_csrf' type='hidden' value=csrfToken)
+					+formMessagesNewStyle
+					+customFormMessageNewStyle('invalid-password-retry-or-reset', 'danger')
+						| Adresse ou mot de passe incorrect.
+					.form-group
+						label(for='email') Adresse
+						input#email.form-control(
+							name='email'
+							type='email'
+							required
+							placeholder='nom.prenom@mpstar.ma'
+							autofocus='true'
+							autocomplete='username'
+						)
+					.form-group
+						label(for='password') Mot de passe
+						input#password.form-control(
+							name='password'
+							type='password'
+							autocomplete='current-password'
+							required
+						)
+					button.btn.btn-primary.mp-bouton(type='submit' data-ol-disabled-inflight)
+						span(data-ol-inflight='idle') Se connecter
+						span(hidden data-ol-inflight='pending') Connexion…
+			a.mp-pied(href='https://mpstar.ma') CPGE Al Zahrawi & Abulcasis

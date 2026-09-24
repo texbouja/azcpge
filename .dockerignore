@@ -14,3 +14,5 @@ examples/
 integration/
 e2e/
 **/node_modules
+# Habit de l'atelier LaTeX (tex.mpstar.ma) — posé à part, jamais dans l'image du socle
+atelier/
