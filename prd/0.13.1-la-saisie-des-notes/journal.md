@@ -25,3 +25,24 @@ sépare ; seul Stalwart les réunit dans `description`) ; ID = code
 d'inscription, transmis (`~/codes_eleves.xlsx`) ; absence `abs` ;
 enregistrement global et volontaire, pour éviter les allers-retours vers la
 base pendant la correction.
+
+## 24 sept. 2026 — lot 1
+
+**Contradiction — la note gelée.** Le plan prévoyait de refuser une note
+« gelée ». Rien ne gèle une note : `PUT /notes` n'en teste aucun, et le gel
+porte sur les moyennes (0032, 0041). Contrôle retiré du plan.
+
+**Contradiction — qui saisit.** `rbac_ecrans` : `notes:saisir` à
+`superStaff` et `admin` ; `tutor` n'a que `consulter` et `rectifier`. La
+saisie reste à la direction ; plan § 2 précisé.
+
+**Relevé — la valeur en base.** `numeric(6,2)` rend `14.50` ; la carte porte
+`14.5`. Comparées telles quelles, une note intacte passait pour changée
+(épreuve `lib/__tests__/import-notes.test.ts`) : la valeur de base se
+normalise avant comparaison.
+
+**Relevé.** `POST /api/sis/devoirs/[id]/notes` ajouté à côté du `GET` (même
+`lEpreuve`, même `laRegarde`) : cartes de la base, fichier porté, réglage
+par `faceJugeeLisible`/`jugerLeDevoir` (les contrôles du `PATCH` du devoir),
+écriture en une transaction. `correcteursPossibles` rend aussi l'adresse.
+Le `PUT` case par case reste, inutilisé par l'écran.

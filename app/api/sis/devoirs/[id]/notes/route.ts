@@ -39,7 +39,16 @@ import {
 import { exigerEcran } from '@/lib/sis/garde';
 import { etendueSurLesNotes, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { liensDeLEcran } from '@/lib/sis/liens';
-import { classesDeLaPeriode, correcteursPossibles } from '@/lib/sis/devoir-en-base';
+import { classesDeLaPeriode, correcteursPossibles, jugerLeDevoir } from '@/lib/sis/devoir-en-base';
+import { faceJugeeLisible } from '@/lib/sis/devoir-corps';
+import type { LigneImportee } from '@/lib/import/lecture';
+import {
+  cartesDeLaBase,
+  nomDuCorrecteur,
+  porterLeFichier,
+  verifierLesNotes,
+  type ContexteNotes
+} from '@/lib/import/notes';
 import { etendue, harmoniser, pourAfficher, rangs, type Copie } from '@/lib/sis/calcul';
 import { nomAffiche } from '@/lib/sis/noms';
 import { tracer } from '@/lib/sis/trace';
@@ -429,6 +438,172 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
       error: error instanceof Error ? error.message : 'inconnu'
     });
 
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}
+
+
+/** Le contexte d'une épreuve pour ses cartes : ses élèves, leurs notes, ses correcteurs. */
+async function contexteDesNotes(
+  base: ReturnType<typeof baseSis>,
+  epreuve: NonNullable<Awaited<ReturnType<typeof lEpreuve>>>
+): Promise<ContexteNotes> {
+  const [eleves, posees, possibles] = await Promise.all([
+    epreuve.classeIds.length
+      ? base
+          .select({
+            personneId: personnes.id,
+            code: personnes.codeInscription,
+            nom: personnes.nom,
+            prenom: personnes.prenom,
+            classe: classes.nom
+          })
+          .from(inscriptions)
+          .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
+          .innerJoin(classes, eq(classes.id, inscriptions.classeId))
+          .where(and(inArray(inscriptions.classeId, epreuve.classeIds), eq(inscriptions.annee, epreuve.annee)))
+          .orderBy(asc(classes.nom), asc(personnes.nom), asc(personnes.prenom))
+      : Promise.resolve([]),
+    base
+      .select({ personneId: notes.personneId, valeur: notes.valeur, absent: notes.absent, correcteurId: notes.correcteurId })
+      .from(notes)
+      .where(eq(notes.devoirId, epreuve.id)),
+    epreuve.matiereId
+      ? correcteursPossibles(base, { matiereId: epreuve.matiereId, annee: epreuve.annee, classeIds: epreuve.classeIds })
+      : Promise.resolve([])
+  ]);
+  return {
+    eleves: eleves.map((e) => ({ ...e, code: e.code ?? '' })),
+    enBase: new Map(posees.map((n) => [n.personneId, { valeur: n.valeur, absent: n.absent, correcteurId: n.correcteurId }])),
+    correcteurs: possibles
+  };
+}
+
+/** Des lignes reçues, réduites aux champs de la déclaration. */
+function lignesRecues(brutes: unknown): LigneImportee[] {
+  if (!Array.isArray(brutes)) return [];
+  return brutes.slice(0, 2000).map((b, i) => {
+    const l = (b ?? {}) as { id?: unknown; source?: unknown; valeurs?: Record<string, unknown> };
+    const valeurs: Record<string, string> = {};
+    for (const k of ['id', 'nom', 'prenom', 'note', 'correcteur']) {
+      const v = l.valeurs?.[k];
+      valeurs[k] = typeof v === 'string' ? v.slice(0, 200) : '';
+    }
+    return { id: typeof l.id === 'string' ? l.id : String(i), source: typeof l.source === 'string' ? l.source : '', valeurs };
+  });
+}
+
+/**
+ * POST — **les cartes d'une épreuve : saisir, importer, enregistrer**
+ * (chantier 0.13.1).
+ *
+ * - sans `cartes`, les cartes naissent de la base : une par élève ;
+ * - avec `fichier`, ses lignes se portent sur les cartes ;
+ * - sans `enregistrer`, rien ne s'écrit : chaque carte revient avec sa
+ *   nature et ses erreurs ;
+ * - avec, le réglage de l'épreuve et toutes les cartes sans erreur
+ *   s'écrivent en une fois. **C'est le seul geste qui écrit** : corriger
+ *   trente notes ne fait pas trente allers-retours vers la base.
+ */
+export async function POST(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
+  const verdict = await exigerEcran(request, 'notes', 'saisir', 'ecriture');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { garde } = verdict;
+  const { id } = await contexte.params;
+  const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+
+  try {
+    const base = baseSis();
+    const epreuve = await lEpreuve(base, id);
+    if (!epreuve) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+    if (!(await laRegarde(base, garde.adresse, tientLeTemps(garde), epreuve))) {
+      return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+    }
+
+    let ctx = await contexteDesNotes(base, epreuve);
+    const eleves = new Map(ctx.eleves.map((e) => [e.personneId, e]));
+
+    // Les cartes reçues : l'identité vient de la base, jamais du navigateur.
+    const recues = lignesRecues(corps.cartes);
+    let cartes: LigneImportee[] = recues.length
+      ? recues.map((c) => {
+          const e = eleves.get(c.id);
+          return e ? { ...c, source: e.classe, valeurs: { ...c.valeurs, id: e.code, nom: e.nom, prenom: e.prenom } } : c;
+        })
+      : cartesDeLaBase(ctx);
+
+    let erreursDuFichier = new Map<string, Record<string, string>>();
+    const fichier = lignesRecues(corps.fichier);
+    if (fichier.length) {
+      const porte = porterLeFichier(cartes, fichier, ctx);
+      cartes = porte.cartes;
+      erreursDuFichier = porte.erreurs;
+    }
+
+    const brut = (corps.reglage ?? {}) as Record<string, unknown>;
+    const face = faceJugeeLisible({
+      bareme: brut.bareme === undefined ? epreuve.bareme : brut.bareme,
+      coefficient: epreuve.coefficient,
+      noteMin20: brut.noteMin20 === undefined ? epreuve.noteMin20 : brut.noteMin20,
+      noteMax20: brut.noteMax20 === undefined ? epreuve.noteMax20 : brut.noteMax20
+    });
+    const bareme = face.ok ? (face.face.bareme === null ? null : Number(face.face.bareme)) : epreuve.bareme === null ? null : Number(epreuve.bareme);
+
+    let verdicts = verifierLesNotes(cartes, ctx, bareme, erreursDuFichier);
+    let ecrites = 0;
+
+    if (corps.enregistrer === true) {
+      if (!face.ok) return NextResponse.json({ error: face.erreur, champs: face.champs }, { status: 400 });
+
+      const [scribe] = await base.select({ id: personnes.id }).from(personnes).where(eq(personnes.email, garde.adresse)).limit(1);
+      const aEcrire = verdicts.filter((v) => v.ecriture && Object.keys(v.erreurs).length === 0);
+
+      await jugerLeDevoir(base, id, face.face);
+      await base.transaction(async (tx) => {
+        for (const v of aEcrire) {
+          const e = v.ecriture!;
+          await tx
+            .insert(notes)
+            .values({ id: crypto.randomUUID(), devoirId: id, personneId: v.id, ...e, saisiePar: scribe?.id ?? null })
+            .onConflictDoUpdate({ target: [notes.devoirId, notes.personneId], set: { ...e, saisiePar: scribe?.id ?? null } });
+        }
+      });
+      ecrites = aEcrire.length;
+
+      await tracer({
+        sujet: garde.adresse,
+        role: garde.session.roles[0] ?? 'inconnu',
+        genre: 'ecriture',
+        objet: 'note',
+        objetId: id,
+        detail: `${epreuve.libelle} — ${ecrites} copie(s) enregistrée(s)${fichier.length ? ', par import' : ', par saisie'}`
+      });
+
+      // Ce qui est écrit se relit de la base ; ce qui est en erreur reste tel
+      // que l'utilisateur l'a laissé, pour qu'il le corrige.
+      ctx = await contexteDesNotes(base, epreuve);
+      const fautives = new Map(verdicts.filter((v) => Object.keys(v.erreurs).length).map((v) => [v.id, true]));
+      const relues = cartesDeLaBase(ctx);
+      cartes = [
+        ...cartes.filter((c) => fautives.has(c.id) && !eleves.has(c.id)),
+        ...relues.map((r) => (fautives.has(r.id) ? cartes.find((c) => c.id === r.id) ?? r : r))
+      ];
+      verdicts = verifierLesNotes(cartes, ctx, bareme, new Map([...erreursDuFichier].filter(([k]) => fautives.has(k))));
+    }
+
+    const parId = new Map(verdicts.map((v) => [v.id, v]));
+    return NextResponse.json({
+      reglage: face.ok
+        ? { bareme: face.face.bareme, noteMin20: face.face.noteMin20, noteMax20: face.face.noteMax20 }
+        : { bareme: brut.bareme ?? epreuve.bareme, noteMin20: brut.noteMin20 ?? epreuve.noteMin20, noteMax20: brut.noteMax20 ?? epreuve.noteMax20 },
+      reglageErreur: face.ok ? null : { erreur: face.erreur, champs: face.champs },
+      correcteurs: ctx.correcteurs.map(nomDuCorrecteur),
+      cartes: cartes.map((c) => ({ ...c, nature: parId.get(c.id)?.nature, erreurs: parId.get(c.id)?.erreurs ?? {} })),
+      ecrites
+    });
+  } catch (error) {
+    logger.error('SIS : la feuille n’a pas pu s’enregistrer', { error: error instanceof Error ? error.message : 'inconnu' });
     return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
   }
 }

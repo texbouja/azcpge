@@ -169,7 +169,8 @@ export async function correcteursPossibles(
     .selectDistinct({
       personneId: personnes.id,
       nom: personnes.nom,
-      prenom: personnes.prenom
+      prenom: personnes.prenom,
+      email: personnes.email
     })
     .from(affectations)
     .innerJoin(personnes, eq(personnes.id, affectations.personneId))

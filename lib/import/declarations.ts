@@ -41,6 +41,24 @@ export const IMPORT_CANDIDATS: DeclarationImport = {
   resume: ['nom', 'prenom', 'rang']
 };
 
+/**
+ * **Les notes d'une épreuve** (chantier 0.13.1) : saisies à la main ou lues
+ * d'un fichier préparé hors de la plateforme, elles aboutissent aux mêmes
+ * cartes. L'élève se retrouve par son code, sinon par son nom et son prénom,
+ * parmi les seuls élèves de l'épreuve.
+ */
+export const IMPORT_NOTES: DeclarationImport = {
+  id: 'notes',
+  champs: [
+    { ...CODE, cle: 'id' },
+    { ...NOM, obligatoire: false, genre: 'identification' },
+    { ...PRENOM, obligatoire: false, genre: 'identification' },
+    { cle: 'note', entete: 'NOTE', genre: 'donnee', obligatoire: true },
+    { cle: 'correcteur', entete: 'CORRECTEUR', genre: 'donnee' }
+  ],
+  resume: ['nom', 'prenom']
+};
+
 export const IMPORTS: Record<string, DeclarationImport> = {
   rentree: IMPORT_RENTREE,
   candidats: IMPORT_CANDIDATS

@@ -43,7 +43,13 @@ le titre :
 | **Enregistrer** | écrit en base les trois champs et toutes les cartes sans erreur |
 
 Ce qui ne relève pas de la saisie reste dans la section, tel qu'aujourd'hui :
-appel du DS, signalements, arbitrage, étendue et harmonisation.
+appel du DS, signalements, arbitrage, étendue et harmonisation. La feuille
+qui les porte passe **en lecture** : on n'y saisit plus, on y lit rangs,
+notes sur 20 et signalements.
+
+**Qui saisit** : l'action `notes:saisir` du RBAC — la direction et
+l'administration. Le professeur, lui, signale et rectifie (chantier 0.04,
+règles 1 et 2) ; rien ne change pour lui.
 
 ## 3. Les cartes d'une épreuve
 
@@ -75,8 +81,6 @@ les mêmes cartes.
 - un élève introuvable dans l'épreuve, ou deux lignes pour le même élève ;
 - une note hors de 0 à barème, ou qui n'est pas un nombre ;
 - un correcteur hors de la liste fermée ;
-- une note déjà **gelée** : elle ne se change plus ici, elle se rectifie
-  (chantier 0.04, règle 1).
 
 **Les règles de 0.13 valent** : une cellule vide n'efface rien — un fichier
 qui ne porte que dix notes laisse les vingt autres telles qu'elles sont ;
@@ -99,7 +103,7 @@ importées s'écrivent ensemble, vérifiées ensemble.
 | --- | --- |
 | 1 — l'action d'import des notes | déclaration ID, NOM, PRÉNOM, NOTE, CORRECTEUR ; vérification et écriture au serveur, sur les élèves de l'épreuve ; éprouvées à part |
 | 2 — la section | le titre déroulable, les trois champs, les trois boutons, les cartes par saisie et par import |
-| 3 — recette | une épreuve saisie à la main, une autre importée d'un fichier, une note gelée refusée ; téléphone et poste |
+| 3 — recette | une épreuve saisie à la main, une autre importée d'un fichier, une ligne hors de l'épreuve, une note hors barème ; téléphone et poste |
 
 ## 6. Tranché
 
