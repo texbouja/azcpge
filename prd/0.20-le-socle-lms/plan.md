@@ -340,3 +340,31 @@ dans le compte `lms`.
 **Lot 1 clos le 24 sept.** : les §§ 8 et 9 tiennent tels qu'écrits. Deux
 conditions de mise en service en sortent — le second facteur de `sisadmin@`,
 la sauvegarde planifiée de Stalwart (§ 11).
+
+## 14. État au 24 sept. 2026
+
+**Livré et en ligne** : les lots 1 à 10. L'annuaire porte le compte `lms` et
+les groupes de l'année (46 groupes, 231 appartenances) ; l'arborescence
+porte le dossier de 33 professeurs et 31 espaces communs ; les migrations
+0047 et 0048 sont passées. La recette sur une classe et des comptes
+jetables — publier, programmer une publication et une pièce, lire,
+télécharger, repère « nouveau », annonce et avis reçus, retrait — passe en
+entier, sur téléphone et sur poste.
+
+**Ce qui a changé en route**, et que le journal détaille :
+
+- **une clé par auteur**, et non par publication : Stalwart n'en accorde que
+  cinq par compte ; elle n'est pas bornée par adresse, aucune ne tenait ;
+- **le titulaire figure dans chaque partage** : un nœud qui porte son
+  propre partage cesse d'hériter de celui de son parent ;
+- **l'annonce part à chaque élève**, et non à l'adresse du groupe ;
+- **les dossiers se posent par l'administration ou l'exploitation** : un
+  professeur n'a aucun droit à la racine du compte `lms`.
+
+**Reste avant la mise en service** :
+
+- le second facteur de `sisadmin@`, qui lit tout, DS à venir compris ;
+- la sauvegarde planifiée de Stalwart, dont l'archive dépend ;
+- la vue de la direction et de l'administration, sur un compte réel —
+  aucun compte jetable ne peut porter ces rôles ;
+- l'aperçu de Files lui-même sur les fichiers partagés (hors 0.20).
