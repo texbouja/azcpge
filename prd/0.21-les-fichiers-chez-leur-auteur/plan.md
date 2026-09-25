@@ -93,8 +93,8 @@ n'hérite de rien. Le geste `confier` disparaît.
 - le dossier `À venir` ;
 - le geste `confier` de l'administration ;
 - le dialogue « garder / supprimer les fichiers » (commits `bd35e2b3`,
-  `c2b4efa7`, jamais basculés). La tolérance d'un fichier déjà absent,
-  introduite par `bd35e2b3`, reste.
+  `c2b4efa7`), annulé avant la bascule du lot 2 sans avoir été basculé. La
+  tolérance d'un fichier déjà absent, introduite par `bd35e2b3`, reste.
 
 Les deux publications en base sont des essais : elles sont supprimées, sans
 migration.
@@ -121,6 +121,5 @@ chaque partage ; la direction qui retire, avec partager et renommer.
 
 ## 9. À trancher
 
-- la taille du quota du compte : **40 Go** proposés, sur 105 Go libres du
-  disque. La veille de Stalwart (`scripts/veiller-sur-stalwart.sh`) ne
-  surveille aucun quota aujourd'hui : le lot 2 lui apprend à signaler 80 %.
+Rien. Le quota du compte est de **40 Go** (Sadik, 25 sept.), sur 105 Go
+libres du disque ; la veille de Stalwart le signale à 80 %.

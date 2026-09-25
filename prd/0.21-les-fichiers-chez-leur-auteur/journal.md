@@ -151,3 +151,12 @@ plus, ou tous droits, le membre modifie le partage. Ni suppression ni
 élévation au-delà. La direction reçoit donc `{mayRead, mayShare, mayRename}`.
 Quota (`describe StorageQuota`) : `maxDiskQuota` (octets), `maxFiles`,
 `maxFolders`, posés sur le compte par `quotas`.
+
+**Question → réponse.** Quota du compte `lms` : 40 Go. Bascule du lot 2
+demandée aussitôt, avant le lot 3.
+
+**Contradiction — la bascule emporte `HEAD`.** Les commits du dialogue de
+suppression (`bd35e2b3`, `c2b4efa7`), dits « jamais basculés », y étaient
+encore : leur code est annulé avant la bascule (`ac5db6eb`), sauf la
+tolérance d'un fichier absent et le refus qui garde la ligne dans
+`retirerPiece`.
