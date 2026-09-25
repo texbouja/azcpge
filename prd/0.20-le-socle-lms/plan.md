@@ -73,8 +73,9 @@ Mathématiques, 2026-2027 » est un cours.
 Une publication **se complète** : on y ajoute, retire ou remplace des pièces
 sans la republier. Qui a l'écriture le peut.
 
-L'auteur la **supprime** : le dossier, les pièces — y compris celles qui
-attendent leur heure — et la ligne disparaissent ensemble. L'administration
+L'auteur la **supprime** : rien n'en reste dans le LMS. Ses fichiers
+suivent sa réponse, donnée dans le geste : supprimés, ou gardés dans son
+dossier, sans partage, avec les pièces qui attendaient leur heure. L'administration
 **retire** celle d'un autre : plus personne ne la lit, et le dossier reste à
 l'auteur, qui peut ensuite la supprimer.
 

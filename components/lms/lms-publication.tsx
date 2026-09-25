@@ -10,6 +10,8 @@ import { useAuthStore } from "@/stores/auth-store";
 import { getFilePreviewKind } from "@/lib/file-preview";
 import { heureMuraleAffichee, instantAffiche, tailleAffichee } from "@/lib/lms/affichage";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Button } from "@/components/ui/button";
+import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { ImagePreviewModal } from "@/components/files/image-preview-modal";
 import { FilePreviewModal } from "@/components/files/file-preview-modal";
 import { LmsFormulaire } from "@/components/lms/lms-formulaire";
@@ -192,21 +194,23 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, fus
         />
       )}
 
-      <ConfirmDialog
-        isOpen={supprimer}
-        onClose={() => setSupprimer(false)}
-        onConfirm={async () => {
-          setSupprimer(false);
-          const reponse = await apiFetch(`/api/lms/publications/${id}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() });
-          onChange();
-          if (reponse.ok) router.replace(hrefRetour);
-          else await charger();
-        }}
-        title={t("supprimer_publication")}
-        message={pub.titre}
-        confirmText={t("supprimer")}
-        variant="destructive"
-      />
+      {supprimer && (
+        <SupprimerPublication
+          titre={pub.titre}
+          pieces={pieces.length}
+          onFerme={() => setSupprimer(false)}
+          onChoix={async (fichiers) => {
+            setSupprimer(false);
+            const reponse = await apiFetch(`/api/lms/publications/${id}?fichiers=${fichiers}`, {
+              method: "DELETE",
+              headers: getActiveAccountSlotHeaders(),
+            });
+            onChange();
+            if (reponse.ok) router.replace(hrefRetour);
+            else await charger();
+          }}
+        />
+      )}
       <ConfirmDialog
         isOpen={retirer}
         onClose={() => setRetirer(false)}
@@ -234,6 +238,48 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, fus
         confirmText={t("retirer")}
         variant="destructive"
       />
+    </div>
+  );
+}
+
+/**
+ * Supprimer une publication : elle quitte le LMS. S'il y a des pièces,
+ * l'auteur dit ce que deviennent ses fichiers — le geste porte la réponse.
+ */
+function SupprimerPublication({
+  titre,
+  pieces,
+  onFerme,
+  onChoix,
+}: {
+  titre: string;
+  pieces: number;
+  onFerme: () => void;
+  onChoix: (fichiers: "supprimer" | "garder") => void;
+}) {
+  const t = useTranslations("lms");
+  const dialogue = useFocusTrap({ isActive: true, onEscape: onFerme, restoreFocus: true });
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onFerme()}>
+      <div ref={dialogue} role="alertdialog" aria-modal="true" className="w-full max-w-md rounded-lg border border-border bg-background shadow-xl">
+        <div className="p-6">
+          <h2 className="text-lg font-semibold">{t("supprimer_publication")}</h2>
+          <p className="mt-2 text-sm text-muted-foreground break-words">{titre}</p>
+        </div>
+        <div className="flex flex-wrap justify-end gap-2 px-6 pb-6">
+          <Button variant="outline" onClick={onFerme}>{t("annuler")}</Button>
+          {pieces > 0 ? (
+            <>
+              <Button variant="outline" onClick={() => onChoix("garder")} title={t("garder_fichiers_aide")}>
+                {t("garder_fichiers")}
+              </Button>
+              <Button variant="destructive" onClick={() => onChoix("supprimer")}>{t("supprimer_fichiers")}</Button>
+            </>
+          ) : (
+            <Button variant="destructive" onClick={() => onChoix("supprimer")}>{t("supprimer")}</Button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

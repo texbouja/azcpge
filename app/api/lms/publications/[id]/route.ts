@@ -12,7 +12,8 @@ import {
   piecesDe,
   retirerPiece,
   retirerPublication,
-  supprimerPublication
+  supprimerPublication,
+  type SortDesFichiers
 } from '@/lib/lms/publications';
 import { clePourLesEcheances, echec } from '@/lib/lms/reponses';
 
@@ -163,9 +164,10 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
 }
 
 /**
- * DELETE — l'auteur supprime : le dossier, les pièces, la ligne.
- * L'administration retire la publication d'un autre : plus personne ne la
- * lit, et le dossier reste à l'auteur (plan 0.20, § 5).
+ * DELETE — l'auteur supprime : la publication quitte le LMS, et ses fichiers
+ * suivent sa réponse (`?fichiers=supprimer|garder`). L'administration retire
+ * la publication d'un autre : plus personne ne la lit, et le dossier reste à
+ * l'auteur (plan 0.20, § 5).
  */
 export async function DELETE(request: NextRequest, contexte: Contexte) {
   const { id } = await contexte.params;
@@ -175,8 +177,12 @@ export async function DELETE(request: NextRequest, contexte: Contexte) {
     const { acteur, pub, garde } = c;
     const auteur = pub.auteur === acteur.adresse;
     if (!auteur && !acteur.administrer) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+    const fichiers = request.nextUrl.searchParams.get('fichiers');
+    if (auteur && fichiers !== 'supprimer' && fichiers !== 'garder') {
+      return NextResponse.json({ error: 'fichiers_manquant' }, { status: 400 });
+    }
 
-    if (auteur) await supprimerPublication(contexteDe(acteur), id);
+    if (auteur) await supprimerPublication(contexteDe(acteur), id, fichiers as SortDesFichiers);
     else await retirerPublication(contexteDe(acteur), id);
     await tracer({
       sujet: acteur.adresse,
@@ -185,7 +191,7 @@ export async function DELETE(request: NextRequest, contexte: Contexte) {
       objet: 'lms_publication',
       objetId: id,
       detail: auteur
-        ? `supprimée par l’auteur · « ${pub.titre} »`
+        ? `supprimée par l’auteur · « ${pub.titre} » · fichiers ${fichiers === 'garder' ? 'gardés' : 'supprimés'}`
         : `retirée par l’administration (auteur ${pub.auteur})`
     });
     return NextResponse.json({ id, supprimee: auteur });
