@@ -226,3 +226,18 @@ compilateur), script `scripts/paquets-typst.mjs ajouter|verifier`, test
 **Relevé.** Récursion éprouvée : `cetz:0.5.2` entraîne `oxifmt:1.0.0`
 (tous deux retirés ensuite). `mitex` ne déclare pas de `compiler`. Licences :
 cmarker MIT, mitex Apache-2.0.
+
+**Relevé — dans l'image en ligne** (bascule du 25 sept., 22 h 15) :
+`/app/typst/paquets/{local,preview,verrou.json}` ; sous `nextjs`, cache
+`/app/typst/cache-interdit`, une source Markdown + LaTeX
+(`cmarker.render(…, math: mitex)`) passée sur l'entrée standard compose un
+PDF de 12,9 Ko. Aucun appel réseau possible, aucun échec.
+
+**Relevé — dans l'image, après bascule (`44abaeab`).** Sous `nextjs`, cache
+absent : `@preview/cmarker` + `@preview/mitex` + `@local/azcpge`, source sur
+l'entrée standard → PDF de 12 964 o. Paquet non recopié
+(`@preview/cetz:0.5.2`) : Typst **télécharge** l'archive (213,8 Kio), puis
+échoue — « failed to create temporary package directory: Permission
+denied » (`/app/typst` à `root`), code 1. Le second verrou tient par
+l'absence d'écriture, pas par l'absence de réseau : le test du dépôt reste
+le premier garde-fou.
