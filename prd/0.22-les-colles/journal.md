@@ -89,3 +89,31 @@ dossier de professeur que pour qui a une affectation de l'année, et
 `acteurDe` ne lui donne ni cours ni espace. Leur lien aux élèves passe donc
 par le colloscope seul — c'est lui qui devra leur ouvrir la portée des
 groupes qu'ils interrogent (règle de portée 0.04 : lien à la classe).
+
+**Question 5 → réponse (Sadik).** Le colloscope est une **table logique** :
+des créneaux, des colonnes d'en-tête libre (`Sem 1`, `Sem 2`…), aucune date.
+Un seul cycle suffit ; les 20 colonnes du fichier ne signifient rien. Les
+dates viennent du calendrier de l'année : les colles ont **une date de début
+et une date de fin** à elles (pas la première ni la dernière semaine de
+l'année), et un script range les colonnes sur les semaines réelles en
+**sautant les vacances de l'Agenda**.
+
+**Question 4 → sans objet.** Dans une table logique, la semaine 7 du fichier
+est une colonne comme une autre : les colonnes se lisent dans l'ordre, telles
+qu'écrites. Rien à savoir de plus.
+
+**Relevé — l'Agenda porte déjà ce qu'il faut.** Vacances : `periodes`,
+`type = 'vacance'`, rattachables à des classes (`periodes_classes`). La
+fenêtre des colles peut être une période de même forme — un type de plus,
+attaché aux classes : les classes de deuxième année peuvent s'arrêter plus
+tôt.
+
+**Relevé — azprose (`src/colles/`, lu pour les règles).** Mêmes choix, déjà
+éprouvés : semaines de colle numérotées sans trou, vacances exclues, la
+rotation reprend où elle s'était arrêtée et recommence à la première colonne
+au bout du cycle (`colloscope.ts`, `weeks.ts`) ; rubriques d'évaluation par
+matière avec un barème, **note = somme, calculée, jamais stockée**
+(`rubrics.ts`) ; un programme de la semaine par colleur ; décaler et ajourner
+corrigent le colloscope, un ré-import régénère les séances mais **garde les
+rattrapages** (`docs/user/colles.md`). Le colleur y est reconnu par son nom
+libre (« Nom de colleur ») — ici, par son compte.
