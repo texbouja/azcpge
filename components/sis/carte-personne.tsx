@@ -132,7 +132,8 @@ export function CartePersonne({
   const personneId = ligne?.id ?? null;
   const correction = personneId !== null;
 
-  const [charge, setCharge] = useState(false);
+  /** La fiche est lue, ou en cours de lecture : un ref, que l'effet ne suit pas. */
+  const chargeRef = useRef(false);
   const [chargement, setChargement] = useState(false);
   const [prenom, setPrenom] = useState(ligne?.prenom ?? "");
   const [nom, setNom] = useState(ligne?.nom ?? "");
@@ -162,16 +163,21 @@ export function CartePersonne({
   // La fiche entière ne se lit qu'au premier dépli : cent cartes pliées ne
   // coûtent qu'une liste.
   useEffect(() => {
-    if (!ouverte || charge) return;
-    setCharge(true);
+    if (!ouverte || chargeRef.current) return;
+    chargeRef.current = true;
     if (!personneId) return;
     let vivant = true;
+    let fini = false;
     setChargement(true);
 
     (async () => {
       try {
         const reponse = await apiFetch(`/api/sis/personnes/${personneId}`, { headers: getActiveAccountSlotHeaders() });
-        if (!reponse.ok || !vivant) return;
+        if (!vivant) return;
+        if (!reponse.ok) {
+          setErreur("indisponible");
+          return;
+        }
         const corps = (await reponse.json()) as {
           personne: { prenom: string; nom: string; email: string; mailSecondaire: string | null; codeInscription?: string | null; statut: string };
           inscription: { classeId: string; statutCursus: string | null; groupeTp: string | null } | null;
@@ -198,14 +204,17 @@ export function CartePersonne({
       } catch {
         setErreur("indisponible");
       } finally {
+        fini = true;
         if (vivant) setChargement(false);
       }
     })();
 
+    // Une lecture interrompue se refait au prochain dépli.
     return () => {
       vivant = false;
+      if (!fini) chargeRef.current = false;
     };
-  }, [ouverte, charge, personneId]);
+  }, [ouverte, personneId]);
 
   // Tant que personne n'a touché à l'adresse, elle suit les noms saisis.
   useEffect(() => {
