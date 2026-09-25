@@ -6,18 +6,20 @@ publication y renvoie**.
 
 ## 1. Le modèle
 
-- **Le fichier d'un professeur vit dans son Files**, sous `LMS/<Matière>/<Catégorie>/`
-  quand il est téléversé depuis le formulaire. Un fichier choisi dans Files
-  reste où il est.
+- **Le fichier d'un professeur vit dans son Files**, sous
+  `LMS/<année>/<Matière>/<Catégorie>/` — `LMS/2026-2027/…`.
 - **Le fichier d'un espace commun vit dans le Files du groupe de l'espace**
-  (`math-mpsi@`, `profs@`), sous `LMS/<Catégorie>/`. Les membres du groupe y
-  écrivent par appartenance, comme pour le calendrier d'une classe
+  (`math-mpsi@`, `profs@`), sous `LMS/<année>/<Catégorie>/`. Les membres du
+  groupe y écrivent par appartenance, comme pour le calendrier d'une classe
   (FOUNDATIONS, décision 7).
-- **Attacher** se fait depuis l'ordinateur ou **depuis Files** : le Files de
-  l'auteur, et celui du groupe dans un espace commun.
+- **Le dossier de l'année porte toutes les pièces des publications de
+  l'année.** Attacher se fait depuis l'ordinateur ou **depuis Files** — le
+  Files de l'auteur, et celui du groupe dans un espace commun — et un fichier
+  choisi dans Files, même déposé une année précédente, **y est copié** :
+  l'original reste où il est, et sert les publications qui le portaient.
 - **Publier, c'est partager** chaque fichier en lecture aux promotions visées
-  et à la direction. Un fichier attaché à plusieurs publications est lu par
-  tous leurs lecteurs réunis.
+  et à la direction. Un fichier attaché à plusieurs publications de l'année
+  est lu par tous leurs lecteurs réunis.
 - **Une pièce programmée** reste non partagée jusqu'à son heure. Le dossier
   `À venir` disparaît.
 - **Supprimer une publication** la fait disparaître du LMS. Ses fichiers
@@ -32,7 +34,7 @@ publication y renvoie**.
 | rôle | ce qui change |
 | --- | --- |
 | `tutor` | ses fichiers sont chez lui ; il supprime ses publications, et ses fichiers dans Files |
-| `superStaff` | rien : il lit ce qui est publié, par le partage à la direction |
+| `superStaff` | rien : il lit ce qui est publié, par le partage à la direction ; les espaces communs et ce qui attend son heure lui restent fermés |
 | `admin` | **ne lit plus les contenus.** Il administre : les catégories, les groupes, les incidents |
 
 **L'administration administre, elle ne lit pas** (FOUNDATIONS, décision 8) :
@@ -68,13 +70,15 @@ Sur des comptes jetables, détruits ensuite, en Stalwart v0.16.19 :
 3. la clé déléguée de l'auteur ouvre à l'heure dite le partage d'un de ses
    fichiers, et d'un fichier du groupe ;
 4. un compte fermé à la connexion : ses partages servent toujours ;
-5. ce que l'élève voit dans son propre Files des fichiers qu'on lui partage.
+5. ce que l'élève voit dans son propre Files des fichiers qu'on lui partage ;
+6. une copie dans le dossier de l'année réutilise le contenu du fichier
+   d'origine, sans nouveau téléversement.
 
 ## 6. Les lots
 
 | lot | ce qui se montre |
 | --- | --- |
-| 1 — la mesure | les cinq points du § 5 |
+| 1 — la mesure | les six points du § 5 |
 | 2 — attacher | téléverser dans Files, choisir dans Files |
 | 3 — partager | le partage par fichier, la programmation sans `À venir` |
 | 4 — supprimer | publication et pièce, fichiers laissés à l'auteur |
@@ -83,6 +87,4 @@ Sur des comptes jetables, détruits ensuite, en Stalwart v0.16.19 :
 
 ## 7. À trancher
 
-- le nom du dossier de dépôt dans Files (`LMS/…` proposé) ;
-- l'année dans ce chemin, pour qu'un professeur retrouve ses DS d'une année
-  à l'autre.
+Rien.

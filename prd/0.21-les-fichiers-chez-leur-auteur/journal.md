@@ -24,3 +24,14 @@ dispose pas.
 
 **Chemin écarté — attacher depuis Files en copiant dans `lms`.** Garde le
 compte `lms` et la question de la suppression ; écarté avec lui.
+
+**Question → réponse.** `superStaff` garde son périmètre de 0.20 : ce qui est
+publié, par `direction@`. L'admin perd le sien parce qu'il faussait les
+règles ; selon Sadik, « voir sans être vu » aurait aussi gêné les
+développements à venir.
+
+**Question → réponse.** Le chemin de dépôt : `LMS/<année>/<Matière>/<Catégorie>/`
+(`<année>` = `annee` du SIS, `2026-2027`). Le dossier de l'année porte toutes
+les pièces des publications de l'année : un fichier attaché depuis Files,
+même d'une année précédente, y est copié. La copie réutilise le `blobId`
+(`FileNode/set` create), sans nouveau téléversement — à confirmer au lot 1.
