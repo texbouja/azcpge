@@ -33,39 +33,68 @@ page qui fait foi.
 
 ## Ajouter un paquet
 
-**`@preview` est proscrit.** Il se résout par le réseau, à la composition :
-vérifié sur l'image, Typst télécharge alors depuis un dépôt extérieur. Un
-bulletin qui ne s'imprime pas parce qu'un serveur distant est en panne n'est
-pas acceptable, et la version obtenue n'est épinglée par rien.
+**Aucun paquet ne se télécharge à la composition.** Un bulletin qui ne
+s'imprime pas parce qu'un serveur distant est en panne n'est pas acceptable,
+et une version obtenue au moment de composer n'est épinglée par rien. Tout
+paquet vit donc **dans le dépôt**, sous `paquets/`, et entre dans l'image avec
+lui, comme le binaire.
 
-**`@local` ne touche jamais le réseau** — vérifié : un paquet absent rend
-aussitôt `package not found`, sans aucun appel sortant.
+Deux sortes de paquets, deux dossiers :
 
-Un paquet local se range sous `paquets/local/<nom>/<version>/` avec un
-`typst.toml` :
+| | où | comment il s'importe |
+| --- | --- | --- |
+| **le nôtre** (`azcpge`) | `paquets/local/<nom>/<version>/`, écrit ici | `#import "@local/azcpge:0.1.0": *` |
+| **un paquet du catalogue** (`cmarker`, `mitex`…) | `paquets/preview/<nom>/<version>/`, recopié | `#import "@preview/cmarker:0.1.10"`, **sous son nom d'origine** |
 
-```toml
-[package]
-name = "mon-paquet"
-version = "0.1.0"
-entrypoint = "lib.typ"
+### Un paquet du catalogue : une commande
+
+```sh
+node scripts/paquets-typst.mjs ajouter cmarker:0.1.10 mitex:0.2.7
 ```
 
-et s'importe `#import "@local/mon-paquet:0.1.0": *`.
+Le script télécharge l'archive publiée, la range sous `paquets/preview/`, et
+inscrit au **verrou** (`paquets/verrou.json`) sa source, son empreinte
+SHA-256, sa licence et la version de Typst qu'il exige :
 
-Pour reprendre un paquet de `@preview`, on le recopie ici sous `local/` — code
-compris. Ce n'est pas un contournement : c'est ce qui **épingle** sa version
-avec l'image, comme le binaire lui-même.
+- **les dépendances suivent** : chaque `@preview/…` que le paquet importe
+  est recopié à son tour (éprouvé : `cetz` entraîne `oxifmt`) ;
+- **un paquet qui exige un Typst plus récent** que le binaire épinglé
+  (`.build/typst.version`) est refusé ;
+- **la licence se lit au verrou** avant de commiter : un paquet du catalogue
+  entre dans l'image du centre.
+
+Puis on commite `paquets/preview/<nom>/` et le verrou ensemble, et on bascule.
+
+```sh
+node scripts/paquets-typst.mjs verifier   # l'archive publiée et la copie n'ont pas bougé
+```
+
+**Le garde-fou est un test** (`lib/__tests__/typst-paquets.test.ts`) :
+- le verrou et les dossiers recopiés doivent se répondre ;
+- tout `@preview/…` cité dans le code (`lib/`, `app/`) ou dans un paquet
+  doit être recopié.
+
+Un paquet ajouté à la main, ou cité sans être recopié, fait échouer le test.
+
+### Pourquoi le nom d'origine, et pas une copie sous `local/`
+
+Typst cherche un paquet d'abord dans `TYPST_PACKAGE_PATH`, **quel que soit
+son espace de noms** : `@preview/cmarker:0.1.10` se trouve sous
+`paquets/preview/cmarker/0.1.10/` sans aucun appel réseau (mesuré au
+chantier 0.22, cache pointé sur un chemin absent). Garder le nom d'origine
+laisse intacts les imports **entre** paquets du catalogue. Renommer un
+paquet en `@local` les casserait tous.
 
 > **Second verrou.** `TYPST_PACKAGE_CACHE_PATH` pointe sur un chemin qui
-> n'existe pas. Un `@preview` oublié tente encore l'appel réseau — Typst 0.15
-> n'a pas de mode hors-ligne — mais **ne peut pas aboutir** : la composition
-> échoue au lieu de dépendre en silence d'un service extérieur.
+> n'existe pas. Un `@preview` cité sans être recopié tente encore l'appel
+> réseau — Typst 0.15 n'a pas de mode hors-ligne — mais **ne peut pas
+> aboutir** : la composition échoue au lieu de dépendre en silence d'un
+> service extérieur. Le test l'arrête avant, au poste.
 
 ## Un document du SIS, la forme qu'il prend
 
 Le bulletin (chantier 0.04) n'est pas le seul document que le SIS produira :
-les planches de colle et leurs comptes rendus (chantier 0.06) suivront. Pour
+les planches de colle et leurs comptes rendus (chantier 0.22) suivront. Pour
 qu'aucun des deux ne fige la chaîne autour de sa propre forme, la coupe est
 toujours la même, à trois étages :
 

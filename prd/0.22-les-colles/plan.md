@@ -166,15 +166,16 @@ qui est nouvelle.
 
 | lot | ce qui se montre |
 | --- | --- |
-| 1 — Paramètres | la section, Barèmes déplacé, la grille de notation par matière |
-| 2 — le colloscope | l'écran dans *Le temps* ; l'import d'un classeur réel, élèves et colleurs reconnus, groupes de colle en base |
-| 3 — les dates | la période « colles » ; les colles datées de chaque classe, vacances sautées ; les exceptions par le staff, élèves prévenus ; le Calendrier |
-| 4 — le lien « interroge » | le colleur voit ses élèves, et eux seuls |
-| 5 — ma semaine et la planche | *Mes colles* dans le LMS, pour le colleur et pour l'élève ; la planche composée par Typst, à partir d'un PDF, d'une image, de l'éditeur ou du Markdown |
-| 6 — l'évaluation | le carrousel, les rubriques de la grille, l'absence, en base |
-| 7 — le rapport | le rapport composé par Typst ; l'envoi depuis l'adresse du colleur |
-| 8 — la fiche et les moyennes | la grille des colles à côté de celle des DS, lue par l'élève, ses professeurs, le staff ; l'écran *Colles* ; le devoir « Colles » parmi les DS |
-| 9 — recette | un compte de chaque rôle, dont un colleur extérieur, sur téléphone et sur poste |
+| 1 — les paquets Typst | un paquet du catalogue entre par une commande, épinglé, vérifié ; `cmarker` et `mitex` recopiés |
+| 2 — Paramètres | la section, Barèmes déplacé, la grille de notation par matière |
+| 3 — le colloscope | l'écran dans *Le temps* ; l'import d'un classeur réel, élèves et colleurs reconnus, groupes de colle en base |
+| 4 — les dates | la période « colles » ; les colles datées de chaque classe, vacances sautées ; les exceptions par le staff, élèves prévenus ; le Calendrier |
+| 5 — le lien « interroge » | le colleur voit ses élèves, et eux seuls |
+| 6 — ma semaine et la planche | *Mes colles* dans le LMS, pour le colleur et pour l'élève ; la planche composée par Typst, à partir d'un PDF, d'une image, de l'éditeur ou du Markdown |
+| 7 — l'évaluation | le carrousel, les rubriques de la grille, l'absence, en base |
+| 8 — le rapport | le rapport composé par Typst ; l'envoi depuis l'adresse du colleur |
+| 9 — la fiche et les moyennes | la grille des colles à côté de celle des DS, lue par l'élève, ses professeurs, le staff ; l'écran *Colles* ; le devoir « Colles » parmi les DS |
+| 10 — recette | un compte de chaque rôle, dont un colleur extérieur, sur téléphone et sur poste |
 
 ## 10. À trancher
 

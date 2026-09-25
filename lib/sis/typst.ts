@@ -10,9 +10,9 @@
  * temporaire, donc pas de nettoyage à oublier, pas de collision entre deux
  * requêtes simultanées, et rien à effacer si le processus meurt.
  *
- * **Aucun paquet, aucun réseau.** Le gabarit n'importe rien de `@preview` :
- * Typst n'a alors besoin ni de cache ni de `HOME` inscriptible — vérifié.
- * C'est ce qui permet de le faire tourner sous un compte sans écriture.
+ * **Aucun réseau.** Tout paquet est dans l'image : Typst n'a alors besoin ni
+ * de cache ni de `HOME` inscriptible — vérifié. C'est ce qui permet de le
+ * faire tourner sous un compte sans écriture.
  *
  * **Les polices et les paquets se déclarent par l'environnement**, qui est le
  * mécanisme de Typst lui-même — `typst info` le rend, ce qui permet de
@@ -22,17 +22,19 @@
  * | --- | --- |
  * | `TYPST_FONT_PATHS` | `/app/typst/polices` et les Liberation d'Alpine |
  * | `TYPST_IGNORE_SYSTEM_FONTS` | seuls les chemins déclarés comptent |
- * | `TYPST_PACKAGE_PATH` | `/app/typst/paquets` — le namespace `@local` |
+ * | `TYPST_PACKAGE_PATH` | `/app/typst/paquets` — `@local`, et les `@preview` recopiés |
  * | `TYPST_PACKAGE_CACHE_PATH` | un chemin qui n'existe pas, pour que `@preview` échoue |
  *
  * **Rien n'est passé en argument ici**, et c'est délibéré : une seconde façon
  * de dire la même chose finirait par contredire la première, et l'image
  * serait alors configurée à deux endroits. Voir `typst/LISEZMOI.md`.
  *
- * **`@preview` est proscrit.** Il se résout par le réseau, à la composition :
- * un bulletin qui ne s'imprime pas parce qu'un serveur distant est en panne
- * n'est pas acceptable, et la version obtenue n'est épinglée par rien. Le
- * style de maison est donc un paquet **local**, `@local/azcpge`.
+ * **Un paquet se recopie, il ne se télécharge pas.** Résolu par le réseau à
+ * la composition, un bulletin ne s'imprimerait plus quand un serveur distant
+ * est en panne, et la version obtenue ne serait épinglée par rien. Le style
+ * de maison est `@local/azcpge` ; un paquet du catalogue entre par
+ * `scripts/paquets-typst.mjs`, qui le range sous `paquets/preview/` et
+ * l'inscrit au verrou (chantier 0.22).
  */
 import { spawn } from 'node:child_process';
 import { logger } from '@/lib/logger';

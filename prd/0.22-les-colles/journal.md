@@ -207,3 +207,22 @@ sérialisé en Markdown (`$…$` / `$$…$$`), il passe par la même chaîne. Au
 sérialiseur Markdown dans les dépendances : parcours du JSON tiptap, à
 écrire (lot 5). PDF / image : `#image(...)` dans le squelette, sans
 conversion.
+
+## 25 sept. 2026 — lot 1, les paquets Typst
+
+**Question → réponse (Sadik).** Standardiser l'entrée des paquets Typst,
+au-delà de `cmarker` et `mitex`. Devient le lot 1 ; les lots du plan sont
+**renumérotés +1** (« lot 5 » plus haut dans ce journal = lot 6, planche).
+
+**Contradiction — l'ancienne règle du LISEZMOI.** Elle disait de recopier un
+paquet `@preview` sous `local/`. Renommé `@local`, un paquet qui importe un
+autre `@preview` casse. Mesuré : `TYPST_PACKAGE_PATH/<espace>/<nom>/<ver>`
+est cherché pour **tout** espace de noms, avant le cache ; cache absent →
+aucun appel réseau. Règle nouvelle : `paquets/preview/…` sous le nom
+d'origine, verrou `paquets/verrou.json` (source, sha256, licence,
+compilateur), script `scripts/paquets-typst.mjs ajouter|verifier`, test
+`lib/__tests__/typst-paquets.test.ts`.
+
+**Relevé.** Récursion éprouvée : `cetz:0.5.2` entraîne `oxifmt:1.0.0`
+(tous deux retirés ensuite). `mitex` ne déclare pas de `compiler`. Licences :
+cmarker MIT, mitex Apache-2.0.

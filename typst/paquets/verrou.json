@@ -1,0 +1,14 @@
+{
+  "preview/cmarker/0.1.10": {
+    "source": "https://packages.typst.org/preview/cmarker-0.1.10.tar.gz",
+    "sha256": "7e5d7a0365aa1d32273bddb4511c62e47ab9d63093c905184ba04ca62064aafc",
+    "licence": "MIT",
+    "compilateur": "0.15.0"
+  },
+  "preview/mitex/0.2.7": {
+    "source": "https://packages.typst.org/preview/mitex-0.2.7.tar.gz",
+    "sha256": "0159e214845e49cbdc332d9d572da112dae5ad248072e0a7680d38c8307c2e15",
+    "licence": "Apache-2.0",
+    "compilateur": null
+  }
+}

@@ -58,7 +58,8 @@ COPY .build/typst.version .build/typst.sha256 /app/typst/
 # **Les polices du centre, et ses paquets.**
 #
 # `typst/` entre tel quel : `polices/` reçoit les `.ttf`/`.otf` du centre,
-# `paquets/local/` les paquets épinglés. Rien n'est téléchargé à la
+# `paquets/` les paquets épinglés — le nôtre sous `local/`, ceux du catalogue
+# sous `preview/`, recopiés par `scripts/paquets-typst.mjs`. Rien n'est téléchargé à la
 # composition — un document officiel ne dépend pas d'un service extérieur au
 # moment où on l'imprime.
 COPY typst/ /app/typst/
@@ -79,8 +80,8 @@ ENV TYPST_FONT_PATHS="/app/typst/polices:/usr/share/fonts/liberation"
 # sans se plaindre, et seul `compile` tranchait.
 ENV TYPST_IGNORE_SYSTEM_FONTS=true
 ENV TYPST_PACKAGE_PATH="/app/typst/paquets"
-# **Second verrou contre `@preview`.** Typst 0.15 n'a pas de mode hors-ligne :
-# un import oublié tente encore l'appel réseau, mais il ne peut pas aboutir —
+# **Second verrou contre un `@preview` non recopié.** Typst 0.15 n'a pas de
+# mode hors-ligne : un import oublié tente encore l'appel réseau, mais il ne peut pas aboutir —
 # la composition échoue au lieu de dépendre en silence d'un service extérieur.
 ENV TYPST_PACKAGE_CACHE_PATH="/app/typst/cache-interdit"
 
