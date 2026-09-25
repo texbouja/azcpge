@@ -56,8 +56,6 @@ export interface Detail {
     droits: Array<{ adresse: string; acces: 'lecture' | 'ecriture' }>;
     modifiable: boolean;
     auteurEstMoi: boolean;
-    /** L'administration retire la publication d'un autre. */
-    retirable: boolean;
   };
   lmsId: string | null;
   pieces: Array<{

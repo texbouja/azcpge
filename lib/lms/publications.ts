@@ -456,56 +456,10 @@ export async function retirerPiece(ctx: Contexte, pieceId: string): Promise<void
   await ctx.base.update(lmsPublications).set({ modifieeLe: new Date() }).where(eq(lmsPublications.id, piece.publicationId));
 }
 
-/** Ce que deviennent les fichiers d'une publication supprimée : l'auteur le dit. */
-export type SortDesFichiers = 'supprimer' | 'garder';
-
 /**
- * **Supprime une publication** : elle quitte le LMS, quoi qu'il arrive aux
- * fichiers — les pièces, les classes et les droits suivent la ligne par
- * cascade. Les fichiers, eux, suivent la réponse de l'auteur :
- *
- * - `supprimer` : le dossier et l'attente `À venir/<id>` sont détruits ;
- * - `garder` : le dossier reste à son titulaire, sans lecteurs ni collègues,
- *   et les pièces qui attendaient leur heure l'y rejoignent.
- *
- * Un refus de Stalwart ne retient pas la publication : il se note.
- */
-export async function supprimerPublication(ctx: Contexte, publicationId: string, fichiers: SortDesFichiers): Promise<void> {
-  const [pub] = await ctx.base.select().from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);
-  if (!pub) return;
-  try {
-    // Le dossier d'attente porte l'identifiant de la publication pour nom ; il
-    // se trouve ainsi sous la racine où il a été posé, même après `confier`.
-    const noeuds = await tousLesNoeuds(ctx.creds, ctx.lmsId);
-    const attentes = noeuds.filter((n) => n.name === publicationId && !n.blobId).map((n) => n.id);
-    if (fichiers === 'supprimer' || !pub.dossier) {
-      await supprimer(ctx.creds, ctx.lmsId, [...(pub.dossier ? [pub.dossier] : []), ...attentes]);
-    } else {
-      const dossier = pub.dossier;
-      const rapatries: Record<string, { parentId: string; name: string }> = {};
-      for (const n of noeuds.filter((x) => x.parentId && attentes.includes(x.parentId))) {
-        const name = nomLibre(noeuds, dossier, n.name);
-        noeuds.push({ id: `tmp-${name}`, name, parentId: dossier });
-        rapatries[n.id] = { parentId: dossier, name };
-      }
-      await modifier(ctx.creds, ctx.lmsId, rapatries);
-      await supprimer(ctx.creds, ctx.lmsId, attentes);
-      await ctx.base.delete(lmsDroits).where(eq(lmsDroits.publicationId, publicationId));
-      await appliquerLePartage(ctx, publicationId, false);
-    }
-  } catch (error) {
-    logger.warn('LMS : fichiers d’une publication supprimée', {
-      fichiers,
-      error: error instanceof Error ? error.message : 'inconnu'
-    });
-  }
-  await ctx.base.delete(lmsPublications).where(eq(lmsPublications.id, publicationId));
-}
-
-/**
- * **Retire une publication** — le geste de l'administration sur celle d'un
- * autre : plus personne ne la lit, élèves ni direction. Le dossier reste à
- * l'auteur, qui peut ensuite la supprimer.
+ * **Retire une publication** : plus personne ne la lit, élèves ni direction.
+ * Le dossier reste dans celui de l'auteur — c'est son document, et il en garde
+ * la main.
  */
 export async function retirerPublication(ctx: Contexte, publicationId: string): Promise<void> {
   const [pub] = await ctx.base.select().from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);

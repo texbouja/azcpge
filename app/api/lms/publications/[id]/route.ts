@@ -11,9 +11,7 @@ import {
   modifierPublication,
   piecesDe,
   retirerPiece,
-  retirerPublication,
-  supprimerPublication,
-  type SortDesFichiers
+  retirerPublication
 } from '@/lib/lms/publications';
 import { clePourLesEcheances, echec } from '@/lib/lms/reponses';
 
@@ -67,8 +65,7 @@ export async function GET(request: NextRequest, contexte: Contexte) {
         classeIds: relations.classes.get(id) ?? [],
         droits: ecrit ? relations.droits.get(id) ?? [] : [],
         modifiable: ecrit,
-        auteurEstMoi: pub.auteur === acteur.adresse,
-        retirable: acteur.administrer && pub.auteur !== acteur.adresse && !!pub.publieeLe && !pub.retireeLe
+        auteurEstMoi: pub.auteur === acteur.adresse
       },
       lmsId: acteur.lmsId,
       pieces: montrees
@@ -163,38 +160,26 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
   }
 }
 
-/**
- * DELETE — l'auteur supprime : la publication quitte le LMS, et ses fichiers
- * suivent sa réponse (`?fichiers=supprimer|garder`). L'administration retire
- * la publication d'un autre : plus personne ne la lit, et le dossier reste à
- * l'auteur (plan 0.20, § 5).
- */
+/** DELETE — retirer : plus personne ne la lit ; le dossier reste à l'auteur. */
 export async function DELETE(request: NextRequest, contexte: Contexte) {
   const { id } = await contexte.params;
   try {
     const c = await charger(request, id, 'consulter');
     if ('reponse' in c) return c.reponse;
     const { acteur, pub, garde } = c;
-    const auteur = pub.auteur === acteur.adresse;
-    if (!auteur && !acteur.administrer) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
-    const fichiers = request.nextUrl.searchParams.get('fichiers');
-    if (auteur && fichiers !== 'supprimer' && fichiers !== 'garder') {
-      return NextResponse.json({ error: 'fichiers_manquant' }, { status: 400 });
-    }
+    // Retirer revient à l'auteur, ou à l'administration (plan 0.20, § 5).
+    if (pub.auteur !== acteur.adresse && !acteur.administrer) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
 
-    if (auteur) await supprimerPublication(contexteDe(acteur), id, fichiers as SortDesFichiers);
-    else await retirerPublication(contexteDe(acteur), id);
+    await retirerPublication(contexteDe(acteur), id);
     await tracer({
       sujet: acteur.adresse,
       role: garde.session.roles[0] ?? 'inconnu',
       genre: 'ecriture',
       objet: 'lms_publication',
       objetId: id,
-      detail: auteur
-        ? `supprimée par l’auteur · « ${pub.titre} » · fichiers ${fichiers === 'garder' ? 'gardés' : 'supprimés'}`
-        : `retirée par l’administration (auteur ${pub.auteur})`
+      detail: pub.auteur === acteur.adresse ? 'retirée par l’auteur' : `retirée par l’administration (auteur ${pub.auteur})`
     });
-    return NextResponse.json({ id, supprimee: auteur });
+    return NextResponse.json({ id });
   } catch (error) {
     return echec(error);
   }

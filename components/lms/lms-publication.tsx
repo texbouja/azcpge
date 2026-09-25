@@ -2,16 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeft, Clock, Download, Eye, EyeOff, FileText, Loader2, Pencil, Trash2, X } from "lucide-react";
-import { Link, useRouter } from "@/i18n/navigation";
+import { ArrowLeft, Clock, Download, Eye, FileText, Loader2, Pencil, Trash2, X } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
 import { getFilePreviewKind } from "@/lib/file-preview";
 import { heureMuraleAffichee, instantAffiche, tailleAffichee } from "@/lib/lms/affichage";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Button } from "@/components/ui/button";
-import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { ImagePreviewModal } from "@/components/files/image-preview-modal";
 import { FilePreviewModal } from "@/components/files/file-preview-modal";
 import { LmsFormulaire } from "@/components/lms/lms-formulaire";
@@ -37,12 +35,10 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, fus
   const t = useTranslations("lms");
   const locale = useLocale();
   const client = useAuthStore((s) => s.client);
-  const router = useRouter();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [introuvable, setIntrouvable] = useState(false);
   const [apercu, setApercu] = useState<{ nom: string; blobId: string; type: string; image: boolean } | null>(null);
   const [corriger, setCorriger] = useState(false);
-  const [supprimer, setSupprimer] = useState(false);
   const [retirer, setRetirer] = useState(false);
   const [aRetirer, setARetirer] = useState<string | null>(null);
 
@@ -92,23 +88,18 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, fus
         </Link>
         {categorie && <DisqueCategorie categorie={categorie} petit />}
         <span className="text-xs text-muted-foreground truncate">{etat}</span>
-        <div className="ms-auto flex gap-1">
-          {pub.modifiable && !pub.retireeLe && (
+        {pub.modifiable && !pub.retireeLe && (
+          <div className="ms-auto flex gap-1">
             <button type="button" onClick={() => setCorriger(true)} title={t("corriger")} className="p-1.5 rounded hover:bg-muted">
               <Pencil className="w-4 h-4" />
             </button>
-          )}
-          {pub.retirable && (
-            <button type="button" onClick={() => setRetirer(true)} title={t("retirer_publication")} className="p-1.5 rounded hover:bg-muted">
-              <EyeOff className="w-4 h-4" />
-            </button>
-          )}
-          {pub.auteurEstMoi && (
-            <button type="button" onClick={() => setSupprimer(true)} title={t("supprimer_publication")} className="p-1.5 rounded hover:bg-muted text-red-600">
-              <Trash2 className="w-4 h-4" />
-            </button>
-          )}
-        </div>
+            {pub.auteurEstMoi && (
+              <button type="button" onClick={() => setRetirer(true)} title={t("retirer_publication")} className="p-1.5 rounded hover:bg-muted text-red-600">
+                <Trash2 className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <h2 className="text-xl font-semibold break-words">{pub.titre}</h2>
@@ -194,23 +185,6 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, fus
         />
       )}
 
-      {supprimer && (
-        <SupprimerPublication
-          titre={pub.titre}
-          pieces={pieces.length}
-          onFerme={() => setSupprimer(false)}
-          onChoix={async (fichiers) => {
-            setSupprimer(false);
-            const reponse = await apiFetch(`/api/lms/publications/${id}?fichiers=${fichiers}`, {
-              method: "DELETE",
-              headers: getActiveAccountSlotHeaders(),
-            });
-            onChange();
-            if (reponse.ok) router.replace(hrefRetour);
-            else await charger();
-          }}
-        />
-      )}
       <ConfirmDialog
         isOpen={retirer}
         onClose={() => setRetirer(false)}
@@ -238,48 +212,6 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, fus
         confirmText={t("retirer")}
         variant="destructive"
       />
-    </div>
-  );
-}
-
-/**
- * Supprimer une publication : elle quitte le LMS. S'il y a des pièces,
- * l'auteur dit ce que deviennent ses fichiers — le geste porte la réponse.
- */
-function SupprimerPublication({
-  titre,
-  pieces,
-  onFerme,
-  onChoix,
-}: {
-  titre: string;
-  pieces: number;
-  onFerme: () => void;
-  onChoix: (fichiers: "supprimer" | "garder") => void;
-}) {
-  const t = useTranslations("lms");
-  const dialogue = useFocusTrap({ isActive: true, onEscape: onFerme, restoreFocus: true });
-  return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onFerme()}>
-      <div ref={dialogue} role="alertdialog" aria-modal="true" className="w-full max-w-md rounded-lg border border-border bg-background shadow-xl">
-        <div className="p-6">
-          <h2 className="text-lg font-semibold">{t("supprimer_publication")}</h2>
-          <p className="mt-2 text-sm text-muted-foreground break-words">{titre}</p>
-        </div>
-        <div className="flex flex-wrap justify-end gap-2 px-6 pb-6">
-          <Button variant="outline" onClick={onFerme}>{t("annuler")}</Button>
-          {pieces > 0 ? (
-            <>
-              <Button variant="outline" onClick={() => onChoix("garder")} title={t("garder_fichiers_aide")}>
-                {t("garder_fichiers")}
-              </Button>
-              <Button variant="destructive" onClick={() => onChoix("supprimer")}>{t("supprimer_fichiers")}</Button>
-            </>
-          ) : (
-            <Button variant="destructive" onClick={() => onChoix("supprimer")}>{t("supprimer")}</Button>
-          )}
-        </div>
-      </div>
     </div>
   );
 }
