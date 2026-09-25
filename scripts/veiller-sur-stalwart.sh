@@ -30,8 +30,38 @@ noter() {
   sudo -u deploy -- docker exec stalwart sh -c "printf '%s\n' \"$(dire "$1")\" >> $JOURNAL" 2>/dev/null
 }
 
+# **Le quota du compte `lms`** (chantier 0.21) : quiconque y entre peut y
+# déposer à l'aveugle, et le quota borne ce que cela coûte. Un compte plein
+# bloque toutes les publications : on le dit à 80 %, une fois par heure.
+veiller_le_quota() {
+  [ "$DIRE" -eq 0 ] && [ "$(date -u +%M)" -ge 5 ] && return 0
+  . /opt/secrets/exploitation.env 2>/dev/null
+  etat=$(sudo -u deploy -- docker exec -e P="$STALWART_ADMIN_PASSWORD" stalwart sh -c \
+    'curl -s --max-time 10 -u "admin@mpstar.ma:$P" -H "Content-Type: application/json" \
+     -d "{\"using\":[\"urn:ietf:params:jmap:core\",\"urn:stalwart:jmap\"],\"methodCalls\":[[\"x:Account/query\",{\"accountId\":\"b\",\"filter\":{\"name\":\"lms\"}},\"q\"],[\"x:Account/get\",{\"accountId\":\"b\",\"#ids\":{\"resultOf\":\"q\",\"name\":\"x:Account/query\",\"path\":\"/ids\"},\"properties\":[\"quotas\",\"usedDiskQuota\"]},\"g\"]]}" \
+     http://127.0.0.1:8080/jmap' 2>/dev/null |
+    python3 -c "
+import json,sys
+l=json.load(sys.stdin)['methodResponses'][1][1]['list']
+if l:
+    q=(l[0].get('quotas') or {}).get('maxDiskQuota') or 0
+    u=l[0].get('usedDiskQuota') or 0
+    print(u, q, (100*u//q) if q else -1)
+" 2>/dev/null)
+  [ -z "$etat" ] && return 0
+  set -- $etat
+  if [ "$3" -ge 80 ]; then
+    noter "ALERTE quota lms a $3 % ($1 / $2 octets) — un compte plein bloque les publications"
+  elif [ "$DIRE" -eq 1 ]; then
+    dire "quota lms : $3 % ($1 / $2 octets ; -1 = aucun quota)"
+  fi
+}
+
 dehors=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$URL")
-[ "$dehors" = "200" ] && exit 0
+if [ "$dehors" = "200" ]; then
+  veiller_le_quota
+  exit 0
+fi
 
 dedans=$(sudo -u deploy -- docker exec stalwart curl -s -o /dev/null -w '%{http_code}' \
   --max-time 10 -H 'X-Forwarded-For: 127.0.0.1' http://127.0.0.1:8080/jmap/session 2>/dev/null)
