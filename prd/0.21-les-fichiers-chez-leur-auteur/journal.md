@@ -160,3 +160,17 @@ suppression (`bd35e2b3`, `c2b4efa7`), dits « jamais basculés », y étaient
 encore : leur code est annulé avant la bascule (`ac5db6eb`), sauf la
 tolérance d'un fichier absent et le refus qui garde la ligne dans
 `retirerPiece`.
+
+**Relevé — bascule du lot 2.** `scripts/bascule.sh` sous `deploy` : santé
+200. Puis `poser-les-groupes-lms.ts --appliquer` sous `admin@` (hors du
+compte, il y crée par ses permissions serveur — 0.20, relevé des lots 5 à 9) :
+10 portes (`entrees/<promotion>` ×9, `entrees/direction`), titulaire
+`admin@` ; 230 appartenances réécrites sur 230. Relevé avant/après : 292
+comptes, 671 appartenances, aucune perdue ni gagnée (scratchpad
+`annuaire-avant-021-lot2.json`). `SIS_DATABASE_URL` pris d'`azcpge.env`,
+hôte `sis-db` remplacé par son adresse sur le réseau `socle`. L'entrée
+effective d'un élève réel n'est pas vérifiée : mesurée sur jetables (15).
+
+**Relevé — `admin@` lit tout le compte `lms`**, membre ou non : c'est la
+main serveur de l'exploitation, pas un rôle de l'application. La décision 8
+vise les rôles ; cette main reste dans un fichier du coffre.
