@@ -81,3 +81,11 @@ texte libre (`MP*1`, `CFC 2`, `Salle 8`). La langue « arabe » se nomme
    l'application doit-elle savoir l'écrire ?
 5. Les 20 semaines : l'année s'arrête-t-elle au milieu d'un cycle, ou le
    colloscope se refait-il au second semestre ?
+
+**Question 2 → réponse (Sadik).** Les colleurs extérieurs s'inscrivent comme
+`tutor`. Ils n'ont la charge d'aucune classe, donc aucun profil de
+publication LMS. Déjà vrai dans le code : `poserLArborescence` ne crée un
+dossier de professeur que pour qui a une affectation de l'année, et
+`acteurDe` ne lui donne ni cours ni espace. Leur lien aux élèves passe donc
+par le colloscope seul — c'est lui qui devra leur ouvrir la portée des
+groupes qu'ils interrogent (règle de portée 0.04 : lien à la classe).
