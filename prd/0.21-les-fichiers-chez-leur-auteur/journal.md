@@ -208,3 +208,18 @@ renommés sous `admin@` (identifiants inchangés ; anciens noms au scratchpad,
 `noms-dossiers-professeurs-avant.json`). Le proxy traite toujours comme un
 fichier statique tout chemin terminé par `.xxx` : un dossier créé à la main
 avec un point dans Files s'ouvrirait encore vide.
+
+**Contradiction — un dossier partagé ne se parcourait dans aucun mode.**
+Mesuré à l'écran réel (Playwright, comptes `epreuve-l4*`, détruits) : le
+serveur rend tout le sous-arbre (`FileNode/get` `ids: null`, sous-dossiers
+hérités compris) ; en « barre latérale », la liste écarte les dossiers
+(`file-browser.tsx`) et l'entrée partagée de l'arbre ne se dépliait pas ; en
+« dans la liste », la section n'existait pas. Un dossier dont le seul contenu
+est un sous-dossier — `boujaida_sadik/Maths` — paraissait vide.
+Remède (`41d48c35`, `eb5bd1e5`, `6346eda2`) : « Partagés avec moi » devient un
+dossier virtuel (`PARTAGES`, adresse `/files/_partages/…`) ; les racines
+partagées, fichiers seuls compris ; l'arbre les déplie. Douze vérifications à
+l'écran, professeur en liste et en barre latérale sur poste, élève en liste
+sur téléphone : toutes passent. Deux défauts trouvés en route : l'écran
+« aucun fichier » masquait l'entrée d'une racine vide ; un clic dans l'arbre
+empilait le dossier partagé sur le chemin courant.
