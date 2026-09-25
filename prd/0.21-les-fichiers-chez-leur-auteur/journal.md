@@ -109,3 +109,32 @@ publier, droit (`sysAccountUpdate`) qu'un professeur n'a pas.
 appartenance, la direction ceux des classes par partage nominatif : c'est la
 configuration de 13.1 et 16.1, qui passe. Le cas fragile (partage de groupe
 préalable) n'est pas exclu ; la réécriture des appartenances le répare.
+
+**Mesures M — le compte de fichiers sans membre (§ 7).** Comptes
+`epreuve-l21m…q-*`, détruits ; annuaire 292. Conformes : l'amorce par un
+membre, puis sa sortie (`memberGroupIds: {}`) → `forbidden` sur le compte ;
+la poussée, partagée `TOUT` sur `professeurs/`, crée le dossier de chaque
+professeur avec `shareWith: {<lui>: TOUT}` seul, et n'y voit plus rien ;
+un professeur ne voit, ne renomme ni ne supprime le dossier d'un autre ;
+l'élève entré par l'ancre lit aussitôt ce qu'on lui partage ; la poussée
+modifie l'ancre à répétition ; le groupe d'un espace écrit dans son dossier.
+
+**Contradiction — créer un dossier partagé exige `mayShare` sur le parent**
+(« You are not allowed to share this file node »). Un professeur ne crée donc
+pas son propre dossier sous `professeurs/` ; la poussée le fait.
+
+**Contradiction — le titulaire, encore.** Comme en 0.20 (24 sept.) : un
+fichier partagé sans son auteur dans `shareWith` lui échappe (M.2 : premier
+partage passé, les suivants refusés). Avec l'auteur `TOUT` dans chaque
+partage : partager, élargir, vider, repartager passent, lui et sa clé.
+
+**Contradiction — l'écriture à l'aveugle.** Quiconque atteint le compte par
+un partage — professeur, **élève** — crée fichiers et dossiers dans **tout**
+dossier, y compris `professeurs/<autre>/…` et ceux sans partage (M.4b) ;
+seule la racine refuse (« Cannot create top-level folder in a shared
+account »). L'intrus ne voit pas ce qu'il a créé ; le titulaire du dossier le
+voit, le télécharge, le supprime (M.6). `FileNode` ne porte pas de créateur.
+Il ne déplace ni ne modifie un fichier existant (`forbidden`). Vaut pour tout
+compte partagé, quel que soit le modèle — donc pour `lms` en ligne. En ligne
+aujourd'hui : les deux publications sont retirées, aucune n'est partagée en
+lecture ; exposition non mesurée pour autant (jetons en cache).
