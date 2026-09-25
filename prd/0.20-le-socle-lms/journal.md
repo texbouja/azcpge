@@ -310,3 +310,7 @@ gardait la publication entière si Stalwart refusait la suppression, pour
 qu'aucune ligne ne survive à son fichier. C'était faire passer le moyen avant
 l'intention : l'auteur voyait survivre ce qu'il venait de supprimer. Un refus
 se note désormais au journal du serveur, et la ligne part quand même.
+
+**Contradiction — § 8 revu.** Le compte de ressource `lms` et la lecture de
+l'admin sont abandonnés au profit du modèle Classroom/Drive : chantier 0.21.
+Le dialogue de suppression des deux commits précédents n'est pas basculé.
