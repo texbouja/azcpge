@@ -1403,7 +1403,7 @@ export function FileBrowser({
           <div className="flex items-center justify-center h-full">
             <p className="text-sm text-muted-foreground">{t("no_accounts")}</p>
           </div>
-        ) : resources.length === 0 && !searchQuery && currentPath === '/' ? (
+        ) : resources.length === 0 && !searchQuery && currentPath === '/' && !entreePartages ? (
           <FileUploadArea
             onUpload={async (files: File[]) => {
               setIsUploading(true);
