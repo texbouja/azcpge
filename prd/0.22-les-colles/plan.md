@@ -28,8 +28,10 @@ dans le SIS ; le déroulé d'une colle revient au professeur, dans le LMS ; les
 | --- | --- | --- |
 | SIS › **Le temps** › *Colloscope* | le colloscope, son import, la fenêtre des colles | la direction (`superStaff`), le staff |
 | SIS › **Paramètres** *(section nouvelle)* | la **grille de notation** des colles ; les **Barèmes**, qui quittent *Scolarité* | la direction |
+| SIS › **Scolarité** › *Colles* | les moyennes de colle, calculées comme *Moyennes* | personne : il calcule |
 | LMS › *Mes colles* | la semaine du colleur, les planches, l'évaluation, les rapports | le colleur |
 | SIS › fiche de l'élève | **une grille des colles**, à côté de celle des DS | personne : elle lit |
+| Calendrier | les colles datées, chez le colleur et chez l'élève | le SIS, comme l'emploi du temps |
 
 **Paramètres** porte ce qui se décide une fois et ne bouge plus de l'année.
 La direction n'a aucun droit d'écriture dans le LMS, donc tout ce qu'elle
@@ -43,6 +45,10 @@ jour, horaire, salle), puis une colonne par semaine du cycle, d'en-tête
 libre (`Sem 1`, `Sem 2`…), qui dit quel groupe passe. Une feuille `Eleves`
 range chaque élève dans son groupe. C'est la forme du colloscope du centre
 (`Colloscope.xlsx`), telle qu'elle est.
+
+**Le staff forme les groupes**, le système les reçoit. Un groupe se compose
+pour rester homogène, surtout en langue : c'est un choix pédagogique, que
+l'import prend tel qu'écrit, sans rien vérifier ni proposer.
 
 **Il s'importe par le chemin commun** du SIS (0.13) : le classeur, les
 feuilles actives, une carte par ligne, la correction en place, puis
@@ -69,6 +75,14 @@ décalée, ajournée, un rattrapage. **Un ré-import remplace le colloscope**
 d'une classe et garde les rattrapages et les évaluations, qui appartiennent
 à des élèves et à des dates.
 
+**Les exceptions sont l'affaire du staff.** Déplacer une colle oblige à
+prévenir des élèves que le colleur ne connaît pas toujours. Le colleur le
+demande au staff, de vive voix ou par la messagerie. Le staff l'écrit, et
+les élèves concernés sont prévenus.
+
+**Les colles datées vont au Calendrier** du colleur et de chaque élève,
+comme l'emploi du temps, et une exception les y suit.
+
 ## 4. La grille de notation, dans *Paramètres*
 
 **La grille se fixe par décision administrative**, pour l'année : pour
@@ -85,8 +99,17 @@ C'est le travail du professeur, de la planche au rapport.
 
 1. **Ma semaine.** Le colleur voit ses colles datées, avec leurs groupes et
    leurs élèves.
-2. **La planche.** Il écrit les énoncés ; **Typst compose la planche**, prête
-   à imprimer ou à remettre. Il note le programme de la semaine.
+2. **La planche.** Le colleur choisit, **planche par planche**, comment il
+   donne ses énoncés :
+   - il **dépose un PDF ou une image** ;
+   - il les **écrit dans un éditeur de texte** avec formules, comme un
+     traitement de texte (l'éditeur du courrier, formules KaTeX actives) ;
+   - il les **écrit en Markdown**, formules à la manière de LaTeX.
+
+   Dans les trois cas, **Typst compose la planche** autour des énoncés,
+   avec les données de la séance : matière, colleur, créneau, salle,
+   élèves. Le colleur ne voit jamais Typst. Il note aussi le programme de
+   la semaine.
 3. **L'évaluation.** Sur ordinateur ou téléphone, il passe d'une fiche
    d'élève à la suivante : une note par rubrique de la grille, ses
    observations, l'absence le cas échéant. L'évaluation s'enregistre en base.
@@ -101,13 +124,25 @@ général en 0.04 pour ce cas précis.
 L'envoi prend le chemin de tous les courriers du SIS et du LMS : il part du
 compte de qui agit, ici le colleur.
 
-## 6. Qui voit quoi
+## 6. Les notes de colle, et le bulletin
+
+**Les notes de colle n'entrent pas au bulletin.** Elles vivent dans leur
+grille, sur la fiche de l'élève.
+
+**Une moyenne de colles peut compter comme un DS.** C'est un usage courant :
+l'écran *Colles* de *Scolarité* calcule les moyennes de colle comme
+*Moyennes* le fait pour les DS. Le staff crée ensuite un devoir intitulé
+« Colles », avec son coefficient, parmi les DS de la classe. Sa note est la
+moyenne de colles de chaque élève.
+
+## 7. Qui voit quoi
 
 | qui | ce qu'il voit, ce qu'il fait |
 | --- | --- |
 | **le colleur** | ses colles et leurs élèves ; ses planches, ses évaluations, l'envoi de ses rapports |
 | **l'élève** | ses colles à venir (qui, quand, où) ; ses rapports ; sa grille des colles sur sa fiche |
-| **la direction, le staff** | le colloscope, son import et ses corrections ; la grille de notation ; toutes les évaluations, par les fiches |
+| **les professeurs de la classe** | les évaluations de colle de leurs élèves, au fil des semaines, sur leurs fiches |
+| **la direction, le staff** | le colloscope, son import, ses exceptions ; la grille de notation ; toutes les évaluations, par les fiches |
 
 **Le colleur voit uniquement les élèves qu'il interroge.** Aujourd'hui un
 professeur voit un élève par ses classes. Un colleur extérieur n'en a
@@ -116,39 +151,31 @@ Le colloscope devient un **troisième lien** entre une personne et des
 élèves, à côté d'« enseigne » et d'« étudie » : **interroge**. Il porte sur
 les élèves de ses groupes, et sur eux seuls.
 
-## 7. Ce qu'on laisse pour plus tard
+**Les professeurs de la classe suivent leurs élèves** presque en temps
+réel : chaque évaluation de colle apparaît sur la fiche dès qu'elle est
+enregistrée. Le lien « enseigne » l'ouvre déjà. C'est la grille des colles
+qui est nouvelle.
 
-- les énoncés en Markdown éditable ;
+## 8. Ce qu'on laisse pour plus tard
+
 - l'envoi aux familles : il suivra la remise des bulletins (0.04.1) ;
-- la composition du colloscope par l'application : il s'écrit dans le
-  tableur, comme aujourd'hui.
+- la composition du colloscope et la formation des groupes par
+  l'application : le staff les fait dans le tableur, comme aujourd'hui.
 
-## 8. Les lots
+## 9. Les lots
 
 | lot | ce qui se montre |
 | --- | --- |
 | 1 — Paramètres | la section, Barèmes déplacé, la grille de notation par matière |
 | 2 — le colloscope | l'écran dans *Le temps* ; l'import d'un classeur réel, élèves et colleurs reconnus, groupes de colle en base |
-| 3 — les dates | la période « colles » ; les colles datées de chaque classe, vacances sautées ; décaler, ajourner, rattraper |
+| 3 — les dates | la période « colles » ; les colles datées de chaque classe, vacances sautées ; les exceptions par le staff, élèves prévenus ; le Calendrier |
 | 4 — le lien « interroge » | le colleur voit ses élèves, et eux seuls |
-| 5 — ma semaine et la planche | *Mes colles* dans le LMS, pour le colleur et pour l'élève ; la planche composée par Typst |
+| 5 — ma semaine et la planche | *Mes colles* dans le LMS, pour le colleur et pour l'élève ; la planche composée par Typst, à partir d'un PDF, d'une image, de l'éditeur ou du Markdown |
 | 6 — l'évaluation | le carrousel, les rubriques de la grille, l'absence, en base |
 | 7 — le rapport | le rapport composé par Typst ; l'envoi depuis l'adresse du colleur |
-| 8 — la fiche | la grille des colles à côté de celle des DS |
+| 8 — la fiche et les moyennes | la grille des colles à côté de celle des DS, lue par l'élève, ses professeurs, le staff ; l'écran *Colles* ; le devoir « Colles » parmi les DS |
 | 9 — recette | un compte de chaque rôle, dont un colleur extérieur, sur téléphone et sur poste |
 
-## 9. À trancher
+## 10. À trancher
 
-1. **Les énoncés** : le colleur les écrit comment ? Texte avec formules à la
-   manière de LaTeX, syntaxe Typst, ou dépôt d'un fichier déjà composé ?
-2. **Les notes de colle** comptent-elles dans la moyenne de la matière et
-   dans le bulletin, ou restent-elles dans leur propre grille ?
-3. **Décaler, ajourner, rattraper** : le colloscope appartient à la
-   direction. Le colleur peut-il déplacer ses propres colles, ou le
-   demande-t-il ?
-4. **Le Calendrier** : les colles datées apparaissent-elles dans le
-   calendrier personnel du colleur et de l'élève, comme l'emploi du temps ?
-5. **Les professeurs de la classe** lisent-ils les évaluations de colle de
-   leurs élèves quand ils ne sont pas leur colleur ?
-6. **Groupe de TP et groupes de colle** : si un groupe de TP coupe un groupe
-   de colle, l'import le signale-t-il ?
+Rien. Les six questions ont leur réponse (Sadik, 25 sept.).

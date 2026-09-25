@@ -164,3 +164,26 @@ d'envoi sous une autre adresse. Sadik : « email du centre » = les adresses
 Stalwart `@mpstar.ma` de chacun ; **le colleur envoie de sa propre
 adresse**. Le chemin existe : `expedierCourrier(creds…)`, au nom de
 l'acteur, comme les avis et annonces du LMS. Aucune mesure à faire.
+
+## 25 sept. 2026 — les six arbitrages
+
+**Questions § 9 → réponses (Sadik).**
+1. *Énoncés* : les professeurs ignorent Typst. Choix **par planche** : PDF ou
+   image déposés ; éditeur riche (tiptap + KaTeX) ; Markdown pour les
+   habitués de LaTeX. Le formulaire génère le squelette Typst avec les
+   métadonnées de la séance. Appui : `components/email/rich-text-editor.tsx`
+   a déjà `@tiptap/extension-mathematics` + `katex`. À mesurer au lot 5 :
+   le passage éditeur → Typst et Markdown/LaTeX → Typst (conversion côté
+   serveur, ou paquet Typst d'interprétation, à éprouver sur la version
+   posée).
+2. *Bulletin* : les colles n'y entrent pas. Écran SIS *Colles* = *Moyennes*
+   avec les notes de colle pour source ; le staff crée un devoir « Colles »,
+   coefficient propre, parmi les DS.
+3. *Exceptions* : staff seul (prévenir des élèves hors du contact du
+   colleur) ; le colleur demande de vive voix ou par la messagerie.
+4. *Calendrier* : oui, colleur et élève.
+5. *Professeurs de la classe* : oui, suivi presque en temps réel — la
+   grille des colles sur la fiche, ouverte par le lien `enseigne`.
+6. *Groupes* : formés par le staff, pas par le système (homogénéité de
+   niveau, surtout en langue) ; l'import prend la feuille `Eleves` telle
+   quelle, aucune vérification TP / colle.
