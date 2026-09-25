@@ -10,7 +10,7 @@ import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { useAuthStore, redirectToLogin, saveRedirectAfterLogin } from '@/stores/auth-store';
 import { useAccountStore } from "@/stores/account-store";
 import { useEmailStore } from "@/stores/email-store";
-import { useFileStore } from "@/stores/file-store";
+import { SEGMENT_PARTAGES, useFileStore } from "@/stores/file-store";
 import { toast } from "@/stores/toast-store";
 import { cn, formatFileSize } from "@/lib/utils";
 import { NavigationRail } from "@/components/layout/navigation-rail";
@@ -299,7 +299,11 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
       useFileStore.getState().clearClient();
       return;
     }
-    if (resourceId !== undefined) {
+    if (path.startsWith(`/${SEGMENT_PARTAGES}/`)) {
+      // Sous « Partagés avec moi », le chemin porte toute la pile : un clic
+      // dans l'arbre n'empile pas le dossier sur le chemin courant.
+      navigateByPath(path);
+    } else if (resourceId !== undefined) {
       // Direct ID-based navigation (directory click, breadcrumb dropdown folder)
       navigate(resourceId, path.split('/').pop() || '');
     } else {
