@@ -79,3 +79,33 @@ Partager nommément chaque élève est exclu : les classes vont jusqu'à 32,
 **Relevé — 0.20 en ligne.** Même défaut possible pour un élève dont le jeton
 porte déjà un autre compte partagé (compte de groupe de sa classe) au moment
 du premier partage du compte `lms` à sa promotion. Non mesuré.
+
+**Question → réponse.** Pas de signalement à Stalwart : règle de la maison.
+Stockage : le « Drive du centre » (un compte, un dossier par professeur,
+l'admin hors du compte) ; vérifier le risque sur ce qui est en ligne.
+
+**Mesures 13 à 17 — ce qui fait entrer un compte dans les droits d'un élève.**
+Reproduit à coup sûr (17) : l'élève a ouvert une session, reçoit un premier
+compte par partage à son groupe (lu), puis un second (Files d'un professeur
+**ou** compte de groupe `lms`) : `forbidden`. Réparations essayées sur cet
+état : `description` réécrite par l'admin → rien (17.5, 17.8) ;
+`memberGroupIds` réécrit, même valeur → l'élève lit aussitôt le second
+compte et `lms` (17.7). Un partage nominatif répare aussi (12.4).
+Non reproduit : partage préalable **nominatif** puis `lms` par groupe (13.1,
+13.2) ; enchaînement sans session préalable (16.1). Le déclencheur exact reste
+inconnu ; le remède, lui, est constant.
+**Ancre mesurée (15).** Un nœud de `lms` partagé à `promo2` **avant** que
+l'élève y entre : à son entrée (`memberGroupIds` réécrit), il atteint `lms` ;
+toute publication posée ensuite dans `lms` se lit aussitôt, y compris après
+retrait et remise de son partage. Dans un compte déjà acquis, le droit se
+vérifie nœud par nœud (12.4, 15.2, 15.3).
+
+**Chemin écarté — le Files personnel de l'auteur (modèle Drive strict).**
+Chaque professeur y serait un compte de plus pour l'élève ; chaque premier
+partage exigerait de réécrire les appartenances de la promotion au moment de
+publier, droit (`sysAccountUpdate`) qu'un professeur n'a pas.
+
+**Relevé — 0.20 en ligne.** Les élèves tiennent le calendrier de classe par
+appartenance, la direction ceux des classes par partage nominatif : c'est la
+configuration de 13.1 et 16.1, qui passe. Le cas fragile (partage de groupe
+préalable) n'est pas exclu ; la réécriture des appartenances le répare.
