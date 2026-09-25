@@ -48,3 +48,8 @@ deviennent un chantier LMS, « leur place naturelle ». Les évaluations sont
 stockées en base et montées dans un écran spécifique du SIS. Le chantier se
 rouvre dans la dizaine `0.2x` à son tour ; `0.06` garde son numéro (règle :
 un numéro ne se redistribue jamais) et son draft sert de point de départ.
+
+## 25 sept. 2026 — migré vers 0.22
+
+Sadik : le chantier se poursuit dans `prd/0.22-les-colles/`, module dans le
+LMS. Ce journal est clos ; ses questions y sont reprises.
