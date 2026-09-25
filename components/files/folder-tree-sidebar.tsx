@@ -90,26 +90,31 @@ export function FolderTreeSidebar({ currentPath, onNavigate, listByParentId, wid
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client]);
 
-  // Auto-expand along the current path when navigating
+  // L'arbre suit le chemin courant : changer de dossier referme l'ancienne
+  // branche et ouvre les ancêtres du nouveau. Les dossiers ouverts à la main
+  // le restent jusqu'au prochain changement.
+  const cheminSuiviRef = useRef<string | null>(null);
   useEffect(() => {
-    if (currentPath === "/") return;
     const segments = currentPath.split("/").filter(Boolean);
-
-    // Walk down the path and expand + load each ancestor
+    const ancetres: string[] = [];
     let ancestorPath = "";
     for (let i = 0; i < segments.length; i++) {
       ancestorPath = "/" + segments.slice(0, i + 1).join("/");
       const folderId = pathToIdRef.current.get(ancestorPath);
       if (folderId) {
-        setExpandedIds(prev => {
-          if (prev.has(folderId)) return prev;
-          return new Set(prev).add(folderId);
-        });
+        ancetres.push(folderId);
         if (!childrenCache.has(folderId)) {
           loadChildren(folderId, ancestorPath);
         }
       }
     }
+    const nouveauChemin = cheminSuiviRef.current !== currentPath;
+    cheminSuiviRef.current = currentPath;
+    setExpandedIds(prev => {
+      if (nouveauChemin) return new Set(["root", ...ancetres]);
+      if (ancetres.every(id => prev.has(id))) return prev;
+      return new Set([...prev, ...ancetres]);
+    });
   }, [currentPath, childrenCache, loadChildren]);
 
   const handleToggleExpand = useCallback(async (folderId: string, folderPath: string) => {

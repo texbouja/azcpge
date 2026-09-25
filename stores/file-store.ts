@@ -236,6 +236,29 @@ function getUniqueName(name: string, existingNames: Set<string>): string {
   return `${base} (${counter})${ext}`;
 }
 
+/**
+ * La pile d'un dossier se lit dans la hiérarchie, jamais dans le chemin d'où
+ * l'on vient : un dossier ouvert depuis une autre branche (l'arbre, un
+ * favori) ne s'empile pas sur le chemin courant. Un dossier d'un autre compte
+ * se range sous « Partagés avec moi ».
+ */
+function pileDe(nodes: FileNode[], id: string): { id: string | null; name: string }[] | null {
+  const parId = new Map(nodes.map(n => [n.id, n]));
+  const chaine: { id: string | null; name: string }[] = [];
+  const vus = new Set<string>();
+  let n = parId.get(id);
+  while (n && !vus.has(n.id)) {
+    vus.add(n.id);
+    chaine.unshift({ id: n.id, name: n.name });
+    n = n.parentId != null ? parId.get(n.parentId) : undefined;
+  }
+  if (!chaine.length) return null;
+  const racine = [{ id: null, name: '' }];
+  return isCrossAccountId(chaine[0].id)
+    ? [...racine, { id: PARTAGES, name: SEGMENT_PARTAGES }, ...chaine]
+    : [...racine, ...chaine];
+}
+
 function buildPathFromStack(stack: { id: string | null; name: string }[]): string {
   if (stack.length <= 1) return '/';
   return '/' + stack.slice(1).map(s => s.name).join('/');
@@ -535,6 +558,11 @@ export const useFileStore = create<FileState>((set, get) => ({
         : await client.listAllFileNodes();
       const enfants = parentId === PARTAGES ? racinesPartagees(allNodes) : childrenOf(allNodes, parentId);
       const resources = sortResources(enfants.map(nodeToResource));
+      const pile = parentId !== null && parentId !== PARTAGES ? pileDe(allNodes, parentId) : null;
+      if (pile && get().currentParentId === parentId) {
+        set({ pathStack: pile, currentPath: buildPathFromStack(pile) });
+        try { localStorage.setItem('files-path-stack', JSON.stringify(pile)); } catch { /* ignore */ }
+      }
 
       // Prune recent files whose backing node no longer exists on the server
       const { recentFiles } = get();

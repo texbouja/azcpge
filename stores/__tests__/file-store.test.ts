@@ -148,6 +148,22 @@ describe('file-store hierarchy (issue #379)', () => {
     expect(useFileStore.getState().resources.map(r => r.name).sort()).toEqual(['Notes.md', 'Other.md']);
   });
 
+  it("ouvrir un dossier d'une autre branche ne l'empile pas sur le chemin courant", async () => {
+    const client = makeMockClient([
+      dir('stuff', 'Stuff', null),
+      dir('nonsense', 'Nonsense', 'stuff'),
+      dir('autre', 'Autre', null),
+      dir('sous', 'Sous', 'autre'),
+    ]);
+    useFileStore.getState().initClient(client);
+
+    await useFileStore.getState().navigate('stuff', 'Stuff');
+    await useFileStore.getState().navigate('nonsense', 'Nonsense');
+    await useFileStore.getState().navigate('sous', 'Sous');
+    expect(useFileStore.getState().currentPath).toBe('/Autre/Sous');
+    expect(useFileStore.getState().pathStack.map(s => s.id)).toEqual([null, 'autre', 'sous']);
+  });
+
   it('creates a directory as a child node with a plain name (no path encoding)', async () => {
     const client = makeMockClient([dir('stuff', 'Stuff', null)]);
     useFileStore.getState().initClient(client);
