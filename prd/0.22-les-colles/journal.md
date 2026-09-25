@@ -36,3 +36,48 @@ des feuilles actives (`lib/import/classeur.ts`) sont en place.
    donnée du colloscope importé, ou une règle que l'application tient ?
 
 Le plan attend leurs réponses, et la lecture du colloscope réel.
+
+## 25 sept. 2026 — le groupe de colle, et le colloscope lu
+
+**Question 1 → réponse (Sadik).** Le groupe de colle n'est pas le groupe de
+TP : 2, 3 ou 4 élèves, selon l'effectif et le nombre de groupes, pair sauf
+exception (30 → 10 × 3 ; 28 → 8 × 3 + 2 × 2 ; 33 → 10 groupes dont 3 de 4,
+ou 12 dont 3 de 2). **Un groupe de TP est une réunion de groupes de colle.**
+Une colle dure une heure. Chaque groupe passe deux colles par semaine : une
+scientifique (maths / physique en MP), une de langue (français, et anglais ou
+arabe), en alternance. Le colleur a un **créneau fixe** ; les groupes
+tournent, **cycle = nombre de groupes**, pour que chaque élève d'une classe
+passe autant de fois chez chaque colleur. Le colleur n'est pas forcément un
+professeur de la classe.
+
+**Question 3 → tranchée par les données.** L'alternance n'est pas une règle
+à tenir à part : elle **découle de la rotation**. Les lignes d'une feuille
+alternent maths / physique (et français / anglais-ou-TRAD) ; un groupe
+avance d'une ligne par semaine, donc alterne de lui-même.
+
+**Relevé — `~/Colloscope.xlsx`, lecture seule.** Feuilles actives MPs-1,
+MPs-2, MP-1, MP-2 : colonnes `Matière | Colleur | Jour | Horaire | Salle |
+Sem 1…Sem 20`, 16 lignes (8 créneaux scientifiques, 8 de langue), 8 groupes
+par classe, 16 colles par semaine. Feuille `Eleves` : `CODE INSCRIPTION |
+NOM | PRENOM | CLASSE | GROUPE DE COLLE | Emails` — 104 élèves, groupes de
+3 et 4 (MP-1 : 6 × 3 + 2 × 4), **aucun email**. La clé de rapprochement est
+le code d'inscription (0.13, `personnes.code_inscription`). Colleurs en
+texte libre (`M. TAIBI`, `MME. BENKIRANE`, une coquille `M, KANTARA`), à
+rapprocher des comptes ; un même colleur sert plusieurs classes. Salles en
+texte libre (`MP*1`, `CFC 2`, `Salle 8`). La langue « arabe » se nomme
+`TRAD& Culture`.
+
+**Contradiction — deux écarts à la rotation décrite.**
+1. **Semaine 7** : sur les quatre feuilles, elle reprend la semaine 4, puis
+   la semaine 8 reprend le pas après la semaine 6. Chaque groupe y a
+   toujours une colle scientifique et une de langue.
+2. **20 semaines pour un cycle de 8** : 2,5 cycles. Sur l'année, l'égalité
+   « autant de colles chez chaque colleur » ne tient pas exactement.
+
+**Questions à Sadik**
+
+2. *(reprise)* Les colleurs extérieurs au centre ont-ils un compte ?
+4. La semaine 7 est-elle voulue (rattrapage, semaine particulière), et
+   l'application doit-elle savoir l'écrire ?
+5. Les 20 semaines : l'année s'arrête-t-elle au milieu d'un cycle, ou le
+   colloscope se refait-il au second semestre ?
