@@ -241,3 +241,23 @@ l'entrée standard → PDF de 12 964 o. Paquet non recopié
 denied » (`/app/typst` à `root`), code 1. Le second verrou tient par
 l'absence d'écriture, pas par l'absence de réseau : le test du dépôt reste
 le premier garde-fou.
+
+## 25 sept. 2026 — l'éditeur des planches
+
+**Question → réponse (Sadik).** tiptap est un éditeur riche : il rend le
+HTML sur place et ne garde pas le texte tapé. Pour le Markdown, un éditeur
+de texte pur : **CodeMirror 6** (absent des dépendances ; chargé sur l'écran
+des planches seul). Sadik ajoute un mode **Typst direct** dans ce même
+éditeur, la conversion désactivée. Aperçu unique : la composition Typst
+(≈ 0,25 s), pas un rendu Markdown + KaTeX qui divergerait de `mitex`.
+
+**Contradiction — `composer()` n'a pas de racine.** `lib/sis/typst.ts`
+lance `typst compile - -` sans `--root` : la racine est le dossier courant,
+`/app` dans l'image (`data/` y porte les volumes de réglages). Mesuré au
+poste : cwd `/etc`, `#read("/hostname")` compile (code 0) ; `..` est
+toujours refusé (« would escape the project root ») ; `--root <vide>` rend
+`file not found`. Sans effet aujourd'hui (sources écrites par le code seul).
+Condition du lot 6, avant le Typst direct : `--root` sur un dossier vide
+par composition, images de la planche seules dedans, délai déjà borné
+(`TYPST_DELAI_MS`). Vérifier alors que le bulletin ne lit rien hors
+paquets.
