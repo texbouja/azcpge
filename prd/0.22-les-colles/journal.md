@@ -187,3 +187,23 @@ l'acteur, comme les avis et annonces du LMS. Aucune mesure à faire.
 6. *Groupes* : formés par le staff, pas par le système (homogénéité de
    niveau, surtout en langue) ; l'import prend la feuille `Eleves` telle
    quelle, aucune vérification TP / colle.
+
+## 25 sept. 2026 — Markdown → Typst, mesuré
+
+**Relevé — Typst 0.15.1, scratchpad `md-typst/`.** `@preview/cmarker:0.1.10`
+(CommonMark → Typst, plugin WASM, `compiler: 0.15.0`) +
+`@preview/mitex:0.2.7` (LaTeX math → Typst, WASM) :
+`#cmarker.render(read("enonces.md"), math: mitex)`. Rendu vérifié à l'image :
+`$…$` en ligne, `$$…$$` en display (`\frac`, `\int`, `\lim`, `\mathrm`),
+gras, italique, liste, code. **Hors ligne** : paquets recopiés sous
+`TYPST_PACKAGE_PATH/preview/<nom>/<version>`, cache pointé sur un chemin
+absent — compile, 0,25 s. Taille : 376 Ko + 396 Ko. La règle de `lib/sis/
+typst.ts` (`@preview` refusé en ligne) tient : on les **vend dans le
+dépôt**, épinglés, comme `@local/azcpge`.
+
+**Conséquence — une seule chaîne pour l'éditeur et le Markdown.** L'éditeur
+(tiptap, `extension-mathematics`) produit des nœuds de formule LaTeX :
+sérialisé en Markdown (`$…$` / `$$…$$`), il passe par la même chaîne. Aucun
+sérialiseur Markdown dans les dépendances : parcours du JSON tiptap, à
+écrire (lot 5). PDF / image : `#image(...)` dans le squelette, sans
+conversion.
