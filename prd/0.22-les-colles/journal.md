@@ -117,3 +117,50 @@ matière avec un barème, **note = somme, calculée, jamais stockée**
 corrigent le colloscope, un ré-import régénère les séances mais **garde les
 rattrapages** (`docs/user/colles.md`). Le colleur y est reconnu par son nom
 libre (« Nom de colleur ») — ici, par son compte.
+
+## 25 sept. 2026 — la logistique répartie selon qui en a la charge
+
+**Question → réponse (Sadik se ravise).** `superStaff` n'écrit pas dans le
+LMS : ce qui relève de lui reste dans le SIS.
+- colloscope → SIS › *Le temps* (calendrier d'un genre particulier) ;
+- grille de notation des colles (décision administrative) et **Barèmes**
+  (aujourd'hui dans *Scolarité*) → une section SIS **Paramètres**, à créer
+  (aucune n'existe : `THEMES` = annuaire, temps, scolarite, moi) ;
+- déroulé (planches → rapports) → LMS, travail du professeur ;
+- évaluations en base ; la fiche de l'élève (`fiche.tsx`, bloc des notes de
+  `lib/sis/suivi.ts`) gagne une grille des colles à côté de celle des DS.
+Tranche l'ancien § 9.1 (rubriques : décision administrative, pour l'année).
+
+**Contradiction — le draft et Typst.** Le draft stockait les planches en
+image ; Sadik confie désormais à Typst les **planches d'énoncés**, puis les
+rapports. La saisie des énoncés devient une question (plan § 9.2).
+
+**Contradiction — l'envoi.** Tout courrier du SIS et du LMS part au nom de
+l'acteur (`expedierCourrier(creds…)` : invitation, rappel d'appel, avis LMS,
+annonces). Le rapport part « par email du centre » sur un geste du colleur :
+aucun chemin n'existe. À mesurer sur Stalwart 0.16.19 (envoi sous une
+adresse du centre sans accès à sa boîte) avant le lot 7.
+
+## 25 sept. 2026 — la logistique répartie selon qui en a la charge
+
+**Question → réponse (Sadik se ravise).** `superStaff` n'écrit pas dans le
+LMS : ce qui relève de lui reste dans le SIS.
+- colloscope → SIS › *Le temps* (calendrier d'un genre particulier) ;
+- grille de notation des colles (décision administrative) et **Barèmes**
+  (aujourd'hui dans *Scolarité*) → une section SIS **Paramètres**, à créer
+  (aucune n'existe : `THEMES` = annuaire, temps, scolarite, moi) ;
+- déroulé (planches → rapports) → LMS, travail du professeur ;
+- évaluations en base ; la fiche de l'élève (`fiche.tsx`, bloc des notes de
+  `lib/sis/suivi.ts`) gagne une grille des colles à côté de celle des DS.
+Tranche l'ancien § 9.1 (rubriques : décision administrative, pour l'année).
+
+**Contradiction — le draft et Typst.** Le draft stockait les planches en
+image ; Sadik confie désormais à Typst les **planches d'énoncés**, puis les
+rapports. La saisie des énoncés devient une question (plan § 9.1).
+
+**Chemin écarté — « l'email du centre » lu comme une adresse commune.** J'ai
+compris un expéditeur partagé (`colles@`…) et prévu une mesure Stalwart
+d'envoi sous une autre adresse. Sadik : « email du centre » = les adresses
+Stalwart `@mpstar.ma` de chacun ; **le colleur envoie de sa propre
+adresse**. Le chemin existe : `expedierCourrier(creds…)`, au nom de
+l'acteur, comme les avis et annonces du LMS. Aucune mesure à faire.
