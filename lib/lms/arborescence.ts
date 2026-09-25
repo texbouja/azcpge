@@ -55,6 +55,15 @@ async function racine(base: Base, creds: StalwartCredentials, lmsId: string, nom
   return id;
 }
 
+/**
+ * Le nom du dossier d'un professeur : `prenom_nom`. Un point ferait prendre
+ * le chemin de Files pour un fichier (`/files/prenom.nom`), qui s'ouvrirait
+ * vide.
+ */
+export function nomDuDossier(adresse: string): string {
+  return adresse.split('@')[0].replace(/\./g, '_');
+}
+
 export interface Arborescence {
   professeurs: number;
   espaces: number;
@@ -104,7 +113,7 @@ export async function poserLArborescence(
     crees.push(nom);
   };
 
-  for (const email of profs) await poser(cleDuProfesseur(email), racineProfs, email.split('@')[0], email);
+  for (const email of profs) await poser(cleDuProfesseur(email), racineProfs, nomDuDossier(email), email);
   for (const espace of espaces) await poser(cleDeLEspace(espace), racineCommuns, espace, `${espace}@${domaine}`);
 
   return {

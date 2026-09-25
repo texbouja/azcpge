@@ -199,3 +199,12 @@ dossiers : un élève, qui reçoit des fichiers, n'y verrait rien.
 extension : un dossier `prenom.nom` s'ouvrait vide. Corrigé (`eba1fbd4`,
 `lib/proxy-chemins.ts`), basculé ; `/files/boujaida.sadik` → 307 vers
 `/fr/…`, `/sw.js` → 200.
+
+**Question → réponse.** Sadik : un nom fautif se corrige là où le code le
+crée, pas en pliant le système. La correction du proxy (`eba1fbd4`) est
+annulée ; le dossier d'un professeur s'appelle `prenom_nom`
+(`nomDuDossier`, `lib/lms/arborescence.ts`). Les 33 dossiers existants sont
+renommés sous `admin@` (identifiants inchangés ; anciens noms au scratchpad,
+`noms-dossiers-professeurs-avant.json`). Le proxy traite toujours comme un
+fichier statique tout chemin terminé par `.xxx` : un dossier créé à la main
+avec un point dans Files s'ouvrirait encore vide.
