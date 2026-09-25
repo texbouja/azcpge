@@ -138,3 +138,16 @@ Il ne déplace ni ne modifie un fichier existant (`forbidden`). Vaut pour tout
 compte partagé, quel que soit le modèle — donc pour `lms` en ligne. En ligne
 aujourd'hui : les deux publications sont retirées, aucune n'est partagée en
 lecture ; exposition non mesurée pour autant (jetons en cache).
+
+**Question → réponse.** Parade retenue pour l'écriture à l'aveugle : la
+contenir (quota ; le LMS n'affiche que ce qu'il a attaché). Le retrait d'une
+publication par un tiers passe à `superStaff` ; l'admin, sorti du compte, ne
+lit ni ne retire plus.
+
+**Contradiction — retirer exige partager ET renommer.** Mesures R, S :
+`{mayRead, mayShare}` à `direction` (groupe ou nommé) → `forbidden` (« You are
+not allowed to modify this file node ») sur `shareWith` ; avec `mayRename` en
+plus, ou tous droits, le membre modifie le partage. Ni suppression ni
+élévation au-delà. La direction reçoit donc `{mayRead, mayShare, mayRename}`.
+Quota (`describe StorageQuota`) : `maxDiskQuota` (octets), `maxFiles`,
+`maxFolders`, posés sur le compte par `quotas`.

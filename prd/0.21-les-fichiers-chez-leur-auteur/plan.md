@@ -58,13 +58,25 @@ l'annuaire :
 À la mise en service, la poussée repasse une fois sur tous les comptes, pour
 que ceux qui existent déjà entrent à leur tour.
 
+**L'administration applicative (`sisadmin`) tient la charpente sans être
+membre** : un partage visible sur les trois racines — `professeurs/`,
+`communs/`, `entrees/` — lui permet de créer le dossier de chaque professeur
+et de chaque espace **au seul nom de son titulaire**, puis de ne plus rien y
+voir, et de tenir les portes d'entrée. Un professeur ne crée pas son propre
+dossier : Stalwart exige pour cela un droit de partage sur le parent.
+
+**Un quota borne le compte** : quiconque y entre peut y déposer un fichier à
+l'aveugle, dans n'importe quel dossier (journal, 25 sept.). Il ne voit pas ce
+qu'il a déposé, ne le montre à personne, et le LMS n'affiche que ce qu'il a
+lui-même attaché ; le quota borne ce que ce défaut peut coûter en disque.
+
 ## 4. Qui voit quoi
 
 | rôle | ce qui change |
 | --- | --- |
 | `tutor` | son dossier du Drive du centre, à lui seul ; il supprime ses publications, et ses fichiers dans Files |
-| `superStaff` | rien : il lit ce qui est publié, par le partage à la direction ; les espaces communs et ce qui attend son heure lui restent fermés |
-| `admin` | **ne lit plus les contenus** : il n'est plus membre du compte. Il administre : les catégories, les groupes, les incidents |
+| `superStaff` | il lit ce qui est publié, par le partage à la direction ; **il retire** une publication, par ce même partage, qui lui donne aussi de renommer son dossier. Les espaces communs et ce qui attend son heure lui restent fermés |
+| `admin` | **ne lit ni ne retire plus rien dans le LMS** : il n'est plus membre du compte. Il administre : les catégories, les dossiers de l'année, les incidents |
 
 **L'administration administre, elle ne lit pas** (FOUNDATIONS, décision 8).
 
@@ -87,32 +99,28 @@ n'hérite de rien. Le geste `confier` disparaît.
 Les deux publications en base sont des essais : elles sont supprimées, sans
 migration.
 
-## 7. À mesurer avant le code
+## 7. Ce que la mesure a établi
 
-Mesuré au lot 1 (journal) : le partage d'un fichier seul, l'union et le
-retrait des lecteurs, la clé du minuteur, le départ, la copie, la porte
-d'entrée posée avant l'inscription. Reste, sur un compte de fichiers **sans
-membre** :
-
-1. un professeur crée son propre dossier sous `professeurs/`, s'y donne tous
-   les droits, et aucun autre professeur n'y lit ni n'y supprime rien ;
-2. il y partage et repartage ses fichiers à volonté, lui et sa clé ;
-3. la poussée de l'annuaire pose et complète chaque année les portes
-   d'entrée des promotions ;
-4. le groupe d'un espace commun écrit dans son dossier, et seulement là ;
-5. l'admin, sorti du compte, n'y lit plus rien.
+Au lot 1 (journal, 25 sept.) : le partage d'un fichier seul, l'union et le
+retrait des lecteurs, la clé du minuteur, le départ, la copie ; la porte
+d'entrée posée avant l'inscription ; le compte sans membre, dont
+l'administration tient la charpente sans rien voir ; l'auteur présent dans
+chaque partage ; la direction qui retire, avec partager et renommer.
 
 ## 8. Les lots
 
 | lot | ce qui se montre |
 | --- | --- |
-| 1 — la mesure | le modèle Drive mesuré, le Drive du centre retenu (fait) ; les cinq points du § 7 |
-| 2 — l'entrée | les portes d'entrée des promotions et de la direction, posées par l'annuaire ; l'admin sorti du compte |
-| 3 — attacher | téléverser dans le dossier de l'année, choisir dans Files |
-| 4 — partager | le partage par fichier, la programmation sans `À venir` |
-| 5 — supprimer | publication et pièce, fichiers laissés à l'auteur ; `confier` retiré |
-| 6 — recette | un compte de chaque rôle, sur téléphone et sur poste |
+| 1 — la mesure | le modèle Drive mesuré, le Drive du centre retenu (fait) |
+| 2 — l'entrée | les portes d'entrée des promotions et de la direction, posées avant les appartenances ; `sisadmin` sorti du compte, la charpente tenue par partage ; le quota |
+| 3 — la direction retire | le retrait passe à `superStaff` ; l'admin ne lit plus les publications |
+| 4 — attacher | téléverser dans le dossier de l'année, choisir dans Files |
+| 5 — partager | le partage par fichier, la programmation sans `À venir` |
+| 6 — supprimer | publication et pièce, fichiers laissés à l'auteur ; `confier` retiré |
+| 7 — recette | un compte de chaque rôle, sur téléphone et sur poste |
 
 ## 9. À trancher
 
-Rien.
+- la taille du quota du compte : **40 Go** proposés, sur 105 Go libres du
+  disque. La veille de Stalwart (`scripts/veiller-sur-stalwart.sh`) ne
+  surveille aucun quota aujourd'hui : le lot 2 lui apprend à signaler 80 %.
