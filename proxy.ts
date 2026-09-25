@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import createIntlMiddleware from "next-intl/middleware";
 import { routing } from "./i18n/routing";
+import { ignoreParLeProxy } from "./lib/proxy-chemins";
 import { localeFromAcceptLanguage } from "./i18n/locale-matcher";
 import { getEnabledPluginFrameOrigins } from "./lib/admin/csp-frame-origins";
 import {
@@ -49,8 +50,8 @@ function withMatchedChineseAcceptLanguage(request: NextRequest): NextRequest {
 // Next 16's Proxy always runs on Node.js runtime and route-segment config
 // (e.g. `export const config = { matcher }`) is no longer allowed in the
 // proxy file. We replicate the previous matcher inline by short-circuiting
-// requests for API routes, Next internals and static assets.
-const PROXY_SKIP_PATTERN = /^\/(?:api|_next)(?:\/|$)|\.[^/]+$/;
+// requests for API routes, Next internals and static assets — but never a
+// Files path, whose folder names may carry a dot (`lib/proxy-chemins.ts`).
 
 /**
  * Hand the route every request header the client sent, plus `extra`.
@@ -155,7 +156,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (PROXY_SKIP_PATTERN.test(pathname)) {
+  if (ignoreParLeProxy(pathname)) {
     return NextResponse.next();
   }
 
