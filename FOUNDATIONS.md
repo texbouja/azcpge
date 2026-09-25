@@ -83,6 +83,18 @@ supprimé.
 Le partage, lui, n'est pas un droit de rôle : c'est une **ACL** ou une
 **ressource de groupe** — l'appartenance suffit.
 
+**L'administration administre, elle ne lit pas.** Aucun rôle ne tient un
+accès aux contenus d'autrui hors d'un partage visible : l'admin règle les
+comptes, les groupes, les listes et les incidents, pas davantage. Qui doit
+lire — `superStaff`, pour ce qui est publié — le fait par un partage que
+l'auteur voit. Posé par 0.21, où l'admin perd la lecture furtive du fonds
+LMS ; vaut pour toute situation semblable.
+
+**Un départ ferme la connexion, pas les données.** Le compte de qui part —
+élève ou professeur — reste, fermé à la connexion : ses données et ses
+partages continuent de servir. Un remplaçant a son propre espace ; il
+n'hérite de rien.
+
 ## Le temps
 
 **Le temps est déposé dans Stalwart — à l'action, non à l'horloge.** Pour
@@ -142,4 +154,6 @@ ne bouge pas.
 | 5 | Un chantier achevé se pousse sur la forge `texbouja/azcpge` — au plus tard au dernier lot, chaque lot et chaque bascule si tel est le rythme. |
 | 6 | Les capacités administratives de Stalwart s'accordent par rôles `sys*` à des comptes ordinaires ; aucun compte d'administration ni de service. |
 | 7 | Deux plans de droits : RBAC d'écran dans la base du module, permissions `sys*` dans Stalwart ; le partage est ACL ou ressource de groupe. |
+| 8 | L'administration administre, elle ne lit pas : aucun accès aux contenus d'autrui hors d'un partage visible. |
+| 9 | Un départ ferme la connexion, pas les données ; un remplaçant a son propre espace. |
 | 8 | Rien ne remonte à Stalwart sans un geste explicite de son auteur : la base SIS porte l'intention. Un geste peut porter une échéance, exécutée au nom de l'auteur par une clé déléguée, bornée et datée (amendé le 23 sept. 2026, chantier 0.20). |
