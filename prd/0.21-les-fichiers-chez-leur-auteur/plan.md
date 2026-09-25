@@ -114,7 +114,7 @@ chaque partage ; la direction qui retire, avec partager et renommer.
 | 1 — la mesure | le modèle Drive mesuré, le Drive du centre retenu (fait) |
 | 2 — l'entrée | les portes d'entrée des promotions et de la direction, posées avant les appartenances ; `sisadmin` sorti du compte, la charpente tenue par partage ; le quota |
 | 3 — la direction retire | le retrait passe à `superStaff` ; l'admin ne lit plus les publications |
-| 4 — attacher | téléverser dans le dossier de l'année, choisir dans Files |
+| 4 — attacher | téléverser dans le dossier de l'année, choisir dans Files ; dans Files, « Partagés avec moi » visible sans réglage, fichiers partagés listés comme les dossiers, un dossier dont le nom porte un point qui s'ouvre (fait) |
 | 5 — partager | le partage par fichier, la programmation sans `À venir` |
 | 6 — supprimer | publication et pièce, fichiers laissés à l'auteur ; `confier` retiré |
 | 7 — recette | un compte de chaque rôle, sur téléphone et sur poste |

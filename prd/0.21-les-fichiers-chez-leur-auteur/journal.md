@@ -186,3 +186,16 @@ préalable : lignes en JSON, relevé des nœuds, les trois fichiers (tailles
 vérifiées), scratchpad `sauvegarde-purge-lms/`. Non touchés : `traces`
 (ajout seul), les blobs de transit du compte de l'auteur (sans référence,
 purgés par Stalwart — non vérifié).
+
+**Contradiction — ce qu'on partage est invisible dans Files.** Recette de
+Sadik, 25 sept. : rien de `lms` dans son Files. « Partagés avec moi » n'est
+rendu que par la barre latérale des dossiers (`folder-tree-sidebar.tsx`),
+qui n'existe qu'en réglage « barre latérale » ; le défaut est « dans la
+liste » (`files-settings-dialog.tsx`). La section ne liste en outre que des
+dossiers : un élève, qui reçoit des fichiers, n'y verrait rien.
+
+**Contradiction — `/files/boujaida.sadik` en 404.** `PROXY_SKIP_PATTERN`
+(`proxy.ts`) laissait passer sans langue tout chemin terminé par une
+extension : un dossier `prenom.nom` s'ouvrait vide. Corrigé (`eba1fbd4`,
+`lib/proxy-chemins.ts`), basculé ; `/files/boujaida.sadik` → 307 vers
+`/fr/…`, `/sw.js` → 200.
