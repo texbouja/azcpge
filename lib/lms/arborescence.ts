@@ -5,26 +5,29 @@ import { affectations, classes, lmsDossiers, lmsPublications, matieres, personne
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
 import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
-import { GROUPE_PROFS, groupeMatiereNiveau } from '@/lib/lms/groupes';
-import { COMPTE_LMS, TOUT, compteLms, creer, modifier } from '@/lib/lms/fichiers';
+import { GROUPE_DIRECTION, GROUPE_PROFS, groupeDePromotion, groupeMatiereNiveau } from '@/lib/lms/groupes';
+import { COMPTE_LMS, LECTURE, TOUT, compteLms, creer, modifier } from '@/lib/lms/fichiers';
 import { appliquerLePartage, cleDeLEspace, cleDuProfesseur, dossierRacine, principaux } from '@/lib/lms/publications';
 
 type Base = PostgresJsDatabase<typeof schema>;
 
 /**
- * **L'arborescence du compte `lms`** (plan 0.20, § 8) :
+ * **L'arborescence du compte `lms`** (plan 0.20, § 8 ; plan 0.21, § 3) :
  *
  *     professeurs/<professeur>/     partagé à ce professeur seul, tous droits
  *     communs/<matière>-<niveau>/   partagé au groupe matière-niveau
  *     communs/profs/                partagé à tous les professeurs
+ *     entrees/<groupe>/             la porte d'entrée d'une promotion, de la direction
  *
  * Un professeur ne voit que son dossier, pas son parent : il n'a aucun droit
  * à la racine, et c'est ce qui garde les dossiers de ses collègues fermés. Il
- * ne peut donc pas créer le sien — c'est l'administration qui le pose, ou
- * l'exploitation à la rentrée. Chaque identifiant s'écrit en base.
+ * ne peut donc pas créer le sien — Stalwart exige pour cela un droit de
+ * partage sur le parent. C'est l'administration applicative qui le pose, au
+ * seul nom de son titulaire, et n'y voit plus rien ensuite. Chaque
+ * identifiant s'écrit en base.
  *
- * **Idempotente** : relancée, elle crée ce qui manque et repose les partages
- * de ce qui existe.
+ * **Idempotente** : relancée, elle crée ce qui manque. Un dossier qui existe
+ * n'est plus touché : l'administration n'y a plus aucun droit (0.21).
  */
 export async function trouverLeCompteLms(creds: StalwartCredentials, domaine: string): Promise<string | null> {
   const vu = await compteLms(creds, domaine);
@@ -70,6 +73,7 @@ export async function poserLArborescence(
   await retenir(base, 'compte', lmsId);
   const racineProfs = await racine(base, creds, lmsId, 'professeurs');
   const racineCommuns = await racine(base, creds, lmsId, 'communs');
+  const portes = await poserLesPortes(creds, base, lmsId, domaine, anneeCourante);
 
   const charges = await base
     .selectDistinct({ email: personnes.email, niveau: classes.niveau, matiere: matieres.nomCourt })
@@ -93,12 +97,8 @@ export async function poserLArborescence(
       inconnues.push(adresse);
       return;
     }
+    if (await dossierRacine(base, cle)) return;
     const partage = { [principal]: TOUT };
-    const connu = await dossierRacine(base, cle);
-    if (connu) {
-      await modifier(creds, lmsId, { [connu]: { shareWith: partage } });
-      return;
-    }
     const [id] = await creer(creds, lmsId, [{ name: nom, parentId: parent, shareWith: partage }]);
     await retenir(base, cle, id);
     crees.push(nom);
@@ -107,7 +107,61 @@ export async function poserLArborescence(
   for (const email of profs) await poser(cleDuProfesseur(email), racineProfs, email.split('@')[0], email);
   for (const espace of espaces) await poser(cleDeLEspace(espace), racineCommuns, espace, `${espace}@${domaine}`);
 
-  return { professeurs: profs.length, espaces: espaces.length, crees, inconnues };
+  return {
+    professeurs: profs.length,
+    espaces: espaces.length,
+    crees: [...portes.crees, ...crees],
+    inconnues: [...portes.inconnues, ...inconnues]
+  };
+}
+
+/**
+ * **Les portes d'entrée du compte `lms`** (plan 0.21, § 3) : un dossier vide
+ * par promotion de l'année, et un pour la direction, partagé en lecture au
+ * groupe. Un compte n'entre dans les droits d'un membre qu'au moment où ses
+ * appartenances sont réécrites (journal 0.21, mesures 13 à 17) : la porte se
+ * pose donc **avant** les appartenances, et ne se retire jamais. Ensuite,
+ * chaque publication se lit aussitôt, vérifiée pièce par pièce.
+ *
+ * Une porte posée n'est plus touchée : son partage ne change jamais. Qui la
+ * pose y figure pourtant, pour qu'elle reste à portée de l'administration —
+ * un nœud qui porte son propre partage n'hérite plus de celui de son parent.
+ */
+export async function poserLesPortes(
+  creds: StalwartCredentials,
+  base: Base,
+  lmsId: string,
+  domaine: string,
+  anneeCourante: string
+): Promise<{ crees: string[]; inconnues: string[] }> {
+  const racineEntrees = await racine(base, creds, lmsId, 'entrees');
+  const lesClasses = await base
+    .select({ annee: classes.annee, adresseGroupe: classes.adresseGroupe })
+    .from(classes)
+    .where(and(eq(classes.annee, anneeCourante), isNotNull(classes.adresseGroupe)));
+  const groupes = [...new Set(lesClasses.map((c) => groupeDePromotion(c.adresseGroupe as string, c.annee))), GROUPE_DIRECTION];
+
+  const moi = creds.username.toLowerCase();
+  const ids = await principaux(creds, [moi, ...groupes.map((g) => `${g}@${domaine}`)]);
+  const titulaire = ids.get(moi);
+  if (!titulaire) return { crees: [], inconnues: [moi] };
+
+  const crees: string[] = [];
+  const inconnues: string[] = [];
+  for (const groupe of groupes) {
+    const principal = ids.get(`${groupe}@${domaine}`);
+    if (!principal) {
+      inconnues.push(`${groupe}@${domaine}`);
+      continue;
+    }
+    const cle = `porte:${groupe}`;
+    if (await dossierRacine(base, cle)) continue;
+    const partage = { [titulaire]: TOUT, [principal]: LECTURE };
+    const [id] = await creer(creds, lmsId, [{ name: groupe, parentId: racineEntrees, shareWith: partage }]);
+    await retenir(base, cle, id);
+    crees.push(`entrees/${groupe}`);
+  }
+  return { crees, inconnues };
 }
 
 /**

@@ -1,13 +1,19 @@
 /**
  * **Poser les groupes du LMS pour l'année (chantier 0.20, lot 2).**
  *
- * Après ce passage, l'annuaire porte ce que le plan 0.20 § 8 décrit :
+ * Après ce passage, l'annuaire porte ce que le plan 0.20 § 8 décrit, repris
+ * par le plan 0.21 § 3 :
  *
- * - le compte de ressource `lms`, dont l'administration applicative
- *   (`sisadmin`) est le seul membre ;
+ * - le compte de ressource `lms`, dont personne n'est membre ;
  * - les promotions, les niveaux, les matières-niveaux, `profs` et `direction`,
  *   tirés des données ;
+ * - la porte d'entrée de chaque promotion de l'année et de la direction dans
+ *   `lms`, posée **avant** les appartenances : c'est leur réécriture qui fait
+ *   entrer le compte dans les droits de chacun ;
  * - chaque personne qui a un compte, rattachée à ceux qu'elle doit.
+ *
+ * Toutes les appartenances sont réécrites, même inchangées : c'est ce qui
+ * fait entrer par sa porte un compte qui existait déjà.
  *
  * Les règles sont celles du socle (`lib/lms/groupes.ts`), importées et non
  * recopiées : la poussée depuis l'écran et ce script ne doivent jamais
@@ -28,10 +34,10 @@ import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { lireLAnnuaire, resoudreLesGroupes } from '@/lib/lms/annuaire';
 import { groupesVoulusPour, lireLesGroupesTenus } from '@/lib/lms/groupes-en-base';
+import { poserLesPortes, trouverLeCompteLms } from '@/lib/lms/arborescence';
 import type { GroupesVoulus } from '@/lib/lms/groupes';
 
 const COMPTE_DE_RESSOURCE = 'lms';
-const ADMIN_APPLICATIF = 'sisadmin';
 const DOMAINE = 'mpstar.ma';
 
 const appliquer = process.argv.includes('--appliquer');
@@ -114,12 +120,19 @@ async function main() {
     const parGroupe = new Map<string, number>();
     for (const v of voulusParCompte) for (const g of v.voulus.lms) parGroupe.set(g, (parGroupe.get(g) ?? 0) + 1);
     for (const [g, n] of [...parGroupe].sort()) console.log(`  ${g.padEnd(20)} ${n}`);
-    console.log(`\n${ADMIN_APPLICATIF} → ${COMPTE_DE_RESSOURCE}`);
     console.log('\nRien n’est écrit. Relancer avec --appliquer.');
     return;
   }
 
   await creerDesGroupes(annuaire.accountId, annuaire.domainId, aCreer);
+
+  // Les portes avant les appartenances (plan 0.21, § 3).
+  const lmsId = await trouverLeCompteLms(creds, DOMAINE);
+  if (!lmsId) throw new Error('Le compte lms manque à l’annuaire.');
+  const portes = await poserLesPortes(creds, base, lmsId, DOMAINE, annee);
+  console.log(`Portes posées : ${portes.crees.join(', ') || 'aucune nouvelle'}`);
+  if (portes.inconnues.length) console.log(`  sans principal : ${portes.inconnues.join(', ')}`);
+
   annuaire = await lireLAnnuaire(creds, DOMAINE);
   const domainId = annuaire.domainId as string;
 
@@ -132,14 +145,6 @@ async function main() {
     const r = await resoudreLesGroupes(creds, annuaire.accountId, domainId, annuaire.comptes, actuelles.get(v.id) ?? [], v.voulus, tenus);
     if (r.reserves.length) reserves.set(v.email, r.reserves);
     miseAJour[v.id] = { memberGroupIds: r.memberGroupIds };
-  }
-
-  // L'administration applicative lit tout par appartenance au compte de
-  // ressource, et n'apparaît ainsi dans aucun partage (plan 0.20, § 8).
-  const lms = annuaire.comptes.find((c) => c['@type'] === 'Group' && String(c.name).toLowerCase() === COMPTE_DE_RESSOURCE);
-  const admin = annuaire.comptes.find((c) => c['@type'] === 'User' && String(c.name).toLowerCase() === ADMIN_APPLICATIF);
-  if (lms && admin) {
-    miseAJour[admin.id] = { memberGroupIds: { ...(admin.memberGroupIds ?? {}), [lms.id]: true } };
   }
 
   const ids = Object.keys(miseAJour);
