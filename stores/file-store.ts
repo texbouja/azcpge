@@ -165,6 +165,24 @@ function isCrossAccountId(id: string | null): boolean {
   return id != null && id.includes(':');
 }
 
+/**
+ * **« Partagés avec moi »**, dossier virtuel : ce que d'autres comptes — le
+ * Drive du centre `lms` d'abord — partagent avec l'utilisateur. Il se
+ * parcourt comme un dossier, en liste comme dans l'arbre, et s'adresse par
+ * `/files/_partages/…` (chantier 0.21).
+ */
+export const PARTAGES = '__partages__';
+export const SEGMENT_PARTAGES = '_partages';
+
+/**
+ * Les racines de ce qu'on me partage : un nœud d'un autre compte dont je ne
+ * vois pas le parent — un dossier, ou un fichier partagé seul.
+ */
+function racinesPartagees(all: FileNode[]): FileNode[] {
+  const idSet = new Set(all.map(n => n.id));
+  return all.filter(n => n.isShared && (n.parentId == null || !idSet.has(n.parentId)));
+}
+
 function nodeToResource(node: FileNode): FileResource {
   const isDir = isFolder(node);
   return {
@@ -488,6 +506,8 @@ export const useFileStore = create<FileState>((set, get) => ({
     let newStack: { id: string | null; name: string }[];
     if (parentId === null) {
       newStack = [{ id: null, name: '' }];
+    } else if (parentId === PARTAGES) {
+      newStack = [{ id: null, name: '' }, { id: PARTAGES, name: SEGMENT_PARTAGES }];
     } else {
       // Check if navigating to a parent in the stack
       const existingIdx = pathStack.findIndex(s => s.id === parentId);
@@ -510,10 +530,11 @@ export const useFileStore = create<FileState>((set, get) => ({
       // the JMAP FileNode spec intends (issue #379). When browsing inside a
       // folder shared by another principal (namespaced id), pull the tree
       // across all accessible accounts so the shared subtree is visible.
-      const allNodes = isCrossAccountId(parentId)
+      const allNodes = isCrossAccountId(parentId) || parentId === PARTAGES
         ? await client.listAllFileNodesAcrossAccounts()
         : await client.listAllFileNodes();
-      const resources = sortResources(childrenOf(allNodes, parentId).map(nodeToResource));
+      const enfants = parentId === PARTAGES ? racinesPartagees(allNodes) : childrenOf(allNodes, parentId);
+      const resources = sortResources(enfants.map(nodeToResource));
 
       // Prune recent files whose backing node no longer exists on the server
       const { recentFiles } = get();
@@ -556,6 +577,24 @@ export const useFileStore = create<FileState>((set, get) => ({
     // Fallback: resolve the path against the live hierarchy (covers favorites
     // and recent paths outside the current breadcrumb stack).
     const { client } = get();
+    if (client && segments[0] === SEGMENT_PARTAGES) {
+      // « Partagés avec moi » : la racine est l'ensemble des racines partagées.
+      try {
+        const all = await client.listAllFileNodesAcrossAccounts();
+        const stack: { id: string | null; name: string }[] = [{ id: null, name: '' }, { id: PARTAGES, name: SEGMENT_PARTAGES }];
+        let candidats = racinesPartagees(all);
+        for (const segment of segments.slice(1)) {
+          const match = candidats.find(n => n.name === segment && isFolder(n));
+          if (!match) return;
+          stack.push({ id: match.id, name: match.name });
+          candidats = childrenOf(all, match.id);
+        }
+        const dernier = stack[stack.length - 1];
+        set({ pathStack: stack });
+        await navigate(dernier.id, dernier.name);
+      } catch { /* ignore */ }
+      return;
+    }
     if (client) {
       try {
         const allNodes = await client.listAllFileNodes();
@@ -978,8 +1017,10 @@ export const useFileStore = create<FileState>((set, get) => ({
     const { client } = get();
     if (!client) return [];
     try {
-      const allNodes = await client.listAllFileNodes();
-      return sortResources(childrenOf(allNodes, parentId).map(nodeToResource));
+      const partage = isCrossAccountId(parentId) || parentId === PARTAGES;
+      const allNodes = partage ? await client.listAllFileNodesAcrossAccounts() : await client.listAllFileNodes();
+      const enfants = parentId === PARTAGES ? racinesPartagees(allNodes) : childrenOf(allNodes, parentId);
+      return sortResources(enfants.map(nodeToResource));
     } catch {
       return [];
     }
@@ -1034,14 +1075,7 @@ export const useFileStore = create<FileState>((set, get) => ({
     }
     try {
       const all = await client.listAllFileNodesAcrossAccounts();
-      const idSet = new Set(all.map(n => n.id));
-      // A shared node is a "root" of the shared-with-me tree when its parent is
-      // not among the nodes the user can see (either null, or owned by a
-      // principal whose ancestor folders weren't shared).
-      const roots = all.filter(n =>
-        n.isShared && (n.parentId == null || !idSet.has(n.parentId)),
-      );
-      set({ sharedRoots: sortResources(roots.map(nodeToResource)) });
+      set({ sharedRoots: sortResources(racinesPartagees(all).map(nodeToResource)) });
     } catch (error) {
       console.error('[Files] Failed to load shared roots:', error);
       set({ sharedRoots: [] });

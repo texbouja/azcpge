@@ -11,7 +11,7 @@ import {
   Share2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useFileStore, type FileResource } from "@/stores/file-store";
+import { PARTAGES, SEGMENT_PARTAGES, useFileStore, type FileResource } from "@/stores/file-store";
 
 interface FolderNode {
   id: string;
@@ -186,35 +186,44 @@ export function FolderTreeSidebar({ currentPath, onNavigate, listByParentId, wid
           ))
         )}
 
-        {/* Shared with me: folders another principal has shared with the user */}
-        {sharedRoots.filter(r => r.isDirectory).length > 0 && (
+        {/* « Partagés avec moi » : le titre ouvre ce qu'on me partage — les
+            fichiers partagés seuls s'y listent ; chaque dossier partagé se
+            déplie comme un dossier à soi. */}
+        {sharedRoots.length > 0 && (
           <div className="mt-2 pt-2 border-t border-border/60">
-            <div className="px-3 py-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
-              <Share2 className="w-3 h-3" />
-              <span className="truncate">{t("shared_with_me")}</span>
+            <div
+              style={{ paddingBlock: "var(--density-sidebar-py)" }}
+              className={cn(
+                "group w-full flex items-center max-lg:min-h-[44px] text-sm transition-all duration-200 px-2",
+                currentPath === `/${SEGMENT_PARTAGES}` ? "bg-accent text-accent-foreground" : "hover:bg-muted text-foreground",
+                "font-medium"
+              )}
+            >
+              <button
+                onClick={() => handleFolderClick(`/${SEGMENT_PARTAGES}`, PARTAGES)}
+                className="flex items-center px-1 rounded transition-colors duration-150 flex-1 text-start min-w-0"
+                style={{ paddingBlock: "var(--density-sidebar-py)", paddingLeft: "24px" }}
+              >
+                <Share2 className="w-4 h-4 flex-shrink-0 me-2 text-primary" />
+                <span className="truncate">{t("shared_with_me")}</span>
+              </button>
             </div>
             {sharedRoots.filter(r => r.isDirectory).map(r => {
-              const path = `/${r.name}`;
-              const isSelected = currentPath === path;
+              const path = `/${SEGMENT_PARTAGES}/${r.name}`;
+              pathToIdRef.current.set(path, r.id);
               return (
-                <div
+                <FolderTreeItem
                   key={r.id}
-                  style={{ paddingBlock: "var(--density-sidebar-py)" }}
-                  className={cn(
-                    "group w-full flex items-center max-lg:min-h-[44px] text-sm transition-all duration-200 px-2",
-                    isSelected ? "bg-accent text-accent-foreground" : "hover:bg-muted text-foreground"
-                  )}
-                >
-                  <button
-                    onClick={() => handleFolderClick(path, r.id)}
-                    className="flex items-center px-1 rounded transition-colors duration-150 flex-1 text-start min-w-0"
-                    style={{ paddingBlock: "var(--density-sidebar-py)", paddingLeft: "24px" }}
-                    title={r.ownerName ? t("shared_by", { name: r.ownerName }) : r.name}
-                  >
-                    <Folder className="w-4 h-4 flex-shrink-0 me-2 text-primary" />
-                    <span className="truncate">{r.name}</span>
-                  </button>
-                </div>
+                  node={{ id: r.id, name: r.name, path }}
+                  depth={1}
+                  currentPath={currentPath}
+                  expandedIds={expandedIds}
+                  loadingIds={loadingIds}
+                  childrenCache={childrenCache}
+                  onToggleExpand={handleToggleExpand}
+                  onFolderClick={handleFolderClick}
+                  onLoadChildren={loadChildren}
+                />
               );
             })}
           </div>

@@ -25,7 +25,7 @@ import { FolderTreeSidebar } from "@/components/files/folder-tree-sidebar";
 import { ResizeHandle } from "@/components/layout/resize-handle";
 import { Avatar } from "@/components/ui/avatar";
 import { getDroppedFilesAndFolders } from "@/lib/webdav/drop-utils";
-import type { FileResource } from "@/stores/file-store";
+import { PARTAGES, SEGMENT_PARTAGES, useFileStore, type FileResource } from "@/stores/file-store";
 import { ShareCollectionDialog } from "@/components/settings/share-collection-dialog";
 import type { IJMAPClient } from "@/lib/jmap/client-interface";
 import type { FileNodeRights } from "@/lib/jmap/types";
@@ -503,6 +503,16 @@ export function FileBrowser({
     localStorage.setItem("files-view-mode", mode);
   }, []);
 
+  // « Partagés avec moi » : une entrée à la racine quand les dossiers
+  // s'affichent dans la liste — l'arbre de la barre latérale porte la sienne.
+  const sharedRoots = useFileStore(s => s.sharedRoots);
+  const loadSharedRoots = useFileStore(s => s.loadSharedRoots);
+  useEffect(() => {
+    if (client && currentPath === '/') void loadSharedRoots();
+  }, [client, currentPath, loadSharedRoots]);
+  const entreePartages = currentPath === '/' && !searchQuery && folderLayout !== "sidebar" && !accountPickerMode && sharedRoots.length > 0;
+  const ouvrirPartages = () => onNavigate(`/${SEGMENT_PARTAGES}`, PARTAGES);
+
   // Filter and sort resources
   const displayResources = useMemo(() => {
     let filtered = resources;
@@ -544,7 +554,7 @@ export function FileBrowser({
     : [
         { name: t("breadcrumb_root"), path: '/' },
         ...currentPath.split('/').filter(Boolean).map((segment, i, arr) => ({
-          name: segment,
+          name: i === 0 && segment === SEGMENT_PARTAGES ? t("shared_with_me") : segment,
           path: '/' + arr.slice(0, i + 1).join('/'),
         })),
       ];
@@ -1445,6 +1455,18 @@ export function FileBrowser({
                 <span className="text-xs text-muted-foreground truncate w-full text-center">..</span>
               </div>
             )}
+            {entreePartages && (
+              <div
+                role="button"
+                tabIndex={0}
+                className="inline-flex flex-col items-center gap-2 p-3 rounded-lg cursor-pointer transition-colors w-28 hover:bg-muted/50"
+                onClick={ouvrirPartages}
+                onKeyDown={(e) => { if (e.key === "Enter") ouvrirPartages(); }}
+              >
+                <Share2 className="w-10 h-10 text-primary" />
+                <span className="text-xs truncate w-full text-center">{t("shared_with_me")}</span>
+              </div>
+            )}
             {displayResources.length === 0 && searchQuery ? (
               <p className="px-4 py-8 text-center text-muted-foreground text-sm">{t("no_results")}</p>
             ) : (
@@ -1591,6 +1613,20 @@ export function FileBrowser({
                       <div className="w-4 h-4" />
                       <Folder className="w-5 h-5 text-muted-foreground" />
                       <span className="text-muted-foreground">..</span>
+                    </div>
+                  </td>
+                  <td className="hidden md:table-cell" />
+                  <td className="hidden lg:table-cell" />
+                  <td />
+                </tr>
+              )}
+              {entreePartages && (
+                <tr className="border-b border-border cursor-pointer transition-colors hover:bg-muted/50" onClick={ouvrirPartages}>
+                  <td className="px-4 py-2.5">
+                    <div className="flex items-center gap-3">
+                      <div className="w-4 h-4" />
+                      <Share2 className="w-5 h-5 text-primary" />
+                      <span>{t("shared_with_me")}</span>
                     </div>
                   </td>
                   <td className="hidden md:table-cell" />
