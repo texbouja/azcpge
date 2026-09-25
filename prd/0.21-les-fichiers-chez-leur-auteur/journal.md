@@ -35,3 +35,47 @@ développements à venir.
 les pièces des publications de l'année : un fichier attaché depuis Files,
 même d'une année précédente, y est copié. La copie réutilise le `blobId`
 (`FileNode/set` create), sans nouveau téléversement — à confirmer au lot 1.
+
+## 25 sept. 2026 — lot 1, la mesure
+
+Comptes `epreuve-l21*-*`, huit passages, détruits à chaque fin ; annuaire
+recompté à 292 avant et après, aucun `epreuve`. Scripts dans le scratchpad de
+session (`lot1_021*.py`), non versionnés.
+
+**Conformes.** Fichier du Files personnel partagé seul : l'élève le lit et le
+télécharge (200), ne voit ni voisins ni parents, ne renomme ni ne supprime.
+Union et retrait (`{}`) des lecteurs : conformes. Files d'un compte de
+groupe : un membre y dépose ; tout membre modifie le partage, à répétition.
+Clé déléguée (`AppPassword` restreint) : pose et retire un partage, dans le
+Files de l'auteur comme dans celui du groupe. Départ : `permissions` `Merge`
+avec `disabledPermissions: {authenticate}` → session 403, clé 403 aussi ;
+les partages de l'auteur servent toujours. Copie par `blobId` : dans le même
+compte et vers le compte du groupe, sans téléversement ; le `blobId` rendu
+diffère du dernier octet (même contenu, taille égale) ; la copie ne porte pas
+le partage de l'original. Un élève ne réemploie pas le `blobId` d'un fichier
+qu'il lit (`forbidden`).
+
+**Contradiction — un partage à un groupe n'atteint pas le deuxième compte.**
+Mesure 12 : trois professeurs partagent chacun un fichier à la promotion d'un
+élève déjà connecté ; il lit le premier, pas les deux suivants (`forbidden`,
+« You do not have access to account »). Un élève neuf de la promotion les lit
+tous. Aucun rétablissement après 1 500 s (mesure 11). Le rétablissement vient
+d'un **partage nominatif** fait à l'élève, sur n'importe quel nœud (12.4) :
+il recalcule ses droits, et tous les comptes apparaissent. Lecture : le jeton
+d'accès du membre n'est pas invalidé par un partage accordé à son groupe. Le
+premier compte passe (7.2, 8.1, 12.1) ; au-delà, l'issue dépend de ce qui
+rafraîchit le jeton — d'où des résultats variables selon l'enchaînement
+(passage 1 contre passage sondé).
+`stalwart-cli describe Cache` : taille seule (`accessTokens`, 2 Ko), aucune
+durée ; `Action` n'offre qu'`InvalidateCaches`, pour tout le serveur.
+
+**Conséquence.** Le modèle Drive donne à chaque élève autant de comptes
+partagés que de professeurs et d'espaces : il bute sur ce défaut dès le
+deuxième. Le compte `lms` de 0.20 l'évitait sans le savoir — un seul compte
+partagé par élève, et les partages à l'intérieur se vérifient nœud par nœud.
+Partager nommément chaque élève est exclu : les classes vont jusqu'à 32,
+`maxShares` vaut 32.
+
+**Relevé — 0.20 en ligne.** Même défaut possible pour un élève dont le jeton
+porte déjà un autre compte partagé (compte de groupe de sa classe) au moment
+du premier partage du compte `lms` à sa promotion. Non mesuré.
