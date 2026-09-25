@@ -174,3 +174,15 @@ effective d'un élève réel n'est pas vérifiée : mesurée sur jetables (15).
 **Relevé — `admin@` lit tout le compte `lms`**, membre ou non : c'est la
 main serveur de l'exploitation, pas un rôle de l'application. La décision 8
 vise les rôles ; cette main reste dans un fichier du coffre.
+
+**Relevé — purge des publications de 0.20 (demande de Sadik).** Base : 3
+publications (« eq diff », « Test », « Sans consequences », toutes retirées,
+aucun avis envoyé), 3 pièces, 2 classes visées ; supprimées par cascade.
+Compte `lms` (sous `admin@`) : 10 nœuds détruits — `communs/maths-mp/Cours`,
+`communs/profs/Cours`, `professeurs/boujaida.sadik/Maths` et leur contenu.
+Restent 77 nœuds (3 racines, 33 dossiers de professeurs, 31 espaces, 10
+portes), aucun fichier ; `lms_dossiers` : 78 lignes (+ `compte`). Sauvegarde
+préalable : lignes en JSON, relevé des nœuds, les trois fichiers (tailles
+vérifiées), scratchpad `sauvegarde-purge-lms/`. Non touchés : `traces`
+(ajout seul), les blobs de transit du compte de l'auteur (sans référence,
+purgés par Stalwart — non vérifié).
