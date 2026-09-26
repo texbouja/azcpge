@@ -292,3 +292,22 @@ personne) et vise le calendrier du groupe de la classe ; un groupe de colle
 n'est pas un groupe Stalwart. Pistes au lot 4 (`lots.md`) : événement avec
 participants (iTIP), ou calendrier « Colles » par classe. Non tranché :
 à mesurer, puis à présenter à Sadik.
+
+## 26 sept. 2026 — lot 2, un `tutor` sans affectation est lu `eleve`
+
+**Contradiction — le colleur extérieur et le palier base des rôles.** Le plan
+(§ 1, § 7) fait du colleur extérieur un `tutor` sans classe. Or un compte qui
+n'a pas `sysAccountGet` voit son rôle **deviné par le SIS** :
+`lib/sis/roles.ts`, `estTuteur()` rend `tutor` s'il a une affectation, sinon
+`eleve`. Mesuré en ligne (jetable `epreuve-022-colleur`, `roleIds: {h}`) :
+`/api/sis/session` → `roles: ["eleve"]`. Un colleur extérieur recevrait donc
+les écrans d'un élève et pas la grille des colles. À lever au lot 5 : la
+personne qui tient un créneau du colloscope de l'année est `tutor` au même
+titre que celle qui a une affectation. Rien ne change au lot 2.
+
+**Relevé — l'écran vu, droits simulés.** Aucun jetable ne peut être
+`superStaff` (journal 0.13.2). L'écran a été vu en ligne, téléphone et poste,
+avec un jetable dont les réponses `/api/sis/session` et
+`/api/sis/grille-colles` étaient interceptées dans le navigateur : débord
+horizontal nul des deux côtés. L'écriture réelle reste à voir par Sadik,
+sous son compte de direction.
