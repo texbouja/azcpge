@@ -311,3 +311,16 @@ avec un jetable dont les réponses `/api/sis/session` et
 `/api/sis/grille-colles` étaient interceptées dans le navigateur : débord
 horizontal nul des deux côtés. L'écriture réelle reste à voir par Sadik,
 sous son compte de direction.
+
+## 26 sept. 2026 — « Paramètres », ce sont les Réglages du site
+
+**Chemin écarté — une section *Paramètres* dans la barre du SIS.** Livrée en
+`b878189f` : Barèmes et Grille des colles rangés dans une section nouvelle de
+la barre latérale. Sadik ne la trouvait pas, et pour cause : « Paramètres »
+désignait pour lui **les Réglages du site**, ceux du menu de l'utilisateur.
+
+**Question → réponse (Sadik).** Où, dans les Réglages ? Dans l'onglet
+**SIS** existant (`/settings/sis`), qui porte déjà le délai de justification
+et le fuseau — des règles du centre, lues par tous, écrites par la direction.
+Deux sections de plus, plutôt qu'un onglet par sujet. Le permalien
+`/sis/baremes` disparaît avec l'écran.

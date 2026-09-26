@@ -30,13 +30,15 @@ dans `lots.md`, écrit pour le modèle qui l'exécute.
 | lieu | ce qu'on y trouve | qui écrit |
 | --- | --- | --- |
 | SIS › **Le temps** › *Colloscope* | le colloscope, son import, la fenêtre des colles | la direction (`superStaff`), le staff |
-| SIS › **Paramètres** *(section nouvelle)* | la **grille de notation** des colles ; les **Barèmes**, qui quittent *Scolarité* | la direction |
+| **Réglages** du site › *SIS* | la **grille de notation** des colles ; les **Barèmes**, qui quittent *Scolarité* | la direction |
 | SIS › **Scolarité** › *Colles* | les moyennes de colle, calculées comme *Moyennes* | personne : il calcule |
 | LMS › *Mes colles* | la semaine du colleur, les planches, l'évaluation, les rapports | le colleur |
 | SIS › fiche de l'élève | **une grille des colles**, à côté de celle des DS | personne : elle lit |
 | Calendrier | les colles datées, chez le colleur et chez l'élève | le SIS, comme l'emploi du temps |
 
-**Paramètres** porte ce qui se décide une fois et ne bouge plus de l'année.
+Les **Réglages** du site (menu de l'utilisateur, onglet *SIS*) portent ce qui
+se décide une fois et ne bouge plus de l'année, à côté du délai de
+justification et du fuseau du centre.
 La direction n'a aucun droit d'écriture dans le LMS, donc tout ce qu'elle
 tient reste dans le SIS.
 
@@ -86,7 +88,7 @@ les élèves concernés sont prévenus.
 **Les colles datées vont au Calendrier** du colleur et de chaque élève,
 comme l'emploi du temps, et une exception les y suit.
 
-## 4. La grille de notation, dans *Paramètres*
+## 4. La grille de notation, dans les *Réglages*
 
 **La grille se fixe par décision administrative**, pour l'année : pour
 chaque matière de colle, ses rubriques (« maîtrise du cours »,
@@ -180,7 +182,7 @@ qui est nouvelle.
 | lot | ce qui se montre |
 | --- | --- |
 | 1 — les paquets Typst | un paquet du catalogue entre par une commande, épinglé, vérifié ; `cmarker` et `mitex` recopiés |
-| 2 — Paramètres | la section, Barèmes déplacé, la grille de notation par matière |
+| 2 — Réglages | Barèmes et la grille de notation par matière, dans Réglages › SIS |
 | 3 — le colloscope | l'écran dans *Le temps* ; l'import d'un classeur réel, élèves et colleurs reconnus, groupes de colle en base |
 | 4 — les dates | la période « colles » ; les colles datées de chaque classe, vacances sautées ; les exceptions par le staff, élèves prévenus ; le Calendrier |
 | 5 — le lien « interroge » | le colleur voit ses élèves, et eux seuls |

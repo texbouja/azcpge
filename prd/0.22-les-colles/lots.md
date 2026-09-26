@@ -135,16 +135,19 @@ Elles sont écrites ailleurs ; ce rappel ne les remplace pas.
 
 Livré (`44abaeab`, `7ca72062`). Voir `typst/LISEZMOI.md`.
 
-## Lot 2 — Paramètres
+## Lot 2 — Réglages
 
-**Se montre** : une section *Paramètres* dans la barre du SIS ; *Barèmes* y
-est ; un écran *Grille des colles* où la direction pose, par matière de
-colle, des rubriques (libellé, maximum).
+**Se montre** : dans les Réglages du site (menu de l'utilisateur), onglet
+*SIS* (`/settings/sis`), deux sections sous le délai et le fuseau :
+*Barèmes*, et *Grille des colles* où la direction pose, par matière de
+colle, des rubriques (libellé, maximum). Chaque section se tait pour qui sa
+route refuse (404).
 
-1. **La section.** Ajouter `{ id: "parametres", ecrans: [BAREMES,
-   GRILLE_COLLES] }` à `THEMES`, **après** `scolarite` ; retirer `BAREMES`
-   de `scolarite`. Libellé `sis.theme_parametres` (« Paramètres »). Le
-   permalien `/sis/baremes` ne change pas. Mettre à jour les tests du rail.
+1. **Les sections.** `components/settings/sis-settings.tsx` rend
+   `<Baremes />` et `<GrilleColles />` (`components/sis/`), chacune dans un
+   `SettingsSection`. `BAREMES` quitte `ECRANS` et `THEMES` : ni écran ni
+   section dans la barre du SIS. Titres `settings.sis.baremes_title`,
+   `settings.sis.grille_colles_title`. Tests : `sis-permaliens.test.ts`.
 2. **Les données.** Migration : table `grille_colles` — `id`, `annee`
    (l'année scolaire, comme ailleurs), `matiere_id` → `matieres`, `rang`
    (ordre d'affichage), `libelle`, `maximum` (numérique > 0) ; unique
