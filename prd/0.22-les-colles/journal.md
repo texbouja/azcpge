@@ -337,3 +337,33 @@ aura son onglet, qui peut rester sous *Applications*.
 **Tranché sans question.** Intitulé du groupe : « SIS », le nom du module dans
 le rail — « Scolarité » est déjà un thème de la barre du SIS. Trois onglets :
 *Le centre* (fuseau), *Absences* (délai), *Barèmes*.
+
+## 26 sept. 2026 — lot 3, le groupe de colle est un champ de l'inscription
+
+**Question → réponse (Sadik).** Le groupe de colle quitte le module : il se
+loge dans l'inscription de l'élève, comme le groupe de TP — un champ de plus,
+intitulé « Groupe de colle ». La base en ligne se complète par la **mise à
+jour** de l'import des élèves, depuis un tableau `ID | NOM | PRENOM | Groupe de
+Colle`. Les tables `colles_groupes` et `colles_groupes_eleves` prévues par
+`lots.md` n'existeront pas ; le colloscope ne lit plus la feuille `Eleves`,
+et sa rotation désigne un groupe par son nom (`G1`…) dans la classe de la
+feuille.
+
+**Relevé — `~/Colloscope.xlsx`.** Les groupes s'écrivent `G1`…`G8`, à
+l'identique dans la feuille `Eleves` (en-tête `GROUPE DE COLLES`, au pluriel)
+et dans les cellules de rotation. Un nom de groupe n'a de sens que dans sa
+classe : `G2` de MPs-1 n'est pas `G2` de MP-1.
+
+**Contradiction — l'import des élèves exige `CLASSE`.** La colonne est
+obligatoire (0.13.2) : le tableau de Sadik, sans elle, s'arrêterait à
+l'en-tête. Elle devient facultative à l'en-tête ; une personne **nouvelle**
+sans classe reste en erreur, ligne par ligne, comme avant.
+
+**Contradiction — le colloscope de référence est celui de l'an dernier.**
+Lecture seule, base en ligne : aucun des 104 codes de la feuille `Eleves`
+n'y est (`INS-CPGEA00023…/2025` dans le classeur, `INS-CPGEA00028…` en
+base, 192 codes posés sur 194 élèves). Les feuilles nomment `MPs-1`, `MPs-2`,
+`MP-1`, `MP-2` ; les classes de 2026-2027 sont `MPSI1`…`MPSI4`, `MP1`, `MP2`,
+`MP*`, `ECS1`, `ECS2`. La forme du fichier vaut toujours ; ses données ne
+peuvent éprouver ni le rapprochement des élèves ni celui des classes.
+L'import du colloscope attendra un colloscope de l'année, ou un extrait.
