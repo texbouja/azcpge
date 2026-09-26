@@ -46,48 +46,57 @@ tient reste dans le SIS.
 ## 3. Le colloscope, dans *Le temps*
 
 **Le colloscope est un calendrier d'un genre particulier : une table sans
-dates.** Une feuille par classe : une ligne par créneau (matière, colleur,
-jour, horaire, salle), puis une colonne par semaine du cycle, d'en-tête
-libre (`Sem 1`, `Sem 2`…), qui dit quel groupe passe. Une feuille `Eleves`
-range chaque élève dans son groupe. C'est la forme du colloscope du centre
-(`Colloscope.xlsx`), telle qu'elle est.
+dates.** Un bloc par classe. Chaque **ligne** porte une suite de groupes, une
+colonne par semaine du cycle (`G1`, `G2`… dans l'ordre des colonnes), et
+**deux ou trois créneaux** qui la partagent : un scientifique (maths ou
+physique), un de langue (français, anglais, traduction et culture arabe),
+parfois un de chimie. Un créneau : matière, colleur, jour, heure, salle.
+Ce qui n'est pas encore fixé s'écrit `A DEF` et reste à fixer. C'est la forme
+du colloscope du centre en 2026-2027.
 
-**Le staff forme les groupes**, le système les reçoit. Un groupe se compose
-pour rester homogène, surtout en langue : c'est un choix pédagogique, que
-l'import prend tel qu'écrit, sans rien vérifier ni proposer.
+**Le groupe de colle est une donnée de l'inscription**, comme le groupe de
+TP : le staff le forme, pour rester homogène surtout en langue, et le pose
+sur chaque élève (écran d'inscription, ou mise à jour par import). Le
+colloscope désigne un groupe par son nom, dans sa classe.
 
-**Il s'importe par le chemin commun** du SIS (0.13) : le classeur, les
-feuilles actives, une carte par ligne, la correction en place, puis
+**Il s'importe par le chemin commun** du SIS (0.13), depuis le classeur :
+les feuilles actives, une carte par ligne, la correction en place, puis
 l'enregistrement.
-- **Les élèves** se reconnaissent par leur **code d'inscription**.
 - **Les colleurs**, écrits en toutes lettres (`M. TAIBI`), se confirment une
-  fois contre leur compte `tutor`. L'association est retenue pour les imports
-  suivants.
+  fois contre leur compte. L'association est retenue pour les imports
+  suivants. **La civilité ne se garde nulle part**, ni en base ni à l'écran :
+  un colleur s'affiche par son nom.
 - **Les salles** restent du texte.
 
 **La fenêtre des colles** est une date de début et une date de fin, posées
-comme une période « colles » de l'Agenda et attachées aux classes. Une
-classe de deuxième année peut donc s'arrêter plus tôt.
+comme une période *Colloscope* de l'Agenda et attachées aux classes. Une
+classe de deuxième année s'arrête donc plus tôt (mi-février en MP).
 
-**Des colonnes aux dates.** Les semaines de colle sont les semaines de la
-fenêtre, **vacances de l'Agenda retirées**. La première colonne va à la
-première semaine, et ainsi de suite ; après la dernière colonne, on repart
-de la première. Des vacances ne remettent rien à zéro : les colles reprennent
-là où elles s'étaient arrêtées.
+**Des colonnes aux dates, l'Agenda fait foi.** Les semaines de colle sont les
+semaines de la fenêtre, **semaines de vacances de l'Agenda retirées**. La
+première colonne va à la première semaine, et ainsi de suite ; après la
+dernière colonne, on repart de la première. Des vacances ne remettent rien à
+zéro. Quand le colloscope du staff et l'Agenda ne disent pas la même chose,
+c'est l'Agenda qui l'emporte ; le staff corrige l'un ou l'autre.
 
-**Les colles datées se calculent.** Changer les vacances ou la fenêtre les
-déplace toutes d'un coup. Seules s'écrivent **les exceptions** : une colle
-décalée, ajournée, un rattrapage. **Un ré-import remplace le colloscope**
-d'une classe et garde les rattrapages et les évaluations, qui appartiennent
-à des élèves et à des dates.
+**Un jour férié ne déplace rien.** La semaine compte ; la colle qui tombe ce
+jour-là n'a pas lieu, et le staff la **rattrape**. C'est courant.
 
-**Les exceptions sont l'affaire du staff.** Déplacer une colle oblige à
-prévenir des élèves que le colleur ne connaît pas toujours. Le colleur le
-demande au staff, de vive voix ou par la messagerie. Le staff l'écrit, et
-les élèves concernés sont prévenus.
+**Les colles datées se calculent**, elles ne s'écrivent pas. Changer les
+vacances ou la fenêtre les déplace toutes d'un coup. **Un ré-import remplace
+le colloscope** d'une classe et garde les rattrapages et les évaluations,
+qui appartiennent à des élèves et à des dates.
+
+**Un rattrapage est un événement *Colle* de l'Agenda**, posé par le staff :
+une classe et **un ou plusieurs groupes de colle** de cette classe, une
+matière, un colleur, un jour, une heure, une salle. Comme un DS, il se
+prépare puis se **publie** : publié, il entre dans le flux des colles —
+*Mes colles* du colleur et des élèves, leur Calendrier — et les élèves
+concernés et le colleur sont prévenus. Le colleur le demande au staff, de
+vive voix ou par la messagerie.
 
 **Les colles datées vont au Calendrier** du colleur et de chaque élève,
-comme l'emploi du temps, et une exception les y suit.
+comme l'emploi du temps, rattrapages compris.
 
 ## 4. La grille de notation, dans les *Réglages*
 
@@ -186,7 +195,7 @@ qui est nouvelle.
 | 1 — les paquets Typst | un paquet du catalogue entre par une commande, épinglé, vérifié ; `cmarker` et `mitex` recopiés |
 | 2 — Réglages | le groupe SIS des Réglages ; l'onglet Barèmes : coefficients des matières, grille des colles |
 | 3 — le colloscope | l'écran dans *Le temps* ; l'import d'un classeur réel, élèves et colleurs reconnus, groupes de colle en base |
-| 4 — les dates | la période « colles » ; les colles datées de chaque classe, vacances sautées ; les exceptions par le staff, élèves prévenus ; le Calendrier |
+| 4 — les dates | la période *Colloscope* ; les colles datées de chaque classe, vacances sautées ; le rattrapage, événement *Colle* de l'Agenda, publié par le staff, élèves prévenus ; le Calendrier |
 | 5 — le lien « interroge » | le colleur voit ses élèves, et eux seuls |
 | 6 — ma semaine et la planche | *Mes colles* dans le LMS, pour le colleur et pour l'élève ; la planche composée par Typst à partir d'un PDF, d'une image, de l'éditeur riche ou du Markdown ; l'aperçu Typst à la saisie |
 | 7 — l'évaluation | le carrousel, les rubriques de la grille, l'absence, en base |

@@ -433,3 +433,34 @@ pas. Pour le lot 4.
 Excel** d'où sortent les PDF, par le chemin commun (0.13) — pas le PDF. La
 chimie se note sur **la grille de la physique** : recopiée (six rubriques,
 sur 20), trace `exploitation`, modifiable dans Paramètres › SIS › Barèmes.
+
+## 26 sept. 2026 — les lots 3 et 4 tranchés
+
+**Questions → réponses (Sadik).**
+- Les colleurs rapprochés sont les bons, y compris `HMAIRO` → HMAIROU et
+  `TIGHOUART` → TIGHIOUART.
+- **La civilité ne se garde nulle part**, ni en base ni à l'écran.
+- **Conflit colloscope / Agenda : l'Agenda fait foi.** Le staff corrigera.
+- **Une colle un jour férié se rattrape**, par le staff ; c'est courant.
+- **Le rattrapage est un événement *Colle* de l'Agenda**, attaché à une
+  classe **et à un ou plusieurs groupes de colle** — là où les autres
+  événements ne portent que des classes. Il se **publie** comme un DS, et
+  publié il entre dans le flux des colles.
+
+**Contradiction levée — « `colle` n'est pas une nature ».** AGENTS.md dit
+que la colle n'est pas une séance, et le test `sis-natures` le tient. Le
+rattrapage devient une nature de *période* de l'Agenda : la décision est de
+Sadik. La colle reste hors des séances (aucune n'en descend) ; le test change
+de sens, il ne disparaît pas.
+
+**Tranché sans question.**
+- La fenêtre des colles se nomme `colloscope` dans l'Agenda : `colles` et
+  `colle` côte à côte se confondraient.
+- Une semaine n'est retirée que si des vacances en couvrent tous les jours
+  ouvrés ; un férié posé en vacances d'un jour laisse la semaine compter et
+  rend la colle de ce jour « à rattraper ».
+- Les exceptions `décalée` / `ajournée` / `annulée` de `lots.md` tombent : le
+  rattrapage les couvre.
+
+**Relevé — les classeurs.** `~/colloscopes/` ne contient toujours que les
+deux PDF, renommés `.pdf` : l'import du lot 3 attend les `.xlsx`.

@@ -184,82 +184,101 @@ refuse (404) ; l'onglet *Barèmes* ne se montre qu'à qui a `baremes` ou
 
 ## Lot 3 — le colloscope
 
-**Se montre** : dans *Le temps*, un écran *Colloscope* ; l'import de
-`Colloscope.xlsx` ; par classe, la table (créneaux × semaines du cycle) et
-les groupes avec leurs élèves.
+**Se montre** : dans *Le temps*, un écran *Colloscope* ; l'import du classeur
+de l'année ; par classe, la table (lignes × semaines du cycle, créneaux de
+chaque ligne) et ses groupes avec leurs élèves.
 
-1. **Lire d'abord** le journal (25 sept., « le colloscope lu ») : colonnes
-   `Matière | Colleur | Jour | Horaire | Salle | Sem 1…`, feuille `Eleves`
-   : `CODE INSCRIPTION | NOM | PRENOM | CLASSE | GROUPE DE COLLE | Emails`.
-   Les en-têtes de semaine sont **libres** ; leur **ordre** fait foi.
+**Déjà livré** (`75a616a0`) : le groupe de colle est un champ de
+l'inscription (`inscriptions.groupe_colle`, migration 0052), posé pour les
+175 élèves de MP et MPSI (journal, 26 sept.). Pas de table de groupes.
+
+1. **Lire d'abord** le journal (26 sept., « les colloscopes de l'année
+   lus ») : un bloc par classe ; chaque ligne = `G…` × N colonnes (10 en MP,
+   8 en MPSI), puis des blocs de créneaux `Matière | Nom Colleur | Jour |
+   [Classe |] Horaire | Salle`, deux ou trois par ligne ; `A DEF` = non
+   fixé. **La source est le classeur Excel** (Sadik), pas le PDF — les
+   classeurs restent à recevoir dans `~/colloscopes/`.
 2. **Les données** (migration, additive) :
    - `colloscopes` — une ligne par classe et par année (`classe_id`,
      `annee`, `importe_le`, `importe_par`) ;
-   - `colles_groupes` — (`colloscope_id`, `nom` tel qu'écrit : `G1`…) ;
-   - `colles_groupes_eleves` — (`groupe_id`, `personne_id`), un élève dans
-     **un seul** groupe par colloscope ;
-   - `colles_creneaux` — (`colloscope_id`, `rang`, `matiere_id`,
-     `colleur_id` → `personnes`, `jour` 1–7, `debut`/`fin` en heure murale,
-     `salle` texte) ;
-   - `colles_rotation` — (`creneau_id`, `colonne` 1…N, `groupe_id`) : la
-     table logique, telle qu'importée ;
-   - `colles_colleurs_noms` — (`nom_ecrit` normalisé, `personne_id`) : la
-     correspondance retenue d'un import à l'autre.
-3. **L'import.** Il diffère des imports existants : **plusieurs feuilles**
-   liées (une par classe, plus `Eleves`). Réutiliser `classeur.ts` (feuilles
-   actives) et `lecture.ts` (lecture des lignes), mais une déclaration et
-   une route propres (`app/api/sis/colloscope/import/route.ts`). Règles :
-   - élève reconnu par `personnes.code_inscription` ; sinon une carte à
-     corriger, jamais une création ;
-   - classe de la feuille = nom de la classe en base (`MPs-1`…) ; sinon à
-     choisir ;
-   - colleur : normaliser (casse, accents, civilité `M.`/`MME.`, ponctuation
-     — le fichier réel porte `M, KANTARA`), proposer le `tutor` dont le nom
-     correspond, **confirmer une fois**, retenir dans
-     `colles_colleurs_noms` ;
-   - matière : `Mathématiques`, `Physique`, `Français`, `Anglais`,
-     `TRAD& Culture` → `matieres` ; correspondance à confirmer, pas devinée ;
-   - horaire `12h-13h` → début/fin en heure murale ;
-   - **les groupes sont pris tels qu'écrits** : ni vérification de taille,
-     ni lien au groupe de TP (réponse 6 de Sadik) ;
-   - un ré-import **remplace** le colloscope de la classe (créneaux,
-     rotation, groupes) et **garde** les exceptions et les évaluations
-     (lots 4 et 7), qui pointent des élèves et des dates, pas des lignes.
+   - `colles_lignes` — (`colloscope_id`, `rang`) ;
+   - `colles_rotation` — (`ligne_id`, `colonne` 1…N, `groupe` : le nom tel
+     que l'inscription le porte, conformé par `lib/sis/groupe-colle.ts`) ;
+   - `colles_creneaux` — (`ligne_id`, `position`, `matiere_id`,
+     `colleur_id` → `personnes` **nullable**, `jour` 1–7 nullable, `debut`
+     heure murale `HH:MM` nullable — la colle dure une heure —, `salle`
+     texte nullable). Nul = `A DEF`. **La rotation n'est pas recopiée sur
+     chaque créneau** : elle appartient à la ligne ;
+   - `colles_colleurs_noms` — (`nom_ecrit` normalisé **sans civilité**,
+     `personne_id`) : la correspondance retenue d'un import à l'autre.
+3. **L'import.** Une déclaration et une route propres
+   (`app/api/sis/colloscope/import/route.ts`), `classeur.ts` pour les
+   feuilles actives. Règles :
+   - classe : la colonne `Classe` du créneau quand elle existe, sinon le
+     titre du bloc (`MP 1`, `MPSI 2`) ; rapprochée du nom en base (`MP1`,
+     `MPSI2`), à confirmer sinon ;
+   - colleur : normaliser (casse, accents, civilité `M.`/`MME`/`MME.`/`M,`,
+     espace manquant `M.HRITINE`), proposer le compte dont le nom correspond,
+     **confirmer une fois**, retenir. Confirmé par Sadik (26 sept.) :
+     `HMAIRO` → HMAIROU Abdellatif, `TIGHOUART` → TIGHIOUART Aicha ;
+   - matière : `Mathématiques`, `Physique`, `Chimie`, `Français`, `Anglais`,
+     `Traduction et Culture Arabe` (→ `culture_arabe_et_traduction`) ;
+   - horaire `12h00` → `12:00` ; `A DEF` → nul ;
+   - un groupe de la rotation qu'aucun élève de la classe ne porte : carte en
+     erreur ;
+   - un ré-import **remplace** le colloscope de la classe (lignes, rotation,
+     créneaux) et **garde** rattrapages et évaluations.
 4. **Droits** : écran `colloscope`, `consulter` (`superStaff`, `staff`),
-   `importer` (écriture : `superStaff`, `staff`).
-5. **Tests** : lecture du vrai classeur en test **sans données
-   nominatives** dans le dépôt (patron : `lib/__tests__/import-classeur.test.ts`,
-   classeur factice) ; normalisation des colleurs ; ré-import qui garde les
-   exceptions.
-6. **Vérifier** sur la base réelle, **en lecture seule d'abord** : le
-   classeur réel se lit, les 104 élèves sont reconnus ou listés.
+   `ecrire` (écriture : `superStaff`, `staff`).
+5. **Tests** : lecture d'un classeur factice de la forme réelle, sans données
+   nominatives ; normalisation des colleurs ; ré-import qui garde les
+   rattrapages.
 
 ## Lot 4 — les dates
 
-**Se montre** : une période « Colles » dans l'Agenda, attachée à des
-classes ; dans *Colloscope*, les colles datées de la semaine choisie ;
-décaler, ajourner, rattraper (staff) ; les colles dans le Calendrier.
+**Se montre** : une période *Colloscope* dans l'Agenda, attachée à des
+classes ; dans *Colloscope*, les colles datées de la semaine choisie, et
+celles qui tombent un jour de vacances ; l'événement *Colle* (rattrapage) de
+l'Agenda, publié par le staff ; les colles dans le Calendrier.
 
-1. **La fenêtre** : ajouter `'colles'` à `NATURES_DE_PERIODE`
-   (`lib/sis/natures.ts`) ; libellé ; elle **n'engendre aucune séance**
-   (comme `trimestre` : voir `NATURE_QUI_N_ENCADRE_QUE` et les endroits qui
-   s'en servent). Vérifier tous les `switch` sur les natures.
+1. **Deux natures de période** (`lib/sis/natures.ts`) :
+   - `colloscope` — la fenêtre des colles d'une classe ; comme `trimestre`,
+     elle **n'engendre aucune séance** (lire `NATURE_QUI_N_ENCADRE_QUE` et
+     tous ses usages, qui supposent une seule nature) ;
+   - `colle` — le rattrapage. Le test « `colle` n'est pas une nature »
+     (`sis-natures`) tombe : décision de Sadik, 26 sept.
+   Vérifier tous les `switch` et listes sur les natures (migration de la
+   contrainte `periodes.type`).
 2. **Le calcul, pur et testé** (`lib/sis/colles-dates.ts`) : entrée = la
-   fenêtre de la classe, les vacances de la classe (`periodes` de type
-   `vacance` attachées à la classe ou à toutes), la rotation ; sortie = pour
-   chaque semaine de colle (lundi), la colonne. Règles (journal, 25 sept.) :
-   semaines de la fenêtre **moins** les semaines de vacances ; colonne 1 à la
-   première ; **modulo N** ensuite ; des vacances ne remettent rien à zéro.
-   Semaine partiellement fériée : **à demander à Sadik** avant de trancher.
-   Aucune date n'utilise le fuseau de la machine (règle B.7).
-3. **Les colles datées se calculent, elles ne se stockent pas.** Seules les
-   exceptions s'écrivent : table `colles_exceptions` — (`creneau_id`,
-   `semaine` (lundi), `genre` `decalee|ajournee|rattrapage|annulee`,
-   nouveau jour/heure/salle, `eleves` concernés pour un rattrapage,
-   `ecrite_par`, `ecrite_le`). Droits : `colloscope`, action
-   `exceptions`, écriture `staff` et `superStaff` seuls (réponse 3).
-4. **Prévenir les élèves** d'une exception : par `expedierCourrier`, au nom
-   du staff qui agit (décision 8), aux élèves concernés et au colleur.
+   fenêtre de la classe, ses vacances (`periodes` de type `vacance`
+   attachées à la classe), le nombre de colonnes ; sortie = pour chaque
+   semaine de colle (lundi), la colonne. **L'Agenda fait foi.** Règles :
+   - une semaine est **retirée** quand des vacances en couvrent tous les
+     jours ouvrés (lundi à samedi) ; sinon elle compte ;
+   - colonne 1 à la première semaine ; **modulo N** ensuite ; des vacances
+     ne remettent rien à zéro ;
+   - une colle dont le jour tombe dans des vacances (un jour férié posé en
+     vacances d'un jour) **n'a pas lieu** : elle se montre au staff comme à
+     rattraper.
+   Aucune date n'utilise le fuseau de la machine (règle B.7). **Témoin** :
+   les semaines listées dans les PDF de Sadik (journal, 26 sept.) — les
+   écarts avec l'Agenda sont connus et tranchés pour l'Agenda.
+3. **Le rattrapage** — un événement `colle` de l'Agenda : une classe (via
+   `periodes_classes`, une seule) et **un ou plusieurs groupes de colle**
+   (`periodes_groupes_colle` : `periode_id`, `groupe`) ; la matière
+   (`periodes.matiere_id`) ; un jour (`debut_le` = `fin_le`) et ses heures ;
+   le colleur et la salle (`colles_rattrapages` : `periode_id`, `colleur_id`,
+   `salle`, `publie_le`). La modale de l'Agenda
+   (`components/sis/modale-periode.tsx`) propose les groupes portés par les
+   élèves de la classe choisie.
+4. **Publier** — l'équivalent de la publication d'un DS
+   (`app/api/sis/periodes/[id]/devoir/route.ts`, `lib/sis/devoir-en-base.ts`) :
+   un acte depuis la carte de l'événement, qui exige classe, groupe(s),
+   matière, colleur, jour et heure, et pose `publie_le`. Seuls les
+   rattrapages publiés entrent dans le flux des colles. Publier **prévient**
+   les élèves des groupes et le colleur par `expedierCourrier`, au nom du
+   staff qui agit (décision 8). Dépublier les retire du flux.
+   Droits : écriture `staff` et `superStaff` seuls.
 5. **Le Calendrier — Contradiction à lever avant d'écrire.** Sadik veut
    les colles dans le calendrier **du colleur et de l'élève** (réponse 4).
    Or `lib/sis/poussee-calendrier.ts` pose comme règle qu'aucune poussée
