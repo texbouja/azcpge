@@ -16,7 +16,9 @@ import {
   FileText,
   Filter,
   FolderOpen,
-  GraduationCap,
+  Building2,
+  ClipboardList,
+  Scale,
   HardDrive,
   Info,
   Languages,
@@ -63,7 +65,8 @@ import { AccountSecuritySettings } from '@/components/settings/account-security-
 import { FilesSettingsComponent } from '@/components/settings/files-settings';
 import { DownloadsSettings } from '@/components/settings/downloads-settings';
 import { ContactsSettings } from '@/components/settings/contacts-settings';
-import { SisSettings } from '@/components/settings/sis-settings';
+import { SisAbsencesSettings, SisBaremesSettings, SisCentreSettings } from '@/components/settings/sis-settings';
+import { useSisStore } from '@/stores/sis-store';
 import { SidebarAppsSettings } from '@/components/settings/sidebar-apps-settings';
 import { NotificationSettings } from '@/components/settings/notification-settings';
 import { ThemesSettings } from '@/components/settings/themes-settings';
@@ -105,7 +108,7 @@ import {
 
 type Tab = SettingsSearchTab;
 
-type TabGroup = 'general' | 'appearance' | 'mail' | 'privacy' | 'apps' | 'advanced';
+type TabGroup = 'general' | 'appearance' | 'mail' | 'sis' | 'privacy' | 'apps' | 'advanced';
 
 // A plugin that exposes a `settings-section` slot gets its own first-class
 // Settings entry, keyed `plugin:<id>`, so its UI (e.g. S/MIME key import) is
@@ -142,19 +145,23 @@ const tabIcons: Record<Tab, LucideIcon> = {
   files: HardDrive,
   protocol_handlers: LinkIcon,
   sidebar_apps: PanelLeftClose,
-  sis: GraduationCap,
+  sis_centre: Building2,
+  sis_absences: ClipboardList,
+  sis_baremes: Scale,
   about_data: Info,
   themes: SwatchBook,
   plugins: Puzzle,
   debug: Bug,
 };
 
-const tabGroupOrder: TabGroup[] = ['general', 'appearance', 'mail', 'privacy', 'apps', 'advanced'];
+const tabGroupOrder: TabGroup[] = ['general', 'appearance', 'mail', 'sis', 'privacy', 'apps', 'advanced'];
 
 // Map legacy tab IDs to current ones; runs once on read of localStorage.
 const LEGACY_TAB_MAP: Record<string, Tab> = {
   email: 'reading',
   advanced: 'about_data',
+  // Un seul onglet « SIS — le centre » avant le groupe SIS (chantier 0.22).
+  sis: 'sis_centre',
 };
 
 function readPersistedTab(): SettingsTabId {
@@ -223,6 +230,13 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
   const { quota, isPushConnected } = useEmailStore();
   const { stalwartFeaturesEnabled } = useConfig();
   const { isFeatureEnabled } = usePolicyStore();
+  // Les écrans SIS du compte : ils disent si l'onglet *Barèmes* a quelque
+  // chose à montrer. La session est partagée avec le module, chargée une fois.
+  const sisEcrans = useSisStore((s) => s.session?.ecrans);
+  const chargerSis = useSisStore((s) => s.charger);
+  useEffect(() => {
+    if (isFeatureEnabled('sisEnabled')) chargerSis();
+  }, [isFeatureEnabled, chargerSis]);
   // A tab in the URL wins over the persisted one; without it, nothing changes.
   const [activeTab, setActiveTab] = useState<SettingsTabId>(
     () => tabFromDeepLink(linkSegments) ?? readPersistedTab(),
@@ -553,6 +567,19 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
     { id: 'folders', label: t('tabs.folders'), icon: tabIcons.folders, group: 'mail' },
     ...(isFeatureEnabled('customKeywordsEnabled') ? [{ id: 'keywords' as Tab, label: t('tabs.keywords'), icon: tabIcons.keywords, group: 'mail' as TabGroup }] : []),
 
+    // SIS — un groupe à lui, comme le courrier : ses réglages sont des règles
+    // du centre, pas des préférences de compte. Le garde de chaque route
+    // décide qui écrit ; *Barèmes* ne se montre qu'à qui en lit une section.
+    ...(isFeatureEnabled('sisEnabled')
+      ? [
+          { id: 'sis_centre' as Tab, label: t('tabs.sis_centre'), icon: tabIcons.sis_centre, group: 'sis' as TabGroup },
+          { id: 'sis_absences' as Tab, label: t('tabs.sis_absences'), icon: tabIcons.sis_absences, group: 'sis' as TabGroup },
+          ...(sisEcrans?.baremes || sisEcrans?.grille_colles
+            ? [{ id: 'sis_baremes' as Tab, label: t('tabs.sis_baremes'), icon: tabIcons.sis_baremes, group: 'sis' as TabGroup }]
+            : []),
+        ]
+      : []),
+
     // Privacy & Security
     ...(stalwartFeaturesEnabled ? [{ id: 'security' as Tab, label: t('tabs.security'), icon: tabIcons.security, group: 'privacy' as TabGroup }] : []),
     { id: 'content_senders', label: t('tabs.content_senders'), icon: tabIcons.content_senders, group: 'privacy' },
@@ -562,11 +589,6 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
     ...(isFeatureEnabled('contactsEnabled') ? [{ id: 'contacts' as Tab, label: t('tabs.contacts'), icon: tabIcons.contacts, group: 'apps' as TabGroup }] : []),
     ...(supportsFiles && isFeatureEnabled('filesEnabled') ? [{ id: 'files' as Tab, label: t('tabs.files'), icon: tabIcons.files, group: 'apps' as TabGroup }] : []),
     ...(isFeatureEnabled('sidebarAppsEnabled') ? [{ id: 'sidebar_apps' as Tab, label: t('tabs.sidebar_apps'), icon: tabIcons.sidebar_apps, group: 'apps' as TabGroup }] : []),
-    // Le SIS est un module du socle au même titre que le calendrier ou les
-    // contacts : ses réglages se rangent avec les leurs. Ce qui s'y règle
-    // n'est pas une préférence de compte mais une règle du centre — le garde
-    // de la route décide qui peut l'écrire, l'onglet se montre à tous.
-    ...(isFeatureEnabled('sisEnabled') ? [{ id: 'sis' as Tab, label: t('tabs.sis'), icon: tabIcons.sis, group: 'apps' as TabGroup }] : []),
     // Plugin-contributed settings pages: one entry per active plugin that
     // offers a `settings-section` slot (e.g. S/MIME key & certificate manager).
     ...pluginSettingsOffers.map((offer): TabDef => ({
@@ -698,7 +720,9 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
           ? <AddressBookManagementSettings />
           : <><ContactsSettings /><div className="mt-8"><AddressBookManagementSettings /></div></>
       )}
-      {effectiveActiveTab === 'sis' && <SisSettings />}
+      {effectiveActiveTab === 'sis_centre' && <SisCentreSettings />}
+      {effectiveActiveTab === 'sis_absences' && <SisAbsencesSettings />}
+      {effectiveActiveTab === 'sis_baremes' && <SisBaremesSettings />}
       {effectiveActiveTab === 'files' && <FilesSettingsComponent />}
       {effectiveActiveTab === 'protocol_handlers' && <ProtocolHandlerSettings supportsCalendar={supportsCalendar} />}
       {effectiveActiveTab === 'sidebar_apps' && <SidebarAppsSettings />}

@@ -926,7 +926,9 @@
       "encryption": "Encryption",
       "protocol_handlers": "Default apps",
       "sidebar_apps": "Sidebar Apps",
-      "sis": "SIS — the centre",
+      "sis_centre": "The centre",
+      "sis_absences": "Absences",
+      "sis_baremes": "Marking",
       "notifications": "Notifications",
       "layout": "Layout",
       "reading": "Reading",
@@ -944,6 +946,7 @@
       "system": "System",
       "appearance": "Appearance",
       "mail": "Mail",
+      "sis": "SIS",
       "privacy": "Privacy & Security",
       "advanced": "Advanced"
     },
@@ -1910,7 +1913,7 @@
     },
     "sis": {
       "absences_title": "Absences",
-      "baremes_title": "Weightings",
+      "baremes_title": "Subject coefficients",
       "grille_colles_title": "Colle marking grid",
       "absences_description": "How long an absence can still be justified.",
       "delai_label": "Justification window (hours)",

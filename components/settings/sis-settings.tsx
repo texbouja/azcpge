@@ -28,7 +28,30 @@ interface Configuration {
   peutEcrire?: boolean;
 }
 
-export function SisSettings() {
+/** Réglages › SIS › *Le centre* : le fuseau, posé à l'ouverture. */
+export function SisCentreSettings() {
+  return <ReglagesDuCentre partie="centre" />;
+}
+
+/** Réglages › SIS › *Absences* : le délai de justification. */
+export function SisAbsencesSettings() {
+  return <ReglagesDuCentre partie="absences" />;
+}
+
+/**
+ * Réglages › SIS › *Barèmes* : ce qui se décide une fois pour l'année
+ * (chantier 0.22). Chaque section se tait pour qui sa route refuse.
+ */
+export function SisBaremesSettings() {
+  return (
+    <div className="space-y-8">
+      <Baremes />
+      <GrilleColles />
+    </div>
+  );
+}
+
+function ReglagesDuCentre({ partie }: { partie: 'centre' | 'absences' }) {
   const t = useTranslations('settings.sis');
   const [configuration, setConfiguration] = useState<Configuration | null>(null);
   const [delai, setDelai] = useState('');
@@ -99,61 +122,60 @@ export function SisSettings() {
 
   return (
     <div className="space-y-6">
-      <SettingsSection title={t('absences_title')} description={t('absences_description')}>
-        <div className="space-y-3">
-          <label className="block space-y-1 max-w-xs">
-            <span className="text-sm">{t('delai_label')}</span>
-            <input
-              type="number"
-              min={1}
-              max={8760}
-              value={delai}
-              disabled={!peutEcrire || etat === 'envoi'}
-              onChange={(e) => {
-                setDelai(e.target.value);
-                setEtat('pret');
-              }}
-              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm disabled:opacity-60"
-            />
-          </label>
+      {partie === 'absences' && (
+        <SettingsSection title={t('absences_title')} description={t('absences_description')}>
+          <div className="space-y-3">
+            <label className="block space-y-1 max-w-xs">
+              <span className="text-sm">{t('delai_label')}</span>
+              <input
+                type="number"
+                min={1}
+                max={8760}
+                value={delai}
+                disabled={!peutEcrire || etat === 'envoi'}
+                onChange={(e) => {
+                  setDelai(e.target.value);
+                  setEtat('pret');
+                }}
+                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm disabled:opacity-60"
+              />
+            </label>
 
-          {/* Ce que le chiffre veut dire, en toutes lettres. Un « 48 » seul
-              laisse la question ouverte : quarante-huit heures depuis quoi ? */}
-          <p className="text-xs text-muted-foreground max-w-prose">{t('delai_aide')}</p>
+            {/* Ce que le chiffre veut dire, en toutes lettres. Un « 48 » seul
+                laisse la question ouverte : quarante-huit heures depuis quoi ? */}
+            <p className="text-xs text-muted-foreground max-w-prose">{t('delai_aide')}</p>
 
-          {peutEcrire && (
-            <div className="flex items-center gap-3">
-              <button
-                onClick={enregistrer}
-                disabled={!modifie || etat === 'envoi'}
-                className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
-              >
-                {etat === 'envoi' && <Loader2 className="w-4 h-4 animate-spin" />}
-                {t('enregistrer')}
-              </button>
-              {etat === 'enregistre' && (
-                <span role="status" className="text-xs text-muted-foreground">
-                  {t('enregistre')}
-                </span>
-              )}
-            </div>
-          )}
+            {peutEcrire && (
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={enregistrer}
+                  disabled={!modifie || etat === 'envoi'}
+                  className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
+                >
+                  {etat === 'envoi' && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {t('enregistrer')}
+                </button>
+                {etat === 'enregistre' && (
+                  <span role="status" className="text-xs text-muted-foreground">
+                    {t('enregistre')}
+                  </span>
+                )}
+              </div>
+            )}
 
-          {erreur && <p className="text-sm text-red-500">{t(`erreur_${erreur}`)}</p>}
-        </div>
-      </SettingsSection>
+            {erreur && <p className="text-sm text-red-500">{t(`erreur_${erreur}`)}</p>}
+          </div>
+        </SettingsSection>
+      )}
 
-      <SettingsSection title={t('fuseau_title')} description={t('fuseau_description')}>
-        {/* **Le fuseau se montre, il ne se règle pas ici.** Le changer
-            déplacerait toutes les heures déjà posées — une bascule, pas une
-            préférence. Il se pose à l'ouverture du centre. */}
-        <p className="text-sm tabular-nums">{configuration?.fuseau ?? '—'}</p>
-      </SettingsSection>
-
-      {/* **Ce qui se décide une fois pour l'année** (chantier 0.22) : chacune
-          se tait pour qui sa route refuse. */}
-      <Baremes />
-      <GrilleColles />
+      {partie === 'centre' && (
+        <SettingsSection title={t('fuseau_title')} description={t('fuseau_description')}>
+          {/* **Le fuseau se montre, il ne se règle pas ici.** Le changer
+              déplacerait toutes les heures déjà posées — une bascule, pas une
+              préférence. Il se pose à l'ouverture du centre. */}
+          <p className="text-sm tabular-nums">{configuration?.fuseau ?? '—'}</p>
+        </SettingsSection>
+      )}
     </div>
   );
 }

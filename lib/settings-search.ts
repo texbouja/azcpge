@@ -24,7 +24,9 @@ export type SettingsSearchTab =
   | 'files'
   | 'protocol_handlers'
   | 'sidebar_apps'
-  | 'sis'
+  | 'sis_centre'
+  | 'sis_absences'
+  | 'sis_baremes'
   | 'about_data'
   | 'themes'
   | 'plugins'
@@ -128,7 +130,14 @@ export const tabSearchPaths: Record<Tab, string[]> = {
   files: ['settings.files'],
   protocol_handlers: ['protocol_handlers'],
   sidebar_apps: ['settings.sidebar_apps', 'sidebar_apps'],
-  sis: ['settings.sis'],
+  sis_centre: ['settings.sis.fuseau_title', 'settings.sis.fuseau_description'],
+  sis_absences: [
+    'settings.sis.absences_title',
+    'settings.sis.absences_description',
+    'settings.sis.delai_label',
+    'settings.sis.delai_aide',
+  ],
+  sis_baremes: ['settings.sis.baremes_title', 'settings.sis.grille_colles_title'],
   about_data: ['settings.advanced'],
   themes: [],
   plugins: [],
@@ -159,7 +168,9 @@ export const tabKeywords: Record<Tab, string> = {
   files: 'attachments cloud drive storage upload',
   protocol_handlers: 'mailto webcal links default app protocol handler',
   sidebar_apps: 'apps webview iframe',
-  sis: 'absence justification delay school centre scolarite retard appel',
+  sis_centre: 'school centre scolarite fuseau timezone',
+  sis_absences: 'absence justification delay retard appel',
+  sis_baremes: 'coefficients weighting bareme colles grille rubriques marking',
   about_data: 'export import storage quota privacy backup',
   themes: 'custom theme css skin appearance',
   plugins: 'extensions addons',

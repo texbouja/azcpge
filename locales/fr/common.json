@@ -923,7 +923,9 @@
       "contacts": "Contacts",
       "protocol_handlers": "Applications par défaut",
       "sidebar_apps": "Apps de la barre latérale",
-      "sis": "SIS — le centre",
+      "sis_centre": "Le centre",
+      "sis_absences": "Absences",
+      "sis_baremes": "Barèmes",
       "notifications": "Notifications",
       "layout": "Mise en page",
       "reading": "Lecture",
@@ -941,6 +943,7 @@
       "system": "Système",
       "appearance": "Apparence",
       "mail": "Courrier",
+      "sis": "SIS",
       "privacy": "Confidentialité et sécurité",
       "advanced": "Avancé"
     },
@@ -1903,7 +1906,7 @@
     },
     "sis": {
       "absences_title": "Absences",
-      "baremes_title": "Barèmes",
+      "baremes_title": "Coefficients des matières",
       "grille_colles_title": "Grille des colles",
       "absences_description": "Sous quel délai une absence peut encore être justifiée.",
       "delai_label": "Délai de justification (heures)",
