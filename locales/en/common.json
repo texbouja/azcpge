@@ -4246,6 +4246,7 @@
     "periode_atelier": "workshop",
     "periode_devoir": "assessment",
     "periode_concours": "mock exam",
+    "periode_colloscope": "Colle timetable",
     "periode_etat_planifiee": "planned",
     "periode_etat_integree": "integrated",
     "appel_vide": "No attendance sheet concerns you.",

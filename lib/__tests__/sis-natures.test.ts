@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
   cleDeLaNature,
+  descendEnSeances,
   estUneNature,
   estUneNatureDePeriode,
   estUneNatureDeRegle,
@@ -50,7 +51,7 @@ describe('les vocabulaires du temps', () => {
     expect(vocabulaireEnBase('regles_seance')?.sort()).toEqual([...NATURES_DE_REGLE].sort());
   });
 
-  it('une période garde les sept natures de l’agenda', () => {
+  it('une période garde les natures de l’agenda, et elles seules', () => {
     expect(vocabulaireEnBase('periodes')?.sort()).toEqual([...NATURES_DE_PERIODE].sort());
   });
 });
@@ -67,6 +68,14 @@ describe('une séance accueille ce qui descend d’une période', () => {
   it('le trimestre n’en est pas une — il encadre l’année, il n’y pose rien', () => {
     expect(estUneNatureDePeriode('trimestre')).toBe(true);
     expect(estUneNature('trimestre')).toBe(false);
+  });
+
+  it('la fenêtre du colloscope non plus — les colles se calculent (0.22)', () => {
+    expect(estUneNatureDePeriode('colloscope')).toBe(true);
+    expect(estUneNature('colloscope')).toBe(false);
+    expect(descendEnSeances('colloscope')).toBe(false);
+    expect(descendEnSeances('trimestre')).toBe(false);
+    expect(descendEnSeances('devoir')).toBe(true);
   });
 
   it('une règle ne peut pas être des vacances', () => {

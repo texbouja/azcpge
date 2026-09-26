@@ -32,10 +32,10 @@ import {
   retirerLeDevoir
 } from '@/lib/sis/devoir-en-base';
 import { tracer } from '@/lib/sis/trace';
+import { descendEnSeances, estUneNatureDePeriode } from '@/lib/sis/natures';
 import { poserLesSeances, retirerLesSeances } from '@/lib/sis/seances-de-la-periode';
 import { logger } from '@/lib/logger';
 
-const TYPES = new Set(['trimestre', 'vacance', 'concentration', 'conseil', 'atelier', 'devoir', 'concours']);
 const texte = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
 /**
@@ -98,7 +98,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
     // garde celle qui est posée.
     const matiereId = corps.matiereId === undefined ? avant.matiereId : texte(corps.matiereId) || null;
 
-    if (!TYPES.has(type)) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
+    if (!estUneNatureDePeriode(type)) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
     if (finLe < debutLe) return NextResponse.json({ error: 'dates_inversees', champs: ['finLe'] }, { status: 400 });
 
     const base = baseSis();
@@ -221,8 +221,9 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
      * lieu — et il vaut pour toutes les classes. L'intégrer poserait quatre
      * vingt-dix jours de séances vides dans neuf classes. La base le refuse
      * aussi ; ici on le dit, parce qu'un refus muet ressemble à une panne.
+     * Même règle pour la fenêtre du colloscope : les colles se calculent.
      */
-    if (periode.type === 'trimestre' && integrer) {
+    if (!descendEnSeances(periode.type) && integrer) {
       return NextResponse.json({ error: 'trimestre_ne_descend_pas' }, { status: 400 });
     }
 

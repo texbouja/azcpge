@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { ModalePeriode, type PeriodeExistante } from "@/components/sis/modale-periode";
+import { descendEnSeances } from "@/lib/sis/natures";
 
 /**
  * **L'agenda — les périodes de l'année.**
@@ -184,9 +185,9 @@ export function Agenda() {
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <span className="font-medium">{p.libelle}</span>
                   <span className="text-xs text-muted-foreground">{t(`periode_${p.type}`)}</span>
-                  {/* Un trimestre n'a pas d'état à montrer : il n'a jamais
-                      qu'à encadrer. */}
-                  {p.type !== "trimestre" && (
+                  {/* Ce qui encadre n'a pas d'état à montrer : un trimestre,
+                      la fenêtre d'un colloscope. */}
+                  {descendEnSeances(p.type) && (
                     <span
                       className={cn(
                         "ms-auto text-xs",
@@ -214,7 +215,7 @@ export function Agenda() {
                         produirait des milliers de séances vides. */}
                     {p.type === "trimestre" ? (
                       <span className="text-xs text-muted-foreground">{t("trimestre_encadre")}</span>
-                    ) : (
+                    ) : !descendEnSeances(p.type) ? null : (
                     <button
                       onClick={() => integrer(p.id, p.etat !== "integree")}
                       disabled={enCours === p.id}

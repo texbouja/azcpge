@@ -27,19 +27,33 @@ export const NATURES_DE_PERIODE = [
   'conseil',
   'atelier',
   'devoir',
-  'concours'
+  'concours',
+  'colloscope'
 ] as const;
 
 /**
- * **Le trimestre encadre l'année, il n'y pose rien** (migration 0014). Il est
- * donc la seule nature de période qu'aucune séance ne peut porter.
+ * **Ce qui encadre sans rien poser.** Le trimestre découpe l'année (migration
+ * 0014) ; le colloscope borne les semaines de colle d'une classe (chantier
+ * 0.22) — les colles se calculent, elles ne descendent pas en séances.
+ * Aucune séance ne porte ces natures.
  */
-export const NATURE_QUI_N_ENCADRE_QUE = 'trimestre';
+export const NATURES_QUI_N_ENCADRENT_QUE = ['trimestre', 'colloscope'] as const;
+
+const ENCADRENT: ReadonlySet<string> = new Set(NATURES_QUI_N_ENCADRENT_QUE);
+
+/** Une période de cette nature pose-t-elle des séances quand on l'intègre ? */
+export function descendEnSeances(nature: string): boolean {
+  return !ENCADRENT.has(nature);
+}
+
+type NatureQuiEncadre = (typeof NATURES_QUI_N_ENCADRENT_QUE)[number];
 
 /** Tout ce qu'une séance peut être : ce qui se répète, et ce qui descend. */
 export const NATURES_DE_SEANCE = [
   ...NATURES_DE_REGLE,
-  ...NATURES_DE_PERIODE.filter((n) => n !== NATURE_QUI_N_ENCADRE_QUE)
+  ...NATURES_DE_PERIODE.filter(
+    (n): n is Exclude<(typeof NATURES_DE_PERIODE)[number], NatureQuiEncadre> => !ENCADRENT.has(n)
+  )
 ] as const;
 
 export type NatureDeRegle = (typeof NATURES_DE_REGLE)[number];
