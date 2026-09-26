@@ -137,17 +137,24 @@ Livré (`44abaeab`, `7ca72062`). Voir `typst/LISEZMOI.md`.
 
 ## Lot 2 — Réglages
 
-**Se montre** : dans les Réglages du site (menu de l'utilisateur), onglet
-*SIS* (`/settings/sis`), deux sections sous le délai et le fuseau :
-*Barèmes*, et *Grille des colles* où la direction pose, par matière de
-colle, des rubriques (libellé, maximum). Chaque section se tait pour qui sa
-route refuse (404).
+**Se montre** : dans les Réglages du site (menu de l'utilisateur), un groupe
+**SIS** à la racine, après *Courrier*, en trois onglets : *Le centre*
+(`/settings/sis_centre`, le fuseau), *Absences* (`/settings/sis_absences`, le
+délai), *Barèmes* (`/settings/sis_baremes`) — *Coefficients des matières* et
+*Grille des colles*, où la direction pose, par matière de colle, des
+rubriques (libellé, maximum). Chaque section se tait pour qui sa route
+refuse (404) ; l'onglet *Barèmes* ne se montre qu'à qui a `baremes` ou
+`grille_colles` dans sa session SIS. L'ancien `/settings/sis` mène à
+*Le centre*.
 
-1. **Les sections.** `components/settings/sis-settings.tsx` rend
-   `<Baremes />` et `<GrilleColles />` (`components/sis/`), chacune dans un
-   `SettingsSection`. `BAREMES` quitte `ECRANS` et `THEMES` : ni écran ni
-   section dans la barre du SIS. Titres `settings.sis.baremes_title`,
-   `settings.sis.grille_colles_title`. Tests : `sis-permaliens.test.ts`.
+1. **Les onglets.** `components/settings/settings-app.tsx` : groupe `sis`
+   (`tabGroupOrder`), onglets `sis_centre`, `sis_absences`, `sis_baremes` ;
+   `LEGACY_TAB_MAP.sis`. Recherche : `lib/settings-search.ts`. Contenu :
+   `components/settings/sis-settings.tsx` (`SisCentreSettings`,
+   `SisAbsencesSettings`, `SisBaremesSettings`, ce dernier rendant
+   `<Baremes />` et `<GrilleColles />` de `components/sis/`). `BAREMES`
+   quitte `ECRANS` et `THEMES` : ni écran ni section dans la barre du SIS.
+   Tests : `sis-permaliens.test.ts`.
 2. **Les données.** Migration : table `grille_colles` — `id`, `annee`
    (l'année scolaire, comme ailleurs), `matiere_id` → `matieres`, `rang`
    (ordre d'affichage), `libelle`, `maximum` (numérique > 0) ; unique

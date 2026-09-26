@@ -324,3 +324,16 @@ désignait pour lui **les Réglages du site**, ceux du menu de l'utilisateur.
 et le fuseau — des règles du centre, lues par tous, écrites par la direction.
 Deux sections de plus, plutôt qu'un onglet par sujet. Le permalien
 `/sis/baremes` disparaît avec l'écran.
+
+## 26 sept. 2026 — le SIS, un groupe des Réglages
+
+**Question → réponse (Sadik).** L'onglet unique « SIS — le centre » ne suffit
+pas : le SIS mérite dans les Réglages au moins la place du Courrier — un
+groupe à la racine, intitulé « SIS » (ou « Scolarité »), subdivisé par thème.
+*Barèmes* devient un onglet qui porte deux sections : l'ancien *Barèmes*,
+renommé **Coefficients des matières**, et la **Grille des colles**. Le LMS
+aura son onglet, qui peut rester sous *Applications*.
+
+**Tranché sans question.** Intitulé du groupe : « SIS », le nom du module dans
+le rail — « Scolarité » est déjà un thème de la barre du SIS. Trois onglets :
+*Le centre* (fuseau), *Absences* (délai), *Barèmes*.

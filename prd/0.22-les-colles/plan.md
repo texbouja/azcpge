@@ -30,15 +30,16 @@ dans `lots.md`, écrit pour le modèle qui l'exécute.
 | lieu | ce qu'on y trouve | qui écrit |
 | --- | --- | --- |
 | SIS › **Le temps** › *Colloscope* | le colloscope, son import, la fenêtre des colles | la direction (`superStaff`), le staff |
-| **Réglages** du site › *SIS* | la **grille de notation** des colles ; les **Barèmes**, qui quittent *Scolarité* | la direction |
+| **Réglages** du site › **SIS** › *Barèmes* | les **coefficients des matières** (l'ancien *Barèmes*, qui quitte *Scolarité*) ; la **grille des colles** | la direction |
 | SIS › **Scolarité** › *Colles* | les moyennes de colle, calculées comme *Moyennes* | personne : il calcule |
 | LMS › *Mes colles* | la semaine du colleur, les planches, l'évaluation, les rapports | le colleur |
 | SIS › fiche de l'élève | **une grille des colles**, à côté de celle des DS | personne : elle lit |
 | Calendrier | les colles datées, chez le colleur et chez l'élève | le SIS, comme l'emploi du temps |
 
-Les **Réglages** du site (menu de l'utilisateur, onglet *SIS*) portent ce qui
-se décide une fois et ne bouge plus de l'année, à côté du délai de
-justification et du fuseau du centre.
+Les **Réglages** du site (menu de l'utilisateur) ont un groupe **SIS**, comme
+le courrier a le sien, en onglets par thème : *Le centre* (le fuseau),
+*Absences* (le délai de justification), *Barèmes*. Ce qui se décide une fois
+et ne bouge plus de l'année y vit.
 La direction n'a aucun droit d'écriture dans le LMS, donc tout ce qu'elle
 tient reste dans le SIS.
 
@@ -95,8 +96,9 @@ chaque matière de colle, ses rubriques (« maîtrise du cours »,
 « initiative »…) et le maximum de chacune. **La note d'une colle est la
 somme des rubriques** : elle se calcule à partir des rubriques.
 
-**Barèmes** rejoint la même section. C'est le catalogue des coefficients
-publiés, lui aussi une donnée de l'année.
+Les **coefficients des matières** (l'ancien *Barèmes*) la rejoignent dans
+l'onglet *Barèmes*. C'est le catalogue des coefficients publiés, lui aussi une
+donnée de l'année.
 
 ## 5. Le déroulé, dans le LMS
 
@@ -182,7 +184,7 @@ qui est nouvelle.
 | lot | ce qui se montre |
 | --- | --- |
 | 1 — les paquets Typst | un paquet du catalogue entre par une commande, épinglé, vérifié ; `cmarker` et `mitex` recopiés |
-| 2 — Réglages | Barèmes et la grille de notation par matière, dans Réglages › SIS |
+| 2 — Réglages | le groupe SIS des Réglages ; l'onglet Barèmes : coefficients des matières, grille des colles |
 | 3 — le colloscope | l'écran dans *Le temps* ; l'import d'un classeur réel, élèves et colleurs reconnus, groupes de colle en base |
 | 4 — les dates | la période « colles » ; les colles datées de chaque classe, vacances sautées ; les exceptions par le staff, élèves prévenus ; le Calendrier |
 | 5 — le lien « interroge » | le colleur voit ses élèves, et eux seuls |
