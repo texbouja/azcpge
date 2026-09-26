@@ -266,7 +266,7 @@ function Table({ colloscope }: { colloscope: ColloscopeLu }) {
               <td className="px-2 py-1.5">
                 <ul className="space-y-0.5">
                   {l.creneaux.map((c) => (
-                    <li key={c.position} className="whitespace-nowrap">
+                    <li key={c.position} className="min-w-44 lg:whitespace-nowrap">
                       <span className="font-medium">{c.matiere}</span>
                       <span className="text-muted-foreground">
                         {" · "}
