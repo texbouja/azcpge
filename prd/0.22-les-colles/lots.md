@@ -135,7 +135,10 @@ Elles sont écrites ailleurs ; ce rappel ne les remplace pas.
 
 Livré (`44abaeab`, `7ca72062`). Voir `typst/LISEZMOI.md`.
 
-## Lot 2 — Réglages
+## Lot 2 — Réglages *(clos)*
+
+Livré (`b878189f`, `8296bceb`, `cc0daa29`). Grille de l'année posée
+(cinq matières, sur 20), écriture vue par Sadik sous `superStaff`.
 
 **Se montre** : dans les Réglages du site (menu de l'utilisateur), un groupe
 **SIS** à la racine, après *Courrier*, en trois onglets : *Le centre*
