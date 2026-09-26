@@ -387,3 +387,44 @@ groupe change, aucune erreur), puis enregistrement — trace `eleves :
 **Contradiction — un élève de la liste n'est pas en base.** Omar
 BEN-SLIMANE, MPSI 2, G2 : aucune personne de ce nom ; MPSI2 compte 21
 inscrits, la liste 22. Non créé : une inscription relève de Sadik.
+
+## 26 sept. 2026 — les colloscopes de l'année lus
+
+**Relevé — `~/colloscopes/` (deux PDF, extensions `.mp`/`.mpsi` ; MPSI
+produit par Excel).** Une feuille par filière, un bloc par classe. Nouvelle
+forme : **une ligne porte deux ou trois créneaux** — un scientifique (maths ou
+physique), un de langue (français, anglais, *Traduction et Culture Arabe*),
+parfois **chimie** — qui partagent la même suite de groupes sur le cycle
+(10 colonnes en MP, 8 en MPSI). Chaque créneau : matière, colleur, jour,
+classe (MP seulement), horaire de début (`12h00`), salle. **`A DEF`** marque
+ce qui n'est pas encore fixé — jour, heure, salle, et même le colleur.
+La chimie n'apparaît que sur deux lignes par classe : chaque groupe y passe
+deux fois par cycle. Aucune ambiguïté de groupe : `G1`…`G10` (MP), `G1`…`G8`
+(MPSI), les noms posés dans les inscriptions.
+
+**Conséquence sur le modèle.** Recopier la rotation sur chaque créneau
+d'une ligne dupliquerait une donnée ; le colloscope se range donc en
+**lignes** (la rotation) qui portent leurs **créneaux**.
+
+**Relevé — colleurs.** 23 noms écrits, tous rapprochés d'un compte
+`enseignant` ; deux coquilles à confirmer : `M. HMAIRO` → HMAIROU
+Abdellatif, `MME. TIGHOUART` → TIGHIOUART Aicha. `M.HRITINE` sans espace,
+`MME KHADIRI` sans point.
+
+**Chemin écarté — lire les dates d'en-tête.** Elles sont en texte pivoté
+dans des cellules fusionnées : rattachées aux colonnes par leur position,
+elles donnent 4 dates à une colonne et 1 à une autre. Le plan les calcule ;
+elles servent seulement de témoin.
+
+**Contradiction — semaines de colle et vacances de l'Agenda.**
+MP : 20 semaines du 7 sept. au 15 févr. ; MPSI : 32 du 7 sept. au 14 juin.
+Lundis sautés par le colloscope : 12 oct., 16 nov., 7 déc., 25 janv. (les
+deux), et en MPSI 22 févr., 1ᵉʳ et 8 mars, 22 mars, 10 mai. L'Agenda porte
+en vacances 19 oct., 7 déc., 25 janv. (les deux), 22 mars, 10 mai, 5 juil.
+(MPSI). Écarts : le colloscope **met des colles la semaine du 19 oct.**
+que l'Agenda donne en vacances, et saute celle du 12 oct. ; il saute le
+16 nov. et, en MPSI, trois semaines de février-mars que l'Agenda ne connaît
+pas. Pour le lot 4.
+
+**Contradiction — la chimie n'a pas de grille.** La grille de l'année
+(lot 2) couvre cinq matières ; la chimie devient une matière de colle.
