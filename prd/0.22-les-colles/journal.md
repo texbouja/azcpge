@@ -261,3 +261,19 @@ Condition du lot 6, avant le Typst direct : `--root` sur un dossier vide
 par composition, images de la planche seules dedans, délai déjà borné
 (`TYPST_DELAI_MS`). Vérifier alors que le bulletin ne lit rien hors
 paquets.
+
+## 26 sept. 2026 — le Typst direct abandonné
+
+**Chemin écarté — le mode Typst direct (Sadik).** La conversion du Markdown
+suffit pour l'instant. Retiré du plan. La contradiction `composer()` sans
+`--root` (entrée précédente) n'est plus une condition du lot 6 ; elle reste
+vraie et vaut d'être fermée le jour où une source viendra d'un utilisateur.
+
+**Relevé — cmarker exécute du Typst par défaut.** `raw-typst: true` par
+défaut : `<!--raw-typst … -->` dans le Markdown est évalué (mesuré :
+`#panic(str(read("/package.json").len()))` est exécuté ; `read` y est
+confiné à la racine du paquet, le reste du langage est libre, boucle
+comprise). Avec `raw-typst: false` : rien n'est évalué (code 0). **Règle du
+lot 6 : `cmarker.render(…, raw-typst: false)`**, et `html` laissé au
+défaut. Les images Markdown ne lisent rien sans `scope: (image: …)`
+explicite (README cmarker) : la planche insère ses images elle-même.

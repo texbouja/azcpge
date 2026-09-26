@@ -105,14 +105,11 @@ C'est le travail du professeur, de la planche au rapport.
    - il les **écrit comme dans un traitement de texte**, formules rendues
      sur place (l'éditeur du courrier, formules KaTeX actives) ;
    - il les **écrit en Markdown**, formules à la manière de LaTeX, dans un
-     **éditeur de texte pur** (CodeMirror) qui garde son texte tel quel ;
-   - il les **écrit directement en Typst**, dans le même éditeur : sa source
-     passe alors sans transformation.
+     **éditeur de texte pur** (CodeMirror) qui garde son texte tel quel.
 
    Dans tous les cas, **Typst compose la planche** autour des énoncés, avec
-   les données de la séance : matière, colleur, créneau, salle, élèves. Seul
-   celui qui choisit d'écrire en Typst le voit. Il note aussi le programme
-   de la semaine.
+   les données de la séance : matière, colleur, créneau, salle, élèves. Le
+   colleur ne voit jamais Typst. Il note aussi le programme de la semaine.
 
    **L'aperçu est la planche elle-même**, composée par Typst à côté de
    l'éditeur pendant qu'on écrit. Une formule que la conversion ne sait pas
@@ -120,9 +117,9 @@ C'est le travail du professeur, de la planche au rapport.
    au Markdown se fait sans perte ; le sens inverse prévient avant de
    convertir.
 
-   **Une planche écrite en Typst est un programme** que le serveur compile.
-   Il se compose dans un dossier vide, sans rien d'autre à lire que ses
-   paquets et les images de la planche, et dans un temps borné.
+   **Le Markdown reste du texte.** Le convertisseur sait exécuter du Typst
+   glissé dans un commentaire ; cette porte est fermée, et une planche ne
+   compose que ce que le colleur a écrit.
 3. **L'évaluation.** Sur ordinateur ou téléphone, il passe d'une fiche
    d'élève à la suivante : une note par rubrique de la grille, ses
    observations, l'absence le cas échéant. L'évaluation s'enregistre en base.
@@ -184,7 +181,7 @@ qui est nouvelle.
 | 3 — le colloscope | l'écran dans *Le temps* ; l'import d'un classeur réel, élèves et colleurs reconnus, groupes de colle en base |
 | 4 — les dates | la période « colles » ; les colles datées de chaque classe, vacances sautées ; les exceptions par le staff, élèves prévenus ; le Calendrier |
 | 5 — le lien « interroge » | le colleur voit ses élèves, et eux seuls |
-| 6 — ma semaine et la planche | *Mes colles* dans le LMS, pour le colleur et pour l'élève ; la planche composée par Typst à partir d'un PDF, d'une image, de l'éditeur riche, du Markdown ou du Typst ; l'aperçu Typst à la saisie ; la composition dans un dossier vide |
+| 6 — ma semaine et la planche | *Mes colles* dans le LMS, pour le colleur et pour l'élève ; la planche composée par Typst à partir d'un PDF, d'une image, de l'éditeur riche ou du Markdown ; l'aperçu Typst à la saisie |
 | 7 — l'évaluation | le carrousel, les rubriques de la grille, l'absence, en base |
 | 8 — le rapport | le rapport composé par Typst ; l'envoi depuis l'adresse du colleur |
 | 9 — la fiche et les moyennes | la grille des colles à côté de celle des DS, lue par l'élève, ses professeurs, le staff ; l'écran *Colles* ; le devoir « Colles » parmi les DS |
