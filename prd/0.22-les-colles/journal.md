@@ -367,3 +367,23 @@ base, 192 codes posés sur 194 élèves). Les feuilles nomment `MPs-1`, `MPs-2`,
 `MP*`, `ECS1`, `ECS2`. La forme du fichier vaut toujours ; ses données ne
 peuvent éprouver ni le rapprochement des élèves ni celui des classes.
 L'import du colloscope attendra un colloscope de l'année, ou un extrait.
+
+## 26 sept. 2026 — les groupes de colle de l'année posés
+
+**Relevé — les listes de Sadik (`LISTE_COLLOSCOPE_MP_26-27.pdf`,
+`…_MPSI_26-27.pdf`).** `ORD | NOM | PRÉNOM | Classe | GROUPE DE COLLES`, sans
+code. Rapprochement par le nom parmi les inscrits de 2026-2027 (Sadik :
+aucun homonyme) : 175 lignes sur 176, aucune ambiguïté. Les classes du PDF ne
+portent pas leur nom de la base — `Classe 1/2/3` (MP) = `MP*`, `MP1`, `MP2` ;
+`MPSI 1…4` = `MPSI1…4` — correspondance établie par les élèves eux-mêmes, une
+classe du PDF vers une seule de la base. MP : 10 groupes par classe ; MPSI :
+8. ECS1 et ECS2 n'ont pas de liste.
+
+Écrit par l'import des élèves en mise à jour, sous la session de
+bakal.najia@ (`superStaff`) : vérification d'abord (175 `maj`, seul le
+groupe change, aucune erreur), puis enregistrement — trace `eleves :
+175/175`.
+
+**Contradiction — un élève de la liste n'est pas en base.** Omar
+BEN-SLIMANE, MPSI 2, G2 : aucune personne de ce nom ; MPSI2 compte 21
+inscrits, la liste 22. Non créé : une inscription relève de Sadik.
