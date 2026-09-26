@@ -20,7 +20,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { classes, periodes, periodesClasses } from '@/db/schema';
+import { classes, collesRattrapages, periodes, periodesClasses } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { examinerLeChangement, type Avertissement, type Refus } from '@/lib/sis/devoir';
 import {
@@ -32,7 +32,9 @@ import {
   retirerLeDevoir
 } from '@/lib/sis/devoir-en-base';
 import { tracer } from '@/lib/sis/trace';
-import { descendEnSeances, estUneNatureDePeriode } from '@/lib/sis/natures';
+import { descendEnSeances, estUneNatureDePeriode, NATURE_DU_RATTRAPAGE } from '@/lib/sis/natures';
+import { lireLaFaceColle } from '@/lib/sis/rattrapage';
+import { accorderLaFaceColle, fauteDeLaFace } from '@/lib/sis/rattrapage-en-base';
 import { poserLesSeances, retirerLesSeances } from '@/lib/sis/seances-de-la-periode';
 import { logger } from '@/lib/logger';
 
@@ -138,6 +140,18 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       return NextResponse.json(await nommerLeRefus(base, jugement.refus!), { status: 409 });
     }
 
+    // Le rattrapage de colle : sa face se relit à chaque correction.
+    const lecture = lireLaFaceColle(corps);
+    if (!lecture.ok) return NextResponse.json({ error: lecture.error, champs: lecture.champs }, { status: 400 });
+    const face = type === NATURE_DU_RATTRAPAGE ? lecture.face : null;
+    const faute = face ? await fauteDeLaFace(base, face, voulues ?? classesAvant, avant.annee) : null;
+    if (faute) {
+      return NextResponse.json(
+        { error: faute === 'groupes' ? 'groupe_colle_inconnu' : 'colleur_inconnu', champs: [faute] },
+        { status: 400 }
+      );
+    }
+
     await base.transaction(async (tx) => {
       // **Modifier une période intégrée la ramène à planifiée.** Ses séances
       // s'en vont avec elle : les garder décrirait un état que la période ne
@@ -170,6 +184,15 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       // intention (règle 6). Elle ne laisse pas non plus l'entrée parler d'un
       // atelier : si la nature change, l'entrée s'en va.
       await accorderLaNature(tx, { periodeId: id, nature: type });
+
+      // **Corriger un rattrapage publié le dépublie** : les élèves ont été
+      // prévenus d'un jour, d'une heure, d'une salle. Republier les prévient
+      // de nouveau ; garder la publication laisserait l'ancien avis faire foi.
+      await accorderLaFaceColle(tx, id, type, face);
+      await tx
+        .update(collesRattrapages)
+        .set({ publieLe: null, publiePar: null })
+        .where(eq(collesRattrapages.periodeId, id));
     });
 
     await tracer({

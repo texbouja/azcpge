@@ -18,7 +18,9 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { devoirsDesPeriodes, matiereConnue } from '@/lib/sis/devoir-en-base';
 import { porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { tracer } from '@/lib/sis/trace';
-import { estUneNatureDePeriode } from '@/lib/sis/natures';
+import { estUneNatureDePeriode, NATURE_DU_RATTRAPAGE } from '@/lib/sis/natures';
+import { lireLaFaceColle } from '@/lib/sis/rattrapage';
+import { accorderLaFaceColle, facesDesRattrapages, fauteDeLaFace } from '@/lib/sis/rattrapage-en-base';
 import { logger } from '@/lib/logger';
 
 
@@ -78,6 +80,15 @@ export async function GET(request: NextRequest) {
     const faces = new Map(
       (await devoirsDesPeriodes(base, visibles.map((p) => p.id))).map((d) => [d.periodeId, d])
     );
+    // La face des rattrapages de colle : groupes, colleur, salle, publication.
+    const colles = new Map(
+      (
+        await facesDesRattrapages(
+          base,
+          visibles.filter((p) => p.type === NATURE_DU_RATTRAPAGE).map((p) => p.id)
+        )
+      ).map((c) => [c.periodeId, c])
+    );
 
     return NextResponse.json({
       periodes: visibles.map((p) => ({
@@ -85,7 +96,11 @@ export async function GET(request: NextRequest) {
         // La matière est déjà dans `p` : elle est de l'événement. Ce que
         // `faces` ajoute, c'est **si** il est publié, et ce que l'écran des
         // devoirs en a décidé.
-        publie: faces.has(p.id),
+        publie: p.type === NATURE_DU_RATTRAPAGE ? !!colles.get(p.id)?.publieLe : faces.has(p.id),
+        groupes: colles.get(p.id)?.groupes ?? [],
+        colleurId: colles.get(p.id)?.colleurId ?? null,
+        colleur: colles.get(p.id)?.colleur ?? null,
+        salle: colles.get(p.id)?.salle ?? null,
         bareme: faces.get(p.id)?.bareme ?? null,
         coefficient: faces.get(p.id)?.coefficient ?? null,
         classes: liens.filter((l) => l.periodeId === p.id).map((l) => l.classe),
@@ -112,6 +127,10 @@ interface Corps {
   classeIds?: unknown;
   /** La matière de l'événement, connue dès la programmation. */
   matiereId?: unknown;
+  /** Un rattrapage de colle : ses groupes, son colleur, sa salle. */
+  groupes?: unknown;
+  colleurId?: unknown;
+  salle?: unknown;
 }
 
 const texte = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
@@ -162,6 +181,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'matiere_inconnue', champs: ['matiereId'] }, { status: 400 });
     }
 
+    // **Le rattrapage de colle porte ses groupes et son colleur** (0.22). Ils
+    // se vérifient ici ; ce qui manque ne se refuse qu'à la publication.
+    const lecture = lireLaFaceColle(corps as Record<string, unknown>);
+    if (!lecture.ok) return NextResponse.json({ error: lecture.error, champs: lecture.champs }, { status: 400 });
+    const face = type === NATURE_DU_RATTRAPAGE ? lecture.face : null;
+    const faute = face ? await fauteDeLaFace(base, face, voulues, annee) : null;
+    if (faute) {
+      return NextResponse.json(
+        { error: faute === 'groupes' ? 'groupe_colle_inconnu' : 'colleur_inconnu', champs: [faute] },
+        { status: 400 }
+      );
+    }
+
     const id = crypto.randomUUID();
 
     await base.transaction(async (tx) => {
@@ -174,6 +206,8 @@ export async function POST(request: NextRequest) {
       if (voulues.length > 0) {
         await tx.insert(periodesClasses).values(voulues.map((classeId) => ({ periodeId: id, classeId })));
       }
+
+      await accorderLaFaceColle(tx, id, type, face);
     });
 
     await tracer({

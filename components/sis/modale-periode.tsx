@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
-import { NATURES_DE_PERIODE } from "@/lib/sis/natures";
+import { NATURE_DU_RATTRAPAGE, NATURES_DE_PERIODE } from "@/lib/sis/natures";
 
 /**
  * **La saisie d'une période de l'année.**
@@ -29,6 +29,10 @@ export interface PeriodeExistante {
   classeIds?: string[];
   /** La matière de l'événement, connue dès la programmation. */
   matiereId?: string | null;
+  /** Un rattrapage de colle : ses groupes, son colleur, sa salle (0.22). */
+  groupes?: string[];
+  colleurId?: string | null;
+  salle?: string | null;
 }
 
 export interface ModalePeriodeProps {
@@ -55,6 +59,19 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
    */
   const [matieres, setMatieres] = useState<Array<{ id: string; nom: string }>>([]);
   const [matiereId, setMatiereId] = useState(periode?.matiereId ?? "");
+  /**
+   * **Le rattrapage de colle vise une classe et ses groupes** (0.22) : les
+   * groupes proposés sont ceux que portent les élèves de la classe choisie.
+   */
+  const colle = type === NATURE_DU_RATTRAPAGE;
+  const [groupes, setGroupes] = useState<Set<string>>(new Set(periode?.groupes ?? []));
+  const [colleurId, setColleurId] = useState(periode?.colleurId ?? "");
+  const [salle, setSalle] = useState(periode?.salle ?? "");
+  const [choix, setChoix] = useState<{ groupes: string[]; colleurs: Array<{ id: string; nom: string }> }>({
+    groupes: [],
+    colleurs: [],
+  });
+  const classeDeLaColle = colle ? ([...choisies][0] ?? "") : "";
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [champsFautifs, setChampsFautifs] = useState<string[]>([]);
@@ -74,6 +91,21 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
       setMatieres(m.matieres ?? []);
     })();
   }, []);
+
+  useEffect(() => {
+    if (!colle) return;
+    let vivant = true;
+    (async () => {
+      const r = await apiFetch(`/api/sis/periodes/choix-colle?classeId=${encodeURIComponent(classeDeLaColle)}`, {
+        headers: getActiveAccountSlotHeaders(),
+      });
+      if (!r.ok || !vivant) return;
+      setChoix((await r.json()) as typeof choix);
+    })();
+    return () => {
+      vivant = false;
+    };
+  }, [colle, classeDeLaColle]);
 
   const champ = (nom: string) =>
     cn(
@@ -100,7 +132,8 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
       classeIds: type === "trimestre" ? classes.map((c) => c.id) : [...choisies],
       // Vide pour ce qui n'en porte pas : des vacances, un conseil, un
       // concours blanc qui couvre plusieurs matières.
-      matiereId: type === "devoir" ? matiereId : "",
+      matiereId: type === "devoir" || colle ? matiereId : "",
+      ...(colle ? { groupes: [...groupes], colleurId, salle } : {}),
     };
 
     try {
@@ -174,7 +207,7 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
 
           {/* **Un trimestre vaut pour toutes les classes** : le demander
               serait proposer un choix qui n'en est pas un. */}
-          {type === "devoir" && (
+          {(type === "devoir" || colle) && (
             <label className="block space-y-1">
               <span className="text-xs text-muted-foreground">{t("champ_matiere")}</span>
               <select value={matiereId} onChange={(e) => setMatiereId(e.target.value)} className={champ("matiereId")}>
@@ -188,7 +221,71 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
             </label>
           )}
 
-          {type === "trimestre" ? (
+          {colle ? (
+            <>
+              <label className="block space-y-1">
+                <span className="text-xs text-muted-foreground">{t("champ_classe")}</span>
+                <select
+                  value={classeDeLaColle}
+                  onChange={(e) => {
+                    setChoisies(new Set(e.target.value ? [e.target.value] : []));
+                    setGroupes(new Set());
+                  }}
+                  className={champ("classeIds")}
+                >
+                  <option value="">—</option>
+                  {classes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nom}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <fieldset className="space-y-1">
+                <legend className={cn("text-xs", champsFautifs.includes("groupes") ? "text-red-500" : "text-muted-foreground")}>
+                  {t("champ_groupes_colle")}
+                </legend>
+                <div className="flex flex-wrap gap-x-3 gap-y-1">
+                  {choix.groupes.map((g) => (
+                    <label key={g} className="inline-flex items-center gap-1.5 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={groupes.has(g)}
+                        onChange={() =>
+                          setGroupes((avant) => {
+                            const apres = new Set(avant);
+                            if (apres.has(g)) apres.delete(g);
+                            else apres.add(g);
+                            return apres;
+                          })
+                        }
+                      />
+                      {g}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block space-y-1">
+                  <span className="text-xs text-muted-foreground">{t("champ_colleur")}</span>
+                  <select value={colleurId} onChange={(e) => setColleurId(e.target.value)} className={champ("colleurId")}>
+                    <option value="">—</option>
+                    {choix.colleurs.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nom}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-xs text-muted-foreground">{t("champ_salle")}</span>
+                  <input value={salle} onChange={(e) => setSalle(e.target.value)} className={champ("salle")} />
+                </label>
+              </div>
+            </>
+          ) : type === "trimestre" ? (
             <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
               {t("trimestre_encadre")}
             </p>

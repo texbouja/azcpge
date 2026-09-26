@@ -1,0 +1,130 @@
+/**
+ * **Publier un rattrapage de colle** (chantier 0.22, lot 4) — l'équivalent de
+ * la publication d'un DS.
+ *
+ * L'Agenda accepte un rattrapage incomplet : le staff le programme avant de
+ * savoir tout. **Publier exige ce qu'il faut** — une classe, ses groupes, la
+ * matière, le colleur, un jour — et le fait entrer dans le flux des colles.
+ *
+ * **Publier prévient** les élèves des groupes et le colleur, par le courrier
+ * du staff qui agit (décision 8). L'avis part d'abord ; la publication ne
+ * s'écrit qu'ensuite. Un avis qui échoue ne laisse donc rien de publié que
+ * personne n'aurait appris : le staff recommence.
+ *
+ * `{ publier: false }` retire le rattrapage du flux, sans avis.
+ */
+import { NextRequest, NextResponse } from 'next/server';
+import { eq } from 'drizzle-orm';
+import { baseSis } from '@/db/client';
+import { classes, collesRattrapages, matieres, periodes, personnes } from '@/db/schema';
+import { exigerEcran } from '@/lib/sis/garde';
+import { getStalwartCredentials } from '@/lib/stalwart/credentials';
+import { expedierCourrier } from '@/lib/sis/courrier';
+import { classesDeLaPeriode } from '@/lib/sis/devoir-en-base';
+import { NATURE_DU_RATTRAPAGE } from '@/lib/sis/natures';
+import { avisDeRattrapage, manqueAPublier } from '@/lib/sis/rattrapage';
+import { elevesDesGroupes, facesDesRattrapages } from '@/lib/sis/rattrapage-en-base';
+import { tracer } from '@/lib/sis/trace';
+import { logger } from '@/lib/logger';
+
+export async function PUT(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
+  const verdict = await exigerEcran(request, 'agenda', 'ecrire', 'ecriture');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { garde } = verdict;
+  const { id } = await contexte.params;
+  const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const publier = corps.publier !== false;
+
+  try {
+    const base = baseSis();
+
+    const [periode] = await base.select().from(periodes).where(eq(periodes.id, id)).limit(1);
+    // 404 et non 403 : le refus ne renseigne pas sur l'existence.
+    if (!periode || periode.type !== NATURE_DU_RATTRAPAGE) {
+      return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+    }
+
+    const trace = (detail: string) =>
+      tracer({
+        sujet: garde.adresse,
+        role: garde.session.roles[0] ?? 'inconnu',
+        genre: 'ecriture',
+        objet: 'colle_rattrapage',
+        objetId: id,
+        detail
+      });
+
+    if (!publier) {
+      await base.update(collesRattrapages).set({ publieLe: null, publiePar: null }).where(eq(collesRattrapages.periodeId, id));
+      await trace(`« ${periode.libelle} » dépubliée`);
+      return NextResponse.json({ publie: false });
+    }
+
+    const [face] = await facesDesRattrapages(base, [id]);
+    const classeIds = await classesDeLaPeriode(base, id);
+    const manque = manqueAPublier({
+      classeIds,
+      matiereId: periode.matiereId,
+      debutLe: periode.debutLe,
+      finLe: periode.finLe,
+      groupes: face?.groupes ?? [],
+      colleurId: face?.colleurId ?? null,
+      salle: face?.salle ?? null
+    });
+    if (!face || manque.length) {
+      return NextResponse.json({ error: 'rattrapage_incomplet', champs: face ? manque : ['groupes', 'colleurId'] }, { status: 400 });
+    }
+
+    const creds = await getStalwartCredentials(request);
+    if (!creds) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
+
+    const [[classe], [matiere], [colleur]] = await Promise.all([
+      base.select({ nom: classes.nom }).from(classes).where(eq(classes.id, classeIds[0])).limit(1),
+      base.select({ nom: matieres.nom }).from(matieres).where(eq(matieres.id, periode.matiereId as string)).limit(1),
+      base.select({ email: personnes.email }).from(personnes).where(eq(personnes.id, face.colleurId as string)).limit(1)
+    ]);
+    const eleves = await elevesDesGroupes(base, classeIds[0], periode.annee, face.groupes);
+
+    const avis = avisDeRattrapage({
+      matiere: matiere?.nom ?? '',
+      classe: classe?.nom ?? '',
+      groupes: face.groupes,
+      colleur: face.colleur ?? '',
+      jour: periode.debutLe,
+      heureDebut: periode.heureDebut,
+      heureFin: periode.heureFin,
+      salle: face.salle
+    });
+
+    // Le colleur en destinataire, les élèves en copie cachée : aucun ne lit
+    // l'adresse des autres.
+    try {
+      await expedierCourrier(creds, {
+        destinataire: colleur?.email ?? garde.adresse,
+        copiesCachees: eleves,
+        sujet: avis.sujet,
+        corps: avis.corps
+      });
+    } catch (error) {
+      logger.warn('SIS : l’avis de rattrapage n’est pas parti', {
+        error: error instanceof Error ? error.message : 'inconnu'
+      });
+      return NextResponse.json({ error: 'avis_non_parti' }, { status: 502 });
+    }
+
+    await base
+      .update(collesRattrapages)
+      .set({ publieLe: new Date(), publiePar: garde.adresse })
+      .where(eq(collesRattrapages.periodeId, id));
+
+    await trace(`« ${periode.libelle} » publiée · ${face.groupes.join(', ')} · ${eleves.length} élève(s) prévenu(s)`);
+
+    return NextResponse.json({ publie: true, prevenus: eleves.length });
+  } catch (error) {
+    logger.error('SIS : le rattrapage n’a pas pu se publier', {
+      error: error instanceof Error ? error.message : 'inconnu'
+    });
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}

@@ -28,7 +28,8 @@ export const NATURES_DE_PERIODE = [
   'atelier',
   'devoir',
   'concours',
-  'colloscope'
+  'colloscope',
+  'colle'
 ] as const;
 
 /**
@@ -39,20 +40,27 @@ export const NATURES_DE_PERIODE = [
  */
 export const NATURES_QUI_N_ENCADRENT_QUE = ['trimestre', 'colloscope'] as const;
 
-const ENCADRENT: ReadonlySet<string> = new Set(NATURES_QUI_N_ENCADRENT_QUE);
+/**
+ * **Le rattrapage d'une colle** (chantier 0.22) : un événement de l'Agenda,
+ * attaché à une classe et à des groupes de colle, qui se publie comme un DS.
+ * La colle n'est pas une séance (AGENTS.md) : elle ne descend pas non plus.
+ */
+export const NATURE_DU_RATTRAPAGE = 'colle';
+
+const SANS_SEANCE: ReadonlySet<string> = new Set([...NATURES_QUI_N_ENCADRENT_QUE, NATURE_DU_RATTRAPAGE]);
 
 /** Une période de cette nature pose-t-elle des séances quand on l'intègre ? */
 export function descendEnSeances(nature: string): boolean {
-  return !ENCADRENT.has(nature);
+  return !SANS_SEANCE.has(nature);
 }
 
-type NatureQuiEncadre = (typeof NATURES_QUI_N_ENCADRENT_QUE)[number];
+type NatureSansSeance = (typeof NATURES_QUI_N_ENCADRENT_QUE)[number] | typeof NATURE_DU_RATTRAPAGE;
 
 /** Tout ce qu'une séance peut être : ce qui se répète, et ce qui descend. */
 export const NATURES_DE_SEANCE = [
   ...NATURES_DE_REGLE,
   ...NATURES_DE_PERIODE.filter(
-    (n): n is Exclude<(typeof NATURES_DE_PERIODE)[number], NatureQuiEncadre> => !ENCADRENT.has(n)
+    (n): n is Exclude<(typeof NATURES_DE_PERIODE)[number], NatureSansSeance> => !SANS_SEANCE.has(n)
   )
 ] as const;
 

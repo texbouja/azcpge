@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarPlus, FileText, Loader2, Pencil, Plus, Trash2, Undo2, Upload } from "lucide-react";
+import { CalendarPlus, FileText, Loader2, Pencil, Plus, Send, Trash2, Undo2, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { ModalePeriode, type PeriodeExistante } from "@/components/sis/modale-periode";
-import { descendEnSeances } from "@/lib/sis/natures";
+import { descendEnSeances, NATURE_DU_RATTRAPAGE } from "@/lib/sis/natures";
 
 /**
  * **L'agenda — les périodes de l'année.**
@@ -37,8 +37,13 @@ interface Periode {
   classeIds: string[];
   /** La matière de l'événement, quand il en vise une. */
   matiereId: string | null;
-  /** Vrai s'il a son entrée dans l'écran Devoirs. */
+  /** Vrai s'il a son entrée dans l'écran Devoirs — ou, pour une colle, s'il est dans le flux des colles. */
   publie: boolean;
+  /** Un rattrapage de colle (0.22) : ses groupes, son colleur, sa salle. */
+  groupes: string[];
+  colleurId: string | null;
+  colleur: string | null;
+  salle: string | null;
 }
 
 export function Agenda() {
@@ -111,12 +116,12 @@ export function Agenda() {
    * regarde, et c'est là qu'il corrigera. Le renvoyer dans un bandeau commun
    * lui ferait chercher de quel événement il parle.
    */
-  const publier = async (id: string, veut: boolean) => {
+  const publier = async (id: string, veut: boolean, face: "devoir" | "colle" = "devoir") => {
     setEnCours(id);
     setRefusDePublier(null);
 
     try {
-      const r = await apiFetch(`/api/sis/periodes/${id}/devoir`, {
+      const r = await apiFetch(`/api/sis/periodes/${id}/${face}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
         body: JSON.stringify({ publier: veut }),
@@ -205,7 +210,13 @@ export function Agenda() {
                   {p.type === "trimestre"
                     ? t("toutes_les_classes")
                     : p.classes.filter(Boolean).join(", ")}
+                  {p.type === NATURE_DU_RATTRAPAGE && p.groupes.length > 0 && <> · {p.groupes.join(", ")}</>}
                 </div>
+                {p.type === NATURE_DU_RATTRAPAGE && (p.colleur || p.salle) && (
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    {[p.colleur, p.salle].filter(Boolean).join(" · ")}
+                  </div>
+                )}
 
                 {peutEcrire && (
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -233,6 +244,25 @@ export function Agenda() {
                       )}
                       {p.etat === "integree" ? t("periode_retirer_des_edt") : t("periode_integrer")}
                     </button>
+                    )}
+
+                    {/* Le rattrapage de colle se publie comme un DS : publié, il
+                        entre dans le flux des colles et prévient les élèves. */}
+                    {p.type === NATURE_DU_RATTRAPAGE && (
+                      <button
+                        onClick={() => publier(p.id, !p.publie, "colle")}
+                        disabled={enCours === p.id}
+                        title={p.publie ? t("colle_depublier_aide") : t("colle_publier_aide")}
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs disabled:opacity-60",
+                          p.publie
+                            ? "border-border hover:bg-muted"
+                            : "border-primary text-primary hover:bg-primary/10"
+                        )}
+                      >
+                        {enCours === p.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                        {p.publie ? t("devoir_depublier") : t("devoir_publier")}
+                      </button>
                     )}
 
                     {/* Le bouton n'existe que sur ce qu'il peut publier. */}

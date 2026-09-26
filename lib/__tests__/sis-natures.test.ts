@@ -78,15 +78,24 @@ describe('une séance accueille ce qui descend d’une période', () => {
     expect(descendEnSeances('devoir')).toBe(true);
   });
 
+  it('la colle est un événement de l’agenda, jamais une séance (0.22)', () => {
+    // Le rattrapage se pose dans l'Agenda (Sadik, 26 sept.) ; la colle reste
+    // hors des séances, comme AGENTS.md le veut.
+    expect(estUneNatureDePeriode('colle')).toBe(true);
+    expect(estUneNature('colle')).toBe(false);
+    expect(estUneNatureDeRegle('colle')).toBe(false);
+    expect(descendEnSeances('colle')).toBe(false);
+  });
+
   it('une règle ne peut pas être des vacances', () => {
     expect(estUneNatureDeRegle('vacance')).toBe(false);
     expect(estUneNatureDeRegle('td')).toBe(true);
   });
 
   it('une nature inventée se refuse partout', () => {
-    expect(estUneNature('colle')).toBe(false);
-    expect(estUneNatureDeRegle('colle')).toBe(false);
-    expect(estUneNatureDePeriode('colle')).toBe(false);
+    expect(estUneNature('kholle')).toBe(false);
+    expect(estUneNatureDeRegle('kholle')).toBe(false);
+    expect(estUneNatureDePeriode('kholle')).toBe(false);
   });
 });
 
