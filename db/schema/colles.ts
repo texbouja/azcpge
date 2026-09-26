@@ -7,7 +7,7 @@
  */
 import { index, integer, numeric, pgTable, primaryKey, text, unique } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
-import { matieres, personnes } from './personnes';
+import { classes, matieres, personnes } from './personnes';
 import { periodes } from './temps';
 
 /**
@@ -63,3 +63,81 @@ export const periodesGroupesColle = pgTable(
   },
   (table) => [primaryKey({ columns: [table.periodeId, table.groupe] })]
 );
+
+/**
+ * **Le colloscope d'une classe, pour une année** (chantier 0.22, lot 3) — une
+ * table sans dates. Les semaines se calculent de la fenêtre de l'Agenda.
+ */
+export const colloscopes = pgTable(
+  'colloscopes',
+  {
+    id: text('id').primaryKey(),
+    classeId: text('classe_id')
+      .notNull()
+      .references(() => classes.id),
+    annee: text('annee').notNull(),
+    /** Le nombre de colonnes du cycle. */
+    colonnes: integer('colonnes').notNull(),
+    importeLe: instant('importe_le').notNull(),
+    importePar: text('importe_par').notNull()
+  },
+  (table) => [unique('colloscopes_unique').on(table.classeId, table.annee)]
+);
+
+/** Une ligne du colloscope : elle porte la rotation, et ses créneaux la partagent. */
+export const collesLignes = pgTable(
+  'colles_lignes',
+  {
+    id: text('id').primaryKey(),
+    colloscopeId: text('colloscope_id')
+      .notNull()
+      .references(() => colloscopes.id, { onDelete: 'cascade' }),
+    rang: integer('rang').notNull()
+  },
+  (table) => [unique('colles_lignes_unique').on(table.colloscopeId, table.rang)]
+);
+
+/** Quel groupe passe, colonne par colonne — par son nom dans la classe. */
+export const collesRotation = pgTable(
+  'colles_rotation',
+  {
+    ligneId: text('ligne_id')
+      .notNull()
+      .references(() => collesLignes.id, { onDelete: 'cascade' }),
+    colonne: integer('colonne').notNull(),
+    groupe: text('groupe').notNull()
+  },
+  (table) => [primaryKey({ columns: [table.ligneId, table.colonne] })]
+);
+
+/** Un créneau d'une ligne. Nul = `A DEF`, pas encore fixé. */
+export const collesCreneaux = pgTable(
+  'colles_creneaux',
+  {
+    id: text('id').primaryKey(),
+    ligneId: text('ligne_id')
+      .notNull()
+      .references(() => collesLignes.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+    matiereId: text('matiere_id')
+      .notNull()
+      .references(() => matieres.id),
+    colleurId: text('colleur_id').references(() => personnes.id),
+    /** 1 = lundi … 7 = dimanche. */
+    jour: integer('jour'),
+    /** Heure murale de début, `HH:MM` ; une colle dure une heure. */
+    debut: text('debut'),
+    salle: text('salle')
+  },
+  (table) => [unique('colles_creneaux_unique').on(table.ligneId, table.position), index('colles_creneaux_colleur').on(table.colleurId)]
+);
+
+/** Un colleur écrit en toutes lettres, confirmé une fois : le nom sans civilité, la personne. */
+export const collesColleursNoms = pgTable('colles_colleurs_noms', {
+  nomEcrit: text('nom_ecrit').primaryKey(),
+  personneId: text('personne_id')
+    .notNull()
+    .references(() => personnes.id),
+  retenuLe: instant('retenu_le').notNull(),
+  retenuPar: text('retenu_par').notNull()
+});
