@@ -54,6 +54,17 @@ describe('les permaliens du SIS se résolvent', () => {
     expect(scolarite?.ecrans.map((e) => e.id)).toContain('classes');
   });
 
+  it('Paramètres porte les barèmes et la grille des colles', () => {
+    // Chantier 0.22, lot 2 : ce qui se décide une fois pour l'année quitte
+    // Scolarité. Le permalien des barèmes ne change pas.
+    const parametres = THEMES.find((th) => th.id === 'parametres');
+    const scolarite = THEMES.find((th) => th.id === 'scolarite');
+
+    expect(parametres?.ecrans.map((e) => e.id)).toEqual(['baremes', 'grille_colles']);
+    expect(scolarite?.ecrans.map((e) => e.id)).not.toContain('baremes');
+    expect(ECRANS.find((e) => e.id === 'baremes')?.href).toBe('/sis/baremes');
+  });
+
   it('l’écran des classes ne prend pas le droit de l’annuaire', () => {
     // **La leçon du 23 sept. 2026.** `classes` avait d'abord emprunté
     // `inscriptions`, pour n'ajouter aucune ligne au RBAC. Donner ce droit au

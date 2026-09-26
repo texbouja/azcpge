@@ -11,3 +11,4 @@ export * from './scolarite';
 export * from './traces';
 export * from './temps';
 export * from './lms';
+export * from './colles';

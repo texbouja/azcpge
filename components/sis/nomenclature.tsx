@@ -5,6 +5,7 @@ import {
   FileText,
   Gavel,
   GraduationCap,
+  ListChecks,
   MessageSquareText,
   Scale,
   ShieldUser,
@@ -231,6 +232,18 @@ const BAREMES: EcranSis = {
 };
 
 /**
+ * **La grille des colles** (chantier 0.22, lot 2) — par matière, les
+ * rubriques et leur maximum. La direction la pose pour l'année ; le colleur
+ * note avec.
+ */
+const GRILLE_COLLES: EcranSis = {
+  id: "grille_colles",
+  href: "/sis/grille_colles",
+  icone: ListChecks,
+  vide: "grille_colles_aucune",
+};
+
+/**
  * **Le conseil de classe** (règles 15 à 18).
  *
  * Il naît dans l'agenda, et sa sélection de classes décide du périmètre du
@@ -275,6 +288,7 @@ export const ECRANS: EcranSis[] = [
   MOYENNES,
   APPRECIATIONS,
   BAREMES,
+  GRILLE_COLLES,
   CONSEILS,
   FICHE
 ];
@@ -298,7 +312,13 @@ export const THEMES: ThemeSis[] = [
    * valait, ce que la moyenne dit. Une section qui porte l'absence, la saisie
    * et les moyennes ne parle plus des devoirs (lot 4.2).
    */
-  { id: "scolarite", ecrans: [CLASSES, ABSENCES, SAISIE, MOYENNES, APPRECIATIONS, BAREMES, CONSEILS] },
+  { id: "scolarite", ecrans: [CLASSES, ABSENCES, SAISIE, MOYENNES, APPRECIATIONS, CONSEILS] },
+  /**
+   * **Ce qui se décide une fois pour l'année** (chantier 0.22) : le catalogue
+   * des barèmes, la grille des colles. Tout ce que la direction tient reste
+   * dans le SIS — elle n'écrit pas dans le LMS.
+   */
+  { id: "parametres", ecrans: [BAREMES, GRILLE_COLLES] },
   { id: "moi", ecrans: [FICHE] },
 ];
 
