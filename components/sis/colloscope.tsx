@@ -1,0 +1,407 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Loader2, Upload } from "lucide-react";
+import { apiFetch } from "@/lib/browser-navigation";
+import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
+import { feuillesActives, lireFeuilles } from "@/lib/import/classeur";
+import { cellule } from "@/lib/import/lecture";
+import { cn } from "@/lib/utils";
+
+/**
+ * **Le colloscope** (chantier 0.22, lot 3) — une table sans dates par classe.
+ *
+ * Chaque ligne porte une suite de groupes, une colonne par semaine du cycle,
+ * et les créneaux qui la partagent. L'import suit le chemin commun (0.13) :
+ * le classeur, les feuilles actives, la vérification, la correction en place,
+ * puis l'enregistrement.
+ */
+interface Creneau {
+  position: number;
+  matiere: string;
+  colleur: string | null;
+  jour: number | null;
+  debut: string | null;
+  salle: string | null;
+}
+
+interface ColloscopeLu {
+  classeId: string;
+  classe: string;
+  colonnes: number;
+  lignes: Array<{ rang: number; rotation: string[]; creneaux: Creneau[] }>;
+}
+
+interface Etat {
+  annee: string;
+  colloscopes: ColloscopeLu[];
+  peutEcrire: boolean;
+}
+
+interface Faute {
+  source: string;
+  champ: string;
+  motif: string;
+  valeur: string;
+}
+
+interface Verification {
+  feuilles: Array<{
+    feuille: string;
+    classe: { id: string; nom: string } | null;
+    lignes: number;
+    creneaux: number;
+    fautes: Faute[];
+    pret: boolean;
+    ecrite: boolean;
+  }>;
+  colleurs: Array<{ ecrit: string; personne: { id: string; nom: string } | null; comment: string | null }>;
+  personnes: Array<{ id: string; nom: string }>;
+  classes: Array<{ id: string; nom: string }>;
+}
+
+export function Colloscope() {
+  const t = useTranslations("sis");
+  const [etat, setEtat] = useState<Etat | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [classeId, setClasseId] = useState<string | null>(null);
+  const [import_, setImport] = useState<{
+    feuilles: Array<{ nom: string; lignes: string[][] }>;
+    verification: Verification;
+    choix: { classes: Record<string, string>; colleurs: Record<string, string> };
+  } | null>(null);
+  const [enCours, setEnCours] = useState(false);
+  const fichier = useRef<HTMLInputElement>(null);
+
+  const charger = useCallback(async () => {
+    try {
+      const r = await apiFetch("/api/sis/colloscope", { headers: getActiveAccountSlotHeaders() });
+      if (!r.ok) {
+        const c = (await r.json().catch(() => ({}))) as { error?: string };
+        setErreur(r.status === 404 ? "sans_acces" : (c.error ?? "indisponible"));
+        return;
+      }
+      const e = (await r.json()) as Etat;
+      setEtat(e);
+      setClasseId((avant) => avant ?? e.colloscopes[0]?.classeId ?? null);
+    } catch {
+      setErreur("indisponible");
+    }
+  }, []);
+
+  useEffect(() => {
+    charger();
+  }, [charger]);
+
+  const verifier = useCallback(
+    async (
+      feuilles: Array<{ nom: string; lignes: string[][] }>,
+      choix: { classes: Record<string, string>; colleurs: Record<string, string> },
+      enregistrer: boolean
+    ) => {
+      setEnCours(true);
+      setErreur(null);
+      try {
+        const r = await apiFetch("/api/sis/colloscope/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+          body: JSON.stringify({ feuilles, choix, enregistrer }),
+        });
+        const c = (await r.json().catch(() => ({}))) as Verification & { error?: string };
+        if (!r.ok) {
+          setErreur(c.error ?? "indisponible");
+          return;
+        }
+        if (enregistrer && c.feuilles.some((f) => f.ecrite)) {
+          setImport(null);
+          await charger();
+          return;
+        }
+        setImport({ feuilles, verification: c, choix });
+      } catch {
+        setErreur("indisponible");
+      } finally {
+        setEnCours(false);
+      }
+    },
+    [charger]
+  );
+
+  const ouvrir = async (f: File) => {
+    setEnCours(true);
+    try {
+      const noms = feuillesActives(new Uint8Array(await f.arrayBuffer()));
+      const lues = await lireFeuilles(f, noms);
+      await verifier(
+        lues.map((l) => ({ nom: l.nom, lignes: l.lignes.map((ligne) => ligne.map((c) => cellule(c))) })),
+        { classes: {}, colleurs: {} },
+        false
+      );
+    } catch {
+      setErreur("fichier_illisible");
+      setEnCours(false);
+    }
+  };
+
+  if (erreur && !etat) {
+    return (
+      <p role="alert" className="mx-4 mt-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
+        {t(`erreur_${erreur}`)}
+      </p>
+    );
+  }
+
+  if (!etat) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  const montre = etat.colloscopes.find((c) => c.classeId === classeId) ?? etat.colloscopes[0];
+
+  return (
+    <div className="flex flex-col h-full min-h-0">
+      <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
+        <span className="text-base font-semibold">{t("ecran_colloscope")}</span>
+        <span className="text-xs tabular-nums text-muted-foreground">{etat.annee}</span>
+
+        {etat.peutEcrire && (
+          <>
+            <input
+              ref={fichier}
+              type="file"
+              accept=".xlsx"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) ouvrir(f);
+                e.target.value = "";
+              }}
+            />
+            <button
+              onClick={() => fichier.current?.click()}
+              disabled={enCours}
+              className="ms-auto inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-40"
+            >
+              {enCours ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+              {t("colloscope_importer")}
+            </button>
+          </>
+        )}
+      </div>
+
+      {erreur && (
+        <p role="alert" className="mx-4 mt-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs">
+          {t(`erreur_${erreur}`)}
+        </p>
+      )}
+
+      <div className="flex-1 min-h-0 overflow-auto px-4 py-4 space-y-4">
+        {import_ ? (
+          <Import
+            verification={import_.verification}
+            choix={import_.choix}
+            enCours={enCours}
+            onChoix={(choix) => verifier(import_.feuilles, choix, false)}
+            onEnregistre={() => verifier(import_.feuilles, import_.choix, true)}
+            onAnnule={() => setImport(null)}
+          />
+        ) : etat.colloscopes.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("colloscope_vide")}</p>
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-1.5">
+              {etat.colloscopes.map((c) => (
+                <button
+                  key={c.classeId}
+                  onClick={() => setClasseId(c.classeId)}
+                  className={cn(
+                    "rounded-md border px-2.5 py-1 text-xs",
+                    c.classeId === montre?.classeId ? "border-primary text-primary" : "border-border hover:bg-muted"
+                  )}
+                >
+                  {c.classe}
+                </button>
+              ))}
+            </div>
+            {montre && <Table colloscope={montre} />}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const JOURS = ["jour_lundi", "jour_mardi", "jour_mercredi", "jour_jeudi", "jour_vendredi", "jour_samedi", "jour_dimanche"];
+
+/** La table d'une classe : les semaines du cycle, puis les créneaux de chaque ligne. */
+function Table({ colloscope }: { colloscope: ColloscopeLu }) {
+  const t = useTranslations("sis");
+  const nd = t("colloscope_a_def");
+
+  return (
+    <div className="overflow-x-auto rounded-md border border-border">
+      <table className="w-full text-xs">
+        <thead className="bg-muted/40 text-muted-foreground">
+          <tr>
+            {Array.from({ length: colloscope.colonnes }, (_, i) => (
+              <th key={i} className="px-1.5 py-1.5 font-medium tabular-nums" title={t("colloscope_semaine_aide")}>
+                {t("colloscope_semaine", { n: i + 1 })}
+              </th>
+            ))}
+            <th className="px-2 py-1.5 text-start font-medium">{t("colloscope_creneaux")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {colloscope.lignes.map((l) => (
+            <tr key={l.rang} className="border-t border-border align-top">
+              {l.rotation.map((g, i) => (
+                <td key={i} className="px-1.5 py-1.5 text-center tabular-nums">
+                  {g}
+                </td>
+              ))}
+              <td className="px-2 py-1.5">
+                <ul className="space-y-0.5">
+                  {l.creneaux.map((c) => (
+                    <li key={c.position} className="whitespace-nowrap">
+                      <span className="font-medium">{c.matiere}</span>
+                      <span className="text-muted-foreground">
+                        {" · "}
+                        {c.colleur ?? nd}
+                        {" · "}
+                        {c.jour ? t(JOURS[c.jour - 1]) : nd} {c.debut ?? ""}
+                        {" · "}
+                        {c.salle ?? nd}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/**
+ * **La vérification d'un classeur** : une carte par feuille, la liste des
+ * colleurs rapprochés. Un choix renvoie au serveur, qui revérifie ;
+ * *Enregistrer* écrit les feuilles prêtes et retient les colleurs.
+ */
+function Import({
+  verification,
+  choix,
+  enCours,
+  onChoix,
+  onEnregistre,
+  onAnnule,
+}: {
+  verification: Verification;
+  choix: { classes: Record<string, string>; colleurs: Record<string, string> };
+  enCours: boolean;
+  onChoix: (choix: { classes: Record<string, string>; colleurs: Record<string, string> }) => void;
+  onEnregistre: () => void;
+  onAnnule: () => void;
+}) {
+  const t = useTranslations("sis");
+  const pretes = verification.feuilles.filter((f) => f.pret).length;
+  const champ = "min-w-0 rounded-md border border-border bg-background px-2 py-1 text-xs";
+
+  return (
+    <div className="space-y-4">
+      <ul className="grid gap-2 md:grid-cols-2">
+        {verification.feuilles.map((f) => (
+          <li key={f.feuille} className={cn("rounded-md border px-3 py-2 text-sm", f.pret ? "border-border" : "border-destructive/50")}>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-medium">{f.feuille}</span>
+              <span className="text-muted-foreground">→</span>
+              {f.classe && !f.fautes.some((x) => x.champ === "classe") ? (
+                <span className="font-medium">{f.classe.nom}</span>
+              ) : (
+                <select
+                  value={choix.classes[f.feuille] ?? ""}
+                  onChange={(e) => onChoix({ ...choix, classes: { ...choix.classes, [f.feuille]: e.target.value } })}
+                  className={champ}
+                >
+                  <option value="">{t("champ_classe")}</option>
+                  {verification.classes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nom}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <span className="ms-auto text-xs tabular-nums text-muted-foreground" title={t("colloscope_compte_aide")}>
+                {f.lignes} · {f.creneaux}
+              </span>
+            </div>
+            {f.fautes.length > 0 && (
+              <ul className="mt-1 space-y-0.5 text-xs text-destructive">
+                {f.fautes.slice(0, 6).map((x, i) => (
+                  <li key={i}>
+                    {x.source} — {t(`import_motif_${x.motif}`)} {x.valeur && <span className="font-medium">{x.valeur}</span>}
+                  </li>
+                ))}
+                {f.fautes.length > 6 && <li>+{f.fautes.length - 6}</li>}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      {verification.colleurs.length > 0 && (
+        <div className="rounded-md border border-border">
+          <div className="border-b border-border px-3 py-2 text-sm font-medium">{t("colloscope_colleurs")}</div>
+          <ul className="divide-y divide-border">
+            {verification.colleurs.map((c) => (
+              <li key={c.ecrit} className="flex flex-wrap items-center gap-2 px-3 py-1.5 text-sm">
+                <span className="w-40 min-w-0 truncate">{c.ecrit}</span>
+                <select
+                  value={choix.colleurs[c.ecrit] ?? c.personne?.id ?? ""}
+                  onChange={(e) => onChoix({ ...choix, colleurs: { ...choix.colleurs, [c.ecrit]: e.target.value } })}
+                  className={cn(champ, "flex-1", !c.personne && "border-destructive")}
+                >
+                  <option value="">—</option>
+                  {verification.personnes.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nom}
+                    </option>
+                  ))}
+                </select>
+                {/* Une donnée : comment le rapprochement s'est fait. */}
+                {c.comment && (
+                  <span
+                    className={cn("text-xs", c.comment === "proche" ? "text-destructive" : "text-muted-foreground")}
+                    title={t(`colloscope_comment_${c.comment}_aide`)}
+                  >
+                    {t(`colloscope_comment_${c.comment}`)}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="flex items-center justify-end gap-2">
+        <button onClick={onAnnule} className="rounded-md px-3 py-1.5 text-sm hover:bg-muted">
+          {t("annuler")}
+        </button>
+        <button
+          onClick={onEnregistre}
+          disabled={enCours || pretes === 0}
+          title={t("colloscope_enregistrer_aide")}
+          className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground disabled:opacity-40"
+        >
+          {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
+          {t("enregistrer")} {pretes}/{verification.feuilles.length}
+        </button>
+      </div>
+    </div>
+  );
+}

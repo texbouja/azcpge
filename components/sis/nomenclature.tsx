@@ -5,6 +5,7 @@ import {
   FileText,
   Gavel,
   GraduationCap,
+  Grid3x3,
   MessageSquareText,
   ShieldUser,
   Sigma,
@@ -153,6 +154,18 @@ const AGENDA: EcranSis = {
  * devient : justifiée, ou comptée comme ne l'étant pas passé le délai du
  * règlement. Le geste s'ouvre en fenêtre depuis cet écran.
  */
+/**
+ * **Le colloscope** (chantier 0.22, lot 3) — une table sans dates par classe :
+ * quel groupe passe chez quel colleur, semaine du cycle après semaine. Les
+ * dates se calculent de la fenêtre posée dans l'Agenda.
+ */
+const COLLOSCOPE: EcranSis = {
+  id: "colloscope",
+  href: "/sis/colloscope",
+  icone: Grid3x3,
+  vide: "colloscope_vide",
+};
+
 const ABSENCES: EcranSis = {
   id: "absences",
   href: "/sis/absences",
@@ -254,6 +267,7 @@ export const ECRANS: EcranSis[] = [
   CLASSES,
   EDT,
   AGENDA,
+  COLLOSCOPE,
   ABSENCES,
   SAISIE,
   MOYENNES,
@@ -274,7 +288,7 @@ export const THEMES: ThemeSis[] = [
    * c'est ce qui justifie qu'elle passe devant le temps et la scolarité.
    */
   { id: "annuaire", ecrans: [CANDIDATS, ELEVES, ENSEIGNANTS, ADMINISTRATION] },
-  { id: "temps", ecrans: [EDT, AGENDA] },
+  { id: "temps", ecrans: [EDT, AGENDA, COLLOSCOPE] },
   /**
    * **La scolarité, et non les devoirs.** Le temps *programme* — un emploi du
    * temps, un agenda. Ce qui suit *constate* : qui était là, ce que la copie

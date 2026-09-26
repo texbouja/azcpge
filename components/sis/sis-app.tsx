@@ -18,6 +18,7 @@ import { Grille } from "@/components/sis/grille";
 import { Classes } from "@/components/sis/classes";
 import { EmploiDuTemps } from "@/components/sis/emploi-du-temps";
 import { Agenda } from "@/components/sis/agenda";
+import { Colloscope } from "@/components/sis/colloscope";
 import { Absences } from "@/components/sis/absences";
 import { Devoirs } from "@/components/sis/devoirs";
 import { Moyennes } from "@/components/sis/moyennes";
@@ -321,6 +322,8 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               />
             ) : actif.id === "agenda" ? (
               <Agenda />
+            ) : actif.id === "colloscope" ? (
+              <Colloscope />
             ) : actif.id === "absences" ? (
               // L'appel n'est plus un écran : il s'ouvre en fenêtre depuis
               // celui-ci, sur la séance que le professeur choisit.
