@@ -470,3 +470,25 @@ deux PDF, renommés `.pdf` : l'import du lot 3 attend les `.xlsx`.
 correction laisserait l'ancien avis faire foi. Le staff republie, et
 l'avis repart. L'avis part avant l'écriture de la publication : s'il échoue,
 rien n'est publié.
+
+## 26 sept. 2026 — le colloscope importé
+
+**Question → réponse (Sadik).** Pas de classeur Excel du colloscope : les
+reconstituer depuis les PDF, puis suivre le chemin d'exploitation.
+
+**Relevé — les classeurs reconstitués** (`~/colloscopes/colloscope_mp.xlsx`,
+`colloscope_mpsi.xlsx`, hors dépôt : ils portent des noms). Une feuille par
+classe, trois lignes de titre, la ligne d'en-tête `Sem k` puis les paquets
+`Matière | Nom Colleur | Jour | [Classe |] Horaire | Salle`. Contrôlés sous
+pandas : chaque colonne de semaine porte chaque groupe une fois, chaque ligne
+est un décalage régulier. **Ce ne sont pas les originaux** : les en-têtes de
+semaine sont des `Sem k` (le PDF porte des dates illisibles), et la feuille
+MP* s'appelle `MP étoile` — Excel refuse `*` dans un nom de feuille ; la
+classe se lit alors dans la colonne `Classe`.
+
+**Relevé — l'import, par l'écran, sous bakal.najia@ (accord de Sadik).**
+Vérification : 7 feuilles prêtes sur 7, 20 colleurs exacts, 2 à vérifier
+(`HMAIRO`, `TIGHOUART`, confirmés par Sadik), enregistrés ; au second
+classeur, 8 colleurs **retenus** du premier. En base : 7 colloscopes, 135
+créneaux, 3 sans colleur (`A DEF` en MP), 22 correspondances retenues, deux
+traces à son nom.

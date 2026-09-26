@@ -182,7 +182,11 @@ refuse (404) ; l'onglet *Barèmes* ne se montre qu'à qui a `baremes` ou
    `admin@` ne peut accorder ni `staff` ni `superStaff` ; demander à Sadik
    de regarder, et le dire).
 
-## Lot 3 — le colloscope
+## Lot 3 — le colloscope *(clos)*
+
+Livré (`356cdbf8`, `cc83d964`, `56011a73`, `1a1bdac8`). Colloscopes 2026-2027
+importés pour les sept classes MP et MPSI, depuis les classeurs reconstitués
+(journal, 26 sept.).
 
 **Se montre** : dans *Le temps*, un écran *Colloscope* ; l'import du classeur
 de l'année ; par classe, la table (lignes × semaines du cycle, créneaux de
