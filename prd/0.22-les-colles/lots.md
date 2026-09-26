@@ -1,0 +1,392 @@
+# 0.22 — Les colles : exécution des lots
+
+Ce fichier est écrit **pour le modèle qui exécute** un lot sans avoir suivi
+la conversation. `plan.md` dit *quoi* et *pourquoi*, pour Sadik ; ce
+fichier dit *où* et *comment*, dans ce dépôt. En cas de désaccord, **le plan
+fait foi** : on s'arrête, on consigne une Contradiction au journal, on pose
+la question à Sadik.
+
+Relevés du 26 sept. 2026, contre le dépôt à `65ea32cd`. Un chemin cité ici a
+pu bouger : on le vérifie avant de s'y fier.
+
+---
+
+## A. Avant tout lot — lire, dans cet ordre
+
+| fichier | ce qu'on y prend |
+| --- | --- |
+| `AGENTS.md` | **toutes** les règles de travail : commits, journal, bascule, `deploy`, tmux, responsive, écran sans commentaire, heures murales, migrations, versions de Stalwart |
+| `FOUNDATIONS.md` | les arbitrages ; surtout la décision 8 (l'administration administre, elle ne lit pas ; on agit au nom de qui agit) et la 9 (un départ ferme la connexion, pas les données) |
+| `prd/README.md` | ce que contiennent `draft.md`, `plan.md`, `journal.md`, et leurs deux registres d'écriture |
+| `prd/0.22-les-colles/plan.md` | le métier du chantier |
+| `prd/0.22-les-colles/journal.md` | **tout**, en entier : les réponses de Sadik, les mesures, les chemins écartés |
+| `typst/LISEZMOI.md` | lots 6 et 8 : la chaîne Typst, ses trois étages, l'ajout d'un paquet |
+| le coffre | où vivent les secrets ; **ne jamais afficher une valeur** |
+
+## B. Règles du dépôt, rappelées
+
+Elles sont écrites ailleurs ; ce rappel ne les remplace pas.
+
+1. **La documentation avant le code.** Pour Stalwart, Typst ou une
+   bibliothèque, on lit d'abord la documentation *de la version posée*
+   (`AGENTS.md`, § Versions), puis on interroge le serveur posé
+   (`stalwart-cli describe <Objet>`), et le code ne fait que confirmer. Pas
+   d'essai-erreur contre la production.
+2. **Un commit par étape**, en français, Conventional Commits, le corps dit
+   pourquoi. Le bloc de fin est le **dernier paragraphe**, sans ligne vide
+   dedans :
+   ```
+   Chantier: 0.22
+   Lot: <n> — <nom du lot>
+   Reste: <ce qui manque, ou `rien` quand le lot est clos>
+   Co-Authored-By: <le modèle qui exécute>
+   ```
+   Vérifier : `git log -1 --format=%B | git interpret-trailers --parse`.
+   Le hook `pre-commit` lance le lint sur tout le dépôt : un commit peut
+   échouer en silence si la sortie est masquée — relire `git log -1`.
+3. **Le journal** (`journal.md`, ajout seul, daté) ne porte que : une
+   Question à Sadik et sa réponse, une Contradiction plan/réalité, un chemin
+   écarté. En résumé technique, quelques lignes. Jamais l'avancement.
+4. **Mettre en ligne = `scripts/bascule.sh`**, sous `deploy`, en tmux
+   détaché :
+   ```sh
+   sudo -u deploy -- bash -lc 'cd /opt/azcpge && tmux new-session -d -s bascule "scripts/bascule.sh 2>&1 | tee /tmp/bascule.log"'
+   tail -5 /tmp/bascule.log     # « bascule terminée » attendu
+   ```
+   Toute commande `docker` passe par `sudo -u deploy -- docker …`. Aucun
+   `sudo` vers `root` : ce qui l'exige se prépare en commandes pour Sadik.
+5. **Migrations** : un fichier `db/migrations/00NN-<phrase>.sql`, numéro
+   suivant (dernier : `0050-le-code-d-inscription.sql`), en-tête qui dit le
+   chantier, le lot et pourquoi ; **additive** (`IF NOT EXISTS`). Jamais
+   dans le même passage qu'une bascule : on bascule le code qui tolère les
+   deux formes, **puis** on migre :
+   ```sh
+   IP=$(sudo -u deploy -- docker inspect -f '{{(index .NetworkSettings.Networks "sis_default").IPAddress}}' sis-db)
+   set -a; . le coffre; set +a
+   export SIS_DATABASE_URL="postgres://$POSTGRES_USER:$POSTGRES_PASSWORD@$IP:5432/$POSTGRES_DB"
+   node scripts/migrer-sis.mjs              # dit ce qu'il ferait
+   node scripts/migrer-sis.mjs --appliquer  # sauvegarde, verrou, applique
+   ```
+   Éprouver d'abord le SQL dans une transaction annulée (`BEGIN … ROLLBACK`)
+   sur la base réelle (précédent : journal 0.20, 24 sept.).
+6. **Droits** : un écran se déclare dans `rbac_ecrans` (rôle, écran,
+   action, accès), par migration (patron : `0047-le-socle-lms.sql`,
+   `INSERT INTO rbac_ecrans`). Ce qu'un lien à une classe ouvre se déclare
+   dans `rbac_liens` (`lib/sis/liens.ts`). Une route commence par
+   `exigerEcran(request, '<ecran>', '<action>')` (`lib/sis/garde.ts`) ; la
+   portée ne se lit **jamais** dans la requête (`lib/sis/portee.ts`).
+   Hors de portée, la route répond 404.
+7. **Heures** : une heure de colle est une **heure murale** (`heureMurale`,
+   `db/schema/colonnes.ts`). Aucun fuseau dans le code ; les fonctions
+   d'horloge prennent le fuseau du centre en argument (`lib/sis/horloge.ts`).
+8. **L'écran ne commente pas.** Menus, intitulés, boutons ; l'explication
+   dans un `title` d'une ligne ; les données comme données. Pas de phrase
+   narrative. Référence visuelle : les écrans Bulwark.
+9. **Traductions** : `locales/fr/common.json` et `locales/en/common.json`
+   sont en **CRLF**. Les modifier en préservant les fins de ligne (Python :
+   `open(p, newline='')`). Test : `npm run test:translations`.
+10. **Une colonne de contenu stocke ce que l'auteur a écrit** : le Markdown
+    d'une planche reste du Markdown ; le Typst se génère à la composition,
+    il ne se stocke pas.
+11. **Épreuves en ligne** : comptes jetables préfixés (`epreuve-022-*`),
+    créés par l'API Stalwart avec le mot de passe d'administration de Stalwart
+    (le coffre), **détruits à la fin** même en cas
+    d'échec (`try/finally`), puis l'annuaire **recompté** (292 le 25 sept.).
+    Forme : JMAP sur `https://mail.mpstar.ma/jmap/` en Basic
+    `admin@mpstar.ma` ; compte admin = `primaryAccounts["urn:stalwart:jmap"]`
+    de `/jmap/session` ; créer par `x:Account/set` `create`
+    (`@type: User`, `name`, `domainId`, `credentials`, `roles` : rôle
+    `tutor` = id `h`, élève = `g` — **relire** par `x:Role/query` avant),
+    détruire par `x:Account/set` `destroy`, recompter par `x:Account/query`.
+    Les mots de passe jetables se tirent au hasard et ne s'écrivent nulle
+    part. Ne jamais se servir du mot de passe d'un compte personnel.
+12. **Livré = vu sur téléphone et sur poste.** Playwright est dans
+    `node_modules/playwright` ; profil téléphone `devices['iPhone 13']`,
+    poste 1400 × 900. Mesurer l'absence de débord horizontal.
+13. **Pas de signalement amont** : un défaut d'une brique extérieure se
+    consigne au journal et se contourne ; on ne le signale pas et on ne le
+    propose pas.
+14. **Gates** : `npm run typecheck && npm run lint`, et les tests touchés
+    (`npx vitest run <fichiers>`) avant chaque commit.
+
+## C. Ce qui existe déjà, et sert
+
+| besoin | où |
+| --- | --- |
+| thèmes et écrans du SIS | `components/sis/nomenclature.tsx` (`THEMES`, `ECRANS`, un `EcranSis` par écran) ; aiguillage dans `components/sis/sis-app.tsx` ; libellés `sis.theme_*`, `sis.ecran_*` |
+| tests du rail SIS | `components/sis/__tests__/sis-contrat-du-rail.test.ts`, `sis-permaliens.test.ts` |
+| une route SIS type | `app/api/sis/baremes/route.ts` et `[id]/route.ts` |
+| import de fichier | `lib/import/lecture.ts` (`DeclarationImport`), `declarations.ts` (`IMPORT_ELEVES`…), `classeur.ts` (feuilles actives d'un XLSX), `personnes.ts` ; route `app/api/sis/import/[action]/route.ts` |
+| le colloscope réel | `~/Colloscope.xlsx` (lecture seule) ; structure au journal, 25 sept. |
+| périodes de l'Agenda | `db/schema/temps.ts` (`periodes`, `periodes_classes`) ; natures `lib/sis/natures.ts` (`NATURES_DE_PERIODE`) ; écran `components/sis/agenda.tsx`, `modale-periode.tsx` |
+| poussée au Calendrier | `lib/sis/poussee-calendrier.ts`, `lib/sis/calendrier.ts` — **dans le calendrier du groupe de la classe**, au nom de qui agit |
+| liens et portée | `lib/sis/liens.ts` (`NatureDeLien`, `Etendue`), `lib/sis/portee.ts`, table `rbac_liens` |
+| moyennes et suivi | `lib/sis/moyennes.ts`, `moyennes-en-base.ts`, `lib/sis/suivi.ts` ; écran `components/sis/moyennes.tsx` ; fiche `components/sis/fiche.tsx` (bloc des notes) |
+| devoirs (DS) | `lib/sis/devoir.ts`, `devoir-en-base.ts`, écran `components/sis/devoirs.tsx` |
+| LMS | `components/lms/lms-app.tsx` (portées `cours`/`espace`/`partages`), `lms-sidebar.tsx`, `lib/lms/acces.ts` (`acteurDe`), `lib/lms/fichiers.ts` |
+| éditeur riche + formules | `components/email/rich-text-editor.tsx` (tiptap, `@tiptap/extension-mathematics`, `katex`) |
+| composition | `lib/sis/typst.ts` (`composer(source)` → PDF), `lib/sis/typst-valeur.ts` (échapper une valeur), `lib/sis/bulletin.ts` (un document de 2ᵉ étage), paquet `@local/azcpge` (`bandeau`, `voix`) |
+| paquets Typst | `scripts/paquets-typst.mjs`, `typst/paquets/verrou.json` ; `cmarker:0.1.10`, `mitex:0.2.7` déjà recopiés |
+| courrier au nom de qui agit | `lib/sis/courrier.ts` (`expedierCourrier`) — **sans pièce jointe** aujourd'hui |
+
+---
+
+## Lot 1 — les paquets Typst *(clos)*
+
+Livré (`44abaeab`, `7ca72062`). Voir `typst/LISEZMOI.md`.
+
+## Lot 2 — Paramètres
+
+**Se montre** : une section *Paramètres* dans la barre du SIS ; *Barèmes* y
+est ; un écran *Grille des colles* où la direction pose, par matière de
+colle, des rubriques (libellé, maximum).
+
+1. **La section.** Ajouter `{ id: "parametres", ecrans: [BAREMES,
+   GRILLE_COLLES] }` à `THEMES`, **après** `scolarite` ; retirer `BAREMES`
+   de `scolarite`. Libellé `sis.theme_parametres` (« Paramètres »). Le
+   permalien `/sis/baremes` ne change pas. Mettre à jour les tests du rail.
+2. **Les données.** Migration : table `grille_colles` — `id`, `annee`
+   (l'année scolaire, comme ailleurs), `matiere_id` → `matieres`, `rang`
+   (ordre d'affichage), `libelle`, `maximum` (numérique > 0) ; unique
+   (`annee`, `matiere_id`, `libelle`). La note d'une colle est la **somme**
+   des rubriques : **aucune colonne de total**. Schéma Drizzle dans
+   `db/schema/` (fichier `colles.ts`, exporté par `index.ts`).
+3. **Les droits.** `rbac_ecrans` : écran `grille_colles`, actions
+   `consulter` (lecture : `superStaff`, `staff`, `tutor`) et `modifier`
+   (écriture : `superStaff`). Le `tutor` lit la grille (il note avec).
+   Vérifier dans la base réelle les rôles qui ont `baremes` aujourd'hui, et
+   ne pas les changer.
+4. **La route** `app/api/sis/grille-colles/route.ts` : `GET` (grille de
+   l'année courante, par matière), `PUT` (remplace la grille d'une matière
+   en une transaction ; tracer par `tracer()`). Matières proposées : celles
+   de la table `matieres`.
+5. **L'écran** `components/sis/grille-colles.tsx` : une carte par matière,
+   ses rubriques éditables en place, le total des maxima affiché comme une
+   donnée. Patron d'édition : `components/sis/baremes.tsx`.
+6. **Vérifier** : tests (rail, route : droits et 404 hors rôle), typecheck,
+   lint ; bascule, **puis** migration ; écran vu sur téléphone et poste
+   (un compte `superStaff` ne peut pas être créé jetable — journal 0.13.2 :
+   `admin@` ne peut accorder ni `staff` ni `superStaff` ; demander à Sadik
+   de regarder, et le dire).
+
+## Lot 3 — le colloscope
+
+**Se montre** : dans *Le temps*, un écran *Colloscope* ; l'import de
+`Colloscope.xlsx` ; par classe, la table (créneaux × semaines du cycle) et
+les groupes avec leurs élèves.
+
+1. **Lire d'abord** le journal (25 sept., « le colloscope lu ») : colonnes
+   `Matière | Colleur | Jour | Horaire | Salle | Sem 1…`, feuille `Eleves`
+   : `CODE INSCRIPTION | NOM | PRENOM | CLASSE | GROUPE DE COLLE | Emails`.
+   Les en-têtes de semaine sont **libres** ; leur **ordre** fait foi.
+2. **Les données** (migration, additive) :
+   - `colloscopes` — une ligne par classe et par année (`classe_id`,
+     `annee`, `importe_le`, `importe_par`) ;
+   - `colles_groupes` — (`colloscope_id`, `nom` tel qu'écrit : `G1`…) ;
+   - `colles_groupes_eleves` — (`groupe_id`, `personne_id`), un élève dans
+     **un seul** groupe par colloscope ;
+   - `colles_creneaux` — (`colloscope_id`, `rang`, `matiere_id`,
+     `colleur_id` → `personnes`, `jour` 1–7, `debut`/`fin` en heure murale,
+     `salle` texte) ;
+   - `colles_rotation` — (`creneau_id`, `colonne` 1…N, `groupe_id`) : la
+     table logique, telle qu'importée ;
+   - `colles_colleurs_noms` — (`nom_ecrit` normalisé, `personne_id`) : la
+     correspondance retenue d'un import à l'autre.
+3. **L'import.** Il diffère des imports existants : **plusieurs feuilles**
+   liées (une par classe, plus `Eleves`). Réutiliser `classeur.ts` (feuilles
+   actives) et `lecture.ts` (lecture des lignes), mais une déclaration et
+   une route propres (`app/api/sis/colloscope/import/route.ts`). Règles :
+   - élève reconnu par `personnes.code_inscription` ; sinon une carte à
+     corriger, jamais une création ;
+   - classe de la feuille = nom de la classe en base (`MPs-1`…) ; sinon à
+     choisir ;
+   - colleur : normaliser (casse, accents, civilité `M.`/`MME.`, ponctuation
+     — le fichier réel porte `M, KANTARA`), proposer le `tutor` dont le nom
+     correspond, **confirmer une fois**, retenir dans
+     `colles_colleurs_noms` ;
+   - matière : `Mathématiques`, `Physique`, `Français`, `Anglais`,
+     `TRAD& Culture` → `matieres` ; correspondance à confirmer, pas devinée ;
+   - horaire `12h-13h` → début/fin en heure murale ;
+   - **les groupes sont pris tels qu'écrits** : ni vérification de taille,
+     ni lien au groupe de TP (réponse 6 de Sadik) ;
+   - un ré-import **remplace** le colloscope de la classe (créneaux,
+     rotation, groupes) et **garde** les exceptions et les évaluations
+     (lots 4 et 7), qui pointent des élèves et des dates, pas des lignes.
+4. **Droits** : écran `colloscope`, `consulter` (`superStaff`, `staff`),
+   `importer` (écriture : `superStaff`, `staff`).
+5. **Tests** : lecture du vrai classeur en test **sans données
+   nominatives** dans le dépôt (patron : `lib/__tests__/import-classeur.test.ts`,
+   classeur factice) ; normalisation des colleurs ; ré-import qui garde les
+   exceptions.
+6. **Vérifier** sur la base réelle, **en lecture seule d'abord** : le
+   classeur réel se lit, les 104 élèves sont reconnus ou listés.
+
+## Lot 4 — les dates
+
+**Se montre** : une période « Colles » dans l'Agenda, attachée à des
+classes ; dans *Colloscope*, les colles datées de la semaine choisie ;
+décaler, ajourner, rattraper (staff) ; les colles dans le Calendrier.
+
+1. **La fenêtre** : ajouter `'colles'` à `NATURES_DE_PERIODE`
+   (`lib/sis/natures.ts`) ; libellé ; elle **n'engendre aucune séance**
+   (comme `trimestre` : voir `NATURE_QUI_N_ENCADRE_QUE` et les endroits qui
+   s'en servent). Vérifier tous les `switch` sur les natures.
+2. **Le calcul, pur et testé** (`lib/sis/colles-dates.ts`) : entrée = la
+   fenêtre de la classe, les vacances de la classe (`periodes` de type
+   `vacance` attachées à la classe ou à toutes), la rotation ; sortie = pour
+   chaque semaine de colle (lundi), la colonne. Règles (journal, 25 sept.) :
+   semaines de la fenêtre **moins** les semaines de vacances ; colonne 1 à la
+   première ; **modulo N** ensuite ; des vacances ne remettent rien à zéro.
+   Semaine partiellement fériée : **à demander à Sadik** avant de trancher.
+   Aucune date n'utilise le fuseau de la machine (règle B.7).
+3. **Les colles datées se calculent, elles ne se stockent pas.** Seules les
+   exceptions s'écrivent : table `colles_exceptions` — (`creneau_id`,
+   `semaine` (lundi), `genre` `decalee|ajournee|rattrapage|annulee`,
+   nouveau jour/heure/salle, `eleves` concernés pour un rattrapage,
+   `ecrite_par`, `ecrite_le`). Droits : `colloscope`, action
+   `exceptions`, écriture `staff` et `superStaff` seuls (réponse 3).
+4. **Prévenir les élèves** d'une exception : par `expedierCourrier`, au nom
+   du staff qui agit (décision 8), aux élèves concernés et au colleur.
+5. **Le Calendrier — Contradiction à lever avant d'écrire.** Sadik veut
+   les colles dans le calendrier **du colleur et de l'élève** (réponse 4).
+   Or `lib/sis/poussee-calendrier.ts` pose comme règle qu'aucune poussée
+   n'écrit dans un calendrier personnel (une copie par personne qui
+   vieillit seule) et pousse dans celui **du groupe de la classe**. Un
+   groupe de colle n'est pas un groupe Stalwart. Pistes à mesurer (doc de
+   Stalwart 0.16.19 d'abord) : un événement par colle avec le colleur et les
+   élèves en **participants** (la planification iTIP le dépose chez eux, un
+   seul original) ; ou un calendrier « Colles » par classe partagé au groupe
+   de la classe. **Consigner la Contradiction, mesurer, présenter à Sadik,
+   attendre sa réponse.**
+
+## Lot 5 — le lien « interroge »
+
+**Se montre** : un colleur (y compris extérieur, sans aucune affectation)
+ouvre la fiche des élèves de ses groupes, et **d'eux seuls** ; un
+professeur de la classe continue de voir toute sa classe.
+
+1. `NatureDeLien` (`lib/sis/liens.ts`) gagne `'interroge'`. Étendue : les
+   élèves des groupes du colleur — ni `classe` ni `soi`. Ajouter une étendue
+   (`'groupe'`) ou calculer la liste d'élèves ; **lire d'abord** comment
+   `etendueSurLaClasse` et `portee.ts` sont consommés, et choisir la forme
+   qui ne force aucun appelant existant à changer de sens.
+2. `rbac_liens` : ce que `interroge` ouvre (la fiche en lecture, la grille
+   des colles, l'écriture de **ses** évaluations) — par migration.
+3. La portée d'un colleur vient du colloscope de l'année courante
+   (`colles_creneaux.colleur_id` → groupes de sa rotation → élèves).
+4. **Tests d'attaque** (patron : `lib/__tests__/sis-attaque.test.ts`) :
+   un colleur ne lit pas un élève d'un autre groupe (404), ni en changeant
+   un identifiant à la main.
+5. Épreuve en ligne avec jetables : un `tutor` sans affectation, colleur
+   d'un groupe de deux élèves jetables.
+
+## Lot 6 — ma semaine et la planche
+
+**Se montre** : dans le LMS, *Mes colles* — pour le colleur, ses colles de
+la semaine, groupe et élèves, et pour chacune la planche ; pour l'élève,
+ses colles à venir. La planche se compose et s'aperçoit.
+
+1. **Entrée LMS** : une entrée *Mes colles* dans `lms-sidebar.tsx`, une
+   portée `{ genre: 'colles' }` dans `components/lms/types.ts` et
+   `lms-app.tsx`. Visible pour qui a au moins une colle (colleur) ou un
+   groupe (élève) dans l'année — **y compris un `tutor` sans cours** :
+   vérifier `lib/lms/barre.ts` et `acteurDe` (`lib/lms/acces.ts`), qui ne
+   donnent aujourd'hui rien à un professeur sans affectation.
+2. **Les données** : `colles_planches` — (`creneau_id`, `semaine`,
+   `mode` `fichier|riche|markdown`, `source` (le texte **tel qu'écrit** :
+   JSON tiptap pour `riche`, Markdown brut pour `markdown`), `fichier`
+   (référence d'un PDF/image déposé), `programme`, `auteur`, dates).
+   Droits : écriture par le colleur du créneau seul.
+3. **Les trois modes, au choix par planche** (plan § 5) :
+   - *fichier* : dépôt depuis l'ordinateur ou Files ; où il est rangé dans
+     Files suit le modèle 0.21 — **un colleur extérieur n'a pas de dossier
+     LMS** (plan § 1) : consigner la question, proposer, ne pas deviner ;
+   - *riche* : l'éditeur de `rich-text-editor.tsx`, **extrait en un
+     composant commun** plutôt que copié ;
+   - *markdown* : **CodeMirror 6** (nouvelle dépendance ; `@codemirror/*`,
+     chargé en `dynamic import` sur cet écran seul), coloration Markdown et
+     `$…$`.
+   - Passage *riche* → *markdown* : sans perte. Sens inverse : avertir.
+4. **La composition** (`lib/sis/planche.ts`, 2ᵉ étage de la chaîne — voir
+   `typst/LISEZMOI.md`) : squelette Typst = `@local/azcpge` (`bandeau` :
+   Matière, Colleur, Créneau, Salle ; élèves) + énoncés :
+   - *markdown* : `#cmarker.render(<source>, math: mitex, raw-typst: false)` —
+     **`raw-typst: false` est obligatoire** (journal, 26 sept.) ; la source
+     passée par `lib/sis/typst-valeur.ts`, jamais concaténée brute ;
+   - *riche* : JSON tiptap → Markdown (nœuds de formule → `$…$` / `$$…$$`),
+     puis comme ci-dessus ; convertisseur pur, testé ;
+   - *fichier* : `#image(...)` pour une image ; un PDF se joint tel quel.
+   Aucun `@preview` nouveau sans `scripts/paquets-typst.mjs`.
+5. **L'aperçu** : route qui compose la planche et rend le PDF (ou une
+   page PNG), appelée avec un délai après la frappe ; erreur de
+   composition montrée comme une donnée (la ligne fautive), pas en prose.
+6. **Vérifier** : conversion tiptap → Markdown (tests), composition des
+   trois modes (tests qui appellent le vrai binaire, comme ceux du
+   bulletin), écran sur téléphone et poste avec un colleur jetable.
+
+## Lot 7 — l'évaluation
+
+**Se montre** : pour une colle, un carrousel d'une fiche par élève du
+groupe : une note par rubrique de la grille (lot 2), les observations,
+« absent » ; la note affichée est la somme.
+
+1. **Les données** : `colles_evaluations` — (`personne_id`, `creneau_id`
+   ou date de la colle, `matiere_id`, `colleur_id`, `absent`,
+   `observations`, `ecrite_le`) et `colles_evaluations_rubriques`
+   (`evaluation_id`, `rubrique_id` → `grille_colles`, `points`). **Aucune
+   note totale stockée.** L'évaluation appartient à l'élève et à une date :
+   elle survit à un ré-import (lot 3).
+2. **Droits** : lien `interroge`, écriture sur **ses** créneaux ;
+   rubriques bornées par `maximum` côté serveur.
+3. **Le carrousel** : glisser sur téléphone, flèches au clavier sur poste ;
+   enregistrement explicite (patron : le bouton Enregistrer de
+   *Inscriptions*, `components/sis/grille.tsx` + `carte-personne.tsx`).
+4. **Vérifier** : bornes, droits, somme ; téléphone et poste.
+
+## Lot 8 — le rapport
+
+**Se montre** : le colleur envoie à chaque élève son rapport — planche,
+notes par rubrique, observations — en PDF, depuis son adresse `@mpstar.ma`
+vers l'adresse interne de l'élève.
+
+1. **Composition** : `lib/sis/rapport-de-colle.ts` (2ᵉ étage), mêmes
+   primitives que la planche.
+2. **Envoi** : `expedierCourrier` avec les credentials **du colleur**
+   (décision 8). Il ne joint rien aujourd'hui : l'étendre (téléversement du
+   PDF en blob, puis `attachments` dans `Email/set`) — **lire la RFC 8621
+   et la forme déjà employée par le composeur** (`lib/jmap/client.ts`)
+   avant d'écrire.
+3. Trace de l'envoi (`tracer`) ; un rapport envoyé se marque sur
+   l'évaluation.
+4. **Le document du jour** (à remettre aux élèves) : même composition, sans
+   évaluation.
+
+## Lot 9 — la fiche et les moyennes
+
+**Se montre** : sur la fiche d'un élève, une grille des colles à côté de
+celle des DS (lue par l'élève, ses professeurs, ses colleurs, le staff) ;
+dans *Scolarité*, un écran *Colles* ; le staff crée un devoir « Colles »
+parmi les DS.
+
+1. **La grille** : `lib/sis/suivi.ts` gagne les colles (par matière, les
+   notes calculées, datées) ; `components/sis/fiche.tsx`, un bloc à côté de
+   celui des notes. Même chiffre partout : calculé une fois (règle du
+   module `suivi.ts`).
+2. **Qui lit** : lien `etudie` (soi), `enseigne` (la classe — réponse 5),
+   `interroge` (ses élèves), staff (tous). Par `rbac_liens`.
+3. **L'écran *Colles*** : même forme que `components/sis/moyennes.tsx`,
+   source = évaluations de colle ; **les colles n'entrent pas au bulletin**
+   (réponse 2).
+4. **Le devoir « Colles »** : créé par le staff comme un DS
+   (`lib/sis/devoir.ts`), coefficient propre ; sa note par élève = la
+   moyenne de colles. **Recopiée ou liée** : à décider en lisant la règle
+   des tuples gelés au bulletin (migration `0041`, `lib/sis/cloture.ts`) —
+   consigner le choix au journal.
+
+## Lot 10 — recette
+
+Un compte de chaque rôle — élève, professeur de la classe, colleur
+**extérieur** sans affectation, staff —, sur téléphone et sur poste, de
+l'import au rapport reçu. Jetables détruits, annuaire recompté. Ce que les
+jetables ne peuvent pas (`staff`, `superStaff`) se demande à Sadik.
+Le relevé va au journal ; `Reste: rien` au dernier commit.

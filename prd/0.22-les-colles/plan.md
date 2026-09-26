@@ -5,6 +5,9 @@ Les colles quittent la suite ordinaire (`0.06`). Elles se répartissent selon
 dans le SIS ; le déroulé d'une colle revient au professeur, dans le LMS ; les
 évaluations vont en base, et la fiche de l'élève les lit.
 
+L'exécution de chaque lot — fichiers, données, droits, vérifications — est
+dans `lots.md`, écrit pour le modèle qui l'exécute.
+
 ## 1. Ce qu'est une colle
 
 - **La colle** : une interrogation orale d'une heure, d'un **groupe de colle**

@@ -69,6 +69,7 @@ donné `FOUNDATIONS.md` ; son étude est archivée dans `docs/etude-0.10/`.
 | `draft.md` | Sadik | l'intention, en vrac. Le point de départ, jamais réécrit par l'agent |
 | `plan.md` | l'agent | le plan technique, **écrit et lu avant toute implémentation** |
 | `journal.md` | l'agent | les Questions, Contradictions, chemins écartés — en ajout seul, daté |
+| `lots.md` | l'agent | *facultatif* — l'exécution des lots pour un modèle qui reprend sans la conversation : fichiers, données, droits, vérifications, règles du dépôt rappelées. Le plan fait foi |
 
 Le plan précède le code, toujours. Il dit ce qu'on fait, ce qu'on ne fait pas et
 pourquoi, et ce qui reste à trancher. Un chantier dont le plan n'a pas été lu ne

@@ -277,3 +277,18 @@ comprise). Avec `raw-typst: false` : rien n'est évalué (code 0). **Règle du
 lot 6 : `cmarker.render(…, raw-typst: false)`**, et `html` laissé au
 défaut. Les images Markdown ne lisent rien sans `scope: (image: …)`
 explicite (README cmarker) : la planche insère ses images elle-même.
+
+## 26 sept. 2026 — `lots.md`
+
+**Question → réponse (Sadik).** Des lots assez détaillés, règles du dépôt
+comprises, pour qu'un modèle sans la conversation les exécute. `plan.md`
+reste lisible par Sadik (prd/README, deux registres) ; l'exécution va dans
+`lots.md`, nouveau fichier facultatif ajouté au tableau de `prd/README.md`.
+
+**Contradiction — le Calendrier personnel.** Réponse 4 : les colles dans le
+calendrier du colleur et de l'élève. `lib/sis/poussee-calendrier.ts` pose
+qu'aucune poussée n'écrit dans un calendrier personnel (une copie par
+personne) et vise le calendrier du groupe de la classe ; un groupe de colle
+n'est pas un groupe Stalwart. Pistes au lot 4 (`lots.md`) : événement avec
+participants (iTIP), ou calendrier « Colles » par classe. Non tranché :
+à mesurer, puis à présenter à Sadik.
