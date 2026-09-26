@@ -464,3 +464,9 @@ de sens, il ne disparaît pas.
 
 **Relevé — les classeurs.** `~/colloscopes/` ne contient toujours que les
 deux PDF, renommés `.pdf` : l'import du lot 3 attend les `.xlsx`.
+
+**Tranché sans question — corriger un rattrapage publié le dépublie.** Les
+élèves ont reçu un jour, une heure, une salle ; garder la publication après
+correction laisserait l'ancien avis faire foi. Le staff republie, et
+l'avis repart. L'avis part avant l'écriture de la publication : s'il échoue,
+rien n'est publié.
