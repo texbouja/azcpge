@@ -28,6 +28,7 @@ interface Personne {
   annee: string | null;
   statutCursus: string | null;
   groupeTp: string | null;
+  groupeColle: string | null;
   /** Le titre officiel, pour qui en porte un — déduit de sa fonction. */
   titre: string | null;
   /** `eleve` | `enseignant` | `administration` — ce qui décide de ce qu'on lit. */
@@ -144,7 +145,12 @@ export function MaFiche() {
 
   const scolarite: DonneeDeFiche[] = [
     { libelle: t("champ_classe"), valeur: classes },
-    ...(scolaire ? [{ libelle: t("champ_groupe"), valeur: p.groupeTp }] : []),
+    ...(scolaire
+      ? [
+          { libelle: t("champ_groupe"), valeur: p.groupeTp },
+          { libelle: t("champ_groupe_colle"), valeur: p.groupeColle },
+        ]
+      : []),
   ];
 
   /** Ce qu'un enseignant vient chercher : ce qu'il enseigne, et où. */

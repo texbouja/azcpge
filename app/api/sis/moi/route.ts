@@ -47,7 +47,8 @@ export async function GET(request: NextRequest) {
         annee: inscriptions.annee,
         anneeDeCycle: inscriptions.anneeDeCycle,
         statutCursus: inscriptions.statutEleve,
-        groupeTp: inscriptions.groupeTp
+        groupeTp: inscriptions.groupeTp,
+        groupeColle: inscriptions.groupeColle
       })
       .from(personnes)
       .leftJoin(inscriptions, eq(inscriptions.personneId, personnes.id))

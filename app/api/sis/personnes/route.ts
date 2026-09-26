@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { and, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { personnes, inscriptions, classes, attributsValeurs, affectations, matieres } from '@/db/schema';
+import { groupeDeColle } from '@/lib/sis/groupe-colle';
 import { exigerEcran } from '@/lib/sis/garde';
 import { lireFonctions, roleMetier } from '@/lib/sis/fonctions';
 import { titreDeLaFonction } from '@/lib/sis/titres';
@@ -56,6 +57,7 @@ export async function GET(request: NextRequest) {
           anneeDeCycle: inscriptions.anneeDeCycle,
           statutCursus: inscriptions.statutEleve,
           groupeTp: inscriptions.groupeTp,
+          groupeColle: inscriptions.groupeColle,
           rang: sql<number>`row_number() over (partition by ${inscriptions.personneId} order by ${inscriptions.annee} desc)`.as('rang')
         })
         .from(inscriptions)
@@ -140,6 +142,7 @@ export async function GET(request: NextRequest) {
         anneeDeCycle: derniere.anneeDeCycle,
         statutCursus: derniere.statutCursus,
         groupeTp: derniere.groupeTp,
+        groupeColle: derniere.groupeColle,
         telephone: tel.valeur,
         rangAdmission: rang.valeur,
         matieres: sesMatieres.liste
@@ -230,6 +233,7 @@ interface Corps {
   anneeDeCycle?: unknown;
   statutCursus?: unknown;
   groupeTp?: unknown;
+  groupeColle?: unknown;
 }
 
 function texte(valeur: unknown): string {
@@ -271,6 +275,7 @@ export async function POST(request: NextRequest) {
   const annee = texte(corps.annee);
   const statutCursus = texte(corps.statutCursus) || null;
   const groupeTp = texte(corps.groupeTp) || null;
+  const colle = groupeDeColle(texte(corps.groupeColle));
 
   // L'inscription est facultative : on peut inscrire une personne avant que sa
   // classe existe, et la rentrée en produira beaucoup.
@@ -282,6 +287,10 @@ export async function POST(request: NextRequest) {
   if (groupeTp && !GROUPES.has(groupeTp)) {
     return NextResponse.json({ error: 'groupe_inconnu', champs: ['groupeTp'] }, { status: 400 });
   }
+  if (!colle.ok) {
+    return NextResponse.json({ error: 'groupe_colle_invalide', champs: ['groupeColle'] }, { status: 400 });
+  }
+  const groupeColle = colle.ok ? colle.valeur : null;
 
   try {
     const base = baseSis();
@@ -332,7 +341,8 @@ export async function POST(request: NextRequest) {
           // `1/2` ne s'écrit jamais : il se relit de l'année de cycle de la
           // classe (lib/sis/cursus.ts).
           statutEleve: statutAStocker(classe.anneeDeCycle, statutCursus),
-          groupeTp
+          groupeTp,
+          groupeColle
         });
       }
     });

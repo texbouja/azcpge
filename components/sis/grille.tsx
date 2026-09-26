@@ -39,6 +39,7 @@ export interface Ligne {
   annee: string | null;
   statutCursus: string | null;
   groupeTp: string | null;
+  groupeColle?: string | null;
   telephone: string | null;
   compte: "lie" | "muet" | "absent";
   roles: string[];

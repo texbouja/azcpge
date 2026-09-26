@@ -24,6 +24,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { and, desc, eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { personnes, inscriptions, classes, attributsValeurs, affectations, matieres } from '@/db/schema';
+import { groupeDeColle } from '@/lib/sis/groupe-colle';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { normaliserNom, normaliserPrenom } from '@/lib/sis/noms';
@@ -50,6 +51,7 @@ interface Corps {
   annee?: unknown;
   statutCursus?: unknown;
   groupeTp?: unknown;
+  groupeColle?: unknown;
   attributs?: unknown;
 }
 
@@ -91,7 +93,8 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
         classe: classes.nom,
         annee: inscriptions.annee,
         statutCursus: inscriptions.statutEleve,
-        groupeTp: inscriptions.groupeTp
+        groupeTp: inscriptions.groupeTp,
+        groupeColle: inscriptions.groupeColle
       })
       .from(inscriptions)
       .leftJoin(classes, eq(classes.id, inscriptions.classeId))
@@ -291,11 +294,16 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
     const annee = texte(corps.annee);
     const statutCursus = texte(corps.statutCursus) || null;
     const groupeTp = texte(corps.groupeTp) || null;
+    const colle = groupeDeColle(texte(corps.groupeColle));
 
 
     if (groupeTp && !GROUPES.has(groupeTp)) {
       return NextResponse.json({ error: 'groupe_inconnu', champs: ['groupeTp'] }, { status: 400 });
     }
+    if (!colle.ok) {
+      return NextResponse.json({ error: 'groupe_colle_invalide', champs: ['groupeColle'] }, { status: 400 });
+    }
+    const groupeColle = colle.ok ? colle.valeur : null;
     if (classeId && !annee) {
       return NextResponse.json({ error: 'annee_manquante', champs: ['annee'] }, { status: 400 });
     }
@@ -363,7 +371,8 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
               classeId: classe.id,
               anneeDeCycle: classe.anneeDeCycle,
               statutEleve: statutAStocker(classe.anneeDeCycle, statutCursus),
-              groupeTp
+              groupeTp,
+              groupeColle
             })
             .where(eq(inscriptions.id, meme.id));
         } else {
@@ -374,7 +383,8 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
             annee,
             anneeDeCycle: classe.anneeDeCycle,
             statutEleve: statutAStocker(classe.anneeDeCycle, statutCursus),
-            groupeTp
+            groupeTp,
+            groupeColle
           });
         }
       }

@@ -14,6 +14,7 @@ const connue = (email: string, nom: string, prenom: string, reste: Partial<Perso
   code: '',
   rang: '',
   classe: null,
+  groupeColle: '',
   ...reste
 });
 
@@ -60,8 +61,9 @@ describe('import — la lecture', () => {
 
   it('s’arrête sur un en-tête obligatoire manquant, et dit lequel', () => {
     expect(trouverEntete(lireCsv('NOM,CLASSE\nA,MPSI1'), IMPORT_ELEVES.champs)).toEqual({ ok: false, manquants: ['PRÉNOM'] });
-    // Chez les élèves, la classe arrête le fichier ; chez les candidats, non.
-    expect(trouverEntete(lireCsv('NOM,PRENOM\nA,B'), IMPORT_ELEVES.champs)).toEqual({ ok: false, manquants: ['CLASSE'] });
+    // La classe n'arrête plus le fichier des élèves (0.22) : une mise à jour
+    // n'a pas à la répéter. Une personne nouvelle sans classe reste en erreur.
+    expect(trouverEntete(lireCsv('NOM,PRENOM\nA,B'), IMPORT_ELEVES.champs).ok).toBe(true);
     expect(trouverEntete(lireCsv('NOM,PRENOM\nA,B'), IMPORT_CANDIDATS.champs).ok).toBe(true);
   });
 
@@ -164,6 +166,25 @@ describe('import — la mise à jour', () => {
 });
 
 describe('correspondance des classes', () => {
+  it('pose le groupe de colle d’un élève inscrit, par son code, sans CLASSE', () => {
+    // La forme du tableau de Sadik : ID, NOM, PRENOM, Groupe de Colle.
+    const [v] = verifierPersonnes(lire('ID,NOM,PRENOM,Groupe de Colles\nINS-1,El Amrani,Ali, g 3 '), ctx, false, true);
+    expect(v.erreurs).toEqual({});
+    expect(v.nature).toBe('maj');
+    expect(v.changements).toEqual([{ cle: 'groupe_colle', avant: '', apres: 'G3' }]);
+  });
+
+  it('un groupe de colle sans inscription n’a pas où se poser', () => {
+    const [v] = verifierPersonnes(lire('NOM,PRÉNOM,GROUPE DE COLLE\nPris,Deja,G1'), ctx, false, true);
+    expect(v.erreurs).toEqual({ groupe_colle: 'sans_inscription' });
+  });
+
+  it('un groupe de colle inchangé ne fait rien', () => {
+    const inscrit: ContextePersonnes = { ...ctx, parCode: new Map([['INS-1', { ...ali, groupeColle: 'G3' }]]) };
+    const [v] = verifierPersonnes(lire('ID,NOM,PRENOM,GROUPE DE COLLE\nINS-1,El Amrani,Ali,G3'), inscrit, false, true);
+    expect(v.nature).toBe('inchangee');
+  });
+
   it('fait de MP* le groupe mps', () => {
     expect(normaliserClasse('MP*')).toBe('mps');
     expect(ctx.classes.has(normaliserClasse(' MPSI 1 '))).toBe(true);

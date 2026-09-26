@@ -57,6 +57,7 @@ interface DetailEleve {
   statut: string | null;
   classe: string | null;
   groupeTp: string | null;
+  groupeColle: string | null;
   entreeLe: string | null;
 }
 
@@ -334,6 +335,7 @@ function CarteEleve({ fiche }: { fiche: FicheEleve }) {
                       donnees: [
                         { libelle: t("champ_classe"), valeur: fiche.detail.classe },
                         { libelle: t("classes_groupe_tp"), valeur: fiche.detail.groupeTp },
+                        { libelle: t("champ_groupe_colle"), valeur: fiche.detail.groupeColle },
                       ],
                     },
                     {

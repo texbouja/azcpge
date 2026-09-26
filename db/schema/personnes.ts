@@ -125,7 +125,13 @@ export const inscriptions = pgTable(
      * les rangs suivants et inverse le groupe de la moitié de la classe, en
      * silence, au milieu de l'année.
      */
-    groupeTp: text('groupe_tp')
+    groupeTp: text('groupe_tp'),
+    /**
+     * **Le groupe de colle** (chantier 0.22) — `G1`, `G2`… tel que le staff
+     * l'a formé. Il n'a de sens que dans la classe : `G2` de MPs-1 n'est pas
+     * `G2` de MP-1. Le colloscope le désigne par ce nom.
+     */
+    groupeColle: text('groupe_colle')
   },
   (table) => [
     uniqueIndex('inscriptions_personne_annee').on(table.personneId, table.annee),

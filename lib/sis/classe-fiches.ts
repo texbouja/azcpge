@@ -76,6 +76,7 @@ export interface DetailEleve {
   /** Sa classe, telle que le centre la nomme. */
   classe: string | null;
   groupeTp: string | null;
+  groupeColle: string | null;
   entreeLe: string | null;
 }
 
@@ -142,7 +143,8 @@ export async function chargerLesFichesDeClasse(
       entreeLe: personnes.entreeLe,
       statutEleve: inscriptions.statutEleve,
       anneeDeCycle: inscriptions.anneeDeCycle,
-      groupeTp: inscriptions.groupeTp
+      groupeTp: inscriptions.groupeTp,
+      groupeColle: inscriptions.groupeColle
     })
     .from(inscriptions)
     .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
@@ -235,6 +237,7 @@ export async function chargerLesFichesDeClasse(
             statut: statutAffiche(e.anneeDeCycle, e.statutEleve),
             classe: classe.nom,
             groupeTp: e.groupeTp,
+            groupeColle: e.groupeColle,
             entreeLe: e.entreeLe ? e.entreeLe.toISOString().slice(0, 10) : null
           }
         : null,

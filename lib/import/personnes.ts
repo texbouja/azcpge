@@ -6,6 +6,7 @@ import { adresseProposee } from '@/lib/sis/adresse';
 import { normaliserNom, normaliserPrenom } from '@/lib/sis/noms';
 import { NON_PERSONNES, normaliserClasse } from '@/lib/sis/import-csv';
 import type { LigneImportee } from '@/lib/import/lecture';
+import { groupeDeColle } from '@/lib/sis/groupe-colle';
 
 type Base = PostgresJsDatabase<typeof schema>;
 
@@ -27,6 +28,8 @@ type Base = PostgresJsDatabase<typeof schema>;
  *   suffixée. Sans code, la carte montre la personne trouvée, et un geste
  *   (`nouvelle`) en fait une autre.
  * - **Une adresse ne change jamais** : même quand le code corrige le nom.
+ * - **Le groupe de colle vit sur l'inscription de l'année** (0.22) : sans
+ *   inscription, ni dans la base ni dans la ligne, il n'a pas où se poser.
  */
 export interface PersonneConnue {
   id: string;
@@ -39,6 +42,8 @@ export interface PersonneConnue {
   rang: string;
   /** Sa classe de l'année, si elle est inscrite. */
   classe: { id: string; nom: string } | null;
+  /** Son groupe de colle de l'année, vide sans inscription ou sans groupe. */
+  groupeColle: string;
 }
 
 export interface ContextePersonnes {
@@ -66,6 +71,7 @@ export interface Propre {
   mail: string;
   rang: string;
   code: string;
+  groupeColle: string;
 }
 
 export interface Verdict {
@@ -76,7 +82,7 @@ export interface Verdict {
   /** Ce qui s'écrira, conformé. */
   propre: Propre;
   /** La personne trouvée, pour une mise à jour. */
-  trouvee: (Omit<PersonneConnue, 'classe' | 'id' | 'statut'> & { classe: string }) | null;
+  trouvee: (Omit<PersonneConnue, 'classe' | 'id' | 'statut' | 'groupeColle'> & { classe: string; groupe_colle: string }) | null;
   changements: Changement[];
   /** Trouvée par son nom seul : le geste « personne nouvelle » est offert. */
   ambigue: boolean;
@@ -117,6 +123,9 @@ export function verifierPersonnes(
     const code = (v.code ?? '').trim();
     const identifiant = (v.identifiant ?? '').trim().toLowerCase();
     const erreurs: Record<string, string> = {};
+    const lu = groupeDeColle(v.groupe_colle ?? '');
+    const groupeColle = lu.ok ? (lu.valeur ?? '') : '';
+    if (!lu.ok) erreurs.groupe_colle = 'groupe_colle_invalide';
     const formee = nom && prenom ? adresseProposee(prenom, nom, ctx.domaine) : '';
 
     // ------------------------------------------------ qui est-ce ?
@@ -162,12 +171,16 @@ export function verifierPersonnes(
         if (!cible.classe) change('classe', '', classeDuCentre.nom);
         else if (cible.classe.id !== classeDuCentre.id) erreurs.classe = 'deja_inscrit_ailleurs';
       }
+      if (groupeColle) {
+        if (cible.classe || classeDuCentre) change('groupe_colle', cible.groupeColle, groupeColle);
+        else erreurs.groupe_colle = 'sans_inscription';
+      }
 
       return {
         id: ligne.id,
         nature: changements.length ? 'maj' : 'inchangee',
         erreurs,
-        propre: { nom: nom || cible.nom, prenom: prenom || cible.prenom, email: cible.email, classe, mail, rang, code },
+        propre: { nom: nom || cible.nom, prenom: prenom || cible.prenom, email: cible.email, classe, mail, rang, code, groupeColle },
         trouvee: {
           email: cible.email,
           nom: cible.nom,
@@ -175,7 +188,8 @@ export function verifierPersonnes(
           mail: cible.mail,
           code: cible.code,
           rang: cible.rang,
-          classe: cible.classe?.nom ?? ''
+          classe: cible.classe?.nom ?? '',
+          groupe_colle: cible.groupeColle
         },
         changements,
         ambigue: !parCode && !identifiant,
@@ -187,6 +201,7 @@ export function verifierPersonnes(
     if (!nom) erreurs.nom = erreurs.nom ?? 'manquant';
     if (!prenom) erreurs.prenom = 'manquant';
     if (classeRequise && !classe) erreurs.classe = 'manquant';
+    if (groupeColle && !classe) erreurs.groupe_colle = 'sans_inscription';
 
     let email = '';
     if (identifiant) {
@@ -206,7 +221,7 @@ export function verifierPersonnes(
       id: ligne.id,
       nature: 'nouvelle',
       erreurs,
-      propre: { nom, prenom, email, classe, mail, rang, code },
+      propre: { nom, prenom, email, classe, mail, rang, code, groupeColle },
       trouvee: null,
       changements: [],
       ambigue: false,
@@ -237,7 +252,7 @@ export async function ecrirePersonnes(
         .values({ personneId, definitionId: 'rang_admission', valeur: rang })
         .onConflictDoUpdate({ target: [attributsValeurs.personneId, attributsValeurs.definitionId], set: { valeur: rang } });
     };
-    const inscrire = async (personneId: string, nomDeClasse: string) => {
+    const inscrire = async (personneId: string, nomDeClasse: string, groupeColle: string) => {
       const classe = ctx.classes.get(normaliserClasse(nomDeClasse));
       if (!classe) return;
       await tx.insert(inscriptions).values({
@@ -245,7 +260,8 @@ export async function ecrirePersonnes(
         personneId,
         classeId: classe.id,
         annee: classe.annee,
-        anneeDeCycle: classe.anneeDeCycle
+        anneeDeCycle: classe.anneeDeCycle,
+        groupeColle: groupeColle || null
       });
     };
 
@@ -261,7 +277,7 @@ export async function ecrirePersonnes(
           codeInscription: v.propre.code || null,
           statut: v.propre.classe ? 'eleve' : sansClasse
         });
-        if (v.propre.classe) await inscrire(id, v.propre.classe);
+        if (v.propre.classe) await inscrire(id, v.propre.classe, v.propre.groupeColle);
         if (v.propre.rang) await poserRang(id, v.propre.rang);
         continue;
       }
@@ -277,7 +293,14 @@ export async function ecrirePersonnes(
       }
       if (Object.keys(champs).length) await tx.update(personnes).set(champs).where(eq(personnes.id, personneId));
       const classe = v.changements.find((c) => c.cle === 'classe');
-      if (classe) await inscrire(personneId, classe.apres);
+      const colle = v.changements.find((c) => c.cle === 'groupe_colle');
+      if (classe) await inscrire(personneId, classe.apres, colle?.apres ?? '');
+      else if (colle) {
+        await tx
+          .update(inscriptions)
+          .set({ groupeColle: colle.apres })
+          .where(and(eq(inscriptions.personneId, personneId), eq(inscriptions.annee, ctx.anneeCourante)));
+      }
       const rang = v.changements.find((c) => c.cle === 'rang');
       if (rang) await poserRang(personneId, rang.apres);
     }
@@ -309,7 +332,7 @@ export async function contexteDesPersonnes(base: Base, domaine: string, anneeCou
       .from(attributsValeurs)
       .where(eq(attributsValeurs.definitionId, 'rang_admission')),
     base
-      .select({ personneId: inscriptions.personneId, classeId: classes.id, classe: classes.nom })
+      .select({ personneId: inscriptions.personneId, classeId: classes.id, classe: classes.nom, groupeColle: inscriptions.groupeColle })
       .from(inscriptions)
       .innerJoin(classes, eq(classes.id, inscriptions.classeId))
       .where(and(eq(inscriptions.annee, anneeCourante)))
@@ -317,6 +340,7 @@ export async function contexteDesPersonnes(base: Base, domaine: string, anneeCou
 
   const rangDe = new Map(rangs.map((r) => [r.personneId, r.valeur]));
   const classeDe = new Map(inscrits.map((i) => [i.personneId, { id: i.classeId, nom: i.classe }]));
+  const groupeDe = new Map(inscrits.map((i) => [i.personneId, i.groupeColle ?? '']));
   const connues: PersonneConnue[] = lesPersonnes.map((p) => ({
     id: p.id,
     email: p.email.toLowerCase(),
@@ -326,7 +350,8 @@ export async function contexteDesPersonnes(base: Base, domaine: string, anneeCou
     statut: p.statut,
     code: p.code ?? '',
     rang: rangDe.get(p.id) ?? '',
-    classe: classeDe.get(p.id) ?? null
+    classe: classeDe.get(p.id) ?? null,
+    groupeColle: groupeDe.get(p.id) ?? ''
   }));
 
   return {

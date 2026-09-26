@@ -17,13 +17,20 @@ const CODE = { cle: 'code', entete: 'CODE', alias: ['CODE INSCRIPTION', 'CODE D�
 const IDENTIFIANT = { cle: 'identifiant', entete: 'ADRESSE DU CENTRE', alias: ['IDENTIFIANT', 'EMAIL DU CENTRE'], genre: 'identification' } as const;
 
 /**
- * Les élèves, inscrits dans leur classe (0.13.2) : sans colonne CLASSE, le
- * fichier s'arrête — un élève entre par sa classe, sans passer par les
- * candidats.
+ * Le groupe de colle (chantier 0.22) : un champ de l'inscription, comme le
+ * groupe de TP. Le colloscope du centre écrit l'en-tête au pluriel.
+ */
+const GROUPE_COLLE = { cle: 'groupe_colle', entete: 'GROUPE DE COLLE', alias: ['GROUPE DE COLLES', 'GROUPE COLLE', 'GROUPE COLLES'], genre: 'donnee' } as const;
+
+/**
+ * Les élèves, inscrits dans leur classe (0.13.2). Une personne **nouvelle**
+ * entre par sa classe, sans passer par les candidats : sans elle, sa ligne est
+ * en erreur. La colonne n'est pas exigée à l'en-tête (0.22) : une mise à jour
+ * — le groupe de colle d'élèves déjà inscrits — n'a pas à la répéter.
  */
 export const IMPORT_ELEVES: DeclarationImport = {
   id: 'eleves',
-  champs: [CODE, IDENTIFIANT, NOM, PRENOM, { cle: 'classe', entete: 'CLASSE', genre: 'donnee', obligatoire: true }, MAIL],
+  champs: [CODE, IDENTIFIANT, NOM, PRENOM, { cle: 'classe', entete: 'CLASSE', genre: 'donnee' }, MAIL, GROUPE_COLLE],
   resume: ['nom', 'prenom', 'classe']
 };
 
