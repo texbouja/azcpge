@@ -7,9 +7,11 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { maximumLu, totalDesMaxima } from "@/lib/sis/grille-colles";
 import { cn } from "@/lib/utils";
+import { SettingsSection } from "@/components/settings/settings-section";
 
 /**
- * **La grille des colles** (chantier 0.22, lot 2).
+ * **La grille des colles** (chantier 0.22, lot 2) — une section des
+ * Réglages › SIS, à côté des barèmes : une décision de l'année.
  *
  * Une carte par matière : ses rubriques et leur maximum. La note d'une colle
  * est la somme des rubriques ; le total des maxima se montre comme une
@@ -37,8 +39,11 @@ interface Etat {
 
 export function GrilleColles() {
   const t = useTranslations("sis");
+  const tr = useTranslations("settings.sis");
   const [etat, setEtat] = useState<Etat | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  // Sans droit sur la grille, la section ne se montre pas du tout.
+  const [ferme, setFerme] = useState(false);
   /** Les matières en cours d'édition, rubriques telles que saisies. */
   const [brouillons, setBrouillons] = useState<Record<string, Rubrique[]>>({});
   const [ajout, setAjout] = useState("");
@@ -50,7 +55,8 @@ export function GrilleColles() {
 
       if (!r.ok) {
         const c = (await r.json().catch(() => ({}))) as { error?: string };
-        setErreur(r.status === 404 ? "sans_acces" : (c.error ?? "indisponible"));
+        if (r.status === 404) setFerme(true);
+        else setErreur(c.error ?? "indisponible");
         return;
       }
 
@@ -93,19 +99,17 @@ export function GrilleColles() {
     [charger]
   );
 
-  if (erreur && !etat) {
-    return (
-      <p role="alert" className="mx-4 mt-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
-        {t(`erreur_${erreur}`)}
-      </p>
-    );
-  }
+  if (ferme) return null;
 
   if (!etat) {
     return (
-      <div className="flex items-center justify-center py-16">
-        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-      </div>
+      <SettingsSection title={tr("grille_colles_title")}>
+        {erreur ? (
+          <p role="alert" className="text-sm text-red-500">{t(`erreur_${erreur}`)}</p>
+        ) : (
+          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+        )}
+      </SettingsSection>
     );
   }
 
@@ -116,13 +120,12 @@ export function GrilleColles() {
   const absentes = etat.matieres.filter((m) => !posees.has(m.id) && !brouillons[m.id]);
 
   return (
-    <div className="flex flex-col h-full min-h-0">
-      <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
-        <span className="text-base font-semibold">{t("ecran_grille_colles")}</span>
+    <SettingsSection title={tr("grille_colles_title")}>
+      <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs tabular-nums text-muted-foreground">{etat.annee}</span>
 
         {etat.peutEcrire && absentes.length > 0 && (
-          <div className="flex items-center gap-2 sm:ms-auto">
+          <div className="flex items-center gap-2 ms-auto">
             <select
               value={ajout}
               onChange={(e) => setAjout(e.target.value)}
@@ -153,33 +156,31 @@ export function GrilleColles() {
       </div>
 
       {erreur && (
-        <p role="alert" className="mx-4 mt-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs">
+        <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs">
           {t(`erreur_${erreur}`)}
         </p>
       )}
 
-      <div className="flex-1 min-h-0 overflow-auto px-4 py-4">
-        {montrees.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("grille_colles_aucune")}</p>
-        ) : (
-          <ul className="grid gap-3 md:grid-cols-2">
-            {montrees.map((m) => (
-              <CarteMatiere
-                key={m.id}
-                matiere={m}
-                posees={posees.get(m.id) ?? []}
-                brouillon={brouillons[m.id]}
-                peutEcrire={etat.peutEcrire}
-                enCours={enCours === m.id}
-                onEdite={(rubriques) => setBrouillons((b) => ({ ...b, [m.id]: rubriques }))}
-                onAnnule={() => setBrouillons(({ [m.id]: _, ...reste }) => reste)}
-                onEnregistre={(rubriques) => enregistrer(m.id, rubriques)}
-              />
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
+      {montrees.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("grille_colles_aucune")}</p>
+      ) : (
+        <ul className="grid gap-3 lg:grid-cols-2">
+          {montrees.map((m) => (
+            <CarteMatiere
+              key={m.id}
+              matiere={m}
+              posees={posees.get(m.id) ?? []}
+              brouillon={brouillons[m.id]}
+              peutEcrire={etat.peutEcrire}
+              enCours={enCours === m.id}
+              onEdite={(rubriques) => setBrouillons((b) => ({ ...b, [m.id]: rubriques }))}
+              onAnnule={() => setBrouillons(({ [m.id]: _, ...reste }) => reste)}
+              onEnregistre={(rubriques) => enregistrer(m.id, rubriques)}
+            />
+          ))}
+        </ul>
+      )}
+    </SettingsSection>
   );
 }
 

@@ -22,8 +22,6 @@ import { Absences } from "@/components/sis/absences";
 import { Devoirs } from "@/components/sis/devoirs";
 import { Moyennes } from "@/components/sis/moyennes";
 import { Appreciations } from "@/components/sis/appreciations";
-import { Baremes } from "@/components/sis/baremes";
-import { GrilleColles } from "@/components/sis/grille-colles";
 import { Conseils } from "@/components/sis/conseils";
 import { MaFiche } from "@/components/sis/ma-fiche";
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
@@ -337,11 +335,6 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               // Il naît dans l'agenda ; sa sélection de classes est le
               // périmètre du rang (règle 15).
               <Conseils />
-            ) : actif.id === "baremes" ? (
-              // Il ne décide de rien : on y relève, le conseil y puise.
-              <Baremes />
-            ) : actif.id === "grille_colles" ? (
-              <GrilleColles />
             ) : actif.id === "appreciations" ? (
               // La plume du professeur (règle 24) : il perd celle des notes,
               // il garde celle du commentaire.

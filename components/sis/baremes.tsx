@@ -6,9 +6,11 @@ import { ChevronDown, ChevronRight, Loader2, Plus, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
+import { SettingsSection } from "@/components/settings/settings-section";
 
 /**
- * **Le catalogue des barèmes** (règle 12).
+ * **Le catalogue des barèmes** (règle 12) — une section des Réglages › SIS
+ * (chantier 0.22) : une donnée de l'année, pas un écran du quotidien.
  *
  * **Il ne décide de rien.** Un barème ne s'adopte pas et ne s'attache à
  * rien : il sert à *ne pas saisir quarante nombres à la main*. Le conseil en
@@ -52,8 +54,11 @@ interface Etat {
 
 export function Baremes() {
   const t = useTranslations("sis");
+  const tr = useTranslations("settings.sis");
   const [etat, setEtat] = useState<Etat | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  // Sans droit sur l'écran, la section ne se montre pas du tout.
+  const [ferme, setFerme] = useState(false);
   const [filiere, setFiliere] = useState("");
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [creation, setCreation] = useState(false);
@@ -66,7 +71,8 @@ export function Baremes() {
 
       if (!r.ok) {
         const c = (await r.json().catch(() => ({}))) as { error?: string };
-        setErreur(r.status === 404 ? "sans_acces" : (c.error ?? "indisponible"));
+        if (r.status === 404) setFerme(true);
+        else setErreur(c.error ?? "indisponible");
         return;
       }
 
@@ -101,120 +107,110 @@ export function Baremes() {
     [charger]
   );
 
-  if (erreur && !etat) {
-    return (
-      <p role="alert" className="mx-4 mt-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
-        {t(`erreur_${erreur}`)}
-      </p>
-    );
-  }
+  if (ferme) return null;
 
-  if (!etat) {
-    return (
-      <div className="flex items-center justify-center py-16">
-        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
-  const montres = etat.baremes.filter((b) => !filiere || b.filiere === filiere);
+  const montres = etat?.baremes.filter((b) => !filiere || b.filiere === filiere) ?? [];
 
   return (
-    <div className="flex flex-col h-full min-h-0">
-      <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
-        <span className="text-base font-semibold">{t("ecran_baremes")}</span>
-
-        <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
-          <select
-            value={filiere}
-            onChange={(e) => setFiliere(e.target.value)}
-            className="rounded-md border border-border bg-background px-2 py-1 text-xs"
-          >
-            <option value="">{t("baremes_toutes_filieres")}</option>
-            {etat.filieres.map((f) => (
-              <option key={f} value={f}>
-                {f}
-              </option>
-            ))}
-          </select>
-
-          {etat.peutEcrire && (
-            <button
-              onClick={() => setCreation((v) => !v)}
-              title={t("baremes_ajouter_aide")}
-              className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
+    <SettingsSection title={tr("baremes_title")}>
+      {!etat ? (
+        erreur ? (
+          <p role="alert" className="text-sm text-red-500">{t(`erreur_${erreur}`)}</p>
+        ) : (
+          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+        )
+      ) : (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={filiere}
+              onChange={(e) => setFiliere(e.target.value)}
+              className="rounded-md border border-border bg-background px-2 py-1 text-xs"
             >
-              <Plus className="w-3.5 h-3.5" />
-              {t("baremes_ajouter")}
-            </button>
+              <option value="">{t("baremes_toutes_filieres")}</option>
+              {etat.filieres.map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </select>
+
+            {etat.peutEcrire && (
+              <button
+                onClick={() => setCreation((v) => !v)}
+                title={t("baremes_ajouter_aide")}
+                className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                {t("baremes_ajouter")}
+              </button>
+            )}
+          </div>
+
+          {erreur && (
+            <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs">
+              {t(`erreur_${erreur}`)}
+            </p>
+          )}
+
+          {creation && (
+            <Creation
+              filieres={etat.filieres}
+              onCree={async (corps) => {
+                if (await appeler("/api/sis/baremes", "POST", corps)) setCreation(false);
+              }}
+              onAnnule={() => setCreation(false)}
+            />
+          )}
+
+          {montres.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("baremes_aucun")}</p>
+          ) : (
+            <ul className="space-y-1">
+              {montres.map((b) => (
+                <li key={b.id} className="rounded-md border border-border">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-sm">
+                    <button
+                      onClick={() => setOuvert((o) => (o === b.id ? null : b.id))}
+                      title={t(ouvert === b.id ? "devoirs_replier" : "devoirs_derouler")}
+                      aria-expanded={ouvert === b.id}
+                      className="-ms-1 rounded-md p-1 text-muted-foreground hover:bg-muted"
+                    >
+                      {ouvert === b.id ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                    </button>
+
+                    <span className="rounded border border-border px-1.5 py-0.5 text-xs">{b.filiere}</span>
+                    <span className="font-medium">{b.libelle}</span>
+                    {b.ecole && <span className="text-muted-foreground">{b.ecole}</span>}
+
+                    {/* **Une donnée, pas un avertissement.** Tant que personne
+                        n'a confronté le barème à sa publication, il le dit. */}
+                    {b.aVerifier && (
+                      <span className="text-xs text-destructive" title={t("baremes_a_verifier_aide")}>
+                        {t("baremes_a_verifier")}
+                      </span>
+                    )}
+
+                    <span className="ms-auto text-xs tabular-nums text-muted-foreground" title={t("baremes_compte_aide")}>
+                      {b.lignes.length}
+                    </span>
+                  </div>
+
+                  {ouvert === b.id && (
+                    <Editeur
+                      bareme={b}
+                      matieres={etat.matieres}
+                      peutEcrire={etat.peutEcrire}
+                      onAppel={appeler}
+                    />
+                  )}
+                </li>
+              ))}
+            </ul>
           )}
         </div>
-      </div>
-
-      {erreur && (
-        <p role="alert" className="mx-4 mt-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs">
-          {t(`erreur_${erreur}`)}
-        </p>
       )}
-
-      <div className="flex-1 min-h-0 overflow-auto px-4 py-4 space-y-2">
-        {creation && (
-          <Creation
-            filieres={etat.filieres}
-            onCree={async (corps) => {
-              if (await appeler("/api/sis/baremes", "POST", corps)) setCreation(false);
-            }}
-            onAnnule={() => setCreation(false)}
-          />
-        )}
-
-        {montres.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("baremes_aucun")}</p>
-        ) : (
-          <ul className="space-y-1">
-            {montres.map((b) => (
-              <li key={b.id} className="rounded-md border border-border">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-sm">
-                  <button
-                    onClick={() => setOuvert((o) => (o === b.id ? null : b.id))}
-                    title={t(ouvert === b.id ? "devoirs_replier" : "devoirs_derouler")}
-                    aria-expanded={ouvert === b.id}
-                    className="-ms-1 rounded-md p-1 text-muted-foreground hover:bg-muted"
-                  >
-                    {ouvert === b.id ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                  </button>
-
-                  <span className="rounded border border-border px-1.5 py-0.5 text-xs">{b.filiere}</span>
-                  <span className="font-medium">{b.libelle}</span>
-                  {b.ecole && <span className="text-muted-foreground">{b.ecole}</span>}
-
-                  {/* **Une donnée, pas un avertissement.** Tant que personne
-                      n'a confronté le barème à sa publication, il le dit. */}
-                  {b.aVerifier && (
-                    <span className="text-xs text-destructive" title={t("baremes_a_verifier_aide")}>
-                      {t("baremes_a_verifier")}
-                    </span>
-                  )}
-
-                  <span className="ms-auto text-xs tabular-nums text-muted-foreground" title={t("baremes_compte_aide")}>
-                    {b.lignes.length}
-                  </span>
-                </div>
-
-                {ouvert === b.id && (
-                  <Editeur
-                    bareme={b}
-                    matieres={etat.matieres}
-                    peutEcrire={etat.peutEcrire}
-                    onAppel={appeler}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
+    </SettingsSection>
   );
 }
 

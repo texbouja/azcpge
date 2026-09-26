@@ -6,6 +6,8 @@ import { Loader2 } from 'lucide-react';
 import { apiFetch } from '@/lib/browser-navigation';
 import { getActiveAccountSlotHeaders } from '@/lib/auth/active-account-slot';
 import { SettingsSection } from '@/components/settings/settings-section';
+import { Baremes } from '@/components/sis/baremes';
+import { GrilleColles } from '@/components/sis/grille-colles';
 
 /**
  * **Les réglages du centre — ce que le règlement décide, et que le code ne
@@ -147,6 +149,11 @@ export function SisSettings() {
             préférence. Il se pose à l'ouverture du centre. */}
         <p className="text-sm tabular-nums">{configuration?.fuseau ?? '—'}</p>
       </SettingsSection>
+
+      {/* **Ce qui se décide une fois pour l'année** (chantier 0.22) : chacune
+          se tait pour qui sa route refuse. */}
+      <Baremes />
+      <GrilleColles />
     </div>
   );
 }
