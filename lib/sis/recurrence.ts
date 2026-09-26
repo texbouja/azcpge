@@ -69,7 +69,7 @@ export interface RegleRecurrente {
 }
 
 /** `'2026-09-07'` → le rang du jour, lundi valant zéro. */
-function rangDuJour(jour: string): number {
+export function rangDuJour(jour: string): number {
   const [annee = 0, mois = 1, quantieme = 1] = jour.split('-').map(Number);
   const dimancheZero = new Date(Date.UTC(annee, mois - 1, quantieme)).getUTCDay();
 
