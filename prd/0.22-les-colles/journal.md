@@ -428,3 +428,8 @@ pas. Pour le lot 4.
 
 **Contradiction — la chimie n'a pas de grille.** La grille de l'année
 (lot 2) couvre cinq matières ; la chimie devient une matière de colle.
+
+**Questions → réponses (Sadik).** L'import du colloscope lit **le classeur
+Excel** d'où sortent les PDF, par le chemin commun (0.13) — pas le PDF. La
+chimie se note sur **la grille de la physique** : recopiée (six rubriques,
+sur 20), trace `exploitation`, modifiable dans Paramètres › SIS › Barèmes.
