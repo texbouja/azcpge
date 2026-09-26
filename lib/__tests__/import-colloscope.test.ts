@@ -68,3 +68,51 @@ describe('les cellules', () => {
     expect(matiereLue('Histoire')).toBeNull();
   });
 });
+
+describe('vérifier un colloscope', async () => {
+  const { verifierColloscope, rapprocherColleur, distance } = await import('@/lib/import/colloscope-verification');
+  const ctx = {
+    classes: new Map([['mp1', { id: 'c-mp1', nom: 'MP1', annee: '2026-2027' }], ['mpsi2', { id: 'c-mpsi2', nom: 'MPSI2', annee: '2026-2027' }]]),
+    groupes: new Map([['c-mp1', new Set(['G1', 'G2', 'G3'])]]),
+    colleurs: [
+      { id: 'p-dupont', nom: 'DUPONT', prenom: 'Jean' },
+      { id: 'p-durand', nom: 'DURAND', prenom: 'Anne' },
+      { id: 'p-martinez', nom: 'MARTINEZ', prenom: 'Luc' },
+      { id: 'p-bernard', nom: 'BERNARD', prenom: 'Paul' },
+      { id: 'p-petit', nom: 'PETIT', prenom: 'Léa' }
+    ],
+    memoire: new Map<string, string>()
+  };
+  const lu = lireColloscope('MP 1', FEUILLE);
+
+  it('rapproche le colleur : exact, proche, ou à choisir', () => {
+    expect(rapprocherColleur('DUPONT', ctx, {})).toMatchObject({ personne: { id: 'p-dupont', nom: 'DUPONT Jean' }, comment: 'exact' });
+    expect(rapprocherColleur('MARTIN', ctx, {})).toMatchObject({ personne: { id: 'p-martinez' }, comment: 'proche' });
+    expect(rapprocherColleur('INCONNU', ctx, {})).toEqual({ ecrit: 'INCONNU', personne: null, comment: null });
+    expect(rapprocherColleur('MARTIN', ctx, { colleurs: { MARTIN: 'p-bernard' } })).toMatchObject({ personne: { id: 'p-bernard' }, comment: 'choix' });
+    expect(rapprocherColleur('MARTIN', { ...ctx, memoire: new Map([['MARTIN', 'p-petit']]) }, {})).toMatchObject({ comment: 'memoire' });
+    expect(distance('HMAIRO', 'HMAIROU')).toBe(1);
+  });
+
+  it('une feuille prête : classe de la colonne Classe, groupes portés, créneaux lisibles', () => {
+    const v = verifierColloscope([lu], ctx);
+    expect(v.feuilles[0]).toMatchObject({ classe: { id: 'c-mp1' }, colonnes: 3, lignes: 3, creneaux: 7, fautes: [], pret: true });
+    expect(v.colleurs.map((c) => c.ecrit)).toEqual(['BERNARD', 'DUPONT', 'DURAND', 'MARTIN', 'PETIT']);
+  });
+
+  it('un groupe sans élève, un colleur introuvable : la feuille attend', () => {
+    const v = verifierColloscope([lu], { ...ctx, groupes: new Map([['c-mp1', new Set(['G1', 'G2'])]]), colleurs: ctx.colleurs.filter((p) => p.id !== 'p-petit') });
+    expect(v.feuilles[0].pret).toBe(false);
+    expect(v.feuilles[0].fautes.map((f) => `${f.champ}:${f.motif}:${f.valeur}`)).toEqual(
+      expect.arrayContaining(['groupe:groupe_sans_eleve:G3', 'colleur:colleur_a_choisir:PETIT'])
+    );
+  });
+
+  it('sans colonne Classe, la classe vient du nom de la feuille ; sinon elle se choisit', () => {
+    const sansClasse = { ...lu, feuille: 'MPSI 2', lignes: lu.lignes.map((l) => ({ ...l, creneaux: l.creneaux.map((c) => ({ ...c, classe: null })) })) };
+    expect(verifierColloscope([sansClasse], ctx).feuilles[0].classe?.id).toBe('c-mpsi2');
+    const inconnue = { ...sansClasse, feuille: 'MP étoile' };
+    expect(verifierColloscope([inconnue], ctx).feuilles[0].fautes[0]).toMatchObject({ motif: 'classe_a_choisir' });
+    expect(verifierColloscope([inconnue], ctx, { classes: { 'MP étoile': 'c-mp1' } }).feuilles[0].classe?.id).toBe('c-mp1');
+  });
+});
