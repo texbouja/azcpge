@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -240,7 +240,6 @@ const JOURS = ["jour_lundi", "jour_mardi", "jour_mercredi", "jour_jeudi", "jour_
 /** La table d'une classe : les semaines du cycle, puis les créneaux de chaque ligne. */
 function Table({ colloscope }: { colloscope: ColloscopeLu }) {
   const t = useTranslations("sis");
-  const nd = t("colloscope_a_def");
 
   return (
     <div className="overflow-x-auto rounded-md border border-border">
@@ -252,39 +251,57 @@ function Table({ colloscope }: { colloscope: ColloscopeLu }) {
                 {t("colloscope_semaine", { n: i + 1 })}
               </th>
             ))}
-            <th className="px-2 py-1.5 text-start font-medium">{t("colloscope_creneaux")}</th>
+            <th className="hidden px-2 py-1.5 text-start font-medium lg:table-cell">{t("colloscope_creneaux")}</th>
           </tr>
         </thead>
         <tbody>
           {colloscope.lignes.map((l) => (
-            <tr key={l.rang} className="border-t border-border align-top">
-              {l.rotation.map((g, i) => (
-                <td key={i} className="px-1.5 py-1.5 text-center tabular-nums">
-                  {g}
+            <Fragment key={l.rang}>
+              <tr className="border-t border-border align-top">
+                {l.rotation.map((g, i) => (
+                  <td key={i} className="px-1.5 py-1.5 text-center tabular-nums">
+                    {g}
+                  </td>
+                ))}
+                <td className="hidden px-2 py-1.5 lg:table-cell">
+                  <Creneaux creneaux={l.creneaux} />
                 </td>
-              ))}
-              <td className="px-2 py-1.5">
-                <ul className="space-y-0.5">
-                  {l.creneaux.map((c) => (
-                    <li key={c.position} className="min-w-44 lg:whitespace-nowrap">
-                      <span className="font-medium">{c.matiere}</span>
-                      <span className="text-muted-foreground">
-                        {" · "}
-                        {c.colleur ?? nd}
-                        {" · "}
-                        {c.jour ? t(JOURS[c.jour - 1]) : nd} {c.debut ?? ""}
-                        {" · "}
-                        {c.salle ?? nd}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </td>
-            </tr>
+              </tr>
+              {/* Sur téléphone, les créneaux passent sous leurs groupes, sur
+                  toute la largeur : à côté, ils sortaient de l'écran. */}
+              <tr className="lg:hidden">
+                <td colSpan={colloscope.colonnes} className="px-2 pb-2">
+                  <Creneaux creneaux={l.creneaux} />
+                </td>
+              </tr>
+            </Fragment>
           ))}
         </tbody>
       </table>
     </div>
+  );
+}
+
+function Creneaux({ creneaux }: { creneaux: Creneau[] }) {
+  const t = useTranslations("sis");
+  const nd = t("colloscope_a_def");
+
+  return (
+    <ul className="space-y-0.5">
+      {creneaux.map((c) => (
+        <li key={c.position} className="lg:whitespace-nowrap">
+          <span className="font-medium">{c.matiere}</span>
+          <span className="text-muted-foreground">
+            {" · "}
+            {c.colleur ?? nd}
+            {" · "}
+            {c.jour ? t(JOURS[c.jour - 1]) : nd} {c.debut ?? ""}
+            {" · "}
+            {c.salle ?? nd}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
