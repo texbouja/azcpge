@@ -276,7 +276,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
 
           <main className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
             {regardee?.href === HREF_COHORTES ? (
-              <LmsCohortes />
+              <LmsCohortes onChange={() => setVersion((v) => v + 1)} />
             ) : regardee?.href === HREF_ADMINISTRATION ? (
               <LmsAdministration categories={donnees.categories} onChange={() => setVersion((v) => v + 1)} />
             ) : regardee && portee ? (

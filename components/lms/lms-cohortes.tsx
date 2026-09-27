@@ -6,6 +6,7 @@ import { Loader2, Pencil, Plus } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
+import { Link } from "@/i18n/navigation";
 import { FormulaireCohorte, type CohorteExistante, type ContexteFormulaire } from "@/components/sis/formulaire-cohorte";
 
 /**
@@ -23,7 +24,7 @@ interface Etat extends Omit<ContexteFormulaire, "finDeLAnnee"> {
 
 const court = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
 
-export function LmsCohortes() {
+export function LmsCohortes({ onChange }: { onChange?: () => void }) {
   const t = useTranslations("lms");
   const ts = useTranslations("sis");
   const [etat, setEtat] = useState<Etat | null>(null);
@@ -79,7 +80,9 @@ export function LmsCohortes() {
               key={c.id}
               className={cn("flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 text-sm", c.finLe < etat.aujourdhui && "opacity-50")}
             >
-              <span className="font-medium">{c.nom}</span>
+              <Link href={`/lms/cohorte/${c.id}`} className="font-medium text-primary hover:underline">
+                {c.nom}
+              </Link>
               <span className="text-xs text-muted-foreground">{c.serie}</span>
               {c.matiereId && <span className="text-xs text-muted-foreground">{matiereDe.get(c.matiereId)}</span>}
               <span className="text-xs text-muted-foreground">{c.classeIds.map((id) => classeDe.get(id) ?? id).join(", ")}</span>
@@ -113,6 +116,8 @@ export function LmsCohortes() {
           onEcrite={() => {
             setEdite(null);
             charger();
+            // La barre porte une entrée par cohorte : elle se recharge aussi.
+            onChange?.();
           }}
         />
       )}
