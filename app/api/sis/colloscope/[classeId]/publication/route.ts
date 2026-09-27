@@ -1,0 +1,102 @@
+/**
+ * **Publier le colloscope d'une classe** (chantier 0.22, lot 3.1), sur le
+ * patron du rattrapage : publié, il entre dans le flux des colles, et
+ * colleurs et élèves sont **prévenus**.
+ *
+ * Publier exige un colloscope **intégré, et à jour** : l'avis doit dire ce
+ * que l'emploi du temps porte. L'avis part d'abord, au nom du staff qui agit
+ * (décision 8) ; la publication ne s'écrit qu'ensuite — un avis qui échoue
+ * ne laisse rien de publié que personne n'aurait appris.
+ *
+ * Le staff en destinataire, colleurs et élèves en copie cachée : aucun ne lit
+ * l'adresse des autres. `{ publier: false }` dépublie, sans avis.
+ */
+import { NextRequest, NextResponse } from 'next/server';
+import { and, eq, inArray, isNotNull } from 'drizzle-orm';
+import { baseSis } from '@/db/client';
+import { colloscopes, inscriptions, personnes } from '@/db/schema';
+import { exigerEcran } from '@/lib/sis/garde';
+import { getStalwartCredentials } from '@/lib/stalwart/credentials';
+import { expedierCourrier } from '@/lib/sis/courrier';
+import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
+import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
+import { colloscopesDeLAnnee } from '@/lib/sis/colloscope-en-base';
+import { avisDeColloscope } from '@/lib/sis/colloscope-avis';
+import { tracer } from '@/lib/sis/trace';
+import { logger } from '@/lib/logger';
+
+export async function PUT(request: NextRequest, contexte: { params: Promise<{ classeId: string }> }) {
+  const verdict = await exigerEcran(request, 'colloscope', 'ecrire', 'ecriture');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { garde } = verdict;
+  const { classeId } = await contexte.params;
+  const corps = (await request.json().catch(() => ({}))) as { publier?: unknown };
+  const publier = corps.publier !== false;
+
+  try {
+    const base = baseSis();
+    const { fuseau } = await lireLaConfiguration(base);
+    const annee = anneeScolaire(jourDuCentre(new Date(), fuseau));
+    const colloscope = (await colloscopesDeLAnnee(base, annee)).find((c) => c.classeId === classeId);
+    if (!colloscope) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+
+    const laClasse = and(eq(colloscopes.classeId, classeId), eq(colloscopes.annee, annee));
+    const trace = (detail: string) =>
+      tracer({
+        sujet: garde.adresse,
+        role: garde.session.roles[0] ?? 'inconnu',
+        genre: 'ecriture',
+        objet: 'colloscope',
+        objetId: classeId,
+        detail
+      });
+
+    if (!publier) {
+      await base.update(colloscopes).set({ publieLe: null, publiePar: null }).where(laClasse);
+      await trace(`${colloscope.classe} dépublié`);
+      return NextResponse.json({ publie: false });
+    }
+
+    // Jamais intégré, ou modifié depuis : l'avis dirait autre chose que
+    // l'emploi du temps.
+    if (!colloscope.integreLe || (colloscope.modifieLe && colloscope.modifieLe > colloscope.integreLe)) {
+      return NextResponse.json({ error: 'colloscope_a_integrer' }, { status: 409 });
+    }
+
+    const creds = await getStalwartCredentials(request);
+    if (!creds) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
+
+    const colleurIds = [...new Set(colloscope.lignes.flatMap((l) => l.creneaux.map((c) => c.colleurId)).filter((id): id is string => !!id))];
+    const [colleurs, eleves] = await Promise.all([
+      colleurIds.length
+        ? base.select({ email: personnes.email }).from(personnes).where(inArray(personnes.id, colleurIds))
+        : Promise.resolve([]),
+      base
+        .select({ email: personnes.email })
+        .from(inscriptions)
+        .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
+        .where(and(eq(inscriptions.classeId, classeId), eq(inscriptions.annee, annee), isNotNull(inscriptions.groupeColle)))
+    ]);
+    const prevenus = [...new Set([...colleurs, ...eleves].map((p) => p.email).filter(Boolean))];
+
+    const avis = avisDeColloscope(colloscope);
+    try {
+      await expedierCourrier(creds, { destinataire: garde.adresse, copiesCachees: prevenus, sujet: avis.sujet, corps: avis.corps });
+    } catch (error) {
+      logger.warn('SIS : l’avis du colloscope n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' });
+      return NextResponse.json({ error: 'avis_non_parti' }, { status: 502 });
+    }
+
+    await base.update(colloscopes).set({ publieLe: new Date(), publiePar: garde.adresse }).where(laClasse);
+    await trace(`${colloscope.classe} publié · ${colleurs.length} colleur(s), ${eleves.length} élève(s) prévenu(s)`);
+
+    return NextResponse.json({ publie: true, colleurs: colleurs.length, eleves: eleves.length });
+  } catch (error) {
+    if (error instanceof ConfigurationIncomplete) {
+      return NextResponse.json({ error: 'configuration_incomplete', cle: error.cle }, { status: 409 });
+    }
+    logger.error('SIS : le colloscope n’a pas pu se publier', { error: error instanceof Error ? error.message : 'inconnu' });
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}

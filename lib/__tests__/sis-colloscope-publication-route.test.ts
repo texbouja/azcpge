@@ -1,0 +1,99 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+// Publier un colloscope : intégré et à jour d'abord ; l'avis part, puis la
+// publication s'écrit. Un avis qui échoue ne publie rien.
+
+vi.mock('next/server', () => ({
+  NextResponse: {
+    json: (data: unknown, init?: { status?: number }) => ({ status: init?.status ?? 200, json: async () => data })
+  }
+}));
+vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+vi.mock('@/lib/sis/trace', () => ({ tracer: async () => undefined }));
+vi.mock('@/lib/stalwart/credentials', () => ({ getStalwartCredentials: async () => ({ username: 'staff@mpstar.ma' }) }));
+vi.mock('@/lib/sis/garde', () => ({
+  exigerEcran: async () => ({ ok: true, garde: { adresse: 'staff@mpstar.ma', session: { roles: ['staff'] } } })
+}));
+vi.mock('@/lib/sis/configuration', () => ({ ConfigurationIncomplete: class {}, lireLaConfiguration: async () => ({ fuseau: 'x' }) }));
+vi.mock('@/lib/sis/horloge', () => ({ anneeScolaire: () => '2026-2027', jourDuCentre: () => '2026-09-27' }));
+
+const etat = {
+  colloscope: null as Record<string, unknown> | null,
+  courrier: vi.fn(),
+  publications: [] as unknown[]
+};
+
+vi.mock('@/lib/sis/courrier', () => ({ expedierCourrier: (...a: unknown[]) => etat.courrier(...a) }));
+vi.mock('@/lib/sis/colloscope-en-base', () => ({ colloscopesDeLAnnee: async () => (etat.colloscope ? [etat.colloscope] : []) }));
+vi.mock('@/db/client', () => {
+  let appel = 0;
+  const chaine: Record<string, unknown> = {};
+  for (const m of ['select', 'from', 'innerJoin']) chaine[m] = () => chaine;
+  // Les colleurs, puis les élèves.
+  chaine.where = () => Promise.resolve(appel++ % 2 === 0 ? [{ email: 'colleur@mpstar.ma' }] : [{ email: 'a@mpstar.ma' }, { email: 'b@mpstar.ma' }]);
+  chaine.update = () => ({ set: (v: unknown) => ({ where: async () => etat.publications.push(v) }) });
+  (chaine as { _reset: unknown })._reset = () => (appel = 0);
+  return { baseSis: () => chaine };
+});
+
+const { baseSis } = await import('@/db/client');
+const { PUT } = await import('@/app/api/sis/colloscope/[classeId]/publication/route');
+const requete = (corps: unknown) => ({ json: async () => corps }) as unknown as Parameters<typeof PUT>[0];
+const ctx = { params: Promise.resolve({ classeId: 'c1' }) };
+
+describe('publier un colloscope', () => {
+  beforeEach(() => {
+    (baseSis() as unknown as { _reset: () => void })._reset();
+    etat.courrier = vi.fn(async () => undefined);
+    etat.publications = [];
+    etat.colloscope = {
+      classeId: 'c1',
+      classe: 'MP1',
+      modifieLe: '2026-09-27T08:00:00.000Z',
+      integreLe: '2026-09-27T09:00:00.000Z',
+      lignes: [{ rang: 1, rotation: ['G1'], creneaux: [{ matiere: 'Maths', colleurId: 'p1', colleur: 'DUPONT', jour: 1, debut: '12:00', salle: null }] }]
+    };
+  });
+
+  it('un colloscope inconnu, 404', async () => {
+    etat.colloscope = null;
+    expect((await PUT(requete({}), ctx)).status).toBe(404);
+  });
+
+  it('non intégré, ou modifié depuis : refusé, sans avis', async () => {
+    etat.colloscope = { ...etat.colloscope, integreLe: null };
+    expect(await (await PUT(requete({}), ctx)).json()).toEqual({ error: 'colloscope_a_integrer' });
+    etat.colloscope = { ...etat.colloscope, integreLe: '2026-09-27T07:00:00.000Z' };
+    expect(await (await PUT(requete({}), ctx)).json()).toEqual({ error: 'colloscope_a_integrer' });
+    expect(etat.courrier).not.toHaveBeenCalled();
+    expect(etat.publications).toEqual([]);
+  });
+
+  it('prévient colleurs et élèves en copie cachée, puis publie', async () => {
+    const r = await PUT(requete({}), ctx);
+    expect(await r.json()).toEqual({ publie: true, colleurs: 1, eleves: 2 });
+    expect(etat.courrier).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        destinataire: 'staff@mpstar.ma',
+        copiesCachees: ['colleur@mpstar.ma', 'a@mpstar.ma', 'b@mpstar.ma'],
+        sujet: 'Colloscope — MP1'
+      })
+    );
+    expect(etat.publications).toHaveLength(1);
+  });
+
+  it('un avis qui ne part pas ne publie rien', async () => {
+    etat.courrier = vi.fn(async () => {
+      throw new Error('refus');
+    });
+    expect((await PUT(requete({}), ctx)).status).toBe(502);
+    expect(etat.publications).toEqual([]);
+  });
+
+  it('dépublier ne prévient personne', async () => {
+    expect(await (await PUT(requete({ publier: false }), ctx)).json()).toEqual({ publie: false });
+    expect(etat.courrier).not.toHaveBeenCalled();
+    expect(etat.publications).toEqual([{ publieLe: null, publiePar: null }]);
+  });
+});

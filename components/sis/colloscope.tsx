@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, Pencil, Undo2, Upload } from "lucide-react";
+import { Loader2, Pencil, Send, Undo2, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { feuillesActives, lireFeuilles } from "@/lib/import/classeur";
@@ -282,7 +282,8 @@ export function Colloscope() {
 
 /**
  * **Les actes d'une classe**, en pied de table : *Intégrer* fait descendre
- * ses colles dans l'emploi du temps, en rapprochant ce qui y est déjà.
+ * ses colles dans l'emploi du temps, en rapprochant ce qui y est déjà ;
+ * *Publier* les ouvre au flux des colles et prévient colleurs et élèves.
  */
 function Actes({ colloscope, onFait }: { colloscope: ColloscopeLu; onFait: () => Promise<void> }) {
   const t = useTranslations("sis");
@@ -332,6 +333,29 @@ function Actes({ colloscope, onFait }: { colloscope: ColloscopeLu; onFait: () =>
     }
   };
 
+  const publier = async (veut: boolean) => {
+    setEnCours(true);
+    setDit(null);
+    try {
+      const r = await apiFetch(`/api/sis/colloscope/${colloscope.classeId}/publication`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ publier: veut }),
+      });
+      const c = (await r.json().catch(() => ({}))) as { error?: string; colleurs?: number; eleves?: number };
+      if (!r.ok) {
+        setDit({ ok: false, texte: t(`erreur_${c.error ?? "indisponible"}`) });
+        return;
+      }
+      if (veut) setDit({ ok: true, texte: t("colloscope_publication_faite", { colleurs: c.colleurs ?? 0, eleves: c.eleves ?? 0 }) });
+      await onFait();
+    } catch {
+      setDit({ ok: false, texte: t("erreur_indisponible") });
+    } finally {
+      setEnCours(false);
+    }
+  };
+
   const bouton = "inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs disabled:opacity-60";
 
   return (
@@ -339,6 +363,7 @@ function Actes({ colloscope, onFait }: { colloscope: ColloscopeLu; onFait: () =>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className={cn("me-auto text-xs", etat === "integre" ? "text-primary font-medium" : "text-muted-foreground")}>
           {t(`colloscope_etat_${etat}`)}
+          {colloscope.publieLe && <> · {t("colloscope_etat_publie")}</>}
         </span>
         {colloscope.integreLe && (
           <button onClick={() => integrer(false)} disabled={enCours} className={cn(bouton, "border-border hover:bg-muted")}>
@@ -357,6 +382,18 @@ function Actes({ colloscope, onFait }: { colloscope: ColloscopeLu; onFait: () =>
         >
           {enCours ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
           {t("periode_integrer")}
+        </button>
+        <button
+          onClick={() => publier(!colloscope.publieLe)}
+          disabled={enCours || (!colloscope.publieLe && etat !== "integre")}
+          title={colloscope.publieLe ? t("colloscope_depublier_aide") : t("colloscope_publier_aide")}
+          className={cn(
+            bouton,
+            colloscope.publieLe ? "border-border hover:bg-muted" : "border-primary text-primary hover:bg-primary/10"
+          )}
+        >
+          {colloscope.publieLe ? <Undo2 className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />}
+          {colloscope.publieLe ? t("colloscope_depublier") : t("devoir_publier")}
         </button>
       </div>
       {dit && (
