@@ -492,3 +492,38 @@ Vérification : 7 feuilles prêtes sur 7, 20 colleurs exacts, 2 à vérifier
 classeur, 8 colleurs **retenus** du premier. En base : 7 colloscopes, 135
 créneaux, 3 sans colleur (`A DEF` en MP), 22 correspondances retenues, deux
 traces à son nom.
+
+## 27 sept. 2026 — le colloscope se corrige, s'intègre, se publie
+
+**Question → réponse (Sadik).** L'écran *Colloscope* est en lecture seule :
+toute correction repasse par l'import. Il gagne une modale d'édition par
+ligne, et, par classe, **Intégrer** et **Publier**, sur le modèle de
+l'Agenda.
+- **Intégrer** met à jour l'emploi du temps de la classe : une ligne qui
+  change de créneau retire l'ancien de l'emploi du temps, pas seulement
+  ajoute le nouveau. Le Calendrier suit par le *Publier* de l'emploi du
+  temps : l'utilisateur agit en cascade.
+- **La colle est une séance** de nature `colle`, **appel fait par le
+  colleur**.
+- **Publier** ouvre le flux des colles de la classe **et prévient** colleurs
+  et élèves, comme un rattrapage : corriger une ligne dépublie la classe,
+  republier renvoie l'avis.
+- **L'import n'écrit que le colloscope** ; l'emploi du temps ne bouge qu'à
+  Intégrer.
+
+**Contradiction levée — « la colle n'est pas une séance ».** La phrase
+d'`AGENTS.md` notait une séparation de mise en œuvre (le colloscope tenu à
+part des emplois du temps), pas une différence de sens : une colle est une
+séance d'un genre particulier, colleur et lieu fixes, élèves qui tournent.
+`AGENTS.md` corrigé. Tombent avec elle : « aucune séance n'en descend »
+(lot 4, `natures.ts`) et la contradiction du Calendrier personnel (lot 4,
+item 5) pour les colles intégrées, qui vont au calendrier **de la classe**
+par la poussée existante.
+
+**Contradiction — la séance ne sait pas porter une colle.** `seances` a deux
+origines (règle, période), un professeur **déduit** de l'affectation classe
++ matière, et `groupe_id` y est le groupe de **TP** (`G1`/`G2`), que la
+feuille d'appel filtre. Une colle y afficherait le professeur de la classe,
+lui enverrait le rappel d'appel, et son `G3` serait lu comme un groupe de
+TP. D'où, sur la séance : le créneau d'origine, le colleur **nommé**, le
+groupe de colle dans sa propre colonne.

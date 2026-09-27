@@ -18,8 +18,11 @@ les choses se nomment par ce qu'elles **sont**.
 - **sis** et **lms** : les modules maison, posés dans le socle comme les
   modules courrier, calendrier, contacts, files. Ils ne réapparaissent jamais
   comme sous-domaines.
-- **séance** et **colle** : la colle n'est pas une séance — une exception du
-  métier.
+- **séance** et **colle** : la colle **est** une séance, d'un genre à part —
+  un colleur et un lieu fixes, des élèves qui changent de semaine en semaine
+  (un groupe de colle, par rotation). Le colloscope la tient à part de
+  l'emploi du temps pour cette raison : c'est une différence de mise en
+  œuvre, pas de sens.
 
 ## Données et présentation
 

@@ -238,6 +238,72 @@ l'inscription (`inscriptions.groupe_colle`, migration 0052), posé pour les
    nominatives ; normalisation des colleurs ; ré-import qui garde les
    rattrapages.
 
+## Lot 3.1 — corriger, intégrer, publier
+
+Inséré le 27 sept. (journal) : l'écran du lot 3 est en lecture seule, toute
+correction repasse par l'import, et rien ne mène le colloscope aux emplois du
+temps. **La colle est une séance** (AGENTS.md, corrigé) : elle descend dans
+l'emploi du temps de sa classe comme une période intégrée.
+
+**Se montre** : dans *Colloscope*, un bouton d'édition par ligne, une modale
+(rotation, créneaux) ; en bas de la table d'une classe, **Intégrer** et
+**Publier**, avec leur état ; dans l'emploi du temps, les colles de la
+classe, colleur et groupe nommés ; après le *Publier* de l'emploi du temps,
+au Calendrier de la classe.
+
+1. **Les données** (migration `0056`, additive, passée **avant** la
+   bascule) :
+   - `seances` : `colleur_id` → `personnes`, `groupe_colle` (le nom du
+     groupe, **distinct de `groupe_id`**, qui est le groupe de TP que la
+     feuille d'appel filtre), `creneau_colle_id` → `colles_creneaux`
+     `ON DELETE SET NULL` (un ré-import remplace les créneaux) ; nature
+     `colle` admise par `seances_type_valide` ; `seances_origine` admet
+     `type = 'colle'` ;
+   - `colloscopes` : `modifie_le` (import, correction), `integre_le`,
+     `publie_le`, `publie_par`.
+   `natures.ts` : `colle` devient une nature de séance, **sans** qu'une
+   période `colle` (le rattrapage) descende pour autant.
+2. **Corriger une ligne** : `PUT /api/sis/colloscope/lignes/[id]` — la
+   rotation (un groupe porté par la classe par colonne) et les créneaux
+   (matière, colleur, jour, début, salle ; nul = `A DEF` ; ajout, retrait).
+   Les identifiants des créneaux gardés ne changent pas. Pose `modifie_le`
+   et **dépublie** la classe (journal, 27 sept.). N'écrit rien dans
+   l'emploi du temps. Droits : `colloscope`/`ecrire`.
+3. **Intégrer** : `PUT /api/sis/colloscope/[classeId]` `{ integrer }`.
+   Calcul **pur et testé** (`lib/sis/colles-seances.ts`) : fenêtre
+   `colloscope` de la classe et vacances (Agenda) → `semainesDeColle` →
+   une séance par créneau placé (jour **et** début connus) et par semaine,
+   `a_lieu` seulement (`etatDeLaColle`), une heure, groupe = la colonne de
+   la semaine dans la rotation. **Rapprochement** avec les séances `colle`
+   déjà posées pour la classe et l'année, clé (`debut`, `matiere_id`,
+   `groupe_colle`) : même clé → corrigée **en place** (colleur, salle,
+   créneau ; l'identifiant reste, la poussée au Calendrier n'a rien à
+   refaire) ; absente du calcul → retirée, sauf appel fait (conservée,
+   détachée, comme `retirerLesSeances`) ; nouvelle → posée. Sans fenêtre :
+   refus nommé. `{ integrer: false }` retire les séances non appelées.
+   Pose `integre_le`.
+4. **L'emploi du temps lit la colle** : `app/api/sis/edt/route.ts` — pour
+   une séance `colle`, le professeur est le **colleur** (pas l'affecté de
+   la matière), et « mes séances » d'un professeur comprend celles qu'il
+   colle ; la case porte le groupe de colle. La poussée
+   (`calendriers/[classeId]`) nomme matière, groupe et colleur.
+5. **L'appel** : la feuille d'une séance `colle` porte les élèves de la
+   classe dont l'inscription a ce `groupe_colle`. **Le colleur l'atteint
+   au lot 5** (lien « interroge ») : jusque-là, la portée par classe l'en
+   tient hors s'il n'enseigne pas la classe ; le staff la tient.
+6. **Publier** : `PUT /api/sis/colloscope/[classeId]/publication`
+   `{ publier }`, sur le patron de `periodes/[id]/colle` : exige un
+   colloscope intégré ; **l'avis part d'abord** (`expedierCourrier`, au nom
+   du staff : colleurs de la classe en destinataires, élèves des groupes en
+   copie cachée), `publie_le` ensuite. Dépublier : sans avis.
+7. **L'écran** : bouton d'édition par ligne (`Pencil`, `title`), modale
+   sur le patron de `modale-periode.tsx` ; en pied de table, Intégrer
+   (état : non intégré, intégré, modifié depuis) et Publier / Dépublier ;
+   le refus se lit sous les boutons. Téléphone et poste.
+8. **Tests** : calcul des séances (vacances, `A DEF`, jour férié, rotation
+   modulo) ; rapprochement (corrigée en place, retirée, conservée si appel) ;
+   route de ligne (droits, groupe inconnu → 400). Gates, bascule, écran vu.
+
 ## Lot 4 — les dates
 
 **Se montre** : une période *Colloscope* dans l'Agenda, attachée à des
