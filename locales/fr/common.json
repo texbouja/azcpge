@@ -3696,6 +3696,9 @@
     "motif_correcteur_hors_liste": "Correcteur inconnu"
   },
   "lms": {
+    "section_cohortes": "Cohortes",
+    "erreur_trop_de_destinataires": "Plus de {max} destinataires",
+    "erreur_cohorte_hors_portee": "Cohorte hors de votre portée",
     "cohortes_vide": "Aucune cohorte.",
     "cohortes": "Cohortes",
     "mes_cohortes": "Mes cohortes",

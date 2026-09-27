@@ -122,3 +122,26 @@ Fichiers. `admin`, membre de `lms`, garde la main par appartenance.
 passée sa fin, et pourrait la repousser — une réouverture. Le lot 5
 s'adapte : la correction se refuse passé le terme, et « Clore », sans
 retour, se confirme.
+
+## 27 sept. 2026 — lot 3, publier à une cohorte
+
+**Tranché sans question.**
+- On publie à une cohorte **depuis son fil** (une entrée par cohorte dans
+  la barre) ; le formulaire d'un cours ne propose pas de cohortes.
+- La publication d'une cohorte seule prend la matière de la cohorte, sinon
+  la première de l'auteur (comme l'espace de tous les professeurs).
+- Viser une cohorte : l'avoir formée, ou l'encadrer avec `editer` ; de
+  l'année, et avant son terme.
+- Les membres **lisent** ; `droit_membres = editer` n'ouvre rien de plus
+  pour l'instant. Les encadrants lisent, et écrivent si la cohorte leur
+  donne `editer`.
+- Ni avis par courrier, ni repère « nouveau » pour les cohortes : l'un et
+  l'autre sont tenus par classe. À reprendre si Sadik les veut.
+- Une cohorte visée ne se retire pas (`RESTRICT`) : 409 `cohorte_employee`.
+- La direction n'a pas d'entrée par cohorte dans la barre : elle les voit
+  sous « Cohortes ».
+- Trop de destinataires à la création : ni ligne, ni dossier ne restent.
+
+**Relevé.** Sur la base réelle (transaction annulée), une cohorte de
+MP1 entière + 2 élèves de MP2 + 1 encadrant se partage en 4 entrées au lieu
+de 31 : `mp1-2026`, deux élèves, l'encadrant en écriture.

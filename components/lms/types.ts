@@ -15,12 +15,15 @@ export interface DonneesCours extends DonneesLms {
   nouveaux: Record<string, number>;
   partages: boolean;
   classesDuNiveau: Record<string, Array<{ id: string; nom: string }>>;
+  /** Ses cohortes (0.20.1) ; `publier` : il peut leur adresser une publication. */
+  cohortes?: Array<{ id: string; nom: string; annee: string; finLe: string; publier: boolean }>;
 }
 
 /** Ce qu'on regarde : un cours, un espace commun, ce qu'on m'a partagé. */
 export type Portee =
   | { genre: 'cours'; classeId: string; matiereId: string }
   | { genre: 'espace'; id: string }
+  | { genre: 'cohorte'; id: string }
   | { genre: 'partages' };
 
 export interface Resume {

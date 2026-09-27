@@ -121,6 +121,9 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
         return { ...e, badge: donnees.nouveaux[`${classeId}|${matiereId}`] };
       }),
     }));
+    // Ses cohortes, chacune son fil (0.20.1).
+    const cohortes = (donnees.cohortes ?? []).map((k) => ({ href: `/lms/cohorte/${k.id}`, libelle: k.nom }));
+    if (cohortes.length) montees.push({ id: "cohortes", titre: t("section_cohortes"), entrees: cohortes } as (typeof montees)[number]);
     const autres = [];
     if (donnees.publier || donnees.tout) autres.push({ href: HREF_COHORTES, libelle: t(donnees.publier ? "mes_cohortes" : "cohortes") });
     if (donnees.partages) autres.push({ href: HREF_PARTAGES, libelle: t("partages") });
@@ -139,6 +142,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     const morceaux = regardee.href.split("/");
     if (morceaux[2] === "cours") return { genre: "cours", classeId: morceaux[3], matiereId: morceaux[4] };
     if (morceaux[2] === "espace") return { genre: "espace", id: morceaux[3] };
+    if (morceaux[2] === "cohorte") return { genre: "cohorte", id: morceaux[3] };
     if (regardee.href === HREF_PARTAGES) return { genre: "partages" };
     return null;
   }, [regardee]);
@@ -149,6 +153,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (cours) return `${cours.classe} · ${cours.matiere}`;
     const espace = donnees.espaces.find((e) => hrefDeLEspace(e.id) === regardee.href);
     if (espace) return espace.matiere ? `${espace.matiere} · ${espace.niveau}` : t("espace_profs");
+    const cohorte = donnees.cohortes?.find((k) => `/lms/cohorte/${k.id}` === regardee.href);
+    if (cohorte) return cohorte.nom;
     if (regardee.href === HREF_PARTAGES) return t("partages");
     if (regardee.href === HREF_ADMINISTRATION) return t("administration");
     if (regardee.href === HREF_COHORTES) return t(donnees.publier ? "mes_cohortes" : "cohortes");

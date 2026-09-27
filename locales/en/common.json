@@ -3696,6 +3696,9 @@
     "motif_correcteur_hors_liste": "Unknown marker"
   },
   "lms": {
+    "section_cohortes": "Cohorts",
+    "erreur_trop_de_destinataires": "More than {max} recipients",
+    "erreur_cohorte_hors_portee": "Cohort out of your reach",
     "cohortes_vide": "No cohorts.",
     "cohortes": "Cohorts",
     "mes_cohortes": "My cohorts",

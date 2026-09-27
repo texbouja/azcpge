@@ -68,6 +68,12 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
         peutPublier: donnees.publier && !!espace,
       };
     }
+    if (portee.genre === "cohorte") {
+      // Une cohorte à son terme ne reçoit plus rien (lot 5).
+      const cohorte = donnees.cohortes?.find((k) => k.id === portee.id);
+      const vivante = !!cohorte && cohorte.annee === annee;
+      return { cibles: [], ciblesParDefaut: [], matiereId: null, peutPublier: donnees.publier && !!cohorte?.publier && vivante };
+    }
     return { cibles: [], ciblesParDefaut: [], matiereId: null, peutPublier: false };
   }, [portee, donnees]);
 
@@ -77,6 +83,7 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
       p.set("classeId", portee.classeId);
       p.set("matiereId", portee.matiereId);
     } else if (portee.genre === "espace") p.set("espace", portee.id);
+    else if (portee.genre === "cohorte") p.set("cohorte", portee.id);
     else p.set("partages", "1");
     if (filtre) p.set("categorie", filtre);
     if (cherchee) p.set("q", cherchee);
