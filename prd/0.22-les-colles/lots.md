@@ -400,6 +400,15 @@ l'Agenda, publié par le staff ; les colles dans le Calendrier.
    de la classe. **Consigner la Contradiction, mesurer, présenter à Sadik,
    attendre sa réponse.**
 
+6. **Ce qui restait (27 sept., journal)** :
+   - le Calendrier : tranché, rien au-delà du calendrier de la classe ;
+   - `GET /api/sis/colloscope/[classeId]?du=<lundi>` : les colles datées de
+     la semaine (calcul pur `collesDatees`, testé) et les colles de l'année
+     à rattraper ; dans l'écran, une vue *Semaine* à côté de la table ;
+   - le rattrapage publié pose une séance `colle` par groupe
+     (`periode_id` = le rattrapage) ; dépublier, corriger, supprimer les
+     retirent (`retirerLesSeances`).
+
 ## Lot 5 — le lien « interroge »
 
 **Se montre** : un colleur (y compris extérieur, sans aucune affectation)

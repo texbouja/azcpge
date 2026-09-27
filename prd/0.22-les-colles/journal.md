@@ -633,3 +633,24 @@ deux dates de fin semblent échangées.
   tranche, pas une correction des données.
 - Les dates de fin MP et MPSI étaient bien échangées : erreur ponctuelle,
   corrigée en base (MP : 9 avril, MPSI : 26 juin), rien dans le code.
+
+## 27 sept. 2026 — lot 4, ce qui restait
+
+**Question → réponse (Sadik) — le Calendrier du colleur.** Les colles vont
+au calendrier de la classe (Publier de l'emploi du temps) ; un colleur hors
+du groupe de la classe ne les y voit pas. **Rien de plus** : *Ma semaine*
+lui suffit (et *Mes colles* au lot 6). La Contradiction du lot 4, item 5,
+est close : pas de calendrier personnel, pas d'invitation iTIP.
+
+**Tranché sans question.**
+- **Un rattrapage publié descend en séances `colle`**, une par groupe : la
+  colle est une séance, et c'est ainsi qu'il gagne l'emploi du temps, la
+  feuille d'appel de son groupe, le Calendrier de la classe et *Ma
+  semaine* — un seul groupe par séance, comme les colles du colloscope.
+  Dépublier, corriger ou retirer le rattrapage retire ses séances (celles
+  dont l'appel est fait restent, détachées).
+- **Les colles datées, dans *Colloscope*** : pour la classe regardée, une
+  semaine choisie, colle par colle ; et la liste de l'année des colles qui
+  tombent un jour de vacances — **à rattraper**. Un rattrapage posé ne les
+  efface pas : rien ne relie aujourd'hui un rattrapage à la colle qu'il
+  remplace, et le staff lit les deux listes.
