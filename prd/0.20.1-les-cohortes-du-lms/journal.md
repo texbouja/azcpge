@@ -117,3 +117,8 @@ haut pour que le créateur puisse rouvrir ; sans réouverture, la raison
 tombe. Tout le monde passe en lecture dans Stalwart, titulaire compris
 (il lui faut lire pour reprendre) : la lecture seule vaut aussi dans
 Fichiers. `admin`, membre de `lms`, garde la main par appartenance.
+
+**Question → réponse (Sadik).** La modale du lot 2 corrige une cohorte
+passée sa fin, et pourrait la repousser — une réouverture. Le lot 5
+s'adapte : la correction se refuse passé le terme, et « Clore », sans
+retour, se confirme.

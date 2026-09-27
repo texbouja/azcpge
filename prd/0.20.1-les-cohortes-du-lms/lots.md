@@ -64,7 +64,8 @@ grisée, en lecture ; ses élèves lisent encore ses publications.
    plus de publication, de modification, de correction des membres,
    auteur compris ; pas d'avis. Dans Stalwart, chaque destinataire de ses
    dossiers passe en lecture, titulaire compris (plan § 3 ter).
-2. Rien ne la rouvre.
+2. Rien ne la rouvre : la correction d'une cohorte passée sa fin se refuse
+   (serveur et modale) ; « Clore », geste sans retour, se confirme.
 3. **Reprendre** une publication d'une cohorte archivée : son créateur en
    pose une copie, qu'il modifie, dans une cohorte ou un cours vivants (la
    « réutilisation » de Classroom) ; les pièces se recopient.
