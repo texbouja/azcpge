@@ -173,7 +173,18 @@ async function promotionsDesClasses(base: Base, classeIds: string[]): Promise<st
 export async function appliquerLePartage(ctx: Contexte, publicationId: string, visible: boolean): Promise<string[]> {
   const [pub] = await ctx.base.select().from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);
   if (!pub?.dossier) throw new PublicationRefusee('Publication sans dossier.', 'sans_dossier');
+  const { shareWith, inconnues } = await partageDe(ctx, pub, visible);
+  await modifier(ctx.creds, ctx.lmsId, { [pub.dossier]: { shareWith } });
+  return inconnues;
+}
 
+/** Le partage d'une publication, lecteurs compris quand elle est visible. */
+async function partageDe(
+  ctx: Contexte,
+  pub: typeof lmsPublications.$inferSelect,
+  visible: boolean
+): Promise<{ shareWith: Record<string, Droits>; inconnues: string[] }> {
+  const publicationId = pub.id;
   const [lesClasses, lesDroits] = await Promise.all([
     ctx.base.select({ classeId: lmsPublicationsClasses.classeId }).from(lmsPublicationsClasses).where(eq(lmsPublicationsClasses.publicationId, publicationId)),
     ctx.base.select().from(lmsDroits).where(eq(lmsDroits.publicationId, publicationId))
@@ -206,8 +217,7 @@ export async function appliquerLePartage(ctx: Contexte, publicationId: string, v
   if (!Object.values(shareWith).some((d) => d.mayShare)) {
     throw new PublicationRefusee('Le titulaire de la publication est introuvable dans l’annuaire.', 'titulaire_inconnu');
   }
-  await modifier(ctx.creds, ctx.lmsId, { [pub.dossier]: { shareWith } });
-  return inconnues;
+  return { shareWith, inconnues };
 }
 
 // ---------------------------------------------------------------- avis
@@ -328,7 +338,8 @@ async function poserLesPieces(
   publicationId: string,
   pieces: PieceEntree[],
   heurePublication: string,
-  rangDepart: number
+  rangDepart: number,
+  partage?: Record<string, Droits>
 ) {
   const noeuds = await tousLesNoeuds(ctx.creds, ctx.lmsId);
   const lignes: Array<typeof lmsPieces.$inferInsert> = [];
@@ -339,7 +350,7 @@ async function poserLesPieces(
     const parent = pieceEnAttente(p, heurePublication) ? (attente as string) : dossier;
     const nom = nomLibre(noeuds, parent, p.nom);
     noeuds.push({ id: `tmp-${nom}`, name: nom, parentId: parent });
-    return { name: nom, parentId: parent, blobId: p.blobId, type: p.type };
+    return { name: nom, parentId: parent, blobId: p.blobId, type: p.type, shareWith: partage };
   });
 
   const ids = await creer(ctx.creds, ctx.lmsId, creations);
@@ -441,7 +452,13 @@ export async function ajouterPieces(
   const existantes = await ctx.base.select({ rang: lmsPieces.rang }).from(lmsPieces).where(eq(lmsPieces.publicationId, publicationId));
   const rang = existantes.reduce((m, p) => Math.max(m, p.rang + 1), 0);
   const heure = pub.publieeLe ? maintenant : (pub.programmeePour ?? maintenant);
-  const lignes = await poserLesPieces(ctx, racine, pub.dossier, publicationId, pieces, heure, rang);
+  // Posée sans partage, une pièce recopierait les lecteurs du dossier, et les
+  // garderait après un retrait : Stalwart copie le partage du parent à la
+  // création, et ses droits sont les siens plus ceux du parent immédiat
+  // (mesuré le 27 sept., journal 0.20.1). Les lecteurs ne vivent que sur le
+  // dossier ; la pièce porte le titulaire et l'écriture.
+  const { shareWith } = await partageDe(ctx, pub, false);
+  const lignes = await poserLesPieces(ctx, racine, pub.dossier, publicationId, pieces, heure, rang, shareWith);
   if (lignes.length) await ctx.base.insert(lmsPieces).values(lignes);
   await ctx.base.update(lmsPublications).set({ modifieeLe: new Date() }).where(eq(lmsPublications.id, publicationId));
 }

@@ -40,3 +40,14 @@ des classes réécrivent le partage du seul dossier. Une pièce ajoutée
 après un retrait. Relevé en lecture sur `lms` (83 nœuds) : aucune pièce
 dans ce cas aujourd'hui — les onze partages propres sont voulus
 (`entrees/<groupe>`, « Livret d'été »).
+
+**Question → réponse (Sadik, le même jour).**
+- Partage à une cohorte : **élève par élève** — chaque membre est
+  destinataire du dossier ; `maxShares` reste à 32, soit ≈ 29 élèves par
+  cohorte (auteur et `direction@` compris). Écartés : relever `maxShares`
+  (réglage global, calendriers et carnets compris) ; un groupe Stalwart par
+  cohorte (plan § 4).
+- Le défaut latent de 0.20 se corrige **maintenant**, avant 0.20.1 : une
+  pièce ajoutée se pose avec un partage explicite (titulaire, écriture), et
+  les lecteurs ne vivent que sur le dossier. Aucune pièce en place n'étant
+  touchée, rien à reprendre dans `lms`.
