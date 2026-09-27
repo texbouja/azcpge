@@ -2,16 +2,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, Pencil, Plus } from "lucide-react";
+import { ChevronRight, Loader2, Pencil, Plus } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { ModaleCohorte, type CohorteExistante, type ContexteModale } from "@/components/sis/modale-cohorte";
 
 /**
- * **Les cohortes officielles** (chantier 0.14, lot 1) — colle, simulation de
- * l'oral, TP —, par nature puis par série. La direction les forme ; le staff
- * les lit.
+ * **Les groupes** (chantier 0.14) — de colle, de TP, de simulation de
+ * l'oral : des cohortes officielles, montrées par classe, une carte pliable
+ * chacune, et par nature dans la carte. La direction les forme ; les autres
+ * les lisent.
  */
 interface Etat extends Omit<ContexteModale, "finDeLAnnee"> {
   annee: string;
@@ -52,9 +53,11 @@ export function Cohortes() {
       </div>
     );
 
-  const nomDeClasse = new Map(etat.classes.map((c) => [c.id, c.nom]));
   const nomDe = new Map(etat.enseignants.map((p) => [p.id, p.nom]));
-  const natures = etat.natures.filter((n) => etat.cohortes.some((c) => c.nature === n.id));
+  // Une carte par classe qui a au moins un groupe ; un groupe qui croise deux
+  // classes paraît dans chacune.
+  const classes = etat.classes.filter((c) => etat.cohortes.some((k) => k.classeIds.includes(c.id)));
+  const SECTIONS = ["colle", "tp", "simulation"] as const;
 
   return (
     <div className="flex flex-col h-full min-h-0">
@@ -73,54 +76,70 @@ export function Cohortes() {
         )}
       </div>
 
-      <div className="flex-1 min-h-0 overflow-auto px-4 py-4 space-y-5">
-        {natures.length === 0 && <p className="text-sm text-muted-foreground">{t("cohortes_vide")}</p>}
-        {natures.map((n) => {
-          const deLaNature = etat.cohortes.filter((c) => c.nature === n.id);
-          const series = [...new Map(deLaNature.map((c) => [c.serieId, c.serie])).entries()];
+      <div className="flex-1 min-h-0 overflow-auto px-4 py-4 space-y-2">
+        {classes.length === 0 && <p className="text-sm text-muted-foreground">{t("cohortes_vide")}</p>}
+        {classes.map((cl) => {
+          const siens = etat.cohortes.filter((k) => k.classeIds.includes(cl.id));
           return (
-            <section key={n.id} className="space-y-2">
-              <h3 className="text-sm font-semibold">{t(`nature_${n.id}`)}</h3>
-              {series.map(([serieId, libelle]) => (
-                <div key={serieId} className="rounded-md border border-border">
-                  <div className="border-b border-border bg-muted/40 px-3 py-1.5 text-xs font-medium">{libelle}</div>
-                  <ul className="divide-y divide-border">
-                    {deLaNature
-                      .filter((c) => c.serieId === serieId)
-                      .map((c) => {
-                        const close = c.finLe < etat.aujourdhui;
-                        return (
-                          <li key={c.id} className={cn("flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-1.5 text-sm", close && "opacity-50")}>
-                            <span className="w-24 font-medium">{c.nom}</span>
-                            <span className="text-xs tabular-nums text-muted-foreground">
-                              {court(c.debutLe)} → {court(c.finLe)}
-                            </span>
-                            <span className="text-xs text-muted-foreground">{c.classeIds.map((id) => nomDeClasse.get(id)).join(", ")}</span>
-                            <span className="text-xs tabular-nums text-muted-foreground">{t("cohorte_eleves_n", { n: c.membres.length })}</span>
-                            <span className="min-w-0 truncate text-xs text-muted-foreground">
-                              {c.animateurs.map((id) => nomDe.get(id)).join(", ")}
-                            </span>
-                            {etat.peutEcrire && (
-                              <button
-                                onClick={() => setEdite({ cohorte: c })}
-                                title={t("editer")}
-                                aria-label={t("editer")}
-                                className="ms-auto rounded-md border border-border p-1 hover:bg-muted"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </li>
-                        );
-                      })}
-                  </ul>
-                </div>
-              ))}
-            </section>
+            <details key={cl.id} className="group rounded-md border border-border">
+              <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-2 hover:bg-muted/40">
+                <ChevronRight className="w-4 h-4 text-muted-foreground transition-transform group-open:rotate-90" />
+                <span className="text-sm font-semibold">{cl.nom}</span>
+                <span className="ms-auto flex gap-3 text-xs tabular-nums text-muted-foreground">
+                  {SECTIONS.map((n) => {
+                    const nb = siens.filter((k) => k.nature === n).length;
+                    return nb ? (
+                      <span key={n} title={t(`groupes_de_${n}`)}>
+                        {t(`nature_${n}`)} {nb}
+                      </span>
+                    ) : null;
+                  })}
+                </span>
+              </summary>
+              <div className="space-y-3 border-t border-border px-3 py-2">
+                {SECTIONS.map((n) => {
+                  const deLaNature = siens.filter((k) => k.nature === n);
+                  if (!deLaNature.length) return null;
+                  const series = new Set(deLaNature.map((k) => k.serieId));
+                  return (
+                    <section key={n}>
+                      <h3 className="mb-1 text-xs font-semibold">{t(`groupes_de_${n}`)}</h3>
+                      <ul className="divide-y divide-border rounded-md border border-border">
+                        {deLaNature.map((c) => {
+                          const close = c.finLe < etat.aujourdhui;
+                          return (
+                            <li key={c.id} className={cn("flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-1.5 text-sm", close && "opacity-50")}>
+                              <span className="w-16 font-medium">{c.nom}</span>
+                              {series.size > 1 && <span className="text-xs text-muted-foreground">{c.serie}</span>}
+                              <span className="text-xs tabular-nums text-muted-foreground">
+                                {court(c.debutLe)} → {court(c.finLe)}
+                              </span>
+                              <span className="text-xs tabular-nums text-muted-foreground">{t("cohorte_eleves_n", { n: c.membres.length })}</span>
+                              <span className="min-w-0 truncate text-xs text-muted-foreground">
+                                {c.animateurs.map((id) => nomDe.get(id)).join(", ")}
+                              </span>
+                              {etat.peutEcrire && (
+                                <button
+                                  onClick={() => setEdite({ cohorte: c })}
+                                  title={t("editer")}
+                                  aria-label={t("editer")}
+                                  className="ms-auto rounded-md border border-border p-1 hover:bg-muted"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
+                  );
+                })}
+              </div>
+            </details>
           );
         })}
       </div>
-
       {edite && (
         <ModaleCohorte
           cohorte={edite.cohorte}

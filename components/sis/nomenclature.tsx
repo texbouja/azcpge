@@ -180,12 +180,14 @@ const COLLOSCOPE: EcranSis = {
 };
 
 /**
- * **Les cohortes** (chantier 0.14) — des élèves attachés à une activité :
- * colle, simulation de l'oral, TP. La direction les forme.
+ * **Les groupes** (chantier 0.14) — de colle, de TP, de simulation de
+ * l'oral. Des cohortes dans le code et la base ; à l'écran, des groupes, là
+ * où l'inscription se fait : la direction les forme, les autres les
+ * consomment (Sadik, 27 sept.).
  */
 const COHORTES: EcranSis = {
   id: "cohortes",
-  href: "/sis/cohortes",
+  href: "/sis/groupes",
   icone: UsersRound,
   vide: "cohortes_vide",
 };
@@ -330,7 +332,7 @@ export const THEMES: ThemeSis[] = [
    * d'entrée de toute nouvelle information, élève ou enseignant (0.11) —, et
    * c'est ce qui justifie qu'elle passe devant le temps et la scolarité.
    */
-  { id: "annuaire", ecrans: [CANDIDATS, ELEVES, ENSEIGNANTS, ADMINISTRATION] },
+  { id: "annuaire", ecrans: [CANDIDATS, ELEVES, COHORTES, ENSEIGNANTS, ADMINISTRATION] },
   { id: "temps", ecrans: [MA_SEMAINE, EDT, AGENDA, COLLOSCOPE] },
   /**
    * **La scolarité, et non les devoirs.** Le temps *programme* — un emploi du
@@ -338,7 +340,7 @@ export const THEMES: ThemeSis[] = [
    * valait, ce que la moyenne dit. Une section qui porte l'absence, la saisie
    * et les moyennes ne parle plus des devoirs (lot 4.2).
    */
-  { id: "scolarite", ecrans: [CLASSES, COHORTES, ABSENCES, SAISIE, MOYENNES, APPRECIATIONS, CONSEILS] },
+  { id: "scolarite", ecrans: [CLASSES, ABSENCES, SAISIE, MOYENNES, APPRECIATIONS, CONSEILS] },
   { id: "moi", ecrans: [FICHE] },
 ];
 
