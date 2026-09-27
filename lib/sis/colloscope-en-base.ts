@@ -5,7 +5,9 @@
 import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import {
+  affectations,
   classes,
+  grilleColles,
   collesColleursNoms,
   collesCreneaux,
   collesLignes,
@@ -224,6 +226,62 @@ export async function colloscopesDeLAnnee(base: Base, annee: string): Promise<Co
           }))
       }))
   }));
+}
+
+/**
+ * **Les matières de colle** : celles de la grille des colles de l'année, et
+ * celles qu'un colloscope porte déjà. Un créneau ne se pose que dans l'une
+ * d'elles.
+ */
+export async function matieresDeColle(base: Base, annee: string): Promise<Array<{ id: string; nom: string }>> {
+  const [grille, portees] = await Promise.all([
+    base.selectDistinct({ id: grilleColles.matiereId }).from(grilleColles).where(eq(grilleColles.annee, annee)),
+    base.selectDistinct({ id: collesCreneaux.matiereId }).from(collesCreneaux)
+  ]);
+  const ids = [...new Set([...grille, ...portees].map((m) => m.id))];
+  if (!ids.length) return [];
+
+  return base.select({ id: matieres.id, nom: matieres.nomCourt }).from(matieres).where(inArray(matieres.id, ids)).orderBy(asc(matieres.nomCourt));
+}
+
+/**
+ * **Les colleurs possibles, avec les matières de colle qu'ils peuvent
+ * coller** : un enseignant affecté à la matière, quelle que soit l'année, ou
+ * qui la colle déjà dans un colloscope — un colleur extérieur n'a aucune
+ * affectation, et l'import l'a reconnu. Qui n'enseigne aucune matière de
+ * colle n'est pas proposé.
+ */
+export async function colleursDesMatieres(
+  base: Base,
+  deColle: ReadonlySet<string>
+): Promise<Array<{ id: string; nom: string; matieres: string[] }>> {
+  const [gens, affectes, colleurs] = await Promise.all([
+    base
+      .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom })
+      .from(personnes)
+      .where(eq(personnes.statut, 'enseignant'))
+      .orderBy(asc(personnes.nom), asc(personnes.prenom)),
+    base
+      .selectDistinct({ personneId: affectations.personneId, matiereId: affectations.matiereId })
+      .from(affectations)
+      .where(isNotNull(affectations.matiereId)),
+    base
+      .selectDistinct({ personneId: collesCreneaux.colleurId, matiereId: collesCreneaux.matiereId })
+      .from(collesCreneaux)
+      .where(isNotNull(collesCreneaux.colleurId))
+  ]);
+
+  const parPersonne = new Map<string, Set<string>>();
+  for (const l of [...affectes, ...colleurs]) {
+    if (!deColle.has(l.matiereId as string)) continue;
+    (parPersonne.get(l.personneId as string) ?? parPersonne.set(l.personneId as string, new Set()).get(l.personneId as string)!).add(
+      l.matiereId as string
+    );
+  }
+
+  return gens
+    .filter((p) => parPersonne.has(p.id))
+    .map((p) => ({ id: p.id, nom: `${p.nom} ${p.prenom}`, matieres: [...parPersonne.get(p.id)!].sort() }));
 }
 
 /** Ce qu'il faut savoir d'une ligne pour la corriger. `null` : inconnue. */

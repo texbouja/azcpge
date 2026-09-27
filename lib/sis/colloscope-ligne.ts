@@ -32,7 +32,8 @@ export interface Connus {
   /** Les groupes que portent les élèves de la classe. */
   groupes: ReadonlySet<string>;
   matieres: ReadonlySet<string>;
-  colleurs: ReadonlySet<string>;
+  /** Par matière, qui peut la coller. */
+  colleurs: ReadonlyMap<string, ReadonlySet<string>>;
   /** Les créneaux de cette ligne : un identifiant étranger ne se corrige pas ici. */
   creneaux: ReadonlySet<string>;
 }
@@ -69,7 +70,9 @@ export function lireLaLigne(corps: Record<string, unknown>, connus: Connus): Lec
     if (!connus.matieres.has(matiereId)) return refus('matiere_inconnue', `creneaux.${i}.matiereId`);
 
     const colleurId = texte(c.colleurId) || null;
-    if (colleurId && !connus.colleurs.has(colleurId)) return refus('colleur_inconnu', `creneaux.${i}.colleurId`);
+    if (colleurId && !connus.colleurs.get(matiereId)?.has(colleurId)) {
+      return refus('colleur_hors_matiere', `creneaux.${i}.colleurId`);
+    }
 
     const jour = c.jour === null || c.jour === undefined || c.jour === '' ? null : Number(c.jour);
     if (jour !== null && !(Number.isInteger(jour) && jour >= 1 && jour <= 7)) return refus('jour_invalide', `creneaux.${i}.jour`);

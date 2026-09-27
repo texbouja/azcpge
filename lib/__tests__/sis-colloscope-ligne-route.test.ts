@@ -26,15 +26,15 @@ vi.mock('@/lib/sis/garde', () => ({
 vi.mock('@/lib/sis/rattrapage-en-base', () => ({ groupesDeLaClasse: async () => ['G1', 'G2'] }));
 vi.mock('@/lib/sis/colloscope-en-base', () => ({
   laLigne: async () => etat.ligne,
+  colleursDesMatieres: async () => [{ id: 'p1', nom: 'DUPONT Jean', matieres: ['mathematiques'] }],
+  matieresDeColle: async () => [
+    { id: 'mathematiques', nom: 'Maths' },
+    { id: 'francais', nom: 'Français' }
+  ],
   corrigerLaLigne: async (_tx: unknown, id: string, colloscopeId: string, ligne: unknown) => etat.ecrites.push({ id, colloscopeId, ligne })
 }));
 vi.mock('@/db/client', () => {
-  let appel = 0;
   const chaine: Record<string, unknown> = {};
-  chaine.select = () => chaine;
-  // Les matières, puis les colleurs.
-  chaine.from = () => (appel++ % 2 === 0 ? Promise.resolve([{ id: 'mathematiques' }]) : chaine);
-  chaine.where = () => Promise.resolve([{ id: 'p1' }]);
   chaine.transaction = async (f: (tx: unknown) => Promise<unknown>) => f({});
   return { baseSis: () => chaine };
 });
@@ -70,6 +70,17 @@ describe('corriger une ligne du colloscope', () => {
     expect(r.status).toBe(400);
     expect(await r.json()).toEqual({ error: 'groupe_colle_inconnu', champs: ['rotation.1'] });
     expect(etat.ecrites).toEqual([]);
+  });
+
+  it('un colleur qui ne colle pas la matière, 400', async () => {
+    const r = await PUT(requete({ ...corps(['G1', 'G2']), creneaux: [{ id: 'c1', matiereId: 'francais', colleurId: 'p1' }] }), ctx);
+    expect(await r.json()).toEqual({ error: 'colleur_hors_matiere', champs: ['creneaux.0.colleurId'] });
+    expect(etat.ecrites).toEqual([]);
+  });
+
+  it('une matière sans colle, 400', async () => {
+    const r = await PUT(requete({ ...corps(['G1', 'G2']), creneaux: [{ id: 'c1', matiereId: 'informatique' }] }), ctx);
+    expect(await r.json()).toEqual({ error: 'matiere_inconnue', champs: ['creneaux.0.matiereId'] });
   });
 
   it('écrit la ligne lue', async () => {

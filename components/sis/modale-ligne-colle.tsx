@@ -32,7 +32,8 @@ export interface LigneEditee {
 export interface ChoixDeLaLigne {
   groupes: string[];
   matieres: Array<{ id: string; nom: string }>;
-  colleurs: Array<{ id: string; nom: string }>;
+  /** Chaque colleur, avec les matières qu'il peut coller. */
+  colleurs: Array<{ id: string; nom: string; matieres: string[] }>;
 }
 
 const JOURS = ["jour_lundi", "jour_mardi", "jour_mercredi", "jour_jeudi", "jour_vendredi", "jour_samedi", "jour_dimanche"];
@@ -64,6 +65,18 @@ export function ModaleLigneColle({
 
   const corriger = (i: number, plus: Partial<CreneauEdite>) =>
     setCreneaux((avant) => avant.map((c, j) => (j === i ? { ...c, ...plus } : c)));
+
+  const colleursDe = (matiereId: string) => choix.colleurs.filter((p) => p.matieres.includes(matiereId));
+
+  /** Changer de matière vide le colleur quand il ne la colle pas. */
+  const changerDeMatiere = (i: number, matiereId: string) =>
+    setCreneaux((avant) =>
+      avant.map((c, j) =>
+        j !== i
+          ? c
+          : { ...c, matiereId, colleurId: c.colleurId && colleursDe(matiereId).some((p) => p.id === c.colleurId) ? c.colleurId : null }
+      )
+    );
 
   const envoyer = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,7 +146,7 @@ export function ModaleLigneColle({
               <div key={c.id ?? `nouveau-${i}`} className="grid grid-cols-2 gap-2 rounded-md border border-border p-2 sm:grid-cols-12">
                 <select
                   value={c.matiereId}
-                  onChange={(e) => corriger(i, { matiereId: e.target.value })}
+                  onChange={(e) => changerDeMatiere(i, e.target.value)}
                   aria-label={t("champ_matiere")}
                   className={cn(champ(`creneaux.${i}.matiereId`), "sm:col-span-4")}
                 >
@@ -150,7 +163,7 @@ export function ModaleLigneColle({
                   className={cn(champ(`creneaux.${i}.colleurId`), "sm:col-span-8")}
                 >
                   <option value="">{t("colloscope_a_def")}</option>
-                  {choix.colleurs.map((p) => (
+                  {colleursDe(c.matiereId).map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.nom}
                     </option>

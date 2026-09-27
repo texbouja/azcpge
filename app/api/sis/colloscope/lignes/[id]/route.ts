@@ -7,13 +7,11 @@
  * **dépublie** la classe (journal, 27 sept.) : republier renvoie l'avis.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { matieres, personnes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { lireLaLigne } from '@/lib/sis/colloscope-ligne';
-import { corrigerLaLigne, laLigne } from '@/lib/sis/colloscope-en-base';
+import { colleursDesMatieres, corrigerLaLigne, laLigne, matieresDeColle } from '@/lib/sis/colloscope-en-base';
 import { groupesDeLaClasse } from '@/lib/sis/rattrapage-en-base';
 import { logger } from '@/lib/logger';
 
@@ -30,17 +28,23 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
     const ligne = await laLigne(base, id);
     if (!ligne) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
-    const [groupes, lesMatieres, colleurs] = await Promise.all([
+    const [groupes, lesMatieres] = await Promise.all([
       groupesDeLaClasse(base, ligne.classeId, ligne.annee),
-      base.select({ id: matieres.id }).from(matieres),
-      base.select({ id: personnes.id }).from(personnes).where(eq(personnes.statut, 'enseignant'))
+      matieresDeColle(base, ligne.annee)
     ]);
+    const colleurs = await colleursDesMatieres(base, new Set(lesMatieres.map((m) => m.id)));
+
+    // Par matière, qui peut la coller.
+    const parMatiere = new Map<string, Set<string>>();
+    for (const c of colleurs) {
+      for (const m of c.matieres) (parMatiere.get(m) ?? parMatiere.set(m, new Set()).get(m)!).add(c.id);
+    }
 
     const lu = lireLaLigne(corps, {
       colonnes: ligne.colonnes,
       groupes: new Set(groupes),
       matieres: new Set(lesMatieres.map((m) => m.id)),
-      colleurs: new Set(colleurs.map((c) => c.id)),
+      colleurs: parMatiere,
       creneaux: ligne.creneaux
     });
     if (!lu.ok) return NextResponse.json({ error: lu.error, champs: lu.champs }, { status: 400 });

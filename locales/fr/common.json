@@ -4265,6 +4265,7 @@
     "colloscope_comment_proche": "à vérifier",
     "colloscope_comment_proche_aide": "Nom proche d’un compte du centre",
     "colloscope_enregistrer_aide": "Remplace le colloscope des classes prêtes et retient les colleurs",
+    "erreur_colleur_hors_matiere": "Ce colleur n’enseigne pas cette matière.",
     "colloscope_etat_publie": "publié",
     "colloscope_depublier": "Dépublier",
     "colloscope_publier_aide": "Ouvre le flux des colles et prévient colleurs et élèves",

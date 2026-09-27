@@ -4265,6 +4265,7 @@
     "colloscope_comment_proche": "check",
     "colloscope_comment_proche_aide": "Close to a centre account’s name",
     "colloscope_enregistrer_aide": "Replaces the timetable of ready classes and keeps the examiners",
+    "erreur_colleur_hors_matiere": "This examiner does not teach this subject.",
     "colloscope_etat_publie": "published",
     "colloscope_depublier": "Unpublish",
     "colloscope_publier_aide": "Opens the oral-exam feed and notifies examiners and students",
