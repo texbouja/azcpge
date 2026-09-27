@@ -3,8 +3,8 @@
  * patron du rattrapage : publié, il entre dans le flux des colles, et
  * colleurs et élèves sont **prévenus**.
  *
- * Publier exige un colloscope **intégré, et à jour** : l'avis doit dire ce
- * que l'emploi du temps porte. L'avis part d'abord, au nom du staff qui agit
+ * **Publier intègre d'abord** (Sadik, 27 sept.) : l'avis doit dire ce que
+ * l'emploi du temps porte, et il le porte après intégration. L'avis part ensuite, au nom du staff qui agit
  * (décision 8) ; la publication ne s'écrit qu'ensuite — un avis qui échoue
  * ne laisse rien de publié que personne n'aurait appris.
  *
@@ -20,7 +20,7 @@ import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { expedierCourrier } from '@/lib/sis/courrier';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
-import { colloscopesDeLAnnee } from '@/lib/sis/colloscope-en-base';
+import { colloscopesDeLAnnee, integrerLeColloscope, IntegrationImpossible } from '@/lib/sis/colloscope-en-base';
 import { avisDeColloscope } from '@/lib/sis/colloscope-avis';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
@@ -58,12 +58,6 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
       return NextResponse.json({ publie: false });
     }
 
-    // Jamais intégré, ou modifié depuis : l'avis dirait autre chose que
-    // l'emploi du temps.
-    if (!colloscope.integreLe || (colloscope.modifieLe && colloscope.modifieLe > colloscope.integreLe)) {
-      return NextResponse.json({ error: 'colloscope_a_integrer' }, { status: 409 });
-    }
-
     const creds = await getStalwartCredentials(request);
     if (!creds) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
 
@@ -80,6 +74,12 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
     ]);
     const prevenus = [...new Set([...colleurs, ...eleves].map((p) => p.email).filter(Boolean))];
 
+    // L'emploi du temps d'abord : l'avis dit ce qu'il porte.
+    const integration = await integrerLeColloscope(base, colloscope, annee, true);
+    await trace(
+      `${colloscope.classe} intégré avant publication : ${integration.poser.length} posée(s), ${integration.corriger.length} corrigée(s), ${integration.retirer.length} retirée(s)`
+    );
+
     const avis = avisDeColloscope(colloscope);
     try {
       await expedierCourrier(creds, { destinataire: garde.adresse, copiesCachees: prevenus, sujet: avis.sujet, corps: avis.corps });
@@ -93,6 +93,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
 
     return NextResponse.json({ publie: true, colleurs: colleurs.length, eleves: eleves.length });
   } catch (error) {
+    if (error instanceof IntegrationImpossible) return NextResponse.json({ error: error.code }, { status: 409 });
     if (error instanceof ConfigurationIncomplete) {
       return NextResponse.json({ error: 'configuration_incomplete', cle: error.cle }, { status: 409 });
     }

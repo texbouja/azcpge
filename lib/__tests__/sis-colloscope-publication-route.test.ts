@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Publier un colloscope : intégré et à jour d'abord ; l'avis part, puis la
+// Publier un colloscope : il s'intègre d'abord ; l'avis part, puis la
 // publication s'écrit. Un avis qui échoue ne publie rien.
 
 vi.mock('next/server', () => ({
@@ -20,11 +20,28 @@ vi.mock('@/lib/sis/horloge', () => ({ anneeScolaire: () => '2026-2027', jourDuCe
 const etat = {
   colloscope: null as Record<string, unknown> | null,
   courrier: vi.fn(),
-  publications: [] as unknown[]
+  publications: [] as unknown[],
+  integrations: 0,
+  sansFenetre: false
 };
 
 vi.mock('@/lib/sis/courrier', () => ({ expedierCourrier: (...a: unknown[]) => etat.courrier(...a) }));
-vi.mock('@/lib/sis/colloscope-en-base', () => ({ colloscopesDeLAnnee: async () => (etat.colloscope ? [etat.colloscope] : []) }));
+vi.mock('@/lib/sis/colloscope-en-base', () => {
+  class IntegrationImpossible extends Error {
+    constructor(readonly code: string) {
+      super(code);
+    }
+  }
+  return {
+    IntegrationImpossible,
+    colloscopesDeLAnnee: async () => (etat.colloscope ? [etat.colloscope] : []),
+    integrerLeColloscope: async () => {
+      if (etat.sansFenetre) throw new IntegrationImpossible('fenetre_absente');
+      etat.integrations++;
+      return { poser: [], corriger: [], retirer: [], detacher: [], inchangees: 0 };
+    }
+  };
+});
 vi.mock('@/db/client', () => {
   let appel = 0;
   const chaine: Record<string, unknown> = {};
@@ -46,6 +63,8 @@ describe('publier un colloscope', () => {
     (baseSis() as unknown as { _reset: () => void })._reset();
     etat.courrier = vi.fn(async () => undefined);
     etat.publications = [];
+    etat.integrations = 0;
+    etat.sansFenetre = false;
     etat.colloscope = {
       classeId: 'c1',
       classe: 'MP1',
@@ -60,13 +79,19 @@ describe('publier un colloscope', () => {
     expect((await PUT(requete({}), ctx)).status).toBe(404);
   });
 
-  it('non intégré, ou modifié depuis : refusé, sans avis', async () => {
-    etat.colloscope = { ...etat.colloscope, integreLe: null };
-    expect(await (await PUT(requete({}), ctx)).json()).toEqual({ error: 'colloscope_a_integrer' });
-    etat.colloscope = { ...etat.colloscope, integreLe: '2026-09-27T07:00:00.000Z' };
-    expect(await (await PUT(requete({}), ctx)).json()).toEqual({ error: 'colloscope_a_integrer' });
+  it('sans période de colle, refusé : ni intégration, ni avis', async () => {
+    etat.sansFenetre = true;
+    const r = await PUT(requete({}), ctx);
+    expect(r.status).toBe(409);
+    expect(await r.json()).toEqual({ error: 'fenetre_absente' });
     expect(etat.courrier).not.toHaveBeenCalled();
     expect(etat.publications).toEqual([]);
+  });
+
+  it('non intégré : Publier intègre d’abord', async () => {
+    etat.colloscope = { ...etat.colloscope, integreLe: null };
+    expect((await PUT(requete({}), ctx)).status).toBe(200);
+    expect(etat.integrations).toBe(1);
   });
 
   it('prévient colleurs et élèves en copie cachée, puis publie', async () => {

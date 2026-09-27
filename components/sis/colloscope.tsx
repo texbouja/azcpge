@@ -565,7 +565,7 @@ function Actes({ colloscope, onFait }: { colloscope: ColloscopeLu; onFait: () =>
         </button>
         <button
           onClick={() => publier(!colloscope.publieLe)}
-          disabled={enCours || (!colloscope.publieLe && etat !== "integre")}
+          disabled={enCours}
           title={colloscope.publieLe ? t("colloscope_depublier_aide") : t("colloscope_publier_aide")}
           className={cn(
             bouton,

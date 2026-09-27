@@ -4281,7 +4281,7 @@
     "erreur_colleur_hors_matiere": "This examiner does not teach this subject.",
     "colloscope_etat_publie": "published",
     "colloscope_depublier": "Unpublish",
-    "colloscope_publier_aide": "Opens the oral-exam feed and notifies examiners and students",
+    "colloscope_publier_aide": "Integrates, opens the oral-exam feed and notifies examiners and students",
     "colloscope_depublier_aide": "Removes from the oral-exam feed, without notice",
     "colloscope_publication_faite": "{colleurs} examiner(s), {eleves} student(s) notified",
     "erreur_colloscope_a_integrer": "Integrate before publishing.",
