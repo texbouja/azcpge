@@ -38,6 +38,7 @@ import { definitions, pourNature } from '@/lib/sis/attributs';
 import { statutAffiche } from '@/lib/sis/cursus';
 import { groupeDeColleDeLInscription } from '@/lib/sis/groupes-de-colle';
 import { cohortesDuCompte, elevesParCohorte, lireLeTableauDesCohortes } from '@/lib/sis/cohortes-portee';
+import { groupeDeLInscription } from '@/lib/sis/groupes-de-serie';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -155,7 +156,7 @@ export async function chargerLesFichesDeClasse(
       entreeLe: personnes.entreeLe,
       statutEleve: inscriptions.statutEleve,
       anneeDeCycle: inscriptions.anneeDeCycle,
-      groupeTp: inscriptions.groupeTp,
+      groupeTp: groupeDeLInscription('tp'),
       groupeColle: groupeDeColleDeLInscription()
     })
     .from(inscriptions)

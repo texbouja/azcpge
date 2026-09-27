@@ -23,6 +23,7 @@ import { tracer } from '@/lib/sis/trace';
 import { engendrerLesOccurrences, RecurrenceIncomprise } from '@/lib/sis/recurrence';
 import { estUneNatureDeRegle } from '@/lib/sis/natures';
 import { logger } from '@/lib/logger';
+import { cohortesParNomDe } from '@/lib/sis/groupes-de-serie';
 
 const GROUPES = new Set(['G1', 'G2']);
 const texte = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
@@ -110,9 +111,11 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       await tx.delete(seances).where(and(eq(seances.regleId, id), isNull(seances.appelLe), eq(seances.detachee, false)));
       await tx.update(seances).set({ regleId: null, detachee: true }).where(eq(seances.regleId, id));
 
+      // La cohorte TP du groupe, quand la classe a sa série (0.14, lot 4).
+      const cohorteId = groupeId ? ((await cohortesParNomDe(tx, 'tp', classeId, avant.annee)).get(groupeId) ?? null) : null;
       await tx
         .update(reglesSeance)
-        .set({ classeId, matiereId, type, groupeId, salle, debutLe, heureDebut, heureFin, rrule, exdates })
+        .set({ classeId, matiereId, type, groupeId, cohorteId, salle, debutLe, heureDebut, heureFin, rrule, exdates })
         .where(eq(reglesSeance.id, id));
 
       const neuves = occurrences
@@ -123,6 +126,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
           annee: avant.annee,
           classeId,
           groupeId,
+          cohorteId,
           matiereId,
           debut: o.debut,
           fin: o.fin,

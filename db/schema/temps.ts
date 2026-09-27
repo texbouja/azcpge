@@ -50,7 +50,9 @@ export const reglesSeance = pgTable(
     /** RFC 5545, telle quelle : `FREQ=WEEKLY;BYDAY=TU;UNTIL=…`. */
     rrule: text('rrule').notNull(),
     /** Les dates retirées de la série, séparées par des virgules. */
-    exdates: text('exdates')
+    exdates: text('exdates'),
+    /** La cohorte *TP* du groupe (0.14, lot 4) ; `groupeId` reste jusqu'au lot 7. */
+    cohorteId: text('cohorte_id')
   },
   (table) => [index('regles_classe').on(table.classeId, table.annee)]
 );

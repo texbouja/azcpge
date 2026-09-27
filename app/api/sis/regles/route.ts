@@ -23,6 +23,7 @@ import { tracer } from '@/lib/sis/trace';
 import { engendrerLesOccurrences, RecurrenceIncomprise } from '@/lib/sis/recurrence';
 import { estUneNatureDeRegle } from '@/lib/sis/natures';
 import { logger } from '@/lib/logger';
+import { cohortesParNomDe } from '@/lib/sis/groupes-de-serie';
 
 const GROUPES = new Set(['G1', 'G2']);
 
@@ -157,11 +158,14 @@ export async function POST(request: NextRequest) {
     const salle = texte(c.salle) || null;
 
     await base.transaction(async (tx) => {
+      // La cohorte TP du groupe, quand la classe a sa série (0.14, lot 4).
+      const cohorteId = groupeId ? ((await cohortesParNomDe(tx, 'tp', classeId, annee)).get(groupeId) ?? null) : null;
       await tx.insert(reglesSeance).values({
         id,
         annee,
         classeId,
         groupeId,
+        cohorteId,
         type,
         matiereId,
         salle,
@@ -179,6 +183,7 @@ export async function POST(request: NextRequest) {
           annee,
           classeId,
           groupeId,
+          cohorteId,
           matiereId,
           debut: o.debut,
           fin: o.fin,

@@ -14,6 +14,7 @@ import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { logger } from '@/lib/logger';
 import { groupeDeColleDeLInscription } from '@/lib/sis/groupes-de-colle';
+import { groupeDeLInscription } from '@/lib/sis/groupes-de-serie';
 
 /**
  * GET /api/sis/moi — sa fiche, et **seulement** la sienne.
@@ -48,7 +49,7 @@ export async function GET(request: NextRequest) {
         annee: inscriptions.annee,
         anneeDeCycle: inscriptions.anneeDeCycle,
         statutCursus: inscriptions.statutEleve,
-        groupeTp: inscriptions.groupeTp,
+        groupeTp: groupeDeLInscription('tp'),
         groupeColle: groupeDeColleDeLInscription()
       })
       .from(personnes)

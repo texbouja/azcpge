@@ -156,3 +156,20 @@ comme après.
 transaction annulée) : MP2 par la classe ; MP\* (32 élèves) et MP1 (28) par
 cohorte ; MPSI1 rien ; l'appel de sa colle oui, celui d'une colle d'un
 autre colleur de MP\* non.
+
+## 27 sept. 2026 — lot 4, le TP
+
+**Relevé — le groupe de TP dédouble aussi les cours.** `seances.groupe_id`
+porte G1/G2 sur 382 séances de **cours** et 318 de TP ; les règles, sur 26.
+La série *TP* d'une classe est donc son partage en demi-classes, TP et cours
+dédoublés ensemble. Sadik a nommé cette nature « TP » : gardé.
+
+**Tranché sans question.** Une seule vue pour toutes les séries,
+`groupes_de_serie` (nature, année, classe, élève, groupe, cohorte) ;
+`groupes_de_colle` devient un filtre sur elle, colonnes inchangées. Les
+aides deviennent génériques (`lib/sis/groupes-de-serie.ts`) ;
+`groupes-de-colle.ts` leur délègue sous ses anciens noms.
+
+**Relevé — l'essai de reprise TP** (transaction annulée) : 9 séries (ECS
+comprises), 18 cohortes, 194 élèves, 26 règles, 700 séances ; la vue voit
+194 élèves avant comme après.

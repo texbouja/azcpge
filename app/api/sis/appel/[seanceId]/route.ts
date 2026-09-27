@@ -22,6 +22,7 @@ import { reporterLAppelSurLesNotes } from '@/lib/sis/devoir-en-base';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
 import { cohortesDuCompte, elevesParCohorte, lireLeTableauDesCohortes } from '@/lib/sis/cohortes-portee';
+import { groupeDeLInscription } from '@/lib/sis/groupes-de-serie';
 
 /**
  * **Une colle n'appelle que son groupe** (0.22) : les élèves de la classe qui
@@ -118,7 +119,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ se
     // La feuille, c'est la classe — et le groupe quand la séance n'en prend
     // qu'un : un TP de G1 ne demande pas de répondre de G2.
     const eleves = await base
-      .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, groupeTp: inscriptions.groupeTp })
+      .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, groupeTp: groupeDeLInscription('tp') })
       .from(inscriptions)
       .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
       .where(and(eq(inscriptions.classeId, seance.classeId), eq(inscriptions.annee, seance.annee), duGroupeDeColle(seance)))
@@ -218,7 +219,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ se
     const inscrits = new Set(
       surLaFeuille(
         await base
-          .select({ id: inscriptions.personneId, groupeTp: inscriptions.groupeTp })
+          .select({ id: inscriptions.personneId, groupeTp: groupeDeLInscription('tp') })
           .from(inscriptions)
           .where(and(eq(inscriptions.classeId, seance.classeId), eq(inscriptions.annee, seance.annee), duGroupeDeColle(seance))),
         seance.groupeId

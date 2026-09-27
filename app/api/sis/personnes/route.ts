@@ -13,6 +13,7 @@ import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { constaterComptes, groupesDuCentre, type CompteConstate } from '@/lib/sis/annuaire';
 import { logger } from '@/lib/logger';
 import { groupeDeColleDeLInscription, poserLeGroupeDeColle } from '@/lib/sis/groupes-de-colle';
+import { groupeDeLInscription, poserLeGroupe } from '@/lib/sis/groupes-de-serie';
 
 /**
  * GET /api/sis/personnes — ce que montre une grille de l'annuaire.
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
           annee: inscriptions.annee,
           anneeDeCycle: inscriptions.anneeDeCycle,
           statutCursus: inscriptions.statutEleve,
-          groupeTp: inscriptions.groupeTp,
+          groupeTp: groupeDeLInscription('tp').as('groupe_tp'),
           groupeColle: groupeDeColleDeLInscription().as('groupe_colle'),
           rang: sql<number>`row_number() over (partition by ${inscriptions.personneId} order by ${inscriptions.annee} desc)`.as('rang')
         })
@@ -341,11 +342,11 @@ export async function POST(request: NextRequest) {
           anneeDeCycle: classe.anneeDeCycle,
           // `1/2` ne s'écrit jamais : il se relit de l'année de cycle de la
           // classe (lib/sis/cursus.ts).
-          statutEleve: statutAStocker(classe.anneeDeCycle, statutCursus),
-          groupeTp
+          statutEleve: statutAStocker(classe.anneeDeCycle, statutCursus)
         });
-        // Le groupe de colle : dans la cohorte quand la classe a sa série (0.14).
+        // Les groupes de colle et de TP : dans la cohorte quand la classe a sa série (0.14).
         await poserLeGroupeDeColle(tx, { personneId: id, classeId: classe.id, annee, groupe: groupeColle, par: garde.adresse });
+        await poserLeGroupe(tx, 'tp', { personneId: id, classeId: classe.id, annee, groupe: groupeTp, par: garde.adresse });
       }
     });
 

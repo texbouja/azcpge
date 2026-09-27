@@ -1,0 +1,136 @@
+/**
+ * **Les groupes d'une série, en cohortes** (chantier 0.14, lots 2 et 4) —
+ * la colle, le TP.
+ *
+ * Tout ce qui lit « le groupe d'un élève » lit la vue `groupes_de_serie` :
+ * les cohortes pour une classe qui a sa série de cette nature, l'inscription
+ * sinon. Tout ce qui l'écrit passe par `poserLeGroupe`, qui écrit dans la
+ * cohorte quand la série existe.
+ */
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import type { baseSis } from '@/db/client';
+import {
+  cohortes,
+  cohortesClasses,
+  cohortesMembres,
+  cohortesNatures,
+  cohortesSeries,
+  groupesDeSerie,
+  inscriptions
+} from '@/db/schema';
+import { bornesDeLAnnee } from '@/lib/sis/calendrier';
+
+type Base = ReturnType<typeof baseSis>;
+type Tx = Parameters<Parameters<Base['transaction']>[0]>[0];
+type Lecteur = Base | Tx;
+
+/** Les natures dont une série partage la classe, et leur ancienne colonne. */
+export type NatureDeSerie = 'colle' | 'tp';
+
+/**
+ * **Le groupe d'une inscription**, en expression SQL : à placer dans un
+ * `select` qui lit `inscriptions`. Cohortes ou inscription, selon la classe.
+ */
+export const groupeDeLInscription = (nature: NatureDeSerie) =>
+  sql<string | null>`(select g.groupe from groupes_de_serie g where g.nature = ${nature} and g.personne_id = ${inscriptions.personneId} and g.classe_id = ${inscriptions.classeId} and g.annee = ${inscriptions.annee} limit 1)`;
+
+/** Les groupes que portent les élèves d'une classe, une année. */
+export async function groupesPortesDe(base: Lecteur, nature: NatureDeSerie, classeId: string, annee: string): Promise<string[]> {
+  const l = await base
+    .selectDistinct({ groupe: groupesDeSerie.groupe })
+    .from(groupesDeSerie)
+    .where(and(eq(groupesDeSerie.nature, nature), eq(groupesDeSerie.classeId, classeId), eq(groupesDeSerie.annee, annee)));
+  return l.map((g) => g.groupe).sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
+}
+
+/** Les élèves des groupes nommés, dans une classe. */
+export async function membresDe(base: Lecteur, nature: NatureDeSerie, classeId: string, annee: string, groupes: string[]): Promise<string[]> {
+  if (!groupes.length) return [];
+  const l = await base
+    .select({ personneId: groupesDeSerie.personneId })
+    .from(groupesDeSerie)
+    .where(
+      and(
+        eq(groupesDeSerie.nature, nature),
+        eq(groupesDeSerie.classeId, classeId),
+        eq(groupesDeSerie.annee, annee),
+        inArray(groupesDeSerie.groupe, groupes)
+      )
+    );
+  return [...new Set(l.map((m) => m.personneId))];
+}
+
+/** Le groupe de chaque élève d'une classe : personne → nom. */
+export async function groupesDesEleves(base: Lecteur, nature: NatureDeSerie, classeId: string, annee: string): Promise<Map<string, string>> {
+  const l = await base
+    .select({ personneId: groupesDeSerie.personneId, groupe: groupesDeSerie.groupe })
+    .from(groupesDeSerie)
+    .where(and(eq(groupesDeSerie.nature, nature), eq(groupesDeSerie.classeId, classeId), eq(groupesDeSerie.annee, annee)));
+  return new Map(l.map((g) => [g.personneId, g.groupe]));
+}
+
+/** La série d'une nature pour une classe, et ses cohortes par nom ; `null` s'il n'y en a pas. */
+export async function serieDe(base: Lecteur, nature: NatureDeSerie, classeId: string, annee: string) {
+  const l = await base
+    .select({ serieId: cohortesSeries.id, cohorteId: cohortes.id, nom: cohortes.nom })
+    .from(cohortes)
+    .innerJoin(cohortesSeries, eq(cohortesSeries.id, cohortes.serieId))
+    .innerJoin(cohortesClasses, eq(cohortesClasses.cohorteId, cohortes.id))
+    .where(and(eq(cohortesSeries.nature, nature), eq(cohortes.annee, annee), eq(cohortesClasses.classeId, classeId)))
+    .orderBy(asc(cohortes.nom));
+  if (!l.length) return null;
+  return { serieId: l[0].serieId, cohortes: new Map(l.map((c) => [c.nom, c.cohorteId])) };
+}
+
+/** Nom → cohorte, pour une classe ; vide tant que la classe n'a pas sa série. */
+export async function cohortesParNomDe(base: Lecteur, nature: NatureDeSerie, classeId: string, annee: string): Promise<Map<string, string>> {
+  return (await serieDe(base, nature, classeId, annee))?.cohortes ?? new Map();
+}
+
+/**
+ * **Pose le groupe d'un élève** dans sa classe : dans la cohorte quand la
+ * classe a sa série (créée au besoin sous ce nom), dans l'inscription sinon.
+ * `groupe` nul retire l'élève de son groupe.
+ */
+export async function poserLeGroupe(
+  tx: Tx,
+  nature: NatureDeSerie,
+  a: { personneId: string; classeId: string; annee: string; groupe: string | null; par: string }
+): Promise<void> {
+  const serie = await serieDe(tx, nature, a.classeId, a.annee);
+
+  if (!serie) {
+    await tx
+      .update(inscriptions)
+      .set(nature === 'colle' ? { groupeColle: a.groupe } : { groupeTp: a.groupe })
+      .where(and(eq(inscriptions.personneId, a.personneId), eq(inscriptions.classeId, a.classeId), eq(inscriptions.annee, a.annee)));
+    return;
+  }
+
+  await tx.delete(cohortesMembres).where(and(eq(cohortesMembres.serieId, serie.serieId), eq(cohortesMembres.personneId, a.personneId)));
+  if (!a.groupe) return;
+
+  let cohorteId = serie.cohortes.get(a.groupe);
+  if (!cohorteId) {
+    // Un groupe nouveau dans la série : il naît avec les droits de la nature.
+    const [n] = await tx.select().from(cohortesNatures).where(eq(cohortesNatures.id, nature));
+    const { du, au } = bornesDeLAnnee(a.annee);
+    cohorteId = crypto.randomUUID();
+    await tx.insert(cohortes).values({
+      id: cohorteId,
+      annee: a.annee,
+      serieId: serie.serieId,
+      nom: a.groupe,
+      debutLe: du,
+      finLe: au,
+      origine: 'officielle',
+      membresPar: 'liste',
+      droitMembres: n.droitMembres,
+      droitAnimateurs: n.droitAnimateurs,
+      creePar: a.par,
+      creeLe: new Date()
+    });
+    await tx.insert(cohortesClasses).values({ cohorteId, classeId: a.classeId });
+  }
+  await tx.insert(cohortesMembres).values({ cohorteId, serieId: serie.serieId, personneId: a.personneId });
+}

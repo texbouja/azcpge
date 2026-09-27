@@ -37,6 +37,7 @@ import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configur
 import { jourDuCentre } from '@/lib/sis/horloge';
 import { logger } from '@/lib/logger';
 import { groupeDeColleDeLInscription, poserLeGroupeDeColle } from '@/lib/sis/groupes-de-colle';
+import { groupeDeLInscription, poserLeGroupe } from '@/lib/sis/groupes-de-serie';
 
 
 const GROUPES = new Set(['G1', 'G2']);
@@ -94,7 +95,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
         classe: classes.nom,
         annee: inscriptions.annee,
         statutCursus: inscriptions.statutEleve,
-        groupeTp: inscriptions.groupeTp,
+        groupeTp: groupeDeLInscription('tp'),
         groupeColle: groupeDeColleDeLInscription()
       })
       .from(inscriptions)
@@ -371,8 +372,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
             .set({
               classeId: classe.id,
               anneeDeCycle: classe.anneeDeCycle,
-              statutEleve: statutAStocker(classe.anneeDeCycle, statutCursus),
-              groupeTp
+              statutEleve: statutAStocker(classe.anneeDeCycle, statutCursus)
             })
             .where(eq(inscriptions.id, meme.id));
         } else {
@@ -382,13 +382,13 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
             classeId: classe.id,
             annee,
             anneeDeCycle: classe.anneeDeCycle,
-            statutEleve: statutAStocker(classe.anneeDeCycle, statutCursus),
-            groupeTp
+            statutEleve: statutAStocker(classe.anneeDeCycle, statutCursus)
           });
         }
 
         // Le groupe de colle : dans la cohorte quand la classe a sa série (0.14).
         await poserLeGroupeDeColle(tx, { personneId: id, classeId: classe.id, annee, groupe: groupeColle, par: garde.adresse });
+        await poserLeGroupe(tx, 'tp', { personneId: id, classeId: classe.id, annee, groupe: groupeTp, par: garde.adresse });
       }
 
       await poserValeurs(tx, id, valeurs);

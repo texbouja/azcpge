@@ -126,6 +126,16 @@ export const groupesDeColle = pgView('groupes_de_colle', {
   cohorteId: text('cohorte_id')
 }).existing();
 
+/** **Qui est dans quel groupe, par nature de série** (0060, 0062) : colle, TP. */
+export const groupesDeSerie = pgView('groupes_de_serie', {
+  nature: text('nature').notNull(),
+  annee: text('annee').notNull(),
+  classeId: text('classe_id').notNull(),
+  personneId: text('personne_id').notNull(),
+  groupe: text('groupe').notNull(),
+  cohorteId: text('cohorte_id')
+}).existing();
+
 export const periodesCohortes = pgTable(
   'periodes_cohortes',
   {
