@@ -70,6 +70,29 @@ export const IMPORT_NOTES: DeclarationImport = {
   resume: ['nom', 'prenom']
 };
 
+/**
+ * **Les groupes** (chantier 0.14, lot 8) — de colle, de TP, de simulation de
+ * l'oral : `ID | NOM | PRÉNOM | CLASSE | GROUPE`. L'élève se retrouve par son
+ * ID (le code d'inscription), sinon par son nom et son prénom.
+ */
+export const IMPORT_GROUPES: DeclarationImport = {
+  id: 'groupes',
+  champs: [
+    { ...CODE, cle: 'id' },
+    { ...NOM, obligatoire: false, genre: 'identification' },
+    { ...PRENOM, obligatoire: false, genre: 'identification' },
+    { cle: 'classe', entete: 'CLASSE', genre: 'donnee', obligatoire: true },
+    {
+      cle: 'groupe',
+      entete: 'GROUPE',
+      alias: ['GROUPES', 'GROUPE DE COLLE', 'GROUPE DE COLLES', 'GROUPE DE TP', 'GROUPE TP', 'GROUPE DE SIMULATION'],
+      genre: 'donnee',
+      obligatoire: true
+    }
+  ],
+  resume: ['nom', 'prenom', 'classe', 'groupe']
+};
+
 export const IMPORTS: Record<string, DeclarationImport> = {
   eleves: IMPORT_ELEVES,
   candidats: IMPORT_CANDIDATS

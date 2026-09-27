@@ -102,7 +102,7 @@ export async function cohortesParNomDe(base: Lecteur, nature: NatureDeSerie, cla
 export async function poserLeGroupe(
   tx: Tx,
   nature: NatureDeSerie,
-  a: { personneId: string; classeId: string; annee: string; groupe: string | null; par: string }
+  a: { personneId: string; classeId: string; annee: string; groupe: string | null; par: string; libelle?: string }
 ): Promise<void> {
   let serie = await serieDe(tx, nature, a.classeId, a.annee);
 
@@ -116,7 +116,7 @@ export async function poserLeGroupe(
       id: serieId,
       annee: a.annee,
       nature,
-      libelle: `${LIBELLES[nature]} — ${classe?.nom ?? a.classeId}`,
+      libelle: a.libelle || `${LIBELLES[nature]} — ${classe?.nom ?? a.classeId}`,
       creePar: a.par,
       creeLe: new Date()
     });
