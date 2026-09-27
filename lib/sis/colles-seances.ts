@@ -46,11 +46,32 @@ function finDUneHeure(debut: string): string {
   return h >= 23 ? '23:59' : `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-/** `fenetres` : les périodes de colle de la classe ; `retraits` : vacances et concentrations. */
-export function seancesVoulues(colloscope: ColloscopeAIntegrer, fenetres: Intervalle | Intervalle[], retraits: Intervalle[]): SeanceVoulue[] {
-  const voulues: SeanceVoulue[] = [];
+export interface ColleDatee extends SeanceVoulue {
+  /** Le jour, `YYYY-MM-DD`. */
+  jour: string;
+  /** La colonne du cycle que la semaine joue. */
+  colonne: number;
+  /** `en_vacances` : un jour de vacances tombe dessus, elle est à rattraper. */
+  etat: 'a_lieu' | 'en_vacances';
+}
+
+/**
+ * **Les colles datées d'une classe**, chacune avec son état. Une colle hors
+ * de ses périodes n'existe pas ; une colle dont le jour tombe dans des
+ * vacances est **à rattraper** (Sadik, 26 sept.). `entre` borne les semaines
+ * rendues, sans rien changer à la colonne qu'elles jouent.
+ */
+export function collesDatees(
+  colloscope: ColloscopeAIntegrer,
+  fenetres: Intervalle | Intervalle[],
+  retraits: Intervalle[],
+  entre?: Intervalle
+): ColleDatee[] {
+  const datees: ColleDatee[] = [];
 
   for (const semaine of semainesDeColle(fenetres, retraits, colloscope.colonnes)) {
+    if (entre && (jourDeLaColle(semaine.lundi, 7) < entre.debut || semaine.lundi > entre.fin)) continue;
+
     for (const ligne of colloscope.lignes) {
       const groupe = ligne.rotation[semaine.colonne - 1];
       if (!groupe) continue;
@@ -58,9 +79,13 @@ export function seancesVoulues(colloscope: ColloscopeAIntegrer, fenetres: Interv
       for (const c of ligne.creneaux) {
         if (!c.jour || !c.debut) continue;
         const jour = jourDeLaColle(semaine.lundi, c.jour);
-        if (etatDeLaColle(jour, fenetres, retraits) !== 'a_lieu') continue;
+        const etat = etatDeLaColle(jour, fenetres, retraits);
+        if (etat === 'hors_fenetre') continue;
 
-        voulues.push({
+        datees.push({
+          jour,
+          colonne: semaine.colonne,
+          etat,
           debut: `${jour} ${c.debut}:00`,
           fin: `${jour} ${finDUneHeure(c.debut)}:00`,
           matiereId: c.matiereId,
@@ -73,7 +98,22 @@ export function seancesVoulues(colloscope: ColloscopeAIntegrer, fenetres: Interv
     }
   }
 
-  return voulues;
+  return datees.sort((a, b) => a.debut.localeCompare(b.debut));
+}
+
+/** `fenetres` : les périodes de colle de la classe ; `retraits` : vacances et concentrations. */
+export function seancesVoulues(colloscope: ColloscopeAIntegrer, fenetres: Intervalle | Intervalle[], retraits: Intervalle[]): SeanceVoulue[] {
+  return collesDatees(colloscope, fenetres, retraits)
+    .filter((c) => c.etat === 'a_lieu')
+    .map(({ debut, fin, matiereId, groupeColle, colleurId, salle, creneauId }) => ({
+      debut,
+      fin,
+      matiereId,
+      groupeColle,
+      colleurId,
+      salle,
+      creneauId
+    }));
 }
 
 export interface SeancePosee {

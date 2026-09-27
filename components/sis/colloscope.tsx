@@ -2,12 +2,13 @@
 
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, Pencil, Send, Undo2, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, Pencil, Send, Undo2, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { feuillesActives, lireFeuilles } from "@/lib/import/classeur";
 import { cellule } from "@/lib/import/lecture";
 import { cn } from "@/lib/utils";
+import { jourDecale, rangDuJour } from "@/lib/sis/recurrence";
 import { lignesFiltrees, repond, SANS_COLLEUR, type Filtre } from "@/lib/sis/colloscope-filtre";
 import { ModaleLigneColle, type ChoixDeLaLigne, type LigneEditee } from "@/components/sis/modale-ligne-colle";
 
@@ -95,6 +96,7 @@ export function Colloscope() {
   const [editee, setEditee] = useState<LigneEditee | null>(null);
   // Gardé d'une classe à l'autre : « où colle-t-il ? » se lit en changeant d'onglet.
   const [filtre, setFiltre] = useState<Filtre>({ matiereId: "", colleurId: "" });
+  const [vue, setVue] = useState<"table" | "semaine">("table");
   const fichier = useRef<HTMLInputElement>(null);
 
   const charger = useCallback(async () => {
@@ -319,7 +321,22 @@ export function Colloscope() {
                 </select>
               </div>
             </div>
-            {montre && (
+            <div className="flex gap-1">
+              {(["table", "semaine"] as const).map((v) => (
+                <button
+                  key={v}
+                  onClick={() => setVue(v)}
+                  className={cn(
+                    "rounded-md px-2.5 py-1 text-xs",
+                    vue === v ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:bg-muted"
+                  )}
+                >
+                  {t(`colloscope_vue_${v}`)}
+                </button>
+              ))}
+            </div>
+            {montre && vue === "semaine" && <SemaineDeLaClasse key={montre.classeId} classeId={montre.classeId} filtre={filtre} />}
+            {montre && vue === "table" && (
               <Table
                 colloscope={montre}
                 filtre={filtre}
@@ -364,6 +381,135 @@ export function Colloscope() {
 }
 
 const court = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
+
+interface ColleDatee {
+  jour: string;
+  debut: string;
+  fin: string;
+  colonne: number;
+  etat: "a_lieu" | "en_vacances";
+  matiereId: string;
+  matiere: string;
+  groupeColle: string;
+  colleurId: string | null;
+  colleur: string | null;
+  salle: string | null;
+}
+
+/**
+ * **Les colles datées d'une classe** (lot 4) : une semaine, colle par colle,
+ * et celles de l'année qu'un jour de vacances fait tomber — à rattraper.
+ */
+function SemaineDeLaClasse({ classeId, filtre }: { classeId: string; filtre: Filtre }) {
+  const t = useTranslations("sis");
+  const [du, setDu] = useState<string | null>(null);
+  const [lu, setLu] = useState<{
+    lundi: string;
+    sansPeriode: boolean;
+    semaine: ColleDatee[];
+    aRattraper: ColleDatee[];
+  } | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  useEffect(() => {
+    let vivant = true;
+    (async () => {
+      setErreur(null);
+      try {
+        const r = await apiFetch(`/api/sis/colloscope/${classeId}${du ? `?du=${du}` : ""}`, { headers: getActiveAccountSlotHeaders() });
+        if (!vivant) return;
+        if (!r.ok) {
+          setErreur("indisponible");
+          return;
+        }
+        setLu(await r.json());
+      } catch {
+        if (vivant) setErreur("indisponible");
+      }
+    })();
+    return () => {
+      vivant = false;
+    };
+  }, [classeId, du]);
+
+  if (erreur) return <p className="text-sm text-red-500">{t(`erreur_${erreur}`)}</p>;
+  if (!lu) return <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />;
+  if (lu.sansPeriode) return <p className="text-sm text-muted-foreground">{t("erreur_fenetre_absente")}</p>;
+
+  const semaine = lu.semaine.filter((c) => repond(c, filtre));
+  const aRattraper = lu.aRattraper.filter((c) => repond(c, filtre));
+  const jours = [...new Set(semaine.map((c) => c.jour))];
+  const ligne = (c: ColleDatee, avecJour: boolean) => (
+    <li key={`${c.debut}-${c.matiereId}-${c.groupeColle}`} className="grid grid-cols-[auto_1fr] gap-x-3 text-xs">
+      <span className="tabular-nums text-muted-foreground">
+        {avecJour && <>{t(JOURS[rangDuJour(c.jour)])} {court(c.jour)} · </>}
+        {c.debut.slice(11, 16)}
+      </span>
+      <span className={cn("min-w-0", c.etat === "en_vacances" && "line-through opacity-60")}>
+        <span className="font-medium">{c.matiere}</span>
+        <span className="text-muted-foreground">
+          {" · "}
+          {c.groupeColle} · {c.colleur ?? t("colloscope_a_def")}
+          {c.salle && <> · {c.salle}</>}
+        </span>
+      </span>
+    </li>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-1">
+        <button
+          onClick={() => setDu(jourDecale(lu.lundi, -7))}
+          title={t("semaine_precedente")}
+          aria-label={t("semaine_precedente")}
+          className="rounded-md border border-border p-1 hover:bg-muted"
+        >
+          <ChevronLeft className="w-3.5 h-3.5" />
+        </button>
+        <span className="px-1 text-xs tabular-nums">
+          {court(lu.lundi)} → {court(jourDecale(lu.lundi, 6))}
+        </span>
+        <button
+          onClick={() => setDu(jourDecale(lu.lundi, 7))}
+          title={t("semaine_suivante")}
+          aria-label={t("semaine_suivante")}
+          className="rounded-md border border-border p-1 hover:bg-muted"
+        >
+          <ChevronRight className="w-3.5 h-3.5" />
+        </button>
+        {semaine[0] && (
+          <span className="ms-2 text-xs tabular-nums text-muted-foreground" title={t("colloscope_semaine_aide")}>
+            {t("colloscope_semaine", { n: semaine[0].colonne })}
+          </span>
+        )}
+      </div>
+
+      {jours.length === 0 ? (
+        <p className="text-xs text-muted-foreground">{t("colloscope_filtre_vide")}</p>
+      ) : (
+        jours.map((j) => (
+          <section key={j}>
+            <h3 className="mb-1 text-xs font-semibold">
+              {t(JOURS[rangDuJour(j)])}{" "}
+              <span className="font-normal tabular-nums text-muted-foreground">{court(j)}</span>
+            </h3>
+            <ul className="space-y-0.5">{semaine.filter((c) => c.jour === j).map((c) => ligne(c, false))}</ul>
+          </section>
+        ))
+      )}
+
+      {aRattraper.length > 0 && (
+        <section className="rounded-md border border-border px-3 py-2">
+          <h3 className="mb-1 text-xs font-semibold">
+            {t("colloscope_a_rattraper")} <span className="font-normal tabular-nums text-muted-foreground">{aRattraper.length}</span>
+          </h3>
+          <ul className="space-y-0.5">{aRattraper.map((c) => ligne({ ...c, etat: "a_lieu" }, true))}</ul>
+        </section>
+      )}
+    </div>
+  );
+}
 
 /**
  * **Les périodes de colle d'un niveau** : ses bornes, les périodes qu'elles

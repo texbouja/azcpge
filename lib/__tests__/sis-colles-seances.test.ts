@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rapprocher, seancesVoulues, type SeancePosee } from '@/lib/sis/colles-seances';
+import { collesDatees, rapprocher, seancesVoulues, type SeancePosee } from '@/lib/sis/colles-seances';
 
 const creneau = (plus: Record<string, unknown> = {}) => ({
   id: 'k1',
@@ -101,3 +101,26 @@ describe('le rapprochement', () => {
     expect(r.corriger.map((c) => c.id)).toEqual(['s1']);
   });
 });
+
+describe('les colles datées', () => {
+  it('une colle un jour de vacances est à rattraper, pas oubliée', () => {
+    const ferie = [{ debut: '2026-09-15', fin: '2026-09-15' }];
+    const d = collesDatees(COLLOSCOPE, FENETRE, ferie).filter((c) => c.matiereId === 'mathematiques');
+    expect(d.map((c) => [c.jour, c.etat, c.groupeColle])).toEqual([
+      ['2026-09-08', 'a_lieu', 'G1'],
+      ['2026-09-15', 'en_vacances', 'G2'],
+      ['2026-09-22', 'a_lieu', 'G1']
+    ]);
+    // Intégrer ne pose que ce qui a lieu.
+    expect(seancesVoulues(COLLOSCOPE, FENETRE, ferie).filter((s) => s.matiereId === 'mathematiques')).toHaveLength(2);
+  });
+
+  it('une semaine choisie garde sa colonne', () => {
+    const d = collesDatees(COLLOSCOPE, FENETRE, [], { debut: '2026-09-14', fin: '2026-09-20' });
+    expect(d.map((c) => [c.jour, c.colonne, c.groupeColle])).toEqual([
+      ['2026-09-15', 2, 'G2'],
+      ['2026-09-17', 2, 'G1']
+    ]);
+  });
+});
+

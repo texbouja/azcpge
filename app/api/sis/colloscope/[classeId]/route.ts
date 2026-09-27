@@ -16,8 +16,42 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
-import { colloscopesDeLAnnee, integrerLeColloscope, IntegrationImpossible } from '@/lib/sis/colloscope-en-base';
+import { collesDeLaClasse, colloscopesDeLAnnee, integrerLeColloscope, IntegrationImpossible } from '@/lib/sis/colloscope-en-base';
+import { lundiDe } from '@/lib/sis/colles-dates';
+import { jourDecale } from '@/lib/sis/recurrence';
 import { logger } from '@/lib/logger';
+
+const JOUR = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * **Les colles datées de la classe** (lot 4) : la semaine `?du=<jour>` (sans,
+ * celle du jour du centre), et celles de l'année à rattraper.
+ */
+export async function GET(request: NextRequest, contexte: { params: Promise<{ classeId: string }> }) {
+  const verdict = await exigerEcran(request, 'colloscope', 'consulter');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { classeId } = await contexte.params;
+  const demande = request.nextUrl.searchParams.get('du')?.trim() ?? '';
+
+  try {
+    const base = baseSis();
+    const { fuseau } = await lireLaConfiguration(base);
+    const aujourdhui = jourDuCentre(new Date(), fuseau);
+    const annee = anneeScolaire(aujourdhui);
+    const colloscope = (await colloscopesDeLAnnee(base, annee)).find((c) => c.classeId === classeId);
+    if (!colloscope) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+
+    const lundi = lundiDe(JOUR.test(demande) ? demande : aujourdhui);
+    return NextResponse.json({ lundi, aujourdhui, ...(await collesDeLaClasse(base, colloscope, annee, { debut: lundi, fin: jourDecale(lundi, 6) })) });
+  } catch (error) {
+    if (error instanceof ConfigurationIncomplete) {
+      return NextResponse.json({ error: 'configuration_incomplete', cle: error.cle }, { status: 409 });
+    }
+    logger.error('SIS : les colles datées ne se sont pas lues', { error: error instanceof Error ? error.message : 'inconnu' });
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}
 
 export async function PUT(request: NextRequest, contexte: { params: Promise<{ classeId: string }> }) {
   const verdict = await exigerEcran(request, 'colloscope', 'ecrire', 'ecriture');

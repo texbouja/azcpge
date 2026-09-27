@@ -25,7 +25,8 @@ import { colleurEcrit, horaireLu, jourLu, matiereLue, type FeuilleLue } from '@/
 import type { ColleurRapproche, ContexteColloscope, FeuilleVerifiee } from '@/lib/import/colloscope-verification';
 import type { LigneCorrigee } from '@/lib/sis/colloscope-ligne';
 import { groupesDeLaClasse } from '@/lib/sis/rattrapage-en-base';
-import { rapprocher, seancesVoulues, type Rapprochement, type SeanceVoulue } from '@/lib/sis/colles-seances';
+import { collesDatees, rapprocher, seancesVoulues, type ColleDatee, type Rapprochement, type SeanceVoulue } from '@/lib/sis/colles-seances';
+import type { Intervalle } from '@/lib/sis/colles-dates';
 import { NATURE_DE_LA_COLLE } from '@/lib/sis/natures';
 
 type Base = ReturnType<typeof baseSis>;
@@ -360,6 +361,39 @@ async function periodesDeLaClasse(base: Base | Tx, classeId: string, annee: stri
 /** Ce que les colles sautent : vacances et semaines de concentration (Sadik, 27 sept.). */
 export const NATURES_SANS_COLLE = ['vacance', 'concentration'];
 
+/** Les périodes de colle d'une classe, et ce qu'elles sautent. */
+export async function fenetresDeLaClasse(base: Base, classeId: string, annee: string): Promise<{ fenetres: Intervalle[]; retraits: Intervalle[] }> {
+  const [fenetres, retraits] = await Promise.all([
+    periodesDeLaClasse(base, classeId, annee, ['colloscope']),
+    periodesDeLaClasse(base, classeId, annee, NATURES_SANS_COLLE)
+  ]);
+  return { fenetres, retraits };
+}
+
+export interface ColleNommee extends ColleDatee {
+  matiere: string;
+  colleur: string | null;
+}
+
+/**
+ * **Les colles datées d'une classe** : la semaine demandée, et celles de
+ * l'année qui tombent un jour de vacances — à rattraper. Sans période de
+ * colle, rien ne se date.
+ */
+export async function collesDeLaClasse(base: Base, colloscope: ColloscopeLu, annee: string, semaine: Intervalle) {
+  const { fenetres, retraits } = await fenetresDeLaClasse(base, colloscope.classeId, annee);
+  const noms = new Map(colloscope.lignes.flatMap((l) => l.creneaux).map((c) => [c.id, c]));
+  const nommer = (d: ColleDatee): ColleNommee => ({ ...d, matiere: noms.get(d.creneauId)?.matiere ?? '', colleur: noms.get(d.creneauId)?.colleur ?? null });
+
+  return {
+    sansPeriode: fenetres.length === 0,
+    semaine: collesDatees(colloscope, fenetres, retraits, semaine).map(nommer),
+    aRattraper: collesDatees(colloscope, fenetres, retraits)
+      .filter((d) => d.etat === 'en_vacances')
+      .map(nommer)
+  };
+}
+
 /**
  * **Intégrer le colloscope d'une classe** : les séances `colle` de la classe
  * deviennent celles que le colloscope et l'Agenda demandent, ni plus ni
@@ -377,9 +411,8 @@ export async function integrerLeColloscope(
   if (integrer) {
     // Les périodes de colle de la classe, d'où qu'elles aient été corrigées :
     // Colloscope ou Agenda, ce sont les mêmes lignes.
-    const fenetres = await periodesDeLaClasse(base, colloscope.classeId, annee, ['colloscope']);
+    const { fenetres, retraits } = await fenetresDeLaClasse(base, colloscope.classeId, annee);
     if (fenetres.length === 0) throw new IntegrationImpossible('fenetre_absente');
-    const retraits = await periodesDeLaClasse(base, colloscope.classeId, annee, NATURES_SANS_COLLE);
     voulues = seancesVoulues(colloscope, fenetres, retraits);
   }
 
