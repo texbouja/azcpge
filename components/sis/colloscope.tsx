@@ -41,9 +41,19 @@ interface ColloscopeLu {
   lignes: Array<{ id: string; rang: number; rotation: string[]; creneaux: Creneau[] }>;
 }
 
+interface Niveau {
+  niveau: string;
+  debutLe: string | null;
+  finLe: string | null;
+  periodes: Array<{ id: string; debutLe: string; finLe: string }>;
+  calculees: Array<{ debut: string; fin: string }>;
+  semaines: number;
+}
+
 interface Etat {
   annee: string;
   colloscopes: ColloscopeLu[];
+  niveaux: Niveau[];
   peutEcrire: boolean;
   choix: Omit<ChoixDeLaLigne, "groupes"> | null;
 }
@@ -223,6 +233,11 @@ export function Colloscope() {
           <p className="text-sm text-muted-foreground">{t("colloscope_vide")}</p>
         ) : (
           <>
+            {etat.niveaux.map((n) => (
+              // Remontée quand les bornes lues changent : publiées ou corrigées
+              // dans l'Agenda, ce sont les périodes qui les donnent.
+              <LigneDuNiveau key={`${n.niveau}-${n.debutLe}-${n.finLe}`} niveau={n} peutEcrire={etat.peutEcrire} onFait={charger} />
+            ))}
             <div className="flex flex-wrap gap-1.5">
               {etat.colloscopes.map((c) => (
                 <button
@@ -275,6 +290,171 @@ export function Colloscope() {
             charger();
           }}
         />
+      )}
+    </div>
+  );
+}
+
+const court = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
+
+/**
+ * **Les périodes de colle d'un niveau** : ses bornes, les périodes qu'elles
+ * donnent, et *Publier*, qui les écrit dans l'Agenda. Publiées, elles font
+ * foi et se corrigent ici comme dans l'Agenda — ce sont les mêmes lignes.
+ */
+function LigneDuNiveau({ niveau, peutEcrire, onFait }: { niveau: Niveau; peutEcrire: boolean; onFait: () => Promise<void> }) {
+  const t = useTranslations("sis");
+  const [du, setDu] = useState(niveau.debutLe ?? "");
+  const [au, setAu] = useState(niveau.finLe ?? "");
+  const [enCours, setEnCours] = useState(false);
+  const [refus, setRefus] = useState<{ error: string; enPlace?: number } | null>(null);
+
+  const envoyer = async (url: string, methode: string, corps: unknown) => {
+    setEnCours(true);
+    setRefus(null);
+    try {
+      const r = await apiFetch(url, {
+        method: methode,
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify(corps),
+      });
+      if (!r.ok) {
+        const c = (await r.json().catch(() => ({}))) as { error?: string; enPlace?: number };
+        setRefus({ error: c.error ?? "indisponible", enPlace: c.enPlace });
+        return false;
+      }
+      await onFait();
+      return true;
+    } catch {
+      setRefus({ error: "indisponible" });
+      return false;
+    } finally {
+      setEnCours(false);
+    }
+  };
+
+  const bornes = (nouveauDu: string, nouvelAu: string) => {
+    setDu(nouveauDu);
+    setAu(nouvelAu);
+    if (nouveauDu && nouvelAu) envoyer(`/api/sis/colloscope/niveaux/${encodeURIComponent(niveau.niveau)}`, "PUT", { debutLe: nouveauDu, finLe: nouvelAu });
+  };
+
+  const publier = (confirmer: boolean) =>
+    envoyer(`/api/sis/colloscope/niveaux/${encodeURIComponent(niveau.niveau)}/publication`, "POST", { confirmer });
+
+  // Une période publiée se corrige par la route de l'Agenda : mêmes lignes.
+  const corrigerPeriode = (id: string, debutLe: string, finLe: string) =>
+    debutLe && finLe && envoyer(`/api/sis/periodes/${id}`, "PATCH", { debutLe, finLe });
+
+  const publiees = niveau.periodes.length > 0;
+  const aJour =
+    publiees &&
+    niveau.calculees.length === niveau.periodes.length &&
+    niveau.calculees.every((c, i) => c.debut === niveau.periodes[i].debutLe && c.fin === niveau.periodes[i].finLe);
+  const champ = "min-w-0 rounded-md border border-border bg-background px-2 py-1 text-xs";
+
+  return (
+    <div className="space-y-1.5 rounded-md border border-border px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="w-12 text-sm font-medium">{niveau.niveau}</span>
+        <input
+          type="date"
+          value={du}
+          disabled={!peutEcrire || enCours}
+          onChange={(e) => bornes(e.target.value, au)}
+          aria-label={t("champ_du")}
+          title={t("colloscope_bornes_du_aide")}
+          className={champ}
+        />
+        <span className="text-xs text-muted-foreground">→</span>
+        <input
+          type="date"
+          value={au}
+          disabled={!peutEcrire || enCours}
+          onChange={(e) => bornes(du, e.target.value)}
+          aria-label={t("champ_au")}
+          title={t("colloscope_bornes_au_aide")}
+          className={champ}
+        />
+        <span className="text-xs tabular-nums text-muted-foreground" title={t("colloscope_periodes_aide")}>
+          {t("colloscope_periodes", { n: publiees ? niveau.periodes.length : niveau.calculees.length, s: niveau.semaines })}
+        </span>
+        <span className={cn("text-xs", aJour ? "text-primary font-medium" : "text-muted-foreground")}>
+          {t(aJour ? "colloscope_periodes_publiees" : "colloscope_periodes_a_publier")}
+        </span>
+        {peutEcrire && (
+          <button
+            onClick={() => publier(false)}
+            disabled={enCours || niveau.calculees.length === 0}
+            title={t("colloscope_periodes_publier_aide")}
+            className={cn(
+              "ms-auto inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs disabled:opacity-60",
+              aJour ? "border-border hover:bg-muted" : "border-primary text-primary hover:bg-primary/10"
+            )}
+          >
+            {enCours ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+            {t("devoir_publier")}
+          </button>
+        )}
+      </div>
+
+      {publiees ? (
+        <ul className="flex flex-wrap gap-x-3 gap-y-1">
+          {niveau.periodes.map((p) => (
+            <li key={`${p.id}-${p.debutLe}-${p.finLe}`} className="flex items-center gap-1">
+              {peutEcrire ? (
+                <>
+                  <input
+                    type="date"
+                    defaultValue={p.debutLe}
+                    disabled={enCours}
+                    onBlur={(e) => e.target.value !== p.debutLe && corrigerPeriode(p.id, e.target.value, p.finLe)}
+                    aria-label={t("champ_du")}
+                    className={champ}
+                  />
+                  <span className="text-xs text-muted-foreground">→</span>
+                  <input
+                    type="date"
+                    defaultValue={p.finLe}
+                    disabled={enCours}
+                    onBlur={(e) => e.target.value !== p.finLe && corrigerPeriode(p.id, p.debutLe, e.target.value)}
+                    aria-label={t("champ_au")}
+                    className={champ}
+                  />
+                </>
+              ) : (
+                <span className="text-xs tabular-nums">
+                  {court(p.debutLe)} → {court(p.finLe)}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        niveau.calculees.length > 0 && (
+          <p className="text-xs tabular-nums text-muted-foreground">
+            {niveau.calculees.map((c) => `${court(c.debut)} → ${court(c.fin)}`).join(" · ")}
+          </p>
+        )
+      )}
+
+      {refus && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-red-500">
+          {refus.error === "periodes_retouchees" ? (
+            <>
+              <span>{t("colloscope_periodes_retouchees", { n: refus.enPlace ?? 0 })}</span>
+              <button
+                onClick={() => publier(true)}
+                disabled={enCours}
+                className="rounded-md border border-destructive/50 px-2 py-1 text-destructive hover:bg-destructive/10"
+              >
+                {t("colloscope_periodes_remplacer")}
+              </button>
+            </>
+          ) : (
+            <span>{t(`erreur_${refus.error}`)}</span>
+          )}
+        </div>
       )}
     </div>
   );

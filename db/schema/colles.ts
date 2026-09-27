@@ -5,7 +5,7 @@
  * l'année, matière par matière. Le colloscope, ses exceptions et les
  * évaluations suivront, lot par lot.
  */
-import { index, integer, numeric, pgTable, primaryKey, text, unique } from 'drizzle-orm/pg-core';
+import { date, index, integer, numeric, pgTable, primaryKey, text, unique } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
 import { classes, matieres, personnes } from './personnes';
 import { periodes } from './temps';
@@ -148,3 +148,22 @@ export const collesColleursNoms = pgTable('colles_colleurs_noms', {
   retenuLe: instant('retenu_le').notNull(),
   retenuPar: text('retenu_par').notNull()
 });
+
+/**
+ * **Les bornes des colles d'un niveau, pour une année** (0.22, lot 3.1) :
+ * le premier jour de la première semaine, le dernier de la dernière. Les
+ * périodes de colle s'en calculent ; publiées dans l'Agenda, elles font foi.
+ */
+export const colloscopesBornes = pgTable(
+  'colloscopes_bornes',
+  {
+    annee: text('annee').notNull(),
+    /** `classes.niveau` : MP, MPSI. */
+    niveau: text('niveau').notNull(),
+    debutLe: date('debut_le').notNull(),
+    finLe: date('fin_le').notNull(),
+    modifieLe: instant('modifie_le').notNull(),
+    modifiePar: text('modifie_par').notNull()
+  },
+  (table) => [primaryKey({ columns: [table.annee, table.niveau] })]
+);

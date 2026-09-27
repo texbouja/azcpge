@@ -8,6 +8,7 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { colleursDesMatieres, colloscopesDeLAnnee, matieresDeColle } from '@/lib/sis/colloscope-en-base';
+import { niveauxDuColloscope } from '@/lib/sis/colloscope-niveaux';
 import { logger } from '@/lib/logger';
 
 export async function GET(request: NextRequest) {
@@ -30,7 +31,8 @@ export async function GET(request: NextRequest) {
         }))
       : null;
 
-    return NextResponse.json({ annee, colloscopes: await colloscopesDeLAnnee(base, annee), peutEcrire, choix });
+    const [lesColloscopes, niveaux] = await Promise.all([colloscopesDeLAnnee(base, annee), niveauxDuColloscope(base, annee)]);
+    return NextResponse.json({ annee, colloscopes: lesColloscopes, niveaux, peutEcrire, choix });
   } catch (error) {
     if (error instanceof ConfigurationIncomplete) {
       return NextResponse.json({ error: 'configuration_incomplete', cle: error.cle }, { status: 409 });
