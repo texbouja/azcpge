@@ -51,7 +51,12 @@ catégorie inchangée ; leurs élèves la voient, et eux seuls.
    à l'auteur, avec la limite.
 3. Tests d'attaque : un élève hors cohorte ne lit pas la publication (404).
 
-### 3 bis — « Activités » (28 sept., journal)
+### 3 bis — « Activités » (28 sept., journal) *(fait)*
+
+Livré (`7947b409`) : vu en ligne, téléphone et poste — barre « Activités |
+Actives | Archives | Soutien A », sans « Autres » ; Actives sans l'archive,
+Archives sans crayon ni création ; l'archive s'ouvre sans Publier ; l'élève
+a Archives et ses fils.
 
 **Se montre** : dans la barre du LMS, la section **Activités** — Actives
 (l'ancien *Mes cohortes*), Archives, puis le fil de chaque activité
