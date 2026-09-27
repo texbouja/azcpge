@@ -130,12 +130,12 @@ export function ModaleLigneColle({
           <fieldset className="space-y-2">
             <legend className="text-xs text-muted-foreground">{t("colloscope_creneaux")}</legend>
             {creneaux.map((c, i) => (
-              <div key={c.id ?? `nouveau-${i}`} className="grid grid-cols-2 gap-2 rounded-md border border-border p-2 sm:grid-cols-6">
+              <div key={c.id ?? `nouveau-${i}`} className="grid grid-cols-2 gap-2 rounded-md border border-border p-2 sm:grid-cols-12">
                 <select
                   value={c.matiereId}
                   onChange={(e) => corriger(i, { matiereId: e.target.value })}
                   aria-label={t("champ_matiere")}
-                  className={cn(champ(`creneaux.${i}.matiereId`), "sm:col-span-2")}
+                  className={cn(champ(`creneaux.${i}.matiereId`), "sm:col-span-4")}
                 >
                   {choix.matieres.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -147,7 +147,7 @@ export function ModaleLigneColle({
                   value={c.colleurId ?? ""}
                   onChange={(e) => corriger(i, { colleurId: e.target.value || null })}
                   aria-label={t("champ_colleur")}
-                  className={cn(champ(`creneaux.${i}.colleurId`), "sm:col-span-4")}
+                  className={cn(champ(`creneaux.${i}.colleurId`), "sm:col-span-8")}
                 >
                   <option value="">{t("colloscope_a_def")}</option>
                   {choix.colleurs.map((p) => (
@@ -160,7 +160,7 @@ export function ModaleLigneColle({
                   value={c.jour ?? ""}
                   onChange={(e) => corriger(i, { jour: e.target.value ? Number(e.target.value) : null })}
                   aria-label={t("champ_jour")}
-                  className={cn(champ(`creneaux.${i}.jour`), "sm:col-span-2")}
+                  className={cn(champ(`creneaux.${i}.jour`), "sm:col-span-3")}
                 >
                   <option value="">{t("colloscope_a_def")}</option>
                   {JOURS.map((j, k) => (
@@ -174,14 +174,14 @@ export function ModaleLigneColle({
                   value={c.debut ?? ""}
                   onChange={(e) => corriger(i, { debut: e.target.value || null })}
                   aria-label={t("champ_heure_debut")}
-                  className={champ(`creneaux.${i}.debut`)}
+                  className={cn(champ(`creneaux.${i}.debut`), "sm:col-span-3")}
                 />
                 <input
                   value={c.salle ?? ""}
                   onChange={(e) => corriger(i, { salle: e.target.value || null })}
                   placeholder={t("champ_salle")}
                   aria-label={t("champ_salle")}
-                  className={champ(`creneaux.${i}.salle`)}
+                  className={cn(champ(`creneaux.${i}.salle`), "sm:col-span-5")}
                 />
                 <button
                   type="button"
@@ -189,7 +189,7 @@ export function ModaleLigneColle({
                   disabled={creneaux.length === 1}
                   title={t("colloscope_creneau_retirer")}
                   aria-label={t("colloscope_creneau_retirer")}
-                  className="col-span-2 inline-flex items-center justify-center rounded-md border border-border px-2 py-1.5 text-destructive hover:bg-muted disabled:opacity-40 sm:col-span-2"
+                  className="inline-flex items-center justify-center rounded-md border border-border px-2 py-1.5 text-destructive hover:bg-muted disabled:opacity-40 sm:col-span-1"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
