@@ -17,7 +17,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, eq, isNull } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { classes, matieres, reglesSeance, seances } from '@/db/schema';
+import { classes, cohortes, matieres, reglesSeance, seances } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { engendrerLesOccurrences, RecurrenceIncomprise } from '@/lib/sis/recurrence';
@@ -25,7 +25,6 @@ import { estUneNatureDeRegle } from '@/lib/sis/natures';
 import { logger } from '@/lib/logger';
 import { cohortesParNomDe } from '@/lib/sis/groupes-de-serie';
 
-const GROUPES = new Set(['G1', 'G2']);
 const texte = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
 export async function PATCH(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
@@ -49,7 +48,11 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
     const classeId = texte(c.classeId) || avant.classeId;
     const matiereId = texte(c.matiereId) || avant.matiereId;
     const type = texte(c.type) || avant.type;
-    const groupeId = c.groupeId === undefined ? avant.groupeId : texte(c.groupeId) || null;
+    // Le groupe de TP est une cohorte ; l'API le nomme (0.14).
+    const [nomAvant] = avant.cohorteId
+      ? await base.select({ nom: cohortes.nom }).from(cohortes).where(eq(cohortes.id, avant.cohorteId)).limit(1)
+      : [];
+    const groupeId = c.groupeId === undefined ? (nomAvant?.nom ?? null) : texte(c.groupeId) || null;
     const salle = c.salle === undefined ? avant.salle : texte(c.salle) || null;
     const debutLe = texte(c.debutLe) || jourDe(avant.debutLe);
     const heureDebut = texte(c.heureDebut) || avant.heureDebut;
@@ -60,7 +63,8 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
     // **Tout se vérifie avant la moindre écriture.** C'est ce qui fait qu'un
     // refus ne coûte rien.
     if (!estUneNatureDeRegle(type)) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
-    if (groupeId && !GROUPES.has(groupeId)) {
+    const cohorteId = groupeId ? ((await cohortesParNomDe(base, 'tp', classeId, avant.annee)).get(groupeId) ?? null) : null;
+    if (groupeId && !cohorteId) {
       return NextResponse.json({ error: 'groupe_inconnu', champs: ['groupeId'] }, { status: 400 });
     }
     if (heureFin <= heureDebut) {
@@ -111,11 +115,9 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       await tx.delete(seances).where(and(eq(seances.regleId, id), isNull(seances.appelLe), eq(seances.detachee, false)));
       await tx.update(seances).set({ regleId: null, detachee: true }).where(eq(seances.regleId, id));
 
-      // La cohorte TP du groupe, quand la classe a sa série (0.14, lot 4).
-      const cohorteId = groupeId ? ((await cohortesParNomDe(tx, 'tp', classeId, avant.annee)).get(groupeId) ?? null) : null;
       await tx
         .update(reglesSeance)
-        .set({ classeId, matiereId, type, groupeId, cohorteId, salle, debutLe, heureDebut, heureFin, rrule, exdates })
+        .set({ classeId, matiereId, type, cohorteId, salle, debutLe, heureDebut, heureFin, rrule, exdates })
         .where(eq(reglesSeance.id, id));
 
       const neuves = occurrences
@@ -125,7 +127,6 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
           type,
           annee: avant.annee,
           classeId,
-          groupeId,
           cohorteId,
           matiereId,
           debut: o.debut,

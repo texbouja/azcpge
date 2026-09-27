@@ -231,3 +231,16 @@ une transaction annulée : 175 élèves en colle, 194 en TP, avant et après.
 cpgesis, écrit encore `groupe_tp` : rejouée sur une base à jour, elle
 échouerait. Laissée telle quelle ; ce qu'elle posait passe désormais par
 les cohortes.
+
+**Tranché sans question — le nom d'un groupe se lit chez sa cohorte.** La
+rotation, les séances, les règles et les rattrapages ne portent plus que la
+cohorte ; leur nom (`G3`) se lit par jointure. L'API des règles garde le
+champ `groupeId` (le nom, G1/G2), résolu dans la série *TP* de la classe :
+un nom qu'elle ne porte pas se refuse. La feuille d'appel suit une seule
+règle (`surLaFeuille`, généralisée) : le groupe de l'élève **dans la série
+de la séance**, qu'elle soit de TP, de colle ou de simulation.
+
+**Relevé — avant 0066/0067** : chaque nom a sa cohorte, et c'est la même
+(0 écart, rotation, séances de colle et de TP, règles) ; 0 rattrapage par
+nom seul. Éprouvées ensemble dans une transaction annulée : 556 cases de
+rotation, 1 403 séances de groupe, 369 lignes de vue.

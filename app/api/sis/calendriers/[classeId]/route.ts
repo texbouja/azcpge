@@ -17,10 +17,10 @@
  * qui a changé.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, asc, eq, gte, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, lte } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { baseSis } from '@/db/client';
-import { classes, matieres, periodes, personnes, seances } from '@/db/schema';
+import { classes, cohortes, matieres, periodes, personnes, seances } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { bornesDeLAnnee, SeanceIntraduisible } from '@/lib/sis/calendrier';
@@ -57,6 +57,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ cl
 
     const { du, au } = bornesDeLAnnee(classe.annee);
     const colleur = alias(personnes, 'colleur');
+    const groupeDeLaSeance = alias(cohortes, 'groupe_de_la_seance');
 
     const lignes = await base
       .select({
@@ -65,8 +66,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ cl
         debut: seances.debut,
         fin: seances.fin,
         salle: seances.salle,
-        // Le groupe de TP, ou celui d'une colle.
-        groupe: sql<string | null>`coalesce(${seances.groupeId}, ${seances.groupeColle})`,
+        // Le groupe de la séance — TP, colle, simulation : sa cohorte (0.14).
+        groupe: groupeDeLaSeance.nom,
         matiere: matieres.nom,
         libellePeriode: periodes.libelle,
         colleur: colleur.nom
@@ -75,6 +76,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ cl
       .leftJoin(matieres, eq(matieres.id, seances.matiereId))
       .leftJoin(periodes, eq(periodes.id, seances.periodeId))
       .leftJoin(colleur, eq(colleur.id, seances.colleurId))
+      .leftJoin(groupeDeLaSeance, eq(groupeDeLaSeance.id, seances.cohorteId))
       .where(and(eq(seances.classeId, classeId), gte(seances.debut, `${du} 00:00:00`), lte(seances.debut, `${au} 23:59:59`)))
       .orderBy(asc(seances.debut));
 

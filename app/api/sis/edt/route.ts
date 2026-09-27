@@ -17,7 +17,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, eq, gte, inArray, lt, notInArray, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { baseSis } from '@/db/client';
-import { affectations, classes, groupesDeSerie, matieres, periodes, personnes, seances } from '@/db/schema';
+import { affectations, classes, cohortes, groupesDeSerie, matieres, periodes, personnes, seances } from '@/db/schema';
 import { NATURES_DE_COLLOSCOPE } from '@/lib/sis/natures';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
@@ -81,6 +81,7 @@ export async function GET(request: NextRequest) {
 
     const prof = { id: personnes.id, nom: personnes.nom, prenom: personnes.prenom };
     const colleur = alias(personnes, 'colleur');
+    const groupeDeLaSeance = alias(cohortes, 'groupe_de_la_seance');
 
     // **Un élève voit les colles de son groupe**, pas celles des neuf autres :
     // la classe entière passe en colle chaque semaine, lui une ou deux fois.
@@ -88,10 +89,10 @@ export async function GET(request: NextRequest) {
     const sesGroupes = eleve
       ? (
           await base
-            .select({ groupe: groupesDeSerie.groupe })
+            .select({ cohorteId: groupesDeSerie.cohorteId })
             .from(groupesDeSerie)
             .where(and(eq(groupesDeSerie.personneId, portee.personneId as string), inArray(groupesDeSerie.nature, [...NATURES_DE_COLLOSCOPE])))
-        ).map((i) => i.groupe as string)
+        ).map((i) => i.cohorteId as string)
       : [];
 
     const lignes = await base
@@ -101,7 +102,8 @@ export async function GET(request: NextRequest) {
         debut: seances.debut,
         fin: seances.fin,
         salle: seances.salle,
-        groupeId: seances.groupeId,
+        // Le groupe de la séance — TP, colle, simulation : sa cohorte (0.14).
+        groupe: groupeDeLaSeance.nom,
         appelLe: seances.appelLe,
         regleId: seances.regleId,
         classe: classes.nom,
@@ -117,8 +119,7 @@ export async function GET(request: NextRequest) {
         titulaireId: prof.id,
         remplacantId: seances.remplacantId,
         colleurNom: colleur.nom,
-        colleurPrenom: colleur.prenom,
-        groupeColle: seances.groupeColle
+        colleurPrenom: colleur.prenom
       })
       .from(seances)
       .leftJoin(classes, eq(classes.id, seances.classeId))
@@ -137,6 +138,7 @@ export async function GET(request: NextRequest) {
       )
       .leftJoin(personnes, eq(personnes.id, affectations.personneId))
       .leftJoin(colleur, eq(colleur.id, seances.colleurId))
+      .leftJoin(groupeDeLaSeance, eq(groupeDeLaSeance.id, seances.cohorteId))
       .where(
         and(
           gte(seances.debut, `${dePuis} 00:00:00`),
@@ -146,7 +148,7 @@ export async function GET(request: NextRequest) {
           moi ? or(eq(affectations.personneId, moi), eq(seances.remplacantId, moi), eq(seances.colleurId, moi)) : undefined,
           eleve
             ? sesGroupes.length
-              ? or(notInArray(seances.type, [...NATURES_DE_COLLOSCOPE]), inArray(seances.groupeColle, sesGroupes))
+              ? or(notInArray(seances.type, [...NATURES_DE_COLLOSCOPE]), inArray(seances.cohorteId, sesGroupes))
               : notInArray(seances.type, [...NATURES_DE_COLLOSCOPE])
             : undefined,
           // Sans classe demandée et sans enseignement, c'est la portée qui
@@ -168,7 +170,7 @@ export async function GET(request: NextRequest) {
         debut: l.debut,
         fin: l.fin,
         salle: l.salle,
-        groupe: l.groupeId ?? l.groupeColle,
+        groupe: l.groupe,
         classe: l.classe,
         classeId: l.classeId,
         matiere: l.matiere,

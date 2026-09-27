@@ -3,19 +3,9 @@
  * événements de l'Agenda qui concernent directement une personne, une
  * semaine. Voir `lib/sis/ma-semaine.ts` pour la composition.
  */
-import { and, asc, eq, gte, inArray, isNotNull, lte, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, lte, notInArray, or } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import {
-  affectations,
-  classes,
-  collesRattrapages,
-  matieres,
-  periodes,
-  periodesClasses,
-  periodesGroupesColle,
-  personnes,
-  seances
-} from '@/db/schema';
+import { affectations, classes, cohortes, collesRattrapages, matieres, periodes, periodesClasses, periodesCohortes, personnes, seances } from '@/db/schema';
 import { anneeScolaire } from '@/lib/sis/horloge';
 import { jourDecale } from '@/lib/sis/recurrence';
 import { composerLaSemaine, type EvenementDuProf, type JourDeLaSemaine } from '@/lib/sis/ma-semaine';
@@ -38,7 +28,8 @@ export async function semaineDe(base: Base, adresse: string, lundi: string): Pro
       fin: seances.fin,
       matiere: matieres.nomCourt,
       classe: classes.nom,
-      groupe: sql<string | null>`coalesce(${seances.groupeId}, ${seances.groupeColle})`,
+      // Le groupe de la séance — TP, colle, simulation : sa cohorte (0.14).
+      groupe: cohortes.nom,
       salle: seances.salle,
       periodeId: seances.periodeId,
       libellePeriode: periodes.libelle,
@@ -48,6 +39,7 @@ export async function semaineDe(base: Base, adresse: string, lundi: string): Pro
     .leftJoin(classes, eq(classes.id, seances.classeId))
     .leftJoin(matieres, eq(matieres.id, seances.matiereId))
     .leftJoin(periodes, eq(periodes.id, seances.periodeId))
+    .leftJoin(cohortes, eq(cohortes.id, seances.cohorteId))
     .leftJoin(
       affectations,
       and(
@@ -116,7 +108,11 @@ export async function semaineDe(base: Base, adresse: string, lundi: string): Pro
           .from(periodesClasses)
           .innerJoin(classes, eq(classes.id, periodesClasses.classeId))
           .where(inArray(periodesClasses.periodeId, ids)),
-        base.select().from(periodesGroupesColle).where(inArray(periodesGroupesColle.periodeId, ids))
+        base
+          .select({ periodeId: periodesCohortes.periodeId, groupe: cohortes.nom })
+          .from(periodesCohortes)
+          .innerJoin(cohortes, eq(cohortes.id, periodesCohortes.cohorteId))
+          .where(inArray(periodesCohortes.periodeId, ids))
       ])
     : [[], []];
 

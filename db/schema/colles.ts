@@ -52,18 +52,6 @@ export const collesRattrapages = pgTable('colles_rattrapages', {
   publiePar: text('publie_par')
 });
 
-/** Les groupes de colle qu'un rattrapage vise, par leur nom dans la classe. */
-export const periodesGroupesColle = pgTable(
-  'periodes_groupes_colle',
-  {
-    periodeId: text('periode_id')
-      .notNull()
-      .references(() => periodes.id, { onDelete: 'cascade' }),
-    groupe: text('groupe').notNull()
-  },
-  (table) => [primaryKey({ columns: [table.periodeId, table.groupe] })]
-);
-
 /**
  * **Le colloscope d'une classe, pour une année** (chantier 0.22, lot 3) — une
  * table sans dates. Les semaines se calculent de la fenêtre de l'Agenda.
@@ -116,9 +104,8 @@ export const collesRotation = pgTable(
       .notNull()
       .references(() => collesLignes.id, { onDelete: 'cascade' }),
     colonne: integer('colonne').notNull(),
-    groupe: text('groupe').notNull(),
-    /** La cohorte du groupe (0.14, lot 2) ; le nom reste jusqu'au lot 7. */
-    cohorteId: text('cohorte_id')
+    /** La cohorte qui passe cette semaine du cycle ; son nom se lit chez elle (0.14). */
+    cohorteId: text('cohorte_id').notNull()
   },
   (table) => [primaryKey({ columns: [table.ligneId, table.colonne] })]
 );

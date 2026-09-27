@@ -4,7 +4,7 @@
  */
 import { eq, inArray } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { collesRattrapages, periodes, periodesClasses, periodesCohortes, periodesGroupesColle, personnes } from '@/db/schema';
+import { cohortes, collesRattrapages, periodes, periodesClasses, periodesCohortes, personnes } from '@/db/schema';
 import type { FaceColle } from '@/lib/sis/rattrapage';
 import { NATURE_DU_RATTRAPAGE } from '@/lib/sis/natures';
 import { cohortesParNom, groupesPortes, membresDesGroupes } from '@/lib/sis/groupes-de-colle';
@@ -19,7 +19,6 @@ type Tx = Parameters<Parameters<Base['transaction']>[0]>[0];
 export async function accorderLaFaceColle(tx: Tx, periodeId: string, nature: string, face: FaceColle | null) {
   if (nature !== NATURE_DU_RATTRAPAGE) {
     await tx.delete(collesRattrapages).where(eq(collesRattrapages.periodeId, periodeId));
-    await tx.delete(periodesGroupesColle).where(eq(periodesGroupesColle.periodeId, periodeId));
     await tx.delete(periodesCohortes).where(eq(periodesCohortes.periodeId, periodeId));
     return;
   }
@@ -30,11 +29,9 @@ export async function accorderLaFaceColle(tx: Tx, periodeId: string, nature: str
     .values({ periodeId, colleurId: face.colleurId, salle: face.salle })
     .onConflictDoUpdate({ target: collesRattrapages.periodeId, set: { colleurId: face.colleurId, salle: face.salle } });
 
-  await tx.delete(periodesGroupesColle).where(eq(periodesGroupesColle.periodeId, periodeId));
   await tx.delete(periodesCohortes).where(eq(periodesCohortes.periodeId, periodeId));
   if (face.groupes.length) {
-    await tx.insert(periodesGroupesColle).values(face.groupes.map((groupe) => ({ periodeId, groupe })));
-    // Les cohortes des groupes, dans la classe du rattrapage (0.14).
+    // Les groupes visés sont des cohortes, dans la classe du rattrapage (0.14).
     const [p] = await tx
       .select({ classeId: periodesClasses.classeId, annee: periodes.annee })
       .from(periodesClasses)
@@ -70,10 +67,12 @@ export async function facesDesRattrapages(base: Base, periodeIds: string[]): Pro
       .from(collesRattrapages)
       .leftJoin(personnes, eq(personnes.id, collesRattrapages.colleurId))
       .where(inArray(collesRattrapages.periodeId, periodeIds)),
+    // Le nom d'un groupe se lit chez sa cohorte (0.14).
     base
-      .select({ periodeId: periodesGroupesColle.periodeId, groupe: periodesGroupesColle.groupe })
-      .from(periodesGroupesColle)
-      .where(inArray(periodesGroupesColle.periodeId, periodeIds))
+      .select({ periodeId: periodesCohortes.periodeId, groupe: cohortes.nom })
+      .from(periodesCohortes)
+      .innerJoin(cohortes, eq(cohortes.id, periodesCohortes.cohorteId))
+      .where(inArray(periodesCohortes.periodeId, periodeIds))
   ]);
 
   return faces.map((f) => ({

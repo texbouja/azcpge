@@ -36,8 +36,6 @@ export const reglesSeance = pgTable(
     classeId: text('classe_id')
       .notNull()
       .references(() => classes.id),
-    /** `G1` | `G2`, ou vide quand la règle vaut pour la classe entière. */
-    groupeId: text('groupe_id'),
     /** `cours` | `tp` | `preparation`. */
     type: text('type').notNull(),
     matiereId: text('matiere_id')
@@ -51,7 +49,7 @@ export const reglesSeance = pgTable(
     rrule: text('rrule').notNull(),
     /** Les dates retirées de la série, séparées par des virgules. */
     exdates: text('exdates'),
-    /** La cohorte *TP* du groupe (0.14, lot 4) ; `groupeId` reste jusqu'au lot 7. */
+    /** La cohorte *TP* du groupe ; vide quand la règle vaut pour la classe entière (0.14). */
     cohorteId: text('cohorte_id')
   },
   (table) => [index('regles_classe').on(table.classeId, table.annee)]
@@ -116,7 +114,6 @@ export const seances = pgTable(
     classeId: text('classe_id')
       .notNull()
       .references(() => classes.id),
-    groupeId: text('groupe_id'),
     matiereId: text('matiere_id').references(() => matieres.id),
     debut: heureMurale('debut').notNull(),
     fin: heureMurale('fin').notNull(),
@@ -135,8 +132,6 @@ export const seances = pgTable(
      * l'affectation désignerait le professeur de la classe.
      */
     colleurId: text('colleur_id').references(() => personnes.id),
-    /** Le groupe de colle — pas `groupeId`, qui est le groupe de TP. */
-    groupeColle: text('groupe_colle'),
     /**
      * Le créneau du colloscope d'où la colle descend. Un ré-import le
      * remplace et le lien se relâche (`ON DELETE SET NULL`, migration 0056) ;
@@ -144,7 +139,11 @@ export const seances = pgTable(
      * fichier.
      */
     creneauColleId: text('creneau_colle_id'),
-    /** La cohorte d'une colle (0.14, lot 2) ; `groupeColle` reste jusqu'au lot 7. */
+    /**
+     * **Le groupe de la séance** — une cohorte : de colle, de simulation, ou
+     * de TP (la demi-classe d'un TP ou d'un cours dédoublé). Vide : la classe
+     * entière. Son nom se lit chez elle (0.14).
+     */
     cohorteId: text('cohorte_id'),
     /**
      * **Quand l'appel a été validé, et par qui.** Sa présence distingue « tous

@@ -17,7 +17,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, eq, isNotNull, isNull, or } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { classes, matieres, reglesSeance, seances } from '@/db/schema';
+import { classes, cohortes, matieres, reglesSeance, seances } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { engendrerLesOccurrences, RecurrenceIncomprise } from '@/lib/sis/recurrence';
@@ -25,7 +25,6 @@ import { estUneNatureDeRegle } from '@/lib/sis/natures';
 import { logger } from '@/lib/logger';
 import { cohortesParNomDe } from '@/lib/sis/groupes-de-serie';
 
-const GROUPES = new Set(['G1', 'G2']);
 
 export async function GET(request: NextRequest) {
   const verdict = await exigerEcran(request, 'edt', 'consulter');
@@ -40,7 +39,8 @@ export async function GET(request: NextRequest) {
         annee: reglesSeance.annee,
         classeId: reglesSeance.classeId,
         classe: classes.nom,
-        groupeId: reglesSeance.groupeId,
+        // Le groupe de TP de la règle : sa cohorte, par son nom (0.14).
+        groupeId: cohortes.nom,
         type: reglesSeance.type,
         matiereId: reglesSeance.matiereId,
         matiere: matieres.nom,
@@ -54,6 +54,7 @@ export async function GET(request: NextRequest) {
       .from(reglesSeance)
       .leftJoin(classes, eq(classes.id, reglesSeance.classeId))
       .leftJoin(matieres, eq(matieres.id, reglesSeance.matiereId))
+      .leftJoin(cohortes, eq(cohortes.id, reglesSeance.cohorteId))
       .where(classeId ? eq(reglesSeance.classeId, classeId) : undefined)
       .orderBy(asc(reglesSeance.debutLe), asc(reglesSeance.heureDebut));
 
@@ -114,9 +115,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'champs_manquants', champs: manquants }, { status: 400 });
   }
   if (!estUneNatureDeRegle(type)) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
-  if (groupeId && !GROUPES.has(groupeId)) {
-    return NextResponse.json({ error: 'groupe_inconnu', champs: ['groupeId'] }, { status: 400 });
-  }
   if (heureFin <= heureDebut) {
     return NextResponse.json({ error: 'heures_inversees', champs: ['heureFin'] }, { status: 400 });
   }
@@ -154,17 +152,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'serie_vide', champs: ['rrule'] }, { status: 400 });
     }
 
+    // **Le groupe est une cohorte de la série TP de la classe** (0.14) : un
+    // nom qu'elle ne porte pas se refuse.
+    const cohorteId = groupeId ? ((await cohortesParNomDe(base, 'tp', classeId, annee)).get(groupeId) ?? null) : null;
+    if (groupeId && !cohorteId) {
+      return NextResponse.json({ error: 'groupe_inconnu', champs: ['groupeId'] }, { status: 400 });
+    }
+
     const id = crypto.randomUUID();
     const salle = texte(c.salle) || null;
 
     await base.transaction(async (tx) => {
-      // La cohorte TP du groupe, quand la classe a sa série (0.14, lot 4).
-      const cohorteId = groupeId ? ((await cohortesParNomDe(tx, 'tp', classeId, annee)).get(groupeId) ?? null) : null;
       await tx.insert(reglesSeance).values({
         id,
         annee,
         classeId,
-        groupeId,
         cohorteId,
         type,
         matiereId,
@@ -182,7 +184,6 @@ export async function POST(request: NextRequest) {
           type,
           annee,
           classeId,
-          groupeId,
           cohorteId,
           matiereId,
           debut: o.debut,

@@ -7,6 +7,7 @@ import type { baseSis } from '@/db/client';
 import {
   affectations,
   classes,
+  cohortes,
   grilleColles,
   collesColleursNoms,
   collesCreneaux,
@@ -30,6 +31,17 @@ import { NATURE_DE_LA_COLLE, type NatureDeColloscope } from '@/lib/sis/natures';
 import { cohortesParNomDe, groupesPortesDe, serieDe } from '@/lib/sis/groupes-de-serie';
 
 type Base = ReturnType<typeof baseSis>;
+
+/**
+ * **La cohorte d'un groupe de la rotation.** La vérification l'a déjà
+ * garanti : un groupe que la série ne porte pas ne passe pas. S'il manquait
+ * ici, c'est une erreur de programme, pas une saisie.
+ */
+function cohorteDe(parNom: Map<string, string> | undefined, groupe: string): string {
+  const id = parNom?.get(groupe);
+  if (!id) throw new Error(`Le groupe « ${groupe} » n’est pas une cohorte de la série.`);
+  return id;
+}
 
 export async function contexteColloscope(base: Base, annee: string, nature: NatureDeColloscope = NATURE_DE_LA_COLLE): Promise<ContexteColloscope> {
   const [lesClasses, portes, colleurs, memoire] = await Promise.all([
@@ -99,9 +111,7 @@ export async function ecrireColloscope(
   for (const ligne of lue.lignes) {
     const ligneId = crypto.randomUUID();
     await tx.insert(collesLignes).values({ id: ligneId, colloscopeId, rang: ligne.rang });
-    await tx
-      .insert(collesRotation)
-      .values(ligne.rotation.map((groupe, i) => ({ ligneId, colonne: i + 1, groupe, cohorteId: serie?.cohortes.get(groupe) ?? null })));
+    await tx.insert(collesRotation).values(ligne.rotation.map((groupe, i) => ({ ligneId, colonne: i + 1, cohorteId: cohorteDe(serie?.cohortes, groupe) })));
     if (ligne.creneaux.length) {
       await tx.insert(collesCreneaux).values(
         ligne.creneaux.map((c) => ({
@@ -184,7 +194,13 @@ export async function colloscopesDeLAnnee(base: Base, annee: string, nature: Nat
   const ids = lignes.map((l) => l.id);
   const [rotations, creneaux] = ids.length
     ? await Promise.all([
-        base.select().from(collesRotation).where(inArray(collesRotation.ligneId, ids)).orderBy(asc(collesRotation.colonne)),
+        // Le nom d'un groupe se lit chez sa cohorte (0.14) : la rotation ne le recopie pas.
+        base
+          .select({ ligneId: collesRotation.ligneId, colonne: collesRotation.colonne, groupe: cohortes.nom })
+          .from(collesRotation)
+          .innerJoin(cohortes, eq(cohortes.id, collesRotation.cohorteId))
+          .where(inArray(collesRotation.ligneId, ids))
+          .orderBy(asc(collesRotation.colonne)),
         base
           .select({
             id: collesCreneaux.id,
@@ -332,9 +348,7 @@ export async function corrigerLaLigne(tx: Tx, ligneId: string, colloscopeId: str
     .where(eq(colloscopes.id, colloscopeId));
   const parNom = await cohortesParNomDe(tx, k.nature as NatureDeColloscope, k.classeId, k.annee);
   await tx.delete(collesRotation).where(eq(collesRotation.ligneId, ligneId));
-  await tx
-    .insert(collesRotation)
-    .values(ligne.rotation.map((groupe, i) => ({ ligneId, colonne: i + 1, groupe, cohorteId: parNom.get(groupe) ?? null })));
+  await tx.insert(collesRotation).values(ligne.rotation.map((groupe, i) => ({ ligneId, colonne: i + 1, cohorteId: cohorteDe(parNom, groupe) })));
 
   const gardes = ligne.creneaux.map((c) => c.id).filter((id): id is string => !!id);
   const partis = await tx.select({ id: collesCreneaux.id }).from(collesCreneaux).where(eq(collesCreneaux.ligneId, ligneId));
@@ -445,7 +459,7 @@ export async function integrerLeColloscope(
         debut: seances.debut,
         fin: seances.fin,
         matiereId: seances.matiereId,
-        groupeColle: seances.groupeColle,
+        groupeColle: cohortes.nom,
         colleurId: seances.colleurId,
         salle: seances.salle,
         creneauColleId: seances.creneauColleId,
@@ -453,6 +467,7 @@ export async function integrerLeColloscope(
         detachee: seances.detachee
       })
       .from(seances)
+      .leftJoin(cohortes, eq(cohortes.id, seances.cohorteId))
       .where(and(eq(seances.classeId, colloscope.classeId), eq(seances.annee, annee), eq(seances.type, colloscope.nature)));
 
     const r = rapprocher(
@@ -482,7 +497,6 @@ export async function integrerLeColloscope(
           fin: v.fin,
           salle: v.salle,
           colleurId: v.colleurId,
-          groupeColle: v.groupeColle,
           cohorteId: parNom.get(v.groupeColle) ?? null,
           creneauColleId: v.creneauId
         }))

@@ -12,9 +12,9 @@
  * n'a fait l'appel ».
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { classes, groupesDeSerie, inscriptions, matieres, personnes, presences, seances } from '@/db/schema';
+import { classes, cohortes, inscriptions, matieres, personnes, presences, seances } from '@/db/schema';
 import { surLaFeuille } from '@/lib/sis/absences';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
@@ -22,31 +22,16 @@ import { reporterLAppelSurLesNotes } from '@/lib/sis/devoir-en-base';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
 import { cohortesDuCompte, elevesParCohorte, lireLeTableauDesCohortes } from '@/lib/sis/cohortes-portee';
-import { groupeDeLInscription } from '@/lib/sis/groupes-de-serie';
 
 /**
- * **Une colle n'appelle que son groupe** (0.22) : les élèves de la classe qui
- * portent le groupe de colle de la séance.
+ * **Le groupe d'un inscrit dans la série de la séance** (0.14) — sa cohorte
+ * de TP, de colle ou de simulation, par son nom —, en expression SQL sur
+ * `inscriptions`. `null` quand la séance prend toute la classe.
  */
-const duGroupeDeColle = (s: { type: string; groupeColle: string | null; classeId: string; annee: string }) =>
-  s.groupeColle
-    ? inArray(
-        inscriptions.personneId,
-        // Cohortes ou inscription, selon la classe (0.14, lot 2) ; la série
-        // de la nature de la séance — colle ou simulation (lot 6).
-        baseSis()
-          .select({ id: groupesDeSerie.personneId })
-          .from(groupesDeSerie)
-          .where(
-            and(
-              eq(groupesDeSerie.nature, s.type),
-              eq(groupesDeSerie.classeId, s.classeId),
-              eq(groupesDeSerie.annee, s.annee),
-              eq(groupesDeSerie.groupe, s.groupeColle)
-            )
-          )
-      )
-    : undefined;
+const sonGroupe = (serieId: string | null) =>
+  serieId
+    ? sql<string | null>`(select k.nom from cohortes_membres m join cohortes k on k.id = m.cohorte_id where m.serie_id = ${serieId} and m.personne_id = "inscriptions"."personne_id" limit 1)`
+    : sql<string | null>`null`;
 
 /**
  * **La séance d'une cohorte qu'il anime** (0.14, lot 3) : un colleur tient
@@ -77,8 +62,9 @@ async function laSeance(id: string) {
       id: seances.id,
       type: seances.type,
       classeId: seances.classeId,
-      groupeId: seances.groupeId,
-      groupeColle: seances.groupeColle,
+      // Le groupe de la séance, et la série où le chercher (0.14).
+      groupe: cohortes.nom,
+      serieId: cohortes.serieId,
       cohorteId: seances.cohorteId,
       colleurId: seances.colleurId,
       annee: seances.annee,
@@ -91,6 +77,7 @@ async function laSeance(id: string) {
     .from(seances)
     .leftJoin(classes, eq(classes.id, seances.classeId))
     .leftJoin(matieres, eq(matieres.id, seances.matiereId))
+    .leftJoin(cohortes, eq(cohortes.id, seances.cohorteId))
     .where(eq(seances.id, id))
     .limit(1);
 
@@ -128,13 +115,13 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ se
     // La feuille, c'est la classe — et le groupe quand la séance n'en prend
     // qu'un : un TP de G1 ne demande pas de répondre de G2.
     const eleves = await base
-      .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, groupeTp: groupeDeLInscription('tp') })
+      .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, groupe: sonGroupe(seance.serieId) })
       .from(inscriptions)
       .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
-      .where(and(eq(inscriptions.classeId, seance.classeId), eq(inscriptions.annee, seance.annee), duGroupeDeColle(seance)))
+      .where(and(eq(inscriptions.classeId, seance.classeId), eq(inscriptions.annee, seance.annee)))
       .orderBy(asc(personnes.nom), asc(personnes.prenom));
 
-    const { concernes, sansGroupe } = surLaFeuille(eleves, seance.groupeId);
+    const { concernes, sansGroupe } = surLaFeuille(eleves, seance.groupe);
 
     const absents = new Set(
       (
@@ -150,7 +137,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ se
         id: seance.id,
         classe: seance.classe,
         matiere: seance.matiere,
-        groupe: seance.groupeId ?? seance.groupeColle,
+        groupe: seance.groupe,
         debut: seance.debut,
         fin: seance.fin,
         appelFait: !!seance.appelLe
@@ -228,10 +215,10 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ se
     const inscrits = new Set(
       surLaFeuille(
         await base
-          .select({ id: inscriptions.personneId, groupeTp: groupeDeLInscription('tp') })
+          .select({ id: inscriptions.personneId, groupe: sonGroupe(seance.serieId) })
           .from(inscriptions)
-          .where(and(eq(inscriptions.classeId, seance.classeId), eq(inscriptions.annee, seance.annee), duGroupeDeColle(seance))),
-        seance.groupeId
+          .where(and(eq(inscriptions.classeId, seance.classeId), eq(inscriptions.annee, seance.annee))),
+        seance.groupe
       ).concernes.map((i) => i.id)
     );
 

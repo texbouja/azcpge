@@ -123,7 +123,6 @@ export async function poserLeRattrapage(tx: Tx, r: RattrapageAPoser): Promise<nu
       fin: `${r.debutLe} ${r.heureFin}:00`,
       salle: r.salle,
       colleurId: r.colleurId,
-      groupeColle,
       cohorteId: parNom.get(groupeColle) ?? null,
       periodeId: r.id
     }))

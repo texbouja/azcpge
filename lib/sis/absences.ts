@@ -171,8 +171,11 @@ export function bornesDuRecapitulatif(
 /** Un inscrit, réduit à ce qui décide de sa présence sur une feuille d'appel. */
 export interface Inscrit {
   id: string;
-  /** Son groupe de TP, `null` quand il n'en a pas. */
-  groupeTp: string | null;
+  /**
+   * Son groupe **dans la série de la séance** — TP, colle, simulation
+   * (0.14) —, `null` quand il n'en a pas.
+   */
+  groupe: string | null;
 }
 
 /**
@@ -204,7 +207,7 @@ export function surLaFeuille<T extends Inscrit>(
   if (!groupeDeLaSeance) return { concernes: inscrits, sansGroupe: 0 };
 
   return {
-    concernes: inscrits.filter((e) => e.groupeTp === groupeDeLaSeance),
-    sansGroupe: inscrits.filter((e) => !e.groupeTp).length
+    concernes: inscrits.filter((e) => e.groupe === groupeDeLaSeance),
+    sansGroupe: inscrits.filter((e) => !e.groupe).length
   };
 }

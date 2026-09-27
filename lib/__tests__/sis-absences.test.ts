@@ -155,9 +155,9 @@ describe('le vocabulaire des étendues est fermé', () => {
 });
 
 describe('qui figure sur la feuille d’appel', () => {
-  const g1 = { id: 'a', groupeTp: 'G1' };
-  const g2 = { id: 'b', groupeTp: 'G2' };
-  const sans = { id: 'c', groupeTp: null };
+  const g1 = { id: 'a', groupe: 'G1' };
+  const g2 = { id: 'b', groupe: 'G2' };
+  const sans = { id: 'c', groupe: null };
 
   // Une liste de vingt-neuf noms pour quinze présents fait relever de
   // travers : le TP de G1 ne demande pas de répondre de G2.
