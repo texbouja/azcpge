@@ -262,3 +262,28 @@ le lot 7 (`colles_rotation.cohorte_id`) — ; la grille des colles dans
 base (`AGENTS.md`) ; l'écran dit *groupe*. L'identifiant de l'écran et de
 ses droits reste `cohortes` : le renommer déplacerait `rbac_ecrans` sans
 rien changer à ce qu'il ouvre.
+
+## 27 sept. 2026 — les sections hors des cartes, un formulaire commun
+
+**Question → réponse (Sadik).**
+- Dans *Groupes*, **les sections englobent les cartes** : « Groupes de
+  colle », « Groupes de TP », « Groupes de simulation de l'oral », et dans
+  chacune une carte pliable par classe. (Le lot 8 avait mis les sections
+  dans les cartes : chemin écarté.)
+- **Un formulaire commun de création de cohorte**, pour les officielles
+  comme pour celles des professeurs (0.20.1) : nature, série, nom, du/au,
+  classes, tels quels ; la liste des élèves des **seules classes cochées**,
+  avec une case « tous » qui, décochée, décoche tout le monde. **Pour les
+  cohortes des professeurs seulement** (allégement des officielles) : un
+  sélecteur de **matière**, les **encadrants** par un champ filtrant dont
+  chaque nom choisi s'ajoute comme dans le champ « À » de Gmail, les
+  **droits** tels qu'aujourd'hui.
+
+**Tranché sans question.**
+- `cohortes.matiere_id` (nullable, migration 0068, additive) : la matière
+  d'une cohorte de professeur.
+- Une cohorte officielle écrite sans encadrants ni droits **garde** ceux
+  qu'elle a ; neuve, elle reçoit les droits de sa nature et aucun
+  encadrant (ceux d'une colle se lisent dans le colloscope).
+- Décocher une classe retire de la liste ses élèves déjà cochés : la liste
+  ne montre que les classes cochées, elle ne garde rien d'invisible.

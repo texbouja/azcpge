@@ -221,3 +221,15 @@ pliable par classe, et dans chacune « Groupes de colle », « Groupes de TP »,
    chacune. Vocabulaire de l'écran et de la modale : *groupe*.
 3. Vu sur téléphone et sur poste.
 
+### 8 bis — sections, formulaire commun (27 sept., journal)
+
+4. *Groupes* : une section par nature (colle, TP, simulation), et dans
+   chacune une carte pliable par classe.
+5. **Le formulaire commun** (`components/sis/formulaire-cohorte.tsx`),
+   mode `officielle` ou `professeur` : nature, série, nom, du/au, classes ;
+   élèves des classes cochées, case « tous » ; en mode `professeur`
+   seulement, matière, encadrants (champ « À »), droits.
+6. Migration `0068` : `cohortes.matiere_id`. Lecture (`lib/sis/cohorte.ts`) :
+   encadrants et droits facultatifs ; absents, gardés (correction) ou pris
+   de la nature (création).
+
