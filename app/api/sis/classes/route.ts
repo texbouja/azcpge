@@ -5,6 +5,9 @@ import { classes, inscriptions, personnes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { logger } from '@/lib/logger';
+import { cohortesDuCompte, elevesParCohorte, lireLeTableauDesCohortes } from '@/lib/sis/cohortes-portee';
+import { lireLaConfiguration } from '@/lib/sis/configuration';
+import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 
 /**
  * GET /api/sis/classes — de quoi remplir un choix de classe, **et** de quoi
@@ -70,6 +73,24 @@ export async function GET(request: NextRequest) {
     const siennes = portee.toutes
       ? lignes
       : lignes.filter((l) => dansLaPortee(portee, l.id));
+
+    /**
+     * **Les classes qu'une cohorte ouvre** (0.14, lot 3) : un colleur voit la
+     * classe de ses groupes, réduite à leurs élèves — l'effectif le dit.
+     */
+    if (!portee.toutes) {
+      const { fuseau } = await lireLaConfiguration(base);
+      const annee = anneeScolaire(jourDuCentre(new Date(), fuseau));
+      const [tenues, tableau] = await Promise.all([
+        cohortesDuCompte(base, verdict.garde.adresse, annee),
+        lireLeTableauDesCohortes(base, 'classes')
+      ]);
+      for (const l of lignes) {
+        if (siennes.includes(l)) continue;
+        const ouverts = elevesParCohorte(tableau, tenues, l.id, 'classes', 'consulter');
+        if (ouverts?.size) siennes.push({ ...l, effectif: ouverts.size });
+      }
+    }
 
     // Les deux groupes qui ne sont pas des classes : ceux qui attendent une
     // affectation, et ceux qui enseignent. **Ils n'appartiennent qu'à

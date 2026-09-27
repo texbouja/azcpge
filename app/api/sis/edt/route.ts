@@ -23,6 +23,8 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { nomAffiche } from '@/lib/sis/noms';
 import { logger } from '@/lib/logger';
+import { cohortesAnimees } from '@/lib/sis/cohortes-portee';
+import { anneeScolaire } from '@/lib/sis/horloge';
 
 export async function GET(request: NextRequest) {
   const verdict = await exigerEcran(request, 'edt', 'consulter');
@@ -57,6 +59,10 @@ export async function GET(request: NextRequest) {
     }
 
     let moi: string | null = null;
+    // Animer une cohorte (un colleur sans classe) vaut enseigner ici (0.14).
+    const anime =
+      !portee.toutes && !portee.enseigne && !!portee.personneId &&
+      (await cohortesAnimees(base, portee.personneId, anneeScolaire(dePuis))).length > 0;
 
     if (sien) {
       // **Sans fiche, « mes séances » n'a pas de sens** — c'est le cas de
@@ -70,7 +76,7 @@ export async function GET(request: NextRequest) {
       // professeur, ce sont les heures qu'il tient ; un élève, ce sont
       // **toutes** celles de sa classe — il n'en tient aucune, et lui rendre
       // ses propres séances lui rendrait une grille vide.
-      moi = portee.enseigne ? portee.personneId : null;
+      moi = portee.enseigne || anime ? portee.personneId : null;
     }
 
     const prof = { id: personnes.id, nom: personnes.nom, prenom: personnes.prenom };
@@ -78,7 +84,7 @@ export async function GET(request: NextRequest) {
 
     // **Un élève voit les colles de son groupe**, pas celles des neuf autres :
     // la classe entière passe en colle chaque semaine, lui une ou deux fois.
-    const eleve = !portee.toutes && !portee.enseigne && !!portee.personneId;
+    const eleve = !portee.toutes && !portee.enseigne && !anime && !!portee.personneId;
     const sesGroupes = eleve
       ? (
           await base

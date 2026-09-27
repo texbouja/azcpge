@@ -37,6 +37,7 @@ import { nomAffiche } from '@/lib/sis/noms';
 import { definitions, pourNature } from '@/lib/sis/attributs';
 import { statutAffiche } from '@/lib/sis/cursus';
 import { groupeDeColleDeLInscription } from '@/lib/sis/groupes-de-colle';
+import { cohortesDuCompte, elevesParCohorte, lireLeTableauDesCohortes } from '@/lib/sis/cohortes-portee';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -125,12 +126,22 @@ export async function chargerLesFichesDeClasse(
 
   const portee = await porteeDeLaPersonne(base, garde.adresse, tientLeTemps(garde));
 
-  // **La classe reste la limite** (règle 1, règle 29). Hors portée = introuvable,
-  // comme partout ailleurs dans le module : le refus ne dit pas ce qui existe.
-  if (!dansLaPortee(portee, classeId)) return { ok: false };
-
   const configuration = await lireLaConfiguration(base);
   const annee = anneeScolaire(jourDuCentre(new Date(), configuration.fuseau));
+
+  // **La classe reste la limite** (règle 1, règle 29). Hors portée = introuvable,
+  // comme partout ailleurs dans le module : le refus ne dit pas ce qui existe.
+  // **Sauf ce qu'une cohorte ouvre** (0.14, lot 3) : un colleur voit les
+  // élèves de ses groupes, et eux seuls.
+  let parCohorte: Set<string> | null = null;
+  if (!dansLaPortee(portee, classeId)) {
+    const [tenues, tableauCohortes] = await Promise.all([
+      cohortesDuCompte(base, garde.adresse, annee),
+      lireLeTableauDesCohortes(base, 'classes')
+    ]);
+    parCohorte = elevesParCohorte(tableauCohortes, tenues, classeId, 'classes', 'consulter');
+    if (!parCohorte?.size) return { ok: false };
+  }
 
   const eleves = await base
     .select({
@@ -149,7 +160,13 @@ export async function chargerLesFichesDeClasse(
     })
     .from(inscriptions)
     .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
-    .where(and(eq(inscriptions.classeId, classeId), eq(inscriptions.annee, annee)))
+    .where(
+      and(
+        eq(inscriptions.classeId, classeId),
+        eq(inscriptions.annee, annee),
+        parCohorte ? inArray(inscriptions.personneId, [...parCohorte]) : undefined
+      )
+    )
     .orderBy(asc(personnes.nom), asc(personnes.prenom));
 
   if (eleves.length === 0) {

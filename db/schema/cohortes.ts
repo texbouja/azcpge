@@ -137,3 +137,24 @@ export const periodesCohortes = pgTable(
   (table) => [primaryKey({ columns: [table.periodeId, table.cohorteId] })]
 );
 
+/**
+ * **Ce qu'une place dans une cohorte ouvre** (0.14, lot 3) — le jumeau de
+ * `rbac_liens` : par nature, à ses animateurs ou à ses membres, écran par
+ * écran. `cohorte` : les élèves de la cohorte ; `soi` : la personne.
+ */
+export const rbacCohortes = pgTable(
+  'rbac_cohortes',
+  {
+    nature: text('nature')
+      .notNull()
+      .references(() => cohortesNatures.id),
+    /** `animateur` | `membre`. */
+    qualite: text('qualite').notNull(),
+    ecran: text('ecran').notNull(),
+    action: text('action').notNull(),
+    /** `cohorte` | `soi`. */
+    etendue: text('etendue').notNull()
+  },
+  (table) => [primaryKey({ columns: [table.nature, table.qualite, table.ecran, table.action] })]
+);
+

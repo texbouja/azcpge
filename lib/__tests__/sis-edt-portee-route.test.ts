@@ -23,6 +23,8 @@ vi.mock('next/server', () => ({
 }));
 
 vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+// Aucune cohorte animée : la portée par classe, seule (0.14, lot 3).
+vi.mock('@/lib/sis/cohortes-portee', () => ({ cohortesAnimees: async () => [] }));
 
 const etat = {
   ecrit: false,

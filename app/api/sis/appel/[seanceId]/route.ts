@@ -21,6 +21,7 @@ import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee
 import { reporterLAppelSurLesNotes } from '@/lib/sis/devoir-en-base';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
+import { cohortesDuCompte, elevesParCohorte, lireLeTableauDesCohortes } from '@/lib/sis/cohortes-portee';
 
 /**
  * **Une colle n'appelle que son groupe** (0.22) : les élèves de la classe qui
@@ -38,6 +39,29 @@ const duGroupeDeColle = (s: { groupeColle: string | null; classeId: string; anne
       )
     : undefined;
 
+/**
+ * **La séance d'une cohorte qu'il anime** (0.14, lot 3) : un colleur tient
+ * la feuille de ses colles sans tenir la classe. Le groupe de la séance doit
+ * être l'une de ses cohortes, et `rbac_cohortes` doit ouvrir l'action. Le
+ * colleur d'une série l'anime toute (la rotation) : il ne tient pourtant que
+ * **ses** séances — sauf animateur nommé de la cohorte.
+ */
+async function parSaCohorte(
+  adresse: string,
+  s: { cohorteId: string | null; colleurId: string | null; classeId: string; annee: string },
+  action: string
+) {
+  if (!s.cohorteId) return false;
+  const base = baseSis();
+  const [[moi], tenues, tableau] = await Promise.all([
+    base.select({ id: personnes.id }).from(personnes).where(eq(personnes.email, adresse)).limit(1),
+    cohortesDuCompte(base, adresse, s.annee),
+    lireLeTableauDesCohortes(base, 'absences')
+  ]);
+  const siennes = tenues.filter((c) => c.cohorteId === s.cohorteId && (c.source === 'nommee' || (!!moi && s.colleurId === moi.id)));
+  return (elevesParCohorte(tableau, siennes, s.classeId, 'absences', action)?.size ?? 0) > 0;
+}
+
 async function laSeance(id: string) {
   const [s] = await baseSis()
     .select({
@@ -45,6 +69,8 @@ async function laSeance(id: string) {
       classeId: seances.classeId,
       groupeId: seances.groupeId,
       groupeColle: seances.groupeColle,
+      cohorteId: seances.cohorteId,
+      colleurId: seances.colleurId,
       annee: seances.annee,
       debut: seances.debut,
       fin: seances.fin,
@@ -83,7 +109,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ se
      * plus qu'ailleurs — un refus confirmerait que la séance existe.
      */
     const portee = await porteeDeLaPersonne(baseSis(), verdict.garde.adresse, tientLeTemps(verdict.garde));
-    if (!dansLaPortee(portee, seance.classeId)) {
+    if (!dansLaPortee(portee, seance.classeId) && !(await parSaCohorte(verdict.garde.adresse, seance, 'consulter'))) {
       return NextResponse.json({ error: 'introuvable' }, { status: 404 });
     }
 
@@ -160,7 +186,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ se
      * plus qu'ailleurs — un refus confirmerait que la séance existe.
      */
     const portee = await porteeDeLaPersonne(baseSis(), verdict.garde.adresse, tientLeTemps(verdict.garde));
-    if (!dansLaPortee(portee, seance.classeId)) {
+    if (!dansLaPortee(portee, seance.classeId) && !(await parSaCohorte(garde.adresse, seance, 'appeler'))) {
       return NextResponse.json({ error: 'introuvable' }, { status: 404 });
     }
 

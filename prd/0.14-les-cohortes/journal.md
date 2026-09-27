@@ -132,3 +132,27 @@ la série. Le lot 7 fait lire l'identifiant et retire le nom.
 62 cohortes, 175 membres, 7 colloscopes, 556 cases de rotation (toutes :
 10×10×3 + 8×8×4), 703 séances, 0 rattrapage ; la vue voit 175 élèves avant
 comme après.
+
+## 27 sept. 2026 — lot 3, les droits par cohorte
+
+**Tranché sans question.**
+- `rbac_cohortes` (nature × qualité × écran × action × étendue
+  `cohorte|soi`) est le jumeau de `rbac_liens` ; la portée par classe ne
+  change pas de sens : une route qui refuse une classe demande en plus ce
+  qu'une cohorte y ouvre (`lib/sis/cohortes-portee.ts`). Ouvert pour
+  `colle` et `simulation`, aux animateurs : *Mes classes* (fiches), absences
+  en consultation, appel.
+- Le colleur d'une série l'anime **toute** (la rotation lui fait passer
+  chaque groupe) : il voit les élèves de tous les groupes de la classe. Mais
+  il ne tient la feuille d'appel que de **ses** séances — sauf animateur
+  nommé de la cohorte. Sans cette borne, il faisait l'appel de la colle
+  d'un autre colleur.
+- Animer une cohorte (colleur d'un créneau, ou animateur nommé) fait
+  deviner `tutor` au palier base (`lib/sis/roles.ts`) : la Contradiction du
+  26 sept. (journal 0.22) est levée. Dans l'emploi du temps, « mes
+  séances » s'ouvre à lui, et le filtre de l'élève ne s'applique pas.
+
+**Relevé — boujaida.sadik@, base réelle** (0061 jouée dans une
+transaction annulée) : MP2 par la classe ; MP\* (32 élèves) et MP1 (28) par
+cohorte ; MPSI1 rien ; l'appel de sa colle oui, celui d'une colle d'un
+autre colleur de MP\* non.
