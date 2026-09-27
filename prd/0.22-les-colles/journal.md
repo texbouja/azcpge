@@ -556,3 +556,36 @@ créneaux placés ; rejouée, 0 écriture ; un créneau changé de jour, 20
 retirées et 20 posées, l'ancien jour disparu ; retrait, 387. Aucune fenêtre
 *Colloscope* n'est encore posée dans l'Agenda : Intégrer le dira
 (`fenetre_absente`) tant que le staff ne l'aura pas fait.
+
+## 27 sept. 2026 — les périodes de colle, par niveau
+
+**Contradiction — aucune période *Colloscope* en base.** Intégrer refusait
+(`fenetre_absente`) : la nature existe (lot 4), personne ne l'a posée.
+
+**Relevé — les semaines de concentration.** L'Agenda porte, par filière,
+des semaines de concentration (16 nov., 22 févr., 14 juin en MPSI). Ce sont
+les semaines que le colloscope du staff sautait sans que l'Agenda les donne
+en vacances (entrée du 26 sept.) : les retirer aussi donne à MP exactement
+ses 20 semaines (7 sept. → 15 févr.), à MPSI 33 pour 32.
+
+**Chemin écarté — déduire les bornes de l'Agenda** (début de l'année, fin à
+la dernière concentration). Les colles peuvent commencer quelques semaines
+après les cours et finir avant eux (Sadik) : les bornes se posent.
+
+**Questions → réponses (Sadik).**
+- Les **concentrations sont sans colle**, comme les vacances.
+- Dans *Colloscope*, **par niveau** (`classes.niveau` : MP, MPSI), hors des
+  classes : le premier jour de la première semaine et le dernier jour de la
+  dernière semaine de colle. Cette année : dès la deuxième semaine, jusqu'à
+  l'arrêt des cours, différent en MP et en MPSI.
+- Les **périodes de colle se calculent** — les semaines entre les bornes,
+  vacances et concentrations retirées, un bloc par intervalle — et
+  s'écrivent dans l'Agenda (nature `colloscope`, classes du niveau) par un
+  **Publier du niveau**, à côté des dates. Ce sont les mêmes lignes en base :
+  publiées, elles se corrigent dans *Colloscope* comme dans l'Agenda, et
+  **les périodes font foi** ; les deux dates se lisent alors comme début de
+  la première et fin de la dernière. Republier recalcule, après
+  confirmation si l'Agenda les a retouchées.
+- Intégrer se synchronise sur ces périodes, d'où qu'elles aient été
+  corrigées. **Le Publier d'une classe intègre d'abord**, comme dans
+  l'Agenda.

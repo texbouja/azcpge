@@ -308,6 +308,26 @@ au Calendrier de la classe.
    modulo) ; rapprochement (corrigée en place, retirée, conservée si appel) ;
    route de ligne (droits, groupe inconnu → 400). Gates, bascule, écran vu.
 
+### 3.1 bis — les périodes de colle, par niveau (27 sept., journal)
+
+9. **Le calcul** (`lib/sis/colles-dates.ts`) : plusieurs fenêtres (les
+   périodes `colloscope` de la classe), la rotation continue de l'une à
+   l'autre ; retraits = vacances **et concentrations**. `periodesDeColle`
+   (pur, testé) : des bornes et des retraits aux blocs de semaines.
+10. **Les bornes** (migration `0057`, additive) : `colloscopes_bornes`
+    (`annee`, `niveau`, `debut_le`, `fin_le`). `PUT
+    /api/sis/colloscope/niveaux/[niveau]` les garde, sans rien écrire dans
+    l'Agenda.
+11. **Publier un niveau** : `POST …/niveaux/[niveau]/publication` —
+    remplace les périodes `colloscope` des classes du niveau par les blocs
+    calculés ; si celles en place diffèrent, refus `periodes_retouchees`
+    tant que `confirmer` n'est pas vrai. Aucun courrier.
+12. **L'écran** : au-dessus des classes, une ligne par niveau (du, au,
+    Publier, périodes et semaines comme données) ; publiées, les périodes
+    s'y corrigent (du, au) par la route de l'Agenda (`PATCH
+    /api/sis/periodes/[id]`).
+13. **Publier une classe intègre d'abord**, puis prévient.
+
 ## Lot 4 — les dates
 
 **Se montre** : une période *Colloscope* dans l'Agenda, attachée à des
