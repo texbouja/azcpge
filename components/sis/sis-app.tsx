@@ -19,6 +19,7 @@ import { Classes } from "@/components/sis/classes";
 import { EmploiDuTemps } from "@/components/sis/emploi-du-temps";
 import { Agenda } from "@/components/sis/agenda";
 import { Colloscope } from "@/components/sis/colloscope";
+import { MaSemaine } from "@/components/sis/ma-semaine";
 import { Absences } from "@/components/sis/absences";
 import { Devoirs } from "@/components/sis/devoirs";
 import { Moyennes } from "@/components/sis/moyennes";
@@ -320,6 +321,8 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
                 classeId={classeRegardee?.id ?? null}
                 titre={classeRegardee ? classeRegardee.nom : t("ecran_edt")}
               />
+            ) : actif.id === "ma_semaine" ? (
+              <MaSemaine />
             ) : actif.id === "agenda" ? (
               <Agenda />
             ) : actif.id === "colloscope" ? (
