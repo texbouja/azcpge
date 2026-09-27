@@ -28,3 +28,24 @@ cohorte comme étendue, sans redécouper les écrans.
 
 **Dépendance.** Le lot 5 de 0.22 (« interroge ») attend l'étape 3 de ce
 plan : l'animateur d'une cohorte *Colle* est le lien cherché.
+
+## 27 sept. 2026 — les cinq questions
+
+**Questions → réponses (Sadik).**
+1. `superStaff` forme les cohortes **officielles** (`colle`, `simulation`,
+   `tp`), dans *Scolarité*, avec une nature. Le professeur forme les
+   siennes **dans le LMS**, avec une nature **et une catégorie** — celles
+   des publications (`lms_categories`).
+2. Une cohorte peut croiser les classes. Modale de création : une ou
+   plusieurs classes, filtre des élèves par le nom. `simulation` = une
+   colle (colloscope, créneaux, colleurs, planches, rapports) **hors
+   évaluation** : ni notes, ni moyennes, ni bulletin.
+3. `preparation` reste une nature de **séance** (règle de l'emploi du
+   temps), pas de cohorte.
+4. Les droits se règlent par le **créateur** ; `superStaff` ajoute et
+   retire sur toutes.
+5. L'import des élèves (colonne « Groupe de colle ») forme les cohortes
+   `colle`.
+
+**Tranché sans question.** `soutien` est une nature des cohortes de
+professeurs (la liste des officielles ne le porte pas).

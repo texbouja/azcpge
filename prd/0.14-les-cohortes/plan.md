@@ -14,8 +14,8 @@ elle garde ses droits d'annuaire (qui voit la fiche de qui).
 **La cohorte** est un regroupement **attaché à une activité**, qui naît et
 finit quand l'activité le veut. Elle a :
 
-- **une nature** — ce qu'on y fait : *Colle*, *TP*, *Préparation*,
-  *Soutien*, *Simulation de l'oral*, et *Cours* (voir § 3) ;
+- **une nature** — ce qu'on y fait : *Colle*, *Simulation de l'oral*,
+  *TP*, *Soutien*, et *Cours* (voir § 3) ;
 - **des élèves**, ses membres ;
 - **des professeurs attachés** — les organisateurs, les animateurs ;
 - **une période de vie** — du jour où elle commence au jour où elle finit ;
@@ -25,14 +25,35 @@ Elle n'existe **pas dans l'annuaire Stalwart** : ni groupe, ni adresse.
 Elle vit dans la base du SIS, et ce sont les règles des droits qui lui
 donnent effet.
 
+**Elle peut croiser les classes**, comme la colle le fait déjà. Celui qui
+la forme choisit une ou plusieurs classes, et retrouve les élèves par leur
+nom.
+
+**Deux sortes de cohortes, selon qui les forme :**
+
+| | les cohortes **officielles** | les cohortes **des professeurs** |
+| --- | --- | --- |
+| qui les forme | la direction (`superStaff`) | le professeur, selon ses besoins |
+| où elles naissent et vivent | SIS › *Scolarité* | le LMS |
+| natures | *Colle*, *Simulation de l'oral*, *TP* | *Soutien*, … |
+| en plus | — | **une catégorie**, celle des publications du LMS (`Crs`, `Exo`…) |
+
+**La Simulation de l'oral est une colle** : elle s'organise de la même
+façon — colloscope, créneaux, colleurs, planches, rapports — et hérite de
+tout ce qu'a la colle, **sauf l'évaluation** : ni notes, ni moyennes, ni
+bulletin.
+
 ## 2. Ce qui devient cohorte
 
 | aujourd'hui | demain |
 | --- | --- |
 | le **groupe de colle**, champ de l'inscription (`G1`…`G10`) | une cohorte *Colle* par groupe, dans sa classe ; le colloscope, les colles et les rattrapages la désignent |
 | le **groupe de TP**, champ de l'inscription (`G1`, `G2`) | une cohorte *TP* par groupe ; l'emploi du temps et la feuille d'appel la lisent |
-| la **préparation**, nature de séance | une cohorte *Préparation* quand elle ne réunit pas toute la classe |
-| — | *Soutien*, *Simulation de l'oral* : des cohortes que le staff forme au besoin, dans une classe ou à travers plusieurs |
+| — | *Simulation de l'oral* : une cohorte officielle, organisée comme la colle |
+| — | *Soutien*, et ce dont un professeur a besoin : ses cohortes, dans le LMS |
+
+**La préparation reste une séance** de l'emploi du temps, au même titre
+que le cours ou le TD : elle ne devient pas une cohorte.
 
 **Certaines natures partagent la classe** : chaque élève est dans un groupe
 de colle, et un seul ; de même pour le TP. Le plan garde cette règle pour
@@ -67,8 +88,9 @@ de finesse : il ne connaît que la classe.
   nature** prévoit : un colleur voit la fiche des élèves de ses cohortes
   *Colle*, et eux seuls ; un animateur de soutien, ceux de la sienne.
 
-**À sa naissance**, une cohorte reçoit les droits de sa nature ; ils
-s'ajustent ensuite, cohorte par cohorte. Sur ce qu'elle porte (une
+**À sa naissance**, une cohorte reçoit les droits de sa nature ; **son
+créateur** les ajuste ensuite. La direction (`superStaff`) garde **un droit
+de regard** sur toutes : elle ajoute et retire. Sur ce qu'elle porte (une
 publication, une planche, un document), chacun a l'un de ces droits :
 
 | droit | ce qu'il permet |
@@ -106,7 +128,9 @@ Sans rien casser en ligne, dans cet ordre :
    le lot 5 de 0.22 reprend ;
 4. **le TP**, de la même façon ;
 5. **le LMS** : la publication vise des cohortes, le cours d'abord ;
-6. **soutien et simulation de l'oral** : des cohortes que le staff forme.
+6. **la simulation de l'oral**, sur le modèle de la colle, hors
+   évaluation ; **les cohortes des professeurs** dans le LMS, avec leur
+   catégorie.
 
 ## 7. Ce qu'on ne fait pas
 
@@ -115,15 +139,21 @@ Sans rien casser en ligne, dans cet ordre :
 - Les écrans et leurs actions ne sont pas redécoupés : ils le sont déjà.
 - *Commenter* se prévoit dans les droits ; il ne se construit pas ici.
 
-## 8. À trancher
+## 8. Tranché (Sadik, 27 sept.)
 
-1. **Qui forme une cohorte ?** Le staff seul, ou aussi le professeur pour
-   ses propres cohortes (un soutien, une simulation) ?
-2. **À travers plusieurs classes ?** Un soutien ou une simulation peut-il
-   réunir des élèves de MPSI1 et de MPSI2 ?
-3. **La préparation** : quelle activité exactement, et réunit-elle toujours
-   une partie de la classe ?
-4. **Les droits ajustés après la naissance** : par qui — le staff, ou aussi
-   l'animateur ?
-5. **L'import des élèves** : la colonne « Groupe de colle » du tableau
-   continue-t-elle de former les cohortes *Colle* ? (Proposé : oui.)
+1. **Qui forme** : la direction forme les cohortes officielles (*Colle*,
+   *Simulation de l'oral*, *TP*), dans *Scolarité* ; le professeur forme les
+   siennes, dans le LMS, avec une catégorie en plus de la nature.
+2. **À travers les classes** : oui. La modale de création choisit une ou
+   plusieurs classes et filtre les élèves par leur nom. La simulation de
+   l'oral est une colle hors évaluation.
+3. **La préparation** est une séance officielle, comme le cours ou le TD :
+   pas une cohorte.
+4. **Les droits** s'ajustent par le créateur ; la direction ajoute et
+   retire, sur toutes.
+5. **L'import des élèves** : la colonne « Groupe de colle » continue de
+   former les cohortes *Colle*.
+
+## 9. À trancher
+
+Rien pour commencer l'étape 1.
