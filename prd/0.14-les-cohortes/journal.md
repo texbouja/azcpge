@@ -84,3 +84,10 @@ fois ici (Stalwart, TP, colle). Défini dans `AGENTS.md`, § vocabulaire.
   ils ne se stockent pas.
 - Le lot 5 de 0.22 (« interroge ») est absorbé par le lot 3 de ce
   chantier ; 0.22 reprend ensuite au lot 6.
+
+## 27 sept. 2026 — le LMS part en 0.20.1
+
+**Question → réponse (Sadik).** Ce qui touche le LMS (le lot 5, la réserve
+du partage Stalwart) quitte 0.14 pour **0.20.1**, suite directe de 0.20 :
+0.14 pose la notion côté SIS, 0.20.1 l'applique au LMS. Le lot 5 de 0.14
+garde son numéro, marqué déplacé.

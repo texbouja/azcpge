@@ -37,8 +37,8 @@ gates.
    (`serie_id`, `personne_id`) sur les membres, par une clé étrangère
    composite vers (`cohortes.id`, `cohortes.serie_id`) — pas par un
    contrôle dans le code seul.
-4. **Aucun effet dans Stalwart** avant le lot 5, et là seulement après
-   mesure consignée au journal.
+4. **Aucun effet dans Stalwart** dans ce chantier : le partage des
+   fichiers du LMS se mesure et se décide en 0.20.1.
 
 ## C. Ce qui existe déjà, et sert
 
@@ -148,20 +148,10 @@ code aux deux formes (`surLaFeuille`, `app/api/sis/regles`, `appel`,
 fiches, `GROUPES`), bascule, reprise (`… tp`, depuis
 `inscriptions.groupe_tp`), tests.
 
-## Lot 5 — le LMS
+## Lot 5 — le LMS *(déplacé)*
 
-**Se montre** : dans le LMS, *Mes cohortes* — le professeur forme les
-siennes (nature, période, classes, élèves) et leur adresse ses
-publications, chacune avec sa catégorie.
-
-1. **Mesurer d'abord**, doc de Stalwart 0.16.19 puis serveur posé : le
-   partage d'un dossier à une liste de comptes, et son coût quand un membre
-   arrive ou part. Consigner au journal, présenter à Sadik, **attendre**.
-2. `lms_publications_cohortes` à côté de `lms_publications_classes` ; le
-   cours reste adressé à sa classe (une cohorte « par la classe »).
-3. Cohortes de professeur : `origine = professeur`, droits réglés par le
-   créateur ; `superStaff` ajoute et retire (plan § 8.4).
-4. Barre du LMS (`lib/lms/barre.ts`, `lms-sidebar.tsx`), `acteurDe`.
+**Déplacé vers 0.20.1** (Sadik, 27 sept.) : 0.14 pose la notion, 0.20.1
+l'applique au LMS. Le numéro reste, pour que les renvois restent justes.
 
 ## Lot 6 — la simulation de l'oral
 

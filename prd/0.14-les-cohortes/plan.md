@@ -125,7 +125,11 @@ aussi par la cohorte — la fiche, les absences, les notes de colle, le LMS.
 Le plan le fait nature par nature, en commençant par la colle, parce que
 c'est elle qu'attend le lot 5 de 0.22.
 
-## 5. Le LMS et les fichiers
+## 5. Le LMS et les fichiers — en 0.20.1
+
+**Ce chantier pose la notion ; le chantier 0.20.1 l'applique au LMS**
+(Sadik, 27 sept.) : *Mes cohortes* du professeur, les publications
+adressées à une cohorte, et la réserve qui suit.
 
 Les pièces du LMS vivent dans Stalwart, où la cohorte n'existe pas.
 Partager un dossier à une cohorte voudra dire le partager **à chacun de ses
@@ -147,7 +151,7 @@ Sans rien casser en ligne, dans cet ordre :
 3. **les droits par cohorte**, en commençant par la colle — c'est alors que
    le lot 5 de 0.22 reprend ;
 4. **le TP**, de la même façon ;
-5. **le LMS** : la publication vise des cohortes, le cours d'abord ;
+5. **le LMS** : en 0.20.1 ;
 6. **la simulation de l'oral**, sur le modèle de la colle, hors
    évaluation ; **les cohortes des professeurs** dans le LMS, avec leur
    catégorie.
