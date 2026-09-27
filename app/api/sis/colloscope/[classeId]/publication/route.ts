@@ -24,6 +24,7 @@ import { colloscopesDeLAnnee, integrerLeColloscope, IntegrationImpossible } from
 import { avisDeColloscope } from '@/lib/sis/colloscope-avis';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
+import { natureDeColloscope } from '@/lib/sis/natures';
 
 export async function PUT(request: NextRequest, contexte: { params: Promise<{ classeId: string }> }) {
   const verdict = await exigerEcran(request, 'colloscope', 'ecrire', 'ecriture');
@@ -38,7 +39,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
     const base = baseSis();
     const { fuseau } = await lireLaConfiguration(base);
     const annee = anneeScolaire(jourDuCentre(new Date(), fuseau));
-    const colloscope = (await colloscopesDeLAnnee(base, annee)).find((c) => c.classeId === classeId);
+    const colloscope = (await colloscopesDeLAnnee(base, annee, natureDeColloscope(request.nextUrl.searchParams.get('nature')))).find((c) => c.classeId === classeId);
     if (!colloscope) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
     const laClasse = and(eq(colloscopes.classeId, classeId), eq(colloscopes.annee, annee));

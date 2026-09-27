@@ -25,7 +25,7 @@ type Tx = Parameters<Parameters<Base['transaction']>[0]>[0];
 type Lecteur = Base | Tx;
 
 /** Les natures dont une série partage la classe, et leur ancienne colonne. */
-export type NatureDeSerie = 'colle' | 'tp';
+export type NatureDeSerie = 'colle' | 'tp' | 'simulation';
 
 /**
  * **Le groupe d'une inscription**, en expression SQL : à placer dans un
@@ -104,6 +104,8 @@ export async function poserLeGroupe(
   const serie = await serieDe(tx, nature, a.classeId, a.annee);
 
   if (!serie) {
+    // La simulation n'a jamais eu de colonne d'inscription : sans série, rien à poser.
+    if (nature === 'simulation') return;
     await tx
       .update(inscriptions)
       .set(nature === 'colle' ? { groupeColle: a.groupe } : { groupeTp: a.groupe })

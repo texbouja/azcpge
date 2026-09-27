@@ -88,9 +88,11 @@ export const colloscopes = pgTable(
     publieLe: instant('publie_le'),
     publiePar: text('publie_par'),
     /** La série *Colle* sur laquelle la rotation tourne (0.14, lot 2). */
-    serieId: text('serie_id')
+    serieId: text('serie_id'),
+    /** `colle` | `simulation` — la simulation de l'oral, hors évaluation (0.14, lot 6). */
+    nature: text('nature').notNull().default('colle')
   },
-  (table) => [unique('colloscopes_unique').on(table.classeId, table.annee)]
+  (table) => [unique('colloscopes_unique').on(table.classeId, table.annee, table.nature)]
 );
 
 /** Une ligne du colloscope : elle porte la rotation, et ses créneaux la partagent. */

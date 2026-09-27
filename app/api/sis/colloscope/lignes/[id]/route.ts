@@ -12,8 +12,9 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { lireLaLigne } from '@/lib/sis/colloscope-ligne';
 import { colleursDesMatieres, corrigerLaLigne, laLigne, matieresDeColle } from '@/lib/sis/colloscope-en-base';
-import { groupesDeLaClasse } from '@/lib/sis/rattrapage-en-base';
 import { logger } from '@/lib/logger';
+import { natureDeColloscope } from '@/lib/sis/natures';
+import { groupesPortesDe } from '@/lib/sis/groupes-de-serie';
 
 export async function PUT(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
   const verdict = await exigerEcran(request, 'colloscope', 'ecrire', 'ecriture');
@@ -29,7 +30,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
     if (!ligne) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
     const [groupes, lesMatieres] = await Promise.all([
-      groupesDeLaClasse(base, ligne.classeId, ligne.annee),
+      groupesPortesDe(base, natureDeColloscope(ligne.nature), ligne.classeId, ligne.annee),
       matieresDeColle(base, ligne.annee)
     ]);
     const colleurs = await colleursDesMatieres(base, new Set(lesMatieres.map((m) => m.id)));

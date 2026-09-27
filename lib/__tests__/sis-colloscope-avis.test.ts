@@ -21,4 +21,8 @@ describe('l’avis d’un colloscope publié', () => {
       ['Classe : MP1', '', 'Ligne 1 : G1 G2', '  Maths · DUPONT Jean · mardi 12:00 · S1', '  Anglais · à définir · à définir · à définir'].join('\n')
     );
   });
+
+  it('une simulation se nomme', () => {
+    expect(avisDeColloscope({ classe: 'MP1', nature: 'simulation', lignes: [] }).sujet).toBe('Simulation de l’oral — MP1');
+  });
 });

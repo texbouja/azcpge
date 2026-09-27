@@ -55,6 +55,21 @@ export const NATURE_DU_RATTRAPAGE = 'colle';
  */
 export const NATURE_DE_LA_COLLE = 'colle';
 
+/**
+ * **La simulation de l'oral** (0.14, lot 6) : une colle hors évaluation, dont
+ * les séances portent leur propre nature.
+ */
+export const NATURE_DE_LA_SIMULATION = 'simulation';
+
+/** Les séances qu'un colloscope pose : ni l'affectation ni la classe ne les tiennent, un colleur. */
+export const NATURES_DE_COLLOSCOPE = [NATURE_DE_LA_COLLE, NATURE_DE_LA_SIMULATION] as const;
+export type NatureDeColloscope = (typeof NATURES_DE_COLLOSCOPE)[number];
+
+/** La nature de colloscope qu'une requête demande ; la colle, à défaut. */
+export function natureDeColloscope(v: unknown): NatureDeColloscope {
+  return v === NATURE_DE_LA_SIMULATION ? NATURE_DE_LA_SIMULATION : NATURE_DE_LA_COLLE;
+}
+
 const SANS_SEANCE: ReadonlySet<string> = new Set([...NATURES_QUI_N_ENCADRENT_QUE, NATURE_DU_RATTRAPAGE]);
 
 /** Une période de cette nature pose-t-elle des séances quand on l'intègre ? */
@@ -70,7 +85,8 @@ export const NATURES_DE_SEANCE = [
   ...NATURES_DE_PERIODE.filter(
     (n): n is Exclude<(typeof NATURES_DE_PERIODE)[number], NatureSansSeance> => !SANS_SEANCE.has(n)
   ),
-  NATURE_DE_LA_COLLE
+  NATURE_DE_LA_COLLE,
+  NATURE_DE_LA_SIMULATION
 ] as const;
 
 export type NatureDeRegle = (typeof NATURES_DE_REGLE)[number];
@@ -102,6 +118,7 @@ export function estUneNature(valeur: string): valeur is NatureDeSeance {
 export function cleDeLaNature(nature: string): string {
   // La séance `colle` naît du colloscope ; `periode_colle` dit le rattrapage.
   if (nature === NATURE_DE_LA_COLLE) return 'type_colle';
+  if (nature === NATURE_DE_LA_SIMULATION) return 'type_simulation';
   return estUneNatureDePeriode(nature) ? `periode_${nature}` : `type_${nature}`;
 }
 
@@ -121,5 +138,6 @@ export const MOT_DE_LA_NATURE: Record<NatureDeSeance, string> = {
   atelier: 'Atelier',
   devoir: 'Devoir surveillé',
   concours: 'Concours blanc',
-  colle: 'Colle'
+  colle: 'Colle',
+  simulation: 'Simulation de l’oral'
 };

@@ -9,6 +9,8 @@ const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dim
 
 export interface ColloscopeAAnnoncer {
   classe: string;
+  /** `simulation` : la simulation de l'oral ; la colle, à défaut. */
+  nature?: string;
   lignes: Array<{
     rang: number;
     rotation: string[];
@@ -19,7 +21,7 @@ export interface ColloscopeAAnnoncer {
 export function avisDeColloscope(c: ColloscopeAAnnoncer): { sujet: string; corps: string } {
   const aDef = 'à définir';
   return {
-    sujet: `Colloscope — ${c.classe}`,
+    sujet: `${c.nature === 'simulation' ? 'Simulation de l’oral' : 'Colloscope'} — ${c.classe}`,
     corps: [
       `Classe : ${c.classe}`,
       ...c.lignes.flatMap((l) => [

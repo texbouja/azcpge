@@ -14,7 +14,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { classes, groupesDeColle, inscriptions, matieres, personnes, presences, seances } from '@/db/schema';
+import { classes, groupesDeSerie, inscriptions, matieres, personnes, presences, seances } from '@/db/schema';
 import { surLaFeuille } from '@/lib/sis/absences';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
@@ -28,15 +28,23 @@ import { groupeDeLInscription } from '@/lib/sis/groupes-de-serie';
  * **Une colle n'appelle que son groupe** (0.22) : les élèves de la classe qui
  * portent le groupe de colle de la séance.
  */
-const duGroupeDeColle = (s: { groupeColle: string | null; classeId: string; annee: string }) =>
+const duGroupeDeColle = (s: { type: string; groupeColle: string | null; classeId: string; annee: string }) =>
   s.groupeColle
     ? inArray(
         inscriptions.personneId,
-        // Cohortes ou inscription, selon la classe (0.14, lot 2).
+        // Cohortes ou inscription, selon la classe (0.14, lot 2) ; la série
+        // de la nature de la séance — colle ou simulation (lot 6).
         baseSis()
-          .select({ id: groupesDeColle.personneId })
-          .from(groupesDeColle)
-          .where(and(eq(groupesDeColle.classeId, s.classeId), eq(groupesDeColle.annee, s.annee), eq(groupesDeColle.groupe, s.groupeColle)))
+          .select({ id: groupesDeSerie.personneId })
+          .from(groupesDeSerie)
+          .where(
+            and(
+              eq(groupesDeSerie.nature, s.type),
+              eq(groupesDeSerie.classeId, s.classeId),
+              eq(groupesDeSerie.annee, s.annee),
+              eq(groupesDeSerie.groupe, s.groupeColle)
+            )
+          )
       )
     : undefined;
 
@@ -67,6 +75,7 @@ async function laSeance(id: string) {
   const [s] = await baseSis()
     .select({
       id: seances.id,
+      type: seances.type,
       classeId: seances.classeId,
       groupeId: seances.groupeId,
       groupeColle: seances.groupeColle,

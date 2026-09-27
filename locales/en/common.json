@@ -4265,6 +4265,7 @@
     "colloscope_comment_proche": "check",
     "colloscope_comment_proche_aide": "Close to a centre account’s name",
     "colloscope_enregistrer_aide": "Replaces the timetable of ready classes and keeps the examiners",
+    "type_simulation": "mock oral",
     "champ_classes": "Classes",
     "ecran_cohortes": "Cohorts",
     "cohortes_vide": "No cohort this year.",

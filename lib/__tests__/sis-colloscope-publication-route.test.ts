@@ -55,7 +55,8 @@ vi.mock('@/db/client', () => {
 
 const { baseSis } = await import('@/db/client');
 const { PUT } = await import('@/app/api/sis/colloscope/[classeId]/publication/route');
-const requete = (corps: unknown) => ({ json: async () => corps }) as unknown as Parameters<typeof PUT>[0];
+const requete = (corps: unknown) =>
+  ({ json: async () => corps, nextUrl: { searchParams: new URLSearchParams() } }) as unknown as Parameters<typeof PUT>[0];
 const ctx = { params: Promise.resolve({ classeId: 'c1' }) };
 
 describe('publier un colloscope', () => {

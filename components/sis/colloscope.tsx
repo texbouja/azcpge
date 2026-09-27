@@ -34,6 +34,7 @@ interface Creneau {
 
 interface ColloscopeLu {
   classeId: string;
+  nature: "colle" | "simulation";
   classe: string;
   colonnes: number;
   modifieLe: string | null;
@@ -97,11 +98,13 @@ export function Colloscope() {
   // Gardé d'une classe à l'autre : « où colle-t-il ? » se lit en changeant d'onglet.
   const [filtre, setFiltre] = useState<Filtre>({ matiereId: "", colleurId: "" });
   const [vue, setVue] = useState<"table" | "semaine">("table");
+  // Colle ou simulation de l'oral (0.14, lot 6) : chacune son colloscope.
+  const [nature, setNature] = useState<"colle" | "simulation">("colle");
   const fichier = useRef<HTMLInputElement>(null);
 
   const charger = useCallback(async () => {
     try {
-      const r = await apiFetch("/api/sis/colloscope", { headers: getActiveAccountSlotHeaders() });
+      const r = await apiFetch(`/api/sis/colloscope?nature=${nature}`, { headers: getActiveAccountSlotHeaders() });
       if (!r.ok) {
         const c = (await r.json().catch(() => ({}))) as { error?: string };
         setErreur(r.status === 404 ? "sans_acces" : (c.error ?? "indisponible"));
@@ -109,11 +112,11 @@ export function Colloscope() {
       }
       const e = (await r.json()) as Etat;
       setEtat(e);
-      setClasseId((avant) => avant ?? e.colloscopes[0]?.classeId ?? null);
+      setClasseId((avant) => (avant && e.colloscopes.some((c) => c.classeId === avant) ? avant : (e.colloscopes[0]?.classeId ?? null)));
     } catch {
       setErreur("indisponible");
     }
-  }, []);
+  }, [nature]);
 
   useEffect(() => {
     charger();
@@ -131,7 +134,7 @@ export function Colloscope() {
         const r = await apiFetch("/api/sis/colloscope/import", {
           method: "POST",
           headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-          body: JSON.stringify({ feuilles, choix, enregistrer }),
+          body: JSON.stringify({ feuilles, choix, enregistrer, nature }),
         });
         const c = (await r.json().catch(() => ({}))) as Verification & { error?: string };
         if (!r.ok) {
@@ -150,7 +153,7 @@ export function Colloscope() {
         setEnCours(false);
       }
     },
-    [charger]
+    [charger, nature]
   );
 
   const ouvrir = async (f: File) => {
@@ -207,6 +210,23 @@ export function Colloscope() {
     <div className="flex flex-col h-full min-h-0">
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
         <span className="text-base font-semibold">{t("ecran_colloscope")}</span>
+        <div className="flex gap-1">
+          {(["colle", "simulation"] as const).map((n) => (
+            <button
+              key={n}
+              onClick={() => {
+                setNature(n);
+                setImport(null);
+              }}
+              className={cn(
+                "rounded-md px-2.5 py-1 text-xs",
+                nature === n ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:bg-muted"
+              )}
+            >
+              {t(`nature_${n}`)}
+            </button>
+          ))}
+        </div>
         <span className="text-xs tabular-nums text-muted-foreground">{etat.annee}</span>
 
         {etat.peutEcrire && (
@@ -335,7 +355,7 @@ export function Colloscope() {
                 </button>
               ))}
             </div>
-            {montre && vue === "semaine" && <SemaineDeLaClasse key={montre.classeId} classeId={montre.classeId} filtre={filtre} />}
+            {montre && vue === "semaine" && <SemaineDeLaClasse key={`${nature}-${montre.classeId}`} classeId={montre.classeId} nature={nature} filtre={filtre} />}
             {montre && vue === "table" && (
               <Table
                 colloscope={montre}
@@ -360,7 +380,7 @@ export function Colloscope() {
                 }
               />
             )}
-            {montre && etat.peutEcrire && <Actes key={montre.classeId} colloscope={montre} onFait={charger} />}
+            {montre && etat.peutEcrire && <Actes key={`${nature}-${montre.classeId}`} colloscope={montre} onFait={charger} />}
           </>
         )}
       </div>
@@ -400,7 +420,7 @@ interface ColleDatee {
  * **Les colles datées d'une classe** (lot 4) : une semaine, colle par colle,
  * et celles de l'année qu'un jour de vacances fait tomber — à rattraper.
  */
-function SemaineDeLaClasse({ classeId, filtre }: { classeId: string; filtre: Filtre }) {
+function SemaineDeLaClasse({ classeId, nature, filtre }: { classeId: string; nature: string; filtre: Filtre }) {
   const t = useTranslations("sis");
   const [du, setDu] = useState<string | null>(null);
   const [lu, setLu] = useState<{
@@ -416,7 +436,9 @@ function SemaineDeLaClasse({ classeId, filtre }: { classeId: string; filtre: Fil
     (async () => {
       setErreur(null);
       try {
-        const r = await apiFetch(`/api/sis/colloscope/${classeId}${du ? `?du=${du}` : ""}`, { headers: getActiveAccountSlotHeaders() });
+        const r = await apiFetch(`/api/sis/colloscope/${classeId}?nature=${nature}${du ? `&du=${du}` : ""}`, {
+          headers: getActiveAccountSlotHeaders(),
+        });
         if (!vivant) return;
         if (!r.ok) {
           setErreur("indisponible");
@@ -430,7 +452,7 @@ function SemaineDeLaClasse({ classeId, filtre }: { classeId: string; filtre: Fil
     return () => {
       vivant = false;
     };
-  }, [classeId, du]);
+  }, [classeId, nature, du]);
 
   if (erreur) return <p className="text-sm text-red-500">{t(`erreur_${erreur}`)}</p>;
   if (!lu) return <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />;
@@ -697,7 +719,7 @@ function Actes({ colloscope, onFait }: { colloscope: ColloscopeLu; onFait: () =>
     setEnCours(true);
     setDit(null);
     try {
-      const r = await apiFetch(`/api/sis/colloscope/${colloscope.classeId}`, {
+      const r = await apiFetch(`/api/sis/colloscope/${colloscope.classeId}?nature=${colloscope.nature}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
         body: JSON.stringify({ integrer: veut }),
@@ -734,7 +756,7 @@ function Actes({ colloscope, onFait }: { colloscope: ColloscopeLu; onFait: () =>
     setEnCours(true);
     setDit(null);
     try {
-      const r = await apiFetch(`/api/sis/colloscope/${colloscope.classeId}/publication`, {
+      const r = await apiFetch(`/api/sis/colloscope/${colloscope.classeId}/publication?nature=${colloscope.nature}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
         body: JSON.stringify({ publier: veut }),

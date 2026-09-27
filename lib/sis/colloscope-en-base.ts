@@ -13,7 +13,7 @@ import {
   collesLignes,
   collesRotation,
   colloscopes,
-  groupesDeColle,
+  groupesDeSerie,
   matieres,
   periodes,
   periodesClasses,
@@ -24,22 +24,21 @@ import { normaliserClasse } from '@/lib/sis/import-csv';
 import { colleurEcrit, horaireLu, jourLu, matiereLue, type FeuilleLue } from '@/lib/import/colloscope';
 import type { ColleurRapproche, ContexteColloscope, FeuilleVerifiee } from '@/lib/import/colloscope-verification';
 import type { LigneCorrigee } from '@/lib/sis/colloscope-ligne';
-import { groupesDeLaClasse } from '@/lib/sis/rattrapage-en-base';
 import { collesDatees, rapprocher, seancesVoulues, type ColleDatee, type Rapprochement, type SeanceVoulue } from '@/lib/sis/colles-seances';
 import type { Intervalle } from '@/lib/sis/colles-dates';
-import { NATURE_DE_LA_COLLE } from '@/lib/sis/natures';
-import { cohortesParNom, serieDeColle } from '@/lib/sis/groupes-de-colle';
+import { NATURE_DE_LA_COLLE, type NatureDeColloscope } from '@/lib/sis/natures';
+import { cohortesParNomDe, groupesPortesDe, serieDe } from '@/lib/sis/groupes-de-serie';
 
 type Base = ReturnType<typeof baseSis>;
 
-export async function contexteColloscope(base: Base, annee: string): Promise<ContexteColloscope> {
+export async function contexteColloscope(base: Base, annee: string, nature: NatureDeColloscope = NATURE_DE_LA_COLLE): Promise<ContexteColloscope> {
   const [lesClasses, portes, colleurs, memoire] = await Promise.all([
     base.select({ id: classes.id, nom: classes.nom, annee: classes.annee }).from(classes).where(eq(classes.annee, annee)),
     // Cohortes ou inscription, selon la classe (0.14, lot 2).
     base
-      .selectDistinct({ classeId: groupesDeColle.classeId, groupe: groupesDeColle.groupe })
-      .from(groupesDeColle)
-      .where(eq(groupesDeColle.annee, annee)),
+      .selectDistinct({ classeId: groupesDeSerie.classeId, groupe: groupesDeSerie.groupe })
+      .from(groupesDeSerie)
+      .where(and(eq(groupesDeSerie.annee, annee), eq(groupesDeSerie.nature, nature))),
     // Les colleurs possibles : les enseignants du centre, extérieurs compris.
     base
       .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom })
@@ -72,14 +71,17 @@ export async function ecrireColloscope(
   lue: FeuilleLue,
   verifiee: FeuilleVerifiee,
   colleurs: ColleurRapproche[],
-  par: string
+  par: string,
+  nature: NatureDeColloscope = NATURE_DE_LA_COLLE
 ): Promise<void> {
   const classe = verifiee.classe!;
   const colleurDe = new Map(colleurs.map((c) => [c.ecrit, c.personne?.id ?? null]));
-  // La série *Colle* de la classe, quand elle existe (0.14) : la rotation la désigne.
-  const serie = await serieDeColle(tx, classe.id, classe.annee);
+  // La série de la classe pour cette nature, quand elle existe (0.14) : la rotation la désigne.
+  const serie = await serieDe(tx, nature, classe.id, classe.annee);
 
-  await tx.delete(colloscopes).where(and(eq(colloscopes.classeId, classe.id), eq(colloscopes.annee, classe.annee)));
+  await tx
+    .delete(colloscopes)
+    .where(and(eq(colloscopes.classeId, classe.id), eq(colloscopes.annee, classe.annee), eq(colloscopes.nature, nature)));
 
   const colloscopeId = crypto.randomUUID();
   await tx.insert(colloscopes).values({
@@ -90,7 +92,8 @@ export async function ecrireColloscope(
     importeLe: new Date(),
     modifieLe: new Date(),
     importePar: par,
-    serieId: serie?.serieId ?? null
+    serieId: serie?.serieId ?? null,
+    nature
   });
 
   for (const ligne of lue.lignes) {
@@ -141,6 +144,8 @@ export interface CreneauDeLaLigne {
 
 export interface ColloscopeLu {
   classeId: string;
+  /** `colle` | `simulation`. */
+  nature: NatureDeColloscope;
   classe: string;
   colonnes: number;
   importeLe: Date;
@@ -153,7 +158,7 @@ export interface ColloscopeLu {
 }
 
 /** Les colloscopes de l'année, pour l'écran. */
-export async function colloscopesDeLAnnee(base: Base, annee: string): Promise<ColloscopeLu[]> {
+export async function colloscopesDeLAnnee(base: Base, annee: string, nature: NatureDeColloscope = NATURE_DE_LA_COLLE): Promise<ColloscopeLu[]> {
   const tetes = await base
     .select({
       id: colloscopes.id,
@@ -167,7 +172,7 @@ export async function colloscopesDeLAnnee(base: Base, annee: string): Promise<Co
     })
     .from(colloscopes)
     .innerJoin(classes, eq(classes.id, colloscopes.classeId))
-    .where(eq(colloscopes.annee, annee))
+    .where(and(eq(colloscopes.annee, annee), eq(colloscopes.nature, nature)))
     .orderBy(asc(classes.nom));
   if (!tetes.length) return [];
 
@@ -201,10 +206,11 @@ export async function colloscopesDeLAnnee(base: Base, annee: string): Promise<Co
           .orderBy(asc(collesCreneaux.position))
       ])
     : [[], []];
-  const groupes = await Promise.all(tetes.map((t) => groupesDeLaClasse(base, t.classeId, annee)));
+  const groupes = await Promise.all(tetes.map((t) => groupesPortesDe(base, nature, t.classeId, annee)));
 
   return tetes.map((t, i) => ({
     classeId: t.classeId,
+    nature,
     classe: t.classe,
     colonnes: t.colonnes,
     importeLe: t.importeLe,
@@ -299,6 +305,7 @@ export async function laLigne(base: Base, ligneId: string) {
       colloscopeId: colloscopes.id,
       classeId: colloscopes.classeId,
       annee: colloscopes.annee,
+      nature: colloscopes.nature,
       colonnes: colloscopes.colonnes,
       rang: collesLignes.rang
     })
@@ -319,8 +326,11 @@ export async function laLigne(base: Base, ligneId: string) {
  * élèves ont reçu un colloscope qui n'est plus celui-ci.
  */
 export async function corrigerLaLigne(tx: Tx, ligneId: string, colloscopeId: string, ligne: LigneCorrigee): Promise<void> {
-  const [k] = await tx.select({ classeId: colloscopes.classeId, annee: colloscopes.annee }).from(colloscopes).where(eq(colloscopes.id, colloscopeId));
-  const parNom = await cohortesParNom(tx, k.classeId, k.annee);
+  const [k] = await tx
+    .select({ classeId: colloscopes.classeId, annee: colloscopes.annee, nature: colloscopes.nature })
+    .from(colloscopes)
+    .where(eq(colloscopes.id, colloscopeId));
+  const parNom = await cohortesParNomDe(tx, k.nature as NatureDeColloscope, k.classeId, k.annee);
   await tx.delete(collesRotation).where(eq(collesRotation.ligneId, ligneId));
   await tx
     .insert(collesRotation)
@@ -428,7 +438,7 @@ export async function integrerLeColloscope(
   }
 
   return base.transaction(async (tx) => {
-    const parNom = await cohortesParNom(tx, colloscope.classeId, annee);
+    const parNom = await cohortesParNomDe(tx, colloscope.nature, colloscope.classeId, annee);
     const posees = await tx
       .select({
         id: seances.id,
@@ -443,7 +453,7 @@ export async function integrerLeColloscope(
         detachee: seances.detachee
       })
       .from(seances)
-      .where(and(eq(seances.classeId, colloscope.classeId), eq(seances.annee, annee), eq(seances.type, NATURE_DE_LA_COLLE)));
+      .where(and(eq(seances.classeId, colloscope.classeId), eq(seances.annee, annee), eq(seances.type, colloscope.nature)));
 
     const r = rapprocher(
       voulues,
@@ -464,7 +474,7 @@ export async function integrerLeColloscope(
       await tx.insert(seances).values(
         r.poser.slice(i, i + 500).map((v) => ({
           id: crypto.randomUUID(),
-          type: NATURE_DE_LA_COLLE,
+          type: colloscope.nature,
           annee,
           classeId: colloscope.classeId,
           matiereId: v.matiereId,
@@ -482,7 +492,7 @@ export async function integrerLeColloscope(
     await tx
       .update(colloscopes)
       .set({ integreLe: integrer ? new Date() : null })
-      .where(and(eq(colloscopes.classeId, colloscope.classeId), eq(colloscopes.annee, annee)));
+      .where(and(eq(colloscopes.classeId, colloscope.classeId), eq(colloscopes.annee, annee), eq(colloscopes.nature, colloscope.nature)));
 
     return r;
   });

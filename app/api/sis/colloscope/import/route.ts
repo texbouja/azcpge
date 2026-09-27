@@ -19,6 +19,7 @@ import { lireColloscope } from '@/lib/import/colloscope';
 import { verifierColloscope, type ChoixDeLImport } from '@/lib/import/colloscope-verification';
 import { contexteColloscope, ecrireColloscope, retenirLesColleurs } from '@/lib/sis/colloscope-en-base';
 import { logger } from '@/lib/logger';
+import { natureDeColloscope } from '@/lib/sis/natures';
 
 const MAX_FEUILLES = 20;
 const MAX_LIGNES = 200;
@@ -30,7 +31,9 @@ export async function POST(request: NextRequest) {
   if (!verdict.ok) return verdict.reponse;
   const { garde } = verdict;
 
-  const corps = (await request.json().catch(() => ({}))) as { feuilles?: unknown; choix?: ChoixDeLImport; enregistrer?: unknown };
+  const corps = (await request.json().catch(() => ({}))) as { feuilles?: unknown; choix?: ChoixDeLImport; enregistrer?: unknown; nature?: unknown };
+  // Colle ou simulation de l'oral (0.14, lot 6) : chacune son colloscope.
+  const nature = natureDeColloscope(corps.nature);
   const brutes = Array.isArray(corps.feuilles) ? corps.feuilles.slice(0, MAX_FEUILLES) : [];
   if (!brutes.length) return NextResponse.json({ error: 'fichier_vide' }, { status: 400 });
 
@@ -51,7 +54,7 @@ export async function POST(request: NextRequest) {
   try {
     const base = baseSis();
     const { fuseau } = await lireLaConfiguration(base);
-    const ctx = await contexteColloscope(base, anneeScolaire(jourDuCentre(new Date(), fuseau)));
+    const ctx = await contexteColloscope(base, anneeScolaire(jourDuCentre(new Date(), fuseau)), nature);
     const { feuilles, colleurs } = verifierColloscope(lues, ctx, choix);
 
     const ecrites: string[] = [];
@@ -59,7 +62,7 @@ export async function POST(request: NextRequest) {
       await base.transaction(async (tx) => {
         for (const [i, f] of feuilles.entries()) {
           if (!f.pret) continue;
-          await ecrireColloscope(tx, lues[i], f, colleurs, garde.adresse);
+          await ecrireColloscope(tx, lues[i], f, colleurs, garde.adresse, nature);
           ecrites.push(f.feuille);
         }
         await retenirLesColleurs(tx, colleurs, garde.adresse);

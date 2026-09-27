@@ -3,7 +3,7 @@
  * événements de l'Agenda qui concernent directement une personne, une
  * semaine. Voir `lib/sis/ma-semaine.ts` pour la composition.
  */
-import { and, asc, eq, gte, inArray, isNotNull, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, lte, notInArray, or, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import {
   affectations,
@@ -19,7 +19,7 @@ import {
 import { anneeScolaire } from '@/lib/sis/horloge';
 import { jourDecale } from '@/lib/sis/recurrence';
 import { composerLaSemaine, type EvenementDuProf, type JourDeLaSemaine } from '@/lib/sis/ma-semaine';
-import { NATURE_DE_LA_COLLE, NATURE_DU_RATTRAPAGE } from '@/lib/sis/natures';
+import { NATURES_DE_COLLOSCOPE, NATURE_DU_RATTRAPAGE } from '@/lib/sis/natures';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -54,7 +54,7 @@ export async function semaineDe(base: Base, adresse: string, lundi: string): Pro
         eq(affectations.classeId, seances.classeId),
         eq(affectations.matiereId, seances.matiereId),
         eq(affectations.annee, seances.annee),
-        ne(seances.type, NATURE_DE_LA_COLLE)
+        notInArray(seances.type, [...NATURES_DE_COLLOSCOPE])
       )
     )
     .where(

@@ -10,6 +10,7 @@ import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { colleursDesMatieres, colloscopesDeLAnnee, matieresDeColle } from '@/lib/sis/colloscope-en-base';
 import { niveauxDuColloscope } from '@/lib/sis/colloscope-niveaux';
 import { logger } from '@/lib/logger';
+import { natureDeColloscope } from '@/lib/sis/natures';
 
 export async function GET(request: NextRequest) {
   const verdict = await exigerEcran(request, 'colloscope', 'consulter');
@@ -31,8 +32,9 @@ export async function GET(request: NextRequest) {
         }))
       : null;
 
-    const [lesColloscopes, niveaux] = await Promise.all([colloscopesDeLAnnee(base, annee), niveauxDuColloscope(base, annee)]);
-    return NextResponse.json({ annee, colloscopes: lesColloscopes, niveaux, peutEcrire, choix });
+    const nature = natureDeColloscope(request.nextUrl.searchParams.get('nature'));
+    const [lesColloscopes, niveaux] = await Promise.all([colloscopesDeLAnnee(base, annee, nature), niveauxDuColloscope(base, annee)]);
+    return NextResponse.json({ annee, nature, colloscopes: lesColloscopes, niveaux, peutEcrire, choix });
   } catch (error) {
     if (error instanceof ConfigurationIncomplete) {
       return NextResponse.json({ error: 'configuration_incomplete', cle: error.cle }, { status: 409 });

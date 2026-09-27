@@ -183,3 +183,25 @@ colonne de la vue : chaque élève recevait le premier groupe venu. En ligne
 de la reprise de la colle (15 h 56) au correctif `c8e6dc6d` ; les fiches,
 *Mes classes*, l'appel et l'import (requêtes avec jointure) étaient justes.
 Colonnes qualifiées à la main ; test `sis-groupes-de-serie.test.ts`.
+
+## 27 sept. 2026 — lot 6, la simulation de l'oral
+
+**Tranché sans question.**
+- **Un colloscope par classe, année et nature** (`colloscopes.nature`,
+  unicité élargie). Les routes et l'écran portent la nature
+  (`?nature=`), la colle par défaut : rien ne change pour qui ne la demande
+  pas.
+- **Ses séances ont leur nature, `simulation`** : le Calendrier la nomme
+  « Simulation de l'oral », et Intégrer ne rapproche que les séances de la
+  nature de son colloscope. L'appel, l'emploi du temps et *Ma semaine* la
+  traitent comme une colle (un colleur nommé, un groupe de sa série).
+- **Elle partage les périodes de colle du niveau** : aucune période propre
+  n'a été demandée. À revoir si Sadik veut d'autres semaines.
+- Ses groupes n'existent qu'en cohortes (série *Simulation*) : aucune
+  colonne d'inscription ne les a portés, `poserLeGroupe` n'écrit rien sans
+  série.
+
+**Relevé — base réelle** (0063 jouée dans une transaction annulée) : une
+série *Simulation* de MP1 (S1, S2), un colloscope de simulation à côté des
+7 de colle, Intégrer pose 25 séances `simulation` et ne touche aucune
+séance de colle.

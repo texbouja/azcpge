@@ -23,7 +23,7 @@ vi.mock('@/lib/sis/garde', () => ({
       ? { ok: true, garde: { adresse: 'staff@mpstar.ma', session: { roles: ['staff'] } } }
       : { ok: false, reponse: { status: 404 } }
 }));
-vi.mock('@/lib/sis/rattrapage-en-base', () => ({ groupesDeLaClasse: async () => ['G1', 'G2'] }));
+vi.mock('@/lib/sis/groupes-de-serie', () => ({ groupesPortesDe: async () => ['G1', 'G2'] }));
 vi.mock('@/lib/sis/colloscope-en-base', () => ({
   laLigne: async () => etat.ligne,
   colleursDesMatieres: async () => [{ id: 'p1', nom: 'DUPONT Jean', matieres: ['mathematiques'] }],

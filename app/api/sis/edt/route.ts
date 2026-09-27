@@ -14,11 +14,11 @@
  * « huit heures » toute l'année.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, asc, eq, gte, inArray, lt, ne, or } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lt, notInArray, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { baseSis } from '@/db/client';
-import { affectations, classes, groupesDeColle, matieres, periodes, personnes, seances } from '@/db/schema';
-import { NATURE_DE_LA_COLLE } from '@/lib/sis/natures';
+import { affectations, classes, groupesDeSerie, matieres, periodes, personnes, seances } from '@/db/schema';
+import { NATURES_DE_COLLOSCOPE } from '@/lib/sis/natures';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { nomAffiche } from '@/lib/sis/noms';
@@ -88,9 +88,9 @@ export async function GET(request: NextRequest) {
     const sesGroupes = eleve
       ? (
           await base
-            .select({ groupe: groupesDeColle.groupe })
-            .from(groupesDeColle)
-            .where(eq(groupesDeColle.personneId, portee.personneId as string))
+            .select({ groupe: groupesDeSerie.groupe })
+            .from(groupesDeSerie)
+            .where(and(eq(groupesDeSerie.personneId, portee.personneId as string), inArray(groupesDeSerie.nature, [...NATURES_DE_COLLOSCOPE])))
         ).map((i) => i.groupe as string)
       : [];
 
@@ -132,7 +132,7 @@ export async function GET(request: NextRequest) {
           eq(affectations.classeId, seances.classeId),
           eq(affectations.matiereId, seances.matiereId),
           eq(affectations.annee, seances.annee),
-          ne(seances.type, NATURE_DE_LA_COLLE)
+          notInArray(seances.type, [...NATURES_DE_COLLOSCOPE])
         )
       )
       .leftJoin(personnes, eq(personnes.id, affectations.personneId))
@@ -146,8 +146,8 @@ export async function GET(request: NextRequest) {
           moi ? or(eq(affectations.personneId, moi), eq(seances.remplacantId, moi), eq(seances.colleurId, moi)) : undefined,
           eleve
             ? sesGroupes.length
-              ? or(ne(seances.type, NATURE_DE_LA_COLLE), inArray(seances.groupeColle, sesGroupes))
-              : ne(seances.type, NATURE_DE_LA_COLLE)
+              ? or(notInArray(seances.type, [...NATURES_DE_COLLOSCOPE]), inArray(seances.groupeColle, sesGroupes))
+              : notInArray(seances.type, [...NATURES_DE_COLLOSCOPE])
             : undefined,
           // Sans classe demandée et sans enseignement, c'est la portée qui
           // borne : les classes de l'élève, et rien d'autre.
