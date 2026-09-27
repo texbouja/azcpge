@@ -20,8 +20,21 @@ const etat = {
   face: null as Record<string, unknown> | null,
   classes: [] as string[],
   courrier: vi.fn(),
-  publications: [] as unknown[]
+  publications: [] as unknown[],
+  posees: [] as Array<{ groupes: string[]; colleurId: string; classeId: string }>,
+  retraits: 0
 };
+
+vi.mock('@/lib/sis/seances-de-la-periode', () => ({
+  retirerLesSeances: async () => {
+    etat.retraits++;
+    return 0;
+  },
+  poserLeRattrapage: async (_tx: unknown, r: { groupes: string[]; colleurId: string; classeId: string }) => {
+    etat.posees.push(r);
+    return r.groupes.length;
+  }
+}));
 
 vi.mock('@/lib/sis/courrier', () => ({ expedierCourrier: (...a: unknown[]) => etat.courrier(...a) }));
 vi.mock('@/lib/sis/devoir-en-base', () => ({ classesDeLaPeriode: async () => etat.classes }));
@@ -37,6 +50,7 @@ vi.mock('@/db/client', () => {
   for (const m of ['select', 'from', 'where']) chaine[m] = () => chaine;
   chaine.limit = () => Promise.resolve(reponses()[appel++ % 4]);
   chaine.update = () => ({ set: (v: unknown) => ({ where: async () => etat.publications.push(v) }) });
+  chaine.transaction = async (f: (tx: unknown) => Promise<unknown>) => f(chaine);
   (chaine as { _reset: unknown })._reset = () => (appel = 0);
   return { baseSis: () => chaine };
 });
@@ -57,6 +71,8 @@ describe('publier un rattrapage de colle', () => {
     (baseSis() as unknown as { _reset: () => void })._reset();
     etat.courrier = vi.fn(async () => undefined);
     etat.publications = [];
+    etat.posees = [];
+    etat.retraits = 0;
     pret();
   });
 
@@ -83,6 +99,15 @@ describe('publier un rattrapage de colle', () => {
       copiesCachees: ['a@mpstar.ma', 'b@mpstar.ma']
     }));
     expect(etat.publications).toHaveLength(1);
+    // Publié, il descend : une séance par groupe, au nom de son colleur.
+    expect(etat.posees).toEqual([expect.objectContaining({ groupes: ['G3'], colleurId: 'p1', classeId: 'c1' })]);
+  });
+
+  it('dépublier retire ses séances, sans avis', async () => {
+    const r = await PUT(requete({ publier: false }), ctx);
+    expect(await r.json()).toEqual({ publie: false });
+    expect(etat.retraits).toBe(1);
+    expect(etat.courrier).not.toHaveBeenCalled();
   });
 
   it('un avis qui ne part pas ne publie rien', async () => {
@@ -90,5 +115,6 @@ describe('publier un rattrapage de colle', () => {
     const r = await PUT(requete({}), ctx);
     expect(r.status).toBe(502);
     expect(etat.publications).toEqual([]);
+    expect(etat.posees).toEqual([]);
   });
 });

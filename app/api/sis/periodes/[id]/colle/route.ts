@@ -11,6 +11,10 @@
  * s'écrit qu'ensuite. Un avis qui échoue ne laisse donc rien de publié que
  * personne n'aurait appris : le staff recommence.
  *
+ * **Publié, il descend en séances** `colle`, une par groupe : emploi du
+ * temps, feuille d'appel, Calendrier de la classe, *Ma semaine*. Dépublié,
+ * elles repartent — sauf celles dont l'appel est fait.
+ *
  * `{ publier: false }` retire le rattrapage du flux, sans avis.
  */
 import { NextRequest, NextResponse } from 'next/server';
@@ -25,6 +29,7 @@ import { NATURE_DU_RATTRAPAGE } from '@/lib/sis/natures';
 import { avisDeRattrapage, manqueAPublier } from '@/lib/sis/rattrapage';
 import { elevesDesGroupes, facesDesRattrapages } from '@/lib/sis/rattrapage-en-base';
 import { tracer } from '@/lib/sis/trace';
+import { poserLeRattrapage, retirerLesSeances } from '@/lib/sis/seances-de-la-periode';
 import { logger } from '@/lib/logger';
 
 export async function PUT(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
@@ -56,7 +61,10 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
       });
 
     if (!publier) {
-      await base.update(collesRattrapages).set({ publieLe: null, publiePar: null }).where(eq(collesRattrapages.periodeId, id));
+      await base.transaction(async (tx) => {
+        await retirerLesSeances(tx, id);
+        await tx.update(collesRattrapages).set({ publieLe: null, publiePar: null }).where(eq(collesRattrapages.periodeId, id));
+      });
       await trace(`« ${periode.libelle} » dépubliée`);
       return NextResponse.json({ publie: false });
     }
@@ -113,12 +121,25 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
       return NextResponse.json({ error: 'avis_non_parti' }, { status: 502 });
     }
 
-    await base
-      .update(collesRattrapages)
-      .set({ publieLe: new Date(), publiePar: garde.adresse })
-      .where(eq(collesRattrapages.periodeId, id));
+    const posees = await base.transaction(async (tx) => {
+      // Republier ne double rien : ce qu'une publication précédente a posé s'en va.
+      await retirerLesSeances(tx, id);
+      const n = await poserLeRattrapage(tx, {
+        ...periode,
+        classeId: classeIds[0],
+        matiereId: periode.matiereId as string,
+        groupes: face.groupes,
+        colleurId: face.colleurId as string,
+        salle: face.salle
+      });
+      await tx
+        .update(collesRattrapages)
+        .set({ publieLe: new Date(), publiePar: garde.adresse })
+        .where(eq(collesRattrapages.periodeId, id));
+      return n;
+    });
 
-    await trace(`« ${periode.libelle} » publiée · ${face.groupes.join(', ')} · ${eleves.length} élève(s) prévenu(s)`);
+    await trace(`« ${periode.libelle} » publiée · ${face.groupes.join(', ')} · ${eleves.length} élève(s) prévenu(s) · ${posees} séance(s)`);
 
     return NextResponse.json({ publie: true, prevenus: eleves.length });
   } catch (error) {

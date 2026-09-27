@@ -92,3 +92,39 @@ export async function poserLesSeances(
 
   return aPoser.length;
 }
+
+export interface RattrapageAPoser extends PeriodeAPoser {
+  classeId: string;
+  matiereId: string;
+  groupes: string[];
+  colleurId: string;
+  salle: string | null;
+}
+
+/**
+ * **Un rattrapage publié descend en séances `colle`**, une par groupe
+ * (chantier 0.22, lot 4) : la colle est une séance, et c'est ainsi qu'il
+ * gagne l'emploi du temps, la feuille d'appel de son groupe, le Calendrier
+ * de la classe et *Ma semaine*. Un seul groupe par séance, comme les colles
+ * du colloscope. Rend le nombre de séances posées.
+ */
+export async function poserLeRattrapage(tx: Tx, r: RattrapageAPoser): Promise<number> {
+  if (!r.groupes.length) return 0;
+  await tx.insert(seances).values(
+    r.groupes.map((groupeColle) => ({
+      id: crypto.randomUUID(),
+      type: 'colle',
+      annee: r.annee,
+      classeId: r.classeId,
+      matiereId: r.matiereId,
+      debut: `${r.debutLe} ${r.heureDebut}:00`,
+      fin: `${r.debutLe} ${r.heureFin}:00`,
+      salle: r.salle,
+      colleurId: r.colleurId,
+      groupeColle,
+      periodeId: r.id
+    }))
+  );
+  return r.groupes.length;
+}
+

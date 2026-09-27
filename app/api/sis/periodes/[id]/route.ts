@@ -156,7 +156,8 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       // **Modifier une période intégrée la ramène à planifiée.** Ses séances
       // s'en vont avec elle : les garder décrirait un état que la période ne
       // dit plus.
-      if (avant.etat === 'integree') await retirerLesSeances(tx, id);
+      // Un rattrapage publié a posé ses séances : le dépublier les retire.
+      if (avant.etat === 'integree' || avant.type === NATURE_DU_RATTRAPAGE) await retirerLesSeances(tx, id);
 
       await tx
         .update(periodes)

@@ -97,6 +97,13 @@ export function composerLaSemaine(lundi: string, seances: SeanceDuProf[], evenem
 
   return jours.map((jour) => ({
     jour,
-    interventions: parJour.get(jour)!.sort((a, b) => a.debut.localeCompare(b.debut) || a.fin.localeCompare(b.fin))
+    interventions: parJour
+      .get(jour)!
+      .sort(
+        (a, b) =>
+          a.debut.localeCompare(b.debut) ||
+          a.fin.localeCompare(b.fin) ||
+          (a.groupe ?? '').localeCompare(b.groupe ?? '', 'fr', { numeric: true })
+      )
   }));
 }
