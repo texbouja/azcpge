@@ -328,6 +328,21 @@ au Calendrier de la classe.
     /api/sis/periodes/[id]`).
 13. **Publier une classe intègre d'abord**, puis prévient.
 
+### 3.1 ter — « Ma semaine » (27 sept., journal)
+
+14. **Droits** (migration `0058`) : écran `ma_semaine`, `consulter`,
+    `tutor`.
+15. **Le calcul, pur et testé** (`lib/sis/ma-semaine.ts`) : séances et
+    événements de l'Agenda → sept jours, interventions triées par heure ;
+    un événement descendu en séance ne se compte pas deux fois.
+16. **La route** `GET /api/sis/ma-semaine?du=<lundi>` (défaut : la semaine
+    du jour du centre) : les séances de la personne (affectation hors
+    colle, remplacement, colleur), puis dans l'Agenda les DS de ses
+    (classe, matière), les conseils de ses classes, ses rattrapages publiés.
+17. **L'écran** : *Le temps* › *Ma semaine*, en tête ; semaine précédente
+    et suivante ; un bloc par jour, une ligne par intervention (heures,
+    nature, matière, classe, groupe, salle). Téléphone et poste.
+
 ## Lot 4 — les dates
 
 **Se montre** : une période *Colloscope* dans l'Agenda, attachée à des

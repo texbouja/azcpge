@@ -589,3 +589,24 @@ après les cours et finir avant eux (Sadik) : les bornes se posent.
 - Intégrer se synchronise sur ces périodes, d'où qu'elles aient été
   corrigées. **Le Publier d'une classe intègre d'abord**, comme dans
   l'Agenda.
+
+## 27 sept. 2026 — « Ma semaine », dans *Le temps*
+
+**Question → réponse (Sadik).** Une entrée *Ma semaine* dans *Le temps*,
+pour les professeurs : ce qu'ils assurent la semaine courante — cours,
+préparations, colles, DS éventuels. Leur agenda à eux, pas celui de leur
+classe : une projection de l'emploi du temps et de l'Agenda, réduite à la
+semaine et à ce qui les concerne directement.
+
+**Contradiction — deux « Ma semaine ».** Le plan (§ 5.1, lot 6) met *Ma
+semaine* du colleur dans le LMS (*Mes colles*). Celle du SIS résume tout ce
+que le professeur assure, colles comprises ; *Mes colles* garde ce qui est
+propre au déroulé — planches, évaluations, rapports.
+
+**Tranché sans question.** Ce qui concerne directement le professeur :
+- les séances qu'il tient (son affectation), qu'il remplace, ou qu'il colle ;
+- dans l'Agenda, **non descendus** en séances : un DS de sa matière dans
+  l'une de ses classes, le conseil de l'une de ses classes, un rattrapage
+  **publié** dont il est le colleur.
+Un événement déjà descendu ne se compte qu'une fois. Vacances, trimestres,
+concentrations ne sont pas des interventions.
