@@ -401,7 +401,10 @@ function LigneDuNiveau({ niveau, peutEcrire, onFait }: { niveau: Niveau; peutEcr
       {publiees ? (
         <ul className="flex flex-wrap gap-x-3 gap-y-1">
           {niveau.periodes.map((p) => (
-            <li key={`${p.id}-${p.debutLe}-${p.finLe}`} className="flex items-center gap-1">
+            <li
+              key={`${p.id}-${p.debutLe}-${p.finLe}`}
+              className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-1 sm:w-auto"
+            >
               {peutEcrire ? (
                 <>
                   <input
@@ -410,7 +413,7 @@ function LigneDuNiveau({ niveau, peutEcrire, onFait }: { niveau: Niveau; peutEcr
                     disabled={enCours}
                     onBlur={(e) => e.target.value !== p.debutLe && corrigerPeriode(p.id, e.target.value, p.finLe)}
                     aria-label={t("champ_du")}
-                    className={champ}
+                    className={cn(champ, "w-full")}
                   />
                   <span className="text-xs text-muted-foreground">→</span>
                   <input
@@ -419,7 +422,7 @@ function LigneDuNiveau({ niveau, peutEcrire, onFait }: { niveau: Niveau; peutEcr
                     disabled={enCours}
                     onBlur={(e) => e.target.value !== p.finLe && corrigerPeriode(p.id, p.debutLe, e.target.value)}
                     aria-label={t("champ_au")}
-                    className={champ}
+                    className={cn(champ, "w-full")}
                   />
                 </>
               ) : (
