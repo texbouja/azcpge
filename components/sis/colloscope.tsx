@@ -8,6 +8,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { feuillesActives, lireFeuilles } from "@/lib/import/classeur";
 import { cellule } from "@/lib/import/lecture";
 import { cn } from "@/lib/utils";
+import { lignesFiltrees, repond, SANS_COLLEUR, type Filtre } from "@/lib/sis/colloscope-filtre";
 import { ModaleLigneColle, type ChoixDeLaLigne, type LigneEditee } from "@/components/sis/modale-ligne-colle";
 
 /**
@@ -92,6 +93,8 @@ export function Colloscope() {
   } | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [editee, setEditee] = useState<LigneEditee | null>(null);
+  // Gardé d'une classe à l'autre : « où colle-t-il ? » se lit en changeant d'onglet.
+  const [filtre, setFiltre] = useState<Filtre>({ matiereId: "", colleurId: "" });
   const fichier = useRef<HTMLInputElement>(null);
 
   const charger = useCallback(async () => {
@@ -181,6 +184,15 @@ export function Colloscope() {
   }
 
   const montre = etat.colloscopes.find((c) => c.classeId === classeId) ?? etat.colloscopes[0];
+  const filtrant = !!(filtre.matiereId || filtre.colleurId);
+
+  // Ce que les colloscopes de l'année portent : matières et colleurs.
+  const tousLesCreneaux = etat.colloscopes.flatMap((c) => c.lignes.flatMap((l) => l.creneaux));
+  const parNom = (a: [string, string], b: [string, string]) => a[1].localeCompare(b[1], "fr");
+  const lesMatieres = [...new Map(tousLesCreneaux.map((c) => [c.matiereId, c.matiere])).entries()].sort(parNom);
+  const lesColleurs = [
+    ...new Map(tousLesCreneaux.filter((c) => c.colleurId).map((c) => [c.colleurId as string, c.colleur as string])).entries(),
+  ].sort(parNom);
 
   return (
     <div className="flex flex-col h-full min-h-0">
@@ -238,23 +250,64 @@ export function Colloscope() {
               // dans l'Agenda, ce sont les périodes qui les donnent.
               <LigneDuNiveau key={`${n.niveau}-${n.debutLe}-${n.finLe}`} niveau={n} peutEcrire={etat.peutEcrire} onFait={charger} />
             ))}
-            <div className="flex flex-wrap gap-1.5">
-              {etat.colloscopes.map((c) => (
-                <button
-                  key={c.classeId}
-                  onClick={() => setClasseId(c.classeId)}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {etat.colloscopes.map((c) => {
+                // Une classe où le filtre ne trouve rien s'estompe.
+                const trouve = !filtrant || lignesFiltrees(c.lignes, filtre).length > 0;
+                return (
+                  <button
+                    key={c.classeId}
+                    onClick={() => setClasseId(c.classeId)}
+                    className={cn(
+                      "rounded-md border px-2.5 py-1 text-xs",
+                      c.classeId === montre?.classeId ? "border-primary text-primary" : "border-border hover:bg-muted",
+                      !trouve && "opacity-40"
+                    )}
+                  >
+                    {c.classe}
+                  </button>
+                );
+              })}
+              <div className="ms-auto flex flex-wrap items-center gap-1.5">
+                <select
+                  value={filtre.matiereId}
+                  onChange={(e) => setFiltre((f) => ({ ...f, matiereId: e.target.value }))}
+                  aria-label={t("champ_matiere")}
                   className={cn(
-                    "rounded-md border px-2.5 py-1 text-xs",
-                    c.classeId === montre?.classeId ? "border-primary text-primary" : "border-border hover:bg-muted"
+                    "rounded-md border bg-background px-2 py-1 text-xs",
+                    filtre.matiereId ? "border-primary text-primary" : "border-border"
                   )}
                 >
-                  {c.classe}
-                </button>
-              ))}
+                  <option value="">{t("colloscope_filtre_matieres")}</option>
+                  {lesMatieres.map(([id, nom]) => (
+                    <option key={id} value={id}>
+                      {nom}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={filtre.colleurId}
+                  onChange={(e) => setFiltre((f) => ({ ...f, colleurId: e.target.value }))}
+                  aria-label={t("champ_colleur")}
+                  className={cn(
+                    "max-w-[12rem] rounded-md border bg-background px-2 py-1 text-xs",
+                    filtre.colleurId ? "border-primary text-primary" : "border-border"
+                  )}
+                >
+                  <option value="">{t("colloscope_filtre_colleurs")}</option>
+                  <option value={SANS_COLLEUR}>{t("colloscope_a_def")}</option>
+                  {lesColleurs.map(([id, nom]) => (
+                    <option key={id} value={id}>
+                      {nom}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
             {montre && (
               <Table
                 colloscope={montre}
+                filtre={filtre}
                 onEdite={
                   etat.choix
                     ? (l) =>
@@ -593,12 +646,15 @@ const JOURS = ["jour_lundi", "jour_mardi", "jour_mercredi", "jour_jeudi", "jour_
 /** La table d'une classe : les semaines du cycle, puis les créneaux de chaque ligne. */
 function Table({
   colloscope,
+  filtre,
   onEdite,
 }: {
   colloscope: ColloscopeLu;
+  filtre: Filtre;
   onEdite: ((ligne: ColloscopeLu["lignes"][number]) => void) | null;
 }) {
   const t = useTranslations("sis");
+  const lignes = lignesFiltrees(colloscope.lignes, filtre);
   const edition = (l: ColloscopeLu["lignes"][number]) =>
     onEdite && (
       <button
@@ -625,7 +681,14 @@ function Table({
           </tr>
         </thead>
         <tbody>
-          {colloscope.lignes.map((l) => (
+          {lignes.length === 0 && (
+            <tr>
+              <td colSpan={colloscope.colonnes + 1} className="px-2 py-3 text-muted-foreground">
+                {t("colloscope_filtre_vide")}
+              </td>
+            </tr>
+          )}
+          {lignes.map((l) => (
             <Fragment key={l.rang}>
               <tr className="border-t border-border align-top">
                 {l.rotation.map((g, i) => (
@@ -635,7 +698,7 @@ function Table({
                 ))}
                 <td className="hidden px-2 py-1.5 lg:table-cell">
                   <div className="flex items-start gap-2">
-                    <Creneaux creneaux={l.creneaux} />
+                    <Creneaux creneaux={l.creneaux} filtre={filtre} />
                     <span className="ms-auto">{edition(l)}</span>
                   </div>
                 </td>
@@ -645,7 +708,7 @@ function Table({
               <tr className="lg:hidden">
                 <td colSpan={colloscope.colonnes} className="px-2 pb-2">
                   <div className="flex items-start gap-2">
-                    <Creneaux creneaux={l.creneaux} />
+                    <Creneaux creneaux={l.creneaux} filtre={filtre} />
                     <span className="ms-auto">{edition(l)}</span>
                   </div>
                 </td>
@@ -658,14 +721,15 @@ function Table({
   );
 }
 
-function Creneaux({ creneaux }: { creneaux: Creneau[] }) {
+function Creneaux({ creneaux, filtre }: { creneaux: Creneau[]; filtre: Filtre }) {
   const t = useTranslations("sis");
   const nd = t("colloscope_a_def");
 
   return (
     <ul className="space-y-0.5">
       {creneaux.map((c) => (
-        <li key={c.position} className="lg:whitespace-nowrap">
+        // Dans une ligne gardée par le filtre, l'autre créneau s'estompe.
+        <li key={c.position} className={cn("lg:whitespace-nowrap", !repond(c, filtre) && "opacity-40")}>
           <span className="font-medium">{c.matiere}</span>
           <span className="text-muted-foreground">
             {" · "}
