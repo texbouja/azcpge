@@ -173,3 +173,13 @@ aides deviennent génériques (`lib/sis/groupes-de-serie.ts`) ;
 **Relevé — l'essai de reprise TP** (transaction annulée) : 9 séries (ECS
 comprises), 18 cohortes, 194 élèves, 26 règles, 700 séances ; la vue voit
 194 élèves avant comme après.
+
+**Relevé — un défaut du lot 2, trouvé au lot 4.** `groupeDeColleDeLInscription`
+(puis `groupeDeLInscription`) corrélait sa sous-requête par
+`${inscriptions.personneId}` ; dans une requête qui ne lit qu'`inscriptions`
+(liste des élèves, `app/api/sis/personnes/route.ts`, CTE `derniere`),
+Drizzle écrit la colonne **sans sa table**, et `personne_id` désignait la
+colonne de la vue : chaque élève recevait le premier groupe venu. En ligne
+de la reprise de la colle (15 h 56) au correctif `c8e6dc6d` ; les fiches,
+*Mes classes*, l'appel et l'import (requêtes avec jointure) étaient justes.
+Colonnes qualifiées à la main ; test `sis-groupes-de-serie.test.ts`.
