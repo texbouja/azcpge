@@ -2,12 +2,13 @@
 
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, Upload } from "lucide-react";
+import { Loader2, Pencil, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { feuillesActives, lireFeuilles } from "@/lib/import/classeur";
 import { cellule } from "@/lib/import/lecture";
 import { cn } from "@/lib/utils";
+import { ModaleLigneColle, type ChoixDeLaLigne, type LigneEditee } from "@/components/sis/modale-ligne-colle";
 
 /**
  * **Le colloscope** (chantier 0.22, lot 3) — une table sans dates par classe.
@@ -18,8 +19,11 @@ import { cn } from "@/lib/utils";
  * puis l'enregistrement.
  */
 interface Creneau {
+  id: string;
   position: number;
+  matiereId: string;
   matiere: string;
+  colleurId: string | null;
   colleur: string | null;
   jour: number | null;
   debut: string | null;
@@ -30,13 +34,18 @@ interface ColloscopeLu {
   classeId: string;
   classe: string;
   colonnes: number;
-  lignes: Array<{ rang: number; rotation: string[]; creneaux: Creneau[] }>;
+  modifieLe: string | null;
+  integreLe: string | null;
+  publieLe: string | null;
+  groupes: string[];
+  lignes: Array<{ id: string; rang: number; rotation: string[]; creneaux: Creneau[] }>;
 }
 
 interface Etat {
   annee: string;
   colloscopes: ColloscopeLu[];
   peutEcrire: boolean;
+  choix: Omit<ChoixDeLaLigne, "groupes"> | null;
 }
 
 interface Faute {
@@ -72,6 +81,7 @@ export function Colloscope() {
     choix: { classes: Record<string, string>; colleurs: Record<string, string> };
   } | null>(null);
   const [enCours, setEnCours] = useState(false);
+  const [editee, setEditee] = useState<LigneEditee | null>(null);
   const fichier = useRef<HTMLInputElement>(null);
 
   const charger = useCallback(async () => {
@@ -227,10 +237,44 @@ export function Colloscope() {
                 </button>
               ))}
             </div>
-            {montre && <Table colloscope={montre} />}
+            {montre && (
+              <Table
+                colloscope={montre}
+                onEdite={
+                  etat.choix
+                    ? (l) =>
+                        setEditee({
+                          id: l.id,
+                          rang: l.rang,
+                          rotation: l.rotation,
+                          creneaux: l.creneaux.map((c) => ({
+                            id: c.id,
+                            matiereId: c.matiereId,
+                            colleurId: c.colleurId,
+                            jour: c.jour,
+                            debut: c.debut,
+                            salle: c.salle,
+                          })),
+                        })
+                    : null
+                }
+              />
+            )}
           </>
         )}
       </div>
+
+      {editee && montre && etat.choix && (
+        <ModaleLigneColle
+          ligne={editee}
+          choix={{ ...etat.choix, groupes: montre.groupes }}
+          onFerme={() => setEditee(null)}
+          onEcrite={() => {
+            setEditee(null);
+            charger();
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -238,8 +282,25 @@ export function Colloscope() {
 const JOURS = ["jour_lundi", "jour_mardi", "jour_mercredi", "jour_jeudi", "jour_vendredi", "jour_samedi", "jour_dimanche"];
 
 /** La table d'une classe : les semaines du cycle, puis les créneaux de chaque ligne. */
-function Table({ colloscope }: { colloscope: ColloscopeLu }) {
+function Table({
+  colloscope,
+  onEdite,
+}: {
+  colloscope: ColloscopeLu;
+  onEdite: ((ligne: ColloscopeLu["lignes"][number]) => void) | null;
+}) {
   const t = useTranslations("sis");
+  const edition = (l: ColloscopeLu["lignes"][number]) =>
+    onEdite && (
+      <button
+        onClick={() => onEdite(l)}
+        title={t("colloscope_ligne_corriger")}
+        aria-label={t("colloscope_ligne_corriger")}
+        className="shrink-0 rounded-md border border-border p-1 hover:bg-muted"
+      >
+        <Pencil className="w-3.5 h-3.5" />
+      </button>
+    );
 
   return (
     <div className="overflow-x-auto rounded-md border border-border">
@@ -264,14 +325,20 @@ function Table({ colloscope }: { colloscope: ColloscopeLu }) {
                   </td>
                 ))}
                 <td className="hidden px-2 py-1.5 lg:table-cell">
-                  <Creneaux creneaux={l.creneaux} />
+                  <div className="flex items-start gap-2">
+                    <Creneaux creneaux={l.creneaux} />
+                    <span className="ms-auto">{edition(l)}</span>
+                  </div>
                 </td>
               </tr>
               {/* Sur téléphone, les créneaux passent sous leurs groupes, sur
                   toute la largeur : à côté, ils sortaient de l'écran. */}
               <tr className="lg:hidden">
                 <td colSpan={colloscope.colonnes} className="px-2 pb-2">
-                  <Creneaux creneaux={l.creneaux} />
+                  <div className="flex items-start gap-2">
+                    <Creneaux creneaux={l.creneaux} />
+                    <span className="ms-auto">{edition(l)}</span>
+                  </div>
                 </td>
               </tr>
             </Fragment>

@@ -2,7 +2,7 @@
  * **Le colloscope, en base** (chantier 0.22, lot 3) : ce que la vérification
  * doit savoir, et l'écriture d'une feuille prête.
  */
-import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import {
   classes,
@@ -18,6 +18,8 @@ import {
 import { normaliserClasse } from '@/lib/sis/import-csv';
 import { colleurEcrit, horaireLu, jourLu, matiereLue, type FeuilleLue } from '@/lib/import/colloscope';
 import type { ColleurRapproche, ContexteColloscope, FeuilleVerifiee } from '@/lib/import/colloscope-verification';
+import type { LigneCorrigee } from '@/lib/sis/colloscope-ligne';
+import { groupesDeLaClasse } from '@/lib/sis/rattrapage-en-base';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -110,29 +112,44 @@ export async function retenirLesColleurs(tx: Tx, colleurs: ColleurRapproche[], p
   }
 }
 
+export interface CreneauDeLaLigne {
+  id: string;
+  position: number;
+  matiereId: string;
+  matiere: string;
+  colleurId: string | null;
+  colleur: string | null;
+  jour: number | null;
+  debut: string | null;
+  salle: string | null;
+}
+
 export interface ColloscopeLu {
   classeId: string;
   classe: string;
   colonnes: number;
   importeLe: Date;
-  lignes: Array<{
-    rang: number;
-    rotation: string[];
-    creneaux: Array<{
-      position: number;
-      matiere: string;
-      colleur: string | null;
-      jour: number | null;
-      debut: string | null;
-      salle: string | null;
-    }>;
-  }>;
+  modifieLe: Date | null;
+  integreLe: Date | null;
+  publieLe: Date | null;
+  /** Les groupes que portent les élèves de la classe : ce que la rotation peut nommer. */
+  groupes: string[];
+  lignes: Array<{ id: string; rang: number; rotation: string[]; creneaux: CreneauDeLaLigne[] }>;
 }
 
 /** Les colloscopes de l'année, pour l'écran. */
 export async function colloscopesDeLAnnee(base: Base, annee: string): Promise<ColloscopeLu[]> {
   const tetes = await base
-    .select({ id: colloscopes.id, classeId: colloscopes.classeId, classe: classes.nom, colonnes: colloscopes.colonnes, importeLe: colloscopes.importeLe })
+    .select({
+      id: colloscopes.id,
+      classeId: colloscopes.classeId,
+      classe: classes.nom,
+      colonnes: colloscopes.colonnes,
+      importeLe: colloscopes.importeLe,
+      modifieLe: colloscopes.modifieLe,
+      integreLe: colloscopes.integreLe,
+      publieLe: colloscopes.publieLe
+    })
     .from(colloscopes)
     .innerJoin(classes, eq(classes.id, colloscopes.classeId))
     .where(eq(colloscopes.annee, annee))
@@ -150,9 +167,12 @@ export async function colloscopesDeLAnnee(base: Base, annee: string): Promise<Co
         base.select().from(collesRotation).where(inArray(collesRotation.ligneId, ids)).orderBy(asc(collesRotation.colonne)),
         base
           .select({
+            id: collesCreneaux.id,
             ligneId: collesCreneaux.ligneId,
             position: collesCreneaux.position,
+            matiereId: collesCreneaux.matiereId,
             matiere: matieres.nomCourt,
+            colleurId: collesCreneaux.colleurId,
             nom: personnes.nom,
             prenom: personnes.prenom,
             jour: collesCreneaux.jour,
@@ -166,22 +186,31 @@ export async function colloscopesDeLAnnee(base: Base, annee: string): Promise<Co
           .orderBy(asc(collesCreneaux.position))
       ])
     : [[], []];
+  const groupes = await Promise.all(tetes.map((t) => groupesDeLaClasse(base, t.classeId, annee)));
 
-  return tetes.map((t) => ({
+  return tetes.map((t, i) => ({
     classeId: t.classeId,
     classe: t.classe,
     colonnes: t.colonnes,
     importeLe: t.importeLe,
+    modifieLe: t.modifieLe,
+    integreLe: t.integreLe,
+    publieLe: t.publieLe,
+    groupes: groupes[i],
     lignes: lignes
       .filter((l) => l.colloscopeId === t.id)
       .map((l) => ({
+        id: l.id,
         rang: l.rang,
         rotation: rotations.filter((r) => r.ligneId === l.id).map((r) => r.groupe),
         creneaux: creneaux
           .filter((c) => c.ligneId === l.id)
           .map((c) => ({
+            id: c.id,
             position: c.position,
+            matiereId: c.matiereId,
             matiere: c.matiere,
+            colleurId: c.colleurId,
             // Le nom seul : la civilité ne se garde nulle part.
             colleur: c.nom ? `${c.nom} ${c.prenom}` : null,
             jour: c.jour,
@@ -190,4 +219,60 @@ export async function colloscopesDeLAnnee(base: Base, annee: string): Promise<Co
           }))
       }))
   }));
+}
+
+/** Ce qu'il faut savoir d'une ligne pour la corriger. `null` : inconnue. */
+export async function laLigne(base: Base, ligneId: string) {
+  const [l] = await base
+    .select({
+      colloscopeId: colloscopes.id,
+      classeId: colloscopes.classeId,
+      annee: colloscopes.annee,
+      colonnes: colloscopes.colonnes,
+      rang: collesLignes.rang
+    })
+    .from(collesLignes)
+    .innerJoin(colloscopes, eq(colloscopes.id, collesLignes.colloscopeId))
+    .where(eq(collesLignes.id, ligneId))
+    .limit(1);
+  if (!l) return null;
+
+  const creneaux = await base.select({ id: collesCreneaux.id }).from(collesCreneaux).where(eq(collesCreneaux.ligneId, ligneId));
+  return { ...l, creneaux: new Set(creneaux.map((c) => c.id)) };
+}
+
+/**
+ * **Écrit une ligne corrigée.** Les créneaux gardés gardent leur
+ * identifiant — les séances intégrées y renvoient ; un créneau retiré relâche
+ * les siennes, qu'*Intégrer* retirera. **Corriger dépublie** la classe : ses
+ * élèves ont reçu un colloscope qui n'est plus celui-ci.
+ */
+export async function corrigerLaLigne(tx: Tx, ligneId: string, colloscopeId: string, ligne: LigneCorrigee): Promise<void> {
+  await tx.delete(collesRotation).where(eq(collesRotation.ligneId, ligneId));
+  await tx.insert(collesRotation).values(ligne.rotation.map((groupe, i) => ({ ligneId, colonne: i + 1, groupe })));
+
+  const gardes = ligne.creneaux.map((c) => c.id).filter((id): id is string => !!id);
+  const partis = await tx.select({ id: collesCreneaux.id }).from(collesCreneaux).where(eq(collesCreneaux.ligneId, ligneId));
+  const aRetirer = partis.map((p) => p.id).filter((id) => !gardes.includes(id));
+  if (aRetirer.length) await tx.delete(collesCreneaux).where(inArray(collesCreneaux.id, aRetirer));
+
+  // Les positions se renumérotent : on les écarte d'abord, l'unicité
+  // (ligne, position) se vérifiant ligne par ligne.
+  if (gardes.length) {
+    await tx
+      .update(collesCreneaux)
+      .set({ position: sql`${collesCreneaux.position} + 1000` })
+      .where(inArray(collesCreneaux.id, gardes));
+  }
+
+  for (const [i, c] of ligne.creneaux.entries()) {
+    const valeurs = { position: i + 1, matiereId: c.matiereId, colleurId: c.colleurId, jour: c.jour, debut: c.debut, salle: c.salle };
+    if (c.id) await tx.update(collesCreneaux).set(valeurs).where(eq(collesCreneaux.id, c.id));
+    else await tx.insert(collesCreneaux).values({ id: crypto.randomUUID(), ligneId, ...valeurs });
+  }
+
+  await tx
+    .update(colloscopes)
+    .set({ modifieLe: new Date(), publieLe: null, publiePar: null })
+    .where(eq(colloscopes.id, colloscopeId));
 }

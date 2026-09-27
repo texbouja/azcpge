@@ -1,0 +1,234 @@
+"use client";
+
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { Loader2, Plus, Trash2 } from "lucide-react";
+import { apiFetch } from "@/lib/browser-navigation";
+import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
+import { cn } from "@/lib/utils";
+
+/**
+ * **Corriger une ligne du colloscope** (chantier 0.22, lot 3.1) : sa
+ * rotation, une colonne par semaine du cycle, et ses créneaux. Le vide vaut
+ * `A DEF`. Enregistrer n'écrit que le colloscope ; l'emploi du temps attend
+ * *Intégrer*.
+ */
+export interface CreneauEdite {
+  id: string | null;
+  matiereId: string;
+  colleurId: string | null;
+  jour: number | null;
+  debut: string | null;
+  salle: string | null;
+}
+
+export interface LigneEditee {
+  id: string;
+  rang: number;
+  rotation: string[];
+  creneaux: CreneauEdite[];
+}
+
+export interface ChoixDeLaLigne {
+  groupes: string[];
+  matieres: Array<{ id: string; nom: string }>;
+  colleurs: Array<{ id: string; nom: string }>;
+}
+
+const JOURS = ["jour_lundi", "jour_mardi", "jour_mercredi", "jour_jeudi", "jour_vendredi", "jour_samedi", "jour_dimanche"];
+const MAX_CRENEAUX = 4;
+
+export function ModaleLigneColle({
+  ligne,
+  choix,
+  onFerme,
+  onEcrite,
+}: {
+  ligne: LigneEditee;
+  choix: ChoixDeLaLigne;
+  onFerme: () => void;
+  onEcrite: () => void;
+}) {
+  const t = useTranslations("sis");
+  const [rotation, setRotation] = useState(ligne.rotation);
+  const [creneaux, setCreneaux] = useState(ligne.creneaux);
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [champsFautifs, setChampsFautifs] = useState<string[]>([]);
+
+  const champ = (nom: string) =>
+    cn(
+      "w-full min-w-0 rounded-md border bg-background px-2 py-1.5 text-sm",
+      champsFautifs.includes(nom) ? "border-red-500" : "border-border"
+    );
+
+  const corriger = (i: number, plus: Partial<CreneauEdite>) =>
+    setCreneaux((avant) => avant.map((c, j) => (j === i ? { ...c, ...plus } : c)));
+
+  const envoyer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEnCours(true);
+    setErreur(null);
+    setChampsFautifs([]);
+
+    try {
+      const r = await apiFetch(`/api/sis/colloscope/lignes/${ligne.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ rotation, creneaux }),
+      });
+      if (r.ok) {
+        onEcrite();
+        return;
+      }
+      const c = (await r.json().catch(() => ({}))) as { error?: string; champs?: string[] };
+      setErreur(c.error ?? "indisponible");
+      setChampsFautifs(c.champs ?? []);
+    } catch {
+      setErreur("indisponible");
+    } finally {
+      setEnCours(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <form
+        onSubmit={envoyer}
+        className="w-full max-w-2xl max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg"
+      >
+        <header className="border-b border-border px-4 py-3">
+          <h2 className="text-base font-semibold">{t("colloscope_ligne", { n: ligne.rang })}</h2>
+        </header>
+
+        <div className="space-y-4 px-4 py-4">
+          <fieldset className="space-y-1">
+            <legend className="text-xs text-muted-foreground">{t("colloscope_rotation")}</legend>
+            <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
+              {rotation.map((g, i) => (
+                <label key={i} className="block space-y-0.5">
+                  <span className="block text-center text-[11px] tabular-nums text-muted-foreground" title={t("colloscope_semaine_aide")}>
+                    {t("colloscope_semaine", { n: i + 1 })}
+                  </span>
+                  <select
+                    value={g}
+                    onChange={(e) => setRotation((avant) => avant.map((x, j) => (j === i ? e.target.value : x)))}
+                    className={cn(champ(`rotation.${i}`), "px-1 text-center")}
+                  >
+                    {!choix.groupes.includes(g) && <option value={g}>{g}</option>}
+                    {choix.groupes.map((x) => (
+                      <option key={x} value={x}>
+                        {x}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="space-y-2">
+            <legend className="text-xs text-muted-foreground">{t("colloscope_creneaux")}</legend>
+            {creneaux.map((c, i) => (
+              <div key={c.id ?? `nouveau-${i}`} className="grid grid-cols-2 gap-2 rounded-md border border-border p-2 sm:grid-cols-6">
+                <select
+                  value={c.matiereId}
+                  onChange={(e) => corriger(i, { matiereId: e.target.value })}
+                  aria-label={t("champ_matiere")}
+                  className={cn(champ(`creneaux.${i}.matiereId`), "sm:col-span-2")}
+                >
+                  {choix.matieres.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.nom}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={c.colleurId ?? ""}
+                  onChange={(e) => corriger(i, { colleurId: e.target.value || null })}
+                  aria-label={t("champ_colleur")}
+                  className={cn(champ(`creneaux.${i}.colleurId`), "sm:col-span-4")}
+                >
+                  <option value="">{t("colloscope_a_def")}</option>
+                  {choix.colleurs.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nom}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={c.jour ?? ""}
+                  onChange={(e) => corriger(i, { jour: e.target.value ? Number(e.target.value) : null })}
+                  aria-label={t("champ_jour")}
+                  className={cn(champ(`creneaux.${i}.jour`), "sm:col-span-2")}
+                >
+                  <option value="">{t("colloscope_a_def")}</option>
+                  {JOURS.map((j, k) => (
+                    <option key={j} value={k + 1}>
+                      {t(j)}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="time"
+                  value={c.debut ?? ""}
+                  onChange={(e) => corriger(i, { debut: e.target.value || null })}
+                  aria-label={t("champ_heure_debut")}
+                  className={champ(`creneaux.${i}.debut`)}
+                />
+                <input
+                  value={c.salle ?? ""}
+                  onChange={(e) => corriger(i, { salle: e.target.value || null })}
+                  placeholder={t("champ_salle")}
+                  aria-label={t("champ_salle")}
+                  className={champ(`creneaux.${i}.salle`)}
+                />
+                <button
+                  type="button"
+                  onClick={() => setCreneaux((avant) => avant.filter((_, j) => j !== i))}
+                  disabled={creneaux.length === 1}
+                  title={t("colloscope_creneau_retirer")}
+                  aria-label={t("colloscope_creneau_retirer")}
+                  className="col-span-2 inline-flex items-center justify-center rounded-md border border-border px-2 py-1.5 text-destructive hover:bg-muted disabled:opacity-40 sm:col-span-2"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+            {creneaux.length < MAX_CRENEAUX && (
+              <button
+                type="button"
+                onClick={() =>
+                  setCreneaux((avant) => [
+                    ...avant,
+                    { id: null, matiereId: choix.matieres[0]?.id ?? "", colleurId: null, jour: null, debut: null, salle: null },
+                  ])
+                }
+                className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1.5 text-xs hover:bg-muted"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                {t("colloscope_creneau_ajouter")}
+              </button>
+            )}
+          </fieldset>
+
+          {erreur && <p className="text-sm text-red-500">{t(`erreur_${erreur}`)}</p>}
+        </div>
+
+        <footer className="flex justify-end gap-2 border-t border-border px-4 py-3">
+          <button type="button" onClick={onFerme} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
+            {t("annuler")}
+          </button>
+          <button
+            type="submit"
+            disabled={enCours}
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
+          >
+            {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
+            {t("enregistrer")}
+          </button>
+        </footer>
+      </form>
+    </div>
+  );
+}
