@@ -107,3 +107,20 @@ describe('les périodes de colle d’un niveau', () => {
     expect(etatDeLaColle('2026-09-22', [{ debut: '2026-09-07', fin: '2026-09-20' }, { debut: '2026-09-28', fin: '2026-10-04' }], [])).toBe('hors_fenetre');
   });
 });
+
+describe('une période qui commence un dimanche', () => {
+  it('ne fait pas compter la semaine qui s’achève ce jour-là', () => {
+    // Bornes posées en ligne le 27 sept. : le 6 sept. est un dimanche.
+    expect(semainesDeColle({ debut: '2026-09-06', fin: '2026-09-20' }, [], 10)).toEqual([
+      { lundi: '2026-09-07', colonne: 1 },
+      { lundi: '2026-09-14', colonne: 2 }
+    ]);
+    expect(periodesDeColle({ debut: '2026-09-06', fin: '2026-09-20' }, [])).toEqual([{ debut: '2026-09-07', fin: '2026-09-20' }]);
+  });
+
+  it('ni une période publiée qui commence ce dimanche', () => {
+    const s = semainesDeColle([{ debut: '2026-09-06', fin: '2026-10-18' }, { debut: '2026-10-26', fin: '2026-11-01' }], [], 10);
+    expect(s[0]).toEqual({ lundi: '2026-09-07', colonne: 1 });
+  });
+});
+

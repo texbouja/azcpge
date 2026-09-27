@@ -610,3 +610,18 @@ propre au déroulé — planches, évaluations, rapports.
   **publié** dont il est le colleur.
 Un événement déjà descendu ne se compte qu'une fois. Vacances, trimestres,
 concentrations ne sont pas des interventions.
+
+## 27 sept. 2026 — un dimanche en tête de période
+
+**Contradiction — la rotation de MP\* décalée d'une semaine.** Les bornes
+posées en ligne commencent le 6 sept., un dimanche. Le calcul comptait la
+semaine du 31 août — dont seul ce dimanche tombait dans la période — comme
+colonne 1 : aucune colle n'y avait lieu, et la semaine du 7 sept. jouait la
+colonne 2. MP\* était intégré et publié ainsi (703 colles). Règle corrigée :
+une semaine n'est dans une période que par ses jours ouvrés, lundi à
+samedi. MP\* est à republier (niveau, puis classe) pour que ses colles
+reprennent la bonne colonne.
+
+**Question (Sadik) — les bornes MP et MPSI.** Posées : MP jusqu'au 26 juin,
+MPSI jusqu'au 9 avril. Or MP s'arrête plus tôt que MPSI (plan § 3) : les
+deux dates de fin semblent échangées.

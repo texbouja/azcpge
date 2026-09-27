@@ -53,6 +53,20 @@ export function semaineRetiree(lundi: string, vacances: Intervalle[]): boolean {
   return true;
 }
 
+/**
+ * **Une semaine n'est dans une période que par ses jours ouvrés** (lundi à
+ * samedi). Une période qui commence un dimanche ne fait pas compter la
+ * semaine qui s'achève ce jour-là : elle aurait pris la première colonne sans
+ * qu'aucune colle n'y ait lieu, et décalé toute la rotation.
+ */
+function ouvreDans(lundi: string, f: Intervalle): boolean {
+  for (let i = 0; i < 6; i++) {
+    const jour = jourDecale(lundi, i);
+    if (f.debut <= jour && jour <= f.fin) return true;
+  }
+  return false;
+}
+
 /** Une fenêtre ou plusieurs — les périodes de colle d'une classe — dans l'ordre. */
 const enListe = (f: Intervalle | Intervalle[]) =>
   (Array.isArray(f) ? f : [f]).filter((x) => x.debut <= x.fin).sort((a, b) => a.debut.localeCompare(b.debut));
@@ -74,7 +88,7 @@ export function semainesDeColle(fenetres: Intervalle | Intervalle[], retraits: I
 
   for (const fenetre of enListe(fenetres)) {
     for (let lundi = lundiDe(fenetre.debut); lundi <= fenetre.fin; lundi = jourDecale(lundi, 7)) {
-      if (vues.has(lundi) || semaineRetiree(lundi, retraits)) continue;
+      if (vues.has(lundi) || !ouvreDans(lundi, fenetre) || semaineRetiree(lundi, retraits)) continue;
       vues.add(lundi);
       semaines.push({ lundi, colonne: (semaines.length % colonnes) + 1 });
     }
@@ -95,6 +109,7 @@ export function periodesDeColle(bornes: Intervalle, retraits: Intervalle[]): Int
 
   let ouvert: Intervalle | null = null;
   for (let lundi = lundiDe(bornes.debut); lundi <= bornes.fin; lundi = jourDecale(lundi, 7)) {
+    if (!ouvreDans(lundi, bornes)) continue;
     if (semaineRetiree(lundi, retraits)) {
       if (ouvert) blocs.push(ouvert);
       ouvert = null;
