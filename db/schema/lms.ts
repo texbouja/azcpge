@@ -9,6 +9,7 @@ import { sql } from 'drizzle-orm';
 import { boolean, index, integer, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
 import { heureMurale, instant } from './colonnes';
 import { classes, matieres } from './personnes';
+import { cohortes } from './cohortes';
 
 export const lmsCategories = pgTable('lms_categories', {
   id: text('id').primaryKey(),
@@ -70,6 +71,20 @@ export const lmsPublicationsClasses = pgTable(
       .references(() => classes.id)
   },
   (table) => [primaryKey({ columns: [table.publicationId, table.classeId] })]
+);
+
+/** Les cohortes visées d'une publication (0.20.1, lot 3) — à côté de ses classes. */
+export const lmsPublicationsCohortes = pgTable(
+  'lms_publications_cohortes',
+  {
+    publicationId: text('publication_id')
+      .notNull()
+      .references(() => lmsPublications.id, { onDelete: 'cascade' }),
+    cohorteId: text('cohorte_id')
+      .notNull()
+      .references(() => cohortes.id, { onDelete: 'restrict' })
+  },
+  (table) => [primaryKey({ columns: [table.publicationId, table.cohorteId] }), index('lms_publications_cohortes_cohorte').on(table.cohorteId)]
 );
 
 export const lmsPieces = pgTable(
