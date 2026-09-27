@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, Pencil, Upload } from "lucide-react";
+import { Loader2, Pencil, Undo2, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { feuillesActives, lireFeuilles } from "@/lib/import/classeur";
@@ -260,6 +260,7 @@ export function Colloscope() {
                 }
               />
             )}
+            {montre && etat.peutEcrire && <Actes key={montre.classeId} colloscope={montre} onFait={charger} />}
           </>
         )}
       </div>
@@ -274,6 +275,94 @@ export function Colloscope() {
             charger();
           }}
         />
+      )}
+    </div>
+  );
+}
+
+/**
+ * **Les actes d'une classe**, en pied de table : *Intégrer* fait descendre
+ * ses colles dans l'emploi du temps, en rapprochant ce qui y est déjà.
+ */
+function Actes({ colloscope, onFait }: { colloscope: ColloscopeLu; onFait: () => Promise<void> }) {
+  const t = useTranslations("sis");
+  const [enCours, setEnCours] = useState(false);
+  const [dit, setDit] = useState<{ ok: boolean; texte: string } | null>(null);
+
+  const etat = !colloscope.integreLe
+    ? "non_integre"
+    : colloscope.modifieLe && colloscope.modifieLe > colloscope.integreLe
+      ? "modifie"
+      : "integre";
+
+  const integrer = async (veut: boolean) => {
+    setEnCours(true);
+    setDit(null);
+    try {
+      const r = await apiFetch(`/api/sis/colloscope/${colloscope.classeId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ integrer: veut }),
+      });
+      const c = (await r.json().catch(() => ({}))) as {
+        error?: string;
+        posees?: number;
+        corrigees?: number;
+        retirees?: number;
+        conservees?: number;
+      };
+      if (!r.ok) {
+        setDit({ ok: false, texte: t(`erreur_${c.error ?? "indisponible"}`) });
+        return;
+      }
+      setDit({
+        ok: true,
+        texte: t("colloscope_integration_faite", {
+          posees: c.posees ?? 0,
+          corrigees: c.corrigees ?? 0,
+          retirees: c.retirees ?? 0,
+          conservees: c.conservees ?? 0,
+        }),
+      });
+      await onFait();
+    } catch {
+      setDit({ ok: false, texte: t("erreur_indisponible") });
+    } finally {
+      setEnCours(false);
+    }
+  };
+
+  const bouton = "inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs disabled:opacity-60";
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className={cn("me-auto text-xs", etat === "integre" ? "text-primary font-medium" : "text-muted-foreground")}>
+          {t(`colloscope_etat_${etat}`)}
+        </span>
+        {colloscope.integreLe && (
+          <button onClick={() => integrer(false)} disabled={enCours} className={cn(bouton, "border-border hover:bg-muted")}>
+            <Undo2 className="w-3.5 h-3.5" />
+            {t("periode_retirer_des_edt")}
+          </button>
+        )}
+        <button
+          onClick={() => integrer(true)}
+          disabled={enCours}
+          title={t("colloscope_integrer_aide")}
+          className={cn(
+            bouton,
+            etat === "integre" ? "border-border hover:bg-muted" : "border-primary text-primary hover:bg-primary/10"
+          )}
+        >
+          {enCours ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+          {t("periode_integrer")}
+        </button>
+      </div>
+      {dit && (
+        <p role="status" className={cn("text-xs", dit.ok ? "text-muted-foreground" : "text-red-500")}>
+          {dit.texte}
+        </p>
       )}
     </div>
   );

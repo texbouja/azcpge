@@ -13,13 +13,18 @@ import {
   colloscopes,
   inscriptions,
   matieres,
-  personnes
+  periodes,
+  periodesClasses,
+  personnes,
+  seances
 } from '@/db/schema';
 import { normaliserClasse } from '@/lib/sis/import-csv';
 import { colleurEcrit, horaireLu, jourLu, matiereLue, type FeuilleLue } from '@/lib/import/colloscope';
 import type { ColleurRapproche, ContexteColloscope, FeuilleVerifiee } from '@/lib/import/colloscope-verification';
 import type { LigneCorrigee } from '@/lib/sis/colloscope-ligne';
 import { groupesDeLaClasse } from '@/lib/sis/rattrapage-en-base';
+import { rapprocher, seancesVoulues, type Rapprochement, type SeanceVoulue } from '@/lib/sis/colles-seances';
+import { NATURE_DE_LA_COLLE } from '@/lib/sis/natures';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -275,4 +280,102 @@ export async function corrigerLaLigne(tx: Tx, ligneId: string, colloscopeId: str
     .update(colloscopes)
     .set({ modifieLe: new Date(), publieLe: null, publiePar: null })
     .where(eq(colloscopes.id, colloscopeId));
+}
+
+export class IntegrationImpossible extends Error {
+  constructor(readonly code: 'fenetre_absente' | 'fenetre_multiple') {
+    super(code);
+    this.name = 'IntegrationImpossible';
+  }
+}
+
+/** Les périodes d'une nature attachées à une classe, en jours muraux. */
+async function periodesDeLaClasse(base: Base | Tx, classeId: string, annee: string, nature: string) {
+  return base
+    .select({ debut: periodes.debutLe, fin: periodes.finLe })
+    .from(periodes)
+    .innerJoin(periodesClasses, eq(periodesClasses.periodeId, periodes.id))
+    .where(and(eq(periodesClasses.classeId, classeId), eq(periodes.annee, annee), eq(periodes.type, nature)))
+    .orderBy(asc(periodes.debutLe));
+}
+
+/**
+ * **Intégrer le colloscope d'une classe** : les séances `colle` de la classe
+ * deviennent celles que le colloscope et l'Agenda demandent, ni plus ni
+ * moins. `integrer: false` les retire. Ce qui a eu lieu (appel fait, reprise
+ * à la main) reste, détaché. Rend le rapprochement appliqué.
+ */
+export async function integrerLeColloscope(
+  base: Base,
+  colloscope: ColloscopeLu,
+  annee: string,
+  integrer: boolean
+): Promise<Rapprochement> {
+  let voulues: SeanceVoulue[] = [];
+
+  if (integrer) {
+    const fenetres = await periodesDeLaClasse(base, colloscope.classeId, annee, 'colloscope');
+    if (fenetres.length === 0) throw new IntegrationImpossible('fenetre_absente');
+    if (fenetres.length > 1) throw new IntegrationImpossible('fenetre_multiple');
+    const vacances = await periodesDeLaClasse(base, colloscope.classeId, annee, 'vacance');
+    voulues = seancesVoulues(colloscope, fenetres[0], vacances);
+  }
+
+  return base.transaction(async (tx) => {
+    const posees = await tx
+      .select({
+        id: seances.id,
+        debut: seances.debut,
+        fin: seances.fin,
+        matiereId: seances.matiereId,
+        groupeColle: seances.groupeColle,
+        colleurId: seances.colleurId,
+        salle: seances.salle,
+        creneauColleId: seances.creneauColleId,
+        appelLe: seances.appelLe,
+        detachee: seances.detachee
+      })
+      .from(seances)
+      .where(and(eq(seances.classeId, colloscope.classeId), eq(seances.annee, annee), eq(seances.type, NATURE_DE_LA_COLLE)));
+
+    const r = rapprocher(
+      voulues,
+      posees.map((p) => ({ ...p, figee: !!p.appelLe || p.detachee }))
+    );
+
+    if (r.retirer.length) await tx.delete(seances).where(inArray(seances.id, r.retirer));
+    if (r.detacher.length) {
+      await tx.update(seances).set({ detachee: true, creneauColleId: null }).where(inArray(seances.id, r.detacher));
+    }
+    for (const { id, voulue: v } of r.corriger) {
+      await tx
+        .update(seances)
+        .set({ fin: v.fin, colleurId: v.colleurId, salle: v.salle, creneauColleId: v.creneauId })
+        .where(eq(seances.id, id));
+    }
+    for (let i = 0; i < r.poser.length; i += 500) {
+      await tx.insert(seances).values(
+        r.poser.slice(i, i + 500).map((v) => ({
+          id: crypto.randomUUID(),
+          type: NATURE_DE_LA_COLLE,
+          annee,
+          classeId: colloscope.classeId,
+          matiereId: v.matiereId,
+          debut: v.debut,
+          fin: v.fin,
+          salle: v.salle,
+          colleurId: v.colleurId,
+          groupeColle: v.groupeColle,
+          creneauColleId: v.creneauId
+        }))
+      );
+    }
+
+    await tx
+      .update(colloscopes)
+      .set({ integreLe: integrer ? new Date() : null })
+      .where(and(eq(colloscopes.classeId, colloscope.classeId), eq(colloscopes.annee, annee)));
+
+    return r;
+  });
 }

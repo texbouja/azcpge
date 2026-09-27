@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+import { rapprocher, seancesVoulues, type SeancePosee } from '@/lib/sis/colles-seances';
+
+const creneau = (plus: Record<string, unknown> = {}) => ({
+  id: 'k1',
+  matiereId: 'mathematiques',
+  colleurId: 'p1',
+  jour: 2,
+  debut: '12:00',
+  salle: 'S1',
+  ...plus
+});
+
+// Deux colonnes, deux lignes : G1/G2 puis G2/G1.
+const COLLOSCOPE = {
+  colonnes: 2,
+  lignes: [
+    { rotation: ['G1', 'G2'], creneaux: [creneau()] },
+    { rotation: ['G2', 'G1'], creneaux: [creneau({ id: 'k2', matiereId: 'francais', jour: 4, debut: '17:00', salle: null })] }
+  ]
+};
+
+const FENETRE = { debut: '2026-09-07', fin: '2026-09-27' };
+
+describe('les séances voulues', () => {
+  it('une séance par créneau placé et par semaine, le groupe de la colonne', () => {
+    const v = seancesVoulues(COLLOSCOPE, FENETRE, []);
+    expect(v.filter((s) => s.matiereId === 'mathematiques').map((s) => [s.debut, s.fin, s.groupeColle])).toEqual([
+      ['2026-09-08 12:00:00', '2026-09-08 13:00:00', 'G1'],
+      ['2026-09-15 12:00:00', '2026-09-15 13:00:00', 'G2'],
+      // Troisième semaine : modulo, retour à la première colonne.
+      ['2026-09-22 12:00:00', '2026-09-22 13:00:00', 'G1']
+    ]);
+    expect(v.filter((s) => s.matiereId === 'francais').map((s) => s.groupeColle)).toEqual(['G2', 'G1', 'G2']);
+  });
+
+  it('une semaine de vacances saute sans remettre la rotation à zéro', () => {
+    const v = seancesVoulues(COLLOSCOPE, FENETRE, [{ debut: '2026-09-14', fin: '2026-09-20' }]);
+    expect(v.filter((s) => s.matiereId === 'mathematiques').map((s) => [s.debut.slice(0, 10), s.groupeColle])).toEqual([
+      ['2026-09-08', 'G1'],
+      ['2026-09-22', 'G2']
+    ]);
+  });
+
+  it('un jour férié retire la colle de ce jour, pas la semaine', () => {
+    const v = seancesVoulues(COLLOSCOPE, FENETRE, [{ debut: '2026-09-15', fin: '2026-09-15' }]);
+    expect(v.filter((s) => s.matiereId === 'mathematiques').map((s) => s.debut.slice(0, 10))).toEqual(['2026-09-08', '2026-09-22']);
+    expect(v.filter((s) => s.matiereId === 'francais')).toHaveLength(3);
+  });
+
+  it('A DEF ne se place pas', () => {
+    const v = seancesVoulues({ colonnes: 1, lignes: [{ rotation: ['G1'], creneaux: [creneau({ jour: null }), creneau({ debut: null })] }] }, FENETRE, []);
+    expect(v).toEqual([]);
+  });
+
+  it('hors de la fenêtre, rien', () => {
+    const v = seancesVoulues(COLLOSCOPE, { debut: '2026-09-09', fin: '2026-09-09' }, []);
+    expect(v).toEqual([]);
+  });
+});
+
+const posee = (plus: Partial<SeancePosee> = {}): SeancePosee => ({
+  id: 's1',
+  debut: '2026-09-08 12:00:00',
+  fin: '2026-09-08 13:00:00',
+  matiereId: 'mathematiques',
+  groupeColle: 'G1',
+  colleurId: 'p1',
+  salle: 'S1',
+  creneauColleId: 'k1',
+  figee: false,
+  ...plus
+});
+
+describe('le rapprochement', () => {
+  const voulue = seancesVoulues(COLLOSCOPE, { debut: '2026-09-08', fin: '2026-09-08' }, [])[0];
+
+  it('ce qui n’a pas bougé ne se réécrit pas', () => {
+    expect(rapprocher([voulue], [posee()])).toEqual({ poser: [], corriger: [], retirer: [], detacher: [], inchangees: 1 });
+  });
+
+  it('une salle corrigée se corrige en place, l’identifiant reste', () => {
+    const r = rapprocher([voulue], [posee({ salle: 'S9' })]);
+    expect(r.corriger).toEqual([{ id: 's1', voulue }]);
+    expect(r.poser).toEqual([]);
+  });
+
+  it('un créneau déplacé : l’ancien part, le nouveau se pose', () => {
+    const r = rapprocher([voulue], [posee({ id: 'ancien', debut: '2026-09-09 12:00:00' })]);
+    expect(r.retirer).toEqual(['ancien']);
+    expect(r.poser).toEqual([voulue]);
+  });
+
+  it('ce qui a eu lieu reste : détaché, jamais réécrit', () => {
+    expect(rapprocher([], [posee({ figee: true })]).detacher).toEqual(['s1']);
+    expect(rapprocher([voulue], [posee({ figee: true, salle: 'S9' })])).toMatchObject({ corriger: [], inchangees: 1 });
+  });
+
+  it('un créneau remplacé par un ré-import se raccroche', () => {
+    const r = rapprocher([voulue], [posee({ creneauColleId: null })]);
+    expect(r.corriger.map((c) => c.id)).toEqual(['s1']);
+  });
+});
