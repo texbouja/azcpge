@@ -31,7 +31,13 @@ portée `{ genre: 'cohorte' }` passe au lot 3 (journal).
    `acteurDe` (`lib/lms/acces.ts`), une portée `{ genre: 'cohorte' }`
    (`components/lms/types.ts`, `lms-app.tsx`).
 
-## Lot 3 — publier à une cohorte
+## Lot 3 — publier à une cohorte *(fait)*
+
+Livré (`e4a87b97`, `9e1c9d9b`, `ebc03694`), migration 0069 passée. Vu en
+ligne, téléphone et poste : entrée « Cohortes » et fil de la cohorte ;
+Publier envoie `cohorteIds` sans classe ; le refus dit « Plus de 42
+destinataires » ; l'élève lit le fil, sans Publier ; le fil d'une cohorte
+étrangère rend 404. Repli mesuré sur la base : 31 personnes → 4 entrées.
 
 **Se montre** : une publication s'adresse à une ou plusieurs cohortes, sa
 catégorie inchangée ; leurs élèves la voient, et eux seuls.
