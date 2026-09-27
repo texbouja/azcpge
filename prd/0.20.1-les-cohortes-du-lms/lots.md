@@ -60,5 +60,13 @@ destinataires d'un partage ; 42 posé sur az.mpstar.ma.
 **Se montre** : une cohorte passée sa fin reste dans *Mes cohortes*,
 grisée, en lecture ; ses élèves lisent encore ses publications.
 
-1. À décider avec Sadik (journal) : ce que « lecture seule pour tout le
-   monde » retire à l'auteur, et qui peut rouvrir.
+1. Passée sa fin, la cohorte refuse toute écriture dans le LMS — publier,
+   modifier, corriger ses membres —, auteur compris ; pas d'avis. Les
+   collègues en écriture passent en lecture dans Stalwart ; le titulaire
+   garde `TOUT` (plan § 3 ter).
+2. **Rouvrir**, par son créateur seul : une nouvelle fin ; ses publications
+   redeviennent modifiables.
+3. **Reprendre** une publication d'une cohorte archivée dans une cohorte ou
+   un cours vivants (la « réutilisation » de Classroom).
+4. Les membres ne se retirent pas au changement de classe ; le départ du
+   centre les éjecte, par sa propre procédure.

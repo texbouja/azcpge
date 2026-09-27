@@ -47,9 +47,17 @@ présenté, et rien ne se construit avant votre réponse.
 ## 3 ter. Au terme d'une cohorte
 
 La cohorte ne disparaît pas à sa fin : elle devient une **archive en lecture
-seule pour tout le monde**. Ses élèves continuent de consulter ce qui lui a
-été publié ; plus personne n'y écrit, n'y publie, ni n'en change les
-membres.
+seule pour tout le monde**, auteur compris — elle cesse de produire du
+trafic. Ses élèves continuent de consulter ce qui lui a été publié ; plus
+personne n'y écrit, n'y publie, ni n'en change les membres.
+
+- **Le créateur rouvre**, comme dans Google Classroom : la cohorte reprend
+  vie, et il reprend ou modifie ses publications.
+- **On est membre pour la vie** (de la plateforme) : seule une autre
+  procédure éjecte — quitter le centre. Un changement de classe ne retire
+  rien.
+- Dans Stalwart, le titulaire garde la main sur les dossiers (sans quoi il
+  ne pourrait plus rouvrir) ; la lecture seule se tient dans le LMS.
 
 ## 4. Ce qu'on ne fait pas
 

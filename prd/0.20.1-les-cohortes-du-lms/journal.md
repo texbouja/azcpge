@@ -90,3 +90,18 @@ le tableau de bord de Bulwark, porte `sysSharingGet` et
 l'`admin@` natif. Qu'il s'applique sans rechargement reste à mesurer.
 Un professeur n'a pas `sysSharingGet` : le LMS connaît la limite par le
 refus de Stalwart, qui la nomme (« max: N »).
+
+**Question → réponse (Sadik, le même jour) — le terme d'une cohorte.**
+1. Périmée, la cohorte passe **en lecture seule**, auteur compris : elle
+   cesse de produire du trafic (écritures, avis).
+2. **Comme Google Classroom** : le créateur peut rouvrir une cohorte
+   archivée, et reprendre ou modifier l'une de ses publications.
+3. **On est membre d'une cohorte pour la vie** — au sens de la plateforme :
+   jusqu'à une éjection par une autre procédure (quitter le centre). Un
+   changement de classe n'y touche pas.
+
+**Tranché sans question.** Dans Stalwart, le titulaire **garde** `TOUT` sur
+les dossiers d'une cohorte archivée : la lecture seule se tient dans le
+LMS. Le lot 10 de 0.20 a mesuré qu'un titulaire absent du partage d'un
+nœud n'en reprend plus la main — le créateur ne pourrait plus rouvrir. Les
+collègues en écriture, eux, passent en lecture.
