@@ -190,9 +190,16 @@ export function Colloscope() {
   const tousLesCreneaux = etat.colloscopes.flatMap((c) => c.lignes.flatMap((l) => l.creneaux));
   const parNom = (a: [string, string], b: [string, string]) => a[1].localeCompare(b[1], "fr");
   const lesMatieres = [...new Map(tousLesCreneaux.map((c) => [c.matiereId, c.matiere])).entries()].sort(parNom);
-  const lesColleurs = [
-    ...new Map(tousLesCreneaux.filter((c) => c.colleurId).map((c) => [c.colleurId as string, c.colleur as string])).entries(),
-  ].sort(parNom);
+  // Les colleurs de la matière choisie, comme dans la modale d'une ligne.
+  const colleursDe = (matiereId: string) =>
+    [
+      ...new Map(
+        tousLesCreneaux
+          .filter((c) => c.colleurId && (!matiereId || c.matiereId === matiereId))
+          .map((c) => [c.colleurId as string, c.colleur as string])
+      ).entries(),
+    ].sort(parNom);
+  const lesColleurs = colleursDe(filtre.matiereId);
 
   return (
     <div className="flex flex-col h-full min-h-0">
@@ -271,7 +278,15 @@ export function Colloscope() {
               <div className="ms-auto flex flex-wrap items-center gap-1.5">
                 <select
                   value={filtre.matiereId}
-                  onChange={(e) => setFiltre((f) => ({ ...f, matiereId: e.target.value }))}
+                  onChange={(e) => {
+                    const matiereId = e.target.value;
+                    // Un colleur qui ne colle pas la nouvelle matière ne filtrerait plus rien.
+                    const garde =
+                      !filtre.colleurId ||
+                      filtre.colleurId === SANS_COLLEUR ||
+                      colleursDe(matiereId).some(([id]) => id === filtre.colleurId);
+                    setFiltre({ matiereId, colleurId: garde ? filtre.colleurId : "" });
+                  }}
                   aria-label={t("champ_matiere")}
                   className={cn(
                     "rounded-md border bg-background px-2 py-1 text-xs",
