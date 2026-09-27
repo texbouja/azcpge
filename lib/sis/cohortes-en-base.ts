@@ -22,6 +22,9 @@ import type { CohorteLue, ConnusDeLaCohorte } from '@/lib/sis/cohorte';
 
 type Base = ReturnType<typeof baseSis>;
 
+/** `officielle` : la direction, dans *Groupes* ; `professeur` : le LMS (0.20.1). */
+export type Origine = 'officielle' | 'professeur';
+
 /** Une violation d'unicité : la partition a parlé avant la vérification par les noms. */
 export const estUnDoublon = (e: unknown) => (e as { code?: string })?.code === '23505';
 
@@ -34,14 +37,35 @@ export interface ContexteDesCohortes {
   matieres: Array<{ id: string; nom: string }>;
 }
 
-/** Ce que la modale propose, et ce que la lecture vérifie. */
-export async function contexteDesCohortes(base: Base, annee: string): Promise<ContexteDesCohortes> {
+/**
+ * Ce que la modale propose, et ce que la lecture vérifie. Les natures sont
+ * celles de l'origine ; les séries, celles de ces natures — et pour un
+ * professeur, les siennes seulement (`seriesDe`).
+ */
+export async function contexteDesCohortes(
+  base: Base,
+  annee: string,
+  origine: Origine = 'officielle',
+  seriesDe?: string
+): Promise<ContexteDesCohortes> {
+  const lesNatures = base
+    .select()
+    .from(cohortesNatures)
+    .where(eq(cohortesNatures.officielle, origine === 'officielle'))
+    .orderBy(asc(cohortesNatures.id));
   const [natures, series, lesClasses, inscrits, enseignants, lesMatieres] = await Promise.all([
-    base.select().from(cohortesNatures).where(eq(cohortesNatures.officielle, true)).orderBy(asc(cohortesNatures.id)),
+    lesNatures,
     base
       .select({ id: cohortesSeries.id, nature: cohortesSeries.nature, libelle: cohortesSeries.libelle })
       .from(cohortesSeries)
-      .where(eq(cohortesSeries.annee, annee))
+      .innerJoin(cohortesNatures, eq(cohortesNatures.id, cohortesSeries.nature))
+      .where(
+        and(
+          eq(cohortesSeries.annee, annee),
+          eq(cohortesNatures.officielle, origine === 'officielle'),
+          seriesDe ? eq(cohortesSeries.creePar, seriesDe) : undefined
+        )
+      )
       .orderBy(asc(cohortesSeries.libelle)),
     base.select({ id: classes.id, nom: classes.nom }).from(classes).where(eq(classes.annee, annee)).orderBy(asc(classes.nom)),
     base
@@ -99,10 +123,20 @@ export interface CohorteDeLEcran {
   animateurs: string[];
   droitMembres: string;
   droitAnimateurs: string;
+  matiereId: string | null;
+  creePar: string;
 }
 
-/** Les cohortes officielles de l'année. */
-export async function cohortesDeLAnnee(base: Base, annee: string): Promise<CohorteDeLEcran[]> {
+/**
+ * Les cohortes de l'année, d'une origine. `seulement` restreint à celles
+ * qu'une personne a créées ou anime.
+ */
+export async function cohortesDeLAnnee(
+  base: Base,
+  annee: string,
+  origine: Origine = 'officielle',
+  seulement?: { adresse: string; personneId: string | null }
+): Promise<CohorteDeLEcran[]> {
   const tetes = await base
     .select({
       id: cohortes.id,
@@ -113,11 +147,13 @@ export async function cohortesDeLAnnee(base: Base, annee: string): Promise<Cohor
       debutLe: cohortes.debutLe,
       finLe: cohortes.finLe,
       droitMembres: cohortes.droitMembres,
-      droitAnimateurs: cohortes.droitAnimateurs
+      droitAnimateurs: cohortes.droitAnimateurs,
+      matiereId: cohortes.matiereId,
+      creePar: cohortes.creePar
     })
     .from(cohortes)
     .innerJoin(cohortesSeries, eq(cohortesSeries.id, cohortes.serieId))
-    .where(and(eq(cohortes.annee, annee), eq(cohortes.origine, 'officielle')))
+    .where(and(eq(cohortes.annee, annee), eq(cohortes.origine, origine)))
     .orderBy(asc(cohortesSeries.libelle), asc(cohortes.nom));
   if (!tetes.length) return [];
 
@@ -128,7 +164,15 @@ export async function cohortesDeLAnnee(base: Base, annee: string): Promise<Cohor
     base.select().from(cohortesAnimateurs).where(inArray(cohortesAnimateurs.cohorteId, ids))
   ]);
 
-  return tetes.map((t) => ({
+  const retenues = seulement
+    ? tetes.filter(
+        (t) =>
+          t.creePar.toLowerCase() === seulement.adresse.toLowerCase() ||
+          (!!seulement.personneId && an.some((x) => x.cohorteId === t.id && x.personneId === seulement.personneId))
+      )
+    : tetes;
+
+  return retenues.map((t) => ({
     ...t,
     classeIds: cl.filter((x) => x.cohorteId === t.id).map((x) => x.classeId),
     membres: me.filter((x) => x.cohorteId === t.id).map((x) => x.personneId),
@@ -143,9 +187,16 @@ export type Ecriture = { ok: true; id: string } | { ok: false; error: 'deja_dans
  * classes, ses membres, ses animateurs. Un élève déjà dans une autre cohorte
  * de la série se refuse **par son nom**.
  */
-export async function ecrireLaCohorte(base: Base, id: string | null, c: CohorteLue, annee: string, par: string): Promise<Ecriture> {
+export async function ecrireLaCohorte(
+  base: Base,
+  id: string | null,
+  c: CohorteLue,
+  annee: string,
+  par: string,
+  origine: Origine = 'officielle'
+): Promise<Ecriture> {
   if (id) {
-    const [avant] = await base.select({ id: cohortes.id }).from(cohortes).where(and(eq(cohortes.id, id), eq(cohortes.origine, 'officielle')));
+    const [avant] = await base.select({ id: cohortes.id }).from(cohortes).where(and(eq(cohortes.id, id), eq(cohortes.origine, origine)));
     if (!avant) return { ok: false, error: 'introuvable' };
   }
 
@@ -195,7 +246,7 @@ export async function ecrireLaCohorte(base: Base, id: string | null, c: CohorteL
       await tx.insert(cohortes).values({
         id: cohorteId,
         annee,
-        origine: 'officielle',
+        origine,
         membresPar: 'liste',
         creePar: par,
         creeLe: new Date(),
@@ -213,11 +264,11 @@ export async function ecrireLaCohorte(base: Base, id: string | null, c: CohorteL
   return { ok: true, id: cohorteId };
 }
 
-/** Retire une cohorte officielle ; ses classes, membres, animateurs suivent. */
-export async function retirerLaCohorte(base: Base, id: string): Promise<boolean> {
+/** Retire une cohorte d'une origine ; ses classes, membres, animateurs suivent. */
+export async function retirerLaCohorte(base: Base, id: string, origine: Origine = 'officielle'): Promise<boolean> {
   const r = await base
     .delete(cohortes)
-    .where(and(eq(cohortes.id, id), eq(cohortes.origine, 'officielle')))
+    .where(and(eq(cohortes.id, id), eq(cohortes.origine, origine)))
     .returning({ id: cohortes.id });
   return r.length > 0;
 }

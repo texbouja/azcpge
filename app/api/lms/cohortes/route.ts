@@ -1,0 +1,75 @@
+/**
+ * **Mes cohortes** (chantier 0.20.1, lot 2) — celles des professeurs, dans
+ * le LMS. `GET` rend celles qu'on a formées ou qu'on encadre (toutes, pour la
+ * direction), avec ce que la modale propose ; `POST` en forme une.
+ */
+import { NextRequest, NextResponse } from 'next/server';
+import { tracer } from '@/lib/sis/trace';
+import { ConfigurationIncomplete } from '@/lib/sis/configuration';
+import { bornesDeLAnnee } from '@/lib/sis/calendrier';
+import { lireLaCohorte } from '@/lib/sis/cohorte';
+import { cohortesDeLAnnee, connusDe, contexteDesCohortes, ecrireLaCohorte, estUnDoublon } from '@/lib/sis/cohortes-en-base';
+import { peutCorriger, peutRetirer } from '@/lib/lms/cohortes';
+import { demandeur } from '@/lib/lms/cohortes-route';
+import { logger } from '@/lib/logger';
+
+export async function GET(request: NextRequest) {
+  const d = await demandeur(request);
+  if (!d.ok) return d.reponse;
+
+  try {
+    const { base, qui, annee, aujourdhui } = d;
+    const [lesCohortes, contexte] = await Promise.all([
+      cohortesDeLAnnee(base, annee, 'professeur', qui.tout ? undefined : { adresse: qui.adresse, personneId: qui.personneId }),
+      contexteDesCohortes(base, annee, 'professeur', qui.tout ? undefined : qui.adresse)
+    ]);
+    // Une série qu'on voit par une cohorte qu'on encadre reste proposée.
+    const connues = new Set(contexte.series.map((s) => s.id));
+    const autres = lesCohortes.filter((c) => !connues.has(c.serieId)).map((c) => ({ id: c.serieId, nature: c.nature, libelle: c.serie }));
+    const series = [...contexte.series, ...new Map(autres.map((s) => [s.id, s])).values()];
+    return NextResponse.json({
+      annee,
+      aujourdhui,
+      ...contexte,
+      series,
+      cohortes: lesCohortes.map((c) => ({ ...c, modifiable: peutCorriger(c, qui), retirable: peutRetirer(c, qui) })),
+      peutFormer: qui.publier
+    });
+  } catch (error) {
+    if (error instanceof ConfigurationIncomplete) return NextResponse.json({ error: 'configuration_incomplete', cle: error.cle }, { status: 409 });
+    logger.error('LMS : les cohortes ne se sont pas lues', { error: error instanceof Error ? error.message : 'inconnu' });
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const d = await demandeur(request);
+  if (!d.ok) return d.reponse;
+  const { base, qui, garde, annee } = d;
+  // Former une cohorte, c'est publier : la direction corrige et retire.
+  if (!qui.publier) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+  const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+
+  try {
+    const lu = lireLaCohorte(corps, connusDe(await contexteDesCohortes(base, annee, 'professeur', qui.adresse), bornesDeLAnnee(annee)));
+    if (!lu.ok) return NextResponse.json({ error: lu.error, champs: lu.champs }, { status: 400 });
+
+    const r = await ecrireLaCohorte(base, null, lu.cohorte, annee, qui.adresse, 'professeur');
+    if (!r.ok) return NextResponse.json(r, { status: 409 });
+
+    await tracer({
+      sujet: qui.adresse,
+      role: garde.session.roles[0] ?? 'inconnu',
+      genre: 'ecriture',
+      objet: 'cohorte',
+      objetId: r.id,
+      detail: `cohorte ${lu.cohorte.nature} « ${lu.cohorte.nom} » formée (LMS) · ${lu.cohorte.membres.length} élève(s)`
+    });
+    return NextResponse.json({ id: r.id });
+  } catch (error) {
+    if (estUnDoublon(error)) return NextResponse.json({ error: 'deja_dans_la_serie', noms: [] }, { status: 409 });
+    if (error instanceof ConfigurationIncomplete) return NextResponse.json({ error: 'configuration_incomplete', cle: error.cle }, { status: 409 });
+    logger.error('LMS : la cohorte ne s’est pas formée', { error: error instanceof Error ? error.message : 'inconnu' });
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}
