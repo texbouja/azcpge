@@ -232,6 +232,23 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
         const r = await apiFetch(`/api/sis/edt?${p}`, { headers: getActiveAccountSlotHeaders() });
         if (!vivant) return;
         if (!r.ok) {
+          /**
+           * **Une classe retenue hors de la portée s'oublie.** La mémoire
+           * appartient au navigateur, pas au compte : une classe ouverte sous
+           * un compte du staff restait retenue pour un professeur, la route
+           * la refusait, et la grille restait vide sans jamais revenir à ses
+           * séances.
+           */
+          if (r.status === 404 && !classeId && classeVue) {
+            try {
+              localStorage.removeItem(MEMOIRE_CLASSE);
+            } catch {
+              /* Stockage fermé : l'état suffit. */
+            }
+            setChoixRetenu(null);
+            setClasseVue("");
+            return;
+          }
           setErreur(r.status === 404 ? "sans_acces" : "indisponible");
           return;
         }
