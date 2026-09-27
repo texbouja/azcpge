@@ -239,7 +239,13 @@ les 28 de MP1 et décoche tout.
    encadrants et droits facultatifs ; absents, gardés (correction) ou pris
    de la nature (création).
 
-### 8 ter — l'import des groupes (27 sept., journal)
+### 8 ter — l'import des groupes (27 sept., journal) *(fait)*
+
+Livré (`92a15759`, `c84e036b`) : vu en ligne, téléphone et poste — la
+modale d'abord, sans champ fichier ; « Continuer » amène le fichier, qui
+part avec sa nature et son intitulé. Écriture éprouvée sur la base réelle,
+en transaction annulée : série créée sous l'intitulé, changement de groupe
+au réimport.
 
 **Se montre** : dans *Groupes*, « Importer » ouvre une modale — intitulé,
 type (colle, TP, simulation) —, puis le fichier, en cartes vérifiées ligne
