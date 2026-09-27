@@ -221,7 +221,13 @@ pliable par classe, et dans chacune « Groupes de colle », « Groupes de TP »,
    chacune. Vocabulaire de l'écran et de la modale : *groupe*.
 3. Vu sur téléphone et sur poste.
 
-### 8 bis — sections, formulaire commun (27 sept., journal)
+### 8 bis — sections, formulaire commun (27 sept., journal) *(fait)*
+
+Livré (`f731846b`, `7fae1571`), migration 0068 passée. Vu en ligne,
+téléphone et poste : sections « Groupes de colle », « Groupes de TP », sept
+cartes de classe sous la première ; formulaire officiel sans matière,
+encadrants ni droits ; élèves des seules classes cochées, « Tous » coche
+les 28 de MP1 et décoche tout.
 
 4. *Groupes* : une section par nature (colle, TP, simulation), et dans
    chacune une carte pliable par classe.
