@@ -3696,6 +3696,9 @@
     "motif_correcteur_hors_liste": "Unknown marker"
   },
   "lms": {
+    "cohortes_vide": "No cohorts.",
+    "cohortes": "Cohorts",
+    "mes_cohortes": "My cohorts",
     "title": "LMS",
     "desactive": "The LMS module is disabled by your administrator.",
     "indisponible": "The LMS module is unavailable. Try again later.",
@@ -3786,6 +3789,7 @@
     "admin_couleur": "Colour"
   },
   "sis": {
+    "cohorte_nouvelle_professeur": "New cohort",
     "title": "SIS",
     "import_aide": "Drop the intake file (NOM, PRÉNOM, , CLASSE, MAIL). It is simulated first: nothing is written until you ask.",
     "import_choisir": "Choose a file",

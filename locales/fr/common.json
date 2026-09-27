@@ -3696,6 +3696,9 @@
     "motif_correcteur_hors_liste": "Correcteur inconnu"
   },
   "lms": {
+    "cohortes_vide": "Aucune cohorte.",
+    "cohortes": "Cohortes",
+    "mes_cohortes": "Mes cohortes",
     "title": "LMS",
     "desactive": "Le module LMS est désactivé par votre administrateur.",
     "indisponible": "Le module LMS est indisponible. Réessayez plus tard.",
@@ -3786,6 +3789,7 @@
     "admin_couleur": "Couleur"
   },
   "sis": {
+    "cohorte_nouvelle_professeur": "Nouvelle cohorte",
     "title": "SIS",
     "import_aide": "Déposez le fichier de la rentrée (NOM, PRÉNOM, , CLASSE, MAIL). Il est d’abord simulé : rien n’est écrit tant que vous ne l’avez pas demandé.",
     "import_choisir": "Choisir un fichier",

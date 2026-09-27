@@ -131,6 +131,7 @@ export function FormulaireCohorte({
   cohorte,
   contexte,
   adresse,
+  retirable = true,
   onFerme,
   onEcrite,
 }: {
@@ -139,6 +140,8 @@ export function FormulaireCohorte({
   contexte: ContexteFormulaire;
   /** La route qui écrit : `/api/sis/cohortes` pour les officielles. */
   adresse: string;
+  /** Un encadrant corrige sans pouvoir retirer. */
+  retirable?: boolean;
   onFerme: () => void;
   onEcrite: () => void;
 }) {
@@ -244,7 +247,7 @@ export function FormulaireCohorte({
         className="w-full max-w-2xl max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg"
       >
         <header className="border-b border-border px-4 py-3">
-          <h2 className="text-base font-semibold">{cohorte ? cohorte.nom : t("cohorte_nouvelle")}</h2>
+          <h2 className="text-base font-semibold">{cohorte ? cohorte.nom : t(professeur ? "cohorte_nouvelle_professeur" : "cohorte_nouvelle")}</h2>
         </header>
 
         <div className="space-y-3 px-4 py-4">
@@ -418,9 +421,11 @@ export function FormulaireCohorte({
         <footer className="flex flex-wrap justify-end gap-2 border-t border-border px-4 py-3">
           {cohorte && (
             <>
-              <button type="button" onClick={retirer} disabled={enCours} className="me-auto rounded-md px-3 py-2 text-sm text-destructive hover:bg-muted">
-                {t("cohorte_retirer")}
-              </button>
+              {retirable && (
+                <button type="button" onClick={retirer} disabled={enCours} className="me-auto rounded-md px-3 py-2 text-sm text-destructive hover:bg-muted">
+                  {t("cohorte_retirer")}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => envoyer({ finLe: contexte.aujourdhui })}

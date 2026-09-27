@@ -13,6 +13,7 @@ import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
 import { LmsSidebar } from "@/components/lms/lms-sidebar";
 import { LmsCours } from "@/components/lms/lms-cours";
 import { LmsAdministration } from "@/components/lms/lms-administration";
+import { LmsCohortes } from "@/components/lms/lms-cohortes";
 import type { DonneesCours, Portee } from "@/components/lms/types";
 import { useUIStore } from "@/stores/ui-store";
 import { useSidebarApps } from "@/hooks/use-sidebar-apps";
@@ -39,6 +40,7 @@ type ReponseCours = DonneesCours;
 
 const HREF_PARTAGES = "/lms/partages";
 const HREF_ADMINISTRATION = "/lms/administration";
+const HREF_COHORTES = "/lms/cohortes";
 
 /**
  * Le permalien lu : l'entrée de la barre qu'il désigne, et la publication
@@ -120,6 +122,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
       }),
     }));
     const autres = [];
+    if (donnees.publier || donnees.tout) autres.push({ href: HREF_COHORTES, libelle: t(donnees.publier ? "mes_cohortes" : "cohortes") });
     if (donnees.partages) autres.push({ href: HREF_PARTAGES, libelle: t("partages") });
     if (donnees.administrer) autres.push({ href: HREF_ADMINISTRATION, libelle: t("administration") });
     return autres.length ? [...montees, { id: "autres", titre: t("section_autres"), entrees: autres }] : montees;
@@ -148,6 +151,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (espace) return espace.matiere ? `${espace.matiere} · ${espace.niveau}` : t("espace_profs");
     if (regardee.href === HREF_PARTAGES) return t("partages");
     if (regardee.href === HREF_ADMINISTRATION) return t("administration");
+    if (regardee.href === HREF_COHORTES) return t(donnees.publier ? "mes_cohortes" : "cohortes");
     return t("title");
   }, [donnees, regardee, t]);
 
@@ -265,7 +269,9 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
           {!inlineApp && <MobileHeader title={titre} sidebarId={idDuPanneau} />}
 
           <main className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
-            {regardee?.href === HREF_ADMINISTRATION ? (
+            {regardee?.href === HREF_COHORTES ? (
+              <LmsCohortes />
+            ) : regardee?.href === HREF_ADMINISTRATION ? (
               <LmsAdministration categories={donnees.categories} onChange={() => setVersion((v) => v + 1)} />
             ) : regardee && portee ? (
               <LmsCours

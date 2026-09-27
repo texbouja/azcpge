@@ -51,3 +51,17 @@ dans ce cas aujourd'hui — les onze partages propres sont voulus
   pièce ajoutée se pose avec un partage explicite (titulaire, écriture), et
   les lecteurs ne vivent que sur le dossier. Aucune pièce en place n'étant
   touchée, rien à reprendre dans `lms`.
+
+## 27 sept. 2026 — lot 2, Mes cohortes
+
+**Tranché sans question.**
+- *Mes cohortes* : les cohortes qu'on a formées **ou qu'on encadre** ; la
+  direction (`consulter_tout`) les voit toutes, sous l'entrée « Cohortes ».
+- Former est un geste de qui publie. Corriger : le créateur, la direction,
+  un encadrant quand la cohorte donne `editer` aux encadrants. Retirer : le
+  créateur et la direction seulement.
+- Les séries proposées sont celles du professeur, et celles des cohortes
+  qu'il encadre ; la correction lit parmi toutes les séries des professeurs
+  (celle d'une cohorte qu'on encadre est à son créateur).
+- La portée `{ genre: 'cohorte' }` (le fil d'une cohorte) va au lot 3 : sans
+  publication adressée à une cohorte, elle n'aurait rien à montrer.
