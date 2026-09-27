@@ -97,7 +97,12 @@ la clôt.
 5. **Tests** : partition refusée en base (transaction annulée sur la base
    réelle), lecture de la modale, droits de la route (404 hors rôle).
 
-## Lot 2 — la colle
+## Lot 2 — la colle *(clos)*
+
+Livré (`1237b00e`, `77d6c63b`), migration 0060 passée, reprise appliquée le
+27 sept. (7 séries, 62 cohortes, 175 élèves ; sauvegarde
+`.build/sauvegardes-sis/avant-reprise-colle-*.json`). Voir le journal : la
+vue `groupes_de_colle`, le nom et la cohorte côte à côte jusqu'au lot 7.
 
 **Se montre** : les groupes de colle sont des cohortes *Colle*, une série
 par classe ; tout ce qui les nommait les désigne.
