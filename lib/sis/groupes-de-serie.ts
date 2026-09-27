@@ -32,7 +32,11 @@ export type NatureDeSerie = 'colle' | 'tp';
  * `select` qui lit `inscriptions`. Cohortes ou inscription, selon la classe.
  */
 export const groupeDeLInscription = (nature: NatureDeSerie) =>
-  sql<string | null>`(select g.groupe from groupes_de_serie g where g.nature = ${nature} and g.personne_id = ${inscriptions.personneId} and g.classe_id = ${inscriptions.classeId} and g.annee = ${inscriptions.annee} limit 1)`;
+  // Colonnes **qualifiées à la main** : dans une requête qui ne lit que
+  // `inscriptions`, Drizzle les écrit nues, et `personne_id` désignait alors
+  // la colonne de la vue elle-même — chaque élève recevait le premier groupe
+  // venu (27 sept.).
+  sql<string | null>`(select g.groupe from groupes_de_serie g where g.nature = ${nature} and g.personne_id = "inscriptions"."personne_id" and g.classe_id = "inscriptions"."classe_id" and g.annee = "inscriptions"."annee" limit 1)`;
 
 /** Les groupes que portent les élèves d'une classe, une année. */
 export async function groupesPortesDe(base: Lecteur, nature: NatureDeSerie, classeId: string, annee: string): Promise<string[]> {
