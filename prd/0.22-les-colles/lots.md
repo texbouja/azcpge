@@ -343,7 +343,11 @@ au Calendrier de la classe.
     et suivante ; un bloc par jour, une ligne par intervention (heures,
     nature, matière, classe, groupe, salle). Téléphone et poste.
 
-## Lot 4 — les dates
+## Lot 4 — les dates *(clos)*
+
+Livré (`4bb660ff`, `e78f6d3e`, `41df6850`, `6bb81587`, `1deac6bd`, et le
+calcul étendu au lot 3.1). Le Calendrier du colleur : rien au-delà de celui
+de la classe (Sadik, 27 sept.).
 
 **Se montre** : une période *Colloscope* dans l'Agenda, attachée à des
 classes ; dans *Colloscope*, les colles datées de la semaine choisie, et
