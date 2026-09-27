@@ -14,6 +14,7 @@ import {
   UserRoundPlus,
   UserStar,
   Users,
+  UsersRound,
   type LucideIcon
 } from "lucide-react";
 
@@ -178,6 +179,17 @@ const COLLOSCOPE: EcranSis = {
   vide: "colloscope_vide",
 };
 
+/**
+ * **Les cohortes** (chantier 0.14) — des élèves attachés à une activité :
+ * colle, simulation de l'oral, TP. La direction les forme.
+ */
+const COHORTES: EcranSis = {
+  id: "cohortes",
+  href: "/sis/cohortes",
+  icone: UsersRound,
+  vide: "cohortes_vide",
+};
+
 const ABSENCES: EcranSis = {
   id: "absences",
   href: "/sis/absences",
@@ -298,6 +310,7 @@ export const ECRANS: EcranSis[] = [
   EDT,
   AGENDA,
   COLLOSCOPE,
+  COHORTES,
   ABSENCES,
   SAISIE,
   MOYENNES,
@@ -325,7 +338,7 @@ export const THEMES: ThemeSis[] = [
    * valait, ce que la moyenne dit. Une section qui porte l'absence, la saisie
    * et les moyennes ne parle plus des devoirs (lot 4.2).
    */
-  { id: "scolarite", ecrans: [CLASSES, ABSENCES, SAISIE, MOYENNES, APPRECIATIONS, CONSEILS] },
+  { id: "scolarite", ecrans: [CLASSES, COHORTES, ABSENCES, SAISIE, MOYENNES, APPRECIATIONS, CONSEILS] },
   { id: "moi", ecrans: [FICHE] },
 ];
 
