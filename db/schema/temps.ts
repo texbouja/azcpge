@@ -129,6 +129,20 @@ export const seances = pgTable(
      */
     remplacantId: text('remplacant_id').references(() => personnes.id),
     /**
+     * **Une colle nomme son colleur** (chantier 0.22) : la déduction par
+     * l'affectation désignerait le professeur de la classe.
+     */
+    colleurId: text('colleur_id').references(() => personnes.id),
+    /** Le groupe de colle — pas `groupeId`, qui est le groupe de TP. */
+    groupeColle: text('groupe_colle'),
+    /**
+     * Le créneau du colloscope d'où la colle descend. Un ré-import le
+     * remplace et le lien se relâche (`ON DELETE SET NULL`, migration 0056) ;
+     * la clé étrangère n'est déclarée qu'en base, `colles.ts` lisant déjà ce
+     * fichier.
+     */
+    creneauColleId: text('creneau_colle_id'),
+    /**
      * **Quand l'appel a été validé, et par qui.** Sa présence distingue « tous
      * présents » de « personne n'a fait l'appel » — deux états qui se
      * ressembleraient sans elle, et dont le second cache une absence.

@@ -79,7 +79,14 @@ export const colloscopes = pgTable(
     /** Le nombre de colonnes du cycle. */
     colonnes: integer('colonnes').notNull(),
     importeLe: instant('importe_le').notNull(),
-    importePar: text('importe_par').notNull()
+    importePar: text('importe_par').notNull(),
+    /** Dernière correction, import compris : comparée à `integreLe`. */
+    modifieLe: instant('modifie_le'),
+    /** Quand ses colles sont descendues dans l'emploi du temps. */
+    integreLe: instant('integre_le'),
+    /** Vide tant qu'il n'est pas publié ; une correction le vide. */
+    publieLe: instant('publie_le'),
+    publiePar: text('publie_par')
   },
   (table) => [unique('colloscopes_unique').on(table.classeId, table.annee)]
 );

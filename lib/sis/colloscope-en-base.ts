@@ -74,6 +74,7 @@ export async function ecrireColloscope(
     annee: classe.annee,
     colonnes: lue.colonnes,
     importeLe: new Date(),
+    modifieLe: new Date(),
     importePar: par
   });
 

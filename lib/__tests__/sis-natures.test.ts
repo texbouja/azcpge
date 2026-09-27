@@ -78,11 +78,12 @@ describe('une séance accueille ce qui descend d’une période', () => {
     expect(descendEnSeances('devoir')).toBe(true);
   });
 
-  it('la colle est un événement de l’agenda, jamais une séance (0.22)', () => {
-    // Le rattrapage se pose dans l'Agenda (Sadik, 26 sept.) ; la colle reste
-    // hors des séances, comme AGENTS.md le veut.
+  it('la colle est une séance, qui descend du colloscope et non de l’Agenda (0.22)', () => {
+    // Le rattrapage se pose dans l'Agenda (Sadik, 26 sept.) et n'y descend
+    // pas ; la colle est une séance (Sadik, 27 sept.), que le colloscope
+    // intègre lui-même.
     expect(estUneNatureDePeriode('colle')).toBe(true);
-    expect(estUneNature('colle')).toBe(false);
+    expect(estUneNature('colle')).toBe(true);
     expect(estUneNatureDeRegle('colle')).toBe(false);
     expect(descendEnSeances('colle')).toBe(false);
   });

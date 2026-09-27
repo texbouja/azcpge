@@ -43,9 +43,17 @@ export const NATURES_QUI_N_ENCADRENT_QUE = ['trimestre', 'colloscope'] as const;
 /**
  * **Le rattrapage d'une colle** (chantier 0.22) : un événement de l'Agenda,
  * attaché à une classe et à des groupes de colle, qui se publie comme un DS.
- * La colle n'est pas une séance (AGENTS.md) : elle ne descend pas non plus.
+ * Il ne descend pas par l'intégration de l'Agenda : il vise des groupes, pas
+ * des classes, et la poussée des séances ne sait pas les porter.
  */
 export const NATURE_DU_RATTRAPAGE = 'colle';
+
+/**
+ * **La colle est une séance** (AGENTS.md, 27 sept.), d'un genre à part : un
+ * colleur et un lieu fixes, un groupe qui tourne. Elle descend du colloscope
+ * par son propre *Intégrer*, pas d'une règle ni d'une période.
+ */
+export const NATURE_DE_LA_COLLE = 'colle';
 
 const SANS_SEANCE: ReadonlySet<string> = new Set([...NATURES_QUI_N_ENCADRENT_QUE, NATURE_DU_RATTRAPAGE]);
 
@@ -61,7 +69,8 @@ export const NATURES_DE_SEANCE = [
   ...NATURES_DE_REGLE,
   ...NATURES_DE_PERIODE.filter(
     (n): n is Exclude<(typeof NATURES_DE_PERIODE)[number], NatureSansSeance> => !SANS_SEANCE.has(n)
-  )
+  ),
+  NATURE_DE_LA_COLLE
 ] as const;
 
 export type NatureDeRegle = (typeof NATURES_DE_REGLE)[number];
@@ -91,6 +100,8 @@ export function estUneNature(valeur: string): valeur is NatureDeSeance {
  * les renommer n'aurait déplacé le problème que d'un cran.
  */
 export function cleDeLaNature(nature: string): string {
+  // La séance `colle` naît du colloscope ; `periode_colle` dit le rattrapage.
+  if (nature === NATURE_DE_LA_COLLE) return 'type_colle';
   return estUneNatureDePeriode(nature) ? `periode_${nature}` : `type_${nature}`;
 }
 
@@ -109,5 +120,6 @@ export const MOT_DE_LA_NATURE: Record<NatureDeSeance, string> = {
   conseil: 'Conseil de classe',
   atelier: 'Atelier',
   devoir: 'Devoir surveillé',
-  concours: 'Concours blanc'
+  concours: 'Concours blanc',
+  colle: 'Colle'
 };
