@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
-import { ECRANS, THEMES } from '../nomenclature';
+import { ECRANS, THEMES, ecranDemande, segmentDe } from '../nomenclature';
 
 /**
  * **Un écran que le permalien ne résout pas retombe en silence sur un autre.**
@@ -9,7 +9,7 @@ import { ECRANS, THEMES } from '../nomenclature';
  * `sis-app` choisit l'écran actif ainsi :
  *
  * ```
- * const actif = visibles.find((ecran) => ecran.id === demande) ?? visibles[0];
+ * const actif = ecranDemande(visibles, demande); // son adresse, sinon le premier permis
  * ```
  *
  * `visibles` vient de `ECRANS`. Un identifiant absent de cette liste ne
@@ -45,6 +45,20 @@ describe('les permaliens du SIS se résolvent', () => {
     for (const id of traites) {
       expect(connus, `« ${id} » est rendu par sis-app mais absent d'ECRANS : le permalien retomberait en silence sur un autre écran`).toContain(id);
     }
+  });
+
+  it('chaque entrée se résout par son adresse, sur son propre écran', () => {
+    // 0.22, 27 sept. : `/sis/ma-semaine` se cherchait par l'identifiant
+    // `ma_semaine`, ne se trouvait pas, et rendait *Mes classes*.
+    for (const ecran of THEMES.flatMap((th) => th.ecrans)) {
+      const resolu = ecranDemande(ECRANS, segmentDe(ecran));
+      expect(resolu?.id, `${ecran.href} se résout sur « ${resolu?.id} »`).toBe(ecran.id);
+    }
+  });
+
+  it('un professeur qui demande Ma semaine l’obtient, pas Mes classes', () => {
+    const duProfesseur = ECRANS.filter((e) => ['classes', 'ma_semaine', 'edt'].includes(e.id));
+    expect(ecranDemande(duProfesseur, 'ma-semaine')?.id).toBe('ma_semaine');
   });
 
   it('Mes classes a son entrée, dans Scolarité', () => {

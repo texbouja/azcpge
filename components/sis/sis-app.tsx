@@ -13,7 +13,7 @@ import { useUIStore } from "@/stores/ui-store";
 import { useSidebarApps } from "@/hooks/use-sidebar-apps";
 import { useEmailStore } from "@/stores/email-store";
 import { SisSidebar } from "@/components/sis/sis-sidebar";
-import { ECRANS, THEMES, type EcranSis, type ClasseSis } from "@/components/sis/nomenclature";
+import { ECRANS, THEMES, type EcranSis, type ClasseSis, segmentDe, ecranDemande } from "@/components/sis/nomenclature";
 import { Grille } from "@/components/sis/grille";
 import { Classes } from "@/components/sis/classes";
 import { EmploiDuTemps } from "@/components/sis/emploi-du-temps";
@@ -164,7 +164,9 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
   // l'écran demandé.
   const portee = linkSegments[1] ?? "";
   const classeRegardee = classesSis.find((c) => c.id === portee);
-  const actif = visibles.find((ecran) => ecran.id === demande) ?? visibles[0];
+  // Par l'adresse, pas par l'identifiant : `/sis/ma-semaine` est l'écran
+  // `ma_semaine`. Par l'identifiant, il retombait sur *Mes classes*.
+  const actif = ecranDemande(visibles, demande);
   const IconeEcran = actif?.icone;
 
   // Le titre de ce qu'on regarde — la grille et l'en-tête du téléphone le
@@ -314,7 +316,7 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
                 classeImplicite={classeRegardee?.id ?? null}
               />
             ) : actif.id === "classes" ? (
-              <Classes classeId={actif.id === demande ? portee || null : null} />
+              <Classes classeId={segmentDe(actif) === demande ? portee || null : null} />
             ) : actif.id === "edt" ? (
               // Sans portée, « mes séances » ; avec, celles d'une classe.
               <EmploiDuTemps

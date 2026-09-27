@@ -274,6 +274,23 @@ const CLASSES: EcranSis = {
 };
 
 /** Tous les écrans du périmètre, à plat — pour résoudre un permalien. */
+/**
+ * **Le segment d'adresse d'un écran** — `/sis/ma-semaine` → `ma-semaine`.
+ * C'est lui que le permalien porte, et non l'identifiant : `ma_semaine`
+ * n'est pas une adresse.
+ */
+export function segmentDe(ecran: EcranSis): string {
+  return ecran.href.split("/")[2] ?? "";
+}
+
+/**
+ * **L'écran qu'un permalien ouvre**, parmi ceux que la personne peut voir :
+ * celui dont l'adresse porte ce segment, sinon le premier permis.
+ */
+export function ecranDemande(visibles: EcranSis[], demande: string | undefined): EcranSis {
+  return visibles.find((ecran) => segmentDe(ecran) === demande) ?? visibles[0];
+}
+
 export const ECRANS: EcranSis[] = [
   INSCRIPTIONS,
   CLASSES,
