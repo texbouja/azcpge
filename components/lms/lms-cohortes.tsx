@@ -5,14 +5,18 @@ import { useTranslations } from "next-intl";
 import { Loader2, Pencil, Plus } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
-import { cn } from "@/lib/utils";
 import { Link } from "@/i18n/navigation";
 import { FormulaireCohorte, type CohorteExistante, type ContexteFormulaire } from "@/components/sis/formulaire-cohorte";
 
 /**
- * **Mes cohortes** (chantier 0.20.1, lot 2) — celles que le professeur forme,
- * ou qu'il encadre ; toutes, pour la direction. Le formulaire est celui de
- * *Groupes*, en mode professeur : matière, encadrants, droits.
+ * **Activités — Actives, Archives** (chantier 0.20.1) — les cohortes que le
+ * professeur forme ou encadre ; toutes, pour la direction. Le mot visible est
+ * « activité » (Sadik, 28 sept.). Une activité passée sa fin est une archive :
+ * elle se lit, rien de plus. Le formulaire est celui de *Groupes*, en mode
+ * professeur : matière, encadrants, droits.
+ *
+ * L'élève n'a que ses archives, lues dans ce que la barre sait déjà
+ * (`siennes`) : la route de gestion ne lui est pas ouverte.
  */
 type Cohorte = CohorteExistante & { serie: string; creePar: string; modifiable: boolean; retirable: boolean };
 
@@ -24,7 +28,19 @@ interface Etat extends Omit<ContexteFormulaire, "finDeLAnnee"> {
 
 const court = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
 
-export function LmsCohortes({ onChange }: { onChange?: () => void }) {
+const hrefDeLActivite = (id: string) => `/lms/activite/${id}`;
+
+export function LmsCohortes({
+  archives = false,
+  siennes,
+  aujourdhui,
+  onChange,
+}: {
+  archives?: boolean;
+  siennes?: Array<{ id: string; nom: string; annee: string; finLe: string }>;
+  aujourdhui: string;
+  onChange?: () => void;
+}) {
   const t = useTranslations("lms");
   const ts = useTranslations("sis");
   const [etat, setEtat] = useState<Etat | null>(null);
@@ -32,6 +48,7 @@ export function LmsCohortes({ onChange }: { onChange?: () => void }) {
   const [edite, setEdite] = useState<{ cohorte: Cohorte | null } | null>(null);
 
   const charger = useCallback(async () => {
+    if (siennes) return;
     try {
       const r = await apiFetch("/api/lms/cohortes", { headers: getActiveAccountSlotHeaders() });
       if (!r.ok) return setErreur(true);
@@ -39,11 +56,33 @@ export function LmsCohortes({ onChange }: { onChange?: () => void }) {
     } catch {
       setErreur(true);
     }
-  }, []);
+  }, [siennes]);
 
   useEffect(() => {
     charger();
   }, [charger]);
+
+  if (siennes) {
+    const passees = siennes.filter((k) => k.finLe < aujourdhui);
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-4">
+        {passees.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("activites_vide")}</p>
+        ) : (
+          <ul className="divide-y divide-border rounded-md border border-border">
+            {passees.map((k) => (
+              <li key={k.id} className="flex flex-wrap items-center gap-x-3 px-3 py-2 text-sm">
+                <Link href={hrefDeLActivite(k.id)} className="font-medium text-primary hover:underline">
+                  {k.nom}
+                </Link>
+                <span className="text-xs tabular-nums text-muted-foreground">{k.annee}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+  }
 
   if (erreur) return <p className="px-4 pt-4 text-sm text-muted-foreground">{t("indisponible")}</p>;
   if (!etat)
@@ -54,13 +93,14 @@ export function LmsCohortes({ onChange }: { onChange?: () => void }) {
     );
 
   const classeDe = new Map(etat.classes.map((c) => [c.id, c.nom]));
+  const listees = etat.cohortes.filter((c) => (c.finLe < etat.aujourdhui) === archives);
   const matiereDe = new Map(etat.matieres.map((m) => [m.id, m.nom]));
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="me-auto text-xs tabular-nums text-muted-foreground">{etat.annee}</span>
-        {etat.peutFormer && (
+        {etat.peutFormer && !archives && (
           <button
             onClick={() => setEdite({ cohorte: null })}
             className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
@@ -71,16 +111,13 @@ export function LmsCohortes({ onChange }: { onChange?: () => void }) {
         )}
       </div>
 
-      {etat.cohortes.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("cohortes_vide")}</p>
+      {listees.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("activites_vide")}</p>
       ) : (
         <ul className="divide-y divide-border rounded-md border border-border">
-          {etat.cohortes.map((c) => (
-            <li
-              key={c.id}
-              className={cn("flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 text-sm", c.finLe < etat.aujourdhui && "opacity-50")}
-            >
-              <Link href={`/lms/cohorte/${c.id}`} className="font-medium text-primary hover:underline">
+          {listees.map((c) => (
+            <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 text-sm">
+              <Link href={hrefDeLActivite(c.id)} className="font-medium text-primary hover:underline">
                 {c.nom}
               </Link>
               <span className="text-xs text-muted-foreground">{c.serie}</span>
@@ -90,7 +127,7 @@ export function LmsCohortes({ onChange }: { onChange?: () => void }) {
                 {court(c.debutLe)} → {court(c.finLe)}
               </span>
               <span className="text-xs tabular-nums text-muted-foreground">{ts("cohorte_eleves_n", { n: c.membres.length })}</span>
-              {c.modifiable && (
+              {c.modifiable && !archives && (
                 <button
                   onClick={() => setEdite({ cohorte: c })}
                   title={ts("editer")}

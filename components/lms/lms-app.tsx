@@ -40,7 +40,10 @@ type ReponseCours = DonneesCours;
 
 const HREF_PARTAGES = "/lms/partages";
 const HREF_ADMINISTRATION = "/lms/administration";
-const HREF_COHORTES = "/lms/cohortes";
+// Le mot visible est « activité » ; le code garde « cohorte » (AGENTS.md).
+const HREF_ACTIVES = "/lms/activites";
+const HREF_ARCHIVES = "/lms/archives";
+const hrefDeLActivite = (id: string) => `/lms/activite/${id}`;
 
 /**
  * Le permalien lu : l'entrée de la barre qu'il désigne, et la publication
@@ -121,11 +124,21 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
         return { ...e, badge: donnees.nouveaux[`${classeId}|${matiereId}`] };
       }),
     }));
-    // Ses cohortes, chacune son fil (0.20.1).
-    const cohortes = (donnees.cohortes ?? []).map((k) => ({ href: `/lms/cohorte/${k.id}`, libelle: k.nom }));
-    if (cohortes.length) montees.push({ id: "cohortes", titre: t("section_cohortes"), entrees: cohortes } as (typeof montees)[number]);
+    // **Activités** (0.20.1) : Actives et Archives pour qui en forme ou les
+    // regarde, puis le fil de chacune de ses activités vivantes. Une archive
+    // s'ouvre depuis Archives.
+    const siennes = donnees.cohortes ?? [];
+    const aujourdhui = donnees.aujourdhui ?? "";
+    const passees = siennes.filter((k) => k.finLe < aujourdhui);
+    const gere = donnees.publier || donnees.tout;
+    const activites = [];
+    if (gere) activites.push({ href: HREF_ACTIVES, libelle: t("actives") });
+    if (gere || passees.length) activites.push({ href: HREF_ARCHIVES, libelle: t("archives") });
+    if (!donnees.tout) {
+      activites.push(...siennes.filter((k) => k.finLe >= aujourdhui).map((k) => ({ href: hrefDeLActivite(k.id), libelle: k.nom })));
+    }
+    if (activites.length) montees.push({ id: "activites", titre: t("section_activites"), entrees: activites } as (typeof montees)[number]);
     const autres = [];
-    if (donnees.publier || donnees.tout) autres.push({ href: HREF_COHORTES, libelle: t(donnees.publier ? "mes_cohortes" : "cohortes") });
     if (donnees.partages) autres.push({ href: HREF_PARTAGES, libelle: t("partages") });
     if (donnees.administrer) autres.push({ href: HREF_ADMINISTRATION, libelle: t("administration") });
     return autres.length ? [...montees, { id: "autres", titre: t("section_autres"), entrees: autres }] : montees;
@@ -134,7 +147,13 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
   // Ce qu'on regarde : le permalien s'il désigne une entrée de la barre, sinon
   // la première — un chemin hors de la barre ne mène nulle part.
   const { base: cheminDemande, publicationId } = lireLeChemin(linkSegments);
-  const toutes = sections.flatMap((s) => s.entrees);
+  // Le fil d'une archive n'a pas d'entrée dans la barre, mais son adresse mène.
+  const toutes = [
+    ...sections.flatMap((s) => s.entrees),
+    ...(donnees?.cohortes ?? [])
+      .map((k) => ({ href: hrefDeLActivite(k.id), libelle: k.nom }))
+      .filter((e) => !sections.some((s) => s.entrees.some((x) => x.href === e.href))),
+  ];
   const regardee = toutes.find((e) => e.href === cheminDemande) ?? toutes[0];
 
   const portee = useMemo<Portee | null>(() => {
@@ -142,7 +161,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     const morceaux = regardee.href.split("/");
     if (morceaux[2] === "cours") return { genre: "cours", classeId: morceaux[3], matiereId: morceaux[4] };
     if (morceaux[2] === "espace") return { genre: "espace", id: morceaux[3] };
-    if (morceaux[2] === "cohorte") return { genre: "cohorte", id: morceaux[3] };
+    if (morceaux[2] === "activite") return { genre: "cohorte", id: morceaux[3] };
     if (regardee.href === HREF_PARTAGES) return { genre: "partages" };
     return null;
   }, [regardee]);
@@ -153,13 +172,16 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (cours) return `${cours.classe} · ${cours.matiere}`;
     const espace = donnees.espaces.find((e) => hrefDeLEspace(e.id) === regardee.href);
     if (espace) return espace.matiere ? `${espace.matiere} · ${espace.niveau}` : t("espace_profs");
-    const cohorte = donnees.cohortes?.find((k) => `/lms/cohorte/${k.id}` === regardee.href);
+    const cohorte = donnees.cohortes?.find((k) => hrefDeLActivite(k.id) === regardee.href);
     if (cohorte) return cohorte.nom;
+    if (regardee.href === HREF_ACTIVES) return t("actives");
+    if (regardee.href === HREF_ARCHIVES) return t("archives");
     if (regardee.href === HREF_PARTAGES) return t("partages");
     if (regardee.href === HREF_ADMINISTRATION) return t("administration");
-    if (regardee.href === HREF_COHORTES) return t(donnees.publier ? "mes_cohortes" : "cohortes");
     return t("title");
   }, [donnees, regardee, t]);
+
+  const gereLesActivites = !!donnees && (donnees.publier || donnees.tout);
 
   if (!lmsEnabled) {
     return (
@@ -275,8 +297,14 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
           {!inlineApp && <MobileHeader title={titre} sidebarId={idDuPanneau} />}
 
           <main className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
-            {regardee?.href === HREF_COHORTES ? (
-              <LmsCohortes onChange={() => setVersion((v) => v + 1)} />
+            {regardee?.href === HREF_ACTIVES || regardee?.href === HREF_ARCHIVES ? (
+              <LmsCohortes
+                key={regardee.href}
+                archives={regardee.href === HREF_ARCHIVES}
+                siennes={gereLesActivites ? undefined : donnees.cohortes ?? []}
+                aujourdhui={donnees.aujourdhui ?? ""}
+                onChange={() => setVersion((v) => v + 1)}
+              />
             ) : regardee?.href === HREF_ADMINISTRATION ? (
               <LmsAdministration categories={donnees.categories} onChange={() => setVersion((v) => v + 1)} />
             ) : regardee && portee ? (

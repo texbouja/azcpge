@@ -71,7 +71,7 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
     if (portee.genre === "cohorte") {
       // Une cohorte à son terme ne reçoit plus rien (lot 5).
       const cohorte = donnees.cohortes?.find((k) => k.id === portee.id);
-      const vivante = !!cohorte && cohorte.annee === annee;
+      const vivante = !!cohorte && cohorte.annee === annee && cohorte.finLe >= (donnees.aujourdhui ?? "");
       return { cibles: [], ciblesParDefaut: [], matiereId: null, peutPublier: donnees.publier && !!cohorte?.publier && vivante };
     }
     return { cibles: [], ciblesParDefaut: [], matiereId: null, peutPublier: false };

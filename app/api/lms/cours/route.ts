@@ -105,15 +105,18 @@ export async function GET(request: NextRequest) {
 
     // **Ses cohortes** (0.20.1) : celles dont il est membre, pour la vie, et
     // celles qu'il a formées ou encadre — chacune a son fil.
+    // La direction les voit toutes : leurs fils s'ouvrent depuis Actives et
+    // Archives, sans entrée chacun dans la barre.
     const siennes = tout ? null : await cohortesDeLActeur(base, garde.adresse, personneId);
     const idsCohortes = siennes ? [...new Set([...siennes.membre, ...siennes.animees.keys()])] : [];
-    const lesCohortes = idsCohortes.length
-      ? await base
-          .select({ id: cohortes.id, nom: cohortes.nom, annee: cohortes.annee, finLe: cohortes.finLe })
-          .from(cohortes)
-          .where(and(inArray(cohortes.id, idsCohortes), eq(cohortes.origine, 'professeur')))
-          .orderBy(desc(cohortes.annee), asc(cohortes.nom))
-      : [];
+    const lesCohortes =
+      tout || idsCohortes.length
+        ? await base
+            .select({ id: cohortes.id, nom: cohortes.nom, annee: cohortes.annee, finLe: cohortes.finLe })
+            .from(cohortes)
+            .where(and(tout ? undefined : inArray(cohortes.id, idsCohortes), eq(cohortes.origine, 'professeur')))
+            .orderBy(desc(cohortes.annee), asc(cohortes.nom))
+        : [];
 
     const [partage] = await base
       .select({ id: lmsDroits.publicationId })
@@ -123,6 +126,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       anneeCourante,
+      aujourdhui: jourDuCentre(new Date(), configuration.fuseau),
       annees,
       cours,
       espaces,

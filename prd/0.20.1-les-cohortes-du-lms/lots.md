@@ -51,6 +51,13 @@ catégorie inchangée ; leurs élèves la voient, et eux seuls.
    à l'auteur, avec la limite.
 3. Tests d'attaque : un élève hors cohorte ne lit pas la publication (404).
 
+### 3 bis — « Activités » (28 sept., journal)
+
+**Se montre** : dans la barre du LMS, la section **Activités** — Actives
+(l'ancien *Mes cohortes*), Archives, puis le fil de chaque activité
+vivante ; plus de « Autres » pour lui seul. Le mot *cohorte* ne paraît plus
+dans le LMS.
+
 ## Lot 4 — le plafond, réglable
 
 **Se montre** : dans l'administration de Bulwark, le nombre maximal de

@@ -3696,12 +3696,12 @@
     "motif_correcteur_hors_liste": "Correcteur inconnu"
   },
   "lms": {
-    "section_cohortes": "Cohortes",
+    "section_activites": "Activités",
+    "actives": "Actives",
+    "archives": "Archives",
+    "activites_vide": "Aucune activité.",
+    "erreur_cohorte_hors_portee": "Activité hors de votre portée",
     "erreur_trop_de_destinataires": "Plus de {max} destinataires",
-    "erreur_cohorte_hors_portee": "Cohorte hors de votre portée",
-    "cohortes_vide": "Aucune cohorte.",
-    "cohortes": "Cohortes",
-    "mes_cohortes": "Mes cohortes",
     "title": "LMS",
     "desactive": "Le module LMS est désactivé par votre administrateur.",
     "indisponible": "Le module LMS est indisponible. Réessayez plus tard.",
@@ -3792,7 +3792,7 @@
     "admin_couleur": "Couleur"
   },
   "sis": {
-    "cohorte_nouvelle_professeur": "Nouvelle cohorte",
+    "cohorte_nouvelle_professeur": "Nouvelle activité",
     "title": "SIS",
     "import_aide": "Déposez le fichier de la rentrée (NOM, PRÉNOM, , CLASSE, MAIL). Il est d’abord simulé : rien n’est écrit tant que vous ne l’avez pas demandé.",
     "import_choisir": "Choisir un fichier",

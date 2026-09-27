@@ -145,3 +145,24 @@ retour, se confirme.
 **Relevé.** Sur la base réelle (transaction annulée), une cohorte de
 MP1 entière + 2 élèves de MP2 + 1 encadrant se partage en 4 entrées au lieu
 de 31 : `mp1-2026`, deux élèves, l'encadrant en écriture.
+
+## 28 sept. 2026 — « Activités »
+
+**Question → réponse (Sadik).**
+- Dans le LMS, le mot visible est **« Activité »** : il dit mieux à quoi
+  sert une cohorte, et ne déroute pas. Le code et la base gardent *cohorte*
+  (`AGENTS.md`) ; *Groupes* reste le nom des officielles dans le SIS.
+- Plus de section « Autres » pour le seul *Mes cohortes* : il devient
+  **Actives**, dans la section **Activités**, avec un module **Archives**
+  qui liste à part les activités passées leur fin.
+
+**Tranché sans question.**
+- Section *Activités* : Actives et Archives pour qui en forme (et la
+  direction), puis le fil de chaque activité vivante. Une archive n'a pas
+  d'entrée : son fil s'ouvre depuis Archives. La direction n'a pas
+  d'entrée par activité.
+- L'élève a Archives dès qu'il en a une, lue dans ce que la barre sait :
+  la route de gestion ne lui est pas ouverte (elle porte les noms de tous
+  les élèves).
+- « Autres » reste pour *Partagés avec moi* et *Administration*.
+- Adresses : `/lms/activites`, `/lms/archives`, `/lms/activite/<id>`.
