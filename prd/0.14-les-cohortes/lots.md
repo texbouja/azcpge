@@ -124,7 +124,13 @@ par classe ; tout ce qui les nommait les désigne.
 4. **Tests** : les suites du colloscope, d'Intégrer, du rattrapage, de *Ma
    semaine*, de l'appel, passent sur les deux formes.
 
-## Lot 3 — les droits par cohorte
+## Lot 3 — les droits par cohorte *(clos)*
+
+Livré (`18e9cfcf`), migration 0061 passée. Épreuve en ligne (27 sept.) : un
+colleur jetable sans affectation, animateur d'une cohorte de deux élèves
+jetables — deviné `tutor`, *Mes classes* : MP1 (2), fiches de MP1 : ses
+deux élèves, fiches de MP2 : 404 ; emploi du temps et *Ma semaine* ouverts.
+Tout retiré, annuaire recompté (292). Le lot 5 de 0.22 est clos avec lui.
 
 **Se montre** : un colleur, même extérieur et sans classe, ouvre la fiche
 des élèves de ses cohortes *Colle*, et d'eux seuls ; il voit ses colles

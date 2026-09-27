@@ -413,9 +413,9 @@ l'Agenda, publié par le staff ; les colles dans le Calendrier.
      (`periode_id` = le rattrapage) ; dépublier, corriger, supprimer les
      retirent (`retirerLesSeances`).
 
-## Lot 5 — le lien « interroge »
+## Lot 5 — le lien « interroge » *(clos, par 0.14)*
 
-**Absorbé par 0.14, lot 3** (les droits par cohorte : l'animateur d'une
+**Absorbé par 0.14, lot 3** — livré le 27 sept. (`18e9cfcf`) (les droits par cohorte : l'animateur d'une
 cohorte *Colle* est le lien cherché). Ne s'exécute plus ici ; ce qui suit
 reste comme cahier des charges.
 
