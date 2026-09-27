@@ -39,5 +39,26 @@ catégorie inchangée ; leurs élèves la voient, et eux seuls.
 1. `lms_publications_cohortes` (`publication_id`, `cohorte_id`) à côté de
    `lms_publications_classes` (`lib/lms/publications.ts`,
    `app/api/lms/publications`, `cours`).
-2. Le partage des pièces selon la réponse au lot 1.
+2. Le partage selon le plan § 3 bis : élève par élève au dossier, les
+   pièces à partage explicite ; une classe entière cède la place à sa
+   promotion. Au-delà du plafond, le refus de Stalwart (« max: N ») se dit
+   à l'auteur, avec la limite.
 3. Tests d'attaque : un élève hors cohorte ne lit pas la publication (404).
+
+## Lot 4 — le plafond, réglable
+
+**Se montre** : dans l'administration de Bulwark, le nombre maximal de
+destinataires d'un partage ; 42 posé sur az.mpstar.ma.
+
+1. Lire et poser `x:Sharing` (`maxShares`) au nom du compte qui administre
+   (`sysSharingGet`, `sysSharingUpdate`, rôle maison `admin`).
+2. Mesurer qu'il s'applique sans rechargement ; sinon, l'action qui
+   l'applique.
+
+## Lot 5 — le terme d'une cohorte
+
+**Se montre** : une cohorte passée sa fin reste dans *Mes cohortes*,
+grisée, en lecture ; ses élèves lisent encore ses publications.
+
+1. À décider avec Sadik (journal) : ce que « lecture seule pour tout le
+   monde » retire à l'auteur, et qui peut rouvrir.

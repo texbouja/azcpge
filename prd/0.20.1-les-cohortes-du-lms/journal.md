@@ -65,3 +65,28 @@ dans ce cas aujourd'hui — les onze partages propres sont voulus
   (celle d'une cohorte qu'on encadre est à son créateur).
 - La portée `{ genre: 'cohorte' }` (le fil d'une cohorte) va au lot 3 : sans
   publication adressée à une cohorte, elle n'aurait rien à montrer.
+
+## 27 sept. 2026 — la limite des destinataires, le terme d'une cohorte
+
+**Question → réponse (Sadik).**
+- Contourner `maxShares` : **remplacer une classe entière par sa promotion**
+  (une entrée au lieu de ses élèves), **et** faire du plafond une valeur
+  **réglable**, 42 pour az.mpstar.ma — la plateforme peut être déployée
+  ailleurs. Réglée depuis l'administration de Bulwark si elle y a accès,
+  sinon par l'`admin@` natif de Stalwart. Revient sur la réponse du lot 1
+  (32, inchangé).
+- Écartés : répartir les destinataires entre dossier et pièces ; servir les
+  fichiers par le socle. Et un groupe Stalwart par cohorte, déjà contraire
+  au plan § 4 : Sadik craint en outre qu'en détruire un emporte tout,
+  documents compris.
+- **Au terme d'une cohorte** : elle continue d'exister, **archive en
+  lecture seule pour tout le monde**. Les élèves continuent de consulter.
+  Elle le peut parce qu'elle vit hors de l'annuaire Stalwart.
+
+**Relevé (pour la voie réglable).** `x:Sharing/get` rend le singleton
+(`id: singleton`, `maxShares: 32`). Le rôle maison `admin`, celui qui ouvre
+le tableau de bord de Bulwark, porte `sysSharingGet` et
+`sysSharingUpdate` : le réglage passe par Bulwark, au nom de qui agit, sans
+l'`admin@` natif. Qu'il s'applique sans rechargement reste à mesurer.
+Un professeur n'a pas `sysSharingGet` : le LMS connaît la limite par le
+refus de Stalwart, qui la nomme (« max: N »).

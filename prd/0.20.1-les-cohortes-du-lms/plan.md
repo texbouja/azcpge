@@ -32,6 +32,25 @@ membres, et reprendre le partage quand un membre arrive ou part. **On
 mesure d'abord**, sur la version posée de Stalwart ; le résultat vous est
 présenté, et rien ne se construit avant votre réponse.
 
+## 3 bis. Mesuré, et tranché (27 sept., journal)
+
+- **Le partage se fait élève par élève**, au dossier de la publication. Les
+  pièces se posent avec un partage explicite (le titulaire, l'écriture) :
+  les lecteurs ne vivent que sur le dossier, et un départ ne coûte qu'un
+  patch par publication.
+- **Une classe entière compte pour une entrée** : ses élèves cèdent la place
+  à sa promotion (`mp1-2026@`).
+- **Le plafond est un réglage** (`Sharing.maxShares`), posé depuis
+  l'administration de Bulwark — 42 sur az.mpstar.ma. Au-delà, la
+  publication se refuse en disant la limite.
+
+## 3 ter. Au terme d'une cohorte
+
+La cohorte ne disparaît pas à sa fin : elle devient une **archive en lecture
+seule pour tout le monde**. Ses élèves continuent de consulter ce qui lui a
+été publié ; plus personne n'y écrit, n'y publie, ni n'en change les
+membres.
+
 ## 4. Ce qu'on ne fait pas
 
 - Aucune cohorte n'entre dans l'annuaire Stalwart.
