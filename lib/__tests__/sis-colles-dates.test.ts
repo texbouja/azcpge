@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { etatDeLaColle, jourDeLaColle, lundiDe, semainesDeColle } from '@/lib/sis/colles-dates';
+import { etatDeLaColle, jourDeLaColle, lundiDe, periodesDeColle, semainesDeColle } from '@/lib/sis/colles-dates';
 
 // Les vacances 2026-2027 de l'Agenda, telles qu'en base au 26 sept. (MP).
 const VACANCES_MP = [
@@ -58,5 +58,52 @@ describe('les semaines de colle', () => {
   it('rien sans colonne ou avec une fenêtre inversée', () => {
     expect(semainesDeColle({ debut: '2026-09-07', fin: '2026-10-07' }, [], 0)).toEqual([]);
     expect(semainesDeColle({ debut: '2026-10-07', fin: '2026-09-07' }, [], 8)).toEqual([]);
+  });
+});
+
+// Les concentrations de l'Agenda (MP), sans colle comme les vacances (Sadik, 27 sept.).
+const CONCENTRATIONS_MP = [
+  { debut: '2026-11-16', fin: '2026-11-22' },
+  { debut: '2027-02-22', fin: '2027-02-28' }
+];
+
+describe('les périodes de colle d’un niveau', () => {
+  it('un bloc par suite de semaines, vacances et concentrations retirées', () => {
+    expect(periodesDeColle({ debut: '2026-09-07', fin: '2027-02-21' }, [...VACANCES_MP, ...CONCENTRATIONS_MP])).toEqual([
+      { debut: '2026-09-07', fin: '2026-10-18' },
+      { debut: '2026-10-26', fin: '2026-11-15' },
+      { debut: '2026-11-23', fin: '2026-12-06' },
+      { debut: '2026-12-14', fin: '2027-01-24' },
+      { debut: '2027-02-01', fin: '2027-02-21' }
+    ]);
+  });
+
+  it('les bornes coupent la première et la dernière semaine', () => {
+    expect(periodesDeColle({ debut: '2026-09-09', fin: '2026-09-16' }, [])).toEqual([{ debut: '2026-09-09', fin: '2026-09-16' }]);
+  });
+
+  it('MP : les 20 semaines du colloscope du staff', () => {
+    const retraits = [...VACANCES_MP, ...CONCENTRATIONS_MP];
+    const periodes = periodesDeColle({ debut: '2026-09-07', fin: '2027-02-21' }, retraits);
+    const s = semainesDeColle(periodes, retraits, 10);
+    expect(s).toHaveLength(20);
+    expect(s.at(-1)).toEqual({ lundi: '2027-02-15', colonne: 10 });
+  });
+
+  it('la rotation continue d’une période à l’autre, sans remise à zéro', () => {
+    const s = semainesDeColle(
+      [
+        { debut: '2026-09-07', fin: '2026-09-20' },
+        { debut: '2026-09-28', fin: '2026-10-04' }
+      ],
+      [],
+      8
+    );
+    expect(s).toEqual([
+      { lundi: '2026-09-07', colonne: 1 },
+      { lundi: '2026-09-14', colonne: 2 },
+      { lundi: '2026-09-28', colonne: 3 }
+    ]);
+    expect(etatDeLaColle('2026-09-22', [{ debut: '2026-09-07', fin: '2026-09-20' }, { debut: '2026-09-28', fin: '2026-10-04' }], [])).toBe('hors_fenetre');
   });
 });

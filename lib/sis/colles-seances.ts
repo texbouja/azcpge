@@ -46,10 +46,11 @@ function finDUneHeure(debut: string): string {
   return h >= 23 ? '23:59' : `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-export function seancesVoulues(colloscope: ColloscopeAIntegrer, fenetre: Intervalle, vacances: Intervalle[]): SeanceVoulue[] {
+/** `fenetres` : les périodes de colle de la classe ; `retraits` : vacances et concentrations. */
+export function seancesVoulues(colloscope: ColloscopeAIntegrer, fenetres: Intervalle | Intervalle[], retraits: Intervalle[]): SeanceVoulue[] {
   const voulues: SeanceVoulue[] = [];
 
-  for (const semaine of semainesDeColle(fenetre, vacances, colloscope.colonnes)) {
+  for (const semaine of semainesDeColle(fenetres, retraits, colloscope.colonnes)) {
     for (const ligne of colloscope.lignes) {
       const groupe = ligne.rotation[semaine.colonne - 1];
       if (!groupe) continue;
@@ -57,7 +58,7 @@ export function seancesVoulues(colloscope: ColloscopeAIntegrer, fenetre: Interva
       for (const c of ligne.creneaux) {
         if (!c.jour || !c.debut) continue;
         const jour = jourDeLaColle(semaine.lundi, c.jour);
-        if (etatDeLaColle(jour, fenetre, vacances) !== 'a_lieu') continue;
+        if (etatDeLaColle(jour, fenetres, retraits) !== 'a_lieu') continue;
 
         voulues.push({
           debut: `${jour} ${c.debut}:00`,

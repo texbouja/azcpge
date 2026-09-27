@@ -4278,7 +4278,6 @@
     "colloscope_integrer_aide": "Updates the class's oral exams in the timetable",
     "colloscope_integration_faite": "{posees} added, {corrigees} updated, {retirees} removed, {conservees} kept",
     "erreur_fenetre_absente": "No Colloscope period for this class in the Agenda.",
-    "erreur_fenetre_multiple": "Several Colloscope periods for this class in the Agenda.",
     "colloscope_ligne": "Row {n}",
     "colloscope_ligne_corriger": "Edit row",
     "colloscope_rotation": "Rotation",

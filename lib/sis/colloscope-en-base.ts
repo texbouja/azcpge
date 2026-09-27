@@ -341,21 +341,24 @@ export async function corrigerLaLigne(tx: Tx, ligneId: string, colloscopeId: str
 }
 
 export class IntegrationImpossible extends Error {
-  constructor(readonly code: 'fenetre_absente' | 'fenetre_multiple') {
+  constructor(readonly code: 'fenetre_absente') {
     super(code);
     this.name = 'IntegrationImpossible';
   }
 }
 
-/** Les périodes d'une nature attachées à une classe, en jours muraux. */
-async function periodesDeLaClasse(base: Base | Tx, classeId: string, annee: string, nature: string) {
+/** Les périodes de ces natures attachées à une classe, en jours muraux. */
+async function periodesDeLaClasse(base: Base | Tx, classeId: string, annee: string, natures: string[]) {
   return base
     .select({ debut: periodes.debutLe, fin: periodes.finLe })
     .from(periodes)
     .innerJoin(periodesClasses, eq(periodesClasses.periodeId, periodes.id))
-    .where(and(eq(periodesClasses.classeId, classeId), eq(periodes.annee, annee), eq(periodes.type, nature)))
+    .where(and(eq(periodesClasses.classeId, classeId), eq(periodes.annee, annee), inArray(periodes.type, natures)))
     .orderBy(asc(periodes.debutLe));
 }
+
+/** Ce que les colles sautent : vacances et semaines de concentration (Sadik, 27 sept.). */
+export const NATURES_SANS_COLLE = ['vacance', 'concentration'];
 
 /**
  * **Intégrer le colloscope d'une classe** : les séances `colle` de la classe
@@ -372,11 +375,12 @@ export async function integrerLeColloscope(
   let voulues: SeanceVoulue[] = [];
 
   if (integrer) {
-    const fenetres = await periodesDeLaClasse(base, colloscope.classeId, annee, 'colloscope');
+    // Les périodes de colle de la classe, d'où qu'elles aient été corrigées :
+    // Colloscope ou Agenda, ce sont les mêmes lignes.
+    const fenetres = await periodesDeLaClasse(base, colloscope.classeId, annee, ['colloscope']);
     if (fenetres.length === 0) throw new IntegrationImpossible('fenetre_absente');
-    if (fenetres.length > 1) throw new IntegrationImpossible('fenetre_multiple');
-    const vacances = await periodesDeLaClasse(base, colloscope.classeId, annee, 'vacance');
-    voulues = seancesVoulues(colloscope, fenetres[0], vacances);
+    const retraits = await periodesDeLaClasse(base, colloscope.classeId, annee, NATURES_SANS_COLLE);
+    voulues = seancesVoulues(colloscope, fenetres, retraits);
   }
 
   return base.transaction(async (tx) => {

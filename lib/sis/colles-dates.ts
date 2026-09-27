@@ -48,31 +48,66 @@ export function estEnVacances(jour: string, vacances: Intervalle[]): boolean {
 }
 
 /** Des vacances couvrent-elles tous les jours ouvrés, du lundi au samedi ? */
-function semaineRetiree(lundi: string, vacances: Intervalle[]): boolean {
+export function semaineRetiree(lundi: string, vacances: Intervalle[]): boolean {
   for (let i = 0; i < 6; i++) if (!estEnVacances(jourDecale(lundi, i), vacances)) return false;
   return true;
 }
 
+/** Une fenêtre ou plusieurs — les périodes de colle d'une classe — dans l'ordre. */
+const enListe = (f: Intervalle | Intervalle[]) =>
+  (Array.isArray(f) ? f : [f]).filter((x) => x.debut <= x.fin).sort((a, b) => a.debut.localeCompare(b.debut));
+
 /**
  * **Les semaines de colle d'une classe**, chacune avec sa colonne.
  *
- * `colonnes` : le nombre de colonnes du cycle (10 en MP, 8 en MPSI). La
- * première semaine est celle qui contient le début de la fenêtre, la dernière
- * celle qui en contient la fin.
+ * `fenetres` : ses périodes de colle (0.22, 27 sept.), une ou plusieurs ; la
+ * rotation continue de l'une à l'autre. `retraits` : vacances et semaines de
+ * concentration. `colonnes` : le nombre de colonnes du cycle (10 en MP, 8 en
+ * MPSI). La première semaine d'une période est celle qui contient son début,
+ * la dernière celle qui contient sa fin.
  */
-export function semainesDeColle(fenetre: Intervalle, vacances: Intervalle[], colonnes: number): SemaineDeColle[] {
-  if (colonnes < 1 || fenetre.fin < fenetre.debut) return [];
+export function semainesDeColle(fenetres: Intervalle | Intervalle[], retraits: Intervalle[], colonnes: number): SemaineDeColle[] {
+  if (colonnes < 1) return [];
 
   const semaines: SemaineDeColle[] = [];
-  let rang = 0;
+  const vues = new Set<string>();
 
-  for (let lundi = lundiDe(fenetre.debut); lundi <= fenetre.fin; lundi = jourDecale(lundi, 7)) {
-    if (semaineRetiree(lundi, vacances)) continue;
-    semaines.push({ lundi, colonne: (rang % colonnes) + 1 });
-    rang++;
+  for (const fenetre of enListe(fenetres)) {
+    for (let lundi = lundiDe(fenetre.debut); lundi <= fenetre.fin; lundi = jourDecale(lundi, 7)) {
+      if (vues.has(lundi) || semaineRetiree(lundi, retraits)) continue;
+      vues.add(lundi);
+      semaines.push({ lundi, colonne: (semaines.length % colonnes) + 1 });
+    }
   }
 
   return semaines;
+}
+
+/**
+ * **Les périodes de colle d'un niveau**, calculées de ses bornes : les
+ * semaines entre le premier et le dernier jour, moins celles que vacances et
+ * concentrations couvrent, un bloc par suite de semaines. Les bornes coupent
+ * la première et la dernière semaine.
+ */
+export function periodesDeColle(bornes: Intervalle, retraits: Intervalle[]): Intervalle[] {
+  const blocs: Intervalle[] = [];
+  if (bornes.fin < bornes.debut) return blocs;
+
+  let ouvert: Intervalle | null = null;
+  for (let lundi = lundiDe(bornes.debut); lundi <= bornes.fin; lundi = jourDecale(lundi, 7)) {
+    if (semaineRetiree(lundi, retraits)) {
+      if (ouvert) blocs.push(ouvert);
+      ouvert = null;
+      continue;
+    }
+    const debut = lundi < bornes.debut ? bornes.debut : lundi;
+    const dimanche = jourDecale(lundi, 6);
+    const fin = dimanche > bornes.fin ? bornes.fin : dimanche;
+    ouvert = ouvert ? { debut: ouvert.debut, fin } : { debut, fin };
+  }
+  if (ouvert) blocs.push(ouvert);
+
+  return blocs;
 }
 
 export type EtatDeLaColle = 'a_lieu' | 'en_vacances' | 'hors_fenetre';
@@ -82,7 +117,7 @@ export type EtatDeLaColle = 'a_lieu' | 'en_vacances' | 'hors_fenetre';
  * a lieu, elle tombe dans des vacances (à rattraper), ou elle sort de la
  * fenêtre (première ou dernière semaine entamée).
  */
-export function etatDeLaColle(jour: string, fenetre: Intervalle, vacances: Intervalle[]): EtatDeLaColle {
-  if (jour < fenetre.debut || jour > fenetre.fin) return 'hors_fenetre';
-  return estEnVacances(jour, vacances) ? 'en_vacances' : 'a_lieu';
+export function etatDeLaColle(jour: string, fenetres: Intervalle | Intervalle[], retraits: Intervalle[]): EtatDeLaColle {
+  if (!enListe(fenetres).some((f) => f.debut <= jour && jour <= f.fin)) return 'hors_fenetre';
+  return estEnVacances(jour, retraits) ? 'en_vacances' : 'a_lieu';
 }

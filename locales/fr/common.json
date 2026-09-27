@@ -4278,7 +4278,6 @@
     "colloscope_integrer_aide": "Met à jour les colles de la classe dans l’emploi du temps",
     "colloscope_integration_faite": "{posees} posée(s), {corrigees} corrigée(s), {retirees} retirée(s), {conservees} conservée(s)",
     "erreur_fenetre_absente": "Aucune période Colloscope pour cette classe dans l’Agenda.",
-    "erreur_fenetre_multiple": "Plusieurs périodes Colloscope pour cette classe dans l’Agenda.",
     "colloscope_ligne": "Ligne {n}",
     "colloscope_ligne_corriger": "Corriger la ligne",
     "colloscope_rotation": "Rotation",
