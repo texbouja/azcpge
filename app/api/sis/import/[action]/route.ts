@@ -69,7 +69,7 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ a
 
     let ecrites: string[] = [];
     if (corps.enregistrer === true) {
-      ecrites = await ecrirePersonnes(base, verdicts, ctx, acces.sansClasse);
+      ecrites = await ecrirePersonnes(base, verdicts, ctx, acces.sansClasse, garde.adresse);
       await tracer({
         sujet: garde.adresse,
         role: garde.session.roles[0] ?? 'inconnu',

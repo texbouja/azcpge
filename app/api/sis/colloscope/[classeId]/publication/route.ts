@@ -12,9 +12,9 @@
  * l'adresse des autres. `{ publier: false }` dépublie, sans avis.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { colloscopes, inscriptions, personnes } from '@/db/schema';
+import { colloscopes, groupesDeColle, personnes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { expedierCourrier } from '@/lib/sis/courrier';
@@ -66,11 +66,12 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
       colleurIds.length
         ? base.select({ email: personnes.email }).from(personnes).where(inArray(personnes.id, colleurIds))
         : Promise.resolve([]),
+      // Les élèves qui ont un groupe : cohortes ou inscription (0.14, lot 2).
       base
-        .select({ email: personnes.email })
-        .from(inscriptions)
-        .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
-        .where(and(eq(inscriptions.classeId, classeId), eq(inscriptions.annee, annee), isNotNull(inscriptions.groupeColle)))
+        .selectDistinct({ email: personnes.email })
+        .from(groupesDeColle)
+        .innerJoin(personnes, eq(personnes.id, groupesDeColle.personneId))
+        .where(and(eq(groupesDeColle.classeId, classeId), eq(groupesDeColle.annee, annee)))
     ]);
     const prevenus = [...new Set([...colleurs, ...eleves].map((p) => p.email).filter(Boolean))];
 

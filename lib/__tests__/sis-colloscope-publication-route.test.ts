@@ -45,7 +45,7 @@ vi.mock('@/lib/sis/colloscope-en-base', () => {
 vi.mock('@/db/client', () => {
   let appel = 0;
   const chaine: Record<string, unknown> = {};
-  for (const m of ['select', 'from', 'innerJoin']) chaine[m] = () => chaine;
+  for (const m of ['select', 'selectDistinct', 'from', 'innerJoin']) chaine[m] = () => chaine;
   // Les colleurs, puis les élèves.
   chaine.where = () => Promise.resolve(appel++ % 2 === 0 ? [{ email: 'colleur@mpstar.ma' }] : [{ email: 'a@mpstar.ma' }, { email: 'b@mpstar.ma' }]);
   chaine.update = () => ({ set: (v: unknown) => ({ where: async () => etat.publications.push(v) }) });

@@ -7,6 +7,7 @@ import { normaliserNom, normaliserPrenom } from '@/lib/sis/noms';
 import { NON_PERSONNES, normaliserClasse } from '@/lib/sis/import-csv';
 import type { LigneImportee } from '@/lib/import/lecture';
 import { groupeDeColle } from '@/lib/sis/groupe-colle';
+import { groupeDeColleDeLInscription, poserLeGroupeDeColle } from '@/lib/sis/groupes-de-colle';
 
 type Base = PostgresJsDatabase<typeof schema>;
 
@@ -240,7 +241,9 @@ export async function ecrirePersonnes(
   base: Base,
   verdicts: Verdict[],
   ctx: ContextePersonnes,
-  sansClasse: 'eleve' | 'candidat'
+  sansClasse: 'eleve' | 'candidat',
+  /** Qui écrit : un groupe de colle nouveau naît à son nom (0.14). */
+  par: string
 ): Promise<string[]> {
   const pretes = verdicts.filter((v) => Object.keys(v.erreurs).length === 0 && v.nature !== 'inchangee');
   if (pretes.length === 0) return [];
@@ -260,9 +263,10 @@ export async function ecrirePersonnes(
         personneId,
         classeId: classe.id,
         annee: classe.annee,
-        anneeDeCycle: classe.anneeDeCycle,
-        groupeColle: groupeColle || null
+        anneeDeCycle: classe.anneeDeCycle
       });
+      // Dans la cohorte quand la classe a sa série, dans l'inscription sinon.
+      if (groupeColle) await poserLeGroupeDeColle(tx, { personneId, classeId: classe.id, annee: classe.annee, groupe: groupeColle, par });
     };
 
     for (const v of pretes) {
@@ -296,10 +300,12 @@ export async function ecrirePersonnes(
       const colle = v.changements.find((c) => c.cle === 'groupe_colle');
       if (classe) await inscrire(personneId, classe.apres, colle?.apres ?? '');
       else if (colle) {
-        await tx
-          .update(inscriptions)
-          .set({ groupeColle: colle.apres })
-          .where(and(eq(inscriptions.personneId, personneId), eq(inscriptions.annee, ctx.anneeCourante)));
+        const [ins] = await tx
+          .select({ classeId: inscriptions.classeId })
+          .from(inscriptions)
+          .where(and(eq(inscriptions.personneId, personneId), eq(inscriptions.annee, ctx.anneeCourante)))
+          .limit(1);
+        if (ins) await poserLeGroupeDeColle(tx, { personneId, classeId: ins.classeId, annee: ctx.anneeCourante, groupe: colle.apres || null, par });
       }
       const rang = v.changements.find((c) => c.cle === 'rang');
       if (rang) await poserRang(personneId, rang.apres);
@@ -332,7 +338,7 @@ export async function contexteDesPersonnes(base: Base, domaine: string, anneeCou
       .from(attributsValeurs)
       .where(eq(attributsValeurs.definitionId, 'rang_admission')),
     base
-      .select({ personneId: inscriptions.personneId, classeId: classes.id, classe: classes.nom, groupeColle: inscriptions.groupeColle })
+      .select({ personneId: inscriptions.personneId, classeId: classes.id, classe: classes.nom, groupeColle: groupeDeColleDeLInscription() })
       .from(inscriptions)
       .innerJoin(classes, eq(classes.id, inscriptions.classeId))
       .where(and(eq(inscriptions.annee, anneeCourante)))

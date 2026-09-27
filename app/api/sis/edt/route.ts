@@ -14,10 +14,10 @@
  * « huit heures » toute l'année.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, asc, eq, gte, inArray, isNotNull, lt, ne, or } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lt, ne, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { baseSis } from '@/db/client';
-import { affectations, classes, inscriptions, matieres, periodes, personnes, seances } from '@/db/schema';
+import { affectations, classes, groupesDeColle, matieres, periodes, personnes, seances } from '@/db/schema';
 import { NATURE_DE_LA_COLLE } from '@/lib/sis/natures';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
@@ -82,9 +82,9 @@ export async function GET(request: NextRequest) {
     const sesGroupes = eleve
       ? (
           await base
-            .select({ groupe: inscriptions.groupeColle })
-            .from(inscriptions)
-            .where(and(eq(inscriptions.personneId, portee.personneId as string), isNotNull(inscriptions.groupeColle)))
+            .select({ groupe: groupesDeColle.groupe })
+            .from(groupesDeColle)
+            .where(eq(groupesDeColle.personneId, portee.personneId as string))
         ).map((i) => i.groupe as string)
       : [];
 

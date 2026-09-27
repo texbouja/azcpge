@@ -14,6 +14,7 @@ import { and, eq, isNotNull, isNull, or } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { periodes, periodesClasses, seances } from '@/db/schema';
 import { jourDecale } from '@/lib/sis/recurrence';
+import { cohortesParNom } from '@/lib/sis/groupes-de-colle';
 
 type Tx = Parameters<Parameters<ReturnType<typeof baseSis>['transaction']>[0]>[0];
 
@@ -110,6 +111,7 @@ export interface RattrapageAPoser extends PeriodeAPoser {
  */
 export async function poserLeRattrapage(tx: Tx, r: RattrapageAPoser): Promise<number> {
   if (!r.groupes.length) return 0;
+  const parNom = await cohortesParNom(tx, r.classeId, r.annee);
   await tx.insert(seances).values(
     r.groupes.map((groupeColle) => ({
       id: crypto.randomUUID(),
@@ -122,6 +124,7 @@ export async function poserLeRattrapage(tx: Tx, r: RattrapageAPoser): Promise<nu
       salle: r.salle,
       colleurId: r.colleurId,
       groupeColle,
+      cohorteId: parNom.get(groupeColle) ?? null,
       periodeId: r.id
     }))
   );

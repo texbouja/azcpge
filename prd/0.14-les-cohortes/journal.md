@@ -111,3 +111,24 @@ autre série accepté.
 - *Clore* une cohorte pose sa fin à aujourd'hui ; elle reste, estompée.
 - L'écran ne forme que les natures officielles (`colle`, `simulation`,
   `tp`) ; `soutien` attend 0.20.1.
+
+## 27 sept. 2026 — lot 2, la colle
+
+**Tranché sans question — une lecture, deux formes : la vue
+`groupes_de_colle`.** Une trentaine d'endroits lisaient
+`inscriptions.groupe_colle`. Plutôt que de leur faire lire deux formes un
+à un, la migration 0060 pose une vue : pour une classe qui a sa série
+*Colle*, les cohortes ; sinon, l'inscription. Les lecteurs lisent la vue
+(`lib/sis/groupes-de-colle.ts`), les écrivains passent par
+`poserLeGroupeDeColle`. Le lot 7 retirera la moitié ancienne de la vue.
+
+**Tranché sans question — le nom et la cohorte, côte à côte, jusqu'au
+lot 7.** La rotation, les séances, les rattrapages portent désormais
+`cohorte_id` à côté du nom (`groupe`, `groupe_colle`,
+`periodes_groupes_colle`) ; les lecteurs lisent encore le nom, unique dans
+la série. Le lot 7 fait lire l'identifiant et retire le nom.
+
+**Relevé — l'essai de reprise** (`--essai`, transaction annulée) : 7 séries,
+62 cohortes, 175 membres, 7 colloscopes, 556 cases de rotation (toutes :
+10×10×3 + 8×8×4), 703 séances, 0 rattrapage ; la vue voit 175 élèves avant
+comme après.

@@ -13,6 +13,7 @@ import { liensDeLEcran } from '@/lib/sis/liens';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { logger } from '@/lib/logger';
+import { groupeDeColleDeLInscription } from '@/lib/sis/groupes-de-colle';
 
 /**
  * GET /api/sis/moi — sa fiche, et **seulement** la sienne.
@@ -48,7 +49,7 @@ export async function GET(request: NextRequest) {
         anneeDeCycle: inscriptions.anneeDeCycle,
         statutCursus: inscriptions.statutEleve,
         groupeTp: inscriptions.groupeTp,
-        groupeColle: inscriptions.groupeColle
+        groupeColle: groupeDeColleDeLInscription()
       })
       .from(personnes)
       .leftJoin(inscriptions, eq(inscriptions.personneId, personnes.id))

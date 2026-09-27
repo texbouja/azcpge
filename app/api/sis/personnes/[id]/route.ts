@@ -36,6 +36,7 @@ import { statutAStocker } from '@/lib/sis/cursus';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { jourDuCentre } from '@/lib/sis/horloge';
 import { logger } from '@/lib/logger';
+import { groupeDeColleDeLInscription, poserLeGroupeDeColle } from '@/lib/sis/groupes-de-colle';
 
 
 const GROUPES = new Set(['G1', 'G2']);
@@ -94,7 +95,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
         annee: inscriptions.annee,
         statutCursus: inscriptions.statutEleve,
         groupeTp: inscriptions.groupeTp,
-        groupeColle: inscriptions.groupeColle
+        groupeColle: groupeDeColleDeLInscription()
       })
       .from(inscriptions)
       .leftJoin(classes, eq(classes.id, inscriptions.classeId))
@@ -371,8 +372,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
               classeId: classe.id,
               anneeDeCycle: classe.anneeDeCycle,
               statutEleve: statutAStocker(classe.anneeDeCycle, statutCursus),
-              groupeTp,
-              groupeColle
+              groupeTp
             })
             .where(eq(inscriptions.id, meme.id));
         } else {
@@ -383,10 +383,12 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
             annee,
             anneeDeCycle: classe.anneeDeCycle,
             statutEleve: statutAStocker(classe.anneeDeCycle, statutCursus),
-            groupeTp,
-            groupeColle
+            groupeTp
           });
         }
+
+        // Le groupe de colle : dans la cohorte quand la classe a sa série (0.14).
+        await poserLeGroupeDeColle(tx, { personneId: id, classeId: classe.id, annee, groupe: groupeColle, par: garde.adresse });
       }
 
       await poserValeurs(tx, id, valeurs);

@@ -86,7 +86,9 @@ export const colloscopes = pgTable(
     integreLe: instant('integre_le'),
     /** Vide tant qu'il n'est pas publié ; une correction le vide. */
     publieLe: instant('publie_le'),
-    publiePar: text('publie_par')
+    publiePar: text('publie_par'),
+    /** La série *Colle* sur laquelle la rotation tourne (0.14, lot 2). */
+    serieId: text('serie_id')
   },
   (table) => [unique('colloscopes_unique').on(table.classeId, table.annee)]
 );
@@ -112,7 +114,9 @@ export const collesRotation = pgTable(
       .notNull()
       .references(() => collesLignes.id, { onDelete: 'cascade' }),
     colonne: integer('colonne').notNull(),
-    groupe: text('groupe').notNull()
+    groupe: text('groupe').notNull(),
+    /** La cohorte du groupe (0.14, lot 2) ; le nom reste jusqu'au lot 7. */
+    cohorteId: text('cohorte_id')
   },
   (table) => [primaryKey({ columns: [table.ligneId, table.colonne] })]
 );

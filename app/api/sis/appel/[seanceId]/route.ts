@@ -12,9 +12,9 @@
  * n'a fait l'appel ».
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { classes, inscriptions, matieres, personnes, presences, seances } from '@/db/schema';
+import { classes, groupesDeColle, inscriptions, matieres, personnes, presences, seances } from '@/db/schema';
 import { surLaFeuille } from '@/lib/sis/absences';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
@@ -26,8 +26,17 @@ import { logger } from '@/lib/logger';
  * **Une colle n'appelle que son groupe** (0.22) : les élèves de la classe qui
  * portent le groupe de colle de la séance.
  */
-const duGroupeDeColle = (s: { groupeColle: string | null }) =>
-  s.groupeColle ? eq(inscriptions.groupeColle, s.groupeColle) : undefined;
+const duGroupeDeColle = (s: { groupeColle: string | null; classeId: string; annee: string }) =>
+  s.groupeColle
+    ? inArray(
+        inscriptions.personneId,
+        // Cohortes ou inscription, selon la classe (0.14, lot 2).
+        baseSis()
+          .select({ id: groupesDeColle.personneId })
+          .from(groupesDeColle)
+          .where(and(eq(groupesDeColle.classeId, s.classeId), eq(groupesDeColle.annee, s.annee), eq(groupesDeColle.groupe, s.groupeColle)))
+      )
+    : undefined;
 
 async function laSeance(id: string) {
   const [s] = await baseSis()

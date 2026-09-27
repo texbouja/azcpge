@@ -2,11 +2,12 @@
  * **Le rattrapage de colle, en base** (chantier 0.22, lot 4) — la face qui vit
  * à côté de la période : colleur, salle, publication, groupes.
  */
-import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { collesRattrapages, inscriptions, periodesGroupesColle, personnes } from '@/db/schema';
+import { collesRattrapages, periodes, periodesClasses, periodesCohortes, periodesGroupesColle, personnes } from '@/db/schema';
 import type { FaceColle } from '@/lib/sis/rattrapage';
 import { NATURE_DU_RATTRAPAGE } from '@/lib/sis/natures';
+import { cohortesParNom, groupesPortes, membresDesGroupes } from '@/lib/sis/groupes-de-colle';
 
 type Base = ReturnType<typeof baseSis>;
 type Tx = Parameters<Parameters<Base['transaction']>[0]>[0];
@@ -19,6 +20,7 @@ export async function accorderLaFaceColle(tx: Tx, periodeId: string, nature: str
   if (nature !== NATURE_DU_RATTRAPAGE) {
     await tx.delete(collesRattrapages).where(eq(collesRattrapages.periodeId, periodeId));
     await tx.delete(periodesGroupesColle).where(eq(periodesGroupesColle.periodeId, periodeId));
+    await tx.delete(periodesCohortes).where(eq(periodesCohortes.periodeId, periodeId));
     return;
   }
   if (!face) return;
@@ -29,8 +31,19 @@ export async function accorderLaFaceColle(tx: Tx, periodeId: string, nature: str
     .onConflictDoUpdate({ target: collesRattrapages.periodeId, set: { colleurId: face.colleurId, salle: face.salle } });
 
   await tx.delete(periodesGroupesColle).where(eq(periodesGroupesColle.periodeId, periodeId));
+  await tx.delete(periodesCohortes).where(eq(periodesCohortes.periodeId, periodeId));
   if (face.groupes.length) {
     await tx.insert(periodesGroupesColle).values(face.groupes.map((groupe) => ({ periodeId, groupe })));
+    // Les cohortes des groupes, dans la classe du rattrapage (0.14).
+    const [p] = await tx
+      .select({ classeId: periodesClasses.classeId, annee: periodes.annee })
+      .from(periodesClasses)
+      .innerJoin(periodes, eq(periodes.id, periodesClasses.periodeId))
+      .where(eq(periodesClasses.periodeId, periodeId))
+      .limit(1);
+    const parNom = p ? await cohortesParNom(tx, p.classeId, p.annee) : new Map<string, string>();
+    const ids = face.groupes.map((g) => parNom.get(g)).filter((id): id is string => !!id);
+    if (ids.length) await tx.insert(periodesCohortes).values(ids.map((cohorteId) => ({ periodeId, cohorteId })));
   }
 }
 
@@ -79,28 +92,17 @@ export async function facesDesRattrapages(base: Base, periodeIds: string[]): Pro
 
 /** Les groupes de colle que portent les élèves d'une classe, une année. */
 export async function groupesDeLaClasse(base: Base | Tx, classeId: string, annee: string): Promise<string[]> {
-  const lignes = await base
-    .selectDistinct({ groupe: inscriptions.groupeColle })
-    .from(inscriptions)
-    .where(and(eq(inscriptions.classeId, classeId), eq(inscriptions.annee, annee), isNotNull(inscriptions.groupeColle)))
-    .orderBy(asc(inscriptions.groupeColle));
-
-  return lignes
-    .map((l) => l.groupe as string)
-    .sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
+  // Cohortes ou inscription, selon la classe (0.14, lot 2).
+  return groupesPortes(base, classeId, annee);
 }
 
 /** Les adresses des élèves des groupes visés : ceux qu'on prévient. */
 export async function elevesDesGroupes(base: Base, classeId: string, annee: string, groupes: string[]): Promise<string[]> {
   if (groupes.length === 0) return [];
 
-  const lignes = await base
-    .select({ email: personnes.email })
-    .from(inscriptions)
-    .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
-    .where(
-      and(eq(inscriptions.classeId, classeId), eq(inscriptions.annee, annee), inArray(inscriptions.groupeColle, groupes))
-    );
+  const ids = await membresDesGroupes(base, classeId, annee, groupes);
+  if (!ids.length) return [];
+  const lignes = await base.select({ email: personnes.email }).from(personnes).where(inArray(personnes.id, ids));
 
   return lignes.map((l) => l.email);
 }

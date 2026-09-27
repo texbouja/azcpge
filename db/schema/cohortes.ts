@@ -6,7 +6,7 @@
  * **La série porte la partition** : toute cohorte en a une, et un élève
  * n'est que dans une cohorte de la série (clé composite des membres).
  */
-import { boolean, date, foreignKey, index, pgTable, primaryKey, text, unique } from 'drizzle-orm/pg-core';
+import { boolean, date, foreignKey, index, pgTable, pgView, primaryKey, text, unique } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
 import { classes, personnes } from './personnes';
 
@@ -111,3 +111,29 @@ export const cohortesAnimateurs = pgTable(
   },
   (table) => [primaryKey({ columns: [table.cohorteId, table.personneId] })]
 );
+
+/**
+ * **Qui est dans quel groupe de colle** (0.14, lot 2) — une lecture, deux
+ * formes : les cohortes pour une classe qui a sa série *Colle*, l'inscription
+ * sinon. Définie par la migration 0060 ; `cohorteId` est nul pour l'ancienne
+ * forme.
+ */
+export const groupesDeColle = pgView('groupes_de_colle', {
+  annee: text('annee').notNull(),
+  classeId: text('classe_id').notNull(),
+  personneId: text('personne_id').notNull(),
+  groupe: text('groupe').notNull(),
+  cohorteId: text('cohorte_id')
+}).existing();
+
+export const periodesCohortes = pgTable(
+  'periodes_cohortes',
+  {
+    periodeId: text('periode_id').notNull(),
+    cohorteId: text('cohorte_id')
+      .notNull()
+      .references(() => cohortes.id)
+  },
+  (table) => [primaryKey({ columns: [table.periodeId, table.cohorteId] })]
+);
+

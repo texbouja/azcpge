@@ -36,6 +36,7 @@ import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { nomAffiche } from '@/lib/sis/noms';
 import { definitions, pourNature } from '@/lib/sis/attributs';
 import { statutAffiche } from '@/lib/sis/cursus';
+import { groupeDeColleDeLInscription } from '@/lib/sis/groupes-de-colle';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -144,7 +145,7 @@ export async function chargerLesFichesDeClasse(
       statutEleve: inscriptions.statutEleve,
       anneeDeCycle: inscriptions.anneeDeCycle,
       groupeTp: inscriptions.groupeTp,
-      groupeColle: inscriptions.groupeColle
+      groupeColle: groupeDeColleDeLInscription()
     })
     .from(inscriptions)
     .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))

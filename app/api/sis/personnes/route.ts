@@ -12,6 +12,7 @@ import { normaliserNom, normaliserPrenom } from '@/lib/sis/noms';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { constaterComptes, groupesDuCentre, type CompteConstate } from '@/lib/sis/annuaire';
 import { logger } from '@/lib/logger';
+import { groupeDeColleDeLInscription, poserLeGroupeDeColle } from '@/lib/sis/groupes-de-colle';
 
 /**
  * GET /api/sis/personnes — ce que montre une grille de l'annuaire.
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
           anneeDeCycle: inscriptions.anneeDeCycle,
           statutCursus: inscriptions.statutEleve,
           groupeTp: inscriptions.groupeTp,
-          groupeColle: inscriptions.groupeColle,
+          groupeColle: groupeDeColleDeLInscription().as('groupe_colle'),
           rang: sql<number>`row_number() over (partition by ${inscriptions.personneId} order by ${inscriptions.annee} desc)`.as('rang')
         })
         .from(inscriptions)
@@ -341,9 +342,10 @@ export async function POST(request: NextRequest) {
           // `1/2` ne s'écrit jamais : il se relit de l'année de cycle de la
           // classe (lib/sis/cursus.ts).
           statutEleve: statutAStocker(classe.anneeDeCycle, statutCursus),
-          groupeTp,
-          groupeColle
+          groupeTp
         });
+        // Le groupe de colle : dans la cohorte quand la classe a sa série (0.14).
+        await poserLeGroupeDeColle(tx, { personneId: id, classeId: classe.id, annee, groupe: groupeColle, par: garde.adresse });
       }
     });
 

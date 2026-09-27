@@ -142,6 +142,8 @@ export const seances = pgTable(
      * fichier.
      */
     creneauColleId: text('creneau_colle_id'),
+    /** La cohorte d'une colle (0.14, lot 2) ; `groupeColle` reste jusqu'au lot 7. */
+    cohorteId: text('cohorte_id'),
     /**
      * **Quand l'appel a été validé, et par qui.** Sa présence distingue « tous
      * présents » de « personne n'a fait l'appel » — deux états qui se
