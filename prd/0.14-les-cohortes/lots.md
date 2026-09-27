@@ -53,7 +53,12 @@ gates.
 
 ---
 
-## Lot 1 — le modèle
+## Lot 1 — le modèle *(clos)*
+
+Livré (`14e40dcf`, `982c7913`, `dad02f88`), migration 0059 passée. Écrit
+réel vu sous jetable avec session simulée (un jetable ne peut pas être
+`superStaff`) : l'écriture sous le compte de la direction reste à voir par
+Sadik.
 
 **Se montre** : SIS › *Scolarité* › *Cohortes* : les cohortes officielles
 de l'année par nature et par série ; la direction en forme une, la corrige,
