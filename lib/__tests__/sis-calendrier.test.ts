@@ -98,6 +98,10 @@ describe('le titre dit ce qui a lieu, et pour qui', () => {
     expect(titreDeSeance(seance({ type: 'tp', groupe: 'G1' }))).toBe('Mathématiques (TP) — G1');
   });
 
+  it('une colle nomme son groupe et son colleur (0.22)', () => {
+    expect(titreDeSeance(seance({ type: 'colle', groupe: 'G3', colleur: 'TAIBI' }))).toBe('Mathématiques (Colle) — G3 · TAIBI');
+  });
+
   it('une séance descendue d’une période porte le libellé de la période', () => {
     expect(
       titreDeSeance(seance({ type: 'concours', matiere: null, libellePeriode: 'Concours blanc n°1' }))

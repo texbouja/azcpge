@@ -22,12 +22,20 @@ import { reporterLAppelSurLesNotes } from '@/lib/sis/devoir-en-base';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
 
+/**
+ * **Une colle n'appelle que son groupe** (0.22) : les élèves de la classe qui
+ * portent le groupe de colle de la séance.
+ */
+const duGroupeDeColle = (s: { groupeColle: string | null }) =>
+  s.groupeColle ? eq(inscriptions.groupeColle, s.groupeColle) : undefined;
+
 async function laSeance(id: string) {
   const [s] = await baseSis()
     .select({
       id: seances.id,
       classeId: seances.classeId,
       groupeId: seances.groupeId,
+      groupeColle: seances.groupeColle,
       annee: seances.annee,
       debut: seances.debut,
       fin: seances.fin,
@@ -78,7 +86,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ se
       .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, groupeTp: inscriptions.groupeTp })
       .from(inscriptions)
       .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
-      .where(and(eq(inscriptions.classeId, seance.classeId), eq(inscriptions.annee, seance.annee)))
+      .where(and(eq(inscriptions.classeId, seance.classeId), eq(inscriptions.annee, seance.annee), duGroupeDeColle(seance)))
       .orderBy(asc(personnes.nom), asc(personnes.prenom));
 
     const { concernes, sansGroupe } = surLaFeuille(eleves, seance.groupeId);
@@ -97,7 +105,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ se
         id: seance.id,
         classe: seance.classe,
         matiere: seance.matiere,
-        groupe: seance.groupeId,
+        groupe: seance.groupeId ?? seance.groupeColle,
         debut: seance.debut,
         fin: seance.fin,
         appelFait: !!seance.appelLe
@@ -177,7 +185,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ se
         await base
           .select({ id: inscriptions.personneId, groupeTp: inscriptions.groupeTp })
           .from(inscriptions)
-          .where(and(eq(inscriptions.classeId, seance.classeId), eq(inscriptions.annee, seance.annee))),
+          .where(and(eq(inscriptions.classeId, seance.classeId), eq(inscriptions.annee, seance.annee), duGroupeDeColle(seance))),
         seance.groupeId
       ).concernes.map((i) => i.id)
     );

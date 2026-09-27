@@ -4,7 +4,9 @@
  * **Le professeur ne se lit pas, il se déduit.** La séance porte sa classe et
  * sa matière ; l'affectation dit qui les tient, la base garantissant qu'il n'y
  * en a qu'un (index `affectations_un_professeur`). Une séance peut nommer un
- * **remplaçant**, et c'est la seule fois où quelqu'un est écrit ici.
+ * **remplaçant**, et c'est la seule fois où quelqu'un est écrit ici — avec
+ * le **colleur** d'une colle (0.22) : l'affectation de la classe désignerait
+ * son professeur, pas celui qui interroge.
  *
  * **Les heures sortent telles qu'elles sont en base** — murales, sans fuseau.
  * Les convertir en instant pour les rendre, c'est le décalage assuré au
@@ -12,9 +14,11 @@
  * « huit heures » toute l'année.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, asc, eq, gte, inArray, lt, or } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, lt, ne, or } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { baseSis } from '@/db/client';
-import { affectations, classes, matieres, periodes, personnes, seances } from '@/db/schema';
+import { affectations, classes, inscriptions, matieres, periodes, personnes, seances } from '@/db/schema';
+import { NATURE_DE_LA_COLLE } from '@/lib/sis/natures';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { nomAffiche } from '@/lib/sis/noms';
@@ -70,6 +74,19 @@ export async function GET(request: NextRequest) {
     }
 
     const prof = { id: personnes.id, nom: personnes.nom, prenom: personnes.prenom };
+    const colleur = alias(personnes, 'colleur');
+
+    // **Un élève voit les colles de son groupe**, pas celles des neuf autres :
+    // la classe entière passe en colle chaque semaine, lui une ou deux fois.
+    const eleve = !portee.toutes && !portee.enseigne && !!portee.personneId;
+    const sesGroupes = eleve
+      ? (
+          await base
+            .select({ groupe: inscriptions.groupeColle })
+            .from(inscriptions)
+            .where(and(eq(inscriptions.personneId, portee.personneId as string), isNotNull(inscriptions.groupeColle)))
+        ).map((i) => i.groupe as string)
+      : [];
 
     const lignes = await base
       .select({
@@ -92,29 +109,40 @@ export async function GET(request: NextRequest) {
         titulaireNom: prof.nom,
         titulairePrenom: prof.prenom,
         titulaireId: prof.id,
-        remplacantId: seances.remplacantId
+        remplacantId: seances.remplacantId,
+        colleurNom: colleur.nom,
+        colleurPrenom: colleur.prenom,
+        groupeColle: seances.groupeColle
       })
       .from(seances)
       .leftJoin(classes, eq(classes.id, seances.classeId))
       .leftJoin(matieres, eq(matieres.id, seances.matiereId))
       .leftJoin(periodes, eq(periodes.id, seances.periodeId))
       // La déduction, en une jointure : classe + matière + année → l'affecté.
+      // Pas pour une colle : elle nomme son colleur.
       .leftJoin(
         affectations,
         and(
           eq(affectations.classeId, seances.classeId),
           eq(affectations.matiereId, seances.matiereId),
-          eq(affectations.annee, seances.annee)
+          eq(affectations.annee, seances.annee),
+          ne(seances.type, NATURE_DE_LA_COLLE)
         )
       )
       .leftJoin(personnes, eq(personnes.id, affectations.personneId))
+      .leftJoin(colleur, eq(colleur.id, seances.colleurId))
       .where(
         and(
           gte(seances.debut, `${dePuis} 00:00:00`),
           lt(seances.debut, `${jusqua} 23:59:59`),
           classeId ? eq(seances.classeId, classeId) : undefined,
-          // « Ses » séances : celles qu'il tient, et celles qu'il remplace.
-          moi ? or(eq(affectations.personneId, moi), eq(seances.remplacantId, moi)) : undefined,
+          // « Ses » séances : celles qu'il tient, celles qu'il remplace, ses colles.
+          moi ? or(eq(affectations.personneId, moi), eq(seances.remplacantId, moi), eq(seances.colleurId, moi)) : undefined,
+          eleve
+            ? sesGroupes.length
+              ? or(ne(seances.type, NATURE_DE_LA_COLLE), inArray(seances.groupeColle, sesGroupes))
+              : ne(seances.type, NATURE_DE_LA_COLLE)
+            : undefined,
           // Sans classe demandée et sans enseignement, c'est la portée qui
           // borne : les classes de l'élève, et rien d'autre.
           !classeId && !moi && !portee.toutes
@@ -134,13 +162,17 @@ export async function GET(request: NextRequest) {
         debut: l.debut,
         fin: l.fin,
         salle: l.salle,
-        groupe: l.groupeId,
+        groupe: l.groupeId ?? l.groupeColle,
         classe: l.classe,
         classeId: l.classeId,
         matiere: l.matiere,
         matiereCourt: l.matiereCourt,
         libellePeriode: l.libellePeriode,
-        professeur: l.titulaireNom ? nomAffiche(l.titulairePrenom ?? '', l.titulaireNom) : null,
+        professeur: l.colleurNom
+          ? nomAffiche(l.colleurPrenom ?? '', l.colleurNom)
+          : l.titulaireNom
+            ? nomAffiche(l.titulairePrenom ?? '', l.titulaireNom)
+            : null,
         remplace: !!l.remplacantId,
         appelFait: !!l.appelLe,
         regleId: l.regleId

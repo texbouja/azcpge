@@ -51,6 +51,8 @@ export interface SeanceAPousser {
   matiere: string | null;
   /** Le libellé de la période dont la séance descend — vacances, concours. */
   libellePeriode: string | null;
+  /** Le colleur d'une colle, par son nom (0.22). */
+  colleur?: string | null;
 }
 
 const minutesDe = (mural: string): number =>
@@ -92,7 +94,10 @@ export function titreDeSeance(s: SeanceAPousser): string {
   const nature = estUneNature(s.type) ? MOT_DE_LA_NATURE[s.type] : s.type;
   const quoi = s.matiere ? (s.type === 'cours' ? s.matiere : `${s.matiere} (${nature})`) : (s.libellePeriode ?? nature);
 
-  return s.groupe ? `${quoi} — ${s.groupe}` : quoi;
+  const pour = s.groupe ? `${quoi} — ${s.groupe}` : quoi;
+  // Une colle se lit par qui interroge : le calendrier de la classe les
+  // porte toutes, un groupe cherche la sienne.
+  return s.colleur ? `${pour} · ${s.colleur}` : pour;
 }
 
 /** Ce qu'on écrit dans le calendrier, moins le calendrier lui-même. */
