@@ -528,7 +528,9 @@ parmi les DS.
 
 1. **La grille** : `lib/sis/suivi.ts` gagne les colles (par matière, les
    notes calculées, datées) ; `components/sis/fiche.tsx`, un bloc à côté de
-   celui des notes. Même chiffre partout : calculé une fois (règle du
+   celui des notes — **et dans *Mes classes*** (`lib/sis/classe-fiches.ts`,
+   `components/sis/classes.tsx`), une grille des colles comme celle des DS
+   (Sadik, 27 sept.). La simulation de l'oral n'y entre pas (0.14, lot 6). Même chiffre partout : calculé une fois (règle du
    module `suivi.ts`).
 2. **Qui lit** : lien `etudie` (soi), `enseigne` (la classe — réponse 5),
    `interroge` (ses élèves), staff (tous). Par `rbac_liens`.

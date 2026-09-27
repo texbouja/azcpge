@@ -189,10 +189,32 @@ aucune note, moyenne ni bulletin.
 2. `cohortes_natures.evaluee = faux` : les lots 7 et 9 de 0.22 excluent la
    simulation de la grille, des moyennes et du bulletin.
 
-## Lot 7 — le retrait des anciennes formes
+## Lot 7 — le retrait des anciennes formes *(fait)*
+
+Livré (`1d71dea3`, `d34634af`, `535df740`, `c261ea07`), migrations 0064 à
+0067, les destructives seules dans leur passage. L'inscription ne porte
+plus aucun groupe ; rotation, séances, règles, rattrapages ne portent que
+la cohorte.
+
 
 Après reprise **et** vérification en ligne de chaque lot : retirer
 `inscriptions.groupe_colle`, `inscriptions.groupe_tp`,
 `colles_rotation.groupe`, `seances.groupe_colle`, `seances.groupe_id`,
 `regles_seance.groupe_id`, `periodes_groupes_colle`. Migration
 destructive, **seule dans son passage**, sauvegarde d'abord. `Reste: rien`.
+
+## Lot 8 — « Groupes », dans l'annuaire (27 sept., journal)
+
+**Se montre** : l'écran *Cohortes* quitte *Scolarité* pour les écrans
+d'inscription (thème *L'annuaire*), sous le nom **Groupes** ; une carte
+pliable par classe, et dans chacune « Groupes de colle », « Groupes de TP »,
+« Groupes de simulation de l'oral ».
+
+1. `components/sis/nomenclature.tsx` : l'écran (`id: "cohortes"`, droits
+   inchangés) passe au thème `annuaire`, adresse `/sis/groupes` ; libellés
+   « Groupes ».
+2. `components/sis/cohortes.tsx` : une carte par classe (repliée), trois
+   sections par nature ; un groupe qui croise deux classes paraît dans
+   chacune. Vocabulaire de l'écran et de la modale : *groupe*.
+3. Vu sur téléphone et sur poste.
+

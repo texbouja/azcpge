@@ -244,3 +244,21 @@ de la séance**, qu'elle soit de TP, de colle ou de simulation.
 (0 écart, rotation, séances de colle et de TP, règles) ; 0 rattrapage par
 nom seul. Éprouvées ensemble dans une transaction annulée : 556 cases de
 rotation, 1 403 séances de groupe, 369 lignes de vue.
+
+## 27 sept. 2026 — « Groupes », dans l'annuaire
+
+**Question → réponse (Sadik).** Ne pas fermer 0.14. L'écran *Cohortes* de
+*Scolarité* a sa place parmi les écrans d'inscription, sous le nom
+**Groupes** : la sémantique s'en accommode mieux que l'implémentation, et
+seule la direction y écrit, les autres consomment. Modifications,
+compatibles 0.14 : une **carte pliable par classe** ; des sections
+« Groupes de colle », « Groupes de TP », « Groupes de simulation de
+l'oral » (ses groupes ne sont pas ceux des colles). Deux points pour
+0.22 : le colloscope désigne-t-il les cohortes de colle — **oui**, depuis
+le lot 7 (`colles_rotation.cohorte_id`) — ; la grille des colles dans
+*Mes classes*, comme celle des DS (0.22, lot 9, précisé).
+
+**Tranché sans question.** Le mot *cohorte* reste celui du code et de la
+base (`AGENTS.md`) ; l'écran dit *groupe*. L'identifiant de l'écran et de
+ses droits reste `cohortes` : le renommer déplacerait `rbac_ecrans` sans
+rien changer à ce qu'il ouvre.
