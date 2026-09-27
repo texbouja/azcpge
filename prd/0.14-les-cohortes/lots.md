@@ -154,7 +154,12 @@ dans *Ma semaine* et tient leur feuille d'appel. **Reprend le lot 5 de
    identifiant. Épreuve en ligne : un jetable `tutor` sans affectation,
    animateur d'une cohorte de deux élèves jetables.
 
-## Lot 4 — le TP
+## Lot 4 — le TP *(clos)*
+
+Livré (`334b7f96`, `c8e6dc6d`), migration 0062 passée, reprise appliquée le
+27 sept. (9 séries, 18 cohortes, 194 élèves, 26 règles, 700 séances ;
+sauvegarde `avant-reprise-tp-*.json`). Le groupe de TP dédouble aussi les
+cours (journal).
 
 **Se montre** : les groupes de TP sont des cohortes *TP*, une série par
 classe ; l'emploi du temps, les règles et la feuille d'appel les désignent.
