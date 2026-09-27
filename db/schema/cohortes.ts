@@ -8,7 +8,7 @@
  */
 import { boolean, date, foreignKey, index, pgTable, pgView, primaryKey, text, unique } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
-import { classes, personnes } from './personnes';
+import { classes, matieres, personnes } from './personnes';
 
 /** Une nature, et ce qu'elle donne à la naissance d'une cohorte. */
 export const cohortesNatures = pgTable('cohortes_natures', {
@@ -57,6 +57,8 @@ export const cohortes = pgTable(
     membresPar: text('membres_par').notNull(),
     droitMembres: text('droit_membres').notNull(),
     droitAnimateurs: text('droit_animateurs').notNull(),
+    /** La matière d'une cohorte de professeur ; vide pour les officielles (0068). */
+    matiereId: text('matiere_id').references(() => matieres.id),
     creePar: text('cree_par').notNull(),
     creeLe: instant('cree_le').notNull()
   },

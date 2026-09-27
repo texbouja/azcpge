@@ -15,6 +15,7 @@ import {
   cohortesNatures,
   cohortesSeries,
   inscriptions,
+  matieres,
   personnes
 } from '@/db/schema';
 import type { CohorteLue, ConnusDeLaCohorte } from '@/lib/sis/cohorte';
@@ -30,11 +31,12 @@ export interface ContexteDesCohortes {
   classes: Array<{ id: string; nom: string }>;
   eleves: Array<{ id: string; nom: string; classeIds: string[] }>;
   enseignants: Array<{ id: string; nom: string }>;
+  matieres: Array<{ id: string; nom: string }>;
 }
 
 /** Ce que la modale propose, et ce que la lecture vérifie. */
 export async function contexteDesCohortes(base: Base, annee: string): Promise<ContexteDesCohortes> {
-  const [natures, series, lesClasses, inscrits, enseignants] = await Promise.all([
+  const [natures, series, lesClasses, inscrits, enseignants, lesMatieres] = await Promise.all([
     base.select().from(cohortesNatures).where(eq(cohortesNatures.officielle, true)).orderBy(asc(cohortesNatures.id)),
     base
       .select({ id: cohortesSeries.id, nature: cohortesSeries.nature, libelle: cohortesSeries.libelle })
@@ -52,7 +54,8 @@ export async function contexteDesCohortes(base: Base, annee: string): Promise<Co
       .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom })
       .from(personnes)
       .where(eq(personnes.statut, 'enseignant'))
-      .orderBy(asc(personnes.nom), asc(personnes.prenom))
+      .orderBy(asc(personnes.nom), asc(personnes.prenom)),
+    base.select({ id: matieres.id, nom: matieres.nomCourt }).from(matieres).orderBy(asc(matieres.nomCourt))
   ]);
 
   const eleves = new Map<string, { id: string; nom: string; classeIds: string[] }>();
@@ -66,7 +69,8 @@ export async function contexteDesCohortes(base: Base, annee: string): Promise<Co
     series,
     classes: lesClasses,
     eleves: [...eleves.values()],
-    enseignants: enseignants.map((p) => ({ id: p.id, nom: `${p.nom} ${p.prenom}` }))
+    enseignants: enseignants.map((p) => ({ id: p.id, nom: `${p.nom} ${p.prenom}` })),
+    matieres: lesMatieres
   };
 }
 
@@ -77,7 +81,8 @@ export function connusDe(ctx: ContexteDesCohortes, annee: { du: string; au: stri
     series: new Map(ctx.series.map((s) => [s.id, s.nature])),
     classes: new Set(ctx.classes.map((c) => c.id)),
     classesDe: new Map(ctx.eleves.map((e) => [e.id, new Set(e.classeIds)])),
-    enseignants: new Set(ctx.enseignants.map((p) => p.id))
+    enseignants: new Set(ctx.enseignants.map((p) => p.id)),
+    matieres: new Set(ctx.matieres.map((m) => m.id))
   };
 }
 
@@ -167,21 +172,26 @@ export async function ecrireLaCohorte(base: Base, id: string | null, c: CohorteL
       await tx.insert(cohortesSeries).values({ id: serieId, annee, nature: c.nature, libelle: c.nouvelleSerie as string, creePar: par, creeLe: new Date() });
     }
 
+    // Ce qui n'est pas envoyé ne change pas (0.14, lot 8 bis) : une cohorte
+    // officielle n'a à l'écran ni encadrants, ni droits, ni matière.
     const valeurs = {
       serieId,
       nom: c.nom,
       debutLe: c.debutLe,
       finLe: c.finLe,
-      droitMembres: c.droitMembres,
-      droitAnimateurs: c.droitAnimateurs
+      ...(c.droitMembres ? { droitMembres: c.droitMembres } : {}),
+      ...(c.droitAnimateurs ? { droitAnimateurs: c.droitAnimateurs } : {}),
+      ...(c.matiereId !== undefined ? { matiereId: c.matiereId } : {})
     };
     if (id) {
       // Les membres suivent la série par la clé composite (`ON UPDATE CASCADE`).
       await tx.update(cohortes).set(valeurs).where(eq(cohortes.id, id));
       await tx.delete(cohortesClasses).where(eq(cohortesClasses.cohorteId, id));
       await tx.delete(cohortesMembres).where(eq(cohortesMembres.cohorteId, id));
-      await tx.delete(cohortesAnimateurs).where(eq(cohortesAnimateurs.cohorteId, id));
+      if (c.animateurs) await tx.delete(cohortesAnimateurs).where(eq(cohortesAnimateurs.cohorteId, id));
     } else {
+      // Neuve : les droits de sa nature, quand l'écran n'en dit rien.
+      const [nature] = await tx.select().from(cohortesNatures).where(eq(cohortesNatures.id, c.nature));
       await tx.insert(cohortes).values({
         id: cohorteId,
         annee,
@@ -189,13 +199,15 @@ export async function ecrireLaCohorte(base: Base, id: string | null, c: CohorteL
         membresPar: 'liste',
         creePar: par,
         creeLe: new Date(),
+        droitMembres: nature.droitMembres,
+        droitAnimateurs: nature.droitAnimateurs,
         ...valeurs
       });
     }
 
     await tx.insert(cohortesClasses).values(c.classeIds.map((classeId) => ({ cohorteId, classeId })));
     if (c.membres.length) await tx.insert(cohortesMembres).values(c.membres.map((personneId) => ({ cohorteId, serieId: serieId as string, personneId })));
-    if (c.animateurs.length) await tx.insert(cohortesAnimateurs).values(c.animateurs.map((personneId) => ({ cohorteId, personneId })));
+    if (c.animateurs?.length) await tx.insert(cohortesAnimateurs).values(c.animateurs.map((personneId) => ({ cohorteId, personneId })));
   });
 
   return { ok: true, id: cohorteId };

@@ -17,9 +17,13 @@ export interface CohorteLue {
   finLe: string;
   classeIds: string[];
   membres: string[];
-  animateurs: string[];
-  droitMembres: Droit;
-  droitAnimateurs: Droit;
+  /** Absents (`null`) : gardés en correction, aucun à la création. */
+  animateurs: string[] | null;
+  /** Absents (`null`) : gardés en correction, ceux de la nature à la création. */
+  droitMembres: Droit | null;
+  droitAnimateurs: Droit | null;
+  /** La matière d'une cohorte de professeur ; absente : aucune, ou gardée. */
+  matiereId: string | null | undefined;
 }
 
 export interface ConnusDeLaCohorte {
@@ -33,6 +37,7 @@ export interface ConnusDeLaCohorte {
   /** Les classes où chaque élève est inscrit cette année. */
   classesDe: ReadonlyMap<string, ReadonlySet<string>>;
   enseignants: ReadonlySet<string>;
+  matieres?: ReadonlySet<string>;
 }
 
 export type LectureDeCohorte = { ok: true; cohorte: CohorteLue } | { ok: false; error: string; champs: string[] };
@@ -72,16 +77,39 @@ export function lireLaCohorte(corps: Record<string, unknown>, connus: ConnusDeLa
     return refus('eleve_hors_classes', 'membres');
   }
 
-  const animateurs = liste(corps.animateurs);
-  if (animateurs.some((a) => !connus.enseignants.has(a))) return refus('animateur_inconnu', 'animateurs');
+  // **Les cohortes officielles n'envoient ni encadrants ni droits ni
+  // matière** (Sadik, 27 sept.) : absents, ils ne changent pas.
+  const animateurs = corps.animateurs === undefined ? null : liste(corps.animateurs);
+  if (animateurs?.some((a) => !connus.enseignants.has(a))) return refus('animateur_inconnu', 'animateurs');
 
-  const droitMembres = texte(corps.droitMembres) as Droit;
-  const droitAnimateurs = texte(corps.droitAnimateurs) as Droit;
-  if (!DROITS.includes(droitMembres)) return refus('droit_inconnu', 'droitMembres');
-  if (!DROITS.includes(droitAnimateurs)) return refus('droit_inconnu', 'droitAnimateurs');
+  const droit = (v: unknown): Droit | null | 'faux' => {
+    if (v === undefined) return null;
+    const d = texte(v) as Droit;
+    return DROITS.includes(d) ? d : 'faux';
+  };
+  const droitMembres = droit(corps.droitMembres);
+  const droitAnimateurs = droit(corps.droitAnimateurs);
+  if (droitMembres === 'faux') return refus('droit_inconnu', 'droitMembres');
+  if (droitAnimateurs === 'faux') return refus('droit_inconnu', 'droitAnimateurs');
+
+  const matiereId = corps.matiereId === undefined ? undefined : texte(corps.matiereId) || null;
+  if (matiereId && !connus.matieres?.has(matiereId)) return refus('matiere_inconnue', 'matiereId');
 
   return {
     ok: true,
-    cohorte: { nature, serieId, nouvelleSerie: serieId ? null : nouvelleSerie, nom, debutLe, finLe, classeIds, membres, animateurs, droitMembres, droitAnimateurs }
+    cohorte: {
+      nature,
+      serieId,
+      nouvelleSerie: serieId ? null : nouvelleSerie,
+      nom,
+      debutLe,
+      finLe,
+      classeIds,
+      membres,
+      animateurs,
+      droitMembres,
+      droitAnimateurs,
+      matiereId
+    }
   };
 }

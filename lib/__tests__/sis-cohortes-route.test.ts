@@ -31,7 +31,8 @@ vi.mock('@/lib/sis/cohortes-en-base', async () => {
       series: [{ id: 's1', nature: 'colle', libelle: 'Colles — MP1' }],
       classes: [{ id: 'mp1', nom: 'MP1' }],
       eleves: [{ id: 'e1', nom: 'A B', classeIds: ['mp1'] }],
-      enseignants: [{ id: 'p1', nom: 'C D' }]
+      enseignants: [{ id: 'p1', nom: 'C D' }],
+      matieres: [{ id: 'mathematiques', nom: 'Maths' }]
     }),
     ecrireLaCohorte: async () => {
       etat.ecrites++;

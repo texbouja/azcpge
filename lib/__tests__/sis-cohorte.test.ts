@@ -65,4 +65,15 @@ describe('poser une cohorte', () => {
     expect(lireLaCohorte(corps({ classeIds: [] }), CONNUS)).toMatchObject({ error: 'classe_inconnue' });
     expect(lireLaCohorte(corps({ droitMembres: 'tout' }), CONNUS)).toMatchObject({ error: 'droit_inconnu' });
   });
+
+  it('une cohorte officielle n’envoie ni encadrants, ni droits, ni matière : rien ne change', () => {
+    const { animateurs: _a, droitMembres: _m, droitAnimateurs: _d, ...sans } = corps();
+    expect(lireLaCohorte(sans, CONNUS)).toMatchObject({ ok: true, cohorte: { animateurs: null, droitMembres: null, droitAnimateurs: null, matiereId: undefined } });
+  });
+
+  it('la matière d’une cohorte de professeur se vérifie', () => {
+    const avecMatieres = { ...CONNUS, matieres: new Set(['maths']) };
+    expect(lireLaCohorte(corps({ matiereId: 'maths' }), avecMatieres)).toMatchObject({ ok: true, cohorte: { matiereId: 'maths' } });
+    expect(lireLaCohorte(corps({ matiereId: 'chimie' }), avecMatieres)).toMatchObject({ error: 'matiere_inconnue' });
+  });
 });
