@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronRight, Loader2, Pencil, Plus } from "lucide-react";
+import { ChevronRight, Loader2, Pencil, Plus, Upload, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { FormulaireCohorte, type CohorteExistante, type ContexteFormulaire } from "@/components/sis/formulaire-cohorte";
+import { ImportFichier } from "@/components/import/import-fichier";
+import { Superposition } from "@/components/sis/superposition";
+import { IMPORT_GROUPES } from "@/lib/import/declarations";
 
 /**
  * **Les groupes** (chantier 0.14) — de colle, de TP, de simulation de
@@ -27,6 +30,11 @@ export function Cohortes() {
   const [etat, setEtat] = useState<Etat | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [edite, setEdite] = useState<{ cohorte: CohorteExistante | null } | null>(null);
+  /**
+   * **L'import**, en deux temps (Sadik, 27 sept.) : l'intitulé et la nature
+   * d'abord ; le fichier ensuite, par le chemin commun des imports.
+   */
+  const [importer, setImporter] = useState<{ intitule: string; nature: string; pret: boolean } | null>(null);
 
   const charger = useCallback(async () => {
     try {
@@ -64,6 +72,15 @@ export function Cohortes() {
         <h2 className="me-auto text-base font-semibold">
           {t("ecran_cohortes")} <span className="text-xs font-normal tabular-nums text-muted-foreground">{etat.annee}</span>
         </h2>
+        {etat.peutEcrire && (
+          <button
+            onClick={() => setImporter({ intitule: "", nature: "colle", pret: false })}
+            className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted"
+          >
+            <Upload className="w-4 h-4" />
+            {t("importer")}
+          </button>
+        )}
         {etat.peutEcrire && (
           <button
             onClick={() => setEdite({ cohorte: null })}
@@ -129,6 +146,79 @@ export function Cohortes() {
           );
         })}
       </div>
+      {importer && (
+        <Superposition>
+          <div className={cn("w-full max-h-full overflow-y-auto rounded-lg border border-border bg-background shadow-lg", importer.pret ? "max-w-3xl" : "max-w-md")}>
+            <header className="flex items-center border-b border-border px-4 py-3">
+              <h2 className="text-base font-semibold">
+                {t("importer")}
+                {importer.pret && (
+                  <span className="ms-2 text-sm font-normal text-muted-foreground">
+                    {t(`groupes_de_${importer.nature}`)}
+                    {importer.intitule && <> · {importer.intitule}</>}
+                  </span>
+                )}
+              </h2>
+              <button onClick={() => setImporter(null)} className="ms-auto rounded p-1 hover:bg-muted" aria-label={t("fermer")}>
+                <X className="w-4 h-4" />
+              </button>
+            </header>
+            {importer.pret ? (
+              <div className="p-4">
+                <ImportFichier
+                  declaration={IMPORT_GROUPES}
+                  action="groupes"
+                  parametres={{ nature: importer.nature, intitule: importer.intitule }}
+                  onEnregistre={() => charger()}
+                />
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setImporter({ ...importer, pret: true });
+                }}
+                className="space-y-3 p-4"
+              >
+                <label className="block space-y-1">
+                  <span className="text-xs text-muted-foreground" title={t("groupes_intitule_aide")}>
+                    {t("champ_intitule")}
+                  </span>
+                  <input
+                    value={importer.intitule}
+                    onChange={(e) => setImporter({ ...importer, intitule: e.target.value })}
+                    maxLength={80}
+                    className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-xs text-muted-foreground">{t("champ_nature")}</span>
+                  <select
+                    value={importer.nature}
+                    onChange={(e) => setImporter({ ...importer, nature: e.target.value })}
+                    className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+                  >
+                    {SECTIONS.map((n) => (
+                      <option key={n} value={n}>
+                        {t(`groupes_de_${n}`)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={() => setImporter(null)} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
+                    {t("annuler")}
+                  </button>
+                  <button type="submit" className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground">
+                    {t("continuer")}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </Superposition>
+      )}
+
       {edite && (
         <FormulaireCohorte
           mode="officielle"

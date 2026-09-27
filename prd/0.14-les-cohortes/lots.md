@@ -239,3 +239,16 @@ les 28 de MP1 et décoche tout.
    encadrants et droits facultatifs ; absents, gardés (correction) ou pris
    de la nature (création).
 
+### 8 ter — l'import des groupes (27 sept., journal)
+
+**Se montre** : dans *Groupes*, « Importer » ouvre une modale — intitulé,
+type (colle, TP, simulation) —, puis le fichier, en cartes vérifiées ligne
+à ligne comme l'import des inscriptions. Colonnes : ID, Nom, Prénom,
+Classe, Groupe.
+
+1. `lib/import/groupes.ts` : vérifier (élève par ID, ou nom et prénom dans
+   la classe ; groupe conforme), puis écrire par `poserLeGroupe`.
+2. `IMPORT_GROUPES` ; action `groupes` de `/api/sis/import`, sous le droit
+   d'écriture de l'écran.
+3. `cohortes.tsx` : le bouton et la modale en deux temps.
+4. Vu sur téléphone et sur poste.

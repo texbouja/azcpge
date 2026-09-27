@@ -25,6 +25,8 @@ export interface ImportFichierProps {
   action: string;
   /** Après un enregistrement : le nombre de lignes écrites. */
   onEnregistre?: (n: number) => void;
+  /** Ce que l'action demande en plus des lignes — la nature et l'intitulé des groupes. */
+  parametres?: Record<string, string>;
 }
 
 interface Verdict {
@@ -44,7 +46,7 @@ type Ligne = LigneImportee & { nouvelle?: boolean };
 
 type Etape = { genre: "choisir" } | { genre: "feuilles"; fichier: File; feuilles: string[]; choisies: string[] } | { genre: "cartes" };
 
-export function ImportFichier({ declaration, action, onEnregistre }: ImportFichierProps) {
+export function ImportFichier({ declaration, action, onEnregistre, parametres }: ImportFichierProps) {
   const t = useTranslations("import");
   const entree = useRef<HTMLInputElement>(null);
   const [etape, setEtape] = useState<Etape>({ genre: "choisir" });
@@ -65,7 +67,7 @@ export function ImportFichier({ declaration, action, onEnregistre }: ImportFichi
       const reponse = await apiFetch(`/api/sis/import/${action}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({ lignes: aVerifier, enregistrer }),
+        body: JSON.stringify({ ...parametres, lignes: aVerifier, enregistrer }),
       });
       const corps = (await reponse.json().catch(() => ({}))) as {
         lignes?: Array<Verdict & { id: string; ecrite: boolean }>;

@@ -287,3 +287,22 @@ rien changer à ce qu'il ouvre.
   encadrant (ceux d'une colle se lisent dans le colloscope).
 - Décocher une classe retire de la liste ses élèves déjà cochés : la liste
   ne montre que les classes cochées, elle ne garde rien d'invisible.
+
+## 27 sept. 2026 — l'import des groupes
+
+**Question → réponse (Sadik).** *Groupes* importe, par le chemin commun
+des imports (« la fonction API » : `ImportFichier` et
+`/api/sis/import/[action]`). Une modale précède le fichier : un
+**intitulé**, et le **type** (colle, TP, simulation de l'oral). Colonnes
+reconnues : ID, Nom, Prénom, Classe, Groupe.
+
+**Tranché sans question.**
+- L'élève se trouve par son ID ; sans ID, par nom et prénom dans sa
+  classe (des homonymes se refusent, sans choix).
+- La série neuve prend l'intitulé pour libellé — suffixé de la classe
+  quand le fichier en porte plusieurs, puisqu'une série est d'une classe.
+  Une série existante garde son libellé : l'intitulé ne renomme rien.
+- Un élève déjà dans un groupe de la même nature pour une **autre**
+  classe se refuse ligne à ligne ; celui qui change de groupe dans sa
+  classe se montre en changement, comme à l'import des personnes.
+- L'écriture relève du droit `ecrire` de l'écran `cohortes`.
