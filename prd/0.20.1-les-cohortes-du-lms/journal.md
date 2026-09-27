@@ -105,3 +105,15 @@ les dossiers d'une cohorte archivée : la lecture seule se tient dans le
 LMS. Le lot 10 de 0.20 a mesuré qu'un titulaire absent du partage d'un
 nœud n'en reprend plus la main — le créateur ne pourrait plus rouvrir. Les
 collègues en écriture, eux, passent en lecture.
+
+**Question → réponse (Sadik, précision).** Le point 2 ne renie pas le 1 :
+une cohorte passée son terme est **définitivement** en lecture seule. Le
+créateur l'ouvre pour **reprendre** une de ses publications — la copier,
+et modifier la copie, dans une cohorte ou un cours vivants (la
+« réutilisation » de Classroom). Rien ne se réactive.
+
+**Chemin écarté — le titulaire garde `TOUT` dans Stalwart.** Tranché plus
+haut pour que le créateur puisse rouvrir ; sans réouverture, la raison
+tombe. Tout le monde passe en lecture dans Stalwart, titulaire compris
+(il lui faut lire pour reprendre) : la lecture seule vaut aussi dans
+Fichiers. `admin`, membre de `lms`, garde la main par appartenance.

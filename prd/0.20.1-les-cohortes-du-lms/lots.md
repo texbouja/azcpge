@@ -60,13 +60,13 @@ destinataires d'un partage ; 42 posé sur az.mpstar.ma.
 **Se montre** : une cohorte passée sa fin reste dans *Mes cohortes*,
 grisée, en lecture ; ses élèves lisent encore ses publications.
 
-1. Passée sa fin, la cohorte refuse toute écriture dans le LMS — publier,
-   modifier, corriger ses membres —, auteur compris ; pas d'avis. Les
-   collègues en écriture passent en lecture dans Stalwart ; le titulaire
-   garde `TOUT` (plan § 3 ter).
-2. **Rouvrir**, par son créateur seul : une nouvelle fin ; ses publications
-   redeviennent modifiables.
-3. **Reprendre** une publication d'une cohorte archivée dans une cohorte ou
-   un cours vivants (la « réutilisation » de Classroom).
+1. Passée sa fin, la cohorte est **définitivement** en lecture seule :
+   plus de publication, de modification, de correction des membres,
+   auteur compris ; pas d'avis. Dans Stalwart, chaque destinataire de ses
+   dossiers passe en lecture, titulaire compris (plan § 3 ter).
+2. Rien ne la rouvre.
+3. **Reprendre** une publication d'une cohorte archivée : son créateur en
+   pose une copie, qu'il modifie, dans une cohorte ou un cours vivants (la
+   « réutilisation » de Classroom) ; les pièces se recopient.
 4. Les membres ne se retirent pas au changement de classe ; le départ du
    centre les éjecte, par sa propre procédure.
