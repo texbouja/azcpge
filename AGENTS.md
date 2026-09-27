@@ -23,6 +23,14 @@ les choses se nomment par ce qu'elles **sont**.
   (un groupe de colle, par rotation). Le colloscope la tient à part de
   l'emploi du temps pour cette raison : c'est une différence de mise en
   œuvre, pas de sens.
+- **classe** et **cohorte** : la classe est l'inscription de la rentrée,
+  sans activité, avec ses droits d'annuaire. La cohorte est un ensemble
+  d'élèves **attaché à une activité** — une nature (colle, simulation, TP,
+  soutien…), des animateurs, une période de vie, des droits. Elle n'existe
+  pas dans Stalwart. Ce que Moodle et Canvas nomment *groupe* ; le mot
+  *groupe* est ici celui de Stalwart. Les groupes d'une partition (les dix
+  groupes de colle d'une classe) forment une **série**. La **catégorie**
+  classe les publications, jamais une cohorte.
 
 ## Données et présentation
 

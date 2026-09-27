@@ -49,3 +49,26 @@ plan : l'animateur d'une cohorte *Colle* est le lien cherché.
 
 **Tranché sans question.** `soutien` est une nature des cohortes de
 professeurs (la liste des officielles ne le porte pas).
+
+## 27 sept. 2026 — la nature, la catégorie, la série
+
+**Question → réponse (Sadik).** « Le soutien est une catégorie » ; puis,
+sur l'avis demandé (conformité aux LMS usuels), les quatre recommandations
+retenues :
+1. **un seul axe, la nature** : `soutien` est une nature ; officielle ou de
+   professeur dit où la cohorte vit et qui règle ses droits, pas ce qu'elle
+   est ;
+2. **la catégorie reste aux publications** (`lms_categories`) ;
+3. **la série** porte la partition (groupes de colle, de TP d'une classe) et
+   la rotation du colloscope — le *group set* de Canvas ;
+4. période de vie et droits par appartenance : conformes (OneRoster
+   *academicSession*, rôles d'inscription Moodle).
+
+**Chemin écarté — le soutien en catégorie.** Il mélangeait l'axe du
+contenu (`Crs`, `Exo`) et celui du groupe : une cohorte de catégorie `Exo`,
+une publication classée `Soutien`. Écarté sur recommandation, accepté par
+Sadik.
+
+**Relevé — les mots.** *Cohorte* gardé bien qu'il désigne chez Moodle une
+liste d'établissement (proche de notre classe) : *groupe* est pris trois
+fois ici (Stalwart, TP, colle). Défini dans `AGENTS.md`, § vocabulaire.

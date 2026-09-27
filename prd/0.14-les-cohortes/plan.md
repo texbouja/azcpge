@@ -29,14 +29,34 @@ donnent effet.
 la forme choisit une ou plusieurs classes, et retrouve les élèves par leur
 nom.
 
-**Deux sortes de cohortes, selon qui les forme :**
+**Deux sortes de cohortes, selon qui les forme.** Ce n'est pas ce qu'elles
+*sont* — la nature le dit —, c'est où elles vivent et qui en règle les
+droits :
 
 | | les cohortes **officielles** | les cohortes **des professeurs** |
 | --- | --- | --- |
 | qui les forme | la direction (`superStaff`) | le professeur, selon ses besoins |
 | où elles naissent et vivent | SIS › *Scolarité* | le LMS |
 | natures | *Colle*, *Simulation de l'oral*, *TP* | *Soutien*, … |
-| en plus | — | **une catégorie**, celle des publications du LMS (`Crs`, `Exo`…) |
+
+**La nature est le seul axe de la cohorte** : ce à quoi elle sert. La
+**catégorie** (`Crs`, `Exo`…) reste celle des **publications** : elle classe
+un contenu, pas un groupe. Une publication adressée à une cohorte de
+soutien garde sa catégorie — un exercice reste un exercice.
+
+**La série.** Les dix groupes de colle d'une classe forment une **série** :
+c'est sur elle que tourne la rotation du colloscope, et c'est elle qui
+porte la règle « chaque élève dans un groupe, et un seul ». De même les
+groupes de TP d'une classe. Une cohorte hors série (un soutien) n'a pas
+cette règle. La partition est ainsi dite là où elle vit, au lieu d'être
+supposée d'une nature.
+
+**Les mots, et les standards.** Ce que Moodle et Canvas appellent *groupe*
+(un sous-ensemble d'élèves attaché à une activité) s'appelle ici
+**cohorte** : le mot *groupe* est déjà pris trois fois — le groupe Stalwart
+de la classe, le groupe de TP, le groupe de colle. La *cohort* de Moodle,
+elle, ressemble à notre **classe**. La série est le *group set* de Canvas ;
+la période de vie, la *session* des standards d'échange (OneRoster).
 
 **La Simulation de l'oral est une colle** : elle s'organise de la même
 façon — colloscope, créneaux, colleurs, planches, rapports — et hérite de
@@ -55,10 +75,10 @@ bulletin.
 **La préparation reste une séance** de l'emploi du temps, au même titre
 que le cours ou le TD : elle ne devient pas une cohorte.
 
-**Certaines natures partagent la classe** : chaque élève est dans un groupe
-de colle, et un seul ; de même pour le TP. Le plan garde cette règle pour
-ces natures. Les autres (soutien, simulation) n'en ont pas : un élève peut
-être dans plusieurs, ou dans aucune.
+**Les groupes de colle et de TP d'une classe forment chacun une série** :
+chaque élève est dans un groupe de la série, et un seul. Les autres
+cohortes (un soutien) sont hors série : un élève peut être dans plusieurs,
+ou dans aucune.
 
 Le groupe de colle avait été logé dans l'inscription le 26 sept. (0.22),
 faute de cette notion. C'est ce choix que la cohorte remplace.
@@ -118,9 +138,9 @@ de la classe, garde en attendant le partage par le groupe de la classe.
 
 Sans rien casser en ligne, dans cet ordre :
 
-1. **le modèle** : les cohortes, leurs natures, leurs membres, leurs
-   animateurs, leur période, leurs droits ; un écran pour les voir et les
-   former ;
+1. **le modèle** : les cohortes, leurs séries, leurs natures, leurs
+   membres, leurs animateurs, leur période, leurs droits ; un écran pour les
+   voir et les former ;
 2. **la colle** : les groupes de colle deviennent des cohortes, et le
    colloscope, les colles, les rattrapages les désignent. Le code lit
    d'abord les deux formes, puis la reprise se fait ;
@@ -143,7 +163,7 @@ Sans rien casser en ligne, dans cet ordre :
 
 1. **Qui forme** : la direction forme les cohortes officielles (*Colle*,
    *Simulation de l'oral*, *TP*), dans *Scolarité* ; le professeur forme les
-   siennes, dans le LMS, avec une catégorie en plus de la nature.
+   siennes, dans le LMS.
 2. **À travers les classes** : oui. La modale de création choisit une ou
    plusieurs classes et filtre les élèves par leur nom. La simulation de
    l'oral est une colle hors évaluation.
@@ -153,6 +173,11 @@ Sans rien casser en ligne, dans cet ordre :
    retire, sur toutes.
 5. **L'import des élèves** : la colonne « Groupe de colle » continue de
    former les cohortes *Colle*.
+
+6. **Les mots** (sur recommandation, retenue) : la nature seule dit ce
+   qu'est une cohorte — *Soutien* en est une ; la catégorie reste aux
+   publications ; les groupes d'une partition forment une série ; le mot
+   *cohorte* est gardé, défini dans `AGENTS.md`.
 
 ## 9. À trancher
 
