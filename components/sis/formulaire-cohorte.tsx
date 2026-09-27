@@ -2,16 +2,21 @@
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { Superposition } from "@/components/sis/superposition";
 
 /**
- * **Former ou corriger une cohorte officielle** (chantier 0.14, lot 1) : sa
- * nature, sa série, sa période, ses classes — une ou plusieurs —, ses élèves
- * retrouvés par leur nom, ses animateurs, ses droits.
+ * **Former ou corriger une cohorte** (chantier 0.14) — le formulaire commun
+ * des cohortes officielles (*Groupes*) et de celles des professeurs (LMS,
+ * 0.20.1).
+ *
+ * Pour toutes : nature, série, nom, période, classes, et les élèves des
+ * classes cochées. Pour celles des professeurs seulement : la matière, les
+ * encadrants (un champ « À »), les droits. Une cohorte officielle n'envoie
+ * pas ce qu'elle ne montre pas : cela ne change pas (Sadik, 27 sept.).
  */
 export interface Nature {
   id: string;
@@ -19,13 +24,14 @@ export interface Nature {
   droitAnimateurs: string;
 }
 
-export interface ContexteModale {
+export interface ContexteFormulaire {
   aujourdhui: string;
   natures: Nature[];
   series: Array<{ id: string; nature: string; libelle: string }>;
   classes: Array<{ id: string; nom: string }>;
   eleves: Array<{ id: string; nom: string; classeIds: string[] }>;
   enseignants: Array<{ id: string; nom: string }>;
+  matieres: Array<{ id: string; nom: string }>;
   finDeLAnnee: string;
 }
 
@@ -41,68 +47,103 @@ export interface CohorteExistante {
   animateurs: string[];
   droitMembres: string;
   droitAnimateurs: string;
+  matiereId?: string | null;
 }
 
 const DROITS = ["editer", "lire", "commenter"];
 
-/** Une liste à cocher, filtrée par le nom. */
-function Choix({
-  titre,
-  items,
+/** Les encadrants, comme le champ « À » d'un courrier : un nom choisi s'ajoute. */
+function ChampEncadrants({
+  enseignants,
   choisis,
-  onBascule,
+  onChange,
   fautif,
 }: {
-  titre: string;
-  items: Array<{ id: string; nom: string; note?: string }>;
-  choisis: Set<string>;
-  onBascule: (id: string) => void;
+  enseignants: Array<{ id: string; nom: string }>;
+  choisis: string[];
+  onChange: (ids: string[]) => void;
   fautif: boolean;
 }) {
   const t = useTranslations("sis");
-  const [filtre, setFiltre] = useState("");
-  const f = filtre.trim().toLowerCase();
-  const vus = f ? items.filter((i) => i.nom.toLowerCase().includes(f)) : items;
+  const [saisie, setSaisie] = useState("");
+  const nomDe = new Map(enseignants.map((p) => [p.id, p.nom]));
+  const f = saisie.trim().toLowerCase();
+  const proposes = f ? enseignants.filter((p) => !choisis.includes(p.id) && p.nom.toLowerCase().includes(f)).slice(0, 8) : [];
 
   return (
-    <fieldset className="space-y-1">
-      <legend className={cn("text-xs", fautif ? "text-red-500" : "text-muted-foreground")}>
-        {titre} <span className="tabular-nums">{choisis.size}</span>
-      </legend>
-      <input
-        value={filtre}
-        onChange={(e) => setFiltre(e.target.value)}
-        placeholder={t("cohorte_filtrer")}
-        aria-label={t("cohorte_filtrer")}
-        className="w-full rounded-md border border-border bg-background px-2 py-1 text-sm"
-      />
-      <ul className="max-h-40 overflow-y-auto rounded-md border border-border">
-        {vus.map((i) => (
-          <li key={i.id}>
-            <label className="flex items-center gap-2 px-2 py-1 text-sm hover:bg-muted">
-              <input type="checkbox" checked={choisis.has(i.id)} onChange={() => onBascule(i.id)} />
-              <span className="min-w-0 flex-1 truncate">{i.nom}</span>
-              {i.note && <span className="text-xs text-muted-foreground">{i.note}</span>}
-            </label>
-          </li>
+    <div className="space-y-1">
+      <span className="text-xs text-muted-foreground">{t("champ_animateurs")}</span>
+      <div className={cn("flex flex-wrap items-center gap-1 rounded-md border bg-background px-1.5 py-1", fautif ? "border-red-500" : "border-border")}>
+        {choisis.map((id) => (
+          <span key={id} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs">
+            {nomDe.get(id) ?? id}
+            <button
+              type="button"
+              onClick={() => onChange(choisis.filter((x) => x !== id))}
+              aria-label={t("cohorte_encadrant_retirer")}
+              title={t("cohorte_encadrant_retirer")}
+              className="rounded-full hover:bg-background"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </span>
         ))}
-      </ul>
-    </fieldset>
+        <input
+          value={saisie}
+          onChange={(e) => setSaisie(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && proposes[0]) {
+              e.preventDefault();
+              onChange([...choisis, proposes[0].id]);
+              setSaisie("");
+            }
+            if (e.key === "Backspace" && !saisie && choisis.length) onChange(choisis.slice(0, -1));
+          }}
+          placeholder={choisis.length ? "" : t("cohorte_filtrer")}
+          aria-label={t("champ_animateurs")}
+          className="min-w-[8rem] flex-1 bg-transparent px-1 py-0.5 text-sm outline-none"
+        />
+      </div>
+      {proposes.length > 0 && (
+        <ul className="rounded-md border border-border shadow-sm">
+          {proposes.map((p) => (
+            <li key={p.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  onChange([...choisis, p.id]);
+                  setSaisie("");
+                }}
+                className="w-full px-2 py-1 text-start text-sm hover:bg-muted"
+              >
+                {p.nom}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
-export function ModaleCohorte({
+export function FormulaireCohorte({
+  mode,
   cohorte,
   contexte,
+  adresse,
   onFerme,
   onEcrite,
 }: {
+  mode: "officielle" | "professeur";
   cohorte: CohorteExistante | null;
-  contexte: ContexteModale;
+  contexte: ContexteFormulaire;
+  /** La route qui écrit : `/api/sis/cohortes` pour les officielles. */
+  adresse: string;
   onFerme: () => void;
   onEcrite: () => void;
 }) {
   const t = useTranslations("sis");
+  const professeur = mode === "professeur";
   const premiere = contexte.natures[0];
   const [nature, setNature] = useState(cohorte?.nature ?? premiere?.id ?? "");
   const [serieId, setSerieId] = useState(cohorte?.serieId ?? "");
@@ -112,7 +153,9 @@ export function ModaleCohorte({
   const [finLe, setFinLe] = useState(cohorte?.finLe ?? contexte.finDeLAnnee);
   const [classeIds, setClasseIds] = useState(new Set(cohorte?.classeIds ?? []));
   const [membres, setMembres] = useState(new Set(cohorte?.membres ?? []));
-  const [animateurs, setAnimateurs] = useState(new Set(cohorte?.animateurs ?? []));
+  const [filtre, setFiltre] = useState("");
+  const [animateurs, setAnimateurs] = useState(cohorte?.animateurs ?? []);
+  const [matiereId, setMatiereId] = useState(cohorte?.matiereId ?? "");
   const [droitMembres, setDroitMembres] = useState(cohorte?.droitMembres ?? premiere?.droitMembres ?? "lire");
   const [droitAnimateurs, setDroitAnimateurs] = useState(cohorte?.droitAnimateurs ?? premiere?.droitAnimateurs ?? "editer");
   const [enCours, setEnCours] = useState(false);
@@ -121,13 +164,22 @@ export function ModaleCohorte({
 
   const series = contexte.series.filter((s) => s.nature === nature);
   const nomDeClasse = useMemo(() => new Map(contexte.classes.map((c) => [c.id, c.nom])), [contexte.classes]);
-  // Les élèves des classes choisies ; un membre déjà choisi reste visible.
-  const eleves = contexte.eleves
-    .filter((e) => e.classeIds.some((c) => classeIds.has(c)) || membres.has(e.id))
-    .map((e) => ({ id: e.id, nom: e.nom, note: e.classeIds.map((c) => nomDeClasse.get(c)).join(", ") }));
+  // **Les élèves des seules classes cochées** : rien d'invisible ne reste coché.
+  const eleves = contexte.eleves.filter((e) => e.classeIds.some((c) => classeIds.has(c)));
+  const f = filtre.trim().toLowerCase();
+  const vus = f ? eleves.filter((e) => e.nom.toLowerCase().includes(f)) : eleves;
+  const tous = eleves.length > 0 && eleves.every((e) => membres.has(e.id));
 
-  const bascule = (setter: typeof setMembres) => (id: string) =>
-    setter((avant) => {
+  const basculerClasse = (id: string) => {
+    const apres = new Set(classeIds);
+    if (apres.has(id)) apres.delete(id);
+    else apres.add(id);
+    setClasseIds(apres);
+    // Une classe décochée emporte ses élèves cochés.
+    setMembres((avant) => new Set([...avant].filter((m) => contexte.eleves.find((e) => e.id === m)?.classeIds.some((c) => apres.has(c)))));
+  };
+  const basculerEleve = (id: string) =>
+    setMembres((avant) => {
       const apres = new Set(avant);
       if (apres.has(id)) apres.delete(id);
       else apres.add(id);
@@ -142,7 +194,7 @@ export function ModaleCohorte({
     setErreur(null);
     setChampsFautifs([]);
     try {
-      const r = await apiFetch(cohorte ? `/api/sis/cohortes/${cohorte.id}` : "/api/sis/cohortes", {
+      const r = await apiFetch(cohorte ? `${adresse}/${cohorte.id}` : adresse, {
         method: cohorte ? "PUT" : "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
         body: JSON.stringify({
@@ -154,9 +206,8 @@ export function ModaleCohorte({
           finLe: plus.finLe ?? finLe,
           classeIds: [...classeIds],
           membres: [...membres],
-          animateurs: [...animateurs],
-          droitMembres,
-          droitAnimateurs,
+          // Une cohorte officielle n'envoie pas ce qu'elle ne montre pas.
+          ...(professeur ? { animateurs, droitMembres, droitAnimateurs, matiereId } : {}),
         }),
       });
       if (r.ok) return onEcrite();
@@ -174,7 +225,7 @@ export function ModaleCohorte({
     if (!cohorte) return;
     setEnCours(true);
     try {
-      const r = await apiFetch(`/api/sis/cohortes/${cohorte.id}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() });
+      const r = await apiFetch(`${adresse}/${cohorte.id}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() });
       if (r.ok) return onEcrite();
       const c = (await r.json().catch(() => ({}))) as { error?: string };
       setErreur({ error: c.error ?? "indisponible" });
@@ -207,7 +258,6 @@ export function ModaleCohorte({
                   const n = contexte.natures.find((x) => x.id === e.target.value);
                   setNature(e.target.value);
                   setSerieId("");
-                  // Les droits de la naissance suivent la nature.
                   if (n) {
                     setDroitMembres(n.droitMembres);
                     setDroitAnimateurs(n.droitAnimateurs);
@@ -266,46 +316,96 @@ export function ModaleCohorte({
             <div className="flex flex-wrap gap-x-3 gap-y-1">
               {contexte.classes.map((c) => (
                 <label key={c.id} className="inline-flex items-center gap-1.5 text-sm">
-                  <input type="checkbox" checked={classeIds.has(c.id)} onChange={() => bascule(setClasseIds)(c.id)} />
+                  <input type="checkbox" checked={classeIds.has(c.id)} onChange={() => basculerClasse(c.id)} />
                   {c.nom}
                 </label>
               ))}
             </div>
           </fieldset>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Choix titre={t("champ_eleves")} items={eleves} choisis={membres} onBascule={bascule(setMembres)} fautif={champsFautifs.includes("membres")} />
-            <Choix
-              titre={t("champ_animateurs")}
-              items={contexte.enseignants}
-              choisis={animateurs}
-              onBascule={bascule(setAnimateurs)}
-              fautif={champsFautifs.includes("animateurs")}
-            />
-          </div>
+          {classeIds.size > 0 && (
+            <fieldset className="space-y-1">
+              <legend className={cn("text-xs", champsFautifs.includes("membres") ? "text-red-500" : "text-muted-foreground")}>
+                {t("champ_eleves")} <span className="tabular-nums">{membres.size}</span>
+              </legend>
+              <div className="flex items-center gap-2">
+                <label className="inline-flex shrink-0 items-center gap-1.5 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={tous}
+                    onChange={() => setMembres(tous ? new Set() : new Set(eleves.map((e) => e.id)))}
+                  />
+                  {t("cohorte_tous")}
+                </label>
+                <input
+                  value={filtre}
+                  onChange={(e) => setFiltre(e.target.value)}
+                  placeholder={t("cohorte_filtrer")}
+                  aria-label={t("cohorte_filtrer")}
+                  className="w-full rounded-md border border-border bg-background px-2 py-1 text-sm"
+                />
+              </div>
+              <ul className="max-h-48 overflow-y-auto rounded-md border border-border">
+                {vus.map((e) => (
+                  <li key={e.id}>
+                    <label className="flex items-center gap-2 px-2 py-1 text-sm hover:bg-muted">
+                      <input type="checkbox" checked={membres.has(e.id)} onChange={() => basculerEleve(e.id)} />
+                      <span className="min-w-0 flex-1 truncate">{e.nom}</span>
+                      {classeIds.size > 1 && (
+                        <span className="text-xs text-muted-foreground">{e.classeIds.map((c) => nomDeClasse.get(c)).join(", ")}</span>
+                      )}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
+          )}
 
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block space-y-1">
-              <span className="text-xs text-muted-foreground">{t("champ_droit_membres")}</span>
-              <select value={droitMembres} onChange={(e) => setDroitMembres(e.target.value)} className={champ("droitMembres")}>
-                {DROITS.map((d) => (
-                  <option key={d} value={d}>
-                    {t(`droit_${d}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block space-y-1">
-              <span className="text-xs text-muted-foreground">{t("champ_droit_animateurs")}</span>
-              <select value={droitAnimateurs} onChange={(e) => setDroitAnimateurs(e.target.value)} className={champ("droitAnimateurs")}>
-                {DROITS.map((d) => (
-                  <option key={d} value={d}>
-                    {t(`droit_${d}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+          {professeur && (
+            <>
+              <label className="block space-y-1">
+                <span className="text-xs text-muted-foreground">{t("champ_matiere")}</span>
+                <select value={matiereId} onChange={(e) => setMatiereId(e.target.value)} className={champ("matiereId")}>
+                  <option value="">—</option>
+                  {contexte.matieres.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.nom}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <ChampEncadrants
+                enseignants={contexte.enseignants}
+                choisis={animateurs}
+                onChange={setAnimateurs}
+                fautif={champsFautifs.includes("animateurs")}
+              />
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block space-y-1">
+                  <span className="text-xs text-muted-foreground">{t("champ_droit_membres")}</span>
+                  <select value={droitMembres} onChange={(e) => setDroitMembres(e.target.value)} className={champ("droitMembres")}>
+                    {DROITS.map((d) => (
+                      <option key={d} value={d}>
+                        {t(`droit_${d}`)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-xs text-muted-foreground">{t("champ_droit_animateurs")}</span>
+                  <select value={droitAnimateurs} onChange={(e) => setDroitAnimateurs(e.target.value)} className={champ("droitAnimateurs")}>
+                    {DROITS.map((d) => (
+                      <option key={d} value={d}>
+                        {t(`droit_${d}`)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </>
+          )}
 
           {erreur && (
             <p role="alert" className="text-sm text-red-500">

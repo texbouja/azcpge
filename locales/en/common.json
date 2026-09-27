@@ -4265,6 +4265,8 @@
     "colloscope_comment_proche": "check",
     "colloscope_comment_proche_aide": "Close to a centre account’s name",
     "colloscope_enregistrer_aide": "Replaces the timetable of ready classes and keeps the examiners",
+    "cohorte_tous": "All",
+    "cohorte_encadrant_retirer": "Remove",
     "groupes_de_colle": "Oral exam groups",
     "groupes_de_tp": "Lab groups",
     "groupes_de_simulation": "Mock oral groups",

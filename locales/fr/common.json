@@ -4265,6 +4265,8 @@
     "colloscope_comment_proche": "à vérifier",
     "colloscope_comment_proche_aide": "Nom proche d’un compte du centre",
     "colloscope_enregistrer_aide": "Remplace le colloscope des classes prêtes et retient les colleurs",
+    "cohorte_tous": "Tous",
+    "cohorte_encadrant_retirer": "Retirer",
     "groupes_de_colle": "Groupes de colle",
     "groupes_de_tp": "Groupes de TP",
     "groupes_de_simulation": "Groupes de simulation de l’oral",
