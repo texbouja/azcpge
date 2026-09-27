@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { and, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { personnes, inscriptions, classes, attributsValeurs, affectations, matieres } from '@/db/schema';
-import { groupeDeColle } from '@/lib/sis/groupe-colle';
 import { exigerEcran } from '@/lib/sis/garde';
 import { lireFonctions, roleMetier } from '@/lib/sis/fonctions';
 import { titreDeLaFonction } from '@/lib/sis/titres';
@@ -12,8 +11,8 @@ import { normaliserNom, normaliserPrenom } from '@/lib/sis/noms';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { constaterComptes, groupesDuCentre, type CompteConstate } from '@/lib/sis/annuaire';
 import { logger } from '@/lib/logger';
-import { groupeDeColleDeLInscription, poserLeGroupeDeColle } from '@/lib/sis/groupes-de-colle';
-import { groupeDeLInscription, poserLeGroupe } from '@/lib/sis/groupes-de-serie';
+import { groupeDeColleDeLInscription } from '@/lib/sis/groupes-de-colle';
+import { groupeDeLInscription } from '@/lib/sis/groupes-de-serie';
 
 /**
  * GET /api/sis/personnes — ce que montre une grille de l'annuaire.
@@ -221,7 +220,6 @@ export async function GET(request: NextRequest) {
  */
 const STATUTS = new Set(['candidat', 'eleve', 'ancien']);
 
-const GROUPES = new Set(['G1', 'G2']);
 
 interface Corps {
   email?: unknown;
@@ -234,8 +232,6 @@ interface Corps {
   annee?: unknown;
   anneeDeCycle?: unknown;
   statutCursus?: unknown;
-  groupeTp?: unknown;
-  groupeColle?: unknown;
 }
 
 function texte(valeur: unknown): string {
@@ -276,8 +272,6 @@ export async function POST(request: NextRequest) {
   const classeId = texte(corps.classeId);
   const annee = texte(corps.annee);
   const statutCursus = texte(corps.statutCursus) || null;
-  const groupeTp = texte(corps.groupeTp) || null;
-  const colle = groupeDeColle(texte(corps.groupeColle));
 
   // L'inscription est facultative : on peut inscrire une personne avant que sa
   // classe existe, et la rentrée en produira beaucoup.
@@ -286,13 +280,6 @@ export async function POST(request: NextRequest) {
   if (inscrit && !annee) {
     return NextResponse.json({ error: 'annee_manquante', champs: ['annee'] }, { status: 400 });
   }
-  if (groupeTp && !GROUPES.has(groupeTp)) {
-    return NextResponse.json({ error: 'groupe_inconnu', champs: ['groupeTp'] }, { status: 400 });
-  }
-  if (!colle.ok) {
-    return NextResponse.json({ error: 'groupe_colle_invalide', champs: ['groupeColle'] }, { status: 400 });
-  }
-  const groupeColle = colle.ok ? colle.valeur : null;
 
   try {
     const base = baseSis();
@@ -344,9 +331,6 @@ export async function POST(request: NextRequest) {
           // classe (lib/sis/cursus.ts).
           statutEleve: statutAStocker(classe.anneeDeCycle, statutCursus)
         });
-        // Les groupes de colle et de TP : dans la cohorte quand la classe a sa série (0.14).
-        await poserLeGroupeDeColle(tx, { personneId: id, classeId: classe.id, annee, groupe: groupeColle, par: garde.adresse });
-        await poserLeGroupe(tx, 'tp', { personneId: id, classeId: classe.id, annee, groupe: groupeTp, par: garde.adresse });
       }
     });
 

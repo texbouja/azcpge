@@ -115,23 +115,9 @@ export const inscriptions = pgTable(
      * Ce n'est pas un rang : celui du concours d'accès appartient à la
      * personne, et vit dans les champs du centre.
      */
-    statutEleve: text('statut'),
-    /**
-     * `G1` | `G2` — le groupe de travaux pratiques.
-     *
-     * La règle du centre : dans la liste d'une classe, les rangs impairs vont en
-     * `G1`, les pairs en `G2`. **Elle est stockée, et surtout pas recalculée à
-     * la lecture** — inscrire quelqu'un dont le nom commence par A décale tous
-     * les rangs suivants et inverse le groupe de la moitié de la classe, en
-     * silence, au milieu de l'année.
-     */
-    groupeTp: text('groupe_tp'),
-    /**
-     * **Le groupe de colle** (chantier 0.22) — `G1`, `G2`… tel que le staff
-     * l'a formé. Il n'a de sens que dans la classe : `G2` de MPs-1 n'est pas
-     * `G2` de MP-1. Le colloscope le désigne par ce nom.
-     */
-    groupeColle: text('groupe_colle')
+    statutEleve: text('statut')
+    // Les groupes de TP et de colle ne sont plus des données de l'inscription :
+    // ce sont des cohortes (chantier 0.14), lues par la vue `groupes_de_serie`.
   },
   (table) => [
     uniqueIndex('inscriptions_personne_annee').on(table.personneId, table.annee),

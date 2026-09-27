@@ -132,10 +132,12 @@ try {
         (sp) => sp`INSERT INTO inscriptions (id, personne_id, classe_id, annee, annee_de_cycle, rang_concours)
                   VALUES ('e3', 'epreuve-structure', 'epreuve-classe', 'epreuve', 2, 'redoublement')`
       );
+      // Le groupe de TP n'est plus une colonne de l'inscription (0.14) : c'est
+      // une cohorte, dont la nature se déclare.
       await refuse(
-        'groupe de TP inconnu',
-        (sp) => sp`INSERT INTO inscriptions (id, personne_id, classe_id, annee, annee_de_cycle, groupe_tp)
-                  VALUES ('e4', 'epreuve-structure', 'epreuve-classe', 'epreuve', 1, 'G3')`
+        'nature de cohorte inconnue',
+        (sp) => sp`INSERT INTO cohortes_series (id, annee, nature, libelle, cree_par)
+                  VALUES ('e4', 'epreuve', 'kholle', 'Épreuve', 'epreuve')`
       );
       await refuse(
         'type d’attribut inconnu',

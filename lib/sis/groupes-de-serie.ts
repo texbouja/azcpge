@@ -10,13 +10,13 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import {
+  classes,
   cohortes,
   cohortesClasses,
   cohortesMembres,
   cohortesNatures,
   cohortesSeries,
-  groupesDeSerie,
-  inscriptions
+  groupesDeSerie
 } from '@/db/schema';
 import { bornesDeLAnnee } from '@/lib/sis/calendrier';
 
@@ -24,8 +24,11 @@ type Base = ReturnType<typeof baseSis>;
 type Tx = Parameters<Parameters<Base['transaction']>[0]>[0];
 type Lecteur = Base | Tx;
 
-/** Les natures dont une série partage la classe, et leur ancienne colonne. */
+/** Les natures dont une série partage la classe. */
 export type NatureDeSerie = 'colle' | 'tp' | 'simulation';
+
+/** Le libellé d'une série créée pour une classe : « Colles — MP1 ». */
+const LIBELLES: Record<NatureDeSerie, string> = { colle: 'Colles', tp: 'TP', simulation: 'Simulations' };
 
 /**
  * **Le groupe d'une inscription**, en expression SQL : à placer dans un
@@ -101,16 +104,23 @@ export async function poserLeGroupe(
   nature: NatureDeSerie,
   a: { personneId: string; classeId: string; annee: string; groupe: string | null; par: string }
 ): Promise<void> {
-  const serie = await serieDe(tx, nature, a.classeId, a.annee);
+  let serie = await serieDe(tx, nature, a.classeId, a.annee);
 
   if (!serie) {
-    // La simulation n'a jamais eu de colonne d'inscription : sans série, rien à poser.
-    if (nature === 'simulation') return;
-    await tx
-      .update(inscriptions)
-      .set(nature === 'colle' ? { groupeColle: a.groupe } : { groupeTp: a.groupe })
-      .where(and(eq(inscriptions.personneId, a.personneId), eq(inscriptions.classeId, a.classeId), eq(inscriptions.annee, a.annee)));
-    return;
+    if (!a.groupe) return;
+    // **Le groupe n'est plus une donnée de l'inscription** (0.14) : une
+    // classe sans série — celles de la rentrée suivante — reçoit la sienne.
+    const [classe] = await tx.select({ nom: classes.nom }).from(classes).where(eq(classes.id, a.classeId));
+    const serieId = crypto.randomUUID();
+    await tx.insert(cohortesSeries).values({
+      id: serieId,
+      annee: a.annee,
+      nature,
+      libelle: `${LIBELLES[nature]} — ${classe?.nom ?? a.classeId}`,
+      creePar: a.par,
+      creeLe: new Date()
+    });
+    serie = { serieId, cohortes: new Map() };
   }
 
   await tx.delete(cohortesMembres).where(and(eq(cohortesMembres.serieId, serie.serieId), eq(cohortesMembres.personneId, a.personneId)));

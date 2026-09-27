@@ -145,8 +145,6 @@ export function CartePersonne({
   const [statut, setStatut] = useState(ligne?.statut ?? statutImplicite ?? "candidat");
   const [classeId, setClasseId] = useState(ligne?.classeId ?? classeImplicite ?? "");
   const [statutCursus, setStatutCursus] = useState("");
-  const [groupeTp, setGroupeTp] = useState(ligne?.groupeTp ?? "");
-  const [groupeColle, setGroupeColle] = useState(ligne?.groupeColle ?? "");
   const [attributs, setAttributs] = useState<Attribut[]>([]);
   const [affectations, setAffectations] = useState<Affectation[]>([]);
   /**
@@ -181,7 +179,7 @@ export function CartePersonne({
         }
         const corps = (await reponse.json()) as {
           personne: { prenom: string; nom: string; email: string; mailSecondaire: string | null; codeInscription?: string | null; statut: string };
-          inscription: { classeId: string; statutCursus: string | null; groupeTp: string | null; groupeColle?: string | null } | null;
+          inscription: { classeId: string; statutCursus: string | null } | null;
           compte: string;
           attributs: Attribut[];
           affectations?: Affectation[];
@@ -196,8 +194,6 @@ export function CartePersonne({
         setStatut(corps.personne.statut);
         setClasseId(corps.inscription?.classeId ?? "");
         setStatutCursus(corps.inscription?.statutCursus ?? "");
-        setGroupeTp(corps.inscription?.groupeTp ?? "");
-        setGroupeColle(corps.inscription?.groupeColle ?? "");
         setAttributs(corps.attributs ?? []);
         setAffectations((corps.affectations ?? []).map((a) => ({ matiereId: a.matiereId, charges: a.charges })));
         setDetenteurs(corps.detenteurs ?? []);
@@ -256,8 +252,6 @@ export function CartePersonne({
           classeId: classeId || undefined,
           annee: classe?.annee,
           statutCursus: statutCursus || undefined,
-          groupeTp: groupeTp || undefined,
-          groupeColle,
           // Une valeur vide efface le champ : « pas de téléphone » et
           // « téléphone effacé » ne doivent pas se ressembler en base.
           attributs: Object.fromEntries(attributs.map((a) => [a.id, a.valeur ?? ""])),
@@ -503,26 +497,6 @@ export function CartePersonne({
                       <option value="">{t("champ_statut_cursus_aucun")}</option>
                       {STATUTS.map((v) => <option key={v} value={v}>{v}</option>)}
                     </select>
-                  </Champ>
-                )}
-                {suitUneScolarite(statut) && classeId && (
-                  <Champ libelle={t("champ_groupe")}>
-                    <select value={groupeTp} disabled={fige} onChange={(e) => poser(setGroupeTp)(e.target.value)} className={champ("groupeTp")}>
-                      <option value="">—</option>
-                      {["G1", "G2"].map((v) => <option key={v} value={v}>{v}</option>)}
-                    </select>
-                  </Champ>
-                )}
-                {suitUneScolarite(statut) && classeId && (
-                  <Champ libelle={t("champ_groupe_colle")}>
-                    <input
-                      value={groupeColle}
-                      disabled={fige}
-                      maxLength={20}
-                      placeholder="G1"
-                      onChange={(e) => poser(setGroupeColle)(e.target.value)}
-                      className={champ("groupeColle")}
-                    />
                   </Champ>
                 )}
                 {attributs.map((a, index) => (

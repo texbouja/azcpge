@@ -205,3 +205,29 @@ Colonnes qualifiées à la main ; test `sis-groupes-de-serie.test.ts`.
 série *Simulation* de MP1 (S1, S2), un colloscope de simulation à côté des
 7 de colle, Intégrer pose 25 séances `simulation` et ne touche aucune
 séance de colle.
+
+## 27 sept. 2026 — lot 7, les groupes quittent l'inscription
+
+**Question → réponse (Sadik).** Avant 0.20.1, finir 0.14 : sortir les
+groupes de colle et de TP de l'inscription.
+
+**Tranché sans question.**
+- La fiche d'une personne n'édite plus de groupe ; les routes des personnes
+  n'en acceptent plus. Les groupes se forment dans *Cohortes* ; l'import
+  des élèves pose toujours le groupe de colle, en cohorte (réponse 5).
+- *Mes classes* et *Ma fiche* **affichent** encore le groupe, lu dans les
+  cohortes : une donnée de l'élève, que l'inscription ne porte plus.
+- `poserLeGroupe` n'écrit plus jamais l'inscription : une classe sans série
+  (la rentrée suivante) reçoit la sienne, « Colles — X », « TP — X ».
+- `scripts/verifier-sis.mjs` vérifiait la contrainte de `groupe_tp` : il
+  vérifie celle qui la remplace (nature de cohorte déclarée).
+
+**Relevé — avant de retirer le repli** : 0 groupe de l'inscription hors
+cohorte, 0 ligne de la vue par le repli, 0 groupe différent entre les deux
+formes. 0064 (vues sans repli) et 0065 (colonnes retirées) éprouvées dans
+une transaction annulée : 175 élèves en colle, 194 en TP, avant et après.
+
+**Relevé — `scripts/reprendre-cpge.mjs`**, la reprise historique de
+cpgesis, écrit encore `groupe_tp` : rejouée sur une base à jour, elle
+échouerait. Laissée telle quelle ; ce qu'elle posait passe désormais par
+les cohortes.
