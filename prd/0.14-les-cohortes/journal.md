@@ -91,3 +91,23 @@ fois ici (Stalwart, TP, colle). Défini dans `AGENTS.md`, § vocabulaire.
 du partage Stalwart) quitte 0.14 pour **0.20.1**, suite directe de 0.20 :
 0.14 pose la notion côté SIS, 0.20.1 l'applique au LMS. Le lot 5 de 0.14
 garde son numéro, marqué déplacé.
+
+## 27 sept. 2026 — lot 1, le modèle
+
+**Contradiction — une série facultative ne tient pas la partition.** Les
+lots faisaient `serie_id` nullable. Or une clé étrangère composite dont une
+colonne est nulle n'est pas vérifiée (MATCH SIMPLE) : un membre pouvait
+échapper à la règle. **Toute cohorte a une série** ; une cohorte isolée (un
+soutien) a la sienne, seule. Éprouvé sur la base réelle (transaction
+annulée) : doublon dans la série refusé (`cohortes_membres_partition`),
+série mensongère refusée (`cohortes_membres_cohorte`), doublon dans une
+autre série accepté.
+
+**Tranché sans question.**
+- Les natures vivent dans une **table** (`cohortes_natures`, clé
+  étrangère), pas dans un `CHECK` recopié dans `natures.ts` comme les lots
+  le prévoyaient : c'est la table qui porte leurs droits de naissance et
+  `evaluee`, et la clé étrangère suffit à refuser une nature inventée.
+- *Clore* une cohorte pose sa fin à aujourd'hui ; elle reste, estompée.
+- L'écran ne forme que les natures officielles (`colle`, `simulation`,
+  `tp`) ; `soutien` attend 0.20.1.

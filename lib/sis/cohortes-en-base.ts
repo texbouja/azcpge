@@ -1,0 +1,211 @@
+/**
+ * **Les cohortes, en base** (chantier 0.14, lot 1) : ce que l'écran lit, et
+ * l'écriture d'une cohorte — sa série, ses classes, ses membres, ses
+ * animateurs — en une transaction. La partition se vérifie ici pour le dire
+ * par des noms, et se tient en base (`cohortes_membres_partition`).
+ */
+import { and, asc, eq, inArray, ne } from 'drizzle-orm';
+import type { baseSis } from '@/db/client';
+import {
+  classes,
+  cohortes,
+  cohortesAnimateurs,
+  cohortesClasses,
+  cohortesMembres,
+  cohortesNatures,
+  cohortesSeries,
+  inscriptions,
+  personnes
+} from '@/db/schema';
+import type { CohorteLue, ConnusDeLaCohorte } from '@/lib/sis/cohorte';
+
+type Base = ReturnType<typeof baseSis>;
+
+/** Une violation d'unicité : la partition a parlé avant la vérification par les noms. */
+export const estUnDoublon = (e: unknown) => (e as { code?: string })?.code === '23505';
+
+export interface ContexteDesCohortes {
+  natures: Array<{ id: string; evaluee: boolean; droitMembres: string; droitAnimateurs: string }>;
+  series: Array<{ id: string; nature: string; libelle: string }>;
+  classes: Array<{ id: string; nom: string }>;
+  eleves: Array<{ id: string; nom: string; classeIds: string[] }>;
+  enseignants: Array<{ id: string; nom: string }>;
+}
+
+/** Ce que la modale propose, et ce que la lecture vérifie. */
+export async function contexteDesCohortes(base: Base, annee: string): Promise<ContexteDesCohortes> {
+  const [natures, series, lesClasses, inscrits, enseignants] = await Promise.all([
+    base.select().from(cohortesNatures).where(eq(cohortesNatures.officielle, true)).orderBy(asc(cohortesNatures.id)),
+    base
+      .select({ id: cohortesSeries.id, nature: cohortesSeries.nature, libelle: cohortesSeries.libelle })
+      .from(cohortesSeries)
+      .where(eq(cohortesSeries.annee, annee))
+      .orderBy(asc(cohortesSeries.libelle)),
+    base.select({ id: classes.id, nom: classes.nom }).from(classes).where(eq(classes.annee, annee)).orderBy(asc(classes.nom)),
+    base
+      .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, classeId: inscriptions.classeId })
+      .from(inscriptions)
+      .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
+      .where(eq(inscriptions.annee, annee))
+      .orderBy(asc(personnes.nom), asc(personnes.prenom)),
+    base
+      .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom })
+      .from(personnes)
+      .where(eq(personnes.statut, 'enseignant'))
+      .orderBy(asc(personnes.nom), asc(personnes.prenom))
+  ]);
+
+  const eleves = new Map<string, { id: string; nom: string; classeIds: string[] }>();
+  for (const i of inscrits) {
+    const e = eleves.get(i.id) ?? eleves.set(i.id, { id: i.id, nom: `${i.nom} ${i.prenom}`, classeIds: [] }).get(i.id)!;
+    e.classeIds.push(i.classeId);
+  }
+
+  return {
+    natures: natures.map((n) => ({ id: n.id, evaluee: n.evaluee, droitMembres: n.droitMembres, droitAnimateurs: n.droitAnimateurs })),
+    series,
+    classes: lesClasses,
+    eleves: [...eleves.values()],
+    enseignants: enseignants.map((p) => ({ id: p.id, nom: `${p.nom} ${p.prenom}` }))
+  };
+}
+
+export function connusDe(ctx: ContexteDesCohortes, annee: { du: string; au: string }): ConnusDeLaCohorte {
+  return {
+    annee,
+    natures: new Set(ctx.natures.map((n) => n.id)),
+    series: new Map(ctx.series.map((s) => [s.id, s.nature])),
+    classes: new Set(ctx.classes.map((c) => c.id)),
+    classesDe: new Map(ctx.eleves.map((e) => [e.id, new Set(e.classeIds)])),
+    enseignants: new Set(ctx.enseignants.map((p) => p.id))
+  };
+}
+
+export interface CohorteDeLEcran {
+  id: string;
+  nature: string;
+  serieId: string;
+  serie: string;
+  nom: string;
+  debutLe: string;
+  finLe: string;
+  classeIds: string[];
+  membres: string[];
+  animateurs: string[];
+  droitMembres: string;
+  droitAnimateurs: string;
+}
+
+/** Les cohortes officielles de l'année. */
+export async function cohortesDeLAnnee(base: Base, annee: string): Promise<CohorteDeLEcran[]> {
+  const tetes = await base
+    .select({
+      id: cohortes.id,
+      nature: cohortesSeries.nature,
+      serieId: cohortes.serieId,
+      serie: cohortesSeries.libelle,
+      nom: cohortes.nom,
+      debutLe: cohortes.debutLe,
+      finLe: cohortes.finLe,
+      droitMembres: cohortes.droitMembres,
+      droitAnimateurs: cohortes.droitAnimateurs
+    })
+    .from(cohortes)
+    .innerJoin(cohortesSeries, eq(cohortesSeries.id, cohortes.serieId))
+    .where(and(eq(cohortes.annee, annee), eq(cohortes.origine, 'officielle')))
+    .orderBy(asc(cohortesSeries.libelle), asc(cohortes.nom));
+  if (!tetes.length) return [];
+
+  const ids = tetes.map((t) => t.id);
+  const [cl, me, an] = await Promise.all([
+    base.select().from(cohortesClasses).where(inArray(cohortesClasses.cohorteId, ids)),
+    base.select().from(cohortesMembres).where(inArray(cohortesMembres.cohorteId, ids)),
+    base.select().from(cohortesAnimateurs).where(inArray(cohortesAnimateurs.cohorteId, ids))
+  ]);
+
+  return tetes.map((t) => ({
+    ...t,
+    classeIds: cl.filter((x) => x.cohorteId === t.id).map((x) => x.classeId),
+    membres: me.filter((x) => x.cohorteId === t.id).map((x) => x.personneId),
+    animateurs: an.filter((x) => x.cohorteId === t.id).map((x) => x.personneId)
+  }));
+}
+
+export type Ecriture = { ok: true; id: string } | { ok: false; error: 'deja_dans_la_serie'; noms: string[] } | { ok: false; error: 'introuvable' };
+
+/**
+ * **Écrit une cohorte** — neuve (`id` nul) ou corrigée — avec sa série, ses
+ * classes, ses membres, ses animateurs. Un élève déjà dans une autre cohorte
+ * de la série se refuse **par son nom**.
+ */
+export async function ecrireLaCohorte(base: Base, id: string | null, c: CohorteLue, annee: string, par: string): Promise<Ecriture> {
+  if (id) {
+    const [avant] = await base.select({ id: cohortes.id }).from(cohortes).where(and(eq(cohortes.id, id), eq(cohortes.origine, 'officielle')));
+    if (!avant) return { ok: false, error: 'introuvable' };
+  }
+
+  if (c.serieId && c.membres.length) {
+    const pris = await base
+      .select({ nom: personnes.nom, prenom: personnes.prenom })
+      .from(cohortesMembres)
+      .innerJoin(personnes, eq(personnes.id, cohortesMembres.personneId))
+      .where(
+        and(
+          eq(cohortesMembres.serieId, c.serieId),
+          inArray(cohortesMembres.personneId, c.membres),
+          id ? ne(cohortesMembres.cohorteId, id) : undefined
+        )
+      );
+    if (pris.length) return { ok: false, error: 'deja_dans_la_serie', noms: pris.map((p) => `${p.nom} ${p.prenom}`) };
+  }
+
+  const cohorteId = id ?? crypto.randomUUID();
+  await base.transaction(async (tx) => {
+    let serieId = c.serieId;
+    if (!serieId) {
+      serieId = crypto.randomUUID();
+      await tx.insert(cohortesSeries).values({ id: serieId, annee, nature: c.nature, libelle: c.nouvelleSerie as string, creePar: par, creeLe: new Date() });
+    }
+
+    const valeurs = {
+      serieId,
+      nom: c.nom,
+      debutLe: c.debutLe,
+      finLe: c.finLe,
+      droitMembres: c.droitMembres,
+      droitAnimateurs: c.droitAnimateurs
+    };
+    if (id) {
+      // Les membres suivent la série par la clé composite (`ON UPDATE CASCADE`).
+      await tx.update(cohortes).set(valeurs).where(eq(cohortes.id, id));
+      await tx.delete(cohortesClasses).where(eq(cohortesClasses.cohorteId, id));
+      await tx.delete(cohortesMembres).where(eq(cohortesMembres.cohorteId, id));
+      await tx.delete(cohortesAnimateurs).where(eq(cohortesAnimateurs.cohorteId, id));
+    } else {
+      await tx.insert(cohortes).values({
+        id: cohorteId,
+        annee,
+        origine: 'officielle',
+        membresPar: 'liste',
+        creePar: par,
+        creeLe: new Date(),
+        ...valeurs
+      });
+    }
+
+    await tx.insert(cohortesClasses).values(c.classeIds.map((classeId) => ({ cohorteId, classeId })));
+    if (c.membres.length) await tx.insert(cohortesMembres).values(c.membres.map((personneId) => ({ cohorteId, serieId: serieId as string, personneId })));
+    if (c.animateurs.length) await tx.insert(cohortesAnimateurs).values(c.animateurs.map((personneId) => ({ cohorteId, personneId })));
+  });
+
+  return { ok: true, id: cohorteId };
+}
+
+/** Retire une cohorte officielle ; ses classes, membres, animateurs suivent. */
+export async function retirerLaCohorte(base: Base, id: string): Promise<boolean> {
+  const r = await base
+    .delete(cohortes)
+    .where(and(eq(cohortes.id, id), eq(cohortes.origine, 'officielle')))
+    .returning({ id: cohortes.id });
+  return r.length > 0;
+}

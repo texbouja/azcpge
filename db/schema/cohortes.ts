@@ -1,0 +1,113 @@
+/**
+ * **Les cohortes** (chantier 0.14) — des élèves attachés à une activité :
+ * une nature, des animateurs, une période de vie, des droits. La classe,
+ * elle, reste l'inscription. Migration : `db/migrations/0059-les-cohortes.sql`.
+ *
+ * **La série porte la partition** : toute cohorte en a une, et un élève
+ * n'est que dans une cohorte de la série (clé composite des membres).
+ */
+import { boolean, date, foreignKey, index, pgTable, primaryKey, text, unique } from 'drizzle-orm/pg-core';
+import { instant } from './colonnes';
+import { classes, personnes } from './personnes';
+
+/** Une nature, et ce qu'elle donne à la naissance d'une cohorte. */
+export const cohortesNatures = pgTable('cohortes_natures', {
+  /** `colle`, `simulation`, `tp`, `soutien`. */
+  id: text('id').primaryKey(),
+  /** Formée par la direction, dans Scolarité ; sinon par le professeur, dans le LMS. */
+  officielle: boolean('officielle').notNull(),
+  /** Faux pour la simulation de l'oral : hors notes, moyennes, bulletin. */
+  evaluee: boolean('evaluee').notNull(),
+  /** `editer` | `lire` | `commenter`. */
+  droitMembres: text('droit_membres').notNull(),
+  droitAnimateurs: text('droit_animateurs').notNull()
+});
+
+export const cohortesSeries = pgTable(
+  'cohortes_series',
+  {
+    id: text('id').primaryKey(),
+    annee: text('annee').notNull(),
+    nature: text('nature')
+      .notNull()
+      .references(() => cohortesNatures.id),
+    libelle: text('libelle').notNull(),
+    creePar: text('cree_par').notNull(),
+    creeLe: instant('cree_le').notNull()
+  },
+  (table) => [unique('cohortes_series_unique').on(table.annee, table.nature, table.libelle)]
+);
+
+export const cohortes = pgTable(
+  'cohortes',
+  {
+    id: text('id').primaryKey(),
+    annee: text('annee').notNull(),
+    serieId: text('serie_id')
+      .notNull()
+      .references(() => cohortesSeries.id),
+    /** `G3`, « Soutien maths ». */
+    nom: text('nom').notNull(),
+    /** La période de vie, en jours muraux. */
+    debutLe: date('debut_le').notNull(),
+    finLe: date('fin_le').notNull(),
+    /** `officielle` | `professeur`. */
+    origine: text('origine').notNull(),
+    /** `liste` | `classe` — les élèves des classes, lus, jamais recopiés. */
+    membresPar: text('membres_par').notNull(),
+    droitMembres: text('droit_membres').notNull(),
+    droitAnimateurs: text('droit_animateurs').notNull(),
+    creePar: text('cree_par').notNull(),
+    creeLe: instant('cree_le').notNull()
+  },
+  (table) => [
+    unique('cohortes_nom_unique').on(table.serieId, table.nom),
+    unique('cohortes_serie_cle').on(table.id, table.serieId),
+    index('cohortes_annee').on(table.annee)
+  ]
+);
+
+export const cohortesClasses = pgTable(
+  'cohortes_classes',
+  {
+    cohorteId: text('cohorte_id')
+      .notNull()
+      .references(() => cohortes.id, { onDelete: 'cascade' }),
+    classeId: text('classe_id')
+      .notNull()
+      .references(() => classes.id)
+  },
+  (table) => [primaryKey({ columns: [table.cohorteId, table.classeId] })]
+);
+
+export const cohortesMembres = pgTable(
+  'cohortes_membres',
+  {
+    cohorteId: text('cohorte_id').notNull(),
+    /** La série de la cohorte, tenue par la clé composite : c'est la partition. */
+    serieId: text('serie_id').notNull(),
+    personneId: text('personne_id')
+      .notNull()
+      .references(() => personnes.id)
+  },
+  (table) => [
+    primaryKey({ columns: [table.cohorteId, table.personneId] }),
+    foreignKey({ name: 'cohortes_membres_cohorte', columns: [table.cohorteId, table.serieId], foreignColumns: [cohortes.id, cohortes.serieId] })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+    unique('cohortes_membres_partition').on(table.serieId, table.personneId)
+  ]
+);
+
+export const cohortesAnimateurs = pgTable(
+  'cohortes_animateurs',
+  {
+    cohorteId: text('cohorte_id')
+      .notNull()
+      .references(() => cohortes.id, { onDelete: 'cascade' }),
+    personneId: text('personne_id')
+      .notNull()
+      .references(() => personnes.id)
+  },
+  (table) => [primaryKey({ columns: [table.cohorteId, table.personneId] })]
+);
