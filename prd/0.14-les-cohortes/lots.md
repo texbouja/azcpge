@@ -174,7 +174,11 @@ fiches, `GROUPES`), bascule, reprise (`… tp`, depuis
 **Déplacé vers 0.20.1** (Sadik, 27 sept.) : 0.14 pose la notion, 0.20.1
 l'applique au LMS. Le numéro reste, pour que les renvois restent justes.
 
-## Lot 6 — la simulation de l'oral
+## Lot 6 — la simulation de l'oral *(clos)*
+
+Livré (`c1660a35`), migration 0063 passée. Un colloscope par classe et par
+nature ; séances `simulation` ; choix de nature en tête de l'écran, vu en
+ligne. Elle partage les périodes de colle du niveau (journal).
 
 **Se montre** : une simulation se pose et se déroule comme une colle
 (colloscope, créneaux, colleurs, planches, rapports) et n'apparaît dans
