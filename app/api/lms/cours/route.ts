@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { and, asc, eq, gt, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { classes, lmsDroits, lmsPublications, lmsPublicationsClasses, lmsVisites } from '@/db/schema';
+import { classes, cohortes, lmsDroits, lmsPublications, lmsPublicationsClasses, lmsVisites } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { personneParAdresse } from '@/lib/lms/groupes-en-base';
+import { cohortesDeLActeur } from '@/lib/lms/acces';
 import {
   type Cours,
   coursEnseignes,
@@ -41,11 +42,11 @@ export async function GET(request: NextRequest) {
 
     let cours: Cours[] = [];
     let enseignes: Cours[] = [];
+    const personneId = tout ? null : await personneParAdresse(base, garde.adresse);
 
     if (tout) {
       cours = await tousLesCours(base);
     } else {
-      const personneId = await personneParAdresse(base, garde.adresse);
       if (personneId) {
         enseignes = publier ? await coursEnseignes(base, personneId) : [];
         cours = rangerLesCours([...enseignes, ...(await coursEtudies(base, personneId))]);
@@ -102,6 +103,18 @@ export async function GET(request: NextRequest) {
       for (const c of lignes) classesDuNiveau[c.niveau] = [...(classesDuNiveau[c.niveau] ?? []), { id: c.id, nom: c.nom }];
     }
 
+    // **Ses cohortes** (0.20.1) : celles dont il est membre, pour la vie, et
+    // celles qu'il a formées ou encadre — chacune a son fil.
+    const siennes = tout ? null : await cohortesDeLActeur(base, garde.adresse, personneId);
+    const idsCohortes = siennes ? [...new Set([...siennes.membre, ...siennes.animees.keys()])] : [];
+    const lesCohortes = idsCohortes.length
+      ? await base
+          .select({ id: cohortes.id, nom: cohortes.nom, annee: cohortes.annee, finLe: cohortes.finLe })
+          .from(cohortes)
+          .where(and(inArray(cohortes.id, idsCohortes), eq(cohortes.origine, 'professeur')))
+          .orderBy(desc(cohortes.annee), asc(cohortes.nom))
+      : [];
+
     const [partage] = await base
       .select({ id: lmsDroits.publicationId })
       .from(lmsDroits)
@@ -118,6 +131,7 @@ export async function GET(request: NextRequest) {
       fuseau: configuration.fuseau,
       nouveaux,
       partages: !!partage,
+      cohortes: lesCohortes.map((k) => ({ ...k, publier: siennes?.animees.get(k.id) === 'editer' })),
       tout,
       publier,
       administrer: garde.peut('lms', 'administrer')

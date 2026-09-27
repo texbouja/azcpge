@@ -34,3 +34,30 @@ export function peutCorriger(c: CohorteDeProfesseur, q: Qui): boolean {
 }
 
 export const peutRetirer = (c: CohorteDeProfesseur, q: Qui) => q.tout || estCreateur(c, q);
+
+/**
+ * **Une classe entière compte pour une entrée** (plan § 3 bis) : les membres
+ * d'une cohorte qui couvrent tous les inscrits d'une classe cèdent la place à
+ * sa promotion. Rend les classes couvertes et les membres qui restent un à
+ * un. Une classe vide ne couvre rien.
+ */
+export function replier(
+  membres: ReadonlySet<string>,
+  inscritsParClasse: ReadonlyMap<string, readonly string[]>
+): { classes: string[]; restants: string[] } {
+  const classes: string[] = [];
+  const couverts = new Set<string>();
+  for (const [classeId, inscrits] of inscritsParClasse) {
+    if (inscrits.length > 0 && inscrits.every((p) => membres.has(p))) {
+      classes.push(classeId);
+      for (const p of inscrits) couverts.add(p);
+    }
+  }
+  return { classes: classes.sort(), restants: [...membres].filter((p) => !couverts.has(p)).sort() };
+}
+
+/** Le plafond que Stalwart nomme en refusant un partage (« max: N »), ou rien. */
+export function plafondRefuse(message: string): number | null {
+  const m = /Maximum number of shares per item exceeded \(max: (\d+)\)/.exec(message);
+  return m ? Number(m[1]) : null;
+}

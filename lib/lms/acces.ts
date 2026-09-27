@@ -1,9 +1,9 @@
 import type { NextRequest } from 'next/server';
-import { inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
 import { baseSis } from '@/db/client';
-import { lmsDroits, lmsPublicationsClasses } from '@/db/schema';
+import { cohortes, cohortesAnimateurs, cohortesMembres, lmsDroits, lmsPublicationsClasses, lmsPublicationsCohortes } from '@/db/schema';
 import type { Garde } from '@/lib/sis/garde';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
@@ -49,6 +49,37 @@ export interface Acteur {
   espaces: EspaceCommun[];
   lmsId: string | null;
   origine: string;
+  /** Ses cohortes (0.20.1) : celles dont il est membre, pour la vie ; celles qu'il a formées ou encadre. */
+  cohortes: CohortesDeLActeur;
+}
+
+export interface CohortesDeLActeur {
+  membre: Set<string>;
+  /** Formées ou encadrées : le droit qu'elles lui donnent (`editer` pour le créateur). */
+  animees: Map<string, string>;
+}
+
+/** Les cohortes d'une personne, toutes années : on en est membre pour la vie (Sadik, 27 sept.). */
+export async function cohortesDeLActeur(base: Base, adresse: string, personneId: string | null): Promise<CohortesDeLActeur> {
+  const [membre, formees, encadrees] = await Promise.all([
+    personneId
+      ? base.select({ id: cohortesMembres.cohorteId }).from(cohortesMembres).where(eq(cohortesMembres.personneId, personneId))
+      : Promise.resolve([]),
+    base
+      .select({ id: cohortes.id })
+      .from(cohortes)
+      .where(and(eq(cohortes.origine, 'professeur'), eq(cohortes.creePar, adresse))),
+    personneId
+      ? base
+          .select({ id: cohortes.id, droit: cohortes.droitAnimateurs })
+          .from(cohortesAnimateurs)
+          .innerJoin(cohortes, eq(cohortes.id, cohortesAnimateurs.cohorteId))
+          .where(and(eq(cohortesAnimateurs.personneId, personneId), eq(cohortes.origine, 'professeur')))
+      : Promise.resolve([])
+  ]);
+  const animees = new Map<string, string>(encadrees.map((c) => [c.id, c.droit]));
+  for (const c of formees) animees.set(c.id, 'editer');
+  return { membre: new Set(membre.map((m) => m.id)), animees };
 }
 
 export async function acteurDe(request: NextRequest, garde: Garde): Promise<Acteur | null> {
@@ -64,10 +95,10 @@ export async function acteurDe(request: NextRequest, garde: Garde): Promise<Acte
 
   let cours: Cours[] = [];
   let enseignes: Cours[] = [];
+  const personneId = tout ? null : await personneParAdresse(base, garde.adresse);
   if (tout) {
     cours = await tousLesCours(base);
   } else {
-    const personneId = await personneParAdresse(base, garde.adresse);
     if (personneId) {
       enseignes = publier ? await coursEnseignes(base, personneId) : [];
       cours = rangerLesCours([...enseignes, ...(await coursEtudies(base, personneId))]);
@@ -89,7 +120,8 @@ export async function acteurDe(request: NextRequest, garde: Garde): Promise<Acte
     enseignes,
     espaces: publier ? espacesDuProfesseur(enseignes.filter((c) => c.annee === anneeCourante)) : [],
     lmsId: await dossierRacine(base, 'compte'),
-    origine: origineDe(request)
+    origine: origineDe(request),
+    cohortes: await cohortesDeLActeur(base, garde.adresse, personneId)
   };
 }
 
@@ -117,20 +149,24 @@ export interface PublicationDroits {
 export interface Relations {
   classes: Map<string, string[]>;
   droits: Map<string, Array<{ adresse: string; acces: string }>>;
+  cohortes: Map<string, string[]>;
 }
 
 /** Les classes visées et les droits accordés de quelques publications. */
 export async function relationsDe(base: Base, ids: string[]): Promise<Relations> {
   const classes = new Map<string, string[]>();
   const droits = new Map<string, Array<{ adresse: string; acces: string }>>();
-  if (ids.length === 0) return { classes, droits };
-  const [lc, ld] = await Promise.all([
+  const visees = new Map<string, string[]>();
+  if (ids.length === 0) return { classes, droits, cohortes: visees };
+  const [lc, ld, lk] = await Promise.all([
     base.select().from(lmsPublicationsClasses).where(inArray(lmsPublicationsClasses.publicationId, ids)),
-    base.select().from(lmsDroits).where(inArray(lmsDroits.publicationId, ids))
+    base.select().from(lmsDroits).where(inArray(lmsDroits.publicationId, ids)),
+    base.select().from(lmsPublicationsCohortes).where(inArray(lmsPublicationsCohortes.publicationId, ids))
   ]);
   for (const c of lc) classes.set(c.publicationId, [...(classes.get(c.publicationId) ?? []), c.classeId]);
   for (const d of ld) droits.set(d.publicationId, [...(droits.get(d.publicationId) ?? []), { adresse: d.adresse, acces: d.acces }]);
-  return { classes, droits };
+  for (const k of lk) visees.set(k.publicationId, [...(visees.get(k.publicationId) ?? []), k.cohorteId]);
+  return { classes, droits, cohortes: visees };
 }
 
 /** **Peut-il la modifier ?** L'auteur, un collègue désigné, un membre de l'espace, l'administration. */
@@ -138,6 +174,8 @@ export function peutEcrire(acteur: Acteur, pub: PublicationDroits, relations: Re
   if (acteur.administrer) return true;
   if (pub.auteur === acteur.adresse) return true;
   if (pub.espace && acteur.espaces.some((e) => e.id === pub.espace)) return true;
+  // L'encadrant d'une cohorte visée, quand elle lui donne `editer`.
+  if ((relations.cohortes.get(pub.id) ?? []).some((k) => acteur.cohortes.animees.get(k) === 'editer')) return true;
   return (relations.droits.get(pub.id) ?? []).some((d) => d.adresse === acteur.adresse && d.acces === 'ecriture');
 }
 
@@ -147,6 +185,7 @@ export function peutLire(acteur: Acteur, pub: PublicationDroits, relations: Rela
   if (!pub.publieeLe || pub.retireeLe) return false;
   if (acteur.tout) return true;
   if ((relations.droits.get(pub.id) ?? []).some((d) => d.adresse === acteur.adresse)) return true;
+  if ((relations.cohortes.get(pub.id) ?? []).some((k) => acteur.cohortes.membre.has(k) || acteur.cohortes.animees.has(k))) return true;
   const visees = new Set(relations.classes.get(pub.id) ?? []);
   return acteur.cours.some((c) => c.matiereId === pub.matiereId && c.annee === pub.annee && visees.has(c.classeId));
 }

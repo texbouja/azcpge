@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, desc, eq, ilike, inArray, or } from 'drizzle-orm';
-import { classes, lmsDroits, lmsPublications, lmsPublicationsClasses, lmsVisites } from '@/db/schema';
+import { classes, cohortes, lmsDroits, lmsPublications, lmsPublicationsClasses, lmsPublicationsCohortes, lmsVisites } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { acteurDe, contexteDe, peutEcrire, peutLire, relationsDe } from '@/lib/lms/acces';
@@ -29,6 +29,7 @@ export async function GET(request: NextRequest) {
     const classeId = p.get('classeId');
     const matiereId = p.get('matiereId');
     const espace = p.get('espace');
+    const cohorte = p.get('cohorte');
     const categorie = p.get('categorie');
     const q = p.get('q')?.trim().slice(0, 100);
 
@@ -49,6 +50,13 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
       }
       filtres.push(eq(lmsPublications.espace, espace));
+    } else if (cohorte) {
+      // Le fil d'une cohorte : ses membres, qui l'encadre, la direction.
+      if (!acteur.tout && !acteur.cohortes.membre.has(cohorte) && !acteur.cohortes.animees.has(cohorte)) {
+        return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+      }
+      const visees = base.select({ id: lmsPublicationsCohortes.publicationId }).from(lmsPublicationsCohortes).where(eq(lmsPublicationsCohortes.cohorteId, cohorte));
+      filtres.push(inArray(lmsPublications.id, visees));
     } else if (p.get('partages')) {
       const miens = base.select({ id: lmsDroits.publicationId }).from(lmsDroits).where(eq(lmsDroits.adresse, acteur.adresse));
       filtres.push(inArray(lmsPublications.id, miens));
@@ -137,6 +145,26 @@ export async function POST(request: NextRequest) {
     const espace = typeof corps.espace === 'string' && corps.espace ? corps.espace : null;
     const classeIds = Array.isArray(corps.classeIds) ? [...new Set(corps.classeIds.filter((c): c is string => typeof c === 'string'))] : [];
     let matiereId = typeof corps.matiereId === 'string' ? corps.matiereId : '';
+    const cohorteIds = Array.isArray(corps.cohorteIds) ? [...new Set(corps.cohorteIds.filter((c): c is string => typeof c === 'string'))] : [];
+
+    // **Les cohortes visées** (0.20.1) : celles qu'il a formées, ou qu'il
+    // encadre avec `editer` ; de l'année, et pas encore à leur terme.
+    if (cohorteIds.length) {
+      const visees = await acteur.base
+        .select({ id: cohortes.id, annee: cohortes.annee, finLe: cohortes.finLe, matiereId: cohortes.matiereId })
+        .from(cohortes)
+        .where(inArray(cohortes.id, cohorteIds));
+      const aujourdhui = acteur.maintenant.slice(0, 10);
+      const permises = visees.filter(
+        (k) => acteur.cohortes.animees.get(k.id) === 'editer' && k.annee === acteur.anneeCourante && k.finLe >= aujourdhui
+      );
+      if (permises.length !== cohorteIds.length) return NextResponse.json({ error: 'cohorte_hors_portee', champs: ['cohorteIds'] }, { status: 400 });
+      // Une publication de cohorte seule prend la matière de la cohorte, ou la
+      // première de l'auteur.
+      if (!classeIds.length && !matiereId) {
+        matiereId = permises.find((k) => k.matiereId)?.matiereId ?? acteur.enseignes.find((c) => c.annee === acteur.anneeCourante)?.matiereId ?? '';
+      }
+    }
 
     // **La portée de l'auteur, pas celle qu'il déclare.** Ses cours de l'année,
     // d'une même matière ; ou un espace dont il est, vers les classes de son niveau.
@@ -162,7 +190,7 @@ export async function POST(request: NextRequest) {
         matiereId = deLAnnee[0]?.matiereId ?? '';
         if (classeIds.length) return NextResponse.json({ error: 'classe_hors_portee', champs: ['classeIds'] }, { status: 400 });
       }
-    } else {
+    } else if (classeIds.length > 0 || cohorteIds.length === 0) {
       if (classeIds.length === 0) return NextResponse.json({ error: 'classe_manquante', champs: ['classeIds'] }, { status: 400 });
       if (classeIds.some((c) => !deLAnnee.some((x) => x.classeId === c && x.matiereId === matiereId))) {
         return NextResponse.json({ error: 'classe_hors_portee', champs: ['classeIds'] }, { status: 400 });
@@ -176,6 +204,7 @@ export async function POST(request: NextRequest) {
       annee: acteur.anneeCourante,
       matiereId,
       classeIds,
+      cohorteIds,
       espace,
       droits: droits.valeur,
       pieces: pieces.valeur

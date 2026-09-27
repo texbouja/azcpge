@@ -3,6 +3,9 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
 import {
   classes,
+  cohortes,
+  cohortesAnimateurs,
+  cohortesMembres,
   inscriptions,
   lmsCategories,
   lmsDossiers,
@@ -10,6 +13,7 @@ import {
   lmsPieces,
   lmsPublications,
   lmsPublicationsClasses,
+  lmsPublicationsCohortes,
   matieres,
   personnes
 } from '@/db/schema';
@@ -18,9 +22,11 @@ import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
 import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
 import { expedierCourrier } from '@/lib/sis/courrier';
 import { GROUPE_DIRECTION, groupeDePromotion } from '@/lib/lms/groupes';
+import { plafondRefuse, replier } from '@/lib/lms/cohortes';
 import {
   type Droits,
   ECRITURE,
+  FichiersRefuses,
   LECTURE,
   TOUT,
   creer,
@@ -65,7 +71,12 @@ export interface Contexte {
 export const DOSSIER_A_VENIR = 'À venir';
 
 export class PublicationRefusee extends Error {
-  constructor(message: string, readonly code: string) {
+  constructor(
+    message: string,
+    readonly code: string,
+    /** Le plafond de destinataires, quand c'est lui qui refuse. */
+    readonly max?: number
+  ) {
     super(message);
     this.name = 'PublicationRefusee';
   }
@@ -88,6 +99,8 @@ export interface EntreePublication {
   annee: string;
   matiereId: string;
   classeIds: string[];
+  /** Les cohortes visées (0.20.1) ; vide pour une publication de cours ou d'espace. */
+  cohorteIds: string[];
   espace: string | null;
   categorieId: string;
   titre: string;
@@ -174,8 +187,73 @@ export async function appliquerLePartage(ctx: Contexte, publicationId: string, v
   const [pub] = await ctx.base.select().from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);
   if (!pub?.dossier) throw new PublicationRefusee('Publication sans dossier.', 'sans_dossier');
   const { shareWith, inconnues } = await partageDe(ctx, pub, visible);
-  await modifier(ctx.creds, ctx.lmsId, { [pub.dossier]: { shareWith } });
+  try {
+    await modifier(ctx.creds, ctx.lmsId, { [pub.dossier]: { shareWith } });
+  } catch (error) {
+    const max = error instanceof FichiersRefuses ? plafondRefuse(error.message) : null;
+    if (max !== null) throw new PublicationRefusee('Trop de destinataires pour un partage.', 'trop_de_destinataires', max);
+    throw error;
+  }
   return inconnues;
+}
+
+/**
+ * **Les cohortes visées, en destinataires** (0.20.1, lot 3). Les encadrants
+ * qu'une cohorte laisse `editer` écrivent dès la création ; les autres, et
+ * les membres, lisent quand la publication est visible. Les membres qui
+ * couvrent une classe entière cèdent la place à sa promotion : une entrée au
+ * lieu de trente (plan § 3 bis).
+ */
+export async function destinatairesDesCohortes(
+  base: Base,
+  publicationId: string,
+  annee: string
+): Promise<{ ecriture: string[]; lecture: string[]; promotions: string[] }> {
+  const visees = await base
+    .select({ id: cohortes.id, droitAnimateurs: cohortes.droitAnimateurs })
+    .from(lmsPublicationsCohortes)
+    .innerJoin(cohortes, eq(cohortes.id, lmsPublicationsCohortes.cohorteId))
+    .where(eq(lmsPublicationsCohortes.publicationId, publicationId));
+  if (visees.length === 0) return { ecriture: [], lecture: [], promotions: [] };
+  const ids = visees.map((k) => k.id);
+  const editer = new Set(visees.filter((k) => k.droitAnimateurs === 'editer').map((k) => k.id));
+
+  const [membres, animateurs] = await Promise.all([
+    base
+      .select({ personneId: cohortesMembres.personneId, email: personnes.email })
+      .from(cohortesMembres)
+      .innerJoin(personnes, eq(personnes.id, cohortesMembres.personneId))
+      .where(inArray(cohortesMembres.cohorteId, ids)),
+    base
+      .select({ cohorteId: cohortesAnimateurs.cohorteId, email: personnes.email })
+      .from(cohortesAnimateurs)
+      .innerJoin(personnes, eq(personnes.id, cohortesAnimateurs.personneId))
+      .where(inArray(cohortesAnimateurs.cohorteId, ids))
+  ]);
+
+  const emailDe = new Map(membres.map((m) => [m.personneId, m.email.toLowerCase()]));
+  // Les classes de l'année où sont les membres, puis tous leurs inscrits.
+  const leursClasses = emailDe.size
+    ? await base
+        .selectDistinct({ classeId: inscriptions.classeId })
+        .from(inscriptions)
+        .where(and(eq(inscriptions.annee, annee), inArray(inscriptions.personneId, [...emailDe.keys()])))
+    : [];
+  const inscrits = leursClasses.length
+    ? await base
+        .select({ classeId: inscriptions.classeId, personneId: inscriptions.personneId })
+        .from(inscriptions)
+        .where(and(eq(inscriptions.annee, annee), inArray(inscriptions.classeId, leursClasses.map((c) => c.classeId))))
+    : [];
+  const parClasse = new Map<string, string[]>();
+  for (const i of inscrits) parClasse.set(i.classeId, [...(parClasse.get(i.classeId) ?? []), i.personneId]);
+  const { classes: entieres, restants } = replier(new Set(emailDe.keys()), parClasse);
+
+  return {
+    ecriture: animateurs.filter((a) => editer.has(a.cohorteId)).map((a) => a.email.toLowerCase()),
+    lecture: [...animateurs.filter((a) => !editer.has(a.cohorteId)).map((a) => a.email.toLowerCase()), ...restants.map((p) => emailDe.get(p) as string)],
+    promotions: await promotionsDesClasses(base, entieres)
+  };
 }
 
 /** Le partage d'une publication, lecteurs compris quand elle est visible. */
@@ -190,18 +268,19 @@ async function partageDe(
     ctx.base.select().from(lmsDroits).where(eq(lmsDroits.publicationId, publicationId))
   ]);
 
+  const parCohortes = await destinatairesDesCohortes(ctx.base, publicationId, pub.annee);
   const voulus = new Map<string, Droits>();
   voulus.set(pub.auteur.toLowerCase(), TOUT);
   if (pub.espace) voulus.set(`${pub.espace}@${ctx.domaine}`, TOUT);
-  for (const d of lesDroits.filter((d) => d.acces === 'ecriture')) {
-    if (!voulus.has(d.adresse.toLowerCase())) voulus.set(d.adresse.toLowerCase(), ECRITURE);
+  for (const adresse of [...lesDroits.filter((d) => d.acces === 'ecriture').map((d) => d.adresse.toLowerCase()), ...parCohortes.ecriture]) {
+    if (!voulus.has(adresse)) voulus.set(adresse, ECRITURE);
   }
 
   if (visible) {
     const groupes = await promotionsDesClasses(ctx.base, lesClasses.map((c) => c.classeId));
-    for (const g of [...groupes, GROUPE_DIRECTION]) voulus.set(`${g}@${ctx.domaine}`, LECTURE);
-    for (const d of lesDroits.filter((d) => d.acces === 'lecture')) {
-      if (!voulus.has(d.adresse.toLowerCase())) voulus.set(d.adresse.toLowerCase(), LECTURE);
+    for (const g of [...groupes, ...parCohortes.promotions, GROUPE_DIRECTION]) voulus.set(`${g}@${ctx.domaine}`, LECTURE);
+    for (const adresse of [...lesDroits.filter((d) => d.acces === 'lecture').map((d) => d.adresse.toLowerCase()), ...parCohortes.lecture]) {
+      if (!voulus.has(adresse)) voulus.set(adresse, LECTURE);
     }
   }
 
@@ -420,6 +499,9 @@ export async function creerPublication(
       if (entree.classeIds.length) {
         await tx.insert(lmsPublicationsClasses).values(entree.classeIds.map((classeId) => ({ publicationId: id, classeId })));
       }
+      if (entree.cohorteIds.length) {
+        await tx.insert(lmsPublicationsCohortes).values(entree.cohorteIds.map((cohorteId) => ({ publicationId: id, cohorteId })));
+      }
       if (pieces.length) await tx.insert(lmsPieces).values(pieces);
       if (entree.droits.length) {
         await tx.insert(lmsDroits).values(
@@ -433,7 +515,17 @@ export async function creerPublication(
     throw error;
   }
 
-  const inconnues = entree.programmeePour ? await appliquerLePartage(ctx, id, false) : await rendreVisible(ctx, id);
+  let inconnues: string[];
+  try {
+    inconnues = entree.programmeePour ? await appliquerLePartage(ctx, id, false) : await rendreVisible(ctx, id);
+  } catch (error) {
+    // Trop de destinataires : rien ne se publie à moitié — ni ligne, ni dossier.
+    if (error instanceof PublicationRefusee && error.code === 'trop_de_destinataires') {
+      await ctx.base.delete(lmsPublications).where(eq(lmsPublications.id, id));
+      await supprimer(ctx.creds, ctx.lmsId, [dossier]).catch(() => undefined);
+    }
+    throw error;
+  }
   return { id, inconnues };
 }
 

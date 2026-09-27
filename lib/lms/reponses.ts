@@ -20,7 +20,9 @@ export function echec(error: unknown): NextResponse {
   if (error instanceof ConfigurationIncomplete) {
     return NextResponse.json({ error: 'configuration_incomplete', cle: error.cle }, { status: 409 });
   }
-  if (error instanceof PublicationRefusee) return NextResponse.json({ error: error.code }, { status: 409 });
+  if (error instanceof PublicationRefusee) {
+    return NextResponse.json({ error: error.code, ...(error.max !== undefined ? { max: error.max } : {}) }, { status: 409 });
+  }
   if (error instanceof FichiersRefuses) return NextResponse.json({ error: 'fichiers_refuses', code: error.code }, { status: 409 });
   logger.error('LMS : l’opération a échoué', { error: error instanceof Error ? error.message : 'inconnu' });
   return NextResponse.json({ error: 'indisponible' }, { status: 503 });
