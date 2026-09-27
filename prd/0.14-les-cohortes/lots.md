@@ -189,7 +189,7 @@ aucune note, moyenne ni bulletin.
 2. `cohortes_natures.evaluee = faux` : les lots 7 et 9 de 0.22 excluent la
    simulation de la grille, des moyennes et du bulletin.
 
-## Lot 7 — le retrait des anciennes formes *(fait)*
+## Lot 7 — le retrait des anciennes formes *(clos)*
 
 Livré (`1d71dea3`, `d34634af`, `535df740`, `c261ea07`), migrations 0064 à
 0067, les destructives seules dans leur passage. L'inscription ne porte
@@ -203,7 +203,7 @@ Après reprise **et** vérification en ligne de chaque lot : retirer
 `regles_seance.groupe_id`, `periodes_groupes_colle`. Migration
 destructive, **seule dans son passage**, sauvegarde d'abord. `Reste: rien`.
 
-## Lot 8 — « Groupes », dans l'annuaire (27 sept., journal) *(fait)*
+## Lot 8 — « Groupes », dans l'annuaire (27 sept., journal) *(clos)*
 
 Livré (`5768ae64`, `815062ae`) : vu en ligne, téléphone et poste — neuf
 cartes de classe, sections par nature, G1 à G10 dans l'ordre.
@@ -221,7 +221,7 @@ pliable par classe, et dans chacune « Groupes de colle », « Groupes de TP »,
    chacune. Vocabulaire de l'écran et de la modale : *groupe*.
 3. Vu sur téléphone et sur poste.
 
-### 8 bis — sections, formulaire commun (27 sept., journal) *(fait)*
+### 8 bis — sections, formulaire commun (27 sept., journal) *(clos)*
 
 Livré (`f731846b`, `7fae1571`), migration 0068 passée. Vu en ligne,
 téléphone et poste : sections « Groupes de colle », « Groupes de TP », sept
@@ -239,7 +239,7 @@ les 28 de MP1 et décoche tout.
    encadrants et droits facultatifs ; absents, gardés (correction) ou pris
    de la nature (création).
 
-### 8 ter — l'import des groupes (27 sept., journal) *(fait)*
+### 8 ter — l'import des groupes (27 sept., journal) *(clos)*
 
 Livré (`92a15759`, `c84e036b`) : vu en ligne, téléphone et poste — la
 modale d'abord, sans champ fichier ; « Continuer » amène le fichier, qui

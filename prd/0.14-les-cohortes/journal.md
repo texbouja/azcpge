@@ -306,3 +306,8 @@ reconnues : ID, Nom, Prénom, Classe, Groupe.
   classe se refuse ligne à ligne ; celui qui change de groupe dans sa
   classe se montre en changement, comme à l'import des personnes.
 - L'écriture relève du droit `ecrire` de l'écran `cohortes`.
+
+## 27 sept. 2026 — la clôture
+
+**Question → réponse (Sadik).** 0.14 se clôture : lots 1 à 8 ter clos, le
+lot 5 (le LMS) poursuivi dans 0.20.1. Tag `v0.14`.
