@@ -6,6 +6,7 @@ import { CheckCircle2, ChevronDown, Loader2, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
+import { Superposition } from "@/components/sis/superposition";
 
 /**
  * **La feuille d'appel — une fenêtre, plus un écran.**
@@ -174,11 +175,11 @@ export function ModaleAppel({ seanceIds, titre, onFerme, onValide }: ModaleAppel
   };
 
   const cadre = (contenu: React.ReactNode) => (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <Superposition>
       <div className="w-full max-w-lg max-h-full flex flex-col rounded-lg border border-border bg-background shadow-lg">
         {contenu}
       </div>
-    </div>
+    </Superposition>
   );
 
   if (erreur === "sans_acces") {

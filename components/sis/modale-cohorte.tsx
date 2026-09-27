@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
+import { Superposition } from "@/components/sis/superposition";
 
 /**
  * **Former ou corriger une cohorte officielle** (chantier 0.14, lot 1) : sa
@@ -183,7 +184,7 @@ export function ModaleCohorte({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <Superposition>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -344,6 +345,6 @@ export function ModaleCohorte({
           </button>
         </footer>
       </form>
-    </div>
+    </Superposition>
   );
 }

@@ -6,6 +6,7 @@ import { Loader2, Plus, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
+import { Superposition } from "@/components/sis/superposition";
 
 /**
  * **Corriger une ligne du colloscope** (chantier 0.22, lot 3.1) : sa
@@ -105,7 +106,7 @@ export function ModaleLigneColle({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <Superposition>
       <form
         onSubmit={envoyer}
         className="w-full max-w-2xl max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg"
@@ -242,6 +243,6 @@ export function ModaleLigneColle({
           </button>
         </footer>
       </form>
-    </div>
+    </Superposition>
   );
 }

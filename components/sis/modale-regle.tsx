@@ -8,6 +8,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { ecrireLaRecurrence, lireLaRecurrence, type JourRrule } from "@/lib/sis/recurrence";
 import { NATURES_DE_REGLE } from "@/lib/sis/natures";
 import { cn } from "@/lib/utils";
+import { Superposition } from "@/components/sis/superposition";
 
 /**
  * **La saisie d'une règle — c'est par ici que le temps arrive.**
@@ -197,7 +198,7 @@ export function ModaleRegle({ classeId, annee, regle = null, onFerme, onPosee }:
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <Superposition>
       <form
         onSubmit={envoyer}
         className="w-full max-w-lg max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg"
@@ -310,6 +311,6 @@ export function ModaleRegle({ classeId, annee, regle = null, onFerme, onPosee }:
           </button>
         </footer>
       </form>
-    </div>
+    </Superposition>
   );
 }

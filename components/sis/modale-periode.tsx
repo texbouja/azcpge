@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { NATURE_DU_RATTRAPAGE, NATURES_DE_PERIODE } from "@/lib/sis/natures";
+import { Superposition } from "@/components/sis/superposition";
 
 /**
  * **La saisie d'une période de l'année.**
@@ -159,7 +160,7 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <Superposition>
       <form
         onSubmit={envoyer}
         className="w-full max-w-lg max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg"
@@ -337,6 +338,6 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
           </button>
         </footer>
       </form>
-    </div>
+    </Superposition>
   );
 }
