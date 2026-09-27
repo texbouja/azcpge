@@ -527,3 +527,32 @@ feuille d'appel filtre. Une colle y afficherait le professeur de la classe,
 lui enverrait le rappel d'appel, et son `G3` serait lu comme un groupe de
 TP. D'où, sur la séance : le créneau d'origine, le colleur **nommé**, le
 groupe de colle dans sa propre colonne.
+
+## 27 sept. 2026 — lot 3.1, ce que l'exécution a trouvé
+
+**Contradiction — l'avis n'a qu'un destinataire.** `lots.md` (3.1, item 6)
+met les colleurs en destinataires ; `expedierCourrier` n'en prend qu'un.
+L'avis part au staff qui publie, colleurs et élèves en copie cachée : aucun
+ne lit l'adresse des autres, comme pour le rattrapage.
+
+**Contradiction — un colleur sans affectation ne voit pas ses colles.**
+L'emploi du temps « mes séances » ne s'ouvre qu'à qui enseigne
+(`portee.enseigne`) : un colleur extérieur n'a ni classe ni « moi ». Même
+cause que le rôle deviné `eleve` (26 sept.) : au lot 5, avec le lien
+« interroge », qui lui ouvre aussi la feuille d'appel.
+
+**Tranché sans question.**
+- Dans l'emploi du temps, un élève ne voit que les colles **de son groupe** ;
+  le professeur et le staff, toutes celles de la classe. Le Calendrier de la
+  classe, lui, les porte toutes : le titre nomme groupe et colleur.
+- Publier exige un colloscope intégré **et à jour** : l'avis doit dire ce
+  que l'emploi du temps porte.
+- Une colle dont l'appel est fait ne se réécrit jamais ; qu'elle ne soit
+  plus demandée la détache, comme une séance de période.
+
+**Relevé — Intégrer, éprouvé sur la base réelle** (transaction annulée,
+fenêtre provisoire 7 sept. → 15 févr. pour MP1) : 387 colles posées pour 19
+créneaux placés ; rejouée, 0 écriture ; un créneau changé de jour, 20
+retirées et 20 posées, l'ancien jour disparu ; retrait, 387. Aucune fenêtre
+*Colloscope* n'est encore posée dans l'Agenda : Intégrer le dira
+(`fenetre_absente`) tant que le staff ne l'aura pas fait.

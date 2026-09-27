@@ -240,6 +240,10 @@ l'inscription (`inscriptions.groupe_colle`, migration 0052), posé pour les
 
 ## Lot 3.1 — corriger, intégrer, publier
 
+En ligne (`e08c417e` … `6c65ab49`, migration 0056 passée le 27 sept.).
+Restent : une fenêtre *Colloscope* par classe dans l'Agenda (sans elle,
+Intégrer refuse), puis l'écriture vue par Sadik sous un compte `staff`.
+
 Inséré le 27 sept. (journal) : l'écran du lot 3 est en lecture seule, toute
 correction repasse par l'import, et rien ne mène le colloscope aux emplois du
 temps. **La colle est une séance** (AGENTS.md, corrigé) : elle descend dans
