@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { etatDeLaColle, jourDeLaColle, lundiDe, periodesDeColle, semainesDeColle } from '@/lib/sis/colles-dates';
+import { bornesOuvrees, etatDeLaColle, jourDeLaColle, lundiDe, periodesDeColle, semainesDeColle } from '@/lib/sis/colles-dates';
 
 // Les vacances 2026-2027 de l'Agenda, telles qu'en base au 26 sept. (MP).
 const VACANCES_MP = [
@@ -74,12 +74,13 @@ describe('les périodes de colle d’un niveau', () => {
       { debut: '2026-10-26', fin: '2026-11-15' },
       { debut: '2026-11-23', fin: '2026-12-06' },
       { debut: '2026-12-14', fin: '2027-01-24' },
-      { debut: '2027-02-01', fin: '2027-02-21' }
+      { debut: '2027-02-01', fin: '2027-02-20' }
     ]);
   });
 
-  it('les bornes coupent la première et la dernière semaine', () => {
-    expect(periodesDeColle({ debut: '2026-09-09', fin: '2026-09-16' }, [])).toEqual([{ debut: '2026-09-09', fin: '2026-09-16' }]);
+  it('les bornes saisies se ramènent au premier lundi et au dernier samedi', () => {
+    // Un mercredi → le lundi suivant ; un mercredi → le samedi précédent.
+    expect(periodesDeColle({ debut: '2026-09-09', fin: '2026-09-30' }, [])).toEqual([{ debut: '2026-09-14', fin: '2026-09-26' }]);
   });
 
   it('MP : les 20 semaines du colloscope du staff', () => {
@@ -115,12 +116,27 @@ describe('une période qui commence un dimanche', () => {
       { lundi: '2026-09-07', colonne: 1 },
       { lundi: '2026-09-14', colonne: 2 }
     ]);
-    expect(periodesDeColle({ debut: '2026-09-06', fin: '2026-09-20' }, [])).toEqual([{ debut: '2026-09-07', fin: '2026-09-20' }]);
+    expect(periodesDeColle({ debut: '2026-09-06', fin: '2026-09-20' }, [])).toEqual([{ debut: '2026-09-07', fin: '2026-09-19' }]);
   });
 
   it('ni une période publiée qui commence ce dimanche', () => {
     const s = semainesDeColle([{ debut: '2026-09-06', fin: '2026-10-18' }, { debut: '2026-10-26', fin: '2026-11-01' }], [], 10);
     expect(s[0]).toEqual({ lundi: '2026-09-07', colonne: 1 });
+  });
+});
+
+describe('les bornes ouvrées', () => {
+  it('un lundi et un samedi restent tels quels', () => {
+    expect(bornesOuvrees({ debut: '2026-09-07', fin: '2027-02-20' })).toEqual({ debut: '2026-09-07', fin: '2027-02-20' });
+  });
+
+  it('un dimanche : le lundi qui suit, le samedi qui précède', () => {
+    expect(bornesOuvrees({ debut: '2026-09-06', fin: '2027-02-21' })).toEqual({ debut: '2026-09-07', fin: '2027-02-20' });
+  });
+
+  it('en milieu de semaine : le lundi suivant, le samedi précédent', () => {
+    // Vendredi 9 avril → samedi 3 avril.
+    expect(bornesOuvrees({ debut: '2026-09-08', fin: '2027-04-09' })).toEqual({ debut: '2026-09-14', fin: '2027-04-03' });
   });
 });
 

@@ -625,3 +625,11 @@ reprennent la bonne colonne.
 **Question (Sadik) — les bornes MP et MPSI.** Posées : MP jusqu'au 26 juin,
 MPSI jusqu'au 9 avril. Or MP s'arrête plus tôt que MPSI (plan § 3) : les
 deux dates de fin semblent échangées.
+
+**Réponses (Sadik).**
+- Les saisies se trompent : le code ramène les bornes posées au **premier
+  lundi** à partir du début et au **dernier samedi** jusqu'à la fin. Les
+  dates saisies restent en base telles qu'écrites ; c'est le calcul qui
+  tranche, pas une correction des données.
+- Les dates de fin MP et MPSI étaient bien échangées : erreur ponctuelle,
+  corrigée en base (MP : 9 avril, MPSI : 26 juin), rien dans le code.

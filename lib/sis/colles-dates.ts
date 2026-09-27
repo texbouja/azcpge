@@ -98,13 +98,30 @@ export function semainesDeColle(fenetres: Intervalle | Intervalle[], retraits: I
 }
 
 /**
+ * **Les bornes saisies, ramenées à des semaines de colle** (Sadik, 27 sept.) :
+ * le premier lundi à partir du début, le dernier samedi jusqu'à la fin. Une
+ * saisie tombée un dimanche ou en milieu de semaine ne décale rien ; les
+ * dates posées restent telles que l'utilisateur les a écrites.
+ */
+export function bornesOuvrees(bornes: Intervalle): Intervalle {
+  const r = rangDuJour(bornes.debut);
+  const f = rangDuJour(bornes.fin);
+  return {
+    debut: r === 0 ? bornes.debut : jourDecale(bornes.debut, 7 - r),
+    // Samedi : tel quel ; dimanche : la veille ; lundi à vendredi : le samedi d'avant.
+    fin: f === 5 ? bornes.fin : f === 6 ? jourDecale(bornes.fin, -1) : jourDecale(bornes.fin, -(f + 2))
+  };
+}
+
+/**
  * **Les périodes de colle d'un niveau**, calculées de ses bornes : les
  * semaines entre le premier et le dernier jour, moins celles que vacances et
  * concentrations couvrent, un bloc par suite de semaines. Les bornes coupent
  * la première et la dernière semaine.
  */
-export function periodesDeColle(bornes: Intervalle, retraits: Intervalle[]): Intervalle[] {
+export function periodesDeColle(saisies: Intervalle, retraits: Intervalle[]): Intervalle[] {
   const blocs: Intervalle[] = [];
+  const bornes = bornesOuvrees(saisies);
   if (bornes.fin < bornes.debut) return blocs;
 
   let ouvert: Intervalle | null = null;
