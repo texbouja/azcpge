@@ -98,7 +98,10 @@ export function Cohortes() {
               </summary>
               <div className="space-y-3 border-t border-border px-3 py-2">
                 {SECTIONS.map((n) => {
-                  const deLaNature = siens.filter((k) => k.nature === n);
+                  // G2 avant G10 : l'ordre naturel des noms.
+                  const deLaNature = siens
+                    .filter((k) => k.nature === n)
+                    .sort((a, b) => a.nom.localeCompare(b.nom, "fr", { numeric: true }));
                   if (!deLaNature.length) return null;
                   const series = new Set(deLaNature.map((k) => k.serieId));
                   return (
