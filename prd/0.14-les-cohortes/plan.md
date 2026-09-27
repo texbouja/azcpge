@@ -1,0 +1,129 @@
+# 0.14 — Les cohortes
+
+Une refactorisation couplée (dizaine `0.1x`) : elle traverse les
+inscriptions, le temps, le colloscope, les droits et le LMS. Elle se mène
+**avant le lot 5 de 0.22** (le lien « interroge »), qui l'attend : le lien
+d'un colleur à ses élèves est exactement celui d'un animateur à sa cohorte.
+
+## 1. Ce qu'est une cohorte
+
+**La classe** se décide à la rentrée, par l'inscription, et ne bouge plus
+de l'année. Elle ne porte aucune activité : elle dit qui est ensemble, et
+elle garde ses droits d'annuaire (qui voit la fiche de qui).
+
+**La cohorte** est un regroupement **attaché à une activité**, qui naît et
+finit quand l'activité le veut. Elle a :
+
+- **une nature** — ce qu'on y fait : *Colle*, *TP*, *Préparation*,
+  *Soutien*, *Simulation de l'oral*, et *Cours* (voir § 3) ;
+- **des élèves**, ses membres ;
+- **des professeurs attachés** — les organisateurs, les animateurs ;
+- **une période de vie** — du jour où elle commence au jour où elle finit ;
+- **des droits**, fixés à sa naissance selon sa nature (§ 4).
+
+Elle n'existe **pas dans l'annuaire Stalwart** : ni groupe, ni adresse.
+Elle vit dans la base du SIS, et ce sont les règles des droits qui lui
+donnent effet.
+
+## 2. Ce qui devient cohorte
+
+| aujourd'hui | demain |
+| --- | --- |
+| le **groupe de colle**, champ de l'inscription (`G1`…`G10`) | une cohorte *Colle* par groupe, dans sa classe ; le colloscope, les colles et les rattrapages la désignent |
+| le **groupe de TP**, champ de l'inscription (`G1`, `G2`) | une cohorte *TP* par groupe ; l'emploi du temps et la feuille d'appel la lisent |
+| la **préparation**, nature de séance | une cohorte *Préparation* quand elle ne réunit pas toute la classe |
+| — | *Soutien*, *Simulation de l'oral* : des cohortes que le staff forme au besoin, dans une classe ou à travers plusieurs |
+
+**Certaines natures partagent la classe** : chaque élève est dans un groupe
+de colle, et un seul ; de même pour le TP. Le plan garde cette règle pour
+ces natures. Les autres (soutien, simulation) n'en ont pas : un élève peut
+être dans plusieurs, ou dans aucune.
+
+Le groupe de colle avait été logé dans l'inscription le 26 sept. (0.22),
+faute de cette notion. C'est ce choix que la cohorte remplace.
+
+## 3. Le cours, cohorte d'une classe
+
+**Une publication de professeur s'adresse à une cohorte.** Le cours — une
+matière dans une classe — est une cohorte *Cours* : ses élèves sont **ceux
+de la classe**, son professeur est celui de l'affectation. Ses membres ne se
+recopient pas : ils se lisent dans les inscriptions, et une arrivée ou un
+départ dans la classe vaut pour le cours sans rien toucher.
+
+Une cohorte a donc deux façons d'avoir des élèves : **par la classe** (le
+cours) ou **par une liste** (la colle, le TP, le soutien).
+
+## 4. Les droits
+
+Aujourd'hui, un droit dit **ce qu'un rôle peut faire sur un écran** (un
+professeur consulte les absences) et **sur qui** (les élèves de sa classe).
+Le premier est déjà découpé action par action ; c'est le second qui manque
+de finesse : il ne connaît que la classe.
+
+**La cohorte devient un second « sur qui »**, à côté de la classe :
+
+- la **classe** garde ses droits d'annuaire ;
+- la **cohorte** donne à ses animateurs et à ses membres les droits que **sa
+  nature** prévoit : un colleur voit la fiche des élèves de ses cohortes
+  *Colle*, et eux seuls ; un animateur de soutien, ceux de la sienne.
+
+**À sa naissance**, une cohorte reçoit les droits de sa nature ; ils
+s'ajustent ensuite, cohorte par cohorte. Sur ce qu'elle porte (une
+publication, une planche, un document), chacun a l'un de ces droits :
+
+| droit | ce qu'il permet |
+| --- | --- |
+| **éditer** | écrire, corriger, retirer |
+| **lire seulement** | voir |
+| **commenter** | *à venir* |
+
+**Ce que cela coûte au code.** Les écrans et leurs actions ne changent pas.
+Ce qui change : chaque endroit qui demande « sur qui ? » apprend à répondre
+aussi par la cohorte — la fiche, les absences, les notes de colle, le LMS.
+Le plan le fait nature par nature, en commençant par la colle, parce que
+c'est elle qu'attend le lot 5 de 0.22.
+
+## 5. Le LMS et les fichiers
+
+Les pièces du LMS vivent dans Stalwart, où la cohorte n'existe pas.
+Partager un dossier à une cohorte voudra dire le partager **à chacun de ses
+membres**, et reprendre le partage quand un membre arrive ou part. C'est
+faisable ; c'est le coût réel du modèle. **À mesurer sur la version posée
+de Stalwart avant de rien promettre** — le cours, dont les membres sont ceux
+de la classe, garde en attendant le partage par le groupe de la classe.
+
+## 6. Comment on passe de l'un à l'autre
+
+Sans rien casser en ligne, dans cet ordre :
+
+1. **le modèle** : les cohortes, leurs natures, leurs membres, leurs
+   animateurs, leur période, leurs droits ; un écran pour les voir et les
+   former ;
+2. **la colle** : les groupes de colle deviennent des cohortes, et le
+   colloscope, les colles, les rattrapages les désignent. Le code lit
+   d'abord les deux formes, puis la reprise se fait ;
+3. **les droits par cohorte**, en commençant par la colle — c'est alors que
+   le lot 5 de 0.22 reprend ;
+4. **le TP**, de la même façon ;
+5. **le LMS** : la publication vise des cohortes, le cours d'abord ;
+6. **soutien et simulation de l'oral** : des cohortes que le staff forme.
+
+## 7. Ce qu'on ne fait pas
+
+- La cohorte ne crée **rien dans Stalwart**.
+- La **classe ne change pas** : elle reste l'inscription et l'annuaire.
+- Les écrans et leurs actions ne sont pas redécoupés : ils le sont déjà.
+- *Commenter* se prévoit dans les droits ; il ne se construit pas ici.
+
+## 8. À trancher
+
+1. **Qui forme une cohorte ?** Le staff seul, ou aussi le professeur pour
+   ses propres cohortes (un soutien, une simulation) ?
+2. **À travers plusieurs classes ?** Un soutien ou une simulation peut-il
+   réunir des élèves de MPSI1 et de MPSI2 ?
+3. **La préparation** : quelle activité exactement, et réunit-elle toujours
+   une partie de la classe ?
+4. **Les droits ajustés après la naissance** : par qui — le staff, ou aussi
+   l'animateur ?
+5. **L'import des élèves** : la colonne « Groupe de colle » du tableau
+   continue-t-elle de former les cohortes *Colle* ? (Proposé : oui.)
