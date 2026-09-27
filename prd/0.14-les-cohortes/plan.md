@@ -5,7 +5,7 @@ inscriptions, le temps, le colloscope, les droits et le LMS. Elle se mène
 **avant le lot 5 de 0.22** (le lien « interroge »), qui l'attend : le lien
 d'un colleur à ses élèves est exactement celui d'un animateur à sa cohorte.
 
-## 1. Ce qu'est une cohorte
+## 1. Ce qu'est une cohorte 
 
 **La classe** se décide à la rentrée, par l'inscription, et ne bouge plus
 de l'année. Elle ne porte aucune activité : elle dit qui est ensemble, et
