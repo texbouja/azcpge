@@ -203,7 +203,10 @@ Après reprise **et** vérification en ligne de chaque lot : retirer
 `regles_seance.groupe_id`, `periodes_groupes_colle`. Migration
 destructive, **seule dans son passage**, sauvegarde d'abord. `Reste: rien`.
 
-## Lot 8 — « Groupes », dans l'annuaire (27 sept., journal)
+## Lot 8 — « Groupes », dans l'annuaire (27 sept., journal) *(fait)*
+
+Livré (`5768ae64`, `815062ae`) : vu en ligne, téléphone et poste — neuf
+cartes de classe, sections par nature, G1 à G10 dans l'ordre.
 
 **Se montre** : l'écran *Cohortes* quitte *Scolarité* pour les écrans
 d'inscription (thème *L'annuaire*), sous le nom **Groupes** ; une carte
