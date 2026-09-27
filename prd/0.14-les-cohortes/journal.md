@@ -72,3 +72,15 @@ Sadik.
 **Relevé — les mots.** *Cohorte* gardé bien qu'il désigne chez Moodle une
 liste d'établissement (proche de notre classe) : *groupe* est pris trois
 fois ici (Stalwart, TP, colle). Défini dans `AGENTS.md`, § vocabulaire.
+
+## 27 sept. 2026 — les lots
+
+**Tranché sans question.**
+- La partition se tient **en base** : `cohortes_membres` porte `serie_id`
+  sous une clé étrangère composite vers (`cohortes.id`, `cohortes.serie_id`),
+  unique (`serie_id`, `personne_id`). Ce n'est pas une copie : la clé
+  interdit qu'elle diverge.
+- Les animateurs d'une cohorte *Colle* se **lisent** dans le colloscope ;
+  ils ne se stockent pas.
+- Le lot 5 de 0.22 (« interroge ») est absorbé par le lot 3 de ce
+  chantier ; 0.22 reprend ensuite au lot 6.

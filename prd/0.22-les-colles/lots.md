@@ -415,6 +415,10 @@ l'Agenda, publié par le staff ; les colles dans le Calendrier.
 
 ## Lot 5 — le lien « interroge »
 
+**Absorbé par 0.14, lot 3** (les droits par cohorte : l'animateur d'une
+cohorte *Colle* est le lien cherché). Ne s'exécute plus ici ; ce qui suit
+reste comme cahier des charges.
+
 **Se montre** : un colleur (y compris extérieur, sans aucune affectation)
 ouvre la fiche des élèves de ses groupes, et **d'eux seuls** ; un
 professeur de la classe continue de voir toute sa classe.
