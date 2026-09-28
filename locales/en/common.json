@@ -1605,6 +1605,7 @@
       "managing": "Managing: {name}"
     },
     "security": {
+      "totp_emetteur": "School directory",
       "title": "Account Security",
       "description": "Manage your password, two-factor authentication, and security settings",
       "detecting": "Detecting server capabilities...",
@@ -3332,6 +3333,7 @@
     "hint": "Click any email on the left to get started, or take the tour below."
   },
   "files": {
+    "masquer_avertissement": "Hide",
     "office_edit": "Edit document",
     "office_loading": "Opening document editor…",
     "office_error": "The document editor could not be opened.",
@@ -3445,7 +3447,7 @@
     "settings_folder_layout_inline": "Inline",
     "settings_folder_layout_sidebar": "Sidebar",
     "disabled_title": "Files feature is disabled by your administrator",
-    "disabled_description": "Large file uploads via WebDAV can cause Stalwart/RocksDB instability, including out-of-memory crashes and unrecoverable disk usage. Deleted files may not be immediately purged from blob storage. This feature is not recommended for production environments.",
+    "disabled_description": "Large file uploads via WebDAV can cause instability of the school directory, including out-of-memory crashes and unrecoverable disk usage. Deleted files may not be immediately purged from blob storage. This feature is not recommended for production environments.",
     "stability_warning": "Large file uploads can cause server instability. Deleted files may not be immediately purged from storage. Use with caution.",
     "migration_title": "Updating your files…",
     "migration_description": "Organising folders and files into their proper structure. This happens only once."
@@ -4532,5 +4534,8 @@
     "enregistrer_n": "Save {n}",
     "personne_nouvelle": "New person",
     "classes_toutes": "All"
+  },
+  "totp_reauth": {
+    "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."
   }
 }

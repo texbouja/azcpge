@@ -178,9 +178,9 @@ function DisplayNameSection() {
   );
 }
 
-function generateTotp(accountLabel: string): { totp: OTPAuth.TOTP; url: string } {
+function generateTotp(accountLabel: string, issuer: string): { totp: OTPAuth.TOTP; url: string } {
   const totp = new OTPAuth.TOTP({
-    issuer: 'Stalwart',
+    issuer,
     label: accountLabel || 'account',
     algorithm: 'SHA1',
     digits: 6,
@@ -213,7 +213,7 @@ function TotpSection() {
   }, [setupUrl]);
 
   const startSetup = () => {
-    const { totp, url } = generateTotp(client?.getUsername() ?? 'account');
+    const { totp, url } = generateTotp(client?.getUsername() ?? 'account', t('totp_emetteur'));
     setSetupTotp(totp);
     setSetupUrl(url);
     setPassword('');

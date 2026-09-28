@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useTotpReauthStore } from "@/stores/totp-reauth-store";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import { Shield } from "lucide-react";
  * the useTotpReauthStore when a 401 is received on a TOTP-authenticated session.
  */
 export function TotpReauthDialog() {
+  const t = useTranslations("totp_reauth");
   const { isOpen, submit, cancel } = useTotpReauthStore();
   const [code, setCode] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -66,8 +68,7 @@ export function TotpReauthDialog() {
         </p>
 
         <p className="text-xs text-amber-600 dark:text-amber-400 mb-4 leading-relaxed">
-          To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication
-          (either Stalwart&apos;s built-in OAuth or an external identity provider).
+          {t("conseil_oauth")}
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">

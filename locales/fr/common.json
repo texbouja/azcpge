@@ -1598,6 +1598,7 @@
       }
     },
     "security": {
+      "totp_emetteur": "Annuaire du centre",
       "title": "Sécurité du compte",
       "description": "Gérez votre mot de passe, l'authentification à deux facteurs et les paramètres de sécurité",
       "detecting": "Détection des capacités du serveur...",
@@ -3290,6 +3291,7 @@
     "hint": "Cliquez sur un e-mail à gauche pour commencer, ou lancez la visite."
   },
   "files": {
+    "masquer_avertissement": "Masquer",
     "office_edit": "Modifier le document",
     "office_loading": "Ouverture de l'éditeur de documents…",
     "office_error": "L'éditeur de documents n'a pas pu être ouvert.",
@@ -3400,7 +3402,7 @@
     "settings_folder_layout_inline": "Intégré",
     "settings_folder_layout_sidebar": "Barre latérale",
     "disabled_title": "La fonctionnalité Fichiers a été désactivée par votre administrateur",
-    "disabled_description": "Les téléchargements de fichiers volumineux via WebDAV peuvent provoquer une instabilité de Stalwart/RocksDB, y compris des crashs de mémoire et une utilisation irrécupérable du disque. Les fichiers supprimés peuvent ne pas être immédiatement purgés du stockage. Cette fonctionnalité n'est pas recommandée pour les environnements de production.",
+    "disabled_description": "Les téléchargements de fichiers volumineux via WebDAV peuvent provoquer une instabilité de l'Annuaire du centre, y compris des crashs de mémoire et une utilisation irrécupérable du disque. Les fichiers supprimés peuvent ne pas être immédiatement purgés du stockage. Cette fonctionnalité n'est pas recommandée pour les environnements de production.",
     "stability_warning": "Les téléchargements de fichiers volumineux peuvent provoquer une instabilité du serveur. Les fichiers supprimés peuvent ne pas être immédiatement purgés du stockage. À utiliser avec prudence.",
     "no_accounts": "Aucun compte connecté.",
     "open_folder_tree": "Ouvrir l'arborescence des dossiers",
@@ -4532,5 +4534,8 @@
     "enregistrer_n": "Enregistrer {n}",
     "personne_nouvelle": "Nouvelle personne",
     "classes_toutes": "Toutes"
+  },
+  "totp_reauth": {
+    "conseil_oauth": "Pour ne plus être sollicité à chaque fois, demandez à l'administration d'activer l'authentification OAuth (celle de l'Annuaire du centre, ou un fournisseur d'identité externe)."
   }
 }
