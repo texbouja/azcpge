@@ -12,6 +12,7 @@ import { PluginDialogHost } from "@/components/plugins/plugin-dialog-host";
 import { PluginConsentDialog } from "@/components/plugins/plugin-consent-dialog";
 import { PluginOAuthCallbackListener } from "@/components/providers/plugin-oauth-callback-listener";
 import { SessionGuard } from "@/components/providers/session-guard";
+import { MemoireDuRetour } from "@/components/layout/memoire-du-retour";
 import { PWAInstallPrompt } from "@/components/pwa-install-prompt";
 import { PushNotificationPrompt } from "@/components/push-notification-prompt";
 import { locales } from "@/i18n/routing";
@@ -43,6 +44,7 @@ export default async function LocaleLayout({
               <TourProvider>
                 <ProtocolLaunchHandlerProvider>
                   <SessionGuard />
+                  <MemoireDuRetour />
                   <ProInterfaceRedirect />
                   <ImpersonationReconciler />
                   {children}

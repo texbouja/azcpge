@@ -893,6 +893,7 @@
     "switch_to_mongolian": "Switch to Mongolian"
   },
   "settings": {
+    "retour": "Back",
     "title": "Settings",
     "back_to_mail": "Back to Mail",
     "save_success": "Settings saved successfully",

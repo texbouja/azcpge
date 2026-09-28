@@ -893,6 +893,7 @@
     "switch_to_mongolian": "Passer au mongol"
   },
   "settings": {
+    "retour": "Retour",
     "title": "Paramètres",
     "back_to_mail": "Retour aux emails",
     "save_success": "Paramètres enregistrés avec succès",

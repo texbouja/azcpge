@@ -1,5 +1,6 @@
 "use client";
 
+import { lireLeRetour } from "@/components/layout/memoire-du-retour";
 import { useState, useEffect, useCallback, useRef, useMemo, useSyncExternalStore } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { useTranslations, useMessages } from 'next-intl';
@@ -783,7 +784,7 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => router.push('/')}
+            onClick={() => router.push(lireLeRetour())}
             className="h-10 w-10"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -926,11 +927,11 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => router.push('/')}
+              onClick={() => router.push(lireLeRetour())}
               className="w-full justify-start"
             >
               <ArrowLeft className="w-4 h-4 me-2" />
-              {t('back_to_mail')}
+              {t('retour')}
             </Button>
           </div>
         )}
