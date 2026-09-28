@@ -79,7 +79,14 @@ destinataires d'un partage ; 42 posé sur az.mpstar.ma.
 2. Mesurer qu'il s'applique sans rechargement ; sinon, l'action qui
    l'applique. *Mesuré : il faut `ReloadSettings` (journal).*
 
-## Lot 5 — le terme d'une cohorte
+## Lot 5 — le terme d'une cohorte *(fait)*
+
+Livré (`d0385aee`, `b5985feb`, `73609e21`, `ff227363`), migration 0070
+passée. Archive refusée à l'écriture par le serveur (tests) ; « Clore » se
+confirme ; lecture seule posée dans Stalwart au prochain geste de l'auteur
+(mesuré ; résidu : un ajout au dossier reste possible, journal). Vu en
+ligne, téléphone et poste : Reprendre depuis l'archive, vers une activité
+vivante, formulaire prérempli, la copie part avec ses pièces.
 
 **Se montre** : une cohorte passée sa fin reste dans *Mes cohortes*,
 grisée, en lecture ; ses élèves lisent encore ses publications.
