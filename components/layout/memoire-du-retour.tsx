@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "@/i18n/navigation";
+import { ACCUEIL } from "@/lib/accueil";
 
 /**
  * **Où revenir en quittant les Paramètres** — le dernier écran ouvert hors
@@ -10,21 +11,15 @@ import { usePathname } from "@/i18n/navigation";
  * alors comme une modale, au lieu de ramener au courrier (Sadik, 28 sept.).
  *
  * Gardé dans l'onglet (`sessionStorage`) : un confort, qui peut manquer —
- * sans lui, on revient à l'écran par défaut de l'application.
+ * sans lui, on revient à la porte du socle (`ACCUEIL`, déclarée une fois).
  */
 const CLE = "azcpge.retour-hors-parametres";
 
-/**
- * **L'écran par défaut de l'application** : *Ma fiche* du SIS (Sadik,
- * 28 sept.), en attendant de le choisir selon le rôle.
- */
-export const ECRAN_PAR_DEFAUT = "/sis/fiche";
-
 export function lireLeRetour(): string {
   try {
-    return sessionStorage.getItem(CLE) || ECRAN_PAR_DEFAUT;
+    return sessionStorage.getItem(CLE) || ACCUEIL;
   } catch {
-    return ECRAN_PAR_DEFAUT;
+    return ACCUEIL;
   }
 }
 
@@ -35,7 +30,7 @@ export function MemoireDuRetour() {
     try {
       sessionStorage.setItem(CLE, `${chemin}${window.location.search}`);
     } catch {
-      /* stockage indisponible : le retour ira à l'écran par défaut */
+      /* stockage indisponible : le retour ira à la porte du socle */
     }
   }, [chemin]);
   return null;
