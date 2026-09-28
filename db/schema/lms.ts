@@ -52,7 +52,9 @@ export const lmsPublications = pgTable(
       .notNull()
       .default(sql`now()`),
     modifieeLe: instant('modifiee_le'),
-    retireeLe: instant('retiree_le')
+    retireeLe: instant('retiree_le'),
+    /** Le partage rabattu en lecture, l'activité visée étant archivée (0070). */
+    partageArchiveLe: instant('partage_archive_le')
   },
   (table) => [
     index('lms_publications_auteur').on(table.auteur, table.annee),
