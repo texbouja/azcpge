@@ -6,10 +6,12 @@ journal. Les poses système du poste sont de Sadik.
 
 ## Lot 1 — le poste de dev
 
-1. Commandes pour Sadik (pacman) : `docker`, `docker-buildx`,
-   `docker-compose`, `mise` ; groupe `docker` ; snapper actif.
-2. Node 24 par `mise` ; clone du dépôt ; `npm ci` ; gates au vert.
-3. Claude Code sur le poste ; Playwright par conteneur, une épreuve.
+1. Ubuntu 24.04 LTS posé par Sadik (pilote NVIDIA compris).
+2. Commandes pour Sadik (`apt`) : Docker du dépôt officiel (moteur,
+   `buildx`, `compose`), aligné sur la version du VPS ; groupe `docker` ;
+   `mise`.
+3. Node 24 par `mise` ; clone du dépôt ; `npm ci` ; gates au vert.
+4. Claude Code sur le poste ; Playwright natif, une épreuve.
 
 ## Lot 2 — l'environnement d'essai
 

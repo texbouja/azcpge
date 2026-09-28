@@ -19,7 +19,8 @@ données (128 Go en quatre jours, avant 0.10.1).
 ## 2. La méthode (celle de partout)
 
 1. **Deux environnements** : le poste de développement de Sadik (ThinkPad
-   P1 Gen 3, i7 10ᵉ génération, 32 Go, CachyOS), et le VPS de production.
+   P1 Gen 3, i7 10ᵉ génération, 32 Go, **Ubuntu 24.04 LTS**), et le VPS de
+   production, sous la même version.
 2. **Construire une fois** : une image, étiquetée, dans un registre.
 3. **Promouvoir la même image** : ce qui a été éprouvé en essai est
    exactement ce qui s'installe — jamais une reconstruction.
@@ -27,7 +28,7 @@ données (128 Go en quatre jours, avant 0.10.1).
 
 ## 3. La cible
 
-| | poste de dev (CachyOS) | production (VPS) |
+| | poste de dev (Ubuntu 24.04) | production (VPS, Ubuntu 24.04) |
 | --- | --- | --- |
 | dépôt | l'arbre de travail, l'agent (Claude Code) | une copie d'exploitation à l'étiquette installée, sans `node_modules` |
 | construire | `docker buildx`, natif x86_64 | jamais |
@@ -44,15 +45,18 @@ ponctuels (`reprendre-*`, `poser-*`).
 
 **Le poste de dev s'éteint sans rien couper** : la production tourne seule.
 
-## 4. Ce que CachyOS demande (distribution continue)
+## 4. Le poste, sous la version de la production
 
-- **Node épinglé** par `mise` sur la version de l'image (Node 24), jamais
-  celui de la distribution, qui suit la dernière.
-- **Playwright par son conteneur officiel** : la bibliothèque ne prend en
-  charge que Debian et Ubuntu ; le conteneur évite les dépendances d'Arch.
-- **Un instantané btrfs (snapper) avant chaque mise à jour du système** :
-  une mise à jour continue peut casser Docker un jour ; l'instantané est le
-  retour.
+**Ubuntu 24.04 LTS, comme le VPS** (Sadik, 28 sept.) : mêmes paquets
+Docker, même `apt`, même `/bin/sh` (`dash`) — un script d'exploitation
+éprouvé au poste l'est pour la production. Playwright y est pris en charge
+officiellement. Mises à jour de sécurité jusqu'en 2029, sans version qui
+bouge sous le pied.
+
+- **Node épinglé** par `mise` sur la version de l'image (Node 24).
+- **Docker du dépôt officiel** de Docker (comme le VPS : 29.x, Compose 5.x),
+  pas le paquet `docker.io` de la distribution.
+- La carte NVIDIA de la P1 : pilote propriétaire, à l'installation.
 - Les poses système du poste sont de Sadik (sa machine, son `root`) ;
   l'agent prépare les commandes exactes.
 

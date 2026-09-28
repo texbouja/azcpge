@@ -24,3 +24,12 @@ latence et des pièces. L'offre VPS de Hostinger n'est qu'un autre VPS.
 **Chemin écarté (pour l'instant) — Kamal, GitLab CE, GitHub Actions.**
 Kamal apporte son proxy (conflit avec nginx) et Ruby ; GitLab CE pèse
 ~4 Go de mémoire ; GitHub Actions sort de « tourne en local ».
+
+**Question → réponse (Sadik).** Le poste passe à **Ubuntu 24.04 LTS**, la
+version exacte du VPS.
+
+**Chemin écarté — CachyOS.** Distribution d'utilisateur final, en mise à
+jour continue, qui mise sur les versions les plus récentes : même ses noyaux
+LTS ne tiennent pas une semaine à la mise à jour, et Docker encore moins
+(Sadik). Et son `/bin/sh` est `bash`, là où la production a `dash` : un
+script `sh` éprouvé au poste pouvait casser en production.
