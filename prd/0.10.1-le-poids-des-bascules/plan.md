@@ -1,6 +1,6 @@
 # 0.10.1 — Le poids des bascules
 
-**Chantier d'exploitation, hors développement** : suite directe de `0.10`
+**Chantier d'exploitation, hors développement** : ouvre la dizaine de l'infrastructure (`0.10`, dont le plan a été effacé)
 (l'infrastructure), qui n'avait pas prévu ce que chaque bascule laisse
 derrière elle. Point de départ : `docs/incidents/2026-09-28-le-disque-se-remplit-a-chaque-bascule.md`.
 

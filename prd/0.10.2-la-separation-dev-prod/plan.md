@@ -1,9 +1,9 @@
 # 0.10.2 — La séparation dev/prod
 
-**Chantier d'exploitation**, suite directe de `0.10` (l'infrastructure) et
-de `0.10.1` (le poids des bascules), dont il reprend le lot 6. Il remplace,
-pour ce qui est de la séparation, le plan de `0.10` (Forgejo sur une seule
-machine), qui mettait de l'ordre sans rien séparer (journal de 0.10.1).
+**Chantier d'exploitation**, dans la dizaine de l'infrastructure, suite de
+`0.10.1` (le poids des bascules), dont il reprend le lot 6. Le plan de
+`0.10` (Forgejo sur la machine de production), qui mettait de l'ordre sans
+rien séparer, a été effacé le 28 sept. 2026 (journal).
 
 **Écrit pour le modèle qui exécute.** Lire d'abord `AGENTS.md`, l'incident
 du 28 sept. (`docs/incidents/`), le journal de `0.10.1`, puis ce plan.

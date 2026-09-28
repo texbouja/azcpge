@@ -39,3 +39,10 @@ script `sh` éprouvé au poste pouvait casser en production.
 **Aucune des deux n'est urgente** : le développement continue sur le VPS de
 production en attendant. Les points du plan § 7 attendent la reprise du
 chantier.
+
+**Question → réponse (Sadik).** Le chantier `0.10` (CI/CD Forgejo sur la
+machine de production) est **effacé** : il n'est plus en phase avec les
+objectifs. Son numéro ne se redistribue pas ; son contenu reste dans
+l'historique git. Ce qu'il avait relevé et qui vaut encore : le paquet
+`forgejo` 15.0.2 est posé sur le VPS (désactivé), et son runner apt (13.1.0)
+n'était pas apparié — à reprendre si Forgejo vient un jour sur le poste.

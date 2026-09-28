@@ -30,7 +30,9 @@ suffixe `bis`.
 
 **Une dizaine par genre de chantier**, à partir de `0.11`. Les chantiers
 `0.01` à `0.09` restent la suite ordinaire — un module, une correction — dans
-l'ordre où ils ont eu lieu. `0.10` a ouvert l'infrastructure (CI/CD). `0.11`
+l'ordre où ils ont eu lieu. `0.10` a ouvert l'infrastructure — son plan (une CI Forgejo sur la
+machine de production) a été effacé le 28 sept. 2026, n'étant plus en phase
+avec les objectifs ; `0.10.1` et `0.10.2` la portent. `0.11`
 ouvre les **refactorisations couplées** : un changement de structure qui
 traverse plusieurs modules à la fois, distinct d'un chantier qui ajoute ou
 corrige une fonction. Une dizaine par genre laisse la place d'y ranger une
