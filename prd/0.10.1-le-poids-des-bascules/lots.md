@@ -24,7 +24,7 @@ cache sous le plafond (6-7,4 Go), aucune image orpheline après chacune.
    orpheline ; élaguer le cache au-delà du plafond.
 2. Mesurer sur trois bascules : ce qui reste après chacune.
 
-## Lot 3 — un cache qui se réutilise
+## Lot 3 — un cache qui se réutilise *(laissé de côté, Sadik, 28 sept.)*
 
 1. `Dockerfile` : `RUN --mount=type=cache` pour `npm ci` et `next build`.
 2. Mesurer : taille ajoutée et durée, par bascule.
@@ -38,9 +38,13 @@ restauration ; les 67 anciennes passées, vérifiées, effacées de `.build/`.
 2. Déplacer les sauvegardes existantes ; `AGENTS.md` et
    le coffre le disent.
 
-## Lot 5 — l'alerte
+## Lot 5 — l'alerte *(fait)*
 
-Contrôle du disque, seuils, courrier.
+`scripts/veiller-sur-le-disque.sh` (crontab d'`ubuntu`, quinze minutes) :
+alerte ntfy à 75 %, ménage sûr et compte rendu à 85 %.
+`scripts/menage-disque.sh` : `--dire`, `--sur`, `--profond`.
+`scripts/alerter.sh` : le canal, un envoi par six heures et par état. La
+sentinelle de Stalwart y passe. Sujet ntfy dans un fichier du coffre.
 
 ## Lot 6 — le fond
 

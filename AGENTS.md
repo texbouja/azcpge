@@ -205,7 +205,12 @@ vivent dans le volume nommé `sis-sauvegardes`**, jamais dans l'arbre de
 travail : `scripts/sauvegarder-sis.sh` (sous `deploy`) les prend, et
 `migrer-sis.mjs` l'appelle ; posées sous `.build/`, elles entraient dans le
 cache de chaque construction (incident du 28 sept.). Une bascule saine
-efface l'ancienne image et borne le cache de construction à 10 Go.
+efface l'ancienne image et borne le cache de construction à 10 Go. **Jamais
+`docker volume prune` ni `system prune --volumes`** : aucun conteneur en
+marche ne monte `sis-sauvegardes`, Docker le compte récupérable et
+l'effacerait. Le disque se surveille par `scripts/veiller-sur-le-disque.sh`
+(alerte ntfy à 75 %, ménage sûr à 85 %) ; le ménage à la main, par
+`scripts/menage-disque.sh`.
 **Les secrets d'azcpge vivent tous dans `/opt/secrets`**, hors
 dépôt *et hors de l'arbre de travail* — et **ce dossier lui est réservé** :
 les projets voisins gardent les leurs chez eux et disparaîtront avec eux — un secret posé à côté du code finit

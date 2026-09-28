@@ -59,3 +59,33 @@ vérifié) ont trois identifiants. Compose compare la configuration, pas
 l'index : il n'avait rien à recréer, le conteneur portait déjà le contenu
 de `latest`. Aucune panne. Le ménage efface donc toute image sans nom
 qu'aucun conteneur n'utilise, plutôt que la seule ancienne `prev`.
+
+## 28 sept. 2026 — lot 5, l'alerte
+
+**Question → réponse (Sadik).** Lot 3 laissé de côté. L'alerte, le plus
+indépendante possible du socle ; le nettoyage par un script shell. Canal :
+**ntfy** ; ménage sûr **automatique à 85 %**, profond à la main ; la
+sentinelle de Stalwart passe au **même canal**.
+
+**Contradiction — la sentinelle n'alertait personne.** Ses « ALERTE »
+s'écrivaient dans un journal du conteneur Stalwart ; celle du 20 sept.
+(« cause inconnue ») n'a jamais été lue. Son en-tête le disait pourtant :
+ce qui manquait, c'était que quelqu'un sache.
+
+**Chemin écarté — alerter par le courrier.** Un disque plein fait tomber
+Stalwart (sa file d'envoi s'écrit sur le disque) : l'alerte partirait mal
+au moment où elle compte. Et les alertes de Stalwart (`describe Alert`)
+portent sur ses métriques, pas sur le disque de la machine.
+
+**Relevé — le volume des sauvegardes paraît « récupérable ».**
+`docker system df` compte `sis-sauvegardes` comme récupérable : aucun
+conteneur en marche ne le monte. Un `docker volume prune` l'effacerait.
+Écrit dans `menage-disque.sh` et `AGENTS.md`.
+
+**Relevé — pas de quota sur le compte `lms`.** La sentinelle lit
+`maxDiskQuota` absent (« -1 % ») : la veille du quota (0.21) ne peut rien
+dire. Hors de ce chantier ; à trancher.
+
+**Relevé — épreuves.** Le canal : trois envois, deux reçus (le doublon tu),
+lus par l'API de ntfy. Le seuil de 85 % simulé : alerte, ménage réel,
+compte rendu, puis un seul « revenu » au retour sous 75 %.

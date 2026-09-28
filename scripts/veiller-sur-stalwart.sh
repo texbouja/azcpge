@@ -28,6 +28,15 @@ noter() {
   dire "$1"
   [ "$DIRE" -eq 1 ] && return 0
   sudo -u deploy -- docker exec stalwart sh -c "printf '%s\n' \"$(dire "$1")\" >> $JOURNAL" 2>/dev/null
+  # **Le journal ne suffisait pas** (0.10.1, lot 5) : l'alerte du 20 sept.
+  # n'y a jamais été lue. Ce qui compte sonne aussi sur un téléphone.
+  ici="$(cd "$(dirname "$0")" && pwd)"
+  case "$1" in
+    "ALERTE quota"*) "$ici/alerter.sh" stalwart-quota 4 "Quota du compte lms" "$1" ;;
+    ALERTE*) "$ici/alerter.sh" stalwart 5 "Courrier : panne non réparée" "$1" ;;
+    PANNE*) "$ici/alerter.sh" stalwart 4 "Courrier : passerelle bannie, levée en cours" "$1" ;;
+    RETABLI*) "$ici/alerter.sh" --fin stalwart "Courrier rétabli" "$1" ;;
+  esac
 }
 
 # **Le quota du compte `lms`** (chantier 0.21) : quiconque y entre peut y
