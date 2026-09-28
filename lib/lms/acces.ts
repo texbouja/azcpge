@@ -150,6 +150,8 @@ export interface Relations {
   classes: Map<string, string[]>;
   droits: Map<string, Array<{ adresse: string; acces: string }>>;
   cohortes: Map<string, string[]>;
+  /** La fin de chaque cohorte visée : passée, c'est une archive. */
+  finDe?: Map<string, string>;
 }
 
 /** Les classes visées et les droits accordés de quelques publications. */
@@ -157,20 +159,38 @@ export async function relationsDe(base: Base, ids: string[]): Promise<Relations>
   const classes = new Map<string, string[]>();
   const droits = new Map<string, Array<{ adresse: string; acces: string }>>();
   const visees = new Map<string, string[]>();
-  if (ids.length === 0) return { classes, droits, cohortes: visees };
+  const finDe = new Map<string, string>();
+  if (ids.length === 0) return { classes, droits, cohortes: visees, finDe };
   const [lc, ld, lk] = await Promise.all([
     base.select().from(lmsPublicationsClasses).where(inArray(lmsPublicationsClasses.publicationId, ids)),
     base.select().from(lmsDroits).where(inArray(lmsDroits.publicationId, ids)),
-    base.select().from(lmsPublicationsCohortes).where(inArray(lmsPublicationsCohortes.publicationId, ids))
+    base
+      .select({ publicationId: lmsPublicationsCohortes.publicationId, cohorteId: lmsPublicationsCohortes.cohorteId, finLe: cohortes.finLe })
+      .from(lmsPublicationsCohortes)
+      .innerJoin(cohortes, eq(cohortes.id, lmsPublicationsCohortes.cohorteId))
+      .where(inArray(lmsPublicationsCohortes.publicationId, ids))
   ]);
+  for (const k of lk) finDe.set(k.cohorteId, k.finLe);
   for (const c of lc) classes.set(c.publicationId, [...(classes.get(c.publicationId) ?? []), c.classeId]);
   for (const d of ld) droits.set(d.publicationId, [...(droits.get(d.publicationId) ?? []), { adresse: d.adresse, acces: d.acces }]);
   for (const k of lk) visees.set(k.publicationId, [...(visees.get(k.publicationId) ?? []), k.cohorteId]);
-  return { classes, droits, cohortes: visees };
+  return { classes, droits, cohortes: visees, finDe };
+}
+
+/**
+ * **Une publication d'archive** : adressée à des activités seules, toutes
+ * passées leur fin. Elle ne s'écrit plus, pour personne (Sadik, 27 sept.).
+ */
+export function estArchivee(acteur: Pick<Acteur, 'maintenant'>, pub: PublicationDroits, relations: Relations): boolean {
+  const visees = relations.cohortes.get(pub.id) ?? [];
+  if (visees.length === 0 || pub.espace || (relations.classes.get(pub.id) ?? []).length > 0) return false;
+  const aujourdhui = acteur.maintenant.slice(0, 10);
+  return visees.every((k) => (relations.finDe?.get(k) ?? '9999-12-31') < aujourdhui);
 }
 
 /** **Peut-il la modifier ?** L'auteur, un collègue désigné, un membre de l'espace, l'administration. */
 export function peutEcrire(acteur: Acteur, pub: PublicationDroits, relations: Relations): boolean {
+  if (estArchivee(acteur, pub, relations)) return false;
   if (acteur.administrer) return true;
   if (pub.auteur === acteur.adresse) return true;
   if (pub.espace && acteur.espaces.some((e) => e.id === pub.espace)) return true;

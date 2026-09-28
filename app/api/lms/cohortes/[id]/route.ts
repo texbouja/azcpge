@@ -17,13 +17,15 @@ type Params = { params: Promise<{ id: string }> };
 export async function PUT(request: NextRequest, contexte: Params) {
   const d = await demandeur(request);
   if (!d.ok) return d.reponse;
-  const { base, qui, garde, annee } = d;
+  const { base, qui, garde, annee, aujourdhui } = d;
   const { id } = await contexte.params;
   const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
 
   try {
     const avant = (await cohortesDeLAnnee(base, annee, 'professeur')).find((c) => c.id === id);
     if (!avant || !peutCorriger(avant, qui)) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+    // Passée sa fin, une activité est une archive, définitivement (Sadik, 27 sept.).
+    if (avant.finLe < aujourdhui) return NextResponse.json({ error: 'activite_archivee' }, { status: 409 });
 
     // La série d'une cohorte qu'on corrige sans l'avoir formée est celle de
     // son créateur : on lit donc parmi toutes les séries des professeurs.
@@ -53,12 +55,13 @@ export async function PUT(request: NextRequest, contexte: Params) {
 export async function DELETE(request: NextRequest, contexte: Params) {
   const d = await demandeur(request);
   if (!d.ok) return d.reponse;
-  const { base, qui, garde, annee } = d;
+  const { base, qui, garde, annee, aujourdhui } = d;
   const { id } = await contexte.params;
 
   try {
     const avant = (await cohortesDeLAnnee(base, annee, 'professeur')).find((c) => c.id === id);
     if (!avant || !peutRetirer(avant, qui)) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+    if (avant.finLe < aujourdhui) return NextResponse.json({ error: 'activite_archivee' }, { status: 409 });
     if (!(await retirerLaCohorte(base, id, 'professeur'))) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
     await tracer({ sujet: qui.adresse, role: garde.session.roles[0] ?? 'inconnu', genre: 'ecriture', objet: 'cohorte', objetId: id, detail: 'cohorte retirée (LMS)' });
     return NextResponse.json({ ok: true });

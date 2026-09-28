@@ -3792,6 +3792,8 @@
     "admin_couleur": "Couleur"
   },
   "sis": {
+    "cohorte_clore_confirmer": "Clore définitivement",
+    "erreur_activite_archivee": "Activité archivée",
     "cohorte_nouvelle_professeur": "Nouvelle activité",
     "title": "SIS",
     "import_aide": "Déposez le fichier de la rentrée (NOM, PRÉNOM, , CLASSE, MAIL). Il est d’abord simulé : rien n’est écrit tant que vous ne l’avez pas demandé.",

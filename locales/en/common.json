@@ -3792,6 +3792,8 @@
     "admin_couleur": "Colour"
   },
   "sis": {
+    "cohorte_clore_confirmer": "Close for good",
+    "erreur_activite_archivee": "Archived activity",
     "cohorte_nouvelle_professeur": "New activity",
     "title": "SIS",
     "import_aide": "Drop the intake file (NOM, PRÉNOM, , CLASSE, MAIL). It is simulated first: nothing is written until you ask.",

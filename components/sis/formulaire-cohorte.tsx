@@ -147,6 +147,8 @@ export function FormulaireCohorte({
 }) {
   const t = useTranslations("sis");
   const professeur = mode === "professeur";
+  // Une activité close devient une archive, sans retour : on confirme.
+  const [aConfirmer, setAConfirmer] = useState(false);
   const premiere = contexte.natures[0];
   const [nature, setNature] = useState(cohorte?.nature ?? premiere?.id ?? "");
   const [serieId, setSerieId] = useState(cohorte?.serieId ?? "");
@@ -428,12 +430,15 @@ export function FormulaireCohorte({
               )}
               <button
                 type="button"
-                onClick={() => envoyer({ finLe: contexte.aujourdhui })}
+                onClick={() => (professeur && !aConfirmer ? setAConfirmer(true) : envoyer({ finLe: contexte.aujourdhui }))}
                 disabled={enCours}
                 title={t("cohorte_clore_aide")}
-                className="rounded-md border border-border px-3 py-2 text-sm hover:bg-muted"
+                className={cn(
+                  "rounded-md border px-3 py-2 text-sm",
+                  aConfirmer ? "border-destructive text-destructive hover:bg-destructive/10" : "border-border hover:bg-muted"
+                )}
               >
-                {t("cohorte_clore")}
+                {t(aConfirmer ? "cohorte_clore_confirmer" : "cohorte_clore")}
               </button>
             </>
           )}
