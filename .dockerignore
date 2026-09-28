@@ -16,3 +16,10 @@ e2e/
 **/node_modules
 # Habit de l'atelier LaTeX (tex.mpstar.ma) — posé à part, jamais dans l'image du socle
 atelier/
+# **Aucune donnée de la base dans une construction** (incident du 28 sept.,
+# 0.10.1) : `.build/` porte aussi les sauvegardes de la base SIS. Seul le
+# binaire `typst` et ses empreintes entrent dans l'image.
+.build/*
+!.build/typst
+!.build/typst.version
+!.build/typst.sha256

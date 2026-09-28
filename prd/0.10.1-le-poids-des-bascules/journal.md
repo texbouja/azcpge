@@ -25,3 +25,13 @@ lignes à l'écran — `mount | grep -c overlay` donne le vrai compte. Pendant
 une construction, BuildKit en monte d'autres, temporaires. Le chemin
 `/var/lib/docker/rootfs/overlayfs` dit que Docker range ses images par
 containerd : ce que la purge du lot 1 en attend se vérifie avant de purger.
+
+**Question → réponse (Sadik).** 1. La purge : « pas de pitié ». 2. Plafond
+du cache : 10 Go. 3. « Volume » : pas au sens LVM — au sens des **volumes
+nommés Docker** ; les sauvegardes auront le leur (lot 4).
+
+**Relevé — lot 1.** `.dockerignore` exclut `.build/*` sauf `typst`. Purge
+(`builder prune -af`, `image prune -f`, 1 min 42) : **144 Go → 47 Go
+occupés**, cache 98,4 Go → 1,7 Go (9 entrées en usage), 71 images → 13.
+Gardées sans pitié mais sans casse : les images en service, et TeX Live
+(l'atelier compile avec elle).
