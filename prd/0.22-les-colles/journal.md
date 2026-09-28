@@ -654,3 +654,29 @@ est close : pas de calendrier personnel, pas d'invitation iTIP.
   tombent un jour de vacances — **à rattraper**. Un rattrapage posé ne les
   efface pas : rien ne relie aujourd'hui un rattrapage à la colle qu'il
   remplace, et le staff lit les deux listes.
+
+## 29 sept. 2026 — concours blancs et jours fériés
+
+**Question → réponse (Sadik).**
+- Pendant un concours blanc, les colles sont **déprogrammées** : le concours
+  porte ses propres épreuves (écrites, parfois orales), programmées entières
+  dans l'Agenda. **Toute semaine touchée par un concours saute**, samedi
+  compris, et la rotation reprend la semaine suivante, comme après des
+  vacances (écarté : ne retirer que les jours du concours, la semaine
+  comptant dans la rotation).
+- Un **jour férié d'un ou deux jours** n'annule pas les colles de sa semaine :
+  il n'entre pas dans le calcul des périodes ; les colles tombées ce jour-là
+  se reprogramment en rattrapages.
+
+**Contradiction — ajouter « concours » à la liste ne retirait rien.** Une
+semaine n'était retirée que si l'exclusion couvrait ses six jours ouvrés ;
+les concours blancs vont du lundi au vendredi. D'où `retraitsDeColle` : une
+vacance ou une concentration retire les semaines qu'elle couvre entières (le
+férié ne retire donc rien, déjà vrai), un concours toute semaine qu'il
+touche.
+
+**Relevé (base réelle, simulation sans écriture).** MP : 25 → 23 semaines de
+colle (concours du 23 nov. et du 1ᵉʳ mars) ; MPSI : 34 → 32 (1ᵉʳ mars,
+21 juin — le dernier bloc disparaît). Les périodes publiées, les séances
+intégrées et les calendriers ne changent qu'au prochain *Publier* des
+niveaux, puis des classes, puis des emplois du temps.

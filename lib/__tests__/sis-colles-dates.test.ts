@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bornesOuvrees, etatDeLaColle, jourDeLaColle, lundiDe, periodesDeColle, semainesDeColle } from '@/lib/sis/colles-dates';
+import { bornesOuvrees, etatDeLaColle, jourDeLaColle, lundiDe, periodesDeColle, retraitsDeColle, semainesDeColle } from '@/lib/sis/colles-dates';
 
 // Les vacances 2026-2027 de l'Agenda, telles qu'en base au 26 sept. (MP).
 const VACANCES_MP = [
@@ -140,3 +140,44 @@ describe('les bornes ouvrées', () => {
   });
 });
 
+
+describe('ce que chaque exclusion retire (Sadik, 29 sept.)', () => {
+  // Données de 2026-2027 : un concours blanc du lundi au vendredi, un férié d'un jour.
+  const concoursT1 = { debut: '2026-11-23', fin: '2026-11-27', type: 'concours' };
+  const ferie = { debut: '2026-11-18', fin: '2026-11-18', type: 'vacance' };
+  const fenetre = { debut: '2026-11-09', fin: '2026-12-05' };
+
+  it('un concours blanc du lundi au vendredi retire toute la semaine, samedi compris', () => {
+    expect(retraitsDeColle([concoursT1])).toEqual([{ debut: '2026-11-23', fin: '2026-11-29' }]);
+    const semaines = semainesDeColle(fenetre, retraitsDeColle([concoursT1]), 10).map((s) => s.lundi);
+    expect(semaines).toEqual(['2026-11-09', '2026-11-16', '2026-11-30']);
+  });
+
+  it('la rotation reprend après le concours, sans colonne perdue', () => {
+    const cols = semainesDeColle(fenetre, retraitsDeColle([concoursT1]), 10).map((s) => s.colonne);
+    expect(cols).toEqual([1, 2, 3]);
+  });
+
+  it('un concours à cheval sur deux semaines les retire toutes les deux', () => {
+    expect(retraitsDeColle([{ debut: '2026-11-26', fin: '2026-12-02', type: 'concours' }])).toEqual([
+      { debut: '2026-11-23', fin: '2026-11-29' },
+      { debut: '2026-11-30', fin: '2026-12-06' }
+    ]);
+  });
+
+  it('un férié d’un ou deux jours ne retire pas la semaine, ne coupe pas les périodes', () => {
+    expect(semainesDeColle(fenetre, retraitsDeColle([ferie]), 10).map((s) => s.lundi)).toEqual([
+      '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30'
+    ]);
+    expect(periodesDeColle(fenetre, retraitsDeColle([ferie, { debut: '2026-11-19', fin: '2026-11-19', type: 'vacance' }]))).toEqual([
+      { debut: '2026-11-09', fin: '2026-12-05' }
+    ]);
+  });
+
+  it('le concours coupe les périodes du niveau', () => {
+    expect(periodesDeColle(fenetre, retraitsDeColle([concoursT1]))).toEqual([
+      { debut: '2026-11-09', fin: '2026-11-22' },
+      { debut: '2026-11-30', fin: '2026-12-05' }
+    ]);
+  });
+});

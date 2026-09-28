@@ -11,7 +11,7 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { classes, colloscopes, colloscopesBornes, periodes, periodesClasses } from '@/db/schema';
-import { periodesDeColle, semainesDeColle, type Intervalle } from '@/lib/sis/colles-dates';
+import { periodesDeColle, semainesDeColle, type Intervalle, retraitsDeColle } from '@/lib/sis/colles-dates';
 import { NATURES_SANS_COLLE } from '@/lib/sis/colloscope-en-base';
 
 type Base = ReturnType<typeof baseSis>;
@@ -45,7 +45,7 @@ async function classesDuNiveau(base: Base, annee: string, niveau: string): Promi
 async function periodesDesClasses(base: Base, annee: string, classeIds: string[], natures: string[]) {
   if (!classeIds.length) return [];
   const l = await base
-    .selectDistinct({ id: periodes.id, debutLe: periodes.debutLe, finLe: periodes.finLe })
+    .selectDistinct({ id: periodes.id, debutLe: periodes.debutLe, finLe: periodes.finLe, type: periodes.type })
     .from(periodes)
     .innerJoin(periodesClasses, eq(periodesClasses.periodeId, periodes.id))
     .where(and(eq(periodes.annee, annee), inArray(periodes.type, natures), inArray(periodesClasses.classeId, classeIds)));
@@ -53,6 +53,9 @@ async function periodesDesClasses(base: Base, annee: string, classeIds: string[]
 }
 
 const intervalles = (l: Array<{ debutLe: string; finLe: string }>): Intervalle[] => l.map((p) => ({ debut: p.debutLe, fin: p.finLe }));
+/** Les exclusions, chacune retirant à sa façon (`retraitsDeColle`). */
+const retraitsDe = (l: Array<{ debutLe: string; finLe: string; type: string }>): Intervalle[] =>
+  retraitsDeColle(l.map((p) => ({ debut: p.debutLe, fin: p.finLe, type: p.type })));
 
 /** Les niveaux qui ont au moins un colloscope cette année. */
 export async function niveauxDuColloscope(base: Base, annee: string): Promise<NiveauDuColloscope[]> {
@@ -72,7 +75,7 @@ export async function niveauxDuColloscope(base: Base, annee: string): Promise<Ni
         periodesDesClasses(base, annee, classeIds, NATURES_SANS_COLLE)
       ]);
       const gardees = bornes.find((b) => b.niveau === niveau);
-      const calculees = gardees ? periodesDeColle({ debut: gardees.debutLe, fin: gardees.finLe }, intervalles(retraits)) : [];
+      const calculees = gardees ? periodesDeColle({ debut: gardees.debutLe, fin: gardees.finLe }, retraitsDe(retraits)) : [];
       const comptees = publiees.length ? intervalles(publiees) : calculees;
 
       return {
@@ -133,7 +136,7 @@ export async function publierLesPeriodes(
     periodesDesClasses(base, annee, classeIds, [NATURE_DE_LA_FENETRE]),
     periodesDesClasses(base, annee, classeIds, NATURES_SANS_COLLE)
   ]);
-  const blocs = periodesDeColle({ debut: bornes.debutLe, fin: bornes.finLe }, intervalles(retraits));
+  const blocs = periodesDeColle({ debut: bornes.debutLe, fin: bornes.finLe }, retraitsDe(retraits));
   if (!blocs.length) return { ok: false, error: 'aucune_semaine' };
   if (enPlace.length && !memes(intervalles(enPlace), blocs) && !confirmer) {
     return { ok: false, error: 'periodes_retouchees', enPlace: enPlace.length };

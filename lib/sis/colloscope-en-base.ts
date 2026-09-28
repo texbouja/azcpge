@@ -26,7 +26,7 @@ import { colleurEcrit, horaireLu, jourLu, matiereLue, type FeuilleLue } from '@/
 import type { ColleurRapproche, ContexteColloscope, FeuilleVerifiee } from '@/lib/import/colloscope-verification';
 import type { LigneCorrigee } from '@/lib/sis/colloscope-ligne';
 import { collesDatees, rapprocher, seancesVoulues, type ColleDatee, type Rapprochement, type SeanceVoulue } from '@/lib/sis/colles-seances';
-import type { Intervalle } from '@/lib/sis/colles-dates';
+import { retraitsDeColle, type Intervalle } from '@/lib/sis/colles-dates';
 import { NATURE_DE_LA_COLLE, type NatureDeColloscope } from '@/lib/sis/natures';
 import { cohortesParNomDe, groupesPortesDe, serieDe } from '@/lib/sis/groupes-de-serie';
 
@@ -386,23 +386,27 @@ export class IntegrationImpossible extends Error {
 /** Les périodes de ces natures attachées à une classe, en jours muraux. */
 async function periodesDeLaClasse(base: Base | Tx, classeId: string, annee: string, natures: string[]) {
   return base
-    .select({ debut: periodes.debutLe, fin: periodes.finLe })
+    .select({ debut: periodes.debutLe, fin: periodes.finLe, type: periodes.type })
     .from(periodes)
     .innerJoin(periodesClasses, eq(periodesClasses.periodeId, periodes.id))
     .where(and(eq(periodesClasses.classeId, classeId), eq(periodes.annee, annee), inArray(periodes.type, natures)))
     .orderBy(asc(periodes.debutLe));
 }
 
-/** Ce que les colles sautent : vacances et semaines de concentration (Sadik, 27 sept.). */
-export const NATURES_SANS_COLLE = ['vacance', 'concentration'];
+/**
+ * Ce que les colles sautent : vacances et semaines de concentration (Sadik,
+ * 27 sept.), concours blancs (29 sept.). Chacune retire à sa façon :
+ * `retraitsDeColle`.
+ */
+export const NATURES_SANS_COLLE = ['vacance', 'concentration', 'concours'];
 
 /** Les périodes de colle d'une classe, et ce qu'elles sautent. */
 export async function fenetresDeLaClasse(base: Base, classeId: string, annee: string): Promise<{ fenetres: Intervalle[]; retraits: Intervalle[] }> {
-  const [fenetres, retraits] = await Promise.all([
+  const [fenetres, exclusions] = await Promise.all([
     periodesDeLaClasse(base, classeId, annee, ['colloscope']),
     periodesDeLaClasse(base, classeId, annee, NATURES_SANS_COLLE)
   ]);
-  return { fenetres, retraits };
+  return { fenetres: fenetres.map(({ debut, fin }) => ({ debut, fin })), retraits: retraitsDeColle(exclusions) };
 }
 
 export interface ColleNommee extends ColleDatee {

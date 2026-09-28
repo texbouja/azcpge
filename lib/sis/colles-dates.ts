@@ -72,11 +72,36 @@ const enListe = (f: Intervalle | Intervalle[]) =>
   (Array.isArray(f) ? f : [f]).filter((x) => x.debut <= x.fin).sort((a, b) => a.debut.localeCompare(b.debut));
 
 /**
+ * **Ce que chaque exclusion retire aux colles** (Sadik, 29 sept.).
+ *
+ * - une **vacance** ou une **concentration** : les semaines qu'elle couvre
+ *   entières (lundi à samedi). Un jour férié d'un ou deux jours ne retire
+ *   rien : la semaine garde ses colles, la rotation ne bouge pas, et la colle
+ *   tombée ce jour-là passe « à rattraper » ;
+ * - un **concours blanc** : **toute semaine qu'il touche**, samedi compris —
+ *   les colles y sont déprogrammées, le concours porte ses propres oraux
+ *   (programmés dans l'Agenda) ; la rotation reprend la semaine suivante.
+ */
+export function retraitsDeColle(periodes: Array<Intervalle & { type: string }>): Intervalle[] {
+  const retraits: Intervalle[] = [];
+  for (const p of periodes) {
+    if (p.type !== 'concours') {
+      retraits.push({ debut: p.debut, fin: p.fin });
+      continue;
+    }
+    for (let lundi = lundiDe(p.debut); lundi <= p.fin; lundi = jourDecale(lundi, 7)) {
+      retraits.push({ debut: lundi, fin: jourDecale(lundi, 6) });
+    }
+  }
+  return retraits;
+}
+
+/**
  * **Les semaines de colle d'une classe**, chacune avec sa colonne.
  *
  * `fenetres` : ses périodes de colle (0.22, 27 sept.), une ou plusieurs ; la
- * rotation continue de l'une à l'autre. `retraits` : vacances et semaines de
- * concentration. `colonnes` : le nombre de colonnes du cycle (10 en MP, 8 en
+ * rotation continue de l'une à l'autre. `retraits` : ce que rend
+ * `retraitsDeColle` (vacances, concentrations, concours blancs). `colonnes` : le nombre de colonnes du cycle (10 en MP, 8 en
  * MPSI). La première semaine d'une période est celle qui contient son début,
  * la dernière celle qui contient sa fin.
  */
