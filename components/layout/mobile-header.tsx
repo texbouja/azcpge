@@ -29,6 +29,11 @@ interface MobileHeaderProps {
   onClearSearch?: () => void;
   /** Whether a query is currently applied, which reveals the clear button. */
   searchActive?: boolean;
+  /**
+   * Sans bouton de menu : l'écran porte le sien plus bas (le calendrier), ou
+   * n'a pas de tiroir (Fichiers). La barre garde le titre et le compte.
+   */
+  sansMenu?: boolean;
 }
 
 export function MobileHeader({
@@ -43,6 +48,7 @@ export function MobileHeader({
   searchPlaceholder,
   onClearSearch,
   searchActive = false,
+  sansMenu = false,
 }: MobileHeaderProps) {
   const t = useTranslations('sidebar');
   const { toggleSidebar, goBack, sidebarOpen } = useUIStore();
@@ -72,6 +78,7 @@ export function MobileHeader({
     >
       {/* Left action: Menu or Back button */}
       <div className="flex items-center gap-2 min-w-0 flex-shrink-0">
+        {!sansMenu && (
         <Button
           variant="ghost"
           size="icon"
@@ -93,6 +100,7 @@ export function MobileHeader({
             <Menu className="h-5 w-5" />
           )}
         </Button>
+        )}
 
         {/* Title, unless the bar is in search-first mode */}
         {!onOpenSearch && <h1 className="font-semibold text-lg truncate">{title}</h1>}

@@ -43,6 +43,7 @@ import { ICalSubscriptionModal } from "@/components/calendar/ical-subscription-m
 import { ProtocolAccountPicker } from "@/components/protocol/protocol-account-picker";
 import { RecurrenceScopeDialog, type RecurrenceEditScope } from "@/components/calendar/recurrence-scope-dialog";
 import { NavigationRail } from "@/components/layout/navigation-rail";
+import { MobileHeader } from "@/components/layout/mobile-header";
 import { SidebarAppsModal } from "@/components/layout/sidebar-apps-modal";
 import { InlineAppView } from "@/components/layout/inline-app-view";
 import { useSidebarApps } from "@/hooks/use-sidebar-apps";
@@ -1648,6 +1649,9 @@ export function CalendarApp({ linkSegments }: CalendarAppProps = {}) {
 
       {!inlineApp && (
       <div className="flex flex-col flex-1 min-w-0 min-h-0">
+        {/* La barre des modules (titre, compte), comme le SIS ; la barre du
+            calendrier et son menu viennent en dessous (Sadik, 29 sept.). */}
+        {!isEmbedded && <MobileHeader title={t("title")} sansMenu />}
         <CalendarToolbar
           selectedDate={selectedDate}
           visibleDate={visibleDate}
