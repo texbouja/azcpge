@@ -3747,6 +3747,7 @@
     "motif_correcteur_hors_liste": "Correcteur inconnu"
   },
   "lms": {
+    "section_cours": "Cours",
     "reprendre": "Reprendre",
     "reprendre_dans": "Dans",
     "continuer": "Continuer",

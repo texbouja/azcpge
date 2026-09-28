@@ -8,10 +8,11 @@ const c = (annee: string, classe: string, niveau: string, matiere: string): Cour
   classe,
   niveau,
   matiereId: matiere.toLowerCase(),
-  matiere
+  matiere,
+  rang: 0
 });
 
-const libelles = { mesCours: 'Mes cours', espaces: 'Espaces communs', profs: 'Professeurs' };
+const libelles = { mesCours: 'Mes cours', cours: 'Cours', espaces: 'Espaces communs', profs: 'Professeurs' };
 const base = { anneeCourante: '2026-2027', annees: ['2026-2027', '2025-2026'], espaces: [], tout: false, publier: false };
 
 describe('LMS — la barre latérale selon le rôle', () => {
@@ -39,13 +40,16 @@ describe('LMS — la barre latérale selon le rôle', () => {
     ]);
   });
 
-  it('qui voit tout voit une section par classe de l’année regardée', () => {
+  it('qui voit tout voit une section Cours, une entrée par classe de l’année regardée', () => {
     const donnees: DonneesLms = {
       ...base,
       tout: true,
-      cours: [c('2026-2027', 'MP1', 'MP', 'Maths'), c('2025-2026', 'MPSI1', 'MPSI', 'Maths')]
+      cours: [c('2026-2027', 'MP1', 'MP', 'Maths'), c('2026-2027', 'MP1', 'MP', 'Physique'), c('2025-2026', 'MPSI1', 'MPSI', 'Maths')]
     };
-    expect(monterLaBarre(donnees, '2025-2026', libelles).map((x) => x.titre)).toEqual(['MPSI1']);
+    const s = monterLaBarre(donnees, '2026-2027', libelles);
+    expect(s.map((x) => x.titre)).toEqual(['Cours']);
+    expect(s[0].entrees).toEqual([{ href: '/lms/classe/MP1-2026-2027', libelle: 'MP1' }]);
+    expect(monterLaBarre(donnees, '2025-2026', libelles)[0].entrees.map((e) => e.libelle)).toEqual(['MPSI1']);
   });
 });
 

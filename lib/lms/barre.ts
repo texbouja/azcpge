@@ -3,8 +3,9 @@ import type { Cours, EspaceCommun } from '@/lib/lms/cours';
 /**
  * **La barre latérale du LMS, montée selon le rôle** (plan 0.20, § 5).
  *
- * - **qui voit tout** : une section par classe de l'année regardée, ses
- *   matières dedans ;
+ * - **qui voit tout** : une section *Cours*, une entrée par classe de
+ *   l'année regardée ; l'écran de la classe porte les cartes de ses
+ *   matières (Sadik, 28 sept.) ;
  * - **qui publie** : ses cours de l'année, ses espaces communs, puis une
  *   section repliée par année passée ;
  * - **qui étudie** : les matières de sa classe, puis une section repliée par
@@ -23,6 +24,8 @@ export interface DonneesLms {
 
 export interface Libelles {
   mesCours: string;
+  /** La section de la direction : ses classes. */
+  cours?: string;
   espaces: string;
   profs: string;
 }
@@ -36,6 +39,7 @@ export interface Section {
 
 export const hrefDuCours = (c: Pick<Cours, 'classeId' | 'matiereId'>) => `/lms/cours/${c.classeId}/${c.matiereId}`;
 export const hrefDeLEspace = (id: string) => `/lms/espace/${id}`;
+export const hrefDeLaClasse = (classeId: string) => `/lms/classe/${classeId}`;
 
 function parClasse(cours: Cours[]): Section[] {
   const sections = new Map<string, Section>();
@@ -48,7 +52,18 @@ function parClasse(cours: Cours[]): Section[] {
 }
 
 export function monterLaBarre(donnees: DonneesLms, anneeVue: string, libelles: Libelles): Section[] {
-  if (donnees.tout) return parClasse(donnees.cours.filter((c) => c.annee === anneeVue));
+  if (donnees.tout) {
+    const classes = new Map<string, string>();
+    for (const c of donnees.cours.filter((x) => x.annee === anneeVue)) classes.set(c.classeId, c.classe);
+    if (classes.size === 0) return [];
+    return [
+      {
+        id: 'cours',
+        titre: libelles.cours ?? libelles.mesCours,
+        entrees: [...classes].map(([id, nom]) => ({ href: hrefDeLaClasse(id), libelle: nom }))
+      }
+    ];
+  }
 
   const sections: Section[] = [];
   const deLAnnee = donnees.cours.filter((c) => c.annee === donnees.anneeCourante);

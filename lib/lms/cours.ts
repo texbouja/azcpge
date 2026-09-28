@@ -26,6 +26,8 @@ export interface Cours {
   matiereId: string;
   /** Le nom court — celui qu'on lit dans une barre latérale. */
   matiere: string;
+  /** L'ordre de la matière dans le centre : il donne aussi sa couleur (0.20.2). */
+  rang: number;
 }
 
 export interface EspaceCommun {
@@ -69,7 +71,8 @@ const colonnesDuCours = {
   classe: classes.nom,
   niveau: classes.niveau,
   matiereId: matieres.id,
-  matiere: matieres.nomCourt
+  matiere: matieres.nomCourt,
+  rang: matieres.rang
 };
 
 /** Tous les cours du centre, toutes années. */

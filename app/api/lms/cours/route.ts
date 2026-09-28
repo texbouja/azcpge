@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { classes, cohortes, lmsDroits, lmsPublications, lmsPublicationsClasses, lmsVisites } from '@/db/schema';
+import { affectations, classes, cohortes, lmsDroits, lmsPublications, lmsPublicationsClasses, lmsVisites, personnes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
@@ -58,6 +58,22 @@ export async function GET(request: NextRequest) {
     }
 
     const annees = [...new Set([anneeCourante, ...cours.map((c) => c.annee)])].sort().reverse();
+
+    // **Qui enseigne chaque cours**, pour les cartes de la direction (écran
+    // d'une classe) : les affectations du SIS, par classe et matière.
+    const enseignants: Record<string, string[]> = {};
+    if (tout) {
+      const lignes = await base
+        .select({ classeId: affectations.classeId, matiereId: affectations.matiereId, nom: personnes.nom, prenom: personnes.prenom })
+        .from(affectations)
+        .innerJoin(personnes, eq(personnes.id, affectations.personneId))
+        .orderBy(asc(personnes.nom));
+      for (const l of lignes) {
+        const cle = `${l.classeId}|${l.matiereId}`;
+        const nom = `${l.prenom} ${l.nom}`;
+        if (!(enseignants[cle] ?? []).includes(nom)) enseignants[cle] = [...(enseignants[cle] ?? []), nom];
+      }
+    }
 
     // **Le repère « nouveau »**, par cours, pour l'élève seul : ce qui est
     // devenu visible depuis sa dernière visite.
@@ -147,6 +163,7 @@ export async function GET(request: NextRequest) {
       aujourdhui: jourDuCentre(new Date(), configuration.fuseau),
       annees,
       cours,
+      enseignants,
       espaces,
       classesDuNiveau,
       categories: await lireLesCategories(base),
