@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import type { EcranSis, ThemeSis } from "@/components/sis/nomenclature";
+import { cleDeVisite, type EcranSis, type ThemeSis } from "@/components/sis/nomenclature";
 
 /**
  * **La barre latérale du SIS — au code visuel de Bulwark.**
@@ -46,7 +46,7 @@ export function SisSidebar({ themes, cheminActif, onChoisir }: SisSidebarProps) 
   }, []);
 
   return (
-    <nav aria-label={t("title")} className="flex-1 overflow-y-auto py-2">
+    <nav aria-label={t("title")} data-tour="sis-barre" className="flex-1 overflow-y-auto py-2">
       {themes.map((theme, rang) => {
         const ouvert = !replies[theme.id];
 
@@ -82,6 +82,7 @@ export function SisSidebar({ themes, cheminActif, onChoisir }: SisSidebarProps) 
                     key={ecran.href}
                     href={ecran.href}
                     onClick={onChoisir}
+                    data-tour={`sis-ecran-${cleDeVisite(ecran)}`}
                     aria-current={actif ? "page" : undefined}
                     className={cn(
                       "w-full flex items-center gap-2 py-1.5 pe-2 text-sm rounded-sm transition-colors",

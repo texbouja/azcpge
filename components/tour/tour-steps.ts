@@ -1,3 +1,4 @@
+import { etapesSis } from "./etapes-sis";
 import type { EcransAutorises } from "@/stores/sis-store";
 
 /**
@@ -22,8 +23,10 @@ export interface TourStep {
   page?: string;
   demoOnly?: boolean;
   beforeAction?: () => void;
-  /** Ce que la personne doit pouvoir ouvrir pour que l'étape existe (0.31). */
+  /** Ce que la personne doit pouvoir ouvrir pour que l'étape existe (0.31). `*` : une action quelconque. */
   exige?: Exigence[];
+  /** Ce qui l'écarte : l'appel remplace, pour qui le tient, la simple consultation des absences. */
+  sauf?: Exigence[];
   /** Sur poste seulement (une barre latérale), ou au téléphone seulement. */
   surface?: "poste" | "telephone";
 }
@@ -34,10 +37,13 @@ export function etapePermise(step: TourStep, ecrans: EcransAutorises | null, tel
   if (step.surface === "telephone" && !telephone) return false;
   if (!step.exige) return true;
   if (!ecrans) return false;
-  return step.exige.some((e) => {
-    const acces = ecrans[e.ecran]?.[e.action];
-    return e.acces === "ecriture" ? acces === "ecriture" : !!acces;
-  });
+  const tient = (e: Exigence) => {
+    const actions = ecrans[e.ecran];
+    if (!actions) return false;
+    if (e.action === "*") return Object.keys(actions).length > 0;
+    return e.acces === "ecriture" ? actions[e.action] === "ecriture" : !!actions[e.action];
+  };
+  return step.exige.some(tient) && !(step.sauf ?? []).some(tient);
 }
 
 export const BASE_TOUR_STEPS: TourStep[] = [
@@ -230,7 +236,7 @@ export const DEMO_TOUR_STEPS: TourStep[] = [
 ];
 
 /** Les étapes du SIS et du LMS, déclarées à part (lots 2 et 3), après le courrier. */
-export const MODULE_TOUR_STEPS: TourStep[] = [];
+export const MODULE_TOUR_STEPS: TourStep[] = [...etapesSis()];
 
 export function getTourSteps(options: {
   isDemoMode: boolean;

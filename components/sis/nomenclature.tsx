@@ -293,6 +293,11 @@ const CLASSES: EcranSis = {
  * C'est lui que le permalien porte, et non l'identifiant : `ma_semaine`
  * n'est pas une adresse.
  */
+/** La cible de la visite guidée (0.31) : l'adresse de l'écran, sans `/sis/`. */
+export function cleDeVisite(ecran: Pick<EcranSis, "href">): string {
+  return ecran.href.replace(/^\/sis\//, "").replace(/\//g, "-");
+}
+
 export function segmentDe(ecran: EcranSis): string {
   return ecran.href.split("/")[2] ?? "";
 }

@@ -57,3 +57,47 @@ describe('la visite selon les droits', () => {
     expect(etapePermise(modules[2], { cohortes: { ecrire: 'lecture' } }, false)).toBe(false);
   });
 });
+
+import fr from '@/locales/fr/common.json';
+import en from '@/locales/en/common.json';
+import { etapesSis } from '@/components/tour/etapes-sis';
+
+describe('la visite du SIS', () => {
+  const eleveReel = {
+    fiche: { consulter: 'lecture' },
+    edt: { consulter: 'lecture' },
+    agenda: { consulter: 'lecture' },
+    absences: { consulter: 'lecture' },
+    notes: { consulter: 'lecture' },
+    appreciations: { consulter: 'lecture' },
+    lms: { consulter: 'lecture' }
+  };
+  const visite = (ecrans: object, telephone = false) =>
+    getTourSteps({ isDemoMode: false, supportsCalendar: true, supportsWebDAV: true, ecrans: ecrans as never, telephone }).map((s) => s.id);
+
+  it('chaque étape a son titre et sa phrase, en français et en anglais', () => {
+    const cles = etapesSis().flatMap((s) => [s.titleKey, s.descriptionKey]);
+    for (const langue of [fr, en] as unknown as Array<{ tour: Record<string, string> }>) {
+      for (const cle of cles) expect(langue.tour[cle.replace(/^tour\./, '')], cle).toBeTruthy();
+    }
+  });
+
+  it('l’élève : sa fiche, son temps, ses absences, ses notes — ni appel, ni saisie, ni Groupes', () => {
+    const v = visite(eleveReel);
+    expect(v).toEqual(expect.arrayContaining(['sis-rail', 'sis-barre', 'sis-edt', 'sis-agenda', 'sis-absences', 'sis-moyennes', 'sis-appreciations', 'sis-fiche']));
+    for (const absent of ['sis-appel', 'sis-saisie', 'sis-groupes', 'sis-eleves', 'sis-colloscope']) expect(v).not.toContain(absent);
+  });
+
+  it('qui fait l’appel a l’appel, et pas la simple consultation', () => {
+    const v = visite({ absences: { consulter: 'lecture', appeler: 'ecriture' } });
+    expect(v).toContain('sis-appel');
+    expect(v).not.toContain('sis-absences');
+  });
+
+  it('au téléphone, l’écran lui-même est éclairé', () => {
+    const v = visite(eleveReel, true);
+    expect(v).toContain('sis-edt-tel');
+    expect(v).not.toContain('sis-edt');
+    expect(v).not.toContain('sis-barre');
+  });
+});
