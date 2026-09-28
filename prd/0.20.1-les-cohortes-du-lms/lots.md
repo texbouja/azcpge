@@ -63,7 +63,13 @@ a Archives et ses fils.
 vivante ; plus de « Autres » pour lui seul. Le mot *cohorte* ne paraît plus
 dans le LMS.
 
-## Lot 4 — le plafond, réglable
+## Lot 4 — le plafond, réglable *(fait)*
+
+Livré (`b29fd237`) : 42 posé et appliqué sur az.mpstar.ma (auteur + 41
+acceptés, le 43ᵉ refusé). Vu en ligne, téléphone et poste : *Server
+Settings › Sharing*, valeur lue, enregistrement envoyé ; la route rend 401
+à qui n'administre pas. Session d'administration simulée : `admin@` ne peut
+pas créer de compte jetable au rôle maison `admin` (journal).
 
 **Se montre** : dans l'administration de Bulwark, le nombre maximal de
 destinataires d'un partage ; 42 posé sur az.mpstar.ma.

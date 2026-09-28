@@ -184,3 +184,9 @@ nom de `admin@`. Comptes jetables détruits, annuaire recompté (292).
 tableau de bord de Bulwark, section *Sharing* : ce tableau est en anglais,
 sans traductions, comme ses voisins. Un compte sans `sysSharingUpdate` y lit
 « set it with the Stalwart administrator ».
+
+**Relevé — pas de jetable administrateur.** `admin@` ne peut pas créer un
+compte au rôle maison `admin` (« not authorized to grant permissions » :
+le rôle porte des permissions de calendrier qu'`admin@` n'a pas). La preuve
+de l'écran simule la session d'administration ; la lecture réelle (42) est
+faite par le même module.
