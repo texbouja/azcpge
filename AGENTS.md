@@ -200,7 +200,13 @@ Le pipeline est décrit dans le script ; sa forme :
 
 **Ce qui ne bouge jamais pendant une bascule :** les données, qui vivent dans
 des volumes nommés (`azcpge-settings`, `azcpge-admin`, `azcpge-admin-state`,
-`azcpge-telemetry`), et la base PostgreSQL. **Les secrets d'azcpge vivent tous dans `/opt/secrets`**, hors
+`azcpge-telemetry`), et la base PostgreSQL. **Les sauvegardes de la base
+vivent dans le volume nommé `sis-sauvegardes`**, jamais dans l'arbre de
+travail : `scripts/sauvegarder-sis.sh` (sous `deploy`) les prend, et
+`migrer-sis.mjs` l'appelle ; posées sous `.build/`, elles entraient dans le
+cache de chaque construction (incident du 28 sept.). Une bascule saine
+efface l'ancienne image et borne le cache de construction à 10 Go.
+**Les secrets d'azcpge vivent tous dans `/opt/secrets`**, hors
 dépôt *et hors de l'arbre de travail* — et **ce dossier lui est réservé** :
 les projets voisins gardent les leurs chez eux et disparaîtront avec eux — un secret posé à côté du code finit
 par être copié avec lui : dans une image, une sauvegarde, un `git add -A`

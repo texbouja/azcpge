@@ -34,8 +34,11 @@
  *   node scripts/migrer-sis.mjs --appliquer         applique, après sauvegarde
  *   node scripts/migrer-sis.mjs --appliquer --sauvegarde=/chemin/dump.sql
  *
- * Dossier de sauvegarde par défaut : `.build/sauvegardes-sis/` sous la racine
- * du dépôt, remplaçable par `SIS_SAUVEGARDES`.
+ * **La sauvegarde va dans le volume nommé `sis-sauvegardes`**, par
+ * `scripts/sauvegarder-sis.sh` sous `deploy` (0.10.1, lot 4) : jamais dans
+ * l'arbre de travail, d'où `COPY . .` la recopiait dans le cache de chaque
+ * construction (incident du 28 sept.). `SIS_SAUVEGARDES=<dossier>` garde
+ * l'ancienne voie, pour une machine sans Docker ; à dire explicitement.
  */
 /* eslint-disable no-undef -- node script run outside the app's browser globals */
 import { execFileSync } from 'node:child_process';
@@ -63,7 +66,8 @@ const { default: postgres } = await import(
 );
 
 const MIGRATIONS = join(RACINE, 'db', 'migrations');
-const SAUVEGARDES = process.env.SIS_SAUVEGARDES ?? join(RACINE, '.build', 'sauvegardes-sis');
+/** Un dossier explicite ; sinon le volume nommé, par `scripts/sauvegarder-sis.sh`. */
+const SAUVEGARDES = process.env.SIS_SAUVEGARDES ?? null;
 
 /**
  * La clé du verrou d'avis. Un entier arbitraire mais **stable** et propre au
@@ -150,18 +154,38 @@ if (nosTables > 0) {
     await terminer(2);
   }
 
-  if (!existsSync(chemin) || statSync(chemin).size === 0) {
+  // Dans le volume, c'est le script qui a vérifié le fichier (`test -s`).
+  const dansLeVolume = !sauvegardeDonnee && !SAUVEGARDES;
+  if (!dansLeVolume && (!existsSync(chemin) || statSync(chemin).size === 0)) {
     console.error(`\nLa sauvegarde « ${chemin} » n’existe pas ou est vide.`);
     await terminer(2);
   }
 
-  console.log(`\nSauvegarde : ${chemin} (${statSync(chemin).size} octets).`);
+  console.log(`\nSauvegarde : ${chemin}${dansLeVolume ? '' : ` (${statSync(chemin).size} octets)`}.`);
 } else {
   console.log('\nLa base ne porte aucune de nos tables : rien à sauvegarder.');
 }
 
-/** `pg_dump` s'il est là ; sinon un vidage des données par le pilote. */
+/**
+ * Le volume nommé, par `scripts/sauvegarder-sis.sh` sous `deploy` ; ou, dans
+ * un dossier explicite, `pg_dump` s'il est là, sinon un vidage par le pilote.
+ * Rien de tout cela n'est un repli silencieux : un échec rend `null`, et la
+ * migration s'arrête.
+ */
 async function sauvegarder() {
+  if (!SAUVEGARDES) {
+    try {
+      const sortie = execFileSync('sudo', ['-n', '-u', 'deploy', '--', join(RACINE, 'scripts', 'sauvegarder-sis.sh'), 'avant-migration'], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'inherit']
+      });
+      return sortie.trim().split('\n').pop() || null;
+    } catch {
+      console.error('  · la sauvegarde dans le volume a échoué (sudo -u deploy, Docker).');
+      return null;
+    }
+  }
+
   mkdirSync(SAUVEGARDES, { recursive: true });
 
   const horodatage = new Date().toISOString().replace(/[:.]/g, '-');

@@ -35,3 +35,16 @@ nommés Docker** ; les sauvegardes auront le leur (lot 4).
 occupés**, cache 98,4 Go → 1,7 Go (9 entrées en usage), 71 images → 13.
 Gardées sans pitié mais sans casse : les images en service, et TeX Live
 (l'atelier compile avec elle).
+
+**Relevé — lot 4.** `scripts/sauvegarder-sis.sh` : `pg_dump` de postgres:16
+dans un conteneur jetable sur `sis_default`, vers le volume nommé
+`sis-sauvegardes` ; mot de passe par l'environnement. Épreuve : la
+sauvegarde restaurée dans un PostgreSQL jetable rend 230 personnes et 77
+cohortes, comme la base. Les 67 anciennes (65 `.sql`, 2 `.json` de reprise)
+passées au volume, identiques octet pour octet (`cmp`), puis effacées de
+`.build/`.
+
+**Tranché sans question.** Les 30 plus récentes restent (`.sql` à la
+racine du volume) ; `reprises/` n'est pas élagué. Pas de repli silencieux :
+si le volume échoue, la migration s'arrête ; `SIS_SAUVEGARDES=<dossier>`
+garde l'ancienne voie, explicitement.
