@@ -31,3 +31,11 @@ changement de titre : « Emploi du temps » paraît sur *Ma semaine*,
 courrier. Le moteur amont montre une étape dès que sa cible existe ; le
 rail et la barre la portent déjà sur la page précédente. Une étape qui
 nomme sa page attend désormais d'y être (dix secondes au plus).
+
+**Contradiction — trois attentes mortes, de l'amont.** Mesuré après
+correction : « Panneau de lecture » attendait cinq secondes un message à
+ouvrir dans une boîte vide ; « Paramètres » visait une entrée du rail que
+le socle n'a plus (les réglages sont dans le menu du compte) ; « Raccourcis
+clavier » ramenait au courrier. La première passe aussitôt, dans le sens
+de la marche ; la deuxième vise le menu du compte ; la troisième reste sur
+la page.

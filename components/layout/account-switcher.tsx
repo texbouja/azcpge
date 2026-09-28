@@ -212,6 +212,7 @@ export function AccountSwitcher({ variant = "rail", className }: AccountSwitcher
       <button
         ref={buttonRef}
         onClick={() => setOpen(!open)}
+        data-tour="nav-compte"
         data-testid="account-switcher"
         data-active-account-id={activeAccountId ?? undefined}
         className={cn(

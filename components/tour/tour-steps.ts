@@ -28,6 +28,10 @@ export interface TourStep {
   exige?: Exigence[];
   /** Ce qui l'écarte : l'appel remplace, pour qui le tient, la simple consultation des absences. */
   sauf?: Exigence[];
+  /** Faux : l'étape n'a rien à montrer ici, elle passe aussitôt (sans l'attente de cinq secondes). */
+  disponible?: () => boolean;
+  /** Montrée sur la page courante : ni retour au courrier, ni navigation (0.31). */
+  partout?: boolean;
   /** Sur poste seulement (une barre latérale), ou au téléphone seulement. */
   surface?: "poste" | "telephone";
 }
@@ -81,6 +85,8 @@ export const BASE_TOUR_STEPS: TourStep[] = [
   },
   {
     id: "email-viewer",
+    // Une boîte vide n'a rien à ouvrir (0.31).
+    disponible: () => !!document.querySelector('[data-tour="email-list"] .cursor-pointer'),
     target: '[data-tour="email-viewer"]',
     titleKey: "tour.email_viewer_title",
     descriptionKey: "tour.email_viewer_desc",
@@ -127,13 +133,15 @@ export const BASE_TOUR_STEPS: TourStep[] = [
   },
   {
     id: "nav-settings",
-    target: '[data-tour="nav-settings"]',
+    // Les réglages vivent dans le menu du compte (0.31) : le rail n'en porte plus.
+    target: '[data-tour="nav-compte"]',
     titleKey: "tour.settings_title",
     descriptionKey: "tour.settings_desc",
     placement: "right",
   },
   {
     id: "shortcuts",
+    partout: true,
     surface: "poste",
     target: '[data-tour="nav-shortcuts"]',
     titleKey: "tour.shortcuts_title",

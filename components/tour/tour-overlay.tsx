@@ -90,7 +90,7 @@ function computeTooltipPosition(
 
 export function TourOverlay() {
   const t = useTranslations();
-  const { currentStep, totalSteps, steps, nextStep, prevStep, stopTour } = useTour();
+  const { currentStep, totalSteps, steps, nextStep, prevStep, stopTour, sens } = useTour();
   const step = steps[currentStep];
 
   const [targetRect, setTargetRect] = useState<Rect | null>(null);
@@ -149,6 +149,13 @@ export function TourOverlay() {
     if (pendingTimerRef.current) {
       clearTimeout(pendingTimerRef.current);
       pendingTimerRef.current = null;
+    }
+
+    // Rien à montrer ici : l'étape passe aussitôt (0.31).
+    if (step.disponible && !step.disponible()) {
+      if (sens === -1 && currentStep > 0) prevStep();
+      else nextStepRef.current();
+      return;
     }
 
     // Run beforeAction if defined (e.g. click an email to open the viewer)

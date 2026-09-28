@@ -26,6 +26,8 @@ interface TourContextValue {
   prevStep: () => void;
   hasCompletedTour: boolean;
   resetTourCompletion: () => void;
+  /** Le sens du dernier pas : une étape sans rien à montrer passe dans ce sens (0.31). */
+  sens: 1 | -1;
 }
 
 const TourContext = createContext<TourContextValue | null>(null);
@@ -55,6 +57,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const [isActive, setIsActive] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const [hasCompletedTour, setHasCompletedTour] = useState(false);
+  const [sens, setSens] = useState<1 | -1>(1);
 
   // Les étapes du SIS et du LMS suivent les droits de la session (0.31) :
   // ni promesse d'un écran fermé, ni attente d'une cible qui ne viendra pas.
@@ -118,6 +121,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
       router.push(targetPage);
     }
 
+    setSens(1);
     setCurrentStep(resumeStep);
     setIsActive(true);
   }, [steps, pathname, router]);
@@ -145,6 +149,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
       return;
     }
     const next = currentStep + 1;
+    setSens(1);
     const nextStepDef = steps[next];
     const currentStepDef = steps[currentStep];
     setCurrentStep(next);
@@ -152,10 +157,11 @@ export function TourProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(TOUR_CURRENT_STEP_KEY, String(next));
     } catch { /* */ }
 
-    // Navigate when the next step is on a different page (treat "no page" as the mailbox)
+    // Navigate when the next step is on a different page (treat "no page" as the mailbox).
+    // Une étape `partout` se montre là où l'on est (0.31).
     const nextPage = nextStepDef?.page ?? "/";
     const currentPage = currentStepDef?.page ?? "/";
-    if (nextPage !== currentPage) {
+    if (!nextStepDef?.partout && nextPage !== currentPage) {
       router.push(nextPage);
     }
   }, [currentStep, steps, completeTour, router]);
@@ -163,6 +169,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const prevStep = useCallback(() => {
     if (currentStep <= 0) return;
     const prev = currentStep - 1;
+    setSens(-1);
     const prevStepDef = steps[prev];
     setCurrentStep(prev);
     try {
@@ -197,6 +204,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
     prevStep,
     hasCompletedTour,
     resetTourCompletion,
+    sens,
   };
 
   return (
