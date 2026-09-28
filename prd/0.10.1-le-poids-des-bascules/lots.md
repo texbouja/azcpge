@@ -46,6 +46,6 @@ alerte ntfy à 75 %, ménage sûr et compte rendu à 85 %.
 `scripts/alerter.sh` : le canal, un envoi par six heures et par état. La
 sentinelle de Stalwart y passe. Sujet ntfy dans un fichier du coffre.
 
-## Lot 6 — le fond
+## Lot 6 — le fond *(repris par 0.10.2, la séparation dev/prod)*
 
 Étude présentée à Sadik (plan § 3.6), sans construire.
