@@ -2,7 +2,8 @@
 
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, useId } from "react";
 import { createPortal } from "react-dom";
-import { Check, Plus, LogOut, Settings, Star, ChevronDown, AlertCircle, GripVertical, X } from "lucide-react";
+import { Check, Plus, LogOut, Settings, Star, ChevronDown, AlertCircle, GripVertical, X, Compass } from "lucide-react";
+import { useTourSiPresent } from "@/components/tour/tour-provider";
 import { useTranslations } from "next-intl";
 import { useAccountStore, type AccountEntry } from "@/stores/account-store";
 import { useAuthStore } from "@/stores/auth-store";
@@ -35,6 +36,8 @@ function AccountAvatar({ account, size = "sm" }: { account: AccountEntry; size?:
 export function AccountSwitcher({ variant = "rail", className }: AccountSwitcherProps) {
   const t = useTranslations("sidebar");
   const router = useRouter();
+  // La visite, au téléphone comme au bureau : ce menu est partout (0.31).
+  const visite = useTourSiPresent();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
@@ -381,6 +384,19 @@ export function AccountSwitcher({ variant = "rail", className }: AccountSwitcher
               <Settings className="w-4 h-4" />
               {t("settings")}
             </button>
+            {visite && (
+              <button
+                onClick={() => {
+                  setOpen(false);
+                  visite.startTour();
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                role="menuitem"
+              >
+                <Compass className="w-4 h-4" />
+                {t("visite")}
+              </button>
+            )}
           </div>
 
           {/* Separator + Actions */}

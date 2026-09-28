@@ -64,6 +64,7 @@
     }
   },
   "sidebar": {
+    "visite": "Visite",
     "close": "Fermer",
     "compose": "Composer",
     "compose_hint": "Composer (c)",

@@ -6,6 +6,7 @@ import { Mail, Calendar, BookUser, HardDrive, Keyboard, Plus, Shield, LogOut, Ch
 import { AccountSwitcher } from "./account-switcher";
 import { icons as lucideIcons, type LucideIcon } from "lucide-react";
 import { useConfig } from "@/hooks/use-config";
+import { isEditableEventTarget } from "@/lib/keyboard";
 import { useThemeStore } from "@/stores/theme-store";
 import { usePathname, Link, useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
@@ -254,6 +255,20 @@ export function NavigationRail({
   });
   const [logoutPopoverStyle, setLogoutPopoverStyle] = useState<React.CSSProperties>({});
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
+
+  // **`?` ouvre les raccourcis partout** (0.31) — SIS, LMS, calendrier… Le
+  // courrier l'écoute déjà lui-même (`onShowShortcuts`) : le rail ne s'en mêle
+  // pas là. Pas pendant une saisie, ni avec un modificateur.
+  useEffect(() => {
+    if (orientation !== "vertical" || onShowShortcuts) return;
+    const surTouche = (event: KeyboardEvent) => {
+      if (event.key !== "?" || event.ctrlKey || event.metaKey || event.altKey || isEditableEventTarget(event)) return;
+      event.preventDefault();
+      setShowShortcutsModal(true);
+    };
+    window.addEventListener("keydown", surTouche);
+    return () => window.removeEventListener("keydown", surTouche);
+  }, [orientation, onShowShortcuts]);
 
   const updateLogoutPosition = useCallback(() => {
     if (!logoutBtnRef.current) return;

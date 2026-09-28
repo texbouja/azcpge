@@ -64,6 +64,7 @@
     }
   },
   "sidebar": {
+    "visite": "Tour",
     "close": "Close",
     "compose": "Compose",
     "compose_hint": "Compose (c)",

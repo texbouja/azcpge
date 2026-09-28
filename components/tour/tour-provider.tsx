@@ -36,6 +36,11 @@ export function useTour() {
   return ctx;
 }
 
+/** La visite, si la page en porte une (le tableau d'administration n'en a pas). */
+export function useTourSiPresent(): TourContextValue | null {
+  return useContext(TourContext);
+}
+
 export function TourProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
