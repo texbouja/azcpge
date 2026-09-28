@@ -15,7 +15,7 @@ Mesuré et répondu le 27 sept. (journal) : partage élève par élève,
    liste de comptes ; ce qu'il en coûte quand un membre arrive ou part.
 2. Consigner au journal, présenter à Sadik, **attendre sa réponse**.
 
-## Lot 2 — Mes cohortes *(fait)*
+## Lot 2 — Mes cohortes *(clos)*
 
 Livré (`eab2b8aa`, `8d9014a0`) : vu en ligne, téléphone et poste — entrée
 « Mes cohortes », modale « Nouvelle cohorte » (Soutien seul, matière,
@@ -31,7 +31,7 @@ portée `{ genre: 'cohorte' }` passe au lot 3 (journal).
    `acteurDe` (`lib/lms/acces.ts`), une portée `{ genre: 'cohorte' }`
    (`components/lms/types.ts`, `lms-app.tsx`).
 
-## Lot 3 — publier à une cohorte *(fait)*
+## Lot 3 — publier à une cohorte *(clos)*
 
 Livré (`e4a87b97`, `9e1c9d9b`, `ebc03694`), migration 0069 passée. Vu en
 ligne, téléphone et poste : entrée « Cohortes » et fil de la cohorte ;
@@ -51,7 +51,7 @@ catégorie inchangée ; leurs élèves la voient, et eux seuls.
    à l'auteur, avec la limite.
 3. Tests d'attaque : un élève hors cohorte ne lit pas la publication (404).
 
-### 3 bis — « Activités » (28 sept., journal) *(fait)*
+### 3 bis — « Activités » (28 sept., journal) *(clos)*
 
 Livré (`7947b409`) : vu en ligne, téléphone et poste — barre « Activités |
 Actives | Archives | Soutien A », sans « Autres » ; Actives sans l'archive,
@@ -63,7 +63,7 @@ a Archives et ses fils.
 vivante ; plus de « Autres » pour lui seul. Le mot *cohorte* ne paraît plus
 dans le LMS.
 
-## Lot 4 — le plafond, réglable *(fait)*
+## Lot 4 — le plafond, réglable *(clos)*
 
 Livré (`b29fd237`) : 42 posé et appliqué sur az.mpstar.ma (auteur + 41
 acceptés, le 43ᵉ refusé). Vu en ligne, téléphone et poste : *Server
@@ -79,7 +79,7 @@ destinataires d'un partage ; 42 posé sur az.mpstar.ma.
 2. Mesurer qu'il s'applique sans rechargement ; sinon, l'action qui
    l'applique. *Mesuré : il faut `ReloadSettings` (journal).*
 
-## Lot 5 — le terme d'une cohorte *(fait)*
+## Lot 5 — le terme d'une cohorte *(clos)*
 
 Livré (`d0385aee`, `b5985feb`, `73609e21`, `ff227363`), migration 0070
 passée. Archive refusée à l'écriture par le serveur (tests) ; « Clore » se

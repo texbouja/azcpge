@@ -215,3 +215,8 @@ l'auteur, ce que seul `admin` peut.
 toutes les activités sont passées leur fin ; ni celle d'une activité
 vivante, ni celle qui vise aussi une vivante ; rien le jour même de la fin ;
 rien deux fois (`partage_archive_le`, migration 0070).
+
+## 28 sept. 2026 — la clôture
+
+**Question → réponse (Sadik).** 0.20.1 se clôture : lots 1 à 5 faits.
+Tag `v0.20.1`.
