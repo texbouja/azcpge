@@ -7,6 +7,8 @@ import { useCalendarStore } from "@/stores/calendar-store";
 import { useWebDAVStore } from "@/stores/webdav-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { usePolicyStore } from "@/stores/policy-store";
+import { useSisStore } from "@/stores/sis-store";
+import { useIsMobile } from "@/hooks/use-media-query";
 import { getTourSteps, type TourStep } from "./tour-steps";
 import { TourOverlay } from "./tour-overlay";
 
@@ -49,7 +51,22 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const [currentStep, setCurrentStep] = useState(0);
   const [hasCompletedTour, setHasCompletedTour] = useState(false);
 
-  const steps = getTourSteps({ isDemoMode, supportsCalendar: supportsCalendar && calendarEnabled, supportsWebDAV: supportsWebDAV !== false });
+  // Les étapes du SIS et du LMS suivent les droits de la session (0.31) :
+  // ni promesse d'un écran fermé, ni attente d'une cible qui ne viendra pas.
+  const ecrans = useSisStore((s) => s.session?.ecrans ?? null);
+  const chargerSis = useSisStore((s) => s.charger);
+  const telephone = useIsMobile();
+  const steps = getTourSteps({
+    isDemoMode,
+    supportsCalendar: supportsCalendar && calendarEnabled,
+    supportsWebDAV: supportsWebDAV !== false,
+    ecrans,
+    telephone,
+  });
+
+  useEffect(() => {
+    void chargerSis();
+  }, [chargerSis]);
 
   useEffect(() => {
     // One-time migration: if the legacy per-device flag is set but the synced

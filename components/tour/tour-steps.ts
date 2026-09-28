@@ -1,3 +1,16 @@
+import type { EcransAutorises } from "@/stores/sis-store";
+
+/**
+ * **Ce qu'une étape exige** (chantier 0.31) : un écran et une action du RBAC,
+ * comme la barre du SIS. Une liste vaut « l'un d'eux » — le rail du SIS
+ * s'ouvre dès qu'un écran l'est. `ecriture` exige l'écriture, pas la lecture.
+ */
+export interface Exigence {
+  ecran: string;
+  action: string;
+  acces?: "lecture" | "ecriture";
+}
+
 export interface TourStep {
   id: string;
   target: string;
@@ -9,11 +22,28 @@ export interface TourStep {
   page?: string;
   demoOnly?: boolean;
   beforeAction?: () => void;
+  /** Ce que la personne doit pouvoir ouvrir pour que l'étape existe (0.31). */
+  exige?: Exigence[];
+  /** Sur poste seulement (une barre latérale), ou au téléphone seulement. */
+  surface?: "poste" | "telephone";
+}
+
+/** L'étape est-elle permise par ces droits, sur cette surface ? */
+export function etapePermise(step: TourStep, ecrans: EcransAutorises | null, telephone: boolean): boolean {
+  if (step.surface === "poste" && telephone) return false;
+  if (step.surface === "telephone" && !telephone) return false;
+  if (!step.exige) return true;
+  if (!ecrans) return false;
+  return step.exige.some((e) => {
+    const acces = ecrans[e.ecran]?.[e.action];
+    return e.acces === "ecriture" ? acces === "ecriture" : !!acces;
+  });
 }
 
 export const BASE_TOUR_STEPS: TourStep[] = [
   {
     id: "sidebar",
+    surface: "poste",
     target: '[data-tour="sidebar"]',
     titleKey: "tour.sidebar_title",
     descriptionKey: "tour.sidebar_desc",
@@ -68,6 +98,7 @@ export const BASE_TOUR_STEPS: TourStep[] = [
   },
   {
     id: "keywords",
+    surface: "poste",
     target: '[data-tour="keyword-tags"]',
     titleKey: "tour.keywords_title",
     descriptionKey: "tour.keywords_desc",
@@ -96,6 +127,7 @@ export const BASE_TOUR_STEPS: TourStep[] = [
   },
   {
     id: "shortcuts",
+    surface: "poste",
     target: '[data-tour="nav-shortcuts"]',
     titleKey: "tour.shortcuts_title",
     descriptionKey: "tour.shortcuts_desc",
@@ -197,10 +229,17 @@ export const DEMO_TOUR_STEPS: TourStep[] = [
   },
 ];
 
+/** Les étapes du SIS et du LMS, déclarées à part (lots 2 et 3), après le courrier. */
+export const MODULE_TOUR_STEPS: TourStep[] = [];
+
 export function getTourSteps(options: {
   isDemoMode: boolean;
   supportsCalendar: boolean;
   supportsWebDAV: boolean;
+  /** Les droits de la session SIS ; nuls tant qu'elle n'est pas lue : aucune étape du SIS ni du LMS. */
+  ecrans?: EcransAutorises | null;
+  telephone?: boolean;
+  modules?: TourStep[];
 }): TourStep[] {
   let steps = [...BASE_TOUR_STEPS];
 
@@ -217,5 +256,12 @@ export function getTourSteps(options: {
     steps = [...steps, ...demoSteps];
   }
 
-  return steps;
+  // Les modules maison viennent avant la dernière étape amont (les raccourcis),
+  // qui clôt la visite.
+  const modules = (options.modules ?? MODULE_TOUR_STEPS).filter((s) => etapePermise(s, options.ecrans ?? null, !!options.telephone));
+  const fin = steps.findIndex((s) => s.id === "shortcuts");
+  if (fin >= 0) steps.splice(fin, 0, ...modules);
+  else steps.push(...modules);
+
+  return steps.filter((s) => etapePermise(s, options.ecrans ?? null, !!options.telephone));
 }
