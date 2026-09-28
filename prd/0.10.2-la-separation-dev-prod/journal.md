@@ -33,3 +33,9 @@ jour continue, qui mise sur les versions les plus récentes : même ses noyaux
 LTS ne tiennent pas une semaine à la mise à jour, et Docker encore moins
 (Sadik). Et son `/bin/sh` est `bash`, là où la production a `dash` : un
 script `sh` éprouvé au poste pouvait casser en production.
+
+**Question → réponse (Sadik).** On commence par le poste local sous Ubuntu
+24.04 LTS ; un VPS de développement chez Contabo pourra venir plus tard.
+**Aucune des deux n'est urgente** : le développement continue sur le VPS de
+production en attendant. Les points du plan § 7 attendent la reprise du
+chantier.
