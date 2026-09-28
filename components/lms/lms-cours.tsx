@@ -7,6 +7,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { heureMuraleAffichee, jourAffiche } from "@/lib/lms/affichage";
+import { hrefDuCours } from "@/lib/lms/barre";
 import { LmsFormulaire } from "@/components/lms/lms-formulaire";
 import { LmsAnnonce } from "@/components/lms/lms-annonce";
 import { LmsPublication } from "@/components/lms/lms-publication";
@@ -46,36 +47,19 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
   }, [recherche]);
 
   // Ce que l'on peut viser d'ici, et avec quelle matière.
-  const { cibles, ciblesParDefaut, matiereId, peutPublier } = useMemo(() => {
+  const { cibles, ciblesParDefaut, matiereId, peutPublier } = useMemo(() => reglagesDe(portee, donnees), [portee, donnees]);
+
+  // Où reprendre une publication d'archive : ses cours de l'année, ses activités vivantes.
+  const destinations = useMemo(() => {
     const annee = donnees.anneeCourante;
-    if (portee.genre === "cours") {
-      const siens = donnees.cours.filter((c) => c.annee === annee && c.matiereId === portee.matiereId);
-      const enseigne = donnees.publier && siens.some((c) => c.classeId === portee.classeId);
-      return {
-        cibles: siens.map((c) => ({ id: c.classeId, nom: c.classe })),
-        ciblesParDefaut: [portee.classeId],
-        matiereId: portee.matiereId,
-        peutPublier: enseigne,
-      };
-    }
-    if (portee.genre === "espace") {
-      const espace = donnees.espaces.find((e) => e.id === portee.id);
-      const matiere = donnees.cours.find((c) => c.annee === annee && c.matiere === espace?.matiere);
-      return {
-        cibles: espace?.niveau ? donnees.classesDuNiveau[espace.niveau] ?? [] : [],
-        ciblesParDefaut: [],
-        matiereId: matiere?.matiereId ?? null,
-        peutPublier: donnees.publier && !!espace,
-      };
-    }
-    if (portee.genre === "cohorte") {
-      // Une cohorte à son terme ne reçoit plus rien (lot 5).
-      const cohorte = donnees.cohortes?.find((k) => k.id === portee.id);
-      const vivante = !!cohorte && cohorte.annee === annee && cohorte.finLe >= (donnees.aujourdhui ?? "");
-      return { cibles: [], ciblesParDefaut: [], matiereId: null, peutPublier: donnees.publier && !!cohorte?.publier && vivante };
-    }
-    return { cibles: [], ciblesParDefaut: [], matiereId: null, peutPublier: false };
-  }, [portee, donnees]);
+    const candidates: Array<{ href: string; libelle: string; portee: Portee }> = [
+      ...donnees.cours
+        .filter((c) => c.annee === annee)
+        .map((c) => ({ href: hrefDuCours(c), libelle: `${c.classe} · ${c.matiere}`, portee: { genre: "cours" as const, classeId: c.classeId, matiereId: c.matiereId } })),
+      ...(donnees.cohortes ?? []).map((k) => ({ href: `/lms/activite/${k.id}`, libelle: k.nom, portee: { genre: "cohorte" as const, id: k.id } })),
+    ];
+    return candidates.map((d) => ({ ...d, ...reglagesDe(d.portee, donnees) })).filter((d) => d.peutPublier);
+  }, [donnees]);
 
   const charger = useCallback(async () => {
     const p = new URLSearchParams();
@@ -105,6 +89,7 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
         categories={donnees.categories}
         cibles={cibles}
         fuseau={donnees.fuseau}
+        destinations={destinations}
         onChange={onChange}
       />
     );
@@ -214,4 +199,39 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
       )}
     </div>
   );
+}
+
+/** Ce qu'une portée laisse viser, avec quelle matière, et si l'on peut y publier. */
+export function reglagesDe(
+  portee: Portee,
+  donnees: DonneesCours
+): { cibles: Array<{ id: string; nom: string }>; ciblesParDefaut: string[]; matiereId: string | null; peutPublier: boolean } {
+    const annee = donnees.anneeCourante;
+    if (portee.genre === "cours") {
+      const siens = donnees.cours.filter((c) => c.annee === annee && c.matiereId === portee.matiereId);
+      const enseigne = donnees.publier && siens.some((c) => c.classeId === portee.classeId);
+      return {
+        cibles: siens.map((c) => ({ id: c.classeId, nom: c.classe })),
+        ciblesParDefaut: [portee.classeId],
+        matiereId: portee.matiereId,
+        peutPublier: enseigne,
+      };
+    }
+    if (portee.genre === "espace") {
+      const espace = donnees.espaces.find((e) => e.id === portee.id);
+      const matiere = donnees.cours.find((c) => c.annee === annee && c.matiere === espace?.matiere);
+      return {
+        cibles: espace?.niveau ? donnees.classesDuNiveau[espace.niveau] ?? [] : [],
+        ciblesParDefaut: [],
+        matiereId: matiere?.matiereId ?? null,
+        peutPublier: donnees.publier && !!espace,
+      };
+    }
+    if (portee.genre === "cohorte") {
+      // Une cohorte à son terme ne reçoit plus rien (lot 5).
+      const cohorte = donnees.cohortes?.find((k) => k.id === portee.id);
+      const vivante = !!cohorte && cohorte.annee === annee && cohorte.finLe >= (donnees.aujourdhui ?? "");
+      return { cibles: [], ciblesParDefaut: [], matiereId: null, peutPublier: donnees.publier && !!cohorte?.publier && vivante };
+    }
+    return { cibles: [], ciblesParDefaut: [], matiereId: null, peutPublier: false };
 }

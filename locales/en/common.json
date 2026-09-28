@@ -3696,6 +3696,10 @@
     "motif_correcteur_hors_liste": "Unknown marker"
   },
   "lms": {
+    "reprendre": "Reuse",
+    "reprendre_dans": "Into",
+    "continuer": "Continue",
+    "erreur_reprise_hors_portee": "Pieces outside your publications",
     "section_activites": "Activities",
     "actives": "Active",
     "archives": "Archives",

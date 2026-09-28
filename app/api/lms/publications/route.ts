@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, desc, eq, ilike, inArray, or } from 'drizzle-orm';
-import { classes, cohortes, lmsDroits, lmsPublications, lmsPublicationsClasses, lmsPublicationsCohortes, lmsVisites } from '@/db/schema';
+import { classes, cohortes, lmsDroits, lmsPieces, lmsPublications, lmsPublicationsClasses, lmsPublicationsCohortes, lmsVisites } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { acteurDe, contexteDe, peutEcrire, peutLire, relationsDe } from '@/lib/lms/acces';
-import { lireChamps, lireDroits, lirePieces } from '@/lib/lms/entree';
+import { MAX_PIECES, lireChamps, lireDroits, lirePieces } from '@/lib/lms/entree';
+import { lireNoeuds } from '@/lib/lms/fichiers';
 import { coursDans } from '@/lib/lms/cours';
 import { creerPublication, piecesDe } from '@/lib/lms/publications';
 import { clePourLesEcheances, echec } from '@/lib/lms/reponses';
@@ -199,6 +200,27 @@ export async function POST(request: NextRequest) {
     if (!matiereId) return NextResponse.json({ error: 'matiere_manquante' }, { status: 400 });
 
     const ctx = contexteDe(acteur);
+
+    // **Reprendre** (lot 5) : les pièces d'une de ses publications, par leur
+    // blob dans `lms` — la copie se modifie, l'archive reste intacte.
+    const reprises = Array.isArray(corps.reprises) ? [...new Set(corps.reprises.filter((r): r is string => typeof r === 'string'))] : [];
+    if (reprises.length) {
+      const siennes = await acteur.base
+        .select({ id: lmsPieces.id, noeud: lmsPieces.noeud })
+        .from(lmsPieces)
+        .innerJoin(lmsPublications, eq(lmsPublications.id, lmsPieces.publicationId))
+        .where(and(inArray(lmsPieces.id, reprises), eq(lmsPublications.auteur, acteur.adresse)));
+      if (siennes.length !== reprises.length) return NextResponse.json({ error: 'reprise_hors_portee', champs: ['reprises'] }, { status: 400 });
+      const noeuds = await lireNoeuds(ctx.creds, ctx.lmsId, siennes.map((p) => p.noeud));
+      if (noeuds.length !== siennes.length || noeuds.some((n) => !n.blobId)) {
+        return NextResponse.json({ error: 'reprise_hors_portee', champs: ['reprises'] }, { status: 400 });
+      }
+      pieces.valeur.push(
+        ...noeuds.map((n) => ({ blobId: n.blobId as string, nom: n.name, type: n.type || 'application/octet-stream', programmeePour: null }))
+      );
+      if (pieces.valeur.length > MAX_PIECES) return NextResponse.json({ error: 'trop_de_pieces', champs: ['pieces'] }, { status: 400 });
+    }
+
     const entree = {
       ...champs.valeur,
       annee: acteur.anneeCourante,

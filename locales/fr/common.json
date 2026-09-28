@@ -3696,6 +3696,10 @@
     "motif_correcteur_hors_liste": "Correcteur inconnu"
   },
   "lms": {
+    "reprendre": "Reprendre",
+    "reprendre_dans": "Dans",
+    "continuer": "Continuer",
+    "erreur_reprise_hors_portee": "Pièces hors de vos publications",
     "section_activites": "Activités",
     "actives": "Actives",
     "archives": "Archives",

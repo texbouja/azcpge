@@ -61,6 +61,8 @@ export interface Detail {
     droits: Array<{ adresse: string; acces: 'lecture' | 'ecriture' }>;
     modifiable: boolean;
     auteurEstMoi: boolean;
+    /** Adressée à des activités toutes passées leur fin : elle se reprend, ne se modifie plus. */
+    archivee?: boolean;
   };
   lmsId: string | null;
   pieces: Array<{

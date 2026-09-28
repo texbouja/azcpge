@@ -6,7 +6,7 @@ import type { DroitEntree, PieceEntree } from '@/lib/lms/publications';
  * porte quelques pièces, pas une bibliothèque.
  */
 export const HEURE_MURALE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
-const MAX_PIECES = 20;
+export const MAX_PIECES = 20;
 const MAX_DROITS = 30;
 
 export type Lecture<T> = { ok: true; valeur: T } | { ok: false; erreur: string; champ?: string };

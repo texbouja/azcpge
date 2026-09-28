@@ -23,6 +23,8 @@ export interface LmsFormulaireProps {
   ciblesParDefaut: string[];
   /** En correction : la publication telle qu'elle est. */
   detail?: Detail;
+  /** Reprendre une publication d'archive : ses champs et ses pièces, à modifier. */
+  reprise?: { titre: string; description: string | null; categorieId: string; pieces: Array<{ id: string; nom: string }> };
   onFerme: () => void;
   onFait: (id: string) => void;
 }
@@ -32,13 +34,14 @@ interface Fichier {
   heure: string;
 }
 
-export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesParDefaut, detail, onFerme, onFait }: LmsFormulaireProps) {
+export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesParDefaut, detail, reprise, onFerme, onFait }: LmsFormulaireProps) {
   const t = useTranslations("lms");
   const client = useAuthStore((s) => s.client);
   const pub = detail?.publication;
-  const [categorieId, setCategorieId] = useState(pub?.categorieId ?? categories[0]?.id ?? "");
-  const [titre, setTitre] = useState(pub?.titre ?? "");
-  const [description, setDescription] = useState(pub?.description ?? "");
+  const [categorieId, setCategorieId] = useState(pub?.categorieId ?? reprise?.categorieId ?? categories[0]?.id ?? "");
+  const [titre, setTitre] = useState(pub?.titre ?? reprise?.titre ?? "");
+  const [description, setDescription] = useState(pub?.description ?? reprise?.description ?? "");
+  const [reprises, setReprises] = useState(reprise?.pieces ?? []);
   const [classeIds, setClasseIds] = useState<string[]>(pub?.classeIds ?? ciblesParDefaut);
   const [fichiers, setFichiers] = useState<Fichier[]>([]);
   const [programmer, setProgrammer] = useState(!!pub?.programmeePour && !pub.publieeLe);
@@ -92,6 +95,7 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
               espace: portee.genre === "espace" ? portee.id : null,
               classeIds,
               cohorteIds: portee.genre === "cohorte" ? [portee.id] : [],
+              reprises: reprises.map((r) => r.id),
               droits,
               pieces,
             }),
@@ -164,6 +168,15 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
 
           <div className="space-y-1">
             <span className="block text-xs text-muted-foreground">{pub ? t("champ_ajouter_pieces") : t("champ_pieces")}</span>
+            {reprises.map((r) => (
+              <div key={r.id} className="flex items-center gap-2 rounded-md border border-border px-2 py-1.5">
+                <Paperclip className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                <span className="text-sm truncate flex-1 min-w-0">{r.nom}</span>
+                <button type="button" onClick={() => setReprises((v) => v.filter((x) => x.id !== r.id))} aria-label={t("retirer")} className="p-1 hover:bg-muted rounded">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
             {fichiers.map((f, i) => (
               <div key={`${f.fichier.name}-${i}`} className="flex flex-wrap items-center gap-2 rounded-md border border-border px-2 py-1.5">
                 <Paperclip className="w-4 h-4 text-muted-foreground flex-shrink-0" />
@@ -257,7 +270,7 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
           </button>
           <button
             type="submit"
-            disabled={enCours || (!pub && fichiers.length === 0)}
+            disabled={enCours || (!pub && fichiers.length === 0 && reprises.length === 0)}
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
           >
             {enCours && <Loader2 className="w-4 h-4 animate-spin" />}

@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeft, Clock, Download, Eye, FileText, Loader2, Pencil, Trash2, X } from "lucide-react";
-import { Link } from "@/i18n/navigation";
+import { ArrowLeft, Clock, Copy, Download, Eye, FileText, Loader2, Pencil, Trash2, X } from "lucide-react";
+import { Link, useRouter } from "@/i18n/navigation";
+import { Superposition } from "@/components/sis/superposition";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
@@ -28,10 +29,21 @@ export interface LmsPublicationProps {
   categories: Categorie[];
   cibles: Array<{ id: string; nom: string }>;
   fuseau: string;
+  /** Où reprendre une publication d'archive : les cours et activités vivants de l'auteur. */
+  destinations?: Array<{
+    href: string;
+    libelle: string;
+    portee: Portee;
+    cibles: Array<{ id: string; nom: string }>;
+    ciblesParDefaut: string[];
+    matiereId: string | null;
+  }>;
   onChange: () => void;
 }
 
-export function LmsPublication({ id, hrefRetour, portee, categories, cibles, fuseau, onChange }: LmsPublicationProps) {
+export function LmsPublication({ id, hrefRetour, portee, categories, cibles, fuseau, destinations = [], onChange }: LmsPublicationProps) {
+  const router = useRouter();
+  const [reprendre, setReprendre] = useState<{ index: number; pret: boolean } | null>(null);
   const t = useTranslations("lms");
   const locale = useLocale();
   const client = useAuthStore((s) => s.client);
@@ -88,6 +100,17 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, fus
         </Link>
         {categorie && <DisqueCategorie categorie={categorie} petit />}
         <span className="text-xs text-muted-foreground truncate">{etat}</span>
+        {pub.archivee && pub.auteurEstMoi && destinations.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setReprendre({ index: 0, pret: false })}
+            title={t("reprendre")}
+            className="ms-auto inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted"
+          >
+            <Copy className="w-4 h-4" />
+            {t("reprendre")}
+          </button>
+        )}
         {pub.modifiable && !pub.retireeLe && (
           <div className="ms-auto flex gap-1">
             <button type="button" onClick={() => setCorriger(true)} title={t("corriger")} className="p-1.5 rounded hover:bg-muted">
@@ -167,6 +190,60 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, fus
           })}
         />
       ))}
+
+      {reprendre && !reprendre.pret && (
+        <Superposition>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setReprendre({ ...reprendre, pret: true });
+            }}
+            className="w-full max-w-md space-y-3 rounded-lg border border-border bg-background p-4 shadow-lg"
+          >
+            <h2 className="text-base font-semibold">{t("reprendre")}</h2>
+            <label className="block space-y-1">
+              <span className="text-xs text-muted-foreground">{t("reprendre_dans")}</span>
+              <select
+                value={reprendre.index}
+                onChange={(e) => setReprendre({ index: Number(e.target.value), pret: false })}
+                className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+              >
+                {destinations.map((d, i) => (
+                  <option key={d.href} value={i}>
+                    {d.libelle}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setReprendre(null)} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
+                {t("annuler")}
+              </button>
+              <button type="submit" className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground">
+                {t("continuer")}
+              </button>
+            </div>
+          </form>
+        </Superposition>
+      )}
+
+      {reprendre?.pret && destinations[reprendre.index] && (
+        <LmsFormulaire
+          portee={destinations[reprendre.index].portee}
+          matiereId={destinations[reprendre.index].matiereId}
+          categories={categories}
+          cibles={destinations[reprendre.index].cibles}
+          ciblesParDefaut={destinations[reprendre.index].ciblesParDefaut}
+          reprise={{ titre: pub.titre, description: pub.description, categorieId: pub.categorieId, pieces: pieces.map((p) => ({ id: p.id, nom: p.nom })) }}
+          onFerme={() => setReprendre(null)}
+          onFait={(nouvelle) => {
+            const vers = destinations[reprendre.index].href;
+            setReprendre(null);
+            onChange();
+            router.push(`${vers}/p/${nouvelle}`);
+          }}
+        />
+      )}
 
       {corriger && (
         <LmsFormulaire

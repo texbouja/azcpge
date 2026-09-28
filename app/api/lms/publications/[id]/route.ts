@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { lmsPieces, lmsPublications } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
-import { acteurDe, contexteDe, peutEcrire, peutLire, relationsDe } from '@/lib/lms/acces';
+import { acteurDe, contexteDe, estArchivee, peutEcrire, peutLire, relationsDe } from '@/lib/lms/acces';
 import { lireChamps, lireDroits, lirePieces } from '@/lib/lms/entree';
 import { lireNoeuds } from '@/lib/lms/fichiers';
 import {
@@ -65,7 +65,8 @@ export async function GET(request: NextRequest, contexte: Contexte) {
         classeIds: relations.classes.get(id) ?? [],
         droits: ecrit ? relations.droits.get(id) ?? [] : [],
         modifiable: ecrit,
-        auteurEstMoi: pub.auteur === acteur.adresse
+        auteurEstMoi: pub.auteur === acteur.adresse,
+        archivee: estArchivee(acteur, pub, relations)
       },
       lmsId: acteur.lmsId,
       pieces: montrees
