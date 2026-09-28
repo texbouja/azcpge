@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Save, RotateCcw, Loader2 } from 'lucide-react';
 import { apiFetch } from '@/lib/browser-navigation';
 import { JmapServersSection } from './_jmap-servers-section';
+import { PartageSection } from './_partage-section';
 import type { JmapServerEntry } from '@/lib/admin/jmap-servers';
 
 interface ConfigEntry {
@@ -151,6 +152,10 @@ export function SettingsTab() {
             </p>
           </div>
         )}
+      </SettingsSection>
+
+      <SettingsSection title="Sharing">
+        <PartageSection />
       </SettingsSection>
 
       <SettingsSection title="Document Editing (WOPI)">

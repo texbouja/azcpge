@@ -71,7 +71,7 @@ destinataires d'un partage ; 42 posé sur az.mpstar.ma.
 1. Lire et poser `x:Sharing` (`maxShares`) au nom du compte qui administre
    (`sysSharingGet`, `sysSharingUpdate`, rôle maison `admin`).
 2. Mesurer qu'il s'applique sans rechargement ; sinon, l'action qui
-   l'applique.
+   l'applique. *Mesuré : il faut `ReloadSettings` (journal).*
 
 ## Lot 5 — le terme d'une cohorte
 

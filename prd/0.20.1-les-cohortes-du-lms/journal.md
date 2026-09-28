@@ -166,3 +166,21 @@ de 31 : `mp1-2026`, deux élèves, l'encadrant en écriture.
   les élèves).
 - « Autres » reste pour *Partagés avec moi* et *Administration*.
 - Adresses : `/lms/activites`, `/lms/archives`, `/lms/activite/<id>`.
+
+## 28 sept. 2026 — lot 4, le plafond réglable
+
+**Contradiction — une valeur posée n'est pas une valeur appliquée.**
+`x:Sharing/set` (`maxShares: 42`) répond `updated`, et `x:Sharing/get`
+relit 42 ; mais Stalwart refuse encore au-delà de 32 (« max: 32 »), sur des
+comptes jetables. Il faut l'action `ReloadSettings` (`x:Action/set`,
+`describe Action`), comme `UpdateApps` pour le tableau de bord. Après elle :
+auteur + 41 acceptés, le 43ᵉ refusé (« max: 42 »). La pose et le
+rechargement vont ensemble dans `poserPlafond`.
+
+**Relevé.** 42 est posé sur az.mpstar.ma (28 sept.), par le code du lot, au
+nom de `admin@`. Comptes jetables détruits, annuaire recompté (292).
+
+**Tranché sans question.** Le réglage vit dans *Server Settings* du
+tableau de bord de Bulwark, section *Sharing* : ce tableau est en anglais,
+sans traductions, comme ses voisins. Un compte sans `sysSharingUpdate` y lit
+« set it with the Stalwart administrator ».
