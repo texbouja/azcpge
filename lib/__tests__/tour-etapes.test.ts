@@ -95,11 +95,8 @@ describe('la visite du SIS', () => {
     expect(v).not.toContain('sis-absences');
   });
 
-  it('au téléphone, l’écran lui-même est éclairé', () => {
-    const v = visite(eleveReel, true);
-    expect(v).toContain('sis-edt-tel');
-    expect(v).not.toContain('sis-edt');
-    expect(v).not.toContain('sis-barre');
+  it('au téléphone, pas de visite du SIS : la barre y est un tiroir', () => {
+    expect(visite(eleveReel, true).filter((i) => i.startsWith('sis-'))).toEqual([]);
   });
 });
 
@@ -123,7 +120,24 @@ describe('la visite du LMS', () => {
     ]);
   });
 
-  it('au téléphone : le rail, le fil, Publier', () => {
-    expect(visite({ consulter: 'lecture', publier: 'ecriture' }, true)).toEqual(['lms-rail-tel', 'lms-fil', 'lms-publier']);
+  it('au téléphone : aucune étape du LMS', () => {
+    expect(visite({ consulter: 'lecture', publier: 'ecriture' }, true)).toEqual([]);
+  });
+});
+
+import { surLaPage } from '@/components/tour/tour-overlay';
+
+describe('la bulle attend sa page', () => {
+  it('la page de l’étape, avec ou sans langue, et ses sous-pages', () => {
+    expect(surLaPage('/sis/edt', '/fr/sis/edt')).toBe(true);
+    expect(surLaPage('/sis/edt', '/sis/edt')).toBe(true);
+    expect(surLaPage('/lms', '/fr/lms/cours/c1/m1')).toBe(true);
+    expect(surLaPage(undefined, '/fr/mail')).toBe(true);
+  });
+
+  it('pas la page précédente', () => {
+    expect(surLaPage('/sis/colloscope', '/fr/sis/edt')).toBe(false);
+    expect(surLaPage('/sis', '/fr/mail/folder/inbox')).toBe(false);
+    expect(surLaPage('/sis/edt', '/fr/sis/edt-bis')).toBe(false);
   });
 });

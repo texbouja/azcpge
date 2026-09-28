@@ -308,7 +308,7 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
             />
           )}
 
-          <main data-tour="sis-contenu" className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
+          <main className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
             {actif.id === "inscriptions" ? (
               <Grille
                 portee={portee}

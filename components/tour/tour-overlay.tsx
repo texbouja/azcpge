@@ -18,6 +18,18 @@ const PADDING = 8;
 const TOOLTIP_GAP = 12;
 const TOOLTIP_MAX_W = 360;
 
+/**
+ * **La page de l'étape est-elle à l'écran ?** (0.31) Le rail et les barres
+ * portent déjà la cible de l'étape suivante sur la page précédente : sans
+ * cette attente, la bulle annonçait un écran que la page ne montrait pas
+ * encore (mesuré : « Colloscope » sur l'emploi du temps).
+ */
+export function surLaPage(page: string | undefined, chemin: string): boolean {
+  if (!page) return true;
+  const sansLangue = chemin.replace(/^\/[a-z]{2}(-[A-Za-z]+)?(?=\/|$)/, "") || "/";
+  return sansLangue === page || (page !== "/" && sansLangue.startsWith(`${page}/`));
+}
+
 function getTargetRect(selector: string): Rect | null {
   const el = document.querySelector(selector);
   if (!el) return null;
@@ -140,11 +152,13 @@ export function TourOverlay() {
     }
 
     let attempts = 0;
-    const maxAttempts = 50; // 5 seconds
+    // Une étape qui change de page attend aussi la page : dix secondes.
+    const maxAttempts = step.page ? 100 : 50;
     let cancelled = false;
 
     const tryFind = () => {
       if (cancelled) return true;
+      if (!surLaPage(step.page, window.location.pathname)) return false;
       const el = document.querySelector(step.target);
       if (el) {
         const rect = el.getBoundingClientRect();

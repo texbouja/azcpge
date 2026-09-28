@@ -14,3 +14,20 @@ LMS, en s'adaptant aux écrans selon les rôles.
 3. Le départ reste **celui de l'amont** : la bannière d'accueil propose,
    rien ne démarre sans clic.
 4. Le tableau des étapes (§ 4) est pris **tel quel**, ajustable sur pièce.
+
+## 28 sept. 2026 — la visite, vue par Sadik
+
+**Question → réponse (Sadik).** « Il y a peut-être une raison pour que
+Bulwark n'offre pas de visite sur mobile. La visite est lente, répond mal
+aux contrôles et n'est pas facile à suivre. »
+
+**Chemin écarté — la visite au téléphone** (réponse 1 du plan § 6). Barres
+en tiroir, rail en bas : la bulle couvre ce qu'elle montre. L'entrée
+*Visite* du menu du compte est de poste ; les étapes du SIS et du LMS aussi.
+
+**Contradiction — la bulle précédait la page.** Mesuré, étape par étape, au
+changement de titre : « Emploi du temps » paraît sur *Ma semaine*,
+« Colloscope » sur l'emploi du temps, « Les écrans, par thème » sur le
+courrier. Le moteur amont montre une étape dès que sa cible existe ; le
+rail et la barre la portent déjà sur la page précédente. Une étape qui
+nomme sa page attend désormais d'y être (dix secondes au plus).

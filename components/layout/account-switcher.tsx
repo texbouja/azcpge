@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, use
 import { createPortal } from "react-dom";
 import { Check, Plus, LogOut, Settings, Star, ChevronDown, AlertCircle, GripVertical, X, Compass } from "lucide-react";
 import { useTourSiPresent } from "@/components/tour/tour-provider";
+import { useIsMobile } from "@/hooks/use-media-query";
 import { useTranslations } from "next-intl";
 import { useAccountStore, type AccountEntry } from "@/stores/account-store";
 import { useAuthStore } from "@/stores/auth-store";
@@ -36,8 +37,10 @@ function AccountAvatar({ account, size = "sm" }: { account: AccountEntry; size?:
 export function AccountSwitcher({ variant = "rail", className }: AccountSwitcherProps) {
   const t = useTranslations("sidebar");
   const router = useRouter();
-  // La visite, au téléphone comme au bureau : ce menu est partout (0.31).
+  // La visite, sur poste seulement (0.31) : au téléphone, barres en tiroir et
+  // rail en bas, la bulle couvre ce qu'elle montre — l'amont ne l'y offre pas.
   const visite = useTourSiPresent();
+  const telephone = useIsMobile();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
@@ -384,7 +387,7 @@ export function AccountSwitcher({ variant = "rail", className }: AccountSwitcher
               <Settings className="w-4 h-4" />
               {t("settings")}
             </button>
-            {visite && (
+            {visite && !telephone && (
               <button
                 onClick={() => {
                   setOpen(false);

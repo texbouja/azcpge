@@ -5,8 +5,8 @@ import type { Exigence, TourStep } from "./tour-steps";
  * **La visite du SIS** (chantier 0.31) — tirée de la nomenclature, avec la
  * règle d'ouverture de la barre : un écran se visite si la barre le montre.
  *
- * Sur poste, l'étape éclaire le lien de l'écran dans la barre, l'écran ouvert
- * derrière ; au téléphone, la barre est un tiroir : l'étape éclaire l'écran.
+ * L'étape éclaire le lien de l'écran dans la barre, l'écran ouvert derrière.
+ * La visite est de poste : au téléphone, la barre est un tiroir (0.31).
  */
 interface Arret {
   href: string;
@@ -46,7 +46,6 @@ export function etapesSis(): TourStep[] {
   const tous = [...ECRANS.values()].map(ouverture);
   const etapes: TourStep[] = [
     { id: "sis-rail", target: '[data-tour="nav-sis"]', titleKey: "tour.sis_rail_title", descriptionKey: "tour.sis_rail_desc", placement: "right", surface: "poste", exige: tous },
-    { id: "sis-rail-tel", target: '[data-tour="nav-sis"]', titleKey: "tour.sis_rail_title", descriptionKey: "tour.sis_rail_desc", placement: "top", surface: "telephone", exige: tous },
     { id: "sis-barre", target: '[data-tour="sis-barre"]', titleKey: "tour.sis_barre_title", descriptionKey: "tour.sis_barre_desc", placement: "right", surface: "poste", page: "/sis", exige: tous },
   ];
   for (const a of ARRETS) {
@@ -54,10 +53,7 @@ export function etapesSis(): TourStep[] {
     if (!ecran) continue;
     const exige = a.exige ?? [ouverture(ecran)];
     const commun = { titleKey: `tour.sis_${a.cle}_title`, descriptionKey: `tour.sis_${a.cle}_desc`, page: a.href, exige, sauf: a.sauf };
-    etapes.push(
-      { ...commun, id: `sis-${a.cle}`, target: `[data-tour="sis-ecran-${cleDeVisite(ecran)}"]`, placement: "right", surface: "poste" },
-      { ...commun, id: `sis-${a.cle}-tel`, target: '[data-tour="sis-contenu"]', placement: "top", surface: "telephone" },
-    );
+    etapes.push({ ...commun, id: `sis-${a.cle}`, target: `[data-tour="sis-ecran-${cleDeVisite(ecran)}"]`, placement: "right", surface: "poste" });
   }
   return etapes;
 }
