@@ -95,6 +95,8 @@ export function LmsCohortes({
   const classeDe = new Map(etat.classes.map((c) => [c.id, c.nom]));
   const listees = etat.cohortes.filter((c) => (c.finLe < etat.aujourdhui) === archives);
   const matiereDe = new Map(etat.matieres.map((m) => [m.id, m.nom]));
+  // Les animateurs, choisis à la création de l'activité parmi les enseignants.
+  const enseignantDe = new Map(etat.enseignants.map((p) => [p.id, p.nom]));
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-4 space-y-3">
@@ -127,6 +129,14 @@ export function LmsCohortes({
                 {court(c.debutLe)} → {court(c.finLe)}
               </span>
               <span className="text-xs tabular-nums text-muted-foreground">{ts("cohorte_eleves_n", { n: c.membres.length })}</span>
+              {c.animateurs.length > 0 && (() => {
+                const noms = c.animateurs.map((id) => enseignantDe.get(id)).filter(Boolean).join(", ");
+                return (
+                  <span className="basis-full text-xs text-muted-foreground truncate sm:basis-auto sm:max-w-xs" title={noms}>
+                    {noms}
+                  </span>
+                );
+              })()}
               {c.modifiable && !archives && (
                 <button
                   onClick={() => setEdite({ cohorte: c })}
