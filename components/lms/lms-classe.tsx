@@ -67,7 +67,7 @@ export function LmsClasse({ classeId, donnees }: { classeId: string; donnees: Do
                       </span>
                     </>
                   ) : (
-                    <span className="text-muted-foreground">{t("aucune_publication")}</span>
+                    <span className="text-muted-foreground">{t("carte_sans_publication")}</span>
                   )}
                 </div>
               </Link>

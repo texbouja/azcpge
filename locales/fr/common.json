@@ -3747,7 +3747,7 @@
     "motif_correcteur_hors_liste": "Correcteur inconnu"
   },
   "lms": {
-    "aucune_publication": "Aucune publication pour l’instant",
+    "carte_sans_publication": "Aucune publication pour l’instant",
     "section_cours": "Cours",
     "reprendre": "Reprendre",
     "reprendre_dans": "Dans",

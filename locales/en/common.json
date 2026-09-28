@@ -3747,7 +3747,7 @@
     "motif_correcteur_hors_liste": "Unknown marker"
   },
   "lms": {
-    "aucune_publication": "No publications yet",
+    "carte_sans_publication": "No publications yet",
     "section_cours": "Courses",
     "reprendre": "Reuse",
     "reprendre_dans": "Into",
