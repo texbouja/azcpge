@@ -1648,10 +1648,12 @@ export function CalendarApp({ linkSegments }: CalendarAppProps = {}) {
       )}
 
       {!inlineApp && (
-      <div className="flex flex-col flex-1 min-w-0 min-h-0">
-        {/* La barre des modules (titre, compte), comme le SIS ; la barre du
-            calendrier et son menu viennent en dessous (Sadik, 29 sept.). */}
-        {!isEmbedded && <MobileHeader title={t("title")} sansMenu />}
+      /* **Isolé** : l'en-tête des jours (z-50) reste sous le tiroir du
+         téléphone, au lieu de passer devant (Sadik, 29 sept.). */
+      <div className="isolate flex flex-col flex-1 min-w-0 min-h-0">
+        {/* La barre des modules, comme le SIS : le menu du calendrier, le
+            titre, le compte (Sadik, 29 sept.). La barre du calendrier suit. */}
+        {!isEmbedded && <MobileHeader title={t("title")} onMenu={() => setNarrowSidebarOpen(true)} />}
         <CalendarToolbar
           selectedDate={selectedDate}
           visibleDate={visibleDate}
@@ -1669,7 +1671,7 @@ export function CalendarApp({ linkSegments }: CalendarAppProps = {}) {
           selectedCalendarIds={selectedCalendarIds}
           onToggleVisibility={toggleCalendarVisibility}
           enableCalendarTasks={enableCalendarTasks}
-          onMenuClick={isNarrow ? () => setNarrowSidebarOpen(true) : undefined}
+          onMenuClick={isNarrow && isEmbedded ? () => setNarrowSidebarOpen(true) : undefined}
         />
 
         <div

@@ -308,7 +308,9 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
             />
           )}
 
-          <main className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
+          {/* Isolé : ce que l'écran empile (l'en-tête collant de l'emploi du
+              temps) reste sous le tiroir du téléphone. */}
+          <main className={cn("isolate flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
             {actif.id === "inscriptions" ? (
               <Grille
                 portee={portee}

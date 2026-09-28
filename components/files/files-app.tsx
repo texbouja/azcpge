@@ -27,7 +27,7 @@ import { FilePreviewModal } from "@/components/files/file-preview-modal";
 import { WopiEditor } from "@/components/files/wopi-editor";
 import { useWopiStatus, fileExtension } from "@/hooks/use-wopi-status";
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { AlertTriangle, Loader2, X } from "lucide-react";
 import { isFilePreviewable } from "@/lib/file-preview";
 import { appPath, buildFilesPath, parseFilesPath, type FilesDeepLink } from "@/lib/deep-links";
 import { consumePendingDeepLinkEntry, subscribePendingDeepLink } from "@/lib/deep-link-handoff";
@@ -111,6 +111,23 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
 
   const { dialogProps: confirmDialogProps, confirm: confirmDialog } = useConfirmDialog();
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  // L'avertissement masqué se souvient de l'être, dans ce navigateur ; sans
+  // stockage, il revient — rien ne se perd.
+  const [avertissementMasque, setAvertissementMasque] = useState(() => {
+    try {
+      return localStorage.getItem("azcpge.fichiers.avertissement-masque") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const masquerAvertissement = () => {
+    setAvertissementMasque(true);
+    try {
+      localStorage.setItem("azcpge.fichiers.avertissement-masque", "1");
+    } catch {
+      /* stockage fermé : masqué pour cette visite seulement */
+    }
+  };
   const [previewFile, setPreviewFile] = useState<string | null>(null);
   // WOPI document editing (#425): name of the file open in the editor overlay.
   const [editFile, setEditFile] = useState<string | null>(null);
@@ -599,10 +616,6 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
                 </div>
               ) : (
                 <div className="flex flex-col flex-1 min-h-0">
-                  <div className="mx-4 mt-3 mb-1 flex items-start gap-2 rounded-md border border-yellow-500/30 bg-yellow-500/10 px-3 py-2">
-                    <AlertTriangle className="w-4 h-4 text-yellow-500 shrink-0 mt-0.5" />
-                    <p className="text-xs text-yellow-700 dark:text-yellow-400">{t("stability_warning")}</p>
-                  </div>
                 <FileBrowser
                   currentPath={currentPath}
                   resources={resources}
@@ -657,6 +670,23 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
                   sharingEnabled={sharingEnabled}
                   onShare={handleShare}
                 />
+                {/* **L'avertissement, en pied** (Sadik, 29 sept.) : il n'obstrue plus
+                    les fichiers, et se masque. */}
+                {!avertissementMasque && (
+                  <div className="mx-4 mb-3 mt-1 flex items-start gap-2 rounded-md border border-yellow-500/30 bg-yellow-500/10 px-3 py-2">
+                    <AlertTriangle className="w-4 h-4 text-yellow-500 shrink-0 mt-0.5" />
+                    <p className="flex-1 text-xs text-yellow-700 dark:text-yellow-400">{t("stability_warning")}</p>
+                    <button
+                      type="button"
+                      onClick={masquerAvertissement}
+                      title={t("masquer_avertissement")}
+                      aria-label={t("masquer_avertissement")}
+                      className="shrink-0 rounded p-0.5 text-yellow-700 hover:bg-yellow-500/20 dark:text-yellow-400"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
                 </div>
               )}
             </div>

@@ -34,6 +34,8 @@ interface MobileHeaderProps {
    * n'a pas de tiroir (Fichiers). La barre garde le titre et le compte.
    */
   sansMenu?: boolean;
+  /** Le menu ouvre le tiroir propre à l'écran (le calendrier), pas celui de l'interface. */
+  onMenu?: () => void;
 }
 
 export function MobileHeader({
@@ -49,6 +51,7 @@ export function MobileHeader({
   onClearSearch,
   searchActive = false,
   sansMenu = false,
+  onMenu,
 }: MobileHeaderProps) {
   const t = useTranslations('sidebar');
   const { toggleSidebar, goBack, sidebarOpen } = useUIStore();
@@ -59,8 +62,13 @@ export function MobileHeader({
   const isPaneDesktop = useIsDesktop();
   if (isPaneDesktop) return null;
 
+  // Un menu fourni par l'écran suit son propre tiroir : pas l'état de celui de l'interface.
+  const tiroirOuvert = onMenu ? false : sidebarOpen;
+
   const handleLeftAction = () => {
-    if (showBack && onBack) {
+    if (!showBack && onMenu) {
+      onMenu();
+    } else if (showBack && onBack) {
       onBack();
     } else if (showBack) {
       goBack();
@@ -85,16 +93,16 @@ export function MobileHeader({
           onClick={handleLeftAction}
           className={cn(
             "h-11 w-11",
-            !showBack && sidebarOpen && "bg-accent"
+            !showBack && tiroirOuvert && "bg-accent"
           )}
           data-sidebar-toggle={!showBack ? "" : undefined}
           aria-label={showBack ? t('mobile.go_back') : t('mobile.toggle_menu')}
-          aria-expanded={!showBack ? sidebarOpen : undefined}
+          aria-expanded={!showBack ? tiroirOuvert : undefined}
           aria-controls={!showBack ? sidebarId : undefined}
         >
           {showBack ? (
             <ArrowLeft className="h-5 w-5" />
-          ) : sidebarOpen ? (
+          ) : tiroirOuvert ? (
             <X className="h-5 w-5" />
           ) : (
             <Menu className="h-5 w-5" />
