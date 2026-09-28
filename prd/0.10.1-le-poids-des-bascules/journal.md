@@ -48,3 +48,14 @@ passées au volume, identiques octet pour octet (`cmp`), puis effacées de
 racine du volume) ; `reprises/` n'est pas élagué. Pas de repli silencieux :
 si le volume échoue, la migration s'arrête ; `SIS_SAUVEGARDES=<dossier>`
 garde l'ancienne voie, explicitement.
+
+**Relevé — lot 2, sur trois bascules.** Disque stable à 51 Go, cache stable
+à 6,0 Go (plafond 10 Go). Une anomalie apparente : le conteneur tournait sur
+une image ni `latest` ni `prev`. **Contradiction avec ce qu'on croyait** :
+avec le magasin containerd (Docker 29), l'identifiant d'une image est celui
+de son index OCI, qui porte des attestations horodatées ; trois
+constructions au contenu identique (mêmes couches, même configuration —
+vérifié) ont trois identifiants. Compose compare la configuration, pas
+l'index : il n'avait rien à recréer, le conteneur portait déjà le contenu
+de `latest`. Aucune panne. Le ménage efface donc toute image sans nom
+qu'aucun conteneur n'utilise, plutôt que la seule ancienne `prev`.

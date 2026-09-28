@@ -153,20 +153,21 @@ poser_typst() {
 # rollback n'a jamais besoin que de `prev` ; le reste s'efface, après une
 # bascule saine seulement.
 menage() {
-  local ancienne="$1" id_latest id_prev
-  id_latest="$(docker image inspect -f '{{.Id}}' "$IMAGE" 2>/dev/null || true)"
-  id_prev="$(docker image inspect -f '{{.Id}}' "$PREV" 2>/dev/null || true)"
-  if [ -n "$ancienne" ] && [ "$ancienne" != "$id_latest" ] && [ "$ancienne" != "$id_prev" ]; then
-    docker image rm "$ancienne" >/dev/null 2>&1 && echo "— ancienne image effacée (${ancienne:7:12})" || true
-  fi
+  # Les images sans nom qu'aucun conteneur n'utilise. Pas seulement l'ancienne
+  # `prev` : avec le magasin containerd (Docker 29), deux constructions au
+  # contenu identique ont deux identifiants (l'index OCI porte ses
+  # attestations), et le conteneur peut garder l'enveloppe d'avant — Compose
+  # compare la configuration, pas l'index, et n'a rien à recréer (mesuré le
+  # 28 sept.). L'image qu'un conteneur utilise n'est jamais effacée.
+  local effacees
+  effacees="$(docker image prune -f 2>/dev/null | grep -c '^deleted:' || true)"
+  echo "— images orphelines effacées : ${effacees:-0}"
   docker builder prune -f --max-used-space "$CACHE_MAX" >/dev/null 2>&1 || true
   echo "— cache de construction : $(docker system df --format '{{.Type}} {{.Size}}' | awk '/^Build/{print $3}')"
 }
 
 basculer() {
   poser_typst
-  local ancienne
-  ancienne="$(docker image inspect -f '{{.Id}}' "$PREV" 2>/dev/null || true)"
   echo "— l'image courante devient $PREV"
   docker tag "$IMAGE" "$PREV" 2>/dev/null || true
   echo "— build de $IMAGE ($(build_args_env))"
@@ -176,7 +177,7 @@ basculer() {
   docker compose -f "$COMPOSE" up -d
   attend_sante || { echo "échec — rollback." >&2; rollback; exit 1; }
   smoke || { echo "échec accueil — rollback." >&2; rollback; exit 1; }
-  menage "$ancienne"
+  menage
   echo "— bascule terminée."
 }
 
