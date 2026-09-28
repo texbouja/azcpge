@@ -29,6 +29,9 @@ ENV_FILE="/opt/secrets/azcpge.env"
 HEALTH_URL="http://127.0.0.1:3095/api/health"
 HOME_URL="http://127.0.0.1:3095/"
 STARTUP_S=120
+# Le plafond du cache de construction (0.10.1, Sadik : 10 Go). Au-delà, les
+# couches les moins récentes s'élaguent après chaque bascule saine.
+CACHE_MAX="${BASCULE_CACHE_MAX:-10GB}"
 
 usage() {
   grep '^#' "$0" | sed '1,3d;s/^#   //;s/^#//'
@@ -144,8 +147,26 @@ poser_typst() {
   echo "— typst posé dans le contexte ($(cat .build/typst.version), $(cut -c1-12 .build/typst.sha256)…)"
 }
 
+# **Une bascule ne laisse rien derrière elle** (incident du 28 sept., 0.10.1).
+# Avant elle, chaque bascule orphelinait l'ancienne `prev` (502 Mo) et
+# ajoutait ~1,6 Go de cache jamais repris : 128 Go en quatre jours. Le
+# rollback n'a jamais besoin que de `prev` ; le reste s'efface, après une
+# bascule saine seulement.
+menage() {
+  local ancienne="$1" id_latest id_prev
+  id_latest="$(docker image inspect -f '{{.Id}}' "$IMAGE" 2>/dev/null || true)"
+  id_prev="$(docker image inspect -f '{{.Id}}' "$PREV" 2>/dev/null || true)"
+  if [ -n "$ancienne" ] && [ "$ancienne" != "$id_latest" ] && [ "$ancienne" != "$id_prev" ]; then
+    docker image rm "$ancienne" >/dev/null 2>&1 && echo "— ancienne image effacée (${ancienne:7:12})" || true
+  fi
+  docker builder prune -f --max-used-space "$CACHE_MAX" >/dev/null 2>&1 || true
+  echo "— cache de construction : $(docker system df --format '{{.Type}} {{.Size}}' | awk '/^Build/{print $3}')"
+}
+
 basculer() {
   poser_typst
+  local ancienne
+  ancienne="$(docker image inspect -f '{{.Id}}' "$PREV" 2>/dev/null || true)"
   echo "— l'image courante devient $PREV"
   docker tag "$IMAGE" "$PREV" 2>/dev/null || true
   echo "— build de $IMAGE ($(build_args_env))"
@@ -155,6 +176,7 @@ basculer() {
   docker compose -f "$COMPOSE" up -d
   attend_sante || { echo "échec — rollback." >&2; rollback; exit 1; }
   smoke || { echo "échec accueil — rollback." >&2; rollback; exit 1; }
+  menage "$ancienne"
   echo "— bascule terminée."
 }
 
