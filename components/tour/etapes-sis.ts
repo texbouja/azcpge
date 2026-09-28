@@ -45,7 +45,7 @@ const ouverture = (e: EcranSis): Exigence => ({ ecran: e.droit ?? e.id, action: 
 export function etapesSis(): TourStep[] {
   const tous = [...ECRANS.values()].map(ouverture);
   const etapes: TourStep[] = [
-    { id: "sis-rail", target: '[data-tour="nav-sis"]', titleKey: "tour.sis_rail_title", descriptionKey: "tour.sis_rail_desc", placement: "right", surface: "poste", exige: tous },
+    { id: "sis-rail", target: '[data-tour="nav-sis"]', titleKey: "tour.sis_rail_title", descriptionKey: "tour.sis_rail_desc", placement: "right", surface: "poste", page: "/sis", exige: tous },
     { id: "sis-barre", target: '[data-tour="sis-barre"]', titleKey: "tour.sis_barre_title", descriptionKey: "tour.sis_barre_desc", placement: "right", surface: "poste", page: "/sis", exige: tous },
   ];
   for (const a of ARRETS) {

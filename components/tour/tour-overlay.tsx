@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { useTour } from "./tour-provider";
+import type { TourStep } from "./tour-steps";
 import { cn } from "@/lib/utils";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 
@@ -95,6 +96,10 @@ export function TourOverlay() {
   const [targetRect, setTargetRect] = useState<Rect | null>(null);
   const [tooltipPos, setTooltipPos] = useState<{ top: number; left: number } | null>(null);
   const [visible, setVisible] = useState(false);
+  // **Ce que la bulle montre** (0.31) : l'étape affichée, gardée pendant que la
+  // suivante attend sa page — sans quoi le titre suivant paraissait sur la
+  // page précédente, le temps du fondu.
+  const [montree, setMontree] = useState<{ step: TourStep; index: number } | null>(null);
   const [mounted, setMounted] = useState(false);
   const tooltipRef = useRef<HTMLDivElement>(null);
   const pendingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -169,6 +174,7 @@ export function TourOverlay() {
           if (cancelled) return;
           console.log(`[Tour] Step ${currentStep + 1} "${step.id}": showing tooltip`);
           updatePositionRef.current();
+          setMontree({ step, index: currentStep });
           setVisible(true);
           // Second position update after tooltip renders with final dimensions
           requestAnimationFrame(() => {
@@ -269,8 +275,10 @@ export function TourOverlay() {
       }
     : null;
 
-  const isLast = currentStep >= totalSteps - 1;
-  const isFirst = currentStep === 0;
+  const affichee = montree?.step ?? step;
+  const rang = montree?.index ?? currentStep;
+  const isLast = rang >= totalSteps - 1;
+  const isFirst = rang === 0;
   const isInteractive = step.interactive;
 
   const reducedMotion =
@@ -351,7 +359,7 @@ export function TourOverlay() {
         }}
         role="dialog"
         aria-modal="true"
-        aria-label={t(step.titleKey)}
+        aria-label={t(affichee.titleKey)}
         className={cn(
           "fixed z-[9999] transition-all",
           visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"
@@ -368,14 +376,14 @@ export function TourOverlay() {
         <div className="bg-background border border-border rounded-xl shadow-2xl p-4">
           {/* Step counter */}
           <p className="text-xs text-muted-foreground mb-1" aria-live="polite">
-            {t("tour.step_counter", { current: currentStep + 1, total: totalSteps })}
+            {t("tour.step_counter", { current: rang + 1, total: totalSteps })}
           </p>
 
           {/* Title */}
-          <h3 className="font-semibold text-sm text-foreground">{t(step.titleKey)}</h3>
+          <h3 className="font-semibold text-sm text-foreground">{t(affichee.titleKey)}</h3>
 
           {/* Description */}
-          <p className="text-sm text-muted-foreground mt-1">{t(step.descriptionKey)}</p>
+          <p className="text-sm text-muted-foreground mt-1">{t(affichee.descriptionKey)}</p>
 
           {/* Navigation buttons */}
           <div className="flex items-center justify-between mt-3">
@@ -400,7 +408,8 @@ export function TourOverlay() {
               </button>
               <button
                 onClick={nextStep}
-                className="text-xs px-3 py-1.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                disabled={!visible}
+                className="text-xs px-3 py-1.5 rounded-md bg-primary disabled:opacity-60 text-primary-foreground hover:bg-primary/90 transition-colors"
               >
                 {isLast ? t("tour.finish") : t("tour.next")}
               </button>
