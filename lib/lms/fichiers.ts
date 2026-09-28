@@ -91,6 +91,18 @@ export async function tousLesNoeuds(creds: StalwartCredentials, accountId: strin
   return ((r[1].list as Noeud[] | undefined) ?? []).map((n) => ({ ...n, parentId: n.parentId ?? null }));
 }
 
+/** Le partage propre de quelques nœuds. */
+export async function lirePartages(
+  creds: StalwartCredentials,
+  accountId: string,
+  ids: string[]
+): Promise<Map<string, Record<string, Droits>>> {
+  if (ids.length === 0) return new Map();
+  const [r] = await appel(creds, [['FileNode/get', { accountId, ids, properties: ['shareWith'] }, 'g']]);
+  const list = (r[1].list as Array<{ id: string; shareWith?: Record<string, Droits> | null }> | undefined) ?? [];
+  return new Map(list.map((n) => [n.id, n.shareWith ?? {}]));
+}
+
 interface Creation {
   name: string;
   parentId: string | null;

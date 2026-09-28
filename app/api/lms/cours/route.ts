@@ -16,6 +16,10 @@ import {
   rangerLesCours,
   tousLesCours
 } from '@/lib/lms/cours';
+import { getStalwartCredentials } from '@/lib/stalwart/credentials';
+import { dossierRacine } from '@/lib/lms/publications';
+import { origineDe } from '@/lib/lms/origine';
+import { rabattreLesArchives } from '@/lib/lms/archives';
 import { logger } from '@/lib/logger';
 
 /**
@@ -117,6 +121,20 @@ export async function GET(request: NextRequest) {
             .where(and(tout ? undefined : inArray(cohortes.id, idsCohortes), eq(cohortes.origine, 'professeur')))
             .orderBy(desc(cohortes.annee), asc(cohortes.nom))
         : [];
+
+    // **Au prochain geste de l'auteur** (lot 5) : ses publications devenues
+    // archives passent en lecture dans Stalwart. En fond : l'ouverture du LMS
+    // n'attend pas.
+    if (publier && !tout) {
+      const aujourdhui = jourDuCentre(new Date(), configuration.fuseau);
+      const [creds, lmsId] = await Promise.all([getStalwartCredentials(request), dossierRacine(base, 'compte')]);
+      if (creds && lmsId) {
+        const ctx = { base, creds, lmsId, domaine: garde.adresse.split('@')[1] ?? '', origine: origineDe(request) };
+        void rabattreLesArchives(ctx, garde.adresse, aujourdhui).catch((error) =>
+          logger.warn('LMS : les archives n’ont pas été rabattues', { error: error instanceof Error ? error.message : 'inconnu' })
+        );
+      }
+    }
 
     const [partage] = await base
       .select({ id: lmsDroits.publicationId })

@@ -190,3 +190,28 @@ compte au rôle maison `admin` (« not authorized to grant permissions » :
 le rôle porte des permissions de calendrier qu'`admin@` n'a pas). La preuve
 de l'écran simule la session d'administration ; la lecture réelle (42) est
 faite par le même module.
+
+## 28 sept. 2026 — lot 5, l'archive
+
+**Question → réponse (Sadik).** Au terme, la lecture seule dans Stalwart se
+pose **au prochain geste** : à la prochaine visite de l'auteur dans le LMS,
+en son nom. Écartés : une clé déléguée jusqu'au terme (une année de vie,
+cinq clés par compte) ; le LMS seul (l'auteur garderait la main dans
+Fichiers).
+
+**Tranché sans question.** « Clore » fait d'aujourd'hui le dernier jour :
+l'archive — LMS et Stalwart — commence demain. Une activité qui commence
+aujourd'hui ne peut finir hier.
+
+**Relevé (comptes jetables, détruits, annuaire 292).** L'auteur rabat lui-même
+son partage en lecture, sur le dossier et ses enfants ; ses pièces ne se
+renomment plus ; l'élève lit et télécharge ; `admin` garde la main. **Reste
+un résidu** : l'auteur peut encore ajouter un fichier au dossier archivé,
+qui hérite des droits de la catégorie (un niveau). Le LMS ne montre que ce
+qu'il a posé ; l'ôter demanderait de déplacer le dossier hors de portée de
+l'auteur, ce que seul `admin` peut.
+
+**Relevé (base réelle, transaction annulée).** Se rabat la publication dont
+toutes les activités sont passées leur fin ; ni celle d'une activité
+vivante, ni celle qui vise aussi une vivante ; rien le jour même de la fin ;
+rien deux fois (`partage_archive_le`, migration 0070).

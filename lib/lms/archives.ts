@@ -1,0 +1,91 @@
+import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import type * as schema from '@/db/schema';
+import { lmsPublications } from '@/db/schema';
+import { type Droits, LECTURE, lirePartages, modifier, tousLesNoeuds } from '@/lib/lms/fichiers';
+import type { Contexte } from '@/lib/lms/publications';
+import { logger } from '@/lib/logger';
+
+type Base = PostgresJsDatabase<typeof schema>;
+
+/**
+ * **Le partage d'une archive** (chantier 0.20.1, lot 5). Une publication
+ * adressée à des activités toutes passées leur fin se lit encore, et ne
+ * s'écrit plus : le LMS le refuse aussitôt ; dans Stalwart, chacun de ses
+ * destinataires passe en lecture — auteur compris — **au prochain geste de
+ * l'auteur** (Sadik, 28 sept.). Le socle agit toujours au nom de quelqu'un :
+ * au terme, personne n'agit, et aucune clé ne vit une année pour cela.
+ *
+ * Mesuré le 28 sept. : l'auteur rabat lui-même son partage ; ses pièces ne
+ * se renomment plus ; il peut encore ajouter au dossier, qui hérite du droit
+ * de la catégorie (un niveau) — le LMS ne montre pas ce qu'il n'a pas posé.
+ */
+
+/** Chaque destinataire, en lecture. */
+export function enLecture(partage: Record<string, Droits>): Record<string, Droits> {
+  return Object.fromEntries(Object.keys(partage).map((k) => [k, LECTURE]));
+}
+
+/** Le nœud et tout ce qu'il contient. */
+export function arbreDe(noeuds: ReadonlyArray<{ id: string; parentId: string | null }>, racine: string): string[] {
+  const enfants = new Map<string, string[]>();
+  for (const n of noeuds) if (n.parentId) enfants.set(n.parentId, [...(enfants.get(n.parentId) ?? []), n.id]);
+  const arbre: string[] = [];
+  const pile = [racine];
+  while (pile.length) {
+    const id = pile.pop() as string;
+    arbre.push(id);
+    pile.push(...(enfants.get(id) ?? []));
+  }
+  return arbre;
+}
+
+/** Les publications de l'auteur devenues archives, dont le partage n'est pas encore rabattu. */
+export async function aRabattre(base: Base, auteur: string, aujourdhui: string) {
+  return base
+    .select({ id: lmsPublications.id, dossier: lmsPublications.dossier })
+    .from(lmsPublications)
+    .where(
+      and(
+        eq(lmsPublications.auteur, auteur),
+        isNull(lmsPublications.partageArchiveLe),
+        isNotNull(lmsPublications.dossier),
+        isNull(lmsPublications.espace),
+        sql`exists (select 1 from lms_publications_cohortes pc where pc.publication_id = ${lmsPublications.id})`,
+        sql`not exists (select 1 from lms_publications_classes pl where pl.publication_id = ${lmsPublications.id})`,
+        sql`not exists (select 1 from lms_publications_cohortes pc join cohortes c on c.id = pc.cohorte_id
+                        where pc.publication_id = ${lmsPublications.id} and c.fin_le >= ${aujourdhui})`
+      )
+    );
+}
+
+const enCours = new Set<string>();
+
+/** Rabat le partage des archives de l'auteur ; une erreur se consigne et se retente à la visite suivante. */
+export async function rabattreLesArchives(ctx: Contexte, auteur: string, aujourdhui: string): Promise<number> {
+  if (enCours.has(auteur)) return 0;
+  enCours.add(auteur);
+  try {
+    const publications = await aRabattre(ctx.base, auteur, aujourdhui);
+    if (publications.length === 0) return 0;
+    const noeuds = await tousLesNoeuds(ctx.creds, ctx.lmsId);
+    let faites = 0;
+    for (const p of publications) {
+      try {
+        const ids = arbreDe(noeuds, p.dossier as string);
+        const partages = await lirePartages(ctx.creds, ctx.lmsId, ids);
+        const update = Object.fromEntries(
+          [...partages].filter(([, sw]) => Object.keys(sw).length > 0).map(([id, sw]) => [id, { shareWith: enLecture(sw) }])
+        );
+        await modifier(ctx.creds, ctx.lmsId, update);
+        await ctx.base.update(lmsPublications).set({ partageArchiveLe: new Date() }).where(eq(lmsPublications.id, p.id));
+        faites++;
+      } catch (error) {
+        logger.warn('LMS : le partage d’une archive n’a pas été rabattu', { publication: p.id, error: error instanceof Error ? error.message : 'inconnu' });
+      }
+    }
+    return faites;
+  } finally {
+    enCours.delete(auteur);
+  }
+}
