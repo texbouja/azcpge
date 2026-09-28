@@ -1,4 +1,5 @@
 import { etapesSis } from "./etapes-sis";
+import { etapesLms } from "./etapes-lms";
 import type { EcransAutorises } from "@/stores/sis-store";
 
 /**
@@ -236,7 +237,7 @@ export const DEMO_TOUR_STEPS: TourStep[] = [
 ];
 
 /** Les étapes du SIS et du LMS, déclarées à part (lots 2 et 3), après le courrier. */
-export const MODULE_TOUR_STEPS: TourStep[] = [...etapesSis()];
+export const MODULE_TOUR_STEPS: TourStep[] = [...etapesSis(), ...etapesLms()];
 
 export function getTourSteps(options: {
   isDemoMode: boolean;

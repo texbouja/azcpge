@@ -296,7 +296,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
           {inlineApp && <InlineAppView apps={loadedApps} activeAppId={inlineApp.id} onClose={closeInlineApp} />}
           {!inlineApp && <MobileHeader title={titre} sidebarId={idDuPanneau} />}
 
-          <main className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
+          <main data-tour="lms-contenu" className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
             {regardee?.href === HREF_ACTIVES || regardee?.href === HREF_ARCHIVES ? (
               <LmsCohortes
                 key={regardee.href}

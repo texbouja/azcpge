@@ -61,6 +61,7 @@ describe('la visite selon les droits', () => {
 import fr from '@/locales/fr/common.json';
 import en from '@/locales/en/common.json';
 import { etapesSis } from '@/components/tour/etapes-sis';
+import { etapesLms } from '@/components/tour/etapes-lms';
 
 describe('la visite du SIS', () => {
   const eleveReel = {
@@ -76,7 +77,7 @@ describe('la visite du SIS', () => {
     getTourSteps({ isDemoMode: false, supportsCalendar: true, supportsWebDAV: true, ecrans: ecrans as never, telephone }).map((s) => s.id);
 
   it('chaque étape a son titre et sa phrase, en français et en anglais', () => {
-    const cles = etapesSis().flatMap((s) => [s.titleKey, s.descriptionKey]);
+    const cles = [...etapesSis(), ...etapesLms()].flatMap((s) => [s.titleKey, s.descriptionKey]);
     for (const langue of [fr, en] as unknown as Array<{ tour: Record<string, string> }>) {
       for (const cle of cles) expect(langue.tour[cle.replace(/^tour\./, '')], cle).toBeTruthy();
     }
@@ -99,5 +100,30 @@ describe('la visite du SIS', () => {
     expect(v).toContain('sis-edt-tel');
     expect(v).not.toContain('sis-edt');
     expect(v).not.toContain('sis-barre');
+  });
+});
+
+describe('la visite du LMS', () => {
+  const visite = (lms: object, telephone = false) =>
+    getTourSteps({ isDemoMode: false, supportsCalendar: true, supportsWebDAV: true, ecrans: { lms } as never, telephone })
+      .map((s) => s.id)
+      .filter((i) => i.startsWith('lms-'));
+
+  it('l’élève : ses matières et le fil', () => {
+    expect(visite({ consulter: 'lecture' })).toEqual(['lms-rail', 'lms-barre-eleve', 'lms-fil']);
+  });
+
+  it('le professeur : ses cours, le fil, Publier, les activités', () => {
+    expect(visite({ consulter: 'lecture', publier: 'ecriture' })).toEqual(['lms-rail', 'lms-barre-prof', 'lms-fil', 'lms-publier', 'lms-activites']);
+  });
+
+  it('la direction : toutes les classes, les activités, l’administration', () => {
+    expect(visite({ consulter: 'lecture', consulter_tout: 'lecture', administrer: 'ecriture' })).toEqual([
+      'lms-rail', 'lms-barre-direction', 'lms-fil', 'lms-activites', 'lms-administration'
+    ]);
+  });
+
+  it('au téléphone : le rail, le fil, Publier', () => {
+    expect(visite({ consulter: 'lecture', publier: 'ecriture' }, true)).toEqual(['lms-rail-tel', 'lms-fil', 'lms-publier']);
   });
 });

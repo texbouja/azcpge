@@ -39,12 +39,12 @@ export function LmsSidebar({ sections, cheminActif, onChoisir, ariaLabel }: LmsS
   }, []);
 
   return (
-    <nav aria-label={ariaLabel} className="flex-1 overflow-y-auto py-2">
+    <nav aria-label={ariaLabel} data-tour="lms-barre" className="flex-1 overflow-y-auto py-2">
       {sections.map((section, rang) => {
         const ouvert = bascules[section.id] ? !!section.repliee : !section.repliee;
 
         return (
-          <div key={section.id}>
+          <div key={section.id} data-tour={`lms-section-${section.id}`}>
             <button
               onClick={() => basculer(section.id)}
               data-section-name={section.id}

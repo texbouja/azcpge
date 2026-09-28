@@ -109,7 +109,7 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
                 {t("annonce")}
               </button>
             )}
-            <button type="button" onClick={() => setPublier(true)} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground">
+            <button type="button" onClick={() => setPublier(true)} data-tour="lms-publier" className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground">
               <Plus className="w-4 h-4" />
               {t("publier")}
             </button>
