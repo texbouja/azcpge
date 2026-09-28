@@ -17,6 +17,8 @@ export interface DonneesCours extends DonneesLms {
   classesDuNiveau: Record<string, Array<{ id: string; nom: string }>>;
   /** Pour la direction : qui enseigne chaque cours, par `classeId|matiereId`. */
   enseignants?: Record<string, string[]>;
+  /** Pour la direction : la dernière publication visible de chaque cours. */
+  dernieres?: Record<string, { titre: string; publieeLe: string; categorieId: string }>;
   /** Le jour du centre : une cohorte passée sa fin est une archive. */
   aujourdhui?: string;
   /** Ses cohortes (0.20.1) ; `publier` : il peut leur adresser une publication. */

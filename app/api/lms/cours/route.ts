@@ -62,7 +62,26 @@ export async function GET(request: NextRequest) {
     // **Qui enseigne chaque cours**, pour les cartes de la direction (écran
     // d'une classe) : les affectations du SIS, par classe et matière.
     const enseignants: Record<string, string[]> = {};
+    // **La dernière publication de chaque cours**, visible et non retirée : le
+    // corps de sa carte (Sadik, 28 sept.).
+    const dernieres: Record<string, { titre: string; publieeLe: Date; categorieId: string }> = {};
     if (tout) {
+      const pubs = await base
+        .selectDistinctOn([lmsPublicationsClasses.classeId, lmsPublications.matiereId], {
+          classeId: lmsPublicationsClasses.classeId,
+          matiereId: lmsPublications.matiereId,
+          titre: lmsPublications.titre,
+          publieeLe: lmsPublications.publieeLe,
+          categorieId: lmsPublications.categorieId
+        })
+        .from(lmsPublications)
+        .innerJoin(lmsPublicationsClasses, eq(lmsPublicationsClasses.publicationId, lmsPublications.id))
+        .where(and(isNotNull(lmsPublications.publieeLe), isNull(lmsPublications.retireeLe)))
+        .orderBy(lmsPublicationsClasses.classeId, lmsPublications.matiereId, desc(lmsPublications.publieeLe));
+      for (const p of pubs) {
+        dernieres[`${p.classeId}|${p.matiereId}`] = { titre: p.titre, publieeLe: p.publieeLe as Date, categorieId: p.categorieId };
+      }
+
       const lignes = await base
         .select({ classeId: affectations.classeId, matiereId: affectations.matiereId, nom: personnes.nom, prenom: personnes.prenom })
         .from(affectations)
@@ -164,6 +183,7 @@ export async function GET(request: NextRequest) {
       annees,
       cours,
       enseignants,
+      dernieres,
       espaces,
       classesDuNiveau,
       categories: await lireLesCategories(base),
