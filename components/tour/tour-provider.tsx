@@ -72,9 +72,11 @@ export function TourProvider({ children }: { children: ReactNode }) {
     telephone,
   });
 
+  // Connecté seulement : ce fournisseur enveloppe aussi la page de connexion.
+  const connecte = useAuthStore((s) => s.isAuthenticated);
   useEffect(() => {
-    void chargerSis();
-  }, [chargerSis]);
+    if (connecte) void chargerSis();
+  }, [connecte, chargerSis]);
 
   useEffect(() => {
     // One-time migration: if the legacy per-device flag is set but the synced

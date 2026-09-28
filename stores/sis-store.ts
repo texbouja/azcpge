@@ -58,12 +58,16 @@ export const useSisStore = create<SisState>()((set) => ({
 
         if (reponse.status === 401) {
           // Non authentifié : la garde du module conduit à la page de
-          // connexion — rien à mémoriser ici.
+          // connexion — rien à mémoriser ici, **pas même la réponse** : après
+          // la connexion, sans rechargement, la session doit se relire (sinon
+          // le module attend sans fin — incident du 28 sept., 0.31).
+          lance = null;
           set({ session: null, erreur: null, enCours: false });
           return;
         }
 
         if (!reponse.ok) {
+          lance = null;
           set({ session: null, erreur: 'indisponible', enCours: false });
           return;
         }
@@ -76,6 +80,7 @@ export const useSisStore = create<SisState>()((set) => ({
           enCours: false
         });
       } catch {
+        lance = null;
         set({ session: null, erreur: 'indisponible', enCours: false });
       }
     })();

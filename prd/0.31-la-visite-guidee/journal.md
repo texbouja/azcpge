@@ -39,3 +39,11 @@ le socle n'a plus (les réglages sont dans le menu du compte) ; « Raccourcis
 clavier » ramenait au courrier. La première passe aussitôt, dans le sens
 de la marche ; la deuxième vise le menu du compte ; la troisième reste sur
 la page.
+
+**Contradiction — un spin sans fin après la connexion (Sadik).** Régression
+du lot 1 : le fournisseur de la visite enveloppe aussi la page de
+connexion, et y lisait la session SIS ; le 401 restait mémorisé par la
+garde « une seule fois » du magasin, et après la connexion, sans
+rechargement, le module attendait une session qui ne venait plus. Le
+magasin oublie un 401 ou un échec ; la visite ne lit la session qu'une
+fois connecté. Test de non-régression, en échec sans le correctif.
