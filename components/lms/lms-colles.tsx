@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { jourDecale, rangDuJour } from "@/lib/sis/recurrence";
+import { lundiDe } from "@/lib/sis/colles-dates";
+import { LmsPlanche } from "@/components/lms/lms-planche";
 
 /**
  * **Mes colles** (chantier 0.22, lot 6) — pour le colleur, sa semaine :
@@ -14,6 +16,7 @@ import { jourDecale, rangDuJour } from "@/lib/sis/recurrence";
  */
 interface ColleDuColleur {
   id: string;
+  creneauId: string | null;
   nature: string;
   debut: string;
   fin: string;
@@ -53,6 +56,7 @@ export function LmsColles() {
   const [lundi, setLundi] = useState<string | null>(null);
   const [etat, setEtat] = useState<Reponse | null>(null);
   const [erreur, setErreur] = useState(false);
+  const [planche, setPlanche] = useState<{ creneauId: string; semaine: string; titre: string } | null>(null);
 
   const charger = useCallback(async (du: string | null) => {
     setErreur(false);
@@ -76,6 +80,7 @@ export function LmsColles() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-4 space-y-6">
+      {planche && <LmsPlanche key={`${planche.creneauId}|${planche.semaine}`} {...planche} onFerme={() => setPlanche(null)} />}
       {etat.colleur && (
         <section className="space-y-3">
           <div className="flex items-center gap-2">
@@ -105,6 +110,18 @@ export function LmsColles() {
                         {c.groupe && <span className="text-muted-foreground">{c.groupe}</span>}
                         {c.salle && <span className="text-muted-foreground">{c.salle}</span>}
                         {c.nature === "simulation" && <span className="text-xs text-muted-foreground">{t("colles_simulation")}</span>}
+                        {c.creneauId && (
+                          <button
+                            type="button"
+                            onClick={() => setPlanche({ creneauId: c.creneauId as string, semaine: lundiDe(jourDe(c.debut)), titre: `${c.classe} · ${c.matiere ?? ""} · ${c.groupe ?? ""} · ${leJour(jourDe(c.debut))}` })}
+                            title={t("planche")}
+                            aria-label={t("planche")}
+                            className="ms-auto inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs hover:bg-muted"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                            {t("planche")}
+                          </button>
+                        )}
                       </div>
                       {c.eleves.length > 0 && <p className="mt-0.5 text-xs text-muted-foreground">{c.eleves.join(", ")}</p>}
                     </li>
