@@ -9,7 +9,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
 import { cn } from "@/lib/utils";
-import { tiptapEnMarkdown, type NoeudTiptap } from "@/lib/sis/tiptap-markdown";
+import { markdownEnTiptap, tiptapEnMarkdown, type NoeudTiptap } from "@/lib/sis/tiptap-markdown";
 import { Superposition } from "@/components/sis/superposition";
 import { RichTextEditor } from "@/components/email/rich-text-editor";
 
@@ -22,7 +22,8 @@ const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown"
  * sujet. Le programme est celui de la colle. Chaque planche a trois modes, au choix
  * du colleur : un fichier déposé, le texte riche (l'éditeur du courrier,
  * formules comprises), le Markdown (texte pur). Passer du riche au Markdown
- * se fait sans perte ; le sens inverse prévient, puis garde le texte.
+ * se fait sans perte, et le retour aussi (`markdownEnTiptap`) ; il ne prévient
+ * que si le Markdown ne reviendrait pas identique.
  *
  * **L'aperçu se recompose à la frappe** (étape 4) : Typst, une seule page en
  * SVG — une image, que tout téléphone montre. Le PDF paginé, sur demande.
@@ -124,8 +125,11 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
       changement.markdown = editeur.current ? tiptapEnMarkdown(editeur.current.getJSON() as NoeudTiptap) : enMarkdown(b);
     }
     if (mode === "markdown" && voulu === "riche") {
-      if (b.markdown.trim() && !window.confirm(t("planche_vers_riche"))) return;
-      changement.riche = JSON.stringify({ type: "doc", content: b.markdown.split(/\n{2,}/).filter(Boolean).map((para) => ({ type: "paragraph", content: [{ type: "text", text: para }] })) });
+      // Le Markdown se lit dans les nœuds de l'éditeur ; on ne prévient que
+      // s'il ne reviendrait pas identique (une autre écriture, du HTML…).
+      const doc = markdownEnTiptap(b.markdown);
+      if (tiptapEnMarkdown(doc).trim() !== b.markdown.trim() && !window.confirm(t("planche_vers_riche"))) return;
+      changement.riche = JSON.stringify(doc);
     }
     modifier(courant, changement);
   };

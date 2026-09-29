@@ -3762,7 +3762,7 @@
     "planche_choisir_fichier": "Choisir un PDF ou une image",
     "planche_programme": "Programme de la semaine",
     "planche_enregistree": "Enregistrée",
-    "planche_vers_riche": "Le Markdown passe en texte simple : titres, listes et formules deviennent du texte. Continuer ?",
+    "planche_vers_riche": "L’éditeur réécrira une partie du Markdown. Continuer ?",
     "erreur_fichier_non_pris": "PDF ou image seulement",
     "erreur_planche_trop_longue": "Planche trop longue",
     "erreur_planche_illisible": "Planche illisible",

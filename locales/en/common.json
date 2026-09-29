@@ -3762,7 +3762,7 @@
     "planche_choisir_fichier": "Choose a PDF or an image",
     "planche_programme": "This week’s syllabus",
     "planche_enregistree": "Saved",
-    "planche_vers_riche": "Markdown becomes plain text: headings, lists and formulas turn into text. Continue?",
+    "planche_vers_riche": "The editor will rewrite part of the Markdown. Continue?",
     "erreur_fichier_non_pris": "PDF or image only",
     "erreur_planche_trop_longue": "Sheet too long",
     "erreur_planche_illisible": "Unreadable sheet",
