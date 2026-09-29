@@ -46,11 +46,12 @@ export interface Depot {
 }
 
 /**
- * Les énoncés : le Markdown du colleur, ou le fichier déposé — une page par
- * page du PDF, à la place qui reste sous le bandeau ; en `continu`, empilées
- * à pleine largeur.
+ * Les énoncés : le Markdown du colleur (lu dans `d.enonces`), ou le fichier
+ * déposé — une page par page du PDF, à la place qui reste sous ce qui
+ * précède ; en `continu`, empilées à pleine largeur. Le rapport de colle
+ * s'en sert aussi.
  */
-function corps(enonces: string | Depot, continu: boolean): string {
+export function enoncesEnTypst(enonces: string | Depot, continu: boolean): string {
   if (typeof enonces === 'string') return '#cmarker.render(d.enonces, math: mitex, raw-typst: false, set-document-title: false)';
   const chemin = valeurTypst(enonces.chemin);
   const pages = enonces.pages === null ? [null] : Array.from({ length: enonces.pages }, (_, i) => i + 1);
@@ -102,7 +103,7 @@ export function sourceDeLaPlanche(e: EnteteDePlanche, enonces: string | Depot, c
 )
 
 #v(5mm)
-${corps(enonces, continu)}
+${enoncesEnTypst(enonces, continu)}
 `;
 }
 

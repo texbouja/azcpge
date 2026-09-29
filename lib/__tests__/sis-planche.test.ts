@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { creneauAffiche, sourceDeLaPlanche } from '@/lib/sis/planche';
 import { composer } from '@/lib/sis/typst';
 import { pagesDuPdf } from '@/lib/sis/pages-pdf';
+import { sourceDuRapport } from '@/lib/sis/rapport-de-colle';
 
 const entete = {
   matiere: 'Maths', colleur: 'Sadik BOUJAIDA', classe: 'MP2', creneau: 'lundi 28/09 · 12:00–13:00',
@@ -74,4 +75,28 @@ describe.skipIf(!existsSync(BINAIRE))('la planche, composée par Typst', () => {
     const pdf = await composer(sourceDeLaPlanche(entete, 'Soit $\\frac{1}{'));
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
   }, 30_000);
+});
+
+
+describe.skipIf(!existsSync(BINAIRE))('le rapport de colle, composé par Typst', () => {
+  const ev = {
+    absent: false, note: 14.5, bareme: 20, observations: 'Bonne maîtrise.\nCalculs à soigner.',
+    rubriques: [{ libelle: 'Maîtrise du cours', note: 4.5, maximum: 5 }, { libelle: 'Calculer', note: 2, maximum: 3 }]
+  };
+  it('noté, avec sa planche tapée : une page d’évaluation, puis la planche', async () => {
+    const pdf = await composer(sourceDuRapport(entete, ev, '## Exercice\n\n$\\int_0^1 x\\,dx$'));
+    expect(await pagesDuPdf(pdf)).toEqual({ pages: 2 });
+  }, 30_000);
+  it('absent, sans planche : une page', async () => {
+    const pdf = await composer(sourceDuRapport(entete, { ...ev, absent: true, note: null, observations: null }, null));
+    expect(await pagesDuPdf(pdf)).toEqual({ pages: 1 });
+  }, 30_000);
+  it('avec un PDF déposé de deux pages : trois pages', async () => {
+    const depot = await composer('= A\n#pagebreak()\n= B');
+    const pdf = await composer(sourceDuRapport(entete, ev, { chemin: '/depot.pdf', pages: 2 }), 'pdf', { 'depot.pdf': depot });
+    expect(await pagesDuPdf(pdf)).toEqual({ pages: 3 });
+  }, 30_000);
+  it('les observations sont du texte, jamais du code', () => {
+    expect(sourceDuRapport(entete, { ...ev, observations: '#panic("x")' }, null)).not.toMatch(/^#panic/m);
+  });
 });
