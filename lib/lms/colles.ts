@@ -19,6 +19,8 @@ const NATURES = ['colle', 'simulation'];
 
 export interface ColleDuColleur {
   id: string;
+  /** Le créneau du colloscope : la planche s'y attache, semaine par semaine. */
+  creneauId: string | null;
   nature: string;
   debut: string;
   fin: string;
@@ -61,6 +63,7 @@ export async function collesDuColleur(base: Base, personneId: string, du: string
   const lignes = await base
     .select({
       id: seances.id,
+      creneauId: seances.creneauColleId,
       nature: seances.type,
       debut: seances.debut,
       fin: seances.fin,
