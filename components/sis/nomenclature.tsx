@@ -2,6 +2,7 @@ import {
   CalendarCheck,
   CalendarDays,
   CalendarRange,
+  ClipboardCheck,
   ClipboardList,
   FileText,
   Gavel,
@@ -239,6 +240,20 @@ const MOYENNES: EcranSis = {
 };
 
 /**
+ * **Les colles — leurs moyennes, comme *Moyennes* pour les DS** (0.22, lot 9).
+ *
+ * Même porte que *Moyennes* : qui lit les notes d'une classe lit ses colles.
+ */
+const COLLES: EcranSis = {
+  id: "colles",
+  href: "/sis/colles",
+  icone: ClipboardCheck,
+  droit: "notes",
+  action: "consulter",
+  vide: "colles_ecran_vide",
+};
+
+/**
  * **Les appréciations — la plume du professeur** (règle 24).
  *
  * Exact pendant de la règle 1 : il perd la plume sur les notes, il garde
@@ -321,6 +336,7 @@ export const ECRANS: EcranSis[] = [
   ABSENCES,
   SAISIE,
   MOYENNES,
+  COLLES,
   APPRECIATIONS,
   CONSEILS,
   FICHE
@@ -345,7 +361,7 @@ export const THEMES: ThemeSis[] = [
    * valait, ce que la moyenne dit. Une section qui porte l'absence, la saisie
    * et les moyennes ne parle plus des devoirs (lot 4.2).
    */
-  { id: "scolarite", ecrans: [CLASSES, ABSENCES, SAISIE, MOYENNES, APPRECIATIONS, CONSEILS] },
+  { id: "scolarite", ecrans: [CLASSES, ABSENCES, SAISIE, MOYENNES, COLLES, APPRECIATIONS, CONSEILS] },
   { id: "moi", ecrans: [FICHE] },
 ];
 
