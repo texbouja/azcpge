@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baremeDe, evaluationOuverte, lireLesEvaluations, noteDe, rapportAEnvoyer, type Rubrique } from '@/lib/lms/evaluation';
+import { baremeDe, echeanceDeLEvaluation, etatDeLEvaluation, lireLesEvaluations, noteDe, rapportAEnvoyer, type Rubrique } from '@/lib/lms/evaluation';
 
 const grille: Rubrique[] = [
   { id: 'r1', libelle: 'Maîtrise du cours', maximum: 5 },
@@ -58,14 +58,19 @@ describe('la note de la colle', () => {
   });
 });
 
-describe('l’ouverture de l’évaluation', () => {
-  it('à partir du début de la colle, en heures murales', () => {
-    expect(evaluationOuverte('2026-09-29 12:00:00', '2026-09-29T11:59')).toBe(false);
-    expect(evaluationOuverte('2026-09-29 12:00:00', '2026-09-29T12:00')).toBe(true);
-    expect(evaluationOuverte('2026-09-29T12:00', '2026-10-02T08:00')).toBe(true);
+describe('l’état de l’évaluation', () => {
+  const debut = '2026-09-29 12:00:00', fin = '2026-09-29 13:00:00';
+  it('à venir avant le début du créneau, ouverte à partir de lui', () => {
+    expect(etatDeLEvaluation(debut, fin, '2026-09-29T11:59', false)).toBe('a_venir');
+    expect(etatDeLEvaluation(debut, fin, '2026-09-29T12:00', false)).toBe('ouverte');
+  });
+  it('close par le colleur, ou d’elle-même 24 h après la fin du créneau', () => {
+    expect(etatDeLEvaluation(debut, fin, '2026-09-29T14:00', true)).toBe('close');
+    expect(etatDeLEvaluation(debut, fin, '2026-09-30T12:59', false)).toBe('ouverte');
+    expect(etatDeLEvaluation(debut, fin, '2026-09-30T13:00', false)).toBe('close');
+    expect(echeanceDeLEvaluation('2026-09-30 17:30:00')).toBe('2026-10-01T17:30');
   });
 });
-
 describe('le rapport à envoyer', () => {
   const t = (h: number) => new Date(Date.UTC(2026, 8, 29, h));
   it('jamais parti, ou l’évaluation changée depuis', () => {

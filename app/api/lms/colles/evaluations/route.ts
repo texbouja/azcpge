@@ -1,41 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { tracer } from '@/lib/sis/trace';
-import { lireLaConfiguration } from '@/lib/sis/configuration';
-import { heureMuraleDuCentre } from '@/lib/sis/horloge';
-import { colleurDuCreneau } from '@/lib/lms/planche-route';
-import { laColle } from '@/lib/lms/planche';
-import { absentsDeLaSeance, baremeDe, ecrireLEvaluation, evaluationOuverte, laGrille, lesEvaluations, lireLesEvaluations, noteDe, rapportAEnvoyer } from '@/lib/lms/evaluation';
+import { laColleEvaluee } from '@/lib/lms/planche-route';
+import { absentsDeLaSeance, baremeDe, ecrireLEvaluation, echeanceDeLEvaluation, lesEvaluations, lireLesEvaluations, noteDe, rapportAEnvoyer } from '@/lib/lms/evaluation';
 import { echec } from '@/lib/lms/reponses';
 
 /**
  * GET / PUT /api/lms/colles/evaluations — **l'évaluation d'une colle** (0.22,
  * lot 7), élève par élève, au colleur du créneau seul ; pour tout autre, elle
- * n'existe pas (404). Elle s'ouvre au début de la colle, à l'heure murale du
- * centre.
+ * n'existe pas (404). Elle s'ouvre au début du créneau, se clôt par le
+ * colleur, et d'elle-même 24 h après la fin du créneau (lot 7.1).
  */
-async function laColleDuColleur(request: NextRequest, creneauId: string, semaine: string) {
-  const c = await colleurDuCreneau(request, creneauId);
-  if ('reponse' in c) return { reponse: c.reponse } as const;
-  const colle = await laColle(c.acteur.base, creneauId, semaine);
-  if (!colle) return { reponse: NextResponse.json({ error: 'Introuvable' }, { status: 404 }) } as const;
-  const [grille, { fuseau }] = await Promise.all([laGrille(c.acteur.base, colle.matiereId, colle.annee), lireLaConfiguration(c.acteur.base)]);
-  const ouverte = evaluationOuverte(colle.debut, heureMuraleDuCentre(new Date(), fuseau));
-  return { ...c, colle, grille, ouverte } as const;
-}
-
 export async function GET(request: NextRequest) {
   try {
     const p = request.nextUrl.searchParams;
     const creneauId = p.get('creneau') ?? '';
     const semaine = p.get('semaine') ?? '';
-    const c = await laColleDuColleur(request, creneauId, semaine);
+    const c = await laColleEvaluee(request, creneauId, semaine);
     if ('reponse' in c) return c.reponse;
     const [evaluations, absents] = await Promise.all([
       lesEvaluations(c.acteur.base, creneauId, semaine, c.colle.seanceId),
       absentsDeLaSeance(c.acteur.base, c.colle.seanceId)
     ]);
     return NextResponse.json({
-      ouverte: c.ouverte,
+      etat: c.etat,
+      ouverte: c.etat === 'ouverte',
+      /** L'heure murale où elle se ferme d'elle-même. */
+      echeance: echeanceDeLEvaluation(c.colle.fin),
       /** La séance : son appel porte les absences (*Absences* du SIS). */
       seanceId: c.colle.seanceId,
       appelFait: c.colle.appelFait,
@@ -66,9 +56,9 @@ export async function PUT(request: NextRequest) {
     const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const creneauId = typeof corps.creneauId === 'string' ? corps.creneauId : '';
     const semaine = typeof corps.semaine === 'string' ? corps.semaine : '';
-    const c = await laColleDuColleur(request, creneauId, semaine);
+    const c = await laColleEvaluee(request, creneauId, semaine);
     if ('reponse' in c) return c.reponse;
-    if (!c.ouverte) return NextResponse.json({ error: 'colle_a_venir' }, { status: 409 });
+    if (c.etat !== 'ouverte') return NextResponse.json({ error: c.etat === 'a_venir' ? 'colle_a_venir' : 'evaluation_close' }, { status: 409 });
     // Une matière sans grille ne s'évalue pas : la direction la pose d'abord.
     if (!c.grille.length) return NextResponse.json({ error: 'grille_absente' }, { status: 409 });
     const lu = lireLesEvaluations(corps, c.grille);

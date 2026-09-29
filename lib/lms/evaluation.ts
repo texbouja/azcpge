@@ -3,6 +3,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
 import { collesEvaluations, collesEvaluationsNotes, grilleColles, presences } from '@/db/schema';
 import { lundiDe } from '@/lib/sis/colles-dates';
+import { jourDecale } from '@/lib/sis/recurrence';
 
 type Base = PostgresJsDatabase<typeof schema>;
 
@@ -83,14 +84,27 @@ export function noteDe(e: { absent: boolean; notes: Record<string, number> }, gr
 /** Le barème entier : la somme des maximums. */
 export const baremeDe = (grille: Rubrique[]) => Math.round(grille.reduce((s, r) => s + r.maximum, 0) * 100) / 100;
 
+const minute = (h: string) => h.replace(' ', 'T').slice(0, 16);
+
+/** Le délai de clôture : 24 h après la fin du créneau, en heure murale. Pure. */
+export function echeanceDeLEvaluation(fin: string): string {
+  const f = minute(fin);
+  return `${jourDecale(f.slice(0, 10), 1)}T${f.slice(11, 16)}`;
+}
+
+export type EtatDEvaluation = 'a_venir' | 'ouverte' | 'close';
+
 /**
- * **Une colle s'évalue à partir de son début**, à l'heure murale du centre.
- * Les deux heures sont murales ; seule leur écriture diffère (`T` ou espace,
+ * **L'évaluation d'une colle** (Sadik, 30 sept.) s'ouvre au début du créneau,
+ * à l'heure murale du centre ; le colleur la clôt une fois le rapport
+ * complété ; 24 h après la fin du créneau, elle se ferme d'elle-même. Les
+ * heures sont murales ; seule leur écriture diffère (`T` ou espace,
  * secondes ou non). Pure.
  */
-export function evaluationOuverte(debut: string, maintenant: string): boolean {
-  const minute = (h: string) => h.replace(' ', 'T').slice(0, 16);
-  return minute(maintenant) >= minute(debut);
+export function etatDeLEvaluation(debut: string, fin: string, maintenant: string, close: boolean): EtatDEvaluation {
+  if (minute(maintenant) < minute(debut)) return 'a_venir';
+  if (close || minute(maintenant) >= echeanceDeLEvaluation(fin)) return 'close';
+  return 'ouverte';
 }
 
 /**

@@ -240,3 +240,15 @@ export const collesEvaluationsNotes = pgTable(
   },
   (table) => [primaryKey({ columns: [table.evaluationId, table.rubriqueId] })]
 );
+
+/** **La clôture de l'évaluation d'une colle** (0.22, lot 7.1, migration 0079), par son colleur. */
+export const collesClotures = pgTable(
+  'colles_clotures',
+  {
+    creneauId: text('creneau_id').notNull(),
+    semaine: date('semaine', { mode: 'string' }).notNull(),
+    closeLe: instant('close_le').notNull().defaultNow(),
+    closePar: text('close_par').notNull()
+  },
+  (table) => [primaryKey({ columns: [table.creneauId, table.semaine] })]
+);
