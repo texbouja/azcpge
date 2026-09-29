@@ -203,8 +203,8 @@ export const collesProgrammes = pgTable(
 
 /**
  * **L'évaluation d'une colle** (0.22, lot 7, migration 0074) : une par
- * créneau, semaine et élève — l'absence, ou une note par rubrique, et les
- * observations. **La note de la colle est la somme des rubriques** : aucune
+ * créneau, semaine et élève présent — une note par rubrique, et les
+ * observations. L'absence est l'appel de la séance (lot 7.1), jamais ici. **La note de la colle est la somme des rubriques** : aucune
  * colonne ne la porte. Pas de clé vers le créneau ni vers l'élève, comme la
  * planche.
  */
@@ -215,7 +215,6 @@ export const collesEvaluations = pgTable(
     creneauId: text('creneau_id').notNull(),
     semaine: date('semaine', { mode: 'string' }).notNull(),
     eleveId: text('eleve_id').notNull(),
-    absent: boolean('absent').notNull().default(false),
     observations: text('observations'),
     auteur: text('auteur').notNull(),
     creeLe: instant('cree_le').notNull().defaultNow(),
