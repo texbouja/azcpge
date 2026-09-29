@@ -23,3 +23,30 @@ fork amont ouvre la session à partir d'un JWT signé par une plateforme
 tierce et d'identifiants maîtres dans l'environnement. Ici, ni plateforme ni
 secret de plus : `sisadmin@`, connecté, porte déjà `impersonate`, et ses
 propres identifiants suffisent (vérifié : `cible%sisadmin@mpstar.ma`).
+
+**Question → réponse (Sadik).** Trois points du plan (§ 8) :
+1. l'accord de la personne — « plutôt l'autre voie : l'utilisateur prend ses
+   dispositions et accorde sa permission, un bon compromis » ;
+2. le second facteur de `sisadmin@` — « un mot de passe d'application,
+   surtout s'il ne donne pas accès à la boîte e-mail » ;
+3. le lien des comptes de démonstration avec 0.10.2 — « je ne vois pas le
+   lien » : retiré, les comptes de démonstration ont leurs propres données.
+Puis : « Accordé. Finalise le plan, il sera exécuté plus tard. »
+
+**Chemin écarté — le mot de passe d'application comme barrière du courrier.**
+Stalwart v0.16 crée bien un `AppPassword` privé de permissions (formes
+`Inherit`, `Replace { permissions }`, `Disable { permissions }` ; le compte
+lui-même le crée, `x:AppPassword/set` — l'administrateur ne peut pas poser
+une seconde credential). Éprouvé sur comptes jetables, un « maître » muni de
+`impersonate` (`permissions: { "@type": "Merge", enabledPermissions }`) et
+une cible munie d'un message :
+
+| secret, dans `cible%maître` | session |
+| --- | --- |
+| mot de passe principal | 200 ; le courrier de la cible se lit |
+| mot de passe d'application `Inherit` | 401 (200 en son propre nom) |
+| mot de passe d'application sans lecture du courrier | 401 |
+| clé d'API `Inherit` | 401 (401 aussi en Basic en son nom) |
+
+Seul le mot de passe principal ouvre la session d'un autre : la barrière du
+courrier reste d'interface.

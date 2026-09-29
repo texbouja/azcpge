@@ -56,22 +56,31 @@ Ils servent aussi la recette (0.22, lot 10) et le développement local
 
 ### 4.2 Voir comme un compte précis — la session d'assistance
 
-Depuis la fiche d'une personne (SIS › Inscriptions), `sisadmin@` choisit
-**Voir comme**. Le serveur ouvre, dans un emplacement de compte à part (le
+**Rien sans l'accord de la personne** (Sadik, 29 sept.). Celle qui signale
+un problème **ouvre elle-même un accès d'assistance**, depuis son menu de
+compte : pour une durée qu'elle choisit (une heure par défaut, un jour au
+plus), et qu'elle peut retirer à tout moment. L'accès se note en base, au
+nom de la personne ; la trace le garde.
+
+Tant qu'un accès est ouvert, et seulement alors, `sisadmin@` choisit
+**Voir comme** depuis la fiche de la personne (SIS › Inscriptions) ; le
+serveur refuse sinon, quoi que dise l'écran. Le serveur ouvre, dans un emplacement de compte à part (le
 socle en gère déjà plusieurs : « Changer de compte »), une session au nom de
 la cible, avec les identifiants de `sisadmin@`.
 
 - **Un bandeau permanent** : « Assistance — vous voyez comme X », et
   **Terminer**, qui ferme l'emplacement et rend la session de `sisadmin@`.
-- **Bornée** : une heure, puis elle se ferme d'elle-même ; elle meurt aussi
-  avec le navigateur (le cookie d'emplacement n'a pas de durée).
+- **Bornée** : par l'accès que la personne a ouvert — la session se ferme à
+  son échéance, ou dès que la personne le retire ; elle meurt aussi avec le
+  navigateur (le cookie d'emplacement n'a pas de durée).
 - **Lecture seule** dans le SIS et le LMS : toute route d'écriture refuse une
   session d'assistance (la garde la reconnaît au `%` de l'identifiant).
   Sinon Stalwart attribuerait à l'élève ce que `sisadmin@` aurait fait.
 - **Tracée** : ouverture et fin, dans `traces`, au nom de `sisadmin@`, la
   cible nommée.
-- **Visible de la personne** : sa fiche (*Ma fiche*) montre les sessions
-  d'assistance ouvertes sur son compte — quand, par qui.
+- **Visible de la personne** : son menu montre l'accès en cours et son
+  échéance ; *Ma fiche* garde les sessions ouvertes sur son compte — quand,
+  par qui, combien de temps.
 
 ## 5. Le périmètre, et sa limite dite franchement
 
@@ -89,19 +98,28 @@ d'**interface**, pas une barrière : techniquement, qui opère la session
 pourrait lire le courrier de la cible. Aucune barrière serveur n'est
 possible sans refaire passer le courrier par le socle (ce que 0.05 a retiré
 pour de bonnes raisons). C'est pourquoi la fonction est **confiée à une
-personne fiable** (Sadik) : le périmètre évite la lecture par accident, la
-trace et la visibilité rendent compte, la confiance fait le reste.
+personne fiable** (Sadik) : le périmètre évite la lecture par accident,
+l'accord de la personne la prévient, la trace et la visibilité rendent
+compte, la confiance fait le reste.
+
+**Une barrière serveur a été cherchée, et elle n'existe pas dans Stalwart
+v0.16** (journal, 29 sept.) : un mot de passe d'application sait se priver
+de la lecture du courrier, mais Stalwart **refuse tout mot de passe
+d'application** — et toute clé d'API — pour ouvrir la session d'un autre,
+même sans restriction. Seul le mot de passe principal du compte le permet.
+À revoir à chaque montée de version de Stalwart.
 
 ## 6. Les lots
 
 | lot | ce qui se montre |
 | --- | --- |
-| 1 — la porte | *Voir comme* sur une fiche, pour `sisadmin@` seul ; la session ouverte dans un emplacement à part ; le bandeau et *Terminer* ; l'heure de vie |
-| 2 — la lecture seule | les routes d'écriture du SIS et du LMS refusent une session d'assistance |
-| 3 — le périmètre | le rail d'une session d'assistance : SIS et LMS seulement |
-| 4 — la trace | ouverture et fin tracées ; *Ma fiche* montre les sessions ouvertes sur soi |
-| 5 — les comptes de démonstration | un compte fictif par rôle, avec ses données ; *Voir comme* les propose en tête |
-| 6 — FOUNDATIONS et recette | l'amendement de la décision 8 ; la recette sur téléphone et poste |
+| 1 — l'accord | dans le menu de compte, *Autoriser l'assistance* : une durée, l'échéance affichée, *Retirer* ; l'accès en base, tracé |
+| 2 — la porte | *Voir comme* sur une fiche, pour `sisadmin@` seul et tant qu'un accès est ouvert ; la session dans un emplacement à part ; le bandeau et *Terminer* ; la fin à l'échéance ou au retrait |
+| 3 — la lecture seule | les routes d'écriture du SIS et du LMS refusent une session d'assistance |
+| 4 — le périmètre | le rail d'une session d'assistance : SIS et LMS seulement |
+| 5 — la trace | ouverture et fin tracées ; *Ma fiche* garde les sessions ouvertes sur soi |
+| 6 — les comptes de démonstration | un compte fictif par rôle, avec ses propres données de démonstration ; *Voir comme* les propose en tête, sans accord à demander |
+| 7 — FOUNDATIONS et recette | l'amendement de la décision 8 ; la recette sur téléphone et poste |
 
 ## 7. Ce qu'on ne fait pas
 
@@ -113,15 +131,22 @@ trace et la visibilité rendent compte, la confiance fait le reste.
 - **Pas d'écriture au nom d'autrui**, même pour « réparer » : on voit, puis
   on corrige avec sa propre session.
 
-## 8. À trancher
+## 8. Tranché (Sadik, 29 sept.)
 
-1. **L'accord de la personne.** Proposé : **aucun accord préalable** — la
-   fonction est confiée à une personne fiable ; la personne est informée
-   après coup, sur sa fiche. L'autre voie : l'utilisateur accorde lui-même un
-   accès d'une heure depuis son menu, et `sisadmin@` ne peut rien sans cet
-   accord.
-2. **Le second facteur de `sisadmin@`** (encore en attente, 0.20) : une fois
-   posé, l'identifiant `cible%sisadmin@` par mot de passe seul sera refusé
-   (402). Il faudra vérifier comment Stalwart v0.16 combine `impersonate` et
-   TOTP, ou prévoir un mot de passe d'application réservé à l'assistance.
-3. **Les données fictives du lot 5** : maintenant, ou avec 0.10.2.
+1. **L'accord de la personne** : requis. Elle ouvre l'accès elle-même, pour
+   une durée, et peut le retirer (lot 1).
+2. **Un mot de passe d'application pour l'assistance** : voulu, surtout s'il
+   n'ouvre pas la boîte — **impossible dans Stalwart v0.16**, qui ne l'accepte
+   pas pour la session d'un autre (§ 5). L'assistance s'ouvre avec le mot de
+   passe principal de `sisadmin@`, que la session du socle porte déjà.
+3. **Les comptes de démonstration** : leurs propres données, sans lien avec
+   0.10.2.
+
+## 9. Reste ouvert
+
+- **Le second facteur de `sisadmin@`** (en attente, 0.20) : une fois posé,
+  le mot de passe seul ne suffira plus à ouvrir l'assistance (402). À
+  vérifier au lot 2 : comment Stalwart v0.16 combine `cible%maître` et le
+  code TOTP.
+
+**Plan accordé le 29 sept. 2026 ; exécution différée.**
