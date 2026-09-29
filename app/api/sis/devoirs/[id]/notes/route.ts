@@ -69,7 +69,8 @@ async function lEpreuve(base: ReturnType<typeof baseSis>, id: string) {
       bareme: devoirs.bareme,
       coefficient: devoirs.coefficient,
       noteMin20: devoirs.noteMin20,
-      noteMax20: devoirs.noteMax20
+      noteMax20: devoirs.noteMax20,
+      source: devoirs.source
     })
     .from(devoirs)
     .innerJoin(periodes, eq(periodes.id, devoirs.periodeId))
@@ -308,6 +309,8 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
     if (!(await laRegarde(base, garde.adresse, tientLeTemps(garde), epreuve))) {
       return NextResponse.json({ error: 'introuvable' }, { status: 404 });
     }
+    // Un devoir « Colles » tire ses notes des colles : rien ne s'y saisit.
+    if (epreuve.source === 'colles') return NextResponse.json({ error: 'notes_des_colles' }, { status: 409 });
 
     /**
      * **L'élève doit composer cette épreuve.** Sans ce contrôle, une note
@@ -520,6 +523,7 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
     if (!(await laRegarde(base, garde.adresse, tientLeTemps(garde), epreuve))) {
       return NextResponse.json({ error: 'introuvable' }, { status: 404 });
     }
+    if (epreuve.source === 'colles') return NextResponse.json({ error: 'notes_des_colles' }, { status: 409 });
 
     let ctx = await contexteDesNotes(base, epreuve);
     const eleves = new Map(ctx.eleves.map((e) => [e.personneId, e]));

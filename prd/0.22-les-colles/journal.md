@@ -780,3 +780,17 @@ d'appel de ses colles, et l'emploi du temps « mes séances » s'ouvre à qui
 anime sans enseigner. Colleur et professeur restent un même rôle, `tutor`
 (Sadik) : seule la portée diffère, par le lien — enseigner une classe, ou
 animer une cohorte.
+
+## 29 sept. 2026 — lot 9, le devoir « Colles »
+
+**Chemin écarté — reconnaître le devoir « Colles » à son intitulé.** Le plan
+dit « un devoir intitulé Colles » ; un intitulé se corrige, se traduit, se
+tape avec une faute, et le calcul d'une moyenne ne peut pas en dépendre. Le
+devoir se déclare tiré des colles (`devoirs.source`, 0076), d'une case dans
+*Saisie* — refusée sur un devoir déjà noté.
+
+**Question à Sadik, pour la recette.** Un élève sans colle notée sur le
+trimestre (absent à toutes, ou groupe jamais évalué) n'a pas de note au
+devoir « Colles » : la grille porte un trou, comme une copie non saisie, et
+le conseil refuse de clore sur un trou. Faut-il le laisser ainsi (le trou
+dit qu'il manque une évaluation), ou le traiter comme une absence déclarée ?

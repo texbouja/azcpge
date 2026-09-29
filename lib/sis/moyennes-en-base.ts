@@ -20,6 +20,7 @@ import {
   matieres,
   notes,
   periodes,
+  periodesClasses,
   personnes,
   trimestres
 } from '@/db/schema';
@@ -29,6 +30,8 @@ import { harmoniser, pourAfficher, type Copie } from '@/lib/sis/calcul';
 import { trimestreDuJour } from '@/lib/sis/devoir';
 import { nomAffiche } from '@/lib/sis/noms';
 import type { Grille } from '@/lib/sis/moyennes';
+import { collesDesEleves } from '@/lib/sis/colles-suivi';
+import { collesEntre, moyenneDeColles } from '@/lib/sis/colles-moyenne';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -60,7 +63,9 @@ export async function grillesDesMoyennes(
       matiere: matieres.nom,
       coefficient: devoirs.coefficient,
       noteMin20: devoirs.noteMin20,
-      noteMax20: devoirs.noteMax20
+      noteMax20: devoirs.noteMax20,
+      periodeId: devoirs.periodeId,
+      source: devoirs.source
     })
     .from(devoirs)
     .innerJoin(periodes, eq(periodes.id, devoirs.periodeId))
@@ -122,6 +127,35 @@ export async function grillesDesMoyennes(
     if (h.ok) sur20.set(d.id, h.notes);
   }
 
+  /**
+   * **Le devoir « Colles »** (0.22, lot 9) : ses notes sont la moyenne de
+   * colles de sa matière, sur son trimestre, pour chaque élève de ses
+   * classes — déjà sur 20, sans harmonisation. Elles se lisent ici, à chaque
+   * calcul, par le même calcul que la fiche et l'écran *Colles* ; rien ne
+   * s'écrit dans `notes`.
+   */
+  const devoirsColles = lesDevoirs.filter((d) => d.source === 'colles');
+  const classesDuDevoir = new Map<string, string[]>();
+  if (devoirsColles.length) {
+    const cibles = await base
+      .select({ periodeId: periodesClasses.periodeId, classeId: periodesClasses.classeId })
+      .from(periodesClasses)
+      .where(inArray(periodesClasses.periodeId, devoirsColles.map((d) => d.periodeId)));
+    for (const d of devoirsColles) classesDuDevoir.set(d.id, cibles.filter((c) => c.periodeId === d.periodeId).map((c) => c.classeId));
+    const concernes = eleves.filter((e) => devoirsColles.some((d) => classesDuDevoir.get(d.id)?.includes(e.classeId)));
+    const colles = await collesDesEleves(base, { annee, eleveIds: [...new Set(concernes.map((e) => e.personneId))] });
+    for (const d of devoirsColles) {
+      const tri = trimestreDuJour(d.jour, bornes);
+      const parEleve = new Map<string, number>();
+      for (const e of concernes.filter((x) => classesDuDevoir.get(d.id)?.includes(x.classeId))) {
+        const lues = colles.get(e.personneId)?.find((m) => m.matiereId === d.matiereId)?.colles ?? [];
+        const moyenne = moyenneDeColles(tri ? collesEntre(lues, tri.debut.slice(0, 10), tri.fin.slice(0, 10)) : lues);
+        if (moyenne !== null) parEleve.set(e.personneId, moyenne);
+      }
+      sur20.set(d.id, parEleve);
+    }
+  }
+
   /** Les copies déclarées absentes — une ligne de `notes`, et non l'absence de ligne. */
   const declares = new Set(
     toutesLesNotes.filter((n) => n.absent).map((n) => `${n.devoirId}\u0000${n.personneId}`)
@@ -156,10 +190,13 @@ export async function grillesDesMoyennes(
       // Un devoir ne concerne cette classe que si l'un de ses élèves y a une
       // note. On lit cette forme-là : elle suffit à ranger, et elle ne demande
       // pas une requête de plus.
+      // Un devoir « Colles » concerne les classes qu'il vise : il n'a pas de copie.
       const concernes = lisibles.filter((d) =>
-        toutesLesNotes.some(
-          (n) => n.devoirId === d.id && sesEleves.some((e) => e.personneId === n.personneId)
-        )
+        d.source === 'colles'
+          ? (classesDuDevoir.get(d.id) ?? []).includes(classeId)
+          : toutesLesNotes.some(
+              (n) => n.devoirId === d.id && sesEleves.some((e) => e.personneId === n.personneId)
+            )
       );
 
       if (concernes.length === 0) continue;
@@ -175,7 +212,7 @@ export async function grillesDesMoyennes(
           jour: d.jour,
           trimestre: trimestreDuJour(d.jour, bornes)?.rang ?? null,
           coefficient: d.coefficient,
-          sansEchelle: d.noteMin20 === null || d.noteMax20 === null
+          sansEchelle: d.source !== 'colles' && (d.noteMin20 === null || d.noteMax20 === null)
         })),
         eleves: sesEleves.map((e) => ({
           personneId: e.personneId,

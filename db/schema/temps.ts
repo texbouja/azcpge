@@ -280,6 +280,13 @@ export const devoirs = pgTable(
      */
     noteMin20: numeric('note_min_20', { precision: 4, scale: 2 }),
     noteMax20: numeric('note_max_20', { precision: 4, scale: 2 }),
+    /**
+     * **D'où viennent les notes** (0.22, lot 9, migration 0076) : nulle, des
+     * copies saisies une à une ; `colles`, des évaluations de colle de la
+     * matière sur le trimestre du devoir — lues à chaque calcul, jamais
+     * écrites dans `notes`.
+     */
+    source: text('source'),
     creeLe: instant('cree_le')
       .notNull()
       .default(sql`now()`),
