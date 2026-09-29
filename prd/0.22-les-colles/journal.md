@@ -819,3 +819,14 @@ Corrigé hors lot (commits `fix(sis)`) : la carte porte la fonction ; la
 direction se nomme par l'administrateur applicatif seul (Sadik). Un
 superStaff peut aussi créer un superStaff *dans Stalwart* : la règle est
 tenue par l'application.
+
+**Correction (même soirée) — l'entrée précédente se trompait deux fois.**
+*Administration* transmettait bien son statut (`grille.tsx`) : c'est la
+route qui le refusait (`statut_inconnu`) — l'inscription échouait, elle ne
+créait pas de candidat. Et le champ « Fonction » posé dans la carte a été
+retiré le soir même : sur proposition de Sadik, le rôle se lit au statut,
+donc à l'écran d'inscription (*Enseignants* → tutor, même sans affectation ;
+*Administration* → staff ; *Direction*, écran nouveau → superStaff, inscrit
+par l'administrateur applicatif seul). 0077 ouvre le statut `direction` ;
+0078 y a repris Najia BAKAL, Hamza MOUHTAJ et Halima RAHMANI (inscrite
+entre-temps, compte `superStaff` déjà posé) et retiré `parametres.fonctions`.
