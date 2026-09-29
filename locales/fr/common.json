@@ -3896,6 +3896,10 @@
     "admin_couleur": "Couleur"
   },
   "sis": {
+    "fiche_section_colles": "Colles",
+    "fiche_colle_absent": "Absent",
+    "fiche_colle_abs": "abs.",
+    "fiche_moyenne_colles_aide": "Moyenne des colles, sur 20",
     "cohorte_clore_confirmer": "Clore définitivement",
     "erreur_activite_archivee": "Activité archivée",
     "cohorte_nouvelle_professeur": "Nouvelle activité",

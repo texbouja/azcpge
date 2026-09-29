@@ -50,8 +50,28 @@ export interface MatiereDeSuivi {
   moyenne: number | null;
 }
 
+/** Une colle évaluée (0.22, lot 9) : la somme des rubriques, sur le barème de la grille. */
+export interface ColleDeFiche {
+  id: string;
+  jour: string;
+  colleur: string | null;
+  absent: boolean;
+  note: number | null;
+  bareme: number;
+  observations: string | null;
+}
+
+export interface CollesDeFiche {
+  matiereId: string;
+  matiere: string;
+  colles: ColleDeFiche[];
+  /** Sur 20 ; nulle quand elle ne se lit pas (rien de noté, ou pas toute la série). */
+  moyenne: number | null;
+}
+
 export interface SuiviDeFiche {
   matieres: MatiereDeSuivi[];
+  colles?: CollesDeFiche[];
   absences: { justifiees: number; nonJustifiees: number };
 }
 
@@ -218,6 +238,46 @@ export function Fiche({
               </div>
             )}
           </Bloc>
+
+          {/* **Les colles, à côté des DS** (0.22, lot 9) : même forme de ligne,
+              leur propre bloc — elles n'entrent pas au bulletin. */}
+          {!!suivi.colles?.length && (
+            <Bloc titre={t("fiche_section_colles")}>
+              <div className="space-y-1">
+                {suivi.colles.map((m) => (
+                  <div key={m.matiereId} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1.5 odd:bg-muted/40">
+                    <span className="w-full sm:w-36 flex-none truncate text-sm font-medium">{m.matiere}</span>
+                    <div className="flex flex-1 flex-wrap items-center gap-1">
+                      {m.colles.map((c) => (
+                        <span
+                          key={c.id}
+                          title={[
+                            `${c.jour.slice(8, 10)}/${c.jour.slice(5, 7)}`,
+                            c.colleur,
+                            c.absent ? t("fiche_colle_absent") : `${c.note} / ${c.bareme}`,
+                            c.observations,
+                          ]
+                            .filter(Boolean)
+                            .join(" — ")}
+                          className={cn(
+                            "rounded border px-2 py-0.5 text-xs tabular-nums",
+                            c.absent ? "border-dashed border-border text-muted-foreground" : "border-border bg-background"
+                          )}
+                        >
+                          {c.absent ? t("fiche_colle_abs") : c.note}
+                        </span>
+                      ))}
+                    </div>
+                    {m.moyenne !== null && (
+                      <span className="flex-none rounded bg-primary/10 px-2 py-0.5 text-sm font-semibold tabular-nums text-primary" title={t("fiche_moyenne_colles_aide")}>
+                        {m.moyenne}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </Bloc>
+          )}
 
           <Bloc titre={t("classes_section_absences")}>
             <div className="flex flex-wrap items-baseline gap-6 text-sm">

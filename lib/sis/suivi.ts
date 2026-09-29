@@ -17,12 +17,13 @@
  */
 import { and, eq } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { presences, seances } from '@/db/schema';
+import { inscriptions, presences, seances } from '@/db/schema';
 import type { Portee } from '@/lib/sis/portee';
 import type { TableauDesLiens } from '@/lib/sis/liens';
 import { grillesDesMoyennes } from '@/lib/sis/moyennes-en-base';
 import { moyennesDeLaGrille } from '@/lib/sis/moyennes';
 import { etatDeLAbsence } from '@/lib/sis/absences';
+import { collesDesEleves, type MatiereDeColles } from '@/lib/sis/colles-suivi';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -44,6 +45,11 @@ export interface MatiereDeSuivi {
 
 export interface Suivi {
   matieres: MatiereDeSuivi[];
+  /**
+   * **Les colles, à côté des DS** (0.22, lot 9) — elles n'entrent pas au
+   * bulletin (plan § 6) : elles vivent ici, dans leur grille.
+   */
+  colles: MatiereDeColles[];
   absences: { justifiees: number; nonJustifiees: number };
 }
 
@@ -106,6 +112,28 @@ export async function suiviDesEleves(
 
   const suivis = new Map<string, Suivi>();
   const inscrits = new Set(grilles.flatMap((g) => g.eleves.map((e) => e.personneId)));
+  const inscritsDeLaClasse = await base
+    .selectDistinct({ personneId: inscriptions.personneId })
+    .from(inscriptions)
+    .where(and(eq(inscriptions.classeId, classeId), eq(inscriptions.annee, annee)));
+  for (const i of inscritsDeLaClasse) inscrits.add(i.personneId);
+
+  /**
+   * **Qui tient la classe voit toutes ses colles** — le staff, ses
+   * professeurs, l'élève lui-même. Qui n'y arrive que par une cohorte de
+   * colle (un colleur, 0.14) n'y lit que les siennes : il interroge ces
+   * élèves, il n'en suit pas la scolarité.
+   */
+  const tientLaClasse = portee.toutes || portee.liens.some((l) => l.classeId === classeId);
+  const colles = await collesDesEleves(base, { annee, eleveIds: [...inscrits] });
+  const collesLues = (personneId: string): MatiereDeColles[] =>
+    (colles.get(personneId) ?? [])
+      .map((m) => {
+        if (tientLaClasse) return m;
+        const siennes = m.colles.filter((c) => c.colleurId === portee.personneId);
+        return { ...m, colles: siennes, moyenne: null };
+      })
+      .filter((m) => m.colles.length > 0);
 
   for (const personneId of [...inscrits, ...comptes.keys()]) {
     if (suivis.has(personneId)) continue;
@@ -126,6 +154,7 @@ export async function suiviDesEleves(
           moyenne: parEleve.get(personneId)?.valeur ?? null
         };
       }),
+      colles: collesLues(personneId),
       absences: comptes.get(personneId) ?? { justifiees: 0, nonJustifiees: 0 }
     });
   }
@@ -136,5 +165,6 @@ export async function suiviDesEleves(
 /** Un suivi vide — pour qui est inscrit sans qu'aucune grille ne le porte encore. */
 export const suiviVide = (): Suivi => ({
   matieres: [],
+  colles: [],
   absences: { justifiees: 0, nonJustifiees: 0 }
 });
