@@ -738,4 +738,4 @@ même sujet. La planche est donc par créneau, semaine **et élève** (0072) ;
 le programme reste celui de la colle, dans `colles_programmes`, écrit une
 fois. Les trois planches d'essai sont allées au premier élève de leur
 groupe. 0073, destructive, retirera `colles_planches.programme` et rendra
-`eleve_id` obligatoire.
+`eleve_id` obligatoire, seule, après la bascule.

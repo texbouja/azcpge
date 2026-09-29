@@ -162,15 +162,13 @@ export const colloscopesBornes = pgTable(
 );
 
 /**
- * **La planche d'un élève** (0.22, lot 6, migrations 0071, 0072) : une par
+ * **La planche d'un élève** (0.22, lot 6, migrations 0071 à 0073) : une par
  * créneau, semaine (son lundi) et élève — les élèves d'une colle passent en
  * même temps dans la même salle, chacun sur son sujet. `source` porte ce que
  * le colleur a écrit, tel quel — le JSON de l'éditeur riche, ou le Markdown ;
  * `fichier`, le nœud du fichier déposé dans le compte `lms`. Pas de clé vers
  * le créneau ni vers l'élève : un ré-import recrée le créneau, un départ
  * n'efface pas une planche.
- *
- * `programme` n'est plus lu (il est dans `colles_programmes`) ; 0073 le retire.
  */
 export const collesPlanches = pgTable(
   'colles_planches',
@@ -178,7 +176,7 @@ export const collesPlanches = pgTable(
     id: text('id').primaryKey(),
     creneauId: text('creneau_id').notNull(),
     semaine: date('semaine', { mode: 'string' }).notNull(),
-    eleveId: text('eleve_id'),
+    eleveId: text('eleve_id').notNull(),
     mode: text('mode').notNull(),
     source: text('source'),
     fichier: text('fichier'),
