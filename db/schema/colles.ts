@@ -5,7 +5,7 @@
  * l'année, matière par matière. Le colloscope, ses exceptions et les
  * évaluations suivent, lot par lot.
  */
-import { boolean, date, index, integer, numeric, pgTable, primaryKey, text, unique } from 'drizzle-orm/pg-core';
+import { date, index, integer, numeric, pgTable, primaryKey, text, unique } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
 import { classes, matieres, personnes } from './personnes';
 import { periodes } from './temps';
