@@ -3,9 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { AlertTriangle, Library, Loader2 } from "lucide-react";
-import { apiFetch } from "@/lib/browser-navigation";
-import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { NavigationRail } from "@/components/layout/navigation-rail";
+import { useLmsStore } from "@/stores/lms-store";
 import { SidebarAppsModal } from "@/components/layout/sidebar-apps-modal";
 import { InlineAppView } from "@/components/layout/inline-app-view";
 import { MobileHeader } from "@/components/layout/mobile-header";
@@ -16,7 +15,7 @@ import { LmsAdministration } from "@/components/lms/lms-administration";
 import { LmsCohortes } from "@/components/lms/lms-cohortes";
 import { LmsClasse } from "@/components/lms/lms-classe";
 import { LmsColles } from "@/components/lms/lms-colles";
-import type { DonneesCours, Portee } from "@/components/lms/types";
+import type { Portee } from "@/components/lms/types";
 import { useUIStore } from "@/stores/ui-store";
 import { useSidebarApps } from "@/hooks/use-sidebar-apps";
 import { useEmailStore } from "@/stores/email-store";
@@ -38,7 +37,6 @@ export interface LmsAppProps {
   linkSegments?: string[];
 }
 
-type ReponseCours = DonneesCours;
 
 const HREF_PARTAGES = "/lms/partages";
 const HREF_ADMINISTRATION = "/lms/administration";
@@ -58,7 +56,6 @@ function lireLeChemin(segments: string[]): { base: string; publicationId: string
   return { base: avant.length ? `/lms/${avant.join("/")}` : "", publicationId: i >= 0 ? segments[i + 1] ?? null : null };
 }
 
-type Etat = { phase: "chargement" } | { phase: "refus" } | { phase: "erreur" } | { phase: "pret"; donnees: ReponseCours };
 
 export function LmsApp({ linkSegments = [] }: LmsAppProps) {
   const t = useTranslations("lms");
@@ -88,29 +85,13 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     }
   }, [verifie, isAuthenticated, authLoading]);
 
-  const [etat, setEtat] = useState<Etat>({ phase: "chargement" });
-  const [anneeVue, setAnneeVue] = useState<string | null>(null);
-  const [version, setVersion] = useState(0);
-
+  // **La barre vit dans un store** (amendement 0.20) : le module se remonte à
+  // chaque clic, et elle ne doit pas se relire — ni le rail disparaître.
+  const { phase, donnees, anneeVue, charger, relire, voirLAnnee } = useLmsStore();
   useEffect(() => {
-    let vivant = true;
-    (async () => {
-      try {
-        const reponse = await apiFetch("/api/lms/cours", { headers: getActiveAccountSlotHeaders() });
-        if (!vivant) return;
-        if (reponse.status === 404) return setEtat({ phase: "refus" });
-        if (!reponse.ok) return setEtat({ phase: "erreur" });
-        setEtat({ phase: "pret", donnees: (await reponse.json()) as ReponseCours });
-      } catch {
-        if (vivant) setEtat({ phase: "erreur" });
-      }
-    })();
-    return () => {
-      vivant = false;
-    };
-  }, [version]);
+    if (verifie && isAuthenticated) void charger();
+  }, [verifie, isAuthenticated, charger]);
 
-  const donnees = etat.phase === "pret" ? etat.donnees : null;
   const annee = anneeVue ?? donnees?.anneeCourante ?? "";
 
   const sections = useMemo(() => {
@@ -210,7 +191,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     );
   }
 
-  if (!verifie || authLoading || !isAuthenticated || etat.phase === "chargement") {
+  if (!verifie || authLoading || !isAuthenticated || phase === "chargement") {
     return (
       <PleinEcran>
         <Loader2 className="w-8 h-8 animate-spin mx-auto text-muted-foreground" />
@@ -218,7 +199,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     );
   }
 
-  if (etat.phase === "refus") {
+  if (phase === "refus") {
     return (
       <PleinEcran>
         <Library className="w-10 h-10 text-muted-foreground mx-auto" />
@@ -227,7 +208,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     );
   }
 
-  if (etat.phase === "erreur" || !donnees) {
+  if (phase === "erreur" || !donnees) {
     return (
       <PleinEcran>
         <AlertTriangle className="w-10 h-10 text-yellow-500 mx-auto" />
@@ -282,7 +263,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
             {donnees.tout && donnees.annees.length > 1 && (
               <select
                 value={annee}
-                onChange={(e) => setAnneeVue(e.target.value)}
+                onChange={(e) => voirLAnnee(e.target.value)}
                 aria-label={t("annee")}
                 className="ms-auto text-xs bg-transparent border border-border rounded px-1 py-0.5"
               >
@@ -325,10 +306,10 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
                 archives={regardee.href === HREF_ARCHIVES}
                 siennes={gereLesActivites ? undefined : donnees.cohortes ?? []}
                 aujourdhui={donnees.aujourdhui ?? ""}
-                onChange={() => setVersion((v) => v + 1)}
+                onChange={() => void relire()}
               />
             ) : regardee?.href === HREF_ADMINISTRATION ? (
-              <LmsAdministration categories={donnees.categories} onChange={() => setVersion((v) => v + 1)} />
+              <LmsAdministration categories={donnees.categories} onChange={() => void relire()} />
             ) : regardee && portee ? (
               <LmsCours
                 key={regardee.href}
@@ -337,7 +318,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
                 donnees={donnees}
                 hrefBase={regardee.href}
                 publicationId={publicationId}
-                onChange={() => setVersion((v) => v + 1)}
+                onChange={() => void relire()}
               />
             ) : (
               <div className="max-w-3xl mx-auto px-4 py-10 text-center">

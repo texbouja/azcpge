@@ -374,3 +374,21 @@ entier, sur téléphone et sur poste.
 - la vue de la direction et de l'administration, sur un compte réel —
   aucun compte jetable ne peut porter ces rôles ;
 - l'aperçu de Files lui-même sur les fichiers partagés (hors 0.20).
+
+## 15. Amendement du 29 sept. 2026 — la coque ne se recharge pas
+
+**Un clic dans le LMS ne touche ni au rail ni à la barre** (Sadik) — comme
+dans les modules Bulwark et le SIS. Next remonte le module à chaque
+changement d'adresse ; le SIS n'en laisse rien voir parce que sa session
+vit dans un store (`stores/sis-store.ts`). Le LMS gardait la sienne — la
+barre, `GET /api/lms/cours` — dans le composant : chaque clic la perdait,
+et un chargeur plein écran recouvrait rail et barre le temps de la relire.
+
+Elle vit désormais dans `stores/lms-store.ts` : lue **une fois par compte**,
+relue sans s'effacer après une écriture (publier, régler les catégories,
+former une activité), et l'année regardée survit au clic. Pas de refonte :
+la coque, les routes et les écrans restent ceux de § 6.
+
+Au passage, § 14 disait qu'« aucun compte jetable ne peut porter » les rôles
+de la direction et de l'administration : c'est vrai d'`admin@`, bridé par
+décision (0.02), pas de `sisadmin@`, qui les crée.

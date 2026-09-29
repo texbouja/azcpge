@@ -314,3 +314,18 @@ se note désormais au journal du serveur, et la ligne part quand même.
 **Contradiction — § 8 revu.** Le compte de ressource `lms` et la lecture de
 l'admin sont abandonnés au profit du modèle Classroom/Drive : chantier 0.21.
 Le dialogue de suppression des deux commits précédents n'est pas basculé.
+
+## 29 sept. 2026 — amendement : la coque ne se recharge pas
+
+**Contradiction — le LMS n'était pas posé comme le SIS.** § 6 promettait la
+coque du SIS « trait pour trait » ; la forme y était, pas la tenue : un clic
+dans la barre effaçait rail et barre sous un chargeur, le temps de relire
+`/api/lms/cours`. Cause : l'état de la barre vivait dans le composant, que
+Next remonte à chaque adresse. Mesure après correction (compte jetable,
+lecture retardée de 800 ms, quatre navigations, téléphone et poste) : une
+seule lecture, le rail jamais absent, aucun chargeur.
+
+**Chemin écarté — sortir rail et barre dans un `layout.tsx` du LMS.** Ils
+auraient survécu au remontage, mais le LMS se serait posé autrement que le
+SIS et les modules Bulwark, qui tiennent tous leur coque dans le module :
+une refonte pour un écart que le store corrige, et un modèle de plus.
