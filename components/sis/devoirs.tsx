@@ -292,12 +292,15 @@ export function Devoirs() {
                     type="checkbox"
                     checked={d.source === "colles"}
                     onChange={async (e) => {
+                      const source = e.target.checked ? "colles" : null;
+                      // Posée tout de suite ; relue seulement si le serveur refuse.
+                      setEtat((avant) => avant && { ...avant, devoirs: avant.devoirs.map((x) => (x.id === d.id ? { ...x, source } : x)) });
                       const r = await apiFetch(`/api/sis/devoirs/${d.id}`, {
                         method: "PATCH",
                         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-                        body: JSON.stringify({ source: e.target.checked ? "colles" : null }),
-                      });
-                      if (r.ok) charger();
+                        body: JSON.stringify({ source }),
+                      }).catch(() => null);
+                      if (!r?.ok) charger();
                     }}
                     className="h-4 w-4"
                   />
