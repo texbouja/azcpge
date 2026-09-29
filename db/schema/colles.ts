@@ -160,3 +160,28 @@ export const colloscopesBornes = pgTable(
   },
   (table) => [primaryKey({ columns: [table.annee, table.niveau] })]
 );
+
+/**
+ * **La planche de colle** (0.22, lot 6, migration 0071) : une par créneau et
+ * par semaine (son lundi). `source` porte ce que le colleur a écrit, tel
+ * quel — le JSON de l'éditeur riche, ou le Markdown ; `fichier`, le nœud du
+ * fichier déposé dans le compte `lms`. Pas de clé vers le créneau : un
+ * ré-import le recrée, la planche se garde.
+ */
+export const collesPlanches = pgTable(
+  'colles_planches',
+  {
+    id: text('id').primaryKey(),
+    creneauId: text('creneau_id').notNull(),
+    semaine: date('semaine', { mode: 'string' }).notNull(),
+    mode: text('mode').notNull(),
+    source: text('source'),
+    fichier: text('fichier'),
+    fichierNom: text('fichier_nom'),
+    programme: text('programme'),
+    auteur: text('auteur').notNull(),
+    creeLe: instant('cree_le').notNull().defaultNow(),
+    modifieLe: instant('modifie_le')
+  },
+  (table) => [unique('colles_planches_unique').on(table.creneauId, table.semaine)]
+);
