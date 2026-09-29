@@ -794,3 +794,11 @@ trimestre (absent à toutes, ou groupe jamais évalué) n'a pas de note au
 devoir « Colles » : la grille porte un trou, comme une copie non saisie, et
 le conseil refuse de clore sur un trou. Faut-il le laisser ainsi (le trou
 dit qu'il manque une évaluation), ou le traiter comme une absence déclarée ?
+
+**Contradiction — admin@ ne crée plus de compte staff ni superStaff.**
+`x:Account/set` refuse les rôles `m` et `n` à `admin@mpstar.ma` : « You are
+not authorized to grant permissions: jmapCalendarEventCopy, … and 10
+more ». Les rôles de la maison portent des permissions de calendrier
+qu'admin@ ne détient pas lui-même. La case « Notes : moyenne des colles »
+n'a donc pas été éprouvée à l'écran par un compte jetable (le calcul l'a
+été, sur la base réelle) ; et le lot 10 demande un compte de chaque rôle.
