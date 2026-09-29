@@ -802,3 +802,20 @@ more ». Les rôles de la maison portent des permissions de calendrier
 qu'admin@ ne détient pas lui-même. La case « Notes : moyenne des colles »
 n'a donc pas été éprouvée à l'écran par un compte jetable (le calcul l'a
 été, sur la base réelle) ; et le lot 10 demande un compte de chaque rôle.
+
+**Correction de l'entrée précédente (Sadik).** admin@ n'a pas « perdu » le
+droit de créer un compte staff : il ne l'a jamais eu, par décision (0.02 :
+admin@ administre Stalwart sur mail.mpstar.ma, sisadmin@ est l'admin
+applicatif ; la séparation tient par ce qu'admin@ ne peut pas accorder).
+Les comptes jetables staff et superStaff se créent par sisadmin@ — vérifié :
+il crée `m` et `n`. La case « Notes : moyenne des colles » est éprouvée par
+un staff jetable ainsi créé, sur téléphone et poste.
+
+**Contradiction trouvée en chemin — l'inscription dans *Administration*.**
+Elle inscrivait des candidats (statut non transmis, et refusé par la
+route), et une personne d'administration partait en élève faute de fonction
+écrite : seuls deux scripts d'exploitation écrivaient `parametres.fonctions`.
+Corrigé hors lot (commits `fix(sis)`) : la carte porte la fonction ; la
+direction se nomme par l'administrateur applicatif seul (Sadik). Un
+superStaff peut aussi créer un superStaff *dans Stalwart* : la règle est
+tenue par l'application.
