@@ -3898,12 +3898,10 @@
     "admin_couleur": "Colour"
   },
   "sis": {
-    "champ_fonction": "Function",
-    "champ_fonction_aide": "The account's role; management is appointed by the administrator",
-    "fonction_staff": "Administration",
-    "fonction_superStaff": "Academic management",
-    "erreur_fonction_reservee": "Function reserved to the administrator",
-    "erreur_fonction_inconnue": "Unknown function",
+    "section_direction": "Management",
+    "direction_vide": "No management member recorded.",
+    "groupe_direction": "Management",
+    "erreur_direction_reservee": "Reserved to the application administrator",
     "devoirs_source_colles": "Colles",
     "devoirs_source_colles_option": "Marks: term colle average",
     "devoirs_source_colles_aide": "Each mark is the student's colle average in the subject over the term of the test",

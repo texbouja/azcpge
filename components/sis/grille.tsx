@@ -71,7 +71,6 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
   const [lignes, setLignes] = useState<Ligne[] | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [peutEcrire, setPeutEcrire] = useState(false);
-  const [fonctionsNommables, setFonctionsNommables] = useState<string[]>([]);
   const [ouvertes, setOuvertes] = useState<Set<string>>(new Set());
   /** Les personnes à inscrire, en tête de liste jusqu'à ce qu'elles soient écrites. */
   const [nouvelles, setNouvelles] = useState<string[]>([]);
@@ -159,10 +158,9 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
           return;
         }
 
-        const corps = (await reponse.json()) as { personnes: Ligne[]; peutEcrire?: boolean; fonctionsNommables?: string[] };
+        const corps = (await reponse.json()) as { personnes: Ligne[]; peutEcrire?: boolean };
         setLignes(corps.personnes ?? []);
         setPeutEcrire(!!corps.peutEcrire);
-        setFonctionsNommables(corps.fonctionsNommables ?? []);
       } catch {
         if (vivant) setErreur("indisponible");
       }
@@ -250,7 +248,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
     }
   };
 
-  const cursusFiltrable = portee !== "candidats" && portee !== "enseignants" && portee !== "administration";
+  const cursusFiltrable = portee !== "candidats" && portee !== "enseignants" && portee !== "administration" && portee !== "direction";
   const cochees = useMemo(() => [...selection], [selection]);
   const basculer = (id: string) =>
     setSelection((avant) => {
@@ -457,7 +455,6 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
           <ul className="space-y-1.5">
             {nouvelles.map((id) => (
               <CartePersonne
-                fonctionsNommables={fonctionsNommables}
                 key={id}
                 ligne={null}
                 portee={portee}
@@ -465,7 +462,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
                 peutEcrire={peutEcrire}
                 classesDispo={classesDispo}
                 matieresDispo={matieresDispo}
-                statutImplicite={statutImplicite ?? (portee === "administration" ? "administration" : undefined)}
+                statutImplicite={statutImplicite ?? (portee === "administration" || portee === "direction" ? portee : undefined)}
                 classeImplicite={classeImplicite ?? undefined}
                 cochee={false}
                 onCocher={() => {}}
@@ -478,7 +475,6 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
             ))}
             {lignes.map((ligne) => (
               <CartePersonne
-                fonctionsNommables={fonctionsNommables}
                 key={ligne.id}
                 ligne={ligne}
                 portee={portee}

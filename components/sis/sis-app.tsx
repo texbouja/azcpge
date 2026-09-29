@@ -182,7 +182,9 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
         ? t("groupe_enseignants")
         : portee === "administration"
           ? t("groupe_administration")
-          : t("groupe_eleves");
+          : portee === "direction"
+            ? t("groupe_direction")
+            : t("groupe_eleves");
 
   if (!sisEnabled) {
     return (
@@ -316,7 +318,7 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               <Grille
                 portee={portee}
                 titre={titreDeLaPortee}
-                statutImplicite={portee === "enseignants" ? "enseignant" : portee === "administration" ? "administration" : undefined}
+                statutImplicite={portee === "enseignants" ? "enseignant" : portee === "administration" || portee === "direction" ? portee : undefined}
                 classeImplicite={classeRegardee?.id ?? null}
               />
             ) : actif.id === "classes" ? (

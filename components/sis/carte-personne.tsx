@@ -90,8 +90,6 @@ export interface CartePersonneProps {
   matieresDispo: Matiere[];
   statutImplicite?: string;
   classeImplicite?: string;
-  /** Les fonctions que la personne connectée peut nommer (*Administration*). */
-  fonctionsNommables?: string[];
   cochee: boolean;
   onCocher: () => void;
   enCours: boolean;
@@ -108,7 +106,7 @@ export interface CartePersonneProps {
  * enseignant tient à ses classes par ses affectations, un membre de
  * l'administration à aucune.
  */
-const suitUneScolarite = (s: string) => s !== "enseignant" && s !== "administration";
+const suitUneScolarite = (s: string) => s !== "enseignant" && s !== "administration" && s !== "direction";
 
 export function CartePersonne({
   ligne,
@@ -119,7 +117,6 @@ export function CartePersonne({
   classesDispo,
   matieresDispo,
   statutImplicite,
-  fonctionsNommables,
   classeImplicite,
   cochee,
   onCocher,
@@ -145,8 +142,6 @@ export function CartePersonne({
   const [adresseFigee, setAdresseFigee] = useState(ligne ? ligne.compte !== "absent" : false);
   const [mailSecondaire, setMailSecondaire] = useState(ligne?.mailSecondaire ?? "");
   const [codeInscription, setCodeInscription] = useState("");
-  /** La fonction, dans *Administration* : scolarité par défaut. */
-  const [fonction, setFonction] = useState("staff");
   const [statut, setStatut] = useState(ligne?.statut ?? statutImplicite ?? "candidat");
   const [classeId, setClasseId] = useState(ligne?.classeId ?? classeImplicite ?? "");
   const [statutCursus, setStatutCursus] = useState("");
@@ -184,7 +179,6 @@ export function CartePersonne({
         }
         const corps = (await reponse.json()) as {
           personne: { prenom: string; nom: string; email: string; mailSecondaire: string | null; codeInscription?: string | null; statut: string };
-          fonction?: string | null;
           inscription: { classeId: string; statutCursus: string | null } | null;
           compte: string;
           attributs: Attribut[];
@@ -198,7 +192,6 @@ export function CartePersonne({
         setMailSecondaire(corps.personne.mailSecondaire ?? "");
         setCodeInscription(corps.personne.codeInscription ?? "");
         setStatut(corps.personne.statut);
-        setFonction(corps.fonction ?? "staff");
         setClasseId(corps.inscription?.classeId ?? "");
         setStatutCursus(corps.inscription?.statutCursus ?? "");
         setAttributs(corps.attributs ?? []);
@@ -256,7 +249,6 @@ export function CartePersonne({
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
         body: JSON.stringify({
           email, prenom, nom, mailSecondaire, codeInscription, statut,
-          fonction: statut === "administration" ? fonction : undefined,
           classeId: classeId || undefined,
           annee: classe?.annee,
           statutCursus: statutCursus || undefined,
@@ -351,7 +343,7 @@ export function CartePersonne({
     );
   const fige = !peutEcrire;
   const resume =
-    portee === "administration"
+    portee === "administration" || portee === "direction"
       ? ligne?.titre
       : portee === "enseignants"
         ? ligne?.matieres
@@ -465,29 +457,6 @@ export function CartePersonne({
                     className={champ("mailSecondaire")}
                   />
                 </Champ>
-                {statut === "administration" && (
-                  <Champ libelle={t("champ_fonction")}>
-                    {/* **La fonction décide du rôle du compte.** La direction
-                        ne se nomme que par l'administrateur applicatif : qui
-                        ne peut pas nommer à la fonction posée la lit sans la
-                        changer. */}
-                    <select
-                      value={fonction}
-                      disabled={fige || !(fonctionsNommables ?? []).includes(fonction)}
-                      title={t("champ_fonction_aide")}
-                      onChange={(e) => poser(setFonction)(e.target.value)}
-                      className={champ("fonction")}
-                    >
-                      {["staff", "superStaff"]
-                        .filter((f) => f === fonction || (fonctionsNommables ?? []).includes(f))
-                        .map((f) => (
-                          <option key={f} value={f}>
-                            {t(`fonction_${f}`)}
-                          </option>
-                        ))}
-                    </select>
-                  </Champ>
-                )}
                 {suitUneScolarite(statut) && (
                   <Champ libelle={t("champ_code_inscription")}>
                     <input

@@ -3,7 +3,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
 import { personnes } from '@/db/schema';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
-import { lireFonctions } from '@/lib/sis/fonctions';
+import { fonctionDeLaPersonne, lireFonctions } from '@/lib/sis/fonctions';
 import { alignerLesGroupes } from '@/lib/lms/annuaire';
 import { groupesVoulusPour, lireLesGroupesTenus } from '@/lib/lms/groupes-en-base';
 import { logger } from '@/lib/logger';
@@ -29,13 +29,13 @@ export async function alignerLesGroupesDe(
 
   try {
     const [lignes, fonctions, tenus] = await Promise.all([
-      base.select({ id: personnes.id, email: personnes.email }).from(personnes).where(inArray(personnes.id, personneIds)),
+      base.select({ id: personnes.id, email: personnes.email, statut: personnes.statut }).from(personnes).where(inArray(personnes.id, personneIds)),
       lireFonctions(),
       lireLesGroupesTenus(base)
     ]);
 
     for (const personne of lignes) {
-      const fonction = fonctions.get(personne.email.split('@')[0].toLowerCase()) ?? null;
+      const fonction = fonctionDeLaPersonne(personne, fonctions);
       const voulus = await groupesVoulusPour(base, personne.id, fonction, anneeCourante);
       const resultat = await alignerLesGroupes(creds, personne.email, voulus, tenus);
       reserves.push(...resultat.reserves);

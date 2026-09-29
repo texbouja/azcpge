@@ -40,7 +40,8 @@ export type Nature = 'eleve' | 'enseignant' | 'administration';
  */
 export function natureDuStatut(statut: string): Nature {
   if (statut === 'enseignant') return 'enseignant';
-  if (statut === 'administration') return 'administration';
+  // La direction est de l'administration : mêmes champs, un téléphone.
+  if (statut === 'administration' || statut === 'direction') return 'administration';
 
   return 'eleve';
 }

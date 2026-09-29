@@ -4,6 +4,7 @@ import {
   CalendarRange,
   ClipboardCheck,
   ClipboardList,
+  Crown,
   FileText,
   Gavel,
   GraduationCap,
@@ -129,6 +130,19 @@ const ADMINISTRATION: EcranSis = {
   icone: ShieldUser,
   intitule: "section_administration",
   vide: "administration_vide",
+};
+
+/**
+ * **La direction** (Sadik, 29 sept.) — ses membres portent `superStaff`.
+ * Sortis d'*Administration* pour que l'écran dise le rôle : chacun lit qui
+ * dirige, seul l'administrateur applicatif y inscrit.
+ */
+const DIRECTION: EcranSis = {
+  id: "inscriptions",
+  href: "/sis/inscriptions/direction",
+  icone: Crown,
+  intitule: "section_direction",
+  vide: "direction_vide",
 };
 
 /**
@@ -353,7 +367,7 @@ export const THEMES: ThemeSis[] = [
    * d'entrée de toute nouvelle information, élève ou enseignant (0.11) —, et
    * c'est ce qui justifie qu'elle passe devant le temps et la scolarité.
    */
-  { id: "annuaire", ecrans: [CANDIDATS, ELEVES, COHORTES, ENSEIGNANTS, ADMINISTRATION] },
+  { id: "annuaire", ecrans: [CANDIDATS, ELEVES, COHORTES, ENSEIGNANTS, ADMINISTRATION, DIRECTION] },
   { id: "temps", ecrans: [MA_SEMAINE, EDT, AGENDA, COLLOSCOPE] },
   /**
    * **La scolarité, et non les devoirs.** Le temps *programme* — un emploi du

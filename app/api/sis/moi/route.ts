@@ -3,7 +3,7 @@ import { and, desc, eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { personnes, inscriptions, classes, attributsDefinitions, attributsValeurs, affectations, matieres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
-import { lireFonctions, roleMetier } from '@/lib/sis/fonctions';
+import { lireFonctions, roleDeLaPersonne } from '@/lib/sis/fonctions';
 import { titreDeLaFonction } from '@/lib/sis/titres';
 import { statutAffiche } from '@/lib/sis/cursus';
 import { natureDuStatut } from '@/lib/sis/attributs';
@@ -148,7 +148,7 @@ export async function GET(request: NextRequest) {
         ...personne,
         // `1/2` ne se stocke pas : il se relit de l'année de cycle.
         statutCursus: statutAffiche(personne.anneeDeCycle, personne.statutCursus),
-        titre: titreDeLaFonction(roleMetier(personne.email, false, fonctions)),
+        titre: titreDeLaFonction(roleDeLaPersonne(personne, fonctions)),
         nature
       },
       affectations: sesAffectations,

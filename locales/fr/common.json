@@ -3898,12 +3898,10 @@
     "admin_couleur": "Couleur"
   },
   "sis": {
-    "champ_fonction": "Fonction",
-    "champ_fonction_aide": "Le rôle du compte ; la direction se nomme par l’administrateur",
-    "fonction_staff": "Administration",
-    "fonction_superStaff": "Direction pédagogique",
-    "erreur_fonction_reservee": "Fonction réservée à l’administrateur",
-    "erreur_fonction_inconnue": "Fonction inconnue",
+    "section_direction": "Direction",
+    "direction_vide": "Aucun membre de la direction enregistré.",
+    "groupe_direction": "Direction",
+    "erreur_direction_reservee": "Réservé à l’administrateur applicatif",
     "devoirs_source_colles": "Colles",
     "devoirs_source_colles_option": "Notes : moyenne des colles du trimestre",
     "devoirs_source_colles_aide": "Chaque note est la moyenne de colles de l’élève dans la matière, sur le trimestre du devoir",

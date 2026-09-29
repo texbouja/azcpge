@@ -6,7 +6,7 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { pousserDansAnnuaire, PousseeRefusee } from '@/lib/sis/poussee';
 import { tracer } from '@/lib/sis/trace';
-import { lireFonctions, roleMetier } from '@/lib/sis/fonctions';
+import { fonctionDeLaPersonne, inscritLaDirection, lireFonctions, roleDeLaPersonne } from '@/lib/sis/fonctions';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { groupesVoulusPour, lireLesGroupesTenus } from '@/lib/lms/groupes-en-base';
@@ -70,14 +70,20 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     // depuis la liste la rétrograderait en élève — rien dans ses affectations
     // ne dit qu'elle dirige.
     const fonctions = await lireFonctions();
-    const role = roleMetier(personne.email, enseigne.length > 0, fonctions, personne.statut === 'administration');
+    const role = roleDeLaPersonne({ ...personne, enseigne: enseigne.length > 0 }, fonctions);
+
+    // Un compte de la direction ne se crée ni ne s'aligne que par
+    // l'administrateur applicatif — la même règle que l'inscription.
+    if (role === 'superStaff' && !inscritLaDirection(garde.session.roles)) {
+      return NextResponse.json({ error: 'direction_reservee' }, { status: 403 });
+    }
 
     // **Les groupes suivent le métier** — classe de l'année, promotions et
     // niveaux de toutes ses années, matières enseignées, direction
     // (plan 0.20, § 8). L'année se lit à l'horloge du centre.
     const configuration = await lireLaConfiguration(base);
     const annee = anneeScolaire(jourDuCentre(new Date(), configuration.fuseau));
-    const fonction = fonctions.get(personne.email.split('@')[0].toLowerCase()) ?? null;
+    const fonction = fonctionDeLaPersonne(personne, fonctions);
     const groupes = {
       voulus: await groupesVoulusPour(base, id, fonction, annee),
       tenus: await lireLesGroupesTenus(base)

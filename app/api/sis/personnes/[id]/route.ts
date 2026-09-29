@@ -33,7 +33,7 @@ import { definitions, natureDuStatut, pourNature, poserValeurs, valeurFautive } 
 import { adresseVerrouillee, detailDeLaTrace, statutDeduit } from '@/lib/sis/correction';
 import { statutAStocker } from '@/lib/sis/cursus';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
-import { FONCTIONS_D_ADMINISTRATION, type FonctionDAdministration, ecrireFonction, fonctionsNommables, lireFonctions } from '@/lib/sis/fonctions';
+import { inscritLaDirection } from '@/lib/sis/fonctions';
 import { jourDuCentre } from '@/lib/sis/horloge';
 import { logger } from '@/lib/logger';
 import { groupeDeColleDeLInscription } from '@/lib/sis/groupes-de-colle';
@@ -52,8 +52,6 @@ interface Corps {
   annee?: unknown;
   statutCursus?: unknown;
   attributs?: unknown;
-  /** Pour *Administration* : `staff` ou `superStaff`. */
-  fonction?: unknown;
 }
 
 function texte(valeur: unknown): string {
@@ -202,12 +200,8 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
       .from(affectations)
       .innerJoin(personnes, eq(personnes.id, affectations.personneId));
 
-    const fonctionPosee = (await lireFonctions()).get(fiche.email.split('@')[0].toLowerCase()) ?? null;
-
     return NextResponse.json({
       personne: fiche,
-      /** La fonction posée, pour *Administration* ; nulle ailleurs. */
-      fonction: fiche.statut === 'administration' ? fonctionPosee : null,
       inscription: inscription ?? null,
       affectations: sesAffectations,
       /**
@@ -318,27 +312,10 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
 
     const statut = statutDeduit(texte(corps.statut), avant.statut, !!classeId);
 
-    /**
-     * **La fonction, dans *Administration*.** Changer une fonction exige de
-     * pouvoir nommer à l'ancienne comme à la nouvelle : un superStaff ne
-     * rétrograde pas la direction. Quitter *Administration* retire la
-     * fonction, sous la même règle.
-     */
-    const nommables = fonctionsNommables(garde.session.roles) as string[];
-    const fonctionAvant = (await lireFonctions()).get(avant.email.split('@')[0].toLowerCase()) ?? null;
-    let fonction: FonctionDAdministration | null | undefined;
-    if (statut === 'administration') {
-      const voulue = texte(corps.fonction) || fonctionAvant || 'staff';
-      if (!(FONCTIONS_D_ADMINISTRATION as readonly string[]).includes(voulue)) {
-        return NextResponse.json({ error: 'fonction_inconnue', champs: ['fonction'] }, { status: 400 });
-      }
-      fonction = voulue as FonctionDAdministration;
-    } else if (avant.statut === 'administration') {
-      fonction = null;
-    }
-    const changeDeFonction = fonction !== undefined && (fonction !== fonctionAvant || avant.email !== email);
-    if (changeDeFonction && ((fonction && !nommables.includes(fonction)) || (fonctionAvant && !nommables.includes(fonctionAvant)))) {
-      return NextResponse.json({ error: 'fonction_reservee', champs: ['fonction'] }, { status: 403 });
+    // **La direction ne se touche que par l'administrateur applicatif** : ni
+    // y entrer, ni en sortir, ni corriger la fiche d'un de ses membres.
+    if ((statut === 'direction' || avant.statut === 'direction') && !inscritLaDirection(garde.session.roles)) {
+      return NextResponse.json({ error: 'direction_reservee', champs: ['statut'] }, { status: 403 });
     }
 
     // Les champs du métier, filtrés par leur portée : un enseignant n'a pas de
@@ -404,7 +381,6 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       }
 
       await poserValeurs(tx, id, valeurs);
-      if (changeDeFonction) await ecrireFonction(tx, email, fonction ?? null, garde.adresse, avant.email);
     });
 
     await tracer({
