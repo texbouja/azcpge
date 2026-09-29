@@ -3898,6 +3898,11 @@
     "admin_couleur": "Couleur"
   },
   "sis": {
+    "devoirs_source_colles": "Colles",
+    "devoirs_source_colles_option": "Notes : moyenne des colles du trimestre",
+    "devoirs_source_colles_aide": "Chaque note est la moyenne de colles de l’élève dans la matière, sur le trimestre du devoir",
+    "erreur_devoir_deja_note": "Devoir déjà noté",
+    "erreur_notes_des_colles": "Notes tirées des colles",
     "ecran_colles": "Colles",
     "colles_ecran_vide": "Aucune classe ne vous concerne.",
     "colles_classe": "Classe",

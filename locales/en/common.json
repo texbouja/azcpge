@@ -3898,6 +3898,11 @@
     "admin_couleur": "Colour"
   },
   "sis": {
+    "devoirs_source_colles": "Colles",
+    "devoirs_source_colles_option": "Marks: term colle average",
+    "devoirs_source_colles_aide": "Each mark is the student's colle average in the subject over the term of the test",
+    "erreur_devoir_deja_note": "Test already marked",
+    "erreur_notes_des_colles": "Marks taken from colles",
     "ecran_colles": "Colles",
     "colles_ecran_vide": "No class concerns you.",
     "colles_classe": "Class",

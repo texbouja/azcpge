@@ -47,6 +47,8 @@ interface Devoir {
   notes: number;
   /** Combien de copies l'épreuve attend — l'effectif de ses classes. */
   attendues: number;
+  /** `colles` : les notes sont la moyenne des colles du trimestre (0.22, lot 9). */
+  source: string | null;
 }
 
 interface Etat {
@@ -265,7 +267,13 @@ export function Devoirs() {
                 )}
 
                 {/* « 0 » seul ne dit rien : intacte, ou sans candidat ? Le
-                    rapport dit où en est la correction. */}
+                    rapport dit où en est la correction. Un devoir « Colles »
+                    n'a pas de copies : il le dit à leur place. */}
+                {d.source === "colles" ? (
+                  <span title={t("devoirs_source_colles_aide")} className="text-xs text-muted-foreground">
+                    {t("devoirs_source_colles")}
+                  </span>
+                ) : (
                 <span
                   title={t("devoirs_notes_aide")}
                   className={cn(
@@ -275,9 +283,29 @@ export function Devoirs() {
                 >
                   {d.notes} / {d.attendues}
                 </span>
+                )}
               </div>
 
-              {deroule === d.id && etat.peutSaisir && (
+              {deroule === d.id && etat.peutSaisir && (d.source === "colles" || d.notes === 0) && (
+                <label className="flex items-center gap-2 border-t border-border px-3 py-2 text-sm" title={t("devoirs_source_colles_aide")}>
+                  <input
+                    type="checkbox"
+                    checked={d.source === "colles"}
+                    onChange={async (e) => {
+                      const r = await apiFetch(`/api/sis/devoirs/${d.id}`, {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+                        body: JSON.stringify({ source: e.target.checked ? "colles" : null }),
+                      });
+                      if (r.ok) charger();
+                    }}
+                    className="h-4 w-4"
+                  />
+                  {t("devoirs_source_colles_option")}
+                </label>
+              )}
+
+              {deroule === d.id && etat.peutSaisir && d.source !== "colles" && (
                 <SaisieDesNotes
                   devoirId={d.id}
                   reglageInitial={{ bareme: d.bareme ?? "", noteMin20: d.noteMin20 ?? "", noteMax20: d.noteMax20 ?? "" }}
@@ -287,7 +315,7 @@ export function Devoirs() {
                   }}
                 />
               )}
-              {deroule === d.id && <Feuille key={lue} devoirId={d.id} />}
+              {deroule === d.id && d.source !== "colles" && <Feuille key={lue} devoirId={d.id} />}
               </li>
             ))}
           </ul>
