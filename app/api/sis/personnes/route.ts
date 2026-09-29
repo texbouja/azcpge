@@ -3,7 +3,7 @@ import { and, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { personnes, inscriptions, classes, attributsValeurs, affectations, matieres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
-import { lireFonctions, roleMetier } from '@/lib/sis/fonctions';
+import { FONCTIONS_D_ADMINISTRATION, type FonctionDAdministration, ecrireFonction, fonctionsNommables, lireFonctions, roleMetier } from '@/lib/sis/fonctions';
 import { titreDeLaFonction } from '@/lib/sis/titres';
 import { statutAffiche, statutAStocker } from '@/lib/sis/cursus';
 import { tracer } from '@/lib/sis/trace';
@@ -183,7 +183,7 @@ export async function GET(request: NextRequest) {
           compte: compte?.etat ?? 'absent',
           roles: compte?.roles ?? [],
           aSynchroniser,
-          titre: titreDeLaFonction(roleMetier(ligne.email, false, fonctions)),
+          titre: titreDeLaFonction(roleMetier(ligne.email, false, fonctions, ligne.statut === 'administration')),
           // `1/2` ne se stocke pas : il se relit de l'année de cycle.
           statutCursus: statutAffiche(ligne.anneeDeCycle, ligne.statutCursus)
         };
@@ -195,7 +195,9 @@ export async function GET(request: NextRequest) {
       // les routes acceptaient ses écritures — l'écran se croyait en lecture
       // seule. Cacher ne fait pas interdire, et ne devrait pas empêcher non
       // plus : le garde revérifie de toute façon avant d'écrire.
-      peutEcrire: verdict.garde.ecrit('inscriptions')
+      peutEcrire: verdict.garde.ecrit('inscriptions'),
+      /** Les fonctions que la personne connectée peut nommer, dans *Administration*. */
+      fonctionsNommables: fonctionsNommables(verdict.garde.session.roles)
     });
   } catch (error) {
     logger.error('SIS : la liste des personnes a échoué', {
@@ -232,6 +234,8 @@ interface Corps {
   annee?: unknown;
   anneeDeCycle?: unknown;
   statutCursus?: unknown;
+  /** Pour *Administration* : `staff` ou `superStaff`. */
+  fonction?: unknown;
 }
 
 function texte(valeur: unknown): string {
@@ -267,6 +271,23 @@ export async function POST(request: NextRequest) {
   }
   if (!STATUTS.has(statut)) {
     return NextResponse.json({ error: 'statut_inconnu', champs: ['statut'] }, { status: 400 });
+  }
+
+  /**
+   * **La fonction, pour qui entre dans *Administration*** — scolarité par
+   * défaut. Elle décide du rôle du compte qu'on poussera ; la direction ne
+   * se nomme que par l'administrateur applicatif.
+   */
+  let fonction: FonctionDAdministration | null = null;
+  if (statut === 'administration') {
+    const voulue = texte(corps.fonction) || 'staff';
+    if (!(FONCTIONS_D_ADMINISTRATION as readonly string[]).includes(voulue)) {
+      return NextResponse.json({ error: 'fonction_inconnue', champs: ['fonction'] }, { status: 400 });
+    }
+    if (!fonctionsNommables(garde.session.roles).includes(voulue as FonctionDAdministration)) {
+      return NextResponse.json({ error: 'fonction_reservee', champs: ['fonction'] }, { status: 403 });
+    }
+    fonction = voulue as FonctionDAdministration;
   }
 
   const classeId = texte(corps.classeId);
@@ -317,6 +338,7 @@ export async function POST(request: NextRequest) {
 
     await base.transaction(async (tx) => {
       await tx.insert(personnes).values({ id, email, prenom, nom, statut, mailSecondaire: texte(corps.mailSecondaire) || null, codeInscription });
+      if (fonction) await ecrireFonction(tx, email, fonction, garde.adresse);
 
       if (classe) {
         await tx.insert(inscriptions).values({

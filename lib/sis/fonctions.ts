@@ -53,12 +53,61 @@ export async function lireFonctions(): Promise<Map<string, RoleMaison>> {
 
 /**
  * Le rôle à poser pour une personne : sa fonction si elle en a une, sinon ce
- * que son métier dit.
+ * que son métier dit. **Une personne d'*Administration* sans fonction est de
+ * la scolarité**, jamais élève : sans cela, une inscription faite avant que
+ * sa fonction soit posée poussait un compte `eleve`.
  */
 export function roleMetier(
   adresse: string,
   enseigne: boolean,
-  fonctions: Map<string, RoleMaison>
+  fonctions: Map<string, RoleMaison>,
+  administration = false
 ): RoleMaison {
-  return fonctions.get(adresse.split('@')[0].toLowerCase()) ?? (enseigne ? 'tutor' : 'eleve');
+  return fonctions.get(adresse.split('@')[0].toLowerCase()) ?? (enseigne ? 'tutor' : administration ? 'staff' : 'eleve');
+}
+
+/**
+ * **Les fonctions qu'on nomme à l'inscription, dans *Administration*** — la
+ * scolarité (`staff`) et la direction (`superStaff`). `admin` ne se nomme pas
+ * d'un écran : c'est `sisadmin@`, posé à la main (0.02).
+ */
+export const FONCTIONS_D_ADMINISTRATION = ['staff', 'superStaff'] as const;
+export type FonctionDAdministration = (typeof FONCTIONS_D_ADMINISTRATION)[number];
+
+/**
+ * **Qui nomme à quoi.** La direction se nomme par l'administrateur applicatif
+ * seul (`sisadmin@`, rôle `admin` — décidé au début du projet) ; la
+ * scolarité, par lui ou par la direction. Stalwart accepterait davantage :
+ * un superStaff y crée un superStaff. La règle est celle du centre, et elle
+ * se tient ici. Pure.
+ */
+export function fonctionsNommables(roles: string[]): FonctionDAdministration[] {
+  if (roles.includes('admin')) return ['staff', 'superStaff'];
+  if (roles.includes('superStaff')) return ['staff'];
+  return [];
+}
+
+/**
+ * **Écrit (ou retire) la fonction d'une adresse** dans `parametres.fonctions`
+ * — la source que lisent la poussée d'un compte et le script de bascule.
+ * `ancienne` : l'adresse d'avant une correction, dont la clé part.
+ */
+export async function ecrireFonction(
+  base: Pick<ReturnType<typeof baseSis>, 'select' | 'insert'>,
+  adresse: string,
+  fonction: FonctionDAdministration | null,
+  par: string,
+  ancienne?: string
+): Promise<void> {
+  const cle = (a: string) => a.split('@')[0].toLowerCase();
+  const [ligne] = await base.select({ valeur: parametres.valeur }).from(parametres).where(eq(parametres.cle, 'fonctions')).limit(1);
+  const brut = ligne ? (JSON.parse(ligne.valeur) as Record<string, string>) : {};
+  if (ancienne && cle(ancienne) !== cle(adresse)) delete brut[cle(ancienne)];
+  if (fonction) brut[cle(adresse)] = fonction;
+  else delete brut[cle(adresse)];
+  const valeur = JSON.stringify(brut);
+  await base
+    .insert(parametres)
+    .values({ cle: 'fonctions', valeur, modifiePar: par })
+    .onConflictDoUpdate({ target: parametres.cle, set: { valeur, modifiePar: par, modifieLe: new Date() } });
 }

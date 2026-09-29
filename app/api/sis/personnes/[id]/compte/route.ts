@@ -47,6 +47,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         prenom: personnes.prenom,
         nom: personnes.nom,
         mailSecondaire: personnes.mailSecondaire,
+        statut: personnes.statut,
         classe: classes.nom
       })
       .from(personnes)
@@ -69,7 +70,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     // depuis la liste la rétrograderait en élève — rien dans ses affectations
     // ne dit qu'elle dirige.
     const fonctions = await lireFonctions();
-    const role = roleMetier(personne.email, enseigne.length > 0, fonctions);
+    const role = roleMetier(personne.email, enseigne.length > 0, fonctions, personne.statut === 'administration');
 
     // **Les groupes suivent le métier** — classe de l'année, promotions et
     // niveaux de toutes ses années, matières enseignées, direction
@@ -82,7 +83,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       tenus: await lireLesGroupesTenus(base)
     };
 
-    const resultat = await pousserDansAnnuaire(creds, { ...personne, role, groupes });
+    const { statut: _statut, ...pousse } = personne;
+    const resultat = await pousserDansAnnuaire(creds, { ...pousse, role, groupes });
 
     await tracer({
       sujet: garde.adresse,
