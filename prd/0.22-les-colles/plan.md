@@ -199,7 +199,7 @@ qui est nouvelle.
 | 2 — Réglages | le groupe SIS des Réglages ; l'onglet Barèmes : coefficients des matières, grille des colles |
 | 3 — le colloscope | l'écran dans *Le temps* ; l'import d'un classeur réel, élèves et colleurs reconnus, groupes de colle en base |
 | 4 — les dates | la période *Colloscope* ; les colles datées de chaque classe, vacances sautées ; le rattrapage, événement *Colle* de l'Agenda, publié par le staff, élèves prévenus ; le Calendrier |
-| 5 — le lien « interroge » | le colleur voit ses élèves, et eux seuls |
+| 5 — le lien « interroge » | le colleur voit ses élèves, et eux seuls — *absorbé par 0.14, lot 3 (0061) : le colleur anime les cohortes de sa série* |
 | 6 — ma semaine et la planche | *Mes colles* dans le LMS, pour le colleur et pour l'élève ; la planche composée par Typst à partir d'un PDF, d'une image, de l'éditeur riche ou du Markdown ; l'aperçu Typst à la saisie |
 | 7 — l'évaluation | le carrousel, les rubriques de la grille, l'absence, en base |
 | 8 — le rapport | le rapport composé par Typst ; l'envoi depuis l'adresse du colleur |

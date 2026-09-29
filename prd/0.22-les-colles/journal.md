@@ -769,3 +769,14 @@ ainsi en attendant, pour ne pas arrêter le lot :
   maximum de la rubrique. La virgule se tape comme le point.
 - **Une matière sans grille** : l'absence et les observations seules, sans
   note.
+
+## 29 sept. 2026 — le lot 5, déjà fait ailleurs
+
+**Contradiction — le lot 5 est fait, sous l'étiquette de 0.14.** Le lien
+« interroge » n'a pas de nature propre : 0.14 (lot 3, migration 0061) l'a
+posé comme l'animation d'une cohorte. Un colleur anime la série de son
+colloscope ; `rbac_cohortes` lui ouvre la fiche des élèves et la feuille
+d'appel de ses colles, et l'emploi du temps « mes séances » s'ouvre à qui
+anime sans enseigner. Colleur et professeur restent un même rôle, `tutor`
+(Sadik) : seule la portée diffère, par le lien — enseigner une classe, ou
+animer une cohorte.
