@@ -162,11 +162,15 @@ export const colloscopesBornes = pgTable(
 );
 
 /**
- * **La planche de colle** (0.22, lot 6, migration 0071) : une par créneau et
- * par semaine (son lundi). `source` porte ce que le colleur a écrit, tel
- * quel — le JSON de l'éditeur riche, ou le Markdown ; `fichier`, le nœud du
- * fichier déposé dans le compte `lms`. Pas de clé vers le créneau : un
- * ré-import le recrée, la planche se garde.
+ * **La planche d'un élève** (0.22, lot 6, migrations 0071, 0072) : une par
+ * créneau, semaine (son lundi) et élève — les élèves d'une colle passent en
+ * même temps dans la même salle, chacun sur son sujet. `source` porte ce que
+ * le colleur a écrit, tel quel — le JSON de l'éditeur riche, ou le Markdown ;
+ * `fichier`, le nœud du fichier déposé dans le compte `lms`. Pas de clé vers
+ * le créneau ni vers l'élève : un ré-import recrée le créneau, un départ
+ * n'efface pas une planche.
+ *
+ * `programme` n'est plus lu (il est dans `colles_programmes`) ; 0073 le retire.
  */
 export const collesPlanches = pgTable(
   'colles_planches',
@@ -174,14 +178,27 @@ export const collesPlanches = pgTable(
     id: text('id').primaryKey(),
     creneauId: text('creneau_id').notNull(),
     semaine: date('semaine', { mode: 'string' }).notNull(),
+    eleveId: text('eleve_id'),
     mode: text('mode').notNull(),
     source: text('source'),
     fichier: text('fichier'),
     fichierNom: text('fichier_nom'),
-    programme: text('programme'),
     auteur: text('auteur').notNull(),
     creeLe: instant('cree_le').notNull().defaultNow(),
     modifieLe: instant('modifie_le')
   },
-  (table) => [unique('colles_planches_unique').on(table.creneauId, table.semaine)]
+  (table) => [unique('colles_planches_unique').on(table.creneauId, table.semaine, table.eleveId)]
+);
+
+/** **Le programme d'une colle** (0.22, lot 6, migration 0072) : commun au groupe, écrit une fois. */
+export const collesProgrammes = pgTable(
+  'colles_programmes',
+  {
+    creneauId: text('creneau_id').notNull(),
+    semaine: date('semaine', { mode: 'string' }).notNull(),
+    programme: text('programme').notNull(),
+    auteur: text('auteur').notNull(),
+    modifieLe: instant('modifie_le').notNull().defaultNow()
+  },
+  (table) => [primaryKey({ columns: [table.creneauId, table.semaine] })]
 );

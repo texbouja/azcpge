@@ -4,30 +4,39 @@ import { contexteDe } from '@/lib/lms/acces';
 import { colleurDuCreneau } from '@/lib/lms/planche-route';
 import { cleDuProfesseur, dossierRacine } from '@/lib/lms/publications';
 import { creer, dossierEnfant, nomLibre, supprimer, tousLesNoeuds } from '@/lib/lms/fichiers';
-import { ecrireLaPlanche, laPlanche, lireLaPlanche } from '@/lib/lms/planche';
+import { ecrireLaPlanche, ecrireLeProgramme, laColle, lesPlanches, lireLEnvoi } from '@/lib/lms/planche';
 import { echec } from '@/lib/lms/reponses';
 
 /**
- * GET / PUT /api/lms/colles/planches — **la planche d'une colle** (0.22,
- * lot 6) : une par créneau et par semaine, au colleur du créneau seul ; pour
- * tout autre, elle n'existe pas (404).
+ * GET / PUT /api/lms/colles/planches — **les planches d'une colle** (0.22,
+ * lot 6) : une par élève (chacun son sujet), et le programme de la colle,
+ * au colleur du créneau seul ; pour tout autre, elles n'existent pas (404).
  */
 export async function GET(request: NextRequest) {
   try {
     const p = request.nextUrl.searchParams;
-    const c = await colleurDuCreneau(request, p.get('creneau') ?? '');
+    const creneauId = p.get('creneau') ?? '';
+    const semaine = p.get('semaine') ?? '';
+    const c = await colleurDuCreneau(request, creneauId);
     if ('reponse' in c) return c.reponse;
-    const planche = await laPlanche(c.acteur.base, p.get('creneau') ?? '', p.get('semaine') ?? '');
+    const [colle, { planches, programme }] = await Promise.all([laColle(c.acteur.base, creneauId, semaine), lesPlanches(c.acteur.base, creneauId, semaine)]);
+    if (!colle) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     return NextResponse.json({
       lmsId: c.acteur.lmsId,
-      planche: planche && {
-        mode: planche.mode,
-        source: planche.source,
-        programme: planche.programme,
-        fichier: planche.fichier,
-        fichierNom: planche.fichierNom,
-        modifieLe: planche.modifieLe ?? planche.creeLe
-      }
+      programme,
+      eleves: colle.eleves.map((e) => {
+        const planche = planches.find((x) => x.eleveId === e.id);
+        return {
+          ...e,
+          planche: planche && {
+            mode: planche.mode,
+            source: planche.source,
+            fichier: planche.fichier,
+            fichierNom: planche.fichierNom,
+            modifieLe: planche.modifieLe ?? planche.creeLe
+          }
+        };
+      })
     });
   } catch (error) {
     return echec(error);
@@ -37,34 +46,50 @@ export async function GET(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   try {
     const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    const lu = lireLaPlanche(corps);
+    const lu = lireLEnvoi(corps);
     if (!lu.ok) return NextResponse.json({ error: lu.error, champs: [lu.champ] }, { status: 400 });
-    const c = await colleurDuCreneau(request, lu.planche.creneauId);
+    const { creneauId, semaine } = lu.envoi;
+    const c = await colleurDuCreneau(request, creneauId);
     if ('reponse' in c) return c.reponse;
     const { acteur } = c;
-    const avant = await laPlanche(acteur.base, lu.planche.creneauId, lu.planche.semaine);
+    const colle = await laColle(acteur.base, creneauId, semaine);
+    if (!colle) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+    // Une planche ne s'écrit que pour un élève de cette colle, cette semaine-là.
+    const hors = lu.envoi.planches.find((p) => !colle.eleves.some((e) => e.id === p.eleveId));
+    if (hors) return NextResponse.json({ error: 'eleve_hors_colle', champs: ['planches'] }, { status: 400 });
 
-    // **Le fichier se range dans le dossier du colleur** (journal, 29 sept.) :
-    // Colles/<classe>/<semaine>, à son seul nom.
-    let range: { noeud: string; nom: string } | null = null;
-    if (lu.planche.mode === 'fichier' && lu.planche.fichier) {
-      const ctx = contexteDe(acteur);
-      const racine = await dossierRacine(acteur.base, cleDuProfesseur(acteur.adresse));
-      if (!racine) return NextResponse.json({ error: 'dossier_absent' }, { status: 409 });
-      const noeuds = await tousLesNoeuds(ctx.creds, ctx.lmsId);
-      const colles = await dossierEnfant(ctx.creds, ctx.lmsId, noeuds, racine, 'Colles');
-      const classe = await dossierEnfant(ctx.creds, ctx.lmsId, noeuds, colles, c.creneau.classe.replace(/[/\\]/g, '-'));
-      const semaine = await dossierEnfant(ctx.creds, ctx.lmsId, noeuds, classe, lu.planche.semaine);
-      const nom = nomLibre(noeuds, semaine, lu.planche.fichier.nom);
-      const [noeud] = await creer(ctx.creds, ctx.lmsId, [{ name: nom, parentId: semaine, blobId: lu.planche.fichier.blobId, type: lu.planche.fichier.type }]);
-      range = { noeud, nom };
-    }
+    await ecrireLeProgramme(acteur.base, creneauId, semaine, lu.envoi.programme, acteur.adresse);
+    const { planches: existantes } = await lesPlanches(acteur.base, creneauId, semaine);
+    const ctx = contexteDe(acteur);
+    let noeuds: Awaited<ReturnType<typeof tousLesNoeuds>> | null = null;
+    const ecrites: string[] = [];
 
-    await ecrireLaPlanche(acteur.base, lu.planche, acteur.adresse, range);
+    for (const planche of lu.envoi.planches) {
+      const eleve = colle.eleves.find((e) => e.id === planche.eleveId)!;
+      const avant = existantes.find((x) => x.eleveId === planche.eleveId);
 
-    // L'ancien fichier, remplacé ou quitté, ne reste pas dans le dossier.
-    if (avant?.fichier && (range || lu.planche.mode !== 'fichier')) {
-      await supprimer(contexteDe(acteur).creds, acteur.lmsId as string, [avant.fichier]).catch(() => undefined);
+      // **Le fichier se range dans le dossier du colleur** (journal, 29 sept.) :
+      // Colles/<classe>/<semaine>, au nom de l'élève.
+      let range: { noeud: string; nom: string } | null = null;
+      if (planche.mode === 'fichier' && planche.fichier) {
+        const racine = await dossierRacine(acteur.base, cleDuProfesseur(acteur.adresse));
+        if (!racine) return NextResponse.json({ error: 'dossier_absent' }, { status: 409 });
+        noeuds ??= await tousLesNoeuds(ctx.creds, ctx.lmsId);
+        const colles = await dossierEnfant(ctx.creds, ctx.lmsId, noeuds, racine, 'Colles');
+        const classe = await dossierEnfant(ctx.creds, ctx.lmsId, noeuds, colles, colle.classe.replace(/[/\\]/g, '-'));
+        const dossier = await dossierEnfant(ctx.creds, ctx.lmsId, noeuds, classe, semaine);
+        const nom = nomLibre(noeuds, dossier, `${eleve.nom.replace(/[/\\]/g, '-')} — ${planche.fichier.nom}`);
+        const [noeud] = await creer(ctx.creds, ctx.lmsId, [{ name: nom, parentId: dossier, blobId: planche.fichier.blobId, type: planche.fichier.type }]);
+        range = { noeud, nom };
+      }
+
+      await ecrireLaPlanche(acteur.base, creneauId, semaine, planche, avant, acteur.adresse, range);
+
+      // L'ancien fichier, remplacé ou quitté, ne reste pas dans le dossier.
+      if (avant?.fichier && (range || planche.mode !== 'fichier')) {
+        await supprimer(ctx.creds, acteur.lmsId as string, [avant.fichier]).catch(() => undefined);
+      }
+      ecrites.push(`${eleve.nom} ${planche.mode}${range ? ` · ${range.nom}` : ''}`);
     }
 
     await tracer({
@@ -72,8 +97,8 @@ export async function PUT(request: NextRequest) {
       role: c.garde.session.roles[0] ?? 'inconnu',
       genre: 'ecriture',
       objet: 'planche_de_colle',
-      objetId: `${lu.planche.creneauId}|${lu.planche.semaine}`,
-      detail: `planche ${lu.planche.mode}${range ? ` · ${range.nom}` : ''}`
+      objetId: `${creneauId}|${semaine}`,
+      detail: ecrites.length ? `planches : ${ecrites.join(' ; ')}` : 'programme'
     });
     return NextResponse.json({ ok: true });
   } catch (error) {

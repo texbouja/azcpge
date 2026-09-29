@@ -6,7 +6,7 @@ import { composer } from '@/lib/sis/typst';
 
 const entete = {
   matiere: 'Maths', colleur: 'Sadik BOUJAIDA', classe: 'MP2', creneau: 'lundi 28/09 · 12:00–13:00',
-  salle: 'Salle MP 2', groupe: 'G6', eleves: ['Mohamed Barae LAASRI', 'Ibrahim MAHFOUD'], programme: 'Séries entières', annee: '2026-2027'
+  salle: 'Salle MP 2', groupe: 'G6', eleve: 'Mohamed Barae LAASRI', programme: 'Séries entières', annee: '2026-2027'
 };
 
 describe('la source d’une planche', () => {

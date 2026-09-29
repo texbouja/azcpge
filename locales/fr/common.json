@@ -3750,6 +3750,7 @@
     "motif_correcteur_hors_liste": "Correcteur inconnu"
   },
   "lms": {
+    "planche_eleves": "Élèves",
     "planche_apercu": "Aperçu",
     "planche_saisie": "Saisie",
     "planche_pdf_titre": "La planche composée, en PDF",

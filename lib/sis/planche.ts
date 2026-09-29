@@ -22,7 +22,8 @@ export interface EnteteDePlanche {
   creneau: string;
   salle: string | null;
   groupe: string | null;
-  eleves: string[];
+  /** La planche est celle d'un élève : chacun a son sujet. */
+  eleve: string;
   programme: string | null;
   /** `2026-2027`. */
   annee: string;
@@ -43,7 +44,7 @@ export function sourceDeLaPlanche(e: EnteteDePlanche, enonces: string, continu =
     creneau: e.creneau,
     salle: e.salle,
     groupe: e.groupe,
-    eleves: e.eleves.join(' · '),
+    eleve: e.eleve,
     programme: e.programme,
     annee: `Année ${e.annee}`,
     enonces
@@ -61,7 +62,8 @@ export function sourceDeLaPlanche(e: EnteteDePlanche, enonces: string, continu =
 
 #v(4mm)
 #bandeau(
-  (titre: "Matière", valeur: d.matiere, taille: 13pt, poids: "medium", largeur: 1.4fr),
+  (titre: "Élève", valeur: d.eleve, taille: 13pt, poids: "medium", largeur: 1.4fr),
+  (titre: "Matière", valeur: d.matiere),
   (titre: "Colleur", valeur: d.colleur),
   (titre: "Créneau", valeur: d.creneau),
   (titre: "Salle", valeur: if d.salle == none [—] else [#d.salle]),
@@ -69,7 +71,7 @@ export function sourceDeLaPlanche(e: EnteteDePlanche, enonces: string, continu =
 
 #v(2mm)
 #grid(columns: (auto, 1fr), column-gutter: 3mm, row-gutter: 1.5mm,
-  cartouche[#if d.groupe == none [Élèves] else [Groupe #d.groupe]], [#d.eleves],
+  ..if d.groupe != none { (cartouche[Groupe], [#d.groupe]) } else { () },
   ..if d.programme != none { (cartouche[Programme], [#d.programme]) } else { () },
 )
 

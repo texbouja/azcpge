@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, lt } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
-import { classes, cohortes, cohortesMembres, collesCreneaux, collesLignes, collesPlanches, colloscopes, matieres, personnes, seances } from '@/db/schema';
+import { classes, cohortes, cohortesMembres, collesCreneaux, collesLignes, collesPlanches, collesProgrammes, colloscopes, matieres, personnes, seances } from '@/db/schema';
 import { lundiDe } from '@/lib/sis/colles-dates';
 import { anneeScolaire } from '@/lib/sis/horloge';
 import { creneauAffiche, type EnteteDePlanche } from '@/lib/sis/planche';
@@ -10,8 +10,11 @@ import { jourDecale } from '@/lib/sis/recurrence';
 type Base = PostgresJsDatabase<typeof schema>;
 
 /**
- * **La planche de colle** (chantier 0.22, lot 6) — une par créneau et par
- * semaine, écrite par le colleur du créneau, et lui seul.
+ * **La planche de colle** (chantier 0.22, lot 6) — une par créneau, semaine
+ * **et élève**, écrite par le colleur du créneau, et lui seul. Les élèves
+ * d'une colle passent en même temps, dans la même salle, la parole en
+ * alternance : chacun a son sujet. Le programme de la semaine, lui, est celui
+ * de la colle, commun au groupe (`colles_programmes`).
  *
  * Trois modes, au choix par planche (plan § 5) : un **fichier** déposé (PDF,
  * image), rangé dans le dossier du colleur ; le **texte riche** (le JSON de
@@ -24,33 +27,39 @@ export type ModeDePlanche = (typeof MODES)[number];
 /** 200 Ko d'énoncés tapés : large pour une planche, borné pour la base. */
 const SOURCE_MAX = 200_000;
 const PROGRAMME_MAX = 2_000;
+/** Un groupe de colle compte trois ou quatre élèves ; au-delà, l'envoi est fautif. */
+const PLANCHES_MAX = 12;
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
 
 export interface PlancheLue {
-  creneauId: string;
-  semaine: string;
+  eleveId: string;
   mode: ModeDePlanche;
   /** Le texte du colleur (riche : JSON ; markdown : texte) ; nul pour un fichier. */
   source: string | null;
-  programme: string | null;
   /** Un fichier neuf à ranger (mode fichier) : son blob, déjà téléversé par le colleur. */
   fichier: { blobId: string; nom: string; type: string } | null;
 }
 
-export type LectureDePlanche = { ok: true; planche: PlancheLue } | { ok: false; error: string; champ: string };
+/** Ce que le colleur envoie : le programme de la colle, et les planches changées. */
+export interface EnvoiLu {
+  creneauId: string;
+  semaine: string;
+  programme: string | null;
+  planches: PlancheLue[];
+}
+
+export type LectureDEnvoi = { ok: true; envoi: EnvoiLu } | { ok: false; error: string; champ: string };
+type LectureDePlanche = { ok: true; planche: PlancheLue } | { ok: false; error: string; champ: string };
 
 const texte = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
 
 /** Ce qui se lit d'une planche envoyée, et ce qui se refuse. Pur. */
-export function lireLaPlanche(corps: Record<string, unknown>): LectureDePlanche {
-  const creneauId = texte(corps.creneauId, 100).trim();
-  if (!creneauId) return { ok: false, error: 'creneau_manquant', champ: 'creneauId' };
-  const semaine = texte(corps.semaine, 10);
-  if (!JOUR.test(semaine) || lundiDe(semaine) !== semaine) return { ok: false, error: 'semaine_invalide', champ: 'semaine' };
+function lireLaPlanche(corps: Record<string, unknown>): LectureDePlanche {
+  const eleveId = texte(corps.eleveId, 100).trim();
+  if (!eleveId) return { ok: false, error: 'eleve_manquant', champ: 'eleveId' };
   const mode = corps.mode as ModeDePlanche;
   if (!MODES.includes(mode)) return { ok: false, error: 'mode_inconnu', champ: 'mode' };
   if (typeof corps.source === 'string' && corps.source.length > SOURCE_MAX) return { ok: false, error: 'planche_trop_longue', champ: 'source' };
-  const programme = texte(corps.programme, PROGRAMME_MAX).trim() || null;
 
   if (mode === 'fichier') {
     const f = (corps.fichier ?? null) as Record<string, unknown> | null;
@@ -59,7 +68,7 @@ export function lireLaPlanche(corps: Record<string, unknown>): LectureDePlanche 
       : null;
     if (fichier && (!fichier.blobId || !fichier.nom)) return { ok: false, error: 'fichier_invalide', champ: 'fichier' };
     if (fichier && !/^(application\/pdf|image\/(png|jpeg|webp|gif))$/.test(fichier.type)) return { ok: false, error: 'fichier_non_pris', champ: 'fichier' };
-    return { ok: true, planche: { creneauId, semaine, mode, source: null, programme, fichier } };
+    return { ok: true, planche: { eleveId, mode, source: null, fichier } };
   }
 
   const source = texte(corps.source, SOURCE_MAX);
@@ -70,7 +79,26 @@ export function lireLaPlanche(corps: Record<string, unknown>): LectureDePlanche 
       return { ok: false, error: 'planche_illisible', champ: 'source' };
     }
   }
-  return { ok: true, planche: { creneauId, semaine, mode, source: source || null, programme, fichier: null } };
+  return { ok: true, planche: { eleveId, mode, source: source || null, fichier: null } };
+}
+
+/** L'envoi entier : créneau, semaine (un lundi), programme, planches (un élève une fois). Pur. */
+export function lireLEnvoi(corps: Record<string, unknown>): LectureDEnvoi {
+  const creneauId = texte(corps.creneauId, 100).trim();
+  if (!creneauId) return { ok: false, error: 'creneau_manquant', champ: 'creneauId' };
+  const semaine = texte(corps.semaine, 10);
+  if (!JOUR.test(semaine) || lundiDe(semaine) !== semaine) return { ok: false, error: 'semaine_invalide', champ: 'semaine' };
+  const programme = texte(corps.programme, PROGRAMME_MAX).trim() || null;
+  const brutes = Array.isArray(corps.planches) ? corps.planches : [];
+  if (brutes.length > PLANCHES_MAX) return { ok: false, error: 'trop_de_planches', champ: 'planches' };
+  const planches: PlancheLue[] = [];
+  for (const b of brutes) {
+    const lu = lireLaPlanche((b ?? {}) as Record<string, unknown>);
+    if (!lu.ok) return lu;
+    if (planches.some((p) => p.eleveId === lu.planche.eleveId)) return { ok: false, error: 'eleve_en_double', champ: 'planches' };
+    planches.push(lu.planche);
+  }
+  return { ok: true, envoi: { creneauId, semaine, programme, planches } };
 }
 
 /** Le créneau, son colleur et sa classe — ou rien. */
@@ -86,46 +114,12 @@ export async function leCreneau(base: Base, creneauId: string) {
   return c ?? null;
 }
 
-export async function laPlanche(base: Base, creneauId: string, semaine: string) {
-  const [p] = await base
-    .select()
-    .from(collesPlanches)
-    .where(and(eq(collesPlanches.creneauId, creneauId), eq(collesPlanches.semaine, semaine)))
-    .limit(1);
-  return p ?? null;
-}
-
-/** Écrit la planche ; un fichier rangé passe par `fichierRange` (son nœud et son nom). */
-export async function ecrireLaPlanche(
-  base: Base,
-  p: PlancheLue,
-  auteur: string,
-  fichierRange: { noeud: string; nom: string } | null
-): Promise<void> {
-  const avant = await laPlanche(base, p.creneauId, p.semaine);
-  const garderLeFichier = p.mode === 'fichier' && !fichierRange;
-  const valeurs = {
-    mode: p.mode,
-    source: p.mode === 'fichier' ? null : p.source,
-    programme: p.programme,
-    fichier: fichierRange?.noeud ?? (garderLeFichier ? avant?.fichier ?? null : null),
-    fichierNom: fichierRange?.nom ?? (garderLeFichier ? avant?.fichierNom ?? null : null),
-    auteur
-  };
-  if (avant) {
-    await base.update(collesPlanches).set({ ...valeurs, modifieLe: new Date() }).where(eq(collesPlanches.id, avant.id));
-  } else {
-    await base.insert(collesPlanches).values({ id: crypto.randomUUID(), creneauId: p.creneauId, semaine: p.semaine, ...valeurs });
-  }
-}
-
 /**
- * **L'en-tête de la planche** : la séance de ce créneau cette semaine-là —
- * matière, colleur, salle, groupe et ses élèves. Rien n'est recopié dans la
- * planche : tout se relit ici, à la composition. Nul sans séance (semaine
- * sautée).
+ * **La colle de ce créneau cette semaine-là** : la séance (matière, colleur,
+ * salle, groupe) et ses élèves, avec leur identifiant. Rien n'est recopié
+ * dans la planche : tout se relit ici. Nul sans séance (semaine sautée).
  */
-export async function enteteDeLaPlanche(base: Base, creneauId: string, semaine: string, programme: string | null): Promise<EnteteDePlanche | null> {
+export async function laColle(base: Base, creneauId: string, semaine: string) {
   const [s] = await base
     .select({
       debut: seances.debut,
@@ -149,7 +143,7 @@ export async function enteteDeLaPlanche(base: Base, creneauId: string, semaine: 
   if (!s) return null;
   const eleves = s.cohorteId
     ? await base
-        .select({ nom: personnes.nom, prenom: personnes.prenom })
+        .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom })
         .from(cohortesMembres)
         .innerJoin(personnes, eq(personnes.id, cohortesMembres.personneId))
         .where(eq(cohortesMembres.cohorteId, s.cohorteId))
@@ -162,8 +156,69 @@ export async function enteteDeLaPlanche(base: Base, creneauId: string, semaine: 
     creneau: creneauAffiche(s.debut, s.fin),
     salle: s.salle,
     groupe: s.groupe,
-    eleves: eleves.map((e) => `${e.prenom} ${e.nom}`),
-    programme,
+    eleves: eleves.map((e) => ({ id: e.id, nom: `${e.prenom} ${e.nom}` })),
     annee: anneeScolaire(semaine)
   };
+}
+
+export type Colle = NonNullable<Awaited<ReturnType<typeof laColle>>>;
+
+/** L'en-tête de la planche d'un élève de la colle — ou rien, s'il n'en est pas. Pur. */
+export function enteteDeLEleve(colle: Colle, eleveId: string, programme: string | null): EnteteDePlanche | null {
+  const eleve = colle.eleves.find((e) => e.id === eleveId);
+  if (!eleve) return null;
+  const { eleves: _eleves, ...reste } = colle;
+  return { ...reste, eleve: eleve.nom, programme };
+}
+
+/** Les planches de la colle (une par élève qui en a une) et son programme. */
+export async function lesPlanches(base: Base, creneauId: string, semaine: string) {
+  const [planches, [programme]] = await Promise.all([
+    base.select().from(collesPlanches).where(and(eq(collesPlanches.creneauId, creneauId), eq(collesPlanches.semaine, semaine))),
+    base
+      .select({ programme: collesProgrammes.programme })
+      .from(collesProgrammes)
+      .where(and(eq(collesProgrammes.creneauId, creneauId), eq(collesProgrammes.semaine, semaine)))
+  ]);
+  return { planches, programme: programme?.programme ?? null };
+}
+
+/** Le programme de la colle : posé, remplacé, ou retiré s'il est vide. */
+export async function ecrireLeProgramme(base: Base, creneauId: string, semaine: string, programme: string | null, auteur: string): Promise<void> {
+  const cle = and(eq(collesProgrammes.creneauId, creneauId), eq(collesProgrammes.semaine, semaine));
+  if (!programme) {
+    await base.delete(collesProgrammes).where(cle);
+    return;
+  }
+  await base
+    .insert(collesProgrammes)
+    .values({ creneauId, semaine, programme, auteur })
+    .onConflictDoUpdate({ target: [collesProgrammes.creneauId, collesProgrammes.semaine], set: { programme, auteur, modifieLe: new Date() } });
+}
+
+type Planche = typeof collesPlanches.$inferSelect;
+
+/** Écrit la planche d'un élève ; un fichier rangé passe par `fichierRange` (son nœud et son nom). */
+export async function ecrireLaPlanche(
+  base: Base,
+  creneauId: string,
+  semaine: string,
+  p: PlancheLue,
+  avant: Planche | undefined,
+  auteur: string,
+  fichierRange: { noeud: string; nom: string } | null
+): Promise<void> {
+  const garderLeFichier = p.mode === 'fichier' && !fichierRange;
+  const valeurs = {
+    mode: p.mode,
+    source: p.mode === 'fichier' ? null : p.source,
+    fichier: fichierRange?.noeud ?? (garderLeFichier ? avant?.fichier ?? null : null),
+    fichierNom: fichierRange?.nom ?? (garderLeFichier ? avant?.fichierNom ?? null : null),
+    auteur
+  };
+  if (avant) {
+    await base.update(collesPlanches).set({ ...valeurs, modifieLe: new Date() }).where(eq(collesPlanches.id, avant.id));
+  } else {
+    await base.insert(collesPlanches).values({ id: crypto.randomUUID(), creneauId, semaine, eleveId: p.eleveId, ...valeurs });
+  }
 }

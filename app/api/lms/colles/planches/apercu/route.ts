@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { colleurDuCreneau } from '@/lib/lms/planche-route';
-import { enteteDeLaPlanche } from '@/lib/lms/planche';
+import { enteteDeLEleve, laColle } from '@/lib/lms/planche';
 import { lundiDe } from '@/lib/sis/colles-dates';
 import { sourceDeLaPlanche } from '@/lib/sis/planche';
 import { CompositionRefusee, composer } from '@/lib/sis/typst';
 import { echec } from '@/lib/lms/reponses';
 
 /**
- * POST /api/lms/colles/planches/apercu — **la planche composée** (0.22,
- * lot 6) à partir de ce que le colleur a sous les yeux, enregistré ou non :
+ * POST /api/lms/colles/planches/apercu — **la planche d'un élève, composée**
+ * (0.22, lot 6), à partir de ce que le colleur a sous les yeux, enregistré ou non :
  * en SVG d'une seule page pour l'aperçu à la frappe, en PDF paginé sur
  * demande. Rien ne s'écrit.
  *
@@ -21,6 +21,7 @@ export async function POST(request: NextRequest) {
   try {
     const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const creneauId = typeof corps.creneauId === 'string' ? corps.creneauId : '';
+    const eleveId = typeof corps.eleveId === 'string' ? corps.eleveId : '';
     const semaine = typeof corps.semaine === 'string' ? corps.semaine : '';
     const markdown = typeof corps.markdown === 'string' ? corps.markdown : '';
     const programme = typeof corps.programme === 'string' ? corps.programme.slice(0, 2_000).trim() || null : null;
@@ -30,7 +31,8 @@ export async function POST(request: NextRequest) {
 
     const c = await colleurDuCreneau(request, creneauId);
     if ('reponse' in c) return c.reponse;
-    const entete = await enteteDeLaPlanche(c.acteur.base, creneauId, semaine, programme);
+    const colle = await laColle(c.acteur.base, creneauId, semaine);
+    const entete = colle && enteteDeLEleve(colle, eleveId, programme);
     if (!entete) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
 
     try {

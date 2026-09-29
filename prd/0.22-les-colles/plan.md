@@ -115,8 +115,10 @@ C'est le travail du professeur, de la planche au rapport.
 
 1. **Ma semaine.** Le colleur voit ses colles datées, avec leurs groupes et
    leurs élèves.
-2. **La planche.** Le colleur choisit, **planche par planche**, comment il
-   donne ses énoncés :
+2. **La planche.** Une colle est un oral que les élèves du groupe passent en
+   même temps, dans la même salle, la parole en alternance : **chaque élève
+   a sa planche**, son sujet. Le colleur choisit, **planche par planche**,
+   comment il donne ses énoncés :
    - il **dépose un PDF ou une image** ;
    - il les **écrit comme dans un traitement de texte**, formules rendues
      sur place (l'éditeur du courrier, formules KaTeX actives) ;
@@ -124,8 +126,9 @@ C'est le travail du professeur, de la planche au rapport.
      **éditeur de texte pur** (CodeMirror) qui garde son texte tel quel.
 
    Dans tous les cas, **Typst compose la planche** autour des énoncés, avec
-   les données de la séance : matière, colleur, créneau, salle, élèves. Le
-   colleur ne voit jamais Typst. Il note aussi le programme de la semaine.
+   les données de la séance : élève, matière, colleur, créneau, salle,
+   groupe. Le colleur ne voit jamais Typst. Il note aussi le programme de la
+   semaine, celui de la colle, commun au groupe.
 
    **L'aperçu est la planche elle-même**, composée par Typst à côté de
    l'éditeur pendant qu'on écrit. Une formule que la conversion ne sait pas

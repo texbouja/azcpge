@@ -729,3 +729,13 @@ la planche composée autour d'un PDF ou d'une image déposés (le bandeau, puis
 le fichier). Composer un fichier demande de le passer à Typst, qui ne lit
 une image que sur disque, alors que `composer` ne passe que par des tubes.
 Reste au lot 6.
+
+**Contradiction — la planche est celle d'un élève (Sadik).** Le plan
+n'avait jamais dit pour qui se fait une planche, et le lot 6 l'avait posée
+par colle, une pour le groupe. Or les élèves d'une colle passent en même
+temps, dans la même salle, la parole en alternance : ils ne traitent pas le
+même sujet. La planche est donc par créneau, semaine **et élève** (0072) ;
+le programme reste celui de la colle, dans `colles_programmes`, écrit une
+fois. Les trois planches d'essai sont allées au premier élève de leur
+groupe. 0073, destructive, retirera `colles_planches.programme` et rendra
+`eleve_id` obligatoire.
