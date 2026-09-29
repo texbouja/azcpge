@@ -238,11 +238,13 @@ l'inscription (`inscriptions.groupe_colle`, migration 0052), posé pour les
    nominatives ; normalisation des colleurs ; ré-import qui garde les
    rattrapages.
 
-## Lot 3.1 — corriger, intégrer, publier
+## Lot 3.1 — corriger, intégrer, publier *(clos)*
 
-En ligne (`e08c417e` … `6c65ab49`, migration 0056 passée le 27 sept.).
-Restent : une fenêtre *Colloscope* par classe dans l'Agenda (sans elle,
-Intégrer refuse), puis l'écriture vue par Sadik sous un compte `staff`.
+En ligne (`e08c417e` … `6c65ab49`, migration 0056 passée le 27 sept.) ; les
+périodes par niveau (3.1 bis) remplacent la fenêtre posée à la main. Clos le
+29 sept. : Sadik a publié niveaux, classes et emplois du temps sous son
+compte ; relevé — base et calendriers des sept classes identiques (séances,
+colles), aucune colle en vacances, concentration ni concours blanc (journal).
 
 Inséré le 27 sept. (journal) : l'écran du lot 3 est en lecture seule, toute
 correction repasse par l'import, et rien ne mène le colloscope aux emplois du
@@ -308,7 +310,7 @@ au Calendrier de la classe.
    modulo) ; rapprochement (corrigée en place, retirée, conservée si appel) ;
    route de ligne (droits, groupe inconnu → 400). Gates, bascule, écran vu.
 
-### 3.1 bis — les périodes de colle, par niveau (27 sept., journal)
+### 3.1 bis — les périodes de colle, par niveau (27 sept., journal) *(clos)*
 
 9. **Le calcul** (`lib/sis/colles-dates.ts`) : plusieurs fenêtres (les
    périodes `colloscope` de la classe), la rotation continue de l'une à
@@ -328,7 +330,7 @@ au Calendrier de la classe.
     /api/sis/periodes/[id]`).
 13. **Publier une classe intègre d'abord**, puis prévient.
 
-### 3.1 ter — « Ma semaine » (27 sept., journal)
+### 3.1 ter — « Ma semaine » (27 sept., journal) *(clos)*
 
 14. **Droits** (migration `0058`) : écran `ma_semaine`, `consulter`,
     `tutor`.

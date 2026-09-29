@@ -680,3 +680,10 @@ colle (concours du 23 nov. et du 1ᵉʳ mars) ; MPSI : 34 → 32 (1ᵉʳ mars,
 21 juin — le dernier bloc disparaît). Les périodes publiées, les séances
 intégrées et les calendriers ne changent qu'au prochain *Publier* des
 niveaux, puis des classes, puis des emplois du temps.
+
+**Relevé (29 sept., après les Publier de Sadik).** Les sept classes : périodes
+recalculées (6 blocs en MP, 8 en MPSI) ; 437 colles par classe de MP, 576 par
+classe de MPSI ; aucune en vacances, concentration ni concours blanc ; chaque
+calendrier de classe porte exactement les séances de la base (0 manquant, 0
+périmé). Restent chez Sadik : MPSI4 a 323 séances de cours contre 737 pour
+les autres MPSI ; deux créneaux « à définir » par classe de MP.
