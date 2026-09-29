@@ -87,8 +87,12 @@ export async function POST(request: NextRequest) {
       if (!octets) return NextResponse.json({ error: 'fichier_absent' }, { status: 404 });
       const genre = genreDu(octets, type);
       if (!genre) return NextResponse.json({ error: 'fichier_non_pris' }, { status: 400 });
-      const pages = genre === 'pdf' ? await pagesDuPdf(octets) : null;
-      if (genre === 'pdf' && !pages) return NextResponse.json({ error: 'composition', detail: 'PDF illisible' }, { status: 422 });
+      let pages: number | null = null;
+      if (genre === 'pdf') {
+        const lu = await pagesDuPdf(octets);
+        if ('raison' in lu) return NextResponse.json({ error: 'composition', detail: `PDF illisible — ${lu.raison}` }, { status: 422 });
+        pages = lu.pages;
+      }
       const nom = `depot.${genre}`;
       enonces = { chemin: `/${nom}`, pages };
       fichiers = { [nom]: octets };
