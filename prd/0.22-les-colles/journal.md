@@ -756,3 +756,16 @@ PDF mobile de Files importe son worker côté client (« ESM packages need to
 be imported »). Il se charge à l'exécution (`webpackIgnore`), ses deux
 fichiers tracés dans l'image. Et hors navigateur, il emprunte `DOMMatrix` à
 `@napi-rs/canvas`, absent de l'image : une classe vide suffit à compter.
+
+## 29 sept. 2026 — lot 7, l'évaluation
+
+**Questions à Sadik, pour la recette** — le plan n'en disait rien ; tranché
+ainsi en attendant, pour ne pas arrêter le lot :
+- **Quand l'évaluation s'ouvre** : au début de la colle, à l'heure murale du
+  centre. Avant, les fiches se lisent, « À venir », sans saisie.
+- **Entière ou absente** : toutes les rubriques, ou l'absence. Une fiche à
+  moitié remplie bloque l'enregistrement et se marque dans les onglets.
+- **La finesse d'une note** : au centième (4,25 ; 1,75), bornée par le
+  maximum de la rubrique. La virgule se tape comme le point.
+- **Une matière sans grille** : l'absence et les observations seules, sans
+  note.
