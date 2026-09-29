@@ -34,7 +34,8 @@ import {
   notes,
   periodes,
   personnes,
-  rectifications
+  rectifications,
+  trimestres
 } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { etendueSurLesNotes, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
@@ -53,6 +54,7 @@ import { etendue, harmoniser, pourAfficher, rangs, type Copie } from '@/lib/sis/
 import { nomAffiche } from '@/lib/sis/noms';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
+import { notesDuDevoirColles } from '@/lib/sis/devoir-colles';
 
 /** Le devoir, son événement, et les classes qu'il vise. */
 async function lEpreuve(base: ReturnType<typeof baseSis>, id: string) {
@@ -309,8 +311,23 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
     if (!(await laRegarde(base, garde.adresse, tientLeTemps(garde), epreuve))) {
       return NextResponse.json({ error: 'introuvable' }, { status: 404 });
     }
-    // Un devoir « Colles » tire ses notes des colles : rien ne s'y saisit.
-    if (epreuve.source === 'colles') return NextResponse.json({ error: 'notes_des_colles' }, { status: 409 });
+    /**
+     * **Un devoir « Colles » tire ses notes des colles** : rien ne s'y saisit,
+     * sauf pour l'élève qui n'a aucune colle notée sur le trimestre — la
+     * direction lui pose alors sa note, éventuellement nulle (Sadik, 30 sept.).
+     */
+    if (epreuve.source === 'colles') {
+      const roles = garde.session.roles;
+      if (!roles.includes('superStaff') && !roles.includes('admin')) {
+        return NextResponse.json({ error: 'notes_des_colles' }, { status: 409 });
+      }
+      const bornes = await base.select({ debut: trimestres.debut, fin: trimestres.fin, rang: trimestres.rang }).from(trimestres).where(eq(trimestres.annee, epreuve.annee));
+      const { moyennes } = await notesDuDevoirColles(base, epreuve, epreuve.annee, bornes);
+      if ((moyennes.get(personneId) ?? null) !== null) {
+        return NextResponse.json({ error: 'note_de_colles_existe' }, { status: 409 });
+      }
+      if (corps.absent === true) return NextResponse.json({ error: 'absent_ou_note', champs: ['valeur'] }, { status: 400 });
+    }
 
     /**
      * **L'élève doit composer cette épreuve.** Sans ce contrôle, une note

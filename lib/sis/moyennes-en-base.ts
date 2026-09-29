@@ -20,7 +20,6 @@ import {
   matieres,
   notes,
   periodes,
-  periodesClasses,
   personnes,
   trimestres
 } from '@/db/schema';
@@ -30,8 +29,7 @@ import { harmoniser, pourAfficher, type Copie } from '@/lib/sis/calcul';
 import { trimestreDuJour } from '@/lib/sis/devoir';
 import { nomAffiche } from '@/lib/sis/noms';
 import type { Grille } from '@/lib/sis/moyennes';
-import { collesDesEleves } from '@/lib/sis/colles-suivi';
-import { collesEntre, moyenneDeColles } from '@/lib/sis/colles-moyenne';
+import { notesDuDevoirColles } from '@/lib/sis/devoir-colles';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -136,24 +134,17 @@ export async function grillesDesMoyennes(
    */
   const devoirsColles = lesDevoirs.filter((d) => d.source === 'colles');
   const classesDuDevoir = new Map<string, string[]>();
-  if (devoirsColles.length) {
-    const cibles = await base
-      .select({ periodeId: periodesClasses.periodeId, classeId: periodesClasses.classeId })
-      .from(periodesClasses)
-      .where(inArray(periodesClasses.periodeId, devoirsColles.map((d) => d.periodeId)));
-    for (const d of devoirsColles) classesDuDevoir.set(d.id, cibles.filter((c) => c.periodeId === d.periodeId).map((c) => c.classeId));
-    const concernes = eleves.filter((e) => devoirsColles.some((d) => classesDuDevoir.get(d.id)?.includes(e.classeId)));
-    const colles = await collesDesEleves(base, { annee, eleveIds: [...new Set(concernes.map((e) => e.personneId))] });
-    for (const d of devoirsColles) {
-      const tri = trimestreDuJour(d.jour, bornes);
-      const parEleve = new Map<string, number>();
-      for (const e of concernes.filter((x) => classesDuDevoir.get(d.id)?.includes(x.classeId))) {
-        const lues = colles.get(e.personneId)?.find((m) => m.matiereId === d.matiereId)?.colles ?? [];
-        const moyenne = moyenneDeColles(tri ? collesEntre(lues, tri.debut.slice(0, 10), tri.fin.slice(0, 10)) : lues);
-        if (moyenne !== null) parEleve.set(e.personneId, moyenne);
-      }
-      sur20.set(d.id, parEleve);
+  for (const d of devoirsColles) {
+    const { eleves: lesSiens, moyennes } = await notesDuDevoirColles(base, d, annee, bornes);
+    classesDuDevoir.set(d.id, [...new Set(lesSiens.map((e) => e.classeId))]);
+    const parEleve = new Map<string, number>();
+    for (const [personneId, moyenne] of moyennes) {
+      // La moyenne de colles fait la note ; à défaut, celle que la direction a posée.
+      const posee = toutesLesNotes.find((n) => n.devoirId === d.id && n.personneId === personneId && !n.absent && n.valeur !== null);
+      const note = moyenne ?? (posee ? Number(posee.valeur) : null);
+      if (note !== null) parEleve.set(personneId, note);
     }
+    sur20.set(d.id, parEleve);
   }
 
   /** Les copies déclarées absentes — une ligne de `notes`, et non l'absence de ligne. */

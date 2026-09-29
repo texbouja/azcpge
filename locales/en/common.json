@@ -3752,6 +3752,13 @@
     "motif_correcteur_hors_liste": "Unknown marker"
   },
   "lms": {
+    "evaluation_close": "Closed",
+    "evaluation_ouverte_jusqu": "Open · until {quand}",
+    "evaluation_clore": "Close",
+    "evaluation_clore_titre": "The report is complete: every student assessed or absent",
+    "evaluation_clore_confirmer": "Close the assessment? It can no longer be changed.",
+    "erreur_evaluation_close": "Assessment closed",
+    "erreur_appel_a_faire": "Roll call to do",
     "evaluation_sans_grille": "Subject grid to be set (Settings › Scales)",
     "erreur_appel_refuse": "Roll call refused",
     "erreur_eleve_absent": "Student absent at roll call",
@@ -3902,6 +3909,8 @@
     "admin_couleur": "Colour"
   },
   "sis": {
+    "devoirs_colles_notees": "{n, plural, one {# student marked by colles} other {# students marked by colles}}",
+    "devoirs_colles_sans_note_aide": "No colle marked this term: mark set by management",
     "section_direction": "Management",
     "direction_vide": "No management member recorded.",
     "groupe_direction": "Management",
