@@ -114,3 +114,22 @@ export function creneauAffiche(debut: string, fin: string): string {
   const jour = debut.slice(0, 10);
   return `${JOURS[rangDuJour(jour)]} ${jour.slice(8, 10)}/${jour.slice(5, 7)} · ${debut.slice(11, 16)}–${fin.slice(11, 16)}`;
 }
+
+/**
+ * **Les énoncés seuls** (0.22, lot 7.2) — sans l'en-tête de la planche : ce
+ * que le colleur suit pendant qu'il évalue, dans la modale d'évaluation. Une
+ * page aussi haute que le contenu, en SVG ; le style reste celui du centre.
+ */
+export function sourceDesEnonces(enonces: string | Depot): string {
+  const d = valeurTypst({ enonces: typeof enonces === 'string' ? enonces : '' });
+  return `${IMPORTS}
+
+#let d = ${d}
+
+#set page(width: 170mm, height: auto, margin: (x: 8mm, y: 6mm), fill: white)
+#set text(font: police, size: 10pt, lang: "fr", fill: encre)
+#set par(leading: 0.62em)
+
+${enoncesEnTypst(enonces, true)}
+`;
+}

@@ -72,13 +72,18 @@ export function sourceDuRapport(e: EnteteDePlanche, ev: EvaluationDuRapport, eno
   #v(5mm)
   #cartouche[Évaluation]
   #v(1.5mm)
-  #table(
-    columns: (1fr, 16mm, 14mm),
-    align: (left + horizon, center + horizon, center + horizon),
-    inset: (x: 1.5mm, y: 2mm),
-    stroke: (x, y) => (bottom: 0.4pt + filet),
-    table.header(cartouche[Rubrique], cartouche[Note], cartouche[Sur]),
-    ..d.rubriques.map(r => (text(weight: "medium")[#r.libelle], note(nombre(r.note)), repere(nombre(r.maximum)))).flatten()
+  // **Compacte, comme la modale** (lot 7.2) : trois rubriques par ligne,
+  // chacune son libellé, sa note et son maximum.
+  #grid(
+    columns: (1fr, 1fr, 1fr),
+    column-gutter: 3mm,
+    row-gutter: 2mm,
+    ..d.rubriques.map(r => block(width: 100%, stroke: 0.4pt + filet, radius: 1mm, inset: (x: 2.5mm, y: 2mm))[
+      #text(size: 8.5pt)[#r.libelle]
+      #h(1fr)
+      #note(nombre(r.note))
+      #repere[\\/ #nombre(r.maximum)]
+    ])
   )
 ]
 

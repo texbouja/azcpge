@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { tracer } from '@/lib/sis/trace';
 import { laColleEvaluee } from '@/lib/lms/planche-route';
+import { lesPlanches } from '@/lib/lms/planche';
 import { absentsDeLaSeance, baremeDe, ecrireLEvaluation, echeanceDeLEvaluation, lesEvaluations, lireLesEvaluations, noteDe, rapportAEnvoyer } from '@/lib/lms/evaluation';
 import { echec } from '@/lib/lms/reponses';
 
@@ -17,11 +18,14 @@ export async function GET(request: NextRequest) {
     const semaine = p.get('semaine') ?? '';
     const c = await laColleEvaluee(request, creneauId, semaine);
     if ('reponse' in c) return c.reponse;
-    const [evaluations, absents] = await Promise.all([
+    const [evaluations, absents, { programme }] = await Promise.all([
       lesEvaluations(c.acteur.base, creneauId, semaine, c.colle.seanceId),
-      absentsDeLaSeance(c.acteur.base, c.colle.seanceId)
+      absentsDeLaSeance(c.acteur.base, c.colle.seanceId),
+      lesPlanches(c.acteur.base, creneauId, semaine)
     ]);
     return NextResponse.json({
+      /** Ce que la zone « Informations » montre (lot 7.2). */
+      infos: { matiere: c.colle.matiere, colleur: c.colle.colleur, creneau: c.colle.creneau, salle: c.colle.salle, groupe: c.colle.groupe, programme },
       etat: c.etat,
       ouverte: c.etat === 'ouverte',
       /** L'heure murale où elle se ferme d'elle-même. */

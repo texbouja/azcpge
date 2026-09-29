@@ -3752,6 +3752,15 @@
     "motif_correcteur_hors_liste": "Unknown marker"
   },
   "lms": {
+    "evaluation_zone_infos": "Details",
+    "evaluation_zone_enonce": "Statement",
+    "evaluation_zone_evaluation": "Assessment",
+    "evaluation_info_programme": "Programme",
+    "evaluation_info_colleur": "Examiner",
+    "evaluation_info_creneau": "Time slot",
+    "evaluation_info_salle": "Room",
+    "evaluation_info_groupe": "Group",
+    "evaluation_sans_planche": "No sheet for this student",
     "evaluation_close": "Closed",
     "evaluation_ouverte_jusqu": "Open · until {quand}",
     "evaluation_clore": "Close",

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, ClipboardCheck, Download, Loader2, Mail, Send, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Download, GraduationCap, Info, Loader2, Lock, Mail, ScrollText, Send, X, type LucideIcon } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
@@ -36,8 +36,45 @@ interface Eleve {
   evaluation: { observations: string | null; notes: Record<string, number>; note: number | null; rapportEnvoyeLe: string | null; rapportAEnvoyer: boolean } | null;
 }
 
+/** Ce que la zone « Informations » montre. */
+interface Infos {
+  matiere: string;
+  colleur: string;
+  creneau: string;
+  salle: string | null;
+  groupe: string | null;
+  programme: string | null;
+}
+
+type ZoneId = "infos" | "enonce" | "evaluation";
+
+/**
+ * **Une zone pliable** de la fiche (lot 7.2, sur le modèle d'AZprose) : son
+ * en-tête se clique pour la plier ; ce qu'elle résume (l'état, le total) reste
+ * dans l'en-tête, pliée ou non.
+ */
+function Zone({ titre, icone: Icone, pliee, onBasculer, droite, children }: { titre: string; icone: LucideIcon; pliee: boolean; onBasculer: () => void; droite?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="overflow-hidden rounded-lg border border-border">
+      <button type="button" onClick={onBasculer} aria-expanded={!pliee} className="flex w-full items-center gap-2 bg-muted/40 px-3 py-2 text-start hover:bg-muted">
+        <Icone className="w-4 h-4 shrink-0 text-primary" />
+        <span className="text-sm font-semibold">{titre}</span>
+        <span className="ms-auto flex items-center gap-2">{droite}</span>
+        <ChevronDown className={cn("w-4 h-4 shrink-0 text-muted-foreground transition-transform", pliee && "-rotate-90")} />
+      </button>
+      {!pliee && <div className="border-t border-border p-3">{children}</div>}
+    </section>
+  );
+}
+
 interface Reponse {
+  infos: Infos;
+  /** `a_venir`, `ouverte` (du début du créneau à la clôture), `close`. */
+  etat: "a_venir" | "ouverte" | "close";
   ouverte: boolean;
+  /** L'heure murale où elle se ferme d'elle-même (24 h après la fin). */
+  echeance: string;
+  appelFait: boolean;
   /** La séance de la colle, dont l'appel porte les absences. */
   seanceId: string;
   bareme: number;
@@ -78,6 +115,11 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState<{ envoyes: number; echecs: number } | null>(null);
   const depart = useRef<number | null>(null);
+  /** Les zones pliées : elles le restent d'un élève à l'autre. */
+  const [pliees, setPliees] = useState<Record<ZoneId, boolean>>({ infos: false, enonce: false, evaluation: false });
+  const basculer = (z: ZoneId) => setPliees((p) => ({ ...p, [z]: !p[z] }));
+  /** Les énoncés de chaque élève, composés une fois : une image, ou pourquoi il n'y en a pas. */
+  const [enonces, setEnonces] = useState<Record<string, { url?: string; manque?: string }>>({});
 
   const charger = useCallback(async () => {
     const r = await apiFetch(`/api/lms/colles/evaluations?creneau=${encodeURIComponent(creneauId)}&semaine=${semaine}`, { headers: getActiveAccountSlotHeaders() });
@@ -110,6 +152,30 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
   useEffect(() => {
     onglets.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [rang, etat]);
+
+  // Les images des énoncés se libèrent quand la modale se ferme.
+  const enoncesRef = useRef(enonces);
+  enoncesRef.current = enonces;
+  useEffect(() => () => Object.values(enoncesRef.current).forEach((e) => e.url && URL.revokeObjectURL(e.url)), []);
+
+  const eleveCourant = etat?.eleves[rang]?.id ?? null;
+  useEffect(() => {
+    if (!eleveCourant || pliees.enonce || enonces[eleveCourant]) return;
+    let vivant = true;
+    (async () => {
+      const r = await apiFetch(`/api/lms/colles/planches/enonces?creneau=${encodeURIComponent(creneauId)}&semaine=${semaine}&eleve=${encodeURIComponent(eleveCourant)}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
+      if (!vivant) return;
+      if (!r?.ok) {
+        const corps = (await r?.json().catch(() => ({}))) as { error?: string } | undefined;
+        return setEnonces((e) => ({ ...e, [eleveCourant]: { manque: corps?.error ?? "indisponible" } }));
+      }
+      const url = URL.createObjectURL(await r.blob());
+      setEnonces((e) => ({ ...e, [eleveCourant]: { url } }));
+    })();
+    return () => {
+      vivant = false;
+    };
+  }, [eleveCourant, pliees.enonce, enonces, creneauId, semaine]);
 
   if (!etat) {
     return (
@@ -200,6 +266,44 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
     window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
 
+  /**
+   * **Clore** : le rapport est complet — chaque élève évalué ou absent. L'appel
+   * se fait au passage s'il ne l'est pas encore : sans absent, il reste à
+   * dire que tous étaient là.
+   */
+  const clore = async () => {
+    if (!window.confirm(t("evaluation_clore_confirmer"))) return;
+    setEnCours(true);
+    setErreur(null);
+    try {
+      if (!etat.appelFait) {
+        const a = await apiFetch(`/api/sis/appel/${etat.seanceId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+          body: JSON.stringify({ absents: eleves.filter((e) => e.absent).map((e) => e.id) }),
+        });
+        if (!a.ok) return setErreur("appel_refuse");
+      }
+      const r = await apiFetch("/api/lms/colles/evaluations/cloture", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ creneauId, semaine }),
+      });
+      if (!r.ok) {
+        const corps = (await r.json().catch(() => ({}))) as { error?: string; eleveId?: string };
+        setErreur(corps.error ?? "indisponible");
+        const i = eleves.findIndex((e) => e.id === corps.eleveId);
+        if (i >= 0) setRang(i);
+        return;
+      }
+      await charger();
+    } catch {
+      setErreur("indisponible");
+    } finally {
+      setEnCours(false);
+    }
+  };
+
   const envoyer = async () => {
     if (!window.confirm(t("rapports_envoyer_confirmer", { n: aEnvoyer }))) return;
     setEnCours(true);
@@ -227,7 +331,7 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
 
   return (
     <Superposition>
-      <div className="flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-lg border border-border bg-background shadow-lg">
+      <div className="flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-border bg-background shadow-lg">
         <header className="flex items-center gap-2 border-b border-border px-4 py-3">
           <ClipboardCheck className="w-4 h-4 text-muted-foreground" />
           <h2 className="min-w-0 truncate text-base font-semibold">{titre}</h2>
@@ -266,7 +370,7 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
 
         {eleve && fiche ? (
           <div
-            className="flex-1 space-y-4 overflow-y-auto p-4 touch-pan-y"
+            className="flex-1 space-y-3 overflow-y-auto p-3 touch-pan-y sm:p-4"
             onPointerDown={(e) => (depart.current = e.pointerType === "touch" ? e.clientX : null)}
             onPointerUp={(e) => {
               if (depart.current === null) return;
@@ -275,65 +379,136 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
               if (Math.abs(dx) > 60) aller(dx < 0 ? 1 : -1);
             }}
           >
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={() => aller(-1)} disabled={rang === 0} aria-label={t("evaluation_precedent")} title={t("evaluation_precedent")} className="rounded-md border border-border p-1.5 hover:bg-muted disabled:opacity-40">
+            {/* **L'élève, en tête** : son nom est ce que la fiche dit d'abord. */}
+            <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-2 py-2">
+              <button type="button" onClick={() => aller(-1)} disabled={rang === 0} aria-label={t("evaluation_precedent")} title={t("evaluation_precedent")} className="rounded-md p-1.5 hover:bg-muted disabled:opacity-30">
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <p className="min-w-0 flex-1 truncate text-center text-lg font-semibold">{eleve.nom}</p>
-              <button type="button" onClick={() => aller(1)} disabled={rang === eleves.length - 1} aria-label={t("evaluation_suivant")} title={t("evaluation_suivant")} className="rounded-md border border-border p-1.5 hover:bg-muted disabled:opacity-40">
+              <GraduationCap className="w-5 h-5 shrink-0 text-primary" />
+              <p className="min-w-0 flex-1 truncate text-lg font-bold leading-tight">{eleve.nom}</p>
+              <span className="hidden shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary sm:inline">{etat.infos.matiere}</span>
+              <button type="button" onClick={() => aller(1)} disabled={rang === eleves.length - 1} aria-label={t("evaluation_suivant")} title={t("evaluation_suivant")} className="rounded-md p-1.5 hover:bg-muted disabled:opacity-30">
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
 
-            {!etat.ouverte && <p className="text-center text-sm text-muted-foreground">{t("evaluation_a_venir")}</p>}
+            <Zone
+              titre={t("evaluation_zone_infos")}
+              icone={Info}
+              pliee={pliees.infos}
+              onBasculer={() => basculer("infos")}
+              droite={
+                /* L'état, comme une donnée : à venir, ouverte jusqu'à son échéance, close. */
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  {etat.etat === "a_venir"
+                    ? t("evaluation_a_venir")
+                    : etat.etat === "close"
+                      ? t("evaluation_close")
+                      : t("evaluation_ouverte_jusqu", { quand: `${etat.echeance.slice(8, 10)}/${etat.echeance.slice(5, 7)} ${etat.echeance.slice(11, 16)}` })}
+                </span>
+              }
+            >
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
+                {(
+                  [
+                    ["programme", etat.infos.programme],
+                    ["colleur", etat.infos.colleur],
+                    ["creneau", etat.infos.creneau],
+                    ["salle", etat.infos.salle],
+                    ["groupe", etat.infos.groupe],
+                  ] as const
+                )
+                  .filter(([, v]) => v)
+                  .map(([cle, v]) => (
+                    <div key={cle} className={cn("min-w-0", cle === "programme" && "col-span-2 sm:col-span-3")}>
+                      <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{t(`evaluation_info_${cle}`)}</dt>
+                      <dd className="truncate">{v}</dd>
+                    </div>
+                  ))}
+              </dl>
+            </Zone>
 
-            <fieldset disabled={!etat.ouverte} className="space-y-4">
-              <label className="inline-flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={fiche.absent} onChange={(e) => modifier({ absent: e.target.checked })} className="h-4 w-4" />
-                {t("evaluation_absent")}
-              </label>
-
-              {!fiche.absent && grille.length === 0 && <p className="text-sm text-muted-foreground">{t("evaluation_sans_grille")}</p>}
-
-              {!fiche.absent && grille.length > 0 && (
-                <div className="divide-y divide-border rounded-md border border-border">
-                  {grille.map((r) => {
-                    const v = fiche.notes[r.id] ?? "";
-                    const faute = v.trim() !== "" && !noteValide(v, r);
-                    return (
-                      <label key={r.id} className="flex items-center gap-3 px-3 py-2 text-sm">
-                        <span className="min-w-0 flex-1">{r.libelle}</span>
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          value={v}
-                          onChange={(e) => modifier({ notes: { ...fiche.notes, [r.id]: e.target.value } })}
-                          aria-invalid={faute}
-                          className={cn("w-16 rounded-md border bg-background px-2 py-1 text-end tabular-nums", faute ? "border-red-500" : "border-border")}
-                        />
-                        <span className="w-10 tabular-nums text-muted-foreground">/ {nombre(r.maximum)}</span>
-                      </label>
-                    );
-                  })}
-                  <div className="flex items-center gap-3 bg-muted/40 px-3 py-2 text-sm font-semibold">
-                    <span className="flex-1">{t("evaluation_note")}</span>
-                    <span className="w-16 text-end tabular-nums">{note === null ? "—" : nombre(note)}</span>
-                    <span className="w-10 tabular-nums text-muted-foreground">/ {nombre(etat.bareme)}</span>
-                  </div>
-                </div>
+            <Zone titre={t("evaluation_zone_enonce")} icone={ScrollText} pliee={pliees.enonce} onBasculer={() => basculer("enonce")}>
+              {enonces[eleve.id]?.url ? (
+                <img src={enonces[eleve.id].url} alt={t("evaluation_zone_enonce")} className="w-full rounded bg-white" />
+              ) : enonces[eleve.id]?.manque ? (
+                <p className="text-sm text-muted-foreground">{t(enonces[eleve.id].manque === "sans_planche" ? "evaluation_sans_planche" : "erreur_indisponible")}</p>
+              ) : (
+                <Loader2 className="mx-auto w-5 h-5 animate-spin text-muted-foreground" />
               )}
+            </Zone>
 
-              <label className="block space-y-1">
-                <span className="text-xs text-muted-foreground">{t("evaluation_observations")}</span>
-                <textarea value={fiche.observations} disabled={fiche.absent} onChange={(e) => modifier({ observations: e.target.value })} rows={4} maxLength={4000} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
-              </label>
-            </fieldset>
+            <Zone
+              titre={t("evaluation_zone_evaluation")}
+              icone={ClipboardCheck}
+              pliee={pliees.evaluation}
+              onBasculer={() => basculer("evaluation")}
+              droite={
+                fiche.absent ? (
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">{t("evaluation_abs")}</span>
+                ) : grille.length > 0 ? (
+                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-primary">
+                    {note === null ? "—" : nombre(note)} / {nombre(etat.bareme)}
+                  </span>
+                ) : null
+              }
+            >
+              <fieldset disabled={!etat.ouverte} className="space-y-3">
+                <label className="inline-flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={fiche.absent} onChange={(e) => modifier({ absent: e.target.checked })} className="h-4 w-4" />
+                  {t("evaluation_absent")}
+                </label>
+
+                {!fiche.absent && grille.length === 0 && <p className="text-sm text-muted-foreground">{t("evaluation_sans_grille")}</p>}
+
+                {/* **Compacte** : deux rubriques par ligne au téléphone, trois au poste. */}
+                {!fiche.absent && grille.length > 0 && (
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
+                    {grille.map((r) => {
+                      const v = fiche.notes[r.id] ?? "";
+                      const faute = v.trim() !== "" && !noteValide(v, r);
+                      return (
+                        <label key={r.id} className="flex min-w-0 items-center gap-1.5 text-sm">
+                          <span className="min-w-0 flex-1 truncate" title={r.libelle}>{r.libelle}</span>
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            value={v}
+                            onChange={(e) => modifier({ notes: { ...fiche.notes, [r.id]: e.target.value } })}
+                            aria-invalid={faute}
+                            className={cn("w-12 rounded-md border bg-background px-1.5 py-1 text-end tabular-nums", faute ? "border-red-500" : "border-border")}
+                          />
+                          <span className="w-6 text-xs tabular-nums text-muted-foreground">/{nombre(r.maximum)}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <label className="block space-y-1">
+                  <span className="text-xs text-muted-foreground">{t("evaluation_observations")}</span>
+                  <textarea value={fiche.observations} disabled={fiche.absent} onChange={(e) => modifier({ observations: e.target.value })} rows={3} maxLength={4000} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
+                </label>
+              </fieldset>
+            </Zone>
           </div>
         ) : (
           <p className="p-6 text-sm text-muted-foreground">{t("colles_aucune_semaine")}</p>
         )}
 
         <footer className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
+          {etat.ouverte && (
+            <button
+              type="button"
+              onClick={clore}
+              disabled={enCours || changees.length > 0}
+              title={t("evaluation_clore_titre")}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-40"
+            >
+              <Lock className="w-4 h-4" />
+              {t("evaluation_clore")}
+            </button>
+          )}
           {cleErreur && <p className="me-auto text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur) : t("erreur_indisponible")}</p>}
           {!cleErreur && envoi && (
             <span className="me-auto text-xs tabular-nums text-muted-foreground">

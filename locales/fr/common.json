@@ -3752,6 +3752,15 @@
     "motif_correcteur_hors_liste": "Correcteur inconnu"
   },
   "lms": {
+    "evaluation_zone_infos": "Informations",
+    "evaluation_zone_enonce": "Énoncé",
+    "evaluation_zone_evaluation": "Évaluation",
+    "evaluation_info_programme": "Programme",
+    "evaluation_info_colleur": "Colleur",
+    "evaluation_info_creneau": "Créneau",
+    "evaluation_info_salle": "Salle",
+    "evaluation_info_groupe": "Groupe",
+    "evaluation_sans_planche": "Pas de planche pour cet élève",
     "evaluation_close": "Close",
     "evaluation_ouverte_jusqu": "Ouverte · jusqu’au {quand}",
     "evaluation_clore": "Clore",

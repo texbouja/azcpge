@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { creneauAffiche, sourceDeLaPlanche } from '@/lib/sis/planche';
+import { creneauAffiche, sourceDeLaPlanche, sourceDesEnonces } from '@/lib/sis/planche';
 import { composer } from '@/lib/sis/typst';
 import { pagesDuPdf } from '@/lib/sis/pages-pdf';
 import { sourceDuRapport } from '@/lib/sis/rapport-de-colle';
@@ -37,6 +37,11 @@ describe.skipIf(!existsSync(BINAIRE))('la planche, composée par Typst', () => {
   it('un PDF : titre, formules en ligne et en bloc, liste, tableau', async () => {
     const pdf = await composer(sourceDeLaPlanche(entete, '## Exercice 1\n\nSoit $f(x) = \\sum_{n\\ge 0} a_n x^n$.\n\n$$\\int_0^1 x^2\\,dx$$\n\n1. Montrer\n2. En déduire\n\n| x | f(x) |\n| --- | --- |\n| 0 | 1 |\n'));
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  }, 30_000);
+
+  it('les énoncés seuls, pour la modale d’évaluation : une image SVG', async () => {
+    const svg = await composer(sourceDesEnonces('## Exercice\n\nSoit $F$ un espace vectoriel.\n\n1. Montrer\n2. En déduire'), 'svg');
+    expect(svg.subarray(0, 5).toString()).toBe('<svg ');
   }, 30_000);
 
   it('un commentaire raw-typst n’est pas exécuté', async () => {
