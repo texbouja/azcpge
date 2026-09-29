@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, ClipboardCheck, Loader2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ClipboardCheck, Download, Loader2, Mail, Send, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,10 @@ import { Superposition } from "@/components/sis/superposition";
  * d'un glissé sur téléphone ; un seul Enregistrer pour toutes les fiches
  * changées. La note est la somme des rubriques : elle se montre, elle ne se
  * saisit pas.
+ *
+ * **Le rapport** (lot 8) : celui de l'élève affiché, en PDF, et l'envoi de
+ * ceux qui ne sont jamais partis ou ont changé depuis — de l'adresse du
+ * colleur à celle de chaque élève.
  */
 interface Rubrique {
   id: string;
@@ -25,7 +29,7 @@ interface Rubrique {
 interface Eleve {
   id: string;
   nom: string;
-  evaluation: { absent: boolean; observations: string | null; notes: Record<string, number>; note: number | null } | null;
+  evaluation: { absent: boolean; observations: string | null; notes: Record<string, number>; note: number | null; rapportEnvoyeLe: string | null; rapportAEnvoyer: boolean } | null;
 }
 
 interface Reponse {
@@ -65,6 +69,7 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
   const [rang, setRang] = useState(0);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [envoi, setEnvoi] = useState<{ envoyes: number; echecs: number } | null>(null);
   const depart = useRef<number | null>(null);
 
   const charger = useCallback(async () => {
@@ -92,6 +97,12 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
   useEffect(() => {
     void charger();
   }, [charger]);
+
+  // L'onglet de l'élève affiché se voit en entier, même au bout de la rangée.
+  const onglets = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    onglets.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [rang, etat]);
 
   if (!etat) {
     return (
@@ -141,7 +152,48 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
         if (i >= 0) setRang(i);
         return;
       }
-      setFiches((tous) => Object.fromEntries(Object.entries(tous).map(([id, f]) => [id, f.change ? { ...f, change: false, enregistree: true } : f])));
+      // Relu : ce qui est à envoyer dépend de ce qui vient d'être enregistré.
+      await charger();
+    } catch {
+      setErreur("indisponible");
+    } finally {
+      setEnCours(false);
+    }
+  };
+
+  const aEnvoyer = eleves.filter((e) => e.evaluation?.rapportAEnvoyer).length;
+
+  const telechargerLeRapport = async () => {
+    if (!eleve) return;
+    setErreur(null);
+    const r = await apiFetch(`/api/lms/colles/rapports?creneau=${encodeURIComponent(creneauId)}&semaine=${semaine}&eleve=${encodeURIComponent(eleve.id)}`, { headers: getActiveAccountSlotHeaders() });
+    if (!r.ok) {
+      const corps = (await r.json().catch(() => ({}))) as { error?: string };
+      return setErreur(corps.error ?? "indisponible");
+    }
+    const url = URL.createObjectURL(await r.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `rapport-${semaine}-${eleve.nom.replace(/\s+/g, "-")}.pdf`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  };
+
+  const envoyer = async () => {
+    if (!window.confirm(t("rapports_envoyer_confirmer", { n: aEnvoyer }))) return;
+    setEnCours(true);
+    setErreur(null);
+    setEnvoi(null);
+    try {
+      const r = await apiFetch("/api/lms/colles/rapports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ creneauId, semaine }),
+      });
+      if (!r.ok) return setErreur("indisponible");
+      const corps = (await r.json()) as { envoyes: string[]; echecs: unknown[] };
+      setEnvoi({ envoyes: corps.envoyes.length, echecs: corps.echecs.length });
+      await charger();
     } catch {
       setErreur("indisponible");
     } finally {
@@ -163,7 +215,7 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
           </button>
         </header>
 
-        <div role="tablist" aria-label={t("planche_eleves")} className="flex gap-1 overflow-x-auto border-b border-border px-4 py-2">
+        <div ref={onglets} role="tablist" aria-label={t("planche_eleves")} className="flex gap-1 overflow-x-auto border-b border-border px-4 py-2">
           {eleves.map((e, i) => {
             const f = fiches[e.id];
             const n = f ? noteDe(f) : null;
@@ -181,6 +233,11 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
                 {e.nom}
                 {f?.absent ? <span className="text-xs text-muted-foreground">{t("evaluation_abs")}</span> : n !== null && <span className="text-xs tabular-nums text-muted-foreground">{nombre(n)}</span>}
                 {f?.change && <span aria-hidden>*</span>}
+                {e.evaluation?.rapportEnvoyeLe && !e.evaluation.rapportAEnvoyer && !f?.change && (
+                  <Mail className="w-3 h-3 text-muted-foreground" aria-label={t("rapport_envoye")}>
+                    <title>{t("rapport_envoye")}</title>
+                  </Mail>
+                )}
               </button>
             );
           })}
@@ -255,6 +312,32 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
 
         <footer className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
           {cleErreur && <p className="me-auto text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur) : t("erreur_indisponible")}</p>}
+          {!cleErreur && envoi && (
+            <span className="me-auto text-xs tabular-nums text-muted-foreground">
+              {t("rapports_envoyes", { n: envoi.envoyes })}
+              {envoi.echecs > 0 && <span className="text-red-500"> · {t("rapports_echecs", { n: envoi.echecs })}</span>}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={telechargerLeRapport}
+            disabled={!eleve?.evaluation || !!fiche?.change}
+            title={t("rapport_titre")}
+            className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-40"
+          >
+            <Download className="w-4 h-4" />
+            {t("rapport")}
+          </button>
+          <button
+            type="button"
+            onClick={envoyer}
+            disabled={enCours || aEnvoyer === 0 || changees.length > 0}
+            title={t("rapports_envoyer_titre")}
+            className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-40"
+          >
+            <Send className="w-4 h-4" />
+            {t("rapports_envoyer", { n: aEnvoyer })}
+          </button>
           <button type="button" onClick={onFerme} className="ms-auto rounded-md px-3 py-2 text-sm hover:bg-muted">
             {t("fermer")}
           </button>

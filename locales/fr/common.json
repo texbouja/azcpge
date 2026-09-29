@@ -3750,6 +3750,15 @@
     "motif_correcteur_hors_liste": "Correcteur inconnu"
   },
   "lms": {
+    "rapport": "Rapport",
+    "rapport_titre": "Le rapport de l’élève, en PDF",
+    "rapport_envoye": "Rapport envoyé",
+    "rapports_envoyer": "Envoyer ({n})",
+    "rapports_envoyer_titre": "Rapports jamais envoyés ou modifiés depuis",
+    "rapports_envoyer_confirmer": "Envoyer {n, plural, one {# rapport} other {# rapports}} ?",
+    "rapports_envoyes": "{n, plural, one {# envoyé} other {# envoyés}}",
+    "rapports_echecs": "{n, plural, one {# échec} other {# échecs}}",
+    "erreur_sans_evaluation": "Pas d’évaluation",
     "evaluer": "Évaluer",
     "evaluation_absent": "Absent",
     "evaluation_abs": "abs.",

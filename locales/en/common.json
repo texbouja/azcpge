@@ -3750,6 +3750,15 @@
     "motif_correcteur_hors_liste": "Unknown marker"
   },
   "lms": {
+    "rapport": "Report",
+    "rapport_titre": "The student's report, as PDF",
+    "rapport_envoye": "Report sent",
+    "rapports_envoyer": "Send ({n})",
+    "rapports_envoyer_titre": "Reports never sent or changed since",
+    "rapports_envoyer_confirmer": "Send {n, plural, one {# report} other {# reports}}?",
+    "rapports_envoyes": "{n} sent",
+    "rapports_echecs": "{n, plural, one {# failure} other {# failures}}",
+    "erreur_sans_evaluation": "No assessment",
     "evaluer": "Assess",
     "evaluation_absent": "Absent",
     "evaluation_abs": "abs.",
