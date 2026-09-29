@@ -1,7 +1,7 @@
 import { and, eq, isNotNull } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
-import { affectations, classes, lmsDossiers, lmsPublications, matieres, personnes } from '@/db/schema';
+import { affectations, classes, lmsDossiers, lmsPublications, matieres, personnes, collesCreneaux, collesLignes, colloscopes } from '@/db/schema';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
 import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
@@ -92,7 +92,16 @@ export async function poserLArborescence(
     .innerJoin(matieres, eq(matieres.id, affectations.matiereId))
     .where(and(eq(affectations.annee, anneeCourante), isNotNull(affectations.matiereId)));
 
-  const profs = [...new Set(charges.map((c) => c.email.toLowerCase()))];
+  // **Tout colleur de l'année a son dossier** (0.22, lot 6), extérieur
+  // compris : ses planches y vivent, et survivent à son départ.
+  const colleurs = await base
+    .selectDistinct({ email: personnes.email })
+    .from(collesCreneaux)
+    .innerJoin(collesLignes, eq(collesLignes.id, collesCreneaux.ligneId))
+    .innerJoin(colloscopes, eq(colloscopes.id, collesLignes.colloscopeId))
+    .innerJoin(personnes, eq(personnes.id, collesCreneaux.colleurId))
+    .where(eq(colloscopes.annee, anneeCourante));
+  const profs = [...new Set([...charges, ...colleurs].map((c) => c.email.toLowerCase()))];
   const espaces = [...new Set(charges.map((c) => groupeMatiereNiveau(c.matiere, c.niveau)))];
   if (profs.length) espaces.push(GROUPE_PROFS);
 
