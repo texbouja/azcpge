@@ -219,7 +219,9 @@ export const collesEvaluations = pgTable(
     observations: text('observations'),
     auteur: text('auteur').notNull(),
     creeLe: instant('cree_le').notNull().defaultNow(),
-    modifieLe: instant('modifie_le')
+    modifieLe: instant('modifie_le'),
+    /** Le rapport parti vers l'élève (lot 8, 0075) ; modifiée après, l'évaluation se renvoie. */
+    rapportEnvoyeLe: instant('rapport_envoye_le')
   },
   (table) => [unique('colles_evaluations_unique').on(table.creneauId, table.semaine, table.eleveId), index('colles_evaluations_eleve').on(table.eleveId, table.semaine)]
 );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baremeDe, evaluationOuverte, lireLesEvaluations, noteDe, type Rubrique } from '@/lib/lms/evaluation';
+import { baremeDe, evaluationOuverte, lireLesEvaluations, noteDe, rapportAEnvoyer, type Rubrique } from '@/lib/lms/evaluation';
 
 const grille: Rubrique[] = [
   { id: 'r1', libelle: 'Maîtrise du cours', maximum: 5 },
@@ -60,5 +60,14 @@ describe('l’ouverture de l’évaluation', () => {
     expect(evaluationOuverte('2026-09-29 12:00:00', '2026-09-29T11:59')).toBe(false);
     expect(evaluationOuverte('2026-09-29 12:00:00', '2026-09-29T12:00')).toBe(true);
     expect(evaluationOuverte('2026-09-29T12:00', '2026-10-02T08:00')).toBe(true);
+  });
+});
+
+describe('le rapport à envoyer', () => {
+  const t = (h: number) => new Date(Date.UTC(2026, 8, 29, h));
+  it('jamais parti, ou l’évaluation changée depuis', () => {
+    expect(rapportAEnvoyer({ rapportEnvoyeLe: null, modifieLe: null, creeLe: t(10) })).toBe(true);
+    expect(rapportAEnvoyer({ rapportEnvoyeLe: t(11), modifieLe: null, creeLe: t(10) })).toBe(false);
+    expect(rapportAEnvoyer({ rapportEnvoyeLe: t(11), modifieLe: t(12), creeLe: t(10) })).toBe(true);
   });
 });

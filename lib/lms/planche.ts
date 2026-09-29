@@ -144,7 +144,7 @@ export async function laColle(base: Base, creneauId: string, semaine: string) {
   if (!s) return null;
   const eleves = s.cohorteId
     ? await base
-        .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom })
+        .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, email: personnes.email })
         .from(cohortesMembres)
         .innerJoin(personnes, eq(personnes.id, cohortesMembres.personneId))
         .where(eq(cohortesMembres.cohorteId, s.cohorteId))
@@ -160,7 +160,7 @@ export async function laColle(base: Base, creneauId: string, semaine: string) {
     creneau: creneauAffiche(s.debut, s.fin),
     salle: s.salle,
     groupe: s.groupe,
-    eleves: eleves.map((e) => ({ id: e.id, nom: `${e.prenom} ${e.nom}` })),
+    eleves: eleves.map((e) => ({ id: e.id, nom: `${e.prenom} ${e.nom}`, email: e.email })),
     annee: anneeScolaire(semaine)
   };
 }

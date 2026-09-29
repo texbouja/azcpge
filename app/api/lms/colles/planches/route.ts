@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       lmsId: c.acteur.lmsId,
       programme,
-      eleves: colle.eleves.map((e) => {
+      eleves: colle.eleves.map(({ email: _email, ...e }) => {
         const planche = planches.find((x) => x.eleveId === e.id);
         return {
           ...e,

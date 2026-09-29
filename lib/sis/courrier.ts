@@ -15,6 +15,7 @@
 import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
 import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
+import { uploadFileBlob } from '@/lib/wopi/files';
 
 export class CourrierRefuse extends Error {
   constructor(message: string, readonly code: string) {
@@ -32,6 +33,11 @@ export interface Courrier {
    * lise l'adresse des autres (avis et annonces du LMS).
    */
   copiesCachees?: string[];
+  /**
+   * Les pièces jointes — un rapport de colle en PDF (0.22, lot 8). Déposées
+   * dans le compte de qui envoie, comme le ferait son propre webmail.
+   */
+  pieces?: Array<{ nom: string; type: string; octets: Buffer }>;
 }
 
 function resultat<T>(reponses: Array<[string, unknown, string]>, methode: string): T | undefined {
@@ -82,6 +88,14 @@ export async function expedierCourrier(
   if (!identite) throw new CourrierRefuse('Aucune identité d’expédition.', 'sans_identite');
   if (brouillons.length === 0) throw new CourrierRefuse('Aucune boîte de brouillons.', 'sans_brouillons');
 
+  const pieces = await Promise.all(
+    (courrier.pieces ?? []).map(async (p) => {
+      const octets = p.octets.buffer.slice(p.octets.byteOffset, p.octets.byteOffset + p.octets.byteLength) as ArrayBuffer;
+      const { blobId } = await uploadFileBlob(creds, compteCourrier, octets, p.type);
+      return { blobId, type: p.type, name: p.nom, disposition: 'attachment' };
+    })
+  );
+
   const envoi = await serverStalwartJmap(
     creds,
     [
@@ -100,7 +114,8 @@ export async function expedierCourrier(
                 : {}),
               subject: courrier.sujet,
               bodyValues: { corps: { value: courrier.corps, charset: 'utf-8' } },
-              textBody: [{ partId: 'corps', type: 'text/plain' }]
+              textBody: [{ partId: 'corps', type: 'text/plain' }],
+              ...(pieces.length ? { attachments: pieces } : {})
             }
           }
         },

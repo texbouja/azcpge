@@ -4,7 +4,7 @@ import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
 import { colleurDuCreneau } from '@/lib/lms/planche-route';
 import { laColle } from '@/lib/lms/planche';
-import { baremeDe, ecrireLEvaluation, evaluationOuverte, laGrille, lesEvaluations, lireLesEvaluations, noteDe } from '@/lib/lms/evaluation';
+import { baremeDe, ecrireLEvaluation, evaluationOuverte, laGrille, lesEvaluations, lireLesEvaluations, noteDe, rapportAEnvoyer } from '@/lib/lms/evaluation';
 import { echec } from '@/lib/lms/reponses';
 
 /**
@@ -35,11 +35,18 @@ export async function GET(request: NextRequest) {
       ouverte: c.ouverte,
       bareme: baremeDe(c.grille),
       grille: c.grille,
-      eleves: c.colle.eleves.map((e) => {
+      eleves: c.colle.eleves.map(({ email: _email, ...e }) => {
         const ev = evaluations.find((x) => x.eleveId === e.id);
         return {
           ...e,
-          evaluation: ev && { absent: ev.absent, observations: ev.observations, notes: ev.notes, note: noteDe(ev, c.grille) }
+          evaluation: ev && {
+            absent: ev.absent,
+            observations: ev.observations,
+            notes: ev.notes,
+            note: noteDe(ev, c.grille),
+            rapportEnvoyeLe: ev.rapportEnvoyeLe,
+            rapportAEnvoyer: rapportAEnvoyer(ev)
+          }
         };
       })
     });

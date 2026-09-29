@@ -94,6 +94,15 @@ export function evaluationOuverte(debut: string, maintenant: string): boolean {
   return minute(maintenant) >= minute(debut);
 }
 
+/**
+ * **Un rapport à envoyer** : l'évaluation n'est jamais partie, ou elle a
+ * changé depuis. Pure.
+ */
+export function rapportAEnvoyer(e: { rapportEnvoyeLe: Date | null; modifieLe: Date | null; creeLe: Date }): boolean {
+  if (!e.rapportEnvoyeLe) return true;
+  return (e.modifieLe ?? e.creeLe) > e.rapportEnvoyeLe;
+}
+
 /** La grille de la matière pour l'année, dans son ordre. */
 export async function laGrille(base: Base, matiereId: string | null, annee: string): Promise<Rubrique[]> {
   if (!matiereId) return [];
