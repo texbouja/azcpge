@@ -3752,6 +3752,10 @@
     "motif_correcteur_hors_liste": "Unknown marker"
   },
   "lms": {
+    "evaluation_sans_grille": "Subject grid to be set (Settings › Scales)",
+    "erreur_appel_refuse": "Roll call refused",
+    "erreur_eleve_absent": "Student absent at roll call",
+    "erreur_grille_absente": "Subject grid to be set",
     "rapport": "Report",
     "rapport_titre": "The student's report, as PDF",
     "rapport_envoye": "Report sent",

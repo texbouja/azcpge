@@ -122,6 +122,8 @@ export async function leCreneau(base: Base, creneauId: string) {
 export async function laColle(base: Base, creneauId: string, semaine: string) {
   const [s] = await base
     .select({
+      seanceId: seances.id,
+      appelLe: seances.appelLe,
       debut: seances.debut,
       fin: seances.fin,
       salle: seances.salle,
@@ -151,8 +153,12 @@ export async function laColle(base: Base, creneauId: string, semaine: string) {
         .orderBy(asc(personnes.nom), asc(personnes.prenom))
     : [];
   return {
+    /** La séance de la colle : son appel dit qui était absent. */
+    seanceId: s.seanceId,
+    appelFait: s.appelLe !== null,
     /** L'heure murale du début : l'évaluation s'ouvre à partir d'elle. */
     debut: s.debut,
+    fin: s.fin,
     matiereId: s.matiereId,
     matiere: s.matiere ?? '—',
     colleur: [s.colleurPrenom, s.colleurNom].filter(Boolean).join(' ') || '—',
@@ -171,7 +177,7 @@ export type Colle = NonNullable<Awaited<ReturnType<typeof laColle>>>;
 export function enteteDeLEleve(colle: Colle, eleveId: string, programme: string | null): EnteteDePlanche | null {
   const eleve = colle.eleves.find((e) => e.id === eleveId);
   if (!eleve) return null;
-  const { eleves: _eleves, debut: _debut, matiereId: _matiereId, ...reste } = colle;
+  const { eleves: _eleves, debut: _debut, fin: _fin, matiereId: _matiereId, seanceId: _seanceId, appelFait: _appelFait, ...reste } = colle;
   return { ...reste, eleve: eleve.nom, programme };
 }
 

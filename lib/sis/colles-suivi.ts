@@ -1,6 +1,6 @@
-import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { collesEvaluations, collesEvaluationsNotes, grilleColles, matieres, personnes, seances } from '@/db/schema';
+import { collesEvaluations, collesEvaluationsNotes, grilleColles, matieres, personnes, presences, seances } from '@/db/schema';
 import { nomAffiche } from '@/lib/sis/noms';
 import { moyenneDeColles, type MatiereDeColles } from '@/lib/sis/colles-moyenne';
 
@@ -27,7 +27,7 @@ export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: 
     .selectDistinctOn([collesEvaluations.id], {
       id: collesEvaluations.id,
       eleveId: collesEvaluations.eleveId,
-      absent: collesEvaluations.absent,
+      presence: presences.presence,
       observations: collesEvaluations.observations,
       debut: seances.debut,
       matiereId: seances.matiereId,
@@ -47,17 +47,46 @@ export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: 
     )
     .innerJoin(matieres, eq(matieres.id, seances.matiereId))
     .leftJoin(personnes, eq(personnes.id, seances.colleurId))
+    // L'absence se lit à l'appel de la séance (*Absences*), jamais à part.
+    .leftJoin(presences, and(eq(presences.seanceId, seances.id), eq(presences.personneId, collesEvaluations.eleveId)))
     .where(and(inArray(collesEvaluations.eleveId, eleveIds), eq(seances.annee, annee)))
     .orderBy(asc(collesEvaluations.id), asc(seances.debut));
 
-  if (!lignes.length) return resultat;
+  /**
+   * **Les absents sans évaluation** : un élève absent à l'appel de sa colle
+   * n'est pas évalué, mais son absence se montre à sa place, parmi ses colles.
+   */
+  const absences = await base
+    .select({
+      id: presences.id,
+      eleveId: presences.personneId,
+      debut: seances.debut,
+      matiereId: seances.matiereId,
+      matiere: matieres.nom,
+      colleurId: seances.colleurId,
+      colleurNom: personnes.nom,
+      colleurPrenom: personnes.prenom
+    })
+    .from(presences)
+    .innerJoin(seances, eq(seances.id, presences.seanceId))
+    .innerJoin(matieres, eq(matieres.id, seances.matiereId))
+    .leftJoin(personnes, eq(personnes.id, seances.colleurId))
+    .where(and(inArray(presences.personneId, eleveIds), eq(presences.presence, 'absent'), eq(seances.annee, annee), isNotNull(seances.creneauColleId)));
+  const evaluees = new Set(lignes.map((l) => `${l.eleveId}|${l.debut}`));
+  const absentsSeuls = absences
+    .filter((a) => !evaluees.has(`${a.eleveId}|${a.debut}`))
+    .map((a) => ({ ...a, presence: 'absent' as string | null, observations: null as string | null }));
+
+  if (!lignes.length && !absentsSeuls.length) return resultat;
 
   const [lesNotes, grille] = await Promise.all([
-    base
-      .select({ evaluationId: collesEvaluationsNotes.evaluationId, somme: sql<string>`sum(${collesEvaluationsNotes.note})` })
-      .from(collesEvaluationsNotes)
-      .where(inArray(collesEvaluationsNotes.evaluationId, lignes.map((l) => l.id)))
-      .groupBy(collesEvaluationsNotes.evaluationId),
+    lignes.length
+      ? base
+          .select({ evaluationId: collesEvaluationsNotes.evaluationId, somme: sql<string>`sum(${collesEvaluationsNotes.note})` })
+          .from(collesEvaluationsNotes)
+          .where(inArray(collesEvaluationsNotes.evaluationId, lignes.map((l) => l.id)))
+          .groupBy(collesEvaluationsNotes.evaluationId)
+      : [],
     base
       .select({ matiereId: grilleColles.matiereId, bareme: sql<string>`sum(${grilleColles.maximum})` })
       .from(grilleColles)
@@ -67,7 +96,7 @@ export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: 
   const somme = new Map(lesNotes.map((n) => [n.evaluationId, Number(n.somme)]));
   const bareme = new Map(grille.map((g) => [g.matiereId, Number(g.bareme)]));
 
-  for (const l of lignes.sort((a, b) => a.debut.localeCompare(b.debut))) {
+  for (const l of [...lignes, ...absentsSeuls].sort((a, b) => a.debut.localeCompare(b.debut))) {
     if (!l.matiereId) continue;
     const parMatiere = resultat.get(l.eleveId) ?? [];
     let m = parMatiere.find((x) => x.matiereId === l.matiereId);
@@ -80,8 +109,8 @@ export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: 
       jour: l.debut.slice(0, 10),
       colleur: l.colleurNom ? nomAffiche(l.colleurPrenom ?? '', l.colleurNom) : null,
       colleurId: l.colleurId,
-      absent: l.absent,
-      note: l.absent ? null : Math.round((somme.get(l.id) ?? 0) * 100) / 100,
+      absent: l.presence === 'absent',
+      note: l.presence === 'absent' ? null : Math.round((somme.get(l.id) ?? 0) * 100) / 100,
       bareme: bareme.get(l.matiereId) ?? 0,
       observations: l.observations
     });

@@ -22,7 +22,7 @@ async function contexte(request: NextRequest, creneauId: string, semaine: string
   if ('reponse' in c) return { reponse: c.reponse } as const;
   const colle = await laColle(c.acteur.base, creneauId, semaine);
   if (!colle) return { reponse: NextResponse.json({ error: 'Introuvable' }, { status: 404 }) } as const;
-  const [grille, evaluations] = await Promise.all([laGrille(c.acteur.base, colle.matiereId, colle.annee), lesEvaluations(c.acteur.base, creneauId, semaine)]);
+  const [grille, evaluations] = await Promise.all([laGrille(c.acteur.base, colle.matiereId, colle.annee), lesEvaluations(c.acteur.base, creneauId, semaine, colle.seanceId)]);
   return { ...c, colle, grille, evaluations } as const;
 }
 

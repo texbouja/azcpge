@@ -11,7 +11,9 @@ import { Superposition } from "@/components/sis/superposition";
 /**
  * **L'évaluation d'une colle** (chantier 0.22, lot 7) — un carrousel, une
  * fiche par élève : l'absence, ou une note par rubrique de la grille, et les
- * observations. On passe d'une fiche à l'autre par les flèches, les noms, ou
+ * observations. **L'absence est l'appel de la séance** (Sadik, 30 sept.) :
+ * la case l'écrit dans *Absences* du SIS, où elle se justifie et se compte ;
+ * un absent n'est pas évalué. On passe d'une fiche à l'autre par les flèches, les noms, ou
  * d'un glissé sur téléphone ; un seul Enregistrer pour toutes les fiches
  * changées. La note est la somme des rubriques : elle se montre, elle ne se
  * saisit pas.
@@ -29,11 +31,15 @@ interface Rubrique {
 interface Eleve {
   id: string;
   nom: string;
-  evaluation: { absent: boolean; observations: string | null; notes: Record<string, number>; note: number | null; rapportEnvoyeLe: string | null; rapportAEnvoyer: boolean } | null;
+  /** Absent à l'appel de la séance. */
+  absent: boolean;
+  evaluation: { observations: string | null; notes: Record<string, number>; note: number | null; rapportEnvoyeLe: string | null; rapportAEnvoyer: boolean } | null;
 }
 
 interface Reponse {
   ouverte: boolean;
+  /** La séance de la colle, dont l'appel porte les absences. */
+  seanceId: string;
   bareme: number;
   grille: Rubrique[];
   eleves: Eleve[];
@@ -83,7 +89,7 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
         corps.eleves.map((e) => [
           e.id,
           {
-            absent: e.evaluation?.absent ?? false,
+            absent: e.absent,
             notes: Object.fromEntries(Object.entries(e.evaluation?.notes ?? {}).map(([k, v]) => [k, nombre(v)])),
             observations: e.evaluation?.observations ?? "",
             change: false,
@@ -125,33 +131,47 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
   };
   const aller = (pas: number) => setRang((r) => Math.min(eleves.length - 1, Math.max(0, r + pas)));
   const changees = Object.entries(fiches).filter(([, f]) => f.change);
-  const incompletes = changees.filter(([, f]) => !entiere(f, grille)).map(([id]) => id);
+  /** L'appel change si une case « Absent » a bougé. */
+  const appelChange = eleves.some((e) => (fiches[e.id]?.absent ?? e.absent) !== e.absent);
+  /** Les évaluations à écrire : celles des présents, changées. */
+  const aEvaluer = changees.filter(([, f]) => !f.absent);
+  const incompletes = aEvaluer.filter(([, f]) => !entiere(f, grille)).map(([id]) => id);
   const noteDe = (f: Fiche) => (f.absent || !grille.length || !entiere(f, grille) ? null : grille.reduce((s, r) => s + (lire(f.notes[r.id]) ?? 0), 0));
 
   const enregistrer = async () => {
     setEnCours(true);
     setErreur(null);
     try {
-      const r = await apiFetch("/api/lms/colles/evaluations", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({
-          creneauId,
-          semaine,
-          evaluations: changees.map(([eleveId, f]) => ({
-            eleveId,
-            absent: f.absent,
-            observations: f.observations,
-            notes: f.absent ? {} : Object.fromEntries(grille.map((rb) => [rb.id, lire(f.notes[rb.id])])),
-          })),
-        }),
-      });
-      if (!r.ok) {
-        const corps = (await r.json().catch(() => ({}))) as { error?: string; eleveId?: string };
-        setErreur(corps.error ?? "indisponible");
-        const i = eleves.findIndex((e) => e.id === corps.eleveId);
-        if (i >= 0) setRang(i);
-        return;
+      // **L'appel d'abord** : la feuille de la séance, comme *Absences* l'écrit.
+      if (appelChange) {
+        const r = await apiFetch(`/api/sis/appel/${etat.seanceId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+          body: JSON.stringify({ absents: eleves.filter((e) => fiches[e.id]?.absent).map((e) => e.id) }),
+        });
+        if (!r.ok) return setErreur("appel_refuse");
+      }
+      if (aEvaluer.length) {
+        const r = await apiFetch("/api/lms/colles/evaluations", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+          body: JSON.stringify({
+            creneauId,
+            semaine,
+            evaluations: aEvaluer.map(([eleveId, f]) => ({
+              eleveId,
+              observations: f.observations,
+              notes: Object.fromEntries(grille.map((rb) => [rb.id, lire(f.notes[rb.id])])),
+            })),
+          }),
+        });
+        if (!r.ok) {
+          const corps = (await r.json().catch(() => ({}))) as { error?: string; eleveId?: string };
+          setErreur(corps.error ?? "indisponible");
+          const i = eleves.findIndex((e) => e.id === corps.eleveId);
+          if (i >= 0) setRang(i);
+          return;
+        }
       }
       // Relu : ce qui est à envoyer dépend de ce qui vient d'être enregistré.
       await charger();
@@ -273,6 +293,8 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
                 {t("evaluation_absent")}
               </label>
 
+              {!fiche.absent && grille.length === 0 && <p className="text-sm text-muted-foreground">{t("evaluation_sans_grille")}</p>}
+
               {!fiche.absent && grille.length > 0 && (
                 <div className="divide-y divide-border rounded-md border border-border">
                   {grille.map((r) => {
@@ -303,7 +325,7 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
 
               <label className="block space-y-1">
                 <span className="text-xs text-muted-foreground">{t("evaluation_observations")}</span>
-                <textarea value={fiche.observations} onChange={(e) => modifier({ observations: e.target.value })} rows={4} maxLength={4000} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
+                <textarea value={fiche.observations} disabled={fiche.absent} onChange={(e) => modifier({ observations: e.target.value })} rows={4} maxLength={4000} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
               </label>
             </fieldset>
           </div>
@@ -322,7 +344,7 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
           <button
             type="button"
             onClick={telechargerLeRapport}
-            disabled={!eleve?.evaluation || !!fiche?.change}
+            disabled={!eleve?.evaluation || !!fiche?.change || !!fiche?.absent}
             title={t("rapport_titre")}
             className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-40"
           >

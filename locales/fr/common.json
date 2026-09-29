@@ -3752,6 +3752,10 @@
     "motif_correcteur_hors_liste": "Correcteur inconnu"
   },
   "lms": {
+    "evaluation_sans_grille": "Grille de la matière à poser (Réglages › Barèmes)",
+    "erreur_appel_refuse": "Appel refusé",
+    "erreur_eleve_absent": "Élève absent à l’appel",
+    "erreur_grille_absente": "Grille de la matière à poser",
     "rapport": "Rapport",
     "rapport_titre": "Le rapport de l’élève, en PDF",
     "rapport_envoye": "Rapport envoyé",

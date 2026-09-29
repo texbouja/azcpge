@@ -857,3 +857,11 @@ pas un zéro, elle sort de la moyenne, et l'assiduité a sa colonne.
 **Tranché sans question.** Le délai de 24 h court depuis la **fin** du
 créneau : c'est l'heure où le colleur peut commencer son rapport. Passé ce
 délai, l'évaluation se ferme d'elle-même, rapport complet ou non.
+
+**Question → réponse (Sadik, en cours d'exécution).** « Les séances de colle
+sortent donc d'*Absences* du prof. Les absences sont déclarées dans
+l'évaluation. » — La liste des séances à appeler de l'écran *Absences*
+n'offre plus les colles ni les simulations ; leur appel se fait dans le
+carrousel d'évaluation, qui l'écrit dans le même sous-système (la même route
+d'appel) : l'absence s'y justifie et s'y compte comme les autres. Les
+rappels d'appel oublié ne visaient déjà que cours, TD et TP.

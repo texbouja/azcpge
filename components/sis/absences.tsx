@@ -77,7 +77,16 @@ interface SeanceDuJour {
   debut: string;
   fin: string;
   appelFait: boolean;
+  type?: string;
 }
+
+/**
+ * **Les colles ne s'appellent pas ici** (Sadik, 30 sept.) : leur absence se
+ * déclare dans l'évaluation de la colle (LMS › *Mes colles*), qui l'écrit
+ * dans le même sous-système — elle se justifie et se compte ici comme les
+ * autres.
+ */
+const S_APPELLE_ICI = (s: SeanceDuJour) => s.type !== "colle" && s.type !== "simulation";
 
 const heure = (mural: string) => mural.slice(11, 16);
 const jour = (mural: string) => mural.slice(0, 10);
@@ -148,7 +157,7 @@ export function Absences() {
       if (!r.ok) return;
 
       const corps = (await r.json()) as { seances?: SeanceDuJour[] };
-      setMesSeances(corps.seances ?? []);
+      setMesSeances((corps.seances ?? []).filter(S_APPELLE_ICI));
     })();
   }, [etat?.peutAppeler, etat?.enseigne, etat?.aujourdhui]);
 

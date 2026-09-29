@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
-import { collesEvaluations, collesEvaluationsNotes, grilleColles } from '@/db/schema';
+import { collesEvaluations, collesEvaluationsNotes, grilleColles, presences } from '@/db/schema';
 import { lundiDe } from '@/lib/sis/colles-dates';
 
 type Base = PostgresJsDatabase<typeof schema>;
@@ -12,8 +12,13 @@ type Base = PostgresJsDatabase<typeof schema>;
  * observations du colleur. **La note de la colle est la somme des rubriques**
  * (plan § 4) : elle se calcule ici, rien ne la stocke.
  *
- * Une évaluation est **entière ou absente** : une somme de rubriques à moitié
- * remplies ne serait la note de rien.
+ * Une évaluation est **entière** : une somme de rubriques à moitié remplies
+ * ne serait la note de rien.
+ *
+ * **L'absence n'est pas une évaluation** (Sadik, 30 sept.) : c'est l'appel de
+ * la séance de colle, dans *Absences* du SIS, où elle se justifie et se
+ * compte. L'évaluation la lit ; elle ne l'écrit pas à part (l'erreur que
+ * 0.04 avait retirée de la saisie des DS).
  */
 export interface Rubrique {
   id: string;
@@ -23,9 +28,8 @@ export interface Rubrique {
 
 export interface EvaluationLue {
   eleveId: string;
-  absent: boolean;
   observations: string | null;
-  /** Rubrique → note ; vide pour un absent. */
+  /** Rubrique → note. */
   notes: Record<string, number>;
 }
 
@@ -56,11 +60,6 @@ export function lireLesEvaluations(corps: Record<string, unknown>, grille: Rubri
     if (!eleveId) return { ok: false, error: 'eleve_manquant', champ: 'evaluations' };
     if (evaluations.some((x) => x.eleveId === eleveId)) return { ok: false, error: 'eleve_en_double', champ: 'evaluations', eleveId };
     const observations = typeof e.observations === 'string' ? e.observations.slice(0, OBSERVATIONS_MAX).trim() || null : null;
-    const absent = e.absent === true;
-    if (absent) {
-      evaluations.push({ eleveId, absent, observations, notes: {} });
-      continue;
-    }
     const brutesNotes = (e.notes ?? {}) as Record<string, unknown>;
     if (Object.keys(brutesNotes).some((id) => !grille.some((r) => r.id === id))) return { ok: false, error: 'rubrique_inconnue', champ: 'notes', eleveId };
     const notes: Record<string, number> = {};
@@ -70,7 +69,7 @@ export function lireLesEvaluations(corps: Record<string, unknown>, grille: Rubri
       if (v < 0 || v > r.maximum || !auQuart(v)) return { ok: false, error: 'note_hors_bareme', champ: 'notes', eleveId };
       notes[r.id] = v;
     }
-    evaluations.push({ eleveId, absent, observations, notes });
+    evaluations.push({ eleveId, observations, notes });
   }
   return { ok: true, creneauId, semaine, evaluations };
 }
@@ -114,8 +113,20 @@ export async function laGrille(base: Base, matiereId: string | null, annee: stri
   return lignes.map((l) => ({ ...l, maximum: Number(l.maximum) }));
 }
 
-/** Les évaluations de la colle, élève par élève, leurs notes lues en nombres. */
-export async function lesEvaluations(base: Base, creneauId: string, semaine: string) {
+/** Les absents de la séance, par son appel. */
+export async function absentsDeLaSeance(base: Base, seanceId: string): Promise<Set<string>> {
+  const lignes = await base
+    .select({ personneId: presences.personneId })
+    .from(presences)
+    .where(and(eq(presences.seanceId, seanceId), eq(presences.presence, 'absent')));
+  return new Set(lignes.map((l) => l.personneId));
+}
+
+/**
+ * Les évaluations de la colle, élève par élève, leurs notes lues en nombres,
+ * et l'absence lue à l'appel de la séance.
+ */
+export async function lesEvaluations(base: Base, creneauId: string, semaine: string, seanceId?: string) {
   const evaluations = await base
     .select()
     .from(collesEvaluations)
@@ -123,8 +134,10 @@ export async function lesEvaluations(base: Base, creneauId: string, semaine: str
   const notes = evaluations.length
     ? await base.select().from(collesEvaluationsNotes).where(inArray(collesEvaluationsNotes.evaluationId, evaluations.map((e) => e.id)))
     : [];
+  const absents = seanceId ? await absentsDeLaSeance(base, seanceId) : new Set<string>();
   return evaluations.map((e) => ({
     ...e,
+    absent: absents.has(e.eleveId),
     notes: Object.fromEntries(notes.filter((n) => n.evaluationId === e.id).map((n) => [n.rubriqueId, Number(n.note)]))
   }));
 }
@@ -139,10 +152,10 @@ export async function ecrireLEvaluation(base: Base, creneauId: string, semaine: 
       .limit(1);
     const id = avant?.id ?? crypto.randomUUID();
     if (avant) {
-      await tx.update(collesEvaluations).set({ absent: e.absent, observations: e.observations, auteur, modifieLe: new Date() }).where(eq(collesEvaluations.id, id));
+      await tx.update(collesEvaluations).set({ observations: e.observations, auteur, modifieLe: new Date() }).where(eq(collesEvaluations.id, id));
       await tx.delete(collesEvaluationsNotes).where(eq(collesEvaluationsNotes.evaluationId, id));
     } else {
-      await tx.insert(collesEvaluations).values({ id, creneauId, semaine, eleveId: e.eleveId, absent: e.absent, observations: e.observations, auteur });
+      await tx.insert(collesEvaluations).values({ id, creneauId, semaine, eleveId: e.eleveId, observations: e.observations, auteur });
     }
     const notes = Object.entries(e.notes);
     if (notes.length) await tx.insert(collesEvaluationsNotes).values(notes.map(([rubriqueId, note]) => ({ evaluationId: id, rubriqueId, note: note.toFixed(2) })));

@@ -12,16 +12,16 @@ const une = (e: Record<string, unknown>) => lireLesEvaluations({ ...base, evalua
 describe('l’évaluation d’une colle, telle qu’elle se lit', () => {
   it('une note par rubrique, dans son barème', () => {
     expect(une({ notes: { r1: 4.5, r2: 3, r3: 0 }, observations: '  Bien  ' })).toEqual({
-      ok: true, ...base, evaluations: [{ eleveId: 'e1', absent: false, observations: 'Bien', notes: { r1: 4.5, r2: 3, r3: 0 } }]
+      ok: true, ...base, evaluations: [{ eleveId: 'e1', observations: 'Bien', notes: { r1: 4.5, r2: 3, r3: 0 } }]
     });
   });
 
-  it('entière ou absente : une rubrique manquante se refuse, pour l’élève qui la porte', () => {
+  it('entière : une rubrique manquante se refuse, pour l’élève qui la porte', () => {
     expect(une({ notes: { r1: 4, r2: 3 } })).toMatchObject({ ok: false, error: 'evaluation_incomplete', eleveId: 'e1' });
   });
 
-  it('un absent n’a pas de notes, même envoyées', () => {
-    expect(une({ absent: true, notes: { r1: 4 } })).toMatchObject({ ok: true, evaluations: [{ absent: true, notes: {} }] });
+  it('l’absence ne s’écrit plus ici : un « absent » envoyé ne dispense pas des notes', () => {
+    expect(une({ absent: true })).toMatchObject({ ok: false, error: 'evaluation_incomplete' });
   });
 
   it('hors barème, négative, ou hors des quarts de point : refusée', () => {
@@ -38,7 +38,8 @@ describe('l’évaluation d’une colle, telle qu’elle se lit', () => {
   });
 
   it('un élève une fois, une semaine qui est un lundi', () => {
-    expect(lireLesEvaluations({ ...base, evaluations: [{ eleveId: 'e1', absent: true }, { eleveId: 'e1', absent: true }] }, grille)).toMatchObject({ ok: false, error: 'eleve_en_double' });
+    const pleine = { notes: { r1: 1, r2: 1, r3: 1 } };
+    expect(lireLesEvaluations({ ...base, evaluations: [{ eleveId: 'e1', ...pleine }, { eleveId: 'e1', ...pleine }] }, grille)).toMatchObject({ ok: false, error: 'eleve_en_double' });
     expect(lireLesEvaluations({ ...base, semaine: '2026-09-29' }, grille)).toMatchObject({ ok: false, error: 'semaine_invalide' });
   });
 

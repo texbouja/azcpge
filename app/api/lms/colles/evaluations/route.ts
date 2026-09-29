@@ -4,7 +4,7 @@ import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
 import { colleurDuCreneau } from '@/lib/lms/planche-route';
 import { laColle } from '@/lib/lms/planche';
-import { baremeDe, ecrireLEvaluation, evaluationOuverte, laGrille, lesEvaluations, lireLesEvaluations, noteDe, rapportAEnvoyer } from '@/lib/lms/evaluation';
+import { absentsDeLaSeance, baremeDe, ecrireLEvaluation, evaluationOuverte, laGrille, lesEvaluations, lireLesEvaluations, noteDe, rapportAEnvoyer } from '@/lib/lms/evaluation';
 import { echec } from '@/lib/lms/reponses';
 
 /**
@@ -30,17 +30,23 @@ export async function GET(request: NextRequest) {
     const semaine = p.get('semaine') ?? '';
     const c = await laColleDuColleur(request, creneauId, semaine);
     if ('reponse' in c) return c.reponse;
-    const evaluations = await lesEvaluations(c.acteur.base, creneauId, semaine);
+    const [evaluations, absents] = await Promise.all([
+      lesEvaluations(c.acteur.base, creneauId, semaine, c.colle.seanceId),
+      absentsDeLaSeance(c.acteur.base, c.colle.seanceId)
+    ]);
     return NextResponse.json({
       ouverte: c.ouverte,
+      /** La séance : son appel porte les absences (*Absences* du SIS). */
+      seanceId: c.colle.seanceId,
+      appelFait: c.colle.appelFait,
       bareme: baremeDe(c.grille),
       grille: c.grille,
       eleves: c.colle.eleves.map(({ email: _email, ...e }) => {
         const ev = evaluations.find((x) => x.eleveId === e.id);
         return {
           ...e,
+          absent: absents.has(e.id),
           evaluation: ev && {
-            absent: ev.absent,
             observations: ev.observations,
             notes: ev.notes,
             note: noteDe(ev, c.grille),
@@ -63,11 +69,17 @@ export async function PUT(request: NextRequest) {
     const c = await laColleDuColleur(request, creneauId, semaine);
     if ('reponse' in c) return c.reponse;
     if (!c.ouverte) return NextResponse.json({ error: 'colle_a_venir' }, { status: 409 });
+    // Une matière sans grille ne s'évalue pas : la direction la pose d'abord.
+    if (!c.grille.length) return NextResponse.json({ error: 'grille_absente' }, { status: 409 });
     const lu = lireLesEvaluations(corps, c.grille);
     if (!lu.ok) return NextResponse.json({ error: lu.error, champs: [lu.champ], eleveId: lu.eleveId }, { status: 400 });
     // Une évaluation ne s'écrit que pour un élève de cette colle, cette semaine-là.
     const hors = lu.evaluations.find((e) => !c.colle.eleves.some((x) => x.id === e.eleveId));
     if (hors) return NextResponse.json({ error: 'eleve_hors_colle', eleveId: hors.eleveId }, { status: 400 });
+    // Un absent à l'appel n'est pas évalué : son absence suit son cours dans *Absences*.
+    const absents = await absentsDeLaSeance(c.acteur.base, c.colle.seanceId);
+    const absent = lu.evaluations.find((e) => absents.has(e.eleveId));
+    if (absent) return NextResponse.json({ error: 'eleve_absent', eleveId: absent.eleveId }, { status: 409 });
 
     for (const e of lu.evaluations) await ecrireLEvaluation(c.acteur.base, creneauId, semaine, e, c.acteur.adresse);
 
@@ -78,7 +90,7 @@ export async function PUT(request: NextRequest) {
       objet: 'evaluation_de_colle',
       objetId: `${creneauId}|${semaine}`,
       detail: lu.evaluations
-        .map((e) => `${c.colle.eleves.find((x) => x.id === e.eleveId)?.nom} ${e.absent ? 'absent' : noteDe(e, c.grille)}`)
+        .map((e) => `${c.colle.eleves.find((x) => x.id === e.eleveId)?.nom} ${noteDe({ ...e, absent: false }, c.grille)}`)
         .join(' ; ')
     });
     return NextResponse.json({ ok: true });
