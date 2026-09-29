@@ -3750,6 +3750,11 @@
     "motif_correcteur_hors_liste": "Unknown marker"
   },
   "lms": {
+    "section_colles": "Oral exams",
+    "mes_colles": "My oral exams",
+    "colles_aucune_semaine": "No oral exams this week",
+    "colles_aucune_a_venir": "No upcoming oral exams",
+    "colles_simulation": "Mock oral",
     "carte_sans_publication": "No publications yet",
     "section_cours": "Courses",
     "reprendre": "Reuse",

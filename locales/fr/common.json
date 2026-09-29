@@ -3750,6 +3750,11 @@
     "motif_correcteur_hors_liste": "Correcteur inconnu"
   },
   "lms": {
+    "section_colles": "Colles",
+    "mes_colles": "Mes colles",
+    "colles_aucune_semaine": "Aucune colle cette semaine",
+    "colles_aucune_a_venir": "Aucune colle à venir",
+    "colles_simulation": "Simulation de l’oral",
     "carte_sans_publication": "Aucune publication pour l’instant",
     "section_cours": "Cours",
     "reprendre": "Reprendre",

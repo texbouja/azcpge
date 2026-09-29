@@ -15,6 +15,7 @@ import { LmsCours } from "@/components/lms/lms-cours";
 import { LmsAdministration } from "@/components/lms/lms-administration";
 import { LmsCohortes } from "@/components/lms/lms-cohortes";
 import { LmsClasse } from "@/components/lms/lms-classe";
+import { LmsColles } from "@/components/lms/lms-colles";
 import type { DonneesCours, Portee } from "@/components/lms/types";
 import { useUIStore } from "@/stores/ui-store";
 import { useSidebarApps } from "@/hooks/use-sidebar-apps";
@@ -42,6 +43,7 @@ type ReponseCours = DonneesCours;
 const HREF_PARTAGES = "/lms/partages";
 const HREF_ADMINISTRATION = "/lms/administration";
 // Le mot visible est « activité » ; le code garde « cohorte » (AGENTS.md).
+const HREF_COLLES = "/lms/colles";
 const HREF_ACTIVES = "/lms/activites";
 const HREF_ARCHIVES = "/lms/archives";
 const hrefDeLActivite = (id: string) => `/lms/activite/${id}`;
@@ -126,6 +128,11 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
         return { ...e, badge: donnees.nouveaux[`${classeId}|${matiereId}`] };
       }),
     }));
+    // **Colles** (0.22, lot 6) : dès qu'on en a une, comme colleur ou élève —
+    // même sans cours (un colleur extérieur).
+    if (donnees.colles?.colleur || donnees.colles?.eleve) {
+      montees.push({ id: "colles", titre: t("section_colles"), entrees: [{ href: HREF_COLLES, libelle: t("mes_colles") }] } as (typeof montees)[number]);
+    }
     // **Activités** (0.20.1) : Actives et Archives pour qui en forme ou les
     // regarde, puis le fil de chacune de ses activités vivantes. Une archive
     // s'ouvre depuis Archives.
@@ -181,6 +188,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (cohorte) return cohorte.nom;
     const classe = donnees.cours.find((c) => hrefDeLaClasse(c.classeId) === regardee.href);
     if (classe) return classe.classe;
+    if (regardee.href === HREF_COLLES) return t("mes_colles");
     if (regardee.href === HREF_ACTIVES) return t("actives");
     if (regardee.href === HREF_ARCHIVES) return t("archives");
     if (regardee.href === HREF_PARTAGES) return t("partages");
@@ -307,7 +315,9 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
           {!inlineApp && <MobileHeader title={titre} sidebarId={idDuPanneau} />}
 
           <main data-tour="lms-contenu" className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
-            {regardee?.href.startsWith("/lms/classe/") ? (
+            {regardee?.href === HREF_COLLES ? (
+              <LmsColles />
+            ) : regardee?.href.startsWith("/lms/classe/") ? (
               <LmsClasse classeId={regardee.href.split("/")[3]} donnees={donnees} />
             ) : regardee?.href === HREF_ACTIVES || regardee?.href === HREF_ARCHIVES ? (
               <LmsCohortes

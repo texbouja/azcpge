@@ -7,6 +7,7 @@ import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configur
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 import { cohortesDeLActeur } from '@/lib/lms/acces';
+import { colleEtEleve } from '@/lib/lms/colles';
 import {
   type Cours,
   coursEnseignes,
@@ -191,6 +192,8 @@ export async function GET(request: NextRequest) {
       nouveaux,
       partages: !!partage,
       cohortes: lesCohortes.map((k) => ({ ...k, publier: siennes?.animees.get(k.id) === 'editer' })),
+      // La section « Colles » (0.22, lot 6) : dès qu'on en a une, même sans cours.
+      colles: personneId ? await colleEtEleve(base, personneId, anneeCourante) : { colleur: false, eleve: false },
       tout,
       publier,
       administrer: garde.peut('lms', 'administrer')
