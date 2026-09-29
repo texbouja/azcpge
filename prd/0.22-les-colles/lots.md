@@ -446,9 +446,9 @@ professeur de la classe continue de voir toute sa classe.
 la semaine, groupe et élèves, et pour chacune la planche ; pour l'élève,
 ses colles à venir. La planche se compose et s'aperçoit.
 
-1. **Entrée LMS** : une entrée *Mes colles* dans `lms-sidebar.tsx`, une
-   portée `{ genre: 'colles' }` dans `components/lms/types.ts` et
-   `lms-app.tsx`. Visible pour qui a au moins une colle (colleur) ou un
+1. **Entrée LMS** (journal, 29 sept.) : une **section « Colles »** sous *Mes
+   cours*, entrée *Mes colles* ; une portée `{ genre: 'colles' }` dans
+   `components/lms/types.ts` et `lms-app.tsx`. Visible pour qui a au moins une colle (colleur) ou un
    groupe (élève) dans l'année — **y compris un `tutor` sans cours** :
    vérifier `lib/lms/barre.ts` et `acteurDe` (`lib/lms/acces.ts`), qui ne
    donnent aujourd'hui rien à un professeur sans affectation.
@@ -458,9 +458,11 @@ ses colles à venir. La planche se compose et s'aperçoit.
    (référence d'un PDF/image déposé), `programme`, `auteur`, dates).
    Droits : écriture par le colleur du créneau seul.
 3. **Les trois modes, au choix par planche** (plan § 5) :
-   - *fichier* : dépôt depuis l'ordinateur ou Files ; où il est rangé dans
-     Files suit le modèle 0.21 — **un colleur extérieur n'a pas de dossier
-     LMS** (plan § 1) : consigner la question, proposer, ne pas deviner ;
+   - *fichier* : dépôt depuis l'ordinateur ou Files, rangé dans
+     `professeurs/<colleur>/Colles/<classe>/<semaine>` du compte `lms` ;
+     **tout colleur de l'année reçoit son dossier**, extérieur compris
+     (`lib/lms/arborescence.ts` : les colleurs des créneaux, en plus des
+     affectations — journal, 29 sept.) ;
    - *riche* : l'éditeur de `rich-text-editor.tsx`, **extrait en un
      composant commun** plutôt que copié ;
    - *markdown* : **CodeMirror 6** (nouvelle dépendance ; `@codemirror/*`,

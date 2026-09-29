@@ -687,3 +687,23 @@ classe de MPSI ; aucune en vacances, concentration ni concours blanc ; chaque
 calendrier de classe porte exactement les séances de la base (0 manquant, 0
 périmé). Restent chez Sadik : MPSI4 a 323 séances de cours contre 737 pour
 les autres MPSI ; deux créneaux « à définir » par classe de MP.
+
+## 29 sept. 2026 — lot 6, avant d'écrire
+
+**Contradiction — le lot 6 précède la barre du LMS de 0.20.1.** Il prévoyait
+une entrée *Mes colles* dans une barre qui s'organise désormais en *Mes
+cours*, *Espaces communs*, *Activités*. Et un `tutor` sans affectation (un
+colleur extérieur) n'y reçoit rien : « sans cours ».
+
+**Question → réponse (Sadik).**
+- *Mes colles* a **sa section « Colles »**, sous *Mes cours* : pour le
+  colleur, sa semaine, ses groupes, ses planches (puis l'évaluation, les
+  rapports) ; pour l'élève, ses colles à venir. Visible dès qu'on a une
+  colle dans l'année, même sans cours. (Écarté : l'entrée dans *Activités*,
+  qui ne porte que les cohortes des professeurs.)
+- **Un dossier par colleur** dans le compte `lms`, comme un professeur :
+  tout colleur de l'année reçoit `professeurs/<colleur>` ; les planches
+  déposées vont dans `Colles/<classe>/<semaine>`, privées au colleur (et à
+  `admin`), et survivent à son départ. (Écartés : un espace commun des
+  colles, où chacun verrait les planches des autres ; le Files personnel,
+  qui partirait avec le compte.)
