@@ -3,9 +3,9 @@
  *
  * La grille de notation d'abord (lot 2) : ce que la direction décide pour
  * l'année, matière par matière. Le colloscope, ses exceptions et les
- * évaluations suivront, lot par lot.
+ * évaluations suivent, lot par lot.
  */
-import { date, index, integer, numeric, pgTable, primaryKey, text, unique } from 'drizzle-orm/pg-core';
+import { boolean, date, index, integer, numeric, pgTable, primaryKey, text, unique } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
 import { classes, matieres, personnes } from './personnes';
 import { periodes } from './temps';
@@ -199,4 +199,42 @@ export const collesProgrammes = pgTable(
     modifieLe: instant('modifie_le').notNull().defaultNow()
   },
   (table) => [primaryKey({ columns: [table.creneauId, table.semaine] })]
+);
+
+/**
+ * **L'évaluation d'une colle** (0.22, lot 7, migration 0074) : une par
+ * créneau, semaine et élève — l'absence, ou une note par rubrique, et les
+ * observations. **La note de la colle est la somme des rubriques** : aucune
+ * colonne ne la porte. Pas de clé vers le créneau ni vers l'élève, comme la
+ * planche.
+ */
+export const collesEvaluations = pgTable(
+  'colles_evaluations',
+  {
+    id: text('id').primaryKey(),
+    creneauId: text('creneau_id').notNull(),
+    semaine: date('semaine', { mode: 'string' }).notNull(),
+    eleveId: text('eleve_id').notNull(),
+    absent: boolean('absent').notNull().default(false),
+    observations: text('observations'),
+    auteur: text('auteur').notNull(),
+    creeLe: instant('cree_le').notNull().defaultNow(),
+    modifieLe: instant('modifie_le')
+  },
+  (table) => [unique('colles_evaluations_unique').on(table.creneauId, table.semaine, table.eleveId), index('colles_evaluations_eleve').on(table.eleveId, table.semaine)]
+);
+
+/** Une note de rubrique, dans une évaluation — la rubrique par son identifiant. */
+export const collesEvaluationsNotes = pgTable(
+  'colles_evaluations_notes',
+  {
+    evaluationId: text('evaluation_id')
+      .notNull()
+      .references(() => collesEvaluations.id, { onDelete: 'cascade' }),
+    rubriqueId: text('rubrique_id')
+      .notNull()
+      .references(() => grilleColles.id),
+    note: numeric('note', { precision: 5, scale: 2 }).notNull()
+  },
+  (table) => [primaryKey({ columns: [table.evaluationId, table.rubriqueId] })]
 );

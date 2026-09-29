@@ -48,12 +48,14 @@ describe('la planche de colle, telle qu’elle se lit', () => {
 
 describe('l’en-tête de la planche d’un élève', () => {
   const colle: Colle = {
+    debut: '2026-09-29 12:00:00', matiereId: 'maths',
     matiere: 'Mathématiques', colleur: 'Sadik BOUJAIDA', classe: 'MP2', creneau: 'mardi 29/09 · 12:00–13:00', salle: 'Salle MP 2', groupe: 'G4',
     eleves: [{ id: 'e1', nom: 'Adam HOSSINI' }, { id: 'e2', nom: 'Chaymae KARTIT' }], annee: '2026-2027'
   };
   it('nomme l’élève, et lui seul', () => {
     expect(enteteDeLEleve(colle, 'e2', 'Séries')).toMatchObject({ eleve: 'Chaymae KARTIT', groupe: 'G4', programme: 'Séries' });
     expect(enteteDeLEleve(colle, 'e2', null)).not.toHaveProperty('eleves');
+    expect(enteteDeLEleve(colle, 'e2', null)).not.toHaveProperty('matiereId');
   });
   it('un élève hors de la colle n’a pas de planche ici', () => {
     expect(enteteDeLEleve(colle, 'autre', null)).toBeNull();

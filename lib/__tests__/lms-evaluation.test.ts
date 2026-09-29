@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { baremeDe, evaluationOuverte, lireLesEvaluations, noteDe, type Rubrique } from '@/lib/lms/evaluation';
+
+const grille: Rubrique[] = [
+  { id: 'r1', libelle: 'Maîtrise du cours', maximum: 5 },
+  { id: 'r2', libelle: 'Chercher', maximum: 3 },
+  { id: 'r3', libelle: 'Communiquer', maximum: 2.5 }
+];
+const base = { creneauId: 'c1', semaine: '2026-09-28' };
+const une = (e: Record<string, unknown>) => lireLesEvaluations({ ...base, evaluations: [{ eleveId: 'e1', ...e }] }, grille);
+
+describe('l’évaluation d’une colle, telle qu’elle se lit', () => {
+  it('une note par rubrique, dans son barème', () => {
+    expect(une({ notes: { r1: 4.5, r2: 3, r3: 0 }, observations: '  Bien  ' })).toEqual({
+      ok: true, ...base, evaluations: [{ eleveId: 'e1', absent: false, observations: 'Bien', notes: { r1: 4.5, r2: 3, r3: 0 } }]
+    });
+  });
+
+  it('entière ou absente : une rubrique manquante se refuse, pour l’élève qui la porte', () => {
+    expect(une({ notes: { r1: 4, r2: 3 } })).toMatchObject({ ok: false, error: 'evaluation_incomplete', eleveId: 'e1' });
+  });
+
+  it('un absent n’a pas de notes, même envoyées', () => {
+    expect(une({ absent: true, notes: { r1: 4 } })).toMatchObject({ ok: true, evaluations: [{ absent: true, notes: {} }] });
+  });
+
+  it('hors barème, négative, ou plus fine que le centième : refusée', () => {
+    expect(une({ notes: { r1: 5.5, r2: 3, r3: 0 } })).toMatchObject({ ok: false, error: 'note_hors_bareme' });
+    expect(une({ notes: { r1: -1, r2: 3, r3: 0 } })).toMatchObject({ ok: false, error: 'note_hors_bareme' });
+    expect(une({ notes: { r1: 1.255, r2: 3, r3: 0 } })).toMatchObject({ ok: false, error: 'note_hors_bareme' });
+    expect(une({ notes: { r1: '4', r2: 3, r3: 0 } })).toMatchObject({ ok: false, error: 'evaluation_incomplete' });
+  });
+
+  it('une rubrique d’une autre grille se refuse', () => {
+    expect(une({ notes: { r1: 1, r2: 1, r3: 1, autre: 1 } })).toMatchObject({ ok: false, error: 'rubrique_inconnue' });
+  });
+
+  it('un élève une fois, une semaine qui est un lundi', () => {
+    expect(lireLesEvaluations({ ...base, evaluations: [{ eleveId: 'e1', absent: true }, { eleveId: 'e1', absent: true }] }, grille)).toMatchObject({ ok: false, error: 'eleve_en_double' });
+    expect(lireLesEvaluations({ ...base, semaine: '2026-09-29' }, grille)).toMatchObject({ ok: false, error: 'semaine_invalide' });
+  });
+
+  it('sans grille pour la matière : l’absence et les observations seules', () => {
+    expect(lireLesEvaluations({ ...base, evaluations: [{ eleveId: 'e1', observations: 'x' }] }, [])).toMatchObject({ ok: true, evaluations: [{ notes: {} }] });
+  });
+});
+
+describe('la note de la colle', () => {
+  it('est la somme des rubriques, au centième', () => {
+    expect(noteDe({ absent: false, notes: { r1: 4.5, r2: 2.25, r3: 1.1 } }, grille)).toBe(7.85);
+    expect(baremeDe(grille)).toBe(10.5);
+  });
+  it('n’existe pas pour un absent', () => {
+    expect(noteDe({ absent: true, notes: {} }, grille)).toBeNull();
+  });
+});
+
+describe('l’ouverture de l’évaluation', () => {
+  it('à partir du début de la colle, en heures murales', () => {
+    expect(evaluationOuverte('2026-09-29 12:00:00', '2026-09-29T11:59')).toBe(false);
+    expect(evaluationOuverte('2026-09-29 12:00:00', '2026-09-29T12:00')).toBe(true);
+    expect(evaluationOuverte('2026-09-29T12:00', '2026-10-02T08:00')).toBe(true);
+  });
+});

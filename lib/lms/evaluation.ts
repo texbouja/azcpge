@@ -1,0 +1,141 @@
+import { and, asc, eq, inArray } from 'drizzle-orm';
+import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import type * as schema from '@/db/schema';
+import { collesEvaluations, collesEvaluationsNotes, grilleColles } from '@/db/schema';
+import { lundiDe } from '@/lib/sis/colles-dates';
+
+type Base = PostgresJsDatabase<typeof schema>;
+
+/**
+ * **L'évaluation d'une colle** (chantier 0.22, lot 7) — une par élève : son
+ * absence, ou une note par rubrique de la grille de la matière, et les
+ * observations du colleur. **La note de la colle est la somme des rubriques**
+ * (plan § 4) : elle se calcule ici, rien ne la stocke.
+ *
+ * Une évaluation est **entière ou absente** : une somme de rubriques à moitié
+ * remplies ne serait la note de rien.
+ */
+export interface Rubrique {
+  id: string;
+  libelle: string;
+  maximum: number;
+}
+
+export interface EvaluationLue {
+  eleveId: string;
+  absent: boolean;
+  observations: string | null;
+  /** Rubrique → note ; vide pour un absent. */
+  notes: Record<string, number>;
+}
+
+export type LectureDEvaluations =
+  | { ok: true; creneauId: string; semaine: string; evaluations: EvaluationLue[] }
+  | { ok: false; error: string; champ: string; eleveId?: string };
+
+const OBSERVATIONS_MAX = 4_000;
+const EVALUATIONS_MAX = 12;
+const JOUR = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Au centième près, pas plus : un barème ne se note pas au millième. */
+const auCentieme = (n: number) => Math.abs(Math.round(n * 100) - n * 100) < 1e-6;
+
+/** Ce qui se lit d'un envoi d'évaluations, rapporté à la grille de la matière. Pur. */
+export function lireLesEvaluations(corps: Record<string, unknown>, grille: Rubrique[]): LectureDEvaluations {
+  const creneauId = typeof corps.creneauId === 'string' ? corps.creneauId.trim().slice(0, 100) : '';
+  if (!creneauId) return { ok: false, error: 'creneau_manquant', champ: 'creneauId' };
+  const semaine = typeof corps.semaine === 'string' ? corps.semaine : '';
+  if (!JOUR.test(semaine) || lundiDe(semaine) !== semaine) return { ok: false, error: 'semaine_invalide', champ: 'semaine' };
+  const brutes = Array.isArray(corps.evaluations) ? corps.evaluations : [];
+  if (brutes.length > EVALUATIONS_MAX) return { ok: false, error: 'trop_d_evaluations', champ: 'evaluations' };
+
+  const evaluations: EvaluationLue[] = [];
+  for (const b of brutes) {
+    const e = (b ?? {}) as Record<string, unknown>;
+    const eleveId = typeof e.eleveId === 'string' ? e.eleveId.trim() : '';
+    if (!eleveId) return { ok: false, error: 'eleve_manquant', champ: 'evaluations' };
+    if (evaluations.some((x) => x.eleveId === eleveId)) return { ok: false, error: 'eleve_en_double', champ: 'evaluations', eleveId };
+    const observations = typeof e.observations === 'string' ? e.observations.slice(0, OBSERVATIONS_MAX).trim() || null : null;
+    const absent = e.absent === true;
+    if (absent) {
+      evaluations.push({ eleveId, absent, observations, notes: {} });
+      continue;
+    }
+    const brutesNotes = (e.notes ?? {}) as Record<string, unknown>;
+    if (Object.keys(brutesNotes).some((id) => !grille.some((r) => r.id === id))) return { ok: false, error: 'rubrique_inconnue', champ: 'notes', eleveId };
+    const notes: Record<string, number> = {};
+    for (const r of grille) {
+      const v = brutesNotes[r.id];
+      if (typeof v !== 'number' || !Number.isFinite(v)) return { ok: false, error: 'evaluation_incomplete', champ: 'notes', eleveId };
+      if (v < 0 || v > r.maximum || !auCentieme(v)) return { ok: false, error: 'note_hors_bareme', champ: 'notes', eleveId };
+      notes[r.id] = v;
+    }
+    evaluations.push({ eleveId, absent, observations, notes });
+  }
+  return { ok: true, creneauId, semaine, evaluations };
+}
+
+/** La note de la colle : la somme des rubriques — nulle pour un absent. Pure. */
+export function noteDe(e: { absent: boolean; notes: Record<string, number> }, grille: Rubrique[]): number | null {
+  if (e.absent) return null;
+  return Math.round(grille.reduce((somme, r) => somme + (e.notes[r.id] ?? 0), 0) * 100) / 100;
+}
+
+/** Le barème entier : la somme des maximums. */
+export const baremeDe = (grille: Rubrique[]) => Math.round(grille.reduce((s, r) => s + r.maximum, 0) * 100) / 100;
+
+/**
+ * **Une colle s'évalue à partir de son début**, à l'heure murale du centre.
+ * Les deux heures sont murales ; seule leur écriture diffère (`T` ou espace,
+ * secondes ou non). Pure.
+ */
+export function evaluationOuverte(debut: string, maintenant: string): boolean {
+  const minute = (h: string) => h.replace(' ', 'T').slice(0, 16);
+  return minute(maintenant) >= minute(debut);
+}
+
+/** La grille de la matière pour l'année, dans son ordre. */
+export async function laGrille(base: Base, matiereId: string | null, annee: string): Promise<Rubrique[]> {
+  if (!matiereId) return [];
+  const lignes = await base
+    .select({ id: grilleColles.id, libelle: grilleColles.libelle, maximum: grilleColles.maximum })
+    .from(grilleColles)
+    .where(and(eq(grilleColles.matiereId, matiereId), eq(grilleColles.annee, annee)))
+    .orderBy(asc(grilleColles.rang));
+  return lignes.map((l) => ({ ...l, maximum: Number(l.maximum) }));
+}
+
+/** Les évaluations de la colle, élève par élève, leurs notes lues en nombres. */
+export async function lesEvaluations(base: Base, creneauId: string, semaine: string) {
+  const evaluations = await base
+    .select()
+    .from(collesEvaluations)
+    .where(and(eq(collesEvaluations.creneauId, creneauId), eq(collesEvaluations.semaine, semaine)));
+  const notes = evaluations.length
+    ? await base.select().from(collesEvaluationsNotes).where(inArray(collesEvaluationsNotes.evaluationId, evaluations.map((e) => e.id)))
+    : [];
+  return evaluations.map((e) => ({
+    ...e,
+    notes: Object.fromEntries(notes.filter((n) => n.evaluationId === e.id).map((n) => [n.rubriqueId, Number(n.note)]))
+  }));
+}
+
+/** Écrit l'évaluation d'un élève : la ligne, puis ses notes, remplacées d'un bloc. */
+export async function ecrireLEvaluation(base: Base, creneauId: string, semaine: string, e: EvaluationLue, auteur: string): Promise<void> {
+  await base.transaction(async (tx) => {
+    const [avant] = await tx
+      .select({ id: collesEvaluations.id })
+      .from(collesEvaluations)
+      .where(and(eq(collesEvaluations.creneauId, creneauId), eq(collesEvaluations.semaine, semaine), eq(collesEvaluations.eleveId, e.eleveId)))
+      .limit(1);
+    const id = avant?.id ?? crypto.randomUUID();
+    if (avant) {
+      await tx.update(collesEvaluations).set({ absent: e.absent, observations: e.observations, auteur, modifieLe: new Date() }).where(eq(collesEvaluations.id, id));
+      await tx.delete(collesEvaluationsNotes).where(eq(collesEvaluationsNotes.evaluationId, id));
+    } else {
+      await tx.insert(collesEvaluations).values({ id, creneauId, semaine, eleveId: e.eleveId, absent: e.absent, observations: e.observations, auteur });
+    }
+    const notes = Object.entries(e.notes);
+    if (notes.length) await tx.insert(collesEvaluationsNotes).values(notes.map(([rubriqueId, note]) => ({ evaluationId: id, rubriqueId, note: note.toFixed(2) })));
+  });
+}

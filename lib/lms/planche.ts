@@ -127,6 +127,7 @@ export async function laColle(base: Base, creneauId: string, semaine: string) {
       salle: seances.salle,
       classe: classes.nom,
       matiere: matieres.nom,
+      matiereId: seances.matiereId,
       groupe: cohortes.nom,
       cohorteId: seances.cohorteId,
       colleurNom: personnes.nom,
@@ -150,6 +151,9 @@ export async function laColle(base: Base, creneauId: string, semaine: string) {
         .orderBy(asc(personnes.nom), asc(personnes.prenom))
     : [];
   return {
+    /** L'heure murale du début : l'évaluation s'ouvre à partir d'elle. */
+    debut: s.debut,
+    matiereId: s.matiereId,
     matiere: s.matiere ?? '—',
     colleur: [s.colleurPrenom, s.colleurNom].filter(Boolean).join(' ') || '—',
     classe: s.classe,
@@ -167,7 +171,7 @@ export type Colle = NonNullable<Awaited<ReturnType<typeof laColle>>>;
 export function enteteDeLEleve(colle: Colle, eleveId: string, programme: string | null): EnteteDePlanche | null {
   const eleve = colle.eleves.find((e) => e.id === eleveId);
   if (!eleve) return null;
-  const { eleves: _eleves, ...reste } = colle;
+  const { eleves: _eleves, debut: _debut, matiereId: _matiereId, ...reste } = colle;
   return { ...reste, eleve: eleve.nom, programme };
 }
 
