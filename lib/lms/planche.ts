@@ -1,8 +1,11 @@
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq, gte, lt } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
-import { classes, collesCreneaux, collesLignes, collesPlanches, colloscopes } from '@/db/schema';
+import { classes, cohortes, cohortesMembres, collesCreneaux, collesLignes, collesPlanches, colloscopes, matieres, personnes, seances } from '@/db/schema';
 import { lundiDe } from '@/lib/sis/colles-dates';
+import { anneeScolaire } from '@/lib/sis/horloge';
+import { creneauAffiche, type EnteteDePlanche } from '@/lib/sis/planche';
+import { jourDecale } from '@/lib/sis/recurrence';
 
 type Base = PostgresJsDatabase<typeof schema>;
 
@@ -114,4 +117,53 @@ export async function ecrireLaPlanche(
   } else {
     await base.insert(collesPlanches).values({ id: crypto.randomUUID(), creneauId: p.creneauId, semaine: p.semaine, ...valeurs });
   }
+}
+
+/**
+ * **L'en-tête de la planche** : la séance de ce créneau cette semaine-là —
+ * matière, colleur, salle, groupe et ses élèves. Rien n'est recopié dans la
+ * planche : tout se relit ici, à la composition. Nul sans séance (semaine
+ * sautée).
+ */
+export async function enteteDeLaPlanche(base: Base, creneauId: string, semaine: string, programme: string | null): Promise<EnteteDePlanche | null> {
+  const [s] = await base
+    .select({
+      debut: seances.debut,
+      fin: seances.fin,
+      salle: seances.salle,
+      classe: classes.nom,
+      matiere: matieres.nom,
+      groupe: cohortes.nom,
+      cohorteId: seances.cohorteId,
+      colleurNom: personnes.nom,
+      colleurPrenom: personnes.prenom
+    })
+    .from(seances)
+    .innerJoin(classes, eq(classes.id, seances.classeId))
+    .leftJoin(matieres, eq(matieres.id, seances.matiereId))
+    .leftJoin(cohortes, eq(cohortes.id, seances.cohorteId))
+    .leftJoin(personnes, eq(personnes.id, seances.colleurId))
+    .where(and(eq(seances.creneauColleId, creneauId), gte(seances.debut, `${semaine}T00:00:00`), lt(seances.debut, `${jourDecale(semaine, 7)}T00:00:00`)))
+    .orderBy(asc(seances.debut))
+    .limit(1);
+  if (!s) return null;
+  const eleves = s.cohorteId
+    ? await base
+        .select({ nom: personnes.nom, prenom: personnes.prenom })
+        .from(cohortesMembres)
+        .innerJoin(personnes, eq(personnes.id, cohortesMembres.personneId))
+        .where(eq(cohortesMembres.cohorteId, s.cohorteId))
+        .orderBy(asc(personnes.nom), asc(personnes.prenom))
+    : [];
+  return {
+    matiere: s.matiere ?? '—',
+    colleur: [s.colleurPrenom, s.colleurNom].filter(Boolean).join(' ') || '—',
+    classe: s.classe,
+    creneau: creneauAffiche(s.debut, s.fin),
+    salle: s.salle,
+    groupe: s.groupe,
+    eleves: eleves.map((e) => `${e.prenom} ${e.nom}`),
+    programme,
+    annee: anneeScolaire(semaine)
+  };
 }

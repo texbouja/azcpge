@@ -63,20 +63,21 @@ export class CompositionRefusee extends Error {
 }
 
 /**
- * **Compose une source Typst en PDF.**
+ * **Compose une source Typst en PDF** — ou en SVG, pour une source d'une
+ * seule page (Typst n'écrit pas plusieurs images sur la sortie standard).
  *
  * Rend les octets du document. Lève `CompositionRefusee` — jamais un PDF
  * vide : un document de zéro octet se glisserait dans un envoi sans que
  * personne le remarque avant l'impression.
  */
-export async function composer(source: string): Promise<Buffer> {
+export async function composer(source: string, format: 'pdf' | 'svg' = 'pdf'): Promise<Buffer> {
   return new Promise((resoudre, rejeter) => {
     const typst = spawn(
       BINAIRE,
       [
         'compile',
         '--format',
-        'pdf',
+        format,
         '-',
         '-'
       ],
@@ -126,8 +127,10 @@ export async function composer(source: string): Promise<Buffer> {
 
       // **Un PDF commence par `%PDF-`.** Sans ce contrôle, un document vide
       // ou tronqué partirait à l'impression sans que rien ne l'arrête.
-      if (pdf.length === 0 || pdf.subarray(0, 5).toString('latin1') !== '%PDF-') {
-        rejeter(new CompositionRefusee('typst_refuse', `sortie non-PDF (${pdf.length} octets)`));
+      // Une SVG (l'aperçu, une seule page) commence par `<svg`.
+      const signature = format === 'pdf' ? '%PDF-' : '<svg ';
+      if (pdf.length === 0 || pdf.subarray(0, 5).toString('latin1') !== signature) {
+        rejeter(new CompositionRefusee('typst_refuse', `sortie non-${format.toUpperCase()} (${pdf.length} octets)`));
         return;
       }
 

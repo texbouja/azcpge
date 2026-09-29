@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
-import { personneParAdresse } from '@/lib/lms/groupes-en-base';
-import { acteurDe, contexteDe } from '@/lib/lms/acces';
+import { contexteDe } from '@/lib/lms/acces';
+import { colleurDuCreneau } from '@/lib/lms/planche-route';
 import { cleDuProfesseur, dossierRacine } from '@/lib/lms/publications';
 import { creer, dossierEnfant, nomLibre, supprimer, tousLesNoeuds } from '@/lib/lms/fichiers';
-import { ecrireLaPlanche, laPlanche, leCreneau, lireLaPlanche } from '@/lib/lms/planche';
+import { ecrireLaPlanche, laPlanche, lireLaPlanche } from '@/lib/lms/planche';
 import { echec } from '@/lib/lms/reponses';
 
 /**
@@ -13,18 +12,6 @@ import { echec } from '@/lib/lms/reponses';
  * lot 6) : une par créneau et par semaine, au colleur du créneau seul ; pour
  * tout autre, elle n'existe pas (404).
  */
-async function colleurDuCreneau(request: NextRequest, creneauId: string) {
-  const verdict = await exigerEcran(request, 'lms', 'consulter');
-  if (!verdict.ok) return { reponse: verdict.reponse } as const;
-  const acteur = await acteurDe(request, verdict.garde);
-  if (!acteur) return { reponse: NextResponse.json({ error: 'Non authentifié' }, { status: 401 }) } as const;
-  const [personneId, creneau] = await Promise.all([personneParAdresse(acteur.base, acteur.adresse), leCreneau(acteur.base, creneauId)]);
-  if (!personneId || !creneau || creneau.colleurId !== personneId) {
-    return { reponse: NextResponse.json({ error: 'Introuvable' }, { status: 404 }) } as const;
-  }
-  return { acteur, creneau, garde: verdict.garde } as const;
-}
-
 export async function GET(request: NextRequest) {
   try {
     const p = request.nextUrl.searchParams;

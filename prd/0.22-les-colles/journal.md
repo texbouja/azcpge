@@ -707,3 +707,25 @@ colleur extérieur) n'y reçoit rien : « sans cours ».
   `admin`), et survivent à son départ. (Écartés : un espace commun des
   colles, où chacun verrait les planches des autres ; le Files personnel,
   qui partirait avec le compte.)
+
+## 29 sept. 2026 — lot 6, l'aperçu
+
+**Chemin écarté — l'aperçu en PDF dans un cadre.** Les navigateurs de
+téléphone n'affichent pas un PDF dans un `iframe` (rien, ou un
+téléchargement). L'aperçu est donc une image SVG. Typst refuse d'écrire
+plusieurs images sur la sortie standard (« cannot export multiple images to
+stdout ») : l'aperçu se compose sur **une seule page aussi haute que le
+contenu** (`feuille(continu: true)`). Le PDF paginé reste celui qu'on
+télécharge.
+
+**Contradiction — une formule fautive ne se refuse pas.** Le plan attend
+qu'« une formule que la conversion ne sait pas rendre se voie à la saisie ».
+mitex 0.2.7 ne refuse pas `$\frac{1}{$` : il compose ce qu'il peut. La faute
+se voit donc dans l'image, pas comme un refus. Un refus de Typst, lui, se
+montre au-dessus de l'aperçu, en une ligne.
+
+**Contradiction — le mode fichier n'est pas encore composé.** Le plan veut
+la planche composée autour d'un PDF ou d'une image déposés (le bandeau, puis
+le fichier). Composer un fichier demande de le passer à Typst, qui ne lit
+une image que sur disque, alors que `composer` ne passe que par des tubes.
+Reste au lot 6.

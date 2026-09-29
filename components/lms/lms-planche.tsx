@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import type { Editor } from "@tiptap/react";
-import { FileText, Loader2, Paperclip, X } from "lucide-react";
+import { Download, FileText, Loader2, Paperclip, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
@@ -21,6 +21,9 @@ const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown"
  * du colleur : un fichier déposé, le texte riche (l'éditeur du courrier,
  * formules comprises), le Markdown (texte pur). Passer du riche au Markdown
  * se fait sans perte ; le sens inverse prévient, puis garde le texte.
+ *
+ * **L'aperçu se recompose à la frappe** (étape 4) : Typst, une seule page en
+ * SVG — une image, que tout téléphone montre. Le PDF paginé, sur demande.
  */
 type Mode = "fichier" | "riche" | "markdown";
 
@@ -45,8 +48,83 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [enregistree, setEnregistree] = useState(false);
+  const [frappe, setFrappe] = useState(0);
+  const [apercu, setApercu] = useState<string | null>(null);
+  const [refusApercu, setRefusApercu] = useState<string | null>(null);
+  const [composeEnCours, setComposeEnCours] = useState(false);
+  const [vue, setVue] = useState<"saisie" | "apercu">("saisie");
   const editeur = useRef<Editor | null>(null);
   const entree = useRef<HTMLInputElement>(null);
+
+  /** Le texte tapé, en Markdown : le riche se convertit ici, comme au changement de mode. */
+  const enMarkdown = useCallback(() => {
+    if (mode === "markdown") return markdown;
+    if (editeur.current) return tiptapEnMarkdown(editeur.current.getJSON() as NoeudTiptap);
+    try {
+      return riche ? tiptapEnMarkdown(JSON.parse(riche) as NoeudTiptap) : "";
+    } catch {
+      return "";
+    }
+  }, [mode, markdown, riche]);
+
+  const composer = useCallback(
+    async (format: "svg" | "pdf", signal?: AbortSignal) =>
+      apiFetch("/api/lms/colles/planches/apercu", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ creneauId, semaine, markdown: enMarkdown(), programme, format }),
+        signal,
+      }),
+    [creneauId, semaine, enMarkdown, programme]
+  );
+
+  // Recomposé 600 ms après la dernière frappe ; une composition dépassée s'abandonne.
+  useEffect(() => {
+    if (!charge || mode === "fichier") return;
+    const abandon = new AbortController();
+    const minuteur = window.setTimeout(async () => {
+      setComposeEnCours(true);
+      try {
+        const r = await composer("svg", abandon.signal);
+        if (r.ok) {
+          const url = URL.createObjectURL(await r.blob());
+          setApercu((avant) => {
+            if (avant) URL.revokeObjectURL(avant);
+            return url;
+          });
+          setRefusApercu(null);
+        } else {
+          const corps = (await r.json().catch(() => ({}))) as { detail?: string };
+          setRefusApercu(corps.detail ?? t("erreur_indisponible"));
+        }
+      } catch {
+        /* abandonnée par une frappe plus récente */
+      } finally {
+        if (!abandon.signal.aborted) setComposeEnCours(false);
+      }
+    }, 600);
+    return () => {
+      window.clearTimeout(minuteur);
+      abandon.abort();
+    };
+  }, [charge, mode, markdown, programme, frappe, composer, t]);
+
+  useEffect(() => () => { if (apercu) URL.revokeObjectURL(apercu); }, [apercu]);
+
+  const telechargerLePdf = async () => {
+    const r = await composer("pdf");
+    if (!r.ok) {
+      const corps = (await r.json().catch(() => ({}))) as { detail?: string };
+      setRefusApercu(corps.detail ?? t("erreur_indisponible"));
+      return;
+    }
+    const url = URL.createObjectURL(await r.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `planche-${semaine}.pdf`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  };
 
   const charger = useCallback(async () => {
     const r = await apiFetch(`/api/lms/colles/planches?creneau=${encodeURIComponent(creneauId)}&semaine=${semaine}`, { headers: getActiveAccountSlotHeaders() });
@@ -117,7 +195,7 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
 
   return (
     <Superposition>
-      <div className="flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-border bg-background shadow-lg">
+      <div className={cn("flex max-h-full w-full flex-col overflow-hidden rounded-lg border border-border bg-background shadow-lg", mode === "fichier" ? "max-w-3xl" : "max-w-3xl lg:h-full lg:max-w-6xl")}>
         <header className="flex items-center gap-2 border-b border-border px-4 py-3">
           <FileText className="w-4 h-4 text-muted-foreground" />
           <h2 className="min-w-0 truncate text-base font-semibold">{titre}</h2>
@@ -129,7 +207,8 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
         {!charge ? (
           <Loader2 className="w-6 h-6 animate-spin mx-auto my-10 text-muted-foreground" />
         ) : (
-          <div className="flex-1 space-y-3 overflow-y-auto p-4">
+          <div className="flex min-h-0 flex-1">
+          <div className={cn("min-w-0 flex-1 space-y-3 overflow-y-auto p-4", mode !== "fichier" && vue === "apercu" && "hidden lg:block")}>
             <div role="tablist" className="inline-flex rounded-md border border-border p-0.5 text-sm">
               {(["fichier", "riche", "markdown"] as Mode[]).map((m) => (
                 <button
@@ -164,7 +243,7 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
               <div className="rounded-md border border-border">
                 <RichTextEditor
                   content=""
-                  onChange={() => setEnregistree(false)}
+                  onChange={() => { setEnregistree(false); setFrappe((n) => n + 1); }}
                   onEditorReady={(ed) => {
                     editeur.current = ed;
                     if (riche) {
@@ -186,11 +265,32 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
               <textarea value={programme} onChange={(e) => { setProgramme(e.target.value); setEnregistree(false); }} rows={2} maxLength={2000} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
             </label>
           </div>
+          {mode !== "fichier" && (
+            <div className={cn("relative min-w-0 flex-1 flex-col overflow-y-auto border-border bg-muted/40 p-3 lg:flex lg:border-s", vue === "apercu" ? "flex" : "hidden")}>
+              {composeEnCours && <Loader2 className="absolute end-4 top-4 w-4 h-4 animate-spin text-muted-foreground" />}
+              {refusApercu && <p className="mb-2 font-mono text-xs text-red-500">{refusApercu}</p>}
+              {apercu && (
+                <img src={apercu} alt={t("planche_apercu")} className={cn("w-full rounded bg-white shadow-sm", refusApercu && "opacity-50")} />
+              )}
+            </div>
+          )}
+          </div>
         )}
 
         <footer className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
           {cleErreur && <p className="me-auto text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur) : t("erreur_indisponible")}</p>}
           {enregistree && !cleErreur && <span className="me-auto text-xs text-muted-foreground">{t("planche_enregistree")}</span>}
+          {mode !== "fichier" && charge && (
+            <>
+              <button type="button" onClick={() => setVue(vue === "apercu" ? "saisie" : "apercu")} className="rounded-md border border-border px-3 py-2 text-sm hover:bg-muted lg:hidden">
+                {t(vue === "apercu" ? "planche_saisie" : "planche_apercu")}
+              </button>
+              <button type="button" onClick={telechargerLePdf} title={t("planche_pdf_titre")} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted">
+                <Download className="w-4 h-4" />
+                PDF
+              </button>
+            </>
+          )}
           <button type="button" onClick={onFerme} className="ms-auto rounded-md px-3 py-2 text-sm hover:bg-muted">
             {t("fermer")}
           </button>

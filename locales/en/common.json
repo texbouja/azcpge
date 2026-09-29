@@ -3750,6 +3750,9 @@
     "motif_correcteur_hors_liste": "Unknown marker"
   },
   "lms": {
+    "planche_apercu": "Preview",
+    "planche_saisie": "Edit",
+    "planche_pdf_titre": "The typeset planche, as PDF",
     "planche": "Sheet",
     "fermer": "Close",
     "planche_mode_fichier": "File",

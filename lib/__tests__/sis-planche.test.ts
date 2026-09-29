@@ -1,0 +1,56 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { creneauAffiche, sourceDeLaPlanche } from '@/lib/sis/planche';
+import { composer } from '@/lib/sis/typst';
+
+const entete = {
+  matiere: 'Maths', colleur: 'Sadik BOUJAIDA', classe: 'MP2', creneau: 'lundi 28/09 · 12:00–13:00',
+  salle: 'Salle MP 2', groupe: 'G6', eleves: ['Mohamed Barae LAASRI', 'Ibrahim MAHFOUD'], programme: 'Séries entières', annee: '2026-2027'
+};
+
+describe('la source d’une planche', () => {
+  it('passe les énoncés en chaîne, jamais en code', () => {
+    const s = sourceDeLaPlanche(entete, '# Titre"\n#panic("non")');
+    expect(s).toContain('raw-typst: false');
+    expect(s).toContain('"# Titre\\"\\n#panic(\\"non\\")"');
+    expect(s).not.toMatch(/^#panic/m);
+  });
+});
+
+it('le créneau se lit comme écrit, sans fuseau', () => {
+  expect(creneauAffiche('2026-09-28T12:00:00', '2026-09-28T13:00:00')).toBe('lundi 28/09 · 12:00–13:00');
+  expect(creneauAffiche('2026-10-04T08:30', '2026-10-04T09:30')).toBe('dimanche 04/10 · 08:30–09:30');
+});
+
+// **Avec le vrai binaire** quand il est là (la machine, l'image) : les paquets
+// du dépôt, pas de réseau — comme l'image les déclare.
+const BINAIRE = process.env.TYPST_BIN ?? '/usr/local/bin/typst';
+const RACINE = join(__dirname, '..', '..');
+describe.skipIf(!existsSync(BINAIRE))('la planche, composée par Typst', () => {
+  process.env.TYPST_PACKAGE_PATH = join(RACINE, 'typst', 'paquets');
+  process.env.TYPST_PACKAGE_CACHE_PATH = '/nonexistent';
+  process.env.TYPST_FONT_PATHS = join(RACINE, 'typst', 'polices');
+
+  it('un PDF : titre, formules en ligne et en bloc, liste, tableau', async () => {
+    const pdf = await composer(sourceDeLaPlanche(entete, '## Exercice 1\n\nSoit $f(x) = \\sum_{n\\ge 0} a_n x^n$.\n\n$$\\int_0^1 x^2\\,dx$$\n\n1. Montrer\n2. En déduire\n\n| x | f(x) |\n| --- | --- |\n| 0 | 1 |\n'));
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  }, 30_000);
+
+  it('un commentaire raw-typst n’est pas exécuté', async () => {
+    const pdf = await composer(sourceDeLaPlanche(entete, 'Texte\n\n<!--raw-typst #panic("exécuté") -->\n'));
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  }, 30_000);
+
+  it('l’aperçu : une seule page, en SVG, quelle que soit la longueur', async () => {
+    const long = Array.from({ length: 80 }, (_, i) => `Question ${i + 1}.`).join('\n\n');
+    const svg = await composer(sourceDeLaPlanche(entete, long, true), 'svg');
+    expect(svg.subarray(0, 5).toString()).toBe('<svg ');
+  }, 30_000);
+
+  // Une formule à moitié tapée ne casse pas l'aperçu : il se recompose à la frappe.
+  it('une formule inachevée compose quand même', async () => {
+    const pdf = await composer(sourceDeLaPlanche(entete, 'Soit $\\frac{1}{'));
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  }, 30_000);
+});
