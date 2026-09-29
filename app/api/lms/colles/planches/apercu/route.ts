@@ -1,12 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { colleurDuCreneau } from '@/lib/lms/planche-route';
 import { enteteDeLEleve, laColle, lesPlanches } from '@/lib/lms/planche';
-import { lireNoeuds } from '@/lib/lms/fichiers';
+import { enoncesDuDepot, fichierDeLaPlanche } from '@/lib/lms/enonces';
 import { lundiDe } from '@/lib/sis/colles-dates';
-import { pagesDuPdf } from '@/lib/sis/pages-pdf';
 import { sourceDeLaPlanche, type Depot } from '@/lib/sis/planche';
 import { CompositionRefusee, composer } from '@/lib/sis/typst';
-import { downloadFileBlob } from '@/lib/wopi/files';
 import { echec } from '@/lib/lms/reponses';
 
 /**
@@ -24,7 +22,6 @@ import { echec } from '@/lib/lms/reponses';
  */
 const SOURCE_MAX = 200_000;
 const FICHIER_MAX = 20 * 1024 * 1024;
-const IMAGES: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
 
 async function lireLaDemande(request: NextRequest): Promise<{ corps: Record<string, unknown>; fichier: File | null }> {
   if ((request.headers.get('content-type') ?? '').startsWith('multipart/form-data')) {
@@ -37,12 +34,6 @@ async function lireLaDemande(request: NextRequest): Promise<{ corps: Record<stri
     };
   }
   return { corps: (await request.json().catch(() => ({}))) as Record<string, unknown>, fichier: null };
-}
-
-/** Le fichier en octets et son genre : un PDF (reconnu à sa signature) ou une image. */
-function genreDu(octets: Buffer, type: string): 'pdf' | string | null {
-  if (octets.subarray(0, 5).toString('latin1') === '%PDF-') return 'pdf';
-  return IMAGES[type] ?? null;
 }
 
 export async function POST(request: NextRequest) {
@@ -69,33 +60,21 @@ export async function POST(request: NextRequest) {
     let enonces: string | Depot = markdown;
     let fichiers: Record<string, Buffer> | undefined;
     if (enFichier) {
-      let octets: Buffer | null = null;
-      let type = '';
-      if (fichier) {
-        octets = Buffer.from(await fichier.arrayBuffer());
-        type = fichier.type;
-      } else if (acteur.lmsId) {
+      let depose: { octets: Buffer; type: string } | null = null;
+      if (fichier) depose = { octets: Buffer.from(await fichier.arrayBuffer()), type: fichier.type };
+      else {
         const { planches } = await lesPlanches(acteur.base, creneauId, semaine);
-        const noeudId = planches.find((p) => p.eleveId === eleveId)?.fichier;
-        const [noeud] = noeudId ? await lireNoeuds(acteur.creds, acteur.lmsId, [noeudId]) : [];
-        if (noeud?.blobId) {
-          const r = await downloadFileBlob(acteur.creds, acteur.lmsId, noeud.blobId, noeud.name, noeud.type ?? '');
-          if (r.ok) octets = Buffer.from(await r.arrayBuffer());
-          type = noeud.type ?? '';
-        }
+        depose = await fichierDeLaPlanche(acteur, planches.find((p) => p.eleveId === eleveId)?.fichier ?? null);
       }
-      if (!octets) return NextResponse.json({ error: 'fichier_absent' }, { status: 404 });
-      const genre = genreDu(octets, type);
-      if (!genre) return NextResponse.json({ error: 'fichier_non_pris' }, { status: 400 });
-      let pages: number | null = null;
-      if (genre === 'pdf') {
-        const lu = await pagesDuPdf(octets);
-        if ('raison' in lu) return NextResponse.json({ error: 'composition', detail: `PDF illisible — ${lu.raison}` }, { status: 422 });
-        pages = lu.pages;
+      if (!depose) return NextResponse.json({ error: 'fichier_absent' }, { status: 404 });
+      const lu = await enoncesDuDepot(depose.octets, depose.type);
+      if ('refus' in lu) {
+        return lu.refus === 'pdf_illisible'
+          ? NextResponse.json({ error: 'composition', detail: `PDF illisible — ${lu.detail}` }, { status: 422 })
+          : NextResponse.json({ error: lu.refus }, { status: 400 });
       }
-      const nom = `depot.${genre}`;
-      enonces = { chemin: `/${nom}`, pages };
-      fichiers = { [nom]: octets };
+      enonces = lu.enonces;
+      fichiers = lu.fichiers;
     }
 
     try {
