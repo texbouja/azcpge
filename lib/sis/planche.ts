@@ -35,8 +35,34 @@ const IMPORTS = [
   '#import "@preview/mitex:0.2.7": mitex'
 ].join('\n');
 
+/**
+ * **Un fichier déposé** (mode fichier), posé à la racine du document par
+ * `composer` : un PDF, dont chaque page devient une page de la planche, ou
+ * une image (`pages` nul).
+ */
+export interface Depot {
+  chemin: string;
+  pages: number | null;
+}
+
+/**
+ * Les énoncés : le Markdown du colleur, ou le fichier déposé — une page par
+ * page du PDF, à la place qui reste sous le bandeau ; en `continu`, empilées
+ * à pleine largeur.
+ */
+function corps(enonces: string | Depot, continu: boolean): string {
+  if (typeof enonces === 'string') return '#cmarker.render(d.enonces, math: mitex, raw-typst: false, set-document-title: false)';
+  const chemin = valeurTypst(enonces.chemin);
+  const pages = enonces.pages === null ? [null] : Array.from({ length: enonces.pages }, (_, i) => i + 1);
+  const image = (page: number | null, taille: string) => `image(${chemin}${page === null ? '' : `, page: ${page}`}, ${taille})`;
+  if (continu) return pages.map((n) => `#${image(n, 'width: 100%')}`).join('\n#v(3mm)\n');
+  return pages
+    .map((n) => `#grid(rows: (1fr,), align(center, ${image(n, 'width: 100%, height: 100%, fit: "contain"')}))`)
+    .join('\n#pagebreak()\n');
+}
+
 /** `continu` : une seule page, aussi haute que le contenu — l'aperçu. */
-export function sourceDeLaPlanche(e: EnteteDePlanche, enonces: string, continu = false): string {
+export function sourceDeLaPlanche(e: EnteteDePlanche, enonces: string | Depot, continu = false): string {
   const d = valeurTypst({
     matiere: e.matiere,
     colleur: e.colleur,
@@ -47,7 +73,7 @@ export function sourceDeLaPlanche(e: EnteteDePlanche, enonces: string, continu =
     eleve: e.eleve,
     programme: e.programme,
     annee: `Année ${e.annee}`,
-    enonces
+    enonces: typeof enonces === 'string' ? enonces : ''
   });
   return `${IMPORTS}
 
@@ -76,7 +102,7 @@ export function sourceDeLaPlanche(e: EnteteDePlanche, enonces: string, continu =
 )
 
 #v(5mm)
-#cmarker.render(d.enonces, math: mitex, raw-typst: false, set-document-title: false)
+${corps(enonces, continu)}
 `;
 }
 

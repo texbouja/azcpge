@@ -37,6 +37,9 @@
  * l'inscrit au verrou (chantier 0.22).
  */
 import { spawn } from 'node:child_process';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { logger } from '@/lib/logger';
 
 /** Là où la bascule le dépose. Surchargeable pour l'éprouver hors conteneur. */
@@ -69,20 +72,29 @@ export class CompositionRefusee extends Error {
  * Rend les octets du document. Lève `CompositionRefusee` — jamais un PDF
  * vide : un document de zéro octet se glisserait dans un envoi sans que
  * personne le remarque avant l'impression.
+ *
+ * **`fichiers` : la seule entorse aux tubes.** Typst ne lit une image (un PDF
+ * déposé, une photo d'énoncé) que sur disque. Ceux-là vont dans un dossier
+ * propre à cet appel, qui devient la racine du document (`image("/depot.pdf")`)
+ * et s'efface quoi qu'il arrive. La source, elle, passe toujours par le tube.
  */
-export async function composer(source: string, format: 'pdf' | 'svg' = 'pdf'): Promise<Buffer> {
+export async function composer(source: string, format: 'pdf' | 'svg' = 'pdf', fichiers?: Record<string, Buffer>): Promise<Buffer> {
+  if (!fichiers) return lancer(source, format, []);
+  const dossier = await mkdtemp(join(tmpdir(), 'azcpge-typst-'));
+  try {
+    for (const [nom, octets] of Object.entries(fichiers)) {
+      if (!/^[a-z0-9][a-z0-9.-]*$/.test(nom)) throw new Error(`nom de fichier refusé : ${nom}`);
+      await writeFile(join(dossier, nom), octets, { mode: 0o600 });
+    }
+    return await lancer(source, format, ['--root', dossier]);
+  } finally {
+    await rm(dossier, { recursive: true, force: true });
+  }
+}
+
+function lancer(source: string, format: 'pdf' | 'svg', options: string[]): Promise<Buffer> {
   return new Promise((resoudre, rejeter) => {
-    const typst = spawn(
-      BINAIRE,
-      [
-        'compile',
-        '--format',
-        format,
-        '-',
-        '-'
-      ],
-      { stdio: ['pipe', 'pipe', 'pipe'] }
-    );
+    const typst = spawn(BINAIRE, ['compile', '--format', format, ...options, '-', '-'], { stdio: ['pipe', 'pipe', 'pipe'] });
 
     const morceaux: Buffer[] = [];
     let erreur = '';

@@ -130,20 +130,37 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
     modifier(courant, changement);
   };
 
+  /** Un fichier à composer : celui qu'on vient de choisir, ou celui qui est enregistré. */
+  const aComposer = mode !== "fichier" || !!(b.fichier || b.fichierNom);
+
   const composer = useCallback(
-    async (format: "svg" | "pdf", signal?: AbortSignal) =>
-      apiFetch("/api/lms/colles/planches/apercu", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({ creneauId, semaine, eleveId: courant, markdown: enMarkdown(b), programme, format }),
-        signal,
-      }),
-    [creneauId, semaine, courant, b, programme]
+    async (format: "svg" | "pdf", signal?: AbortSignal) => {
+      const corps = { creneauId, semaine, eleveId: courant, mode, markdown: mode === "fichier" ? "" : enMarkdown(b), programme, format };
+      if (mode !== "fichier") {
+        return apiFetch("/api/lms/colles/planches/apercu", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+          body: JSON.stringify(corps),
+          signal,
+        });
+      }
+      // Le fichier choisi et pas encore enregistré part avec la demande.
+      const formulaire = new FormData();
+      formulaire.set("corps", JSON.stringify(corps));
+      if (b.fichier) formulaire.set("fichier", b.fichier);
+      return apiFetch("/api/lms/colles/planches/apercu", { method: "POST", headers: getActiveAccountSlotHeaders(), body: formulaire, signal });
+    },
+    [creneauId, semaine, courant, mode, b, programme]
   );
 
   // Recomposé 600 ms après la dernière frappe ; une composition dépassée s'abandonne.
   useEffect(() => {
-    if (!charge || !courant || mode === "fichier") return;
+    if (!charge || !courant) return;
+    if (!aComposer) {
+      setApercu(null);
+      setRefusApercu(null);
+      return;
+    }
     const abandon = new AbortController();
     const minuteur = window.setTimeout(async () => {
       setComposeEnCours(true);
@@ -170,7 +187,7 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
       window.clearTimeout(minuteur);
       abandon.abort();
     };
-  }, [charge, courant, mode, composer, t]);
+  }, [charge, courant, aComposer, composer, t]);
 
   useEffect(() => () => { if (apercu) URL.revokeObjectURL(apercu); }, [apercu]);
 
@@ -231,7 +248,7 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
 
   return (
     <Superposition>
-      <div className={cn("flex max-h-full w-full flex-col overflow-hidden rounded-lg border border-border bg-background shadow-lg", mode === "fichier" ? "max-w-3xl" : "max-w-3xl lg:h-full lg:max-w-6xl")}>
+      <div className="flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-border bg-background shadow-lg lg:h-full lg:max-w-6xl">
         <header className="flex items-center gap-2 border-b border-border px-4 py-3">
           <FileText className="w-4 h-4 text-muted-foreground" />
           <h2 className="min-w-0 truncate text-base font-semibold">{titre}</h2>
@@ -244,7 +261,7 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
           <Loader2 className="w-6 h-6 animate-spin mx-auto my-10 text-muted-foreground" />
         ) : (
           <div className="flex min-h-0 flex-1">
-          <div className={cn("min-w-0 flex-1 space-y-3 overflow-y-auto p-4", mode !== "fichier" && vue === "apercu" && "hidden lg:block")}>
+          <div className={cn("min-w-0 flex-1 space-y-3 overflow-y-auto p-4", vue === "apercu" && "hidden lg:block")}>
             <div role="tablist" aria-label={t("planche_eleves")} className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
               {eleves.map((e) => {
                 const x = brouillons[e.id] ?? VIDE;
@@ -327,22 +344,20 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
               <textarea value={programme} onChange={(e) => { setProgramme(e.target.value); setProgrammeChange(true); setEnregistree(false); }} rows={2} maxLength={2000} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
             </label>
           </div>
-          {mode !== "fichier" && (
-            <div className={cn("relative min-w-0 flex-1 flex-col overflow-y-auto border-border bg-muted/40 p-3 lg:flex lg:border-s", vue === "apercu" ? "flex" : "hidden")}>
-              {composeEnCours && <Loader2 className="absolute end-4 top-4 w-4 h-4 animate-spin text-muted-foreground" />}
-              {refusApercu && <p className="mb-2 font-mono text-xs text-red-500">{refusApercu}</p>}
-              {apercu && (
-                <img src={apercu} alt={t("planche_apercu")} className={cn("w-full rounded bg-white shadow-sm", refusApercu && "opacity-50")} />
-              )}
-            </div>
-          )}
+          <div className={cn("relative min-w-0 flex-1 flex-col overflow-y-auto border-border bg-muted/40 p-3 lg:flex lg:border-s", vue === "apercu" ? "flex" : "hidden")}>
+            {composeEnCours && <Loader2 className="absolute end-4 top-4 w-4 h-4 animate-spin text-muted-foreground" />}
+            {refusApercu && <p className="mb-2 font-mono text-xs text-red-500">{refusApercu}</p>}
+            {apercu && (
+              <img src={apercu} alt={t("planche_apercu")} className={cn("w-full rounded bg-white shadow-sm", refusApercu && "opacity-50")} />
+            )}
+          </div>
           </div>
         )}
 
         <footer className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
           {cleErreur && <p className="me-auto text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur) : t("erreur_indisponible")}</p>}
           {enregistree && !cleErreur && <span className="me-auto text-xs text-muted-foreground">{t("planche_enregistree")}</span>}
-          {mode !== "fichier" && charge && (
+          {charge && aComposer && (
             <>
               <button type="button" onClick={() => setVue(vue === "apercu" ? "saisie" : "apercu")} className="rounded-md border border-border px-3 py-2 text-sm hover:bg-muted lg:hidden">
                 {t(vue === "apercu" ? "planche_saisie" : "planche_apercu")}

@@ -739,3 +739,20 @@ le programme reste celui de la colle, dans `colles_programmes`, écrit une
 fois. Les trois planches d'essai sont allées au premier élève de leur
 groupe. 0073, destructive, retirera `colles_planches.programme` et rendra
 `eleve_id` obligatoire, seule, après la bascule.
+
+## 29 sept. 2026 — lot 6, la planche en mode fichier
+
+**Contradiction — Typst ne lit une image que sur disque.** `composer` passe
+tout par des tubes. Un PDF ou une image déposés ne s'y glissent pas : ni
+littéral d'octets (quatre fois la taille du fichier en source), ni base64
+(Typst ne sait pas le décoder). Le fichier va donc dans un dossier propre à
+l'appel (`mkdtemp`, 0600), racine du document (`--root`), effacé quoi
+qu'il arrive. La source, elle, reste dans le tube.
+
+**Chemin écarté — `pdfjs-dist` en paquet externe du serveur.** Il fallait le
+nombre de pages du PDF, que Typst ne donne pas. Déclaré dans
+`serverExternalPackages`, pdf.js cassait la construction : la visionneuse
+PDF mobile de Files importe son worker côté client (« ESM packages need to
+be imported »). Il se charge à l'exécution (`webpackIgnore`), ses deux
+fichiers tracés dans l'image. Et hors navigateur, il emprunte `DOMMatrix` à
+`@napi-rs/canvas`, absent de l'image : une classe vide suffit à compter.

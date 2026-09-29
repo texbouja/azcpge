@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { creneauAffiche, sourceDeLaPlanche } from '@/lib/sis/planche';
 import { composer } from '@/lib/sis/typst';
+import { pagesDuPdf } from '@/lib/sis/pages-pdf';
 
 const entete = {
   matiere: 'Maths', colleur: 'Sadik BOUJAIDA', classe: 'MP2', creneau: 'lundi 28/09 · 12:00–13:00',
@@ -47,6 +48,26 @@ describe.skipIf(!existsSync(BINAIRE))('la planche, composée par Typst', () => {
     const svg = await composer(sourceDeLaPlanche(entete, long, true), 'svg');
     expect(svg.subarray(0, 5).toString()).toBe('<svg ');
   }, 30_000);
+
+  it('un PDF déposé : une page de planche par page, sous le bandeau ; l’aperçu les empile', async () => {
+    const depot = await composer('= Exercice 1\n#pagebreak()\n= Exercice 2\n#pagebreak()\n= Exercice 3');
+    expect(await pagesDuPdf(depot)).toBe(3);
+    const planche = await composer(sourceDeLaPlanche(entete, { chemin: '/depot.pdf', pages: 3 }), 'pdf', { 'depot.pdf': depot });
+    expect(await pagesDuPdf(planche)).toBe(3);
+    const svg = await composer(sourceDeLaPlanche(entete, { chemin: '/depot.pdf', pages: 3 }, true), 'svg', { 'depot.pdf': depot });
+    expect(svg.subarray(0, 5).toString()).toBe('<svg ');
+  }, 30_000);
+
+  it('une image déposée ; un nom de fichier qui sortirait du dossier se refuse', async () => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    const pdf = await composer(sourceDeLaPlanche(entete, { chemin: '/depot.png', pages: null }), 'pdf', { 'depot.png': png });
+    expect(await pagesDuPdf(pdf)).toBe(1);
+    await expect(composer('x', 'pdf', { '../x.png': png })).rejects.toThrow('nom de fichier refusé');
+  }, 30_000);
+
+  it('un PDF illisible n’a pas de pages', async () => {
+    expect(await pagesDuPdf(Buffer.from('pas un pdf'))).toBeNull();
+  });
 
   // Une formule à moitié tapée ne casse pas l'aperçu : il se recompose à la frappe.
   it('une formule inachevée compose quand même', async () => {
