@@ -461,15 +461,17 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
 
                 {!fiche.absent && grille.length === 0 && <p className="text-sm text-muted-foreground">{t("evaluation_sans_grille")}</p>}
 
-                {/* **Compacte** : deux rubriques par ligne au téléphone, trois au poste. */}
+                {/* **Compacte** : trois rubriques par ligne ; au téléphone, le
+                    libellé passe au-dessus de sa note pour se lire en entier. */}
                 {!fiche.absent && grille.length > 0 && (
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
+                  <div className="grid grid-cols-3 gap-x-3 gap-y-2 sm:gap-x-4">
                     {grille.map((r) => {
                       const v = fiche.notes[r.id] ?? "";
                       const faute = v.trim() !== "" && !noteValide(v, r);
                       return (
-                        <label key={r.id} className="flex min-w-0 items-center gap-1.5 text-sm">
-                          <span className="min-w-0 flex-1 truncate" title={r.libelle}>{r.libelle}</span>
+                        <label key={r.id} className="flex min-w-0 flex-col gap-0.5 text-sm sm:flex-row sm:items-center sm:gap-1.5">
+                          <span className="min-w-0 text-xs leading-tight text-muted-foreground sm:flex-1 sm:truncate sm:text-sm sm:text-foreground" title={r.libelle}>{r.libelle}</span>
+                          <span className="flex items-center gap-1.5">
                           <input
                             type="text"
                             inputMode="decimal"
@@ -479,6 +481,7 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
                             className={cn("w-12 rounded-md border bg-background px-1.5 py-1 text-end tabular-nums", faute ? "border-red-500" : "border-border")}
                           />
                           <span className="w-6 text-xs tabular-nums text-muted-foreground">/{nombre(r.maximum)}</span>
+                          </span>
                         </label>
                       );
                     })}

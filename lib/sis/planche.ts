@@ -126,7 +126,7 @@ export function sourceDesEnonces(enonces: string | Depot): string {
 
 #let d = ${d}
 
-#set page(width: 170mm, height: auto, margin: (x: 8mm, y: 6mm), fill: white)
+#set page(width: 130mm, height: auto, margin: (x: 6mm, y: 5mm), fill: white)
 #set text(font: police, size: 10pt, lang: "fr", fill: encre)
 #set par(leading: 0.62em)
 
