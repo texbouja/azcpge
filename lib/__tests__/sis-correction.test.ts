@@ -22,6 +22,11 @@ describe('le statut d’un élève se déduit de son inscription', () => {
     expect(statutDeduit('eleve', 'eleve', false)).toBe('candidat');
   });
 
+  it('un membre de l’administration le reste, sans classe', () => {
+    expect(statutDeduit('administration', 'candidat', false)).toBe('administration');
+    expect(statutDeduit('', 'administration', false)).toBe('administration');
+  });
+
   it('laisse la main à ce qui ne se déduit pas', () => {
     // Un enseignant ne devient pas élève parce qu'on lui pose une classe —
     // il en a, il y enseigne.

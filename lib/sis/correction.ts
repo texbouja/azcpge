@@ -7,7 +7,7 @@
  */
 
 /** Les statuts qui se posent à la main ; `candidat` et `eleve` se déduisent. */
-const EXPLICITES = new Set(['enseignant', 'ancien']);
+const EXPLICITES = new Set(['enseignant', 'administration', 'ancien']);
 
 /**
  * **Le statut d'un élève se déduit de son inscription.**

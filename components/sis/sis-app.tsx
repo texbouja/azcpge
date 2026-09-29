@@ -316,7 +316,7 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               <Grille
                 portee={portee}
                 titre={titreDeLaPortee}
-                statutImplicite={portee === "enseignants" ? "enseignant" : undefined}
+                statutImplicite={portee === "enseignants" ? "enseignant" : portee === "administration" ? "administration" : undefined}
                 classeImplicite={classeRegardee?.id ?? null}
               />
             ) : actif.id === "classes" ? (

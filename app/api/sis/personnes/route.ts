@@ -220,7 +220,9 @@ export async function GET(request: NextRequest) {
  * les tienne aussi par `CHECK` : le refus doit nommer le champ fautif, ce
  * qu'une erreur de contrainte ne fait pas lisiblement.
  */
-const STATUTS = new Set(['candidat', 'eleve', 'ancien']);
+// `enseignant` et `administration` s'inscrivent aussi : ce sont les écrans
+// *Enseignants* et *Administration* qui les envoient.
+const STATUTS = new Set(['candidat', 'eleve', 'ancien', 'enseignant', 'administration']);
 
 
 interface Corps {
