@@ -24,10 +24,12 @@ describe('l’évaluation d’une colle, telle qu’elle se lit', () => {
     expect(une({ absent: true, notes: { r1: 4 } })).toMatchObject({ ok: true, evaluations: [{ absent: true, notes: {} }] });
   });
 
-  it('hors barème, négative, ou plus fine que le centième : refusée', () => {
+  it('hors barème, négative, ou hors des quarts de point : refusée', () => {
     expect(une({ notes: { r1: 5.5, r2: 3, r3: 0 } })).toMatchObject({ ok: false, error: 'note_hors_bareme' });
     expect(une({ notes: { r1: -1, r2: 3, r3: 0 } })).toMatchObject({ ok: false, error: 'note_hors_bareme' });
-    expect(une({ notes: { r1: 1.255, r2: 3, r3: 0 } })).toMatchObject({ ok: false, error: 'note_hors_bareme' });
+    expect(une({ notes: { r1: 1.1, r2: 3, r3: 0 } })).toMatchObject({ ok: false, error: 'note_hors_bareme' });
+    expect(une({ notes: { r1: 1.3, r2: 3, r3: 0 } })).toMatchObject({ ok: false, error: 'note_hors_bareme' });
+    expect(une({ notes: { r1: 2.75, r2: 2.25, r3: 0.5 } }).ok).toBe(true);
     expect(une({ notes: { r1: '4', r2: 3, r3: 0 } })).toMatchObject({ ok: false, error: 'evaluation_incomplete' });
   });
 
@@ -47,7 +49,7 @@ describe('l’évaluation d’une colle, telle qu’elle se lit', () => {
 
 describe('la note de la colle', () => {
   it('est la somme des rubriques, au centième', () => {
-    expect(noteDe({ absent: false, notes: { r1: 4.5, r2: 2.25, r3: 1.1 } }, grille)).toBe(7.85);
+    expect(noteDe({ absent: false, notes: { r1: 4.5, r2: 2.25, r3: 1.25 } }, grille)).toBe(8);
     expect(baremeDe(grille)).toBe(10.5);
   });
   it('n’existe pas pour un absent', () => {

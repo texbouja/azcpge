@@ -202,6 +202,7 @@ qui est nouvelle.
 | 5 — le lien « interroge » | le colleur voit ses élèves, et eux seuls — *absorbé par 0.14, lot 3 (0061) : le colleur anime les cohortes de sa série* |
 | 6 — ma semaine et la planche | *Mes colles* dans le LMS, pour le colleur et pour l'élève ; la planche composée par Typst à partir d'un PDF, d'une image, de l'éditeur riche ou du Markdown ; l'aperçu Typst à la saisie |
 | 7 — l'évaluation | le carrousel, les rubriques de la grille, l'absence, en base |
+| 7.1 — l'évaluation tranchée (30 sept.) | les notes par quarts de point ; la clôture par le colleur, au plus tard 24 h après la fin du créneau ; l'absence, appel de la séance de colle dans *Absences* ; une matière sans grille ne s'évalue pas ; la note de colle posée par la direction à qui n'en a aucune |
 | 8 — le rapport | le rapport composé par Typst ; l'envoi depuis l'adresse du colleur |
 | 9 — la fiche et les moyennes | la grille des colles à côté de celle des DS, lue par l'élève, ses professeurs, le staff ; l'écran *Colles* ; le devoir « Colles » parmi les DS |
 | 10 — recette | un compte de chaque rôle, dont un colleur extérieur, sur téléphone et sur poste |

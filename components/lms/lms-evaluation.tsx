@@ -48,9 +48,10 @@ interface Fiche {
   enregistree: boolean;
 }
 
+/** Une note tapée, virgule ou point, **par quarts de point** — nulle sinon. */
 const lire = (v: string | undefined) => {
   const t = (v ?? "").trim().replace(",", ".");
-  return t === "" || !/^\d+(\.\d{1,2})?$/.test(t) ? null : Number(t);
+  return t === "" || !/^\d+(\.(0|00|25|5|50|75))?$/.test(t) ? null : Number(t);
 };
 
 const noteValide = (v: string | undefined, r: Rubrique) => {

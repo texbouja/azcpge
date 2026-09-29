@@ -37,8 +37,8 @@ const OBSERVATIONS_MAX = 4_000;
 const EVALUATIONS_MAX = 12;
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Au centième près, pas plus : un barème ne se note pas au millième. */
-const auCentieme = (n: number) => Math.abs(Math.round(n * 100) - n * 100) < 1e-6;
+/** **Par quarts de point** (Sadik, 30 sept.) : 2 ; 2,25 ; 2,5 ; 2,75 — rien en dehors. */
+export const auQuart = (n: number) => Number.isFinite(n) && Math.abs(Math.round(n * 4) - n * 4) < 1e-9;
 
 /** Ce qui se lit d'un envoi d'évaluations, rapporté à la grille de la matière. Pur. */
 export function lireLesEvaluations(corps: Record<string, unknown>, grille: Rubrique[]): LectureDEvaluations {
@@ -67,7 +67,7 @@ export function lireLesEvaluations(corps: Record<string, unknown>, grille: Rubri
     for (const r of grille) {
       const v = brutesNotes[r.id];
       if (typeof v !== 'number' || !Number.isFinite(v)) return { ok: false, error: 'evaluation_incomplete', champ: 'notes', eleveId };
-      if (v < 0 || v > r.maximum || !auCentieme(v)) return { ok: false, error: 'note_hors_bareme', champ: 'notes', eleveId };
+      if (v < 0 || v > r.maximum || !auQuart(v)) return { ok: false, error: 'note_hors_bareme', champ: 'notes', eleveId };
       notes[r.id] = v;
     }
     evaluations.push({ eleveId, absent, observations, notes });

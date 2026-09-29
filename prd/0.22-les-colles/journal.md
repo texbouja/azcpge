@@ -830,3 +830,30 @@ donc à l'écran d'inscription (*Enseignants* → tutor, même sans affectation 
 par l'administrateur applicatif seul). 0077 ouvre le statut `direction` ;
 0078 y a repris Najia BAKAL, Hamza MOUHTAJ et Halima RAHMANI (inscrite
 entre-temps, compte `superStaff` déjà posé) et retiré `parametres.fonctions`.
+
+## 30 sept. 2026 — la recette tranche l'évaluation
+
+**Question → réponse (Sadik)**, sur les questions du lot 7 et du lot 9 :
+- **Ouverture et fermeture** : l'évaluation s'ouvre au début du créneau ;
+  elle est **close par décision du colleur**, une fois le rapport complété,
+  dans un délai qui ne dépasse pas 24 h.
+- **L'absence entre dans *Absences* du SIS** et y reçoit le traitement
+  adéquat dans la notation.
+- **Les notes vont par quarts de point** (2 ; 2,25 ; 2,5 ; 2,75) — rien en
+  dehors.
+- **« Matière sans grille »** : question non comprise — c'était le cas d'une
+  matière de colle dont la direction n'a pas posé les rubriques.
+- **Un élève sans aucune note de colle au conseil** est « presque exclu » ;
+  sinon, c'est à la direction de lui affecter une note, éventuellement nulle.
+
+**Contradiction — la case « Absent » de l'évaluation refait l'erreur de
+0.04.** Elle écrivait une absence hors du sous-système des absences :
+invisible aux justifications, au bilan, aux parents — c'est ce qui avait
+fait retirer la case de la saisie des DS (0.04, § 4.2). L'absence d'une
+colle devient l'**appel de sa séance**, comme celle d'un DS ; l'évaluation la
+lit, elle ne l'écrit plus à part. La règle 5 des DS vaut : une absence n'est
+pas un zéro, elle sort de la moyenne, et l'assiduité a sa colonne.
+
+**Tranché sans question.** Le délai de 24 h court depuis la **fin** du
+créneau : c'est l'heure où le colleur peut commencer son rapport. Passé ce
+délai, l'évaluation se ferme d'elle-même, rapport complet ou non.
