@@ -54,15 +54,20 @@ export function sourceDuRapport(e: EnteteDePlanche, ev: EvaluationDuRapport, eno
   pied: [#d.classe · #d.matiere · #d.creneau],
 )
 
-// **L'élève en tête** (lot 7.2, comme la modale) : son nom en grand, la
-// matière en pastille, la note à droite.
-#v(4mm)
-#block(width: 100%, fill: creme, radius: 1.5mm, inset: (x: 4mm, y: 3.5mm))[
-  #grid(columns: (1fr, auto), align: (left + horizon, right + horizon),
-    [#text(size: 17pt, weight: "semibold")[#d.eleve] #h(3mm) #pastille(upper(d.matiere))],
-    if d.absent [#text(size: 15pt, weight: "semibold", fill: discret)[Absent]]
-    else [#text(size: 17pt, weight: "semibold", fill: bordeaux)[#nombre(d.note)] #text(size: 10pt, fill: discret)[\\/ #nombre(d.bareme)]])
-]
+// **L'élève en tête**, hors de tout cadre (Sadik, 30 sept.) : son nom est
+// ce que le rapport dit d'abord ; la matière en pastille dessous, la note à
+// droite.
+#v(6mm)
+#grid(columns: (1fr, auto), align: (left + bottom, right + bottom), column-gutter: 4mm,
+  [
+    #text(size: 24pt, weight: "bold", tracking: -0.015em)[#d.eleve]
+    #v(1.5mm)
+    #pastille(upper(d.matiere))
+  ],
+  if d.absent [#text(size: 18pt, weight: "semibold", fill: discret)[Absent]]
+  else [#text(size: 24pt, weight: "bold", fill: bordeaux)[#nombre(d.note)] #text(size: 11pt, fill: discret)[\\/ #nombre(d.bareme)]])
+#v(2mm)
+#line(length: 100%, stroke: 0.6pt + filet)
 
 #v(3mm)
 #zone([Informations])[

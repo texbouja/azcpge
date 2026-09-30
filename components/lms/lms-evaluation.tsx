@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Download, GraduationCap, Info, Loader2, Lock, Mail, ScrollText, Send, X, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Download, Info, Loader2, Lock, Mail, ScrollText, Send, X, type LucideIcon } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
@@ -423,16 +423,18 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
               if (Math.abs(dx) > 60) aller(dx < 0 ? 1 : -1);
             }}
           >
-            {/* **L'élève, en tête** : son nom est ce que la fiche dit d'abord. */}
-            <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-2 py-2">
-              <button type="button" onClick={() => aller(-1)} disabled={rang === 0} aria-label={t("evaluation_precedent")} title={t("evaluation_precedent")} className="rounded-md p-1.5 hover:bg-muted disabled:opacity-30">
-                <ChevronLeft className="w-4 h-4" />
+            {/* **L'élève, en tête**, hors de tout cadre (Sadik, 30 sept.) : son nom
+                est ce que la fiche dit d'abord ; la matière dessous. */}
+            <div className="flex items-center gap-1 pb-1">
+              <button type="button" onClick={() => aller(-1)} disabled={rang === 0} aria-label={t("evaluation_precedent")} title={t("evaluation_precedent")} className="shrink-0 rounded-md p-1.5 hover:bg-muted disabled:opacity-30">
+                <ChevronLeft className="w-5 h-5" />
               </button>
-              <GraduationCap className="w-5 h-5 shrink-0 text-primary" />
-              <p className="min-w-0 flex-1 truncate text-lg font-bold leading-tight">{eleve.nom}</p>
-              <span className="hidden shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary sm:inline">{etat.infos.matiere}</span>
-              <button type="button" onClick={() => aller(1)} disabled={rang === eleves.length - 1} aria-label={t("evaluation_suivant")} title={t("evaluation_suivant")} className="rounded-md p-1.5 hover:bg-muted disabled:opacity-30">
-                <ChevronRight className="w-4 h-4" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-2xl font-bold leading-tight tracking-tight sm:text-3xl">{eleve.nom}</p>
+                <span className="mt-1 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary">{etat.infos.matiere}</span>
+              </div>
+              <button type="button" onClick={() => aller(1)} disabled={rang === eleves.length - 1} aria-label={t("evaluation_suivant")} title={t("evaluation_suivant")} className="shrink-0 rounded-md p-1.5 hover:bg-muted disabled:opacity-30">
+                <ChevronRight className="w-5 h-5" />
               </button>
             </div>
 
