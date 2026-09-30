@@ -49,3 +49,14 @@ suffisent.
 envoie les avis de réclamation « à la scolarité » ; aucun groupe Stalwart
 ne la réunit (seuls `profs` et `direction` existent). Les avis partent en
 copie cachée aux comptes du staff, relus à chaque envoi.
+
+## 30 sept. 2026 — le rendu du Markdown
+
+**Contradiction — les lots écartaient le Markdown, le plan le demande.**
+Les lots du 30 sept. réduisaient un commentaire au texte, aux liens et aux
+formules ; le plan (§ 4) dit « Markdown, formules comprises ». Le plan fait
+foi. Sadik demande en outre que les mathématiques y soient dites
+explicitement : elles le sont (plan § 4, lots § 1.4.1). L'écart d'une
+bibliothèque Markdown tient toujours, pour une autre raison : le parseur des
+planches (`markdownEnTiptap`) lit déjà la grammaire, formules comprises, et
+KaTeX est posé pour le courrier.

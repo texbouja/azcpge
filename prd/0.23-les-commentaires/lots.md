@@ -26,13 +26,15 @@ et poste ; l'écran ne commente pas ; aucun fuseau dans le code.
 | les avis | `expedierCourrier(creds, { destinataire, copiesCachees, sujet, corps })`, au nom de qui agit | `lib/sis/courrier.ts` |
 | la trace | `tracer({ sujet, role, genre, objet, objetId, detail })` | `lib/sis/trace.ts` |
 | les droits d'écran | `rbac_ecrans (role, ecran, action, acces)`, `exigerEcran` | `lib/sis/garde.ts` |
-| les formules | `katex` (dépendance posée) | — |
+| les formules | `katex` 0.16 — rendu du courrier (`renderLatex`), feuille et polices servies (`public/katex/fonts`) | `lib/email-math.ts` |
+| lire le Markdown | `markdownEnTiptap` — titres, listes, citations, code, tableaux, gras, italique, barré, liens, `$…$`, `$$…$$` ; ce qu'il ne reconnaît pas reste du texte | `lib/sis/tiptap-markdown.ts` (planches, 0.22) |
 
 **Ce qui manque, et que le chantier pose :**
 
 - **aucun rendu Markdown côté navigateur** : la description d'une
-  publication s'affiche en texte brut (`whitespace-pre-wrap`). Les
-  commentaires n'en demandent pas davantage (§ 1.4) ;
+  publication s'affiche en texte brut (`whitespace-pre-wrap`), et l'éditeur
+  riche lit du JSON, pas du Markdown affiché. Le lecteur se pose sur ce qui
+  existe (§ 1.4) ;
 - **aucun groupe ni boîte de la scolarité** : les avis de réclamation
   partent en copie cachée aux comptes du staff (statut `administration`),
   relus à chaque envoi ;
@@ -120,18 +122,59 @@ l'identité se résout différemment au LMS (`acteurDe`) et au SIS
   « modifié », « masqué »), la zone d'écriture, *Envoyer* ; *Corriger* et
   *Masquer* selon les droits rendus par la route. Pas de brouillon
   automatique : un message est un **acte** (il part vers d'autres).
-- `texte.tsx` — **le texte, et les formules** : les retours à la ligne,
-  les liens `https://`, et `$…$` / `$$…$$` rendus par KaTeX ; tout le reste
-  s'échappe. Ni titres ni listes : un commentaire n'est pas un document.
-  (Écarté : `react-markdown` ou `markdown-it` — une dépendance de plus pour
-  des titres qu'un commentaire n'a pas.)
+- `texte.tsx` — **le rendu du Markdown et des mathématiques** (§ 1.4.1).
+
+#### 1.4.1 Le rendu
+
+**Aucune dépendance nouvelle.** Le chemin est celui des planches, lu dans
+l'autre sens :
+
+1. **Lire** — `markdownEnTiptap(texte)` : le parseur maison, déjà éprouvé
+   (`markdown-tiptap.test.ts`), rend un arbre de nœuds ; les formules y sont
+   déjà des nœuds (`inlineMath`, `blockMath`, `latex` en attribut).
+2. **Afficher** — un parcours de cet arbre en éléments React, pur :
+   paragraphes, listes, citations, code, tableaux, gras, italique, barré. Le
+   texte passe par React, qui l'échappe : **aucun `innerHTML` sur ce qu'un
+   utilisateur a écrit**, donc rien à assainir.
+3. **Les mathématiques** — un nœud de formule appelle
+   `katex.renderToString(latex, { output: 'html', throwOnError: false,
+   strict: 'ignore', displayMode })`, les réglages du courrier. C'est le
+   seul HTML injecté, et c'est celui de KaTeX, inerte (ni script ni
+   gestionnaire) ; une formule fausse s'affiche en rouge, sans casser le fil.
+   Le bloc défile en largeur (`overflow-x: auto`) : sur téléphone, une
+   formule longue ne pousse pas la page.
+4. **La feuille KaTeX** — `import 'katex/dist/katex.min.css'` dans
+   `texte.tsx`, comme l'éditeur du courrier ; les polices sont déjà servies.
+   Next la charge avec le composant, pas dans chaque page.
+
+Ce qui se restreint, parce qu'un commentaire n'est pas un document :
+
+- **les titres** se rendent en paragraphe gras — un `#` ne fait pas un titre
+  de page sous une publication ;
+- **les liens** : `https://` et `mailto:` seulement ; tout autre schéma
+  (`javascript:`…) reste du texte ; ils s'ouvrent dans un nouvel onglet,
+  `rel="noopener noreferrer"` ;
+- **les images** : leur texte, pas l'image (ni image dans ce chantier, plan
+  § 4) ;
+- **ce que le parseur ne reconnaît pas** reste du texte, tel qu'écrit.
+
+**L'écriture** : une zone de texte simple, où l'on tape le Markdown et les
+`$…$` ; *Aperçu* bascule sur le rendu avant *Envoyer*. Pas l'éditeur riche :
+sur téléphone, sous une publication, une zone de texte se tape mieux, et la
+colonne garde le texte tel qu'écrit.
+
+**Le parseur reste où il est** (`lib/sis/`) : le LMS l'importe déjà pour les
+planches ; le déplacer serait un autre lot.
 
 ### 1.5 Épreuves
 
 - `lib/__tests__/fils-regles.test.ts` : texte (vide, long), correction
   (avant/après une réponse), masquage à la lecture, cadence des avis.
-- `lib/__tests__/fils-texte.test.ts` : échappement (`<script>`), formules,
-  liens (seul `https://` devient un lien).
+- `lib/__tests__/fils-texte.test.ts` (rendu serveur du composant) :
+  `<script>` et `<img onerror>` restent du texte ; `$\frac{a}{b}$` et
+  `$$\int_0^1 f$$` rendent du KaTeX ; une formule fausse ne lève pas ;
+  `javascript:` ne devient pas un lien ; `# titre` rend un paragraphe gras.
+- Téléphone : une formule en bloc plus large que l'écran défile seule.
 - Sur la base réelle, en transaction annulée : ouvrir, écrire, corriger,
   masquer, clore ; l'index refuse une seconde réclamation ouverte.
 

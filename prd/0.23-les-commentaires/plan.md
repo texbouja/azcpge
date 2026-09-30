@@ -60,8 +60,12 @@ ils ne sont pas de ce chantier.
 ## 4. Ce qu'on écrit
 
 - **Du texte**, tel que l'auteur l'a écrit (AGENTS.md, « Données et
-  présentation ») — Markdown, formules comprises, rendu à l'affichage ; ni
-  pièce jointe ni image dans ce chantier.
+  présentation ») : du **Markdown**, rendu à l'affichage, jamais en base.
+- **Les mathématiques s'écrivent et se lisent** : `$…$` dans la ligne,
+  `$$…$$` en bloc, rendues par **KaTeX** — comme dans le courrier et les
+  planches. Un élève qui pose une question sur un exercice écrit la formule
+  en cause ; sans rendu, le fil de mathématiques ne se lirait pas.
+- Ni pièce jointe ni image dans ce chantier.
 - **Un message se corrige** par son auteur tant que personne n'a répondu
   après lui ; ensuite il reste, et la correction se dit (« modifié »).
 - **Un message ne s'efface pas** : il se **masque**, par son auteur ou par
