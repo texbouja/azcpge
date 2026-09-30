@@ -29,6 +29,7 @@ export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: 
       eleveId: collesEvaluations.eleveId,
       presence: presences.presence,
       observations: collesEvaluations.observations,
+      seanceId: seances.id,
       debut: seances.debut,
       matiereId: seances.matiereId,
       matiere: matieres.nom,
@@ -60,6 +61,7 @@ export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: 
     .select({
       id: presences.id,
       eleveId: presences.personneId,
+      seanceId: seances.id,
       debut: seances.debut,
       matiereId: seances.matiereId,
       matiere: matieres.nom,
@@ -113,6 +115,7 @@ export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: 
       jour: l.debut.slice(0, 10),
       colleur: l.colleurNom ? nomAffiche(l.colleurPrenom ?? '', l.colleurNom) : null,
       colleurId: l.colleurId,
+      seanceId: l.seanceId,
       absent: l.presence === 'absent',
       note: l.presence === 'absent' ? null : Math.round((somme.get(l.id) ?? 0) * 100) / 100,
       bareme: bareme.get(l.matiereId) ?? 0,

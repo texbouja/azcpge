@@ -1,7 +1,8 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import {
   classes,
+  collesEvaluations,
   conseils,
   devoirs,
   fils,
@@ -30,10 +31,11 @@ type BaseOuTx = Base | Parameters<Parameters<Base['transaction']>[0]>[0];
  * **L'objet est ce qui dure.** Une présence et une note se réécrivent à
  * chaque appel et à chaque saisie — leurs lignes changent d'identifiant. La
  * réclamation vise donc la **séance** d'une absence et le **devoir** d'une
- * note ; l'élève est sur le fil.
+ * note ; l'élève est sur le fil. Une colle, elle, est son **évaluation**,
+ * qui se met à jour sans changer d'identifiant (lot 4).
  */
-export type NatureDeReclamation = 'absence' | 'note';
-export const NATURES_DE_RECLAMATION: readonly NatureDeReclamation[] = ['absence', 'note'];
+export type NatureDeReclamation = 'absence' | 'note' | 'colle';
+export const NATURES_DE_RECLAMATION: readonly NatureDeReclamation[] = ['absence', 'note', 'colle'];
 
 export interface ObjetReclame {
   nature: NatureDeReclamation;
@@ -55,6 +57,26 @@ const jj = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
  * de lui. Rien sinon : on ne réclame que le sien.
  */
 export async function objetDeLEleve(base: BaseOuTx, nature: NatureDeReclamation, objetId: string, eleveId: string): Promise<ObjetReclame | null> {
+  if (nature === 'colle') {
+    // L'évaluation retrouve sa séance par le créneau et la semaine (0.22).
+    const [l] = await base
+      .select({ debut: seances.debut, annee: seances.annee, matiere: matieres.nom })
+      .from(collesEvaluations)
+      .innerJoin(
+        seances,
+        and(
+          eq(seances.creneauColleId, collesEvaluations.creneauId),
+          gte(seances.debut, sql`${collesEvaluations.semaine}::timestamp`),
+          lt(seances.debut, sql`${collesEvaluations.semaine}::timestamp + interval '7 days'`)
+        )
+      )
+      .leftJoin(matieres, eq(matieres.id, seances.matiereId))
+      .where(and(eq(collesEvaluations.id, objetId), eq(collesEvaluations.eleveId, eleveId)))
+      .limit(1);
+    if (!l) return null;
+    const jour = l.debut.slice(0, 10);
+    return { nature, objetId, eleveId, jour, annee: l.annee, libelle: ['Colle', l.matiere, jj(jour)].filter(Boolean).join(' · '), ecran: '/sis/colles' };
+  }
   if (nature === 'absence') {
     const [l] = await base
       .select({ debut: seances.debut, fin: seances.fin, annee: seances.annee, matiere: matieres.nom })
@@ -205,7 +227,7 @@ export async function lesReclamations(base: BaseOuTx, { eleveId, annee }: { elev
       closeLe: l.closeLe,
       // Un objet disparu (une absence levée à l'appel) garde sa réclamation.
       libelle: objet?.libelle ?? '—',
-      ecran: objet?.ecran ?? (nature === 'absence' ? '/sis/absences' : '/sis/saisie'),
+      ecran: objet?.ecran ?? (nature === 'absence' ? '/sis/absences' : nature === 'colle' ? '/sis/colles' : '/sis/saisie'),
       dernierAuteur: dernier.get(l.id) ?? null
     });
   }

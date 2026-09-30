@@ -53,6 +53,8 @@ export interface MatiereDeSuivi {
 /** Une colle évaluée (0.22, lot 9) : la somme des rubriques, sur le barème de la grille. */
 export interface ColleDeFiche {
   id: string;
+  /** La séance : une absence à la colle se réclame par elle (0.23). */
+  seanceId?: string;
   jour: string;
   colleur: string | null;
   absent: boolean;
@@ -108,7 +110,7 @@ export function Fiche({
   /** Le statut, en sous-titre du nom — `1/2`, `3/2`, ou le titre de qui n'est pas élève. */
   statut?: string | null;
   /** *Ma fiche* d'un élève : une note se réclame (0.23). */
-  reclamer?: (cible: { nature: "note"; objetId: string }) => void;
+  reclamer?: (cible: { nature: "note" | "colle" | "absence"; objetId: string }) => void;
 }) {
   const t = useTranslations("sis");
   const [copie, setCopie] = useState(false);
@@ -258,25 +260,32 @@ export function Fiche({
                   <div key={m.matiereId} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1.5 odd:bg-muted/40">
                     <span className="w-full sm:w-36 flex-none truncate text-sm font-medium">{m.matiere}</span>
                     <div className="flex flex-1 flex-wrap items-center gap-1">
-                      {m.colles.map((c) => (
-                        <span
-                          key={c.id}
-                          title={[
-                            `${c.jour.slice(8, 10)}/${c.jour.slice(5, 7)}`,
-                            c.colleur,
-                            c.absent ? t("fiche_colle_absent") : `${c.note} / ${c.bareme}`,
-                            c.observations,
-                          ]
-                            .filter(Boolean)
-                            .join(" — ")}
-                          className={cn(
-                            "rounded border px-2 py-0.5 text-xs tabular-nums",
-                            c.absent ? "border-dashed border-border text-muted-foreground" : "border-border bg-background"
-                          )}
-                        >
-                          {c.absent ? t("fiche_colle_abs") : c.note}
-                        </span>
-                      ))}
+                      {m.colles.map((c) => {
+                        const titre = [
+                          `${c.jour.slice(8, 10)}/${c.jour.slice(5, 7)}`,
+                          c.colleur,
+                          c.absent ? t("fiche_colle_absent") : `${c.note} / ${c.bareme}`,
+                          c.observations,
+                        ]
+                          .filter(Boolean)
+                          .join(" — ");
+                        const classe = cn(
+                          "rounded border px-2 py-0.5 text-xs tabular-nums",
+                          c.absent ? "border-dashed border-border text-muted-foreground" : "border-border bg-background"
+                        );
+                        // Une colle notée se réclame par son évaluation ; une
+                        // absence, par sa séance — comme toute absence.
+                        const cible = c.absent ? (c.seanceId ? { nature: "absence" as const, objetId: c.seanceId } : null) : { nature: "colle" as const, objetId: c.id };
+                        return reclamer && cible ? (
+                          <button key={c.id} type="button" onClick={() => reclamer(cible)} title={`${titre} · ${t("reclamer")}`} className={cn(classe, "hover:border-primary")}>
+                            {c.absent ? t("fiche_colle_abs") : c.note}
+                          </button>
+                        ) : (
+                          <span key={c.id} title={titre} className={classe}>
+                            {c.absent ? t("fiche_colle_abs") : c.note}
+                          </span>
+                        );
+                      })}
                     </div>
                     {m.moyenne !== null && (
                       <span className="flex-none rounded bg-primary/10 px-2 py-0.5 text-sm font-semibold tabular-nums text-primary" title={t("fiche_moyenne_colles_aide")}>

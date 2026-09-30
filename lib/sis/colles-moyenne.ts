@@ -16,6 +16,8 @@ export interface ColleDeSuivi {
   jour: string;
   colleur: string | null;
   colleurId: string | null;
+  /** La séance : ce qu'une réclamation d'absence vise (0.23). */
+  seanceId?: string;
   absent: boolean;
   /** La somme des rubriques ; nulle pour un absent. */
   note: number | null;

@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
  */
 interface Ligne {
   id: string;
-  nature: "absence" | "note";
+  nature: "absence" | "note" | "colle";
   eleve: string;
   classe: string | null;
   etat: "ouverte" | "close";
