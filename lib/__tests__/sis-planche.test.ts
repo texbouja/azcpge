@@ -99,8 +99,9 @@ describe.skipIf(!existsSync(BINAIRE))('le rapport de colle, composé par Typst',
   it('avec un PDF déposé de deux pages : ses pages dans le fil, l’évaluation après', async () => {
     const depot = await composer('= A\n#pagebreak()\n= B');
     const pdf = await composer(sourceDuRapport(entete, ev, { chemin: '/depot.pdf', pages: 2 }), 'pdf', { 'depot.pdf': depot });
-    const lu = await pagesDuPdf(pdf);
-    expect('pages' in lu && lu.pages >= 3).toBe(true);
+    // Chaque page de PDF tient sous l'intitulé de sa zone : la première avec
+    // l'élève et les informations, la seconde avec l'évaluation.
+    expect(await pagesDuPdf(pdf)).toEqual({ pages: 2 });
   }, 30_000);
   it('les observations sont du texte, jamais du code', () => {
     expect(sourceDuRapport(entete, { ...ev, observations: '#panic("x")' }, null)).not.toMatch(/^#panic/m);
