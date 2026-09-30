@@ -130,10 +130,15 @@ export async function GET(request: NextRequest) {
       const annee = anneeScolaire(jourDuCentre(new Date(), configuration.fuseau));
       const portee = await porteeDeLaPersonne(base, verdict.garde.adresse, tientLeTemps(verdict.garde));
 
+      // **Lue à la portée de la classe, rendue pour lui seul.** Sa portée sur
+      // les notes est `soi`, et la grille ne retient un devoir qu'à la portée
+      // `classe` : lue à la sienne, sa fiche n'aurait jamais montré une note
+      // (constaté le 30 sept., à la première note posée). La route ne rend que
+      // sa ligne — rien de ses camarades ne quitte le serveur.
       const suivis = await suiviDesEleves(base, {
         classeId: personne.classeId,
         annee,
-        portee,
+        portee: { ...portee, toutes: true },
         tableau: await liensDeLEcran(base, 'notes'),
         fuseau: configuration.fuseau,
         delaiHeures: configuration.delaiJustificationHeures,
