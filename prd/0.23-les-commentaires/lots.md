@@ -319,3 +319,10 @@ Comptes jetables par `sisadmin@`, détruits ensuite ; iPhone 13 et poste.
 fenêtre nomme la colle ; la scolarité répond, clôt, et le lien mène à
 *Colles* ; l'élève voit sa réclamation close, la réponse, le fil fermé, au
 téléphone comme au poste (Sadik, 30 sept.).
+
+**Lot 5 (1ᵉʳ oct.)** — chaque rôle, là où les lots 2 à 4 ne l'avaient pas
+encore éprouvé : le professeur n'a ni l'écran des réclamations ni leurs
+routes (404) ; `sisadmin@` lit *À traiter* et ne réclame rien. Les autres
+rôles l'ont été lot par lot : l'élève, le membre d'une activité à
+« lire », l'auteur, le superStaff (lot 2) ; l'élève, la scolarité, la
+direction (lots 3 et 4).
