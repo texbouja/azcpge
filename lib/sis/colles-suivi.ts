@@ -82,22 +82,26 @@ export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: 
   const [lesNotes, grille] = await Promise.all([
     lignes.length
       ? base
-          .select({ evaluationId: collesEvaluationsNotes.evaluationId, somme: sql<string>`sum(${collesEvaluationsNotes.note})` })
+          .select({ evaluationId: collesEvaluationsNotes.evaluationId, somme: sql<string>`sum(${collesEvaluationsNotes.note})`, nombre: sql<number>`count(*)::int` })
           .from(collesEvaluationsNotes)
           .where(inArray(collesEvaluationsNotes.evaluationId, lignes.map((l) => l.id)))
           .groupBy(collesEvaluationsNotes.evaluationId)
       : [],
     base
-      .select({ matiereId: grilleColles.matiereId, bareme: sql<string>`sum(${grilleColles.maximum})` })
+      .select({ matiereId: grilleColles.matiereId, bareme: sql<string>`sum(${grilleColles.maximum})`, rubriques: sql<number>`count(*)::int` })
       .from(grilleColles)
       .where(eq(grilleColles.annee, annee))
       .groupBy(grilleColles.matiereId)
   ]);
   const somme = new Map(lesNotes.map((n) => [n.evaluationId, Number(n.somme)]));
+  const notees = new Map(lesNotes.map((n) => [n.evaluationId, Number(n.nombre)]));
   const bareme = new Map(grille.map((g) => [g.matiereId, Number(g.bareme)]));
+  const rubriques = new Map(grille.map((g) => [g.matiereId, Number(g.rubriques)]));
 
   for (const l of [...lignes, ...absentsSeuls].sort((a, b) => a.debut.localeCompare(b.debut))) {
     if (!l.matiereId) continue;
+    // Un brouillon (fiche pas encore entière) n'est pas encore une colle notée.
+    if (l.presence !== 'absent' && (notees.get(l.id) ?? 0) < (rubriques.get(l.matiereId) ?? 1)) continue;
     const parMatiere = resultat.get(l.eleveId) ?? [];
     let m = parMatiere.find((x) => x.matiereId === l.matiereId);
     if (!m) {

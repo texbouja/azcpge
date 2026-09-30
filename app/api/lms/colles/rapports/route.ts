@@ -3,7 +3,7 @@ import { tracer } from '@/lib/sis/trace';
 import { CompositionRefusee } from '@/lib/sis/typst';
 import { colleurDuCreneau } from '@/lib/lms/planche-route';
 import { laColle } from '@/lib/lms/planche';
-import { laGrille, lesEvaluations, rapportAEnvoyer } from '@/lib/lms/evaluation';
+import { estEntiere, laGrille, lesEvaluations, rapportAEnvoyer } from '@/lib/lms/evaluation';
 import { composerLeRapport, envoyerLeRapport, nomDuRapport } from '@/lib/lms/rapport';
 import { echec } from '@/lib/lms/reponses';
 import { logger } from '@/lib/logger';
@@ -35,6 +35,7 @@ export async function GET(request: NextRequest) {
     if ('reponse' in c) return c.reponse;
     const ev = c.evaluations.find((e) => e.eleveId === p.get('eleve'));
     if (!ev) return NextResponse.json({ error: 'sans_evaluation' }, { status: 404 });
+    if (!estEntiere(ev.notes, c.grille)) return NextResponse.json({ error: 'evaluation_incomplete' }, { status: 409 });
     try {
       const pdf = await composerLeRapport(c.acteur, c.colle, c.grille, ev, creneauId, semaine);
       return new NextResponse(new Uint8Array(pdf), {
@@ -57,7 +58,8 @@ export async function POST(request: NextRequest) {
     const c = await contexte(request, creneauId, semaine);
     if ('reponse' in c) return c.reponse;
 
-    const aEnvoyer = c.evaluations.filter(rapportAEnvoyer);
+    // Un rapport ne part que d'une fiche entière : un brouillon n'est la note de rien.
+    const aEnvoyer = c.evaluations.filter((e) => !e.absent && estEntiere(e.notes, c.grille) && rapportAEnvoyer(e));
     const envoyes: string[] = [];
     const echecs: Array<{ eleveId: string; raison: string }> = [];
     // Un à un : l'échec d'un envoi n'arrête pas les autres, et se dit.

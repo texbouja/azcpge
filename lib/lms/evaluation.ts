@@ -13,8 +13,10 @@ type Base = PostgresJsDatabase<typeof schema>;
  * observations du colleur. **La note de la colle est la somme des rubriques**
  * (plan § 4) : elle se calcule ici, rien ne la stocke.
  *
- * Une évaluation est **entière** : une somme de rubriques à moitié remplies
- * ne serait la note de rien.
+ * **Un brouillon, puis un acte** (Sadik, 30 sept.) : la fiche s'enregistre
+ * au fil de la saisie, même à moitié remplie ; elle n'a de **note** qu'entière
+ * — une somme de rubriques à moitié remplies ne serait la note de rien. La
+ * clôture, elle, exige chaque fiche entière.
  *
  * **L'absence n'est pas une évaluation** (Sadik, 30 sept.) : c'est l'appel de
  * la séance de colle, dans *Absences* du SIS, où elle se justifie et se
@@ -66,7 +68,9 @@ export function lireLesEvaluations(corps: Record<string, unknown>, grille: Rubri
     const notes: Record<string, number> = {};
     for (const r of grille) {
       const v = brutesNotes[r.id];
-      if (typeof v !== 'number' || !Number.isFinite(v)) return { ok: false, error: 'evaluation_incomplete', champ: 'notes', eleveId };
+      // Une rubrique pas encore notée : le brouillon la laisse vide.
+      if (v === undefined || v === null || v === '') continue;
+      if (typeof v !== 'number' || !Number.isFinite(v)) return { ok: false, error: 'note_hors_bareme', champ: 'notes', eleveId };
       if (v < 0 || v > r.maximum || !auQuart(v)) return { ok: false, error: 'note_hors_bareme', champ: 'notes', eleveId };
       notes[r.id] = v;
     }
@@ -75,9 +79,12 @@ export function lireLesEvaluations(corps: Record<string, unknown>, grille: Rubri
   return { ok: true, creneauId, semaine, evaluations };
 }
 
-/** La note de la colle : la somme des rubriques — nulle pour un absent. Pure. */
+/** Toutes les rubriques de la grille notées. Pure. */
+export const estEntiere = (notes: Record<string, number>, grille: Rubrique[]) => grille.length > 0 && grille.every((r) => typeof notes[r.id] === 'number');
+
+/** La note de la colle : la somme des rubriques — nulle pour un absent ou une fiche pas encore entière. Pure. */
 export function noteDe(e: { absent: boolean; notes: Record<string, number> }, grille: Rubrique[]): number | null {
-  if (e.absent) return null;
+  if (e.absent || !estEntiere(e.notes, grille)) return null;
   return Math.round(grille.reduce((somme, r) => somme + (e.notes[r.id] ?? 0), 0) * 100) / 100;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baremeDe, echeanceDeLEvaluation, etatDeLEvaluation, lireLesEvaluations, noteDe, rapportAEnvoyer, type Rubrique } from '@/lib/lms/evaluation';
+import { baremeDe, echeanceDeLEvaluation, estEntiere, etatDeLEvaluation, lireLesEvaluations, noteDe, rapportAEnvoyer, type Rubrique } from '@/lib/lms/evaluation';
 
 const grille: Rubrique[] = [
   { id: 'r1', libelle: 'Maîtrise du cours', maximum: 5 },
@@ -16,12 +16,13 @@ describe('l’évaluation d’une colle, telle qu’elle se lit', () => {
     });
   });
 
-  it('entière : une rubrique manquante se refuse, pour l’élève qui la porte', () => {
-    expect(une({ notes: { r1: 4, r2: 3 } })).toMatchObject({ ok: false, error: 'evaluation_incomplete', eleveId: 'e1' });
+  it('un brouillon : une rubrique pas encore notée reste vide', () => {
+    expect(une({ notes: { r1: 4, r2: null } })).toMatchObject({ ok: true, evaluations: [{ notes: { r1: 4 } }] });
   });
 
-  it('l’absence ne s’écrit plus ici : un « absent » envoyé ne dispense pas des notes', () => {
-    expect(une({ absent: true })).toMatchObject({ ok: false, error: 'evaluation_incomplete' });
+  it('pas de note tant que la fiche n’est pas entière', () => {
+    expect(noteDe({ absent: false, notes: { r1: 4, r2: 3 } }, grille)).toBeNull();
+    expect(estEntiere({ r1: 4, r2: 3, r3: 1 }, grille)).toBe(true);
   });
 
   it('hors barème, négative, ou hors des quarts de point : refusée', () => {
@@ -30,7 +31,7 @@ describe('l’évaluation d’une colle, telle qu’elle se lit', () => {
     expect(une({ notes: { r1: 1.1, r2: 3, r3: 0 } })).toMatchObject({ ok: false, error: 'note_hors_bareme' });
     expect(une({ notes: { r1: 1.3, r2: 3, r3: 0 } })).toMatchObject({ ok: false, error: 'note_hors_bareme' });
     expect(une({ notes: { r1: 2.75, r2: 2.25, r3: 0.5 } }).ok).toBe(true);
-    expect(une({ notes: { r1: '4', r2: 3, r3: 0 } })).toMatchObject({ ok: false, error: 'evaluation_incomplete' });
+    expect(une({ notes: { r1: '4', r2: 3, r3: 0 } })).toMatchObject({ ok: false, error: 'note_hors_bareme' });
   });
 
   it('une rubrique d’une autre grille se refuse', () => {

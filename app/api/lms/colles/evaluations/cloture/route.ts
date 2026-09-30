@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { collesClotures } from '@/db/schema';
 import { tracer } from '@/lib/sis/trace';
 import { laColleEvaluee } from '@/lib/lms/planche-route';
-import { absentsDeLaSeance, lesEvaluations } from '@/lib/lms/evaluation';
+import { absentsDeLaSeance, estEntiere, lesEvaluations } from '@/lib/lms/evaluation';
 import { echec } from '@/lib/lms/reponses';
 
 /**
  * POST /api/lms/colles/evaluations/cloture { creneauId, semaine } — **le
  * colleur clôt l'évaluation** de sa colle, une fois le rapport complété
- * (Sadik, 30 sept.) : chaque élève évalué, ou absent à l'appel, et l'appel
+ * (Sadik, 30 sept.) : chaque élève évalué entièrement, ou absent à l'appel, et l'appel
  * fait. Close, l'évaluation ne se modifie plus ; les rapports partent
  * encore.
  */
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
       lesEvaluations(c.acteur.base, creneauId, semaine, c.colle.seanceId),
       absentsDeLaSeance(c.acteur.base, c.colle.seanceId)
     ]);
-    const manquant = c.colle.eleves.find((e) => !absents.has(e.id) && !evaluations.some((x) => x.eleveId === e.id));
+    const manquant = c.colle.eleves.find((e) => !absents.has(e.id) && !evaluations.some((x) => x.eleveId === e.id && estEntiere(x.notes, c.grille)));
     if (manquant) return NextResponse.json({ error: 'evaluation_incomplete', eleveId: manquant.id }, { status: 409 });
 
     await c.acteur.base.insert(collesClotures).values({ creneauId, semaine, closePar: c.acteur.adresse }).onConflictDoNothing();

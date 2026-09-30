@@ -33,7 +33,7 @@ interface Eleve {
   nom: string;
   /** Absent à l'appel de la séance. */
   absent: boolean;
-  evaluation: { observations: string | null; notes: Record<string, number>; note: number | null; rapportEnvoyeLe: string | null; rapportAEnvoyer: boolean } | null;
+  evaluation: { observations: string | null; notes: Record<string, number>; note: number | null; entiere: boolean; rapportEnvoyeLe: string | null; rapportAEnvoyer: boolean } | null;
 }
 
 /** Ce que la zone « Informations » montre. */
@@ -104,6 +104,9 @@ const noteValide = (v: string | undefined, r: Rubrique) => {
 
 const entiere = (f: Fiche, grille: Rubrique[]) => f.absent || grille.every((r) => noteValide(f.notes[r.id], r));
 
+/** Une note tapée hors des quarts de point ou du barème : le brouillon attend qu'on la corrige. */
+const fautive = (f: Fiche, grille: Rubrique[]) => grille.some((r) => (f.notes[r.id] ?? "").trim() !== "" && !noteValide(f.notes[r.id], r));
+
 export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauId: string; semaine: string; titre: string; onFerme: () => void }) {
   const t = useTranslations("lms");
   const locale = useLocale();
@@ -146,6 +149,26 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
   useEffect(() => {
     void charger();
   }, [charger]);
+
+  /** Relit la colle sans toucher aux fiches : la saisie en cours reste à l'écran. */
+  const rafraichir = useCallback(async () => {
+    const r = await apiFetch(`/api/lms/colles/evaluations?creneau=${encodeURIComponent(creneauId)}&semaine=${semaine}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
+    if (r?.ok) setEtat((await r.json()) as Reponse);
+  }, [creneauId, semaine]);
+
+  /**
+   * **Les fiches sont des brouillons** (Sadik, 30 sept.) : elles s'enregistrent
+   * une seconde et demie après la dernière frappe, même incomplètes. L'acte,
+   * c'est *Clore*. Ce qui part est photographié à l'envoi.
+   */
+  const enVol = useRef<Promise<boolean> | null>(null);
+  const enregistrerRef = useRef<() => Promise<boolean>>(async () => true);
+  const aSauver = !!etat && Object.values(fiches).some((f) => f.change && !f.absent && !fautive(f, etat.grille));
+  useEffect(() => {
+    if (!aSauver || enCours || erreur) return;
+    const minuteur = window.setTimeout(() => void enregistrerRef.current(), 1500);
+    return () => window.clearTimeout(minuteur);
+  }, [aSauver, enCours, erreur, fiches]);
 
   // L'onglet de l'élève affiché se voit en entier, même au bout de la rangée.
   const onglets = useRef<HTMLDivElement>(null);
@@ -196,35 +219,27 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
     setErreur(null);
   };
   const aller = (pas: number) => setRang((r) => Math.min(eleves.length - 1, Math.max(0, r + pas)));
-  const changees = Object.entries(fiches).filter(([, f]) => f.change);
-  /** L'appel change si une case « Absent » a bougé. */
-  const appelChange = eleves.some((e) => (fiches[e.id]?.absent ?? e.absent) !== e.absent);
-  /** Les évaluations à écrire : celles des présents, changées. */
-  const aEvaluer = changees.filter(([, f]) => !f.absent);
-  const incompletes = aEvaluer.filter(([, f]) => !entiere(f, grille)).map(([id]) => id);
+  const changees = Object.entries(fiches).filter(([, f]) => f.change && !f.absent);
+  /** Les fiches pas encore entières des présents : *Clore* les attend. */
+  const incompletes = eleves.filter((e) => fiches[e.id] && !fiches[e.id].absent && !entiere(fiches[e.id], grille)).map((e) => e.id);
+  const fautives = eleves.filter((e) => fiches[e.id] && fautive(fiches[e.id], grille)).map((e) => e.id);
   const noteDe = (f: Fiche) => (f.absent || !grille.length || !entiere(f, grille) ? null : grille.reduce((s, r) => s + (lire(f.notes[r.id]) ?? 0), 0));
 
-  const enregistrer = async () => {
-    setEnCours(true);
-    setErreur(null);
-    try {
-      // **L'appel d'abord** : la feuille de la séance, comme *Absences* l'écrit.
-      if (appelChange) {
-        const r = await apiFetch(`/api/sis/appel/${etat.seanceId}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-          body: JSON.stringify({ absents: eleves.filter((e) => fiches[e.id]?.absent).map((e) => e.id) }),
-        });
-        if (!r.ok) return setErreur("appel_refuse");
-      }
-      if (aEvaluer.length) {
+  const enregistrer = async (): Promise<boolean> => {
+    if (enVol.current) return enVol.current;
+    const envoyees = Object.fromEntries(changees.filter(([, f]) => !fautive(f, grille)));
+    if (!Object.keys(envoyees).length) return true;
+    enVol.current = (async () => {
+      setEnCours(true);
+      setErreur(null);
+      try {
         const r = await apiFetch("/api/lms/colles/evaluations", {
           method: "PUT",
           headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
           body: JSON.stringify({
             creneauId,
             semaine,
-            evaluations: aEvaluer.map(([eleveId, f]) => ({
+            evaluations: Object.entries(envoyees).map(([eleveId, f]) => ({
               eleveId,
               observations: f.observations,
               notes: Object.fromEntries(grille.map((rb) => [rb.id, lire(f.notes[rb.id])])),
@@ -234,18 +249,47 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
         if (!r.ok) {
           const corps = (await r.json().catch(() => ({}))) as { error?: string; eleveId?: string };
           setErreur(corps.error ?? "indisponible");
-          const i = eleves.findIndex((e) => e.id === corps.eleveId);
-          if (i >= 0) setRang(i);
-          return;
+          return false;
         }
+        // N'est enregistré que ce qui n'a pas bougé depuis l'envoi.
+        setFiches((tous) => Object.fromEntries(Object.entries(tous).map(([id, f]) => [id, envoyees[id] && f === envoyees[id] ? { ...f, change: false, enregistree: true } : f])));
+        void rafraichir();
+        return true;
+      } catch {
+        setErreur("indisponible");
+        return false;
+      } finally {
+        setEnCours(false);
+        enVol.current = null;
       }
-      // Relu : ce qui est à envoyer dépend de ce qui vient d'être enregistré.
-      await charger();
-    } catch {
-      setErreur("indisponible");
-    } finally {
-      setEnCours(false);
+    })();
+    return enVol.current;
+  };
+  enregistrerRef.current = enregistrer;
+
+  /** **L'absence est un acte** : la case écrit l'appel de la séance sur-le-champ. */
+  const declarerAbsent = async (absent: boolean) => {
+    if (!eleve) return;
+    const id = eleve.id;
+    setFiches((tous) => ({ ...tous, [id]: { ...tous[id], absent } }));
+    const absents = eleves.filter((e) => (e.id === id ? absent : fiches[e.id]?.absent)).map((e) => e.id);
+    const r = await apiFetch(`/api/sis/appel/${etat.seanceId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+      body: JSON.stringify({ absents }),
+    }).catch(() => null);
+    if (!r?.ok) {
+      setFiches((tous) => ({ ...tous, [id]: { ...tous[id], absent: !absent } }));
+      return setErreur("appel_refuse");
     }
+    void rafraichir();
+  };
+
+  /** Fermer attend l'enregistrement : rien ne se perd en refermant. */
+  const fermer = async () => {
+    if (enVol.current) await enVol.current;
+    if (changees.some(([, f]) => !fautive(f, grille)) && !(await enregistrer())) return;
+    onFerme();
   };
 
   const aEnvoyer = eleves.filter((e) => e.evaluation?.rapportAEnvoyer).length;
@@ -335,7 +379,7 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
         <header className="flex items-center gap-2 border-b border-border px-4 py-3">
           <ClipboardCheck className="w-4 h-4 text-muted-foreground" />
           <h2 className="min-w-0 truncate text-base font-semibold">{titre}</h2>
-          <button type="button" onClick={onFerme} aria-label={t("fermer")} className="ms-auto rounded p-1 hover:bg-muted">
+          <button type="button" onClick={() => void fermer()} aria-label={t("fermer")} className="ms-auto rounded p-1 hover:bg-muted">
             <X className="w-4 h-4" />
           </button>
         </header>
@@ -354,7 +398,7 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
                 title={incompletes.includes(e.id) ? t("evaluation_incomplete") : undefined}
                 className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-sm", rang === i ? "border-primary bg-primary/10 font-medium" : "border-border hover:bg-muted")}
               >
-                <span className={cn("h-1.5 w-1.5 rounded-full", incompletes.includes(e.id) ? "bg-amber-500" : f?.enregistree || f?.change ? "bg-primary" : "bg-muted-foreground/30")} />
+                <span className={cn("h-1.5 w-1.5 rounded-full", fautives.includes(e.id) ? "bg-red-500" : incompletes.includes(e.id) ? "bg-amber-500" : f?.enregistree || f?.change ? "bg-primary" : "bg-muted-foreground/30")} />
                 {e.nom}
                 {f?.absent ? <span className="text-xs text-muted-foreground">{t("evaluation_abs")}</span> : n !== null && <span className="text-xs tabular-nums text-muted-foreground">{nombre(n)}</span>}
                 {f?.change && <span aria-hidden>*</span>}
@@ -455,7 +499,7 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
             >
               <fieldset disabled={!etat.ouverte} className="space-y-3">
                 <label className="inline-flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={fiche.absent} onChange={(e) => modifier({ absent: e.target.checked })} className="h-4 w-4" />
+                  <input type="checkbox" checked={fiche.absent} onChange={(e) => void declarerAbsent(e.target.checked)} className="h-4 w-4" />
                   {t("evaluation_absent")}
                 </label>
 
@@ -504,7 +548,7 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
             <button
               type="button"
               onClick={clore}
-              disabled={enCours || changees.length > 0}
+              disabled={enCours || aSauver || incompletes.length > 0}
               title={t("evaluation_clore_titre")}
               className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-40"
             >
@@ -513,6 +557,12 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
             </button>
           )}
           {cleErreur && <p className="me-auto text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur) : t("erreur_indisponible")}</p>}
+          {!cleErreur && !envoi && (enCours || aSauver) && (
+            <span className="me-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              {t("planche_enregistrement")}
+            </span>
+          )}
           {!cleErreur && envoi && (
             <span className="me-auto text-xs tabular-nums text-muted-foreground">
               {t("rapports_envoyes", { n: envoi.envoyes })}
@@ -522,7 +572,7 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
           <button
             type="button"
             onClick={telechargerLeRapport}
-            disabled={!eleve?.evaluation || !!fiche?.change || !!fiche?.absent}
+            disabled={!eleve?.evaluation?.entiere || !!fiche?.change || !!fiche?.absent}
             title={t("rapport_titre")}
             className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-40"
           >
@@ -532,26 +582,21 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
           <button
             type="button"
             onClick={envoyer}
-            disabled={enCours || aEnvoyer === 0 || changees.length > 0}
+            disabled={enCours || aEnvoyer === 0 || aSauver}
             title={t("rapports_envoyer_titre")}
             className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-40"
           >
             <Send className="w-4 h-4" />
             {t("rapports_envoyer", { n: aEnvoyer })}
           </button>
-          <button type="button" onClick={onFerme} className="ms-auto rounded-md px-3 py-2 text-sm hover:bg-muted">
+          <button type="button" onClick={() => void fermer()} className="ms-auto rounded-md px-3 py-2 text-sm hover:bg-muted">
             {t("fermer")}
           </button>
-          <button
-            type="button"
-            onClick={enregistrer}
-            disabled={enCours || !etat.ouverte || !changees.length || incompletes.length > 0}
-            title={incompletes.length ? t("evaluation_incomplete") : undefined}
-            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
-          >
-            {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
-            {t("enregistrer")}
-          </button>
+          {cleErreur && (
+            <button type="button" onClick={() => { setErreur(null); void enregistrer(); }} disabled={enCours} className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60">
+              {t("reessayer")}
+            </button>
+          )}
         </footer>
       </div>
     </Superposition>

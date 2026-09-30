@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { tracer } from '@/lib/sis/trace';
 import { laColleEvaluee } from '@/lib/lms/planche-route';
 import { lesPlanches } from '@/lib/lms/planche';
-import { absentsDeLaSeance, baremeDe, ecrireLEvaluation, echeanceDeLEvaluation, lesEvaluations, lireLesEvaluations, noteDe, rapportAEnvoyer } from '@/lib/lms/evaluation';
+import { absentsDeLaSeance, baremeDe, ecrireLEvaluation, echeanceDeLEvaluation, estEntiere, lesEvaluations, lireLesEvaluations, noteDe, rapportAEnvoyer } from '@/lib/lms/evaluation';
 import { echec } from '@/lib/lms/reponses';
 
 /**
@@ -45,7 +45,9 @@ export async function GET(request: NextRequest) {
             notes: ev.notes,
             note: noteDe(ev, c.grille),
             rapportEnvoyeLe: ev.rapportEnvoyeLe,
-            rapportAEnvoyer: rapportAEnvoyer(ev)
+            entiere: estEntiere(ev.notes, c.grille),
+            // Un rapport ne part que d'une fiche entière.
+            rapportAEnvoyer: estEntiere(ev.notes, c.grille) && rapportAEnvoyer(ev)
           }
         };
       })
@@ -84,7 +86,7 @@ export async function PUT(request: NextRequest) {
       objet: 'evaluation_de_colle',
       objetId: `${creneauId}|${semaine}`,
       detail: lu.evaluations
-        .map((e) => `${c.colle.eleves.find((x) => x.id === e.eleveId)?.nom} ${noteDe({ ...e, absent: false }, c.grille)}`)
+        .map((e) => `${c.colle.eleves.find((x) => x.id === e.eleveId)?.nom} ${noteDe({ ...e, absent: false }, c.grille) ?? 'brouillon'}`)
         .join(' ; ')
     });
     return NextResponse.json({ ok: true });
