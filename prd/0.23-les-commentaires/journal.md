@@ -60,3 +60,18 @@ explicitement : elles le sont (plan § 4, lots § 1.4.1). L'écart d'une
 bibliothèque Markdown tient toujours, pour une autre raison : le parseur des
 planches (`markdownEnTiptap`) lit déjà la grammaire, formules comprises, et
 KaTeX est posé pour le courrier.
+
+## 30 sept. 2026 — lot 1
+
+**Chemin écarté — l'heure d'un message par le `now()` de la base.** Au
+`DEFAULT now()` de `fils_messages.ecrit_le`, deux messages écrits dans une
+même transaction ont la même heure : `now()` est celle du début de la
+transaction. L'épreuve en transaction annulée l'a montré — « personne n'a
+écrit après lui » ne se décidait plus, et une correction passait après une
+réponse. L'heure se prend dans `ecrire()`, au geste ; le défaut de la
+colonne reste, pour qui insérerait à la main.
+
+**Contradiction — la feuille KaTeX sous vitest.** `texte.tsx` importe
+`katex/dist/katex.min.css`, comme l'éditeur du courrier ; Vite la passe à
+PostCSS, dont la configuration du dépôt ne se charge pas sous vitest. Le
+test du rendu mocke la feuille ; le composant la garde.

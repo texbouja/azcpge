@@ -3751,6 +3751,20 @@
     "motif_note_hors_bareme": "Above the scale",
     "motif_correcteur_hors_liste": "Unknown marker"
   },
+  "fils": {
+    "ecrire": "Write",
+    "apercu": "Preview",
+    "envoyer": "Send",
+    "enregistrer": "Save",
+    "annuler": "Cancel",
+    "corriger": "Edit",
+    "masquer": "Hide",
+    "masque": "Message hidden",
+    "modifie": "edited",
+    "erreur": "Failed",
+    "texte_trop_long": "Too long — 4,000 characters at most",
+    "syntaxe": "Markdown; formulas between $…$ or $$…$$; Ctrl+Enter sends"
+  },
   "lms": {
     "reessayer": "Retry",
     "planche_enregistrement": "Saving…",

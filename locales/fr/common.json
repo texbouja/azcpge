@@ -3751,6 +3751,20 @@
     "motif_note_hors_bareme": "Au-delà du barème",
     "motif_correcteur_hors_liste": "Correcteur inconnu"
   },
+  "fils": {
+    "ecrire": "Écrire",
+    "apercu": "Aperçu",
+    "envoyer": "Envoyer",
+    "enregistrer": "Enregistrer",
+    "annuler": "Annuler",
+    "corriger": "Corriger",
+    "masquer": "Masquer",
+    "masque": "Message masqué",
+    "modifie": "modifié",
+    "erreur": "Échec",
+    "texte_trop_long": "Trop long — 4 000 caractères au plus",
+    "syntaxe": "Markdown ; formules entre $…$ ou $$…$$ ; Ctrl+Entrée envoie"
+  },
   "lms": {
     "reessayer": "Réessayer",
     "planche_enregistrement": "Enregistrement…",
