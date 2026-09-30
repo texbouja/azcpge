@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { KEYWORD_PALETTE } from "@/stores/settings-store";
 import { hrefDuCours } from "@/lib/lms/barre";
-import { jourAffiche } from "@/lib/lms/affichage";
+import { jourMuralEnMots } from "@/lib/lms/affichage";
 import { DisqueCategorie } from "@/components/lms/lms-categorie";
 import type { DonneesCours } from "@/components/lms/types";
 
@@ -63,7 +63,7 @@ export function LmsClasse({ classeId, donnees }: { classeId: string; donnees: Do
                         <span className="line-clamp-2 font-medium text-foreground">{derniere.titre}</span>
                       </span>
                       <span className="mt-1 block text-xs tabular-nums text-muted-foreground">
-                        {jourAffiche(derniere.publieeLe, donnees.fuseau, locale)}
+                        {jourMuralEnMots(derniere.publieeLeMurale, locale)}
                       </span>
                     </>
                   ) : (

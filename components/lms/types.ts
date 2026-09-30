@@ -20,7 +20,7 @@ export interface DonneesCours extends DonneesLms {
   /** Pour la direction : qui enseigne chaque cours, par `classeId|matiereId`. */
   enseignants?: Record<string, string[]>;
   /** Pour la direction : la dernière publication visible de chaque cours. */
-  dernieres?: Record<string, { titre: string; publieeLe: string; categorieId: string }>;
+  dernieres?: Record<string, { titre: string; publieeLe: string; publieeLeMurale: string; categorieId: string }>;
   /** Le jour du centre : une cohorte passée sa fin est une archive. */
   aujourdhui?: string;
   /** Ses cohortes (0.20.1) ; `publier` : il peut leur adresser une publication. */
@@ -40,6 +40,8 @@ export interface Resume {
   categorieId: string;
   auteur: string;
   publieeLe: string | null;
+  /** L'heure murale du centre, calculée au serveur (0.24). */
+  publieeLeMurale: string | null;
   programmeePour: string | null;
   retireeLe: string | null;
   echec: string | null;
@@ -58,6 +60,7 @@ export interface Detail {
     espace: string | null;
     auteur: string;
     publieeLe: string | null;
+    publieeLeMurale: string | null;
     programmeePour: string | null;
     retireeLe: string | null;
     modifieeLe: string | null;

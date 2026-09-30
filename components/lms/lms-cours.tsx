@@ -6,7 +6,7 @@ import { AlertTriangle, Clock, Loader2, Megaphone, Paperclip, Plus, Search } fro
 import { Link, useRouter } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
-import { heureMuraleAffichee, jourAffiche } from "@/lib/lms/affichage";
+import { heureMuraleAffichee, jourMuralEnMots } from "@/lib/lms/affichage";
 import { hrefDuCours } from "@/lib/lms/barre";
 import { LmsFormulaire } from "@/components/lms/lms-formulaire";
 import { LmsAnnonce } from "@/components/lms/lms-annonce";
@@ -88,7 +88,6 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
         portee={portee}
         categories={donnees.categories}
         cibles={cibles}
-        fuseau={donnees.fuseau}
         destinations={destinations}
         onChange={onChange}
       />
@@ -147,8 +146,8 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
                 <div className="min-w-0 flex-1">
                   <p className={cn("text-sm truncate", p.nouveau && "font-semibold")}>{p.titre}</p>
                   <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
-                    {p.publieeLe ? (
-                      <span>{jourAffiche(p.publieeLe, donnees.fuseau, locale)}</span>
+                    {p.publieeLeMurale ? (
+                      <span>{jourMuralEnMots(p.publieeLeMurale, locale)}</span>
                     ) : p.programmeePour ? (
                       <span className="inline-flex items-center gap-1">
                         <Clock className="w-3 h-3" />

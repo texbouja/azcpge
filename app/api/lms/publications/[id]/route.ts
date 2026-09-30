@@ -14,6 +14,7 @@ import {
   retirerPublication
 } from '@/lib/lms/publications';
 import { clePourLesEcheances, echec } from '@/lib/lms/reponses';
+import { heureMuraleDuCentre } from '@/lib/sis/horloge';
 
 type Contexte = { params: Promise<{ id: string }> };
 
@@ -57,6 +58,7 @@ export async function GET(request: NextRequest, contexte: Contexte) {
         espace: pub.espace,
         auteur: pub.auteur,
         publieeLe: pub.publieeLe,
+        publieeLeMurale: pub.publieeLe ? heureMuraleDuCentre(pub.publieeLe, acteur.fuseau) : null,
         programmeePour: pub.programmeePour,
         retireeLe: pub.retireeLe,
         modifieeLe: pub.modifieeLe,

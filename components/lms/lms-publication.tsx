@@ -9,7 +9,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
 import { getFilePreviewKind } from "@/lib/file-preview";
-import { heureMuraleAffichee, instantAffiche, tailleAffichee } from "@/lib/lms/affichage";
+import { heureMuraleAffichee, heureMuraleEnMots, tailleAffichee } from "@/lib/lms/affichage";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ImagePreviewModal } from "@/components/files/image-preview-modal";
 import { FilePreviewModal } from "@/components/files/file-preview-modal";
@@ -29,7 +29,6 @@ export interface LmsPublicationProps {
   portee: Portee;
   categories: Categorie[];
   cibles: Array<{ id: string; nom: string }>;
-  fuseau: string;
   /** Où reprendre une publication d'archive : les cours et activités vivants de l'auteur. */
   destinations?: Array<{
     href: string;
@@ -42,7 +41,7 @@ export interface LmsPublicationProps {
   onChange: () => void;
 }
 
-export function LmsPublication({ id, hrefRetour, portee, categories, cibles, fuseau, destinations = [], onChange }: LmsPublicationProps) {
+export function LmsPublication({ id, hrefRetour, portee, categories, cibles, destinations = [], onChange }: LmsPublicationProps) {
   const router = useRouter();
   const [reprendre, setReprendre] = useState<{ index: number; pret: boolean } | null>(null);
   const t = useTranslations("lms");
@@ -89,8 +88,8 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, fus
 
   const etat = pub.retireeLe
     ? t("etat_retiree")
-    : pub.publieeLe
-      ? instantAffiche(pub.publieeLe, fuseau, locale)
+    : pub.publieeLeMurale
+      ? heureMuraleEnMots(pub.publieeLeMurale, locale)
       : pub.programmeePour
         ? `${t("etat_programmee")} ${heureMuraleAffichee(pub.programmeePour)}`
         : "";

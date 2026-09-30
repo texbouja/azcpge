@@ -4,7 +4,7 @@ import { baseSis } from '@/db/client';
 import { affectations, classes, cohortes, lmsDroits, lmsPublications, lmsPublicationsClasses, lmsVisites, personnes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
-import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
+import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
 import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 import { cohortesDeLActeur } from '@/lib/lms/acces';
 import { colleEtEleve } from '@/lib/lms/colles';
@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
     const enseignants: Record<string, string[]> = {};
     // **La dernière publication de chaque cours**, visible et non retirée : le
     // corps de sa carte (Sadik, 28 sept.).
-    const dernieres: Record<string, { titre: string; publieeLe: Date; categorieId: string }> = {};
+    const dernieres: Record<string, { titre: string; publieeLe: Date; publieeLeMurale: string; categorieId: string }> = {};
     if (tout) {
       const pubs = await base
         .selectDistinctOn([lmsPublicationsClasses.classeId, lmsPublications.matiereId], {
@@ -80,7 +80,12 @@ export async function GET(request: NextRequest) {
         .where(and(isNotNull(lmsPublications.publieeLe), isNull(lmsPublications.retireeLe)))
         .orderBy(lmsPublicationsClasses.classeId, lmsPublications.matiereId, desc(lmsPublications.publieeLe));
       for (const p of pubs) {
-        dernieres[`${p.classeId}|${p.matiereId}`] = { titre: p.titre, publieeLe: p.publieeLe as Date, categorieId: p.categorieId };
+        dernieres[`${p.classeId}|${p.matiereId}`] = {
+          titre: p.titre,
+          publieeLe: p.publieeLe as Date,
+          publieeLeMurale: heureMuraleDuCentre(p.publieeLe as Date, configuration.fuseau),
+          categorieId: p.categorieId
+        };
       }
 
       const lignes = await base

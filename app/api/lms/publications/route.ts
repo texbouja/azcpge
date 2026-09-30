@@ -9,6 +9,7 @@ import { lireNoeuds } from '@/lib/lms/fichiers';
 import { coursDans } from '@/lib/lms/cours';
 import { creerPublication, piecesDe } from '@/lib/lms/publications';
 import { clePourLesEcheances, echec } from '@/lib/lms/reponses';
+import { heureMuraleDuCentre } from '@/lib/sis/horloge';
 
 /**
  * GET /api/lms/publications — le fil d'un cours (`classeId`, `matiereId`),
@@ -109,6 +110,7 @@ export async function GET(request: NextRequest) {
           categorieId: l.categorieId,
           auteur: l.auteur,
           publieeLe: l.publieeLe,
+          publieeLeMurale: l.publieeLe ? heureMuraleDuCentre(l.publieeLe, acteur.fuseau) : null,
           programmeePour: l.programmeePour,
           retireeLe: l.retireeLe,
           echec: ecrit ? l.echec : null,

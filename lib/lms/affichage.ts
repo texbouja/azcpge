@@ -1,17 +1,28 @@
 /**
  * **Montrer une date sans en emprunter le fuseau.**
  *
- * Un instant (la date de publication) se montre dans le fuseau du centre, qui
- * arrive en argument — jamais celui du navigateur, ni celui de la machine.
- * Une heure murale (l'heure programmée) n'a pas de fuseau : elle se montre
- * telle qu'écrite, sans passer par `Date`.
+ * Tout arrive **en heure murale**, `AAAA-MM-JJTHH:MM` : un instant (la date
+ * de publication) est converti **au serveur**, qui détient le fuseau du centre
+ * et une base de fuseaux à jour (`heureMuraleDuCentre`). Le navigateur ne
+ * convertit rien : sa base peut être périmée — Chromium 147 ignore encore le
+ * retour du Maroc à GMT (0.24). Il ne fait que mettre les chiffres en mots,
+ * en UTC, la seule zone qu'aucune base ne peut avoir fausse.
  */
-export function instantAffiche(iso: string, fuseau: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { timeZone: fuseau, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+function enUtc(mural: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(mural);
+  return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0))) : null;
 }
 
-export function jourAffiche(iso: string, fuseau: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { timeZone: fuseau, day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
+/** `2026-09-30T20:47` → « 30 sept. 2026, 20:47 ». */
+export function heureMuraleEnMots(mural: string, locale: string): string {
+  const d = enUtc(mural);
+  return d ? new Intl.DateTimeFormat(locale, { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(d) : mural;
+}
+
+/** `2026-09-30T20:47` → « 30 sept. 2026 ». */
+export function jourMuralEnMots(mural: string, locale: string): string {
+  const d = enUtc(mural);
+  return d ? new Intl.DateTimeFormat(locale, { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(d) : mural;
 }
 
 /** `2026-10-02T08:00` → `02/10/2026 08:00`. */
