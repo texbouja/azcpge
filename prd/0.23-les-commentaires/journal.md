@@ -135,3 +135,8 @@ parti à idbarka.achraf@ (« Réclamation — Mathématiques · DS Maths — MPS
 de recette-rec-eleve@). Dit à Sadik. Une recette qui écrit en ouvre
 d'autres qu'elle n'a pas prévues : elle doit tenir les avis coupés pour
 tout fil, pas pour ceux qu'elle a montés.
+
+**Question → réponse (Sadik)** : la clôture suivant la réponse dans l'heure
+ne part pas en avis (un par fil et par heure) ; faut-il l'envoyer toujours ?
+« L'élève voit la clôture de sa réclamation (une fois traitée). » Il la lit
+sur sa fiche, close, le fil fermé : la cadence reste telle quelle.
