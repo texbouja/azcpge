@@ -47,7 +47,7 @@ cache.
 | publication du LMS (cours, espace commun, activité) | discussion | — (l'auteur de la publication est avisé) | 2 |
 | absence d'un élève | réclamation | la scolarité | 3 |
 | note de DS d'un élève | réclamation | la scolarité | 3 |
-| évaluation de colle d'un élève | réclamation | la scolarité (§ 9) | 4 |
+| évaluation de colle d'un élève | réclamation | la scolarité | 4 |
 
 **Les professeurs discutent entre eux là où les élèves ne lisent pas** —
 dans les activités et espaces communs réservés aux professeurs (0.20.1) :
@@ -81,6 +81,11 @@ ils ne sont pas de ce chantier.
   passe par la rectification (0.04), comme aujourd'hui.
 - **La scolarité la clôt**, une fois une réponse apportée. Close, elle ne
   se rouvre pas : une nouvelle réclamation s'ouvre si l'élève y tient.
+- **Elle est tranchée avant le conseil de classe** (Sadik, 30 sept.) : elle
+  s'ouvre jusqu'au conseil du trimestre de son objet, et le conseil ne se
+  clôt pas tant qu'une réclamation de son trimestre reste ouverte — un
+  refus nommé, désignant l'élève et l'objet, comme la note qui manque
+  (règle 30).
 - **Elle ne décide rien.** Changer une note passe toujours par la
   rectification (0.04) ou la saisie ; justifier une absence, par l'écran
   *Absences*. La réclamation y renvoie d'un lien, elle ne s'y substitue pas.
@@ -112,11 +117,11 @@ fil et par heure** au plus, pour un même destinataire.
 | --- | --- |
 | 1 — le fil | les tables ; la fonction commune — lire un fil selon l'objet, écrire, corriger, masquer ; ses épreuves |
 | 2 — la discussion d'une publication | sous une publication du LMS, le fil de ses lecteurs ; l'avis à l'auteur |
-| 3 — la réclamation d'une absence ou d'une note | depuis *Ma fiche*, l'élève réclame ; *À traiter* pour la scolarité ; l'avis ; la clôture ; la modération |
+| 3 — la réclamation d'une absence ou d'une note | depuis *Ma fiche*, l'élève réclame ; *À traiter* pour la scolarité ; l'avis ; la clôture ; la modération ; le conseil ne se clôt pas sur une réclamation ouverte |
 | 4 — la réclamation d'une colle | depuis *Mes colles*, l'élève réclame ; la scolarité répond |
 | 5 — recette | un compte de chaque rôle, téléphone et poste |
 
-## 9. Tranché (Sadik, 30 sept.), et ce qui reste
+## 9. Tranché (Sadik, 30 sept.)
 
 1. **L'élève commente les publications** : il pose des questions, signale
    des coquilles — sans quoi seul l'auteur commenterait son document.
@@ -128,11 +133,8 @@ fil et par heure** au plus, pour un même destinataire.
 5. **La modération** : la scolarité dans le SIS seulement (les
    réclamations) ; dans le LMS, le créateur de la publication ou de
    l'activité ; le superStaff y est spectateur.
+6. **Le délai** : la réclamation est tranchée avant le conseil de classe.
+7. **Toutes les réclamations vont à la scolarité**, celles des colles
+   comprises.
 
-**Reste ouvert, à trancher au lot 3 ou 4 :**
-
-- **Le délai de réclamation** : sans limite, ou jusqu'à une échéance (le
-  conseil du trimestre, un nombre de jours) ?
-- **La réclamation d'une colle** va-t-elle aussi à la scolarité (proposé,
-  par la règle 3), ou au colleur, qui pose lui-même la note et clôt
-  l'évaluation ?
+Rien ne reste à trancher : le plan s'exécute.

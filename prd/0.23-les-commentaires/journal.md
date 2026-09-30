@@ -19,3 +19,7 @@
 
 Restent ouverts : le délai de réclamation ; qui répond d'une réclamation de
 colle.
+
+**Question → réponse (Sadik)**, sur les deux points restés ouverts :
+« La réclamation doit être tranchée avant le conseil de classe. Toutes les
+réclamations s'adressent au staff, y compris les colles. »
