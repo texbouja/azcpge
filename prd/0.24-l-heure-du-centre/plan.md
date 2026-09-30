@@ -42,3 +42,13 @@ et une base à jour, et arrive à l'écran déjà en heure murale.
   instants, affichés par le navigateur : elles guérissent avec la mise à
   jour des navigateurs. Les corriger ici voudrait embarquer une base de
   fuseaux dans l'application.
+
+## 5. Recette (30 sept., 21 h 08 à Casablanca)
+
+Navigateur réglé sur `Africa/Casablanca` avec la base de Chromium 147, qui
+s'y croit à 22 h 08 ; iPhone 13 et poste ; comptes jetables détruits.
+
+| | téléphone | poste |
+| --- | --- | --- |
+| séance flottante de 8 h à 9 h 30, vue *Jour* | 08:00 – 09:30 | 08:00 – 09:30 |
+| publication et commentaire de la même minute | 21:08 · 21:08 | 21:08 · 21:08 |
