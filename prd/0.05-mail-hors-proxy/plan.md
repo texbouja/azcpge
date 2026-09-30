@@ -1,4 +1,4 @@
-# 0.05 — L'adresse que Stalwart voit
+# 0.05 — Mail hors proxy
 
 Trois pannes en huit jours, la même à chaque fois, et la troisième était en
 cours quand ce plan s'est écrit. Ce chantier ne livre pas une fonction : il
@@ -124,7 +124,7 @@ dégâts, pas leur origine.
 | Lot | |
 | --- | --- |
 | 1 — poser le réglage | **fait**, et vérifié : rien d'autre n'a bougé dans l'objet |
-| 2 — l'éprouver | **n'a pas pu se faire**, et ce qu'on a vu est négatif : le réglage ne corrige pas l'attribution des bannissements |
+| 2 — l'éprouver | **fait le 23 sept.**, par le lot 5 : le réglage d'en-tête n'y suffisait pas, sortir du relais oui (§ 10) |
 | 3 — que la panne se voie | **fait** : le serveur journalise enfin, et une sentinelle veille toutes les cinq minutes |
 | 4 — que la porte ne se referme plus | **fait** : plus aucun bannissement définitif |
 
@@ -691,3 +691,63 @@ v=spf1 mx ip4:169.58.239.245 -all
 
 *(Sadik — enregistrement TXT de `mpstar.ma`.)* `mx` est conservé : il couvre
 la seconde adresse si l'émission devait y passer un jour.
+
+
+## 10. Clôture — 23 septembre 2026
+
+**Le chantier ne livrait pas une fonction : il retirait une cause.** Elle est
+retirée.
+
+Stalwart ne voyait jamais l'adresse de ses visiteurs : entre lui et Internet
+il y avait nginx, et ce qu'il bannissait était la porte. Trois pannes en huit
+jours, chacune fermant le service pour tout le monde pendant que le scanneur
+continuait. Deux tentatives de correction par la configuration ont échoué —
+la seconde a causé la panne la plus longue.
+
+**Ce qui a marché est ce que le § 8 nommait sans pouvoir le faire** : sortir
+le courrier de derrière le relais, en lui donnant une adresse à lui.
+
+### Ce qui est en place
+
+| | |
+| --- | --- |
+| `mail.mpstar.ma` | servi par Stalwart seul, sur `84.247.132.33` |
+| certificat | obtenu et renouvelé par Stalwart (ACME, TLS-ALPN-01), plus aucun relais |
+| nginx | épinglé sur la première adresse ; son vhost `mail.` a disparu |
+| pare-feu | refus par défaut dans `DOCKER-USER`, rejoué par systemd |
+| `useXForwarded` | **fermé** — exposé en direct, il laissait usurper l'adresse d'un tiers |
+
+### La preuve, et elle n'est pas simulée
+
+Trois sondes réelles bannies depuis la bascule, chacune **sur sa propre
+adresse** (`87.192.41.15`, `213.209.159.175`, `66.132.172.140`), aucune
+adresse interne touchée, et le service debout pendant. C'est l'épreuve du lot
+2, que les trois pannes rendaient impossible.
+
+### Ce que ce chantier a appris, au-delà de lui
+
+- **Déplacer un nom déplace tout ce qui le désigne** : le `MX`, SPF, et le
+  PTR — qui pointe un nom, pas une adresse. Les trois ont cassé tour à tour,
+  et le dernier a rejeté du courrier avant qu'on le voie.
+- **Une commande qui réussit n'a pas forcément agi** : `systemctl reload
+  nginx` rend `0` sur un rechargement refusé, et l'API d'invitation rend
+  « invitée » sur un courrier mis en file, pas remis.
+- **Une règle de pare-feu ne se vérifie que par son compteur** : ni depuis la
+  machine qu'elle protège, ni par une sonde dont on ne maîtrise pas le cache.
+- **Un fork hérite des raisons autant que du code**, et elles périment sans
+  prévenir — la garde de session de Bulwark en est l'exemple, corrigée au
+  chantier 0.02.1 le même jour.
+
+### Ce qui reste, et où c'est suivi
+
+| | qui | quand |
+| --- | --- | --- |
+| constater le renouvellement ACME automatique, puis retirer le certificat importé, la lignée certbot de `mail.` et son hook | agent | **7 nov. 2026** |
+| retirer l'enregistrement `A` de `login.mpstar.ma` | Sadik | quand il veut |
+| remonter le TTL de `mail.mpstar.ma` à 3600 | Sadik | une semaine après la bascule |
+| `DMARC p=quarantine`, après lecture des rapports `rua` | Sadik | plus tard |
+| les ports de courrier publiés sur `0.0.0.0`, et le 587 ouvert sur rien | agent | § 9.7, une seule recréation |
+| `tex.mpstar.ma` rend un 502 en attendant son retour | Sadik | § 9.7 |
+
+**Le chantier est clos.** Ce qui précède ne le rouvre pas : ce sont des suites
+datées, chacune sans effet sur la cause retirée.

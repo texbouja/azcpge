@@ -774,3 +774,37 @@ nom d'une zone sans retirer sa lignée pose une panne à retardement.
 joint Stalwart, IMAPS présente un certificat valide, la base SIS répond.
 Restent debout et hors de ce ménage : `atelier*` et `cpge-postgres`, d'autres
 projets à la charge de leur propriétaire.
+
+## 23 septembre 2026 — clôture
+
+**Étape 6 — le vhost de `mail.` retiré.** Le relais est sorti du chemin du
+courrier. Contrôlé après rechargement : `mail.mpstar.ma` rend 302 depuis
+`84.247.132.33`, le socle joint Stalwart (200), `mpstar.ma` 200, `az.` 307.
+Le fragment `snippets/sondes.conf` **reste** — `az.mpstar.ma` l'inclut aussi,
+et lui est toujours derrière le relais.
+
+*(Sa copie de sauvegarde a échoué, et Sadik avait par ailleurs supprimé
+`/root/sauvegardes`. Le vhost tenait en deux blocs : redirection `:80` avec
+`/.well-known/acme-challenge/` sur `/var/www/acme`, et `:443` avec les
+certificats certbot de `mail.mpstar.ma`, `client_max_body_size 50m`,
+`snippets/sondes.conf`, et `proxy_pass http://127.0.0.1:8080` avec
+`snippets/proxy-common.conf`. Rien qui ne se réécrive en cinq minutes, mais
+autant que ce soit écrit.)*
+
+**Étape 7 — l'épreuve, faite par la réalité.** Le lot 2 du § 5 demandait
+qu'une sonde volontaire fasse bannir **son** adresse et non la porte. Trois
+sondes réelles s'en sont chargées depuis la bascule :
+
+| adresse | ce qu'elle cherchait | écouteur |
+| --- | --- | --- |
+| `87.192.41.15` | `/config/app.php` | https |
+| `213.209.159.175` | `/../.env` | https |
+| `66.132.172.140` | commande SMTP invalide | smtp |
+
+**Aucune adresse interne bannie** — ni `169.58.239.245`, ni un réseau Docker.
+Le service est resté debout pendant : webmail 302, socle 200. C'est
+exactement ce que les trois pannes rendaient impossible, et c'est constaté,
+pas simulé.
+
+> Une épreuve que la production fournit d'elle-même vaut mieux qu'une sonde
+> mise en scène : elle ne peut pas être accidentellement complaisante.
