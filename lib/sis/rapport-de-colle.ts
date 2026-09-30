@@ -33,6 +33,7 @@ export function sourceDuRapport(e: EnteteDePlanche, ev: EvaluationDuRapport, eno
     classe: e.classe,
     creneau: e.creneau,
     groupe: e.groupe,
+    salle: e.salle,
     programme: e.programme,
     annee: `Année ${e.annee}`,
     absent: ev.absent,
@@ -53,52 +54,52 @@ export function sourceDuRapport(e: EnteteDePlanche, ev: EvaluationDuRapport, eno
   pied: [#d.classe · #d.matiere · #d.creneau],
 )
 
+// **L'élève en tête** (lot 7.2, comme la modale) : son nom en grand, la
+// matière en pastille, la note à droite.
 #v(4mm)
-#bandeau(
-  vedette: (titre: "Note", valeur: if d.absent [Absent] else [#nombre(d.note) #text(size: 9pt, fill: discret)[\\/ #nombre(d.bareme)]], taille: 17pt, poids: "semibold"),
-  (titre: "Élève", valeur: d.eleve, taille: 13pt, poids: "medium", largeur: 1.6fr),
-  (titre: "Matière", valeur: d.matiere),
-  (titre: "Colleur", valeur: d.colleur),
-  (titre: "Créneau", valeur: d.creneau),
-)
-
-#v(2mm)
-#grid(columns: (auto, 1fr), column-gutter: 3mm, row-gutter: 1.5mm,
-  ..if d.groupe != none { (cartouche[Groupe], [#d.groupe]) } else { () },
-  ..if d.programme != none { (cartouche[Programme], [#d.programme]) } else { () },
-)
-
-#if not d.absent and d.rubriques.len() > 0 [
-  #v(5mm)
-  #cartouche[Évaluation]
-  #v(1.5mm)
-  // **Compacte, comme la modale** (lot 7.2) : trois rubriques par ligne,
-  // chacune son libellé, sa note et son maximum.
-  #grid(
-    columns: (1fr, 1fr, 1fr),
-    column-gutter: 3mm,
-    row-gutter: 2mm,
-    ..d.rubriques.map(r => block(width: 100%, stroke: 0.4pt + filet, radius: 1mm, inset: (x: 2.5mm, y: 2mm))[
-      #text(size: 8.5pt)[#r.libelle]
-      #h(1fr)
-      #note(nombre(r.note))
-      #repere[\\/ #nombre(r.maximum)]
-    ])
-  )
+#block(width: 100%, fill: creme, radius: 1.5mm, inset: (x: 4mm, y: 3.5mm))[
+  #grid(columns: (1fr, auto), align: (left + horizon, right + horizon),
+    [#text(size: 17pt, weight: "semibold")[#d.eleve] #h(3mm) #pastille(upper(d.matiere))],
+    if d.absent [#text(size: 15pt, weight: "semibold", fill: discret)[Absent]]
+    else [#text(size: 17pt, weight: "semibold", fill: bordeaux)[#nombre(d.note)] #text(size: 10pt, fill: discret)[\\/ #nombre(d.bareme)]])
 ]
 
-#v(4mm)
-#cartouche[Observations]
-#v(1.5mm)
-#voix(d.observations)
+#v(3mm)
+#zone([Informations])[
+  #grid(columns: (1fr, 1fr, 1fr), column-gutter: 4mm, row-gutter: 3mm,
+    ..if d.programme != none { (grid.cell(colspan: 3, champ([Programme], d.programme)),) } else { () },
+    champ([Colleur], d.colleur),
+    champ([Créneau], d.creneau),
+    ..if d.salle != none { (champ([Salle], d.salle),) } else { () },
+    ..if d.groupe != none { (champ([Groupe], d.groupe),) } else { () },
+  )
+]
 ${
   enonces === null
     ? ''
     : `
-#pagebreak()
-#cartouche[Planche]
-#v(2mm)
-${enoncesEnTypst(enonces, false)}`
+#v(3mm)
+#zone([Énoncé])[
+${enoncesEnTypst(enonces, 'zone')}
+]`
 }
+
+#v(3mm)
+#zone([Évaluation], droite: if d.absent [#pastille[Absent]] else [#pastille[#nombre(d.note) \\/ #nombre(d.bareme)]])[
+  #if not d.absent and d.rubriques.len() > 0 [
+    // **Compacte** : trois rubriques par ligne, chacune sa note et son maximum.
+    #grid(columns: (1fr, 1fr, 1fr), column-gutter: 3mm, row-gutter: 2mm,
+      ..d.rubriques.map(r => block(width: 100%, stroke: 0.4pt + filet, radius: 1mm, inset: (x: 2.5mm, y: 2mm))[
+        #text(size: 8.5pt)[#r.libelle]
+        #h(1fr)
+        #note(nombre(r.note))
+        #repere[\\/ #nombre(r.maximum)]
+      ]))
+    #v(3mm)
+  ]
+  #cartouche[Observations]
+  #v(1mm)
+  #voix(d.observations)
+]
 `;
 }

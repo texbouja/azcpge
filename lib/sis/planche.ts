@@ -51,11 +51,14 @@ export interface Depot {
  * précède ; en `continu`, empilées à pleine largeur. Le rapport de colle
  * s'en sert aussi.
  */
-export function enoncesEnTypst(enonces: string | Depot, continu: boolean): string {
+export function enoncesEnTypst(enonces: string | Depot, continu: boolean | 'zone'): string {
   if (typeof enonces === 'string') return '#cmarker.render(d.enonces, math: mitex, raw-typst: false, set-document-title: false)';
   const chemin = valeurTypst(enonces.chemin);
   const pages = enonces.pages === null ? [null] : Array.from({ length: enonces.pages }, (_, i) => i + 1);
   const image = (page: number | null, taille: string) => `image(${chemin}${page === null ? '' : `, page: ${page}`}, ${taille})`;
+  // Dans une zone du rapport : chaque page tient sous l'intitulé de la zone,
+  // entière et centrée, plutôt que de le laisser seul en bas de page.
+  if (continu === 'zone') return pages.map((n) => `#align(center, ${image(n, 'height: 160mm, fit: "contain"')})`).join('\n#v(3mm)\n');
   if (continu) return pages.map((n) => `#${image(n, 'width: 100%')}`).join('\n#v(3mm)\n');
   return pages
     .map((n) => `#grid(rows: (1fr,), align(center, ${image(n, 'width: 100%, height: 100%, fit: "contain"')}))`)

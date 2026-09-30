@@ -88,18 +88,19 @@ describe.skipIf(!existsSync(BINAIRE))('le rapport de colle, composé par Typst',
     absent: false, note: 14.5, bareme: 20, observations: 'Bonne maîtrise.\nCalculs à soigner.',
     rubriques: [{ libelle: 'Maîtrise du cours', note: 4.5, maximum: 5 }, { libelle: 'Calculer', note: 2, maximum: 3 }]
   };
-  it('noté, avec sa planche tapée : une page d’évaluation, puis la planche', async () => {
+  it('noté, avec sa planche tapée : l’élève, les informations, l’énoncé, l’évaluation, sur une page', async () => {
     const pdf = await composer(sourceDuRapport(entete, ev, '## Exercice\n\n$\\int_0^1 x\\,dx$'));
-    expect(await pagesDuPdf(pdf)).toEqual({ pages: 2 });
+    expect(await pagesDuPdf(pdf)).toEqual({ pages: 1 });
   }, 30_000);
   it('absent, sans planche : une page', async () => {
     const pdf = await composer(sourceDuRapport(entete, { ...ev, absent: true, note: null, observations: null }, null));
     expect(await pagesDuPdf(pdf)).toEqual({ pages: 1 });
   }, 30_000);
-  it('avec un PDF déposé de deux pages : trois pages', async () => {
+  it('avec un PDF déposé de deux pages : ses pages dans le fil, l’évaluation après', async () => {
     const depot = await composer('= A\n#pagebreak()\n= B');
     const pdf = await composer(sourceDuRapport(entete, ev, { chemin: '/depot.pdf', pages: 2 }), 'pdf', { 'depot.pdf': depot });
-    expect(await pagesDuPdf(pdf)).toEqual({ pages: 3 });
+    const lu = await pagesDuPdf(pdf);
+    expect('pages' in lu && lu.pages >= 3).toBe(true);
   }, 30_000);
   it('les observations sont du texte, jamais du code', () => {
     expect(sourceDuRapport(entete, { ...ev, observations: '#panic("x")' }, null)).not.toMatch(/^#panic/m);

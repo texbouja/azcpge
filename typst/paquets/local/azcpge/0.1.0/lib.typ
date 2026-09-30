@@ -200,3 +200,25 @@
     [ #cartouche(gauche) #v(12mm) #line(length: 60%, stroke: 0.4pt + filet) ],
     [ #cartouche(droite) #v(12mm) #line(length: 60%, stroke: 0.4pt + filet) ])
 }
+
+/// **Une pastille** — une donnée courte mise en valeur : une matière, une
+/// note. Dans le bordeaux du centre, sur son fond pâli.
+#let pastille(corps, taille: 8.5pt) = box(
+  fill: bordeaux.lighten(88%), radius: 2mm, inset: (x: 2mm, y: 0.9mm),
+  text(size: taille, weight: "semibold", fill: bordeaux)[#corps])
+
+/// **Une zone titrée** — un intitulé sur fond de marque, ce qu'il résume à
+/// droite (une note, un état), puis son contenu. La forme des zones de la
+/// modale d'évaluation (0.22, lot 7.2) ; elle se coupe d'une page à l'autre
+/// quand son contenu la déborde.
+#let zone(titre, droite: none, corps) = block(width: 100%, stroke: 0.5pt + filet, radius: 1.5mm, breakable: true)[
+  #block(width: 100%, fill: creme, inset: (x: 3mm, y: 2mm), radius: (top: 1.5mm), below: 0pt, sticky: true)[
+    #grid(columns: (1fr, auto), align: (left + horizon, right + horizon),
+      text(size: 9.5pt, weight: "semibold")[#titre],
+      if droite == none [] else [#droite])
+  ]
+  #block(width: 100%, inset: 3mm, above: 0pt)[#corps]
+]
+
+/// Un champ : son intitulé en cartouche, sa valeur dessous.
+#let champ(titre, valeur) = [#cartouche[#titre] \ #text(size: 9.5pt)[#valeur]]
