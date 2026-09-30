@@ -256,13 +256,14 @@ const MOYENNES: EcranSis = {
 /**
  * **Les colles — leurs moyennes, comme *Moyennes* pour les DS** (0.22, lot 9).
  *
- * Même porte que *Moyennes* : qui lit les notes d'une classe lit ses colles.
+ * Son droit à lui (0081) : l'écran est celui de la classe, et l'élève, qui
+ * lit ses notes, lit ses colles sur sa fiche.
  */
 const COLLES: EcranSis = {
   id: "colles",
   href: "/sis/colles",
   icone: ClipboardCheck,
-  droit: "notes",
+  droit: "colles",
   action: "consulter",
   vide: "colles_ecran_vide",
 };

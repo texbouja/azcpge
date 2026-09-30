@@ -2,7 +2,7 @@
  * **Les colles d'une classe — les moyennes, comme *Moyennes* le fait pour les
  * DS** (chantier 0.22, lot 9).
  *
- * Même porte que *Moyennes* (`notes`, consulter), même limite : la classe
+ * Son droit à lui (`colles`, consulter — 0081 ; l'élève ne l'a pas), la même limite que *Moyennes* : la classe
  * (règle 29). Qui tient le temps voit toutes les classes ; un professeur,
  * celles où il enseigne. La moyenne ne se sert pas : elle se calcule dans la
  * page, trimestre par trimestre, avec le même calcul que la fiche
@@ -21,7 +21,7 @@ import { nomAffiche } from '@/lib/sis/noms';
 import { logger } from '@/lib/logger';
 
 export async function GET(request: NextRequest) {
-  const verdict = await exigerEcran(request, 'notes', 'consulter');
+  const verdict = await exigerEcran(request, 'colles', 'consulter');
   if (!verdict.ok) return verdict.reponse;
 
   try {
