@@ -3752,6 +3752,8 @@
     "motif_correcteur_hors_liste": "Unknown marker"
   },
   "lms": {
+    "reessayer": "Retry",
+    "planche_enregistrement": "Saving…",
     "evaluation_zone_infos": "Details",
     "evaluation_zone_enonce": "Statement",
     "evaluation_zone_evaluation": "Assessment",

@@ -212,40 +212,81 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
 
   const aEnregistrer = Object.entries(brouillons).filter(([, x]) => x.change);
 
-  const enregistrer = async () => {
-    setEnCours(true);
-    setErreur(null);
-    try {
-      const planches = [];
-      for (const [eleveId, x] of aEnregistrer) {
-        let fichier: { blobId: string; nom: string; type: string } | undefined;
-        if (x.mode === "fichier" && x.fichier) {
-          if (!client) throw new Error("client");
-          const { blobId, type } = await client.uploadBlob(x.fichier);
-          fichier = { blobId, nom: x.fichier.name, type: type || x.fichier.type };
+  /**
+   * **La planche s'enregistre d'elle-même** (30 sept.) : fermée sur des
+   * corrections non enregistrées, la modale les jetait sans rien dire. Ce qui
+   * part est photographié à l'envoi : une frappe arrivée pendant l'envoi reste
+   * « à enregistrer » et repart ensuite. Un seul envoi à la fois.
+   */
+  const enVol = useRef<Promise<boolean> | null>(null);
+  const enregistrer = async (): Promise<boolean> => {
+    if (enVol.current) return enVol.current;
+    const envoyes = Object.fromEntries(aEnregistrer);
+    const programmeEnvoye = programme;
+    enVol.current = (async () => {
+      setEnCours(true);
+      setErreur(null);
+      try {
+        const planches = [];
+        for (const [eleveId, x] of Object.entries(envoyes)) {
+          let fichier: { blobId: string; nom: string; type: string } | undefined;
+          if (x.mode === "fichier" && x.fichier) {
+            if (!client) throw new Error("client");
+            const { blobId, type } = await client.uploadBlob(x.fichier);
+            fichier = { blobId, nom: x.fichier.name, type: type || x.fichier.type };
+          }
+          planches.push({ eleveId, mode: x.mode, source: x.mode === "markdown" ? x.markdown : x.mode === "riche" ? x.riche ?? JSON.stringify({ type: "doc" }) : null, fichier });
         }
-        planches.push({ eleveId, mode: x.mode, source: x.mode === "markdown" ? x.markdown : x.mode === "riche" ? x.riche ?? JSON.stringify({ type: "doc" }) : null, fichier });
+        const r = await apiFetch("/api/lms/colles/planches", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+          body: JSON.stringify({ creneauId, semaine, programme: programmeEnvoye, planches }),
+        });
+        if (!r.ok) {
+          const corps = (await r.json().catch(() => ({}))) as { error?: string };
+          setErreur(corps.error ?? "indisponible");
+          return false;
+        }
+        // N'est enregistré que ce qui n'a pas bougé depuis l'envoi.
+        setBrouillons((tous) =>
+          Object.fromEntries(
+            Object.entries(tous).map(([id, x]) => [id, envoyes[id] && x === envoyes[id] ? { ...x, fichierNom: x.fichier?.name ?? x.fichierNom, fichier: null, change: false } : x])
+          )
+        );
+        setProgrammeChange((c) => (c && programmeRef.current === programmeEnvoye ? false : c));
+        setEnregistree(true);
+        return true;
+      } catch {
+        setErreur("indisponible");
+        return false;
+      } finally {
+        setEnCours(false);
+        enVol.current = null;
       }
-      const r = await apiFetch("/api/lms/colles/planches", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({ creneauId, semaine, programme, planches }),
-      });
-      if (!r.ok) {
-        const corps = (await r.json().catch(() => ({}))) as { error?: string };
-        setErreur(corps.error ?? "indisponible");
-        return;
-      }
-      setBrouillons((tous) =>
-        Object.fromEntries(Object.entries(tous).map(([id, x]) => [id, x.change ? { ...x, fichierNom: x.fichier?.name ?? x.fichierNom, fichier: null, change: false } : x]))
-      );
-      setProgrammeChange(false);
-      setEnregistree(true);
-    } catch {
-      setErreur("indisponible");
-    } finally {
-      setEnCours(false);
+    })();
+    return enVol.current;
+  };
+  const programmeRef = useRef(programme);
+  programmeRef.current = programme;
+  const enregistrerRef = useRef(enregistrer);
+  enregistrerRef.current = enregistrer;
+
+  // Une seconde et demie après la dernière frappe ; relancé si des frappes
+  // sont arrivées pendant l'envoi précédent.
+  const aSauver = charge && (aEnregistrer.length > 0 || programmeChange);
+  useEffect(() => {
+    if (!aSauver || enCours || erreur) return;
+    const minuteur = window.setTimeout(() => void enregistrerRef.current(), 1500);
+    return () => window.clearTimeout(minuteur);
+  }, [aSauver, enCours, erreur, brouillons, programme]);
+
+  /** Fermer attend l'enregistrement : rien ne se perd en refermant. */
+  const fermer = async () => {
+    if (aSauver || enVol.current) {
+      if (enVol.current) await enVol.current;
+      if ((aEnregistrer.length > 0 || programmeChange) && !(await enregistrerRef.current())) return;
     }
+    onFerme();
   };
 
   const cleErreur = erreur ? `erreur_${erreur}` : null;
@@ -256,7 +297,7 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
         <header className="flex items-center gap-2 border-b border-border px-4 py-3">
           <FileText className="w-4 h-4 text-muted-foreground" />
           <h2 className="min-w-0 truncate text-base font-semibold">{titre}</h2>
-          <button type="button" onClick={onFerme} aria-label={t("fermer")} className="ms-auto rounded p-1 hover:bg-muted">
+          <button type="button" onClick={() => void fermer()} aria-label={t("fermer")} className="ms-auto rounded p-1 hover:bg-muted">
             <X className="w-4 h-4" />
           </button>
         </header>
@@ -360,7 +401,15 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
 
         <footer className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
           {cleErreur && <p className="me-auto text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur) : t("erreur_indisponible")}</p>}
-          {enregistree && !cleErreur && <span className="me-auto text-xs text-muted-foreground">{t("planche_enregistree")}</span>}
+          {/* L'état de l'enregistrement, comme une donnée. */}
+          {!cleErreur && (enCours || aSauver ? (
+            <span className="me-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              {t("planche_enregistrement")}
+            </span>
+          ) : enregistree ? (
+            <span className="me-auto text-xs text-muted-foreground">{t("planche_enregistree")}</span>
+          ) : null)}
           {charge && aComposer && (
             <>
               <button type="button" onClick={() => setVue(vue === "apercu" ? "saisie" : "apercu")} className="rounded-md border border-border px-3 py-2 text-sm hover:bg-muted lg:hidden">
@@ -372,13 +421,14 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
               </button>
             </>
           )}
-          <button type="button" onClick={onFerme} className="ms-auto rounded-md px-3 py-2 text-sm hover:bg-muted">
+          <button type="button" onClick={() => void fermer()} className="ms-auto rounded-md px-3 py-2 text-sm hover:bg-muted">
             {t("fermer")}
           </button>
-          <button type="button" onClick={enregistrer} disabled={enCours || !charge || (!aEnregistrer.length && !programmeChange)} className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60">
-            {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
-            {t("enregistrer")}
-          </button>
+          {cleErreur && (
+            <button type="button" onClick={() => { setErreur(null); void enregistrer(); }} disabled={enCours} className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60">
+              {t("reessayer")}
+            </button>
+          )}
         </footer>
       </div>
     </Superposition>
