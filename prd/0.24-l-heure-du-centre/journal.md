@@ -15,3 +15,12 @@ est périmée elle aussi.
 que tout instant s'affiche juste, courrier compris : une dépendance lourde
 pour un écart que la mise à jour des navigateurs efface. On retire la
 conversion là où l'heure est murale, et le serveur convertit le reste.
+
+## 30 sept. 2026 — Stalwart et tzdata
+
+**Question → réponse (Sadik)** : monter Stalwart pour guérir les événements
+créés au calendrier ? Relevé : v0.16.24 (27 sept.) embarque les mêmes bases
+de fuseaux que v0.16.19 — `chrono-tz` 0.10.4 (juillet 2025), `jiff-tzdb`
+0.1.8 —, antérieures à tzdata 2026c. « On attend la mise à jour tzdata. On
+reste sur la version actuelle de Stalwart. » Un événement créé au
+calendrier garde son heure de trop d'ici là.
