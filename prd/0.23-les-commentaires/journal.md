@@ -23,3 +23,29 @@ colle.
 **Question → réponse (Sadik)**, sur les deux points restés ouverts :
 « La réclamation doit être tranchée avant le conseil de classe. Toutes les
 réclamations s'adressent au staff, y compris les colles. »
+
+## 30 sept. 2026 — dev maison ou dépendance, et l'état du système
+
+**Chemin écarté — une dépendance pour les commentaires** (Sadik a posé la
+question). Il faudrait qu'elle lise les droits de nos objets (le partage
+d'une publication, la portée d'une note, le colleur d'une colle), porte un
+état et une échéance (la réclamation, le conseil), garde les données chez
+nous (décision 2) et reconnaisse nos comptes (Stalwart). Les moteurs
+auto-hébergés (Remark42, Isso, Comentario) sont faits pour un blog : un fil
+par page, public, leurs propres comptes — ni droit par fil, ni fil privé, ni
+état. Les services hébergés (Liveblocks, Velt, les commentaires de Tiptap)
+sortent les données ; Giscus et Utterances exigent un compte GitHub. Le
+courrier de Stalwart comme support perd l'état, l'objet et le blocage du
+conseil. Le cœur est maison : deux tables et une fonction qui réutilise nos
+règles de lecture.
+
+**Chemin écarté — une bibliothèque Markdown** (`react-markdown`,
+`markdown-it`) pour afficher un commentaire : rien ne rend du Markdown côté
+navigateur aujourd'hui, et un commentaire n'a ni titre ni liste. Le texte,
+ses retours à la ligne, ses liens et ses formules (KaTeX, déjà posé)
+suffisent.
+
+**Contradiction — il n'y a ni groupe ni boîte de la scolarité.** Le plan
+envoie les avis de réclamation « à la scolarité » ; aucun groupe Stalwart
+ne la réunit (seuls `profs` et `direction` existent). Les avis partent en
+copie cachée aux comptes du staff, relus à chaque envoi.
