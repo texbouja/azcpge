@@ -94,3 +94,13 @@ partout par défaut, et le créateur garde la main pour fermer.
 « Le créateur de l'activité modère » aurait fait modérer le superStaff,
 spectateur dans le LMS. Seule l'activité d'un professeur donne un créateur
 qui modère.
+
+**Contradiction — le navigateur ne connaît pas encore le fuseau du Maroc.**
+Recette du lot 2 : un commentaire écrit à 20 h 47 (Casablanca, GMT depuis
+le 20 sept.) s'affiche 20:47 ; la publication de la même minute, 21:47.
+Le fil reçoit l'heure murale calculée au serveur (Node, tz 2026c) ;
+`instantAffiche` et `jourAffiche` (`lib/lms/affichage.ts`) la calculent
+dans le navigateur, et Chromium 147 applique encore UTC+1. Tout écran du
+LMS qui formate un instant côté client — la publication, le cours, la
+classe — a une heure d'avance chez qui n'a pas un navigateur à jour. Hors
+de ce chantier ; signalé à Sadik.
