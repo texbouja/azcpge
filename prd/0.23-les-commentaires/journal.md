@@ -119,3 +119,19 @@ Une réclamation de note vise donc un devoir **de la classe de l'élève**
 (`periodes_classes`), qu'il ait sa note ou non : « je n'ai pas de note » se
 réclame aussi. L'épreuve a d'abord laissé passer un devoir d'une autre
 classe ; la jointure sur la classe le refuse.
+
+**Contradiction — la fiche de l'élève ne montrait aucune note.** Recette
+du lot 3 : pas une puce sur *Ma fiche*, note posée. `/api/sis/moi` lisait
+la grille à la portée de l'élève (`soi`), et la grille ne retient un devoir
+qu'à la portée `classe`. Défaut de 0.12, invisible faute de note saisie ;
+corrigé à part (`fix(sis): Ma fiche montre ses notes à l'élève`).
+
+**Contradiction — la recette a écrit à la scolarité réelle.** Le montage
+marquait la scolarité comme déjà avisée sur les deux réclamations qu'il
+ouvrait, pour que personne du centre ne reçoive rien. Mais au poste, la
+réclamation de note était déjà close (au téléphone) : le message de
+l'élève en a ouvert une troisième, que rien ne couvrait, et un avis est
+parti à idbarka.achraf@ (« Réclamation — Mathématiques · DS Maths — MPSI »,
+de recette-rec-eleve@). Dit à Sadik. Une recette qui écrit en ouvre
+d'autres qu'elle n'a pas prévues : elle doit tenir les avis coupés pour
+tout fil, pas pour ceux qu'elle a montés.
