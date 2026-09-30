@@ -15,6 +15,7 @@ import { ImagePreviewModal } from "@/components/files/image-preview-modal";
 import { FilePreviewModal } from "@/components/files/file-preview-modal";
 import { LmsFormulaire } from "@/components/lms/lms-formulaire";
 import { DisqueCategorie } from "@/components/lms/lms-categorie";
+import { Fil, type EtatDuFil } from "@/components/fils/fil";
 import type { Categorie, Detail, Portee } from "@/components/lms/types";
 
 /**
@@ -53,6 +54,8 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, fus
   const [corriger, setCorriger] = useState(false);
   const [retirer, setRetirer] = useState(false);
   const [aRetirer, setARetirer] = useState<string | null>(null);
+  const [commentaires, setCommentaires] = useState(0);
+  const compterLesCommentaires = useCallback((e: EtatDuFil) => setCommentaires(e.messages.filter((m) => !m.masque).length), []);
 
   const charger = useCallback(async () => {
     const reponse = await apiFetch(`/api/lms/publications/${id}`, { headers: getActiveAccountSlotHeaders() });
@@ -171,6 +174,16 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, fus
           );
         })}
       </ul>
+
+      {pub.publieeLe && (
+        <section className="space-y-3 border-t border-border pt-4">
+          <h3 className="text-sm font-semibold">
+            {t("commentaires")}
+            {commentaires > 0 && <span className="ml-1.5 font-normal tabular-nums text-muted-foreground">{commentaires}</span>}
+          </h3>
+          <Fil adresse={`/api/lms/publications/${id}/fil`} onChange={compterLesCommentaires} />
+        </section>
+      )}
 
       {apercu && client && lmsId && (apercu.image ? (
         <ImagePreviewModal

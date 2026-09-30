@@ -119,7 +119,7 @@ export function Fil({ adresse, onChange }: { adresse: string; onChange?: (etat: 
       body: JSON.stringify(corps)
     }).catch(() => null);
     if (!r?.ok) {
-      const raison = r ? ((await r.json().catch(() => ({}))) as { erreur?: string }).erreur : undefined;
+      const raison = r ? ((await r.json().catch(() => ({}))) as { error?: string }).error : undefined;
       setErreur(raison === "texte_trop_long" ? t("texte_trop_long") : t("erreur"));
       return false;
     }

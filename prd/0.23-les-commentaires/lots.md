@@ -183,11 +183,14 @@ planches ; le déplacer serait un autre lot.
 ### 2.1 Les droits — `lib/lms/fil-publication.ts`
 
 - **lire** le fil : `peutLire(acteur, pub, relations)` ;
-- **écrire** : lire, **sauf** par `acteur.tout` seul (le superStaff est
-  spectateur) — `peutLire({ ...acteur, tout: false }, …)` ; et jamais sur
-  une publication archivée (`estArchivee`), où le fil se lit seulement ;
+- **écrire** : lire, **sauf** par `consulter_tout` (spectateurs) et sur une
+  archive ; et **par une activité, selon son droit** : `commenter` ou
+  `editer` écrit, `lire` lit seulement (0.20.1 ; Sadik, 30 sept.). Lue par
+  la classe, un espace ou un droit désigné, elle s'écrit. Migration
+  `0083-commenter-par-defaut.sql` : les natures et cohortes officielles
+  passent de `lire` à `commenter` ;
 - **modérer** (masquer le message d'un autre) : `pub.auteur`, ou le
-  créateur (`cohortes.cree_par`) d'une activité visée ; ni l'administration
+  créateur (`cohortes.cree_par`) d'une activité **de professeur** visée ; ni l'administration
   ni le superStaff.
 
 ### 2.2 La route — `app/api/lms/publications/[id]/fil/route.ts`
@@ -219,7 +222,7 @@ non-lecteur ; écran sur téléphone et poste.
 
 ## Lot 3 — la réclamation d'une absence ou d'une note
 
-### 3.1 Le RBAC — migration `0083-les-reclamations.sql` (additive)
+### 3.1 Le RBAC — migration `0084-les-reclamations.sql` (additive)
 
 ```sql
 INSERT INTO rbac_ecrans (role, ecran, action, acces) VALUES

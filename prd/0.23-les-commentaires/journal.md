@@ -75,3 +75,22 @@ colonne reste, pour qui insérerait à la main.
 `katex/dist/katex.min.css`, comme l'éditeur du courrier ; Vite la passe à
 PostCSS, dont la configuration du dépôt ne se charge pas sous vitest. Le
 test du rendu mocke la feuille ; le composant la garde.
+
+## 30 sept. 2026 — lot 2
+
+**Contradiction — le droit « commenter » existait déjà.** Les lots faisaient
+écrire quiconque lit la publication. Or une activité porte, depuis 0.20.1,
+un droit de ses membres et de ses animateurs : `lire`, `commenter`,
+`editer` — « commenter (à venir) ». En base : les 76 cohortes officielles à
+`lire` (leur nature les fait naître ainsi), la seule activité de professeur
+à `commenter`.
+
+**Question → réponse (Sadik)** : « Le droit décide » — `commenter` ou
+`editer` écrit, `lire` lit le fil sans y écrire ; les cohortes officielles
+passent à `commenter` (migration 0083), pour que les élèves commentent
+partout par défaut, et le créateur garde la main pour fermer.
+
+**Contradiction — le créateur d'une cohorte officielle est la direction.**
+« Le créateur de l'activité modère » aurait fait modérer le superStaff,
+spectateur dans le LMS. Seule l'activité d'un professeur donne un créateur
+qui modère.

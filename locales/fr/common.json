@@ -3766,6 +3766,7 @@
     "syntaxe": "Markdown ; formules entre $…$ ou $$…$$ ; Ctrl+Entrée envoie"
   },
   "lms": {
+    "commentaires": "Commentaires",
     "reessayer": "Réessayer",
     "planche_enregistrement": "Enregistrement…",
     "evaluation_zone_infos": "Informations",
