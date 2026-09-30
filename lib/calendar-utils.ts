@@ -30,8 +30,13 @@ export interface TimedEventLayout {
  * with `fromDisplayDate` before turning grid positions into instants.
  */
 export function getEventStartDate(
-  event: Pick<CalendarEvent, 'start' | 'utcStart' | 'showWithoutTime'>,
+  event: Pick<CalendarEvent, 'start' | 'utcStart' | 'showWithoutTime'> & { timeZone?: string | null },
 ): Date {
+  // A floating event (timeZone null - the SIS sessions) reads the same wall
+  // clock everywhere: its `start` is shown as written, with no conversion.
+  // Going through utcStart would borrow the browser's tz database, which may
+  // be stale (Morocco back to GMT on 2026-09-20, tzdata 2026c - 0.24).
+  if (isFloating(event)) return parseISO(event.start);
   // Prefer utcStart for timed events but fall back to start if utcStart is
   // missing or unparseable - a malformed utcStart used to surface as an
   // Invalid Date that crashed downstream format() calls (#316).
@@ -68,9 +73,14 @@ export function packWeekSegments(rawSegments: CalendarWeekSegment[]): CalendarWe
   });
 }
 
+/** A timed event with no time zone: a wall clock that belongs to no zone. */
+function isFloating(event: { showWithoutTime?: boolean; timeZone?: string | null }): boolean {
+  return !event.showWithoutTime && event.timeZone === null;
+}
+
 /** End of an event as a display date - see `getEventStartDate`. */
 export function getEventEndDate(event: CalendarEvent): Date {
-  if (!event.showWithoutTime && event.utcEnd) {
+  if (!isFloating(event) && !event.showWithoutTime && event.utcEnd) {
     const utc = parseISO(event.utcEnd);
     if (!isNaN(utc.getTime())) return toDisplayDate(utc);
   }

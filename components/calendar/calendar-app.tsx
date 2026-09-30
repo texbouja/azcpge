@@ -819,7 +819,7 @@ export function CalendarApp({ linkSegments }: CalendarAppProps = {}) {
     },
   });
 
-  const focusCalendarOnEvent = useCallback((event: Pick<Partial<CalendarEvent>, "start" | "utcStart" | "showWithoutTime">) => {
+  const focusCalendarOnEvent = useCallback((event: Pick<Partial<CalendarEvent>, "start" | "utcStart" | "showWithoutTime" | "timeZone">) => {
     if (!event.start) {
       return;
     }
@@ -828,6 +828,7 @@ export function CalendarApp({ linkSegments }: CalendarAppProps = {}) {
       start: event.start,
       utcStart: event.utcStart ?? null,
       showWithoutTime: event.showWithoutTime ?? false,
+      timeZone: event.timeZone,
     });
     if (Number.isNaN(eventDate.getTime())) {
       return;

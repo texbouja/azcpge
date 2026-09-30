@@ -126,6 +126,28 @@ describe('calendar-utils all-day handling', () => {
     expect(getEventEndDate(event).toISOString()).toBe('2026-03-15T14:00:00.000Z');
   });
 
+  it('shows a floating event at its wall clock, whatever the zone of the browser (0.24)', () => {
+    // A SIS session: 8:00 with no time zone. Stalwart renders utcStart as if
+    // it were UTC; converting it would borrow the browser's tz database.
+    const event = makeEvent({
+      start: '2026-10-05T08:00:00',
+      duration: 'PT1H30M',
+      timeZone: null,
+      showWithoutTime: false,
+      utcStart: '2026-10-05T08:00:00Z',
+      utcEnd: '2026-10-05T09:30:00Z',
+    });
+    const avant = process.env.TZ;
+    process.env.TZ = 'Asia/Tokyo';
+    try {
+      expectLocalDateParts(getEventStartDate(event), 2026, 10, 5, 8);
+      expectLocalDateParts(getEventEndDate(event), 2026, 10, 5, 9, 30);
+      expectLocalDateParts(getEventStartDate({ start: event.start, utcStart: event.utcStart, showWithoutTime: false, timeZone: null }), 2026, 10, 5, 8);
+    } finally {
+      process.env.TZ = avant;
+    }
+  });
+
   it('clips timed multi-day events to the visible day bounds', () => {
     const event = makeEvent({
       start: '2026-03-14T22:00:00',
