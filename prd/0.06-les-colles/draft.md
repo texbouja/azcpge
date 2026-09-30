@@ -18,10 +18,13 @@ Reprendre le workflow en entier :
 - le prof envoit les comptes rendus aux élèves sur leurs adresses emails internes. Le comporte rendu comporte la planche et l'évaluation, notes et appréciation.
 
 ## Le rôle de Typst 
-Typs peut être mis à contribution en au moins deux étapes : 
+Typst peut être mis à contribution en au moins deux étapes : 
 - la génération des handouts; 
 - celle des comptes rendu. 
 Y recourrir permet d'emblée de supporter le PDF et peut être même le markdown (à travers des paquets typst d'interprétation markdown). Malheureusement tout le monde ne connait pas Typst, ce qui aurait simpifié le process. 
+
+Deux mentions de Typst résident maintenant dans deux chantiers : 0.04 et 0.06. Le premier ayant la précédence c'est lui qui s'occupera de la mise en place de la chaine de travail Typst, chaine qui sera reprise par 0.06. 
+À signaler : le binaire Typst est dejà présent dans le sytème, mais hors docker. C'est un binaire autonôme, donc une simple copie peut le rendre disponible dans l'image docker, le bind mount restant aussi une option.   
 
 ## Le colloscope 
 Un tableau qui doit être standarisé pour rendre possible l'import. Un échantillon de colloscope sera fourni lors de la submission du draft. La discussion du plan permettre de décider des implémentations nécessaire. 
