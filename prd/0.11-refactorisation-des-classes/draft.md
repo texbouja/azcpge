@@ -11,7 +11,7 @@ On conserve les écrans des classes mais un écran n'est plus une copie des Insc
 - une grille avec l'historique de ces notes de ds, une matière par ligne (qui rappelle celle du bulletin)
 - ses absences 
 - la carte est susceptible de montrer d'autres informations lorsu'elle seront mise en place (historique des colles, sujet de TIPE...)
-### Pour les ensaignants
+### Pour les enseignants
 les prof ne voient que le nom, l'adresse email comme lien actif qui ouvre Mail pour la rédaction d'un email. Pas de numéro de teléphone et pas d'infos parent. Bien sûr ils voient les grilles de suivi des élèves. 
 ### Pour les élèves
 Les cartes crées dans Classes seront plus tard montées en tant que "Ma Fiche" pour les élèves et on a intérêt tous les deux à ne pas décevoir les jeunes :)
