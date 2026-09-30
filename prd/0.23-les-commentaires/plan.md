@@ -6,8 +6,10 @@
 sur **une même fonction, robuste et polyvalente** (draft). Deux usages
 nommés, qui n'ont pas la même forme :
 
-- **la discussion** — un professeur commente un document qu'un collègue a
-  publié ; ce qu'il écrit se lit par tous ceux qui lisent le document ;
+- **la discussion** — sous un document publié, ses lecteurs écrivent : un
+  élève pose une question ou signale une coquille, un professeur commente
+  le document d'un collègue ; ce qui s'écrit se lit par tous ceux qui
+  lisent le document ;
 - **la réclamation** — un élève conteste une absence ou une note ; ce qu'il
   écrit ne se lit que par lui et par qui peut y répondre, et la réclamation
   attend une réponse.
@@ -27,9 +29,10 @@ en deux propriétés du fil, jamais en deux mécanismes :
 | | discussion | réclamation |
 | --- | --- | --- |
 | qui lit | quiconque lit l'objet | l'auteur, et ceux qui répondent de l'objet |
-| qui écrit | quiconque lit l'objet et y a droit (§ 4) | l'auteur et ceux qui répondent |
-| un état | non | **ouverte**, puis **close** (réponse donnée) |
-| un avis | à l'auteur de l'objet | à ceux qui répondent ; à l'élève, à la réponse |
+| qui écrit | quiconque lit l'objet — élèves compris ; le superStaff lit seulement (§ 4) | l'élève et la scolarité |
+| un état | non | **ouverte**, puis **close** par la scolarité, réponse donnée |
+| un avis | à l'auteur de l'objet | à la scolarité ; à l'élève, à la réponse |
+| qui modère | le créateur de la publication (ou de l'activité) | la scolarité |
 
 **La lecture ne se décide jamais dans le fil** : elle se déduit de l'objet,
 par les règles qui le gardent déjà — le partage d'une publication (0.20),
@@ -43,8 +46,13 @@ cache.
 | --- | --- | --- | --- |
 | publication du LMS (cours, espace commun, activité) | discussion | — (l'auteur de la publication est avisé) | 2 |
 | absence d'un élève | réclamation | la scolarité | 3 |
-| note de DS d'un élève | réclamation | le professeur de la matière, puis la scolarité | 3 |
-| évaluation de colle d'un élève | réclamation | le colleur | 4 |
+| note de DS d'un élève | réclamation | la scolarité | 3 |
+| évaluation de colle d'un élève | réclamation | la scolarité (§ 9) | 4 |
+
+**Les professeurs discutent entre eux là où les élèves ne lisent pas** —
+dans les activités et espaces communs réservés aux professeurs (0.20.1) :
+un fil suit toujours la lecture de sa publication, il n'y a pas de fil
+« des professeurs » caché sous une publication destinée aux élèves.
 
 D'autres objets suivront par la même fonction (une planche, un conseil) ;
 ils ne sont pas de ce chantier.
@@ -57,16 +65,22 @@ ils ne sont pas de ce chantier.
 - **Un message se corrige** par son auteur tant que personne n'a répondu
   après lui ; ensuite il reste, et la correction se dit (« modifié »).
 - **Un message ne s'efface pas** : il se **masque**, par son auteur ou par
-  la scolarité (modération), et le fil garde la trace qu'il y en avait un.
-- **L'élève n'ouvre pas de discussion** sur une publication de ses
-  professeurs dans ce chantier : il y lit, il y réclame. À trancher (§ 9).
+  qui modère, et le fil garde la trace qu'il y en avait un.
+- **Qui modère** (Sadik, 30 sept.) : dans le LMS, le **créateur** de la
+  publication ou de l'activité, et lui seul — la scolarité n'a pas de LMS,
+  et le superStaff y est un pur spectateur, qui lit sans écrire ni masquer ;
+  dans le SIS, la **scolarité**, sur les réclamations.
 
 ## 5. La réclamation
 
 - **Une seule ouverte à la fois** par objet et par élève : la seconde
   s'ajoute au fil ouvert.
-- **Elle se clôt par qui répond**, avec son dernier message ; l'élève peut
-  la rouvrir une fois, s'il répond après la clôture.
+- **Elle va à la scolarité**, et elle seule y répond : un professeur n'a
+  aucun contact direct avec la saisie des notes. Si un élève s'adresse
+  directement à son correcteur et que la note doit changer, le professeur
+  passe par la rectification (0.04), comme aujourd'hui.
+- **La scolarité la clôt**, une fois une réponse apportée. Close, elle ne
+  se rouvre pas : une nouvelle réclamation s'ouvre si l'élève y tient.
 - **Elle ne décide rien.** Changer une note passe toujours par la
   rectification (0.04) ou la saisie ; justifier une absence, par l'écran
   *Absences*. La réclamation y renvoie d'un lien, elle ne s'y substitue pas.
@@ -98,25 +112,27 @@ fil et par heure** au plus, pour un même destinataire.
 | --- | --- |
 | 1 — le fil | les tables ; la fonction commune — lire un fil selon l'objet, écrire, corriger, masquer ; ses épreuves |
 | 2 — la discussion d'une publication | sous une publication du LMS, le fil de ses lecteurs ; l'avis à l'auteur |
-| 3 — la réclamation d'une absence ou d'une note | depuis *Ma fiche*, l'élève réclame ; *À traiter* pour la scolarité et le professeur ; l'avis ; la clôture |
-| 4 — la réclamation d'une colle | depuis le rapport ou *Mes colles*, l'élève réclame ; le colleur répond |
+| 3 — la réclamation d'une absence ou d'une note | depuis *Ma fiche*, l'élève réclame ; *À traiter* pour la scolarité ; l'avis ; la clôture ; la modération |
+| 4 — la réclamation d'une colle | depuis *Mes colles*, l'élève réclame ; la scolarité répond |
 | 5 — recette | un compte de chaque rôle, téléphone et poste |
 
-## 9. À trancher
+## 9. Tranché (Sadik, 30 sept.), et ce qui reste
 
-1. **L'élève dans les discussions** : lit-il seulement les discussions des
-   publications de ses cours, ou peut-il y écrire (une question sur un
-   document) ? Proposé : il lit, il n'écrit pas — sa voix est la
-   réclamation.
-2. **La discussion entre professeurs** : visible des élèves lecteurs de la
-   publication, ou réservée aux professeurs ? Proposé : un fil **des
-   professeurs** sur une publication destinée aux élèves ; un fil de tous
-   sur un espace commun.
-3. **Qui répond d'une note** : le professeur de la matière seul, ou aussi
-   la scolarité ? Proposé : le professeur répond, la scolarité voit et peut
-   répondre.
-4. **Le délai de réclamation** : une absence ou une note se conteste-t-elle
-   sans limite de temps, ou jusqu'à une échéance (le conseil du trimestre,
-   un nombre de jours) ?
-5. **La modération** : la scolarité masque-t-elle un message dans tous les
-   fils, ou seulement dans les réclamations ?
+1. **L'élève commente les publications** : il pose des questions, signale
+   des coquilles — sans quoi seul l'auteur commenterait son document.
+2. **Pas de fil caché aux élèves** : les professeurs discutent entre eux
+   dans les activités qui leur sont réservées, où aucun élève ne lit.
+3. **Une réclamation de note va à la scolarité**, jamais au professeur ; un
+   changement passé par le correcteur remonte par la rectification.
+4. **La scolarité clôt la réclamation**, une réponse apportée.
+5. **La modération** : la scolarité dans le SIS seulement (les
+   réclamations) ; dans le LMS, le créateur de la publication ou de
+   l'activité ; le superStaff y est spectateur.
+
+**Reste ouvert, à trancher au lot 3 ou 4 :**
+
+- **Le délai de réclamation** : sans limite, ou jusqu'à une échéance (le
+  conseil du trimestre, un nombre de jours) ?
+- **La réclamation d'une colle** va-t-elle aussi à la scolarité (proposé,
+  par la règle 3), ou au colleur, qui pose lui-même la note et clôt
+  l'évaluation ?
