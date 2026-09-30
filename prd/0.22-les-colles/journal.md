@@ -865,3 +865,32 @@ n'offre plus les colles ni les simulations ; leur appel se fait dans le
 carrousel d'évaluation, qui l'écrit dans le même sous-système (la même route
 d'appel) : l'absence s'y justifie et s'y compte comme les autres. Les
 rappels d'appel oublié ne visaient déjà que cours, TD et TP.
+
+## 30 sept. 2026 — lot 10, la recette (la part de l'agent)
+
+**Question → réponse (Sadik).** « Fais ta part du lot 10. On saute l'autre
+part. » La part sautée : les gestes sur une vraie colle — évaluer et clore,
+envoyer un rapport et le voir arriver, imprimer les planches du groupe, lire
+la note sur la fiche, à l'écran *Colles* et au devoir « Colles ».
+
+**La part de l'agent** : un compte jetable de chaque rôle, créé par
+`sisadmin@` (élève, professeur, colleur extérieur, staff, superStaff), sur
+téléphone et sur poste, contre les vraies routes et les vrais écrans, sans
+réponse simulée. Mesuré : chaque route du colleur (planches, aperçu,
+énoncés, planches du groupe, évaluations, clôture, rapports) et de la
+direction répond 404 à qui n'est pas concerné ; l'écran *Colles* s'ouvre au
+staff et à la direction ; aucun écran ne plante ni ne déborde.
+
+**Contradiction trouvée, corrigée — l'écran *Colles* s'ouvrait à l'élève**,
+par `notes/consulter` qu'il détient pour ses notes : un droit à lui (0081).
+
+**Contradiction trouvée, corrigée — un refus d'accès masquait la
+navigation.** « Votre compte n'a pas accès au LMS » s'affichait en plein
+écran, sans rail ni barre d'onglets : le staff restait pris au téléphone.
+Refus et panne se disent désormais dans la coque, au LMS comme au SIS.
+
+**Limite de la recette.** Un compte jetable n'a pas de fiche : un professeur
+ou un colleur jetable se résout en élève (constat du 26 sept.). Les vues
+nourries de données — la colle d'un colleur, les colles d'un élève — n'ont
+été éprouvées qu'avec des réponses simulées, aux lots, et sur la base réelle
+en transaction annulée.
