@@ -199,21 +199,45 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     );
   }
 
+  /**
+   * **Un refus ou une panne se disent dans la coque** (recette 0.22) : en plein
+   * écran, ils masquaient le rail et la barre d'onglets — au téléphone, on
+   * restait pris sans pouvoir aller ailleurs.
+   */
+  const dansLaCoque = (contenu: React.ReactNode) => (
+    <div className={cn("flex flex-col bg-background overflow-hidden pt-[env(safe-area-inset-top)]", isEmbedded ? "h-full" : "h-dvh")}>
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        {!isMobile && !isEmbedded && (
+          <div className="w-14 bg-secondary flex flex-col flex-shrink-0" style={{ borderRight: "1px solid rgba(128, 128, 128, 0.3)" }}>
+            <NavigationRail collapsed quota={quota} isPushConnected={isPushConnected} onLogout={logout} onManageApps={handleManageApps} onInlineApp={handleInlineApp} onCloseInlineApp={closeInlineApp} activeAppId={inlineApp?.id ?? null} />
+          </div>
+        )}
+        <main className="flex flex-1 items-center justify-center p-6">
+          <div className="max-w-lg text-center space-y-3">{contenu}</div>
+        </main>
+      </div>
+      {isMobile && !isEmbedded && (
+        <NavigationRail orientation="horizontal" onManageApps={handleManageApps} onInlineApp={handleInlineApp} onCloseInlineApp={closeInlineApp} activeAppId={inlineApp?.id ?? null} />
+      )}
+      <SidebarAppsModal isOpen={showAppsModal} onClose={closeAppsModal} />
+    </div>
+  );
+
   if (phase === "refus") {
-    return (
-      <PleinEcran>
+    return dansLaCoque(
+      <>
         <Library className="w-10 h-10 text-muted-foreground mx-auto" />
         <p className="text-sm font-medium">{t("sans_acces")}</p>
-      </PleinEcran>
+      </>
     );
   }
 
   if (phase === "erreur" || !donnees) {
-    return (
-      <PleinEcran>
+    return dansLaCoque(
+      <>
         <AlertTriangle className="w-10 h-10 text-yellow-500 mx-auto" />
         <p className="text-sm font-medium">{t("indisponible")}</p>
-      </PleinEcran>
+      </>
     );
   }
 
