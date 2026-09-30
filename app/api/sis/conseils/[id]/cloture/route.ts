@@ -25,6 +25,7 @@ import {
   classesDuConseil,
   degelerLeConseil,
   enTeteDuConseil,
+  estGelable,
   gelerLeConseil,
   problemesDeGel
 } from '@/lib/sis/conseil-en-base';
@@ -32,6 +33,7 @@ import { decompter } from '@/lib/sis/cloture';
 import { nomAffiche } from '@/lib/sis/noms';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
+import { reclamationsDuConseil } from '@/lib/sis/reclamations';
 
 async function leConseil(base: ReturnType<typeof baseSis>, id: string) {
   const [ligne] = await base
@@ -146,6 +148,14 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
           })
         : null;
 
+    // Les réclamations ouvertes se montrent **avant** l'appel : c'est avant
+    // le conseil qu'elles se tranchent (0.23).
+    const reclamations =
+      conseil.etat === 'clos'
+        ? []
+        : (blocage?.reclamations ??
+          (await reclamationsDuConseil(base, { annee: conseil.annee, trimestre: conseil.trimestre, classeIds: conseil.classes.map((c) => c.id) })));
+
     return NextResponse.json({
       conseil: {
         id: conseil.id,
@@ -164,7 +174,8 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
       peutValider: garde.peut('conseils', 'valider') && conseil.etat === 'attente_validations',
       peutAppeler: garde.peut('conseils', 'tenir'),
       peutExcepter: garde.peut('conseils', 'excepter'),
-      blocage
+      blocage,
+      reclamations
     });
   } catch (error) {
     logger.error('SIS : la clôture ne s’est pas lue', {
@@ -291,7 +302,7 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
       enTete
     });
 
-    if (problemes.trous.length > 0 || problemes.manquantes.length > 0) {
+    if (!estGelable(problemes)) {
       return NextResponse.json({ error: 'conseil_non_gelable', ...problemes }, { status: 409 });
     }
 
@@ -450,7 +461,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
       if (resultat.ok) {
         clos = true;
       } else {
-        blocage = { trous: resultat.trous, manquantes: resultat.manquantes };
+        blocage = { trous: resultat.trous, manquantes: resultat.manquantes, reclamations: resultat.reclamations };
       }
     }
 

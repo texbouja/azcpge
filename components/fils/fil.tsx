@@ -34,6 +34,8 @@ export interface MessageDuFil {
 export interface EtatDuFil {
   messages: MessageDuFil[];
   ecrire: boolean;
+  /** Ce que la route dit de plus sur l'objet — l'état d'une réclamation. */
+  [cle: string]: unknown;
 }
 
 /** `30/09/26 22:14` — l'heure murale telle qu'elle vient, sans fuseau. */

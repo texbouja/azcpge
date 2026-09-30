@@ -3489,6 +3489,8 @@
     "incorrect_passphrase": "Phrase secrète incorrecte"
   },
   "tour": {
+    "sis_reclamations_title": "Réclamations",
+    "sis_reclamations_desc": "Les réclamations des élèves sur une absence ou une note : répondre, puis clore.",
     "sis_colles_title": "Colles",
     "sis_colles_desc": "Les moyennes de colle, par classe et par trimestre.",
     "lms_rail_title": "Le LMS",
@@ -3935,6 +3937,21 @@
     "admin_couleur": "Couleur"
   },
   "sis": {
+    "ecran_reclamations": "Réclamations",
+    "reclamations_vide": "Aucune réclamation.",
+    "reclamation": "Réclamation",
+    "reclamations": "Réclamations",
+    "reclamer": "Réclamer",
+    "reclamation_ouverte": "Ouverte",
+    "reclamation_close": "Close",
+    "reclamation_clore": "Clore",
+    "reclamation_conseil": "Conseil le {jour}",
+    "reclamation_conseil_aide": "Une réclamation se tranche avant le conseil de classe",
+    "reclamation_trop_tard": "Conseil passé",
+    "reclamation_attend": "L’élève attend une réponse",
+    "reclamations_a_traiter": "À traiter",
+    "reclamations_closes": "Closes",
+    "cloture_reclamations": "{n, plural, one {# réclamation ouverte} other {# réclamations ouvertes}}",
     "devoirs_colles_notees": "{n, plural, one {# élève noté par ses colles} other {# élèves notés par leurs colles}}",
     "devoirs_colles_sans_note_aide": "Aucune colle notée sur le trimestre : note posée par la direction",
     "section_direction": "Direction",

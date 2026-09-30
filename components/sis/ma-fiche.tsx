@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2, AlertTriangle, UserRound } from "lucide-react";
 import { Fiche, type DonneeDeFiche, type SuiviDeFiche } from "@/components/sis/fiche";
+import { Reclamation } from "@/components/sis/reclamation";
+import { cn } from "@/lib/utils";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 
@@ -57,6 +59,9 @@ export function MaFiche() {
     roles: string[];
   } | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  /** La réclamation ouverte en fenêtre : l'adresse de son fil. */
+  const [ouverte, setOuverte] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let vivant = true;
@@ -185,10 +190,54 @@ export function MaFiche() {
         suivi={fiche.suivi}
         usage="relire"
         statut={statut}
+        reclamer={scolaire ? ({ nature, objetId }) => setOuverte(`/api/sis/reclamations/objet?nature=${nature}&objet=${encodeURIComponent(objetId)}`) : undefined}
       />
+
+      {scolaire && <MesReclamations ouvrir={(id) => setOuverte(`/api/sis/reclamations/${id}`)} version={version} />}
+
+      {ouverte && <Reclamation adresse={ouverte} onFerme={() => setOuverte(null)} onChange={() => setVersion((v) => v + 1)} />}
 
       <p className="text-xs text-muted-foreground">{t("fiche_securite_ailleurs")}</p>
     </div>
+  );
+}
+
+interface MaReclamation {
+  id: string;
+  libelle: string;
+  etat: "ouverte" | "close";
+  creeLe: string;
+}
+
+/** **Mes réclamations** (0.23) — ouvertes d'abord ; rien, s'il n'y en a pas. */
+function MesReclamations({ ouvrir, version }: { ouvrir: (id: string) => void; version: number }) {
+  const t = useTranslations("sis");
+  const [liste, setListe] = useState<MaReclamation[]>([]);
+  const charger = useCallback(async () => {
+    const r = await apiFetch("/api/sis/reclamations", { headers: getActiveAccountSlotHeaders() }).catch(() => null);
+    if (r?.ok) setListe(((await r.json()) as { reclamations: MaReclamation[] }).reclamations);
+  }, []);
+  useEffect(() => {
+    void charger();
+  }, [charger, version]);
+  if (!liste.length) return null;
+  return (
+    <section className="space-y-2 rounded-lg border border-border p-3">
+      <h3 className="text-sm font-semibold">{t("reclamations")}</h3>
+      <ul className="space-y-1">
+        {liste.map((r) => (
+          <li key={r.id}>
+            <button type="button" onClick={() => ouvrir(r.id)} className="flex w-full flex-wrap items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted">
+              <span className="min-w-0 flex-1 truncate">{r.libelle}</span>
+              <span className="tabular-nums text-xs text-muted-foreground">{`${r.creeLe.slice(8, 10)}/${r.creeLe.slice(5, 7)}`}</span>
+              <span className={cn("rounded px-1.5 py-0.5 text-xs", r.etat === "ouverte" ? "bg-amber-500/15 text-amber-700 dark:text-amber-400" : "bg-muted text-muted-foreground")}>
+                {t(`reclamation_${r.etat}`)}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

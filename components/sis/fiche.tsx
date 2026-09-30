@@ -98,6 +98,7 @@ export function Fiche({
   suivi,
   usage,
   statut,
+  reclamer,
 }: {
   contact: ContactDeFiche;
   blocs: BlocDeFiche[];
@@ -106,6 +107,8 @@ export function Fiche({
   usage: UsageDeFiche;
   /** Le statut, en sous-titre du nom — `1/2`, `3/2`, ou le titre de qui n'est pas élève. */
   statut?: string | null;
+  /** *Ma fiche* d'un élève : une note se réclame (0.23). */
+  reclamer?: (cible: { nature: "note"; objetId: string }) => void;
 }) {
   const t = useTranslations("sis");
   const [copie, setCopie] = useState(false);
@@ -206,20 +209,27 @@ export function Fiche({
                     <span className="w-full sm:w-36 flex-none truncate text-sm font-medium">{m.matiere}</span>
 
                     <div className="flex flex-1 flex-wrap items-center gap-1">
-                      {m.devoirs.map((d) => (
-                        <span
-                          key={d.id}
-                          title={`${d.libelle} — ${d.jour}`}
-                          className={cn(
-                            "rounded border px-2 py-0.5 text-xs tabular-nums",
-                            d.note === null
-                              ? "border-dashed border-border text-muted-foreground"
-                              : "border-border bg-background"
-                          )}
-                        >
-                          {d.note ?? "—"}
-                        </span>
-                      ))}
+                      {m.devoirs.map((d) => {
+                        const classe = cn(
+                          "rounded border px-2 py-0.5 text-xs tabular-nums",
+                          d.note === null ? "border-dashed border-border text-muted-foreground" : "border-border bg-background"
+                        );
+                        return reclamer ? (
+                          <button
+                            key={d.id}
+                            type="button"
+                            onClick={() => reclamer({ nature: "note", objetId: d.id })}
+                            title={`${d.libelle} — ${d.jour} · ${t("reclamer")}`}
+                            className={cn(classe, "hover:border-primary")}
+                          >
+                            {d.note ?? "—"}
+                          </button>
+                        ) : (
+                          <span key={d.id} title={`${d.libelle} — ${d.jour}`} className={classe}>
+                            {d.note ?? "—"}
+                          </span>
+                        );
+                      })}
                     </div>
 
                     {/* **La moyenne ferme la ligne**, et son `title` dit ce

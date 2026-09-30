@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { ModaleAppel } from "@/components/sis/modale-appel";
+import { Reclamation } from "@/components/sis/reclamation";
 
 /**
  * **L'absence — ce qu'elle devient, qui en décide, sous quel délai.**
@@ -24,6 +25,8 @@ import { ModaleAppel } from "@/components/sis/modale-appel";
  */
 interface Ligne {
   id: string;
+  /** La séance : ce qu'une réclamation vise (0.23). */
+  seanceId: string;
   eleve: string;
   eleveId: string;
   classe: string | null;
@@ -108,6 +111,8 @@ export function Absences() {
   const [etendue, setEtendue] = useState<"mois" | "trimestre" | "annee">("trimestre");
   const [mesSeances, setMesSeances] = useState<SeanceDuJour[]>([]);
   const [appelOuvert, setAppelOuvert] = useState<string | null>(null);
+  /** La réclamation d'une absence, ouverte en fenêtre (0.23). */
+  const [reclamee, setReclamee] = useState<string | null>(null);
   /** L'élève cherché, et ce qui est tapé pour le trouver (lot 4.2). */
   const [cherche, setCherche] = useState("");
   const [eleveId, setEleveId] = useState<string | null>(null);
@@ -458,6 +463,13 @@ export function Absences() {
                       {heure(l.debut)}–{heure(l.fin)}
                     </span>
                     <Pastille etat={l.etat} />
+                    <button
+                      type="button"
+                      onClick={() => setReclamee(`/api/sis/reclamations/objet?nature=absence&objet=${encodeURIComponent(l.seanceId)}`)}
+                      className="ml-auto rounded px-2 py-0.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                    >
+                      {t("reclamer")}
+                    </button>
                     {l.motif && <span className="w-full text-muted-foreground">{l.motif}</span>}
                   </li>
                 ))}
@@ -466,6 +478,8 @@ export function Absences() {
           </Section>
         )}
       </div>
+
+      {reclamee && <Reclamation adresse={reclamee} onFerme={() => setReclamee(null)} />}
 
       {appelOuvert && (
         <ModaleAppel

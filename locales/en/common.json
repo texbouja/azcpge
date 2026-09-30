@@ -3531,6 +3531,8 @@
     "incorrect_passphrase": "Incorrect passphrase"
   },
   "tour": {
+    "sis_reclamations_title": "Complaints",
+    "sis_reclamations_desc": "Students' complaints about an absence or a mark: answer, then close.",
     "sis_colles_title": "Colles",
     "sis_colles_desc": "Colle averages, by class and term.",
     "lms_rail_title": "The LMS",
@@ -3935,6 +3937,21 @@
     "admin_couleur": "Colour"
   },
   "sis": {
+    "ecran_reclamations": "Complaints",
+    "reclamations_vide": "No complaints.",
+    "reclamation": "Complaint",
+    "reclamations": "Complaints",
+    "reclamer": "Complain",
+    "reclamation_ouverte": "Open",
+    "reclamation_close": "Closed",
+    "reclamation_clore": "Close",
+    "reclamation_conseil": "Council on {jour}",
+    "reclamation_conseil_aide": "A complaint is settled before the class council",
+    "reclamation_trop_tard": "Council passed",
+    "reclamation_attend": "The student is waiting for an answer",
+    "reclamations_a_traiter": "To handle",
+    "reclamations_closes": "Closed",
+    "cloture_reclamations": "{n, plural, one {# open complaint} other {# open complaints}}",
     "devoirs_colles_notees": "{n, plural, one {# student marked by colles} other {# students marked by colles}}",
     "devoirs_colles_sans_note_aide": "No colle marked this term: mark set by management",
     "section_direction": "Management",

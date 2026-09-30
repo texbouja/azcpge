@@ -25,6 +25,7 @@ import { Absences } from "@/components/sis/absences";
 import { Devoirs } from "@/components/sis/devoirs";
 import { Moyennes } from "@/components/sis/moyennes";
 import { Colles } from "@/components/sis/colles";
+import { Reclamations } from "@/components/sis/reclamations";
 import { Appreciations } from "@/components/sis/appreciations";
 import { Conseils } from "@/components/sis/conseils";
 import { MaFiche } from "@/components/sis/ma-fiche";
@@ -381,6 +382,8 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               // La plume du professeur (règle 24) : il perd celle des notes,
               // il garde celle du commentaire.
               <Appreciations />
+            ) : actif.id === "reclamations" ? (
+              <Reclamations />
             ) : actif.id === "fiche" ? (
               <MaFiche />
             ) : (

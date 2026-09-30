@@ -29,6 +29,7 @@ import {
   presences,
   seances
 } from '@/db/schema';
+import { reclamationsDuConseil, type ReclamationDeConseil } from '@/lib/sis/reclamations';
 import type { Portee } from '@/lib/sis/portee';
 import { liensDeLEcran, type TableauDesLiens } from '@/lib/sis/liens';
 import { grillesDesMoyennes } from '@/lib/sis/moyennes-en-base';
@@ -484,7 +485,7 @@ export interface MatiereManquante {
 export async function problemesDeGel(
   base: BaseOuTx,
   { annee, trimestre, classeIds, enTete }: { annee: string; trimestre: number; classeIds: string[]; enTete: Poids[] }
-): Promise<{ trous: TrouDeConseil[]; manquantes: MatiereManquante[] }> {
+): Promise<{ trous: TrouDeConseil[]; manquantes: MatiereManquante[]; reclamations: ReclamationDeConseil[] }> {
   const portee: Portee = { personneId: null, toutes: true, enseigne: false, classes: [], liens: [] };
   const tableau = await liensDeLEcran(base, 'notes');
   const grilles = await grillesDesMoyennes(base, { annee, portee, tableau });
@@ -524,10 +525,20 @@ export async function problemesDeGel(
     }
   }
 
-  return { trous, manquantes };
+  // **Une réclamation se tranche avant le conseil** (0.23, Sadik, 30 sept.) :
+  // ouverte sur un objet du trimestre, elle l'empêche de se tenir.
+  const reclamations = await reclamationsDuConseil(base, { annee, trimestre, classeIds });
+
+  return { trous, manquantes, reclamations };
 }
 
-export type ResultatDuGel = { ok: true; poses: number } | { ok: false; trous: TrouDeConseil[]; manquantes: MatiereManquante[] };
+export type ResultatDuGel =
+  | { ok: true; poses: number }
+  | { ok: false; trous: TrouDeConseil[]; manquantes: MatiereManquante[]; reclamations: ReclamationDeConseil[] };
+
+/** Le conseil peut-il se tenir ? Ni trou, ni matière manquante, ni réclamation ouverte. */
+export const estGelable = (p: { trous: unknown[]; manquantes: unknown[]; reclamations: unknown[] }) =>
+  p.trous.length === 0 && p.manquantes.length === 0 && p.reclamations.length === 0;
 
 /**
  * **Geler un conseil — arrêter les tuples qui pèsent dans ses moyennes.**
@@ -549,7 +560,7 @@ export async function gelerLeConseil(
 ): Promise<ResultatDuGel> {
   const problemes = await problemesDeGel(base, { annee, trimestre, classeIds, enTete });
 
-  if (problemes.trous.length > 0 || problemes.manquantes.length > 0) {
+  if (!estGelable(problemes)) {
     return { ok: false, ...problemes };
   }
 

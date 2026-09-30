@@ -108,6 +108,7 @@ export async function GET(request: NextRequest) {
     const lignes = await base
       .select({
         id: presences.id,
+        seanceId: presences.seanceId,
         etat: presences.etat,
         motif: presences.motif,
         dateJustificatif: presences.dateJustificatif,
@@ -171,6 +172,7 @@ export async function GET(request: NextRequest) {
 
     const enLigne = (l: (typeof avecEtat)[number]) => ({
       id: l.id,
+      seanceId: l.seanceId,
       eleve: nomAffiche(l.prenom, l.nom),
       eleveId: l.eleveId,
       classe: l.classe,

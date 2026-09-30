@@ -10,6 +10,7 @@ import {
   GraduationCap,
   Grid3x3,
   MessageSquareText,
+  MessageSquareWarning,
   ShieldUser,
   Sigma,
   UserRound,
@@ -297,6 +298,20 @@ const CONSEILS: EcranSis = {
   vide: "conseils_vide",
 };
 
+/**
+ * **Les réclamations** (0.23) — celles des élèves, sur une absence ou une
+ * note, que la scolarité traite. L'élève réclame depuis l'objet ; il n'a
+ * pas cet écran.
+ */
+const RECLAMATIONS: EcranSis = {
+  id: "reclamations",
+  href: "/sis/reclamations",
+  icone: MessageSquareWarning,
+  droit: "reclamations",
+  action: "consulter",
+  vide: "reclamations_vide",
+};
+
 const FICHE: EcranSis = {
   id: "fiche",
   href: "/sis/fiche",
@@ -354,6 +369,7 @@ export const ECRANS: EcranSis[] = [
   COLLES,
   APPRECIATIONS,
   CONSEILS,
+  RECLAMATIONS,
   FICHE
 ];
 
@@ -376,7 +392,7 @@ export const THEMES: ThemeSis[] = [
    * valait, ce que la moyenne dit. Une section qui porte l'absence, la saisie
    * et les moyennes ne parle plus des devoirs (lot 4.2).
    */
-  { id: "scolarite", ecrans: [CLASSES, ABSENCES, SAISIE, MOYENNES, COLLES, APPRECIATIONS, CONSEILS] },
+  { id: "scolarite", ecrans: [CLASSES, ABSENCES, SAISIE, MOYENNES, COLLES, APPRECIATIONS, CONSEILS, RECLAMATIONS] },
   { id: "moi", ecrans: [FICHE] },
 ];
 

@@ -104,3 +104,18 @@ dans le navigateur, et Chromium 147 applique encore UTC+1. Tout écran du
 LMS qui formate un instant côté client — la publication, le cours, la
 classe — a une heure d'avance chez qui n'a pas un navigateur à jour. Hors
 de ce chantier ; signalé à Sadik.
+
+## 30 sept. 2026 — lot 3
+
+**Contradiction — une présence et une note ne gardent pas leur identifiant.**
+Les lots faisaient viser à la réclamation la ligne de `presences` ou de
+`notes`. Or l'appel efface et réécrit les présences de la séance, la saisie
+efface et réécrit la note : l'identifiant change à chaque geste, et la
+réclamation perdrait son objet. Elle vise la **séance** d'une absence et le
+**devoir** d'une note ; l'élève est sur le fil.
+
+**Contradiction — aucune note n'est encore saisie** (40 devoirs, 0 note).
+Une réclamation de note vise donc un devoir **de la classe de l'élève**
+(`periodes_classes`), qu'il ait sa note ou non : « je n'ai pas de note » se
+réclame aussi. L'épreuve a d'abord laissé passer un devoir d'une autre
+classe ; la jointure sur la classe le refuse.

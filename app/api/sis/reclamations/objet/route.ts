@@ -1,0 +1,95 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { tracer } from '@/lib/sis/trace';
+import { logger } from '@/lib/logger';
+import { corriger, ecrire, leFil, lesMessages, masquer, ouvrirLeFil } from '@/lib/fils/fils-en-base';
+import { lireLeTexte } from '@/lib/fils/regles';
+import { conseilDeLObjet, NATURES_DE_RECLAMATION, objetDeLEleve, reclamationOuverte, type NatureDeReclamation } from '@/lib/sis/reclamations';
+import { aviser, lecteurDe } from '@/lib/sis/reclamations-route';
+
+/**
+ * **Réclamer, depuis l'objet** (chantier 0.23, lot 3) — l'élève, sur une
+ * absence (`nature=absence`, la séance) ou une note (`nature=note`, le
+ * devoir) à lui.
+ *
+ * GET — la réclamation ouverte, s'il y en a une, et s'il peut écrire : tant
+ * que le conseil n'est pas venu (plan § 5). POST `{ texte }` — l'ouvre, ou
+ * s'y ajoute. PATCH — corriger ou masquer son message.
+ */
+const introuvable = () => NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+
+async function charger(request: NextRequest) {
+  const r = await lecteurDe(request);
+  if ('reponse' in r) return r;
+  const { lecteur } = r;
+  if (!lecteur.eleveId) return { reponse: introuvable() };
+  const p = request.nextUrl.searchParams;
+  const nature = p.get('nature') as NatureDeReclamation;
+  const objetId = p.get('objet') ?? '';
+  if (!NATURES_DE_RECLAMATION.includes(nature) || !objetId) return { reponse: introuvable() };
+  const objet = await objetDeLEleve(lecteur.base, nature, objetId, lecteur.eleveId);
+  if (!objet) return { reponse: introuvable() };
+  const fil = await leFil(lecteur.base, nature, objetId, 'reclamation', lecteur.eleveId);
+  const conseil = await conseilDeLObjet(lecteur.base, objet);
+  const ecrire = !!fil || reclamationOuverte(conseil, lecteur.aujourdhui);
+  return { lecteur, objet, fil, conseil, ecrire, eleveId: lecteur.eleveId };
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    const c = await charger(request);
+    if ('reponse' in c) return c.reponse;
+    const { lecteur, objet, fil, conseil, ecrire } = c;
+    return NextResponse.json({
+      messages: await lesMessages(lecteur.base, fil?.id ?? null, { qui: lecteur.garde.adresse, moderateur: false, ecrire }, lecteur.fuseau),
+      ecrire,
+      reclamation: { id: fil?.id ?? null, etat: fil ? 'ouverte' : null, libelle: objet.libelle, conseil: conseil?.jour ?? null }
+    });
+  } catch (error) {
+    logger.error('SIS : la réclamation ne se lit pas', { error: error instanceof Error ? error.message : 'inconnu' });
+    return NextResponse.json({ error: 'indisponible' }, { status: 503 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const c = await charger(request);
+    if ('reponse' in c) return c.reponse;
+    const { lecteur, objet, ecrire: peut, eleveId } = c;
+    if (!peut) return NextResponse.json({ error: 'apres_le_conseil' }, { status: 409 });
+    const lu = lireLeTexte(((await request.json().catch(() => ({}))) as Record<string, unknown>).texte);
+    if ('raison' in lu) return NextResponse.json({ error: lu.raison }, { status: 400 });
+    const fil = await ouvrirLeFil(lecteur.base, objet.nature, objet.objetId, 'reclamation', eleveId);
+    const id = await ecrire(lecteur.base, fil.id, lecteur.garde.adresse, lu.texte);
+    await tracer({ sujet: lecteur.garde.adresse, role: lecteur.role, genre: 'ecriture', objet: 'reclamation', objetId: fil.id, detail: `${objet.nature} ${objet.objetId}` });
+    await aviser(request, lecteur, { filId: fil.id, versEleve: null, libelle: objet.libelle, texte: lu.texte });
+    return NextResponse.json({ id, reclamation: fil.id }, { status: 201 });
+  } catch (error) {
+    logger.error('SIS : la réclamation ne s’écrit pas', { error: error instanceof Error ? error.message : 'inconnu' });
+    return NextResponse.json({ error: 'indisponible' }, { status: 503 });
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  try {
+    const c = await charger(request);
+    if ('reponse' in c) return c.reponse;
+    const { lecteur, fil } = c;
+    const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const messageId = typeof corps.messageId === 'string' ? corps.messageId : '';
+    if (!fil || !messageId) return introuvable();
+    let resultat;
+    if (corps.masquer === true) resultat = await masquer(lecteur.base, fil.id, messageId, lecteur.garde.adresse, false);
+    else {
+      const lu = lireLeTexte(corps.texte);
+      if ('raison' in lu) return NextResponse.json({ error: lu.raison }, { status: 400 });
+      resultat = await corriger(lecteur.base, fil.id, messageId, lecteur.garde.adresse, lu.texte);
+    }
+    if (resultat === 'introuvable') return introuvable();
+    if (resultat === 'refuse') return NextResponse.json({ error: 'refuse' }, { status: 403 });
+    await tracer({ sujet: lecteur.garde.adresse, role: lecteur.role, genre: 'ecriture', objet: 'reclamation', objetId: fil.id, detail: `${corps.masquer === true ? 'masque' : 'corrige'} ${messageId}` });
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    logger.error('SIS : la réclamation ne se corrige pas', { error: error instanceof Error ? error.message : 'inconnu' });
+    return NextResponse.json({ error: 'indisponible' }, { status: 503 });
+  }
+}

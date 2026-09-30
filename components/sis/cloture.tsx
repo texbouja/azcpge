@@ -35,6 +35,7 @@ interface Decompte {
 interface Blocage {
   trous: Array<{ eleve: string; devoir: string; classe: string; matiere: string }>;
   manquantes: Array<{ eleve: string; matiere: string }>;
+  reclamations: Array<{ eleve: string; libelle: string }>;
 }
 
 interface Etat {
@@ -61,6 +62,8 @@ interface Etat {
   peutAppeler: boolean;
   peutExcepter: boolean;
   blocage: Blocage | null;
+  /** Les réclamations ouvertes de ses classes et de son trimestre (0.23). */
+  reclamations: Array<{ eleve: string; libelle: string }>;
 }
 
 export function Cloture({ conseilId, onFerme }: { conseilId: string; onFerme: () => void }) {
@@ -197,6 +200,19 @@ export function Cloture({ conseilId, onFerme }: { conseilId: string; onFerme: ()
       {/* **Le seuil est atteint, la grille ne l'est pas** (règle 30) : la
           clôture attend, et le refus nomme ce qui manque plutôt que de
           laisser un conseil « à 100 % » rester silencieusement ouvert. */}
+      {/* **Les réclamations ouvertes** (0.23) : tranchées avant le conseil,
+          qui ne se tient pas sur elles. */}
+      {etat.reclamations.length > 0 && (
+        <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 space-y-1 text-xs">
+          <p className="font-medium text-destructive">{t("cloture_reclamations", { n: etat.reclamations.length })}</p>
+          <ul className="space-y-0.5 text-muted-foreground">
+            {etat.reclamations.map((x, i) => (
+              <li key={`r-${i}`}>{`${x.eleve} — ${x.libelle}`}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {etat.blocage && (etat.blocage.trous.length > 0 || etat.blocage.manquantes.length > 0) && (
         <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 space-y-1 text-xs">
           <p className="font-medium text-destructive">{t("cloture_bloquee")}</p>
