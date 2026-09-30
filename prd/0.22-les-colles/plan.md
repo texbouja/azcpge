@@ -204,6 +204,7 @@ qui est nouvelle.
 | 7 — l'évaluation | le carrousel, les rubriques de la grille, l'absence, en base |
 | 7.1 — l'évaluation tranchée (30 sept.) | les notes par quarts de point ; la clôture par le colleur, au plus tard 24 h après la fin du créneau ; l'absence, appel de la séance de colle dans *Absences* ; une matière sans grille ne s'évalue pas ; la note de colle posée par la direction à qui n'en a aucune |
 | 7.2 — la modale d'AZprose (30 sept.) | l'élève en tête ; trois zones pliables — informations, énoncé composé par Typst, évaluation ; les rubriques en grille compacte, dans la modale et dans le rapport PDF |
+| 7.3 — les planches du groupe (30 sept.) | un seul PDF à imprimer par colle : A4 paysage, une colonne par élève, deux par page ; chaque demi-feuille dit sa colle |
 | 8 — le rapport | le rapport composé par Typst ; l'envoi depuis l'adresse du colleur |
 | 9 — la fiche et les moyennes | la grille des colles à côté de celle des DS, lue par l'élève, ses professeurs, le staff ; l'écran *Colles* ; le devoir « Colles » parmi les DS |
 | 10 — recette | un compte de chaque rôle, dont un colleur extérieur, sur téléphone et sur poste |

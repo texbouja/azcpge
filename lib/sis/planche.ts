@@ -51,13 +51,15 @@ export interface Depot {
  * précède ; en `continu`, empilées à pleine largeur. Le rapport de colle
  * s'en sert aussi.
  */
-export function enoncesEnTypst(enonces: string | Depot, continu: boolean | 'zone'): string {
-  if (typeof enonces === 'string') return '#cmarker.render(d.enonces, math: mitex, raw-typst: false, set-document-title: false)';
+export function enoncesEnTypst(enonces: string | Depot, continu: boolean | 'zone' | 'colonne', variable = 'd.enonces'): string {
+  if (typeof enonces === 'string') return `#cmarker.render(${variable}, math: mitex, raw-typst: false, set-document-title: false)`;
   const chemin = valeurTypst(enonces.chemin);
   const pages = enonces.pages === null ? [null] : Array.from({ length: enonces.pages }, (_, i) => i + 1);
   const image = (page: number | null, taille: string) => `image(${chemin}${page === null ? '' : `, page: ${page}`}, ${taille})`;
   // Dans une zone du rapport : chaque page tient sous l'intitulé de la zone,
   // entière et centrée, plutôt que de le laisser seul en bas de page.
+  // Dans la colonne d'un élève (A4 paysage) : chaque page tient sous son nom.
+  if (continu === 'colonne') return pages.map((n) => `#align(center, ${image(n, 'height: 100mm, fit: "contain"')})`).join('\n#v(3mm)\n');
   if (continu === 'zone') return pages.map((n) => `#align(center, ${image(n, 'height: 150mm, fit: "contain"')})`).join('\n#v(3mm)\n');
   if (continu) return pages.map((n) => `#${image(n, 'width: 100%')}`).join('\n#v(3mm)\n');
   return pages
@@ -134,5 +136,74 @@ export function sourceDesEnonces(enonces: string | Depot): string {
 #set par(leading: 0.62em)
 
 ${enoncesEnTypst(enonces, true)}
+`;
+}
+
+/**
+ * **Les planches d'un groupe, à imprimer** (0.22, lot 7.3) — ce qu'on remet
+ * aux élèves le jour de la colle : un seul document pour le groupe, en A4
+ * paysage, **une colonne par élève**, deux par page (Sadik, 30 sept.). L'en-tête
+ * commun dit la colle ; chaque colonne porte le nom de l'élève, puis ses
+ * énoncés, rédigés ou importés.
+ */
+export interface PlancheDuGroupe {
+  eleve: string;
+  enonces: string | Depot | null;
+}
+
+export function sourceDesPlanchesDuGroupe(e: Omit<EnteteDePlanche, 'eleve'>, planches: PlancheDuGroupe[]): string {
+  const d = valeurTypst({
+    matiere: e.matiere,
+    colleur: e.colleur,
+    classe: e.classe,
+    creneau: e.creneau,
+    salle: e.salle,
+    groupe: e.groupe,
+    programme: e.programme,
+    annee: `Année ${e.annee}`,
+    eleves: planches.map((p) => p.eleve),
+    enonces: planches.map((p) => (typeof p.enonces === 'string' ? p.enonces : ''))
+  });
+  const colonne = (p: PlancheDuGroupe, i: number) => `[
+  #text(size: 16pt, weight: "bold")[#d.eleves.at(${i})]
+  // Chaque demi-feuille se suffit : remise à l'élève, elle dit sa colle.
+  #linebreak()
+  #text(size: 8pt, fill: discret)[#d.classe · #d.matiere · #d.creneau#if d.salle != none [ · #d.salle] · #d.colleur]
+  #v(1mm)
+  #line(length: 100%, stroke: 0.6pt + bordeaux)
+  #v(2mm)
+  ${p.enonces === null ? '#text(fill: discret)[—]' : enoncesEnTypst(p.enonces, 'colonne', `d.enonces.at(${i})`)}
+]`;
+  const pages: string[] = [];
+  for (let i = 0; i < planches.length; i += 2) {
+    const deux = planches.slice(i, i + 2);
+    pages.push(`#grid(columns: (1fr, 1fr), column-gutter: 10mm,
+${deux.map((p, j) => colonne(p, i + j)).join(',\n')}${deux.length === 1 ? ',\n[]' : ''}
+)`);
+  }
+  return `${IMPORTS}
+
+#let d = ${d}
+
+#show: feuille.with(
+  titre: [Planches de colle],
+  sous-titre: d.annee,
+  pied: [#d.classe · #d.matiere · #d.creneau],
+  paysage: true,
+)
+
+#v(2mm)
+#grid(columns: (auto, auto, auto, auto, auto, 1fr), column-gutter: 7mm, align: bottom,
+  champ([Classe], d.classe),
+  champ([Matière], d.matiere),
+  champ([Colleur], d.colleur),
+  champ([Créneau], d.creneau),
+  ..if d.salle != none { (champ([Salle], d.salle),) } else { ([],) },
+  ..if d.groupe != none { (champ([Groupe], d.groupe),) } else { ([],) },
+)
+#if d.programme != none [#v(1mm) #champ([Programme], d.programme)]
+#v(4mm)
+
+${pages.join('\n\n#pagebreak()\n\n')}
 `;
 }

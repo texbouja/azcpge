@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { creneauAffiche, sourceDeLaPlanche, sourceDesEnonces } from '@/lib/sis/planche';
+import { creneauAffiche, sourceDeLaPlanche, sourceDesEnonces, sourceDesPlanchesDuGroupe } from '@/lib/sis/planche';
 import { composer } from '@/lib/sis/typst';
 import { pagesDuPdf } from '@/lib/sis/pages-pdf';
 import { sourceDuRapport } from '@/lib/sis/rapport-de-colle';
@@ -42,6 +42,21 @@ describe.skipIf(!existsSync(BINAIRE))('la planche, composée par Typst', () => {
   it('les énoncés seuls, pour la modale d’évaluation : une image SVG', async () => {
     const svg = await composer(sourceDesEnonces('## Exercice\n\nSoit $F$ un espace vectoriel.\n\n1. Montrer\n2. En déduire'), 'svg');
     expect(svg.subarray(0, 5).toString()).toBe('<svg ');
+  }, 30_000);
+
+  it('les planches d’un groupe : A4 paysage, deux élèves par page', async () => {
+    const depot = await composer('= Exercice importé');
+    const { eleve: _eleve, ...commun } = entete;
+    const pdf = await composer(
+      sourceDesPlanchesDuGroupe(commun, [
+        { eleve: 'Adam KHERBACH', enonces: '## Exercice\n\nSoit $E$ un espace vectoriel.' },
+        { eleve: 'Hatim LAZAAR', enonces: { chemin: '/depot-1.pdf', pages: 1 } },
+        { eleve: 'Mohamed Riad RAMI', enonces: null }
+      ]),
+      'pdf',
+      { 'depot-1.pdf': depot }
+    );
+    expect(await pagesDuPdf(pdf)).toEqual({ pages: 2 });
   }, 30_000);
 
   it('un commentaire raw-typst n’est pas exécuté', async () => {

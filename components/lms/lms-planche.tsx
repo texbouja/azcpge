@@ -195,17 +195,26 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
 
   useEffect(() => () => { if (apercu) URL.revokeObjectURL(apercu); }, [apercu]);
 
+  /**
+   * **Les planches du groupe, à imprimer** (lot 7.3) : un seul PDF, A4 paysage,
+   * une colonne par élève. Ce qui attend d'être enregistré part d'abord : le
+   * document dit ce que l'écran montre.
+   */
   const telechargerLePdf = async () => {
-    const r = await composer("pdf");
+    if (aEnregistrer.length || programmeChange || enVol.current) {
+      if (enVol.current) await enVol.current;
+      if ((aEnregistrer.length || programmeChange) && !(await enregistrerRef.current())) return;
+    }
+    const r = await apiFetch(`/api/lms/colles/planches/groupe?creneau=${encodeURIComponent(creneauId)}&semaine=${semaine}`, { headers: getActiveAccountSlotHeaders() });
     if (!r.ok) {
-      const corps = (await r.json().catch(() => ({}))) as { detail?: string };
+      const corps = (await r.json().catch(() => ({}))) as { detail?: string; error?: string };
       setRefusApercu(corps.detail ?? t("erreur_indisponible"));
       return;
     }
     const url = URL.createObjectURL(await r.blob());
     const a = document.createElement("a");
     a.href = url;
-    a.download = `planche-${semaine}-${(eleves.find((e) => e.id === courant)?.nom ?? "").replace(/\s+/g, "-")}.pdf`;
+    a.download = `planches-${semaine}.pdf`;
     a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
