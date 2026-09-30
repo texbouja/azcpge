@@ -310,3 +310,12 @@ publication, réclame une note et une absence ; le superStaff lit sans
 écrire ; le créateur masque ; la scolarité répond et clôt ; le gel refuse
 une réclamation ouverte. Une vraie publication, une vraie note : à
 convenir avec Sadik, comme au lot 10 de 0.22.
+
+## Recettes
+
+Comptes jetables par `sisadmin@`, détruits ensuite ; iPhone 13 et poste.
+
+**Lot 4 (1ᵉʳ oct.)** — l'élève réclame sa colle depuis sa fiche ; la
+fenêtre nomme la colle ; la scolarité répond, clôt, et le lien mène à
+*Colles* ; l'élève voit sa réclamation close, la réponse, le fil fermé, au
+téléphone comme au poste (Sadik, 30 sept.).
