@@ -85,7 +85,8 @@ export async function aviser(
       destinataire: retenus[0],
       copiesCachees: retenus.slice(1),
       sujet: `Réclamation — ${libelle}`,
-      corps: `${texte}\n\n${lien}`
+      corps: `${texte}\n\n${lien}`,
+      lien
     });
   } catch (error) {
     logger.error('SIS : l’avis de réclamation n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' });

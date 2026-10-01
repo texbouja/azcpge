@@ -84,7 +84,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
 
     const avis = avisDeColloscope(colloscope);
     try {
-      await expedierCourrier(creds, { destinataire: garde.adresse, copiesCachees: prevenus, sujet: avis.sujet, corps: avis.corps });
+      await expedierCourrier(creds, { destinataire: garde.adresse, copiesCachees: prevenus, sujet: avis.sujet, corps: avis.corps, lien: '/sis/ma-semaine' });
     } catch (error) {
       logger.warn('SIS : l’avis du colloscope n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' });
       return NextResponse.json({ error: 'avis_non_parti' }, { status: 502 });

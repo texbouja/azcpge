@@ -170,7 +170,9 @@ try {
         sujet: `Appel non fait : ${quoi} (${quand})`,
         // Court, factuel, sans formule. Ce n'est pas une lettre, c'est un
         // rappel — et il sera lu sur l'écran verrouillé d'un téléphone.
-        corps: `${quoi}\n${s.debut.slice(0, 10)} à ${quand}\n\nL’appel n’est pas saisi.\n`
+        corps: `${quoi}\n${s.debut.slice(0, 10)} à ${quand}\n\nL’appel n’est pas saisi.\n`,
+        // La notification du téléphone ouvre l'écran où l'appel se fait (0.04.3).
+        lien: '/sis/absences'
       });
 
       /**

@@ -72,7 +72,8 @@ export async function POST(request: NextRequest, contexte: Contexte) {
       await expedierCourrier(acteur.creds, {
         destinataire: pub.auteur,
         sujet: `Commentaire — ${pub.titre}`,
-        corps: `${lu.texte}\n\n${lienDeLaPublication(acteur.origine, pub, relations)}`
+        corps: `${lu.texte}\n\n${lienDeLaPublication(acteur.origine, pub, relations)}`,
+        lien: lienDeLaPublication(acteur.origine, pub, relations)
       }).catch((error) => logger.error('LMS : l’avis de commentaire n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' }));
     }
     return NextResponse.json({ id: messageId }, { status: 201 });

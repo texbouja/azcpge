@@ -38,7 +38,16 @@ export interface Courrier {
    * dans le compte de qui envoie, comme le ferait son propre webmail.
    */
   pieces?: Array<{ nom: string; type: string; octets: Buffer }>;
+  /**
+   * La page que l'avis désigne — une réclamation, un cahier, une publication
+   * (0.04.3). Elle voyage dans l'en-tête `X-Azcpge-Lien` : toucher la
+   * notification du téléphone l'ouvre, au lieu de la boîte de réception.
+   */
+  lien?: string;
 }
+
+/** L'en-tête qui porte le lien d'un avis, lu par l'aperçu des notifications. */
+export const ENTETE_LIEN = 'X-Azcpge-Lien';
 
 function resultat<T>(reponses: Array<[string, unknown, string]>, methode: string): T | undefined {
   return reponses.find((r) => r[0] === methode)?.[1] as T | undefined;
@@ -113,6 +122,7 @@ export async function expedierCourrier(
                 ? { bcc: courrier.copiesCachees.map((email) => ({ email })) }
                 : {}),
               subject: courrier.sujet,
+              ...(courrier.lien ? { [`header:${ENTETE_LIEN}:asText`]: courrier.lien } : {}),
               bodyValues: { corps: { value: courrier.corps, charset: 'utf-8' } },
               textBody: [{ partId: 'corps', type: 'text/plain' }],
               ...(pieces.length ? { attachments: pieces } : {})

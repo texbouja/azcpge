@@ -55,7 +55,8 @@ export async function POST(request: NextRequest) {
         destinataire: acteur.adresse,
         copiesCachees: adresses,
         sujet: matiere ? `${matiere.nom} — ${sujet}` : sujet,
-        corps: `${texte}\n\n${lien}`
+        corps: `${texte}\n\n${lien}`,
+        lien
       });
       envoyes += adresses.length;
     }

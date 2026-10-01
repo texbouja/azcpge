@@ -112,7 +112,8 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
         destinataire: colleur?.email ?? garde.adresse,
         copiesCachees: eleves,
         sujet: avis.sujet,
-        corps: avis.corps
+        corps: avis.corps,
+        lien: '/sis/ma-semaine'
       });
     } catch (error) {
       logger.warn('SIS : l’avis de rattrapage n’est pas parti', {

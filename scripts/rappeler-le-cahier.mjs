@@ -118,7 +118,7 @@ try {
   let partis = 0;
   for (const d of parDestinataire) {
     try {
-      await expedierCourrier(creds, { destinataire: d.email, ...courrierDuSoir(d.seances, lien) });
+      await expedierCourrier(creds, { destinataire: d.email, ...courrierDuSoir(d.seances, lien), lien: '/lms' });
       // La marque se pose après l'envoi, jamais avant : poser d'abord ferait
       // taire un rappel qui n'est jamais parti.
       for (const s of d.seances) {

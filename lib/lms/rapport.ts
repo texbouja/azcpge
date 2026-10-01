@@ -67,7 +67,9 @@ export async function envoyerLeRapport(
     destinataire: eleve.email,
     sujet: `Colle de ${colle.matiere} — ${colle.creneau}`,
     corps: `${eleve.nom},\n\nLe rapport de ta colle de ${colle.matiere} (${colle.creneau}) est en pièce jointe.\n\n${colle.colleur}\n`,
-    pieces: [{ nom: nomDuRapport(colle, semaine), type: 'application/pdf', octets: pdf }]
+    pieces: [{ nom: nomDuRapport(colle, semaine), type: 'application/pdf', octets: pdf }],
+    // L'élève lit ses colles sur sa fiche.
+    lien: '/sis/fiche'
   });
   await acteur.base.update(collesEvaluations).set({ rapportEnvoyeLe: new Date() }).where(eq(collesEvaluations.id, ev.id));
 }

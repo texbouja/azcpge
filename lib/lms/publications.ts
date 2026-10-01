@@ -338,7 +338,7 @@ export async function envoyerAvis(
   for (const [classeId, adresses] of eleves) {
     if (adresses.length === 0) continue;
     const lien = `${ctx.origine}/lms/cours/${classeId}/${pub.matiereId}`;
-    await expedierCourrier(ctx.creds, { destinataire: auteur, copiesCachees: adresses, sujet, corps: corps(lien) });
+    await expedierCourrier(ctx.creds, { destinataire: auteur, copiesCachees: adresses, sujet, corps: corps(lien), lien });
     envoyes += adresses.length;
   }
   return envoyes;

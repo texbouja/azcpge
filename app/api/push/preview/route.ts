@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
+import { cheminDuSite } from '@/lib/push-lien';
 import { MAX_ACCOUNT_SLOTS } from '@/lib/account-utils';
 import { readStalwartAuthContextFromStore } from '@/lib/stalwart/auth-context';
 import {
@@ -158,7 +159,9 @@ export async function GET(request: NextRequest) {
     )?.[1] as { ids?: string[] } | undefined;
 
     const inboxId = inboxBody?.ids?.[0];
-    const emailProperties = ['id', 'threadId', 'from', 'subject', 'preview', 'receivedAt'];
+    // `header:X-Azcpge-Lien:asText` : la page qu'un avis du SIS ou du LMS
+    // désigne (azcpge 0.04.3), ouverte au toucher de la notification.
+    const emailProperties = ['id', 'threadId', 'from', 'subject', 'preview', 'receivedAt', 'header:X-Azcpge-Lien:asText'];
 
     if (!inboxId && !requestedEmailId) {
       return NextResponse.json({
@@ -239,6 +242,8 @@ export async function GET(request: NextRequest) {
       subject?: string | null;
       preview?: string | null;
       receivedAt?: string | null;
+      'header:X-Azcpge-Lien:asText'?: string | null;
+      lien?: string | null;
     };
 
     let email: EmailLite | null = null;
@@ -263,6 +268,14 @@ export async function GET(request: NextRequest) {
         unreadTotal = Math.max(unreadTotal, 1);
       }
       email = delivered;
+    }
+
+    // Le lien ne sort que comme un chemin de ce site : une autre origine — un
+    // courrier forgé ailleurs — n'ouvre rien d'autre que la boîte.
+    if (email) {
+      const brut = email['header:X-Azcpge-Lien:asText']?.trim() ?? '';
+      delete email['header:X-Azcpge-Lien:asText'];
+      email.lien = cheminDuSite(brut, request.nextUrl.origin);
     }
 
     return NextResponse.json({
@@ -291,3 +304,4 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Internal error' }, { status: 500 });
   }
 }
+

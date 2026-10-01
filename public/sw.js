@@ -198,6 +198,11 @@ async function handlePush(event) {
       // Exactly one unread: deep-link straight to that message on click.
       data = { kind: "email", emailId: email.id, threadId: email.threadId };
     }
+    // A notice from the SIS or the LMS names its page (azcpge 0.04.3): the
+    // réclamation, the cahier, the publication - opened instead of the mail.
+    if (typeof email.lien === "string" && email.lien.startsWith("/") && !email.lien.startsWith("//")) {
+      data = { kind: "lien", url: email.lien };
+    }
   } else {
     title = accountLabel ? `New mail (${accountLabel})` : "New mail";
     body = unreadTotal > 1 ? `${unreadTotal} unread messages` : "You have new mail";
@@ -458,6 +463,9 @@ function getReusableClientScore(state) {
 
 function buildClickUrl(data) {
   if (!data) return `${BASE_PATH}/`;
+  if (data.kind === "lien" && typeof data.url === "string" && data.url.startsWith("/") && !data.url.startsWith("//")) {
+    return `${BASE_PATH}${data.url}`;
+  }
   if (data.kind === "email" && data.emailId) {
     // Permalink (#733). Under NEXT_PUBLIC_LOCALE_PREFIX=always the proxy
     // redirects this to the localised path; the worker has no locale to add.
