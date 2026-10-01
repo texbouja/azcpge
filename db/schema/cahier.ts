@@ -29,8 +29,6 @@ export const cahierEntrees = pgTable('cahier_entrees', {
     .references(() => seances.id, { onDelete: 'restrict' }),
   /** `markdown`, ou `riche` : le JSON de l'éditeur, tel qu'écrit. */
   mode: text('mode').$type<ModeDeCahier>().notNull(),
-  /** Ce qui a été fait, avant 0.25.1 — s'efface en 0088. */
-  contenu: text('contenu').notNull().default(''),
   /** Ce qui a été fait : les notions du jour (0.25.1). */
   notions: jsonb('notions').$type<NotionDuCahier[]>().notNull().default([]),
   /** Ce qui est donné. */
