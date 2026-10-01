@@ -35,24 +35,32 @@ de la même classe et de la même matière. Rien n'est recopié de la séance :
 la classe, la matière, le jour se lisent par elle (AGENTS.md, « Données et
 présentation »).
 
-Séances concernées : `cours`, `tp`, `preparation`. Les colles ont leur
-planche (0.22) et n'entrent pas au cahier.
+Séances concernées : **`cours` et `tp`, rien d'autre** (Sadik, 1ᵉʳ oct.).
 
 ### 3.2 Qui écrit, qui lit
 
 | | écrit | lit |
 | --- | --- | --- |
-| le professeur qui tient la séance (ou la remplace) | oui | ses classes |
+| le professeur qui tient la séance (ou la remplace) | oui | ses séances |
 | le superStaff | non | tout — c'est le contrôle |
-| l'élève | non | **à trancher** (§ 6) |
+| l'élève | non | **non** (Sadik, 1ᵉʳ oct.) |
 | la scolarité (staff) | — | non : elle n'a pas de LMS (0.23) |
 
 ### 3.3 L'édition
 
-Celle de la planche : Markdown ou texte riche, formules, bascule sans perte,
-**brouillon enregistré seul** (1,5 s, et à la fermeture) ; plus les pièces
-jointes des publications. Un brouillon n'est lu que de son auteur ; le
-rendre visible est un geste (*Publier*), comme une publication.
+Celle de la planche : **Tiptap ou CodeMirror dans la même interface**,
+formules, bascule sans perte (Sadik, 1ᵉʳ oct.), enregistrée au fil de la
+saisie (1,5 s, et à la fermeture) ; plus les pièces jointes des
+publications. **Visible dès qu'elle est écrite, et toujours modifiable** :
+ni brouillon ni geste de publication.
+
+### 3.5 Le rappel
+
+**Le professeur reçoit un rappel** (Sadik, 1ᵉʳ oct.) : un courrier par jour,
+le soir, qui nomme les séances du jour restées sans entrée — une fois par
+séance, jamais deux. Il part de l'identité de service, comme le rappel
+d'appel (0.04.2), par un script en `cron` dont la pose attend l'accord de
+Sadik.
 
 ### 3.4 Le rendu : une frise
 
@@ -69,8 +77,9 @@ comme telles — un trou dans la frise est ce que le contrôle cherche.
 ## 4. En base
 
 - `cahier_entrees` — `seance_id` (unique), `contenu`, `travail` (tels
-  qu'écrits, Markdown), `travail_pour` (une séance, ou une date), `auteur`,
-  `publiee_le`, `cree_le`, `modifiee_le`.
+  qu'écrits, Markdown), `travail_pour` (la séance de l'échéance), `auteur`,
+  `cree_le`, `modifiee_le`.
+- `cahier_rappels` — la séance, et quand son rappel est parti.
 - `cahier_pieces` — comme les pièces des publications : un nœud de fichier
   Stalwart par pièce.
 
@@ -78,24 +87,17 @@ comme telles — un trou dans la frise est ce que le contrôle cherche.
 
 | lot | ce qui se montre |
 | --- | --- |
-| 1 — l'entrée | les tables ; qui écrit une séance ; écrire, publier ; ses épreuves |
+| 1 — l'entrée | les tables ; qui écrit une séance ; écrire ; ses épreuves |
 | 2 — l'édition | l'éditeur de la planche sur une séance, les pièces jointes |
 | 3 — la frise du professeur | l'onglet *Cahier* du cours |
 | 4 — le contrôle | l'écran *Cahiers* du superStaff, lecture seule, les trous comptés |
-| 5 — la lecture des élèves | si elle est retenue (§ 6) |
+| 5 — le rappel | la règle, le script, la ligne de `cron` prête |
 | 6 — recette | chaque rôle, téléphone et poste |
 
-## 6. À trancher
+## 6. Tranché (Sadik, 1ᵉʳ oct.)
 
-1. **Les élèves lisent-ils le cahier de leur classe ?** C'est l'usage (le
-   travail à faire y est donné) ; sans eux, le cahier est un registre de
-   contrôle seulement.
-2. **« Édition calquée sur celle des profs »** : l'éditeur de la planche
-   (Markdown / riche, formules, pièces jointes) — est-ce bien ce qu'il faut
-   entendre ?
-3. **Le brouillon** : l'entrée est-elle visible dès qu'elle est écrite, ou
-   seulement publiée ?
-4. **Les séances concernées** : cours, TP, préparations — et les colles hors
-   du cahier ?
-5. **Une séance sans entrée** : la frise la montre vide ; faut-il en plus
-   un rappel au professeur (comme le rappel d'appel) ?
+1. **Les élèves ne lisent pas** le cahier.
+2. **L'édition** : Tiptap ou CodeMirror, dans la même interface.
+3. **La visibilité** : immédiate ; l'entrée reste modifiable.
+4. **Les séances** : cours et TP, rien d'autre.
+5. **Le rappel** : oui, le professeur en reçoit un.
