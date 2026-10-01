@@ -3,6 +3,7 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { acteurDe } from '@/lib/lms/acces';
 import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 import { seancesDuCours } from '@/lib/lms/cahier';
+import { piecesDesSeances } from '@/lib/lms/cahier-pieces';
 import { compteDeLaFrise, echeanceParDefaut } from '@/lib/lms/cahier-regles';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
 import { echec } from '@/lib/lms/reponses';
@@ -34,7 +35,11 @@ export async function GET(request: NextRequest) {
     const enseigne = acteur.enseignes.some((c) => c.classeId === classeId && c.matiereId === matiereId && c.annee === annee);
     if (!acteur.tout && !enseigne) return introuvable;
 
+    const pieces = await piecesDesSeances(acteur, lesSeances.filter((s) => s.entree).map((s) => s.id));
+
     return NextResponse.json({
+      // Le compte des fichiers : le navigateur y lit les pièces, à son nom.
+      lmsId: acteur.lmsId,
       maintenant: acteur.maintenant,
       compte: compteDeLaFrise(lesSeances, acteur.maintenant.replace('T', ' ')),
       seances: lesSeances
@@ -52,7 +57,8 @@ export async function GET(request: NextRequest) {
             contenu: s.entree.contenu,
             travail: s.entree.travail,
             travailPour: s.entree.travailPour,
-            modifieeLe: heureMuraleDuCentre(s.entree.modifieeLe ?? s.entree.creeLe, acteur.fuseau)
+            modifieeLe: heureMuraleDuCentre(s.entree.modifieeLe ?? s.entree.creeLe, acteur.fuseau),
+            pieces: pieces.get(s.id) ?? []
           }
         }))
         .reverse()

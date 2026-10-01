@@ -4,7 +4,7 @@
  * direction. La séance dit la classe, la matière et le jour : rien n'en est
  * recopié ici.
  */
-import { date, pgTable, text } from 'drizzle-orm/pg-core';
+import { date, index, integer, pgTable, text } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
 import { seances } from './temps';
 
@@ -34,3 +34,21 @@ export const cahierRappels = pgTable('cahier_rappels', {
     .references(() => seances.id, { onDelete: 'cascade' }),
   envoyeLe: instant('envoye_le').notNull()
 });
+
+/**
+ * **Une pièce d'une entrée** — un fichier du Drive du centre, dans le dossier
+ * du professeur ; son nom et son type se lisent dans Files.
+ */
+export const cahierPieces = pgTable(
+  'cahier_pieces',
+  {
+    id: text('id').primaryKey(),
+    seanceId: text('seance_id')
+      .notNull()
+      .references(() => cahierEntrees.seanceId, { onDelete: 'cascade' }),
+    noeud: text('noeud').notNull(),
+    rang: integer('rang').notNull(),
+    ajouteeLe: instant('ajoutee_le').notNull().defaultNow()
+  },
+  (table) => [index('cahier_pieces_seance').on(table.seanceId, table.rang)]
+);

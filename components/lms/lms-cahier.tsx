@@ -2,9 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Loader2, Pencil, X } from "lucide-react";
+import { FileText, Loader2, Paperclip, Pencil, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
+import { useAuthStore } from "@/stores/auth-store";
+import { ImagePreviewModal } from "@/components/files/image-preview-modal";
+import { FilePreviewModal } from "@/components/files/file-preview-modal";
 import { cn } from "@/lib/utils";
 import { Superposition } from "@/components/sis/superposition";
 import { TexteDeMessage } from "@/components/fils/texte";
@@ -20,7 +23,15 @@ import { convertir, EditeurDeTexte, enMarkdown, type ModeDeTexte } from "@/compo
  * (l'éditeur de la planche) ; l'entrée s'enregistre au fil de la saisie,
  * visible aussitôt, toujours modifiable (Sadik, 1ᵉʳ oct.). La direction lit.
  */
+interface Piece {
+  id: string;
+  nom: string;
+  type: string | null;
+  blobId: string | null;
+}
+
 interface Entree {
+  pieces: Piece[];
   mode: ModeDeTexte;
   contenu: string;
   travail: string;
@@ -41,6 +52,8 @@ interface Seance {
 }
 
 interface Cahier {
+  /** Le compte des fichiers, où le navigateur lit les pièces. */
+  lmsId: string | null;
   maintenant: string;
   compte: { passees: number; sansEntree: number };
   seances: Seance[];
@@ -129,6 +142,7 @@ export function LmsCahier({ classeId, matiereId }: { classeId: string; matiereId
                         <TexteDeMessage texte={enMarkdown(s.entree.mode, s.entree.travail)} />
                       </div>
                     )}
+                    {s.entree.pieces.length > 0 && <Pieces pieces={s.entree.pieces} lmsId={cahier.lmsId} />}
                   </div>
                 ) : (
                   manque && <p className="mt-0.5 text-xs text-destructive">{t("cahier_manque")}</p>
@@ -152,6 +166,41 @@ function EntreeDuCahier({ seance, onFerme }: { seance: Seance; onFerme: () => vo
   const [travail, setTravail] = useState(seance.entree?.travail ?? "");
   const [pour, setPour] = useState(seance.entree?.travailPour ?? seance.echeance ?? "");
   const [etat, setEtat] = useState<"enregistree" | "a_enregistrer" | "enregistrement" | "echec">("enregistree");
+  const client = useAuthStore((s) => s.client);
+  const [pieces, setPieces] = useState<Piece[]>(seance.entree?.pieces ?? []);
+  const [depot, setDepot] = useState(false);
+  const choix = useRef<HTMLInputElement>(null);
+
+  /**
+   * **Une pièce part aussitôt** : déposée dans le compte de qui écrit, puis
+   * rangée par la route dans son dossier. Au téléphone, le sélecteur propose
+   * l'appareil photo — le manuscrit se photographie (Sadik, 1ᵉʳ oct.).
+   */
+  const deposer = async (fichiers: FileList | null) => {
+    if (!fichiers?.length || !client) return;
+    setDepot(true);
+    for (const f of Array.from(fichiers)) {
+      try {
+        const { blobId, type } = await client.uploadBlob(f);
+        const r = await apiFetch(`/api/lms/cahier/${seance.id}/pieces`, {
+          method: "POST",
+          headers: { ...getActiveAccountSlotHeaders(), "Content-Type": "application/json" },
+          body: JSON.stringify({ blobId, nom: f.name, type: type || f.type })
+        });
+        if (!r.ok) throw new Error(String(r.status));
+        const { id } = (await r.json()) as { id: string };
+        setPieces((p) => [...p, { id, nom: f.name, type: type || f.type, blobId: null }]);
+      } catch {
+        setEtat("echec");
+      }
+    }
+    setDepot(false);
+  };
+
+  const retirer = async (piece: Piece) => {
+    const r = await apiFetch(`/api/lms/cahier/${seance.id}/pieces?piece=${encodeURIComponent(piece.id)}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() }).catch(() => null);
+    if (r?.ok) setPieces((p) => p.filter((x) => x.id !== piece.id));
+  };
   // La version affichée par les éditeurs : changer de mode les remonte.
   const [version, setVersion] = useState(0);
   const dernier = useRef({ mode, contenu, travail, pour });
@@ -234,8 +283,97 @@ function EntreeDuCahier({ seance, onFerme }: { seance: Seance; onFerme: () => vo
             </div>
             <EditeurDeTexte key={`t-${version}`} mode={mode} source={travail} onChange={(v) => { setTravail(v); change(); }} />
           </section>
+          <section className="space-y-2">
+            <div className="flex items-center gap-2">
+              <h3 className="text-xs font-medium text-muted-foreground">{t("cahier_pieces")}</h3>
+              <input ref={choix} type="file" multiple accept="image/*,application/pdf" className="hidden" onChange={(e) => { void deposer(e.target.files); e.target.value = ""; }} />
+              <button type="button" onClick={() => choix.current?.click()} disabled={depot || !client} className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs hover:bg-muted disabled:opacity-50">
+                {depot ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Paperclip className="h-3.5 w-3.5" />}
+                {t("cahier_ajouter_piece")}
+              </button>
+            </div>
+            {pieces.length > 0 && (
+              <ul className="space-y-1">
+                {pieces.map((p) => (
+                  <li key={p.id} className="flex items-center gap-2 rounded-md border border-border px-2 py-1 text-xs">
+                    <FileText className="h-3.5 w-3.5 flex-none text-muted-foreground" />
+                    <span className="min-w-0 flex-1 truncate">{p.nom}</span>
+                    <button type="button" onClick={() => void retirer(p)} title={t("retirer")} className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
       </div>
     </Superposition>
+  );
+}
+
+const estImage = (p: Piece) => !!p.type?.startsWith("image/");
+
+/**
+ * **Les pièces d'une entrée** — les photos en vignettes, les PDF en
+ * étiquettes ; un geste les ouvre. Lues dans Files au nom du lecteur.
+ */
+function Pieces({ pieces, lmsId }: { pieces: Piece[]; lmsId: string | null }) {
+  const client = useAuthStore((s) => s.client);
+  const [vignettes, setVignettes] = useState<Record<string, string>>({});
+  const [ouverte, setOuverte] = useState<Piece | null>(null);
+
+  useEffect(() => {
+    if (!client || !lmsId) return;
+    let vivant = true;
+    const urls: string[] = [];
+    void (async () => {
+      for (const p of pieces.filter((x) => estImage(x) && x.blobId)) {
+        const url = await client.fetchBlobAsObjectUrl(p.blobId as string, p.nom, p.type ?? "", lmsId).catch(() => null);
+        if (!url) continue;
+        urls.push(url);
+        if (vivant) setVignettes((v) => ({ ...v, [p.id]: url }));
+      }
+    })();
+    return () => {
+      vivant = false;
+      urls.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, [client, lmsId, pieces]);
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {pieces.map((p) =>
+        estImage(p) ? (
+          <button key={p.id} type="button" onClick={() => setOuverte(p)} title={p.nom} className="h-20 w-20 overflow-hidden rounded-md border border-border bg-muted">
+            {vignettes[p.id] && <img src={vignettes[p.id]} alt={p.nom} className="h-full w-full object-cover" />}
+          </button>
+        ) : (
+          <button key={p.id} type="button" onClick={() => setOuverte(p)} className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted">
+            <FileText className="h-3.5 w-3.5 flex-none" />
+            <span className="truncate">{p.nom}</span>
+          </button>
+        )
+      )}
+      {ouverte && client && lmsId && ouverte.blobId &&
+        (estImage(ouverte) ? (
+          <ImagePreviewModal
+            name={ouverte.nom}
+            onClose={() => setOuverte(null)}
+            onDownload={async () => client.downloadBlob(ouverte.blobId as string, ouverte.nom, ouverte.type ?? "", lmsId)}
+            getImageUrl={async () => client.fetchBlobAsObjectUrl(ouverte.blobId as string, ouverte.nom, ouverte.type ?? "", lmsId)}
+          />
+        ) : (
+          <FilePreviewModal
+            name={ouverte.nom}
+            onClose={() => setOuverte(null)}
+            onDownload={() => client.downloadBlob(ouverte.blobId as string, ouverte.nom, ouverte.type ?? "", lmsId)}
+            getFileContent={async () => ({
+              blob: await client.fetchBlob(ouverte.blobId as string, ouverte.nom, ouverte.type ?? "", lmsId),
+              contentType: ouverte.type || "application/octet-stream",
+            })}
+          />
+        ))}
+    </div>
   );
 }
