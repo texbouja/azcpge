@@ -128,6 +128,17 @@ function sansLaLangue(chemin: string): string {
   return chemin.slice(m[0].length) || "/";
 }
 
+/**
+ * Le chemin où mène la connexion : celui qu'on a retenu s'il désigne une
+ * page, sinon la porte du socle. La racine (`/`, `/fr`) ne désigne rien —
+ * elle mènerait au courrier, et la porte est la fiche (lib/accueil.ts).
+ */
+function oMenerApresConnexion(retenu: string | null): string {
+  if (!retenu) return ACCUEIL;
+  const chemin = sansLaLangue(toRouterPath(retenu));
+  return chemin.split(/[?#]/)[0].replace(/\/+$/, "") === "" ? ACCUEIL : chemin;
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const t = useTranslations("login");
@@ -304,15 +315,12 @@ export default function LoginPage() {
         window.location.replace(`${mobileRedirectUri}#${fragment.toString()}`);
         return;
       }
-      let redirectTo = ACCUEIL;
+      let retenu: string | null = null;
       try {
-        const saved = sessionStorage.getItem('redirect_after_login');
-        if (saved) {
-          sessionStorage.removeItem('redirect_after_login');
-          redirectTo = saved;
-        }
+        retenu = sessionStorage.getItem('redirect_after_login');
+        sessionStorage.removeItem('redirect_after_login');
       } catch { /* ignore */ }
-      router.push(sansLaLangue(toRouterPath(redirectTo)));
+      router.push(oMenerApresConnexion(retenu));
     }
   }, [isAuthenticated, router, isAddAccountMode, isMobileHandoff, mobileRedirectUri, mobileState]);
 
@@ -690,15 +698,12 @@ export default function LoginPage() {
     // instead of bouncing to the login page.
     const success = await login(serverUrl, "dev@localhost", "dev", undefined, rememberMeEnabled);
     if (success) {
-      let redirectTo = ACCUEIL;
+      let retenu: string | null = null;
       try {
-        const saved = sessionStorage.getItem('redirect_after_login');
-        if (saved) {
-          sessionStorage.removeItem('redirect_after_login');
-          redirectTo = saved;
-        }
+        retenu = sessionStorage.getItem('redirect_after_login');
+        sessionStorage.removeItem('redirect_after_login');
       } catch { /* ignore */ }
-      router.push(sansLaLangue(toRouterPath(redirectTo)));
+      router.push(oMenerApresConnexion(retenu));
     }
   };
 
