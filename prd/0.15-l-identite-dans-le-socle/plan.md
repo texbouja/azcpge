@@ -56,6 +56,26 @@ bannissement), limitation de débit, et **le mode fournisseur OIDC**.
 Version à poser : **1.7.7** (`better-auth`, `@better-auth/oauth-provider`,
 au 1ᵉʳ oct.). On ne lit que sa documentation (AGENTS.md).
 
+### 2.1 Lu dans la 1.7.7 (lot 1)
+
+- `better-auth`, `@better-auth/oauth-provider`, `@better-auth/passkey`,
+  tous en **1.7.7** ; la documentation du site décrit la dernière version :
+  les options se vérifient dans les types posés (`node_modules`).
+- **Fournisseur** : `jwt()` puis `oauthProvider({ loginPage, consentPage,
+  … })` ; découverte à `{issuer}/.well-known/openid-configuration`, clés à
+  `/jwks` ; clients enregistrés par `adminCreateOAuthClient` (secret,
+  `skip_consent`), droits par client par `clientPrivileges` ; revendications
+  par `customAccessTokenClaims`, `customIdTokenClaims`,
+  `customUserInfoClaims`.
+- **Le jeton du socle pour Stalwart** n'a pas besoin du parcours OAuth : le
+  socle, émetteur, le **signe lui-même** par le greffon `jwt`, à l'audience
+  `stalwart`, court, au nom de qui agit.
+- **TOTP** : `twoFactor()` — la connexion par mot de passe rend
+  `twoFactorRedirect`, puis `verifyTotp` ; codes de secours.
+- **Clés d'accès** : `@better-auth/passkey` — `rpID`, `rpName`, `origin`.
+- **Télémétrie** : Better Auth embarque un paquet de télémétrie ; elle se
+  coupe (`telemetry: { enabled: false }`).
+
 ## 3. Ce que Stalwart v0.16.24 impose (sa documentation)
 
 - **Un seul annuaire actif** (`Authentication.directoryId`) : passer de
