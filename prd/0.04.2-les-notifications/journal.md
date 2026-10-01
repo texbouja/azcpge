@@ -71,3 +71,11 @@ y verra la forme exacte.
 **Le `cron` n'est pas posé.** Une tâche qui écrira chaque matin à sept
 professeurs est une mise en service, pas une étape d'exécution. La ligne est
 prête dans l'en-tête de `scripts/rappeler-l-appel.sh` ; elle attend un accord.
+
+## 1ᵉʳ oct. 2026 — le rappel d'appel en service
+
+**Question → réponse (Sadik)**, au chantier 0.25 : « Oui installe les
+rappels cron pour les deux. » La ligne est posée dans la crontab
+d'`ubuntu`, toutes les cinq minutes, avec celle du rappel du cahier de
+textes. Avant de la poser, l'enveloppe a dû apprendre à trouver Node sous
+cron (nvm) : sans quoi chaque passage aurait échoué en silence.
