@@ -777,6 +777,19 @@ export async function isWebPushEnabled(accountId: string): Promise<boolean> {
   return sub !== null && localStorage.getItem(subscriptionIdKey(accountId)) !== null;
 }
 
+/**
+ * Enabled on this browser, as far as the user is concerned (azcpge 0.04.3):
+ * permission granted and a registration recorded - which disableWebPush
+ * erases. The browser's own subscription may be gone: the push service
+ * dropped it, and that is exactly what the re-sync must repair. Requiring it,
+ * as isWebPushEnabled does, left such a device silent for good.
+ */
+function wasEnabledHere(accountId: string): boolean {
+  if (!isWebPushSupported()) return false;
+  if (Notification.permission !== 'granted') return false;
+  return localStorage.getItem(subscriptionIdKey(accountId)) !== null;
+}
+
 // Accounts already re-synced during this page load. One pass per account is
 // plenty: the subscription only drifts between sessions (expiry, a client
 // update that changed what we subscribe to, a recreated Junk mailbox).
@@ -804,7 +817,7 @@ export async function resyncWebPush(params: ResyncWebPushParams): Promise<boolea
   }
   if (!accountId || resyncedAccountIds.has(accountId)) return false;
   try {
-    if (!(await isWebPushEnabled(accountId))) return false;
+    if (!wasEnabledHere(accountId)) return false;
     resyncedAccountIds.add(accountId);
     await enableWebPush({
       client: params.client,

@@ -90,3 +90,12 @@ aurait rendu au relais l'abonnement mort, que le navigateur peut encore
 présenter. Deux remèdes : le service worker réinscrit lui-même le nouvel
 abonnement ; la réouverture, si le relais ne connaît plus l'appareil,
 prend un abonnement neuf.
+
+**Contradiction — la réparation ne tournait pas sur l'appareil à réparer.**
+Après le remède précédent, rien n'est revenu au relais malgré plusieurs
+réouvertures (Sadik). La resynchronisation n'opérait que sur un appareil
+« activé », c'est-à-dire tenant encore un abonnement du navigateur — celui
+que Chrome venait de retirer. L'appareil passait pour désactivé, et rien
+ne le relançait. Elle opère désormais sur un appareil activé *ici* :
+permission accordée, inscription retenue — ce que la désactivation
+efface. Réactivé depuis les réglages, le téléphone a reçu l'avis (3).

@@ -235,6 +235,29 @@ describe('enableWebPush', () => {
     expect(registration.pushManager.subscribe).toHaveBeenCalled();
   });
 
+  it('re-syncs a device whose browser subscription the push service dropped (azcpge 0.04.3)', async () => {
+    const { registration } = installPushBrowser();
+    registration.pushManager.getSubscription.mockResolvedValue(null as never);
+    localStorage.setItem(DEVICE_KEY, THIS_DEVICE);
+    localStorage.setItem(SUB_KEY, 'push-old');
+    const client = makeClient([sub('push-old', THIS_DEVICE)]);
+    installFetch({});
+
+    expect(await resyncWebPush({ client, relayBaseUrl: RELAY })).toBe(true);
+    expect(registration.pushManager.subscribe).toHaveBeenCalled();
+  });
+
+  it('leaves alone a device the user disabled', async () => {
+    const { registration } = installPushBrowser();
+    registration.pushManager.getSubscription.mockResolvedValue(null as never);
+    localStorage.setItem(DEVICE_KEY, THIS_DEVICE);
+    const client = makeClient([]);
+    installFetch({});
+
+    expect(await resyncWebPush({ client, relayBaseUrl: RELAY })).toBe(false);
+    expect(registration.pushManager.subscribe).not.toHaveBeenCalled();
+  });
+
   it('takes a fresh browser subscription when the relay dropped this device (azcpge 0.04.3)', async () => {
     const { browserSub, registration } = installPushBrowser();
     localStorage.setItem(DEVICE_KEY, THIS_DEVICE);
