@@ -1,0 +1,38 @@
+# 0.26.1 — Deux écrans pour la direction
+
+Sadik, 1ᵉʳ oct., après la recette de 0.26 : le cahier et les publications
+ne vivent pas au même rythme. Le cahier est **journalier** ; une publication
+couvre un cours **une semaine ou plus**. Les tenir sous une même période,
+derrière deux onglets, force l'un des deux à une échelle qui n'est pas la
+sienne.
+
+## 1. Ce qui change
+
+| 0.26 | désormais |
+| --- | --- |
+| un écran *Cours*, deux onglets *Publications* et *Cahier* | **deux écrans** dans la section *Cours* de la barre : *Publications* et *Cahiers de texte* ; plus d'onglets |
+| jour, semaine, mois, trimestre partout | *Publications* : semaine, mois, trimestre — **sans jour** ; *Cahiers de texte* : jour, semaine, mois, trimestre |
+
+Le reste de 0.26 tient : une section par cours, tous les cours à l'écran,
+le champ de filtre à critères cumulables, un cours vide garde sa section.
+
+## 2. Ce que chaque écran retient
+
+- **le genre de période**, chacun le sien ;
+- **les filtres**, communs aux deux : *Maths · MPSI* regardé dans les
+  publications l'est encore dans les cahiers.
+
+La route `/api/lms/direction` prend `quoi=publications|cahier` et ne lit que
+ce que l'écran montre.
+
+## 3. Les adresses
+
+`/lms/publications` et `/lms/cahiers`. L'adresse de 0.26, `/lms/cours`, ne
+désigne plus d'entrée : elle mène à la première, *Publications*.
+
+## 4. Les lots
+
+| lot | ce qui se montre |
+| --- | --- |
+| 1 — les deux écrans | la barre, les deux écrans, la route qui ne lit que sa part |
+| 2 — recette | la direction, téléphone et poste |
