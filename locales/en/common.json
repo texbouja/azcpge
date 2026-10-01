@@ -3804,6 +3804,7 @@
     "cahier_ajouter_piece": "Add",
     "cahier": "Logbook",
     "onglet_publications": "Publications",
+    "cahiers_de_texte": "Lesson logs",
     "cahier_seances": "{n, plural, one {# session held} other {# sessions held}}",
     "cahier_sans_entree": "{n} without entry",
     "cahier_vide": "No session.",

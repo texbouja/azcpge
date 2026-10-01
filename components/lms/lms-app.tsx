@@ -23,7 +23,7 @@ import { usePolicyStore } from "@/stores/policy-store";
 import { useAuthStore, redirectToLogin, saveRedirectAfterLogin } from "@/stores/auth-store";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
-import { HREF_DIRECTION, hrefDeLEspace, hrefDuCours, monterLaBarre } from "@/lib/lms/barre";
+import { HREF_CAHIERS, HREF_PUBLICATIONS, hrefDeLEspace, hrefDuCours, monterLaBarre } from "@/lib/lms/barre";
 import { cn } from "@/lib/utils";
 
 /**
@@ -99,6 +99,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     const montees = monterLaBarre(donnees, annee, {
       mesCours: t("section_mes_cours"),
       cours: t("section_cours"),
+      publications: t("onglet_publications"),
+      cahiers: t("cahiers_de_texte"),
       espaces: t("section_espaces"),
       profs: t("espace_profs"),
     }).map((s) => ({
@@ -167,7 +169,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (espace) return espace.matiere ? `${espace.matiere} · ${espace.niveau}` : t("espace_profs");
     const cohorte = donnees.cohortes?.find((k) => hrefDeLActivite(k.id) === regardee.href);
     if (cohorte) return cohorte.nom;
-    if (regardee.href === HREF_DIRECTION) return t("section_cours");
+    if (regardee.href === HREF_PUBLICATIONS) return t("onglet_publications");
+    if (regardee.href === HREF_CAHIERS) return t("cahiers_de_texte");
     if (regardee.href === HREF_COLLES) return t("mes_colles");
     if (regardee.href === HREF_ACTIVES) return t("actives");
     if (regardee.href === HREF_ARCHIVES) return t("archives");
@@ -177,9 +180,9 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
   }, [donnees, regardee, t]);
 
   const gereLesActivites = !!donnees && (donnees.publier || donnees.tout);
-  // Une publication ouverte depuis l'écran de la direction garde *Cours* éclairé.
+  // Une publication ouverte depuis l'écran de la direction garde *Publications* éclairé.
   const coursOuvert = donnees?.tout ? donnees.cours.find((c) => hrefDuCours(c) === regardee?.href) : undefined;
-  const cheminActif = coursOuvert ? HREF_DIRECTION : regardee?.href ?? "";
+  const cheminActif = coursOuvert ? HREF_PUBLICATIONS : regardee?.href ?? "";
 
   if (!lmsEnabled) {
     return (
@@ -321,8 +324,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
           <main data-tour="lms-contenu" className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
             {regardee?.href === HREF_COLLES ? (
               <LmsColles />
-            ) : regardee?.href === HREF_DIRECTION ? (
-              <LmsDirection categories={donnees.categories} />
+            ) : regardee?.href === HREF_PUBLICATIONS || regardee?.href === HREF_CAHIERS ? (
+              <LmsDirection key={regardee.href} quoi={regardee.href === HREF_CAHIERS ? "cahier" : "publications"} categories={donnees.categories} />
             ) : regardee?.href === HREF_ACTIVES || regardee?.href === HREF_ARCHIVES ? (
               <LmsCohortes
                 key={regardee.href}

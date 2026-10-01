@@ -3804,6 +3804,7 @@
     "cahier_ajouter_piece": "Ajouter",
     "cahier": "Cahier",
     "onglet_publications": "Publications",
+    "cahiers_de_texte": "Cahiers de texte",
     "cahier_seances": "{n, plural, one {# séance faite} other {# séances faites}}",
     "cahier_sans_entree": "{n} sans entrée",
     "cahier_vide": "Aucune séance.",

@@ -3,8 +3,8 @@ import type { Cours, EspaceCommun } from '@/lib/lms/cours';
 /**
  * **La barre latérale du LMS, montée selon le rôle** (plan 0.20, § 5).
  *
- * - **qui voit tout** : une entrée *Cours*, l'écran unique où la direction
- *   compare tous les cours de l'année sur une période (0.26) ;
+ * - **qui voit tout** : la section *Cours*, ses *Publications* et ses
+ *   *Cahiers de texte* — tous les cours de l'année, sur une période (0.26.1) ;
  * - **qui publie** : ses cours de l'année, ses espaces communs, puis une
  *   section repliée par année passée ;
  * - **qui étudie** : les matières de sa classe, puis une section repliée par
@@ -23,8 +23,10 @@ export interface DonneesLms {
 
 export interface Libelles {
   mesCours: string;
-  /** La section de la direction : ses classes. */
+  /** La section de la direction et ses deux écrans. */
   cours?: string;
+  publications?: string;
+  cahiers?: string;
   espaces: string;
   profs: string;
 }
@@ -38,8 +40,9 @@ export interface Section {
 
 export const hrefDuCours = (c: Pick<Cours, 'classeId' | 'matiereId'>) => `/lms/cours/${c.classeId}/${c.matiereId}`;
 export const hrefDeLEspace = (id: string) => `/lms/espace/${id}`;
-/** L'écran de la direction : tous les cours, sur une période (0.26). */
-export const HREF_DIRECTION = '/lms/cours';
+/** Les écrans de la direction : tous les cours, sur une période (0.26, 0.26.1). */
+export const HREF_PUBLICATIONS = '/lms/publications';
+export const HREF_CAHIERS = '/lms/cahiers';
 
 function parClasse(cours: Cours[]): Section[] {
   const sections = new Map<string, Section>();
@@ -55,7 +58,16 @@ export function monterLaBarre(donnees: DonneesLms, anneeVue: string, libelles: L
   if (donnees.tout) {
     if (!donnees.cours.some((x) => x.annee === anneeVue)) return [];
     const titre = libelles.cours ?? libelles.mesCours;
-    return [{ id: 'cours', titre, entrees: [{ href: HREF_DIRECTION, libelle: titre }] }];
+    return [
+      {
+        id: 'cours',
+        titre,
+        entrees: [
+          { href: HREF_PUBLICATIONS, libelle: libelles.publications ?? HREF_PUBLICATIONS },
+          { href: HREF_CAHIERS, libelle: libelles.cahiers ?? HREF_CAHIERS }
+        ]
+      }
+    ];
   }
 
   const sections: Section[] = [];

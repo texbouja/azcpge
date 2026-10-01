@@ -15,7 +15,8 @@ import { echec } from '@/lib/lms/reponses';
  * GET /api/lms/direction?du=AAAA-MM-JJ&au=AAAA-MM-JJ — **le LMS de la
  * direction, sur une période** (chantier 0.26) : tous les cours de l'année,
  * chacun avec ses enseignants, ses publications de la période, ses séances
- * de cours et de TP et leur cahier.
+ * de cours et de TP et leur cahier. `quoi=publications|cahier` (0.26.1) :
+ * l'écran ne reçoit que sa part, l'autre arrive vide.
  *
  * Pour qui voit tout (`consulter_tout`) ; les autres reçoivent 404. Les jours
  * sont muraux : la période se borne en heures du centre, et l'instant d'une
@@ -35,6 +36,10 @@ export async function GET(request: NextRequest) {
     const du = JOUR.test(p.get('du') ?? '') ? (p.get('du') as string) : aujourdhui;
     const au = JOUR.test(p.get('au') ?? '') ? (p.get('au') as string) : du;
     const annee = acteur.anneeCourante;
+    // Chaque écran ne lit que sa part (0.26.1) ; sans `quoi`, les deux.
+    const quoi = p.get('quoi');
+    const lirePublications = quoi !== 'cahier';
+    const lireSeances = quoi !== 'publications';
     const base = acteur.base;
 
     const cours = (await tousLesCours(base)).filter((c) => c.annee === annee);
@@ -45,7 +50,7 @@ export async function GET(request: NextRequest) {
         .from(affectations)
         .innerJoin(personnes, eq(personnes.id, affectations.personneId))
         .where(eq(affectations.annee, annee)),
-      base
+      !lirePublications ? [] : base
         .select({ id: lmsPublications.id, titre: lmsPublications.titre, categorieId: lmsPublications.categorieId, matiereId: lmsPublications.matiereId, publieeLe: lmsPublications.publieeLe, classeId: lmsPublicationsClasses.classeId })
         .from(lmsPublications)
         .innerJoin(lmsPublicationsClasses, eq(lmsPublicationsClasses.publicationId, lmsPublications.id))
@@ -60,7 +65,7 @@ export async function GET(request: NextRequest) {
           )
         )
         .orderBy(asc(lmsPublications.publieeLe)),
-      base
+      !lireSeances ? [] : base
         .select({
           id: seances.id,
           classeId: seances.classeId,

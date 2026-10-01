@@ -12,7 +12,7 @@ const c = (annee: string, classe: string, niveau: string, matiere: string): Cour
   rang: 0
 });
 
-const libelles = { mesCours: 'Mes cours', cours: 'Cours', espaces: 'Espaces communs', profs: 'Professeurs' };
+const libelles = { mesCours: 'Mes cours', cours: 'Cours', publications: 'Publications', cahiers: 'Cahiers de texte', espaces: 'Espaces communs', profs: 'Professeurs' };
 const base = { anneeCourante: '2026-2027', annees: ['2026-2027', '2025-2026'], espaces: [], tout: false, publier: false };
 
 describe('LMS — la barre latérale selon le rôle', () => {
@@ -40,7 +40,7 @@ describe('LMS — la barre latérale selon le rôle', () => {
     ]);
   });
 
-  it('qui voit tout voit une seule entrée Cours, l’écran de tous les cours (0.26)', () => {
+  it('qui voit tout voit Cours : Publications et Cahiers de texte (0.26.1)', () => {
     const donnees: DonneesLms = {
       ...base,
       tout: true,
@@ -48,7 +48,10 @@ describe('LMS — la barre latérale selon le rôle', () => {
     };
     const s = monterLaBarre(donnees, '2026-2027', libelles);
     expect(s.map((x) => x.titre)).toEqual(['Cours']);
-    expect(s[0].entrees).toEqual([{ href: '/lms/cours', libelle: 'Cours' }]);
+    expect(s[0].entrees).toEqual([
+      { href: '/lms/publications', libelle: 'Publications' },
+      { href: '/lms/cahiers', libelle: 'Cahiers de texte' }
+    ]);
     expect(monterLaBarre(donnees, '2024-2025', libelles)).toEqual([]);
   });
 });

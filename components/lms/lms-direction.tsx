@@ -17,17 +17,21 @@ import type { Notion } from "@/components/lms/champ-de-notions";
 import type { Categorie } from "@/components/lms/types";
 
 /**
- * **Le LMS de la direction** (chantier 0.26) — un seul écran, une section
- * par cours (matière · classe), tous les cours à l'écran, sur une période.
+ * **Le LMS de la direction** (chantiers 0.26, 0.26.1) — deux écrans,
+ * *Publications* et *Cahiers de texte* ; une section par cours (matière ·
+ * classe), tous les cours à l'écran, sur une période.
  * La direction ne lit pas un cours : elle compare — les maths de toutes les
  * MPSI, la semaine d'une classe, ce qui n'avance pas (Sadik, 1ᵉʳ oct.).
  *
- * - le temps : jour, semaine, mois, trimestre ; ← → pour voisiner ;
+ * - le temps : semaine, mois, trimestre ; le jour en plus pour le cahier,
+ *   qui est journalier quand une publication vit une semaine ou plus ;
+ *   ← → pour voisiner ;
  * - un seul champ de filtre, à critères cumulables : matière, niveau,
  *   classe, enseignant. Deux critères différents se cumulent, deux valeurs
  *   d'un même critère s'additionnent ;
- * - deux onglets, *Publications* et *Cahier* ; un cours vide sur la période
- *   garde sa section — c'est l'information.
+ * - un cours vide sur la période garde sa section — c'est l'information.
+ *
+ * Chaque écran retient son genre de période ; les filtres sont communs.
  */
 interface SeanceVue {
   id: string;
@@ -65,9 +69,20 @@ interface Filtre {
   valeur: string;
 }
 
-const MEMOIRE = "azcpge.lms.direction.v1";
+type Quoi = "publications" | "cahier";
 
-function lireLaMemoire(): { genre?: GenreDePeriode; filtres?: Filtre[]; onglet?: "publications" | "cahier" } {
+const MEMOIRE = "azcpge.lms.direction.v2";
+const GENRES: Record<Quoi, GenreDePeriode[]> = {
+  publications: GENRES_DE_PERIODE.filter((g) => g !== "jour"),
+  cahier: GENRES_DE_PERIODE,
+};
+
+interface Memoire {
+  filtres?: Filtre[];
+  genres?: Partial<Record<Quoi, GenreDePeriode>>;
+}
+
+function lireLaMemoire(): Memoire {
   try {
     return JSON.parse(localStorage.getItem(MEMOIRE) ?? "{}");
   } catch {
@@ -88,29 +103,31 @@ function retenu(c: CoursVu, filtres: Filtre[]): boolean {
 const enDate = (j: string) => new Date(Date.UTC(+j.slice(0, 4), +j.slice(5, 7) - 1, +j.slice(8, 10)));
 const jourEnMots = (j: string, locale: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options }).format(enDate(j));
 
-export function LmsDirection({ categories }: { categories: Categorie[] }) {
+export function LmsDirection({ quoi, categories }: { quoi: Quoi; categories: Categorie[] }) {
   const t = useTranslations("lms");
   const locale = useLocale();
   const memoire = useRef(lireLaMemoire());
-  const [genre, setGenre] = useState<GenreDePeriode>(memoire.current.genre ?? "semaine");
+  const genreRetenu = memoire.current.genres?.[quoi];
+  const [genre, setGenre] = useState<GenreDePeriode>(genreRetenu && GENRES[quoi].includes(genreRetenu) ? genreRetenu : "semaine");
   const [periode, setPeriode] = useState<Periode | null>(null);
   const [filtres, setFiltres] = useState<Filtre[]>(memoire.current.filtres ?? []);
-  const [onglet, setOnglet] = useState<"publications" | "cahier">(memoire.current.onglet ?? "publications");
   const [vue, setVue] = useState<Vue | null>(null);
   const [charge, setCharge] = useState(false);
   const [erreur, setErreur] = useState(false);
 
   useEffect(() => {
     try {
-      localStorage.setItem(MEMOIRE, JSON.stringify({ genre, filtres, onglet }));
+      // Relue à l'écriture : l'autre écran tient son propre genre.
+      const avant = lireLaMemoire();
+      localStorage.setItem(MEMOIRE, JSON.stringify({ filtres, genres: { ...avant.genres, [quoi]: genre } }));
     } catch {
       /* préférence de confort : sans stockage, l'écran reprend ses défauts */
     }
-  }, [genre, filtres, onglet]);
+  }, [quoi, genre, filtres]);
 
   const charger = useCallback(async (p: Periode | null) => {
     setCharge(true);
-    const q = p ? `?du=${p.du}&au=${p.au}` : "";
+    const q = `?quoi=${quoi}` + (p ? `&du=${p.du}&au=${p.au}` : "");
     const r = await apiFetch(`/api/lms/direction${q}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
     setCharge(false);
     if (!r?.ok) return setErreur(true);
@@ -119,7 +136,7 @@ export function LmsDirection({ categories }: { categories: Categorie[] }) {
     setVue(v);
     // Premier passage : la période en cours, connue avec le jour du centre.
     if (!p) setPeriode(periodeDe(genre, v.aujourdhui, v.trimestres));
-  }, [genre]);
+  }, [quoi, genre]);
 
   useEffect(() => {
     if (!periode) void charger(null);
@@ -154,7 +171,7 @@ export function LmsDirection({ categories }: { categories: Categorie[] }) {
     <div className="mx-auto max-w-5xl space-y-3 px-4 py-4">
       <div className="flex flex-wrap items-center gap-2">
         <div role="tablist" className="inline-flex rounded-md border border-border p-0.5 text-sm">
-          {GENRES_DE_PERIODE.map((g) => (
+          {GENRES[quoi].map((g) => (
             <button key={g} type="button" role="tab" aria-selected={genre === g} onClick={() => changerDeGenre(g)} className={cn("rounded px-2.5 py-1", genre === g ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
               {t(g === "trimestre" ? "direction_trimestre_onglet" : `direction_${g}`)}
             </button>
@@ -172,18 +189,10 @@ export function LmsDirection({ categories }: { categories: Categorie[] }) {
           </div>
         )}
         {charge && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+        <span className="ml-auto text-xs tabular-nums text-muted-foreground">{t("direction_cours", { n: visibles.length })}</span>
       </div>
 
       <ChampDeFiltres cours={vue?.cours ?? []} filtres={filtres} onChange={setFiltres} />
-
-      <div role="tablist" className="flex gap-4 border-b border-border text-sm">
-        {(["publications", "cahier"] as const).map((o) => (
-          <button key={o} type="button" role="tab" aria-selected={onglet === o} onClick={() => setOnglet(o)} className={cn("-mb-px border-b-2 px-1 pb-2", onglet === o ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground")}>
-            {t(o === "cahier" ? "cahier" : "onglet_publications")}
-          </button>
-        ))}
-        <span className="ml-auto self-center text-xs tabular-nums text-muted-foreground">{t("direction_cours", { n: visibles.length })}</span>
-      </div>
 
       {!vue ? (
         <div className="py-10 text-center">{erreur ? <button type="button" onClick={() => void charger(periode)} className="text-sm underline">{t("reessayer")}</button> : <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />}</div>
@@ -194,7 +203,7 @@ export function LmsDirection({ categories }: { categories: Categorie[] }) {
               <header className="flex flex-wrap items-baseline gap-x-2 border-b border-border px-3 py-2">
                 <h3 className="text-sm font-semibold">{`${c.matiere} · ${c.classe}`}</h3>
                 <span className="truncate text-xs text-muted-foreground">{c.enseignants.join(", ")}</span>
-                {onglet === "cahier" && (
+                {quoi === "cahier" && (
                   <span className="ml-auto flex gap-3 text-xs tabular-nums text-muted-foreground">
                     <span>{t("cahier_seances", { n: c.passees })}</span>
                     <span className={cn(c.sansEntree > 0 && "font-medium text-destructive")}>{t("cahier_sans_entree", { n: c.sansEntree })}</span>
@@ -202,7 +211,7 @@ export function LmsDirection({ categories }: { categories: Categorie[] }) {
                 )}
               </header>
               <div className="px-3 py-2">
-                {onglet === "publications" ? <PublicationsDuCours cours={c} categories={categories} /> : <CahierDuCours cours={c} lmsId={vue.lmsId} maintenant={vue.aujourdhui} />}
+                {quoi === "publications" ? <PublicationsDuCours cours={c} categories={categories} /> : <CahierDuCours cours={c} lmsId={vue.lmsId} maintenant={vue.aujourdhui} />}
               </div>
             </section>
           ))}
