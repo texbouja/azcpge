@@ -48,7 +48,21 @@ services:
       - default
       - socle
 
+  # **Notre relais de notifications** (0.04.3) : le relais Bulwark, épinglé
+  # à un commit et construit à part (journal 0.04.3). Aucun port publié : il
+  # se joint par le socle, sous /api/relai. Ses abonnements vivent dans un
+  # volume nommé ; ses clés VAPID dans /opt/secrets.
+  relai-push:
+    image: relai-push:d4f34c0
+    container_name: relai-push
+    restart: unless-stopped
+    env_file:
+      - /opt/secrets/relai-push.env
+    volumes:
+      - relai-push-donnees:/app/data
+
 volumes:
+  relai-push-donnees:
   azcpge-settings:
   azcpge-admin:
   azcpge-admin-state:
