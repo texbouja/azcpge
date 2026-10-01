@@ -204,8 +204,13 @@ des volumes nommés (`azcpge-settings`, `azcpge-admin`, `azcpge-admin-state`,
 vivent dans le volume nommé `sis-sauvegardes`**, jamais dans l'arbre de
 travail : `scripts/sauvegarder-sis.sh` (sous `deploy`) les prend, et
 `migrer-sis.mjs` l'appelle ; posées sous `.build/`, elles entraient dans le
-cache de chaque construction (incident du 28 sept.). Une bascule saine
-efface l'ancienne image et borne le cache de construction à 10 Go. **Jamais
+cache de chaque construction (incident du 28 sept.). **La garde du
+stockage ne conserve que les images et le cache de construction des
+dernières 24 heures** (Sadik, 1ᵉʳ oct.) : `scripts/purger-docker.sh`, après
+chaque bascule et au ménage du disque. Une image qu'un conteneur emploie ne
+s'efface jamais ; l'image de compilation de l'atelier, lancée à la demande,
+est protégée (`IMAGES_PROTEGEES`). `azcpge:prev` vit donc 24 heures : le
+retour arrière d'une bascule se fait dans ce délai. **Jamais
 `docker volume prune` ni `system prune --volumes`** : aucun conteneur en
 marche ne monte `sis-sauvegardes`, Docker le compte récupérable et
 l'effacerait. Le disque se surveille par `scripts/veiller-sur-le-disque.sh`

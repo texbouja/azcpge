@@ -11,15 +11,15 @@
 # base (relevé le 28 sept.).
 #
 #   menage-disque.sh --dire      ce qui pèse, sans rien toucher
-#   menage-disque.sh --sur       ce que fait chaque bascule : images orphelines
-#                                qu'aucun conteneur n'utilise, cache sous 10 Go
+#   menage-disque.sh --sur       ce que fait chaque bascule : ne garder que les
+#                                images et le cache des dernières 24 heures
+#                                (purger-docker.sh)
 #   menage-disque.sh --profond   tout le cache de construction (la prochaine
 #                                bascule le refait, plus lentement)
 #
 # Sous `ubuntu` : Docker passe par `sudo -u deploy` (AGENTS.md).
 set -u
 D="sudo -u deploy -- docker"
-CACHE_MAX="${BASCULE_CACHE_MAX:-10GB}"
 
 etat() {
   df -h / | tail -1 | awk '{print "disque : " $3 " / " $2 " (" $5 ")"}'
@@ -34,7 +34,7 @@ case "${1:-}" in
     ;;
   --sur)
     $D image prune -f >/dev/null 2>&1
-    $D builder prune -f --max-used-space "$CACHE_MAX" >/dev/null 2>&1
+    sudo -u deploy -- sh "$(dirname "$0")/purger-docker.sh"
     etat
     ;;
   --profond)

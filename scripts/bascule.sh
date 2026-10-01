@@ -31,7 +31,6 @@ HOME_URL="http://127.0.0.1:3095/"
 STARTUP_S=120
 # Le plafond du cache de construction (0.10.1, Sadik : 10 Go). Au-delà, les
 # couches les moins récentes s'élaguent après chaque bascule saine.
-CACHE_MAX="${BASCULE_CACHE_MAX:-10GB}"
 
 usage() {
   grep '^#' "$0" | sed '1,3d;s/^#   //;s/^#//'
@@ -162,7 +161,9 @@ menage() {
   local effacees
   effacees="$(docker image prune -f 2>/dev/null | grep -c '^deleted:' || true)"
   echo "— images orphelines effacées : ${effacees:-0}"
-  docker builder prune -f --max-used-space "$CACHE_MAX" >/dev/null 2>&1 || true
+  # La garde du stockage (Sadik, 1ᵉʳ oct.) : ne garder que les images et le
+  # cache des dernières 24 heures — voir scripts/purger-docker.sh.
+  sh "$(dirname "$0")/purger-docker.sh" | sed 's/^/— /'
   echo "— cache de construction : $(docker system df --format '{{.Type}} {{.Size}}' | awk '/^Build/{print $3}')"
 }
 
