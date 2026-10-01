@@ -30,3 +30,17 @@ d'épreuve à un tiers. Les notes de version et le code amont suffisent.
 
 **Chemin écarté — le pare-feu.** Le refus par défaut de `DOCKER-USER`
 (0.05) aurait pu couper Stalwart du relais : il le joint en 0,09 s.
+
+## 1ᵉʳ oct. 2026 — lot 1
+
+**Contradiction — le 30 sept., Stalwart devait rester en v0.16.19** (0.24 :
+« on attend la mise à jour tzdata »). La perte des vérifications de push
+change la donne ; Sadik décide la montée. v0.16.24 ne porte toujours pas
+tzdata 2026c : les événements créés au calendrier gardent leur heure de
+trop.
+
+**Contradiction — `/opt/sauvegardes` appartient à `root`.** La sauvegarde
+d'avant montée va dans un volume nommé, `stalwart-sauvegardes`
+(`stalwart-avant-v0.16.24-20261001T130429Z.tar.gz`, 38 Mo), prise service
+arrêté pour être cohérente. Comme `sis-sauvegardes`, aucun conteneur en
+marche ne le monte : jamais de `docker volume prune`.

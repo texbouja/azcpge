@@ -147,7 +147,7 @@ Les versions des briques extérieures sont des contraintes : la documentation
 d'une autre version induit en erreur. Se consulter que la doc de la version
 posée.
 
-- **Stalwart v0.16.19** (`stalwartlabs/stalwart:v0.16.19`, conteneur `stalwart`).
+- **Stalwart v0.16.24** (`stalwartlabs/stalwart:v0.16.24`, conteneur `stalwart`, monté le 1ᵉʳ oct. 2026 — 0.04.3).
   Depuis v0.16 l'administration ne passe **plus** par le REST `/api/admin/*`
   (404) : elle est servie en JMAP (capabilité `urn:stalwart:jmap`, porte
   `/jmap`) et par le CLI officiel `stalwart-cli` (v1.0.12, binaire autonome
