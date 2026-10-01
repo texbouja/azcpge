@@ -3768,6 +3768,18 @@
     "syntaxe": "Markdown ; formules entre $…$ ou $$…$$ ; Ctrl+Entrée envoie"
   },
   "lms": {
+    "cahier": "Cahier",
+    "onglet_publications": "Publications",
+    "cahier_seances": "{n, plural, one {# séance faite} other {# séances faites}}",
+    "cahier_sans_entree": "{n} sans entrée",
+    "cahier_vide": "Aucune séance.",
+    "cahier_ecrire": "Écrire l’entrée",
+    "cahier_contenu": "Contenu",
+    "cahier_travail": "Travail",
+    "cahier_pour": "pour {jour}",
+    "cahier_pour_champ": "Pour le",
+    "cahier_manque": "Sans entrée",
+    "cahier_echec": "Non enregistrée",
     "commentaires": "Commentaires",
     "reessayer": "Réessayer",
     "planche_enregistrement": "Enregistrement…",

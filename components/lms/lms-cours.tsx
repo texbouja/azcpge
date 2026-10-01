@@ -11,6 +11,7 @@ import { hrefDuCours } from "@/lib/lms/barre";
 import { LmsFormulaire } from "@/components/lms/lms-formulaire";
 import { LmsAnnonce } from "@/components/lms/lms-annonce";
 import { LmsPublication } from "@/components/lms/lms-publication";
+import { LmsCahier } from "@/components/lms/lms-cahier";
 import { DisqueCategorie, MenuCategories } from "@/components/lms/lms-categorie";
 import type { DonneesCours, Portee, Resume } from "@/components/lms/types";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,8 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
   const [publier, setPublier] = useState(false);
   const [annoncer, setAnnoncer] = useState(false);
   const [envoyes, setEnvoyes] = useState<number | null>(null);
+  /** Le fil des publications, ou le cahier de textes (0.25). */
+  const [vue, setVue] = useState<"publications" | "cahier">("publications");
 
   useEffect(() => {
     const minuterie = setTimeout(() => setCherchee(recherche.trim()), 300);
@@ -95,6 +98,9 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
   }
 
   const categorieDe = (id: string) => donnees.categories.find((c) => c.id === id);
+  // Le cahier d'un cours : son professeur l'écrit, la direction le lit ; les
+  // élèves ne le lisent pas (Sadik, 1ᵉʳ oct.).
+  const cahier = portee.genre === "cours" && (peutPublier || donnees.tout);
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-4 space-y-4">
@@ -116,56 +122,72 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
         )}
       </div>
 
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1 min-w-0">
-          <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <input
-            type="search"
-            value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-            placeholder={t("rechercher")}
-            className="w-full rounded-md border border-border bg-background ps-9 pe-3 py-2 text-sm"
-          />
-        </div>
-        <MenuCategories categories={donnees.categories} filtre={filtre} onChoisir={setFiltre} />
-      </div>
-
-      {envoyes !== null && <p className="text-sm text-muted-foreground">{t("annonce_envoyee", { n: envoyes })}</p>}
-
-      {liste === null ? (
-        <Loader2 className="w-6 h-6 animate-spin mx-auto my-8 text-muted-foreground" />
-      ) : liste.length === 0 ? (
-        <p className="text-sm text-muted-foreground py-8 text-center">{t("aucune_publication")}</p>
-      ) : (
-        <ul className="divide-y divide-border rounded-md border border-border">
-          {liste.map((p) => (
-            <li key={p.id}>
-              <Link href={`${hrefBase}/p/${p.id}`} className={cn("flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40", p.retireeLe && "opacity-50")}>
-                <span className={cn("w-2 h-2 rounded-full flex-shrink-0", p.nouveau ? "bg-primary" : "bg-transparent")} aria-hidden />
-                {categorieDe(p.categorieId) && <DisqueCategorie categorie={categorieDe(p.categorieId)!} petit />}
-                <div className="min-w-0 flex-1">
-                  <p className={cn("text-sm truncate", p.nouveau && "font-semibold")}>{p.titre}</p>
-                  <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
-                    {p.publieeLeMurale ? (
-                      <span>{jourMuralEnMots(p.publieeLeMurale, locale)}</span>
-                    ) : p.programmeePour ? (
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        {heureMuraleAffichee(p.programmeePour)}
-                      </span>
-                    ) : null}
-                    {p.retireeLe && <span>{t("etat_retiree")}</span>}
-                    {p.echec && <AlertTriangle className="w-3 h-3 text-red-500" aria-label={t("echec_minuteur")} />}
-                  </p>
-                </div>
-                <span className="text-xs text-muted-foreground inline-flex items-center gap-1 flex-shrink-0">
-                  <Paperclip className="w-3 h-3" />
-                  {p.pieces}
-                </span>
-              </Link>
-            </li>
+      {cahier && (
+        <div role="tablist" className="flex gap-4 border-b border-border text-sm">
+          {(["publications", "cahier"] as const).map((v) => (
+            <button key={v} type="button" role="tab" aria-selected={vue === v} onClick={() => setVue(v)} className={cn("-mb-px border-b-2 px-1 pb-2", vue === v ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground")}>
+              {t(v === "cahier" ? "cahier" : "onglet_publications")}
+            </button>
           ))}
-        </ul>
+        </div>
+      )}
+
+      {vue === "cahier" && portee.genre === "cours" ? (
+        <LmsCahier classeId={portee.classeId} matiereId={portee.matiereId} />
+      ) : (
+        <>
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <input
+                type="search"
+                value={recherche}
+                onChange={(e) => setRecherche(e.target.value)}
+                placeholder={t("rechercher")}
+                className="w-full rounded-md border border-border bg-background ps-9 pe-3 py-2 text-sm"
+              />
+            </div>
+            <MenuCategories categories={donnees.categories} filtre={filtre} onChoisir={setFiltre} />
+          </div>
+
+          {envoyes !== null && <p className="text-sm text-muted-foreground">{t("annonce_envoyee", { n: envoyes })}</p>}
+
+          {liste === null ? (
+            <Loader2 className="w-6 h-6 animate-spin mx-auto my-8 text-muted-foreground" />
+          ) : liste.length === 0 ? (
+            <p className="text-sm text-muted-foreground py-8 text-center">{t("aucune_publication")}</p>
+          ) : (
+            <ul className="divide-y divide-border rounded-md border border-border">
+              {liste.map((p) => (
+                <li key={p.id}>
+                  <Link href={`${hrefBase}/p/${p.id}`} className={cn("flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40", p.retireeLe && "opacity-50")}>
+                    <span className={cn("w-2 h-2 rounded-full flex-shrink-0", p.nouveau ? "bg-primary" : "bg-transparent")} aria-hidden />
+                    {categorieDe(p.categorieId) && <DisqueCategorie categorie={categorieDe(p.categorieId)!} petit />}
+                    <div className="min-w-0 flex-1">
+                      <p className={cn("text-sm truncate", p.nouveau && "font-semibold")}>{p.titre}</p>
+                      <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
+                        {p.publieeLeMurale ? (
+                          <span>{jourMuralEnMots(p.publieeLeMurale, locale)}</span>
+                        ) : p.programmeePour ? (
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="w-3 h-3" />
+                            {heureMuraleAffichee(p.programmeePour)}
+                          </span>
+                        ) : null}
+                        {p.retireeLe && <span>{t("etat_retiree")}</span>}
+                        {p.echec && <AlertTriangle className="w-3 h-3 text-red-500" aria-label={t("echec_minuteur")} />}
+                      </p>
+                    </div>
+                    <span className="text-xs text-muted-foreground inline-flex items-center gap-1 flex-shrink-0">
+                      <Paperclip className="w-3 h-3" />
+                      {p.pieces}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
 
       {publier && (

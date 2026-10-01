@@ -3768,6 +3768,18 @@
     "syntaxe": "Markdown; formulas between $…$ or $$…$$; Ctrl+Enter sends"
   },
   "lms": {
+    "cahier": "Logbook",
+    "onglet_publications": "Publications",
+    "cahier_seances": "{n, plural, one {# session held} other {# sessions held}}",
+    "cahier_sans_entree": "{n} without entry",
+    "cahier_vide": "No session.",
+    "cahier_ecrire": "Write the entry",
+    "cahier_contenu": "Content",
+    "cahier_travail": "Homework",
+    "cahier_pour": "for {jour}",
+    "cahier_pour_champ": "Due",
+    "cahier_manque": "No entry",
+    "cahier_echec": "Not saved",
     "commentaires": "Comments",
     "reessayer": "Retry",
     "planche_enregistrement": "Saving…",
