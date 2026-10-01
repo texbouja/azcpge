@@ -10,6 +10,8 @@ import {
 } from '@/lib/stalwart/credentials';
 import { fetchJmapServer, isTrustedJmapServerUrl } from '@/lib/stalwart/server-fetch';
 import { DisallowedUrlError } from '@/lib/security/url-guard';
+import { rebaseApiUrl } from '@/lib/stalwart/jmap-api';
+import { identiteDuSocle } from '@/lib/identite/mode';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -75,7 +77,9 @@ async function resolveDefaultTarget(creds: StalwartCredentials): Promise<Resolve
     apiUrl?: string;
     primaryAccounts?: Record<string, string>;
   };
-  const apiUrl = session.apiUrl;
+  // L'`apiUrl` annoncé est l'adresse publique de Stalwart ; le socle le joint
+  // par la sienne (sous l'identité du socle, le réseau des conteneurs).
+  const apiUrl = rebaseApiUrl(session, creds.serverUrl);
   const accountId = session.primaryAccounts?.['urn:ietf:params:jmap:mail'];
   if (!apiUrl || !accountId) return null;
   return { authHeader: creds.authHeader, apiUrl, accountId, trusted: creds.trusted };
@@ -108,7 +112,9 @@ export async function GET(request: NextRequest) {
 
     let target: ResolvedTarget | null = null;
     let authHeader: string;
-    if (requestedAccountId) {
+    // Sous l'identité du socle, une seule session : son jeton se signe à la
+    // demande, onglet fermé compris, et le compte demandé s'y vérifie.
+    if (requestedAccountId && !identiteDuSocle()) {
       target = await resolveTargetForAccount(requestedAccountId);
       if (!target) {
         return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });

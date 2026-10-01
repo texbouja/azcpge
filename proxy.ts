@@ -50,7 +50,9 @@ function withMatchedChineseAcceptLanguage(request: NextRequest): NextRequest {
 // (e.g. `export const config = { matcher }`) is no longer allowed in the
 // proxy file. We replicate the previous matcher inline by short-circuiting
 // requests for API routes, Next internals and static assets.
-const PROXY_SKIP_PATTERN = /^\/(?:api|_next)(?:\/|$)|\.[^/]+$/;
+// `/jmap` et `/.well-known` : le relais JMAP du socle (chantier 0.15), que
+// la langue ne doit pas préfixer.
+const PROXY_SKIP_PATTERN = /^\/(?:api|_next|jmap|\.well-known)(?:\/|$)|\.[^/]+$/;
 
 /**
  * Hand the route every request header the client sent, plus `extra`.

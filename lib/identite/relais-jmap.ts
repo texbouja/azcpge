@@ -1,0 +1,80 @@
+/**
+ * **Le relais JMAP du socle** (chantier 0.15) : le navigateur ne parle qu'au
+ * socle, et le socle à Stalwart par le réseau des conteneurs.
+ *
+ * Aucune requête du navigateur ne dépend plus des réglages HTTP de Stalwart —
+ * la v0.16.24 ferme une connexion inactive au bout de 30 s sans l'annoncer,
+ * et les navigateurs qui revenaient n'entraient plus (journal de 0.15). Même
+ * origine, donc ni CORS ni requête préalable.
+ *
+ * Le jeton : celui que porte la requête (le client JMAP le tient et le
+ * renouvelle), sinon un jeton frais signé depuis la session — une image que
+ * le navigateur charge seul n'envoie pas d'en-tête.
+ */
+import { NextRequest, NextResponse } from 'next/server';
+import { jetonPourStalwart } from '@/lib/identite/jeton';
+import { identiteDuSocle, stalwartInterne, urlDuSocle } from '@/lib/identite/mode';
+
+const ENTETES_TRANSMIS = ['content-type', 'accept', 'accept-language', 'if-none-match', 'range', 'last-event-id', 'cache-control'];
+const ENTETES_RENDUS = ['content-type', 'content-disposition', 'content-length', 'cache-control', 'etag', 'last-modified', 'content-range', 'accept-ranges'];
+
+/** Les URL de la session, rebasées sur l'adresse publique du socle — gabarits `{…}` intacts. */
+function rebaserLaSession(session: Record<string, unknown>): Record<string, unknown> {
+  const origine = urlDuSocle();
+  const rebaser = (v: unknown) => (typeof v === 'string' ? v.replace(/^https?:\/\/[^/]+/i, origine) : v);
+  for (const cle of ['apiUrl', 'downloadUrl', 'uploadUrl', 'eventSourceUrl']) session[cle] = rebaser(session[cle]);
+  // Le WebSocket de Stalwart ne passe pas par le relais : on ne l'annonce pas.
+  const capacites = session.capabilities as Record<string, unknown> | undefined;
+  if (capacites) delete capacites['urn:ietf:params:jmap:websocket'];
+  return session;
+}
+
+/** Relaie une requête du navigateur vers `chemin` chez Stalwart (`/jmap/…`, `/.well-known/jmap`). */
+export async function relayer(request: NextRequest, chemin: string): Promise<Response> {
+  if (!identiteDuSocle()) return new NextResponse(null, { status: 404 });
+
+  let autorisation = request.headers.get('authorization');
+  if (!autorisation?.startsWith('Bearer ')) {
+    const jeton = await jetonPourStalwart(request.headers);
+    if (!jeton) return NextResponse.json({ type: 'about:blank', status: 401, title: 'Unauthorized' }, { status: 401 });
+    autorisation = `Bearer ${jeton.jeton}`;
+  }
+
+  const entetes = new Headers({ authorization: autorisation });
+  for (const nom of ENTETES_TRANSMIS) {
+    const valeur = request.headers.get(nom);
+    if (valeur) entetes.set(nom, valeur);
+  }
+
+  const cible = `${stalwartInterne()}${chemin}${request.nextUrl.search}`;
+  const avecCorps = request.method !== 'GET' && request.method !== 'HEAD';
+  const reponse = await fetch(cible, {
+    method: request.method,
+    headers: entetes,
+    body: avecCorps ? request.body : undefined,
+    redirect: 'manual',
+    // Le corps d'un téléversement passe en flux, sans être tamponné.
+    ...(avecCorps ? { duplex: 'half' } : {}),
+  } as RequestInit);
+
+  // La découverte redirige vers /jmap/session : on la suit ici, pas le navigateur.
+  if (reponse.status >= 300 && reponse.status < 400) {
+    const lieu = reponse.headers.get('location') ?? '';
+    const suite = new URL(lieu, `${stalwartInterne()}/`);
+    return relayer(new NextRequest(new URL(`${suite.pathname}${suite.search}`, request.url), { headers: request.headers }), suite.pathname);
+  }
+
+  const estLaSession = chemin === '/jmap/session' || chemin === '/.well-known/jmap';
+  if (estLaSession && reponse.ok) {
+    return NextResponse.json(rebaserLaSession(await reponse.json()), { status: reponse.status, headers: { 'cache-control': 'no-store' } });
+  }
+
+  const rendus = new Headers();
+  for (const nom of ENTETES_RENDUS) {
+    const valeur = reponse.headers.get(nom);
+    if (valeur) rendus.set(nom, valeur);
+  }
+  // Un flux d'événements ne se tamponne pas en route.
+  if (rendus.get('content-type')?.startsWith('text/event-stream')) rendus.set('x-accel-buffering', 'no');
+  return new Response(reponse.body, { status: reponse.status, headers: rendus });
+}
