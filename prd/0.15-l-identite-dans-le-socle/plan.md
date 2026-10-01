@@ -1,0 +1,241 @@
+# 0.15 — L'identité dans le socle
+
+Sadik, 1ᵉʳ oct. 2026 : **on sort l'authentification de Stalwart.**
+Stalwart n'est pas fait pour assurer l'identification d'autres
+applications ; il a sa propre logique, que justifient ses exigences de
+sécurité — et chacune de ses montées peut la changer sous nos pieds. La
+montée en v0.16.24 l'a montré : un délai de garde de 30 s sur les
+connexions inactives, sans préavis au navigateur, et la connexion au socle
+échoue chez ceux qui reviennent (journal, 1ᵉʳ oct.).
+
+Ce chantier touche `FOUNDATIONS.md` : son lot 0 est une **décision**, pas
+une saisie, et rien ne s'écrit avant elle.
+
+## 1. L'arbitrage proposé
+
+Ce que dit `FOUNDATIONS.md`, § *L'hôte et l'identité* :
+
+> tout ce qui atteste vit dans Stalwart, seule autorité des mots de passe —
+> aucune table d'utilisateurs dans l'application.
+
+Ce qui le remplacerait :
+
+> **Le socle atteste.** Il tient l'identité — comptes, mots de passe, TOTP,
+> clés d'accès, comptes Google liés — et il est le **fournisseur
+> d'identité** (OIDC) du centre. **Stalwart est son client** : il reçoit un
+> jeton signé par le socle et le vérifie hors ligne, par les clés publiées
+> du socle. Stalwart ne voit plus un mot de passe.
+>
+> **Le navigateur ne parle qu'au socle.** Le courrier passe par lui : le
+> socle relaie JMAP vers Stalwart avec le jeton de qui agit. Aucune requête
+> du navigateur ne dépend plus des réglages HTTP de Stalwart.
+>
+> Le socle crée les comptes : une boîte existe dans Stalwart dès
+> l'inscription, pas à la première connexion.
+
+Ce qui ne change pas : **une seule méthode chez Stalwart** (l'annuaire OIDC
+du socle remplace l'annuaire interne, par basculement), les rôles Stalwart
+nommés comme ceux du SIS, aucun compte de service, les deux plans de droits.
+
+## 2. La brique : Better Auth
+
+Bibliothèque TypeScript, **dans** le fork, sur la base PostgreSQL du SIS —
+pas un serveur de plus. Retenue contre :
+
+| | pourquoi non |
+| --- | --- |
+| Authentik | surdimensionné ; les rôles derrière un abonnement (Sadik) |
+| Keycloak, Zitadel | un serveur d'identité à part entière, à opérer à côté |
+| Auth.js | pas de TOTP, pas de mode fournisseur d'identité |
+| une solution maison | Google et les clés d'accès à tenir, et la sécurité à refaire |
+
+Ce qu'elle apporte, en greffons officiels et ouverts : mot de passe, TOTP,
+clés d'accès, connexion Google, administration (rôles, sessions,
+bannissement), limitation de débit, et **le mode fournisseur OIDC**.
+
+Version à poser : **1.7.7** (`better-auth`, `@better-auth/oauth-provider`,
+au 1ᵉʳ oct.). On ne lit que sa documentation (AGENTS.md).
+
+## 3. Ce que Stalwart v0.16.24 impose (sa documentation)
+
+- **Un seul annuaire actif** (`Authentication.directoryId`) : passer de
+  l'annuaire interne à l'OIDC est un basculement.
+- **Le jeton** : JWT vérifié hors ligne par les clés découvertes à
+  `/.well-known/openid-configuration` ; à défaut, l'*userinfo*. Audience
+  exigée (`requireAudience`, `stalwart` par défaut), portées `openid` et
+  `email`, identifiant tiré de `preferred_username` (`claimUsername`).
+- **Un compte inconnu ne reçoit pas de courrier** tant qu'il ne s'est pas
+  connecté une fois. La synchronisation SCIM est payante : le socle crée
+  donc la boîte lui-même, par JMAP, comme le SIS le fait déjà.
+- **Les clients de courrier** (Outlook, Thunderbird, Mail) ne savent pas
+  présenter un jeton. **Sans objet** : aucune obligation de les servir
+  (Sadik).
+
+## 4. Les mots de passe
+
+**Tous sont réinitialisés, et chacun reçoit une invitation** (Sadik). La
+plateforme n'est pas en production : ses comptes ont été distribués pour
+qu'on l'essaie, et aucun mot de passe n'a de valeur à garder. L'invitation
+fait choisir un mot de passe, ou lier un compte Google.
+
+Rien ne se reprend de Stalwart — il ne rend d'ailleurs pas ses empreintes
+(`secret` lu : `****`, vérifié le 1ᵉʳ oct.).
+
+## 5. Google et les clés d'accès
+
+L'idée (Sadik) : chacun entre avec ce que son téléphone sait déjà faire.
+
+- **Google**, sur Android et Chrome : un projet Google Cloud et un client
+  OAuth, gratuits.
+- **Les clés d'accès** (passkeys), sur iPhone : Face ID ou Touch ID, la clé
+  dans le trousseau iCloud — et de même dans le gestionnaire de Google sur
+  Android. Greffon officiel de Better Auth, sans compte chez Apple.
+- **Pas d'Apple** : « Se connecter avec Apple » exige l'Apple Developer
+  Program, payant, même pour un site sans application. Pas de compte
+  développeur (Sadik) : Apple est écarté.
+
+Règle :
+
+- **On ne crée jamais un compte par Google** : les comptes naissent de
+  l'inscription. Un compte Google **se lie** à un
+  compte existant — depuis les réglages, une fois connecté, ou par le lien
+  d'invitation. On ne lie jamais par l'adresse.
+
+## 6. L'atelier, second client
+
+Sadik, 1ᵉʳ oct. : remettre l'atelier (Overleaf, `tex.mpstar.ma`) en OIDC.
+Le fork posé (`yu-i-i/overleaf-cep`, `/opt/atelier/source`, commit
+`32c6e48`) porte un module OIDC générique (`OVERLEAF_OIDC_*`) : il était
+client du courtier jusqu'au 17 sept. Il devient **client du socle**.
+
+Lu dans son code (`modules/authentication/oidc`) :
+
+- un compte inconnu est **créé** à la première connexion, sauf si son
+  domaine manque à `OVERLEAF_OIDC_ALLOWED_EMAIL_DOMAINS` ; un compte connu
+  se **lie par l'adresse**. Le fork ne filtre ni par groupe ni par rôle ;
+- l'administrateur se lit d'une revendication
+  (`OVERLEAF_OIDC_IS_ADMIN_FIELD` / `_VALUE`).
+
+D'où la règle d'entrée, qui garde celle de 0.07 (les `tutor`, et eux
+seuls) : **le socle ne délivre de code à l'atelier qu'aux comptes `tutor`**,
+et l'atelier ne crée aucun compte — ses comptes restent posés par
+`scripts/atelier-comptes.sh`. Deux barrières, chacune suffisante.
+
+## 7. Les régressions à prévenir
+
+On a monté Stalwart en v0.16.24 **pour les notifications** (0.04.3) : elles
+ne se perdent pas. Inventaire de tout ce qui suppose aujourd'hui que
+Stalwart vérifie un mot de passe, relevé dans le code le 1ᵉʳ oct.
+
+### 7.1 La chaîne des notifications
+
+Un téléphone sonne quand **un courrier arrive** dans une boîte abonnée :
+
+1. le SIS expédie un avis par JMAP (`lib/sis/courrier.ts`) — au nom de qui
+   agit, ou de `sisadmin@` pour les rappels de 19 h et de l'appel (cron) ;
+2. Stalwart livre, puis pousse l'`EmailDelivery` à l'abonnement
+   (`PushSubscription`, **rangé dans le compte**) ;
+3. le relais (`relai-push`) réveille le téléphone ;
+4. le service worker lit l'aperçu (`/api/push/preview`), qui s'adresse à
+   Stalwart avec les identifiants de la session du socle.
+
+| maillon | ce qui casserait | ce qui le garde |
+| --- | --- | --- |
+| l'abonnement | un compte **recréé** au basculement perd ses abonnements | le basculement garde l'id de chaque compte — à prouver (§ 7.4) |
+| la livraison | un compte inconnu de Stalwart ne reçoit rien | les comptes restent créés par le SIS ; aucun n'attend sa première connexion |
+| l'expédition par cron | `sisadmin@` entre par mot de passe : refusé après le basculement | une identité machine décidée au lot 0 (§ 7.3) |
+| l'aperçu | la session du socle porte un en-tête Basic, inutilisable | la session porte de quoi obtenir un jeton frais ; le socle, fournisseur, le délivre |
+| l'activation | l'abonnement se crée par JMAP depuis le navigateur | il passe par le relais JMAP du socle (lot 4) ; le relais de notifications ne change pas |
+
+Recette dédiée : un abonnement posé **avant** le basculement sonne
+**après**, sans réactivation.
+
+### 7.2 Tout ce qui porte un en-tête Basic
+
+- **la session du socle** : un cookie porte l'en-tête Basic de qui est
+  connecté ; toutes les routes « au nom de qui agit » s'en servent — SIS,
+  LMS, CalDAV (`/api/caldav`), WebDAV (`/api/webdav`), l'aperçu ;
+- **le navigateur** : le client JMAP du webmail parle à Stalwart en direct,
+  Basic compris — et c'est là qu'échoue la connexion depuis la v0.16.24 ;
+- **les crons** : `rappeler-l-appel`, `rappeler-le-cahier`, sous
+  `sisadmin@` ;
+- **les scripts d'exploitation** : `partager-les-calendriers`,
+  `atelier-comptes`, `basculer-roles`, `veiller-sur-stalwart`, les recettes
+  (comptes jetables créés et détruits par `sisadmin@`) ;
+- **`stalwart-cli`**, sous `admin@mpstar.ma`, et le secours
+  la porte de secours (l'environnement de Stalwart) ;
+- **l'invitation** (`lib/sis/invitation.ts`) pose une credential `Password`
+  dans Stalwart : elle changera de nature, pas de canal — elle part déjà
+  sur l'adresse personnelle (`personnes.mail_secondaire`, 230 personnes sur
+  231).
+
+### 7.3 À décider au lot 0 : l'identité des machines
+
+Les crons et les scripts agissent sans personne derrière. Aujourd'hui sous
+le mot de passe de `sisadmin@`. `FOUNDATIONS.md` dit : **aucun compte de
+service**. Trois voies :
+
+1. le socle, fournisseur, délivre un jeton court au nom de `sisadmin@` à
+   un script qui le demande depuis la machine — `sisadmin@` reste un compte
+   du centre, rien de nouveau n'est créé ;
+2. un mot de passe d'application ou une clé d'API Stalwart pour
+   `sisadmin@`, si l'annuaire OIDC les accepte encore (§ 7.4) ;
+3. les crons deviennent des tâches du socle, qui agit au nom de
+   `sisadmin@` par la voie 1.
+
+### 7.4 Ce que la documentation de Stalwart ne dit pas
+
+Lu le 1ᵉʳ oct. : la page de l'annuaire OIDC est **muette** sur quatre
+points dont tout dépend. Ils se tranchent sur un **Stalwart v0.16.24
+jetable**, copie des données, **avant toute ligne de code** :
+
+1. un compte existant de l'annuaire interne, au premier jeton à son nom :
+   **même id** (boîtes, abonnements, partages) ou compte neuf ?
+2. ses **rôles** (`staff`, `superStaff`, les permissions `sys*`) :
+   gardés, ou réécrits par les revendications ?
+3. **qui entre encore par mot de passe** : l'admin de secours ?
+   `admin@mpstar.ma` ? les mots de passe d'application ?
+4. **JMAP sur HTTP** accepte-t-il `Authorization: Bearer` avec notre jeton,
+   et l'`EventSource` ?
+
+Si (1) rend un compte neuf, le plan change : on ne bascule pas sans
+migration des boîtes, et Sadik décide.
+
+### 7.5 Ce qui ne bouge pas
+
+Le relais `relai-push`, sa politique, les cartes du service worker, les
+liens des avis (`X-Azcpge-Lien`), la livraison du courrier entrant.
+
+## 8. Les lots
+
+| lot | ce qui se montre |
+| --- | --- |
+| 0 — la décision | `FOUNDATIONS.md` réécrit au § 1, approuvé par Sadik |
+| 1 — la documentation | Better Auth 1.7.7 et l'annuaire OIDC de Stalwart v0.16.24, lus ; les écarts au plan consignés |
+| 2 — le Stalwart jetable | les quatre réponses du § 7.4, sur une copie des données ; le plan revu avec elles |
+| 3 — Better Auth posé | tables, comptes du centre, connexion par mot de passe et TOTP — sur le dev, Stalwart encore à l'annuaire interne |
+| 4 — le relais JMAP | le navigateur ne parle plus qu'au socle ; le courrier, le calendrier, les fichiers passent par lui |
+| 5 — le socle fournisseur | OIDC publié (clés, découverte) ; un jeton pour Stalwart, éprouvé sur un Stalwart jetable avant le vrai |
+| 6 — les invitations | lien à usage unique : mot de passe ou Google |
+| 7 — l'atelier | client OIDC du socle, réservé aux `tutor` ; la page de connexion locale fermée |
+| 8 — Google et les clés d'accès | Google lié depuis les réglages et depuis l'invitation ; une clé d'accès posée sur iPhone et sur Android |
+| 9 — le basculement | Stalwart passe sur l'annuaire du socle, tous les mots de passe réinitialisés ; sauvegarde d'abord, retour arrière écrit |
+| 10 — les invitations envoyées | à tous les comptes |
+| 11 — recette | téléphone et poste : compte invité par mot de passe, compte Google, clé d'accès sur iPhone ; une notification posée avant le basculement qui sonne après ; les rappels du cron |
+
+## 9. Questions ouvertes
+
+1. **La personne sans adresse personnelle** (1 sur 231) : un lien remis en
+   main propre ?
+
+## 10. Tranché (Sadik, 1ᵉʳ oct.)
+
+1. Le § 1 est approuvé : `FOUNDATIONS.md` réécrit en conséquence.
+2. L'identité des machines (§ 7.3) : **voie 3** — les crons deviennent des
+   tâches du socle, qui agit au nom de `sisadmin@` par un jeton qu'il se
+   délivre ; aucun compte nouveau.
+3. Pas d'Apple ; les clés d'accès pour l'iPhone.
+4. Tous les mots de passe réinitialisés, une invitation pour chacun.
+5. L'essai se fait sur une **pile d'essai** sur cette machine (Stalwart
+   jetable, base d'essai, socle d'essai), jamais contre la production :
+   l'environnement de 0.10.2 n'existe pas encore.

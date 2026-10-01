@@ -1,0 +1,71 @@
+# Journal — 0.15, l'identité dans le socle
+
+## 1ᵉʳ oct. 2026 — l'ouverture
+
+**Contradiction** : depuis la montée de Stalwart en v0.16.24, la connexion
+échoue sur les navigateurs déjà venus (« CORS » à l'écran), téléphone et
+poste ; un navigateur neuf entre, lentement. Le serveur répond, les en-têtes
+CORS sont présents, aucune adresse n'est bannie. Mesuré : Stalwart ferme
+désormais une connexion inactive après 30 s, sans l'annoncer (v0.16.24,
+« Idle keep-alive connections are never closed » corrigé), en HTTP/1.1
+seul ; le délai n'est pas réglable. Les requêtes directes du navigateur
+vers `mail.mpstar.ma` en dépendent.
+
+**Chemin écarté** : relayer `/jmap` par nginx sur `az.mpstar.ma`, revenir
+en v0.16.23, ou contourner dans le client (ping à 25 s, nouvel essai).
+Sadik : « on n'a pas besoin de toutes ces complications » — le vice est
+d'avoir confié l'identification à Stalwart, qui n'est pas fait pour ça.
+
+**Chemin écarté** : Authentik, de nouveau. Surdimensionné, et les rôles
+dont on avait besoin derrière un abonnement (Sadik).
+
+**Chemin écarté** : une identification entièrement maison. Sadik veut
+garder SSO et OAuth, que la maison aurait à tenir seule.
+
+**Chemin écarté** : copier les empreintes de Stalwart. Lu sur un compte
+jetable : `secret` rend `****`. La reprise se fait donc à la connexion.
+
+**Question → réponse (Sadik)** : aucune obligation de servir les clients de
+courrier externes ; seuls les utilisateurs actifs gardent leur mot de
+passe, les autres n'ont jamais reçu d'invitation ; connexions externes
+majoritairement Google, peut-être Apple.
+
+**Chemin écarté** : une fenêtre de reprise, où chaque connexion vérifiée
+une dernière fois par Stalwart aurait gardé le mot de passe des actifs.
+Sadik : on réinitialise tous les mots de passe et on envoie de nouvelles
+invitations — la plateforme n'est pas en production, ses comptes ont été
+distribués pour qu'on l'essaie.
+
+**Question → réponse (Sadik)** : remettre l'atelier en OIDC — oui, comme
+second client du socle (plan, § 6).
+
+**Question → réponse (Sadik)** : Apple, pour que les utilisateurs d'iPhone
+entrent avec leur compte, comme Google sur Android et Chrome. Reste à
+trancher le compte développeur payant, ou les clés d'accès seules.
+
+**Chemin écarté** : « Se connecter avec Apple ». Il exige l'Apple Developer
+Program, payant ; Sadik n'ouvrira pas de compte développeur. L'iPhone entre
+par les clés d'accès (Face ID, Touch ID).
+
+**Contradiction** : `FOUNDATIONS.md` dit « aucun compte de service », et
+l'invitation « ni minuteur » ; or deux crons (`rappeler-l-appel`,
+`rappeler-le-cahier`) expédient sous le mot de passe de `sisadmin@`. Le
+basculement les arrêterait, et avec eux les notifications de rappel.
+Consigné au plan, § 7.3, à trancher au lot 0.
+
+**Contradiction** : la documentation de l'annuaire OIDC de Stalwart ne dit
+ni si un compte existant garde son id au premier jeton, ni si ses rôles
+tiennent, ni qui entre encore par mot de passe, ni si JMAP accepte le
+porteur. Les abonnements de notifications vivent dans le compte : tout en
+dépend. Ajout d'un lot « Stalwart jetable » avant tout code (plan, § 7.4).
+
+**Question résolue par le dépôt** : l'invitation part déjà sur l'adresse
+personnelle (`personnes.mail_secondaire`, 230 personnes sur 231).
+
+**Question → réponse (Sadik)** : « ok, exécution, jusqu'à un point où je
+peux tester l'authentification ». Voie 3 pour l'identité des machines.
+
+**Contradiction** : le plan de 0.10.2 prévoit un environnement d'essai sur
+le poste de Sadik ; il n'existe pas. L'essai se monte donc sur cette
+machine, à côté de la production, sans rien partager avec elle que le
+moteur PostgreSQL.
