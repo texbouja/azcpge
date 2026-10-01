@@ -69,3 +69,9 @@ peux tester l'authentification ». Voie 3 pour l'identité des machines.
 le poste de Sadik ; il n'existe pas. L'essai se monte donc sur cette
 machine, à côté de la production, sans rien partager avec elle que le
 moteur PostgreSQL.
+
+**Contradiction levée** (lot 2) : la crainte d'un compte recréé au
+basculement, qui aurait perdu ses abonnements de notifications. Constaté sur
+un Stalwart v0.16.24 jetable : même id, même boîte, même abonnement ; les
+rôles tiennent. Mais `directoryId` ne prend effet qu'au redémarrage, et un
+porteur inconnu se voit créer un compte (plan, § 7.4).

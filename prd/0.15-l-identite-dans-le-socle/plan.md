@@ -203,23 +203,30 @@ service**. Trois voies :
 3. les crons deviennent des tâches du socle, qui agit au nom de
    `sisadmin@` par la voie 1.
 
-### 7.4 Ce que la documentation de Stalwart ne dit pas
+### 7.4 Ce que la documentation de Stalwart ne dit pas — tranché (lot 2)
 
-Lu le 1ᵉʳ oct. : la page de l'annuaire OIDC est **muette** sur quatre
-points dont tout dépend. Ils se tranchent sur un **Stalwart v0.16.24
-jetable**, copie des données, **avant toute ligne de code** :
+La page de l'annuaire OIDC était muette sur quatre points. **Tranchés le
+1ᵉʳ oct. sur un Stalwart v0.16.24 jetable** (`stalwart-essai`, données
+fictives, réseau `essai-015`), annuaire interne puis annuaire OIDC d'un
+émetteur minimal :
 
-1. un compte existant de l'annuaire interne, au premier jeton à son nom :
-   **même id** (boîtes, abonnements, partages) ou compte neuf ?
-2. ses **rôles** (`staff`, `superStaff`, les permissions `sys*`) :
-   gardés, ou réécrits par les revendications ?
-3. **qui entre encore par mot de passe** : l'admin de secours ?
-   `admin@mpstar.ma` ? les mots de passe d'application ?
-4. **JMAP sur HTTP** accepte-t-il `Authorization: Bearer` avec notre jeton,
-   et l'`EventSource` ?
+| question | réponse constatée |
+| --- | --- |
+| 1. un compte existant, au premier jeton à son nom | **le même** : même id (`e → e`), la boîte témoin là, **l'abonnement de notifications là** (`b` avant et après) |
+| 2. ses rôles | **gardés** : superStaff agit avec son jeton (`x:Account/set` sur un autre compte) |
+| 3. qui entre encore par mot de passe | **le seul admin de secours** (la porte de secours) ; `admin@` et tous les comptes rendent 401 |
+| 4. JMAP et `EventSource` par porteur | **oui**, 200 l'un et l'autre ; un jeton d'une autre audience : 401 |
 
-Si (1) rend un compte neuf, le plan change : on ne bascule pas sans
-migration des boîtes, et Sadik décide.
+Et trois constats qui règlent la suite :
+
+- **le basculement exige un redémarrage** de Stalwart : `directoryId` posé,
+  rien ne change avant ;
+- **un inconnu porteur d'un jeton est créé** (`carol`) : le socle ne délivre
+  donc jamais de jeton pour un compte que l'inscription n'a pas créé ;
+- **`claimName` réécrit le nom complet** du compte à chaque jeton : le socle
+  y met le nom de l'annuaire du SIS, ou on ne le déclare pas ;
+- **`stalwart-cli`** passera par l'admin de secours après le basculement
+  (`AGENTS.md` à reprendre au lot du basculement).
 
 ### 7.5 Ce qui ne bouge pas
 
