@@ -42,7 +42,10 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
   const [annoncer, setAnnoncer] = useState(false);
   const [envoyes, setEnvoyes] = useState<number | null>(null);
   /** Le fil des publications, ou le cahier de textes (0.25). */
-  const [vue, setVue] = useState<"publications" | "cahier">("publications");
+  // `?vue=cahier` : la carte d'une classe ouvre la frise directement.
+  const [vue, setVue] = useState<"publications" | "cahier">(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("vue") === "cahier" ? "cahier" : "publications"
+  );
 
   useEffect(() => {
     const minuterie = setTimeout(() => setCherchee(recherche.trim()), 300);

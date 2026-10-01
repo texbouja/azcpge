@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
 import { KEYWORD_PALETTE } from "@/stores/settings-store";
 import { hrefDuCours } from "@/lib/lms/barre";
 import { jourMuralEnMots } from "@/lib/lms/affichage";
@@ -42,12 +43,16 @@ export function LmsClasse({ classeId, donnees }: { classeId: string; donnees: Do
           const couleur = KEYWORD_PALETTE[couleurDeLaMatiere(rangs, c.rang)];
           const profs = donnees.enseignants?.[`${c.classeId}|${c.matiereId}`] ?? [];
           const derniere = donnees.dernieres?.[`${c.classeId}|${c.matiereId}`];
+          const cahier = donnees.cahiers?.[`${c.classeId}|${c.matiereId}`];
           const categorie = derniere && donnees.categories.find((k) => k.id === derniere.categorieId);
           return (
             <li key={c.matiereId}>
               <Link
                 href={hrefDuCours(c)}
-                className="block overflow-hidden rounded-lg border border-border bg-background transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                className={cn(
+                  "block overflow-hidden border border-border bg-background transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
+                  cahier ? "rounded-t-lg" : "rounded-lg"
+                )}
               >
                 <div className={`${couleur.dot} px-4 pt-4 pb-3`}>
                   <span className="block truncate text-3xl font-semibold leading-tight text-white">{c.matiere}</span>
@@ -71,6 +76,14 @@ export function LmsClasse({ classeId, donnees }: { classeId: string; donnees: Do
                   )}
                 </div>
               </Link>
+              {/* **Le cahier de textes** (0.25) : ses trous, en donnée ; le lien ouvre sa frise. */}
+              {cahier && (
+                <Link href={`${hrefDuCours(c)}?vue=cahier`} className="-mt-px flex items-center gap-3 rounded-b-lg border border-t-0 border-border px-4 py-2 text-xs tabular-nums text-muted-foreground hover:bg-muted/50">
+                  <span className="font-medium text-foreground">{t("cahier")}</span>
+                  <span>{t("cahier_seances", { n: cahier.passees })}</span>
+                  <span className={cn(cahier.sansEntree > 0 && "font-medium text-destructive")}>{t("cahier_sans_entree", { n: cahier.sansEntree })}</span>
+                </Link>
+              )}
             </li>
           );
         })}

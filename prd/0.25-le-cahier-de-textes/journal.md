@@ -35,3 +35,10 @@ toutes les séances qui restent.
 séance.** Quatre conditions à tenir à jour (deux routes de règles, la
 période, un script), qu'un cinquième effacement oublierait. Le
 détachement passe par celles qui existent.
+
+**Chemin écarté — un écran *Cahiers* à part pour la direction.** Le plan en
+prévoyait un, classe par classe. Or la direction a déjà, dans le LMS,
+l'écran d'une classe : une carte par cours, son professeur, sa dernière
+publication (28 sept.). Le contrôle s'y ajoute — les séances faites, celles
+sans entrée, et le lien vers la frise — au lieu d'un second écran qui
+répéterait les mêmes classes et les mêmes cours.

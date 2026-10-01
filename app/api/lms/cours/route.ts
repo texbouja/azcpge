@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { affectations, classes, cohortes, lmsDroits, lmsPublications, lmsPublicationsClasses, lmsVisites, personnes } from '@/db/schema';
+import { affectations, cahierEntrees, classes, cohortes, lmsDroits, lmsPublications, lmsPublicationsClasses, lmsVisites, personnes, seances } from '@/db/schema';
+import { TYPES_DU_CAHIER } from '@/lib/lms/cahier-regles';
 import { exigerEcran } from '@/lib/sis/garde';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
@@ -66,7 +67,24 @@ export async function GET(request: NextRequest) {
     // **La dernière publication de chaque cours**, visible et non retirée : le
     // corps de sa carte (Sadik, 28 sept.).
     const dernieres: Record<string, { titre: string; publieeLe: Date; publieeLeMurale: string; categorieId: string }> = {};
+    // **Le contrôle du cahier de textes** (0.25) : par cours de l'année, les
+    // séances faites et celles qui n'ont pas d'entrée.
+    const cahiers: Record<string, { passees: number; sansEntree: number }> = {};
     if (tout) {
+      const maintenant = heureMuraleDuCentre(new Date(), configuration.fuseau).replace('T', ' ');
+      const comptes = await base
+        .select({
+          classeId: seances.classeId,
+          matiereId: seances.matiereId,
+          passees: sql<number>`count(*)::int`,
+          sansEntree: sql<number>`count(*) filter (where ${cahierEntrees.seanceId} is null)::int`
+        })
+        .from(seances)
+        .leftJoin(cahierEntrees, eq(cahierEntrees.seanceId, seances.id))
+        .where(and(eq(seances.annee, anneeCourante), inArray(seances.type, [...TYPES_DU_CAHIER]), sql`${seances.fin} <= ${maintenant}::timestamp`))
+        .groupBy(seances.classeId, seances.matiereId);
+      for (const c of comptes) cahiers[`${c.classeId}|${c.matiereId}`] = { passees: c.passees, sansEntree: c.sansEntree };
+
       const pubs = await base
         .selectDistinctOn([lmsPublicationsClasses.classeId, lmsPublications.matiereId], {
           classeId: lmsPublicationsClasses.classeId,
@@ -190,6 +208,7 @@ export async function GET(request: NextRequest) {
       cours,
       enseignants,
       dernieres,
+      cahiers,
       espaces,
       classesDuNiveau,
       categories: await lireLesCategories(base),
