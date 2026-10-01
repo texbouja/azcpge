@@ -48,3 +48,19 @@ seul.
 | 2 — le champ | la recherche, les propositions, la validation, la liste du jour, le texte libre |
 | 3 — la frise | les notions du jour dans la frise ; l'ancienne colonne effacée |
 | 4 — recette | un professeur de maths, de physique ; une classe ECS ; téléphone et poste |
+
+## 5. Recette (1ᵉʳ oct.)
+
+Trois classes de recette (MP, MPSI, ECS), un professeur et un superStaff
+jetables, détruits ensuite par leurs identifiants ; iPhone 13 et poste.
+
+| | constaté |
+| --- | --- |
+| MP, maths : « monogene » | propose « Groupe monogène, groupe cyclique. » ; validé au clavier |
+| MP, maths : « reduction » | propose d'abord le chapitre « Réduction des endomorphismes et des matrices carrées » ; validé au toucher |
+| MP, maths : « Correction du DS 2 », Entrée | ajouté en texte libre |
+| la frise | les trois notions, le chapitre en gras ; la fenêtre tient dans l'écran |
+| MPSI, physique : « referentiel » | 7 propositions ; « réduction des endomorphismes » n'en donne aucune |
+| ECS | aucune proposition ; le texte libre s'ajoute |
+| la direction | lit les notions, sans rien à écrire |
+| en base | les notions du programme gardent leur référence, le texte libre n'en a pas |
