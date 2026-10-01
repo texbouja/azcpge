@@ -32,6 +32,29 @@ function isExcludedPath(pathname: string): boolean {
     || /(^|\/)login(?:\/|$)/.test(pathname);
 }
 
+// "Not now" holds for a week (azcpge 0.04.3): kept in memory only, it was lost
+// whenever the page structure remounted, and the prompt came back on every
+// screen. Refusing in the browser's own dialog counts as "not now" too.
+const POSTPONED_KEY_PREFIX = "bulwark.push.onboarding.postponed.v1.";
+export const PUSH_NOTIFICATION_PROMPT_POSTPONE_MS = 7 * 24 * 60 * 60 * 1000;
+
+function wasPostponed(accountId: string): boolean {
+  try {
+    const at = Number(localStorage.getItem(`${POSTPONED_KEY_PREFIX}${accountId}`));
+    return Number.isFinite(at) && at > 0 && Date.now() - at < PUSH_NOTIFICATION_PROMPT_POSTPONE_MS;
+  } catch {
+    return false;
+  }
+}
+
+function postpone(accountId: string): void {
+  try {
+    localStorage.setItem(`${POSTPONED_KEY_PREFIX}${accountId}`, String(Date.now()));
+  } catch {
+    // Storage may be unavailable; the session dismissal still applies.
+  }
+}
+
 function wasDismissed(accountId: string): boolean {
   try {
     return localStorage.getItem(dismissedKey(accountId)) === "1";
@@ -129,9 +152,6 @@ export function PushNotificationPrompt() {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
 
-    setShowPrompt(false);
-    setError(null);
-
     if (
       !policyLoaded
       || !isAuthenticated
@@ -139,10 +159,12 @@ export function PushNotificationPrompt() {
       || !accountId
       || isDemoMode
       || !emailNotificationsEnabled
+      || showPrompt
       || isExcludedPath(pathname)
       || sessionDismissedAccountIds.has(accountId)
       || pwaPromptVisible
       || wasDismissed(accountId)
+      || wasPostponed(accountId)
       || !isWebPushSupported()
       || Notification.permission === "denied"
     ) {
@@ -172,6 +194,7 @@ export function PushNotificationPrompt() {
     isDemoMode,
     pathname,
     policyLoaded,
+    showPrompt,
     pwaPromptVisible,
     sessionDismissedAccountIds,
   ]);
@@ -195,7 +218,10 @@ export function PushNotificationPrompt() {
   };
 
   const handleDismiss = () => {
-    if (accountId) dismissForSession(accountId);
+    if (accountId) {
+      postpone(accountId);
+      dismissForSession(accountId);
+    }
     setShowPrompt(false);
   };
 
@@ -207,7 +233,9 @@ export function PushNotificationPrompt() {
     setShowPrompt(false);
   };
 
-  if (!showPrompt) return null;
+  // A screen change neither hides nor re-shows the prompt; the excluded
+  // screens (settings, login, setup) only keep it out of the way.
+  if (!showPrompt || isExcludedPath(pathname)) return null;
 
   return (
     <div className="fixed bottom-4 right-4 z-50 bg-white dark:bg-neutral-900 rounded-lg shadow-lg border border-neutral-200 dark:border-neutral-800 p-4 max-w-sm animate-in slide-in-from-bottom-4">

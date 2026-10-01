@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PUSH_NOTIFICATION_PROMPT_DELAY_MS, PushNotificationPrompt } from "../push-notification-prompt";
 import { PWA_INSTALL_PROMPT_VISIBILITY_EVENT } from "../pwa-install-prompt";
@@ -244,6 +244,24 @@ describe("PushNotificationPrompt", () => {
     rerender(<PushNotificationPrompt />);
     await advancePromptDelay();
     expect(screen.queryByText("title")).not.toBeInTheDocument();
+  });
+
+  it("keeps \"not now\" across a remount, for a week (azcpge 0.04.3)", async () => {
+    const { unmount } = render(<PushNotificationPrompt />);
+    await advancePromptDelay();
+    fireEvent.click(screen.getByText("not_now"));
+    unmount();
+
+    render(<PushNotificationPrompt />);
+    await advancePromptDelay();
+    expect(screen.queryByText("title")).not.toBeInTheDocument();
+
+    const at = Number(localStorage.getItem("bulwark.push.onboarding.postponed.v1.account-1"));
+    localStorage.setItem("bulwark.push.onboarding.postponed.v1.account-1", String(at - 8 * 24 * 60 * 60 * 1000));
+    cleanup();
+    render(<PushNotificationPrompt />);
+    await advancePromptDelay();
+    expect(screen.getByText("title")).toBeInTheDocument();
   });
 
   it("defers push onboarding until the PWA install prompt is closed", async () => {
