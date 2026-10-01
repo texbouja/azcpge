@@ -266,3 +266,16 @@ liens des avis (`X-Azcpge-Lien`), la livraison du courrier entrant.
 5. L'essai se fait sur une **pile d'essai** sur cette machine (Stalwart
    jetable, base d'essai, socle d'essai), jamais contre la production :
    l'environnement de 0.10.2 n'existe pas encore.
+
+## 11. La pile d'essai
+
+| pièce | ce qu'elle est |
+| --- | --- |
+| `socle-essai` | l'image `azcpge:essai`, `127.0.0.1:3096`, `IDENTITE=socle`, servie par `essai.mpstar.ma` |
+| `stalwart-essai` | Stalwart v0.16.24 jetable, domaine `essai.test`, annuaire OIDC du socle d'essai |
+| `essai015` | une base du moteur `sis-db`, migrée jusqu'à 0089, sans données du centre |
+| réseau `essai-015` | le socle d'essai et son Stalwart ; `oidc-essai`, l'émetteur du lot 2 |
+| le coffre | l'environnement du socle d'essai — aucun secret de production |
+
+Tout s'efface au retour de 0.15 : conteneurs, volume `stalwart-essai-donnees`,
+base `essai015`, réseau, hôte nginx, l'environnement de l'essai.

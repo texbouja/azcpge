@@ -75,3 +75,20 @@ basculement, qui aurait perdu ses abonnements de notifications. Constaté sur
 un Stalwart v0.16.24 jetable : même id, même boîte, même abonnement ; les
 rôles tiennent. Mais `directoryId` ne prend effet qu'au redémarrage, et un
 porteur inconnu se voit créer un compte (plan, § 7.4).
+
+## 2 oct. 2026 — le socle d'essai
+
+**Contradiction** : Better Auth signe par défaut en EdDSA ; l'annuaire OIDC
+de Stalwart n'a été éprouvé qu'en RS256 (lot 2). Épinglé en RS256.
+
+**Contradiction** : le `iss` des jetons valait l'adresse du socle
+(`https://essai.mpstar.ma`), la découverte annonçait `…/api/identite` —
+Stalwart aurait refusé. L'émetteur est déclaré avec son chemin.
+
+**Chemin écarté** : relayer JMAP sous `/api/jmap`. Le client rebâtit les URL
+de la session sur la seule origine du serveur et perdrait le préfixe ; le
+relais vit donc à la racine (`/jmap`, `/.well-known/jmap`), exempté du
+préfixe de langue.
+
+**Question → réponse (Sadik)** : en attente — l'hôte `essai.mpstar.ma`
+(DNS, nginx, certificat : `root`) et un client OAuth Google pour l'essai.
