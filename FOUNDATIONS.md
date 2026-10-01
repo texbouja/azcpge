@@ -35,30 +35,35 @@ d'accueil avec un **menu de connexion**. `sis.` et `lms.` n'apparaissent pas
 en sous-domaines : les modules maison vivent sous l'hôte unique, comme les
 modules de Bulwark n'ont pas de sous-domaine.
 
-L'identification est **de notre main, écriture comprise** : Bulwark est
-client, pas fournisseur, et le courtier — Authentik — n'est pas repris :
-sa valeur tenait à fédérer plusieurs applications, or le socle et Stalwart
-sont deux applications conçues pour fonctionner ensemble, et le va-et-vient
-de session entre courtier et applications (session d'application survivant à
-la déconnexion) est écarté avec lui. Architecture :
+L'identification est **de notre main, écriture comprise** : le courtier —
+Authentik — n'est pas repris (surdimensionné, et les rôles derrière un
+abonnement), et l'identification ne se confie plus à Stalwart, qui n'est pas
+fait pour identifier d'autres applications : sa logique de sécurité est la
+sienne et change avec ses versions (chantier 0.15, 1ᵉʳ oct. 2026).
 
 - **tout ce qui se voit vit dans le fork** (Next.js) : landing, login, menu,
   session, écrans `sis`/`lms` ;
-- **tout ce qui atteste vit dans Stalwart**, seule autorité des mots de
-  passe — aucune table d'utilisateurs dans l'application. Le TOTP est vérifié
-  par Stalwart, l'écran vit dans le socle.
+- **le socle atteste.** Il tient l'identité — comptes, mots de passe, TOTP,
+  clés d'accès, comptes Google liés — par Better Auth, sur la base du SIS ;
+- **le socle est le fournisseur d'identité (OIDC) du centre.** Stalwart et
+  l'atelier sont ses clients : ils reçoivent un jeton signé par le socle et
+  le vérifient par ses clés publiées. Stalwart ne voit plus un mot de passe ;
+- **le navigateur ne parle qu'au socle.** Le courrier passe par lui, qui
+  relaie JMAP vers Stalwart avec le jeton de qui agit ;
+- **les comptes naissent de l'inscription**, jamais d'une première
+  connexion : le socle crée la boîte dans Stalwart dès l'inscription. Un
+  compte Google **se lie** à un compte existant, jamais par l'adresse.
 
-Répartition de la divergence des méthodes : **le fork arbitre *comment* on
-est venu** (mot de passe, TOTP, plus tard un fournisseur social choisi au
-menu) ; **Stalwart ne voit qu'une seule méthode** — l'annuaire interne. Jamais
-deux méthodes permanentes chez Stalwart : les changements de méthode se font
-par **basculement**, pas par coexistence. Arbitrage acté : **le chantier
-`0.00-socle-app` met en ligne le socle avec le login du fork contre
-Stalwart** — mot de passe et TOTP vérifiés par Stalwart, une session, une
-autorité.
+Répartition de la divergence des méthodes : **le socle arbitre *comment* on
+est venu** (mot de passe, TOTP, clé d'accès, Google) ; **Stalwart ne voit
+qu'une seule méthode** — l'annuaire OIDC du socle. Jamais deux méthodes
+permanentes chez Stalwart : les changements de méthode se font par
+**basculement**, pas par coexistence.
 
-Le fork atteste *comment* on est venu ; Stalwart atteste *qui* l'on est, par
-une seule voie.
+**Les machines agissent au nom d'un compte du centre.** Une tâche sans
+personne derrière (un rappel, une diffusion) est une tâche **du socle**, qui
+se délivre un jeton au nom de `sisadmin@` : aucun compte de service, aucun
+mot de passe dans un script.
 
 **Les capacités administratives s'accordent, elles ne se statuent pas.**
 Stalwart n'a pas de type de compte « administrateur » : depuis v0.16
