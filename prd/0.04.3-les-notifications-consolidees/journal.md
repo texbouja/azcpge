@@ -62,3 +62,12 @@ inscription antérieure compte pour le relais par défaut, et se refait.
 `docker build <dépôt>#<sha>` ne sait pas aller chercher un commit ; le dépôt
 se clone, le commit se fixe, l'image se construit de là
 (`relai-push:d4f34c0`).
+
+## 1ᵉʳ oct. 2026 — lot 6
+
+**Question → réponse (Sadik)** : après la réinscription à notre relais et un
+avis d'essai envoyé de sisadmin@, « Ça marche. Je viens de recevoir une
+notification. » La cause du silence était en amont du téléphone : la
+vérification perdue par Stalwart v0.16.19, un relais public qui ne
+connaissait plus l'un des appareils. Le relais maison montre désormais
+chaque maillon dans ses journaux et ses métriques.

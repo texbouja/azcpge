@@ -48,3 +48,16 @@ qui porte la notification, et le chemin qui la fait sonner.
   des gestes `root`).
 - **La recette réelle** : un navigateur sans tête ne reçoit pas de Web Push ;
   elle se fait sur un vrai téléphone.
+
+## 5. Recette (1ᵉʳ oct., téléphone Android de Sadik, Chrome)
+
+| étape | constaté |
+| --- | --- |
+| le téléphone s'inscrit à notre relais (« Réenregistrer ») | 13:42:37 |
+| Stalwart envoie la vérification, le téléphone la lit | en moins d'une seconde — l'étape qui échouait |
+| un avis du SIS arrive dans sa boîte (13:45:16) | Stalwart pousse au relais 0,4 s après, avec l'identifiant du message |
+| le relais remet au service de push de Chrome | `forwarded ok` (334 ms) |
+| le téléphone sonne | « Ça marche. Je viens de recevoir une notification » (Sadik) |
+
+Les deux anciens appareils (`c5c299a8`, `baba4d38`), inscrits au relais
+public, sont inconnus du nôtre : ils se révoquent depuis les réglages.
