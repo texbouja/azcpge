@@ -33,5 +33,13 @@ export RAPPEL_ADRESSE RAPPEL_MOT_DE_PASSE
 SIS_DATABASE_URL=${SIS_DATABASE_URL:-postgres://$POSTGRES_USER:$POSTGRES_PASSWORD@172.26.0.2:5432/$POSTGRES_DB}
 export SIS_DATABASE_URL
 
+# Sous cron, le PATH ne connaît pas Node, installé par nvm : sans cette
+# ligne, le rappel échouerait en silence (`npx: not found`).
+# (`nvm.sh` ne se charge pas sous `set -u` : on prend son Node le plus récent.)
+if ! command -v npx >/dev/null 2>&1; then
+  for d in "$HOME"/.nvm/versions/node/*/bin; do [ -x "$d/npx" ] && PATH="$d:$PATH"; done
+  export PATH
+fi
+
 cd "$RACINE"
 exec npx --yes tsx scripts/rappeler-l-appel.mjs "$@"
