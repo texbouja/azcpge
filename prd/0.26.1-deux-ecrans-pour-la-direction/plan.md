@@ -36,6 +36,7 @@ désigne plus d'entrée : elle mène à la première, *Publications*.
 | --- | --- |
 | 1 — les deux écrans | la barre, les deux écrans, la route qui ne lit que sa part |
 | 2 — recette | la direction, téléphone et poste |
+| 3 — les sections pliées | pliées d'abord, le compte à l'en-tête, le toucher déplie |
 
 ## 5. Recette (1ᵉʳ oct., en ligne)
 
@@ -50,3 +51,13 @@ Un superStaff jetable, créé par sisadmin@ puis détruit par son id ; télépho
 | *Cahiers de texte* : jour en plus, son propre genre, les mêmes filtres | ✓ | ✓ |
 | une séance finie aujourd'hui : l'en-tête et la ligne disent « sans entrée » | ✓ | ✓ |
 | aucun débordement horizontal | ✓ | ✓ |
+
+## 6. Les sections pliées (Sadik, 1ᵉʳ oct.)
+
+Soixante-neuf sections dépliées font un écran sans fin. Elles s'ouvrent
+**pliées** ; l'en-tête garde le cours, ses enseignants et son compte
+(publications, ou séances faites et sans entrée) ; le toucher déplie.
+
+Recette en ligne, téléphone et poste : 69 sections, toutes pliées ; chacune
+garde son compte ; le toucher déplie (séances visibles), un second replie ;
+rien ne déborde.
