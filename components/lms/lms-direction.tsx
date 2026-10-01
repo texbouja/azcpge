@@ -39,6 +39,8 @@ interface SeanceVue {
   debut: string;
   fin: string;
   groupe: string | null;
+  /** Finie à l'heure du centre : le même compte que l'en-tête. */
+  passee: boolean;
   entree: { mode: ModeDeTexte; notions: Notion[]; travail: string; travailPour: string | null; pieces: Piece[] } | null;
 }
 
@@ -211,7 +213,7 @@ export function LmsDirection({ quoi, categories }: { quoi: Quoi; categories: Cat
                 )}
               </header>
               <div className="px-3 py-2">
-                {quoi === "publications" ? <PublicationsDuCours cours={c} categories={categories} /> : <CahierDuCours cours={c} lmsId={vue.lmsId} maintenant={vue.aujourdhui} />}
+                {quoi === "publications" ? <PublicationsDuCours cours={c} categories={categories} /> : <CahierDuCours cours={c} lmsId={vue.lmsId} />}
               </div>
             </section>
           ))}
@@ -242,7 +244,7 @@ function PublicationsDuCours({ cours, categories }: { cours: CoursVu; categories
   );
 }
 
-function CahierDuCours({ cours, lmsId, maintenant }: { cours: CoursVu; lmsId: string | null; maintenant: string }) {
+function CahierDuCours({ cours, lmsId }: { cours: CoursVu; lmsId: string | null }) {
   const t = useTranslations("lms");
   const locale = useLocale();
   const [ouverte, setOuverte] = useState<string | null>(null);
@@ -250,8 +252,6 @@ function CahierDuCours({ cours, lmsId, maintenant }: { cours: CoursVu; lmsId: st
   return (
     <ul className="divide-y divide-border">
       {cours.seances.map((s) => {
-        // Les jours passés seulement : une séance de ce jour peut ne pas avoir eu lieu.
-        const passee = s.debut.slice(0, 10) < maintenant;
         const detail = !!s.entree && (s.entree.travail.trim() !== "" || s.entree.pieces.length > 0);
         return (
           <li key={s.id} className="py-1.5">
@@ -271,7 +271,7 @@ function CahierDuCours({ cours, lmsId, maintenant }: { cours: CoursVu; lmsId: st
                   </span>
                 ) : s.entree ? (
                   <span className="text-muted-foreground">·</span>
-                ) : passee ? (
+                ) : s.passee ? (
                   <span className="text-xs text-destructive">{t("cahier_manque")}</span>
                 ) : (
                   <span className="text-muted-foreground">—</span>

@@ -122,6 +122,7 @@ export async function GET(request: NextRequest) {
             debut: s.debut,
             fin: s.fin,
             groupe: s.groupe,
+            passee: s.fin.slice(0, 16) <= maintenant,
             entree: s.mode ? { mode: s.mode, notions: s.notions ?? [], travail: s.travail ?? '', travailPour: s.travailPour, pieces: pieces.get(s.id) ?? [] } : null
           })),
           passees: passees.length,
