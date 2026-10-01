@@ -675,13 +675,9 @@ export default function LoginPage() {
 
     if (success) {
       saveUsername(formData.username);
-      if (isMobileHandoff) {
-        // The isAuthenticated effect handles the redirect; nothing else to
-        // do here. Don't push to / - that would race the deep link.
-        return;
-      }
-      // La porte du socle, pas la boîte de réception (lib/accueil.ts).
-      router.push(ACCUEIL);
+      // L'effet sur `isAuthenticated` mène où il faut : le chemin retenu, ou
+      // la porte du socle (lib/accueil.ts). Pousser ici aussi faisait la
+      // course avec lui, et la fiche l'emportait sur le lien profond.
     } else if (isMobileHandoff) {
       // Stale payload should never feed into a later retry's redirect.
       mobileHandoffPayloadRef.current = null;
