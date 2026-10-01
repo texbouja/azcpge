@@ -3790,6 +3790,7 @@
     "direction_precedente": "Période précédente",
     "direction_suivante": "Période suivante",
     "direction_cours": "{n, plural, one {# cours} other {# cours}}",
+    "direction_publications": "{n, plural, =0 {aucune publication} one {# publication} other {# publications}}",
     "direction_filtre": "Matière, niveau, classe, enseignant",
     "direction_critere_matiere": "matière",
     "direction_critere_niveau": "niveau",

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, Loader2, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Loader2, X } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -29,7 +29,8 @@ import type { Categorie } from "@/components/lms/types";
  * - un seul champ de filtre, à critères cumulables : matière, niveau,
  *   classe, enseignant. Deux critères différents se cumulent, deux valeurs
  *   d'un même critère s'additionnent ;
- * - un cours vide sur la période garde sa section — c'est l'information.
+ * - un cours vide sur la période garde sa section — c'est l'information ;
+ * - les sections sont pliées : l'en-tête porte le compte, le toucher déplie.
  *
  * Chaque écran retient son genre de période ; les filtres sont communs.
  */
@@ -113,6 +114,13 @@ export function LmsDirection({ quoi, categories }: { quoi: Quoi; categories: Cat
   const [genre, setGenre] = useState<GenreDePeriode>(genreRetenu && GENRES[quoi].includes(genreRetenu) ? genreRetenu : "semaine");
   const [periode, setPeriode] = useState<Periode | null>(null);
   const [filtres, setFiltres] = useState<Filtre[]>(memoire.current.filtres ?? []);
+  const [depliees, setDepliees] = useState<Set<string>>(new Set());
+  const basculer = (k: string) =>
+    setDepliees((d) => {
+      const n = new Set(d);
+      if (!n.delete(k)) n.add(k);
+      return n;
+    });
   const [vue, setVue] = useState<Vue | null>(null);
   const [charge, setCharge] = useState(false);
   const [erreur, setErreur] = useState(false);
@@ -200,23 +208,34 @@ export function LmsDirection({ quoi, categories }: { quoi: Quoi; categories: Cat
         <div className="py-10 text-center">{erreur ? <button type="button" onClick={() => void charger(periode)} className="text-sm underline">{t("reessayer")}</button> : <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />}</div>
       ) : (
         <div className="space-y-3">
-          {visibles.map((c) => (
-            <section key={`${c.classeId}|${c.matiereId}`} className="rounded-lg border border-border">
-              <header className="flex flex-wrap items-baseline gap-x-2 border-b border-border px-3 py-2">
-                <h3 className="text-sm font-semibold">{`${c.matiere} · ${c.classe}`}</h3>
-                <span className="truncate text-xs text-muted-foreground">{c.enseignants.join(", ")}</span>
-                {quoi === "cahier" && (
+          {visibles.map((c) => {
+            const k = `${c.classeId}|${c.matiereId}`;
+            const ouverte = depliees.has(k);
+            return (
+              <section key={k} className="rounded-lg border border-border">
+                <button type="button" onClick={() => basculer(k)} aria-expanded={ouverte} className="flex w-full flex-wrap items-baseline gap-x-2 px-3 py-2 text-left">
+                  <ChevronDown className={cn("h-4 w-4 flex-none self-center text-muted-foreground transition-transform", !ouverte && "-rotate-90")} />
+                  <span className="text-sm font-semibold">{`${c.matiere} · ${c.classe}`}</span>
+                  <span className="truncate text-xs text-muted-foreground">{c.enseignants.join(", ")}</span>
                   <span className="ml-auto flex gap-3 text-xs tabular-nums text-muted-foreground">
-                    <span>{t("cahier_seances", { n: c.passees })}</span>
-                    <span className={cn(c.sansEntree > 0 && "font-medium text-destructive")}>{t("cahier_sans_entree", { n: c.sansEntree })}</span>
+                    {quoi === "cahier" ? (
+                      <>
+                        <span>{t("cahier_seances", { n: c.passees })}</span>
+                        <span className={cn(c.sansEntree > 0 && "font-medium text-destructive")}>{t("cahier_sans_entree", { n: c.sansEntree })}</span>
+                      </>
+                    ) : (
+                      <span>{t("direction_publications", { n: c.publications.length })}</span>
+                    )}
                   </span>
+                </button>
+                {ouverte && (
+                  <div className="border-t border-border px-3 py-2">
+                    {quoi === "publications" ? <PublicationsDuCours cours={c} categories={categories} /> : <CahierDuCours cours={c} lmsId={vue.lmsId} />}
+                  </div>
                 )}
-              </header>
-              <div className="px-3 py-2">
-                {quoi === "publications" ? <PublicationsDuCours cours={c} categories={categories} /> : <CahierDuCours cours={c} lmsId={vue.lmsId} />}
-              </div>
-            </section>
-          ))}
+              </section>
+            );
+          })}
         </div>
       )}
     </div>

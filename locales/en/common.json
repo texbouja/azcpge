@@ -3790,6 +3790,7 @@
     "direction_precedente": "Previous period",
     "direction_suivante": "Next period",
     "direction_cours": "{n, plural, one {# course} other {# courses}}",
+    "direction_publications": "{n, plural, =0 {no posts} one {# post} other {# posts}}",
     "direction_filtre": "Subject, level, class, teacher",
     "direction_critere_matiere": "subject",
     "direction_critere_niveau": "level",
