@@ -4,11 +4,24 @@
  * direction. La séance dit la classe, la matière et le jour : rien n'en est
  * recopié ici.
  */
-import { date, index, integer, pgTable, text } from 'drizzle-orm/pg-core';
+import { date, index, integer, jsonb, pgTable, text } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
 import { seances } from './temps';
 
 export type ModeDeCahier = 'markdown' | 'riche';
+
+/**
+ * **Une notion du contenu du jour** (0.25.1) — telle que le professeur l'a
+ * choisie : son texte, et pour une notion du programme officiel, sa
+ * référence. Sans référence, c'est un texte libre.
+ */
+export interface NotionDuCahier {
+  texte: string;
+  programme?: string;
+  /** Le chapitre, puis le paragraphe. */
+  chemin?: string[];
+  genre?: 'titre' | 'notion';
+}
 
 export const cahierEntrees = pgTable('cahier_entrees', {
   seanceId: text('seance_id')
@@ -16,8 +29,10 @@ export const cahierEntrees = pgTable('cahier_entrees', {
     .references(() => seances.id, { onDelete: 'restrict' }),
   /** `markdown`, ou `riche` : le JSON de l'éditeur, tel qu'écrit. */
   mode: text('mode').$type<ModeDeCahier>().notNull(),
-  /** Ce qui a été fait. */
+  /** Ce qui a été fait, avant 0.25.1 — s'efface en 0088. */
   contenu: text('contenu').notNull().default(''),
+  /** Ce qui a été fait : les notions du jour (0.25.1). */
+  notions: jsonb('notions').$type<NotionDuCahier[]>().notNull().default([]),
   /** Ce qui est donné. */
   travail: text('travail').notNull().default(''),
   /** Le jour où le travail est attendu, mural. */

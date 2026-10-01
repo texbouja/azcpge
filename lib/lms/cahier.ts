@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
-import { affectations, cahierEntrees, cohortes, seances, type ModeDeCahier } from '@/db/schema';
+import { affectations, cahierEntrees, cohortes, seances, type ModeDeCahier, type NotionDuCahier } from '@/db/schema';
 import { tenantDeLaSeance, TYPES_DU_CAHIER, type EntreeLue } from '@/lib/lms/cahier-regles';
 
 type Base = PostgresJsDatabase<typeof schema>;
@@ -25,7 +25,7 @@ export interface SeanceDuCahier {
   tenantId: string | null;
   entree: {
     mode: ModeDeCahier;
-    contenu: string;
+    notions: NotionDuCahier[];
     travail: string;
     travailPour: string | null;
     auteur: string;
@@ -48,7 +48,7 @@ function lignes(base: Base) {
       groupe: cohortes.nom,
       titulaireId: affectations.personneId,
       mode: cahierEntrees.mode,
-      contenu: cahierEntrees.contenu,
+      notions: cahierEntrees.notions,
       travail: cahierEntrees.travail,
       travailPour: cahierEntrees.travailPour,
       auteur: cahierEntrees.auteur,
@@ -77,7 +77,7 @@ const enSeance = (l: Ligne): SeanceDuCahier => ({
   entree: l.mode
     ? {
         mode: l.mode,
-        contenu: l.contenu ?? '',
+        notions: l.notions ?? [],
         travail: l.travail ?? '',
         travailPour: l.travailPour,
         auteur: l.auteur ?? '',

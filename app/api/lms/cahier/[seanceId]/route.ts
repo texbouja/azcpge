@@ -8,7 +8,7 @@ import { estDuCahier, lireLEntree } from '@/lib/lms/cahier-regles';
 import { echec } from '@/lib/lms/reponses';
 
 /**
- * PUT /api/lms/cahier/<séance> `{ mode, contenu, travail, travailPour }` —
+ * PUT /api/lms/cahier/<séance> `{ mode, notions, travail, travailPour }` —
  * **écrit l'entrée d'une séance** (chantier 0.25). Seul le professeur du cours l'écrit ;
  * l'entrée est visible aussitôt, et reste modifiable (Sadik, 1ᵉʳ oct.). Les
  * autres reçoivent 404 : la séance d'un autre n'est pas à portée d'écriture.

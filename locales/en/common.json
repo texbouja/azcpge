@@ -3782,6 +3782,11 @@
     "syntaxe": "Markdown; formulas between $…$ or $$…$$; Ctrl+Enter sends"
   },
   "lms": {
+    "cahier_notion": "Topic, chapter or free text",
+    "cahier_notion_aide": "Type to search the syllabus; Enter adds the chosen suggestion, or the typed text",
+    "cahier_ajouter_notion": "Add",
+    "cahier_mention_limite": "limited",
+    "cahier_mention_non_exigible": "not required",
     "cahier_pieces": "Attachments",
     "cahier_ajouter_piece": "Add",
     "cahier": "Logbook",

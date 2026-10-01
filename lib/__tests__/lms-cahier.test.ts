@@ -11,17 +11,27 @@ describe('le cahier de textes', () => {
     expect(tenantDeLaSeance({ titulaireId: null })).toBeNull();
   });
 
-  it('lit une entrée telle qu’écrite', () => {
-    expect(lireLEntree({ mode: 'markdown', contenu: 'Chap. 3\r\n$x^2$', travail: '', travailPour: '2026-10-05' })).toEqual({
-      entree: { mode: 'markdown', contenu: 'Chap. 3\n$x^2$', travail: '', travailPour: '2026-10-05' }
+  it('lit une entrée telle qu’écrite : ses notions, son travail', () => {
+    const notions = [
+      { texte: 'Intersection de sous-groupes.', programme: 'mathematiques-mp-mpi', chemin: ['Structures algébriques usuelles', 'a) Compléments sur les groupes'], genre: 'notion' },
+      { texte: 'Correction du DS 2' }
+    ];
+    expect(lireLEntree({ mode: 'markdown', notions, travail: 'Ex. 4\r\n$x^2$', travailPour: '2026-10-05' })).toEqual({
+      entree: { mode: 'markdown', notions, travail: 'Ex. 4\n$x^2$', travailPour: '2026-10-05' }
     });
-    expect(lireLEntree({ mode: 'riche', contenu: '{"type":"doc"}', travailPour: '' })).toMatchObject({ entree: { travailPour: null } });
+    expect(lireLEntree({ mode: 'riche', travail: '{"type":"doc"}', travailPour: '' })).toMatchObject({ entree: { notions: [], travailPour: null } });
   });
 
-  it('refuse un mode inconnu, un texte trop long, un jour illisible', () => {
+  it('garde un texte libre sans référence, et ne garde d’une référence que sa forme', () => {
+    expect(lireLEntree({ mode: 'markdown', notions: [{ texte: '  Révisions  ', chemin: ['x'] }] })).toMatchObject({ entree: { notions: [{ texte: 'Révisions' }] } });
+  });
+
+  it('refuse un mode inconnu, un texte trop long, un jour illisible, des notions mal formées', () => {
     expect(lireLEntree({ mode: 'html' })).toEqual({ raison: 'mode_inconnu' });
-    expect(lireLEntree({ mode: 'markdown', contenu: 'a'.repeat(LONGUEUR_MAXIMALE + 1) })).toEqual({ raison: 'texte_trop_long' });
+    expect(lireLEntree({ mode: 'markdown', travail: 'a'.repeat(LONGUEUR_MAXIMALE + 1) })).toEqual({ raison: 'texte_trop_long' });
     expect(lireLEntree({ mode: 'markdown', travailPour: '5 octobre' })).toEqual({ raison: 'jour_illisible' });
+    expect(lireLEntree({ mode: 'markdown', notions: [{ texte: '' }] })).toEqual({ raison: 'notions_illisibles' });
+    expect(lireLEntree({ mode: 'markdown', notions: 'Intersection' })).toEqual({ raison: 'notions_illisibles' });
   });
 
   it('propose pour échéance la prochaine séance du cours, du même groupe', () => {

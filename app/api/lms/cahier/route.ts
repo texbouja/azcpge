@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
           echeance: echeanceParDefaut(lesSeances, s),
           entree: s.entree && {
             mode: s.entree.mode,
-            contenu: s.entree.contenu,
+            notions: s.entree.notions,
             travail: s.entree.travail,
             travailPour: s.entree.travailPour,
             modifieeLe: heureMuraleDuCentre(s.entree.modifieeLe ?? s.entree.creeLe, acteur.fuseau),

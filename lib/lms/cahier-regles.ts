@@ -3,7 +3,7 @@
  * séances, qui les tient, ce qu'une entrée peut contenir, l'échéance par
  * défaut, ce que la frise compte.
  */
-import type { ModeDeCahier } from '@/db/schema';
+import type { ModeDeCahier, NotionDuCahier } from '@/db/schema';
 
 /** Cours et TP, rien d'autre (Sadik, 1ᵉʳ oct.). */
 export const TYPES_DU_CAHIER = ['cours', 'tp'] as const;
@@ -20,26 +20,49 @@ export const LONGUEUR_MAXIMALE = 20_000;
  */
 export const tenantDeLaSeance = (s: { titulaireId: string | null }) => s.titulaireId;
 
+/** Une notion tient en 1 000 caractères ; une séance, en 60 notions. */
+export const NOTION_MAXIMALE = 1000;
+export const NOTIONS_MAXIMALES = 60;
+
 export interface EntreeLue {
+  /** Le mode du *Travail* : le contenu est fait de notions. */
   mode: ModeDeCahier;
-  contenu: string;
+  notions: NotionDuCahier[];
   travail: string;
   travailPour: string | null;
 }
 
-export type LectureDEntree = { entree: EntreeLue } | { raison: 'mode_inconnu' | 'texte_trop_long' | 'jour_illisible' };
+export type LectureDEntree = { entree: EntreeLue } | { raison: 'mode_inconnu' | 'texte_trop_long' | 'jour_illisible' | 'notions_illisibles' };
+
+/** Une notion telle qu'écrite ; sa référence, seulement si elle est bien formée. */
+function lireLaNotion(n: unknown): NotionDuCahier | null {
+  if (!n || typeof n !== 'object') return null;
+  const o = n as Record<string, unknown>;
+  const texte = typeof o.texte === 'string' ? o.texte.trim() : '';
+  if (!texte || texte.length > NOTION_MAXIMALE) return null;
+  const notion: NotionDuCahier = { texte };
+  if (typeof o.programme === 'string' && o.programme) {
+    notion.programme = o.programme;
+    if (Array.isArray(o.chemin)) notion.chemin = o.chemin.filter((c): c is string => typeof c === 'string').slice(0, 3);
+    if (o.genre === 'titre' || o.genre === 'notion') notion.genre = o.genre;
+  }
+  return notion;
+}
 
 /** L'entrée telle qu'écrite : rien n'y est retouché, sinon les fins de ligne. */
 export function lireLEntree(corps: Record<string, unknown>): LectureDEntree {
   const mode = corps.mode;
   if (mode !== 'markdown' && mode !== 'riche') return { raison: 'mode_inconnu' };
   const texte = (v: unknown) => (typeof v === 'string' ? v.replace(/\r\n?/g, '\n') : '');
-  const contenu = texte(corps.contenu);
   const travail = texte(corps.travail);
-  if (contenu.length > LONGUEUR_MAXIMALE || travail.length > LONGUEUR_MAXIMALE) return { raison: 'texte_trop_long' };
+  if (travail.length > LONGUEUR_MAXIMALE) return { raison: 'texte_trop_long' };
+  const brutes = corps.notions ?? [];
+  if (!Array.isArray(brutes) || brutes.length > NOTIONS_MAXIMALES) return { raison: 'notions_illisibles' };
+  const notions = brutes.map(lireLaNotion);
+  if (notions.some((n) => !n)) return { raison: 'notions_illisibles' };
   const pour = corps.travailPour;
   if (pour !== null && pour !== undefined && pour !== '' && !(typeof pour === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(pour))) return { raison: 'jour_illisible' };
-  return { entree: { mode, contenu, travail, travailPour: typeof pour === 'string' && pour ? pour : null } };
+  return { entree: { mode, notions: notions as NotionDuCahier[], travail, travailPour: typeof pour === 'string' && pour ? pour : null } };
 }
 
 /**

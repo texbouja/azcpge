@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { Superposition } from "@/components/sis/superposition";
 import { TexteDeMessage } from "@/components/fils/texte";
 import { convertir, EditeurDeTexte, enMarkdown, type ModeDeTexte } from "@/components/lms/editeur-de-texte";
+import { ChampDeNotions, type Notion } from "@/components/lms/champ-de-notions";
 
 /**
  * **Le cahier de textes d'un cours** (chantier 0.25, lots 2 et 3) — une frise,
@@ -32,8 +33,9 @@ interface Piece {
 
 interface Entree {
   pieces: Piece[];
+  /** Le mode du *Travail* ; le contenu est fait de notions (0.25.1). */
   mode: ModeDeTexte;
-  contenu: string;
+  notions: Notion[];
   travail: string;
   travailPour: string | null;
   modifieeLe: string;
@@ -132,7 +134,15 @@ export function LmsCahier({ classeId, matiereId }: { classeId: string; matiereId
                 </div>
                 {s.entree ? (
                   <div className={cn("mt-1 space-y-2", avenir && "opacity-80")}>
-                    {s.entree.contenu && <TexteDeMessage texte={enMarkdown(s.entree.mode, s.entree.contenu)} />}
+                    {s.entree.notions.length > 0 && (
+                      <ul className="list-disc space-y-0.5 pl-5">
+                        {s.entree.notions.map((n, i) => (
+                          <li key={i} className={cn(n.genre === "titre" && "font-medium")}>
+                            <TexteDeMessage texte={n.texte} />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     {s.entree.travail && (
                       <div className="rounded-md border border-border bg-muted/30 px-3 py-2">
                         <p className="mb-1 text-xs font-medium text-muted-foreground">
@@ -152,17 +162,17 @@ export function LmsCahier({ classeId, matiereId }: { classeId: string; matiereId
           })}
         </ol>
       )}
-      {ouverte && <EntreeDuCahier seance={ouverte} onFerme={() => { setOuverte(null); void charger(); }} />}
+      {ouverte && <EntreeDuCahier seance={ouverte} classeId={classeId} matiereId={matiereId} onFerme={() => { setOuverte(null); void charger(); }} />}
     </div>
   );
 }
 
 /** L'entrée d'une séance, en fenêtre : enregistrée au fil de la saisie, et à la fermeture. */
-function EntreeDuCahier({ seance, onFerme }: { seance: Seance; onFerme: () => void }) {
+function EntreeDuCahier({ seance, classeId, matiereId, onFerme }: { seance: Seance; classeId: string; matiereId: string; onFerme: () => void }) {
   const t = useTranslations("lms");
   const locale = useLocale();
   const [mode, setMode] = useState<ModeDeTexte>(seance.entree?.mode ?? "riche");
-  const [contenu, setContenu] = useState(seance.entree?.contenu ?? "");
+  const [notions, setNotions] = useState<Notion[]>(seance.entree?.notions ?? []);
   const [travail, setTravail] = useState(seance.entree?.travail ?? "");
   const [pour, setPour] = useState(seance.entree?.travailPour ?? seance.echeance ?? "");
   const [etat, setEtat] = useState<"enregistree" | "a_enregistrer" | "enregistrement" | "echec">("enregistree");
@@ -203,8 +213,8 @@ function EntreeDuCahier({ seance, onFerme }: { seance: Seance; onFerme: () => vo
   };
   // La version affichée par les éditeurs : changer de mode les remonte.
   const [version, setVersion] = useState(0);
-  const dernier = useRef({ mode, contenu, travail, pour });
-  dernier.current = { mode, contenu, travail, pour };
+  const dernier = useRef({ mode, notions, travail, pour });
+  dernier.current = { mode, notions, travail, pour };
 
   const enregistrer = useCallback(async () => {
     setEtat("enregistrement");
@@ -212,7 +222,7 @@ function EntreeDuCahier({ seance, onFerme }: { seance: Seance; onFerme: () => vo
     const r = await apiFetch(`/api/lms/cahier/${seance.id}`, {
       method: "PUT",
       headers: { ...getActiveAccountSlotHeaders(), "Content-Type": "application/json" },
-      body: JSON.stringify({ mode: e.mode, contenu: e.contenu, travail: e.travail, travailPour: e.pour || null })
+      body: JSON.stringify({ mode: e.mode, notions: e.notions, travail: e.travail, travailPour: e.pour || null })
     }).catch(() => null);
     // Une frappe pendant l'envoi reste à enregistrer : on ne la marque pas faite.
     const rattrape = dernier.current !== e && JSON.stringify(dernier.current) !== JSON.stringify(e);
@@ -225,16 +235,14 @@ function EntreeDuCahier({ seance, onFerme }: { seance: Seance; onFerme: () => vo
     if (etat !== "a_enregistrer") return;
     const minuterie = setTimeout(() => void enregistrer(), 1500);
     return () => clearTimeout(minuterie);
-  }, [etat, contenu, travail, pour, mode, enregistrer]);
+  }, [etat, notions, travail, pour, mode, enregistrer]);
 
   const change = () => setEtat("a_enregistrer");
 
   const changerDeMode = (voulu: ModeDeTexte) => {
     if (voulu === mode) return;
-    const c = convertir(contenu, voulu);
     const w = convertir(travail, voulu);
-    if ((!c.fidele || !w.fidele) && !window.confirm(t("planche_vers_riche"))) return;
-    setContenu(c.source);
+    if (!w.fidele && !window.confirm(t("planche_vers_riche"))) return;
     setTravail(w.source);
     setMode(voulu);
     setVersion((v) => v + 1);
@@ -262,20 +270,20 @@ function EntreeDuCahier({ seance, onFerme }: { seance: Seance; onFerme: () => vo
           </button>
         </div>
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
-          <div role="tablist" className="inline-flex rounded-md border border-border p-0.5 text-sm">
-            {(["riche", "markdown"] as ModeDeTexte[]).map((m) => (
-              <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => changerDeMode(m)} className={cn("rounded px-3 py-1", mode === m ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
-                {t(`planche_mode_${m}`)}
-              </button>
-            ))}
-          </div>
           <section className="space-y-1">
             <h3 className="text-xs font-medium text-muted-foreground">{t("cahier_contenu")}</h3>
-            <EditeurDeTexte key={`c-${version}`} mode={mode} source={contenu} onChange={(v) => { setContenu(v); change(); }} />
+            <ChampDeNotions classeId={classeId} matiereId={matiereId} notions={notions} onChange={(n) => { setNotions(n); change(); }} />
           </section>
           <section className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-xs font-medium text-muted-foreground">{t("cahier_travail")}</h3>
+              <div role="tablist" className="inline-flex rounded-md border border-border p-0.5 text-xs">
+                {(["riche", "markdown"] as ModeDeTexte[]).map((m) => (
+                  <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => changerDeMode(m)} className={cn("rounded px-2 py-0.5", mode === m ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
+                    {t(`planche_mode_${m}`)}
+                  </button>
+                ))}
+              </div>
               <label className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
                 {t("cahier_pour_champ")}
                 <input type="date" value={pour} onChange={(e) => { setPour(e.target.value); change(); }} className="rounded border border-border bg-background px-1.5 py-0.5 text-xs text-foreground" />
