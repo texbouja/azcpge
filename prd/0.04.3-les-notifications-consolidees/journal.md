@@ -71,3 +71,12 @@ notification. » La cause du silence était en amont du téléphone : la
 vérification perdue par Stalwart v0.16.19, un relais public qui ne
 connaissait plus l'un des appareils. Le relais maison montre désormais
 chaque maillon dans ses journaux et ses métriques.
+
+**Contradiction — la notification touchée hors session menait à l'accueil.**
+Sadik : « La première a mené vers la page d'accueil car je n'étais pas
+connecté, la deuxième vers Mail avec le dernier message en sélection. » Le
+garde de session revérifie la session quand l'onglet redevient visible —
+ce que fait le toucher d'une notification — et partait à la connexion sans
+retenir la page : la connexion finie, on tombait à l'accueil. Il la retient
+désormais. La deuxième était la notification d'essai, sans lien : elle
+retombait sur la liste du courrier ; elle ouvre l'accueil.

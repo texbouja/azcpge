@@ -425,6 +425,8 @@ async function showTestNotification(registration: ServiceWorkerRegistration, not
       body: notification.body,
       tag: 'azcpge-push-test',
       icon: `${BASE_PATH}/api/pwa-icon/192`,
+      // Opens the home page - with no data it fell back to the mail list.
+      data: { kind: 'lien', url: '/' },
     });
   } catch {
     // Some browsers refuse a notification outside a push event; enabling worked.

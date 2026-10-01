@@ -14,10 +14,13 @@ const etatAuth = {
 };
 
 const redirectToLogin = vi.fn();
+const saveRedirectAfterLogin = vi.fn();
 
 vi.mock('@/stores/auth-store', () => ({
   useAuthStore: { getState: () => etatAuth },
   redirectToLogin: (...args: unknown[]) => redirectToLogin(...args),
+  saveRedirectAfterLogin: (...args: unknown[]) => saveRedirectAfterLogin(...args),
+  marquerSessionExpiree: vi.fn(),
 }));
 
 vi.mock('@/stores/account-store', () => ({
@@ -64,6 +67,10 @@ describe('garde de session — le retour de cache', () => {
     // piège que les chemins de restauration du lot 2.
     expect(apiFetch).toHaveBeenCalledWith('/api/auth/session?slot=2', { method: 'PUT' });
     expect(redirectToLogin).toHaveBeenCalled();
+    // La page où l'on était est retenue d'abord : la connexion y ramène —
+    // celle qu'une notification venait d'ouvrir comprise (0.04.3).
+    expect(saveRedirectAfterLogin).toHaveBeenCalled();
+    expect(saveRedirectAfterLogin.mock.invocationCallOrder[0]).toBeLessThan(redirectToLogin.mock.invocationCallOrder.at(-1)!);
   });
 
   it('ne touche à rien quand la session est toujours là', async () => {

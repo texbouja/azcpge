@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useAuthStore, redirectToLogin, marquerSessionExpiree } from "@/stores/auth-store";
+import { useAuthStore, redirectToLogin, marquerSessionExpiree, saveRedirectAfterLogin } from "@/stores/auth-store";
 import { ecouterSession } from "@/lib/auth/session-channel";
 import { useAccountStore } from "@/stores/account-store";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -82,6 +82,9 @@ export function SessionGuard() {
       }
 
       useAuthStore.getState().oublierSession();
+      // La page où l'on était — celle qu'une notification venait d'ouvrir
+      // (0.04.3) — est celle où l'on revient après la connexion.
+      saveRedirectAfterLogin();
       redirectToLogin();
     };
 
