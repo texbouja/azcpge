@@ -24,7 +24,7 @@ import { ChampDeNotions, type Notion } from "@/components/lms/champ-de-notions";
  * (l'éditeur de la planche) ; l'entrée s'enregistre au fil de la saisie,
  * visible aussitôt, toujours modifiable (Sadik, 1ᵉʳ oct.). La direction lit.
  */
-interface Piece {
+export interface Piece {
   id: string;
   nom: string;
   type: string | null;
@@ -326,7 +326,7 @@ const estImage = (p: Piece) => !!p.type?.startsWith("image/");
  * **Les pièces d'une entrée** — les photos en vignettes, les PDF en
  * étiquettes ; un geste les ouvre. Lues dans Files au nom du lecteur.
  */
-function Pieces({ pieces, lmsId }: { pieces: Piece[]; lmsId: string | null }) {
+export function Pieces({ pieces, lmsId }: { pieces: Piece[]; lmsId: string | null }) {
   const client = useAuthStore((s) => s.client);
   const [vignettes, setVignettes] = useState<Record<string, string>>({});
   const [ouverte, setOuverte] = useState<Piece | null>(null);
