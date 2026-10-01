@@ -114,3 +114,9 @@ détruits ensuite ; iPhone 13 et poste.
 | l'entrée se lit dans la frise, formule rendue, échéance dite ; rien ne déborde | ✓ | ✓ |
 | la direction : la carte de la classe compte (3 faites, 2 sans entrée) et ouvre la frise, sans rien à écrire ; écrire lui est refusé | ✓ | ✓ |
 | l'élève : ni onglet, ni cahier (404) | ✓ | ✓ |
+
+**Les pièces (1ᵉʳ oct.)** — le professeur, au téléphone, joint la photo de
+son manuscrit depuis la fenêtre de l'entrée ; elle se range dans son
+dossier du Drive du centre et paraît en vignette dans la frise ; la
+direction, au poste, la lit à son nom et l'ouvre en grand. Une séance qui
+n'a qu'une photo n'est plus « sans entrée ».
