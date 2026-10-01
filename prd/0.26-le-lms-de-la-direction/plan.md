@@ -50,3 +50,17 @@ barre de la direction porte *Cours*, puis *Activités* et *Archives*.
 2. Un cours vide sur la période garde sa section.
 3. L'essentiel à l'écran, le détail au toucher.
 4. Les écrans d'aujourd'hui sont remplacés.
+
+## 6. Recette (1ᵉʳ oct., en ligne)
+
+Un superStaff jetable, créé par sisadmin@ puis détruit par son id ; téléphone
+(iPhone 13) et poste (1400 px).
+
+| contrôle | téléphone | poste |
+| --- | --- | --- |
+| l'entrée du LMS ouvre *Cours* seul, 69 sections | ✓ | ✓ |
+| aucun débordement horizontal | ✓ | ✓ |
+| filtre « Maths » + « MPSI » → MPSI1, MPSI2, MPSI3 | ✓ | ✓ |
+| *Mois*, puis ← : octobre → septembre 2026 | ✓ | ✓ |
+| onglet *Cahier* : séances faites, sans entrée | ✓ | ✓ |
+| la barre porte *Cours*, plus aucune classe | ✓ | ✓ |
