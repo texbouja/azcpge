@@ -14,3 +14,4 @@ export * from './lms';
 export * from './colles';
 export * from './cohortes';
 export * from './fils';
+export * from './cahier';

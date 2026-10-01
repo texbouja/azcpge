@@ -97,10 +97,13 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
     await base.transaction(async (tx) => {
       // Les séances qui ont servi se détachent et survivent ; leur date ne se
       // redouble pas.
+      // Les séances que la régénération remplace : ni appelées, ni détachées.
+      // Celles qui restent — appelées, ou détachées par une entrée du cahier
+      // de textes (0.25) — gardent leur jour : il ne se repeuple pas.
       const survivantes = await tx
         .select({ debut: seances.debut })
         .from(seances)
-        .where(and(eq(seances.regleId, id), isNull(seances.appelLe)));
+        .where(and(eq(seances.regleId, id), isNull(seances.appelLe), eq(seances.detachee, false)));
 
       const aGarder = await tx
         .select({ debut: seances.debut })
