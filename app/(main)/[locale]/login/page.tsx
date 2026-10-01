@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { resoudreSousTitre } from "@/lib/branding/sous-titre";
 import { useRouter } from "@/i18n/navigation";
+import { routing } from "@/i18n/routing";
 import { useParams, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -115,6 +116,17 @@ function VersionBadge() {
 // handoff path. Without the check the login page becomes an open redirector
 // that funnels password and token material to any caller-supplied URL.
 const MOBILE_REDIRECT_SCHEME = "bulwarkmobile://";
+
+/**
+ * Le chemin retenu avant la connexion porte sa langue (`/fr/lms`), et le
+ * routeur localisé la rajoute : sans ce retrait, on arrive sur `/fr/fr/lms`,
+ * une page qui n'existe pas.
+ */
+function sansLaLangue(chemin: string): string {
+  const m = chemin.match(/^\/([a-z]{2})(?=[/?#]|$)/);
+  if (!m || !(routing.locales as readonly string[]).includes(m[1])) return chemin;
+  return chemin.slice(m[0].length) || "/";
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -300,7 +312,7 @@ export default function LoginPage() {
           redirectTo = saved;
         }
       } catch { /* ignore */ }
-      router.push(toRouterPath(redirectTo));
+      router.push(sansLaLangue(toRouterPath(redirectTo)));
     }
   }, [isAuthenticated, router, isAddAccountMode, isMobileHandoff, mobileRedirectUri, mobileState]);
 
@@ -690,7 +702,7 @@ export default function LoginPage() {
           redirectTo = saved;
         }
       } catch { /* ignore */ }
-      router.push(toRouterPath(redirectTo));
+      router.push(sansLaLangue(toRouterPath(redirectTo)));
     }
   };
 
