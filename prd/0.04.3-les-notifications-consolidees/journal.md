@@ -80,3 +80,13 @@ ce que fait le toucher d'une notification — et partait à la connexion sans
 retenir la page : la connexion finie, on tombait à l'accueil. Il la retient
 désormais. La deuxième était la notification d'essai, sans lien : elle
 retombait sur la liste du courrier ; elle ouvre l'accueil.
+
+**Contradiction — l'abonnement du téléphone meurt sans que personne le
+sache.** Second avis d'essai, 16:43 : Stalwart pousse, le relais remet, et
+le service de push de Chrome répond « unregistered ». Entre 13:47 et
+16:43, Chrome a remplacé l'abonnement du téléphone ; le relais l'a oublié.
+Le socle n'écoutait pas `pushsubscriptionchange`, et à la réouverture il
+aurait rendu au relais l'abonnement mort, que le navigateur peut encore
+présenter. Deux remèdes : le service worker réinscrit lui-même le nouvel
+abonnement ; la réouverture, si le relais ne connaît plus l'appareil,
+prend un abonnement neuf.

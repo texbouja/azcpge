@@ -39,6 +39,45 @@ self.addEventListener("push", (event) => {
   event.waitUntil(handlePush(event));
 });
 
+// The browser replaced our push subscription (expiry, key rotation): tell the
+// relay the new one at once, instead of waiting for the next app start
+// (azcpge 0.04.3). The page leaves the relay and this browser's device ids in
+// a cache entry - the worker has no localStorage.
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil(reregisterWithRelay(event));
+});
+
+async function reregisterWithRelay(event) {
+  try {
+    const cache = await caches.open("azcpge-push");
+    const stored = await cache.match("/__azcpge/push-config");
+    if (!stored) return;
+    const config = await stored.json();
+    const relay = typeof config.relayBaseUrl === "string" ? config.relayBaseUrl.replace(/\/+$/, "") : "";
+    const devices = Array.isArray(config.devices) ? config.devices : [];
+    if (!relay || devices.length === 0) return;
+    let subscription = event.newSubscription || null;
+    if (!subscription) {
+      const key = event.oldSubscription && event.oldSubscription.options
+        ? event.oldSubscription.options.applicationServerKey
+        : null;
+      if (!key) return;
+      subscription = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    }
+    const json = subscription.toJSON();
+    if (!json.endpoint || !json.keys) return;
+    for (const id of devices) {
+      await fetch(`${relay}/api/push/register/web`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ subscriptionId: id, subscription: { endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth } } }),
+      });
+    }
+  } catch (_) {
+    // The next app start heals the registration instead.
+  }
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   event.waitUntil(handleNotificationClick(event));

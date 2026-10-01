@@ -417,6 +417,28 @@ async function pollVerificationCode(
   throw new WebPushError('Timed out waiting for PushVerification from the JMAP server', 'verification');
 }
 
+/**
+ * What the service worker needs to re-register on its own when the browser
+ * replaces the subscription (`pushsubscriptionchange`, azcpge 0.04.3): it has
+ * no localStorage, so the relay and this browser's device ids go in a cache
+ * entry it can read.
+ */
+export const PUSH_CONFIG_CACHE = 'azcpge-push';
+export const PUSH_CONFIG_URL = '/__azcpge/push-config';
+
+async function rememberForServiceWorker(relayBaseUrl: string, deviceClientId: string): Promise<void> {
+  try {
+    if (typeof caches === 'undefined') return;
+    const cache = await caches.open(PUSH_CONFIG_CACHE);
+    const previous = await cache.match(PUSH_CONFIG_URL);
+    const config = previous ? ((await previous.json()) as { relayBaseUrl?: string; devices?: string[] }) : {};
+    const devices = [...new Set([...(config.relayBaseUrl === relayBaseUrl ? config.devices ?? [] : []), deviceClientId])];
+    await cache.put(PUSH_CONFIG_URL, new Response(JSON.stringify({ relayBaseUrl, devices }), { headers: { 'content-type': 'application/json' } }));
+  } catch {
+    // Without it the next app start heals the registration instead.
+  }
+}
+
 /** The proof on the device itself; a failure here never undoes the enabling. */
 async function showTestNotification(registration: ServiceWorkerRegistration, notification?: { title: string; body: string }): Promise<void> {
   if (!notification) return;
@@ -486,6 +508,9 @@ export async function enableWebPush(
   params.onStep?.('relay');
   const vapidPublicKey = await withTimeout(fetchVapidPublicKey(relayBaseUrl), STEP_TIMEOUT_MS, 'relay', 'Relay VAPID key');
 
+  const accountId = params.client.getAccountId();
+  const deviceClientId = getOrCreateDeviceClientId(accountId);
+
   // Reuse an existing browser PushSubscription when possible - resubscribing
   // with the same VAPID key produces the same endpoint, but the call still
   // costs a network round-trip the user can feel.
@@ -499,15 +524,24 @@ export async function enableWebPush(
       pushSubscription = null;
     }
   }
+  // Registered here before, and the relay no longer knows us: the push
+  // service answered "unregistered" and the relay dropped the record
+  // (azcpge 0.04.3). The browser may still hand back that dead subscription;
+  // only a fresh one reaches the device again.
+  if (
+    pushSubscription &&
+    localStorage.getItem(relayKey(accountId)) === relayBaseUrl &&
+    (await relayStatusFor(relayBaseUrl, deviceClientId)) === 'unknown'
+  ) {
+    await pushSubscription.unsubscribe().catch(() => false);
+    pushSubscription = null;
+  }
   if (!pushSubscription) {
     pushSubscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
     });
   }
-
-  const accountId = params.client.getAccountId();
-  const deviceClientId = getOrCreateDeviceClientId(accountId);
 
   await withTimeout(registerWithRelay({
     relayBaseUrl,
@@ -546,6 +580,7 @@ export async function enableWebPush(
       if (!params.forceRecreate && !relayMoved) {
         const refreshed = await refreshSubscriptionExpires(params.client, match, emailPush);
         if (refreshed) {
+          await rememberForServiceWorker(relayBaseUrl, deviceClientId);
           await showTestNotification(registration, params.testNotification);
           return { subscriptionId: storedServerId };
         }
@@ -592,6 +627,7 @@ export async function enableWebPush(
   await params.client.verifyPushSubscription(serverAssignedId, verificationCode);
   localStorage.setItem(subIdKey, serverAssignedId);
   localStorage.setItem(relayKey(accountId), relayBaseUrl);
+  await rememberForServiceWorker(relayBaseUrl, deviceClientId);
   await showTestNotification(registration, params.testNotification);
 
   return { subscriptionId: serverAssignedId };

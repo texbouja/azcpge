@@ -235,6 +235,32 @@ describe('enableWebPush', () => {
     expect(registration.pushManager.subscribe).toHaveBeenCalled();
   });
 
+  it('takes a fresh browser subscription when the relay dropped this device (azcpge 0.04.3)', async () => {
+    const { browserSub, registration } = installPushBrowser();
+    localStorage.setItem(DEVICE_KEY, THIS_DEVICE);
+    localStorage.setItem(SUB_KEY, 'push-old');
+    const client = makeClient([sub('push-old', THIS_DEVICE)]);
+    // Registered on this relay (beforeEach), and the relay answers 404 for us.
+    installFetch({});
+
+    await enableWebPush({ client, relayBaseUrl: RELAY });
+
+    expect(browserSub.unsubscribe).toHaveBeenCalled();
+    expect(registration.pushManager.subscribe).toHaveBeenCalled();
+  });
+
+  it('keeps the browser subscription the relay still knows', async () => {
+    const { browserSub } = installPushBrowser();
+    localStorage.setItem(DEVICE_KEY, THIS_DEVICE);
+    localStorage.setItem(SUB_KEY, 'push-old');
+    const client = makeClient([sub('push-old', THIS_DEVICE)]);
+    installFetch({ [THIS_DEVICE]: true });
+
+    await enableWebPush({ client, relayBaseUrl: RELAY });
+
+    expect(browserSub.unsubscribe).not.toHaveBeenCalled();
+  });
+
   it('leaves another device alone when the relay cannot vouch for it', async () => {
     localStorage.setItem(DEVICE_KEY, THIS_DEVICE);
     const client = makeClient([sub('push-other', OTHER_DEVICE)]);
