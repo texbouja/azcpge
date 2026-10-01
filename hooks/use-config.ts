@@ -33,6 +33,9 @@ interface ConfigData {
   loginShowHeading: boolean;
   loginShowSubtitle: boolean;
   loginShowTotp: boolean;
+  /** Qui atteste : le socle (chantier 0.15) ou Stalwart. */
+  identite: 'socle' | 'stalwart';
+  identiteGoogle: boolean;
   loginShowVersion: boolean;
   demoMode: boolean;
   autoSsoEnabled: boolean;
@@ -120,6 +123,8 @@ export function useConfig(): AppConfig {
     loginShowHeading: configCache?.loginShowHeading ?? true,
     loginShowSubtitle: configCache?.loginShowSubtitle ?? true,
     loginShowTotp: configCache?.loginShowTotp ?? true,
+    identite: configCache?.identite ?? 'stalwart',
+    identiteGoogle: configCache?.identiteGoogle ?? false,
     loginShowVersion: configCache?.loginShowVersion ?? true,
     demoMode: configCache?.demoMode || false,
     autoSsoEnabled: configCache?.autoSsoEnabled || false,
@@ -163,6 +168,8 @@ export function useConfig(): AppConfig {
         loginShowHeading: configCache.loginShowHeading,
         loginShowSubtitle: configCache.loginShowSubtitle,
         loginShowTotp: configCache.loginShowTotp,
+        identite: configCache.identite,
+        identiteGoogle: configCache.identiteGoogle,
         loginShowVersion: configCache.loginShowVersion,
         demoMode: configCache.demoMode,
         autoSsoEnabled: configCache.autoSsoEnabled,
@@ -207,6 +214,8 @@ export function useConfig(): AppConfig {
           loginShowHeading: data.loginShowHeading,
           loginShowSubtitle: data.loginShowSubtitle,
           loginShowTotp: data.loginShowTotp,
+          identite: data.identite ?? 'stalwart',
+          identiteGoogle: !!data.identiteGoogle,
           loginShowVersion: data.loginShowVersion,
           demoMode: data.demoMode,
           autoSsoEnabled: data.autoSsoEnabled,

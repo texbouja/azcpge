@@ -4,6 +4,8 @@ import { sessionCookieName } from '@/lib/auth/session-cookie';
 import { readStalwartAuthContextFromStore } from '@/lib/stalwart/auth-context';
 import { isTrustedJmapServerUrl } from '@/lib/stalwart/server-fetch';
 import { MAX_ACCOUNT_SLOTS } from '@/lib/account-utils';
+import { identiteDuSocle, stalwartInterne } from '@/lib/identite/mode';
+import { jetonPourStalwart } from '@/lib/identite/jeton';
 
 export interface StalwartCredentials {
   /** URL of the JMAP server (used for JMAP + management method calls) */
@@ -36,7 +38,28 @@ function getCandidateSlots(request: NextRequest): number[] {
   return requestedSlot === null ? ALL_SLOTS : [requestedSlot];
 }
 
+/**
+ * **Sous l'identité du socle** (chantier 0.15), les identifiants viennent de
+ * la session Better Auth : un jeton frais, signé par le socle, et Stalwart
+ * joint par le réseau des conteneurs. Aucun en-tête retenu dans un cookie —
+ * l'aperçu d'une notification, appelé onglet fermé, en obtient un aussi.
+ */
+async function identifiantsDuSocle(request: NextRequest): Promise<StalwartCredentials | null> {
+  const jeton = await jetonPourStalwart(request.headers);
+  if (!jeton) return null;
+  return {
+    serverUrl: stalwartInterne(),
+    authHeader: `Bearer ${jeton.jeton}`,
+    username: jeton.adresse,
+    hasSessionCookie: true,
+    slot: 0,
+    trusted: true,
+  };
+}
+
 export async function getStalwartCredentials(request: NextRequest): Promise<StalwartCredentials | null> {
+  if (identiteDuSocle()) return identifiantsDuSocle(request);
+
   const cookieStore = await cookies();
 
   for (const slot of getCandidateSlots(request)) {

@@ -11,6 +11,9 @@ import {
 import { exchangeCodeForTokens, buildOAuthParams, getMetadata, getTokenEndpoint, DEFAULT_CLIENT_ID } from '@/lib/oauth/token-exchange';
 import { getCookieOptions } from '@/lib/oauth/cookie-config';
 import { MAX_ACCOUNT_SLOTS } from '@/lib/account-utils';
+import { identiteDuSocle } from '@/lib/identite/mode';
+import { jetonPourStalwart } from '@/lib/identite/jeton';
+import { identite } from '@/lib/identite/auth';
 
 function getSlot(request: NextRequest): number {
   const raw = request.nextUrl.searchParams.get('slot');
@@ -85,7 +88,21 @@ export async function POST(request: NextRequest) {
   }
 }
 
+/**
+ * **Sous l'identité du socle** (chantier 0.15), le jeton du client JMAP se
+ * signe depuis la session Better Auth : le client en mode jeton (`oauth`) le
+ * reçoit, le renouvelle et le reprend au rechargement par ce même point, sans
+ * rien savoir de qui l'émet.
+ */
+async function jetonDuSocle(request: NextRequest) {
+  const jeton = await jetonPourStalwart(request.headers);
+  if (!jeton) return NextResponse.json({ error: 'no_session' }, { status: 401 });
+  return NextResponse.json({ access_token: jeton.jeton, expires_in: jeton.expireDans, username: jeton.adresse });
+}
+
 export async function PUT(request: NextRequest) {
+  if (identiteDuSocle()) return jetonDuSocle(request);
+
   try {
     const slot = getSlot(request);
     const cookieName = refreshTokenCookieName(slot);
@@ -174,6 +191,12 @@ export async function PUT(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  // La déconnexion ferme la session du socle ; il n'y a rien d'autre à révoquer.
+  if (identiteDuSocle()) {
+    await identite().api.signOut({ headers: request.headers }).catch(() => undefined);
+    return NextResponse.json({ ok: true });
+  }
+
   try {
     const all = request.nextUrl.searchParams.get('all') === 'true';
 

@@ -1,3 +1,4 @@
+import { identiteDuSocle } from '@/lib/identite/mode';
 import { NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { configManager } from '@/lib/admin/config-manager';
@@ -84,6 +85,9 @@ export async function GET(request: NextRequest) {
       loginShowSubtitle: configManager.get<boolean>('loginShowSubtitle', true),
       loginShowTotp: configManager.get<boolean>('loginShowTotp', true),
       loginDomain: configManager.get<string>('loginDomain', ''),
+      // Qui atteste (chantier 0.15) : `socle` montre la connexion du socle.
+      identite: identiteDuSocle() ? 'socle' : 'stalwart',
+      identiteGoogle: identiteDuSocle() && !!process.env.IDENTITE_GOOGLE_ID,
       loginShowVersion: configManager.get<boolean>('loginShowVersion', true),
       demoMode: configManager.get<boolean>('demoMode', false),
       allowCustomJmapEndpoint: configManager.get<boolean>('allowCustomJmapEndpoint', false),

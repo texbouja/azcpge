@@ -63,6 +63,7 @@ import { DebugSettings } from '@/components/settings/debug-settings';
 import { FolderSettings } from '@/components/settings/folder-settings';
 import { KeywordSettings } from '@/components/settings/keyword-settings';
 import { AccountSecuritySettings } from '@/components/settings/account-security-settings';
+import { SecuriteDuSocle } from '@/components/identite/securite-du-socle';
 import { FilesSettingsComponent } from '@/components/settings/files-settings';
 import { DownloadsSettings } from '@/components/settings/downloads-settings';
 import { ContactsSettings } from '@/components/settings/contacts-settings';
@@ -229,7 +230,8 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
   const isEmbedded = useIsEmbedded();
   const [initialCheckDone, setInitialCheckDone] = useState(() => useAuthStore.getState().isAuthenticated && !!useAuthStore.getState().client);
   const { quota, isPushConnected } = useEmailStore();
-  const { stalwartFeaturesEnabled } = useConfig();
+  const { stalwartFeaturesEnabled, identite, identiteGoogle } = useConfig();
+  const identiteSocle = identite === 'socle';
   const { isFeatureEnabled } = usePolicyStore();
   // Les écrans SIS du compte : ils disent si l'onglet *Barèmes* a quelque
   // chose à montrer. La session est partagée avec le module, chargée une fois.
@@ -709,7 +711,7 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
       {effectiveActiveTab === 'templates' && <TemplateSettings />}
       {effectiveActiveTab === 'folders' && <FolderSettings />}
       {effectiveActiveTab === 'keywords' && <KeywordSettings />}
-      {effectiveActiveTab === 'security' && <AccountSecuritySettings />}
+      {effectiveActiveTab === 'security' && (identiteSocle ? <SecuriteDuSocle google={identiteGoogle} /> : <AccountSecuritySettings />)}
       {effectiveActiveTab === 'content_senders' && <ContentSendersSettings />}
       {effectiveActiveTab === 'calendar' && (
         managedAccountId

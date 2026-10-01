@@ -51,6 +51,12 @@ interface AuthState {
   login: (serverUrl: string, username: string, password: string, totp?: string, rememberMe?: boolean) => Promise<boolean>;
   loginWithOAuth: (serverUrl: string, code: string, codeVerifier: string, redirectUri: string, serverId?: string) => Promise<boolean>;
   loginWithServerSso: (code: string, state: string) => Promise<boolean>;
+  /**
+   * Ouvre la session à partir de la session du socle (chantier 0.15) : Better
+   * Auth a déjà attesté — mot de passe, TOTP, clé d'accès ou Google —, le
+   * socle signe le jeton du client JMAP.
+   */
+  loginSocle: () => Promise<boolean>;
   loginDemo: () => Promise<boolean>;
   /**
    * Obtain a usable access token for the active account.
@@ -710,6 +716,94 @@ function performFullLogout(set: (state: Partial<AuthState>) => void): void {
   try { localStorage.removeItem('account-registry'); } catch { /* noop */ }
 }
 
+/**
+ * **Ouvrir la session d'un compte à partir d'un jeton** — la suite commune à
+ * la connexion SSO du serveur et à l'identité du socle (chantier 0.15) : le
+ * jeton obtenu, tout le reste est identique (client JMAP par porteur,
+ * identités, compte, renouvellement, réglages).
+ */
+async function ouvrirParJeton(
+  set: (partial: Partial<AuthState>) => void,
+  get: () => AuthState,
+  accountStore: ReturnType<typeof useAccountStore.getState>,
+  serverUrl: string,
+  access_token: string,
+  expires_in: number,
+  slot: number,
+): Promise<{ username: string; accountId: string }> {
+  const refreshFn = get().refreshAccessToken;
+  const client = JMAPClient.withBearer(serverUrl, access_token, '', () => refreshFn());
+  await client.connect();
+
+  const jmapUsername = client.getUsername();
+  const { identities, primaryIdentity } = loadIdentities(await client.getIdentities(), jmapUsername);
+  // For SSO/OIDC, the JMAP session account name may be the
+  // preferred_username claim rather than the real email address.
+  // Prefer the email from the primary identity when available.
+  const username = primaryIdentity?.email || jmapUsername;
+  initializeFeatureStores(client);
+
+  const accountId = generateAccountId(username, serverUrl);
+
+  const prevAccountId = get().activeAccountId;
+  if (prevAccountId && prevAccountId !== accountId) {
+    snapshotAccount(prevAccountId);
+    clearAllStores();
+  }
+
+  clients.set(accountId, client);
+  bindClientStatusHandlers(client, set, get, accountId);
+
+  accountStore.addAccount({
+    label: primaryIdentity?.name || username,
+    serverUrl: serverUrl,
+    username,
+    authMode: 'oauth',
+    rememberMe: true,
+    displayName: primaryIdentity?.name || username,
+    email: primaryIdentity?.email || username,
+    lastLoginAt: Date.now(),
+    isConnected: true,
+    hasError: false,
+    isDefault: accountStore.accounts.length === 0,
+  });
+  // The refresh-token cookie was written to `slot` by /api/auth/sso/complete.
+  // Force the stored cookieSlot to match - see loginWithOAuth above for the
+  // re-add and concurrent-tab cases this guards against.
+  accountStore.updateAccount(accountId, { cookieSlot: slot });
+  accountStore.setActiveAccount(accountId);
+
+  await syncStalwartAuthContext(serverUrl, username, client.getAuthHeader(), slot);
+  void syncAccountDisplayName(accountId, client, primaryIdentity?.name);
+
+  set({
+    isAuthenticated: true,
+    isLoading: false,
+    serverUrl: serverUrl,
+    username,
+    client,
+    ...getClientRateLimitState(client),
+    identities,
+    primaryIdentity,
+    authMode: 'oauth',
+    accessToken: access_token,
+    tokenExpiresAt: Date.now() + expires_in * 1000,
+    connectionLost: false,
+    error: null,
+    activeAccountId: accountId,
+  });
+
+  import('@/stores/email-store').then(({ useEmailStore }) => {
+    useEmailStore.getState().prefetchInitialData(client).catch((err) => {
+      debug.error('Initial data prefetch failed:', err);
+    });
+  }).catch(() => {});
+
+  scheduleRefresh(expires_in, get().refreshAccessToken, accountId);
+
+  return { username, accountId };
+}
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
@@ -1218,75 +1312,7 @@ export const useAuthStore = create<AuthState>()(
             throw new Error('Server URL not configured');
           }
 
-          const refreshFn = get().refreshAccessToken;
-          const client = JMAPClient.withBearer(ssoServerUrl, access_token, '', () => refreshFn());
-          await client.connect();
-
-          const jmapUsername = client.getUsername();
-          const { identities, primaryIdentity } = loadIdentities(await client.getIdentities(), jmapUsername);
-          // For SSO/OIDC, the JMAP session account name may be the
-          // preferred_username claim rather than the real email address.
-          // Prefer the email from the primary identity when available.
-          const username = primaryIdentity?.email || jmapUsername;
-          initializeFeatureStores(client);
-
-          const accountId = generateAccountId(username, ssoServerUrl);
-
-          const prevAccountId = get().activeAccountId;
-          if (prevAccountId && prevAccountId !== accountId) {
-            snapshotAccount(prevAccountId);
-            clearAllStores();
-          }
-
-          clients.set(accountId, client);
-          bindClientStatusHandlers(client, set, get, accountId);
-
-          accountStore.addAccount({
-            label: primaryIdentity?.name || username,
-            serverUrl: ssoServerUrl,
-            username,
-            authMode: 'oauth',
-            rememberMe: true,
-            displayName: primaryIdentity?.name || username,
-            email: primaryIdentity?.email || username,
-            lastLoginAt: Date.now(),
-            isConnected: true,
-            hasError: false,
-            isDefault: accountStore.accounts.length === 0,
-          });
-          // The refresh-token cookie was written to `slot` by /api/auth/sso/complete.
-          // Force the stored cookieSlot to match - see loginWithOAuth above for the
-          // re-add and concurrent-tab cases this guards against.
-          accountStore.updateAccount(accountId, { cookieSlot: slot });
-          accountStore.setActiveAccount(accountId);
-
-          await syncStalwartAuthContext(ssoServerUrl, username, client.getAuthHeader(), slot);
-          void syncAccountDisplayName(accountId, client, primaryIdentity?.name);
-
-          set({
-            isAuthenticated: true,
-            isLoading: false,
-            serverUrl: ssoServerUrl,
-            username,
-            client,
-            ...getClientRateLimitState(client),
-            identities,
-            primaryIdentity,
-            authMode: 'oauth',
-            accessToken: access_token,
-            tokenExpiresAt: Date.now() + expires_in * 1000,
-            connectionLost: false,
-            error: null,
-            activeAccountId: accountId,
-          });
-
-          import('@/stores/email-store').then(({ useEmailStore }) => {
-            useEmailStore.getState().prefetchInitialData(client).catch((err) => {
-              debug.error('Initial data prefetch failed:', err);
-            });
-          }).catch(() => {});
-
-          scheduleRefresh(expires_in, get().refreshAccessToken, accountId);
+          const { username, accountId } = await ouvrirParJeton(set, get, accountStore, ssoServerUrl, access_token, expires_in, slot);
 
           notifyParent('sso:auth-success', { username });
 
@@ -1309,6 +1335,45 @@ export const useAuthStore = create<AuthState>()(
             isAuthenticated: false,
             isRateLimited: false,
             rateLimitUntil: null,
+            client: null,
+          });
+          return false;
+        }
+      },
+
+      loginSocle: async () => {
+        set({ isLoading: true, error: null, isRateLimited: false, rateLimitUntil: null });
+
+        try {
+          const accountStore = useAccountStore.getState();
+          const slot = accountStore.getNextCookieSlot();
+          const [res, config] = await Promise.all([
+            apiFetch(`/api/auth/token?slot=${slot}`, { method: 'PUT' }),
+            fetchConfig(),
+          ]);
+          if (!res.ok) throw new Error(res.status === 401 ? 'Invalid username or password' : `token_${res.status}`);
+
+          const { access_token, expires_in } = await res.json();
+          const serverUrl = config.jmapServerUrl;
+          if (!serverUrl) throw new Error('Server URL not configured');
+
+          const { username, accountId } = await ouvrirParJeton(set, get, accountStore, serverUrl, access_token, expires_in, slot);
+
+          fetchConfig().then(cfg => {
+            if (!cfg.settingsSyncEnabled) return;
+            useSettingsStore.getState().loadFromServer(username, serverUrl).finally(() => {
+              useSettingsStore.getState().enableSync(username, serverUrl);
+              applyPreferredIdentity(accountId);
+            });
+          }).catch(() => {});
+
+          return true;
+        } catch (error) {
+          debug.error('Socle login error:', error);
+          set({
+            isLoading: false,
+            error: error instanceof Error ? error.message : 'generic',
+            isAuthenticated: false,
             client: null,
           });
           return false;
