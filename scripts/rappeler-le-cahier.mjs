@@ -64,8 +64,8 @@ try {
 
   /**
    * Les séances de cours et de TP **du jour du centre** : le jour se borne
-   * en heures murales, celles que la base porte. Le destinataire, c'est qui
-   * tient la séance — le remplaçant, sinon le titulaire.
+   * en heures murales, celles que la base porte. Le destinataire, c'est le
+   * professeur du cours : un remplacement n'y change rien (Sadik, 1ᵉʳ oct.).
    */
   const lignes = await sql`
     SELECT s.id,
@@ -81,7 +81,7 @@ try {
       LEFT JOIN matieres m ON m.id = s.matiere_id
       LEFT JOIN affectations a
              ON a.classe_id = s.classe_id AND a.matiere_id = s.matiere_id AND a.annee = s.annee
-      LEFT JOIN personnes p ON p.id = COALESCE(s.remplacant_id, a.personne_id)
+      LEFT JOIN personnes p ON p.id = a.personne_id
       LEFT JOIN cahier_entrees e ON e.seance_id = s.id
       LEFT JOIN cahier_rappels r ON r.seance_id = s.id
      WHERE s.type IN ('cours', 'tp')

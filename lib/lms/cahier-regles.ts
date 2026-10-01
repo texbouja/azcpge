@@ -13,11 +13,12 @@ export const estDuCahier = (type: string) => (TYPES_DU_CAHIER as readonly string
 export const LONGUEUR_MAXIMALE = 20_000;
 
 /**
- * **Qui tient la séance** : le remplaçant s'il y en a un, sinon le titulaire
- * de l'affectation — la règle de *Ma semaine* et du rappel d'appel. C'est
- * lui qui a les élèves devant lui, et lui seul écrit l'entrée.
+ * **À qui est le cahier** : au professeur du cours, celui de l'affectation.
+ * « Chaque prof a son propre flux, comme pour le reste de la plateforme. Pas
+ * de mesure particulière en cas de remplacement » (Sadik, 1ᵉʳ oct.) : un
+ * remplacement ne fait pas passer le cahier au remplaçant.
  */
-export const tenantDeLaSeance = (s: { remplacantId: string | null; titulaireId: string | null }) => s.remplacantId ?? s.titulaireId;
+export const tenantDeLaSeance = (s: { titulaireId: string | null }) => s.titulaireId;
 
 export interface EntreeLue {
   mode: ModeDeCahier;

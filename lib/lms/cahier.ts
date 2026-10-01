@@ -21,7 +21,7 @@ export interface SeanceDuCahier {
   fin: string;
   cohorteId: string | null;
   groupe: string | null;
-  /** Qui la tient : remplaçant, sinon titulaire. */
+  /** Le professeur du cours, à qui est l'entrée. */
   tenantId: string | null;
   entree: {
     mode: ModeDeCahier;
@@ -46,7 +46,6 @@ function lignes(base: Base) {
       fin: seances.fin,
       cohorteId: seances.cohorteId,
       groupe: cohortes.nom,
-      remplacantId: seances.remplacantId,
       titulaireId: affectations.personneId,
       mode: cahierEntrees.mode,
       contenu: cahierEntrees.contenu,

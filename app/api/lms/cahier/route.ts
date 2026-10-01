@@ -12,9 +12,9 @@ import { echec } from '@/lib/lms/reponses';
  * d'un cours** (chantier 0.25) : ses séances de cours et de TP, la plus
  * récente en tête, chacune avec son entrée.
  *
- * Le lisent le professeur du cours et qui tient l'une de ses séances (un
- * remplaçant), et la direction, en lecture seule (`consulter_tout`). Les
- * élèves ne le lisent pas (Sadik, 1ᵉʳ oct.). Hors de portée : 404.
+ * Le lisent le professeur du cours, et la direction, en lecture seule
+ * (`consulter_tout`). Les élèves ne le lisent pas ; un remplacement n'y
+ * change rien (Sadik, 1ᵉʳ oct.). Hors de portée : 404.
  */
 export async function GET(request: NextRequest) {
   const verdict = await exigerEcran(request, 'lms', 'consulter');
@@ -32,8 +32,7 @@ export async function GET(request: NextRequest) {
     const lesSeances = await seancesDuCours(acteur.base, { classeId, matiereId, annee });
     const moi = acteur.tout ? null : await personneParAdresse(acteur.base, acteur.adresse);
     const enseigne = acteur.enseignes.some((c) => c.classeId === classeId && c.matiereId === matiereId && c.annee === annee);
-    const tient = !!moi && lesSeances.some((s) => s.tenantId === moi);
-    if (!acteur.tout && !enseigne && !tient) return introuvable;
+    if (!acteur.tout && !enseigne) return introuvable;
 
     return NextResponse.json({
       maintenant: acteur.maintenant,
@@ -45,7 +44,7 @@ export async function GET(request: NextRequest) {
           debut: s.debut,
           fin: s.fin,
           groupe: s.groupe,
-          // Le professeur écrit les séances qu'il tient ; la direction, aucune.
+          // Le professeur écrit les séances de son cours ; la direction, aucune.
           ecrire: !!moi && s.tenantId === moi,
           echeance: echeanceParDefaut(lesSeances, s),
           entree: s.entree && {

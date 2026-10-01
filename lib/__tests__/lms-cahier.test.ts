@@ -6,10 +6,9 @@ describe('le cahier de textes', () => {
     expect(['cours', 'tp', 'colle', 'preparation', 'devoir'].filter(estDuCahier)).toEqual(['cours', 'tp']);
   });
 
-  it('est tenu par le remplaçant s’il y en a un, sinon par le titulaire', () => {
-    expect(tenantDeLaSeance({ remplacantId: 'r', titulaireId: 't' })).toBe('r');
-    expect(tenantDeLaSeance({ remplacantId: null, titulaireId: 't' })).toBe('t');
-    expect(tenantDeLaSeance({ remplacantId: null, titulaireId: null })).toBeNull();
+  it('est au professeur du cours, remplacement ou non', () => {
+    expect(tenantDeLaSeance({ titulaireId: 't' })).toBe('t');
+    expect(tenantDeLaSeance({ titulaireId: null })).toBeNull();
   });
 
   it('lit une entrée telle qu’écrite', () => {

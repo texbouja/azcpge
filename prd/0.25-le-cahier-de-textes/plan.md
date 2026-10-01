@@ -41,7 +41,7 @@ Séances concernées : **`cours` et `tp`, rien d'autre** (Sadik, 1ᵉʳ oct.).
 
 | | écrit | lit |
 | --- | --- | --- |
-| le professeur qui tient la séance (ou la remplace) | oui | ses séances |
+| le professeur du cours — un remplacement n'y change rien | oui | ses cours |
 | le superStaff | non | tout — c'est le contrôle |
 | l'élève | non | **non** (Sadik, 1ᵉʳ oct.) |
 | la scolarité (staff) | — | non : elle n'a pas de LMS (0.23) |

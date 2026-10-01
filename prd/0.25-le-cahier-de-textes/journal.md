@@ -63,3 +63,19 @@ ou CodeMirror) sans les nommer. Le cahier est livré sans elles.
 tient (la route le permet), mais l'onglet *Cahier* ne s'ouvre que dans un
 cours qu'on enseigne : sans affectation, le cours n'est pas dans sa barre.
 Aucun remplacement n'est posé aujourd'hui (`remplacant_id` vide partout).
+
+**Question → réponse (Sadik)**, sur les trois points laissés ouverts :
+1. « Oui installe les rappels cron pour les deux » — le cahier, et l'appel
+   (0.04.2) qui attendait le même accord.
+2. « OK pour les attachements ; sur téléphone le prof peut aussi écrire un
+   manuscrit et photographier (déjà fonctionnel dans les planches de
+   colle). »
+3. « Chaque prof a son propre flux, comme pour le reste dans la plateforme.
+   Pas de mesure particulière en cas de remplacement de prof. » Le cahier
+   est au professeur du cours ; le remplaçant n'y écrit plus, le rappel va
+   au titulaire.
+
+**Contradiction — sous cron, Node n'existe pas.** Node est installé par
+nvm ; le PATH de cron ne le connaît pas, et les deux rappels auraient
+échoué en silence (`npx: not found`). Les enveloppes prennent le Node de
+nvm. `nvm.sh` lui-même ne se charge pas sous `set -u` : écarté.
