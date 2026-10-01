@@ -36,3 +36,17 @@ désigne plus d'entrée : elle mène à la première, *Publications*.
 | --- | --- |
 | 1 — les deux écrans | la barre, les deux écrans, la route qui ne lit que sa part |
 | 2 — recette | la direction, téléphone et poste |
+
+## 5. Recette (1ᵉʳ oct., en ligne)
+
+Un superStaff jetable, créé par sisadmin@ puis détruit par son id ; téléphone
+(iPhone 13) et poste (1400 px).
+
+| contrôle | téléphone | poste |
+| --- | --- | --- |
+| la barre : *Publications* et *Cahiers de texte*, plus de `/lms/cours` | ✓ | ✓ |
+| *Publications* s'ouvre d'abord : semaine, mois, trimestre ; rien du cahier | ✓ | ✓ |
+| « Maths » + « MPSI » → MPSI1, MPSI2, MPSI3 | ✓ | ✓ |
+| *Cahiers de texte* : jour en plus, son propre genre, les mêmes filtres | ✓ | ✓ |
+| une séance finie aujourd'hui : l'en-tête et la ligne disent « sans entrée » | ✓ | ✓ |
+| aucun débordement horizontal | ✓ | ✓ |
