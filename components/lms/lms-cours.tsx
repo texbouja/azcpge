@@ -12,6 +12,7 @@ import { LmsFormulaire } from "@/components/lms/lms-formulaire";
 import { LmsAnnonce } from "@/components/lms/lms-annonce";
 import { LmsPublication } from "@/components/lms/lms-publication";
 import { LmsCahier } from "@/components/lms/lms-cahier";
+import { useSearchParams } from "next/navigation";
 import { DisqueCategorie, MenuCategories } from "@/components/lms/lms-categorie";
 import type { DonneesCours, Portee, Resume } from "@/components/lms/types";
 import { cn } from "@/lib/utils";
@@ -43,9 +44,11 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
   const [envoyes, setEnvoyes] = useState<number | null>(null);
   /** Le fil des publications, ou le cahier de textes (0.25). */
   // `?vue=cahier` : la carte d'une classe ouvre la frise directement.
-  const [vue, setVue] = useState<"publications" | "cahier">(() =>
-    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("vue") === "cahier" ? "cahier" : "publications"
-  );
+  const demandee = useSearchParams()?.get("vue") === "cahier";
+  const [vue, setVue] = useState<"publications" | "cahier">(demandee ? "cahier" : "publications");
+  useEffect(() => {
+    if (demandee) setVue("cahier");
+  }, [demandee]);
 
   useEffect(() => {
     const minuterie = setTimeout(() => setCherchee(recherche.trim()), 300);
