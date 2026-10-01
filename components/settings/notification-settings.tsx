@@ -17,6 +17,8 @@ import {
   disableWebPush,
   enableWebPush,
   isWebPushEnabled,
+  webPushFailureCode,
+  type WebPushStep,
   isWebPushSupported,
   listPushDevices,
   revokePushDevice,
@@ -65,6 +67,8 @@ export function NotificationSettings() {
   );
   const [devices, setDevices] = useState<DevicesState>({ kind: 'idle' });
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  // The step enabling waits on, said instead of a bare "processing" (0.04.3).
+  const [step, setStep] = useState<WebPushStep | null>(null);
 
   // Relay URLs come from admin policy only - users pick one of the offered
   // relays, they never type a URL.
@@ -107,7 +111,7 @@ export function NotificationSettings() {
   const statusDescription = pushStatus.kind === 'unsupported'
     ? `${t('push.status_unsupported')} ${t('push.ios_hint')}`
     : busy
-      ? t('push.status_busy')
+      ? step ? t(`push.etape_${step}`) : t('push.status_busy')
       : pushEnabled
         ? t('push.status_active')
         : t('push.status_inactive');
@@ -127,18 +131,19 @@ export function NotificationSettings() {
         relayBaseUrl: activeRelayUrl,
         accountLabel: username ?? undefined,
         forceRecreate,
+        onStep: setStep,
+        testNotification: { title: t('push.essai_titre'), body: t('push.essai_corps') },
       });
       setPushStatus({ kind: 'enabled' });
     } catch (err) {
       if (err instanceof WebPushUnsupportedError) {
-        setPushStatus({ kind: 'unsupported' });
+        setPushStatus({ kind: 'error', message: t('push.echec_unsupported') });
         return;
       }
-      setPushStatus({
-        kind: 'error',
-        message: err instanceof Error ? err.message : 'Failed to enable push',
-      });
+      // The reason, in the user's language (0.04.3) - not the developer's message.
+      setPushStatus({ kind: 'error', message: t(`push.echec_${webPushFailureCode(err)}`) });
     } finally {
+      setStep(null);
       await refreshDevices();
     }
   };

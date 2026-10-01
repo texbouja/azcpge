@@ -150,7 +150,56 @@ export interface EnableWebPushParams {
   // that outlives a permission change keeps pushing for mailboxes the user can
   // no longer read - recreating is the only client-side remedy (#841).
   forceRecreate?: boolean;
+  // Told which step is running, so the screen can say what it waits on
+  // (azcpge 0.04.3): the wait on the server's verification can last.
+  onStep?: (step: WebPushStep) => void;
+  // Shown on this device once push works - the proof the user can see.
+  testNotification?: { title: string; body: string };
 }
+
+export type WebPushStep = 'permission' | 'service' | 'relay' | 'server';
+
+/**
+ * Why enabling failed, as a code the screen translates (azcpge 0.04.3) - the
+ * English message stays for the logs.
+ */
+export type WebPushFailure = 'permission_refused' | 'permission_blocked' | 'service_worker' | 'relay' | 'verification';
+
+export class WebPushError extends Error {
+  constructor(
+    message: string,
+    readonly code: WebPushFailure,
+  ) {
+    super(message);
+    this.name = 'WebPushError';
+  }
+}
+
+/** The translation suffix for any failure: a code, `unsupported`, or `unknown`. */
+export function webPushFailureCode(error: unknown): WebPushFailure | 'unsupported' | 'unknown' {
+  if (error instanceof WebPushUnsupportedError) return 'unsupported';
+  if (error instanceof WebPushError) return error.code;
+  return 'unknown';
+}
+
+/** A step that never ends becomes a failure with its name. */
+function withTimeout<T>(promise: Promise<T>, ms: number, failure: WebPushFailure, what: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new WebPushError(`${what} timed out after ${ms / 1000}s`, failure)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error instanceof WebPushError || error instanceof WebPushUnsupportedError ? error : new WebPushError(error instanceof Error ? error.message : String(error), failure));
+      },
+    );
+  });
+}
+
+const STEP_TIMEOUT_MS = 20_000;
 
 export interface EnableWebPushResult {
   subscriptionId: string;
@@ -252,11 +301,11 @@ async function fetchVapidPublicKey(relayBaseUrl: string): Promise<string> {
 async function ensurePermission(): Promise<void> {
   if (Notification.permission === 'granted') return;
   if (Notification.permission === 'denied') {
-    throw new Error('Notifications are blocked - allow them in browser settings to continue');
+    throw new WebPushError('Notifications are blocked - allow them in browser settings to continue', 'permission_blocked');
   }
   const result = await Notification.requestPermission();
   if (result !== 'granted') {
-    throw new Error('Notification permission was not granted');
+    throw new WebPushError('Notification permission was not granted', result === 'denied' ? 'permission_blocked' : 'permission_refused');
   }
 }
 
@@ -365,7 +414,21 @@ async function pollVerificationCode(
     await new Promise((r) => setTimeout(r, delay));
     delay = Math.min(delay * 1.5, 2000);
   }
-  throw new Error('Timed out waiting for PushVerification from the JMAP server');
+  throw new WebPushError('Timed out waiting for PushVerification from the JMAP server', 'verification');
+}
+
+/** The proof on the device itself; a failure here never undoes the enabling. */
+async function showTestNotification(registration: ServiceWorkerRegistration, notification?: { title: string; body: string }): Promise<void> {
+  if (!notification) return;
+  try {
+    await registration.showNotification(notification.title, {
+      body: notification.body,
+      tag: 'azcpge-push-test',
+      icon: `${BASE_PATH}/api/pwa-icon/192`,
+    });
+  } catch {
+    // Some browsers refuse a notification outside a push event; enabling worked.
+  }
 }
 
 async function refreshSubscriptionExpires(
@@ -413,10 +476,13 @@ export async function enableWebPush(
   const relayBaseUrl = (params.relayBaseUrl ?? DEFAULT_RELAY_BASE_URL).replace(/\/+$/, '');
   if (!relayBaseUrl) throw new Error('relayBaseUrl is required');
 
+  params.onStep?.('permission');
   await ensurePermission();
-  const registration = await ensureServiceWorker();
+  params.onStep?.('service');
+  const registration = await withTimeout(ensureServiceWorker(), STEP_TIMEOUT_MS, 'service_worker', 'Service worker');
 
-  const vapidPublicKey = await fetchVapidPublicKey(relayBaseUrl);
+  params.onStep?.('relay');
+  const vapidPublicKey = await withTimeout(fetchVapidPublicKey(relayBaseUrl), STEP_TIMEOUT_MS, 'relay', 'Relay VAPID key');
 
   // Reuse an existing browser PushSubscription when possible - resubscribing
   // with the same VAPID key produces the same endpoint, but the call still
@@ -441,7 +507,7 @@ export async function enableWebPush(
   const accountId = params.client.getAccountId();
   const deviceClientId = getOrCreateDeviceClientId(accountId);
 
-  await registerWithRelay({
+  await withTimeout(registerWithRelay({
     relayBaseUrl,
     subscriptionId: deviceClientId,
     subscription: {
@@ -452,8 +518,9 @@ export async function enableWebPush(
       },
     },
     accountLabel: params.accountLabel,
-  });
+  }), STEP_TIMEOUT_MS, 'relay', 'Relay register');
 
+  params.onStep?.('server');
   // Reuse the JMAP-side PushSubscription if the server still has it, just
   // refreshing the expiry so it doesn't time out between sessions. With
   // forceRecreate we skip the reuse and destroy it instead: the account set a
@@ -476,7 +543,10 @@ export async function enableWebPush(
     if (match) {
       if (!params.forceRecreate && !relayMoved) {
         const refreshed = await refreshSubscriptionExpires(params.client, match, emailPush);
-        if (refreshed) return { subscriptionId: storedServerId };
+        if (refreshed) {
+          await showTestNotification(registration, params.testNotification);
+          return { subscriptionId: storedServerId };
+        }
       }
       await params.client.destroyPushSubscription(storedServerId).catch(() => undefined);
     }
@@ -520,6 +590,7 @@ export async function enableWebPush(
   await params.client.verifyPushSubscription(serverAssignedId, verificationCode);
   localStorage.setItem(subIdKey, serverAssignedId);
   localStorage.setItem(relayKey(accountId), relayBaseUrl);
+  await showTestNotification(registration, params.testNotification);
 
   return { subscriptionId: serverAssignedId };
 }

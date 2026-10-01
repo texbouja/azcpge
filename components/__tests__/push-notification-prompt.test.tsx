@@ -55,6 +55,8 @@ vi.mock("@/lib/web-push", () => ({
   isWebPushSupported: () => mocks.supported,
   isWebPushEnabled: mocks.isWebPushEnabled,
   resyncWebPush: mocks.resyncWebPush,
+  // The real mapping: an error carries its code (0.04.3).
+  webPushFailureCode: (error: unknown) => (error as { code?: string })?.code ?? "unknown",
 }));
 
 function setNotificationPermission(permission: NotificationPermission) {
@@ -120,12 +122,54 @@ describe("PushNotificationPrompt", () => {
       await Promise.resolve();
     });
 
-    expect(mocks.enableWebPush).toHaveBeenCalledWith({
-      client: mocks.authState.client,
-      relayBaseUrl: "https://notifications.relay.bulwarkmail.org",
-      accountLabel: "alice@example.com",
+    expect(mocks.enableWebPush).toHaveBeenCalledWith(
+      expect.objectContaining({
+        client: mocks.authState.client,
+        relayBaseUrl: "https://notifications.relay.bulwarkmail.org",
+        accountLabel: "alice@example.com",
+        // The proof on the device, and the step said while waiting (0.04.3).
+        testNotification: { title: "essai_titre", body: "essai_corps" },
+        onStep: expect.any(Function),
+      }),
+    );
+    // Success is said, then the prompt leaves.
+    expect(screen.getByText("active_ici")).toBeInTheDocument();
+    await act(async () => {
+      vi.advanceTimersByTime(2500);
     });
     expect(screen.queryByText("title")).not.toBeInTheDocument();
+  });
+
+  it("counts a refusal in the browser dialog as \"not now\", after saying why (azcpge 0.04.3)", async () => {
+    mocks.enableWebPush.mockRejectedValueOnce(Object.assign(new Error("denied"), { code: "permission_refused" }));
+    render(<PushNotificationPrompt />);
+    await advancePromptDelay();
+
+    await act(async () => {
+      fireEvent.click(screen.getByText("enable"));
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText("echec_permission_refused")).toBeInTheDocument();
+    expect(localStorage.getItem("bulwark.push.onboarding.postponed.v1.account-1")).not.toBeNull();
+    await act(async () => {
+      vi.advanceTimersByTime(4000);
+    });
+    expect(screen.queryByText("title")).not.toBeInTheDocument();
+  });
+
+  it("says why enabling failed, in the user's language (azcpge 0.04.3)", async () => {
+    mocks.enableWebPush.mockRejectedValueOnce(Object.assign(new Error("Timed out"), { code: "verification" }));
+    render(<PushNotificationPrompt />);
+    await advancePromptDelay();
+
+    await act(async () => {
+      fireEvent.click(screen.getByText("enable"));
+      await Promise.resolve();
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("echec_verification");
+    expect(screen.getByText("title")).toBeInTheDocument();
   });
 
   it("registers with the relay the user picked from the admin list", async () => {

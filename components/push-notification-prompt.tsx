@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Bell, Loader2, X } from "lucide-react";
+import { Bell, Check, Loader2, X } from "lucide-react";
 import { useAuthStore } from "@/stores/auth-store";
 import { usePolicyStore } from "@/stores/policy-store";
 import { useSettingsStore } from "@/stores/settings-store";
@@ -12,6 +12,8 @@ import {
   isWebPushEnabled,
   isWebPushSupported,
   resyncWebPush,
+  webPushFailureCode,
+  type WebPushStep,
 } from "@/lib/web-push";
 import { resolveActiveRelayUrl } from "@/lib/push-relays";
 import {
@@ -91,6 +93,9 @@ export function PushNotificationPrompt() {
   const [showPrompt, setShowPrompt] = useState(false);
   const [isEnabling, setIsEnabling] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // What enabling waits on, and its outcome: the user sees both (0.04.3).
+  const [step, setStep] = useState<WebPushStep | null>(null);
+  const [enabled, setEnabled] = useState(false);
   // Session-only dismissal is per account: dismissing on one account must not
   // re-offer the prompt on an account dismissed earlier in the same session.
   const [sessionDismissedAccountIds, setSessionDismissedAccountIds] = useState<
@@ -208,12 +213,24 @@ export function PushNotificationPrompt() {
         client,
         relayBaseUrl,
         accountLabel: username ?? undefined,
+        onStep: setStep,
+        testNotification: { title: tPush("essai_titre"), body: tPush("essai_corps") },
       });
-      setShowPrompt(false);
+      setEnabled(true);
+      setTimeout(() => setShowPrompt(false), 2500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to enable push");
+      const code = webPushFailureCode(err);
+      setError(tPush(`echec_${code}`));
+      // Refusing in the browser's own dialog is an answer: it counts as "not
+      // now", and the prompt leaves once the reason has been read.
+      if ((code === "permission_refused" || code === "permission_blocked") && accountId) {
+        postpone(accountId);
+        dismissForSession(accountId);
+        setTimeout(() => setShowPrompt(false), 4000);
+      }
     } finally {
       setIsEnabling(false);
+      setStep(null);
     }
   };
 
@@ -261,6 +278,12 @@ export function PushNotificationPrompt() {
           <X className="w-4 h-4" />
         </button>
       </div>
+      {enabled ? (
+        <p className="flex items-center gap-2 text-sm font-medium text-green-700 dark:text-green-400" role="status">
+          <Check className="w-4 h-4" />
+          {tPush("active_ici")}
+        </p>
+      ) : (
       <div className="flex flex-col gap-2">
         {error ? (
           <p className="text-xs text-red-600 dark:text-red-400" role="alert">
@@ -283,7 +306,7 @@ export function PushNotificationPrompt() {
             className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-white bg-blue-600 rounded hover:bg-blue-700 transition-colors disabled:opacity-50"
           >
             {isEnabling ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-            {tPush("enable")}
+            {isEnabling && step ? tPush(`etape_${step}`) : tPush("enable")}
           </button>
         </div>
         <button
@@ -295,6 +318,7 @@ export function PushNotificationPrompt() {
           {tInstall("dont_remind")}
         </button>
       </div>
+      )}
     </div>
   );
 }
