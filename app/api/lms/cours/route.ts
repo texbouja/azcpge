@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { affectations, cahierEntrees, classes, cohortes, lmsDroits, lmsPublications, lmsPublicationsClasses, lmsVisites, personnes, seances } from '@/db/schema';
-import { TYPES_DU_CAHIER } from '@/lib/lms/cahier-regles';
+import { classes, cohortes, lmsDroits, lmsPublications, lmsPublicationsClasses, lmsVisites } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
-import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
+import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 import { cohortesDeLActeur } from '@/lib/lms/acces';
 import { colleEtEleve } from '@/lib/lms/colles';
@@ -60,63 +59,6 @@ export async function GET(request: NextRequest) {
     }
 
     const annees = [...new Set([anneeCourante, ...cours.map((c) => c.annee)])].sort().reverse();
-
-    // **Qui enseigne chaque cours**, pour les cartes de la direction (écran
-    // d'une classe) : les affectations du SIS, par classe et matière.
-    const enseignants: Record<string, string[]> = {};
-    // **La dernière publication de chaque cours**, visible et non retirée : le
-    // corps de sa carte (Sadik, 28 sept.).
-    const dernieres: Record<string, { titre: string; publieeLe: Date; publieeLeMurale: string; categorieId: string }> = {};
-    // **Le contrôle du cahier de textes** (0.25) : par cours de l'année, les
-    // séances faites et celles qui n'ont pas d'entrée.
-    const cahiers: Record<string, { passees: number; sansEntree: number }> = {};
-    if (tout) {
-      const maintenant = heureMuraleDuCentre(new Date(), configuration.fuseau).replace('T', ' ');
-      const comptes = await base
-        .select({
-          classeId: seances.classeId,
-          matiereId: seances.matiereId,
-          passees: sql<number>`count(*)::int`,
-          sansEntree: sql<number>`count(*) filter (where ${cahierEntrees.seanceId} is null)::int`
-        })
-        .from(seances)
-        .leftJoin(cahierEntrees, eq(cahierEntrees.seanceId, seances.id))
-        .where(and(eq(seances.annee, anneeCourante), inArray(seances.type, [...TYPES_DU_CAHIER]), sql`${seances.fin} <= ${maintenant}::timestamp`))
-        .groupBy(seances.classeId, seances.matiereId);
-      for (const c of comptes) cahiers[`${c.classeId}|${c.matiereId}`] = { passees: c.passees, sansEntree: c.sansEntree };
-
-      const pubs = await base
-        .selectDistinctOn([lmsPublicationsClasses.classeId, lmsPublications.matiereId], {
-          classeId: lmsPublicationsClasses.classeId,
-          matiereId: lmsPublications.matiereId,
-          titre: lmsPublications.titre,
-          publieeLe: lmsPublications.publieeLe,
-          categorieId: lmsPublications.categorieId
-        })
-        .from(lmsPublications)
-        .innerJoin(lmsPublicationsClasses, eq(lmsPublicationsClasses.publicationId, lmsPublications.id))
-        .where(and(isNotNull(lmsPublications.publieeLe), isNull(lmsPublications.retireeLe)))
-        .orderBy(lmsPublicationsClasses.classeId, lmsPublications.matiereId, desc(lmsPublications.publieeLe));
-      for (const p of pubs) {
-        dernieres[`${p.classeId}|${p.matiereId}`] = {
-          titre: p.titre,
-          publieeLe: p.publieeLe as Date,
-          publieeLeMurale: heureMuraleDuCentre(p.publieeLe as Date, configuration.fuseau),
-          categorieId: p.categorieId
-        };
-      }
-
-      const lignes = await base
-        .select({ classeId: affectations.classeId, matiereId: affectations.matiereId, nom: personnes.nom, prenom: personnes.prenom })
-        .from(affectations)
-        .innerJoin(personnes, eq(personnes.id, affectations.personneId))
-        .orderBy(asc(personnes.nom));
-      for (const l of lignes) {
-        const cle = `${l.classeId}|${l.matiereId}`;
-        const nom = `${l.prenom} ${l.nom}`;
-        if (!(enseignants[cle] ?? []).includes(nom)) enseignants[cle] = [...(enseignants[cle] ?? []), nom];
-      }
-    }
 
     // **Le repère « nouveau »**, par cours, pour l'élève seul : ce qui est
     // devenu visible depuis sa dernière visite.
@@ -206,9 +148,6 @@ export async function GET(request: NextRequest) {
       aujourdhui: jourDuCentre(new Date(), configuration.fuseau),
       annees,
       cours,
-      enseignants,
-      dernieres,
-      cahiers,
       espaces,
       classesDuNiveau,
       categories: await lireLesCategories(base),

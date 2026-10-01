@@ -13,7 +13,7 @@ import { LmsSidebar } from "@/components/lms/lms-sidebar";
 import { LmsCours } from "@/components/lms/lms-cours";
 import { LmsAdministration } from "@/components/lms/lms-administration";
 import { LmsCohortes } from "@/components/lms/lms-cohortes";
-import { LmsClasse } from "@/components/lms/lms-classe";
+import { LmsDirection } from "@/components/lms/lms-direction";
 import { LmsColles } from "@/components/lms/lms-colles";
 import type { Portee } from "@/components/lms/types";
 import { useUIStore } from "@/stores/ui-store";
@@ -23,7 +23,7 @@ import { usePolicyStore } from "@/stores/policy-store";
 import { useAuthStore, redirectToLogin, saveRedirectAfterLogin } from "@/stores/auth-store";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
-import { hrefDeLEspace, hrefDeLaClasse, hrefDuCours, monterLaBarre } from "@/lib/lms/barre";
+import { HREF_DIRECTION, hrefDeLEspace, hrefDuCours, monterLaBarre } from "@/lib/lms/barre";
 import { cn } from "@/lib/utils";
 
 /**
@@ -167,8 +167,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (espace) return espace.matiere ? `${espace.matiere} · ${espace.niveau}` : t("espace_profs");
     const cohorte = donnees.cohortes?.find((k) => hrefDeLActivite(k.id) === regardee.href);
     if (cohorte) return cohorte.nom;
-    const classe = donnees.cours.find((c) => hrefDeLaClasse(c.classeId) === regardee.href);
-    if (classe) return classe.classe;
+    if (regardee.href === HREF_DIRECTION) return t("section_cours");
     if (regardee.href === HREF_COLLES) return t("mes_colles");
     if (regardee.href === HREF_ACTIVES) return t("actives");
     if (regardee.href === HREF_ARCHIVES) return t("archives");
@@ -178,9 +177,9 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
   }, [donnees, regardee, t]);
 
   const gereLesActivites = !!donnees && (donnees.publier || donnees.tout);
-  // Un cours ouvert depuis sa classe garde la classe éclairée dans la barre.
+  // Une publication ouverte depuis l'écran de la direction garde *Cours* éclairé.
   const coursOuvert = donnees?.tout ? donnees.cours.find((c) => hrefDuCours(c) === regardee?.href) : undefined;
-  const cheminActif = coursOuvert ? hrefDeLaClasse(coursOuvert.classeId) : regardee?.href ?? "";
+  const cheminActif = coursOuvert ? HREF_DIRECTION : regardee?.href ?? "";
 
   if (!lmsEnabled) {
     return (
@@ -322,8 +321,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
           <main data-tour="lms-contenu" className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
             {regardee?.href === HREF_COLLES ? (
               <LmsColles />
-            ) : regardee?.href.startsWith("/lms/classe/") ? (
-              <LmsClasse classeId={regardee.href.split("/")[3]} donnees={donnees} />
+            ) : regardee?.href === HREF_DIRECTION ? (
+              <LmsDirection categories={donnees.categories} />
             ) : regardee?.href === HREF_ACTIVES || regardee?.href === HREF_ARCHIVES ? (
               <LmsCohortes
                 key={regardee.href}

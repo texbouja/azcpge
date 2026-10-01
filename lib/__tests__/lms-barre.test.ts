@@ -40,7 +40,7 @@ describe('LMS — la barre latérale selon le rôle', () => {
     ]);
   });
 
-  it('qui voit tout voit une section Cours, une entrée par classe de l’année regardée', () => {
+  it('qui voit tout voit une seule entrée Cours, l’écran de tous les cours (0.26)', () => {
     const donnees: DonneesLms = {
       ...base,
       tout: true,
@@ -48,8 +48,8 @@ describe('LMS — la barre latérale selon le rôle', () => {
     };
     const s = monterLaBarre(donnees, '2026-2027', libelles);
     expect(s.map((x) => x.titre)).toEqual(['Cours']);
-    expect(s[0].entrees).toEqual([{ href: '/lms/classe/MP1-2026-2027', libelle: 'MP1' }]);
-    expect(monterLaBarre(donnees, '2025-2026', libelles)[0].entrees.map((e) => e.libelle)).toEqual(['MPSI1']);
+    expect(s[0].entrees).toEqual([{ href: '/lms/cours', libelle: 'Cours' }]);
+    expect(monterLaBarre(donnees, '2024-2025', libelles)).toEqual([]);
   });
 });
 

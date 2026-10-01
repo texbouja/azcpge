@@ -17,12 +17,6 @@ export interface DonneesCours extends DonneesLms {
   classesDuNiveau: Record<string, Array<{ id: string; nom: string }>>;
   /** Les colles de l'année : comme colleur, comme élève (0.22, lot 6). */
   colles?: { colleur: boolean; eleve: boolean };
-  /** Pour la direction : qui enseigne chaque cours, par `classeId|matiereId`. */
-  enseignants?: Record<string, string[]>;
-  /** Pour la direction : la dernière publication visible de chaque cours. */
-  dernieres?: Record<string, { titre: string; publieeLe: string; publieeLeMurale: string; categorieId: string }>;
-  /** Pour la direction : le cahier de textes de chaque cours, séances faites et sans entrée (0.25). */
-  cahiers?: Record<string, { passees: number; sansEntree: number }>;
   /** Le jour du centre : une cohorte passée sa fin est une archive. */
   aujourdhui?: string;
   /** Ses cohortes (0.20.1) ; `publier` : il peut leur adresser une publication. */
