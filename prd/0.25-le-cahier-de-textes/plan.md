@@ -101,3 +101,16 @@ comme telles — un trou dans la frise est ce que le contrôle cherche.
 3. **La visibilité** : immédiate ; l'entrée reste modifiable.
 4. **Les séances** : cours et TP, rien d'autre.
 5. **Le rappel** : oui, le professeur en reçoit un.
+
+## 7. Recette (1ᵉʳ oct.)
+
+Une classe de recette, son professeur, une élève et un superStaff jetables,
+détruits ensuite ; iPhone 13 et poste.
+
+| | téléphone | poste |
+| --- | --- | --- |
+| le professeur : la frise compte (3 séances faites, 3 sans entrée) | ✓ | — |
+| il écrit le TP en Markdown, formule comprise ; l'échéance proposée est la séance suivante ; enregistré seul | ✓ | — |
+| l'entrée se lit dans la frise, formule rendue, échéance dite ; rien ne déborde | ✓ | ✓ |
+| la direction : la carte de la classe compte (3 faites, 2 sans entrée) et ouvre la frise, sans rien à écrire ; écrire lui est refusé | ✓ | ✓ |
+| l'élève : ni onglet, ni cahier (404) | ✓ | ✓ |

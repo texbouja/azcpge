@@ -42,3 +42,24 @@ l'écran d'une classe : une carte par cours, son professeur, sa dernière
 publication (28 sept.). Le contrôle s'y ajoute — les séances faites, celles
 sans entrée, et le lien vers la frise — au lieu d'un second écran qui
 répéterait les mêmes classes et les mêmes cours.
+
+## 1ᵉʳ oct. 2026 — lot 6
+
+**Contradiction — le ménage de la recette a détruit un compte qui n'était
+pas le sien.** Le nettoyage de la recette s'est arrêté à mi-chemin : la
+visite de l'élève jetable (`lms_visites`) pointait encore sur la classe de
+recette, et la classe ne s'effaçait pas. Pour finir à la main, j'ai détruit
+les comptes « dont le nom commence par `recette-` » : trois étaient les
+miens, le quatrième était `recette-totp@`, compte de recette (TOTP actif,
+`tutor`) posé en 0.00 et gardé par 0.02. Il est détruit ; son secret TOTP ne
+se reconstitue pas. Annuaire : 292. Dit à Sadik. Désormais : détruire par
+identifiant, jamais par motif.
+
+**Question à Sadik — les pièces jointes.** Le plan (§ 3.3) les prévoyait,
+comme aux publications ; la réponse du 1ᵉʳ oct. a retenu l'éditeur (Tiptap
+ou CodeMirror) sans les nommer. Le cahier est livré sans elles.
+
+**Question à Sadik — le remplaçant.** Il écrit l'entrée de la séance qu'il
+tient (la route le permet), mais l'onglet *Cahier* ne s'ouvre que dans un
+cours qu'on enseigne : sans affectation, le cours n'est pas dans sa barre.
+Aucun remplacement n'est posé aujourd'hui (`remplacant_id` vide partout).
