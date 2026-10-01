@@ -17,6 +17,8 @@ const OTHER_DEVICE = '11111111222222223333333344444444';
 
 const DEVICE_KEY = `bulwark.push.deviceClientId.v1.${ACCOUNT_ID}`;
 const SUB_KEY = `bulwark.push.subscriptionId.v1.${ACCOUNT_ID}`;
+// The relay a registration was made with (azcpge 0.04.3).
+const RELAY_KEY = `bulwark.push.relay.v1.${ACCOUNT_ID}`;
 
 function sub(
   id: string,
@@ -103,7 +105,7 @@ function makeClient(
 function installPushBrowser() {
   const browserSub = {
     endpoint: 'https://fcm.example/endpoint',
-    options: { applicationServerKey: new ArrayBuffer(8) },
+    options: { applicationServerKey: new Uint8Array([65, 66, 67]).buffer },
     getKey: () => new Uint8Array([1, 2, 3]).buffer,
     unsubscribe: vi.fn(async () => true),
   };
@@ -155,6 +157,7 @@ function installFetch(activeByDevice: Record<string, boolean | 'unknown'>) {
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem(RELAY_KEY, RELAY);
   resetWebPushResyncState();
   installPushBrowser();
 });
@@ -191,6 +194,45 @@ describe('enableWebPush', () => {
     expect(client.verifyPushSubscription).toHaveBeenCalledWith('push-new', 'code-123');
     expect(result.subscriptionId).toBe('push-new');
     expect(localStorage.getItem(SUB_KEY)).toBe('push-new');
+  });
+
+  it('rebuilds the recorded subscription when the relay changed (azcpge 0.04.3)', async () => {
+    localStorage.setItem(DEVICE_KEY, THIS_DEVICE);
+    localStorage.setItem(SUB_KEY, 'push-old');
+    localStorage.setItem(RELAY_KEY, 'https://notifications.relay.bulwarkmail.org');
+    const client = makeClient([sub('push-old', THIS_DEVICE)]);
+    installFetch({});
+
+    const result = await enableWebPush({ client, relayBaseUrl: RELAY });
+
+    expect(client.destroyed).toContain('push-old');
+    expect(result.subscriptionId).toBe('push-new');
+    expect(localStorage.getItem(RELAY_KEY)).toBe(RELAY);
+  });
+
+  it('treats a registration with no recorded relay as made on the built-in default', async () => {
+    localStorage.setItem(DEVICE_KEY, THIS_DEVICE);
+    localStorage.setItem(SUB_KEY, 'push-old');
+    localStorage.removeItem(RELAY_KEY);
+    const client = makeClient([sub('push-old', THIS_DEVICE)]);
+    installFetch({});
+
+    await enableWebPush({ client, relayBaseUrl: RELAY });
+
+    expect(client.destroyed).toContain('push-old');
+  });
+
+  it('resubscribes the browser when its key is another relay\'s (azcpge 0.04.3)', async () => {
+    const { browserSub, registration } = installPushBrowser();
+    browserSub.options.applicationServerKey = new Uint8Array([9, 9, 9]).buffer;
+    localStorage.setItem(DEVICE_KEY, THIS_DEVICE);
+    const client = makeClient([]);
+    installFetch({});
+
+    await enableWebPush({ client, relayBaseUrl: RELAY });
+
+    expect(browserSub.unsubscribe).toHaveBeenCalled();
+    expect(registration.pushManager.subscribe).toHaveBeenCalled();
   });
 
   it('leaves another device alone when the relay cannot vouch for it', async () => {

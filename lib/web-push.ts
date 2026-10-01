@@ -20,6 +20,15 @@ function deviceClientIdKey(accountId: string): string {
   return DEVICE_CLIENT_ID_PREFIX + accountId;
 }
 
+// The relay a subscription was registered with (azcpge 0.04.3). Moving to
+// another relay must rebuild both the browser subscription (new VAPID key) and
+// the JMAP one (new URL) - refreshing the old ones would keep pointing at the
+// relay we left.
+const RELAY_PREFIX = 'bulwark.push.relay.v1.';
+function relayKey(accountId: string): string {
+  return `${RELAY_PREFIX}${accountId}`;
+}
+
 function subscriptionIdKey(accountId: string): string {
   return SUBSCRIPTION_ID_PREFIX + accountId;
 }
@@ -206,6 +215,10 @@ function urlBase64ToUint8Array(base64Url: string): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(buffer);
   for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
   return out;
+}
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  return a.length === b.length && a.every((x, i) => x === b[i]);
 }
 
 function readPushKey(
@@ -410,8 +423,10 @@ export async function enableWebPush(
   // costs a network round-trip the user can feel.
   let pushSubscription = await registration.pushManager.getSubscription();
   if (pushSubscription) {
-    const keyMatches = pushSubscription.options?.applicationServerKey;
-    if (!keyMatches) {
+    // The subscription must carry THIS relay's key: one signed for another
+    // relay would be refused by the push service for every push we send.
+    const key = pushSubscription.options?.applicationServerKey;
+    if (!key || !sameBytes(new Uint8Array(key), urlBase64ToUint8Array(vapidPublicKey))) {
       await pushSubscription.unsubscribe();
       pushSubscription = null;
     }
@@ -451,10 +466,15 @@ export async function enableWebPush(
     : null;
   const subIdKey = subscriptionIdKey(accountId);
   const storedServerId = localStorage.getItem(subIdKey);
+  // Registered with another relay: the JMAP subscription points there, so it
+  // is rebuilt, not refreshed.
+  // A registration made before the relay was recorded used the built-in default.
+  const recordedRelay = localStorage.getItem(relayKey(accountId)) ?? DEFAULT_RELAY_BASE_URL.replace(/\/+$/, '');
+  const relayMoved = recordedRelay !== relayBaseUrl;
   if (storedServerId) {
     const match = existingSubs.find((s) => s.id === storedServerId);
     if (match) {
-      if (!params.forceRecreate) {
+      if (!params.forceRecreate && !relayMoved) {
         const refreshed = await refreshSubscriptionExpires(params.client, match, emailPush);
         if (refreshed) return { subscriptionId: storedServerId };
       }
@@ -499,6 +519,7 @@ export async function enableWebPush(
   const verificationCode = await pollVerificationCode(relayBaseUrl, deviceClientId);
   await params.client.verifyPushSubscription(serverAssignedId, verificationCode);
   localStorage.setItem(subIdKey, serverAssignedId);
+  localStorage.setItem(relayKey(accountId), relayBaseUrl);
 
   return { subscriptionId: serverAssignedId };
 }

@@ -44,3 +44,21 @@ d'avant montée va dans un volume nommé, `stalwart-sauvegardes`
 (`stalwart-avant-v0.16.24-20261001T130429Z.tar.gz`, 38 Mo), prise service
 arrêté pour être cohérente. Comme `sis-sauvegardes`, aucun conteneur en
 marche ne le monte : jamais de `docker volume prune`.
+
+## 1ᵉʳ oct. 2026 — lot 2
+
+**Question → réponse (Sadik)** : le relais s'expose « sous az.mpstar.ma,
+par le socle » — une route `/api/relai` vers le conteneur, aucun geste root.
+
+**Contradiction — changer de relais ne changeait rien aux appareils déjà
+inscrits.** Le socle gardait l'abonnement du navigateur dès qu'il portait
+*une* clé, sans vérifier que c'était celle du relais ; et il se contentait
+de rafraîchir l'abonnement JMAP, qui pointait toujours vers le relais
+public. Un téléphone déjà activé serait resté sur l'ancien chemin, en
+silence. Le relais d'inscription est désormais retenu par compte ; une
+inscription antérieure compte pour le relais par défaut, et se refait.
+
+**Chemin écarté — construire l'image du relais depuis l'URL git au commit.**
+`docker build <dépôt>#<sha>` ne sait pas aller chercher un commit ; le dépôt
+se clone, le commit se fixe, l'image se construit de là
+(`relai-push:d4f34c0`).
