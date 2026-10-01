@@ -43,7 +43,9 @@ yarn-error.log*
 next-env.d.ts
 
 # settings sync data
-/data/
+/data/*
+# …sauf les programmes officiels (0.25.1), copiés d'azprose : des données livrées.
+!/data/programmes/
 
 # Local private data
 /local-data/

@@ -64,6 +64,10 @@ COPY .build/typst.version .build/typst.sha256 /app/typst/
 # moment où on l'imprime.
 COPY typst/ /app/typst/
 
+# Les programmes officiels (0.25.1), copiés d'azprose : le cahier de textes en
+# propose les notions. Lus au démarrage, jamais écrits.
+COPY --chown=nextjs:nodejs data/programmes/ /app/data/programmes/
+
 # Liberation — metric-compatible avec Arial, donc un bulletin imprimé ici et
 # relu ailleurs garde ses sauts de ligne. Le paquet Alpine sert de source ; on
 # ne recopie pas ses fichiers, on ajoute son dossier au chemin de recherche.
