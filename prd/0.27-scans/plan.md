@@ -68,6 +68,27 @@ l'image** (0.04, `lib/sis/typst.ts` : tubes, aucun réseau, aucun fichier
 temporaire) ; les images lui arrivent par le même chemin que les paquets
 du bulletin. Bornes : nombre de pages et poids total, à fixer au lot 1.
 
+### 4.1 Lu dans les versions posées (lot 1)
+
+- **scanic 1.6.0** (`package.json`, version exacte) : ES module, sans effet
+  de bord (`sideEffects: false`), types fournis. **Son WebAssembly est inclus
+  dans le JavaScript** (base64, ~107 Ko non compressé) : ni fichier `.wasm` à
+  servir, ni CDN — Next le découpe comme tout module importé à la demande.
+  Seul le détecteur ML, écarté, pointe vers jsDelivr, dans un module à part
+  qu'on n'importe pas.
+- **API** : `scanDocument(image, options)` → `{ success, corners, output }` ;
+  `extractDocument(image, coins, { output: 'canvas' })` ;
+  `createCornerEditor({ container, image, corners, magnifier, toolbar:
+  { labels }, theme, onConfirm })` — libellés traduisibles, couleurs par
+  variables CSS (`--scanic-accent`…), loupe.
+- **Typst** : `composer(source, 'pdf', fichiers)` (`lib/sis/typst.ts`) pose
+  déjà des images dans un dossier propre à l'appel, effacé quoi qu'il
+  arrive — le chemin des énoncés (0.25). Rien à inventer.
+- **Les trois écrans** reçoivent un `File` : la planche, un par exercice
+  (`modifier(courant, { fichier })`) ; le cahier, une liste (`deposer`) ; la
+  publication, une liste (`setFichiers`). Le scanner rend son PDF en `File`
+  au même endroit.
+
 ## 5. Les lots
 
 | lot | ce qui se montre |
