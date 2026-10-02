@@ -46,14 +46,22 @@ async function chargerLaPhoto(fichier: File): Promise<HTMLCanvasElement> {
   return toile;
 }
 
-/** La page redressée, filtrée, en aperçu. */
+/**
+ * Ce qu'on rogne de chaque bord après le redressement : les coins détectés
+ * débordent d'un rien sur la table, et le filtre texte en ferait un cadre noir.
+ */
+const ROGNE = 0.015;
+
+/** La page redressée, rognée, filtrée. */
 function appliquer(redressee: HTMLCanvasElement, filtre: Filtre): HTMLCanvasElement {
-  const { largeur, hauteur } = borner(redressee.width, redressee.height);
+  const dx = Math.round(redressee.width * ROGNE), dy = Math.round(redressee.height * ROGNE);
+  const sl = redressee.width - 2 * dx, sh = redressee.height - 2 * dy;
+  const { largeur, hauteur } = borner(sl, sh);
   const toile = document.createElement("canvas");
   toile.width = largeur;
   toile.height = hauteur;
   const ctx = toile.getContext("2d")!;
-  ctx.drawImage(redressee, 0, 0, largeur, hauteur);
+  ctx.drawImage(redressee, dx, dy, sl, sh, 0, 0, largeur, hauteur);
   const pixels = ctx.getImageData(0, 0, largeur, hauteur);
   filtrer(pixels, filtre);
   ctx.putImageData(pixels, 0, 0);
