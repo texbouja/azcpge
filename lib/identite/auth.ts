@@ -48,7 +48,8 @@ function construire() {
     secret: process.env.IDENTITE_SECRET,
     database: drizzleAdapter(baseSis(), { provider: 'pg', schema }),
     telemetry: { enabled: false },
-    emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 10 },
+    // Un mot de passe posé par invitation ferme les sessions ouvertes avant lui.
+    emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 10, revokeSessionsOnPasswordReset: true },
     socialProviders: google,
     account: {
       accountLinking: {

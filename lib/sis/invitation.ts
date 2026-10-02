@@ -87,7 +87,8 @@ export interface Courrier {
   destinataire: string;
   /** L'adresse du centre, que l'invitation ouvre. */
   adresseDuCentre: string;
-  motDePasse: string;
+  /** Absent sous l'identité du socle : l'invitation porte un lien (0.15). */
+  motDePasse?: string;
   /** Où se connecter, tel que le navigateur a joint le socle. */
   url: string;
   sujet: string;

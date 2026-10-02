@@ -14,6 +14,8 @@ import {
 } from '@/lib/sis/invitation';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
+import { identiteDuSocle } from '@/lib/identite/mode';
+import { JOURS_D_INVITATION, lienDInvitation } from '@/lib/identite/invitation';
 
 /**
  * POST /api/sis/invitations — inviter, par lot comme par ligne.
@@ -82,25 +84,43 @@ export async function POST(request: NextRequest) {
         continue;
       }
 
-      const motDePasse = genererMotDePasseInitial();
-
       try {
-        await poserMotDePasseInitial(creds, compte.id, motDePasse);
+        const sujet = `Votre accès à ${ligne.email.split('@')[1] ?? 'votre centre'}`;
+        if (identiteDuSocle()) {
+          // Sous l'identité du socle : un lien à usage unique, la personne
+          // choisit son mot de passe (lib/identite/invitation.ts).
+          const lien = await lienDInvitation(ligne.email, `${ligne.prenom} ${ligne.nom}`);
+          await expedierInvitation(creds, {
+            destinataire: ligne.mailSecondaire,
+            adresseDuCentre: ligne.email,
+            url: lien,
+            sujet,
+            corps:
+              `Bonjour ${ligne.prenom},\n\n` +
+              `Votre compte est ouvert.\n\n` +
+              `Adresse : ${ligne.email}\n` +
+              `Choisir votre mot de passe : ${lien}\n\n` +
+              `Ce lien sert une fois, pendant ${JOURS_D_INVITATION} jours.\n`
+          });
+        } else {
+          const motDePasse = genererMotDePasseInitial();
+          await poserMotDePasseInitial(creds, compte.id, motDePasse);
 
-        await expedierInvitation(creds, {
-          destinataire: ligne.mailSecondaire,
-          adresseDuCentre: ligne.email,
-          motDePasse,
-          url: origine,
-          sujet: `Votre accès à ${ligne.email.split('@')[1] ?? 'votre centre'}`,
-          corps:
-            `Bonjour ${ligne.prenom},\n\n` +
-            `Votre compte est ouvert.\n\n` +
-            `Adresse : ${ligne.email}\n` +
-            `Mot de passe : ${motDePasse}\n\n` +
-            (origine ? `Connexion : ${origine}\n\n` : '') +
-            `Changez ce mot de passe à votre première connexion.\n`
-        });
+          await expedierInvitation(creds, {
+            destinataire: ligne.mailSecondaire,
+            adresseDuCentre: ligne.email,
+            motDePasse,
+            url: origine,
+            sujet,
+            corps:
+              `Bonjour ${ligne.prenom},\n\n` +
+              `Votre compte est ouvert.\n\n` +
+              `Adresse : ${ligne.email}\n` +
+              `Mot de passe : ${motDePasse}\n\n` +
+              (origine ? `Connexion : ${origine}\n\n` : '') +
+              `Changez ce mot de passe à votre première connexion.\n`
+          });
+        }
 
         // **L'état ne passe à « invitée » qu'une fois le courrier parti.**
         // L'écrire avant, c'est perdre la trace d'un envoi qui a échoué.

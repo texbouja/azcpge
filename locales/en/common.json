@@ -1,5 +1,16 @@
 {
   "meta_description": "Minimalist webmail client using JMAP protocol",
+  "invitation": {
+    "titre": "Choose your password",
+    "mot_de_passe": "Password",
+    "confirmer": "Confirm",
+    "valider": "Confirm",
+    "se_connecter": "Sign in",
+    "longueur": "At least ten characters",
+    "differents": "The two entries differ",
+    "trop_court": "At least ten characters",
+    "lien_invalide": "Link expired or already used"
+  },
   "login": {
     "title": "Webmail",
     "username_label": "Email",

@@ -1,5 +1,16 @@
 {
   "meta_description": "Client de messagerie web minimaliste utilisant le protocole JMAP",
+  "invitation": {
+    "titre": "Choisir votre mot de passe",
+    "mot_de_passe": "Mot de passe",
+    "confirmer": "Confirmer",
+    "valider": "Valider",
+    "se_connecter": "Se connecter",
+    "longueur": "Dix caractères au moins",
+    "differents": "Les deux saisies diffèrent",
+    "trop_court": "Dix caractères au moins",
+    "lien_invalide": "Lien expiré ou déjà employé"
+  },
   "login": {
     "title": "Webmail",
     "username_label": "Email",
