@@ -544,7 +544,7 @@ function CredentialSection({ icon: Icon, i18nNamespace, entries, onCreate, onRem
   );
 }
 
-function AppPasswordsSection() {
+export function AppPasswordsSection() {
   const { appPasswords, createAppPassword, removeAppPassword } = useAccountSecurityStore();
   return (
     <CredentialSection
@@ -838,7 +838,7 @@ function PublicKeysSection() {
   );
 }
 
-function EmailClientSection() {
+export function EmailClientSection() {
   const t = useTranslations('settings.security');
   const { client } = useAuthStore();
   const [copied, setCopied] = useState(false);

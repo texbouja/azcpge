@@ -9,13 +9,18 @@ import { Input } from "@/components/ui/input";
 import { SettingsSection, SettingItem } from "@/components/settings/settings-section";
 import { identiteClient } from "@/lib/identite/client";
 import { toast } from "@/stores/toast-store";
+import { AppPasswordsSection, EmailClientSection } from "@/components/settings/account-security-settings";
+import { useAccountSecurityStore } from "@/stores/account-security-store";
+import { useAuthStore } from "@/stores/auth-store";
 
 /**
  * **La sécurité du compte, sous l'identité du socle** (chantier 0.15).
  *
- * Remplace l'onglet tenu par Stalwart (mot de passe, TOTP, mots de passe
- * d'application, clés d'API), qui n'atteste plus : le mot de passe, le TOTP,
- * les clés d'accès et le compte Google lié vivent dans le socle.
+ * Remplace l'onglet tenu par Stalwart, qui n'atteste plus : le mot de passe,
+ * le TOTP, les clés d'accès et le compte Google lié vivent dans le socle.
+ * **Les mots de passe d'application restent à Stalwart** (plan § 14) : ce sont
+ * eux qui ouvrent le courrier à un client classique (IMAP, SMTP) à côté du
+ * socle. Leur section est celle de l'onglet Stalwart, reprise telle quelle.
  */
 interface Cle {
   id: string;
@@ -26,6 +31,11 @@ export function SecuriteDuSocle({ google }: { google: boolean }) {
   const t = useTranslations("settings.security");
   const { data: session, refetch } = identiteClient.useSession();
   const totpActif = !!(session?.user as { twoFactorEnabled?: boolean } | undefined)?.twoFactorEnabled;
+  const client = useAuthStore((s) => s.client);
+  const { isStalwart, probe, fetchAuthInfo } = useAccountSecurityStore();
+  useEffect(() => {
+    if (client && isStalwart === null) void probe().then((oui) => { if (oui) void fetchAuthInfo(); });
+  }, [client, isStalwart, probe, fetchAuthInfo]);
 
   return (
     <SettingsSection title={t("title")}>
@@ -33,6 +43,12 @@ export function SecuriteDuSocle({ google }: { google: boolean }) {
       <Totp actif={totpActif} onChange={() => void refetch()} />
       <ClesDAcces />
       {google && <CompteGoogle />}
+      {isStalwart && (
+        <>
+          <AppPasswordsSection />
+          <EmailClientSection />
+        </>
+      )}
     </SettingsSection>
   );
 }
