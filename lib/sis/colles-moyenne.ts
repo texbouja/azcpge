@@ -15,6 +15,8 @@ export interface ColleDeSuivi {
   /** Le jour de la colle, `AAAA-MM-JJ`. */
   jour: string;
   colleur: string | null;
+  /** Le nom seul du colleur — ce que la case d'une semaine a la place de porter. */
+  colleurNom?: string | null;
   colleurId: string | null;
   /** La séance : ce qu'une réclamation d'absence vise (0.23). */
   seanceId?: string;

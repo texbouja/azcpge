@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { collesEvaluations, collesEvaluationsNotes, grilleColles, matieres, personnes, presences, seances } from '@/db/schema';
-import { nomAffiche } from '@/lib/sis/noms';
+import { nomAffiche, normaliserNom } from '@/lib/sis/noms';
 import { moyenneDeColles, type MatiereDeColles } from '@/lib/sis/colles-moyenne';
 
 export { collesEntre, moyenneDeColles, type ColleDeSuivi, type MatiereDeColles } from '@/lib/sis/colles-moyenne';
@@ -114,6 +114,7 @@ export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: 
       id: l.id,
       jour: l.debut.slice(0, 10),
       colleur: l.colleurNom ? nomAffiche(l.colleurPrenom ?? '', l.colleurNom) : null,
+      colleurNom: l.colleurNom ? normaliserNom(l.colleurNom) : null,
       colleurId: l.colleurId,
       seanceId: l.seanceId,
       absent: l.presence === 'absent',
