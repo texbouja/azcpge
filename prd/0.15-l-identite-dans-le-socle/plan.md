@@ -347,7 +347,12 @@ suivante ; la migration et le déploiement ne passent jamais ensemble
    `scripts/bascule.sh`, seul.
 3. **La migration 0089** (additive), seule : `migrer-sis.mjs --appliquer`.
 4. **Le réseau** : `docker-compose.deploy.yml` — le socle rejoint
-   `mail_default` (externe), pour joindre `http://stalwart:8080`.
+   `mail_default` (externe) **à une adresse fixe** (`ipv4_address`), pour
+   joindre `http://stalwart:8080`.
+4 bis. **La liste blanche de Stalwart** : `AllowedIp` pour cette adresse,
+   **avant** l'étape 8. Sans elle, tout le courrier passe par une seule
+   adresse, et une sonde ou une pièce jointe nommée `….php` la fait bannir
+   (§ 13.2).
 5. **L'environnement** (le coffre) :
    ```
    IDENTITE=socle
@@ -383,3 +388,49 @@ suivante ; la migration et le déploiement ne passent jamais ensemble
 `EXTERNAL_AUTH=none` à l'atelier. Après les invitations, les mots de passe
 choisis vivent dans le socle seul : le retour arrière renverrait chacun à
 son ancien mot de passe Stalwart.
+
+## 13. Deux questions de Sadik (2 oct.)
+
+### 13.1 D'où le SIS tire-t-il ses rôles ?
+
+**De Stalwart, toujours.** Le socle atteste *qui* l'on est ; les rôles
+(`staff`, `superStaff`, `admin`, `tutor`, `eleve`) restent des rôles
+Stalwart, et le SIS les lit comme avant (`lib/sis/roles.ts`) — avec le jeton
+signé par le socle au lieu d'un en-tête Basic. Éprouvé sur l'essai : le
+compte de Sadik y est `superStaff`, le SIS et le LMS s'ouvrent. La réserve de
+l'atelier (`tutor`) lit le même rôle au même endroit.
+
+Conséquence : deux autorités — l'identité dans le socle, les droits dans
+Stalwart. Les rôles s'administrent où ils s'administraient (CLI, JMAP,
+`basculer-roles.mjs`) ; un Stalwart arrêté ferme le SIS, comme aujourd'hui.
+**À trancher** : les garder ainsi, ou les faire entrer dans le socle par un
+chantier à part.
+
+### 13.2 Stalwart derrière le socle : le bannissement revient-il ?
+
+**Oui, sans précaution — constaté sur l'essai.** Le courrier du navigateur
+passe désormais par le relais ; Stalwart ne voit qu'**une** adresse, celle
+du socle. C'est la situation des incidents de septembre.
+
+| essai sur le Stalwart jetable | résultat |
+| --- | --- |
+| robot sans session, 40 sondes `.php` par le relais | rien n'atteint Stalwart (le socle répond 401) |
+| 110 jetons faux par le relais | pas de bannissement |
+| **un compte connecté**, 40 × `/jmap/wp-login.php` | **le socle banni ; plus personne n'a de courrier** |
+| le même, l'adresse du socle en `AllowedIp` | pas de bannissement, courrier intact ; une autre adresse qui sonde est toujours bannie |
+
+Deux gardes, posées l'une et l'autre :
+
+1. **le relais ne transmet que les chemins de JMAP** (session, API,
+   téléchargement, téléversement, flux) — fait, éprouvé (404) ;
+2. **l'adresse du socle en `AllowedIp`** — indispensable : le chemin de
+   téléchargement porte le nom d'une pièce jointe, choisi par l'expéditeur.
+
+Ce que Stalwart garde : son bannissement sur ses propres portes (IMAP, SMTP,
+`mail.mpstar.ma`). Ce qu'il perd : le bannissement *par utilisateur* sur le
+courrier web — sans objet, il n'y reçoit plus que des jetons signés,
+qu'on ne devine pas ; la force brute se joue désormais à la connexion du
+socle, limitée par adresse réelle (`X-Real-IP`).
+
+**Appris en passant** : effacer un `BlockedIp` ne lève pas le bannissement
+en mémoire ; il faut redémarrer Stalwart.

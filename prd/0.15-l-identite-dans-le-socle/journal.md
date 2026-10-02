@@ -99,3 +99,14 @@ les rôles du Stalwart jetable étaient des coquilles. Ils sont désormais la
 copie de ceux de la production (`staff`, `superStaff`, `admin`, `tutor`,
 `eleve`). Rien à reprendre dans le code : au basculement, les rôles de la
 production restent ceux qu'ils sont (lot 2).
+
+**Question → réponse** (Sadik, 2 oct.) : d'où le SIS tire-t-il ses rôles ?
+De Stalwart, comme avant, par le jeton du socle. Non discuté au plan : deux
+autorités, identité et droits. À trancher (plan, § 13.1).
+
+**Contradiction** (Sadik, 2 oct.) : Stalwart était sorti de derrière nginx
+pour voir les vraies adresses ; le relais le remet derrière une seule.
+Constaté sur l'essai : un compte connecté qui sonde fait bannir le socle, et
+tout le courrier tombe. Gardes : chemins de JMAP seuls au relais, et
+l'adresse du socle en `AllowedIp` (plan, § 13.2). Effacer un `BlockedIp`
+exige un redémarrage de Stalwart.
