@@ -3,7 +3,7 @@ import { cheminJmap } from '@/lib/identite/relais-jmap';
 
 describe('identité (0.15) — les chemins que le relais laisse passer vers Stalwart', () => {
   it('ceux de JMAP', () => {
-    for (const c of ['/.well-known/jmap', '/jmap/', '/jmap/session', '/jmap/upload/h/', '/jmap/eventsource/', '/jmap/download/h/Gabc/rapport.pdf']) {
+    for (const c of ['/.well-known/jmap', '/jmap', '/jmap/', '/jmap/session', '/jmap/upload/h/', '/jmap/eventsource/', '/jmap/download/h/Gabc/rapport.pdf']) {
       expect(cheminJmap(c), c).toBe(true);
     }
   });

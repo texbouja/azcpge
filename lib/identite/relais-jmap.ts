@@ -37,7 +37,8 @@ function rebaserLaSession(session: Record<string, unknown>): Record<string, unkn
  * 12 sept., journal de 0.15). Le téléchargement porte un nom de fichier choisi
  * par l'expéditeur : celui-là, seule la liste blanche de Stalwart le couvre.
  */
-const CHEMINS_JMAP = /^\/(?:\.well-known\/jmap|jmap\/(?:session|download\/.+|upload\/[^/]+\/?|eventsource\/?)?)$/;
+// `/jmap` sans barre finale : Next la retire (308) avant que la route ne la voie.
+const CHEMINS_JMAP = /^\/(?:\.well-known\/jmap|jmap(?:\/(?:session|download\/.+|upload\/[^/]+\/?|eventsource\/?)?)?)$/;
 
 export function cheminJmap(chemin: string): boolean {
   return CHEMINS_JMAP.test(chemin) && !chemin.includes('..');
