@@ -59,6 +59,15 @@ function construire() {
         allowDifferentEmails: true,
       },
     },
+    // L'adresse du client : celle que nginx pose lui-même (`X-Real-IP`), pas
+    // `X-Forwarded-For`, auquel un client ajoute ce qu'il veut en tête.
+    advanced: { ipAddress: { ipAddressHeaders: ['x-real-ip'] } },
+    // Un établissement sort souvent par une seule adresse : trois connexions en
+    // dix secondes, le défaut, fermeraient la porte à une classe entière.
+    rateLimit: {
+      enabled: true,
+      customRules: { '/sign-in/email': { window: 60, max: 30 }, '/two-factor/verify-totp': { window: 60, max: 30 } },
+    },
     disabledPaths: ['/token'],
     plugins: [
       // RS256 : l'algorithme que l'annuaire OIDC de Stalwart a vérifié sur le
