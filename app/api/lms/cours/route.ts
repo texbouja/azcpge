@@ -103,7 +103,7 @@ export async function GET(request: NextRequest) {
       const lignes = await base
         .select({ id: classes.id, nom: classes.nom, niveau: classes.niveau })
         .from(classes)
-        .where(and(eq(classes.annee, anneeCourante), inArray(classes.niveau, niveaux)))
+        .where(and(eq(classes.annee, anneeCourante), inArray(classes.niveau, niveaux), eq(classes.demonstration, false)))
         .orderBy(asc(classes.nom));
       for (const c of lignes) classesDuNiveau[c.niveau] = [...(classesDuNiveau[c.niveau] ?? []), { id: c.id, nom: c.nom }];
     }

@@ -181,7 +181,7 @@ export async function POST(request: NextRequest) {
         const duNiveau = await acteur.base
           .select({ id: classes.id })
           .from(classes)
-          .where(and(eq(classes.annee, acteur.anneeCourante), eq(classes.niveau, lEspace.niveau ?? '')));
+          .where(and(eq(classes.annee, acteur.anneeCourante), eq(classes.niveau, lEspace.niveau ?? ''), eq(classes.demonstration, false)));
         const permis = new Set(duNiveau.map((c) => c.id));
         if (!lEspace.niveau || classeIds.some((c) => !permis.has(c))) {
           return NextResponse.json({ error: 'classe_hors_portee', champs: ['classeIds'] }, { status: 400 });

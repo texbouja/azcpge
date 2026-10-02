@@ -28,6 +28,8 @@ export interface Cours {
   matiere: string;
   /** L'ordre de la matière dans le centre : il donne aussi sa couleur (0.20.2). */
   rang: number;
+  /** Un cours de la classe de démonstration (0.16). */
+  demonstration?: boolean;
 }
 
 export interface EspaceCommun {
@@ -51,6 +53,9 @@ export function rangerLesCours(cours: Cours[]): Cours[] {
 
 /** Les espaces communs d'un professeur : ses matières à leurs niveaux, et tous les professeurs. */
 export function espacesDuProfesseur(coursDeLAnnee: Cours[]): EspaceCommun[] {
+  // **La démonstration n'a pas d'espace commun** (0.16) : ceux du centre
+  // portent le travail des vrais professeurs.
+  coursDeLAnnee = coursDeLAnnee.filter((c) => !c.demonstration);
   if (coursDeLAnnee.length === 0) return [];
 
   const parGroupe = new Map<string, EspaceCommun>();
@@ -72,7 +77,8 @@ const colonnesDuCours = {
   niveau: classes.niveau,
   matiereId: matieres.id,
   matiere: matieres.nomCourt,
-  rang: matieres.rang
+  rang: matieres.rang,
+  demonstration: classes.demonstration
 };
 
 /** Tous les cours du centre, toutes années. */
@@ -81,7 +87,9 @@ export async function tousLesCours(base: Base): Promise<Cours[]> {
     .select(colonnesDuCours)
     .from(affectations)
     .innerJoin(classes, eq(classes.id, affectations.classeId))
-    .innerJoin(matieres, eq(matieres.id, affectations.matiereId));
+    .innerJoin(matieres, eq(matieres.id, affectations.matiereId))
+    // La démonstration (0.16) n'est pas un cours du centre.
+    .where(eq(classes.demonstration, false));
 
   return rangerLesCours(lignes);
 }

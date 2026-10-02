@@ -62,3 +62,15 @@ describe('LMS — les cours rangés', () => {
     expect(r.map((x) => `${x.annee} ${x.classe}`)).toEqual(['2026-2027 MP1', '2025-2026 MPSI1']);
   });
 });
+
+describe('la démonstration (0.16)', () => {
+  const cours = (demonstration: boolean) => ({ annee: '2026-2027', classeId: 'k', classe: 'DÉMO', niveau: 'MP', matiereId: 'm', matiere: 'Maths', rang: 1, demonstration });
+
+  it('un cours de démonstration n’ouvre aucun espace commun du centre', () => {
+    expect(espacesDuProfesseur([cours(true)])).toEqual([]);
+  });
+
+  it('un vrai cours garde les siens', () => {
+    expect(espacesDuProfesseur([cours(false)]).map((e) => e.id)).toContain('profs');
+  });
+});

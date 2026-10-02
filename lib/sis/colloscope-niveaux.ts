@@ -36,7 +36,7 @@ async function classesDuNiveau(base: Base, annee: string, niveau: string): Promi
   const l = await base
     .select({ id: classes.id })
     .from(classes)
-    .where(and(eq(classes.annee, annee), eq(classes.niveau, niveau)))
+    .where(and(eq(classes.annee, annee), eq(classes.niveau, niveau), eq(classes.demonstration, false)))
     .orderBy(asc(classes.nom));
   return l.map((c) => c.id);
 }

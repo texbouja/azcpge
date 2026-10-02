@@ -155,7 +155,7 @@ export async function GET(request: NextRequest) {
       .leftJoin(tel, eq(tel.personneId, personnes.id))
       .leftJoin(rang, eq(rang.personneId, personnes.id))
       .leftJoin(sesMatieres, eq(sesMatieres.personneId, personnes.id))
-      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .where(and(eq(personnes.demonstration, false), ...conditions))
       .orderBy(personnes.nom, personnes.prenom);
 
     // Le titre officiel se déduit de la fonction enregistrée : une fonction

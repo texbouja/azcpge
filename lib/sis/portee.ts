@@ -91,6 +91,8 @@ export async function porteeDeLaPersonne(
     const toutes = await base
       .select({ id: classes.id, nom: classes.nom })
       .from(classes)
+      // La classe de démonstration (0.16) n'est d'aucun écran réel.
+      .where(eq(classes.demonstration, false))
       .orderBy(asc(classes.nom));
 
     // Qui tient le temps ne tient pas les classes par un lien mais par sa

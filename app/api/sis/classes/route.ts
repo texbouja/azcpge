@@ -58,6 +58,8 @@ export async function GET(request: NextRequest) {
       })
       .from(classes)
       .leftJoin(derniere, and(eq(derniere.classeId, classes.id), eq(derniere.rang, 1)))
+      // La classe de démonstration (0.16) n'est d'aucun écran réel.
+      .where(eq(classes.demonstration, false))
       .groupBy(classes.id, classes.nom, classes.niveau, classes.anneeDeCycle, classes.annee)
       .orderBy(desc(classes.annee), classes.nom);
 

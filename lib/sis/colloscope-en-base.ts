@@ -45,7 +45,7 @@ function cohorteDe(parNom: Map<string, string> | undefined, groupe: string): str
 
 export async function contexteColloscope(base: Base, annee: string, nature: NatureDeColloscope = NATURE_DE_LA_COLLE): Promise<ContexteColloscope> {
   const [lesClasses, portes, colleurs, memoire] = await Promise.all([
-    base.select({ id: classes.id, nom: classes.nom, annee: classes.annee }).from(classes).where(eq(classes.annee, annee)),
+    base.select({ id: classes.id, nom: classes.nom, annee: classes.annee }).from(classes).where(and(eq(classes.annee, annee), eq(classes.demonstration, false))),
     // Cohortes ou inscription, selon la classe (0.14, lot 2).
     base
       .selectDistinct({ classeId: groupesDeSerie.classeId, groupe: groupesDeSerie.groupe })
