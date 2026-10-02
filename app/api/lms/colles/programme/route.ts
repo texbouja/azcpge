@@ -7,6 +7,8 @@ import { lundiDe } from '@/lib/sis/colles-dates';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
 import { echec } from '@/lib/lms/reponses';
 import { tracer } from '@/lib/sis/trace';
+import { avisDuProgramme } from '@/lib/lms/programme-avis';
+import { logger } from '@/lib/logger';
 
 /**
  * GET / PUT /api/lms/colles/programme — **le programme de colle de la
@@ -78,7 +80,12 @@ export async function PUT(request: NextRequest) {
       objetId: `${leCours.classeId}|${leCours.matiereId}|${lu.programme.semaine}`,
       detail: premiere ? 'publié' : 'modifié'
     });
-    return NextResponse.json({ ok: true, premiere });
+    // Un avis qui ne part pas ne défait pas la publication : il se consigne.
+    const avis = await avisDuProgramme(acteur, acteur.adresse, leCours, lu.programme, premiere).catch((error) => {
+      logger.warn('LMS : l’avis du programme de colle n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' });
+      return null;
+    });
+    return NextResponse.json({ ok: true, premiere, avis });
   } catch (error) {
     return echec(error);
   }

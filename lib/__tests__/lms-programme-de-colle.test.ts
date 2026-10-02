@@ -39,3 +39,27 @@ describe('le programme de colle de la semaine, tel qu’il se lit', () => {
     expect(semaineSuivante('2026-10-05')).toBe('2026-10-12');
   });
 });
+
+import { courrierDuProgramme, detailsEnTexte } from '@/lib/lms/programme-avis';
+
+describe('l’avis du programme de colle', () => {
+  const cours = { classeId: 'k1', classe: 'MP2', matiereId: 'm1', matiere: 'Mathématiques' };
+  const p = { classeId: 'k1', matiereId: 'm1', semaine: '2026-10-05', mode: 'markdown' as const, notions: [{ texte: 'Séries entières' }], details: 'Rayon, **somme**' };
+
+  it('le sujet dit la matière, la classe et la semaine ; le corps, le programme et le lien', () => {
+    expect(courrierDuProgramme(cours, p, false, 'https://az/lms/colles')).toEqual({
+      sujet: 'Programme de colle — Mathématiques, MP2, semaine du 05/10',
+      corps: 'Séries entières\n\nRayon, **somme**\n\nhttps://az/lms/colles'
+    });
+  });
+
+  it('une modification se dit dans le sujet', () => {
+    expect(courrierDuProgramme(cours, p, true, 'l').sujet).toMatch(/\(mis à jour\)$/);
+  });
+
+  it('le détail riche part en Markdown ; illisible, il ne part pas', () => {
+    const riche = JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Rayon' }] }] });
+    expect(detailsEnTexte('riche', riche)).toBe('Rayon');
+    expect(detailsEnTexte('riche', '{pas du json')).toBe('');
+  });
+});
