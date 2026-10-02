@@ -195,7 +195,7 @@ La raison de la montée en v0.16.24 (0.04.3) ; elles ne se perdent pas.
 | 11 — les mots de passe d'application | dans l'onglet *Sécurité* du socle ; IMAP éprouvé ; créés par le relais sans aucune permission `sys*` | livré |
 | 12 — le contrôle des connexions | § 5 ; migration 0092 | livré ; `sondes.conf` devant le socle à l'étape 8 |
 | 13 — Google | § 3 | en attente (Sadik) |
-| 14 — le basculement | § 11, sur le go de Sadik | étapes 1 à 3 faites (2 oct.) ; la suite attend les invitations |
+| 14 — le basculement | § 11 ; option 2 de Sadik : basculer, puis inviter les huit qui se connectent | étapes 1 à 4 et 8 faites (2 oct.) |
 | 15 — les invitations envoyées | à tous | à faire |
 | 16 — recette | § 12 | à faire |
 
@@ -248,8 +248,10 @@ migration ne passe jamais avec un déploiement.
    3. *l'agent* retire `84.247.132.33:443` du compose de Stalwart (sous
       `deploy`) ; puis nginx prend ce 443 et relaie vers `127.0.0.1:8080` en
       **écrasant** `X-Forwarded-For`.
-   Puis *l'agent* : le fournisseur ACME de Stalwart retiré (il renouvelait
-   par TLS-ALPN sur ce 443), `Http.useXForwarded = true`.
+   Puis *l'agent* : le fournisseur ACME de Stalwart passé en **HTTP-01**
+   (il renouvelait par TLS-ALPN sur ce 443 ; nginx lui passe désormais les
+   défis du :80 que certbot ne sert pas), `Http.useXForwarded = true`,
+   redémarrage. **Fait le 2 oct.**
    **L'adresse `84.247.132.33` reste** : elle porte le MX et le PTR de
    `mail.mpstar.ma` ; seul son HTTP passe de Stalwart à nginx. La libérer
    demanderait de déplacer MX et PTR — à part, si jamais.

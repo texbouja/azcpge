@@ -188,3 +188,19 @@ l'exception du 23 sept. (0.05, lot 5) s'est refermée au retour du dev
 
 **Question** (à Sadik) : basculer sans inviter ferme la porte à tous jusqu'à
 l'invitation (plan, § 13).
+
+**Question → réponse (Sadik, 2 oct.)** : basculer sans inviter tout le monde
+— option 2 : basculer, puis inviter les huit personnes réelles qui se sont
+connectées depuis le 20 sept. (journal de Stalwart) ; Sadik reçoit son mot
+de passe à la main et invite les sept autres depuis le SIS.
+
+**Contradiction** : Stalwart v0.16 garde ses certificats **dans sa base**
+(`Certificate`, texte) ; le crochet `stalwart-certs.sh` recopiait dans
+`/opt/mail/certs`, que plus rien ne lit, et ne faisait que relancer
+Stalwart. La phase 2 a renouvelé le certificat de nginx, pas le sien. Retenu :
+l'ACME de Stalwart en HTTP-01, nginx lui passant les défis que certbot ne
+sert pas ; crochet retiré.
+
+**Contradiction** : la phase 1 cherchait le mot `sondes.conf` pour ne pas
+inclure deux fois le filtre ; un commentaire du vhost d'az le contenait, et
+l'inclusion n'a pas eu lieu. Reprise en phase 3, sur la directive même.
