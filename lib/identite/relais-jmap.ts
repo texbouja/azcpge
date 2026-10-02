@@ -44,6 +44,26 @@ export function cheminJmap(chemin: string): boolean {
   return CHEMINS_JMAP.test(chemin) && !chemin.includes('..');
 }
 
+/**
+ * **Les rôles ne s'écrivent pas par le relais** (plan § 6). Stalwart accorde
+ * ses permissions par objet, non par champ : un `superStaff`, qui peut mettre
+ * à jour un compte, pourrait réécrire la copie des rôles que le socle tient.
+ * Le socle l'écrit seul, par ses propres appels, qui ne passent pas ici.
+ */
+export function ecritDesRoles(corps: unknown): boolean {
+  const appels = (corps as { methodCalls?: unknown } | null)?.methodCalls;
+  if (!Array.isArray(appels)) return false;
+  return appels.some((appel) => {
+    if (!Array.isArray(appel)) return false;
+    const [methode, args] = appel as [unknown, Record<string, unknown> | undefined];
+    if (typeof methode !== 'string') return false;
+    if (/^x:Role\/(set|import)$/.test(methode)) return true;
+    if (methode !== 'x:Account/set' || !args) return false;
+    const objets = [...Object.values((args.create as Record<string, object>) ?? {}), ...Object.values((args.update as Record<string, object>) ?? {})];
+    return objets.some((o) => o && Object.keys(o).some((cle) => cle === 'roles' || cle.startsWith('roles/')));
+  });
+}
+
 /** Relaie une requête du navigateur vers `chemin` chez Stalwart (`/jmap/…`, `/.well-known/jmap`). */
 export async function relayer(request: NextRequest, chemin: string): Promise<Response> {
   if (!identiteDuSocle() || !cheminJmap(chemin)) return new NextResponse(null, { status: 404 });
@@ -68,13 +88,30 @@ export async function relayer(request: NextRequest, chemin: string): Promise<Res
 
   const cible = `${stalwartInterne()}${chemin}${request.nextUrl.search}`;
   const avecCorps = request.method !== 'GET' && request.method !== 'HEAD';
+
+  // L'API se lit avant de partir : un appel qui écrit des rôles s'arrête ici.
+  // Le téléversement, lui, passe en flux, sans être lu.
+  let corps: BodyInit | null = avecCorps ? request.body : null;
+  if (avecCorps && (chemin === '/jmap' || chemin === '/jmap/')) {
+    const texte = await request.text();
+    let lu: unknown = null;
+    try {
+      lu = JSON.parse(texte);
+    } catch {
+      /* Stalwart dira lui-même que la requête est mal formée */
+    }
+    if (ecritDesRoles(lu)) {
+      return NextResponse.json({ type: 'urn:ietf:params:jmap:error:forbidden', status: 403, detail: 'roles_tenus_par_le_socle' }, { status: 403 });
+    }
+    corps = texte;
+  }
   const reponse = await fetch(cible, {
     method: request.method,
     headers: entetes,
-    body: avecCorps ? request.body : undefined,
+    body: corps ?? undefined,
     redirect: 'manual',
     // Le corps d'un téléversement passe en flux, sans être tamponné.
-    ...(avecCorps ? { duplex: 'half' } : {}),
+    ...(corps instanceof ReadableStream ? { duplex: 'half' } : {}),
   } as RequestInit);
 
   // La découverte redirige vers /jmap/session : on la suit ici, pas le navigateur.
