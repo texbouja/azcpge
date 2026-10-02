@@ -35,7 +35,7 @@ export interface EntreeLue {
 export type LectureDEntree = { entree: EntreeLue } | { raison: 'mode_inconnu' | 'texte_trop_long' | 'jour_illisible' | 'notions_illisibles' };
 
 /** Une notion telle qu'écrite ; sa référence, seulement si elle est bien formée. */
-function lireLaNotion(n: unknown): NotionDuCahier | null {
+export function lireLaNotion(n: unknown): NotionDuCahier | null {
   if (!n || typeof n !== 'object') return null;
   const o = n as Record<string, unknown>;
   const texte = typeof o.texte === 'string' ? o.texte.trim() : '';

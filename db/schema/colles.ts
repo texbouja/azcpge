@@ -5,10 +5,11 @@
  * l'année, matière par matière. Le colloscope, ses exceptions et les
  * évaluations suivent, lot par lot.
  */
-import { date, index, integer, numeric, pgTable, primaryKey, text, unique } from 'drizzle-orm/pg-core';
+import { date, index, integer, jsonb, numeric, pgTable, primaryKey, text, unique } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
 import { classes, matieres, personnes } from './personnes';
 import { periodes } from './temps';
+import type { NotionDuCahier } from './cahier';
 
 /**
  * **Une rubrique de la grille des colles** — « maîtrise du cours », sur 8.
@@ -188,7 +189,12 @@ export const collesPlanches = pgTable(
   (table) => [unique('colles_planches_unique').on(table.creneauId, table.semaine, table.eleveId)]
 );
 
-/** **Le programme d'une colle** (0.22, lot 6, migration 0072) : commun au groupe, écrit une fois. */
+/**
+ * **Le programme d'une colle** (0.22, lot 6, migration 0072) : commun au
+ * groupe, écrit par le colleur. **Ne s'écrit plus depuis 0.28** : le
+ * programme est celui de la semaine (`colles_programmes_semaine`) ; ses
+ * lignes restent le repli des semaines qui n'en ont pas.
+ */
 export const collesProgrammes = pgTable(
   'colles_programmes',
   {
@@ -250,4 +256,44 @@ export const collesClotures = pgTable(
     closePar: text('close_par').notNull()
   },
   (table) => [primaryKey({ columns: [table.creneauId, table.semaine] })]
+);
+
+/**
+ * **Le programme de colle d'une semaine** (0.28, migration 0094) — posé par
+ * le professeur de la matière dans la classe, pour toutes les colles de la
+ * matière cette semaine-là. Les notions dans la forme du cahier (un titre, ou
+ * des entrées du corpus) ; le détail, facultatif, tel qu'écrit.
+ */
+export const collesProgrammesSemaine = pgTable(
+  'colles_programmes_semaine',
+  {
+    classeId: text('classe_id')
+      .notNull()
+      .references(() => classes.id),
+    matiereId: text('matiere_id')
+      .notNull()
+      .references(() => matieres.id),
+    /** Le lundi de la semaine où il s'applique, mural. */
+    semaine: date('semaine', { mode: 'string' }).notNull(),
+    notions: jsonb('notions').$type<NotionDuCahier[]>().notNull(),
+    /** `riche` (le JSON de l'éditeur) ou `markdown`. */
+    mode: text('mode').notNull(),
+    details: text('details').notNull().default(''),
+    auteur: text('auteur').notNull(),
+    publieLe: instant('publie_le').notNull().defaultNow(),
+    modifieLe: instant('modifie_le')
+  },
+  (table) => [primaryKey({ columns: [table.classeId, table.matiereId, table.semaine] })]
+);
+
+/** Le rappel du programme, le vendredi soir : une fois par semaine et par cours (0.28, lot 6). */
+export const collesProgrammesRappels = pgTable(
+  'colles_programmes_rappels',
+  {
+    classeId: text('classe_id').notNull(),
+    matiereId: text('matiere_id').notNull(),
+    semaine: date('semaine', { mode: 'string' }).notNull(),
+    envoyeLe: instant('envoye_le').notNull().defaultNow()
+  },
+  (table) => [primaryKey({ columns: [table.classeId, table.matiereId, table.semaine] })]
 );
