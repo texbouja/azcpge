@@ -1,5 +1,6 @@
 "use client";
 
+import { BoutonScanner } from "@/components/scan/bouton-scanner";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2, Paperclip, Plus, X } from "lucide-react";
@@ -206,10 +207,13 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
                 e.target.value = "";
               }}
             />
-            <button type="button" onClick={() => entree.current?.click()} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted">
-              <Plus className="w-4 h-4" />
-              {t("ajouter_fichiers")}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => entree.current?.click()} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted">
+                <Plus className="w-4 h-4" />
+                {t("ajouter_fichiers")}
+              </button>
+              <BoutonScanner onFichier={(fichier) => setFichiers((v) => [...v, { fichier, heure: "" }])} className="h-auto px-3 py-1.5" />
+            </div>
           </div>
 
           {heureModifiable && (

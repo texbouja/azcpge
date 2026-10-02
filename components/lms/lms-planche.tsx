@@ -1,5 +1,6 @@
 "use client";
 
+import { BoutonScanner } from "@/components/scan/bouton-scanner";
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
@@ -359,9 +360,12 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
                   </p>
                 )}
                 <input ref={entree} type="file" accept="application/pdf,image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => { if (courant) modifier(courant, { fichier: e.target.files?.[0] ?? null }); e.target.value = ""; }} />
-                <button type="button" onClick={() => entree.current?.click()} className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted">
-                  {t("planche_choisir_fichier")}
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => entree.current?.click()} className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted">
+                    {t("planche_choisir_fichier")}
+                  </button>
+                  <BoutonScanner onFichier={(fichier) => { if (courant) modifier(courant, { fichier }); }} className="h-auto px-3 py-1.5" />
+                </div>
               </div>
             )}
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { BoutonScanner } from "@/components/scan/bouton-scanner";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { FileText, Loader2, Paperclip, Pencil, X } from "lucide-react";
@@ -186,7 +187,7 @@ function EntreeDuCahier({ seance, classeId, matiereId, onFerme }: { seance: Sean
    * rangée par la route dans son dossier. Au téléphone, le sélecteur propose
    * l'appareil photo — le manuscrit se photographie (Sadik, 1ᵉʳ oct.).
    */
-  const deposer = async (fichiers: FileList | null) => {
+  const deposer = async (fichiers: FileList | File[] | null) => {
     if (!fichiers?.length || !client) return;
     setDepot(true);
     for (const f of Array.from(fichiers)) {
@@ -295,10 +296,13 @@ function EntreeDuCahier({ seance, classeId, matiereId, onFerme }: { seance: Sean
             <div className="flex items-center gap-2">
               <h3 className="text-xs font-medium text-muted-foreground">{t("cahier_pieces")}</h3>
               <input ref={choix} type="file" multiple accept="image/*,application/pdf" className="hidden" onChange={(e) => { void deposer(e.target.files); e.target.value = ""; }} />
-              <button type="button" onClick={() => choix.current?.click()} disabled={depot || !client} className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs hover:bg-muted disabled:opacity-50">
-                {depot ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Paperclip className="h-3.5 w-3.5" />}
-                {t("cahier_ajouter_piece")}
-              </button>
+              <div className="ml-auto flex items-center gap-2">
+                <BoutonScanner onFichier={(f) => void deposer([f])} className="h-auto px-2.5 py-1 text-xs" />
+                <button type="button" onClick={() => choix.current?.click()} disabled={depot || !client} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs hover:bg-muted disabled:opacity-50">
+                  {depot ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Paperclip className="h-3.5 w-3.5" />}
+                  {t("cahier_ajouter_piece")}
+                </button>
+              </div>
             </div>
             {pieces.length > 0 && (
               <ul className="space-y-1">
