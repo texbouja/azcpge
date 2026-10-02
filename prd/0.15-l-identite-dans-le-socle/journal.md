@@ -92,3 +92,10 @@ préfixe de langue.
 
 **Question → réponse (Sadik)** : en attente — l'hôte `essai.mpstar.ma`
 (DNS, nginx, certificat : `root`) et un client OAuth Google pour l'essai.
+
+**Contradiction** (recette de Sadik) : connecté sur l'essai, ni SIS ni LMS.
+Le SIS lit les rôles du compte dans Stalwart, ce qui exige `sysAccountGet` ;
+les rôles du Stalwart jetable étaient des coquilles. Ils sont désormais la
+copie de ceux de la production (`staff`, `superStaff`, `admin`, `tutor`,
+`eleve`). Rien à reprendre dans le code : au basculement, les rôles de la
+production restent ceux qu'ils sont (lot 2).

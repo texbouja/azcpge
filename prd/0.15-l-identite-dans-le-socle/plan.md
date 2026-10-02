@@ -244,11 +244,12 @@ liens des avis (`X-Azcpge-Lien`), la livraison du courrier entrant.
 | 4 — le relais JMAP | le navigateur ne parle plus qu'au socle ; le courrier, le calendrier, les fichiers passent par lui |
 | 5 — le socle fournisseur | OIDC publié (clés, découverte) ; un jeton pour Stalwart, éprouvé sur un Stalwart jetable avant le vrai |
 | 6 — les invitations | lien à usage unique : mot de passe ou Google |
-| 7 — l'atelier | client OIDC du socle, réservé aux `tutor` ; la page de connexion locale fermée |
-| 8 — Google et les clés d'accès | Google lié depuis les réglages et depuis l'invitation ; une clé d'accès posée sur iPhone et sur Android |
-| 9 — le basculement | Stalwart passe sur l'annuaire du socle, tous les mots de passe réinitialisés ; sauvegarde d'abord, retour arrière écrit |
-| 10 — les invitations envoyées | à tous les comptes |
-| 11 — recette | téléphone et poste : compte invité par mot de passe, compte Google, clé d'accès sur iPhone ; une notification posée avant le basculement qui sonne après ; les rappels du cron |
+| 7 — les tâches du socle | les rappels de cron agissent au nom de `sisadmin@` par un jeton que le socle se délivre (§ 7.3, voie 3) |
+| 8 — l'atelier | client OIDC du socle, réservé aux `tutor` ; la page de connexion locale fermée |
+| 9 — Google et les clés d'accès | Google lié depuis les réglages et depuis l'invitation ; une clé d'accès posée sur iPhone et sur Android |
+| 10 — le basculement | Stalwart passe sur l'annuaire du socle, tous les mots de passe réinitialisés ; sauvegarde d'abord, retour arrière écrit |
+| 11 — les invitations envoyées | à tous les comptes |
+| 12 — recette | téléphone et poste : compte invité par mot de passe, compte Google, clé d'accès sur iPhone ; une notification posée avant le basculement qui sonne après ; les rappels du cron |
 
 ## 9. Questions ouvertes
 
