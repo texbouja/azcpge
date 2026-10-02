@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { enAssistance, estUneEcriture } from '@/lib/identite/en-assistance';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { sessionSis, type SessionSis } from '@/lib/sis/session';
 import { accesA, peutEcrire, type AccesEcran } from '@/lib/sis/rbac';
@@ -85,6 +86,12 @@ export async function exigerEcran(
     // parce que la réponse attendue est « reconnecte-toi », pas « cherche
     // ailleurs ».
     return { ok: false, reponse: NextResponse.json({ error: 'Non authentifié' }, { status: 401 }) };
+  }
+
+  // **L'assistance est en lecture seule** (0.16) : toute écriture du SIS et du
+  // LMS passe par cette garde, et s'y arrête.
+  if (estUneEcriture(request.method) && (await enAssistance(request.headers))) {
+    return { ok: false, reponse: NextResponse.json({ error: 'lecture_seule' }, { status: 403 }) };
   }
 
   const session = await sessionSis(creds);

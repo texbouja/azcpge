@@ -129,6 +129,17 @@ export function voirComme(options: { accordOuvert?: AccordOuvert } = {}): Better
         }
       ),
 
+      // L'accord d'une personne, vu par l'admin — la fiche n'offre *Voir comme*
+      // que tant qu'il court (lot 7). Au-delà, rien : `echeance` nulle.
+      accordVoirComme: createAuthEndpoint('/voir-comme/accord', { method: 'GET', requireHeaders: true, query: z.object({ adresse: z.string() }) }, async (ctx) => {
+        const session = await getSessionFromCtx(ctx);
+        if (!session) throw APIError.fromStatus('UNAUTHORIZED');
+        const roles = lireLeChampRole((session.user as { role?: string | null }).role);
+        if (!roles.includes('admin') || (session.session as { impersonatedBy?: string | null }).impersonatedBy) return ctx.json({ echeance: null });
+        const accord = options.accordOuvert ? await options.accordOuvert(ctx.query.adresse.trim().toLowerCase()) : null;
+        return ctx.json({ echeance: accord ? await muralDuCentre(accord.echeance) : null });
+      }),
+
       // **L'accord d'assistance** (lot 6) : la personne l'ouvre et le retire
       // elle-même. Une session « voir comme » n'y touche pas — l'admin ne se
       // prolonge pas l'accès qu'on lui a donné.

@@ -10,3 +10,12 @@ describe('l’accord d’assistance (0.16)', () => {
     expect(dureeDeLAccord('abc')).toBe(1);
   });
 });
+
+import { estUneEcriture } from '@/lib/identite/en-assistance';
+
+describe('la lecture seule de l’assistance (0.16)', () => {
+  it('toute méthode qui n’est pas une lecture est une écriture', () => {
+    for (const m of ['POST', 'PUT', 'PATCH', 'DELETE', 'post']) expect(estUneEcriture(m)).toBe(true);
+    for (const m of ['GET', 'HEAD', 'OPTIONS']) expect(estUneEcriture(m)).toBe(false);
+  });
+});

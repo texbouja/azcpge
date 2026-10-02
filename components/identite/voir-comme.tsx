@@ -183,3 +183,46 @@ export function MenuAssistance() {
     </div>
   );
 }
+
+/**
+ * **Voir comme une personne** (lot 7), sur sa fiche : à l'admin, tant que la
+ * personne a ouvert l'accès. Sinon, rien ne s'affiche.
+ */
+export function BoutonVoirCommeLaPersonne({ adresse }: { adresse: string }) {
+  const t = useTranslations("sidebar");
+  const [echeance, setEcheance] = useState<string | null>(null);
+  const [enCours, setEnCours] = useState(false);
+
+  useEffect(() => {
+    void fetch(`/api/identite/voir-comme/accord?adresse=${encodeURIComponent(adresse)}`, { credentials: "same-origin" })
+      .then(async (r) => (r.ok ? setEcheance(((await r.json()) as { echeance: string | null }).echeance) : null))
+      .catch(() => null);
+  }, [adresse]);
+
+  if (!echeance) return null;
+
+  const entrer = async () => {
+    setEnCours(true);
+    const r = await fetch("/api/identite/voir-comme/entrer", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ adresse }),
+    }).catch(() => null);
+    if (!r?.ok) return setEnCours(false);
+    recharger("/fr/sis");
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={() => void entrer()}
+      disabled={enCours}
+      title={t("assistance_jusqua", { quand: `${echeance.slice(8, 10)}/${echeance.slice(5, 7)} ${echeance.slice(11, 16)}` })}
+      className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/60 px-2 py-1 text-sm hover:bg-muted disabled:opacity-50"
+    >
+      {enCours ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
+      {t("voir_comme")}
+    </button>
+  );
+}

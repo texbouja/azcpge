@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { BoutonVoirCommeLaPersonne } from "@/components/identite/voir-comme";
 import { useTranslations } from "next-intl";
 import { Check, Copy, Mail, Phone } from "lucide-react";
 import { toast } from "@/stores/toast-store";
@@ -146,6 +147,9 @@ export function Fiche({
           <span className="font-medium">{contact.email}</span>
           {copie ? <Check className="w-3.5 h-3.5 text-primary" /> : <Copy className="w-3.5 h-3.5 text-muted-foreground" />}
         </button>
+
+        {/* **Voir comme** (0.16) : à l'admin, tant que la personne l'a permis. */}
+        {usage === "joindre" && <BoutonVoirCommeLaPersonne adresse={contact.email} />}
 
         {contact.telephone &&
           (usage === "joindre" ? (
