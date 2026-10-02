@@ -44,9 +44,10 @@ noter() {
 # bloque toutes les publications : on le dit à 80 %, une fois par heure.
 veiller_le_quota() {
   [ "$DIRE" -eq 0 ] && [ "$(date -u +%M)" -ge 5 ] && return 0
-  . /opt/secrets/exploitation.env 2>/dev/null
-  etat=$(sudo -u deploy -- docker exec -e P="$STALWART_ADMIN_PASSWORD" stalwart sh -c \
-    'curl -s --max-time 10 -u "admin@mpstar.ma:$P" -H "Content-Type: application/json" \
+  # Depuis 0.15, Stalwart ne prend plus de mot de passe que de son admin de
+  # secours, dont l'identifiant est déjà dans l'environnement du conteneur.
+  etat=$(sudo -u deploy -- docker exec stalwart sh -c \
+    'curl -s --max-time 10 -u "$STALWART_RECOVERY_ADMIN" -H "Content-Type: application/json" \
      -d "{\"using\":[\"urn:ietf:params:jmap:core\",\"urn:stalwart:jmap\"],\"methodCalls\":[[\"x:Account/query\",{\"accountId\":\"b\",\"filter\":{\"name\":\"lms\"}},\"q\"],[\"x:Account/get\",{\"accountId\":\"b\",\"#ids\":{\"resultOf\":\"q\",\"name\":\"x:Account/query\",\"path\":\"/ids\"},\"properties\":[\"quotas\",\"usedDiskQuota\"]},\"g\"]]}" \
      http://127.0.0.1:8080/jmap' 2>/dev/null |
     python3 -c "
