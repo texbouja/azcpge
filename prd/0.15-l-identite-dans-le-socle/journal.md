@@ -156,3 +156,10 @@ ni les permissions d'un groupe ne passent à ses membres. Un premier essai a
 semblé dire le contraire : le compte témoin portait encore le rôle en direct.
 Retenu à la place : la projection à sens unique, du socle vers le compte
 Stalwart, à chaque jeton et chaque nuit (plan, § 14.4).
+
+**Question → réponse (Sadik, 2 oct.)** : « finalise le plan, corrige les
+lots livrés qui divergent ». Plan réécrit en version finale (la copie des
+rôles retenue). Deux lots livrés corrigés : l'onglet *Sécurité* du socle
+(lot 3) avait perdu les mots de passe d'application, que le plan garde ; le
+relais (lot 4) laissait un `superStaff` réécrire la copie des rôles —
+Stalwart accorde ses permissions par objet, non par champ.
