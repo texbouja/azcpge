@@ -334,3 +334,52 @@ Compte fictif `alice@essai.test` (superStaff dans le Stalwart jetable).
 
 Hors champ : Google (aucun client OAuth encore), les notifications par le
 relais du socle d'essai.
+
+## 12. Le basculement, pas à pas (lot 10)
+
+**Sur le « go » de Sadik seulement.** Chaque étape se vérifie avant la
+suivante ; la migration et le déploiement ne passent jamais ensemble
+(`AGENTS.md`).
+
+1. **Sauvegardes** : la base SIS (`scripts/sauvegarder-sis.sh`), les données
+   de Stalwart (`/opt/mail/data`, comme au 0.04.3), `/opt/secrets`.
+2. **Le code** — déjà tolérant : sans `IDENTITE`, rien ne change.
+   `scripts/bascule.sh`, seul.
+3. **La migration 0089** (additive), seule : `migrer-sis.mjs --appliquer`.
+4. **Le réseau** : `docker-compose.deploy.yml` — le socle rejoint
+   `mail_default` (externe), pour joindre `http://stalwart:8080`.
+5. **L'environnement** (le coffre) :
+   ```
+   IDENTITE=socle
+   IDENTITE_URL=https://az.mpstar.ma
+   IDENTITE_SECRET=…                 # tiré au sort, 40 caractères
+   STALWART_INTERNE=http://stalwart:8080
+   JMAP_SERVER_URL=https://az.mpstar.ma
+   IDENTITE_ADMINS=sisadmin@mpstar.ma
+   IDENTITE_CLIENTS_RESERVES=<client de l'atelier>:tutor
+   TACHES_SECRET=…
+   TACHES_COMPTE=sisadmin@mpstar.ma
+   ```
+6. **`scripts/bascule.sh`** — le socle atteste ; Stalwart, lui, accepte
+   encore les mots de passe : rien n'est coupé.
+7. **Le compte de `sisadmin@`** dans l'identité du socle
+   (`identite-poser-compte.ts`), puis **le client de l'atelier**
+   (`identite-poser-client.ts --sans-pkce`).
+8. **Stalwart** : l'annuaire OIDC (`issuerUrl`
+   `https://az.mpstar.ma/api/identite`, `claimUsername`
+   `preferred_username`, `usernameDomain` `mpstar.ma`, `requireAudience`
+   `stalwart`, `requireScopes` `openid`, `email`, **sans** `claimName`),
+   `Authentication.directoryId`, **redémarrage**. Vérifier : la session JMAP
+   par porteur, un compte connu garde son id, l'admin de secours entre.
+9. **La crontab** : `tache-du-socle.sh` à la place des `rappeler-*.sh`.
+10. **L'atelier** : § 6.2.
+11. **`AGENTS.md`** : Stalwart n'est plus l'autorité des mots de passe ;
+    `stalwart-cli` passe par l'admin de secours.
+12. **Les invitations** (lot 11) : à chacun, sur son adresse personnelle.
+
+**Retour arrière** (avant les invitations, il ne coûte rien) :
+`Authentication.directoryId` à `null` et redémarrage de Stalwart ;
+`IDENTITE` retirée et `scripts/bascule.sh rollback` ; la crontab d'avant ;
+`EXTERNAL_AUTH=none` à l'atelier. Après les invitations, les mots de passe
+choisis vivent dans le socle seul : le retour arrière renverrait chacun à
+son ancien mot de passe Stalwart.
