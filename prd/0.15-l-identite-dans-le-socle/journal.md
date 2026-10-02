@@ -204,3 +204,25 @@ sert pas ; crochet retiré.
 **Contradiction** : la phase 1 cherchait le mot `sondes.conf` pour ne pas
 inclure deux fois le filtre ; un commentaire du vhost d'az le contenait, et
 l'inclusion n'a pas eu lieu. Reprise en phase 3, sur la directive même.
+
+## 2 oct. 2026 — le basculement
+
+**Question → réponse (Sadik)** : « achève la bascule ; tu peux utiliser
+sudo ; seuls les comptes qui étaient actifs doivent le rester ». `sudo` n'a
+servi qu'à rendre son groupe à `azcpge.env` et au vhost de l'atelier.
+
+**Contradiction** : `sed -i` sur `azcpge.env` a recréé le fichier sans son
+groupe `deploy` ; la bascule n'aurait pas pu le lire. Groupe rendu avant le
+déploiement — les fichiers de `/opt/secrets` se réécrivent sur place.
+
+**Contradiction** : l'atelier (`passport-openidconnect`) envoie son secret
+dans le corps ; le client était déclaré `client_secret_basic`, et l'échange
+du code échouait. Client réenregistré en `client_secret_post`.
+
+**Contradiction** : la connexion locale de l'atelier restait ouverte — ses
+comptes portent des mots de passe locaux, qui auraient contourné le socle et
+sa réserve aux `tutor`. Le fork n'a pas d'option pour la fermer : la page n'a
+plus que l'entrée par le socle, et nginx refuse `POST /login`.
+
+**Contradiction** : `diffuseur@` gardait un mot de passe d'application, qui
+l'aurait laissé ouvert en IMAP ; retiré (compte écarté en 0.03).

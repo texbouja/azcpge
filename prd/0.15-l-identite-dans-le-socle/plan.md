@@ -195,7 +195,7 @@ La raison de la montée en v0.16.24 (0.04.3) ; elles ne se perdent pas.
 | 11 — les mots de passe d'application | dans l'onglet *Sécurité* du socle ; IMAP éprouvé ; créés par le relais sans aucune permission `sys*` | livré |
 | 12 — le contrôle des connexions | § 5 ; migration 0092 | livré ; `sondes.conf` devant le socle à l'étape 8 |
 | 13 — Google | § 3 | en attente (Sadik) |
-| 14 — le basculement | § 11 ; option 2 de Sadik : basculer, puis inviter les huit qui se connectent | étapes 1 à 4 et 8 faites (2 oct.) |
+| 14 — le basculement | § 11 ; option 2 de Sadik : basculer, seuls les comptes déjà actifs le restent | **fait le 2 oct., 16 h 13** ; restent les invitations des sept, par Sadik |
 | 15 — les invitations envoyées | à tous | à faire |
 | 16 — recette | § 12 | à faire |
 
@@ -296,6 +296,34 @@ choisis vivent dans le socle seul.
 Constaté en chemin : le filtre `text` de `x:Account/query` ne trouve pas une
 adresse entière ; la recherche se fait par la partie locale (`name`), puis
 l'adresse se vérifie.
+
+### 11.1 Le basculement, tel qu'il a eu lieu (2 oct.)
+
+- **16 h 07 → 16 h 13** : déploiement avec `IDENTITE=socle` ; **16 h 13 min
+  42 s** : Stalwart sur l'annuaire OIDC du socle, redémarré.
+- **Comptes du socle** : 233 repris de Stalwart avec leurs rôles (195
+  `eleve`, 33 `tutor`, 3 `superStaff`, 1 `staff`, `sisadmin@` `admin`),
+  **aucun avec un mot de passe** ; celui de Sadik posé à la main
+  (le coffre). Les sept autres
+  personnes actives (journal de Stalwart depuis le 20 sept.) — Najia BAKAL,
+  Halima RAHMANI, Mimoun TAIBI, Rachid SEHLI, Achraf IDBARKA, Hamza MOUHTAJ,
+  Mohamed HIBATOUALLAH — entrent par l'invitation que Sadik leur envoie.
+- **Mots de passe d'application** : celui de `taibi.mimoun@` gardé ; celui de
+  `diffuseur@` (compte écarté en 0.03, sans connexion depuis le 20 sept.)
+  retiré.
+- **Atelier** : client `atelier` (`client_secret_post`, sans PKCE), réservé
+  aux `tutor` ; page de connexion réduite à l'entrée par le socle ; **nginx
+  refuse `POST /login`** sur `tex.mpstar.ma` (vhost, hors dépôt ; copie
+  `tex.mpstar.ma.avant-0.15`).
+- **Crontab** : `tache-du-socle.sh` pour les rappels, la copie des rôles à
+  3 h 30 ; la sentinelle lit le quota par l'admin de secours.
+- **Copies de retour** : le coffre,
+  `atelier.env.avant-0.15`, la crontab d'avant (bloc-notes de la session),
+  l'instantané des objets de Stalwart.
+- **Recette** (compte de Sadik, téléphone et poste) : connexion, courrier par
+  le relais (49 requêtes, aucune en échec), session tenue, onglet *Sécurité*,
+  SIS et LMS, atelier ; `admin@` et les anciens mots de passe refusés,
+  l'admin de secours admis ; copie des rôles cohérente (0 à rétablir).
 
 ## 12. La recette (lot 16)
 
