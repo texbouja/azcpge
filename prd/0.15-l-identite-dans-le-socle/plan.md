@@ -141,6 +141,43 @@ seuls) : **le socle ne délivre de code à l'atelier qu'aux comptes `tutor`**,
 et l'atelier ne crée aucun compte — ses comptes restent posés par
 `scripts/atelier-comptes.sh`. Deux barrières, chacune suffisante.
 
+### 6.1 Côté socle (lot 8, éprouvé sur l'essai)
+
+- **le client** : `scripts/identite-poser-client.ts --admin <IDENTITE_ADMINS>
+  --nom atelier --retour https://tex.mpstar.ma/oidc/login/callback
+  --sans-pkce`. `passport-openidconnect` 0.1.2, dans le fork de l'atelier, ne
+  sait pas le PKCE ; le client est confidentiel (secret) et son retour fixé ;
+- **la réserve** : `IDENTITE_CLIENTS_RESERVES=<client_id>:tutor` — le socle
+  refuse l'autorisation (403) à qui ne porte pas le rôle, lu dans Stalwart ;
+- **l'enregistrement des clients** n'est permis qu'aux adresses de
+  `IDENTITE_ADMINS` : sans cette règle, tout compte connecté le pouvait.
+
+Constaté sur l'essai : parcours d'autorisation complet (connexion du socle,
+code, jetons, `userinfo` : nom et adresse), session unique au second passage,
+403 pour un compte sans le rôle, et le même parcours sans PKCE.
+
+### 6.2 Côté atelier, au basculement (`/opt/atelier/.env`, sous `deploy`)
+
+```
+EXTERNAL_AUTH=oidc
+OVERLEAF_OIDC_PROVIDER_ID=oidc
+OVERLEAF_OIDC_PROVIDER_NAME=AZcpge
+OVERLEAF_OIDC_ISSUER=https://az.mpstar.ma/api/identite
+OVERLEAF_OIDC_AUTHORIZATION_URL=https://az.mpstar.ma/api/identite/oauth2/authorize
+OVERLEAF_OIDC_TOKEN_URL=https://az.mpstar.ma/api/identite/oauth2/token
+OVERLEAF_OIDC_USER_INFO_URL=https://az.mpstar.ma/api/identite/oauth2/userinfo
+OVERLEAF_OIDC_CLIENT_ID=…      # le coffre
+OVERLEAF_OIDC_CLIENT_SECRET=…
+OVERLEAF_OIDC_SCOPE=openid profile email
+OVERLEAF_OIDC_USER_ID_FIELD=sub
+OVERLEAF_OIDC_ALLOWED_EMAIL_DOMAINS=aucun.invalid   # l'atelier ne crée aucun compte
+OVERLEAF_ENABLE_REGISTRATION_PAGE=false
+```
+
+Un compte de l'atelier se lie par l'adresse au premier passage (code du
+fork) ; les identifiants du courtier qu'il porte encore sont remplacés.
+Retour arrière : `EXTERNAL_AUTH=none`, conteneur recréé.
+
 ## 7. Les régressions à prévenir
 
 On a monté Stalwart en v0.16.24 **pour les notifications** (0.04.3) : elles

@@ -21,9 +21,11 @@ import { jwt, twoFactor } from 'better-auth/plugins';
 import { passkey } from '@better-auth/passkey';
 import { oauthProvider } from '@better-auth/oauth-provider';
 import { nextCookies } from 'better-auth/next-js';
+import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { baseSis } from '@/db/client';
 import * as schema from '@/db/schema/identite';
-import { CHEMIN_IDENTITE, urlDuSocle } from '@/lib/identite/mode';
+import { CHEMIN_IDENTITE, stalwartInterne, urlDuSocle } from '@/lib/identite/mode';
+import { lireRolesDuCompte } from '@/lib/sis/roles';
 
 function construire() {
   const url = urlDuSocle();
@@ -68,6 +70,17 @@ function construire() {
       enabled: true,
       customRules: { '/sign-in/email': { window: 60, max: 30 }, '/two-factor/verify-totp': { window: 60, max: 30 } },
     },
+    // **Les clients réservés à un rôle** (`IDENTITE_CLIENTS_RESERVES`,
+    // `client_id:role,…`) : l'atelier aux seuls `tutor` (plan, § 6). Le rôle se
+    // lit dans Stalwart, comme le SIS le lit.
+    hooks: { before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== '/oauth2/authorize') return;
+      const role = clientsReserves().get(String(ctx.query?.client_id ?? ''));
+      if (!role) return;
+      const session = await getSessionFromCtx(ctx);
+      if (!session) return; // pas encore connecté : la page de connexion d'abord
+      if (!(await porteLeRole(session.user.email, role))) throw new APIError('FORBIDDEN', { message: 'role_requis' });
+    }) },
     disabledPaths: ['/token'],
     plugins: [
       // RS256 : l'algorithme que l'annuaire OIDC de Stalwart a vérifié sur le
@@ -81,10 +94,40 @@ function construire() {
       }),
       twoFactor({ issuer: 'AZcpge' }),
       passkey({ rpID: hote, rpName: 'AZcpge', origin: url }),
-      oauthProvider({ loginPage: '/fr/login', consentPage: '/fr/login' }),
+      oauthProvider({
+        loginPage: '/fr/login',
+        consentPage: '/fr/login',
+        // Sans cette règle, tout compte connecté pourrait enregistrer un client
+        // OAuth. Seuls les administrateurs de l'identité le peuvent
+        // (`IDENTITE_ADMINS`), par `scripts/identite-poser-client.ts`.
+        clientPrivileges: ({ user }) => !!user?.email && adminsDeLIdentite().has(user.email.toLowerCase()),
+      }),
       nextCookies(),
     ],
   });
+}
+
+/** `IDENTITE_ADMINS=sisadmin@…,…` — qui enregistre les clients OIDC. */
+function adminsDeLIdentite(): Set<string> {
+  return new Set((process.env.IDENTITE_ADMINS ?? '').split(',').map((a) => a.trim().toLowerCase()).filter(Boolean));
+}
+
+/** `IDENTITE_CLIENTS_RESERVES=atelier:tutor` — un client, le rôle qu'il exige. */
+function clientsReserves(): Map<string, string> {
+  return new Map(
+    (process.env.IDENTITE_CLIENTS_RESERVES ?? '')
+      .split(',')
+      .map((paire) => paire.trim().split(':'))
+      .filter((p): p is [string, string] => p.length === 2 && !!p[0] && !!p[1]),
+  );
+}
+
+async function porteLeRole(adresse: string, role: string): Promise<boolean> {
+  // Import paresseux : le jeton dépend de cette instance même.
+  const { jetonAuNomDe } = await import('@/lib/identite/jeton');
+  const { jeton } = await jetonAuNomDe(adresse, adresse);
+  const roles = await lireRolesDuCompte({ serverUrl: stalwartInterne(), authHeader: `Bearer ${jeton}`, username: adresse, hasSessionCookie: false, slot: 0, trusted: true }).catch((): string[] => []);
+  return roles.includes(role);
 }
 
 type Identite = ReturnType<typeof construire>;

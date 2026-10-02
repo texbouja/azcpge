@@ -34,6 +34,19 @@ export function ConnexionDuSocle({ google }: { google: boolean }) {
     void apiFetch("/api/config").then((r) => r.json()).then((c: { loginDomain?: string }) => setDomaine(c.loginDomain ?? "")).catch(() => undefined);
   }, []);
 
+  /**
+   * Au milieu d'un parcours OIDC (l'atelier), le serveur rend l'adresse où le
+   * reprendre : on y va, la session du webmail n'a pas à s'ouvrir ici.
+   */
+  const reprendre = (data: unknown): boolean => {
+    const d = data as { redirect?: boolean; url?: string } | null;
+    if (d?.redirect && d.url) {
+      window.location.href = d.url;
+      return true;
+    }
+    return false;
+  };
+
   const ouvrir = async () => {
     const ok = await loginSocle();
     if (!ok) setErreur(t("identite_refuse"));
@@ -66,10 +79,12 @@ export function ConnexionDuSocle({ google }: { google: boolean }) {
         const { data, error } = await identiteClient.signIn.email({ email: qualifier(adresse), password: motDePasse });
         if (error) return setErreur(t("identite_refuse"));
         if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) return setEtape("code");
+        if (reprendre(data)) return;
         await ouvrir();
       } else {
-        const { error } = await identiteClient.twoFactor.verifyTotp({ code: code.trim(), trustDevice: false });
+        const { data, error } = await identiteClient.twoFactor.verifyTotp({ code: code.trim(), trustDevice: false });
         if (error) return setErreur(t("identite_code_refuse"));
+        if (reprendre(data)) return;
         await ouvrir();
       }
     } finally {
@@ -83,6 +98,7 @@ export function ConnexionDuSocle({ google }: { google: boolean }) {
     try {
       const res = await identiteClient.signIn.passkey();
       if (res?.error) return setErreur(t("identite_cle_refusee"));
+      if (reprendre(res?.data)) return;
       await ouvrir();
     } finally {
       setOccupe(false);
