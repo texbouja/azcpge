@@ -37,8 +37,9 @@ export type Ecart =
   | 'trop_ancienne'
   | 'sans_destinataire';
 
-export interface Verdict {
-  aRappeler: SeanceARappeler[];
+export interface Verdict<T extends SeanceARappeler = SeanceARappeler> {
+  /** Les séances retenues, telles qu'on les a données — leurs autres champs passent. */
+  aRappeler: T[];
   /** Pourquoi chaque séance écartée l'a été — c'est ce qu'on lit en cherchant une panne. */
   ecartees: Array<{ id: string; motif: Ecart }>;
 }
@@ -62,16 +63,16 @@ export interface Verdict {
  *   devine pas : un mail envoyé au hasard est pire que pas de mail.
  *
  */
-export function seancesARappeler(
-  seances: SeanceARappeler[],
+export function seancesARappeler<T extends SeanceARappeler>(
+  seances: T[],
   {
     fuseau,
     delaiMinutes,
     fenetreHeures,
     maintenant
   }: { fuseau: string; delaiMinutes: number; fenetreHeures: number; maintenant: Date }
-): Verdict {
-  const aRappeler: SeanceARappeler[] = [];
+): Verdict<T> {
+  const aRappeler: T[] = [];
   const ecartees: Verdict['ecartees'] = [];
 
   for (const s of seances) {

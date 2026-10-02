@@ -1,0 +1,67 @@
+import { timingSafeEqual } from 'node:crypto';
+import { NextRequest, NextResponse } from 'next/server';
+import postgres from 'postgres';
+import { identiteDuSocle, stalwartInterne, urlDuSocle } from '@/lib/identite/mode';
+import { jetonAuNomDe } from '@/lib/identite/jeton';
+import { rappelerLAppel, type ContexteDeTache } from '@/lib/taches/rappel-appel';
+import { rappelerLeCahier } from '@/lib/taches/rappel-cahier';
+
+/**
+ * POST /api/taches/<tache>[?pour-de-vrai=1] — **les tâches du socle**
+ * (chantier 0.15, lot 7 ; plan § 7.3, voie 3).
+ *
+ * Une tâche sans personne derrière agit au nom d'un compte du centre
+ * (`TACHES_COMPTE`, `sisadmin@`), par un jeton que le socle se signe : aucun
+ * mot de passe dans un script. Le cron ne fait que frapper à la porte.
+ *
+ * Deux verrous, chacun suffisant à lui seul pour l'extérieur :
+ * - **la machine seule** : nginx pose toujours `X-Real-IP` ; une requête qui
+ *   le porte est venue du dehors ;
+ * - **le secret des tâches** (`TACHES_SECRET`), en en-tête.
+ *
+ * La route ne déclenche que des tâches nommées : même dérobé, le secret ne
+ * donne aucun pouvoir de `sisadmin@` au-delà d'un rappel.
+ */
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
+  'rappel-appel': rappelerLAppel,
+  'rappel-cahier': (ctx) => rappelerLeCahier(ctx, urlDuSocle()),
+};
+
+function secretValide(recu: string | null): boolean {
+  const attendu = process.env.TACHES_SECRET ?? '';
+  if (!attendu || !recu) return false;
+  const a = Buffer.from(recu);
+  const b = Buffer.from(attendu);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export async function POST(request: NextRequest, { params }: { params: Promise<{ tache: string }> }) {
+  const { tache } = await params;
+  const executer = TACHES[tache];
+  const compte = process.env.TACHES_COMPTE?.trim();
+  if (!identiteDuSocle() || !executer || !compte) return new NextResponse(null, { status: 404 });
+  if (request.headers.get('x-real-ip') || !secretValide(request.headers.get('x-tache-secret'))) {
+    return new NextResponse(null, { status: 404 });
+  }
+
+  const lignes: string[] = [];
+  const sql = postgres(process.env.SIS_DATABASE_URL ?? '', { prepare: false, max: 1 });
+  try {
+    const { jeton } = await jetonAuNomDe(compte, `tache:${tache}`);
+    const partis = await executer({
+      sql,
+      creds: { serverUrl: stalwartInterne(), authHeader: `Bearer ${jeton}`, username: compte, hasSessionCookie: false, slot: 0, trusted: true },
+      pourDeVrai: request.nextUrl.searchParams.get('pour-de-vrai') === '1',
+      journal: (l) => lignes.push(l),
+    });
+    return new NextResponse(`${lignes.join('\n')}\n`, { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8', 'x-partis': String(partis) } });
+  } catch (erreur) {
+    lignes.push(`✗ ${erreur instanceof Error ? erreur.message : String(erreur)}`);
+    return new NextResponse(`${lignes.join('\n')}\n`, { status: 500, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}

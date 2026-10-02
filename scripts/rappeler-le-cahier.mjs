@@ -31,8 +31,6 @@ const serveur = process.env.JMAP_SERVER_URL ?? 'https://mail.mpstar.ma';
 const origine = process.env.AZCPGE_ORIGINE ?? 'https://az.mpstar.ma';
 const pourDeVrai = process.argv.includes('--pour-de-vrai');
 
-/** L'heure murale du rappel, le soir. */
-const HEURE = process.env.RAPPEL_CAHIER_HEURE ?? '19:00';
 
 for (const [nom, v] of [
   ['SIS_DATABASE_URL', url],
@@ -47,96 +45,28 @@ for (const [nom, v] of [
 
 const sql = postgres(url, { prepare: false, max: 1 });
 
-/** La décision est pure et éprouvée ailleurs (`lib/lms/cahier-rappel.ts`). */
-const { rappelsDuSoir, courrierDuSoir } = await import(join(RACINE, 'lib/lms/cahier-rappel.ts'));
+/**
+ * La tâche vit dans `lib/taches/rappel-cahier.ts` (chantier 0.15) : ce script et la
+ * tâche du socle (`/api/taches/rappel-cahier`) exécutent la même chose. Ce script la
+ * mène sous le mot de passe de `sisadmin@` tant que Stalwart atteste ; après
+ * le basculement, le cron frappe à la route du socle.
+ */
+const { rappelerLeCahier } = await import(join(RACINE, 'lib/taches/rappel-cahier.ts'));
+
+const creds = {
+  serverUrl: serveur,
+  authHeader: `Basic ${Buffer.from(`${adresse}:${motDePasse}`).toString('base64')}`,
+  username: adresse,
+  hasSessionCookie: false,
+  slot: 0,
+  trusted: true
+};
 
 try {
-  const [config] = await sql`SELECT valeur FROM parametres WHERE cle = 'fuseau'`;
-  const fuseau = config?.valeur;
-  if (!fuseau) {
-    console.error('Le fuseau du centre n’est pas configuré. Rien ne se calcule sans lui.');
-    process.exit(2);
-  }
-
-  const maintenant = new Date();
-  const { jourDuCentre } = await import(join(RACINE, 'lib/sis/horloge.ts'));
-  const aujourdhui = jourDuCentre(maintenant, fuseau);
-
-  /**
-   * Les séances de cours et de TP **du jour du centre** : le jour se borne
-   * en heures murales, celles que la base porte. Le destinataire, c'est le
-   * professeur du cours : un remplacement n'y change rien (Sadik, 1ᵉʳ oct.).
-   */
-  const lignes = await sql`
-    SELECT s.id,
-           to_char(s.debut, 'YYYY-MM-DD HH24:MI:SS') AS debut,
-           to_char(s.fin, 'YYYY-MM-DD HH24:MI:SS')   AS fin,
-           c.nom                                     AS classe,
-           m.nom                                     AS matiere,
-           (e.seance_id IS NOT NULL)                 AS "aUneEntree",
-           r.envoye_le                               AS "rappelLe",
-           p.email                                   AS "destinataireEmail"
-      FROM seances s
-      JOIN classes c ON c.id = s.classe_id
-      LEFT JOIN matieres m ON m.id = s.matiere_id
-      LEFT JOIN affectations a
-             ON a.classe_id = s.classe_id AND a.matiere_id = s.matiere_id AND a.annee = s.annee
-      LEFT JOIN personnes p ON p.id = a.personne_id
-      LEFT JOIN cahier_entrees e ON e.seance_id = s.id
-      LEFT JOIN cahier_rappels r ON r.seance_id = s.id
-     WHERE s.type IN ('cours', 'tp')
-       AND s.debut >= ${`${aujourdhui} 00:00:00`}::timestamp
-       AND s.debut < ${`${aujourdhui} 00:00:00`}::timestamp + interval '1 day'
-  `;
-
-  const { parDestinataire, ecartees, heureVenue } = rappelsDuSoir(lignes, { fuseau, maintenant, heure: HEURE });
-  const nombre = parDestinataire.reduce((n, d) => n + d.seances.length, 0);
-  console.log(`${lignes.length} séance(s) aujourd’hui — ${nombre} sans entrée, ${parDestinataire.length} professeur(s) à rappeler.`);
-  for (const motif of new Set(ecartees.map((e) => e.motif))) {
-    console.log(`  · ${ecartees.filter((e) => e.motif === motif).length} écartée(s) : ${motif}`);
-  }
-  if (!heureVenue) console.log(`  · avant ${HEURE} : rien ne part.`);
-  if (parDestinataire.length === 0) process.exit(0);
-
-  const lien = `${origine}/lms`;
-  if (!pourDeVrai) {
-    for (const d of parDestinataire) console.log(`  → ${d.email} : ${courrierDuSoir(d.seances, lien).sujet}`);
-    console.log('\nRien n’a été envoyé. Relancer avec --pour-de-vrai.');
-    process.exit(0);
-  }
-
-  const { expedierCourrier } = await import(join(RACINE, 'lib/sis/courrier.ts'));
-  const creds = {
-    serverUrl: serveur,
-    authHeader: `Basic ${Buffer.from(`${adresse}:${motDePasse}`).toString('base64')}`,
-    username: adresse,
-    hasSessionCookie: false,
-    slot: 0,
-    trusted: true
-  };
-
-  let partis = 0;
-  for (const d of parDestinataire) {
-    try {
-      await expedierCourrier(creds, { destinataire: d.email, ...courrierDuSoir(d.seances, lien), lien: '/lms' });
-      // La marque se pose après l'envoi, jamais avant : poser d'abord ferait
-      // taire un rappel qui n'est jamais parti.
-      for (const s of d.seances) {
-        await sql`INSERT INTO cahier_rappels (seance_id, envoye_le) VALUES (${s.id}, now()) ON CONFLICT DO NOTHING`;
-      }
-      await sql`
-        INSERT INTO traces (id, sujet_id, role, genre, objet, objet_id, detail)
-        VALUES (gen_random_uuid()::text, ${adresse}, 'service', 'ecriture',
-                'rappel_cahier', ${d.seances[0].id}, ${`${d.seances.length} séance(s) → ${d.email}`})
-      `;
-      partis += 1;
-      console.log(`  ✓ ${d.email} — ${d.seances.length} séance(s)`);
-    } catch (erreur) {
-      // Une boîte pleine ne prive pas de rappel les professeurs qui suivent.
-      console.error(`  ✗ ${d.email} : ${erreur?.message ?? erreur}`);
-    }
-  }
-  console.log(`\n${partis} rappel(s) parti(s).`);
+  await rappelerLeCahier({ sql, creds, pourDeVrai, journal: (ligne) => console.log(ligne) }, origine);
+} catch (erreur) {
+  console.error(erreur?.message ?? erreur);
+  process.exitCode = 2;
 } finally {
   await sql.end({ timeout: 5 });
 }
