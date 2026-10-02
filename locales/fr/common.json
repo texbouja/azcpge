@@ -3935,6 +3935,7 @@
     "programme_modifie_le": "modifié le {quand}",
     "programme_abandonner": "Abandonner les modifications ?",
     "programme_aucun_cours": "Aucune colle dans vos matières.",
+    "programme_attendu": "Pas encore publié par le professeur de la matière",
     "planche_enregistree": "Enregistrée",
     "planche_vers_riche": "L’éditeur réécrira une partie du Markdown. Continuer ?",
     "erreur_fichier_non_pris": "PDF ou image seulement",

@@ -10,6 +10,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
 import { cn } from "@/lib/utils";
+import { ProgrammeLu, type ProgrammeDeColle } from "@/components/lms/lms-programme-de-colle";
 import { markdownEnTiptap, tiptapEnMarkdown, type NoeudTiptap } from "@/lib/sis/tiptap-markdown";
 import { Superposition } from "@/components/sis/superposition";
 import { RichTextEditor } from "@/components/email/rich-text-editor";
@@ -20,7 +21,8 @@ const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown"
 /**
  * **Les planches d'une colle** (chantier 0.22, lot 6) — **une par élève** :
  * les élèves passent en même temps, dans la même salle, chacun sur son
- * sujet. Le programme est celui de la colle. Chaque planche a trois modes, au choix
+ * sujet. Le programme est celui de la semaine, posé par le professeur de la
+ * matière (0.28), en lecture. Chaque planche a trois modes, au choix
  * du colleur : un fichier déposé, le texte riche (l'éditeur du courrier,
  * formules comprises), le Markdown (texte pur). Passer du riche au Markdown
  * se fait sans perte, et le retour aussi (`markdownEnTiptap`) ; il ne prévient
@@ -79,8 +81,8 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
   const [eleves, setEleves] = useState<Eleve[]>([]);
   const [brouillons, setBrouillons] = useState<Record<string, Brouillon>>({});
   const [courant, setCourant] = useState<string | null>(null);
-  const [programme, setProgramme] = useState("");
-  const [programmeChange, setProgrammeChange] = useState(false);
+  // Le programme de la semaine, posé par le professeur (0.28) : en lecture.
+  const [programme, setProgramme] = useState<ProgrammeDeColle | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [enregistree, setEnregistree] = useState(false);
@@ -106,11 +108,11 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
 
   const charger = useCallback(async () => {
     const r = await apiFetch(`/api/lms/colles/planches?creneau=${encodeURIComponent(creneauId)}&semaine=${semaine}`, { headers: getActiveAccountSlotHeaders() });
-    const corps = r.ok ? ((await r.json()) as { programme: string | null; eleves: Eleve[] }) : { programme: null, eleves: [] };
+    const corps = r.ok ? ((await r.json()) as { programme: ProgrammeDeColle | null; eleves: Eleve[] }) : { programme: null, eleves: [] };
     setEleves(corps.eleves);
     setBrouillons(Object.fromEntries(corps.eleves.map((e) => [e.id, brouillonDe(e.planche)])));
     setCourant(corps.eleves[0]?.id ?? null);
-    setProgramme(corps.programme ?? "");
+    setProgramme(corps.programme);
     setCharge(true);
   }, [creneauId, semaine]);
 
@@ -140,7 +142,7 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
 
   const composer = useCallback(
     async (format: "svg" | "pdf", signal?: AbortSignal) => {
-      const corps = { creneauId, semaine, eleveId: courant, mode, markdown: mode === "fichier" ? "" : enMarkdown(b), programme, format };
+      const corps = { creneauId, semaine, eleveId: courant, mode, markdown: mode === "fichier" ? "" : enMarkdown(b), format };
       if (mode !== "fichier") {
         return apiFetch("/api/lms/colles/planches/apercu", {
           method: "POST",
@@ -155,7 +157,7 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
       if (b.fichier) formulaire.set("fichier", b.fichier);
       return apiFetch("/api/lms/colles/planches/apercu", { method: "POST", headers: getActiveAccountSlotHeaders(), body: formulaire, signal });
     },
-    [creneauId, semaine, courant, mode, b, programme]
+    [creneauId, semaine, courant, mode, b]
   );
 
   // Recomposé 600 ms après la dernière frappe ; une composition dépassée s'abandonne.
@@ -202,9 +204,9 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
    * document dit ce que l'écran montre.
    */
   const telechargerLePdf = async () => {
-    if (aEnregistrer.length || programmeChange || enVol.current) {
+    if (aEnregistrer.length || enVol.current) {
       if (enVol.current) await enVol.current;
-      if ((aEnregistrer.length || programmeChange) && !(await enregistrerRef.current())) return;
+      if (aEnregistrer.length && !(await enregistrerRef.current())) return;
     }
     const r = await apiFetch(`/api/lms/colles/planches/groupe?creneau=${encodeURIComponent(creneauId)}&semaine=${semaine}`, { headers: getActiveAccountSlotHeaders() });
     if (!r.ok) {
@@ -232,7 +234,6 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
   const enregistrer = async (): Promise<boolean> => {
     if (enVol.current) return enVol.current;
     const envoyes = Object.fromEntries(aEnregistrer);
-    const programmeEnvoye = programme;
     enVol.current = (async () => {
       setEnCours(true);
       setErreur(null);
@@ -250,7 +251,7 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
         const r = await apiFetch("/api/lms/colles/planches", {
           method: "PUT",
           headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-          body: JSON.stringify({ creneauId, semaine, programme: programmeEnvoye, planches }),
+          body: JSON.stringify({ creneauId, semaine, planches }),
         });
         if (!r.ok) {
           const corps = (await r.json().catch(() => ({}))) as { error?: string };
@@ -263,7 +264,6 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
             Object.entries(tous).map(([id, x]) => [id, envoyes[id] && x === envoyes[id] ? { ...x, fichierNom: x.fichier?.name ?? x.fichierNom, fichier: null, change: false } : x])
           )
         );
-        setProgrammeChange((c) => (c && programmeRef.current === programmeEnvoye ? false : c));
         setEnregistree(true);
         return true;
       } catch {
@@ -276,25 +276,23 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
     })();
     return enVol.current;
   };
-  const programmeRef = useRef(programme);
-  programmeRef.current = programme;
   const enregistrerRef = useRef(enregistrer);
   enregistrerRef.current = enregistrer;
 
   // Une seconde et demie après la dernière frappe ; relancé si des frappes
   // sont arrivées pendant l'envoi précédent.
-  const aSauver = charge && (aEnregistrer.length > 0 || programmeChange);
+  const aSauver = charge && aEnregistrer.length > 0;
   useEffect(() => {
     if (!aSauver || enCours || erreur) return;
     const minuteur = window.setTimeout(() => void enregistrerRef.current(), 1500);
     return () => window.clearTimeout(minuteur);
-  }, [aSauver, enCours, erreur, brouillons, programme]);
+  }, [aSauver, enCours, erreur, brouillons]);
 
   /** Fermer attend l'enregistrement : rien ne se perd en refermant. */
   const fermer = async () => {
     if (aSauver || enVol.current) {
       if (enVol.current) await enVol.current;
-      if ((aEnregistrer.length > 0 || programmeChange) && !(await enregistrerRef.current())) return;
+      if (aEnregistrer.length > 0 && !(await enregistrerRef.current())) return;
     }
     onFerme();
   };
@@ -397,10 +395,14 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
 
             {mode === "markdown" && <EditeurMarkdown key={courant} valeur={b.markdown} onChange={(v) => courant && modifier(courant, { markdown: v })} />}
 
-            <label className="block space-y-1">
+            <div className="space-y-1">
               <span className="text-xs text-muted-foreground">{t("planche_programme")}</span>
-              <textarea value={programme} onChange={(e) => { setProgramme(e.target.value); setProgrammeChange(true); setEnregistree(false); }} rows={2} maxLength={2000} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
-            </label>
+              {programme ? (
+                <ProgrammeLu programme={programme} className="rounded-md border border-border bg-muted/30 px-3 py-2" />
+              ) : (
+                <p className="text-sm text-muted-foreground" title={t("programme_attendu")}>—</p>
+              )}
+            </div>
           </div>
           <div className={cn("relative min-w-0 flex-1 flex-col overflow-y-auto border-border bg-muted/40 p-3 lg:flex lg:border-s", vue === "apercu" ? "flex" : "hidden")}>
             {composeEnCours && <Loader2 className="absolute end-4 top-4 w-4 h-4 animate-spin text-muted-foreground" />}

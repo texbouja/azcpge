@@ -1,7 +1,8 @@
 import { and, asc, eq, gte, lt } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
-import { classes, cohortes, cohortesMembres, collesCreneaux, collesLignes, collesPlanches, collesProgrammes, colloscopes, matieres, personnes, seances } from '@/db/schema';
+import { classes, cohortes, cohortesMembres, collesCreneaux, collesLignes, collesPlanches, collesProgrammes, colloscopes, matieres, personnes, seances, type ModeDeCahier, type NotionDuCahier } from '@/db/schema';
+import { leProgrammeDeLaSemaine, ligneDuProgramme } from '@/lib/lms/programme-de-colle';
 import { lundiDe } from '@/lib/sis/colles-dates';
 import { anneeScolaire } from '@/lib/sis/horloge';
 import { creneauAffiche, type EnteteDePlanche } from '@/lib/sis/planche';
@@ -181,29 +182,45 @@ export function enteteDeLEleve(colle: Colle, eleveId: string, programme: string 
   return { ...reste, eleve: eleve.nom, programme };
 }
 
-/** Les planches de la colle (une par élève qui en a une) et son programme. */
-export async function lesPlanches(base: Base, creneauId: string, semaine: string) {
-  const [planches, [programme]] = await Promise.all([
-    base.select().from(collesPlanches).where(and(eq(collesPlanches.creneauId, creneauId), eq(collesPlanches.semaine, semaine))),
-    base
-      .select({ programme: collesProgrammes.programme })
-      .from(collesProgrammes)
-      .where(and(eq(collesProgrammes.creneauId, creneauId), eq(collesProgrammes.semaine, semaine)))
-  ]);
-  return { planches, programme: programme?.programme ?? null };
+/** Le programme d'une colle, tel que la planche le montre : notions et détail. */
+export interface ProgrammeDeLaPlanche {
+  notions: NotionDuCahier[];
+  mode: ModeDeCahier;
+  details: string;
 }
 
-/** Le programme de la colle : posé, remplacé, ou retiré s'il est vide. */
-export async function ecrireLeProgramme(base: Base, creneauId: string, semaine: string, programme: string | null, auteur: string): Promise<void> {
-  const cle = and(eq(collesProgrammes.creneauId, creneauId), eq(collesProgrammes.semaine, semaine));
-  if (!programme) {
-    await base.delete(collesProgrammes).where(cle);
-    return;
-  }
-  await base
-    .insert(collesProgrammes)
-    .values({ creneauId, semaine, programme, auteur })
-    .onConflictDoUpdate({ target: [collesProgrammes.creneauId, collesProgrammes.semaine], set: { programme, auteur, modifieLe: new Date() } });
+/**
+ * **Le programme de la colle** (0.28) : celui que le professeur de la
+ * matière a posé pour la semaine. À défaut, celui que le colleur avait écrit
+ * sur le créneau avant 0.28 — les semaines passées —, comme un titre.
+ */
+export async function leProgrammeDeLaColle(base: Base, creneauId: string, semaine: string): Promise<ProgrammeDeLaPlanche | null> {
+  const [c] = await base
+    .select({ classeId: colloscopes.classeId, matiereId: collesCreneaux.matiereId })
+    .from(collesCreneaux)
+    .innerJoin(collesLignes, eq(collesLignes.id, collesCreneaux.ligneId))
+    .innerJoin(colloscopes, eq(colloscopes.id, collesLignes.colloscopeId))
+    .where(eq(collesCreneaux.id, creneauId))
+    .limit(1);
+  const posee = c?.matiereId ? await leProgrammeDeLaSemaine(base, c.classeId, c.matiereId, semaine) : null;
+  if (posee) return { notions: posee.notions, mode: posee.mode as ModeDeCahier, details: posee.details };
+  const [ancien] = await base
+    .select({ programme: collesProgrammes.programme })
+    .from(collesProgrammes)
+    .where(and(eq(collesProgrammes.creneauId, creneauId), eq(collesProgrammes.semaine, semaine)));
+  return ancien ? { notions: [{ texte: ancien.programme }], mode: 'markdown', details: '' } : null;
+}
+
+/**
+ * Les planches de la colle (une par élève qui en a une) et son programme :
+ * la structure pour l'écran, la ligne pour l'en-tête des PDF.
+ */
+export async function lesPlanches(base: Base, creneauId: string, semaine: string) {
+  const [planches, programmeLu] = await Promise.all([
+    base.select().from(collesPlanches).where(and(eq(collesPlanches.creneauId, creneauId), eq(collesPlanches.semaine, semaine))),
+    leProgrammeDeLaColle(base, creneauId, semaine)
+  ]);
+  return { planches, programmeLu, programme: programmeLu ? ligneDuProgramme(programmeLu.notions) : null };
 }
 
 type Planche = typeof collesPlanches.$inferSelect;

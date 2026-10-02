@@ -3935,6 +3935,7 @@
     "programme_modifie_le": "updated {quand}",
     "programme_abandonner": "Discard changes?",
     "programme_aucun_cours": "No colles in your subjects.",
+    "programme_attendu": "Not yet published by the subject teacher",
     "planche_enregistree": "Saved",
     "planche_vers_riche": "The editor will rewrite part of the Markdown. Continue?",
     "erreur_fichier_non_pris": "PDF or image only",

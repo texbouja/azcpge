@@ -4,12 +4,13 @@ import { contexteDe } from '@/lib/lms/acces';
 import { colleurDuCreneau } from '@/lib/lms/planche-route';
 import { cleDuProfesseur, dossierRacine } from '@/lib/lms/publications';
 import { creer, dossierEnfant, nomLibre, supprimer, tousLesNoeuds } from '@/lib/lms/fichiers';
-import { ecrireLaPlanche, ecrireLeProgramme, laColle, lesPlanches, lireLEnvoi } from '@/lib/lms/planche';
+import { ecrireLaPlanche, laColle, lesPlanches, lireLEnvoi } from '@/lib/lms/planche';
 import { echec } from '@/lib/lms/reponses';
 
 /**
  * GET / PUT /api/lms/colles/planches — **les planches d'une colle** (0.22,
- * lot 6) : une par élève (chacun son sujet), et le programme de la colle,
+ * lot 6) : une par élève (chacun son sujet), et le programme de la semaine
+ * en lecture (0.28),
  * au colleur du créneau seul ; pour tout autre, elles n'existent pas (404).
  */
 export async function GET(request: NextRequest) {
@@ -19,11 +20,12 @@ export async function GET(request: NextRequest) {
     const semaine = p.get('semaine') ?? '';
     const c = await colleurDuCreneau(request, creneauId);
     if ('reponse' in c) return c.reponse;
-    const [colle, { planches, programme }] = await Promise.all([laColle(c.acteur.base, creneauId, semaine), lesPlanches(c.acteur.base, creneauId, semaine)]);
+    const [colle, { planches, programmeLu }] = await Promise.all([laColle(c.acteur.base, creneauId, semaine), lesPlanches(c.acteur.base, creneauId, semaine)]);
     if (!colle) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     return NextResponse.json({
       lmsId: c.acteur.lmsId,
-      programme,
+      // Le programme de la semaine, en lecture (0.28) : le colleur ne l'écrit plus.
+      programme: programmeLu,
       eleves: colle.eleves.map(({ email: _email, ...e }) => {
         const planche = planches.find((x) => x.eleveId === e.id);
         return {
@@ -58,7 +60,6 @@ export async function PUT(request: NextRequest) {
     const hors = lu.envoi.planches.find((p) => !colle.eleves.some((e) => e.id === p.eleveId));
     if (hors) return NextResponse.json({ error: 'eleve_hors_colle', champs: ['planches'] }, { status: 400 });
 
-    await ecrireLeProgramme(acteur.base, creneauId, semaine, lu.envoi.programme, acteur.adresse);
     const { planches: existantes } = await lesPlanches(acteur.base, creneauId, semaine);
     const ctx = contexteDe(acteur);
     let noeuds: Awaited<ReturnType<typeof tousLesNoeuds>> | null = null;
@@ -98,7 +99,7 @@ export async function PUT(request: NextRequest) {
       genre: 'ecriture',
       objet: 'planche_de_colle',
       objetId: `${creneauId}|${semaine}`,
-      detail: ecrites.length ? `planches : ${ecrites.join(' ; ')}` : 'programme'
+      detail: ecrites.length ? `planches : ${ecrites.join(' ; ')}` : 'aucune'
     });
     return NextResponse.json({ ok: true });
   } catch (error) {

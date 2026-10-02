@@ -43,7 +43,6 @@ export async function POST(request: NextRequest) {
     const eleveId = typeof corps.eleveId === 'string' ? corps.eleveId : '';
     const semaine = typeof corps.semaine === 'string' ? corps.semaine : '';
     const markdown = typeof corps.markdown === 'string' ? corps.markdown : '';
-    const programme = typeof corps.programme === 'string' ? corps.programme.slice(0, 2_000).trim() || null : null;
     const format = corps.format === 'pdf' ? 'pdf' : 'svg';
     const enFichier = corps.mode === 'fichier';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(semaine) || lundiDe(semaine) !== semaine) return NextResponse.json({ error: 'semaine_invalide' }, { status: 400 });
@@ -53,7 +52,8 @@ export async function POST(request: NextRequest) {
     const c = await colleurDuCreneau(request, creneauId);
     if ('reponse' in c) return c.reponse;
     const { acteur } = c;
-    const colle = await laColle(acteur.base, creneauId, semaine);
+    // Le programme de l'en-tête est celui de la semaine (0.28), jamais celui que le navigateur envoie.
+    const [colle, { programme }] = await Promise.all([laColle(acteur.base, creneauId, semaine), lesPlanches(acteur.base, creneauId, semaine)]);
     const entete = colle && enteteDeLEleve(colle, eleveId, programme);
     if (!entete) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
 
