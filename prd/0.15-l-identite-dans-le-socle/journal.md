@@ -110,3 +110,19 @@ Constaté sur l'essai : un compte connecté qui sonde fait bannir le socle, et
 tout le courrier tombe. Gardes : chemins de JMAP seuls au relais, et
 l'adresse du socle en `AllowedIp` (plan, § 13.2). Effacer un `BlockedIp`
 exige un redémarrage de Stalwart.
+
+**Chemin écarté** (Sadik, 2 oct.) : faire porter la vraie adresse jusqu'à
+Stalwart pour le remettre derrière nginx. `X-Forwarded-For` ne change pas
+l'attribution des bannissements (0.05, journal du 20 sept.). Le protocole
+PROXY, que le relais pourrait envoyer sur l'écouteur interne, éprouvé sur
+l'essai : 40 puis 100 sondes annoncées depuis des adresses fictives —
+**personne n'est banni**, ni l'adresse annoncée ni le socle ; sans PROXY, la
+même sonde bannit aussitôt. Stalwart exempte le mandataire de confiance au
+lieu d'attribuer au client. Le contrôle des connexions web ne peut donc
+vivre que devant Stalwart : dans le socle (Better Auth) et nginx.
+
+**Question → réponse** (Sadik, 2 oct.) : la connexion de l'essai a réussi
+sur un navigateur où la connexion par Stalwart échouait — mais c'était une
+première connexion, que Stalwart réussissait aussi. Rien n'est prouvé ; et
+tant que les rôles viennent de Stalwart, le socle dépend encore de lui à
+chaque requête.
