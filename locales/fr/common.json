@@ -1955,6 +1955,9 @@
       "manage_description": "Ajouter, modifier ou supprimer des apps personnalisées de la barre latérale"
     },
     "sis": {
+      "scan_title": "Scanner",
+      "scan_pages_label": "Pages d'un scan",
+      "erreur_pages_invalides": "De 1 à 20 pages",
       "absences_title": "Absences",
       "baremes_title": "Coefficients des matières",
       "grille_colles_title": "Grille des colles",

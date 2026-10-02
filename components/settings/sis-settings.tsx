@@ -25,6 +25,7 @@ import { GrilleColles } from '@/components/sis/grille-colles';
 interface Configuration {
   fuseau: string;
   delaiJustificationHeures: number;
+  scanPagesMax: number;
   peutEcrire?: boolean;
 }
 
@@ -55,6 +56,7 @@ function ReglagesDuCentre({ partie }: { partie: 'centre' | 'absences' }) {
   const t = useTranslations('settings.sis');
   const [configuration, setConfiguration] = useState<Configuration | null>(null);
   const [delai, setDelai] = useState('');
+  const [pages, setPages] = useState('');
   const [etat, setEtat] = useState<'chargement' | 'pret' | 'envoi' | 'enregistre'>('chargement');
   const [erreur, setErreur] = useState<string | null>(null);
 
@@ -72,6 +74,7 @@ function ReglagesDuCentre({ partie }: { partie: 'centre' | 'absences' }) {
       const corps = (await r.json()) as Configuration;
       setConfiguration(corps);
       setDelai(String(corps.delaiJustificationHeures));
+      setPages(String(corps.scanPagesMax));
       setEtat('pret');
     } catch {
       setErreur('indisponible');
@@ -83,7 +86,7 @@ function ReglagesDuCentre({ partie }: { partie: 'centre' | 'absences' }) {
     charger();
   }, [charger]);
 
-  const enregistrer = useCallback(async () => {
+  const enregistrer = useCallback(async (champs: Record<string, number>) => {
     setEtat('envoi');
     setErreur(null);
 
@@ -91,7 +94,7 @@ function ReglagesDuCentre({ partie }: { partie: 'centre' | 'absences' }) {
       const r = await apiFetch('/api/sis/parametres', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({ delaiJustificationHeures: Number(delai) })
+        body: JSON.stringify(champs)
       });
 
       if (!r.ok) {
@@ -101,13 +104,13 @@ function ReglagesDuCentre({ partie }: { partie: 'centre' | 'absences' }) {
         return;
       }
 
-      setConfiguration(await r.json());
+      setConfiguration({ ...(await r.json()), peutEcrire: true });
       setEtat('enregistre');
     } catch {
       setErreur('indisponible');
       setEtat('pret');
     }
-  }, [delai]);
+  }, []);
 
   if (etat === 'chargement') {
     return (
@@ -148,7 +151,7 @@ function ReglagesDuCentre({ partie }: { partie: 'centre' | 'absences' }) {
             {peutEcrire && (
               <div className="flex items-center gap-3">
                 <button
-                  onClick={enregistrer}
+                  onClick={() => void enregistrer({ delaiJustificationHeures: Number(delai) })}
                   disabled={!modifie || etat === 'envoi'}
                   className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
                 >
@@ -174,6 +177,39 @@ function ReglagesDuCentre({ partie }: { partie: 'centre' | 'absences' }) {
               déplacerait toutes les heures déjà posées — une bascule, pas une
               préférence. Il se pose à l'ouverture du centre. */}
           <p className="text-sm tabular-nums">{configuration?.fuseau ?? '—'}</p>
+        </SettingsSection>
+      )}
+
+      {partie === 'centre' && (
+        <SettingsSection title={t('scan_title')}>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="block space-y-1 w-40">
+              <span className="text-sm">{t('scan_pages_label')}</span>
+              <input
+                type="number"
+                min={1}
+                max={20}
+                value={pages}
+                disabled={!peutEcrire || etat === 'envoi'}
+                onChange={(e) => {
+                  setPages(e.target.value);
+                  setEtat('pret');
+                }}
+                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm tabular-nums disabled:opacity-60"
+              />
+            </label>
+            {peutEcrire && (
+              <button
+                onClick={() => void enregistrer({ scanPagesMax: Number(pages) })}
+                disabled={!configuration || pages === String(configuration.scanPagesMax) || etat === 'envoi'}
+                className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
+              >
+                {etat === 'envoi' && <Loader2 className="w-4 h-4 animate-spin" />}
+                {t('enregistrer')}
+              </button>
+            )}
+          </div>
+          {erreur && <p className="text-sm text-red-500">{t(`erreur_${erreur}`)}</p>}
         </SettingsSection>
       )}
     </div>

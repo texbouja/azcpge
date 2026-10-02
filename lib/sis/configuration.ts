@@ -26,6 +26,8 @@ type Base = PostgresJsDatabase<typeof schema>;
 
 export const CLE_FUSEAU = 'fuseau';
 export const CLE_DELAI = 'delai_justification_heures';
+export const CLE_SCAN_PAGES = 'scan_pages_max';
+export const PAGES_DE_SCAN_PAR_DEFAUT = 5;
 
 export class ConfigurationIncomplete extends Error {
   constructor(
@@ -41,6 +43,15 @@ export class ConfigurationIncomplete extends Error {
 export interface ConfigurationDuCentre {
   fuseau: string;
   delaiJustificationHeures: number;
+  /** Le nombre de pages d'un scan (0.27) — Sadik : cinq. */
+  scanPagesMax: number;
+}
+
+/** Un nombre de pages de scan lisible : de 1 à 20, ou rien. */
+export function pagesDeScanLisibles(valeur: unknown): number | null {
+  const n = typeof valeur === 'number' ? valeur : Number(String(valeur ?? '').trim());
+  if (!Number.isInteger(n) || n < 1 || n > 20) return null;
+  return n;
 }
 
 /**
@@ -79,7 +90,7 @@ export async function lireLaConfiguration(base: Base): Promise<ConfigurationDuCe
   const lignes = await base
     .select({ cle: parametres.cle, valeur: parametres.valeur })
     .from(parametres)
-    .where(inArray(parametres.cle, [CLE_FUSEAU, CLE_DELAI]));
+    .where(inArray(parametres.cle, [CLE_FUSEAU, CLE_DELAI, CLE_SCAN_PAGES]));
 
   const par = new Map(lignes.map((l) => [l.cle, l.valeur]));
 
@@ -93,5 +104,9 @@ export async function lireLaConfiguration(base: Base): Promise<ConfigurationDuCe
     throw new ConfigurationIncomplete('Le délai de justification n’est pas déclaré.', CLE_DELAI);
   }
 
-  return { fuseau, delaiJustificationHeures: delai };
+  // Absent avant la migration 0093 : la valeur de Sadik, cinq — non une valeur
+  // inventée, la décision même, que la migration pose ensuite en base.
+  const scanPagesMax = pagesDeScanLisibles(par.get(CLE_SCAN_PAGES)) ?? PAGES_DE_SCAN_PAR_DEFAUT;
+
+  return { fuseau, delaiJustificationHeures: delai, scanPagesMax };
 }

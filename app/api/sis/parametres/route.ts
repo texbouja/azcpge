@@ -17,6 +17,8 @@ import { exigerEcran } from '@/lib/sis/garde';
 import {
   CLE_DELAI,
   CLE_FUSEAU,
+  CLE_SCAN_PAGES,
+  pagesDeScanLisibles,
   ConfigurationIncomplete,
   delaiLisible,
   fuseauLisible,
@@ -55,7 +57,7 @@ export async function PUT(request: NextRequest) {
   if (!verdict.ok) return verdict.reponse;
 
   const { garde } = verdict;
-  const corps = (await request.json().catch(() => ({}))) as { delaiJustificationHeures?: unknown; fuseau?: unknown };
+  const corps = (await request.json().catch(() => ({}))) as { delaiJustificationHeures?: unknown; fuseau?: unknown; scanPagesMax?: unknown };
 
   const aPoser: Array<{ cle: string; valeur: string }> = [];
 
@@ -73,6 +75,14 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: 'fuseau_invalide', champs: ['fuseau'] }, { status: 400 });
     }
     aPoser.push({ cle: CLE_FUSEAU, valeur: fuseau });
+  }
+
+  if (corps.scanPagesMax !== undefined) {
+    const pages = pagesDeScanLisibles(corps.scanPagesMax);
+    if (!pages) {
+      return NextResponse.json({ error: 'pages_invalides', champs: ['scanPagesMax'] }, { status: 400 });
+    }
+    aPoser.push({ cle: CLE_SCAN_PAGES, valeur: String(pages) });
   }
 
   if (aPoser.length === 0) {

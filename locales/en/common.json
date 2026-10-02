@@ -1962,6 +1962,9 @@
       "manage_description": "Add, edit, or remove custom apps from your sidebar"
     },
     "sis": {
+      "scan_title": "Scanner",
+      "scan_pages_label": "Pages per scan",
+      "erreur_pages_invalides": "From 1 to 20 pages",
       "absences_title": "Absences",
       "baremes_title": "Subject coefficients",
       "grille_colles_title": "Colle marking grid",
