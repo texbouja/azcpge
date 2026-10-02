@@ -192,10 +192,10 @@ La raison de la montée en v0.16.24 (0.04.3) ; elles ne se perdent pas.
 | 8 — l'atelier | client OIDC réservé aux `tutor` | livré (côté socle) |
 | 9 — les rôles dans le socle | greffon `admin` (migration 0090) ; `lib/sis/roles.ts` et la réserve de l'atelier lisent le socle ; `poussee.ts` écrit le socle ; `scripts/identite-roles.ts` reprend et pose (`basculer-roles.mjs` retiré de l'usage) | livré ; reprise de la production au basculement |
 | 10 — la copie des rôles | à chaque jeton, à chaque changement, chaque nuit (`tache-du-socle.sh roles`, migration 0091) | livré ; la tâche de nuit en crontab au basculement |
-| 11 — les mots de passe d'application | dans l'onglet *Sécurité* du socle ; IMAP éprouvé ; limités au courrier | posé ; IMAP et limites à faire |
-| 12 — le contrôle des connexions | § 5 | à faire |
+| 11 — les mots de passe d'application | dans l'onglet *Sécurité* du socle ; IMAP éprouvé ; créés par le relais sans aucune permission `sys*` | livré |
+| 12 — le contrôle des connexions | § 5 ; migration 0092 | livré ; `sondes.conf` devant le socle à l'étape 8 |
 | 13 — Google | § 3 | en attente (Sadik) |
-| 14 — le basculement | § 11, sur le go de Sadik | à faire |
+| 14 — le basculement | § 11, sur le go de Sadik | étapes 1 à 3 faites (2 oct.) ; la suite attend les invitations |
 | 15 — les invitations envoyées | à tous | à faire |
 | 16 — recette | § 12 | à faire |
 
@@ -239,10 +239,20 @@ migration ne passe jamais avec un déploiement.
    mots de passe : rien n'est coupé.
 7. **Les comptes du socle** : `sisadmin@`, puis tous les comptes inscrits ;
    **leurs rôles repris de Stalwart** ; le client de l'atelier.
-8. **Stalwart derrière nginx** (`root`, Sadik) : son 443 public retiré du
-   compose, `mail.mpstar.ma` servi par nginx en écrasant `X-Forwarded-For`
-   (`$remote_addr`) s'il reste utile, `84.247.132.33` libérée ; puis
-   `Http.useXForwarded = true`.
+8. **Stalwart derrière nginx** — `/tmp/essai-0.15/pose-basculement.sh`
+   (`root`, Sadik), en trois phases :
+   1. nginx sert `mail.mpstar.ma` et `autoconfig` en :80 sur `84.247.132.33`
+      (défi ACME) ; `sondes.conf` devant le socle ;
+   2. certbot (webroot) renouvelle le certificat de Stalwart ; le crochet
+      `stalwart-certs.sh` le recopie dans `/opt/mail/certs` ;
+   3. *l'agent* retire `84.247.132.33:443` du compose de Stalwart (sous
+      `deploy`) ; puis nginx prend ce 443 et relaie vers `127.0.0.1:8080` en
+      **écrasant** `X-Forwarded-For`.
+   Puis *l'agent* : le fournisseur ACME de Stalwart retiré (il renouvelait
+   par TLS-ALPN sur ce 443), `Http.useXForwarded = true`.
+   **L'adresse `84.247.132.33` reste** : elle porte le MX et le PTR de
+   `mail.mpstar.ma` ; seul son HTTP passe de Stalwart à nginx. La libérer
+   demanderait de déplacer MX et PTR — à part, si jamais.
 9. **Stalwart, annuaire OIDC** : `issuerUrl https://az.mpstar.ma/api/identite`,
    `claimUsername preferred_username`, `usernameDomain mpstar.ma`,
    `requireAudience stalwart`, `requireScopes openid email`, sans
@@ -304,3 +314,8 @@ Téléphone et poste :
 
 1. **La personne sans adresse personnelle** (1 sur 231) : un lien remis en
    main propre ?
+2. **Basculer sans inviter** : à l'étape 6, le socle atteste, et les mots de
+   passe Stalwart n'ouvrent plus rien ; personne n'a de mot de passe au socle
+   sans invitation. Basculer en gardant le lot 15 pour plus tard, c'est
+   fermer la porte à tous jusqu'à l'invitation — Sadik compris, sauf compte
+   posé à la main.

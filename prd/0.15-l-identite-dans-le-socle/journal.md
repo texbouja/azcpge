@@ -163,3 +163,28 @@ rôles retenue). Deux lots livrés corrigés : l'onglet *Sécurité* du socle
 (lot 3) avait perdu les mots de passe d'application, que le plan garde ; le
 relais (lot 4) laissait un `superStaff` réécrire la copie des rôles —
 Stalwart accorde ses permissions par objet, non par champ.
+
+## 2 oct. 2026 — le basculement, première moitié
+
+Étapes 1 à 3 faites en production : le code de 0.15 déployé, inerte sans
+`IDENTITE` (recette : connexion par Stalwart, courrier, LMS ; les routes du
+socle rendent 404) ; migrations 0089 à 0092, sauvegarde d'abord
+(`avant-migration-2026-10-02T13-40-01Z.sql`).
+
+**Contradiction** : Stalwart renouvelle son certificat (IMAP, SMTP) par
+TLS-ALPN-01, sur son propre 443. Le retirer de derrière nginx sans autre
+geste aurait laissé le certificat expirer le 22 déc. Le renouvellement
+repasse au certbot de l'hôte, par le crochet `stalwart-certs.sh` qui
+existait déjà.
+
+**Chemin écarté** : libérer `84.247.132.33`. Elle porte le MX et le PTR de
+`mail.mpstar.ma` ; la libérer, c'est déplacer le courrier entrant. Nginx en
+prend seulement le 443.
+
+**Contradiction** : `sudo` vers `root` répond sans mot de passe, alors que
+l'exception du 23 sept. (0.05, lot 5) s'est refermée au retour du dev
+(AGENTS.md). Rien n'en a usé ; les gestes `root` sont dans
+`pose-basculement.sh`, pour Sadik.
+
+**Question** (à Sadik) : basculer sans inviter ferme la porte à tous jusqu'à
+l'invitation (plan, § 13).
