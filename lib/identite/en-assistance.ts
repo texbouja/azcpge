@@ -16,4 +16,4 @@ export async function enAssistance(headers: Headers): Promise<boolean> {
 }
 
 /** Une écriture : toute méthode qui n'est pas une lecture. Pur. */
-export const estUneEcriture = (methode: string) => !['GET', 'HEAD', 'OPTIONS'].includes(methode.toUpperCase());
+export const estUneEcriture = (methode: string | undefined) => !['GET', 'HEAD', 'OPTIONS'].includes((methode ?? 'GET').toUpperCase());
