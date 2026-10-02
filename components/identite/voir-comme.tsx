@@ -226,3 +226,38 @@ export function BoutonVoirCommeLaPersonne({ adresse }: { adresse: string }) {
     </button>
   );
 }
+
+/**
+ * **Les sessions ouvertes sur mon compte** (lot 8), dans *Ma fiche* — quand,
+ * par qui. Rien, s'il n'y en a jamais eu.
+ */
+export function HistoriqueAssistance() {
+  const t = useTranslations("sidebar");
+  const [sessions, setSessions] = useState<Array<{ quand: string | null; par: string | null; fermee: boolean }>>([]);
+
+  useEffect(() => {
+    void fetch("/api/identite/assistance/historique", { credentials: "same-origin" })
+      .then(async (r) => (r.ok ? setSessions(((await r.json()) as { sessions: typeof sessions }).sessions) : null))
+      .catch(() => null);
+  }, []);
+
+  if (!sessions.length) return null;
+
+  return (
+    <section className="space-y-2 rounded-lg border border-border p-3">
+      <h3 className="flex items-center gap-2 text-sm font-semibold">
+        <LifeBuoy className="h-4 w-4 text-muted-foreground" />
+        {t("assistance_historique")}
+      </h3>
+      <ul className="space-y-0.5 text-sm">
+        {sessions.map((s, i) => (
+          <li key={i} className="flex flex-wrap gap-x-3">
+            <span className="tabular-nums text-muted-foreground">{s.quand ? `${s.quand.slice(8, 10)}/${s.quand.slice(5, 7)} ${s.quand.slice(11, 16)}` : "—"}</span>
+            <span>{s.par}</span>
+            <span className="text-muted-foreground">{t(s.fermee ? "assistance_fermee" : "assistance_ouverte")}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { HistoriqueAssistance } from "@/components/identite/voir-comme";
 import { useTranslations } from "next-intl";
 import { Loader2, AlertTriangle, UserRound } from "lucide-react";
 import { Fiche, type DonneeDeFiche, type SuiviDeFiche } from "@/components/sis/fiche";
@@ -194,6 +195,9 @@ export function MaFiche() {
       />
 
       {scolaire && <MesReclamations ouvrir={(id) => setOuverte(`/api/sis/reclamations/${id}`)} version={version} />}
+
+      {/* **Voir comme** (0.16) : qui a regardé mon compte, et quand. */}
+      <HistoriqueAssistance />
 
       {ouverte && <Reclamation adresse={ouverte} onFerme={() => setOuverte(null)} onChange={() => setVersion((v) => v + 1)} />}
 

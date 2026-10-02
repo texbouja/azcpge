@@ -140,6 +140,36 @@ export function voirComme(options: { accordOuvert?: AccordOuvert } = {}): Better
         return ctx.json({ echeance: accord ? await muralDuCentre(accord.echeance) : null });
       }),
 
+      // **Ce que la personne en voit** (lot 8) : les sessions ouvertes sur son
+      // compte — quand, par qui. *Ma fiche* les garde.
+      historiqueAssistance: createAuthEndpoint('/assistance/historique', { method: 'GET', requireHeaders: true }, async (ctx) => {
+        const session = await getSessionFromCtx(ctx);
+        if (!session) throw APIError.fromStatus('UNAUTHORIZED');
+        const { traces, personnes } = await import('@/db/schema');
+        const { and, desc, eq, inArray } = await import('drizzle-orm');
+        const base = baseSis();
+        const lignes = await base
+          .select({ quand: traces.quand, sujet: traces.sujetId, detail: traces.detail })
+          .from(traces)
+          .where(and(eq(traces.objet, 'voir_comme_assistance'), eq(traces.objetId, session.user.email.toLowerCase())))
+          .orderBy(desc(traces.quand))
+          .limit(30);
+        const adresses = [...new Set(lignes.map((l) => l.sujet).filter((s): s is string => !!s))];
+        const noms = new Map(
+          adresses.length
+            ? (await base.select({ email: personnes.email, prenom: personnes.prenom, nom: personnes.nom }).from(personnes).where(inArray(personnes.email, adresses))).map((p) => [p.email, `${p.prenom} ${p.nom}`])
+            : []
+        );
+        const { fuseau } = await lireLaConfiguration(base);
+        return ctx.json({
+          sessions: lignes.map((l) => ({
+            quand: l.quand ? heureMuraleDuCentre(new Date(l.quand), fuseau) : null,
+            par: (l.sujet && noms.get(l.sujet)) ?? l.sujet,
+            fermee: l.detail === 'fermée'
+          }))
+        });
+      }),
+
       // **L'accord d'assistance** (lot 6) : la personne l'ouvre et le retire
       // elle-même. Une session « voir comme » n'y touche pas — l'admin ne se
       // prolonge pas l'accès qu'on lui a donné.
