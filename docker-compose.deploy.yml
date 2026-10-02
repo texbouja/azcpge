@@ -47,6 +47,10 @@ services:
     networks:
       - default
       - socle
+      # Le réseau de Stalwart (0.15) : le socle relaie JMAP vers
+      # http://stalwart:8080 et y écrit la copie des rôles. Sans effet tant que
+      # IDENTITE n'est pas posée.
+      - mail_default
 
   # **Notre relais de notifications** (0.04.3) : le relais Bulwark, épinglé
   # à un commit et construit à part (journal 0.04.3). Aucun port publié : il
@@ -71,4 +75,6 @@ volumes:
 networks:
   default: {}
   socle:
+    external: true
+  mail_default:
     external: true
