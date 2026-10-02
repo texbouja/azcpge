@@ -191,7 +191,7 @@ La raison de la montée en v0.16.24 (0.04.3) ; elles ne se perdent pas.
 | 7 — les tâches du socle | rappels au nom de `sisadmin@`, route réservée à la machine | livré |
 | 8 — l'atelier | client OIDC réservé aux `tutor` | livré (côté socle) |
 | 9 — les rôles dans le socle | greffon `admin` (migration 0090) ; `lib/sis/roles.ts` et la réserve de l'atelier lisent le socle ; `poussee.ts` écrit le socle ; `scripts/identite-roles.ts` reprend et pose (`basculer-roles.mjs` retiré de l'usage) | livré ; reprise de la production au basculement |
-| 10 — la copie des rôles | à chaque jeton, à chaque changement, chaque nuit | à faire |
+| 10 — la copie des rôles | à chaque jeton, à chaque changement, chaque nuit (`tache-du-socle.sh roles`, migration 0091) | livré ; la tâche de nuit en crontab au basculement |
 | 11 — les mots de passe d'application | dans l'onglet *Sécurité* du socle ; IMAP éprouvé ; limités au courrier | posé ; IMAP et limites à faire |
 | 12 — le contrôle des connexions | § 5 | à faire |
 | 13 — Google | § 3 | en attente (Sadik) |
@@ -271,6 +271,19 @@ choisis vivent dans le socle seul.
 | rôle retiré **dans Stalwart** | le SIS voit toujours `superStaff` : il lit le socle |
 | rôle changé **dans le socle** (`staff`, puis aucun) | le SIS suit aussitôt |
 | réserve de l'atelier | `superStaff` refusé (403) ; `tutor` ajouté dans le socle → admis |
+
+### 10.2 Le lot 10 sur l'essai (2 oct.)
+
+| déclencheur | contrôle | résultat |
+| --- | --- | --- |
+| un rôle changé au socle | `staff,tutor` puis `superStaff` | copiés aussitôt dans Stalwart |
+| la nuit | rôle retouché à la main dans Stalwart (`User`) | à blanc : 1 à rétablir ; pour de vrai : `superStaff` rétabli |
+| un jeton signé | copie notée périmée, Stalwart à `staff` | à la connexion : `superStaff` réécrit, copie notée |
+| aucun | connexion, courrier, onglet *Sécurité* sur téléphone | inchangés |
+
+Constaté en chemin : le filtre `text` de `x:Account/query` ne trouve pas une
+adresse entière ; la recherche se fait par la partie locale (`name`), puis
+l'adresse se vérifie.
 
 ## 12. La recette (lot 16)
 
