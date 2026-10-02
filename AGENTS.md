@@ -13,8 +13,12 @@ les choses se nomment par ce qu'elles **sont**.
 ## Le vocabulaire, avant la technique
 
 - **socle** : le webmail forké (azcpge) et ce que nous y posons — l'entrée,
-  l'identification, les routes d'hôte. **Stalwart** reste le serveur, seule
-  autorité des mots de passe et source de vérité sur le temps.
+  l'identification, les routes d'hôte. **Depuis 0.15, le socle atteste** :
+  comptes, mots de passe, TOTP, clés d'accès et **rôles** vivent dans Better
+  Auth (schéma `identite` de la base SIS) ; il est le fournisseur OIDC de
+  Stalwart et de l'atelier. **Stalwart** reste le serveur de courrier et la
+  source de vérité sur le temps ; il porte une copie des rôles que le socle
+  seul écrit.
 - **sis** et **lms** : les modules maison, posés dans le socle comme les
   modules courrier, calendrier, contacts, files. Ils ne réapparaissent jamais
   comme sous-domaines.
@@ -151,16 +155,27 @@ posée.
   Depuis v0.16 l'administration ne passe **plus** par le REST `/api/admin/*`
   (404) : elle est servie en JMAP (capabilité `urn:stalwart:jmap`, porte
   `/jmap`) et par le CLI officiel `stalwart-cli` (v1.0.12, binaire autonome
-  dans `/opt/mail/bin/stalwart-cli-x86_64-unknown-linux-gnu/`). Il
-  s'authentifie en Basic sous l'**adresse entière** `admin@mpstar.ma` —
-  `admin` nu rend 401, que le CLI déguise en `failed to refresh schema` :
+  dans `/opt/mail/bin/stalwart-cli-x86_64-unknown-linux-gnu/`).
+
+  **Depuis 0.15 (2 oct. 2026), Stalwart a pour annuaire l'OIDC du socle** :
+  aucun compte n'y entre plus par mot de passe — `admin@mpstar.ma` compris
+  (401) — sauf **l'admin de secours** (la porte de secours, dans
+  l'environnement de Stalwart, lisible sous `deploy`) et les **mots de passe
+  d'application** (IMAP, SMTP), qui n'administrent rien. Le CLI passe donc
+  par l'admin de secours :
 
   ```sh
-  export STALWART_URL=https://mail.mpstar.ma STALWART_USER=admin@mpstar.ma
-  export STALWART_PASSWORD="$le mot de passe d'administration de Stalwart"   # un fichier du coffre
+  RA=$(sudo -u deploy -- grep '^la porte de secours=' l'environnement de Stalwart | cut -d= -f2-)
+  export STALWART_URL=https://mail.mpstar.ma STALWART_USER="${RA%%:*}" STALWART_PASSWORD="${RA#*:}"
   stalwart-cli get Account <id> --fields name,description
   stalwart-cli delete Account --ids a,b,c               # virgules, pas espaces
   ```
+
+  **Ne jamais écrire les rôles d'un compte dans Stalwart** : le socle les
+  tient (`scripts/identite-roles.ts poser`) et en réécrit la copie chaque
+  nuit. Stalwart est derrière nginx (`mail.mpstar.ma`, `X-Forwarded-For`
+  écrasé) et croit l'en-tête (`useXForwarded`) ; son certificat se renouvelle
+  par HTTP-01.
 
   Les objets se lisent/posent avec
   `get/query/create/update/delete`, et `describe <Objet>` fait autorité sur la
@@ -169,12 +184,10 @@ posée.
   referme par le CLI, procédure dans le coffre —
   `enabled` seul ne fait rien, c'est l'action `UpdateApps` qui l'applique. Le
   fermer ne retire aucune capacité : l'administration **est** du JMAP, et qui
-  détient les permissions `sys*` les exerce sans lui. L'authentification des comptes se vérifie
-  en Basic sur `/jmap/session` (HTTP 200 ; `/jmap` nu répond 401) ; le flux
-  `/api/auth` exige un `OAuthClient` déclaré, aucun n'existe. Le TOTP se pose
-  par l'admin sur la credential Password du compte cible :
-  `update Account <id> --field 'credentials={"<n>":{"@type":"Password","secret":"...","otpAuth":"otpauth://…"}}'`
-  ; un compte 2FA refuse alors le Basic (402 « MFA code required »).
+  détient les permissions `sys*` les exerce sans lui. Les mots de passe et le TOTP des comptes **vivent dans le socle** (Better
+  Auth) depuis 0.15 : un compte se pose par `scripts/identite-poser-compte.ts`
+  ou, pour de vrai, par l'invitation du SIS ; le TOTP se règle dans
+  *Paramètres › Sécurité*.
 - **Bulwark / socle = fork amont v1.9.2** (version du `package.json`). L'image
   historique de pim.mpstar.ma était `ghcr.io/bulwarkmail/webmail:latest` ; le
   socle azcpge se construit depuis le `Dockerfile` de ce dépôt.
