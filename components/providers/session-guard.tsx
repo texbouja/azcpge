@@ -63,6 +63,22 @@ export function SessionGuard() {
       const emplacement = typeof compte?.cookieSlot === "number" ? compte.cookieSlot : 0;
 
       try {
+        // **L'identité du socle** (0.15) : la session vit dans Better Auth, pas
+        // dans le cookie de session de Bulwark — qui n'existe plus. Le lire
+        // ici renvoyait à l'écran de connexion à chaque retour au premier plan
+        // (un changement d'application, l'appareil photo d'un scan), et la
+        // page, démontée, perdait ce qu'elle tenait. Hors du socle, la route
+        // n'existe pas (404) : on retombe sur la session de Bulwark.
+        const socle = await apiFetch("/api/identite/get-session", { cache: "no-store" });
+        if (socle.status !== 404) {
+          if (!socle.ok) return; // un doute ne déconnecte pas
+          if ((await socle.json().catch(() => null)) !== null) return;
+          useAuthStore.getState().oublierSession();
+          saveRedirectAfterLogin();
+          redirectToLogin();
+          return;
+        }
+
         const reponse = await apiFetch(`/api/auth/session?slot=${emplacement}`, { method: "PUT" });
         if (reponse.ok) return;
 

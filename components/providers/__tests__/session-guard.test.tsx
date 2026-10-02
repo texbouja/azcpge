@@ -56,8 +56,12 @@ describe('garde de session — le retour de cache', () => {
     vi.unstubAllGlobals();
   });
 
+  /** Bulwark seul : la route de l'identité du socle n'existe pas. */
+  const horsDuSocle = (session: unknown) =>
+    apiFetch.mockImplementation((chemin: string) => (chemin === '/api/identite/get-session' ? Promise.resolve({ ok: false, status: 404 }) : session));
+
   it('démonte la session quand le serveur ne la connaît plus', async () => {
-    apiFetch.mockResolvedValue({ ok: false, status: 401 });
+    horsDuSocle(Promise.resolve({ ok: false, status: 401 }));
     render(<SessionGuard />);
 
     retourDeCache();
@@ -74,7 +78,7 @@ describe('garde de session — le retour de cache', () => {
   });
 
   it('ne touche à rien quand la session est toujours là', async () => {
-    apiFetch.mockResolvedValue({ ok: true });
+    horsDuSocle(Promise.resolve({ ok: true }));
     render(<SessionGuard />);
 
     retourDeCache();
@@ -93,6 +97,41 @@ describe('garde de session — le retour de cache', () => {
 
     // Un doute n'est pas une révocation : déconnecter ici punirait une
     // coupure de réseau, et la vraie révocation se reverra au retour suivant.
+    expect(etatAuth.oublierSession).not.toHaveBeenCalled();
+  });
+
+  // **L'identité du socle** (0.15) : la session vit dans Better Auth. Le
+  // cookie de Bulwark n'existe plus ; le lire renvoyait à l'écran de connexion
+  // à chaque retour au premier plan — l'appareil photo d'un scan compris.
+  const socle = (corps: unknown) => apiFetch.mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve(corps) });
+
+  it('socle : une session vivante ne bouge pas, et le cookie de Bulwark ne se lit pas', async () => {
+    socle({ session: { id: 's' }, user: { id: 'u' } });
+    render(<SessionGuard />);
+
+    retourDeCache();
+    await vi.waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/identite/get-session', { cache: 'no-store' }));
+
+    expect(apiFetch).not.toHaveBeenCalledWith('/api/auth/session?slot=2', { method: 'PUT' });
+    expect(etatAuth.oublierSession).not.toHaveBeenCalled();
+    expect(redirectToLogin).not.toHaveBeenCalled();
+  });
+
+  it('socle : une session disparue démonte et renvoie à la connexion', async () => {
+    socle(null);
+    render(<SessionGuard />);
+
+    retourDeCache();
+    await vi.waitFor(() => expect(etatAuth.oublierSession).toHaveBeenCalled());
+    expect(redirectToLogin).toHaveBeenCalled();
+  });
+
+  it('socle : une réponse en erreur ne déconnecte pas', async () => {
+    apiFetch.mockResolvedValue({ ok: false, status: 502 });
+    render(<SessionGuard />);
+
+    retourDeCache();
+    await vi.waitFor(() => expect(apiFetch).toHaveBeenCalled());
     expect(etatAuth.oublierSession).not.toHaveBeenCalled();
   });
 });
