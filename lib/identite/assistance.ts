@@ -5,7 +5,7 @@
  * jusqu'à son échéance ; le retrait ferme aussitôt les sessions ouvertes sur
  * elle.
  */
-import { and, desc, eq, gt, isNotNull, isNull } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { assistances, session, user } from '@/db/schema/identite';
 
@@ -46,9 +46,18 @@ export async function ouvrirLAccord(userId: string, heures: number, maintenant =
   return { echeance };
 }
 
-/** Retire l'accord, et ferme les sessions ouvertes sur ce compte par qui le regardait. */
-export async function retirerLAccord(userId: string, maintenant = new Date()) {
+/**
+ * Retire l'accord, et ferme les sessions ouvertes sur ce compte par qui le
+ * regardait. Rend les adresses de ceux dont la session s'est fermée.
+ */
+export async function retirerLAccord(userId: string, maintenant = new Date()): Promise<string[]> {
   const base = baseSis();
   await base.update(assistances).set({ retireLe: maintenant }).where(and(eq(assistances.userId, userId), isNull(assistances.retireLe)));
-  await base.delete(session).where(and(eq(session.userId, userId), isNotNull(session.impersonatedBy)));
+  const fermees = await base
+    .delete(session)
+    .where(and(eq(session.userId, userId), isNotNull(session.impersonatedBy)))
+    .returning({ par: session.impersonatedBy });
+  const ids = [...new Set(fermees.map((f) => f.par).filter((p): p is string => !!p))];
+  if (!ids.length) return [];
+  return (await base.select({ email: user.email }).from(user).where(inArray(user.id, ids))).map((u) => u.email);
 }

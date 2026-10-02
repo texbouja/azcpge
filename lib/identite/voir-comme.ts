@@ -197,8 +197,12 @@ export function voirComme(options: { accordOuvert?: AccordOuvert } = {}): Better
         if (!session) throw APIError.fromStatus('UNAUTHORIZED');
         if ((session.session as { impersonatedBy?: string | null }).impersonatedBy) throw APIError.fromStatus('FORBIDDEN');
         const { retirerLAccord } = await import('@/lib/identite/assistance');
-        await retirerLAccord(session.user.id);
+        const fermees = await retirerLAccord(session.user.id);
         await tracer({ sujet: session.user.email, role: 'compte', genre: 'ecriture', objet: 'accord_d_assistance', objetId: session.user.email, detail: 'retiré' });
+        // La session close par le retrait se dit, comme celle qu'on termine.
+        for (const par of fermees) {
+          await tracer({ sujet: par, role: 'admin', genre: 'consultation', objet: 'voir_comme_assistance', objetId: session.user.email.toLowerCase(), detail: 'fermée' });
+        }
         return ctx.json({ ok: true });
       }),
 
