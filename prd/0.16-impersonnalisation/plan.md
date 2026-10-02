@@ -40,6 +40,44 @@ socle : `sisadmin@` n'y a plus de mot de passe.
   du périmètre (courrier, contacts, fichiers personnels, agenda). Le
   navigateur ne tient rien qui ouvre la boîte de la cible.
 
+### 2.1 Lu au lot 1 (3 oct.)
+
+- **La session « voir comme »** se pose comme Better Auth pose la sienne
+  (`plugins/admin/routes.mjs`, `impersonateUser`) :
+  `internalAdapter.createSession(cible, true, { impersonatedBy, expiresAt },
+  true)` — une session sans « se souvenir », qui meurt avec le navigateur ;
+  la session de qui regarde se garde, signée, dans un cookie `admin_session`
+  (`<jeton>:<dontRemember>`) ; la fin (`stopImpersonating`) efface la session
+  de la cible et rend celle-là. Le socle reprend ce mécanisme dans **un
+  greffon à lui** (`lib/identite/voir-comme.ts`), dont les deux routes
+  (`/voir-comme/entrer`, `/voir-comme/sortir`) font d'abord ses contrôles.
+- **Le jeton du navigateur** : le navigateur reçoit son jeton Stalwart de
+  `PUT /api/auth/token` (`jetonDuSocle`) et parle au relais en `Bearer`. Le
+  relais sait déjà, sans `Bearer`, signer lui-même le jeton de la session
+  (`jetonPourStalwart(request.headers)`). Pour une session « voir comme » :
+  `PUT /api/auth/token` rend un **jeton opaque** (que Stalwart refuse) ; le
+  relais **ignore** l'en-tête du navigateur et signe le jeton de la session.
+- **Ce que le SIS et le LMS demandent au JMAP depuis le navigateur** (relevé
+  dans `components/{sis,lms,scan}`) : des fichiers seulement —
+  `uploadBlob`, `downloadBlob`, `fetchBlob`, `fetchBlobAsObjectUrl` (les
+  chemins `/jmap/upload` et `/jmap/download`). Tout le reste passe par les
+  routes du socle, côté serveur. À l'ouverture, l'application lit la session
+  JMAP et les identités (`Identity/get`). **La liste permise du relais** :
+  la session, `Core/echo`, `Identity/get`, le téléversement et le
+  téléchargement ; **refusés** : toute autre méthode (courrier, boîtes,
+  contacts, agendas, fichiers à soi) et le flux d'événements. Un appel
+  refusé rend une erreur JMAP `forbidden` par méthode, pas une panne.
+- **La limite, dite** : un téléchargement ne se refuse pas méthode par
+  méthode — il suffit de connaître l'identifiant d'un blob. Sans `Email/get`
+  ni `FileNode/get`, ces identifiants ne se découvrent pas depuis le
+  navigateur ; ceux du LMS arrivent par les routes du socle.
+- **L'annuaire** : une personne de démonstration est une ligne de
+  `personnes`, que les listes du SIS (Inscriptions, l'annuaire) liraient
+  comme une autre. La migration 0095 marque donc **les classes et les
+  personnes** de démonstration. Les comptes Stalwart de démonstration
+  restent visibles dans l'annuaire du courrier — leurs noms disent ce
+  qu'ils sont.
+
 ## 3. Tranché (Sadik, 3 oct.)
 
 1. **Les comptes de démonstration portent des données fictives** — une
@@ -55,7 +93,7 @@ socle : `sisadmin@` n'y a plus de mot de passe.
 
 ### 4.1 Une classe à part
 
-Une colonne **`classes.demonstration`** (migration 0095, additive). La classe
+Une colonne **`demonstration`** sur `classes` et sur `personnes` (migration 0095, additive). La classe
 « DÉMO » et tout ce qui s'y rattache (inscriptions, affectations, séances,
 colles, notes, publications, cahier) **n'apparaissent dans aucun écran
 réel** : ni la direction, ni l'annuaire du SIS, ni les relevés, ni les
