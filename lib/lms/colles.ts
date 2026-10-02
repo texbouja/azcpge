@@ -1,9 +1,10 @@
 import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm';
+import { lundiDe } from '@/lib/sis/colles-dates';
 import { coursDeColleDuProfesseur } from '@/lib/lms/programme-de-colle';
 import { alias } from 'drizzle-orm/pg-core';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
-import { classes, cohortes, cohortesMembres, matieres, personnes, seances } from '@/db/schema';
+import { classes, cohortes, cohortesMembres, collesProgrammesSemaine, matieres, personnes, seances, type NotionDuCahier } from '@/db/schema';
 
 type Base = PostgresJsDatabase<typeof schema>;
 
@@ -41,6 +42,8 @@ export interface ColleDeLEleve {
   salle: string | null;
   colleur: string | null;
   groupe: string | null;
+  /** Le programme de la semaine pour cette matière (0.28), s'il est publié. */
+  programme: { notions: NotionDuCahier[]; mode: string; details: string } | null;
 }
 
 /** A-t-on des colles cette année, et de quel côté ? La section « Colles » de la barre en dépend. */
@@ -112,7 +115,9 @@ export async function collesDeLEleve(base: Base, personneId: string, du: string,
       salle: seances.salle,
       colleurNom: colleur.nom,
       colleurPrenom: colleur.prenom,
-      groupe: cohortes.nom
+      groupe: cohortes.nom,
+      classeId: seances.classeId,
+      matiereId: seances.matiereId
     })
     .from(seances)
     .innerJoin(cohortesMembres, and(eq(cohortesMembres.cohorteId, seances.cohorteId), eq(cohortesMembres.personneId, personneId)))
@@ -121,6 +126,22 @@ export async function collesDeLEleve(base: Base, personneId: string, du: string,
     .leftJoin(colleur, eq(colleur.id, seances.colleurId))
     .where(and(inArray(seances.type, NATURES), gte(seances.debut, `${du}T00:00:00`), lt(seances.debut, `${au}T00:00:00`)))
     .orderBy(asc(seances.debut));
-  return lignes.map(({ colleurNom, colleurPrenom, ...l }) => ({ ...l, colleur: colleurNom ? `${colleurPrenom} ${colleurNom}` : null }));
+  // Le programme de chaque colle : celui de sa classe, sa matière et sa semaine (0.28).
+  const classesVues = [...new Set(lignes.map((l) => l.classeId))];
+  const programmes = classesVues.length
+    ? await base
+        .select()
+        .from(collesProgrammesSemaine)
+        .where(and(inArray(collesProgrammesSemaine.classeId, classesVues), gte(collesProgrammesSemaine.semaine, lundiDe(du)), lt(collesProgrammesSemaine.semaine, au)))
+    : [];
+  const programmeDe = (l: { classeId: string; matiereId: string | null; debut: string }) => {
+    const p = programmes.find((x) => x.classeId === l.classeId && x.matiereId === l.matiereId && x.semaine === lundiDe(l.debut.slice(0, 10)));
+    return p ? { notions: p.notions, mode: p.mode, details: p.details } : null;
+  };
+  return lignes.map(({ colleurNom, colleurPrenom, classeId, matiereId, ...l }) => ({
+    ...l,
+    colleur: colleurNom ? `${colleurPrenom} ${colleurNom}` : null,
+    programme: programmeDe({ classeId, matiereId, debut: l.debut })
+  }));
 }
 

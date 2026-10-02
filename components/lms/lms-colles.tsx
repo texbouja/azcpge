@@ -9,6 +9,7 @@ import { jourDecale, rangDuJour } from "@/lib/sis/recurrence";
 import { lundiDe } from "@/lib/sis/colles-dates";
 import { LmsPlanche } from "@/components/lms/lms-planche";
 import { LmsEvaluation } from "@/components/lms/lms-evaluation";
+import { ProgrammeLu, type ProgrammeDeColle } from "@/components/lms/lms-programme-de-colle";
 
 /**
  * **Mes colles** (chantier 0.22, lot 6) — pour le colleur, sa semaine :
@@ -37,6 +38,7 @@ interface ColleDeLEleve {
   salle: string | null;
   colleur: string | null;
   groupe: string | null;
+  programme: ProgrammeDeColle | null;
 }
 
 interface Reponse {
@@ -157,6 +159,7 @@ export function LmsColles() {
                   {c.matiere && <span className="font-medium">{c.matiere}</span>}
                   {c.colleur && <span className="text-muted-foreground">{c.colleur}</span>}
                   {c.salle && <span className="text-muted-foreground">{c.salle}</span>}
+                  {c.programme && <ProgrammeLu programme={c.programme} className="basis-full pt-1 text-muted-foreground" />}
                 </li>
               ))}
             </ul>
