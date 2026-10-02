@@ -27,6 +27,7 @@ import { baseSis } from '@/db/client';
 import * as schema from '@/db/schema/identite';
 import { CHEMIN_IDENTITE, urlDuSocle } from '@/lib/identite/mode';
 import { rolesDuSocle } from '@/lib/identite/roles';
+import { voirComme } from '@/lib/identite/voir-comme';
 
 function construire() {
   const url = urlDuSocle();
@@ -127,6 +128,9 @@ function construire() {
       // un ou plusieurs noms séparés par des virgules. `admin` (sisadmin@) est
       // aussi l'administrateur de l'identité.
       admin({ defaultRole: 'aucun', adminRoles: ['admin'] }),
+      // **Voir comme** (0.16) : la démonstration et l'assistance, par nos
+      // propres contrôles — la route d'impersonation de Better Auth reste fermée.
+      voirComme(),
       nextCookies(),
     ],
   });

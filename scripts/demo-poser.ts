@@ -54,6 +54,7 @@ import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { jourDecale } from '@/lib/sis/recurrence';
 import { lundiDe } from '@/lib/sis/colles-dates';
+import { DEMONSTRATION } from '@/lib/identite/voir-comme';
 
 const POSER = process.argv.includes('--poser');
 const DOMAINE = 'mpstar.ma';
@@ -61,9 +62,9 @@ const CLASSE = 'demo-classe';
 
 /** Les trois comptes : on y entre par *Voir comme*. */
 export const COMPTES_DE_DEMONSTRATION = [
-  { id: 'demo-eleve', adresse: `demo.eleve@${DOMAINE}`, prenom: 'Élève', nom: 'DÉMO', role: 'eleve', statut: 'eleve' },
-  { id: 'demo-prof', adresse: `demo.prof@${DOMAINE}`, prenom: 'Professeur', nom: 'DÉMO', role: 'tutor', statut: 'enseignant' },
-  { id: 'demo-colleur', adresse: `demo.colleur@${DOMAINE}`, prenom: 'Colleur', nom: 'DÉMO', role: 'tutor', statut: 'enseignant' }
+  { id: 'demo-eleve', adresse: DEMONSTRATION.eleve, prenom: 'Élève', nom: 'DÉMO', role: 'eleve', statut: 'eleve' },
+  { id: 'demo-prof', adresse: DEMONSTRATION.prof, prenom: 'Professeur', nom: 'DÉMO', role: 'tutor', statut: 'enseignant' },
+  { id: 'demo-colleur', adresse: DEMONSTRATION.colleur, prenom: 'Colleur', nom: 'DÉMO', role: 'tutor', statut: 'enseignant' }
 ] as const;
 
 const PRENOMS = ['Yasmine', 'Omar', 'Salma', 'Ilyas', 'Rania', 'Anas', 'Hiba', 'Mehdi', 'Imane', 'Ayoub', 'Nour'];

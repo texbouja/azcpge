@@ -8,6 +8,7 @@ import { TourProvider } from "@/components/tour/tour-provider";
 import { ProtocolLaunchHandlerProvider } from "@/components/protocol/protocol-launch-handler-provider";
 import { ProInterfaceRedirect } from "@/components/pro/pro-interface-redirect";
 import { ImpersonationReconciler } from "@/components/impersonation/impersonation-reconciler";
+import { BandeauVoirComme } from "@/components/identite/voir-comme";
 import { PluginDialogHost } from "@/components/plugins/plugin-dialog-host";
 import { PluginConsentDialog } from "@/components/plugins/plugin-consent-dialog";
 import { PluginOAuthCallbackListener } from "@/components/providers/plugin-oauth-callback-listener";
@@ -47,6 +48,7 @@ export default async function LocaleLayout({
                   <MemoireDuRetour />
                   <ProInterfaceRedirect />
                   <ImpersonationReconciler />
+                  <BandeauVoirComme />
                   {children}
                   <PluginDialogHost />
                   <PluginConsentDialog />
