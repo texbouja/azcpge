@@ -18,30 +18,9 @@ block content
 					img.mp-monogramme(src='/img/mpstar/monogramme.png' alt='AZcpge')
 					h1 Forge LaTeX
 					p.mp-sous-titre Overleaf · mpstar.ma
-				form.mp-formulaire(name='loginForm' data-ol-async-form action='/login' method='POST')
-					input(name='_csrf' type='hidden' value=csrfToken)
-					+formMessagesNewStyle
-					+customFormMessageNewStyle('invalid-password-retry-or-reset', 'danger')
-						| Adresse ou mot de passe incorrect.
-					.form-group
-						label(for='email') Adresse
-						input#email.form-control(
-							name='email'
-							type='email'
-							required
-							placeholder='nom.prenom@mpstar.ma'
-							autofocus='true'
-							autocomplete='username'
-						)
-					.form-group
-						label(for='password') Mot de passe
-						input#password.form-control(
-							name='password'
-							type='password'
-							autocomplete='current-password'
-							required
-						)
-					button.btn.btn-primary.mp-bouton(type='submit' data-ol-disabled-inflight)
-						span(data-ol-inflight='idle') Se connecter
-						span(hidden data-ol-inflight='pending') Connexion…
+				//- L'entrée passe par le socle (chantier 0.15) : l'atelier est son client
+				//- OIDC, réservé aux `tutor`. Le formulaire local est retiré, et nginx
+				//- refuse un POST /login qui viendrait sans lui.
+				.mp-formulaire
+					a.btn.btn-primary.mp-bouton(href='/oidc/login') Se connecter
 			a.mp-pied(href='https://mpstar.ma') CPGE Al Zahrawi & Abulcasis

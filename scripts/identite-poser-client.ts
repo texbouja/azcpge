@@ -12,7 +12,8 @@
  * Le client est **de confiance** : aucune page de consentement, c'est une
  * application du centre. `--sans-pkce` pour un client confidentiel qui ne sait
  * pas le PKCE — l'atelier (`passport-openidconnect` 0.1.2) : il s'authentifie
- * par son secret, et son adresse de retour est fixée ici. Le rôle qu'il exige se déclare à part
+ * par son secret, et son adresse de retour est fixée ici. `--secret-dans-le-corps`
+ * pour un client qui envoie son secret dans le corps (l'atelier encore). Le rôle qu'il exige se déclare à part
  * (`IDENTITE_CLIENTS_RESERVES=<client_id>:<rôle>`).
  */
 import { serializeSignedCookie } from 'better-call';
@@ -34,7 +35,8 @@ async function main(admin: string, nom: string, retour: string) {
     body: {
       client_name: nom,
       redirect_uris: [retour],
-      token_endpoint_auth_method: 'client_secret_basic',
+      // L'atelier (passport-openidconnect) envoie son secret dans le corps.
+      token_endpoint_auth_method: process.argv.includes('--secret-dans-le-corps') ? 'client_secret_post' : 'client_secret_basic',
       grant_types: ['authorization_code', 'refresh_token'],
       response_types: ['code'],
       skip_consent: true,
