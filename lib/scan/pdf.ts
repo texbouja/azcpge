@@ -6,23 +6,24 @@
  */
 import { composer } from '@/lib/sis/typst';
 
-/** Une page : un JPEG, à son poids de scan. */
+/** Une page : un PNG (texte) ou un JPEG (photo), à son poids de scan. */
 export const POIDS_MAX_PAGE = 4 * 1024 * 1024;
 
-/** Le JPEG commence par FF D8 FF : ce n'est pas l'extension qui le dit. */
-export function estUnJpeg(octets: Buffer): boolean {
-  return octets.length > 3 && octets[0] === 0xff && octets[1] === 0xd8 && octets[2] === 0xff;
+/** Le format d'une page, à ses premiers octets — jamais à son nom. */
+export function formatDeLaPage(octets: Buffer): 'jpg' | 'png' | null {
+  if (octets.length > 3 && octets[0] === 0xff && octets[1] === 0xd8 && octets[2] === 0xff) return 'jpg';
+  if (octets.length > 8 && octets.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png';
+  return null;
 }
 
-/** La source Typst d'un scan de `n` pages, nommées `p1.jpg`… */
-export function sourceDuScan(n: number): string {
-  const pages = Array.from({ length: n }, (_, i) =>
-    `#align(center + horizon, image("/p${i + 1}.jpg", width: 100%, height: 100%, fit: "contain"))`
-  );
+/** La source Typst d'un scan dont les pages portent ces noms (`p1.png`, `p2.jpg`…). */
+export function sourceDuScan(noms: string[]): string {
+  const pages = noms.map((nom) => `#align(center + horizon, image("/${nom}", width: 100%, height: 100%, fit: "contain"))`);
   return ['#set page(paper: "a4", margin: 0pt)', '#set document(title: "Scan")', pages.join('\n#pagebreak()\n')].join('\n');
 }
 
-export async function composerLeScan(pages: Buffer[]): Promise<Buffer> {
-  const fichiers = Object.fromEntries(pages.map((octets, i) => [`p${i + 1}.jpg`, octets]));
-  return composer(sourceDuScan(pages.length), 'pdf', fichiers);
+export async function composerLeScan(pages: Array<{ octets: Buffer; format: 'jpg' | 'png' }>): Promise<Buffer> {
+  const noms = pages.map((p, i) => `p${i + 1}.${p.format}`);
+  const fichiers = Object.fromEntries(pages.map((p, i) => [noms[i], p.octets]));
+  return composer(sourceDuScan(noms), 'pdf', fichiers);
 }

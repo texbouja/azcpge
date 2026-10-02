@@ -98,5 +98,13 @@ export function borner(largeur: number, hauteur: number, cote = COTE_MAX): { lar
   return { largeur: Math.round(largeur * k), hauteur: Math.round(hauteur * k) };
 }
 
-/** La qualité JPEG d'un filtre : le texte supporte une compression forte. */
-export const QUALITE: Record<Filtre, number> = { texte: 0.55, gris: 0.6, couleur: 0.7 };
+/** La qualité JPEG d'un filtre photographique. */
+export const QUALITE: Record<Filtre, number> = { texte: 1, gris: 0.6, couleur: 0.7 };
+
+/**
+ * **Le format d'une page** : PNG pour le texte, JPEG pour le reste. Une page
+ * en noir et blanc pèse six fois moins en PNG qu'en JPEG (mesuré : 49 Ko
+ * contre 308 Ko pour une page A4 de texte), et Typst garde cette compression
+ * dans le PDF ; le JPEG reste le bon format d'une photo.
+ */
+export const FORMAT: Record<Filtre, 'image/png' | 'image/jpeg'> = { texte: 'image/png', gris: 'image/jpeg', couleur: 'image/jpeg' };

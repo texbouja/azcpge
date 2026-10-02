@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
-import { borner, filtrer, FILTRES, QUALITE, type Filtre } from "@/lib/scan/filtres";
+import { borner, filtrer, FILTRES, FORMAT, QUALITE, type Filtre } from "@/lib/scan/filtres";
 import { cn } from "@/lib/utils";
 import type { CornerEditor, CornerPoints } from "scanic";
 
@@ -68,8 +68,8 @@ function appliquer(redressee: HTMLCanvasElement, filtre: Filtre): HTMLCanvasElem
   return toile;
 }
 
-const enJpeg = (toile: HTMLCanvasElement, qualite: number) =>
-  new Promise<Blob>((ok, ko) => toile.toBlob((b) => (b ? ok(b) : ko(new Error("toBlob"))), "image/jpeg", qualite));
+const encoder = (toile: HTMLCanvasElement, filtre: Filtre) =>
+  new Promise<Blob>((ok, ko) => toile.toBlob((b) => (b ? ok(b) : ko(new Error("toBlob"))), FORMAT[filtre], QUALITE[filtre]));
 
 export function BoutonScanner({ onFichier, className }: { onFichier: (fichier: File) => void; className?: string }) {
   const t = useTranslations("scan");
@@ -184,7 +184,7 @@ export function BoutonScanner({ onFichier, className }: { onFichier: (fichier: F
     try {
       const corps = new FormData();
       for (const [i, page] of pages.entries()) {
-        corps.append("pages", await enJpeg(appliquer(page.redressee, page.filtre), QUALITE[page.filtre]), `p${i + 1}.jpg`);
+        corps.append("pages", await encoder(appliquer(page.redressee, page.filtre), page.filtre), `p${i + 1}`);
       }
       const r = await apiFetch("/api/scan/pdf", { method: "POST", body: corps, headers: getActiveAccountSlotHeaders() });
       if (!r.ok) throw new Error(String(r.status));
