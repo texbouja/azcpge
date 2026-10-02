@@ -29,6 +29,11 @@ export async function jetonPourStalwart(headers: Headers): Promise<JetonStalwart
   const auth = identite();
   const session = await auth.api.getSession({ headers });
   if (!session?.user?.email) return null;
+  // La copie des rôles suit le jeton (lot 10) : un rôle changé depuis la
+  // dernière copie l'est dans Stalwart avant que ce jeton n'y serve. Elle ne
+  // fait jamais échouer la connexion. Import paresseux : la copie signe aussi.
+  const { copierLesRolesSansBloquer } = await import('@/lib/identite/copie-des-roles');
+  await copierLesRolesSansBloquer(session.user.email);
   return jetonAuNomDe(session.user.email, session.user.id);
 }
 

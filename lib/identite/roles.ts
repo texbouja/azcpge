@@ -45,10 +45,13 @@ export async function poserLesRoles(adresse: string, nom: string, roles: readonl
 
   if (!existant) {
     await ctx.internalAdapter.createUser({ email: courriel, name: nom, emailVerified: true, role: champ }, { method: 'admin' });
-    return true;
+  } else {
+    const actuel = (existant.user as { role?: string | null }).role ?? null;
+    if (lireLeChampRole(actuel).join(',') === (champ ?? '')) return false;
+    await ctx.internalAdapter.updateUser(existant.user.id, { role: champ });
   }
-  const actuel = (existant.user as { role?: string | null }).role ?? null;
-  if (lireLeChampRole(actuel).join(',') === (champ ?? '')) return false;
-  await ctx.internalAdapter.updateUser(existant.user.id, { role: champ });
+  // Un rôle changé se copie aussitôt dans Stalwart (lot 10).
+  const { copierLesRolesSansBloquer } = await import('@/lib/identite/copie-des-roles');
+  await copierLesRolesSansBloquer(courriel);
   return true;
 }

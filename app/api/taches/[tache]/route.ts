@@ -5,6 +5,7 @@ import { identiteDuSocle, stalwartInterne, urlDuSocle } from '@/lib/identite/mod
 import { jetonAuNomDe } from '@/lib/identite/jeton';
 import { rappelerLAppel, type ContexteDeTache } from '@/lib/taches/rappel-appel';
 import { rappelerLeCahier } from '@/lib/taches/rappel-cahier';
+import { reconcilier } from '@/lib/identite/copie-des-roles';
 
 /**
  * POST /api/taches/<tache>[?pour-de-vrai=1] — **les tâches du socle**
@@ -28,6 +29,8 @@ export const dynamic = 'force-dynamic';
 const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   'rappel-appel': rappelerLAppel,
   'rappel-cahier': (ctx) => rappelerLeCahier(ctx, urlDuSocle()),
+  // La nuit : la copie des rôles dans Stalwart, rétablie pour tous (lot 10).
+  'roles': (ctx) => reconcilier(ctx.journal, ctx.pourDeVrai),
 };
 
 function secretValide(recu: string | null): boolean {

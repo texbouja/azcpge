@@ -5,7 +5,8 @@
  * Engendré par `npx auth@1.7.7 generate` (greffons jwt, twoFactor, passkey,
  * oauthProvider, admin, fournisseur Google), puis rangé sous `pgSchema` : le seul
  * écart avec la sortie de l'outil. Une montée de Better Auth le réengendre.
- * Les migrations : `0089-l-identite-du-socle.sql`, `0090-les-roles-du-socle.sql`.
+ * Les migrations : `0089-l-identite-du-socle.sql`, `0090-les-roles-du-socle.sql`,
+ * `0091-la-copie-des-roles.sql`. `roles_copies` est à nous, non à Better Auth.
  */
 import { relations } from "drizzle-orm";
 import {
@@ -38,6 +39,8 @@ export const user = identite.table("user", {
   banned: boolean("banned").default(false),
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires"),
+  // La dernière copie des rôles écrite dans Stalwart (lot 10) — pas Better Auth.
+  rolesCopies: text("roles_copies"),
 });
 
 export const session = identite.table(
