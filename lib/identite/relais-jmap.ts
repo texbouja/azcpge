@@ -29,9 +29,23 @@ function rebaserLaSession(session: Record<string, unknown>): Record<string, unkn
   return session;
 }
 
+/**
+ * **Seuls les chemins de JMAP passent** : la session, l'API, le
+ * téléchargement, le téléversement, le flux d'événements. Tout autre chemin
+ * s'arrête ici — Stalwart bannit une adresse qui sonde (`.php`, `wp-`…),
+ * et vue de lui, l'adresse du relais est celle de tout le centre (incident du
+ * 12 sept., journal de 0.15). Le téléchargement porte un nom de fichier choisi
+ * par l'expéditeur : celui-là, seule la liste blanche de Stalwart le couvre.
+ */
+const CHEMINS_JMAP = /^\/(?:\.well-known\/jmap|jmap\/(?:session|download\/.+|upload\/[^/]+\/?|eventsource\/?)?)$/;
+
+export function cheminJmap(chemin: string): boolean {
+  return CHEMINS_JMAP.test(chemin) && !chemin.includes('..');
+}
+
 /** Relaie une requête du navigateur vers `chemin` chez Stalwart (`/jmap/…`, `/.well-known/jmap`). */
 export async function relayer(request: NextRequest, chemin: string): Promise<Response> {
-  if (!identiteDuSocle()) return new NextResponse(null, { status: 404 });
+  if (!identiteDuSocle() || !cheminJmap(chemin)) return new NextResponse(null, { status: 404 });
 
   let autorisation = request.headers.get('authorization');
   if (!autorisation?.startsWith('Bearer ')) {
