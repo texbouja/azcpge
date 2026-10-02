@@ -5,6 +5,7 @@ import { identiteDuSocle, stalwartInterne, urlDuSocle } from '@/lib/identite/mod
 import { jetonAuNomDe } from '@/lib/identite/jeton';
 import { rappelerLAppel, type ContexteDeTache } from '@/lib/taches/rappel-appel';
 import { rappelerLeCahier } from '@/lib/taches/rappel-cahier';
+import { rappelerLeProgramme } from '@/lib/taches/rappel-programme';
 import { reconcilier } from '@/lib/identite/copie-des-roles';
 
 /**
@@ -29,6 +30,8 @@ export const dynamic = 'force-dynamic';
 const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   'rappel-appel': rappelerLAppel,
   'rappel-cahier': (ctx) => rappelerLeCahier(ctx, urlDuSocle()),
+  // Le vendredi soir : le programme de colle de la semaine suivante (0.28).
+  'rappel-programme': (ctx) => rappelerLeProgramme(ctx, urlDuSocle()),
   // La nuit : la copie des rôles dans Stalwart, rétablie pour tous (lot 10).
   'roles': (ctx) => reconcilier(ctx.journal, ctx.pourDeVrai),
 };

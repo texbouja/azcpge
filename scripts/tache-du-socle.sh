@@ -6,11 +6,13 @@
 #   scripts/tache-du-socle.sh rappel-appel [--pour-de-vrai]
 #   scripts/tache-du-socle.sh rappel-cahier [--pour-de-vrai]
 #   scripts/tache-du-socle.sh roles [--pour-de-vrai]
+#   scripts/tache-du-socle.sh rappel-programme [--pour-de-vrai]
 #
 # La crontab, au basculement (à la place des rappeler-*.sh) :
 #   */5  * * * * /opt/azcpge/scripts/tache-du-socle.sh rappel-appel --pour-de-vrai  >> /tmp/rappel-appel.log 2>&1
 #   */15 * * * * /opt/azcpge/scripts/tache-du-socle.sh rappel-cahier --pour-de-vrai >> /tmp/rappel-cahier.log 2>&1
 #   30 3 * * *  /opt/azcpge/scripts/tache-du-socle.sh roles --pour-de-vrai         >> /tmp/copie-des-roles.log 2>&1
+#   */15 * * * 5,6 /opt/azcpge/scripts/tache-du-socle.sh rappel-programme --pour-de-vrai >> /tmp/rappel-programme.log 2>&1
 set -eu
 
 TACHE=${1:?usage : tache-du-socle.sh <tache> [--pour-de-vrai]}
