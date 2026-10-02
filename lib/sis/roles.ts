@@ -22,6 +22,10 @@
  * Règle qui en découle : **tout rôle maison de palier base porte
  * `sysRoleGet`** — à tenir à la pose de `staff`/`superStaff`, qui portent
  * `sysAccountGet` et relèvent du palier 1.
+ *
+ * **Sous l'identité du socle** (chantier 0.15, lot 9), les rôles se lisent
+ * dans le socle, sans un appel à Stalwart ; les paliers restent les mêmes
+ * (`rolesSelonLeSocle`).
  */
 import { and, eq, exists, or, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
@@ -32,9 +36,29 @@ import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
 import type { JmapMethodResponse } from '@/lib/stalwart/jmap-passthrough';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 import { logger } from '@/lib/logger';
+import { identiteDuSocle } from '@/lib/identite/mode';
+import { rolesDuSocle } from '@/lib/identite/roles';
+
+/** Les rôles qui lisent l'annuaire — le palier 1. */
+const PALIER_ANNUAIRE = new Set(['staff', 'superStaff', 'admin']);
+
+/**
+ * **Les paliers, appliqués aux rôles du socle.** Un rôle du palier 1 rend les
+ * rôles tels qu'ils sont posés ; un rôle du palier base (`tutor`, `eleve`) se
+ * nomme par le métier, comme avant (`estTuteur`) ; aucun rôle, aucun.
+ */
+export async function rolesSelonLeSocle(roles: readonly string[], enseigne: () => Promise<boolean>): Promise<string[]> {
+  if (roles.some((r) => PALIER_ANNUAIRE.has(r))) return [...roles];
+  if (roles.length > 0) return [(await enseigne()) ? 'tutor' : 'eleve'];
+  return [];
+}
 
 /** Les rôles du compte courant, par leur nom de convention — bruts. */
 export async function lireRolesDuCompte(creds: StalwartCredentials): Promise<string[]> {
+  if (identiteDuSocle()) {
+    return rolesSelonLeSocle(await rolesDuSocle(creds.username), () => estTuteur(creds.username));
+  }
+
   const permissions = await fetchPermissionsEffectives(creds);
 
   if (permissions.has('sysAccountGet')) {

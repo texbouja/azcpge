@@ -27,6 +27,10 @@
  *
  * Credentials : `STALWART_URL`, `STALWART_USER`, `STALWART_PASSWORD` — ceux de
  * qui exécute, comme partout ailleurs. Aucun compte de service.
+ *
+ * **Après 0.15, ne plus s'en servir** : les rôles ont le socle pour autorité,
+ * et ce script n'écrit que leur copie dans Stalwart, que la réconciliation de
+ * la nuit effacerait. Le geste se fait par `scripts/identite-roles.ts`.
  */
 /* eslint-disable no-undef -- script node, hors des globales du navigateur */
 import { createRequire } from 'node:module';

@@ -17,15 +17,15 @@
  */
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { jwt, twoFactor } from 'better-auth/plugins';
+import { admin, jwt, twoFactor } from 'better-auth/plugins';
 import { passkey } from '@better-auth/passkey';
 import { oauthProvider } from '@better-auth/oauth-provider';
 import { nextCookies } from 'better-auth/next-js';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { baseSis } from '@/db/client';
 import * as schema from '@/db/schema/identite';
-import { CHEMIN_IDENTITE, stalwartInterne, urlDuSocle } from '@/lib/identite/mode';
-import { lireRolesDuCompte } from '@/lib/sis/roles';
+import { CHEMIN_IDENTITE, urlDuSocle } from '@/lib/identite/mode';
+import { rolesDuSocle } from '@/lib/identite/roles';
 
 function construire() {
   const url = urlDuSocle();
@@ -71,8 +71,8 @@ function construire() {
       customRules: { '/sign-in/email': { window: 60, max: 30 }, '/two-factor/verify-totp': { window: 60, max: 30 } },
     },
     // **Les clients réservés à un rôle** (`IDENTITE_CLIENTS_RESERVES`,
-    // `client_id:role,…`) : l'atelier aux seuls `tutor` (plan, § 6). Le rôle se
-    // lit dans Stalwart, comme le SIS le lit.
+    // `client_id:role,…`) : l'atelier aux seuls `tutor` (plan, § 7). Le rôle se
+    // lit dans le socle, comme le SIS le lit.
     hooks: { before: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== '/oauth2/authorize') return;
       const role = clientsReserves().get(String(ctx.query?.client_id ?? ''));
@@ -81,7 +81,9 @@ function construire() {
       if (!session) return; // pas encore connecté : la page de connexion d'abord
       if (!(await porteLeRole(session.user.email, role))) throw new APIError('FORBIDDEN', { message: 'role_requis' });
     }) },
-    disabledPaths: ['/token'],
+    // L'administration ne lit pas (FOUNDATIONS, décision 8) : se faire passer
+    // pour un autre compte n'existe pas ici.
+    disabledPaths: ['/token', '/admin/impersonate-user', '/admin/stop-impersonating'],
     plugins: [
       // RS256 : l'algorithme que l'annuaire OIDC de Stalwart a vérifié sur le
       // jetable (plan, § 7.4) ; EdDSA, le défaut de Better Auth, n'y a pas été éprouvé.
@@ -102,6 +104,10 @@ function construire() {
         // (`IDENTITE_ADMINS`), par `scripts/identite-poser-client.ts`.
         clientPrivileges: ({ user }) => !!user?.email && adminsDeLIdentite().has(user.email.toLowerCase()),
       }),
+      // **Les rôles du centre** (lot 9, plan § 6) : le champ `role` du compte,
+      // un ou plusieurs noms séparés par des virgules. `admin` (sisadmin@) est
+      // aussi l'administrateur de l'identité.
+      admin({ defaultRole: 'aucun', adminRoles: ['admin'] }),
       nextCookies(),
     ],
   });
@@ -123,11 +129,7 @@ function clientsReserves(): Map<string, string> {
 }
 
 async function porteLeRole(adresse: string, role: string): Promise<boolean> {
-  // Import paresseux : le jeton dépend de cette instance même.
-  const { jetonAuNomDe } = await import('@/lib/identite/jeton');
-  const { jeton } = await jetonAuNomDe(adresse, adresse);
-  const roles = await lireRolesDuCompte({ serverUrl: stalwartInterne(), authHeader: `Bearer ${jeton}`, username: adresse, hasSessionCookie: false, slot: 0, trusted: true }).catch((): string[] => []);
-  return roles.includes(role);
+  return (await rolesDuSocle(adresse).catch((): string[] => [])).some((r) => r === role);
 }
 
 type Identite = ReturnType<typeof construire>;

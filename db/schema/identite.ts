@@ -3,9 +3,9 @@
  * dans leur schéma PostgreSQL à elles (`identite`), à l'écart du SIS.
  *
  * Engendré par `npx auth@1.7.7 generate` (greffons jwt, twoFactor, passkey,
- * oauthProvider, fournisseur Google), puis rangé sous `pgSchema` : le seul
+ * oauthProvider, admin, fournisseur Google), puis rangé sous `pgSchema` : le seul
  * écart avec la sortie de l'outil. Une montée de Better Auth le réengendre.
- * La migration est `db/migrations/0089-l-identite-du-socle.sql`.
+ * Les migrations : `0089-l-identite-du-socle.sql`, `0090-les-roles-du-socle.sql`.
  */
 import { relations } from "drizzle-orm";
 import {
@@ -33,6 +33,11 @@ export const user = identite.table("user", {
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
   twoFactorEnabled: boolean("two_factor_enabled").default(false),
+  // Le greffon `admin` (lot 9) : les rôles du centre, et le bannissement.
+  role: text("role"),
+  banned: boolean("banned").default(false),
+  banReason: text("ban_reason"),
+  banExpires: timestamp("ban_expires"),
 });
 
 export const session = identite.table(
@@ -50,6 +55,8 @@ export const session = identite.table(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    // Exigé par le greffon `admin` ; l'usurpation, elle, est fermée.
+    impersonatedBy: text("impersonated_by"),
   },
   (table) => [index("session_userId_idx").on(table.userId)],
 );

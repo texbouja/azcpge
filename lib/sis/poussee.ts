@@ -1,3 +1,5 @@
+import { identiteDuSocle } from '@/lib/identite/mode';
+import { poserLesRoles } from '@/lib/identite/roles';
 import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
 import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
@@ -222,6 +224,12 @@ export async function pousserDansAnnuaire(
 
   if (refus) {
     throw new PousseeRefusee(refus.description ?? 'Stalwart a refusé l’écriture.', refus.type ?? 'refus');
+  }
+
+  // **Sous l'identité du socle** (0.15, lot 9), le rôle vit d'abord dans le
+  // socle, qui en est l'autorité ; Stalwart n'en porte que la copie.
+  if (identiteDuSocle()) {
+    await poserLesRoles(cible.email, nomAffiche(cible.prenom, cible.nom), [cible.role]);
   }
 
   return { etat: existant ? 'aligne' : 'cree', reserves };
