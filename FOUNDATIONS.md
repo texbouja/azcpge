@@ -43,8 +43,10 @@ sienne et change avec ses versions (chantier 0.15, 1ᵉʳ oct. 2026).
 
 - **tout ce qui se voit vit dans le fork** (Next.js) : landing, login, menu,
   session, écrans `sis`/`lms` ;
-- **le socle atteste.** Il tient l'identité — comptes, mots de passe, TOTP,
-  clés d'accès, comptes Google liés — par Better Auth, sur la base du SIS ;
+- **le socle atteste, et il porte les rôles.** Il tient l'identité —
+  comptes, mots de passe, TOTP, clés d'accès, comptes Google liés — et les
+  rôles du centre (`eleve`, `tutor`, `staff`, `superStaff`, `admin`), par
+  Better Auth, sur la base du SIS ;
 - **le socle est le fournisseur d'identité (OIDC) du centre.** Stalwart et
   l'atelier sont ses clients : ils reçoivent un jeton signé par le socle et
   le vérifient par ses clés publiées. Stalwart ne voit plus un mot de passe ;
@@ -58,7 +60,14 @@ Répartition de la divergence des méthodes : **le socle arbitre *comment* on
 est venu** (mot de passe, TOTP, clé d'accès, Google) ; **Stalwart ne voit
 qu'une seule méthode** — l'annuaire OIDC du socle. Jamais deux méthodes
 permanentes chez Stalwart : les changements de méthode se font par
-**basculement**, pas par coexistence.
+**basculement**, pas par coexistence. **Une seule porte de côté, nommée** :
+le mot de passe d'application, créé par le compte depuis le socle et limité
+au courrier, pour un client classique (IMAP, SMTP) — Stalwart reste un
+serveur de courrier qu'on peut joindre sans le socle.
+
+**Stalwart voit qui se connecte.** Derrière le socle, il reçoit l'adresse
+réelle par `X-Forwarded-For`, posée depuis nginx et jamais depuis le client,
+et bannit par elle ; son HTTP n'est joignable que par nginx et le socle.
 
 **Les machines agissent au nom d'un compte du centre.** Une tâche sans
 personne derrière (un rappel, une diffusion) est une tâche **du socle**, qui
@@ -71,6 +80,9 @@ l'administration **est** du JMAP, et un compte ordinaire portant un rôle dont
 les permissions `sys*` couvrent un objet le modifie par la même porte et la
 même session que son courrier. Les rôles Stalwart portent les noms des rôles du
 SIS (`staff`, `superStaff`) et les seules capacités nécessaires à leurs tâches.
+**Le socle est l'autorité des rôles ; Stalwart en garde une copie** que le
+socle seul écrit, à chaque jeton, à chaque changement et chaque nuit — jamais
+l'inverse, et jamais un autre compte.
 **Aucun compte d'administration unique ; aucun compte de service** — un tel
 compte serait un compte privilégié re-nommé, que 0.02 de cpge avait déjà
 supprimé.
@@ -157,7 +169,7 @@ ne bouge pas.
 | 3 | Le SIS crée ses événements en créateur de calendrier ; le calendrier d'une classe est une ressource de son groupe, visible par appartenance. |
 | 4 | Le fork s'appelle `azcpge`, vit dans `/opt/azcpge`, exposé sur `az.mpstar.ma`. |
 | 5 | Un chantier achevé se pousse sur la forge `texbouja/azcpge` — au plus tard au dernier lot, chaque lot et chaque bascule si tel est le rythme. |
-| 6 | Les capacités administratives de Stalwart s'accordent par rôles `sys*` à des comptes ordinaires ; aucun compte d'administration ni de service. |
+| 6 | Les capacités administratives de Stalwart s'accordent par rôles `sys*` à des comptes ordinaires ; aucun compte d'administration ni de service. Les rôles ont le socle pour autorité ; Stalwart en porte une copie que le socle seul écrit. |
 | 7 | Deux plans de droits : RBAC d'écran dans la base du module, permissions `sys*` dans Stalwart ; le partage est ACL ou ressource de groupe. |
 | 8 | L'administration administre, elle ne lit pas : aucun accès aux contenus d'autrui hors d'un partage visible. |
 | 9 | Un départ ferme la connexion, pas les données ; un remplaçant a son propre espace. |
