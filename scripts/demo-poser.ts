@@ -1,0 +1,346 @@
+/**
+ * **Pose, ou repose, la démonstration** (chantier 0.16, lot 3).
+ *
+ *   npx tsx scripts/demo-poser.ts            # dit ce qu'il ferait
+ *   npx tsx scripts/demo-poser.ts --poser    # efface la démonstration et la repose
+ *
+ * Une classe fictive « DÉMO » (MP, deuxième année), ses élèves, ses
+ * professeurs, son emploi du temps, ses colles évaluées, ses DS notés, son
+ * cahier de textes et un programme de colle. Tout est marqué
+ * `demonstration` : aucun écran réel ne le montre (migration 0095).
+ *
+ * Trois comptes y entrent, sans mot de passe — on y entre par *Voir comme*
+ * (lot 4) : `demo.eleve@`, `demo.prof@` (mathématiques), `demo.colleur@`.
+ * Leurs boîtes Stalwart se posent par l'admin de secours
+ * (`STALWART_RECOVERY_ADMIN`), leur identité et leurs rôles dans le socle.
+ *
+ * **Idempotent** : les identifiants sont fixes et les notes tirées d'un
+ * hasard à graine ; *reposer* rend la même démonstration, à la date du jour.
+ * Les autres personnes fictives ont une adresse en `.invalid` : un avis qui
+ * les vise ne part nulle part.
+ */
+import { and, eq, inArray, or } from 'drizzle-orm';
+import { baseSis } from '@/db/client';
+import {
+  affectations,
+  cahierEntrees,
+  classes,
+  cohortes,
+  cohortesClasses,
+  cohortesMembres,
+  cohortesSeries,
+  collesCreneaux,
+  collesEvaluations,
+  collesEvaluationsNotes,
+  collesLignes,
+  collesPlanches,
+  collesProgrammes,
+  collesProgrammesSemaine,
+  collesRotation,
+  colloscopes,
+  devoirs,
+  grilleColles,
+  inscriptions,
+  matieres,
+  notes,
+  periodes,
+  periodesClasses,
+  personnes,
+  presences,
+  seances,
+  trimestres
+} from '@/db/schema';
+import { lireLaConfiguration } from '@/lib/sis/configuration';
+import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
+import { jourDecale } from '@/lib/sis/recurrence';
+import { lundiDe } from '@/lib/sis/colles-dates';
+
+const POSER = process.argv.includes('--poser');
+const DOMAINE = 'mpstar.ma';
+const CLASSE = 'demo-classe';
+
+/** Les trois comptes : on y entre par *Voir comme*. */
+export const COMPTES_DE_DEMONSTRATION = [
+  { id: 'demo-eleve', adresse: `demo.eleve@${DOMAINE}`, prenom: 'Élève', nom: 'DÉMO', role: 'eleve', statut: 'eleve' },
+  { id: 'demo-prof', adresse: `demo.prof@${DOMAINE}`, prenom: 'Professeur', nom: 'DÉMO', role: 'tutor', statut: 'enseignant' },
+  { id: 'demo-colleur', adresse: `demo.colleur@${DOMAINE}`, prenom: 'Colleur', nom: 'DÉMO', role: 'tutor', statut: 'enseignant' }
+] as const;
+
+const PRENOMS = ['Yasmine', 'Omar', 'Salma', 'Ilyas', 'Rania', 'Anas', 'Hiba', 'Mehdi', 'Imane', 'Ayoub', 'Nour'];
+const NOMS = ['ALAOUI', 'BENNANI', 'CHRAIBI', 'DRISSI', 'EL FASSI', 'FILALI', 'GUESSOUS', 'HAJJI', 'IDRISSI', 'JAZOULI', 'KETTANI'];
+
+/** Un hasard à graine : la même démonstration à chaque pose. */
+function hasard(graine: number) {
+  let x = graine >>> 0;
+  return () => {
+    x = (Math.imul(x, 1664525) + 1013904223) >>> 0;
+    return x / 2 ** 32;
+  };
+}
+
+type Base = ReturnType<typeof baseSis>;
+
+/** Efface tout ce qui tient à la démonstration, dans l'ordre des clés. */
+async function effacer(tx: Base) {
+  const lesClasses = (await tx.select({ id: classes.id }).from(classes).where(eq(classes.demonstration, true))).map((c) => c.id);
+  const lesPersonnes = (await tx.select({ id: personnes.id }).from(personnes).where(eq(personnes.demonstration, true))).map((p) => p.id);
+  if (!lesClasses.length && !lesPersonnes.length) return;
+  const sesSeances = lesClasses.length ? (await tx.select({ id: seances.id }).from(seances).where(inArray(seances.classeId, lesClasses))).map((s) => s.id) : [];
+  const sesColloscopes = lesClasses.length ? (await tx.select({ id: colloscopes.id, serie: colloscopes.serieId }).from(colloscopes).where(inArray(colloscopes.classeId, lesClasses))) : [];
+  const sesLignes = sesColloscopes.length ? (await tx.select({ id: collesLignes.id }).from(collesLignes).where(inArray(collesLignes.colloscopeId, sesColloscopes.map((c) => c.id)))).map((l) => l.id) : [];
+  const sesCreneaux = sesLignes.length ? (await tx.select({ id: collesCreneaux.id }).from(collesCreneaux).where(inArray(collesCreneaux.ligneId, sesLignes))).map((c) => c.id) : [];
+  const sesCohortes = lesClasses.length ? (await tx.select({ id: cohortesClasses.cohorteId }).from(cohortesClasses).where(inArray(cohortesClasses.classeId, lesClasses))).map((c) => c.id) : [];
+  const sesSeries = [...new Set([...sesColloscopes.map((c) => c.serie).filter((s): s is string => !!s)])];
+  const sesPeriodes = lesClasses.length ? (await tx.select({ id: periodesClasses.periodeId }).from(periodesClasses).where(inArray(periodesClasses.classeId, lesClasses))).map((p) => p.id) : [];
+
+  if (sesCreneaux.length) {
+    const evals = (await tx.select({ id: collesEvaluations.id }).from(collesEvaluations).where(inArray(collesEvaluations.creneauId, sesCreneaux))).map((e) => e.id);
+    if (evals.length) await tx.delete(collesEvaluationsNotes).where(inArray(collesEvaluationsNotes.evaluationId, evals));
+    await tx.delete(collesEvaluations).where(inArray(collesEvaluations.creneauId, sesCreneaux));
+    await tx.delete(collesPlanches).where(inArray(collesPlanches.creneauId, sesCreneaux));
+    await tx.delete(collesProgrammes).where(inArray(collesProgrammes.creneauId, sesCreneaux));
+  }
+  if (lesClasses.length) await tx.delete(collesProgrammesSemaine).where(inArray(collesProgrammesSemaine.classeId, lesClasses));
+  if (sesSeances.length) {
+    await tx.delete(presences).where(inArray(presences.seanceId, sesSeances));
+    await tx.delete(cahierEntrees).where(inArray(cahierEntrees.seanceId, sesSeances));
+    await tx.delete(seances).where(inArray(seances.id, sesSeances));
+  }
+  if (sesPeriodes.length) {
+    const sesDevoirs = (await tx.select({ id: devoirs.id }).from(devoirs).where(inArray(devoirs.periodeId, sesPeriodes))).map((d) => d.id);
+    if (sesDevoirs.length) {
+      await tx.delete(notes).where(inArray(notes.devoirId, sesDevoirs));
+      await tx.delete(devoirs).where(inArray(devoirs.id, sesDevoirs));
+    }
+    await tx.delete(periodesClasses).where(inArray(periodesClasses.periodeId, sesPeriodes));
+    await tx.delete(periodes).where(inArray(periodes.id, sesPeriodes));
+  }
+  if (sesCreneaux.length) await tx.delete(collesCreneaux).where(inArray(collesCreneaux.id, sesCreneaux));
+  if (sesLignes.length) {
+    await tx.delete(collesRotation).where(inArray(collesRotation.ligneId, sesLignes));
+    await tx.delete(collesLignes).where(inArray(collesLignes.id, sesLignes));
+  }
+  if (sesColloscopes.length) await tx.delete(colloscopes).where(inArray(colloscopes.id, sesColloscopes.map((c) => c.id)));
+  if (sesCohortes.length) {
+    await tx.delete(cohortesMembres).where(inArray(cohortesMembres.cohorteId, sesCohortes));
+    await tx.delete(cohortesClasses).where(inArray(cohortesClasses.cohorteId, sesCohortes));
+    await tx.delete(cohortes).where(inArray(cohortes.id, sesCohortes));
+  }
+  if (sesSeries.length) await tx.delete(cohortesSeries).where(inArray(cohortesSeries.id, sesSeries));
+  if (lesPersonnes.length) {
+    await tx.delete(notes).where(inArray(notes.personneId, lesPersonnes));
+    await tx.delete(presences).where(inArray(presences.personneId, lesPersonnes));
+  }
+  const cle = or(lesClasses.length ? inArray(affectations.classeId, lesClasses) : undefined, lesPersonnes.length ? inArray(affectations.personneId, lesPersonnes) : undefined);
+  if (cle) await tx.delete(affectations).where(cle);
+  const cleI = or(lesClasses.length ? inArray(inscriptions.classeId, lesClasses) : undefined, lesPersonnes.length ? inArray(inscriptions.personneId, lesPersonnes) : undefined);
+  if (cleI) await tx.delete(inscriptions).where(cleI);
+  if (lesClasses.length) await tx.delete(classes).where(inArray(classes.id, lesClasses));
+  // Les trois comptes gardent leur fiche : leur identité (socle) la retrouve par l'adresse.
+  const fictives = lesPersonnes.filter((id) => !COMPTES_DE_DEMONSTRATION.some((c) => c.id === id));
+  if (fictives.length) await tx.delete(personnes).where(inArray(personnes.id, fictives));
+}
+
+async function poserLaBase(base: Base, annee: string, aujourdhui: string) {
+  const [t1] = await base.select().from(trimestres).where(and(eq(trimestres.annee, annee), eq(trimestres.rang, 1)));
+  const debutAnnee = lundiDe(String(t1?.debut ?? `${annee.slice(0, 4)}-09-07`).slice(0, 10));
+  const premierLundi = jourDecale(debutAnnee, 7);
+  const finFenetre = jourDecale(lundiDe(aujourdhui), 7 * 6 + 5);
+  const lesMatieres = new Map((await base.select({ id: matieres.id, nom: matieres.nom }).from(matieres)).map((m) => [m.id, m.nom]));
+  for (const m of ['mathematiques', 'physique', 'anglais']) if (!lesMatieres.has(m)) throw new Error(`matière absente : ${m}`);
+  const r = hasard(2026);
+
+  await base.transaction(async (t) => {
+    const tx = t as unknown as Base;
+    await effacer(tx);
+
+    // La classe, les personnes.
+    await tx.insert(classes).values({ id: CLASSE, nom: 'DÉMO', niveau: 'MP', anneeDeCycle: 2, annee, adresseGroupe: null, demonstration: true });
+    for (const c of COMPTES_DE_DEMONSTRATION) {
+      await tx
+        .insert(personnes)
+        .values({ id: c.id, email: c.adresse, prenom: c.prenom, nom: c.nom, statut: c.statut, etatInvitation: 'entree', demonstration: true })
+        .onConflictDoUpdate({ target: personnes.id, set: { email: c.adresse, prenom: c.prenom, nom: c.nom, statut: c.statut, demonstration: true } });
+    }
+    const eleves = ['demo-eleve', ...PRENOMS.map((_, i) => `demo-eleve-${String(i + 2).padStart(2, '0')}`)];
+    await tx.insert(personnes).values(
+      PRENOMS.map((prenom, i) => ({ id: eleves[i + 1], email: `eleve${i + 2}@demo.invalid`, prenom, nom: NOMS[i], statut: 'eleve', etatInvitation: 'jamaisInvitee', demonstration: true }))
+    );
+    const profs = { mathematiques: 'demo-prof', physique: 'demo-prof-physique', anglais: 'demo-prof-anglais' } as const;
+    await tx.insert(personnes).values([
+      { id: profs.physique, email: 'physique@demo.invalid', prenom: 'Karim', nom: 'BERRADA', statut: 'enseignant', etatInvitation: 'jamaisInvitee', demonstration: true },
+      { id: profs.anglais, email: 'anglais@demo.invalid', prenom: 'Leila', nom: 'TAZI', statut: 'enseignant', etatInvitation: 'jamaisInvitee', demonstration: true },
+      { id: 'demo-colleur-physique', email: 'colleur.physique@demo.invalid', prenom: 'Hamid', nom: 'SQALLI', statut: 'enseignant', etatInvitation: 'jamaisInvitee', demonstration: true }
+    ]);
+    await tx.insert(inscriptions).values(eleves.map((personneId) => ({ id: `ins-${personneId}`, personneId, classeId: CLASSE, annee, anneeDeCycle: 2, statutEleve: '5/2' })));
+    await tx.insert(affectations).values(
+      Object.entries(profs).map(([matiereId, personneId]) => ({ id: `aff-${personneId}`, personneId, classeId: CLASSE, matiere: lesMatieres.get(matiereId)!, matiereId, annee, depuis: debutAnnee }))
+    );
+
+    // L'emploi du temps : quatre cours par semaine, de la rentrée à six semaines d'ici.
+    const COURS = [
+      { matiereId: 'mathematiques', jour: 0, de: '08:00', a: '10:00' },
+      { matiereId: 'physique', jour: 1, de: '08:00', a: '10:00' },
+      { matiereId: 'mathematiques', jour: 2, de: '10:00', a: '12:00' },
+      { matiereId: 'anglais', jour: 3, de: '14:00', a: '16:00' }
+    ];
+    const lesCours: Array<{ id: string; matiereId: string; debut: string }> = [];
+    for (let lundi = premierLundi, s = 0; lundi <= finFenetre; lundi = jourDecale(lundi, 7), s++) {
+      for (const [k, c] of COURS.entries()) {
+        const jour = jourDecale(lundi, c.jour);
+        const id = `demo-cours-${s}-${k}`;
+        const passe = jour < aujourdhui;
+        await tx.insert(seances).values({
+          id, type: 'cours', annee, classeId: CLASSE, matiereId: c.matiereId, salle: 'Salle DÉMO',
+          debut: `${jour}T${c.de}:00`, fin: `${jour}T${c.a}:00`, detachee: false,
+          appelLe: passe ? new Date(`${jour}T12:00:00Z`) : null, appelPar: passe ? profs[c.matiereId as keyof typeof profs] : null
+        });
+        lesCours.push({ id, matiereId: c.matiereId, debut: jour });
+      }
+    }
+    // Une absence de temps en temps.
+    for (const c of lesCours.filter((x) => x.debut < aujourdhui)) {
+      if (r() < 0.12) await tx.insert(presences).values({ id: `abs-${c.id}`, seanceId: c.id, personneId: eleves[Math.floor(r() * eleves.length)], presence: 'absent' });
+    }
+
+    // Le cahier de textes des mathématiques, pour les séances passées.
+    const CHAPITRES = ['Séries entières', 'Rayon de convergence', 'Fonctions développables', 'Espaces préhilbertiens', 'Projection orthogonale', 'Endomorphismes symétriques', 'Réduction', 'Intégrales à paramètre'];
+    let n = 0;
+    for (const c of lesCours.filter((x) => x.matiereId === 'mathematiques' && x.debut < aujourdhui)) {
+      const chapitre = CHAPITRES[Math.min(Math.floor(n / 2), CHAPITRES.length - 1)];
+      await tx.insert(cahierEntrees).values({
+        seanceId: c.id, mode: 'markdown', auteur: `demo.prof@${DOMAINE}`,
+        notions: [{ texte: chapitre, genre: 'titre' }, { texte: n % 2 ? 'Exercices corrigés' : 'Cours' }],
+        travail: n % 2 ? 'Terminer les exercices 3 à 6.' : 'Relire le cours ; exercice 1.', travailPour: jourDecale(c.debut, 2)
+      });
+      n++;
+    }
+
+    // Les colles : quatre groupes de trois, un colloscope à quatre colonnes.
+    const serieId = 'demo-serie-colle';
+    await tx.insert(cohortesSeries).values({ id: serieId, annee, nature: 'colle', libelle: 'Colles — DÉMO', creePar: 'demonstration', creeLe: new Date() });
+    const groupes = [0, 1, 2, 3].map((g) => ({ id: `demo-g${g + 1}`, nom: `G${g + 1}`, membres: eleves.slice(g * 3, g * 3 + 3) }));
+    for (const g of groupes) {
+      await tx.insert(cohortes).values({
+        id: g.id, annee, serieId, nom: g.nom, debutLe: `${annee.slice(0, 4)}-09-01`, finLe: `${annee.slice(5, 9)}-08-31`,
+        origine: 'officielle', membresPar: 'liste', droitMembres: 'commenter', droitAnimateurs: 'editer', creePar: 'demonstration', creeLe: new Date()
+      });
+      await tx.insert(cohortesClasses).values({ cohorteId: g.id, classeId: CLASSE });
+      await tx.insert(cohortesMembres).values(g.membres.map((personneId) => ({ cohorteId: g.id, serieId, personneId })));
+    }
+    await tx.insert(colloscopes).values({ id: 'demo-colloscope', classeId: CLASSE, annee, colonnes: 4, importeLe: new Date(), importePar: 'demonstration', integreLe: new Date(), publieLe: new Date(), publiePar: 'demonstration', serieId, nature: 'colle' });
+    const CRENEAUX = [
+      { matiereId: 'mathematiques', colleurId: 'demo-colleur', jour: 1, debut: '16:00' },
+      { matiereId: 'mathematiques', colleurId: 'demo-prof', jour: 3, debut: '17:00' },
+      { matiereId: 'physique', colleurId: 'demo-colleur-physique', jour: 2, debut: '16:00' },
+      { matiereId: 'physique', colleurId: 'demo-colleur-physique', jour: 4, debut: '14:00' }
+    ];
+    for (const [l, c] of CRENEAUX.entries()) {
+      await tx.insert(collesLignes).values({ id: `demo-ligne-${l}`, colloscopeId: 'demo-colloscope', rang: l + 1 });
+      await tx.insert(collesCreneaux).values({ id: `demo-creneau-${l}`, ligneId: `demo-ligne-${l}`, position: 1, ...c, salle: `B${l + 1}` });
+      for (let col = 1; col <= 4; col++) await tx.insert(collesRotation).values({ ligneId: `demo-ligne-${l}`, colonne: col, cohorteId: groupes[(l + col) % 4].id });
+    }
+    await tx.insert(periodes).values({ id: 'demo-periode-colles', annee, libelle: 'Colles — DÉMO', type: 'colloscope', debutLe: premierLundi, finLe: finFenetre, heureDebut: '00:00', heureFin: '23:59', etat: 'integree' });
+    await tx.insert(periodesClasses).values({ periodeId: 'demo-periode-colles', classeId: CLASSE });
+
+    const grille = await tx.select().from(grilleColles).where(and(eq(grilleColles.annee, annee), inArray(grilleColles.matiereId, ['mathematiques', 'physique'])));
+    for (let lundi = premierLundi, s = 0; lundi <= finFenetre; lundi = jourDecale(lundi, 7), s++) {
+      const col = (s % 4) + 1;
+      for (const [l, c] of CRENEAUX.entries()) {
+        const g = groupes[(l + col) % 4];
+        const jour = jourDecale(lundi, c.jour - 1);
+        const fin = `${String(Number(c.debut.slice(0, 2)) + 1).padStart(2, '0')}${c.debut.slice(2)}`;
+        const id = `demo-colle-${s}-${l}`;
+        const passee = jour < aujourdhui;
+        await tx.insert(seances).values({
+          id, type: 'colle', annee, classeId: CLASSE, matiereId: c.matiereId, salle: `B${l + 1}`, debut: `${jour}T${c.debut}:00`, fin: `${jour}T${fin}:00`,
+          detachee: false, colleurId: c.colleurId, creneauColleId: `demo-creneau-${l}`, cohorteId: g.id,
+          appelLe: passee ? new Date(`${jour}T18:00:00Z`) : null, appelPar: passee ? c.colleurId : null
+        });
+        if (!passee) continue;
+        const rubriques = grille.filter((x) => x.matiereId === c.matiereId);
+        for (const eleveId of g.membres) {
+          if (r() < 0.08) {
+            await tx.insert(presences).values({ id: `abs-${id}-${eleveId}`, seanceId: id, personneId: eleveId, presence: 'absent' });
+            continue;
+          }
+          const evalId = `demo-eval-${id}-${eleveId}`;
+          await tx.insert(collesEvaluations).values({ id: evalId, creneauId: `demo-creneau-${l}`, semaine: lundi, eleveId, auteur: `demo.colleur@${DOMAINE}`, observations: r() < 0.3 ? 'Bonne aisance au tableau.' : null });
+          const niveau = 0.45 + 0.5 * r();
+          if (rubriques.length) await tx.insert(collesEvaluationsNotes).values(rubriques.map((x) => ({ evaluationId: evalId, rubriqueId: x.id, note: String(Math.round(Number(x.maximum) * Math.min(1, niveau + 0.15 * (r() - 0.5)) * 2) / 2) })));
+        }
+      }
+    }
+
+    // Les DS : deux en mathématiques, un en physique, notés.
+    const DS = [
+      { id: 'demo-ds-1', matiereId: 'mathematiques', libelle: 'DS 1 — Mathématiques', jour: jourDecale(premierLundi, 12) },
+      { id: 'demo-ds-2', matiereId: 'physique', libelle: 'DS 1 — Physique', jour: jourDecale(premierLundi, 19) },
+      { id: 'demo-ds-3', matiereId: 'mathematiques', libelle: 'DS 2 — Mathématiques', jour: jourDecale(premierLundi, 26) }
+    ].filter((d) => d.jour < aujourdhui);
+    for (const d of DS) {
+      await tx.insert(periodes).values({ id: d.id, annee, libelle: d.libelle, type: 'devoir', debutLe: d.jour, finLe: d.jour, heureDebut: '08:00', heureFin: '12:00', etat: 'integree', matiereId: d.matiereId });
+      await tx.insert(periodesClasses).values({ periodeId: d.id, classeId: CLASSE });
+      await tx.insert(devoirs).values({ id: `${d.id}-devoir`, periodeId: d.id, bareme: '20', coefficient: '1' });
+      await tx.insert(notes).values(eleves.map((personneId) => ({ id: `${d.id}-${personneId}`, devoirId: `${d.id}-devoir`, personneId, valeur: String(Math.round((4 + 14 * r()) * 4) / 4), absent: false })));
+    }
+
+    // Le programme de colle de la semaine prochaine (0.28).
+    await tx.insert(collesProgrammesSemaine).values({
+      classeId: CLASSE, matiereId: 'mathematiques', semaine: jourDecale(lundiDe(aujourdhui), 7), auteur: `demo.prof@${DOMAINE}`,
+      notions: [{ texte: 'Espaces préhilbertiens', genre: 'titre' }, { texte: 'Projection orthogonale' }], mode: 'markdown', details: 'Inégalité de Cauchy-Schwarz : démonstration exigée.'
+    });
+  });
+  return { premierLundi, finFenetre };
+}
+
+/** Les boîtes Stalwart des trois comptes, par l'admin de secours. */
+async function poserLesBoites() {
+  const ra = process.env.STALWART_RECOVERY_ADMIN ?? '';
+  const url = process.env.STALWART_URL ?? `https://mail.${DOMAINE}`;
+  if (!ra.includes(':')) throw new Error('STALWART_RECOVERY_ADMIN manque.');
+  const autorisation = `Basic ${Buffer.from(ra).toString('base64')}`;
+  const session = await (await fetch(`${url}/jmap/session`, { headers: { authorization: autorisation } })).json();
+  const compte = session.primaryAccounts['urn:stalwart:jmap'];
+  const jmap = async (appels: unknown[]) =>
+    (await (await fetch(`${url}/jmap/`, { method: 'POST', headers: { authorization: autorisation, 'content-type': 'application/json' }, body: JSON.stringify({ using: ['urn:ietf:params:jmap:core', 'urn:stalwart:jmap'], methodCalls: appels }) })).json()).methodResponses;
+  const [[, domaine]] = await jmap([['x:Domain/query', { accountId: compte, filter: { name: DOMAINE } }, 'd']]);
+  for (const c of COMPTES_DE_DEMONSTRATION) {
+    const nom = c.adresse.split('@')[0];
+    const [[, q]] = await jmap([['x:Account/query', { accountId: compte, filter: { name: nom } }, 'q']]);
+    if (q.ids.length) {
+      console.log(`  boîte ${c.adresse} : déjà là`);
+      continue;
+    }
+    const [[, cree]] = await jmap([['x:Account/set', { accountId: compte, create: { c: { '@type': 'User', name: nom, domainId: domaine.ids[0], description: `${c.prenom} ${c.nom} — démonstration (0.16)` } } }, 'c']]);
+    console.log(`  boîte ${c.adresse} : ${JSON.stringify(cree.created ?? cree.notCreated)}`);
+  }
+}
+
+async function main() {
+  const base = baseSis();
+  const { fuseau } = await lireLaConfiguration(base);
+  const aujourdhui = jourDuCentre(new Date(), fuseau);
+  const annee = anneeScolaire(aujourdhui);
+  console.log(`Démonstration ${annee}, au ${aujourdhui}.`);
+  if (!POSER) {
+    console.log('Rien n’a été écrit. Relancer avec --poser.');
+    return;
+  }
+  const { premierLundi, finFenetre } = await poserLaBase(base, annee, aujourdhui);
+  console.log(`  base : classe DÉMO, ${PRENOMS.length + 1} élèves, séances du ${premierLundi} au ${finFenetre}.`);
+  await poserLesBoites();
+  const { poserLesRoles } = await import('@/lib/identite/roles');
+  for (const c of COMPTES_DE_DEMONSTRATION) {
+    await poserLesRoles(c.adresse, `${c.prenom} ${c.nom}`, [c.role]);
+    console.log(`  identité ${c.adresse} : ${c.role}`);
+  }
+}
+
+main().then(
+  () => process.exit(0),
+  (erreur) => {
+    console.error(erreur);
+    process.exit(1);
+  }
+);
