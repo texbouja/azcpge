@@ -3814,6 +3814,22 @@
     "texte_trop_long": "Trop long — 4 000 caractères au plus",
     "syntaxe": "Markdown ; formules entre $…$ ou $$…$$ ; Ctrl+Entrée envoie"
   },
+  "scan": {
+    "scanner": "Scanner",
+    "pages": "{n} / {max}",
+    "retablir": "Rétablir",
+    "annuler": "Annuler",
+    "valider": "Valider",
+    "page_suivante": "Page suivante",
+    "terminer": "Terminer",
+    "filtre_texte": "Texte",
+    "filtre_gris": "Gris",
+    "filtre_couleur": "Couleur",
+    "avant": "Avancer",
+    "apres": "Reculer",
+    "retirer": "Retirer la page",
+    "echec": "Le PDF n'a pas pu être composé"
+  },
   "lms": {
     "direction_jour": "Jour",
     "direction_semaine": "Semaine",
