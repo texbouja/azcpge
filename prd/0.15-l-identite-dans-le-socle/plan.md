@@ -284,7 +284,7 @@ liens des avis (`X-Azcpge-Lien`), la livraison du courrier entrant.
 | 7 — les tâches du socle | les rappels de cron agissent au nom de `sisadmin@` par un jeton que le socle se délivre (§ 7.3, voie 3) |
 | 8 — l'atelier | client OIDC du socle, réservé aux `tutor` ; la page de connexion locale fermée |
 | 9 — les rôles dans le socle | Better Auth (greffon `admin`) porte les rôles ; le SIS les lit chez lui ; les appartenances reprises de Stalwart (§ 14) |
-| 10 — le socle agit au nom du centre | les ~50 appels d'administration de Stalwart passent sous `sisadmin@`, après le contrôle du RBAC du socle |
+| 10 — la projection des rôles | le socle recopie ses rôles sur le compte Stalwart, à sens unique, à chaque jeton signé ; les ~50 appels d'administration restent tels quels (§ 14.4) |
 | 11 — les mots de passe d'application | l'onglet *Sécurité* les crée et les révoque : un client de courrier classique, à côté du socle |
 | 12 — le contrôle des connexions | bannissement par adresse dans Better Auth (seuils de Stalwart), `sondes.conf` sur l'hôte du socle |
 | 13 — Google | lié depuis les réglages et l'invitation — en attente (Sadik) |
@@ -500,3 +500,41 @@ pour `sisadmin@` seul (la main du socle) et l'admin de secours ; ses
 bannissements sur ses propres portes ; l'anti-spam. Les rôles maison
 (`staff`, `superStaff`, `admin`, `tutor`, `eleve`) se retirent au
 basculement, après la reprise des appartenances dans Better Auth.
+
+### 14.4 Projeter les rôles du socle dans Stalwart (Sadik, 2 oct.)
+
+La question : garder les rôles Stalwart **comme reflet** de ceux du socle,
+sans divergence possible.
+
+**Par les groupes du jeton (`claimGroups`) — éprouvé, ne suffit pas.** Sur le
+Stalwart jetable, un jeton portant `groups: ["role-staff"]` :
+
+| constat | résultat |
+| --- | --- |
+| l'appartenance au groupe suit le jeton | **oui, dans les deux sens** : posée avec le rôle, **retirée** quand il disparaît |
+| un rôle posé **sur le groupe** passe à ses membres | **non** |
+| des permissions posées **sur le groupe** passent à ses membres | **non** |
+| témoin : le même rôle posé **sur le compte** | accordé |
+
+L'appartenance se synchronise, mais elle ne porte aucun droit.
+
+**Par projection à sens unique — proposé.** Le socle est la seule source ;
+Stalwart en est le reflet, écrit par le seul socle :
+
+- à **chaque jeton signé** pour un compte, le socle compare ses rôles à ceux
+  qu'il a recopiés la dernière fois (gardés dans Better Auth) et, s'ils
+  diffèrent, réécrit `roles` sur le compte Stalwart, sous `sisadmin@`. Tout
+  accès à Stalwart passe par un jeton du socle : aucun ne s'exerce sur un
+  reflet périmé au-delà de la vie d'un jeton (15 min) ;
+- un changement de rôle dans le socle projette **aussitôt** ;
+- une tâche du socle **réconcilie** chaque nuit tous les comptes — elle
+  rattrape une écriture qui aurait échoué, ou une retouche faite à la main
+  dans Stalwart ;
+- **seul `sisadmin@` écrit les rôles** dans Stalwart ; aucun autre compte
+  n'a `sysAccountUpdate` sur ce champ.
+
+Avantage décisif : les ~50 appels d'administration (comptes, domaines,
+partages) **restent tels quels**, avec les permissions de qui agit — le code
+du socle ne change presque pas, ce que visait le point 3 de Sadik. Stalwart
+garde ses rôles maison, mais comme une **copie** que personne d'autre
+n'écrit.

@@ -148,3 +148,11 @@ les classes et les cohortes, qui vivent dans la base du SIS.
 chargé ; il rendait 404 depuis la liste des chemins du relais (Next ôte la
 barre de `/jmap/`). La recette comptait les requêtes sans lire leur statut.
 Corrigé, et la recette lit désormais les statuts.
+
+**Chemin écarté** (Sadik, 2 oct. : « mapper les rôles du socle avec ceux de
+Stalwart, sans divergence ») : les groupes du jeton (`claimGroups`).
+Éprouvé : l'appartenance suit le jeton dans les deux sens, mais ni les rôles
+ni les permissions d'un groupe ne passent à ses membres. Un premier essai a
+semblé dire le contraire : le compte témoin portait encore le rôle en direct.
+Retenu à la place : la projection à sens unique, du socle vers le compte
+Stalwart, à chaque jeton et chaque nuit (plan, § 14.4).
