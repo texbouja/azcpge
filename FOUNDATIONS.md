@@ -107,6 +107,16 @@ lire — `superStaff`, pour ce qui est publié — le fait par un partage que
 l'auteur voit. Posé par 0.21, où l'admin perd la lecture furtive du fonds
 LMS ; vaut pour toute situation semblable.
 
+**Sauf voir comme** (amendé le 3 oct. 2026, chantier 0.16). L'admin peut
+voir le socle *comme* un compte qui le lui a permis, pour comprendre ce
+qu'il signale : l'accord vient de la personne, pour une durée qu'elle
+choisit et qu'elle retire ; la session est tracée, visible de la personne,
+bornée par l'accord, en lecture seule, et **sans accès au courrier, aux
+contacts, à l'agenda ni aux fichiers personnels — refusé au serveur**, par
+le relais JMAP du socle, non caché à l'écran. Les comptes de
+démonstration, qui ne portent le contenu de personne, s'ouvrent au
+superStaff et à l'admin sans formalité.
+
 **Un départ ferme la connexion, pas les données.** Le compte de qui part —
 élève ou professeur — reste, fermé à la connexion : ses données et ses
 partages continuent de servir. Un remplaçant a son propre espace ; il
@@ -171,6 +181,6 @@ ne bouge pas.
 | 5 | Un chantier achevé se pousse sur la forge `texbouja/azcpge` — au plus tard au dernier lot, chaque lot et chaque bascule si tel est le rythme. |
 | 6 | Les capacités administratives de Stalwart s'accordent par rôles `sys*` à des comptes ordinaires ; aucun compte d'administration ni de service. Les rôles ont le socle pour autorité ; Stalwart en porte une copie que le socle seul écrit. |
 | 7 | Deux plans de droits : RBAC d'écran dans la base du module, permissions `sys*` dans Stalwart ; le partage est ACL ou ressource de groupe. |
-| 8 | L'administration administre, elle ne lit pas : aucun accès aux contenus d'autrui hors d'un partage visible. |
+| 8 | L'administration administre, elle ne lit pas : aucun accès aux contenus d'autrui hors d'un partage visible — sauf *voir comme*, avec l'accord de la personne, en lecture seule, sans son courrier ni ses fichiers, refusé au serveur (amendé le 3 oct. 2026, chantier 0.16). |
 | 9 | Un départ ferme la connexion, pas les données ; un remplaçant a son propre espace. |
 | 8 | Rien ne remonte à Stalwart sans un geste explicite de son auteur : la base SIS porte l'intention. Un geste peut porter une échéance, exécutée au nom de l'auteur par une clé déléguée, bornée et datée (amendé le 23 sept. 2026, chantier 0.20). |
