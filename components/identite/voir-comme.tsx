@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Eye, Loader2, X } from "lucide-react";
+import { Eye, LifeBuoy, Loader2, X } from "lucide-react";
 
 /**
  * **Voir comme** (chantier 0.16), côté navigateur.
@@ -123,6 +123,63 @@ export function BandeauVoirComme() {
         {sortie ? <Loader2 className="h-3 w-3 animate-spin" /> : <X className="h-3 w-3" />}
         {t("voir_comme_terminer")}
       </button>
+    </div>
+  );
+}
+
+/**
+ * **L'accord d'assistance** (lot 6), dans le menu de compte : la personne
+ * ouvre l'accès pour une durée, voit son échéance, le retire.
+ */
+export function MenuAssistance() {
+  const t = useTranslations("sidebar");
+  const [etat, setEtat] = useState<{ possible: boolean; echeance: string | null } | null>(null);
+  const [enCours, setEnCours] = useState(false);
+
+  useEffect(() => {
+    void fetch("/api/identite/assistance/etat", { credentials: "same-origin" })
+      .then(async (r) => (r.ok ? setEtat(await r.json()) : null))
+      .catch(() => null);
+  }, []);
+
+  if (!etat?.possible) return null;
+
+  const agir = async (chemin: string, corps?: object) => {
+    setEnCours(true);
+    const r = await fetch(`/api/identite/assistance/${chemin}`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(corps ?? {}),
+    }).catch(() => null);
+    if (r?.ok) {
+      const j = (await r.json()) as { echeance?: string };
+      setEtat({ possible: true, echeance: j.echeance ?? null });
+    }
+    setEnCours(false);
+  };
+
+  const quand = (mural: string) => `${mural.slice(8, 10)}/${mural.slice(5, 7)} ${mural.slice(11, 16)}`;
+
+  return (
+    <div className="border-t border-border px-3 py-2">
+      <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground" title={t("assistance_aide")}>
+        <LifeBuoy className="h-3.5 w-3.5" />
+        {etat.echeance ? t("assistance_jusqua", { quand: quand(etat.echeance) }) : t("assistance")}
+      </div>
+      <div className="flex flex-wrap gap-1">
+        {etat.echeance ? (
+          <button type="button" role="menuitem" disabled={enCours} onClick={() => void agir("retirer")} className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-50">
+            {t("assistance_retirer")}
+          </button>
+        ) : (
+          [1, 4, 24].map((h) => (
+            <button key={h} type="button" role="menuitem" disabled={enCours} onClick={() => void agir("ouvrir", { heures: h })} className="rounded-md border border-border px-2 py-1 text-xs tabular-nums hover:bg-muted disabled:opacity-50">
+              {t("assistance_heures", { n: h })}
+            </button>
+          ))
+        )}
+      </div>
     </div>
   );
 }

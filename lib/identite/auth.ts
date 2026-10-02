@@ -133,7 +133,7 @@ function construire() {
       admin({ defaultRole: 'aucun', adminRoles: ['admin'] }),
       // **Voir comme** (0.16) : la démonstration et l'assistance, par nos
       // propres contrôles — la route d'impersonation de Better Auth reste fermée.
-      voirComme(),
+      voirComme({ accordOuvert: (adresse) => import('@/lib/identite/assistance').then((m) => m.accordOuvert(adresse)) }),
       nextCookies(),
     ],
   });

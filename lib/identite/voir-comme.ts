@@ -21,6 +21,9 @@ import { deleteSessionCookie, expireCookie, setSessionCookie } from 'better-auth
 import * as z from 'zod';
 import { lireLeChampRole } from '@/lib/identite/roles';
 import { tracer } from '@/lib/sis/trace';
+import { lireLaConfiguration } from '@/lib/sis/configuration';
+import { heureMuraleDuCentre } from '@/lib/sis/horloge';
+import { baseSis } from '@/db/client';
 
 /** Les comptes de démonstration (lot 3), par ce qu'ils montrent. */
 export const DEMONSTRATION = {
@@ -44,6 +47,12 @@ const peutDemontrer = (roles: string[]) => roles.includes('superStaff') || roles
  * Rendu par `assistance.ts` ; nul tant que l'accord n'existe pas.
  */
 export type AccordOuvert = (adresse: string) => Promise<{ echeance: Date } | null>;
+
+/** Un instant, en heure murale du centre : l'écran n'a pas de fuseau. */
+async function muralDuCentre(instant: Date): Promise<string> {
+  const { fuseau } = await lireLaConfiguration(baseSis());
+  return heureMuraleDuCentre(instant, fuseau);
+}
 
 export function voirComme(options: { accordOuvert?: AccordOuvert } = {}): BetterAuthPlugin {
   return {
@@ -119,6 +128,38 @@ export function voirComme(options: { accordOuvert?: AccordOuvert } = {}): Better
           return ctx.json({ adresse, finLe: echeance });
         }
       ),
+
+      // **L'accord d'assistance** (lot 6) : la personne l'ouvre et le retire
+      // elle-même. Une session « voir comme » n'y touche pas — l'admin ne se
+      // prolonge pas l'accès qu'on lui a donné.
+      etatAssistance: createAuthEndpoint('/assistance/etat', { method: 'GET', requireHeaders: true }, async (ctx) => {
+        const session = await getSessionFromCtx(ctx);
+        if (!session) throw APIError.fromStatus('UNAUTHORIZED');
+        if ((session.session as { impersonatedBy?: string | null }).impersonatedBy || estDeDemonstration(session.user.email)) return ctx.json({ possible: false, echeance: null });
+        const { accordDe } = await import('@/lib/identite/assistance');
+        const accord = await accordDe(session.user.id);
+        return ctx.json({ possible: true, echeance: accord ? await muralDuCentre(accord.echeance) : null });
+      }),
+
+      ouvrirAssistance: createAuthEndpoint('/assistance/ouvrir', { method: 'POST', requireHeaders: true, body: z.object({ heures: z.number() }) }, async (ctx) => {
+        const session = await getSessionFromCtx(ctx);
+        if (!session) throw APIError.fromStatus('UNAUTHORIZED');
+        if ((session.session as { impersonatedBy?: string | null }).impersonatedBy || estDeDemonstration(session.user.email)) throw APIError.fromStatus('FORBIDDEN');
+        const { ouvrirLAccord } = await import('@/lib/identite/assistance');
+        const { echeance } = await ouvrirLAccord(session.user.id, ctx.body.heures);
+        await tracer({ sujet: session.user.email, role: 'compte', genre: 'ecriture', objet: 'accord_d_assistance', objetId: session.user.email, detail: `ouvert jusqu'au ${echeance.toISOString()}` });
+        return ctx.json({ echeance: await muralDuCentre(echeance) });
+      }),
+
+      retirerAssistance: createAuthEndpoint('/assistance/retirer', { method: 'POST', requireHeaders: true }, async (ctx) => {
+        const session = await getSessionFromCtx(ctx);
+        if (!session) throw APIError.fromStatus('UNAUTHORIZED');
+        if ((session.session as { impersonatedBy?: string | null }).impersonatedBy) throw APIError.fromStatus('FORBIDDEN');
+        const { retirerLAccord } = await import('@/lib/identite/assistance');
+        await retirerLAccord(session.user.id);
+        await tracer({ sujet: session.user.email, role: 'compte', genre: 'ecriture', objet: 'accord_d_assistance', objetId: session.user.email, detail: 'retiré' });
+        return ctx.json({ ok: true });
+      }),
 
       sortirVoirComme: createAuthEndpoint('/voir-comme/sortir', { method: 'POST', requireHeaders: true }, async (ctx) => {
         const garde = ctx.context.createAuthCookie('admin_session');

@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, useId } from "react";
 import { createPortal } from "react-dom";
 import { Check, Plus, LogOut, Settings, Star, ChevronDown, AlertCircle, GripVertical, X, Compass } from "lucide-react";
-import { MenuVoirComme } from "@/components/identite/voir-comme";
+import { MenuAssistance, MenuVoirComme } from "@/components/identite/voir-comme";
 import { useTourSiPresent } from "@/components/tour/tour-provider";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useTranslations } from "next-intl";
@@ -406,6 +406,8 @@ export function AccountSwitcher({ variant = "rail", className }: AccountSwitcher
 
           {/* **Voir comme** (0.16) : la démonstration, au superStaff et à l'admin. */}
           <MenuVoirComme onChoix={() => setOpen(false)} />
+          {/* **L'accord d'assistance** (0.16) : la personne l'ouvre elle-même. */}
+          <MenuAssistance />
 
           {/* Separator + Actions */}
           <div className="border-t border-border">

@@ -492,3 +492,22 @@ export const adresses = identite.table("adresses", {
   depuis: timestamp("depuis").defaultNow().notNull(),
   bannieJusqua: timestamp("bannie_jusqua"),
 });
+
+/**
+ * **L'accord d'assistance** (chantier 0.16, lot 6) — à nous, non à Better
+ * Auth. La personne l'ouvre elle-même, pour une durée, et peut le retirer ;
+ * tant qu'il court, l'admin peut « voir comme » elle, jusqu'à son échéance.
+ */
+export const assistances = identite.table(
+  "assistances",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    ouvertLe: timestamp("ouvert_le").defaultNow().notNull(),
+    echeance: timestamp("echeance").notNull(),
+    retireLe: timestamp("retire_le"),
+  },
+  (table) => [index("assistances_user").on(table.userId)],
+);
