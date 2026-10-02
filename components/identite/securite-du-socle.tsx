@@ -20,7 +20,6 @@ import { toast } from "@/stores/toast-store";
 interface Cle {
   id: string;
   name?: string | null;
-  createdAt: string | Date;
 }
 
 export function SecuriteDuSocle({ google }: { google: boolean }) {
@@ -182,7 +181,6 @@ function ClesDAcces() {
           <div key={c.id} className="flex items-center gap-2 text-sm">
             <Fingerprint className="h-4 w-4 text-muted-foreground" />
             <span className="flex-1 truncate">{c.name || t("cle")}</span>
-            <span className="text-xs tabular-nums text-muted-foreground">{new Date(c.createdAt).toLocaleDateString()}</span>
             <button type="button" onClick={() => void retirer(c.id)} title={t("retirer")} className="rounded p-1 text-muted-foreground hover:text-destructive">
               <Trash2 className="h-4 w-4" />
             </button>
