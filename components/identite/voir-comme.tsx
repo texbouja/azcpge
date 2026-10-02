@@ -106,7 +106,8 @@ export function BandeauVoirComme() {
 
   const terminer = async () => {
     setSortie(true);
-    await fetch("/api/identite/voir-comme/sortir", { method: "POST", credentials: "same-origin" }).catch(() => null);
+    // Better Auth exige un corps JSON, même vide.
+    await fetch("/api/identite/voir-comme/sortir", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" }).catch(() => null);
     recharger("/fr/sis");
   };
 
