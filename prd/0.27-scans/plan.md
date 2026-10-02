@@ -80,10 +80,9 @@ du bulletin. Bornes : nombre de pages et poids total, à fixer au lot 1.
 | 5 — dans le LMS | le bouton *Scanner* des publications, des planches et du cahier, sur téléphone et tablette seulement |
 | 6 — recette | Android et iPhone, sur de vraies copies (manuscrit, énoncé imprimé, photo de biais) ; poids d'une page |
 
-## 6. Questions ouvertes
+## 6. Tranché (Sadik, 2 oct.)
 
-1. **Le filtre par défaut** : *texte* (noir et blanc, le plus léger), ou
-   *couleur* ?
-2. **Le nombre de pages** d'un scan : une borne (vingt ?) ?
-3. **Le nom du PDF** : le titre de la publication, la date de la séance, ou
-   *Scan* et la date ?
+1. **Le filtre par défaut** : *texte*.
+2. **Cinq pages** au plus par scan.
+3. **Le PDF se nomme** `scan-AAAA-MM-JJ.pdf` — le jour du centre, non celui
+   de l'appareil.

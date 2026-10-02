@@ -18,3 +18,6 @@ est une bibliothèque iOS, sans pendant JavaScript.
 
 **Chemin écarté** : le détecteur ML de scanic. Il se télécharge d'un CDN ;
 rien ne part hors du socle tant que l'essai ne le réclame pas.
+
+**Question → réponse (Sadik)** : le filtre *texte* par défaut ; cinq pages au
+plus ; le PDF nommé « scan » et la date.
