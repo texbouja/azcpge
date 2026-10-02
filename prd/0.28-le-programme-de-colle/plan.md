@@ -98,3 +98,34 @@ destructive, à part, plus tard.
 | 5 — les avis | élèves à la publication ; colleurs à la publication et à la modification |
 | 6 — le rappel | la tâche du vendredi soir |
 | 7 — recette | téléphone et poste ; un professeur, un colleur, un élève |
+
+## 7. Recette de l'agent (2 oct., en ligne)
+
+Migration 0094 passée (sauvegarde
+`sis-sauvegardes:avant-migration-2026-10-02T21-33-51Z.sql`), puis la bascule.
+
+**La logique, sur la base réelle, en transaction annulée** — le professeur
+de MP2 en mathématiques : ses cours de colle (MP2 · Mathématiques) ;
+première publication puis mise à jour ; l'en-tête de la planche d'une colle
+de la semaine (« Séries entières ; Rayon de convergence ») ; un élève de
+MP2 voit le programme sous sa colle de maths, pas sous les autres ; l'avis
+partirait à 29 élèves et aux deux autres colleurs, l'auteur écarté. Aucune
+ligne ne reste.
+
+**Les écrans, téléphone émulé (iPhone 13) et poste** — un compte jetable
+`tutor` (détruit, recompté), les réponses de l'API simulées sur les vrais
+composants : semaine suivante par défaut ; *Publier* fermé sans titre ;
+une entrée du corpus garde sa référence ; *Mettre à jour* attend un
+changement ; le programme sous la colle de l'élève ; la planche le montre
+en lecture, sans champ pour l'écrire ; rien ne déborde.
+
+**Le rappel, à blanc** (vendredi 2 oct., 21 h 43 UTC) : semaine du 05/10,
+69 cours, 41 sans programme, 22 professeurs — rien n'est parti. **La ligne
+de crontab n'est pas posée** : posée ce soir, elle aurait écrit à 22
+professeurs, la plupart pas encore invités, au sujet d'un écran qu'ils
+n'ont jamais vu. Elle attend le mot de Sadik :
+
+    */15 * * * 5,6 /opt/azcpge/scripts/tache-du-socle.sh rappel-programme --pour-de-vrai >> /tmp/rappel-programme.log 2>&1
+
+Reste : une vraie publication par Sadik (MP2, mathématiques) — l'avis reçu
+par un élève et par un colleur — et la ligne de crontab.
