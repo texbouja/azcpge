@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cheminJmap, ecritDesRoles } from '@/lib/identite/relais-jmap';
+import { bornerLesMotsDePasseDApplication, cheminJmap, ecritDesRoles } from '@/lib/identite/relais-jmap';
 
 describe('identité (0.15) — les chemins que le relais laisse passer vers Stalwart', () => {
   it('ceux de JMAP', () => {
@@ -28,5 +28,21 @@ describe('identité (0.15) — le relais refuse l’écriture des rôles', () =>
     expect(ecritDesRoles(appel('x:AppPassword/set', { create: { t: { description: 'x' } } }))).toBe(false);
     expect(ecritDesRoles(appel('x:Role/get', { ids: null }))).toBe(false);
     expect(ecritDesRoles(null)).toBe(false);
+  });
+});
+
+describe('identité (0.15, lot 11) — un mot de passe d’application n’administre pas', () => {
+  it('créé sans aucune permission sys*, quoi que demande le navigateur', () => {
+    const corps = { methodCalls: [['x:AppPassword/set', { create: { t: { description: 'Thunderbird', permissions: { '@type': 'Inherit' } } } }, 'a']] };
+    const p = (bornerLesMotsDePasseDApplication(corps) as typeof corps).methodCalls[0][1] as unknown as { create: { t: { permissions: { '@type': string; permissions: Record<string, boolean> } } } };
+    expect(p.create.t.permissions['@type']).toBe('Disable');
+    expect(p.create.t.permissions.permissions.sysAccountUpdate).toBe(true);
+    expect(Object.keys(p.create.t.permissions.permissions).length).toBeGreaterThan(400);
+  });
+  it('ses permissions ne se rouvrent pas ; le reste passe', () => {
+    const corps = { methodCalls: [['x:AppPassword/set', { update: { b: { description: 'x', permissions: { '@type': 'Inherit' } } } }, 'a'], ['Email/set', { update: { m: { permissions: 1 } } }, 'e']] };
+    const sortie = bornerLesMotsDePasseDApplication(corps) as typeof corps;
+    expect(sortie.methodCalls[0][1]).toEqual({ update: { b: { description: 'x' } } });
+    expect(sortie.methodCalls[1][1]).toEqual({ update: { m: { permissions: 1 } } });
   });
 });

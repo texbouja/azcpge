@@ -14,6 +14,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { jetonPourStalwart } from '@/lib/identite/jeton';
 import { identiteDuSocle, stalwartInterne, urlDuSocle } from '@/lib/identite/mode';
+import { PERMISSIONS_SYS } from '@/lib/identite/permissions-sys';
 
 const ENTETES_TRANSMIS = ['content-type', 'accept', 'accept-language', 'if-none-match', 'range', 'last-event-id', 'cache-control'];
 const ENTETES_RENDUS = ['content-type', 'content-disposition', 'content-length', 'cache-control', 'etag', 'last-modified', 'content-range', 'accept-ranges'];
@@ -64,6 +65,27 @@ export function ecritDesRoles(corps: unknown): boolean {
   });
 }
 
+/**
+ * **Un mot de passe d'application n'administre pas** (lot 11, plan § 3). Il
+ * ouvre le courrier à un client classique ; quoi que demande le navigateur, le
+ * relais le crée sans aucune permission `sys*`. Rend le corps réécrit.
+ */
+export function bornerLesMotsDePasseDApplication(corps: unknown): unknown {
+  const appels = (corps as { methodCalls?: unknown } | null)?.methodCalls;
+  if (!Array.isArray(appels)) return corps;
+  const retirees = Object.fromEntries(PERMISSIONS_SYS.map((p) => [p, true]));
+  for (const appel of appels) {
+    if (!Array.isArray(appel) || appel[0] !== 'x:AppPassword/set') continue;
+    const args = appel[1] as { create?: Record<string, Record<string, unknown>>; update?: Record<string, Record<string, unknown>> } | undefined;
+    for (const objet of Object.values(args?.create ?? {})) objet.permissions = { '@type': 'Disable', permissions: retirees };
+    // Ses permissions ne se rouvrent pas après coup.
+    for (const objet of Object.values(args?.update ?? {})) {
+      for (const cle of Object.keys(objet)) if (cle === 'permissions' || cle.startsWith('permissions/')) delete objet[cle];
+    }
+  }
+  return corps;
+}
+
 /** Relaie une requête du navigateur vers `chemin` chez Stalwart (`/jmap/…`, `/.well-known/jmap`). */
 export async function relayer(request: NextRequest, chemin: string): Promise<Response> {
   if (!identiteDuSocle() || !cheminJmap(chemin)) return new NextResponse(null, { status: 404 });
@@ -103,7 +125,7 @@ export async function relayer(request: NextRequest, chemin: string): Promise<Res
     if (ecritDesRoles(lu)) {
       return NextResponse.json({ type: 'urn:ietf:params:jmap:error:forbidden', status: 403, detail: 'roles_tenus_par_le_socle' }, { status: 403 });
     }
-    corps = texte;
+    corps = lu ? JSON.stringify(bornerLesMotsDePasseDApplication(lu)) : texte;
   }
   const reponse = await fetch(cible, {
     method: request.method,
