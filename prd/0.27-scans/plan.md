@@ -104,6 +104,30 @@ du bulletin. Bornes : nombre de pages et poids total, à fixer au lot 1.
 ## 6. Tranché (Sadik, 2 oct.)
 
 1. **Le filtre par défaut** : *texte*.
-2. **Cinq pages** au plus par scan.
+2. **Cinq pages** au plus par scan — **un réglage du centre**, dans
+   *Paramètres › SIS › Centre* (de 1 à 20, migration 0093).
 3. **Le PDF se nomme** `scan-AAAA-MM-JJ.pdf` — le jour du centre, non celui
    de l'appareil.
+
+## 7. Recette de l'agent (2 oct., en ligne)
+
+Téléphone émulé (iPhone 13) et poste, compte de Sadik, formulaire de
+publication ouvert puis quitté sans publier. Photo d'essai : une feuille de
+texte de biais sur une table, une ombre sur la gauche.
+
+| contrôle | résultat |
+| --- | --- |
+| *Scanner* à côté de *Joindre* sur téléphone ; absent sur poste | ✓ |
+| bords détectés, éditeur de coins ouvert | ✓, en ~230 ms |
+| page redressée, filtre *texte* par défaut, ombre effacée | ✓ |
+| PDF `scan-2026-10-02.pdf` joint à la publication | ✓ |
+| poids d'une page de texte | **33 Ko** (120 Ko avant le passage au PNG) |
+| six pages envoyées pour une borne de cinq | refusées (`trop_de_pages`) |
+| rien ne déborde sur téléphone | ✓ |
+
+Corrigé en chemin : un cadre noir autour de la page (les coins débordaient
+d'un rien sur la table) — rognage de 1,5 % ; et la page de texte, partie en
+JPEG, pesait trois à six fois trop — elle part en PNG.
+
+Reste : la recette de Sadik sur de vrais téléphones (Android et iPhone),
+l'appareil photo natif et de vraies copies.

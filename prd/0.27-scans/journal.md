@@ -21,3 +21,14 @@ rien ne part hors du socle tant que l'essai ne le réclame pas.
 
 **Question → réponse (Sadik)** : le filtre *texte* par défaut ; cinq pages au
 plus ; le PDF nommé « scan » et la date.
+
+**Question → réponse (Sadik)** : la borne de pages se règle dans les
+paramètres — *Paramètres › SIS › Centre*, avec le délai de justification.
+
+**Contradiction** : la première recette pesait 120 Ko pour une page de
+texte. Le JPEG est fait pour les photos ; une page en noir et blanc pèse six
+fois moins en PNG (mesuré). La page de texte part en PNG.
+
+**Contradiction** : `lireLaConfiguration` exigeait la nouvelle clé, et
+l'aurait fait échouer — absences, emploi du temps, colles — entre le
+déploiement et la migration. La borne vaut cinq tant que la clé manque.
