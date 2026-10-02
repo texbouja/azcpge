@@ -6,7 +6,8 @@
  * oauthProvider, admin, fournisseur Google), puis rangé sous `pgSchema` : le seul
  * écart avec la sortie de l'outil. Une montée de Better Auth le réengendre.
  * Les migrations : `0089-l-identite-du-socle.sql`, `0090-les-roles-du-socle.sql`,
- * `0091-la-copie-des-roles.sql`. `roles_copies` est à nous, non à Better Auth.
+ * `0091-la-copie-des-roles.sql`, `0092-le-controle-des-connexions.sql`.
+ * `roles_copies` et `adresses` sont à nous, non à Better Auth.
  */
 import { relations } from "drizzle-orm";
 import {
@@ -17,6 +18,7 @@ import {
   integer,
   jsonb,
   index,
+  bigint,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
@@ -467,3 +469,26 @@ export const oauthConsentRelations = relations(oauthConsent, ({ one }) => ({
     references: [user.id],
   }),
 }));
+
+/**
+ * La limite de débit de Better Auth, gardée en base pour survivre à un
+ * redémarrage (lot 12). Forme imposée par Better Auth (`rateLimit`).
+ */
+export const rateLimit = identite.table("rate_limit", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+});
+
+/**
+ * **Les adresses qui échouent, et celles qu'on bannit** (lot 12) — à nous,
+ * non à Better Auth. Les seuils sont ceux de Stalwart : cent échecs de
+ * connexion en un jour bannissent l'adresse un jour.
+ */
+export const adresses = identite.table("adresses", {
+  adresse: text("adresse").primaryKey(),
+  echecs: integer("echecs").notNull().default(0),
+  depuis: timestamp("depuis").defaultNow().notNull(),
+  bannieJusqua: timestamp("bannie_jusqua"),
+});

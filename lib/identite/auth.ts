@@ -21,7 +21,8 @@ import { admin, jwt, twoFactor } from 'better-auth/plugins';
 import { passkey } from '@better-auth/passkey';
 import { oauthProvider } from '@better-auth/oauth-provider';
 import { nextCookies } from 'better-auth/next-js';
-import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
+import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from 'better-auth/api';
+import { estBannie, noterUnEchec, ROUTES_D_ENTREE } from '@/lib/identite/bannissement';
 import { baseSis } from '@/db/client';
 import * as schema from '@/db/schema/identite';
 import { CHEMIN_IDENTITE, urlDuSocle } from '@/lib/identite/mode';
@@ -68,19 +69,37 @@ function construire() {
     // dix secondes, le défaut, fermeraient la porte à une classe entière.
     rateLimit: {
       enabled: true,
+      // En base : un redémarrage du socle ne remet pas les compteurs à zéro (lot 12).
+      storage: 'database',
       customRules: { '/sign-in/email': { window: 60, max: 30 }, '/two-factor/verify-totp': { window: 60, max: 30 } },
     },
     // **Les clients réservés à un rôle** (`IDENTITE_CLIENTS_RESERVES`,
     // `client_id:role,…`) : l'atelier aux seuls `tutor` (plan, § 7). Le rôle se
     // lit dans le socle, comme le SIS le lit.
-    hooks: { before: createAuthMiddleware(async (ctx) => {
-      if (ctx.path !== '/oauth2/authorize') return;
-      const role = clientsReserves().get(String(ctx.query?.client_id ?? ''));
-      if (!role) return;
-      const session = await getSessionFromCtx(ctx);
-      if (!session) return; // pas encore connecté : la page de connexion d'abord
-      if (!(await porteLeRole(session.user.email, role))) throw new APIError('FORBIDDEN', { message: 'role_requis' });
-    }) },
+    hooks: {
+      // **Le bannissement par adresse** (lot 12) : une adresse bannie ne
+      // s'essaie plus à entrer ; chaque échec d'entrée se compte.
+      after: createAuthMiddleware(async (ctx) => {
+        if (!ROUTES_D_ENTREE.has(ctx.path)) return;
+        const adresse = ctx.headers?.get('x-real-ip');
+        const rendu = ctx.context.returned;
+        if (!adresse || !isAPIError(rendu) || (rendu as APIError).statusCode === 403) return;
+        await noterUnEchec(adresse);
+      }),
+      before: createAuthMiddleware(async (ctx) => {
+        if (ROUTES_D_ENTREE.has(ctx.path)) {
+          const adresse = ctx.headers?.get('x-real-ip');
+          if (adresse && (await estBannie(adresse))) throw new APIError('FORBIDDEN', { message: 'adresse_bannie' });
+          return;
+        }
+        if (ctx.path !== '/oauth2/authorize') return;
+        const role = clientsReserves().get(String(ctx.query?.client_id ?? ''));
+        if (!role) return;
+        const session = await getSessionFromCtx(ctx);
+        if (!session) return; // pas encore connecté : la page de connexion d'abord
+        if (!(await porteLeRole(session.user.email, role))) throw new APIError('FORBIDDEN', { message: 'role_requis' });
+      }),
+    },
     // L'administration ne lit pas (FOUNDATIONS, décision 8) : se faire passer
     // pour un autre compte n'existe pas ici.
     disabledPaths: ['/token', '/admin/impersonate-user', '/admin/stop-impersonating'],
