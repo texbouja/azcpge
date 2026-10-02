@@ -320,11 +320,14 @@ async function poserLesBoites() {
   for (const c of COMPTES_DE_DEMONSTRATION) {
     const nom = c.adresse.split('@')[0];
     const [[, q]] = await jmap([['x:Account/query', { accountId: compte, filter: { name: nom } }, 'q']]);
+    // La description est le nom que montre le menu de l'avatar.
+    const description = `${c.prenom} ${c.nom}`;
     if (q.ids.length) {
+      await jmap([['x:Account/set', { accountId: compte, update: { [q.ids[0]]: { description } } }, 'u']]);
       console.log(`  boîte ${c.adresse} : déjà là`);
       continue;
     }
-    const [[, cree]] = await jmap([['x:Account/set', { accountId: compte, create: { c: { '@type': 'User', name: nom, domainId: domaine.ids[0], description: `${c.prenom} ${c.nom} — démonstration (0.16)` } } }, 'c']]);
+    const [[, cree]] = await jmap([['x:Account/set', { accountId: compte, create: { c: { '@type': 'User', name: nom, domainId: domaine.ids[0], description } } }, 'c']]);
     console.log(`  boîte ${c.adresse} : ${JSON.stringify(cree.created ?? cree.notCreated)}`);
   }
 }
