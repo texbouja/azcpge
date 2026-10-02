@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Eye, LifeBuoy, Loader2, X } from "lucide-react";
+import { evictAll } from "@/lib/account-state-manager";
 
 /**
  * **Voir comme** (chantier 0.16), côté navigateur.
@@ -11,9 +12,8 @@ import { Eye, LifeBuoy, Loader2, X } from "lucide-react";
  *   pour le superStaff et l'admin ;
  * - le bandeau, tant qu'on regarde : qui l'on voit, et *Terminer*.
  *
- * Entrer et sortir changent le compte de la session : la page se recharge
- * par `?impersonated=1`, que `ImpersonationReconciler` vide des états du
- * compte précédent.
+ * Entrer et sortir changent le compte de la session : la page se recharge,
+ * vidée d'abord des états du compte précédent.
  */
 type Vue = "eleve" | "prof" | "colleur";
 
@@ -42,7 +42,28 @@ export function useEnVue(): boolean {
   return enVue;
 }
 
-const recharger = (chemin: string) => window.location.assign(`${chemin}?impersonated=1`);
+/**
+ * Le compte de la page change : ses états persistés partent **avant** de
+ * quitter la page. Vidés après (`ImpersonationReconciler` seul), ils étaient
+ * déjà réhydratés et se réécrivaient — le menu gardait le nom de qui
+ * regardait. Les clés sont celles du réconciliateur.
+ */
+const ETATS_DU_COMPTE = ["account-registry", "auth-storage", "identity-storage", "contact-storage", "calendar-storage", "calendar-notification-storage"];
+function recharger(chemin: string) {
+  try {
+    evictAll();
+  } catch {
+    /* au mieux */
+  }
+  for (const cle of ETATS_DU_COMPTE) {
+    try {
+      window.localStorage.removeItem(cle);
+    } catch {
+      /* stockage inaccessible */
+    }
+  }
+  window.location.replace(chemin);
+}
 
 export function MenuVoirComme({ onChoix }: { onChoix: () => void }) {
   const t = useTranslations("sidebar");
