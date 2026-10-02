@@ -197,3 +197,30 @@ ouvertes sur son compte — quand, par qui, combien de temps.
 > courrier, aux contacts ni aux fichiers personnels, refusé au serveur**. Les
 > comptes de démonstration, qui ne portent le contenu de personne, s'ouvrent
 > au superStaff et à l'admin sans formalité.
+
+## 9. Recette de l'agent (3 oct., en ligne)
+
+Migrations 0095 et 0096 passées (additives, sauvegarde d'abord), puis la
+bascule ; la démonstration posée (`scripts/demo-poser.ts --poser`) :
+80 séances, 45 colles évaluées, 24 notes de DS, 8 entrées de cahier, un
+programme de colle, 17 personnes fictives. Trois comptes jetables
+(superStaff, admin, élève), détruits et recomptés ; téléphone émulé
+(iPhone 13) et poste. 48 contrôles, tous passés :
+
+| | |
+| --- | --- |
+| écrans réels | SIS › Classes, les personnes, le LMS de la direction : ni DÉMO, ni personne fictive |
+| l'entrée | *Voir comme › Élève · Professeur · Colleur* dans le menu de l'avatar ; le bandeau ; le menu montre le compte regardé ; rien ne déborde |
+| le rail | SIS et LMS seulement |
+| la barrière | le navigateur ne tient qu'un jeton opaque ; présenté à Stalwart en direct → 401 ; `Mailbox/get`, `Email/query` refusés au relais ; pas de connexion OIDC (l'atelier) au nom de qui l'on regarde |
+| la démonstration | le professeur de démonstration ne voit que DÉMO, et y écrit |
+| *Terminer* | rend la session de qui regardait |
+| l'assistance | sans accord, l'admin n'entre pas ; le superStaff jamais ; l'admin entre tant que l'accord court ; toute écriture refusée (`lecture_seule`) ; l'admin ne prolonge pas l'accord ; le courrier refusé au relais ; le retrait ferme la session aussitôt ; l'élève lit l'historique, ouverture et fermeture |
+
+Corrigé en chemin : *Terminer* sans corps JSON (415) ; le menu gardait le
+nom de qui regardait (les états du navigateur se vident désormais avant
+de partir) ; la démonstration et les contraintes de la base ; *reposer*
+après un usage réel ; la fermeture par retrait, non tracée.
+
+Reste : une démonstration par Sadik, et une assistance sur un vrai compte
+qui l'aura permis.
