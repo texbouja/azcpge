@@ -55,6 +55,11 @@ export async function relayer(request: NextRequest, chemin: string): Promise<Res
   }
 
   const entetes = new Headers({ authorization: autorisation });
+  // **Qui se connecte vraiment** : l'adresse que nginx a posée (`X-Real-IP`),
+  // remise à Stalwart, qui bannit par elle (`Http.useXForwarded`, éprouvé sur
+  // v0.16.24). Posée ici, jamais recopiée du client : il ne choisit pas la sienne.
+  const client = request.headers.get('x-real-ip');
+  if (client) entetes.set('x-forwarded-for', client);
   for (const nom of ENTETES_TRANSMIS) {
     const valeur = request.headers.get(nom);
     if (valeur) entetes.set(nom, valeur);
