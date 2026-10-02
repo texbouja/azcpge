@@ -349,10 +349,9 @@ suivante ; la migration et le déploiement ne passent jamais ensemble
 4. **Le réseau** : `docker-compose.deploy.yml` — le socle rejoint
    `mail_default` (externe) **à une adresse fixe** (`ipv4_address`), pour
    joindre `http://stalwart:8080`.
-4 bis. **La liste blanche de Stalwart** : `AllowedIp` pour cette adresse,
-   **avant** l'étape 8. Sans elle, tout le courrier passe par une seule
-   adresse, et une sonde ou une pièce jointe nommée `….php` la fait bannir
-   (§ 13.2).
+4 bis. **Stalwart voit qui se connecte** : `Http.useXForwarded = true`
+   (§ 13.3). **Seulement si** son HTTP n'est plus joignable que du socle et
+   de nginx — sinon un client choisirait l'adresse qu'il annonce (0.05).
 5. **L'environnement** (le coffre) :
    ```
    IDENTITE=socle
@@ -434,3 +433,31 @@ socle, limitée par adresse réelle (`X-Real-IP`).
 
 **Appris en passant** : effacer un `BlockedIp` ne lève pas le bannissement
 en mémoire ; il faut redémarrer Stalwart.
+
+### 13.3 La solution : `useXForwarded`, éprouvé sur v0.16.24 (2 oct.)
+
+0.05 avait conclu que `X-Forwarded-For` ne changeait pas l'attribution des
+bannissements ; ses sondes n'atteignaient pas le bannissement (renvoi 302),
+et ce qu'il observait, ce sont les **journaux**, qui montrent bien le
+mandataire. La discussion amont 2806 le précise : seuls les événements
+d'authentification journalisés gardent l'adresse TCP ; le bannissement et la
+limite de débit suivent l'en-tête.
+
+| essai sur le Stalwart jetable, `useXForwarded = true` | résultat |
+| --- | --- |
+| 40 sondes, `X-Forwarded-For: 203.0.113.7` | **203.0.113.7 banni**, le socle non ; les autres passent |
+| par le relais, un compte connecté, 40 téléchargements `rapport.php` | **l'adresse réelle du client** (posée par nginx) bannie ; le socle et les autres intacts |
+| protocole PROXY sur l'écouteur interne (pour mémoire) | personne banni : le mandataire est exempté |
+
+Le relais pose `X-Forwarded-For` depuis `X-Real-IP` (nginx), jamais depuis
+ce que le client envoie. La liste blanche (`AllowedIp`) devient inutile.
+
+**La condition** : qu'aucun client n'atteigne le HTTP de Stalwart sans
+passer par nginx ou le socle — `useXForwarded` croit l'en-tête de quiconque.
+D'où, au basculement, **Stalwart derrière nginx et l'adresse
+`84.247.132.33` libérée** pour le HTTPS ; s'il faut garder
+`mail.mpstar.ma` en HTTP, nginx y **écrase** l'en-tête
+(`proxy_set_header X-Forwarded-For $remote_addr`) au lieu de l'allonger.
+IMAP et SMTP restent en direct : ils voient les vraies adresses, et
+**l'anti-spam, qui filtre le SMTP entrant (port 25, direct), n'est touché
+par rien de ce chantier.**

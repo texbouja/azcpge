@@ -126,3 +126,11 @@ sur un navigateur où la connexion par Stalwart échouait — mais c'était une
 première connexion, que Stalwart réussissait aussi. Rien n'est prouvé ; et
 tant que les rôles viennent de Stalwart, le socle dépend encore de lui à
 chaque requête.
+
+**Contradiction levée** (Sadik, 2 oct. : « il y a forcément une solution »).
+`Http.useXForwarded`, éprouvé sur v0.16.24 : le bannissement suit l'en-tête,
+l'adresse réelle est bannie, le socle non. 0.05 n'avait vu que les journaux,
+qui gardent l'adresse TCP (discussion amont 2806). Condition : le HTTP de
+Stalwart joignable du seul nginx et du socle — Stalwart revient derrière
+nginx, son adresse se libère. L'anti-spam (SMTP entrant, direct) n'est pas
+concerné. Le retour en v0.16.19 n'est plus nécessaire.
