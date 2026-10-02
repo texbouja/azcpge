@@ -134,3 +134,17 @@ qui gardent l'adresse TCP (discussion amont 2806). Condition : le HTTP de
 Stalwart joignable du seul nginx et du socle — Stalwart revient derrière
 nginx, son adresse se libère. L'anti-spam (SMTP entrant, direct) n'est pas
 concerné. Le retour en v0.16.19 n'est plus nécessaire.
+
+**Question → réponse (Sadik, 2 oct.)** : les rôles sortent de Stalwart, qui ne
+connaît plus que comptes et groupes et reste ouvert aux clients classiques ;
+les rôles vivent dans Better Auth. Le plan est réécrit à partir du lot 9
+(§ 14) plutôt qu'un nouveau chantier : le basculement n'a pas eu lieu, et
+deux chantiers feraient deux migrations de Stalwart à la suite.
+
+**Chemin écarté** : le greffon `organization` de Better Auth. Il dédoublerait
+les classes et les cohortes, qui vivent dans la base du SIS.
+
+**Contradiction** : la recette sur téléphone de midi disait le courrier
+chargé ; il rendait 404 depuis la liste des chemins du relais (Next ôte la
+barre de `/jmap/`). La recette comptait les requêtes sans lire leur statut.
+Corrigé, et la recette lit désormais les statuts.

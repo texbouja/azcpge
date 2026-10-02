@@ -283,10 +283,14 @@ liens des avis (`X-Azcpge-Lien`), la livraison du courrier entrant.
 | 6 — les invitations | lien à usage unique : mot de passe ou Google |
 | 7 — les tâches du socle | les rappels de cron agissent au nom de `sisadmin@` par un jeton que le socle se délivre (§ 7.3, voie 3) |
 | 8 — l'atelier | client OIDC du socle, réservé aux `tutor` ; la page de connexion locale fermée |
-| 9 — Google et les clés d'accès | Google lié depuis les réglages et depuis l'invitation ; une clé d'accès posée sur iPhone et sur Android |
-| 10 — le basculement | Stalwart passe sur l'annuaire du socle, tous les mots de passe réinitialisés ; sauvegarde d'abord, retour arrière écrit |
-| 11 — les invitations envoyées | à tous les comptes |
-| 12 — recette | téléphone et poste : compte invité par mot de passe, compte Google, clé d'accès sur iPhone ; une notification posée avant le basculement qui sonne après ; les rappels du cron |
+| 9 — les rôles dans le socle | Better Auth (greffon `admin`) porte les rôles ; le SIS les lit chez lui ; les appartenances reprises de Stalwart (§ 14) |
+| 10 — le socle agit au nom du centre | les ~50 appels d'administration de Stalwart passent sous `sisadmin@`, après le contrôle du RBAC du socle |
+| 11 — les mots de passe d'application | l'onglet *Sécurité* les crée et les révoque : un client de courrier classique, à côté du socle |
+| 12 — le contrôle des connexions | bannissement par adresse dans Better Auth (seuils de Stalwart), `sondes.conf` sur l'hôte du socle |
+| 13 — Google | lié depuis les réglages et l'invitation — en attente (Sadik) |
+| 14 — le basculement | § 12, augmenté : Stalwart derrière nginx et `useXForwarded`, son adresse libérée, ses rôles maison retirés |
+| 15 — les invitations envoyées | à tous les comptes |
+| 16 — recette | téléphone et poste ; une notification posée avant le basculement qui sonne après ; les rappels ; un client IMAP par mot de passe d'application ; **les navigateurs de Sadik qui échouaient, plusieurs jours, après inactivité** |
 
 ## 9. Questions ouvertes
 
@@ -461,3 +465,38 @@ D'où, au basculement, **Stalwart derrière nginx et l'adresse
 IMAP et SMTP restent en direct : ils voient les vraies adresses, et
 **l'anti-spam, qui filtre le SMTP entrant (port 25, direct), n'est touché
 par rien de ce chantier.**
+
+## 14. Stalwart, serveur de courrier et rien d'autre (Sadik, 2 oct.)
+
+Après les questions du § 13, Sadik retient l'architecture et la complète :
+
+1. **les rôles sortent de Stalwart** et deviennent la responsabilité du
+   socle — plus homogène : le socle atteste *qui* l'on est et *ce qu'on peut* ;
+2. **Stalwart ne connaît que les comptes individuels et les groupes** ; il
+   reste joignable par un client de courrier classique, à côté du socle ;
+3. **les rôles dans Better Auth**, pour toucher peu au code du socle.
+
+### 14.1 Ce qui a été vérifié
+
+| hypothèse | constat |
+| --- | --- |
+| Better Auth 1.7.7 sait les rôles | greffon `admin` : champ `role` par compte, plusieurs rôles, `setRole`, contrôle d'accès (`ac`, `roles`) |
+| un client classique entre encore, sous l'annuaire OIDC | **oui, par mot de passe d'application** — créé par le compte avec le jeton du socle (`x:AppPassword/set`), il ouvre la session (200) ; le mot de passe du socle, non (401). Éprouvé sur JMAP ; IMAP à confirmer au lot 11 |
+| le code du socle bouge peu | le RBAC d'écran (`rbac_ecrans`) est déjà chez nous, indexé par **nom** de rôle ; seule change la source du nom (`lib/sis/roles.ts`) |
+| ce qui bouge vraiment | **~50 appels** aux objets d'administration de Stalwart (comptes, domaines, partages) se font aujourd'hui avec les permissions `sys*` de qui agit. Sans rôles dans Stalwart, ils passent sous `sisadmin@`, **après** que le socle a vérifié le rôle — le lot 10 |
+
+### 14.2 Le greffon `organization` : non
+
+Il porte des organisations, des membres, des équipes et des rôles **par
+organisation**. Le centre a déjà ses ensembles — la classe, la cohorte, la
+série (`FOUNDATIONS.md`, vocabulaire) — dans la base du SIS ; les recopier en
+organisations ferait deux vérités. Les rôles du centre sont globaux : le
+greffon `admin` suffit.
+
+### 14.3 Ce que Stalwart garde
+
+Les comptes et les groupes ; le rôle intégré `User` pour tous, l'administrateur
+pour `sisadmin@` seul (la main du socle) et l'admin de secours ; ses
+bannissements sur ses propres portes ; l'anti-spam. Les rôles maison
+(`staff`, `superStaff`, `admin`, `tutor`, `eleve`) se retirent au
+basculement, après la reprise des appartenances dans Better Auth.
