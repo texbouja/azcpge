@@ -94,6 +94,9 @@ function construire() {
           return;
         }
         if (ctx.path !== '/oauth2/authorize') return;
+        // **Voir comme** (0.16) : on ne se connecte pas ailleurs au nom de qui l'on regarde.
+        const enVue = await getSessionFromCtx(ctx).catch(() => null);
+        if ((enVue?.session as { impersonatedBy?: string | null } | undefined)?.impersonatedBy) throw new APIError('FORBIDDEN', { message: 'voir_comme' });
         const role = clientsReserves().get(String(ctx.query?.client_id ?? ''));
         if (!role) return;
         const session = await getSessionFromCtx(ctx);

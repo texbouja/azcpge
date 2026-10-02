@@ -12,7 +12,7 @@ import { exchangeCodeForTokens, buildOAuthParams, getMetadata, getTokenEndpoint,
 import { getCookieOptions } from '@/lib/oauth/cookie-config';
 import { MAX_ACCOUNT_SLOTS } from '@/lib/account-utils';
 import { identiteDuSocle } from '@/lib/identite/mode';
-import { jetonPourStalwart } from '@/lib/identite/jeton';
+import { jetonPourStalwart, PREFIXE_VOIR_COMME } from '@/lib/identite/jeton';
 import { identite } from '@/lib/identite/auth';
 
 function getSlot(request: NextRequest): number {
@@ -97,6 +97,9 @@ export async function POST(request: NextRequest) {
 async function jetonDuSocle(request: NextRequest) {
   const jeton = await jetonPourStalwart(request.headers);
   if (!jeton) return NextResponse.json({ error: 'no_session' }, { status: 401 });
+  // **Voir comme** (0.16) : le navigateur ne reçoit qu'un jeton opaque ; le
+  // relais JMAP signe le vrai, et ne laisse passer que le périmètre.
+  if (jeton.regarde) return NextResponse.json({ access_token: `${PREFIXE_VOIR_COMME}${crypto.randomUUID()}`, expires_in: jeton.expireDans, username: jeton.adresse });
   return NextResponse.json({ access_token: jeton.jeton, expires_in: jeton.expireDans, username: jeton.adresse });
 }
 

@@ -24,9 +24,22 @@ interface Etat {
 
 const ACCUEIL: Record<Vue, string> = { eleve: "/fr/sis", prof: "/fr/lms", colleur: "/fr/lms/colles" };
 
-async function lireLEtat(): Promise<Etat | null> {
-  const r = await fetch("/api/identite/voir-comme/etat", { credentials: "same-origin" }).catch(() => null);
-  return r?.ok ? ((await r.json()) as Etat) : null;
+/** L'état, lu une fois par page : le compte d'une page ne change qu'en la rechargeant. */
+let etatDeLaPage: Promise<Etat | null> | null = null;
+function lireLEtat(): Promise<Etat | null> {
+  etatDeLaPage ??= fetch("/api/identite/voir-comme/etat", { credentials: "same-origin" })
+    .then(async (r) => (r.ok ? ((await r.json()) as Etat) : null))
+    .catch(() => null);
+  return etatDeLaPage;
+}
+
+/** Vrai dans une session « voir comme » : le rail n'offre que le SIS et le LMS. */
+export function useEnVue(): boolean {
+  const [enVue, setEnVue] = useState(false);
+  useEffect(() => {
+    void lireLEtat().then((e) => setEnVue(!!e?.regarde));
+  }, []);
+  return enVue;
 }
 
 const recharger = (chemin: string) => window.location.assign(`${chemin}?impersonated=1`);

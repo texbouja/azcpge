@@ -22,7 +22,17 @@ export interface JetonStalwart {
   jeton: string;
   expireDans: number;
   adresse: string;
+  /** Une session « voir comme » (0.16) : ce jeton ne quitte pas le socle. */
+  regarde?: boolean;
 }
+
+/**
+ * **Le jeton que reçoit le navigateur d'une session « voir comme »** (0.16) :
+ * opaque, Stalwart le refuse. Le relais le reconnaît et signe lui-même le
+ * vrai jeton, qui ne quitte jamais le socle.
+ */
+export const PREFIXE_VOIR_COMME = 'voir-comme.';
+export const estUnJetonVoirComme = (autorisation: string | null) => !!autorisation?.startsWith(`Bearer ${PREFIXE_VOIR_COMME}`);
 
 /** Le jeton de qui porte la session de ces en-têtes, ou `null` sans session. */
 export async function jetonPourStalwart(headers: Headers): Promise<JetonStalwart | null> {
@@ -34,7 +44,8 @@ export async function jetonPourStalwart(headers: Headers): Promise<JetonStalwart
   // fait jamais échouer la connexion. Import paresseux : la copie signe aussi.
   const { copierLesRolesSansBloquer } = await import('@/lib/identite/copie-des-roles');
   await copierLesRolesSansBloquer(session.user.email);
-  return jetonAuNomDe(session.user.email, session.user.id);
+  const jeton = await jetonAuNomDe(session.user.email, session.user.id);
+  return (session.session as { impersonatedBy?: string | null }).impersonatedBy ? { ...jeton, regarde: true } : jeton;
 }
 
 /**

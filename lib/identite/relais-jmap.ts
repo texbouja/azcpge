@@ -12,7 +12,7 @@
  * le navigateur charge seul n'envoie pas d'en-tête.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { jetonPourStalwart } from '@/lib/identite/jeton';
+import { estUnJetonVoirComme, jetonPourStalwart } from '@/lib/identite/jeton';
 import { identiteDuSocle, stalwartInterne, urlDuSocle } from '@/lib/identite/mode';
 import { PERMISSIONS_SYS } from '@/lib/identite/permissions-sys';
 
@@ -86,12 +86,44 @@ export function bornerLesMotsDePasseDApplication(corps: unknown): unknown {
   return corps;
 }
 
+/**
+ * **Le périmètre d'une session « voir comme »** (0.16, plan § 5.4) : ce que
+ * le SIS et le LMS demandent au JMAP depuis le navigateur (relevé au lot 1),
+ * et rien d'autre — ni courrier, ni boîtes, ni contacts, ni agendas, ni
+ * fichiers à soi.
+ */
+export const METHODES_DE_LA_VUE = new Set(['Core/echo', 'Identity/get']);
+
+/**
+ * Un appel hors du périmètre : la réponse JMAP, une erreur `forbidden` par
+ * méthode — l'application la reçoit comme un refus, pas comme une panne.
+ * `null` si tout est permis. Pur.
+ */
+export function horsDeLaVue(corps: unknown): { methodResponses: unknown[]; sessionState: string } | null {
+  const appels = (corps as { methodCalls?: unknown } | null)?.methodCalls;
+  if (!Array.isArray(appels)) return null;
+  const refuses = appels.filter((a) => !Array.isArray(a) || typeof a[0] !== 'string' || !METHODES_DE_LA_VUE.has(a[0]));
+  if (!refuses.length) return null;
+  return {
+    methodResponses: appels.map((a) => ['error', { type: 'forbidden', description: 'voir_comme' }, Array.isArray(a) ? a[2] : '']),
+    sessionState: '0'
+  };
+}
+
 /** Relaie une requête du navigateur vers `chemin` chez Stalwart (`/jmap/…`, `/.well-known/jmap`). */
 export async function relayer(request: NextRequest, chemin: string): Promise<Response> {
   if (!identiteDuSocle() || !cheminJmap(chemin)) return new NextResponse(null, { status: 404 });
 
   let autorisation = request.headers.get('authorization');
-  if (!autorisation?.startsWith('Bearer ')) {
+  // **Voir comme** (0.16) : le navigateur ne tient qu'un jeton opaque ; le vrai
+  // se signe ici, et le périmètre se tient ici. Pas de flux d'événements.
+  const vue = estUnJetonVoirComme(autorisation);
+  if (vue) {
+    if (chemin.startsWith('/jmap/eventsource')) return new NextResponse(null, { status: 403 });
+    const jeton = await jetonPourStalwart(request.headers);
+    if (!jeton?.regarde) return NextResponse.json({ type: 'about:blank', status: 401, title: 'Unauthorized' }, { status: 401 });
+    autorisation = `Bearer ${jeton.jeton}`;
+  } else if (!autorisation?.startsWith('Bearer ')) {
     const jeton = await jetonPourStalwart(request.headers);
     if (!jeton) return NextResponse.json({ type: 'about:blank', status: 401, title: 'Unauthorized' }, { status: 401 });
     autorisation = `Bearer ${jeton.jeton}`;
@@ -121,6 +153,10 @@ export async function relayer(request: NextRequest, chemin: string): Promise<Res
       lu = JSON.parse(texte);
     } catch {
       /* Stalwart dira lui-même que la requête est mal formée */
+    }
+    if (vue) {
+      const refus = horsDeLaVue(lu);
+      if (refus) return NextResponse.json(refus);
     }
     if (ecritDesRoles(lu)) {
       return NextResponse.json({ type: 'urn:ietf:params:jmap:error:forbidden', status: 403, detail: 'roles_tenus_par_le_socle' }, { status: 403 });

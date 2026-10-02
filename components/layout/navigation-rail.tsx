@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
+import { useEnVue } from "@/components/identite/voir-comme";
 import { createPortal } from "react-dom";
 import { Mail, Calendar, BookUser, HardDrive, Keyboard, Plus, Shield, LogOut, Check, Search, GraduationCap, Library } from "lucide-react";
 import { AccountSwitcher } from "./account-switcher";
@@ -337,16 +338,19 @@ export function NavigationRail({
     return () => { cancelled = true; };
   }, []);
 
+  // **Voir comme** (0.16) : le courrier, l'agenda, les contacts et les fichiers
+  // de qui l'on regarde ne s'offrent pas — le relais les refuse de toute façon.
+  const enVue = useEnVue();
   const navItems: NavItem[] = [
     // **Le SIS d'abord** : c'est le module qu'on ouvre le plus au centre. Il
     // était le dernier pour n'être arrivé que le dernier.
     { id: "sis", icon: GraduationCap, labelKey: "sis", href: "/sis", hidden: !sisEnabled || !sisSession || sisSession.roles.length === 0 || !!onNavigate },
     // Le LMS s'ouvre par son écran au RBAC : la scolarité n'en a pas, et ne le voit pas.
     { id: "lms", icon: Library, labelKey: "lms", href: "/lms", hidden: !lmsEnabled || !sisSession?.ecrans?.lms || !!onNavigate },
-    { id: "mail", icon: Mail, labelKey: "mail", href: "/", badge: inboxUnread },
-    { id: "calendar", icon: Calendar, labelKey: "calendar", href: "/calendar", hidden: !supportsCalendar || !calendarEnabled },
-    { id: "contacts", icon: BookUser, labelKey: "contacts", href: "/contacts", hidden: !supportsContacts || !contactsEnabled },
-    { id: "files", icon: HardDrive, labelKey: "files", href: "/files", hidden: !supportsFiles || !filesEnabled },
+    { id: "mail", icon: Mail, labelKey: "mail", href: "/", badge: inboxUnread, hidden: enVue },
+    { id: "calendar", icon: Calendar, labelKey: "calendar", href: "/calendar", hidden: !supportsCalendar || !calendarEnabled || enVue },
+    { id: "contacts", icon: BookUser, labelKey: "contacts", href: "/contacts", hidden: !supportsContacts || !contactsEnabled || enVue },
+    { id: "files", icon: HardDrive, labelKey: "files", href: "/files", hidden: !supportsFiles || !filesEnabled || enVue },
   ];
 
   // When the host (e.g. the Pro shell) takes over navigation via `onNavigate`,

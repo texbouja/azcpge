@@ -1,5 +1,6 @@
+import { estUnJetonVoirComme } from '@/lib/identite/jeton';
 import { describe, expect, it } from 'vitest';
-import { bornerLesMotsDePasseDApplication, cheminJmap, ecritDesRoles } from '@/lib/identite/relais-jmap';
+import { bornerLesMotsDePasseDApplication, cheminJmap, ecritDesRoles, horsDeLaVue } from '@/lib/identite/relais-jmap';
 
 describe('identité (0.15) — les chemins que le relais laisse passer vers Stalwart', () => {
   it('ceux de JMAP', () => {
@@ -44,5 +45,29 @@ describe('identité (0.15, lot 11) — un mot de passe d’application n’admin
     const sortie = bornerLesMotsDePasseDApplication(corps) as typeof corps;
     expect(sortie.methodCalls[0][1]).toEqual({ update: { b: { description: 'x' } } });
     expect(sortie.methodCalls[1][1]).toEqual({ update: { m: { permissions: 1 } } });
+  });
+});
+
+describe('voir comme : le périmètre du relais (0.16)', () => {
+  it('la session et les identités passent', () => {
+    expect(horsDeLaVue({ using: [], methodCalls: [['Identity/get', { accountId: 'a' }, '0'], ['Core/echo', {}, '1']] })).toBeNull();
+  });
+
+  it('le courrier, les contacts, les fichiers à soi : refusés, méthode par méthode', () => {
+    const refus = horsDeLaVue({ methodCalls: [['Mailbox/get', {}, 'm'], ['Identity/get', {}, 'i'], ['Email/query', {}, 'e']] });
+    expect(refus?.methodResponses).toEqual([
+      ['error', { type: 'forbidden', description: 'voir_comme' }, 'm'],
+      ['error', { type: 'forbidden', description: 'voir_comme' }, 'i'],
+      ['error', { type: 'forbidden', description: 'voir_comme' }, 'e']
+    ]);
+    for (const m of ['ContactCard/get', 'CalendarEvent/query', 'FileNode/get', 'x:Account/set', 'Email/set']) {
+      expect(horsDeLaVue({ methodCalls: [[m, {}, '0']] })).not.toBeNull();
+    }
+  });
+
+  it('le jeton opaque se reconnaît ; un vrai jeton, non', () => {
+    expect(estUnJetonVoirComme('Bearer voir-comme.123')).toBe(true);
+    expect(estUnJetonVoirComme('Bearer eyJhbGciOi')).toBe(false);
+    expect(estUnJetonVoirComme(null)).toBe(false);
   });
 });
