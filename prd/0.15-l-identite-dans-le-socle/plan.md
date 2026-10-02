@@ -279,3 +279,20 @@ liens des avis (`X-Azcpge-Lien`), la livraison du courrier entrant.
 
 Tout s'efface au retour de 0.15 : conteneurs, volume `stalwart-essai-donnees`,
 base `essai015`, réseau, hôte nginx, l'environnement de l'essai.
+
+### 11.1 Recette de l'agent (2 oct., `essai.mpstar.ma`)
+
+Compte fictif `alice@essai.test` (superStaff dans le Stalwart jetable).
+
+| contrôle | téléphone | poste |
+| --- | --- | --- |
+| mauvais mot de passe refusé à l'écran | ✓ | ✓ |
+| connexion par mot de passe, adresse sans domaine → la fiche | ✓ | ✓ |
+| le courrier passe par le relais : 22 requêtes `/jmap`, aucune vers Stalwart | ✓ | ✓ |
+| la session tient au rechargement | ✓ | ✓ |
+| l'onglet *Sécurité* est celui du socle, rien ne déborde | ✓ | ✓ |
+| TOTP activé, puis connexion mot de passe + code | — | ✓ |
+| clé d'accès ajoutée (authentificateur virtuel), puis connexion par elle | — | ✓ |
+
+Hors champ : Google (aucun client OAuth encore), les notifications par le
+relais du socle d'essai.
