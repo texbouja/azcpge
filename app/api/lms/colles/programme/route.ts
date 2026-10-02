@@ -4,6 +4,7 @@ import { acteurDe } from '@/lib/lms/acces';
 import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 import { coursDeColleDuProfesseur, leProgrammeDeLaSemaine, lireLeProgramme, publierLeProgramme, semaineSuivante } from '@/lib/lms/programme-de-colle';
 import { lundiDe } from '@/lib/sis/colles-dates';
+import { heureMuraleDuCentre } from '@/lib/sis/horloge';
 import { echec } from '@/lib/lms/reponses';
 import { tracer } from '@/lib/sis/trace';
 
@@ -44,7 +45,14 @@ export async function GET(request: NextRequest) {
       cours,
       classeId: choisi.classeId,
       matiereId: choisi.matiereId,
-      programme: programme && { notions: programme.notions, mode: programme.mode, details: programme.details, publieLe: programme.publieLe, modifieLe: programme.modifieLe }
+      // Les instants partent en heures murales du centre : l'écran n'a pas de fuseau.
+      programme: programme && {
+        notions: programme.notions,
+        mode: programme.mode,
+        details: programme.details,
+        publieLe: heureMuraleDuCentre(new Date(programme.publieLe), acteur.fuseau),
+        modifieLe: programme.modifieLe && heureMuraleDuCentre(new Date(programme.modifieLe), acteur.fuseau)
+      }
     });
   } catch (error) {
     return echec(error);

@@ -15,6 +15,7 @@ import { LmsAdministration } from "@/components/lms/lms-administration";
 import { LmsCohortes } from "@/components/lms/lms-cohortes";
 import { LmsDirection } from "@/components/lms/lms-direction";
 import { LmsColles } from "@/components/lms/lms-colles";
+import { LmsProgrammeDeColle } from "@/components/lms/lms-programme-de-colle";
 import type { Portee } from "@/components/lms/types";
 import { useUIStore } from "@/stores/ui-store";
 import { useSidebarApps } from "@/hooks/use-sidebar-apps";
@@ -42,6 +43,7 @@ const HREF_PARTAGES = "/lms/partages";
 const HREF_ADMINISTRATION = "/lms/administration";
 // Le mot visible est « activité » ; le code garde « cohorte » (AGENTS.md).
 const HREF_COLLES = "/lms/colles";
+const HREF_PROGRAMME = "/lms/colles/programme";
 const HREF_ACTIVES = "/lms/activites";
 const HREF_ARCHIVES = "/lms/archives";
 const hrefDeLActivite = (id: string) => `/lms/activite/${id}`;
@@ -113,8 +115,13 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     }));
     // **Colles** (0.22, lot 6) : dès qu'on en a une, comme colleur ou élève —
     // même sans cours (un colleur extérieur).
-    if (donnees.colles?.colleur || donnees.colles?.eleve) {
-      montees.push({ id: "colles", titre: t("section_colles"), entrees: [{ href: HREF_COLLES, libelle: t("mes_colles") }] } as (typeof montees)[number]);
+    // Le programme de la semaine (0.28) : au professeur d'une matière qui a des colles.
+    const entreesColles = [
+      ...(donnees.colles?.colleur || donnees.colles?.eleve ? [{ href: HREF_COLLES, libelle: t("mes_colles") }] : []),
+      ...(donnees.colles?.programme ? [{ href: HREF_PROGRAMME, libelle: t("planche_programme") }] : []),
+    ];
+    if (entreesColles.length) {
+      montees.push({ id: "colles", titre: t("section_colles"), entrees: entreesColles } as (typeof montees)[number]);
     }
     // **Activités** (0.20.1) : Actives et Archives pour qui en forme ou les
     // regarde, puis le fil de chacune de ses activités vivantes. Une archive
@@ -172,6 +179,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (regardee.href === HREF_PUBLICATIONS) return t("onglet_publications");
     if (regardee.href === HREF_CAHIERS) return t("cahiers_de_texte");
     if (regardee.href === HREF_COLLES) return t("mes_colles");
+    if (regardee.href === HREF_PROGRAMME) return t("planche_programme");
     if (regardee.href === HREF_ACTIVES) return t("actives");
     if (regardee.href === HREF_ARCHIVES) return t("archives");
     if (regardee.href === HREF_PARTAGES) return t("partages");
@@ -324,6 +332,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
           <main data-tour="lms-contenu" className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
             {regardee?.href === HREF_COLLES ? (
               <LmsColles />
+            ) : regardee?.href === HREF_PROGRAMME ? (
+              <LmsProgrammeDeColle />
             ) : regardee?.href === HREF_PUBLICATIONS || regardee?.href === HREF_CAHIERS ? (
               <LmsDirection key={regardee.href} quoi={regardee.href === HREF_CAHIERS ? "cahier" : "publications"} categories={donnees.categories} />
             ) : regardee?.href === HREF_ACTIVES || regardee?.href === HREF_ARCHIVES ? (

@@ -156,7 +156,7 @@ export async function GET(request: NextRequest) {
       partages: !!partage,
       cohortes: lesCohortes.map((k) => ({ ...k, publier: siennes?.animees.get(k.id) === 'editer' })),
       // La section « Colles » (0.22, lot 6) : dès qu'on en a une, même sans cours.
-      colles: personneId ? await colleEtEleve(base, personneId, anneeCourante) : { colleur: false, eleve: false },
+      colles: personneId ? await colleEtEleve(base, personneId, anneeCourante) : { colleur: false, eleve: false, programme: false },
       tout,
       publier,
       administrer: garde.peut('lms', 'administrer')

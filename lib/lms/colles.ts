@@ -1,4 +1,5 @@
 import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm';
+import { coursDeColleDuProfesseur } from '@/lib/lms/programme-de-colle';
 import { alias } from 'drizzle-orm/pg-core';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
@@ -43,7 +44,7 @@ export interface ColleDeLEleve {
 }
 
 /** A-t-on des colles cette année, et de quel côté ? La section « Colles » de la barre en dépend. */
-export async function colleEtEleve(base: Base, personneId: string, annee: string): Promise<{ colleur: boolean; eleve: boolean }> {
+export async function colleEtEleve(base: Base, personneId: string, annee: string): Promise<{ colleur: boolean; eleve: boolean; programme: boolean }> {
   const [colleur] = await base
     .select({ id: seances.id })
     .from(seances)
@@ -55,7 +56,9 @@ export async function colleEtEleve(base: Base, personneId: string, annee: string
     .innerJoin(cohortesMembres, eq(cohortesMembres.cohorteId, seances.cohorteId))
     .where(and(eq(cohortesMembres.personneId, personneId), eq(seances.annee, annee), inArray(seances.type, NATURES)))
     .limit(1);
-  return { colleur: !!colleur, eleve: !!eleve };
+  // Le programme de la semaine (0.28) : au professeur d'une matière qui a des colles.
+  const programme = (await coursDeColleDuProfesseur(base, personneId, annee)).length > 0;
+  return { colleur: !!colleur, eleve: !!eleve, programme };
 }
 
 /** Les colles d'un colleur entre deux jours (`au` exclu), groupe et élèves nommés. */
