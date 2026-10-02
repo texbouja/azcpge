@@ -47,6 +47,7 @@ import {
   periodesClasses,
   personnes,
   presences,
+  reglesSeance,
   seances,
   trimestres
 } from '@/db/schema';
@@ -107,6 +108,7 @@ async function effacer(tx: Base) {
     await tx.delete(cahierEntrees).where(inArray(cahierEntrees.seanceId, sesSeances));
     await tx.delete(seances).where(inArray(seances.id, sesSeances));
   }
+  if (lesClasses.length) await tx.delete(reglesSeance).where(inArray(reglesSeance.classeId, lesClasses));
   if (sesPeriodes.length) {
     const sesDevoirs = (await tx.select({ id: devoirs.id }).from(devoirs).where(inArray(devoirs.periodeId, sesPeriodes))).map((d) => d.id);
     if (sesDevoirs.length) {
@@ -185,6 +187,15 @@ async function poserLaBase(base: Base, annee: string, aujourdhui: string) {
       { matiereId: 'mathematiques', jour: 2, de: '10:00', a: '12:00' },
       { matiereId: 'anglais', jour: 3, de: '14:00', a: '16:00' }
     ];
+    // Un cours de l'emploi du temps vient d'une règle hebdomadaire, comme au centre.
+    const JOURS_RRULE = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+    for (const [k, c] of COURS.entries()) {
+      await tx.insert(reglesSeance).values({
+        id: `demo-regle-${k}`, annee, classeId: CLASSE, type: 'cours', matiereId: c.matiereId, salle: 'Salle DÉMO',
+        debutLe: jourDecale(premierLundi, c.jour), heureDebut: c.de, heureFin: c.a,
+        rrule: `FREQ=WEEKLY;BYDAY=${JOURS_RRULE[c.jour]};UNTIL=${finFenetre.replace(/-/g, '')}`
+      });
+    }
     const lesCours: Array<{ id: string; matiereId: string; debut: string }> = [];
     for (let lundi = premierLundi, s = 0; lundi <= finFenetre; lundi = jourDecale(lundi, 7), s++) {
       for (const [k, c] of COURS.entries()) {
@@ -192,7 +203,7 @@ async function poserLaBase(base: Base, annee: string, aujourdhui: string) {
         const id = `demo-cours-${s}-${k}`;
         const passe = jour < aujourdhui;
         await tx.insert(seances).values({
-          id, type: 'cours', annee, classeId: CLASSE, matiereId: c.matiereId, salle: 'Salle DÉMO',
+          id, type: 'cours', annee, classeId: CLASSE, matiereId: c.matiereId, salle: 'Salle DÉMO', regleId: `demo-regle-${k}`,
           debut: `${jour}T${c.de}:00`, fin: `${jour}T${c.a}:00`, detachee: false,
           appelLe: passe ? new Date(`${jour}T12:00:00Z`) : null, appelPar: passe ? profs[c.matiereId as keyof typeof profs] : null
         });
@@ -201,7 +212,7 @@ async function poserLaBase(base: Base, annee: string, aujourdhui: string) {
     }
     // Une absence de temps en temps.
     for (const c of lesCours.filter((x) => x.debut < aujourdhui)) {
-      if (r() < 0.12) await tx.insert(presences).values({ id: `abs-${c.id}`, seanceId: c.id, personneId: eleves[Math.floor(r() * eleves.length)], presence: 'absent' });
+      if (r() < 0.12) await tx.insert(presences).values({ id: `abs-${c.id}`, seanceId: c.id, personneId: eleves[Math.floor(r() * eleves.length)], presence: 'absent', etat: 'constatee' });
     }
 
     // Le cahier de textes des mathématiques, pour les séances passées.
@@ -241,7 +252,7 @@ async function poserLaBase(base: Base, annee: string, aujourdhui: string) {
       await tx.insert(collesCreneaux).values({ id: `demo-creneau-${l}`, ligneId: `demo-ligne-${l}`, position: 1, ...c, salle: `B${l + 1}` });
       for (let col = 1; col <= 4; col++) await tx.insert(collesRotation).values({ ligneId: `demo-ligne-${l}`, colonne: col, cohorteId: groupes[(l + col) % 4].id });
     }
-    await tx.insert(periodes).values({ id: 'demo-periode-colles', annee, libelle: 'Colles — DÉMO', type: 'colloscope', debutLe: premierLundi, finLe: finFenetre, heureDebut: '00:00', heureFin: '23:59', etat: 'integree' });
+    await tx.insert(periodes).values({ id: 'demo-periode-colles', annee, libelle: 'Colles — DÉMO', type: 'colloscope', debutLe: premierLundi, finLe: finFenetre, heureDebut: '00:00', heureFin: '23:59', etat: 'planifiee' });
     await tx.insert(periodesClasses).values({ periodeId: 'demo-periode-colles', classeId: CLASSE });
 
     const grille = await tx.select().from(grilleColles).where(and(eq(grilleColles.annee, annee), inArray(grilleColles.matiereId, ['mathematiques', 'physique'])));
@@ -262,7 +273,7 @@ async function poserLaBase(base: Base, annee: string, aujourdhui: string) {
         const rubriques = grille.filter((x) => x.matiereId === c.matiereId);
         for (const eleveId of g.membres) {
           if (r() < 0.08) {
-            await tx.insert(presences).values({ id: `abs-${id}-${eleveId}`, seanceId: id, personneId: eleveId, presence: 'absent' });
+            await tx.insert(presences).values({ id: `abs-${id}-${eleveId}`, seanceId: id, personneId: eleveId, presence: 'absent', etat: 'constatee' });
             continue;
           }
           const evalId = `demo-eval-${id}-${eleveId}`;
