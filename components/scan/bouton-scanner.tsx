@@ -34,6 +34,16 @@ interface Page {
 
 const tactile = "(pointer: coarse) and (hover: none)";
 
+/** Le choix *Recadrer*, gardé sur l'appareil : une commodité, rien de plus. */
+const CLE_AJUSTER = "azcpge.scan.ajuster";
+function lireAjuster(): boolean {
+  try {
+    return window.localStorage.getItem(CLE_AJUSTER) === "1";
+  } catch {
+    return false;
+  }
+}
+
 /** La photo, ramenée à une taille que le téléphone traite sans peine. */
 async function chargerLaPhoto(fichier: File): Promise<HTMLCanvasElement> {
   const image = await createImageBitmap(fichier, { imageOrientation: "from-image" });
@@ -84,6 +94,17 @@ export function BoutonScanner({ onFichier, className }: { onFichier: (fichier: F
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState(false);
   const [pagesMax, setPagesMax] = useState(5);
+  // **Recadrer** : chaque page du PDF prend la hauteur de sa capture, au lieu d'une A4.
+  const [ajuster, setAjuster] = useState(false);
+  useEffect(() => setAjuster(lireAjuster()), []);
+  const changerAjuster = (oui: boolean) => {
+    setAjuster(oui);
+    try {
+      window.localStorage.setItem(CLE_AJUSTER, oui ? "1" : "0");
+    } catch {
+      /* stockage inaccessible : le choix vaut pour ce scan */
+    }
+  };
 
   useEffect(() => {
     if (!ouvert) return;
@@ -183,6 +204,7 @@ export function BoutonScanner({ onFichier, className }: { onFichier: (fichier: F
     setErreur(false);
     try {
       const corps = new FormData();
+      corps.append("ajuster", ajuster ? "1" : "0");
       for (const [i, page] of pages.entries()) {
         corps.append("pages", await encoder(appliquer(page.redressee, page.filtre), page.filtre), `p${i + 1}`);
       }
@@ -222,6 +244,10 @@ export function BoutonScanner({ onFichier, className }: { onFichier: (fichier: F
           <div className="fixed inset-0 z-[60] flex flex-col bg-background">
             <div className="flex items-center gap-2 border-b border-border px-3 py-2">
               <span className="flex-1 text-sm font-medium tabular-nums">{t("pages", { n: pages.length, max: pagesMax })}</span>
+              <label className="flex items-center gap-1.5 text-sm" title={t("ajuster_aide")}>
+                <input type="checkbox" checked={ajuster} onChange={(e) => changerAjuster(e.target.checked)} className="h-4 w-4 accent-primary" />
+                {t("ajuster")}
+              </label>
               <button type="button" onClick={fermer} title={t("annuler")} className="rounded p-1.5 hover:bg-muted">
                 <X className="h-5 w-5" />
               </button>

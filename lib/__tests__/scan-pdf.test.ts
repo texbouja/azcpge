@@ -25,3 +25,13 @@ describe('scanner (0.27) — le PDF', () => {
     expect(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)).toHaveLength(3);
   });
 });
+
+describe('le PDF ajusté aux captures (0.27)', () => {
+  it('la page garde la largeur d’une A4 et prend la hauteur de sa capture', () => {
+    const source = sourceDuScan(['p1.png', 'p2.jpg'], true);
+    expect(source).toContain('#set page(width: 210mm, height: auto, margin: 0pt)');
+    expect(source).toContain('#image("/p1.png", width: 100%)');
+    expect(source).not.toContain('a4');
+    expect(source.match(/#pagebreak\(\)/g)).toHaveLength(1);
+  });
+});

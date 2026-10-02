@@ -16,14 +16,24 @@ export function formatDeLaPage(octets: Buffer): 'jpg' | 'png' | null {
   return null;
 }
 
-/** La source Typst d'un scan dont les pages portent ces noms (`p1.png`, `p2.jpg`…). */
-export function sourceDuScan(noms: string[]): string {
-  const pages = noms.map((nom) => `#align(center + horizon, image("/${nom}", width: 100%, height: 100%, fit: "contain"))`);
-  return ['#set page(paper: "a4", margin: 0pt)', '#set document(title: "Scan")', pages.join('\n#pagebreak()\n')].join('\n');
+/**
+ * La source Typst d'un scan dont les pages portent ces noms (`p1.png`,
+ * `p2.jpg`…).
+ *
+ * - **A4** (le défaut) : chaque capture tient dans une feuille A4, centrée ;
+ * - **ajustée** : la page garde la largeur d'une A4 et prend la hauteur de sa
+ *   capture — un ticket, une demi-feuille ne flottent plus dans du blanc.
+ */
+export function sourceDuScan(noms: string[], ajustee = false): string {
+  const pages = ajustee
+    ? noms.map((nom) => `#image("/${nom}", width: 100%)`)
+    : noms.map((nom) => `#align(center + horizon, image("/${nom}", width: 100%, height: 100%, fit: "contain"))`);
+  const page = ajustee ? '#set page(width: 210mm, height: auto, margin: 0pt)' : '#set page(paper: "a4", margin: 0pt)';
+  return [page, '#set document(title: "Scan")', pages.join('\n#pagebreak()\n')].join('\n');
 }
 
-export async function composerLeScan(pages: Array<{ octets: Buffer; format: 'jpg' | 'png' }>): Promise<Buffer> {
+export async function composerLeScan(pages: Array<{ octets: Buffer; format: 'jpg' | 'png' }>, ajustee = false): Promise<Buffer> {
   const noms = pages.map((p, i) => `p${i + 1}.${p.format}`);
   const fichiers = Object.fromEntries(pages.map((p, i) => [noms[i], p.octets]));
-  return composer(sourceDuScan(noms), 'pdf', fichiers);
+  return composer(sourceDuScan(noms, ajustee), 'pdf', fichiers);
 }

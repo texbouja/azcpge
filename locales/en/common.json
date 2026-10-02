@@ -3835,6 +3835,8 @@
   },
   "scan": {
     "scanner": "Scan",
+    "ajuster": "Crop",
+    "ajuster_aide": "Each PDF page sized to its capture",
     "pages": "{n} / {max}",
     "retablir": "Reset",
     "annuler": "Cancel",

@@ -9,6 +9,7 @@ import { logger } from '@/lib/logger';
 
 /**
  * POST /api/scan/pdf — les pages d'un scan (PNG ou JPEG, `pages`), rendues en un PDF
+ * (A4, ou ajusté à chaque capture si `ajuster=1`)
  * nommé `scan-AAAA-MM-JJ.pdf`, au jour du centre (chantier 0.27). Rien n'est
  * gardé : le PDF repart vers l'écran, qui le joint comme tout fichier.
  */
@@ -34,7 +35,8 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const pdf = await composerLeScan(pages);
+    // `ajuster` : chaque page prend la hauteur de sa capture.
+    const pdf = await composerLeScan(pages, formulaire?.get('ajuster') === '1');
     const nom = `scan-${jourDuCentre(new Date(), fuseau)}.pdf`;
     return new NextResponse(new Uint8Array(pdf), {
       headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${nom}"`, 'cache-control': 'no-store' },
