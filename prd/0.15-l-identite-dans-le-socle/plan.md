@@ -190,7 +190,7 @@ La raison de la montée en v0.16.24 (0.04.3) ; elles ne se perdent pas.
 | 6 — les invitations | lien à usage unique, sept jours | livré |
 | 7 — les tâches du socle | rappels au nom de `sisadmin@`, route réservée à la machine | livré |
 | 8 — l'atelier | client OIDC réservé aux `tutor` | livré (côté socle) |
-| 9 — les rôles dans le socle | greffon `admin` ; `lib/sis/roles.ts` et la réserve de l'atelier lisent le socle ; `poussee.ts` et `basculer-roles.mjs` écrivent le socle ; reprise des appartenances depuis Stalwart | à faire |
+| 9 — les rôles dans le socle | greffon `admin` (migration 0090) ; `lib/sis/roles.ts` et la réserve de l'atelier lisent le socle ; `poussee.ts` écrit le socle ; `scripts/identite-roles.ts` reprend et pose (`basculer-roles.mjs` retiré de l'usage) | livré ; reprise de la production au basculement |
 | 10 — la copie des rôles | à chaque jeton, à chaque changement, chaque nuit | à faire |
 | 11 — les mots de passe d'application | dans l'onglet *Sécurité* du socle ; IMAP éprouvé ; limités au courrier | posé ; IMAP et limites à faire |
 | 12 — le contrôle des connexions | § 5 | à faire |
@@ -262,6 +262,15 @@ et redémarrage ; `useXForwarded` à `false` et le 443 de Stalwart rouvert ;
 `IDENTITE` retirée et `scripts/bascule.sh rollback` ; la crontab d'avant ;
 `EXTERNAL_AUTH=none` à l'atelier. Après les invitations, les mots de passe
 choisis vivent dans le socle seul.
+
+### 10.1 Le lot 9 sur l'essai (2 oct.)
+
+| contrôle | résultat |
+| --- | --- |
+| reprise depuis Stalwart, à blanc puis pour de vrai, puis rejouée | 2 comptes repris, puis 0 : rejouable |
+| rôle retiré **dans Stalwart** | le SIS voit toujours `superStaff` : il lit le socle |
+| rôle changé **dans le socle** (`staff`, puis aucun) | le SIS suit aussitôt |
+| réserve de l'atelier | `superStaff` refusé (403) ; `tutor` ajouté dans le socle → admis |
 
 ## 12. La recette (lot 16)
 
