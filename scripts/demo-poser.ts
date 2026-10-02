@@ -19,7 +19,7 @@
  * Les autres personnes fictives ont une adresse en `.invalid` : un avis qui
  * les vise ne part nulle part.
  */
-import { and, eq, inArray, or } from 'drizzle-orm';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import {
   affectations,
@@ -94,6 +94,32 @@ async function effacer(tx: Base) {
   const sesCohortes = lesClasses.length ? (await tx.select({ id: cohortesClasses.cohorteId }).from(cohortesClasses).where(inArray(cohortesClasses.classeId, lesClasses))).map((c) => c.id) : [];
   const sesSeries = [...new Set([...sesColloscopes.map((c) => c.serie).filter((s): s is string => !!s)])];
   const sesPeriodes = lesClasses.length ? (await tx.select({ id: periodesClasses.periodeId }).from(periodesClasses).where(inArray(periodesClasses.classeId, lesClasses))).map((p) => p.id) : [];
+
+  // **Ce que l'usage de la démonstration a produit** : publications, visites,
+  // fils, appréciations, conseils, rectifications, clôtures, rappels. Le
+  // professeur de démonstration publie pour de vrai ; ses fichiers restent
+  // dans le Drive du compte `lms`, sans publication qui les montre.
+  const tableau = (ids: string[]) => sql`ARRAY[${sql.join(ids.length ? ids.map((i) => sql`${i}`) : [sql`''`], sql`, `)}]::text[]`;
+  const C = tableau(lesClasses), P = tableau(lesPersonnes), K = tableau(sesCreneaux), H = tableau((await tx.select({ id: cohortesClasses.cohorteId }).from(cohortesClasses).where(inArray(cohortesClasses.classeId, lesClasses.length ? lesClasses : ['']))).map((c) => c.id));
+  const adresses = sql`ARRAY(SELECT email FROM personnes WHERE id = ANY(${P}))`;
+  for (const requete of [
+    sql`DELETE FROM lms_publications WHERE id IN (SELECT publication_id FROM lms_publications_classes WHERE classe_id = ANY(${C})) OR id IN (SELECT publication_id FROM lms_publications_cohortes WHERE cohorte_id = ANY(${H})) OR auteur = ANY(${adresses})`,
+    sql`DELETE FROM lms_visites WHERE classe_id = ANY(${C}) OR adresse = ANY(${adresses})`,
+    sql`DELETE FROM fils_messages WHERE fil_id IN (SELECT id FROM fils WHERE eleve_id = ANY(${P}))`,
+    sql`DELETE FROM fils WHERE eleve_id = ANY(${P})`,
+    sql`DELETE FROM rectifications WHERE demandee_par = ANY(${P}) OR note_id IN (SELECT id FROM notes WHERE personne_id = ANY(${P}))`,
+    sql`DELETE FROM appreciations_de_trimestre WHERE classe_id = ANY(${C}) OR personne_id = ANY(${P})`,
+    sql`DELETE FROM appreciations_de_devoir WHERE personne_id = ANY(${P})`,
+    sql`DELETE FROM conseils_notes_gelees WHERE personne_id = ANY(${P})`,
+    sql`DELETE FROM conseils_validations WHERE personne_id = ANY(${P})`,
+    sql`DELETE FROM conseils_eleves WHERE personne_id = ANY(${P}) OR classe_destination_id = ANY(${C})`,
+    sql`DELETE FROM bulletins_jetons WHERE personne_id = ANY(${P})`,
+    sql`DELETE FROM attributs_valeurs WHERE personne_id = ANY(${P})`,
+    sql`DELETE FROM cohortes_animateurs WHERE personne_id = ANY(${P}) OR cohorte_id = ANY(${H})`,
+    sql`DELETE FROM periodes_cohortes WHERE cohorte_id = ANY(${H})`,
+    sql`DELETE FROM colles_clotures WHERE creneau_id = ANY(${K})`,
+    sql`DELETE FROM colles_programmes_rappels WHERE classe_id = ANY(${C})`
+  ]) await tx.execute(requete);
 
   if (sesCreneaux.length) {
     const evals = (await tx.select({ id: collesEvaluations.id }).from(collesEvaluations).where(inArray(collesEvaluations.creneauId, sesCreneaux))).map((e) => e.id);
