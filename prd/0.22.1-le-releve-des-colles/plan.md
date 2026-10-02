@@ -35,3 +35,15 @@ autres colleurs de sa matière.
 | lot | ce qui se montre |
 | --- | --- |
 | 1 — le relevé | la route limitée aux matières du professeur, les semaines de la classe ; l'écran semaine par semaine ; vérifié sur téléphone |
+
+## 4. Recette de l'agent (2 oct., en ligne)
+
+Compte jetable `staff` (détruit, recompté), téléphone émulé (iPhone 13) et
+poste. MP2, mathématiques : S1 à S4 en en-tête, quatre colles notées
+(11, 13, absent, 10,25), chacune avec son colleur ; rien ne déborde, le
+tableau défile seul. Corrigé en chemin : le nom entier de l'élève, figé à
+gauche, ne laissait que deux semaines lisibles — il se tronque sur
+téléphone.
+
+La limite aux matières du professeur n'a pas d'épreuve en ligne : un
+jetable n'a pas de fiche, donc pas d'affectation (constat de 0.22).
