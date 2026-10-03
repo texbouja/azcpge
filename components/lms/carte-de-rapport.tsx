@@ -25,6 +25,14 @@ export interface RapportAffiche {
   enonce: { mode: string; source: string | null; fichierNom: string | null; blobId?: string | null; type?: string | null } | null;
 }
 
+/** Un énoncé qui dit quelque chose : une planche ouverte puis laissée vide n'en est pas un. */
+function aDuContenu(e: RapportAffiche["enonce"]): boolean {
+  if (!e) return false;
+  if (e.mode === "fichier") return !!e.fichierNom;
+  if (e.mode === "riche") return !!e.source && /"(text|latex)"\s*:\s*"[^"]/.test(e.source);
+  return !!e.source?.trim();
+}
+
 const JOURS = ["jour_lundi", "jour_mardi", "jour_mercredi", "jour_jeudi", "jour_vendredi", "jour_samedi", "jour_dimanche"];
 const jj_mm = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
 
@@ -34,7 +42,7 @@ export function CarteDeRapport({ rapport: r, lmsId, avant, pied }: { rapport: Ra
   const locale = useLocale();
   const nombre = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(n);
   const client = useAuthStore((s) => s.client);
-  const e = r.enonce;
+  const e = aDuContenu(r.enonce) ? r.enonce : null;
   return (
     <article className="space-y-2 rounded-md border border-border p-3">
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm">
