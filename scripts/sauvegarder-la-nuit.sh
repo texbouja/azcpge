@@ -58,17 +58,27 @@ dans "rm -rf /s/$NUIT.encours && mkdir -p /s/$NUIT.encours && chmod 700 /s/$NUIT
 
 # — la base
 etape="la base"
+# Les comptes notés juste après le vidage : l'épreuve de restauration doit
+# les retrouver dans la copie (lot 3).
 # Le mot de passe vient du fichier d'environnement, lu par Docker lui-même :
 # jamais sur une ligne de commande (que `ps` montre), et `sudo` ne
 # transmettrait pas l'environnement.
 $D run --rm --network sis_default --env-file "$ENV_BASE" -v "$VOLUME":/s "$IMAGE_PG" \
-  sh -euc 'PGPASSWORD="$POSTGRES_PASSWORD" pg_dump --no-owner -h sis-db -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f "/s/$1/sis.sql"; test -s "/s/$1/sis.sql"' sh "$NUIT.encours"
+  sh -euc 'export PGPASSWORD="$POSTGRES_PASSWORD"
+    pg_dump --no-owner -h sis-db -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f "/s/$1/sis.sql"; test -s "/s/$1/sis.sql"
+    psql -h sis-db -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -F " " -c "$2" > "/s/$1/comptes-base.txt"' \
+  sh "$NUIT.encours" "$(grep -v '^--' "$ICI/comptes-de-la-base.sql" | tr '\n' ' ')"
 
 # — Stalwart, arrêté le temps de la copie, relancé quoi qu'il arrive
 etape="Stalwart"
 relancer_stalwart() { $D start "$STALWART_CONTENEUR" >/dev/null 2>&1 || true; }
 trap 'relancer_stalwart; echouer' EXIT
 config=""; [ -n "$STALWART_CONFIG" ] && config="-v $STALWART_CONFIG:/c:ro"
+# Le nombre de comptes, noté avant l'arrêt (lot 3), par l'admin de secours
+# que le conteneur porte dans son environnement.
+$D exec "$STALWART_CONTENEUR" sh -c 'curl -s --max-time 10 -u "$STALWART_RECOVERY_ADMIN" -H "Content-Type: application/json" -d "{\"using\":[\"urn:ietf:params:jmap:core\",\"urn:stalwart:jmap\"],\"methodCalls\":[[\"x:Account/query\",{\"accountId\":\"b\",\"calculateTotal\":true,\"limit\":1},\"q\"]]}" http://127.0.0.1:8080/jmap' \
+  | python3 -c 'import json,sys; print("comptes", json.load(sys.stdin)["methodResponses"][0][1]["total"])' \
+  | $D run --rm -i -v "$VOLUME":/s "$IMAGE" sh -c "cat > /s/$NUIT.encours/comptes-stalwart.txt"
 $D stop -t 30 "$STALWART_CONTENEUR" >/dev/null
 # shellcheck disable=SC2086
 $D run --rm -v "$STALWART_DONNEES":/d:ro $config -v "$VOLUME":/s "$IMAGE" \

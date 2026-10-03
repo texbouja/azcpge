@@ -1,0 +1,85 @@
+#!/bin/sh
+# **L'épreuve de restauration** (chantier 0.10.3, lot 3).
+#
+# Une sauvegarde qu'on n'a jamais restaurée n'en est pas une. Chaque mois, la
+# dernière nuit complète (celle qui a son MANIFESTE) est restaurée à part,
+# **sans réseau**, et comparée à ce qu'elle a noté d'elle-même :
+#
+#   - les empreintes du MANIFESTE, fichier par fichier ;
+#   - la base, restaurée dans un PostgreSQL jetable : les comptes de
+#     `comptes-de-la-base.sql` doivent valoir ceux de `comptes-base.txt` ;
+#   - Stalwart, sa copie démarrée dans un conteneur jetable : il doit
+#     répondre, et porter autant de comptes que `comptes-stalwart.txt` ;
+#   - l'atelier et les réglages : leurs archives se lisent en entier.
+#
+# Tout ce qui est jetable est détruit à la fin, réussite ou échec. Un échec
+# sonne sur le téléphone. Sous `ubuntu` ; Docker par `deploy`.
+#
+#   eprouver-la-restauration.sh                      la dernière nuit réelle
+#   VOLUME=sauvegardes-essai ENV_STALWART=<fichier> eprouver-la-restauration.sh
+set -eu
+
+ICI="$(cd "$(dirname "$0")" && pwd)"
+VOLUME="${VOLUME:-sauvegardes-nuit}"
+ENV_STALWART="${ENV_STALWART:-/opt/mail/stalwart.env}"
+D="sudo -u deploy -- docker"
+IMAGE="alpine:latest"
+IMAGE_PG="postgres:16-alpine"
+IMAGE_STALWART="${IMAGE_STALWART:-$($D inspect -f '{{.Config.Image}}' stalwart)}"
+PG=epreuve-restauration-base
+SW=epreuve-restauration-stalwart
+VSW=epreuve-restauration-stalwart
+
+etape="début"
+alerter() { [ "$VOLUME" = "sauvegardes-nuit" ] && "$ICI/alerter.sh" "$@" || true; }
+detruire() {
+  $D rm -f "$PG" "$SW" >/dev/null 2>&1 || true
+  $D volume rm "$VSW" >/dev/null 2>&1 || true
+}
+echouer() { echo "✗ $etape" >&2; detruire; alerter restauration 5 "Restauration éprouvée : échec" "${NUIT:-?} — $etape"; exit 1; }
+trap echouer EXIT
+detruire
+
+etape="la dernière nuit complète"
+NUIT="$($D run --rm -v "$VOLUME":/s:ro "$IMAGE" sh -c 'for d in $(ls -1r /s); do [ -f "/s/$d/MANIFESTE" ] && { echo "$d"; break; }; done')"
+[ -n "$NUIT" ]
+echo "$(date -u +%FT%TZ) épreuve de la nuit $NUIT ($VOLUME)"
+
+etape="les empreintes"
+$D run --rm -v "$VOLUME":/s:ro "$IMAGE" sh -euc 'cd "/s/$1" && grep -E "^[0-9a-f]{64}  " MANIFESTE | sha256sum -c -s' sh "$NUIT"
+
+etape="la base, restaurée"
+$D run -d --name "$PG" --network none -e POSTGRES_PASSWORD=jetable -v "$VOLUME":/s:ro "$IMAGE_PG" >/dev/null
+i=0; until $D exec "$PG" pg_isready -U postgres >/dev/null 2>&1; do i=$((i + 1)); [ $i -ge 30 ] && false; sleep 1; done
+sleep 2
+$D exec "$PG" psql -U postgres -q -v ON_ERROR_STOP=1 -f "/s/$NUIT/sis.sql" -o /dev/null
+etape="la base, comparée"
+attendus="$($D run --rm -v "$VOLUME":/s:ro "$IMAGE" cat "/s/$NUIT/comptes-base.txt")"
+lus="$($D exec "$PG" psql -U postgres -At -F ' ' -c "$(grep -v '^--' "$ICI/comptes-de-la-base.sql" | tr '\n' ' ')")"
+[ "$attendus" = "$lus" ]
+base="$(echo "$lus" | tr '\n' ' ')"
+
+etape="Stalwart, restauré"
+$D volume create "$VSW" >/dev/null
+$D run --rm -v "$VOLUME":/s:ro -v "$VSW":/r "$IMAGE" tar xzf "/s/$NUIT/stalwart.tar.gz" -C /r
+$D run -d --name "$SW" --network none --env-file "$ENV_STALWART" \
+  --mount "type=volume,src=$VSW,dst=/var/lib/stalwart,volume-subpath=d" \
+  --mount "type=volume,src=$VSW,dst=/etc/stalwart,volume-subpath=c" \
+  "$IMAGE_STALWART" >/dev/null
+etape="Stalwart, démarré"
+i=0; until [ "$($D exec "$SW" curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:8080/jmap/session 2>/dev/null)" = "200" ]; do
+  i=$((i + 1)); [ $i -ge 45 ] && false; sleep 2
+done
+etape="Stalwart, comparé"
+attendus="$($D run --rm -v "$VOLUME":/s:ro "$IMAGE" cat "/s/$NUIT/comptes-stalwart.txt")"
+lus="$($D exec "$SW" sh -c 'curl -s --max-time 10 -u "$STALWART_RECOVERY_ADMIN" -H "Content-Type: application/json" -d "{\"using\":[\"urn:ietf:params:jmap:core\",\"urn:stalwart:jmap\"],\"methodCalls\":[[\"x:Account/query\",{\"accountId\":\"b\",\"calculateTotal\":true,\"limit\":1},\"q\"]]}" http://127.0.0.1:8080/jmap' \
+  | python3 -c 'import json,sys; print("comptes", json.load(sys.stdin)["methodResponses"][0][1]["total"])')"
+[ "$attendus" = "$lus" ]
+
+etape="l'atelier et les réglages"
+$D run --rm -v "$VOLUME":/s:ro "$IMAGE" sh -euc 'cd "/s/$1" && for f in atelier.tar.gz socle.tar.gz; do [ -f "$f" ] && tar tzf "$f" >/dev/null; done' sh "$NUIT"
+
+trap - EXIT
+detruire
+echo "✓ nuit $NUIT restaurée et conforme — base : $base— Stalwart : $lus"
+alerter --fin restauration "Restauration éprouvée" "$NUIT : conforme"

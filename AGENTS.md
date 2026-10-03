@@ -220,7 +220,9 @@ cache de chaque construction (incident du 28 sept.). **La sauvegarde de la
 nuit** (0.10.3) prend, à 2 h 30, la base, Stalwart (arrêté moins d'une
 minute), l'atelier et les réglages du socle dans le volume nommé
 `sauvegardes-nuit`, un dossier par nuit, gardé sept nuits, huit semaines,
-un an (`scripts/sauvegarder-la-nuit.sh`) ; un échec sonne sur le téléphone. **La garde du
+un an (`scripts/sauvegarder-la-nuit.sh`) ; un échec sonne sur le téléphone.
+Le 1ᵉʳ de chaque mois, la dernière nuit est **restaurée à part, sans réseau,
+et comparée** à ce qu'elle a noté d'elle-même (`scripts/eprouver-la-restauration.sh`). **La garde du
 stockage ne conserve que les images et le cache de construction des
 dernières 24 heures** (Sadik, 1ᵉʳ oct.) : `scripts/purger-docker.sh`, après
 chaque bascule et au ménage du disque. Une image qu'un conteneur emploie ne

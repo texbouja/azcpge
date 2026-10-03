@@ -44,3 +44,19 @@ première nuit réelle le fait, et la recette (lot 4) la relit.
 
 **Fait** : la ligne de la sauvegarde de l'ancien MPStar retirée de la
 crontab de `deploy` (Sadik, 0.40 : aucune trace de l'ancien projet).
+
+## 3 oct. 2026 — lot 3
+
+**Relevé — Stalwart restauré démarre sans réseau.** Sa configuration tient
+en un `config.json` qui renvoie à la base ; son admin de secours vient de
+son fichier d'environnement. Une copie restaurée, montée par
+`volume-subpath` (`d` → les données, `c` → la configuration) dans un
+conteneur `--network none`, répond à `/jmap/session` et à l'admin de
+secours : la preuve est le nombre de comptes, noté avant l'arrêt et
+retrouvé dans la copie.
+
+**Éprouvé sur l'essai** : une nuit d'essai restaurée et conforme (base :
+248 personnes, 7 709 séances, 236 identités… ; Stalwart d'essai : 5
+comptes). Falsifiée (un compte noté changé), l'épreuve échoue dès les
+empreintes du manifeste. Jetables détruits et recomptés ; volume d'essai
+effacé.
