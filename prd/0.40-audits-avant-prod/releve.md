@@ -63,3 +63,12 @@ quotas.
 | | constat | preuve | gravité | suite |
 | --- | --- | --- | --- | --- |
 | J1 | **`/api/favicon` sans session** : n'importe qui fait interroger `icons.duckduckgo.com` par le serveur, pour n'importe quel domaine ; et, pour les comptes, le domaine de chaque correspondant part chez DuckDuckGo. | épreuve anonyme : `?domain=example.com` → 200 `image/png` | rentrée | lot 4 |
+| J2 | **La garde des URL distantes est incomplète** (`lib/security/url-guard.ts`) : elle bloque `127.0.0.1` mais pas le reste de `127.0.0.0/8`, ni `0.0.0.0/8`, ni `100.64.0.0/10`. Par `/api/fetch-ical`, un compte connecté fait lire `http://127.0.0.2:3000/…` au socle : ses propres routes, en GET, sans cookie, sans l'`X-Real-IP` que nginx pose — la route des tâches exige aussi son secret. | `isPublicHttpUrl('http://127.0.0.2:3000/')` → vrai | à suivre | chantier de la surface |
+| J3 | **L'envoi de greffons et de thèmes est actif** (`pluginsUploadEnabled: true`) alors que les greffons sont éteints (`pluginsEnabled: false`) : une porte de code dans le tableau de bord, que rien n'emploie. | `/api/admin/policy` | rentrée | avec B1 |
+
+**Sain.**
+- Le faux serveur JMAP de démonstration (`/api/dev-jmap/*`) rend 404 en production ; l'assistant d'installation (`/api/setup/*`) aussi, par `proxy.ts`.
+- Les routes d'administration de Bulwark (`config`, `audit`, `plugins`, `themes`, `marketplace`, `version`, `telemetry`, `plugin-approvals`) exigent la session du tableau de bord (401).
+- `translate`, `webdav`, `fetch-ical`, `calendar-agenda`, `push/preview`, `account/stalwart/jmap` exigent la session du socle ; `webdav` agit avec les droits de qui le demande.
+- `fetch-ical` valide l'adresse dans la résolution même (rebond DNS compris), et chaque redirection.
+- La télémétrie et la vérification de version de Bulwark sont éteintes (`BULWARK_TELEMETRY=off`, `BULWARK_UPDATE_CHECK=off`).
