@@ -115,3 +115,16 @@ justes, et l'admin de secours ne se joint plus que par SSH. Éprouvé dans un
 nginx 1.24 jetable (faux Stalwart, un client « Internet », un client
 « machine »), puis détruit et recompté. Le script sauvegarde, passe
 `nginx -t`, et revient à l'ancien s'il échoue.
+
+**Posé (Sadik), vérifié.** `mail.mpstar.ma` fermé au public le 3 oct. :
+d'un conteneur (vu comme Internet), l'accueil → 302 `az.mpstar.ma`,
+`/login`, `/account/`, `/admin/`, `/jmap/session`, `/api/schema` → 404,
+HSTS posé, `server: nginx` sans version, l'autoconfiguration → 200 ; de la
+machine, `/login` et `/jmap/session` → 200.
+
+**Question → réponse (Sadik).** Il garde un accès web au dashboard de
+Stalwart. **Le tunnel SOCKS par SSH** fait sortir le navigateur par la
+machine, la seule adresse que nginx laisse passer. Ouverture et fermeture
+éprouvées sous l'admin de secours (dashboard ouvert : 200 de la machine,
+404 d'Internet ; refermé : 404). La procédure de `/opt/secrets`
+s'appuyait encore sur `admin@mpstar.ma`, refusé depuis 0.15 : réécrite.

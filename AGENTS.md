@@ -182,6 +182,8 @@ posée.
   version posée — avant tout essai. **Le dashboard (`/admin`, `/account`) est
   normalement FERMÉ** et rend 404 : ce n'est pas une panne. Il s'ouvre et se
   referme par le CLI, procédure dans le coffre —
+  **depuis 0.40, `mail.mpstar.ma` ne répond qu'à la machine** (nginx) : le
+  dashboard s'atteint au navigateur par un tunnel SSH (SOCKS) —
   `enabled` seul ne fait rien, c'est l'action `UpdateApps` qui l'applique. Le
   fermer ne retire aucune capacité : l'administration **est** du JMAP, et qui
   détient les permissions `sys*` les exerce sans lui. Les mots de passe et le TOTP des comptes **vivent dans le socle** (Better
