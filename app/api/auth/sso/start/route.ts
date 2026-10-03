@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { porteFermee } from '@/lib/identite/porte-fermee';
 import { cookies } from 'next/headers';
 import { logger } from '@/lib/logger';
 import { encryptPayload } from '@/lib/auth/crypto';
@@ -20,6 +21,9 @@ const SSO_PENDING_MAX_AGE = 300; // 5 minutes
 const MOBILE_REDIRECT_SCHEME = 'bulwarkmobile://';
 
 export async function POST(request: NextRequest) {
+  // La porte de Bulwark, fermée en mode socle (0.15.1).
+  const fermee = porteFermee();
+  if (fermee) return fermee;
   try {
     if (!hasSessionSecret()) {
       return NextResponse.json({ error: 'SESSION_SECRET is required for SSO' }, { status: 500 });

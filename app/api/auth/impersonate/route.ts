@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { porteFermee } from '@/lib/identite/porte-fermee';
 import { cookies } from 'next/headers';
 import { logger } from '@/lib/logger';
 import { encryptSession } from '@/lib/auth/crypto';
@@ -47,6 +48,9 @@ function impersonationCookieOptions() {
  * deployment does not advertise the endpoint.
  */
 export async function GET(request: NextRequest) {
+  // La porte de Bulwark, fermée en mode socle (0.15.1).
+  const fermee = porteFermee();
+  if (fermee) return fermee;
   const config = readImpersonationConfig();
   if (!config) {
     // Not configured - behave exactly like an unknown route.

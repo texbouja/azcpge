@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { porteFermee } from '@/lib/identite/porte-fermee';
 import { cookies } from 'next/headers';
 import { logger } from '@/lib/logger';
 import { refreshTokenCookieName, refreshTokenServerCookieName } from '@/lib/oauth/tokens';
@@ -21,6 +22,9 @@ import { MAX_ACCOUNT_SLOTS } from '@/lib/account-utils';
 // tokens, the two devices would fight over the latest token — such deployments
 // should disable rotation for this client or use a token-exchange grant.
 export async function POST(request: NextRequest) {
+  // La porte de Bulwark, fermée en mode socle (0.15.1).
+  const fermee = porteFermee();
+  if (fermee) return fermee;
   const cookieStore = await cookies();
   try {
     // Step-up gate: minting a pairing code grants new-device access, so it

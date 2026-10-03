@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { porteFermee } from '@/lib/identite/porte-fermee';
 import { cookies } from 'next/headers';
 import { logger } from '@/lib/logger';
 import { decryptPayload } from '@/lib/auth/crypto';
@@ -14,6 +15,9 @@ const SSO_PENDING_COOKIE = 'sso_pending';
 const SSO_PENDING_MAX_AGE_MS = 5 * 60 * 1000; // 5 minutes
 
 export async function POST(request: NextRequest) {
+  // La porte de Bulwark, fermée en mode socle (0.15.1).
+  const fermee = porteFermee();
+  if (fermee) return fermee;
   const cookieStore = await cookies();
 
   try {

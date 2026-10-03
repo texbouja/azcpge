@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { porteFermee } from '@/lib/identite/porte-fermee';
 import { logger } from '@/lib/logger';
 import { JmapAuthVerificationError, verifyJmapAuth } from '@/lib/auth/verify-jmap-auth';
 import { configManager } from '@/lib/admin/config-manager';
@@ -30,6 +31,9 @@ function respond(result: VerifyResult) {
 }
 
 export async function POST(request: NextRequest) {
+  // La porte de Bulwark, fermée en mode socle (0.15.1).
+  const fermee = porteFermee();
+  if (fermee) return fermee;
   try {
     const body = await request.json().catch(() => null);
     const serverUrl = body?.serverUrl;

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { porteFermee } from '@/lib/identite/porte-fermee';
 import { logger } from '@/lib/logger';
 import { consumePairing } from '@/lib/auth/pairing-store';
 
@@ -8,6 +9,9 @@ import { consumePairing } from '@/lib/auth/pairing-store';
 // high-entropy, single-use, and expires within ~2 minutes — so this route is
 // intentionally unauthenticated (the scanning device has no webmail cookies).
 export async function POST(request: NextRequest) {
+  // La porte de Bulwark, fermée en mode socle (0.15.1).
+  const fermee = porteFermee();
+  if (fermee) return fermee;
   try {
     const { pairing_code: pairingCode } = await request.json().catch(() => ({}));
     if (!pairingCode || typeof pairingCode !== 'string') {
