@@ -128,3 +128,10 @@ machine, la seule adresse que nginx laisse passer. Ouverture et fermeture
 éprouvées sous l'admin de secours (dashboard ouvert : 200 de la machine,
 404 d'Internet ; refermé : 404). La procédure de `/opt/secrets`
 s'appuyait encore sur `admin@mpstar.ma`, refusé depuis 0.15 : réécrite.
+
+**Contradiction — les identifiants de commit cités avant le 3 oct. ne
+résolvent plus.** L'historique de la forge a été réécrit ce jour-là pour en
+retirer des détails d'exploitation (documentation et messages seulement ; le
+code est identique, 724 commits, 16 étiquettes). Un identifiant cité dans un
+plan ou un journal antérieur se retrouve par le titre du commit
+(`git log --grep`).
