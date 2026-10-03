@@ -173,3 +173,35 @@ partager, écrire à un groupe, importer, rendre visible.
 - Les coordonnées personnelles d'un élève (adresse secondaire, champs de la fiche) ne vont qu'à qui tient la scolarité ; un professeur n'a que l'adresse du centre.
 - Le rapport de colle : l'énoncé retenu au serveur jusqu'à son heure ; *Rendre complets* et *Publier* demandent confirmation (0.22.2) ; les observations ont quitté *Ma fiche*.
 - Le fil d'une publication se modère (masquer), par son auteur et par qui la publie.
+
+## G. Les performances
+
+Mesures du 3 oct., en ligne, sur la production telle qu'elle est (base de
+20 Mo : 7 709 séances, 248 personnes, 49 évaluations de colle). Machine :
+6 cœurs, 11 Go ; charge 1,5.
+
+| | constat | preuve | gravité | suite |
+| --- | --- | --- | --- | --- |
+| G1 | **L'atelier est le premier consommateur de la machine** : Overleaf et Mongo, 780 Mo à vide, et chaque compilation lance un conteneur TeX Live. Le socle tient en 170 Mo, Stalwart en 150 Mo, la base en 57 Mo. Un pic de compilations (veille d'un DS) se partage la machine avec tout le reste. | `docker stats` | à suivre | mesurer un pic sur l'essai |
+| G2 | **Les réponses qui grandissent avec l'année** : *Cahiers de texte* de la direction rend chaque séance de chaque classe — 295 Ko pour un trimestre au 3 oct., ce qui sera plusieurs Mo en juin ; la collecte des rapports est bornée (300 cartes), les autres non. | mesures ci-dessous | à suivre | paginer, ou ne rendre que les sections dépliées |
+| G2 bis | Aucun index sur `seances.creneau_colle_id`, la jointure de toutes les lectures de colles (évaluations, rapports, relevés). Sans effet à 8 000 séances par an. | `pg_indexes` | à suivre | une migration d'une ligne |
+| G3 | **Le pic n'est pas mesuré** : une classe qui remet à la même minute, la rentrée qui inscrit tout le monde. L'épreuve se fait sur l'environnement d'essai, jamais aux heures de cours ; elle attend sa refonte (0.10.2). | — | à suivre | 0.10.2 |
+
+**Mesuré** (le meilleur de deux appels, depuis un téléphone émulé connecté) :
+
+| route | temps | taille |
+| --- | --- | --- |
+| `sis/session`, `sis/classes` | 23-26 ms | 1 Ko |
+| `sis/classes/<classe>/fiches` | 65 ms | 6 Ko |
+| `sis/colles` (relevé) | 65 ms | 23 Ko |
+| `sis/colloscope` | 58 ms | 46 Ko |
+| `sis/rapports-de-colle`, l'année | 73 ms | 3 Ko |
+| `lms/direction`, publications d'un trimestre | 57 ms | 16 Ko |
+| `lms/direction`, cahiers d'un trimestre | 79 ms | 295 Ko |
+| une page du SIS, 4G simulée, cache vide | 3,6 s | — |
+| composer des rapports de colle (Typst) | 13 ms le rapport | 200 en 2,6 s |
+
+**Sain.** Les tables qui grandissent (présences, notes, séances, traces,
+messages des fils, évaluations) ont leurs index ; les balayages séquentiels
+relevés portent sur de petites tables (classes, cohortes, droits), ce qui
+est le bon choix du planificateur à cette taille.
