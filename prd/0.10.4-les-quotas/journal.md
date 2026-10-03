@@ -44,3 +44,13 @@ courrier. Le socle additionne lui-même la taille des fichiers.
 service ne lit les fichiers personnels de chacun, et c'est voulu. La
 mesure se fait au nom de la personne, à chaque fois qu'elle a lieu, et la
 dernière se garde en base pour le module des plafonds.
+
+**Contradiction — le relevé de l'ordre de grandeur, ci-dessus, ne fonde
+rien** (Sadik, 3 oct.). La plateforme n'est pas en production : ce qu'elle
+contient ne dit rien de ce qu'elle tiendra, et aucune règle ne s'établit
+dessus. Le choix de mesurer à la demande tient pour une autre raison : la
+mesure est exacte, et son coût se borne à l'arbre de la personne — ses
+fichiers, son dossier —, jamais à celui de la plateforme. Ce qu'il en
+coûte de la refaire impose une règle au lot 4 : **la jauge lit la dernière
+mesure gardée**, elle ne mesure pas à chaque page ; la mesure se refait au
+dépôt, là où le refus en a besoin.
