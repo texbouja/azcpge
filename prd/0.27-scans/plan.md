@@ -131,3 +131,11 @@ JPEG, pesait trois à six fois trop — elle part en PNG.
 
 Reste : la recette de Sadik sur de vrais téléphones (Android et iPhone),
 l'appareil photo natif et de vraies copies.
+
+## 8. Recadrer (Sadik, 3 oct.)
+
+La recette de Sadik passe de bout en bout ; mais une capture posée sur une
+A4 flotte dans du blanc. **Recadrer**, une case du scanner, garde la largeur
+d'une A4 et laisse la hauteur de chaque page suivre sa capture (`height:
+auto` chez Typst) ; le choix reste sur l'appareil. Éprouvé : une capture de
+1700 × 600 donne une page de 210 × 74 mm, contre 210 × 297 sans la case.
