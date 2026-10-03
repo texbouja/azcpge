@@ -18,6 +18,7 @@ import {
   personnes
 } from '@/db/schema';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
+import { exigerLaPlaceDesPieces } from '@/lib/sis/quota';
 import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
 import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
 import { expedierCourrier } from '@/lib/sis/courrier';
@@ -471,6 +472,9 @@ export async function creerPublication(
   if (!categorie) throw new PublicationRefusee('Catégorie inconnue.', 'categorie_inconnue');
   if (!matiere) throw new PublicationRefusee('Matière inconnue.', 'matiere_inconnue');
 
+  // Le quota du socle (0.10.4, lot 3) : refusée entière, avant le premier dossier.
+  await exigerLaPlaceDesPieces(ctx.creds, ctx.base, entree.pieces.map((p) => p.blobId), ctx.lmsId);
+
   const noeuds = await tousLesNoeuds(ctx.creds, ctx.lmsId);
   const parentMatiere = entree.espace ? racine : await dossierEnfant(ctx.creds, ctx.lmsId, noeuds, racine, matiere.nomCourt);
   const parent = await dossierEnfant(ctx.creds, ctx.lmsId, noeuds, parentMatiere, categorie.nom);
@@ -540,6 +544,9 @@ export async function ajouterPieces(
   if (!pub?.dossier) throw new PublicationRefusee('Publication introuvable.', 'introuvable');
   const racine = await dossierRacine(ctx.base, pub.espace ? cleDeLEspace(pub.espace) : cleDuProfesseur(pub.auteur));
   if (!racine) throw new PublicationRefusee('Le dossier n’est pas encore préparé.', 'dossier_absent');
+
+  // Le quota de qui dépose (0.10.4, lot 3), toutes les pièces ensemble.
+  await exigerLaPlaceDesPieces(ctx.creds, ctx.base, pieces.map((p) => p.blobId), ctx.lmsId);
 
   const existantes = await ctx.base.select({ rang: lmsPieces.rang }).from(lmsPieces).where(eq(lmsPieces.publicationId, publicationId));
   const rang = existantes.reduce((m, p) => Math.max(m, p.rang + 1), 0);

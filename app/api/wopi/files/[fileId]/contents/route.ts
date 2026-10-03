@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { downloadFileBlob, getWopiFileNode, updateFileNodeBlob, uploadFileBlob } from '@/lib/wopi/files';
+import { refusAuWopi } from '@/lib/sis/quota-portes';
 import { wopiContext } from '@/lib/wopi/request';
 
 /**
@@ -84,6 +85,11 @@ export async function POST(
     if (body.byteLength === 0) {
       return NextResponse.json({ error: 'Empty document rejected' }, { status: 409 });
     }
+
+    // Le quota du socle (0.10.4, lot 3) : le nouveau contenu, moins l'ancien.
+    const creds = { ...auth.ctx, username: auth.payload.username, hasSessionCookie: false, slot: 0 };
+    const refus = await refusAuWopi(creds, auth.payload.accountId, body.byteLength, node.size ?? 0);
+    if (refus) return refus;
 
     const blob = await uploadFileBlob(auth.ctx, auth.payload.accountId, body, node.type);
     const { modified } = await updateFileNodeBlob(

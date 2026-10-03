@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { plafondDe } from '@/lib/sis/plafonds';
 import { plafondsAAligner } from '@/lib/taches/plafonds';
-import { tailleDe, tailleSous } from '@/lib/sis/quota';
+import { depasse, tailleDe, tailleSous } from '@/lib/sis/quota';
+import { ecrituresDeFichiers, refusDeLaRequete } from '@/lib/identite/relais-jmap';
 
 const p = { eleve: 500, enseignant: 1000 };
 describe('les plafonds de Stalwart (0.10.4)', () => {
@@ -47,5 +48,33 @@ describe('le quota du socle (0.10.4, lot 2)', () => {
   it('sans dossier, ne compte que ses pièces d’espace', () => {
     expect(tailleSous(noeuds, null, ['piece-espace.pdf'])).toBe(7);
     expect(tailleSous(noeuds, null)).toBe(0);
+  });
+});
+
+describe('le refus (0.10.4, lot 3)', () => {
+  it('dépasse seulement au-delà du quota, jamais sans quota ni pour un retrait', () => {
+    expect(depasse({ utilise: 90, quota: 100 }, 10)).toBe(false);
+    expect(depasse({ utilise: 90, quota: 100 }, 11)).toBe(true);
+    expect(depasse({ utilise: 500, quota: null }, 10 ** 9)).toBe(false);
+    expect(depasse({ utilise: 150, quota: 100 }, -20)).toBe(false);
+  });
+  it('lit chaque FileNode/set, et les blobs qu’il pose à la création comme à la mise à jour', () => {
+    const corps = {
+      methodCalls: [
+        ['Mailbox/get', { accountId: 'a' }, '0'],
+        ['FileNode/set', { accountId: 'a', create: { x: { name: 'f', blobId: 'b1' }, d: { name: 'dossier' } }, update: { n: { blobId: 'b2' }, m: { name: 'renommé' } } }, '1'],
+        ['FileNode/set', { accountId: 'lo', destroy: ['z'] }, '2']
+      ]
+    };
+    expect(ecrituresDeFichiers(corps)).toEqual([
+      { accountId: 'a', blobIds: ['b1', 'b2'] },
+      { accountId: 'lo', blobIds: [] }
+    ]);
+    expect(ecrituresDeFichiers({ methodCalls: [['Email/set', {}, '0']] })).toEqual([]);
+    expect(ecrituresDeFichiers('pas du JSON')).toEqual([]);
+  });
+  it('refuse la requête entière, une erreur par appel', () => {
+    const r = refusDeLaRequete({ methodCalls: [['FileNode/set', {}, 'c1'], ['FileNode/get', {}, 'c2']] }, { type: 'overQuota' });
+    expect(r.methodResponses).toEqual([['error', { type: 'overQuota' }, 'c1'], ['error', { type: 'overQuota' }, 'c2']]);
   });
 });

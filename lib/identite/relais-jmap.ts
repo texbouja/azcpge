@@ -15,6 +15,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { estUnJetonVoirComme, jetonPourStalwart } from '@/lib/identite/jeton';
 import { identiteDuSocle, stalwartInterne, urlDuSocle } from '@/lib/identite/mode';
 import { PERMISSIONS_SYS } from '@/lib/identite/permissions-sys';
+import { refusDesFichiers } from '@/lib/sis/quota-portes';
+import { logger } from '@/lib/logger';
 
 const ENTETES_TRANSMIS = ['content-type', 'accept', 'accept-language', 'if-none-match', 'range', 'last-event-id', 'cache-control'];
 const ENTETES_RENDUS = ['content-type', 'content-disposition', 'content-length', 'cache-control', 'etag', 'last-modified', 'content-range', 'accept-ranges'];
@@ -110,6 +112,43 @@ export function horsDeLaVue(corps: unknown): { methodResponses: unknown[]; sessi
   };
 }
 
+/** Une écriture de fichiers : le compte visé, et les blobs qui y deviennent des fichiers. */
+export interface EcritureDeFichiers {
+  accountId: string;
+  blobIds: string[];
+}
+
+/**
+ * **Les écritures de fichiers d'une requête** (0.10.4, lot 3) : chaque
+ * `FileNode/set`, et les `blobId` qu'il pose — à la création comme à la mise
+ * à jour : c'est ainsi qu'un contenu entre dans *Files*. Pur.
+ */
+export function ecrituresDeFichiers(corps: unknown): EcritureDeFichiers[] {
+  const appels = (corps as { methodCalls?: unknown } | null)?.methodCalls;
+  if (!Array.isArray(appels)) return [];
+  const ecritures: EcritureDeFichiers[] = [];
+  for (const appel of appels) {
+    if (!Array.isArray(appel) || appel[0] !== 'FileNode/set') continue;
+    const args = (appel[1] ?? {}) as { accountId?: unknown; create?: Record<string, unknown>; update?: Record<string, unknown> };
+    const objets = [...Object.values(args.create ?? {}), ...Object.values(args.update ?? {})];
+    const blobIds = objets.flatMap((o) => {
+      const b = (o as { blobId?: unknown } | null)?.blobId;
+      return typeof b === 'string' && b ? [b] : [];
+    });
+    ecritures.push({ accountId: typeof args.accountId === 'string' ? args.accountId : '', blobIds });
+  }
+  return ecritures;
+}
+
+/** Une requête refusée entière : une erreur par appel, que le client reçoit comme un refus. Pur. */
+export function refusDeLaRequete(corps: unknown, erreur: Record<string, unknown>): { methodResponses: unknown[]; sessionState: string } {
+  const appels = (corps as { methodCalls?: unknown } | null)?.methodCalls;
+  return {
+    methodResponses: (Array.isArray(appels) ? appels : []).map((a) => ['error', erreur, Array.isArray(a) ? a[2] : '']),
+    sessionState: '0'
+  };
+}
+
 /** Relaie une requête du navigateur vers `chemin` chez Stalwart (`/jmap/…`, `/.well-known/jmap`). */
 export async function relayer(request: NextRequest, chemin: string): Promise<Response> {
   if (!identiteDuSocle() || !cheminJmap(chemin)) return new NextResponse(null, { status: 404 });
@@ -160,6 +199,15 @@ export async function relayer(request: NextRequest, chemin: string): Promise<Res
     }
     if (ecritDesRoles(lu)) {
       return NextResponse.json({ type: 'urn:ietf:params:jmap:error:forbidden', status: 403, detail: 'roles_tenus_par_le_socle' }, { status: 403 });
+    }
+    // Le quota du socle, et l'élève hors du Drive du centre (0.10.4, lot 3).
+    const fichiers = ecrituresDeFichiers(lu);
+    if (fichiers.length) {
+      const erreur = await refusDesFichiers(request, fichiers).catch((e: unknown) => {
+        logger.error('Relais : le quota n’a pas pu se mesurer', { error: e instanceof Error ? e.message : 'inconnu' });
+        return { type: 'serverFail', description: 'quota_non_mesure' };
+      });
+      if (erreur) return NextResponse.json(refusDeLaRequete(lu, erreur));
     }
     corps = lu ? JSON.stringify(bornerLesMotsDePasseDApplication(lu)) : texte;
   }

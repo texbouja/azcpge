@@ -5,6 +5,7 @@ import { cleDuProfesseur, dossierRacine, principaux } from '@/lib/lms/publicatio
 import { GROUPE_DIRECTION } from '@/lib/lms/groupes';
 import { creer, dossierEnfant, LECTURE, lireNoeuds, modifier, nomLibre, supprimer, tousLesNoeuds, TOUT, type Droits } from '@/lib/lms/fichiers';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
+import { exigerLaPlaceDesPieces } from '@/lib/sis/quota';
 
 /**
  * **Les pièces du cahier de textes** (chantier 0.25) — un manuscrit
@@ -54,6 +55,7 @@ export async function ajouterLaPiece(
   fichier: { blobId: string; nom: string; type: string },
   jour: string
 ): Promise<string> {
+  await exigerLaPlaceDesPieces(ctx.creds, ctx.base, [fichier.blobId], ctx.lmsId);
   const dossier = await dossierDuCours(ctx, professeur, seanceId);
   const noeuds = await tousLesNoeuds(ctx.creds, ctx.lmsId);
   const nom = nomLibre(noeuds, dossier, `${jour} — ${fichier.nom}`);

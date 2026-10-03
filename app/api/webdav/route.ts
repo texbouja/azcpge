@@ -3,6 +3,7 @@ import { logger } from '@/lib/logger';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { fetchJmapServer } from '@/lib/stalwart/server-fetch';
 import { DisallowedUrlError } from '@/lib/security/url-guard';
+import { refusAuWebdav } from '@/lib/sis/quota-portes';
 
 const ALLOWED_METHODS = new Set(['PROPFIND', 'MKCOL', 'MKCALENDAR', 'GET', 'PUT', 'DELETE', 'MOVE', 'COPY']);
 
@@ -70,6 +71,12 @@ export async function POST(request: NextRequest) {
     const davPath = request.headers.get('X-WebDAV-Path') || '/';
     const baseUrl = creds.serverUrl.replace(/\/$/, '');
     const targetUrl = buildDavTargetUrl(baseUrl, creds.username, davPath, collection);
+
+    // Le quota du socle (0.10.4, lot 3) : les fichiers seuls, pas les agendas.
+    if (collection === 'file') {
+      const refus = await refusAuWebdav(creds, method, targetUrl, request.headers.get('content-length'));
+      if (refus) return refus;
+    }
 
     // Build headers for the upstream request
     const upstreamHeaders: Record<string, string> = {

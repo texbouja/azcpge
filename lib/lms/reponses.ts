@@ -5,6 +5,7 @@ import { assurerLaCle } from '@/lib/lms/cles';
 import type { Acteur } from '@/lib/lms/acces';
 import { PublicationRefusee } from '@/lib/lms/publications';
 import { FichiersRefuses } from '@/lib/lms/fichiers';
+import { QuotaDepasse } from '@/lib/sis/quota';
 import { logger } from '@/lib/logger';
 
 /** Assure la clé de l'auteur jusqu'à la plus lointaine de ses échéances. */
@@ -23,6 +24,7 @@ export function echec(error: unknown): NextResponse {
   if (error instanceof PublicationRefusee) {
     return NextResponse.json({ error: error.code, ...(error.max !== undefined ? { max: error.max } : {}) }, { status: 409 });
   }
+  if (error instanceof QuotaDepasse) return NextResponse.json(error.detail, { status: 413 });
   if (error instanceof FichiersRefuses) return NextResponse.json({ error: 'fichiers_refuses', code: error.code }, { status: 409 });
   logger.error('LMS : l’opération a échoué', { error: error instanceof Error ? error.message : 'inconnu' });
   return NextResponse.json({ error: 'indisponible' }, { status: 503 });

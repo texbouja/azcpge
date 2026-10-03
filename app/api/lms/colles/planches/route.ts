@@ -7,6 +7,7 @@ import { creer, dossierEnfant, nomLibre, supprimer, tousLesNoeuds } from '@/lib/
 import { partagerLesCollesALaDirection } from '@/lib/lms/publication';
 import { ecrireLaPlanche, laColle, lesPlanches, lireLEnvoi } from '@/lib/lms/planche';
 import { echec } from '@/lib/lms/reponses';
+import { exigerLaPlaceDesPieces } from '@/lib/sis/quota';
 
 /**
  * GET / PUT /api/lms/colles/planches — **les planches d'une colle** (0.22,
@@ -63,6 +64,8 @@ export async function PUT(request: NextRequest) {
 
     const { planches: existantes } = await lesPlanches(acteur.base, creneauId, semaine);
     const ctx = contexteDe(acteur);
+    // Le quota du socle (0.10.4, lot 3) : toutes les planches ensemble, avant la première.
+    await exigerLaPlaceDesPieces(ctx.creds, acteur.base, lu.envoi.planches.flatMap((p) => (p.mode === 'fichier' && p.fichier ? [p.fichier.blobId] : [])), ctx.lmsId);
     let noeuds: Awaited<ReturnType<typeof tousLesNoeuds>> | null = null;
     const ecrites: string[] = [];
 
