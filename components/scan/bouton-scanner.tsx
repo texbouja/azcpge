@@ -241,7 +241,7 @@ export function BoutonScanner({ onFichier, className }: { onFichier: (fichier: F
       />
       {ouvert &&
         createPortal(
-          <div className="fixed inset-0 z-[60] flex flex-col bg-background">
+          <div className="fixed inset-0 z-[80] flex flex-col bg-background">
             <div className="flex items-center gap-2 border-b border-border px-3 py-2">
               <span className="flex-1 text-sm font-medium tabular-nums">{t("pages", { n: pages.length, max: pagesMax })}</span>
               <label className="flex items-center gap-1.5 text-sm" title={t("ajuster_aide")}>
