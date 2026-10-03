@@ -82,10 +82,10 @@ if [ "$dedans" != "200" ]; then
 fi
 
 # Dehors muet, dedans vivant : la signature du bannissement de la passerelle.
-. /opt/secrets/exploitation.env 2>/dev/null
-
-internes=$(sudo -u deploy -- docker exec -e P="$STALWART_ADMIN_PASSWORD" stalwart sh -c \
-  'curl -s --max-time 10 -u "admin@mpstar.ma:$P" -H "Content-Type: application/json" \
+# Sous l'admin de secours, comme le quota : depuis 0.15, `admin@` n'entre
+# plus par mot de passe (relevé 0.40, I1).
+internes=$(sudo -u deploy -- docker exec stalwart sh -c \
+  'curl -s --max-time 10 -u "$STALWART_RECOVERY_ADMIN" -H "Content-Type: application/json" \
    -d "{\"using\":[\"urn:ietf:params:jmap:core\",\"urn:stalwart:jmap\"],\"methodCalls\":[[\"x:BlockedIp/get\",{\"accountId\":\"b\",\"ids\":null,\"properties\":[\"address\"]},\"g\"]]}" \
    http://127.0.0.1:8080/jmap' 2>/dev/null |
   python3 -c "
@@ -108,8 +108,8 @@ noter "PANNE passerelle bannie ($adresses) — levee en cours"
 [ "$DIRE" -eq 1 ] && exit 1
 
 liste=$(printf '%s' "$ids" | tr ' ' '\n' | sed 's/.*/"&"/' | paste -sd, -)
-sudo -u deploy -- docker exec -e P="$STALWART_ADMIN_PASSWORD" -e L="$liste" stalwart sh -c \
-  'curl -s --max-time 10 -u "admin@mpstar.ma:$P" -H "Content-Type: application/json" \
+sudo -u deploy -- docker exec -e L="$liste" stalwart sh -c \
+  'curl -s --max-time 10 -u "$STALWART_RECOVERY_ADMIN" -H "Content-Type: application/json" \
    -d "{\"using\":[\"urn:ietf:params:jmap:core\",\"urn:stalwart:jmap\"],\"methodCalls\":[[\"x:BlockedIp/set\",{\"accountId\":\"b\",\"destroy\":[$L]},\"d\"],[\"x:Action/set\",{\"accountId\":\"b\",\"create\":{\"r\":{\"@type\":\"ReloadBlockedIps\"}}},\"r\"]]}" \
    http://127.0.0.1:8080/jmap' >/dev/null 2>&1
 
