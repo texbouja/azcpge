@@ -12,11 +12,11 @@ import { echec } from '@/lib/lms/reponses';
 /**
  * GET /api/lms/colles?du=<lundi> — **Mes colles** (0.22, lot 6) : pour le
  * colleur, la semaine demandée (celle du jour du centre par défaut), groupes
- * et élèves ; pour l'élève, ses colles des trois semaines à venir. Qui n'a
- * de colle d'aucun côté ne trouve rien (404).
+ * et élèves ; pour l'élève, ses colles de la semaine en cours — la copie de
+ * ce que *Colles* du SIS lui montre (0.22.2, lot 1). Qui n'a de colle
+ * d'aucun côté ne trouve rien (404).
  */
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
-const SEMAINES_A_VENIR = 3;
 
 export async function GET(request: NextRequest) {
   const verdict = await exigerEcran(request, 'lms', 'consulter');
@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
       aujourdhui,
       lundi,
       colleur: cotes.colleur ? await collesDuColleur(base, personneId, lundi, jourDecale(lundi, 7)) : null,
-      eleve: cotes.eleve ? await collesDeLEleve(base, personneId, aujourdhui, jourDecale(lundiDe(aujourdhui), 7 * SEMAINES_A_VENIR)) : null
+      eleve: cotes.eleve ? await collesDeLEleve(base, personneId, lundiDe(aujourdhui), jourDecale(lundiDe(aujourdhui), 7)) : null
     });
   } catch (error) {
     return echec(error);

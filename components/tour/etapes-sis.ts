@@ -33,6 +33,7 @@ const ARRETS: Arret[] = [
   { href: "/sis/saisie", cle: "saisie" },
   { href: "/sis/moyennes", cle: "moyennes" },
   { href: "/sis/colles", cle: "colles" },
+  { href: "/sis/mes-colles", cle: "mes_colles" },
   { href: "/sis/appreciations", cle: "appreciations" },
   { href: "/sis/conseils", cle: "conseils" },
   { href: "/sis/reclamations", cle: "reclamations" },

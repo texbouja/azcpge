@@ -270,6 +270,18 @@ const COLLES: EcranSis = {
 };
 
 /**
+ * **Colles, l'écran de l'élève** (chantier 0.22.2, lot 1) — sa semaine de
+ * colles et l'historique de ses résultats. Son droit à lui (0097) : l'écran
+ * *Colles* de la classe n'est pas le sien.
+ */
+const MES_COLLES: EcranSis = {
+  id: "mes_colles",
+  href: "/sis/mes-colles",
+  icone: ClipboardCheck,
+  vide: "mes_colles_aucune_semaine",
+};
+
+/**
  * **Les appréciations — la plume du professeur** (règle 24).
  *
  * Exact pendant de la règle 1 : il perd la plume sur les notes, il garde
@@ -367,6 +379,7 @@ export const ECRANS: EcranSis[] = [
   SAISIE,
   MOYENNES,
   COLLES,
+  MES_COLLES,
   APPRECIATIONS,
   CONSEILS,
   RECLAMATIONS,
@@ -392,7 +405,7 @@ export const THEMES: ThemeSis[] = [
    * valait, ce que la moyenne dit. Une section qui porte l'absence, la saisie
    * et les moyennes ne parle plus des devoirs (lot 4.2).
    */
-  { id: "scolarite", ecrans: [CLASSES, ABSENCES, SAISIE, MOYENNES, COLLES, APPRECIATIONS, CONSEILS, RECLAMATIONS] },
+  { id: "scolarite", ecrans: [CLASSES, ABSENCES, SAISIE, MOYENNES, COLLES, MES_COLLES, APPRECIATIONS, CONSEILS, RECLAMATIONS] },
   { id: "moi", ecrans: [FICHE] },
 ];
 

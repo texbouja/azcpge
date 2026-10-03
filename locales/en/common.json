@@ -3599,6 +3599,8 @@
     "incorrect_passphrase": "Incorrect passphrase"
   },
   "tour": {
+    "sis_mes_colles_title": "Colles",
+    "sis_mes_colles_desc": "Your colles this week; your results, subject by subject.",
     "sis_reclamations_title": "Complaints",
     "sis_reclamations_desc": "Students' complaints about an absence or a mark: answer, then close.",
     "sis_colles_title": "Colles",
@@ -3854,6 +3856,7 @@
     "echec": "The PDF could not be composed"
   },
   "lms": {
+    "colles_cette_semaine": "This week",
     "direction_jour": "Day",
     "direction_semaine": "Week",
     "direction_mois": "Month",
@@ -3965,7 +3968,6 @@
     "section_colles": "Oral exams",
     "mes_colles": "My oral exams",
     "colles_aucune_semaine": "No oral exams this week",
-    "colles_aucune_a_venir": "No upcoming oral exams",
     "colles_simulation": "Mock oral",
     "carte_sans_publication": "No publications yet",
     "section_cours": "Courses",
@@ -4069,6 +4071,11 @@
     "admin_couleur": "Colour"
   },
   "sis": {
+    "ecran_mes_colles": "Colles",
+    "mes_colles_semaine": "Week",
+    "mes_colles_resultats": "Results",
+    "mes_colles_aucune_semaine": "No colle this week",
+    "mes_colles_simulation": "Mock oral",
     "ecran_reclamations": "Complaints",
     "reclamations_vide": "No complaints.",
     "reclamation": "Complaint",

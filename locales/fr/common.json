@@ -3557,6 +3557,8 @@
     "incorrect_passphrase": "Phrase secrète incorrecte"
   },
   "tour": {
+    "sis_mes_colles_title": "Colles",
+    "sis_mes_colles_desc": "Vos colles de la semaine ; vos résultats, matière par matière.",
     "sis_reclamations_title": "Réclamations",
     "sis_reclamations_desc": "Les réclamations des élèves sur une absence ou une note : répondre, puis clore.",
     "sis_colles_title": "Colles",
@@ -3854,6 +3856,7 @@
     "echec": "Le PDF n'a pas pu être composé"
   },
   "lms": {
+    "colles_cette_semaine": "Cette semaine",
     "direction_jour": "Jour",
     "direction_semaine": "Semaine",
     "direction_mois": "Mois",
@@ -3965,7 +3968,6 @@
     "section_colles": "Colles",
     "mes_colles": "Mes colles",
     "colles_aucune_semaine": "Aucune colle cette semaine",
-    "colles_aucune_a_venir": "Aucune colle à venir",
     "colles_simulation": "Simulation de l’oral",
     "carte_sans_publication": "Aucune publication pour l’instant",
     "section_cours": "Cours",
@@ -4069,6 +4071,11 @@
     "admin_couleur": "Couleur"
   },
   "sis": {
+    "ecran_mes_colles": "Colles",
+    "mes_colles_semaine": "Semaine",
+    "mes_colles_resultats": "Résultats",
+    "mes_colles_aucune_semaine": "Aucune colle cette semaine",
+    "mes_colles_simulation": "Simulation de l’oral",
     "ecran_reclamations": "Réclamations",
     "reclamations_vide": "Aucune réclamation.",
     "reclamation": "Réclamation",

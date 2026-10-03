@@ -25,6 +25,7 @@ import { Absences } from "@/components/sis/absences";
 import { Devoirs } from "@/components/sis/devoirs";
 import { Moyennes } from "@/components/sis/moyennes";
 import { Colles } from "@/components/sis/colles";
+import { MesColles } from "@/components/sis/mes-colles";
 import { Reclamations } from "@/components/sis/reclamations";
 import { Appreciations } from "@/components/sis/appreciations";
 import { Conseils } from "@/components/sis/conseils";
@@ -374,6 +375,8 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               <Moyennes />
             ) : actif.id === "colles" ? (
               <Colles />
+            ) : actif.id === "mes_colles" ? (
+              <MesColles />
             ) : actif.id === "conseils" ? (
               // Il naît dans l'agenda ; sa sélection de classes est le
               // périmètre du rang (règle 15).
