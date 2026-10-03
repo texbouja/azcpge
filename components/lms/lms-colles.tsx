@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CheckCheck, ChevronLeft, ChevronRight, ClipboardCheck, FileText, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
-import { cn } from "@/lib/utils";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { jourDecale, rangDuJour } from "@/lib/sis/recurrence";
 import { lundiDe } from "@/lib/sis/colles-dates";
@@ -89,7 +88,9 @@ export function LmsColles() {
       headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
       body: JSON.stringify({ semaine: semaineVue }),
     }).catch(() => null);
-    setCompletion(r?.ok ? ((await r.json()) as { envoyes: number; echecs: number }) : { envoyes: 0, echecs: aCompleter });
+    const fait = r?.ok ? ((await r.json()) as { envoyes: number; echecs: number }) : { envoyes: 0, echecs: aCompleter };
+    if (fait.echecs === 0) setACompleter(0);
+    setCompletion(fait);
     void compterACompleter(semaineVue);
   };
 
@@ -104,33 +105,37 @@ export function LmsColles() {
       {planche && <LmsPlanche key={`${planche.creneauId}|${planche.semaine}`} {...planche} onFerme={() => setPlanche(null)} />}
       {etat.colleur && (
         <section className="space-y-3">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => setLundi(jourDecale(etat.lundi, -7))} title={ts("semaine_precedente")} aria-label={ts("semaine_precedente")} className="rounded-md border border-border p-1.5 hover:bg-muted">
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="text-sm font-medium tabular-nums">
+            <span className="whitespace-nowrap text-sm font-medium tabular-nums">
               {jj_mm(etat.lundi)} → {jj_mm(jourDecale(etat.lundi, 5))}
             </span>
             <button type="button" onClick={() => setLundi(jourDecale(etat.lundi, 7))} title={ts("semaine_suivante")} aria-label={ts("semaine_suivante")} className="rounded-md border border-border p-1.5 hover:bg-muted">
               <ChevronRight className="w-4 h-4" />
             </button>
-            {completion && completion !== "en_cours" && (
-              <span className="ms-auto text-xs tabular-nums text-muted-foreground">
-                {t("completer_fait", { n: completion.envoyes })}
-                {completion.echecs > 0 && <span className="text-red-500"> · {t("completer_echecs", { n: completion.echecs })}</span>}
+            {(aCompleter > 0 || (completion && completion !== "en_cours")) && (
+              <span className="flex w-full items-center justify-end gap-2 sm:ms-auto sm:w-auto">
+                {completion && completion !== "en_cours" && (
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {t("completer_fait", { n: completion.envoyes })}
+                    {completion.echecs > 0 && <span className="text-red-500"> · {t("completer_echecs", { n: completion.echecs })}</span>}
+                  </span>
+                )}
+                {aCompleter > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => void completer()}
+                    disabled={completion === "en_cours"}
+                    title={t("completer_titre")}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted disabled:opacity-50"
+                  >
+                    {completion === "en_cours" ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCheck className="w-4 h-4" />}
+                    {t("completer", { n: aCompleter })}
+                  </button>
+                )}
               </span>
-            )}
-            {aCompleter > 0 && (
-              <button
-                type="button"
-                onClick={() => void completer()}
-                disabled={completion === "en_cours"}
-                title={t("completer_titre")}
-                className={cn("inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted disabled:opacity-50", !(completion && completion !== "en_cours") && "ms-auto")}
-              >
-                {completion === "en_cours" ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCheck className="w-4 h-4" />}
-                {t("completer", { n: aCompleter })}
-              </button>
             )}
           </div>
           {etat.colleur.length === 0 ? (
