@@ -56,3 +56,35 @@ partagé.
 l'intention, la note figure au SIS (*Colles*, *Ma fiche*) dès l'évaluation
 entière, comme depuis 0.22 ; seul le rapport attend le colleur. Les
 observations, elles, quittent *Ma fiche* : elles sont du rapport.
+
+## 3 oct. 2026 — lots 5 à 7
+
+**Contradiction — le fil d'une colle aurait paru chez la scolarité.** Les
+listes de réclamations (`lib/sis/reclamations.ts`) et la route par
+identifiant ne filtraient que sur la forme `reclamation`. Filtrées
+désormais sur les natures de réclamation : la nature `seance_de_colle`
+(0100) va au colleur seul.
+
+**Contradiction — le rappel du programme (0.28) ne tourne pas.** Son en-tête
+(`scripts/tache-du-socle.sh`) donne la ligne de crontab ; elle n'est pas
+dans la crontab d'`ubuntu` (relevé du 3 oct.). Hors de ce chantier :
+signalé à Sadik.
+
+**Question — la ligne de crontab du rappel des rapports.** Posée le samedi
+3 oct., elle aurait écrit à 14 h à un vrai colleur (3 rapports de la
+semaine non complets) qui ne connaît pas encore la nouvelle voie. Attend
+Sadik.
+
+**Chemin écarté — une composition Typst par rapport, puis fusion des PDF.**
+Une seule source, un bloc par rapport (`sourceDesRapports`) : chaque bloc
+garde sa feuille et ses `#let`. Mesuré : 13 ms par rapport (200 en 2,6 s,
+2,2 Mo). Bornes : 300 cartes à l'écran, 500 rapports à l'impression — ce
+qui pèse, ce sont les énoncés déposés, relus un à un.
+
+**Contradiction — la direction ne lisait pas les énoncés déposés.** Ils
+vivent dans `Colles/<classe>/<semaine>` du dossier du colleur, partagé à
+lui seul : l'écran n'en montrait que le nom, l'impression les omettait.
+Le dossier `Colles` se partage désormais en lecture au groupe `direction`,
+à chaque dépôt et à l'ouverture de l'évaluation. Non éprouvé sur un dépôt
+réel : les énoncés déposés de la semaine (MP2) se partageront quand leur
+colleur rouvrira sa colle.

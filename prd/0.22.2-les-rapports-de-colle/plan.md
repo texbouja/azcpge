@@ -171,3 +171,30 @@ resserrer le filtre (0.40, axe G).
 5. **Une carte par élève et par colle** ; l'élève ne voit que les siennes.
 6. **Les simulations** suivent les mêmes règles ; leurs particularités
    restent hors du chantier.
+
+## 9. Recette de l'agent (3 oct., en ligne)
+
+Migrations 0097 à 0101, additives, passées avant chaque bascule, sauvegarde
+d'abord. Un `superStaff` jetable, recréé à chaque lot, détruit et recompté
+(ses deux moitiés) ; l'élève et le colleur par *Voir comme* sur la
+démonstration, qui publie désormais ses rapports et a été reposée à la
+fin. Téléphone émulé (iPhone 13) et poste (1400 px).
+
+| lot | contrôlé |
+| --- | --- |
+| 1 | *Colles* au SIS : la semaine, ses flèches ; l'historique, une ligne par matière ; aucune observation ne part ; refusé au superStaff (404) ; *Mes colles* garde *Cette semaine* |
+| 2 | les rapports de l'élève : complets les semaines achevées, **sans énoncé la semaine en cours — absent de la réponse du serveur** ; formules rendues ; filtre matière |
+| 3 | la voie dans *Paramètres › LMS › Colles* ; la voie 2 sans choix ; une voie inconnue refusée (400) ; le superStaff, qui ne publie pas, n'en a pas |
+| 4 | *Rendre complets* : avant, l'énoncé retenu ; après, le rapport complet, le PDF parti de l'adresse du colleur ; *Ma fiche* sans observations ; l'élève n'a pas le geste (404) |
+| 5 | le fil sous la colle : l'élève écrit, formule rendue ; le colleur lit et répond dans la fiche de l'élève ; `?eleve=` d'un autre ne rend que le sien ; ni la scolarité ni le superStaff ne l'ouvrent ; le fil n'est pas une réclamation |
+| 6 | *Rapports de colle* : les vrais rapports de l'année, rien de la démonstration ; le filtre par classe, au serveur et à l'écran ; l'élève n'y entre pas (404) |
+| 7 | *Imprimer* : un PDF, une page par rapport (4 pour 4) ; l'impression refusée à l'élève (404) |
+
+Rien ne déborde, nulle part. Corrigé en chemin : l'en-tête du colleur à
+l'étroit ; *Année* perdue au premier chargement ; le champ de filtre qui
+proposait des enseignants ; un énoncé vide qui gardait son titre ; les
+énoncés déposés illisibles par la direction (journal).
+
+Reste : la ligne de crontab du rappel des rapports (Sadik) ; un énoncé
+déposé réel, lu par l'élève et par la direction, quand son colleur aura
+rouvert sa colle.
