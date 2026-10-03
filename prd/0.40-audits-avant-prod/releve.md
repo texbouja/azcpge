@@ -90,3 +90,26 @@ Stalwart 82 Mo (`/opt/mail/data`), l'atelier 43 Mo (`/opt/atelier/donnees`).
 **Sain.**
 - **La restauration de la base SIS est éprouvée** : la sauvegarde du 3 oct. 11 h 28 (2,6 Mo, `pg_dump`) restaurée dans un PostgreSQL 16 jetable, sans réseau, en 2 s et sans une erreur ; personnes, inscriptions, séances, notes, publications et comptes d'identité au même compte que la production. Le jetable est détruit.
 - Les sauvegardes de la base vivent hors de l'arbre de travail, dans un volume nommé, lisibles de `root` seul (`-rw-------`), et les 30 dernières sont gardées.
+
+## F. Le stockage et ses quotas
+
+Cible de Sadik : **250 Mo par élève, 1 Go par professeur**, réglables sans
+reconstruire l'image ; le quota compte **ce qui entre par l'application,
+hors courrier, Files compris** (3 oct.). La cible des staff et des
+colleurs n'est pas dite. Relevé du 3 oct. : 295 comptes Stalwart,
+25,5 Mo en tout ; 121 Go libres sur 193.
+
+| | constat | preuve | gravité | suite |
+| --- | --- | --- | --- | --- |
+| F1 | **Aucun quota, sur aucun compte** : 0 sur 295, le Drive du centre (`lms`) compris (0.21 en prévoyait 40 Go). Tout compte — un élève compris — peut déposer dans son Files, 25 Mo par fichier, sans fin : **remplir le disque, et arrêter la plateforme entière**. | `x:Account/get` : `quotas` vides | **bloquant** | chantier des quotas |
+| F2 | **Stalwart ne sait pas tenir la cible telle qu'elle est dite.** Il ne borne les octets que globalement (`maxDiskQuota` : courrier et fichiers ensemble) ; ses autres quotas comptent des objets (`maxFiles`, `maxFolders`), pas des tailles. Et les pièces du LMS de tous les professeurs vivent dans un seul compte (`lms`). Le quota d'une personne, hors courrier, se compte donc **au socle** : ses fichiers dans son Files, et ceux de son dossier dans le Drive du centre — au relais JMAP, qui voit passer chaque dépôt (`FileNode/set`). | `stalwart-cli describe StorageQuota` | **bloquant** (avec F1) | chantier des quotas |
+| F3 | **Le dépôt à l'aveugle dans le Drive du centre** (0.21) : quiconque y entre dépose dans n'importe quel dossier ; sans quota sur `lms`, rien ne le borne. | journal 0.21, 25 sept. ; F1 | rentrée | avec F2 |
+| F4 | Un garde-fou global manque aussi : un `maxDiskQuota` large sur chaque compte (le courrier compris) borne l'accident en attendant le compte fin du socle. | — | rentrée | chantier des quotas — une ligne par compte, sans code |
+| F5 | « Réglable à chaud » : les plafonds du socle se lisent déjà à la demande (`ICAL_MAX_BYTES`, `TYPST_DELAI_MS`, `scanPagesMax` en base) ; les quotas devront suivre ce modèle — l'environnement relu à chaque requête, ou la configuration du centre. | `app/api/fetch-ical/route.ts` | à suivre | chantier des quotas |
+
+**Plafonds par envoi, en place** : 50 Mo par requête (nginx,
+`client_max_body_size`) ; 50 Mo par téléversement et 9,5 Mo par requête
+JMAP (Stalwart) ; 25 Mo par fichier dans Files ; 4 000 caractères par
+message de fil ; 200 Ko d'énoncé tapé par planche ; 2 Mo par logo ; le
+nombre de pages d'un scan (réglage du centre). **Ces plafonds bornent un
+envoi, pas une personne.**
