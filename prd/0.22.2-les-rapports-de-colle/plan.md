@@ -195,6 +195,8 @@ l'étroit ; *Année* perdue au premier chargement ; le champ de filtre qui
 proposait des enseignants ; un énoncé vide qui gardait son titre ; les
 énoncés déposés illisibles par la direction (journal).
 
-Reste : la ligne de crontab du rappel des rapports (Sadik) ; un énoncé
+Reste : un énoncé
 déposé réel, lu par l'élève et par la direction, quand son colleur aura
 rouvert sa colle.
+
+Le rappel des rapports est planifié depuis le 3 oct. (samedi 14 h passé et dimanche) ; son premier passage, le soir même, a rappelé un colleur.
