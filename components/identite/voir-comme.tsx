@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Eye, LifeBuoy, Loader2, X } from "lucide-react";
-import { evictAll } from "@/lib/account-state-manager";
+import { viderLesEtatsDuCompte } from "@/lib/identite/vider-le-navigateur";
+import { diffuserSession } from "@/lib/auth/session-channel";
 
 /**
  * **Voir comme** (chantier 0.16), côté navigateur.
@@ -44,24 +45,12 @@ export function useEnVue(): boolean {
 
 /**
  * Le compte de la page change : ses états persistés partent **avant** de
- * quitter la page. Vidés après (`ImpersonationReconciler` seul), ils étaient
- * déjà réhydratés et se réécrivaient — le menu gardait le nom de qui
- * regardait. Les clés sont celles du réconciliateur.
+ * quitter la page, et les autres onglets — qui partagent le cookie — le
+ * savent et se rechargent (0.15.1).
  */
-const ETATS_DU_COMPTE = ["account-registry", "auth-storage", "identity-storage", "contact-storage", "calendar-storage", "calendar-notification-storage"];
 function recharger(chemin: string) {
-  try {
-    evictAll();
-  } catch {
-    /* au mieux */
-  }
-  for (const cle of ETATS_DU_COMPTE) {
-    try {
-      window.localStorage.removeItem(cle);
-    } catch {
-      /* stockage inaccessible */
-    }
-  }
+  viderLesEtatsDuCompte();
+  diffuserSession({ type: "identite", scope: "all" });
   window.location.replace(chemin);
 }
 

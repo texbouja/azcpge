@@ -67,4 +67,28 @@ describe('canal de session', () => {
 
     arreter();
   });
+
+  it('porte aussi le changement de compte (*Voir comme*, 0.15.1)', () => {
+    vi.stubGlobal('BroadcastChannel', undefined);
+    const recu = vi.fn();
+    const arreter = ecouterSession(recu);
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: 'bulwark.session.signal',
+      newValue: JSON.stringify({ type: 'identite', scope: 'all', origine: 'un-autre-onglet' }),
+    }));
+    expect(recu).toHaveBeenCalledWith(expect.objectContaining({ type: 'identite' }));
+    arreter();
+  });
+
+  it('ignore un type inconnu', () => {
+    vi.stubGlobal('BroadcastChannel', undefined);
+    const recu = vi.fn();
+    const arreter = ecouterSession(recu);
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: 'bulwark.session.signal',
+      newValue: JSON.stringify({ type: 'autre', scope: 'all', origine: 'un-autre-onglet' }),
+    }));
+    expect(recu).not.toHaveBeenCalled();
+    arreter();
+  });
 });

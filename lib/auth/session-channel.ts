@@ -22,7 +22,11 @@ const CANAL = 'bulwark-session';
 const CLE_REPLI = 'bulwark.session.signal';
 
 export interface MessageSession {
-  type: 'logout';
+  /**
+   * `logout` — la session est fermée ; `identite` — le compte de la session a
+   * changé sous cet onglet (*Voir comme*, 0.15.1) : il se recharge.
+   */
+  type: 'logout' | 'identite';
   /** `all` — tous les comptes ; `account` — celui-là seulement. */
   scope: 'all' | 'account';
   accountId?: string;
@@ -91,9 +95,9 @@ export function ecouterSession(reagir: (message: MessageSession) => void): () =>
     if (!message || typeof message !== 'object') return;
 
     const m = message as Partial<MessageSession>;
-    if (m.type !== 'logout' || m.origine === ONGLET) return;
+    if ((m.type !== 'logout' && m.type !== 'identite') || m.origine === ONGLET) return;
 
-    reagir({ type: 'logout', scope: m.scope === 'account' ? 'account' : 'all', accountId: m.accountId, origine: m.origine! });
+    reagir({ type: m.type, scope: m.scope === 'account' ? 'account' : 'all', accountId: m.accountId, origine: m.origine! });
   };
 
   const c = canal();

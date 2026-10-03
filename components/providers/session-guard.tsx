@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { viderLesEtatsDuCompte } from "@/lib/identite/vider-le-navigateur";
 import { useAuthStore, redirectToLogin, marquerSessionExpiree, saveRedirectAfterLogin } from "@/stores/auth-store";
 import { ecouterSession } from "@/lib/auth/session-channel";
 import { useAccountStore } from "@/stores/account-store";
@@ -22,6 +23,14 @@ import { apiFetch } from "@/lib/browser-navigation";
 export function SessionGuard() {
   useEffect(() => {
     return ecouterSession((message) => {
+      // **Le compte de la session a changé ailleurs** (*Voir comme*, 0.15.1) :
+      // le cookie est commun aux onglets, celui-ci agirait déjà au nom de
+      // l'autre en montrant le sien. Il se vide, puis se recharge.
+      if (message.type === "identite") {
+        viderLesEtatsDuCompte();
+        window.location.reload();
+        return;
+      }
       const etat = useAuthStore.getState();
 
       if (message.scope === "account" && message.accountId) {
