@@ -930,6 +930,14 @@
     "switch_to_mongolian": "Passer au mongol"
   },
   "settings": {
+    "lms": {
+      "voie_title": "Publication des rapports",
+      "voie_fin_de_semaine": "À la clôture — énoncés en fin de semaine",
+      "voie_fin_de_semaine_aide": "Note et appréciations à la clôture ; énoncés et PDF en fin de semaine, samedi 14 h au plus tard",
+      "voie_intention": "Quand je publie",
+      "voie_intention_aide": "Les rapports se publient à votre geste",
+      "indisponible": "Indisponible. Réessayez plus tard."
+    },
     "retour": "Retour",
     "title": "Paramètres",
     "back_to_mail": "Retour aux emails",
@@ -942,6 +950,7 @@
     "discard": "Abandonner",
     "keep_editing": "Continuer l'édition",
     "tabs": {
+      "lms_colles": "Colles",
       "appearance": "Apparence",
       "language": "Langue, région et heure",
       "email": "Comportement email",
@@ -975,6 +984,7 @@
       "debug": "Débogage"
     },
     "tab_groups": {
+      "lms": "LMS",
       "general": "Général",
       "account": "Compte & Identité",
       "organization": "Organisation des e-mails",

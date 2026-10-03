@@ -930,6 +930,14 @@
     "switch_to_mongolian": "Switch to Mongolian"
   },
   "settings": {
+    "lms": {
+      "voie_title": "Report publication",
+      "voie_fin_de_semaine": "At closing — problems at week end",
+      "voie_fin_de_semaine_aide": "Mark and comments at closing; problems and PDF at week end, Saturday 2 pm at the latest",
+      "voie_intention": "When I publish",
+      "voie_intention_aide": "Reports are published when you choose",
+      "indisponible": "Unavailable. Try again later."
+    },
     "retour": "Back",
     "title": "Settings",
     "back_to_mail": "Back to Mail",
@@ -945,6 +953,7 @@
     "search_clear": "Clear search",
     "search_no_results": "No matching settings",
     "tabs": {
+      "lms_colles": "Colles",
       "appearance": "Appearance",
       "language": "Language, Region & Time",
       "email": "Email Behavior",
@@ -978,6 +987,7 @@
       "debug": "Debug"
     },
     "tab_groups": {
+      "lms": "LMS",
       "general": "General",
       "account": "Account & Identity",
       "organization": "Mail Organization",

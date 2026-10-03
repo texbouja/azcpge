@@ -27,6 +27,7 @@ export type SettingsSearchTab =
   | 'sis_centre'
   | 'sis_absences'
   | 'sis_baremes'
+  | 'lms_colles'
   | 'about_data'
   | 'themes'
   | 'plugins'
@@ -138,6 +139,7 @@ export const tabSearchPaths: Record<Tab, string[]> = {
     'settings.sis.delai_aide',
   ],
   sis_baremes: ['settings.sis.baremes_title', 'settings.sis.grille_colles_title'],
+  lms_colles: ['settings.lms'],
   about_data: ['settings.advanced'],
   themes: [],
   plugins: [],
@@ -171,6 +173,7 @@ export const tabKeywords: Record<Tab, string> = {
   sis_centre: 'school centre scolarite fuseau timezone',
   sis_absences: 'absence justification delay retard appel',
   sis_baremes: 'coefficients weighting bareme colles grille rubriques marking',
+  lms_colles: 'colles rapports publication enonces reports',
   about_data: 'export import storage quota privacy backup',
   themes: 'custom theme css skin appearance',
   plugins: 'extensions addons',

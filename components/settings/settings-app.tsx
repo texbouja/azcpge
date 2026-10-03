@@ -18,6 +18,7 @@ import {
   Filter,
   FolderOpen,
   Building2,
+  ClipboardCheck,
   ClipboardList,
   Scale,
   HardDrive,
@@ -68,6 +69,7 @@ import { FilesSettingsComponent } from '@/components/settings/files-settings';
 import { DownloadsSettings } from '@/components/settings/downloads-settings';
 import { ContactsSettings } from '@/components/settings/contacts-settings';
 import { SisAbsencesSettings, SisBaremesSettings, SisCentreSettings } from '@/components/settings/sis-settings';
+import { LmsCollesSettings } from '@/components/settings/lms-settings';
 import { useSisStore } from '@/stores/sis-store';
 import { SidebarAppsSettings } from '@/components/settings/sidebar-apps-settings';
 import { NotificationSettings } from '@/components/settings/notification-settings';
@@ -110,7 +112,7 @@ import {
 
 type Tab = SettingsSearchTab;
 
-type TabGroup = 'general' | 'appearance' | 'mail' | 'sis' | 'privacy' | 'apps' | 'advanced';
+type TabGroup = 'general' | 'appearance' | 'mail' | 'sis' | 'lms' | 'privacy' | 'apps' | 'advanced';
 
 // A plugin that exposes a `settings-section` slot gets its own first-class
 // Settings entry, keyed `plugin:<id>`, so its UI (e.g. S/MIME key import) is
@@ -150,13 +152,14 @@ const tabIcons: Record<Tab, LucideIcon> = {
   sis_centre: Building2,
   sis_absences: ClipboardList,
   sis_baremes: Scale,
+  lms_colles: ClipboardCheck,
   about_data: Info,
   themes: SwatchBook,
   plugins: Puzzle,
   debug: Bug,
 };
 
-const tabGroupOrder: TabGroup[] = ['general', 'appearance', 'mail', 'sis', 'privacy', 'apps', 'advanced'];
+const tabGroupOrder: TabGroup[] = ['general', 'appearance', 'mail', 'sis', 'lms', 'privacy', 'apps', 'advanced'];
 
 // Map legacy tab IDs to current ones; runs once on read of localStorage.
 const LEGACY_TAB_MAP: Record<string, Tab> = {
@@ -583,6 +586,11 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
         ]
       : []),
 
+    // LMS — les préférences de qui publie (0.22.2) : la voie des rapports de colle.
+    ...(isFeatureEnabled('sisEnabled') && sisEcrans?.lms?.publier
+      ? [{ id: 'lms_colles' as Tab, label: t('tabs.lms_colles'), icon: tabIcons.lms_colles, group: 'lms' as TabGroup }]
+      : []),
+
     // Privacy & Security
     ...(stalwartFeaturesEnabled ? [{ id: 'security' as Tab, label: t('tabs.security'), icon: tabIcons.security, group: 'privacy' as TabGroup }] : []),
     { id: 'content_senders', label: t('tabs.content_senders'), icon: tabIcons.content_senders, group: 'privacy' },
@@ -726,6 +734,7 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
       {effectiveActiveTab === 'sis_centre' && <SisCentreSettings />}
       {effectiveActiveTab === 'sis_absences' && <SisAbsencesSettings />}
       {effectiveActiveTab === 'sis_baremes' && <SisBaremesSettings />}
+      {effectiveActiveTab === 'lms_colles' && <LmsCollesSettings />}
       {effectiveActiveTab === 'files' && <FilesSettingsComponent />}
       {effectiveActiveTab === 'protocol_handlers' && <ProtocolHandlerSettings supportsCalendar={supportsCalendar} />}
       {effectiveActiveTab === 'sidebar_apps' && <SidebarAppsSettings />}

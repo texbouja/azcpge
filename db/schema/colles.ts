@@ -315,3 +315,13 @@ export const collesPublications = pgTable(
   },
   (table) => [primaryKey({ columns: [table.creneauId, table.semaine] })]
 );
+
+/**
+ * **La voie du colleur** (0.22.2, lot 3, migration 0099) : comment ses
+ * rapports se publient. Sans ligne, `fin_de_semaine` (`lib/lms/voie.ts`).
+ */
+export const collesVoies = pgTable('colles_voies', {
+  personneId: text('personne_id').primaryKey(),
+  voie: text('voie').notNull(),
+  modifieLe: instant('modifie_le').notNull().defaultNow()
+});
