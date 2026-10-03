@@ -144,3 +144,23 @@ attend la séparation dev/prod (0.10.2), qui le refondera.
 | | constat | preuve | gravité | suite |
 | --- | --- | --- | --- | --- |
 | I1 | **Réglé le 3 oct.** (la levée sous l'admin de secours, à blanc : 12 adresses bannies lues). **La sentinelle du courrier ne sait plus lever un bannissement** : sa réparation s'authentifie comme `admin@mpstar.ma` par mot de passe (le mot de passe d'administration de Stalwart), ce que Stalwart refuse depuis 0.15 (401). Elle détecte encore ; elle ne répare plus, et l'écrirait comme « cause inconnue ». | `scripts/veiller-sur-stalwart.sh`, l. 86-115 | rentrée | la sentinelle, sous l'admin de secours ou une clé d'API |
+
+## D. Les fausses manœuvres du personnel
+
+Lecture du code, 3 oct. : chaque geste qui élargit un public — publier,
+partager, écrire à un groupe, importer, rendre visible.
+
+| | constat | preuve | gravité | suite |
+| --- | --- | --- | --- | --- |
+| D1 | **Une adresse de groupe dans les « droits » d'une publication ouvre ses pièces à tout le groupe**, sans que l'écran le dise. Le champ accepte toute adresse du centre ; le partage la passe telle quelle au Drive, où un groupe (`profs@`, `mpsi2026@`… — 55 groupes) donne la lecture à chacun de ses membres, dans son *Files* — alors que le LMS, qui ne compare qu'à l'adresse de la personne, ne leur montre rien. Une pièce destinée à un collègue peut ainsi partir à une promotion entière. | `lib/lms/entree.ts` (`lireDroits`) ; `lib/lms/publications.ts` (`shareWith`) ; liste des groupes | **rentrée** | refuser les adresses de groupe dans les droits, ou les nommer à l'écran |
+| D2 | **Le champ des droits est une saisie libre** : ni complétion sur l'annuaire, ni nom affiché pour l'adresse tapée. Une faute de frappe vers une adresse existante donne la lecture — ou l'écriture — à la mauvaise personne. | `components/lms/lms-formulaire.tsx` | à suivre | la complétion de l'annuaire, le nom sous l'adresse |
+| D3 | **Une note de DS est visible de l'élève dès sa saisie** : aucun geste de publication des notes (« Publier » un devoir pose sa date dans les agendas). Une note fausse se voit avant d'être rectifiée. | `lib/sis/suivi.ts` ; `components/sis/agenda.tsx` | **à trancher** | Sadik |
+| D4 | **Écrire à une liste** : les groupes Stalwart (classes, promotions, matières, `profs`) sont des adresses ; le webmail n'oppose rien à un envoi vers une promotion entière, pièce jointe comprise. Qui peut écrire à quel groupe, et si un expéditeur extérieur le peut, n'est pas éprouvé (l'épreuve serait un envoi réel). | 55 groupes ; aucun contrôle relevé | à suivre | une épreuve sur l'environnement d'essai |
+
+**Sain.**
+- La publication au LMS ne vise que les classes du professeur, par cases à cocher ; les droits n'admettent que des adresses du centre (`adresse_invalide` sinon).
+- Supprimer une publication retire à ses pièces les lecteurs qu'elle leur donnait (0.21).
+- L'import d'un tableur passe par une simulation et une correction en place avant tout enregistrement (0.13).
+- Les coordonnées personnelles d'un élève (adresse secondaire, champs de la fiche) ne vont qu'à qui tient la scolarité ; un professeur n'a que l'adresse du centre.
+- Le rapport de colle : l'énoncé retenu au serveur jusqu'à son heure ; *Rendre complets* et *Publier* demandent confirmation (0.22.2) ; les observations ont quitté *Ma fiche*.
+- Le fil d'une publication se modère (masquer), par son auteur et par qui la publie.
