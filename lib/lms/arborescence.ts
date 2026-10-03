@@ -211,3 +211,22 @@ export async function confier(
   for (const p of siennes) await appliquerLePartage(ctx, p.id, !!p.publieeLe && !p.retireeLe);
   return true;
 }
+
+/**
+ * **Les dossiers de ces professeurs seulement** (0.16) — ce que *Poser les
+ * dossiers* fait pour tous, borné à quelques adresses : la démonstration pose
+ * ceux de ses comptes sans toucher à ceux du centre. Rend les dossiers créés.
+ */
+export async function poserLesDossiersDe(creds: StalwartCredentials, base: Base, lmsId: string, adresses: string[]): Promise<string[]> {
+  const racineProfs = await racine(base, creds, lmsId, 'professeurs');
+  const ids = await principaux(creds, adresses);
+  const crees: string[] = [];
+  for (const adresse of adresses.map((a) => a.toLowerCase())) {
+    const principal = ids.get(adresse);
+    if (!principal || (await dossierRacine(base, cleDuProfesseur(adresse)))) continue;
+    const [id] = await creer(creds, lmsId, [{ name: nomDuDossier(adresse), parentId: racineProfs, shareWith: { [principal]: TOUT } }]);
+    await retenir(base, cleDuProfesseur(adresse), id);
+    crees.push(adresse);
+  }
+  return crees;
+}

@@ -371,6 +371,17 @@ async function main() {
   const { premierLundi, finFenetre } = await poserLaBase(base, annee, aujourdhui);
   console.log(`  base : classe DÉMO, ${PRENOMS.length + 1} élèves, séances du ${premierLundi} au ${finFenetre}.`);
   await poserLesBoites();
+  // Les dossiers LMS du professeur et du colleur : leurs pièces et leurs
+  // planches y vivent. Ceux du centre ne sont pas touchés.
+  {
+    const ra = process.env.STALWART_RECOVERY_ADMIN ?? '';
+    const creds = { serverUrl: process.env.STALWART_URL ?? `https://mail.${DOMAINE}`, authHeader: `Basic ${Buffer.from(ra).toString('base64')}`, username: ra.split(':')[0], hasSessionCookie: false, slot: 0, trusted: true };
+    const { poserLesDossiersDe, trouverLeCompteLms } = await import('@/lib/lms/arborescence');
+    const lmsId = await trouverLeCompteLms(creds, DOMAINE);
+    if (!lmsId) throw new Error('Le compte lms est introuvable.');
+    const crees = await poserLesDossiersDe(creds, base, lmsId, [DEMONSTRATION.prof, DEMONSTRATION.colleur]);
+    console.log(`  dossiers LMS : ${crees.length ? crees.join(', ') : 'déjà là'}`);
+  }
   const { poserLesRoles } = await import('@/lib/identite/roles');
   for (const c of COMPTES_DE_DEMONSTRATION) {
     await poserLesRoles(c.adresse, `${c.prenom} ${c.nom}`, [c.role]);
