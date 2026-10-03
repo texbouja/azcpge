@@ -153,6 +153,12 @@ attend la séparation dev/prod (0.10.2), qui le refondera.
 | | constat | preuve | gravité | suite |
 | --- | --- | --- | --- | --- |
 | I1 | **Réglé le 3 oct.** (la levée sous l'admin de secours, à blanc : 12 adresses bannies lues). **La sentinelle du courrier ne sait plus lever un bannissement** : sa réparation s'authentifie comme `admin@mpstar.ma` par mot de passe (le mot de passe d'administration de Stalwart), ce que Stalwart refuse depuis 0.15 (401). Elle détecte encore ; elle ne répare plus, et l'écrirait comme « cause inconnue ». | `scripts/veiller-sur-stalwart.sh`, l. 86-115 | rentrée | la sentinelle, sous l'admin de secours ou une clé d'API |
+| I2 | **49 avis de sécurité sur les dépendances de production** (`npm audit`, 3 oct.) : 1 critique, 3 élevés, 42 modérés, 3 faibles — tous avec un correctif publié. Aucun n'est atteignable aujourd'hui, vérifié un à un pour les graves : Next.js 16.3.3 (exécution de code dans `next/og` — le socle ne l'importe nulle part, ses images passent par `sharp`) ; `sharp` (libheif — il ne lit que les logos posés par l'administration) ; `undici` (un serveur WebSocket — le socle n'en sert pas) ; `@tiptap/core` (l'éditeur du navigateur — nos rendus d'énoncés ne passent pas par lui). | `npm audit --omit=dev` ; `grep next/og` | rentrée | une montée de versions, éprouvée |
+| I3 | **Des images à étiquette mouvante** : `node:24-alpine` (la construction), `postgres:16-alpine`, `redis:7.4-alpine`, `mongo:8.0`, `sharelatex:ext-ce`, `alpine:latest` (la sauvegarde). Une construction ou un redémarrage peut changer de version sans que personne le décide. | `docker ps`, `Dockerfile`, scripts | à suivre | épingler par empreinte (`@sha256:`) |
+| I4 | **Les tâches planifiées** vivent dans la crontab d'un compte d'utilisateur, et leurs journaux dans `/tmp` (perdus au redémarrage, sans rotation). Le rappel du programme de colle (0.28) n'y est pas ; celui des rapports (0.22.2) attend Sadik. | `crontab -l` ; `/tmp/rappel-*.log` | rentrée | une unité de planification par tâche, journaux tournants |
+| I5 | **Le courrier** : DMARC n'est qu'en observation (`p=none`) ; le SPF autorise, outre le MX, une adresse `169.58.239.245` dont rien ne dit l'usage. | DNS de `mpstar.ma` | à suivre — **à vérifier** (Sadik) | DMARC en `quarantine`, le SPF rendu juste |
+| I6 | **La licence AGPL** (`FOUNDATIONS`, décision 1) oblige à offrir le code source aux usagers d'un service rendu par le réseau (§ 13) : aucun écran ne l'offre, et le dépôt est privé. | aucun lien vers la source dans l'application | rentrée — **à trancher** | un lien vers la source, ou une autre licence |
+| I7 | Le renouvellement des certificats n'alerte personne s'il échoue (certbot tourne, rien ne le surveille) ; les quatre hôtes sont valides jusqu'en décembre. | `openssl s_client` ; minuterie certbot | à suivre | la sentinelle du disque, étendue |
 
 ## D. Les fausses manœuvres du personnel
 
@@ -205,3 +211,9 @@ Mesures du 3 oct., en ligne, sur la production telle qu'elle est (base de
 messages des fils, évaluations) ont leurs index ; les balayages séquentiels
 relevés portent sur de petites tables (classes, cohortes, droits), ce qui
 est le bon choix du planificateur à cette taille.
+
+**Sain.**
+- Le conteneur du socle tourne sous un compte sans privilège (`USER nextjs`).
+- La sentinelle du disque alerte à 75 % et fait le ménage sûr à 85 % ; celle du courrier détecte et lève de nouveau un bannissement (I1).
+- Le courrier part d'une adresse propre : nom inverse juste (`mail.mpstar.ma`), absente de cinq listes noires (Spamhaus, SpamCop, Barracuda, SORBS, PSBL) ; DKIM signé par deux clés actives (RSA, Ed25519), publiées et cohérentes.
+- Les certificats des quatre hôtes sont valides (jusqu'au 8-31 déc.) et certbot tourne.
