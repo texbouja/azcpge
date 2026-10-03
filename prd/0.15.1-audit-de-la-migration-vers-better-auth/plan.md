@@ -71,3 +71,25 @@ déconnectent**, sauf *Rester connecté*.
 | 5 — la durée de session | B5 : *Rester connecté* ; trente minutes d'inactivité |
 | 6 — les restes | B6 : le battement et `stalwart-context` ne partent plus en mode socle |
 | 7 — recette | téléphone et poste ; une notification réellement reçue ; deux onglets ; la porte fermée, de l'extérieur |
+
+## 7. Recette de l'agent (3 oct., en ligne)
+
+Un compte jetable `superStaff` (détruit, recompté) ; téléphone émulé et
+poste. 14 contrôles, tous passés :
+
+| | |
+| --- | --- |
+| la porte fermée, de l'extérieur | `POST /api/auth/session`, `verify`, `totp-token-exchange`, `pair/create`, `GET impersonate` → 404 |
+| la faille des réglages | sans session : 403 ; une session lit les siens (200), pas ceux d'un autre (403) |
+| un compte par navigateur | *Ajouter un compte* absent du menu |
+| poste partagé | cookie de session (meurt avec le navigateur) ; échéance à 30 min ; le battement la repousse ; l'échéance passée, le retour au premier plan mène à la connexion, qui dit « Votre session a expiré » |
+| Rester connecté | cookie et échéance à 30 jours |
+| voir comme entre onglets | l'autre onglet se recharge et montre le bandeau |
+
+La mesure de l'échéance se fait en base, en UTC : la colonne est sans
+fuseau, écrite en UTC par Better Auth ; lue depuis l'hôte (CEST), elle
+semblait décalée de deux heures.
+
+Reste : une notification réellement reçue sur un téléphone (0.15, lot 16) ;
+la connexion Google, quand elle viendra (0.15, lot 13), devra dire le choix
+*Rester connecté* — son retour passe par une redirection, sans en-tête.
