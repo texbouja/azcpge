@@ -247,3 +247,34 @@ Hôtes écrits dans le code (hors tests, hors exemples `*.example`) :
 Et ce qui sort par construction : le courrier (SMTP de Stalwart), le relais
 de notifications vers les services push des navigateurs, l'OIDC de Google
 quand il viendra.
+
+## 5. La matrice des droits d'écran
+
+`rbac_ecrans`, lue le 3 oct. (✎ : accès en écriture). Le RBAC dit ce
+qu'un rôle peut faire ; la portée (sa classe, ses élèves, soi) se vérifie
+route par route.
+
+| écran | eleve | tutor | staff | superStaff | admin |
+| --- | --- | --- | --- | --- | --- |
+| absences | consulter | appeler✎ consulter | appeler✎ consulter justifier✎ | appeler✎ consulter justifier✎ | appeler✎ consulter✎ justifier✎ |
+| agenda | consulter | consulter | consulter ecrire✎ | consulter ecrire✎ | consulter✎ ecrire✎ |
+| appreciations | consulter | consulter ecrire✎ | consulter | consulter | consulter✎ ecrire✎ |
+| baremes |  |  | consulter | consulter ecrire✎ | consulter✎ ecrire✎ |
+| bulletin | consulter |  |  |  |  |
+| classes |  | consulter | consulter | consulter | consulter✎ |
+| cohortes |  |  | consulter | consulter ecrire✎ |  |
+| colles |  | consulter | consulter | consulter | consulter✎ |
+| colloscope |  |  | consulter ecrire✎ | consulter ecrire✎ |  |
+| conseils |  | consulter valider✎ | consulter tenir✎ | consulter excepter✎ tenir✎ valider✎ | consulter✎ excepter✎ tenir✎ valider✎ |
+| edt | consulter | consulter | consulter ecrire✎ | consulter ecrire✎ | consulter✎ ecrire✎ |
+| fiche | consulter | consulter | consulter | consulter | consulter✎ ecrire✎ |
+| grille_colles |  | consulter | consulter | consulter ecrire✎ |  |
+| import |  |  |  | consulter ecrire✎ | consulter✎ ecrire✎ |
+| inscriptions |  |  | consulter | consulter ecrire✎ | consulter✎ ecrire✎ |
+| lms | consulter | consulter publier✎ |  | consulter consulter_tout | administrer✎ consulter✎ consulter_tout✎ |
+| ma_semaine |  | consulter |  |  |  |
+| mes_colles | consulter |  |  |  |  |
+| notes | consulter | consulter rectifier✎ | consulter saisir✎ | consulter saisir✎ | consulter✎ rectifier✎ saisir✎ |
+| parametres |  |  |  | consulter ecrire✎ | consulter✎ ecrire✎ |
+| rapports_colles |  |  |  | consulter |  |
+| reclamations | deposer✎ |  | consulter traiter✎ | consulter | consulter✎ traiter✎ |
