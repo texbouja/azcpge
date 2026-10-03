@@ -145,3 +145,11 @@ opération manuelle de la direction. I6 — la licence de Bulwark reste, le
 dépôt reste privé pour l'instant. Quotas — le staff n'en a pas ; un
 colleur n'est pas un rôle à part : 1 Go, comme un professeur. L'adresse du
 SPF est à Sadik.
+
+**Question → réponse (Sadik), le garde-fou de F4.** 1 Go par élève, « et
+si cette limite est posée, sois sûr qu'elle sera utilisée » (de la musique
+échangée par courrier) : **500 Mo par élève, 1 Go par professeur ou
+colleur**, courrier compris ; le staff sans plafond ; le Drive du centre à
+40 Go. Posé le 3 oct. sur 231 comptes, d'après le statut du SIS, relu ; la
+copie nocturne des rôles ne réécrit que les rôles, les quotas survivent.
+**Reste** : aucun code ne pose le plafond d'un compte créé ensuite.
