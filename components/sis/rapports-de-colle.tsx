@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, Printer } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
@@ -58,6 +58,7 @@ export function RapportsDeColle() {
   const [vue, setVue] = useState<Vue | null>(null);
   const [charge, setCharge] = useState(false);
   const [erreur, setErreur] = useState(false);
+  const [impression, setImpression] = useState<"en_cours" | "trop" | "echec" | null>(null);
 
   useEffect(() => {
     try {
@@ -89,6 +90,23 @@ export function RapportsDeColle() {
     void charger(periode, filtres);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- relire à chaque période et à chaque filtre
   }, [periode?.du, periode?.au, filtres]);
+
+  /** **Imprimer** : un PDF, un rapport par page, sous la période et le filtre actifs (lot 7). */
+  const imprimer = async () => {
+    if (!periode) return;
+    setImpression("en_cours");
+    const q = new URLSearchParams({ du: periode.du, au: periode.au });
+    for (const x of filtres) q.append("f", `${x.critere}:${x.valeur}`);
+    const r = await apiFetch(`/api/sis/rapports-de-colle/pdf?${q}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
+    if (!r?.ok) return setImpression(r?.status === 413 ? "trop" : "echec");
+    const url = URL.createObjectURL(await r.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `rapports-de-colle-${periode.du}-${periode.au}.pdf`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    setImpression(null);
+  };
 
   const changerDeGenre = (g: GenreDePeriode) => {
     setGenre(g);
@@ -134,6 +152,18 @@ export function RapportsDeColle() {
             {vue.total > vue.rapports.length ? t("rapports_bornes", { n: vue.rapports.length, total: vue.total }) : t("rapports_compte", { n: vue.total })}
           </span>
         )}
+        {impression === "trop" && <span className="text-xs text-destructive">{t("rapports_impression_trop")}</span>}
+        {impression === "echec" && <span className="text-xs text-destructive">{tl("indisponible")}</span>}
+        <button
+          type="button"
+          onClick={() => void imprimer()}
+          disabled={!vue || vue.total === 0 || impression === "en_cours"}
+          title={t("rapports_imprimer_titre")}
+          className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted disabled:opacity-40"
+        >
+          {impression === "en_cours" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />}
+          {t("rapports_imprimer")}
+        </button>
       </div>
 
       <ChampDeFiltres valeurs={vue?.valeurs ?? []} filtres={filtres} onChange={setFiltres} libelle={(c) => t(`rapports_critere_${c}`)} />

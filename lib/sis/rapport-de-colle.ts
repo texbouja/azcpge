@@ -26,6 +26,20 @@ const IMPORTS = [
 ].join('\n');
 
 export function sourceDuRapport(e: EnteteDePlanche, ev: EvaluationDuRapport, enonces: string | Depot | null): string {
+  return `${IMPORTS}\n\n${rapportEnBloc(e, ev, enonces)}`;
+}
+
+/**
+ * **Plusieurs rapports, un seul document** (0.22.2, lot 7) — un par page au
+ * moins, chacun dans son bloc : sa feuille, son pied, ses données. Une seule
+ * composition, plutôt qu'autant que de rapports.
+ */
+export function sourceDesRapports(rapports: Array<{ entete: EnteteDePlanche; evaluation: EvaluationDuRapport; enonces: string | Depot | null }>): string {
+  return `${IMPORTS}\n\n${rapports.map((r) => rapportEnBloc(r.entete, r.evaluation, r.enonces)).join('\n\n')}`;
+}
+
+/** Un rapport dans son bloc : ses `#let` et sa feuille ne débordent pas sur le suivant. */
+function rapportEnBloc(e: EnteteDePlanche, ev: EvaluationDuRapport, enonces: string | Depot | null): string {
   const d = valeurTypst({
     eleve: e.eleve,
     matiere: e.matiere,
@@ -44,8 +58,7 @@ export function sourceDuRapport(e: EnteteDePlanche, ev: EvaluationDuRapport, eno
     enonces: typeof enonces === 'string' ? enonces : ''
   });
 
-  return `${IMPORTS}
-
+  return `#[
 #let d = ${d}
 
 #show: feuille.with(
@@ -106,5 +119,5 @@ ${enoncesEnTypst(enonces, 'zone')}
   #v(1mm)
   #voix(d.observations)
 ]
-`;
+]`;
 }

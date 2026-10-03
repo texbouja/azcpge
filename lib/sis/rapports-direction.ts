@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { baseSis } from '@/db/client';
-import { classes, collesClotures, collesEvaluations, collesEvaluationsNotes, collesPlanches, grilleColles, matieres, personnes, seances } from '@/db/schema';
+import { classes, cohortes, collesClotures, collesEvaluations, collesEvaluationsNotes, collesPlanches, grilleColles, matieres, personnes, seances } from '@/db/schema';
 import { nomAffiche } from '@/lib/sis/noms';
 import { jourDecale } from '@/lib/sis/recurrence';
 
@@ -28,6 +28,13 @@ export const estUnCritere = (c: string): c is CritereDeRapport => (CRITERES as r
 /** Ce que l'écran montre d'un coup ; au-delà, il demande de resserrer le filtre. */
 export const LIMITE_ECRAN = 300;
 
+/**
+ * **Ce qu'une impression compose d'un coup** (lot 7). Mesuré le 3 oct. :
+ * 13 ms par rapport composé (200 en 2,6 s, 2,2 Mo) ; ce qui pèse, ce sont les
+ * énoncés déposés, relus un à un. Au-delà, l'écran demande de resserrer.
+ */
+export const LIMITE_IMPRESSION = 500;
+
 /** `critere:valeur`, tels que l'écran les envoie ; un critère inconnu est ignoré. Pur. */
 export function lireLesFiltres(brut: string[]): FiltreDeRapport[] {
   return brut.flatMap((f) => {
@@ -40,6 +47,12 @@ export function lireLesFiltres(brut: string[]): FiltreDeRapport[] {
 export interface RapportDeDirection {
   id: string;
   jour: string;
+  /** Heures murales de la colle : l'en-tête du rapport imprimé. */
+  debut: string;
+  fin: string;
+  salle: string | null;
+  groupe: string | null;
+  annee: string;
   nature: string;
   classe: string;
   niveau: string;
@@ -79,6 +92,9 @@ export async function rapportsDeLaDirection(
       eleveId: collesEvaluations.eleveId,
       observations: collesEvaluations.observations,
       debut: seances.debut,
+      fin: seances.fin,
+      salle: seances.salle,
+      groupe: cohortes.nom,
       nature: seances.type,
       annee: seances.annee,
       classe: classes.nom,
@@ -103,6 +119,7 @@ export async function rapportsDeLaDirection(
     .innerJoin(matieres, eq(matieres.id, seances.matiereId))
     .innerJoin(eleve, eq(eleve.id, collesEvaluations.eleveId))
     .leftJoin(colleur, eq(colleur.id, seances.colleurId))
+    .leftJoin(cohortes, eq(cohortes.id, seances.cohorteId))
     .leftJoin(collesClotures, and(eq(collesClotures.creneauId, collesEvaluations.creneauId), eq(collesClotures.semaine, collesEvaluations.semaine)))
     .where(
       and(
@@ -167,6 +184,11 @@ export async function rapportsDeLaDirection(
     return {
       id: l.id,
       jour: l.debut.slice(0, 10),
+      debut: l.debut,
+      fin: l.fin,
+      salle: l.salle,
+      groupe: l.groupe,
+      annee: l.annee,
       nature: l.nature,
       classe: l.classe,
       niveau: l.niveau,

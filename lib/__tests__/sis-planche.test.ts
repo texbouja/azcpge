@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { creneauAffiche, sourceDeLaPlanche, sourceDesEnonces, sourceDesPlanchesDuGroupe } from '@/lib/sis/planche';
 import { composer } from '@/lib/sis/typst';
 import { pagesDuPdf } from '@/lib/sis/pages-pdf';
-import { sourceDuRapport } from '@/lib/sis/rapport-de-colle';
+import { sourceDesRapports, sourceDuRapport } from '@/lib/sis/rapport-de-colle';
 
 const entete = {
   matiere: 'Maths', colleur: 'Sadik BOUJAIDA', classe: 'MP2', creneau: 'lundi 28/09 · 12:00–13:00',
@@ -117,6 +117,18 @@ describe.skipIf(!existsSync(BINAIRE))('le rapport de colle, composé par Typst',
     // Chaque page de PDF tient sous l'intitulé de sa zone : la première avec
     // l'élève et les informations, la seconde avec l'évaluation.
     expect(await pagesDuPdf(pdf)).toEqual({ pages: 2 });
+  }, 30_000);
+  it('plusieurs rapports, un seul document : chacun commence sa page, aucun ne déborde sur l’autre (0.22.2)', async () => {
+    const depot = await composer('= A');
+    const rapports = [
+      { entete, evaluation: ev, enonces: '## Exercice 1' as string | { chemin: string; pages: number } | null },
+      { entete: { ...entete, eleve: 'Autre ÉLÈVE' }, evaluation: { ...ev, observations: null }, enonces: null },
+      { entete, evaluation: ev, enonces: { chemin: '/depot-2.pdf', pages: 1 } }
+    ];
+    const fichiers = { 'depot-2.pdf': depot };
+    const seuls = await Promise.all(rapports.map(async (r) => (await pagesDuPdf(await composer(sourceDesRapports([r]), 'pdf', fichiers))) as { pages: number }));
+    const ensemble = await pagesDuPdf(await composer(sourceDesRapports(rapports), 'pdf', fichiers));
+    expect(ensemble).toEqual({ pages: seuls.reduce((n, x) => n + x.pages, 0) });
   }, 30_000);
   it('les observations sont du texte, jamais du code', () => {
     expect(sourceDuRapport(entete, { ...ev, observations: '#panic("x")' }, null)).not.toMatch(/^#panic/m);

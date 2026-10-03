@@ -1,0 +1,53 @@
+/**
+ * **L'impression des rapports de colle** (chantier 0.22.2, lot 7) —
+ * GET ?du&au&f=… : un PDF, un rapport par page, tous ceux que l'écran montre
+ * sous la période et le filtre actifs. Au-delà de la borne, 413 : l'écran
+ * demande de resserrer le filtre.
+ */
+import { NextRequest, NextResponse } from 'next/server';
+import { baseSis } from '@/db/client';
+import { exigerEcran } from '@/lib/sis/garde';
+import { tracer } from '@/lib/sis/trace';
+import { heureMuraleDuCentre } from '@/lib/sis/horloge';
+import { lireLaConfiguration } from '@/lib/sis/configuration';
+import { LIMITE_IMPRESSION, lireLesFiltres, rapportsDeLaDirection } from '@/lib/sis/rapports-direction';
+import { imprimerLesRapports } from '@/lib/sis/impression-rapports';
+import { CompositionRefusee } from '@/lib/sis/typst';
+import { acteurDe } from '@/lib/lms/acces';
+import { logger } from '@/lib/logger';
+
+export const runtime = 'nodejs';
+const JOUR = /^\d{4}-\d{2}-\d{2}$/;
+
+export async function GET(request: NextRequest) {
+  const verdict = await exigerEcran(request, 'rapports_colles', 'consulter');
+  if (!verdict.ok) return verdict.reponse;
+  try {
+    const p = request.nextUrl.searchParams;
+    const du = p.get('du') ?? '';
+    const au = p.get('au') ?? '';
+    if (!JOUR.test(du) || !JOUR.test(au) || au < du) return NextResponse.json({ error: 'periode_invalide' }, { status: 400 });
+    const base = baseSis();
+    const { fuseau } = await lireLaConfiguration(base);
+    const { total, rapports } = await rapportsDeLaDirection(base, {
+      du,
+      au,
+      filtres: lireLesFiltres(p.getAll('f')),
+      maintenant: heureMuraleDuCentre(new Date(), fuseau),
+      limite: LIMITE_IMPRESSION
+    });
+    if (total > LIMITE_IMPRESSION) return NextResponse.json({ error: 'trop_de_rapports', total, limite: LIMITE_IMPRESSION }, { status: 413 });
+    if (!rapports.length) return NextResponse.json({ error: 'aucun_rapport' }, { status: 404 });
+
+    const acteur = rapports.some((r) => r.enonce?.fichier) ? await acteurDe(request, verdict.garde) : null;
+    const pdf = await imprimerLesRapports(acteur, rapports);
+    await tracer({ sujet: verdict.garde.adresse, role: verdict.garde.session.roles[0] ?? 'inconnu', genre: 'consultation', objet: 'rapports_de_colle', objetId: `${du}|${au}`, detail: `impression : ${rapports.length} rapport(s)` });
+    return new NextResponse(new Uint8Array(pdf), {
+      headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="rapports-de-colle-${du}-${au}.pdf"`, 'Cache-Control': 'no-store' }
+    });
+  } catch (error) {
+    if (error instanceof CompositionRefusee) return NextResponse.json({ error: 'composition', refus: error.refus }, { status: 422 });
+    logger.error('SIS : l’impression des rapports de colle a échoué', { error: error instanceof Error ? error.message : 'inconnu' });
+    return NextResponse.json({ error: 'indisponible' }, { status: 503 });
+  }
+}

@@ -4097,6 +4097,9 @@
     "admin_couleur": "Couleur"
   },
   "sis": {
+    "rapports_imprimer": "Imprimer",
+    "rapports_imprimer_titre": "Un PDF, un rapport par page, tous ceux du filtre",
+    "rapports_impression_trop": "Trop de rapports : resserrer le filtre",
     "ecran_rapports_colles": "Rapports de colle",
     "rapports_colles_vide": "Aucun rapport",
     "rapports_annee": "Année",

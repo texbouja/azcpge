@@ -4097,6 +4097,9 @@
     "admin_couleur": "Colour"
   },
   "sis": {
+    "rapports_imprimer": "Print",
+    "rapports_imprimer_titre": "One PDF, one report per page, all those in the filter",
+    "rapports_impression_trop": "Too many reports: narrow the filter",
     "ecran_rapports_colles": "Colle reports",
     "rapports_colles_vide": "No report",
     "rapports_annee": "Year",
