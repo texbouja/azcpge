@@ -66,6 +66,8 @@
     "demo_no_signup": "Aucune inscription - explorez librement avec des données d'exemple",
     "oauth_completing": "Connexion en cours...",
     "identite_cle": "Clé d'accès",
+    "identite_rester_connecte": "Rester connecté",
+    "identite_rester_connecte_aide": "Trente jours sur cet appareil ; sinon la session se ferme avec le navigateur ou après trente minutes d’inactivité",
     "identite_google": "Google",
     "identite_code": "Code",
     "identite_verifier": "Vérifier",

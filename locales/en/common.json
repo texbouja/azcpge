@@ -66,6 +66,8 @@
     "demo_no_signup": "No signup needed - explore freely with sample data",
     "oauth_completing": "Completing sign in...",
     "identite_cle": "Passkey",
+    "identite_rester_connecte": "Stay signed in",
+    "identite_rester_connecte_aide": "Thirty days on this device; otherwise the session ends with the browser or after thirty idle minutes",
     "identite_google": "Google",
     "identite_code": "Code",
     "identite_verifier": "Verify",

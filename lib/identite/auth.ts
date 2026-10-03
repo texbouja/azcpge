@@ -28,6 +28,7 @@ import * as schema from '@/db/schema/identite';
 import { CHEMIN_IDENTITE, urlDuSocle } from '@/lib/identite/mode';
 import { rolesDuSocle } from '@/lib/identite/roles';
 import { voirComme } from '@/lib/identite/voir-comme';
+import { dureeDeSession, DUREE_RESTER_CONNECTE_S } from '@/lib/identite/duree-de-session';
 
 function construire() {
   const url = urlDuSocle();
@@ -52,6 +53,9 @@ function construire() {
     secret: process.env.IDENTITE_SECRET,
     database: drizzleAdapter(baseSis(), { provider: 'pg', schema }),
     telemetry: { enabled: false },
+    // **La durée de session** (0.15.1) : *Rester connecté*, trente jours ;
+    // sinon le poste partagé et trente minutes d'inactivité (`dureeDeSession`).
+    session: { expiresIn: DUREE_RESTER_CONNECTE_S },
     // Un mot de passe posé par invitation ferme les sessions ouvertes avant lui.
     emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 10, revokeSessionsOnPasswordReset: true },
     socialProviders: google,
@@ -133,6 +137,7 @@ function construire() {
       admin({ defaultRole: 'aucun', adminRoles: ['admin'] }),
       // **Voir comme** (0.16) : la démonstration et l'assistance, par nos
       // propres contrôles — la route d'impersonation de Better Auth reste fermée.
+      dureeDeSession(),
       voirComme({ accordOuvert: (adresse) => import('@/lib/identite/assistance').then((m) => m.accordOuvert(adresse)) }),
       nextCookies(),
     ],

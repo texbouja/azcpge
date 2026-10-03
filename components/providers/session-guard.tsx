@@ -82,6 +82,8 @@ export function SessionGuard() {
         if (socle.status !== 404) {
           if (!socle.ok) return; // un doute ne déconnecte pas
           if ((await socle.json().catch(() => null)) !== null) return;
+          // La session était là et ne l'est plus : l'inactivité l'a fermée (0.15.1).
+          marquerSessionExpiree();
           useAuthStore.getState().oublierSession();
           saveRedirectAfterLogin();
           redirectToLogin();
@@ -161,8 +163,12 @@ export function SessionGuard() {
       const emplacement = typeof compte?.cookieSlot === "number" ? compte.cookieSlot : 0;
 
       // Un battement qui échoue ne déconnecte pas : c'est la revalidation et
-      // les routes qui tranchent, lui ne fait que témoigner.
-      void apiFetch(`/api/auth/session/activity?slot=${emplacement}`, { method: "POST" }).catch(() => {});
+      // les routes qui tranchent, lui ne fait que témoigner. Le socle d'abord
+      // (0.15.1) : il repousse l'échéance d'inactivité du poste partagé ; hors
+      // du socle, la route n'existe pas (404) et l'on frappe celle de Bulwark.
+      void apiFetch("/api/identite/activite", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })
+        .then((r) => (r.status === 404 ? apiFetch(`/api/auth/session/activity?slot=${emplacement}`, { method: "POST" }) : r))
+        .catch(() => {});
     };
 
     const options = { passive: true } as const;

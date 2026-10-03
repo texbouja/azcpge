@@ -27,6 +27,11 @@ export function ConnexionDuSocle({ google }: { google: boolean }) {
   const [etape, setEtape] = useState<"identifiants" | "code">("identifiants");
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  // **Rester connecté** (0.15.1) : décoché, c'est le poste partagé — la
+  // session meurt avec le navigateur, et trente minutes d'inactivité la ferment.
+  const [resterConnecte, setResterConnecte] = useState(false);
+  /** Le choix, dit au serveur à chaque voie de connexion (`dureeDeSession`). */
+  const choix = { headers: { "x-rester-connecte": resterConnecte ? "1" : "0" } };
   const reprise = useRef(false);
   // Le domaine du centre complète une adresse saisie sans lui (`prenom.nom`).
   const [domaine, setDomaine] = useState("");
@@ -76,13 +81,13 @@ export function ConnexionDuSocle({ google }: { google: boolean }) {
     setOccupe(true);
     try {
       if (etape === "identifiants") {
-        const { data, error } = await identiteClient.signIn.email({ email: qualifier(adresse), password: motDePasse });
+        const { data, error } = await identiteClient.signIn.email({ email: qualifier(adresse), password: motDePasse, rememberMe: resterConnecte }, choix);
         if (error) return setErreur(t("identite_refuse"));
         if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) return setEtape("code");
         if (reprendre(data)) return;
         await ouvrir();
       } else {
-        const { data, error } = await identiteClient.twoFactor.verifyTotp({ code: code.trim(), trustDevice: false });
+        const { data, error } = await identiteClient.twoFactor.verifyTotp({ code: code.trim(), trustDevice: false }, choix);
         if (error) return setErreur(t("identite_code_refuse"));
         if (reprendre(data)) return;
         await ouvrir();
@@ -96,7 +101,7 @@ export function ConnexionDuSocle({ google }: { google: boolean }) {
     setErreur(null);
     setOccupe(true);
     try {
-      const res = await identiteClient.signIn.passkey();
+      const res = await identiteClient.signIn.passkey({ fetchOptions: choix });
       if (res?.error) return setErreur(t("identite_cle_refusee"));
       if (reprendre(res?.data)) return;
       await ouvrir();
@@ -133,6 +138,12 @@ export function ConnexionDuSocle({ google }: { google: boolean }) {
             <label htmlFor="totp" className="text-sm font-medium">{t("totp_label")}</label>
             <Input id="totp" inputMode="numeric" autoComplete="one-time-code" placeholder={t("totp_placeholder")} value={code} onChange={(e) => setCode(e.target.value)} required autoFocus />
           </div>
+        )}
+        {etape === "identifiants" && (
+          <label className="flex items-center gap-2 text-sm" title={t("identite_rester_connecte_aide")}>
+            <input type="checkbox" checked={resterConnecte} onChange={(e) => setResterConnecte(e.target.checked)} className="h-4 w-4 accent-primary" />
+            {t("identite_rester_connecte")}
+          </label>
         )}
         <Button type="submit" className="w-full" disabled={occupe}>
           {occupe ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LogIn className="mr-2 h-4 w-4" />}
