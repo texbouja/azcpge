@@ -44,6 +44,8 @@ export async function rappelerLeCahier({ sql, creds, pourDeVrai, journal }: Cont
       LEFT JOIN cahier_entrees e ON e.seance_id = s.id
       LEFT JOIN cahier_rappels r ON r.seance_id = s.id
      WHERE s.type IN ('cours', 'tp')
+       -- La démonstration n'écrit à personne (0.16) : ses adresses sont fictives.
+       AND s.classe_id NOT IN (SELECT id FROM classes WHERE demonstration)
        AND s.debut >= ${`${aujourdhui} 00:00:00`}::timestamp
        AND s.debut < ${`${aujourdhui} 00:00:00`}::timestamp + interval '1 day'
   `;

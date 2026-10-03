@@ -70,6 +70,8 @@ export async function rappelerLAppel({ sql, creds, pourDeVrai, journal }: Contex
             AND a.annee = s.annee
       LEFT JOIN personnes p ON p.id = COALESCE(s.remplacant_id, a.personne_id)
      WHERE s.appel_le IS NULL
+       -- La démonstration n'écrit à personne (0.16) : ses adresses sont fictives.
+       AND s.classe_id NOT IN (SELECT id FROM classes WHERE demonstration)
        AND s.rappel_appel_le IS NULL
        AND s.debut > (now() - make_interval(hours => ${FENETRE_HEURES + 1}))
        AND s.debut < now()

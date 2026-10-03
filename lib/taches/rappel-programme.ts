@@ -1,7 +1,8 @@
 /**
  * **Le rappel du programme de colle**, le vendredi soir — une tâche du
  * socle (0.28, lot 6), sur le modèle du rappel du cahier. La décision est
- * pure et éprouvée ailleurs (`lib/lms/programme-rappel.ts`).
+ * pure et éprouvée ailleurs (`lib/lms/programme-rappel.ts`). Les comptes de
+ * démonstration n'en reçoivent pas.
  */
 import { courrierDuRappel, rappelsDuProgramme, semaineDuRappel } from '@/lib/lms/programme-rappel';
 import { anneeScolaire } from '@/lib/sis/horloge';
@@ -42,6 +43,8 @@ export async function rappelerLeProgramme({ sql, creds, pourDeVrai, journal }: C
       LEFT JOIN colles_programmes_semaine ps ON ps.classe_id = a.classe_id AND ps.matiere_id = a.matiere_id AND ps.semaine = ${semaine}::date
       LEFT JOIN colles_programmes_rappels r ON r.classe_id = a.classe_id AND r.matiere_id = a.matiere_id AND r.semaine = ${semaine}::date
      WHERE a.annee = ${annee} AND a.matiere_id IS NOT NULL
+       -- La démonstration n'écrit à personne (0.16) : ses adresses sont fictives.
+       AND NOT p.demonstration AND NOT c.demonstration
   `;
 
   const { moment, parDestinataire } = rappelsDuProgramme(lignes as unknown as Parameters<typeof rappelsDuProgramme>[0], { fuseau, maintenant, heure: HEURE });
