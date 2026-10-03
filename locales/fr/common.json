@@ -3856,6 +3856,10 @@
     "echec": "Le PDF n'a pas pu être composé"
   },
   "lms": {
+    "rapports": "Rapports",
+    "rapports_toutes_matieres": "Toutes les matières",
+    "rapports_aucun": "Aucun rapport",
+    "rapport_enonce": "Énoncé",
     "colles_cette_semaine": "Cette semaine",
     "direction_jour": "Jour",
     "direction_semaine": "Semaine",

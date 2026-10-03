@@ -3856,6 +3856,10 @@
     "echec": "The PDF could not be composed"
   },
   "lms": {
+    "rapports": "Reports",
+    "rapports_toutes_matieres": "All subjects",
+    "rapports_aucun": "No report",
+    "rapport_enonce": "Problem",
     "colles_cette_semaine": "This week",
     "direction_jour": "Day",
     "direction_semaine": "Week",

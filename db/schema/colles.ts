@@ -5,7 +5,7 @@
  * l'année, matière par matière. Le colloscope, ses exceptions et les
  * évaluations suivent, lot par lot.
  */
-import { date, index, integer, jsonb, numeric, pgTable, primaryKey, text, unique } from 'drizzle-orm/pg-core';
+import { boolean, date, index, integer, jsonb, numeric, pgTable, primaryKey, text, unique } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
 import { classes, matieres, personnes } from './personnes';
 import { periodes } from './temps';
@@ -296,4 +296,22 @@ export const collesProgrammesRappels = pgTable(
     envoyeLe: instant('envoye_le').notNull().defaultNow()
   },
   (table) => [primaryKey({ columns: [table.classeId, table.matiereId, table.semaine] })]
+);
+
+/**
+ * **La publication des rapports d'une colle** (0.22.2, lot 2, migration
+ * 0098) : le geste du colleur, une fois par colle. Publié, le rapport se lit
+ * à l'écran de l'élève ; l'énoncé, seulement si la case le dit — ou quand le
+ * rapport est complet (`colles_evaluations.rapport_envoye_le`).
+ */
+export const collesPublications = pgTable(
+  'colles_publications',
+  {
+    creneauId: text('creneau_id').notNull(),
+    semaine: date('semaine', { mode: 'string' }).notNull(),
+    publieLe: instant('publie_le').notNull().defaultNow(),
+    publiePar: text('publie_par').notNull(),
+    enonceALEcran: boolean('enonce_a_l_ecran').notNull().default(false)
+  },
+  (table) => [primaryKey({ columns: [table.creneauId, table.semaine] })]
 );

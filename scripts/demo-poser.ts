@@ -34,6 +34,7 @@ import {
   collesEvaluationsNotes,
   collesLignes,
   collesPlanches,
+  collesPublications,
   collesProgrammes,
   collesProgrammesSemaine,
   collesRotation,
@@ -58,6 +59,8 @@ import { lundiDe } from '@/lib/sis/colles-dates';
 import { DEMONSTRATION } from '@/lib/identite/voir-comme';
 
 const POSER = process.argv.includes('--poser');
+/** L'énoncé des planches de démonstration : du Markdown, une formule. */
+const ENONCE_DE_DEMONSTRATION = 'Soit $f(x) = \\dfrac{x^2}{1 + x^2}$.\n\n1. Étudier les variations de $f$.\n2. Calculer $$\\int_0^1 f(x)\\,\\mathrm{d}x.$$';
 const DOMAINE = 'mpstar.ma';
 const CLASSE = 'demo-classe';
 
@@ -118,6 +121,7 @@ async function effacer(tx: Base) {
     sql`DELETE FROM cohortes_animateurs WHERE personne_id = ANY(${P}) OR cohorte_id = ANY(${H})`,
     sql`DELETE FROM periodes_cohortes WHERE cohorte_id = ANY(${H})`,
     sql`DELETE FROM colles_clotures WHERE creneau_id = ANY(${K})`,
+    sql`DELETE FROM colles_publications WHERE creneau_id = ANY(${K})`,
     sql`DELETE FROM colles_programmes_rappels WHERE classe_id = ANY(${C})`
   ]) await tx.execute(requete);
 
@@ -296,6 +300,9 @@ async function poserLaBase(base: Base, annee: string, aujourdhui: string) {
           appelLe: passee ? new Date(`${jour}T18:00:00Z`) : null, appelPar: passee ? c.colleurId : null
         });
         if (!passee) continue;
+        // Le rapport publié (0.22.2) : complet les semaines achevées, sans énoncé la semaine en cours.
+        const achevee = jourDecale(lundi, 7) <= aujourdhui;
+        await tx.insert(collesPublications).values({ creneauId: `demo-creneau-${l}`, semaine: lundi, publiePar: `demo.colleur@${DOMAINE}` });
         const rubriques = grille.filter((x) => x.matiereId === c.matiereId);
         for (const eleveId of g.membres) {
           if (r() < 0.08) {
@@ -303,7 +310,8 @@ async function poserLaBase(base: Base, annee: string, aujourdhui: string) {
             continue;
           }
           const evalId = `demo-eval-${id}-${eleveId}`;
-          await tx.insert(collesEvaluations).values({ id: evalId, creneauId: `demo-creneau-${l}`, semaine: lundi, eleveId, auteur: `demo.colleur@${DOMAINE}`, observations: r() < 0.3 ? 'Bonne aisance au tableau.' : null });
+          await tx.insert(collesEvaluations).values({ id: evalId, creneauId: `demo-creneau-${l}`, semaine: lundi, eleveId, auteur: `demo.colleur@${DOMAINE}`, observations: r() < 0.3 ? 'Bonne aisance au tableau.' : null, rapportEnvoyeLe: achevee ? new Date(`${jourDecale(lundi, 5)}T13:00:00Z`) : null });
+          await tx.insert(collesPlanches).values({ id: `demo-planche-${id}-${eleveId}`, creneauId: `demo-creneau-${l}`, semaine: lundi, eleveId, mode: 'markdown', source: ENONCE_DE_DEMONSTRATION, auteur: `demo.colleur@${DOMAINE}` });
           const niveau = 0.45 + 0.5 * r();
           if (rubriques.length) await tx.insert(collesEvaluationsNotes).values(rubriques.map((x) => ({ evaluationId: evalId, rubriqueId: x.id, note: String(Math.round(Number(x.maximum) * Math.min(1, niveau + 0.15 * (r() - 0.5)) * 2) / 2) })));
         }

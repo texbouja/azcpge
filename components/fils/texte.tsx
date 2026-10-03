@@ -137,3 +137,19 @@ export function TexteDeMessage({ texte }: { texte: string }) {
   const doc = useMemo(() => markdownEnTiptap(texte), [texte]);
   return <div className="min-w-0 space-y-2 break-words text-sm leading-relaxed">{enBlocs(doc.content)}</div>;
 }
+
+/**
+ * **Un document de l'éditeur riche, rendu** (0.22.2, lot 2) — l'énoncé d'une
+ * planche, tel que le colleur l'a écrit : le même parcours que le Markdown,
+ * sur le JSON de l'éditeur. Un JSON illisible ne rend rien.
+ */
+export function TexteRiche({ json }: { json: string }) {
+  const doc = useMemo(() => {
+    try {
+      return JSON.parse(json) as NoeudTiptap;
+    } catch {
+      return null;
+    }
+  }, [json]);
+  return <div className="min-w-0 space-y-2 break-words text-sm leading-relaxed">{enBlocs(doc?.content)}</div>;
+}
