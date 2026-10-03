@@ -58,6 +58,15 @@ quotas.
 | --- | --- | --- | --- | --- |
 | E1 | **Aucune politique de confidentialité** n'est liée à l'écran de connexion (`loginPrivacyPolicyUrl` vide) ; des données d'élèves, mineurs pour une part, sont tenues (loi 09-08). | `/api/config` | rentrée | lot 9 |
 | E2 | `/api/translate` envoie le texte d'un courrier à MyMemory (`api.mymemory.translated.net`) quand `LIBRETRANSLATE_URL` n'est pas posé. | inventaire § 4 | à examiner | lot 9 |
+| E3 | **Aucune durée de conservation** : un élève parti garde son compte fermé, ses notes, ses absences, ses rapports, ses fils, indéfiniment (« un départ ferme la connexion, pas les données », `FOUNDATIONS`) ; la table des traces n'est jamais purgée. La loi 09-08 veut une durée proportionnée à la finalité. | aucune purge dans le code (`traces`, données d'élèves) | rentrée — **à trancher** : combien de temps, après le départ ? | Sadik ; puis un chantier |
+| E4 | **Les journaux des conteneurs gardent sans fin** ce qu'ils écrivent — adresses, chemins, identifiants : `azcpge`, `sis-db` et `atelier` n'ont aucune rotation (`json-file` sans plafond) ; seul Stalwart en a une (5 × 10 Mo). Les journaux nginx tournent sur 14 jours. | `docker inspect` (`LogConfig`) | rentrée | avec I (le disque) |
+| E5 | **Le domaine de chaque correspondant part chez DuckDuckGo** (`/api/favicon`, les icônes des expéditeurs) — voir J1. | inventaire § 4 | rentrée | avec J1 |
+
+**Sain.**
+- **Les notifications ne portent rien** : le relais ne reçoit qu'un signal de changement ; l'expéditeur et l'objet se chargent ensuite du socle, dans le navigateur (`/api/push/preview`).
+- **Le relais est le nôtre**, désigné et verrouillé par la politique (`pushRelayUrlLocked`). Réserve : cette politique vit dans un volume ; perdu, le code retombe sur le relais de Bulwark — `NEXT_PUBLIC_PUSH_RELAY_URL` n'est pas posé à la construction.
+- La télémétrie et la vérification de version de Bulwark sont éteintes ; aucune police ni aucun script n'est chargé d'un tiers (CSP `default-src 'self'`).
+- Les coordonnées personnelles ne vont qu'à la scolarité (D) ; les observations du colleur ne sont plus sur *Ma fiche* (0.22.2).
 
 ## J. La surface héritée
 
