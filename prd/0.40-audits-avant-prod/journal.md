@@ -21,3 +21,21 @@ peut pas tenir la cible par personne de Sadik (250 Mo / 1 Go). Axe F.
 machine : 6 cœurs, 11 Go, 193 Go de disque (38 % pris) ; l'environnement
 d'essai (`socle-essai`, `stalwart-essai`, `oidc-essai`) tourne sur la même
 machine.
+
+**Question → réponse (Sadik), les quatre points du plan § 7.** Une faille
+se déclare et se règle aussitôt, de concert. Le quota compte ce qui entre
+par l'application hors courrier, Files compris ; la cible des staff et des
+colleurs n'est pas dite. Les outils extérieurs sont au choix de l'agent.
+`/opt/mpstar` et `/opt/cpge` sont supprimés : aucune trace d'eux ne doit
+vivre, ni dans le projet ni sur la machine.
+
+**Contradiction — des restes de `/opt/mpstar` et `/opt/cpge`** (relevé du
+3 oct., lecture seule). Sur la machine : la crontab de `deploy` lance
+chaque nuit `/usr/local/sbin/mpstar-backup-cron.sh`, qui n'existe plus ;
+le compte système `mpstar-backup` (uid 1002) et `/home/mpstar-backup`
+demeurent (`/etc/passwd`, `group`, `subuid`, `subgid`). Dans le dépôt :
+18 fichiers citent ces chemins — `scripts/reprendre-cpge.mjs` et
+`reprendre-temps.mjs` lisent un dump de `/opt/cpge/.build/`, deux
+commentaires de code (`lib/sis/recurrence.ts`, migration `0007`), le
+reste dans `prd/` et `docs/etude-0.10/`. Rien dans `/etc/nginx`, ni
+`systemd`, ni Docker. Le détail ira au relevé, axe I.

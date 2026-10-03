@@ -32,9 +32,8 @@ gravité, et l'ordre proposé des chantiers qui suivent.
 
 ## 2. Ce que le chantier ne fait pas
 
-- **Il ne corrige rien** — à une exception près, à trancher (§ 7, point 1) :
-  la faille qu'on exploite de l'extérieur, comme celle des réglages en
-  0.15.1.
+- **Il ne corrige rien** — sauf une faille de sécurité, déclarée et réglée
+  aussitôt, de concert avec Sadik (§ 7, point 1).
 - **La séparation entre développement et production** reste à 0.10.2. Une
   seule chose en est retenue ici, parce qu'elle conditionne le départ : la
   production vivra sur une autre machine et **sous un autre nom de
@@ -212,7 +211,10 @@ d'essai.
 - le conteneur : utilisateur non privilégié, ce qui est inscriptible ;
 - les secrets : droits sur `/opt/secrets`, ce qui fuit dans les journaux ;
 - la licence AGPL : un service rendu sur le réseau doit offrir sa source à
-  qui s'en sert.
+  qui s'en sert ;
+- **les restes des anciens projets** `/opt/mpstar` et `/opt/cpge`, partis
+  du disque : tâches planifiées, comptes système, scripts, chemins écrits
+  dans le code et les scripts — aucun ne doit survivre (§ 7, point 4).
 
 ### J. La surface héritée de Bulwark
 
@@ -241,7 +243,7 @@ chacune : sert-elle, à qui répond-elle en production, que permet-elle.
 - **Les mesures lourdes vont sur l'environnement d'essai** (`socle-essai`,
   `stalwart-essai`), et en tmux détaché.
 - Un outil extérieur qui reçoit nos adresses — test TLS, test de
-  délivrabilité — publie quelque chose de nous : on le nomme avant (§ 7).
+  délivrabilité — publie quelque chose de nous : seuls ceux du § 7 servent.
 - Le journal porte, comme ailleurs, les Contradictions et les chemins
   écartés ; le relevé, les constats.
 
@@ -266,19 +268,23 @@ relevé et un commit.
 | 11 — l'exploitation | axe I |
 | 12 — la synthèse | la section d'état : comptes, gravités, chantiers proposés dans l'ordre |
 
-## 7. À trancher
+## 7. Tranché (Sadik, 3 oct.)
 
-1. **Une faille exploitable de l'extérieur, trouvée en route** : corrigée
-   sur-le-champ, hors des lots, comme en 0.15.1 — ou seulement relevée ?
-   *Proposé* : corrigée sur-le-champ quand elle expose une donnée privée ou
-   un compte ; tout le reste attend son chantier.
-2. **Les quotas : qu'est-ce qui compte ?** Le courrier entre-t-il dans les
-   250 Mo d'un élève, ou seulement ce qu'il dépose (remises, scans, Files) ?
-   Et les staff, les colleurs, qui ne sont ni élèves ni professeurs ? Le
-   relevé mesure l'écart à une cible : il faut la cible.
-3. **Les outils extérieurs** (test TLS public, test de délivrabilité, liste
-   noire) : accord pour y soumettre `mpstar.ma` et ses hôtes.
-4. **Ce qui partage la machine sans être azcpge** — l'environnement
-   d'essai, l'ancienne sauvegarde de MPStar (`/opt/mpstar`, cron de
-   `deploy`) : dans le champ, en ce qu'ils occupent la machine et
-   l'exposent, ou hors champ ?
+1. **Une faille de sécurité se déclare et se règle aussitôt**, de concert
+   avec Sadik : elle sort du relevé pour un correctif immédiat, et le
+   relevé garde sa ligne avec le correctif en regard.
+2. **Le quota compte tout ce qui entre par les voies de l'application,
+   hors courrier — Files compris** : pièces du LMS, remises, scans, Files
+   personnel, images, imports. Le courrier relève de Stalwart et de son
+   quota de boîte. *Reste à dire* : la cible des staff et des colleurs,
+   qui ne sont ni élèves ni professeurs.
+3. **Les outils extérieurs sont au choix de l'agent.** Retenus : SSL Labs,
+   résultats non publiés ; les listes noires, interrogées par le DNS depuis
+   la machine ; SPF, DKIM et DMARC, lus dans le DNS et dans l'en-tête d'un
+   message envoyé à une adresse d'essai de mail-tester. Rien d'autre ne
+   reçoit nos adresses.
+4. **`/opt/mpstar` et `/opt/cpge` ont quitté le disque, et aucune trace
+   d'eux ne doit vivre, ni dans le projet ni sur la machine.** Leur
+   recensement entre dans l'axe I (*les restes des anciens projets*) ;
+   l'environnement d'essai reste dans le champ, en ce qu'il occupe la
+   machine et l'expose.
