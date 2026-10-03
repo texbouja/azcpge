@@ -18,3 +18,29 @@ doit vivre sur la machine (0.40). Elle part au lot 1.
 
 **Question** — plan § 4 : la destination hors de la machine, l'heure de
 l'arrêt nocturne, la durée de garde, le lieu de la clé de chiffrement.
+
+**Question → réponse (Sadik).** La destination : la même machine pour
+l'instant ; une politique plus stricte après la migration vers la nouvelle
+infrastructure (0.10.2) — le lot 2 attend. L'heure : 2 h 30. La garde :
+celle du plan. La clé de chiffrement, quand il y en aura une : sur le poste
+de Sadik et dans son application d'authentification.
+
+## 3 oct. 2026 — lot 1
+
+**Contradiction — `sudo` ne transmet pas l'environnement** : le mot de
+passe de la base n'arrivait pas à `pg_dump` (`-e PGPASSWORD` vide sous
+`sudo -u deploy`). Il passe par `--env-file`, que Docker lit sous `deploy`
+lui-même : jamais sur une ligne de commande.
+
+**Contradiction — l'épreuve a sonné.** Le premier essai, en échec, a
+envoyé une vraie alerte à Sadik. Désormais seule la vraie nuit
+(`sauvegardes-nuit`) alerte.
+
+**Éprouvé sur l'essai** : le Stalwart d'essai arrêté, copié, relancé et de
+nouveau sain ; la base et les réglages lus en production ; une nuit de
+3,7 Mo, manifeste compris ; le volume d'épreuve effacé. **Non éprouvé** :
+l'arrêt de l'atelier, qui aurait coupé les professeurs un samedi soir — la
+première nuit réelle le fait, et la recette (lot 4) la relit.
+
+**Fait** : la ligne de la sauvegarde de l'ancien MPStar retirée de la
+crontab de `deploy` (Sadik, 0.40 : aucune trace de l'ancien projet).

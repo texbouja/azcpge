@@ -1,0 +1,113 @@
+#!/bin/sh
+# **La sauvegarde de la nuit** (chantier 0.10.3, lot 1).
+#
+# Chaque nuit, tout ce que le centre perdrait avec la machine, dans un
+# dossier daté du volume nommé `sauvegardes-nuit` :
+#
+#   sis.sql            la base du SIS et du LMS (pg_dump, comme avant une migration)
+#   stalwart.tar.gz    les données et la configuration de Stalwart — **service
+#                      arrêté** : sa base RocksDB ne se copie fidèlement qu'à
+#                      l'arrêt (documentation de la version posée). Moins d'une
+#                      minute ; un courrier entrant est réessayé par l'expéditeur.
+#   atelier.tar.gz     les projets de l'atelier et sa base Mongo, atelier arrêté
+#   socle.tar.gz       les réglages du socle et les abonnements du relais
+#   MANIFESTE          ce que la nuit contient, tailles et empreintes ; écrit en
+#                      dernier : une nuit sans MANIFESTE n'est pas complète
+#
+# Puis la garde : les sept dernières nuits, une par semaine sur huit
+# semaines, une par mois sur un an. Un échec sonne sur le téléphone
+# (`alerter.sh`) ; une réussite lève l'alerte.
+#
+# Sous `ubuntu`, dans sa crontab (comme les autres tâches) ; Docker par
+# `deploy`. Un service arrêté est **toujours** relancé, même sur échec.
+#
+#   sauvegarder-la-nuit.sh               la nuit, pour de vrai
+#   STALWART_CONTENEUR=stalwart-essai STALWART_DONNEES=stalwart-essai-donnees \
+#   STALWART_CONFIG= SANS_ATELIER=1 VOLUME=sauvegardes-essai sauvegarder-la-nuit.sh
+#                                        l'épreuve, sur l'environnement d'essai
+set -eu
+
+ICI="$(cd "$(dirname "$0")" && pwd)"
+VOLUME="${VOLUME:-sauvegardes-nuit}"
+STALWART_CONTENEUR="${STALWART_CONTENEUR:-stalwart}"
+STALWART_DONNEES="${STALWART_DONNEES:-/opt/mail/data}"
+STALWART_CONFIG="${STALWART_CONFIG-/opt/mail/etc}"
+STALWART_SANTE="${STALWART_SANTE:-http://127.0.0.1:8080/jmap/session}"
+SANS_ATELIER="${SANS_ATELIER:-0}"
+VOLUMES_DU_SOCLE="${VOLUMES_DU_SOCLE:-azcpge_azcpge-settings azcpge_azcpge-admin azcpge_azcpge-admin-state azcpge_relai-push-donnees}"
+ENV_BASE="/opt/secrets/sis-db.env"
+IMAGE_PG="postgres:16-alpine"
+IMAGE="alpine:latest"
+NUIT="$(date -u +%Y-%m-%d)"
+D="sudo -u deploy -- docker"
+
+etape="début"
+# Seule la vraie nuit alerte : une épreuve (un autre volume) n'appelle personne.
+alerter() { [ "$VOLUME" = "sauvegardes-nuit" ] && "$ICI/alerter.sh" "$@" || true; }
+echouer() {
+  echo "✗ $etape" >&2
+  alerter sauvegarde 5 "Sauvegarde de la nuit : échec" "$NUIT — $etape"
+  exit 1
+}
+trap echouer EXIT
+
+dans() { $D run --rm -v "$VOLUME":/s "$IMAGE" sh -euc "$1"; }
+echo "$(date -u +%FT%TZ) nuit $NUIT → $VOLUME"
+$D volume create "$VOLUME" >/dev/null
+dans "rm -rf /s/$NUIT.encours && mkdir -p /s/$NUIT.encours && chmod 700 /s/$NUIT.encours"
+
+# — la base
+etape="la base"
+# Le mot de passe vient du fichier d'environnement, lu par Docker lui-même :
+# jamais sur une ligne de commande (que `ps` montre), et `sudo` ne
+# transmettrait pas l'environnement.
+$D run --rm --network sis_default --env-file "$ENV_BASE" -v "$VOLUME":/s "$IMAGE_PG" \
+  sh -euc 'PGPASSWORD="$POSTGRES_PASSWORD" pg_dump --no-owner -h sis-db -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f "/s/$1/sis.sql"; test -s "/s/$1/sis.sql"' sh "$NUIT.encours"
+
+# — Stalwart, arrêté le temps de la copie, relancé quoi qu'il arrive
+etape="Stalwart"
+relancer_stalwart() { $D start "$STALWART_CONTENEUR" >/dev/null 2>&1 || true; }
+trap 'relancer_stalwart; echouer' EXIT
+config=""; [ -n "$STALWART_CONFIG" ] && config="-v $STALWART_CONFIG:/c:ro"
+$D stop -t 30 "$STALWART_CONTENEUR" >/dev/null
+# shellcheck disable=SC2086
+$D run --rm -v "$STALWART_DONNEES":/d:ro $config -v "$VOLUME":/s "$IMAGE" \
+  sh -euc 'cd / && tar czf "/s/$1/stalwart.tar.gz" d $( [ -d /c ] && echo c )' sh "$NUIT.encours"
+relancer_stalwart
+trap echouer EXIT
+etape="Stalwart, de retour"
+i=0; until [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$STALWART_SANTE")" = "200" ]; do
+  i=$((i + 1)); [ $i -ge 30 ] && false; sleep 2
+done
+
+# — l'atelier, arrêté le temps de la copie
+if [ "$SANS_ATELIER" != "1" ]; then
+  etape="l'atelier"
+  relancer_atelier() { $D start atelier-mongo >/dev/null 2>&1 || true; $D start atelier >/dev/null 2>&1 || true; }
+  trap 'relancer_atelier; echouer' EXIT
+  $D stop -t 30 atelier atelier-mongo >/dev/null
+  $D run --rm -v /opt/atelier/donnees:/a:ro -v "$VOLUME":/s "$IMAGE" sh -euc 'cd / && tar czf "/s/$1/atelier.tar.gz" a' sh "$NUIT.encours"
+  relancer_atelier
+  trap echouer EXIT
+fi
+
+# — les réglages du socle, à chaud : de petits fichiers qu'on n'écrit presque jamais
+etape="le socle"
+montages=""; for v in $VOLUMES_DU_SOCLE; do montages="$montages -v $v:/v/$v:ro"; done
+# shellcheck disable=SC2086
+$D run --rm $montages -v "$VOLUME":/s "$IMAGE" sh -euc 'cd / && tar czf "/s/$1/socle.tar.gz" v' sh "$NUIT.encours"
+
+# — le manifeste, en dernier, puis la nuit prend son nom
+etape="le manifeste"
+dans "cd /s/$NUIT.encours && { echo 'nuit $NUIT'; sha256sum *; stat -c '%s %n' *; } > /tmp/m && mv /tmp/m MANIFESTE && chmod 600 * && rm -rf /s/$NUIT && mv /s/$NUIT.encours /s/$NUIT"
+
+# — la garde
+etape="la garde"
+nuits="$(dans 'ls -1 /s' | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' || true)"
+a_effacer="$(printf '%s\n' "$nuits" | python3 "$ICI/garde-des-sauvegardes.py" "$NUIT")"
+[ -n "$a_effacer" ] && dans "cd /s && rm -rf $(printf '%s ' $a_effacer)"
+
+trap - EXIT
+taille="$(dans "du -sh /s/$NUIT | cut -f1")"
+echo "✓ nuit $NUIT ($taille) ; effacées : ${a_effacer:-aucune}" | tr '\n' ' '; echo
+alerter --fin sauvegarde "Sauvegarde de la nuit" "$NUIT : $taille"
