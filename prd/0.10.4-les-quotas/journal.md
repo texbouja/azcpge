@@ -54,3 +54,25 @@ fichiers, son dossier —, jamais à celui de la plateforme. Ce qu'il en
 coûte de la refaire impose une règle au lot 4 : **la jauge lit la dernière
 mesure gardée**, elle ne mesure pas à chaque page ; la mesure se refait au
 dépôt, là où le refus en a besoin.
+
+## 3 oct. 2026 — refuser (lot 3)
+
+**Chemin écarté — mesurer un `COPY` WebDAV.** Copier un dossier en
+duplique tout le contenu, et sa taille ne se connaît qu'en parcourant
+l'arbre. Aucun écran ne se sert plus du relais WebDAV (*Files* passe par
+JMAP) : le `COPY` est fermé à qui a un quota, le `PUT` exige sa longueur.
+
+**Chemin écarté — se fier à la taille que déclare le client.** Le client
+de *Files* envoie `size` avec le fichier ; n'importe quel client peut y
+écrire ce qu'il veut. La taille se lit chez Stalwart (`Blob/get`).
+
+**Chemin écarté — laisser passer un dépôt quand la mesure échoue.** Un
+dépôt qu'on ne sait pas mesurer est refusé : le téléversement aurait
+échoué de toute façon si Stalwart ou la base ne répondaient pas.
+
+**Contradiction — à qui pèse un dépôt ?** Le plan compte la place de
+chacun dans *son* dossier. Deux cas s'en écartent, et le dépôt est
+jugé sur le quota de **qui dépose** : un collègue qui écrit dans la
+publication d'un autre (le fichier va dans le dossier de l'auteur), et
+un dépôt dans le compte d'un autre qui l'a partagé (borné, lui, par le
+plafond de Stalwart de cet autre).
