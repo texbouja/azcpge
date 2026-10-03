@@ -325,3 +325,14 @@ export const collesVoies = pgTable('colles_voies', {
   voie: text('voie').notNull(),
   modifieLe: instant('modifie_le').notNull().defaultNow()
 });
+
+/** Le rappel du samedi, une fois par colleur et par semaine (0.22.2, lot 5, migration 0100). */
+export const collesRapportsRappels = pgTable(
+  'colles_rapports_rappels',
+  {
+    personneId: text('personne_id').notNull(),
+    semaine: date('semaine', { mode: 'string' }).notNull(),
+    envoyeLe: instant('envoye_le').notNull().defaultNow()
+  },
+  (table) => [primaryKey({ columns: [table.personneId, table.semaine] })]
+);

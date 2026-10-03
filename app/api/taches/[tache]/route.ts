@@ -6,6 +6,7 @@ import { jetonAuNomDe } from '@/lib/identite/jeton';
 import { rappelerLAppel, type ContexteDeTache } from '@/lib/taches/rappel-appel';
 import { rappelerLeCahier } from '@/lib/taches/rappel-cahier';
 import { rappelerLeProgramme } from '@/lib/taches/rappel-programme';
+import { rappelerLesRapports } from '@/lib/taches/rappel-rapports';
 import { reconcilier } from '@/lib/identite/copie-des-roles';
 
 /**
@@ -32,6 +33,8 @@ const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   'rappel-cahier': (ctx) => rappelerLeCahier(ctx, urlDuSocle()),
   // Le vendredi soir : le programme de colle de la semaine suivante (0.28).
   'rappel-programme': (ctx) => rappelerLeProgramme(ctx, urlDuSocle()),
+  // Le samedi 14 h passé : les rapports de colle non rendus complets (0.22.2).
+  'rappel-rapports': (ctx) => rappelerLesRapports(ctx, urlDuSocle()),
   // La nuit : la copie des rôles dans Stalwart, rétablie pour tous (lot 10).
   'roles': (ctx) => reconcilier(ctx.journal, ctx.pourDeVrai),
 };

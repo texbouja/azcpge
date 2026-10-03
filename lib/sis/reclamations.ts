@@ -201,7 +201,8 @@ export async function lesReclamations(base: BaseOuTx, { eleveId, annee }: { elev
     .innerJoin(personnes, eq(personnes.id, fils.eleveId))
     .leftJoin(inscriptions, and(eq(inscriptions.personneId, fils.eleveId), eq(inscriptions.annee, annee)))
     .leftJoin(classes, eq(classes.id, inscriptions.classeId))
-    .where(and(eq(fils.forme, 'reclamation'), eleveId ? eq(fils.eleveId, eleveId) : undefined));
+    // Les fils d'une colle (0.22.2) vont au colleur, jamais à la scolarité.
+    .where(and(eq(fils.forme, 'reclamation'), inArray(fils.nature, [...NATURES_DE_RECLAMATION]), eleveId ? eq(fils.eleveId, eleveId) : undefined));
   const derniers = lignes.length
     ? await base
         .selectDistinctOn([filsMessages.filId], { filId: filsMessages.filId, auteur: filsMessages.auteur })
@@ -265,7 +266,7 @@ export async function reclamationsDuConseil(
     .from(fils)
     .innerJoin(personnes, eq(personnes.id, fils.eleveId))
     .innerJoin(inscriptions, and(eq(inscriptions.personneId, fils.eleveId), eq(inscriptions.annee, annee)))
-    .where(and(eq(fils.forme, 'reclamation'), eq(fils.etat, 'ouverte'), inArray(inscriptions.classeId, classeIds)));
+    .where(and(eq(fils.forme, 'reclamation'), inArray(fils.nature, [...NATURES_DE_RECLAMATION]), eq(fils.etat, 'ouverte'), inArray(inscriptions.classeId, classeIds)));
   if (!ouvertes.length) return [];
   const bornes = await bornesDe(base, annee);
   const sortie: ReclamationDeConseil[] = [];

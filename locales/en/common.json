@@ -3866,6 +3866,7 @@
     "echec": "The PDF could not be composed"
   },
   "lms": {
+    "fil_de_colle": "Comments",
     "publier": "Publish",
     "publication_enonce": "Problems on screen",
     "publication_enonce_titre": "The problem is shown to the student and the report PDF is sent",

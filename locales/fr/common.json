@@ -3866,6 +3866,7 @@
     "echec": "Le PDF n'a pas pu être composé"
   },
   "lms": {
+    "fil_de_colle": "Commentaires",
     "publier": "Publier",
     "publication_enonce": "Énoncés à l’écran",
     "publication_enonce_titre": "L’énoncé se montre à l’élève et le PDF du rapport part",

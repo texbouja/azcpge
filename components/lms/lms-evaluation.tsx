@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Download, Info, Loader2, Lock, Mail, ScrollText, Send, X, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Download, Info, Loader2, Lock, Mail, MessageSquare, ScrollText, Send, X, type LucideIcon } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
+import { Fil } from "@/components/fils/fil";
 import { Superposition } from "@/components/sis/superposition";
 
 /**
@@ -46,7 +47,7 @@ interface Infos {
   programme: string | null;
 }
 
-type ZoneId = "infos" | "enonce" | "evaluation";
+type ZoneId = "infos" | "enonce" | "evaluation" | "fil";
 
 /**
  * **Une zone pliable** de la fiche (lot 7.2, sur le modèle d'AZprose) : son
@@ -124,7 +125,7 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
   const [enonce, setEnonce] = useState(false);
   const depart = useRef<number | null>(null);
   /** Les zones pliées : elles le restent d'un élève à l'autre. */
-  const [pliees, setPliees] = useState<Record<ZoneId, boolean>>({ infos: false, enonce: false, evaluation: false });
+  const [pliees, setPliees] = useState<Record<ZoneId, boolean>>({ infos: false, enonce: false, evaluation: false, fil: true });
   const basculer = (z: ZoneId) => setPliees((p) => ({ ...p, [z]: !p[z] }));
   /** Les énoncés de chaque élève, composés une fois : une image, ou pourquoi il n'y en a pas. */
   const [enonces, setEnonces] = useState<Record<string, { url?: string; manque?: string }>>({});
@@ -550,6 +551,11 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
                   <textarea value={fiche.observations} disabled={fiche.absent} onChange={(e) => modifier({ observations: e.target.value })} rows={3} maxLength={4000} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
                 </label>
               </fieldset>
+            </Zone>
+
+            {/* **Le fil de l'élève** (0.22.2, lot 5) : ce qu'il écrit sous sa colle. */}
+            <Zone titre={t("fil_de_colle")} icone={MessageSquare} pliee={pliees.fil} onBasculer={() => basculer("fil")}>
+              <Fil key={eleve.id} adresse={`/api/lms/colles/fil/${encodeURIComponent(etat.seanceId)}?eleve=${encodeURIComponent(eleve.id)}`} />
             </Zone>
           </div>
         ) : (

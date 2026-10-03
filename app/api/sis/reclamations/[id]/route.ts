@@ -3,7 +3,7 @@ import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
 import { clore, corriger, ecrire, leFilParId, lesMessages, masquer } from '@/lib/fils/fils-en-base';
 import { lireLeTexte } from '@/lib/fils/regles';
-import { objetDeLEleve, type NatureDeReclamation } from '@/lib/sis/reclamations';
+import { NATURES_DE_RECLAMATION, objetDeLEleve, type NatureDeReclamation } from '@/lib/sis/reclamations';
 import { adresseDeLEleve, aviser, lecteurDe } from '@/lib/sis/reclamations-route';
 
 /**
@@ -27,7 +27,8 @@ async function charger(request: NextRequest, id: string) {
   if ('reponse' in r) return r;
   const { lecteur } = r;
   const fil = await leFilParId(lecteur.base, id);
-  if (!fil || fil.forme !== 'reclamation' || !fil.eleveId) return { reponse: introuvable() };
+  // Le fil d'une colle (0.22.2) est entre l'élève et son colleur : la scolarité ne l'ouvre pas.
+  if (!fil || fil.forme !== 'reclamation' || !fil.eleveId || !(NATURES_DE_RECLAMATION as readonly string[]).includes(fil.nature)) return { reponse: introuvable() };
   if (lecteur.eleveId && fil.eleveId !== lecteur.eleveId) return { reponse: introuvable() };
   const ouverte = fil.etat === 'ouverte';
   // L'élève écrit dans la sienne, la scolarité dans toutes ; la direction lit.

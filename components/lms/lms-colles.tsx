@@ -11,6 +11,7 @@ import { LmsPlanche } from "@/components/lms/lms-planche";
 import { LmsEvaluation } from "@/components/lms/lms-evaluation";
 import { CollesDeLaSemaine, type ColleDeLEleve } from "@/components/sis/colles-de-la-semaine";
 import { LmsRapportsDeColle } from "@/components/lms/lms-rapports-de-colle";
+import { LmsFilDeColle } from "@/components/lms/lms-fil-de-colle";
 
 /**
  * **Mes colles** (chantier 0.22, lot 6) — pour le colleur, sa semaine :
@@ -188,7 +189,7 @@ export function LmsColles() {
       {etat.eleve && (
         <section className="space-y-2">
           <h2 className="text-sm font-semibold">{t("colles_cette_semaine")}</h2>
-          <CollesDeLaSemaine colles={etat.eleve} vide={t("colles_aucune_semaine")} />
+          <CollesDeLaSemaine colles={etat.eleve} vide={t("colles_aucune_semaine")} pied={(c) => (c.debut.slice(0, 10) <= etat.aujourdhui ? <LmsFilDeColle seanceId={c.id} /> : null)} />
         </section>
       )}
       {etat.eleve && (

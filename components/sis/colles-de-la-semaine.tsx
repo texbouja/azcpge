@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { rangDuJour } from "@/lib/sis/recurrence";
 import { ProgrammeLu, type ProgrammeDeColle } from "@/components/lms/lms-programme-de-colle";
@@ -26,7 +27,8 @@ const jourDe = (mural: string) => mural.slice(0, 10);
 const heure = (mural: string) => mural.slice(11, 16);
 const jj_mm = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
 
-export function CollesDeLaSemaine({ colles, vide }: { colles: ColleDeLEleve[]; vide: string }) {
+/** `pied` : ce que le module ajoute sous chaque colle — le fil, au LMS. */
+export function CollesDeLaSemaine({ colles, vide, pied }: { colles: ColleDeLEleve[]; vide: string; pied?: (c: ColleDeLEleve) => ReactNode }) {
   const t = useTranslations("sis");
   if (colles.length === 0) return <p className="text-sm text-muted-foreground">{vide}</p>;
   return (
@@ -41,6 +43,7 @@ export function CollesDeLaSemaine({ colles, vide }: { colles: ColleDeLEleve[]; v
           {c.groupe && <span className="text-muted-foreground">{c.groupe}</span>}
           {c.nature === "simulation" && <span className="text-xs text-muted-foreground">{t("mes_colles_simulation")}</span>}
           {c.programme && <ProgrammeLu programme={c.programme} className="basis-full pt-1 text-muted-foreground" />}
+          {pied?.(c)}
         </li>
       ))}
     </ul>

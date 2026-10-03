@@ -8,6 +8,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { rangDuJour } from "@/lib/sis/recurrence";
 import { TexteDeMessage, TexteRiche } from "@/components/fils/texte";
 import { useAuthStore } from "@/stores/auth-store";
+import { LmsFilDeColle } from "@/components/lms/lms-fil-de-colle";
 import type { RapportLu } from "@/lib/lms/rapports-eleve";
 
 /**
@@ -139,6 +140,7 @@ export function LmsRapportsDeColle() {
                 ) : null}
               </section>
             )}
+            <LmsFilDeColle seanceId={r.seanceId} />
           </article>
         ))
       )}

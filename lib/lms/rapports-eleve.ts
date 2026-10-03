@@ -27,6 +27,8 @@ export interface EnonceLu {
 
 export interface RapportLu {
   id: string;
+  /** La séance de la colle : son fil s'y attache (lot 5). */
+  seanceId: string;
   jour: string;
   nature: string;
   matiereId: string;
@@ -55,6 +57,7 @@ export async function lesRapportsDeLEleve(base: Base, eleveId: string, annee: st
       semaine: collesEvaluations.semaine,
       observations: collesEvaluations.observations,
       rapportEnvoyeLe: collesEvaluations.rapportEnvoyeLe,
+      seanceId: seances.id,
       debut: seances.debut,
       fin: seances.fin,
       colleurId: seances.colleurId,
@@ -125,6 +128,7 @@ export async function lesRapportsDeLEleve(base: Base, eleveId: string, annee: st
       const planche = l.vu.enonce ? planches.find((p) => p.creneauId === l.creneauId && p.semaine === l.semaine) : undefined;
       return {
         id: l.id,
+        seanceId: l.seanceId,
         jour: l.debut.slice(0, 10),
         nature: l.nature,
         matiereId: l.matiereId as string,
