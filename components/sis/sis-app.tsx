@@ -89,11 +89,15 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
     closeAppsModal,
   } = useSidebarApps();
   const isEmbedded = useIsEmbedded();
-  const { isAuthenticated, checkAuth, isLoading: authLoading, logout } = useAuthStore();
+  const { isAuthenticated, checkAuth, isLoading: authLoading, logout, client } = useAuthStore();
   // Le pied du rail montre le quota et l'état de la notification push : les
   // taire dans `sis` ferait clignoter l'un des deux en changeant de module,
   // ce qui se remarque plus qu'on ne le croit.
-  const { quota, isPushConnected } = useEmailStore();
+  const { quota, isPushConnected, fetchQuota } = useEmailStore();
+  // La jauge du rail, ouverte ici sans passer par le courrier (0.10.4, lot 4).
+  useEffect(() => {
+    if (client && !quota) void fetchQuota(client);
+  }, [client, quota, fetchQuota]);
 
   // Garde d'authentification, modèle des autres modules : une vérification
   // au montage, puis la redirection vers la connexion — jamais un état

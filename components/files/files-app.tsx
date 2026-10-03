@@ -330,6 +330,9 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
   const rafraichirLaJauge = useCallback(() => {
     if (client) void fetchQuota(client);
   }, [client, fetchQuota]);
+  useEffect(() => {
+    if (client && !quota) rafraichirLaJauge();
+  }, [client, quota, rafraichirLaJauge]);
   const signalerLEchec = useCallback((err: unknown, cle: string) => {
     const q = refusDeQuota(err);
     if (q) {

@@ -268,10 +268,11 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
             </button>
           </fieldset>
 
-          {cleErreur && <p className="text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur, { max: plafond ?? "", ...(refus ? donneesDuRefus(refus, formatFileSize) : {}) }) : t("erreur_indisponible")}</p>}
         </div>
 
-        <footer className="sticky bottom-0 flex justify-end gap-2 border-t border-border bg-background px-4 py-3">
+        <footer className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-background px-4 py-3">
+          {/* Au pied, à côté du bouton : au téléphone, le bas du formulaire est hors de vue. */}
+          {cleErreur && <p role="alert" className="me-auto basis-full text-sm text-red-500 sm:basis-auto">{t.has(cleErreur) ? t(cleErreur, { max: plafond ?? "", ...(refus ? donneesDuRefus(refus, formatFileSize) : {}) }) : t("erreur_indisponible")}</p>}
           <button type="button" onClick={onFerme} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
             {t("annuler")}
           </button>

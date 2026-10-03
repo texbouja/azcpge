@@ -70,8 +70,12 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
 
   const { showAppsModal, inlineApp, loadedApps, handleManageApps, handleInlineApp, closeInlineApp, closeAppsModal } =
     useSidebarApps();
-  const { isAuthenticated, checkAuth, isLoading: authLoading, logout } = useAuthStore();
-  const { quota, isPushConnected } = useEmailStore();
+  const { isAuthenticated, checkAuth, isLoading: authLoading, logout, client } = useAuthStore();
+  const { quota, isPushConnected, fetchQuota } = useEmailStore();
+  // La jauge du rail, ouverte ici sans passer par le courrier (0.10.4, lot 4).
+  useEffect(() => {
+    if (client && !quota) void fetchQuota(client);
+  }, [client, quota, fetchQuota]);
 
   const [verifie, setVerifie] = useState(
     () => useAuthStore.getState().isAuthenticated && !!useAuthStore.getState().client

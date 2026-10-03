@@ -88,3 +88,13 @@ Aligné sur ce que Sadik attend : orange dès 80 %.
 courrier du socle part au nom d'un compte ; envoyé au nom de qui a été
 refusé, l'avis aurait rejoint ses messages envoyés. Il part du compte des
 tâches du socle, vers les comptes `admin`.
+
+**Contradiction — la bascule construit l'arbre de travail, pas le
+commit.** Le lot 4 basculé, le code du lot 5, écrit pendant la
+construction et pas encore commité, est parti avec lui — avant sa
+migration (0105). Trois minutes durant, toute lecture de
+`quotas_personnels` échouait : inscriptions, jauge, et chaque dépôt dans
+*Files*, que le relais refuse quand la mesure échoue. Seuls deux comptes
+jetables l'ont rencontré ; la migration, additive, a été passée aussitôt.
+Règle tenue depuis : rien d'un lot suivant dans l'arbre pendant une
+bascule.
