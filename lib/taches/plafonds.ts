@@ -53,7 +53,8 @@ export async function alignerLesPlafonds({ sql, creds, pourDeVrai, journal }: Co
   );
 
   const a = plafondsAAligner(comptes, statuts, domaine, p);
-  journal(`${comptes.length} comptes ; ${a.length} plafond(s) à aligner.`);
+  const soumis = comptes.filter((c) => c['@type'] === 'User' && plafondDe(statuts.get(`${c.name}@${domaine}`.toLowerCase()), p)).length;
+  journal(`${comptes.length} comptes, ${soumis} à plafond ; ${a.length} à aligner.`);
   if (!a.length) return 0;
   if (!pourDeVrai) {
     for (const x of a.slice(0, 20)) journal(`  → ${x.name} : ${x.avant ?? 'aucun'} → ${x.apres}`);
