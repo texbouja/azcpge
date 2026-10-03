@@ -3567,6 +3567,8 @@
     "incorrect_passphrase": "Phrase secrète incorrecte"
   },
   "tour": {
+    "sis_rapports_colles_title": "Rapports de colle",
+    "sis_rapports_colles_desc": "Tous les rapports, dès la validation, énoncés compris ; filtrés et imprimables.",
     "sis_mes_colles_title": "Colles",
     "sis_mes_colles_desc": "Vos colles de la semaine ; vos résultats, matière par matière.",
     "sis_reclamations_title": "Réclamations",
@@ -4095,6 +4097,17 @@
     "admin_couleur": "Couleur"
   },
   "sis": {
+    "ecran_rapports_colles": "Rapports de colle",
+    "rapports_colles_vide": "Aucun rapport",
+    "rapports_annee": "Année",
+    "rapports_compte": "{n, plural, =0 {Aucun rapport} one {# rapport} other {# rapports}}",
+    "rapports_bornes": "{n} / {total}",
+    "rapports_bornes_titre": "Les {n} plus récents ; resserrer le filtre pour voir les autres",
+    "rapports_critere_matiere": "Matière",
+    "rapports_critere_niveau": "Niveau",
+    "rapports_critere_classe": "Classe",
+    "rapports_critere_colleur": "Colleur",
+    "rapports_critere_eleve": "Élève",
     "ecran_mes_colles": "Colles",
     "mes_colles_semaine": "Semaine",
     "mes_colles_resultats": "Résultats",

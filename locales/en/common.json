@@ -3609,6 +3609,8 @@
     "incorrect_passphrase": "Incorrect passphrase"
   },
   "tour": {
+    "sis_rapports_colles_title": "Colle reports",
+    "sis_rapports_colles_desc": "Every report, as soon as validated, problems included; filtered and printable.",
     "sis_mes_colles_title": "Colles",
     "sis_mes_colles_desc": "Your colles this week; your results, subject by subject.",
     "sis_reclamations_title": "Complaints",
@@ -4095,6 +4097,17 @@
     "admin_couleur": "Colour"
   },
   "sis": {
+    "ecran_rapports_colles": "Colle reports",
+    "rapports_colles_vide": "No report",
+    "rapports_annee": "Year",
+    "rapports_compte": "{n, plural, =0 {No report} one {# report} other {# reports}}",
+    "rapports_bornes": "{n} / {total}",
+    "rapports_bornes_titre": "The {n} most recent; narrow the filter to see the others",
+    "rapports_critere_matiere": "Subject",
+    "rapports_critere_niveau": "Level",
+    "rapports_critere_classe": "Class",
+    "rapports_critere_colleur": "Examiner",
+    "rapports_critere_eleve": "Student",
     "ecran_mes_colles": "Colles",
     "mes_colles_semaine": "Week",
     "mes_colles_resultats": "Results",

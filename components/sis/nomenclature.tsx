@@ -4,6 +4,7 @@ import {
   CalendarRange,
   ClipboardCheck,
   ClipboardList,
+  FileStack,
   Crown,
   FileText,
   Gavel,
@@ -270,6 +271,18 @@ const COLLES: EcranSis = {
 };
 
 /**
+ * **Rapports de colle, l'écran de la direction** (chantier 0.22.2, lot 6) —
+ * tous les rapports, dès la validation, énoncés compris ; filtrés,
+ * imprimables. Son droit à lui (0101) : la direction, et elle seule.
+ */
+const RAPPORTS_COLLES: EcranSis = {
+  id: "rapports_colles",
+  href: "/sis/rapports-de-colle",
+  icone: FileStack,
+  vide: "rapports_colles_vide",
+};
+
+/**
  * **Colles, l'écran de l'élève** (chantier 0.22.2, lot 1) — sa semaine de
  * colles et l'historique de ses résultats. Son droit à lui (0097) : l'écran
  * *Colles* de la classe n'est pas le sien.
@@ -379,6 +392,7 @@ export const ECRANS: EcranSis[] = [
   SAISIE,
   MOYENNES,
   COLLES,
+  RAPPORTS_COLLES,
   MES_COLLES,
   APPRECIATIONS,
   CONSEILS,
@@ -405,7 +419,7 @@ export const THEMES: ThemeSis[] = [
    * valait, ce que la moyenne dit. Une section qui porte l'absence, la saisie
    * et les moyennes ne parle plus des devoirs (lot 4.2).
    */
-  { id: "scolarite", ecrans: [CLASSES, ABSENCES, SAISIE, MOYENNES, COLLES, MES_COLLES, APPRECIATIONS, CONSEILS, RECLAMATIONS] },
+  { id: "scolarite", ecrans: [CLASSES, ABSENCES, SAISIE, MOYENNES, COLLES, RAPPORTS_COLLES, MES_COLLES, APPRECIATIONS, CONSEILS, RECLAMATIONS] },
   { id: "moi", ecrans: [FICHE] },
 ];
 

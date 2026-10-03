@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronDown, ChevronLeft, ChevronRight, Loader2, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
-import { normaliser } from "@/lib/lms/recherche-programme";
+import { ChampDeFiltres, retenuPar, type Filtre as FiltreDeChamp } from "@/components/lms/champ-de-filtres";
 import { GENRES_DE_PERIODE, periodeDe, periodeVoisine, type GenreDePeriode, type Periode, type TrimestreDuCentre } from "@/lib/lms/periode";
 import { TexteDeMessage } from "@/components/fils/texte";
 import { DisqueCategorie } from "@/components/lms/lms-categorie";
@@ -67,10 +67,7 @@ interface Vue {
 }
 
 type Critere = "matiere" | "niveau" | "classe" | "enseignant";
-interface Filtre {
-  critere: Critere;
-  valeur: string;
-}
+type Filtre = FiltreDeChamp<Critere>;
 
 type Quoi = "publications" | "cahier";
 
@@ -96,12 +93,9 @@ function lireLaMemoire(): Memoire {
 const valeursDe = (c: CoursVu, critere: Critere): string[] =>
   critere === "matiere" ? [c.matiere] : critere === "niveau" ? [c.niveau] : critere === "classe" ? [c.classe] : c.enseignants;
 
-/** Deux critères différents se cumulent ; deux valeurs d'un même critère s'additionnent. */
-function retenu(c: CoursVu, filtres: Filtre[]): boolean {
-  const parCritere = new Map<Critere, string[]>();
-  for (const f of filtres) parCritere.set(f.critere, [...(parCritere.get(f.critere) ?? []), f.valeur]);
-  return [...parCritere].every(([critere, valeurs]) => valeursDe(c, critere).some((v) => valeurs.includes(v)));
-}
+const retenu = (c: CoursVu, filtres: Filtre[]) => retenuPar((critere: Critere) => valeursDe(c, critere), filtres);
+
+const CRITERES: Critere[] = ["matiere", "niveau", "classe", "enseignant"];
 
 const enDate = (j: string) => new Date(Date.UTC(+j.slice(0, 4), +j.slice(5, 7) - 1, +j.slice(8, 10)));
 const jourEnMots = (j: string, locale: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options }).format(enDate(j));
@@ -168,6 +162,19 @@ export function LmsDirection({ quoi, categories }: { quoi: Quoi; categories: Cat
     [vue, filtres]
   );
 
+  const valeursPossibles = useMemo(() => {
+    const vu = new Set<string>();
+    const toutes: Filtre[] = [];
+    for (const c of vue?.cours ?? [])
+      for (const critere of CRITERES)
+        for (const valeur of valeursDe(c, critere))
+          if (!vu.has(`${critere}|${valeur}`)) {
+            vu.add(`${critere}|${valeur}`);
+            toutes.push({ critere, valeur });
+          }
+    return toutes;
+  }, [vue]);
+
   const libelleDePeriode = (p: Periode) =>
     p.genre === "jour"
       ? jourEnMots(p.du, locale, { weekday: "short", day: "2-digit", month: "2-digit" })
@@ -202,7 +209,7 @@ export function LmsDirection({ quoi, categories }: { quoi: Quoi; categories: Cat
         <span className="ml-auto text-xs tabular-nums text-muted-foreground">{t("direction_cours", { n: visibles.length })}</span>
       </div>
 
-      <ChampDeFiltres cours={vue?.cours ?? []} filtres={filtres} onChange={setFiltres} />
+      <ChampDeFiltres valeurs={valeursPossibles} filtres={filtres} onChange={setFiltres} libelle={(c) => t(`direction_critere_${c}`)} />
 
       {!vue ? (
         <div className="py-10 text-center">{erreur ? <button type="button" onClick={() => void charger(periode)} className="text-sm underline">{t("reessayer")}</button> : <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />}</div>
@@ -316,100 +323,3 @@ function CahierDuCours({ cours, lmsId }: { cours: CoursVu; lmsId: string | null 
 }
 
 /** Le champ unique : on tape, il propose les valeurs connues et leur critère ; chaque choix devient une étiquette. */
-function ChampDeFiltres({ cours, filtres, onChange }: { cours: CoursVu[]; filtres: Filtre[]; onChange: (f: Filtre[]) => void }) {
-  const t = useTranslations("lms");
-  const [frappe, setFrappe] = useState("");
-  const [actif, setActif] = useState(0);
-  const [ouvert, setOuvert] = useState(false);
-
-  const valeurs = useMemo(() => {
-    const toutes: Filtre[] = [];
-    const vu = new Set<string>();
-    for (const c of cours)
-      for (const critere of ["matiere", "niveau", "classe", "enseignant"] as Critere[])
-        for (const valeur of valeursDe(c, critere)) {
-          const k = `${critere}|${valeur}`;
-          if (!vu.has(k)) {
-            vu.add(k);
-            toutes.push({ critere, valeur });
-          }
-        }
-    return toutes;
-  }, [cours]);
-
-  const propositions = useMemo(() => {
-    const f = normaliser(frappe);
-    if (!f) return [];
-    return valeurs
-      .filter((v) => !filtres.some((x) => x.critere === v.critere && x.valeur === v.valeur))
-      .filter((v) => normaliser(v.valeur).split(" ").some((mot) => mot.startsWith(f)) || normaliser(v.valeur).startsWith(f))
-      .slice(0, 8);
-  }, [frappe, valeurs, filtres]);
-
-  const ajouter = (v: Filtre) => {
-    onChange([...filtres, v]);
-    setFrappe("");
-    setActif(0);
-  };
-
-  return (
-    <div className="relative">
-      <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-border bg-background px-2 py-1.5">
-        {filtres.map((f, i) => (
-          <span key={`${f.critere}|${f.valeur}`} className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-sm">
-            <span className="text-xs text-muted-foreground">{t(`direction_critere_${f.critere}`)}</span>
-            {f.valeur}
-            <button type="button" onClick={() => onChange(filtres.filter((_, j) => j !== i))} title={t("retirer")} className="rounded text-muted-foreground hover:text-foreground">
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </span>
-        ))}
-        <input
-          value={frappe}
-          onChange={(e) => {
-            setFrappe(e.target.value);
-            setActif(0);
-            setOuvert(true);
-          }}
-          onFocus={() => setOuvert(true)}
-          onBlur={() => setOuvert(false)}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowDown") {
-              e.preventDefault();
-              setActif((a) => Math.min(a + 1, propositions.length - 1));
-            } else if (e.key === "ArrowUp") {
-              e.preventDefault();
-              setActif((a) => Math.max(a - 1, 0));
-            } else if (e.key === "Enter" && propositions[actif]) {
-              e.preventDefault();
-              ajouter(propositions[actif]);
-            } else if (e.key === "Backspace" && !frappe && filtres.length) {
-              onChange(filtres.slice(0, -1));
-            }
-          }}
-          role="combobox"
-          aria-expanded={ouvert && propositions.length > 0}
-          placeholder={filtres.length ? "" : t("direction_filtre")}
-          className="min-w-[8rem] flex-1 bg-transparent py-0.5 text-sm outline-none"
-        />
-      </div>
-      {ouvert && propositions.length > 0 && (
-        <ul role="listbox" className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-md border border-border bg-background shadow-lg">
-          {propositions.map((p, i) => (
-            <li
-              key={`${p.critere}|${p.valeur}`}
-              role="option"
-              aria-selected={i === actif}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => ajouter(p)}
-              className={cn("flex cursor-pointer items-baseline gap-2 px-3 py-2 text-sm", i === actif ? "bg-muted" : "hover:bg-muted/60")}
-            >
-              <span className="flex-1">{p.valeur}</span>
-              <span className="text-xs text-muted-foreground">{t(`direction_critere_${p.critere}`)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}

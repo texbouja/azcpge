@@ -7,7 +7,8 @@
  * en UTC — la seule zone qu'aucune base de fuseaux ne peut avoir fausse. Le
  * jour de référence vient du serveur (le jour du centre).
  */
-export type GenreDePeriode = 'jour' | 'semaine' | 'mois' | 'trimestre';
+/** `annee` (0.22.2) : l'année scolaire, des bornes du premier trimestre à celles du dernier. */
+export type GenreDePeriode = 'jour' | 'semaine' | 'mois' | 'trimestre' | 'annee';
 export const GENRES_DE_PERIODE: GenreDePeriode[] = ['jour', 'semaine', 'mois', 'trimestre'];
 
 export interface TrimestreDuCentre {
@@ -49,6 +50,7 @@ export function periodeDe(genre: GenreDePeriode, jour: string, trimestres: Trime
     return { genre, du, au };
   }
   const ranges = [...trimestres].sort((a, b) => a.rang - b.rang);
+  if (genre === 'annee') return ranges.length ? { genre, du: ranges[0].debut, au: ranges[ranges.length - 1].fin } : periodeDe('mois', jour, trimestres);
   const t =
     ranges.find((x) => jour >= x.debut && jour <= x.fin) ??
     (ranges.length ? (jour < ranges[0].debut ? ranges[0] : ranges[ranges.length - 1]) : null);
@@ -61,6 +63,8 @@ export function periodeVoisine(p: Periode, sens: -1 | 1, trimestres: TrimestreDu
   if (p.genre === 'jour') return periodeDe('jour', decalerJour(p.du, sens), trimestres);
   if (p.genre === 'semaine') return periodeDe('semaine', decalerJour(p.du, 7 * sens), trimestres);
   if (p.genre === 'mois') return periodeDe('mois', sens < 0 ? decalerJour(p.du, -1) : decalerJour(p.au, 1), trimestres);
+  // Les trimestres ne connaissent que l'année en cours : elle n'a pas de voisine.
+  if (p.genre === 'annee') return p;
   const voisin = trimestres.find((t) => t.rang === (p.rang ?? 0) + sens);
   return voisin ? { genre: 'trimestre', du: voisin.debut, au: voisin.fin, rang: voisin.rang } : p;
 }

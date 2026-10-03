@@ -1,0 +1,163 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { apiFetch } from "@/lib/browser-navigation";
+import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
+import { cn } from "@/lib/utils";
+import { periodeDe, periodeVoisine, type GenreDePeriode, type Periode, type TrimestreDuCentre } from "@/lib/lms/periode";
+import { ChampDeFiltres, type Filtre } from "@/components/lms/champ-de-filtres";
+import { CarteDeRapport, type RapportAffiche } from "@/components/lms/carte-de-rapport";
+
+/**
+ * **Rapports de colle, l'écran de la direction** (chantier 0.22.2, lot 6) —
+ * une carte par élève et par colle, dès la validation, énoncé compris. La
+ * période en tête (jour, semaine, mois, trimestre, année) ; un seul champ de
+ * filtre, à critères cumulables : matière, niveau, classe, colleur, élève.
+ * Le filtre se tient au serveur, qui borne ce qu'il montre d'un coup.
+ */
+type Critere = "matiere" | "niveau" | "classe" | "colleur" | "eleve";
+const GENRES: GenreDePeriode[] = ["jour", "semaine", "mois", "trimestre", "annee"];
+const MEMOIRE = "azcpge.sis.rapports-de-colle.v1";
+
+interface Rapport extends RapportAffiche {
+  id: string;
+  classe: string;
+  eleve: string;
+}
+
+interface Vue {
+  aujourdhui: string;
+  trimestres: TrimestreDuCentre[];
+  lmsId: string | null;
+  valeurs: Filtre<Critere>[];
+  total: number;
+  limite?: number;
+  rapports: Rapport[];
+}
+
+function lireLaMemoire(): { genre?: GenreDePeriode; filtres?: Filtre<Critere>[] } {
+  try {
+    return JSON.parse(localStorage.getItem(MEMOIRE) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+
+const enDate = (j: string) => new Date(Date.UTC(+j.slice(0, 4), +j.slice(5, 7) - 1, +j.slice(8, 10)));
+
+export function RapportsDeColle() {
+  const t = useTranslations("sis");
+  const tl = useTranslations("lms");
+  const locale = useLocale();
+  const memoire = useRef(lireLaMemoire());
+  const [genre, setGenre] = useState<GenreDePeriode>(memoire.current.genre && GENRES.includes(memoire.current.genre) ? memoire.current.genre : "semaine");
+  const [filtres, setFiltres] = useState<Filtre<Critere>[]>(memoire.current.filtres ?? []);
+  const [periode, setPeriode] = useState<Periode | null>(null);
+  const [vue, setVue] = useState<Vue | null>(null);
+  const [charge, setCharge] = useState(false);
+  const [erreur, setErreur] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(MEMOIRE, JSON.stringify({ genre, filtres }));
+    } catch {
+      /* préférence de confort : sans stockage, l'écran reprend ses défauts */
+    }
+  }, [genre, filtres]);
+
+  const charger = useCallback(async (p: Periode | null, f: Filtre<Critere>[]) => {
+    setCharge(true);
+    const q = new URLSearchParams();
+    if (p) {
+      q.set("du", p.du);
+      q.set("au", p.au);
+    }
+    for (const x of f) q.append("f", `${x.critere}:${x.valeur}`);
+    const r = await apiFetch(`/api/sis/rapports-de-colle?${q}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
+    setCharge(false);
+    if (!r?.ok) return setErreur(true);
+    const v = (await r.json()) as Vue;
+    setErreur(false);
+    setVue(v);
+    // Premier passage : la période en cours, connue avec le jour du centre.
+    if (!p) setPeriode(periodeDe(genre, v.aujourdhui, v.trimestres));
+  }, [genre]);
+
+  useEffect(() => {
+    void charger(periode, filtres);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- relire à chaque période et à chaque filtre
+  }, [periode?.du, periode?.au, filtres]);
+
+  const changerDeGenre = (g: GenreDePeriode) => {
+    setGenre(g);
+    if (vue) setPeriode(periodeDe(g, periode && vue.aujourdhui >= periode.du && vue.aujourdhui <= periode.au ? vue.aujourdhui : periode?.du ?? vue.aujourdhui, vue.trimestres));
+  };
+
+  const mots = (j: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...o }).format(enDate(j));
+  const libelleDePeriode = (p: Periode) =>
+    p.genre === "jour"
+      ? mots(p.du, { weekday: "short", day: "2-digit", month: "2-digit" })
+      : p.genre === "semaine"
+        ? `${mots(p.du, { day: "2-digit", month: "2-digit" })} – ${mots(p.au, { day: "2-digit", month: "2-digit" })}`
+        : p.genre === "mois"
+          ? mots(p.du, { month: "long", year: "numeric" })
+          : p.genre === "trimestre"
+            ? tl("direction_trimestre", { n: p.rang ?? 0 })
+            : `${p.du.slice(0, 4)}–${p.au.slice(0, 4)}`;
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-3 px-4 py-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="tablist" className="inline-flex flex-wrap rounded-md border border-border p-0.5 text-sm">
+          {GENRES.map((g) => (
+            <button key={g} type="button" role="tab" aria-selected={genre === g} onClick={() => changerDeGenre(g)} className={cn("rounded px-2.5 py-1", genre === g ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
+              {g === "annee" ? t("rapports_annee") : tl(g === "trimestre" ? "direction_trimestre_onglet" : `direction_${g}`)}
+            </button>
+          ))}
+        </div>
+        {periode && vue && (
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => setPeriode(periodeVoisine(periode, -1, vue.trimestres))} disabled={periode.genre === "annee"} title={tl("direction_precedente")} className="rounded p-1.5 hover:bg-muted disabled:opacity-30">
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="min-w-[8rem] text-center text-sm font-medium capitalize tabular-nums">{libelleDePeriode(periode)}</span>
+            <button type="button" onClick={() => setPeriode(periodeVoisine(periode, 1, vue.trimestres))} disabled={periode.genre === "annee"} title={tl("direction_suivante")} className="rounded p-1.5 hover:bg-muted disabled:opacity-30">
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+        {charge && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+        {vue && (
+          <span className="ms-auto text-xs tabular-nums text-muted-foreground" title={vue.total > vue.rapports.length ? t("rapports_bornes_titre", { n: vue.rapports.length }) : undefined}>
+            {vue.total > vue.rapports.length ? t("rapports_bornes", { n: vue.rapports.length, total: vue.total }) : t("rapports_compte", { n: vue.total })}
+          </span>
+        )}
+      </div>
+
+      <ChampDeFiltres valeurs={vue?.valeurs ?? []} filtres={filtres} onChange={setFiltres} libelle={(c) => t(`rapports_critere_${c}`)} />
+
+      {!vue ? (
+        <div className="py-10 text-center">{erreur ? <button type="button" onClick={() => void charger(periode, filtres)} className="text-sm underline">{tl("reessayer")}</button> : <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />}</div>
+      ) : vue.rapports.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{tl("rapports_aucun")}</p>
+      ) : (
+        <div className="space-y-3">
+          {vue.rapports.map((r) => (
+            <CarteDeRapport
+              key={r.id}
+              rapport={r}
+              lmsId={vue.lmsId}
+              avant={
+                <span className="basis-full text-base font-semibold sm:basis-auto">
+                  {r.eleve} <span className="text-sm font-normal text-muted-foreground">{r.classe}</span>
+                </span>
+              }
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
