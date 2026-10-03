@@ -55,6 +55,7 @@ const NAV_GROUPS: ReadonlyArray<{
       { tab: 'branding', label: 'Branding', icon: Palette },
       { tab: 'auth', label: 'Authentication', icon: Shield },
       { tab: 'policy', label: 'Policy', icon: Scale },
+      { tab: 'plafonds', label: 'Quotas', icon: HardDrive },
     ],
   },
   {

@@ -21,11 +21,19 @@ interface Compte {
 }
 
 /** Ce qu'il faut changer : un plafond par compte, là où il diffère. Pur. */
-export function plafondsAAligner(comptes: Compte[], statuts: Map<string, string>, domaine: string, p: PlafondsDeStalwart): Array<{ id: string; name: string; avant: number | null; apres: number }> {
+export function plafondsAAligner(
+  comptes: Compte[],
+  statuts: Map<string, string>,
+  domaine: string,
+  p: PlafondsDeStalwart,
+  propres: Map<string, number> = new Map()
+): Array<{ id: string; name: string; avant: number | null; apres: number }> {
   const a: Array<{ id: string; name: string; avant: number | null; apres: number }> = [];
   for (const c of comptes) {
     if (c['@type'] !== 'User') continue;
-    const voulu = plafondDe(statuts.get(`${c.name}@${domaine}`.toLowerCase()), p);
+    const adresse = `${c.name}@${domaine}`.toLowerCase();
+    // Le plafond propre à la personne l'emporte sur son statut (lot 5).
+    const voulu = propres.get(adresse) ?? plafondDe(statuts.get(adresse), p);
     const actuel = c.quotas?.maxDiskQuota ?? null;
     if (voulu && voulu !== actuel) a.push({ id: c.id, name: c.name, avant: actuel, apres: voulu });
   }
@@ -52,8 +60,14 @@ export async function alignerLesPlafonds({ sql, creds, pourDeVrai, journal }: Co
     (await sql`SELECT lower(email) AS email, statut FROM personnes WHERE email IS NOT NULL`).map((l) => [l.email as string, l.statut as string])
   );
 
-  const a = plafondsAAligner(comptes, statuts, domaine, p);
-  const soumis = comptes.filter((c) => c['@type'] === 'User' && plafondDe(statuts.get(`${c.name}@${domaine}`.toLowerCase()), p)).length;
+  const propres = new Map(
+    (await sql`SELECT lower(adresse) AS adresse, plafond FROM quotas_personnels WHERE plafond IS NOT NULL`).map((l) => [l.adresse as string, Number(l.plafond)])
+  );
+  const a = plafondsAAligner(comptes, statuts, domaine, p, propres);
+  const soumis = comptes.filter((c) => {
+    const adresse = `${c.name}@${domaine}`.toLowerCase();
+    return c['@type'] === 'User' && (propres.has(adresse) || plafondDe(statuts.get(adresse), p));
+  }).length;
   journal(`${comptes.length} comptes, ${soumis} à plafond ; ${a.length} à aligner.`);
   if (!a.length) return 0;
   if (!pourDeVrai) {

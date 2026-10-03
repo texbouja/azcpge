@@ -5,6 +5,7 @@ import { depasse, tailleDe, tailleSous } from '@/lib/sis/quota';
 import { ecrituresDeFichiers, refusDeLaRequete } from '@/lib/identite/relais-jmap';
 import { donneesDuRefus, ErreurJmap, refusDeQuota } from '@/lib/quota/refus';
 import { avisDeQuota, enMo } from '@/lib/sis/quota-avis';
+import { couple, lireDesOctets } from '@/lib/sis/module-plafonds';
 
 const p = { eleve: 500, enseignant: 1000 };
 describe('les plafonds de Stalwart (0.10.4)', () => {
@@ -97,5 +98,35 @@ describe('montrer (0.10.4, lot 4)', () => {
     const a = avisDeQuota({ nom: 'Ada Lovelace', adresse: 'ada@c.ma', statut: 'enseignant', utilise: 1048576 * 240, quota: 262144000, demande: 1048576 * 30, porte: 'lms' });
     expect(a.sujet).toBe('Quota atteint — Ada Lovelace');
     expect(a.corps.split('\n')).toEqual(['Ada Lovelace <ada@c.ma> — enseignant', 'Place prise : 240 Mo sur 250 Mo', 'Dépôt refusé : 30 Mo — LMS']);
+  });
+});
+
+describe('le module des plafonds (0.10.4, lot 5)', () => {
+  it('lit des octets entiers et bornés ; le vide n’est pas une erreur', () => {
+    expect(lireDesOctets('1048576')).toBe(1048576);
+    expect(lireDesOctets(null)).toBeNull();
+    expect(lireDesOctets('')).toBeNull();
+    expect(lireDesOctets(0)).toBe(false);
+    expect(lireDesOctets(-5)).toBe(false);
+    expect(lireDesOctets(1.5)).toBe(false);
+    expect(lireDesOctets(1024 ** 4 + 1)).toBe(false);
+  });
+  it('refuse un plafond, courrier compris, plus bas que le quota', () => {
+    expect(couple(100, 50)).toBe('plafond_sous_quota');
+    expect(couple(100, 100)).toBeNull();
+    expect(couple(null, 50)).toBeNull();
+    expect(couple(100, null)).toBeNull();
+  });
+  it('fait primer le plafond propre sur celui du statut, même sans statut à plafond', () => {
+    const comptes = [
+      { id: 'a', name: 'prof', '@type': 'User', quotas: { maxDiskQuota: 1000 } },
+      { id: 'b', name: 'staff', '@type': 'User', quotas: null }
+    ];
+    const statuts = new Map([['prof@c.ma', 'enseignant'], ['staff@c.ma', 'administration']]);
+    const propres = new Map([['prof@c.ma', 3000], ['staff@c.ma', 2000]]);
+    expect(plafondsAAligner(comptes, statuts, 'c.ma', p, propres)).toEqual([
+      { id: 'a', name: 'prof', avant: 1000, apres: 3000 },
+      { id: 'b', name: 'staff', avant: null, apres: 2000 }
+    ]);
   });
 });

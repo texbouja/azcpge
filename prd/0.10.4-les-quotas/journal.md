@@ -98,3 +98,18 @@ migration (0105). Trois minutes durant, toute lecture de
 jetables l'ont rencontré ; la migration, additive, a été passée aussitôt.
 Règle tenue depuis : rien d'un lot suivant dans l'arbre pendant une
 bascule.
+
+## 4 oct. 2026 — le module des plafonds (lot 5)
+
+**Question à Sadik — le plafond des professeurs laisse-t-il une place au
+courrier ?** Élève : quota du socle 250 Mo, plafond de Stalwart 500 Mo —
+250 Mo pour le courrier. Professeur : 1 Go et 1 Go — rien pour le
+courrier : un professeur qui remplit son quota ne reçoit plus de
+messages. Le module refuse un plafond sous le quota, il ne choisit pas
+la marge. La valeur se règle désormais dans le module.
+
+**Chemin écarté — attendre la nuit pour appliquer un plafond changé.**
+Le professeur dont le plafond est relevé doit pouvoir déposer tout de
+suite : le changement s'aligne aussitôt dans Stalwart, au nom de
+l'administrateur ; ce qui échoue, la nuit le rattrape.
+

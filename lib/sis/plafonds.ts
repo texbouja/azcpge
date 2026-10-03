@@ -1,6 +1,6 @@
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { parametres } from '@/db/schema';
+import { parametres, quotasPersonnels } from '@/db/schema';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -49,4 +49,19 @@ export function plafondDe(roleOuStatut: string | null | undefined, p: ParStatut)
   if (roleOuStatut === 'eleve') return p.eleve;
   if (roleOuStatut === 'tutor' || roleOuStatut === 'enseignant') return p.enseignant;
   return null;
+}
+
+/** Le plafond propre à une personne (lot 5) : il l'emporte sur son statut. */
+export interface PlafondPropre {
+  quota: number | null;
+  plafond: number | null;
+}
+
+export async function plafondPropre(base: Base, adresse: string): Promise<PlafondPropre | null> {
+  const [l] = await base
+    .select({ quota: quotasPersonnels.quota, plafond: quotasPersonnels.plafond })
+    .from(quotasPersonnels)
+    .where(eq(quotasPersonnels.adresse, adresse.trim().toLowerCase()))
+    .limit(1);
+  return l ?? null;
 }

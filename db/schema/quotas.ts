@@ -17,3 +17,18 @@ export const quotasMesures = pgTable('quotas_mesures', {
   /** Un dépôt ou un retrait l'a rendue fausse : la lecture suivante mesure à nouveau (lot 4). */
   aRefaire: boolean('a_refaire').notNull().default(false)
 });
+
+/**
+ * **Le plafond propre à une personne** (0.10.4, lot 5) : il l'emporte sur
+ * celui de son statut. `quota` — le quota du socle ; `plafond` — celui de
+ * Stalwart, courrier compris. L'un ou l'autre peut manquer.
+ */
+export const quotasPersonnels = pgTable('quotas_personnels', {
+  adresse: text('adresse').primaryKey(),
+  quota: bigint('quota', { mode: 'number' }),
+  plafond: bigint('plafond', { mode: 'number' }),
+  posePar: text('pose_par').notNull(),
+  poseLe: instant('pose_le')
+    .notNull()
+    .default(sql`now()`)
+});

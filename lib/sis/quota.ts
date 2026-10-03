@@ -6,7 +6,7 @@ import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
 import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
 import { compteLms, tousLesNoeuds, type Noeud } from '@/lib/lms/fichiers';
 import { cleDuProfesseur, dossierRacine } from '@/lib/lms/publications';
-import { lireQuotasDuSocle, plafondDe } from '@/lib/sis/plafonds';
+import { lireQuotasDuSocle, plafondDe, plafondPropre } from '@/lib/sis/plafonds';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
 import { prevenirLAdministration } from '@/lib/sis/quota-avis';
@@ -89,13 +89,14 @@ async function piecesDuLms(creds: StalwartCredentials, base: Base, adresse: stri
   return tailleSous(noeuds, racine, espaces.map((e) => e.noeud));
 }
 
-/** Le statut d'une personne, et le quota qui en découle. */
+/** Le statut d'une personne, et son quota : le sien s'il en a un (lot 5), sinon celui de son statut. */
 async function statutEtQuota(base: Base, adresse: string): Promise<Pick<Consommation, 'statut' | 'quota'>> {
-  const [[personne], quotas] = await Promise.all([
+  const [[personne], quotas, propre] = await Promise.all([
     base.select({ statut: personnes.statut }).from(personnes).where(eq(personnes.email, adresse)).limit(1),
-    lireQuotasDuSocle(base)
+    lireQuotasDuSocle(base),
+    plafondPropre(base, adresse)
   ]);
-  return { statut: personne?.statut ?? null, quota: plafondDe(personne?.statut, quotas) };
+  return { statut: personne?.statut ?? null, quota: propre?.quota ?? plafondDe(personne?.statut, quotas) };
 }
 
 /** Mesure la place prise par la personne dont on tient les credentials, et la garde. */

@@ -4,7 +4,7 @@ import { baseSis } from '@/db/client';
 import { personnes, inscriptions, classes, affectations } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
-import { lirePlafondsDeStalwart, plafondDe } from '@/lib/sis/plafonds';
+import { lirePlafondsDeStalwart, plafondDe, plafondPropre } from '@/lib/sis/plafonds';
 import { pousserDansAnnuaire, PousseeRefusee } from '@/lib/sis/poussee';
 import { tracer } from '@/lib/sis/trace';
 import { fonctionDeLaPersonne, inscritLaDirection, lireFonctions, roleDeLaPersonne } from '@/lib/sis/fonctions';
@@ -92,7 +92,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
     const { statut, ...pousse } = personne;
     // Le garde-fou contre le disque plein, selon le statut (0.10.4).
-    const plafond = plafondDe(statut, await lirePlafondsDeStalwart(base));
+    // Le sien d'abord, s'il en a un (lot 5).
+    const plafond = (await plafondPropre(base, personne.email))?.plafond ?? plafondDe(statut, await lirePlafondsDeStalwart(base));
     const resultat = await pousserDansAnnuaire(creds, { ...pousse, role, groupes, plafond });
 
     await tracer({
