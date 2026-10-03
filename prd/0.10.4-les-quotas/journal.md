@@ -17,3 +17,9 @@ courrier et fichiers mêlés) ; ses autres quotas comptent des objets
 
 **Question** — plan § 4 : prévenir à 80 % ; le dépassement en pleine
 publication.
+
+**Question → réponse (Sadik).** Prévenir à 80 % : la jauge du rail le
+fait déjà (`StorageQuotaCircle`, aujourd'hui sur le quota de Stalwart).
+Le professeur qui dépasse : refuser, expliquer, prévenir l'administration ;
+un plafond propre à la personne dans la console d'administration, et un
+module complet des plafonds — d'où un lot de plus.
