@@ -72,3 +72,21 @@ quotas.
 - `translate`, `webdav`, `fetch-ical`, `calendar-agenda`, `push/preview`, `account/stalwart/jmap` exigent la session du socle ; `webdav` agit avec les droits de qui le demande.
 - `fetch-ical` valide l'adresse dans la résolution même (rebond DNS compris), et chaque redirection.
 - La télémétrie et la vérification de version de Bulwark sont éteintes (`BULWARK_TELEMETRY=off`, `BULWARK_UPDATE_CHECK=off`).
+
+## H. Sauvegardes et reprise
+
+Relevé et épreuves du 3 oct. Volumes : la base SIS 91 Mo, les données de
+Stalwart 82 Mo (`/opt/mail/data`), l'atelier 43 Mo (`/opt/atelier/donnees`).
+
+| | constat | preuve | gravité | suite |
+| --- | --- | --- | --- | --- |
+| H1 | **Aucune sauvegarde planifiée, de rien.** La base SIS ne se sauvegarde qu'avant une migration (`migrer-sis.mjs`) : nombreuses ces jours-ci, aucune un jour sans migration. | crontabs d'`ubuntu` et de `deploy` | **bloquant** | chantier des sauvegardes |
+| H2 | **Stalwart — le courrier, les agendas, le Drive du centre et toutes les pièces du LMS — n'a qu'une archive**, faite à la main avant la montée de version du 1ᵉʳ oct. (`stalwart-sauvegardes`). Elle se lit en entier (81 entrées) ; sa restauration n'est pas éprouvée. | `tar -tzf` | **bloquant** | chantier des sauvegardes |
+| H3 | **Rien ne quitte la machine.** Les sauvegardes vivent dans des volumes du même disque ; un disque perdu, ou un VPS perdu, emporte tout. La forge ne garde que le code. | volumes `sis-sauvegardes`, `stalwart-sauvegardes` | **bloquant** | chantier des sauvegardes, avec 0.10.2 |
+| H4 | L'atelier (projets Overleaf, Mongo) et les volumes du socle (réglages chiffrés des comptes, configuration du tableau de bord) ne sont sauvegardés par rien. | montages des conteneurs | rentrée | chantier des sauvegardes |
+| H5 | Les anciennes archives de Stalwart de septembre (`/opt/sauvegardes`, à `root`, d'avant 0.15) gardent des données d'un annuaire qui n'est plus. | `ls /opt/sauvegardes` | à suivre | Sadik |
+| H6 | Ce que devient le centre quand Stalwart, la base ou le disque tombent n'est pas éprouvé : l'épreuve serait la panne. | — | à suivre | l'environnement d'essai (0.10.2) |
+
+**Sain.**
+- **La restauration de la base SIS est éprouvée** : la sauvegarde du 3 oct. 11 h 28 (2,6 Mo, `pg_dump`) restaurée dans un PostgreSQL 16 jetable, sans réseau, en 2 s et sans une erreur ; personnes, inscriptions, séances, notes, publications et comptes d'identité au même compte que la production. Le jetable est détruit.
+- Les sauvegardes de la base vivent hors de l'arbre de travail, dans un volume nommé, lisibles de `root` seul (`-rw-------`), et les 30 dernières sont gardées.
