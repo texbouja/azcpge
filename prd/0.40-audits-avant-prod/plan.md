@@ -288,3 +288,68 @@ relevé et un commit.
    recensement entre dans l'axe I (*les restes des anciens projets*) ;
    l'environnement d'essai reste dans le champ, en ce qu'il occupe la
    machine et l'expose.
+
+## 8. État au 3 oct. 2026 — la synthèse
+
+Les onze lots ont eu lieu ; le relevé (`releve.md`) porte chaque constat,
+sa preuve et sa suite, et ce qui a été trouvé sain. En chemin, ce qui
+était une faille ou une demande de Sadik a été réglé aussitôt, de concert :
+`mail.mpstar.ma` fermé au public, la sentinelle qui répare de nouveau,
+la carte des secrets sortie du dépôt et de son historique.
+
+### Le compte
+
+| axe | bloquant | rentrée | à suivre | réglé |
+| --- | --- | --- | --- | --- |
+| A — le code et le site | 1 ¹ | 2 | 3 | 1 |
+| B — l'identité | 1 | 1 | 1 | 3 |
+| C — les droits | — | 2 | 2 | — |
+| D — les fausses manœuvres | — | 1 | 2 | — |
+| E — les données personnelles | — | 4 | — | — |
+| F — le stockage | 2 | 2 | 1 | — |
+| G — les performances | — | — | 4 | — |
+| H — les sauvegardes | 3 | 1 | 2 | — |
+| I — l'exploitation | — | 3 | 3 | 1 |
+| J — la surface héritée | — | 2 | 1 | — |
+
+¹ A1 — le nom et la ville du centre dans chaque document imprimé — ne
+bloque que pour un autre centre ; pour celui-ci, il attend la rentrée.
+
+### Ce qui bloque la production
+
+1. **H1, H2, H3 — rien n'est sauvegardé chaque nuit, et rien ne quitte la
+   machine.** La base se restaure (éprouvé) ; Stalwart, qui porte le
+   courrier et toutes les pièces du LMS, n'a qu'une archive faite à la main.
+2. **F1, F2 — aucun quota** : un compte, un élève compris, peut remplir le
+   disque et arrêter la plateforme. Le quota par personne voulu par Sadik
+   se compte au socle ; un plafond large par compte, dans Stalwart, borne
+   l'accident en attendant (F4).
+3. **B1 — le tableau de bord de Bulwark s'ouvre encore par un mot de passe
+   partagé**, sans facteur second ; seul `sisadmin` doit l'ouvrir.
+
+### À trancher (Sadik)
+
+| | la question |
+| --- | --- |
+| C3 | La direction lit-elle les publications des groupes de professeurs ? (`sisadmin`, non : Sadik, 3 oct.) |
+| B4 | Le TOTP obligatoire pour `admin`, `superStaff`, `staff` ? |
+| D3 | Une note de DS visible de l'élève dès sa saisie, ou après un geste ? |
+| E3 | Combien de temps garde-t-on les données d'un élève parti, et les traces ? |
+| I6 | L'AGPL : offrir la source aux usagers, ou changer de licence ? |
+| F | La cible des quotas pour les staff et les colleurs. |
+
+### L'ordre proposé des chantiers
+
+| | chantier | constats |
+| --- | --- | --- |
+| 1 | **Les sauvegardes** — la base et Stalwart chaque nuit, une copie hors de la machine, la restauration éprouvée sur l'essai | H1-H4 |
+| 2 | **Les quotas** — le plafond par compte dans Stalwart d'abord, puis le compte par personne au relais JMAP, réglable sans reconstruire | F1-F5 |
+| 3 | **L'identité, suite** — le tableau de bord de Bulwark au seul `sisadmin` ; le TOTP selon B4 ; HSTS sur `az.mpstar.ma` ; l'envoi de greffons fermé | B1, B3-B5, J3 |
+| 4 | **Les droits de `sisadmin` et de la direction** — ce que voit la direction, ce que voit `sisadmin` ; les adresses de groupe dans les droits d'une publication | C1, C1 bis, C3, D1, D2 |
+| 5 | **Les données personnelles** — une politique de confidentialité, la durée de conservation, la rotation des journaux, ce qui part chez DuckDuckGo et MyMemory | E1-E5, J1 |
+| 6 | **L'exploitation** — la montée des dépendances, les images épinglées, les tâches hors de la crontab d'un utilisateur, DMARC et SPF, la licence | I2-I7 |
+| 7 | **Le code et le site** — le centre hors du paquet Typst et des scripts ; avec la séparation dev/prod (0.10.2), l'épreuve sous un autre domaine et la mesure du pic | A1-A6, G3 |
+
+Les numéros se posent à l'ouverture de chaque chantier (`prd/README.md`).
+Les points *à suivre* (G, J2, A4-A6…) attendent un chantier qui passe par
+là, plutôt qu'un chantier à eux.
