@@ -39,3 +39,17 @@ demeurent (`/etc/passwd`, `group`, `subuid`, `subgid`). Dans le dépôt :
 commentaires de code (`lib/sis/recurrence.ts`, migration `0007`), le
 reste dans `prd/` et `docs/etude-0.10/`. Rien dans `/etc/nginx`, ni
 `systemd`, ni Docker. Le détail ira au relevé, axe I.
+
+## 3 oct. 2026 — lot 1, l'inventaire
+
+**Contradiction — un fichier hors de la liste de `prd/README.md`.**
+L'inventaire (157 routes, les portes d'entrée, l'environnement lu, les
+hôtes appelés) est la matière des lots 2 à 11 : trop long pour le plan, ce
+n'est pas un constat pour le relevé. Il vit dans `inventaire.md`, à côté.
+
+**Relevé, pour les lots qui suivent.** 39 routes sans garde reconnue par
+motif (`à lire`) — dont `/jmap`, `lms/cohortes`, `wopi`, `relai`, `settings`
+et la famille `auth/*`. Deux sorties de données non annoncées par le plan :
+`/api/favicon` interroge `icons.duckduckgo.com` avec le domaine d'un
+correspondant, et `/api/translate` envoie le texte d'un courrier à MyMemory
+(axe E). `BUILD_ARGS` est dans `azcpge.env` sans que le code le lise.
