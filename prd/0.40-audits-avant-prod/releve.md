@@ -40,7 +40,16 @@ quotas.
 | | constat | preuve | gravité | suite |
 | --- | --- | --- | --- | --- |
 | B1 | **Le tableau de bord de Bulwark s'ouvre par un mot de passe partagé**, sans TOTP, à côté de la connexion automatique du rôle `admin`. Sadik (3 oct.) : seul `sisadmin` l'ouvre. La porte au mot de passe est de trop ; elle donne la configuration, et l'envoi de greffons et de thèmes (`pluginsUploadEnabled: true`). Où vit le secret est hors champ. | `/api/admin/auth` : `enabled: true` ; `lib/admin/password.ts` | **bloquant** | chantier de l'identité |
-| B2 | **La porte d'administration de Stalwart, hors du socle**, est voulue (Sadik, 3 oct.) ; il faut savoir si elle s'ouvre encore (`mail.mpstar.ma`) et si elle tient les normes : facteur second, bannissement, journal. | — | à examiner | lot 3 |
+| B2 | **La porte d'administration de Stalwart, voulue (Sadik, 3 oct.), est ouverte à tout Internet par mot de passe seul** : la page de connexion de Stalwart (`mail.mpstar.ma/login`) et l'authentification Basic sur `/jmap`, que le CLI emploie avec l'admin de secours. Aucun facteur second possible sur ce compte ; nginx ne filtre aucune adresse. | relevé anonyme ; `/etc/nginx/sites-enabled/mail.mpstar.ma` | rentrée | chantier de l'identité : réserver ces chemins à des adresses connues, ou à un tunnel |
+| B3 | **Le bannissement de Stalwart est lâche pour une porte à mot de passe** : 100 échecs par jour et par adresse avant un jour de ban ; rien contre une attaque répartie. Le socle compte de même (`ECHECS_AVANT_BANNISSEMENT = 100`), mais derrière le facteur second qu'il offre. | `stalwart-cli get Security` ; `lib/identite/bannissement.ts` | à suivre | avec B2 |
+| B4 | **Le TOTP n'est obligatoire pour aucun rôle**, `sisadmin` et la direction compris : un mot de passe seul ouvre toutes les fiches du centre. | aucune exigence de `twoFactorEnabled` dans le code | rentrée — **à trancher** : obligatoire pour `admin`, `superStaff`, `staff` ? | chantier de l'identité |
+| B5 | **Pas de HSTS**, ni sur `az.mpstar.ma` ni sur `mail.mpstar.ma` ; Stalwart ne pose aucun en-tête de sécurité et sa politique CORS est permissive. | `curl -I` ; `stalwart-cli get Http` | rentrée | nginx (Sadik) ; Stalwart |
+
+**Sain.**
+- **Better Auth 1.7.7** : inscription fermée ; Google sans liaison implicite ni création de compte ; `x-real-ip` (posé par nginx) et non `X-Forwarded-For` ; limite de débit et bannissement comptés en base ; `/token` et l'usurpation d'identité désactivés ; mot de passe d'au moins 10 caractères ; sessions fermées à la réinitialisation. Les avis publiés en 2026 sont corrigés avant cette version (1.6.11 à 1.6.14).
+- **Les cookies de session** : `__Secure-`, `HttpOnly`, `Secure`, `SameSite=Lax`, de session sans *Rester connecté* (relevés à une connexion réelle).
+- **Les en-têtes du socle** : CSP à nonce, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
+- **Stalwart 0.16.24** : le dashboard est fermé (`/admin/` → 404) ; la session JMAP anonyme ne porte aucun compte (elle dit les limites du serveur) ; CVE-2026-81036 (redirection OAuth non vérifiée) est corrigée depuis 0.16.20 ; mots de passe en Argon2id.
 
 ## E. Les données personnelles
 
