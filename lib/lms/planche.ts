@@ -39,6 +39,8 @@ export interface PlancheLue {
   source: string | null;
   /** Un fichier neuf à ranger (mode fichier) : son blob, déjà téléversé par le colleur. */
   fichier: { blobId: string; nom: string; type: string } | null;
+  /** Le fichier joint retiré (mode fichier, sans fichier neuf) : la planche n'en a plus. */
+  retirer?: boolean;
 }
 
 /** Ce que le colleur envoie : le programme de la colle, et les planches changées. */
@@ -69,7 +71,7 @@ function lireLaPlanche(corps: Record<string, unknown>): LectureDePlanche {
       : null;
     if (fichier && (!fichier.blobId || !fichier.nom)) return { ok: false, error: 'fichier_invalide', champ: 'fichier' };
     if (fichier && !/^(application\/pdf|image\/(png|jpeg|webp|gif))$/.test(fichier.type)) return { ok: false, error: 'fichier_non_pris', champ: 'fichier' };
-    return { ok: true, planche: { eleveId, mode, source: null, fichier } };
+    return { ok: true, planche: { eleveId, mode, source: null, fichier, ...(!fichier && corps.retirer === true ? { retirer: true } : {}) } };
   }
 
   const source = texte(corps.source, SOURCE_MAX);
@@ -235,7 +237,7 @@ export async function ecrireLaPlanche(
   auteur: string,
   fichierRange: { noeud: string; nom: string } | null
 ): Promise<void> {
-  const garderLeFichier = p.mode === 'fichier' && !fichierRange;
+  const garderLeFichier = p.mode === 'fichier' && !fichierRange && !p.retirer;
   const valeurs = {
     mode: p.mode,
     source: p.mode === 'fichier' ? null : p.source,

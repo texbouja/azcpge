@@ -246,7 +246,9 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
             const { blobId, type } = await client.uploadBlob(x.fichier);
             fichier = { blobId, nom: x.fichier.name, type: type || x.fichier.type };
           }
-          planches.push({ eleveId, mode: x.mode, source: x.mode === "markdown" ? x.markdown : x.mode === "riche" ? x.riche ?? JSON.stringify({ type: "doc" }) : null, fichier });
+          // Un fichier retiré : le mode fichier, sans fichier ni nom (0.27).
+          const retirer = x.mode === "fichier" && !x.fichier && !x.fichierNom;
+          planches.push({ eleveId, mode: x.mode, source: x.mode === "markdown" ? x.markdown : x.mode === "riche" ? x.riche ?? JSON.stringify({ type: "doc" }) : null, fichier, ...(retirer ? { retirer } : {}) });
         }
         const r = await apiFetch("/api/lms/colles/planches", {
           method: "PUT",
@@ -354,7 +356,10 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
                 {(b.fichier?.name ?? b.fichierNom) && (
                   <p className="flex items-center gap-2 text-sm">
                     <Paperclip className="w-4 h-4 text-muted-foreground" />
-                    <span className="truncate">{b.fichier?.name ?? b.fichierNom}</span>
+                    <span className="min-w-0 flex-1 truncate">{b.fichier?.name ?? b.fichierNom}</span>
+                    <button type="button" onClick={() => { if (courant) modifier(courant, { fichier: null, fichierNom: null }); setApercu(null); }} title={t("retirer")} aria-label={t("retirer")} className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                      <X className="w-4 h-4" />
+                    </button>
                   </p>
                 )}
                 <input ref={entree} type="file" accept="application/pdf,image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => { if (courant) modifier(courant, { fichier: e.target.files?.[0] ?? null }); e.target.value = ""; }} />

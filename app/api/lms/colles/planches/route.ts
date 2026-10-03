@@ -87,7 +87,7 @@ export async function PUT(request: NextRequest) {
       await ecrireLaPlanche(acteur.base, creneauId, semaine, planche, avant, acteur.adresse, range);
 
       // L'ancien fichier, remplacé ou quitté, ne reste pas dans le dossier.
-      if (avant?.fichier && (range || planche.mode !== 'fichier')) {
+      if (avant?.fichier && (range || planche.mode !== 'fichier' || planche.retirer)) {
         await supprimer(ctx.creds, acteur.lmsId as string, [avant.fichier]).catch(() => undefined);
       }
       ecrites.push(`${eleve.nom} ${planche.mode}${range ? ` · ${range.nom}` : ''}`);

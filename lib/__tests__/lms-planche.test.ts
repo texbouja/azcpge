@@ -61,3 +61,22 @@ describe('l’en-tête de la planche d’un élève', () => {
     expect(enteteDeLEleve(colle, 'autre', null)).toBeNull();
   });
 });
+
+describe('la planche : retirer le fichier joint (0.27)', () => {
+  const avec = (p: Record<string, unknown>) => lireLEnvoi({ creneauId: 'c1', semaine: '2026-09-28', planches: [{ eleveId: 'e1', mode: 'fichier', ...p }] });
+
+  it('le mode fichier, sans fichier neuf, peut se dire retiré', () => {
+    const lu = avec({ fichier: null, retirer: true });
+    expect(lu.ok && lu.envoi.planches[0].retirer).toBe(true);
+  });
+
+  it('un fichier neuf l’emporte sur le retrait', () => {
+    const lu = avec({ fichier: { blobId: 'b', nom: 'p.pdf', type: 'application/pdf' }, retirer: true });
+    expect(lu.ok && lu.envoi.planches[0].retirer).toBeUndefined();
+  });
+
+  it('sans le dire, rien n’est retiré', () => {
+    const lu = avec({ fichier: null });
+    expect(lu.ok && lu.envoi.planches[0].retirer).toBeUndefined();
+  });
+});
