@@ -53,3 +53,16 @@ et la famille `auth/*`. Deux sorties de données non annoncées par le plan :
 `/api/favicon` interroge `icons.duckduckgo.com` avec le domaine d'un
 correspondant, et `/api/translate` envoie le texte d'un courrier à MyMemory
 (axe E). `BUILD_ARGS` est dans `azcpge.env` sans que le code le lise.
+
+**Question → réponse (Sadik), B1 et C1 du relevé.**
+B1 — garder une seconde porte d'administration **de Stalwart**, hors du
+socle (autrefois `mail.mpstar.ma`) ; elle doit respecter les normes de
+sécurité. Que le mot de passe vive en clair dans les secrets du VPS est
+hors champ : il ira dans un coffre, puis sera effacé du serveur.
+C1 — `sisadmin` n'est pas l'administration : c'est le **garant de
+l'intégrité de la plateforme**. Il voit tout ce que voit le `superStaff`,
+édite tout ce qu'il édite, et écrit là où sa tâche le demande ; il est le
+seul à ouvrir le tableau de bord de Bulwark (un module du rail qu'il est
+seul à voir). Il ne voit pas les publications des groupes de professeurs,
+qui restent confidentielles. `FOUNDATIONS`, décision 8, ne le dit pas
+encore.

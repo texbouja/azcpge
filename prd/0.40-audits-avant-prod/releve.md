@@ -17,7 +17,10 @@ objets de démonstration.
 
 | | constat | preuve | gravité | suite |
 | --- | --- | --- | --- | --- |
-| C1 | **Le rôle `admin` lit et écrit la scolarité** : notes (saisir, rectifier), appréciations, fiches, conseils, absences, et lit tout le LMS (`consulter_tout`). `FOUNDATIONS`, décision 8 : « l'administration administre, elle ne lit pas ». | `rbac_ecrans` (inventaire § 5) | rentrée — **à trancher** : voulu pour `sisadmin@`, ou à retirer | chantier des droits |
+| C1 | **`sisadmin` lit et modifie toute publication du LMS**, celles des groupes de professeurs comprises, brouillons compris : `peutEcrire` rend vrai à qui tient `lms/administrer`, et `peutLire` en découle. Sadik (3 oct.) : il ne voit pas les publications des groupes de professeurs. | `lib/lms/acces.ts`, `peutEcrire`/`peutLire` | rentrée | chantier des droits |
+| C1 bis | **`sisadmin` n'a pas tout ce qu'a la direction** : ni *Groupes* (`cohortes`), ni *Colloscope*, ni la grille des colles, ni *Rapports de colle*. Sadik : il voit et édite tout ce que voit et édite le `superStaff`. | `rbac_ecrans` (inventaire § 5) | rentrée | chantier des droits |
+| C1 ter | `FOUNDATIONS`, décision 8 (« l'administration administre, elle ne lit pas ») ne dit pas le rôle de `sisadmin`, garant de l'intégrité (Sadik, 3 oct.) : la décision est à amender. | journal, 3 oct. | à suivre | Sadik |
+| C3 | Le `superStaff` (`consulter_tout`) lit toute publication publiée, celles des groupes de professeurs comprises. Confidentielles pour `sisadmin` : le sont-elles aussi pour la direction ? | `peutLire` | **à trancher** | chantier des droits |
 | C2 | La couverture des épreuves d'attaque est mince : quatre cas pour l'élève, aucun sur les identifiants d'autrui (`lib/__tests__/sis-attaque.test.ts`). Les épreuves de ce lot ne sont rejouables que de main d'homme. | lecture | à suivre | les épreuves de ce lot, en tests de routes |
 
 **Sain.**
@@ -36,7 +39,8 @@ quotas.
 
 | | constat | preuve | gravité | suite |
 | --- | --- | --- | --- | --- |
-| B1 | **Une seconde porte d'administration** : le tableau de bord de Bulwark s'ouvre encore par un mot de passe partagé (`ADMIN_PASSWORD`, dans `azcpge.env`, haché dans `admin.json`), sans TOTP, à côté de l'identité du socle. Limité en débit. Il donne la configuration, et l'envoi de greffons et de thèmes (`pluginsUploadEnabled: true`). « Basculement, pas coexistence. » | `/api/admin/auth` : `enabled: true` ; `lib/admin/password.ts` | **bloquant** — **à déclarer** : est-ce une faille au sens du § 7 ? | lot 3 |
+| B1 | **Le tableau de bord de Bulwark s'ouvre par un mot de passe partagé**, sans TOTP, à côté de la connexion automatique du rôle `admin`. Sadik (3 oct.) : seul `sisadmin` l'ouvre. La porte au mot de passe est de trop ; elle donne la configuration, et l'envoi de greffons et de thèmes (`pluginsUploadEnabled: true`). Où vit le secret est hors champ. | `/api/admin/auth` : `enabled: true` ; `lib/admin/password.ts` | **bloquant** | chantier de l'identité |
+| B2 | **La porte d'administration de Stalwart, hors du socle**, est voulue (Sadik, 3 oct.) ; il faut savoir si elle s'ouvre encore (`mail.mpstar.ma`) et si elle tient les normes : facteur second, bannissement, journal. | — | à examiner | lot 3 |
 
 ## E. Les données personnelles
 
