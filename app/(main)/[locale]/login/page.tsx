@@ -1100,8 +1100,10 @@ export default function LoginPage() {
                   </div>
                 )}
               </div>
-            ) : identite === "socle" && !isAddAccountMode ? (
-              /* La connexion du socle (chantier 0.15) : Stalwart n'atteste plus. */
+            ) : identite === "socle" ? (
+              /* La connexion du socle (chantier 0.15) : Stalwart n'atteste plus.
+                 Le mode « ajouter un compte » y mène aussi (0.15.1) : l'ancien
+                 formulaire était une porte vers l'identité de Bulwark. */
               <ConnexionDuSocle google={identiteGoogle} />
             ) : (
               /* Login Form */

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, useId } from "react";
+import { useConfig } from "@/hooks/use-config";
 import { createPortal } from "react-dom";
 import { Check, Plus, LogOut, Settings, Star, ChevronDown, AlertCircle, GripVertical, X, Compass } from "lucide-react";
 import { MenuAssistance, MenuVoirComme } from "@/components/identite/voir-comme";
@@ -57,6 +58,7 @@ export function AccountSwitcher({ variant = "rail", className }: AccountSwitcher
   });
 
   const accounts = useAccountStore((s) => s.accounts);
+  const { identite } = useConfig();
   const setDefaultAccount = useAccountStore((s) => s.setDefaultAccount);
   const reorderAccounts = useAccountStore((s) => s.reorderAccounts);
   // Read activeAccountId from authStore so the selector matches the actually-loaded
@@ -355,7 +357,10 @@ export function AccountSwitcher({ variant = "rail", className }: AccountSwitcher
           </div>
 
           {/* Separator + Add Account */}
-          {accounts.length < getMaxAccounts() && (
+          {/* **Un compte par navigateur en mode socle** (0.15.1) : Better Auth y
+              tient une seule session — un second compte prendrait la place du
+              premier, dont le nom resterait affiché. */}
+          {identite !== "socle" && accounts.length < getMaxAccounts() && (
             <div className="border-t border-border">
               <button
                 onClick={handleAddAccount}
