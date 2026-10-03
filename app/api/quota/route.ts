@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { baseSis } from '@/db/client';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
-import { mesurerLeQuota } from '@/lib/sis/quota';
+import { lireLeQuota } from '@/lib/sis/quota';
 import { logger } from '@/lib/logger';
 
 /**
@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   const creds = await getStalwartCredentials(request);
   if (!creds) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
   try {
-    return NextResponse.json(await mesurerLeQuota(creds, baseSis()));
+    return NextResponse.json(await lireLeQuota(creds, baseSis()));
   } catch (error) {
     logger.error('Quota : la mesure a échoué', { error: error instanceof Error ? error.message : 'inconnu' });
     return NextResponse.json({ error: 'indisponible' }, { status: 503 });

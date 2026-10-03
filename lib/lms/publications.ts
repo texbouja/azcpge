@@ -18,7 +18,7 @@ import {
   personnes
 } from '@/db/schema';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
-import { exigerLaPlaceDesPieces } from '@/lib/sis/quota';
+import { exigerLaPlaceDesPieces, marquerARefaire } from '@/lib/sis/quota';
 import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
 import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
 import { expedierCourrier } from '@/lib/sis/courrier';
@@ -569,7 +569,13 @@ export async function retirerPiece(ctx: Contexte, pieceId: string): Promise<void
   // Un refus garde la ligne : le fichier ne reste pas orphelin dans Files.
   await supprimer(ctx.creds, ctx.lmsId, [piece.noeud]);
   await ctx.base.delete(lmsPieces).where(eq(lmsPieces.id, pieceId));
-  await ctx.base.update(lmsPublications).set({ modifieeLe: new Date() }).where(eq(lmsPublications.id, piece.publicationId));
+  const [pub] = await ctx.base
+    .update(lmsPublications)
+    .set({ modifieeLe: new Date() })
+    .where(eq(lmsPublications.id, piece.publicationId))
+    .returning({ auteur: lmsPublications.auteur });
+  // La place change pour qui retire, et pour l'auteur dont le dossier perd la pièce (0.10.4).
+  await Promise.all([ctx.creds.username, pub?.auteur].filter((a): a is string => !!a).map((a) => marquerARefaire(ctx.base, a)));
 }
 
 /**

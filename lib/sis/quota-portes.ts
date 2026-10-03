@@ -5,7 +5,7 @@ import { personnes } from '@/db/schema';
 import { getStalwartCredentials, type StalwartCredentials } from '@/lib/stalwart/credentials';
 import { fetchJmapServer } from '@/lib/stalwart/server-fetch';
 import { compteLms } from '@/lib/lms/fichiers';
-import { comptePersonnel, exigerLaPlace, mesurerLeQuota, QuotaDepasse, tailleDesBlobs } from '@/lib/sis/quota';
+import { comptePersonnel, exigerLaPlace, marquerARefaire, mesurerLeQuota, QuotaDepasse, tailleDesBlobs } from '@/lib/sis/quota';
 import type { EcritureDeFichiers } from '@/lib/identite/relais-jmap';
 
 /**
@@ -38,7 +38,11 @@ export async function refusDesFichiers(request: NextRequest, ecritures: Ecriture
   const comptes = [personnel, lmsId].filter((c): c is string => !!c);
   const comptees = ecritures.filter((e) => comptes.includes(e.accountId));
   const blobIds = comptees.flatMap((e) => e.blobIds);
-  if (!blobIds.length) return null;
+  // Un retrait, un renommage, un déplacement : la place change, la mesure est à refaire.
+  if (!blobIds.length) {
+    if (comptees.length) await marquerARefaire(base, adresse);
+    return null;
+  }
   try {
     const ajout = await tailleDesBlobs(creds, blobIds, [...comptes, ...comptees.map((e) => e.accountId)]);
     await exigerLaPlace(creds, base, ajout, 'files');
@@ -61,11 +65,17 @@ function refusHttp(error: unknown): NextResponse | null {
  * ou rien.
  */
 export async function refusAuWebdav(creds: StalwartCredentials, methode: string, cible: string, longueur: string | null): Promise<NextResponse | null> {
+  if (methode === 'DELETE' || methode === 'MOVE') {
+    await marquerARefaire(() => baseSis(), creds.username);
+    return null;
+  }
   if (methode !== 'PUT' && methode !== 'COPY') return null;
   const base = baseSis();
   if (methode === 'COPY') {
     const c = await mesurerLeQuota(creds, base);
-    return c.quota === null ? null : NextResponse.json({ error: 'copie_fermee' }, { status: 403 });
+    if (c.quota !== null) return NextResponse.json({ error: 'copie_fermee' }, { status: 403 });
+    await marquerARefaire(base, creds.username);
+    return null;
   }
   const n = Number(longueur);
   if (longueur === null || !Number.isSafeInteger(n) || n < 0) return NextResponse.json({ error: 'longueur_requise' }, { status: 411 });

@@ -19,6 +19,8 @@ vi.mock('next/server', () => {
 });
 vi.mock('@/lib/logger', () => ({ logger: { error: () => {}, debug: () => {} } }));
 vi.mock('@/lib/stalwart/credentials', () => ({ getStalwartCredentials: vi.fn() }));
+// Le quota du socle (0.10.4) a ses propres tests : ici, le relais seul.
+vi.mock('@/lib/sis/quota-portes', () => ({ refusAuWebdav: vi.fn(async () => null) }));
 
 import { POST } from '@/app/api/webdav/route';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';

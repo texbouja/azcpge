@@ -9,7 +9,8 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
 import { ImagePreviewModal } from "@/components/files/image-preview-modal";
 import { FilePreviewModal } from "@/components/files/file-preview-modal";
-import { cn } from "@/lib/utils";
+import { cn, formatFileSize } from "@/lib/utils";
+import { donneesDuRefus, refusDeQuota, type RefusDeQuota } from "@/lib/quota/refus";
 import { Superposition } from "@/components/sis/superposition";
 import { TexteDeMessage } from "@/components/fils/texte";
 import { convertir, EditeurDeTexte, enMarkdown, type ModeDeTexte } from "@/components/lms/editeur-de-texte";
@@ -177,6 +178,7 @@ function EntreeDuCahier({ seance, classeId, matiereId, onFerme }: { seance: Sean
   const [travail, setTravail] = useState(seance.entree?.travail ?? "");
   const [pour, setPour] = useState(seance.entree?.travailPour ?? seance.echeance ?? "");
   const [etat, setEtat] = useState<"enregistree" | "a_enregistrer" | "enregistrement" | "echec">("enregistree");
+  const [refus, setRefus] = useState<RefusDeQuota | null>(null);
   const client = useAuthStore((s) => s.client);
   const [pieces, setPieces] = useState<Piece[]>(seance.entree?.pieces ?? []);
   const [depot, setDepot] = useState(false);
@@ -198,7 +200,11 @@ function EntreeDuCahier({ seance, classeId, matiereId, onFerme }: { seance: Sean
           headers: { ...getActiveAccountSlotHeaders(), "Content-Type": "application/json" },
           body: JSON.stringify({ blobId, nom: f.name, type: type || f.type })
         });
-        if (!r.ok) throw new Error(String(r.status));
+        if (!r.ok) {
+          setRefus(refusDeQuota(await r.json().catch(() => null)));
+          throw new Error(String(r.status));
+        }
+        setRefus(null);
         const { id } = (await r.json()) as { id: string };
         setPieces((p) => [...p, { id, nom: f.name, type: type || f.type, blobId: null }]);
       } catch {
@@ -264,7 +270,7 @@ function EntreeDuCahier({ seance, classeId, matiereId, onFerme }: { seance: Sean
             {seance.type === "tp" && <p className="text-xs text-muted-foreground">{seance.groupe ? `TP · ${seance.groupe}` : "TP"}</p>}
           </div>
           <span className="text-xs text-muted-foreground">
-            {etat === "enregistrement" ? t("planche_enregistrement") : etat === "enregistree" ? t("planche_enregistree") : etat === "echec" ? t("cahier_echec") : ""}
+            {etat === "enregistrement" ? t("planche_enregistrement") : etat === "enregistree" ? t("planche_enregistree") : etat === "echec" ? (refus ? t("erreur_quota_depasse", donneesDuRefus(refus, formatFileSize)) : t("cahier_echec")) : ""}
           </span>
           <button type="button" onClick={() => void fermer()} title={t("fermer")} className="rounded p-1 text-muted-foreground hover:bg-muted">
             <X className="h-4 w-4" />

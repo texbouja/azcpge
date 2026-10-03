@@ -5,7 +5,7 @@ import { cleDuProfesseur, dossierRacine, principaux } from '@/lib/lms/publicatio
 import { GROUPE_DIRECTION } from '@/lib/lms/groupes';
 import { creer, dossierEnfant, LECTURE, lireNoeuds, modifier, nomLibre, supprimer, tousLesNoeuds, TOUT, type Droits } from '@/lib/lms/fichiers';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
-import { exigerLaPlaceDesPieces } from '@/lib/sis/quota';
+import { exigerLaPlaceDesPieces, marquerARefaire } from '@/lib/sis/quota';
 
 /**
  * **Les pièces du cahier de textes** (chantier 0.25) — un manuscrit
@@ -86,6 +86,7 @@ export async function retirerLaPiece(ctx: Contexte, seanceId: string, pieceId: s
   if (!p) return false;
   await ctx.base.delete(cahierPieces).where(eq(cahierPieces.id, pieceId));
   await supprimer(ctx.creds, ctx.lmsId, [p.noeud]).catch(() => undefined);
+  await marquerARefaire(ctx.base, ctx.creds.username);
   return true;
 }
 

@@ -1,3 +1,4 @@
+import { ErreurJmap } from '@/lib/quota/refus';
 import { generateUUID } from '@/lib/utils';
 import type { Email, Mailbox, MailboxRights, StateChange, AccountStates, CollectionChanges, ShareNotification, BusyPeriod, CalendarParticipantIdentity, CalendarEventNotification, Thread, Identity, EmailAddress, ContactCard, AddressBook, AddressBookRights, VacationResponse, Calendar, CalendarComponentType, CalendarRights, CalendarEvent, CalendarEventFilter, CalendarTask, CreateCalendarOptions, FileNode, FileNodeFilter, FileNodeRights, Principal, PushSubscription, EmailPushConfig, EmailSubmission, ScheduledEmail, SendEmailResult, SharedAccount } from "./types";
 import type { SieveScript, SieveCapabilities } from "./sieve-types";
@@ -7285,7 +7286,7 @@ export class JMAPClient implements IJMAPClient {
 
     const result = response.methodResponses?.[0];
     if (!result || result[0] === "error") {
-      throw new Error(result?.[1]?.description || "FileNode/set create failed");
+      throw new ErreurJmap(result?.[1]?.description || "FileNode/set create failed", result?.[1] ?? {});
     }
     const created = result[1].created?.file0;
     if (!created) {
@@ -7415,7 +7416,7 @@ export class JMAPClient implements IJMAPClient {
 
     const result = response.methodResponses?.[0];
     if (!result || result[0] === "error") {
-      throw new Error(result?.[1]?.description || "FileNode copy failed");
+      throw new ErreurJmap(result?.[1]?.description || "FileNode copy failed", result?.[1] ?? {});
     }
     const created = result[1].created?.copy0;
     if (!created) {

@@ -9,7 +9,8 @@ import { Download, FileText, Loader2, Paperclip, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
-import { cn } from "@/lib/utils";
+import { cn, formatFileSize } from "@/lib/utils";
+import { donneesDuRefus, refusDeQuota, type RefusDeQuota } from "@/lib/quota/refus";
 import { ProgrammeLu, type ProgrammeDeColle } from "@/components/lms/lms-programme-de-colle";
 import { markdownEnTiptap, tiptapEnMarkdown, type NoeudTiptap } from "@/lib/sis/tiptap-markdown";
 import { Superposition } from "@/components/sis/superposition";
@@ -85,6 +86,7 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
   const [programme, setProgramme] = useState<ProgrammeDeColle | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [refus, setRefus] = useState<RefusDeQuota | null>(null);
   const [enregistree, setEnregistree] = useState(false);
   const [apercu, setApercu] = useState<string | null>(null);
   const [refusApercu, setRefusApercu] = useState<string | null>(null);
@@ -258,6 +260,7 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
         if (!r.ok) {
           const corps = (await r.json().catch(() => ({}))) as { error?: string };
           setErreur(corps.error ?? "indisponible");
+          setRefus(refusDeQuota(corps));
           return false;
         }
         // N'est enregistré que ce qui n'a pas bougé depuis l'envoi.
@@ -420,7 +423,7 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
         )}
 
         <footer className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
-          {cleErreur && <p className="me-auto text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur) : t("erreur_indisponible")}</p>}
+          {cleErreur && <p className="me-auto text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur, refus ? donneesDuRefus(refus, formatFileSize) : {}) : t("erreur_indisponible")}</p>}
           {/* L'état de l'enregistrement, comme une donnée. */}
           {!cleErreur && (enCours || aSauver ? (
             <span className="me-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground">

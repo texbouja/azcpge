@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/browser-navigation';
 import { create } from "zustand";
 import { Email, Mailbox, StateChange, ScheduledEmail, SendEmailResult, isUnifiedMailboxId, isCrossViewId } from "@/lib/jmap/types";
 import type { UnifiedMailboxRole, CrossView } from "@/lib/jmap/types";
@@ -1926,6 +1927,16 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
 
   fetchQuota: async (client) => {
     try {
+      // **Le quota du socle** (0.10.4, lot 4) : ce qu'on dépose par
+      // l'application, hors courrier — et non le plafond de Stalwart. Sans
+      // quota (le staff), pas de jauge.
+      const reponse = await apiFetch('/api/quota');
+      if (reponse.ok) {
+        const q = (await reponse.json()) as { utilise: number; quota: number | null };
+        set({ quota: q.quota ? { used: q.utilise, total: q.quota } : null });
+        return;
+      }
+      // Hors du socle (démonstration) : le quota du serveur.
       const quota = await resolveActionClient(client).getQuota();
       set({ quota });
     } catch {

@@ -10,6 +10,7 @@ import { useEmailStore } from "@/stores/email-store";
 import { SEGMENT_PARTAGES, useFileStore } from "@/stores/file-store";
 import { toast } from "@/stores/toast-store";
 import { cn, formatFileSize } from "@/lib/utils";
+import { refusDeQuota } from "@/lib/quota/refus";
 import { NavigationRail } from "@/components/layout/navigation-rail";
 import { MobileHeader } from "@/components/layout/mobile-header";
 import { SidebarAppsModal } from "@/components/layout/sidebar-apps-modal";
@@ -49,7 +50,7 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
   const accounts = useAccountStore((s) => s.accounts);
   const { showAppsModal, inlineApp, loadedApps, handleManageApps, handleInlineApp, closeInlineApp, closeAppsModal } = useSidebarApps();
   const [initialCheckDone, setInitialCheckDone] = useState(() => useAuthStore.getState().isAuthenticated && !!useAuthStore.getState().client);
-  const { quota, isPushConnected } = useEmailStore();
+  const { quota, isPushConnected, fetchQuota } = useEmailStore();
   const {
     currentPath,
     resources,
@@ -324,6 +325,22 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
 
   const maxSizeUpload = client?.getMaxSizeUpload() || 0;
 
+  // **Le quota du socle** (0.10.4, lot 4) : la jauge suit chaque dépôt et
+  // chaque retrait ; un refus dit la place prise, la place permise, la demande.
+  const rafraichirLaJauge = useCallback(() => {
+    if (client) void fetchQuota(client);
+  }, [client, fetchQuota]);
+  const signalerLEchec = useCallback((err: unknown, cle: string) => {
+    const q = refusDeQuota(err);
+    if (q) {
+      toast.error(t("quota_depasse", { utilise: formatFileSize(q.utilise), quota: formatFileSize(q.quota), demande: formatFileSize(q.demande) }));
+    } else if (err instanceof Error && err.message === "lms_en_lecture") {
+      toast.error(t("lms_en_lecture"));
+    } else {
+      toast.error(t(cle));
+    }
+  }, [t]);
+
   const handleUploadFiles = useCallback(async (files: File[]) => {
     if (maxSizeUpload > 0) {
       const oversized = files.filter(f => f.size > maxSizeUpload);
@@ -338,9 +355,11 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
       toast.success(t("upload_success", { count: files.length }));
     } catch (err) {
       console.error("Failed to upload files:", err);
-      toast.error(t("upload_error"));
+      signalerLEchec(err, "upload_error");
+    } finally {
+      rafraichirLaJauge();
     }
-  }, [uploadFiles, t, maxSizeUpload]);
+  }, [uploadFiles, t, maxSizeUpload, signalerLEchec, rafraichirLaJauge]);
 
   const handleUploadFolder = useCallback(async (files: File[]) => {
     if (maxSizeUpload > 0) {
@@ -356,9 +375,11 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
       toast.success(t("upload_success", { count: files.length }));
     } catch (err) {
       console.error("Failed to upload folder:", err);
-      toast.error(t("upload_error"));
+      signalerLEchec(err, "upload_error");
+    } finally {
+      rafraichirLaJauge();
     }
-  }, [uploadFolder, t, maxSizeUpload]);
+  }, [uploadFolder, t, maxSizeUpload, signalerLEchec, rafraichirLaJauge]);
 
   const handleDelete = useCallback(async (name: string) => {
     const confirmed = await confirmDialog({
@@ -372,11 +393,12 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
     try {
       await deleteResource(name);
       toast.success(t("delete_success"));
+      rafraichirLaJauge();
     } catch (err) {
       console.error("Failed to delete:", err);
-      toast.error(t("delete_error"));
+      signalerLEchec(err, "delete_error");
     }
-  }, [deleteResource, confirmDialog, t]);
+  }, [deleteResource, confirmDialog, t, signalerLEchec, rafraichirLaJauge]);
 
   const handleBatchDelete = useCallback(async (names: string[]) => {
     const confirmed = await confirmDialog({
@@ -390,11 +412,12 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
     try {
       await deleteResources(names);
       toast.success(t("batch_delete_success", { count: names.length }));
+      rafraichirLaJauge();
     } catch (err) {
       console.error("Failed to batch delete:", err);
-      toast.error(t("delete_error"));
+      signalerLEchec(err, "delete_error");
     }
-  }, [deleteResources, confirmDialog, t]);
+  }, [deleteResources, confirmDialog, t, signalerLEchec, rafraichirLaJauge]);
 
   const handleUndo = useCallback(async () => {
     try {
@@ -492,11 +515,12 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
       toast.success(t("paste_success"), {
         action: lastAction ? { label: t("undo"), onClick: handleUndo } : undefined,
       });
+      rafraichirLaJauge();
     } catch (err) {
       console.error("Failed to paste:", err);
-      toast.error(t("paste_error"));
+      signalerLEchec(err, "paste_error");
     }
-  }, [pasteResources, t, lastAction, handleUndo]);
+  }, [pasteResources, t, lastAction, handleUndo, signalerLEchec, rafraichirLaJauge]);
 
   const handlePreviewImage = useCallback((name: string) => {
     setPreviewImage(name);

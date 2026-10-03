@@ -76,3 +76,15 @@ jugé sur le quota de **qui dépose** : un collègue qui écrit dans la
 publication d'un autre (le fichier va dans le dossier de l'auteur), et
 un dépôt dans le compte d'un autre qui l'a partagé (borné, lui, par le
 plafond de Stalwart de cet autre).
+
+## 4 oct. 2026 — montrer (lot 4)
+
+**Contradiction — l'avertissement à 80 %.** Le plan (§ 4, Sadik) dit la
+jauge du rail réglée pour prévenir à 80 % ; le code la passait à l'orange
+au-dessus de 70 %, au rouge au-dessus de 90 %, sans autre avertissement.
+Aligné sur ce que Sadik attend : orange dès 80 %.
+
+**Chemin écarté — l'avis envoyé au nom de la personne refusée.** Le
+courrier du socle part au nom d'un compte ; envoyé au nom de qui a été
+refusé, l'avis aurait rejoint ses messages envoyés. Il part du compte des
+tâches du socle, vers les comptes `admin`.

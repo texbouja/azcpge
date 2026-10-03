@@ -3,6 +3,8 @@ import { plafondDe } from '@/lib/sis/plafonds';
 import { plafondsAAligner } from '@/lib/taches/plafonds';
 import { depasse, tailleDe, tailleSous } from '@/lib/sis/quota';
 import { ecrituresDeFichiers, refusDeLaRequete } from '@/lib/identite/relais-jmap';
+import { donneesDuRefus, ErreurJmap, refusDeQuota } from '@/lib/quota/refus';
+import { avisDeQuota, enMo } from '@/lib/sis/quota-avis';
 
 const p = { eleve: 500, enseignant: 1000 };
 describe('les plafonds de Stalwart (0.10.4)', () => {
@@ -76,5 +78,24 @@ describe('le refus (0.10.4, lot 3)', () => {
   it('refuse la requête entière, une erreur par appel', () => {
     const r = refusDeLaRequete({ methodCalls: [['FileNode/set', {}, 'c1'], ['FileNode/get', {}, 'c2']] }, { type: 'overQuota' });
     expect(r.methodResponses).toEqual([['error', { type: 'overQuota' }, 'c1'], ['error', { type: 'overQuota' }, 'c2']]);
+  });
+});
+
+describe('montrer (0.10.4, lot 4)', () => {
+  it('lit le refus dans une erreur JMAP comme dans une réponse JSON, et rien d’autre', () => {
+    const jmap = new ErreurJmap('quota_depasse', { type: 'overQuota', description: 'quota_depasse', utilise: 10, quota: 20, demande: 15 });
+    expect(refusDeQuota(jmap)).toEqual({ utilise: 10, quota: 20, demande: 15 });
+    expect(refusDeQuota({ error: 'quota_depasse', utilise: 1, quota: 2, demande: 3 })).toEqual({ utilise: 1, quota: 2, demande: 3 });
+    expect(refusDeQuota({ error: 'classe_hors_portee' })).toBeNull();
+    expect(refusDeQuota(new Error('quota_depasse'))).toBeNull();
+    expect(refusDeQuota(null)).toBeNull();
+    expect(donneesDuRefus({ utilise: 1, quota: 2, demande: 3 }, (n) => `${n} o`)).toEqual({ utilise: '1 o', quota: '2 o', demande: '3 o' });
+  });
+  it('écrit l’avis en données, en mégaoctets', () => {
+    expect(enMo(262144000)).toBe('250 Mo');
+    expect(enMo(300000)).toBe('0,3 Mo');
+    const a = avisDeQuota({ nom: 'Ada Lovelace', adresse: 'ada@c.ma', statut: 'enseignant', utilise: 1048576 * 240, quota: 262144000, demande: 1048576 * 30, porte: 'lms' });
+    expect(a.sujet).toBe('Quota atteint — Ada Lovelace');
+    expect(a.corps.split('\n')).toEqual(['Ada Lovelace <ada@c.ma> — enseignant', 'Place prise : 240 Mo sur 250 Mo', 'Dépôt refusé : 30 Mo — LMS']);
   });
 });

@@ -120,7 +120,7 @@ function StorageQuotaCircle({ quota, usagePercent }: { quota: { used: number; to
   const free = Math.max(0, quota.total - quota.used);
   const strokeColor = usagePercent > 90
     ? "stroke-destructive"
-    : usagePercent > 70
+    : usagePercent >= 80
       ? "stroke-warning"
       : "stroke-success";
 
@@ -170,7 +170,7 @@ function StorageQuotaCircle({ quota, usagePercent }: { quota: { used: number; to
                 "h-1.5 rounded-full transition-all",
                 usagePercent > 90
                   ? "bg-destructive"
-                  : usagePercent > 70
+                  : usagePercent >= 80
                     ? "bg-warning"
                     : "bg-success"
               )}

@@ -8,6 +8,8 @@ import { compteLms, tousLesNoeuds, type Noeud } from '@/lib/lms/fichiers';
 import { cleDuProfesseur, dossierRacine } from '@/lib/lms/publications';
 import { lireQuotasDuSocle, plafondDe } from '@/lib/sis/plafonds';
 import { tracer } from '@/lib/sis/trace';
+import { logger } from '@/lib/logger';
+import { prevenirLAdministration } from '@/lib/sis/quota-avis';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -87,20 +89,50 @@ async function piecesDuLms(creds: StalwartCredentials, base: Base, adresse: stri
   return tailleSous(noeuds, racine, espaces.map((e) => e.noeud));
 }
 
+/** Le statut d'une personne, et le quota qui en découle. */
+async function statutEtQuota(base: Base, adresse: string): Promise<Pick<Consommation, 'statut' | 'quota'>> {
+  const [[personne], quotas] = await Promise.all([
+    base.select({ statut: personnes.statut }).from(personnes).where(eq(personnes.email, adresse)).limit(1),
+    lireQuotasDuSocle(base)
+  ]);
+  return { statut: personne?.statut ?? null, quota: plafondDe(personne?.statut, quotas) };
+}
+
 /** Mesure la place prise par la personne dont on tient les credentials, et la garde. */
 export async function mesurerLeQuota(creds: StalwartCredentials, base: Base): Promise<Consommation> {
   const adresse = creds.username.trim().toLowerCase();
-  const [[personne], quotas, files, lms] = await Promise.all([
-    base.select({ statut: personnes.statut }).from(personnes).where(eq(personnes.email, adresse)).limit(1),
-    lireQuotasDuSocle(base),
-    fichiersPersonnels(creds),
-    piecesDuLms(creds, base, adresse)
-  ]);
+  const [qui, files, lms] = await Promise.all([statutEtQuota(base, adresse), fichiersPersonnels(creds), piecesDuLms(creds, base, adresse)]);
+  const mesure = { files, lms, mesureeLe: new Date(), aRefaire: false };
   await base
     .insert(quotasMesures)
-    .values({ adresse, files, lms, mesureeLe: new Date() })
-    .onConflictDoUpdate({ target: quotasMesures.adresse, set: { files, lms, mesureeLe: new Date() } });
-  return { files, lms, utilise: files + lms, quota: plafondDe(personne?.statut, quotas), statut: personne?.statut ?? null };
+    .values({ adresse, ...mesure })
+    .onConflictDoUpdate({ target: quotasMesures.adresse, set: mesure });
+  return { files, lms, utilise: files + lms, ...qui };
+}
+
+/**
+ * **Ce que montre la jauge** (lot 4) : la dernière mesure gardée, tant
+ * qu'aucun dépôt ni retrait ne l'a rendue fausse ; sinon, une mesure neuve.
+ * Le quota, lui, se relit toujours : il a pu changer depuis.
+ */
+export async function lireLeQuota(creds: StalwartCredentials, base: Base): Promise<Consommation> {
+  const adresse = creds.username.trim().toLowerCase();
+  const [gardee] = await base.select().from(quotasMesures).where(eq(quotasMesures.adresse, adresse)).limit(1);
+  if (!gardee || gardee.aRefaire) return mesurerLeQuota(creds, base);
+  return { files: gardee.files, lms: gardee.lms, utilise: gardee.files + gardee.lms, ...(await statutEtQuota(base, adresse)) };
+}
+
+/**
+ * Un dépôt ou un retrait est passé : la mesure gardée est à refaire. Un échec
+ * se consigne et n'arrête rien — la jauge serait fausse, le geste ne l'est pas.
+ */
+export async function marquerARefaire(base: Base | (() => Base), adresse: string): Promise<void> {
+  try {
+    const b = typeof base === 'function' ? base() : base;
+    await b.update(quotasMesures).set({ aRefaire: true }).where(eq(quotasMesures.adresse, adresse.trim().toLowerCase()));
+  } catch (error) {
+    logger.warn('Quota : la mesure n’a pas pu se marquer à refaire', { error: error instanceof Error ? error.message : 'inconnu' });
+  }
 }
 
 // ---------------------------------------------------------------- le refus
@@ -161,17 +193,19 @@ export async function comptePersonnel(creds: StalwartCredentials): Promise<strin
  * module des plafonds dit qui a été refusé (lot 5).
  */
 export async function exigerLaPlace(creds: StalwartCredentials, base: Base, ajout: number, porte: string): Promise<void> {
-  if (ajout <= 0) return;
+  const adresse = creds.username.trim().toLowerCase();
+  if (ajout <= 0) return marquerARefaire(base, adresse);
   const c = await mesurerLeQuota(creds, base);
-  if (!depasse(c, ajout)) return;
+  if (!depasse(c, ajout)) return marquerARefaire(base, adresse);
   await tracer({
-    sujet: creds.username.trim().toLowerCase(),
+    sujet: adresse,
     role: c.statut ?? 'inconnu',
     genre: 'refus',
     objet: 'quota',
     objetId: porte,
     detail: `${c.utilise} + ${ajout} > ${c.quota}`
   });
+  await prevenirLAdministration(base, { adresse, statut: c.statut, utilise: c.utilise, quota: c.quota as number, demande: ajout, porte });
   throw new QuotaDepasse(c.utilise, c.quota as number, ajout);
 }
 

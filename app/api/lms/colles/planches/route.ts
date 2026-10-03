@@ -7,7 +7,7 @@ import { creer, dossierEnfant, nomLibre, supprimer, tousLesNoeuds } from '@/lib/
 import { partagerLesCollesALaDirection } from '@/lib/lms/publication';
 import { ecrireLaPlanche, laColle, lesPlanches, lireLEnvoi } from '@/lib/lms/planche';
 import { echec } from '@/lib/lms/reponses';
-import { exigerLaPlaceDesPieces } from '@/lib/sis/quota';
+import { exigerLaPlaceDesPieces, marquerARefaire } from '@/lib/sis/quota';
 
 /**
  * GET / PUT /api/lms/colles/planches — **les planches d'une colle** (0.22,
@@ -93,6 +93,7 @@ export async function PUT(request: NextRequest) {
       // L'ancien fichier, remplacé ou quitté, ne reste pas dans le dossier.
       if (avant?.fichier && (range || planche.mode !== 'fichier' || planche.retirer)) {
         await supprimer(ctx.creds, acteur.lmsId as string, [avant.fichier]).catch(() => undefined);
+        await marquerARefaire(acteur.base, acteur.adresse);
       }
       ecrites.push(`${eleve.nom} ${planche.mode}${range ? ` · ${range.nom}` : ''}`);
     }

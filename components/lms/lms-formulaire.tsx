@@ -7,7 +7,8 @@ import { Loader2, Paperclip, Plus, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
-import { cn } from "@/lib/utils";
+import { cn, formatFileSize } from "@/lib/utils";
+import { donneesDuRefus, refusDeQuota, type RefusDeQuota } from "@/lib/quota/refus";
 import type { Detail, Portee } from "@/components/lms/types";
 
 /**
@@ -51,6 +52,7 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
   const [droits, setDroits] = useState(pub?.droits ?? []);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [refus, setRefus] = useState<RefusDeQuota | null>(null);
   const [plafond, setPlafond] = useState<number | null>(null);
   const [fautifs, setFautifs] = useState<string[]>([]);
   const entree = useRef<HTMLInputElement>(null);
@@ -105,6 +107,7 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
       const corps = (await reponse.json().catch(() => ({}))) as { id?: string; error?: string; champs?: string[]; max?: number };
       if (!reponse.ok || !corps.id) {
         setErreur(corps.error ?? "indisponible");
+        setRefus(refusDeQuota(corps));
         setPlafond(corps.max ?? null);
         setFautifs(corps.champs ?? []);
         return;
@@ -265,7 +268,7 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
             </button>
           </fieldset>
 
-          {cleErreur && <p className="text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur, { max: plafond ?? "" }) : t("erreur_indisponible")}</p>}
+          {cleErreur && <p className="text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur, { max: plafond ?? "", ...(refus ? donneesDuRefus(refus, formatFileSize) : {}) }) : t("erreur_indisponible")}</p>}
         </div>
 
         <footer className="sticky bottom-0 flex justify-end gap-2 border-t border-border bg-background px-4 py-3">
