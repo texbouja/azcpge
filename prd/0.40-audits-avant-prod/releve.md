@@ -128,7 +128,7 @@ qui **s'exécute** (hors commentaires et tests).
 | A4 | **Des scripts lisent encore un mot de passe de `sisadmin@` dans le coffre** et s'authentifient en Basic auprès de Stalwart (`rappeler-l-appel.sh`, `rappeler-le-cahier.sh`, `partager-les-calendriers.mjs`, `renommer-les-calendriers.ts`) : depuis 0.15, `sisadmin@` n'entre plus par mot de passe — ces scripts ne marchent plus, et contredisent « aucun mot de passe dans un script ». La crontab ne les appelle plus (`tache-du-socle.sh`). | lecture ; `FOUNDATIONS`, « les machines agissent au nom d'un compte » | à suivre | ménage des scripts |
 | A5 | **La marque du centre vit dans le dépôt** : ses couleurs (`marque/couleurs.json`, d'où `app/marque.css`), l'habit de l'atelier (`atelier/habillage/login.pug` : nom du centre, lien vers `mpstar.ma`), le nom de la plateforme dans l'identité (`appName`, émetteur TOTP : « AZcpge »). | lecture | à suivre | idem — à distinguer : ce qui est la plateforme, ce qui est le centre |
 | A6 | **Cuits à la construction** : les `NEXT_PUBLIC_*` (inventaire § 3) — un changement de chemin, de langue par défaut ou de serveur JMAP public exige une nouvelle image. | `Dockerfile` | à suivre | avec 0.10.2 (une image promue d'un environnement à l'autre) |
-| A7 | `BUILD_ARGS` est dans `azcpge.env` sans que le code le lise. | inventaire § 3 | à suivre | — |
+| A7 | ~~`BUILD_ARGS` est dans `azcpge.env` sans que le code le lise.~~ **Erreur de l'inventaire** : `scripts/bascule.sh` le lit et le passe à la construction (3 oct.). | `scripts/bascule.sh`, l. 40-49 | — | — |
 
 **Sain.** Le code du socle (`app`, `lib`, `components`) ne porte aucun
 autre domaine : les hôtes viennent de la configuration (`IDENTITE_URL`,
@@ -143,4 +143,4 @@ attend la séparation dev/prod (0.10.2), qui le refondera.
 
 | | constat | preuve | gravité | suite |
 | --- | --- | --- | --- | --- |
-| I1 | **La sentinelle du courrier ne sait plus lever un bannissement** : sa réparation s'authentifie comme `admin@mpstar.ma` par mot de passe (le mot de passe d'administration de Stalwart), ce que Stalwart refuse depuis 0.15 (401). Elle détecte encore ; elle ne répare plus, et l'écrirait comme « cause inconnue ». | `scripts/veiller-sur-stalwart.sh`, l. 86-115 | rentrée | la sentinelle, sous l'admin de secours ou une clé d'API |
+| I1 | **Réglé le 3 oct.** (la levée sous l'admin de secours, à blanc : 12 adresses bannies lues). **La sentinelle du courrier ne sait plus lever un bannissement** : sa réparation s'authentifie comme `admin@mpstar.ma` par mot de passe (le mot de passe d'administration de Stalwart), ce que Stalwart refuse depuis 0.15 (401). Elle détecte encore ; elle ne répare plus, et l'écrirait comme « cause inconnue ». | `scripts/veiller-sur-stalwart.sh`, l. 86-115 | rentrée | la sentinelle, sous l'admin de secours ou une clé d'API |

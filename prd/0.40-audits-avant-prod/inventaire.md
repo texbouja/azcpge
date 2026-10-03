@@ -222,9 +222,9 @@ lecture dynamique).
   base (`SIS_DATABASE_URL`), Stalwart (`JMAP_SERVER_URL`,
   `STALWART_INTERNE`), tâches (`TACHES_*`, `RAPPEL_*`), Typst (`TYPST_*`),
   journaux, télémétrie, données (`*_DATA_DIR`, `ADMIN_*`).
-- **Dans `azcpge.env` sans que le code le lise** : `BUILD_ARGS` (la règle
-  d'`AGENTS.md` : « le code la lit-il ? »). `HOSTNAME` et `PORT` sont lus
-  par le serveur Next lui-même.
+- `BUILD_ARGS` est lu par `scripts/bascule.sh`, qui le passe à la
+  construction (corrigé le 3 oct. : l'inventaire le disait sans lecteur).
+  `HOSTNAME` et `PORT` sont lus par le serveur Next lui-même.
 - **`TZ`** n'est lu que par six fichiers de tests, qui le changent pour
   prouver que le code n'en dépend pas : aucune lecture applicative.
 
