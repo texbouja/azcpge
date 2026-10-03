@@ -4,19 +4,26 @@ import { tracer } from '@/lib/sis/trace';
 import { laColleEvaluee } from '@/lib/lms/planche-route';
 import { absentsDeLaSeance, estEntiere, lesEvaluations } from '@/lib/lms/evaluation';
 import { echec } from '@/lib/lms/reponses';
+import { personneParAdresse } from '@/lib/lms/groupes-en-base';
+import { laVoie } from '@/lib/lms/voie';
+import { completer, publier, type Completion } from '@/lib/lms/publication';
 
 /**
  * POST /api/lms/colles/evaluations/cloture { creneauId, semaine } — **le
  * colleur clôt l'évaluation** de sa colle, une fois le rapport complété
  * (Sadik, 30 sept.) : chaque élève évalué entièrement, ou absent à l'appel, et l'appel
- * fait. Close, l'évaluation ne se modifie plus ; les rapports partent
- * encore.
+ * fait. Close, l'évaluation ne se modifie plus.
+ *
+ * **Dans la voie de fin de semaine** (0.22.2, lot 4), la clôture publie le
+ * rapport ; `enonce` coché, il est complet aussitôt — l'énoncé à l'écran,
+ * le PDF parti. Dans la voie de l'intention, elle ne publie rien.
  */
 export async function POST(request: NextRequest) {
   try {
     const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const creneauId = typeof corps.creneauId === 'string' ? corps.creneauId : '';
     const semaine = typeof corps.semaine === 'string' ? corps.semaine : '';
+    const enonce = corps.enonce === true;
     const c = await laColleEvaluee(request, creneauId, semaine);
     if ('reponse' in c) return c.reponse;
     if (c.etat !== 'ouverte') return NextResponse.json({ error: c.etat === 'a_venir' ? 'colle_a_venir' : 'evaluation_close' }, { status: 409 });
@@ -38,7 +45,15 @@ export async function POST(request: NextRequest) {
       objetId: `${creneauId}|${semaine}`,
       detail: `close : ${evaluations.length} évaluée(s), ${absents.size} absent(s)`
     });
-    return NextResponse.json({ ok: true });
+
+    const personneId = await personneParAdresse(c.acteur.base, c.acteur.adresse);
+    const { voie } = personneId ? await laVoie(c.acteur.base, personneId) : { voie: 'intention' as const };
+    let completion: Completion | null = null;
+    if (voie === 'fin_de_semaine') {
+      await publier(c.acteur, creneauId, semaine, enonce);
+      if (enonce) completion = await completer(c.acteur, c.colle, c.grille, creneauId, semaine);
+    }
+    return NextResponse.json({ ok: true, voie, publie: voie === 'fin_de_semaine', completion });
   } catch (error) {
     return echec(error);
   }

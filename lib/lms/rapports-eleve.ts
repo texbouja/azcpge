@@ -1,6 +1,8 @@
 import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { collesEvaluations, collesEvaluationsNotes, collesPlanches, collesPublications, grilleColles, matieres, personnes, seances } from '@/db/schema';
+import { collesClotures, collesEvaluations, collesEvaluationsNotes, collesPlanches, collesPublications, collesVoies, grilleColles, matieres, personnes, seances } from '@/db/schema';
+import { etatDeLEvaluation } from '@/lib/lms/evaluation';
+import { estUneVoie, VOIE_PAR_DEFAUT } from '@/lib/lms/voie';
 import { nomAffiche } from '@/lib/sis/noms';
 
 type Base = ReturnType<typeof baseSis>;
@@ -9,7 +11,8 @@ type Base = ReturnType<typeof baseSis>;
  * **Les rapports de colle d'un élève, tels qu'il les lit** (chantier 0.22.2,
  * lot 2). Un rapport se lit **publié** : par le geste du colleur
  * (`colles_publications`), ou complet — son PDF parti
- * (`rapport_envoye_le`). L'énoncé ne part que si le rapport est complet ou
+ * (`rapport_envoye_le`) —, ou, dans la voie de fin de semaine, sa colle
+ * close, fût-ce d'elle-même passé le délai (lot 4). L'énoncé ne part que si le rapport est complet ou
  * si la case de la publication le dit : **le serveur le retient**, l'écran
  * n'a rien à cacher.
  */
@@ -18,6 +21,8 @@ export interface EnonceLu {
   /** Le texte du colleur, tel qu'écrit (riche : JSON ; markdown : texte) ; nul pour un fichier. */
   source: string | null;
   fichierNom: string | null;
+  /** Le nœud du fichier déposé, dans le Drive du centre ; l'élève le lit s'il lui est partagé. */
+  fichier: string | null;
 }
 
 export interface RapportLu {
@@ -41,7 +46,8 @@ export function visibilite(e: { publie: boolean; enonceALEcran: boolean; rapport
   return { rapport: complet || e.publie, enonce: complet || (e.publie && e.enonceALEcran) };
 }
 
-export async function lesRapportsDeLEleve(base: Base, eleveId: string, annee: string): Promise<RapportLu[]> {
+/** `maintenant` : l'heure murale du centre — une colle se ferme d'elle-même 24 h après sa fin. */
+export async function lesRapportsDeLEleve(base: Base, eleveId: string, annee: string, maintenant: string): Promise<RapportLu[]> {
   const lignes = await base
     .selectDistinctOn([collesEvaluations.id], {
       id: collesEvaluations.id,
@@ -50,6 +56,10 @@ export async function lesRapportsDeLEleve(base: Base, eleveId: string, annee: st
       observations: collesEvaluations.observations,
       rapportEnvoyeLe: collesEvaluations.rapportEnvoyeLe,
       debut: seances.debut,
+      fin: seances.fin,
+      colleurId: seances.colleurId,
+      closeLe: collesClotures.closeLe,
+      voie: collesVoies.voie,
       nature: seances.type,
       matiereId: seances.matiereId,
       matiere: matieres.nom,
@@ -70,11 +80,18 @@ export async function lesRapportsDeLEleve(base: Base, eleveId: string, annee: st
     .innerJoin(matieres, eq(matieres.id, seances.matiereId))
     .leftJoin(personnes, eq(personnes.id, seances.colleurId))
     .leftJoin(collesPublications, and(eq(collesPublications.creneauId, collesEvaluations.creneauId), eq(collesPublications.semaine, collesEvaluations.semaine)))
+    .leftJoin(collesClotures, and(eq(collesClotures.creneauId, collesEvaluations.creneauId), eq(collesClotures.semaine, collesEvaluations.semaine)))
+    .leftJoin(collesVoies, eq(collesVoies.personneId, seances.colleurId))
     .where(and(eq(collesEvaluations.eleveId, eleveId), eq(seances.annee, annee)))
     .orderBy(asc(collesEvaluations.id), asc(seances.debut));
 
   const lisibles = lignes
-    .map((l) => ({ ...l, vu: visibilite({ publie: l.publieLe !== null, enonceALEcran: !!l.enonceALEcran, rapportEnvoyeLe: l.rapportEnvoyeLe }) }))
+    .map((l) => {
+      const voie = l.voie && estUneVoie(l.voie) ? l.voie : VOIE_PAR_DEFAUT;
+      const close = etatDeLEvaluation(l.debut, l.fin, maintenant, l.closeLe !== null) === 'close';
+      const publie = l.publieLe !== null || (voie === 'fin_de_semaine' && close);
+      return { ...l, vu: visibilite({ publie, enonceALEcran: !!l.enonceALEcran, rapportEnvoyeLe: l.rapportEnvoyeLe }) };
+    })
     .filter((l) => l.vu.rapport && l.matiereId);
   if (!lisibles.length) return [];
 
@@ -91,7 +108,7 @@ export async function lesRapportsDeLEleve(base: Base, eleveId: string, annee: st
     // Les planches de l'élève, seulement pour les colles dont l'énoncé se montre.
     lisibles.some((l) => l.vu.enonce)
       ? base
-          .select({ creneauId: collesPlanches.creneauId, semaine: collesPlanches.semaine, mode: collesPlanches.mode, source: collesPlanches.source, fichierNom: collesPlanches.fichierNom })
+          .select({ creneauId: collesPlanches.creneauId, semaine: collesPlanches.semaine, mode: collesPlanches.mode, source: collesPlanches.source, fichierNom: collesPlanches.fichierNom, fichier: collesPlanches.fichier })
           .from(collesPlanches)
           .where(and(eq(collesPlanches.eleveId, eleveId), inArray(collesPlanches.creneauId, lisibles.filter((l) => l.vu.enonce).map((l) => l.creneauId))))
       : []
@@ -118,7 +135,7 @@ export async function lesRapportsDeLEleve(base: Base, eleveId: string, annee: st
         bareme: rubriques.reduce((s, g) => s + Number(g.maximum), 0),
         observations: l.observations,
         complet: l.rapportEnvoyeLe !== null,
-        enonce: planche ? { mode: planche.mode, source: planche.source, fichierNom: planche.fichierNom } : null,
+        enonce: planche ? { mode: planche.mode, source: planche.source, fichierNom: planche.fichierNom, fichier: planche.fichier } : null,
         // Une fiche qui n'est pas entière n'est le rapport de rien.
         entiere: lues.length === rubriques.length && rubriques.length > 0
       };

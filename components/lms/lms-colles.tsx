@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, ClipboardCheck, FileText, Loader2 } from "lucide-react";
+import { CheckCheck, ChevronLeft, ChevronRight, ClipboardCheck, FileText, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
+import { cn } from "@/lib/utils";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { jourDecale, rangDuJour } from "@/lib/sis/recurrence";
 import { lundiDe } from "@/lib/sis/colles-dates";
@@ -51,6 +52,9 @@ export function LmsColles() {
   const [erreur, setErreur] = useState(false);
   const [planche, setPlanche] = useState<{ creneauId: string; semaine: string; titre: string } | null>(null);
   const [evaluation, setEvaluation] = useState<{ creneauId: string; semaine: string; titre: string } | null>(null);
+  /** Les rapports de la semaine à rendre complets (0.22.2, lot 4) : le geste de fin de semaine. */
+  const [aCompleter, setACompleter] = useState(0);
+  const [completion, setCompletion] = useState<"en_cours" | { envoyes: number; echecs: number } | null>(null);
 
   const charger = useCallback(async (du: string | null) => {
     setErreur(false);
@@ -66,6 +70,28 @@ export function LmsColles() {
   useEffect(() => {
     void charger(lundi);
   }, [charger, lundi]);
+
+  const semaineVue = etat?.colleur ? etat.lundi : null;
+  const compterACompleter = useCallback(async (semaine: string) => {
+    const r = await apiFetch(`/api/lms/colles/completer?semaine=${semaine}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
+    const corps = r?.ok ? ((await r.json()) as { colles: Array<{ rapports: number }> }) : null;
+    setACompleter(corps ? corps.colles.reduce((n, c) => n + c.rapports, 0) : 0);
+  }, []);
+  useEffect(() => {
+    if (semaineVue && !evaluation) void compterACompleter(semaineVue);
+  }, [semaineVue, evaluation, compterACompleter]);
+
+  const completer = async () => {
+    if (!semaineVue || !window.confirm(t("completer_confirmer", { n: aCompleter }))) return;
+    setCompletion("en_cours");
+    const r = await apiFetch("/api/lms/colles/completer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+      body: JSON.stringify({ semaine: semaineVue }),
+    }).catch(() => null);
+    setCompletion(r?.ok ? ((await r.json()) as { envoyes: number; echecs: number }) : { envoyes: 0, echecs: aCompleter });
+    void compterACompleter(semaineVue);
+  };
 
   if (erreur) return <p className="px-4 py-6 text-sm text-muted-foreground">{t("indisponible")}</p>;
   if (!etat) return <Loader2 className="w-6 h-6 animate-spin mx-auto my-10 text-muted-foreground" />;
@@ -88,6 +114,24 @@ export function LmsColles() {
             <button type="button" onClick={() => setLundi(jourDecale(etat.lundi, 7))} title={ts("semaine_suivante")} aria-label={ts("semaine_suivante")} className="rounded-md border border-border p-1.5 hover:bg-muted">
               <ChevronRight className="w-4 h-4" />
             </button>
+            {completion && completion !== "en_cours" && (
+              <span className="ms-auto text-xs tabular-nums text-muted-foreground">
+                {t("completer_fait", { n: completion.envoyes })}
+                {completion.echecs > 0 && <span className="text-red-500"> · {t("completer_echecs", { n: completion.echecs })}</span>}
+              </span>
+            )}
+            {aCompleter > 0 && (
+              <button
+                type="button"
+                onClick={() => void completer()}
+                disabled={completion === "en_cours"}
+                title={t("completer_titre")}
+                className={cn("inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted disabled:opacity-50", !(completion && completion !== "en_cours") && "ms-auto")}
+              >
+                {completion === "en_cours" ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCheck className="w-4 h-4" />}
+                {t("completer", { n: aCompleter })}
+              </button>
+            )}
           </div>
           {etat.colleur.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("colles_aucune_semaine")}</p>

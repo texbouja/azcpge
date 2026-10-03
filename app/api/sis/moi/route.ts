@@ -146,6 +146,9 @@ export async function GET(request: NextRequest) {
       });
 
       suivi = suivis.get(personne.id) ?? null;
+      // Les observations du colleur sont du rapport, qu'il publie : l'élève
+      // les lit dans ses rapports, pas sur sa fiche (0.22.2, lot 4).
+      if (suivi) suivi = { ...suivi, colles: suivi.colles.map((m) => ({ ...m, colles: m.colles.map((c) => ({ ...c, observations: null })) })) };
     }
 
     return NextResponse.json({

@@ -1,19 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { tracer } from '@/lib/sis/trace';
 import { CompositionRefusee } from '@/lib/sis/typst';
 import { colleurDuCreneau } from '@/lib/lms/planche-route';
 import { laColle } from '@/lib/lms/planche';
-import { estEntiere, laGrille, lesEvaluations, rapportAEnvoyer } from '@/lib/lms/evaluation';
-import { composerLeRapport, envoyerLeRapport, nomDuRapport } from '@/lib/lms/rapport';
+import { estEntiere, laGrille, lesEvaluations } from '@/lib/lms/evaluation';
+import { composerLeRapport, nomDuRapport } from '@/lib/lms/rapport';
 import { echec } from '@/lib/lms/reponses';
-import { logger } from '@/lib/logger';
 
 /**
  * GET  /api/lms/colles/rapports?creneau&semaine&eleve — le rapport d'un élève,
  *      en PDF, tel qu'il partirait ;
- * POST /api/lms/colles/rapports { creneauId, semaine } — **l'envoi** des
- *      rapports à envoyer (jamais partis, ou changés depuis), de l'adresse du
- *      colleur à celle de chaque élève.
+ *
+ * L'envoi passe par la publication (0.22.2, lot 4) : `publication`, et le
+ * geste de fin de semaine, `completer`.
  *
  * Au colleur du créneau seul (0.22, lot 8) ; pour tout autre, rien (404).
  */
@@ -45,44 +43,6 @@ export async function GET(request: NextRequest) {
       if (!(e instanceof CompositionRefusee)) throw e;
       return NextResponse.json({ error: 'composition', detail: e.detail.split('\n').find((l) => l.startsWith('error:')) ?? e.refus }, { status: 422 });
     }
-  } catch (error) {
-    return echec(error);
-  }
-}
-
-export async function POST(request: NextRequest) {
-  try {
-    const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    const creneauId = typeof corps.creneauId === 'string' ? corps.creneauId : '';
-    const semaine = typeof corps.semaine === 'string' ? corps.semaine : '';
-    const c = await contexte(request, creneauId, semaine);
-    if ('reponse' in c) return c.reponse;
-
-    // Un rapport ne part que d'une fiche entière : un brouillon n'est la note de rien.
-    const aEnvoyer = c.evaluations.filter((e) => !e.absent && estEntiere(e.notes, c.grille) && rapportAEnvoyer(e));
-    const envoyes: string[] = [];
-    const echecs: Array<{ eleveId: string; raison: string }> = [];
-    // Un à un : l'échec d'un envoi n'arrête pas les autres, et se dit.
-    for (const ev of aEnvoyer) {
-      try {
-        await envoyerLeRapport(c.acteur, c.colle, c.grille, ev, creneauId, semaine);
-        envoyes.push(ev.eleveId);
-      } catch (e) {
-        const raison = e instanceof CompositionRefusee ? e.refus : e instanceof Error ? e.message : String(e);
-        logger.warn('LMS : rapport de colle non envoyé', { eleveId: ev.eleveId, raison });
-        echecs.push({ eleveId: ev.eleveId, raison });
-      }
-    }
-
-    await tracer({
-      sujet: c.acteur.adresse,
-      role: c.garde.session.roles[0] ?? 'inconnu',
-      genre: 'ecriture',
-      objet: 'rapport_de_colle',
-      objetId: `${creneauId}|${semaine}`,
-      detail: `envoyés ${envoyes.map((id) => c.colle.eleves.find((e) => e.id === id)?.nom).join(', ') || '—'}${echecs.length ? ` ; échecs ${echecs.length}` : ''}`
-    });
-    return NextResponse.json({ envoyes, echecs });
   } catch (error) {
     return echec(error);
   }

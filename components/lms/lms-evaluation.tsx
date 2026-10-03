@@ -72,6 +72,9 @@ interface Reponse {
   /** `a_venir`, `ouverte` (du début du créneau à la clôture), `close`. */
   etat: "a_venir" | "ouverte" | "close";
   ouverte: boolean;
+  /** La voie du colleur (0.22.2) : publier à la clôture, ou à son geste. */
+  voie: "intention" | "fin_de_semaine";
+  publication: { publieLe: string; enonceALEcran: boolean } | null;
   /** L'heure murale où elle se ferme d'elle-même (24 h après la fin). */
   echeance: string;
   appelFait: boolean;
@@ -117,6 +120,8 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState<{ envoyes: number; echecs: number } | null>(null);
+  /** La case de la publication : l’énoncé à l’écran de l’élève — et le rapport complet (0.22.2). */
+  const [enonce, setEnonce] = useState(false);
   const depart = useRef<number | null>(null);
   /** Les zones pliées : elles le restent d'un élève à l'autre. */
   const [pliees, setPliees] = useState<Record<ZoneId, boolean>>({ infos: false, enonce: false, evaluation: false });
@@ -293,6 +298,9 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
   };
 
   const aEnvoyer = eleves.filter((e) => e.evaluation?.rapportAEnvoyer).length;
+  /** Publiée : par le geste du colleur, ou par la clôture dans la voie de fin de semaine. */
+  const publiee = !!etat?.publication || (etat?.voie === "fin_de_semaine" && etat?.etat === "close");
+  const complete = publiee && aEnvoyer === 0;
 
   const telechargerLeRapport = async () => {
     if (!eleve) return;
@@ -331,7 +339,7 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
       const r = await apiFetch("/api/lms/colles/evaluations/cloture", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({ creneauId, semaine }),
+        body: JSON.stringify({ creneauId, semaine, enonce }),
       });
       if (!r.ok) {
         const corps = (await r.json().catch(() => ({}))) as { error?: string; eleveId?: string };
@@ -340,6 +348,8 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
         if (i >= 0) setRang(i);
         return;
       }
+      const fait = (await r.json().catch(() => ({}))) as { completion?: { envoyes: string[]; echecs: unknown[] } | null };
+      if (fait.completion) setEnvoi({ envoyes: fait.completion.envoyes.length, echecs: fait.completion.echecs.length });
       await charger();
     } catch {
       setErreur("indisponible");
@@ -348,20 +358,21 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
     }
   };
 
-  const envoyer = async () => {
-    if (!window.confirm(t("rapports_envoyer_confirmer", { n: aEnvoyer }))) return;
+  /** **Publier** (voie de l'intention) : la colle close ; la case cochée, le rapport est complet. */
+  const publierLaColle = async () => {
+    if (!window.confirm(t(enonce ? "publication_complete_confirmer" : "publication_confirmer"))) return;
     setEnCours(true);
     setErreur(null);
     setEnvoi(null);
     try {
-      const r = await apiFetch("/api/lms/colles/rapports", {
+      const r = await apiFetch("/api/lms/colles/publication", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({ creneauId, semaine }),
+        body: JSON.stringify({ creneauId, semaine, enonce }),
       });
       if (!r.ok) return setErreur("indisponible");
-      const corps = (await r.json()) as { envoyes: string[]; echecs: unknown[] };
-      setEnvoi({ envoyes: corps.envoyes.length, echecs: corps.echecs.length });
+      const corps = (await r.json()) as { completion: { envoyes: string[]; echecs: unknown[] } | null };
+      if (corps.completion) setEnvoi({ envoyes: corps.completion.envoyes.length, echecs: corps.completion.echecs.length });
       await charger();
     } catch {
       setErreur("indisponible");
@@ -546,6 +557,12 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
         )}
 
         <footer className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
+          {etat.ouverte && etat.voie === "fin_de_semaine" && (
+            <label className="inline-flex items-center gap-1.5 text-sm" title={t("publication_enonce_titre")}>
+              <input type="checkbox" checked={enonce} onChange={(e) => setEnonce(e.target.checked)} disabled={enCours} />
+              {t("publication_enonce")}
+            </label>
+          )}
           {etat.ouverte && (
             <button
               type="button"
@@ -581,16 +598,24 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
             <Download className="w-4 h-4" />
             {t("rapport")}
           </button>
-          <button
-            type="button"
-            onClick={envoyer}
-            disabled={enCours || aEnvoyer === 0 || aSauver}
-            title={t("rapports_envoyer_titre")}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-40"
-          >
-            <Send className="w-4 h-4" />
-            {t("rapports_envoyer", { n: aEnvoyer })}
-          </button>
+          {etat.etat === "close" && etat.voie === "intention" && !complete && (
+            <>
+              <label className="inline-flex items-center gap-1.5 text-sm" title={t("publication_enonce_titre")}>
+                <input type="checkbox" checked={enonce} onChange={(e) => setEnonce(e.target.checked)} disabled={enCours} />
+                {t("publication_enonce")}
+              </label>
+              <button
+                type="button"
+                onClick={publierLaColle}
+                disabled={enCours || aSauver || aEnvoyer === 0}
+                className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-40"
+              >
+                <Send className="w-4 h-4" />
+                {t("publier")}
+              </button>
+            </>
+          )}
+          {publiee && <span className="text-xs text-muted-foreground">{t(complete ? "publication_complete" : "publication_faite")}</span>}
           <button type="button" onClick={() => void fermer()} className="ms-auto rounded-md px-3 py-2 text-sm hover:bg-muted">
             {t("fermer")}
           </button>

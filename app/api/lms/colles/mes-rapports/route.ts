@@ -4,7 +4,9 @@ import { baseSis } from '@/db/client';
 import { trimestres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
-import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
+import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
+import { acteurDe } from '@/lib/lms/acces';
+import { lireNoeuds } from '@/lib/lms/fichiers';
 import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 import { lesRapportsDeLEleve } from '@/lib/lms/rapports-eleve';
 import { echec } from '@/lib/lms/reponses';
@@ -22,14 +24,24 @@ export async function GET(request: NextRequest) {
     const personneId = await personneParAdresse(base, verdict.garde.adresse);
     if (!personneId) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     const { fuseau } = await lireLaConfiguration(base);
-    const annee = anneeScolaire(jourDuCentre(new Date(), fuseau));
+    const maintenant = new Date();
+    const annee = anneeScolaire(jourDuCentre(maintenant, fuseau));
     const [rapports, bornes] = await Promise.all([
-      lesRapportsDeLEleve(base, personneId, annee),
+      lesRapportsDeLEleve(base, personneId, annee, heureMuraleDuCentre(maintenant, fuseau)),
       base.select({ rang: trimestres.rang, debut: trimestres.debut, fin: trimestres.fin }).from(trimestres).where(eq(trimestres.annee, annee)).orderBy(asc(trimestres.rang))
     ]);
+    // L'énoncé déposé se lit avec les droits de l'élève : Stalwart ne rend
+    // que le fichier qui lui est partagé (0.22.2, lot 4).
+    const deposes = rapports.flatMap((r) => (r.enonce?.fichier ? [r.enonce.fichier] : []));
+    const acteur = deposes.length ? await acteurDe(request, verdict.garde) : null;
+    const noeuds = acteur?.lmsId ? await lireNoeuds(acteur.creds, acteur.lmsId, deposes).catch(() => []) : [];
     return NextResponse.json({
+      lmsId: acteur?.lmsId ?? null,
       trimestres: bornes.map((b) => ({ rang: b.rang, debut: String(b.debut).slice(0, 10), fin: String(b.fin).slice(0, 10) })),
-      rapports
+      rapports: rapports.map((r) => {
+        const n = r.enonce?.fichier ? noeuds.find((x) => x.id === r.enonce?.fichier) : undefined;
+        return { ...r, enonce: r.enonce && { ...r.enonce, fichier: null, blobId: n?.blobId ?? null, type: n?.type ?? null } };
+      })
     });
   } catch (error) {
     return echec(error);

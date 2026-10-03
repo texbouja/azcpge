@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { FileText, Loader2 } from "lucide-react";
+import { Download, FileText, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { rangDuJour } from "@/lib/sis/recurrence";
 import { TexteDeMessage, TexteRiche } from "@/components/fils/texte";
+import { useAuthStore } from "@/stores/auth-store";
 import type { RapportLu } from "@/lib/lms/rapports-eleve";
 
 /**
@@ -15,9 +16,13 @@ import type { RapportLu } from "@/lib/lms/rapports-eleve";
  * La carte dit la note et ses rubriques, les observations du colleur, et
  * l'énoncé quand le serveur le donne.
  */
+type RapportRecu = Omit<RapportLu, "enonce"> & { enonce: (NonNullable<RapportLu["enonce"]> & { blobId: string | null; type: string | null }) | null };
+
 interface Etat {
+  /** Le Drive du centre : l'énoncé déposé s'y lit, partagé à l'élève. */
+  lmsId: string | null;
   trimestres: Array<{ rang: number; debut: string; fin: string }>;
-  rapports: RapportLu[];
+  rapports: RapportRecu[];
 }
 
 const JOURS = ["jour_lundi", "jour_mardi", "jour_mercredi", "jour_jeudi", "jour_vendredi", "jour_samedi", "jour_dimanche"];
@@ -32,6 +37,7 @@ export function LmsRapportsDeColle() {
   const [erreur, setErreur] = useState(false);
   const [trimestre, setTrimestre] = useState("");
   const [matiere, setMatiere] = useState("");
+  const client = useAuthStore((s) => s.client);
 
   const charger = useCallback(async () => {
     try {
@@ -116,6 +122,15 @@ export function LmsRapportsDeColle() {
                   <TexteRiche json={r.enonce.source} />
                 ) : r.enonce.mode === "markdown" && r.enonce.source ? (
                   <TexteDeMessage texte={r.enonce.source} />
+                ) : r.enonce.fichierNom && r.enonce.blobId && etat.lmsId && client ? (
+                  <button
+                    type="button"
+                    onClick={() => void client.downloadBlob(r.enonce!.blobId as string, r.enonce!.fichierNom as string, r.enonce!.type ?? undefined, etat.lmsId as string)}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-sm hover:bg-muted"
+                  >
+                    <Download className="w-4 h-4" />
+                    {r.enonce.fichierNom}
+                  </button>
                 ) : r.enonce.fichierNom ? (
                   <p className="inline-flex items-center gap-1 text-sm">
                     <FileText className="w-4 h-4" />

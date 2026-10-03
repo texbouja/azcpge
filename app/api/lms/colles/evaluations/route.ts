@@ -4,6 +4,9 @@ import { laColleEvaluee } from '@/lib/lms/planche-route';
 import { lesPlanches } from '@/lib/lms/planche';
 import { absentsDeLaSeance, baremeDe, ecrireLEvaluation, echeanceDeLEvaluation, estEntiere, lesEvaluations, lireLesEvaluations, noteDe, rapportAEnvoyer } from '@/lib/lms/evaluation';
 import { echec } from '@/lib/lms/reponses';
+import { personneParAdresse } from '@/lib/lms/groupes-en-base';
+import { laVoie } from '@/lib/lms/voie';
+import { publicationDe } from '@/lib/lms/publication';
 
 /**
  * GET / PUT /api/lms/colles/evaluations — **l'évaluation d'une colle** (0.22,
@@ -18,16 +21,22 @@ export async function GET(request: NextRequest) {
     const semaine = p.get('semaine') ?? '';
     const c = await laColleEvaluee(request, creneauId, semaine);
     if ('reponse' in c) return c.reponse;
-    const [evaluations, absents, { programme }] = await Promise.all([
+    const [evaluations, absents, { programme }, personneId, publication] = await Promise.all([
       lesEvaluations(c.acteur.base, creneauId, semaine, c.colle.seanceId),
       absentsDeLaSeance(c.acteur.base, c.colle.seanceId),
-      lesPlanches(c.acteur.base, creneauId, semaine)
+      lesPlanches(c.acteur.base, creneauId, semaine),
+      personneParAdresse(c.acteur.base, c.acteur.adresse),
+      publicationDe(c.acteur, creneauId, semaine)
     ]);
+    const { voie } = personneId ? await laVoie(c.acteur.base, personneId) : { voie: 'intention' as const };
     return NextResponse.json({
       /** Ce que la zone « Informations » montre (lot 7.2). */
       infos: { matiere: c.colle.matiere, colleur: c.colle.colleur, creneau: c.colle.creneau, salle: c.colle.salle, groupe: c.colle.groupe, programme },
       etat: c.etat,
       ouverte: c.etat === 'ouverte',
+      /** La voie du colleur et la publication de la colle (0.22.2, lot 4). */
+      voie,
+      publication,
       /** L'heure murale où elle se ferme d'elle-même. */
       echeance: echeanceDeLEvaluation(c.colle.fin),
       /** La séance : son appel porte les absences (*Absences* du SIS). */
