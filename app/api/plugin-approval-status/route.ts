@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { identiteDuSocle } from '@/lib/identite/mode';
+import { adresseDeLaSession } from '@/lib/identite/adresse-de-la-session';
 import { cookies } from 'next/headers';
 import { decryptSession } from '@/lib/auth/crypto';
 import { sessionCookieName } from '@/lib/auth/session-cookie';
@@ -18,7 +20,9 @@ import { getApprovalStatus, requestApproval, type ApprovalEntry } from '@/lib/ad
  * pending approval entry (or returns the existing one).
  */
 
-async function resolveUsername(): Promise<string | null> {
+async function resolveUsername(headers: Headers): Promise<string | null> {
+  // L'identité du socle (0.15.1) : la session, pas un cookie posé par le navigateur.
+  if (identiteDuSocle()) return adresseDeLaSession(headers);
   const cookieStore = await cookies();
   for (let slot = 0; slot < MAX_ACCOUNT_SLOTS; slot++) {
     const token = cookieStore.get(sessionCookieName(slot))?.value;
@@ -41,7 +45,7 @@ function isValidHash(s: unknown): s is string {
 
 export async function GET(request: NextRequest) {
   try {
-    const username = await resolveUsername();
+    const username = await resolveUsername(request.headers);
     if (!username) return NextResponse.json({ error: 'unauthenticated' }, { status: 401 });
 
     const pluginId = request.nextUrl.searchParams.get('pluginId');
@@ -59,7 +63,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const username = await resolveUsername();
+    const username = await resolveUsername(request.headers);
     if (!username) return NextResponse.json({ error: 'unauthenticated' }, { status: 401 });
 
     let body: unknown;

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { identiteDuSocle } from '@/lib/identite/mode';
 import { logger } from '@/lib/logger';
 import { JmapAuthVerificationError, assertBasicAuthMatchesUsername, normalizeJmapServerUrl, validateProxyAuthHeader, verifyJmapAuth } from '@/lib/auth/verify-jmap-auth';
 import { setStalwartAuthContext } from '@/lib/stalwart/auth-context';
@@ -21,6 +22,10 @@ function getSlot(request: NextRequest, bodySlot: unknown): number {
 }
 
 export async function POST(request: NextRequest) {
+  // **L'identité du socle** (0.15.1) : aucune route serveur ne lit plus ce
+  // cookie, et il se posait au nom que le navigateur choisissait. Rien ne
+  // s'écrit ; le client, hérité de Bulwark, l'appelle encore sans dommage.
+  if (identiteDuSocle()) return NextResponse.json({ ok: true });
   try {
     const { serverUrl, username, authHeader, slot: bodySlot } = await request.json();
 

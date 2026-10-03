@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { enAssistance } from '@/lib/identite/en-assistance';
+import { identiteDuSocle } from '@/lib/identite/mode';
+import { adresseDeLaSession } from '@/lib/identite/adresse-de-la-session';
 import { cookies } from 'next/headers';
 import { logger } from '@/lib/logger';
 import { decryptSession } from '@/lib/auth/crypto';
@@ -68,7 +71,13 @@ function normalizeUrl(url: string): string {
  * (used by OAuth/SSO and TOTP-upgraded sessions).
  * Returns true only if a matching cookie is found.
  */
-async function verifyIdentity(username: string, serverUrl: string): Promise<boolean> {
+async function verifyIdentity(username: string, serverUrl: string, headers?: Headers): Promise<boolean> {
+  // **L'identité du socle** (0.15.1) : la session de Better Auth dit qui
+  // demande ; le cookie que le navigateur faisait poser ne prouve rien.
+  if (identiteDuSocle()) {
+    const adresse = headers ? await adresseDeLaSession(headers) : null;
+    return !!adresse && adresse === username.trim().toLowerCase();
+  }
   const cookieStore = await cookies();
   const normalizedServerUrl = normalizeUrl(serverUrl);
 
@@ -104,7 +113,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Missing identity headers' }, { status: 400 });
   }
 
-  if (!(await verifyIdentity(username, serverUrl))) {
+  if (!(await verifyIdentity(username, serverUrl, request.headers))) {
     return NextResponse.json({ error: 'Identity mismatch' }, { status: 403 });
   }
 
@@ -121,6 +130,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  // L'assistance est en lecture seule (0.16) : les réglages de la personne aussi.
+  if (await enAssistance(request.headers)) return NextResponse.json({ error: 'lecture_seule' }, { status: 403 });
   if (!isEnabled()) {
     return NextResponse.json({ error: 'Settings sync is disabled' }, { status: 404 });
   }
@@ -135,7 +146,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Settings must be an object' }, { status: 400 });
     }
 
-    if (!(await verifyIdentity(username, serverUrl))) {
+    if (!(await verifyIdentity(username, serverUrl, request.headers))) {
       return NextResponse.json({ error: 'Identity mismatch' }, { status: 403 });
     }
 
@@ -178,6 +189,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  // L'assistance est en lecture seule (0.16) : les réglages de la personne aussi.
+  if (await enAssistance(request.headers)) return NextResponse.json({ error: 'lecture_seule' }, { status: 403 });
   if (!isEnabled()) {
     return NextResponse.json({ error: 'Settings sync is disabled' }, { status: 404 });
   }
@@ -188,7 +201,7 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    if (!(await verifyIdentity(username, serverUrl))) {
+    if (!(await verifyIdentity(username, serverUrl, request.headers))) {
       return NextResponse.json({ error: 'Identity mismatch' }, { status: 403 });
     }
 
