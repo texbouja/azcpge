@@ -93,3 +93,25 @@ production), puis défait :
 secours (la porte de secours) contourne l'annuaire, sans facteur
 second ; la documentation le donne pour une porte de dépannage, à retirer
 de l'environnement après usage.
+
+**Question → réponse (Sadik).** Que les écrans de `mail.mpstar.ma` ne
+s'affichent plus — la réponse et la sécurisation au choix de l'agent.
+
+**Relevé — qui emploie `mail.mpstar.ma`** (journaux nginx, 26 sept. – 3
+oct.). Depuis Internet, après le basculement de 0.15 (2 oct., 16 h 13) :
+des sondes seules (`/account`, `/.git`, `cgi-bin`). Avant : des
+navigateurs venus de `az.mpstar.ma` et le socle lui-même (`172.24.0.3`),
+le 2 oct. entre 16 h et 22 h. Depuis la machine (`84.247.132.33`) : le
+CLI, la sentinelle, les scripts. L'autoconfiguration est servie
+(`/mail/config-v1.1.xml`, `/.well-known/autoconfig/`) ; MTA-STS ne l'est
+pas (ni `_mta-sts` en DNS, ni hôte `mta-sts`).
+
+**Préparé, éprouvé, attend Sadik (`root`)** : `/tmp/poser-nginx-mail-0.40.sh`.
+Depuis Internet : l'accueil renvoie vers `https://az.mpstar.ma/`, tout le
+reste rend `Not Found` en texte brut, sauf ACME et l'autoconfiguration ;
+HSTS ; la réponse CORS de Stalwart masquée ; `server_tokens off`. Depuis la
+machine : tout passe — le CLI, la sentinelle et `AGENTS.md` restent
+justes, et l'admin de secours ne se joint plus que par SSH. Éprouvé dans un
+nginx 1.24 jetable (faux Stalwart, un client « Internet », un client
+« machine »), puis détruit et recompté. Le script sauvegarde, passe
+`nginx -t`, et revient à l'ancien s'il échoue.

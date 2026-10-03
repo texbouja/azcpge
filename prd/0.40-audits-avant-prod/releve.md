@@ -138,3 +138,9 @@ base, la marque de l'écran de connexion de `azcpge.env`.
 **Non éprouvé** : monter le socle sous un autre domaine par la seule
 configuration (plan, axe A). L'environnement d'essai le permettrait ; il
 attend la séparation dev/prod (0.10.2), qui le refondera.
+
+## I. L'exploitation
+
+| | constat | preuve | gravité | suite |
+| --- | --- | --- | --- | --- |
+| I1 | **La sentinelle du courrier ne sait plus lever un bannissement** : sa réparation s'authentifie comme `admin@mpstar.ma` par mot de passe (le mot de passe d'administration de Stalwart), ce que Stalwart refuse depuis 0.15 (401). Elle détecte encore ; elle ne répare plus, et l'écrirait comme « cause inconnue ». | `scripts/veiller-sur-stalwart.sh`, l. 86-115 | rentrée | la sentinelle, sous l'admin de secours ou une clé d'API |
