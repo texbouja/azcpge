@@ -23,3 +23,24 @@ fait déjà (`StorageQuotaCircle`, aujourd'hui sur le quota de Stalwart).
 Le professeur qui dépasse : refuser, expliquer, prévenir l'administration ;
 un plafond propre à la personne dans la console d'administration, et un
 module complet des plafonds — d'où un lot de plus.
+
+## 3 oct. 2026 — compter (lot 2)
+
+**Relevé — l'ordre de grandeur.** Courrier compris, les 195 élèves tiennent
+1 Mo à eux tous, les 35 professeurs 16 Mo, le Drive du centre 2,3 Mo. La
+mesure peut se faire exacte, à la demande : rien à précalculer.
+
+**Contradiction — le plan dit « le relais vers Stalwart pour *Files* ».**
+Ils sont trois à y écrire : le relais JMAP du socle (`/jmap`, dépôt puis
+`FileNode/set`), le relais WebDAV (`/api/webdav`, `PUT`) et WOPI (la suite
+bureautique qui enregistre). Le refus du lot 3 se pose aux trois, sans quoi
+le quota se contourne par la porte d'à côté.
+
+**Chemin écarté — `usedDiskQuota` de Stalwart.** Il existe sur chaque
+compte, mais il mêle courrier et fichiers : le quota de Sadik est hors
+courrier. Le socle additionne lui-même la taille des fichiers.
+
+**Chemin écarté — une mesure de la nuit pour tous.** Aucun compte de
+service ne lit les fichiers personnels de chacun, et c'est voulu. La
+mesure se fait au nom de la personne, à chaque fois qu'elle a lieu, et la
+dernière se garde en base pour le module des plafonds.
