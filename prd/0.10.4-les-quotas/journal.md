@@ -113,3 +113,19 @@ Le professeur dont le plafond est relevé doit pouvoir déposer tout de
 suite : le changement s'aligne aussitôt dans Stalwart, au nom de
 l'administrateur ; ce qui échoue, la nuit le rattrape.
 
+## 4 oct. 2026 — recette (lot 6)
+
+**Contradiction — l'élève « dépose à l'aveugle » dans le Drive du centre
+(plan § 2, d'après 0.40, F3).** Par l'écran, il n'y parvient pas : dans
+*Partagés avec moi*, le client de *Files* dépose toujours dans le compte
+de qui agit, le dossier partagé pour parent, et Stalwart refuse
+(`invalidProperties`, `parentId`) — pour tout le monde, professeurs
+compris. Le chemin ouvert était celui d'une requête JMAP adressée au
+compte `lms` : c'est celui que le relais ferme (lot 3). Le message
+« lecture seule » ne s'affiche donc que pour un retrait ou un renommage
+dans ce compte.
+
+**Chemin écarté — éprouver ce message en supprimant le dossier partagé
+d'une vraie classe.** Si les deux gardes (le relais, les droits de
+Stalwart) avaient failli, la classe perdait ses documents ; la porte a
+été éprouvée par requête directe au lot 3.
