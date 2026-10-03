@@ -17,6 +17,7 @@
 import type { BetterAuthPlugin } from 'better-auth';
 import { createAuthEndpoint, createAuthMiddleware, getSessionFromCtx, APIError } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';
+import { sessionGardee } from '@/lib/identite/voir-comme';
 
 /** L'inactivité qui ferme une session de poste partagé — celle de Bulwark. */
 export const INACTIVITE_MS = 30 * 60 * 1000;
@@ -51,10 +52,15 @@ export function dureeDeSession(): BetterAuthPlugin {
       activiteDeSession: createAuthEndpoint('/activite', { method: 'POST', requireHeaders: true }, async (ctx) => {
         const session = await getSessionFromCtx(ctx);
         if (!session) throw APIError.fromStatus('UNAUTHORIZED');
-        // Seul le poste partagé a une échéance d'inactivité ; une session
-        // « voir comme » garde la sienne.
+        // Seul le poste partagé a une échéance d'inactivité. Pendant « voir comme », c'est la session gardée de qui regarde qui
+        // doit vivre : la session regardée a sa propre échéance.
+        if ((session.session as { impersonatedBy?: string | null }).impersonatedBy) {
+          const gardee = await sessionGardee(ctx as unknown as Parameters<typeof sessionGardee>[0]);
+          if (gardee?.partage) await ctx.context.internalAdapter.updateSession(gardee.jeton, { expiresAt: new Date(Date.now() + INACTIVITE_MS) });
+          return ctx.json({ ok: true });
+        }
         const partage = await ctx.getSignedCookie(ctx.context.authCookies.dontRememberToken.name, ctx.context.secret);
-        if (!partage || (session.session as { impersonatedBy?: string | null }).impersonatedBy) return ctx.json({ ok: true });
+        if (!partage) return ctx.json({ ok: true });
         await ctx.context.internalAdapter.updateSession(session.session.token, { expiresAt: new Date(Date.now() + INACTIVITE_MS) });
         return ctx.json({ ok: true });
       })

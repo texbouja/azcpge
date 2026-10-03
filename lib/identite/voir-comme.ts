@@ -54,6 +54,20 @@ async function muralDuCentre(instant: Date): Promise<string> {
   return heureMuraleDuCentre(instant, fuseau);
 }
 
+/**
+ * **La session de qui regarde**, gardée dans `admin_session` : son jeton, et
+ * si c'est un poste partagé (0.15.1). Le battement d'activité la tient en
+ * vie pendant la démonstration ou l'assistance ; sans lui, trente minutes
+ * passées dans une autre session la fermaient, et *Terminer* n'avait plus
+ * rien à rendre.
+ */
+export async function sessionGardee(ctx: { context: { createAuthCookie: (n: string) => { name: string }; secret: string }; getSignedCookie: (n: string, s: string) => Promise<string | null | false> }) {
+  const cookie = await ctx.getSignedCookie(ctx.context.createAuthCookie('admin_session').name, ctx.context.secret);
+  if (!cookie) return null;
+  const [jeton, partage] = cookie.split(':');
+  return jeton ? { jeton, partage: partage === '1' } : null;
+}
+
 export function voirComme(options: { accordOuvert?: AccordOuvert } = {}): BetterAuthPlugin {
   return {
     id: 'voir-comme',
@@ -113,8 +127,11 @@ export function voirComme(options: { accordOuvert?: AccordOuvert } = {}): Better
           const nouvelle = await ctx.context.internalAdapter.createSession(cible.user.id, true, { impersonatedBy: session.user.id, expiresAt: echeance }, true);
           if (!nouvelle) throw APIError.fromStatus('INTERNAL_SERVER_ERROR');
           deleteSessionCookie(ctx);
+          // La session de qui regarde, gardée avec son genre : un poste partagé
+          // le reste au retour, et le battement la tient en vie pendant ce temps.
           const garde = ctx.context.createAuthCookie('admin_session');
-          await ctx.setSignedCookie(garde.name, `${session.session.token}:`, ctx.context.secret, ctx.context.authCookies.sessionToken.attributes);
+          const partage = await ctx.getSignedCookie(ctx.context.authCookies.dontRememberToken.name, ctx.context.secret);
+          await ctx.setSignedCookie(garde.name, `${session.session.token}:${partage ? '1' : ''}`, ctx.context.secret, ctx.context.authCookies.sessionToken.attributes);
           await setSessionCookie(ctx, { session: nouvelle, user: cible.user }, true);
 
           await tracer({
@@ -215,13 +232,13 @@ export function voirComme(options: { accordOuvert?: AccordOuvert } = {}): Better
         expireCookie(ctx, garde);
         // Une session « voir comme » échue laisse le cookie de qui regardait :
         // on la lui rend s'il est encore valide, sinon on sort tout court.
-        const [jeton] = (cookie || '').split(':');
+        const [jeton, partage] = (cookie || '').split(':');
         const sienne = jeton ? await ctx.context.internalAdapter.findSession(jeton) : null;
         if (!sienne || (regardePar && sienne.session.userId !== regardePar)) {
           deleteSessionCookie(ctx);
           return ctx.json({ rendue: false });
         }
-        await setSessionCookie(ctx, sienne, false);
+        await setSessionCookie(ctx, sienne, partage === '1');
         if (session && regardePar) {
           await tracer({
             sujet: sienne.user.email,

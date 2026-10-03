@@ -29,7 +29,19 @@ const ACCUEIL: Record<Vue, string> = { eleve: "/fr/sis", prof: "/fr/lms", colleu
 let etatDeLaPage: Promise<Etat | null> | null = null;
 function lireLEtat(): Promise<Etat | null> {
   etatDeLaPage ??= fetch("/api/identite/voir-comme/etat", { credentials: "same-origin" })
-    .then(async (r) => (r.ok ? ((await r.json()) as Etat) : null))
+    .then(async (r) => {
+      if (r.ok) return (await r.json()) as Etat;
+      // Plus de session : une session « voir comme » échue, peut-être. La
+      // session gardée de qui regardait lui est rendue, et la page repart.
+      if (r.status === 401) {
+        const s = await fetch("/api/identite/voir-comme/sortir", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" }).catch(() => null);
+        if (s?.ok && ((await s.json().catch(() => ({}))) as { rendue?: boolean }).rendue) {
+          viderLesEtatsDuCompte();
+          window.location.reload();
+        }
+      }
+      return null;
+    })
     .catch(() => null);
   return etatDeLaPage;
 }

@@ -82,6 +82,17 @@ export function SessionGuard() {
         if (socle.status !== 404) {
           if (!socle.ok) return; // un doute ne déconnecte pas
           if ((await socle.json().catch(() => null)) !== null) return;
+          // **Une session « voir comme » échue** (0.15.1) : la session de qui
+          // regardait est peut-être encore là, gardée. *Sortir* la lui rend ;
+          // sans cela il restait sans session, et sans le menu qui y ramène.
+          const rendue = await apiFetch("/api/identite/voir-comme/sortir", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })
+            .then(async (r) => (r.ok ? ((await r.json()) as { rendue?: boolean }).rendue === true : false))
+            .catch(() => false);
+          if (rendue) {
+            viderLesEtatsDuCompte();
+            window.location.reload();
+            return;
+          }
           // La session était là et ne l'est plus : l'inactivité l'a fermée (0.15.1).
           marquerSessionExpiree();
           useAuthStore.getState().oublierSession();
