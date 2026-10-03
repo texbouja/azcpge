@@ -135,3 +135,13 @@ retirer des détails d'exploitation (documentation et messages seulement ; le
 code est identique, 724 commits, 16 étiquettes). Un identifiant cité dans un
 plan ou un journal antérieur se retrouve par le titre du commit
 (`git log --grep`).
+
+**Question → réponse (Sadik), les points à trancher de la synthèse.**
+C3 — la direction ne voit que ce qui est publié aux élèves, jamais les
+groupes de professeurs (énoncé formel déjà posé). B4 — oui. D3 — la note se
+lit après un geste ; corrigée ensuite, elle ne change pas sans explication
+donnée à l'élève. E3 — autant que nécessaire, pas urgent, au besoin une
+opération manuelle de la direction. I6 — la licence de Bulwark reste, le
+dépôt reste privé pour l'instant. Quotas — le staff n'en a pas ; un
+colleur n'est pas un rôle à part : 1 Go, comme un professeur. L'adresse du
+SPF est à Sadik.

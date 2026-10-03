@@ -327,16 +327,17 @@ bloque que pour un autre centre ; pour celui-ci, il attend la rentrée.
 3. **B1 — le tableau de bord de Bulwark s'ouvre encore par un mot de passe
    partagé**, sans facteur second ; seul `sisadmin` doit l'ouvrir.
 
-### À trancher (Sadik)
+### Tranché (Sadik, 3 oct.)
 
-| | la question |
+| | la réponse |
 | --- | --- |
-| C3 | La direction lit-elle les publications des groupes de professeurs ? (`sisadmin`, non : Sadik, 3 oct.) |
-| B4 | Le TOTP obligatoire pour `admin`, `superStaff`, `staff` ? |
-| D3 | Une note de DS visible de l'élève dès sa saisie, ou après un geste ? |
-| E3 | Combien de temps garde-t-on les données d'un élève parti, et les traces ? |
-| I6 | L'AGPL : offrir la source aux usagers, ou changer de licence ? |
-| F | La cible des quotas pour les staff et les colleurs. |
+| C3 | La direction ne voit que ce qui est publié aux élèves : jamais les groupes de professeurs. |
+| B4 | Le TOTP est obligatoire pour `admin`, `superStaff`, `staff`. |
+| D3 | Une note de DS se lit après un geste ; une note corrigée ensuite ne change pas sans explication donnée à l'élève. |
+| E3 | Les données se gardent autant que nécessaire ; pas urgent ; au besoin, une opération manuelle de la direction. |
+| I6 | La licence de Bulwark reste ; le dépôt reste privé pour l'instant. |
+| F | Le staff n'a pas de quota ; un colleur, comme un professeur : 1 Go. |
+| I5 | L'adresse du SPF est à Sadik : le SPF est juste. |
 
 ### L'ordre proposé des chantiers
 
@@ -344,11 +345,12 @@ bloque que pour un autre centre ; pour celui-ci, il attend la rentrée.
 | --- | --- | --- |
 | 1 | **Les sauvegardes** — la base et Stalwart chaque nuit, une copie hors de la machine, la restauration éprouvée sur l'essai | H1-H4 |
 | 2 | **Les quotas** — le plafond par compte dans Stalwart d'abord, puis le compte par personne au relais JMAP, réglable sans reconstruire | F1-F5 |
-| 3 | **L'identité, suite** — le tableau de bord de Bulwark au seul `sisadmin` ; le TOTP selon B4 ; HSTS sur `az.mpstar.ma` ; l'envoi de greffons fermé | B1, B3-B5, J3 |
+| 3 | **L'identité, suite** — le tableau de bord de Bulwark au seul `sisadmin` ; le TOTP obligatoire pour `admin`, `superStaff`, `staff` ; HSTS sur `az.mpstar.ma` ; l'envoi de greffons fermé | B1, B3-B5, J3 |
 | 4 | **Les droits de `sisadmin` et de la direction** — ce que voit la direction, ce que voit `sisadmin` ; les adresses de groupe dans les droits d'une publication | C1, C1 bis, C3, D1, D2 |
 | 5 | **Les données personnelles** — une politique de confidentialité, la durée de conservation, la rotation des journaux, ce qui part chez DuckDuckGo et MyMemory | E1-E5, J1 |
-| 6 | **L'exploitation** — la montée des dépendances, les images épinglées, les tâches hors de la crontab d'un utilisateur, DMARC et SPF, la licence | I2-I7 |
-| 7 | **Le code et le site** — le centre hors du paquet Typst et des scripts ; avec la séparation dev/prod (0.10.2), l'épreuve sous un autre domaine et la mesure du pic | A1-A6, G3 |
+| 6 | **L'exploitation** — la montée des dépendances, les images épinglées, les tâches hors de la crontab d'un utilisateur, DMARC | I2-I5, I7 |
+| 7 | **Les notes après un geste** — la note de DS publiée par la scolarité, la correction expliquée à l'élève | D3 |
+| 8 | **Le code et le site** — le centre hors du paquet Typst et des scripts ; avec la séparation dev/prod (0.10.2), l'épreuve sous un autre domaine et la mesure du pic | A1-A6, G3 |
 
 Les numéros se posent à l'ouverture de chaque chantier (`prd/README.md`).
 Les points *à suivre* (G, J2, A4-A6…) attendent un chantier qui passe par
