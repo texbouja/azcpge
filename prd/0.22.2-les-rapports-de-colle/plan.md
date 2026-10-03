@@ -50,39 +50,64 @@ Un écran nouveau, dans la barre de l'élève, en deux sections :
 
 Un colleur peut reprendre **le même énoncé plusieurs fois dans la
 semaine**, d'un groupe à l'autre : un énoncé montré lundi au premier
-groupe circulerait avant le passage du second. D'où deux temps — la note
-d'abord, l'énoncé ensuite — et deux voies :
+groupe circulerait avant le passage du second. Le but est donc de publier
+les énoncés **une fois la semaine achevée**, quand le programme et ses
+épreuves sont épuisés.
+
+**Chaque colleur choisit sa voie**, dans ses *Paramètres* : c'est le
+premier réglage du LMS, qui y ouvre son groupe comme le courrier a le sien.
+Tant qu'il n'a rien choisi, la voie 2 s'applique : la note arrive tout de
+suite, et rien ne fuit.
 
 **Voie 1 — à l'intention du colleur.** Le colleur publie ses rapports au
-moment qu'il juge bon. Tant qu'il ne l'a pas fait, l'élève voit la colle
-passée sous sa *Colle de la semaine* et peut **demander son rapport** :
-le colleur en est avisé.
+moment qu'il juge bon.
 
-**Voie 2 — à la validation.** La clôture de l'évaluation publie les
-rapports aussitôt, **sans les énoncés**. Les énoncés rejoignent le rapport
-en fin de semaine, **le samedi vers 14 h** ; passé ce délai, un rappel va
-au colleur.
+**Voie 2 — à la validation, puis en fin de semaine.** La clôture de
+l'évaluation publie le rapport aussitôt, **sans l'énoncé**. En fin de
+semaine, le colleur **rend ses rapports complets d'un seul geste**, pour
+toutes ses colles de la semaine : énoncé, détail des notes, appréciations,
+tout est publié. L'échéance est **le samedi vers 14 h** ; passé ce délai,
+un rappel va au colleur.
 
-**Et dans les deux voies, une case** au moment de publier : *joindre
-l'énoncé à l'écran de l'élève*, ou non.
+**Dans les deux voies, une case** au moment de publier : *joindre
+l'énoncé à l'écran de l'élève*, ou non. Décochée, l'énoncé manque à
+l'écran en cours de semaine ; le geste de fin de semaine le publie.
 
-**La copie PDF part au moment où le rapport est complet**, énoncé compris
-— par le chemin de tous les courriers du LMS, de l'adresse du colleur vers
-celle de l'élève. Une fois, et non à chaque étape : la note seule ne fait
-pas de courrier.
+**Le geste revient au colleur parce que les PDF sont les siens** : ils se
+composent et partent en son nom, de son adresse, et le socle ne le fait
+pas à sa place.
+
+**La copie PDF porte toujours le rapport complet** — énoncé, notes,
+appréciations —, quel que soit le chemin qui la produit, l'impression de
+la direction comprise. Elle part dans la boîte de l'élève **au moment où
+le colleur rend le rapport complet**, une seule fois : la note seule ne
+fait pas de courrier.
 
 **L'énoncé ne se montre jamais avant son heure**, et c'est le serveur qui
 le retient, pas l'écran. Un énoncé déposé en fichier (PDF, image) devient
 lisible de l'élève à ce moment-là, et pas avant — comme une pièce
 programmée du LMS (0.21).
 
+## 3 bis. Le fil d'une colle
+
+Sous chaque colle, l'élève a **une zone de commentaire**. Le colleur ne
+voit pas le même écran : le commentaire prend donc **le chemin des
+réclamations** (0.23), adressé **au colleur** et non à la scolarité. Sa
+réponse s'affiche comme une réponse au commentaire, sous la colle.
+
+C'est par là que l'élève **demande son rapport** quand il tarde, et plus
+largement **prend contact avec ses colleurs** pour un conseil. Le
+commentaire accepte les formules : il est gardé tel qu'écrit, KaTeX
+compris, et rendu à l'affichage.
+
 ## 4. La direction
 
 **SIS › *Rapports de colle***, pour le `superStaff` : la collecte des
 rapports, sans calendrier.
 
-- **une carte par colle**, dès que le colleur en a validé la tenue,
-  **énoncé compris** : la direction n'attend pas le samedi ;
+- **une carte par élève et par colle**, dès que le colleur a validé la
+  tenue de la colle, **rapport complet, énoncé compris** : la direction
+  n'attend pas la fin de la semaine ;
 - **le champ de filtre unique**, à critères cumulables — matière, niveau,
   classe, colleur, élève —, celui de *Publications* au LMS (0.26) ;
 - **la période** en en-tête : jour, semaine, mois, trimestre, année ;
@@ -99,8 +124,8 @@ resserrer le filtre (0.40, axe G).
 
 | qui | ce qu'il voit des rapports |
 | --- | --- |
-| **l'élève** | les siens, publiés ; l'énoncé à son heure |
-| **le colleur** | ceux de ses colles, comme aujourd'hui |
+| **l'élève** | les siens, publiés, une carte par colle ; l'énoncé à son heure ; le fil de chaque colle |
+| **le colleur** | ceux de ses colles ; les fils que ses élèves lui adressent |
 | **la direction** | tous, dès la validation, énoncés compris |
 | **les professeurs de la classe** | inchangé : les évaluations sur les fiches, le relevé de 0.22.1 |
 | **le staff** | inchangé |
@@ -109,6 +134,9 @@ resserrer le filtre (0.40, axe G).
 
 - **Les banques d'épreuves** des colleurs : hors du chantier.
 - **Les familles** : le rapport ne leur est pas envoyé (0.22, § 8).
+- **Les particularités des simulations de l'oral** : elles suivent les
+  règles des colles, rien de plus ; ce qui les distingue attend son
+  chantier.
 - Le rapport ne se recopie pas en base sous forme rendue : il se compose à
   la lecture, à partir de l'évaluation et de la planche, telles
   qu'écrites.
@@ -118,34 +146,28 @@ resserrer le filtre (0.40, axe G).
 | lot | ce qui se montre |
 | --- | --- |
 | 1 — *Colles* au SIS | l'écran de l'élève : sa semaine, son historique ; *Mes colles* du LMS garde la colle de la semaine |
-| 2 — le rapport à l'écran | le rapport en HTML, lu par l'élève ; la section *Rapports* du LMS, filtrée par période et par matière |
-| 3 — la publication | les deux voies, la case de l'énoncé, l'énoncé retenu au serveur jusqu'à son heure ; la copie PDF quand le rapport est complet ; *Envoyer* disparaît |
-| 4 — demander, rappeler | la demande de l'élève (voie 1) ; le rappel du samedi (voie 2) |
-| 5 — *Rapports de colle* | l'écran de la direction : cartes, filtre, période |
-| 6 — l'impression | un PDF, un rapport par page ; la borne, mesurée |
-| 7 — recette | un élève, un colleur, un `superStaff` jetables ; téléphone et poste ; un énoncé qui ne fuit pas avant son heure, éprouvé de l'élève |
+| 2 — le rapport à l'écran | le rapport en HTML, une carte par colle, lu par l'élève ; la section *Rapports* du LMS, filtrée par période et par matière |
+| 3 — la voie du colleur | le groupe LMS des *Paramètres* ; le choix de la voie |
+| 4 — la publication | les deux voies, la case de l'énoncé, le geste de fin de semaine ; l'énoncé retenu au serveur jusqu'à son heure ; la copie PDF complète quand le rapport l'est ; *Envoyer* disparaît |
+| 5 — le fil et le rappel | le commentaire de l'élève sous la colle, adressé au colleur par le chemin des réclamations, formules rendues ; la réponse du colleur ; le rappel du samedi |
+| 6 — *Rapports de colle* | l'écran de la direction : cartes, filtre, période |
+| 7 — l'impression | un PDF, un rapport complet par page ; la borne, mesurée |
+| 8 — recette | un élève, un colleur, un `superStaff` jetables ; téléphone et poste ; un énoncé qui ne fuit pas avant son heure, éprouvé de l'élève |
 
-## 8. À trancher
+## 8. Tranché (Sadik, 3 oct.)
 
-1. **Qui choisit la voie ?** Le centre, une fois pour l'année (*Réglages* ›
-   SIS), ou chaque colleur ? *Proposé* : le centre, dans les *Réglages* —
-   une seule règle pour tous les élèves, et le colleur garde la case de
-   l'énoncé.
-2. **Voie 2 : le samedi 14 h, un geste ou une horloge ?** Le colleur
-   joint-il lui-même les énoncés, avec le samedi 14 h pour échéance et un
-   rappel passé ce délai ? Ou les énoncés se joignent-ils seuls à 14 h, le
-   rappel visant alors le colleur qui n'a pas encore clos sa colle ?
-   *Proposé* : le geste du colleur — « au moment où le colleur rend le
-   rapport complet » —, un seul bouton pour toutes ses colles de la
-   semaine.
-3. **La case décochée** : l'énoncé manque à l'écran ; manque-t-il aussi au
-   PDF du courrier ? *Proposé* : non, le PDF porte toujours l'énoncé — la
-   case ne règle que l'écran.
-4. **Demander son rapport** (voie 1) : un avis au colleur, distinct de la
-   **réclamation** de 0.23, qui va à la scolarité et conteste une note ?
-   *Proposé* : oui, un avis au colleur, une fois par colle.
-5. **Une carte par colle** : la colle du groupe, avec le rapport de chacun
-   de ses élèves dedans ? *Proposé* : oui ; l'impression, elle, met un
-   élève par page.
-6. **Les simulations de l'oral**, qui paraissent dans *Mes colles* avec les
-   colles : ont-elles des rapports, et suivent-elles les mêmes règles ?
+1. **La voie se choisit par le colleur**, dans ses *Paramètres* — le premier
+   réglage du LMS. Sans choix, la voie 2 (choix de l'agent : rien ne fuit).
+2. **Fin de semaine : un geste du colleur**, pour toutes ses colles : seul
+   le colleur compose et envoie ses PDF. Le but : publier les énoncés une
+   fois la semaine et ses épreuves épuisées.
+3. **La case** retient l'énoncé de l'écran en cours de semaine ; le geste
+   de fin de semaine publie tout — énoncé, détail des notes,
+   appréciations. **Le PDF porte toujours le rapport complet**, quel que
+   soit le chemin, l'impression de la direction comprise.
+4. **Un fil sous chaque colle**, par le chemin des réclamations, adressé
+   au colleur ; sa réponse s'affiche en réponse. L'élève y demande son
+   rapport et y cherche conseil. KaTeX, gardé brut, rendu à l'affichage.
+5. **Une carte par élève et par colle** ; l'élève ne voit que les siennes.
+6. **Les simulations** suivent les mêmes règles ; leurs particularités
+   restent hors du chantier.
