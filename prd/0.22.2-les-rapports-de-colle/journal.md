@@ -27,3 +27,32 @@ sous la colle, par le chemin des réclamations (0.23), adressé au colleur ;
 KaTeX brut, rendu à l'affichage. Une carte par élève et par colle. Les
 simulations suivent les mêmes règles ; leurs particularités, plus tard.
 Sans choix du colleur : voie 2 (choix de l'agent).
+
+## 3 oct. 2026 — lot 1
+
+**Contradiction — *Ma fiche* montre déjà les observations du colleur.**
+`collesDesEleves` (`lib/sis/colles-suivi.ts`) les porte, et la fiche de
+l'élève les met dans le `title` de chaque note, dès que l'évaluation est
+entière : avant toute publication. Le plan § 3 en fait une part du rapport,
+publiée par le colleur. *Colles* du SIS (lot 1) les retire déjà à la
+route ; la fiche s'alignera au lot 4, avec la publication.
+
+## 3 oct. 2026 — lot 4
+
+**Contradiction — une colle se ferme d'elle-même** 24 h après sa fin
+(0.22, lot 7.1), sans geste du colleur. Dans la voie de fin de semaine, la
+publication ne peut donc pas tenir au seul geste de clôture : une colle
+close, explicitement ou par le délai, vaut publication sans énoncé
+(`lesRapportsDeLEleve`, `completer`). La ligne `colles_publications` ne
+porte que les gestes, et la case.
+
+**Contradiction — l'énoncé déposé vit dans le Drive du centre** (0.21) : à
+l'écran, l'élève ne le lit que partagé. Le partage en lecture se pose au
+moment où le rapport devient complet (`partagerLesEnonces`), et l'élève le
+télécharge par son propre jeton — Stalwart refuse ce qui ne lui est pas
+partagé.
+
+**Choix de l'agent — la note reste à la scolarité.** Dans la voie de
+l'intention, la note figure au SIS (*Colles*, *Ma fiche*) dès l'évaluation
+entière, comme depuis 0.22 ; seul le rapport attend le colleur. Les
+observations, elles, quittent *Ma fiche* : elles sont du rapport.
