@@ -66,3 +66,30 @@ seul à ouvrir le tableau de bord de Bulwark (un module du rail qu'il est
 seul à voir). Il ne voit pas les publications des groupes de professeurs,
 qui restent confidentielles. `FOUNDATIONS`, décision 8, ne le dit pas
 encore.
+
+## 3 oct. 2026 — B2, l'administration de Stalwart sous TOTP
+
+**Question → réponse (Sadik).** Un seul compte d'administration de
+Stalwart, sous TOTP (Google Authenticator), hors du socle.
+
+**Chemin écarté — un compte natif de Stalwart sous TOTP**, éprouvé sur
+`stalwart-essai` (même version, même annuaire global OIDC que la
+production), puis défait :
+- Stalwart 0.16.24 ne connaît que trois annuaires externes (LDAP, SQL,
+  OIDC) ; l'annuaire interne est le défaut, sans objet qu'on désigne.
+- Avec l'OIDC global (`Authentication.directoryId`), un compte de tout
+  domaine est « dans un annuaire externe » : *Cannot set credentials for
+  accounts in an external directory* — ni mot de passe, ni TOTP
+  (`AccountPassword.otpAuth`).
+- L'OIDC déplacé du réglage global vers le seul domaine (`Domain
+  .directoryId`), puis `ReloadSettings` : un compte d'un autre domaine
+  reçoit un mot de passe et entre (200) — **mais tous les jetons OIDC du
+  socle sont refusés (401)** ; la connexion d'un compte de l'essai échoue.
+  L'OIDC remis au global, elle repasse (200).
+- Nettoyé : comptes, domaine `secours.test` et ses deux clés DKIM,
+  identité d'essai ; recompté. L'essai est à son état d'origine.
+
+**Ce qui reste, de la documentation de la version posée** : l'admin de
+secours (la porte de secours) contourne l'annuaire, sans facteur
+second ; la documentation le donne pour une porte de dépannage, à retirer
+de l'environnement après usage.
