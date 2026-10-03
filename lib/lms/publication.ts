@@ -4,8 +4,9 @@ import type { Acteur } from '@/lib/lms/acces';
 import { contexteDe } from '@/lib/lms/acces';
 import { estEntiere, lesEvaluations, rapportAEnvoyer, type Rubrique } from '@/lib/lms/evaluation';
 import { envoyerLeRapport } from '@/lib/lms/rapport';
-import { LECTURE, lirePartages, modifier } from '@/lib/lms/fichiers';
-import { principaux } from '@/lib/lms/publications';
+import { LECTURE, lirePartages, modifier, tousLesNoeuds } from '@/lib/lms/fichiers';
+import { cleDuProfesseur, dossierRacine, principaux } from '@/lib/lms/publications';
+import { GROUPE_DIRECTION } from '@/lib/lms/groupes';
 import type { Colle } from '@/lib/lms/planche';
 import { CompositionRefusee } from '@/lib/sis/typst';
 import { logger } from '@/lib/logger';
@@ -92,4 +93,26 @@ async function partagerLesEnonces(acteur: Acteur, colle: Colle, creneauId: strin
     update[p.fichier] = { shareWith: { ...(actuels.get(p.fichier) ?? {}), [principal]: LECTURE } };
   }
   if (Object.keys(update).length) await modifier(ctx.creds, ctx.lmsId, update);
+}
+
+/**
+ * **Le dossier des colles d'un colleur, lu par la direction** (lot 7) — ses
+ * énoncés déposés y vivent (`Colles/<classe>/<semaine>`), et la direction les
+ * lit dès la validation, à l'écran comme à l'impression (Sadik, 3 oct.). Le
+ * partage se pose à chaque dépôt et à l'ouverture de l'évaluation : il ne
+ * coûte rien, et un dépôt d'avant ce lot se rattrape seul.
+ */
+export async function partagerLesCollesALaDirection(acteur: Acteur, noeudsLus?: Awaited<ReturnType<typeof tousLesNoeuds>>): Promise<void> {
+  if (!acteur.lmsId) return;
+  const ctx = contexteDe(acteur);
+  const racine = await dossierRacine(acteur.base, cleDuProfesseur(acteur.adresse));
+  if (!racine) return;
+  const noeuds = noeudsLus ?? (await tousLesNoeuds(ctx.creds, ctx.lmsId));
+  const colles = noeuds.find((n) => n.parentId === racine && n.name === 'Colles');
+  if (!colles) return;
+  const direction = (await principaux(ctx.creds, [`${GROUPE_DIRECTION}@${ctx.domaine}`])).get(`${GROUPE_DIRECTION}@${ctx.domaine}`);
+  if (!direction) return;
+  const actuels = (await lirePartages(ctx.creds, ctx.lmsId, [colles.id])).get(colles.id) ?? {};
+  if (actuels[direction]?.mayRead) return;
+  await modifier(ctx.creds, ctx.lmsId, { [colles.id]: { shareWith: { ...actuels, [direction]: LECTURE } } });
 }

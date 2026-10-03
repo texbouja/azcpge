@@ -4097,6 +4097,7 @@
     "admin_couleur": "Colour"
   },
   "sis": {
+    "rapports_filtre": "Subject, level, class, examiner, student",
     "rapports_imprimer": "Print",
     "rapports_imprimer_titre": "One PDF, one report per page, all those in the filter",
     "rapports_impression_trop": "Too many reports: narrow the filter",

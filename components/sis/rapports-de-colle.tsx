@@ -55,6 +55,9 @@ export function RapportsDeColle() {
   const [genre, setGenre] = useState<GenreDePeriode>(memoire.current.genre && GENRES.includes(memoire.current.genre) ? memoire.current.genre : "semaine");
   const [filtres, setFiltres] = useState<Filtre<Critere>[]>(memoire.current.filtres ?? []);
   const [periode, setPeriode] = useState<Periode | null>(null);
+  /** Le genre au moment où la réponse arrive : choisi pendant le premier chargement, il n'est pas perdu. */
+  const genreRef = useRef(genre);
+  genreRef.current = genre;
   const [vue, setVue] = useState<Vue | null>(null);
   const [charge, setCharge] = useState(false);
   const [erreur, setErreur] = useState(false);
@@ -83,8 +86,8 @@ export function RapportsDeColle() {
     setErreur(false);
     setVue(v);
     // Premier passage : la période en cours, connue avec le jour du centre.
-    if (!p) setPeriode(periodeDe(genre, v.aujourdhui, v.trimestres));
-  }, [genre]);
+    if (!p) setPeriode(periodeDe(genreRef.current, v.aujourdhui, v.trimestres));
+  }, []);
 
   useEffect(() => {
     void charger(periode, filtres);
@@ -166,7 +169,7 @@ export function RapportsDeColle() {
         </button>
       </div>
 
-      <ChampDeFiltres valeurs={vue?.valeurs ?? []} filtres={filtres} onChange={setFiltres} libelle={(c) => t(`rapports_critere_${c}`)} />
+      <ChampDeFiltres valeurs={vue?.valeurs ?? []} filtres={filtres} onChange={setFiltres} libelle={(c) => t(`rapports_critere_${c}`)} indication={t("rapports_filtre")} />
 
       {!vue ? (
         <div className="py-10 text-center">{erreur ? <button type="button" onClick={() => void charger(periode, filtres)} className="text-sm underline">{tl("reessayer")}</button> : <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />}</div>

@@ -6,7 +6,7 @@ import { absentsDeLaSeance, baremeDe, ecrireLEvaluation, echeanceDeLEvaluation, 
 import { echec } from '@/lib/lms/reponses';
 import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 import { laVoie } from '@/lib/lms/voie';
-import { publicationDe } from '@/lib/lms/publication';
+import { partagerLesCollesALaDirection, publicationDe } from '@/lib/lms/publication';
 
 /**
  * GET / PUT /api/lms/colles/evaluations — **l'évaluation d'une colle** (0.22,
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     const semaine = p.get('semaine') ?? '';
     const c = await laColleEvaluee(request, creneauId, semaine);
     if ('reponse' in c) return c.reponse;
-    const [evaluations, absents, { programme }, personneId, publication] = await Promise.all([
+    const [evaluations, absents, { programme, planches }, personneId, publication] = await Promise.all([
       lesEvaluations(c.acteur.base, creneauId, semaine, c.colle.seanceId),
       absentsDeLaSeance(c.acteur.base, c.colle.seanceId),
       lesPlanches(c.acteur.base, creneauId, semaine),
@@ -29,6 +29,8 @@ export async function GET(request: NextRequest) {
       publicationDe(c.acteur, creneauId, semaine)
     ]);
     const { voie } = personneId ? await laVoie(c.acteur.base, personneId) : { voie: 'intention' as const };
+    // Un énoncé déposé avant le lot 7 : la direction le lit dès que le colleur rouvre sa colle.
+    if (planches.some((p) => p.fichier)) await partagerLesCollesALaDirection(c.acteur).catch(() => undefined);
     return NextResponse.json({
       /** Ce que la zone « Informations » montre (lot 7.2). */
       infos: { matiere: c.colle.matiere, colleur: c.colle.colleur, creneau: c.colle.creneau, salle: c.colle.salle, groupe: c.colle.groupe, programme },

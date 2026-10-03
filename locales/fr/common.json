@@ -4097,6 +4097,7 @@
     "admin_couleur": "Couleur"
   },
   "sis": {
+    "rapports_filtre": "Matière, niveau, classe, colleur, élève",
     "rapports_imprimer": "Imprimer",
     "rapports_imprimer_titre": "Un PDF, un rapport par page, tous ceux du filtre",
     "rapports_impression_trop": "Trop de rapports : resserrer le filtre",

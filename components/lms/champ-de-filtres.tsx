@@ -29,11 +29,14 @@ export function ChampDeFiltres<C extends string>({
   filtres,
   onChange,
   libelle,
+  indication,
 }: {
   valeurs: Filtre<C>[];
   filtres: Filtre<C>[];
   onChange: (f: Filtre<C>[]) => void;
   libelle: (critere: C) => string;
+  /** Ce que le champ vide dit chercher ; celui de *Publications* par défaut. */
+  indication?: string;
 }) {
   const t = useTranslations("lms");
   const [frappe, setFrappe] = useState("");
@@ -92,7 +95,7 @@ export function ChampDeFiltres<C extends string>({
           }}
           role="combobox"
           aria-expanded={ouvert && propositions.length > 0}
-          placeholder={filtres.length ? "" : t("direction_filtre")}
+          placeholder={filtres.length ? "" : (indication ?? t("direction_filtre"))}
           className="min-w-[8rem] flex-1 bg-transparent py-0.5 text-sm outline-none"
         />
       </div>

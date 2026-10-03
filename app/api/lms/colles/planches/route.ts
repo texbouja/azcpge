@@ -4,6 +4,7 @@ import { contexteDe } from '@/lib/lms/acces';
 import { colleurDuCreneau } from '@/lib/lms/planche-route';
 import { cleDuProfesseur, dossierRacine } from '@/lib/lms/publications';
 import { creer, dossierEnfant, nomLibre, supprimer, tousLesNoeuds } from '@/lib/lms/fichiers';
+import { partagerLesCollesALaDirection } from '@/lib/lms/publication';
 import { ecrireLaPlanche, laColle, lesPlanches, lireLEnvoi } from '@/lib/lms/planche';
 import { echec } from '@/lib/lms/reponses';
 
@@ -92,6 +93,9 @@ export async function PUT(request: NextRequest) {
       }
       ecrites.push(`${eleve.nom} ${planche.mode}${range ? ` · ${range.nom}` : ''}`);
     }
+
+    // La direction lit les énoncés déposés dès la validation (0.22.2, lot 7).
+    if (noeuds) await partagerLesCollesALaDirection(acteur, await tousLesNoeuds(ctx.creds, ctx.lmsId)).catch(() => undefined);
 
     await tracer({
       sujet: acteur.adresse,
