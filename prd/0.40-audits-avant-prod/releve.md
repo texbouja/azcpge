@@ -113,3 +113,27 @@ JMAP (Stalwart) ; 25 Mo par fichier dans Files ; 4 000 caractères par
 message de fil ; 200 Ko d'énoncé tapé par planche ; 2 Mo par logo ; le
 nombre de pages d'un scan (réglage du centre). **Ces plafonds bornent un
 envoi, pas une personne.**
+
+## A. Le code d'un côté, le site de l'autre
+
+Relevé du 3 oct., par lecture : `mpstar.ma` et le nom du centre, dans ce
+qui **s'exécute** (hors commentaires et tests).
+
+| | constat | preuve | gravité | suite |
+| --- | --- | --- | --- | --- |
+| A1 | **Chaque document imprimé porte le centre en dur** : le paquet Typst du centre a pour défaut `centre: "CPGE Al Zahrawi", ville: "Rabat"`, et aucun appel ne le passe — bulletins, planches, rapports de colle. | `typst/paquets/local/azcpge/0.1.0/lib.typ`, l. 62 | **bloquant** pour un autre centre ; rentrée pour celui-ci | chantier de la séparation code/site |
+| A2 | **Les comptes de démonstration sont écrits en dur** dans le code qui s'exécute : `demo.eleve@mpstar.ma`, `demo.prof@…`, `demo.colleur@…` (*Voir comme*). Sous un autre domaine, la démonstration ne s'ouvre plus. | `lib/identite/voir-comme.ts`, l. 30-32 | rentrée | idem |
+| A3 | **Les scripts d'exploitation portent le domaine** : en constante (`const DOMAINE = 'mpstar.ma'` : `demo-poser`, `poser-les-groupes-lms`, `poser-l-arborescence-lms`, `sortir-du-compte-lms`), en valeur de repli silencieuse (`?? 'https://mail.mpstar.ma'` : `rappeler-*`, `partager-les-calendriers`, `renommer-les-calendriers`, `veiller-sur-stalwart`), en compte nommé (`sisadmin@`, `admin@`, l'adresse d'un professeur dans `atelier-comptes.mjs`). | lecture | rentrée | idem |
+| A4 | **Des scripts lisent encore un mot de passe de `sisadmin@` dans le coffre** et s'authentifient en Basic auprès de Stalwart (`rappeler-l-appel.sh`, `rappeler-le-cahier.sh`, `partager-les-calendriers.mjs`, `renommer-les-calendriers.ts`) : depuis 0.15, `sisadmin@` n'entre plus par mot de passe — ces scripts ne marchent plus, et contredisent « aucun mot de passe dans un script ». La crontab ne les appelle plus (`tache-du-socle.sh`). | lecture ; `FOUNDATIONS`, « les machines agissent au nom d'un compte » | à suivre | ménage des scripts |
+| A5 | **La marque du centre vit dans le dépôt** : ses couleurs (`marque/couleurs.json`, d'où `app/marque.css`), l'habit de l'atelier (`atelier/habillage/login.pug` : nom du centre, lien vers `mpstar.ma`), le nom de la plateforme dans l'identité (`appName`, émetteur TOTP : « AZcpge »). | lecture | à suivre | idem — à distinguer : ce qui est la plateforme, ce qui est le centre |
+| A6 | **Cuits à la construction** : les `NEXT_PUBLIC_*` (inventaire § 3) — un changement de chemin, de langue par défaut ou de serveur JMAP public exige une nouvelle image. | `Dockerfile` | à suivre | avec 0.10.2 (une image promue d'un environnement à l'autre) |
+| A7 | `BUILD_ARGS` est dans `azcpge.env` sans que le code le lise. | inventaire § 3 | à suivre | — |
+
+**Sain.** Le code du socle (`app`, `lib`, `components`) ne porte aucun
+autre domaine : les hôtes viennent de la configuration (`IDENTITE_URL`,
+`JMAP_SERVER_URL`, `STALWART_INTERNE`, `loginDomain`), le fuseau de la
+base, la marque de l'écran de connexion de `azcpge.env`.
+
+**Non éprouvé** : monter le socle sous un autre domaine par la seule
+configuration (plan, axe A). L'environnement d'essai le permettrait ; il
+attend la séparation dev/prod (0.10.2), qui le refondera.
