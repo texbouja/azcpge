@@ -7,6 +7,7 @@ import { rappelerLAppel, type ContexteDeTache } from '@/lib/taches/rappel-appel'
 import { rappelerLeCahier } from '@/lib/taches/rappel-cahier';
 import { rappelerLeProgramme } from '@/lib/taches/rappel-programme';
 import { rappelerLesRapports } from '@/lib/taches/rappel-rapports';
+import { alignerLesPlafonds } from '@/lib/taches/plafonds';
 import { reconcilier } from '@/lib/identite/copie-des-roles';
 
 /**
@@ -35,6 +36,8 @@ const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   'rappel-programme': (ctx) => rappelerLeProgramme(ctx, urlDuSocle()),
   // Le samedi 14 h passé : les rapports de colle non rendus complets (0.22.2).
   'rappel-rapports': (ctx) => rappelerLesRapports(ctx, urlDuSocle()),
+  // La nuit : les plafonds de Stalwart, alignés sur le statut (0.10.4).
+  'plafonds': alignerLesPlafonds,
   // La nuit : la copie des rôles dans Stalwart, rétablie pour tous (lot 10).
   'roles': (ctx) => reconcilier(ctx.journal, ctx.pourDeVrai),
 };

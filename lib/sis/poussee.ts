@@ -41,6 +41,11 @@ export interface CibleDePoussee {
    * promotions passées, et les groupes que le SIS ne tient pas restent.
    */
   groupes?: { voulus: GroupesVoulus; tenus: Set<string> };
+  /**
+   * **Le plafond du compte dans Stalwart**, en octets (0.10.4) — le
+   * garde-fou contre le disque plein. Absent ou nul : on n'y touche pas.
+   */
+  plafond?: number | null;
 }
 
 export interface ResultatPoussee {
@@ -224,6 +229,18 @@ export async function pousserDansAnnuaire(
 
   if (refus) {
     throw new PousseeRefusee(refus.description ?? 'Stalwart a refusé l’écriture.', refus.type ?? 'refus');
+  }
+
+  // **Le plafond, dans une écriture à part** (0.10.4) : un refus de Stalwart
+  // sur le quota ne doit pas défaire l'inscription — il se dit, et la nuit
+  // le rattrape.
+  const compteId = existant?.id ?? (ecrit?.created?.nouveau as { id?: string } | undefined)?.id;
+  if (cible.plafond && compteId) {
+    const plafond = await serverStalwartJmap(creds, [
+      ['x:Account/set', { accountId, update: { [compteId]: { quotas: { maxDiskQuota: cible.plafond } } } }, 'p']
+    ]).catch(() => null);
+    const pose = plafond && resultat<Ecriture>(plafond, 'x:Account/set');
+    if (!pose || Object.keys(pose.notUpdated ?? {}).length) reserves.push('plafond_non_pose');
   }
 
   // **Sous l'identité du socle** (0.15, lot 9), le rôle vit d'abord dans le
