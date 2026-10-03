@@ -159,14 +159,12 @@ posée.
 
   **Depuis 0.15 (2 oct. 2026), Stalwart a pour annuaire l'OIDC du socle** :
   aucun compte n'y entre plus par mot de passe — `admin@mpstar.ma` compris
-  (401) — sauf **l'admin de secours** (la porte de secours, dans
-  l'environnement de Stalwart, lisible sous `deploy`) et les **mots de passe
-  d'application** (IMAP, SMTP), qui n'administrent rien. Le CLI passe donc
-  par l'admin de secours :
+  (401) — sauf une **porte de secours**, et les **mots de passe
+  d'application** (IMAP, SMTP), qui n'administrent rien. Le CLI s'emploie
+  depuis la machine seule ; comment l'authentifier est dans le `LISEZMOI` du
+  coffre, jamais dans le dépôt :
 
   ```sh
-  RA=$(sudo -u deploy -- grep '^la porte de secours=' l'environnement de Stalwart | cut -d= -f2-)
-  export STALWART_URL=https://mail.mpstar.ma STALWART_USER="${RA%%:*}" STALWART_PASSWORD="${RA#*:}"
   stalwart-cli get Account <id> --fields name,description
   stalwart-cli delete Account --ids a,b,c               # virgules, pas espaces
   ```
@@ -181,9 +179,8 @@ posée.
   `get/query/create/update/delete`, et `describe <Objet>` fait autorité sur la
   version posée — avant tout essai. **Le dashboard (`/admin`, `/account`) est
   normalement FERMÉ** et rend 404 : ce n'est pas une panne. Il s'ouvre et se
-  referme par le CLI, procédure dans le coffre —
-  **depuis 0.40, `mail.mpstar.ma` ne répond qu'à la machine** (nginx) : le
-  dashboard s'atteint au navigateur par un tunnel SSH (SOCKS) —
+  referme par le CLI, procédure au coffre — **depuis 0.40, `mail.mpstar.ma`
+  ne répond qu'à la machine** —
   `enabled` seul ne fait rien, c'est l'action `UpdateApps` qui l'applique. Le
   fermer ne retire aucune capacité : l'administration **est** du JMAP, et qui
   détient les permissions `sys*` les exerce sans lui. Les mots de passe et le TOTP des comptes **vivent dans le socle** (Better
@@ -235,22 +232,16 @@ l'effacerait. Le disque se surveille par `scripts/veiller-sur-le-disque.sh`
 dépôt *et hors de l'arbre de travail* — et **ce dossier lui est réservé** :
 les projets voisins gardent les leurs chez eux et disparaîtront avec eux — un secret posé à côté du code finit
 par être copié avec lui : dans une image, une sauvegarde, un `git add -A`
-distrait. Le détail est dans le coffre ; l'essentiel :
+distrait. **La carte du coffre — ses fichiers, ses entrées, ses comptes, ses
+procédures — vit dans son `LISEZMOI`, sur la machine, et nulle part dans le
+dépôt** : ni ici, ni dans un plan, un journal, un relevé ou un message de
+commit (Sadik, 3 oct. 2026 : ce serait l'inventaire de ce qu'il y a à voler).
+Le dépôt dit une fonction (« un mot de passe partagé »), jamais où il vit.
 
-- le coffre — l'environnement du socle, **injecté entier dans
-  le conteneur**, donc il ne porte que ce que le code lit ;
-- le coffre — les identifiants de la base SIS ;
-- le coffre — ce qu'un humain (ou l'agent) lit au
-  terminal et qu'aucun `env_file` n'injecte : le mot de passe d'administration de Stalwart, la
-  main machine de Stalwart, dont le socle ne se sert jamais puisqu'il
-  s'authentifie toujours au nom de qui agit ;
-- le coffre — les mots de passe de comptes, **version courante
-  seulement** : une version périmée n'ouvre rien et ne protège personne ;
-- le coffre — comment ouvrir puis refermer le
-  dashboard Stalwart, qui reste fermé entre deux tâches.
-
-Avant d'ajouter une variable, la question est donc : **le code la lit-il ?**
-Sinon elle ne va pas dans `azcpge.env`.
+L'environnement du socle est **injecté entier dans le conteneur** : il ne
+porte que ce que le code lit. Avant d'y ajouter une variable, la question
+est donc : **le code la lit-il ?** Un mot de passe ne garde que sa version
+courante : une version périmée n'ouvre rien et ne protège personne.
 
 On ne bascule jamais en même
 temps une migration de base et un déploiement. Un build long se lance en tmux
