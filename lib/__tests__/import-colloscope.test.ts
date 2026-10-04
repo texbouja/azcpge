@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colleurEcrit, horaireLu, jourLu, lireColloscope, matiereLue } from '@/lib/import/colloscope';
+import { COLONNES_DU_COLLOSCOPE, EXEMPLE_DU_COLLOSCOPE, colleurEcrit, horaireLu, jourLu, lireColloscope, matiereLue } from '@/lib/import/colloscope';
 
 // La forme du colloscope 2026-2027, sans une donnée nominative du centre.
 const ENTETE = ['7-sept.', '14-sept.', '21-sept.', 'Matière', 'Nom Colleur', 'Jour', 'Classe', 'Horaire', 'Salle',
@@ -114,5 +114,44 @@ describe('vérifier un colloscope', async () => {
     const inconnue = { ...sansClasse, feuille: 'MP étoile' };
     expect(verifierColloscope([inconnue], ctx).feuilles[0].fautes[0]).toMatchObject({ motif: 'classe_a_choisir' });
     expect(verifierColloscope([inconnue], ctx, { classes: { 'MP étoile': 'c-mp1' } }).feuilles[0].classe?.id).toBe('c-mp1');
+  });
+});
+
+describe('le fichier, dit avant de le demander (0.22.3)', () => {
+  it('l’exemple montré se lit sans faute', () => {
+    const lue = lireColloscope('MP1', [['Colloscope MP1'], ...EXEMPLE_DU_COLLOSCOPE]);
+    expect(lue.erreur).toBeNull();
+    expect(lue.colonnes).toBe(3);
+    expect(lue.lignes.map((l) => l.rotation)).toEqual([
+      ['G1', 'G2', 'G3'],
+      ['G2', 'G3', 'G1']
+    ]);
+    for (const c of lue.lignes.flatMap((l) => l.creneaux)) {
+      expect(matiereLue(c.matiere)).not.toBeNull();
+      expect(jourLu(c.jour)).not.toBe(0);
+      expect(horaireLu(c.horaire)).not.toBe('');
+    }
+    expect(lue.lignes[0].creneaux[1].salle).toBeNull();
+  });
+
+  it('chaque en-tête et chaque autre nom dit se lit', () => {
+    const decrites = COLONNES_DU_COLLOSCOPE.filter((c) => c.entete !== 'S1 … Sn' && c.entete !== 'Matière');
+    for (const nom of decrites.flatMap((c) => [c.entete, ...(c.alias ?? [])])) {
+      const lue = lireColloscope('MP1', [
+        ['S1', 'Matière', nom],
+        ['G1', 'Maths', 'Lundi']
+      ]);
+      const [creneau] = lue.lignes[0].creneaux;
+      expect(Object.values(creneau).filter((v) => v === 'Lundi'), nom).toHaveLength(1);
+    }
+  });
+
+  it('chaque matière dite est une matière du centre', () => {
+    const matiere = COLONNES_DU_COLLOSCOPE.find((c) => c.entete === 'Matière')!;
+    for (const m of matiere.valeurs!.split(', ')) expect(matiereLue(m), m).not.toBeNull();
+  });
+
+  it('les colonnes obligatoires sont les semaines et la matière', () => {
+    expect(COLONNES_DU_COLLOSCOPE.filter((c) => c.obligatoire).map((c) => c.entete)).toEqual(['S1 … Sn', 'Matière']);
   });
 });

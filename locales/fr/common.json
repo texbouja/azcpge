@@ -4958,7 +4958,24 @@
     "colloscope_groupe_s1": "Groupe, semaine 1",
     "colloscope_ligne_neuve": "ligne neuve",
     "erreur_ligne_pleine": "Cette ligne porte déjà quatre créneaux.",
-    "erreur_heure_invalide": "Heure illisible."
+    "erreur_heure_invalide": "Heure illisible.",
+    "import_colonnes": "Colonnes",
+    "import_obligatoire": "obligatoire",
+    "import_facultative": "facultative",
+    "import_exemple": "Exemple",
+    "import_choisir_le_fichier": "Choisir le fichier",
+    "import_format": "Format",
+    "import_feuilles": "Feuilles",
+    "import_entete": "En-tête",
+    "import_lignes_lues": "Lignes lues",
+    "colloscope_import_titre": "Importer un colloscope — {nature}",
+    "colloscope_import_feuilles": "une par classe, au nom de la classe (ou colonne Classe) ; feuilles masquées ignorées",
+    "colloscope_import_entete": "la ligne qui porte « Matière »",
+    "colloscope_import_semaines": "Semaines",
+    "colloscope_import_semaines_valeur": "les colonnes avant le premier « Matière », un groupe par cellule",
+    "colloscope_import_creneaux": "Matière … Salle, un bloc par créneau, répété",
+    "colloscope_import_lignes": "celles qui commencent par un groupe",
+    "colloscope_import_a_def": "A DEF, ou vide"
   },
   "totp_reauth": {
     "conseil_oauth": "Pour ne plus être sollicité à chaque fois, demandez à l'administration d'activer l'authentification OAuth (celle de l'Annuaire du centre, ou un fournisseur d'identité externe)."

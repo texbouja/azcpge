@@ -30,6 +30,15 @@ export interface ChampImport {
   obligatoire?: boolean;
 }
 
+/**
+ * **Une colonne, dite à qui prépare le fichier** (0.22.3) : ce que la modale
+ * d'import montre avant de demander le fichier. Un champ déclaré s'y passe
+ * tel quel ; `valeurs` dit ce qui s'y lit.
+ */
+export interface ColonneDecrite extends Pick<ChampImport, 'entete' | 'alias' | 'obligatoire'> {
+  valeurs?: string;
+}
+
 export interface DeclarationImport {
   id: string;
   champs: ChampImport[];

@@ -4958,7 +4958,24 @@
     "colloscope_groupe_s1": "Group, week 1",
     "colloscope_ligne_neuve": "new row",
     "erreur_ligne_pleine": "This row already has four slots.",
-    "erreur_heure_invalide": "Unreadable time."
+    "erreur_heure_invalide": "Unreadable time.",
+    "import_colonnes": "Columns",
+    "import_obligatoire": "required",
+    "import_facultative": "optional",
+    "import_exemple": "Example",
+    "import_choisir_le_fichier": "Choose file",
+    "import_format": "Format",
+    "import_feuilles": "Sheets",
+    "import_entete": "Header",
+    "import_lignes_lues": "Rows read",
+    "colloscope_import_titre": "Import a colloscope — {nature}",
+    "colloscope_import_feuilles": "one per class, named after it (or a Classe column); hidden sheets ignored",
+    "colloscope_import_entete": "the row holding “Matière”",
+    "colloscope_import_semaines": "Weeks",
+    "colloscope_import_semaines_valeur": "the columns before the first “Matière”, one group per cell",
+    "colloscope_import_creneaux": "Matière … Salle, one block per slot, repeated",
+    "colloscope_import_lignes": "those starting with a group",
+    "colloscope_import_a_def": "A DEF, or empty"
   },
   "totp_reauth": {
     "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."

@@ -1,16 +1,18 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Send, Undo2, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { feuillesActives, lireFeuilles } from "@/lib/import/classeur";
 import { cellule } from "@/lib/import/lecture";
+import { COLONNES_DU_COLLOSCOPE, EXEMPLE_DU_COLLOSCOPE } from "@/lib/import/colloscope";
 import { cn } from "@/lib/utils";
 import { jourDecale, rangDuJour } from "@/lib/sis/recurrence";
 import { lignesFiltrees, repond, SANS_COLLEUR, type Filtre } from "@/lib/sis/colloscope-filtre";
 import { ModaleColle, ModaleLigneColle, type ChoixDeLaLigne, type LigneEditee } from "@/components/sis/modale-ligne-colle";
+import { ModaleImport } from "@/components/sis/modale-import";
 
 /**
  * **Le colloscope** (chantier 0.22, lot 3) — une table sans dates par classe.
@@ -101,7 +103,7 @@ export function Colloscope() {
   const [vue, setVue] = useState<"table" | "semaine">("table");
   // Colle ou simulation de l'oral (0.14, lot 6) : chacune son colloscope.
   const [nature, setNature] = useState<"colle" | "simulation">("colle");
-  const fichier = useRef<HTMLInputElement>(null);
+  const [decrit, setDecrit] = useState(false);
 
   const charger = useCallback(async () => {
     try {
@@ -231,27 +233,14 @@ export function Colloscope() {
         <span className="text-xs tabular-nums text-muted-foreground">{etat.annee}</span>
 
         {etat.peutEcrire && (
-          <>
-            <input
-              ref={fichier}
-              type="file"
-              accept=".xlsx"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) ouvrir(f);
-                e.target.value = "";
-              }}
-            />
-            <button
-              onClick={() => fichier.current?.click()}
-              disabled={enCours}
-              className="ms-auto inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-40"
-            >
-              {enCours ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-              {t("colloscope_importer")}
-            </button>
-          </>
+          <button
+            onClick={() => setDecrit(true)}
+            disabled={enCours}
+            className="ms-auto inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-40"
+          >
+            {enCours ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+            {t("colloscope_importer")}
+          </button>
         )}
       </div>
 
@@ -394,6 +383,29 @@ export function Colloscope() {
           </>
         )}
       </div>
+
+      {decrit && (
+        <ModaleImport
+          titre={t("colloscope_import_titre", { nature: t(`nature_${nature}`) })}
+          accept=".xlsx"
+          fichier={[
+            [t("import_format"), ".xlsx"],
+            [t("import_feuilles"), t("colloscope_import_feuilles")],
+            [t("import_entete"), t("colloscope_import_entete")],
+            [t("colloscope_import_semaines"), t("colloscope_import_semaines_valeur")],
+            [t("colloscope_creneaux"), t("colloscope_import_creneaux")],
+            [t("import_lignes_lues"), t("colloscope_import_lignes")],
+            [t("colloscope_a_def"), t("colloscope_import_a_def")],
+          ]}
+          colonnes={COLONNES_DU_COLLOSCOPE}
+          exemple={EXEMPLE_DU_COLLOSCOPE}
+          onFichier={(f) => {
+            setDecrit(false);
+            ouvrir(f);
+          }}
+          onFerme={() => setDecrit(false)}
+        />
+      )}
 
       {ajout && montre && etat.choix && (
         <ModaleColle

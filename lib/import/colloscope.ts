@@ -15,7 +15,7 @@
  *
  * Pur : ni base, ni navigateur. Le serveur relit la feuille brute avec lui.
  */
-import { normaliserEntete, cellule } from '@/lib/import/lecture';
+import { normaliserEntete, cellule, type ColonneDecrite } from '@/lib/import/lecture';
 import { groupeDeColle } from '@/lib/sis/groupe-colle';
 
 export interface CreneauLu {
@@ -56,6 +56,28 @@ const CHAMPS: Record<string, keyof Omit<CreneauLu, 'position'>> = {
   'salle/local': 'salle',
   local: 'salle'
 };
+
+/**
+ * **Le fichier, dit avant de le demander** (0.22.3) — ce que `lireColloscope`
+ * lit, et rien d'autre. Les semaines du cycle n'ont pas d'en-tête fixe :
+ * c'est tout ce qui précède le premier `Matière`.
+ */
+export const COLONNES_DU_COLLOSCOPE: ColonneDecrite[] = [
+  { entete: 'S1 … Sn', obligatoire: true, valeurs: 'G1, G2, …' },
+  { entete: 'Matière', obligatoire: true, valeurs: 'Mathématiques, Physique, Chimie, Français, Anglais, Culture arabe et traduction' },
+  { entete: 'Nom Colleur', alias: ['Colleur'], valeurs: 'M. NOM, MME NOM' },
+  { entete: 'Jour', valeurs: 'Lundi … Dimanche' },
+  { entete: 'Horaire', alias: ['Heure'], valeurs: '12h00, 12:00, 12h-13h' },
+  { entete: 'Salle', alias: ['Salle/Local', 'Local'] },
+  { entete: 'Classe', valeurs: 'MP1, MPSI2…' }
+];
+
+/** Deux lignes d'un colloscope à trois semaines, deux créneaux par ligne. */
+export const EXEMPLE_DU_COLLOSCOPE: string[][] = [
+  ['S1', 'S2', 'S3', 'Matière', 'Nom Colleur', 'Jour', 'Horaire', 'Salle', 'Matière', 'Nom Colleur', 'Jour', 'Horaire', 'Salle'],
+  ['G1', 'G2', 'G3', 'Maths', 'M. ALAMI', 'Lundi', '12h00', 'B12', 'Physique', 'MME BENNANI', 'Mardi', '17h00', 'A DEF'],
+  ['G2', 'G3', 'G1', 'Anglais', 'A DEF', 'Jeudi', '13h00', 'C3', 'Chimie', 'M. IDRISSI', 'Mercredi', '16h00', 'B4']
+];
 
 /** `A DEF`, vide : pas encore fixé. */
 function valeur(v: unknown): string | null {
