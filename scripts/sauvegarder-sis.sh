@@ -22,12 +22,12 @@ VOLUME="${SIS_SAUVEGARDES_VOLUME:-sis-sauvegardes}"
 GARDER="${SIS_SAUVEGARDES_GARDER:-30}"
 ENV_FILE="/opt/secrets/sis-db.env"
 RESEAU="${SIS_RESEAU:-sis_default}"
-IMAGE_PG="postgres:16-alpine"
+IMAGE_PG="postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685"
 
 docker volume create "$VOLUME" >/dev/null
 
 if [ "${1:-}" = "--liste" ]; then
-  docker run --rm -v "$VOLUME":/sauvegardes:ro alpine:latest ls -lh /sauvegardes
+  docker run --rm -v "$VOLUME":/sauvegardes:ro alpine:3@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6 ls -lh /sauvegardes
   exit 0
 fi
 
