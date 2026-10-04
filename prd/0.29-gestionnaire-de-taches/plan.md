@@ -21,6 +21,19 @@ fenêtre ou l'écran qui la traite, et c'est là qu'elle se fait.
 4. **Une tête *Jour* | *Semaine*** règle la vue.
 5. **Une tâche due ne se coche pas dans la liste** : elle disparaît quand ce
    qu'elle demande est fait, là où ça se fait.
+6. **La fin de semaine du programme** : la tâche paraît du vendredi 19 h au
+   dimanche soir, et s'efface d'elle-même au lundi.
+7. **Les planches sont dues la veille de la colle, à 19 h** : le
+   professeur doit imprimer le sujet avant la séance, un rappel au début de
+   la colle viendrait trop tard. Une par élève sans planche ; en retard dès
+   le début de la séance.
+8. **Le retard** : une tâche due non faite reste sept jours, marquée en
+   retard. Pour l'appel, la liste va au-delà de la fenêtre de 6 h du
+   rappel : le rappel s'arrête, la liste continue. Au-delà de sept jours,
+   l'oubli relève des relevés de la direction.
+9. **Les tâches personnelles**, en première version : titre, note, jour,
+   heure. Ni répétition ni priorité ; elles viendront si l'usage les
+   demande.
 
 ## 2. Ce qui existe (lu le 4 oct.)
 
@@ -37,6 +50,8 @@ fenêtre ou l'écran qui la traite, et c'est là qu'elle se fait.
 
   **Les planches n'ont pas de rappel.** Leur calcul est à écrire, sur le
   même modèle : `collesPlanches` dit par élève si une planche est posée.
+  Ce lot ne crée pas de rappel par courrier pour les planches : la liste
+  les montre, sans courrier.
 - **Les liens profonds** : seul le cahier en a un (`?vue=cahier` sur la page
   du cours). L'appel s'ouvre en fenêtre depuis *Absences* au SIS. La
   planche et l'évaluation s'ouvrent en fenêtre depuis *Mes colles* au LMS.
@@ -134,8 +149,9 @@ garde de la route reste seule juge.
 1. **Les tâches dues, en commun avec les rappels.** On sort la lecture des
    quatre rappels vers `lib/taches-dues/`, sans changer ce qu'ils envoient.
    Leurs essais existants doivent passer tels quels.
-2. **Les planches et le programme.** On écrit le calcul des planches, puis
-   on borne le programme à la fin de semaine (§ 7, point 1).
+2. **Les planches et le programme.** On écrit le calcul des planches (la
+   veille à 19 h), puis on borne le programme à la fin de semaine (§ 1,
+   points 6 et 7).
 3. **La route** `GET /api/lms/taches?vue=jour|semaine&du=<jour>` : les
    tâches dues et les personnelles, au jour du centre.
 4. **Les tâches personnelles** : la migration 0106, passée **avant** la
@@ -147,21 +163,5 @@ garde de la route reste seule juge.
 
 ## 7. À trancher
 
-Pour chaque point, je propose une réponse par défaut. Sans avis contraire,
-c'est elle qui sera appliquée.
-
-1. **La fin de semaine du programme.** Le rappel part le vendredi à
-   19 h et le samedi. Je propose que la tâche paraisse dans la liste du
-   vendredi 19 h au dimanche soir, et qu'elle s'efface d'elle-même au
-   lundi.
-2. **Quand une planche est due.** Je propose : à partir du début de la
-   séance de colle, pour chaque élève sans planche, jusqu'à ce que la
-   semaine soit complétée. Ou bien faut-il la poser avant la colle ?
-3. **Le retard.** Je propose : une tâche due non faite reste dans la liste,
-   marquée en retard, sept jours. Au-delà, elle relève des relevés de la
-   direction, pas de la liste du professeur. Pour l'appel, cela va
-   au-delà de la fenêtre de 6 h du rappel : le rappel s'arrête, la liste
-   continue.
-4. **Les tâches personnelles.** Je propose une première version sans
-   répétition ni priorité : titre, note, jour, heure. On les ajoute si
-   l'usage les demande.
+Rien : les quatre points ouverts ont été tranchés le 4 oct. (§ 1, points 6
+à 9).

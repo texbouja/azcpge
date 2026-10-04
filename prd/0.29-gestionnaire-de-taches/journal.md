@@ -21,3 +21,8 @@ s'écrit au lot 2, et le moment où une planche est due reste à trancher
 aurait vieilli en silence : un appel fait au SIS laissait la tâche ouverte
 jusqu'au passage suivant. Les tâches dues se calculent à la lecture, par les
 fonctions des rappels.
+
+**Question — les quatre points du § 7.** *Sadik* : le programme du vendredi
+19 h au dimanche soir ; les planches **la veille de la colle à 19 h**, non
+au début de la séance — le professeur doit imprimer le sujet ; sept jours de
+retard ; les tâches personnelles sans répétition ni priorité.
