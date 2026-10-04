@@ -361,7 +361,10 @@ Les numéros se posent à l'ouverture de chaque chantier (`prd/README.md`).
 | 1 | Les sauvegardes (0.10.3) | **clos** : chaque nuit, et la restauration éprouvée chaque mois. **H2 — la copie hors de la machine — passe à la migration (0.10.2, § 8)** : elle se décide avec la nouvelle infrastructure, pas sur ce VPS (Sadik, 4 oct.). |
 | 2 | Les quotas (0.10.4) | **clos** |
 | 3 | L'identité, suite (0.15.2) | **clos** : B1, B3 (socle), B4 revu, B5, J3. Le seuil de Stalwart reste à cent échecs par jour (journal 0.15.2). |
-| 4–8 | | à venir |
+| 4 | Les droits de `sisadmin` et de la direction (0.02.7) | **clos** |
+| 5 | Les données personnelles (0.17) | **clos** — la durée de conservation n'engage personne pour l'instant (Sadik, 4 oct.) |
+| 6 | L'exploitation (0.10.5) | **clos** : les tâches sous systemd, les images épinglées, la montée, DMARC en `quarantine` |
+| 7–8 | | à venir |
 
 **Ce qui bloquait la production** : B1, F1-F2, H1, H3 sont réglés ; **H2
 attend la migration** — c'est le risque accepté jusque-là, et la raison
