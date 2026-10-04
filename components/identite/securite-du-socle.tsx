@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { SettingsSection, SettingItem } from "@/components/settings/settings-section";
 import { identiteClient } from "@/lib/identite/client";
 import { toast } from "@/stores/toast-store";
-import { AppPasswordsSection, EmailClientSection, PasswordChangeSection } from "@/components/settings/account-security-settings";
+import { AppPasswordsSection, EmailClientSection, IdentifiantCache, PasswordChangeSection } from "@/components/settings/account-security-settings";
 import { useAccountSecurityStore } from "@/stores/account-security-store";
 import { useAuthStore } from "@/stores/auth-store";
 
@@ -128,14 +128,21 @@ function Totp({ actif, onChange }: { actif: boolean; onChange: () => void }) {
             <Button size="sm" onClick={() => void confirmer()} disabled={occupe}>{t("confirm")}</Button>
           </>
         ) : (
-          <>
+          <form
+            className="flex flex-col gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void (actif ? desactiver() : activer());
+            }}
+          >
+            <IdentifiantCache />
             <Input type="password" autoComplete="current-password" placeholder={ts("mot_de_passe")} value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
             {actif ? (
-              <Button size="sm" variant="outline" onClick={() => void desactiver()} disabled={occupe}>{t("disable")}</Button>
+              <Button type="submit" size="sm" variant="outline" disabled={occupe}>{t("disable")}</Button>
             ) : (
-              <Button size="sm" onClick={() => void activer()} disabled={occupe}>{ts("activer")}</Button>
+              <Button type="submit" size="sm" disabled={occupe}>{ts("activer")}</Button>
             )}
-          </>
+          </form>
         )}
       </div>
     </SettingItem>

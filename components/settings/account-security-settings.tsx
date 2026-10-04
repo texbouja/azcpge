@@ -18,6 +18,16 @@ import { cn } from '@/lib/utils';
 import { sanitizeI18nHtml } from '@/lib/email-sanitization';
 
 /**
+ * **L'identifiant, caché, dans tout formulaire de mot de passe.** Sans lui,
+ * le navigateur prend le champ texte qui précède — la recherche des réglages
+ * — pour l'identifiant, et y écrit l'adresse.
+ */
+export function IdentifiantCache() {
+  const adresse = useAuthStore((s) => s.username) ?? '';
+  return <input type="text" name="username" autoComplete="username" value={adresse} readOnly hidden />;
+}
+
+/**
  * Le changement de mot de passe. Sous l'identité du socle (0.15), la même
  * section écrit dans Better Auth : `changer` et `longueurMin` le disent.
  */
@@ -70,6 +80,7 @@ export function PasswordChangeSection({ changer, longueurMin = 8 }: { changer?: 
         <h4 className="text-sm font-medium text-foreground">{t('password.title')}</h4>
       </div>
       <form onSubmit={handleSubmit} className="space-y-3">
+        <IdentifiantCache />
         <div>
           <label className="text-xs text-muted-foreground mb-1 block">{t('password.current')}</label>
           <div className="relative">
