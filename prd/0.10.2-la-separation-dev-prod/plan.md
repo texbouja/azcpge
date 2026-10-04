@@ -86,3 +86,18 @@ production). C'est un arbitrage : Sadik le prend, `AGENTS.md` le porte.
    professeurs, emploi du temps, colles) généré par script.
 4. Le moment de la bascule de méthode : après laquelle l'agent ne travaille
    plus sur le VPS.
+
+## 8. Reçu de 0.10.3 — la copie hors de la machine (Sadik, 4 oct.)
+
+La sauvegarde de la nuit tourne sur ce VPS depuis le 3 oct., et rien ne
+quitte la machine. La copie hors de la machine se pose **avec la nouvelle
+infrastructure**, dans ce chantier, et non avant : quatre décisions la
+portent, reprises du plan 0.10.3 (§ 4) :
+
+1. **où va la copie** — un stockage d'objets chez un tiers ; données
+   d'élèves (loi 09-08) : même pays que la production, ou au Maroc ;
+2. **la clé de chiffrement**, qui vit ailleurs que sur la machine qu'elle
+   protège ;
+3. **la garde** chez le tiers — celle de la machine (sept nuits, huit
+   semaines, un an), ou une autre ;
+4. **l'épreuve** — la restauration mensuelle, depuis la copie distante.
