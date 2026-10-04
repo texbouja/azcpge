@@ -1,6 +1,6 @@
-//- Page de connexion de l'atelier — la carte de connexion du socle (azcpge).
+//- Page de connexion d'Overleaf — la carte de connexion du socle (azcpge).
 //- Remplace user/login.pug de l'image, EN ENTIER : à relire à chaque
-//- reconstruction (plan 0.07.1 § 6). Posé par scripts/atelier-habillage.mjs.
+//- reconstruction (plan 0.07.1 § 6). Posé par scripts/overleaf-habillage.mjs.
 extends ../layout-website-redesign
 
 block vars
@@ -18,7 +18,7 @@ block content
 					img.mp-monogramme(src='/img/mpstar/monogramme.png' alt='AZcpge')
 					h1 Forge LaTeX
 					p.mp-sous-titre Overleaf · mpstar.ma
-				//- L'entrée passe par le socle (chantier 0.15) : l'atelier est son client
+				//- L'entrée passe par le socle (chantier 0.15) : Overleaf est son client
 				//- OIDC, réservé aux `tutor`. Le formulaire local est retiré, et nginx
 				//- refuse un POST /login qui viendrait sans lui.
 				.mp-formulaire

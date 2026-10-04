@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * **L'atelier LaTeX porte les couleurs et la carte de connexion du centre**
+ * **Overleaf porte les couleurs et la carte de connexion du centre**
  * (tex.mpstar.ma, chantier 0.07.1).
  *
  * Overleaf ne règle ni ses couleurs ni sa page de connexion par variables :
@@ -26,16 +26,16 @@
  * un fond pâle reste pâle, un survol reste plus sombre. Après une montée de
  * version d'Overleaf, rejouer l'outil suffit.
  *
- * Posé dans /opt/atelier/habillage/, que le compose de l'atelier monte :
+ * Posé dans /opt/overleaf/habillage/, que le compose d'Overleaf monte :
  *   views/_google_analytics.pug → app/views/_google_analytics.pug  (le <head>)
  *   views/login.pug             → app/views/user/login.pug
  *   stylesheets/                → public/stylesheets/mpstar/
  *   img/                        → public/img/mpstar/
  *
  * À blanc par défaut : produit l'habit dans un dossier temporaire et en rend
- * compte. `--appliquer` le pose et redémarre l'atelier (~30 s).
+ * compte. `--appliquer` le pose et redémarre Overleaf (~30 s).
  *
- *   node scripts/atelier-habillage.mjs [--appliquer]
+ *   node scripts/overleaf-habillage.mjs [--appliquer]
  */
 /* eslint-disable no-undef -- script node, hors des globales du navigateur */
 import { execFileSync } from 'node:child_process';
@@ -47,11 +47,11 @@ import { fileURLToPath } from 'node:url';
 import postcss from 'postcss';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCES = join(RACINE, 'atelier', 'habillage');
+const SOURCES = join(RACINE, 'overleaf', 'habillage');
 const POLICES = join(RACINE, 'public', 'fonts');
 const FONTS_CSS = join(RACINE, 'app', 'fonts.css');
-const DESTINATION = '/opt/atelier/habillage';
-const CONTENEUR = 'atelier';
+const DESTINATION = '/opt/overleaf/habillage';
+const CONTENEUR = 'overleaf';
 const FEUILLES = '/overleaf/services/web/public/stylesheets';
 
 const appliquer = process.argv.includes('--appliquer');
@@ -214,7 +214,7 @@ polices.walkAtRules('font-face', a => {
   }
 });
 
-const entete = `/* Écrit par scripts/atelier-habillage.mjs — ne pas modifier à la main.
+const entete = `/* Écrit par scripts/overleaf-habillage.mjs — ne pas modifier à la main.
  * Couleurs : vert d'Overleaf → ${ACCENTS.green} (bordeaux), rouge → ${ACCENTS.red} (teal).
  * Polices : Fira Sans et Fira Code, celles du socle (app/fonts.css).
  * Déduit de : ${fichiers.map(f => f.replace(FEUILLES + '/', '')).join(', ')} */\n`;
@@ -224,11 +224,11 @@ const version = createHash('sha256').update(feuille).update(login).digest('hex')
 
 // ---- L'habit -------------------------------------------------------------------
 
-const habit = mkdtempSync(join(tmpdir(), 'atelier-habillage-'));
+const habit = mkdtempSync(join(tmpdir(), 'overleaf-habillage-'));
 for (const d of ['views', 'stylesheets/fonts', 'img']) mkdirSync(join(habit, d), { recursive: true });
 writeFileSync(join(habit, 'views', '_google_analytics.pug'), readFileSync(join(SOURCES, 'tete.pug'), 'utf8').replaceAll('__VERSION__', version));
 writeFileSync(join(habit, 'views', 'login.pug'), login);
-writeFileSync(join(habit, 'stylesheets', 'atelier.css'), feuille);
+writeFileSync(join(habit, 'stylesheets', 'overleaf.css'), feuille);
 for (const p of readdirSync(POLICES).filter(f => /^fira-.*\.woff2$/.test(f))) {
   copyFileSync(join(POLICES, p), join(habit, 'stylesheets', 'fonts', p));
 }
@@ -259,7 +259,7 @@ execFileSync('rm', ['-rf', habit]);
 // créerait des dossiers vides à la place des gabarits.
 const montages = JSON.parse(docker('inspect', '-f', '{{json .Mounts}}', CONTENEUR)).map(m => m.Source);
 if (!montages.some(s => s.startsWith(DESTINATION))) {
-  console.log(`\nPosé dans ${DESTINATION}, mais l'atelier ne le monte pas encore : ajouter les volumes au compose, puis le recréer.`);
+  console.log(`\nPosé dans ${DESTINATION}, mais Overleaf ne le monte pas encore : ajouter les volumes au compose, puis le recréer.`);
   process.exit(0);
 }
 // Les gabarits se compilent au démarrage : redémarrer, puis attendre la page.
@@ -268,11 +268,11 @@ for (let i = 0; i < 60; i++) {
   try {
     const code = execFileSync('curl', ['-s', '-o', '/dev/null', '-w', '%{http_code}', 'http://127.0.0.1:3100/login'], { encoding: 'utf8' });
     if (code === '200') {
-      console.log(`\nPosé dans ${DESTINATION}, atelier redémarré — /login répond.`);
+      console.log(`\nPosé dans ${DESTINATION}, Overleaf redémarré — /login répond.`);
       process.exit(0);
     }
   } catch { /* pas encore */ }
   execFileSync('sleep', ['2']);
 }
-console.error('\nL\'atelier ne répond pas après 2 minutes.');
+console.error('\nOverleaf ne répond pas après 2 minutes.');
 process.exit(1);

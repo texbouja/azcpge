@@ -11,6 +11,6 @@ import { CHEMIN_IDENTITE } from '@/lib/identite/mode';
 export const identiteClient = createAuthClient({
   basePath: CHEMIN_IDENTITE,
   // `oauthProviderClient` : une connexion faite au milieu d'un parcours OIDC
-  // (l'atelier) le reprend — le serveur rend l'adresse où continuer.
+  // (Overleaf) le reprend — le serveur rend l'adresse où continuer.
   plugins: [twoFactorClient(), passkeyClient(), oauthProviderClient()],
 });

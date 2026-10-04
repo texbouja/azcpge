@@ -1706,7 +1706,7 @@
         "error_mismatch": "Les nouveaux mots de passe ne correspondent pas",
         "error_min_length": "Le mot de passe doit comporter au moins {n} caractères",
         "error_generic": "Impossible de changer le mot de passe",
-        "aide": "Ouvre AZcpge — courrier, SIS, LMS, atelier — dans le navigateur. Dix caractères au moins ; le changer ferme vos autres sessions."
+        "aide": "Ouvre AZcpge — courrier, SIS, LMS, Overleaf — dans le navigateur. Dix caractères au moins ; le changer ferme vos autres sessions."
       },
       "display_name": {
         "label": "Nom d'affichage",

@@ -10,7 +10,7 @@
 #     `comptes-de-la-base.sql` doivent valoir ceux de `comptes-base.txt` ;
 #   - Stalwart, sa copie démarrée dans un conteneur jetable : il doit
 #     répondre, et porter autant de comptes que `comptes-stalwart.txt` ;
-#   - l'atelier et les réglages : leurs archives se lisent en entier.
+#   - Overleaf et les réglages : leurs archives se lisent en entier.
 #
 # Tout ce qui est jetable est détruit à la fin, réussite ou échec. Un échec
 # sonne sur le téléphone. Sous `ubuntu` ; Docker par `deploy`.
@@ -76,8 +76,8 @@ lus="$($D exec "$SW" sh -c 'curl -s --max-time 10 -u "$STALWART_RECOVERY_ADMIN" 
   | python3 -c 'import json,sys; print("comptes", json.load(sys.stdin)["methodResponses"][0][1]["total"])')"
 [ "$attendus" = "$lus" ]
 
-etape="l'atelier et les réglages"
-$D run --rm -v "$VOLUME":/s:ro "$IMAGE" sh -euc 'cd "/s/$1" && for f in atelier.tar.gz socle.tar.gz; do [ -f "$f" ] && tar tzf "$f" >/dev/null; done' sh "$NUIT"
+etape="Overleaf et les réglages"
+$D run --rm -v "$VOLUME":/s:ro "$IMAGE" sh -euc 'cd "/s/$1" && for f in overleaf.tar.gz socle.tar.gz; do [ -f "$f" ] && tar tzf "$f" >/dev/null; done' sh "$NUIT"
 
 trap - EXIT
 detruire

@@ -48,7 +48,7 @@ sienne et change avec ses versions (chantier 0.15, 1ᵉʳ oct. 2026).
   rôles du centre (`eleve`, `tutor`, `staff`, `superStaff`, `admin`), par
   Better Auth, sur la base du SIS ;
 - **le socle est le fournisseur d'identité (OIDC) du centre.** Stalwart et
-  l'atelier sont ses clients : ils reçoivent un jeton signé par le socle et
+  Overleaf sont ses clients : ils reçoivent un jeton signé par le socle et
   le vérifient par ses clés publiées. Stalwart ne voit plus un mot de passe ;
 - **le navigateur ne parle qu'au socle.** Le courrier passe par lui, qui
   relaie JMAP vers Stalwart avec le jeton de qui agit ;

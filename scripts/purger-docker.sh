@@ -15,7 +15,7 @@
 #   employée ne s'efface jamais.
 # - **les images protégées** restent, quel que soit leur âge : celles qu'un
 #   service lance à la demande sans conteneur permanent — l'image de
-#   compilation de l'atelier (tex.mpstar.ma), qui naît et meurt à chaque
+#   compilation d'Overleaf (tex.mpstar.ma), qui naît et meurt à chaque
 #   compilation. `IMAGES_PROTEGEES` les nomme, séparées par des espaces.
 #
 # **Jamais les volumes** : `sis-sauvegardes` et `stalwart-sauvegardes` ne

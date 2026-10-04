@@ -9,7 +9,7 @@
 #                      arrêté** : sa base RocksDB ne se copie fidèlement qu'à
 #                      l'arrêt (documentation de la version posée). Moins d'une
 #                      minute ; un courrier entrant est réessayé par l'expéditeur.
-#   atelier.tar.gz     les projets de l'atelier et sa base Mongo, atelier arrêté
+#   overleaf.tar.gz     les projets d'Overleaf et sa base Mongo, Overleaf arrêté
 #   socle.tar.gz       les réglages du socle et les abonnements du relais
 #   MANIFESTE          ce que la nuit contient, tailles et empreintes ; écrit en
 #                      dernier : une nuit sans MANIFESTE n'est pas complète
@@ -23,7 +23,7 @@
 #
 #   sauvegarder-la-nuit.sh               la nuit, pour de vrai
 #   STALWART_CONTENEUR=stalwart-essai STALWART_DONNEES=stalwart-essai-donnees \
-#   STALWART_CONFIG= SANS_ATELIER=1 VOLUME=sauvegardes-essai sauvegarder-la-nuit.sh
+#   STALWART_CONFIG= SANS_OVERLEAF=1 VOLUME=sauvegardes-essai sauvegarder-la-nuit.sh
 #                                        l'épreuve, sur l'environnement d'essai
 set -eu
 
@@ -33,7 +33,7 @@ STALWART_CONTENEUR="${STALWART_CONTENEUR:-stalwart}"
 STALWART_DONNEES="${STALWART_DONNEES:-/opt/mail/data}"
 STALWART_CONFIG="${STALWART_CONFIG-/opt/mail/etc}"
 STALWART_SANTE="${STALWART_SANTE:-http://127.0.0.1:8080/jmap/session}"
-SANS_ATELIER="${SANS_ATELIER:-0}"
+SANS_OVERLEAF="${SANS_OVERLEAF:-0}"
 VOLUMES_DU_SOCLE="${VOLUMES_DU_SOCLE:-azcpge_azcpge-settings azcpge_azcpge-admin azcpge_azcpge-admin-state azcpge_relai-push-donnees}"
 ENV_BASE="/opt/secrets/sis-db.env"
 IMAGE_PG="postgres:16-alpine"
@@ -90,14 +90,14 @@ i=0; until [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$STALWART_S
   i=$((i + 1)); [ $i -ge 30 ] && false; sleep 2
 done
 
-# — l'atelier, arrêté le temps de la copie
-if [ "$SANS_ATELIER" != "1" ]; then
-  etape="l'atelier"
-  relancer_atelier() { $D start atelier-mongo >/dev/null 2>&1 || true; $D start atelier >/dev/null 2>&1 || true; }
-  trap 'relancer_atelier; echouer' EXIT
-  $D stop -t 30 atelier atelier-mongo >/dev/null
-  $D run --rm -v /opt/atelier/donnees:/a:ro -v "$VOLUME":/s "$IMAGE" sh -euc 'cd / && tar czf "/s/$1/atelier.tar.gz" a' sh "$NUIT.encours"
-  relancer_atelier
+# — Overleaf, arrêté le temps de la copie
+if [ "$SANS_OVERLEAF" != "1" ]; then
+  etape="Overleaf"
+  relancer_overleaf() { $D start overleaf-mongo >/dev/null 2>&1 || true; $D start overleaf >/dev/null 2>&1 || true; }
+  trap 'relancer_overleaf; echouer' EXIT
+  $D stop -t 30 overleaf overleaf-mongo >/dev/null
+  $D run --rm -v /opt/overleaf/donnees:/a:ro -v "$VOLUME":/s "$IMAGE" sh -euc 'cd / && tar czf "/s/$1/overleaf.tar.gz" a' sh "$NUIT.encours"
+  relancer_overleaf
   trap echouer EXIT
 fi
 

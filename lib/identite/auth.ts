@@ -3,7 +3,7 @@
  *
  * Better Auth, dans le fork, sur la base du SIS (schéma `identite`). Le socle
  * atteste — mot de passe, TOTP, clé d'accès, compte Google lié — et il est le
- * fournisseur OIDC du centre : Stalwart et l'atelier sont ses clients
+ * fournisseur OIDC du centre : Stalwart et Overleaf sont ses clients
  * (`FOUNDATIONS.md`, § L'hôte et l'identité).
  *
  * - **aucune inscription** : les comptes naissent de l'inscription au SIS,
@@ -79,7 +79,7 @@ function construire() {
       customRules: { '/sign-in/email': { window: 60, max: 30 }, '/two-factor/verify-totp': { window: 60, max: 30 } },
     },
     // **Les clients réservés à un rôle** (`IDENTITE_CLIENTS_RESERVES`,
-    // `client_id:role,…`) : l'atelier aux seuls `tutor` (plan, § 7). Le rôle se
+    // `client_id:role,…`) : Overleaf aux seuls `tutor` (plan, § 7). Le rôle se
     // lit dans le socle, comme le SIS le lit.
     hooks: {
       // **Le bannissement par adresse** (lot 12) : une adresse bannie ne
@@ -149,7 +149,7 @@ function adminsDeLIdentite(): Set<string> {
   return new Set((process.env.IDENTITE_ADMINS ?? '').split(',').map((a) => a.trim().toLowerCase()).filter(Boolean));
 }
 
-/** `IDENTITE_CLIENTS_RESERVES=atelier:tutor` — un client, le rôle qu'il exige. */
+/** `IDENTITE_CLIENTS_RESERVES=<client_id>:tutor` — un client, le rôle qu'il exige. */
 function clientsReserves(): Map<string, string> {
   return new Map(
     (process.env.IDENTITE_CLIENTS_RESERVES ?? '')

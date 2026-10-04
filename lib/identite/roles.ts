@@ -3,7 +3,7 @@
  *
  * Ils vivent dans le compte Better Auth (`identite.user.role`, greffon
  * `admin`) : un ou plusieurs noms, séparés par des virgules. Le SIS et la
- * réserve de l'atelier les lisent ici ; Stalwart n'en garde qu'une copie, que
+ * réserve d'Overleaf les lisent ici ; Stalwart n'en garde qu'une copie, que
  * le socle seul écrit (lot 10).
  */
 import { eq } from 'drizzle-orm';

@@ -1,20 +1,20 @@
 #!/usr/bin/env node
 /**
- * **Les professeurs ont leur compte à l'atelier LaTeX** (tex.mpstar.ma).
+ * **Les professeurs ont leur compte dans Overleaf** (tex.mpstar.ma).
  *
- * L'atelier porte sa propre authentification (chantier 0.07) : il ne demande
+ * Overleaf porte sa propre authentification (chantier 0.07) : il ne demande
  * rien à Stalwart pour faire entrer. Stalwart ne sert qu'à dire **qui** entre —
  * les comptes qui portent le rôle `tutor`. Rejouable : ce qui est en place ne
  * bouge pas.
  *
  * Le mot de passe initial d'un compte qui n'en a pas vient :
  *  1. de `/opt/secrets/comptes/` s'il y est — c'est celui de Stalwart ;
- *  2. sinon du trousseau `/opt/secrets/atelier/`, tiré au hasard la première
+ *  2. sinon du trousseau `/opt/secrets/overleaf/`, tiré au hasard la première
  *     fois et écrit **avant** d'être posé, pour qu'il ne se perde jamais.
  *
  * Une entrée du trousseau qui n'ouvre plus le compte — le professeur a choisi
  * le sien — est détruite (`shred`) : une version périmée ne protège personne.
- * Un compte de l'atelier qui n'est plus `tutor` est signalé, jamais supprimé :
+ * Un compte d'Overleaf qui n'est plus `tutor` est signalé, jamais supprimé :
  * ses projets partiraient avec lui (plan 0.07 § 8).
  *
  * Aucun mot de passe ne s'affiche : ils passent de fichier à conteneur par
@@ -26,7 +26,7 @@
  *   set -a; . /opt/secrets/exploitation.env; set +a
  *   export STALWART_URL=https://mail.mpstar.ma STALWART_USER=admin@mpstar.ma \
  *          STALWART_PASSWORD="$STALWART_ADMIN_PASSWORD"
- *   node scripts/atelier-comptes.mjs [--appliquer]
+ *   node scripts/overleaf-comptes.mjs [--appliquer]
  */
 /* eslint-disable no-undef -- script node, hors des globales du navigateur */
 import { execFileSync } from 'node:child_process';
@@ -36,9 +36,9 @@ import { join } from 'node:path';
 
 const CLI = '/opt/mail/bin/stalwart-cli-x86_64-unknown-linux-gnu/stalwart-cli';
 const COMPTES = '/opt/secrets/comptes';
-const TROUSSEAU = '/opt/secrets/atelier';
-const CONTENEUR = 'atelier';
-// L'administrateur de l'atelier, sur son compte de professeur (plan 0.07 § 4).
+const TROUSSEAU = '/opt/secrets/overleaf';
+const CONTENEUR = 'overleaf';
+// L'administrateur d'Overleaf, sur son compte de professeur (plan 0.07 § 4).
 const ADMIN = 'boujaida.sadik@mpstar.ma';
 // Les comptes d'épreuve portent le rôle pour être éprouvés, pas pour entrer.
 const EPREUVE = /^recette-/;
@@ -60,7 +60,7 @@ const fichier = (dossier, email) => {
 
 const lire = chemin => readFileSync(chemin, 'utf8').replace(/\r?\n$/, '');
 
-/** Sans caractère ambigu à la lecture ni hors de ce que l'atelier accepte. */
+/** Sans caractère ambigu à la lecture ni hors de ce qu'Overleaf accepte. */
 const tirer = () => {
   const alphabet = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   return Array.from({ length: 16 }, () => alphabet[randomInt(alphabet.length)]).join('');
@@ -95,7 +95,7 @@ const tuteurs = stalwart('query', 'Account', '--fields', '@type,emailAddress,des
   .map(a => ({ email: a.emailAddress.toLowerCase(), ...nommer(a.description) }))
   .sort((a, b) => a.email.localeCompare(b.email));
 
-// ---- L'atelier : ce qui s'exécute dans le conteneur ------------------------
+// ---- Overleaf : ce qui s'exécute dans le conteneur ------------------------
 
 // Le code d'Overleaf lui-même : il valide le mot de passe et le hache comme à
 // l'écran. Sa sortie de journal se mêle à stdout, d'où la ligne marquée.
@@ -131,25 +131,25 @@ for (const v of entree.verifier ?? []) {
 }
 for (const u of await db.users.find({}, { projection: { email: 1, hashedPassword: 1, isAdmin: 1 } }).toArray())
   sortie.comptes.push({ email: u.email, motDePasse: Boolean(u.hashedPassword), admin: Boolean(u.isAdmin) });
-console.log('@@atelier ' + JSON.stringify(sortie));
+console.log('@@overleaf ' + JSON.stringify(sortie));
 process.exit(0);
 `;
 
-const atelier = entree => {
+const overleaf = entree => {
   const brut = execFileSync(
     'sudo',
     ['-u', 'deploy', '--', 'docker', 'exec', '-i', '-w', '/overleaf/services/web', CONTENEUR,
       'node', '--input-type=module', '-e', DEDANS],
     { input: JSON.stringify(entree), encoding: 'utf8', maxBuffer: 16 << 20 },
   );
-  const ligne = brut.split('\n').find(l => l.startsWith('@@atelier '));
-  if (!ligne) throw new Error("l'atelier n'a rien rendu");
-  return JSON.parse(ligne.slice('@@atelier '.length));
+  const ligne = brut.split('\n').find(l => l.startsWith('@@overleaf '));
+  if (!ligne) throw new Error("Overleaf n'a rien rendu");
+  return JSON.parse(ligne.slice('@@overleaf '.length));
 };
 
 // ---- Ce qu'il y a à faire --------------------------------------------------
 
-const avant = new Map(atelier({}).comptes.map(c => [c.email, c]));
+const avant = new Map(overleaf({}).comptes.map(c => [c.email, c]));
 
 const aPoser = [];
 const aVerifier = [];
@@ -169,16 +169,16 @@ for (const t of tuteurs) {
 const tutorSet = new Set(tuteurs.map(t => t.email));
 const departs = [...avant.keys()].filter(e => !tutorSet.has(e)).sort();
 
-console.log(`${tuteurs.length} tutor dans Stalwart, ${avant.size} compte(s) à l'atelier.\n`);
+console.log(`${tuteurs.length} tutor dans Stalwart, ${avant.size} compte(s) dans Overleaf.\n`);
 console.log(`${aPoser.length} mot(s) de passe à poser :`);
 for (const p of aPoser) console.log(`  ${p.email.padEnd(36)} ${avant.has(p.email) ? 'existe' : 'à créer'}   ${p.source}`);
 
 if (!appliquer) {
-  const { verifies } = atelier({ verifier: aVerifier });
+  const { verifies } = overleaf({ verifier: aVerifier });
   const perimes = verifies.filter(v => !v.ouvre);
   console.log(`\n${perimes.length} entrée(s) de trousseau périmée(s) à détruire${perimes.length ? ' :' : '.'}`);
   for (const v of perimes) console.log(`  ${v.email}`);
-  console.log(`\n${departs.length} compte(s) à l'atelier hors du rôle tutor${departs.length ? ' :' : '.'}`);
+  console.log(`\n${departs.length} compte(s) dans Overleaf hors du rôle tutor${departs.length ? ' :' : '.'}`);
   for (const e of departs) console.log(`  ${e}`);
   console.log('\nÀ blanc. --appliquer pour écrire.');
   process.exit(0);
@@ -192,7 +192,7 @@ for (const p of aPoser.filter(p => p.neuf)) {
   writeFileSync(p.chemin, `${tirer()}\n`, { mode: 0o600, flag: 'wx' });
 }
 
-const { poses, verifies, comptes } = atelier({
+const { poses, verifies, comptes } = overleaf({
   poser: aPoser.map(({ email, nom, prenom, chemin }) => ({ email, nom, prenom, motDePasse: lire(chemin) })),
   verifier: aVerifier,
   admin: ADMIN,
@@ -201,7 +201,7 @@ const { poses, verifies, comptes } = atelier({
 console.log('');
 for (const p of poses) console.log(`  ${p.email.padEnd(36)} ${p.etat}${p.code ? ` (${p.code})` : ''}`);
 
-// Un mot de passe neuf que l'atelier a refusé n'a jamais rien ouvert.
+// Un mot de passe neuf qu'Overleaf a refusé n'a jamais rien ouvert.
 for (const p of poses.filter(p => p.etat === 'refusé')) {
   const a = aPoser.find(x => x.email === p.email);
   if (a?.neuf) execFileSync('shred', ['-u', a.chemin]);
@@ -215,7 +215,7 @@ for (const v of perimes) console.log(`  ${v.email}`);
 const orphelins = readdirSync(TROUSSEAU).filter(f => !tuteurs.some(t => fichier(TROUSSEAU, t.email).endsWith(`/${f}`)));
 if (orphelins.length) console.log(`\n⚠ trousseau, hors du rôle tutor : ${orphelins.join(', ')}`);
 
-console.log(`\n${departs.length} compte(s) à l'atelier hors du rôle tutor${departs.length ? ' :' : '.'}`);
+console.log(`\n${departs.length} compte(s) dans Overleaf hors du rôle tutor${departs.length ? ' :' : '.'}`);
 for (const e of departs) console.log(`  ${e}`);
 
 const admins = comptes.filter(c => c.admin).map(c => c.email);

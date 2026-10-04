@@ -1,9 +1,9 @@
 /**
- * **Enregistrer un client OIDC du socle** (chantier 0.15) — l'atelier, ou un
+ * **Enregistrer un client OIDC du socle** (chantier 0.15) — Overleaf, ou un
  * client d'essai. Rend son identifiant et son secret, qui vont dans
  * `/opt/secrets`, jamais dans le dépôt.
  *
- *   npx tsx scripts/identite-poser-client.ts --admin sisadmin@… --nom atelier --retour https://tex.mpstar.ma/oidc/login/callback
+ *   npx tsx scripts/identite-poser-client.ts --admin sisadmin@… --nom Overleaf --retour https://tex.mpstar.ma/oidc/login/callback
  *
  * L'enregistrement exige un administrateur de l'identité (`IDENTITE_ADMINS`) :
  * le script lui ouvre une session côté serveur, le temps d'un appel, puis la
@@ -11,9 +11,9 @@
  *
  * Le client est **de confiance** : aucune page de consentement, c'est une
  * application du centre. `--sans-pkce` pour un client confidentiel qui ne sait
- * pas le PKCE — l'atelier (`passport-openidconnect` 0.1.2) : il s'authentifie
+ * pas le PKCE — Overleaf (`passport-openidconnect` 0.1.2) : il s'authentifie
  * par son secret, et son adresse de retour est fixée ici. `--secret-dans-le-corps`
- * pour un client qui envoie son secret dans le corps (l'atelier encore). Le rôle qu'il exige se déclare à part
+ * pour un client qui envoie son secret dans le corps (Overleaf encore). Le rôle qu'il exige se déclare à part
  * (`IDENTITE_CLIENTS_RESERVES=<client_id>:<rôle>`).
  */
 import { serializeSignedCookie } from 'better-call';
@@ -35,7 +35,7 @@ async function main(admin: string, nom: string, retour: string) {
     body: {
       client_name: nom,
       redirect_uris: [retour],
-      // L'atelier (passport-openidconnect) envoie son secret dans le corps.
+      // Overleaf (passport-openidconnect) envoie son secret dans le corps.
       token_endpoint_auth_method: process.argv.includes('--secret-dans-le-corps') ? 'client_secret_post' : 'client_secret_basic',
       grant_types: ['authorization_code', 'refresh_token'],
       response_types: ['code'],

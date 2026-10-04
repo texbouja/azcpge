@@ -41,7 +41,7 @@ export function ConnexionDuSocle({ google }: { google: boolean }) {
   }, []);
 
   /**
-   * Au milieu d'un parcours OIDC (l'atelier), le serveur rend l'adresse où le
+   * Au milieu d'un parcours OIDC (Overleaf), le serveur rend l'adresse où le
    * reprendre : on y va, la session du webmail n'a pas à s'ouvrir ici.
    */
   const reprendre = (data: unknown): boolean => {
