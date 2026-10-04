@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { KeyRound, Loader2 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { ChampMotDePasse } from "@/components/ui/champ-mot-de-passe";
 import { identiteClient } from "@/lib/identite/client";
 
 /**
@@ -50,8 +50,8 @@ export default function InvitationPage() {
         ) : (
           <form onSubmit={poser} className="space-y-3">
             {erreur && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{erreur}</p>}
-            <Input type="password" autoComplete="new-password" placeholder={t("mot_de_passe")} value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} minLength={10} required autoFocus title={t("longueur")} />
-            <Input type="password" autoComplete="new-password" placeholder={t("confirmer")} value={confirme} onChange={(e) => setConfirme(e.target.value)} minLength={10} required />
+            <ChampMotDePasse autoComplete="new-password" placeholder={t("mot_de_passe")} value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} minLength={10} required autoFocus title={t("longueur")} />
+            <ChampMotDePasse autoComplete="new-password" placeholder={t("confirmer")} value={confirme} onChange={(e) => setConfirme(e.target.value)} minLength={10} required />
             <Button type="submit" className="w-full" disabled={occupe}>
               {occupe && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {t("valider")}

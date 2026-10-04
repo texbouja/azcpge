@@ -6,6 +6,7 @@ import QRCode from "qrcode";
 import { Fingerprint, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ChampMotDePasse } from "@/components/ui/champ-mot-de-passe";
 import { SettingsSection, SettingItem } from "@/components/settings/settings-section";
 import { identiteClient } from "@/lib/identite/client";
 import { toast } from "@/stores/toast-store";
@@ -136,7 +137,7 @@ function Totp({ actif, onChange }: { actif: boolean; onChange: () => void }) {
             }}
           >
             <IdentifiantCache />
-            <Input type="password" autoComplete="current-password" placeholder={ts("mot_de_passe")} value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
+            <ChampMotDePasse autoComplete="current-password" placeholder={ts("mot_de_passe")} value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
             {actif ? (
               <Button type="submit" size="sm" variant="outline" disabled={occupe}>{t("disable")}</Button>
             ) : (

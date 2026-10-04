@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Fingerprint, Loader2, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ChampMotDePasse } from "@/components/ui/champ-mot-de-passe";
 import { identiteClient } from "@/lib/identite/client";
 import { apiFetch } from "@/lib/browser-navigation";
 import { useAuthStore } from "@/stores/auth-store";
@@ -130,7 +131,7 @@ export function ConnexionDuSocle({ google }: { google: boolean }) {
             </div>
             <div className="space-y-1.5">
               <label htmlFor="password" className="text-sm font-medium">{t("password_label")}</label>
-              <Input id="password" type="password" autoComplete="current-password" value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} required />
+              <ChampMotDePasse id="password" autoComplete="current-password" value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} required />
             </div>
           </>
         ) : (
