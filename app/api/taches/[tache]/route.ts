@@ -8,6 +8,7 @@ import { rappelerLeCahier } from '@/lib/taches/rappel-cahier';
 import { rappelerLeProgramme } from '@/lib/taches/rappel-programme';
 import { rappelerLesRapports } from '@/lib/taches/rappel-rapports';
 import { alignerLesPlafonds } from '@/lib/taches/plafonds';
+import { purgerLesAvis } from '@/lib/taches/purger-les-avis';
 import { reconcilier } from '@/lib/identite/copie-des-roles';
 
 /**
@@ -40,6 +41,8 @@ const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   'plafonds': alignerLesPlafonds,
   // La nuit : la copie des rôles dans Stalwart, rétablie pour tous (lot 10).
   'roles': (ctx) => reconcilier(ctx.journal, ctx.pourDeVrai),
+  // Ponctuelle, avant le lancement du 5 oct. 2026 : les courriels des essais.
+  'purger-les-avis': purgerLesAvis,
 };
 
 function secretValide(recu: string | null): boolean {
