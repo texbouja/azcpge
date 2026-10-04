@@ -4975,7 +4975,8 @@
     "colloscope_import_semaines_valeur": "the columns before the first “Matière”, one group per cell",
     "colloscope_import_creneaux": "Matière … Salle, one block per slot, repeated",
     "colloscope_import_lignes": "those starting with a group",
-    "colloscope_import_a_def": "A DEF, or empty"
+    "colloscope_import_a_def": "A DEF, or empty",
+    "champ_heure": "Time"
   },
   "totp_reauth": {
     "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."

@@ -39,12 +39,13 @@ export function ModaleImport({
 
   return (
     <Superposition>
-      <div className="w-full max-w-3xl max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg">
+      <div className="flex w-full max-w-3xl max-h-full flex-col rounded-lg bg-background border border-border shadow-lg">
         <header className="border-b border-border px-4 py-3">
           <h2 className="text-base font-semibold">{titre}</h2>
         </header>
 
-        <div className="space-y-4 px-4 py-4">
+        {/* Seul le corps défile : sur téléphone, *Choisir le fichier* reste à l'écran. */}
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             {fichier.map(([intitule, valeur]) => (
               <div key={intitule} className="contents">

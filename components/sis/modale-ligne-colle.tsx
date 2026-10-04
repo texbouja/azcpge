@@ -401,7 +401,7 @@ export function ModaleColle({
             </select>
           </label>
           <label className={etiquette}>
-            <span>{t("champ_heure_debut")}</span>
+            <span>{t("champ_heure")}</span>
             <input type="time" value={creneau.debut ?? ""} onChange={(e) => corriger({ debut: e.target.value || null })} className={champ("debut")} />
           </label>
 

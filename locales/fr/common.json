@@ -4975,7 +4975,8 @@
     "colloscope_import_semaines_valeur": "les colonnes avant le premier « Matière », un groupe par cellule",
     "colloscope_import_creneaux": "Matière … Salle, un bloc par créneau, répété",
     "colloscope_import_lignes": "celles qui commencent par un groupe",
-    "colloscope_import_a_def": "A DEF, ou vide"
+    "colloscope_import_a_def": "A DEF, ou vide",
+    "champ_heure": "Heure"
   },
   "totp_reauth": {
     "conseil_oauth": "Pour ne plus être sollicité à chaque fois, demandez à l'administration d'activer l'authentification OAuth (celle de l'Annuaire du centre, ou un fournisseur d'identité externe)."
