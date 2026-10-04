@@ -100,18 +100,22 @@ supprimé.
 Le partage, lui, n'est pas un droit de rôle : c'est une **ACL** ou une
 **ressource de groupe** — l'appartenance suffit.
 
-**L'administration administre, elle ne lit pas.** Aucun rôle ne tient un
-accès aux contenus d'autrui hors d'un partage visible : l'admin règle les
-comptes, les groupes, les listes et les incidents, pas davantage. Qui doit
-lire — `superStaff`, pour ce qui est publié — le fait par un partage que
-l'auteur voit. Posé par 0.21, où l'admin perd la lecture furtive du fonds
-LMS ; vaut pour toute situation semblable.
+**L'administrateur voit pour corriger** (amendé le 4 oct. 2026, chantier
+0.02.7 ; remplace « l'administration administre, elle ne lit pas », posé
+par 0.21). Le métier l'a montré : `sisadmin`, garant de l'intégrité, doit
+voir ce qu'il aura peut-être à corriger. Il lit et corrige ce que lit la
+direction — ce qui est publié aux élèves, les écrans de la scolarité,
+rapports de colle compris —, de son propre compte. Jamais les espaces entre
+professeurs ni les brouillons ; jamais le courrier, les contacts, l'agenda
+ni les fichiers personnels d'autrui. La direction (`superStaff`) lit ce qui
+est publié aux élèves, sans le corriger.
 
-**Sauf voir comme** (amendé le 3 oct. 2026, chantier 0.16). L'admin peut
-voir le socle *comme* un compte qui le lui a permis, pour comprendre ce
-qu'il signale : l'accord vient de la personne, pour une durée qu'elle
-choisit et qu'elle retire ; la session est tracée, visible de la personne,
-bornée par l'accord, en lecture seule, et **sans accès au courrier, aux
+**Et voir comme** (amendé le 3 oct. 2026, chantier 0.16 ; le 4 oct. 2026,
+chantier 0.02.7). L'admin peut voir le socle *comme* un compte qui le lui a
+permis, pour comprendre ce qu'il signale et le corriger : l'accord vient de
+la personne, pour une durée qu'elle choisit et qu'elle retire ; la session
+est tracée, visible de la personne, bornée par l'accord ; **chaque
+écriture s'y trace au nom de l'admin**, et **sans accès au courrier, aux
 contacts, à l'agenda ni aux fichiers personnels — refusé au serveur**, par
 le relais JMAP du socle, non caché à l'écran. Les comptes de
 démonstration, qui ne portent le contenu de personne, s'ouvrent au
@@ -181,6 +185,6 @@ ne bouge pas.
 | 5 | Un chantier achevé se pousse sur la forge `texbouja/azcpge` — au plus tard au dernier lot, chaque lot et chaque bascule si tel est le rythme. |
 | 6 | Les capacités administratives de Stalwart s'accordent par rôles `sys*` à des comptes ordinaires ; aucun compte d'administration ni de service. Les rôles ont le socle pour autorité ; Stalwart en porte une copie que le socle seul écrit. |
 | 7 | Deux plans de droits : RBAC d'écran dans la base du module, permissions `sys*` dans Stalwart ; le partage est ACL ou ressource de groupe. |
-| 8 | L'administration administre, elle ne lit pas : aucun accès aux contenus d'autrui hors d'un partage visible — sauf *voir comme*, avec l'accord de la personne, en lecture seule, sans son courrier ni ses fichiers, refusé au serveur (amendé le 3 oct. 2026, chantier 0.16). |
+| 8 | L'administrateur voit pour corriger : `sisadmin` lit et corrige ce que lit la direction (publié aux élèves, scolarité), de son compte ou par *voir comme* avec l'accord de la personne, chaque écriture tracée à son nom ; jamais les espaces entre professeurs, les brouillons, le courrier ni les fichiers personnels (amendé le 3 oct. 2026, chantier 0.16 ; le 4 oct. 2026, chantier 0.02.7). |
 | 9 | Un départ ferme la connexion, pas les données ; un remplaçant a son propre espace. |
 | 8 | Rien ne remonte à Stalwart sans un geste explicite de son auteur : la base SIS porte l'intention. Un geste peut porter une échéance, exécutée au nom de l'auteur par une clé déléguée, bornée et datée (amendé le 23 sept. 2026, chantier 0.20). |
