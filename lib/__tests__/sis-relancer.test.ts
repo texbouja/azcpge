@@ -38,7 +38,9 @@ const chaine = (resultat: unknown): unknown =>
   new Proxy(function () {}, {
     get: (_c, k) => (k === 'then' ? (ok: (v: unknown) => unknown) => Promise.resolve(resultat).then(ok) : () => chaine(resultat))
   });
-vi.mock('@/db/client', () => ({ baseSis: () => ({ select: () => chaine(lignes), update: () => chaine(undefined) }) }));
+vi.mock('@/db/client', () => ({
+  baseSis: () => ({ select: () => chaine(lignes), selectDistinct: () => chaine([{ id: 'mp2' }]), update: () => chaine(undefined), insert: () => chaine(undefined) })
+}));
 
 const { POST } = await import('@/app/api/sis/invitations/route');
 const requete = (ids: string[]) => ({ json: async () => ({ ids }), headers: new Headers() }) as never;

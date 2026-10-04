@@ -30,6 +30,7 @@ import { rolesDuSocle } from '@/lib/identite/roles';
 import { voirComme } from '@/lib/identite/voir-comme';
 import { dureeDeSession, DUREE_RESTER_CONNECTE_S } from '@/lib/identite/duree-de-session';
 import { apresLeRetourDeGoogle, avantLeSecondFacteur } from '@/lib/identite/second-facteur';
+import { noterLArrivee } from '@/lib/sis/arrivee';
 
 function construire() {
   const url = urlDuSocle();
@@ -67,6 +68,11 @@ function construire() {
         disableImplicitLinking: true,
         allowDifferentEmails: true,
       },
+    },
+    // **L'arrivée d'une personne** (0.18) : sa première façon d'entrer — le
+    // mot de passe choisi par l'invitation, ou Google lié — va au journal.
+    databaseHooks: {
+      account: { create: { after: async (compte) => noterLArrivee(compte.userId) } },
     },
     // L'adresse du client : celle que nginx pose lui-même (`X-Real-IP`), pas
     // `X-Forwarded-For`, auquel un client ajoute ce qu'il veut en tête.

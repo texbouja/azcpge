@@ -10,7 +10,7 @@
  * code pressé contournerait.
  */
 import { sql } from 'drizzle-orm';
-import { index, pgTable, text } from 'drizzle-orm/pg-core';
+import { index, jsonb, pgTable, text } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
 
 export const traces = pgTable(
@@ -54,3 +54,26 @@ export const parametres = pgTable('parametres', {
     .default(sql`now()`),
   modifiePar: text('modifie_par')
 });
+/**
+ * **Le journal** (0.18, migration 0112) — ce qui s'est passé dans le centre,
+ * lisible par la direction. Distinct de l'audit (`traces`) : posé dans l'UX
+ * et pour durer, il porte des données fixées par sorte
+ * (`lib/sis/evenements.ts`), dont la phrase se compose à l'écran.
+ */
+export const evenements = pgTable(
+  'evenements',
+  {
+    id: text('id').primaryKey(),
+    quand: instant('quand')
+      .notNull()
+      .default(sql`now()`),
+    sorte: text('sorte').notNull(),
+    /** L'adresse de qui a fait, ou de qui est arrivé. */
+    acteur: text('acteur'),
+    objet: text('objet'),
+    objetId: text('objet_id'),
+    classeIds: text('classe_ids').array().notNull().default(sql`'{}'`),
+    donnees: jsonb('donnees').notNull().default(sql`'{}'::jsonb`)
+  },
+  (table) => [index('evenements_quand').on(table.quand), index('evenements_sorte').on(table.sorte, table.quand)]
+);

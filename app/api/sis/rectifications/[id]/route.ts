@@ -20,6 +20,7 @@ import { classesDeLaPeriode } from '@/lib/sis/devoir-en-base';
 import { tracer } from '@/lib/sis/trace';
 import { memeCopie, motifLu, MOTIF_REQUIS, noterLesCorrections, prevenirDeLaCorrection } from '@/lib/sis/note-rendue';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
+import { noter } from '@/lib/sis/evenements';
 import { logger } from '@/lib/logger';
 
 export async function PUT(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
@@ -136,6 +137,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
 
     if (changee && motif) {
       await prevenirDeLaCorrection(base, await getStalwartCredentials(request), { libelle: demande.libelle, motif, personneIds: [demande.personneId], epreuve: null });
+      await noter(base, { sorte: 'note_corrigee', acteur: garde.adresse, objet: 'devoir', objetId: demande.devoirId, classeIds: cibles, donnees: { libelle: demande.libelle, copies: 1, epreuve: false, motif } });
     }
 
     await tracer({

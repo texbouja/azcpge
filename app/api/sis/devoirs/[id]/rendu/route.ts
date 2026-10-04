@@ -17,6 +17,7 @@ import { classesDeLaPeriode } from '@/lib/sis/devoir-en-base';
 import { etendueSurLesNotes, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { liensDeLEcran } from '@/lib/sis/liens';
 import { tracer } from '@/lib/sis/trace';
+import { noter } from '@/lib/sis/evenements';
 import { logger } from '@/lib/logger';
 
 export async function POST(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
@@ -102,6 +103,15 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
       objet: 'devoir',
       objetId: id,
       detail: `« ${devoir.libelle} » — rendue (${saisies} copie(s))`
+    });
+
+    await noter(base, {
+      sorte: 'epreuve_rendue',
+      acteur: garde.adresse,
+      objet: 'devoir',
+      objetId: id,
+      classeIds,
+      donnees: { libelle: devoir.libelle, copies: saisies }
     });
 
     return NextResponse.json({ id, renduLe: rendu.renduLe });

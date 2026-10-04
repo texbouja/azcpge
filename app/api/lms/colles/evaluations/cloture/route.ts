@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { collesClotures } from '@/db/schema';
+import { eq } from 'drizzle-orm';
+import { collesClotures, seances } from '@/db/schema';
+import { noter } from '@/lib/sis/evenements';
 import { tracer } from '@/lib/sis/trace';
 import { laColleEvaluee } from '@/lib/lms/planche-route';
 import { absentsDeLaSeance, estEntiere, lesEvaluations } from '@/lib/lms/evaluation';
@@ -44,6 +46,23 @@ export async function POST(request: NextRequest) {
       objet: 'evaluation_de_colle',
       objetId: `${creneauId}|${semaine}`,
       detail: `close : ${evaluations.length} évaluée(s), ${absents.size} absent(s)`
+    });
+
+    const [seance] = await c.acteur.base.select({ classeId: seances.classeId }).from(seances).where(eq(seances.id, c.colle.seanceId)).limit(1);
+    await noter(c.acteur.base, {
+      sorte: 'colle_tenue',
+      acteur: c.acteur.adresse,
+      objet: 'colle',
+      objetId: `${creneauId}|${semaine}`,
+      classeIds: seance?.classeId ? [seance.classeId] : [],
+      donnees: {
+        matiere: c.colle.matiere,
+        classe: c.colle.classe,
+        groupe: c.colle.groupe ?? null,
+        debut: c.colle.debut,
+        evaluees: evaluations.length,
+        absents: absents.size
+      }
     });
 
     const personneId = await personneParAdresse(c.acteur.base, c.acteur.adresse);

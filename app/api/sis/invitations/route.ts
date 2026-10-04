@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { inArray, eq } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { personnes } from '@/db/schema';
+import { inscriptions, personnes } from '@/db/schema';
+import { noter } from '@/lib/sis/evenements';
 import { exigerEcran } from '@/lib/sis/garde';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { constaterComptes } from '@/lib/sis/annuaire';
@@ -168,6 +169,20 @@ export async function POST(request: NextRequest) {
     }
 
     const invitees = resultats.filter((r) => r.etat === 'invitee').length;
+    const refusees = resultats.filter((r) => r.etat === 'refusee').length;
+
+    if (invitees + refusees > 0) {
+      const classes = await base
+        .selectDistinct({ id: inscriptions.classeId })
+        .from(inscriptions)
+        .where(inArray(inscriptions.personneId, resultats.filter((r) => r.etat === 'invitee' || r.etat === 'refusee').map((r) => r.id)));
+      await noter(base, {
+        sorte: 'invitation',
+        acteur: garde.adresse,
+        classeIds: classes.map((c) => c.id).filter((c): c is string => !!c),
+        donnees: { invitees, refusees }
+      });
+    }
 
     if (invitees > 0) {
       await tracer({

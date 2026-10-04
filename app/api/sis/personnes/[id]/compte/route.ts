@@ -7,6 +7,7 @@ import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { lirePlafondsDeStalwart, plafondDe, plafondPropre } from '@/lib/sis/plafonds';
 import { pousserDansAnnuaire, PousseeRefusee } from '@/lib/sis/poussee';
 import { tracer } from '@/lib/sis/trace';
+import { noter } from '@/lib/sis/evenements';
 import { fonctionDeLaPersonne, inscritLaDirection, lireFonctions, roleDeLaPersonne } from '@/lib/sis/fonctions';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
@@ -95,6 +96,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     // Le sien d'abord, s'il en a un (lot 5).
     const plafond = (await plafondPropre(base, personne.email))?.plafond ?? plafondDe(statut, await lirePlafondsDeStalwart(base));
     const resultat = await pousserDansAnnuaire(creds, { ...pousse, role, groupes, plafond });
+    if (resultat.etat === 'cree') {
+      await noter(base, { sorte: 'compte_ouvert', acteur: garde.adresse, objet: 'personne', objetId: id, donnees: { role } });
+    }
 
     await tracer({
       sujet: garde.adresse,

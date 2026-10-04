@@ -23,6 +23,7 @@ import { classesDeLaPeriode } from '@/lib/sis/devoir-en-base';
 import { tracer } from '@/lib/sis/trace';
 import { fourchetteChangee, motifLu, MOTIF_REQUIS, noterLesCorrections, prevenirDeLaCorrection } from '@/lib/sis/note-rendue';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
+import { noter } from '@/lib/sis/evenements';
 import { logger } from '@/lib/logger';
 
 export async function PATCH(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
@@ -124,11 +125,13 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       }
     });
     if (deLEpreuve && motif) {
+      const classeIds = await classesDeLaPeriode(base, devoir.periodeId);
+      await noter(base, { sorte: 'note_corrigee', acteur: garde.adresse, objet: 'devoir', objetId: id, classeIds, donnees: { libelle: devoir.libelle, copies: 0, epreuve: true, motif } });
       await prevenirDeLaCorrection(base, await getStalwartCredentials(request), {
         libelle: devoir.libelle,
         motif,
         personneIds: [],
-        epreuve: { classeIds: await classesDeLaPeriode(base, devoir.periodeId), annee: devoir.annee }
+        epreuve: { classeIds, annee: devoir.annee }
       });
     }
 

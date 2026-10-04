@@ -4,6 +4,7 @@ import { and, desc, eq, ilike, inArray, or } from 'drizzle-orm';
 import { classes, cohortes, lmsDroits, lmsPieces, lmsPublications, lmsPublicationsClasses, lmsPublicationsCohortes, lmsVisites } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
+import { noter } from '@/lib/sis/evenements';
 import { acteurDe, contexteDe, peutEcrire, peutLire, relationsDe } from '@/lib/lms/acces';
 import { MAX_PIECES, lireChamps, lireDroits, lirePieces } from '@/lib/lms/entree';
 import { lireNoeuds } from '@/lib/lms/fichiers';
@@ -242,6 +243,19 @@ export async function POST(request: NextRequest) {
     await clePourLesEcheances(acteur, [entree.programmeePour, ...entree.pieces.map((x) => x.programmeePour)]);
 
     const { id, inconnues } = await creerPublication(ctx, acteur.adresse, entree, acteur.maintenant);
+
+    // **Au journal, ce qui paraît pour des élèves** (0.18) : jamais un espace
+    // entre professeurs, que la direction ne lit pas (0.02.7).
+    if (!entree.espace && (entree.classeIds.length > 0 || entree.cohorteIds.length > 0)) {
+      await noter(acteur.base, {
+        sorte: 'publication',
+        acteur: acteur.adresse,
+        objet: 'lms_publication',
+        objetId: id,
+        classeIds: entree.classeIds,
+        donnees: { titre: entree.titre, programmeePour: entree.programmeePour ?? null }
+      });
+    }
 
     await tracer({
       sujet: acteur.adresse,

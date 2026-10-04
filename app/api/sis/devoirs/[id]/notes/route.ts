@@ -43,6 +43,7 @@ import { liensDeLEcran } from '@/lib/sis/liens';
 import { classesDeLaPeriode, correcteursPossibles, jugerLeDevoir } from '@/lib/sis/devoir-en-base';
 import { fourchetteChangee, memeCopie, motifLu, MOTIF_REQUIS, noterLesCorrections, prevenirDeLaCorrection, type CopieChangee } from '@/lib/sis/note-rendue';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
+import { noter } from '@/lib/sis/evenements';
 import { faceJugeeLisible } from '@/lib/sis/devoir-corps';
 import type { LigneImportee } from '@/lib/import/lecture';
 import {
@@ -467,6 +468,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
 
     if (changee && motif) {
       await prevenirDeLaCorrection(base, await getStalwartCredentials(request), { libelle: epreuve.libelle, motif, personneIds: [personneId], epreuve: null });
+      await noter(base, { sorte: 'note_corrigee', acteur: garde.adresse, objet: 'devoir', objetId: id, classeIds: epreuve.classeIds, donnees: { libelle: epreuve.libelle, copies: 1, epreuve: false, motif } });
     }
 
     await tracer({
@@ -635,7 +637,26 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
       });
       ecrites = aEcrire.length;
 
+      if (ecrites > 0) {
+        await noter(base, {
+          sorte: 'notes_saisies',
+          acteur: garde.adresse,
+          objet: 'devoir',
+          objetId: id,
+          classeIds: epreuve.classeIds,
+          donnees: { libelle: epreuve.libelle, copies: ecrites, chemin: fichier.length ? 'import' : 'saisie' }
+        });
+      }
+
       if (motif && (changees.length || deLEpreuve)) {
+        await noter(base, {
+          sorte: 'note_corrigee',
+          acteur: garde.adresse,
+          objet: 'devoir',
+          objetId: id,
+          classeIds: epreuve.classeIds,
+          donnees: { libelle: epreuve.libelle, copies: changees.length, epreuve: deLEpreuve, motif }
+        });
         await prevenirDeLaCorrection(base, await getStalwartCredentials(request), {
           libelle: epreuve.libelle,
           motif,
