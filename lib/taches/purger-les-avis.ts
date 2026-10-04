@@ -30,6 +30,28 @@ import { supprimer, tousLesNoeuds } from '@/lib/lms/fichiers';
 const USING = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:mail'] as const;
 const PAR_LOT = 200;
 
+/**
+ * **Stalwart limite le débit** (HTTP 429) : 232 comptes enchaînés sans pause
+ * l'atteignent dès le premier, et une session refusée se lisait comme une
+ * boîte absente. Une pause entre les comptes, et une reprise à délai
+ * croissant quand il refuse.
+ */
+const PAUSE_MS = 1000;
+const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function avecPatience<T>(faire: () => Promise<T | null>): Promise<T | null> {
+  for (let essai = 0; essai < 6; essai++) {
+    try {
+      const fait = await faire();
+      if (fait !== null) return fait;
+    } catch (erreur) {
+      if (!(erreur instanceof Error && /429/.test(erreur.message))) throw erreur;
+    }
+    await attendre(2000 * 2 ** essai);
+  }
+  return null;
+}
+
 type Reponse = [string, Record<string, unknown>, string];
 
 export async function purgerLesAvis({ sql, creds, pourDeVrai, journal }: ContexteDeTache): Promise<number> {
@@ -41,21 +63,28 @@ export async function purgerLesAvis({ sql, creds, pourDeVrai, journal }: Context
   let total = 0;
   for (const adresse of adresses) {
     if (!comptes.has(adresse)) continue;
+    await attendre(PAUSE_MS);
     try {
       const { jeton } = await jetonAuNomDe(adresse, 'tache:purger-les-avis');
       const siens = { ...creds, authHeader: `Bearer ${jeton}`, username: adresse };
-      const session = await fetchJmapSession(siens.serverUrl, siens.authHeader, { trusted: siens.trusted });
-      const accountId = session?.primaryAccounts?.['urn:ietf:params:jmap:mail'];
+      const session = await avecPatience(() => fetchJmapSession(siens.serverUrl, siens.authHeader, { trusted: siens.trusted }));
+      if (!session) {
+        journal(`  ✗ ${adresse} : pas de session (refusée ou débit).`);
+        continue;
+      }
+      const accountId = session.primaryAccounts?.['urn:ietf:params:jmap:mail'];
       if (!accountId) {
         journal(`  ✗ ${adresse} : aucune boîte.`);
         continue;
       }
       const chercher = async (position: number) => {
-        const [r] = (await serverStalwartJmap(
-          siens,
-          [['Email/query', { accountId, filter: { header: [ENTETE_LIEN] }, position, limit: PAR_LOT, calculateTotal: true }, 'q']],
-          USING
-        )) as unknown as Reponse[];
+        const [r] = ((await avecPatience(() =>
+          serverStalwartJmap(
+            siens,
+            [['Email/query', { accountId, filter: { header: [ENTETE_LIEN] }, position, limit: PAR_LOT, calculateTotal: true }, 'q']],
+            USING
+          )
+        )) ?? [['erreur', { motif: 'débit' }, 'q']]) as unknown as Reponse[];
         if (r[0] !== 'Email/query') throw new Error(`Email/query : ${JSON.stringify(r[1]).slice(0, 200)}`);
         return r[1] as { ids: string[]; total: number };
       };
@@ -69,7 +98,8 @@ export async function purgerLesAvis({ sql, creds, pourDeVrai, journal }: Context
       }
       let partis = 0;
       for (let lot = premier; lot.ids.length; lot = await chercher(0)) {
-        const [r] = (await serverStalwartJmap(siens, [['Email/set', { accountId, destroy: lot.ids }, 's']], USING)) as unknown as Reponse[];
+        const [r] = ((await avecPatience(() => serverStalwartJmap(siens, [['Email/set', { accountId, destroy: lot.ids }, 's']], USING))) ??
+          [['erreur', { motif: 'débit' }, 's']]) as unknown as Reponse[];
         const detruits = (r[1].destroyed as string[] | undefined) ?? [];
         if (r[0] !== 'Email/set' || detruits.length === 0) throw new Error(`Email/set : ${JSON.stringify(r[1]).slice(0, 200)}`);
         partis += detruits.length;
@@ -103,10 +133,11 @@ async function purgerLesPlanchesOrphelines(
     if (!comptes.has(email)) continue;
     const racine = await dossierRacine(base, cleDuProfesseur(email));
     if (!racine) continue;
+    await attendre(PAUSE_MS);
     try {
       const { jeton } = await jetonAuNomDe(email, 'tache:purger-les-avis');
       const siens = { ...creds, authHeader: `Bearer ${jeton}`, username: email };
-      const noeuds = await tousLesNoeuds(siens, lmsId);
+      const noeuds = (await avecPatience(() => tousLesNoeuds(siens, lmsId))) ?? [];
       const colles = noeuds.find((n) => n.parentId === racine && n.name === 'Colles');
       if (!colles) continue;
       const dessous = new Set([colles.id]);
