@@ -63,3 +63,10 @@ pas touchée ; le défaut reste latent dans le code existant. Les lectures de
 blanc : refusé, et à raison. Une base jetable, montée des 105 migrations du
 dépôt, a porté la comparaison avant/après des quatre rappels, sous UTC et
 sous Europe/Berlin : mêmes séances, mêmes destinataires. Détruite ensuite.
+
+**Chemin écarté — la recette sur `127.0.0.1:3095`.** La page de connexion
+appelle l'identité à son adresse publique : depuis l'adresse locale, la
+requête part d'une autre origine, le socle la refuse, et l'écran le dit
+« mot de passe incorrect ». La recette passe par `https://az.mpstar.ma`,
+comme un utilisateur ; les comptes de démonstration y reçoivent un mot de
+passe le temps de l'épreuve, retiré ensuite avec leurs sessions.
