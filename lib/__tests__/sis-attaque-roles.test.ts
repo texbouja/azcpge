@@ -60,7 +60,8 @@ const ROUTES: Cas[] = [
   ['écrire la grille des colles', 'PUT', () => import('@/app/api/sis/grille-colles/route')],
   ['écrire les barèmes', 'POST', () => import('@/app/api/sis/baremes/route')],
   ['l’annuaire', 'GET', () => import('@/app/api/sis/personnes/route')],
-  ['inscrire', 'POST', () => import('@/app/api/sis/personnes/route')]
+  ['inscrire', 'POST', () => import('@/app/api/sis/personnes/route')],
+  ['le journal du centre', 'GET', () => import('@/app/api/sis/journal/route')]
 ];
 const ELEVE_SEUL: Cas[] = [['l’annuaire de qui publie', 'GET', () => import('@/app/api/lms/annuaire/route')]];
 

@@ -24,6 +24,7 @@ import { MesTaches } from "@/components/sis/mes-taches";
 import { Cohortes } from "@/components/sis/cohortes";
 import { Absences } from "@/components/sis/absences";
 import { Devoirs } from "@/components/sis/devoirs";
+import { Journal } from "@/components/sis/journal";
 import { Moyennes } from "@/components/sis/moyennes";
 import { Colles } from "@/components/sis/colles";
 import { MesColles } from "@/components/sis/mes-colles";
@@ -397,6 +398,8 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               <Appreciations />
             ) : actif.id === "reclamations" ? (
               <Reclamations />
+            ) : actif.id === "journal" ? (
+              <Journal />
             ) : actif.id === "fiche" ? (
               <MaFiche />
             ) : (

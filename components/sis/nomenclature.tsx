@@ -13,6 +13,7 @@ import {
   Grid3x3,
   MessageSquareText,
   MessageSquareWarning,
+  ScrollText,
   ShieldUser,
   Sigma,
   UserRound,
@@ -350,6 +351,20 @@ const RECLAMATIONS: EcranSis = {
   vide: "reclamations_vide",
 };
 
+/**
+ * **Le journal du centre** (0.18) — ce qui s'est passé : arrivées,
+ * invitations, publications, colles tenues, notes, comptes. La direction et
+ * l'administration le lisent.
+ */
+const JOURNAL: EcranSis = {
+  id: "journal",
+  href: "/sis/journal",
+  icone: ScrollText,
+  droit: "journal",
+  action: "consulter",
+  vide: "journal_vide",
+};
+
 const FICHE: EcranSis = {
   id: "fiche",
   href: "/sis/fiche",
@@ -411,6 +426,7 @@ export const ECRANS: EcranSis[] = [
   APPRECIATIONS,
   CONSEILS,
   RECLAMATIONS,
+  JOURNAL,
   FICHE
 ];
 
@@ -433,7 +449,7 @@ export const THEMES: ThemeSis[] = [
    * valait, ce que la moyenne dit. Une section qui porte l'absence, la saisie
    * et les moyennes ne parle plus des devoirs (lot 4.2).
    */
-  { id: "scolarite", ecrans: [CLASSES, ABSENCES, SAISIE, MOYENNES, COLLES, RAPPORTS_COLLES, MES_COLLES, APPRECIATIONS, CONSEILS, RECLAMATIONS] },
+  { id: "scolarite", ecrans: [CLASSES, ABSENCES, SAISIE, MOYENNES, COLLES, RAPPORTS_COLLES, MES_COLLES, APPRECIATIONS, CONSEILS, RECLAMATIONS, JOURNAL] },
   { id: "moi", ecrans: [FICHE] },
 ];
 
