@@ -115,5 +115,6 @@ les sous-domaines de `az.mpstar.ma`, qui n'en a pas. Pas de `preload`.
    (§ 1, point 3).
 2. ~~Google pour ces rôles~~ — tranché : permis, sous TOTP (§ 3.2).
 3. ~~La clé d'accès comme second facteur~~ — sans objet.
-4. **Les seuils de B3** (§ 3.3) : 20 échecs par heure et par adresse, 10 par
-   heure et par compte, un quart d'heure de fermeture.
+4. ~~Les seuils de B3~~ — tranchés (Sadik, 4 oct.) : 20 échecs par heure
+   et par adresse (ban d'un jour), 10 par heure et par compte (un quart
+   d'heure de fermeture).
