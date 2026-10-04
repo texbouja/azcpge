@@ -33,3 +33,10 @@ ne corrige pas », la liste courrier/fichiers pour le compte propre de
 l'admin). Sadik : l'espace entre professeurs n'était pas l'objet de la
 discussion ; la règle est établie depuis 0.20 et 0.21. Ramenés à sa
 décision et aux règles établies, citées par leur source.
+
+**Contradiction — les épreuves sur les identifiants d'autrui demandent une
+base.** Le lot 5 rejoue le refus des droits, rôle par rôle, route par
+route, sans base (19 épreuves). La portée — un professeur sur la classe
+d'un autre, un élève sur la fiche d'un camarade — ne s'éprouve qu'avec des
+données : elle viendra avec l'environnement d'essai à données fictives de
+la migration (0.10.2), et ne retient pas la clôture.
