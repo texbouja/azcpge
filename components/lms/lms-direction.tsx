@@ -100,7 +100,7 @@ const CRITERES: Critere[] = ["matiere", "niveau", "classe", "enseignant"];
 const enDate = (j: string) => new Date(Date.UTC(+j.slice(0, 4), +j.slice(5, 7) - 1, +j.slice(8, 10)));
 const jourEnMots = (j: string, locale: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options }).format(enDate(j));
 
-export function LmsDirection({ quoi, categories }: { quoi: Quoi; categories: Categorie[] }) {
+export function LmsDirection({ quoi, titre, categories }: { quoi: Quoi; titre: string; categories: Categorie[] }) {
   const t = useTranslations("lms");
   const locale = useLocale();
   const memoire = useRef(lireLaMemoire());
@@ -186,6 +186,7 @@ export function LmsDirection({ quoi, categories }: { quoi: Quoi; categories: Cat
 
   return (
     <div className="mx-auto max-w-5xl space-y-3 px-4 py-4">
+      <h2 className="hidden md:block text-lg font-semibold truncate">{titre}</h2>
       <div className="flex flex-wrap items-center gap-2">
         <div role="tablist" className="inline-flex rounded-md border border-border p-0.5 text-sm">
           {GENRES[quoi].map((g) => (

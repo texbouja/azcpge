@@ -339,7 +339,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
             ) : regardee?.href === HREF_PROGRAMME ? (
               <LmsProgrammeDeColle titre={titre} />
             ) : regardee?.href === HREF_PUBLICATIONS || regardee?.href === HREF_CAHIERS ? (
-              <LmsDirection key={regardee.href} quoi={regardee.href === HREF_CAHIERS ? "cahier" : "publications"} categories={donnees.categories} />
+              <LmsDirection key={regardee.href} quoi={regardee.href === HREF_CAHIERS ? "cahier" : "publications"} titre={titre} categories={donnees.categories} />
             ) : regardee?.href === HREF_ACTIVES || regardee?.href === HREF_ARCHIVES ? (
               <LmsCohortes
                 key={regardee.href}
@@ -350,7 +350,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
                 onChange={() => void relire()}
               />
             ) : regardee?.href === HREF_ADMINISTRATION ? (
-              <LmsAdministration categories={donnees.categories} onChange={() => void relire()} />
+              <LmsAdministration titre={titre} categories={donnees.categories} onChange={() => void relire()} />
             ) : regardee && portee ? (
               <LmsCours
                 key={regardee.href}

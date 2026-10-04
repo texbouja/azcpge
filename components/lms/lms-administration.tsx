@@ -15,6 +15,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
  * des catégories.
  */
 export interface LmsAdministrationProps {
+  titre: string;
   categories: Categorie[];
   onChange: () => void;
 }
@@ -31,7 +32,7 @@ async function envoyer(url: string, methode: string, corps: unknown) {
   return { ok: reponse.ok, corps: (await reponse.json().catch(() => ({}))) as Record<string, unknown> };
 }
 
-export function LmsAdministration({ categories, onChange }: LmsAdministrationProps) {
+export function LmsAdministration({ titre, categories, onChange }: LmsAdministrationProps) {
   const t = useTranslations("lms");
   const [liste, setListe] = useState(categories);
   const [nouvelle, setNouvelle] = useState("");
@@ -59,6 +60,7 @@ export function LmsAdministration({ categories, onChange }: LmsAdministrationPro
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-4 space-y-8">
+      <h2 className="hidden md:block text-lg font-semibold truncate">{titre}</h2>
       <section className="space-y-2">
         <h2 className="text-base font-semibold">{t("admin_dossiers")}</h2>
         <button
