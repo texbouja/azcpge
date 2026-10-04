@@ -8,9 +8,10 @@
  * doit pas rater son démarrage pour une base qu'il n'allait pas toucher.
  */
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
+import postgres, { type Sql } from 'postgres';
 import * as schema from './schema';
 
+let client: Sql | undefined;
 let base: PostgresJsDatabase<typeof schema> | undefined;
 
 /** La base est-elle déclarée ? Sans elle, le module sis n'existe pas. */
@@ -27,8 +28,19 @@ export function baseSis(): PostgresJsDatabase<typeof schema> {
   }
 
   if (!base) {
-    base = drizzle(postgres(url, { prepare: false, max: 5 }), { schema });
+    client = postgres(url, { prepare: false, max: 5 });
+    base = drizzle(client, { schema });
   }
 
   return base;
+}
+
+/**
+ * Le client postgres.js sous `baseSis()` — le même, pas un second : les
+ * lectures écrites en SQL (`lib/taches-dues/`, partagées avec les tâches du
+ * socle) le prennent ici. Jette si la base n'est pas déclarée.
+ */
+export function clientSis(): Sql {
+  baseSis();
+  return client as Sql;
 }

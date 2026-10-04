@@ -15,6 +15,7 @@ import { seancesARappeler } from '@/lib/sis/rappel-appel';
 import { expedierCourrier } from '@/lib/sis/courrier';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
 import { seancesSansAppel, type SeanceSansAppel } from '@/lib/taches-dues/appel';
+import { DELAI_APPEL_MINUTES, FENETRE_APPEL_HEURES } from '@/lib/taches-dues/reglages';
 
 export interface ContexteDeTache {
   sql: Sql;
@@ -24,9 +25,9 @@ export interface ContexteDeTache {
   journal: (ligne: string) => void;
 }
 
-/** Le délai avant de réclamer, et la fenêtre au-delà de laquelle on renonce. */
-const DELAI_MINUTES = Number(process.env.RAPPEL_DELAI_MINUTES ?? 30);
-const FENETRE_HEURES = Number(process.env.RAPPEL_FENETRE_HEURES ?? 6);
+/** Le délai avant de réclamer, et la fenêtre au-delà de laquelle on renonce : ceux de *Mes tâches*. */
+const DELAI_MINUTES = DELAI_APPEL_MINUTES;
+const FENETRE_HEURES = FENETRE_APPEL_HEURES;
 
 /** Rend le nombre de rappels partis. Jette si le fuseau du centre manque. */
 export async function rappelerLAppel({ sql, creds, pourDeVrai, journal }: ContexteDeTache): Promise<number> {

@@ -10,9 +10,10 @@ import { jourDecale } from '@/lib/sis/recurrence';
 import { seancesDuCahier } from '@/lib/taches-dues/cahier';
 import { expedierCourrier } from '@/lib/sis/courrier';
 import type { ContexteDeTache } from '@/lib/taches/rappel-appel';
+import { HEURE_DU_SOIR } from '@/lib/taches-dues/reglages';
 
 /** L'heure murale du rappel, le soir. */
-const HEURE = process.env.RAPPEL_CAHIER_HEURE ?? '19:00';
+const HEURE = HEURE_DU_SOIR;
 
 /** Rend le nombre de professeurs rappelés. `origine` : l'adresse publique du socle. */
 export async function rappelerLeCahier({ sql, creds, pourDeVrai, journal }: ContexteDeTache, origine: string): Promise<number> {
