@@ -30,7 +30,6 @@ function AccountAvatar({ account, size = "sm" }: { account: AccountEntry; size?:
       email={account.email || account.username}
       size="sm"
       className={cn("flex-shrink-0", size === "md" && "w-9 h-9 text-sm")}
-      disableFavicon
       fallbackColor={account.avatarColor}
     />
   );

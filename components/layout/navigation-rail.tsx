@@ -734,7 +734,6 @@ export function NavigationRail({
                     name={account.displayName || account.label}
                     email={account.email || account.username}
                     size="sm"
-                    disableFavicon
                     fallbackColor={account.avatarColor}
                   />
                   {isActive && (

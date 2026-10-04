@@ -254,7 +254,6 @@ export function AccountSettings() {
                     name={acc.name}
                     size="sm"
                     className="w-9 h-9 text-sm flex-shrink-0"
-                    disableFavicon
                   />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium truncate">{acc.name}</p>
@@ -345,7 +344,6 @@ function AccountRow({
           email={account.email || account.username}
           size="sm"
           className="w-9 h-9 text-sm"
-          disableFavicon
           fallbackColor={account.avatarColor}
         />
         {isActive && (

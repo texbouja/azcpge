@@ -5210,7 +5210,6 @@ export function EmailViewer({
                   email={activeAccount?.email || activeAccount?.username || currentUserEmail || ""}
                   size="lg"
                   className="shadow-sm w-10 h-10"
-                  disableFavicon
                   fallbackColor={activeAccount?.avatarColor}
                 />
               </div>

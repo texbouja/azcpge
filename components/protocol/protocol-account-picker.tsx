@@ -116,7 +116,6 @@ export function ProtocolAccountPicker({
                   email={account.email || account.username}
                   size="md"
                   className="shrink-0"
-                  disableFavicon
                   fallbackColor={account.avatarColor}
                 />
 

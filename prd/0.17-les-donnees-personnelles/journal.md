@@ -21,3 +21,11 @@ d'environnement du socle sous le groupe de son auteur : `deploy` ne le
 lisait plus, et la bascule suivante aurait échoué à charger
 l'environnement. Rendu lisible par une ACL, comme celui d'Overleaf ; la
 règle est au `LISEZMOI` du coffre.
+
+**Chemin écarté — garder `/api/favicon` derrière la session (4 oct.).**
+Le plan (§ 3.4) voulait une route qui exige la session et n'interroge plus
+personne. Ainsi réduite, elle ne rendrait que l'image vide d'un pixel, et
+l'avatar la demanderait pour chaque correspondant, rien que pour revenir
+aux initiales. La route est retirée et l'avatar ne la demande plus, ce qui
+retire aussi le réglage *icônes des expéditeurs*. Sans session comme avec,
+la route rend 404 : J1 est clos, et il n'y a pas de route à garder.
