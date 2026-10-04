@@ -16,6 +16,7 @@ import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
 import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 import { uploadFileBlob } from '@/lib/wopi/files';
+import { logger } from '@/lib/logger';
 
 export class CourrierRefuse extends Error {
   constructor(message: string, readonly code: string) {
@@ -85,14 +86,16 @@ export async function expedierCourrier(
     creds,
     [
       ['Identity/get', { accountId: compteCourrier, ids: null }, 'i'],
-      ['Mailbox/query', { accountId: compteCourrier, filter: { role: 'drafts' } }, 'm']
+      ['Mailbox/query', { accountId: compteCourrier, filter: { role: 'drafts' } }, 'm'],
+      ['Mailbox/query', { accountId: compteCourrier, filter: { role: 'sent' } }, 'n']
     ],
     COURRIER
   );
 
   const identites = resultat<{ list?: Array<{ id: string; email?: string }> }>(prepare, 'Identity/get')?.list ?? [];
   const identite = identites.find((i) => i.email?.toLowerCase() === creds.username.toLowerCase()) ?? identites[0];
-  const brouillons = resultat<{ ids?: string[] }>(prepare, 'Mailbox/query')?.ids ?? [];
+  const brouillons = (prepare.find((r) => r[2] === 'm')?.[1] as { ids?: string[] } | undefined)?.ids ?? [];
+  const envoyes = (prepare.find((r) => r[2] === 'n')?.[1] as { ids?: string[] } | undefined)?.ids ?? [];
 
   if (!identite) throw new CourrierRefuse('Aucune identité d’expédition.', 'sans_identite');
   if (brouillons.length === 0) throw new CourrierRefuse('Aucune boîte de brouillons.', 'sans_brouillons');
@@ -135,7 +138,15 @@ export async function expedierCourrier(
         'EmailSubmission/set',
         {
           accountId: compteCourrier,
-          create: { envoi: { emailId: '#message', identityId: identite.id } }
+          create: { envoi: { emailId: '#message', identityId: identite.id } },
+          // **Parti, il quitte les brouillons** — comme le fait le webmail
+          // (`lib/jmap/client.ts`) : rangé dans les envoyés, sans la marque de
+          // brouillon, et seulement une fois la soumission acceptée. Sans
+          // cela, chaque invitation et chaque rappel restait dans les
+          // brouillons de qui l'avait envoyé, comme s'il n'était pas parti.
+          ...(envoyes[0]
+            ? { onSuccessUpdateEmail: { '#envoi': { mailboxIds: { [envoyes[0]]: true }, 'keywords/$draft': null } } }
+            : {})
         },
         's'
       ]
@@ -151,5 +162,17 @@ export async function expedierCourrier(
 
   if (refus || !soumis?.created) {
     throw new CourrierRefuse(refus?.description ?? 'L’envoi a été refusé.', refus?.type ?? 'envoi_refuse');
+  }
+
+  // Le rangement manqué ne défait pas l'envoi — le courrier est parti — mais
+  // il ne doit pas se taire.
+  const rangement = envoi.find((r) => r[0] === 'Email/set' && r[2] === 's')?.[1] as
+    | { notUpdated?: Record<string, { type?: string; description?: string }> }
+    | undefined;
+  const manque = Object.values(rangement?.notUpdated ?? {})[0];
+  if (manque || !envoyes[0]) {
+    logger.warn('SIS : courrier parti, resté dans les brouillons', {
+      cause: manque?.type ?? (envoyes[0] ? 'inconnue' : 'sans_boite_envoyes')
+    });
   }
 }
