@@ -52,6 +52,8 @@ export const personnes = pgTable(
      */
     etatInvitation: text('etat_invitation').notNull().default('jamaisInvitee'),
     inviteeLe: instant('invitee_le'),
+    /** La cause du dernier refus d'invitation (0.18, migration 0111) ; vide une fois l'invitation partie. */
+    invitationRefus: text('invitation_refus'),
     entreeLe: instant('entree_le'),
     creeLe: instant('cree_le')
       .notNull()

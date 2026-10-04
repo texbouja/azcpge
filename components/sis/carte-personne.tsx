@@ -381,6 +381,29 @@ export function CartePersonne({
           {resume && <span className="ms-auto hidden sm:block truncate text-xs text-muted-foreground">{resume}</span>}
         </button>
 
+        {ligne?.acces && (
+          <span
+            title={
+              ligne.acces.etat === "refusee"
+                ? ligne.acces.cause ?? undefined
+                : ligne.acces.derniereConnexion
+                  ? t("acces_derniere_connexion", { jour: ligne.acces.derniereConnexion })
+                  : undefined
+            }
+            className={cn(
+              "flex-none rounded px-1.5 py-0.5 text-xs tabular-nums",
+              ligne.acces.etat === "rejoint" && "text-emerald-700 dark:text-emerald-400",
+              (ligne.acces.etat === "refusee" || ligne.acces.etat === "expiree") && "text-red-600 dark:text-red-400",
+              (ligne.acces.etat === "invitee" || ligne.acces.etat === "a_inviter") && "text-muted-foreground"
+            )}
+          >
+            {t(
+              ligne.acces.etat === "refusee" && ligne.acces.cause === "noRecipients" ? "acces_adresse_refusee" : `acces_${ligne.acces.etat}`,
+              { jour: ligne.acces.le ?? "" }
+            )}
+          </span>
+        )}
+
         {ligne?.telephone && (
           <a
             href={`tel:${ligne.telephone.replace(/\s/g, "")}`}

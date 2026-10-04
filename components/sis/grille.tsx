@@ -50,6 +50,13 @@ export interface Ligne {
   rangAdmission: string | null;
   /** Les matières enseignées : un professeur en a une, ses classes plusieurs. */
   matieres: string | null;
+  /** Où en est son accès (0.18) : invitée, rejointe, refusée… */
+  acces?: {
+    etat: "a_inviter" | "refusee" | "invitee" | "expiree" | "rejoint";
+    le: string | null;
+    derniereConnexion: string | null;
+    cause: string | null;
+  };
 }
 
 export interface GrilleProps {
@@ -97,6 +104,8 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
   // Le filtre ne part au serveur qu'une fois la frappe retombée : une requête
   // par caractère chargerait la base pour des résultats qu'on ne lit pas.
   const [filtre, setFiltre] = useState("");
+  /** Le statut d'accès (0.18) : à inviter, à relancer, rejointes. */
+  const [acces, setAcces] = useState("");
 
   useEffect(() => {
     const minuteur = setTimeout(() => setFiltre(recherche.trim()), 250);
@@ -141,6 +150,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
       const parametres = new URLSearchParams();
       if (portee) parametres.set("portee", portee);
       if (filtre) parametres.set("q", filtre);
+      if (acces) parametres.set("acces", acces);
       if (cursus) parametres.set("cursus", cursus);
 
       try {
@@ -169,7 +179,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
     return () => {
       vivant = false;
     };
-  }, [rechargement, portee, filtre, cursus]);
+  }, [rechargement, portee, filtre, cursus, acces]);
 
   // Relire sans vider : une carte en cours de saisie ne perd rien.
   const relire = useCallback(() => {
@@ -331,6 +341,18 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
             className="w-44 sm:w-56 rounded-md border border-border bg-background ps-8 pe-2 py-2 text-sm"
           />
         </label>
+
+        <select
+          value={acces}
+          onChange={(e) => setAcces(e.target.value)}
+          aria-label={t("acces_filtre")}
+          className="rounded-md border border-border bg-background px-2 py-2 text-sm"
+        >
+          <option value="">{t("acces_tous")}</option>
+          <option value="a_inviter">{t("acces_filtre_a_inviter")}</option>
+          <option value="a_relancer">{t("acces_filtre_a_relancer")}</option>
+          <option value="rejoint">{t("acces_filtre_rejoint")}</option>
+        </select>
 
         {cursusFiltrable && (
           <select

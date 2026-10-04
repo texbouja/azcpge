@@ -4910,7 +4910,19 @@
     "erreur_copies_manquantes": "Missing copies",
     "erreur_fourchette_manquante": "Range required",
     "erreur_deja_rendue": "Already returned",
-    "erreur_copie_rendue": "Returned copy: it cannot be cleared"
+    "erreur_copie_rendue": "Returned copy: it cannot be cleared",
+    "acces_a_inviter": "To invite",
+    "acces_refusee": "Invitation refused",
+    "acces_adresse_refusee": "Address refused",
+    "acces_invitee": "Invited {jour}",
+    "acces_expiree": "Link expired",
+    "acces_rejoint": "Joined {jour}",
+    "acces_derniere_connexion": "Last login {jour}",
+    "acces_filtre": "Access",
+    "acces_tous": "All access",
+    "acces_filtre_a_inviter": "To invite",
+    "acces_filtre_a_relancer": "Invited, not joined",
+    "acces_filtre_rejoint": "Joined"
   },
   "totp_reauth": {
     "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."

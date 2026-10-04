@@ -4910,7 +4910,19 @@
     "erreur_copies_manquantes": "Copies manquantes",
     "erreur_fourchette_manquante": "Fourchette requise",
     "erreur_deja_rendue": "Déjà rendue",
-    "erreur_copie_rendue": "Copie rendue : elle ne s'efface pas"
+    "erreur_copie_rendue": "Copie rendue : elle ne s'efface pas",
+    "acces_a_inviter": "À inviter",
+    "acces_refusee": "Invitation refusée",
+    "acces_adresse_refusee": "Adresse refusée",
+    "acces_invitee": "Invitée {jour}",
+    "acces_expiree": "Lien expiré",
+    "acces_rejoint": "Rejoint {jour}",
+    "acces_derniere_connexion": "Dernière connexion {jour}",
+    "acces_filtre": "Accès",
+    "acces_tous": "Tous les accès",
+    "acces_filtre_a_inviter": "À inviter",
+    "acces_filtre_a_relancer": "Invitées, pas rejointes",
+    "acces_filtre_rejoint": "Rejointes"
   },
   "totp_reauth": {
     "conseil_oauth": "Pour ne plus être sollicité à chaque fois, demandez à l'administration d'activer l'authentification OAuth (celle de l'Annuaire du centre, ou un fournisseur d'identité externe)."

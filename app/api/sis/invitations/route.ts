@@ -126,7 +126,7 @@ export async function POST(request: NextRequest) {
         // L'écrire avant, c'est perdre la trace d'un envoi qui a échoué.
         await base
           .update(personnes)
-          .set({ etatInvitation: 'invitee', inviteeLe: sql`now()` })
+          .set({ etatInvitation: 'invitee', inviteeLe: sql`now()`, invitationRefus: null })
           .where(eq(personnes.id, ligne.id));
 
         resultats.push({ id: ligne.id, etat: 'invitee' });
@@ -140,6 +140,9 @@ export async function POST(request: NextRequest) {
           code,
           error: error instanceof Error ? error.message : 'inconnu'
         });
+
+        // La cause va sur la carte de la personne (0.18), l'audit la garde aussi.
+        await base.update(personnes).set({ invitationRefus: code }).where(eq(personnes.id, ligne.id));
 
         await tracer({
           sujet: garde.adresse,

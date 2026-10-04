@@ -14,6 +14,8 @@ import { logger } from '@/lib/logger';
 import { groupeDeColleDeLInscription } from '@/lib/sis/groupes-de-colle';
 import { groupeDeLInscription } from '@/lib/sis/groupes-de-serie';
 import { correspond } from '@/lib/sis/filtre-texte';
+import { arriveesDesAdresses, etatDAcces } from '@/lib/sis/acces';
+import { lireLaConfiguration } from '@/lib/sis/configuration';
 
 /**
  * GET /api/sis/personnes — ce que montre une grille de l'annuaire.
@@ -40,6 +42,8 @@ export async function GET(request: NextRequest) {
   const portee = (parametres.get('portee') ?? '').trim();
   const cherche = (parametres.get('q') ?? '').trim();
   const invitation = (parametres.get('invitation') ?? '').trim();
+  /** Le statut d'accès (0.18) : `a_inviter`, `a_relancer`, `rejoint`, ou tous. */
+  const filtreAcces = (parametres.get('acces') ?? '').trim();
   // `a_preciser` répond à une question que le centre se pose vraiment à la
   // rentrée : « de qui ne sait-on pas encore s'il est 3/2, 5/2 ou 7/2 ? ».
   // Sans elle, ce sont cent deux lignes à retrouver à l'œil.
@@ -135,6 +139,8 @@ export async function GET(request: NextRequest) {
         nom: personnes.nom,
         statut: personnes.statut,
         etatInvitation: personnes.etatInvitation,
+        inviteeLe: personnes.inviteeLe,
+        invitationRefus: personnes.invitationRefus,
         // L'écran en a besoin pour savoir qui est invitable : sans canal,
         // pas d'invitation, et le bouton doit le dire avant le clic.
         mailSecondaire: personnes.mailSecondaire,
@@ -165,8 +171,32 @@ export async function GET(request: NextRequest) {
     // **Le filtre texte se joue ici, sur ce que la carte montre** — classe,
     // cursus, téléphone, matières, titre —, et non en SQL sur le seul nom :
     // « MP2 » ne rendait rien. La portée a déjà borné la liste à une grille.
+    // **Où en est l'accès de chacun** (0.18) : l'invitation sur la fiche,
+    // l'arrivée et la dernière connexion dans l'identité du socle.
+    const configuration = await lireLaConfiguration(base);
+    const arrivees = await arriveesDesAdresses(base, toutes.map((l) => l.email));
+    const maintenant = new Date();
+    const avecAcces = toutes.map(({ inviteeLe, invitationRefus, ...l }) => ({
+      ...l,
+      acces: etatDAcces(
+        { etatInvitation: l.etatInvitation, inviteeLe, invitationRefus },
+        arrivees.get(l.email.trim().toLowerCase()) ?? { rejointLe: null, derniereConnexion: null },
+        configuration.fuseau,
+        maintenant
+      )
+    }));
+    const filtrees = filtreAcces
+      ? avecAcces.filter((l) =>
+          filtreAcces === 'a_relancer'
+            ? l.acces.etat === 'invitee' || l.acces.etat === 'expiree'
+            : filtreAcces === 'a_inviter'
+              ? l.acces.etat === 'a_inviter' || l.acces.etat === 'refusee'
+              : l.acces.etat === filtreAcces
+        )
+      : avecAcces;
+
     const lignes = cherche
-      ? toutes.filter((l) =>
+      ? filtrees.filter((l) =>
           correspond(cherche, [
             l.prenom,
             l.nom,
@@ -179,7 +209,7 @@ export async function GET(request: NextRequest) {
             titreDeLaFonction(roleDeLaPersonne(l, fonctions))
           ])
         )
-      : toutes;
+      : filtrees;
 
     const creds = await getStalwartCredentials(request);
     const [comptes, groupes] = creds
