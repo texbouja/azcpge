@@ -1,6 +1,6 @@
 #!/bin/sh
-# **La veille du disque** (0.10.1, lot 5), par la crontab d'`ubuntu`, toutes
-# les quinze minutes.
+# **La veille du disque** (0.10.1, lot 5), par sa minuterie
+# (`exploitation/taches/`), toutes les quinze minutes.
 #
 # Indépendante du socle : `df`, Docker, et le canal ntfy. À 75 % elle
 # prévient ; à 85 % elle prévient, fait le ménage sûr, et dit ce qu'il a

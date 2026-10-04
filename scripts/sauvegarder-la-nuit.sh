@@ -18,7 +18,7 @@
 # semaines, une par mois sur un an. Un échec sonne sur le téléphone
 # (`alerter.sh`) ; une réussite lève l'alerte.
 #
-# Sous `ubuntu`, dans sa crontab (comme les autres tâches) ; Docker par
+# Sous `ubuntu`, par sa minuterie (`exploitation/taches/`) ; Docker par
 # `deploy`. Un service arrêté est **toujours** relancé, même sur échec.
 #
 #   sauvegarder-la-nuit.sh               la nuit, pour de vrai

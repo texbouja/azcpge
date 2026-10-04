@@ -16,7 +16,7 @@
 #   veiller-sur-stalwart.sh            vérifie, répare, journalise
 #   veiller-sur-stalwart.sh --dire     n'écrit rien, dit ce qu'il ferait
 #
-# À poser dans la crontab de `deploy`, toutes les cinq minutes.
+# Toutes les cinq minutes, par sa minuterie (`exploitation/taches/`).
 
 JOURNAL="${STALWART_VEILLE_JOURNAL:-/opt/mail/data/journal/veille.log}"
 URL="${STALWART_VEILLE_URL:-https://mail.mpstar.ma/jmap/session}"

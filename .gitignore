@@ -65,3 +65,4 @@ infra/sis/db.env
 
 # sauvegardes de la base SIS
 /.build/
+__pycache__/
