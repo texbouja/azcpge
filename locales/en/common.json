@@ -4113,6 +4113,7 @@
     "erreur_trop_de_pieces": "Twenty files at most",
     "erreur_adresse_invalide": "Address outside the centre",
     "erreur_adresse_inconnue": "Unknown address in the centre — a group cannot be named",
+    "personne_inconnue": "Unknown in the centre",
     "erreur_acces_invalide": "Invalid access",
     "erreur_trop_de_droits": "Thirty people at most",
     "erreur_dossier_absent": "Folder not set up",

@@ -1,7 +1,7 @@
 "use client";
 
 import { BoutonScanner } from "@/components/scan/bouton-scanner";
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2, Paperclip, Plus, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -241,13 +241,13 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
           <fieldset className="space-y-1">
             <legend className="text-xs text-muted-foreground" title={t("droits_aide")}>{t("champ_droits")}</legend>
             {droits.map((d, i) => (
-              <div key={i} className="flex items-center gap-2">
-                <input
-                  type="email"
-                  value={d.adresse}
+              <div key={i} className="flex items-start gap-2">
+                <ChampPersonne
+                  adresse={d.adresse}
                   placeholder={t("adresse")}
-                  onChange={(e) => setDroits((v) => v.map((x, j) => (j === i ? { ...x, adresse: e.target.value } : x)))}
-                  className={cn(champ("droits"), "flex-1 min-w-0")}
+                  inconnue={t("personne_inconnue")}
+                  className={cn(champ("droits"), "w-full min-w-0")}
+                  onChange={(adresse) => setDroits((v) => v.map((x, j) => (j === i ? { ...x, adresse } : x)))}
                 />
                 <select
                   value={d.acces}
@@ -286,6 +286,72 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
           </button>
         </footer>
       </form>
+    </div>
+  );
+}
+
+/**
+ * **Une personne à nommer** (0.02.7, D2) : le champ propose à la frappe, par
+ * le nom ou l'adresse, les personnes du centre, et montre le nom sous
+ * l'adresse retenue. Une adresse que l'annuaire ne connaît pas se dit — le
+ * serveur la refusera.
+ */
+function ChampPersonne({
+  adresse,
+  placeholder,
+  inconnue,
+  className,
+  onChange,
+}: {
+  adresse: string;
+  placeholder: string;
+  inconnue: string;
+  className: string;
+  onChange: (adresse: string) => void;
+}) {
+  const liste = useId();
+  const [proposees, setProposees] = useState<Array<{ email: string; nom: string }>>([]);
+  const [nom, setNom] = useState<string | null | undefined>(undefined);
+
+  // Les propositions, une fois la frappe retombée.
+  useEffect(() => {
+    const q = adresse.trim();
+    if (q.length < 2 || q.includes("@")) return;
+    const minuteur = setTimeout(() => {
+      void apiFetch(`/api/lms/annuaire?q=${encodeURIComponent(q)}`, { headers: getActiveAccountSlotHeaders() })
+        .then((r) => (r.ok ? r.json() : { personnes: [] }))
+        .then((c: { personnes: Array<{ email: string; nom: string }> }) => setProposees(c.personnes ?? []))
+        .catch(() => undefined);
+    }, 250);
+    return () => clearTimeout(minuteur);
+  }, [adresse]);
+
+  // Le nom sous l'adresse retenue.
+  useEffect(() => {
+    const a = adresse.trim().toLowerCase();
+    if (!a.includes("@")) return setNom(undefined);
+    const connue = proposees.find((p) => p.email === a);
+    if (connue) return setNom(connue.nom);
+    const minuteur = setTimeout(() => {
+      void apiFetch(`/api/lms/annuaire?adresses=${encodeURIComponent(a)}`, { headers: getActiveAccountSlotHeaders() })
+        .then((r) => (r.ok ? r.json() : { personnes: [] }))
+        .then((c: { personnes: Array<{ email: string; nom: string }> }) => setNom(c.personnes?.[0]?.nom ?? null))
+        .catch(() => undefined);
+    }, 250);
+    return () => clearTimeout(minuteur);
+  }, [adresse, proposees]);
+
+  return (
+    <div className="flex-1 min-w-0">
+      <input type="text" inputMode="email" autoComplete="off" list={liste} value={adresse} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={className} />
+      <datalist id={liste}>
+        {proposees.map((p) => (
+          <option key={p.email} value={p.email}>
+            {p.nom}
+          </option>
+        ))}
+      </datalist>
+      {nom !== undefined && <p className={cn("mt-0.5 truncate text-xs", nom ? "text-muted-foreground" : "text-red-500")}>{nom ?? inconnue}</p>}
     </div>
   );
 }
