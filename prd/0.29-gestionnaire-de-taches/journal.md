@@ -45,3 +45,21 @@ elle se ferme (plan, § 3.4).
 **Question — qui a l'écran.** *Sadik* : le professeur et l'élève. Les
 élèves y auront plus tard leurs devoirs à rendre et le suivi du TIPE — hors
 de ce chantier.
+
+**Contradiction — la lecture de l'appel empruntait le fuseau de la base.**
+`s.debut < now()` comparait un début mural à l'heure de la session (UTC),
+contre la règle des heures. Sans effet aujourd'hui (Africa/Casablanca est à
+UTC+0 dans tzdata 2026c), elle retarderait chaque rappel d'une heure à
+UTC+1. Les bornes se calculent désormais en heures murales du centre.
+
+**Contradiction — postgres.js relit une heure murale dans le fuseau du
+processus.** Un paramètre que la base type `timestamp` passe par
+`new Date(chaîne)` : `'2026-10-04 14:00:00'` devient 12:00 sous Node en
+Europe/Berlin (la machine). Le conteneur tourne en UTC, la production n'est
+pas touchée ; le défaut reste latent dans le code existant. Les lectures de
+`lib/taches-dues/` passent leurs bornes en `::text::timestamp`, à l'abri.
+
+**Chemin écarté — éprouver les rappels sur la base de production**, même à
+blanc : refusé, et à raison. Une base jetable, montée des 105 migrations du
+dépôt, a porté la comparaison avant/après des quatre rappels, sous UTC et
+sous Europe/Berlin : mêmes séances, mêmes destinataires. Détruite ensuite.

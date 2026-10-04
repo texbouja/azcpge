@@ -6,7 +6,7 @@
  */
 import { courrierDuRappel, rappelsDuProgramme, semaineDuRappel } from '@/lib/lms/programme-rappel';
 import { anneeScolaire } from '@/lib/sis/horloge';
-import { jourDecale } from '@/lib/sis/recurrence';
+import { coursDuProgramme } from '@/lib/taches-dues/programme';
 import { expedierCourrier } from '@/lib/sis/courrier';
 import type { ContexteDeTache } from '@/lib/taches/rappel-appel';
 
@@ -23,31 +23,10 @@ export async function rappelerLeProgramme({ sql, creds, pourDeVrai, journal }: C
   const semaine = semaineDuRappel(maintenant, fuseau);
   const annee = anneeScolaire(semaine);
 
-  /**
-   * Les cours d'un professeur dont la classe a des colles de la matière au
-   * colloscope ; des colles **la semaine visée**, ce sont des séances posées
-   * par l'intégration du colloscope.
-   */
-  const lignes = await sql`
-    SELECT DISTINCT a.classe_id AS "classeId", a.matiere_id AS "matiereId", c.nom AS classe, m.nom AS matiere, p.email,
-           EXISTS (SELECT 1 FROM seances s
-                    WHERE s.classe_id = a.classe_id AND s.matiere_id = a.matiere_id AND s.creneau_colle_id IS NOT NULL
-                      AND s.debut >= ${`${semaine} 00:00:00`}::timestamp
-                      AND s.debut <  ${`${jourDecale(semaine, 7)} 00:00:00`}::timestamp) AS "aDesColles",
-           (ps.classe_id IS NOT NULL) AS "aUnProgramme",
-           r.envoye_le AS "rappelLe"
-      FROM affectations a
-      JOIN classes c ON c.id = a.classe_id
-      JOIN matieres m ON m.id = a.matiere_id
-      JOIN personnes p ON p.id = a.personne_id
-      LEFT JOIN colles_programmes_semaine ps ON ps.classe_id = a.classe_id AND ps.matiere_id = a.matiere_id AND ps.semaine = ${semaine}::date
-      LEFT JOIN colles_programmes_rappels r ON r.classe_id = a.classe_id AND r.matiere_id = a.matiere_id AND r.semaine = ${semaine}::date
-     WHERE a.annee = ${annee} AND a.matiere_id IS NOT NULL
-       -- La démonstration n'écrit à personne (0.16) : ses adresses sont fictives.
-       AND NOT p.demonstration AND NOT c.demonstration
-  `;
+  /** Les cours de la semaine visée (`lib/taches-dues/programme.ts`), lus aussi par *Mes tâches* (0.29). */
+  const lignes = await coursDuProgramme(sql, { semaine, annee });
 
-  const { moment, parDestinataire } = rappelsDuProgramme(lignes as unknown as Parameters<typeof rappelsDuProgramme>[0], { fuseau, maintenant, heure: HEURE });
+  const { moment, parDestinataire } = rappelsDuProgramme(lignes, { fuseau, maintenant, heure: HEURE });
   const aRappeler = parDestinataire.reduce((n, d) => n + d.cours.length, 0);
   journal(`Semaine du ${semaine} : ${lignes.length} cours, ${aRappeler} sans programme, ${parDestinataire.length} professeur(s) à rappeler.`);
   if (!moment) journal(`  · hors du vendredi soir (${HEURE}) et du samedi : rien ne part.`);

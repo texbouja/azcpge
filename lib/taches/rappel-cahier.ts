@@ -6,6 +6,8 @@
  */
 import { rappelsDuSoir, courrierDuSoir } from '@/lib/lms/cahier-rappel';
 import { jourDuCentre } from '@/lib/sis/horloge';
+import { jourDecale } from '@/lib/sis/recurrence';
+import { seancesDuCahier } from '@/lib/taches-dues/cahier';
 import { expedierCourrier } from '@/lib/sis/courrier';
 import type { ContexteDeTache } from '@/lib/taches/rappel-appel';
 
@@ -23,34 +25,12 @@ export async function rappelerLeCahier({ sql, creds, pourDeVrai, journal }: Cont
 
   /**
    * Les séances de cours et de TP **du jour du centre**, bornées en heures
-   * murales. Le destinataire est le professeur du cours : un remplacement n'y
-   * change rien (Sadik, 1ᵉʳ oct.).
+   * murales (`lib/taches-dues/cahier.ts`) : la lecture que *Mes tâches* fait
+   * aussi (0.29).
    */
-  const lignes = await sql`
-    SELECT s.id,
-           to_char(s.debut, 'YYYY-MM-DD HH24:MI:SS') AS debut,
-           to_char(s.fin, 'YYYY-MM-DD HH24:MI:SS')   AS fin,
-           c.nom                                     AS classe,
-           m.nom                                     AS matiere,
-           (e.seance_id IS NOT NULL)                 AS "aUneEntree",
-           r.envoye_le                               AS "rappelLe",
-           p.email                                   AS "destinataireEmail"
-      FROM seances s
-      JOIN classes c ON c.id = s.classe_id
-      LEFT JOIN matieres m ON m.id = s.matiere_id
-      LEFT JOIN affectations a
-             ON a.classe_id = s.classe_id AND a.matiere_id = s.matiere_id AND a.annee = s.annee
-      LEFT JOIN personnes p ON p.id = a.personne_id
-      LEFT JOIN cahier_entrees e ON e.seance_id = s.id
-      LEFT JOIN cahier_rappels r ON r.seance_id = s.id
-     WHERE s.type IN ('cours', 'tp')
-       -- La démonstration n'écrit à personne (0.16) : ses adresses sont fictives.
-       AND s.classe_id NOT IN (SELECT id FROM classes WHERE demonstration)
-       AND s.debut >= ${`${aujourdhui} 00:00:00`}::timestamp
-       AND s.debut < ${`${aujourdhui} 00:00:00`}::timestamp + interval '1 day'
-  `;
+  const lignes = await seancesDuCahier(sql, { depuis: `${aujourdhui} 00:00:00`, jusqua: `${jourDecale(aujourdhui, 1)} 00:00:00` });
 
-  const { parDestinataire, ecartees, heureVenue } = rappelsDuSoir(lignes as unknown as Parameters<typeof rappelsDuSoir>[0], { fuseau, maintenant, heure: HEURE });
+  const { parDestinataire, ecartees, heureVenue } = rappelsDuSoir(lignes, { fuseau, maintenant, heure: HEURE });
   const nombre = parDestinataire.reduce((n, d) => n + d.seances.length, 0);
   journal(`${lignes.length} séance(s) aujourd’hui — ${nombre} sans entrée, ${parDestinataire.length} professeur(s) à rappeler.`);
   for (const motif of new Set(ecartees.map((e) => e.motif))) {

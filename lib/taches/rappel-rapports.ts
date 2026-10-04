@@ -9,6 +9,7 @@
  */
 import { courrierDuRappel, momentDuRappel } from '@/lib/lms/rapports-rappel';
 import { expedierCourrier } from '@/lib/sis/courrier';
+import { rapportsACompleter, type RapportsDuColleur } from '@/lib/taches-dues/rapports';
 import type { ContexteDeTache } from '@/lib/taches/rappel-appel';
 
 export async function rappelerLesRapports({ sql, creds, pourDeVrai, journal }: ContexteDeTache, origine: string): Promise<number> {
@@ -22,20 +23,10 @@ export async function rappelerLesRapports({ sql, creds, pourDeVrai, journal }: C
     return 0;
   }
 
-  const colleurs = (await sql`
-    SELECT p.id, p.email, count(*)::int AS rapports
-      FROM colles_evaluations e
-      JOIN seances s ON s.creneau_colle_id = e.creneau_id
-                    AND s.debut >= e.semaine::timestamp AND s.debut < e.semaine::timestamp + interval '7 days'
-      JOIN personnes p ON p.id = s.colleur_id
-      LEFT JOIN colles_voies v ON v.personne_id = p.id
-      LEFT JOIN presences pr ON pr.seance_id = s.id AND pr.personne_id = e.eleve_id AND pr.presence = 'absent'
-      LEFT JOIN colles_rapports_rappels r ON r.personne_id = p.id AND r.semaine = ${semaine}::date
-     WHERE e.semaine = ${semaine}::date AND e.rapport_envoye_le IS NULL AND pr.id IS NULL
-       AND COALESCE(v.voie, 'fin_de_semaine') = 'fin_de_semaine'
-       AND r.personne_id IS NULL AND NOT p.demonstration AND p.email IS NOT NULL
-     GROUP BY p.id, p.email
-  `) as unknown as Array<{ id: string; email: string; rapports: number }>;
+  // La lecture de *Mes tâches* (0.29) ; le rappel ne part qu'une fois, et qu'à une adresse.
+  const colleurs = (await rapportsACompleter(sql, { semaine })).filter(
+    (c): c is RapportsDuColleur & { email: string } => !c.rappelLe && !!c.email
+  );
 
   journal(`Semaine du ${semaine} : ${colleurs.length} colleur(s) à rappeler.`);
   const lien = `${origine}/lms/colles`;

@@ -13,6 +13,8 @@ import type { Sql } from 'postgres';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 import { seancesARappeler } from '@/lib/sis/rappel-appel';
 import { expedierCourrier } from '@/lib/sis/courrier';
+import { heureMuraleDuCentre } from '@/lib/sis/horloge';
+import { seancesSansAppel, type SeanceSansAppel } from '@/lib/taches-dues/appel';
 
 export interface ContexteDeTache {
   sql: Sql;
@@ -26,19 +28,6 @@ export interface ContexteDeTache {
 const DELAI_MINUTES = Number(process.env.RAPPEL_DELAI_MINUTES ?? 30);
 const FENETRE_HEURES = Number(process.env.RAPPEL_FENETRE_HEURES ?? 6);
 
-interface Ligne {
-  id: string;
-  debut: string;
-  appelLe: Date | null;
-  rappelAppelLe: Date | null;
-  classe: string;
-  matiere: string | null;
-  destinataireId: string | null;
-  destinataireEmail: string | null;
-  prenom: string | null;
-  nom: string | null;
-}
-
 /** Rend le nombre de rappels partis. Jette si le fuseau du centre manque. */
 export async function rappelerLAppel({ sql, creds, pourDeVrai, journal }: ContexteDeTache): Promise<number> {
   const [config] = await sql`SELECT valeur FROM parametres WHERE cle = 'fuseau'`;
@@ -46,43 +35,22 @@ export async function rappelerLAppel({ sql, creds, pourDeVrai, journal }: Contex
   if (!fuseau) throw new Error('Le fuseau du centre n’est pas configuré. Rien ne se calcule sans lui.');
 
   /**
-   * **L'index partiel porte exactement cette requête** : les séances
-   * commencées, sans appel, sans rappel. Le destinataire, c'est **le
-   * remplaçant s'il y en a un**, sinon celui que l'affectation désigne : un
-   * remplaçant qui tient la séance est celui qui a les élèves devant lui.
+   * Les séances commencées, sans appel, sans rappel, bornées en **heures
+   * murales** du centre (`lib/taches-dues/appel.ts`) : la lecture que *Mes
+   * tâches* fait aussi (0.29).
    */
-  const lignes = await sql<Ligne[]>`
-    SELECT s.id,
-           to_char(s.debut, 'YYYY-MM-DD HH24:MI:SS') AS debut,
-           s.appel_le        AS "appelLe",
-           s.rappel_appel_le AS "rappelAppelLe",
-           c.nom             AS classe,
-           m.nom             AS matiere,
-           COALESCE(s.remplacant_id, a.personne_id) AS "destinataireId",
-           p.email           AS "destinataireEmail",
-           p.prenom, p.nom
-      FROM seances s
-      JOIN classes c ON c.id = s.classe_id
-      LEFT JOIN matieres m ON m.id = s.matiere_id
-      LEFT JOIN affectations a
-             ON a.classe_id = s.classe_id
-            AND a.matiere_id = s.matiere_id
-            AND a.annee = s.annee
-      LEFT JOIN personnes p ON p.id = COALESCE(s.remplacant_id, a.personne_id)
-     WHERE s.appel_le IS NULL
-       -- La démonstration n'écrit à personne (0.16) : ses adresses sont fictives.
-       AND s.classe_id NOT IN (SELECT id FROM classes WHERE demonstration)
-       AND s.rappel_appel_le IS NULL
-       AND s.debut > (now() - make_interval(hours => ${FENETRE_HEURES + 1}))
-       AND s.debut < now()
-       AND s.type IN ('cours', 'td', 'tp')
-  `;
+  const maintenant = new Date();
+  const lignes = await seancesSansAppel(sql, {
+    depuis: heureMuraleDuCentre(new Date(maintenant.getTime() - (FENETRE_HEURES + 1) * 3600000), fuseau),
+    jusqua: heureMuraleDuCentre(maintenant, fuseau),
+    sansRappel: true
+  });
 
-  const { aRappeler, ecartees } = seancesARappeler<Ligne>([...lignes], {
+  const { aRappeler, ecartees } = seancesARappeler<SeanceSansAppel>(lignes, {
     fuseau,
     delaiMinutes: DELAI_MINUTES,
     fenetreHeures: FENETRE_HEURES,
-    maintenant: new Date()
+    maintenant
   });
 
   journal(`${lignes.length} séance(s) sans appel dans la fenêtre — ${aRappeler.length} à rappeler.`);
