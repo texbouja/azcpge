@@ -76,8 +76,10 @@ tableau de bord ne le propose plus. Reste la connexion automatique du rôle
   adresses, se ferme **un quart d'heure** à la connexion par mot de passe.
   C'est ce qui freine l'attaque répartie. Le compte reste ouvert par clé
   d'accès et par Google : une attaque ne peut pas tenir un professeur dehors.
-- **Stalwart** (IMAP, SMTP) : son bannissement se règle par `stalwart-cli`
-  (`describe Security` d'abord, sur la version posée) aux mêmes seuils.
+- **Stalwart** (IMAP, SMTP) : ~~aux mêmes seuils~~ — **il reste à cent
+  échecs par jour.** `AllowedIp` n'exempte pas du ban d'authentification
+  (éprouvé sur l'essai, journal du 4 oct.) : un seuil plus bas exposerait
+  la passerelle du socle sans parade.
 
 ### 3.4 B5 — HSTS
 

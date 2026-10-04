@@ -35,3 +35,20 @@ autre chose (le relais). **Non appliqué** : `AllowedIp` s'éprouve d'abord
 sur le Stalwart d'essai (des échecs au-delà du seuil depuis une adresse
 exemptée, puis depuis une autre), puis seulement les seuils et
 l'exemption des réseaux internes en production.
+
+**Chemin écarté — exempter la passerelle par `AllowedIp` pour baisser le
+seuil de Stalwart.** Éprouvé sur le Stalwart d'essai (seuil d'essai : 3
+échecs par heure, appliqué par l'action `ReloadSettings`, sans laquelle un
+`update Security` ne fait rien) : une adresse posée en `AllowedIp`, listes
+rechargées (`ReloadBlockedIps`), est **bannie quand même** au troisième
+échec — une entrée `BlockedIp` « Excessive failed authentication attempts »
+se crée, et ses connexions sont coupées. Dans v0.16.24, `AllowedIp`
+n'exempte pas du ban d'authentification. Baisser le seuil exposerait la
+passerelle du socle, déjà bannie trois fois, sans parade : **le seuil de
+Stalwart reste à cent échecs par jour.** L'essai est revenu à l'identique
+(seuil, aucune exemption, aucun ban ; joint de nouveau).
+
+**Contradiction — un ban d'essai sans échéance.** Sur l'essai,
+`authBanPeriod` est nul et le ban posé n'expire jamais (« Expires At :
+none ») ; en production, la durée est d'un jour. À garder en tête si l'on
+touche un jour à `Security`.
