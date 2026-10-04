@@ -81,3 +81,12 @@ personne : l'avatar d'un expéditeur montre ses initiales (§ 6, point 2).
    l'anglais et l'arabe y sont des matières, pas des langues de travail.
 2. **Les icônes des expéditeurs ne viennent plus de DuckDuckGo** : l'avatar
    montre les initiales, et le domaine d'aucun correspondant ne sort.
+
+## 7. La clôture (4 oct.)
+
+Éprouvé en ligne après la bascule : l'écran de connexion montre *Politique
+de confidentialité* sur poste et téléphone, et le lien mène à la page du
+centre ; `/api/favicon` rend 404, avec ou sans session ; `/api/translate`
+refuse sans session et se ferme avec elle (essai de route). Les six
+conteneurs (socle, relais, base, Overleaf et ses deux services) tournent
+leurs journaux, à cinq fichiers de 10 Mo.
