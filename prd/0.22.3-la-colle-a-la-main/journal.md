@@ -44,3 +44,10 @@ démonstration n'est bornée à DÉMO **que sur le colloscope**. Les autres
 enseignants sans regarder `demonstration` : le professeur de démonstration
 (mathématiques) était proposé comme colleur des classes réelles. Corrigé
 avec les deux mondes.
+
+**Contradiction** — `demo-poser.ts --poser` lancé après la bascule du lot 6 :
+la base est reposée (DÉMO, douze élèves, la fiche `demo-scolarite`), mais
+la pose des boîtes s'arrête — l'admin de secours n'est pas dans
+l'environnement que l'agent lit pour la base, et l'agent ne le cherche pas
+au coffre. Ni boîte ni identité pour `demo.scolarite@` : la pose complète
+revient à Sadik, qui détient l'accès.
