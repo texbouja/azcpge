@@ -29,6 +29,7 @@ import { CHEMIN_IDENTITE, urlDuSocle } from '@/lib/identite/mode';
 import { rolesDuSocle } from '@/lib/identite/roles';
 import { voirComme } from '@/lib/identite/voir-comme';
 import { dureeDeSession, DUREE_RESTER_CONNECTE_S } from '@/lib/identite/duree-de-session';
+import { apresLeRetourDeGoogle, avantLeSecondFacteur } from '@/lib/identite/second-facteur';
 
 function construire() {
   const url = urlDuSocle();
@@ -85,6 +86,8 @@ function construire() {
       // **Le bannissement par adresse** (lot 12) : une adresse bannie ne
       // s'essaie plus à entrer ; chaque échec d'entrée se compte.
       after: createAuthMiddleware(async (ctx) => {
+        // Le TOTP des rôles qui administrent, au retour de Google (0.15.2, B4).
+        await apresLeRetourDeGoogle(ctx);
         if (!ROUTES_D_ENTREE.has(ctx.path)) return;
         const adresse = ctx.headers?.get('x-real-ip');
         const rendu = ctx.context.returned;
@@ -92,6 +95,8 @@ function construire() {
         await noterUnEchec(adresse);
       }),
       before: createAuthMiddleware(async (ctx) => {
+        // Lier Google, retirer le TOTP : la règle des rôles qui administrent (0.15.2, B4).
+        await avantLeSecondFacteur(ctx);
         if (ROUTES_D_ENTREE.has(ctx.path)) {
           const adresse = ctx.headers?.get('x-real-ip');
           if (adresse && (await estBannie(adresse))) throw new APIError('FORBIDDEN', { message: 'adresse_bannie' });

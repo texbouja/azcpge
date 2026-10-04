@@ -73,6 +73,7 @@
     "identite_verifier": "Verify",
     "identite_refuse": "Wrong address or password",
     "identite_code_refuse": "Wrong code",
+    "identite_totp_requis": "Google: TOTP required for this account",
     "identite_google_non_lie": "No account is linked to this Google account",
     "identite_cle_refusee": "Passkey refused",
     "oauth_error": {
@@ -1693,6 +1694,8 @@
         "lier": "Link",
         "delier": "Unlink",
         "google_refuse": "Could not unlink the Google account",
+        "totp_requis": "TOTP required to link Google",
+        "google_lie": "Unlink the Google account first",
         "aide_totp": "After the password, a six-digit code from a phone app (Google Authenticator, Aegis…). Write down the backup codes when enabling it.",
         "aide_cles": "Sign in without a password: fingerprint, face or device PIN.",
         "aide_google": "Sign in with this Google account instead of the password."

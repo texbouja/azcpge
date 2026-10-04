@@ -64,7 +64,13 @@ export function ConnexionDuSocle({ google }: { google: boolean }) {
     if (reprise.current) return;
     reprise.current = true;
     const params = new URLSearchParams(window.location.search);
-    if (params.get("error")) setErreur(t("identite_google_non_lie"));
+    const motif = params.get("error");
+    if (motif) setErreur(t(motif === "totp_requis" ? "identite_totp_requis" : "identite_google_non_lie"));
+    // Retour de Google pour un rôle qui administre : le code, comme après un mot de passe (0.15.2, B4).
+    if (params.get("socle") === "totp") {
+      setEtape("code");
+      return;
+    }
     void identiteClient.getSession().then(({ data }) => {
       if (data?.session) {
         setOccupe(true);

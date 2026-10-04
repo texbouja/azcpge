@@ -106,7 +106,7 @@ function Totp({ actif, onChange }: { actif: boolean; onChange: () => void }) {
     setOccupe(true);
     const { error } = await identiteClient.twoFactor.disable({ password: motDePasse });
     setOccupe(false);
-    if (error) return toast.error(t("disable_error"));
+    if (error) return toast.error(error.message === "google_lie" ? ts("google_lie") : t("disable_error"));
     setMotDePasse("");
     toast.success(t("disabled"));
     onChange();
@@ -208,7 +208,9 @@ function CompteGoogle() {
   useEffect(() => void lire(), [lire]);
 
   const lier = async () => {
-    await identiteClient.linkSocial({ provider: "google", callbackURL: window.location.pathname + window.location.search });
+    const { error } = await identiteClient.linkSocial({ provider: "google", callbackURL: window.location.pathname + window.location.search });
+    // Les rôles qui administrent lient Google sous TOTP (0.15.2, B4).
+    if (error) toast.error(t(error.message === "totp_requis" ? "totp_requis" : "google_refuse"));
   };
 
   const delier = async () => {
