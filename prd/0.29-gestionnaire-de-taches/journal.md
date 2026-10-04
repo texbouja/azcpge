@@ -1,0 +1,23 @@
+# 0.29 — Journal
+
+## 4 oct. 2026
+
+**Question — planches ou programme ?** Le draft dit « rédaction des planches
+de colles » ; le programme de colle (0.28) est l'autre écrit de la semaine,
+et le seul des deux à avoir un rappel. *Sadik* : le programme s'ajoute aux
+tâches, et n'apparaît qu'en fin de semaine.
+
+**Question — où loger l'écran ?** Le draft le place au SIS, dans *Le temps*,
+après *Ma semaine* ; quatre des cinq tâches dues se font au LMS. *Sadik* :
+au LMS, une section à elle titrée *Mes tâches*, l'entrée nommée *Liste des
+tâches* ou *Liste*.
+
+**Contradiction — les planches n'ont pas de rappel.** Le draft les met au
+rang des quatre autres ; aucune tâche du socle ne les calcule. Leur calcul
+s'écrit au lot 2, et le moment où une planche est due reste à trancher
+(plan, § 7).
+
+**Chemin écarté — une table des tâches dues, remplie par les rappels.** Elle
+aurait vieilli en silence : un appel fait au SIS laissait la tâche ouverte
+jusqu'au passage suivant. Les tâches dues se calculent à la lecture, par les
+fonctions des rappels.
