@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { enAssistance, estUneEcriture } from '@/lib/identite/en-assistance';
+import { assistance, estUneEcriture } from '@/lib/identite/en-assistance';
+import { tracer } from '@/lib/sis/trace';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { sessionSis, type SessionSis } from '@/lib/sis/session';
 import { accesA, peutEcrire, type AccesEcran } from '@/lib/sis/rbac';
@@ -88,11 +89,11 @@ export async function exigerEcran(
     return { ok: false, reponse: NextResponse.json({ error: 'Non authentifié' }, { status: 401 }) };
   }
 
-  // **L'assistance est en lecture seule** (0.16) : toute écriture du SIS et du
-  // LMS passe par cette garde, et s'y arrête.
-  if (estUneEcriture(request.method) && (await enAssistance(request.headers))) {
-    return { ok: false, reponse: NextResponse.json({ error: 'lecture_seule' }, { status: 403 }) };
-  }
+  // **L'assistance corrige** (0.02.7, FOUNDATIONS décision 8) : une écriture
+  // du SIS et du LMS en *voir comme* passe, et se trace au nom de l'admin
+  // quand la garde la laisse passer (plus bas). Les traces de la route gardent
+  // le nom de la personne regardée ; celle-ci les relie à qui a écrit.
+  const assiste = estUneEcriture(request.method) ? await assistance(request.headers) : null;
 
   const session = await sessionSis(creds);
 
@@ -113,6 +114,17 @@ export async function exigerEcran(
 
   if (!acces || (minimum === 'ecriture' && !peutEcrire(ecrans, ecran, action))) {
     return { ok: false, reponse: introuvable() };
+  }
+
+  if (assiste) {
+    await tracer({
+      sujet: assiste.par,
+      role: 'admin',
+      genre: 'ecriture',
+      objet: 'voir_comme',
+      objetId: assiste.pour,
+      detail: `${request.method} ${request.nextUrl.pathname} (${ecran}/${action})`
+    });
   }
 
   return {

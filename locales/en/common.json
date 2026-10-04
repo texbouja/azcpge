@@ -108,7 +108,7 @@
     "voir_comme_assistance": "Assistance — {nom}",
     "voir_comme_terminer": "End",
     "assistance": "Allow assistance",
-    "assistance_aide": "The administrator can view SIS and LMS as you, without your mail",
+    "assistance_aide": "The administrator will be able to see and correct the SIS and LMS as you, without your mail or files",
     "assistance_jusqua": "Assistance until {quand}",
     "assistance_retirer": "Revoke",
     "assistance_heures": "{n} h",

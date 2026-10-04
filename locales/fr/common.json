@@ -108,7 +108,7 @@
     "voir_comme_assistance": "Assistance — {nom}",
     "voir_comme_terminer": "Terminer",
     "assistance": "Autoriser l’assistance",
-    "assistance_aide": "L’administrateur pourra voir le SIS et le LMS comme vous, sans votre courrier",
+    "assistance_aide": "L’administrateur pourra voir et corriger le SIS et le LMS comme vous, sans votre courrier ni vos fichiers",
     "assistance_jusqua": "Assistance jusqu’au {quand}",
     "assistance_retirer": "Retirer",
     "assistance_heures": "{n} h",
