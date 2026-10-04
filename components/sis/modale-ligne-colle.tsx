@@ -253,29 +253,39 @@ export function ModaleLigneColle({
  * première semaine. La rotation s'en déduit — celle de la ligne qui commence
  * par ce groupe, ou la rotation circulaire — et se montre avant d'écrire.
  */
+export interface ClasseDuColloscope {
+  classeId: string;
+  classe: string;
+  colonnes: number;
+  groupes: string[];
+  lignes: ReadonlyArray<{ rang: number; rotation: string[] }>;
+}
+
 export function ModaleColle({
-  url,
-  classe,
-  colonnes,
-  lignes,
+  classes,
+  classeId: classeDOuverture,
+  nature,
   choix,
   matiere,
   onFerme,
   onEcrite,
 }: {
-  /** La route d'ajout de la classe, nature comprise. */
-  url: string;
-  classe: string;
-  colonnes: number;
-  lignes: ReadonlyArray<{ rang: number; rotation: string[] }>;
-  choix: ChoixDeLaLigne;
+  /** Les classes qui ont un colloscope de cette nature. */
+  classes: ClasseDuColloscope[];
+  /** La classe montrée à l'ouverture. */
+  classeId: string;
+  nature: string;
+  choix: Omit<ChoixDeLaLigne, "groupes">;
   /** La matière du filtre, s'il y en a une. */
   matiere: string;
   onFerme: () => void;
-  onEcrite: () => void;
+  /** La classe où la colle s'est écrite. */
+  onEcrite: (classeId: string) => void;
 }) {
   const t = useTranslations("sis");
-  const groupes = groupesEnOrdre(choix.groupes);
+  const [classeId, setClasseId] = useState(classeDOuverture);
+  const classe = classes.find((c) => c.classeId === classeId) ?? classes[0];
+  const groupes = groupesEnOrdre(classe?.groupes ?? []);
   const [groupe, setGroupe] = useState(groupes[0] ?? "");
   const [creneau, setCreneau] = useState<Omit<CreneauEdite, "id">>({
     matiereId: choix.matieres.some((m) => m.id === matiere) ? matiere : (choix.matieres[0]?.id ?? ""),
@@ -295,7 +305,7 @@ export function ModaleColle({
     );
   const corriger = (plus: Partial<Omit<CreneauEdite, "id">>) => setCreneau((avant) => ({ ...avant, ...plus }));
   const colleurs = choix.colleurs.filter((p) => p.matieres.includes(creneau.matiereId));
-  const deduite = groupe ? rotationDeduite(groupe, groupes, colonnes, lignes) : null;
+  const deduite = classe && groupes.includes(groupe) ? rotationDeduite(groupe, groupes, classe.colonnes, classe.lignes) : null;
 
   const envoyer = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -303,13 +313,13 @@ export function ModaleColle({
     setErreur(null);
     setChampsFautifs([]);
     try {
-      const r = await apiFetch(url, {
+      const r = await apiFetch(`/api/sis/colloscope/${classe.classeId}/colles?nature=${nature}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
         body: JSON.stringify({ groupe, ...creneau }),
       });
       if (r.ok) {
-        onEcrite();
+        onEcrite(classe.classeId);
         return;
       }
       const c = (await r.json().catch(() => ({}))) as { error?: string; champs?: string[] };
@@ -328,12 +338,29 @@ export function ModaleColle({
     <Superposition>
       <form onSubmit={envoyer} className="w-full max-w-lg max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg">
         <header className="border-b border-border px-4 py-3">
-          <h2 className="text-base font-semibold">
-            {t("colloscope_colle_ajouter")} <span className="font-normal text-muted-foreground">· {classe}</span>
-          </h2>
+          <h2 className="text-base font-semibold">{t("colloscope_colle_ajouter")}</h2>
         </header>
 
         <div className="grid grid-cols-2 gap-3 px-4 py-4">
+          <label className={cn(etiquette, "col-span-2")}>
+            <span>{t("champ_classe")}</span>
+            <select
+              value={classe?.classeId ?? ""}
+              onChange={(e) => {
+                const autre = classes.find((c) => c.classeId === e.target.value);
+                setClasseId(e.target.value);
+                // Les groupes sont ceux de la classe : on repart du premier.
+                setGroupe(groupesEnOrdre(autre?.groupes ?? [])[0] ?? "");
+              }}
+              className={champ("classe")}
+            >
+              {classes.map((c) => (
+                <option key={c.classeId} value={c.classeId}>
+                  {c.classe}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className={cn(etiquette, "col-span-2 sm:col-span-1")}>
             <span>{t("champ_matiere")}</span>
             <select
@@ -379,7 +406,7 @@ export function ModaleColle({
                 <span className="min-w-0 flex-1 text-xs tabular-nums text-muted-foreground" title={t("colloscope_rotation")}>
                   {deduite.rotation.join(" · ")}
                   {" — "}
-                  {deduite.ligne === null ? t("colloscope_ligne_neuve") : t("colloscope_ligne", { n: lignes[deduite.ligne].rang })}
+                  {deduite.ligne === null ? t("colloscope_ligne_neuve") : t("colloscope_ligne", { n: classe.lignes[deduite.ligne].rang })}
                 </span>
               )}
             </div>
@@ -419,7 +446,7 @@ export function ModaleColle({
           </button>
           <button
             type="submit"
-            disabled={enCours || !groupe || !creneau.matiereId}
+            disabled={enCours || !classe || !deduite || !creneau.matiereId}
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
           >
             {enCours && <Loader2 className="w-4 h-4 animate-spin" />}

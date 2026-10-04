@@ -409,15 +409,15 @@ export function Colloscope() {
 
       {ajout && montre && etat.choix && (
         <ModaleColle
-          url={`/api/sis/colloscope/${montre.classeId}/colles?nature=${nature}`}
-          classe={montre.classe}
-          colonnes={montre.colonnes}
-          lignes={montre.lignes}
-          choix={{ ...etat.choix, groupes: montre.groupes }}
+          classes={etat.colloscopes}
+          classeId={montre.classeId}
+          nature={nature}
+          choix={etat.choix}
           matiere={filtre.matiereId}
           onFerme={() => setAjout(false)}
-          onEcrite={() => {
+          onEcrite={(ecrite) => {
             setAjout(false);
+            setClasseId(ecrite);
             charger();
           }}
         />
