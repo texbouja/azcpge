@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lireLaLigne, type Connus } from '@/lib/sis/colloscope-ligne';
+import { groupesEnOrdre, lireLaColle, lireLaLigne, rotationDeduite, type Connus } from '@/lib/sis/colloscope-ligne';
 
 const CONNUS: Connus = {
   colonnes: 3,
@@ -74,5 +74,58 @@ describe('corriger une ligne du colloscope', () => {
 
   it('une ligne a au moins un créneau', () => {
     expect(lireLaLigne({ rotation: ['G1', 'G2', 'G3'], creneaux: [] }, CONNUS)).toMatchObject({ error: 'creneaux_nombre' });
+  });
+});
+
+describe('ajouter une colle seule', () => {
+  it('lit le groupe conformé et le créneau', () => {
+    expect(lireLaColle({ groupe: 'g 2', matiereId: 'francais', colleurId: 'p2', jour: 3, debut: '17:00', salle: ' B12 ' }, CONNUS)).toEqual({
+      ok: true,
+      colle: { groupe: 'G2', creneau: { matiereId: 'francais', colleurId: 'p2', jour: 3, debut: '17:00', salle: 'B12' } }
+    });
+  });
+
+  it('le vide vaut A DEF, sauf la matière et le groupe', () => {
+    expect(lireLaColle({ groupe: 'G1', matiereId: 'mathematiques' }, CONNUS)).toEqual({
+      ok: true,
+      colle: { groupe: 'G1', creneau: { matiereId: 'mathematiques', colleurId: null, jour: null, debut: null, salle: null } }
+    });
+    expect(lireLaColle({ matiereId: 'mathematiques' }, CONNUS)).toEqual({ ok: false, error: 'groupe_colle_inconnu', champs: ['groupe'] });
+    expect(lireLaColle({ groupe: 'G1' }, CONNUS)).toEqual({ ok: false, error: 'matiere_inconnue', champs: ['matiereId'] });
+  });
+
+  it('refuse un groupe que la classe ne porte pas, un colleur hors matière, une heure illisible', () => {
+    expect(lireLaColle({ groupe: 'G9', matiereId: 'mathematiques' }, CONNUS)).toMatchObject({ error: 'groupe_colle_inconnu' });
+    expect(lireLaColle({ groupe: 'G1', matiereId: 'mathematiques', colleurId: 'p2' }, CONNUS)).toEqual({
+      ok: false,
+      error: 'colleur_hors_matiere',
+      champs: ['colleurId']
+    });
+    expect(lireLaColle({ groupe: 'G1', matiereId: 'mathematiques', debut: '25:00' }, CONNUS)).toMatchObject({ champs: ['debut'] });
+  });
+});
+
+describe('la rotation déduite du groupe de la première semaine', () => {
+  const groupes = ['G10', 'G2', 'G1', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8', 'G9'];
+
+  it('les groupes se rangent par leur numéro', () => {
+    expect(groupesEnOrdre(groupes)).toEqual(['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8', 'G9', 'G10']);
+  });
+
+  it('reprend la rotation de la ligne qui commence par ce groupe', () => {
+    const lignes = [{ rotation: ['G1', 'G3', 'G2'] }, { rotation: ['G2', 'G1', 'G3'] }];
+    expect(rotationDeduite('G2', ['G1', 'G2', 'G3'], 3, lignes)).toEqual({ rotation: ['G2', 'G1', 'G3'], ligne: 1 });
+  });
+
+  it('sans ligne, tourne sur les groupes de la classe', () => {
+    expect(rotationDeduite('G9', groupes, 10, [])).toEqual({
+      rotation: ['G9', 'G10', 'G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8'],
+      ligne: null
+    });
+  });
+
+  it('suit les colonnes du cycle, plus ou moins nombreuses que les groupes', () => {
+    expect(rotationDeduite('G2', ['G1', 'G2', 'G3'], 5, []).rotation).toEqual(['G2', 'G3', 'G1', 'G2', 'G3']);
+    expect(rotationDeduite('G3', ['G1', 'G2', 'G3', 'G4'], 2, []).rotation).toEqual(['G3', 'G4']);
   });
 });

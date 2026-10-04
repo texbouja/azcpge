@@ -55,6 +55,8 @@ const ROUTES: Cas[] = [
   ['les rapports de colle', 'GET', () => import('@/app/api/sis/rapports-de-colle/route')],
   ['écrire les paramètres', 'PUT', () => import('@/app/api/sis/parametres/route')],
   ['le colloscope', 'GET', () => import('@/app/api/sis/colloscope/route')],
+  // Le garde refuse avant de lire les paramètres de la route : un seul argument suffit.
+  ['ajouter une colle', 'POST', () => import('@/app/api/sis/colloscope/[classeId]/colles/route') as unknown as ReturnType<Cas[2]>],
   ['les groupes', 'GET', () => import('@/app/api/sis/cohortes/route')],
   ['former un groupe', 'POST', () => import('@/app/api/sis/cohortes/route')],
   ['écrire la grille des colles', 'PUT', () => import('@/app/api/sis/grille-colles/route')],

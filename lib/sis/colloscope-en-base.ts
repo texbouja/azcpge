@@ -24,7 +24,7 @@ import {
 import { normaliserClasse } from '@/lib/sis/import-csv';
 import { colleurEcrit, horaireLu, jourLu, matiereLue, type FeuilleLue } from '@/lib/import/colloscope';
 import type { ColleurRapproche, ContexteColloscope, FeuilleVerifiee } from '@/lib/import/colloscope-verification';
-import type { LigneCorrigee } from '@/lib/sis/colloscope-ligne';
+import type { ColleAjoutee, LigneCorrigee } from '@/lib/sis/colloscope-ligne';
 import { collesDatees, rapprocher, seancesVoulues, type ColleDatee, type Rapprochement, type SeanceVoulue } from '@/lib/sis/colles-seances';
 import { retraitsDeColle, type Intervalle } from '@/lib/sis/colles-dates';
 import { NATURE_DE_LA_COLLE, type NatureDeColloscope } from '@/lib/sis/natures';
@@ -376,6 +376,46 @@ export async function corrigerLaLigne(tx: Tx, ligneId: string, colloscopeId: str
     .update(colloscopes)
     .set({ modifieLe: new Date(), publieLe: null, publiePar: null })
     .where(eq(colloscopes.id, colloscopeId));
+}
+
+/**
+ * **Ajoute une colle** (0.22.3) : un créneau à la ligne qui porte déjà sa
+ * rotation, ou une ligne neuve, au rang suivant. Comme une correction,
+ * **l'ajout dépublie** la classe.
+ */
+export async function ajouterLaColle(
+  tx: Tx,
+  colloscope: { classeId: string; annee: string; nature: NatureDeColloscope },
+  ligneId: string | null,
+  rotation: string[],
+  colle: ColleAjoutee
+): Promise<{ ligneId: string; creneauId: string }> {
+  const [k] = await tx
+    .select({ id: colloscopes.id })
+    .from(colloscopes)
+    .where(and(eq(colloscopes.classeId, colloscope.classeId), eq(colloscopes.annee, colloscope.annee), eq(colloscopes.nature, colloscope.nature)));
+
+  let ligne = ligneId;
+  if (!ligne) {
+    const parNom = await cohortesParNomDe(tx, colloscope.nature, colloscope.classeId, colloscope.annee);
+    const [{ rang }] = await tx
+      .select({ rang: sql<number>`coalesce(max(${collesLignes.rang}), 0)::int` })
+      .from(collesLignes)
+      .where(eq(collesLignes.colloscopeId, k.id));
+    ligne = crypto.randomUUID();
+    await tx.insert(collesLignes).values({ id: ligne, colloscopeId: k.id, rang: rang + 1 });
+    await tx.insert(collesRotation).values(rotation.map((groupe, i) => ({ ligneId: ligne!, colonne: i + 1, cohorteId: cohorteDe(parNom, groupe) })));
+  }
+
+  const [{ position }] = await tx
+    .select({ position: sql<number>`coalesce(max(${collesCreneaux.position}), 0)::int` })
+    .from(collesCreneaux)
+    .where(eq(collesCreneaux.ligneId, ligne));
+  const creneauId = crypto.randomUUID();
+  await tx.insert(collesCreneaux).values({ id: creneauId, ligneId: ligne, position: position + 1, ...colle.creneau });
+
+  await tx.update(colloscopes).set({ modifieLe: new Date(), publieLe: null, publiePar: null }).where(eq(colloscopes.id, k.id));
+  return { ligneId: ligne, creneauId };
 }
 
 export class IntegrationImpossible extends Error {
