@@ -44,8 +44,8 @@ regard de ce que le socle tient vraiment (§ 2) fait partie du lot.
 
 ### 3.2 E2 — la traduction
 
-Aucun texte de courrier ne part chez un tiers : sans moteur à nous, la
-traduction se ferme (§ 6, point 1).
+Aucun texte de courrier ne part chez un tiers : la traduction se ferme, au
+serveur comme à l'écran (§ 6, point 1).
 
 ### 3.3 E4 — la rotation des journaux
 
@@ -55,8 +55,8 @@ prendre.
 
 ### 3.4 E5 et J1 — les icônes
 
-`/api/favicon` exige la session du socle (J1). Ce qui part chez DuckDuckGo
-se règle au § 6, point 2.
+`/api/favicon` exige la session du socle (J1), et n'interroge plus
+personne : l'avatar d'un expéditeur montre ses initiales (§ 6, point 2).
 
 ## 4. Les lots
 
@@ -75,13 +75,9 @@ se règle au § 6, point 2.
 - La déclaration du traitement auprès de la CNDP (loi 09-08) est une
   démarche du centre, non un travail de code.
 
-## 6. À trancher
+## 6. Tranché (Sadik, 4 oct.)
 
-1. **La traduction.** Je propose de la **fermer** tant qu'aucun moteur n'est
-   à nous, et de poser un LibreTranslate à nous avec la migration (il pèse
-   1 à 2 Go de mémoire, de trop pour ce VPS). Ou bien la garder chez
-   MyMemory, en le disant dans la politique ?
-2. **Les icônes des expéditeurs.** Je propose de **ne plus interroger
-   DuckDuckGo** : l'avatar montre les initiales, et le domaine d'aucun
-   correspondant ne sort. Ou bien garder les icônes, sous session, en le
-   disant dans la politique ?
+1. **La traduction se ferme.** Le public du centre est francophone ;
+   l'anglais et l'arabe y sont des matières, pas des langues de travail.
+2. **Les icônes des expéditeurs ne viennent plus de DuckDuckGo** : l'avatar
+   montre les initiales, et le domaine d'aucun correspondant ne sort.

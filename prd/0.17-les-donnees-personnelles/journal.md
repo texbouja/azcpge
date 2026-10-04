@@ -10,3 +10,7 @@ part de là.
 **Relevé — rien n'exige `root`.** Les fichiers compose des conteneurs sans
 rotation sont dans le dépôt ou sous `deploy` : la rotation des journaux se
 pose sans toucher au démon Docker.
+
+**Question → réponse (Sadik), la traduction et les icônes.** « Notre public
+est purement francophone (à part l'anglais ou l'arabe comme matières). On
+ferme la traduction. » Les icônes : plus de DuckDuckGo, les initiales.
