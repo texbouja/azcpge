@@ -131,6 +131,7 @@ export function RapportsDeColle() {
   return (
     <div className="mx-auto max-w-5xl space-y-3 px-4 py-4">
       <div className="flex flex-wrap items-center gap-2">
+        <h2 className="hidden sm:block me-2 text-base font-semibold">{t("ecran_rapports_colles")}</h2>
         <div role="tablist" className="inline-flex flex-wrap rounded-md border border-border p-0.5 text-sm">
           {GENRES.map((g) => (
             <button key={g} type="button" role="tab" aria-selected={genre === g} onClick={() => changerDeGenre(g)} className={cn("rounded px-2.5 py-1", genre === g ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>

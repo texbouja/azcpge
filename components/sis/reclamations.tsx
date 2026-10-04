@@ -76,6 +76,7 @@ export function Reclamations() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-4">
+      <h2 className="hidden sm:block text-base font-semibold">{t("ecran_reclamations")}</h2>
       <section className="space-y-2">
         <h2 className="flex items-baseline gap-2 text-base font-semibold">
           {t("reclamations_a_traiter")}

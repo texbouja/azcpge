@@ -81,6 +81,7 @@ export function MesColles() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-4">
+      <h2 className="hidden sm:block text-base font-semibold">{t("ecran_mes_colles")}</h2>
       <section className="space-y-2">
         <div className="flex items-center gap-2">
           <h2 className="me-auto text-sm font-semibold">{t("mes_colles_semaine")}</h2>
