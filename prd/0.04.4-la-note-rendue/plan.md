@@ -116,3 +116,21 @@ elles étaient lisibles, et le restent.
    une correction du barème ou de la fourchette prévient tous les élèves
    de l'épreuve, en copie cachée. Le courrier part du compte de qui
    corrige, comme les avis du LMS (`expedierCourrier`).
+
+## 7. La clôture (4 oct.)
+
+Éprouvé en ligne, avec la classe de démonstration et une scolarité jetable
+(détruite et recomptée ensuite) :
+- **avant le rendu**, l'élève ne voit pas l'épreuve de Physique dans *Ma
+  fiche* ;
+- **Rendre** n'est actif qu'avec toutes les copies et la fourchette, et il
+  demande confirmation. Ensuite, l'élève lit sa note (14,08) ;
+- **la fourchette d'une épreuve rendue** (Mathématiques) est refusée sans
+  motif, puis acceptée avec. L'élève lit la correction et son motif sous la
+  matière, sur poste et sur téléphone, et le courrier lui arrive ;
+- par les essais (lot 4) : la case sans motif, avec motif, la copie qu'on
+  voudrait effacer, rendre trop tôt ou deux fois, et l'élève ou le
+  professeur devant le geste.
+
+L'état de la démonstration est revenu à celui d'avant la recette : les deux
+épreuves sont rendues, sans fourchette ni correction.

@@ -19,3 +19,17 @@ travers la moyenne de *Ma fiche*.
 par la scolarité, toutes les copies d'abord, et un courrier à la correction
 seule. Que le rendu ne se reprenne pas était posé comme acquis dans la
 question, et n'a pas été contesté.
+
+**Contradiction — la recette a touché une épreuve réelle (4 oct.).** Le
+script de recette visait la première ligne de *Saisie* datée du 26 sept.
+C'était *DS Physique — MPSI*, et non l'épreuve de la démonstration. Il y a
+posé la fourchette 6 / 18 trois fois, sans aucune copie (traces de la
+scolarité jetable). Rien d'autre n'a été touché : pas de rendu, pas de
+note, pas de correction. La fourchette est revenue à vide, ce qu'elle
+était (l'écran l'avait lue vide en base). Une ligne de *Saisie* se vise
+désormais par sa date **et** sa classe.
+
+**Relevé — la copie des rôles d'un jetable.** `identite-roles.ts poser`
+n'a pas pu copier le rôle dans Stalwart (`TACHES_COMPTE` absent de
+l'environnement du script). Le SIS lit les rôles du socle, et la recette
+n'en a pas souffert.

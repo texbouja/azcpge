@@ -364,7 +364,8 @@ Les numéros se posent à l'ouverture de chaque chantier (`prd/README.md`).
 | 4 | Les droits de `sisadmin` et de la direction (0.02.7) | **clos** |
 | 5 | Les données personnelles (0.17) | **clos** — la durée de conservation n'engage personne pour l'instant (Sadik, 4 oct.) |
 | 6 | L'exploitation (0.10.5) | **clos** : les tâches sous systemd, les images épinglées, la montée, DMARC en `quarantine` |
-| 7–8 | | à venir |
+| 7 | La note rendue (0.04.4) | **clos** : l'élève lit sa note après « Rendre » ; une note rendue ne change qu'avec un motif, qu'il lit et reçoit |
+| 8 | | à venir |
 
 **Ce qui bloquait la production** : B1, F1-F2, H1, H3 sont réglés ; **H2
 attend la migration** — c'est le risque accepté jusque-là, et la raison
