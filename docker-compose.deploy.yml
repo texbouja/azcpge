@@ -10,6 +10,13 @@ services:
       context: .
     container_name: azcpge
     restart: unless-stopped
+    # Journaux bornés (0.17, E4) : ce qu'ils écrivent — adresses, chemins —
+    # ne se garde pas sans fin. Les bornes de Stalwart : 5 × 10 Mo.
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
     ports:
       - '127.0.0.1:3095:3000'
     env_file:
@@ -60,6 +67,13 @@ services:
     image: relai-push:d4f34c0
     container_name: relai-push
     restart: unless-stopped
+    # Journaux bornés (0.17, E4) : ce qu'ils écrivent — adresses, chemins —
+    # ne se garde pas sans fin. Les bornes de Stalwart : 5 × 10 Mo.
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
     env_file:
       - /opt/secrets/relai-push.env
     volumes:
