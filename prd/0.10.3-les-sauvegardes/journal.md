@@ -71,3 +71,10 @@ le MANIFESTE nomme, et exige celle des réglages.
 
 **Question → Sadik.** L'alerte d'essai du canal, envoyée le 4 oct. vers
 17 h (« Recette 0.10.3 — essai du canal ») : reçue sur le téléphone ?
+
+**Question → réponse (Sadik, 4 oct.), la copie hors de la machine.** Il n'y
+aura pas de sauvegarde hors de la machine avant la migration de la
+plateforme vers sa nouvelle infrastructure ; 0.40 prépare justement cette
+migration. Le lot 2 passe à 0.10.2 (§ 8), et ne retient pas la clôture.
+L'alerte d'essai du 4 oct. ne la retient pas non plus : le canal a déjà
+sonné (lot 1).

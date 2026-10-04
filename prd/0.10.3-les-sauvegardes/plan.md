@@ -69,11 +69,29 @@ d'essai, et on compare : mêmes comptes, mêmes notes, mêmes courriers. Un
    sinon perdre le VPS fait perdre la clé avec la sauvegarde. Le coffre-fort
    de Sadik (envisagé pour les secrets, 0.40) en serait le lieu.
 
+## 4 bis. Tranché (Sadik, 4 oct.)
+
+- **La copie hors de la machine attend la nouvelle infrastructure.** La
+  production quittera ce VPS (0.10.2) ; décider d'un tiers, d'un pays et
+  d'une clé pour une machine qu'on s'apprête à quitter serait refaire le
+  travail. Les points 1 et 4 du § 4 passent à 0.10.2, avec le lot 2.
+- **L'heure et la garde** (points 2 et 3) sont celles qui tournent depuis le
+  3 oct. : 2 h 30 ; sept nuits, huit semaines, un an.
+
 ## 5. Les lots
 
 | lot | ce qui se montre |
 | --- | --- |
 | 1 — chaque nuit | la base, Stalwart (service arrêté), l'atelier, les réglages, dans un volume de la machine ; une alerte si une nuit échoue |
-| 2 — hors de la machine | la copie chiffrée chez le tiers choisi, la garde du § 2 |
+| ~~2 — hors de la machine~~ | **porté par la migration (0.10.2)** — § 6 |
 | 3 — la restauration éprouvée | la dernière sauvegarde restaurée sur l'essai, comparée ; une fois par mois, d'elle-même |
 | 4 — recette | une nuit réelle, une restauration réelle, une alerte réelle |
+
+## 6. La clôture
+
+Le chantier se ferme sur ce qui tourne : **chaque nuit**, la base, Stalwart,
+Overleaf et les réglages dans `sauvegardes-nuit`, une alerte si une nuit
+échoue ; **chaque mois**, la dernière nuit restaurée à part et comparée. La
+copie hors de la machine n'est pas un reste de ce chantier : elle appartient
+à la migration (0.10.2, § 8). Tant qu'elle n'existe pas, un disque perdu
+reste une perte — c'est le risque accepté jusqu'à la migration.
