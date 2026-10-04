@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { and, eq, ilike, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { personnes, inscriptions, classes, attributsValeurs, affectations, matieres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
@@ -13,6 +13,7 @@ import { constaterComptes, groupesDuCentre, type CompteConstate } from '@/lib/si
 import { logger } from '@/lib/logger';
 import { groupeDeColleDeLInscription } from '@/lib/sis/groupes-de-colle';
 import { groupeDeLInscription } from '@/lib/sis/groupes-de-serie';
+import { correspond } from '@/lib/sis/filtre-texte';
 
 /**
  * GET /api/sis/personnes — ce que montre une grille de l'annuaire.
@@ -117,7 +118,6 @@ export async function GET(request: NextRequest) {
           // Sans portée, ce sont les élèves : la grille de la scolarité est
           // celle qu'on ouvre en arrivant.
           : eq(personnes.statut, 'eleve'),
-      cherche ? or(ilike(personnes.nom, `%${cherche}%`), ilike(personnes.prenom, `%${cherche}%`), ilike(personnes.email, `%${cherche}%`)) : undefined,
       invitation ? eq(personnes.etatInvitation, invitation) : undefined,
       cursus === 'a_preciser'
         ? and(eq(derniere.anneeDeCycle, 2), isNull(derniere.statutCursus))
@@ -126,7 +126,7 @@ export async function GET(request: NextRequest) {
           : undefined
     ].filter(Boolean);
 
-    const lignes = await base
+    const toutes = await base
       .with(derniere, tel, rang, sesMatieres)
       .select({
         id: personnes.id,
@@ -161,6 +161,25 @@ export async function GET(request: NextRequest) {
     // Le titre officiel se déduit de la fonction enregistrée : une fonction
     // qui change emporte le titre avec elle.
     const fonctions = await lireFonctions();
+
+    // **Le filtre texte se joue ici, sur ce que la carte montre** — classe,
+    // cursus, téléphone, matières, titre —, et non en SQL sur le seul nom :
+    // « MP2 » ne rendait rien. La portée a déjà borné la liste à une grille.
+    const lignes = cherche
+      ? toutes.filter((l) =>
+          correspond(cherche, [
+            l.prenom,
+            l.nom,
+            l.email,
+            l.classe,
+            statutAffiche(l.anneeDeCycle, l.statutCursus),
+            l.rangAdmission,
+            l.telephone,
+            l.matieres,
+            titreDeLaFonction(roleDeLaPersonne(l, fonctions))
+          ])
+        )
+      : toutes;
 
     const creds = await getStalwartCredentials(request);
     const [comptes, groupes] = creds
