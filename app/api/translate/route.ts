@@ -265,6 +265,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
   }
 
+  // **Aucun texte de courrier ne part chez un tiers** (azcpge 0.17, E2 ;
+  // Sadik, 4 oct. : un public francophone). Sans moteur à nous
+  // (`LIBRETRANSLATE_URL`), la traduction est fermée ; MyMemory n'est
+  // jamais appelé.
+  if (!process.env.LIBRETRANSLATE_URL?.trim()) {
+    return NextResponse.json({ error: 'Not Found' }, { status: 404 });
+  }
+
   let body: TranslateBody;
   try {
     body = (await request.json()) as TranslateBody;
@@ -275,7 +283,7 @@ export async function POST(request: NextRequest) {
   const text = typeof body.text === 'string' ? body.text.trim() : '';
   const target = typeof body.target === 'string' && body.target.trim() ? body.target.trim() : 'en';
   const source = typeof body.source === 'string' && body.source.trim() ? body.source.trim() : 'auto';
-  const provider: Provider = body.provider === 'libretranslate' ? 'libretranslate' : 'mymemory';
+  const provider: Provider = 'libretranslate';
 
   if (!text) {
     return NextResponse.json({ error: 'No text to translate' }, { status: 400 });

@@ -55,25 +55,36 @@ describe('translate route authentication (#903)', () => {
 
   it('keeps validating the body once a session is present', async () => {
     getStalwartCredentials.mockResolvedValue({ serverUrl: 'https://mail.example.com', authHeader: 'Basic x' });
+    vi.stubEnv('LIBRETRANSLATE_URL', 'http://traduction.interne');
 
     const { status } = await callRoute({ text: '   ', target: 'en' });
 
     expect(status).toBe(400);
   });
 
-  it('translates through MyMemory for an authenticated caller', async () => {
+  // azcpge 0.17 : sans moteur à nous, rien ne part chez MyMemory.
+  it('is closed without our own engine, and never contacts MyMemory', async () => {
     getStalwartCredentials.mockResolvedValue({ serverUrl: 'https://mail.example.com', authHeader: 'Basic x' });
+    vi.stubEnv('LIBRETRANSLATE_URL', '');
+
+    const { status } = await callRoute({ text: 'Hallo Welt', target: 'en', source: 'de' });
+
+    expect(status).toBe(404);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('never chooses MyMemory, even when asked', async () => {
+    getStalwartCredentials.mockResolvedValue({ serverUrl: 'https://mail.example.com', authHeader: 'Basic x' });
+    vi.stubEnv('LIBRETRANSLATE_URL', 'http://traduction.interne');
     fetchSpy.mockResolvedValue(
-      new Response(
-        JSON.stringify({ responseStatus: 200, responseData: { translatedText: 'Hello world' } }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      ),
+      new Response(JSON.stringify({ translatedText: 'Hello world', detectedLanguage: { language: 'de' } }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
     );
 
-    const { status, body } = await callRoute({ text: 'Hallo Welt', target: 'en', source: 'de' });
+    await callRoute({ text: 'Hallo Welt', target: 'en', source: 'de', provider: 'mymemory' });
 
-    expect(status).toBe(200);
-    expect(body.translatedText).toBe('Hello world');
-    expect(fetchSpy).toHaveBeenCalled();
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain('traduction.interne');
   });
 });
