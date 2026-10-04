@@ -60,3 +60,14 @@ retrouvé dans la copie.
 comptes). Falsifiée (un compte noté changé), l'épreuve échoue dès les
 empreintes du manifeste. Jetables détruits et recomptés ; volume d'essai
 effacé.
+
+## 4 oct. 2026 — lot 4
+
+**Contradiction — l'épreuve sautait en silence une archive absente.**
+Après le renommage d'Overleaf (4 oct.), elle cherchait `overleaf.tar.gz`
+dans une nuit qui portait encore `atelier.tar.gz`, et la jugeait conforme
+sans l'avoir lue (`[ -f ] && tar`). Elle lit désormais chaque archive que
+le MANIFESTE nomme, et exige celle des réglages.
+
+**Question → Sadik.** L'alerte d'essai du canal, envoyée le 4 oct. vers
+17 h (« Recette 0.10.3 — essai du canal ») : reçue sur le téléphone ?

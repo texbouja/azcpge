@@ -77,7 +77,13 @@ lus="$($D exec "$SW" sh -c 'curl -s --max-time 10 -u "$STALWART_RECOVERY_ADMIN" 
 [ "$attendus" = "$lus" ]
 
 etape="Overleaf et les réglages"
-$D run --rm -v "$VOLUME":/s:ro "$IMAGE" sh -euc 'cd "/s/$1" && for f in overleaf.tar.gz socle.tar.gz; do [ -f "$f" ] && tar tzf "$f" >/dev/null; done' sh "$NUIT"
+# Chaque archive que le MANIFESTE nomme se lit en entier — son nom vient de
+# la nuit, pas d'ici : une archive renommée (atelier → overleaf, 4 oct.) ou
+# manquante ne passe plus en silence. Au moins celle des réglages.
+$D run --rm -v "$VOLUME":/s:ro "$IMAGE" sh -euc 'cd "/s/$1"
+  archives=$(grep -o "[^ ]*\.tar\.gz$" MANIFESTE | sort -u)
+  echo "$archives" | grep -qx socle.tar.gz
+  for f in $archives; do tar tzf "$f" >/dev/null; done' sh "$NUIT"
 
 trap - EXIT
 detruire
