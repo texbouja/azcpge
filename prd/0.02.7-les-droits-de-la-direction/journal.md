@@ -12,3 +12,10 @@ s'ouvre à `sisadmin` en lecture avant l'amendement (plan, § 6, point 1).
 **Relevé — l'écart d'écrans est petit.** `admin` a déjà, souvent en
 écriture, tous les écrans du `superStaff`, sauf quatre : `cohortes`,
 `colloscope`, `grille_colles`, `rapports_colles`.
+
+**Question → réponse (Sadik), la décision 8.** « FOUNDATIONS ne pouvait pas
+prévoir l'évolution de l'application selon ce qu'impose le besoin métier.
+L'admin doit pouvoir voir pour éventuellement corriger, de son propre
+compte ou d'un compte impersonnalisé. » `FOUNDATIONS.md` amendé : la
+décision 8 devient *l'administrateur voit pour corriger*, et *voir comme*
+n'est plus en lecture seule — ses écritures se tracent au nom de l'admin.

@@ -16,6 +16,11 @@ manœuvres), et donne aux épreuves de l'audit la forme d'essais rejouables
 4. **C1 ter** — la décision 8 de `FOUNDATIONS.md` (« l'administration
    administre, elle ne lit pas ») ne dit pas le rôle de `sisadmin`, garant
    de l'intégrité : elle est à amender.
+5. **L'amendement (4 oct.)** — « FOUNDATIONS ne pouvait pas prévoir
+   l'évolution de l'application selon ce qu'impose le besoin métier.
+   L'admin doit pouvoir voir pour éventuellement corriger, de son propre
+   compte ou d'un compte impersonnalisé. » La décision 8 devient
+   *l'administrateur voit pour corriger* (`FOUNDATIONS.md`, amendé ce jour).
 
 ## 2. Ce qui existe (relevé du 4 oct.)
 
@@ -58,14 +63,22 @@ adresse.
 
 ### 3.3 `sisadmin` (C1, C1 bis)
 
-- **Les publications** : `administrer` ne donne plus `peutEcrire` sur le
-  contenu d'autrui. `sisadmin` lit ce que lit la direction (§ 3.2), sans
-  brouillon ni espace entre professeurs ; il garde ce qui est à lui :
-  l'administration du LMS (catégories, dossiers, arborescence).
+- **Les publications** : `administrer` donne `peutEcrire` — donc lire et
+  corriger — sur ce qui est publié aux élèves (§ 3.1), et sur rien d'autre :
+  ni brouillon, ni espace entre professeurs. Il garde l'administration du
+  LMS (catégories, dossiers, arborescence). Une correction se trace à son
+  nom.
 - **Les écrans de la direction** : `admin` reçoit les quatre écrans qui lui
-  manquent, aux droits du `superStaff` (migration additive) —
-  **après l'amendement de la décision 8** (§ 6, point 1), pour *Rapports de
-  colle* au moins.
+  manquent, aux droits du `superStaff` (migration additive), *Rapports de
+  colle* compris.
+
+### 3.3 bis *Voir comme* corrige (4 oct.)
+
+Une session *voir comme* sur un compte réel (l'assistance, 0.16) n'est
+plus en lecture seule : la garde du SIS et du LMS y admet les écritures que
+la personne pourrait faire elle-même, **tracées au nom de l'admin**
+(`impersonatedBy`). Restent refusés au serveur, comme avant : le courrier,
+les contacts, l'agenda et les fichiers personnels (le relais JMAP).
 
 ### 3.4 Les droits nommés (D1, D2)
 
@@ -88,8 +101,9 @@ brouillon.
 
 1. **La lecture de la direction et de `sisadmin`** (C1, C3) : « publié aux
    élèves », `peutLire` et `peutEcrire` revus, les listes de *Publications*.
-2. **Les écrans de `sisadmin`** (C1 bis) : la migration des quatre écrans,
-   après l'amendement de `FOUNDATIONS.md`.
+2. **Les écrans de `sisadmin`** (C1 bis) : la migration des quatre écrans.
+2 bis. ***Voir comme* corrige** : la garde admet l'écriture, tracée au nom
+   de l'admin.
 3. **Les droits nommés au serveur** (D1).
 4. **Le champ des droits** (D2) : la complétion et le nom.
 5. **Les épreuves rejouables** (C2).
@@ -107,16 +121,8 @@ brouillon.
 
 ## 6. À trancher
 
-1. **L'amendement de la décision 8.** Je propose d'ajouter :
-   « **`sisadmin`, garant de l'intégrité**, lit ce que lit la direction — ce
-   qui est publié aux élèves, et les écrans de la scolarité, rapports de
-   colle compris — pour y corriger une erreur ou une fausse manœuvre. Jamais
-   le courrier, les fichiers personnels, les espaces entre professeurs ni
-   les brouillons. »
-2. **`sisadmin` et une publication aux élèves** : la direction ne la modifie
-   pas. Je propose que `sisadmin` non plus, mais qu'il puisse la
-   **retirer** — une pièce partie par erreur à une classe entière —, avec
-   une trace et un avis à l'auteur. Ou bien la modifier comme l'auteur ?
+1. ~~L'amendement de la décision 8~~ — tranché (§ 1, point 5).
+2. ~~Retirer ou modifier~~ — tranché : `sisadmin` corrige (§ 3.3).
 3. **Qui peut-on nommer dans les droits** : je propose les **adultes du
    centre** (enseignants, colleurs, administration, direction). Un élève
    s'atteint par sa classe ou une cohorte, pas par son nom.
