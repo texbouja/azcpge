@@ -9,6 +9,10 @@ le 3 oct.
 
 1. **B1** — seul `sisadmin` ouvre le tableau de bord de Bulwark.
 2. **B4** — le TOTP est obligatoire pour `admin`, `superStaff` et `staff`.
+3. **B4, revu (4 oct.)** — le TOTP n'est nécessaire à ces rôles que
+   **lorsqu'ils lient leur compte Google** : une connexion par Google
+   contourne le TOTP, et c'est elle qu'il faut garder. Il ne conditionne pas
+   la clôture du chantier.
 
 ## 2. Ce qui existe (relevé du 4 oct.)
 
@@ -49,21 +53,20 @@ tableau de bord ne le propose plus. Reste la connexion automatique du rôle
 `admin` — `sisadmin@`, sous son TOTP (§ 3.2). Le mot de passe stocké
 (`azcpge-admin`) n'ouvre plus rien ; il s'efface du volume au lot 1.
 
-### 3.2 B4 — le second facteur obligatoire
+### 3.2 B4 — le TOTP, pour lier Google et pour y entrer
 
 - **Qui** : un compte qui porte `admin`, `superStaff` ou `staff`.
-- **Quand** : à l'entrée. Le socle n'ouvre pas la plateforme à un tel compte
-  sans second facteur : il le mène à une page qui ne fait qu'une chose,
-  poser son TOTP (le code QR, la vérification, les codes de secours). Rien
-  d'autre ne s'ouvre avant — ni le SIS, ni le courrier, ni le jeton remis à
-  Stalwart.
-- **Où se tient la règle** : au socle, à la remise du jeton
-  (`jetonPourStalwart`) et à la session (`/api/sis/session`), pas dans
-  l'écran — cacher ne fait pas interdire.
-- **Google** : voir § 6, point 2.
-- **La démonstration et l'assistance** : une session « voir comme » porte le
-  compte regardé, pas celui qui regarde ; elle n'est pas soumise à la règle,
-  puisque son ouverture l'est déjà.
+- **Lier Google** exige un TOTP posé : sans lui, *Lier* se refuse, et le
+  dit à côté du bouton.
+- **Entrer par Google** demande ensuite le TOTP, comme une entrée par mot
+  de passe : la session ne s'ouvre qu'après le code.
+- **Retirer le TOTP** d'un tel compte délie Google, ou se refuse tant que
+  Google est lié.
+- **Où se tient la règle** : au socle (les crochets de Better Auth sur la
+  liaison et sur la connexion sociale), pas dans l'écran — cacher ne fait
+  pas interdire.
+- Les autres rôles n'ont aucune obligation, et entrent par Google comme
+  aujourd'hui.
 
 ### 3.3 B3 — le bannissement
 
@@ -89,14 +92,15 @@ les sous-domaines de `az.mpstar.ma`, qui n'en a pas. Pas de `preload`.
 ## 4. Les lots
 
 1. **B1** — la porte au mot de passe fermée ; le mot de passe stocké effacé.
-2. **B4** — l'entrée réservée aux comptes munis d'un second facteur ; la
-   page de pose du TOTP ; la règle tenue au jeton et à la session.
+2. **B4** — la liaison de Google réservée, pour ces rôles, aux comptes
+   munis d'un TOTP ; le TOTP demandé après une entrée par Google.
 3. **B3** — les seuils par adresse ; le compte par compte ; Stalwart.
 4. **B5 et J3** — l'en-tête HSTS ; l'envoi de greffons fermé.
-5. **Recette** — sur poste et téléphone, avec un compte jetable de chaque
-   rôle concerné : la pose du TOTP à la première entrée, l'entrée suivante
-   sous TOTP, le tableau de bord pour `sisadmin` seul, un bannissement
-   provoqué puis levé.
+5. **Recette** — sur poste et téléphone, avec des comptes jetables : la
+   liaison de Google refusée sans TOTP puis permise, l'entrée par Google
+   suivie du TOTP pour un rôle concerné et sans lui pour un professeur, le
+   tableau de bord pour `sisadmin` seul, un bannissement provoqué puis
+   levé.
 
 ## 5. Ce que le chantier ne fait pas
 
@@ -107,18 +111,9 @@ les sous-domaines de `az.mpstar.ma`, qui n'en a pas. Pas de `preload`.
 
 ## 6. À trancher
 
-1. **Le calendrier.** Les cinq comptes n'ont aucun second facteur, et le
-   lancement est demain. Je propose : la règle s'applique dès sa bascule, et
-   chacun pose son TOTP à sa prochaine entrée (deux minutes, une application
-   d'authentification sur le téléphone). Ou bien un délai, une semaine par
-   exemple, avec un rappel à l'entrée ?
-2. **Google pour ces rôles.** Une connexion par Google contourne le TOTP.
-   Je propose : **refusée** pour `admin`, `superStaff` et `staff` ; ils
-   entrent par mot de passe et TOTP, ou par clé d'accès. Ou bien le TOTP
-   demandé aussi après Google ?
-3. **La clé d'accès compte-t-elle comme second facteur ?** Une clé d'accès
-   (empreinte, Face ID) est plus forte qu'un mot de passe et un TOTP. Je
-   propose : oui — un compte qui a une clé d'accès n'est pas obligé au TOTP,
-   et entre par elle.
+1. ~~Le calendrier~~ — sans objet : le TOTP n'est plus exigé à l'entrée
+   (§ 1, point 3).
+2. ~~Google pour ces rôles~~ — tranché : permis, sous TOTP (§ 3.2).
+3. ~~La clé d'accès comme second facteur~~ — sans objet.
 4. **Les seuils de B3** (§ 3.3) : 20 échecs par heure et par adresse, 10 par
    heure et par compte, un quart d'heure de fermeture.
