@@ -3,6 +3,7 @@
 import { BoutonScanner } from "@/components/scan/bouton-scanner";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDepuisLaListe } from "@/components/taches/depuis-la-liste";
+import { entreeManquante } from "@/lib/lms/cahier-regles";
 import { useLocale, useTranslations } from "next-intl";
 import { FileText, Loader2, Paperclip, Pencil, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -61,6 +62,8 @@ interface Cahier {
   lmsId: string | null;
   maintenant: string;
   compte: { passees: number; sansEntree: number };
+  /** Avant elle, aucune entrée ne manque (0107). */
+  miseEnService: string | null;
   seances: Seance[];
 }
 
@@ -127,7 +130,7 @@ export function LmsCahier({ classeId, matiereId }: { classeId: string; matiereId
         <ol className="relative space-y-4 border-l border-border pl-5">
           {visibles.map((s) => {
             const avenir = s.debut.slice(0, 16) > maintenant;
-            const manque = !avenir && !s.entree && s.fin.slice(0, 16) <= maintenant;
+            const manque = !avenir && entreeManquante(s, maintenant, cahier.miseEnService);
             return (
               <li key={s.id} className="relative">
                 <span

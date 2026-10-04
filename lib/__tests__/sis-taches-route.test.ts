@@ -12,10 +12,15 @@ vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: 
 vi.mock('@/lib/sis/garde', () => ({
   exigerEcran: async () => ({ ok: true, garde: { adresse: 'prof@mpstar.ma', session: { roles: ['tutor'] }, ecrit: () => true } })
 }));
-vi.mock('@/lib/sis/configuration', () => ({ ConfigurationIncomplete: class {}, lireLaConfiguration: async () => ({ fuseau: 'UTC' }) }));
-vi.mock('@/db/client', () => ({ baseSis: () => ({}), clientSis: () => ({}) }));
+vi.mock('@/lib/sis/configuration', () => ({ ConfigurationIncomplete: class {}, lireLaConfiguration: async () => ({ fuseau: 'UTC', miseEnService: etat.lancement }) }));
+vi.mock('@/db/client', () => {
+  const chaine: Record<string, unknown> = {};
+  for (const m of ['select', 'from', 'where']) chaine[m] = () => chaine;
+  chaine.limit = async () => [{ demonstration: etat.demonstration }];
+  return { baseSis: () => chaine, clientSis: () => ({}) };
+});
 
-const etat = { personne: 'p1' as string | null };
+const etat = { personne: 'p1' as string | null, lancement: null as string | null, demonstration: false };
 const lectures = {
   appels: vi.fn(async () => [
     { id: 's1', debut: '2026-10-06 10:00:00', appelLe: null, rappelAppelLe: null, classeId: 'c', classe: 'MPSI1', matiere: 'Maths', destinataireId: 'p1', destinataireEmail: 'p@x', prenom: 'P', nom: 'N' },
@@ -43,6 +48,8 @@ describe('GET /api/sis/taches', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-10-06T11:00:00Z'));
     etat.personne = 'p1';
+    etat.lancement = null;
+    etat.demonstration = false;
     for (const f of Object.values(lectures)) f.mockClear();
   });
   afterEach(() => vi.useRealTimers());
@@ -60,6 +67,15 @@ describe('GET /api/sis/taches', () => {
   it('un autre jour ne rend que ses tâches', async () => {
     expect((await lire('vue=jour&du=2026-10-02')).taches.map((t) => t.cle)).toEqual(['appel:s0']);
     expect((await lire('vue=jour&du=2026-10-03')).taches).toEqual([]);
+  });
+
+  it('rien d’antérieur à la mise en service, sauf pour la démonstration', async () => {
+    etat.lancement = '2026-10-04';
+    await lire('');
+    expect(lectures.appels).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ depuis: '2026-10-04 00:00:00' }));
+    etat.demonstration = true;
+    await lire('');
+    expect(lectures.appels).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ depuis: '2026-09-28 00:00:00' }));
   });
 
   it('sans fiche, rien', async () => {

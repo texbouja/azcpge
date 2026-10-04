@@ -5,7 +5,8 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { acteurDe } from '@/lib/lms/acces';
 import { tousLesCours } from '@/lib/lms/cours';
 import { piecesDesSeances } from '@/lib/lms/cahier-pieces';
-import { TYPES_DU_CAHIER } from '@/lib/lms/cahier-regles';
+import { TYPES_DU_CAHIER, entreeManquante } from '@/lib/lms/cahier-regles';
+import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { decalerJour } from '@/lib/lms/periode';
 import { heureMuraleDuCentre, instantDeLHeureMurale } from '@/lib/sis/horloge';
 import { nomAffiche } from '@/lib/sis/noms';
@@ -95,6 +96,7 @@ export async function GET(request: NextRequest) {
 
     const pieces = await piecesDesSeances(acteur, lesSeances.filter((s) => s.mode).map((s) => s.id));
     const maintenant = acteur.maintenant.replace('T', ' ');
+    const { miseEnService } = await lireLaConfiguration(acteur.base);
     const cle = (classeId: string, matiereId: string | null) => `${classeId}|${matiereId ?? ''}`;
 
     return NextResponse.json({
@@ -105,6 +107,7 @@ export async function GET(request: NextRequest) {
         const k = cle(c.classeId, c.matiereId);
         const sesSeances = lesSeances.filter((s) => cle(s.classeId, s.matiereId) === k);
         const passees = sesSeances.filter((s) => s.fin.slice(0, 16) <= maintenant);
+        const manque = (s: (typeof sesSeances)[number]) => entreeManquante({ fin: s.fin, entree: s.mode }, maintenant, miseEnService);
         return {
           classeId: c.classeId,
           classe: c.classe,
@@ -123,10 +126,11 @@ export async function GET(request: NextRequest) {
             fin: s.fin,
             groupe: s.groupe,
             passee: s.fin.slice(0, 16) <= maintenant,
+            manque: manque(s),
             entree: s.mode ? { mode: s.mode, notions: s.notions ?? [], travail: s.travail ?? '', travailPour: s.travailPour, pieces: pieces.get(s.id) ?? [] } : null
           })),
           passees: passees.length,
-          sansEntree: passees.filter((s) => !s.mode).length
+          sansEntree: passees.filter(manque).length
         };
       })
     });

@@ -42,6 +42,8 @@ interface SeanceVue {
   groupe: string | null;
   /** Finie à l'heure du centre : le même compte que l'en-tête. */
   passee: boolean;
+  /** Finie sans entrée, depuis la mise en service : le trou que l'en-tête compte. */
+  manque: boolean;
   entree: { mode: ModeDeTexte; notions: Notion[]; travail: string; travailPour: string | null; pieces: Piece[] } | null;
 }
 
@@ -298,7 +300,7 @@ function CahierDuCours({ cours, lmsId }: { cours: CoursVu; lmsId: string | null 
                   </span>
                 ) : s.entree ? (
                   <span className="text-muted-foreground">·</span>
-                ) : s.passee ? (
+                ) : s.manque ? (
                   <span className="text-xs text-destructive">{t("cahier_manque")}</span>
                 ) : (
                   <span className="text-muted-foreground">—</span>

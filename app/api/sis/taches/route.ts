@@ -24,7 +24,9 @@ import { collesAPlancher } from '@/lib/taches-dues/planches';
 import { rapportsACompleter } from '@/lib/taches-dues/rapports';
 import { coursDuProgramme } from '@/lib/taches-dues/programme';
 import { JOURS_DE_RETARD, dansLaVue, tachesDues, type Vue } from '@/lib/taches-dues/liste';
-import { REGLAGES } from '@/lib/taches-dues/reglages';
+import { REGLAGES, apresLaMiseEnService } from '@/lib/taches-dues/reglages';
+import { eq } from 'drizzle-orm';
+import { personnes } from '@/db/schema';
 import { tachesDeLaVue } from '@/lib/sis/taches-personnelles';
 import { logger } from '@/lib/logger';
 
@@ -40,7 +42,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const base = baseSis();
-    const { fuseau } = await lireLaConfiguration(base);
+    const { fuseau, miseEnService } = await lireLaConfiguration(base);
     const maintenant = new Date();
     const aujourdhui = jourDuCentre(maintenant, fuseau);
     const du = JOUR.test(demande) ? demande : aujourdhui;
@@ -51,8 +53,12 @@ export async function GET(request: NextRequest) {
     // planches de demain. Le responsable borne déjà à la personne : un compte
     // de démonstration lit la démonstration, un compte réel n'y tient rien.
     const sql = clientSis();
+    // Rien d'antérieur à la mise en service (0107), sauf pour la
+    // démonstration : elle doit toujours avoir de quoi montrer.
+    const [moi] = await base.select({ demonstration: personnes.demonstration }).from(personnes).where(eq(personnes.id, personneId)).limit(1);
+    const lancement = moi?.demonstration ? null : miseEnService;
     const bornes = {
-      depuis: `${jourDecale(aujourdhui, -(JOURS_DE_RETARD + 1))} 00:00:00`,
+      depuis: apresLaMiseEnService(`${jourDecale(aujourdhui, -(JOURS_DE_RETARD + 1))} 00:00:00`, lancement),
       jusqua: `${jourDecale(aujourdhui, 2)} 00:00:00`,
       responsable: personneId,
       avecDemonstration: true
@@ -74,7 +80,9 @@ export async function GET(request: NextRequest) {
         appels,
         cahier,
         planches,
-        rapports: [...courante.map((r) => ({ ...r, semaine })), ...precedente.map((r) => ({ ...r, semaine: jourDecale(semaine, -7) }))],
+        rapports: [...courante.map((r) => ({ ...r, semaine })), ...precedente.map((r) => ({ ...r, semaine: jourDecale(semaine, -7) }))].filter(
+          (r) => !lancement || jourDecale(r.semaine, 7) > lancement
+        ),
         programme
       },
       { maintenant, fuseau, reglages: REGLAGES }

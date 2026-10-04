@@ -13,9 +13,9 @@ import type { Sql } from 'postgres';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 import { seancesARappeler } from '@/lib/sis/rappel-appel';
 import { expedierCourrier } from '@/lib/sis/courrier';
-import { heureMuraleDuCentre } from '@/lib/sis/horloge';
+import { heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
 import { seancesSansAppel, type SeanceSansAppel } from '@/lib/taches-dues/appel';
-import { DELAI_APPEL_MINUTES, FENETRE_APPEL_HEURES } from '@/lib/taches-dues/reglages';
+import { DELAI_APPEL_MINUTES, FENETRE_APPEL_HEURES, miseEnServiceDe, apresLaMiseEnService } from '@/lib/taches-dues/reglages';
 
 export interface ContexteDeTache {
   sql: Sql;
@@ -34,6 +34,12 @@ export async function rappelerLAppel({ sql, creds, pourDeVrai, journal }: Contex
   const [config] = await sql`SELECT valeur FROM parametres WHERE cle = 'fuseau'`;
   const fuseau = config?.valeur as string | undefined;
   if (!fuseau) throw new Error('Le fuseau du centre n’est pas configuré. Rien ne se calcule sans lui.');
+  // Avant la mise en service (0107), les professeurs n'avaient pas d'accès : rien ne se réclame.
+  const lancement = await miseEnServiceDe(sql);
+  if (lancement && jourDuCentre(new Date(), fuseau) < lancement) {
+    journal(`Avant la mise en service (${lancement}) : rien ne part.`);
+    return 0;
+  }
 
   /**
    * Les séances commencées, sans appel, sans rappel, bornées en **heures
@@ -42,7 +48,7 @@ export async function rappelerLAppel({ sql, creds, pourDeVrai, journal }: Contex
    */
   const maintenant = new Date();
   const lignes = await seancesSansAppel(sql, {
-    depuis: heureMuraleDuCentre(new Date(maintenant.getTime() - (FENETRE_HEURES + 1) * 3600000), fuseau),
+    depuis: apresLaMiseEnService(heureMuraleDuCentre(new Date(maintenant.getTime() - (FENETRE_HEURES + 1) * 3600000), fuseau), lancement),
     jusqua: heureMuraleDuCentre(maintenant, fuseau),
     sansRappel: true
   });

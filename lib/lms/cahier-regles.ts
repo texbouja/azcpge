@@ -80,11 +80,24 @@ export function echeanceParDefaut(
 }
 
 /**
+ * **Une séance dont l'entrée manque** : finie, sans entrée, et tenue depuis
+ * la mise en service (0107) — avant le lancement, personne n'avait d'accès
+ * pour l'écrire. Pur.
+ */
+export function entreeManquante(s: { fin: string; entree: unknown }, maintenant: string, miseEnService: string | null = null): boolean {
+  return !s.entree && s.fin.slice(0, 16) <= maintenant && (!miseEnService || s.fin.slice(0, 10) >= miseEnService);
+}
+
+/**
  * **Ce que la frise compte** : les séances passées, et celles qui n'ont pas
  * d'entrée — le trou que le contrôle cherche. Une séance du jour compte
  * quand elle est finie.
  */
-export function compteDeLaFrise(seances: Array<{ fin: string; entree: unknown }>, maintenant: string): { passees: number; sansEntree: number } {
+export function compteDeLaFrise(
+  seances: Array<{ fin: string; entree: unknown }>,
+  maintenant: string,
+  miseEnService: string | null = null
+): { passees: number; sansEntree: number } {
   const passees = seances.filter((s) => s.fin.slice(0, 16) <= maintenant);
-  return { passees: passees.length, sansEntree: passees.filter((s) => !s.entree).length };
+  return { passees: passees.length, sansEntree: passees.filter((s) => entreeManquante(s, maintenant, miseEnService)).length };
 }

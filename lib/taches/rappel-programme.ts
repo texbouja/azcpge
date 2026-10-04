@@ -5,11 +5,11 @@
  * démonstration n'en reçoivent pas.
  */
 import { courrierDuRappel, rappelsDuProgramme, semaineDuRappel } from '@/lib/lms/programme-rappel';
-import { anneeScolaire } from '@/lib/sis/horloge';
+import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { coursDuProgramme } from '@/lib/taches-dues/programme';
 import { expedierCourrier } from '@/lib/sis/courrier';
 import type { ContexteDeTache } from '@/lib/taches/rappel-appel';
-import { HEURE_DU_SOIR } from '@/lib/taches-dues/reglages';
+import { HEURE_DU_SOIR, miseEnServiceDe } from '@/lib/taches-dues/reglages';
 
 /** L'heure murale du rappel : celle du cahier. */
 const HEURE = HEURE_DU_SOIR;
@@ -19,6 +19,12 @@ export async function rappelerLeProgramme({ sql, creds, pourDeVrai, journal }: C
   const [config] = await sql`SELECT valeur FROM parametres WHERE cle = 'fuseau'`;
   const fuseau = config?.valeur as string | undefined;
   if (!fuseau) throw new Error('Le fuseau du centre n’est pas configuré. Rien ne se calcule sans lui.');
+  // Avant la mise en service (0107), les professeurs n'avaient pas d'accès : rien ne se réclame.
+  const lancement = await miseEnServiceDe(sql);
+  if (lancement && jourDuCentre(new Date(), fuseau) < lancement) {
+    journal(`Avant la mise en service (${lancement}) : rien ne part.`);
+    return 0;
+  }
 
   const maintenant = new Date();
   const semaine = semaineDuRappel(maintenant, fuseau);

@@ -57,3 +57,14 @@ describe('le cahier de textes', () => {
     expect(compteDeLaFrise(s, '2026-10-01 12:00')).toEqual({ passees: 2, sansEntree: 1 });
   });
 });
+
+describe('la mise en service (0107)', () => {
+  it('une séance d’avant le lancement ne manque pas d’entrée', () => {
+    const s = [
+      { fin: '2026-10-02 10:00:00', entree: null },
+      { fin: '2026-10-05 10:00:00', entree: null }
+    ];
+    expect(compteDeLaFrise(s, '2026-10-06 12:00', '2026-10-05')).toEqual({ passees: 2, sansEntree: 1 });
+    expect(compteDeLaFrise(s, '2026-10-06 12:00')).toEqual({ passees: 2, sansEntree: 2 });
+  });
+});

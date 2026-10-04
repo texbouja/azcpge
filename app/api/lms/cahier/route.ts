@@ -5,6 +5,7 @@ import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 import { seancesDuCours } from '@/lib/lms/cahier';
 import { piecesDesSeances } from '@/lib/lms/cahier-pieces';
 import { compteDeLaFrise, echeanceParDefaut } from '@/lib/lms/cahier-regles';
+import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
 import { echec } from '@/lib/lms/reponses';
 
@@ -31,6 +32,7 @@ export async function GET(request: NextRequest) {
     if (!classeId || !matiereId) return introuvable;
 
     const lesSeances = await seancesDuCours(acteur.base, { classeId, matiereId, annee });
+    const { miseEnService } = await lireLaConfiguration(acteur.base);
     const moi = acteur.tout ? null : await personneParAdresse(acteur.base, acteur.adresse);
     const enseigne = acteur.enseignes.some((c) => c.classeId === classeId && c.matiereId === matiereId && c.annee === annee);
     if (!acteur.tout && !enseigne) return introuvable;
@@ -41,7 +43,9 @@ export async function GET(request: NextRequest) {
       // Le compte des fichiers : le navigateur y lit les pièces, à son nom.
       lmsId: acteur.lmsId,
       maintenant: acteur.maintenant,
-      compte: compteDeLaFrise(lesSeances, acteur.maintenant.replace('T', ' ')),
+      compte: compteDeLaFrise(lesSeances, acteur.maintenant.replace('T', ' '), miseEnService),
+      // Avant elle, aucune entrée ne manque : personne n'avait d'accès (0107).
+      miseEnService,
       seances: lesSeances
         .map((s) => ({
           id: s.id,

@@ -9,13 +9,21 @@
  */
 import { courrierDuRappel, momentDuRappel } from '@/lib/lms/rapports-rappel';
 import { expedierCourrier } from '@/lib/sis/courrier';
+import { jourDuCentre } from '@/lib/sis/horloge';
 import { rapportsACompleter, type RapportsDuColleur } from '@/lib/taches-dues/rapports';
 import type { ContexteDeTache } from '@/lib/taches/rappel-appel';
+import { miseEnServiceDe } from '@/lib/taches-dues/reglages';
 
 export async function rappelerLesRapports({ sql, creds, pourDeVrai, journal }: ContexteDeTache, origine: string): Promise<number> {
   const [config] = await sql`SELECT valeur FROM parametres WHERE cle = 'fuseau'`;
   const fuseau = config?.valeur as string | undefined;
   if (!fuseau) throw new Error('Le fuseau du centre n’est pas configuré. Rien ne se calcule sans lui.');
+  // Avant la mise en service (0107), les professeurs n'avaient pas d'accès : rien ne se réclame.
+  const lancement = await miseEnServiceDe(sql);
+  if (lancement && jourDuCentre(new Date(), fuseau) < lancement) {
+    journal(`Avant la mise en service (${lancement}) : rien ne part.`);
+    return 0;
+  }
 
   const { moment, semaine } = momentDuRappel(new Date(), fuseau);
   if (!moment) {
