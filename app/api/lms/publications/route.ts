@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { adresseInconnue } from '@/lib/lms/droits-nommes';
 import { and, desc, eq, ilike, inArray, or } from 'drizzle-orm';
 import { classes, cohortes, lmsDroits, lmsPieces, lmsPublications, lmsPublicationsClasses, lmsPublicationsCohortes, lmsVisites } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
@@ -145,6 +146,8 @@ export async function POST(request: NextRequest) {
     if (!pieces.ok) return NextResponse.json({ error: pieces.erreur, champs: [pieces.champ] }, { status: 400 });
     const droits = lireDroits(corps.droits, acteur.domaine);
     if (!droits.ok) return NextResponse.json({ error: droits.erreur, champs: [droits.champ] }, { status: 400 });
+    const inconnue = await adresseInconnue(acteur.base, droits.valeur.map((d) => d.adresse));
+    if (inconnue) return NextResponse.json({ error: 'adresse_inconnue', champs: ['droits'], adresse: inconnue }, { status: 400 });
 
     const espace = typeof corps.espace === 'string' && corps.espace ? corps.espace : null;
     const classeIds = Array.isArray(corps.classeIds) ? [...new Set(corps.classeIds.filter((c): c is string => typeof c === 'string'))] : [];

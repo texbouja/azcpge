@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { adresseInconnue } from '@/lib/lms/droits-nommes';
 import { eq } from 'drizzle-orm';
 import { lmsPieces, lmsPublications } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
@@ -128,6 +129,8 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
     if (corps.droits !== undefined) {
       const droits = lireDroits(corps.droits, acteur.domaine);
       if (!droits.ok) return NextResponse.json({ error: droits.erreur, champs: [droits.champ] }, { status: 400 });
+      const inconnue = await adresseInconnue(acteur.base, droits.valeur.map((d) => d.adresse));
+      if (inconnue) return NextResponse.json({ error: 'adresse_inconnue', champs: ['droits'], adresse: inconnue }, { status: 400 });
       modification.droits = droits.valeur;
     }
 

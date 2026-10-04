@@ -4112,6 +4112,7 @@
     "erreur_piece_invalide": "Pièce invalide",
     "erreur_trop_de_pieces": "Vingt pièces au plus",
     "erreur_adresse_invalide": "Adresse hors du centre",
+    "erreur_adresse_inconnue": "Adresse inconnue au centre — un groupe ne se nomme pas",
     "erreur_acces_invalide": "Droit invalide",
     "erreur_trop_de_droits": "Trente personnes au plus",
     "erreur_dossier_absent": "Dossier non préparé",
