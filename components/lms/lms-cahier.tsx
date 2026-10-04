@@ -2,6 +2,7 @@
 
 import { BoutonScanner } from "@/components/scan/bouton-scanner";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useDepuisLaListe } from "@/components/taches/depuis-la-liste";
 import { useLocale, useTranslations } from "next-intl";
 import { FileText, Loader2, Paperclip, Pencil, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -83,6 +84,10 @@ export function LmsCahier({ classeId, matiereId }: { classeId: string; matiereId
   const [cahier, setCahier] = useState<Cahier | null>(null);
   const [erreur, setErreur] = useState(false);
   const [ouverte, setOuverte] = useState<Seance | null>(null);
+  // `?seance=` : une tâche de *Mes tâches* ouvre l'entrée de sa séance (0.29).
+  const depuis = useDepuisLaListe();
+  const seanceDemandee = depuis.parametre("seance");
+  const demandeeOuverte = useRef<string | null>(null);
 
   const charger = useCallback(async () => {
     const r = await apiFetch(`/api/lms/cahier?classe=${encodeURIComponent(classeId)}&matiere=${encodeURIComponent(matiereId)}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
@@ -94,6 +99,13 @@ export function LmsCahier({ classeId, matiereId }: { classeId: string; matiereId
   useEffect(() => {
     void charger();
   }, [charger]);
+
+  useEffect(() => {
+    if (!cahier || !seanceDemandee || demandeeOuverte.current === seanceDemandee) return;
+    demandeeOuverte.current = seanceDemandee;
+    const s = cahier.seances.find((x) => x.id === seanceDemandee);
+    if (s?.ecrire) setOuverte(s);
+  }, [cahier, seanceDemandee]);
 
   if (!cahier)
     return <div className="py-10 text-center">{erreur ? <button type="button" onClick={() => void charger()} className="text-sm underline">{t("reessayer")}</button> : <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />}</div>;
@@ -164,7 +176,19 @@ export function LmsCahier({ classeId, matiereId }: { classeId: string; matiereId
           })}
         </ol>
       )}
-      {ouverte && <EntreeDuCahier seance={ouverte} classeId={classeId} matiereId={matiereId} onFerme={() => { setOuverte(null); void charger(); }} />}
+      {ouverte && (
+        <EntreeDuCahier
+          seance={ouverte}
+          classeId={classeId}
+          matiereId={matiereId}
+          onFerme={() => {
+            const demandee = ouverte.id === seanceDemandee;
+            setOuverte(null);
+            if (demandee) depuis.revenir();
+            else void charger();
+          }}
+        />
+      )}
     </div>
   );
 }

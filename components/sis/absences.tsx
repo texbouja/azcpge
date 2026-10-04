@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { ModaleAppel } from "@/components/sis/modale-appel";
+import { useDepuisLaListe } from "@/components/taches/depuis-la-liste";
 import { Reclamation } from "@/components/sis/reclamation";
 
 /**
@@ -111,6 +112,17 @@ export function Absences() {
   const [etendue, setEtendue] = useState<"mois" | "trimestre" | "annee">("trimestre");
   const [mesSeances, setMesSeances] = useState<SeanceDuJour[]>([]);
   const [appelOuvert, setAppelOuvert] = useState<string | null>(null);
+  // `?seance=` : une tâche de *Mes tâches* ouvre l'appel de sa séance (0.29).
+  const depuis = useDepuisLaListe();
+  const seanceDemandee = depuis.parametre("seance");
+  useEffect(() => {
+    if (seanceDemandee) setAppelOuvert(seanceDemandee);
+  }, [seanceDemandee]);
+  const fermerLAppel = () => {
+    const demandee = appelOuvert === seanceDemandee;
+    setAppelOuvert(null);
+    if (demandee) depuis.revenir();
+  };
   /** La réclamation d'une absence, ouverte en fenêtre (0.23). */
   const [reclamee, setReclamee] = useState<string | null>(null);
   /** L'élève cherché, et ce qui est tapé pour le trouver (lot 4.2). */
@@ -484,9 +496,9 @@ export function Absences() {
       {appelOuvert && (
         <ModaleAppel
           seanceIds={[appelOuvert]}
-          onFerme={() => setAppelOuvert(null)}
+          onFerme={fermerLAppel}
           onValide={() => {
-            setAppelOuvert(null);
+            fermerLAppel();
             charger();
           }}
         />

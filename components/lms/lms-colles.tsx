@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useDepuisLaListe } from "@/components/taches/depuis-la-liste";
 import { useTranslations } from "next-intl";
 import { CheckCheck, ChevronLeft, ChevronRight, ClipboardCheck, FileText, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -47,10 +48,17 @@ const jj_mm = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
 export function LmsColles({ titre }: { titre: string }) {
   const t = useTranslations("lms");
   const ts = useTranslations("sis");
-  const [lundi, setLundi] = useState<string | null>(null);
+  // `?du=` : la semaine d'une tâche ; `&creneau=…&fenetre=planche` : sa planche (0.29).
+  const depuis = useDepuisLaListe();
+  const duDemande = depuis.parametre("du");
+  const creneauDemande = depuis.parametre("fenetre") === "planche" ? depuis.parametre("creneau") : null;
+  const plancheDemandee = useRef(false);
+  const leJour = useCallback((jour: string) => `${ts(JOURS[rangDuJour(jour)])} ${jj_mm(jour)}`, [ts]);
+  const titreDe = useCallback((c: ColleDuColleur) => `${c.classe} · ${c.matiere ?? ""} · ${c.groupe ?? ""} · ${leJour(jourDe(c.debut))}`, [leJour]);
+  const [lundi, setLundi] = useState<string | null>(duDemande && /^\d{4}-\d{2}-\d{2}$/.test(duDemande) ? duDemande : null);
   const [etat, setEtat] = useState<Reponse | null>(null);
   const [erreur, setErreur] = useState(false);
-  const [planche, setPlanche] = useState<{ creneauId: string; semaine: string; titre: string } | null>(null);
+  const [planche, setPlanche] = useState<{ creneauId: string; semaine: string; titre: string; demandee?: boolean } | null>(null);
   const [evaluation, setEvaluation] = useState<{ creneauId: string; semaine: string; titre: string } | null>(null);
   /** Les rapports de la semaine à rendre complets (0.22.2, lot 4) : le geste de fin de semaine. */
   const [aCompleter, setACompleter] = useState(0);
@@ -70,6 +78,13 @@ export function LmsColles({ titre }: { titre: string }) {
   useEffect(() => {
     void charger(lundi);
   }, [charger, lundi]);
+
+  useEffect(() => {
+    if (!etat?.colleur || !creneauDemande || plancheDemandee.current) return;
+    plancheDemandee.current = true;
+    const c = etat.colleur.find((x) => x.creneauId === creneauDemande);
+    if (c) setPlanche({ creneauId: creneauDemande, semaine: lundiDe(jourDe(c.debut)), titre: titreDe(c), demandee: true });
+  }, [etat, creneauDemande, titreDe]);
 
   const semaineVue = etat?.colleur ? etat.lundi : null;
   const compterACompleter = useCallback(async (semaine: string) => {
@@ -98,13 +113,22 @@ export function LmsColles({ titre }: { titre: string }) {
   if (erreur) return <p className="px-4 py-6 text-sm text-muted-foreground">{t("indisponible")}</p>;
   if (!etat) return <Loader2 className="w-6 h-6 animate-spin mx-auto my-10 text-muted-foreground" />;
 
-  const leJour = (jour: string) => `${ts(JOURS[rangDuJour(jour)])} ${jj_mm(jour)}`;
-
   return (
     <div className="max-w-3xl mx-auto px-4 py-4 space-y-6">
       <h2 className="hidden md:block text-lg font-semibold truncate">{titre}</h2>
       {evaluation && <LmsEvaluation key={`${evaluation.creneauId}|${evaluation.semaine}`} {...evaluation} onFerme={() => setEvaluation(null)} />}
-      {planche && <LmsPlanche key={`${planche.creneauId}|${planche.semaine}`} {...planche} onFerme={() => setPlanche(null)} />}
+      {planche && (
+        <LmsPlanche
+          key={`${planche.creneauId}|${planche.semaine}`}
+          creneauId={planche.creneauId}
+          semaine={planche.semaine}
+          titre={planche.titre}
+          onFerme={() => {
+            setPlanche(null);
+            if (planche.demandee) depuis.revenir();
+          }}
+        />
+      )}
       {etat.colleur && (
         <section className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -160,7 +184,7 @@ export function LmsColles({ titre }: { titre: string }) {
                           <span className="ms-auto inline-flex gap-1.5">
                             <button
                               type="button"
-                              onClick={() => setPlanche({ creneauId: c.creneauId as string, semaine: lundiDe(jourDe(c.debut)), titre: `${c.classe} · ${c.matiere ?? ""} · ${c.groupe ?? ""} · ${leJour(jourDe(c.debut))}` })}
+                              onClick={() => setPlanche({ creneauId: c.creneauId as string, semaine: lundiDe(jourDe(c.debut)), titre: titreDe(c) })}
                               className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs hover:bg-muted"
                             >
                               <FileText className="w-3.5 h-3.5" />
@@ -168,7 +192,7 @@ export function LmsColles({ titre }: { titre: string }) {
                             </button>
                             <button
                               type="button"
-                              onClick={() => setEvaluation({ creneauId: c.creneauId as string, semaine: lundiDe(jourDe(c.debut)), titre: `${c.classe} · ${c.matiere ?? ""} · ${c.groupe ?? ""} · ${leJour(jourDe(c.debut))}` })}
+                              onClick={() => setEvaluation({ creneauId: c.creneauId as string, semaine: lundiDe(jourDe(c.debut)), titre: titreDe(c) })}
                               className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs hover:bg-muted"
                             >
                               <ClipboardCheck className="w-3.5 h-3.5" />

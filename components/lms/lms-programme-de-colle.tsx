@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useDepuisLaListe } from "@/components/taches/depuis-la-liste";
 import { useTranslations } from "next-intl";
 import { Check, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -90,9 +91,17 @@ export function LmsProgrammeDeColle({ titre }: { titre: string }) {
     }
   }, []);
 
+  // `?classe=…&matiere=…&semaine=…` : une tâche de *Mes tâches* vise ce cours et cette semaine (0.29).
+  const depuis = useDepuisLaListe();
+  const [classeDemandee, matiereDemandee, semaineDemandee] = [depuis.parametre("classe"), depuis.parametre("matiere"), depuis.parametre("semaine")];
   useEffect(() => {
-    void charger(null);
-  }, [charger]);
+    const demande =
+      classeDemandee && matiereDemandee && semaineDemandee && /^\d{4}-\d{2}-\d{2}$/.test(semaineDemandee)
+        ? { classeId: classeDemandee, matiereId: matiereDemandee, semaine: semaineDemandee }
+        : null;
+    if (demande) setChoix(demande);
+    void charger(demande);
+  }, [charger, classeDemandee, matiereDemandee, semaineDemandee]);
 
   const aller = (c: NonNullable<typeof choix>) => {
     if (change && !window.confirm(t("programme_abandonner"))) return;
