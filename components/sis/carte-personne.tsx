@@ -352,7 +352,9 @@ export function CartePersonne({
           : [ligne?.classe, ligne?.statutCursus, ligne?.rangAdmission && t("rang_court", { rang: ligne.rangAdmission })]
               .filter(Boolean)
               .join(" · ");
-  const invitable = !!ligne && ligne.etatInvitation === "jamaisInvitee" && !!ligne.mailSecondaire;
+  const invitable = !!ligne && estInvitable(ligne);
+  // Invitée sans avoir rejoint : le même bouton relance, avec un lien neuf (0.18).
+  const relance = !!ligne && ligne.etatInvitation !== "jamaisInvitee";
   const titre = ligne ? `${ligne.prenom} ${ligne.nom}` : `${prenom} ${nom}`.trim() || t("personne_nouvelle");
 
   return (
@@ -421,7 +423,13 @@ export function CartePersonne({
               type="button"
               onClick={onInviter}
               disabled={!invitable}
-              title={ligne.etatInvitation !== "jamaisInvitee" ? t("deja_invitee") : ligne.mailSecondaire ? t("inviter") : t("sans_canal")}
+              title={
+                !ligne.mailSecondaire
+                  ? t("sans_canal")
+                  : invitable
+                    ? t(relance ? "relancer" : "inviter")
+                    : t(ligne.acces?.etat === "rejoint" ? "deja_rejointe" : "deja_invitee")
+              }
               className="flex-none rounded-md border border-border p-1.5 hover:bg-muted disabled:opacity-40"
             >
               <Send className="w-3.5 h-3.5" />
@@ -704,4 +712,14 @@ function Affectations({
       )}
     </section>
   );
+}
+
+/**
+ * **Qui peut recevoir une invitation** (0.18) : une adresse personnelle, et
+ * pas encore rejoint — jamais invitée, ou invitée sans suite (on relance).
+ */
+export function estInvitable(ligne: Ligne): boolean {
+  if (!ligne.mailSecondaire) return false;
+  if (ligne.etatInvitation === "jamaisInvitee") return true;
+  return ligne.acces?.etat === "invitee" || ligne.acces?.etat === "expiree";
 }

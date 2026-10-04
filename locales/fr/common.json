@@ -4922,7 +4922,10 @@
     "acces_tous": "Tous les accès",
     "acces_filtre_a_inviter": "À inviter",
     "acces_filtre_a_relancer": "Invitées, pas rejointes",
-    "acces_filtre_rejoint": "Rejointes"
+    "acces_filtre_rejoint": "Rejointes",
+    "relancer": "Relancer — un lien neuf, l'ancien annulé",
+    "deja_rejointe": "A rejoint la plateforme",
+    "invitation_resultat_deja_rejointe": "{nom} : a déjà rejoint, rien n’a été envoyé."
   },
   "totp_reauth": {
     "conseil_oauth": "Pour ne plus être sollicité à chaque fois, demandez à l'administration d'activer l'authentification OAuth (celle de l'Annuaire du centre, ou un fournisseur d'identité externe)."

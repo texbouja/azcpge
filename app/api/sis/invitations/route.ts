@@ -6,6 +6,7 @@ import { personnes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { constaterComptes } from '@/lib/sis/annuaire';
+import { arriveesDesAdresses } from '@/lib/sis/acces';
 import {
   genererMotDePasseInitial,
   poserMotDePasseInitial,
@@ -32,7 +33,7 @@ import { JOURS_D_INVITATION, lienDInvitation } from '@/lib/identite/invitation';
  */
 interface Resultat {
   id: string;
-  etat: 'invitee' | 'sans_adresse' | 'sans_compte' | 'refusee';
+  etat: 'invitee' | 'sans_adresse' | 'sans_compte' | 'refusee' | 'deja_rejointe';
   code?: string;
 }
 
@@ -67,6 +68,10 @@ export async function POST(request: NextRequest) {
     // L'annuaire se constate une fois pour tout le lot : quarante invitations
     // ne font pas quarante interrogations.
     const comptes = await constaterComptes(creds, lignes.map((l) => l.email));
+    // **Qui a rejoint ne se réinvite pas** (0.18) : inviter retire le mot de
+    // passe et ferme les sessions. Une sélection large ne doit pas réinitialiser
+    // un compte vivant ; relancer ne vaut que pour qui n'a pas rejoint.
+    const arrivees = await arriveesDesAdresses(base, lignes.map((l) => l.email));
     const resultats: Resultat[] = [];
 
     for (const ligne of lignes) {
@@ -74,6 +79,11 @@ export async function POST(request: NextRequest) {
         // Sans canal, pas d'invitation. C'est une exception à rendre visible,
         // jamais un envoi perdu en silence.
         resultats.push({ id: ligne.id, etat: 'sans_adresse' });
+        continue;
+      }
+
+      if (arrivees.get(ligne.email.trim().toLowerCase())?.rejointLe) {
+        resultats.push({ id: ligne.id, etat: 'deja_rejointe' });
         continue;
       }
 

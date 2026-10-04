@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { AlertTriangle, Loader2, Plus, RefreshCw, Search, Send, Upload, Users, X } from "lucide-react";
-import { CartePersonne, type CarteModifiee, type Classe, type Matiere } from "@/components/sis/carte-personne";
+import { CartePersonne, estInvitable, type CarteModifiee, type Classe, type Matiere } from "@/components/sis/carte-personne";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ImportFichier } from "@/components/import/import-fichier";
 import { IMPORT_CANDIDATS, IMPORT_ELEVES } from "@/lib/import/declarations";
@@ -260,6 +260,14 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
 
   const cursusFiltrable = portee !== "candidats" && portee !== "enseignants" && portee !== "administration" && portee !== "direction";
   const cochees = useMemo(() => [...selection], [selection]);
+  /** Dans la sélection, celles qu'on peut inviter ou relancer : jamais qui a rejoint. */
+  const invitables = useMemo(
+    () => cochees.filter((id) => {
+      const l = lignes?.find((x) => x.id === id);
+      return !!l && estInvitable(l);
+    }),
+    [cochees, lignes]
+  );
   const basculer = (id: string) =>
     setSelection((avant) => {
       const apres = new Set(avant);
@@ -372,12 +380,12 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
         {peutEcrire && cochees.length > 0 && (
           <>
             <button
-              onClick={() => inviter(cochees)}
-              disabled={invitationEnCours}
+              onClick={() => inviter(invitables)}
+              disabled={invitationEnCours || invitables.length === 0}
               className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-60"
             >
               {invitationEnCours ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-              {t("inviter_lot", { nombre: cochees.length })}
+              {t("inviter_lot", { nombre: invitables.length })}
             </button>
             <button
               onClick={() => synchroniser(cochees)}

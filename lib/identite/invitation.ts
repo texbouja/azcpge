@@ -36,6 +36,16 @@ export async function lienDInvitation(adresse: string, nom: string, langue = 'fr
     utilisateurId = utilisateur.id;
   }
 
+  // **Relancer annule l'ancien lien** (0.18) : un seul lien vivant par
+  // personne, celui du dernier courrier.
+  await ctx.adapter.deleteMany({
+    model: 'verification',
+    where: [
+      { field: 'value', value: utilisateurId },
+      { field: 'identifier', operator: 'starts_with', value: 'reset-password:' }
+    ]
+  });
+
   const jeton = randomBytes(24).toString('base64url');
   await ctx.internalAdapter.createVerificationValue({
     value: utilisateurId,
