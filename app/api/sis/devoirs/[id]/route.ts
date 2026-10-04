@@ -13,7 +13,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { devoirs, notes, periodes } from '@/db/schema';
+import { devoirs, notes, periodes, personnes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { faceJugeeLisible } from '@/lib/sis/devoir-corps';
 import { jugerLeDevoir } from '@/lib/sis/devoir-en-base';
@@ -21,6 +21,8 @@ import { etendueSurLesNotes, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/
 import { liensDeLEcran } from '@/lib/sis/liens';
 import { classesDeLaPeriode } from '@/lib/sis/devoir-en-base';
 import { tracer } from '@/lib/sis/trace';
+import { fourchetteChangee, motifLu, MOTIF_REQUIS, noterLesCorrections, prevenirDeLaCorrection } from '@/lib/sis/note-rendue';
+import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { logger } from '@/lib/logger';
 
 export async function PATCH(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
@@ -44,7 +46,9 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
         coefficient: devoirs.coefficient,
         noteMin20: devoirs.noteMin20,
         noteMax20: devoirs.noteMax20,
-        source: devoirs.source
+        source: devoirs.source,
+        renduLe: devoirs.renduLe,
+        annee: periodes.annee
       })
       .from(devoirs)
       .innerJoin(periodes, eq(periodes.id, devoirs.periodeId))
@@ -100,7 +104,33 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       return NextResponse.json({ error: face.erreur, champs: face.champs }, { status: 400 });
     }
 
-    await jugerLeDevoir(base, id, face.face);
+    /**
+     * **La fourchette d'une épreuve rendue** déplace la note de tous ses
+     * élèves (0.04, règle 4) : elle ne change pas sans motif, et ce motif va
+     * à chacun (0.04.4). Le barème et le coefficient ne touchent à aucune
+     * note sur 20.
+     */
+    const deLEpreuve = devoir.renduLe !== null && fourchetteChangee(devoir, face.face);
+    const motif = motifLu(corps.motif);
+    if (deLEpreuve && !motif) return NextResponse.json(MOTIF_REQUIS, { status: 400 });
+
+    const [scribe] = deLEpreuve
+      ? await base.select({ id: personnes.id }).from(personnes).where(eq(personnes.email, garde.adresse)).limit(1)
+      : [];
+    await base.transaction(async (tx) => {
+      await jugerLeDevoir(tx, id, face.face);
+      if (deLEpreuve && motif) {
+        await noterLesCorrections(tx, { devoirId: id, copies: [], epreuve: true, motif, par: scribe?.id ?? null });
+      }
+    });
+    if (deLEpreuve && motif) {
+      await prevenirDeLaCorrection(base, await getStalwartCredentials(request), {
+        libelle: devoir.libelle,
+        motif,
+        personneIds: [],
+        epreuve: { classeIds: await classesDeLaPeriode(base, devoir.periodeId), annee: devoir.annee }
+      });
+    }
 
     await tracer({
       sujet: garde.adresse,

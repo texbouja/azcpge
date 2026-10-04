@@ -18,6 +18,8 @@ import { etendueSurLesNotes, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/
 import { liensDeLEcran } from '@/lib/sis/liens';
 import { classesDeLaPeriode } from '@/lib/sis/devoir-en-base';
 import { tracer } from '@/lib/sis/trace';
+import { memeCopie, motifLu, MOTIF_REQUIS, noterLesCorrections, prevenirDeLaCorrection } from '@/lib/sis/note-rendue';
+import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { logger } from '@/lib/logger';
 
 export async function PUT(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
@@ -26,7 +28,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
 
   const { garde } = verdict;
   const { id } = await contexte.params;
-  const corps = (await request.json().catch(() => ({}))) as { accepter?: unknown };
+  const corps = (await request.json().catch(() => ({}))) as { accepter?: unknown; motif?: unknown };
 
   if (typeof corps.accepter !== 'boolean') {
     return NextResponse.json({ error: 'verdict_manquant', champs: ['accepter'] }, { status: 400 });
@@ -45,6 +47,11 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
         valeurProposee: rectifications.valeurProposee,
         absentPropose: rectifications.absentPropose,
         periodeId: devoirs.periodeId,
+        devoirId: devoirs.id,
+        renduLe: devoirs.renduLe,
+        personneId: notes.personneId,
+        valeur: notes.valeur,
+        absent: notes.absent,
         libelle: periodes.libelle,
         jour: periodes.debutLe
       })
@@ -84,7 +91,26 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
       .where(eq(personnes.email, garde.adresse))
       .limit(1);
 
+    /**
+     * **Accepter sur une épreuve rendue, c'est corriger une note lue** :
+     * l'élève en reçoit le motif (0.04.4). Celui du professeur s'adresse à la
+     * scolarité ; celui-ci s'écrit pour l'élève.
+     */
+    const apres = { valeur: demande.valeurProposee, absent: demande.absentPropose };
+    const changee = accepter && demande.renduLe !== null && !memeCopie({ valeur: demande.valeur, absent: demande.absent }, apres);
+    const motif = motifLu(corps.motif);
+    if (changee && !motif) return NextResponse.json(MOTIF_REQUIS, { status: 400 });
+
     await base.transaction(async (tx) => {
+      if (changee && motif) {
+        await noterLesCorrections(tx, {
+          devoirId: demande.devoirId,
+          copies: [{ personneId: demande.personneId, avant: { valeur: demande.valeur, absent: demande.absent }, apres }],
+          epreuve: false,
+          motif,
+          par: moi?.id ?? null
+        });
+      }
       await tx
         .update(rectifications)
         .set({
@@ -107,6 +133,10 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
           .where(eq(notes.id, demande.noteId));
       }
     });
+
+    if (changee && motif) {
+      await prevenirDeLaCorrection(base, await getStalwartCredentials(request), { libelle: demande.libelle, motif, personneIds: [demande.personneId], epreuve: null });
+    }
 
     await tracer({
       sujet: garde.adresse,

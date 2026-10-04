@@ -15,13 +15,13 @@
  * chaque note saisie, et aucun conseil ne l'a arrêtée. Le bulletin, lui, se
  * compose après la clôture sur des tuples gelés.
  */
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { inscriptions, presences, seances } from '@/db/schema';
+import { inscriptions, notesCorrections, presences, seances } from '@/db/schema';
 import type { Portee } from '@/lib/sis/portee';
 import type { TableauDesLiens } from '@/lib/sis/liens';
 import { grillesDesMoyennes } from '@/lib/sis/moyennes-en-base';
-import { moyennesDeLaGrille } from '@/lib/sis/moyennes';
+import { moyennesDeLaGrille, type Grille } from '@/lib/sis/moyennes';
 import { etatDeLAbsence } from '@/lib/sis/absences';
 import { collesDesEleves, type MatiereDeColles } from '@/lib/sis/colles-suivi';
 
@@ -33,6 +33,11 @@ export interface DevoirDeSuivi {
   jour: string;
   /** `null` : ni note saisie, ni fourchette d'harmonisation posée. */
   note: number | null;
+  /**
+   * **La dernière correction après le rendu** (0.04.4) : quand, et le motif
+   * écrit pour l'élève. Celle de la copie, ou celle de l'épreuve entière.
+   */
+  correction: { le: string; motif: string } | null;
 }
 
 export interface MatiereDeSuivi {
@@ -69,7 +74,8 @@ export async function suiviDesEleves(
     tableau,
     fuseau,
     delaiHeures,
-    maintenant
+    maintenant,
+    rendusSeuls = false
   }: {
     classeId: string;
     annee: string;
@@ -78,11 +84,19 @@ export async function suiviDesEleves(
     fuseau: string;
     delaiHeures: number;
     maintenant: Date;
+    /**
+     * **L'élève qui lit sa fiche** (0.04.4) : seules les épreuves rendues,
+     * et sa moyenne sur elles seules — une moyenne qui compterait une note
+     * non rendue la laisserait deviner.
+     */
+    rendusSeuls?: boolean;
   }
 ): Promise<Map<string, Suivi>> {
-  const grilles = (await grillesDesMoyennes(base, { annee, portee, tableau })).filter(
-    (g) => g.classeId === classeId
-  );
+  const grilles = (await grillesDesMoyennes(base, { annee, portee, tableau }))
+    .filter((g) => g.classeId === classeId)
+    .map((g) => (rendusSeuls ? lesRendus(g) : g));
+
+  const lesCorrections = await correctionsDesDevoirs(base, grilles.flatMap((g) => g.devoirs.map((d) => d.id)));
 
   const lesAbsences = await base
     .select({ personneId: presences.personneId, etat: presences.etat, fin: seances.fin })
@@ -149,7 +163,8 @@ export async function suiviDesEleves(
             id: d.id,
             libelle: d.libelle,
             jour: d.jour,
-            note: sienne?.notes[d.id] ?? null
+            note: sienne?.notes[d.id] ?? null,
+            correction: lesCorrections.get(`${d.id}:${personneId}`) ?? lesCorrections.get(`${d.id}:`) ?? null
           })),
           moyenne: parEleve.get(personneId)?.valeur ?? null
         };
@@ -160,6 +175,36 @@ export async function suiviDesEleves(
   }
 
   return suivis;
+}
+
+/** La grille réduite aux épreuves que l'élève peut lire. */
+function lesRendus(g: Grille): Grille {
+  const lus = new Set(g.devoirs.filter((d) => d.rendu).map((d) => d.id));
+  return {
+    ...g,
+    devoirs: g.devoirs.filter((d) => lus.has(d.id)),
+    eleves: g.eleves.map((e) => ({
+      ...e,
+      notes: Object.fromEntries(Object.entries(e.notes).filter(([id]) => lus.has(id))),
+      absents: e.absents?.filter((id) => lus.has(id))
+    }))
+  };
+}
+
+/**
+ * **La dernière correction de chaque copie et de chaque épreuve**, par
+ * `devoir:personne` (`devoir:` pour l'épreuve entière).
+ */
+async function correctionsDesDevoirs(base: Base, devoirIds: string[]): Promise<Map<string, { le: string; motif: string }>> {
+  const parCle = new Map<string, { le: string; motif: string }>();
+  if (devoirIds.length === 0) return parCle;
+  const lignes = await base
+    .select({ devoirId: notesCorrections.devoirId, personneId: notesCorrections.personneId, motif: notesCorrections.motif, le: notesCorrections.le })
+    .from(notesCorrections)
+    .where(inArray(notesCorrections.devoirId, devoirIds))
+    .orderBy(asc(notesCorrections.le));
+  for (const l of lignes) parCle.set(`${l.devoirId}:${l.personneId ?? ''}`, { le: l.le.toISOString(), motif: l.motif });
+  return parCle;
 }
 
 /** Un suivi vide — pour qui est inscrit sans qu'aucune grille ne le porte encore. */

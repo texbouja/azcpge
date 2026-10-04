@@ -87,7 +87,8 @@ export async function GET(request: NextRequest) {
         coefficient: devoirs.coefficient,
         noteMin20: devoirs.noteMin20,
         noteMax20: devoirs.noteMax20,
-        source: devoirs.source
+        source: devoirs.source,
+        renduLe: devoirs.renduLe
       })
       .from(devoirs)
       .innerJoin(periodes, eq(periodes.id, devoirs.periodeId))

@@ -41,6 +41,8 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { etendueSurLesNotes, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { liensDeLEcran } from '@/lib/sis/liens';
 import { classesDeLaPeriode, correcteursPossibles, jugerLeDevoir } from '@/lib/sis/devoir-en-base';
+import { fourchetteChangee, memeCopie, motifLu, MOTIF_REQUIS, noterLesCorrections, prevenirDeLaCorrection, type CopieChangee } from '@/lib/sis/note-rendue';
+import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { faceJugeeLisible } from '@/lib/sis/devoir-corps';
 import type { LigneImportee } from '@/lib/import/lecture';
 import {
@@ -72,7 +74,8 @@ async function lEpreuve(base: ReturnType<typeof baseSis>, id: string) {
       coefficient: devoirs.coefficient,
       noteMin20: devoirs.noteMin20,
       noteMax20: devoirs.noteMax20,
-      source: devoirs.source
+      source: devoirs.source,
+      renduLe: devoirs.renduLe
     })
     .from(devoirs)
     .innerJoin(periodes, eq(periodes.id, devoirs.periodeId))
@@ -412,6 +415,12 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
      * (contrainte `notes_absent_ou_notee`). Revenir à « pas encore corrigé »
      * est un état, pas une valeur.
      */
+    // **Une copie rendue ne redevient pas « pas encore corrigée »** (0.04.4) :
+    // l'élève l'a lue, et l'épreuve ne se rend qu'entière.
+    if (!absent && vide && epreuve.renduLe && avant) {
+      return NextResponse.json({ error: 'copie_rendue', champs: ['valeur'] }, { status: 409 });
+    }
+
     if (!absent && vide) {
       await base.delete(notes).where(and(eq(notes.devoirId, id), eq(notes.personneId, personneId)));
       return NextResponse.json({ personneId, valeur: null, absent: false, correcteurId: null });
@@ -427,21 +436,38 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
       return NextResponse.json({ error: 'valeur_invalide', champs: ['valeur'] }, { status: 400 });
     }
 
-    await base
-      .insert(notes)
-      .values({
-        id: crypto.randomUUID(),
-        devoirId: id,
-        personneId,
-        valeur,
-        absent,
-        correcteurId,
-        saisiePar: scribe?.id ?? null
-      })
-      .onConflictDoUpdate({
-        target: [notes.devoirId, notes.personneId],
-        set: { valeur, absent, correcteurId, saisiePar: scribe?.id ?? null }
-      });
+    /**
+     * **Une note rendue ne change pas sans motif** (0.04.4). Poser un
+     * correcteur n'en demande pas : l'élève ne lit pas qui l'a corrigé.
+     */
+    const changee = epreuve.renduLe !== null && !memeCopie(avant ?? null, { valeur, absent });
+    const motif = motifLu(corps.motif);
+    if (changee && !motif) return NextResponse.json(MOTIF_REQUIS, { status: 400 });
+
+    await base.transaction(async (tx) => {
+      await tx
+        .insert(notes)
+        .values({
+          id: crypto.randomUUID(),
+          devoirId: id,
+          personneId,
+          valeur,
+          absent,
+          correcteurId,
+          saisiePar: scribe?.id ?? null
+        })
+        .onConflictDoUpdate({
+          target: [notes.devoirId, notes.personneId],
+          set: { valeur, absent, correcteurId, saisiePar: scribe?.id ?? null }
+        });
+      if (changee && motif) {
+        await noterLesCorrections(tx, { devoirId: id, copies: [{ personneId, avant: avant ?? null, apres: { valeur, absent } }], epreuve: false, motif, par: scribe?.id ?? null });
+      }
+    });
+
+    if (changee && motif) {
+      await prevenirDeLaCorrection(base, await getStalwartCredentials(request), { libelle: epreuve.libelle, motif, personneIds: [personneId], epreuve: null });
+    }
 
     await tracer({
       sujet: garde.adresse,
@@ -580,8 +606,25 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
       const [scribe] = await base.select({ id: personnes.id }).from(personnes).where(eq(personnes.email, garde.adresse)).limit(1);
       const aEcrire = verdicts.filter((v) => v.ecriture && Object.keys(v.erreurs).length === 0);
 
-      await jugerLeDevoir(base, id, face.face);
+      /**
+       * **Une épreuve rendue ne change pas sans motif** (0.04.4) : ni une
+       * copie, ni la fourchette, qui déplace la note de tous. Un seul motif
+       * par enregistrement, demandé avant que rien ne s'écrive.
+       */
+      const changees: CopieChangee[] = epreuve.renduLe
+        ? aEcrire
+            .map((v) => ({ personneId: v.id, avant: ctx.enBase.get(v.id) ?? null, apres: { valeur: v.ecriture!.valeur, absent: v.ecriture!.absent } }))
+            .filter((c) => !memeCopie(c.avant, c.apres))
+        : [];
+      const deLEpreuve = epreuve.renduLe !== null && fourchetteChangee(epreuve, face.face);
+      const motif = motifLu(corps.motif);
+      if ((changees.length || deLEpreuve) && !motif) return NextResponse.json(MOTIF_REQUIS, { status: 400 });
+
       await base.transaction(async (tx) => {
+        await jugerLeDevoir(tx, id, face.face);
+        if (motif && (changees.length || deLEpreuve)) {
+          await noterLesCorrections(tx, { devoirId: id, copies: changees, epreuve: deLEpreuve, motif, par: scribe?.id ?? null });
+        }
         for (const v of aEcrire) {
           const e = v.ecriture!;
           await tx
@@ -591,6 +634,15 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
         }
       });
       ecrites = aEcrire.length;
+
+      if (motif && (changees.length || deLEpreuve)) {
+        await prevenirDeLaCorrection(base, await getStalwartCredentials(request), {
+          libelle: epreuve.libelle,
+          motif,
+          personneIds: changees.map((c) => c.personneId),
+          epreuve: deLEpreuve ? { classeIds: epreuve.classeIds, annee: epreuve.annee } : null
+        });
+      }
 
       await tracer({
         sujet: garde.adresse,

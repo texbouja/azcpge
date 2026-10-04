@@ -63,7 +63,8 @@ export async function grillesDesMoyennes(
       noteMin20: devoirs.noteMin20,
       noteMax20: devoirs.noteMax20,
       periodeId: devoirs.periodeId,
-      source: devoirs.source
+      source: devoirs.source,
+      renduLe: devoirs.renduLe
     })
     .from(devoirs)
     .innerJoin(periodes, eq(periodes.id, devoirs.periodeId))
@@ -203,7 +204,8 @@ export async function grillesDesMoyennes(
           jour: d.jour,
           trimestre: trimestreDuJour(d.jour, bornes)?.rang ?? null,
           coefficient: d.coefficient,
-          sansEchelle: d.source !== 'colles' && (d.noteMin20 === null || d.noteMax20 === null)
+          sansEchelle: d.source !== 'colles' && (d.noteMin20 === null || d.noteMax20 === null),
+          rendu: d.source === 'colles' || d.renduLe !== null
         })),
         eleves: sesEleves.map((e) => ({
           personneId: e.personneId,

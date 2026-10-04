@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, lt, or, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import {
   classes,
@@ -108,7 +108,9 @@ export async function objetDeLEleve(base: BaseOuTx, nature: NatureDeReclamation,
       and(eq(inscriptions.personneId, eleveId), eq(inscriptions.annee, periodes.annee), eq(inscriptions.classeId, periodesClasses.classeId))
     )
     .leftJoin(matieres, eq(matieres.id, periodes.matiereId))
-    .where(eq(devoirs.id, objetId))
+    // Une note qu'il n'a pas lue ne se réclame pas : l'épreuve est rendue
+    // (0.04.4), ou ses notes viennent des colles, lues à mesure.
+    .where(and(eq(devoirs.id, objetId), or(isNotNull(devoirs.renduLe), eq(devoirs.source, 'colles'))))
     .limit(1);
   if (!l) return null;
   return {

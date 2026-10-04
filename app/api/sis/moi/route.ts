@@ -142,7 +142,9 @@ export async function GET(request: NextRequest) {
         tableau: await liensDeLEcran(base, 'notes'),
         fuseau: configuration.fuseau,
         delaiHeures: configuration.delaiJustificationHeures,
-        maintenant: new Date()
+        maintenant: new Date(),
+        // Il ne lit que les épreuves rendues (0.04.4).
+        rendusSeuls: true
       });
 
       suivi = suivis.get(personne.id) ?? null;

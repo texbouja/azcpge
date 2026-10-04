@@ -18,6 +18,11 @@ export interface DevoirDeGrille {
   coefficient: string;
   /** Vrai quand l'épreuve n'a pas de fourchette : rien n'est sur 20. */
   sansEchelle: boolean;
+  /**
+   * **L'élève peut-il la lire ?** Vrai une fois l'épreuve rendue (0.04.4), et
+   * toujours pour un devoir « Colles », dont les notes se lisent à mesure.
+   */
+  rendu?: boolean;
 }
 
 export interface EleveDeGrille {
