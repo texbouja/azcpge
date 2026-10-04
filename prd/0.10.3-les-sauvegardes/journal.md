@@ -78,3 +78,7 @@ plateforme vers sa nouvelle infrastructure ; 0.40 prépare justement cette
 migration. Le lot 2 passe à 0.10.2 (§ 8), et ne retient pas la clôture.
 L'alerte d'essai du 4 oct. ne la retient pas non plus : le canal a déjà
 sonné (lot 1).
+
+**Question → réponse (Sadik, 4 oct.), l'alerte d'essai.** Elle est arrivée
+sur son téléphone à 15 h 11, sous le titre « Recette 0.10.3 — essai du
+canal ».

@@ -29,3 +29,8 @@ l'avatar la demanderait pour chaque correspondant, rien que pour revenir
 aux initiales. La route est retirée et l'avatar ne la demande plus, ce qui
 retire aussi le réglage *icônes des expéditeurs*. Sans session comme avec,
 la route rend 404 : J1 est clos, et il n'y a pas de route à garder.
+
+**Question → réponse (Sadik, 4 oct.), les durées de conservation de la
+politique.** « La rétention n'engage personne pour l'instant. Elle sera
+reformulée par les vrais commanditaires du projet. » Aucun mécanisme n'est
+à poser pour elle.
