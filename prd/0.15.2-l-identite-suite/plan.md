@@ -120,3 +120,11 @@ les sous-domaines de `az.mpstar.ma`, qui n'en a pas. Pas de `preload`.
 4. ~~Les seuils de B3~~ — tranchés (Sadik, 4 oct.) : 20 échecs par heure
    et par adresse (ban d'un jour), 10 par heure et par compte (un quart
    d'heure de fermeture).
+
+## 7. La clôture (Sadik, 4 oct.)
+
+Le chantier se ferme sur sa recette. Deux vérifications ne se font qu'à
+l'usage, et ne le retiennent pas : l'entrée de `sisadmin` au tableau de
+bord (son chemin, la connexion automatique du rôle `admin`, n'a pas
+changé) ; un retour réel de Google sous TOTP, le jour où l'un des cinq
+comptes lie le sien (couvert par les essais).

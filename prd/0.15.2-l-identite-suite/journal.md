@@ -52,3 +52,7 @@ Stalwart reste à cent échecs par jour.** L'essai est revenu à l'identique
 `authBanPeriod` est nul et le ban posé n'expire jamais (« Expires At :
 none ») ; en production, la durée est d'un jour. À garder en tête si l'on
 touche un jour à `Security`.
+
+**Question → réponse (Sadik, 4 oct.), la clôture.** Ne pas retenir une
+clôture sur ce qui ne se réalise pas maintenant : l'entrée de `sisadmin` et
+un retour réel de Google se vérifient à l'usage.
