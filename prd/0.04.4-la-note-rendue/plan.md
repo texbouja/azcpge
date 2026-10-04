@@ -103,18 +103,16 @@ elles étaient lisibles, et le restent.
   libres.
 - **Le bulletin** se compose déjà sur des valeurs gelées.
 
-## 6. À trancher
+## 6. Tranché (Sadik, 4 oct.)
 
-1. **Le nom du geste** : **« Rendre »** (rendre les copies), puisque
-   « Publier » est pris par l'agenda. Ou un autre mot.
-2. **Qui rend** : la scolarité, qui tient `notes › saisir`. Ou bien le
-   professeur aussi, pour ses épreuves.
-3. **Toutes les copies d'abord** : refuser de rendre une épreuve
-   incomplète (recommandé, § 3.1). Ou bien rendre quand même, et traiter
-   chaque copie ajoutée ensuite comme une correction de toute l'épreuve.
-4. **Un rendu ne se reprend pas** (recommandé) : une erreur se corrige avec
-   un motif. Le reprendre ferait disparaître une note déjà lue, sans
-   explication.
-5. **L'élève est-il prévenu** quand une épreuve est rendue, ou qu'une note
-   est corrigée ? Par un courrier, comme les rappels, ou rien de plus que
-   l'écran.
+1. **Le geste se nomme « Rendre »** : l'épreuve est *rendue* ou *à rendre*.
+2. **La scolarité rend** (`notes › saisir`) ; le professeur reste en
+   lecture.
+3. **Toutes les copies d'abord** : une épreuve incomplète ne se rend pas.
+4. **Un rendu ne se reprend pas**. La question le posait comme acquis, et
+   Sadik ne l'a pas contesté : une erreur se corrige avec un motif.
+5. **Un courrier à la correction seule.** Le rendu se découvre à l'écran.
+   Une note corrigée prévient l'élève par un courrier qui porte le motif ;
+   une correction du barème ou de la fourchette prévient tous les élèves
+   de l'épreuve, en copie cachée. Le courrier part du compte de qui
+   corrige, comme les avis du LMS (`expedierCourrier`).

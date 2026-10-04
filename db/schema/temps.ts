@@ -290,9 +290,46 @@ export const devoirs = pgTable(
     creeLe: instant('cree_le')
       .notNull()
       .default(sql`now()`),
-    creePar: text('cree_par').references(() => personnes.id)
+    creePar: text('cree_par').references(() => personnes.id),
+    /**
+     * **Le rendu** (0.04.4, migration 0110) : l'instant où la scolarité a
+     * rendu l'épreuve. Avant, l'élève n'en lit pas la note ; après, elle ne
+     * change plus sans un motif (`notesCorrections`). Il ne se reprend pas.
+     */
+    renduLe: instant('rendu_le'),
+    renduPar: text('rendu_par').references(() => personnes.id)
   },
   (table) => [uniqueIndex('devoirs_periode').on(table.periodeId)]
+);
+
+/**
+ * **Ce qui a changé après le rendu, et pourquoi** (0.04.4, migration 0110).
+ *
+ * Une ligne par élève dont la note a bougé, ou une ligne sans élève quand la
+ * correction porte sur l'épreuve (le barème, la fourchette) : chaque élève lit
+ * alors le même motif. La clé est l'épreuve et l'élève, non la ligne de note,
+ * qui change d'identifiant à chaque saisie.
+ */
+export const notesCorrections = pgTable(
+  'notes_corrections',
+  {
+    id: text('id').primaryKey(),
+    devoirId: text('devoir_id')
+      .notNull()
+      .references(() => devoirs.id, { onDelete: 'cascade' }),
+    personneId: text('personne_id').references(() => personnes.id),
+    avantValeur: numeric('avant_valeur', { precision: 6, scale: 2 }),
+    avantAbsent: boolean('avant_absent'),
+    apresValeur: numeric('apres_valeur', { precision: 6, scale: 2 }),
+    apresAbsent: boolean('apres_absent'),
+    /** Ce que lit l'élève, tel que la scolarité l'a écrit. */
+    motif: text('motif').notNull(),
+    par: text('par').references(() => personnes.id),
+    le: instant('le')
+      .notNull()
+      .default(sql`now()`)
+  },
+  (table) => [index('notes_corrections_devoir').on(table.devoirId), index('notes_corrections_personne').on(table.personneId)]
 );
 
 /**

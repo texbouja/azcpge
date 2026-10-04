@@ -14,3 +14,8 @@ portera un autre (plan, § 6, point 1).
 *Ma fiche* (avec sa moyenne), et les réclamations. Les trois doivent se
 fermer ensemble. Fermer seulement l'écran laisserait voir la note à
 travers la moyenne de *Ma fiche*.
+
+**Question → réponse (Sadik, 4 oct.), les cinq points du plan.** « Rendre »,
+par la scolarité, toutes les copies d'abord, et un courrier à la correction
+seule. Que le rendu ne se reprenne pas était posé comme acquis dans la
+question, et n'a pas été contesté.
