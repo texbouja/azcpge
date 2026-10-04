@@ -77,31 +77,35 @@ export async function purgerLesAvis({ sql, creds, pourDeVrai, journal }: Context
         journal(`  ✗ ${adresse} : aucune boîte.`);
         continue;
       }
-      const chercher = async (position: number) => {
-        const [r] = ((await avecPatience(() =>
-          serverStalwartJmap(
-            siens,
-            [['Email/query', { accountId, filter: { header: [ENTETE_LIEN] }, position, limit: PAR_LOT, calculateTotal: true }, 'q']],
-            USING
-          )
-        )) ?? [['erreur', { motif: 'débit' }, 'q']]) as unknown as Reponse[];
-        if (r[0] !== 'Email/query') throw new Error(`Email/query : ${JSON.stringify(r[1]).slice(0, 200)}`);
-        return r[1] as { ids: string[]; total: number };
-      };
-
-      const premier = await chercher(0);
-      if (!premier.total) continue;
+      // Le filtre `header` de Email/query ne trouve rien chez Stalwart pour
+      // un en-tête qu'il n'indexe pas (journal, 4 oct.) : on lit l'en-tête de
+      // chaque courriel, par lots, et l'on garde ceux qui le portent.
+      const appeler = async (calls: unknown[]) =>
+        ((await avecPatience(() => serverStalwartJmap(siens, calls as never, USING))) ?? [['erreur', { motif: 'débit' }, 'x']]) as unknown as Reponse[];
+      const marques: string[] = [];
+      for (let position = 0; ; position += PAR_LOT) {
+        const [q, g] = await appeler([
+          ['Email/query', { accountId, position, limit: PAR_LOT }, 'q'],
+          ['Email/get', { accountId, '#ids': { resultOf: 'q', name: 'Email/query', path: '/ids' }, properties: ['id', `header:${ENTETE_LIEN}:asText`] }, 'g']
+        ]);
+        if (q[0] !== 'Email/query' || g[0] !== 'Email/get') throw new Error(`lecture : ${JSON.stringify(q[1]).slice(0, 200)}`);
+        const ids = (q[1].ids as string[] | undefined) ?? [];
+        for (const e of (g[1].list as Array<Record<string, unknown>> | undefined) ?? []) {
+          if (e[`header:${ENTETE_LIEN}:asText`]) marques.push(e.id as string);
+        }
+        if (ids.length < PAR_LOT) break;
+      }
+      if (!marques.length) continue;
       if (!pourDeVrai) {
-        journal(`  → ${adresse} : ${premier.total} courriel(s)`);
-        total += premier.total;
+        journal(`  → ${adresse} : ${marques.length} courriel(s)`);
+        total += marques.length;
         continue;
       }
       let partis = 0;
-      for (let lot = premier; lot.ids.length; lot = await chercher(0)) {
-        const [r] = ((await avecPatience(() => serverStalwartJmap(siens, [['Email/set', { accountId, destroy: lot.ids }, 's']], USING))) ??
-          [['erreur', { motif: 'débit' }, 's']]) as unknown as Reponse[];
+      for (let i = 0; i < marques.length; i += PAR_LOT) {
+        const [r] = await appeler([['Email/set', { accountId, destroy: marques.slice(i, i + PAR_LOT) }, 's']]);
         const detruits = (r[1].destroyed as string[] | undefined) ?? [];
-        if (r[0] !== 'Email/set' || detruits.length === 0) throw new Error(`Email/set : ${JSON.stringify(r[1]).slice(0, 200)}`);
+        if (r[0] !== 'Email/set') throw new Error(`Email/set : ${JSON.stringify(r[1]).slice(0, 200)}`);
         partis += detruits.length;
       }
       journal(`  ✓ ${adresse} : ${partis} courriel(s) supprimé(s)`);
