@@ -100,6 +100,8 @@ export function Colles() {
   return (
     <div className="mx-auto max-w-6xl space-y-3 px-4 py-4">
       <div className="flex flex-wrap items-center gap-2">
+        {/* Sur téléphone, la barre du haut porte déjà le titre. */}
+        <h2 className="hidden sm:block me-2 text-base font-semibold">{t("ecran_colles")}</h2>
         <select value={classeId} onChange={(e) => setClasseId(e.target.value)} aria-label={t("colles_classe")} className={choix}>
           {etat.classes.map((c) => (
             <option key={c.id} value={c.id}>

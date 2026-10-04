@@ -186,6 +186,8 @@ export function Classes({ classeId }: { classeId: string | null }) {
   return (
     <div className="flex flex-col h-full min-h-0">
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
+        {/* Sur téléphone, la barre du haut porte déjà le titre. */}
+        <h2 className="hidden sm:block text-base font-semibold">{t("ecran_classes")}</h2>
         <div className="flex flex-wrap gap-1.5">
           {classes.length > 1 && (
             <button
