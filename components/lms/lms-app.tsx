@@ -127,7 +127,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (entreesColles.length) {
       montees.push({ id: "colles", titre: t("section_colles"), entrees: entreesColles } as (typeof montees)[number]);
     }
-    // **Activités** (0.20.1) : Actives et Archives pour qui en forme ou les
+    // **Activités** (0.20.1) : Courantes et Archives pour qui en forme ou les
     // regarde, puis le fil de chacune de ses activités vivantes. Une archive
     // s'ouvre depuis Archives.
     const siennes = donnees.cohortes ?? [];

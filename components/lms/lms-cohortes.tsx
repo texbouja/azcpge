@@ -9,7 +9,7 @@ import { Link } from "@/i18n/navigation";
 import { FormulaireCohorte, type CohorteExistante, type ContexteFormulaire } from "@/components/sis/formulaire-cohorte";
 
 /**
- * **Activités — Actives, Archives** (chantier 0.20.1) — les cohortes que le
+ * **Activités — Courantes, Archives** (chantier 0.20.1) — les cohortes que le
  * professeur forme ou encadre ; toutes, pour la direction. Le mot visible est
  * « activité » (Sadik, 28 sept.). Une activité passée sa fin est une archive :
  * elle se lit, rien de plus. Le formulaire est celui de *Groupes*, en mode

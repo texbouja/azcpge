@@ -110,7 +110,7 @@ export async function GET(request: NextRequest) {
 
     // **Ses cohortes** (0.20.1) : celles dont il est membre, pour la vie, et
     // celles qu'il a formées ou encadre — chacune a son fil.
-    // La direction les voit toutes : leurs fils s'ouvrent depuis Actives et
+    // La direction les voit toutes : leurs fils s'ouvrent depuis Courantes et
     // Archives, sans entrée chacun dans la barre.
     const siennes = tout ? null : await cohortesDeLActeur(base, garde.adresse, personneId);
     const idsCohortes = siennes ? [...new Set([...siennes.membre, ...siennes.animees.keys()])] : [];
