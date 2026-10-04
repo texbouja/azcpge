@@ -131,7 +131,7 @@ export const tabSearchPaths: Record<Tab, string[]> = {
   files: ['settings.files'],
   protocol_handlers: ['protocol_handlers'],
   sidebar_apps: ['settings.sidebar_apps', 'sidebar_apps'],
-  sis_centre: ['settings.sis.fuseau_title', 'settings.sis.fuseau_description'],
+  sis_centre: ['settings.sis.scan_title', 'settings.sis.scan_pages_label', 'settings.sis.stockage_title', 'settings.sis.stockage_quota', 'settings.sis.stockage_plafond'],
   sis_absences: [
     'settings.sis.absences_title',
     'settings.sis.absences_description',
