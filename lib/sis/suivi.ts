@@ -179,7 +179,7 @@ export async function suiviDesEleves(
 }
 
 /** La grille réduite aux épreuves que l'élève peut lire. */
-function lesRendus(g: Grille): Grille {
+export function lesRendus(g: Grille): Grille {
   const lus = new Set(g.devoirs.filter((d) => d.rendu).map((d) => d.id));
   return {
     ...g,
