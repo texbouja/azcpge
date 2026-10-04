@@ -35,6 +35,12 @@ fenêtre ou l'écran qui la traite, et c'est là qu'elle se fait.
 9. **Les tâches personnelles**, en première version : titre, note, jour,
    heure. Ni répétition ni priorité ; elles viendront si l'usage les
    demande.
+10. **Qui a l'écran : le professeur et l'élève** (`tutor`, `eleve` ; le
+    colleur extérieur est `tutor`). Le staff ne l'a pas. L'élève n'y a
+    d'abord que ses tâches personnelles ; viendront, **hors de ce
+    chantier**, les devoirs à rendre et le suivi du TIPE. Les genres de
+    tâches dues restent donc ouverts : un genre de plus, c'est une fonction
+    de plus dans `lib/taches-dues/`, sans toucher à l'écran.
 
 ## 2. Ce qui existe (lu le 4 oct.)
 
@@ -162,8 +168,8 @@ La barre du module d'arrivée éclaire son écran comme d'habitude ; le rail
 ## 5. Les droits
 
 - **L'écran** `taches` s'ouvre par `rbac_ecrans` (migration 0106) :
-  `consulter` et `ecrire` pour les rôles retenus au § 7. Chacun n'y voit
-  et n'y écrit que ses propres tâches personnelles.
+  `consulter` et `ecrire` pour `tutor` et `eleve` (§ 1, point 10). Chacun
+  n'y voit et n'y écrit que ses propres tâches personnelles.
 - **Les tâches dues** s'affichent pour qui elles visent : le professeur du
   cours pour l'appel, le cahier et le programme ; le colleur du créneau pour
   les planches et les rapports. C'est la même règle que les rappels. Les
@@ -191,7 +197,4 @@ La barre du module d'arrivée éclaire son écran comme d'habitude ; le rail
 
 ## 7. À trancher
 
-1. **Qui a l'écran.** Je propose : tous les rôles du SIS, élève compris.
-   L'élève n'y a que ses tâches personnelles ; le professeur et le
-   colleur y ont aussi leurs tâches dues. Ou bien le professeur seul,
-   comme *Ma semaine* ?
+Rien (§ 1, point 10, le 4 oct.).

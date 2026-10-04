@@ -41,3 +41,7 @@ navigation.** Le rail y mène déjà par un lien du site, côté client, sans
 recharger ; la session et le rail restent. Ce qui manque, ce sont les liens
 qui ouvrent la fenêtre plutôt que l'écran, et le retour à la liste quand
 elle se ferme (plan, § 3.4).
+
+**Question — qui a l'écran.** *Sadik* : le professeur et l'élève. Les
+élèves y auront plus tard leurs devoirs à rendre et le suivi du TIPE — hors
+de ce chantier.
