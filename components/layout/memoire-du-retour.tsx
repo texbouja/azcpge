@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "@/i18n/navigation";
-import { accueilDe, estUnePage } from "@/lib/accueil";
+import { accueilDe, estUnePage, sansLaLangue } from "@/lib/accueil";
 import { useSettingsStore } from "@/stores/settings-store";
 
 /**
@@ -17,11 +17,15 @@ import { useSettingsStore } from "@/stores/settings-store";
 const CLE = "azcpge.retour-hors-parametres";
 
 export function lireLeRetour(): string {
+  let garde: string | null = null;
   try {
-    return sessionStorage.getItem(CLE) || accueilDe(useSettingsStore.getState().pageDAccueil);
+    garde = sessionStorage.getItem(CLE);
   } catch {
-    return accueilDe(useSettingsStore.getState().pageDAccueil);
+    /* stockage indisponible : la page d'accueil */
   }
+  // Revalidé à la lecture : un onglet ouvert avant la correction peut garder
+  // un chemin de passage, ou un chemin qui porte sa langue.
+  return garde && estUnePage(garde) ? sansLaLangue(garde) : accueilDe(useSettingsStore.getState().pageDAccueil);
 }
 
 export function MemoireDuRetour() {
@@ -29,9 +33,10 @@ export function MemoireDuRetour() {
   useEffect(() => {
     // Une page de passage (connexion, invitation…) ne se garde pas : y
     // revenir mènerait à une page morte.
-    if (!estUnePage(chemin)) return;
+    const ici = sansLaLangue(`${chemin}${window.location.search}`);
+    if (!estUnePage(ici)) return;
     try {
-      sessionStorage.setItem(CLE, `${chemin}${window.location.search}`);
+      sessionStorage.setItem(CLE, ici);
     } catch {
       /* stockage indisponible : le retour ira à la porte du socle */
     }

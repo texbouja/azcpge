@@ -1,3 +1,5 @@
+import { locales } from '@/i18n/routing';
+
 /**
  * **La porte du socle** (chantier 0.12, tranché par Sadik le 23 sept. 2026).
  *
@@ -35,5 +37,17 @@ export function accueilDe(choix: string | null | undefined): string {
  */
 export function estUnePage(chemin: string): boolean {
   if (!chemin.startsWith('/') || chemin.startsWith('//')) return false;
-  return !/^\/(settings|login|admin|invitation|auth|setup)(\/|$|\?|#)/.test(chemin);
+  return !/^\/(settings|login|admin|invitation|auth|setup)(\/|$|\?|#)/.test(sansLaLangue(chemin));
+}
+
+/**
+ * **Le chemin sans sa langue** : `/en/login` → `/login`, `/fr` → `/`. Le
+ * routeur du site ajoute la langue active ; un chemin qui la porte déjà
+ * deviendrait `/fr/en/login`, une page qui n'existe pas (Sadik, 4 oct. :
+ * déconnecté dans les Paramètres, le retour y menait).
+ */
+export function sansLaLangue(chemin: string): string {
+  const m = chemin.match(/^\/([a-z]{2})(?=[/?#]|$)/);
+  if (!m || !(locales as readonly string[]).includes(m[1])) return chemin;
+  return chemin.slice(m[0].length) || '/';
 }

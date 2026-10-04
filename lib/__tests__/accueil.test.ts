@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACCUEIL, accueilDe, estUnePage } from '@/lib/accueil';
+import { ACCUEIL, accueilDe, estUnePage, sansLaLangue } from '@/lib/accueil';
 
 describe('accueilDe', () => {
   it('rien de choisi : la porte du socle', () => {
@@ -29,5 +29,20 @@ describe('estUnePage', () => {
     expect(estUnePage('/settings')).toBe(false);
     expect(estUnePage('/sis/fiche')).toBe(true);
     expect(estUnePage('/')).toBe(true);
+  });
+});
+
+describe('sansLaLangue', () => {
+  it('retire la langue que le routeur rajouterait', () => {
+    expect(sansLaLangue('/en/login')).toBe('/login');
+    expect(sansLaLangue('/fr/sis/fiche?x=1')).toBe('/sis/fiche?x=1');
+    expect(sansLaLangue('/fr')).toBe('/');
+    expect(sansLaLangue('/sis/fiche')).toBe('/sis/fiche');
+    expect(sansLaLangue('/de/x')).toBe('/de/x');
+  });
+
+  it('une page de connexion préfixée n’est pas un écran où revenir', () => {
+    expect(estUnePage('/en/login')).toBe(false);
+    expect(estUnePage('/fr/settings')).toBe(false);
   });
 });
