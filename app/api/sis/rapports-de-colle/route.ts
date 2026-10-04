@@ -1,8 +1,8 @@
 /**
  * **Les rapports de colle, pour la direction** (chantier 0.22.2, lot 6) —
  * GET ?du&au&f=critere:valeur… : une carte par élève et par colle validée,
- * énoncé compris. Son droit à lui (`rapports_colles`, 0101) : la direction.
- * L'administration administre, elle ne lit pas (FOUNDATIONS, décision 8).
+ * énoncé compris. Son droit à lui (`rapports_colles`, 0101) : la direction,
+ * et `sisadmin`, qui voit pour corriger (FOUNDATIONS, décision 8 ; 0109).
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { asc, eq } from 'drizzle-orm';

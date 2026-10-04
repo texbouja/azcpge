@@ -120,8 +120,9 @@ function construire() {
         if (!(await porteLeRole(session.user.email, role))) throw new APIError('FORBIDDEN', { message: 'role_requis' });
       }),
     },
-    // L'administration ne lit pas (FOUNDATIONS, décision 8) : se faire passer
-    // pour un autre compte n'existe pas ici.
+    // L'usurpation de Better Auth reste fermée : *voir comme* passe par nos
+    // propres contrôles — l'accord de la personne, la trace, ni courrier ni
+    // fichiers (FOUNDATIONS, décision 8 ; `lib/identite/voir-comme.ts`).
     disabledPaths: ['/token', '/admin/impersonate-user', '/admin/stop-impersonating'],
     plugins: [
       // RS256 : l'algorithme que l'annuaire OIDC de Stalwart a vérifié sur le
