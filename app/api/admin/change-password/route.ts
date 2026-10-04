@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { changeAdminPassword } from '@/lib/admin/password';
+import { identiteDuSocle } from '@/lib/identite/mode';
 import { requireAdminAuth, getClientIP } from '@/lib/admin/session';
 import { auditLog } from '@/lib/admin/audit';
 import { logger } from '@/lib/logger';
@@ -11,6 +12,8 @@ export async function POST(request: NextRequest) {
   try {
     const result = await requireAdminAuth(request);
     if ('error' in result) return result.error;
+    // Sous l'identité du socle, la porte au mot de passe est fermée (0.15.2, B1).
+    if (identiteDuSocle()) return NextResponse.json({ error: 'Not Found' }, { status: 404 });
 
     const ip = getClientIP(request);
     const { currentPassword, newPassword } = await request.json();

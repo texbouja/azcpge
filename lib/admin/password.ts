@@ -10,6 +10,7 @@ import {
 } from './paths';
 import type { AdminConfigData, AdminStateData } from './types';
 import { readFileEnv } from '../read-file-env';
+import { identiteDuSocle } from '@/lib/identite/mode';
 
 const SCRYPT_KEYLEN = 64;
 const SCRYPT_COST = 16384; // 2^14
@@ -243,8 +244,14 @@ export async function updateLastLogin(): Promise<void> {
 
 /**
  * Check if admin dashboard is enabled (has a password configured).
+ *
+ * **Sous l'identité du socle, la porte au mot de passe est fermée**
+ * (0.15.2, B1) : un secret partagé, sans second facteur, ouvrait la
+ * configuration et l'envoi de code. Seul le rôle `admin` du socle
+ * (`sisadmin@`) entre, par la connexion automatique.
  */
 export function isAdminEnabled(): boolean {
+  if (identiteDuSocle()) return false;
   return cachedConfig !== null;
 }
 
