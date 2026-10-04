@@ -22,3 +22,16 @@ lier Google exige un TOTP, et l'entrée par Google le demande ensuite.
 
 **Question → réponse (Sadik), les seuils de B3.** Retenus : 20 échecs par
 heure et par adresse, 10 par heure et par compte, un quart d'heure.
+
+**Contradiction — baisser le seuil de Stalwart peut bannir sa passerelle.**
+Le plan (§ 3.3) portait les seuils du socle à Stalwart (IMAP, SMTP). Mais
+Stalwart a déjà banni trois fois sa propre passerelle (la sentinelle
+`veiller-sur-stalwart.sh` en est née), et le socle s'y authentifie pour
+tous depuis l'adresse de son conteneur : vingt échecs à l'heure au lieu de
+cent par jour rendraient ce ban bien plus probable. La version posée a un
+objet `AllowedIp` (adresse, échéance, raison) — aucune n'est posée — mais
+sa documentation ne dit pas s'il exempte seulement du ban ou s'il ouvre
+autre chose (le relais). **Non appliqué** : `AllowedIp` s'éprouve d'abord
+sur le Stalwart d'essai (des échecs au-delà du seuil depuis une adresse
+exemptée, puis depuis une autre), puis seulement les seuils et
+l'exemption des réseaux internes en production.

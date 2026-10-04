@@ -89,7 +89,8 @@ export function ConnexionDuSocle({ google }: { google: boolean }) {
     try {
       if (etape === "identifiants") {
         const { data, error } = await identiteClient.signIn.email({ email: qualifier(adresse), password: motDePasse, rememberMe: resterConnecte }, choix);
-        if (error) return setErreur(t("identite_refuse"));
+        // Le frein du compte et le ban de l'adresse se disent : attendre, ou changer de voie (0.15.2).
+        if (error) return setErreur(t(error.message === "compte_freine" ? "identite_compte_freine" : error.message === "adresse_bannie" ? "identite_adresse_bannie" : "identite_refuse"));
         if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) return setEtape("code");
         if (reprendre(data)) return;
         await ouvrir();

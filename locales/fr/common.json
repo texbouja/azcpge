@@ -74,6 +74,8 @@
     "identite_refuse": "Adresse ou mot de passe incorrect",
     "identite_code_refuse": "Code incorrect",
     "identite_totp_requis": "Google : TOTP requis pour ce compte",
+    "identite_compte_freine": "Trop d’essais : mot de passe fermé un quart d’heure. Clé d’accès ou Google restent ouverts.",
+    "identite_adresse_bannie": "Trop d’essais depuis cette adresse : réessayez demain.",
     "identite_google_non_lie": "Aucun compte lié à ce compte Google",
     "identite_cle_refusee": "Clé d'accès refusée",
     "oauth_error": {

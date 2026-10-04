@@ -483,14 +483,27 @@ export const rateLimit = identite.table("rate_limit", {
 
 /**
  * **Les adresses qui échouent, et celles qu'on bannit** (lot 12) — à nous,
- * non à Better Auth. Les seuils sont ceux de Stalwart : cent échecs de
- * connexion en un jour bannissent l'adresse un jour.
+ * non à Better Auth. Vingt échecs de connexion en une heure bannissent
+ * l'adresse un jour (0.15.2).
  */
 export const adresses = identite.table("adresses", {
   adresse: text("adresse").primaryKey(),
   echecs: integer("echecs").notNull().default(0),
   depuis: timestamp("depuis").defaultNow().notNull(),
   bannieJusqua: timestamp("bannie_jusqua"),
+});
+
+/**
+ * **Les comptes qui échouent, et ceux qu'on freine** (0.15.2, lot 3) — à
+ * nous, non à Better Auth. Dix échecs de connexion par mot de passe en une
+ * heure, de toutes adresses, ferment le mot de passe du compte un quart
+ * d'heure.
+ */
+export const comptesFreines = identite.table("comptes_freines", {
+  email: text("email").primaryKey(),
+  echecs: integer("echecs").notNull().default(0),
+  depuis: timestamp("depuis").defaultNow().notNull(),
+  fermeJusqua: timestamp("ferme_jusqua"),
 });
 
 /**

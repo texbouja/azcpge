@@ -74,6 +74,8 @@
     "identite_refuse": "Wrong address or password",
     "identite_code_refuse": "Wrong code",
     "identite_totp_requis": "Google: TOTP required for this account",
+    "identite_compte_freine": "Too many attempts: password sign-in closed for fifteen minutes. Passkey or Google still work.",
+    "identite_adresse_bannie": "Too many attempts from this address: try again tomorrow.",
     "identite_google_non_lie": "No account is linked to this Google account",
     "identite_cle_refusee": "Passkey refused",
     "oauth_error": {

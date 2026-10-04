@@ -22,7 +22,7 @@ import { passkey } from '@better-auth/passkey';
 import { oauthProvider } from '@better-auth/oauth-provider';
 import { nextCookies } from 'better-auth/next-js';
 import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from 'better-auth/api';
-import { estBannie, noterUnEchec, ROUTES_D_ENTREE } from '@/lib/identite/bannissement';
+import { estBannie, estFreine, noterUnEchec, noterUnEchecDuCompte, ROUTES_D_ENTREE } from '@/lib/identite/bannissement';
 import { baseSis } from '@/db/client';
 import * as schema from '@/db/schema/identite';
 import { CHEMIN_IDENTITE, urlDuSocle } from '@/lib/identite/mode';
@@ -89,10 +89,13 @@ function construire() {
         // Le TOTP des rôles qui administrent, au retour de Google (0.15.2, B4).
         await apresLeRetourDeGoogle(ctx);
         if (!ROUTES_D_ENTREE.has(ctx.path)) return;
-        const adresse = ctx.headers?.get('x-real-ip');
         const rendu = ctx.context.returned;
-        if (!adresse || !isAPIError(rendu) || (rendu as APIError).statusCode === 403) return;
-        await noterUnEchec(adresse);
+        if (!isAPIError(rendu) || (rendu as APIError).statusCode === 403) return;
+        // Par compte, de toutes adresses (0.15.2) : l'attaque répartie.
+        const email = (ctx.body as { email?: unknown } | undefined)?.email;
+        if (ctx.path === '/sign-in/email' && typeof email === 'string' && email) await noterUnEchecDuCompte(email);
+        const adresse = ctx.headers?.get('x-real-ip');
+        if (adresse) await noterUnEchec(adresse);
       }),
       before: createAuthMiddleware(async (ctx) => {
         // Lier Google, retirer le TOTP : la règle des rôles qui administrent (0.15.2, B4).
@@ -100,6 +103,10 @@ function construire() {
         if (ROUTES_D_ENTREE.has(ctx.path)) {
           const adresse = ctx.headers?.get('x-real-ip');
           if (adresse && (await estBannie(adresse))) throw new APIError('FORBIDDEN', { message: 'adresse_bannie' });
+          const email = (ctx.body as { email?: unknown } | undefined)?.email;
+          if (ctx.path === '/sign-in/email' && typeof email === 'string' && (await estFreine(email))) {
+            throw new APIError('FORBIDDEN', { message: 'compte_freine' });
+          }
           return;
         }
         if (ctx.path !== '/oauth2/authorize') return;
