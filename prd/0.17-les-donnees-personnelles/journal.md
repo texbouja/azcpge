@@ -1,0 +1,12 @@
+# 0.17 — Journal
+
+## 4 oct. 2026
+
+**Contradiction — « des élèves mineurs pour une part ».** Le relevé de 0.40
+(E1) le disait ; Sadik, le même jour, au chantier 0.02.7 : « Tout le monde
+est adulte dans le centre. Les prépas sont un cursus post-bac. » Le plan
+part de là.
+
+**Relevé — rien n'exige `root`.** Les fichiers compose des conteneurs sans
+rotation sont dans le dépôt ou sous `deploy` : la rotation des journaux se
+pose sans toucher au démon Docker.
