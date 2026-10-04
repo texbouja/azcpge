@@ -133,3 +133,16 @@ brouillon.
    **toute personne inscrite au centre**, élèves compris — les classes
    préparatoires sont un cursus post-bac, chacun y est adulte. Une adresse
    de groupe ou une adresse inconnue se refuse.
+
+## 7. La clôture (4 oct.)
+
+Éprouvé en ligne, sur poste et téléphone, avec le professeur de
+démonstration : le champ des droits propose les personnes et nomme celle
+qu'il vise ; une adresse de groupe se dit inconnue à l'écran et se refuse
+au serveur. Éprouvé par les essais : la lecture de la direction et de
+`sisadmin` (publié aux élèves, les espaces entre professeurs fermés), la
+garde en *voir comme* et sa trace, le refus des routes rôle par rôle.
+
+Se vérifient à l'usage, sans retenir la clôture : `sisadmin` devant ses
+quatre nouveaux écrans, la direction devant un espace entre professeurs,
+une correction faite en *voir comme* et sa trace.
