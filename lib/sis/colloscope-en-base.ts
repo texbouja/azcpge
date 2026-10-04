@@ -182,7 +182,9 @@ export async function colloscopesDeLAnnee(base: Base, annee: string, nature: Nat
     })
     .from(colloscopes)
     .innerJoin(classes, eq(classes.id, colloscopes.classeId))
-    .where(and(eq(colloscopes.annee, annee), eq(colloscopes.nature, nature)))
+    // La classe de démonstration reste hors des écrans réels (0.16, lot 2) :
+    // « DÉMO » se triant avant « MP* », l'écran s'ouvrait sur elle.
+    .where(and(eq(colloscopes.annee, annee), eq(colloscopes.nature, nature), eq(classes.demonstration, false)))
     .orderBy(asc(classes.nom));
   if (!tetes.length) return [];
 
