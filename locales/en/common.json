@@ -4895,7 +4895,22 @@
     "notes_compte": "{ecrire} to write · {erreurs} with errors · {total}",
     "enregistrer_n": "Save {n}",
     "personne_nouvelle": "New person",
-    "classes_toutes": "All"
+    "classes_toutes": "All",
+    "notes_rendre": "Return",
+    "notes_rendre_aide": "Students see their marks — cannot be undone",
+    "notes_rendre_pas_pret": "{saisies} / {attendues} copies · range",
+    "notes_rendre_titre": "Return the test",
+    "notes_rendre_message": "{libelle} — {n} copies",
+    "notes_motif": "Reason",
+    "notes_motif_aide": "Read by the student",
+    "devoirs_rendue": "Returned {jour}",
+    "devoirs_rendue_aide": "Students see their marks",
+    "fiche_note_corrigee": "{libelle} — corrected on {jour}: {motif}",
+    "erreur_motif_requis": "Reason required",
+    "erreur_copies_manquantes": "Missing copies",
+    "erreur_fourchette_manquante": "Range required",
+    "erreur_deja_rendue": "Already returned",
+    "erreur_copie_rendue": "Returned copy: it cannot be cleared"
   },
   "totp_reauth": {
     "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."

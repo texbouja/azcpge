@@ -180,6 +180,8 @@ export async function GET(request: NextRequest) {
           /** Déduit, jamais stocké : `null` veut dire « hors année scolaire ». */
           trimestre: trimestre?.rang ?? null,
           notes: parDevoir.get(l.id) ?? 0,
+          /** Le jour du centre où l'épreuve a été rendue (0.04.4) ; `null` : à rendre. */
+          renduLe: l.renduLe ? jourDuCentre(l.renduLe, configuration.fuseau) : null,
           attendues: classesVisees.reduce((n, c) => n + (effectifs.get(c.classeId) ?? 0), 0)
         };
       })

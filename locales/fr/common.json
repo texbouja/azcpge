@@ -4895,7 +4895,22 @@
     "notes_compte": "{ecrire} à écrire · {erreurs} en erreur · {total}",
     "enregistrer_n": "Enregistrer {n}",
     "personne_nouvelle": "Nouvelle personne",
-    "classes_toutes": "Toutes"
+    "classes_toutes": "Toutes",
+    "notes_rendre": "Rendre",
+    "notes_rendre_aide": "Les élèves lisent leurs notes — sans retour",
+    "notes_rendre_pas_pret": "{saisies} / {attendues} copies · fourchette",
+    "notes_rendre_titre": "Rendre l'épreuve",
+    "notes_rendre_message": "{libelle} — {n} copies",
+    "notes_motif": "Motif",
+    "notes_motif_aide": "Lu par l'élève",
+    "devoirs_rendue": "Rendue {jour}",
+    "devoirs_rendue_aide": "Les élèves lisent leurs notes",
+    "fiche_note_corrigee": "{libelle} — corrigée le {jour} : {motif}",
+    "erreur_motif_requis": "Motif requis",
+    "erreur_copies_manquantes": "Copies manquantes",
+    "erreur_fourchette_manquante": "Fourchette requise",
+    "erreur_deja_rendue": "Déjà rendue",
+    "erreur_copie_rendue": "Copie rendue : elle ne s'efface pas"
   },
   "totp_reauth": {
     "conseil_oauth": "Pour ne plus être sollicité à chaque fois, demandez à l'administration d'activer l'authentification OAuth (celle de l'Annuaire du centre, ou un fournisseur d'identité externe)."

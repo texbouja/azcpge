@@ -23,6 +23,7 @@ import type { TableauDesLiens } from '@/lib/sis/liens';
 import { grillesDesMoyennes } from '@/lib/sis/moyennes-en-base';
 import { moyennesDeLaGrille, type Grille } from '@/lib/sis/moyennes';
 import { etatDeLAbsence } from '@/lib/sis/absences';
+import { jourDuCentre } from '@/lib/sis/horloge';
 import { collesDesEleves, type MatiereDeColles } from '@/lib/sis/colles-suivi';
 
 type Base = ReturnType<typeof baseSis>;
@@ -34,8 +35,8 @@ export interface DevoirDeSuivi {
   /** `null` : ni note saisie, ni fourchette d'harmonisation posée. */
   note: number | null;
   /**
-   * **La dernière correction après le rendu** (0.04.4) : quand, et le motif
-   * écrit pour l'élève. Celle de la copie, ou celle de l'épreuve entière.
+   * **La dernière correction après le rendu** (0.04.4) : le jour du centre,
+   * et le motif écrit pour l'élève. Celle de la copie, ou celle de l'épreuve entière.
    */
   correction: { le: string; motif: string } | null;
 }
@@ -96,7 +97,7 @@ export async function suiviDesEleves(
     .filter((g) => g.classeId === classeId)
     .map((g) => (rendusSeuls ? lesRendus(g) : g));
 
-  const lesCorrections = await correctionsDesDevoirs(base, grilles.flatMap((g) => g.devoirs.map((d) => d.id)));
+  const lesCorrections = await correctionsDesDevoirs(base, grilles.flatMap((g) => g.devoirs.map((d) => d.id)), fuseau);
 
   const lesAbsences = await base
     .select({ personneId: presences.personneId, etat: presences.etat, fin: seances.fin })
@@ -195,7 +196,7 @@ function lesRendus(g: Grille): Grille {
  * **La dernière correction de chaque copie et de chaque épreuve**, par
  * `devoir:personne` (`devoir:` pour l'épreuve entière).
  */
-async function correctionsDesDevoirs(base: Base, devoirIds: string[]): Promise<Map<string, { le: string; motif: string }>> {
+async function correctionsDesDevoirs(base: Base, devoirIds: string[], fuseau: string): Promise<Map<string, { le: string; motif: string }>> {
   const parCle = new Map<string, { le: string; motif: string }>();
   if (devoirIds.length === 0) return parCle;
   const lignes = await base
@@ -203,7 +204,7 @@ async function correctionsDesDevoirs(base: Base, devoirIds: string[]): Promise<M
     .from(notesCorrections)
     .where(inArray(notesCorrections.devoirId, devoirIds))
     .orderBy(asc(notesCorrections.le));
-  for (const l of lignes) parCle.set(`${l.devoirId}:${l.personneId ?? ''}`, { le: l.le.toISOString(), motif: l.motif });
+  for (const l of lignes) parCle.set(`${l.devoirId}:${l.personneId ?? ''}`, { le: jourDuCentre(l.le, fuseau), motif: l.motif });
   return parCle;
 }
 

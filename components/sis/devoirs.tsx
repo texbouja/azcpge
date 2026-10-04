@@ -49,6 +49,8 @@ interface Devoir {
   attendues: number;
   /** `colles` : les notes sont la moyenne des colles du trimestre (0.22, lot 9). */
   source: string | null;
+  /** Le jour du centre où l’épreuve a été rendue (0.04.4) ; `null` : à rendre. */
+  renduLe: string | null;
 }
 
 interface Etat {
@@ -284,6 +286,11 @@ export function Devoirs() {
                   {d.notes} / {d.attendues}
                 </span>
                 )}
+                {d.renduLe && (
+                  <span title={t("devoirs_rendue_aide")} className="text-xs text-primary tabular-nums">
+                    {t("devoirs_rendue", { jour: d.renduLe })}
+                  </span>
+                )}
               </div>
 
               {deroule === d.id && etat.peutSaisir && (d.source === "colles" || d.notes === 0) && (
@@ -311,7 +318,10 @@ export function Devoirs() {
               {deroule === d.id && etat.peutSaisir && d.source !== "colles" && (
                 <SaisieDesNotes
                   devoirId={d.id}
+                  libelle={d.libelle}
                   reglageInitial={{ bareme: d.bareme ?? "", noteMin20: d.noteMin20 ?? "", noteMax20: d.noteMax20 ?? "" }}
+                  rendu={d.renduLe !== null}
+                  copies={{ saisies: d.notes, attendues: d.attendues }}
                   onEnregistre={() => {
                     charger();
                     setLue((n) => n + 1);
@@ -685,6 +695,7 @@ interface Demande {
   proposeeAbsente: boolean;
   motif: string | null;
   par: string;
+  rendue: boolean;
 }
 
 /**
@@ -702,6 +713,8 @@ function AArbitrer({ onTranche }: { onTranche: () => void }) {
   const [demandes, setDemandes] = useState<Demande[]>([]);
   const [peutTrancher, setPeutTrancher] = useState(false);
   const [enCours, setEnCours] = useState<string | null>(null);
+  /** Le motif écrit pour l'élève, par demande — sur une épreuve rendue (0.04.4). */
+  const [motifs, setMotifs] = useState<Record<string, string>>({});
 
   const charger = useCallback(async () => {
     try {
@@ -722,12 +735,14 @@ function AArbitrer({ onTranche }: { onTranche: () => void }) {
 
   const trancher = async (id: string, accepter: boolean) => {
     setEnCours(id);
+    const demande = demandes.find((x) => x.id === id);
+    const motif = motifs[id] ?? demande?.motif ?? "";
 
     try {
       const r = await apiFetch(`/api/sis/rectifications/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({ accepter }),
+        body: JSON.stringify({ accepter, motif: accepter && demande?.rendue ? motif : undefined }),
       });
 
       if (r.ok) {
@@ -765,11 +780,22 @@ function AArbitrer({ onTranche }: { onTranche: () => void }) {
             {d.motif && <span className="text-xs text-muted-foreground">{d.motif}</span>}
             <span className="text-xs text-muted-foreground">{d.par}</span>
 
+            {peutTrancher && d.rendue && (
+              <input
+                value={motifs[d.id] ?? d.motif ?? ""}
+                onChange={(e) => setMotifs((m) => ({ ...m, [d.id]: e.target.value }))}
+                placeholder={t("notes_motif")}
+                title={t("notes_motif_aide")}
+                maxLength={1000}
+                className="w-full rounded-md border border-border bg-background px-2 py-1 text-xs"
+              />
+            )}
+
             {peutTrancher && (
               <span className="ms-auto inline-flex gap-2">
                 <button
                   onClick={() => trancher(d.id, true)}
-                  disabled={enCours === d.id}
+                  disabled={enCours === d.id || (d.rendue && !(motifs[d.id] ?? d.motif ?? "").trim())}
                   className="rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground disabled:opacity-60"
                 >
                   {t("rectif_accepter")}

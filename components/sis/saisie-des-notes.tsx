@@ -2,13 +2,14 @@
 
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, PencilLine, Upload } from "lucide-react";
+import { Loader2, PencilLine, Send, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { CarteImport } from "@/components/import/carte-import";
 import { IMPORT_NOTES } from "@/lib/import/declarations";
 import { extraire, lireCsv, trouverEntete, type LigneImportee } from "@/lib/import/lecture";
 import { cn } from "@/lib/utils";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 /**
  * **La saisie des notes d'une épreuve** (chantier 0.13.1) : trois champs —
@@ -31,11 +32,22 @@ interface Reglage {
 
 export function SaisieDesNotes({
   devoirId,
+  libelle,
   reglageInitial,
+  rendu,
+  copies,
   onEnregistre,
 }: {
   devoirId: string;
+  libelle: string;
   reglageInitial: Reglage;
+  /**
+   * **Rendue** (0.04.4) : l'élève lit ses notes, et toute correction porte un
+   * motif écrit pour lui. À rendre : le bouton **Rendre** attend toutes les
+   * copies et la fourchette.
+   */
+  rendu: boolean;
+  copies: { saisies: number; attendues: number };
   onEnregistre: () => void;
 }) {
   const t = useTranslations("sis");
@@ -50,6 +62,9 @@ export function SaisieDesNotes({
   const [modifiee, setModifiee] = useState(false);
   const [enCours, setEnCours] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [motif, setMotif] = useState("");
+  const [motifFautif, setMotifFautif] = useState(false);
+  const [aRendre, setARendre] = useState(false);
 
   const envoyer = async (corps: { cartes?: Carte[] | null; fichier?: LigneImportee[]; enregistrer?: boolean }) => {
     setEnCours(true);
@@ -58,7 +73,7 @@ export function SaisieDesNotes({
       const r = await apiFetch(`/api/sis/devoirs/${devoirId}/notes`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({ reglage, cartes: corps.cartes ?? undefined, fichier: corps.fichier, enregistrer: corps.enregistrer }),
+        body: JSON.stringify({ reglage, cartes: corps.cartes ?? undefined, fichier: corps.fichier, enregistrer: corps.enregistrer, motif: rendu && motif.trim() ? motif : undefined }),
       });
       const c = (await r.json().catch(() => ({}))) as {
         cartes?: Carte[];
@@ -70,6 +85,7 @@ export function SaisieDesNotes({
       };
       if (!r.ok) {
         setReglageFautif(c.champs ?? []);
+        setMotifFautif(c.error === "motif_requis");
         setMessage(t.has(`erreur_${c.error}`) ? t(`erreur_${c.error}`) : ti("erreur_indisponible"));
         return;
       }
@@ -77,6 +93,8 @@ export function SaisieDesNotes({
       setCorrecteurs(c.correcteurs ?? []);
       setReglageFautif(c.reglageErreur?.champs ?? []);
       if (corps.enregistrer) {
+        setMotif("");
+        setMotifFautif(false);
         setMessage(t("notes_enregistrees", { n: c.ecrites ?? 0 }));
         onEnregistre();
       }
@@ -86,6 +104,31 @@ export function SaisieDesNotes({
       setEnCours(false);
     }
   };
+
+  /** **Rendre** : l'épreuve entière, une fois, sans retour (0.04.4). */
+  const rendre = async () => {
+    setARendre(false);
+    setEnCours(true);
+    setMessage(null);
+    try {
+      const r = await apiFetch(`/api/sis/devoirs/${devoirId}/rendu`, {
+        method: "POST",
+        headers: getActiveAccountSlotHeaders(),
+      });
+      const c = (await r.json().catch(() => ({}))) as { error?: string };
+      if (!r.ok) {
+        setMessage(t.has(`erreur_${c.error}`) ? t(`erreur_${c.error}`) : ti("erreur_indisponible"));
+        return;
+      }
+      onEnregistre();
+    } catch {
+      setMessage(ti("erreur_indisponible"));
+    } finally {
+      setEnCours(false);
+    }
+  };
+  const pretARendre =
+    copies.attendues > 0 && copies.saisies >= copies.attendues && reglage.noteMin20 !== "" && reglage.noteMax20 !== "";
 
   /** Des tableaux lus au fichier, portés sur les cartes — ou l'arrêt. */
   const porter = async (tableaux: Array<{ source: string; lignes: unknown[][] }>) => {
@@ -165,7 +208,35 @@ export function SaisieDesNotes({
             {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
             {cartes ? ti("enregistrer", { n: aEcrire }) : t("notes_enregistrer")}
           </button>
+          {!rendu && (
+            <button
+              type="button"
+              disabled={enCours || !pretARendre}
+              onClick={() => setARendre(true)}
+              title={pretARendre ? t("notes_rendre_aide") : t("notes_rendre_pas_pret", copies)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-primary/50 px-3 py-1.5 text-sm text-primary hover:bg-primary/10 disabled:opacity-40"
+            >
+              <Send className="w-4 h-4" />
+              {t("notes_rendre")}
+            </button>
+          )}
         </div>
+        {rendu && (
+          <label className="w-full space-y-0.5">
+            <span className="block text-xs text-muted-foreground" title={t("notes_motif_aide")}>
+              {t("notes_motif")}
+            </span>
+            <input
+              value={motif}
+              maxLength={1000}
+              onChange={(e) => {
+                setMotif(e.target.value);
+                setMotifFautif(false);
+              }}
+              className={cn("w-full rounded-md border bg-background px-2 py-1 text-sm", motifFautif ? "border-red-500" : "border-border")}
+            />
+          </label>
+        )}
         <input
           ref={entree}
           type="file"
@@ -240,6 +311,14 @@ export function SaisieDesNotes({
           </ul>
         </>
       )}
+      <ConfirmDialog
+        isOpen={aRendre}
+        onClose={() => setARendre(false)}
+        onConfirm={() => void rendre()}
+        title={t("notes_rendre_titre")}
+        message={t("notes_rendre_message", { libelle, n: copies.saisies })}
+        confirmText={t("notes_rendre")}
+      />
     </div>
   );
 }

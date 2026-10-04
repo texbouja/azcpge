@@ -93,6 +93,7 @@ export async function GET(request: NextRequest) {
         absent: notes.absent,
         devoirId: notes.devoirId,
         periodeId: devoirs.periodeId,
+        renduLe: devoirs.renduLe,
         libelle: periodes.libelle,
         jour: periodes.debutLe,
         matiere: matieres.nomCourt,
@@ -142,6 +143,8 @@ export async function GET(request: NextRequest) {
         actuelleAbsente: l.absent,
         proposee: l.absentPropose ? null : l.valeurProposee,
         proposeeAbsente: l.absentPropose,
+        /** L'élève a lu la note (0.04.4) : l'accepter demande un motif pour lui. */
+        rendue: l.renduLe !== null,
         motif: l.motif,
         par: demandeurs.get(l.parNom) ?? '—',
         demandeeLe: l.demandeeLe

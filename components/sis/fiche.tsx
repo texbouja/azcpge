@@ -42,6 +42,8 @@ export interface DevoirDeSuivi {
   libelle: string;
   jour: string;
   note: number | null;
+  /** La dernière correction après le rendu (0.04.4) : son jour, et le motif écrit pour l'élève. */
+  correction?: { le: string; motif: string } | null;
 }
 
 export interface MatiereDeSuivi {
@@ -237,6 +239,17 @@ export function Fiche({
                         );
                       })}
                     </div>
+
+                    {/* **Une note corrigée dit pourquoi** (0.04.4) — en clair, pas dans
+                        un `title` : le motif est ce que l'élève doit lire, sur
+                        téléphone aussi. */}
+                    {m.devoirs
+                      .filter((d) => d.correction)
+                      .map((d) => (
+                        <p key={`c-${d.id}`} className="order-last w-full text-xs text-muted-foreground">
+                          {t("fiche_note_corrigee", { libelle: d.libelle, jour: d.correction!.le, motif: d.correction!.motif })}
+                        </p>
+                      ))}
 
                     {/* **La moyenne ferme la ligne**, et son `title` dit ce
                         qu'elle n'est pas : un chiffre vivant, pas celui d'un
