@@ -16,6 +16,7 @@ import { apiFetch, getPathPrefix } from '@/lib/browser-navigation';
 import { toast } from '@/stores/toast-store';
 import { cn } from '@/lib/utils';
 import { sanitizeI18nHtml } from '@/lib/email-sanitization';
+import { Aide } from '@/components/ui/aide';
 
 /**
  * **L'identifiant, caché, dans tout formulaire de mot de passe.** Sans lui,
@@ -78,6 +79,7 @@ export function PasswordChangeSection({ changer, longueurMin = 8 }: { changer?: 
       <div className="flex items-center gap-2 mb-2">
         <Key className="w-4 h-4 text-muted-foreground" />
         <h4 className="text-sm font-medium text-foreground">{t('password.title')}</h4>
+        {t.has('password.aide') && <Aide texte={t('password.aide')} />}
       </div>
       <form onSubmit={handleSubmit} className="space-y-3">
         <IdentifiantCache />
@@ -425,6 +427,7 @@ interface CredentialSectionProps {
 function CredentialSection({ icon: Icon, i18nNamespace, entries, onCreate, onRemove }: CredentialSectionProps) {
   const t = useTranslations('settings.security');
   const tk = (key: string) => t(`${i18nNamespace}.${key}`);
+  const aide = t.has(`${i18nNamespace}.aide`) ? t(`${i18nNamespace}.aide`) : null;
   const { isSaving, isLoadingAuth } = useAccountSecurityStore();
   const [showAdd, setShowAdd] = useState(false);
   const [newDescription, setNewDescription] = useState('');
@@ -489,13 +492,15 @@ function CredentialSection({ icon: Icon, i18nNamespace, entries, onCreate, onRem
         <div className="flex items-center gap-2">
           <Icon className="w-4 h-4 text-muted-foreground" />
           <h4 className="text-sm font-medium text-foreground">{tk('title')}</h4>
+          {aide && <Aide texte={aide} />}
         </div>
         <Button variant="outline" size="sm" onClick={() => setShowAdd(!showAdd)}>
           <Plus className="w-3 h-3 me-1" />
           {t('app_passwords.add')}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">{tk('description')}</p>
+      {/* Le « ? » remplace la phrase quand la langue le porte. */}
+      {!aide && <p className="text-xs text-muted-foreground">{tk('description')}</p>}
 
       {createdSecret && (
         <div className="p-3 bg-muted rounded-md space-y-2">
@@ -878,8 +883,9 @@ export function EmailClientSection() {
       <div className="flex items-center gap-2">
         <Monitor className="w-4 h-4 text-muted-foreground" />
         <h4 className="text-sm font-medium text-foreground">{t('email_client.title')}</h4>
+        {t.has('email_client.aide') && <Aide texte={t('email_client.aide')} />}
       </div>
-      <p className="text-xs text-muted-foreground">{t('email_client.description')}</p>
+      {!t.has('email_client.aide') && <p className="text-xs text-muted-foreground">{t('email_client.description')}</p>}
       <div className="p-3 bg-muted/70 dark:bg-muted/40 rounded-md space-y-2">
         <div>
           <label className="text-xs text-muted-foreground mb-1 block">

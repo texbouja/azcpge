@@ -112,7 +112,7 @@ function Totp({ actif, onChange }: { actif: boolean; onChange: () => void }) {
   };
 
   return (
-    <SettingItem label={t("label")}>
+    <SettingItem label={t("label")} aide={ts("aide_totp")}>
       <div className="flex w-full max-w-sm flex-col gap-2">
         <span className="text-sm text-muted-foreground">{actif ? t("active") : t("inactive")}</span>
         {uri ? (
@@ -175,7 +175,7 @@ function ClesDAcces() {
   };
 
   return (
-    <SettingItem label={t("cles")}>
+    <SettingItem label={t("cles")} aide={t("aide_cles")}>
       <div className="flex w-full max-w-sm flex-col gap-2">
         {cles?.map((c) => (
           <div key={c.id} className="flex items-center gap-2 text-sm">
@@ -218,7 +218,7 @@ function CompteGoogle() {
   };
 
   return (
-    <SettingItem label={t("google")}>
+    <SettingItem label={t("google")} aide={t("aide_google")}>
       {lie === undefined ? (
         <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
       ) : lie ? (

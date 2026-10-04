@@ -3,6 +3,7 @@
 import { ReactNode, createContext, useContext, useId } from 'react';
 import { Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Aide } from '@/components/ui/aide';
 
 /**
  * Lets the controls inside a SettingItem borrow the row's visible label as
@@ -34,11 +35,13 @@ export function SettingsSection({ title, description, children }: SettingsSectio
 interface SettingItemProps {
   label: string;
   description?: string;
+  /** Le « ? » du réglage (`Aide`) : ce qu'il fait, au clic ou au survol. */
+  aide?: string;
   children: ReactNode;
   locked?: boolean;
 }
 
-export function SettingItem({ label, description, children, locked }: SettingItemProps) {
+export function SettingItem({ label, description, aide, children, locked }: SettingItemProps) {
   const labelId = useId();
   return (
     <div
@@ -48,6 +51,7 @@ export function SettingItem({ label, description, children, locked }: SettingIte
       <div className="flex-1 min-w-0 sm:pe-4">
         <div className="flex items-center gap-1.5">
           <label id={labelId} className="text-sm font-medium text-foreground">{label}</label>
+          {aide && <Aide texte={aide} />}
           {locked && <Lock className="w-3 h-3 text-muted-foreground" aria-label="Managed by administrator" />}
         </div>
         {description && (
