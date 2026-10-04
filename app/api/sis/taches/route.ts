@@ -25,6 +25,7 @@ import { rapportsACompleter } from '@/lib/taches-dues/rapports';
 import { coursDuProgramme } from '@/lib/taches-dues/programme';
 import { JOURS_DE_RETARD, dansLaVue, tachesDues, type Vue } from '@/lib/taches-dues/liste';
 import { REGLAGES } from '@/lib/taches-dues/reglages';
+import { tachesDeLaVue } from '@/lib/sis/taches-personnelles';
 import { logger } from '@/lib/logger';
 
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest) {
     const aujourdhui = jourDuCentre(maintenant, fuseau);
     const du = JOUR.test(demande) ? demande : aujourdhui;
     const personneId = await personneParAdresse(base, verdict.garde.adresse);
-    if (!personneId) return NextResponse.json({ aujourdhui, vue, du, taches: [] });
+    if (!personneId) return NextResponse.json({ aujourdhui, vue, du, taches: [], personnelles: [], peutEcrire: false });
 
     // Tout ce qui peut attendre à cet instant : sept jours de retard, et les
     // planches de demain. Le responsable borne déjà à la personne : un compte
@@ -58,13 +59,14 @@ export async function GET(request: NextRequest) {
     };
     const semaine = lundiDe(aujourdhui);
     const suivante = semaineSuivante(aujourdhui);
-    const [appels, cahier, planches, courante, precedente, programme] = await Promise.all([
+    const [appels, cahier, planches, courante, precedente, programme, personnelles] = await Promise.all([
       seancesSansAppel(sql, bornes),
       seancesDuCahier(sql, bornes),
       collesAPlancher(sql, bornes),
       rapportsACompleter(sql, { semaine, responsable: personneId, avecDemonstration: true }),
       rapportsACompleter(sql, { semaine: jourDecale(semaine, -7), responsable: personneId, avecDemonstration: true }),
-      coursDuProgramme(sql, { semaine: suivante, annee: anneeScolaire(suivante), responsable: personneId, avecDemonstration: true })
+      coursDuProgramme(sql, { semaine: suivante, annee: anneeScolaire(suivante), responsable: personneId, avecDemonstration: true }),
+      tachesDeLaVue(base, personneId, vue, du, aujourdhui, maintenant)
     ]);
 
     const taches = tachesDues(
@@ -78,7 +80,14 @@ export async function GET(request: NextRequest) {
       { maintenant, fuseau, reglages: REGLAGES }
     );
 
-    return NextResponse.json({ aujourdhui, vue, du, taches: taches.filter((t) => dansLaVue(t, vue, du, aujourdhui)) });
+    return NextResponse.json({
+      aujourdhui,
+      vue,
+      du,
+      taches: taches.filter((t) => dansLaVue(t, vue, du, aujourdhui)),
+      personnelles,
+      peutEcrire: verdict.garde.ecrit('taches')
+    });
   } catch (error) {
     if (error instanceof ConfigurationIncomplete) {
       return NextResponse.json({ error: 'configuration_incomplete', cle: error.cle }, { status: 409 });

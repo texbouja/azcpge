@@ -103,7 +103,7 @@ Une tâche due rendue à l'écran :
 
 ### 3.2 Les tâches personnelles : une table
 
-`taches_personnelles` (migration 0107, additive) :
+`taches_personnelles` (migration 0106, additive) :
 
 | colonne | |
 | --- | --- |
@@ -187,9 +187,9 @@ La barre du module d'arrivée éclaire son écran comme d'habitude ; le rail
    points 6 et 7).
 3. **La route** `GET /api/sis/taches?vue=jour|semaine&du=<jour>` : les
    tâches dues et les personnelles, au jour du centre.
-4. **Les tâches personnelles** : les migrations 0106 (droits) et 0107 (la
-   table), passées **avant** la bascule qui les emploie, puis les routes
-   `POST`, `PATCH` et `DELETE`.
+4. **Les tâches personnelles** : la migration 0106 (les droits et la
+   table, ensemble), passée **avant** la bascule qui l'emploie, puis les
+   routes `POST`, `PATCH` et `DELETE`.
 5. **Les liens profonds et le retour** (§ 3.3, § 3.4), un écran à la fois.
 6. **L'écran** *Mes tâches* et sa place dans *Le temps*.
 7. **Recette** sur poste et sur téléphone : un professeur, un colleur

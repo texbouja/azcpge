@@ -16,3 +16,4 @@ export * from './cohortes';
 export * from './fils';
 export * from './cahier';
 export * from './quotas';
+export * from './taches';
