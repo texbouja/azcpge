@@ -353,5 +353,20 @@ bloque que pour un autre centre ; pour celui-ci, il attend la rentrée.
 | 8 | **Le code et le site** — le centre hors du paquet Typst et des scripts ; avec la séparation dev/prod (0.10.2), l'épreuve sous un autre domaine et la mesure du pic | A1-A6, G3 |
 
 Les numéros se posent à l'ouverture de chaque chantier (`prd/README.md`).
+
+### Où en est l'ordre (4 oct.)
+
+| | chantier | état |
+| --- | --- | --- |
+| 1 | Les sauvegardes (0.10.3) | **clos** : chaque nuit, et la restauration éprouvée chaque mois. **H2 — la copie hors de la machine — passe à la migration (0.10.2, § 8)** : elle se décide avec la nouvelle infrastructure, pas sur ce VPS (Sadik, 4 oct.). |
+| 2 | Les quotas (0.10.4) | **clos** |
+| 3 | L'identité, suite (0.15.2) | **clos** : B1, B3 (socle), B4 revu, B5, J3. Le seuil de Stalwart reste à cent échecs par jour (journal 0.15.2). |
+| 4–8 | | à venir |
+
+**Ce qui bloquait la production** : B1, F1-F2, H1, H3 sont réglés ; **H2
+attend la migration** — c'est le risque accepté jusque-là, et la raison
+d'être de 0.40 : préparer la production sur sa nouvelle machine. Aucun
+chantier de cette liste ne se ferme plus sur une condition qui ne se
+réalise qu'après la migration.
 Les points *à suivre* (G, J2, A4-A6…) attendent un chantier qui passe par
 là, plutôt qu'un chantier à eux.

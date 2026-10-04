@@ -153,3 +153,9 @@ colleur**, courrier compris ; le staff sans plafond ; le Drive du centre à
 40 Go. Posé le 3 oct. sur 231 comptes, d'après le statut du SIS, relu ; la
 copie nocturne des rôles ne réécrit que les rôles, les quotas survivent.
 **Reste** : aucun code ne pose le plafond d'un compte créé ensuite.
+
+**Question → réponse (Sadik, 4 oct.), les clôtures.** La copie hors de la
+machine (H2) se fera avec la nouvelle infrastructure, pas avant : la
+synthèse le dit, et les chantiers tirés de l'audit se ferment sur ce qui
+est réalisable aujourd'hui. Le dilemme est assumé — 0.40 prépare la
+migration qui portera H2.
