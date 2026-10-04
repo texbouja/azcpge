@@ -31,11 +31,13 @@ const court = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
 const hrefDeLActivite = (id: string) => `/lms/activite/${id}`;
 
 export function LmsCohortes({
+  titre,
   archives = false,
   siennes,
   aujourdhui,
   onChange,
 }: {
+  titre: string;
   archives?: boolean;
   siennes?: Array<{ id: string; nom: string; annee: string; finLe: string }>;
   aujourdhui: string;
@@ -101,6 +103,7 @@ export function LmsCohortes({
   return (
     <div className="max-w-3xl mx-auto px-4 py-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
+        <h2 className="hidden md:block text-lg font-semibold truncate">{titre}</h2>
         <span className="me-auto text-xs tabular-nums text-muted-foreground">{etat.annee}</span>
         {etat.peutFormer && !archives && (
           <button

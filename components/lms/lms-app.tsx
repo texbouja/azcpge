@@ -335,14 +335,15 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
 
           <main data-tour="lms-contenu" className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
             {regardee?.href === HREF_COLLES ? (
-              <LmsColles />
+              <LmsColles titre={titre} />
             ) : regardee?.href === HREF_PROGRAMME ? (
-              <LmsProgrammeDeColle />
+              <LmsProgrammeDeColle titre={titre} />
             ) : regardee?.href === HREF_PUBLICATIONS || regardee?.href === HREF_CAHIERS ? (
               <LmsDirection key={regardee.href} quoi={regardee.href === HREF_CAHIERS ? "cahier" : "publications"} categories={donnees.categories} />
             ) : regardee?.href === HREF_ACTIVES || regardee?.href === HREF_ARCHIVES ? (
               <LmsCohortes
                 key={regardee.href}
+                titre={titre}
                 archives={regardee.href === HREF_ARCHIVES}
                 siennes={gereLesActivites ? undefined : donnees.cohortes ?? []}
                 aujourdhui={donnees.aujourdhui ?? ""}

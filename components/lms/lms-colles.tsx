@@ -44,7 +44,7 @@ const jourDe = (mural: string) => mural.slice(0, 10);
 const heure = (mural: string) => mural.slice(11, 16);
 const jj_mm = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
 
-export function LmsColles() {
+export function LmsColles({ titre }: { titre: string }) {
   const t = useTranslations("lms");
   const ts = useTranslations("sis");
   const [lundi, setLundi] = useState<string | null>(null);
@@ -102,6 +102,7 @@ export function LmsColles() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-4 space-y-6">
+      <h2 className="hidden md:block text-lg font-semibold truncate">{titre}</h2>
       {evaluation && <LmsEvaluation key={`${evaluation.creneauId}|${evaluation.semaine}`} {...evaluation} onFerme={() => setEvaluation(null)} />}
       {planche && <LmsPlanche key={`${planche.creneauId}|${planche.semaine}`} {...planche} onFerme={() => setPlanche(null)} />}
       {etat.colleur && (

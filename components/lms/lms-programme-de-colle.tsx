@@ -58,7 +58,7 @@ export function ProgrammeLu({ programme, className }: { programme: ProgrammeDeCo
   );
 }
 
-export function LmsProgrammeDeColle() {
+export function LmsProgrammeDeColle({ titre }: { titre: string }) {
   const t = useTranslations("lms");
   const ts = useTranslations("sis");
   const [etat, setEtat] = useState<Reponse | null>(null);
@@ -137,6 +137,7 @@ export function LmsProgrammeDeColle() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-4">
+      <h2 className="hidden md:block text-lg font-semibold truncate">{titre}</h2>
       <div className="flex flex-wrap items-center gap-2">
         {etat.cours.length > 1 ? (
           <select
