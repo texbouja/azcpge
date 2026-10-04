@@ -24,3 +24,12 @@ n'est plus en lecture seule — ses écritures se tracent au nom de l'admin.
 est adulte dans le centre. Les prépas sont un cursus post-bac. » Toute
 personne inscrite se nomme, élèves compris ; seuls les groupes et les
 inconnus se refusent.
+
+**Question → réponse (Sadik), une dérivation excessive.** Le plan et
+l'amendement de `FOUNDATIONS.md` présentaient la fermeture des espaces
+entre professeurs comme une conséquence de la décision du 4 oct., avec des
+ajouts que personne n'avait convenus (« ni les brouillons », « la direction
+ne corrige pas », la liste courrier/fichiers pour le compte propre de
+l'admin). Sadik : l'espace entre professeurs n'était pas l'objet de la
+discussion ; la règle est établie depuis 0.20 et 0.21. Ramenés à sa
+décision et aux règles établies, citées par leur source.

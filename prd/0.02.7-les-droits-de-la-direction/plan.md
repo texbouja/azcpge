@@ -22,6 +22,17 @@ manœuvres), et donne aux épreuves de l'audit la forme d'essais rejouables
    compte ou d'un compte impersonnalisé. » La décision 8 devient
    *l'administrateur voit pour corriger* (`FOUNDATIONS.md`, amendé ce jour).
 
+## 1 bis. Établi avant ce chantier
+
+- **Les espaces entre professeurs sont fermés à la direction et à
+  l'admin** — 0.20 (« Tranché le 23 sept. », troisième passage : le
+  `superStaff` voit ce que voient les élèves, les espaces entre professeurs
+  lui restent fermés) ; 0.21, § 4 (les espaces communs et ce qui attend son
+  heure restent fermés à la direction). L'écart que l'audit relève (C3) est
+  un **défaut du code**, non une décision à prendre.
+- **La direction voit ce que voient les élèves** (0.20) ; elle **retire**
+  une publication (0.21, § 4).
+
 ## 2. Ce qui existe (relevé du 4 oct.)
 
 - **Les droits d'une publication** (`lib/lms/acces.ts`) :
@@ -49,25 +60,20 @@ manœuvres), et donne aux épreuves de l'audit la forme d'essais rejouables
 
 ### 3.1 « Publié aux élèves »
 
-Une publication **publiée, non retirée, qui vise au moins une classe ou une
-cohorte**. N'en sont pas : un brouillon, une publication programmée pas
-encore parue, une publication d'un espace entre professeurs, une
-publication qui ne vise que des personnes nommées.
+Ce que voient les élèves (0.20) : une publication **parue, non retirée, qui
+vise au moins une classe ou une cohorte**.
 
 ### 3.2 La lecture de la direction (C3)
 
 `peutLire`, pour `consulter_tout` : vrai pour une publication publiée aux
-élèves, et pour elle seule. Les espaces entre professeurs ne lui
-apparaissent plus, ni dans les listes de *Publications* ni par leur
-adresse.
+élèves. Le code rejoint la règle de 0.20 et 0.21 (§ 1 bis).
 
 ### 3.3 `sisadmin` (C1, C1 bis)
 
 - **Les publications** : `administrer` donne `peutEcrire` — donc lire et
-  corriger — sur ce qui est publié aux élèves (§ 3.1), et sur rien d'autre :
-  ni brouillon, ni espace entre professeurs. Il garde l'administration du
-  LMS (catégories, dossiers, arborescence). Une correction se trace à son
-  nom.
+  corriger — sur ce que voit la direction (§ 3.1, § 1 bis). Il garde
+  l'administration du LMS (catégories, dossiers, arborescence). Une
+  correction se trace à son nom.
 - **Les écrans de la direction** : `admin` reçoit les quatre écrans qui lui
   manquent, aux droits du `superStaff` (migration additive), *Rapports de
   colle* compris.

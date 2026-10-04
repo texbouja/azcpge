@@ -102,13 +102,11 @@ Le partage, lui, n'est pas un droit de rôle : c'est une **ACL** ou une
 
 **L'administrateur voit pour corriger** (amendé le 4 oct. 2026, chantier
 0.02.7 ; remplace « l'administration administre, elle ne lit pas », posé
-par 0.21). Le métier l'a montré : `sisadmin`, garant de l'intégrité, doit
-voir ce qu'il aura peut-être à corriger. Il lit et corrige ce que lit la
-direction — ce qui est publié aux élèves, les écrans de la scolarité,
-rapports de colle compris —, de son propre compte. Jamais les espaces entre
-professeurs ni les brouillons ; jamais le courrier, les contacts, l'agenda
-ni les fichiers personnels d'autrui. La direction (`superStaff`) lit ce qui
-est publié aux élèves, sans le corriger.
+par 0.21). FOUNDATIONS ne pouvait pas prévoir l'évolution qu'impose le
+besoin métier : l'admin doit pouvoir voir pour éventuellement corriger, de
+son propre compte ou d'un compte impersonnalisé (*voir comme*, ci-dessous).
+Il voit ce que voit la direction. Les espaces entre professeurs restent
+fermés à l'une et à l'autre (0.20, 0.21).
 
 **Et voir comme** (amendé le 3 oct. 2026, chantier 0.16 ; le 4 oct. 2026,
 chantier 0.02.7). L'admin peut voir le socle *comme* un compte qui le lui a
@@ -185,6 +183,6 @@ ne bouge pas.
 | 5 | Un chantier achevé se pousse sur la forge `texbouja/azcpge` — au plus tard au dernier lot, chaque lot et chaque bascule si tel est le rythme. |
 | 6 | Les capacités administratives de Stalwart s'accordent par rôles `sys*` à des comptes ordinaires ; aucun compte d'administration ni de service. Les rôles ont le socle pour autorité ; Stalwart en porte une copie que le socle seul écrit. |
 | 7 | Deux plans de droits : RBAC d'écran dans la base du module, permissions `sys*` dans Stalwart ; le partage est ACL ou ressource de groupe. |
-| 8 | L'administrateur voit pour corriger : `sisadmin` lit et corrige ce que lit la direction (publié aux élèves, scolarité), de son compte ou par *voir comme* avec l'accord de la personne, chaque écriture tracée à son nom ; jamais les espaces entre professeurs, les brouillons, le courrier ni les fichiers personnels (amendé le 3 oct. 2026, chantier 0.16 ; le 4 oct. 2026, chantier 0.02.7). |
+| 8 | L'administrateur voit pour corriger, de son compte ou par *voir comme* (avec l'accord de la personne, sans son courrier ni ses fichiers) : il voit ce que voit la direction ; les espaces entre professeurs restent fermés à l'une et à l'autre (amendé le 3 oct. 2026, chantier 0.16 ; le 4 oct. 2026, chantier 0.02.7). |
 | 9 | Un départ ferme la connexion, pas les données ; un remplaçant a son propre espace. |
 | 8 | Rien ne remonte à Stalwart sans un geste explicite de son auteur : la base SIS porte l'intention. Un geste peut porter une échéance, exécutée au nom de l'auteur par une clé déléguée, bornée et datée (amendé le 23 sept. 2026, chantier 0.20). |
