@@ -1,5 +1,6 @@
 import {
   CalendarCheck,
+  ListTodo,
   CalendarDays,
   CalendarRange,
   ClipboardCheck,
@@ -169,6 +170,18 @@ const MA_SEMAINE: EcranSis = {
   href: "/sis/ma-semaine",
   icone: CalendarCheck,
   vide: "ma_semaine_vide",
+};
+
+/**
+ * **Mes tâches** (chantier 0.29) — ce que le centre attend de la personne
+ * (appel, cahier, planches, rapports, programme) et ce qu'elle se pose ; au
+ * professeur et à l'élève.
+ */
+const TACHES: EcranSis = {
+  id: "taches",
+  href: "/sis/taches",
+  icone: ListTodo,
+  vide: "taches_vide",
 };
 
 const AGENDA: EcranSis = {
@@ -384,6 +397,7 @@ export const ECRANS: EcranSis[] = [
   INSCRIPTIONS,
   CLASSES,
   MA_SEMAINE,
+  TACHES,
   EDT,
   AGENDA,
   COLLOSCOPE,
@@ -412,7 +426,7 @@ export const THEMES: ThemeSis[] = [
    * c'est ce qui justifie qu'elle passe devant le temps et la scolarité.
    */
   { id: "annuaire", ecrans: [CANDIDATS, ELEVES, COHORTES, ENSEIGNANTS, ADMINISTRATION, DIRECTION] },
-  { id: "temps", ecrans: [MA_SEMAINE, EDT, AGENDA, COLLOSCOPE] },
+  { id: "temps", ecrans: [MA_SEMAINE, TACHES, EDT, AGENDA, COLLOSCOPE] },
   /**
    * **La scolarité, et non les devoirs.** Le temps *programme* — un emploi du
    * temps, un agenda. Ce qui suit *constate* : qui était là, ce que la copie

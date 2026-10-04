@@ -24,6 +24,7 @@ const ARRETS: Arret[] = [
   { href: "/sis/inscriptions/candidats", cle: "candidats" },
   { href: "/sis/groupes", cle: "groupes" },
   { href: "/sis/ma-semaine", cle: "ma_semaine" },
+  { href: "/sis/taches", cle: "taches" },
   { href: "/sis/edt", cle: "edt" },
   { href: "/sis/agenda", cle: "agenda" },
   { href: "/sis/colloscope", cle: "colloscope" },

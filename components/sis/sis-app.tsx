@@ -20,6 +20,7 @@ import { EmploiDuTemps } from "@/components/sis/emploi-du-temps";
 import { Agenda } from "@/components/sis/agenda";
 import { Colloscope } from "@/components/sis/colloscope";
 import { MaSemaine } from "@/components/sis/ma-semaine";
+import { MesTaches } from "@/components/sis/mes-taches";
 import { Cohortes } from "@/components/sis/cohortes";
 import { Absences } from "@/components/sis/absences";
 import { Devoirs } from "@/components/sis/devoirs";
@@ -362,6 +363,8 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               />
             ) : actif.id === "ma_semaine" ? (
               <MaSemaine />
+            ) : actif.id === "taches" ? (
+              <MesTaches />
             ) : actif.id === "agenda" ? (
               <Agenda />
             ) : actif.id === "colloscope" ? (
