@@ -48,7 +48,8 @@ export async function GET(request: NextRequest) {
         .where(eq(lmsPublicationsClasses.classeId, classeId));
       filtres.push(eq(lmsPublications.matiereId, matiereId), eq(lmsPublications.annee, cours.annee), inArray(lmsPublications.id, visees));
     } else if (espace) {
-      if (!acteur.administrer && !acteur.espaces.some((e) => e.id === espace)) {
+      // Un espace entre professeurs : ses membres seuls (0.02.7).
+      if (!acteur.espaces.some((e) => e.id === espace)) {
         return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
       }
       filtres.push(eq(lmsPublications.espace, espace));

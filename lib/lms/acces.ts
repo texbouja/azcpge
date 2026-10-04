@@ -188,10 +188,22 @@ export function estArchivee(acteur: Pick<Acteur, 'maintenant'>, pub: Publication
   return visees.every((k) => (relations.finDe?.get(k) ?? '9999-12-31') < aujourdhui);
 }
 
-/** **Peut-il la modifier ?** L'auteur, un collègue désigné, un membre de l'espace, l'administration. */
+/**
+ * **Publiée aux élèves** (0.02.7) : parue, non retirée, adressée à une
+ * classe ou à une cohorte. Ni brouillon, ni espace entre professeurs, ni
+ * publication qui ne vise que des personnes nommées. C'est ce que lit la
+ * direction, et ce que `sisadmin` lit et corrige (`FOUNDATIONS.md`, décision 8).
+ */
+export function publieeAuxEleves(pub: PublicationDroits, relations: Relations): boolean {
+  if (!pub.publieeLe || pub.retireeLe || pub.espace) return false;
+  return (relations.classes.get(pub.id) ?? []).length > 0 || (relations.cohortes.get(pub.id) ?? []).length > 0;
+}
+
+/** **Peut-il la modifier ?** L'auteur, un collègue désigné, un membre de l'espace ; l'administration, ce qui est publié aux élèves. */
 export function peutEcrire(acteur: Acteur, pub: PublicationDroits, relations: Relations): boolean {
   if (estArchivee(acteur, pub, relations)) return false;
-  if (acteur.administrer) return true;
+  // `sisadmin` voit pour corriger — ce qui est publié aux élèves, rien d'autre (0.02.7).
+  if (acteur.administrer && publieeAuxEleves(pub, relations)) return true;
   if (pub.auteur === acteur.adresse) return true;
   if (pub.espace && acteur.espaces.some((e) => e.id === pub.espace)) return true;
   // L'encadrant d'une cohorte visée, quand elle lui donne `editer`.
@@ -203,7 +215,8 @@ export function peutEcrire(acteur: Acteur, pub: PublicationDroits, relations: Re
 export function peutLire(acteur: Acteur, pub: PublicationDroits, relations: Relations): boolean {
   if (peutEcrire(acteur, pub, relations)) return true;
   if (!pub.publieeLe || pub.retireeLe) return false;
-  if (acteur.tout) return true;
+  // La direction lit ce qui est publié aux élèves — jamais les espaces entre professeurs (C3, 0.02.7).
+  if (acteur.tout && publieeAuxEleves(pub, relations)) return true;
   if ((relations.droits.get(pub.id) ?? []).some((d) => d.adresse === acteur.adresse)) return true;
   if ((relations.cohortes.get(pub.id) ?? []).some((k) => acteur.cohortes.membre.has(k) || acteur.cohortes.animees.has(k))) return true;
   const visees = new Set(relations.classes.get(pub.id) ?? []);
