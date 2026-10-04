@@ -4953,7 +4953,12 @@
     "journal_epreuve_rendue": "{qui} returned {libelle} ({n, plural, one {# copy} other {# copies}})",
     "journal_note_corrigee": "{qui} corrected {n, plural, one {# mark} other {# marks}} — {libelle}: {motif}",
     "journal_fourchette_corrigee": "{qui} corrected the range — {libelle}: {motif}",
-    "journal_compte_ouvert": "{qui} opened {cible}’s account ({role})"
+    "journal_compte_ouvert": "{qui} opened {cible}’s account ({role})",
+    "colloscope_colle_ajouter": "Add a colle",
+    "colloscope_groupe_s1": "Group, week 1",
+    "colloscope_ligne_neuve": "new row",
+    "erreur_ligne_pleine": "This row already has four slots.",
+    "erreur_heure_invalide": "Unreadable time."
   },
   "totp_reauth": {
     "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."

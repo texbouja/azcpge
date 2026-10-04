@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, Loader2, Pencil, Send, Undo2, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Send, Undo2, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { feuillesActives, lireFeuilles } from "@/lib/import/classeur";
@@ -10,7 +10,7 @@ import { cellule } from "@/lib/import/lecture";
 import { cn } from "@/lib/utils";
 import { jourDecale, rangDuJour } from "@/lib/sis/recurrence";
 import { lignesFiltrees, repond, SANS_COLLEUR, type Filtre } from "@/lib/sis/colloscope-filtre";
-import { ModaleLigneColle, type ChoixDeLaLigne, type LigneEditee } from "@/components/sis/modale-ligne-colle";
+import { ModaleColle, ModaleLigneColle, type ChoixDeLaLigne, type LigneEditee } from "@/components/sis/modale-ligne-colle";
 
 /**
  * **Le colloscope** (chantier 0.22, lot 3) — une table sans dates par classe.
@@ -95,6 +95,7 @@ export function Colloscope() {
   } | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [editee, setEditee] = useState<LigneEditee | null>(null);
+  const [ajout, setAjout] = useState(false);
   // Gardé d'une classe à l'autre : « où colle-t-il ? » se lit en changeant d'onglet.
   const [filtre, setFiltre] = useState<Filtre>({ matiereId: "", colleurId: "" });
   const [vue, setVue] = useState<"table" | "semaine">("table");
@@ -341,7 +342,7 @@ export function Colloscope() {
                 </select>
               </div>
             </div>
-            <div className="flex gap-1">
+            <div className="flex flex-wrap items-center gap-1">
               {(["table", "semaine"] as const).map((v) => (
                 <button
                   key={v}
@@ -354,6 +355,15 @@ export function Colloscope() {
                   {t(`colloscope_vue_${v}`)}
                 </button>
               ))}
+              {etat.choix && montre && (
+                <button
+                  onClick={() => setAjout(true)}
+                  className="ms-auto inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  {t("colloscope_colle_ajouter")}
+                </button>
+              )}
             </div>
             {montre && vue === "semaine" && <SemaineDeLaClasse key={`${nature}-${montre.classeId}`} classeId={montre.classeId} nature={nature} filtre={filtre} />}
             {montre && vue === "table" && (
@@ -384,6 +394,22 @@ export function Colloscope() {
           </>
         )}
       </div>
+
+      {ajout && montre && etat.choix && (
+        <ModaleColle
+          url={`/api/sis/colloscope/${montre.classeId}/colles?nature=${nature}`}
+          classe={montre.classe}
+          colonnes={montre.colonnes}
+          lignes={montre.lignes}
+          choix={{ ...etat.choix, groupes: montre.groupes }}
+          matiere={filtre.matiereId}
+          onFerme={() => setAjout(false)}
+          onEcrite={() => {
+            setAjout(false);
+            charger();
+          }}
+        />
+      )}
 
       {editee && montre && etat.choix && (
         <ModaleLigneColle

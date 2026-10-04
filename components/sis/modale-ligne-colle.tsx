@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { Superposition } from "@/components/sis/superposition";
+import { groupesEnOrdre, rotationDeduite } from "@/lib/sis/colloscope-ligne";
 
 /**
  * **Corriger une ligne du colloscope** (chantier 0.22, lot 3.1) : sa
@@ -240,6 +241,189 @@ export function ModaleLigneColle({
           >
             {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
             {t("enregistrer")}
+          </button>
+        </footer>
+      </form>
+    </Superposition>
+  );
+}
+
+/**
+ * **Ajouter une colle** (chantier 0.22.3) : un créneau, et le groupe de la
+ * première semaine. La rotation s'en déduit — celle de la ligne qui commence
+ * par ce groupe, ou la rotation circulaire — et se montre avant d'écrire.
+ */
+export function ModaleColle({
+  url,
+  classe,
+  colonnes,
+  lignes,
+  choix,
+  matiere,
+  onFerme,
+  onEcrite,
+}: {
+  /** La route d'ajout de la classe, nature comprise. */
+  url: string;
+  classe: string;
+  colonnes: number;
+  lignes: ReadonlyArray<{ rang: number; rotation: string[] }>;
+  choix: ChoixDeLaLigne;
+  /** La matière du filtre, s'il y en a une. */
+  matiere: string;
+  onFerme: () => void;
+  onEcrite: () => void;
+}) {
+  const t = useTranslations("sis");
+  const groupes = groupesEnOrdre(choix.groupes);
+  const [groupe, setGroupe] = useState(groupes[0] ?? "");
+  const [creneau, setCreneau] = useState<Omit<CreneauEdite, "id">>({
+    matiereId: choix.matieres.some((m) => m.id === matiere) ? matiere : (choix.matieres[0]?.id ?? ""),
+    colleurId: null,
+    jour: null,
+    debut: null,
+    salle: null,
+  });
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [champsFautifs, setChampsFautifs] = useState<string[]>([]);
+
+  const champ = (nom: string) =>
+    cn(
+      "w-full min-w-0 rounded-md border bg-background px-2 py-1.5 text-sm",
+      champsFautifs.includes(nom) ? "border-red-500" : "border-border"
+    );
+  const corriger = (plus: Partial<Omit<CreneauEdite, "id">>) => setCreneau((avant) => ({ ...avant, ...plus }));
+  const colleurs = choix.colleurs.filter((p) => p.matieres.includes(creneau.matiereId));
+  const deduite = groupe ? rotationDeduite(groupe, groupes, colonnes, lignes) : null;
+
+  const envoyer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEnCours(true);
+    setErreur(null);
+    setChampsFautifs([]);
+    try {
+      const r = await apiFetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ groupe, ...creneau }),
+      });
+      if (r.ok) {
+        onEcrite();
+        return;
+      }
+      const c = (await r.json().catch(() => ({}))) as { error?: string; champs?: string[] };
+      setErreur(c.error ?? "indisponible");
+      setChampsFautifs(c.champs ?? []);
+    } catch {
+      setErreur("indisponible");
+    } finally {
+      setEnCours(false);
+    }
+  };
+
+  const etiquette = "block space-y-1 text-xs text-muted-foreground";
+
+  return (
+    <Superposition>
+      <form onSubmit={envoyer} className="w-full max-w-lg max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg">
+        <header className="border-b border-border px-4 py-3">
+          <h2 className="text-base font-semibold">
+            {t("colloscope_colle_ajouter")} <span className="font-normal text-muted-foreground">· {classe}</span>
+          </h2>
+        </header>
+
+        <div className="grid grid-cols-2 gap-3 px-4 py-4">
+          <label className={cn(etiquette, "col-span-2 sm:col-span-1")}>
+            <span>{t("champ_matiere")}</span>
+            <select
+              value={creneau.matiereId}
+              onChange={(e) => {
+                const matiereId = e.target.value;
+                // Changer de matière vide le colleur quand il ne la colle pas.
+                const garde = choix.colleurs.some((p) => p.id === creneau.colleurId && p.matieres.includes(matiereId));
+                corriger({ matiereId, colleurId: garde ? creneau.colleurId : null });
+              }}
+              className={champ("matiereId")}
+            >
+              {choix.matieres.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.nom}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={cn(etiquette, "col-span-2 sm:col-span-1")}>
+            <span>{t("champ_colleur")}</span>
+            <select value={creneau.colleurId ?? ""} onChange={(e) => corriger({ colleurId: e.target.value || null })} className={champ("colleurId")}>
+              <option value="">{t("colloscope_a_def")}</option>
+              {colleurs.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nom}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className={cn(etiquette, "col-span-2")}>
+            <span title={t("colloscope_semaine_aide")}>{t("colloscope_groupe_s1")}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <select value={groupe} onChange={(e) => setGroupe(e.target.value)} className={cn(champ("groupe"), "w-24")}>
+                {groupes.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
+              {deduite && (
+                <span className="min-w-0 flex-1 text-xs tabular-nums text-muted-foreground" title={t("colloscope_rotation")}>
+                  {deduite.rotation.join(" · ")}
+                  {" — "}
+                  {deduite.ligne === null ? t("colloscope_ligne_neuve") : t("colloscope_ligne", { n: lignes[deduite.ligne].rang })}
+                </span>
+              )}
+            </div>
+          </label>
+
+          <label className={etiquette}>
+            <span>{t("champ_jour")}</span>
+            <select
+              value={creneau.jour ?? ""}
+              onChange={(e) => corriger({ jour: e.target.value ? Number(e.target.value) : null })}
+              className={champ("jour")}
+            >
+              <option value="">{t("colloscope_a_def")}</option>
+              {JOURS.map((j, k) => (
+                <option key={j} value={k + 1}>
+                  {t(j)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={etiquette}>
+            <span>{t("champ_heure_debut")}</span>
+            <input type="time" value={creneau.debut ?? ""} onChange={(e) => corriger({ debut: e.target.value || null })} className={champ("debut")} />
+          </label>
+
+          <label className={cn(etiquette, "col-span-2")}>
+            <span>{t("champ_salle")}</span>
+            <input value={creneau.salle ?? ""} onChange={(e) => corriger({ salle: e.target.value || null })} maxLength={60} className={champ("salle")} />
+          </label>
+
+          {erreur && <p className="col-span-2 text-sm text-red-500">{t(`erreur_${erreur}`)}</p>}
+        </div>
+
+        <footer className="flex justify-end gap-2 border-t border-border px-4 py-3">
+          <button type="button" onClick={onFerme} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
+            {t("annuler")}
+          </button>
+          <button
+            type="submit"
+            disabled={enCours || !groupe || !creneau.matiereId}
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
+          >
+            {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
+            {t("ajouter")}
           </button>
         </footer>
       </form>

@@ -4953,7 +4953,12 @@
     "journal_epreuve_rendue": "{qui} a rendu {libelle} ({n, plural, one {# copie} other {# copies}})",
     "journal_note_corrigee": "{qui} a corrigé {n, plural, one {# note} other {# notes}} — {libelle} : {motif}",
     "journal_fourchette_corrigee": "{qui} a corrigé la fourchette — {libelle} : {motif}",
-    "journal_compte_ouvert": "{qui} a ouvert le compte de {cible} ({role})"
+    "journal_compte_ouvert": "{qui} a ouvert le compte de {cible} ({role})",
+    "colloscope_colle_ajouter": "Ajouter une colle",
+    "colloscope_groupe_s1": "Groupe, semaine 1",
+    "colloscope_ligne_neuve": "ligne neuve",
+    "erreur_ligne_pleine": "Cette ligne porte déjà quatre créneaux.",
+    "erreur_heure_invalide": "Heure illisible."
   },
   "totp_reauth": {
     "conseil_oauth": "Pour ne plus être sollicité à chaque fois, demandez à l'administration d'activer l'authentification OAuth (celle de l'Annuaire du centre, ou un fournisseur d'identité externe)."
