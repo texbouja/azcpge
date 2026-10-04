@@ -27,3 +27,21 @@ composait le journal à partir de la table `traces`. Le texte libre de
 `traces.detail` est écrit pour l'audit et change au gré du code. Un
 journal qui doit durer aurait reposé sur lui. Le journal a donc sa table
 (`evenements`), aux données fixées par sorte.
+
+**Contradiction — le compte de la MP2.** L'entrée d'ouverture comptait 12
+mots de passe choisis, dont 11 suivis d'une connexion, et 16 invitations
+sans suite. Recompté sur la même table, et confirmé par le filtre « Invitées,
+pas rejointes » : **11** mots de passe choisis (dont 10 suivis d'une
+connexion), **17** sans suite.
+
+**Relevé — inviter réinitialisait sans garde.** La route d'invitation
+réinvitait quiconque on lui envoyait, et inviter retire le mot de passe et
+ferme les sessions. Seul le bouton grisé protégeait qui avait rejoint, et
+une sélection large l'aurait réinitialisé. Le serveur écarte désormais qui
+a rejoint (`deja_rejointe`, lot 2).
+
+**Chemin écarté — un lien vers chaque objet du journal.** Le plan
+promettait un lien vers l'objet de chaque ligne. Une publication du LMS ne
+s'ouvre que par son cours (`/lms/cours/<classe>/<matière>/p/<id>`), que
+l'événement ne garde pas. La ligne dit l'objet en toutes lettres. Le lien
+viendra si l'usage le demande.

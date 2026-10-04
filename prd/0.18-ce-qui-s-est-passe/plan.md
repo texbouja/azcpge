@@ -108,3 +108,19 @@ d'une autre classe.
    comptes restent : le journal est posé dans l'UX et pour durer, et
    qu'un événement soit déjà tracé pour l'audit ne compte pas.
 3. **Lecteurs** : la direction et `sisadmin`.
+
+## 6. La clôture (4 oct.)
+
+Éprouvé en ligne, avec une direction jetable (détruite et recomptée
+ensuite), sur poste et téléphone :
+- **le Journal** rend les 13 arrivées reprises, jour par jour, chacune en
+  une phrase, avec sa classe. Un compte qui n'est pas au SIS, comme le
+  jetable, n'y « arrive » pas ;
+- **Élèves**, MP2, « Invitées, pas rejointes » : 17 cartes, chacune
+  « Invitée 2026-10-03 » et son bouton **Relancer** actif. Aucun envoi n'a
+  été fait à de vrais élèves : la relance s'éprouve par les essais (lot 2),
+  qui écartent aussi qui a rejoint.
+
+Se vérifient à l'usage, sans retenir la clôture : la première relance
+réelle et l'arrivée qu'elle produit, la première colle tenue, la première
+épreuve rendue au journal.
