@@ -88,3 +88,13 @@ Le dossier `Colles` se partage désormais en lecture au groupe `direction`,
 à chaque dépôt et à l'ouverture de l'évaluation. Non éprouvé sur un dépôt
 réel : les énoncés déposés de la semaine (MP2) se partageront quand leur
 colleur rouvrira sa colle.
+
+## 4 oct. 2026 — après recette
+
+**Contradiction — l'énoncé déposé reste inerte chez le superStaff.** Le
+rattrapage « seul » du lot 7 attendait que le colleur rouvre l'évaluation ;
+tant qu'il ne le fait pas, le dossier `Colles` reste à lui seul, et la
+direction ne lit que le nom. L'administration ne peut pas poser ce partage
+à sa place : un dossier de professeur posé ne lui laisse aucun droit
+(`poserLArborescence`). Le partage se rattrape désormais aussi à
+l'ouverture de *Mes colles* par le colleur — toujours de sa session.

@@ -8,6 +8,8 @@ import { lundiDe } from '@/lib/sis/colles-dates';
 import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 import { colleEtEleve, collesDeLEleve, collesDuColleur } from '@/lib/lms/colles';
 import { echec } from '@/lib/lms/reponses';
+import { acteurDe } from '@/lib/lms/acces';
+import { partagerLesCollesALaDirection } from '@/lib/lms/publication';
 
 /**
  * GET /api/lms/colles?du=<lundi> — **Mes colles** (0.22, lot 6) : pour le
@@ -31,6 +33,16 @@ export async function GET(request: NextRequest) {
     if (!cotes.colleur && !cotes.eleve) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
 
     const demande = request.nextUrl.searchParams.get('du');
+    // **Le rattrapage du partage à la direction** (0.22.2, lot 7) : seul le
+    // colleur a les droits sur son dossier, l'administration n'y entre plus.
+    // Un énoncé déposé avant ce lot restait illisible à la direction tant
+    // que son colleur ne rouvrait pas l'évaluation ; ouvrir *Mes colles*
+    // suffit désormais. Sans attendre : l'écran n'en dépend pas.
+    if (cotes.colleur && !demande) {
+      void acteurDe(request, verdict.garde)
+        .then((acteur) => (acteur ? partagerLesCollesALaDirection(acteur) : undefined))
+        .catch(() => undefined);
+    }
     const lundi = lundiDe(demande && JOUR.test(demande) ? demande : aujourdhui);
     return NextResponse.json({
       aujourdhui,
