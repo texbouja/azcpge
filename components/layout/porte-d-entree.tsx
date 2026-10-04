@@ -20,7 +20,6 @@ const CLE = "azcpge.porte-passee";
 export function PorteDEntree() {
   const chemin = usePathname();
   const router = useRouter();
-  const choix = useSettingsStore((s) => s.pageDAccueil);
 
   useEffect(() => {
     let premiere = false;
@@ -31,7 +30,10 @@ export function PorteDEntree() {
       return;
     }
     if (!premiere || chemin !== "/" || window.location.search || window.location.hash) return;
-    const accueil = accueilDe(choix);
+    // Lu en direct, pas par le crochet : pendant l'hydratation, zustand rend
+    // l'état initial du magasin (celui du serveur), et le choix gardé
+    // n'arriverait qu'au rendu suivant — après cet effet unique.
+    const accueil = accueilDe(useSettingsStore.getState().pageDAccueil);
     if (accueil !== "/") router.replace(accueil as never);
     // Une fois par onglet : la première page seule décide.
     // eslint-disable-next-line react-hooks/exhaustive-deps
