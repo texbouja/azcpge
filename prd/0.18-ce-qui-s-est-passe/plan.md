@@ -65,14 +65,21 @@ période. Les événements retenus (§ 5, point 2) :
 | publication | Untel a publié « … » pour MP2 |
 | colle | Colle de Maths, MP2 G3, tenue (rapport rendu) |
 | notes | Notes saisies — DS 1 Physique (30 copies) ; épreuve rendue ; note corrigée |
-| absences | Appel fait — MP2, lundi 8 h |
 | comptes | Rôle changé, compte fermé |
 
-Le journal **se lit dans les traces**, sans seconde table : chaque sorte a
-sa phrase, composée à l'écran à partir des colonnes. La colonne `detail`
-reste ce qu'elle est, du texte d'audit, et ne s'affiche pas telle quelle.
-Ce qui manque s'ajoute comme trace, à l'endroit où l'événement a lieu : la
-première entrée d'une personne, la colle tenue.
+**Le journal a sa table, `evenements`**, distincte des traces. Il est
+posé dans l'UX, et pour durer (Sadik, 4 oct.) : il ne peut donc pas dépendre
+d'un relevé d'audit, dont le texte libre (`detail`) change au gré du code.
+Chaque événement s'écrit à l'endroit où il a lieu, avec :
+- sa sorte ;
+- son auteur ;
+- l'objet visé (sorte et identifiant) ;
+- les classes qu'il touche, pour les droits ;
+- des données fixées par sorte (le nombre de copies, le titre de la
+  publication).
+
+La phrase se compose à l'écran à partir de ces données, en français ou en
+anglais. Les traces restent ce qu'elles sont, l'audit.
 
 **Qui le lit** (§ 5, point 3) : la direction et `sisadmin`. Ce que
 l'événement montre suit les droits : un professeur n'y lit pas les notes
@@ -82,7 +89,7 @@ d'une autre classe.
 
 1. **Le statut** : la lecture, la carte, le filtre.
 2. **Relancer** : le lien neuf, et ses refus.
-3. **Les traces qui manquent** : l'arrivée, la colle tenue.
+3. **La table `evenements`**, et son écriture aux six endroits.
 4. **Le journal** : l'écran, ses phrases, ses filtres, ses droits.
 5. **Recette**, sur poste et téléphone : une invitation suivie jusqu'à
    l'arrivée, une relance, le journal d'une journée.
@@ -93,11 +100,11 @@ d'une autre classe.
   pixel espion, ce que le centre ne fait pas.
 - **La conservation des traces** : E3, tranché (0.17).
 
-## 5. À trancher
+## 5. Tranché (Sadik, 4 oct.)
 
-1. **Relancer** : un lien neuf, l'ancien annulé, pour les personnes
-   invitées qui n'ont pas rejoint, une à une ou par lot. Ou bien ne
-   relancer que les liens expirés.
-2. **Les événements** du § 2.2 : en ajouter, ou en retirer.
-3. **Qui lit le journal** : la direction et `sisadmin` (recommandé). Ou
-   aussi la scolarité (`staff`), pour les invitations et les notes.
+1. **Relancer** : un lien neuf, l'ancien annulé, pour toute personne
+   invitée qui n'a pas rejoint, une à une ou par lot.
+2. **Les événements** : la liste du § 2.2, **sans les appels**. Les
+   comptes restent : le journal est posé dans l'UX et pour durer, et
+   qu'un événement soit déjà tracé pour l'audit ne compte pas.
+3. **Lecteurs** : la direction et `sisadmin`.
