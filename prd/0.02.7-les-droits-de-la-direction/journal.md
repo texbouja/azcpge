@@ -19,3 +19,8 @@ L'admin doit pouvoir voir pour éventuellement corriger, de son propre
 compte ou d'un compte impersonnalisé. » `FOUNDATIONS.md` amendé : la
 décision 8 devient *l'administrateur voit pour corriger*, et *voir comme*
 n'est plus en lecture seule — ses écritures se tracent au nom de l'admin.
+
+**Question → réponse (Sadik), qui nommer dans les droits.** « Tout le monde
+est adulte dans le centre. Les prépas sont un cursus post-bac. » Toute
+personne inscrite se nomme, élèves compris ; seuls les groupes et les
+inconnus se refusent.

@@ -123,6 +123,7 @@ brouillon.
 
 1. ~~L'amendement de la décision 8~~ — tranché (§ 1, point 5).
 2. ~~Retirer ou modifier~~ — tranché : `sisadmin` corrige (§ 3.3).
-3. **Qui peut-on nommer dans les droits** : je propose les **adultes du
-   centre** (enseignants, colleurs, administration, direction). Un élève
-   s'atteint par sa classe ou une cohorte, pas par son nom.
+3. ~~Qui peut-on nommer dans les droits~~ — tranché (Sadik, 4 oct.) :
+   **toute personne inscrite au centre**, élèves compris — les classes
+   préparatoires sont un cursus post-bac, chacun y est adulte. Une adresse
+   de groupe ou une adresse inconnue se refuse.
