@@ -8,3 +8,22 @@ une ligne, qui porte la rotation. Relevé : chaque classe a une ligne par
 groupe de départ, rotation circulaire partout. La colle s'ajoute donc aux
 créneaux de la ligne qui commence par le groupe choisi ; une ligne neuve ne
 se crée que si aucune ne commence par lui.
+
+**Chemin écarté** — la recette en ligne par un compte jetable de la
+scolarité : sa création n'a pas pu se faire dans cette session, et aucun
+compte de démonstration ne porte ce rôle (en donner un à un compte réel
+serait une élévation, refusée). À la place :
+
+- l'écriture réelle (`ajouterLaColle`) éprouvée sur la classe DÉMO, dans une
+  transaction annulée : créneau ajouté en position 2 de la ligne `G1`,
+  ligne neuve au rang 5 en `G3 G4 G1 G2`, colloscope dépublié — puis
+  relu intact après l'annulation ;
+- les deux modales rendues hors ligne avec la feuille de style en ligne, au
+  poste (1280) et au téléphone (390) : aucun débordement. Le pied de la
+  modale d'import passait sous le pli au téléphone : corrigé (seul le corps
+  défile).
+
+**Contradiction** — la classe DÉMO est exclue des écrans du colloscope
+(0.16, lot 2) ; tous les colloscopes réels sont publiés. Un ajout éprouvé à
+l'écran dépublierait une vraie classe : il n'a pas été fait. Le parcours
+cliqué en ligne reste à Sadik.
