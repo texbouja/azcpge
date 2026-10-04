@@ -26,3 +26,18 @@ fonctions des rappels.
 19 h au dimanche soir ; les planches **la veille de la colle à 19 h**, non
 au début de la séance — le professeur doit imprimer le sujet ; sept jours de
 retard ; les tâches personnelles sans répétition ni priorité.
+
+**Question — SIS ou LMS, de nouveau.** *Sadik* : l'appel est au SIS, la
+ligne « tout au LMS » ne tient pas ; l'écran revient au SIS, dans *Le
+temps*, après *Ma semaine*, comme le draft. Le passage d'un module à
+l'autre au clic d'une tâche est à résoudre — s'il pose problème.
+
+**Chemin écarté — l'écran au LMS** (tenu quelques heures, le 4 oct.) : la
+majorité des tâches s'y fait, mais pas l'appel, et la liste est le pendant
+de *Ma semaine*, qui est au SIS.
+
+**Contradiction — le passage SIS ↔ LMS n'est pas un problème de
+navigation.** Le rail y mène déjà par un lien du site, côté client, sans
+recharger ; la session et le rail restent. Ce qui manque, ce sont les liens
+qui ouvrent la fenêtre plutôt que l'écran, et le retour à la liste quand
+elle se ferme (plan, § 3.4).

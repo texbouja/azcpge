@@ -7,10 +7,11 @@ fenêtre ou l'écran qui la traite, et c'est là qu'elle se fait.
 
 ## 1. Tranché (Sadik, 4 oct.)
 
-1. **Au LMS**, pas au SIS : une section à elle dans la barre, titrée
-   **Mes tâches**, avec une seule entrée, **Liste** (`/lms/taches`). Le
-   draft la plaçait au SIS, dans *Le temps*, après *Ma semaine*. La raison
-   du changement : quatre tâches dues sur cinq se font au LMS.
+1. **Au SIS, dans *Le temps*, juste après *Ma semaine*** : l'écran
+   **Mes tâches** (`/sis/taches`), comme le draft. Un moment, on l'a logé
+   au LMS, parce que quatre tâches dues sur cinq s'y font ; mais l'appel se
+   fait au SIS, et la liste est le pendant de *Ma semaine* (journal, 4
+   oct.). Une tâche mène donc d'un module à l'autre (§ 3.4).
 2. **Cinq tâches dues** :
    - l'appel ;
    - le cahier de textes ;
@@ -50,15 +51,22 @@ fenêtre ou l'écran qui la traite, et c'est là qu'elle se fait.
 
   **Les planches n'ont pas de rappel.** Leur calcul est à écrire, sur le
   même modèle : `collesPlanches` dit par élève si une planche est posée.
-  Ce lot ne crée pas de rappel par courrier pour les planches : la liste
-  les montre, sans courrier.
+  Ce chantier ne crée pas de rappel par courrier pour les planches. Les
+  courriers restent ceux de la plateforme ; la liste se contente de
+  rappeler, et suit l'état du système.
 - **Les liens profonds** : seul le cahier en a un (`?vue=cahier` sur la page
   du cours). L'appel s'ouvre en fenêtre depuis *Absences* au SIS. La
   planche et l'évaluation s'ouvrent en fenêtre depuis *Mes colles* au LMS.
   Le programme a son écran (`/lms/colles/programme`).
-- **La barre du LMS** (`lms-app.tsx`) monte ses sections à partir des
-  données de l'acteur (`/api/lms/cours`). L'entrée *Liste* s'y ajoute
-  comme *Colles* et *Activités*.
+- **Les écrans du SIS** sont déclarés dans `nomenclature.tsx` ; le thème
+  `temps` porte *Ma semaine*, l'emploi du temps, l'Agenda du centre et le
+  Colloscope. Leurs droits se posent dans `rbac_ecrans` par migration
+  (modèle : 0058, *Ma semaine*).
+- **Passer d'un module à l'autre** se fait déjà par un lien du site : le
+  rail (`navigation-rail.tsx`) mène au SIS et au LMS par des `Link`, en
+  navigation côté client, sans recharger la page. Le socle, la session et
+  le rail restent en place ; seul le module se remonte et relit ses
+  données.
 
 ## 3. Le modèle
 
@@ -67,9 +75,9 @@ fenêtre ou l'écran qui la traite, et c'est là qu'elle se fait.
 **Aucune table.** La liste des tâches dues se calcule à chaque lecture, à
 partir des mêmes fonctions pures que les rappels. Une copie en base
 vieillirait sans bruit : un appel fait au SIS laisserait une tâche ouverte
-au LMS. C'est ce que demande le draft : *« un soin particulier devra être
-porté envers la bascule SIS ↔ LMS »*. La base est une seule, le calcul
-aussi ; seul l'écran change de module.
+au SIS, ou un cahier écrit au LMS sa tâche dans le SIS. C'est le premier
+sens de la phrase du draft : *« un soin particulier devra être porté envers
+la bascule SIS ↔ LMS »*. La base est une seule, le calcul aussi.
 
 Chaque rappel garde son courrier ; ce qu'on factorise, c'est la lecture des
 lignes en base, qui passe de `lib/taches/rappel-*.ts` à
@@ -89,7 +97,7 @@ Une tâche due rendue à l'écran :
 
 ### 3.2 Les tâches personnelles : une table
 
-`taches_personnelles` (migration 0106, additive) :
+`taches_personnelles` (migration 0107, additive) :
 
 | colonne | |
 | --- | --- |
@@ -117,9 +125,27 @@ Le contenu stocké est celui de l'auteur, et rien d'autre (AGENTS.md,
 Un lien vers un objet hors de portée ouvre l'écran sans la fenêtre : la
 garde de la route reste seule juge.
 
+### 3.4 Aller et revenir entre le SIS et le LMS
+
+C'est le second sens de la phrase du draft. **Le passage lui-même ne pose
+pas de problème** : c'est le geste du rail, une navigation côté client dans
+le même socle. Trois choses demandent pourtant du soin :
+
+1. **Ouvrir la fenêtre, pas seulement l'écran.** Sans le lien profond de
+   § 3.3, la tâche mène à *Mes colles* et le professeur cherche la colle.
+   C'est le gros du travail, écran par écran (lot 5).
+2. **Revenir.** Le lien porte `retour=/sis/taches` ; quand la fenêtre ouverte
+   par lui se ferme (faite ou abandonnée), le module revient à la liste.
+   Le retour du navigateur fait la même chose. On ne revient pas d'un écran
+   ouvert sans fenêtre (le programme) : le rail suffit.
+3. **Une liste juste au retour.** La liste se relit à chaque montage : la
+   tâche faite n'y est plus. Rien n'est gardé côté navigateur.
+
+La barre du module d'arrivée éclaire son écran comme d'habitude ; le rail
+éclaire le module.
 ## 4. L'écran
 
-- **Liste** (`/lms/taches`), avec son titre au bureau.
+- **Mes tâches** (`/sis/taches`), avec son titre au bureau.
 - En tête : *Jour* | *Semaine*, les flèches pour changer de jour ou de
   semaine, et *Ajouter*.
 - **Les tâches dues** viennent d'abord, groupées par genre. Les tâches en
@@ -135,8 +161,9 @@ garde de la route reste seule juge.
 
 ## 5. Les droits
 
-- **La liste** s'ouvre à qui a le LMS (`lms` › `consulter`). Chacun n'y
-  voit que ses propres tâches personnelles.
+- **L'écran** `taches` s'ouvre par `rbac_ecrans` (migration 0106) :
+  `consulter` et `ecrire` pour les rôles retenus au § 7. Chacun n'y voit
+  et n'y écrit que ses propres tâches personnelles.
 - **Les tâches dues** s'affichent pour qui elles visent : le professeur du
   cours pour l'appel, le cahier et le programme ; le colleur du créneau pour
   les planches et les rapports. C'est la même règle que les rappels. Les
@@ -152,16 +179,19 @@ garde de la route reste seule juge.
 2. **Les planches et le programme.** On écrit le calcul des planches (la
    veille à 19 h), puis on borne le programme à la fin de semaine (§ 1,
    points 6 et 7).
-3. **La route** `GET /api/lms/taches?vue=jour|semaine&du=<jour>` : les
+3. **La route** `GET /api/sis/taches?vue=jour|semaine&du=<jour>` : les
    tâches dues et les personnelles, au jour du centre.
-4. **Les tâches personnelles** : la migration 0106, passée **avant** la
-   bascule qui l'emploie, puis les routes `POST`, `PATCH` et `DELETE`.
-5. **Les liens profonds** de § 3.3, un écran à la fois.
-6. **L'écran** *Liste* et son entrée dans la barre du LMS.
+4. **Les tâches personnelles** : les migrations 0106 (droits) et 0107 (la
+   table), passées **avant** la bascule qui les emploie, puis les routes
+   `POST`, `PATCH` et `DELETE`.
+5. **Les liens profonds et le retour** (§ 3.3, § 3.4), un écran à la fois.
+6. **L'écran** *Mes tâches* et sa place dans *Le temps*.
 7. **Recette** sur poste et sur téléphone : un professeur, un colleur
    extérieur, un élève, sur les comptes de démonstration.
 
 ## 7. À trancher
 
-Rien : les quatre points ouverts ont été tranchés le 4 oct. (§ 1, points 6
-à 9).
+1. **Qui a l'écran.** Je propose : tous les rôles du SIS, élève compris.
+   L'élève n'y a que ses tâches personnelles ; le professeur et le
+   colleur y ont aussi leurs tâches dues. Ou bien le professeur seul,
+   comme *Ma semaine* ?
