@@ -105,3 +105,22 @@ qu'elle est.
 | 2 | la modale *Ajouter une colle* |
 | 3 | la modale d'import, commune, et celle du colloscope |
 | 4 | recette en ligne, sur la classe DÉMO, ordinateur et téléphone |
+
+## 6. Amendement — Sadik, 5 oct. 2026, après la première livraison
+
+- **La classe dans la modale** : elle s'ouvre sur la classe montrée, et se
+  change là ; les groupes et la rotation déduite suivent la classe choisie.
+  Après l'ajout, l'écran montre la classe écrite.
+- **Un compte de démonstration pour la scolarité** : `demo.scolarite@`,
+  rôle `staff`, entré par *Voir comme* comme les trois autres, posé par
+  `scripts/demo-poser.ts`. **Le colloscope** (lecture, ajout, correction,
+  intégration, publication, import) **lit le monde du compte** : la
+  démonstration ne voit que la classe DÉMO et ses colleurs, les comptes
+  réels jamais elle ; les bornes des niveaux, communes aux classes réelles,
+  ne se montrent pas à la démonstration.
+
+| lot | |
+| --- | --- |
+| 5 | la classe dans la modale |
+| 6 | le compte de démonstration de la scolarité, et le colloscope à deux mondes |
+| 7 | pose du compte, recette par lui sur DÉMO |

@@ -18,6 +18,8 @@ vi.mock('@/lib/sis/configuration', () => ({
 const creneau = { id: 'c', position: 1, matiereId: 'mathematiques', matiere: 'Maths', colleurId: null, colleur: null, jour: 1, debut: '12:00', salle: null };
 const etat = {
   garde: true,
+  adresse: 'staff@mpstar.ma',
+  mondes: [] as boolean[],
   colloscopes: [] as Array<Record<string, unknown>>,
   ecrites: [] as unknown[]
 };
@@ -25,11 +27,14 @@ const etat = {
 vi.mock('@/lib/sis/garde', () => ({
   exigerEcran: async () =>
     etat.garde
-      ? { ok: true, garde: { adresse: 'staff@mpstar.ma', session: { roles: ['staff'] } } }
+      ? { ok: true, garde: { adresse: etat.adresse, session: { roles: ['staff'] } } }
       : { ok: false, reponse: { status: 404 } }
 }));
 vi.mock('@/lib/sis/colloscope-en-base', () => ({
-  colloscopesDeLAnnee: async () => etat.colloscopes,
+  colloscopesDeLAnnee: async (_b: unknown, _a: string, _n: string, demonstration: boolean) => {
+    etat.mondes.push(demonstration);
+    return etat.colloscopes;
+  },
   colleursDesMatieres: async () => [{ id: 'p1', nom: 'DUPONT Jean', matieres: ['mathematiques'] }],
   matieresDeColle: async () => [
     { id: 'mathematiques', nom: 'Maths' },
@@ -54,6 +59,8 @@ const ctx = { params: Promise.resolve({ classeId: 'mp2' }) };
 describe('ajouter une colle au colloscope', () => {
   beforeEach(() => {
     etat.garde = true;
+    etat.adresse = 'staff@mpstar.ma';
+    etat.mondes = [];
     etat.ecrites = [];
     etat.colloscopes = [
       {
@@ -109,5 +116,12 @@ describe('ajouter une colle au colloscope', () => {
     const r = await POST(requete({ groupe: 'G7', matiereId: 'mathematiques' }), ctx);
     expect(await r.json()).toEqual({ error: 'groupe_colle_inconnu', champs: ['groupe'] });
     expect(etat.ecrites).toEqual([]);
+  });
+
+  it('chacun son monde : le compte de démonstration ne lit que la démonstration', async () => {
+    await POST(requete({ groupe: 'G1', matiereId: 'mathematiques' }), ctx);
+    etat.adresse = 'demo.scolarite@mpstar.ma';
+    await POST(requete({ groupe: 'G1', matiereId: 'mathematiques' }), ctx);
+    expect(etat.mondes).toEqual([false, true]);
   });
 });

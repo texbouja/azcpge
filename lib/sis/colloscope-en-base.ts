@@ -43,9 +43,14 @@ function cohorteDe(parNom: Map<string, string> | undefined, groupe: string): str
   return id;
 }
 
-export async function contexteColloscope(base: Base, annee: string, nature: NatureDeColloscope = NATURE_DE_LA_COLLE): Promise<ContexteColloscope> {
+export async function contexteColloscope(
+  base: Base,
+  annee: string,
+  nature: NatureDeColloscope = NATURE_DE_LA_COLLE,
+  demonstration = false
+): Promise<ContexteColloscope> {
   const [lesClasses, portes, colleurs, memoire] = await Promise.all([
-    base.select({ id: classes.id, nom: classes.nom, annee: classes.annee }).from(classes).where(and(eq(classes.annee, annee), eq(classes.demonstration, false))),
+    base.select({ id: classes.id, nom: classes.nom, annee: classes.annee }).from(classes).where(and(eq(classes.annee, annee), eq(classes.demonstration, demonstration))),
     // Cohortes ou inscription, selon la classe (0.14, lot 2).
     base
       .selectDistinct({ classeId: groupesDeSerie.classeId, groupe: groupesDeSerie.groupe })
@@ -55,7 +60,7 @@ export async function contexteColloscope(base: Base, annee: string, nature: Natu
     base
       .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom })
       .from(personnes)
-      .where(eq(personnes.statut, 'enseignant'))
+      .where(and(eq(personnes.statut, 'enseignant'), eq(personnes.demonstration, demonstration)))
       .orderBy(asc(personnes.nom)),
     base.select({ nomEcrit: collesColleursNoms.nomEcrit, personneId: collesColleursNoms.personneId }).from(collesColleursNoms)
   ]);
@@ -167,8 +172,16 @@ export interface ColloscopeLu {
   lignes: Array<{ id: string; rang: number; rotation: string[]; creneaux: CreneauDeLaLigne[] }>;
 }
 
-/** Les colloscopes de l'année, pour l'écran. */
-export async function colloscopesDeLAnnee(base: Base, annee: string, nature: NatureDeColloscope = NATURE_DE_LA_COLLE): Promise<ColloscopeLu[]> {
+/**
+ * Les colloscopes de l'année, pour l'écran. `demonstration` dit le monde :
+ * un compte de démonstration ne voit que la classe DÉMO, les autres jamais.
+ */
+export async function colloscopesDeLAnnee(
+  base: Base,
+  annee: string,
+  nature: NatureDeColloscope = NATURE_DE_LA_COLLE,
+  demonstration = false
+): Promise<ColloscopeLu[]> {
   const tetes = await base
     .select({
       id: colloscopes.id,
@@ -184,7 +197,7 @@ export async function colloscopesDeLAnnee(base: Base, annee: string, nature: Nat
     .innerJoin(classes, eq(classes.id, colloscopes.classeId))
     // La classe de démonstration reste hors des écrans réels (0.16, lot 2) :
     // « DÉMO » se triant avant « MP* », l'écran s'ouvrait sur elle.
-    .where(and(eq(colloscopes.annee, annee), eq(colloscopes.nature, nature), eq(classes.demonstration, false)))
+    .where(and(eq(colloscopes.annee, annee), eq(colloscopes.nature, nature), eq(classes.demonstration, demonstration)))
     .orderBy(asc(classes.nom));
   if (!tetes.length) return [];
 
@@ -285,13 +298,14 @@ export async function matieresDeColle(base: Base, annee: string): Promise<Array<
  */
 export async function colleursDesMatieres(
   base: Base,
-  deColle: ReadonlySet<string>
+  deColle: ReadonlySet<string>,
+  demonstration = false
 ): Promise<Array<{ id: string; nom: string; matieres: string[] }>> {
   const [gens, affectes, colleurs] = await Promise.all([
     base
       .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom })
       .from(personnes)
-      .where(eq(personnes.statut, 'enseignant'))
+      .where(and(eq(personnes.statut, 'enseignant'), eq(personnes.demonstration, demonstration)))
       .orderBy(asc(personnes.nom), asc(personnes.prenom)),
     base
       .selectDistinct({ personneId: affectations.personneId, matiereId: affectations.matiereId })
@@ -325,10 +339,12 @@ export async function laLigne(base: Base, ligneId: string) {
       annee: colloscopes.annee,
       nature: colloscopes.nature,
       colonnes: colloscopes.colonnes,
-      rang: collesLignes.rang
+      rang: collesLignes.rang,
+      demonstration: classes.demonstration
     })
     .from(collesLignes)
     .innerJoin(colloscopes, eq(colloscopes.id, collesLignes.colloscopeId))
+    .innerJoin(classes, eq(classes.id, colloscopes.classeId))
     .where(eq(collesLignes.id, ligneId))
     .limit(1);
   if (!l) return null;

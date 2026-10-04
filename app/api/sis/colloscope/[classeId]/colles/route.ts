@@ -15,6 +15,7 @@ import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configur
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { lireLaColle, MAX_CRENEAUX, rotationDeduite } from '@/lib/sis/colloscope-ligne';
 import { ajouterLaColle, colleursDesMatieres, colloscopesDeLAnnee, matieresDeColle } from '@/lib/sis/colloscope-en-base';
+import { estDeDemonstration } from '@/lib/identite/voir-comme';
 import { logger } from '@/lib/logger';
 import { natureDeColloscope } from '@/lib/sis/natures';
 
@@ -31,11 +32,12 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ c
     const base = baseSis();
     const { fuseau } = await lireLaConfiguration(base);
     const annee = anneeScolaire(jourDuCentre(new Date(), fuseau));
-    const colloscope = (await colloscopesDeLAnnee(base, annee, nature)).find((c) => c.classeId === classeId);
+    const demonstration = estDeDemonstration(garde.adresse);
+    const colloscope = (await colloscopesDeLAnnee(base, annee, nature, demonstration)).find((c) => c.classeId === classeId);
     if (!colloscope) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
     const lesMatieres = await matieresDeColle(base, annee);
-    const colleurs = await colleursDesMatieres(base, new Set(lesMatieres.map((m) => m.id)));
+    const colleurs = await colleursDesMatieres(base, new Set(lesMatieres.map((m) => m.id)), demonstration);
     const parMatiere = new Map<string, Set<string>>();
     for (const c of colleurs) {
       for (const m of c.matieres) (parMatiere.get(m) ?? parMatiere.set(m, new Set()).get(m)!).add(c.id);

@@ -9,6 +9,7 @@ import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configur
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { colleursDesMatieres, colloscopesDeLAnnee, matieresDeColle } from '@/lib/sis/colloscope-en-base';
 import { niveauxDuColloscope } from '@/lib/sis/colloscope-niveaux';
+import { estDeDemonstration } from '@/lib/identite/voir-comme';
 import { logger } from '@/lib/logger';
 import { natureDeColloscope } from '@/lib/sis/natures';
 
@@ -22,18 +23,24 @@ export async function GET(request: NextRequest) {
     const annee = anneeScolaire(jourDuCentre(new Date(), fuseau));
 
     const peutEcrire = verdict.garde.ecrit('colloscope');
+    // Un compte de démonstration ne voit que la classe DÉMO (0.22.3).
+    const demonstration = estDeDemonstration(verdict.garde.adresse);
 
     // Ce que la modale d'une ligne propose, pour qui peut la corriger.
     // Les matières de colle seules, et leurs enseignants.
     const choix = peutEcrire
       ? await matieresDeColle(base, annee).then(async (m) => ({
           matieres: m,
-          colleurs: await colleursDesMatieres(base, new Set(m.map((x) => x.id)))
+          colleurs: await colleursDesMatieres(base, new Set(m.map((x) => x.id)), demonstration)
         }))
       : null;
 
     const nature = natureDeColloscope(request.nextUrl.searchParams.get('nature'));
-    const [lesColloscopes, niveaux] = await Promise.all([colloscopesDeLAnnee(base, annee, nature), niveauxDuColloscope(base, annee)]);
+    // Les bornes d'un niveau valent pour ses classes réelles : la démonstration n'y touche pas.
+    const [lesColloscopes, niveaux] = await Promise.all([
+      colloscopesDeLAnnee(base, annee, nature, demonstration),
+      demonstration ? Promise.resolve([]) : niveauxDuColloscope(base, annee)
+    ]);
     return NextResponse.json({ annee, nature, colloscopes: lesColloscopes, niveaux, peutEcrire, choix });
   } catch (error) {
     if (error instanceof ConfigurationIncomplete) {

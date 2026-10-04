@@ -9,8 +9,9 @@
  * cahier de textes et un programme de colle. Tout est marqué
  * `demonstration` : aucun écran réel ne le montre (migration 0095).
  *
- * Trois comptes y entrent, sans mot de passe — on y entre par *Voir comme*
- * (lot 4) : `demo.eleve@`, `demo.prof@` (mathématiques), `demo.colleur@`.
+ * Quatre comptes y entrent, sans mot de passe — on y entre par *Voir comme*
+ * (lot 4) : `demo.eleve@`, `demo.prof@` (mathématiques), `demo.colleur@`,
+ * et `demo.scolarite@` (0.22.3), dont seul le colloscope se borne à DÉMO.
  * Leurs boîtes Stalwart se posent par l'admin de secours
  * (`STALWART_RECOVERY_ADMIN`), leur identité et leurs rôles dans le socle.
  *
@@ -64,11 +65,12 @@ const ENONCE_DE_DEMONSTRATION = 'Soit $f(x) = \\dfrac{x^2}{1 + x^2}$.\n\n1. Étu
 const DOMAINE = 'mpstar.ma';
 const CLASSE = 'demo-classe';
 
-/** Les trois comptes : on y entre par *Voir comme*. */
+/** Les comptes : on y entre par *Voir comme*. */
 export const COMPTES_DE_DEMONSTRATION = [
   { id: 'demo-eleve', adresse: DEMONSTRATION.eleve, prenom: 'Élève', nom: 'DÉMO', role: 'eleve', statut: 'eleve' },
   { id: 'demo-prof', adresse: DEMONSTRATION.prof, prenom: 'Professeur', nom: 'DÉMO', role: 'tutor', statut: 'enseignant' },
-  { id: 'demo-colleur', adresse: DEMONSTRATION.colleur, prenom: 'Colleur', nom: 'DÉMO', role: 'tutor', statut: 'enseignant' }
+  { id: 'demo-colleur', adresse: DEMONSTRATION.colleur, prenom: 'Colleur', nom: 'DÉMO', role: 'tutor', statut: 'enseignant' },
+  { id: 'demo-scolarite', adresse: DEMONSTRATION.scolarite, prenom: 'Scolarité', nom: 'DÉMO', role: 'staff', statut: 'administration' }
 ] as const;
 
 const PRENOMS = ['Yasmine', 'Omar', 'Salma', 'Ilyas', 'Rania', 'Anas', 'Hiba', 'Mehdi', 'Imane', 'Ayoub', 'Nour'];
@@ -169,7 +171,7 @@ async function effacer(tx: Base) {
   const cleI = or(lesClasses.length ? inArray(inscriptions.classeId, lesClasses) : undefined, lesPersonnes.length ? inArray(inscriptions.personneId, lesPersonnes) : undefined);
   if (cleI) await tx.delete(inscriptions).where(cleI);
   if (lesClasses.length) await tx.delete(classes).where(inArray(classes.id, lesClasses));
-  // Les trois comptes gardent leur fiche : leur identité (socle) la retrouve par l'adresse.
+  // Les comptes gardent leur fiche : leur identité (socle) la retrouve par l'adresse.
   const fictives = lesPersonnes.filter((id) => !COMPTES_DE_DEMONSTRATION.some((c) => c.id === id));
   if (fictives.length) await tx.delete(personnes).where(inArray(personnes.id, fictives));
 }
@@ -340,7 +342,7 @@ async function poserLaBase(base: Base, annee: string, aujourdhui: string) {
   return { premierLundi, finFenetre };
 }
 
-/** Les boîtes Stalwart des trois comptes, par l'admin de secours. */
+/** Les boîtes Stalwart des comptes, par l'admin de secours. */
 async function poserLesBoites() {
   const ra = process.env.STALWART_RECOVERY_ADMIN ?? '';
   const url = process.env.STALWART_URL ?? `https://mail.${DOMAINE}`;

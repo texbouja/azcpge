@@ -27,3 +27,20 @@ serait une élévation, refusée). À la place :
 (0.16, lot 2) ; tous les colloscopes réels sont publiés. Un ajout éprouvé à
 l'écran dépublierait une vraie classe : il n'a pas été fait. Le parcours
 cliqué en ligne reste à Sadik.
+
+**Question** — Sadik, après la livraison : la modale d'ajout manque de la
+classe ; créer un compte de démonstration pour la scolarité (« quoique tu
+aurais pu instrumentaliser un compte superstaff »). Réponse : lots 5 à 7.
+
+**Contradiction** — la classe DÉMO est retirée de tous les écrans du staff
+(annuaire, classes, conseils, portée), pas seulement du colloscope. Un
+compte `staff` de démonstration voit donc partout ailleurs les données
+réelles, avec les droits de la scolarité. Il n'y a pas d'élévation — on n'y
+entre que par *Voir comme*, réservé à qui détient déjà davantage —, mais la
+démonstration n'est bornée à DÉMO **que sur le colloscope**. Les autres
+écrans du staff : à trancher par Sadik.
+
+**Relevé** — `colleursDesMatieres` et le contexte d'import listaient les
+enseignants sans regarder `demonstration` : le professeur de démonstration
+(mathématiques) était proposé comme colleur des classes réelles. Corrigé
+avec les deux mondes.
