@@ -1694,7 +1694,7 @@
         "success": "Password changed successfully",
         "error_title": "Password change failed",
         "error_mismatch": "New passwords do not match",
-        "error_min_length": "Password must be at least 8 characters",
+        "error_min_length": "Password must be at least {n} characters",
         "error_generic": "Failed to change password"
       },
       "display_name": {

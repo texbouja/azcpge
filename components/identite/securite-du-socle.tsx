@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { SettingsSection, SettingItem } from "@/components/settings/settings-section";
 import { identiteClient } from "@/lib/identite/client";
 import { toast } from "@/stores/toast-store";
-import { AppPasswordsSection, EmailClientSection } from "@/components/settings/account-security-settings";
+import { AppPasswordsSection, EmailClientSection, PasswordChangeSection } from "@/components/settings/account-security-settings";
 import { useAccountSecurityStore } from "@/stores/account-security-store";
 import { useAuthStore } from "@/stores/auth-store";
 
@@ -53,39 +53,16 @@ export function SecuriteDuSocle({ google }: { google: boolean }) {
   );
 }
 
+/** Better Auth refuse en dessous de dix caractères (`lib/identite/auth.ts`). */
+const LONGUEUR_MIN = 10;
+
 function MotDePasse() {
   const t = useTranslations("settings.security.password");
-  const [actuel, setActuel] = useState("");
-  const [nouveau, setNouveau] = useState("");
-  const [confirme, setConfirme] = useState("");
-  const [occupe, setOccupe] = useState(false);
-
-  const changer = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (nouveau !== confirme) return toast.error(t("error_mismatch"));
-    setOccupe(true);
+  const changer = async (actuel: string, nouveau: string) => {
     const { error } = await identiteClient.changePassword({ currentPassword: actuel, newPassword: nouveau, revokeOtherSessions: true });
-    setOccupe(false);
-    if (error) return toast.error(t("error_generic"));
-    setActuel("");
-    setNouveau("");
-    setConfirme("");
-    toast.success(t("success"));
+    if (error) throw new Error(t("error_generic"));
   };
-
-  return (
-    <SettingItem label={t("title")}>
-      <form onSubmit={changer} className="flex w-full max-w-sm flex-col gap-2">
-        <Input type="password" autoComplete="current-password" placeholder={t("current")} value={actuel} onChange={(e) => setActuel(e.target.value)} required />
-        <Input type="password" autoComplete="new-password" placeholder={t("new")} value={nouveau} onChange={(e) => setNouveau(e.target.value)} minLength={10} required />
-        <Input type="password" autoComplete="new-password" placeholder={t("confirm")} value={confirme} onChange={(e) => setConfirme(e.target.value)} minLength={10} required />
-        <Button type="submit" size="sm" disabled={occupe}>
-          {occupe && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {t("submit")}
-        </Button>
-      </form>
-    </SettingItem>
-  );
+  return <PasswordChangeSection changer={changer} longueurMin={LONGUEUR_MIN} />;
 }
 
 function Totp({ actif, onChange }: { actif: boolean; onChange: () => void }) {

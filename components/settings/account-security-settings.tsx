@@ -17,9 +17,16 @@ import { toast } from '@/stores/toast-store';
 import { cn } from '@/lib/utils';
 import { sanitizeI18nHtml } from '@/lib/email-sanitization';
 
-function PasswordChangeSection() {
+/**
+ * Le changement de mot de passe. Sous l'identité du socle (0.15), la même
+ * section écrit dans Better Auth : `changer` et `longueurMin` le disent.
+ */
+export function PasswordChangeSection({ changer, longueurMin = 8 }: { changer?: (actuel: string, nouveau: string) => Promise<void>; longueurMin?: number } = {}) {
   const t = useTranslations('settings.security');
-  const { changePassword, isSaving } = useAccountSecurityStore();
+  const { changePassword: changerDansStalwart, isSaving: enregistreStalwart } = useAccountSecurityStore();
+  const [occupe, setOccupe] = useState(false);
+  const changePassword = changer ?? changerDansStalwart;
+  const isSaving = changer ? occupe : enregistreStalwart;
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -31,8 +38,8 @@ function PasswordChangeSection() {
     e.preventDefault();
     setError(null);
 
-    if (newPassword.length < 8) {
-      setError(t('password.error_min_length'));
+    if (newPassword.length < longueurMin) {
+      setError(t('password.error_min_length', { n: longueurMin }));
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -40,6 +47,7 @@ function PasswordChangeSection() {
       return;
     }
 
+    setOccupe(true);
     try {
       await changePassword(currentPassword, newPassword);
       setCurrentPassword('');
@@ -50,6 +58,8 @@ function PasswordChangeSection() {
       const msg = err instanceof Error ? err.message : t('password.error_generic');
       setError(msg);
       toast.error(t('password.error_title'), msg);
+    } finally {
+      setOccupe(false);
     }
   };
 
