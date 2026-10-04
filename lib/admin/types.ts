@@ -74,7 +74,9 @@ export interface FeatureGates {
 
 export const DEFAULT_FEATURE_GATES: FeatureGates = {
   pluginsEnabled: false,
-  pluginsUploadEnabled: true,
+  // Fermé (0.15.2, J3) : une porte de code dans le tableau de bord, que rien
+  // n'emploie tant que les greffons sont éteints.
+  pluginsUploadEnabled: false,
   requirePluginApproval: true,
   themesEnabled: true,
   sidebarAppsEnabled: true,

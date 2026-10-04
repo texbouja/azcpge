@@ -291,6 +291,10 @@ export async function proxy(request: NextRequest) {
   }
 
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  // HSTS (0.15.2, B5) : le navigateur ne revient plus en clair. Ignoré sur
+  // une réponse servie en HTTP simple ; `includeSubDomains` ne vise que les
+  // sous-domaines de l'hôte servi. Pas de `preload`.
+  response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   response.headers.set("X-XSS-Protection", "0");
   response.headers.set(
     "Permissions-Policy",
