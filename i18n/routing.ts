@@ -40,12 +40,7 @@ const resolvedDefaultLocale =
 export const routing = defineRouting({
   locales: SUPPORTED_LOCALES,
   defaultLocale: resolvedDefaultLocale,
-  localePrefix,
-  // **La langue choisie survit au navigateur fermé.** Par défaut, next-intl
-  // la garde dans un cookie de session : rouvert, le navigateur repartait de
-  // sa propre langue, et la page de connexion s'ouvrait en anglais pour qui a
-  // choisi le français (Sadik, 4 oct.). Un an, renouvelé à chaque visite.
-  localeCookie: { maxAge: 60 * 60 * 24 * 365 }
+  localePrefix
 });
 
 export const locales = routing.locales;
