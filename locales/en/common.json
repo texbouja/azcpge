@@ -930,6 +930,20 @@
     "switch_to_mongolian": "Switch to Mongolian"
   },
   "settings": {
+    "accueil": {
+      "title": "Home page",
+      "label": "Open on",
+      "module": "Module",
+      "ecran": "Screen",
+      "sis": "SIS",
+      "lms": "LMS",
+      "mail": "Mail",
+      "calendar": "Calendar",
+      "contacts": "Contacts",
+      "files": "Files",
+      "lms_cours": "My courses",
+      "lms_colles": "My colles"
+    },
     "lms": {
       "voie_title": "Report publication",
       "voie_fin_de_semaine": "At closing — problems at week end",

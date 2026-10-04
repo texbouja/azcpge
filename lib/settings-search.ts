@@ -62,6 +62,8 @@ export const tabSearchPaths: Record<Tab, string[]> = {
     'settings.advanced.show_avatars_in_junk',
   ],
   layout: [
+    'settings.accueil.title',
+    'settings.accueil.label',
     'settings.appearance.toolbar_position',
     'settings.appearance.toolbar_labels',
     'settings.appearance.hide_account_switcher',
@@ -153,7 +155,7 @@ export const tabKeywords: Record<Tab, string> = {
   language: 'locale region timezone date time format',
   notifications: 'sound alert push badge',
   appearance: 'theme dark light font size accent color animation density',
-  layout: 'toolbar sidebar account switcher unified mailbox icons rail',
+  layout: 'toolbar sidebar account switcher unified mailbox icons rail accueil home démarrage start',
   reading: 'mark read preview thread conversation archive delete attachment open monospace mono font plain text',
   composing: 'editor signature plain text reply forward draft compose',
   downloads: 'download filename template eml attachment save export',

@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 import { usePathname } from "@/i18n/navigation";
-import { ACCUEIL } from "@/lib/accueil";
+import { accueilDe } from "@/lib/accueil";
+import { useSettingsStore } from "@/stores/settings-store";
 
 /**
  * **Où revenir en quittant les Paramètres** — le dernier écran ouvert hors
@@ -11,15 +12,15 @@ import { ACCUEIL } from "@/lib/accueil";
  * alors comme une modale, au lieu de ramener au courrier (Sadik, 28 sept.).
  *
  * Gardé dans l'onglet (`sessionStorage`) : un confort, qui peut manquer —
- * sans lui, on revient à la porte du socle (`ACCUEIL`, déclarée une fois).
+ * sans lui, on revient à la page d'accueil choisie (`accueilDe`).
  */
 const CLE = "azcpge.retour-hors-parametres";
 
 export function lireLeRetour(): string {
   try {
-    return sessionStorage.getItem(CLE) || ACCUEIL;
+    return sessionStorage.getItem(CLE) || accueilDe(useSettingsStore.getState().pageDAccueil);
   } catch {
-    return ACCUEIL;
+    return accueilDe(useSettingsStore.getState().pageDAccueil);
   }
 }
 

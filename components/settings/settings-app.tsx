@@ -69,6 +69,7 @@ import { FilesSettingsComponent } from '@/components/settings/files-settings';
 import { DownloadsSettings } from '@/components/settings/downloads-settings';
 import { ContactsSettings } from '@/components/settings/contacts-settings';
 import { SisAbsencesSettings, SisBaremesSettings, SisCentreSettings } from '@/components/settings/sis-settings';
+import { PageDAccueilSettings } from '@/components/settings/page-d-accueil-settings';
 import { LmsCollesSettings } from '@/components/settings/lms-settings';
 import { useSisStore } from '@/stores/sis-store';
 import { SidebarAppsSettings } from '@/components/settings/sidebar-apps-settings';
@@ -709,7 +710,12 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
       {effectiveActiveTab === 'language' && <LanguageSettings />}
       {effectiveActiveTab === 'notifications' && <NotificationSettings />}
       {effectiveActiveTab === 'appearance' && <AppearanceSettings />}
-      {effectiveActiveTab === 'layout' && <LayoutSettings />}
+      {effectiveActiveTab === 'layout' && (
+        <div className="space-y-8">
+          <PageDAccueilSettings />
+          <LayoutSettings />
+        </div>
+      )}
       {effectiveActiveTab === 'reading' && <ReadingSettings />}
       {effectiveActiveTab === 'composing' && <ComposingSettings />}
       {effectiveActiveTab === 'downloads' && <DownloadsSettings />}

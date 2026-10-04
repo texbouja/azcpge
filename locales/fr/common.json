@@ -930,6 +930,20 @@
     "switch_to_mongolian": "Passer au mongol"
   },
   "settings": {
+    "accueil": {
+      "title": "Page d’accueil",
+      "label": "Entrer par",
+      "module": "Module",
+      "ecran": "Écran",
+      "sis": "SIS",
+      "lms": "LMS",
+      "mail": "Courrier",
+      "calendar": "Calendrier",
+      "contacts": "Contacts",
+      "files": "Fichiers",
+      "lms_cours": "Mes cours",
+      "lms_colles": "Mes colles"
+    },
     "lms": {
       "voie_title": "Publication des rapports",
       "voie_fin_de_semaine": "À la clôture — énoncés en fin de semaine",

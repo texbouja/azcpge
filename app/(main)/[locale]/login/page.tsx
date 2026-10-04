@@ -15,7 +15,8 @@ import { useShallow } from "zustand/react/shallow";
 import { useConfig } from "@/hooks/use-config";
 import { useMenuNavigation } from "@/hooks/use-menu-navigation";
 import { apiFetch, getPathPrefix, toRouterPath, withBasePath } from "@/lib/browser-navigation";
-import { ACCUEIL } from "@/lib/accueil";
+import { accueilDe } from "@/lib/accueil";
+import { useSettingsStore } from "@/stores/settings-store";
 import { ConnexionDuSocle } from "@/components/identite/connexion-du-socle";
 import { cn } from "@/lib/utils";
 import { AlertCircle, Loader2, X, Info, Eye, EyeOff, LogIn, Sun, Moon, Monitor, Check, Shield, Play, Copy } from "lucide-react";
@@ -135,9 +136,11 @@ function sansLaLangue(chemin: string): string {
  * elle mènerait au courrier, et la porte est la fiche (lib/accueil.ts).
  */
 function oMenerApresConnexion(retenu: string | null): string {
-  if (!retenu) return ACCUEIL;
+  // La page d'accueil choisie, ou la porte du socle (lib/accueil.ts).
+  const accueil = accueilDe(useSettingsStore.getState().pageDAccueil);
+  if (!retenu) return accueil;
   const chemin = sansLaLangue(toRouterPath(retenu));
-  return chemin.split(/[?#]/)[0].replace(/\/+$/, "") === "" ? ACCUEIL : chemin;
+  return chemin.split(/[?#]/)[0].replace(/\/+$/, "") === "" ? accueil : chemin;
 }
 
 export default function LoginPage() {

@@ -17,3 +17,15 @@
  * lien envoyé par courrier ramènerait à la fiche de celui qui clique.
  */
 export const ACCUEIL = '/sis/fiche';
+
+/**
+ * **La porte choisie** (Sadik, 4 oct.) : chacun peut entrer par un autre
+ * écran de la plateforme, dans le module de son choix (Paramètres › Mise en
+ * page). Un choix illisible — hors du site, ou une page qui n'en est pas une
+ * — rend la porte du socle.
+ */
+export function accueilDe(choix: string | null | undefined): string {
+  if (!choix || !choix.startsWith('/') || choix.startsWith('//')) return ACCUEIL;
+  if (/^\/(settings|login|admin|invitation|auth)(\/|$|\?)/.test(choix)) return ACCUEIL;
+  return choix;
+}
