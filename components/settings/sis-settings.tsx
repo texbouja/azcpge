@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 import { apiFetch } from '@/lib/browser-navigation';
 import { getActiveAccountSlotHeaders } from '@/lib/auth/active-account-slot';
-import { SettingsSection } from '@/components/settings/settings-section';
+import { SettingItem, SettingsSection } from '@/components/settings/settings-section';
+import { formatFileSize } from '@/lib/utils';
 import { Baremes } from '@/components/sis/baremes';
 import { GrilleColles } from '@/components/sis/grille-colles';
 
@@ -15,21 +16,28 @@ import { GrilleColles } from '@/components/sis/grille-colles';
  *
  * Le délai de justification vit ici plutôt que dans le code parce que c'est
  * une règle de *ce* centre : quarante-huit heures aujourd'hui, autre chose
- * l'an prochain ou ailleurs. Le fuseau vit ici pour la même raison, et pour
- * une autre en plus — c'est la seule façon qu'aucune fonction d'horloge ne se
- * rabatte en silence sur celui de la machine.
+ * l'an prochain ou ailleurs.
  *
  * **Lecture pour tous, écriture pour la direction.** Un professeur ou un
  * élève a besoin de connaître le délai ; en décider est autre chose.
+ *
+ * **Les limites** — pages d'un scan, quotas de stockage — se montrent ici à
+ * tous et se règlent dans la console d'administration. Le fuseau n'y est
+ * plus : il ne concerne que l'administration.
  */
+interface ParStatut {
+  quota: number | null;
+  plafond: number | null;
+}
+
 interface Configuration {
-  fuseau: string;
   delaiJustificationHeures: number;
   scanPagesMax: number;
+  stockage: { eleve: ParStatut; enseignant: ParStatut };
   peutEcrire?: boolean;
 }
 
-/** Réglages › SIS › *Le centre* : le fuseau, posé à l'ouverture. */
+/** Réglages › SIS › *Limites* : en lecture, pour tous. */
 export function SisCentreSettings() {
   return <ReglagesDuCentre partie="centre" />;
 }
@@ -52,11 +60,12 @@ export function SisBaremesSettings() {
   );
 }
 
+const taille = (octets: number | null) => (octets === null ? '—' : formatFileSize(octets));
+
 function ReglagesDuCentre({ partie }: { partie: 'centre' | 'absences' }) {
   const t = useTranslations('settings.sis');
   const [configuration, setConfiguration] = useState<Configuration | null>(null);
   const [delai, setDelai] = useState('');
-  const [pages, setPages] = useState('');
   const [etat, setEtat] = useState<'chargement' | 'pret' | 'envoi' | 'enregistre'>('chargement');
   const [erreur, setErreur] = useState<string | null>(null);
 
@@ -74,7 +83,6 @@ function ReglagesDuCentre({ partie }: { partie: 'centre' | 'absences' }) {
       const corps = (await r.json()) as Configuration;
       setConfiguration(corps);
       setDelai(String(corps.delaiJustificationHeures));
-      setPages(String(corps.scanPagesMax));
       setEtat('pret');
     } catch {
       setErreur('indisponible');
@@ -171,47 +179,34 @@ function ReglagesDuCentre({ partie }: { partie: 'centre' | 'absences' }) {
         </SettingsSection>
       )}
 
-      {partie === 'centre' && (
-        <SettingsSection title={t('fuseau_title')} description={t('fuseau_description')}>
-          {/* **Le fuseau se montre, il ne se règle pas ici.** Le changer
-              déplacerait toutes les heures déjà posées — une bascule, pas une
-              préférence. Il se pose à l'ouverture du centre. */}
-          <p className="text-sm tabular-nums">{configuration?.fuseau ?? '—'}</p>
-        </SettingsSection>
+      {partie === 'centre' && configuration && (
+        <>
+          <SettingsSection title={t('scan_title')}>
+            <SettingItem label={t('scan_pages_label')}>
+              <span className="text-sm tabular-nums">{configuration.scanPagesMax}</span>
+            </SettingItem>
+          </SettingsSection>
+
+          <SettingsSection title={t('stockage_title')}>
+            {(['eleve', 'enseignant'] as const).map((statut) => (
+              <SettingItem key={statut} label={t(`stockage_${statut}`)}>
+                <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                  <div className="flex gap-1.5">
+                    <dt className="text-muted-foreground">{t('stockage_quota')}</dt>
+                    <dd className="tabular-nums">{taille(configuration.stockage[statut].quota)}</dd>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <dt className="text-muted-foreground">{t('stockage_plafond')}</dt>
+                    <dd className="tabular-nums">{taille(configuration.stockage[statut].plafond)}</dd>
+                  </div>
+                </dl>
+              </SettingItem>
+            ))}
+          </SettingsSection>
+        </>
       )}
 
-      {partie === 'centre' && (
-        <SettingsSection title={t('scan_title')}>
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="block space-y-1 w-40">
-              <span className="text-sm">{t('scan_pages_label')}</span>
-              <input
-                type="number"
-                min={1}
-                max={20}
-                value={pages}
-                disabled={!peutEcrire || etat === 'envoi'}
-                onChange={(e) => {
-                  setPages(e.target.value);
-                  setEtat('pret');
-                }}
-                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm tabular-nums disabled:opacity-60"
-              />
-            </label>
-            {peutEcrire && (
-              <button
-                onClick={() => void enregistrer({ scanPagesMax: Number(pages) })}
-                disabled={!configuration || pages === String(configuration.scanPagesMax) || etat === 'envoi'}
-                className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
-              >
-                {etat === 'envoi' && <Loader2 className="w-4 h-4 animate-spin" />}
-                {t('enregistrer')}
-              </button>
-            )}
-          </div>
-          {erreur && <p className="text-sm text-red-500">{t(`erreur_${erreur}`)}</p>}
-        </SettingsSection>
-      )}
+      {partie === 'centre' && erreur && <p className="text-sm text-red-500">{t(`erreur_${erreur}`)}</p>}
     </div>
   );
 }

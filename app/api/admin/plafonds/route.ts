@@ -3,10 +3,10 @@ import postgres from 'postgres';
 import { eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { personnes } from '@/db/schema';
-import { requireAdminAuth, getClientIP } from '@/lib/admin/session';
+import { getClientIP } from '@/lib/admin/session';
+import { gardeAdminDuSocle } from '@/lib/admin/garde-socle';
 import { auditLog } from '@/lib/admin/audit';
-import { getStalwartCredentials, type StalwartCredentials } from '@/lib/stalwart/credentials';
-import { sessionSis } from '@/lib/sis/session';
+import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { couple, lireDesOctets, lireLeModule, poserLePlafondPropre, poserLesPlafondsDuStatut, STATUTS, type StatutAPlafond } from '@/lib/sis/module-plafonds';
 import { alignerLesPlafonds } from '@/lib/taches/plafonds';
@@ -15,20 +15,11 @@ import { logger } from '@/lib/logger';
 /**
  * GET / PUT /api/admin/plafonds — **le module des plafonds** (0.10.4, lot 5).
  *
- * Deux portes, les deux exigées : la session de la console, et le rôle
- * `admin` dans le socle — l'administrateur applicatif seul. Un plafond de
- * Stalwart changé s'applique aussitôt, au nom de qui le change ; ce qui n'a
- * pu l'être, le rattrapage de la nuit le fait.
+ * La porte : `gardeAdminDuSocle`. Un plafond de Stalwart changé s'applique
+ * aussitôt, au nom de qui le change ; ce qui n'a pu l'être, le rattrapage de
+ * la nuit le fait.
  */
-async function garde(request: NextRequest): Promise<{ creds: StalwartCredentials } | { reponse: NextResponse }> {
-  const auth = await requireAdminAuth(request);
-  if ('error' in auth) return { reponse: auth.error };
-  const creds = await getStalwartCredentials(request);
-  if (!creds) return { reponse: NextResponse.json({ error: 'sans_session' }, { status: 400 }) };
-  const session = await sessionSis(creds);
-  if (!session.ok || !session.roles?.includes('admin')) return { reponse: NextResponse.json({ error: 'Introuvable' }, { status: 404 }) };
-  return { creds };
-}
+const garde = gardeAdminDuSocle;
 
 /** Aligne Stalwart sur les plafonds en base ; rend le nombre de comptes alignés, ou nul sur échec. */
 async function aligner(creds: StalwartCredentials): Promise<number | null> {

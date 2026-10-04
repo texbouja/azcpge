@@ -8,22 +8,18 @@
  *
  * Chaque écriture laisse une trace nominative. Un règlement qui change sans
  * qu'on sache qui l'a changé n'est plus un règlement.
+ *
+ * **Les limites** — pages d'un scan, quotas de stockage — se lisent ici par
+ * tous et se règlent dans la console d'administration (`/api/admin/centre`,
+ * `/api/admin/plafonds`). Le fuseau aussi ne s'y lit plus qu'en lecture.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { parametres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
-import {
-  CLE_DELAI,
-  CLE_FUSEAU,
-  CLE_SCAN_PAGES,
-  pagesDeScanLisibles,
-  ConfigurationIncomplete,
-  delaiLisible,
-  fuseauLisible,
-  lireLaConfiguration
-} from '@/lib/sis/configuration';
+import { CLE_DELAI, ConfigurationIncomplete, delaiLisible, lireLaConfiguration } from '@/lib/sis/configuration';
+import { lirePlafondsDeStalwart, lireQuotasDuSocle } from '@/lib/sis/plafonds';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
 
@@ -34,9 +30,17 @@ export async function GET(request: NextRequest) {
   if (!verdict.ok) return verdict.reponse;
 
   try {
-    const configuration = await lireLaConfiguration(baseSis());
+    const base = baseSis();
+    const [configuration, quotas, plafonds] = await Promise.all([lireLaConfiguration(base), lireQuotasDuSocle(base), lirePlafondsDeStalwart(base)]);
 
-    return NextResponse.json({ ...configuration, peutEcrire: verdict.garde.ecrit('parametres') });
+    return NextResponse.json({
+      ...configuration,
+      stockage: {
+        eleve: { quota: quotas.eleve, plafond: plafonds.eleve },
+        enseignant: { quota: quotas.enseignant, plafond: plafonds.enseignant }
+      },
+      peutEcrire: verdict.garde.ecrit('parametres')
+    });
   } catch (error) {
     if (error instanceof ConfigurationIncomplete) {
       // Le manque se nomme : une valeur inventée ici se propagerait en
@@ -57,7 +61,7 @@ export async function PUT(request: NextRequest) {
   if (!verdict.ok) return verdict.reponse;
 
   const { garde } = verdict;
-  const corps = (await request.json().catch(() => ({}))) as { delaiJustificationHeures?: unknown; fuseau?: unknown; scanPagesMax?: unknown };
+  const corps = (await request.json().catch(() => ({}))) as { delaiJustificationHeures?: unknown };
 
   const aPoser: Array<{ cle: string; valeur: string }> = [];
 
@@ -67,22 +71,6 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: 'delai_invalide', champs: ['delaiJustificationHeures'] }, { status: 400 });
     }
     aPoser.push({ cle: CLE_DELAI, valeur: String(delai) });
-  }
-
-  if (corps.fuseau !== undefined) {
-    const fuseau = fuseauLisible(corps.fuseau);
-    if (!fuseau) {
-      return NextResponse.json({ error: 'fuseau_invalide', champs: ['fuseau'] }, { status: 400 });
-    }
-    aPoser.push({ cle: CLE_FUSEAU, valeur: fuseau });
-  }
-
-  if (corps.scanPagesMax !== undefined) {
-    const pages = pagesDeScanLisibles(corps.scanPagesMax);
-    if (!pages) {
-      return NextResponse.json({ error: 'pages_invalides', champs: ['scanPagesMax'] }, { status: 400 });
-    }
-    aPoser.push({ cle: CLE_SCAN_PAGES, valeur: String(pages) });
   }
 
   if (aPoser.length === 0) {

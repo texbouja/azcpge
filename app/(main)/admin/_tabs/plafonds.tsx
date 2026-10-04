@@ -7,10 +7,11 @@ import { formatFileSize } from '@/lib/utils';
 import type { Module } from '@/lib/sis/module-plafonds';
 
 /**
- * **Quotas** (0.10.4, lot 5) — the storage ceilings, for the application
- * administrator only: per status, per person, who is near, who was refused.
- * Two values each: the app quota (Files and LMS, mail excluded) and the
- * Stalwart ceiling (mail included).
+ * **Limits** — the pages of a scan, and the storage ceilings (0.10.4, lot 5),
+ * for the application administrator only: per status, per person, who is
+ * near, who was refused. Two values each: the app quota (Files and LMS, mail
+ * excluded) and the Stalwart ceiling (mail included). Settings › SIS ›
+ * *Limites* shows them to everyone, read-only.
  */
 const MO = 1048576;
 const versMo = (o: number | null) => (o === null ? '' : String(Math.round(o / MO)));
@@ -22,6 +23,7 @@ const MESSAGES: Record<string, string> = {
   valeur_invalide: 'Invalid value',
   valeur_requise: 'Both values required',
   plafond_sous_quota: 'Ceiling below quota',
+  pages_invalides: 'From 1 to 20 pages',
   personne_inconnue: 'Unknown person',
   indisponible: 'Unavailable',
 };
@@ -72,6 +74,47 @@ function Statut({ statut, valeurs, onSave }: { statut: string; valeurs: { quota:
   );
 }
 
+/** The pages of a scan: one value, for everyone. */
+function PagesDUnScan({ onErreur }: { onErreur: (e: string | null) => void }) {
+  const [valeur, setValeur] = useState<number | null>(null);
+  const [saisie, setSaisie] = useState('');
+  const [enCours, setEnCours] = useState(false);
+
+  useEffect(() => {
+    void (async () => {
+      const res = await apiFetch('/api/admin/centre');
+      const data = (await res.json().catch(() => ({}))) as { scanPagesMax?: number; error?: string };
+      if (!res.ok || typeof data.scanPagesMax !== 'number') return onErreur(data.error ?? 'indisponible');
+      setValeur(data.scanPagesMax);
+      setSaisie(String(data.scanPagesMax));
+    })();
+  }, [onErreur]);
+
+  const enregistrer = async () => {
+    setEnCours(true);
+    onErreur(null);
+    const res = await apiFetch('/api/admin/centre', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ scanPagesMax: Number(saisie) }) });
+    const data = (await res.json().catch(() => ({}))) as { scanPagesMax?: number; error?: string };
+    setEnCours(false);
+    if (!res.ok || typeof data.scanPagesMax !== 'number') return onErreur(data.error ?? 'indisponible');
+    setValeur(data.scanPagesMax);
+    setSaisie(String(data.scanPagesMax));
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+      <span className="me-auto text-sm font-medium">Pages per scan</span>
+      <input type="number" min={1} max={20} value={saisie} disabled={valeur === null} onChange={(e) => setSaisie(e.target.value)} className={champ} />
+      {valeur !== null && saisie !== String(valeur) && (
+        <button className={bouton} disabled={enCours} onClick={() => void enregistrer()}>
+          {enCours ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          Save
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function PlafondsTab() {
   const [module, setModule] = useState<Module | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -107,18 +150,22 @@ export function PlafondsTab() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-foreground">Quotas</h1>
+        <h1 className="text-2xl font-semibold text-foreground">Limits</h1>
         {aligne !== null && <span className="text-xs text-muted-foreground tabular-nums" title="Stalwart accounts updated">{aligne} aligned</span>}
       </div>
       {erreur && <p className="text-sm text-destructive">{MESSAGES[erreur] ?? MESSAGES.indisponible}</p>}
 
-      <Section title="By status">
+      <Section title="Scan">
+        <PagesDUnScan onErreur={setErreur} />
+      </Section>
+
+      <Section title="Storage by status">
         {(['eleve', 'enseignant'] as const).map((s) => (
           <Statut key={s} statut={s} valeurs={module.parStatut[s]} onSave={(quota, plafond) => poser({ statut: s, quota, plafond })} />
         ))}
       </Section>
 
-      <Section title="Per person">
+      <Section title="Storage per person">
         <form
           className="flex flex-wrap items-center gap-3 px-4 py-3"
           onSubmit={async (e) => {

@@ -32,13 +32,14 @@ export function DashboardTab() {
   const [themeCount, setThemeCount] = useState(0);
   const [policyRuleCount, setPolicyRuleCount] = useState(0);
   const [accountCounts, setAccountCounts] = useState<{ total: number; active7d: number } | null>(null);
+  const [fuseau, setFuseau] = useState<string | null>(null);
 
   useEffect(() => {
     fetchDashboardData();
   }, []);
 
   async function fetchDashboardData() {
-    const [statusRes, auditRes, configRes, adminConfigRes, pluginRes, themeRes, policyRes, telemetryRes] = await Promise.all([
+    const [statusRes, auditRes, configRes, adminConfigRes, pluginRes, themeRes, policyRes, telemetryRes, centreRes] = await Promise.all([
       apiFetch('/api/admin/auth'),
       apiFetch('/api/admin/audit?limit=10'),
       apiFetch('/api/config'),
@@ -47,7 +48,10 @@ export function DashboardTab() {
       apiFetch('/api/admin/themes').catch(() => null),
       apiFetch('/api/admin/policy').catch(() => null),
       apiFetch('/api/admin/telemetry').catch(() => null),
+      apiFetch('/api/admin/centre').catch(() => null),
     ]);
+
+    if (centreRes?.ok) setFuseau(((await centreRes.json()) as { fuseau?: string }).fuseau ?? null);
 
     if (statusRes.ok) setStatus(await statusRes.json());
     if (auditRes.ok) {
@@ -117,6 +121,9 @@ export function DashboardTab() {
         </SettingItem>
         <SettingItem label="JMAP Server" description={jmapUrl !== '-' ? jmapUrl : undefined}>
           <span className="text-sm text-foreground">{jmapHostname}</span>
+        </SettingItem>
+        <SettingItem label="Time zone" description="Set when the centre opens. Changing it would shift every recorded session time.">
+          <span className="text-sm text-foreground tabular-nums">{fuseau ?? '-'}</span>
         </SettingItem>
         <SettingItem label="Last Login">
           <span className="text-sm text-foreground">
