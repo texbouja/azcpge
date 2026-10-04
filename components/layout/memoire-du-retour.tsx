@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "@/i18n/navigation";
-import { accueilDe } from "@/lib/accueil";
+import { accueilDe, estUnePage } from "@/lib/accueil";
 import { useSettingsStore } from "@/stores/settings-store";
 
 /**
@@ -27,7 +27,9 @@ export function lireLeRetour(): string {
 export function MemoireDuRetour() {
   const chemin = usePathname();
   useEffect(() => {
-    if (chemin.startsWith("/settings")) return;
+    // Une page de passage (connexion, invitation…) ne se garde pas : y
+    // revenir mènerait à une page morte.
+    if (!estUnePage(chemin)) return;
     try {
       sessionStorage.setItem(CLE, `${chemin}${window.location.search}`);
     } catch {

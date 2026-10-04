@@ -25,7 +25,15 @@ export const ACCUEIL = '/sis/fiche';
  * — rend la porte du socle.
  */
 export function accueilDe(choix: string | null | undefined): string {
-  if (!choix || !choix.startsWith('/') || choix.startsWith('//')) return ACCUEIL;
-  if (/^\/(settings|login|admin|invitation|auth)(\/|$|\?)/.test(choix)) return ACCUEIL;
-  return choix;
+  return choix && estUnePage(choix) ? choix : ACCUEIL;
+}
+
+/**
+ * **Un écran où l'on peut revenir** : un chemin du site, hors des pages de
+ * passage — la connexion et son retour, une invitation (à usage unique), les
+ * Paramètres, la console. Y renvoyer mènerait à une page morte.
+ */
+export function estUnePage(chemin: string): boolean {
+  if (!chemin.startsWith('/') || chemin.startsWith('//')) return false;
+  return !/^\/(settings|login|admin|invitation|auth|setup)(\/|$|\?|#)/.test(chemin);
 }
