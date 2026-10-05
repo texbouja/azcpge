@@ -43,6 +43,10 @@
 // largeur, sans appeler un second caractère.
 #let police = "Fira Sans"
 
+/// Le centre, tel que ses documents le nomment.
+#let nom-du-centre = "CPGE Al Zahrawi"
+#let ville-du-centre = "Rabat"
+
 /// Du condensé : pour les cartouches et les en-têtes de tableau.
 #let etroit(corps, poids: "semibold", taille: 7pt, couleur: discret) = text(
   font: police, stretch: 75%, weight: poids, size: taille, fill: couleur, corps)
@@ -59,7 +63,7 @@
 /// **Elle ne s'appelle pas `document`** : ce nom est celui d'un élément natif
 /// de Typst, et le reprendre le masquerait — `set document(title: …)`
 /// désignerait alors cette fonction-ci, et le compilateur refuserait la règle.
-#let feuille(titre: "", sous-titre: "", centre: "CPGE Al Zahrawi", ville: "Rabat", pied: "", continu: false, paysage: false, corps) = {
+#let feuille(titre: "", sous-titre: "", centre: nom-du-centre, ville: ville-du-centre, pied: "", continu: false, paysage: false, corps) = {
   set document(title: titre)
 
   set page(
@@ -100,6 +104,39 @@
 
   corps
 }
+
+/// **Des demi-feuilles** : l'A4 couché, qu'on coupe en deux pour remettre
+/// chaque moitié à son élève — les planches d'un groupe (0.22.3). Rien ne
+/// court sur toute la largeur : chaque moitié porte son propre en-tête
+/// (`tete-de-demi-feuille`). Les marges se répartissent pour que, coupée au
+/// milieu, chaque moitié garde 10 mm de chaque côté ; deux repères de coupe,
+/// en haut et en bas, disent où passer la lame.
+#let gouttiere-de-coupe = 20mm
+#let demi-feuilles(titre: "", corps) = {
+  set document(title: titre)
+  set page(
+    paper: "a4",
+    flipped: true,
+    margin: (x: gouttiere-de-coupe / 2, top: 12mm, bottom: 12mm),
+    background: {
+      let repere = line(angle: 90deg, length: 5mm, stroke: 0.4pt + discret)
+      place(top + center, dy: 3mm, repere)
+      place(bottom + center, dy: -3mm, repere)
+    },
+  )
+  set text(font: police, size: 9pt, lang: "fr", fill: encre,
+           number-type: "lining", number-width: "tabular")
+  set par(leading: 0.62em)
+  corps
+}
+
+/// La ligne du centre, en tête de chaque demi-feuille : remise seule à
+/// l'élève, elle dit d'où elle vient.
+#let tete-de-demi-feuille(droite: none) = grid(
+  columns: (1fr, auto), align: (left + bottom, right + bottom),
+  [#text(size: 9pt, weight: "semibold")[#nom-du-centre] #h(1.5mm) #text(size: 8pt, fill: discret)[#ville-du-centre]],
+  if droite == none [] else { text(size: 7.5pt, fill: discret)[#droite] },
+)
 
 /// Une note de l'élève : ce que l'œil doit trouver en premier sur sa ligne.
 #let note(v) = if v == none { text(fill: discret)[—] } else {

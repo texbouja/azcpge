@@ -142,9 +142,12 @@ ${enoncesEnTypst(enonces, true)}
 /**
  * **Les planches d'un groupe, à imprimer** (0.22, lot 7.3) — ce qu'on remet
  * aux élèves le jour de la colle : un seul document pour le groupe, en A4
- * paysage, **une colonne par élève**, deux par page (Sadik, 30 sept.). L'en-tête
- * commun dit la colle ; chaque colonne porte le nom de l'élève, puis ses
- * énoncés, rédigés ou importés.
+ * paysage, **une colonne par élève**, deux par page (Sadik, 30 sept.).
+ *
+ * **La feuille se coupe en deux** (0.22.3, Sadik, 5 oct.) : rien ne court
+ * sur toute la largeur — ni titre, ni pied. Chaque moitié porte la ligne du
+ * centre, puis l'en-tête de sa planche : le nom de l'élève et ce qui dit sa
+ * colle ; puis ses énoncés, rédigés ou importés.
  */
 export interface PlancheDuGroupe {
   eleve: string;
@@ -158,13 +161,15 @@ export function sourceDesPlanchesDuGroupe(e: Omit<EnteteDePlanche, 'eleve'>, pla
     classe: e.classe,
     creneau: e.creneau,
     salle: e.salle,
-    groupe: e.groupe,
-    programme: e.programme,
     annee: `Année ${e.annee}`,
     eleves: planches.map((p) => p.eleve),
     enonces: planches.map((p) => (typeof p.enonces === 'string' ? p.enonces : ''))
   });
   const colonne = (p: PlancheDuGroupe, i: number) => `[
+  #tete-de-demi-feuille(droite: d.annee)
+  #v(-1mm)
+  #line(length: 100%, stroke: 0.4pt + filet)
+  #v(1.5mm)
   #text(size: 16pt, weight: "bold")[#d.eleves.at(${i})]
   // Chaque demi-feuille se suffit : remise à l'élève, elle dit sa colle.
   #linebreak()
@@ -177,7 +182,7 @@ export function sourceDesPlanchesDuGroupe(e: Omit<EnteteDePlanche, 'eleve'>, pla
   const pages: string[] = [];
   for (let i = 0; i < planches.length; i += 2) {
     const deux = planches.slice(i, i + 2);
-    pages.push(`#grid(columns: (1fr, 1fr), column-gutter: 10mm,
+    pages.push(`#grid(columns: (1fr, 1fr), column-gutter: gouttiere-de-coupe,
 ${deux.map((p, j) => colonne(p, i + j)).join(',\n')}${deux.length === 1 ? ',\n[]' : ''}
 )`);
   }
@@ -185,24 +190,7 @@ ${deux.map((p, j) => colonne(p, i + j)).join(',\n')}${deux.length === 1 ? ',\n[]
 
 #let d = ${d}
 
-#show: feuille.with(
-  titre: [Planches de colle],
-  sous-titre: d.annee,
-  pied: [#d.classe · #d.matiere · #d.creneau],
-  paysage: true,
-)
-
-#v(2mm)
-#grid(columns: (auto, auto, auto, auto, auto, 1fr), column-gutter: 7mm, align: bottom,
-  champ([Classe], d.classe),
-  champ([Matière], d.matiere),
-  champ([Colleur], d.colleur),
-  champ([Créneau], d.creneau),
-  ..if d.salle != none { (champ([Salle], d.salle),) } else { ([],) },
-  ..if d.groupe != none { (champ([Groupe], d.groupe),) } else { ([],) },
-)
-#if d.programme != none [#v(1mm) #champ([Programme], d.programme)]
-#v(4mm)
+#show: demi-feuilles.with(titre: [Planches de colle])
 
 ${pages.join('\n\n#pagebreak()\n\n')}
 `;
