@@ -134,7 +134,7 @@ qu'elle est.
   réelle. La porte des comptes de démonstration (lot 8) reste.
 - **Un compte de la scolarité pour les recettes de l'agent**,
   `recette.scolarite@mpstar.ma` : rôle `staff`, sans fiche au SIS, durable.
-  Sadik pose sa boîte une fois (`scripts/poser-une-boite.sh`, qui lit
+  Sadik pose sa boîte une fois (`scripts/poser-une-boite.ts`, sous
   l'admin de secours) ; l'agent pose l'identité et le rôle, et, à chaque
   recette, un mot de passe neuf qu'il détruit ensuite avec les sessions.
 

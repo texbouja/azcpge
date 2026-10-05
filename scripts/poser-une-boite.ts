@@ -3,15 +3,15 @@
  * que le socle ne sait pas poser seul (0.22.3). L'identité et les rôles se
  * posent ensuite dans le socle (`identite-roles.ts`, `identite-poser-compte.ts`).
  *
- *   scripts/poser-une-boite.sh recette.scolarite@mpstar.ma "Recette SCOLARITÉ"
+ *   npx tsx scripts/poser-une-boite.ts recette.scolarite@mpstar.ma "Recette SCOLARITÉ"
  *
- * Le lanceur `.sh` trouve l'admin de secours ; ce script ne le lit que dans
- * l'environnement, et ne l'écrit nulle part. Une boîte déjà là n'est pas
- * recréée : sa description seule se corrige.
+ * Sous `deploy`, l'admin de secours dans l'environnement (`STALWART_RECOVERY_ADMIN`) :
+ * où le prendre est au coffre, jamais ici. Le script ne l'écrit nulle part.
+ * Une boîte déjà là n'est pas recréée : sa description seule se corrige.
  */
 async function main() {
   const [adresse, description] = process.argv.slice(2);
-  if (!adresse?.includes('@') || !description) throw new Error('usage : poser-une-boite.sh <adresse> "<Prénom NOM>"');
+  if (!adresse?.includes('@') || !description) throw new Error('usage : poser-une-boite.ts <adresse> "<Prénom NOM>"');
   const [nom, domaine] = adresse.toLowerCase().split('@');
 
   const ra = process.env.STALWART_RECOVERY_ADMIN ?? '';
