@@ -38,6 +38,31 @@ export type VueDeDemonstration = keyof typeof DEMONSTRATION;
 const ADRESSES_DE_DEMONSTRATION = new Set<string>(Object.values(DEMONSTRATION));
 export const estDeDemonstration = (adresse: string | null | undefined) => !!adresse && ADRESSES_DE_DEMONSTRATION.has(adresse.toLowerCase());
 
+/**
+ * **La seule porte des comptes de démonstration** (0.22.3, Sadik, 5 oct.) :
+ * *Voir comme*, depuis un compte qui peut démontrer. Ni mot de passe, ni clé
+ * d'accès, ni Google, ni lien : aucune session ne s'ouvre à leur nom sans
+ * être marquée par qui regarde, et ce regard doit venir d'un superStaff ou
+ * d'un admin. Tenu là où toute session naît (`databaseHooks`), pour que
+ * chaque chemin d'entrée, présent ou à venir, y passe.
+ */
+export async function sessionAdmise(
+  session: { userId: string; impersonatedBy?: string | null },
+  lire: (id: string) => Promise<{ email: string; role?: string | null } | null>
+): Promise<boolean> {
+  const cible = await lire(session.userId);
+  if (!cible || !estDeDemonstration(cible.email)) return true;
+  if (!session.impersonatedBy) return false;
+  const regarde = await lire(session.impersonatedBy);
+  return !!regarde && !estDeDemonstration(regarde.email) && peutDemontrer(lireLeChampRole(regarde.role ?? null));
+}
+
+/** Un compte de démonstration n'a aucun moyen d'entrer à lui : ni mot de passe, ni fournisseur. */
+export async function compteAdmis(compte: { userId: string }, lire: (id: string) => Promise<{ email: string } | null>): Promise<boolean> {
+  const titulaire = await lire(compte.userId);
+  return !titulaire || !estDeDemonstration(titulaire.email);
+}
+
 /** La démonstration dure une heure ; *reposer* la remet d'aplomb. */
 const DUREE_DEMONSTRATION = 3600;
 

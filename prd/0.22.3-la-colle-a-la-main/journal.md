@@ -51,3 +51,18 @@ la pose des boîtes s'arrête — l'admin de secours n'est pas dans
 l'environnement que l'agent lit pour la base, et l'agent ne le cherche pas
 au coffre. Ni boîte ni identité pour `demo.scolarite@` : la pose complète
 revient à Sadik, qui détient l'accès.
+
+**Question** — Sadik : le compte `staff` de démonstration n'est pas un
+problème tant que seuls superStaff et admin y entrent ; mais **blinder
+l'accès aux comptes de démonstration** — leur seul point d'entrée, *Voir
+comme* depuis un compte autorisé. Réponse : la règle se tient où toute
+session naît (`databaseHooks.session.create.before`) — une session au nom
+d'une démonstration doit porter `impersonatedBy`, d'un superStaff ou d'un
+admin ; aucun moyen d'entrée (`account`) ne s'y attache ; une adresse de
+démonstration nommée à une route d'identité se refuse d'emblée ; le SIS ne
+l'invite pas. Relevé avant pose : aucune des trois n'avait de mot de passe,
+de clé d'accès, ni de session hors *Voir comme*.
+
+**Chemin écarté** — la recette du lot 7 par un mot de passe temporaire posé
+sur `demo.scolarite@` : la règle ci-dessus le refuse désormais, et c'est
+voulu. La recette du compte se fait par *Voir comme*.

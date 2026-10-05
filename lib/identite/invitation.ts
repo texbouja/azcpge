@@ -14,12 +14,15 @@
 import { randomBytes } from 'node:crypto';
 import { identite } from '@/lib/identite/auth';
 import { urlDuSocle } from '@/lib/identite/mode';
+import { estDeDemonstration } from '@/lib/identite/voir-comme';
 
 /** Durée de validité d'un lien d'invitation, en jours. */
 export const JOURS_D_INVITATION = 7;
 
 /** Le lien d'invitation d'une adresse du centre ; le compte du socle naît s'il manque. */
 export async function lienDInvitation(adresse: string, nom: string, langue = 'fr'): Promise<string> {
+  // Un compte de démonstration ne s'invite pas : il n'entre que par *Voir comme* (0.22.3).
+  if (estDeDemonstration(adresse)) throw new Error('Un compte de démonstration ne s’invite pas.');
   const ctx = await identite().$context;
   const courriel = adresse.trim().toLowerCase();
   const existant = await ctx.internalAdapter.findUserByEmail(courriel, { includeAccounts: true });
