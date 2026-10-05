@@ -3,6 +3,8 @@
  *
  *   npx tsx scripts/demo-poser.ts            # dit ce qu'il ferait
  *   npx tsx scripts/demo-poser.ts --poser    # efface la démonstration et la repose
+ *   npx tsx scripts/demo-poser.ts --poser --base
+ *                                    # la base seule : ni boîtes, ni dossiers, ni rôles
  *
  * Une classe fictive « DÉMO » (MP, deuxième année), ses élèves, ses
  * professeurs, son emploi du temps, ses colles évaluées, ses DS notés, son
@@ -42,6 +44,8 @@ import {
   devoirs,
   grilleColles,
   inscriptions,
+  lmsPublications,
+  lmsPublicationsClasses,
   matieres,
   notes,
   periodes,
@@ -59,6 +63,8 @@ import { lundiDe } from '@/lib/sis/colles-dates';
 import { DEMONSTRATION } from '@/lib/identite/voir-comme';
 
 const POSER = process.argv.includes('--poser');
+/** La base seule : ce qui ne demande pas l'admin de secours (0.22.4). */
+const BASE_SEULE = process.argv.includes('--base');
 /** L'énoncé des planches de démonstration : du Markdown, une formule. */
 const ENONCE_DE_DEMONSTRATION = 'Soit $f(x) = \\dfrac{x^2}{1 + x^2}$.\n\n1. Étudier les variations de $f$.\n2. Calculer $$\\int_0^1 f(x)\\,\\mathrm{d}x.$$';
 const DOMAINE = 'mpstar.ma';
@@ -327,15 +333,59 @@ async function poserLaBase(base: Base, annee: string, aujourdhui: string) {
     for (const d of DS) {
       await tx.insert(periodes).values({ id: d.id, annee, libelle: d.libelle, type: 'devoir', debutLe: d.jour, finLe: d.jour, heureDebut: '08:00', heureFin: '12:00', etat: 'integree', matiereId: d.matiereId });
       await tx.insert(periodesClasses).values({ periodeId: d.id, classeId: CLASSE });
-      await tx.insert(devoirs).values({ id: `${d.id}-devoir`, periodeId: d.id, bareme: '20', coefficient: '1' });
+      // Rendue une semaine après l'épreuve, fourchette posée (0.04.4) : sans
+      // quoi l'élève de démonstration ne lit aucune note.
+      const rendue = jourDecale(d.jour, 7) < aujourdhui ? jourDecale(d.jour, 7) : aujourdhui;
+      await tx.insert(devoirs).values({
+        id: `${d.id}-devoir`, periodeId: d.id, bareme: '20', coefficient: '1', noteMin20: '5', noteMax20: '18',
+        renduLe: new Date(`${rendue}T12:00:00Z`), renduPar: profs[d.matiereId as keyof typeof profs]
+      });
       await tx.insert(notes).values(eleves.map((personneId) => ({ id: `${d.id}-${personneId}`, devoirId: `${d.id}-devoir`, personneId, valeur: String(Math.round((4 + 14 * r()) * 4) / 4), absent: false })));
     }
 
-    // Le programme de colle de la semaine prochaine (0.28).
-    await tx.insert(collesProgrammesSemaine).values({
-      classeId: CLASSE, matiereId: 'mathematiques', semaine: jourDecale(lundiDe(aujourdhui), 7), auteur: `demo.prof@${DOMAINE}`,
-      notions: [{ texte: 'Espaces préhilbertiens', genre: 'titre' }, { texte: 'Projection orthogonale' }], mode: 'markdown', details: 'Inégalité de Cauchy-Schwarz : démonstration exigée.'
-    });
+    // Le programme de colle de chaque semaine, de la rentrée à la semaine
+    // prochaine (0.28) : *Cette semaine* le montre, la semaine prochaine se
+    // prépare, les semaines passées restent dans l'historique.
+    const PROGRAMMES = {
+      mathematiques: { auteur: `demo.prof@${DOMAINE}`, titres: ['Révisions d’algèbre linéaire', 'Réduction des endomorphismes', 'Espaces vectoriels normés', 'Séries numériques', 'Suites et séries de fonctions', 'Séries entières', 'Espaces préhilbertiens', 'Intégrales à paramètre', 'Probabilités'], notions: ['Exemples du cours', 'Exercices types'] },
+      physique: { auteur: 'physique@demo.invalid', titres: ['Mécanique du point', 'Électrocinétique', 'Thermodynamique', 'Optique ondulatoire', 'Électrostatique', 'Magnétostatique', 'Induction', 'Ondes', 'Mécanique des fluides'], notions: ['Questions de cours', 'Un exercice'] }
+    } as const;
+    const prochaine = jourDecale(lundiDe(aujourdhui), 7);
+    for (let lundi = premierLundi, k = 0; lundi <= prochaine; lundi = jourDecale(lundi, 7), k++) {
+      for (const [matiereId, p] of Object.entries(PROGRAMMES)) {
+        await tx.insert(collesProgrammesSemaine).values({
+          classeId: CLASSE, matiereId, semaine: lundi, auteur: p.auteur,
+          notions: [{ texte: p.titres[k % p.titres.length], genre: 'titre' }, ...p.notions.map((texte) => ({ texte }))],
+          mode: 'markdown', details: k % 2 ? 'Démonstrations du cours exigées.' : ''
+        });
+      }
+    }
+
+    // Les publications des professeurs (0.22.4) : du texte, sans pièce — une
+    // pièce vivrait dans le Drive du compte `lms`, que la base seule ne pose
+    // pas. Toutes visent la classe DÉMO ; aucune ne prévient par courrier,
+    // aucune n'est programmée — le minuteur partagerait un dossier absent.
+    const PUBLICATIONS: Array<{ auteur: string; matiereId: string; categorieId: string; titre: string; description: string; il_y_a: number }> = [
+      { auteur: `demo.prof@${DOMAINE}`, matiereId: 'mathematiques', categorieId: 'cours', titre: 'Chapitre 1 — Algèbre linéaire', description: 'Le cours complet, avec les démonstrations vues en classe.', il_y_a: 25 },
+      { auteur: `demo.prof@${DOMAINE}`, matiereId: 'mathematiques', categorieId: 'exercices', titre: 'TD 1 — Réduction', description: 'Exercices 1 à 12 ; les exercices 3, 7 et 11 seront corrigés en classe.', il_y_a: 18 },
+      { auteur: `demo.prof@${DOMAINE}`, matiereId: 'mathematiques', categorieId: 'dl', titre: 'DL 2 — Endomorphismes nilpotents', description: 'À rendre au début de la séance du lundi.', il_y_a: 6 },
+      { auteur: `demo.prof@${DOMAINE}`, matiereId: 'mathematiques', categorieId: 'ds', titre: 'DS 1 — Énoncé et corrigé', description: 'Le corrigé détaillé, et les remarques sur les copies.', il_y_a: 3 },
+      { auteur: 'physique@demo.invalid', matiereId: 'physique', categorieId: 'cours', titre: 'Thermodynamique — premier principe', description: 'Le chapitre et les applications aux machines thermiques.', il_y_a: 20 },
+      { auteur: 'physique@demo.invalid', matiereId: 'physique', categorieId: 'exercices', titre: 'TD — Électrocinétique', description: 'Régimes transitoires ; exercices 1 à 8.', il_y_a: 9 },
+      { auteur: 'anglais@demo.invalid', matiereId: 'anglais', categorieId: 'synthese', titre: 'Synthesis — Climate and society', description: 'Four documents; write a 450-word synthesis.', il_y_a: 11 },
+      { auteur: 'anglais@demo.invalid', matiereId: 'anglais', categorieId: 'cours', titre: 'Vocabulary — The press', description: 'The list to learn for the next test.', il_y_a: 2 }
+    ];
+    for (const [i, p] of PUBLICATIONS.entries()) {
+      const id = `demo-publication-${i + 1}`;
+      const jour = jourDecale(aujourdhui, -p.il_y_a);
+      await tx.insert(lmsPublications).values({
+        id, auteur: p.auteur, annee, matiereId: p.matiereId, categorieId: p.categorieId, titre: p.titre, description: p.description,
+        espace: null, dossier: null, prevenir: false,
+        publieeLe: new Date(`${jour}T09:00:00Z`),
+        creeeLe: new Date(`${jour}T08:30:00Z`)
+      });
+      await tx.insert(lmsPublicationsClasses).values({ publicationId: id, classeId: CLASSE });
+    }
   });
   return { premierLundi, finFenetre };
 }
@@ -378,6 +428,7 @@ async function main() {
   }
   const { premierLundi, finFenetre } = await poserLaBase(base, annee, aujourdhui);
   console.log(`  base : classe DÉMO, ${PRENOMS.length + 1} élèves, séances du ${premierLundi} au ${finFenetre}.`);
+  if (BASE_SEULE) return;
   await poserLesBoites();
   // Les dossiers LMS du professeur et du colleur : leurs pièces et leurs
   // planches y vivent. Ceux du centre ne sont pas touchés.
