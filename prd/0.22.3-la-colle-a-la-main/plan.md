@@ -124,3 +124,21 @@ qu'elle est.
 | 5 | la classe dans la modale |
 | 6 | le compte de démonstration de la scolarité, et le colloscope à deux mondes |
 | 7 | pose du compte, recette par lui sur DÉMO |
+
+## 7. Retour — Sadik, 5 oct. 2026
+
+- **Pas de scolarité dans *Voir comme*** : le superStaff voit tout ce que
+  voit le staff, avec presque les mêmes écrans. Le lot 6 se défait — compte,
+  menu, colloscope à deux mondes — **sauf** la correction des colleurs : un
+  enseignant de démonstration ne s'offre plus comme colleur d'une classe
+  réelle. La porte des comptes de démonstration (lot 8) reste.
+- **Un compte de la scolarité pour les recettes de l'agent**,
+  `recette.scolarite@mpstar.ma` : rôle `staff`, sans fiche au SIS, durable.
+  Sadik pose sa boîte une fois (`scripts/poser-une-boite.sh`, qui lit
+  l'admin de secours) ; l'agent pose l'identité et le rôle, et, à chaque
+  recette, un mot de passe neuf qu'il détruit ensuite avec les sessions.
+
+| lot | |
+| --- | --- |
+| 9 | le retour du lot 6 |
+| 10 | la pose d'une boîte, et le compte de recette |

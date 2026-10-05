@@ -66,3 +66,11 @@ de clé d'accès, ni de session hors *Voir comme*.
 **Chemin écarté** — la recette du lot 7 par un mot de passe temporaire posé
 sur `demo.scolarite@` : la règle ci-dessus le refuse désormais, et c'est
 voulu. La recette du compte se fait par *Voir comme*.
+
+**Question** — Sadik se reprend : une scolarité de démonstration est
+inutile dans *Voir comme* ; revenir à un compte fictif de la scolarité que
+l'agent emploie pour ses recettes. Il ne sait pas d'où lancer une commande
+qui demande l'admin de secours. Réponse : `scripts/poser-une-boite.sh`,
+depuis un terminal de la machine, dans `/opt/azcpge` ; il trouve l'admin de
+secours lui-même. La fiche `demo-scolarite` laissée par la pose du lot 7 est
+effacée par son identifiant (une ligne), recompte : trois fiches `demo.%`.
