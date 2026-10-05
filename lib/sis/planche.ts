@@ -147,7 +147,9 @@ ${enoncesEnTypst(enonces, true)}
  * **La feuille se coupe en deux** (0.22.3, Sadik, 5 oct.) : rien ne court
  * sur toute la largeur — ni titre, ni pied. Chaque moitié porte la ligne du
  * centre, puis l'en-tête de sa planche : le nom de l'élève et ce qui dit sa
- * colle ; puis ses énoncés, rédigés ou importés.
+ * colle — le groupe compris ; puis ses énoncés, rédigés ou importés. Le
+ * programme n'y est pas (Sadik, 5 oct.) : l'élève le connaît, et il ne
+ * ferait que pousser l'énoncé hors de sa colonne. Le rapport le garde.
  */
 export interface PlancheDuGroupe {
   eleve: string;
@@ -161,6 +163,7 @@ export function sourceDesPlanchesDuGroupe(e: Omit<EnteteDePlanche, 'eleve'>, pla
     classe: e.classe,
     creneau: e.creneau,
     salle: e.salle,
+    groupe: e.groupe,
     annee: `Année ${e.annee}`,
     eleves: planches.map((p) => p.eleve),
     enonces: planches.map((p) => (typeof p.enonces === 'string' ? p.enonces : ''))
@@ -173,7 +176,7 @@ export function sourceDesPlanchesDuGroupe(e: Omit<EnteteDePlanche, 'eleve'>, pla
   #text(size: 16pt, weight: "bold")[#d.eleves.at(${i})]
   // Chaque demi-feuille se suffit : remise à l'élève, elle dit sa colle.
   #linebreak()
-  #text(size: 8pt, fill: discret)[#d.classe · #d.matiere · #d.creneau#if d.salle != none [ · #d.salle] · #d.colleur]
+  #text(size: 8pt, fill: discret)[#d.classe#if d.groupe != none [ · #d.groupe] · #d.matiere · #d.creneau#if d.salle != none [ · #d.salle] · #d.colleur]
   #v(1mm)
   #line(length: 100%, stroke: 0.6pt + bordeaux)
   #v(2mm)
