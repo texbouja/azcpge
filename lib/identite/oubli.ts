@@ -83,6 +83,8 @@ export async function envoyerLeLienDOubli(utilisateur: { id: string; email: stri
         )
       );
     if (recents > 1) {
+      // Le jeton tiré pour rien ne reste pas en base : il ne part nulle part.
+      await base.delete(verification).where(eq(verification.identifier, `reset-password:${jeton}`));
       logger.info('Identité : mot de passe oublié, demande freinée', { adresse });
       return;
     }
