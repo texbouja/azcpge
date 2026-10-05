@@ -4126,7 +4126,10 @@
     "erreur_categorie_utilisee": "Catégorie utilisée",
     "erreur_categories_invalides": "Liste invalide",
     "admin_abrege": "Nom court",
-    "admin_couleur": "Couleur"
+    "admin_couleur": "Couleur",
+    "evaluation_zoom_moins": "Réduire",
+    "evaluation_zoom_plus": "Agrandir",
+    "evaluation_zoom_ajuster": "Ajuster à la largeur"
   },
   "sis": {
     "ecran_taches": "Mes tâches",

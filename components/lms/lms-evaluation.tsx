@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Download, Info, Loader2, Lock, Mail, MessageSquare, ScrollText, Send, X, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Download, Info, Loader2, Lock, Mail, MessageSquare, ScrollText, Send, X, ZoomIn, ZoomOut, type LucideIcon } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
@@ -54,17 +54,79 @@ type ZoneId = "infos" | "enonce" | "evaluation" | "fil";
  * en-tête se clique pour la plier ; ce qu'elle résume (l'état, le total) reste
  * dans l'en-tête, pliée ou non.
  */
-function Zone({ titre, icone: Icone, pliee, onBasculer, droite, children }: { titre: string; icone: LucideIcon; pliee: boolean; onBasculer: () => void; droite?: React.ReactNode; children: React.ReactNode }) {
+/**
+ * Une zone de la modale. `actions` : des boutons de la barre de titre, hors
+ * du bouton qui la plie — un bouton ne se pose pas dans un bouton.
+ * `affleurant` : le contenu porte sa propre marge (l'énoncé composé) ; la
+ * zone n'en ajoute pas sur un petit écran.
+ */
+function Zone({
+  titre,
+  icone: Icone,
+  pliee,
+  onBasculer,
+  droite,
+  actions,
+  affleurant,
+  children,
+}: {
+  titre: string;
+  icone: LucideIcon;
+  pliee: boolean;
+  onBasculer: () => void;
+  droite?: React.ReactNode;
+  actions?: React.ReactNode;
+  affleurant?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <section className="overflow-hidden rounded-lg border border-border">
-      <button type="button" onClick={onBasculer} aria-expanded={!pliee} className="flex w-full items-center gap-2 bg-muted/40 px-3 py-2 text-start hover:bg-muted">
-        <Icone className="w-4 h-4 shrink-0 text-primary" />
-        <span className="text-sm font-semibold">{titre}</span>
-        <span className="ms-auto flex items-center gap-2">{droite}</span>
-        <ChevronDown className={cn("w-4 h-4 shrink-0 text-muted-foreground transition-transform", pliee && "-rotate-90")} />
-      </button>
-      {!pliee && <div className="border-t border-border p-3">{children}</div>}
+      <div className="flex items-center bg-muted/40">
+        <button type="button" onClick={onBasculer} aria-expanded={!pliee} className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-start hover:bg-muted">
+          <Icone className="w-4 h-4 shrink-0 text-primary" />
+          <span className="text-sm font-semibold">{titre}</span>
+          <span className="ms-auto flex items-center gap-2">{droite}</span>
+          <ChevronDown className={cn("w-4 h-4 shrink-0 text-muted-foreground transition-transform", pliee && "-rotate-90")} />
+        </button>
+        {actions && !pliee && <div className="flex shrink-0 items-center gap-0.5 border-s border-border px-1">{actions}</div>}
+      </div>
+      {!pliee && <div className={cn("border-t border-border", affleurant ? "p-0 sm:p-3" : "p-3")}>{children}</div>}
     </section>
+  );
+}
+
+/** Les crans du zoom de l'énoncé : 1 = la largeur de la carte. */
+const ZOOMS = [1, 1.25, 1.5, 2, 2.5, 3];
+
+/**
+ * **L'énoncé composé, qu'on agrandit et qu'on parcourt** (0.22.4) : un SVG de
+ * largeur fixe, sans reflux. Agrandi, il se parcourt dans la carte — au
+ * doigt par le défilement natif, à la souris en le faisant glisser.
+ */
+function EnonceZoomable({ url, zoom, alt }: { url: string; zoom: number; alt: string }) {
+  const vue = useRef<HTMLDivElement>(null);
+  const prise = useRef<{ x: number; y: number; gauche: number; haut: number } | null>(null);
+  const agrandi = zoom > 1;
+
+  return (
+    <div
+      ref={vue}
+      className={cn("overflow-auto rounded bg-white", agrandi && "max-h-[70vh] cursor-grab active:cursor-grabbing select-none")}
+      onPointerDown={(e) => {
+        if (!agrandi || e.pointerType !== "mouse" || !vue.current) return;
+        prise.current = { x: e.clientX, y: e.clientY, gauche: vue.current.scrollLeft, haut: vue.current.scrollTop };
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        if (!prise.current || !vue.current) return;
+        vue.current.scrollLeft = prise.current.gauche - (e.clientX - prise.current.x);
+        vue.current.scrollTop = prise.current.haut - (e.clientY - prise.current.y);
+      }}
+      onPointerUp={() => (prise.current = null)}
+      onPointerCancel={() => (prise.current = null)}
+    >
+      <img src={url} alt={alt} draggable={false} style={{ width: `${zoom * 100}%`, maxWidth: "none" }} className="block" />
+    </div>
   );
 }
 
@@ -123,6 +185,8 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
   const [envoi, setEnvoi] = useState<{ envoyes: number; echecs: number } | null>(null);
   /** La case de la publication : l’énoncé à l’écran de l’élève — et le rapport complet (0.22.2). */
   const [enonce, setEnonce] = useState(false);
+  // Gardé d'un élève à l'autre : le colleur choisit sa lecture une fois.
+  const [zoomEnonce, setZoomEnonce] = useState(1);
   const depart = useRef<number | null>(null);
   /** Les zones pliées : elles le restent d'un élève à l'autre. */
   const [pliees, setPliees] = useState<Record<ZoneId, boolean>>({ infos: false, enonce: false, evaluation: false, fil: true });
@@ -486,9 +550,49 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
               </dl>
             </Zone>
 
-            <Zone titre={t("evaluation_zone_enonce")} icone={ScrollText} pliee={pliees.enonce} onBasculer={() => basculer("enonce")}>
+            <Zone
+              titre={t("evaluation_zone_enonce")}
+              icone={ScrollText}
+              pliee={pliees.enonce}
+              onBasculer={() => basculer("enonce")}
+              affleurant
+              actions={
+                enonces[eleve.id]?.url && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setZoomEnonce((z) => ZOOMS[Math.max(0, ZOOMS.indexOf(z) - 1)])}
+                      disabled={zoomEnonce === ZOOMS[0]}
+                      title={t("evaluation_zoom_moins")}
+                      aria-label={t("evaluation_zoom_moins")}
+                      className="rounded p-1.5 hover:bg-muted disabled:opacity-40"
+                    >
+                      <ZoomOut className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setZoomEnonce(1)}
+                      title={t("evaluation_zoom_ajuster")}
+                      className="min-w-[3rem] rounded px-1 py-1 text-xs tabular-nums hover:bg-muted"
+                    >
+                      {Math.round(zoomEnonce * 100)} %
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setZoomEnonce((z) => ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(z) + 1)])}
+                      disabled={zoomEnonce === ZOOMS[ZOOMS.length - 1]}
+                      title={t("evaluation_zoom_plus")}
+                      aria-label={t("evaluation_zoom_plus")}
+                      className="rounded p-1.5 hover:bg-muted disabled:opacity-40"
+                    >
+                      <ZoomIn className="w-4 h-4" />
+                    </button>
+                  </>
+                )
+              }
+            >
               {enonces[eleve.id]?.url ? (
-                <img src={enonces[eleve.id].url} alt={t("evaluation_zone_enonce")} className="w-full rounded bg-white" />
+                <EnonceZoomable url={enonces[eleve.id].url!} zoom={zoomEnonce} alt={t("evaluation_zone_enonce")} />
               ) : enonces[eleve.id]?.manque ? (
                 <p className="text-sm text-muted-foreground">{t(enonces[eleve.id].manque === "sans_planche" ? "evaluation_sans_planche" : "erreur_indisponible")}</p>
               ) : (

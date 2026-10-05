@@ -26,3 +26,13 @@ demi-feuille les montre — un seul endroit pour les écrire.
   ne sont plus sur le document. À trancher par Sadik : les remettre dans
   la ligne de la colle de chaque colonne, ou non.
 - La planche seule (`sourceDeLaPlanche`, portrait) ne change pas.
+
+## Amendement — 5 oct. 2026
+
+- Le groupe dans la ligne de chaque demi-feuille ; le programme, non.
+- **L'énoncé de la modale *Évaluer***, SVG de largeur fixe : un zoom par
+  crans (100 à 300 %) à droite de la barre de titre de la carte — le
+  pourcentage ramène à la largeur ; agrandi, il se parcourt dans la carte
+  (hauteur bornée à 70 % de l'écran), au doigt par le défilement, à la
+  souris en le faisant glisser. Sur petit écran, la carte n'ajoute pas de
+  marge à celle que l'énoncé porte.
