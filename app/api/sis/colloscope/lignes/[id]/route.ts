@@ -12,7 +12,6 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { lireLaLigne } from '@/lib/sis/colloscope-ligne';
 import { colleursDesMatieres, corrigerLaLigne, laLigne, matieresDeColle } from '@/lib/sis/colloscope-en-base';
-import { estDeDemonstration } from '@/lib/identite/voir-comme';
 import { logger } from '@/lib/logger';
 import { natureDeColloscope } from '@/lib/sis/natures';
 import { groupesPortesDe } from '@/lib/sis/groupes-de-serie';
@@ -28,15 +27,13 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
   try {
     const base = baseSis();
     const ligne = await laLigne(base, id);
-    // Chacun son monde : la démonstration ne corrige que la classe DÉMO, et elle seule.
-    const demonstration = estDeDemonstration(garde.adresse);
-    if (!ligne || ligne.demonstration !== demonstration) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+    if (!ligne) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
     const [groupes, lesMatieres] = await Promise.all([
       groupesPortesDe(base, natureDeColloscope(ligne.nature), ligne.classeId, ligne.annee),
       matieresDeColle(base, ligne.annee)
     ]);
-    const colleurs = await colleursDesMatieres(base, new Set(lesMatieres.map((m) => m.id)), demonstration);
+    const colleurs = await colleursDesMatieres(base, new Set(lesMatieres.map((m) => m.id)));
 
     // Par matière, qui peut la coller.
     const parMatiere = new Map<string, Set<string>>();

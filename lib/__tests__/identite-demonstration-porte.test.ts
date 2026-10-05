@@ -11,7 +11,7 @@ vi.mock('@/lib/sis/configuration', () => ({ lireLaConfiguration: async () => ({ 
 const { compteAdmis, sessionAdmise } = await import('@/lib/identite/voir-comme');
 
 const COMPTES: Record<string, { email: string; role: string | null }> = {
-  demo: { email: 'demo.scolarite@mpstar.ma', role: 'staff' },
+  demo: { email: 'demo.colleur@mpstar.ma', role: 'tutor' },
   demoEleve: { email: 'Demo.Eleve@mpstar.ma', role: 'eleve' },
   direction: { email: 'direction@mpstar.ma', role: 'superStaff' },
   sisadmin: { email: 'sisadmin@mpstar.ma', role: 'admin' },

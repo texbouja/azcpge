@@ -19,7 +19,6 @@ import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { collesDeLaClasse, colloscopesDeLAnnee, integrerLeColloscope, IntegrationImpossible } from '@/lib/sis/colloscope-en-base';
 import { lundiDe } from '@/lib/sis/colles-dates';
 import { jourDecale } from '@/lib/sis/recurrence';
-import { estDeDemonstration } from '@/lib/identite/voir-comme';
 import { logger } from '@/lib/logger';
 import { natureDeColloscope } from '@/lib/sis/natures';
 
@@ -41,7 +40,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ cl
     const { fuseau } = await lireLaConfiguration(base);
     const aujourdhui = jourDuCentre(new Date(), fuseau);
     const annee = anneeScolaire(aujourdhui);
-    const colloscope = (await colloscopesDeLAnnee(base, annee, natureDeColloscope(request.nextUrl.searchParams.get('nature')), estDeDemonstration(verdict.garde.adresse))).find((c) => c.classeId === classeId);
+    const colloscope = (await colloscopesDeLAnnee(base, annee, natureDeColloscope(request.nextUrl.searchParams.get('nature')))).find((c) => c.classeId === classeId);
     if (!colloscope) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
     const lundi = lundiDe(JOUR.test(demande) ? demande : aujourdhui);
@@ -68,7 +67,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
     const base = baseSis();
     const { fuseau } = await lireLaConfiguration(base);
     const annee = anneeScolaire(jourDuCentre(new Date(), fuseau));
-    const colloscope = (await colloscopesDeLAnnee(base, annee, natureDeColloscope(request.nextUrl.searchParams.get('nature')), estDeDemonstration(verdict.garde.adresse))).find((c) => c.classeId === classeId);
+    const colloscope = (await colloscopesDeLAnnee(base, annee, natureDeColloscope(request.nextUrl.searchParams.get('nature')))).find((c) => c.classeId === classeId);
     if (!colloscope) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
     const r = await integrerLeColloscope(base, colloscope, annee, integrer);

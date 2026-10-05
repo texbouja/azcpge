@@ -50,18 +50,12 @@ const corps = (rotation: string[]) => ({
 describe('corriger une ligne du colloscope', () => {
   beforeEach(() => {
     etat.garde = true;
-    etat.ligne = { colloscopeId: 'k1', classeId: 'c', annee: '2026-2027', colonnes: 2, rang: 3, demonstration: false, creneaux: new Set(['c1']) };
+    etat.ligne = { colloscopeId: 'k1', classeId: 'c', annee: '2026-2027', colonnes: 2, rang: 3, creneaux: new Set(['c1']) };
     etat.ecrites = [];
   });
 
   it('hors du rôle, 404', async () => {
     etat.garde = false;
-    expect((await PUT(requete(corps(['G1', 'G2'])), ctx)).status).toBe(404);
-    expect(etat.ecrites).toEqual([]);
-  });
-
-  it('une ligne de la démonstration, hors de la démonstration, 404', async () => {
-    etat.ligne = { ...etat.ligne, demonstration: true };
     expect((await PUT(requete(corps(['G1', 'G2'])), ctx)).status).toBe(404);
     expect(etat.ecrites).toEqual([]);
   });

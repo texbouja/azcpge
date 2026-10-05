@@ -16,14 +16,14 @@ import { diffuserSession } from "@/lib/auth/session-channel";
  * Entrer et sortir changent le compte de la session : la page se recharge,
  * vidée d'abord des états du compte précédent.
  */
-type Vue = "eleve" | "prof" | "colleur" | "scolarite";
+type Vue = "eleve" | "prof" | "colleur";
 
 interface Etat {
   regarde: { adresse: string; nom: string; demonstration: boolean; finLe: string } | null;
   offres: Vue[];
 }
 
-const ACCUEIL: Record<Vue, string> = { eleve: "/fr/sis", prof: "/fr/lms", colleur: "/fr/lms/colles", scolarite: "/fr/sis/colloscope" };
+const ACCUEIL: Record<Vue, string> = { eleve: "/fr/sis", prof: "/fr/lms", colleur: "/fr/lms/colles" };
 
 /** L'état, lu une fois par page : le compte d'une page ne change qu'en la rechargeant. */
 let etatDeLaPage: Promise<Etat | null> | null = null;

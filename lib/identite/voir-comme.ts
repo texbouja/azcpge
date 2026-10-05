@@ -8,7 +8,7 @@
  * la lui rend. Mais **les contrôles sont les nôtres**, et la route de
  * Better Auth reste fermée (`disabledPaths`) :
  *
- * - **la démonstration** — un des comptes de démonstration, au
+ * - **la démonstration** — un des trois comptes de démonstration, au
  *   superStaff et à l'admin, sans formalité ;
  * - **l'assistance** (lot 7) — un vrai compte, à l'admin seul, tant que la
  *   personne en a ouvert l'accès, et jusqu'à son échéance.
@@ -29,9 +29,7 @@ import { baseSis } from '@/db/client';
 export const DEMONSTRATION = {
   eleve: 'demo.eleve@mpstar.ma',
   prof: 'demo.prof@mpstar.ma',
-  colleur: 'demo.colleur@mpstar.ma',
-  /** La scolarité (0.22.3) : les écrans du staff, sur la classe DÉMO. */
-  scolarite: 'demo.scolarite@mpstar.ma'
+  colleur: 'demo.colleur@mpstar.ma'
 } as const;
 export type VueDeDemonstration = keyof typeof DEMONSTRATION;
 
@@ -120,7 +118,7 @@ export function voirComme(options: { accordOuvert?: AccordOuvert } = {}): Better
 
       entrerVoirComme: createAuthEndpoint(
         '/voir-comme/entrer',
-        { method: 'POST', requireHeaders: true, body: z.object({ demonstration: z.enum(['eleve', 'prof', 'colleur', 'scolarite']).optional(), adresse: z.string().optional() }) },
+        { method: 'POST', requireHeaders: true, body: z.object({ demonstration: z.enum(['eleve', 'prof', 'colleur']).optional(), adresse: z.string().optional() }) },
         async (ctx) => {
           const session = await getSessionFromCtx(ctx);
           if (!session) throw APIError.fromStatus('UNAUTHORIZED');

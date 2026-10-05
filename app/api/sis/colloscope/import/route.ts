@@ -18,7 +18,6 @@ import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { lireColloscope } from '@/lib/import/colloscope';
 import { verifierColloscope, type ChoixDeLImport } from '@/lib/import/colloscope-verification';
 import { contexteColloscope, ecrireColloscope, retenirLesColleurs } from '@/lib/sis/colloscope-en-base';
-import { estDeDemonstration } from '@/lib/identite/voir-comme';
 import { logger } from '@/lib/logger';
 import { natureDeColloscope } from '@/lib/sis/natures';
 
@@ -55,7 +54,7 @@ export async function POST(request: NextRequest) {
   try {
     const base = baseSis();
     const { fuseau } = await lireLaConfiguration(base);
-    const ctx = await contexteColloscope(base, anneeScolaire(jourDuCentre(new Date(), fuseau)), nature, estDeDemonstration(garde.adresse));
+    const ctx = await contexteColloscope(base, anneeScolaire(jourDuCentre(new Date(), fuseau)), nature);
     const { feuilles, colleurs } = verifierColloscope(lues, ctx, choix);
 
     const ecrites: string[] = [];
