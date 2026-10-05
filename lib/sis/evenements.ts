@@ -34,6 +34,8 @@ export interface DonneesParSorte {
   note_corrigee: { libelle: string; copies: number; epreuve: boolean; motif: string };
   /** Un compte a été ouvert dans l'annuaire. */
   compte_ouvert: { role: string };
+  /** Un nouveau mot de passe : demandé par la personne, ou réinitialisé par la scolarité (0.15.3). */
+  reinitialisation: { par: 'personne' | 'scolarite' };
 }
 
 export type SorteDEvenement = keyof DonneesParSorte;
@@ -45,7 +47,8 @@ export const SORTES: readonly SorteDEvenement[] = [
   'notes_saisies',
   'epreuve_rendue',
   'note_corrigee',
-  'compte_ouvert'
+  'compte_ouvert',
+  'reinitialisation'
 ];
 
 export interface Evenement<S extends SorteDEvenement = SorteDEvenement> {

@@ -60,7 +60,20 @@ function construire() {
     // sinon le poste partagé et trente minutes d'inactivité (`dureeDeSession`).
     session: { expiresIn: DUREE_RESTER_CONNECTE_S },
     // Un mot de passe posé par invitation ferme les sessions ouvertes avant lui.
-    emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 10, revokeSessionsOnPasswordReset: true },
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      minPasswordLength: 10,
+      revokeSessionsOnPasswordReset: true,
+      // **Le mot de passe oublié** (0.15.3) : le lien part à l'adresse
+      // personnelle, depuis le compte des tâches. Sans attendre l'envoi : le
+      // temps de réponse ne dit pas si l'adresse existe.
+      resetPasswordTokenExpiresIn: 3600,
+      sendResetPassword: async ({ user, url, token }) => {
+        const { envoyerLeLienDOubli } = await import('@/lib/identite/oubli');
+        void envoyerLeLienDOubli(user, token, url);
+      },
+    },
     socialProviders: google,
     account: {
       accountLinking: {
@@ -93,7 +106,7 @@ function construire() {
       enabled: true,
       // En base : un redémarrage du socle ne remet pas les compteurs à zéro (lot 12).
       storage: 'database',
-      customRules: { '/sign-in/email': { window: 60, max: 30 }, '/two-factor/verify-totp': { window: 60, max: 30 } },
+      customRules: { '/sign-in/email': { window: 60, max: 30 }, '/two-factor/verify-totp': { window: 60, max: 30 }, '/request-password-reset': { window: 3600, max: 10 } },
     },
     // **Les clients réservés à un rôle** (`IDENTITE_CLIENTS_RESERVES`,
     // `client_id:role,…`) : Overleaf aux seuls `tutor` (plan, § 7). Le rôle se

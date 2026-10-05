@@ -13,10 +13,15 @@ import { identiteClient } from "@/lib/identite/client";
  * **L'invitation** (chantier 0.15, lot 6) — le lien à usage unique reçu sur
  * l'adresse personnelle : la personne choisit son mot de passe, puis se
  * connecte. Le jeton est celui de `lib/identite/invitation.ts`.
+ *
+ * Elle sert aussi au mot de passe oublié et à la réinitialisation par la
+ * scolarité (0.15.3) : même jeton, `oubli=1` la titre pour ce qu'elle est.
  */
 export default function InvitationPage() {
   const t = useTranslations("invitation");
-  const jeton = useSearchParams().get("jeton") ?? "";
+  const params = useSearchParams();
+  const jeton = params.get("jeton") ?? "";
+  const oubli = params.get("oubli") === "1";
   const [motDePasse, setMotDePasse] = useState("");
   const [confirme, setConfirme] = useState("");
   const [occupe, setOccupe] = useState(false);
@@ -39,7 +44,7 @@ export default function InvitationPage() {
       <div className="w-full max-w-sm space-y-5 rounded-2xl border border-border bg-background p-6 shadow-sm">
         <h1 className="flex items-center gap-2 text-lg font-semibold">
           <KeyRound className="h-5 w-5 text-primary" />
-          {t("titre")}
+          {t(oubli ? "titre_oubli" : "titre")}
         </h1>
         {fait ? (
           <Link href="/login" className="flex h-10 w-full items-center justify-center rounded-md bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/90">

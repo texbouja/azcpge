@@ -23,7 +23,7 @@ interface Evenement {
   donnees: Record<string, unknown>;
 }
 
-const SORTES = ["arrivee", "invitation", "publication", "colle_tenue", "notes_saisies", "epreuve_rendue", "note_corrigee", "compte_ouvert"];
+const SORTES = ["arrivee", "invitation", "publication", "colle_tenue", "notes_saisies", "epreuve_rendue", "note_corrigee", "compte_ouvert", "reinitialisation"];
 
 export function Journal() {
   const t = useTranslations("sis");
@@ -104,6 +104,10 @@ export function Journal() {
           : t("journal_note_corrigee", { qui, libelle: String(d.libelle), n: Number(d.copies), motif: String(d.motif) });
       case "compte_ouvert":
         return t("journal_compte_ouvert", { qui, cible: e.cible ?? "—", role: String(d.role) });
+      case "reinitialisation":
+        return d.par === "personne"
+          ? t("journal_reinitialisation_demandee", { qui: e.cible ?? qui })
+          : t("journal_reinitialisation", { qui, cible: e.cible ?? "—" });
       default:
         return e.sorte;
     }

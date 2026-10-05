@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Fingerprint, Loader2, LogIn } from "lucide-react";
+import { Fingerprint, Loader2, LogIn, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ChampMotDePasse } from "@/components/ui/champ-mot-de-passe";
@@ -25,7 +25,9 @@ export function ConnexionDuSocle({ google }: { google: boolean }) {
   const [adresse, setAdresse] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
   const [code, setCode] = useState("");
-  const [etape, setEtape] = useState<"identifiants" | "code">("identifiants");
+  const [etape, setEtape] = useState<"identifiants" | "code" | "oubli">("identifiants");
+  /** Le mot de passe oublié (0.15.3) : la demande partie, la même réponse quelle que soit l'adresse. */
+  const [oubliEnvoye, setOubliEnvoye] = useState(false);
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   // **Rester connecté** (0.15.1) : décoché, c'est le poste partagé — la
@@ -87,6 +89,14 @@ export function ConnexionDuSocle({ google }: { google: boolean }) {
     setErreur(null);
     setOccupe(true);
     try {
+      if (etape === "oubli") {
+        const langue = window.location.pathname.split("/")[1] === "en" ? "en" : "fr";
+        const { error } = await identiteClient.requestPasswordReset({ email: qualifier(adresse), redirectTo: `/${langue}/login` });
+        // Seul le frein se dit : le reste répond comme si l'adresse existait.
+        if (error?.status === 429) return setErreur(t("identite_compte_freine"));
+        setOubliEnvoye(true);
+        return;
+      }
       if (etape === "identifiants") {
         const { data, error } = await identiteClient.signIn.email({ email: qualifier(adresse), password: motDePasse, rememberMe: resterConnecte }, choix);
         // Le frein du compte et le ban de l'adresse se disent : attendre, ou changer de voie (0.15.2).
@@ -130,14 +140,34 @@ export function ConnexionDuSocle({ google }: { google: boolean }) {
       {erreur && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{erreur}</p>}
 
       <form onSubmit={soumettre} className="space-y-4">
-        {etape === "identifiants" ? (
+        {etape === "oubli" ? (
+          <div className="space-y-1.5">
+            <label htmlFor="username" className="text-sm font-medium">{t("username_label")}</label>
+            <Input id="username" type="text" inputMode="email" autoComplete="username" value={adresse} onChange={(e) => setAdresse(e.target.value)} required autoFocus readOnly={oubliEnvoye} />
+            {oubliEnvoye && <p role="status" className="text-sm text-muted-foreground">{t("identite_oubli_envoye")}</p>}
+          </div>
+        ) : etape === "identifiants" ? (
           <>
             <div className="space-y-1.5">
               <label htmlFor="username" className="text-sm font-medium">{t("username_label")}</label>
               <Input id="username" type="text" inputMode="email" autoComplete="username webauthn" value={adresse} onChange={(e) => setAdresse(e.target.value)} required autoFocus />
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="password" className="text-sm font-medium">{t("password_label")}</label>
+              <div className="flex items-baseline justify-between gap-2">
+                <label htmlFor="password" className="text-sm font-medium">{t("password_label")}</label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErreur(null);
+                    setOubliEnvoye(false);
+                    setEtape("oubli");
+                  }}
+                  title={t("identite_oubli_aide")}
+                  className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+                >
+                  {t("identite_oubli")}
+                </button>
+              </div>
               <ChampMotDePasse id="password" autoComplete="current-password" value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} required />
             </div>
           </>
@@ -153,10 +183,17 @@ export function ConnexionDuSocle({ google }: { google: boolean }) {
             {t("identite_rester_connecte")}
           </label>
         )}
-        <Button type="submit" className="w-full" disabled={occupe}>
-          {occupe ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LogIn className="mr-2 h-4 w-4" />}
-          {etape === "identifiants" ? t("sign_in") : t("identite_verifier")}
-        </Button>
+        {!(etape === "oubli" && oubliEnvoye) && (
+          <Button type="submit" className="w-full" disabled={occupe}>
+            {occupe ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : etape === "oubli" ? <Mail className="mr-2 h-4 w-4" /> : <LogIn className="mr-2 h-4 w-4" />}
+            {etape === "identifiants" ? t("sign_in") : etape === "oubli" ? t("identite_oubli_envoyer") : t("identite_verifier")}
+          </Button>
+        )}
+        {etape === "oubli" && (
+          <button type="button" onClick={() => setEtape("identifiants")} className="w-full text-center text-sm text-muted-foreground hover:text-foreground hover:underline">
+            {t("identite_oubli_retour")}
+          </button>
+        )}
       </form>
 
       {etape === "identifiants" && (

@@ -9,7 +9,8 @@
     "longueur": "Dix caractères au moins",
     "differents": "Les deux saisies diffèrent",
     "trop_court": "Dix caractères au moins",
-    "lien_invalide": "Lien expiré ou déjà employé"
+    "lien_invalide": "Lien expiré ou déjà employé",
+    "titre_oubli": "Nouveau mot de passe"
   },
   "login": {
     "title": "Webmail",
@@ -85,7 +86,12 @@
       "token_exchange_failed": "Impossible de finaliser l'authentification. Veuillez réessayer.",
       "access_denied": "L'accès a été refusé. Veuillez contacter votre administrateur.",
       "back_to_login": "Retour à la connexion"
-    }
+    },
+    "identite_oubli": "Mot de passe oublié ?",
+    "identite_oubli_aide": "Un lien pour en choisir un nouveau, envoyé à votre adresse personnelle",
+    "identite_oubli_envoyer": "Envoyer le lien",
+    "identite_oubli_envoye": "Si cette adresse est connue, un lien est parti vers l’adresse personnelle enregistrée. Il sert une fois, pendant une heure.",
+    "identite_oubli_retour": "Retour à la connexion"
   },
   "sidebar": {
     "visite": "Visite",
@@ -4979,7 +4985,10 @@
     "colloscope_import_creneaux": "Matière … Salle, un bloc par créneau, répété",
     "colloscope_import_lignes": "celles qui commencent par un groupe",
     "colloscope_import_a_def": "A DEF, ou vide",
-    "champ_heure": "Heure"
+    "champ_heure": "Heure",
+    "journal_sorte_reinitialisation": "Mots de passe",
+    "journal_reinitialisation_demandee": "{qui} a demandé un nouveau mot de passe",
+    "journal_reinitialisation": "{qui} a réinitialisé le mot de passe de {cible}"
   },
   "totp_reauth": {
     "conseil_oauth": "Pour ne plus être sollicité à chaque fois, demandez à l'administration d'activer l'authentification OAuth (celle de l'Annuaire du centre, ou un fournisseur d'identité externe)."

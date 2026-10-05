@@ -9,7 +9,8 @@
     "longueur": "At least ten characters",
     "differents": "The two entries differ",
     "trop_court": "At least ten characters",
-    "lien_invalide": "Link expired or already used"
+    "lien_invalide": "Link expired or already used",
+    "titre_oubli": "New password"
   },
   "login": {
     "title": "Webmail",
@@ -85,7 +86,12 @@
       "token_exchange_failed": "Failed to complete authentication. Please try again.",
       "access_denied": "Access was denied. Please contact your administrator.",
       "back_to_login": "Back to login"
-    }
+    },
+    "identite_oubli": "Forgot password?",
+    "identite_oubli_aide": "A link to choose a new one, sent to your personal address",
+    "identite_oubli_envoyer": "Send the link",
+    "identite_oubli_envoye": "If this address is known, a link has been sent to the personal address on file. It works once, for one hour.",
+    "identite_oubli_retour": "Back to sign in"
   },
   "sidebar": {
     "visite": "Tour",
@@ -4979,7 +4985,10 @@
     "colloscope_import_creneaux": "Matière … Salle, one block per slot, repeated",
     "colloscope_import_lignes": "those starting with a group",
     "colloscope_import_a_def": "A DEF, or empty",
-    "champ_heure": "Time"
+    "champ_heure": "Time",
+    "journal_sorte_reinitialisation": "Passwords",
+    "journal_reinitialisation_demandee": "{qui} requested a new password",
+    "journal_reinitialisation": "{qui} reset the password of {cible}"
   },
   "totp_reauth": {
     "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."
