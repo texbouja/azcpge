@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, Loader2, Phone, RefreshCw, Send } from "lucide-react";
+import { ChevronDown, KeyRound, Loader2, Phone, RefreshCw, Send } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
@@ -94,6 +94,8 @@ export interface CartePersonneProps {
   onCocher: () => void;
   enCours: boolean;
   onInviter: () => void;
+  /** Une personne entrée : un nouveau mot de passe (0.15.3). */
+  onReinitialiser?: () => void;
   onSynchroniser: () => void;
   /** La carte s'inscrit au registre quand elle change, s'en retire quand elle est écrite. */
   onModifiee: (modifiee: CarteModifiee | null) => void;
@@ -122,6 +124,7 @@ export function CartePersonne({
   onCocher,
   enCours,
   onInviter,
+  onReinitialiser,
   onSynchroniser,
   onModifiee,
   onEcrite,
@@ -419,21 +422,35 @@ export function CartePersonne({
 
         {peutEcrire && ligne && (
           <>
-            <button
-              type="button"
-              onClick={onInviter}
-              disabled={!invitable}
-              title={
-                !ligne.mailSecondaire
-                  ? t("sans_canal")
-                  : invitable
-                    ? t(relance ? "relancer" : "inviter")
-                    : t(ligne.acces?.etat === "rejoint" ? "deja_rejointe" : "deja_invitee")
-              }
-              className="flex-none rounded-md border border-border p-1.5 hover:bg-muted disabled:opacity-40"
-            >
-              <Send className="w-3.5 h-3.5" />
-            </button>
+            {/* Entrée : le bouton d'invitation devient *Réinitialiser* (0.15.3). */}
+            {ligne.acces?.etat === "rejoint" && onReinitialiser ? (
+              <button
+                type="button"
+                onClick={onReinitialiser}
+                disabled={!ligne.mailSecondaire}
+                title={ligne.mailSecondaire ? t("reinitialiser") : t("sans_canal")}
+                aria-label={t("reinitialiser")}
+                className="flex-none rounded-md border border-border p-1.5 hover:bg-muted disabled:opacity-40"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onInviter}
+                disabled={!invitable}
+                title={
+                  !ligne.mailSecondaire
+                    ? t("sans_canal")
+                    : invitable
+                      ? t(relance ? "relancer" : "inviter")
+                      : t(ligne.acces?.etat === "rejoint" ? "deja_rejointe" : "deja_invitee")
+                }
+                className="flex-none rounded-md border border-border p-1.5 hover:bg-muted disabled:opacity-40"
+              >
+                <Send className="w-3.5 h-3.5" />
+              </button>
+            )}
             <button
               type="button"
               onClick={onSynchroniser}

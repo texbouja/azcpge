@@ -193,6 +193,34 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
    * rendu ligne à ligne — une invitation qui échoue ne se perd pas dans un
    * « 39 sur 40 ».
    */
+  /** Le nom d'une ligne, pour le compte rendu : `{nom}` n'était jamais donné. */
+  const nomDe = (id: string) => {
+    const l = (lignes ?? []).find((x) => x.id === id);
+    return l ? `${l.prenom} ${l.nom}` : "—";
+  };
+
+  /**
+   * **Réinitialiser** (0.15.3) : une personne entrée, une confirmation. Le
+   * compte rendu dit si le lien est parti ; le mot de passe est retiré dès
+   * avant l'envoi.
+   */
+  const [aReinitialiser, setAReinitialiser] = useState<string | null>(null);
+  const reinitialiser = async (id: string) => {
+    setAReinitialiser(null);
+    setInvitationEnCours(true);
+    setCompteRendu(null);
+    try {
+      const r = await apiFetch(`/api/sis/personnes/${id}/reinitialisation`, { method: "POST", headers: getActiveAccountSlotHeaders() });
+      const corps = (await r.json().catch(() => ({}))) as { error?: string };
+      setCompteRendu([{ id, etat: r.ok ? "reinitialisee" : corps.error === "sans_adresse" ? "sans_adresse" : "reinitialisation_refusee" }]);
+      relire();
+    } catch {
+      setEchec("indisponible");
+    } finally {
+      setInvitationEnCours(false);
+    }
+  };
+
   const inviter = async (ids: string[]) => {
     if (ids.length === 0) return;
 
@@ -466,7 +494,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
         <ul className="mx-4 mt-3 rounded-md border border-border divide-y divide-border text-sm">
           {compteRendu.map((r) => (
             <li key={r.id} className="px-3 py-1.5">
-              {t(`invitation_resultat_${r.etat}`)}
+              {t(`invitation_resultat_${r.etat}`, { nom: nomDe(r.id) })}
             </li>
           ))}
         </ul>
@@ -517,6 +545,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
                 onCocher={() => basculer(ligne.id)}
                 enCours={enCours === ligne.id}
                 onInviter={() => inviter([ligne.id])}
+                onReinitialiser={() => setAReinitialiser(ligne.id)}
                 onSynchroniser={() => synchroniser([ligne.id])}
                 onModifiee={inscripteur(ligne.id)}
                 onEcrite={() => {}}
@@ -525,6 +554,16 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
           </ul>
         )}
       </div>
+
+      <ConfirmDialog
+        isOpen={aReinitialiser !== null}
+        onClose={() => setAReinitialiser(null)}
+        onConfirm={() => aReinitialiser && void reinitialiser(aReinitialiser)}
+        title={t("reinitialiser_titre", { nom: aReinitialiser ? nomDe(aReinitialiser) : "" })}
+        message={t("reinitialiser_message")}
+        confirmText={t("reinitialiser")}
+        variant="destructive"
+      />
 
       {/* **L'effet large s'annonce.** Enregistrer retire ces classes à ceux
           qui les tiennent ; la fenêtre les nomme, un par ligne. */}

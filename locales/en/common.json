@@ -4988,7 +4988,12 @@
     "champ_heure": "Time",
     "journal_sorte_reinitialisation": "Passwords",
     "journal_reinitialisation_demandee": "{qui} requested a new password",
-    "journal_reinitialisation": "{qui} reset the password of {cible}"
+    "journal_reinitialisation": "{qui} reset the password of {cible}",
+    "reinitialiser": "Reset password",
+    "reinitialiser_titre": "Reset the password of {nom}?",
+    "reinitialiser_message": "The current password stops working at once and sessions are closed. A seven-day link is sent to the personal address.",
+    "invitation_resultat_reinitialisee": "{nom}: password reset, link sent.",
+    "invitation_resultat_reinitialisation_refusee": "{nom}: sending failed. The password is already removed: resend."
   },
   "totp_reauth": {
     "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."

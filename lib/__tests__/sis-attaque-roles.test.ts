@@ -62,6 +62,7 @@ const ROUTES: Cas[] = [
   ['écrire la grille des colles', 'PUT', () => import('@/app/api/sis/grille-colles/route')],
   ['écrire les barèmes', 'POST', () => import('@/app/api/sis/baremes/route')],
   ['l’annuaire', 'GET', () => import('@/app/api/sis/personnes/route')],
+  ['réinitialiser un mot de passe', 'POST', () => import('@/app/api/sis/personnes/[id]/reinitialisation/route') as unknown as ReturnType<Cas[2]>],
   ['inscrire', 'POST', () => import('@/app/api/sis/personnes/route')],
   ['le journal du centre', 'GET', () => import('@/app/api/sis/journal/route')]
 ];
