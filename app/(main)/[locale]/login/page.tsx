@@ -220,11 +220,12 @@ export default function LoginPage() {
     initializeTheme();
   }, [initializeTheme]);
 
+  // Le nom du site, dès la configuration lue — et seulement alors : le défaut
+  // est celui de Bulwark. Sans serveur JMAP connu (identité du socle), la
+  // page ne le posait jamais, et l'onglet gardait le titre laissé avant elle.
   useEffect(() => {
-    if (serverUrl) {
-      document.title = appName;
-    }
-  }, [appName, serverUrl]);
+    if (!configLoading) document.title = appName;
+  }, [appName, configLoading]);
 
   useEffect(() => {
     if (serverUrl && !jmapEndpoint) {

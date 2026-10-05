@@ -130,7 +130,7 @@ export function MailApp({ linkSegments }: MailAppProps = {}) {
   const t = useTranslations();
   const tCommon = useTranslations('common');
   const tQuote = useTranslations('quote_header');
-  const { appName } = useConfig();
+  const { appName, isLoading: configEnCours } = useConfig();
   const mailLayout = useSettingsStore((state) => state.mailLayout);
   // Phones present search full-screen from the header field rather than
   // giving it a permanent second bar under the header.
@@ -899,6 +899,10 @@ export function MailApp({ linkSegments }: MailAppProps = {}) {
 
   // Update page title based on context
   useEffect(() => {
+    // Pas de titre tant que la configuration n'est pas lue : le nom par
+    // défaut est celui de Bulwark, et l'onglet le garderait jusqu'à la
+    // connexion (0.01.1). Le serveur a déjà posé le bon dans <head>.
+    if (configEnCours) return;
     let title = appName;
 
     if (showComposer) {
@@ -927,7 +931,7 @@ export function MailApp({ linkSegments }: MailAppProps = {}) {
     }
 
     document.title = title;
-  }, [showComposer, composerMode, selectedEmail, selectedMailbox, mailboxes, t, appName]);
+  }, [showComposer, composerMode, selectedEmail, selectedMailbox, mailboxes, t, appName, configEnCours]);
 
   // When this page is rendered inside the Pro shell as the Mail tab body,
   // we hoist every "show composer" intent into its own Pro tab and reset
