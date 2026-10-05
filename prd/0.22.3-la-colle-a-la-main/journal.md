@@ -74,3 +74,18 @@ qui demande l'admin de secours. Réponse : `scripts/poser-une-boite.sh`,
 depuis un terminal de la machine, dans `/opt/azcpge` ; il trouve l'admin de
 secours lui-même. La fiche `demo-scolarite` laissée par la pose du lot 7 est
 effacée par son identifiant (une ligne), recompte : trois fiches `demo.%`.
+
+**Question** — Sadik : *Ajouter une colle* est éprouvé par lui sur des
+données réelles (MP* et MP1, 5 oct. au matin : ajout, correction,
+intégration, publication) ; il a posé la boîte de `recette.scolarite@`.
+Relevé : aucun doublon de colle à l'emploi du temps (chaque classe, autant
+de colles distinctes que de colles, toutes rattachées à leur créneau) ; les
+« 23 posées » d'une intégration sont un créneau sur ses 23 semaines.
+
+Recette en ligne par `recette.scolarite@` (rôle `staff` posé ; la copie
+dans Stalwart, injoignable de la machine hôte, suit la nuit) : *Importer*
+et *Ajouter une colle*, poste et téléphone, sans débordement, *Choisir le
+fichier* à l'écran ; la classe s'ouvre sur l'onglet montré et, changée pour
+MPSI2, porte ses huit groupes et sa rotation. Rien écrit. Puis mot de passe
+et sessions détruits par l'identifiant du compte, recomptés à zéro ;
+l'identité et son rôle restent pour la prochaine recette.
