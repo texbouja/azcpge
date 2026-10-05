@@ -1,10 +1,10 @@
-import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import { lundiDe } from '@/lib/sis/colles-dates';
 import { coursDeColleDuProfesseur } from '@/lib/lms/programme-de-colle';
 import { alias } from 'drizzle-orm/pg-core';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
-import { classes, cohortes, cohortesMembres, collesProgrammesSemaine, matieres, personnes, seances, type NotionDuCahier } from '@/db/schema';
+import { classes, cohortes, cohortesMembres, collesClotures, collesEvaluations, collesPlanches, collesProgrammesSemaine, matieres, personnes, seances, type NotionDuCahier } from '@/db/schema';
 
 type Base = PostgresJsDatabase<typeof schema>;
 
@@ -31,6 +31,10 @@ export interface ColleDuColleur {
   salle: string | null;
   groupe: string | null;
   eleves: string[];
+  /** Où en est la colle (0.22.5) : des données, que la liste montre à côté de ses gestes. */
+  planches: number;
+  evaluees: number;
+  close: boolean;
 }
 
 export interface ColleDeLEleve {
@@ -96,9 +100,27 @@ export async function collesDuColleur(base: Base, personneId: string, du: string
         .orderBy(asc(personnes.nom), asc(personnes.prenom))
     : [];
 
+  // Où en est chaque colle : ses planches, ses évaluations, sa clôture —
+  // par créneau et par semaine, comme elles s'enregistrent.
+  const creneaux = [...new Set(lignes.map((l) => l.creneauId).filter((x): x is string => !!x))];
+  const dans = (t: typeof collesPlanches | typeof collesEvaluations | typeof collesClotures) =>
+    and(inArray(t.creneauId, creneaux), gte(t.semaine, lundiDe(du)), lt(t.semaine, au));
+  const [planches, evaluees, closes] = creneaux.length
+    ? await Promise.all([
+        base.select({ creneauId: collesPlanches.creneauId, semaine: collesPlanches.semaine, n: sql<number>`count(*)::int` }).from(collesPlanches).where(dans(collesPlanches)).groupBy(collesPlanches.creneauId, collesPlanches.semaine),
+        base.select({ creneauId: collesEvaluations.creneauId, semaine: collesEvaluations.semaine, n: sql<number>`count(*)::int` }).from(collesEvaluations).where(dans(collesEvaluations)).groupBy(collesEvaluations.creneauId, collesEvaluations.semaine),
+        base.select({ creneauId: collesClotures.creneauId, semaine: collesClotures.semaine }).from(collesClotures).where(dans(collesClotures))
+      ])
+    : [[], [], []];
+  const de = (l: { creneauId: string | null; debut: string }) => (x: { creneauId: string; semaine: string }) =>
+    x.creneauId === l.creneauId && x.semaine === lundiDe(l.debut.slice(0, 10));
+
   return lignes.map(({ cohorteId, ...l }) => ({
     ...l,
-    eleves: membres.filter((m) => m.cohorteId === cohorteId).map((m) => `${m.prenom} ${m.nom}`)
+    eleves: membres.filter((m) => m.cohorteId === cohorteId).map((m) => `${m.prenom} ${m.nom}`),
+    planches: planches.find(de(l))?.n ?? 0,
+    evaluees: evaluees.find(de(l))?.n ?? 0,
+    close: closes.some(de(l))
   }));
 }
 
