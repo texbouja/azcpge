@@ -4135,7 +4135,10 @@
     "admin_couleur": "Couleur",
     "evaluation_zoom_moins": "Réduire",
     "evaluation_zoom_plus": "Agrandir",
-    "evaluation_zoom_ajuster": "Ajuster à la largeur"
+    "evaluation_zoom_ajuster": "Ajuster à la largeur",
+    "colles_planches_compte": "Planches rédigées / élèves",
+    "colles_evaluees_compte": "Élèves évalués / élèves",
+    "colles_close": "Colle close"
   },
   "sis": {
     "ecran_taches": "Mes tâches",

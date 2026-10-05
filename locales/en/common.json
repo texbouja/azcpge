@@ -4135,7 +4135,10 @@
     "admin_couleur": "Colour",
     "evaluation_zoom_moins": "Zoom out",
     "evaluation_zoom_plus": "Zoom in",
-    "evaluation_zoom_ajuster": "Fit to width"
+    "evaluation_zoom_ajuster": "Fit to width",
+    "colles_planches_compte": "Sheets written / students",
+    "colles_evaluees_compte": "Students evaluated / students",
+    "colles_close": "Colle closed"
   },
   "sis": {
     "ecran_taches": "My tasks",

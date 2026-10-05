@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import type { Editor } from "@tiptap/react";
-import { Download, FileText, Loader2, Paperclip, X } from "lucide-react";
+import { Download, Loader2, Paperclip, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
@@ -13,7 +13,6 @@ import { cn, formatFileSize } from "@/lib/utils";
 import { donneesDuRefus, refusDeQuota, type RefusDeQuota } from "@/lib/quota/refus";
 import { ProgrammeLu, type ProgrammeDeColle } from "@/components/lms/lms-programme-de-colle";
 import { markdownEnTiptap, tiptapEnMarkdown, type NoeudTiptap } from "@/lib/sis/tiptap-markdown";
-import { Superposition } from "@/components/sis/superposition";
 import { RichTextEditor } from "@/components/email/rich-text-editor";
 
 // CodeMirror ne se charge qu'ici, et qu'au besoin.
@@ -75,7 +74,18 @@ const enMarkdown = (b: Brouillon): string => {
 
 const aDuContenu = (b: Brouillon) => !!(b.fichier || b.fichierNom || b.markdown.trim() || (b.riche && enMarkdown(b).trim()));
 
-export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: string; semaine: string; titre: string; onFerme: () => void }) {
+export function LmsPlanche({
+  creneauId,
+  semaine,
+  entete,
+  onFerme,
+}: {
+  creneauId: string;
+  semaine: string;
+  /** La barre de l'écran de travail (0.22.5) : elle reçoit de quoi partir sans rien perdre. */
+  entete: (partir: (suite: () => void) => void) => React.ReactNode;
+  onFerme: () => void;
+}) {
   const t = useTranslations("lms");
   const client = useAuthStore((s) => s.client);
   const [charge, setCharge] = useState(false);
@@ -293,27 +303,20 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
     return () => window.clearTimeout(minuteur);
   }, [aSauver, enCours, erreur, brouillons]);
 
-  /** Fermer attend l'enregistrement : rien ne se perd en refermant. */
-  const fermer = async () => {
+  /** Partir attend l'enregistrement : rien ne se perd en revenant, ni en passant à l'évaluation. */
+  const fermer = async (suite: () => void = onFerme) => {
     if (aSauver || enVol.current) {
       if (enVol.current) await enVol.current;
       if (aEnregistrer.length > 0 && !(await enregistrerRef.current())) return;
     }
-    onFerme();
+    suite();
   };
 
   const cleErreur = erreur ? `erreur_${erreur}` : null;
 
   return (
-    <Superposition>
-      <div className="flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-border bg-background shadow-lg lg:h-full lg:max-w-6xl">
-        <header className="flex items-center gap-2 border-b border-border px-4 py-3">
-          <FileText className="w-4 h-4 text-muted-foreground" />
-          <h2 className="min-w-0 truncate text-base font-semibold">{titre}</h2>
-          <button type="button" onClick={() => void fermer()} aria-label={t("fermer")} className="ms-auto rounded p-1 hover:bg-muted">
-            <X className="w-4 h-4" />
-          </button>
-        </header>
+    <div className="flex h-full min-h-0 w-full flex-col bg-background">
+        {entete((suite) => void fermer(suite))}
 
         {!charge ? (
           <Loader2 className="w-6 h-6 animate-spin mx-auto my-10 text-muted-foreground" />
@@ -444,16 +447,12 @@ export function LmsPlanche({ creneauId, semaine, titre, onFerme }: { creneauId: 
               </button>
             </>
           )}
-          <button type="button" onClick={() => void fermer()} className="ms-auto rounded-md px-3 py-2 text-sm hover:bg-muted">
-            {t("fermer")}
-          </button>
           {cleErreur && (
-            <button type="button" onClick={() => { setErreur(null); void enregistrer(); }} disabled={enCours} className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60">
+            <button type="button" onClick={() => { setErreur(null); void enregistrer(); }} disabled={enCours} className="ms-auto rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60">
               {t("reessayer")}
             </button>
           )}
         </footer>
-      </div>
-    </Superposition>
+    </div>
   );
 }

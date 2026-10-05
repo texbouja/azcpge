@@ -2,12 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Download, Info, Loader2, Lock, Mail, MessageSquare, ScrollText, Send, X, ZoomIn, ZoomOut, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Download, Info, Loader2, Lock, Mail, MessageSquare, ScrollText, Send, ZoomIn, ZoomOut, type LucideIcon } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { Fil } from "@/components/fils/fil";
-import { Superposition } from "@/components/sis/superposition";
 
 /**
  * **L'évaluation d'une colle** (chantier 0.22, lot 7) — un carrousel, une
@@ -173,7 +172,18 @@ const entiere = (f: Fiche, grille: Rubrique[]) => f.absent || grille.every((r) =
 /** Une note tapée hors des quarts de point ou du barème : le brouillon attend qu'on la corrige. */
 const fautive = (f: Fiche, grille: Rubrique[]) => grille.some((r) => (f.notes[r.id] ?? "").trim() !== "" && !noteValide(f.notes[r.id], r));
 
-export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauId: string; semaine: string; titre: string; onFerme: () => void }) {
+export function LmsEvaluation({
+  creneauId,
+  semaine,
+  entete,
+  onFerme,
+}: {
+  creneauId: string;
+  semaine: string;
+  /** La barre de l'écran de travail (0.22.5) : elle reçoit de quoi partir sans rien perdre. */
+  entete: (partir: (suite: () => void) => void) => React.ReactNode;
+  onFerme: () => void;
+}) {
   const t = useTranslations("lms");
   const locale = useLocale();
   const nombre = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(n);
@@ -272,11 +282,12 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
 
   if (!etat) {
     return (
-      <Superposition>
-        <div className="rounded-lg border border-border bg-background p-8 shadow-lg">
+      <div className="flex h-full min-h-0 w-full flex-col bg-background">
+        {entete((suite) => suite())}
+        <div className="flex flex-1 items-center justify-center p-8">
           {erreur ? <p className="text-sm text-muted-foreground">{t("erreur_indisponible")}</p> : <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />}
         </div>
-      </Superposition>
+      </div>
     );
   }
 
@@ -355,11 +366,11 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
     void rafraichir();
   };
 
-  /** Fermer attend l'enregistrement : rien ne se perd en refermant. */
-  const fermer = async () => {
+  /** Partir attend l'enregistrement : rien ne se perd en revenant, ni en passant à la planche. */
+  const fermer = async (suite: () => void = onFerme) => {
     if (enVol.current) await enVol.current;
     if (changees.some(([, f]) => !fautive(f, grille)) && !(await enregistrer())) return;
-    onFerme();
+    suite();
   };
 
   const aEnvoyer = eleves.filter((e) => e.evaluation?.rapportAEnvoyer).length;
@@ -450,15 +461,8 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
   const note = fiche ? noteDe(fiche) : null;
 
   return (
-    <Superposition>
-      <div className="flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-border bg-background shadow-lg">
-        <header className="flex items-center gap-2 border-b border-border px-4 py-3">
-          <ClipboardCheck className="w-4 h-4 text-muted-foreground" />
-          <h2 className="min-w-0 truncate text-base font-semibold">{titre}</h2>
-          <button type="button" onClick={() => void fermer()} aria-label={t("fermer")} className="ms-auto rounded p-1 hover:bg-muted">
-            <X className="w-4 h-4" />
-          </button>
-        </header>
+    <div className="flex h-full min-h-0 w-full flex-col bg-background">
+        {entete((suite) => void fermer(suite))}
 
         <div ref={onglets} role="tablist" aria-label={t("planche_eleves")} className="flex gap-1 overflow-x-auto border-b border-border px-4 py-2">
           {eleves.map((e, i) => {
@@ -514,6 +518,11 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
               </button>
             </div>
 
+            {/* **Au large, deux colonnes** (0.22.5) : l'énoncé à gauche, tenu à
+                l'écran pendant qu'on note ; à droite, la colle, la note, le fil.
+                Plus étroit, l'ordre reste celui de la lecture. */}
+            <div className="mx-auto max-w-3xl space-y-3 xl:grid xl:max-w-none xl:grid-cols-2 xl:items-start xl:gap-x-4 xl:gap-y-3 xl:space-y-0 xl:[grid-auto-flow:dense]">
+            <div className="xl:col-start-2">
             <Zone
               titre={t("evaluation_zone_infos")}
               icone={Info}
@@ -550,6 +559,8 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
               </dl>
             </Zone>
 
+            </div>
+            <div className="xl:sticky xl:top-0 xl:col-start-1 xl:row-span-3 xl:row-start-1">
             <Zone
               titre={t("evaluation_zone_enonce")}
               icone={ScrollText}
@@ -600,6 +611,8 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
               )}
             </Zone>
 
+            </div>
+            <div className="xl:col-start-2">
             <Zone
               titre={t("evaluation_zone_evaluation")}
               icone={ClipboardCheck}
@@ -657,10 +670,14 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
               </fieldset>
             </Zone>
 
+            </div>
+            <div className="xl:col-start-2">
             {/* **Le fil de l'élève** (0.22.2, lot 5) : ce qu'il écrit sous sa colle. */}
             <Zone titre={t("fil_de_colle")} icone={MessageSquare} pliee={pliees.fil} onBasculer={() => basculer("fil")}>
               <Fil key={eleve.id} adresse={`/api/lms/colles/fil/${encodeURIComponent(etat.seanceId)}?eleve=${encodeURIComponent(eleve.id)}`} />
             </Zone>
+            </div>
+            </div>
           </div>
         ) : (
           <p className="p-6 text-sm text-muted-foreground">{t("colles_aucune_semaine")}</p>
@@ -726,16 +743,12 @@ export function LmsEvaluation({ creneauId, semaine, titre, onFerme }: { creneauI
             </>
           )}
           {publiee && <span className="text-xs text-muted-foreground">{t(complete ? "publication_complete" : "publication_faite")}</span>}
-          <button type="button" onClick={() => void fermer()} className="ms-auto rounded-md px-3 py-2 text-sm hover:bg-muted">
-            {t("fermer")}
-          </button>
           {cleErreur && (
-            <button type="button" onClick={() => { setErreur(null); void enregistrer(); }} disabled={enCours} className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60">
+            <button type="button" onClick={() => { setErreur(null); void enregistrer(); }} disabled={enCours} className="ms-auto rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60">
               {t("reessayer")}
             </button>
           )}
         </footer>
-      </div>
-    </Superposition>
+    </div>
   );
 }

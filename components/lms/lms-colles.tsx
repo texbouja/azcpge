@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDepuisLaListe } from "@/components/taches/depuis-la-liste";
 import { useTranslations } from "next-intl";
-import { CheckCheck, ChevronLeft, ChevronRight, ClipboardCheck, FileText, Loader2 } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, ChevronLeft, ChevronRight, ClipboardCheck, FileText, Loader2, type LucideIcon } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { jourDecale, rangDuJour } from "@/lib/sis/recurrence";
 import { lundiDe } from "@/lib/sis/colles-dates";
+import { cn } from "@/lib/utils";
 import { LmsPlanche } from "@/components/lms/lms-planche";
 import { LmsEvaluation } from "@/components/lms/lms-evaluation";
 import { CollesDeLaSemaine, type ColleDeLEleve } from "@/components/sis/colles-de-la-semaine";
@@ -31,6 +32,20 @@ interface ColleDuColleur {
   salle: string | null;
   groupe: string | null;
   eleves: string[];
+  planches: number;
+  evaluees: number;
+  close: boolean;
+}
+
+/** L'écran de travail d'une colle (0.22.5) : sa planche ou son évaluation, à la place de la liste. */
+type Vue = "planche" | "evaluation";
+interface Travail {
+  creneauId: string;
+  semaine: string;
+  titre: string;
+  vue: Vue;
+  /** Ouvert depuis *Mes tâches* : on y revient (0.29). */
+  demandee?: boolean;
 }
 
 interface Reponse {
@@ -58,8 +73,7 @@ export function LmsColles({ titre }: { titre: string }) {
   const [lundi, setLundi] = useState<string | null>(duDemande && /^\d{4}-\d{2}-\d{2}$/.test(duDemande) ? duDemande : null);
   const [etat, setEtat] = useState<Reponse | null>(null);
   const [erreur, setErreur] = useState(false);
-  const [planche, setPlanche] = useState<{ creneauId: string; semaine: string; titre: string; demandee?: boolean } | null>(null);
-  const [evaluation, setEvaluation] = useState<{ creneauId: string; semaine: string; titre: string } | null>(null);
+  const [travail, setTravail] = useState<Travail | null>(null);
   /** Les rapports de la semaine à rendre complets (0.22.2, lot 4) : le geste de fin de semaine. */
   const [aCompleter, setACompleter] = useState(0);
   const [completion, setCompletion] = useState<"en_cours" | { envoyes: number; echecs: number } | null>(null);
@@ -83,7 +97,7 @@ export function LmsColles({ titre }: { titre: string }) {
     if (!etat?.colleur || !creneauDemande || plancheDemandee.current) return;
     plancheDemandee.current = true;
     const c = etat.colleur.find((x) => x.creneauId === creneauDemande);
-    if (c) setPlanche({ creneauId: creneauDemande, semaine: lundiDe(jourDe(c.debut)), titre: titreDe(c), demandee: true });
+    if (c) setTravail({ creneauId: creneauDemande, semaine: lundiDe(jourDe(c.debut)), titre: titreDe(c), vue: "planche", demandee: true });
   }, [etat, creneauDemande, titreDe]);
 
   const semaineVue = etat?.colleur ? etat.lundi : null;
@@ -93,8 +107,8 @@ export function LmsColles({ titre }: { titre: string }) {
     setACompleter(corps ? corps.colles.reduce((n, c) => n + c.rapports, 0) : 0);
   }, []);
   useEffect(() => {
-    if (semaineVue && !evaluation) void compterACompleter(semaineVue);
-  }, [semaineVue, evaluation, compterACompleter]);
+    if (semaineVue && !travail) void compterACompleter(semaineVue);
+  }, [semaineVue, travail, compterACompleter]);
 
   const completer = async () => {
     if (!semaineVue || !window.confirm(t("completer_confirmer", { n: aCompleter }))) return;
@@ -113,22 +127,31 @@ export function LmsColles({ titre }: { titre: string }) {
   if (erreur) return <p className="px-4 py-6 text-sm text-muted-foreground">{t("indisponible")}</p>;
   if (!etat) return <Loader2 className="w-6 h-6 animate-spin mx-auto my-10 text-muted-foreground" />;
 
+  /**
+   * **L'écran de travail** prend toute la place à droite de la barre du LMS :
+   * la planche et l'évaluation ont besoin de tout l'espace. Revenir ramène à
+   * la liste, relue — ses comptes ont changé.
+   */
+  if (travail) {
+    const revenir = () => {
+      setTravail(null);
+      if (travail.demandee) depuis.revenir();
+      void charger(lundi);
+    };
+    const entete = (partir: (suite: () => void) => void) => (
+      <BarreDeTravail titre={travail.titre} vue={travail.vue} onRevenir={() => partir(revenir)} onVue={(vue) => partir(() => setTravail({ ...travail, vue }))} />
+    );
+    const cle = `${travail.creneauId}|${travail.semaine}|${travail.vue}`;
+    return travail.vue === "planche" ? (
+      <LmsPlanche key={cle} creneauId={travail.creneauId} semaine={travail.semaine} entete={entete} onFerme={revenir} />
+    ) : (
+      <LmsEvaluation key={cle} creneauId={travail.creneauId} semaine={travail.semaine} entete={entete} onFerme={revenir} />
+    );
+  }
+
   return (
     <div className="max-w-3xl mx-auto px-4 py-4 space-y-6">
       <h2 className="hidden md:block text-lg font-semibold truncate">{titre}</h2>
-      {evaluation && <LmsEvaluation key={`${evaluation.creneauId}|${evaluation.semaine}`} {...evaluation} onFerme={() => setEvaluation(null)} />}
-      {planche && (
-        <LmsPlanche
-          key={`${planche.creneauId}|${planche.semaine}`}
-          creneauId={planche.creneauId}
-          semaine={planche.semaine}
-          titre={planche.titre}
-          onFerme={() => {
-            setPlanche(null);
-            if (planche.demandee) depuis.revenir();
-          }}
-        />
-      )}
       {etat.colleur && (
         <section className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -172,36 +195,43 @@ export function LmsColles({ titre }: { titre: string }) {
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{leJour(jour)}</h3>
                 <ul className="divide-y divide-border rounded-md border border-border">
                   {etat.colleur!.filter((c) => jourDe(c.debut) === jour).map((c) => (
-                    <li key={c.id} className="px-3 py-2 text-sm">
-                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                        <span className="tabular-nums font-medium">{heure(c.debut)}–{heure(c.fin)}</span>
-                        <span className="font-medium">{c.classe}</span>
-                        {c.matiere && <span>{c.matiere}</span>}
-                        {c.groupe && <span className="text-muted-foreground">{c.groupe}</span>}
-                        {c.salle && <span className="text-muted-foreground">{c.salle}</span>}
-                        {c.nature === "simulation" && <span className="text-xs text-muted-foreground">{t("colles_simulation")}</span>}
-                        {c.creneauId && (
-                          <span className="ms-auto inline-flex gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setPlanche({ creneauId: c.creneauId as string, semaine: lundiDe(jourDe(c.debut)), titre: titreDe(c) })}
-                              className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs hover:bg-muted"
-                            >
-                              <FileText className="w-3.5 h-3.5" />
-                              {t("planche")}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setEvaluation({ creneauId: c.creneauId as string, semaine: lundiDe(jourDe(c.debut)), titre: titreDe(c) })}
-                              className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs hover:bg-muted"
-                            >
-                              <ClipboardCheck className="w-3.5 h-3.5" />
-                              {t("evaluer")}
-                            </button>
-                          </span>
-                        )}
+                    <li key={c.id} className="flex flex-col gap-2.5 px-3 py-3 text-sm sm:flex-row sm:items-center sm:gap-4">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                          <span className="tabular-nums font-semibold">{heure(c.debut)}–{heure(c.fin)}</span>
+                          <span className="font-medium">{c.classe}</span>
+                          {c.matiere && <span>{c.matiere}</span>}
+                          {c.groupe && <span className="text-muted-foreground">{c.groupe}</span>}
+                          {c.salle && <span className="text-muted-foreground">{c.salle}</span>}
+                          {c.nature === "simulation" && <span className="text-xs text-muted-foreground">{t("colles_simulation")}</span>}
+                        </div>
+                        {c.eleves.length > 0 && <p className="mt-0.5 text-xs text-muted-foreground">{c.eleves.join(", ")}</p>}
                       </div>
-                      {c.eleves.length > 0 && <p className="mt-0.5 text-xs text-muted-foreground">{c.eleves.join(", ")}</p>}
+                      {c.creneauId && (() => {
+                        const ouvrir = (vue: Vue) => setTravail({ creneauId: c.creneauId as string, semaine: lundiDe(jourDe(c.debut)), titre: titreDe(c), vue });
+                        // Le geste qui vient : préparer avant le jour de la colle, évaluer ensuite, jusqu'à la clôture.
+                        const avant = jourDe(c.debut) > etat.aujourdhui;
+                        return (
+                          <div className="grid shrink-0 grid-cols-2 gap-2">
+                            <Geste
+                              icone={FileText}
+                              libelle={t("planche")}
+                              donnee={`${c.planches}/${c.eleves.length}`}
+                              titre={t("colles_planches_compte")}
+                              principal={avant}
+                              onClick={() => ouvrir("planche")}
+                            />
+                            <Geste
+                              icone={ClipboardCheck}
+                              libelle={t("evaluer")}
+                              donnee={c.close ? <Check className="w-3.5 h-3.5" aria-label={t("colles_close")} /> : `${c.evaluees}/${c.eleves.length}`}
+                              titre={c.close ? t("colles_close") : t("colles_evaluees_compte")}
+                              principal={!avant && !c.close}
+                              onClick={() => ouvrir("evaluation")}
+                            />
+                          </div>
+                        );
+                      })()}
                     </li>
                   ))}
                 </ul>
@@ -224,5 +254,79 @@ export function LmsColles({ titre }: { titre: string }) {
         </section>
       )}
     </div>
+  );
+}
+
+/**
+ * **Un geste de la liste** (0.22.5) : assez grand pour le doigt, avec la donnée
+ * qui dit où il en est. Celui qui vient est plein, l'autre reste discret.
+ */
+function Geste({
+  icone: Icone,
+  libelle,
+  donnee,
+  titre,
+  principal,
+  onClick,
+}: {
+  icone: LucideIcon;
+  libelle: string;
+  donnee: React.ReactNode;
+  titre: string;
+  principal: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "inline-flex min-w-[8.5rem] items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+        principal ? "bg-primary text-primary-foreground hover:bg-primary/90" : "border border-border bg-background hover:bg-muted"
+      )}
+    >
+      <Icone className="w-4 h-4" />
+      {libelle}
+      <span title={titre} className={cn("inline-flex items-center rounded px-1.5 py-0.5 text-xs tabular-nums", principal ? "bg-primary-foreground/20" : "bg-muted text-muted-foreground")}>
+        {donnee}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * **La barre de l'écran de travail** (0.22.5) : revenir à *Mes colles*, la
+ * colle, et passer de sa planche à son évaluation sans repasser par la liste.
+ * Chaque geste part par l'écran ouvert, qui enregistre d'abord.
+ */
+function BarreDeTravail({ titre, vue, onRevenir, onVue }: { titre: string; vue: Vue; onRevenir: () => void; onVue: (vue: Vue) => void }) {
+  const t = useTranslations("lms");
+  const onglet = (v: Vue, Icone: LucideIcon, libelle: string) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={vue === v}
+      onClick={() => vue !== v && onVue(v)}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 text-sm",
+        vue === v ? "bg-primary text-primary-foreground font-medium" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+      )}
+    >
+      <Icone className="w-4 h-4" />
+      {libelle}
+    </button>
+  );
+  return (
+    <header className="flex shrink-0 items-center gap-2 border-b border-border bg-background px-2 py-2 sm:px-4">
+      <button type="button" onClick={onRevenir} title={t("mes_colles")} aria-label={t("mes_colles")} className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
+        <ArrowLeft className="w-4 h-4" />
+        <span className="hidden sm:inline">{t("mes_colles")}</span>
+      </button>
+      <h2 className="min-w-0 flex-1 truncate text-sm font-semibold sm:text-base">{titre}</h2>
+      <div role="tablist" className="flex shrink-0 gap-0.5 rounded-md border border-border p-0.5">
+        {onglet("planche", FileText, t("planche"))}
+        {onglet("evaluation", ClipboardCheck, t("evaluer"))}
+      </div>
+    </header>
   );
 }
