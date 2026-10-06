@@ -18,3 +18,10 @@ DÉMO (45 évaluations), retirée des écrans réels ce jour-là (0.16).
 Correction : les matières d'une classe sont celles de son colloscope
 (nature *colle*), et celles déjà notées ; l'écran s'ouvre sur la première
 classe qui colle.
+
+**Relevé de recette** — par `recette.scolarite@` (`staff`), après la
+bascule : toutes les classes qui collent portent leurs six matières (MP*,
+MP1, MP2, MPSI1 à 4) ; l'écran s'ouvre sur MP*, une grille d'élèves sur les
+semaines S1 à S5, cases vides en attente de notes. ECS1 et ECS2, sans
+colloscope, restent sans matière. Mot de passe et sessions détruits,
+recomptés.
