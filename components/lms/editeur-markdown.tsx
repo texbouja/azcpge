@@ -36,8 +36,11 @@ export function EditeurMarkdown({ valeur, onChange, fichiers = [] }: { valeur: s
             options: fichiersRef.current.map((nom) => ({
               label: nom,
               type: "file",
-              apply: (view: { dispatch: (t: unknown) => void }, _c: unknown, _from: number, to: number) =>
-                view.dispatch({ changes: { from: tape.from, to, insert: `![[${nom}]]` } }),
+              // Les `]]` que CodeMirror a fermés d'office, à la frappe de `[[`, s'avalent aussi.
+              apply: (view: { dispatch: (t: unknown) => void; state: { sliceDoc: (a: number, b: number) => string } }, _c: unknown, _from: number, to: number) => {
+                const fermants = /^\]{0,2}/.exec(view.state.sliceDoc(to, to + 2))?.[0].length ?? 0;
+                view.dispatch({ changes: { from: tape.from, to: to + fermants, insert: `![[${nom}]]` } });
+              },
             })),
             filter: true,
           };
