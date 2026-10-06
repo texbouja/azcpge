@@ -52,3 +52,14 @@ reste ; `.pdf` s'ajoute s'il manque. Recette au téléphone (colleur de
 démonstration) : `scan-01.pdf` déposé, `scan-02.pdf` proposé ensuite,
 « Figure du sujet » devenu `Figure du sujet.pdf`. Les deux retirés par la
 route, la démonstration reposée, la recette rendue.
+
+**Contradiction** — Sadik, 6 oct. au soir, en MP\* : *Fichiers* refuse tout
+dépôt, téléversé ou scanné (« Fichiers refusés »). Relevé : le fichier va
+dans `Colles/MP*/<semaine>`, et Stalwart refuse un nom qui porte `*`, `?`
+ou `:` — essayé sur le Drive du compte des tâches (dossiers d'essai
+effacés) : « Name contains a forbidden character ». Aucun nœud du Drive ne
+porte de `*` : le dossier « MP* » n'a jamais pu naître. La recette, faite
+en classe DÉMO, ne pouvait pas le voir. Correction au seul endroit où un
+nom entre au Drive (`nomPourLeDrive`) : les caractères interdits des
+systèmes de fichiers courants deviennent un tiret — `Colles/MP-/…`. Vaut
+pour tout le LMS : un titre de publication « Pourquoi ? » échouait de même.

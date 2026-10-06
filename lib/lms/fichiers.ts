@@ -103,6 +103,18 @@ export async function lirePartages(
   return new Map(list.map((n) => [n.id, n.shareWith ?? {}]));
 }
 
+/**
+ * **Un nom que le Drive accepte** (0.22.9, 6 oct.) — Stalwart refuse un nom
+ * qui porte `*`, `?`, `:` (« Name contains a forbidden character », vérifié
+ * sur la version posée) : la classe « MP* » faisait échouer tout dépôt de son
+ * colleur. Les caractères interdits des systèmes de fichiers courants
+ * deviennent un tiret ; le nom montré à l'écran, lui, vit en base.
+ */
+export function nomPourLeDrive(nom: string): string {
+  // eslint-disable-next-line no-control-regex -- les caractères de contrôle sont interdits aussi
+  return nom.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').trim() || 'sans nom';
+}
+
 interface Creation {
   name: string;
   parentId: string | null;
@@ -116,7 +128,7 @@ export async function creer(creds: StalwartCredentials, accountId: string, noeud
   if (noeuds.length === 0) return [];
   const create = Object.fromEntries(
     noeuds.map((n, i) => {
-      const o: Record<string, unknown> = { name: n.name, parentId: n.parentId };
+      const o: Record<string, unknown> = { name: nomPourLeDrive(n.name), parentId: n.parentId };
       if (n.blobId) {
         o.blobId = n.blobId;
         // Un type trop long est refusé : le socle fait de même dans Files.
@@ -140,6 +152,7 @@ export async function modifier(
   update: Record<string, { shareWith?: Record<string, Droits> | null; name?: string; parentId?: string }>
 ): Promise<void> {
   if (Object.keys(update).length === 0) return;
+  for (const u of Object.values(update)) if (u.name !== undefined) u.name = nomPourLeDrive(u.name);
   const [r] = await appel(creds, [['FileNode/set', { accountId, update }, 's']]);
   const refus = Object.values((r[1].notUpdated ?? {}) as Record<string, { type?: string; description?: string }>)[0];
   if (refus) throw new FichiersRefuses(refus.description ?? 'Modification refusée.', refus.type ?? 'refus');
@@ -169,8 +182,10 @@ export async function dossierEnfant(
   accountId: string,
   noeuds: Noeud[],
   parentId: string,
-  nom: string
+  voulu: string
 ): Promise<string> {
+  // Cherché sous le nom que le Drive garde : `MP*` y est `MP-`.
+  const nom = nomPourLeDrive(voulu);
   const present = noeuds.find((n) => n.parentId === parentId && n.name === nom && !n.blobId);
   if (present) return present.id;
   const [id] = await creer(creds, accountId, [{ name: nom, parentId }]);
@@ -181,7 +196,7 @@ export async function dossierEnfant(
 /** Un nom libre parmi des frères : `DS 1`, puis `DS 1 (2)`… */
 export function nomLibre(noeuds: Noeud[], parentId: string, voulu: string): string {
   const pris = new Set(noeuds.filter((n) => n.parentId === parentId).map((n) => n.name));
-  const base = voulu.replace(/[/\\]/g, '-').trim() || 'publication';
+  const base = voulu.trim() ? nomPourLeDrive(voulu) : 'publication';
   if (!pris.has(base)) return base;
   for (let i = 2; ; i++) if (!pris.has(`${base} (${i})`)) return `${base} (${i})`;
 }
