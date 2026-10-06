@@ -39,7 +39,8 @@ export async function GET(request: NextRequest) {
     if (total > LIMITE_IMPRESSION) return NextResponse.json({ error: 'trop_de_rapports', total, limite: LIMITE_IMPRESSION }, { status: 413 });
     if (!rapports.length) return NextResponse.json({ error: 'aucun_rapport' }, { status: 404 });
 
-    const acteur = rapports.some((r) => r.enonce?.fichier) ? await acteurDe(request, verdict.garde) : null;
+    // Les fichiers du dépôt se relisent avec les droits de qui imprime (0.22.9).
+    const acteur = await acteurDe(request, verdict.garde);
     const pdf = await imprimerLesRapports(acteur, rapports);
     await tracer({ sujet: verdict.garde.adresse, role: verdict.garde.session.roles[0] ?? 'inconnu', genre: 'consultation', objet: 'rapports_de_colle', objetId: `${du}|${au}`, detail: `impression : ${rapports.length} rapport(s)` });
     return new NextResponse(new Uint8Array(pdf), {

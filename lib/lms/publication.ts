@@ -1,4 +1,7 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
+import { depotsDeLaSeance } from '@/lib/lms/depot';
+import { texteDeLaPlanche } from '@/lib/lms/enonces';
+import { nomsInclus } from '@/lib/sis/inclusions';
 import { collesPlanches, collesPublications } from '@/db/schema';
 import type { Acteur } from '@/lib/lms/acces';
 import { contexteDe } from '@/lib/lms/acces';
@@ -70,29 +73,43 @@ export async function completer(acteur: Acteur, colle: Colle, grille: Rubrique[]
 }
 
 /**
- * **L'énoncé déposé, partagé à son élève**, en lecture : le fichier vit dans
- * le Drive du centre (0.21), et l'élève ne le lit que s'il lui est partagé.
- * Le partage se pose au moment où l'énoncé se montre, jamais avant.
+ * **Les fichiers de son énoncé, partagés à l'élève**, en lecture : ils vivent
+ * au dépôt de la séance (0.22.9), dans le Drive du centre, et l'élève ne lit
+ * que ceux que **sa** planche inclut. Le partage se pose au moment où
+ * l'énoncé se montre, jamais avant.
  */
 async function partagerLesEnonces(acteur: Acteur, colle: Colle, creneauId: string, semaine: string, eleveIds: string[]): Promise<void> {
   if (!eleveIds.length || !acteur.lmsId) return;
-  const planches = await acteur.base
-    .select({ eleveId: collesPlanches.eleveId, fichier: collesPlanches.fichier })
-    .from(collesPlanches)
-    .where(and(eq(collesPlanches.creneauId, creneauId), eq(collesPlanches.semaine, semaine), inArray(collesPlanches.eleveId, eleveIds)));
-  const deposees = planches.filter((p): p is { eleveId: string; fichier: string } => !!p.fichier);
-  if (!deposees.length) return;
+  const [planches, depots] = await Promise.all([
+    acteur.base
+      .select({ eleveId: collesPlanches.eleveId, mode: collesPlanches.mode, source: collesPlanches.source })
+      .from(collesPlanches)
+      .where(and(eq(collesPlanches.creneauId, creneauId), eq(collesPlanches.semaine, semaine), inArray(collesPlanches.eleveId, eleveIds))),
+    depotsDeLaSeance(acteur.base, creneauId, semaine)
+  ]);
+  if (!depots.length) return;
+  const noeudDe = new Map(depots.map((d) => [d.nom, d.noeud]));
+  const connus = new Set(noeudDe.keys());
   const ctx = contexteDe(acteur);
   const adresses = new Map(colle.eleves.filter((e) => e.email).map((e) => [e.id, (e.email as string).toLowerCase()]));
   const ids = await principaux(ctx.creds, [...adresses.values()]);
-  const actuels = await lirePartages(ctx.creds, ctx.lmsId, deposees.map((p) => p.fichier));
-  const update: Record<string, { shareWith: Record<string, typeof LECTURE> }> = {};
-  for (const p of deposees) {
+  // Par fichier, les élèves dont la planche l'inclut.
+  const lecteurs = new Map<string, string[]>();
+  for (const p of planches) {
     const principal = ids.get(adresses.get(p.eleveId) ?? '');
     if (!principal) continue;
-    update[p.fichier] = { shareWith: { ...(actuels.get(p.fichier) ?? {}), [principal]: LECTURE } };
+    for (const nom of nomsInclus(texteDeLaPlanche(p), connus)) {
+      const noeud = noeudDe.get(nom)!;
+      lecteurs.set(noeud, [...(lecteurs.get(noeud) ?? []), principal]);
+    }
   }
-  if (Object.keys(update).length) await modifier(ctx.creds, ctx.lmsId, update);
+  if (!lecteurs.size) return;
+  const actuels = await lirePartages(ctx.creds, ctx.lmsId, [...lecteurs.keys()]);
+  const update: Record<string, { shareWith: Record<string, typeof LECTURE> }> = {};
+  for (const [noeud, principaux_] of lecteurs) {
+    update[noeud] = { shareWith: { ...(actuels.get(noeud) ?? {}), ...Object.fromEntries(principaux_.map((x) => [x, LECTURE])) } };
+  }
+  await modifier(ctx.creds, ctx.lmsId, update);
 }
 
 /**

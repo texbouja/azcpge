@@ -46,6 +46,9 @@ export function lireLesFiltres(brut: string[]): FiltreDeRapport[] {
 
 export interface RapportDeDirection {
   id: string;
+  /** La séance : son dépôt donne les fichiers que l'énoncé inclut (0.22.9). */
+  creneauId: string;
+  semaine: string;
   jour: string;
   /** Heures murales de la colle : l'en-tête du rapport imprimé. */
   debut: string;
@@ -183,6 +186,8 @@ export async function rapportsDeLaDirection(
     const p = planches.find((x) => x.creneauId === l.creneauId && x.semaine === l.semaine && x.eleveId === l.eleveId);
     return {
       id: l.id,
+      creneauId: l.creneauId,
+      semaine: l.semaine,
       jour: l.debut.slice(0, 10),
       debut: l.debut,
       fin: l.fin,

@@ -29,8 +29,8 @@ export async function composerLeRapport(
   const entete = enteteDeLEleve(colle, ev.eleveId, programme);
   if (!entete) throw new Error('élève hors de la colle');
   const enonces = await enoncesEnregistres(acteur, creneauId, semaine, ev.eleveId);
-  // Une planche illisible n'empêche pas le rapport : il part sans elle.
-  const lus = enonces && !('refus' in enonces) ? enonces : null;
+  // Un fichier illisible se dit à sa place : le rapport part quand même.
+  const lus = enonces;
   const source = sourceDuRapport(
     entete,
     {

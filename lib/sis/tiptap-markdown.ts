@@ -54,6 +54,10 @@ function bloc(n: NoeudTiptap): string {
     }
     case 'blockMath':
       return `$$\n${String(n.attrs?.latex ?? '').trim()}\n$$`;
+    // **Une inclusion du dépôt de la séance** (0.22.9) : un bloc, que le
+    // bouton *Insérer un fichier* pose dans le texte riche.
+    case 'inclusion':
+      return n.attrs?.nom ? `![[${String(n.attrs.nom)}${n.attrs.page ? `#${Number(n.attrs.page)}` : ''}]]` : '';
     case 'codeBlock':
       return `\`\`\`${String(n.attrs?.language ?? '')}\n${(n.content ?? []).map((x) => x.text ?? '').join('')}\n\`\`\``;
     case 'blockquote':

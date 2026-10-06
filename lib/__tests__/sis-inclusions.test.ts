@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decouper, nomDeDepot, nomsInclus } from '@/lib/sis/inclusions';
+import { tiptapEnMarkdown } from '@/lib/sis/tiptap-markdown';
 
 // 0.22.9 : les inclusions d'un énoncé — un fichier du dépôt de la séance, à sa place.
 
@@ -51,5 +52,21 @@ describe('l’énoncé, en pièces', () => {
 
   it('les noms inclus, une fois chacun', () => {
     expect(nomsInclus('![[figure.png]] ![[figure.png]] ![[sujet.pdf#3]] ![[absente.png]]', DEPOT)).toEqual(['figure.png', 'sujet.pdf']);
+  });
+});
+
+describe('l’inclusion du texte riche', () => {
+  it('s’écrit ![[nom]] en bloc, et se découpe comme en Markdown', () => {
+    const md = tiptapEnMarkdown({
+      type: 'doc',
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'Soit la figure :' }] },
+        { type: 'inclusion', attrs: { nom: 'figure.png' } },
+        { type: 'inclusion', attrs: { nom: 'sujet.pdf', page: 2 } }
+      ]
+    });
+    expect(md).toContain('![[figure.png]]');
+    expect(md).toContain('![[sujet.pdf#2]]');
+    expect(decouper(md, DEPOT).filter((p) => 'fichier' in p)).toEqual([{ fichier: 'figure.png', page: null }, { fichier: 'sujet.pdf', page: 2 }]);
   });
 });

@@ -2,17 +2,20 @@ import type { Acteur } from '@/lib/lms/acces';
 import { lesPlanches } from '@/lib/lms/planche';
 import { lireNoeuds } from '@/lib/lms/fichiers';
 import { pagesDuPdf } from '@/lib/sis/pages-pdf';
-import type { Depot } from '@/lib/sis/planche';
+import type { EnoncesDePlanche, PieceTypst } from '@/lib/sis/planche';
+import { decouper } from '@/lib/sis/inclusions';
+import { depotsDeLaSeance, type Depose } from '@/lib/lms/depot';
 import { tiptapEnMarkdown, type NoeudTiptap } from '@/lib/sis/tiptap-markdown';
 import { downloadFileBlob } from '@/lib/wopi/files';
 
 /**
  * **Les énoncés d'une planche, prêts pour Typst** (0.22, lots 6 et 8) — ce
  * que l'aperçu compose à la saisie et ce que le rapport joint. Le Markdown
- * passe tel quel ; le riche, converti ; un fichier déposé devient un `Depot`
- * et les octets que `composer` pose dans son dossier.
+ * passe tel quel ; le riche, converti. Depuis 0.22.9, l'énoncé est une suite
+ * de pièces : les fichiers du dépôt de la séance qu'il inclut deviennent des
+ * `Depot`, et leurs octets ce que `composer` pose dans son dossier.
  */
-export type Enonces = { enonces: string | Depot; fichiers?: Record<string, Buffer> };
+export type Enonces = { enonces: EnoncesDePlanche; fichiers?: Record<string, Buffer> };
 export type EnoncesRefuses = { refus: 'fichier_non_pris' | 'pdf_illisible'; detail?: string };
 
 const IMAGES: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
@@ -40,20 +43,64 @@ export async function fichierDeLaPlanche(acteur: Acteur, fichier: string | null)
   return r.ok ? { octets: Buffer.from(await r.arrayBuffer()), type: noeud.type ?? '' } : null;
 }
 
-/** Les énoncés enregistrés de la planche d'un élève — nuls s'il n'en a pas. */
-export async function enoncesEnregistres(acteur: Acteur, creneauId: string, semaine: string, eleveId: string): Promise<Enonces | EnoncesRefuses | null> {
-  const { planches } = await lesPlanches(acteur.base, creneauId, semaine);
-  const p = planches.find((x) => x.eleveId === eleveId);
-  if (!p) return null;
-  if (p.mode === 'markdown') return p.source?.trim() ? { enonces: p.source } : null;
-  if (p.mode === 'riche') {
-    try {
-      const md = p.source ? tiptapEnMarkdown(JSON.parse(p.source) as NoeudTiptap) : '';
-      return md.trim() ? { enonces: md } : null;
-    } catch {
-      return null;
+/** Le texte d'une planche, en Markdown : tel qu'écrit, ou le texte riche converti. */
+export function texteDeLaPlanche(p: { mode: string; source: string | null }): string {
+  if (!p.source) return '';
+  if (p.mode !== 'riche') return p.source;
+  try {
+    return tiptapEnMarkdown(JSON.parse(p.source) as NoeudTiptap);
+  } catch {
+    return '';
+  }
+}
+
+const EXTENSIONS: Record<string, string> = { 'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
+
+/**
+ * **Un texte, en pièces prêtes pour Typst**, avec les octets des fichiers
+ * qu'il inclut — ceux-là seuls, chacun une fois, nommés par leur dépôt pour
+ * que des planches composées ensemble ne se marchent pas dessus. Un fichier
+ * illisible se voit à sa place, sans arrêter la composition.
+ */
+export async function piecesDuTexte(
+  acteur: Acteur,
+  depots: Depose[],
+  texte: string,
+  fichiers: Record<string, Buffer> = {}
+): Promise<{ pieces: PieceTypst[]; fichiers: Record<string, Buffer> } | null> {
+  if (!texte.trim()) return null;
+  const parNom = new Map(depots.map((d) => [d.nom, d]));
+  const lus = new Map<string, { chemin: string; pages: number | null } | null>();
+  const pieces: PieceTypst[] = [];
+  for (const p of decouper(texte, new Set(parNom.keys()))) {
+    if ('texte' in p) pieces.push({ texte: p.texte });
+    else if ('introuvable' in p) pieces.push({ introuvable: p.introuvable });
+    else {
+      const d = parNom.get(p.fichier)!;
+      if (!lus.has(d.id)) {
+        const f = await fichierDeLaPlanche(acteur, d.noeud).catch(() => null);
+        const lu = f ? await enoncesDuDepot(f.octets, f.type || d.type) : null;
+        if (!lu || 'refus' in lu) lus.set(d.id, null);
+        else {
+          const [, octets] = Object.entries(lu.fichiers ?? {})[0] ?? [];
+          const depot = lu.enonces as { chemin: string; pages: number | null };
+          const nom = `d-${d.id}.${depot.pages === null ? (EXTENSIONS[d.type] ?? 'png') : 'pdf'}`;
+          if (octets) fichiers[nom] = octets;
+          lus.set(d.id, { chemin: `/${nom}`, pages: depot.pages });
+        }
+      }
+      const depot = lus.get(d.id);
+      pieces.push(depot ? { depot: { ...depot, page: p.page } } : { introuvable: `${p.fichier} (illisible)` });
     }
   }
-  const f = await fichierDeLaPlanche(acteur, p.fichier);
-  return f ? enoncesDuDepot(f.octets, f.type) : null;
+  return pieces.length ? { pieces, fichiers } : null;
+}
+
+/** Les énoncés enregistrés de la planche d'un élève, fichiers du dépôt compris — nuls s'il n'en a pas. */
+export async function enoncesEnregistres(acteur: Acteur, creneauId: string, semaine: string, eleveId: string, fichiers: Record<string, Buffer> = {}): Promise<Enonces | null> {
+  const [{ planches }, depots] = await Promise.all([lesPlanches(acteur.base, creneauId, semaine), depotsDeLaSeance(acteur.base, creneauId, semaine)]);
+  const p = planches.find((x) => x.eleveId === eleveId);
+  if (!p) return null;
+  const lu = await piecesDuTexte(acteur, depots, texteDeLaPlanche(p), fichiers);
+  return lu ? { enonces: lu.pieces, fichiers: lu.fichiers } : null;
 }

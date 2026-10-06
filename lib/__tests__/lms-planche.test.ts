@@ -8,7 +8,7 @@ describe('la planche de colle, telle qu’elle se lit', () => {
   it('une planche par élève ; le Markdown se garde tel qu’écrit, le programme élagué', () => {
     expect(une({ mode: 'markdown', source: '## Exercice 1\n$\\sum u_n$' })).toEqual({
       ok: true,
-      envoi: { creneauId: 'c1', semaine: '2026-09-28', programme: 'Séries entières', planches: [{ eleveId: 'e1', mode: 'markdown', source: '## Exercice 1\n$\\sum u_n$', fichier: null }] }
+      envoi: { creneauId: 'c1', semaine: '2026-09-28', programme: 'Séries entières', planches: [{ eleveId: 'e1', mode: 'markdown', source: '## Exercice 1\n$\\sum u_n$' }] }
     });
   });
 
@@ -30,15 +30,8 @@ describe('la planche de colle, telle qu’elle se lit', () => {
     expect(lireLEnvoi({ ...base, semaine: '2026-09-29' })).toMatchObject({ ok: false, error: 'semaine_invalide' });
   });
 
-  it('un fichier : PDF ou image seulement ; sans fichier neuf, l’ancien se garde', () => {
-    expect(une({ mode: 'fichier', fichier: { blobId: 'b', nom: 'planche.pdf', type: 'application/pdf' } }).ok).toBe(true);
-    expect(une({ mode: 'fichier', fichier: { blobId: 'b', nom: 'x.docx', type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' } })).toMatchObject({ ok: false, error: 'fichier_non_pris' });
-    expect(une({ mode: 'fichier' })).toMatchObject({ ok: true, envoi: { planches: [{ fichier: null }] } });
-  });
-
-  it('un nom de fichier ne porte pas de chemin', () => {
-    const r = une({ mode: 'fichier', fichier: { blobId: 'b', nom: '../../x.pdf', type: 'application/pdf' } });
-    expect(r.ok && r.envoi.planches[0].fichier?.nom).toBe('..-..-x.pdf');
+  it('le mode Fichier n’existe plus : les fichiers vont au dépôt de la séance (0.22.9)', () => {
+    expect(une({ mode: 'fichier', fichier: { blobId: 'b', nom: 'planche.pdf', type: 'application/pdf' } })).toMatchObject({ ok: false, error: 'mode_inconnu' });
   });
 
   it('un mode inconnu se refuse', () => {
@@ -59,24 +52,5 @@ describe('l’en-tête de la planche d’un élève', () => {
   });
   it('un élève hors de la colle n’a pas de planche ici', () => {
     expect(enteteDeLEleve(colle, 'autre', null)).toBeNull();
-  });
-});
-
-describe('la planche : retirer le fichier joint (0.27)', () => {
-  const avec = (p: Record<string, unknown>) => lireLEnvoi({ creneauId: 'c1', semaine: '2026-09-28', planches: [{ eleveId: 'e1', mode: 'fichier', ...p }] });
-
-  it('le mode fichier, sans fichier neuf, peut se dire retiré', () => {
-    const lu = avec({ fichier: null, retirer: true });
-    expect(lu.ok && lu.envoi.planches[0].retirer).toBe(true);
-  });
-
-  it('un fichier neuf l’emporte sur le retrait', () => {
-    const lu = avec({ fichier: { blobId: 'b', nom: 'p.pdf', type: 'application/pdf' }, retirer: true });
-    expect(lu.ok && lu.envoi.planches[0].retirer).toBeUndefined();
-  });
-
-  it('sans le dire, rien n’est retiré', () => {
-    const lu = avec({ fichier: null });
-    expect(lu.ok && lu.envoi.planches[0].retirer).toBeUndefined();
   });
 });

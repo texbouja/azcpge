@@ -19,7 +19,6 @@ export async function GET(request: NextRequest) {
     if ('reponse' in c) return c.reponse;
     const lus = await enoncesEnregistres(c.acteur, creneauId, p.get('semaine') ?? '', p.get('eleve') ?? '');
     if (!lus) return NextResponse.json({ error: 'sans_planche' }, { status: 404 });
-    if ('refus' in lus) return NextResponse.json({ error: 'composition', detail: lus.detail ?? lus.refus }, { status: 422 });
     try {
       const svg = await composer(sourceDesEnonces(lus.enonces), 'svg', lus.fichiers);
       return new NextResponse(new Uint8Array(svg), { headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });

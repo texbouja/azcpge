@@ -17,12 +17,13 @@ type Base = PostgresJsDatabase<typeof schema>;
  * alternance : chacun a son sujet. Le programme de la semaine, lui, est celui
  * de la colle, commun au groupe (`colles_programmes`).
  *
- * Trois modes, au choix par planche (plan § 5) : un **fichier** déposé (PDF,
- * image), rangé dans le dossier du colleur ; le **texte riche** (le JSON de
- * l'éditeur, tel qu'écrit) ; le **Markdown** (tel qu'écrit). Rien de
- * présenté n'est stocké : la composition se fait à la demande (lot 6, étape 4).
+ * Deux modes, exclusifs (0.22.9) : le **texte riche** (le JSON de l'éditeur,
+ * tel qu'écrit) ou le **Markdown** (tel qu'écrit). Les fichiers vivent au
+ * dépôt de la séance, commun aux planches (`lib/lms/depot.ts`), et une
+ * planche les inclut par `![[nom]]`. Rien de présenté n'est stocké : la
+ * composition se fait à la demande (lot 6, étape 4).
  */
-export const MODES = ['fichier', 'riche', 'markdown'] as const;
+export const MODES = ['riche', 'markdown'] as const;
 export type ModeDePlanche = (typeof MODES)[number];
 
 /** 200 Ko d'énoncés tapés : large pour une planche, borné pour la base. */
@@ -35,12 +36,8 @@ const JOUR = /^\d{4}-\d{2}-\d{2}$/;
 export interface PlancheLue {
   eleveId: string;
   mode: ModeDePlanche;
-  /** Le texte du colleur (riche : JSON ; markdown : texte) ; nul pour un fichier. */
+  /** Le texte du colleur : riche, le JSON de l'éditeur ; Markdown, le texte. */
   source: string | null;
-  /** Un fichier neuf à ranger (mode fichier) : son blob, déjà téléversé par le colleur. */
-  fichier: { blobId: string; nom: string; type: string } | null;
-  /** Le fichier joint retiré (mode fichier, sans fichier neuf) : la planche n'en a plus. */
-  retirer?: boolean;
 }
 
 /** Ce que le colleur envoie : le programme de la colle, et les planches changées. */
@@ -64,16 +61,6 @@ function lireLaPlanche(corps: Record<string, unknown>): LectureDePlanche {
   if (!MODES.includes(mode)) return { ok: false, error: 'mode_inconnu', champ: 'mode' };
   if (typeof corps.source === 'string' && corps.source.length > SOURCE_MAX) return { ok: false, error: 'planche_trop_longue', champ: 'source' };
 
-  if (mode === 'fichier') {
-    const f = (corps.fichier ?? null) as Record<string, unknown> | null;
-    const fichier = f
-      ? { blobId: texte(f.blobId, 200), nom: texte(f.nom, 200).replace(/[/\\]/g, '-').trim(), type: texte(f.type, 100) || 'application/octet-stream' }
-      : null;
-    if (fichier && (!fichier.blobId || !fichier.nom)) return { ok: false, error: 'fichier_invalide', champ: 'fichier' };
-    if (fichier && !/^(application\/pdf|image\/(png|jpeg|webp|gif))$/.test(fichier.type)) return { ok: false, error: 'fichier_non_pris', champ: 'fichier' };
-    return { ok: true, planche: { eleveId, mode, source: null, fichier, ...(!fichier && corps.retirer === true ? { retirer: true } : {}) } };
-  }
-
   const source = texte(corps.source, SOURCE_MAX);
   if (mode === 'riche' && source) {
     try {
@@ -82,7 +69,7 @@ function lireLaPlanche(corps: Record<string, unknown>): LectureDePlanche {
       return { ok: false, error: 'planche_illisible', champ: 'source' };
     }
   }
-  return { ok: true, planche: { eleveId, mode, source: source || null, fichier: null } };
+  return { ok: true, planche: { eleveId, mode, source: source || null } };
 }
 
 /** L'envoi entier : créneau, semaine (un lundi), programme, planches (un élève une fois). Pur. */
@@ -227,24 +214,13 @@ export async function lesPlanches(base: Base, creneauId: string, semaine: string
 
 type Planche = typeof collesPlanches.$inferSelect;
 
-/** Écrit la planche d'un élève ; un fichier rangé passe par `fichierRange` (son nœud et son nom). */
-export async function ecrireLaPlanche(
-  base: Base,
-  creneauId: string,
-  semaine: string,
-  p: PlancheLue,
-  avant: Planche | undefined,
-  auteur: string,
-  fichierRange: { noeud: string; nom: string } | null
-): Promise<void> {
-  const garderLeFichier = p.mode === 'fichier' && !fichierRange && !p.retirer;
-  const valeurs = {
-    mode: p.mode,
-    source: p.mode === 'fichier' ? null : p.source,
-    fichier: fichierRange?.noeud ?? (garderLeFichier ? avant?.fichier ?? null : null),
-    fichierNom: fichierRange?.nom ?? (garderLeFichier ? avant?.fichierNom ?? null : null),
-    auteur
-  };
+/**
+ * Écrit la planche d'un élève. Ses anciennes colonnes de fichier se vident :
+ * le fichier, s'il y en avait un, vit au dépôt de la séance depuis 0114 — il
+ * ne s'efface pas.
+ */
+export async function ecrireLaPlanche(base: Base, creneauId: string, semaine: string, p: PlancheLue, avant: Planche | undefined, auteur: string): Promise<void> {
+  const valeurs = { mode: p.mode, source: p.source, fichier: null, fichierNom: null, auteur };
   if (avant) {
     await base.update(collesPlanches).set({ ...valeurs, modifieLe: new Date() }).where(eq(collesPlanches.id, avant.id));
   } else {
