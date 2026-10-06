@@ -11,11 +11,16 @@
  *
  * Les semaines sont celles de la classe (`semainesDeColle`) : une colonne par
  * semaine de colle, qu'un élève y soit passé ou non.
+ *
+ * **Les matières sont celles que la classe colle** (0.22.6) : celles de son
+ * colloscope, et celles déjà notées. Tirées des seules notes, une classe sans
+ * colle évaluée n'avait aucune grille — l'écran restait vide jusqu'à la
+ * première note.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { affectations, classes, inscriptions, matieres, personnes, trimestres } from '@/db/schema';
+import { affectations, classes, collesCreneaux, collesLignes, colloscopes, inscriptions, matieres, personnes, trimestres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
@@ -68,6 +73,18 @@ export async function GET(request: NextRequest) {
             .where(and(eq(affectations.personneId, portee.personneId), eq(affectations.annee, annee), inArray(affectations.classeId, ids)))
         : [];
 
+    // Les matières que chaque classe colle : celles de son colloscope (la
+    // simulation de l'oral n'est pas notée, elle n'y entre pas).
+    const collees = siennes || !ids.length
+      ? []
+      : await base
+          .selectDistinct({ classeId: colloscopes.classeId, matiereId: matieres.id, matiere: matieres.nom })
+          .from(collesCreneaux)
+          .innerJoin(collesLignes, eq(collesLignes.id, collesCreneaux.ligneId))
+          .innerJoin(colloscopes, eq(colloscopes.id, collesLignes.colloscopeId))
+          .innerJoin(matieres, eq(matieres.id, collesCreneaux.matiereId))
+          .where(and(inArray(colloscopes.classeId, ids), eq(colloscopes.annee, annee), eq(colloscopes.nature, 'colle')));
+
     const [colles, semaines] = await Promise.all([
       collesDesEleves(base, { annee, eleveIds: inscrits.map((i) => i.personneId) }),
       Promise.all(lesClasses.map(async (c) => {
@@ -91,11 +108,13 @@ export async function GET(request: NextRequest) {
               matieres: (colles.get(i.personneId) ?? []).filter((m) => !permises || permises.has(m.matiereId))
             }));
           // Les matières de l'écran : celles du professeur, même sans colle
-          // notée encore ; pour qui tient le temps, celles que la classe a.
+          // notée encore ; pour qui tient le temps, celles que la classe colle,
+          // et celles déjà notées (une colle hors colloscope, un rattrapage).
           const noms = new Map<string, string>();
           if (siennes) {
             for (const x of siennes) if (x.classeId === c.id) noms.set(x.matiereId, x.matiere);
           } else {
+            for (const x of collees) if (x.classeId === c.id) noms.set(x.matiereId, x.matiere);
             for (const e of eleves) for (const m of e.matieres) noms.set(m.matiereId, m.matiere);
           }
           const lesMatieres = [...noms].map(([id, nom]) => ({ id, nom })).sort((a, b) => a.nom.localeCompare(b.nom));

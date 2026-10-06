@@ -53,7 +53,8 @@ export function Colles() {
       if (!r.ok) return setErreur(true);
       const frais = (await r.json()) as Etat;
       setEtat(frais);
-      setClasseId((c) => c || frais.classes[0]?.id || "");
+      // La première classe qui colle : une classe sans colloscope n'a rien à montrer.
+      setClasseId((c) => c || (frais.classes.find((x) => x.matieres.length > 0) ?? frais.classes[0])?.id || "");
     } catch {
       setErreur(true);
     }
