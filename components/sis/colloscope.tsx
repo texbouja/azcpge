@@ -354,7 +354,8 @@ export function Colloscope() {
                 </button>
               )}
             </div>
-            {montre && vue === "semaine" && <SemaineDeLaClasse key={`${nature}-${montre.classeId}`} classeId={montre.classeId} nature={nature} filtre={filtre} />}
+            {/* Des clés distinctes : deux frères de même clé, React retirait l'un pour l'autre et la semaine restait à l'écran (0.22.7). */}
+            {montre && vue === "semaine" && <SemaineDeLaClasse key={`semaine-${nature}-${montre.classeId}`} classeId={montre.classeId} nature={nature} filtre={filtre} />}
             {montre && vue === "table" && (
               <Table
                 colloscope={montre}
@@ -379,7 +380,7 @@ export function Colloscope() {
                 }
               />
             )}
-            {montre && etat.peutEcrire && <Actes key={`${nature}-${montre.classeId}`} colloscope={montre} onFait={charger} />}
+            {montre && etat.peutEcrire && <Actes key={`actes-${nature}-${montre.classeId}`} colloscope={montre} onFait={charger} />}
           </>
         )}
       </div>
