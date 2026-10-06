@@ -3,7 +3,9 @@ import { lesPlanches } from '@/lib/lms/planche';
 import { lireNoeuds } from '@/lib/lms/fichiers';
 import { pagesDuPdf } from '@/lib/sis/pages-pdf';
 import type { EnoncesDePlanche, PieceTypst } from '@/lib/sis/planche';
-import { decouper } from '@/lib/sis/inclusions';
+import { decouper, nomsInclus } from '@/lib/sis/inclusions';
+import { inArray } from 'drizzle-orm';
+import { collesDepots } from '@/db/schema';
 import { depotsDeLaSeance, type Depose } from '@/lib/lms/depot';
 import { tiptapEnMarkdown, type NoeudTiptap } from '@/lib/sis/tiptap-markdown';
 import { downloadFileBlob } from '@/lib/wopi/files';
@@ -103,4 +105,34 @@ export async function enoncesEnregistres(acteur: Acteur, creneauId: string, sema
   if (!p) return null;
   const lu = await piecesDuTexte(acteur, depots, texteDeLaPlanche(p), fichiers);
   return lu ? { enonces: lu.pieces, fichiers: lu.fichiers } : null;
+}
+
+/** Un fichier qu'un énoncé inclut : de quoi le montrer à côté du texte. */
+export interface FichierInclus {
+  nom: string;
+  type: string;
+  /** Le nœud du fichier dans le Drive : la route le change en blob lisible, jamais ne le montre. */
+  noeud: string;
+}
+
+/**
+ * **Les fichiers que chaque planche inclut** (0.22.9) — pour les cartes de
+ * rapport, qui montrent le texte et, à côté, les fichiers à ouvrir. Une
+ * requête pour toutes les séances.
+ */
+export async function fichiersInclus(
+  base: Parameters<typeof depotsDeLaSeance>[0],
+  planches: Array<{ creneauId: string; semaine: string; mode: string; source: string | null }>
+): Promise<(p: { creneauId: string; semaine: string; mode: string; source: string | null }) => FichierInclus[]> {
+  const creneaux = [...new Set(planches.map((p) => p.creneauId))];
+  const depots = creneaux.length ? await base.select().from(collesDepots).where(inArray(collesDepots.creneauId, creneaux)) : [];
+  return (p) => {
+    const siens = depots.filter((d) => d.creneauId === p.creneauId && d.semaine === p.semaine);
+    if (!siens.length) return [];
+    const parNom = new Map(siens.map((d) => [d.nom, d]));
+    return nomsInclus(texteDeLaPlanche(p), new Set(parNom.keys())).map((nom) => {
+      const d = parNom.get(nom)!;
+      return { nom, type: d.type, noeud: d.noeud };
+    });
+  };
 }

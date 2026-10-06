@@ -1,5 +1,6 @@
 import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
+import { fichiersInclus, type FichierInclus } from '@/lib/lms/enonces';
 import { collesClotures, collesEvaluations, collesEvaluationsNotes, collesPlanches, collesPublications, collesVoies, grilleColles, matieres, personnes, seances } from '@/db/schema';
 import { etatDeLEvaluation } from '@/lib/lms/evaluation';
 import { estUneVoie, VOIE_PAR_DEFAUT } from '@/lib/lms/voie';
@@ -23,6 +24,8 @@ export interface EnonceLu {
   fichierNom: string | null;
   /** Le nœud du fichier déposé, dans le Drive du centre ; l'élève le lit s'il lui est partagé. */
   fichier: string | null;
+  /** Les fichiers du dépôt que l'énoncé inclut (0.22.9). */
+  inclus: FichierInclus[];
 }
 
 export interface RapportLu {
@@ -117,6 +120,7 @@ export async function lesRapportsDeLEleve(base: Base, eleveId: string, annee: st
       : []
   ]);
 
+  const inclusDe = await fichiersInclus(base, planches);
   return lisibles
     .map((l) => {
       const rubriques = grille.filter((g) => g.matiereId === l.matiereId);
@@ -139,7 +143,7 @@ export async function lesRapportsDeLEleve(base: Base, eleveId: string, annee: st
         bareme: rubriques.reduce((s, g) => s + Number(g.maximum), 0),
         observations: l.observations,
         complet: l.rapportEnvoyeLe !== null,
-        enonce: planche ? { mode: planche.mode, source: planche.source, fichierNom: planche.fichierNom, fichier: planche.fichier } : null,
+        enonce: planche ? { mode: planche.mode, source: planche.source, fichierNom: planche.fichierNom, fichier: planche.fichier, inclus: inclusDe(planche) } : null,
         // Une fiche qui n'est pas entière n'est le rapport de rien.
         entiere: lues.length === rubriques.length && rubriques.length > 0
       };

@@ -83,6 +83,14 @@ function enBlocs(noeuds: NoeudTiptap[] | undefined): ReactNode[] {
         );
       case "horizontalRule":
         return <hr key={i} className="border-border" />;
+      // L'inclusion d'un fichier du dépôt de la séance (0.22.9) : son nom ;
+      // le fichier se lit à côté, parmi ceux de l'énoncé.
+      case "inclusion":
+        return (
+          <p key={i} className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/50 px-2 py-1 text-xs font-medium">
+            ▣ {String(n.attrs?.nom ?? "")}
+          </p>
+        );
       case "bulletList":
         return (
           <ul key={i} className="list-disc space-y-1 pl-5">

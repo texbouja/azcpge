@@ -1,6 +1,7 @@
 import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { baseSis } from '@/db/client';
+import { fichiersInclus, type FichierInclus } from '@/lib/lms/enonces';
 import { classes, cohortes, collesClotures, collesEvaluations, collesEvaluationsNotes, collesPlanches, grilleColles, matieres, personnes, seances } from '@/db/schema';
 import { nomAffiche } from '@/lib/sis/noms';
 import { jourDecale } from '@/lib/sis/recurrence';
@@ -66,7 +67,8 @@ export interface RapportDeDirection {
   note: number;
   bareme: number;
   observations: string | null;
-  enonce: { mode: string; source: string | null; fichierNom: string | null; fichier: string | null } | null;
+  /** L'énoncé, et les fichiers du dépôt qu'il inclut (0.22.9). */
+  enonce: { mode: string; source: string | null; fichierNom: string | null; fichier: string | null; inclus: FichierInclus[] } | null;
 }
 
 /** Deux critères différents se cumulent ; deux valeurs d'un même critère s'additionnent. Pur. */
@@ -177,6 +179,7 @@ export async function rapportsDeLaDirection(
       .where(inArray(collesPlanches.creneauId, [...new Set(montrees.map((l) => l.creneauId))]))
   ]);
 
+  const inclusDe = await fichiersInclus(base, planches);
   const rapports = montrees.map((l) => {
     const rubriques = grille.filter((g) => g.annee === l.annee && g.matiereId === l.matiereId);
     const lues = rubriques.flatMap((g) => {
@@ -204,7 +207,7 @@ export async function rapportsDeLaDirection(
       note: Math.round(lues.reduce((s, r) => s + r.note, 0) * 100) / 100,
       bareme: rubriques.reduce((s, g) => s + Number(g.maximum), 0),
       observations: l.observations,
-      enonce: p ? { mode: p.mode, source: p.source, fichierNom: p.fichierNom, fichier: p.fichier } : null
+      enonce: p ? { mode: p.mode, source: p.source, fichierNom: p.fichierNom, fichier: p.fichier, inclus: inclusDe(p) } : null
     };
   });
   return { valeurs, total: retenues.length, rapports };
