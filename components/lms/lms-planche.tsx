@@ -259,10 +259,18 @@ export function LmsPlanche({
           setRefus(refusDeQuota(corps));
           return false;
         }
-        // N'est enregistré que ce qui n'a pas bougé depuis l'envoi.
+        // N'est enregistré que ce qui n'a pas bougé depuis l'envoi. Un fichier
+        // parti l'est pour de bon, même si la planche a bougé pendant l'envoi :
+        // renvoyé, il se rangerait une seconde fois, « (2) » au nom (0.22.8).
         setBrouillons((tous) =>
           Object.fromEntries(
-            Object.entries(tous).map(([id, x]) => [id, envoyes[id] && x === envoyes[id] ? { ...x, fichierNom: x.fichier?.name ?? x.fichierNom, fichier: null, change: false } : x])
+            Object.entries(tous).map(([id, x]) => {
+              const parti = envoyes[id];
+              if (!parti) return [id, x];
+              if (x === parti) return [id, { ...x, fichierNom: x.fichier?.name ?? x.fichierNom, fichier: null, change: false }];
+              if (parti.fichier && x.fichier === parti.fichier) return [id, { ...x, fichierNom: x.fichier.name, fichier: null }];
+              return [id, x];
+            })
           )
         );
         setEnregistree(true);
