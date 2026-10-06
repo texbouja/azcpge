@@ -115,7 +115,6 @@ export function LmsPlanche({
   /** Le dépôt de la séance (0.22.9) : commun aux planches ; gelé la colle close. */
   const [depots, setDepots] = useState<Depose[]>([]);
   const [close, setClose] = useState(false);
-  const [onglet, setOnglet] = useState<"edition" | "fichiers">("edition");
   const [depotEnCours, setDepotEnCours] = useState(false);
   const editeur = useRef<Editor | null>(null);
   /** Vrai pendant que l'éditeur reçoit la planche enregistrée : ce n'est pas une frappe. */
@@ -156,7 +155,6 @@ export function LmsPlanche({
    * contenu présent, le perd — on le dit avant. Rien ne se convertit.
    */
   const changerDeMode = (voulu: Mode) => {
-    setOnglet("edition");
     if (!courant || voulu === mode) return;
     if (aDuContenu(b) && !window.confirm(t("planche_perte", { onglet: t(`planche_mode_${mode}`) }))) return;
     modifier(courant, { mode: voulu, markdown: "", riche: null });
@@ -388,28 +386,74 @@ export function LmsPlanche({
                   key={m}
                   type="button"
                   role="tab"
-                  aria-selected={onglet === "edition" && mode === m}
+                  aria-selected={mode === m}
                   onClick={() => changerDeMode(m)}
-                  className={cn("rounded px-3 py-1", onglet === "edition" && mode === m ? "bg-primary text-primary-foreground" : "hover:bg-muted")}
+                  className={cn("rounded px-3 py-1", mode === m ? "bg-primary text-primary-foreground" : "hover:bg-muted")}
                 >
                   {t(`planche_mode_${m}`)}
                 </button>
               ))}
-              {/* Le dépôt de la séance : commun aux planches, pas un mode de l'une d'elles (0.22.9). */}
-              <button
-                type="button"
-                role="tab"
-                aria-selected={onglet === "fichiers"}
-                onClick={() => setOnglet("fichiers")}
-                title={t("depot_titre")}
-                className={cn("inline-flex items-center gap-1.5 rounded px-3 py-1", onglet === "fichiers" ? "bg-primary text-primary-foreground" : "hover:bg-muted")}
-              >
-                {t("planche_mode_fichiers")}
-                {depots.length > 0 && <span className="tabular-nums text-xs opacity-80">{depots.length}</span>}
-              </button>
             </div>
 
-            {onglet === "fichiers" && (
+            {mode === "riche" && depots.length > 0 && (
+              <label className="flex items-center gap-2 text-sm">
+                <Paperclip className="w-4 h-4 text-muted-foreground" />
+                <select
+                  value=""
+                  onChange={(e) => {
+                    if (e.target.value) inclure(e.target.value);
+                  }}
+                  aria-label={t("depot_inserer")}
+                  className="rounded-md border border-border bg-background px-2 py-1 text-sm"
+                >
+                  <option value="">{t("depot_inserer")}</option>
+                  {depots.map((d) => (
+                    <option key={d.id} value={d.nom}>
+                      {d.nom}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            {mode === "riche" && (
+              <div className="rounded-md border border-border">
+                <RichTextEditor
+                  key={courant}
+                  extensionsEnPlus={EXTENSIONS_DE_LA_PLANCHE}
+                  content=""
+                  onChange={() => {
+                    if (!courant || !editeur.current || pose.current) return;
+                    modifier(courant, { riche: JSON.stringify(editeur.current.getJSON()) });
+                  }}
+                  onEditorReady={(ed) => {
+                    editeur.current = ed;
+                    if (b.riche) {
+                      pose.current = true;
+                      try {
+                        ed.commands.setContent(JSON.parse(b.riche));
+                      } catch {
+                        /* source illisible : l'éditeur reste vide */
+                      } finally {
+                        pose.current = false;
+                      }
+                    }
+                  }}
+                />
+              </div>
+            )}
+
+            {mode === "markdown" && (
+              <EditeurMarkdown key={courant} valeur={b.markdown} fichiers={depots.map((d) => d.nom)} onChange={(v) => courant && modifier(courant, { markdown: v })} />
+            )}
+
+            {/* **Les fichiers de la séance** (0.22.9) : communs aux planches, pas un mode de l'une
+                d'elles — une section sous l'éditeur, au-dessus du programme. */}
+            <section className="space-y-1.5">
+              <h3 className="text-xs text-muted-foreground" title={t("depot_titre")}>
+                {t("planche_mode_fichiers")}
+                {depots.length > 0 && <span className="ms-1 tabular-nums">{depots.length}</span>}
+              </h3>
               <div className="space-y-2">
                 {depots.length > 0 && (
                   <ul className="divide-y divide-border rounded-md border border-border">
@@ -456,59 +500,7 @@ export function LmsPlanche({
                   </>
                 )}
               </div>
-            )}
-
-            {onglet === "edition" && mode === "riche" && depots.length > 0 && (
-              <label className="flex items-center gap-2 text-sm">
-                <Paperclip className="w-4 h-4 text-muted-foreground" />
-                <select
-                  value=""
-                  onChange={(e) => {
-                    if (e.target.value) inclure(e.target.value);
-                  }}
-                  aria-label={t("depot_inserer")}
-                  className="rounded-md border border-border bg-background px-2 py-1 text-sm"
-                >
-                  <option value="">{t("depot_inserer")}</option>
-                  {depots.map((d) => (
-                    <option key={d.id} value={d.nom}>
-                      {d.nom}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-
-            {onglet === "edition" && mode === "riche" && (
-              <div className="rounded-md border border-border">
-                <RichTextEditor
-                  key={courant}
-                  extensionsEnPlus={EXTENSIONS_DE_LA_PLANCHE}
-                  content=""
-                  onChange={() => {
-                    if (!courant || !editeur.current || pose.current) return;
-                    modifier(courant, { riche: JSON.stringify(editeur.current.getJSON()) });
-                  }}
-                  onEditorReady={(ed) => {
-                    editeur.current = ed;
-                    if (b.riche) {
-                      pose.current = true;
-                      try {
-                        ed.commands.setContent(JSON.parse(b.riche));
-                      } catch {
-                        /* source illisible : l'éditeur reste vide */
-                      } finally {
-                        pose.current = false;
-                      }
-                    }
-                  }}
-                />
-              </div>
-            )}
-
-            {onglet === "edition" && mode === "markdown" && (
-              <EditeurMarkdown key={courant} valeur={b.markdown} fichiers={depots.map((d) => d.nom)} onChange={(v) => courant && modifier(courant, { markdown: v })} />
-            )}
+            </section>
 
             <div className="space-y-1">
               <span className="text-xs text-muted-foreground">{t("planche_programme")}</span>
