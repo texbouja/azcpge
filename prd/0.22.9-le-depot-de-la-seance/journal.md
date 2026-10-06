@@ -41,3 +41,14 @@ parmi les onglets ; une section sous l'éditeur, au-dessus du programme de
 colle. Fait (`82d469e3`) : les onglets ne portent que les deux modes de la
 planche. Vu en ligne au poste et au téléphone, sans rien écrire ; mot de
 passe, sessions et rôle de recette rendus.
+
+## 7 oct. 2026
+
+**Question** — Sadik : nommer un scan, avec un nom proposé, `scan-01.png`.
+Fait (`e30c02e4`) : le scanner porte un champ *Nom*, prérempli par l'écran
+qui l'ouvre ; au dépôt, le premier `scan-NN.pdf` libre. **PDF, pas PNG** :
+le scanner compose toutes ses pages en un PDF. Vide, le nom du serveur
+reste ; `.pdf` s'ajoute s'il manque. Recette au téléphone (colleur de
+démonstration) : `scan-01.pdf` déposé, `scan-02.pdf` proposé ensuite,
+« Figure du sujet » devenu `Figure du sujet.pdf`. Les deux retirés par la
+route, la démonstration reposée, la recette rendue.
