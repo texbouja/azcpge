@@ -165,10 +165,9 @@ export const colloscopesBornes = pgTable(
 /**
  * **La planche d'un élève** (0.22, lot 6, migrations 0071 à 0073) : une par
  * créneau, semaine (son lundi) et élève — les élèves d'une colle passent en
- * même temps dans la même salle, chacun sur son sujet. Trois contenus,
- * cumulés dans l'énoncé (0.22.8) : `riche`, le JSON de l'éditeur ;
- * `markdown`, tel qu'écrit ; `fichier`, le nœud du fichier déposé dans le
- * compte `lms`. Pas de clé vers
+ * même temps dans la même salle, chacun sur son sujet. `source` porte ce que
+ * le colleur a écrit, tel quel — le JSON de l'éditeur riche, ou le Markdown ;
+ * `fichier`, le nœud du fichier déposé dans le compte `lms`. Pas de clé vers
  * le créneau ni vers l'élève : un ré-import recrée le créneau, un départ
  * n'efface pas une planche.
  */
@@ -179,13 +178,14 @@ export const collesPlanches = pgTable(
     creneauId: text('creneau_id').notNull(),
     semaine: date('semaine', { mode: 'string' }).notNull(),
     eleveId: text('eleve_id').notNull(),
-    /** L'onglet laissé ouvert (0.22.8) ; plus le seul contenu. */
     mode: text('mode').notNull(),
-    /** Avant 0.22.8 : le contenu du mode. Lu en repli seulement (`contenuDeLaPlanche`). */
     source: text('source'),
-    /** Le texte riche, le JSON de l'éditeur (migration 0113). */
+    /**
+     * Posées par la migration 0113 pour les onglets cumulés de 0.22.8, chantier
+     * **abandonné** (Sadik, 6 oct.) : aucun code ne les lit ni ne les écrit.
+     * Le chantier qui reprend l'édition des planches les reprend ou les retire.
+     */
     riche: text('riche'),
-    /** Le Markdown, tel qu'écrit (migration 0113). */
     markdown: text('markdown'),
     fichier: text('fichier'),
     fichierNom: text('fichier_nom'),

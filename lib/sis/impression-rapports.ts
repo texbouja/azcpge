@@ -1,8 +1,8 @@
 import type { Acteur } from '@/lib/lms/acces';
-import { composerLesEnonces, enoncesDuDepot, fichierDeLaPlanche, renommerLeDepot } from '@/lib/lms/enonces';
-import { texteDeLaPlanche } from '@/lib/lms/planche-contenu';
-import { creneauAffiche, type EnoncesDePlanche } from '@/lib/sis/planche';
+import { enoncesDuDepot, fichierDeLaPlanche } from '@/lib/lms/enonces';
+import { creneauAffiche, type Depot } from '@/lib/sis/planche';
 import { sourceDesRapports } from '@/lib/sis/rapport-de-colle';
+import { tiptapEnMarkdown, type NoeudTiptap } from '@/lib/sis/tiptap-markdown';
 import { composer } from '@/lib/sis/typst';
 import type { RapportDeDirection } from '@/lib/sis/rapports-direction';
 
@@ -14,15 +14,28 @@ import type { RapportDeDirection } from '@/lib/sis/rapports-direction';
  * Un énoncé déposé se relit avec les droits de qui imprime ; s'il ne lui est
  * pas lisible, le rapport s'imprime sans lui.
  */
-async function enoncesDe(acteur: Acteur | null, r: RapportDeDirection, rang: number, fichiers: Record<string, Buffer>): Promise<EnoncesDePlanche | null> {
+async function enoncesDe(acteur: Acteur | null, r: RapportDeDirection, rang: number, fichiers: Record<string, Buffer>): Promise<string | Depot | null> {
   const e = r.enonce;
   if (!e) return null;
-  // Le texte (riche puis Markdown), puis le fichier déposé (0.22.8).
-  const f = acteur && e.fichier ? await fichierDeLaPlanche(acteur, e.fichier).catch(() => null) : null;
-  const lu = composerLesEnonces(texteDeLaPlanche(e), f ? await enoncesDuDepot(f.octets, f.type) : null);
-  if (!lu || 'refus' in lu) return null;
+  if (e.mode === 'markdown') return e.source?.trim() ? e.source : null;
+  if (e.mode === 'riche') {
+    try {
+      const md = e.source ? tiptapEnMarkdown(JSON.parse(e.source) as NoeudTiptap) : '';
+      return md.trim() ? md : null;
+    } catch {
+      return null;
+    }
+  }
+  if (!acteur) return null;
+  const f = await fichierDeLaPlanche(acteur, e.fichier).catch(() => null);
+  const lu = f ? await enoncesDuDepot(f.octets, f.type) : null;
+  if (!lu || 'refus' in lu || typeof lu.enonces === 'string') return null;
   // Chaque dépôt prend un nom à lui : les rapports partagent un seul dossier.
-  return renommerLeDepot(lu, (ancien) => `depot-${rang}.${ancien.split('.').pop()}`, fichiers);
+  const [nom, octets] = Object.entries(lu.fichiers ?? {})[0] ?? [];
+  if (!nom || !octets) return null;
+  const sien = `depot-${rang}.${nom.split('.').pop()}`;
+  fichiers[sien] = octets;
+  return { chemin: `/${sien}`, pages: lu.enonces.pages };
 }
 
 export async function imprimerLesRapports(acteur: Acteur | null, rapports: RapportDeDirection[]): Promise<Buffer> {

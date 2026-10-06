@@ -17,12 +17,10 @@ type Base = PostgresJsDatabase<typeof schema>;
  * alternance : chacun a son sujet. Le programme de la semaine, lui, est celui
  * de la colle, commun au groupe (`colles_programmes`).
  *
- * Trois contenus par planche, **cumulés** (0.22.8) : le **texte riche** (le
- * JSON de l'éditeur, tel qu'écrit), le **Markdown** (tel qu'écrit), un
- * **fichier** déposé (PDF, image), rangé dans le dossier du colleur. Chaque
- * onglet garde le sien, aucun ne se convertit en l'autre ; `mode` ne dit que
- * l'onglet laissé ouvert. Rien de présenté n'est stocké : la composition se
- * fait à la demande (lot 6, étape 4).
+ * Trois modes, au choix par planche (plan § 5) : un **fichier** déposé (PDF,
+ * image), rangé dans le dossier du colleur ; le **texte riche** (le JSON de
+ * l'éditeur, tel qu'écrit) ; le **Markdown** (tel qu'écrit). Rien de
+ * présenté n'est stocké : la composition se fait à la demande (lot 6, étape 4).
  */
 export const MODES = ['fichier', 'riche', 'markdown'] as const;
 export type ModeDePlanche = (typeof MODES)[number];
@@ -36,14 +34,12 @@ const JOUR = /^\d{4}-\d{2}-\d{2}$/;
 
 export interface PlancheLue {
   eleveId: string;
-  /** L'onglet laissé ouvert. */
   mode: ModeDePlanche;
-  /** Le texte riche : le JSON de l'éditeur. */
-  riche: string | null;
-  markdown: string | null;
-  /** Un fichier neuf à ranger : son blob, déjà téléversé par le colleur. */
+  /** Le texte du colleur (riche : JSON ; markdown : texte) ; nul pour un fichier. */
+  source: string | null;
+  /** Un fichier neuf à ranger (mode fichier) : son blob, déjà téléversé par le colleur. */
   fichier: { blobId: string; nom: string; type: string } | null;
-  /** Le fichier joint retiré, sans fichier neuf : la planche n'en a plus. */
+  /** Le fichier joint retiré (mode fichier, sans fichier neuf) : la planche n'en a plus. */
   retirer?: boolean;
 }
 
@@ -66,30 +62,27 @@ function lireLaPlanche(corps: Record<string, unknown>): LectureDePlanche {
   if (!eleveId) return { ok: false, error: 'eleve_manquant', champ: 'eleveId' };
   const mode = corps.mode as ModeDePlanche;
   if (!MODES.includes(mode)) return { ok: false, error: 'mode_inconnu', champ: 'mode' };
-  for (const champ of ['riche', 'markdown'] as const) {
-    if (typeof corps[champ] === 'string' && (corps[champ] as string).length > SOURCE_MAX) return { ok: false, error: 'planche_trop_longue', champ };
+  if (typeof corps.source === 'string' && corps.source.length > SOURCE_MAX) return { ok: false, error: 'planche_trop_longue', champ: 'source' };
+
+  if (mode === 'fichier') {
+    const f = (corps.fichier ?? null) as Record<string, unknown> | null;
+    const fichier = f
+      ? { blobId: texte(f.blobId, 200), nom: texte(f.nom, 200).replace(/[/\\]/g, '-').trim(), type: texte(f.type, 100) || 'application/octet-stream' }
+      : null;
+    if (fichier && (!fichier.blobId || !fichier.nom)) return { ok: false, error: 'fichier_invalide', champ: 'fichier' };
+    if (fichier && !/^(application\/pdf|image\/(png|jpeg|webp|gif))$/.test(fichier.type)) return { ok: false, error: 'fichier_non_pris', champ: 'fichier' };
+    return { ok: true, planche: { eleveId, mode, source: null, fichier, ...(!fichier && corps.retirer === true ? { retirer: true } : {}) } };
   }
 
-  const f = (corps.fichier ?? null) as Record<string, unknown> | null;
-  const fichier = f
-    ? { blobId: texte(f.blobId, 200), nom: texte(f.nom, 200).replace(/[/\\]/g, '-').trim(), type: texte(f.type, 100) || 'application/octet-stream' }
-    : null;
-  if (fichier && (!fichier.blobId || !fichier.nom)) return { ok: false, error: 'fichier_invalide', champ: 'fichier' };
-  if (fichier && !/^(application\/pdf|image\/(png|jpeg|webp|gif))$/.test(fichier.type)) return { ok: false, error: 'fichier_non_pris', champ: 'fichier' };
-
-  const riche = texte(corps.riche, SOURCE_MAX);
-  if (riche) {
+  const source = texte(corps.source, SOURCE_MAX);
+  if (mode === 'riche' && source) {
     try {
-      JSON.parse(riche);
+      JSON.parse(source);
     } catch {
-      return { ok: false, error: 'planche_illisible', champ: 'riche' };
+      return { ok: false, error: 'planche_illisible', champ: 'source' };
     }
   }
-  const markdown = texte(corps.markdown, SOURCE_MAX);
-  return {
-    ok: true,
-    planche: { eleveId, mode, riche: riche || null, markdown: markdown || null, fichier, ...(!fichier && corps.retirer === true ? { retirer: true } : {}) }
-  };
+  return { ok: true, planche: { eleveId, mode, source: source || null, fichier: null } };
 }
 
 /** L'envoi entier : créneau, semaine (un lundi), programme, planches (un élève une fois). Pur. */
@@ -244,14 +237,10 @@ export async function ecrireLaPlanche(
   auteur: string,
   fichierRange: { noeud: string; nom: string } | null
 ): Promise<void> {
-  // Le fichier reste tant qu'il n'est ni remplacé ni retiré, quel que soit l'onglet (0.22.8).
-  const garderLeFichier = !fichierRange && !p.retirer;
+  const garderLeFichier = p.mode === 'fichier' && !fichierRange && !p.retirer;
   const valeurs = {
     mode: p.mode,
-    riche: p.riche,
-    markdown: p.markdown,
-    // L'ancienne colonne ne porte plus rien : les trois contenus ont les leurs.
-    source: null,
+    source: p.mode === 'fichier' ? null : p.source,
     fichier: fichierRange?.noeud ?? (garderLeFichier ? avant?.fichier ?? null : null),
     fichierNom: fichierRange?.nom ?? (garderLeFichier ? avant?.fichierNom ?? null : null),
     auteur

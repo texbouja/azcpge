@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { colleurDuCreneau } from '@/lib/lms/planche-route';
 import { laColle, lesPlanches } from '@/lib/lms/planche';
-import { enoncesEnregistres, renommerLeDepot } from '@/lib/lms/enonces';
-import { sourceDesPlanchesDuGroupe, type PlancheDuGroupe } from '@/lib/sis/planche';
+import { enoncesEnregistres } from '@/lib/lms/enonces';
+import { sourceDesPlanchesDuGroupe, type Depot, type PlancheDuGroupe } from '@/lib/sis/planche';
 import { CompositionRefusee, composer } from '@/lib/sis/typst';
 import { echec } from '@/lib/lms/reponses';
 
@@ -27,7 +27,18 @@ export async function GET(request: NextRequest) {
     const planches: PlancheDuGroupe[] = [];
     for (const [i, e] of colle.eleves.entries()) {
       const lus = await enoncesEnregistres(c.acteur, creneauId, semaine, e.id);
-      const enonces = lus && !('refus' in lus) ? renommerLeDepot(lus, (ancien) => ancien.replace(/^depot\./, `depot-${i}.`), fichiers) : null;
+      let enonces: string | Depot | null = null;
+      if (lus && !('refus' in lus)) {
+        if (typeof lus.enonces === 'string') enonces = lus.enonces;
+        else {
+          const [ancien, octets] = Object.entries(lus.fichiers ?? {})[0] ?? [];
+          if (ancien && octets) {
+            const nom = ancien.replace(/^depot\./, `depot-${i}.`);
+            fichiers[nom] = octets;
+            enonces = { chemin: `/${nom}`, pages: lus.enonces.pages };
+          }
+        }
+      }
       planches.push({ eleve: e.nom, enonces });
     }
 

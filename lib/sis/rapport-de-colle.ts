@@ -1,4 +1,4 @@
-import { enoncesEnTypst, texteDesEnonces, type EnoncesDePlanche, type EnteteDePlanche } from '@/lib/sis/planche';
+import { enoncesEnTypst, type Depot, type EnteteDePlanche } from '@/lib/sis/planche';
 import { valeurTypst } from '@/lib/sis/typst-valeur';
 
 /**
@@ -25,7 +25,7 @@ const IMPORTS = [
   '#import "@preview/mitex:0.2.7": mitex'
 ].join('\n');
 
-export function sourceDuRapport(e: EnteteDePlanche, ev: EvaluationDuRapport, enonces: EnoncesDePlanche | null): string {
+export function sourceDuRapport(e: EnteteDePlanche, ev: EvaluationDuRapport, enonces: string | Depot | null): string {
   return `${IMPORTS}\n\n${rapportEnBloc(e, ev, enonces)}`;
 }
 
@@ -34,12 +34,12 @@ export function sourceDuRapport(e: EnteteDePlanche, ev: EvaluationDuRapport, eno
  * moins, chacun dans son bloc : sa feuille, son pied, ses données. Une seule
  * composition, plutôt qu'autant que de rapports.
  */
-export function sourceDesRapports(rapports: Array<{ entete: EnteteDePlanche; evaluation: EvaluationDuRapport; enonces: EnoncesDePlanche | null }>): string {
+export function sourceDesRapports(rapports: Array<{ entete: EnteteDePlanche; evaluation: EvaluationDuRapport; enonces: string | Depot | null }>): string {
   return `${IMPORTS}\n\n${rapports.map((r) => rapportEnBloc(r.entete, r.evaluation, r.enonces)).join('\n\n')}`;
 }
 
 /** Un rapport dans son bloc : ses `#let` et sa feuille ne débordent pas sur le suivant. */
-function rapportEnBloc(e: EnteteDePlanche, ev: EvaluationDuRapport, enonces: EnoncesDePlanche | null): string {
+function rapportEnBloc(e: EnteteDePlanche, ev: EvaluationDuRapport, enonces: string | Depot | null): string {
   const d = valeurTypst({
     eleve: e.eleve,
     matiere: e.matiere,
@@ -55,7 +55,7 @@ function rapportEnBloc(e: EnteteDePlanche, ev: EvaluationDuRapport, enonces: Eno
     bareme: ev.bareme,
     rubriques: ev.rubriques,
     observations: ev.observations,
-    enonces: texteDesEnonces(enonces)
+    enonces: typeof enonces === 'string' ? enonces : ''
   });
 
   return `#[

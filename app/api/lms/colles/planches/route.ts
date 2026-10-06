@@ -6,7 +6,6 @@ import { cleDuProfesseur, dossierRacine } from '@/lib/lms/publications';
 import { creer, dossierEnfant, nomLibre, supprimer, tousLesNoeuds } from '@/lib/lms/fichiers';
 import { partagerLesCollesALaDirection } from '@/lib/lms/publication';
 import { ecrireLaPlanche, laColle, lesPlanches, lireLEnvoi } from '@/lib/lms/planche';
-import { contenuDeLaPlanche } from '@/lib/lms/planche-contenu';
 import { echec } from '@/lib/lms/reponses';
 import { exigerLaPlaceDesPieces, marquerARefaire } from '@/lib/sis/quota';
 
@@ -35,9 +34,7 @@ export async function GET(request: NextRequest) {
           ...e,
           planche: planche && {
             mode: planche.mode,
-            // Chaque onglet, son contenu (0.22.8) ; les lignes d'avant 0113 par leur `source`.
-            riche: contenuDeLaPlanche(planche).riche,
-            markdown: contenuDeLaPlanche(planche).markdown,
+            source: planche.source,
             fichier: planche.fichier,
             fichierNom: planche.fichierNom,
             modifieLe: planche.modifieLe ?? planche.creeLe
@@ -68,7 +65,7 @@ export async function PUT(request: NextRequest) {
     const { planches: existantes } = await lesPlanches(acteur.base, creneauId, semaine);
     const ctx = contexteDe(acteur);
     // Le quota du socle (0.10.4, lot 3) : toutes les planches ensemble, avant la première.
-    await exigerLaPlaceDesPieces(ctx.creds, acteur.base, lu.envoi.planches.flatMap((p) => (p.fichier ? [p.fichier.blobId] : [])), ctx.lmsId);
+    await exigerLaPlaceDesPieces(ctx.creds, acteur.base, lu.envoi.planches.flatMap((p) => (p.mode === 'fichier' && p.fichier ? [p.fichier.blobId] : [])), ctx.lmsId);
     let noeuds: Awaited<ReturnType<typeof tousLesNoeuds>> | null = null;
     const ecrites: string[] = [];
 
@@ -79,7 +76,7 @@ export async function PUT(request: NextRequest) {
       // **Le fichier se range dans le dossier du colleur** (journal, 29 sept.) :
       // Colles/<classe>/<semaine>, au nom de l'élève.
       let range: { noeud: string; nom: string } | null = null;
-      if (planche.fichier) {
+      if (planche.mode === 'fichier' && planche.fichier) {
         const racine = await dossierRacine(acteur.base, cleDuProfesseur(acteur.adresse));
         if (!racine) return NextResponse.json({ error: 'dossier_absent' }, { status: 409 });
         noeuds ??= await tousLesNoeuds(ctx.creds, ctx.lmsId);
@@ -93,9 +90,8 @@ export async function PUT(request: NextRequest) {
 
       await ecrireLaPlanche(acteur.base, creneauId, semaine, planche, avant, acteur.adresse, range);
 
-      // L'ancien fichier, remplacé ou retiré, ne reste pas dans le dossier ;
-      // changer d'onglet ne le quitte plus (0.22.8).
-      if (avant?.fichier && (range || planche.retirer)) {
+      // L'ancien fichier, remplacé ou quitté, ne reste pas dans le dossier.
+      if (avant?.fichier && (range || planche.mode !== 'fichier' || planche.retirer)) {
         await supprimer(ctx.creds, acteur.lmsId as string, [avant.fichier]).catch(() => undefined);
         await marquerARefaire(acteur.base, acteur.adresse);
       }
