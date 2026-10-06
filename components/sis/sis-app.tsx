@@ -13,6 +13,7 @@ import { useUIStore } from "@/stores/ui-store";
 import { useSidebarApps } from "@/hooks/use-sidebar-apps";
 import { useEmailStore } from "@/stores/email-store";
 import { SisSidebar } from "@/components/sis/sis-sidebar";
+import { BoutonDeRepli, useBarreRepliee } from "@/components/layout/barre-repliable";
 import { ECRANS, THEMES, type EcranSis, type ClasseSis, segmentDe, ecranDemande } from "@/components/sis/nomenclature";
 import { Grille } from "@/components/sis/grille";
 import { Classes } from "@/components/sis/classes";
@@ -57,6 +58,7 @@ export interface SisAppProps {
 
 export function SisApp({ linkSegments = [] }: SisAppProps) {
   const t = useTranslations("sis");
+  const [replie, basculerLaBarre] = useBarreRepliee("sis");
   const { session, erreur, enCours, charger } = useSisStore();
   const sisEnabled = usePolicyStore((s) => s.isFeatureEnabled("sisEnabled"));
   const isMobile = useIsMobile();
@@ -305,17 +307,24 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
                   "transform transition-transform duration-300 ease-in-out",
                   !panneauOuvert && "-translate-x-full"
                 )
-              : "w-56"
+              : cn("transition-[width] duration-200", replie ? "w-12" : "w-56")
           )}
         >
-          <header className="border-b border-border px-3 py-3 flex items-center gap-2">
-            <GraduationCap className="w-5 h-5 text-primary flex-shrink-0" />
-            <h1 className="text-base font-semibold truncate">{t("title")}</h1>
+          {/* Le double chevron du courrier (0.02.8) : repliée, la barre ne garde que ses icônes. */}
+          <header className={cn("border-b border-border flex items-center", replie && !isMobile ? "justify-center px-1 py-2" : "gap-2 px-2 py-2")}>
+            {!isMobile && <BoutonDeRepli repliee={replie} onBasculer={basculerLaBarre} />}
+            {(!replie || isMobile) && (
+              <>
+                <GraduationCap className={cn("w-5 h-5 text-primary flex-shrink-0", isMobile && "ms-1")} />
+                <h1 className="text-base font-semibold truncate">{t("title")}</h1>
+              </>
+            )}
           </header>
           <SisSidebar
             themes={themes}
             cheminActif={`/sis/${linkSegments.join("/")}`}
             onChoisir={isMobile ? () => setPanneauOuvert(false) : undefined}
+            repliee={replie && !isMobile}
           />
         </div>
 

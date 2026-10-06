@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { Archive, ChevronDown, ChevronRight, ClipboardCheck, FolderOpen, ListChecks, Newspaper, NotebookPen, Settings, Share2, Users, UsersRound, type LucideIcon } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { classeDEntreeRepliee, SANS_TEINTE, TEINTES, type Teinte } from "@/components/layout/barre-repliable";
+import { useSettingsStore } from "@/stores/settings-store";
 
 /**
  * **La barre latérale du LMS — au code visuel de Bulwark**, comme celle du
@@ -29,15 +31,112 @@ export interface LmsSidebarProps {
   cheminActif: string;
   onChoisir?: () => void;
   ariaLabel: string;
+  /** Repliée (0.02.8) : les marques seules, une section par filet. */
+  repliee?: boolean;
 }
 
-export function LmsSidebar({ sections, cheminActif, onChoisir, ariaLabel }: LmsSidebarProps) {
+/**
+ * **La marque d'une entrée** (0.02.8) — ce qui reste d'elle quand la barre
+ * est repliée. Un cours a la teinte de sa matière ; les écrans du LMS ont une
+ * icône. Lue sur l'adresse, que la barre connaît déjà.
+ */
+const TEINTE_DE_LA_MATIERE: Record<string, Teinte> = {
+  mathematiques: "bleu",
+  physique: "violet",
+  chimie: "emeraude",
+  francais: "rose",
+  anglais: "ambre",
+  culture_arabe_et_traduction: "orange",
+  informatique: "cyan",
+  sciences_de_l_ingenieur: "cyan",
+};
+
+const ICONES: Array<[RegExp, LucideIcon, Teinte]> = [
+  [/^\/lms\/colles\/programme/, ListChecks, "rose"],
+  [/^\/lms\/colles/, ClipboardCheck, "rose"],
+  [/^\/lms\/publications/, Newspaper, "bleu"],
+  [/^\/lms\/cahiers/, NotebookPen, "violet"],
+  [/^\/lms\/espace\//, FolderOpen, "cyan"],
+  [/^\/lms\/activites/, Users, "emeraude"],
+  [/^\/lms\/archives/, Archive, "ardoise"],
+  [/^\/lms\/activite\//, UsersRound, "emeraude"],
+  [/^\/lms\/partages/, Share2, "cyan"],
+  [/^\/lms\/administration/, Settings, "ardoise"],
+];
+
+/** `Mathématiques` → `Ma` ; `Culture arabe et traduction` → `CA` ; `Sciences de l’ingénieur` → `SI`. */
+export function monogramme(matiere: string): string {
+  // L'élision ne compte pas : « l’ingénieur » commence par un i.
+  const mots = matiere.split(/\s+/).map((m) => m.replace(/^[ldLD][’']/, '')).filter((m) => m.length > 2);
+  return mots.length >= 2 ? (mots[0][0] + mots[1][0]).toUpperCase() : matiere.slice(0, 2).replace(/^./, (c) => c.toUpperCase());
+}
+
+/** Le cours d'une adresse : sa classe et sa matière ; `null` hors cours. */
+const coursDe = (href: string) => {
+  const m = /^\/lms\/cours\/([^/]+)\/([^/]+)/.exec(href);
+  return m ? { matiereId: m[2] } : null;
+};
+
+export function LmsSidebar({ sections, cheminActif, onChoisir, ariaLabel, repliee = false }: LmsSidebarProps) {
+  const enCouleur = useSettingsStore((s) => s.colorfulSidebarIcons);
+  const teinte = (t: Teinte) => (enCouleur ? TEINTES[t] : SANS_TEINTE);
+
+  /**
+   * La marque d'une entrée. Un cours : sa matière en monogramme — ou, quand
+   * toute la section est d'une seule matière (un professeur dans plusieurs
+   * classes), sa classe, qui seule les distingue.
+   */
+  const marque = (entree: EntreeLms, section: SectionLms, taille: "petite" | "grande") => {
+    const cours = coursDe(entree.href);
+    if (cours) {
+      const [classe, matiere] = entree.libelle.includes(" · ") ? entree.libelle.split(" · ") : [null, entree.libelle];
+      const uneMatiere = new Set(section.entrees.map((e) => coursDe(e.href)?.matiereId)).size === 1 && section.entrees.length > 1;
+      const texte = taille === "grande" && uneMatiere && classe ? classe : monogramme(matiere);
+      return (
+        <span
+          aria-hidden
+          className={cn(
+            "inline-flex flex-shrink-0 items-center justify-center rounded font-semibold leading-none",
+            taille === "grande" ? "h-6 min-w-6 px-0.5 text-[10px]" : "h-5 w-5 text-[9px]",
+            teinte(TEINTE_DE_LA_MATIERE[cours.matiereId] ?? "ardoise").fond
+          )}
+        >
+          {texte}
+        </span>
+      );
+    }
+    const [, Icone, t] = ICONES.find(([motif]) => motif.test(entree.href)) ?? [null, UsersRound, "ardoise" as Teinte];
+    return <Icone aria-hidden className={cn("w-4 h-4 flex-shrink-0", teinte(t).texte)} />;
+  };
+
+
+
   // L'état de pliage vit dans l'onglet, comme au SIS.
   const [bascules, setBascules] = useState<Record<string, boolean>>({});
   const basculer = useCallback((id: string) => {
     setBascules((etat) => ({ ...etat, [id]: !etat[id] }));
   }, []);
 
+  if (repliee) {
+    return (
+      <nav aria-label={ariaLabel} data-tour="lms-barre" className="flex-1 overflow-y-auto overflow-x-hidden py-2">
+        {sections.map((section, rang) => (
+          <div key={section.id} data-tour={`lms-section-${section.id}`} className={cn(rang > 0 && "mt-2 border-t border-border pt-2")}>
+            {section.entrees.map((entree) => {
+              const actif = entree.href === cheminActif;
+              const nom = section.id.startsWith("classe-") ? `${section.titre} · ${entree.libelle}` : entree.libelle;
+              return (
+                <Link key={entree.href} href={entree.href} title={nom} aria-label={nom} aria-current={actif ? "page" : undefined} className={classeDEntreeRepliee(actif)}>
+                  {marque(entree, section, "grande")}
+                  {entree.badge !== undefined && entree.badge > 0 && <span className="absolute end-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+    );
+  }
   return (
     <nav aria-label={ariaLabel} data-tour="lms-barre" className="flex-1 overflow-y-auto py-2">
       {sections.map((section, rang) => {
@@ -74,12 +173,13 @@ export function LmsSidebar({ sections, cheminActif, onChoisir, ariaLabel }: LmsS
                     onClick={onChoisir}
                     aria-current={actif ? "page" : undefined}
                     className={cn(
-                      "w-full flex items-center gap-2 py-1.5 pe-2 ps-7 text-sm rounded-sm transition-colors",
+                      "w-full flex items-center gap-2 py-1.5 pe-2 ps-6 text-sm rounded-sm transition-colors",
                       actif
                         ? "bg-primary/10 text-primary font-medium"
                         : "text-muted-foreground hover:bg-muted/40 hover:text-foreground"
                     )}
                   >
+                    {marque(entree, section, "petite")}
                     <span className="truncate">{entree.libelle}</span>
                     {entree.badge !== undefined && entree.badge > 0 && (
                       <span className="ms-auto text-xs tabular-nums text-muted-foreground">{entree.badge}</span>

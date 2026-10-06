@@ -10,6 +10,7 @@ import { InlineAppView } from "@/components/layout/inline-app-view";
 import { MobileHeader } from "@/components/layout/mobile-header";
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
 import { LmsSidebar } from "@/components/lms/lms-sidebar";
+import { BoutonDeRepli, useBarreRepliee } from "@/components/layout/barre-repliable";
 import { LmsCours } from "@/components/lms/lms-cours";
 import { LmsAdministration } from "@/components/lms/lms-administration";
 import { LmsCohortes } from "@/components/lms/lms-cohortes";
@@ -61,6 +62,7 @@ function lireLeChemin(segments: string[]): { base: string; publicationId: string
 
 export function LmsApp({ linkSegments = [] }: LmsAppProps) {
   const t = useTranslations("lms");
+  const [replie, basculerLaBarre] = useBarreRepliee("lms");
   const lmsEnabled = usePolicyStore((s) => s.isFeatureEnabled("lmsEnabled"));
   const isMobile = useIsMobile();
   const isEmbedded = useIsEmbedded();
@@ -292,13 +294,19 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
                   "transform transition-transform duration-300 ease-in-out",
                   !panneauOuvert && "-translate-x-full"
                 )
-              : "w-56"
+              : cn("transition-[width] duration-200", replie ? "w-12" : "w-56")
           )}
         >
-          <header className="border-b border-border px-3 py-3 flex items-center gap-2">
-            <Library className="w-5 h-5 text-primary flex-shrink-0" />
-            <h1 className="text-base font-semibold truncate">{t("title")}</h1>
-            {donnees.tout && donnees.annees.length > 1 && (
+          {/* Le double chevron du courrier (0.02.8) : repliée, la barre ne garde que ses icônes. */}
+          <header className={cn("border-b border-border flex items-center", replie && !isMobile ? "justify-center px-1 py-2" : "gap-2 px-2 py-2")}>
+            {!isMobile && <BoutonDeRepli repliee={replie} onBasculer={basculerLaBarre} />}
+            {(!replie || isMobile) && (
+              <>
+                <Library className={cn("w-5 h-5 text-primary flex-shrink-0", isMobile && "ms-1")} />
+                <h1 className="text-base font-semibold truncate">{t("title")}</h1>
+              </>
+            )}
+            {(!replie || isMobile) && donnees.tout && donnees.annees.length > 1 && (
               <select
                 value={annee}
                 onChange={(e) => voirLAnnee(e.target.value)}
@@ -319,9 +327,10 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
               cheminActif={cheminActif}
               onChoisir={isMobile ? () => setPanneauOuvert(false) : undefined}
               ariaLabel={t("title")}
+              repliee={replie && !isMobile}
             />
           ) : (
-            <p className="px-3 py-4 text-sm text-muted-foreground">{t("sans_cours")}</p>
+            !(replie && !isMobile) && <p className="px-3 py-4 text-sm text-muted-foreground">{t("sans_cours")}</p>
           )}
         </div>
 
