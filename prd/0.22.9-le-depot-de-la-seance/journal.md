@@ -75,3 +75,8 @@ champ *Page* au choix d'un PDF, et la page modifiable sur le bloc.
 0113, dont 16 identiques à `source` et 2 plus anciennes que lui (MP\*,
 *Planche 07*, retouchée le 6 au soir) — rien que `source` ne garde. Aucune
 planche hors des modes Texte et Markdown.
+
+**Relevé** — lot 7 : la bascule du lot 6 (`c704b8fa`) d'abord, sans erreur
+au journal d'application ; puis 0115, sauvegarde prise avant. Après :
+`colles_planches` = id, creneau_id, semaine, mode, source, auteur, cree_le,
+modifie_le, eleve_id ; 69 planches ; santé 200, aucune erreur.
