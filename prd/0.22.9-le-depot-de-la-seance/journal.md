@@ -14,3 +14,24 @@ riche.
 l'écran en ligne envoie encore : la bascule attend l'écran du lot 3, et les
 deux partent ensemble. La migration 0114, elle, est passée le 6 oct. — le
 code en ligne lit sans peine les planches qu'elle a reprises (Markdown).
+
+**Relevé de recette** — 6 oct., par `recette.scolarite@` (rôle porté à
+`superStaff` le temps de la recette), *Voir comme › Colleur* de
+démonstration, colle DÉMO du 5 oct. :
+
+- *Fichiers* : une image déposée, nommée, comptée (taille, planches qui
+  l'incluent) ; au téléphone, sans débordement.
+- *Markdown* : `[[fig` propose `figure.png` ; le choix écrivait
+  `![[figure.png]]]]` — CodeMirror ferme `[[` d'office. Corrigé
+  (`c6ec9d63`), revu : `![[figure.png]]`.
+- L'aperçu compose l'image à sa place, entre les textes ; elle s'étirait
+  sur toute la largeur. Corrigé (`4a0419d0`) : sa taille, ramenée à la
+  largeur au besoin.
+- *Markdown → Texte* : « Le contenu de « Markdown » sera perdu. » ;
+  *Insérer un fichier* pose le bloc `▣ figure.png` ; gardé au rechargement.
+- Retirer : « « figure.png » est inclus dans 2 planches… » (refusé).
+- *Évaluer* : l'énoncé montre le texte et l'image.
+
+Nettoyage : le dépôt retiré par sa route (fichier du Drive compris), la
+démonstration reposée, mot de passe, sessions et rôle rendus, recomptés.
+La repose ne savait pas le dépôt : elle l'efface désormais.

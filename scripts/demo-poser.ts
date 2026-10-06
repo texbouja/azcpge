@@ -128,6 +128,8 @@ async function effacer(tx: Base) {
     sql`DELETE FROM periodes_cohortes WHERE cohorte_id = ANY(${H})`,
     sql`DELETE FROM colles_clotures WHERE creneau_id = ANY(${K})`,
     sql`DELETE FROM colles_publications WHERE creneau_id = ANY(${K})`,
+    // Le dépôt de la séance (0.22.9) : les lignes ; un fichier du Drive se retire par la route.
+    sql`DELETE FROM colles_depots WHERE creneau_id = ANY(${K})`,
     sql`DELETE FROM colles_programmes_rappels WHERE classe_id = ANY(${C})`
   ]) await tx.execute(requete);
 
