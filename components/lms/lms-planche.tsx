@@ -5,14 +5,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import type { Editor } from "@tiptap/react";
-import { Download, Loader2, Paperclip, X } from "lucide-react";
+import { Download, FileText, Image as IconeImage, Loader2, Paperclip, Trash2, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
 import { cn, formatFileSize } from "@/lib/utils";
 import { donneesDuRefus, refusDeQuota, type RefusDeQuota } from "@/lib/quota/refus";
 import { ProgrammeLu, type ProgrammeDeColle } from "@/components/lms/lms-programme-de-colle";
-import { markdownEnTiptap, tiptapEnMarkdown, type NoeudTiptap } from "@/lib/sis/tiptap-markdown";
+import { tiptapEnMarkdown, type NoeudTiptap } from "@/lib/sis/tiptap-markdown";
+import { nomsInclus } from "@/lib/sis/inclusions";
+import { Inclusion } from "@/components/lms/inclusion-tiptap";
 import { RichTextEditor } from "@/components/email/rich-text-editor";
 
 // CodeMirror ne se charge qu'ici, et qu'au besoin.
@@ -31,13 +33,12 @@ const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown"
  * **L'aperçu se recompose à la frappe** (étape 4) : Typst, une seule page en
  * SVG — une image, que tout téléphone montre. Le PDF paginé, sur demande.
  */
-type Mode = "fichier" | "riche" | "markdown";
+/** Texte (riche) ou Markdown : exclusifs (0.22.9). Les fichiers sont au dépôt de la séance. */
+type Mode = "riche" | "markdown";
 
 interface PlancheLue {
   mode: Mode;
   source: string | null;
-  fichier: string | null;
-  fichierNom: string | null;
 }
 
 interface Eleve {
@@ -46,23 +47,29 @@ interface Eleve {
   planche: PlancheLue | null;
 }
 
+/** Un fichier du dépôt de la séance, commun aux planches. */
+interface Depose {
+  id: string;
+  nom: string;
+  type: string;
+  taille: number | null;
+  blobId: string | null;
+}
+
 /** Ce que le colleur a sous les yeux pour un élève, enregistré ou non. */
 interface Brouillon {
   mode: Mode;
   markdown: string;
   riche: string | null;
-  fichierNom: string | null;
-  fichier: File | null;
   change: boolean;
 }
 
-const VIDE: Brouillon = { mode: "riche", markdown: "", riche: null, fichierNom: null, fichier: null, change: false };
+const VIDE: Brouillon = { mode: "riche", markdown: "", riche: null, change: false };
 
 const brouillonDe = (p: PlancheLue | null): Brouillon =>
-  p
-    ? { mode: p.mode, markdown: p.mode === "markdown" ? p.source ?? "" : "", riche: p.mode === "riche" ? p.source : null, fichierNom: p.fichierNom, fichier: null, change: false }
-    : VIDE;
+  p ? { mode: p.mode === "markdown" ? "markdown" : "riche", markdown: p.mode === "markdown" ? p.source ?? "" : "", riche: p.mode === "riche" ? p.source : null, change: false } : VIDE;
 
+/** Le texte de la planche en Markdown, inclusions comprises (`![[nom]]`). */
 const enMarkdown = (b: Brouillon): string => {
   if (b.mode === "markdown") return b.markdown;
   try {
@@ -72,7 +79,10 @@ const enMarkdown = (b: Brouillon): string => {
   }
 };
 
-const aDuContenu = (b: Brouillon) => !!(b.fichier || b.fichierNom || b.markdown.trim() || (b.riche && enMarkdown(b).trim()));
+const aDuContenu = (b: Brouillon) => !!enMarkdown(b).trim();
+
+/** Les nœuds en plus de l'éditeur riche : l'inclusion d'un fichier du dépôt. */
+const EXTENSIONS_DE_LA_PLANCHE = [Inclusion];
 
 export function LmsPlanche({
   creneauId,
@@ -102,6 +112,11 @@ export function LmsPlanche({
   const [refusApercu, setRefusApercu] = useState<string | null>(null);
   const [composeEnCours, setComposeEnCours] = useState(false);
   const [vue, setVue] = useState<"saisie" | "apercu">("saisie");
+  /** Le dépôt de la séance (0.22.9) : commun aux planches ; gelé la colle close. */
+  const [depots, setDepots] = useState<Depose[]>([]);
+  const [close, setClose] = useState(false);
+  const [onglet, setOnglet] = useState<"edition" | "fichiers">("edition");
+  const [depotEnCours, setDepotEnCours] = useState(false);
   const editeur = useRef<Editor | null>(null);
   /** Vrai pendant que l'éditeur reçoit la planche enregistrée : ce n'est pas une frappe. */
   const pose = useRef(false);
@@ -120,8 +135,12 @@ export function LmsPlanche({
 
   const charger = useCallback(async () => {
     const r = await apiFetch(`/api/lms/colles/planches?creneau=${encodeURIComponent(creneauId)}&semaine=${semaine}`, { headers: getActiveAccountSlotHeaders() });
-    const corps = r.ok ? ((await r.json()) as { programme: ProgrammeDeColle | null; eleves: Eleve[] }) : { programme: null, eleves: [] };
+    const corps = r.ok
+      ? ((await r.json()) as { programme: ProgrammeDeColle | null; eleves: Eleve[]; depots: Depose[]; close: boolean })
+      : { programme: null, eleves: [], depots: [], close: false };
     setEleves(corps.eleves);
+    setDepots(corps.depots ?? []);
+    setClose(!!corps.close);
     setBrouillons(Object.fromEntries(corps.eleves.map((e) => [e.id, brouillonDe(e.planche)])));
     setCourant(corps.eleves[0]?.id ?? null);
     setProgramme(corps.programme);
@@ -132,54 +151,83 @@ export function LmsPlanche({
     void charger();
   }, [charger]);
 
+  /**
+   * **Texte et Markdown s'excluent** (0.22.9) : passer de l'un à l'autre,
+   * contenu présent, le perd — on le dit avant. Rien ne se convertit.
+   */
   const changerDeMode = (voulu: Mode) => {
+    setOnglet("edition");
     if (!courant || voulu === mode) return;
-    const changement: Partial<Brouillon> = { mode: voulu };
-    if (mode === "riche" && voulu === "markdown") {
-      // Sans perte : le JSON de l'éditeur, rendu en Markdown.
-      changement.markdown = editeur.current ? tiptapEnMarkdown(editeur.current.getJSON() as NoeudTiptap) : enMarkdown(b);
-    }
-    if (mode === "markdown" && voulu === "riche") {
-      // Le Markdown se lit dans les nœuds de l'éditeur ; on ne prévient que
-      // s'il ne reviendrait pas identique (une autre écriture, du HTML…).
-      const doc = markdownEnTiptap(b.markdown);
-      if (tiptapEnMarkdown(doc).trim() !== b.markdown.trim() && !window.confirm(t("planche_vers_riche"))) return;
-      changement.riche = JSON.stringify(doc);
-    }
-    modifier(courant, changement);
+    if (aDuContenu(b) && !window.confirm(t("planche_perte", { onglet: t(`planche_mode_${mode}`) }))) return;
+    modifier(courant, { mode: voulu, markdown: "", riche: null });
   };
 
-  /** Un fichier à composer : celui qu'on vient de choisir, ou celui qui est enregistré. */
-  const aComposer = mode !== "fichier" || !!(b.fichier || b.fichierNom);
+  /** Combien de planches incluent un fichier : ce que dit la confirmation de retrait. */
+  const incluantes = (nom: string) => Object.values(brouillons).filter((x) => nomsInclus(enMarkdown(x), new Set([nom])).length > 0).length;
 
-  const composer = useCallback(
-    async (format: "svg" | "pdf", signal?: AbortSignal) => {
-      const corps = { creneauId, semaine, eleveId: courant, mode, markdown: mode === "fichier" ? "" : enMarkdown(b), format };
-      if (mode !== "fichier") {
-        return apiFetch("/api/lms/colles/planches/apercu", {
+  const deposer = async (fichiers: File[]) => {
+    if (!client || !fichiers.length) return;
+    setDepotEnCours(true);
+    setErreur(null);
+    try {
+      for (const f of fichiers) {
+        const { blobId, type } = await client.uploadBlob(f);
+        const r = await apiFetch("/api/lms/colles/planches/depot", {
           method: "POST",
           headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-          body: JSON.stringify(corps),
-          signal,
+          body: JSON.stringify({ creneauId, semaine, blobId, nom: f.name, type: type || f.type, taille: f.size }),
         });
+        const corps = (await r.json().catch(() => ({}))) as Depose & { error?: string };
+        if (!r.ok) {
+          setErreur(corps.error ?? "indisponible");
+          setRefus(refusDeQuota(corps));
+          break;
+        }
+        setDepots((avant) => [...avant, { ...corps, blobId }]);
       }
-      // Le fichier choisi et pas encore enregistré part avec la demande.
-      const formulaire = new FormData();
-      formulaire.set("corps", JSON.stringify(corps));
-      if (b.fichier) formulaire.set("fichier", b.fichier);
-      return apiFetch("/api/lms/colles/planches/apercu", { method: "POST", headers: getActiveAccountSlotHeaders(), body: formulaire, signal });
-    },
-    [creneauId, semaine, courant, mode, b]
+    } catch {
+      setErreur("indisponible");
+    } finally {
+      setDepotEnCours(false);
+    }
+  };
+
+  const retirer = async (d: Depose) => {
+    const n = incluantes(d.nom);
+    if (!window.confirm(n ? t("depot_retirer_inclus", { nom: d.nom, n }) : t("depot_retirer", { nom: d.nom }))) return;
+    const r = await apiFetch(`/api/lms/colles/planches/depot?creneau=${encodeURIComponent(creneauId)}&id=${encodeURIComponent(d.id)}`, {
+      method: "DELETE",
+      headers: getActiveAccountSlotHeaders(),
+    });
+    if (!r.ok) {
+      const corps = (await r.json().catch(() => ({}))) as { error?: string };
+      return setErreur(corps.error ?? "indisponible");
+    }
+    setDepots((avant) => avant.filter((x) => x.id !== d.id));
+  };
+
+  /** Pose une inclusion à l'endroit du curseur de l'éditeur riche. */
+  const inclure = (nom: string) => {
+    editeur.current?.chain().focus().insertContent({ type: "inclusion", attrs: { nom } }).run();
+  };
+
+  // Le dépôt change l'énoncé composé : un fichier déposé ou retiré se voit aussitôt.
+  const cleDuDepot = depots.map((d) => d.id).join(",");
+  const composer = useCallback(
+    async (format: "svg" | "pdf", signal?: AbortSignal) =>
+      apiFetch("/api/lms/colles/planches/apercu", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ creneauId, semaine, eleveId: courant, markdown: enMarkdown(b), format, depot: cleDuDepot }),
+        signal,
+      }),
+    [creneauId, semaine, courant, b, cleDuDepot]
   );
 
   // Recomposé 600 ms après la dernière frappe ; une composition dépassée s'abandonne.
   useEffect(() => {
+    // Une planche vide se compose aussi : son en-tête seul.
     if (!charge || !courant) return;
-    if (!aComposer) {
-      setApercu(null);
-      setRefusApercu(null);
-      return;
-    }
     const abandon = new AbortController();
     const minuteur = window.setTimeout(async () => {
       setComposeEnCours(true);
@@ -206,7 +254,7 @@ export function LmsPlanche({
       window.clearTimeout(minuteur);
       abandon.abort();
     };
-  }, [charge, courant, aComposer, composer, t]);
+  }, [charge, courant, composer, t]);
 
   useEffect(() => () => { if (apercu) URL.revokeObjectURL(apercu); }, [apercu]);
 
@@ -252,15 +300,7 @@ export function LmsPlanche({
       try {
         const planches = [];
         for (const [eleveId, x] of Object.entries(envoyes)) {
-          let fichier: { blobId: string; nom: string; type: string } | undefined;
-          if (x.mode === "fichier" && x.fichier) {
-            if (!client) throw new Error("client");
-            const { blobId, type } = await client.uploadBlob(x.fichier);
-            fichier = { blobId, nom: x.fichier.name, type: type || x.fichier.type };
-          }
-          // Un fichier retiré : le mode fichier, sans fichier ni nom (0.27).
-          const retirer = x.mode === "fichier" && !x.fichier && !x.fichierNom;
-          planches.push({ eleveId, mode: x.mode, source: x.mode === "markdown" ? x.markdown : x.mode === "riche" ? x.riche ?? JSON.stringify({ type: "doc" }) : null, fichier, ...(retirer ? { retirer } : {}) });
+          planches.push({ eleveId, mode: x.mode, source: x.mode === "markdown" ? x.markdown : x.riche ?? JSON.stringify({ type: "doc" }) });
         }
         const r = await apiFetch("/api/lms/colles/planches", {
           method: "PUT",
@@ -276,7 +316,7 @@ export function LmsPlanche({
         // N'est enregistré que ce qui n'a pas bougé depuis l'envoi.
         setBrouillons((tous) =>
           Object.fromEntries(
-            Object.entries(tous).map(([id, x]) => [id, envoyes[id] && x === envoyes[id] ? { ...x, fichierNom: x.fichier?.name ?? x.fichierNom, fichier: null, change: false } : x])
+            Object.entries(tous).map(([id, x]) => [id, envoyes[id] && x === envoyes[id] ? { ...x, change: false } : x])
           )
         );
         setEnregistree(true);
@@ -343,45 +383,107 @@ export function LmsPlanche({
               })}
             </div>
             <div role="tablist" className="inline-flex rounded-md border border-border p-0.5 text-sm">
-              {(["fichier", "riche", "markdown"] as Mode[]).map((m) => (
+              {(["riche", "markdown"] as Mode[]).map((m) => (
                 <button
                   key={m}
                   type="button"
                   role="tab"
-                  aria-selected={mode === m}
+                  aria-selected={onglet === "edition" && mode === m}
                   onClick={() => changerDeMode(m)}
-                  className={cn("rounded px-3 py-1", mode === m ? "bg-primary text-primary-foreground" : "hover:bg-muted")}
+                  className={cn("rounded px-3 py-1", onglet === "edition" && mode === m ? "bg-primary text-primary-foreground" : "hover:bg-muted")}
                 >
                   {t(`planche_mode_${m}`)}
                 </button>
               ))}
+              {/* Le dépôt de la séance : commun aux planches, pas un mode de l'une d'elles (0.22.9). */}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={onglet === "fichiers"}
+                onClick={() => setOnglet("fichiers")}
+                title={t("depot_titre")}
+                className={cn("inline-flex items-center gap-1.5 rounded px-3 py-1", onglet === "fichiers" ? "bg-primary text-primary-foreground" : "hover:bg-muted")}
+              >
+                {t("planche_mode_fichiers")}
+                {depots.length > 0 && <span className="tabular-nums text-xs opacity-80">{depots.length}</span>}
+              </button>
             </div>
 
-            {mode === "fichier" && (
+            {onglet === "fichiers" && (
               <div className="space-y-2">
-                {(b.fichier?.name ?? b.fichierNom) && (
-                  <p className="flex items-center gap-2 text-sm">
-                    <Paperclip className="w-4 h-4 text-muted-foreground" />
-                    <span className="min-w-0 flex-1 truncate">{b.fichier?.name ?? b.fichierNom}</span>
-                    <button type="button" onClick={() => { if (courant) modifier(courant, { fichier: null, fichierNom: null }); setApercu(null); }} title={t("retirer")} aria-label={t("retirer")} className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
-                      <X className="w-4 h-4" />
-                    </button>
-                  </p>
+                {depots.length > 0 && (
+                  <ul className="divide-y divide-border rounded-md border border-border">
+                    {depots.map((d) => {
+                      const n = incluantes(d.nom);
+                      return (
+                        <li key={d.id} className="flex items-center gap-2 px-3 py-2 text-sm">
+                          {d.type.startsWith("image/") ? <IconeImage className="w-4 h-4 shrink-0 text-muted-foreground" /> : <FileText className="w-4 h-4 shrink-0 text-muted-foreground" />}
+                          <span className="min-w-0 flex-1 truncate font-mono text-xs" title={`![[${d.nom}]]`}>{d.nom}</span>
+                          {d.taille !== null && <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{formatFileSize(d.taille)}</span>}
+                          <span className="shrink-0 text-xs tabular-nums text-muted-foreground" title={t("depot_incluantes_titre")}>{n}</span>
+                          {!close && (
+                            <button type="button" onClick={() => void retirer(d)} title={t("retirer")} aria-label={t("retirer")} className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive">
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
                 )}
-                <input ref={entree} type="file" accept="application/pdf,image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => { if (courant) modifier(courant, { fichier: e.target.files?.[0] ?? null }); e.target.value = ""; }} />
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={() => entree.current?.click()} className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted">
-                    {t("planche_choisir_fichier")}
-                  </button>
-                  <BoutonScanner onFichier={(fichier) => { if (courant) modifier(courant, { fichier }); }} className="h-auto px-3 py-1.5" />
-                </div>
+                {close ? (
+                  <p className="text-xs text-muted-foreground">{t("depot_gele")}</p>
+                ) : (
+                  <>
+                    <input
+                      ref={entree}
+                      type="file"
+                      multiple
+                      accept="application/pdf,image/png,image/jpeg,image/webp,image/gif"
+                      className="hidden"
+                      onChange={(e) => {
+                        void deposer([...(e.target.files ?? [])]);
+                        e.target.value = "";
+                      }}
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button type="button" onClick={() => entree.current?.click()} disabled={depotEnCours} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-60">
+                        {depotEnCours ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                        {t("depot_deposer")}
+                      </button>
+                      <BoutonScanner onFichier={(fichier) => void deposer([fichier])} className="h-auto px-3 py-1.5" />
+                    </div>
+                  </>
+                )}
               </div>
             )}
 
-            {mode === "riche" && (
+            {onglet === "edition" && mode === "riche" && depots.length > 0 && (
+              <label className="flex items-center gap-2 text-sm">
+                <Paperclip className="w-4 h-4 text-muted-foreground" />
+                <select
+                  value=""
+                  onChange={(e) => {
+                    if (e.target.value) inclure(e.target.value);
+                  }}
+                  aria-label={t("depot_inserer")}
+                  className="rounded-md border border-border bg-background px-2 py-1 text-sm"
+                >
+                  <option value="">{t("depot_inserer")}</option>
+                  {depots.map((d) => (
+                    <option key={d.id} value={d.nom}>
+                      {d.nom}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            {onglet === "edition" && mode === "riche" && (
               <div className="rounded-md border border-border">
                 <RichTextEditor
                   key={courant}
+                  extensionsEnPlus={EXTENSIONS_DE_LA_PLANCHE}
                   content=""
                   onChange={() => {
                     if (!courant || !editeur.current || pose.current) return;
@@ -404,7 +506,9 @@ export function LmsPlanche({
               </div>
             )}
 
-            {mode === "markdown" && <EditeurMarkdown key={courant} valeur={b.markdown} onChange={(v) => courant && modifier(courant, { markdown: v })} />}
+            {onglet === "edition" && mode === "markdown" && (
+              <EditeurMarkdown key={courant} valeur={b.markdown} fichiers={depots.map((d) => d.nom)} onChange={(v) => courant && modifier(courant, { markdown: v })} />
+            )}
 
             <div className="space-y-1">
               <span className="text-xs text-muted-foreground">{t("planche_programme")}</span>
@@ -436,7 +540,7 @@ export function LmsPlanche({
           ) : enregistree ? (
             <span className="me-auto text-xs text-muted-foreground">{t("planche_enregistree")}</span>
           ) : null)}
-          {charge && aComposer && (
+          {charge && (
             <>
               <button type="button" onClick={() => setVue(vue === "apercu" ? "saisie" : "apercu")} className="rounded-md border border-border px-3 py-2 text-sm hover:bg-muted lg:hidden">
                 {t(vue === "apercu" ? "planche_saisie" : "planche_apercu")}

@@ -4138,7 +4138,17 @@
     "evaluation_zoom_ajuster": "Fit to width",
     "colles_planches_compte": "Sheets written / students",
     "colles_evaluees_compte": "Students evaluated / students",
-    "colles_close": "Colle closed"
+    "colles_close": "Colle closed",
+    "planche_mode_fichiers": "Files",
+    "planche_perte": "The content of “{onglet}” will be lost.",
+    "depot_titre": "The session’s files, shared by its sheets",
+    "depot_deposer": "Upload",
+    "depot_inserer": "Insert a file",
+    "depot_retirer": "Remove “{nom}” from the files?",
+    "depot_retirer_inclus": "“{nom}” is included in {n, plural, one {# sheet} other {# sheets}}. Remove it from the files?",
+    "depot_incluantes_titre": "Sheets that include it",
+    "depot_gele": "Colle closed: the files are frozen.",
+    "erreur_depot_gele": "Colle closed: the files are frozen."
   },
   "sis": {
     "ecran_taches": "My tasks",

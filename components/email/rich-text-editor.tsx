@@ -1,5 +1,6 @@
 "use client";
 
+import type { AnyExtension } from "@tiptap/core";
 import React, { useEffect, useCallback, useState, useRef } from "react";
 import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -87,6 +88,8 @@ interface RichTextEditorProps {
   className?: string;
   hasError?: boolean;
   onEditorReady?: (editor: Editor) => void;
+  /** Des nœuds de plus, pour un usage hors courrier — l'inclusion d'une planche (0.22.9). */
+  extensionsEnPlus?: AnyExtension[];
 }
 
 function ToolbarButton({
@@ -177,6 +180,7 @@ export function RichTextEditor({
   className,
   hasError,
   onEditorReady,
+  extensionsEnPlus,
 }: RichTextEditorProps) {
   const rtlEditingSupport = useSettingsStore((st) => st.rtlEditingSupport);
   const tComposer = useTranslations("email_composer");
@@ -208,6 +212,7 @@ export function RichTextEditor({
       BackgroundColor,
       FontSize,
       ResizableImage,
+      ...(extensionsEnPlus ?? []),
       Placeholder.configure({
         placeholder,
       }),
