@@ -44,6 +44,15 @@ describe.skipIf(!existsSync(BINAIRE))('la planche, composée par Typst', () => {
     expect(svg.subarray(0, 5).toString()).toBe('<svg ');
   }, 30_000);
 
+  it('le texte puis le fichier, dans la même planche (0.22.8)', async () => {
+    const depot = await composer('= Figure importée');
+    const enonces = { texte: '## Introduction\n\nSoit $f$ continue.', depot: { chemin: '/depot.pdf', pages: 1 } };
+    const pdf = await composer(sourceDeLaPlanche(entete, enonces), 'pdf', { 'depot.pdf': depot });
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    const svg = await composer(sourceDeLaPlanche(entete, enonces, true), 'svg', { 'depot.pdf': depot });
+    expect(svg.subarray(0, 5).toString()).toBe('<svg ');
+  }, 30_000);
+
   it('les planches d’un groupe : A4 paysage, deux élèves par page', async () => {
     const depot = await composer('= Exercice importé');
     const { eleve: _eleve, ...commun } = entete;

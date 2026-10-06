@@ -6,9 +6,9 @@ const une = (p: Record<string, unknown>) => lireLEnvoi({ ...base, planches: [{ e
 
 describe('la planche de colle, telle qu’elle se lit', () => {
   it('une planche par élève ; le Markdown se garde tel qu’écrit, le programme élagué', () => {
-    expect(une({ mode: 'markdown', source: '## Exercice 1\n$\\sum u_n$' })).toEqual({
+    expect(une({ mode: 'markdown', markdown: '## Exercice 1\n$\\sum u_n$' })).toEqual({
       ok: true,
-      envoi: { creneauId: 'c1', semaine: '2026-09-28', programme: 'Séries entières', planches: [{ eleveId: 'e1', mode: 'markdown', source: '## Exercice 1\n$\\sum u_n$', fichier: null }] }
+      envoi: { creneauId: 'c1', semaine: '2026-09-28', programme: 'Séries entières', planches: [{ eleveId: 'e1', mode: 'markdown', riche: null, markdown: '## Exercice 1\n$\\sum u_n$', fichier: null }] }
     });
   });
 
@@ -22,8 +22,13 @@ describe('la planche de colle, telle qu’elle se lit', () => {
   });
 
   it('le texte riche doit être le JSON de l’éditeur', () => {
-    expect(une({ mode: 'riche', source: '{"type":"doc","content":[]}' }).ok).toBe(true);
-    expect(une({ mode: 'riche', source: '<p>html</p>' })).toMatchObject({ ok: false, error: 'planche_illisible' });
+    expect(une({ mode: 'riche', riche: '{"type":"doc","content":[]}' }).ok).toBe(true);
+    expect(une({ mode: 'riche', riche: '<p>html</p>' })).toMatchObject({ ok: false, error: 'planche_illisible', champ: 'riche' });
+  });
+
+  it('les trois contenus partent ensemble, quel que soit l’onglet ouvert (0.22.8)', () => {
+    const r = une({ mode: 'fichier', riche: '{"type":"doc"}', markdown: '## Corps', fichier: { blobId: 'b', nom: 'figure.png', type: 'image/png' } });
+    expect(r).toMatchObject({ ok: true, envoi: { planches: [{ mode: 'fichier', riche: '{"type":"doc"}', markdown: '## Corps', fichier: { nom: 'figure.png' } }] } });
   });
 
   it('la semaine est un lundi', () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { richeAContenu } from "@/lib/lms/planche-contenu";
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Download, FileText } from "lucide-react";
@@ -22,15 +23,13 @@ export interface RapportAffiche {
   note: number;
   bareme: number;
   observations: string | null;
-  enonce: { mode: string; source: string | null; fichierNom: string | null; blobId?: string | null; type?: string | null } | null;
+  /** Les trois contenus de la planche, cumulés (0.22.8). */
+  enonce: { riche: string | null; markdown: string | null; fichierNom: string | null; blobId?: string | null; type?: string | null } | null;
 }
 
 /** Un énoncé qui dit quelque chose : une planche ouverte puis laissée vide n'en est pas un. */
 function aDuContenu(e: RapportAffiche["enonce"]): boolean {
-  if (!e) return false;
-  if (e.mode === "fichier") return !!e.fichierNom;
-  if (e.mode === "riche") return !!e.source && /"(text|latex)"\s*:\s*"[^"]/.test(e.source);
-  return !!e.source?.trim();
+  return !!e && (richeAContenu(e.riche) || !!e.markdown?.trim() || !!e.fichierNom);
 }
 
 const JOURS = ["jour_lundi", "jour_mardi", "jour_mercredi", "jour_jeudi", "jour_vendredi", "jour_samedi", "jour_dimanche"];
@@ -71,11 +70,10 @@ export function CarteDeRapport({ rapport: r, lmsId, avant, pied }: { rapport: Ra
       {e && (
         <section className="space-y-1 border-t border-border pt-2">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("rapport_enonce")}</h3>
-          {e.mode === "riche" && e.source ? (
-            <TexteRiche json={e.source} />
-          ) : e.mode === "markdown" && e.source ? (
-            <TexteDeMessage texte={e.source} />
-          ) : e.fichierNom && e.blobId && lmsId && client ? (
+          {/* Le texte riche, le Markdown, le fichier : dans l'ordre de l'énoncé (0.22.8). */}
+          {richeAContenu(e.riche) && <TexteRiche json={e.riche as string} />}
+          {e.markdown?.trim() && <TexteDeMessage texte={e.markdown} />}
+          {e.fichierNom && e.blobId && lmsId && client ? (
             <button
               type="button"
               onClick={() => void client.downloadBlob(e.blobId as string, e.fichierNom as string, e.type ?? undefined, lmsId)}

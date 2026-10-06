@@ -12,7 +12,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { cn, formatFileSize } from "@/lib/utils";
 import { donneesDuRefus, refusDeQuota, type RefusDeQuota } from "@/lib/quota/refus";
 import { ProgrammeLu, type ProgrammeDeColle } from "@/components/lms/lms-programme-de-colle";
-import { markdownEnTiptap, tiptapEnMarkdown, type NoeudTiptap } from "@/lib/sis/tiptap-markdown";
+import { richeAContenu, texteDeLaPlanche } from "@/lib/lms/planche-contenu";
 import { RichTextEditor } from "@/components/email/rich-text-editor";
 
 // CodeMirror ne se charge qu'ici, et qu'au besoin.
@@ -22,11 +22,11 @@ const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown"
  * **Les planches d'une colle** (chantier 0.22, lot 6) — **une par élève** :
  * les élèves passent en même temps, dans la même salle, chacun sur son
  * sujet. Le programme est celui de la semaine, posé par le professeur de la
- * matière (0.28), en lecture. Chaque planche a trois modes, au choix
- * du colleur : un fichier déposé, le texte riche (l'éditeur du courrier,
- * formules comprises), le Markdown (texte pur). Passer du riche au Markdown
- * se fait sans perte, et le retour aussi (`markdownEnTiptap`) ; il ne prévient
- * que si le Markdown ne reviendrait pas identique.
+ * matière (0.28), en lecture. **Chaque planche a trois onglets, et chacun
+ * garde son contenu** (0.22.8) : le texte riche (l'éditeur du courrier,
+ * formules comprises), le Markdown, un fichier déposé. Aucun ne se convertit
+ * en l'autre ; l'énoncé les cumule dans cet ordre — une introduction, le
+ * corps, une figure à la fin. Un seul onglet employé suffit à une planche.
  *
  * **L'aperçu se recompose à la frappe** (étape 4) : Typst, une seule page en
  * SVG — une image, que tout téléphone montre. Le PDF paginé, sur demande.
@@ -35,7 +35,8 @@ type Mode = "fichier" | "riche" | "markdown";
 
 interface PlancheLue {
   mode: Mode;
-  source: string | null;
+  riche: string | null;
+  markdown: string | null;
   fichier: string | null;
   fichierNom: string | null;
 }
@@ -59,20 +60,19 @@ interface Brouillon {
 const VIDE: Brouillon = { mode: "riche", markdown: "", riche: null, fichierNom: null, fichier: null, change: false };
 
 const brouillonDe = (p: PlancheLue | null): Brouillon =>
-  p
-    ? { mode: p.mode, markdown: p.mode === "markdown" ? p.source ?? "" : "", riche: p.mode === "riche" ? p.source : null, fichierNom: p.fichierNom, fichier: null, change: false }
-    : VIDE;
+  p ? { mode: p.mode, markdown: p.markdown ?? "", riche: p.riche, fichierNom: p.fichierNom, fichier: null, change: false } : VIDE;
 
-const enMarkdown = (b: Brouillon): string => {
-  if (b.mode === "markdown") return b.markdown;
-  try {
-    return b.riche ? tiptapEnMarkdown(JSON.parse(b.riche) as NoeudTiptap) : "";
-  } catch {
-    return "";
-  }
-};
+/** Le texte de l'énoncé : le riche en Markdown, puis le Markdown. */
+const texteDe = (b: Brouillon): string => texteDeLaPlanche(b);
 
-const aDuContenu = (b: Brouillon) => !!(b.fichier || b.fichierNom || b.markdown.trim() || (b.riche && enMarkdown(b).trim()));
+/** Ce que chaque onglet porte — un point sur l'onglet, pour qu'aucun contenu ne passe inaperçu. */
+const contenuDeLOnglet = (b: Brouillon, m: Mode): boolean =>
+  m === "riche" ? richeAContenu(b.riche) : m === "markdown" ? !!b.markdown.trim() : !!(b.fichier || b.fichierNom);
+
+const aDuContenu = (b: Brouillon) => contenuDeLOnglet(b, "riche") || contenuDeLOnglet(b, "markdown") || contenuDeLOnglet(b, "fichier");
+
+/** L'ordre des onglets est celui de l'énoncé : Texte, Markdown, Fichier. */
+const ONGLETS: Mode[] = ["riche", "markdown", "fichier"];
 
 export function LmsPlanche({
   creneauId,
@@ -132,30 +132,20 @@ export function LmsPlanche({
     void charger();
   }, [charger]);
 
+  /**
+   * Changer d'onglet ne touche à aucun contenu (0.22.8) : ni conversion, ni
+   * perte. L'onglet ouvert s'enregistre avec la prochaine modification.
+   */
   const changerDeMode = (voulu: Mode) => {
     if (!courant || voulu === mode) return;
-    const changement: Partial<Brouillon> = { mode: voulu };
-    if (mode === "riche" && voulu === "markdown") {
-      // Sans perte : le JSON de l'éditeur, rendu en Markdown.
-      changement.markdown = editeur.current ? tiptapEnMarkdown(editeur.current.getJSON() as NoeudTiptap) : enMarkdown(b);
-    }
-    if (mode === "markdown" && voulu === "riche") {
-      // Le Markdown se lit dans les nœuds de l'éditeur ; on ne prévient que
-      // s'il ne reviendrait pas identique (une autre écriture, du HTML…).
-      const doc = markdownEnTiptap(b.markdown);
-      if (tiptapEnMarkdown(doc).trim() !== b.markdown.trim() && !window.confirm(t("planche_vers_riche"))) return;
-      changement.riche = JSON.stringify(doc);
-    }
-    modifier(courant, changement);
+    setBrouillons((tous) => ({ ...tous, [courant]: { ...(tous[courant] ?? VIDE), mode: voulu } }));
   };
-
-  /** Un fichier à composer : celui qu'on vient de choisir, ou celui qui est enregistré. */
-  const aComposer = mode !== "fichier" || !!(b.fichier || b.fichierNom);
 
   const composer = useCallback(
     async (format: "svg" | "pdf", signal?: AbortSignal) => {
-      const corps = { creneauId, semaine, eleveId: courant, mode, markdown: mode === "fichier" ? "" : enMarkdown(b), format };
-      if (mode !== "fichier") {
+      // Le texte entier, et le fichier s'il y en a un : enregistré, il se relit côté serveur.
+      const corps = { creneauId, semaine, eleveId: courant, mode, markdown: texteDe(b), avecFichier: !b.fichier && !!b.fichierNom, format };
+      if (!b.fichier) {
         return apiFetch("/api/lms/colles/planches/apercu", {
           method: "POST",
           headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
@@ -174,12 +164,8 @@ export function LmsPlanche({
 
   // Recomposé 600 ms après la dernière frappe ; une composition dépassée s'abandonne.
   useEffect(() => {
+    // Une planche vide se compose aussi : son en-tête seul.
     if (!charge || !courant) return;
-    if (!aComposer) {
-      setApercu(null);
-      setRefusApercu(null);
-      return;
-    }
     const abandon = new AbortController();
     const minuteur = window.setTimeout(async () => {
       setComposeEnCours(true);
@@ -206,7 +192,7 @@ export function LmsPlanche({
       window.clearTimeout(minuteur);
       abandon.abort();
     };
-  }, [charge, courant, aComposer, composer, t]);
+  }, [charge, courant, composer, t]);
 
   useEffect(() => () => { if (apercu) URL.revokeObjectURL(apercu); }, [apercu]);
 
@@ -253,14 +239,14 @@ export function LmsPlanche({
         const planches = [];
         for (const [eleveId, x] of Object.entries(envoyes)) {
           let fichier: { blobId: string; nom: string; type: string } | undefined;
-          if (x.mode === "fichier" && x.fichier) {
+          if (x.fichier) {
             if (!client) throw new Error("client");
             const { blobId, type } = await client.uploadBlob(x.fichier);
             fichier = { blobId, nom: x.fichier.name, type: type || x.fichier.type };
           }
-          // Un fichier retiré : le mode fichier, sans fichier ni nom (0.27).
-          const retirer = x.mode === "fichier" && !x.fichier && !x.fichierNom;
-          planches.push({ eleveId, mode: x.mode, source: x.mode === "markdown" ? x.markdown : x.mode === "riche" ? x.riche ?? JSON.stringify({ type: "doc" }) : null, fichier, ...(retirer ? { retirer } : {}) });
+          // Les trois contenus partent ensemble ; sans fichier ni nom, il n'y en a plus (0.27).
+          const retirer = !x.fichier && !x.fichierNom;
+          planches.push({ eleveId, mode: x.mode, riche: x.riche, markdown: x.markdown, fichier, ...(retirer ? { retirer } : {}) });
         }
         const r = await apiFetch("/api/lms/colles/planches", {
           method: "PUT",
@@ -343,16 +329,17 @@ export function LmsPlanche({
               })}
             </div>
             <div role="tablist" className="inline-flex rounded-md border border-border p-0.5 text-sm">
-              {(["fichier", "riche", "markdown"] as Mode[]).map((m) => (
+              {ONGLETS.map((m) => (
                 <button
                   key={m}
                   type="button"
                   role="tab"
                   aria-selected={mode === m}
                   onClick={() => changerDeMode(m)}
-                  className={cn("rounded px-3 py-1", mode === m ? "bg-primary text-primary-foreground" : "hover:bg-muted")}
+                  className={cn("inline-flex items-center gap-1.5 rounded px-3 py-1", mode === m ? "bg-primary text-primary-foreground" : "hover:bg-muted")}
                 >
                   {t(`planche_mode_${m}`)}
+                  {contenuDeLOnglet(b, m) && <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", mode === m ? "bg-primary-foreground" : "bg-primary")} />}
                 </button>
               ))}
             </div>
@@ -436,7 +423,7 @@ export function LmsPlanche({
           ) : enregistree ? (
             <span className="me-auto text-xs text-muted-foreground">{t("planche_enregistree")}</span>
           ) : null)}
-          {charge && aComposer && (
+          {charge && (
             <>
               <button type="button" onClick={() => setVue(vue === "apercu" ? "saisie" : "apercu")} className="rounded-md border border-border px-3 py-2 text-sm hover:bg-muted lg:hidden">
                 {t(vue === "apercu" ? "planche_saisie" : "planche_apercu")}

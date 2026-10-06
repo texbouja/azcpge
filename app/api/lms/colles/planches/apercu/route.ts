@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { colleurDuCreneau } from '@/lib/lms/planche-route';
 import { enteteDeLEleve, laColle, lesPlanches } from '@/lib/lms/planche';
-import { enoncesDuDepot, fichierDeLaPlanche } from '@/lib/lms/enonces';
+import { composerLesEnonces, enoncesDuDepot, fichierDeLaPlanche } from '@/lib/lms/enonces';
 import { lundiDe } from '@/lib/sis/colles-dates';
-import { sourceDeLaPlanche, type Depot } from '@/lib/sis/planche';
+import { sourceDeLaPlanche } from '@/lib/sis/planche';
 import { CompositionRefusee, composer } from '@/lib/sis/typst';
 import { echec } from '@/lib/lms/reponses';
 
@@ -13,12 +13,13 @@ import { echec } from '@/lib/lms/reponses';
  * ou non : en SVG d'une seule page pour l'aperçu, en PDF paginé sur demande.
  * Rien ne s'écrit.
  *
- * Deux formes d'envoi :
- * - **JSON**, pour le texte : le riche arrive déjà en Markdown (le client le
- *   convertit, comme au passage d'un mode à l'autre) ;
- * - **formulaire**, pour le mode fichier : `corps` (le même JSON) et, s'il
- *   vient d'être choisi, `fichier`. Sans lui, c'est le fichier enregistré de
- *   l'élève qui se compose, relu dans le compte `lms`.
+ * **Les onglets se cumulent** (0.22.8) : `markdown` porte le texte entier —
+ * le riche déjà converti par le client, puis le Markdown —, et le fichier
+ * suit s'il y en a un (`avecFichier`). Deux formes d'envoi :
+ * - **JSON**, sans fichier neuf : le fichier enregistré de l'élève, s'il en
+ *   a un, se relit dans le compte `lms` ;
+ * - **formulaire**, quand un fichier vient d'être choisi : `corps` (le même
+ *   JSON) et `fichier`.
  */
 const SOURCE_MAX = 200_000;
 const FICHIER_MAX = 20 * 1024 * 1024;
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
     const semaine = typeof corps.semaine === 'string' ? corps.semaine : '';
     const markdown = typeof corps.markdown === 'string' ? corps.markdown : '';
     const format = corps.format === 'pdf' ? 'pdf' : 'svg';
-    const enFichier = corps.mode === 'fichier';
+    const avecFichier = corps.avecFichier === true || !!fichier;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(semaine) || lundiDe(semaine) !== semaine) return NextResponse.json({ error: 'semaine_invalide' }, { status: 400 });
     if (markdown.length > SOURCE_MAX) return NextResponse.json({ error: 'planche_trop_longue' }, { status: 400 });
     if (fichier && fichier.size > FICHIER_MAX) return NextResponse.json({ error: 'fichier_trop_lourd' }, { status: 400 });
@@ -57,25 +58,21 @@ export async function POST(request: NextRequest) {
     const entete = colle && enteteDeLEleve(colle, eleveId, programme);
     if (!entete) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
 
-    let enonces: string | Depot = markdown;
-    let fichiers: Record<string, Buffer> | undefined;
-    if (enFichier) {
-      let depose: { octets: Buffer; type: string } | null = null;
-      if (fichier) depose = { octets: Buffer.from(await fichier.arrayBuffer()), type: fichier.type };
-      else {
-        const { planches } = await lesPlanches(acteur.base, creneauId, semaine);
-        depose = await fichierDeLaPlanche(acteur, planches.find((p) => p.eleveId === eleveId)?.fichier ?? null);
-      }
-      if (!depose) return NextResponse.json({ error: 'fichier_absent' }, { status: 404 });
-      const lu = await enoncesDuDepot(depose.octets, depose.type);
-      if ('refus' in lu) {
-        return lu.refus === 'pdf_illisible'
-          ? NextResponse.json({ error: 'composition', detail: `PDF illisible — ${lu.detail}` }, { status: 422 })
-          : NextResponse.json({ error: lu.refus }, { status: 400 });
-      }
-      enonces = lu.enonces;
-      fichiers = lu.fichiers;
+    let depose: { octets: Buffer; type: string } | null = null;
+    if (fichier) depose = { octets: Buffer.from(await fichier.arrayBuffer()), type: fichier.type };
+    else if (avecFichier) {
+      const { planches } = await lesPlanches(acteur.base, creneauId, semaine);
+      depose = await fichierDeLaPlanche(acteur, planches.find((p) => p.eleveId === eleveId)?.fichier ?? null);
     }
+    const lu = composerLesEnonces(markdown, depose ? await enoncesDuDepot(depose.octets, depose.type) : null);
+    if (lu && 'refus' in lu) {
+      return lu.refus === 'pdf_illisible'
+        ? NextResponse.json({ error: 'composition', detail: `PDF illisible — ${lu.detail}` }, { status: 422 })
+        : NextResponse.json({ error: lu.refus }, { status: 400 });
+    }
+    // Rien d'écrit : l'en-tête seul, comme une planche vide.
+    const enonces = lu?.enonces ?? '';
+    const fichiers = lu?.fichiers;
 
     try {
       const octets = await composer(sourceDeLaPlanche(entete, enonces, format === 'svg'), format, fichiers);

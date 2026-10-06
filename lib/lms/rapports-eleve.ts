@@ -1,5 +1,6 @@
 import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
+import { contenuDeLaPlanche, type ContenuDePlanche } from '@/lib/lms/planche-contenu';
 import { collesClotures, collesEvaluations, collesEvaluationsNotes, collesPlanches, collesPublications, collesVoies, grilleColles, matieres, personnes, seances } from '@/db/schema';
 import { etatDeLEvaluation } from '@/lib/lms/evaluation';
 import { estUneVoie, VOIE_PAR_DEFAUT } from '@/lib/lms/voie';
@@ -16,14 +17,12 @@ type Base = ReturnType<typeof baseSis>;
  * si la case de la publication le dit : **le serveur le retient**, l'écran
  * n'a rien à cacher.
  */
-export interface EnonceLu {
-  mode: string;
-  /** Le texte du colleur, tel qu'écrit (riche : JSON ; markdown : texte) ; nul pour un fichier. */
-  source: string | null;
-  fichierNom: string | null;
-  /** Le nœud du fichier déposé, dans le Drive du centre ; l'élève le lit s'il lui est partagé. */
-  fichier: string | null;
-}
+/**
+ * Les trois contenus de la planche (0.22.8), cumulés à l'écran : le texte
+ * riche, le Markdown, le fichier — le nœud du fichier déposé, dans le Drive
+ * du centre ; l'élève le lit s'il lui est partagé.
+ */
+export type EnonceLu = ContenuDePlanche;
 
 export interface RapportLu {
   id: string;
@@ -111,7 +110,7 @@ export async function lesRapportsDeLEleve(base: Base, eleveId: string, annee: st
     // Les planches de l'élève, seulement pour les colles dont l'énoncé se montre.
     lisibles.some((l) => l.vu.enonce)
       ? base
-          .select({ creneauId: collesPlanches.creneauId, semaine: collesPlanches.semaine, mode: collesPlanches.mode, source: collesPlanches.source, fichierNom: collesPlanches.fichierNom, fichier: collesPlanches.fichier })
+          .select({ creneauId: collesPlanches.creneauId, semaine: collesPlanches.semaine, mode: collesPlanches.mode, source: collesPlanches.source, riche: collesPlanches.riche, markdown: collesPlanches.markdown, fichierNom: collesPlanches.fichierNom, fichier: collesPlanches.fichier })
           .from(collesPlanches)
           .where(and(eq(collesPlanches.eleveId, eleveId), inArray(collesPlanches.creneauId, lisibles.filter((l) => l.vu.enonce).map((l) => l.creneauId))))
       : []
@@ -139,7 +138,7 @@ export async function lesRapportsDeLEleve(base: Base, eleveId: string, annee: st
         bareme: rubriques.reduce((s, g) => s + Number(g.maximum), 0),
         observations: l.observations,
         complet: l.rapportEnvoyeLe !== null,
-        enonce: planche ? { mode: planche.mode, source: planche.source, fichierNom: planche.fichierNom, fichier: planche.fichier } : null,
+        enonce: planche ? contenuDeLaPlanche(planche) : null,
         // Une fiche qui n'est pas entière n'est le rapport de rien.
         entiere: lues.length === rubriques.length && rubriques.length > 0
       };
