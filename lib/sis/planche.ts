@@ -36,25 +36,49 @@ const IMPORTS = [
 ].join('\n');
 
 /**
- * **Un fichier déposé** (mode fichier), posé à la racine du document par
- * `composer` : un PDF, dont chaque page devient une page de la planche, ou
- * une image (`pages` nul).
+ * **Un fichier du dépôt**, posé à la racine du document par `composer` : un
+ * PDF (`pages` : son nombre de pages ; `page` : une seule, `![[sujet.pdf#2]]`),
+ * ou une image (`pages` nul).
  */
 export interface Depot {
   chemin: string;
   pages: number | null;
+  page?: number | null;
 }
 
 /**
- * Les énoncés : le Markdown du colleur (lu dans `d.enonces`), ou le fichier
- * déposé — une page par page du PDF, à la place qui reste sous ce qui
- * précède ; en `continu`, empilées à pleine largeur. Le rapport de colle
- * s'en sert aussi.
+ * **Un énoncé, en pièces** (0.22.9) : le texte, les fichiers du dépôt à
+ * leur place, et les noms qui ne se résolvent pas — visibles, en rouge.
  */
-export function enoncesEnTypst(enonces: string | Depot, continu: boolean | 'zone' | 'colonne', variable = 'd.enonces'): string {
-  if (typeof enonces === 'string') return `#cmarker.render(${variable}, math: mitex, raw-typst: false, set-document-title: false)`;
-  const chemin = valeurTypst(enonces.chemin);
-  const pages = enonces.pages === null ? [null] : Array.from({ length: enonces.pages }, (_, i) => i + 1);
+export type PieceTypst = { texte: string } | { depot: Depot } | { introuvable: string };
+/** Une chaîne : un texte seul ; un `Depot` : un fichier seul ; sinon, les pièces. */
+export type EnoncesDePlanche = string | Depot | PieceTypst[];
+
+const enPieces = (e: EnoncesDePlanche): PieceTypst[] => (typeof e === 'string' ? [{ texte: e }] : Array.isArray(e) ? e : [{ depot: e }]);
+
+/** Ce qui va dans la variable `d.enonces` : une chaîne par pièce (le texte, ou le nom introuvable). */
+export const textesDesEnonces = (e: EnoncesDePlanche | null): string[] =>
+  e === null ? [] : enPieces(e).map((p) => ('texte' in p ? p.texte : 'introuvable' in p ? p.introuvable : ''));
+
+/**
+ * Les énoncés : chaque pièce à sa place. Le texte se compose par cmarker
+ * (lu dans `d.enonces`, une chaîne par pièce) ; un fichier, par `image()`,
+ * qu'écrit le socle et jamais le colleur. Le rapport de colle s'en sert
+ * aussi.
+ */
+export function enoncesEnTypst(enonces: EnoncesDePlanche, continu: boolean | 'zone' | 'colonne', variable = 'd.enonces'): string {
+  return enPieces(enonces)
+    .map((p, k) => {
+      if ('texte' in p) return `#cmarker.render(${variable}.at(${k}), math: mitex, raw-typst: false, set-document-title: false)`;
+      if ('introuvable' in p) return `#text(fill: rgb("#c0392b"))[⟦introuvable : #${variable}.at(${k})⟧]`;
+      return depotEnTypst(p.depot, continu);
+    })
+    .join('\n#v(2mm)\n');
+}
+
+function depotEnTypst(depot: Depot, continu: boolean | 'zone' | 'colonne'): string {
+  const chemin = valeurTypst(depot.chemin);
+  const pages = depot.pages === null ? [null] : depot.page ? [depot.page] : Array.from({ length: depot.pages }, (_, i) => i + 1);
   const image = (page: number | null, taille: string) => `image(${chemin}${page === null ? '' : `, page: ${page}`}, ${taille})`;
   // Dans une zone du rapport : chaque page tient sous l'intitulé de la zone,
   // entière et centrée, plutôt que de le laisser seul en bas de page.
@@ -62,13 +86,17 @@ export function enoncesEnTypst(enonces: string | Depot, continu: boolean | 'zone
   if (continu === 'colonne') return pages.map((n) => `#align(center, ${image(n, 'height: 100mm, fit: "contain"')})`).join('\n#v(3mm)\n');
   if (continu === 'zone') return pages.map((n) => `#align(center, ${image(n, 'height: 150mm, fit: "contain"')})`).join('\n#v(3mm)\n');
   if (continu) return pages.map((n) => `#${image(n, 'width: 100%')}`).join('\n#v(3mm)\n');
+  // Paginé : une image garde sa taille, à pleine largeur au plus — incluse
+  // dans le texte, elle ne repousse pas la suite ; une page de PDF tient la
+  // place qui reste, puis la suivante.
+  if (depot.pages === null) return `#align(center, ${image(null, 'width: 100%')})`;
   return pages
     .map((n) => `#grid(rows: (1fr,), align(center, ${image(n, 'width: 100%, height: 100%, fit: "contain"')}))`)
     .join('\n#pagebreak()\n');
 }
 
 /** `continu` : une seule page, aussi haute que le contenu — l'aperçu. */
-export function sourceDeLaPlanche(e: EnteteDePlanche, enonces: string | Depot, continu = false): string {
+export function sourceDeLaPlanche(e: EnteteDePlanche, enonces: EnoncesDePlanche, continu = false): string {
   const d = valeurTypst({
     matiere: e.matiere,
     colleur: e.colleur,
@@ -79,7 +107,7 @@ export function sourceDeLaPlanche(e: EnteteDePlanche, enonces: string | Depot, c
     eleve: e.eleve,
     programme: e.programme,
     annee: `Année ${e.annee}`,
-    enonces: typeof enonces === 'string' ? enonces : ''
+    enonces: textesDesEnonces(enonces)
   });
   return `${IMPORTS}
 
@@ -125,8 +153,8 @@ export function creneauAffiche(debut: string, fin: string): string {
  * que le colleur suit pendant qu'il évalue, dans la modale d'évaluation. Une
  * page aussi haute que le contenu, en SVG ; le style reste celui du centre.
  */
-export function sourceDesEnonces(enonces: string | Depot): string {
-  const d = valeurTypst({ enonces: typeof enonces === 'string' ? enonces : '' });
+export function sourceDesEnonces(enonces: EnoncesDePlanche): string {
+  const d = valeurTypst({ enonces: textesDesEnonces(enonces) });
   return `${IMPORTS}
 
 #let d = ${d}
@@ -153,7 +181,7 @@ ${enoncesEnTypst(enonces, true)}
  */
 export interface PlancheDuGroupe {
   eleve: string;
-  enonces: string | Depot | null;
+  enonces: EnoncesDePlanche | null;
 }
 
 export function sourceDesPlanchesDuGroupe(e: Omit<EnteteDePlanche, 'eleve'>, planches: PlancheDuGroupe[]): string {
@@ -166,7 +194,7 @@ export function sourceDesPlanchesDuGroupe(e: Omit<EnteteDePlanche, 'eleve'>, pla
     groupe: e.groupe,
     annee: `Année ${e.annee}`,
     eleves: planches.map((p) => p.eleve),
-    enonces: planches.map((p) => (typeof p.enonces === 'string' ? p.enonces : ''))
+    enonces: planches.map((p) => textesDesEnonces(p.enonces))
   });
   const colonne = (p: PlancheDuGroupe, i: number) => `[
   #tete-de-demi-feuille(droite: d.annee)

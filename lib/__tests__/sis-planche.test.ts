@@ -44,6 +44,26 @@ describe.skipIf(!existsSync(BINAIRE))('la planche, composée par Typst', () => {
     expect(svg.subarray(0, 5).toString()).toBe('<svg ');
   }, 30_000);
 
+  it('un énoncé en pièces : texte, une page de PDF du dépôt, un nom introuvable (0.22.9)', async () => {
+    const depot = await composer('= Figure\n#pagebreak()\n= Page 2');
+    const pieces = [
+      { texte: '## Introduction\n\nSoit $f$ continue.' },
+      { depot: { chemin: '/d-1.pdf', pages: 2, page: 2 } },
+      { introuvable: 'absente.png' },
+      { texte: '1. Montrer que $f$ est bornée.' }
+    ];
+    const pdf = await composer(sourceDeLaPlanche(entete, pieces), 'pdf', { 'd-1.pdf': depot });
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    const svg = await composer(sourceDeLaPlanche(entete, pieces, true), 'svg', { 'd-1.pdf': depot });
+    expect(svg.subarray(0, 5).toString()).toBe('<svg ');
+  }, 30_000);
+
+  it('un nom introuvable passe en donnée, jamais en code', () => {
+    const s = sourceDeLaPlanche(entete, [{ introuvable: '#panic("non")' }]);
+    expect(s).not.toMatch(/^#panic/m);
+    expect(s).toContain('\\"non\\"');
+  });
+
   it('les planches d’un groupe : A4 paysage, deux élèves par page', async () => {
     const depot = await composer('= Exercice importé');
     const { eleve: _eleve, ...commun } = entete;

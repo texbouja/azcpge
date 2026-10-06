@@ -60,7 +60,8 @@ sélective de planches — est le chantier 0.30, ouvert à la discussion.
   le choix écrit `![[nom]]`.
 - **Texte (TipTap)** : un bouton *Insérer un fichier* (la liste du dépôt)
   pose une **inclusion** à l'endroit du curseur — un bloc qui montre le nom
-  et la vignette ; taper `![[nom]]` la pose aussi. Elle s'écrit
+  et la vignette. **Le bouton seul** (Sadik, 6 oct.) : ni liste à la frappe,
+  ni `![[` à taper — le texte riche reste visuel. L'inclusion s'écrit
   `![[nom]]` dans le Markdown que Typst compose.
 - L'aperçu montre l'énoncé composé, inclusions comprises.
 

@@ -5,7 +5,7 @@
  * l'année, matière par matière. Le colloscope, ses exceptions et les
  * évaluations suivent, lot par lot.
  */
-import { boolean, date, index, integer, jsonb, numeric, pgTable, primaryKey, text, unique } from 'drizzle-orm/pg-core';
+import { bigint, boolean, date, index, integer, jsonb, numeric, pgTable, primaryKey, text, unique } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
 import { classes, matieres, personnes } from './personnes';
 import { periodes } from './temps';
@@ -194,6 +194,29 @@ export const collesPlanches = pgTable(
     modifieLe: instant('modifie_le')
   },
   (table) => [unique('colles_planches_unique').on(table.creneauId, table.semaine, table.eleveId)]
+);
+
+/**
+ * **Le dépôt de la séance** (0.22.9, migration 0114) — les fichiers d'une
+ * colle, communs à ses planches, qui les incluent par `![[nom]]`. Le fichier
+ * vit dans le Drive du colleur ; le nom, unique dans la séance, ne se
+ * renomme pas : une planche l'a écrit. Pas de clé vers le créneau, comme la
+ * planche.
+ */
+export const collesDepots = pgTable(
+  'colles_depots',
+  {
+    id: text('id').primaryKey(),
+    creneauId: text('creneau_id').notNull(),
+    semaine: date('semaine', { mode: 'string' }).notNull(),
+    nom: text('nom').notNull(),
+    noeud: text('noeud').notNull(),
+    type: text('type').notNull(),
+    taille: bigint('taille', { mode: 'number' }),
+    auteur: text('auteur').notNull(),
+    deposeLe: instant('depose_le').notNull().defaultNow()
+  },
+  (table) => [unique('colles_depots_unique').on(table.creneauId, table.semaine, table.nom)]
 );
 
 /**
