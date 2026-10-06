@@ -21,10 +21,7 @@ export interface EnonceLu {
   mode: string;
   /** Le texte du colleur, tel qu'écrit (riche : JSON ; markdown : texte) ; nul pour un fichier. */
   source: string | null;
-  fichierNom: string | null;
-  /** Le nœud du fichier déposé, dans le Drive du centre ; l'élève le lit s'il lui est partagé. */
-  fichier: string | null;
-  /** Les fichiers du dépôt que l'énoncé inclut (0.22.9). */
+  /** Les fichiers du dépôt que l'énoncé inclut (0.22.9) ; l'élève les lit s'ils lui sont partagés. */
   inclus: FichierInclus[];
 }
 
@@ -114,7 +111,7 @@ export async function lesRapportsDeLEleve(base: Base, eleveId: string, annee: st
     // Les planches de l'élève, seulement pour les colles dont l'énoncé se montre.
     lisibles.some((l) => l.vu.enonce)
       ? base
-          .select({ creneauId: collesPlanches.creneauId, semaine: collesPlanches.semaine, mode: collesPlanches.mode, source: collesPlanches.source, fichierNom: collesPlanches.fichierNom, fichier: collesPlanches.fichier })
+          .select({ creneauId: collesPlanches.creneauId, semaine: collesPlanches.semaine, mode: collesPlanches.mode, source: collesPlanches.source })
           .from(collesPlanches)
           .where(and(eq(collesPlanches.eleveId, eleveId), inArray(collesPlanches.creneauId, lisibles.filter((l) => l.vu.enonce).map((l) => l.creneauId))))
       : []
@@ -143,7 +140,7 @@ export async function lesRapportsDeLEleve(base: Base, eleveId: string, annee: st
         bareme: rubriques.reduce((s, g) => s + Number(g.maximum), 0),
         observations: l.observations,
         complet: l.rapportEnvoyeLe !== null,
-        enonce: planche ? { mode: planche.mode, source: planche.source, fichierNom: planche.fichierNom, fichier: planche.fichier, inclus: inclusDe(planche) } : null,
+        enonce: planche ? { mode: planche.mode, source: planche.source, inclus: inclusDe(planche) } : null,
         // Une fiche qui n'est pas entière n'est le rapport de rien.
         entiere: lues.length === rubriques.length && rubriques.length > 0
       };

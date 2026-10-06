@@ -214,13 +214,9 @@ export async function lesPlanches(base: Base, creneauId: string, semaine: string
 
 type Planche = typeof collesPlanches.$inferSelect;
 
-/**
- * Écrit la planche d'un élève. Ses anciennes colonnes de fichier se vident :
- * le fichier, s'il y en avait un, vit au dépôt de la séance depuis 0114 — il
- * ne s'efface pas.
- */
+/** Écrit la planche d'un élève. */
 export async function ecrireLaPlanche(base: Base, creneauId: string, semaine: string, p: PlancheLue, avant: Planche | undefined, auteur: string): Promise<void> {
-  const valeurs = { mode: p.mode, source: p.source, fichier: null, fichierNom: null, auteur };
+  const valeurs = { mode: p.mode, source: p.source, auteur };
   if (avant) {
     await base.update(collesPlanches).set({ ...valeurs, modifieLe: new Date() }).where(eq(collesPlanches.id, avant.id));
   } else {

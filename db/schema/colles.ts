@@ -167,7 +167,7 @@ export const colloscopesBornes = pgTable(
  * créneau, semaine (son lundi) et élève — les élèves d'une colle passent en
  * même temps dans la même salle, chacun sur son sujet. `source` porte ce que
  * le colleur a écrit, tel quel — le JSON de l'éditeur riche, ou le Markdown ;
- * `fichier`, le nœud du fichier déposé dans le compte `lms`. Pas de clé vers
+ * ses fichiers vivent au dépôt de la séance (`colles_depots`, 0.22.9). Pas de clé vers
  * le créneau ni vers l'élève : un ré-import recrée le créneau, un départ
  * n'efface pas une planche.
  */
@@ -180,15 +180,6 @@ export const collesPlanches = pgTable(
     eleveId: text('eleve_id').notNull(),
     mode: text('mode').notNull(),
     source: text('source'),
-    /**
-     * Posées par la migration 0113 pour les onglets cumulés de 0.22.8, chantier
-     * **abandonné** (Sadik, 6 oct.) : aucun code ne les lit ni ne les écrit.
-     * Le chantier qui reprend l'édition des planches les reprend ou les retire.
-     */
-    riche: text('riche'),
-    markdown: text('markdown'),
-    fichier: text('fichier'),
-    fichierNom: text('fichier_nom'),
     auteur: text('auteur').notNull(),
     creeLe: instant('cree_le').notNull().defaultNow(),
     modifieLe: instant('modifie_le')

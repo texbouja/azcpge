@@ -68,7 +68,7 @@ export interface RapportDeDirection {
   bareme: number;
   observations: string | null;
   /** L'énoncé, et les fichiers du dépôt qu'il inclut (0.22.9). */
-  enonce: { mode: string; source: string | null; fichierNom: string | null; fichier: string | null; inclus: FichierInclus[] } | null;
+  enonce: { mode: string; source: string | null; inclus: FichierInclus[] } | null;
 }
 
 /** Deux critères différents se cumulent ; deux valeurs d'un même critère s'additionnent. Pur. */
@@ -174,7 +174,7 @@ export async function rapportsDeLaDirection(
       .where(inArray(grilleColles.annee, annees))
       .orderBy(asc(grilleColles.matiereId), asc(grilleColles.rang)),
     base
-      .select({ creneauId: collesPlanches.creneauId, semaine: collesPlanches.semaine, eleveId: collesPlanches.eleveId, mode: collesPlanches.mode, source: collesPlanches.source, fichierNom: collesPlanches.fichierNom, fichier: collesPlanches.fichier })
+      .select({ creneauId: collesPlanches.creneauId, semaine: collesPlanches.semaine, eleveId: collesPlanches.eleveId, mode: collesPlanches.mode, source: collesPlanches.source })
       .from(collesPlanches)
       .where(inArray(collesPlanches.creneauId, [...new Set(montrees.map((l) => l.creneauId))]))
   ]);
@@ -207,7 +207,7 @@ export async function rapportsDeLaDirection(
       note: Math.round(lues.reduce((s, r) => s + r.note, 0) * 100) / 100,
       bareme: rubriques.reduce((s, g) => s + Number(g.maximum), 0),
       observations: l.observations,
-      enonce: p ? { mode: p.mode, source: p.source, fichierNom: p.fichierNom, fichier: p.fichier, inclus: inclusDe(p) } : null
+      enonce: p ? { mode: p.mode, source: p.source, inclus: inclusDe(p) } : null
     };
   });
   return { valeurs, total: retenues.length, rapports };

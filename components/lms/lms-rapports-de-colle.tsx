@@ -17,7 +17,7 @@ import type { RapportLu } from "@/lib/lms/rapports-eleve";
  */
 /** Ce que la route rend : les nœuds du Drive changés en blobs lisibles (0.22.9). */
 type RapportRecu = Omit<RapportLu, "enonce"> & {
-  enonce: (Omit<NonNullable<RapportLu["enonce"]>, "inclus"> & { blobId: string | null; type: string | null; inclus: Array<{ nom: string; type: string; blobId: string | null }> }) | null;
+  enonce: (Omit<NonNullable<RapportLu["enonce"]>, "inclus"> & { inclus: Array<{ nom: string; type: string; blobId: string | null }> }) | null;
 };
 
 interface Etat {

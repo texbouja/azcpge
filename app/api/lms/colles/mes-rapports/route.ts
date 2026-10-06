@@ -32,18 +32,17 @@ export async function GET(request: NextRequest) {
     ]);
     // L'énoncé déposé se lit avec les droits de l'élève : Stalwart ne rend
     // que le fichier qui lui est partagé (0.22.2, lot 4).
-    // Le fichier d'avant 0.22.9, et ceux du dépôt que l'énoncé inclut.
-    const deposes = rapports.flatMap((r) => [...(r.enonce?.fichier ? [r.enonce.fichier] : []), ...(r.enonce?.inclus ?? []).map((f) => f.noeud)]);
+    // Les fichiers du dépôt que l'énoncé inclut (0.22.9).
+    const deposes = rapports.flatMap((r) => (r.enonce?.inclus ?? []).map((f) => f.noeud));
     const acteur = deposes.length ? await acteurDe(request, verdict.garde) : null;
     const noeuds = acteur?.lmsId ? await lireNoeuds(acteur.creds, acteur.lmsId, deposes).catch(() => []) : [];
     return NextResponse.json({
       lmsId: acteur?.lmsId ?? null,
       trimestres: bornes.map((b) => ({ rang: b.rang, debut: String(b.debut).slice(0, 10), fin: String(b.fin).slice(0, 10) })),
       rapports: rapports.map((r) => {
-        const n = r.enonce?.fichier ? noeuds.find((x) => x.id === r.enonce?.fichier) : undefined;
         // Les nœuds ne sortent pas : un blob lisible par qui regarde, ou rien.
         const inclus = (r.enonce?.inclus ?? []).map((f) => ({ nom: f.nom, type: f.type, blobId: noeuds.find((x) => x.id === f.noeud)?.blobId ?? null }));
-        return { ...r, enonce: r.enonce && { ...r.enonce, fichier: null, blobId: n?.blobId ?? null, type: n?.type ?? null, inclus } };
+        return { ...r, enonce: r.enonce && { ...r.enonce, inclus } };
       })
     });
   } catch (error) {

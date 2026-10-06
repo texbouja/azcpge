@@ -63,3 +63,15 @@ en classe DÉMO, ne pouvait pas le voir. Correction au seul endroit où un
 nom entre au Drive (`nomPourLeDrive`) : les caractères interdits des
 systèmes de fichiers courants deviennent un tiret — `Colles/MP-/…`. Vaut
 pour tout le LMS : un titre de publication « Pourquoi ? » échouait de même.
+
+**Question** — Sadik : dans TipTap, comment indiquer la page d'un PDF du
+dépôt ? Réponse : pas encore — le bloc d'inclusion sait porter une page,
+rien à l'écran ne la pose ; en Markdown, `![[sujet.pdf#2]]`. Proposé : un
+champ *Page* au choix d'un PDF, et la page modifiable sur le bloc.
+**Remis à plus tard** (Sadik, 7 oct.).
+
+**Relevé avant le retrait des colonnes** (7 oct.) : 69 planches ;
+`fichier`, `fichier_nom`, `riche` vides ; `markdown` porte 18 copies de
+0113, dont 16 identiques à `source` et 2 plus anciennes que lui (MP\*,
+*Planche 07*, retouchée le 6 au soir) — rien que `source` ne garde. Aucune
+planche hors des modes Texte et Markdown.

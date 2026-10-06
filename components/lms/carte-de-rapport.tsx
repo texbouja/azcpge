@@ -25,9 +25,6 @@ export interface RapportAffiche {
   enonce: {
     mode: string;
     source: string | null;
-    fichierNom: string | null;
-    blobId?: string | null;
-    type?: string | null;
     /** Les fichiers du dépôt que l'énoncé inclut (0.22.9) : un blob s'il est lisible. */
     inclus?: Array<{ nom: string; type: string; blobId: string | null }>;
   } | null;
@@ -36,7 +33,6 @@ export interface RapportAffiche {
 /** Un énoncé qui dit quelque chose : une planche ouverte puis laissée vide n'en est pas un. */
 function aDuContenu(e: RapportAffiche["enonce"]): boolean {
   if (!e) return false;
-  if (e.mode === "fichier") return !!e.fichierNom;
   if (e.mode === "riche") return !!e.source && /"(text|latex)"\s*:\s*"[^"]/.test(e.source);
   return !!e.source?.trim();
 }
@@ -84,20 +80,6 @@ export function CarteDeRapport({ rapport: r, lmsId, avant, pied }: { rapport: Ra
           ) : e.mode === "markdown" && e.source ? (
             // Une inclusion se dit par son nom ; le fichier s'ouvre en dessous.
             <TexteDeMessage texte={e.source.replace(/!\[\[([^\]#|\n]+?)(?:#(\d+))?\]\]/g, (_, nom: string, page?: string) => `▣ ${nom}${page ? ` · p. ${page}` : ""}`)} />
-          ) : e.fichierNom && e.blobId && lmsId && client ? (
-            <button
-              type="button"
-              onClick={() => void client.downloadBlob(e.blobId as string, e.fichierNom as string, e.type ?? undefined, lmsId)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-sm hover:bg-muted"
-            >
-              <Download className="w-4 h-4" />
-              {e.fichierNom}
-            </button>
-          ) : e.fichierNom ? (
-            <p className="inline-flex items-center gap-1 text-sm">
-              <FileText className="w-4 h-4" />
-              {e.fichierNom}
-            </p>
           ) : null}
           {(e.inclus ?? []).length > 0 && (
             <ul className="flex flex-wrap gap-1.5 pt-1">

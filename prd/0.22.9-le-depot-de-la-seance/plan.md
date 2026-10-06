@@ -97,3 +97,10 @@ elles, jamais avec une bascule.
 | 3 | écran : le dépôt, les onglets exclusifs, `[[` dans CodeMirror, l'inclusion dans TipTap |
 | 4 | cartes de rapport |
 | 5 | recette par *Voir comme* (colleur de démonstration) |
+
+## 7. Suite — les colonnes muettes (7 oct.)
+
+| lot | |
+| --- | --- |
+| 6 | le code cesse de lire et d'écrire `fichier`, `fichier_nom` (planche) et `riche`, `markdown` (0113) ; bascule |
+| 7 | la migration 0115 les retire — après la bascule, jamais avec |
