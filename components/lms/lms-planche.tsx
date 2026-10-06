@@ -81,6 +81,14 @@ const enMarkdown = (b: Brouillon): string => {
 
 const aDuContenu = (b: Brouillon) => !!enMarkdown(b).trim();
 
+/** Le nom proposé au prochain scan : `scan-01.pdf`, `scan-02.pdf`…, le premier libre du dépôt. */
+const scanSuivant = (pris: string[]): string => {
+  for (let n = 1; ; n++) {
+    const nom = `scan-${String(n).padStart(2, "0")}.pdf`;
+    if (!pris.includes(nom)) return nom;
+  }
+};
+
 /** Les nœuds en plus de l'éditeur riche : l'inclusion d'un fichier du dépôt. */
 const EXTENSIONS_DE_LA_PLANCHE = [Inclusion];
 
@@ -495,7 +503,7 @@ export function LmsPlanche({
                         {depotEnCours ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
                         {t("depot_deposer")}
                       </button>
-                      <BoutonScanner onFichier={(fichier) => void deposer([fichier])} className="h-auto px-3 py-1.5" />
+                      <BoutonScanner onFichier={(fichier) => void deposer([fichier])} nomPropose={scanSuivant(depots.map((d) => d.nom))} className="h-auto px-3 py-1.5" />
                     </div>
                   </>
                 )}

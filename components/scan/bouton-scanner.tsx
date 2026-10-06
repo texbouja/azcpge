@@ -81,13 +81,28 @@ function appliquer(redressee: HTMLCanvasElement, filtre: Filtre): HTMLCanvasElem
 const encoder = (toile: HTMLCanvasElement, filtre: Filtre) =>
   new Promise<Blob>((ok, ko) => toile.toBlob((b) => (b ? ok(b) : ko(new Error("toBlob"))), FORMAT[filtre], QUALITE[filtre]));
 
-export function BoutonScanner({ onFichier, className }: { onFichier: (fichier: File) => void; className?: string }) {
+export function BoutonScanner({
+  onFichier,
+  className,
+  nomPropose,
+}: {
+  onFichier: (fichier: File) => void;
+  className?: string;
+  /** Le nom proposé au PDF, que l'on corrige avant de terminer (0.22.9) : `scan-01.pdf`. */
+  nomPropose?: string;
+}) {
   const t = useTranslations("scan");
+  const [nom, setNom] = useState("");
   const estTactile = useMediaQuery(tactile);
   const entree = useRef<HTMLInputElement>(null);
   const hote = useRef<HTMLDivElement>(null);
   const editeur = useRef<CornerEditor | null>(null);
   const [ouvert, setOuvert] = useState(false);
+  // À chaque scan, le nom proposé repart : le précédent a pu être pris.
+  useEffect(() => {
+    if (ouvert) setNom(nomPropose ?? "");
+  }, [ouvert, nomPropose]);
+
   const [cadrage, setCadrage] = useState<HTMLCanvasElement | null>(null);
   const [pages, setPages] = useState<Page[]>([]);
   const [choisie, setChoisie] = useState(0);
@@ -210,8 +225,10 @@ export function BoutonScanner({ onFichier, className }: { onFichier: (fichier: F
       }
       const r = await apiFetch("/api/scan/pdf", { method: "POST", body: corps, headers: getActiveAccountSlotHeaders() });
       if (!r.ok) throw new Error(String(r.status));
-      const nom = /filename="([^"]+)"/.exec(r.headers.get("content-disposition") ?? "")?.[1] ?? "scan.pdf";
-      onFichier(new File([await r.blob()], nom, { type: "application/pdf" }));
+      // Le nom choisi, `.pdf` ajouté s'il manque ; vide, celui du serveur.
+      const choisi = nom.trim().replace(/[/\\]/g, "-");
+      const nomFinal = choisi ? (/\.pdf$/i.test(choisi) ? choisi : `${choisi}.pdf`) : (/filename="([^"]+)"/.exec(r.headers.get("content-disposition") ?? "")?.[1] ?? "scan.pdf");
+      onFichier(new File([await r.blob()], nomFinal, { type: "application/pdf" }));
       fermer();
     } catch {
       setErreur(true);
@@ -292,7 +309,17 @@ export function BoutonScanner({ onFichier, className }: { onFichier: (fichier: F
                   ))}
                 </div>
                 {erreur && <p role="alert" className="px-3 text-sm text-destructive">{t("echec")}</p>}
-                <div className="flex gap-2 border-t border-border px-3 py-3">
+                <label className="flex items-center gap-2 border-t border-border px-3 pt-3 text-sm">
+                  <span className="shrink-0 text-muted-foreground">{t("nom")}</span>
+                  <input
+                    value={nom}
+                    onChange={(e) => setNom(e.target.value)}
+                    placeholder="scan.pdf"
+                    maxLength={120}
+                    className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+                  />
+                </label>
+                <div className="flex gap-2 px-3 py-3">
                   <Button type="button" variant="outline" className="flex-1" disabled={pages.length >= pagesMax || occupe} onClick={() => entree.current?.click()}>
                     <Plus className="mr-1.5 h-4 w-4" />
                     {t("page_suivante")}

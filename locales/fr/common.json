@@ -3901,7 +3901,8 @@
     "avant": "Avancer",
     "apres": "Reculer",
     "retirer": "Retirer la page",
-    "echec": "Le PDF n'a pas pu être composé"
+    "echec": "Le PDF n'a pas pu être composé",
+    "nom": "Nom"
   },
   "lms": {
     "fil_de_colle": "Commentaires",

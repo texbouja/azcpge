@@ -3901,7 +3901,8 @@
     "avant": "Move earlier",
     "apres": "Move later",
     "retirer": "Remove page",
-    "echec": "The PDF could not be composed"
+    "echec": "The PDF could not be composed",
+    "nom": "Name"
   },
   "lms": {
     "fil_de_colle": "Comments",
