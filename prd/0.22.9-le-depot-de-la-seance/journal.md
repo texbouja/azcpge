@@ -35,3 +35,9 @@ démonstration, colle DÉMO du 5 oct. :
 Nettoyage : le dépôt retiré par sa route (fichier du Drive compris), la
 démonstration reposée, mot de passe, sessions et rôle rendus, recomptés.
 La repose ne savait pas le dépôt : elle l'efface désormais.
+
+**Question** — Sadik, après la livraison : *Fichiers* n'a plus sa place
+parmi les onglets ; une section sous l'éditeur, au-dessus du programme de
+colle. Fait (`82d469e3`) : les onglets ne portent que les deux modes de la
+planche. Vu en ligne au poste et au téléphone, sans rien écrire ; mot de
+passe, sessions et rôle de recette rendus.
