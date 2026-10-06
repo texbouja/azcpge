@@ -85,11 +85,11 @@ function depotEnTypst(depot: Depot, continu: boolean | 'zone' | 'colonne'): stri
   // Dans la colonne d'un élève (A4 paysage) : chaque page tient sous son nom.
   if (continu === 'colonne') return pages.map((n) => `#align(center, ${image(n, 'height: 100mm, fit: "contain"')})`).join('\n#v(3mm)\n');
   if (continu === 'zone') return pages.map((n) => `#align(center, ${image(n, 'height: 150mm, fit: "contain"')})`).join('\n#v(3mm)\n');
+  // **Une image garde sa taille**, ramenée à la largeur si elle la dépasse :
+  // une petite figure ne s'étire pas sur toute la page (0.22.9).
+  if (depot.pages === null) return `#align(center, layout(taille => { let i = image(${chemin}); if measure(i).width > taille.width { image(${chemin}, width: 100%) } else { i } }))`;
   if (continu) return pages.map((n) => `#${image(n, 'width: 100%')}`).join('\n#v(3mm)\n');
-  // Paginé : une image garde sa taille, à pleine largeur au plus — incluse
-  // dans le texte, elle ne repousse pas la suite ; une page de PDF tient la
-  // place qui reste, puis la suivante.
-  if (depot.pages === null) return `#align(center, ${image(null, 'width: 100%')})`;
+  // Paginé : une page de PDF tient la place qui reste, puis la suivante.
   return pages
     .map((n) => `#grid(rows: (1fr,), align(center, ${image(n, 'width: 100%, height: 100%, fit: "contain"')}))`)
     .join('\n#pagebreak()\n');

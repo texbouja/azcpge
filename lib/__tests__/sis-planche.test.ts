@@ -58,6 +58,15 @@ describe.skipIf(!existsSync(BINAIRE))('la planche, composée par Typst', () => {
     expect(svg.subarray(0, 5).toString()).toBe('<svg ');
   }, 30_000);
 
+  it('une image du dépôt garde sa taille, ramenée à la largeur au besoin (0.22.9)', async () => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    const pieces = [{ texte: 'Soit la figure :' }, { depot: { chemin: '/d-2.png', pages: null } }];
+    for (const continu of [false, true]) {
+      const sortie = await composer(sourceDeLaPlanche(entete, pieces, continu), continu ? 'svg' : 'pdf', { 'd-2.png': png });
+      expect(sortie.length).toBeGreaterThan(100);
+    }
+  }, 30_000);
+
   it('un nom introuvable passe en donnée, jamais en code', () => {
     const s = sourceDeLaPlanche(entete, [{ introuvable: '#panic("non")' }]);
     expect(s).not.toMatch(/^#panic/m);
