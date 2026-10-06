@@ -80,3 +80,15 @@ planche hors des modes Texte et Markdown.
 au journal d'application ; puis 0115, sauvegarde prise avant. Après :
 `colles_planches` = id, creneau_id, semaine, mode, source, auteur, cree_le,
 modifie_le, eleve_id ; 69 planches ; santé 200, aucune erreur.
+
+**Contradiction** — 7 oct. : la purge des essais (`lib/taches/purger-les-avis.ts`,
+lancée à la main, aucun minuteur) lisait `colles_planches.fichier`, retirée
+par 0115 : elle échouait — sans dommage. Corrigée à rebours de ce qu'elle
+aurait fait : elle tient pour référencés les fichiers du **dépôt**
+(`colles_depots.noeud`) ; lue telle quelle sur l'ancienne colonne vide, elle
+aurait pris tous les fichiers du dépôt pour orphelins.
+
+**Question** — Sadik : *Mes tâches* ne montre plus rien. Relevé : rien n'y
+est dû à cet instant (23 h 37) — planches du lendemain complètes (3/3),
+cahiers écrits ; l'appel et le cahier de 8 h paraissent à leur heure.
+L'écran dit sa liste vide ; pas de régression.

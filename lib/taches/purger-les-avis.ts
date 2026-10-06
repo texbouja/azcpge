@@ -125,8 +125,10 @@ async function purgerLesPlanchesOrphelines(
   const base = baseSis();
   const lmsId = await dossierRacine(base, 'compte');
   if (!lmsId) return 0;
+  // Ce que le dépôt des séances tient (0.22.9) : les fichiers des planches y
+  // vivent depuis 0114, et la planche n'en porte plus aucun.
   const references = new Set(
-    ((await sql`SELECT fichier FROM colles_planches WHERE fichier IS NOT NULL`) as unknown as Array<{ fichier: string }>).map((r) => r.fichier)
+    ((await sql`SELECT noeud FROM colles_depots`) as unknown as Array<{ noeud: string }>).map((r) => r.noeud)
   );
   const colleurs = (await sql`
     SELECT DISTINCT lower(p.email) AS email FROM colles_creneaux cr JOIN personnes p ON p.id = cr.colleur_id WHERE NOT p.demonstration
