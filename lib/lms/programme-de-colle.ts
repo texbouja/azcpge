@@ -121,6 +121,16 @@ export async function leProgrammeDeLaSemaine(base: Base, classeId: string, matie
 }
 
 /** Posé ou remplacé. Rend `premiere` à la première publication. */
+/**
+ * **Le programme figé** (0.10.6, lot 3) : publié, il ne change plus à
+ * partir du lundi 0 h de sa semaine, heure du centre. Jamais publié, il peut
+ * encore l'être — mieux vaut tard qu'une semaine sans programme (Sadik,
+ * 7 oct.). Une règle, pas une tâche : rien ne se passe à minuit. Pur.
+ */
+export function programmeFige(semaine: string, aujourdhui: string, publie: boolean): boolean {
+  return publie && aujourdhui >= semaine;
+}
+
 export async function publierLeProgramme(base: Base, p: ProgrammeEcrit, auteur: string): Promise<{ premiere: boolean }> {
   const avant = await leProgrammeDeLaSemaine(base, p.classeId, p.matiereId, p.semaine);
   const champs = { notions: p.notions, mode: p.mode, details: p.details, auteur };

@@ -4149,7 +4149,9 @@
     "depot_retirer_inclus": "“{nom}” is included in {n, plural, one {# sheet} other {# sheets}}. Remove it from the files?",
     "depot_incluantes_titre": "Sheets that include it",
     "depot_gele": "Colle closed: the files are frozen.",
-    "erreur_depot_gele": "Colle closed: the files are frozen."
+    "erreur_depot_gele": "Colle closed: the files are frozen.",
+    "programme_fige": "Locked",
+    "programme_fige_titre": "Locked since the Monday of its week"
   },
   "sis": {
     "ecran_taches": "My tasks",

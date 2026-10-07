@@ -17,7 +17,8 @@ import { convertir, EditeurDeTexte, enMarkdown, type ModeDeTexte } from "@/compo
  * **Le programme de colle de la semaine** (chantier 0.28) — au professeur de
  * la matière dans la classe. La semaine visée d'abord : la suivante. Le
  * titre et les entrées du corpus (le champ du cahier), le détail dessous ;
- * *Publier* le rend visible aux élèves et aux colleurs.
+ * *Publier* le rend visible aux élèves et aux colleurs. Publié, il se fige
+ * le lundi de sa semaine (0.10.6) : il se lit, sans s'éditer.
  */
 interface Cours {
   classeId: string;
@@ -38,6 +39,7 @@ interface Reponse {
   cours: Cours[];
   classeId?: string;
   matiereId?: string;
+  fige?: boolean;
   programme: (ProgrammeDeColle & { publieLe: string; modifieLe: string | null }) | null;
 }
 
@@ -128,6 +130,8 @@ export function LmsProgrammeDeColle({ titre }: { titre: string }) {
         headers: { ...getActiveAccountSlotHeaders(), "content-type": "application/json" },
         body: JSON.stringify({ ...choix, notions, mode, details }),
       });
+      // Figé entre-temps (minuit passé) : la relecture le montre tel.
+      if (r.status === 409) return void charger(choix);
       if (!r.ok) return setEnvoi("echec");
       await charger(choix);
       setEnvoi("fait");
@@ -180,39 +184,56 @@ export function LmsProgrammeDeColle({ titre }: { titre: string }) {
         </div>
       </div>
 
-      <section className="space-y-1">
-        <h3 className="text-xs font-medium text-muted-foreground">{t("programme_titre")}</h3>
-        <ChampDeNotions key={`n-${version}`} classeId={choix.classeId} matiereId={choix.matiereId} notions={notions} onChange={(n) => { setNotions(n); setChange(true); setEnvoi("repos"); }} />
-      </section>
-
-      <section className="space-y-1">
-        <div className="flex items-center gap-2">
-          <h3 className="text-xs font-medium text-muted-foreground">{t("programme_details")}</h3>
-          <div role="tablist" className="inline-flex rounded-md border border-border p-0.5 text-xs">
-            {(["riche", "markdown"] as ModeDeTexte[]).map((m) => (
-              <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => changerDeMode(m)} className={cn("rounded px-2 py-0.5", mode === m ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
-                {t(`planche_mode_${m}`)}
-              </button>
-            ))}
+      {etat.fige && publie ? (
+        <section className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span title={t("programme_fige_titre")} className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
+              {t("programme_fige")}
+            </span>
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {t("programme_publie_le", { quand: quand(publie.publieLe) })}
+              {publie.modifieLe && ` · ${t("programme_modifie_le", { quand: quand(publie.modifieLe) })}`}
+            </span>
           </div>
-        </div>
-        <EditeurDeTexte key={`d-${version}`} mode={mode} source={details} onChange={(v) => { setDetails(v); setChange(true); setEnvoi("repos"); }} />
-      </section>
+          <ProgrammeLu programme={publie} />
+        </section>
+      ) : (
+        <>
+        <section className="space-y-1">
+          <h3 className="text-xs font-medium text-muted-foreground">{t("programme_titre")}</h3>
+          <ChampDeNotions key={`n-${version}`} classeId={choix.classeId} matiereId={choix.matiereId} notions={notions} onChange={(n) => { setNotions(n); setChange(true); setEnvoi("repos"); }} />
+        </section>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" onClick={() => void publier()} disabled={notions.length === 0 || envoi === "en_cours" || (!change && !!publie)} title={notions.length === 0 ? t("programme_titre_requis") : undefined}>
-          {envoi === "en_cours" && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
-          {envoi === "fait" && <Check className="mr-1.5 h-4 w-4" />}
-          {publie ? t("programme_mettre_a_jour") : t("programme_publier")}
-        </Button>
-        {envoi === "echec" && <span className="text-sm text-destructive">{t("cahier_echec")}</span>}
-        {publie && (
-          <span className="text-xs tabular-nums text-muted-foreground">
-            {t("programme_publie_le", { quand: quand(publie.publieLe) })}
-            {publie.modifieLe && ` · ${t("programme_modifie_le", { quand: quand(publie.modifieLe) })}`}
-          </span>
-        )}
-      </div>
+        <section className="space-y-1">
+          <div className="flex items-center gap-2">
+            <h3 className="text-xs font-medium text-muted-foreground">{t("programme_details")}</h3>
+            <div role="tablist" className="inline-flex rounded-md border border-border p-0.5 text-xs">
+              {(["riche", "markdown"] as ModeDeTexte[]).map((m) => (
+                <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => changerDeMode(m)} className={cn("rounded px-2 py-0.5", mode === m ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
+                  {t(`planche_mode_${m}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <EditeurDeTexte key={`d-${version}`} mode={mode} source={details} onChange={(v) => { setDetails(v); setChange(true); setEnvoi("repos"); }} />
+        </section>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="button" onClick={() => void publier()} disabled={notions.length === 0 || envoi === "en_cours" || (!change && !!publie)} title={notions.length === 0 ? t("programme_titre_requis") : undefined}>
+            {envoi === "en_cours" && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+            {envoi === "fait" && <Check className="mr-1.5 h-4 w-4" />}
+            {publie ? t("programme_mettre_a_jour") : t("programme_publier")}
+          </Button>
+          {envoi === "echec" && <span className="text-sm text-destructive">{t("cahier_echec")}</span>}
+          {publie && (
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {t("programme_publie_le", { quand: quand(publie.publieLe) })}
+              {publie.modifieLe && ` · ${t("programme_modifie_le", { quand: quand(publie.modifieLe) })}`}
+            </span>
+          )}
+        </div>
+        </>
+      )}
     </div>
   );
 }

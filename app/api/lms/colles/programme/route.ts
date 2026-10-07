@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { exigerEcran } from '@/lib/sis/garde';
 import { acteurDe } from '@/lib/lms/acces';
 import { personneParAdresse } from '@/lib/lms/groupes-en-base';
-import { coursDeColleDuProfesseur, leProgrammeDeLaSemaine, lireLeProgramme, publierLeProgramme, semaineSuivante } from '@/lib/lms/programme-de-colle';
+import { coursDeColleDuProfesseur, leProgrammeDeLaSemaine, lireLeProgramme, programmeFige, publierLeProgramme, semaineSuivante } from '@/lib/lms/programme-de-colle';
 import { lundiDe } from '@/lib/sis/colles-dates';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
 import { echec } from '@/lib/lms/reponses';
@@ -15,6 +15,9 @@ import { logger } from '@/lib/logger';
  * semaine** (0.28), au professeur de la matière dans la classe, et à lui
  * seul : pour tout autre, il n'existe pas (404). Les colleurs le lisent par
  * la planche, les élèves par *Mes colles*.
+ *
+ * Publié, il se fige le lundi 0 h de sa semaine (0.10.6) : `fige` le dit à
+ * l'écran, et le PUT le refuse (409).
  */
 async function leProfesseur(request: NextRequest) {
   const verdict = await exigerEcran(request, 'lms', 'consulter');
@@ -47,6 +50,7 @@ export async function GET(request: NextRequest) {
       cours,
       classeId: choisi.classeId,
       matiereId: choisi.matiereId,
+      fige: programmeFige(semaine, aujourdhui, !!programme),
       // Les instants partent en heures murales du centre : l'écran n'a pas de fuseau.
       programme: programme && {
         notions: programme.notions,
@@ -71,6 +75,10 @@ export async function PUT(request: NextRequest) {
     const { acteur, cours, garde } = p;
     const leCours = cours.find((c) => c.classeId === lu.programme.classeId && c.matiereId === lu.programme.matiereId);
     if (!leCours) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+    const avant = await leProgrammeDeLaSemaine(acteur.base, leCours.classeId, leCours.matiereId, lu.programme.semaine);
+    if (programmeFige(lu.programme.semaine, acteur.maintenant.slice(0, 10), !!avant)) {
+      return NextResponse.json({ error: 'programme_fige' }, { status: 409 });
+    }
     const { premiere } = await publierLeProgramme(acteur.base, lu.programme, acteur.adresse);
     await tracer({
       sujet: acteur.adresse,

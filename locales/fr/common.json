@@ -4149,7 +4149,9 @@
     "depot_retirer_inclus": "« {nom} » est inclus dans {n, plural, one {# planche} other {# planches}}. Le retirer du dépôt ?",
     "depot_incluantes_titre": "Planches qui l’incluent",
     "depot_gele": "Colle close : le dépôt est gelé.",
-    "erreur_depot_gele": "Colle close : le dépôt est gelé."
+    "erreur_depot_gele": "Colle close : le dépôt est gelé.",
+    "programme_fige": "Figé",
+    "programme_fige_titre": "Figé depuis le lundi de sa semaine"
   },
   "sis": {
     "ecran_taches": "Mes tâches",
