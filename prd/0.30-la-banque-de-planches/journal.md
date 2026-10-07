@@ -22,3 +22,16 @@ colleur y a tous les droits (`TOUT`, 0.20) : il pourrait changer un fichier
 gelé dans *Files*. Et lui ôter l'écriture sur `Banque/` l'empêcherait d'y
 déposer par la plateforme, qui agit en son nom. La banque vit donc à part,
 `banques/<colleur>/`, écrite au nom de `sisadmin@`.
+
+**Contradiction — le colleur ne peut citer un blob du compte du centre.**
+À la recette, copier une image de la banque au dépôt de la séance
+échouait : « You are not an owner of account lo ». Un fichier que le
+colleur dépose vient d'un blob de son compte à lui ; celui de la banque a
+été envoyé par `sisadmin@` au compte `lms`. L'image se relit au nom du
+centre et se renvoie au compte du colleur.
+
+**Chemin écarté — reconnaître une image déjà déposée à son blob.** Chaque
+envoi fait un blob neuf, même pour un contenu identique : la même planche
+copiée deux fois déposait `cercle.png` puis `cercle-2.png`. Une image de
+la banque se reconnaît au dépôt à son nom (ou `cercle-N.png`) et à sa
+taille.

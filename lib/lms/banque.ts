@@ -6,7 +6,7 @@ import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 import { jetonAuNomDe } from '@/lib/identite/jeton';
 import { stalwartInterne } from '@/lib/identite/mode';
 import type { Acteur } from '@/lib/lms/acces';
-import { LECTURE, creer, lireNoeuds, supprimer } from '@/lib/lms/fichiers';
+import { LECTURE, creer, supprimer } from '@/lib/lms/fichiers';
 import { dossierRacine, principaux } from '@/lib/lms/publications';
 import { nomDuDossier } from '@/lib/lms/arborescence';
 import { deposer, depotsDeLaSeance, type Depose } from '@/lib/lms/depot';
@@ -173,7 +173,7 @@ export async function retirerDeLaBanque(acteur: Acteur, id: string): Promise<boo
  * **Copier les planches de la banque dans une planche de colle** : chaque
  * lien `![[Nom#Planche N]]` du texte devient le texte de la planche,
  * précédé de sa source ; ses images entrent au dépôt de la séance — une
- * image déjà déposée (même contenu) n'y entre pas deux fois, un nom pris est
+ * image déjà déposée (même nom, même taille) n'y entre pas deux fois, un nom pris est
  * renommé et le texte suit. Un lien qui ne se résout pas reste tel quel.
  */
 export async function copierDeLaBanque(
@@ -191,10 +191,16 @@ export async function copierDeLaBanque(
     ? await acteur.base.select().from(banqueImages).where(inArray(banqueImages.fichierId, [...parNom.values()].map((f) => f.id)))
     : [];
 
-  // Ce que le dépôt de la séance porte déjà, par contenu.
-  const depots = await depotsDeLaSeance(acteur.base, seance.creneauId, seance.semaine);
-  const noeudsDuDepot = acteur.lmsId && depots.length ? await lireNoeuds(acteur.creds, acteur.lmsId, depots.map((d) => d.noeud)) : [];
-  const parBlob = new Map(noeudsDuDepot.flatMap((n) => (n.blobId ? [[n.blobId, depots.find((d) => d.noeud === n.id)!.nom] as const] : [])));
+  // Ce que le dépôt de la séance porte déjà : une image de la banque y est
+  // reconnue à son nom (ou au nom que le dépôt lui a donné, `cercle-2.png`)
+  // et à sa taille. Le blob ne la reconnaît pas : chaque envoi en fait un neuf.
+  const depots: Array<{ nom: string; taille: number | null }> = await depotsDeLaSeance(acteur.base, seance.creneauId, seance.semaine);
+  const dejaDeposee = (image: { nom: string; taille: number | null }) => {
+    const point = image.nom.lastIndexOf('.');
+    const [base, ext] = point > 0 ? [image.nom.slice(0, point), image.nom.slice(point)] : [image.nom, ''];
+    const memeNom = (nom: string) => nom === image.nom || (nom.startsWith(`${base}-`) && nom.endsWith(ext) && /^\d+$/.test(nom.slice(base.length + 1, nom.length - ext.length)));
+    return depots.find((d) => memeNom(d.nom) && d.taille !== null && d.taille === image.taille)?.nom;
+  };
 
   const copies = new Map<string, string>();
   const deposes: Array<Depose & { blobId: string }> = [];
@@ -221,18 +227,13 @@ export async function copierDeLaBanque(
     const renommages = new Map<string, string>();
     for (const nomImage of imagesIncluses(planche.texte, new Set(siennes.map((i) => i.nom)))) {
       const image = siennes.find((i) => i.nom === nomImage)!;
-      let nomAuDepot = parBlob.get(image.blobId);
+      let nomAuDepot = dejaDeposee(image);
       if (!nomAuDepot) {
         const blobId = await versLeColleur(image);
-        // Un même contenu déjà au dépôt n'y entre pas deux fois.
-        nomAuDepot = parBlob.get(blobId);
-        if (!nomAuDepot) {
-          const pose = await deposer(acteur, seance, { blobId, nom: image.nom, type: image.type, taille: image.taille });
-          deposes.push({ ...pose, blobId });
-          parBlob.set(blobId, pose.nom);
-          nomAuDepot = pose.nom;
-        }
-        parBlob.set(image.blobId, nomAuDepot);
+        const pose = await deposer(acteur, seance, { blobId, nom: image.nom, type: image.type, taille: image.taille });
+        deposes.push({ ...pose, blobId });
+        depots.push(pose);
+        nomAuDepot = pose.nom;
       }
       if (nomAuDepot !== image.nom) renommages.set(image.nom, nomAuDepot);
     }
