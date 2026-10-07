@@ -15,10 +15,12 @@ import { lundiDe } from "@/lib/sis/colles-dates";
  * ce que le centre attend de la personne, et ce qu'elle se pose à elle.
  *
  * Une tâche due ne se coche pas ici : elle s'ouvre, se fait là où elle se
- * fait, et quitte la liste à la lecture suivante. Les heures sont murales :
- * elles se lisent telles qu'écrites, sans `Date`.
+ * fait, et se lit terminée à la lecture suivante. Chaque tâche porte son
+ * statut (0.29.1) ; les terminées restent, barrées, sauf à les masquer. Les
+ * heures sont murales : elles se lisent telles qu'écrites, sans `Date`.
  */
 type Genre = "appel" | "cahier" | "planches" | "rapports" | "programme";
+type Statut = "a_venir" | "ouverte" | "en_retard" | "terminee";
 
 interface TacheDue {
   genre: Genre;
@@ -29,7 +31,7 @@ interface TacheDue {
   matiere: string | null;
   nombre: number | null;
   lien: string;
-  enRetard: boolean;
+  statut: Statut;
 }
 
 interface TachePersonnelle {
@@ -39,6 +41,7 @@ interface TachePersonnelle {
   jour: string | null;
   heure: string | null;
   faite: boolean;
+  statut: Statut;
 }
 
 interface Reponse {
@@ -61,6 +64,18 @@ const ICONES: Record<Genre, typeof UserCheck> = {
   programme: CalendarClock,
 };
 const MEMOIRE = "azcpge.sis.taches";
+const MEMOIRE_MASQUE = "azcpge.sis.taches.masquer";
+const PUCES: Record<Statut, string> = {
+  a_venir: "bg-muted text-muted-foreground",
+  ouverte: "bg-primary/10 text-primary",
+  en_retard: "bg-destructive/10 text-destructive",
+  terminee: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+};
+
+function PuceDeStatut({ statut }: { statut: Statut }) {
+  const t = useTranslations("sis");
+  return <span className={cn("flex-none rounded px-1.5 py-0.5 text-xs font-medium", PUCES[statut])}>{t(`tache_statut_${statut}`)}</span>;
+}
 
 export function MesTaches() {
   const t = useTranslations("sis");
@@ -68,7 +83,7 @@ export function MesTaches() {
   const [du, setDu] = useState<string | null>(null);
   const [etat, setEtat] = useState<Reponse | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [faites, setFaites] = useState(false);
+  const [masquer, setMasquer] = useState(false);
   const [editee, setEditee] = useState<TachePersonnelle | "nouvelle" | null>(null);
 
   // La vue retenue se lit après le montage : le serveur n'a pas de stockage.
@@ -76,6 +91,7 @@ export function MesTaches() {
     let retenue: Vue = "jour";
     try {
       if (localStorage.getItem(MEMOIRE) === "semaine") retenue = "semaine";
+      setMasquer(localStorage.getItem(MEMOIRE_MASQUE) === "1");
     } catch {
       /* préférence de confort : sans stockage, la vue du jour */
     }
@@ -109,14 +125,27 @@ export function MesTaches() {
     }
   };
 
+  const basculerMasque = () => {
+    setMasquer((m) => {
+      try {
+        localStorage.setItem(MEMOIRE_MASQUE, m ? "0" : "1");
+      } catch {
+        /* préférence de confort */
+      }
+      return !m;
+    });
+  };
+
+  // Cochée, elle se lit terminée tout de suite ; décochée, la lecture
+  // suivante dit son statut — c'est le serveur qui sait l'heure du centre.
   const cocher = async (p: TachePersonnelle) => {
-    setEtat((e) => e && { ...e, personnelles: e.personnelles.map((x) => (x.id === p.id ? { ...x, faite: !p.faite } : x)) });
-    const r = await apiFetch(`/api/sis/taches/personnelles/${encodeURIComponent(p.id)}`, {
+    setEtat((e) => e && { ...e, personnelles: e.personnelles.map((x) => (x.id === p.id ? { ...x, faite: !p.faite, statut: p.faite ? x.statut : "terminee" } : x)) });
+    await apiFetch(`/api/sis/taches/personnelles/${encodeURIComponent(p.id)}`, {
       method: "PATCH",
       headers: { ...getActiveAccountSlotHeaders(), "content-type": "application/json" },
       body: JSON.stringify({ faite: !p.faite }),
     }).catch(() => null);
-    if (!r?.ok) void charger();
+    void charger();
   };
 
   const courant = etat?.du ?? du;
@@ -128,8 +157,8 @@ export function MesTaches() {
   // jour, ce qui précède la semaine en tête, ce qui n'a pas de jour à la fin.
   const groupes = (() => {
     if (!etat || !debut) return [];
-    const dues = etat.taches;
-    const perso = etat.personnelles.filter((p) => faites || !p.faite);
+    const dues = etat.taches.filter((d) => !masquer || d.statut !== "terminee");
+    const perso = etat.personnelles.filter((p) => !masquer || p.statut !== "terminee");
     if (vue === "jour") return [{ cle: "jour", titre: null as string | null, dues, perso }];
     const fin = jourDecale(debut, 7);
     const jours = Array.from({ length: 7 }, (_, i) => jourDecale(debut, i));
@@ -187,12 +216,12 @@ export function MesTaches() {
         <div className="ms-auto flex items-center gap-2">
           <button
             type="button"
-            aria-pressed={faites}
-            onClick={() => setFaites((f) => !f)}
-            className={cn("inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-sm", faites ? "border-primary text-primary" : "border-border hover:bg-muted")}
+            aria-pressed={masquer}
+            onClick={basculerMasque}
+            className={cn("inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-sm", masquer ? "border-primary text-primary" : "border-border hover:bg-muted")}
           >
             <ListChecks className="w-4 h-4" />
-            {t("taches_faites")}
+            {t("taches_masquer_terminees")}
           </button>
           {etat?.peutEcrire && (
             <button
@@ -228,7 +257,7 @@ export function MesTaches() {
                     <LigneDue key={d.cle} tache={d} jourVisible={vue === "jour" && d.jour !== debut} leJour={leJour} />
                   ))}
                   {g.perso.map((p) => (
-                    <li key={p.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+                    <li key={p.id} className={cn("flex items-center gap-3 px-3 py-2 text-sm", p.statut === "a_venir" && "text-muted-foreground")}>
                       <input
                         type="checkbox"
                         checked={p.faite}
@@ -241,12 +270,13 @@ export function MesTaches() {
                         type="button"
                         onClick={() => etat.peutEcrire && setEditee(p)}
                         title={p.note ?? undefined}
-                        className={cn("min-w-0 flex-1 truncate text-start", p.faite && "text-muted-foreground line-through")}
+                        className={cn("min-w-0 flex-1 truncate text-start", p.statut === "terminee" && "text-muted-foreground line-through")}
                       >
                         {p.titre}
                       </button>
                       {vue === "jour" && p.jour && p.jour !== debut && <span className="text-xs tabular-nums text-muted-foreground">{leJour(p.jour)}</span>}
                       {p.heure && <span className="text-xs tabular-nums text-muted-foreground">{p.heure}</span>}
+                      <PuceDeStatut statut={p.statut} />
                     </li>
                   ))}
                 </ul>
@@ -273,17 +303,23 @@ export function MesTaches() {
 function LigneDue({ tache: d, jourVisible, leJour }: { tache: TacheDue; jourVisible: boolean; leJour: (j: string) => string }) {
   const t = useTranslations("sis");
   const Icone = ICONES[d.genre];
+  const terminee = d.statut === "terminee";
   return (
     <li>
-      <Link href={d.lien as never} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 text-sm hover:bg-muted">
+      <Link
+        href={d.lien as never}
+        className={cn("flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 text-sm hover:bg-muted", (terminee || d.statut === "a_venir") && "text-muted-foreground")}
+      >
         <Icone className="h-4 w-4 flex-none text-muted-foreground" />
-        <span className="font-medium">{t(`tache_${d.genre}`)}</span>
-        {(d.classe || d.matiere) && <span className="min-w-0 truncate">{[d.classe, d.matiere].filter(Boolean).join(" · ")}</span>}
-        {d.nombre !== null && <span className="tabular-nums text-muted-foreground">{t(`tache_${d.genre}_n`, { n: d.nombre })}</span>}
+        <span className={cn("flex min-w-0 flex-wrap items-center gap-x-3", terminee && "line-through")}>
+          <span className="font-medium">{t(`tache_${d.genre}`)}</span>
+          {(d.classe || d.matiere) && <span className="min-w-0 truncate">{[d.classe, d.matiere].filter(Boolean).join(" · ")}</span>}
+          {d.nombre !== null && <span className="tabular-nums text-muted-foreground">{t(`tache_${d.genre}_n`, { n: d.nombre })}</span>}
+        </span>
         <span className="ms-auto flex items-center gap-2 text-xs tabular-nums text-muted-foreground">
           {jourVisible && <span>{leJour(d.jour)}</span>}
           {d.heure && <span>{d.heure}</span>}
-          {d.enRetard && <span className="rounded bg-destructive/10 px-1.5 py-0.5 font-medium text-destructive">{t("taches_en_retard")}</span>}
+          <PuceDeStatut statut={d.statut} />
         </span>
       </Link>
     </li>

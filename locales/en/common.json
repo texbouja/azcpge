@@ -4159,10 +4159,8 @@
     "taches_jour_precedent": "Previous day",
     "taches_jour_suivant": "Next day",
     "taches_aujourdhui": "Today",
-    "taches_faites": "Done",
     "taches_avant": "Earlier",
     "taches_sans_jour": "No date",
-    "taches_en_retard": "Overdue",
     "taches_nouvelle": "New task",
     "taches_supprimer": "Delete",
     "tache_titre": "Title",
@@ -5007,7 +5005,12 @@
     "reinitialiser_titre": "Reset the password of {nom}?",
     "reinitialiser_message": "The current password stops working at once and sessions are closed. A seven-day link is sent to the personal address.",
     "invitation_resultat_reinitialisee": "{nom}: password reset, link sent.",
-    "invitation_resultat_reinitialisation_refusee": "{nom}: sending failed. The password is already removed: resend."
+    "invitation_resultat_reinitialisation_refusee": "{nom}: sending failed. The password is already removed: resend.",
+    "taches_masquer_terminees": "Hide completed",
+    "tache_statut_a_venir": "Upcoming",
+    "tache_statut_ouverte": "Open",
+    "tache_statut_en_retard": "Overdue",
+    "tache_statut_terminee": "Done"
   },
   "totp_reauth": {
     "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."

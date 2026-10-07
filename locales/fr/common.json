@@ -4159,10 +4159,8 @@
     "taches_jour_precedent": "Jour précédent",
     "taches_jour_suivant": "Jour suivant",
     "taches_aujourdhui": "Aujourd’hui",
-    "taches_faites": "Faites",
     "taches_avant": "Avant",
     "taches_sans_jour": "Sans date",
-    "taches_en_retard": "En retard",
     "taches_nouvelle": "Nouvelle tâche",
     "taches_supprimer": "Supprimer",
     "tache_titre": "Titre",
@@ -5007,7 +5005,12 @@
     "reinitialiser_titre": "Réinitialiser le mot de passe de {nom} ?",
     "reinitialiser_message": "Son mot de passe actuel cesse aussitôt de valoir et ses sessions se ferment. Un lien de sept jours part à son adresse personnelle.",
     "invitation_resultat_reinitialisee": "{nom} : mot de passe réinitialisé, lien envoyé.",
-    "invitation_resultat_reinitialisation_refusee": "{nom} : l’envoi a échoué. Le mot de passe est déjà retiré : relancez."
+    "invitation_resultat_reinitialisation_refusee": "{nom} : l’envoi a échoué. Le mot de passe est déjà retiré : relancez.",
+    "taches_masquer_terminees": "Masquer les terminées",
+    "tache_statut_a_venir": "À venir",
+    "tache_statut_ouverte": "Ouverte",
+    "tache_statut_en_retard": "En retard",
+    "tache_statut_terminee": "Terminée"
   },
   "totp_reauth": {
     "conseil_oauth": "Pour ne plus être sollicité à chaque fois, demandez à l'administration d'activer l'authentification OAuth (celle de l'Annuaire du centre, ou un fournisseur d'identité externe)."
