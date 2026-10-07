@@ -36,7 +36,7 @@ vi.mock('@/lib/taches-dues/appel', () => ({ seancesSansAppel: (...a: unknown[]) 
 vi.mock('@/lib/taches-dues/cahier', () => ({ seancesDuCahier: (...a: unknown[]) => lectures.cahier(...(a as [])) }));
 vi.mock('@/lib/taches-dues/planches', () => ({ collesAPlancher: (...a: unknown[]) => lectures.planches(...(a as [])) }));
 vi.mock('@/lib/taches-dues/rapports', () => ({ rapportsACompleter: (...a: unknown[]) => lectures.rapports(...(a as [])) }));
-vi.mock('@/lib/sis/taches-personnelles', () => ({ tachesDeLaVue: async () => [] }));
+vi.mock('@/lib/sis/taches-personnelles', () => ({ tachesDeLaVue: async () => [], statutPersonnel: () => 'ouverte' }));
 vi.mock('@/lib/taches-dues/programme', () => ({ coursDuProgramme: (...a: unknown[]) => lectures.programme(...(a as [])) }));
 
 const { GET } = await import('@/app/api/sis/taches/route');

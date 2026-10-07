@@ -35,6 +35,8 @@ export interface LectureDesAppels {
   avecDemonstration?: boolean;
   /** Le rappel ne relit pas ce qu'il a déjà réclamé (l'index partiel porte ce filtre). */
   sansRappel?: boolean;
+  /** Les séances dont l'appel est fait aussi : *Mes tâches* les montre terminées (0.29.1). */
+  avecFaits?: boolean;
 }
 
 export async function seancesSansAppel(sql: Sql, l: LectureDesAppels): Promise<SeanceSansAppel[]> {
@@ -57,7 +59,7 @@ export async function seancesSansAppel(sql: Sql, l: LectureDesAppels): Promise<S
             AND a.matiere_id = s.matiere_id
             AND a.annee = s.annee
       LEFT JOIN personnes p ON p.id = COALESCE(s.remplacant_id, a.personne_id)
-     WHERE s.appel_le IS NULL
+     WHERE ${l.avecFaits ? sql`TRUE` : sql`s.appel_le IS NULL`}
        AND s.type IN ('cours', 'td', 'tp')
        AND s.debut >= ${l.depuis}::text::timestamp
        AND s.debut < ${l.jusqua}::text::timestamp

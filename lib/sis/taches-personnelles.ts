@@ -5,7 +5,7 @@
 import { and, asc, eq, gte, isNotNull, isNull, lt, or } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { tachesPersonnelles } from '@/db/schema';
-import { bornesDeLaVue, JOURS_DE_RETARD, type Vue } from '@/lib/taches-dues/liste';
+import { bornesDeLaVue, JOURS_DE_RETARD, type Statut, type Vue } from '@/lib/taches-dues/liste';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -72,6 +72,21 @@ export async function tachesDeLaVue(base: Base, personneId: string, vue: Vue, du
     )
     .orderBy(asc(t.jour), asc(t.heure), asc(t.creeLe));
   return lignes.map(enTache);
+}
+
+/**
+ * **Le statut d'une tâche personnelle** (0.29.1) : cochée, terminée ; sans
+ * jour, ouverte ; sinon son jour — et son heure, le jour même — la dit à
+ * venir, ouverte ou en retard. `mur` : l'heure murale du centre,
+ * `AAAA-MM-JJ HH:MM`. Pur.
+ */
+export function statutPersonnel(t: Pick<TachePersonnelle, 'faite' | 'jour' | 'heure'>, mur: string): Statut {
+  if (t.faite) return 'terminee';
+  if (!t.jour) return 'ouverte';
+  const aujourdhui = mur.slice(0, 10);
+  if (t.jour > aujourdhui) return 'a_venir';
+  if (t.jour < aujourdhui) return 'en_retard';
+  return t.heure && t.heure <= mur.slice(11, 16) ? 'en_retard' : 'ouverte';
 }
 
 export async function poserLaTache(base: Base, personneId: string, s: SaisieDeTache): Promise<TachePersonnelle> {

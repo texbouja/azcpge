@@ -6,14 +6,14 @@
  *
  * Les tâches dues se lisent par les mêmes fonctions que les rappels
  * (`lib/taches-dues/`) : la liste ne contredit jamais un courrier. Elles ne
- * se gardent nulle part — un appel fait au SIS ou un cahier écrit au LMS
- * quitte la liste à la lecture suivante.
+ * se gardent nulle part — un appel fait au SIS ou un cahier écrit au LMS se
+ * lit terminé à la lecture suivante (0.29.1).
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { baseSis, clientSis } from '@/db/client';
 import { exigerEcran } from '@/lib/sis/garde';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
-import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
+import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
 import { jourDecale } from '@/lib/sis/recurrence';
 import { lundiDe } from '@/lib/sis/colles-dates';
 import { semaineSuivante } from '@/lib/lms/programme-de-colle';
@@ -23,11 +23,11 @@ import { seancesDuCahier } from '@/lib/taches-dues/cahier';
 import { collesAPlancher } from '@/lib/taches-dues/planches';
 import { rapportsACompleter } from '@/lib/taches-dues/rapports';
 import { coursDuProgramme } from '@/lib/taches-dues/programme';
-import { JOURS_DE_RETARD, dansLaVue, tachesDues, type Vue } from '@/lib/taches-dues/liste';
+import { JOURS_DE_RETARD, bornesDeLaVue, dansLaVue, tachesDues, type Vue } from '@/lib/taches-dues/liste';
 import { REGLAGES, apresLaMiseEnService } from '@/lib/taches-dues/reglages';
 import { eq } from 'drizzle-orm';
 import { personnes } from '@/db/schema';
-import { tachesDeLaVue } from '@/lib/sis/taches-personnelles';
+import { statutPersonnel, tachesDeLaVue } from '@/lib/sis/taches-personnelles';
 import { logger } from '@/lib/logger';
 
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
@@ -49,51 +49,50 @@ export async function GET(request: NextRequest) {
     const personneId = await personneParAdresse(base, verdict.garde.adresse);
     if (!personneId) return NextResponse.json({ aujourdhui, vue, du, taches: [], personnelles: [], peutEcrire: false });
 
-    // Tout ce qui peut attendre à cet instant : sept jours de retard, et les
-    // planches de demain. Le responsable borne déjà à la personne : un compte
+    // Tout ce qui peut attendre à cet instant — sept jours de retard, les
+    // planches de demain — et tous les jours de la vue, pour ce qui y est à
+    // venir ou terminé. Le responsable borne déjà à la personne : un compte
     // de démonstration lit la démonstration, un compte réel n'y tient rien.
     const sql = clientSis();
     // Rien d'antérieur à la mise en service (0107), sauf pour la
     // démonstration : elle doit toujours avoir de quoi montrer.
     const [moi] = await base.select({ demonstration: personnes.demonstration }).from(personnes).where(eq(personnes.id, personneId)).limit(1);
     const lancement = moi?.demonstration ? null : miseEnService;
+    const vueBornee = bornesDeLaVue(vue, du);
+    const premier = [jourDecale(aujourdhui, -(JOURS_DE_RETARD + 1)), vueBornee.debut].sort()[0];
+    const dernier = [jourDecale(aujourdhui, 2), vueBornee.fin].sort()[1];
     const bornes = {
-      depuis: apresLaMiseEnService(`${jourDecale(aujourdhui, -(JOURS_DE_RETARD + 1))} 00:00:00`, lancement),
-      jusqua: `${jourDecale(aujourdhui, 2)} 00:00:00`,
+      depuis: apresLaMiseEnService(`${premier} 00:00:00`, lancement),
+      jusqua: `${dernier} 00:00:00`,
       responsable: personneId,
       avecDemonstration: true
     };
     const semaine = lundiDe(aujourdhui);
     const suivante = semaineSuivante(aujourdhui);
-    const [appels, cahier, planches, courante, precedente, programme, personnelles] = await Promise.all([
-      seancesSansAppel(sql, bornes),
+    // Les rapports : la semaine courante, la précédente, et celle de la vue.
+    const semaines = [...new Set([semaine, jourDecale(semaine, -7), lundiDe(vueBornee.debut)])].filter((s) => !lancement || jourDecale(s, 7) > lancement);
+    const [appels, cahier, planches, rapports, programme, personnelles] = await Promise.all([
+      seancesSansAppel(sql, { ...bornes, avecFaits: true }),
       seancesDuCahier(sql, bornes),
       collesAPlancher(sql, bornes),
-      rapportsACompleter(sql, { semaine, responsable: personneId, avecDemonstration: true }),
-      rapportsACompleter(sql, { semaine: jourDecale(semaine, -7), responsable: personneId, avecDemonstration: true }),
+      Promise.all(
+        semaines.map(async (s) =>
+          (await rapportsACompleter(sql, { semaine: s, responsable: personneId, avecDemonstration: true, avecFaits: true })).map((r) => ({ ...r, semaine: s }))
+        )
+      ),
       coursDuProgramme(sql, { semaine: suivante, annee: anneeScolaire(suivante), responsable: personneId, avecDemonstration: true }),
       tachesDeLaVue(base, personneId, vue, du, aujourdhui, maintenant)
     ]);
 
-    const taches = tachesDues(
-      {
-        appels,
-        cahier,
-        planches,
-        rapports: [...courante.map((r) => ({ ...r, semaine })), ...precedente.map((r) => ({ ...r, semaine: jourDecale(semaine, -7) }))].filter(
-          (r) => !lancement || jourDecale(r.semaine, 7) > lancement
-        ),
-        programme
-      },
-      { maintenant, fuseau, reglages: REGLAGES }
-    );
+    const taches = tachesDues({ appels, cahier, planches, rapports: rapports.flat(), programme }, { maintenant, fuseau, reglages: REGLAGES });
+    const mur = heureMuraleDuCentre(maintenant, fuseau).replace('T', ' ');
 
     return NextResponse.json({
       aujourdhui,
       vue,
       du,
       taches: taches.filter((t) => dansLaVue(t, vue, du, aujourdhui)),
-      personnelles,
+      personnelles: personnelles.map((t) => ({ ...t, statut: statutPersonnel(t, mur) })),
       peutEcrire: verdict.garde.ecrit('taches')
     });
   } catch (error) {

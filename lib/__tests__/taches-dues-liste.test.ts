@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dansLaVue, tachesDues, type Lectures } from '@/lib/taches-dues/liste';
+import { statutPersonnel } from '@/lib/sis/taches-personnelles';
 
 // Lundi 5 octobre 2026 ; le fuseau UTC rend les instants lisibles.
 const F = 'UTC';
@@ -24,15 +25,18 @@ const cours = {
   aDesColles: true, aUnProgramme: false, rappelLe: null
 };
 
+const statut = (iso: string, lu: Partial<Lectures>) => a(iso, lu).map((t) => t.statut);
+
 describe('tachesDues — l’appel', () => {
-  it('paraît au début de la séance, en retard après le délai du rappel', () => {
-    expect(a('2026-10-06T09:59:00', { appels: [appel] })).toEqual([]);
-    expect(a('2026-10-06T10:10:00', { appels: [appel] })[0]).toMatchObject({ genre: 'appel', heure: '10:00', enRetard: false });
-    expect(a('2026-10-06T10:31:00', { appels: [appel] })[0].enRetard).toBe(true);
+  it('à venir avant la séance, ouvert au début, en retard après le délai du rappel', () => {
+    expect(statut('2026-10-06T09:59:00', { appels: [appel] })).toEqual(['a_venir']);
+    expect(a('2026-10-06T10:10:00', { appels: [appel] })[0]).toMatchObject({ genre: 'appel', heure: '10:00', statut: 'ouverte' });
+    expect(statut('2026-10-06T10:31:00', { appels: [appel] })).toEqual(['en_retard']);
   });
 
-  it('quitte la liste une fois fait, ou sept jours après l’échéance', () => {
-    expect(a('2026-10-06T10:10:00', { appels: [{ ...appel, appelLe: new Date() }] })).toEqual([]);
+  it('terminé une fois fait, même après l’échéance ; en retard, il part sept jours après', () => {
+    expect(statut('2026-10-06T10:10:00', { appels: [{ ...appel, appelLe: new Date() }] })).toEqual(['terminee']);
+    expect(statut('2026-10-20T10:10:00', { appels: [{ ...appel, appelLe: new Date() }] })).toEqual(['terminee']);
     expect(a('2026-10-13T10:29:00', { appels: [appel] })).toHaveLength(1);
     expect(a('2026-10-13T10:31:00', { appels: [appel] })).toEqual([]);
   });
@@ -43,58 +47,80 @@ describe('tachesDues — l’appel', () => {
 });
 
 describe('tachesDues — le cahier', () => {
-  it('paraît à la fin de la séance, en retard à l’heure du rappel', () => {
-    expect(a('2026-10-06T10:30:00', { cahier: [cahier] })).toEqual([]);
-    expect(a('2026-10-06T11:00:00', { cahier: [cahier] })[0]).toMatchObject({ genre: 'cahier', enRetard: false });
-    expect(a('2026-10-06T19:00:00', { cahier: [cahier] })[0].enRetard).toBe(true);
-    expect(a('2026-10-06T11:00:00', { cahier: [{ ...cahier, aUneEntree: true }] })).toEqual([]);
+  it('à venir jusqu’à la fin de la séance, en retard à l’heure du rappel, terminé une fois écrit', () => {
+    expect(statut('2026-10-06T10:30:00', { cahier: [cahier] })).toEqual(['a_venir']);
+    expect(a('2026-10-06T11:00:00', { cahier: [cahier] })[0]).toMatchObject({ genre: 'cahier', statut: 'ouverte' });
+    expect(statut('2026-10-06T19:00:00', { cahier: [cahier] })).toEqual(['en_retard']);
+    expect(statut('2026-10-06T11:00:00', { cahier: [{ ...cahier, aUneEntree: true }] })).toEqual(['terminee']);
   });
 });
 
 describe('tachesDues — les planches', () => {
-  it('paraissent la veille à 19 h, en retard au début de la colle', () => {
-    expect(a('2026-10-05T18:59:00', { planches: [colle] })).toEqual([]);
-    expect(a('2026-10-05T19:00:00', { planches: [colle] })[0]).toMatchObject({ genre: 'planches', nombre: 2, enRetard: false });
-    expect(a('2026-10-06T14:00:00', { planches: [colle] })[0].enRetard).toBe(true);
+  it('ouvertes la veille à 19 h, en retard au début de la colle', () => {
+    expect(statut('2026-10-05T18:59:00', { planches: [colle] })).toEqual(['a_venir']);
+    expect(a('2026-10-05T19:00:00', { planches: [colle] })[0]).toMatchObject({ genre: 'planches', nombre: 2, statut: 'ouverte' });
+    expect(statut('2026-10-06T14:00:00', { planches: [colle] })).toEqual(['en_retard']);
   });
 
-  it('se taisent quand chaque élève a la sienne', () => {
-    expect(a('2026-10-05T20:00:00', { planches: [{ ...colle, planches: 3 }] })).toEqual([]);
+  it('terminées quand chaque élève a la sienne ; le compte dit alors combien', () => {
+    expect(a('2026-10-05T20:00:00', { planches: [{ ...colle, planches: 3 }] })[0]).toMatchObject({ statut: 'terminee', nombre: 3 });
   });
 });
 
 describe('tachesDues — les rapports', () => {
-  it('attendent la semaine, en retard le samedi à 14 h', () => {
-    const r = { id: 'p', email: 'p@x', rapports: 4, rappelLe: null, semaine: '2026-10-05' };
-    expect(a('2026-10-07T09:00:00', { rapports: [r] })[0]).toMatchObject({ genre: 'rapports', nombre: 4, jour: '2026-10-10', enRetard: false });
-    expect(a('2026-10-10T14:00:00', { rapports: [r] })[0].enRetard).toBe(true);
+  const r = { id: 'p', email: 'p@x', rapports: 4, total: 6, rappelLe: null, semaine: '2026-10-05' };
+  it('ouverts la semaine, en retard le samedi à 14 h', () => {
+    expect(a('2026-10-07T09:00:00', { rapports: [r] })[0]).toMatchObject({ genre: 'rapports', nombre: 4, jour: '2026-10-10', statut: 'ouverte' });
+    expect(statut('2026-10-10T14:00:00', { rapports: [r] })).toEqual(['en_retard']);
+  });
+
+  it('terminés quand tous sont partis', () => {
+    expect(a('2026-10-10T15:00:00', { rapports: [{ ...r, rapports: 0 }] })[0]).toMatchObject({ statut: 'terminee', nombre: 6 });
   });
 });
 
 describe('tachesDues — le programme', () => {
-  it('ne paraît que du vendredi 19 h au dimanche soir', () => {
-    expect(a('2026-10-08T20:00:00', { programme: [cours] })).toEqual([]);
-    expect(a('2026-10-09T18:59:00', { programme: [cours] })).toEqual([]);
-    expect(a('2026-10-09T19:00:00', { programme: [cours] })[0]).toMatchObject({ genre: 'programme', jour: '2026-10-09', enRetard: false });
-    expect(a('2026-10-11T23:59:00', { programme: [cours] })).toHaveLength(1);
-    expect(a('2026-10-12T00:00:00', { programme: [cours] })).toEqual([]);
+  it('à venir jusqu’au vendredi 19 h, ouvert jusqu’au dimanche soir, effacé au lundi', () => {
+    expect(statut('2026-10-08T20:00:00', { programme: [cours] })).toEqual(['a_venir']);
+    expect(statut('2026-10-09T18:59:00', { programme: [cours] })).toEqual(['a_venir']);
+    expect(a('2026-10-09T19:00:00', { programme: [cours] })[0]).toMatchObject({ genre: 'programme', jour: '2026-10-09', statut: 'ouverte' });
+    expect(statut('2026-10-11T23:59:00', { programme: [cours] })).toEqual(['ouverte']);
   });
 
-  it('vise la semaine suivante, et seulement un cours qui a des colles sans programme', () => {
+  it('vise la semaine suivante ; terminé une fois publié ; rien sans colles', () => {
     expect(a('2026-10-10T09:00:00', { programme: [cours] })[0].lien).toContain('semaine=2026-10-12');
-    expect(a('2026-10-10T09:00:00', { programme: [{ ...cours, aUnProgramme: true }] })).toEqual([]);
+    expect(statut('2026-10-10T09:00:00', { programme: [{ ...cours, aUnProgramme: true }] })).toEqual(['terminee']);
     expect(a('2026-10-10T09:00:00', { programme: [{ ...cours, aDesColles: false }] })).toEqual([]);
   });
 });
 
 describe('dansLaVue', () => {
   it('la vue qui contient aujourd’hui montre tout ce qui attend', () => {
-    expect(dansLaVue({ jour: '2026-10-01' }, 'jour', '2026-10-06', '2026-10-06')).toBe(true);
-    expect(dansLaVue({ jour: '2026-10-01' }, 'semaine', '2026-10-07', '2026-10-06')).toBe(true);
+    expect(dansLaVue({ jour: '2026-10-01', statut: 'en_retard' }, 'jour', '2026-10-06', '2026-10-06')).toBe(true);
+    expect(dansLaVue({ jour: '2026-10-07', statut: 'ouverte' }, 'jour', '2026-10-06', '2026-10-06')).toBe(true);
+    expect(dansLaVue({ jour: '2026-10-01', statut: 'en_retard' }, 'semaine', '2026-10-07', '2026-10-06')).toBe(true);
+  });
+
+  it('terminée ou à venir, une tâche ne se montre qu’à son jour', () => {
+    expect(dansLaVue({ jour: '2026-10-01', statut: 'terminee' }, 'jour', '2026-10-06', '2026-10-06')).toBe(false);
+    expect(dansLaVue({ jour: '2026-10-07', statut: 'a_venir' }, 'jour', '2026-10-06', '2026-10-06')).toBe(false);
+    expect(dansLaVue({ jour: '2026-10-07', statut: 'a_venir' }, 'semaine', '2026-10-06', '2026-10-06')).toBe(true);
   });
 
   it('une autre vue, ses seuls jours', () => {
-    expect(dansLaVue({ jour: '2026-10-01' }, 'jour', '2026-10-02', '2026-10-06')).toBe(false);
-    expect(dansLaVue({ jour: '2026-10-01' }, 'semaine', '2026-09-30', '2026-10-06')).toBe(true);
+    expect(dansLaVue({ jour: '2026-10-01', statut: 'en_retard' }, 'jour', '2026-10-02', '2026-10-06')).toBe(false);
+    expect(dansLaVue({ jour: '2026-10-01', statut: 'terminee' }, 'semaine', '2026-09-30', '2026-10-06')).toBe(true);
+  });
+});
+
+describe('statutPersonnel', () => {
+  const mur = '2026-10-06 11:00';
+  it('cochée, terminée ; sans jour, ouverte ; sinon selon son jour et son heure', () => {
+    expect(statutPersonnel({ faite: true, jour: '2026-10-01', heure: null }, mur)).toBe('terminee');
+    expect(statutPersonnel({ faite: false, jour: null, heure: null }, mur)).toBe('ouverte');
+    expect(statutPersonnel({ faite: false, jour: '2026-10-07', heure: null }, mur)).toBe('a_venir');
+    expect(statutPersonnel({ faite: false, jour: '2026-10-05', heure: null }, mur)).toBe('en_retard');
+    expect(statutPersonnel({ faite: false, jour: '2026-10-06', heure: '14:00' }, mur)).toBe('ouverte');
+    expect(statutPersonnel({ faite: false, jour: '2026-10-06', heure: '10:30' }, mur)).toBe('en_retard');
   });
 });

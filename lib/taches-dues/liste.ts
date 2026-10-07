@@ -1,19 +1,20 @@
 /**
- * **La liste des tâches dues, à cet instant** (0.29, lot 2) — ce que *Mes
- * tâches* montre d'une personne, à partir des lectures partagées avec les
- * rappels.
+ * **La liste des tâches dues** (0.29, lot 2 ; statuts, 0.29.1) — ce que
+ * *Mes tâches* montre d'une personne, à partir des lectures partagées avec
+ * les rappels.
  *
- * Une tâche **paraît** à un moment (le début de la séance pour l'appel, la
- * veille à 19 h pour les planches…), passe **en retard** à son échéance, et
- * **quitte la liste** quand ce qu'elle demande est fait — ou sept jours après
- * l'échéance : au-delà, l'oubli relève des relevés de la direction (Sadik,
- * 4 oct.).
+ * Chaque tâche porte un **statut** (Sadik, 7 oct.) : **à venir** avant son
+ * moment (le début de la séance pour l'appel, la veille à 19 h pour les
+ * planches…), **ouverte** ensuite, **en retard** à son échéance,
+ * **terminée** quand ce qu'elle demande est fait. Une tâche en retard quitte
+ * la liste sept jours après l'échéance : au-delà, l'oubli relève des relevés
+ * de la direction (Sadik, 4 oct.).
  *
  * **Pur** : `maintenant` et `fuseau` se passent en argument. Toutes les heures
  * sont murales, `AAAA-MM-JJ HH:MM`.
  */
 import { heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
-import { jourDecale, rangDuJour } from '@/lib/sis/recurrence';
+import { jourDecale } from '@/lib/sis/recurrence';
 import { lundiDe } from '@/lib/sis/colles-dates';
 import { semaineSuivante } from '@/lib/lms/programme-de-colle';
 import type { SeanceSansAppel } from '@/lib/taches-dues/appel';
@@ -23,6 +24,7 @@ import type { RapportsDuColleur } from '@/lib/taches-dues/rapports';
 import type { CoursDuProgramme } from '@/lib/taches-dues/programme';
 
 export type GenreDeTache = 'appel' | 'cahier' | 'planches' | 'rapports' | 'programme';
+export type Statut = 'a_venir' | 'ouverte' | 'en_retard' | 'terminee';
 
 export interface TacheDue {
   genre: GenreDeTache;
@@ -38,7 +40,7 @@ export interface TacheDue {
   nombre: number | null;
   /** Le chemin du site qui la traite ; le retour à la liste y est joint. */
   lien: string;
-  enRetard: boolean;
+  statut: Statut;
 }
 
 export const RETOUR = '/sis/taches';
@@ -49,7 +51,6 @@ export const JOURS_DE_RETARD = 7;
 
 const VENDREDI = 4;
 const SAMEDI = 5;
-const DIMANCHE = 6;
 
 export interface Reglages {
   /** Le délai du rappel d'appel, en minutes : l'appel est en retard au-delà. */
@@ -86,10 +87,9 @@ export function tachesDues(lu: Lectures, { maintenant, fuseau, reglages }: { mai
   const mur = heureMuraleDuCentre(maintenant, fuseau).replace('T', ' ');
   const aujourdhui = jourDuCentre(maintenant, fuseau);
   const limite = minutes(mur, -JOURS_DE_RETARD * 1440);
-  const taches: Array<TacheDue & { paraitLe: string; echeance: string }> = [];
+  const taches: Array<Omit<TacheDue, 'statut'> & { paraitLe: string; echeance: string; fait: boolean }> = [];
 
   for (const s of lu.appels) {
-    if (s.appelLe) continue;
     const debut = s.debut.slice(0, 16);
     taches.push({
       genre: 'appel',
@@ -102,12 +102,12 @@ export function tachesDues(lu: Lectures, { maintenant, fuseau, reglages }: { mai
       lien: avecRetour(`/sis/absences?seance=${encodeURIComponent(s.id)}`),
       paraitLe: debut,
       echeance: minutes(debut, reglages.delaiAppelMinutes),
-      enRetard: false
+      fait: s.appelLe !== null
     });
   }
 
   for (const s of lu.cahier) {
-    if (s.aUneEntree || !s.matiereId) continue;
+    if (!s.matiereId) continue;
     const jour = s.debut.slice(0, 10);
     taches.push({
       genre: 'cahier',
@@ -120,13 +120,13 @@ export function tachesDues(lu: Lectures, { maintenant, fuseau, reglages }: { mai
       lien: avecRetour(`/lms/cours/${encodeURIComponent(s.classeId)}/${encodeURIComponent(s.matiereId)}?vue=cahier&seance=${encodeURIComponent(s.id)}`),
       paraitLe: s.fin.slice(0, 16),
       echeance: `${jour} ${reglages.heureCahier}`,
-      enRetard: false
+      fait: s.aUneEntree
     });
   }
 
   for (const c of lu.planches) {
+    if (c.eleves <= 0) continue;
     const manquent = c.eleves - c.planches;
-    if (manquent <= 0) continue;
     const debut = c.debut.slice(0, 16);
     const jour = debut.slice(0, 10);
     taches.push({
@@ -136,16 +136,16 @@ export function tachesDues(lu: Lectures, { maintenant, fuseau, reglages }: { mai
       heure: debut.slice(11, 16),
       classe: c.classe,
       matiere: c.matiere,
-      nombre: manquent,
+      nombre: manquent > 0 ? manquent : c.eleves,
       lien: avecRetour(`/lms/colles?du=${c.semaine}&creneau=${encodeURIComponent(c.creneauId)}&fenetre=planche`),
       paraitLe: `${jourDecale(jour, -1)} ${HEURE_DES_PLANCHES}`,
       echeance: debut,
-      enRetard: false
+      fait: manquent <= 0
     });
   }
 
   for (const r of lu.rapports) {
-    if (r.rapports <= 0) continue;
+    if (r.total <= 0) continue;
     const samedi = jourDecale(r.semaine, SAMEDI);
     taches.push({
       genre: 'rapports',
@@ -154,59 +154,62 @@ export function tachesDues(lu: Lectures, { maintenant, fuseau, reglages }: { mai
       heure: null,
       classe: null,
       matiere: null,
-      nombre: r.rapports,
+      nombre: r.rapports > 0 ? r.rapports : r.total,
       lien: avecRetour(`/lms/colles?du=${r.semaine}`),
       paraitLe: `${r.semaine} 00:00`,
       echeance: `${samedi} ${reglages.heureRapports}`,
-      enRetard: false
+      fait: r.rapports <= 0
     });
   }
 
-  // Le programme de la semaine suivante : du vendredi à l'heure du rappel au
-  // dimanche soir ; il s'efface de lui-même au lundi (Sadik, 4 oct.).
-  const rang = rangDuJour(aujourdhui);
-  const finDeSemaine = (rang === VENDREDI && mur.slice(11, 16) >= reglages.heureProgramme) || rang === SAMEDI || rang === DIMANCHE;
-  if (finDeSemaine) {
-    const semaine = semaineSuivante(aujourdhui);
-    const vendredi = jourDecale(lundiDe(aujourdhui), VENDREDI);
-    for (const c of lu.programme) {
-      if (!c.aDesColles || c.aUnProgramme) continue;
-      taches.push({
-        genre: 'programme',
-        cle: `programme:${c.classeId}:${c.matiereId}:${semaine}`,
-        jour: vendredi,
-        heure: null,
-        classe: c.classe,
-        matiere: c.matiere,
-        nombre: null,
-        lien: `/lms/colles/programme?classe=${encodeURIComponent(c.classeId)}&matiere=${encodeURIComponent(c.matiereId)}&semaine=${semaine}`,
-        paraitLe: `${vendredi} ${reglages.heureProgramme}`,
-        echeance: `${semaine} 00:00`,
-        enRetard: false
-      });
-    }
+  // Le programme de la semaine suivante : ouvert du vendredi à l'heure du
+  // rappel au dimanche soir ; il s'efface de lui-même au lundi, sans retard
+  // (Sadik, 4 oct.).
+  const semaine = semaineSuivante(aujourdhui);
+  const vendredi = jourDecale(lundiDe(aujourdhui), VENDREDI);
+  for (const c of lu.programme) {
+    if (!c.aDesColles) continue;
+    taches.push({
+      genre: 'programme',
+      cle: `programme:${c.classeId}:${c.matiereId}:${semaine}`,
+      jour: vendredi,
+      heure: null,
+      classe: c.classe,
+      matiere: c.matiere,
+      nombre: null,
+      lien: `/lms/colles/programme?classe=${encodeURIComponent(c.classeId)}&matiere=${encodeURIComponent(c.matiereId)}&semaine=${semaine}`,
+      paraitLe: `${vendredi} ${reglages.heureProgramme}`,
+      echeance: `${semaine} 00:00`,
+      fait: c.aUnProgramme
+    });
   }
 
   return taches
-    .filter((t) => t.paraitLe <= mur && t.echeance >= limite)
-    .map(({ paraitLe: _p, echeance, ...t }) => ({ ...t, enRetard: echeance <= mur }))
+    .map(({ paraitLe, echeance, fait, ...t }) => ({
+      ...t,
+      echeance,
+      statut: (fait ? 'terminee' : mur < paraitLe ? 'a_venir' : echeance <= mur ? 'en_retard' : 'ouverte') as Statut
+    }))
+    .filter((t) => t.statut !== 'en_retard' || (t.genre !== 'programme' && t.echeance >= limite))
+    .map(({ echeance: _e, ...t }) => t)
     .sort((a, b) => `${a.jour} ${a.heure ?? '99:99'}`.localeCompare(`${b.jour} ${b.heure ?? '99:99'}`) || a.genre.localeCompare(b.genre));
 }
 
 export type Vue = 'jour' | 'semaine';
 
 /**
- * **Ce qu'une vue montre.** Les tâches de ses jours ; et, si elle contient
- * aujourd'hui, toutes celles qui attendent — le retard d'hier et les planches
- * de demain se lisent dans la vue du jour.
+ * **Ce qu'une vue montre.** Les tâches de ses jours, quel que soit leur
+ * statut ; et, si elle contient aujourd'hui, toutes celles qui attendent —
+ * le retard d'hier et les planches de demain se lisent dans la vue du jour.
  */
 export function bornesDeLaVue(vue: Vue, du: string): { debut: string; fin: string } {
   const debut = vue === 'semaine' ? lundiDe(du) : du;
   return { debut, fin: jourDecale(debut, vue === 'semaine' ? 7 : 1) };
 }
 
-export function dansLaVue(t: { jour: string }, vue: Vue, du: string, aujourdhui: string): boolean {
+export function dansLaVue(t: { jour: string; statut: Statut }, vue: Vue, du: string, aujourdhui: string): boolean {
   const { debut, fin } = bornesDeLaVue(vue, du);
-  if (aujourdhui >= debut && aujourdhui < fin) return true;
+  const attend = t.statut === 'ouverte' || t.statut === 'en_retard';
+  if (attend && aujourdhui >= debut && aujourdhui < fin) return true;
   return t.jour >= debut && t.jour < fin;
 }
