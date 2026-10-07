@@ -159,3 +159,13 @@ machine (H2) se fera avec la nouvelle infrastructure, pas avant : la
 synthèse le dit, et les chantiers tirés de l'audit se ferment sur ce qui
 est réalisable aujourd'hui. Le dilemme est assumé — 0.40 prépare la
 migration qui portera H2.
+
+## 7 oct. 2026
+
+**Question → réponse (Sadik), le huitième de l'ordre** (le code et le
+site : A1-A6, G3). Différé : le code a changé en profondeur depuis le
+relevé, et d'autres implémentations viennent. L'axe A se **relève de
+nouveau** une fois ces changements stabilisés, avant d'en tirer un
+chantier ; le relevé du 3 oct. n'en est plus la source. Entre-temps, A4 a
+perdu une part de son objet : les scripts `rappeler-*` sont partis avec
+les rappels par courrier (0.29.2).
