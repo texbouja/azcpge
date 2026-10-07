@@ -8,6 +8,8 @@
  * est une règle, évaluée à la lecture et à l'écriture.
  */
 import type { ContexteDeTache } from '@/lib/taches/contexte';
+import { reconcilier } from '@/lib/identite/copie-des-roles';
+import { alignerLesPlafonds } from '@/lib/taches/plafonds';
 
 export interface TacheDeLHorloge {
   nom: string;
@@ -16,4 +18,9 @@ export interface TacheDeLHorloge {
   executer: (ctx: ContexteDeTache) => Promise<number>;
 }
 
-export const AGENDA: TacheDeLHorloge[] = [];
+export const AGENDA: TacheDeLHorloge[] = [
+  // La copie des rôles dans Stalwart, rétablie pour tous (0.15, lot 10).
+  { nom: 'roles', chaqueJour: '03:30', executer: (ctx) => reconcilier(ctx.journal, ctx.pourDeVrai) },
+  // Les plafonds de Stalwart, alignés sur le statut (0.10.4).
+  { nom: 'plafonds', chaqueJour: '03:45', executer: alignerLesPlafonds }
+];

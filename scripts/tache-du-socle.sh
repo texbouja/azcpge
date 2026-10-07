@@ -3,10 +3,12 @@
 # basculement de l'identité. Aucun mot de passe : la tâche agit dans le socle,
 # au nom de TACHES_COMPTE, par un jeton qu'il se signe.
 #
+#   scripts/tache-du-socle.sh horloge [--pour-de-vrai]   ce que l'agenda du SIS dit échu
 #   scripts/tache-du-socle.sh roles [--pour-de-vrai]
 #   scripts/tache-du-socle.sh plafonds [--pour-de-vrai]
 #
-# Chaque tâche a sa minuterie, dans `exploitation/taches/` (0.10.5).
+# Une seule minuterie les fait battre, `azcpge-horloge` (0.10.6) : l'agenda
+# vit dans le SIS (`lib/horloge/agenda.ts`).
 set -eu
 
 TACHE=${1:?usage : tache-du-socle.sh <tache> [--pour-de-vrai]}

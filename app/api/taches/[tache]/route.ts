@@ -33,9 +33,8 @@ export const dynamic = 'force-dynamic';
 const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   // Toutes les cinq minutes : ce que l'agenda du SIS dit échu (0.10.6).
   'horloge': battre,
-  // La nuit : les plafonds de Stalwart, alignés sur le statut (0.10.4).
+  // Les deux suivantes passent par l'horloge ; appelables ici à la main.
   'plafonds': alignerLesPlafonds,
-  // La nuit : la copie des rôles dans Stalwart, rétablie pour tous (lot 10).
   'roles': (ctx) => reconcilier(ctx.journal, ctx.pourDeVrai),
   // Ponctuelle, avant le lancement du 5 oct. 2026 : les courriels des essais.
   'purger-les-avis': purgerLesAvis,
