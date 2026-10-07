@@ -25,3 +25,15 @@ export const tachesPersonnelles = pgTable('taches_personnelles', {
     .notNull()
     .default(sql`now()`)
 });
+
+/**
+ * **Les passages de l'horloge** (0.10.6) — par tâche de l'agenda, son
+ * dernier passage et son issue. Un passage en échec compte comme passé :
+ * il sonne une fois, et repasse à son heure suivante.
+ */
+export const horlogePassages = pgTable('horloge_passages', {
+  tache: text('tache').primaryKey(),
+  passeLe: instant('passe_le').notNull(),
+  issue: text('issue', { enum: ['ok', 'echec'] }).notNull(),
+  detail: text('detail')
+});

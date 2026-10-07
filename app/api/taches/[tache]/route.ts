@@ -7,6 +7,7 @@ import type { ContexteDeTache } from '@/lib/taches/contexte';
 import { alignerLesPlafonds } from '@/lib/taches/plafonds';
 import { purgerLesAvis } from '@/lib/taches/purger-les-avis';
 import { reconcilier } from '@/lib/identite/copie-des-roles';
+import { battre } from '@/lib/horloge/battre';
 
 /**
  * POST /api/taches/<tache>[?pour-de-vrai=1] — **les tâches du socle**
@@ -30,6 +31,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
+  // Toutes les cinq minutes : ce que l'agenda du SIS dit échu (0.10.6).
+  'horloge': battre,
   // La nuit : les plafonds de Stalwart, alignés sur le statut (0.10.4).
   'plafonds': alignerLesPlafonds,
   // La nuit : la copie des rôles dans Stalwart, rétablie pour tous (lot 10).
