@@ -1,8 +1,8 @@
 /**
  * **Les colles dont des planches manquent** (0.29, lot 2) — par séance du
- * colleur : combien d'élèves de son groupe, combien de planches posées. Pas
- * de rappel par courrier : *Mes tâches* seule la montre, la veille à 19 h
- * (Sadik, 4 oct. : le sujet s'imprime avant la colle).
+ * colleur : combien d'élèves de son groupe, combien de planches posées.
+ * *Mes tâches* la montre la veille à 19 h (Sadik, 4 oct. : le sujet
+ * s'imprime avant la colle).
  *
  * Les élèves d'une colle sont les membres de la cohorte de sa séance ; une
  * planche se rattache au créneau, à la semaine (son lundi) et à l'élève.

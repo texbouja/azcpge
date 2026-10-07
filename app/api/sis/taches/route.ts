@@ -4,9 +4,7 @@
  * elle. Toujours **la personne qui demande** : aucun identifiant ne se lit
  * dans la requête.
  *
- * Les tâches dues se lisent par les mêmes fonctions que les rappels
- * (`lib/taches-dues/`) : la liste ne contredit jamais un courrier. Elles ne
- * se gardent nulle part — un appel fait au SIS ou un cahier écrit au LMS se
+ * Les tâches dues ne se gardent nulle part — un appel fait au SIS ou un cahier écrit au LMS se
  * lit terminé à la lecture suivante (0.29.1).
  */
 import { NextRequest, NextResponse } from 'next/server';
@@ -18,10 +16,10 @@ import { jourDecale } from '@/lib/sis/recurrence';
 import { lundiDe } from '@/lib/sis/colles-dates';
 import { semaineSuivante } from '@/lib/lms/programme-de-colle';
 import { personneParAdresse } from '@/lib/lms/groupes-en-base';
-import { seancesSansAppel } from '@/lib/taches-dues/appel';
+import { seancesDeLAppel } from '@/lib/taches-dues/appel';
 import { seancesDuCahier } from '@/lib/taches-dues/cahier';
 import { collesAPlancher } from '@/lib/taches-dues/planches';
-import { rapportsACompleter } from '@/lib/taches-dues/rapports';
+import { rapportsDeLaSemaine } from '@/lib/taches-dues/rapports';
 import { coursDuProgramme } from '@/lib/taches-dues/programme';
 import { JOURS_DE_RETARD, bornesDeLaVue, dansLaVue, tachesDues, type Vue } from '@/lib/taches-dues/liste';
 import { REGLAGES, apresLaMiseEnService } from '@/lib/taches-dues/reglages';
@@ -72,12 +70,12 @@ export async function GET(request: NextRequest) {
     // Les rapports : la semaine courante, la précédente, et celle de la vue.
     const semaines = [...new Set([semaine, jourDecale(semaine, -7), lundiDe(vueBornee.debut)])].filter((s) => !lancement || jourDecale(s, 7) > lancement);
     const [appels, cahier, planches, rapports, programme, personnelles] = await Promise.all([
-      seancesSansAppel(sql, { ...bornes, avecFaits: true }),
+      seancesDeLAppel(sql, bornes),
       seancesDuCahier(sql, bornes),
       collesAPlancher(sql, bornes),
       Promise.all(
         semaines.map(async (s) =>
-          (await rapportsACompleter(sql, { semaine: s, responsable: personneId, avecDemonstration: true, avecFaits: true })).map((r) => ({ ...r, semaine: s }))
+          (await rapportsDeLaSemaine(sql, { semaine: s, responsable: personneId, avecDemonstration: true })).map((r) => ({ ...r, semaine: s }))
         )
       ),
       coursDuProgramme(sql, { semaine: suivante, annee: anneeScolaire(suivante), responsable: personneId, avecDemonstration: true }),

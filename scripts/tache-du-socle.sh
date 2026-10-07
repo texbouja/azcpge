@@ -3,11 +3,7 @@
 # basculement de l'identité. Aucun mot de passe : la tâche agit dans le socle,
 # au nom de TACHES_COMPTE, par un jeton qu'il se signe.
 #
-#   scripts/tache-du-socle.sh rappel-appel [--pour-de-vrai]
-#   scripts/tache-du-socle.sh rappel-cahier [--pour-de-vrai]
 #   scripts/tache-du-socle.sh roles [--pour-de-vrai]
-#   scripts/tache-du-socle.sh rappel-programme [--pour-de-vrai]
-#   scripts/tache-du-socle.sh rappel-rapports [--pour-de-vrai]
 #   scripts/tache-du-socle.sh plafonds [--pour-de-vrai]
 #
 # Chaque tâche a sa minuterie, dans `exploitation/taches/` (0.10.5).

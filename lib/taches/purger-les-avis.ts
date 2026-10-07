@@ -17,7 +17,7 @@
  *
  * À blanc, la tâche compte ; `--pour-de-vrai`, elle supprime.
  */
-import type { ContexteDeTache } from '@/lib/taches/rappel-appel';
+import type { ContexteDeTache } from '@/lib/taches/contexte';
 import { ENTETE_LIEN } from '@/lib/sis/courrier';
 import { constaterComptes } from '@/lib/sis/annuaire';
 import { jetonAuNomDe } from '@/lib/identite/jeton';

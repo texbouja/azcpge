@@ -9,12 +9,12 @@ const vide: Lectures = { appels: [], cahier: [], planches: [], rapports: [], pro
 const a = (iso: string, lu: Partial<Lectures>) => tachesDues({ ...vide, ...lu }, { maintenant: new Date(`${iso}Z`), fuseau: F, reglages });
 
 const appel = {
-  id: 's1', debut: '2026-10-06 10:00:00', appelLe: null, rappelAppelLe: null, classeId: 'c', classe: 'MPSI1',
+  id: 's1', debut: '2026-10-06 10:00:00', appelLe: null, classeId: 'c', classe: 'MPSI1',
   matiere: 'Maths', destinataireId: 'p', destinataireEmail: 'p@x', prenom: 'P', nom: 'N'
 };
 const cahier = {
   id: 's2', debut: '2026-10-06 10:00:00', fin: '2026-10-06 11:00:00', classeId: 'c', matiereId: 'm', classe: 'MPSI1',
-  matiere: 'Maths', aUneEntree: false, rappelLe: null, destinataireId: 'p', destinataireEmail: 'p@x'
+  matiere: 'Maths', aUneEntree: false, destinataireId: 'p', destinataireEmail: 'p@x'
 };
 const colle = {
   seanceId: 's3', creneauId: 'k1', debut: '2026-10-06 14:00:00', semaine: '2026-10-05', classe: 'MP2', matiere: 'Physique',
@@ -22,13 +22,13 @@ const colle = {
 };
 const cours = {
   classeId: 'c', matiereId: 'm', classe: 'MPSI1', matiere: 'Maths', personneId: 'p', email: 'p@x',
-  aDesColles: true, aUnProgramme: false, rappelLe: null
+  aDesColles: true, aUnProgramme: false
 };
 
 const statut = (iso: string, lu: Partial<Lectures>) => a(iso, lu).map((t) => t.statut);
 
 describe('tachesDues — l’appel', () => {
-  it('à venir avant la séance, ouvert au début, en retard après le délai du rappel', () => {
+  it('à venir avant la séance, ouvert au début, en retard trente minutes après', () => {
     expect(statut('2026-10-06T09:59:00', { appels: [appel] })).toEqual(['a_venir']);
     expect(a('2026-10-06T10:10:00', { appels: [appel] })[0]).toMatchObject({ genre: 'appel', heure: '10:00', statut: 'ouverte' });
     expect(statut('2026-10-06T10:31:00', { appels: [appel] })).toEqual(['en_retard']);
@@ -47,7 +47,7 @@ describe('tachesDues — l’appel', () => {
 });
 
 describe('tachesDues — le cahier', () => {
-  it('à venir jusqu’à la fin de la séance, en retard à l’heure du rappel, terminé une fois écrit', () => {
+  it('à venir jusqu’à la fin de la séance, en retard à 19 h, terminé une fois écrit', () => {
     expect(statut('2026-10-06T10:30:00', { cahier: [cahier] })).toEqual(['a_venir']);
     expect(a('2026-10-06T11:00:00', { cahier: [cahier] })[0]).toMatchObject({ genre: 'cahier', statut: 'ouverte' });
     expect(statut('2026-10-06T19:00:00', { cahier: [cahier] })).toEqual(['en_retard']);
@@ -68,7 +68,7 @@ describe('tachesDues — les planches', () => {
 });
 
 describe('tachesDues — les rapports', () => {
-  const r = { id: 'p', email: 'p@x', rapports: 4, total: 6, rappelLe: null, semaine: '2026-10-05' };
+  const r = { id: 'p', email: 'p@x', rapports: 4, total: 6, semaine: '2026-10-05' };
   it('ouverts la semaine, en retard le samedi à 14 h', () => {
     expect(a('2026-10-07T09:00:00', { rapports: [r] })[0]).toMatchObject({ genre: 'rapports', nombre: 4, jour: '2026-10-10', statut: 'ouverte' });
     expect(statut('2026-10-10T14:00:00', { rapports: [r] })).toEqual(['en_retard']);

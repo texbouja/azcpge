@@ -1,6 +1,6 @@
 /**
- * **Les séances qui attendent leur entrée au cahier** — ce que le rappel du
- * soir réclame et ce que *Mes tâches* montre (0.29, lot 1).
+ * **Les séances et leur entrée au cahier** — ce que *Mes tâches* montre
+ * (0.29, lot 1).
  *
  * Le destinataire est le professeur du cours : un remplacement n'y change
  * rien (Sadik, 1ᵉʳ oct.).
@@ -17,7 +17,6 @@ export interface SeanceDuCahier {
   classe: string;
   matiere: string | null;
   aUneEntree: boolean;
-  rappelLe: Date | null;
   destinataireId: string | null;
   destinataireEmail: string | null;
 }
@@ -40,7 +39,6 @@ export async function seancesDuCahier(sql: Sql, l: LectureDuCahier): Promise<Sea
            c.nom                                     AS classe,
            m.nom                                     AS matiere,
            (e.seance_id IS NOT NULL)                 AS "aUneEntree",
-           r.envoye_le                               AS "rappelLe",
            a.personne_id                             AS "destinataireId",
            p.email                                   AS "destinataireEmail"
       FROM seances s
@@ -50,7 +48,6 @@ export async function seancesDuCahier(sql: Sql, l: LectureDuCahier): Promise<Sea
              ON a.classe_id = s.classe_id AND a.matiere_id = s.matiere_id AND a.annee = s.annee
       LEFT JOIN personnes p ON p.id = a.personne_id
       LEFT JOIN cahier_entrees e ON e.seance_id = s.id
-      LEFT JOIN cahier_rappels r ON r.seance_id = s.id
      WHERE s.type IN ('cours', 'tp')
        AND s.debut >= ${l.depuis}::text::timestamp
        AND s.debut < ${l.jusqua}::text::timestamp

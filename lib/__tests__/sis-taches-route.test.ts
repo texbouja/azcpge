@@ -23,8 +23,8 @@ vi.mock('@/db/client', () => {
 const etat = { personne: 'p1' as string | null, lancement: null as string | null, demonstration: false };
 const lectures = {
   appels: vi.fn(async () => [
-    { id: 's1', debut: '2026-10-06 10:00:00', appelLe: null, rappelAppelLe: null, classeId: 'c', classe: 'MPSI1', matiere: 'Maths', destinataireId: 'p1', destinataireEmail: 'p@x', prenom: 'P', nom: 'N' },
-    { id: 's0', debut: '2026-10-02 10:00:00', appelLe: null, rappelAppelLe: null, classeId: 'c', classe: 'MPSI1', matiere: 'Maths', destinataireId: 'p1', destinataireEmail: 'p@x', prenom: 'P', nom: 'N' }
+    { id: 's1', debut: '2026-10-06 10:00:00', appelLe: null, classeId: 'c', classe: 'MPSI1', matiere: 'Maths', destinataireId: 'p1', destinataireEmail: 'p@x', prenom: 'P', nom: 'N' },
+    { id: 's0', debut: '2026-10-02 10:00:00', appelLe: null, classeId: 'c', classe: 'MPSI1', matiere: 'Maths', destinataireId: 'p1', destinataireEmail: 'p@x', prenom: 'P', nom: 'N' }
   ]),
   cahier: vi.fn(async () => []),
   planches: vi.fn(async () => []),
@@ -32,10 +32,10 @@ const lectures = {
   programme: vi.fn(async () => [])
 };
 vi.mock('@/lib/lms/groupes-en-base', () => ({ personneParAdresse: async () => etat.personne }));
-vi.mock('@/lib/taches-dues/appel', () => ({ seancesSansAppel: (...a: unknown[]) => lectures.appels(...(a as [])) }));
+vi.mock('@/lib/taches-dues/appel', () => ({ seancesDeLAppel: (...a: unknown[]) => lectures.appels(...(a as [])) }));
 vi.mock('@/lib/taches-dues/cahier', () => ({ seancesDuCahier: (...a: unknown[]) => lectures.cahier(...(a as [])) }));
 vi.mock('@/lib/taches-dues/planches', () => ({ collesAPlancher: (...a: unknown[]) => lectures.planches(...(a as [])) }));
-vi.mock('@/lib/taches-dues/rapports', () => ({ rapportsACompleter: (...a: unknown[]) => lectures.rapports(...(a as [])) }));
+vi.mock('@/lib/taches-dues/rapports', () => ({ rapportsDeLaSemaine: (...a: unknown[]) => lectures.rapports(...(a as [])) }));
 vi.mock('@/lib/sis/taches-personnelles', () => ({ tachesDeLaVue: async () => [], statutPersonnel: () => 'ouverte' }));
 vi.mock('@/lib/taches-dues/programme', () => ({ coursDuProgramme: (...a: unknown[]) => lectures.programme(...(a as [])) }));
 

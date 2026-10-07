@@ -48,8 +48,8 @@ export interface ConfigurationDuCentre {
   /** Le nombre de pages d'un scan (0.27) — Sadik : cinq. */
   scanPagesMax: number;
   /**
-   * Le jour mural de la mise en service (`AAAA-MM-JJ`) : *Mes tâches* et les
-   * rappels ne réclament rien d'antérieur. Nul : aucune borne.
+   * Le jour mural de la mise en service (`AAAA-MM-JJ`) : *Mes tâches* ne
+   * réclame rien d'antérieur. Nul : aucune borne.
    */
   miseEnService: string | null;
 }

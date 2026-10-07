@@ -11,7 +11,7 @@
 import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
 import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
 import { CLE_PLAFOND_ELEVE, CLE_PLAFOND_ENSEIGNANT, plafondDe, type PlafondsDeStalwart } from '@/lib/sis/plafonds';
-import type { ContexteDeTache } from '@/lib/taches/rappel-appel';
+import type { ContexteDeTache } from '@/lib/taches/contexte';
 
 interface Compte {
   id: string;

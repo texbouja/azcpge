@@ -1,12 +1,9 @@
 import { timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import postgres from 'postgres';
-import { identiteDuSocle, stalwartInterne, urlDuSocle } from '@/lib/identite/mode';
+import { identiteDuSocle, stalwartInterne } from '@/lib/identite/mode';
 import { jetonAuNomDe } from '@/lib/identite/jeton';
-import { rappelerLAppel, type ContexteDeTache } from '@/lib/taches/rappel-appel';
-import { rappelerLeCahier } from '@/lib/taches/rappel-cahier';
-import { rappelerLeProgramme } from '@/lib/taches/rappel-programme';
-import { rappelerLesRapports } from '@/lib/taches/rappel-rapports';
+import type { ContexteDeTache } from '@/lib/taches/contexte';
 import { alignerLesPlafonds } from '@/lib/taches/plafonds';
 import { purgerLesAvis } from '@/lib/taches/purger-les-avis';
 import { reconcilier } from '@/lib/identite/copie-des-roles';
@@ -25,18 +22,14 @@ import { reconcilier } from '@/lib/identite/copie-des-roles';
  * - **le secret des tâches** (`TACHES_SECRET`), en en-tête.
  *
  * La route ne déclenche que des tâches nommées : même dérobé, le secret ne
- * donne aucun pouvoir de `sisadmin@` au-delà d'un rappel.
+ * donne aucun pouvoir de `sisadmin@` au-delà de ces tâches.
+ *
+ * Plus aucun rappel par courrier (0.29.2) : *Mes tâches* les tient.
  */
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
-  'rappel-appel': rappelerLAppel,
-  'rappel-cahier': (ctx) => rappelerLeCahier(ctx, urlDuSocle()),
-  // Le vendredi soir : le programme de colle de la semaine suivante (0.28).
-  'rappel-programme': (ctx) => rappelerLeProgramme(ctx, urlDuSocle()),
-  // Le samedi 14 h passé : les rapports de colle non rendus complets (0.22.2).
-  'rappel-rapports': (ctx) => rappelerLesRapports(ctx, urlDuSocle()),
   // La nuit : les plafonds de Stalwart, alignés sur le statut (0.10.4).
   'plafonds': alignerLesPlafonds,
   // La nuit : la copie des rôles dans Stalwart, rétablie pour tous (lot 10).

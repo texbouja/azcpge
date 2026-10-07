@@ -1,7 +1,7 @@
 /**
  * **La liste des tâches dues** (0.29, lot 2 ; statuts, 0.29.1) — ce que
- * *Mes tâches* montre d'une personne, à partir des lectures partagées avec
- * les rappels.
+ * *Mes tâches* montre d'une personne — seule à les tenir depuis que les
+ * rappels par courrier se sont tus (0.29.2).
  *
  * Chaque tâche porte un **statut** (Sadik, 7 oct.) : **à venir** avant son
  * moment (le début de la séance pour l'appel, la veille à 19 h pour les
@@ -17,7 +17,7 @@ import { heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
 import { jourDecale } from '@/lib/sis/recurrence';
 import { lundiDe } from '@/lib/sis/colles-dates';
 import { semaineSuivante } from '@/lib/lms/programme-de-colle';
-import type { SeanceSansAppel } from '@/lib/taches-dues/appel';
+import type { SeanceDeLAppel } from '@/lib/taches-dues/appel';
 import type { SeanceDuCahier } from '@/lib/taches-dues/cahier';
 import type { ColleAPlancher } from '@/lib/taches-dues/planches';
 import type { RapportsDuColleur } from '@/lib/taches-dues/rapports';
@@ -53,18 +53,18 @@ const VENDREDI = 4;
 const SAMEDI = 5;
 
 export interface Reglages {
-  /** Le délai du rappel d'appel, en minutes : l'appel est en retard au-delà. */
+  /** Minutes après le début : l'appel est en retard au-delà. */
   delaiAppelMinutes: number;
-  /** L'heure du rappel du cahier : l'entrée est en retard au-delà, le jour même. */
+  /** L'entrée au cahier est en retard au-delà, le jour même. */
   heureCahier: string;
-  /** L'heure du rappel du programme, le vendredi : la tâche paraît alors. */
+  /** Le vendredi : la tâche du programme s'ouvre alors. */
   heureProgramme: string;
   /** L'échéance des rapports, le samedi. */
   heureRapports: string;
 }
 
 export interface Lectures {
-  appels: SeanceSansAppel[];
+  appels: SeanceDeLAppel[];
   cahier: SeanceDuCahier[];
   planches: ColleAPlancher[];
   /** Une ligne par semaine lue (la courante, la précédente). */
@@ -162,8 +162,8 @@ export function tachesDues(lu: Lectures, { maintenant, fuseau, reglages }: { mai
     });
   }
 
-  // Le programme de la semaine suivante : ouvert du vendredi à l'heure du
-  // rappel au dimanche soir ; il s'efface de lui-même au lundi, sans retard
+  // Le programme de la semaine suivante : ouvert du vendredi soir au
+  // dimanche soir ; il s'efface de lui-même au lundi, sans retard
   // (Sadik, 4 oct.).
   const semaine = semaineSuivante(aujourdhui);
   const vendredi = jourDecale(lundiDe(aujourdhui), VENDREDI);
