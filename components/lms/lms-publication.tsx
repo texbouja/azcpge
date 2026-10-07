@@ -194,6 +194,7 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, des
       ) : (
         <FilePreviewModal
           name={apercu.nom}
+          cle={apercu.blobId}
           onClose={() => setApercu(null)}
           onDownload={() => client.downloadBlob(apercu.blobId, apercu.nom, apercu.type, lmsId)}
           getFileContent={async () => ({

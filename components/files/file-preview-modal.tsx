@@ -49,6 +49,13 @@ interface FilePreviewModalProps {
   onClose: () => void;
   onDownload: () => Promise<void> | void;
   getFileContent: () => Promise<{ blob: Blob; contentType: string }>;
+  /**
+   * Ce qui distingue le fichier, quand le nom n'y suffit pas (un blob). Le
+   * contenu ne se relit que si le fichier change : les appelants passent une
+   * fonction recréée à chaque rendu, et chaque rafraîchissement périodique du
+   * parent rechargeait l'aperçu — un PDF revenait à sa première page.
+   */
+  cle?: string;
 }
 
 function SimpleMarkdown({ content }: { content: string }) {
@@ -142,7 +149,9 @@ function processInline(text: string): React.ReactNode {
   return parts.length === 1 ? parts[0] : <>{parts}</>;
 }
 
-export function FilePreviewModal({ name, onClose, onDownload, getFileContent }: FilePreviewModalProps) {
+export function FilePreviewModal({ name, onClose, onDownload, getFileContent, cle }: FilePreviewModalProps) {
+  const lireLeFichier = useRef(getFileContent);
+  lireLeFichier.current = getFileContent;
   const t = useTranslations("files");
   const [content, setContent] = useState<string | null>(null);
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
@@ -220,7 +229,7 @@ export function FilePreviewModal({ name, onClose, onDownload, getFileContent }: 
 
     async function load() {
       try {
-        const { blob, contentType } = await getFileContent();
+        const { blob, contentType } = await lireLeFichier.current();
 
         if (cancelled) return;
 
@@ -277,7 +286,7 @@ export function FilePreviewModal({ name, onClose, onDownload, getFileContent }: 
         URL.revokeObjectURL(revokeUrl);
       }
     };
-  }, [getFileContent, name]);
+  }, [name, cle]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

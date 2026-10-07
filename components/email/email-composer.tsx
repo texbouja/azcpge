@@ -3430,6 +3430,7 @@ export function EmailComposer({
       {previewAttachment && (
         <FilePreviewModal
           name={previewAttachment.name}
+          cle={previewAttachment.blobId}
           onClose={() => setPreviewAttachment(null)}
           onDownload={handlePreviewAttachmentDownload}
           getFileContent={getPreviewAttachmentContent}

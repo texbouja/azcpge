@@ -745,6 +745,7 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
       {previewFile && (
         <FilePreviewModal
           name={previewFile}
+          cle={`${currentPath}/${previewFile}`}
           onClose={() => setPreviewFile(null)}
           onDownload={() => handleDownload(previewFile)}
           getFileContent={() => getFileContent(previewFile)}

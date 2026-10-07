@@ -411,6 +411,7 @@ export function Pieces({ pieces, lmsId }: { pieces: Piece[]; lmsId: string | nul
         ) : (
           <FilePreviewModal
             name={ouverte.nom}
+            cle={ouverte.blobId ?? undefined}
             onClose={() => setOuverte(null)}
             onDownload={() => client.downloadBlob(ouverte.blobId as string, ouverte.nom, ouverte.type ?? "", lmsId)}
             getFileContent={async () => ({
