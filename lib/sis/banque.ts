@@ -160,7 +160,8 @@ export function refusDuFichier(fichier: string, texte: string, images: readonly 
  * dans le PDF.
  */
 export function sansSources(texte: string): string {
-  return texte.replace(/^[ \t]*<!-- banque: [^\n]*?-->[ \t]*\n?/gm, '');
+  // La ligne devient un saut de paragraphe : la planche copiée ne se colle pas au texte qui la précède.
+  return texte.replace(/^[ \t]*<!-- banque: [^\n]*?-->[ \t]*$/gm, '');
 }
 
 /** Applique `f` à chaque ligne hors des blocs de code ; le reste se garde tel quel. */

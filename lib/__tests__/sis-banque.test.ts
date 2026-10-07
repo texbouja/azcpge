@@ -85,6 +85,6 @@ describe('les images de la planche copiée', () => {
 describe('sansSources', () => {
   it('retire la source, garde le texte', async () => {
     const { sansSources } = await import('@/lib/sis/banque');
-    expect(sansSources('A\n<!-- banque: S#Planche 2 -->\nCalculer.')).toBe('A\nCalculer.');
+    expect(sansSources('A\n<!-- banque: S#Planche 2 -->\nCalculer.')).toBe('A\n\nCalculer.');
   });
 });
