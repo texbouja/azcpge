@@ -10,8 +10,8 @@ import { LECTURE, creer, lireNoeuds, supprimer } from '@/lib/lms/fichiers';
 import { dossierRacine, principaux } from '@/lib/lms/publications';
 import { nomDuDossier } from '@/lib/lms/arborescence';
 import { deposer, depotsDeLaSeance, type Depose } from '@/lib/lms/depot';
-import { uploadFileBlob } from '@/lib/wopi/files';
-import { exigerLaPlace } from '@/lib/sis/quota';
+import { downloadFileBlob, uploadFileBlob } from '@/lib/wopi/files';
+import { comptePersonnel, exigerLaPlace } from '@/lib/sis/quota';
 import {
   cleDePlanche,
   imagesIncluses,
@@ -198,6 +198,19 @@ export async function copierDeLaBanque(
 
   const copies = new Map<string, string>();
   const deposes: Array<Depose & { blobId: string }> = [];
+  // Le colleur ne peut citer un blob que le compte du centre a déposé
+  // (« not an owner », relevé 0.30) : l'image passe par son compte, comme
+  // un fichier qu'il déposerait lui-même.
+  let mains: StalwartCredentials | null = null;
+  let personnel: string | null = null;
+  const versLeColleur = async (image: { blobId: string; nom: string; type: string }) => {
+    mains ??= await mainsDuCentre();
+    personnel ??= await comptePersonnel(acteur.creds);
+    if (!personnel || !acteur.lmsId) throw new BanqueRefusee({ code: 'compte_absent' });
+    const r = await downloadFileBlob(mains, acteur.lmsId, image.blobId, image.nom, image.type);
+    if (!r.ok) throw new Error(`La banque n’a pas rendu ${image.nom} (${r.status}).`);
+    return (await uploadFileBlob(acteur.creds, personnel, await r.arrayBuffer(), image.type)).blobId;
+  };
   for (const lien of liens) {
     const cle = cleDePlanche(lien.nom, lien.numero);
     if (copies.has(cle)) continue;
@@ -210,10 +223,16 @@ export async function copierDeLaBanque(
       const image = siennes.find((i) => i.nom === nomImage)!;
       let nomAuDepot = parBlob.get(image.blobId);
       if (!nomAuDepot) {
-        const pose = await deposer(acteur, seance, { blobId: image.blobId, nom: image.nom, type: image.type, taille: image.taille });
-        deposes.push({ ...pose, blobId: image.blobId });
-        parBlob.set(image.blobId, pose.nom);
-        nomAuDepot = pose.nom;
+        const blobId = await versLeColleur(image);
+        // Un même contenu déjà au dépôt n'y entre pas deux fois.
+        nomAuDepot = parBlob.get(blobId);
+        if (!nomAuDepot) {
+          const pose = await deposer(acteur, seance, { blobId, nom: image.nom, type: image.type, taille: image.taille });
+          deposes.push({ ...pose, blobId });
+          parBlob.set(blobId, pose.nom);
+          nomAuDepot = pose.nom;
+        }
+        parBlob.set(image.blobId, nomAuDepot);
       }
       if (nomAuDepot !== image.nom) renommages.set(image.nom, nomAuDepot);
     }
