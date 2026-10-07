@@ -942,16 +942,7 @@
     "accueil": {
       "title": "Page d’accueil",
       "label": "Entrer par",
-      "module": "Module",
-      "ecran": "Écran",
-      "sis": "SIS",
-      "lms": "LMS",
-      "mail": "Courrier",
-      "calendar": "Calendrier",
-      "contacts": "Contacts",
-      "files": "Fichiers",
-      "lms_cours": "Mes cours",
-      "lms_colles": "Mes colles"
+      "publications": "Publications"
     },
     "lms": {
       "voie_title": "Publication des rapports",

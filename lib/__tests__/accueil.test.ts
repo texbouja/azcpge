@@ -1,23 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { ACCUEIL, accueilDe, estUnePage, sansLaLangue } from '@/lib/accueil';
+import { ACCUEIL, accueilDe, ecranParDefaut, estUnePage, sansLaLangue } from '@/lib/accueil';
 
 describe('accueilDe', () => {
-  it('rien de choisi : la porte du socle', () => {
+  it('rien de choisi : la porte, qui suit le rôle', () => {
     expect(accueilDe(null)).toBe(ACCUEIL);
     expect(accueilDe('')).toBe(ACCUEIL);
   });
 
-  it('un écran de la plateforme, tel que choisi', () => {
+  it('un écran d’accueil se garde ; tout autre chemin rend la porte', () => {
     expect(accueilDe('/sis/taches')).toBe('/sis/taches');
-    expect(accueilDe('/lms/colles')).toBe('/lms/colles');
-    expect(accueilDe('/')).toBe('/');
-  });
-
-  it('hors du site, ou une page qui n’en est pas une : la porte', () => {
+    expect(accueilDe('/lms')).toBe('/lms');
+    expect(accueilDe('/lms/colles')).toBe(ACCUEIL);
+    expect(accueilDe('/')).toBe(ACCUEIL);
     expect(accueilDe('https://ailleurs.example')).toBe(ACCUEIL);
     expect(accueilDe('//ailleurs.example')).toBe(ACCUEIL);
     expect(accueilDe('/settings')).toBe(ACCUEIL);
-    expect(accueilDe('/login?x=1')).toBe(ACCUEIL);
+  });
+});
+
+describe('ecranParDefaut', () => {
+  it('le rôle le plus haut décide', () => {
+    expect(ecranParDefaut(['admin', 'staff'])).toBe('eleves');
+    expect(ecranParDefaut(['superStaff'])).toBe('classes');
+    expect(ecranParDefaut(['staff', 'tutor'])).toBe('classes');
+    expect(ecranParDefaut(['tutor'])).toBe('taches');
+    expect(ecranParDefaut(['eleve'])).toBe('publications');
+    expect(ecranParDefaut([])).toBe('fiche');
   });
 });
 
@@ -27,6 +35,7 @@ describe('estUnePage', () => {
     expect(estUnePage('/invitation/abc')).toBe(false);
     expect(estUnePage('/auth/callback')).toBe(false);
     expect(estUnePage('/settings')).toBe(false);
+    expect(estUnePage('/accueil')).toBe(false);
     expect(estUnePage('/sis/fiche')).toBe(true);
     expect(estUnePage('/')).toBe(true);
   });

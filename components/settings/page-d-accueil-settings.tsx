@@ -1,22 +1,25 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { SettingItem, SettingsSection } from '@/components/settings/settings-section';
 import { THEMES, type EcranSis } from '@/components/sis/nomenclature';
-import { ACCUEIL, accueilDe } from '@/lib/accueil';
+import { ECRANS_D_ACCUEIL, accueilDe, ecranParDefaut, type EcranDAccueil } from '@/lib/accueil';
 import { usePolicyStore } from '@/stores/policy-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useSisStore } from '@/stores/sis-store';
 
 /**
- * **La page d'accueil** (Sadik, 4 oct.) — l'écran où l'on entre : après la
- * connexion, au lancement de l'application installée, en tapant l'adresse du
- * site. Un module, puis l'un de ses écrans ; ceux du SIS sont ceux de la
- * barre, ouverts à la personne. Rien de choisi : la porte du socle, *Ma
- * fiche*.
+ * **La page d'accueil** (Sadik, 4 oct. ; liste et défauts, 0.12.1) —
+ * l'écran où l'on entre : après la connexion, au lancement de l'application
+ * installée, en tapant l'adresse du site. Cinq écrans, ceux que la personne
+ * peut ouvrir ; *Élèves* pour l'administration. Rien de choisi : l'écran de
+ * son rôle, qui suit le rôle s'il change.
  */
+const ORDRE: EcranDAccueil[] = ['ma_semaine', 'taches', 'publications', 'classes', 'fiche', 'eleves'];
+
 interface Choix {
+  id: EcranDAccueil;
   href: string;
   libelle: string;
 }
@@ -24,61 +27,55 @@ interface Choix {
 export function PageDAccueilSettings() {
   const t = useTranslations('settings.accueil');
   const ts = useTranslations('sis');
-  const choisi = accueilDe(useSettingsStore((s) => s.pageDAccueil));
+  const pageDAccueil = useSettingsStore((s) => s.pageDAccueil);
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const session = useSisStore((s) => s.session);
+  const charger = useSisStore((s) => s.charger);
   const actif = usePolicyStore((s) => s.isFeatureEnabled);
 
-  const modules = useMemo(() => {
+  useEffect(() => {
+    void charger();
+  }, [charger]);
+
+  const parDefaut = session ? ecranParDefaut(session.roles) : null;
+
+  const choix = useMemo(() => {
+    if (!session) return [];
+    const ecranSis = (href: string) => THEMES.flatMap((th) => th.ecrans).find((e) => e.href === href);
     const ouvert = (e: EcranSis) => {
-      const actions = session?.ecrans[e.droit ?? e.id];
+      const actions = session.ecrans[e.droit ?? e.id];
       return !!actions && (e.action ? !!actions[e.action] : Object.keys(actions).length > 0);
     };
-    const ecransSis: Choix[] = [];
-    for (const e of THEMES.flatMap((th) => th.ecrans)) {
-      if (ouvert(e) && !ecransSis.some((c) => c.href === e.href)) {
-        ecransSis.push({ href: e.href, libelle: e.libelle ?? ts(e.intitule ?? `ecran_${e.id}`) });
-      }
-    }
-    const liste: Array<{ id: string; ecrans: Choix[] }> = [];
-    if (actif('sisEnabled') && ecransSis.length) liste.push({ id: 'sis', ecrans: ecransSis });
-    if (actif('lmsEnabled') && session?.ecrans.lms) {
-      liste.push({ id: 'lms', ecrans: [{ href: '/lms', libelle: t('lms_cours') }, { href: '/lms/colles', libelle: t('lms_colles') }] });
-    }
-    liste.push({ id: 'mail', ecrans: [{ href: '/', libelle: t('mail') }] });
-    if (actif('calendarEnabled')) liste.push({ id: 'calendar', ecrans: [{ href: '/calendar', libelle: t('calendar') }] });
-    if (actif('contactsEnabled')) liste.push({ id: 'contacts', ecrans: [{ href: '/contacts', libelle: t('contacts') }] });
-    if (actif('filesEnabled')) liste.push({ id: 'files', ecrans: [{ href: '/files', libelle: t('files') }] });
-    return liste;
-  }, [session, actif, t, ts]);
+    return ORDRE.flatMap((id): Choix[] => {
+      const href = ECRANS_D_ACCUEIL[id];
+      if (id === 'eleves' && parDefaut !== 'eleves') return [];
+      if (id === 'publications') return actif('lmsEnabled') && session.ecrans.lms ? [{ id, href, libelle: t('publications') }] : [];
+      const e = ecranSis(href);
+      return e && actif('sisEnabled') && ouvert(e) ? [{ id, href, libelle: e.libelle ?? ts(e.intitule ?? `ecran_${e.id}`) }] : [];
+    });
+  }, [session, parDefaut, actif, t, ts]);
 
-  const moduleDe = (href: string) => modules.find((m) => m.ecrans.some((e) => e.href === href));
-  const courant = moduleDe(choisi) ?? moduleDe(ACCUEIL) ?? modules[0];
-  const poser = (href: string) => updateSetting('pageDAccueil', href === ACCUEIL ? null : href);
-  const champ = 'rounded-md border border-border bg-background px-2 py-1.5 text-sm';
+  if (!parDefaut || !choix.length) return null;
+  const hrefParDefaut = ECRANS_D_ACCUEIL[parDefaut];
+  const choisi = accueilDe(pageDAccueil);
+  const valeur = choix.some((c) => c.href === choisi) ? choisi : hrefParDefaut;
 
-  if (!courant) return null;
   return (
     <SettingsSection title={t('title')}>
       <SettingItem label={t('label')}>
-        <div className="flex flex-wrap gap-2">
-          <select value={courant.id} onChange={(e) => poser(modules.find((m) => m.id === e.target.value)?.ecrans[0]?.href ?? ACCUEIL)} aria-label={t('module')} className={champ}>
-            {modules.map((m) => (
-              <option key={m.id} value={m.id}>
-                {t(m.id)}
-              </option>
-            ))}
-          </select>
-          {courant.ecrans.length > 1 && (
-            <select value={courant.ecrans.some((e) => e.href === choisi) ? choisi : courant.ecrans[0].href} onChange={(e) => poser(e.target.value)} aria-label={t('ecran')} className={champ}>
-              {courant.ecrans.map((e) => (
-                <option key={e.href} value={e.href}>
-                  {e.libelle}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
+        <select
+          value={valeur}
+          // L'écran du rôle ne se retient pas : il suit le rôle.
+          onChange={(e) => updateSetting('pageDAccueil', e.target.value === hrefParDefaut ? null : e.target.value)}
+          aria-label={t('label')}
+          className="rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+        >
+          {choix.map((c) => (
+            <option key={c.id} value={c.href}>
+              {c.libelle}
+            </option>
+          ))}
+        </select>
       </SettingItem>
     </SettingsSection>
   );

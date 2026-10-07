@@ -3,8 +3,8 @@ import { locales } from '@/i18n/routing';
 /**
  * **La porte du socle** (chantier 0.12, tranché par Sadik le 23 sept. 2026).
  *
- * Après connexion, un compte arrive sur **sa fiche**, pas sur sa boîte de
- * réception. C'est un arbitrage sur ce qu'est le centre, pas une préférence
+ * Après connexion, un compte arrive sur **un écran du centre** — celui qu'il
+ * a choisi, ou celui de son rôle (0.12.1) —, pas sur sa boîte de réception. C'est un arbitrage sur ce qu'est le centre, pas une préférence
  * d'écran : *« le centre n'est pas une messagerie à laquelle on a ajouté une
  * scolarité, c'est une scolarité qui se sert d'une messagerie »*. La porte
  * doit dire lequel des deux c'est.
@@ -18,26 +18,55 @@ import { locales } from '@/i18n/routing';
  * la connexion ne l'en détourne pas (`redirect_after_login`). Sans quoi tout
  * lien envoyé par courrier ramènerait à la fiche de celui qui clique.
  */
-export const ACCUEIL = '/sis/fiche';
+export const ACCUEIL = '/accueil';
 
 /**
- * **La porte choisie** (Sadik, 4 oct.) : chacun peut entrer par un autre
- * écran de la plateforme, dans le module de son choix (Paramètres › Mise en
- * page). Un choix illisible — hors du site, ou une page qui n'en est pas une
- * — rend la porte du socle.
+ * **Les écrans d'accueil** (chantier 0.12.1, Sadik, 7 oct.) — ce qu'on peut
+ * choisir dans Paramètres › Mise en page, et rien d'autre. *Élèves* n'est
+ * l'accueil que de l'administration.
+ */
+export const ECRANS_D_ACCUEIL = {
+  ma_semaine: '/sis/ma-semaine',
+  taches: '/sis/taches',
+  publications: '/lms',
+  classes: '/sis/classes',
+  fiche: '/sis/fiche',
+  eleves: '/sis/inscriptions/eleves'
+} as const;
+export type EcranDAccueil = keyof typeof ECRANS_D_ACCUEIL;
+
+/**
+ * **L'accueil d'un rôle**, quand rien n'est choisi : *Élèves* pour
+ * l'administration, *Mes classes* pour la scolarité, *Mes tâches* pour les
+ * professeurs et colleurs, *Publications* pour les élèves. Le rôle le plus
+ * haut décide. Pur.
+ */
+export function ecranParDefaut(roles: readonly string[]): EcranDAccueil {
+  if (roles.includes('admin')) return 'eleves';
+  if (roles.includes('superStaff') || roles.includes('staff')) return 'classes';
+  if (roles.includes('tutor')) return 'taches';
+  if (roles.includes('eleve')) return 'publications';
+  return 'fiche';
+}
+
+/**
+ * **La porte choisie** : l'écran d'accueil de la personne, s'il en est un ;
+ * sinon la porte du socle (`/accueil`), qui mène à l'accueil de son rôle. Un
+ * choix d'avant 0.12.1, hors de la liste, s'y perd : l'accueil du rôle le
+ * remplace.
  */
 export function accueilDe(choix: string | null | undefined): string {
-  return choix && estUnePage(choix) ? choix : ACCUEIL;
+  return choix && (Object.values(ECRANS_D_ACCUEIL) as string[]).includes(choix) ? choix : ACCUEIL;
 }
 
 /**
  * **Un écran où l'on peut revenir** : un chemin du site, hors des pages de
  * passage — la connexion et son retour, une invitation (à usage unique), les
- * Paramètres, la console. Y renvoyer mènerait à une page morte.
+ * Paramètres, la console, la porte du socle. Y renvoyer mènerait à une page morte.
  */
 export function estUnePage(chemin: string): boolean {
   if (!chemin.startsWith('/') || chemin.startsWith('//')) return false;
-  return !/^\/(settings|login|admin|invitation|auth|setup)(\/|$|\?|#)/.test(sansLaLangue(chemin));
+  return !/^\/(settings|login|admin|invitation|auth|setup|accueil)(\/|$|\?|#)/.test(sansLaLangue(chemin));
 }
 
 /**
