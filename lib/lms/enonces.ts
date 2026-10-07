@@ -4,6 +4,7 @@ import { lireNoeuds } from '@/lib/lms/fichiers';
 import { pagesDuPdf } from '@/lib/sis/pages-pdf';
 import type { EnoncesDePlanche, PieceTypst } from '@/lib/sis/planche';
 import { decouper, nomsInclus } from '@/lib/sis/inclusions';
+import { sansSources } from '@/lib/sis/banque';
 import { inArray } from 'drizzle-orm';
 import { collesDepots } from '@/db/schema';
 import { depotsDeLaSeance, type Depose } from '@/lib/lms/depot';
@@ -74,7 +75,8 @@ export async function piecesDuTexte(
   const parNom = new Map(depots.map((d) => [d.nom, d]));
   const lus = new Map<string, { chemin: string; pages: number | null } | null>();
   const pieces: PieceTypst[] = [];
-  for (const p of decouper(texte, new Set(parNom.keys()))) {
+  // La source d'une planche copiée de la banque ne se compose pas (0.30).
+  for (const p of decouper(sansSources(texte), new Set(parNom.keys()))) {
     if ('texte' in p) pieces.push({ texte: p.texte });
     else if ('introuvable' in p) pieces.push({ introuvable: p.introuvable });
     else {

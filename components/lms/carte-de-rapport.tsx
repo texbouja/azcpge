@@ -6,6 +6,7 @@ import { Download, FileText } from "lucide-react";
 import { rangDuJour } from "@/lib/sis/recurrence";
 import { useAuthStore } from "@/stores/auth-store";
 import { TexteDeMessage, TexteRiche } from "@/components/fils/texte";
+import { sansSources } from "@/lib/sis/banque";
 
 /**
  * **Un rapport de colle, à l'écran** (chantier 0.22.2) — la note et ses
@@ -79,7 +80,7 @@ export function CarteDeRapport({ rapport: r, lmsId, avant, pied }: { rapport: Ra
             <TexteRiche json={e.source} />
           ) : e.mode === "markdown" && e.source ? (
             // Une inclusion se dit par son nom ; le fichier s'ouvre en dessous.
-            <TexteDeMessage texte={e.source.replace(/!\[\[([^\]#|\n]+?)(?:#(\d+))?\]\]/g, (_, nom: string, page?: string) => `▣ ${nom}${page ? ` · p. ${page}` : ""}`)} />
+            <TexteDeMessage texte={sansSources(e.source).replace(/!\[\[([^\]#|\n]+?)(?:#(\d+))?\]\]/g, (_, nom: string, page?: string) => `▣ ${nom}${page ? ` · p. ${page}` : ""}`)} />
           ) : null}
           {(e.inclus ?? []).length > 0 && (
             <ul className="flex flex-wrap gap-1.5 pt-1">

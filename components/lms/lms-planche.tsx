@@ -122,6 +122,10 @@ export function LmsPlanche({
   const [vue, setVue] = useState<"saisie" | "apercu">("saisie");
   /** Le dépôt de la séance (0.22.9) : commun aux planches ; gelé la colle close. */
   const [depots, setDepots] = useState<Depose[]>([]);
+  /** Les planches de la banque du colleur (0.30), `Nom#Planche N`. */
+  const [banque, setBanque] = useState<string[]>([]);
+  /** Monte l'éditeur Markdown de nouveau quand le serveur a copié des planches. */
+  const [remonte, setRemonte] = useState(0);
   const [close, setClose] = useState(false);
   const [depotEnCours, setDepotEnCours] = useState(false);
   const editeur = useRef<Editor | null>(null);
@@ -157,6 +161,34 @@ export function LmsPlanche({
   useEffect(() => {
     void charger();
   }, [charger]);
+
+  useEffect(() => {
+    void (async () => {
+      const r = await apiFetch("/api/lms/banque", { headers: getActiveAccountSlotHeaders() }).catch(() => null);
+      if (!r?.ok) return;
+      const { fichiers } = (await r.json()) as { fichiers: Array<{ nom: string; planches: Array<{ numero: number }> }> };
+      setBanque(fichiers.flatMap((f) => f.planches.map((p) => `${f.nom}#Planche ${p.numero}`)));
+    })();
+  }, []);
+
+  /** Copie une planche de la banque : son texte, et ses images au dépôt. */
+  const copierDeLaBanque = useCallback(
+    async (lien: string): Promise<string | null> => {
+      const r = await apiFetch("/api/lms/colles/planches/banque", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ creneauId, semaine, lien }),
+      }).catch(() => null);
+      const corps = (await r?.json().catch(() => ({}))) as { texte?: string; deposes?: Depose[]; error?: string } | undefined;
+      if (!r?.ok || !corps?.texte) {
+        setErreur(corps?.error ?? "indisponible");
+        return null;
+      }
+      if (corps.deposes?.length) setDepots((avant) => [...avant, ...corps.deposes!]);
+      return corps.texte;
+    },
+    [creneauId, semaine]
+  );
 
   /**
    * **Texte et Markdown s'excluent** (0.22.9) : passer de l'un à l'autre,
@@ -313,18 +345,25 @@ export function LmsPlanche({
           headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
           body: JSON.stringify({ creneauId, semaine, planches }),
         });
+        const corps = (await r.json().catch(() => ({}))) as { error?: string; copiees?: Record<string, string>; deposes?: Depose[] };
         if (!r.ok) {
-          const corps = (await r.json().catch(() => ({}))) as { error?: string };
           setErreur(corps.error ?? "indisponible");
           setRefus(refusDeQuota(corps));
           return false;
         }
-        // N'est enregistré que ce qui n'a pas bougé depuis l'envoi.
+        // N'est enregistré que ce qui n'a pas bougé depuis l'envoi. Un lien
+        // vers la banque tapé à la main revient copié (0.30).
+        const copiees = corps.copiees ?? {};
         setBrouillons((tous) =>
           Object.fromEntries(
-            Object.entries(tous).map(([id, x]) => [id, envoyes[id] && x === envoyes[id] ? { ...x, change: false } : x])
+            Object.entries(tous).map(([id, x]) => [
+              id,
+              envoyes[id] && x === envoyes[id] ? { ...x, change: false, ...(copiees[id] !== undefined ? { markdown: copiees[id] } : {}) } : x,
+            ])
           )
         );
+        if (corps.deposes?.length) setDepots((avant) => [...avant, ...corps.deposes!]);
+        if (Object.keys(copiees).length) setRemonte((n) => n + 1);
         setEnregistree(true);
         return true;
       } catch {
@@ -452,7 +491,15 @@ export function LmsPlanche({
             )}
 
             {mode === "markdown" && (
-              <EditeurMarkdown key={courant} valeur={b.markdown} fichiers={depots.map((d) => d.nom)} onChange={(v) => courant && modifier(courant, { markdown: v })} />
+              <EditeurMarkdown
+                key={`${courant}-${remonte}`}
+                valeur={b.markdown}
+                fichiers={depots.map((d) => d.nom)}
+                banque={banque}
+                inclure={copierDeLaBanque}
+                detailBanque={t("banque")}
+                onChange={(v) => courant && modifier(courant, { markdown: v })}
+              />
             )}
 
             {/* **Les fichiers de la séance** (0.22.9) : communs aux planches, pas un mode de l'une

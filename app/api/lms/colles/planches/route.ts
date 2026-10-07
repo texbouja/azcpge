@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { copierDeLaBanque } from '@/lib/lms/banque';
 import { tracer } from '@/lib/sis/trace';
 import { colleurDuCreneau } from '@/lib/lms/planche-route';
 import { lireNoeuds } from '@/lib/lms/fichiers';
-import { depotsDeLaSeance, seanceClose } from '@/lib/lms/depot';
+import { depotsDeLaSeance, seanceClose, type Depose } from '@/lib/lms/depot';
 import { ecrireLaPlanche, laColle, lesPlanches, lireLEnvoi } from '@/lib/lms/planche';
 import { echec } from '@/lib/lms/reponses';
 
@@ -67,6 +68,18 @@ export async function PUT(request: NextRequest) {
 
     const { planches: existantes } = await lesPlanches(acteur.base, creneauId, semaine);
     const ecrites: string[] = [];
+    // Un lien vers la banque tapé à la main se copie ici (0.30) ; l'écran
+    // reçoit le texte copié et les fichiers entrés au dépôt.
+    const copiees: Record<string, string> = {};
+    const deposes: Array<Depose & { blobId: string }> = [];
+    for (const planche of lu.envoi.planches) {
+      if (planche.mode !== 'markdown' || !planche.source) continue;
+      const copie = await copierDeLaBanque(acteur, { creneauId, semaine, classe: colle.classe }, planche.source);
+      if (copie.markdown === planche.source) continue;
+      planche.source = copie.markdown;
+      copiees[planche.eleveId] = copie.markdown;
+      deposes.push(...copie.deposes);
+    }
     for (const planche of lu.envoi.planches) {
       const eleve = colle.eleves.find((e) => e.id === planche.eleveId)!;
       await ecrireLaPlanche(acteur.base, creneauId, semaine, planche, existantes.find((x) => x.eleveId === planche.eleveId), acteur.adresse);
@@ -81,7 +94,7 @@ export async function PUT(request: NextRequest) {
       objetId: `${creneauId}|${semaine}`,
       detail: ecrites.length ? `planches : ${ecrites.join(' ; ')}` : 'aucune'
     });
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, copiees, deposes: deposes.map((d) => ({ id: d.id, nom: d.nom, type: d.type, taille: d.taille, blobId: d.blobId })) });
   } catch (error) {
     return echec(error);
   }

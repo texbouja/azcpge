@@ -35,6 +35,8 @@ export type Piece = { texte: string } | { fichier: string; page: number | null }
 
 const SAUVAGE = /!\[\[([^\]#|\n]+?)(?:#(\d+))?\]\]/g;
 const STANDARD = /!\[([^\]\n]*)\]\(([^)\s]+)\)/g;
+/** `![[Séries entières#Planche 3]]` : un lien vers la banque (0.30), que l'enregistrement remplace. Resté là, il est introuvable. */
+const BANQUE = /!\[\[([^\]#|\n]+?)#\s*Planche\s+(\d+)\s*\]\]/gi;
 
 /**
  * **L'énoncé, en pièces** : le texte, et chaque inclusion à sa place.
@@ -77,6 +79,9 @@ export function decouper(markdown: string, connus: ReadonlySet<string>): Piece[]
       if (trouvees.some((t) => m.index! >= t.debut && m.index! < t.fin)) continue;
       const cible = decodeURIComponent(m[2].trim());
       trouvees.push({ debut: m.index!, fin: m.index! + m[0].length, piece: connus.has(cible) ? { fichier: cible, page: null } : { introuvable: cible } });
+    }
+    for (const m of ligne.matchAll(BANQUE)) {
+      trouvees.push({ debut: m.index!, fin: m.index! + m[0].length, piece: { introuvable: `${m[1].trim()}#Planche ${m[2]}` } });
     }
     if (!trouvees.length) {
       tampon += `${ligne}${saut}`;
