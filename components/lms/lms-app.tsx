@@ -27,6 +27,7 @@ import { useIsMobile } from "@/hooks/use-media-query";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
 import { HREF_CAHIER, HREF_CAHIERS, HREF_PUBLICATIONS, hrefDeLEspace, hrefDuCours, monterLaBarre } from "@/lib/lms/barre";
 import { LmsCahierDuProfesseur } from "@/components/lms/lms-cahier-du-professeur";
+import { LmsBanque } from "@/components/lms/lms-banque";
 import { cn } from "@/lib/utils";
 
 /**
@@ -46,6 +47,7 @@ const HREF_ADMINISTRATION = "/lms/administration";
 // Le mot visible est « activité » ; le code garde « cohorte » (AGENTS.md).
 const HREF_COLLES = "/lms/colles";
 const HREF_PROGRAMME = "/lms/colles/programme";
+const HREF_BANQUE = "/lms/colles/banque";
 const HREF_ACTIVES = "/lms/activites";
 const HREF_ARCHIVES = "/lms/archives";
 const hrefDeLActivite = (id: string) => `/lms/activite/${id}`;
@@ -127,6 +129,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     const entreesColles = [
       ...(donnees.colles?.colleur || donnees.colles?.eleve ? [{ href: HREF_COLLES, libelle: t("mes_colles") }] : []),
       ...(donnees.colles?.programme ? [{ href: HREF_PROGRAMME, libelle: t("planche_programme") }] : []),
+      // La banque de planches (0.30) : à qui colle.
+      ...(donnees.colles?.colleur ? [{ href: HREF_BANQUE, libelle: t("ma_banque") }] : []),
     ];
     if (entreesColles.length) {
       montees.push({ id: "colles", titre: t("section_colles"), entrees: entreesColles } as (typeof montees)[number]);
@@ -189,6 +193,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (regardee.href === HREF_CAHIER) return t("cahier_de_textes");
     if (regardee.href === HREF_COLLES) return t("mes_colles");
     if (regardee.href === HREF_PROGRAMME) return t("planche_programme");
+    if (regardee.href === HREF_BANQUE) return t("ma_banque");
     if (regardee.href === HREF_ACTIVES) return t("actives");
     if (regardee.href === HREF_ARCHIVES) return t("archives");
     if (regardee.href === HREF_PARTAGES) return t("partages");
@@ -348,6 +353,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
           <main data-tour="lms-contenu" className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
             {regardee?.href === HREF_COLLES ? (
               <LmsColles titre={titre} />
+            ) : regardee?.href === HREF_BANQUE ? (
+              <LmsBanque titre={titre} />
             ) : regardee?.href === HREF_PROGRAMME ? (
               <LmsProgrammeDeColle titre={titre} />
             ) : regardee?.href === HREF_CAHIER ? (
