@@ -211,6 +211,40 @@ export const collesDepots = pgTable(
 );
 
 /**
+ * **La banque de planches** (chantier 0.30) — les fichiers d'un colleur,
+ * un `.md` et ses images. Le texte est celui déposé, gelé : l'inclusion le
+ * copie dans la planche de colle. Le Drive en garde une copie que le colleur
+ * lit sans la changer.
+ */
+export const banqueFichiers = pgTable(
+  'banque_fichiers',
+  {
+    id: text('id').primaryKey(),
+    auteur: text('auteur').notNull(),
+    nom: text('nom').notNull(),
+    texte: text('texte').notNull(),
+    noeud: text('noeud').notNull(),
+    deposeLe: instant('depose_le').notNull().defaultNow()
+  },
+  (table) => [unique('banque_fichiers_unique').on(table.auteur, table.nom)]
+);
+
+export const banqueImages = pgTable(
+  'banque_images',
+  {
+    fichierId: text('fichier_id')
+      .notNull()
+      .references(() => banqueFichiers.id, { onDelete: 'cascade' }),
+    nom: text('nom').notNull(),
+    blobId: text('blob_id').notNull(),
+    noeud: text('noeud').notNull(),
+    type: text('type').notNull(),
+    taille: bigint('taille', { mode: 'number' })
+  },
+  (table) => [primaryKey({ columns: [table.fichierId, table.nom] })]
+);
+
+/**
  * **Le programme d'une colle** (0.22, lot 6, migration 0072) : commun au
  * groupe, écrit par le colleur. **Ne s'écrit plus depuis 0.28** : le
  * programme est celui de la semaine (`colles_programmes_semaine`) ; ses
