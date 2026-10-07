@@ -4151,7 +4151,8 @@
     "depot_gele": "Colle closed: the files are frozen.",
     "erreur_depot_gele": "Colle closed: the files are frozen.",
     "programme_fige": "Locked",
-    "programme_fige_titre": "Locked since the Monday of its week"
+    "programme_fige_titre": "Locked since the Monday of its week",
+    "cahier_de_textes": "Lesson log"
   },
   "sis": {
     "ecran_taches": "My tasks",

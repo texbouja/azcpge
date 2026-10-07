@@ -25,7 +25,8 @@ import { usePolicyStore } from "@/stores/policy-store";
 import { useAuthStore, redirectToLogin, saveRedirectAfterLogin } from "@/stores/auth-store";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
-import { HREF_CAHIERS, HREF_PUBLICATIONS, hrefDeLEspace, hrefDuCours, monterLaBarre } from "@/lib/lms/barre";
+import { HREF_CAHIER, HREF_CAHIERS, HREF_PUBLICATIONS, hrefDeLEspace, hrefDuCours, monterLaBarre } from "@/lib/lms/barre";
+import { LmsCahierDuProfesseur } from "@/components/lms/lms-cahier-du-professeur";
 import { cn } from "@/lib/utils";
 
 /**
@@ -109,6 +110,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
       cours: t("section_cours"),
       publications: t("onglet_publications"),
       cahiers: t("cahiers_de_texte"),
+      cahier: t("cahier_de_textes"),
       espaces: t("section_espaces"),
       profs: t("espace_profs"),
     }).map((s) => ({
@@ -184,6 +186,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (cohorte) return cohorte.nom;
     if (regardee.href === HREF_PUBLICATIONS) return t("onglet_publications");
     if (regardee.href === HREF_CAHIERS) return t("cahiers_de_texte");
+    if (regardee.href === HREF_CAHIER) return t("cahier_de_textes");
     if (regardee.href === HREF_COLLES) return t("mes_colles");
     if (regardee.href === HREF_PROGRAMME) return t("planche_programme");
     if (regardee.href === HREF_ACTIVES) return t("actives");
@@ -347,6 +350,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
               <LmsColles titre={titre} />
             ) : regardee?.href === HREF_PROGRAMME ? (
               <LmsProgrammeDeColle titre={titre} />
+            ) : regardee?.href === HREF_CAHIER ? (
+              <LmsCahierDuProfesseur titre={titre} cours={donnees.cours.filter((c) => c.annee === donnees.anneeCourante)} />
             ) : regardee?.href === HREF_PUBLICATIONS || regardee?.href === HREF_CAHIERS ? (
               <LmsDirection key={regardee.href} quoi={regardee.href === HREF_CAHIERS ? "cahier" : "publications"} titre={titre} categories={donnees.categories} />
             ) : regardee?.href === HREF_ACTIVES || regardee?.href === HREF_ARCHIVES ? (

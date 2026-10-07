@@ -4151,7 +4151,8 @@
     "depot_gele": "Colle close : le dépôt est gelé.",
     "erreur_depot_gele": "Colle close : le dépôt est gelé.",
     "programme_fige": "Figé",
-    "programme_fige_titre": "Figé depuis le lundi de sa semaine"
+    "programme_fige_titre": "Figé depuis le lundi de sa semaine",
+    "cahier_de_textes": "Cahier de textes"
   },
   "sis": {
     "ecran_taches": "Mes tâches",

@@ -117,7 +117,7 @@ export function tachesDues(lu: Lectures, { maintenant, fuseau, reglages }: { mai
       classe: s.classe,
       matiere: s.matiere,
       nombre: null,
-      lien: avecRetour(`/lms/cours/${encodeURIComponent(s.classeId)}/${encodeURIComponent(s.matiereId)}?vue=cahier&seance=${encodeURIComponent(s.id)}`),
+      lien: avecRetour(`/lms/cahier?classe=${encodeURIComponent(s.classeId)}&matiere=${encodeURIComponent(s.matiereId)}&seance=${encodeURIComponent(s.id)}`),
       paraitLe: s.fin.slice(0, 16),
       echeance: `${jour} ${reglages.heureCahier}`,
       fait: s.aUneEntree

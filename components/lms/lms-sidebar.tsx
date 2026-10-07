@@ -55,7 +55,7 @@ const ICONES: Array<[RegExp, LucideIcon, Teinte]> = [
   [/^\/lms\/colles\/programme/, ListChecks, "rose"],
   [/^\/lms\/colles/, ClipboardCheck, "rose"],
   [/^\/lms\/publications/, Newspaper, "bleu"],
-  [/^\/lms\/cahiers/, NotebookPen, "violet"],
+  [/^\/lms\/cahier/, NotebookPen, "violet"],
   [/^\/lms\/espace\//, FolderOpen, "cyan"],
   [/^\/lms\/activites/, Users, "emeraude"],
   [/^\/lms\/archives/, Archive, "ardoise"],

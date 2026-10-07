@@ -7,7 +7,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { heureMuraleAffichee, jourMuralEnMots } from "@/lib/lms/affichage";
-import { hrefDuCours } from "@/lib/lms/barre";
+import { HREF_CAHIER, hrefDuCours } from "@/lib/lms/barre";
 import { LmsFormulaire } from "@/components/lms/lms-formulaire";
 import { LmsAnnonce } from "@/components/lms/lms-annonce";
 import { LmsPublication } from "@/components/lms/lms-publication";
@@ -42,9 +42,10 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
   const [publier, setPublier] = useState(false);
   const [annoncer, setAnnoncer] = useState(false);
   const [envoyes, setEnvoyes] = useState<number | null>(null);
-  /** Le fil des publications, ou le cahier de textes (0.25). */
+  /** Le fil des publications, ou — pour la direction — le cahier de textes (0.25). */
   // `?vue=cahier` : la carte d'une classe ouvre la frise directement.
-  const demandee = useSearchParams()?.get("vue") === "cahier";
+  const parametres = useSearchParams();
+  const demandee = parametres?.get("vue") === "cahier";
   const [vue, setVue] = useState<"publications" | "cahier">(demandee ? "cahier" : "publications");
   useEffect(() => {
     if (demandee) setVue("cahier");
@@ -88,6 +89,17 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
     if (!publicationId) void charger();
   }, [charger, publicationId]);
 
+  // Une ancienne adresse `?vue=cahier` d'un professeur mène à son écran.
+  const versLeCahier = demandee && portee.genre === "cours" && !donnees.tout;
+  useEffect(() => {
+    if (!versLeCahier || portee.genre !== "cours") return;
+    const q = new URLSearchParams(parametres?.toString() ?? "");
+    q.delete("vue");
+    q.set("classe", portee.classeId);
+    q.set("matiere", portee.matiereId);
+    router.replace(`${HREF_CAHIER}?${q}` as never);
+  }, [versLeCahier, portee, parametres, router]);
+
   if (publicationId) {
     return (
       <LmsPublication
@@ -105,8 +117,9 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
 
   const categorieDe = (id: string) => donnees.categories.find((c) => c.id === id);
   // Le cahier d'un cours : son professeur l'écrit, la direction le lit ; les
-  // élèves ne le lisent pas (Sadik, 1ᵉʳ oct.).
-  const cahier = portee.genre === "cours" && (peutPublier || donnees.tout);
+  // élèves ne le lisent pas (Sadik, 1ᵉʳ oct.). Le professeur l'écrit dans son
+  // écran à lui, *Cahier de textes* (0.25.2) ; la direction le lit ici.
+  const cahier = portee.genre === "cours" && donnees.tout;
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-4 space-y-4">
@@ -138,7 +151,7 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
         </div>
       )}
 
-      {vue === "cahier" && portee.genre === "cours" ? (
+      {vue === "cahier" && cahier && portee.genre === "cours" ? (
         <LmsCahier classeId={portee.classeId} matiereId={portee.matiereId} />
       ) : (
         <>
