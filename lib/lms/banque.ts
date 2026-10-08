@@ -1,80 +1,38 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
-import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import type * as schema from '@/db/schema';
-import { banqueFichiers, banqueImages, lmsDossiers } from '@/db/schema';
+import { eq, inArray } from 'drizzle-orm';
+import { banqueFichiers, banqueImages } from '@/db/schema';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 import { jetonAuNomDe } from '@/lib/identite/jeton';
 import { stalwartInterne } from '@/lib/identite/mode';
 import type { Acteur } from '@/lib/lms/acces';
-import { LECTURE, creer, supprimer } from '@/lib/lms/fichiers';
-import { dossierRacine, principaux } from '@/lib/lms/publications';
-import { nomDuDossier } from '@/lib/lms/arborescence';
+import { creer, supprimer, type Noeud } from '@/lib/lms/fichiers';
 import { deposer, depotsDeLaSeance, type Depose } from '@/lib/lms/depot';
-import { downloadFileBlob, uploadFileBlob } from '@/lib/wopi/files';
-import { comptePersonnel, exigerLaPlace } from '@/lib/sis/quota';
-import {
-  cleDePlanche,
-  imagesIncluses,
-  liensDeBanque,
-  lirePlanches,
-  nomDeBanque,
-  refusDuFichier,
-  remplacerLesLiens,
-  renommerLesImages,
-  type RefusDeBanque
-} from '@/lib/sis/banque';
-
-type Base = PostgresJsDatabase<typeof schema>;
+import { BANQUE, deposerDansLeContenu, documentsDe, imagesDuDossier, lesFiles, lireLeTexte, sousDossier, type Document, type Files } from '@/lib/lms/contenu';
+import { downloadFileBlob } from '@/lib/wopi/files';
+import { cleDePlanche, imagesIncluses, liensDeBanque, lirePlanches, nomDeBanque, remplacerLesLiens, renommerLesImages } from '@/lib/sis/banque';
 
 /**
- * **La banque de planches d'un colleur** (chantier 0.30) — le dépôt, le
- * retrait, la lecture, et la copie d'une planche dans une colle.
+ * **La banque de planches d'un colleur** (chantier 0.30, revu en 0.32) —
+ * le dossier `Contenu/Banque/` de **ses** Files : des `.md` dont les
+ * planches sont les titres `## Planche N`, modifiables dans l'éditeur.
+ * Un fichier déposé d'un geste avec ses images y a son dossier
+ * (`Banque/<nom>/`) : deux fichiers n'y mêlent pas leurs `cercle.png`.
  *
- * **Le gel** : le texte se garde en base au dépôt, et c'est lui que la copie
- * lit. Les fichiers vivent aussi dans le Drive, `banques/<colleur>/<nom>/`
- * du compte `lms`, **écrits au nom du compte du centre** (`TACHES_COMPTE`,
- * par un jeton que le socle se signe) et partagés en lecture seule au
- * colleur : il les lit dans *Files* sans pouvoir les changer (journal 0.30,
- * 7 oct.).
+ * La copie dans une planche de colle lit le fichier au moment de
+ * l'inclusion ; ce qui est copié ne change plus (0.30, point 2).
+ *
+ * Les fichiers de la banque gelée de 0.30 (en base, et au Drive du centre)
+ * passent dans `Contenu/Banque/` à la première lecture de leur auteur, en
+ * son nom (`migrer`).
  */
 export const TYPES_D_IMAGE = /^(image\/(png|jpeg|webp|gif)|application\/pdf)$/;
 /** Ce qu'un dépôt porte au plus, `.md` et images ensemble. */
 export const POIDS_MAX = 20 * 1024 * 1024;
 
 export class BanqueRefusee extends Error {
-  constructor(readonly refus: RefusDeBanque | { code: 'nom_pris' | 'compte_absent' | 'planche_inconnue' }) {
+  constructor(readonly refus: { code: 'nom_invalide' | 'nom_pris' | 'compte_absent' }) {
     super(refus.code);
     this.name = 'BanqueRefusee';
   }
-}
-
-/** Les mains du centre : ce que la banque écrit, elle l'écrit en son nom. */
-async function mainsDuCentre(): Promise<StalwartCredentials> {
-  const compte = process.env.TACHES_COMPTE?.trim();
-  if (!compte) throw new Error('TACHES_COMPTE manque — la banque n’a pas de main pour écrire.');
-  const { jeton } = await jetonAuNomDe(compte, 'banque');
-  return { serverUrl: stalwartInterne(), authHeader: `Bearer ${jeton}`, username: compte, hasSessionCookie: false, slot: 0, trusted: true };
-}
-
-async function retenir(base: Base, cle: string, noeud: string) {
-  await base.insert(lmsDossiers).values({ cle, noeud }).onConflictDoUpdate({ target: lmsDossiers.cle, set: { noeud } });
-}
-
-/** `banques/<colleur>/`, créé au premier dépôt, en lecture seule au colleur. */
-async function dossierDuColleur(mains: StalwartCredentials, base: Base, lmsId: string, adresse: string): Promise<string> {
-  const cle = `banque:${adresse.toLowerCase()}`;
-  const connu = await dossierRacine(base, cle);
-  if (connu) return connu;
-  let racine = await dossierRacine(base, 'racine:banques');
-  if (!racine) {
-    [racine] = await creer(mains, lmsId, [{ name: 'banques', parentId: null }]);
-    await retenir(base, 'racine:banques', racine);
-  }
-  const principal = (await principaux(mains, [adresse])).get(adresse.toLowerCase());
-  if (!principal) throw new BanqueRefusee({ code: 'compte_absent' });
-  const [id] = await creer(mains, lmsId, [{ name: nomDuDossier(adresse), parentId: racine, shareWith: { [principal]: LECTURE } }]);
-  await retenir(base, cle, id);
-  return id;
 }
 
 export interface FichierRecu {
@@ -84,97 +42,71 @@ export interface FichierRecu {
 }
 
 export interface FichierDeBanque {
+  /** Le nœud du `.md` : ce que *Modifier* ouvre dans l'éditeur. */
   id: string;
   nom: string;
   planches: Array<{ numero: number; texte: string }>;
   images: string[];
-  deposeLe: Date;
 }
 
-/** **La banque d'un colleur**, ses fichiers par nom. */
-export async function banqueDe(base: Base, adresse: string): Promise<FichierDeBanque[]> {
-  const fichiers = await base
-    .select()
-    .from(banqueFichiers)
-    .where(eq(banqueFichiers.auteur, adresse.toLowerCase()))
-    .orderBy(asc(banqueFichiers.nom));
-  const images = fichiers.length
-    ? await base.select({ fichierId: banqueImages.fichierId, nom: banqueImages.nom }).from(banqueImages).where(inArray(banqueImages.fichierId, fichiers.map((f) => f.id)))
-    : [];
-  return fichiers.map((f) => ({
-    id: f.id,
-    nom: f.nom,
-    planches: lirePlanches(f.texte).planches,
-    images: images.filter((i) => i.fichierId === f.id).map((i) => i.nom),
-    deposeLe: f.deposeLe
-  }));
+const sansMd = (nom: string) => nom.replace(/\.md$/i, '');
+const dansLaBanque = (d: Document) => d.chemin === BANQUE || d.chemin.startsWith(`${BANQUE}/`);
+
+/** Les documents de la banque, par le nom qui les appelle. */
+function documentsDeLaBanque(f: Files): Document[] {
+  return documentsDe(f).filter(dansLaBanque);
 }
 
-/** **Déposer à la banque** : un `.md` et ses images, d'un geste ; refusé tel quel s'il ne peut y entrer. */
+/** **La banque d'un colleur**, ses fichiers et leurs planches, lus à l'instant. */
+export async function banqueDe(acteur: Acteur): Promise<FichierDeBanque[]> {
+  const f = await lesFiles(acteur);
+  await migrer(acteur, f);
+  return Promise.all(
+    documentsDeLaBanque(f).map(async (d) => ({
+      id: d.id,
+      nom: sansMd(d.nom),
+      planches: lirePlanches(await lireLeTexte(acteur, f, d.id).catch(() => '')).planches,
+      images: imagesDuDossier(f, d.parentId).map((n) => n.name)
+    }))
+  );
+}
+
+/** **Déposer à la banque** : un `.md` et ses images, d'un geste, dans `Banque/<nom>/`. */
 export async function deposerALaBanque(acteur: Acteur, md: FichierRecu, images: FichierRecu[]): Promise<FichierDeBanque> {
-  if (!acteur.lmsId) throw new BanqueRefusee({ code: 'compte_absent' });
-  const texte = md.octets.toString('utf8');
-  const refus = refusDuFichier(md.nom, texte, images.map((i) => i.nom));
-  if (refus) throw new BanqueRefusee(refus);
-  const nom = nomDeBanque(md.nom)!;
-  const auteur = acteur.adresse.toLowerCase();
-  const [pris] = await acteur.base
-    .select({ id: banqueFichiers.id })
-    .from(banqueFichiers)
-    .where(and(eq(banqueFichiers.auteur, auteur), eq(banqueFichiers.nom, nom)))
-    .limit(1);
-  if (pris) throw new BanqueRefusee({ code: 'nom_pris' });
-  await exigerLaPlace(acteur.creds, acteur.base, [md, ...images].reduce((s, f) => s + f.octets.length, 0), 'lms');
-
-  const mains = await mainsDuCentre();
-  const lmsId = acteur.lmsId;
-  const colleur = await dossierDuColleur(mains, acteur.base, lmsId, auteur);
-  const [dossier] = await creer(mains, lmsId, [{ name: nom, parentId: colleur }]);
-  try {
-    const envoyes = await Promise.all(
-      [md, ...images].map(async (f) => ({ f, blob: await uploadFileBlob(mains, lmsId, new Uint8Array(f.octets).buffer, f.type || 'application/octet-stream') }))
-    );
-    const noeuds = await creer(
-      mains,
-      lmsId,
-      envoyes.map(({ f, blob }) => ({ name: f.nom, parentId: dossier, blobId: blob.blobId, type: f.type }))
-    );
-    const id = crypto.randomUUID();
-    await acteur.base.transaction(async (tx) => {
-      await tx.insert(banqueFichiers).values({ id, auteur, nom, texte, noeud: dossier });
-      if (images.length) {
-        await tx.insert(banqueImages).values(
-          images.map((f, i) => ({ fichierId: id, nom: f.nom, blobId: envoyes[i + 1].blob.blobId, noeud: noeuds[i + 1], type: f.type, taille: f.octets.length }))
-        );
-      }
-    });
-    return { id, nom, planches: lirePlanches(texte).planches, images: images.map((i) => i.nom), deposeLe: new Date() };
-  } catch (erreur) {
-    // Rien de neuf ne reste au Drive si le dépôt n'aboutit pas.
-    await supprimer(mains, lmsId, [dossier]).catch(() => undefined);
-    throw erreur;
-  }
+  const nom = nomDeBanque(md.nom);
+  if (!nom) throw new BanqueRefusee({ code: 'nom_invalide' });
+  const f = await lesFiles(acteur);
+  if (documentsDeLaBanque(f).some((d) => sansMd(d.nom) === nom)) throw new BanqueRefusee({ code: 'nom_pris' });
+  const banque = await sousDossier(acteur, f, BANQUE);
+  const [dossier] = await creer(acteur.creds, f.compte, [{ name: nom, parentId: banque }]);
+  f.noeuds.push({ id: dossier, name: nom, parentId: banque });
+  const doc = await deposerDansLeContenu(acteur, f, dossier, { nom: `${nom}.md`, type: 'text/markdown', octets: md.octets });
+  for (const image of images) await deposerDansLeContenu(acteur, f, dossier, image);
+  return { id: doc.id, nom, planches: lirePlanches(md.octets.toString('utf8')).planches, images: images.map((i) => i.nom) };
 }
 
-/** **Retirer de la banque** : le dossier quitte le Drive, le nom redevient libre. Les planches déjà copiées gardent leur copie. */
+/**
+ * **Retirer de la banque** : le `.md` quitte ses Files — avec son dossier
+ * `Banque/<nom>/` s'il n'y portait que lui et ses images. Les planches qui
+ * l'ont copié gardent leur copie.
+ */
 export async function retirerDeLaBanque(acteur: Acteur, id: string): Promise<boolean> {
-  const [f] = await acteur.base
-    .select()
-    .from(banqueFichiers)
-    .where(and(eq(banqueFichiers.id, id), eq(banqueFichiers.auteur, acteur.adresse.toLowerCase())))
-    .limit(1);
-  if (!f) return false;
-  if (acteur.lmsId) await supprimer(await mainsDuCentre(), acteur.lmsId, [f.noeud]).catch(() => undefined);
-  await acteur.base.delete(banqueFichiers).where(eq(banqueFichiers.id, f.id));
+  const f = await lesFiles(acteur);
+  const d = documentsDeLaBanque(f).find((x) => x.id === id);
+  if (!d) return false;
+  const banque = f.noeuds.find((n) => n.parentId === f.racine && n.name === BANQUE && !n.blobId)?.id;
+  const seul = d.parentId !== banque && documentsDeLaBanque(f).filter((x) => x.parentId === d.parentId).length === 1 && !f.noeuds.some((n) => n.parentId === d.parentId && !n.blobId);
+  await supprimer(acteur.creds, f.compte, [seul ? d.parentId : d.id]);
   return true;
 }
 
 /**
  * **Copier les planches de la banque dans une planche de colle** : chaque
- * lien `![[Nom#Planche N]]` du texte devient le texte de la planche,
- * précédé de sa source ; ses images entrent au dépôt de la séance — une
- * image déjà déposée (même nom, même taille) n'y entre pas deux fois, un nom pris est
- * renommé et le texte suit. Un lien qui ne se résout pas reste tel quel.
+ * lien `![[Nom#Planche N]]` du texte devient le texte de la planche, lu à
+ * l'instant, précédé de sa source ; ses images entrent au dépôt de la
+ * séance — une image déjà déposée (même nom, même taille) n'y entre pas
+ * deux fois, un nom pris est renommé et le texte suit. Un lien qui ne se
+ * résout pas reste tel quel.
  */
 export async function copierDeLaBanque(
   acteur: Acteur,
@@ -183,13 +115,9 @@ export async function copierDeLaBanque(
 ): Promise<{ markdown: string; deposes: Array<Depose & { blobId: string }> }> {
   const liens = liensDeBanque(markdown);
   if (!liens.length) return { markdown, deposes: [] };
-  const auteur = acteur.adresse.toLowerCase();
-  const noms = [...new Set(liens.map((l) => l.nom))];
-  const fichiers = await acteur.base.select().from(banqueFichiers).where(eq(banqueFichiers.auteur, auteur));
-  const parNom = new Map(fichiers.filter((f) => noms.includes(f.nom)).map((f) => [f.nom, f]));
-  const images = parNom.size
-    ? await acteur.base.select().from(banqueImages).where(inArray(banqueImages.fichierId, [...parNom.values()].map((f) => f.id)))
-    : [];
+  const f = await lesFiles(acteur);
+  const parNom = new Map(documentsDeLaBanque(f).map((d) => [sansMd(d.nom), d]));
+  const textes = new Map<string, string>();
 
   // Ce que le dépôt de la séance porte déjà : une image de la banque y est
   // reconnue à son nom (ou au nom que le dépôt lui a donné, `cercle-2.png`)
@@ -204,40 +132,73 @@ export async function copierDeLaBanque(
 
   const copies = new Map<string, string>();
   const deposes: Array<Depose & { blobId: string }> = [];
-  // Le colleur ne peut citer un blob que le compte du centre a déposé
-  // (« not an owner », relevé 0.30) : l'image passe par son compte, comme
-  // un fichier qu'il déposerait lui-même.
-  let mains: StalwartCredentials | null = null;
-  let personnel: string | null = null;
-  const versLeColleur = async (image: { blobId: string; nom: string; type: string }) => {
-    mains ??= await mainsDuCentre();
-    personnel ??= await comptePersonnel(acteur.creds);
-    if (!personnel || !acteur.lmsId) throw new BanqueRefusee({ code: 'compte_absent' });
-    const r = await downloadFileBlob(mains, acteur.lmsId, image.blobId, image.nom, image.type);
-    if (!r.ok) throw new Error(`La banque n’a pas rendu ${image.nom} (${r.status}).`);
-    return (await uploadFileBlob(acteur.creds, personnel, await r.arrayBuffer(), image.type)).blobId;
-  };
   for (const lien of liens) {
     const cle = cleDePlanche(lien.nom, lien.numero);
     if (copies.has(cle)) continue;
-    const f = parNom.get(lien.nom);
-    const planche = f && lirePlanches(f.texte).planches.find((p) => p.numero === lien.numero);
-    if (!f || !planche) continue;
-    const siennes = images.filter((i) => i.fichierId === f.id);
+    const d = parNom.get(lien.nom);
+    if (!d) continue;
+    if (!textes.has(d.id)) textes.set(d.id, await lireLeTexte(acteur, f, d.id));
+    const planche = lirePlanches(textes.get(d.id)!).planches.find((p) => p.numero === lien.numero);
+    if (!planche) continue;
+    const siennes: Noeud[] = imagesDuDossier(f, d.parentId);
     const renommages = new Map<string, string>();
-    for (const nomImage of imagesIncluses(planche.texte, new Set(siennes.map((i) => i.nom)))) {
-      const image = siennes.find((i) => i.nom === nomImage)!;
-      let nomAuDepot = dejaDeposee(image);
-      if (!nomAuDepot) {
-        const blobId = await versLeColleur(image);
-        const pose = await deposer(acteur, seance, { blobId, nom: image.nom, type: image.type, taille: image.taille });
-        deposes.push({ ...pose, blobId });
+    for (const nomImage of imagesIncluses(planche.texte, new Set(siennes.map((n) => n.name)))) {
+      const image = siennes.find((n) => n.name === nomImage)!;
+      const taille = image.size ?? null;
+      let nomAuDepot = dejaDeposee({ nom: image.name, taille });
+      if (!nomAuDepot && image.blobId) {
+        // Le blob vient des Files du colleur : il le cite, comme un fichier qu'il déposerait.
+        const pose = await deposer(acteur, seance, { blobId: image.blobId, nom: image.name, type: image.type ?? '', taille });
+        deposes.push({ ...pose, blobId: image.blobId });
         depots.push(pose);
         nomAuDepot = pose.nom;
       }
-      if (nomAuDepot !== image.nom) renommages.set(image.nom, nomAuDepot);
+      if (nomAuDepot && nomAuDepot !== image.name) renommages.set(image.name, nomAuDepot);
     }
     copies.set(cle, renommerLesImages(planche.texte, renommages));
   }
   return { markdown: remplacerLesLiens(markdown, copies), deposes };
 }
+
+// ------------------------------------------------- la banque gelée de 0.30
+
+/** Les mains du centre, qui ont écrit la banque gelée de 0.30 et seules peuvent la relire et la retirer. */
+async function mainsDuCentre(): Promise<StalwartCredentials> {
+  const compte = process.env.TACHES_COMPTE?.trim();
+  if (!compte) throw new Error('TACHES_COMPTE manque — la banque de 0.30 ne se relit pas.');
+  const { jeton } = await jetonAuNomDe(compte, 'banque');
+  return { serverUrl: stalwartInterne(), authHeader: `Bearer ${jeton}`, username: compte, hasSessionCookie: false, slot: 0, trusted: true };
+}
+
+/**
+ * **La banque gelée de 0.30 passe dans les Files de son auteur**, quand il
+ * la lit : chaque fichier y est écrit en son nom, dans `Banque/<nom>/`, avec
+ * ses images — puis retiré de la banque du centre. Un nom déjà pris dans
+ * `Contenu/Banque/` y reçoit un nom libre.
+ */
+async function migrer(acteur: Acteur, f: Files): Promise<void> {
+  const auteur = acteur.adresse.toLowerCase();
+  const anciens = await acteur.base.select().from(banqueFichiers).where(eq(banqueFichiers.auteur, auteur));
+  if (!anciens.length || !acteur.lmsId) return;
+  const images = await acteur.base.select().from(banqueImages).where(inArray(banqueImages.fichierId, anciens.map((a) => a.id)));
+  const mains = await mainsDuCentre();
+  const banque = await sousDossier(acteur, f, BANQUE);
+  const pris = new Set(documentsDeLaBanque(f).map((d) => sansMd(d.nom)));
+  for (const a of anciens) {
+    let nom = a.nom;
+    for (let i = 2; pris.has(nom); i++) nom = `${a.nom} (${i})`;
+    pris.add(nom);
+    const [dossier] = await creer(acteur.creds, f.compte, [{ name: nom, parentId: banque }]);
+    f.noeuds.push({ id: dossier, name: nom, parentId: banque });
+    await deposerDansLeContenu(acteur, f, dossier, { nom: `${nom}.md`, type: 'text/markdown', octets: Buffer.from(a.texte, 'utf8') });
+    for (const image of images.filter((i) => i.fichierId === a.id)) {
+      const r = await downloadFileBlob(mains, acteur.lmsId, image.blobId, image.nom, image.type);
+      if (!r.ok) throw new Error(`La banque de 0.30 n’a pas rendu ${image.nom} (${r.status}).`);
+      const octets = Buffer.from(await r.arrayBuffer());
+      await deposerDansLeContenu(acteur, f, dossier, { nom: image.nom, type: image.type, octets });
+    }
+    await supprimer(mains, acteur.lmsId, [a.noeud]).catch(() => undefined);
+    await acteur.base.delete(banqueFichiers).where(eq(banqueFichiers.id, a.id));
+  }
+}
+

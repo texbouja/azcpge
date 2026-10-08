@@ -2,24 +2,25 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, ChevronRight, Loader2, Trash2, Upload } from "lucide-react";
+import { ChevronDown, ChevronRight, Loader2, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { Link, useRouter } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { TexteDeMessage } from "@/components/fils/texte";
 import { sansSources } from "@/lib/sis/banque";
 
 /**
- * **Ma banque** (chantier 0.30) — les fichiers de planches du colleur : un
- * `.md` et ses images, déposés d'un geste, gelés. Une planche s'en copie dans
- * une planche de colle par `![[Nom#Planche N]]`. Corriger, c'est retirer puis
- * redéposer.
+ * **Ma banque** (chantier 0.30, revu en 0.32) — les fichiers de planches
+ * du colleur, dans `Contenu/Banque/` de ses Files : un `.md` et ses images,
+ * déposés d'un geste ou écrits dans l'éditeur. *Modifier* l'ouvre dans
+ * l'éditeur Markdown. Une planche s'en copie dans une planche de colle par
+ * `![[Nom#Planche N]]`.
  */
 interface Fichier {
   id: string;
   nom: string;
   planches: Array<{ numero: number; texte: string }>;
   images: string[];
-  deposeLe: string;
 }
 
 interface Refus {
@@ -30,10 +31,6 @@ interface Refus {
 
 const ERREURS = new Set([
   "nom_invalide",
-  "aucune_planche",
-  "planche_en_double",
-  "images_manquantes",
-  "inclusion_de_banque",
   "nom_pris",
   "sans_md",
   "plusieurs_md",
@@ -42,15 +39,29 @@ const ERREURS = new Set([
   "quota_depasse",
 ]);
 
-const jjmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
-
 export function LmsBanque({ titre }: { titre: string }) {
   const t = useTranslations("lms");
   const [fichiers, setFichiers] = useState<Fichier[] | null>(null);
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [refus, setRefus] = useState<Refus | null>(null);
+  const [nouveau, setNouveau] = useState<string | null>(null);
   const entree = useRef<HTMLInputElement>(null);
+  const router = useRouter();
+  const modifier = (id: string) => `/lms/editeurs/markdown?doc=${encodeURIComponent(id)}`;
+
+  /** Un fichier neuf, écrit dans l'éditeur : il s'ouvre aussitôt. */
+  const creer = async (nom: string) => {
+    if (!nom.trim()) return setNouveau(null);
+    const r = await apiFetch("/api/lms/contenu", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+      body: JSON.stringify({ nom, dans: "banque", texte: "## Planche 1\n\n" }),
+    }).catch(() => null);
+    if (!r?.ok) return setRefus({ error: "indisponible" });
+    const { id } = (await r.json()) as { id: string };
+    router.push(modifier(id) as never);
+  };
 
   const charger = useCallback(async () => {
     const r = await apiFetch("/api/lms/banque", { headers: getActiveAccountSlotHeaders() }).catch(() => null);
@@ -104,12 +115,30 @@ export function LmsBanque({ titre }: { titre: string }) {
             e.target.value = "";
           }}
         />
+        {nouveau !== null ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void creer(nouveau);
+            }}
+            className="ms-auto flex items-center gap-1"
+          >
+            <input autoFocus value={nouveau} onChange={(e) => setNouveau(e.target.value)} onBlur={() => !nouveau.trim() && setNouveau(null)} placeholder={t("editeur_nom")} aria-label={t("editeur_nom")} maxLength={120} className="w-44 rounded-md border border-border bg-background px-2 py-1.5 text-sm" />
+            <button type="submit" className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted">
+              {t("editeur_creer")}
+            </button>
+          </form>
+        ) : (
+          <button type="button" onClick={() => setNouveau("")} title={t("editeur_nouveau")} aria-label={t("editeur_nouveau")} className="ms-auto rounded-md border border-border p-1.5 hover:bg-muted">
+            <Plus className="h-4 w-4" />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => entree.current?.click()}
           disabled={enCours}
           title={t("banque_deposer_titre")}
-          className="ms-auto inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground disabled:opacity-50"
         >
           {enCours ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
           {t("depot_deposer")}
@@ -139,7 +168,9 @@ export function LmsBanque({ titre }: { titre: string }) {
                     <span className="flex-none tabular-nums text-muted-foreground">{t("banque_planches", { n: f.planches.length })}</span>
                     {f.images.length > 0 && <span className="hidden flex-none tabular-nums text-muted-foreground sm:inline">{t("banque_images", { n: f.images.length })}</span>}
                   </button>
-                  <span className="hidden flex-none text-xs tabular-nums text-muted-foreground sm:inline">{jjmm(f.deposeLe)}</span>
+                  <Link href={modifier(f.id) as never} title={t("banque_modifier")} aria-label={t("banque_modifier")} className="flex-none rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+                    <Pencil className="h-4 w-4" />
+                  </Link>
                   <button type="button" onClick={() => void retirer(f)} title={t("retirer")} aria-label={t("retirer")} className="flex-none rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive">
                     <Trash2 className="h-4 w-4" />
                   </button>

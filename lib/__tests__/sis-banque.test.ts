@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { imagesIncluses, liensDeBanque, lirePlanches, nomDeBanque, refusDuFichier, remplacerLesLiens, renommerLesImages } from '@/lib/sis/banque';
+import { imagesIncluses, liensDeBanque, lirePlanches, nomDeBanque, remplacerLesLiens, renommerLesImages } from '@/lib/sis/banque';
 import { decouper } from '@/lib/sis/inclusions';
 
 const SERIES = [
@@ -36,18 +36,7 @@ describe('lirePlanches', () => {
   });
 });
 
-describe('refusDuFichier', () => {
-  it('admet un fichier complet', () => {
-    expect(refusDuFichier('Séries entières.md', SERIES, ['cercle.png'])).toBeNull();
-  });
-
-  it('refuse un nom qui fermerait le lien, un fichier sans planche, une image absente, une inclusion de la banque', () => {
-    expect(refusDuFichier('A#B.md', SERIES, ['cercle.png'])).toEqual({ code: 'nom_invalide' });
-    expect(refusDuFichier('a.md', '# Rien\ntexte', [])).toEqual({ code: 'aucune_planche' });
-    expect(refusDuFichier('a.md', SERIES, [])).toEqual({ code: 'images_manquantes', noms: ['cercle.png'] });
-    expect(refusDuFichier('a.md', '## Planche 1\n![[Autre#Planche 2]]', [])).toEqual({ code: 'inclusion_de_banque' });
-  });
-
+describe('nomDeBanque', () => {
   it('le nom est celui du .md sans l’extension', () => {
     expect(nomDeBanque('Séries  entières.MD')).toBe('Séries entières');
     expect(nomDeBanque('.md')).toBeNull();

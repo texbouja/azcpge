@@ -128,32 +128,6 @@ export function renommerLesImages(texte: string, renommages: ReadonlyMap<string,
   );
 }
 
-export type RefusDeBanque =
-  | { code: 'nom_invalide' }
-  | { code: 'aucune_planche' }
-  | { code: 'planche_en_double'; numeros: number[] }
-  | { code: 'images_manquantes'; noms: string[] }
-  | { code: 'inclusion_de_banque' };
-
-/**
- * **Un fichier qui peut entrer dans la banque** : un nom, au moins une
- * planche, aucun numéro pris deux fois, chaque image incluse déposée avec
- * lui, aucune inclusion d'une autre planche de la banque (pas pour
- * l'instant).
- */
-export function refusDuFichier(fichier: string, texte: string, images: readonly string[]): RefusDeBanque | null {
-  if (!nomDeBanque(fichier)) return { code: 'nom_invalide' };
-  const { planches, doublons } = lirePlanches(texte);
-  if (!planches.length) return { code: 'aucune_planche' };
-  if (doublons.length) return { code: 'planche_en_double', numeros: doublons };
-  if (liensDeBanque(texte).length) return { code: 'inclusion_de_banque' };
-  const manquantes = [
-    ...new Set(decouper(texte, new Set(images)).flatMap((p) => ('introuvable' in p ? [p.introuvable] : [])))
-  ];
-  if (manquantes.length) return { code: 'images_manquantes', noms: manquantes };
-  return null;
-}
-
 /**
  * **Le texte sans ses sources** — ce qui se montre et se compose : le
  * commentaire `<!-- banque: … -->` reste dans la planche, jamais à l'écran ni

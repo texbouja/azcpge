@@ -11,7 +11,8 @@ import { echec } from '@/lib/lms/reponses';
  * GET / POST / DELETE /api/lms/banque — **la banque de planches** du colleur
  * qui demande (chantier 0.30), à lui seul : aucun identifiant de personne ne
  * se lit dans la requête. Le dépôt arrive en `multipart/form-data` : un
- * `.md` et les images qu'il inclut.
+ * `.md` et les images qu'il inclut. La banque vit dans ses Files,
+ * `Contenu/Banque/` (0.32).
  */
 async function leColleur(request: NextRequest) {
   const verdict = await exigerEcran(request, 'lms', 'consulter');
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest) {
   try {
     const c = await leColleur(request);
     if ('reponse' in c) return c.reponse;
-    return NextResponse.json({ fichiers: await banqueDe(c.acteur.base, c.acteur.adresse) });
+    return NextResponse.json({ fichiers: await banqueDe(c.acteur) });
   } catch (error) {
     return echec(error);
   }
