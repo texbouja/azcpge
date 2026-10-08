@@ -117,7 +117,31 @@ function panneau(libelles: LibellesDeRecherche) {
         wholeWord: mot.getAttribute("aria-pressed") === "true",
         regexp: regex.getAttribute("aria-pressed") === "true",
       });
-      if (!neuve.eq(getSearchQuery(view.state))) view.dispatch({ effects: setSearchQuery.of(neuve) });
+      if (neuve.eq(getSearchQuery(view.state))) return;
+      view.dispatch({ effects: setSearchQuery.of(neuve) });
+      allerAuPlusProche(neuve);
+    }
+
+    /**
+     * Comme VS Code, la frappe mène au résultat le plus proche — celui qui
+     * commence à la sélection ou après, sinon le premier — sans quitter le
+     * champ.
+     */
+    function allerAuPlusProche(requete: SearchQuery) {
+      if (!requete.search || !requete.valid) return;
+      const depart = view.state.selection.main.from;
+      let premier: { from: number; to: number } | null = null;
+      let choisi: { from: number; to: number } | null = null;
+      const curseur = requete.getCursor(view.state);
+      for (let r = curseur.next(); !r.done; r = curseur.next()) {
+        premier ??= r.value;
+        if (r.value.from >= depart) {
+          choisi = r.value;
+          break;
+        }
+      }
+      const cible = choisi ?? premier;
+      if (cible) view.dispatch({ selection: { anchor: cible.from, head: cible.to }, scrollIntoView: true });
     }
 
     function compter() {

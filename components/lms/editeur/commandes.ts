@@ -61,12 +61,14 @@ export function prefixer(view: EditorView, prefixe: (i: number) => string, motif
     const m = motif.exec(l.text);
     return m && m[0] === prefixe(touchees.indexOf(l));
   });
-  const changes: ChangeSpec[] = touchees.map((l, i) => {
+  const specs: ChangeSpec[] = touchees.map((l, i) => {
     const m = motif.exec(l.text);
     const ancien = m ? m[0].length : 0;
     return { from: l.from, to: l.from + ancien, insert: toutes ? "" : prefixe(i) };
   });
-  view.dispatch({ changes });
+  // Le curseur passe après le préfixe posé : la frappe suit le « # ».
+  const changes = view.state.changes(specs);
+  view.dispatch({ changes, selection: view.state.selection.map(changes, 1) });
   view.focus();
   return true;
 }
@@ -77,14 +79,23 @@ export const numeros = (view: EditorView) => prefixer(view, (i) => `${i + 1}. `,
 export const citation = (view: EditorView) => prefixer(view, () => "> ", /^>\s?/);
 export const taches = (view: EditorView) => prefixer(view, () => "- [ ] ", /^\s*[-*+]\s+\[[ xX]\]\s+/);
 
-/** Insère un bloc à la place de la sélection, sur ses propres lignes ; `curseur` : où le laisser dans le bloc. */
+/**
+ * Insère un bloc à la place de la sélection, séparé de ce qui l'entoure par
+ * une ligne vide — un tableau collé à une formule ne se lirait plus ;
+ * `curseur` : où le laisser dans le bloc.
+ */
 export function bloc(view: EditorView, texte: string, curseur = texte.length): boolean {
   const { state } = view;
   view.dispatch(
     state.changeByRange((r) => {
       const ligne = state.doc.lineAt(r.from);
-      const avant = r.from === ligne.from ? "" : "\n\n";
-      const apres = state.doc.lineAt(r.to).to === r.to ? "" : "\n\n";
+      const avantLigne = state.sliceDoc(ligne.from, r.from);
+      const precedente = ligne.number > 1 ? state.doc.line(ligne.number - 1).text : "";
+      const avant = avantLigne.trim() ? "\n\n" : ligne.number > 1 && precedente.trim() ? "\n" : "";
+      const fin = state.doc.lineAt(r.to);
+      const apresLigne = state.sliceDoc(r.to, fin.to);
+      const suivante = fin.number < state.doc.lines ? state.doc.line(fin.number + 1).text : "";
+      const apres = apresLigne.trim() ? "\n\n" : suivante.trim() ? "\n" : "";
       const insere = `${avant}${texte}${apres}`;
       return { changes: { from: r.from, to: r.to, insert: insere }, range: EditorSelection.cursor(r.from + avant.length + curseur) };
     })
@@ -95,7 +106,7 @@ export function bloc(view: EditorView, texte: string, curseur = texte.length): b
 
 export const formuleEnLigne = (view: EditorView) => entourer(view, "$", "$", "x");
 export const formuleEnBloc = (view: EditorView) => bloc(view, "$$\n\n$$", 3);
-export const separateur = (view: EditorView) => bloc(view, "\n---\n", 5);
+export const separateur = (view: EditorView) => bloc(view, "---\n\n", 5);
 export const tableau = (view: EditorView) => bloc(view, "| Colonne | Colonne |\n| --- | --- |\n|  |  |", 2);
 export const codeEnBloc = (view: EditorView) => bloc(view, "```\n\n```", 4);
 
