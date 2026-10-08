@@ -1,17 +1,50 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import type { EditorView } from "@codemirror/view";
+import {
+  Bold,
+  Code,
+  Heading1,
+  Heading2,
+  Heading3,
+  ImagePlus,
+  Italic,
+  Link,
+  List,
+  ListChecks,
+  ListOrdered,
+  Quote,
+  Redo2,
+  Replace,
+  Search,
+  SeparatorHorizontal,
+  Sigma,
+  SquareCode,
+  SquareFunction,
+  Strikethrough,
+  Table,
+  Undo2,
+  type LucideIcon,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import * as geste from "@/components/lms/editeur/commandes";
+import "@/components/lms/editeur/editeur.css";
 
 /**
- * **L'éditeur de texte pur** de la planche en Markdown (0.22, lot 6) —
- * CodeMirror 6, chargé à l'ouverture de cet écran seulement : le texte du
- * colleur reste tel qu'il l'écrit, formules `$…$` comprises.
+ * **L'éditeur de texte pur** de la planche en Markdown (0.22, lot 6) et des
+ * éditeurs (0.32) — CodeMirror 6, chargé à l'ouverture de cet écran
+ * seulement : le texte reste tel qu'on l'écrit, formules `$…$` comprises.
  *
- * **`[[` propose les fichiers du dépôt de la séance** (0.22.9) : le choix
- * écrit `![[nom]]` à la place de ce qui était tapé.
+ * **`[[` propose les fichiers du dépôt de la séance** (0.22.9) — ou du
+ * dossier du document (0.32) : le choix écrit `![[nom]]` à la place de ce
+ * qui était tapé. **Et les planches de la banque** (0.30) : le choix écrit
+ * le lien, puis le remplace par le texte copié dès que `inclure` le rend.
  *
- * **Et les planches de la banque** (0.30) : le choix écrit le lien, puis le
- * remplace par le texte copié dès que `inclure` le rend.
+ * **0.32.1** : une barre d'outils, la coloration du Markdown et des
+ * formules, rechercher / remplacer à la manière de VS Code, la pleine
+ * hauteur.
  */
 interface Vue {
   dispatch: (t: unknown) => void;
@@ -25,6 +58,8 @@ export function EditeurMarkdown({
   banque = [],
   inclure,
   detailBanque,
+  pleineHauteur = false,
+  barre = true,
 }: {
   valeur: string;
   onChange: (texte: string) => void;
@@ -34,7 +69,11 @@ export function EditeurMarkdown({
   /** Le texte copié d'une planche de la banque, ou rien. */
   inclure?: (lien: string) => Promise<string | null>;
   detailBanque?: string;
+  /** Toute la hauteur de son parent, le texte défilant dedans. */
+  pleineHauteur?: boolean;
+  barre?: boolean;
 }) {
+  const t = useTranslations("lms");
   const hote = useRef<HTMLDivElement>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -44,12 +83,36 @@ export function EditeurMarkdown({
   const banqueRef = useRef({ banque, inclure, detailBanque });
   banqueRef.current = { banque, inclure, detailBanque };
   const initiale = useRef(valeur);
+  const [vue, setVue] = useState<EditorView | null>(null);
+  const libelles = useRef({
+    rechercher: t("md_rechercher"),
+    remplacer: t("md_remplacer"),
+    casse: t("md_casse"),
+    mot: t("md_mot_entier"),
+    regex: t("md_regex"),
+    precedent: t("md_precedent"),
+    suivant: t("md_suivant"),
+    fermer: t("fermer"),
+    remplacerUn: t("md_remplacer_un"),
+    remplacerTout: t("md_remplacer_tout"),
+    deplier: t("md_deplier_remplacer"),
+    aucun: t("md_aucun_resultat"),
+    position: (n: number, total: number) => t("md_position", { n, total }),
+  });
 
   useEffect(() => {
-    let vue: { destroy: () => void } | null = null;
+    let cree: EditorView | null = null;
     let vivant = true;
     (async () => {
-      const [{ EditorView, basicSetup }, { markdown, markdownLanguage }] = await Promise.all([import("codemirror"), import("@codemirror/lang-markdown")]);
+      const [{ EditorView, basicSetup }, { markdown, markdownLanguage }, { keymap }, { syntaxHighlighting }, { Maths }, { surlignageMarkdown }, { rechercheVSCode }] = await Promise.all([
+        import("codemirror"),
+        import("@codemirror/lang-markdown"),
+        import("@codemirror/view"),
+        import("@codemirror/language"),
+        import("@/components/lms/editeur/maths"),
+        import("@/components/lms/editeur/surlignage"),
+        import("@/components/lms/editeur/recherche"),
+      ]);
       if (!vivant || !hote.current) return;
       const inclusions = markdownLanguage.data.of({
         autocomplete: (ctx: { matchBefore: (re: RegExp) => { from: number; to: number; text: string } | null; explicit: boolean }) => {
@@ -92,25 +155,120 @@ export function EditeurMarkdown({
           };
         },
       });
-      vue = new EditorView({
+      cree = new EditorView({
         doc: initiale.current,
         parent: hote.current,
         extensions: [
+          rechercheVSCode(libelles.current),
           basicSetup,
-          markdown(),
+          markdown({ base: markdownLanguage, extensions: [Maths] }),
+          syntaxHighlighting(surlignageMarkdown),
           inclusions,
+          keymap.of([
+            { key: "Mod-b", run: (v) => geste.entourer(v, "**", "**", "gras") },
+            { key: "Mod-i", run: (v) => geste.entourer(v, "*", "*", "italique") },
+            { key: "Mod-k", run: geste.lien },
+            { key: "Mod-m", run: geste.formuleEnLigne },
+          ]),
           EditorView.lineWrapping,
           EditorView.updateListener.of((u) => {
             if (u.docChanged) onChangeRef.current(u.state.doc.toString());
           }),
         ],
       });
+      setVue(cree);
     })();
     return () => {
       vivant = false;
-      vue?.destroy();
+      cree?.destroy();
     };
   }, []);
 
-  return <div ref={hote} className="min-h-[240px] overflow-hidden rounded-md border border-border text-sm [&_.cm-editor]:min-h-[240px] [&_.cm-editor.cm-focused]:outline-none" />;
+  return (
+    <div className={cn("md-editeur flex flex-col overflow-hidden rounded-md border border-border", pleineHauteur ? "h-full min-h-0" : "min-h-[240px]")}>
+      {barre && <BarreDOutils vue={vue} />}
+      <div ref={hote} className={cn("text-sm [&_.cm-editor.cm-focused]:outline-none", pleineHauteur ? "min-h-0 flex-1 [&_.cm-editor]:h-full" : "[&_.cm-editor]:min-h-[240px]")} />
+    </div>
+  );
+}
+
+interface Outil {
+  cle: string;
+  icone: LucideIcon;
+  geste: (v: EditorView) => unknown;
+}
+
+function BarreDOutils({ vue }: { vue: EditorView | null }) {
+  const t = useTranslations("lms");
+  const [historique, setHistorique] = useState<typeof import("@codemirror/commands") | null>(null);
+  const [recherche, setRecherche] = useState<typeof import("@/components/lms/editeur/recherche") | null>(null);
+  useEffect(() => {
+    void Promise.all([import("@codemirror/commands"), import("@/components/lms/editeur/recherche")]).then(([h, r]) => {
+      setHistorique(h);
+      setRecherche(r);
+    });
+  }, []);
+
+  const groupes: Outil[][] = [
+    [
+      { cle: "md_annuler", icone: Undo2, geste: (v) => historique?.undo(v) },
+      { cle: "md_retablir", icone: Redo2, geste: (v) => historique?.redo(v) },
+    ],
+    [
+      { cle: "md_gras", icone: Bold, geste: (v) => geste.entourer(v, "**", "**", "gras") },
+      { cle: "md_italique", icone: Italic, geste: (v) => geste.entourer(v, "*", "*", "italique") },
+      { cle: "md_barre", icone: Strikethrough, geste: (v) => geste.entourer(v, "~~", "~~", "barré") },
+      { cle: "md_code", icone: Code, geste: (v) => geste.entourer(v, "`", "`", "code") },
+    ],
+    [
+      { cle: "md_titre1", icone: Heading1, geste: geste.titre(1) },
+      { cle: "md_titre2", icone: Heading2, geste: geste.titre(2) },
+      { cle: "md_titre3", icone: Heading3, geste: geste.titre(3) },
+    ],
+    [
+      { cle: "md_puces", icone: List, geste: geste.puces },
+      { cle: "md_numeros", icone: ListOrdered, geste: geste.numeros },
+      { cle: "md_taches", icone: ListChecks, geste: geste.taches },
+      { cle: "md_citation", icone: Quote, geste: geste.citation },
+    ],
+    [
+      { cle: "md_formule", icone: Sigma, geste: geste.formuleEnLigne },
+      { cle: "md_formule_bloc", icone: SquareFunction, geste: geste.formuleEnBloc },
+    ],
+    [
+      { cle: "md_lien", icone: Link, geste: geste.lien },
+      { cle: "md_inclusion", icone: ImagePlus, geste: geste.inclusion },
+      { cle: "md_tableau", icone: Table, geste: geste.tableau },
+      { cle: "md_code_bloc", icone: SquareCode, geste: geste.codeEnBloc },
+      { cle: "md_separateur", icone: SeparatorHorizontal, geste: geste.separateur },
+    ],
+    [
+      { cle: "md_rechercher", icone: Search, geste: (v) => import("@codemirror/search").then((s) => s.openSearchPanel(v)) },
+      { cle: "md_remplacer", icone: Replace, geste: (v) => recherche?.ouvrirLeRemplacement(v) },
+    ],
+  ];
+
+  return (
+    <div role="toolbar" aria-label={t("md_barre_outils")} className="flex flex-none items-center gap-0.5 overflow-x-auto border-b border-border bg-muted/40 px-1 py-1">
+      {groupes.map((groupe, i) => (
+        <div key={i} className={cn("flex items-center gap-0.5", i > 0 && "ms-1 border-s border-border ps-1")}>
+          {groupe.map((o) => (
+            <button
+              key={o.cle}
+              type="button"
+              disabled={!vue}
+              // Le clic ne prend pas le focus : la sélection de l'éditeur reste celle sur laquelle agir.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => vue && void o.geste(vue)}
+              title={t(o.cle)}
+              aria-label={t(o.cle)}
+              className="flex-none rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+            >
+              <o.icone className="h-4 w-4" />
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
 }
