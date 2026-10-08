@@ -4,15 +4,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import type { Editor } from "@tiptap/react";
-import { Check, FileDown, Loader2, Plus, Upload } from "lucide-react";
+import { Check, FileDown, Loader2, Plus, Presentation, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
-import { TexteDeMessage } from "@/components/fils/texte";
+import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
+import { useAuthStore } from "@/stores/auth-store";
 import { RichTextEditor } from "@/components/email/rich-text-editor";
 import { Inclusion } from "@/components/lms/inclusion-tiptap";
 import { useDepuisLaListe } from "@/components/taches/depuis-la-liste";
-import { sansSources } from "@/lib/sis/banque";
 import { markdownEnTiptap, tiptapEnMarkdown, type NoeudTiptap } from "@/lib/sis/tiptap-markdown";
 
 const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
@@ -37,6 +37,8 @@ interface DocumentListe {
 interface Voisin {
   id: string;
   nom: string;
+  type?: string;
+  blobId?: string | null;
 }
 
 interface Ouvert extends DocumentListe {
@@ -47,10 +49,9 @@ interface Ouvert extends DocumentListe {
 type Etat = "enregistre" | "a_enregistrer" | "en_cours" | "echec";
 
 const MEMOIRE = "azcpge.lms.editeur.document";
+const MEMOIRE_PRESENTATION = "azcpge.lms.editeur.presentation";
 const EXTENSIONS = [Inclusion];
-/** La visionneuse à l'écran : une image se montre par son nom ; le PDF la compose. */
-const pourLaVisionneuse = (texte: string) =>
-  sansSources(texte).replace(/!\[\[([^\]#|\n]+?)(?:#(\d+))?\]\]/g, (_, nom: string, page?: string) => `▣ ${nom}${page ? ` · p. ${page}` : ""}`);
+const IMAGE = /^image\/(png|jpeg|webp|gif)$/;
 const sansExtension = (nom: string) => nom.replace(/\.md$/i, "");
 
 export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: string }) {
@@ -65,6 +66,10 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
   const [panneau, setPanneau] = useState<"texte" | "apercu">("texte");
   const [nouveau, setNouveau] = useState<string | null>(null);
   const [compose, setCompose] = useState(false);
+  const [presentation, setPresentation] = useState(false);
+  /** Les images du dossier, lues pour la visionneuse : par nom, une URL d'objet. */
+  const [images, setImages] = useState<ReadonlyMap<string, string>>(new Map());
+  const client = useAuthStore((s) => s.client);
   const [depot, setDepot] = useState(false);
   const entree = useRef<HTMLInputElement>(null);
   const editeur = useRef<Editor | null>(null);
@@ -96,7 +101,48 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
 
   useEffect(() => {
     void lister();
+    try {
+      setPresentation(localStorage.getItem(MEMOIRE_PRESENTATION) === "1");
+    } catch {
+      /* préférence de confort */
+    }
   }, [lister]);
+
+  const basculerPresentation = () => {
+    setPresentation((p) => {
+      try {
+        localStorage.setItem(MEMOIRE_PRESENTATION, p ? "0" : "1");
+      } catch {
+        /* préférence de confort */
+      }
+      return !p;
+    });
+  };
+
+  // Les images du dossier se lisent une fois, pour la visionneuse ; leurs URL se rendent au départ.
+  const cleDesImages = ouvert?.fichiers.map((f) => `${f.nom}|${f.blobId ?? ""}`).join(",") ?? "";
+  useEffect(() => {
+    if (!client || !ouvert) return;
+    let vivant = true;
+    const urls: string[] = [];
+    void (async () => {
+      const lues = new Map<string, string>();
+      for (const f of ouvert.fichiers) {
+        if (!f.blobId || !IMAGE.test(f.type ?? "")) continue;
+        const url = await client.fetchBlobAsObjectUrl(f.blobId, f.nom, f.type, client.getFilesAccountId()).catch(() => null);
+        if (url) {
+          urls.push(url);
+          lues.set(f.nom, url);
+        }
+      }
+      if (vivant) setImages(lues);
+    })();
+    return () => {
+      vivant = false;
+      for (const u of urls) URL.revokeObjectURL(u);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [client, ouvert?.id, cleDesImages]);
 
   // Le document demandé, sinon le dernier ouvert, sinon le premier.
   useEffect(() => {
@@ -291,12 +337,26 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
               </button>
             ))}
           </div>
-          <div className="grid min-h-0 flex-1 gap-4 p-4 md:grid-cols-2">
-            <div className={cn("min-h-0 min-w-0 overflow-auto", panneau !== "texte" && "hidden md:block")}>
-              <EditeurMarkdown key={ouvert.id} valeur={ouvert.texte} fichiers={ouvert.fichiers.map((f) => f.nom)} onChange={setTexte} />
+          <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-4 p-4 md:grid-cols-2">
+            <div className={cn("flex min-h-0 min-w-0 flex-col", panneau !== "texte" && "hidden md:flex")}>
+              <EditeurMarkdown key={ouvert.id} valeur={ouvert.texte} fichiers={ouvert.fichiers.map((f) => f.nom)} onChange={setTexte} pleineHauteur />
             </div>
-            <div className={cn("min-h-0 min-w-0 overflow-auto rounded-md border border-border bg-background px-4 py-3 text-sm", panneau !== "apercu" && "hidden md:block")}>
-              <TexteDeMessage texte={pourLaVisionneuse(texte)} />
+            <div className={cn("flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border border-border", panneau !== "apercu" && "hidden md:flex")}>
+              <div className="flex flex-none items-center justify-end border-b border-border bg-muted/40 px-1 py-1">
+                <button
+                  type="button"
+                  onClick={basculerPresentation}
+                  aria-pressed={presentation}
+                  title={t("editeur_presentation_titre")}
+                  className={cn("inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs", presentation ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}
+                >
+                  <Presentation className="h-3.5 w-3.5" />
+                  {t("editeur_presentation")}
+                </button>
+              </div>
+              <div className={cn("min-h-0 flex-1 overflow-auto", presentation ? "bg-muted/40 p-4" : "bg-background px-5 py-4")}>
+                <VisionneuseMarkdown texte={texte} images={images} presentation={presentation} />
+              </div>
             </div>
           </div>
         </>
