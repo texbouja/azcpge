@@ -275,6 +275,19 @@ function lireBlocs(lignes: string[]): NoeudTiptap[] {
       sortie.push({ type: 'blockMath', attrs: { latex: corps.join('\n').trim() } });
       continue;
     }
+    // Une inclusion seule sur sa ligne redevient le bloc qu'écrit *Insérer
+    // un fichier* (0.32) : un document passe d'un éditeur à l'autre sans la perdre.
+    const inclusion = /^!\[\[([^\]#|\n]+?)(?:#(\d+))?\]\]$/.exec(t);
+    if (inclusion) {
+      sortie.push({ type: 'inclusion', attrs: { nom: inclusion[1].trim(), page: inclusion[2] ? Number(inclusion[2]) : null } });
+      i++;
+      continue;
+    }
+    // Un commentaire (la source d'une planche de la banque) n'a pas de nœud riche : il ne se montre pas.
+    if (/^<!--.*-->$/.test(t)) {
+      i++;
+      continue;
+    }
     const titre = /^(#{1,6})\s+(.*)$/.exec(t);
     if (titre) {
       sortie.push({ type: 'heading', attrs: { level: titre[1].length }, content: enNoeuds(titre[2].replace(/\s+#+\s*$/, '')) });

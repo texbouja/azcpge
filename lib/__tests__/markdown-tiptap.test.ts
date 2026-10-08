@@ -57,3 +57,13 @@ describe('du Markdown au texte riche, et retour', () => {
     expect(markdownEnTiptap('')).toEqual({ type: 'doc', content: [{ type: 'paragraph' }] });
   });
 });
+
+describe('les inclusions, d’un éditeur à l’autre (0.32)', () => {
+  it('une inclusion seule sur sa ligne fait l’aller-retour', () => {
+    expect(allerRetour('Voir :\n\n![[figure.png]]\n\n![[sujet.pdf#2]]')).toBe('Voir :\n\n![[figure.png]]\n\n![[sujet.pdf#2]]\n');
+  });
+
+  it('la source d’une planche copiée ne se montre pas dans le texte riche', () => {
+    expect(allerRetour('<!-- banque: S#Planche 1 -->\nCalculer.')).toBe('Calculer.\n');
+  });
+});
