@@ -35,3 +35,12 @@ envoi fait un blob neuf, même pour un contenu identique : la même planche
 copiée deux fois déposait `cercle.png` puis `cercle-2.png`. Une image de
 la banque se reconnaît au dépôt à son nom (ou `cercle-N.png`) et à sa
 taille.
+
+## 8 oct. 2026
+
+**Question → réponse (Sadik), le gel revu.** Figer un fichier à son dépôt
+s'est révélé contraignant : pas même une coquille ne se corrige. La
+banque se dégèle et passe dans les Files du colleur, `Contenu/Banque/`,
+modifiable dans l'éditeur — chantier 0.32, qui porte la suite. Le point 2
+de l'arbitrage du 6 oct. tient pour la copie : ce qui est copié dans une
+planche de colle ne change plus.
