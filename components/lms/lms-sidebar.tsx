@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Archive, ChevronDown, Library, ChevronRight, ClipboardCheck, FolderOpen, ListChecks, Newspaper, NotebookPen, Settings, Share2, Users, UsersRound, type LucideIcon } from "lucide-react";
+import { Archive, ChevronDown, FileCode2, Library, PenLine, ChevronRight, ClipboardCheck, FolderOpen, ListChecks, Newspaper, NotebookPen, Settings, Share2, Users, UsersRound, type LucideIcon } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { classeDEntreeRepliee, SANS_TEINTE, TEINTES, type Teinte } from "@/components/layout/barre-repliable";
@@ -54,6 +54,8 @@ const TEINTE_DE_LA_MATIERE: Record<string, Teinte> = {
 const ICONES: Array<[RegExp, LucideIcon, Teinte]> = [
   [/^\/lms\/colles\/programme/, ListChecks, "rose"],
   [/^\/lms\/colles\/banque/, Library, "rose"],
+  [/^\/lms\/editeurs\/markdown/, FileCode2, "violet"],
+  [/^\/lms\/editeurs\//, PenLine, "violet"],
   [/^\/lms\/colles/, ClipboardCheck, "rose"],
   [/^\/lms\/publications/, Newspaper, "bleu"],
   [/^\/lms\/cahier/, NotebookPen, "violet"],

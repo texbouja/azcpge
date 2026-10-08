@@ -28,6 +28,7 @@ import { useIsEmbedded } from "@/hooks/use-is-embedded";
 import { HREF_CAHIER, HREF_CAHIERS, HREF_PUBLICATIONS, hrefDeLEspace, hrefDuCours, monterLaBarre } from "@/lib/lms/barre";
 import { LmsCahierDuProfesseur } from "@/components/lms/lms-cahier-du-professeur";
 import { LmsBanque } from "@/components/lms/lms-banque";
+import { LmsEditeur } from "@/components/lms/lms-editeur";
 import { cn } from "@/lib/utils";
 
 /**
@@ -48,6 +49,8 @@ const HREF_ADMINISTRATION = "/lms/administration";
 const HREF_COLLES = "/lms/colles";
 const HREF_PROGRAMME = "/lms/colles/programme";
 const HREF_BANQUE = "/lms/colles/banque";
+const HREF_MARKDOWN = "/lms/editeurs/markdown";
+const HREF_TEXTE_RICHE = "/lms/editeurs/texte-riche";
 const HREF_ACTIVES = "/lms/activites";
 const HREF_ARCHIVES = "/lms/archives";
 const hrefDeLActivite = (id: string) => `/lms/activite/${id}`;
@@ -149,6 +152,17 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
       activites.push(...siennes.filter((k) => k.finLe >= aujourdhui).map((k) => ({ href: hrefDeLActivite(k.id), libelle: k.nom })));
     }
     if (activites.length) montees.push({ id: "activites", titre: t("section_activites"), entrees: activites } as (typeof montees)[number]);
+    // **Les éditeurs** (0.32) : à qui crée du contenu — professeurs, direction, colleurs.
+    if (donnees.publier || donnees.tout || donnees.colles?.colleur) {
+      montees.push({
+        id: "editeurs",
+        titre: t("section_editeurs"),
+        entrees: [
+          { href: HREF_MARKDOWN, libelle: t("editeur_markdown") },
+          { href: HREF_TEXTE_RICHE, libelle: t("editeur_texte_riche") },
+        ],
+      } as (typeof montees)[number]);
+    }
     const autres = [];
     if (donnees.partages) autres.push({ href: HREF_PARTAGES, libelle: t("partages") });
     if (donnees.administrer) autres.push({ href: HREF_ADMINISTRATION, libelle: t("administration") });
@@ -194,6 +208,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (regardee.href === HREF_COLLES) return t("mes_colles");
     if (regardee.href === HREF_PROGRAMME) return t("planche_programme");
     if (regardee.href === HREF_BANQUE) return t("ma_banque");
+    if (regardee.href === HREF_MARKDOWN) return t("editeur_markdown");
+    if (regardee.href === HREF_TEXTE_RICHE) return t("editeur_texte_riche");
     if (regardee.href === HREF_ACTIVES) return t("actives");
     if (regardee.href === HREF_ARCHIVES) return t("archives");
     if (regardee.href === HREF_PARTAGES) return t("partages");
@@ -353,6 +369,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
           <main data-tour="lms-contenu" className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
             {regardee?.href === HREF_COLLES ? (
               <LmsColles titre={titre} />
+            ) : regardee?.href === HREF_MARKDOWN || regardee?.href === HREF_TEXTE_RICHE ? (
+              <LmsEditeur key={regardee.href} genre={regardee.href === HREF_MARKDOWN ? "markdown" : "riche"} titre={titre} />
             ) : regardee?.href === HREF_BANQUE ? (
               <LmsBanque titre={titre} />
             ) : regardee?.href === HREF_PROGRAMME ? (
