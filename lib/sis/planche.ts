@@ -168,6 +168,28 @@ ${enoncesEnTypst(enonces, true)}
 }
 
 /**
+ * **Un document des éditeurs** (0.32) — en A4, au style du centre : son
+ * titre, puis son texte, pièce à pièce, comme une planche sans en-tête.
+ */
+export function sourceDuDocument(titre: string, enonces: EnoncesDePlanche): string {
+  const d = valeurTypst({ titre, enonces: textesDesEnonces(enonces) });
+  return `${IMPORTS}
+
+#let d = ${d}
+
+#set page(paper: "a4", margin: (x: 20mm, y: 18mm), fill: white)
+#set text(font: police, size: 11pt, lang: "fr", fill: encre)
+#set par(leading: 0.65em, justify: true)
+
+#text(size: 9pt, fill: luma(110))[#nom-du-centre]
+#v(1mm)
+#text(size: 15pt, weight: "bold")[#d.titre]
+#v(4mm)
+${enoncesEnTypst(enonces, false)}
+`;
+}
+
+/**
  * **Les planches d'un groupe, à imprimer** (0.22, lot 7.3) — ce qu'on remet
  * aux élèves le jour de la colle : un seul document pour le groupe, en A4
  * paysage, **une colonne par élève**, deux par page (Sadik, 30 sept.).

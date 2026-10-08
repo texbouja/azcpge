@@ -37,12 +37,15 @@ export async function enoncesDuDepot(octets: Buffer, type: string): Promise<Enon
   return { enonces: { chemin: `/${nom}`, pages }, fichiers: { [nom]: octets } };
 }
 
-/** Le fichier enregistré de la planche d'un élève, relu dans le compte `lms` — ou rien. */
-export async function fichierDeLaPlanche(acteur: Acteur, fichier: string | null): Promise<{ octets: Buffer; type: string } | null> {
-  if (!fichier || !acteur.lmsId) return null;
-  const [noeud] = await lireNoeuds(acteur.creds, acteur.lmsId, [fichier]);
+/**
+ * Le fichier enregistré de la planche d'un élève, relu dans le compte `lms`
+ * — ou dans `compte`, les Files de qui compose un document (0.32) — ou rien.
+ */
+export async function fichierDeLaPlanche(acteur: Acteur, fichier: string | null, compte = acteur.lmsId): Promise<{ octets: Buffer; type: string } | null> {
+  if (!fichier || !compte) return null;
+  const [noeud] = await lireNoeuds(acteur.creds, compte, [fichier]);
   if (!noeud?.blobId) return null;
-  const r = await downloadFileBlob(acteur.creds, acteur.lmsId, noeud.blobId, noeud.name, noeud.type ?? '');
+  const r = await downloadFileBlob(acteur.creds, compte, noeud.blobId, noeud.name, noeud.type ?? '');
   return r.ok ? { octets: Buffer.from(await r.arrayBuffer()), type: noeud.type ?? '' } : null;
 }
 
@@ -69,7 +72,8 @@ export async function piecesDuTexte(
   acteur: Acteur,
   depots: Depose[],
   texte: string,
-  fichiers: Record<string, Buffer> = {}
+  fichiers: Record<string, Buffer> = {},
+  compte?: string
 ): Promise<{ pieces: PieceTypst[]; fichiers: Record<string, Buffer> } | null> {
   if (!texte.trim()) return null;
   const parNom = new Map(depots.map((d) => [d.nom, d]));
@@ -82,7 +86,7 @@ export async function piecesDuTexte(
     else {
       const d = parNom.get(p.fichier)!;
       if (!lus.has(d.id)) {
-        const f = await fichierDeLaPlanche(acteur, d.noeud).catch(() => null);
+        const f = await fichierDeLaPlanche(acteur, d.noeud, compte ?? acteur.lmsId).catch(() => null);
         const lu = f ? await enoncesDuDepot(f.octets, f.type || d.type) : null;
         if (!lu || 'refus' in lu) lus.set(d.id, null);
         else {
