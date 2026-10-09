@@ -246,6 +246,20 @@ export function CalendrierDesSimulations() {
                           </optgroup>
                         ))}
                       </select>
+                      {/* Supprimer la programmation : le créneau se libère, la séance part avec. */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const eleve = etat.eleves.find((e) => e.id === a?.eleveId)?.nom ?? "";
+                          if (window.confirm(t("simulations_supprimer_confirmer", { eleve }))) void affecter(c.id, "");
+                        }}
+                        disabled={!a || a.tenue || enCours === c.id}
+                        title={a?.tenue ? t("simulations_tenue") : t("simulations_supprimer")}
+                        aria-label={t("simulations_supprimer")}
+                        className="flex-none rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive disabled:invisible"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </span>
                   ) : (
                     <span className="text-muted-foreground">{etat.eleves.find((e) => e.id === a?.eleveId)?.nom ?? "—"}</span>

@@ -5100,7 +5100,9 @@
     "simulations_erreur_carte_invalide": "Incomplete card.",
     "tache_simulation": "Mock oral",
     "tache_simulations": "Mock oral schedule",
-    "tache_simulations_n": "{n, plural, one {# slot to fill} other {# slots to fill}}"
+    "tache_simulations_n": "{n, plural, one {# slot to fill} other {# slots to fill}}",
+    "simulations_supprimer": "Remove booking",
+    "simulations_supprimer_confirmer": "Remove {eleve}’s simulation? The session is withdrawn."
   },
   "totp_reauth": {
     "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."

@@ -5100,7 +5100,9 @@
     "simulations_erreur_carte_invalide": "Carte incomplète.",
     "tache_simulation": "Simulation de l’oral",
     "tache_simulations": "Programme des simulations",
-    "tache_simulations_n": "{n, plural, one {# créneau à pourvoir} other {# créneaux à pourvoir}}"
+    "tache_simulations_n": "{n, plural, one {# créneau à pourvoir} other {# créneaux à pourvoir}}",
+    "simulations_supprimer": "Supprimer la programmation",
+    "simulations_supprimer_confirmer": "Supprimer la simulation de {eleve} ? La séance est retirée."
   },
   "totp_reauth": {
     "conseil_oauth": "Pour ne plus être sollicité à chaque fois, demandez à l'administration d'activer l'authentification OAuth (celle de l'Annuaire du centre, ou un fournisseur d'identité externe)."
