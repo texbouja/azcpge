@@ -237,7 +237,7 @@ function BarreDOutils({ vue }: { vue: EditorView | null }) {
   ];
 
   return (
-    <div role="toolbar" aria-label={t("md_barre_outils")} className="flex flex-none items-center gap-0.5 overflow-x-auto border-b border-border bg-muted/40 px-1 py-1">
+    <div role="toolbar" aria-label={t("md_barre_outils")} className="flex flex-none flex-wrap items-center gap-0.5 border-b border-border bg-muted/40 px-1 py-1">
       {groupes.map((groupe, i) => (
         <div key={i} className={cn("flex items-center gap-0.5", i > 0 && "ms-1 border-s border-border ps-1")}>
           {groupe.map((o) => (
