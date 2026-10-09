@@ -15,9 +15,10 @@ type Base = PostgresJsDatabase<typeof schema>;
  * rien n'est recopié, tout se lit dans `seances` et les cohortes.
  *
  * La simulation de l'oral s'organise comme la colle (0.14) : elle paraît ici
- * aussi, sa nature dite.
+ * aussi, sa nature dite. Le colleur la tient dans *Mes simulations* (0.33),
+ * à part de ses colles ; l'élève les voit ensemble.
  */
-const NATURES = ['colle', 'simulation'];
+export const NATURES = ['colle', 'simulation'];
 
 export interface ColleDuColleur {
   id: string;
@@ -50,13 +51,16 @@ export interface ColleDeLEleve {
   programme: { notions: NotionDuCahier[]; mode: string; details: string } | null;
 }
 
-/** A-t-on des colles cette année, et de quel côté ? La section « Colles » de la barre en dépend. */
-export async function colleEtEleve(base: Base, personneId: string, annee: string): Promise<{ colleur: boolean; eleve: boolean; programme: boolean }> {
-  const [colleur] = await base
-    .select({ id: seances.id })
+/**
+ * A-t-on des colles cette année, et de quel côté ? La section « Colles » de
+ * la barre en dépend. `simulations` : le colleur en tient (0.33).
+ */
+export async function colleEtEleve(base: Base, personneId: string, annee: string): Promise<{ colleur: boolean; eleve: boolean; programme: boolean; simulations: boolean }> {
+  const tenues = await base
+    .selectDistinct({ type: seances.type })
     .from(seances)
-    .where(and(eq(seances.colleurId, personneId), eq(seances.annee, annee), inArray(seances.type, NATURES)))
-    .limit(1);
+    .where(and(eq(seances.colleurId, personneId), eq(seances.annee, annee), inArray(seances.type, NATURES)));
+  const colleur = tenues.length > 0;
   const [eleve] = await base
     .select({ id: seances.id })
     .from(seances)
@@ -65,11 +69,11 @@ export async function colleEtEleve(base: Base, personneId: string, annee: string
     .limit(1);
   // Le programme de la semaine (0.28) : au professeur d'une matière qui a des colles.
   const programme = (await coursDeColleDuProfesseur(base, personneId, annee)).length > 0;
-  return { colleur: !!colleur, eleve: !!eleve, programme };
+  return { colleur, eleve: !!eleve, programme, simulations: tenues.some((x) => x.type === 'simulation') };
 }
 
-/** Les colles d'un colleur entre deux jours (`au` exclu), groupe et élèves nommés. */
-export async function collesDuColleur(base: Base, personneId: string, du: string, au: string): Promise<ColleDuColleur[]> {
+/** Les colles d'un colleur entre deux jours (`au` exclu), groupe et élèves nommés ; `natures` : lesquelles (0.33). */
+export async function collesDuColleur(base: Base, personneId: string, du: string, au: string, natures: string[] = NATURES): Promise<ColleDuColleur[]> {
   const lignes = await base
     .select({
       id: seances.id,
@@ -87,7 +91,7 @@ export async function collesDuColleur(base: Base, personneId: string, du: string
     .innerJoin(classes, eq(classes.id, seances.classeId))
     .leftJoin(matieres, eq(matieres.id, seances.matiereId))
     .leftJoin(cohortes, eq(cohortes.id, seances.cohorteId))
-    .where(and(eq(seances.colleurId, personneId), inArray(seances.type, NATURES), gte(seances.debut, `${du}T00:00:00`), lt(seances.debut, `${au}T00:00:00`)))
+    .where(and(eq(seances.colleurId, personneId), inArray(seances.type, natures), gte(seances.debut, `${du}T00:00:00`), lt(seances.debut, `${au}T00:00:00`)))
     .orderBy(asc(seances.debut));
 
   const ids = [...new Set(lignes.map((l) => l.cohorteId).filter((x): x is string => !!x))];

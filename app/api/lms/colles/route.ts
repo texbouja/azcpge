@@ -12,7 +12,8 @@ import { acteurDe } from '@/lib/lms/acces';
 import { partagerLesCollesALaDirection } from '@/lib/lms/publication';
 
 /**
- * GET /api/lms/colles?du=<lundi> — **Mes colles** (0.22, lot 6) : pour le
+ * GET /api/lms/colles?du=<lundi>&nature=colle|simulation — **Mes colles**
+ * (0.22, lot 6), et **Mes simulations** du colleur (0.33) : pour le
  * colleur, la semaine demandée (celle du jour du centre par défaut), groupes
  * et élèves ; pour l'élève, ses colles de la semaine en cours — la copie de
  * ce que *Colles* du SIS lui montre (0.22.2, lot 1). Qui n'a de colle
@@ -30,7 +31,9 @@ export async function GET(request: NextRequest) {
     const { fuseau } = await lireLaConfiguration(base);
     const aujourdhui = jourDuCentre(new Date(), fuseau);
     const cotes = await colleEtEleve(base, personneId, anneeScolaire(aujourdhui));
-    if (!cotes.colleur && !cotes.eleve) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+    // *Mes simulations* (0.33) : celles que le colleur tient, et rien de l'élève.
+    const simulations = request.nextUrl.searchParams.get('nature') === 'simulation';
+    if (simulations ? !cotes.simulations : !cotes.colleur && !cotes.eleve) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
 
     const demande = request.nextUrl.searchParams.get('du');
     // **Le rattrapage du partage à la direction** (0.22.2, lot 7) : seul le
@@ -47,8 +50,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       aujourdhui,
       lundi,
-      colleur: cotes.colleur ? await collesDuColleur(base, personneId, lundi, jourDecale(lundi, 7)) : null,
-      eleve: cotes.eleve ? await collesDeLEleve(base, personneId, lundiDe(aujourdhui), jourDecale(lundiDe(aujourdhui), 7)) : null
+      colleur: cotes.colleur ? await collesDuColleur(base, personneId, lundi, jourDecale(lundi, 7), [simulations ? 'simulation' : 'colle']) : null,
+      eleve: cotes.eleve && !simulations ? await collesDeLEleve(base, personneId, lundiDe(aujourdhui), jourDecale(lundiDe(aujourdhui), 7)) : null
     });
   } catch (error) {
     return echec(error);

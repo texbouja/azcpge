@@ -48,6 +48,7 @@ const HREF_ADMINISTRATION = "/lms/administration";
 // Le mot visible est « activité » ; le code garde « cohorte » (AGENTS.md).
 const HREF_COLLES = "/lms/colles";
 const HREF_PROGRAMME = "/lms/colles/programme";
+const HREF_SIMULATIONS = "/lms/simulations";
 const HREF_BANQUE = "/lms/colles/banque";
 const HREF_MARKDOWN = "/lms/editeurs/markdown";
 const HREF_TEXTE_RICHE = "/lms/editeurs/texte-riche";
@@ -131,6 +132,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     // Le programme de la semaine (0.28) : au professeur d'une matière qui a des colles.
     const entreesColles = [
       ...(donnees.colles?.colleur || donnees.colles?.eleve ? [{ href: HREF_COLLES, libelle: t("mes_colles") }] : []),
+      // *Mes simulations* (0.33) : au professeur qui en tient.
+      ...(donnees.colles?.simulations ? [{ href: HREF_SIMULATIONS, libelle: t("mes_simulations") }] : []),
       ...(donnees.colles?.programme ? [{ href: HREF_PROGRAMME, libelle: t("planche_programme") }] : []),
       // La banque de planches (0.30) : à qui colle.
       ...(donnees.colles?.colleur ? [{ href: HREF_BANQUE, libelle: t("ma_banque") }] : []),
@@ -206,6 +209,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (regardee.href === HREF_CAHIERS) return t("cahiers_de_texte");
     if (regardee.href === HREF_CAHIER) return t("cahier_de_textes");
     if (regardee.href === HREF_COLLES) return t("mes_colles");
+    if (regardee.href === HREF_SIMULATIONS) return t("mes_simulations");
     if (regardee.href === HREF_PROGRAMME) return t("planche_programme");
     if (regardee.href === HREF_BANQUE) return t("ma_banque");
     if (regardee.href === HREF_MARKDOWN) return t("editeur_markdown");
@@ -369,6 +373,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
           <main data-tour="lms-contenu" className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
             {regardee?.href === HREF_COLLES ? (
               <LmsColles titre={titre} />
+            ) : regardee?.href === HREF_SIMULATIONS ? (
+              <LmsColles key="simulations" titre={titre} nature="simulation" />
             ) : regardee?.href === HREF_MARKDOWN || regardee?.href === HREF_TEXTE_RICHE ? (
               <LmsEditeur key={regardee.href} genre={regardee.href === HREF_MARKDOWN ? "markdown" : "riche"} titre={titre} />
             ) : regardee?.href === HREF_BANQUE ? (

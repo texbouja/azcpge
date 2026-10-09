@@ -60,7 +60,8 @@ const jourDe = (mural: string) => mural.slice(0, 10);
 const heure = (mural: string) => mural.slice(11, 16);
 const jj_mm = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
 
-export function LmsColles({ titre }: { titre: string }) {
+/** `nature` : *Mes colles*, ou *Mes simulations* du colleur (0.33) — le même écran, ses seules séances. */
+export function LmsColles({ titre, nature = "colle" }: { titre: string; nature?: "colle" | "simulation" }) {
   const t = useTranslations("lms");
   const ts = useTranslations("sis");
   // `?du=` : la semaine d'une tâche ; `&creneau=…&fenetre=planche` : sa planche (0.29).
@@ -81,13 +82,15 @@ export function LmsColles({ titre }: { titre: string }) {
   const charger = useCallback(async (du: string | null) => {
     setErreur(false);
     try {
-      const r = await apiFetch(`/api/lms/colles${du ? `?du=${du}` : ""}`, { headers: getActiveAccountSlotHeaders() });
+      const q = new URLSearchParams({ nature });
+      if (du) q.set("du", du);
+      const r = await apiFetch(`/api/lms/colles?${q}`, { headers: getActiveAccountSlotHeaders() });
       if (!r.ok) return setErreur(true);
       setEtat((await r.json()) as Reponse);
     } catch {
       setErreur(true);
     }
-  }, []);
+  }, [nature]);
 
   useEffect(() => {
     void charger(lundi);

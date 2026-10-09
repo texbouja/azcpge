@@ -16,7 +16,7 @@ export interface DonneesCours extends DonneesLms {
   partages: boolean;
   classesDuNiveau: Record<string, Array<{ id: string; nom: string }>>;
   /** Les colles de l'année : comme colleur, comme élève (0.22, lot 6). */
-  colles?: { colleur: boolean; eleve: boolean; programme?: boolean };
+  colles?: { colleur: boolean; eleve: boolean; programme?: boolean; simulations?: boolean };
   /** Le jour du centre : une cohorte passée sa fin est une archive. */
   aujourdhui?: string;
   /** Ses cohortes (0.20.1) ; `publier` : il peut leur adresser une publication. */
