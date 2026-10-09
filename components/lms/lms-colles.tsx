@@ -105,10 +105,10 @@ export function LmsColles({ titre, nature = "colle" }: { titre: string; nature?:
 
   const semaineVue = etat?.colleur ? etat.lundi : null;
   const compterACompleter = useCallback(async (semaine: string) => {
-    const r = await apiFetch(`/api/lms/colles/completer?semaine=${semaine}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
+    const r = await apiFetch(`/api/lms/colles/completer?semaine=${semaine}&nature=${nature}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
     const corps = r?.ok ? ((await r.json()) as { colles: Array<{ rapports: number }> }) : null;
     setACompleter(corps ? corps.colles.reduce((n, c) => n + c.rapports, 0) : 0);
-  }, []);
+  }, [nature]);
   useEffect(() => {
     if (semaineVue && !travail) void compterACompleter(semaineVue);
   }, [semaineVue, travail, compterACompleter]);
@@ -119,7 +119,7 @@ export function LmsColles({ titre, nature = "colle" }: { titre: string; nature?:
     const r = await apiFetch("/api/lms/colles/completer", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-      body: JSON.stringify({ semaine: semaineVue }),
+      body: JSON.stringify({ semaine: semaineVue, nature }),
     }).catch(() => null);
     const fait = r?.ok ? ((await r.json()) as { envoyes: number; echecs: number }) : { envoyes: 0, echecs: aCompleter };
     if (fait.echecs === 0) setACompleter(0);

@@ -21,15 +21,20 @@ import { echec } from '@/lib/lms/reponses';
  *      (0.22.2, lot 4) : pour toutes ces colles, l'énoncé à l'écran et le PDF
  *      de chaque rapport, de l'adresse du colleur.
  *
+ * `nature` : les colles, ou les simulations (*Mes simulations*, 0.33) — le
+ * geste de l'un ne touche pas l'autre.
+ *
  * Une colle y entre close, et publiée — ou close dans la voie de fin de
  * semaine, où la clôture vaut publication. Les colles se lisent par la
  * session : on ne complète que les siennes.
  */
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
 
-async function enAttente(acteur: Acteur, personneId: string, semaine: string) {
+const natureDe = (v: unknown) => (v === 'simulation' ? 'simulation' : 'colle');
+
+async function enAttente(acteur: Acteur, personneId: string, semaine: string, nature: string) {
   const { voie } = await laVoie(acteur.base, personneId);
-  const colles = await collesDuColleur(acteur.base, personneId, semaine, jourDecale(semaine, 7));
+  const colles = await collesDuColleur(acteur.base, personneId, semaine, jourDecale(semaine, 7), [nature]);
   const attente = [];
   for (const x of colles) {
     if (!x.creneauId) continue;
@@ -65,7 +70,7 @@ export async function GET(request: NextRequest) {
   try {
     const c = await contexte(request, request.nextUrl.searchParams.get('semaine'));
     if ('reponse' in c) return c.reponse;
-    const attente = await enAttente(c.acteur, c.personneId, c.semaine);
+    const attente = await enAttente(c.acteur, c.personneId, c.semaine, natureDe(request.nextUrl.searchParams.get('nature')));
     return NextResponse.json({ colles: attente.map(({ creneauId, titre, n }) => ({ creneauId, titre, rapports: n })) });
   } catch (error) {
     return echec(error);
@@ -77,7 +82,7 @@ export async function POST(request: NextRequest) {
     const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const c = await contexte(request, corps.semaine);
     if ('reponse' in c) return c.reponse;
-    const attente = await enAttente(c.acteur, c.personneId, c.semaine);
+    const attente = await enAttente(c.acteur, c.personneId, c.semaine, natureDe(corps.nature));
     let envoyes = 0;
     let echecs = 0;
     for (const x of attente) {
