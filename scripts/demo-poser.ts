@@ -41,6 +41,7 @@ import {
   collesProgrammesSemaine,
   collesRotation,
   colloscopes,
+  simulationsSemaines,
   devoirs,
   grilleColles,
   inscriptions,
@@ -77,6 +78,9 @@ export const COMPTES_DE_DEMONSTRATION = [
   { id: 'demo-colleur', adresse: DEMONSTRATION.colleur, prenom: 'Colleur', nom: 'DÉMO', role: 'tutor', statut: 'enseignant' }
 ] as const;
 
+/** Le niveau du calendrier des simulations de la démonstration, et sa série (0.33). */
+const NIVEAU_DES_SIMULATIONS = 'DÉMO';
+const SERIE_DES_SIMULATIONS = 'demo-serie-simulation';
 const PRENOMS = ['Yasmine', 'Omar', 'Salma', 'Ilyas', 'Rania', 'Anas', 'Hiba', 'Mehdi', 'Imane', 'Ayoub', 'Nour'];
 const NOMS = ['ALAOUI', 'BENNANI', 'CHRAIBI', 'DRISSI', 'EL FASSI', 'FILALI', 'GUESSOUS', 'HAJJI', 'IDRISSI', 'JAZOULI', 'KETTANI'];
 
@@ -97,11 +101,15 @@ async function effacer(tx: Base) {
   const lesPersonnes = (await tx.select({ id: personnes.id }).from(personnes).where(eq(personnes.demonstration, true))).map((p) => p.id);
   if (!lesClasses.length && !lesPersonnes.length) return;
   const sesSeances = lesClasses.length ? (await tx.select({ id: seances.id }).from(seances).where(inArray(seances.classeId, lesClasses))).map((s) => s.id) : [];
-  const sesColloscopes = lesClasses.length ? (await tx.select({ id: colloscopes.id, serie: colloscopes.serieId }).from(colloscopes).where(inArray(colloscopes.classeId, lesClasses))) : [];
+  // Le calendrier des simulations de la démonstration est d'un niveau à lui, « DÉMO » (0.33).
+  const sesColloscopes = await tx
+    .select({ id: colloscopes.id, serie: colloscopes.serieId })
+    .from(colloscopes)
+    .where(or(lesClasses.length ? inArray(colloscopes.classeId, lesClasses) : undefined, eq(colloscopes.niveau, NIVEAU_DES_SIMULATIONS)));
   const sesLignes = sesColloscopes.length ? (await tx.select({ id: collesLignes.id }).from(collesLignes).where(inArray(collesLignes.colloscopeId, sesColloscopes.map((c) => c.id)))).map((l) => l.id) : [];
   const sesCreneaux = sesLignes.length ? (await tx.select({ id: collesCreneaux.id }).from(collesCreneaux).where(inArray(collesCreneaux.ligneId, sesLignes))).map((c) => c.id) : [];
   const sesCohortes = lesClasses.length ? (await tx.select({ id: cohortesClasses.cohorteId }).from(cohortesClasses).where(inArray(cohortesClasses.classeId, lesClasses))).map((c) => c.id) : [];
-  const sesSeries = [...new Set([...sesColloscopes.map((c) => c.serie).filter((s): s is string => !!s)])];
+  const sesSeries = [...new Set([...sesColloscopes.map((c) => c.serie).filter((s): s is string => !!s), ...(await tx.select({ id: cohortesSeries.id }).from(cohortesSeries).where(eq(cohortesSeries.id, SERIE_DES_SIMULATIONS))).map((s) => s.id)])];
   const sesPeriodes = lesClasses.length ? (await tx.select({ id: periodesClasses.periodeId }).from(periodesClasses).where(inArray(periodesClasses.classeId, lesClasses))).map((p) => p.id) : [];
 
   // **Ce que l'usage de la démonstration a produit** : publications, visites,
@@ -323,6 +331,55 @@ async function poserLaBase(base: Base, annee: string, aujourdhui: string) {
           const niveau = 0.45 + 0.5 * r();
           if (rubriques.length) await tx.insert(collesEvaluationsNotes).values(rubriques.map((x) => ({ evaluationId: evalId, rubriqueId: x.id, note: String(Math.round(Number(x.maximum) * Math.min(1, niveau + 0.15 * (r() - 0.5)) * 2) / 2) })));
         }
+      }
+    }
+
+    // **Les simulations de l'oral** (0.33) : un calendrier d'un niveau à lui,
+    // « DÉMO », que les écrans réels ne listent pas ; deux cartes, un élève
+    // par créneau et par semaine, l'élève de démonstration la semaine en
+    // cours et la suivante. Chaque élève a son groupe à lui seul.
+    await tx.insert(cohortesSeries).values({ id: SERIE_DES_SIMULATIONS, annee, nature: 'simulation', libelle: 'Simulations DÉMO', creePar: 'demonstration', creeLe: new Date() });
+    const noms = new Map((await tx.select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom }).from(personnes).where(inArray(personnes.id, eleves))).map((p) => [p.id, `${p.prenom} ${p.nom}`]));
+    for (const eleveId of eleves) {
+      const id = `demo-sim-${eleveId}`;
+      await tx.insert(cohortes).values({
+        id, annee, serieId: SERIE_DES_SIMULATIONS, nom: noms.get(eleveId) ?? eleveId, debutLe: `${annee.slice(0, 4)}-09-01`, finLe: `${annee.slice(5, 9)}-08-31`,
+        origine: 'officielle', membresPar: 'liste', droitMembres: 'commenter', droitAnimateurs: 'editer', creePar: 'demonstration', creeLe: new Date()
+      });
+      await tx.insert(cohortesClasses).values({ cohorteId: id, classeId: CLASSE });
+      await tx.insert(cohortesMembres).values({ cohorteId: id, serieId: SERIE_DES_SIMULATIONS, personneId: eleveId });
+    }
+    await tx.insert(colloscopes).values({ id: 'demo-colloscope-simulation', classeId: null, niveau: NIVEAU_DES_SIMULATIONS, annee, colonnes: 0, importeLe: new Date(), importePar: 'demonstration', nature: 'simulation' });
+    const SIMULATIONS = [
+      { matiereId: 'mathematiques', colleurId: 'demo-prof', jour: 3, debut: '15:00' },
+      { matiereId: 'mathematiques', colleurId: 'demo-colleur', jour: 4, debut: '15:00' }
+    ];
+    for (const [l, c] of SIMULATIONS.entries()) {
+      await tx.insert(collesLignes).values({ id: `demo-sim-ligne-${l}`, colloscopeId: 'demo-colloscope-simulation', rang: l + 1 });
+      await tx.insert(collesCreneaux).values({ id: `demo-sim-creneau-${l}`, ligneId: `demo-sim-ligne-${l}`, position: 1, ...c, salle: 'Salle DÉMO' });
+    }
+    const grilleSim = await tx.select().from(grilleColles).where(and(eq(grilleColles.annee, annee), eq(grilleColles.matiereId, 'mathematiques')));
+    const lundiCourant = lundiDe(aujourdhui);
+    for (let lundi = premierLundi, s = 0; lundi <= jourDecale(lundiCourant, 7); lundi = jourDecale(lundi, 7), s++) {
+      for (const [l, c] of SIMULATIONS.entries()) {
+        // L'élève de démonstration passe chez le professeur la semaine en cours, chez le colleur la suivante.
+        const eleveId = (lundi === lundiCourant && l === 0) || (lundi === jourDecale(lundiCourant, 7) && l === 1) ? 'demo-eleve' : eleves[1 + ((s * 2 + l) % (eleves.length - 1))];
+        const jour = jourDecale(lundi, c.jour - 1);
+        const id = `demo-simulation-${s}-${l}`;
+        const passee = jour < aujourdhui;
+        await tx.insert(simulationsSemaines).values({ creneauId: `demo-sim-creneau-${l}`, semaine: lundi, eleveId, decidePar: 'demonstration' });
+        await tx.insert(seances).values({
+          id, type: 'simulation', annee, classeId: CLASSE, matiereId: c.matiereId, salle: 'Salle DÉMO', debut: `${jour}T${c.debut}:00`, fin: `${jour}T16:00:00`,
+          detachee: false, colleurId: c.colleurId, creneauColleId: `demo-sim-creneau-${l}`, cohorteId: `demo-sim-${eleveId}`,
+          appelLe: passee ? new Date(`${jour}T17:00:00Z`) : null, appelPar: passee ? c.colleurId : null
+        });
+        if (!passee) continue;
+        const achevee = jourDecale(lundi, 7) <= aujourdhui;
+        const evalId = `demo-eval-${id}`;
+        await tx.insert(collesEvaluations).values({ id: evalId, creneauId: `demo-sim-creneau-${l}`, semaine: lundi, eleveId, auteur: c.colleurId === 'demo-prof' ? `demo.prof@${DOMAINE}` : `demo.colleur@${DOMAINE}`, observations: 'Exposé clair ; gérer le temps de préparation.', rapportEnvoyeLe: achevee ? new Date(`${jourDecale(lundi, 5)}T13:00:00Z`) : null });
+        await tx.insert(collesPlanches).values({ id: `demo-planche-${id}`, creneauId: `demo-sim-creneau-${l}`, semaine: lundi, eleveId, mode: 'markdown', source: ENONCE_DE_DEMONSTRATION, auteur: c.colleurId === 'demo-prof' ? `demo.prof@${DOMAINE}` : `demo.colleur@${DOMAINE}` });
+        const niveau = 0.5 + 0.4 * r();
+        if (grilleSim.length) await tx.insert(collesEvaluationsNotes).values(grilleSim.map((x) => ({ evaluationId: evalId, rubriqueId: x.id, note: String(Math.round(Number(x.maximum) * niveau * 2) / 2) })));
       }
     }
 

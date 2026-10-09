@@ -72,3 +72,4 @@ moyennes, le bulletin, l'Agenda du centre.
 | 3 | *Mes tâches* : le superstaff, le professeur, l'élève |
 | 4 | *Mes simulations* au LMS ; *Mes colles* du colleur sans les simulations |
 | 5 | ce qui ne compte pas la simulation : le relevé des colles |
+| 6 | la démonstration : un calendrier « DÉMO », que *Voir comme* montre au professeur et à l'élève |
