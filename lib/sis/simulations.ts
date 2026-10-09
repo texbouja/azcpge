@@ -102,7 +102,8 @@ export async function colloscopeDuNiveau(b: Lecteur, annee: string, niveau: stri
     .limit(1);
   if (k || !creerPar) return k?.id ?? null;
   const id = crypto.randomUUID();
-  await b.insert(colloscopes).values({ id, classeId: null, niveau, annee, colonnes: 0, importeLe: new Date(), importePar: creerPar, nature: NATURE_DE_LA_SIMULATION });
+  // Pas de rotation : une colonne, que la contrainte du colloscope exige (0055).
+  await b.insert(colloscopes).values({ id, classeId: null, niveau, annee, colonnes: 1, importeLe: new Date(), importePar: creerPar, nature: NATURE_DE_LA_SIMULATION });
   return id;
 }
 
