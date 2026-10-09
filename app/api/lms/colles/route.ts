@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       aujourdhui,
       lundi,
-      colleur: cotes.colleur ? await collesDuColleur(base, personneId, lundi, jourDecale(lundi, 7), [simulations ? 'simulation' : 'colle']) : null,
+      colleur: (simulations ? cotes.simulations : cotes.colleur) ? await collesDuColleur(base, personneId, lundi, jourDecale(lundi, 7), [simulations ? 'simulation' : 'colle']) : null,
       eleve: cotes.eleve && !simulations ? await collesDeLEleve(base, personneId, lundiDe(aujourdhui), jourDecale(lundiDe(aujourdhui), 7)) : null
     });
   } catch (error) {

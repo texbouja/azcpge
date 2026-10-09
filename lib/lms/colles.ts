@@ -4,7 +4,7 @@ import { coursDeColleDuProfesseur } from '@/lib/lms/programme-de-colle';
 import { alias } from 'drizzle-orm/pg-core';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
-import { classes, cohortes, cohortesMembres, collesClotures, collesEvaluations, collesPlanches, collesProgrammesSemaine, matieres, personnes, seances, type NotionDuCahier } from '@/db/schema';
+import { classes, cohortes, cohortesMembres, collesClotures, collesCreneaux, collesEvaluations, collesLignes, collesPlanches, collesProgrammesSemaine, colloscopes, matieres, personnes, seances, type NotionDuCahier } from '@/db/schema';
 
 type Base = PostgresJsDatabase<typeof schema>;
 
@@ -53,7 +53,9 @@ export interface ColleDeLEleve {
 
 /**
  * A-t-on des colles cette année, et de quel côté ? La section « Colles » de
- * la barre en dépend. `simulations` : le colleur en tient (0.33).
+ * la barre en dépend. `simulations` : le professeur en tient (0.33) — une
+ * séance, ou un créneau à son nom dans un calendrier des simulations de
+ * l'année, même sans élève encore programmé.
  */
 export async function colleEtEleve(base: Base, personneId: string, annee: string): Promise<{ colleur: boolean; eleve: boolean; programme: boolean; simulations: boolean }> {
   const tenues = await base
@@ -69,7 +71,16 @@ export async function colleEtEleve(base: Base, personneId: string, annee: string
     .limit(1);
   // Le programme de la semaine (0.28) : au professeur d'une matière qui a des colles.
   const programme = (await coursDeColleDuProfesseur(base, personneId, annee)).length > 0;
-  return { colleur, eleve: !!eleve, programme, simulations: tenues.some((x) => x.type === 'simulation') };
+  const [creneau] = tenues.some((x) => x.type === 'simulation')
+    ? [{ id: 'seance' }]
+    : await base
+        .select({ id: collesCreneaux.id })
+        .from(collesCreneaux)
+        .innerJoin(collesLignes, eq(collesLignes.id, collesCreneaux.ligneId))
+        .innerJoin(colloscopes, eq(colloscopes.id, collesLignes.colloscopeId))
+        .where(and(eq(collesCreneaux.colleurId, personneId), eq(colloscopes.annee, annee), eq(colloscopes.nature, 'simulation')))
+        .limit(1);
+  return { colleur, eleve: !!eleve, programme, simulations: !!creneau };
 }
 
 /** Les colles d'un colleur entre deux jours (`au` exclu), groupe et élèves nommés ; `natures` : lesquelles (0.33). */
