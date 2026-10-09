@@ -349,7 +349,7 @@ async function poserLaBase(base: Base, annee: string, aujourdhui: string) {
       await tx.insert(cohortesClasses).values({ cohorteId: id, classeId: CLASSE });
       await tx.insert(cohortesMembres).values({ cohorteId: id, serieId: SERIE_DES_SIMULATIONS, personneId: eleveId });
     }
-    await tx.insert(colloscopes).values({ id: 'demo-colloscope-simulation', classeId: null, niveau: NIVEAU_DES_SIMULATIONS, annee, colonnes: 1, importeLe: new Date(), importePar: 'demonstration', nature: 'simulation' });
+    await tx.insert(colloscopes).values({ id: 'demo-colloscope-simulation', classeId: null, niveau: NIVEAU_DES_SIMULATIONS, annee, colonnes: 1, importeLe: new Date(), importePar: 'demonstration', nature: 'simulation', serieId: SERIE_DES_SIMULATIONS });
     const SIMULATIONS = [
       { matiereId: 'mathematiques', colleurId: 'demo-prof', jour: 3, debut: '15:00' },
       { matiereId: 'mathematiques', colleurId: 'demo-colleur', jour: 4, debut: '15:00' }

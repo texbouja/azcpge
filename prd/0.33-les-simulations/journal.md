@@ -37,3 +37,11 @@ depuis le lundi de la semaine en cours.
 Le programme étant juste (Sadik), ses deux séances ont été reposées par le
 chemin du calendrier (`affecter`), au vendredi 09/10, 18 h et 19 h : leur
 retrait les avait ôtées aussi de *Mes simulations*, qui lit les séances.
+
+**Contradiction — le professeur ne pouvait clore sa simulation** (Sadik,
+9 oct.). Clore fait l'appel au passage ; l'appel le refusait (404) : un
+colleur tient l'appel des cohortes de la série sur laquelle tourne son
+colloscope (`colloscopes.serie_id`, `cohortesAnimees`), et le calendrier
+des simulations n'en avait pas. Il tourne désormais sur la série
+*Simulations <niveau>*, posée au premier groupe créé ; les calendriers MP
+et ECS1 existants l'ont reçue à la main.

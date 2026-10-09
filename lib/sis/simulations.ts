@@ -298,8 +298,14 @@ export async function comptesParEleve(b: Lecteur, colloscopeId: string): Promise
   return Object.fromEntries(l.map((x) => [x.eleveId, x.n]));
 }
 
-/** **Le groupe de simulation d'un élève** : une cohorte à lui seul, créée au premier besoin. */
-async function groupeDeLEleve(tx: Tx, annee: string, niveau: string, eleve: EleveDuNiveau, par: string): Promise<string> {
+/**
+ * **Le groupe de simulation d'un élève** : une cohorte à lui seul, créée au
+ * premier besoin, dans la série *Simulations <niveau>*. Le calendrier du
+ * niveau tourne sur cette série (`colloscopes.serie_id`) : c'est par elle
+ * que le professeur d'un créneau tient l'appel de ses simulations, comme un
+ * colleur celui de ses colles (`cohortesAnimees`).
+ */
+async function groupeDeLEleve(tx: Tx, annee: string, niveau: string, eleve: EleveDuNiveau, par: string, colloscopeId: string): Promise<string> {
   const libelle = `Simulations ${niveau}`;
   let [serie] = await tx
     .select({ id: cohortesSeries.id })
@@ -309,6 +315,7 @@ async function groupeDeLEleve(tx: Tx, annee: string, niveau: string, eleve: Elev
     serie = { id: crypto.randomUUID() };
     await tx.insert(cohortesSeries).values({ id: serie.id, annee, nature: NATURE_DE_LA_SIMULATION, libelle, creePar: par, creeLe: new Date() });
   }
+  await tx.update(colloscopes).set({ serieId: serie.id }).where(and(eq(colloscopes.id, colloscopeId), isNull(colloscopes.serieId)));
   const [membre] = await tx
     .select({ cohorteId: cohortesMembres.cohorteId })
     .from(cohortesMembres)
@@ -366,7 +373,7 @@ export async function affecter(
 
   const eleve = (await elevesDuNiveau(tx, q.annee, q.niveau)).find((e) => e.id === q.eleveId);
   if (!eleve) throw new SimulationRefusee('eleve_hors_niveau');
-  const cohorteId = await groupeDeLEleve(tx, q.annee, q.niveau, eleve, q.par);
+  const cohorteId = await groupeDeLEleve(tx, q.annee, q.niveau, eleve, q.par, q.colloscopeId);
 
   await tx
     .insert(simulationsSemaines)
