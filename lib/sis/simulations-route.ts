@@ -18,7 +18,7 @@ export async function contexteDesSimulations(niveauDemande: string | null) {
 }
 
 export function echecDesSimulations(error: unknown): NextResponse {
-  if (error instanceof SimulationRefusee) return NextResponse.json({ error: error.code }, { status: error.code === 'seance_tenue' ? 409 : 400 });
+  if (error instanceof SimulationRefusee) return NextResponse.json({ error: error.code }, { status: error.code === 'seance_tenue' || error.code === 'creneau_servi' ? 409 : 400 });
   if (error instanceof ConfigurationIncomplete) return NextResponse.json({ error: 'configuration_incomplete', cle: error.cle }, { status: 409 });
   logger.error('SIS : les simulations ont échoué', { error: error instanceof Error ? error.message : 'inconnu' });
   return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });

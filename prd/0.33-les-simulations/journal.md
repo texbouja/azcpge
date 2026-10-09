@@ -45,3 +45,17 @@ colloscope (`colloscopes.serie_id`, `cohortesAnimees`), et le calendrier
 des simulations n'en avait pas. Il tourne désormais sur la série
 *Simulations <niveau>*, posée au premier groupe créé ; les calendriers MP
 et ECS1 existants l'ont reçue à la main.
+
+**Contradiction — une carte retirée emportait la simulation qu'on
+évaluait** (Sadik, 9 oct., 22 h 49). En réorganisant les cartes du MP, le
+superstaff a retiré celle du créneau de 19 h ; la règle de la veille
+(« depuis le lundi de la semaine ») a retiré avec elle la séance tout juste
+tenue, dont l'évaluation était en cours — le professeur ne pouvait plus
+clore. Rétabli (sauvegarde d'abord) : l'évaluation et la planche de
+l'élève rattachées au nouveau créneau de 19 h, la séance reposée par
+`affecter`.
+
+Désormais **un créneau qui a servi ne se retire plus** (séance commencée et
+tenue, évaluation ou planche) : `creneau_servi`, on cesse de le programmer.
+Et un changement de carte ne reprend que les séances non commencées, ou
+celles de la semaine dont l'heure est passée sans qu'elles aient eu lieu.

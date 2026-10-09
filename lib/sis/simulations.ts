@@ -12,7 +12,7 @@
  *
  * Heures murales : `AAAA-MM-JJ HH:MM:SS`, sans fuseau.
  */
-import { and, asc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import {
   classes,
@@ -39,7 +39,7 @@ type Tx = Parameters<Parameters<Base['transaction']>[0]>[0];
 type Lecteur = Base | Tx;
 
 export class SimulationRefusee extends Error {
-  constructor(readonly code: 'creneau_introuvable' | 'creneau_incomplet' | 'eleve_hors_niveau' | 'seance_tenue' | 'carte_invalide') {
+  constructor(readonly code: 'creneau_introuvable' | 'creneau_incomplet' | 'eleve_hors_niveau' | 'seance_tenue' | 'carte_invalide' | 'creneau_servi') {
     super(code);
     this.name = 'SimulationRefusee';
   }
@@ -180,27 +180,58 @@ export async function lesCartes(b: Lecteur, colloscopeId: string): Promise<Carte
   return [...cartes.values()].sort((a, b) => a.matiere.localeCompare(b.matiere, 'fr') || a.enseignant.localeCompare(b.enseignant, 'fr'));
 }
 
+/** Une séance porte du travail : une évaluation ou une planche, sa semaine, sur son créneau. */
+const sansTravail = sql`NOT EXISTS (SELECT 1 FROM colles_evaluations e WHERE e.creneau_id = ${seances.creneauColleId} AND e.semaine = date_trunc('week', ${seances.debut})::date)
+  AND NOT EXISTS (SELECT 1 FROM colles_planches p WHERE p.creneau_id = ${seances.creneauColleId} AND p.semaine = date_trunc('week', ${seances.debut})::date)`;
+
 /**
- * Les séances d'un créneau **depuis le lundi de la semaine en cours**, pas
- * encore tenues : un créneau qui change ou part les reprend. Depuis la
- * semaine, et non depuis l'instant : une séance de la semaine dont l'ancien
- * jour est passé (lundi) se déplace avec le créneau (vendredi) — sans quoi
- * elle restait, périmée, sur les écrans du professeur (journal 0.33, 9 oct.).
+ * Les séances d'un créneau qu'un changement de carte peut reprendre — les
+ * déplacer, ou les retirer avec lui : celles qui n'ont **pas commencé**, et
+ * celles de la semaine en cours dont l'heure est passée **sans qu'elles aient
+ * eu lieu** (ni appel, ni évaluation, ni planche) — une séance du lundi suit
+ * son créneau passé au vendredi (journal 0.33, 9 oct.). Une séance commencée
+ * ou au travail ne bouge jamais.
  */
 async function seancesAVenir(tx: Tx, creneauIds: string[], maintenant: string) {
   if (!creneauIds.length) return [];
-  const depuis = `${lundiDe(maintenant.slice(0, 10))} 00:00:00`;
+  const lundi = `${lundiDe(maintenant.slice(0, 10))} 00:00:00`;
   return tx
     .select({ id: seances.id, creneauId: seances.creneauColleId, debut: seances.debut })
     .from(seances)
-    .where(and(inArray(seances.creneauColleId, creneauIds), eq(seances.type, NATURE_DE_LA_SIMULATION), gte(seances.debut, depuis), isNull(seances.appelLe)));
+    .where(
+      and(
+        inArray(seances.creneauColleId, creneauIds),
+        eq(seances.type, NATURE_DE_LA_SIMULATION),
+        isNull(seances.appelLe),
+        or(gte(seances.debut, maintenant), and(gte(seances.debut, lundi), sansTravail))
+      )
+    );
+}
+
+/**
+ * **Les créneaux qui ont servi** : une séance commencée, une évaluation ou une
+ * planche. Ils ne se retirent plus — l'évaluation en cours, le rapport, la
+ * planche y renvoient (Sadik, 9 oct. : une carte retirée emportait la
+ * simulation qu'on évaluait). On cesse de les programmer.
+ */
+async function creneauxServis(tx: Tx, creneauIds: string[], maintenant: string): Promise<Set<string>> {
+  if (!creneauIds.length) return new Set();
+  const [tenues, travail] = await Promise.all([
+    tx
+      .selectDistinct({ id: seances.creneauColleId })
+      .from(seances)
+      .where(and(inArray(seances.creneauColleId, creneauIds), eq(seances.type, NATURE_DE_LA_SIMULATION), lt(seances.debut, maintenant), or(sql`${seances.appelLe} IS NOT NULL`, sql`NOT (${sansTravail})`))),
+    tx.execute(sql`SELECT creneau_id AS id FROM colles_evaluations WHERE creneau_id IN ${creneauIds} UNION SELECT creneau_id FROM colles_planches WHERE creneau_id IN ${creneauIds}`)
+  ]);
+  return new Set([...tenues.map((t) => t.id as string), ...(travail as unknown as Array<{ id: string }>).map((t) => t.id)]);
 }
 
 /**
  * **Écrire une carte** : la ligne du professeur et ses créneaux. Un créneau
  * gardé garde son identifiant (les séances, les planches y renvoient) ; s'il
  * change d'heure ou de salle, ses séances à venir le suivent ; un créneau
- * retiré emporte ses séances à venir et son programme.
+ * retiré emporte ses séances à venir et son programme — sauf s'il a servi :
+ * il ne se retire plus (`creneau_servi`).
  */
 export async function ecrireLaCarte(tx: Tx, colloscopeId: string, carte: CarteSaisie, maintenant: string): Promise<string> {
   let ligneId = carte.ligneId;
@@ -219,6 +250,7 @@ export async function ecrireLaCarte(tx: Tx, colloscopeId: string, carte: CarteSa
   const avant = await tx.select({ id: collesCreneaux.id }).from(collesCreneaux).where(eq(collesCreneaux.ligneId, ligneId));
   const gardes = new Set(carte.creneaux.flatMap((c) => (c.id ? [c.id] : [])));
   const partis = avant.map((c) => c.id).filter((id) => !gardes.has(id));
+  if ((await creneauxServis(tx, partis, maintenant)).size) throw new SimulationRefusee('creneau_servi');
   if (partis.length) {
     const aRetirer = await seancesAVenir(tx, partis, maintenant);
     if (aRetirer.length) await tx.delete(seances).where(inArray(seances.id, aRetirer.map((s) => s.id)));
@@ -248,6 +280,7 @@ export async function retirerLaCarte(tx: Tx, colloscopeId: string, ligneId: stri
   const [l] = await tx.select({ id: collesLignes.id }).from(collesLignes).where(and(eq(collesLignes.id, ligneId), eq(collesLignes.colloscopeId, colloscopeId)));
   if (!l) return false;
   const ids = (await tx.select({ id: collesCreneaux.id }).from(collesCreneaux).where(eq(collesCreneaux.ligneId, ligneId))).map((c) => c.id);
+  if ((await creneauxServis(tx, ids, maintenant)).size) throw new SimulationRefusee('creneau_servi');
   const aRetirer = await seancesAVenir(tx, ids, maintenant);
   if (aRetirer.length) await tx.delete(seances).where(inArray(seances.id, aRetirer.map((s) => s.id)));
   await tx.delete(collesLignes).where(eq(collesLignes.id, ligneId));

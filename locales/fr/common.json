@@ -5102,7 +5102,8 @@
     "tache_simulations": "Programme des simulations",
     "tache_simulations_n": "{n, plural, one {# créneau à pourvoir} other {# créneaux à pourvoir}}",
     "simulations_supprimer": "Supprimer la programmation",
-    "simulations_supprimer_confirmer": "Supprimer la simulation de {eleve} ? La séance est retirée."
+    "simulations_supprimer_confirmer": "Supprimer la simulation de {eleve} ? La séance est retirée.",
+    "simulations_erreur_creneau_servi": "Ce créneau a déjà servi (séance tenue, évaluation ou planche) : il ne se retire plus. Libérez plutôt ses semaines à venir."
   },
   "totp_reauth": {
     "conseil_oauth": "Pour ne plus être sollicité à chaque fois, demandez à l'administration d'activer l'authentification OAuth (celle de l'Annuaire du centre, ou un fournisseur d'identité externe)."
