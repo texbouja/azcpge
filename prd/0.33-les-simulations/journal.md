@@ -33,3 +33,7 @@ celles du lundi et du jeudi de la semaine étaient déjà passées. Le
 programme, lui, était juste. Les deux séances ont été retirées (sauvegarde
 prise d'abord) ; une carte reprend désormais les séances non tenues
 depuis le lundi de la semaine en cours.
+
+Le programme étant juste (Sadik), ses deux séances ont été reposées par le
+chemin du calendrier (`affecter`), au vendredi 09/10, 18 h et 19 h : leur
+retrait les avait ôtées aussi de *Mes simulations*, qui lit les séances.
