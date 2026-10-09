@@ -1,0 +1,370 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
+import { ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { apiFetch } from "@/lib/browser-navigation";
+import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
+import { cn } from "@/lib/utils";
+import { jourDecale } from "@/lib/sis/recurrence";
+
+/**
+ * **Le calendrier des simulations** (chantier 0.33) — l'onglet *Simulation*
+ * du Colloscope : un niveau à la fois ; les *Créneaux des enseignants*, une
+ * carte par professeur ; le *Programme*, semaine par semaine, qui passe
+ * chaque créneau. Le programme est dû le samedi 14 h de la semaine d'avant ;
+ * il reste modifiable ensuite (Sadik, 9 oct.).
+ */
+interface Creneau {
+  id: string;
+  jour: number;
+  debut: string;
+  salle: string | null;
+}
+
+interface Carte {
+  ligneId: string;
+  enseignantId: string;
+  enseignant: string;
+  matiereId: string;
+  matiere: string;
+  creneaux: Creneau[];
+}
+
+interface Eleve {
+  id: string;
+  nom: string;
+  classe: string;
+  simulations: number;
+}
+
+interface Etat {
+  aujourdhui: string;
+  /** L'heure murale du centre, `AAAA-MM-JJ HH:MM:SS`. */
+  maintenant: string;
+  niveaux: string[];
+  niveau: string | null;
+  semaine: string;
+  echeance: string;
+  cartes: Carte[];
+  programme: Array<{ creneauId: string; eleveId: string; tenue: boolean }>;
+  eleves: Eleve[];
+  peutEcrire: boolean;
+  choix: { matieres: Array<{ id: string; nom: string }>; enseignants: Array<{ id: string; nom: string; matieres: string[] }> } | null;
+}
+
+const JOURS = ["jour_lundi", "jour_mardi", "jour_mercredi", "jour_jeudi", "jour_vendredi", "jour_samedi", "jour_dimanche"];
+const jjmm = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
+const champ = "rounded-md border border-border bg-background px-2 py-1 text-sm";
+
+export function CalendrierDesSimulations() {
+  const t = useTranslations("sis");
+  const [etat, setEtat] = useState<Etat | null>(null);
+  // `?niveau=…&semaine=…` : la tâche du programme vise ce niveau, cette semaine.
+  const parametres = useSearchParams();
+  const [niveau, setNiveau] = useState<string | null>(parametres?.get("niveau") ?? null);
+  const [semaine, setSemaine] = useState<string | null>(parametres?.get("semaine") ?? null);
+  const [editee, setEditee] = useState<Carte | "nouvelle" | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [enCours, setEnCours] = useState<string | null>(null);
+
+  const charger = useCallback(async () => {
+    const q = new URLSearchParams();
+    if (niveau) q.set("niveau", niveau);
+    if (semaine) q.set("semaine", semaine);
+    const r = await apiFetch(`/api/sis/simulations?${q}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
+    if (!r?.ok) return setErreur("indisponible");
+    const e = (await r.json()) as Etat;
+    setEtat(e);
+    setErreur(null);
+  }, [niveau, semaine]);
+
+  useEffect(() => {
+    void charger();
+  }, [charger]);
+
+  const jourCourt = (jour: number) => t(JOURS[jour - 1]).slice(0, 3);
+  const leCreneau = (c: Creneau) => `${jourCourt(c.jour)} ${c.debut}${c.salle ? ` · ${c.salle}` : ""}`;
+
+  const affecter = async (creneauId: string, eleveId: string) => {
+    if (!etat?.niveau) return;
+    setEnCours(creneauId);
+    setErreur(null);
+    const r = await apiFetch("/api/sis/simulations/programme", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+      body: JSON.stringify({ niveau: etat.niveau, semaine: etat.semaine, creneauId, eleveId: eleveId || null }),
+    }).catch(() => null);
+    setEnCours(null);
+    if (!r?.ok) setErreur(((await r?.json().catch(() => ({}))) as { error?: string })?.error ?? "indisponible");
+    await charger();
+  };
+
+  if (!etat) {
+    return erreur ? (
+      <p role="alert" className="text-sm text-destructive">{t("erreur_indisponible")}</p>
+    ) : (
+      <div className="flex justify-center py-16">
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+  if (!etat.niveau) return <p className="text-sm text-muted-foreground">{t("simulations_sans_niveau")}</p>;
+
+  // Le programme de la semaine : chaque créneau, dans l'ordre de la semaine.
+  const creneaux = etat.cartes
+    .flatMap((c) => c.creneaux.map((x) => ({ ...x, carte: c })))
+    .sort((a, b) => a.jour - b.jour || a.debut.localeCompare(b.debut) || a.carte.enseignant.localeCompare(b.carte.enseignant, "fr"));
+  const affectes = new Map(etat.programme.map((p) => [p.creneauId, p]));
+  const complet = creneaux.length > 0 && creneaux.every((c) => affectes.has(c.id));
+  const enRetard = !complet && etat.maintenant.slice(0, 16) >= etat.echeance && etat.semaine > etat.aujourdhui;
+  const classes = [...new Set(etat.eleves.map((e) => e.classe))];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {etat.niveaux.map((n) => (
+          <button
+            key={n}
+            onClick={() => {
+              setNiveau(n);
+              setEditee(null);
+            }}
+            className={cn("rounded-md border px-2.5 py-1 text-xs", n === etat.niveau ? "border-primary text-primary" : "border-border hover:bg-muted")}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+
+      {erreur && (
+        <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs">
+          {t.has(`simulations_erreur_${erreur}`) ? t(`simulations_erreur_${erreur}`) : t("erreur_indisponible")}
+        </p>
+      )}
+
+      <section className="space-y-2">
+        <div className="flex items-center gap-2">
+          <h3 className="text-sm font-semibold">{t("simulations_creneaux")}</h3>
+          {etat.peutEcrire && etat.choix && editee === null && (
+            <button type="button" onClick={() => setEditee("nouvelle")} className="ms-auto inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted">
+              <Plus className="h-3.5 w-3.5" />
+              {t("simulations_ajouter_enseignant")}
+            </button>
+          )}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {editee === "nouvelle" && etat.choix && (
+            <EditeurDeCarte niveau={etat.niveau} choix={etat.choix} jourCourt={jourCourt} onFerme={(relire) => (setEditee(null), relire && void charger())} />
+          )}
+          {etat.cartes.map((c) =>
+            editee !== "nouvelle" && editee?.ligneId === c.ligneId && etat.choix ? (
+              <EditeurDeCarte key={c.ligneId} niveau={etat.niveau!} carte={c} choix={etat.choix} jourCourt={jourCourt} onFerme={(relire) => (setEditee(null), relire && void charger())} />
+            ) : (
+              <article key={c.ligneId} className="rounded-md border border-border p-3">
+                <header className="flex items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{c.enseignant}</p>
+                    <p className="text-xs text-muted-foreground">{c.matiere}</p>
+                  </div>
+                  {etat.peutEcrire && etat.choix && (
+                    <button type="button" onClick={() => setEditee(c)} title={t("simulations_modifier")} aria-label={t("simulations_modifier")} className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </header>
+                <ul className="mt-2 space-y-0.5 text-sm tabular-nums">
+                  {c.creneaux.map((x) => (
+                    <li key={x.id}>{leCreneau(x)}</li>
+                  ))}
+                </ul>
+              </article>
+            )
+          )}
+        </div>
+        {etat.cartes.length === 0 && editee === null && <p className="text-sm text-muted-foreground">{t("simulations_sans_carte")}</p>}
+      </section>
+
+      <section className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-sm font-semibold">{t("simulations_programme")}</h3>
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => setSemaine(jourDecale(etat.semaine, -7))} title={t("semaine_precedente")} aria-label={t("semaine_precedente")} className="rounded-md border border-border p-1 hover:bg-muted">
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="min-w-[7.5rem] text-center text-sm tabular-nums">
+              {jjmm(etat.semaine)} → {jjmm(jourDecale(etat.semaine, 5))}
+            </span>
+            <button type="button" onClick={() => setSemaine(jourDecale(etat.semaine, 7))} title={t("semaine_suivante")} aria-label={t("semaine_suivante")} className="rounded-md border border-border p-1 hover:bg-muted">
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+          <span
+            title={t("simulations_echeance_titre")}
+            className={cn("rounded px-1.5 py-0.5 text-xs tabular-nums", complet ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : enRetard ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground")}
+          >
+            {t(complet ? "simulations_complet" : "simulations_echeance", { quand: `${t("jour_samedi").slice(0, 3)} ${jjmm(etat.echeance)} ${etat.echeance.slice(11, 16)}` })}
+          </span>
+        </div>
+        {creneaux.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("simulations_sans_creneau")}</p>
+        ) : (
+          <ul className="divide-y divide-border rounded-md border border-border">
+            {creneaux.map((c) => {
+              const a = affectes.get(c.id);
+              return (
+                <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
+                  <span className="w-28 flex-none tabular-nums">
+                    {jourCourt(c.jour)} {jjmm(jourDecale(etat.semaine, c.jour - 1))} {c.debut}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {c.carte.matiere} · {c.carte.enseignant}
+                    {c.salle ? ` · ${c.salle}` : ""}
+                  </span>
+                  {etat.peutEcrire ? (
+                    <span className="flex items-center gap-1.5">
+                      {enCours === c.id && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
+                      <select
+                        value={a?.eleveId ?? ""}
+                        disabled={!!a?.tenue || enCours === c.id}
+                        title={a?.tenue ? t("simulations_tenue") : undefined}
+                        onChange={(e) => void affecter(c.id, e.target.value)}
+                        aria-label={t("simulations_eleve")}
+                        className={cn(champ, "w-56 max-w-full", !a && "text-muted-foreground")}
+                      >
+                        <option value="">{t("simulations_personne")}</option>
+                        {classes.map((k) => (
+                          <optgroup key={k} label={k}>
+                            {etat.eleves
+                              .filter((e) => e.classe === k)
+                              .map((e) => (
+                                <option key={e.id} value={e.id}>
+                                  {e.nom} ({e.simulations})
+                                </option>
+                              ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">{etat.eleves.find((e) => e.id === a?.eleveId)?.nom ?? "—"}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function EditeurDeCarte({
+  niveau,
+  carte,
+  choix,
+  jourCourt,
+  onFerme,
+}: {
+  niveau: string;
+  carte?: Carte;
+  choix: NonNullable<Etat["choix"]>;
+  jourCourt: (jour: number) => string;
+  onFerme: (relire: boolean) => void;
+}) {
+  const t = useTranslations("sis");
+  const [matiereId, setMatiereId] = useState(carte?.matiereId ?? choix.matieres[0]?.id ?? "");
+  const [enseignantId, setEnseignantId] = useState(carte?.enseignantId ?? "");
+  const [creneaux, setCreneaux] = useState<Array<{ id: string | null; jour: number; debut: string; salle: string }>>(
+    carte?.creneaux.map((c) => ({ id: c.id, jour: c.jour, debut: c.debut, salle: c.salle ?? "" })) ?? [{ id: null, jour: 1, debut: "14:00", salle: "" }]
+  );
+  const [enCours, setEnCours] = useState(false);
+  const [echec, setEchec] = useState<string | null>(null);
+  const enseignants = choix.enseignants.filter((e) => e.matieres.includes(matiereId));
+
+  const envoyer = async () => {
+    setEnCours(true);
+    setEchec(null);
+    const r = await apiFetch("/api/sis/simulations/cartes", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+      body: JSON.stringify({ niveau, ligneId: carte?.ligneId ?? null, enseignantId, matiereId, creneaux: creneaux.map((c) => ({ ...c, salle: c.salle || null })) }),
+    }).catch(() => null);
+    setEnCours(false);
+    if (!r?.ok) return setEchec(((await r?.json().catch(() => ({}))) as { error?: string })?.error ?? "indisponible");
+    onFerme(true);
+  };
+
+  const retirer = async () => {
+    if (!carte || !window.confirm(t("simulations_retirer_confirmer", { nom: carte.enseignant }))) return;
+    setEnCours(true);
+    const r = await apiFetch(`/api/sis/simulations/cartes?niveau=${encodeURIComponent(niveau)}&ligne=${encodeURIComponent(carte.ligneId)}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() }).catch(() => null);
+    setEnCours(false);
+    if (!r?.ok) return setEchec("indisponible");
+    onFerme(true);
+  };
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void envoyer();
+      }}
+      className="space-y-2 rounded-md border border-primary/60 p-3"
+    >
+      <select value={matiereId} onChange={(e) => (setMatiereId(e.target.value), setEnseignantId(""))} aria-label={t("simulations_matiere")} className={cn(champ, "w-full")}>
+        {choix.matieres.map((m) => (
+          <option key={m.id} value={m.id}>
+            {m.nom}
+          </option>
+        ))}
+      </select>
+      <select value={enseignantId} onChange={(e) => setEnseignantId(e.target.value)} required aria-label={t("simulations_enseignant")} className={cn(champ, "w-full")}>
+        <option value="">{t("simulations_enseignant")}</option>
+        {enseignants.map((e) => (
+          <option key={e.id} value={e.id}>
+            {e.nom}
+          </option>
+        ))}
+      </select>
+      <ul className="space-y-1">
+        {creneaux.map((c, i) => (
+          <li key={c.id ?? `n${i}`} className="flex items-center gap-1">
+            <select value={c.jour} onChange={(e) => setCreneaux((v) => v.map((x, j) => (j === i ? { ...x, jour: Number(e.target.value) } : x)))} aria-label={t("simulations_jour")} className={cn(champ, "w-20")}>
+              {[1, 2, 3, 4, 5, 6].map((j) => (
+                <option key={j} value={j}>
+                  {jourCourt(j)}
+                </option>
+              ))}
+            </select>
+            <input type="time" value={c.debut} required onChange={(e) => setCreneaux((v) => v.map((x, j) => (j === i ? { ...x, debut: e.target.value } : x)))} aria-label={t("simulations_heure")} className={cn(champ, "w-24")} />
+            <input value={c.salle} maxLength={40} onChange={(e) => setCreneaux((v) => v.map((x, j) => (j === i ? { ...x, salle: e.target.value } : x)))} placeholder={t("simulations_salle")} aria-label={t("simulations_salle")} className={cn(champ, "min-w-0 flex-1")} />
+            <button type="button" onClick={() => setCreneaux((v) => v.filter((_, j) => j !== i))} aria-label={t("retirer")} title={t("retirer")} className="rounded p-1 text-muted-foreground hover:bg-muted">
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={() => setCreneaux((v) => [...v, { id: null, jour: 1, debut: "14:00", salle: "" }])} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+        <Plus className="h-3.5 w-3.5" />
+        {t("simulations_ajouter_creneau")}
+      </button>
+      {echec && <p role="alert" className="text-xs text-destructive">{t.has(`simulations_erreur_${echec}`) ? t(`simulations_erreur_${echec}`) : t("erreur_indisponible")}</p>}
+      <div className="flex items-center gap-2 pt-1">
+        {carte && (
+          <button type="button" onClick={() => void retirer()} disabled={enCours} title={t("simulations_retirer_carte")} aria-label={t("simulations_retirer_carte")} className="rounded p-1.5 text-destructive hover:bg-muted disabled:opacity-50">
+            <Trash2 className="h-4 w-4" />
+          </button>
+        )}
+        <button type="button" onClick={() => onFerme(false)} className="ms-auto rounded-md border border-border px-2.5 py-1 text-xs hover:bg-muted">
+          {t("annuler")}
+        </button>
+        <button type="submit" disabled={enCours || !enseignantId || creneaux.length === 0} className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs text-primary-foreground disabled:opacity-50">
+          {enCours && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+          {t("enregistrer")}
+        </button>
+      </div>
+    </form>
+  );
+}

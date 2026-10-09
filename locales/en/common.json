@@ -4209,7 +4209,8 @@
     "md_plein_ecran": "Full screen",
     "md_quitter_plein_ecran": "Exit full screen (Esc)",
     "md_diapo_precedente": "Previous slide (←)",
-    "md_diapo_suivante": "Next slide (→)"
+    "md_diapo_suivante": "Next slide (→)",
+    "mes_simulations": "My mock orals"
   },
   "sis": {
     "ecran_taches": "My tasks",
@@ -5070,7 +5071,36 @@
     "tache_statut_a_venir": "Upcoming",
     "tache_statut_ouverte": "Open",
     "tache_statut_en_retard": "Overdue",
-    "tache_statut_terminee": "Done"
+    "tache_statut_terminee": "Done",
+    "simulations_sans_niveau": "No classes this year.",
+    "simulations_creneaux": "Teachers’ slots",
+    "simulations_ajouter_enseignant": "Teacher",
+    "simulations_modifier": "Edit",
+    "simulations_sans_carte": "No slots.",
+    "simulations_programme": "Schedule",
+    "simulations_echeance_titre": "A week’s schedule is due the Saturday 2 pm before it",
+    "simulations_echeance": "By {quand}",
+    "simulations_complet": "Complete",
+    "simulations_sans_creneau": "No slots this week.",
+    "simulations_tenue": "Session held: attendance taken",
+    "simulations_eleve": "Student",
+    "simulations_personne": "—",
+    "simulations_matiere": "Subject",
+    "simulations_enseignant": "Teacher",
+    "simulations_jour": "Day",
+    "simulations_heure": "Time",
+    "simulations_salle": "Room",
+    "simulations_ajouter_creneau": "Slot",
+    "simulations_retirer_carte": "Remove card",
+    "simulations_retirer_confirmer": "Remove {nom}’s slots? Their upcoming simulations are cancelled.",
+    "simulations_erreur_seance_tenue": "Session held: attendance taken.",
+    "simulations_erreur_creneau_incomplet": "Slot without day or time.",
+    "simulations_erreur_eleve_hors_niveau": "Student outside the level.",
+    "simulations_erreur_enseignant_hors_matiere": "This teacher does not teach the subject.",
+    "simulations_erreur_carte_invalide": "Incomplete card.",
+    "tache_simulation": "Mock oral",
+    "tache_simulations": "Mock oral schedule",
+    "tache_simulations_n": "{n, plural, one {# slot to fill} other {# slots to fill}}"
   },
   "totp_reauth": {
     "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."

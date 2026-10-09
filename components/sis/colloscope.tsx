@@ -1,6 +1,8 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useState } from "react";
+import { CalendrierDesSimulations } from "@/components/sis/calendrier-des-simulations";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Send, Undo2, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -102,7 +104,9 @@ export function Colloscope() {
   const [filtre, setFiltre] = useState<Filtre>({ matiereId: "", colleurId: "" });
   const [vue, setVue] = useState<"table" | "semaine">("table");
   // Colle ou simulation de l'oral (0.14, lot 6) : chacune son colloscope.
-  const [nature, setNature] = useState<"colle" | "simulation">("colle");
+  // `?nature=simulation` : la tâche du programme des simulations y mène (0.33).
+  const natureDemandee = useSearchParams()?.get("nature");
+  const [nature, setNature] = useState<"colle" | "simulation">(natureDemandee === "simulation" ? "simulation" : "colle");
   const [decrit, setDecrit] = useState(false);
 
   const charger = useCallback(async () => {
@@ -232,7 +236,7 @@ export function Colloscope() {
         </div>
         <span className="text-xs tabular-nums text-muted-foreground">{etat.annee}</span>
 
-        {etat.peutEcrire && (
+        {etat.peutEcrire && nature === "colle" && (
           <button
             onClick={() => setDecrit(true)}
             disabled={enCours}
@@ -251,7 +255,10 @@ export function Colloscope() {
       )}
 
       <div className="flex-1 min-h-0 overflow-auto px-4 py-4 space-y-4">
-        {import_ ? (
+        {nature === "simulation" ? (
+          // Les simulations ont leur calendrier : un niveau, des cartes, un programme (0.33).
+          <CalendrierDesSimulations />
+        ) : import_ ? (
           <Import
             verification={import_.verification}
             choix={import_.choix}

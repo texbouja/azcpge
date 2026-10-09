@@ -41,7 +41,7 @@ export interface SeanceVoulue {
 }
 
 /** Une colle dure une heure ; à 23 h, elle s'arrête à minuit moins une. */
-function finDUneHeure(debut: string): string {
+export function finDUneHeure(debut: string): string {
   const [h, m] = debut.split(':').map(Number);
   return h >= 23 ? '23:59' : `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
