@@ -173,7 +173,8 @@ export async function colloscopesDeLAnnee(base: Base, annee: string, nature: Nat
   const tetes = await base
     .select({
       id: colloscopes.id,
-      classeId: colloscopes.classeId,
+      // Par la classe jointe : un colloscope de colles en a toujours une.
+      classeId: classes.id,
       classe: classes.nom,
       colonnes: colloscopes.colonnes,
       importeLe: colloscopes.importeLe,
@@ -332,10 +333,11 @@ export async function laLigne(base: Base, ligneId: string) {
     .innerJoin(colloscopes, eq(colloscopes.id, collesLignes.colloscopeId))
     .where(eq(collesLignes.id, ligneId))
     .limit(1);
-  if (!l) return null;
+  // Une ligne des simulations (0.33) n'est pas d'une classe : elle s'écrit ailleurs.
+  if (!l?.classeId) return null;
 
   const creneaux = await base.select({ id: collesCreneaux.id }).from(collesCreneaux).where(eq(collesCreneaux.ligneId, ligneId));
-  return { ...l, creneaux: new Set(creneaux.map((c) => c.id)) };
+  return { ...l, classeId: l.classeId, creneaux: new Set(creneaux.map((c) => c.id)) };
 }
 
 /**
@@ -349,6 +351,7 @@ export async function corrigerLaLigne(tx: Tx, ligneId: string, colloscopeId: str
     .select({ classeId: colloscopes.classeId, annee: colloscopes.annee, nature: colloscopes.nature })
     .from(colloscopes)
     .where(eq(colloscopes.id, colloscopeId));
+  if (!k.classeId) throw new Error('Une ligne des simulations ne se corrige pas comme une ligne de colles.');
   const parNom = await cohortesParNomDe(tx, k.nature as NatureDeColloscope, k.classeId, k.annee);
   await tx.delete(collesRotation).where(eq(collesRotation.ligneId, ligneId));
   await tx.insert(collesRotation).values(ligne.rotation.map((groupe, i) => ({ ligneId, colonne: i + 1, cohorteId: cohorteDe(parNom, groupe) })));

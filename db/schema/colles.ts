@@ -61,9 +61,10 @@ export const colloscopes = pgTable(
   'colloscopes',
   {
     id: text('id').primaryKey(),
-    classeId: text('classe_id')
-      .notNull()
-      .references(() => classes.id),
+    /** La classe d'un colloscope de colles ; vide pour celui des simulations, qui est d'un niveau (0.33). */
+    classeId: text('classe_id').references(() => classes.id),
+    /** Le niveau du colloscope des simulations (`MP`) ; vide pour les colles (0.33). */
+    niveau: text('niveau'),
     annee: text('annee').notNull(),
     /** Le nombre de colonnes du cycle. */
     colonnes: integer('colonnes').notNull(),
@@ -82,6 +83,25 @@ export const colloscopes = pgTable(
     nature: text('nature').notNull().default('colle')
   },
   (table) => [unique('colloscopes_unique').on(table.classeId, table.annee, table.nature)]
+);
+
+/**
+ * **Le programme des simulations** (0.33) : qui passe le créneau, cette
+ * semaine-là — décidé semaine par semaine par le superstaff.
+ */
+export const simulationsSemaines = pgTable(
+  'simulations_semaines',
+  {
+    creneauId: text('creneau_id').notNull(),
+    /** Le lundi de la semaine. */
+    semaine: date('semaine', { mode: 'string' }).notNull(),
+    eleveId: text('eleve_id')
+      .notNull()
+      .references(() => personnes.id),
+    decidePar: text('decide_par').notNull(),
+    decideLe: instant('decide_le').notNull().defaultNow()
+  },
+  (table) => [primaryKey({ columns: [table.creneauId, table.semaine] })]
 );
 
 /** Une ligne du colloscope : elle porte la rotation, et ses créneaux la partagent. */

@@ -91,17 +91,22 @@ export function lireLEnvoi(corps: Record<string, unknown>): LectureDEnvoi {
   return { ok: true, envoi: { creneauId, semaine, programme, planches } };
 }
 
-/** Le créneau, son colleur et sa classe — ou rien. */
+/**
+ * Le créneau, son colleur et sa classe — ou rien. Un créneau des
+ * simulations (0.33) est d'un niveau, pas d'une classe : la sienne se lit
+ * alors à chaque séance, et `classe` dit le niveau.
+ */
 export async function leCreneau(base: Base, creneauId: string) {
   const [c] = await base
-    .select({ colleurId: collesCreneaux.colleurId, classe: classes.nom, classeId: classes.id })
+    .select({ colleurId: collesCreneaux.colleurId, classe: classes.nom, classeId: classes.id, niveau: colloscopes.niveau })
     .from(collesCreneaux)
     .innerJoin(collesLignes, eq(collesLignes.id, collesCreneaux.ligneId))
     .innerJoin(colloscopes, eq(colloscopes.id, collesLignes.colloscopeId))
-    .innerJoin(classes, eq(classes.id, colloscopes.classeId))
+    .leftJoin(classes, eq(classes.id, colloscopes.classeId))
     .where(eq(collesCreneaux.id, creneauId))
     .limit(1);
-  return c ?? null;
+  if (!c) return null;
+  return { colleurId: c.colleurId, classe: c.classe ?? `Simulations ${c.niveau ?? ''}`.trim(), classeId: c.classeId };
 }
 
 /**
@@ -191,7 +196,8 @@ export async function leProgrammeDeLaColle(base: Base, creneauId: string, semain
     .innerJoin(colloscopes, eq(colloscopes.id, collesLignes.colloscopeId))
     .where(eq(collesCreneaux.id, creneauId))
     .limit(1);
-  const posee = c?.matiereId ? await leProgrammeDeLaSemaine(base, c.classeId, c.matiereId, semaine) : null;
+  // Une simulation (0.33) n'a pas de classe au créneau : pas de programme de la semaine.
+  const posee = c?.matiereId && c.classeId ? await leProgrammeDeLaSemaine(base, c.classeId, c.matiereId, semaine) : null;
   if (posee) return { notions: posee.notions, mode: posee.mode as ModeDeCahier, details: posee.details };
   const [ancien] = await base
     .select({ programme: collesProgrammes.programme })
