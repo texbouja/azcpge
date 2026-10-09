@@ -24,3 +24,12 @@ que les niveaux qui ont des classes réelles.
 **Contradiction — un colloscope a au moins une colonne** (0055,
 `colloscopes_colonnes_check`). Celui des simulations n'a pas de rotation :
 il en déclare une, formelle.
+
+**Contradiction — des séances périmées chez le professeur** (Sadik, 9 oct.).
+Programmées quand leurs créneaux étaient le lundi et le jeudi, deux
+simulations y restaient après que les cartes les eurent déplacés au
+vendredi : la carte ne reprenait que les séances à venir *à l'instant*, et
+celles du lundi et du jeudi de la semaine étaient déjà passées. Le
+programme, lui, était juste. Les deux séances ont été retirées (sauvegarde
+prise d'abord) ; une carte reprend désormais les séances non tenues
+depuis le lundi de la semaine en cours.

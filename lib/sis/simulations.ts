@@ -180,13 +180,20 @@ export async function lesCartes(b: Lecteur, colloscopeId: string): Promise<Carte
   return [...cartes.values()].sort((a, b) => a.matiere.localeCompare(b.matiere, 'fr') || a.enseignant.localeCompare(b.enseignant, 'fr'));
 }
 
-/** Les séances à venir d'un créneau, pas encore tenues : un créneau qui change ou part les reprend. */
+/**
+ * Les séances d'un créneau **depuis le lundi de la semaine en cours**, pas
+ * encore tenues : un créneau qui change ou part les reprend. Depuis la
+ * semaine, et non depuis l'instant : une séance de la semaine dont l'ancien
+ * jour est passé (lundi) se déplace avec le créneau (vendredi) — sans quoi
+ * elle restait, périmée, sur les écrans du professeur (journal 0.33, 9 oct.).
+ */
 async function seancesAVenir(tx: Tx, creneauIds: string[], maintenant: string) {
   if (!creneauIds.length) return [];
+  const depuis = `${lundiDe(maintenant.slice(0, 10))} 00:00:00`;
   return tx
     .select({ id: seances.id, creneauId: seances.creneauColleId, debut: seances.debut })
     .from(seances)
-    .where(and(inArray(seances.creneauColleId, creneauIds), eq(seances.type, NATURE_DE_LA_SIMULATION), gte(seances.debut, maintenant), isNull(seances.appelLe)));
+    .where(and(inArray(seances.creneauColleId, creneauIds), eq(seances.type, NATURE_DE_LA_SIMULATION), gte(seances.debut, depuis), isNull(seances.appelLe)));
 }
 
 /**
