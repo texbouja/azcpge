@@ -73,7 +73,6 @@ export function prefixer(view: EditorView, prefixe: (i: number) => string, motif
   return true;
 }
 
-export const titre = (niveau: number) => (view: EditorView) => prefixer(view, () => `${"#".repeat(niveau)} `, /^#{1,6}\s+/);
 export const puces = (view: EditorView) => prefixer(view, () => "- ", /^\s*[-*+]\s+(\[[ xX]\]\s+)?/);
 export const numeros = (view: EditorView) => prefixer(view, (i) => `${i + 1}. `, /^\s*\d+[.)]\s+/);
 export const citation = (view: EditorView) => prefixer(view, () => "> ", /^>\s?/);
@@ -105,7 +104,6 @@ export function bloc(view: EditorView, texte: string, curseur = texte.length): b
 }
 
 export const formuleEnLigne = (view: EditorView) => entourer(view, "$", "$", "x");
-export const formuleEnBloc = (view: EditorView) => bloc(view, "$$\n\n$$", 3);
 export const separateur = (view: EditorView) => bloc(view, "---\n\n", 5);
 export const tableau = (view: EditorView) => bloc(view, "| Colonne | Colonne |\n| --- | --- |\n|  |  |", 2);
 export const codeEnBloc = (view: EditorView) => bloc(view, "```\n\n```", 4);

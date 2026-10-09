@@ -4185,15 +4185,10 @@
     "md_italique": "Italic (Ctrl+I)",
     "md_barre": "Strikethrough",
     "md_code": "Code",
-    "md_titre1": "Heading 1",
-    "md_titre2": "Heading 2",
-    "md_titre3": "Heading 3",
     "md_puces": "Bulleted list",
     "md_numeros": "Numbered list",
     "md_taches": "Task list",
     "md_citation": "Quote",
-    "md_formule": "Formula (Ctrl+M)",
-    "md_formule_bloc": "Display formula",
     "md_lien": "Link (Ctrl+K)",
     "md_inclusion": "Include a file from the folder",
     "md_tableau": "Table",
@@ -4210,7 +4205,11 @@
     "md_remplacer_tout": "Replace all (Ctrl+Alt+Enter)",
     "md_deplier_remplacer": "Replace",
     "md_aucun_resultat": "No results",
-    "md_position": "{n} of {total}"
+    "md_position": "{n} of {total}",
+    "md_plein_ecran": "Full screen",
+    "md_quitter_plein_ecran": "Exit full screen (Esc)",
+    "md_diapo_precedente": "Previous slide (←)",
+    "md_diapo_suivante": "Next slide (→)"
   },
   "sis": {
     "ecran_taches": "My tasks",

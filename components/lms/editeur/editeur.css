@@ -158,33 +158,36 @@
 
 /* ------------------------------------------------------ mode présentation */
 
-.md-presentation {
+/* La scène : la diapositive 16:9 la plus grande qui tienne, centrée. */
+.md-scene {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  counter-reset: diapositive;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--color-muted);
+  container-type: size;
 }
 .md-diapo {
   position: relative;
+  width: min(100cqw - 32px, (100cqh - 32px) * 16 / 9);
   aspect-ratio: 16 / 9;
-  width: 100%;
-  overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: 10px;
   background: var(--color-background, #fff);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-  padding: 5% 7%;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  /* Une diapositive trop longue défile, sans perdre son haut. */
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  counter-increment: diapositive;
+  padding: 5% 7%;
   container-type: inline-size;
 }
-.md-diapo::after {
-  content: counter(diapositive);
-  position: absolute;
-  bottom: 2.5%;
-  right: 3%;
+.md-diapo-corps { margin-block: auto; }
+.md-diapo-numero {
+  position: sticky;
+  bottom: 0;
+  align-self: flex-end;
   font-size: 2.2cqw;
   color: var(--color-muted-foreground);
 }
@@ -193,3 +196,24 @@
 .md-diapo.md-rendu h2 { font-size: 1.6em; margin-top: 0; color: var(--color-primary); }
 .md-diapo.md-rendu h3 { font-size: 1.25em; }
 .md-diapo.md-rendu .md-image { max-height: 55cqw; width: auto; }
+
+/* ------------------------------------------------------------ plein écran */
+
+.md-plein-ecran { width: 100vw; height: 100vh; }
+.md-plein-ecran .md-scene { padding: 0; background: #000; }
+.md-plein-ecran .md-diapo { width: min(100cqw, 100cqh * 16 / 9); border: 0; border-radius: 0; box-shadow: none; }
+.md-sortie-plein-ecran,
+.md-pager-flottant {
+  position: absolute;
+  z-index: 10;
+  background: color-mix(in srgb, var(--color-background) 85%, transparent);
+  color: var(--color-muted-foreground);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  opacity: 0.35;
+  transition: opacity 0.2s;
+}
+.md-sortie-plein-ecran:hover,
+.md-pager-flottant:hover { opacity: 1; }
+.md-sortie-plein-ecran { top: 12px; right: 12px; }
+.md-pager-flottant { bottom: 14px; left: 50%; transform: translateX(-50%); padding: 2px 4px; }

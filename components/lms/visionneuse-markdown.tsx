@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { ChevronLeft, ChevronRight, Maximize, Minimize, Presentation } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { rendreDiapositives, rendreMarkdown } from "@/lib/lms/rendu-markdown";
 import "katex/dist/katex.min.css";
@@ -8,19 +10,137 @@ import "@/components/lms/editeur/editeur.css";
 
 /**
  * **La visionneuse** (0.32.1) — le rendu markdown-it + KaTeX d'un texte, à
- * chaque frappe ; en *présentation*, une diapositive 16:9 par morceau
- * séparé par `---`. Le HTML vient de `rendreMarkdown`, nettoyé.
+ * chaque frappe, sous sa propre barre :
+ *
+ * - *Présentation* : une diapositive 16:9 à la fois, coupée au `---` ; un
+ *   pager (‹ 2 / 5 ›, et les flèches du clavier) ; une diapositive trop
+ *   longue défile ;
+ * - *Plein écran* : le navigateur passe en plein écran sur le seul contenu
+ *   de la visionneuse ; la barre s'efface, le pager flotte en bas ; Échap
+ *   en sort.
+ *
+ * Le HTML vient de `rendreMarkdown`, nettoyé.
  */
-export function VisionneuseMarkdown({ texte, images, presentation = false, className }: { texte: string; images?: ReadonlyMap<string, string>; presentation?: boolean; className?: string }) {
-  const rendu = useMemo(() => (presentation ? rendreDiapositives(texte, { images }) : rendreMarkdown(texte, { images })), [texte, images, presentation]);
-  if (Array.isArray(rendu)) {
-    return (
-      <div className={cn("md-presentation", className)}>
-        {rendu.map((html, i) => (
-          <section key={i} className="md-diapo md-rendu" dangerouslySetInnerHTML={{ __html: html }} />
-        ))}
-      </div>
-    );
-  }
-  return <div className={cn("md-rendu", className)} dangerouslySetInnerHTML={{ __html: rendu }} />;
+const MEMOIRE_PRESENTATION = "azcpge.lms.editeur.presentation";
+
+export function VisionneuseMarkdown({ texte, images, className }: { texte: string; images?: ReadonlyMap<string, string>; className?: string }) {
+  const t = useTranslations("lms");
+  const cadre = useRef<HTMLDivElement>(null);
+  const [presentation, setPresentation] = useState(false);
+  const [pleinEcran, setPleinEcran] = useState(false);
+  const [page, setPage] = useState(0);
+
+  useEffect(() => {
+    try {
+      setPresentation(localStorage.getItem(MEMOIRE_PRESENTATION) === "1");
+    } catch {
+      /* préférence de confort */
+    }
+    const suivre = () => setPleinEcran(document.fullscreenElement === cadre.current && !!cadre.current);
+    document.addEventListener("fullscreenchange", suivre);
+    return () => document.removeEventListener("fullscreenchange", suivre);
+  }, []);
+
+  const basculerPresentation = () => {
+    setPresentation((p) => {
+      try {
+        localStorage.setItem(MEMOIRE_PRESENTATION, p ? "0" : "1");
+      } catch {
+        /* préférence de confort */
+      }
+      return !p;
+    });
+  };
+
+  const basculerPleinEcran = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void cadre.current?.requestFullscreen().catch(() => undefined);
+  };
+
+  const html = useMemo(() => (presentation ? null : rendreMarkdown(texte, { images })), [texte, images, presentation]);
+  const diapositives = useMemo(() => (presentation ? rendreDiapositives(texte, { images }) : []), [texte, images, presentation]);
+  const total = diapositives.length;
+  // La page reste dans les bornes quand le texte perd des diapositives.
+  const ici = Math.min(page, Math.max(0, total - 1));
+
+  const aller = useCallback((pas: number) => setPage((p) => Math.max(0, Math.min(total - 1, Math.min(p, total - 1) + pas))), [total]);
+
+  // Au clavier : ← → (et Page ↑ ↓, espace) d'une diapositive à l'autre, quand la visionneuse a la main.
+  useEffect(() => {
+    if (!presentation) return;
+    const touche = (e: KeyboardEvent) => {
+      const dedans = cadre.current?.contains(document.activeElement) || document.fullscreenElement === cadre.current;
+      if (!dedans) return;
+      if (["ArrowRight", "PageDown", " "].includes(e.key)) {
+        e.preventDefault();
+        aller(1);
+      } else if (["ArrowLeft", "PageUp"].includes(e.key)) {
+        e.preventDefault();
+        aller(-1);
+      } else if (e.key === "Home") setPage(0);
+      else if (e.key === "End") setPage(total - 1);
+    };
+    window.addEventListener("keydown", touche);
+    return () => window.removeEventListener("keydown", touche);
+  }, [presentation, aller, total]);
+
+  const pager = presentation && total > 0 && (
+    <div className={cn("flex items-center gap-1 text-xs tabular-nums", pleinEcran && "md-pager-flottant")}>
+      <button type="button" onClick={() => aller(-1)} disabled={ici === 0} title={t("md_diapo_precedente")} aria-label={t("md_diapo_precedente")} className="rounded p-1 hover:bg-muted disabled:opacity-30">
+        <ChevronLeft className="h-4 w-4" />
+      </button>
+      <span className="min-w-[3.5rem] text-center">
+        {ici + 1} / {total}
+      </span>
+      <button type="button" onClick={() => aller(1)} disabled={ici >= total - 1} title={t("md_diapo_suivante")} aria-label={t("md_diapo_suivante")} className="rounded p-1 hover:bg-muted disabled:opacity-30">
+        <ChevronRight className="h-4 w-4" />
+      </button>
+    </div>
+  );
+
+  return (
+    <div ref={cadre} tabIndex={-1} className={cn("md-visionneuse flex min-h-0 flex-col overflow-hidden bg-background outline-none", pleinEcran && "md-plein-ecran", className)}>
+      {!pleinEcran && (
+        <div className="flex flex-none items-center gap-1 border-b border-border bg-muted/40 px-1 py-1 text-muted-foreground">
+          {pager}
+          <div className="ms-auto flex items-center gap-1">
+            <button
+              type="button"
+              onClick={basculerPresentation}
+              aria-pressed={presentation}
+              title={t("editeur_presentation_titre")}
+              className={cn("inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs", presentation ? "bg-primary text-primary-foreground" : "hover:bg-muted hover:text-foreground")}
+            >
+              <Presentation className="h-3.5 w-3.5" />
+              {t("editeur_presentation")}
+            </button>
+            <button type="button" onClick={basculerPleinEcran} title={t("md_plein_ecran")} aria-label={t("md_plein_ecran")} className="rounded p-1.5 hover:bg-muted hover:text-foreground">
+              <Maximize className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+      {pleinEcran && (
+        <button type="button" onClick={basculerPleinEcran} title={t("md_quitter_plein_ecran")} aria-label={t("md_quitter_plein_ecran")} className="md-sortie-plein-ecran rounded p-1.5">
+          <Minimize className="h-4 w-4" />
+        </button>
+      )}
+
+      {presentation ? (
+        <div className="md-scene min-h-0 flex-1">
+          {total > 0 && (
+            <section key={ici} className="md-diapo md-rendu">
+              <div className="md-diapo-corps" dangerouslySetInnerHTML={{ __html: diapositives[ici] }} />
+              <span className="md-diapo-numero">{ici + 1}</span>
+            </section>
+          )}
+          {pleinEcran && pager}
+        </div>
+      ) : (
+        <div className={cn("min-h-0 flex-1 overflow-auto", pleinEcran ? "px-[8vw] py-[6vh]" : "px-5 py-4")}>
+          <div className="md-rendu" dangerouslySetInnerHTML={{ __html: html ?? "" }} />
+        </div>
+      )}
+    </div>
+  );
 }

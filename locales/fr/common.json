@@ -4185,15 +4185,10 @@
     "md_italique": "Italique (Ctrl+I)",
     "md_barre": "Barré",
     "md_code": "Code",
-    "md_titre1": "Titre 1",
-    "md_titre2": "Titre 2",
-    "md_titre3": "Titre 3",
     "md_puces": "Liste à puces",
     "md_numeros": "Liste numérotée",
     "md_taches": "Liste de tâches",
     "md_citation": "Citation",
-    "md_formule": "Formule (Ctrl+M)",
-    "md_formule_bloc": "Formule centrée",
     "md_lien": "Lien (Ctrl+K)",
     "md_inclusion": "Inclure un fichier du dossier",
     "md_tableau": "Tableau",
@@ -4210,7 +4205,11 @@
     "md_remplacer_tout": "Tout remplacer (Ctrl+Alt+Entrée)",
     "md_deplier_remplacer": "Remplacer",
     "md_aucun_resultat": "Aucun résultat",
-    "md_position": "{n} sur {total}"
+    "md_position": "{n} sur {total}",
+    "md_plein_ecran": "Plein écran",
+    "md_quitter_plein_ecran": "Quitter le plein écran (Échap)",
+    "md_diapo_precedente": "Diapositive précédente (←)",
+    "md_diapo_suivante": "Diapositive suivante (→)"
   },
   "sis": {
     "ecran_taches": "Mes tâches",

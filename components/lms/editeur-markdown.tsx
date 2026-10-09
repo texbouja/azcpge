@@ -6,9 +6,6 @@ import type { EditorView } from "@codemirror/view";
 import {
   Bold,
   Code,
-  Heading1,
-  Heading2,
-  Heading3,
   ImagePlus,
   Italic,
   Link,
@@ -20,9 +17,7 @@ import {
   Replace,
   Search,
   SeparatorHorizontal,
-  Sigma,
   SquareCode,
-  SquareFunction,
   Strikethrough,
   Table,
   Undo2,
@@ -209,7 +204,13 @@ function BarreDOutils({ vue }: { vue: EditorView | null }) {
     });
   }, []);
 
+  // Rechercher / remplacer d'abord, à gauche ; les titres et les formules
+  // passent au clavier (« # », Ctrl+M) : la barre doit tenir sur l'écran.
   const groupes: Outil[][] = [
+    [
+      { cle: "md_rechercher", icone: Search, geste: (v) => import("@codemirror/search").then((s) => s.openSearchPanel(v)) },
+      { cle: "md_remplacer", icone: Replace, geste: (v) => recherche?.ouvrirLeRemplacement(v) },
+    ],
     [
       { cle: "md_annuler", icone: Undo2, geste: (v) => historique?.undo(v) },
       { cle: "md_retablir", icone: Redo2, geste: (v) => historique?.redo(v) },
@@ -221,19 +222,10 @@ function BarreDOutils({ vue }: { vue: EditorView | null }) {
       { cle: "md_code", icone: Code, geste: (v) => geste.entourer(v, "`", "`", "code") },
     ],
     [
-      { cle: "md_titre1", icone: Heading1, geste: geste.titre(1) },
-      { cle: "md_titre2", icone: Heading2, geste: geste.titre(2) },
-      { cle: "md_titre3", icone: Heading3, geste: geste.titre(3) },
-    ],
-    [
       { cle: "md_puces", icone: List, geste: geste.puces },
       { cle: "md_numeros", icone: ListOrdered, geste: geste.numeros },
       { cle: "md_taches", icone: ListChecks, geste: geste.taches },
       { cle: "md_citation", icone: Quote, geste: geste.citation },
-    ],
-    [
-      { cle: "md_formule", icone: Sigma, geste: geste.formuleEnLigne },
-      { cle: "md_formule_bloc", icone: SquareFunction, geste: geste.formuleEnBloc },
     ],
     [
       { cle: "md_lien", icone: Link, geste: geste.lien },
@@ -241,10 +233,6 @@ function BarreDOutils({ vue }: { vue: EditorView | null }) {
       { cle: "md_tableau", icone: Table, geste: geste.tableau },
       { cle: "md_code_bloc", icone: SquareCode, geste: geste.codeEnBloc },
       { cle: "md_separateur", icone: SeparatorHorizontal, geste: geste.separateur },
-    ],
-    [
-      { cle: "md_rechercher", icone: Search, geste: (v) => import("@codemirror/search").then((s) => s.openSearchPanel(v)) },
-      { cle: "md_remplacer", icone: Replace, geste: (v) => recherche?.ouvrirLeRemplacement(v) },
     ],
   ];
 
