@@ -17,7 +17,8 @@ type Base = ReturnType<typeof baseSis>;
  *
  * L'évaluation retrouve sa séance par le créneau et la semaine : c'est elle
  * qui dit le jour, la matière et le colleur. La note se somme ici, le barème
- * se lit dans la grille de la matière.
+ * se lit dans la grille de la matière. La simulation de l'oral n'y entre
+ * pas : hors évaluation, elle ne compte ni au relevé ni aux moyennes (0.33).
  */
 export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: string; eleveIds: string[] }): Promise<Map<string, MatiereDeColles[]>> {
   const resultat = new Map<string, MatiereDeColles[]>();
@@ -50,7 +51,7 @@ export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: 
     .leftJoin(personnes, eq(personnes.id, seances.colleurId))
     // L'absence se lit à l'appel de la séance (*Absences*), jamais à part.
     .leftJoin(presences, and(eq(presences.seanceId, seances.id), eq(presences.personneId, collesEvaluations.eleveId)))
-    .where(and(inArray(collesEvaluations.eleveId, eleveIds), eq(seances.annee, annee)))
+    .where(and(inArray(collesEvaluations.eleveId, eleveIds), eq(seances.annee, annee), eq(seances.type, 'colle')))
     .orderBy(asc(collesEvaluations.id), asc(seances.debut));
 
   /**
@@ -73,7 +74,7 @@ export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: 
     .innerJoin(seances, eq(seances.id, presences.seanceId))
     .innerJoin(matieres, eq(matieres.id, seances.matiereId))
     .leftJoin(personnes, eq(personnes.id, seances.colleurId))
-    .where(and(inArray(presences.personneId, eleveIds), eq(presences.presence, 'absent'), eq(seances.annee, annee), isNotNull(seances.creneauColleId)));
+    .where(and(inArray(presences.personneId, eleveIds), eq(presences.presence, 'absent'), eq(seances.annee, annee), isNotNull(seances.creneauColleId), eq(seances.type, 'colle')));
   const evaluees = new Set(lignes.map((l) => `${l.eleveId}|${l.debut}`));
   const absentsSeuls = absences
     .filter((a) => !evaluees.has(`${a.eleveId}|${a.debut}`))
