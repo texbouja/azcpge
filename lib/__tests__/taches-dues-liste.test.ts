@@ -124,3 +124,21 @@ describe('statutPersonnel', () => {
     expect(statutPersonnel({ faite: false, jour: '2026-10-06', heure: '10:30' }, mur)).toBe('en_retard');
   });
 });
+
+describe('tachesDues — les simulations (0.33)', () => {
+  const simulation = { id: 's9', debut: '2026-10-08 14:00:00', fin: '2026-10-08 15:00:00', matiere: 'Maths', role: 'eleve' as const, autre: 'Prof X' };
+  it('à venir, ouverte pendant son heure, terminée ensuite — jamais en retard', () => {
+    expect(statut('2026-10-08T13:00:00', { simulations: [simulation] })).toEqual(['a_venir']);
+    expect(statut('2026-10-08T14:30:00', { simulations: [simulation] })).toEqual(['ouverte']);
+    expect(statut('2026-10-08T15:00:00', { simulations: [simulation] })).toEqual(['terminee']);
+    expect(a('2026-10-08T13:00:00', { simulations: [simulation] })[0].lien).toContain('/lms/colles?du=2026-10-05');
+    expect(a('2026-10-08T13:00:00', { simulations: [{ ...simulation, role: 'colleur' }] })[0].lien).toContain('/lms/simulations?du=2026-10-05');
+  });
+
+  it('le programme de la semaine suivante est dû le samedi 14 h ; complet, il est terminé', () => {
+    const p = { niveau: 'MP', creneaux: 4, affectes: 1 };
+    expect(a('2026-10-07T09:00:00', { programmesDeSimulation: [p] })[0]).toMatchObject({ genre: 'simulations', jour: '2026-10-10', heure: '14:00', nombre: 3, statut: 'ouverte' });
+    expect(statut('2026-10-10T14:00:00', { programmesDeSimulation: [p] })).toEqual(['en_retard']);
+    expect(statut('2026-10-10T15:00:00', { programmesDeSimulation: [{ ...p, affectes: 4 }] })).toEqual(['terminee']);
+  });
+});

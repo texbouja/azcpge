@@ -21,6 +21,7 @@ import { seancesDuCahier } from '@/lib/taches-dues/cahier';
 import { collesAPlancher } from '@/lib/taches-dues/planches';
 import { rapportsDeLaSemaine } from '@/lib/taches-dues/rapports';
 import { coursDuProgramme } from '@/lib/taches-dues/programme';
+import { programmesDesSimulations, simulationsDeLaPersonne } from '@/lib/taches-dues/simulations';
 import { JOURS_DE_RETARD, bornesDeLaVue, dansLaVue, tachesDues, type Vue } from '@/lib/taches-dues/liste';
 import { REGLAGES, apresLaMiseEnService } from '@/lib/taches-dues/reglages';
 import { eq } from 'drizzle-orm';
@@ -69,7 +70,9 @@ export async function GET(request: NextRequest) {
     const suivante = semaineSuivante(aujourdhui);
     // Les rapports : la semaine courante, la précédente, et celle de la vue.
     const semaines = [...new Set([semaine, jourDecale(semaine, -7), lundiDe(vueBornee.debut)])].filter((s) => !lancement || jourDecale(s, 7) > lancement);
-    const [appels, cahier, planches, rapports, programme, personnelles] = await Promise.all([
+    // Le programme des simulations (0.33) : à qui l'écrit, le superstaff.
+    const programmeur = verdict.garde.ecrit('colloscope');
+    const [appels, cahier, planches, rapports, programme, personnelles, simulations, programmesDeSimulation] = await Promise.all([
       seancesDeLAppel(sql, bornes),
       seancesDuCahier(sql, bornes),
       collesAPlancher(sql, bornes),
@@ -79,10 +82,12 @@ export async function GET(request: NextRequest) {
         )
       ),
       coursDuProgramme(sql, { semaine: suivante, annee: anneeScolaire(suivante), responsable: personneId, avecDemonstration: true }),
-      tachesDeLaVue(base, personneId, vue, du, aujourdhui, maintenant)
+      tachesDeLaVue(base, personneId, vue, du, aujourdhui, maintenant),
+      simulationsDeLaPersonne(sql, { depuis: bornes.depuis, jusqua: bornes.jusqua, personne: personneId }),
+      programmeur ? programmesDesSimulations(sql, { annee: anneeScolaire(suivante), semaine: suivante }) : Promise.resolve([])
     ]);
 
-    const taches = tachesDues({ appels, cahier, planches, rapports: rapports.flat(), programme }, { maintenant, fuseau, reglages: REGLAGES });
+    const taches = tachesDues({ appels, cahier, planches, rapports: rapports.flat(), programme, simulations, programmesDeSimulation }, { maintenant, fuseau, reglages: REGLAGES });
     const mur = heureMuraleDuCentre(maintenant, fuseau).replace('T', ' ');
 
     return NextResponse.json({

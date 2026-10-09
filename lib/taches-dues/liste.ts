@@ -22,8 +22,9 @@ import type { SeanceDuCahier } from '@/lib/taches-dues/cahier';
 import type { ColleAPlancher } from '@/lib/taches-dues/planches';
 import type { RapportsDuColleur } from '@/lib/taches-dues/rapports';
 import type { CoursDuProgramme } from '@/lib/taches-dues/programme';
+import type { ProgrammeDeSimulation, SimulationDeLaPersonne } from '@/lib/taches-dues/simulations';
 
-export type GenreDeTache = 'appel' | 'cahier' | 'planches' | 'rapports' | 'programme';
+export type GenreDeTache = 'appel' | 'cahier' | 'planches' | 'rapports' | 'programme' | 'simulation' | 'simulations';
 export type Statut = 'a_venir' | 'ouverte' | 'en_retard' | 'terminee';
 
 export interface TacheDue {
@@ -70,6 +71,10 @@ export interface Lectures {
   /** Une ligne par semaine lue (la courante, la précédente). */
   rapports: Array<RapportsDuColleur & { semaine: string }>;
   programme: CoursDuProgramme[];
+  /** La simulation de l'oral que la personne tient ou passe (0.33). */
+  simulations?: SimulationDeLaPersonne[];
+  /** Les programmes des simulations de la semaine suivante, au superstaff (0.33). */
+  programmesDeSimulation?: ProgrammeDeSimulation[];
 }
 
 const minutes = (mural: string, m: number) => {
@@ -137,7 +142,8 @@ export function tachesDues(lu: Lectures, { maintenant, fuseau, reglages }: { mai
       classe: c.classe,
       matiere: c.matiere,
       nombre: manquent > 0 ? manquent : c.eleves,
-      lien: avecRetour(`/lms/colles?du=${c.semaine}&creneau=${encodeURIComponent(c.creneauId)}&fenetre=planche`),
+      // Une simulation se prépare dans *Mes simulations* (0.33).
+      lien: avecRetour(`/lms/${c.nature === 'simulation' ? 'simulations' : 'colles'}?du=${c.semaine}&creneau=${encodeURIComponent(c.creneauId)}&fenetre=planche`),
       paraitLe: `${jourDecale(jour, -1)} ${HEURE_DES_PLANCHES}`,
       echeance: debut,
       fait: manquent <= 0
@@ -181,6 +187,46 @@ export function tachesDues(lu: Lectures, { maintenant, fuseau, reglages }: { mai
       paraitLe: `${vendredi} ${reglages.heureProgramme}`,
       echeance: `${semaine} 00:00`,
       fait: c.aUnProgramme
+    });
+  }
+
+  // La simulation de l'oral (0.33) : à venir, ouverte pendant son heure, terminée ensuite.
+  for (const s of lu.simulations ?? []) {
+    const debut = s.debut.slice(0, 16);
+    const fin = s.fin.slice(0, 16);
+    taches.push({
+      genre: 'simulation',
+      cle: `simulation:${s.id}`,
+      jour: debut.slice(0, 10),
+      heure: debut.slice(11, 16),
+      classe: s.autre,
+      matiere: s.matiere,
+      nombre: null,
+      lien: avecRetour(`/lms/${s.role === 'colleur' ? 'simulations' : 'colles'}?du=${lundiDe(debut.slice(0, 10))}`),
+      paraitLe: debut,
+      echeance: fin,
+      fait: fin <= mur
+    });
+  }
+
+  // Le programme des simulations de la semaine suivante (0.33) : dû le samedi 14 h.
+  const lundiSuivant = semaineSuivante(aujourdhui);
+  for (const p of lu.programmesDeSimulation ?? []) {
+    if (p.creneaux <= 0) continue;
+    const samedi = jourDecale(lundiSuivant, -2);
+    const manquent = p.creneaux - p.affectes;
+    taches.push({
+      genre: 'simulations',
+      cle: `simulations:${p.niveau}:${lundiSuivant}`,
+      jour: samedi,
+      heure: '14:00',
+      classe: p.niveau,
+      matiere: null,
+      nombre: manquent > 0 ? manquent : p.creneaux,
+      lien: avecRetour(`/sis/colloscope?nature=simulation&niveau=${encodeURIComponent(p.niveau)}&semaine=${lundiSuivant}`),
+      paraitLe: `${lundiDe(aujourdhui)} 00:00`,
+      echeance: `${samedi} 14:00`,
+      fait: manquent <= 0
     });
   }
 

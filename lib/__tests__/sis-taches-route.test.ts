@@ -38,6 +38,7 @@ vi.mock('@/lib/taches-dues/planches', () => ({ collesAPlancher: (...a: unknown[]
 vi.mock('@/lib/taches-dues/rapports', () => ({ rapportsDeLaSemaine: (...a: unknown[]) => lectures.rapports(...(a as [])) }));
 vi.mock('@/lib/sis/taches-personnelles', () => ({ tachesDeLaVue: async () => [], statutPersonnel: () => 'ouverte' }));
 vi.mock('@/lib/taches-dues/programme', () => ({ coursDuProgramme: (...a: unknown[]) => lectures.programme(...(a as [])) }));
+vi.mock('@/lib/taches-dues/simulations', () => ({ simulationsDeLaPersonne: async () => [], programmesDesSimulations: async () => [] }));
 
 const { GET } = await import('@/app/api/sis/taches/route');
 const requete = (q: string) => ({ nextUrl: { searchParams: new URLSearchParams(q) } }) as unknown as Parameters<typeof GET>[0];
