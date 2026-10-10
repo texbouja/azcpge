@@ -48,3 +48,9 @@
 
 **Relevé** : `/opt/mail` (composition et environnement de Stalwart) appartient à `deploy` — le lot 4 ne demande pas `root`. Les clés S3 y entreront par un fichier du coffre à elles seules, non par l'environnement de restic.
 
+**Relevé** (lot 4, 10 oct. après-midi) : sauvegarde de la nuit jouée d'abord, à 14 h 05 (copie distante et garde de trois nuits comprises : 04–07 oct. retirées de la machine). `stalwart-fichiers-vers-s3.sh` : Stalwart arrêté **249 s** (14 h 08 → 14 h 12) — l'import vers l'espace a pris ~3 min, contre moins d'une sur la copie. `x:BlobStore` = S3, espace `stalwart`, sans préfixe ; clés par l'environnement (fichier du coffre à Stalwart seul, ajouté à la composition ; l'ancienne gardée `docker-compose.yaml.avant-s3`). Après : les trois messages du compte de recette, empreintes égales ; espace 532 objets, 32,5 Mo ; un fichier neuf de 40 Ko y entre (533) et se relit à l'identique ; la sentinelle du courrier repasse au vert.
+
+**Contradiction** : la sentinelle du courrier a sonné pendant l'arrêt (« panne non réparée », 12 h 10 UTC) — attendu, mais Sadik n'était pas prévenu. Elle n'a pas de mode « maintenance » ; elle ne relance rien d'elle-même (journal de Docker : aucun `start stalwart` entre l'arrêt et la relance par la composition). Pour la bascule d'Overleaf : prévenir avant.
+
+**Relevé** : les fichiers d'avant la bascule restent aussi dans la base RocksDB (l'export ne retire rien) — ~30 Mo morts, le chemin du retour tant qu'on le garde. Les fichiers neufs n'existent que dans l'espace : la nuit (`stalwart.tar.gz`) ne les porte plus ; leur garde est celle de l'espace (versions, 30 jours). À reprendre au lot 7.
+
