@@ -61,10 +61,14 @@ function bloc(n: NoeudTiptap): string {
     case 'codeBlock':
       return `\`\`\`${String(n.attrs?.language ?? '')}\n${(n.content ?? []).map((x) => x.text ?? '').join('')}\n\`\`\``;
     case 'blockquote':
-      return blocs(n.content)
-        .split('\n')
-        .map((l) => `> ${l}`.trimEnd())
-        .join('\n');
+      return (
+        blocs(n.content)
+          .split('\n')
+          .map((l) => `> ${l}`.trimEnd())
+          .join('\n')
+          // Le marqueur d'un encadré (0.32.2) n'est pas du texte à échapper.
+          .replace(/^((?:> )+)\\\[!([A-Za-z0-9-]+)\\\]([+-]?)/, '$1[!$2]$3')
+      );
     case 'horizontalRule':
       return '---';
     case 'bulletList':
@@ -302,6 +306,8 @@ function lireBlocs(lignes: string[]): NoeudTiptap[] {
     if (t.startsWith('>')) {
       const corps: string[] = [];
       for (; i < lignes.length && lignes[i].trim().startsWith('>'); i++) corps.push(lignes[i].trim().replace(/^>\s?/, ''));
+      // Le titre d'un encadré (0.32.2) est sa ligne à lui : collé au contenu, il l'avalerait.
+      if (/^\[![A-Za-z0-9-]+\][+-]?/.test(corps[0] ?? '') && corps[1]?.trim()) corps.splice(1, 0, '');
       sortie.push({ type: 'blockquote', content: lireBlocs(corps) });
       continue;
     }

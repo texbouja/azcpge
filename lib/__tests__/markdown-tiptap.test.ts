@@ -67,3 +67,9 @@ describe('les inclusions, d’un éditeur à l’autre (0.32)', () => {
     expect(allerRetour('<!-- banque: S#Planche 1 -->\nCalculer.')).toBe('Calculer.\n');
   });
 });
+
+describe('les encadrés, d’un éditeur à l’autre (0.32.2)', () => {
+  it('le marqueur [!type] survit à l’aller-retour', () => {
+    expect(allerRetour('> [!theorem]- TVI\n> Soit $f$.')).toBe('> [!theorem]- TVI\n>\n> Soit $f$.\n');
+  });
+});

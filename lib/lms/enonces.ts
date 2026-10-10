@@ -5,6 +5,8 @@ import { pagesDuPdf } from '@/lib/sis/pages-pdf';
 import type { EnoncesDePlanche, PieceTypst } from '@/lib/sis/planche';
 import { decouper, nomsInclus } from '@/lib/sis/inclusions';
 import { sansSources } from '@/lib/sis/banque';
+import { ENCADRES_INTEGRES, encadresPourTypst } from '@/lib/lms/encadres';
+import { lireLesEncadres } from '@/lib/lms/encadres-en-base';
 import { inArray } from 'drizzle-orm';
 import { collesDepots } from '@/db/schema';
 import { depotsDeLaSeance, type Depose } from '@/lib/lms/depot';
@@ -79,8 +81,10 @@ export async function piecesDuTexte(
   const parNom = new Map(depots.map((d) => [d.nom, d]));
   const lus = new Map<string, { chemin: string; pages: number | null } | null>();
   const pieces: PieceTypst[] = [];
-  // La source d'une planche copiée de la banque ne se compose pas (0.30).
-  for (const p of decouper(sansSources(texte), new Set(parNom.keys()))) {
+  // La source d'une planche copiée de la banque ne se compose pas (0.30) ;
+  // un encadré devient un titre que cmarker sait composer (0.32.2).
+  const types = await lireLesEncadres(acteur.base as Parameters<typeof lireLesEncadres>[0]).catch(() => [...ENCADRES_INTEGRES]);
+  for (const p of decouper(encadresPourTypst(sansSources(texte), types), new Set(parNom.keys()))) {
     if ('texte' in p) pieces.push({ texte: p.texte });
     else if ('introuvable' in p) pieces.push({ introuvable: p.introuvable });
     else {
