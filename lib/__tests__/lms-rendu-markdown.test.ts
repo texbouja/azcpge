@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { enDiapositives, rendreMarkdown, rendreDiapositives } from '@/lib/lms/rendu-markdown';
+import { enDiapositives, numeroterLesEncadres, rendreMarkdown, rendreDiapositives, rendreParBlocs } from '@/lib/lms/rendu-markdown';
+import { ENCADRES_INTEGRES } from '@/lib/lms/encadres';
 
 describe('rendreMarkdown', () => {
   it('compose les formules par KaTeX, en ligne et en bloc', () => {
@@ -57,5 +58,28 @@ describe('un encadré revenu du texte riche', () => {
     const d = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html');
     expect(d.querySelector('.callout-title-inner')?.textContent).toBe('TVI');
     expect(d.querySelector('.callout-content')?.textContent).toContain('Soit');
+  });
+});
+
+describe('bloc à bloc (0.32.4)', () => {
+  it('un bloc par élément de tête, avec sa source ; le même rendu que d’un tenant', () => {
+    const texte = '# Titre\n\nUn $x$.\n\n- a\n- b\n\n> [!theorem] T\n> Soit $f$.\n\n---\n\n$$\\int f$$';
+    const blocs = rendreParBlocs(texte);
+    expect(blocs.map((b) => b.genre)).toEqual(['titre', 'texte', 'texte', 'encadre', 'filet', 'texte']);
+    expect(blocs[3].source).toBe('> [!theorem] T\n> Soit $f$.');
+    expect(blocs.map((b) => b.html).join('').replace(/\s+/g, '')).toBe(rendreMarkdown(texte).replace(/\s+/g, ''));
+  });
+
+  it('une source déjà rendue se relit, au même HTML', () => {
+    const a = rendreParBlocs('Un.\n\nDeux $y$.');
+    const b = rendreParBlocs('Un !\n\nDeux $y$.');
+    expect(b[1].html).toBe(a[1].html);
+  });
+
+  it('les encadrés se numérotent dans l’ordre du texte, une suite par numérotation', () => {
+    const d = document.createElement('div');
+    d.innerHTML = rendreParBlocs('> [!theorem]\n> a\n\n> [!exercise]\n> b\n\n> [!proof]\n> c\n\n> [!definition]\n> d').map((b) => b.html).join('');
+    numeroterLesEncadres(d, ENCADRES_INTEGRES);
+    expect(Array.from(d.querySelectorAll<HTMLElement>('.callout-type-label')).map((x) => x.dataset.numero ?? '')).toEqual(['1', '1', '', '2']);
   });
 });

@@ -134,6 +134,14 @@
   overflow-wrap: anywhere;
 }
 .md-rendu > :first-child { margin-top: 0; }
+/* Un bloc du texte par boîte (0.32.4) : hors de la vue, le navigateur ne le refait pas.
+   La boîte porte les marges de son contenu, qui ne la traversent plus. */
+.md-bloc { margin: 0.65em 0; content-visibility: auto; contain-intrinsic-size: auto 3em; }
+.md-bloc-titre { margin: 1.2em 0 0.5em; }
+.md-bloc-filet { margin: 1.5em 0; }
+.md-bloc-encadre { margin: 0.9em 0; }
+.md-rendu .md-bloc > :first-child { margin-top: 0; }
+.md-rendu .md-bloc > :last-child { margin-bottom: 0; }
 .md-rendu h1, .md-rendu h2, .md-rendu h3, .md-rendu h4 { font-weight: 700; line-height: 1.3; margin: 1.2em 0 0.5em; }
 .md-rendu h1 { font-size: 1.6em; }
 .md-rendu h2 { font-size: 1.35em; }
@@ -220,8 +228,6 @@
 
 /* ------------------------------------------------------- les encadrés (0.32.2) */
 
-/* Les compteurs repartent à chaque document, à chaque diapositive. */
-.md-rendu { counter-reset: encadre-theoremes encadre-exercices; }
 .md-rendu .callout {
   --callout: #64748b;
   margin: 0.9em 0;

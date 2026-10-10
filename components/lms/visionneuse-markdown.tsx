@@ -4,8 +4,8 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, Maximize, Minimize, Presentation } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { rendreDiapositives, rendreMarkdown } from "@/lib/lms/rendu-markdown";
-import { feuilleDesEncadres, type TypeDEncadre } from "@/lib/lms/encadres";
+import { numeroterLesEncadres, rendreDiapositives, rendreParBlocs, type Bloc } from "@/lib/lms/rendu-markdown";
+import { ENCADRES_INTEGRES, feuilleDesEncadres, type TypeDEncadre } from "@/lib/lms/encadres";
 import type { SourceDeTexte } from "@/lib/lms/source-de-texte";
 import "katex/dist/katex.min.css";
 import "@/components/lms/editeur/editeur.css";
@@ -21,12 +21,14 @@ import "@/components/lms/editeur/editeur.css";
  *   de la visionneuse ; la barre s'efface, le pager flotte en bas ; Échap
  *   en sort.
  *
- * Le HTML vient de `rendreMarkdown`, nettoyé.
+ * Le HTML vient de `rendreParBlocs` (`rendreDiapositives`), nettoyé.
  *
  * **La réactivité** (0.32.3, 0.32.4) : la visionneuse lit le texte à sa
  * source, **après une pause de frappe** et quand le navigateur a le temps —
  * une touche ne refait rien ici ; seuls les blocs changés se remplacent
- * (`poserLeRendu`) ; un encadré déplié **le reste** d'un rendu à l'autre.
+ * (`poserLesBlocs`), et un bloc hors de la vue ne coûte rien au navigateur
+ * (`content-visibility`) ; un encadré déplié **le reste** d'un rendu à
+ * l'autre.
  */
 const MEMOIRE_PRESENTATION = "azcpge.lms.editeur.presentation";
 const PAUSE_DE_FRAPPE = 400;
@@ -65,29 +67,27 @@ function useTextePose(source: SourceDeTexte, ms: number): string {
 }
 
 /**
- * **Le rendu posé bloc à bloc** : les blocs de tête et de queue inchangés
- * restent en place — leurs formules ne se recomposent ni ne se remettent en
- * page ; seul le milieu changé se remplace. L'empreinte d'un bloc est son
- * HTML d'origine, que le pliage d'un encadré ne touche pas.
+ * **Les blocs posés** : ceux de tête et de queue dont la source n'a pas
+ * changé restent en place — leurs formules ne se recomposent ni ne se
+ * remettent en page ; seuls ceux du milieu se remplacent.
  */
-const empreintes = new WeakMap<Node, string>();
-const empreinte = (n: Node) => (n instanceof Element ? n.outerHTML : `${n.nodeType}:${n.textContent}`);
-function poserLeRendu(cible: HTMLElement, html: string) {
-  const modele = document.createElement("template");
-  modele.innerHTML = html;
-  const neufs = Array.from(modele.content.childNodes);
-  const cles = neufs.map(empreinte);
-  const anciens = Array.from(cible.childNodes);
+const sources = new WeakMap<Element, string>();
+function poserLesBlocs(cible: HTMLElement, blocs: readonly Bloc[]) {
+  const cle = (b: Bloc) => `${b.genre}\u0000${b.source}`;
+  const anciens = Array.from(cible.children);
   let debut = 0;
-  while (debut < anciens.length && debut < neufs.length && empreintes.get(anciens[debut]) === cles[debut]) debut++;
+  while (debut < anciens.length && debut < blocs.length && sources.get(anciens[debut]) === cle(blocs[debut])) debut++;
   let fin = 0;
-  while (fin < anciens.length - debut && fin < neufs.length - debut && empreintes.get(anciens[anciens.length - 1 - fin]) === cles[neufs.length - 1 - fin]) fin++;
+  while (fin < anciens.length - debut && fin < blocs.length - debut && sources.get(anciens[anciens.length - 1 - fin]) === cle(blocs[blocs.length - 1 - fin])) fin++;
   const avant = anciens[anciens.length - fin] ?? null;
   for (const n of anciens.slice(debut, anciens.length - fin)) n.remove();
-  neufs.slice(debut, neufs.length - fin).forEach((n, k) => {
-    empreintes.set(n, cles[debut + k]);
-    cible.insertBefore(n, avant);
-  });
+  for (const b of blocs.slice(debut, blocs.length - fin)) {
+    const div = document.createElement("div");
+    div.className = `md-bloc md-bloc-${b.genre}`;
+    div.innerHTML = b.html;
+    sources.set(div, cle(b));
+    cible.insertBefore(div, avant);
+  }
 }
 
 /**
@@ -95,7 +95,7 @@ function poserLeRendu(cible: HTMLElement, html: string) {
  * rang dans le texte (le 2e `proof`). Le rendu remplace le HTML entier ; ce
  * que le lecteur a déplié ou replié se repose aussitôt, avant d'être peint.
  */
-function useEncadresGardes(racine: React.RefObject<HTMLElement | null>, html: string | null | undefined) {
+function useEncadresGardes(racine: React.RefObject<HTMLElement | null>, rendu: unknown) {
   const etats = useRef(new Map<string, boolean>());
   const cle = (d: HTMLDetailsElement, tous: HTMLDetailsElement[]) => {
     const nom = d.dataset.callout ?? "";
@@ -120,7 +120,7 @@ function useEncadresGardes(racine: React.RefObject<HTMLElement | null>, html: st
       const voulu = etats.current.get(cle(d, tous));
       if (voulu !== undefined && d.open !== voulu) d.open = voulu;
     }
-  }, [racine, html]);
+  }, [racine, rendu]);
 }
 
 export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
@@ -170,17 +170,24 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   };
 
   const rendu = useTextePose(source, PAUSE_DE_FRAPPE);
-  const html = useMemo(() => (presentation ? null : rendreMarkdown(rendu, { images, encadres })), [rendu, images, encadres, presentation]);
+  const blocs = useMemo(() => (presentation ? null : rendreParBlocs(rendu, { images, encadres })), [rendu, images, encadres, presentation]);
   const diapositives = useMemo(() => (presentation ? rendreDiapositives(rendu, { images, encadres }) : []), [rendu, images, encadres, presentation]);
   const corps = useRef<HTMLDivElement>(null);
+  const diapo = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (corps.current && html !== null) poserLeRendu(corps.current, html);
-  }, [html]);
-  useEncadresGardes(cadre, presentation ? diapositives.join("") : html);
+    if (corps.current && blocs) {
+      poserLesBlocs(corps.current, blocs);
+      numeroterLesEncadres(corps.current, encadres ?? ENCADRES_INTEGRES);
+    }
+  }, [blocs, encadres]);
+  useEncadresGardes(cadre, presentation ? diapositives : blocs);
   const feuille = useMemo(() => (encadres ? feuilleDesEncadres([...encadres]) : null), [encadres]);
   const total = diapositives.length;
   // La page reste dans les bornes quand le texte perd des diapositives.
   const ici = Math.min(page, Math.max(0, total - 1));
+  useLayoutEffect(() => {
+    if (diapo.current) numeroterLesEncadres(diapo.current, encadres ?? ENCADRES_INTEGRES);
+  }, [diapositives, ici, encadres]);
 
   const aller = useCallback((pas: number) => setPage((p) => Math.max(0, Math.min(total - 1, Math.min(p, total - 1) + pas))), [total]);
 
@@ -250,7 +257,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
         <div className="md-scene min-h-0 flex-1">
           {total > 0 && (
             <section key={ici} className="md-diapo md-rendu">
-              <div className="md-diapo-corps" dangerouslySetInnerHTML={{ __html: diapositives[ici] }} />
+              <div ref={diapo} className="md-diapo-corps" dangerouslySetInnerHTML={{ __html: diapositives[ici] }} />
               <span className="md-diapo-numero">{ici + 1}</span>
             </section>
           )}

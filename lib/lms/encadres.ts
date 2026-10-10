@@ -106,8 +106,8 @@ const couleur = (id: Couleur) => COULEURS.find((c) => c.id === id) ?? COULEURS[0
 
 /**
  * **La feuille de style des encadrés** : la couleur de chaque type, le style
- * à part des contenus pliés, et les compteurs — un par numérotation, remis à
- * zéro à chaque document (ou diapositive). `portee` : le sélecteur du rendu.
+ * à part des contenus pliés, et le numéro que le rendu a posé (0.32.4).
+ * `portee` : le sélecteur du rendu.
  */
 export function feuilleDesEncadres(types: TypeDEncadre[], portee = '.md-rendu'): string {
   const regles: string[] = [];
@@ -120,11 +120,9 @@ export function feuilleDesEncadres(types: TypeDEncadre[], portee = '.md-rendu'):
     const c = couleur(t.couleur);
     regles.push(`${s} { --callout: ${c.clair}; }`, `.dark ${s} { --callout: ${c.sombre}; }`);
     if (t.couleur === 'proof') regles.push(`${s} { border-left-style: dashed; background: transparent; }`);
-    if (t.numerotation !== 'aucune') {
-      regles.push(`${s} { counter-increment: encadre-${t.numerotation}; }`);
-      regles.push(`${s} .callout-type-label::after { content: " " counter(encadre-${t.numerotation}); }`);
-    }
   }
+  // Le numéro, posé au rendu (`numeroterLesEncadres`) : un bloc isolé ne transmet pas de compteur CSS.
+  regles.push(`${portee} .callout-type-label[data-numero]::after { content: " " attr(data-numero); }`);
   return regles.join('\n');
 }
 

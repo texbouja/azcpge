@@ -15,6 +15,12 @@
  * prend azprose ; chacun se plie d'un clic sur son titre, `+`/`-` ou le type
  * disent son état premier (`lib/lms/encadres.ts`).
  *
+ * **Bloc à bloc** (0.32.4) : la visionneuse rend le texte par blocs de tête
+ * (paragraphe, liste, encadré, formule…), chacun gardé en cache par sa
+ * source — après une frappe, seul le bloc touché se recompose et se nettoie.
+ * Les encadrés se numérotent alors au DOM (`numeroterLesEncadres`), non par
+ * compteur CSS : un bloc isolé (`content-visibility`) n'en transmet pas.
+ *
  * **Le mode présentation** découpe le texte en diapositives au `---` seul
  * sur sa ligne, après une ligne vide — là même où Markdown trace un filet.
  */
@@ -151,6 +157,67 @@ function propre(html: string, types: readonly TypeDEncadre[]): string {
   const boite = document.createElement('div');
   boite.append(racine);
   return boite.innerHTML;
+}
+
+/** Le moteur et ses blocs rendus, gardés tant que les images et les types d'encadré restent les mêmes. */
+let enCache: { images?: OptionsDeRendu['images']; encadres?: OptionsDeRendu['encadres']; md: MarkdownIt; blocs: Map<string, string> } | null = null;
+const BLOCS_MAX = 2000;
+function moteurEnCache(options: OptionsDeRendu) {
+  if (!enCache || enCache.images !== options.images || enCache.encadres !== options.encadres) {
+    enCache = { images: options.images, encadres: options.encadres, md: moteur(options), blocs: new Map() };
+  }
+  return enCache;
+}
+
+export type GenreDeBloc = 'titre' | 'filet' | 'encadre' | 'texte';
+export interface Bloc {
+  /** La source du bloc : ce qui l'identifie d'un rendu à l'autre. */
+  source: string;
+  genre: GenreDeBloc;
+  html: string;
+}
+
+/**
+ * **Le texte, bloc à bloc** : un bloc par élément de tête que markdown-it
+ * lit, avec ses lignes ; le HTML d'une source déjà rendue se relit.
+ */
+export function rendreParBlocs(texte: string, options: OptionsDeRendu = {}): Bloc[] {
+  const types = options.encadres ?? ENCADRES_INTEGRES;
+  const { md, blocs } = moteurEnCache(options);
+  const src = sansSources(texte).replace(/\r\n?/g, '\n');
+  const env = {};
+  const jetons = md.parse(src, env);
+  const tete = jetons.filter((j) => j.level === 0 && j.nesting !== -1);
+  // Un bloc sans lignes connues : le texte entier, d'un tenant.
+  if (tete.some((j) => !j.map)) return [{ source: src, genre: 'texte', html: propre(md.render(src, env), types) }];
+  const lignes = src.split('\n');
+  return tete.map((j) => {
+    const source = lignes.slice(j.map![0], j.map![1]).join('\n');
+    const genre: GenreDeBloc = j.type === 'heading_open' ? 'titre' : j.type === 'hr' ? 'filet' : /^\s*>\s*\[!/.test(source) ? 'encadre' : 'texte';
+    let html = blocs.get(source);
+    if (html === undefined) {
+      html = propre(md.render(source, env), types);
+      if (blocs.size >= BLOCS_MAX) blocs.delete(blocs.keys().next().value!);
+      blocs.set(source, html);
+    }
+    return { source, genre, html };
+  });
+}
+
+/** Les numéros des encadrés, dans l'ordre du texte : un compte par numérotation. */
+export function numeroterLesEncadres(racine: ParentNode, types: readonly TypeDEncadre[]) {
+  const comptes: Record<string, number> = {};
+  for (const d of Array.from(racine.querySelectorAll<HTMLElement>('.callout'))) {
+    const t = types.find((x) => x.nom === d.dataset.callout);
+    const libelle = d.querySelector<HTMLElement>(':scope > .callout-title .callout-type-label');
+    if (!libelle) continue;
+    if (!t || t.numerotation === 'aucune') {
+      libelle.removeAttribute('data-numero');
+      continue;
+    }
+    const n = String((comptes[t.numerotation] = (comptes[t.numerotation] ?? 0) + 1));
+    if (libelle.dataset.numero !== n) libelle.dataset.numero = n;
+  }
 }
 
 export function rendreMarkdown(texte: string, options: OptionsDeRendu = {}): string {

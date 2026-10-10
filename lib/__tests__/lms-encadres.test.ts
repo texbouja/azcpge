@@ -23,10 +23,9 @@ describe('lesTypes', () => {
 });
 
 describe('feuilleDesEncadres', () => {
-  it('une couleur par type, un compteur par numérotation, le style à part des pliés', () => {
+  it('une couleur par type, le numéro posé au rendu, le style à part des pliés', () => {
     const css = feuilleDesEncadres(lesTypes(null));
-    expect(css).toContain('.md-rendu .callout[data-callout="theorem"] { counter-increment: encadre-theoremes; }');
-    expect(css).toContain('.md-rendu .callout[data-callout="exercise"] .callout-type-label::after { content: " " counter(encadre-exercices); }');
+    expect(css).toContain('.md-rendu .callout-type-label[data-numero]::after { content: " " attr(data-numero); }');
     expect(css).toContain('.md-rendu .callout[data-callout="proof"] { border-left-style: dashed; background: transparent; }');
     expect(css).toContain('.dark .md-rendu .callout[data-callout="note"] { --callout:');
   });

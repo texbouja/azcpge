@@ -47,9 +47,26 @@ statut d'enregistrement qui tournait tant qu'on tapait.
 - **Le statut ne tourne que pendant l'envoi** ; « à enregistrer » est un
   point fixe.
 
+## Lot 3 — le rendu bloc à bloc
+
+Après le lot 2 : 72 ms par touche (×4), 24 ms sans ralentissement, et des
+tâches longues de 250 à 350 ms (×4) à chaque pause — le rendu entier,
+nettoyé et relu d'un tenant. Et la visionneuse coûte encore 24 ms par
+touche (×4) par sa seule présence : son contenu se refait à chaque image,
+proportionnellement à sa taille.
+
+- **Le rendu bloc à bloc** (`rendreParBlocs`) : un bloc par élément de
+  tête, gardé en cache par sa source ; après une frappe, seul le bloc
+  touché se recompose, se nettoie et se pose.
+- **Un bloc hors de la vue ne coûte rien** : `content-visibility: auto`
+  par bloc ; la boîte du bloc porte les marges de son contenu.
+- **Les encadrés se numérotent au rendu**, non par compteur CSS, qu'un
+  bloc isolé ne transmet pas.
+
 ## Lots
 
 | lot | |
 | --- | --- |
 | 1 | la frappe libérée du rendu |
 | 2 | la frappe libérée de React |
+| 3 | le rendu bloc à bloc |

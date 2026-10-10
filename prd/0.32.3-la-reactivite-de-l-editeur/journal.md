@@ -11,3 +11,7 @@
 **Chemin écarté** : `contain: strict` sur la visionneuse — aucun gain (88 ms) ; la visionneuse ne coûte pas par sa mise en page propre, mais par le rendu React de l'écran à chaque touche.
 
 **Chemin écarté** : reprendre la synchronisation de markamd (Sadik, l'exemple qu'il juge réactif). Lu : c'est la nôtre d'avant — `setSource` à chaque touche à la racine, aperçu retardé de 50 ms, HTML remplacé en entier. Sa fluidité tient à ce qu'une touche y coûte peu (petit DOM, ni formules ni encadrés, vue native), pas à sa synchronisation ; rien à en reprendre.
+
+**Relevé — lot 2, après** (même frappe) : 72 ms par touche (×4), 90ᵉ centile 88 ms ; 24 ms sans ralentissement ; tâches longues jusqu'à 300 ms (×4), au rendu de chaque pause. Visionneuse masquée ou `content-visibility: hidden` : 48 ms ; `content-visibility: auto` par bloc : 56 ms ; reste de l'écran masqué : 64 ms.
+
+**Chemin écarté** : la visionneuse sur son propre calque (`will-change: transform`) — 72 ms, aucun gain : ce n'est pas la peinture d'un calque partagé. Aucun sélecteur `:has()` en cause non plus.
