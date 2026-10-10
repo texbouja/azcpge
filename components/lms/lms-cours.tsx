@@ -28,10 +28,12 @@ export interface LmsCoursProps {
   donnees: DonneesCours;
   hrefBase: string;
   publicationId: string | null;
+  /** Le document lié qu'on lit dans la publication (0.32.5). */
+  documentId?: string | null;
   onChange: () => void;
 }
 
-export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onChange }: LmsCoursProps) {
+export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, documentId, onChange }: LmsCoursProps) {
   const t = useTranslations("lms");
   const locale = useLocale();
   const router = useRouter();
@@ -105,6 +107,7 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, onCh
       <LmsPublication
         key={publicationId}
         id={publicationId}
+        documentId={documentId}
         hrefRetour={hrefBase}
         portee={portee}
         categories={donnees.categories}

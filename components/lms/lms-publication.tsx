@@ -14,7 +14,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ImagePreviewModal } from "@/components/files/image-preview-modal";
 import { FilePreviewModal } from "@/components/files/file-preview-modal";
 import { LmsFormulaire } from "@/components/lms/lms-formulaire";
-import { LectureDocument, type FichierDuDocument } from "@/components/lms/lecture-document";
+import { LectureDocument, type DocumentALire } from "@/components/lms/lecture-document";
+import { fichiersAppeles } from "@/lib/lms/fichiers-appeles";
 import { DisqueCategorie } from "@/components/lms/lms-categorie";
 import { Fil, type EtatDuFil } from "@/components/fils/fil";
 import type { Categorie, Detail, Portee } from "@/components/lms/types";
@@ -24,12 +25,21 @@ import type { Categorie, Detail, Portee } from "@/components/lms/types";
  * Un PDF ou une image s'ouvre dans l'aperçu de Files ; le reste se
  * télécharge. Les pièces se lisent dans le compte `lms`, au nom du lecteur.
  *
- * Un **document** joint depuis Contenu (0.32.4) est une ligne : il s'ouvre
- * rendu à la taille de l'écran, et son PDF se télécharge ; ses compagnons
- * (images, PDF) ne se montrent pas à part.
+ * Un **document** de Contenu est une ligne : il s'ouvre dans la page
+ * (`…/p/<id>/d/<lien>`), rendu à la taille de l'écran depuis ce que son
+ * auteur a enregistré (0.32.5), et son PDF se compose à la demande. La copie
+ * figée d'avant (0.32.4) s'ouvre de même ; ses compagnons ne se montrent pas.
  */
+interface FichierDuDocument {
+  nom: string;
+  type: string | null;
+  blobId: string;
+}
+
 export interface LmsPublicationProps {
   id: string;
+  /** Le document lié ouvert dans la page (`…/p/<id>/d/<lien>`, 0.32.5). */
+  documentId?: string | null;
   hrefRetour: string;
   portee: Portee;
   categories: Categorie[];
@@ -46,7 +56,7 @@ export interface LmsPublicationProps {
   onChange: () => void;
 }
 
-export function LmsPublication({ id, hrefRetour, portee, categories, cibles, destinations = [], onChange }: LmsPublicationProps) {
+export function LmsPublication({ id, documentId, hrefRetour, portee, categories, cibles, destinations = [], onChange }: LmsPublicationProps) {
   const router = useRouter();
   const [reprendre, setReprendre] = useState<{ index: number; pret: boolean } | null>(null);
   const t = useTranslations("lms");
@@ -59,6 +69,7 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, des
   const [corriger, setCorriger] = useState(false);
   const [retirer, setRetirer] = useState(false);
   const [aRetirer, setARetirer] = useState<string | null>(null);
+  const [aDelier, setADelier] = useState<string | null>(null);
   const [commentaires, setCommentaires] = useState(0);
   const compterLesCommentaires = useCallback((e: EtatDuFil) => setCommentaires(e.messages.filter((m) => !m.masque).length), []);
 
@@ -77,6 +88,44 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, des
 
   const { publication: pub, pieces: toutes, lmsId } = detail;
   const pieces = toutes.filter((p) => !p.rattacheeA);
+  const documents = detail.documents ?? [];
+  const hrefPublication = `${hrefRetour}/p/${id}`;
+  const entetes = getActiveAccountSlotHeaders();
+  const adresseDu = (lien: string) => `/api/lms/publications/${id}/documents/${encodeURIComponent(lien)}`;
+
+  // Un document lié : ce que l'auteur a enregistré, et les images que le texte appelle.
+  const chargerLeLie = (lien: string) => async (): Promise<DocumentALire> => {
+    const r = await apiFetch(adresseDu(lien), { headers: entetes });
+    if (!r.ok) throw new Error("introuvable");
+    const { texte, fichiers } = (await r.json()) as { texte: string; fichiers: string[] };
+    const images = new Map<string, string>();
+    for (const nom of fichiersAppeles(texte, fichiers)) {
+      const b = await apiFetch(`${adresseDu(lien)}/fichiers/${encodeURIComponent(nom)}`, { headers: entetes }).catch(() => null);
+      if (b?.ok) images.set(nom, URL.createObjectURL(await b.blob()));
+    }
+    return { texte, images };
+  };
+  const pdfDuLie = (lien: string, nom: string) => async () => {
+    const r = await apiFetch(`${adresseDu(lien)}/pdf`, { headers: entetes });
+    if (!r.ok) throw new Error("composition");
+    const url = URL.createObjectURL(await r.blob());
+    const a = window.document.createElement("a");
+    a.href = url;
+    a.download = `${sansMd(nom)}.pdf`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  };
+  // La copie figée de 0.32.4 : le texte et ses compagnons, dans le compte `lms`.
+  const chargerLaCopie = (texte: FichierDuDocument, compagnons: FichierDuDocument[]) => async (): Promise<DocumentALire> => {
+    if (!client || !lmsId) throw new Error("indisponible");
+    const lu = await (await client.fetchBlob(texte.blobId, texte.nom, texte.type ?? undefined, lmsId)).text();
+    const images = new Map<string, string>();
+    for (const c of compagnons.filter((x) => /^image\//.test(x.type ?? ""))) {
+      const url = await client.fetchBlobAsObjectUrl(c.blobId, c.nom, c.type ?? undefined, lmsId).catch(() => null);
+      if (url) images.set(c.nom, url);
+    }
+    return { texte: lu, images };
+  };
   const compagnonsDe = (id: string) => toutes.filter((c) => c.rattacheeA === id && c.blobId).map((c) => ({ nom: c.nom, type: c.type, blobId: c.blobId as string }));
   const sansMd = (nom: string) => nom.replace(/\.md$/i, "");
   const categorie = categories.find((c) => c.id === pub.categorieId);
@@ -94,6 +143,26 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, des
     await charger();
     onChange();
   };
+
+  const ouvert = documentId ? documents.find((d) => d.id === documentId) : undefined;
+  if (documentId) {
+    return ouvert?.nom ? (
+      <LectureDocument key={documentId} titre={sansMd(ouvert.nom)} hrefRetour={hrefPublication} charger={chargerLeLie(documentId)} telechargerLePdf={pdfDuLie(documentId, ouvert.nom)} />
+    ) : (
+      <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t("introuvable")}</p>
+    );
+  }
+  if (lecture) {
+    const pdf = lecture.compagnons.find((c) => /\.pdf$/i.test(c.nom));
+    return (
+      <LectureDocument
+        titre={lecture.titre}
+        onRetour={() => setLecture(null)}
+        charger={chargerLaCopie(lecture.texte, lecture.compagnons)}
+        telechargerLePdf={pdf && client && lmsId ? async () => void (await client.downloadBlob(pdf.blobId, pdf.nom, pdf.type ?? "application/pdf", lmsId)) : undefined}
+      />
+    );
+  }
 
   const etat = pub.retireeLe
     ? t("etat_retiree")
@@ -141,6 +210,30 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, des
       {pub.description && <p className="text-sm whitespace-pre-wrap break-words">{pub.description}</p>}
 
       <ul className="divide-y divide-border rounded-md border border-border">
+        {documents.map((d) => (
+          <li key={d.id} className="flex items-center gap-2 px-3 py-2">
+            <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+            <div className="min-w-0 flex-1">
+              {d.nom ? (
+                <Link href={`${hrefPublication}/d/${d.id}`} className="block truncate text-sm hover:underline">
+                  {sansMd(d.nom)}
+                </Link>
+              ) : (
+                <p className="truncate text-sm text-muted-foreground">{t("introuvable")}</p>
+              )}
+            </div>
+            {d.nom && (
+              <button type="button" onClick={() => void pdfDuLie(d.id, d.nom as string)().catch(() => undefined)} title={t("telecharger_pdf")} className="p-1.5 rounded hover:bg-muted">
+                <Download className="w-4 h-4" />
+              </button>
+            )}
+            {pub.modifiable && !pub.retireeLe && (
+              <button type="button" onClick={() => setADelier(d.id)} title={t("retirer")} className="p-1.5 rounded hover:bg-muted">
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </li>
+        ))}
         {pieces.map((p) => {
           const genre = getFilePreviewKind(p.nom, p.type ?? undefined);
           const compagnons = compagnonsDe(p.id);
@@ -212,7 +305,19 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, des
         </section>
       )}
 
-      {lecture && lmsId && <LectureDocument titre={lecture.titre} texte={lecture.texte} compagnons={lecture.compagnons} lmsId={lmsId} onFerme={() => setLecture(null)} />}
+      <ConfirmDialog
+        isOpen={!!aDelier}
+        onClose={() => setADelier(null)}
+        onConfirm={async () => {
+          const lien = aDelier;
+          setADelier(null);
+          if (lien) await patch({ delier: [lien] });
+        }}
+        title={t("retirer_piece")}
+        message={sansMd(documents.find((d) => d.id === aDelier)?.nom ?? "")}
+        confirmText={t("retirer")}
+        variant="destructive"
+      />
       {apercu && client && lmsId && (apercu.image ? (
         <ImagePreviewModal
           name={apercu.nom}
@@ -276,7 +381,7 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, des
           categories={categories}
           cibles={destinations[reprendre.index].cibles}
           ciblesParDefaut={destinations[reprendre.index].ciblesParDefaut}
-          reprise={{ titre: pub.titre, description: pub.description, categorieId: pub.categorieId, pieces: pieces.map((p) => ({ id: p.id, nom: p.nom })) }}
+          reprise={{ titre: pub.titre, description: pub.description, categorieId: pub.categorieId, pieces: pieces.map((p) => ({ id: p.id, nom: p.nom })), documents: documents.filter((d) => d.document && d.nom).map((d) => ({ id: d.document as string, nom: d.nom as string })) }}
           onFerme={() => setReprendre(null)}
           onFait={(nouvelle) => {
             const vers = destinations[reprendre.index].href;

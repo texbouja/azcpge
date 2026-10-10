@@ -58,12 +58,18 @@ const hrefDeLActivite = (id: string) => `/lms/activite/${id}`;
 
 /**
  * Le permalien lu : l'entrée de la barre qu'il désigne, et la publication
- * ouverte s'il en nomme une (`…/p/<id>`).
+ * ouverte s'il en nomme une (`…/p/<id>`), et le document qu'on y lit
+ * (`…/p/<id>/d/<lien>`, 0.32.5).
  */
-function lireLeChemin(segments: string[]): { base: string; publicationId: string | null } {
+function lireLeChemin(segments: string[]): { base: string; publicationId: string | null; documentId: string | null } {
   const i = segments.indexOf("p");
   const avant = i >= 0 ? segments.slice(0, i) : segments;
-  return { base: avant.length ? `/lms/${avant.join("/")}` : "", publicationId: i >= 0 ? segments[i + 1] ?? null : null };
+  const apres = i >= 0 ? segments.slice(i + 1) : [];
+  return {
+    base: avant.length ? `/lms/${avant.join("/")}` : "",
+    publicationId: apres[0] ?? null,
+    documentId: apres[1] === "d" ? apres[2] ?? null : null,
+  };
 }
 
 
@@ -174,7 +180,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
 
   // Ce qu'on regarde : le permalien s'il désigne une entrée de la barre, sinon
   // la première — un chemin hors de la barre ne mène nulle part.
-  const { base: cheminDemande, publicationId } = lireLeChemin(linkSegments);
+  const { base: cheminDemande, publicationId, documentId } = lireLeChemin(linkSegments);
   // Le fil d'une archive n'a pas d'entrée dans la barre, mais son adresse mène ;
   // de même, pour la direction, chaque cours, qu'on ouvre depuis sa classe.
   const cachees = [
@@ -404,6 +410,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
                 donnees={donnees}
                 hrefBase={regardee.href}
                 publicationId={publicationId}
+                documentId={documentId}
                 onChange={() => void relire()}
               />
             ) : (
