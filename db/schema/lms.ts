@@ -111,6 +111,25 @@ export const lmsPieces = pgTable(
   (table) => [index('lms_pieces_publication').on(table.publicationId, table.rang), index('lms_pieces_rattachee_a').on(table.rattacheeA)]
 );
 
+/**
+ * **Les documents publiés** (0.32.5) — un document de Contenu lié à une
+ * publication, sans copie : les élèves lisent ce qui est enregistré, rendu à
+ * la volée. Le document vit dans les Files de l'auteur de la publication.
+ */
+export const lmsDocumentsPublies = pgTable(
+  'lms_documents_publies',
+  {
+    id: text('id').primaryKey(),
+    publicationId: text('publication_id')
+      .notNull()
+      .references(() => lmsPublications.id, { onDelete: 'cascade' }),
+    /** Le FileNode du document, dans `Contenu/` des Files de l'auteur. */
+    document: text('document').notNull(),
+    rang: integer('rang').notNull().default(0)
+  },
+  (table) => [index('lms_documents_publies_publication').on(table.publicationId, table.rang)]
+);
+
 export const lmsDroits = pgTable(
   'lms_droits',
   {

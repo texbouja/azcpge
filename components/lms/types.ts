@@ -70,6 +70,8 @@ export interface Detail {
     archivee?: boolean;
   };
   lmsId: string | null;
+  /** Les documents de Contenu liés (0.32.5) ; un nom nul : le document n'y est plus. */
+  documents?: Array<{ id: string; nom: string | null; document?: string }>;
   pieces: Array<{
     id: string;
     nom: string;

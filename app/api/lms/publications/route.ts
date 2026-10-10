@@ -10,6 +10,7 @@ import { MAX_PIECES, lireChamps, lireDroits, lirePieces } from '@/lib/lms/entree
 import { lireNoeuds } from '@/lib/lms/fichiers';
 import { coursDans } from '@/lib/lms/cours';
 import { creerPublication, piecesDe } from '@/lib/lms/publications';
+import { MAX_DOCUMENTS, documentsDeLActeur, documentsDesPublications, lierDesDocuments } from '@/lib/lms/documents-publies';
 import { clePourLesEcheances, echec } from '@/lib/lms/reponses';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
 
@@ -85,6 +86,7 @@ export async function GET(request: NextRequest) {
     const relations = await relationsDe(base, lignes.map((l) => l.id));
     const lisibles = lignes.filter((l) => peutLire(acteur, l, relations));
     const pieces = await piecesDe(base, lisibles.map((l) => l.id));
+    const documents = await documentsDesPublications(base, lisibles.map((l) => l.id));
 
     // Le repère « nouveau » : la dernière visite de l'élève à ce cours, puis
     // celle-ci. Qui enseigne ou voit tout n'en a pas — il ne sert qu'à l'élève.
@@ -117,7 +119,7 @@ export async function GET(request: NextRequest) {
           programmeePour: l.programmeePour,
           retireeLe: l.retireeLe,
           echec: ecrit ? l.echec : null,
-          pieces: siennes.filter((x) => !x.rattacheeA && (ecrit || !x.enAttente)).length,
+          pieces: siennes.filter((x) => !x.rattacheeA && (ecrit || !x.enAttente)).length + (documents.get(l.id)?.length ?? 0),
           nouveau: eleve && !!l.publieeLe && (!vueLe || l.publieeLe > vueLe),
           modifiable: ecrit
         };
@@ -252,10 +254,18 @@ export async function POST(request: NextRequest) {
       pieces: pieces.valeur
     };
 
+    // Les documents liés (0.32.5) : ceux du Contenu de qui publie, et de lui seul.
+    const documentsVoulus = Array.isArray(corps.documents) ? [...new Set(corps.documents.filter((d): d is string => typeof d === 'string'))] : [];
+    if (documentsVoulus.length > MAX_DOCUMENTS || !(await documentsDeLActeur(acteur, documentsVoulus))) {
+      return NextResponse.json({ error: 'document_hors_portee', champs: ['documents'] }, { status: 400 });
+    }
+
     // La clé d'abord : si elle manque, rien ne se publie à moitié.
     await clePourLesEcheances(acteur, [entree.programmeePour, ...entree.pieces.map((x) => x.programmeePour)]);
 
     const { id, inconnues } = await creerPublication(ctx, acteur.adresse, entree, acteur.maintenant);
+    // Les documents de Contenu, liés sans copie (0.32.5).
+    if (documentsVoulus.length) await lierDesDocuments(acteur.base, id, documentsVoulus);
 
     // **Au journal, ce qui paraît pour des élèves** (0.18) : jamais un espace
     // entre professeurs, que la direction ne lit pas (0.02.7).

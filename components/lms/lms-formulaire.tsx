@@ -1,7 +1,7 @@
 "use client";
 
 import { BoutonScanner } from "@/components/scan/bouton-scanner";
-import { DepuisContenu, type Compagnon } from "@/components/lms/depuis-contenu";
+import { DepuisContenu, type DocumentLie } from "@/components/lms/depuis-contenu";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { FileText, Loader2, Paperclip, Plus, X } from "lucide-react";
@@ -27,7 +27,7 @@ export interface LmsFormulaireProps {
   /** En correction : la publication telle qu'elle est. */
   detail?: Detail;
   /** Reprendre une publication d'archive : ses champs et ses pièces, à modifier. */
-  reprise?: { titre: string; description: string | null; categorieId: string; pieces: Array<{ id: string; nom: string }> };
+  reprise?: { titre: string; description: string | null; categorieId: string; pieces: Array<{ id: string; nom: string }>; documents?: DocumentLie[] };
   onFerme: () => void;
   onFait: (id: string) => void;
 }
@@ -35,8 +35,6 @@ export interface LmsFormulaireProps {
 interface Fichier {
   fichier: File;
   heure: string;
-  /** Un document joint depuis Contenu (0.32.4) : ses images et son PDF. */
-  compagnons?: Compagnon[];
 }
 
 export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesParDefaut, detail, reprise, onFerme, onFait }: LmsFormulaireProps) {
@@ -47,6 +45,8 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
   const [titre, setTitre] = useState(pub?.titre ?? reprise?.titre ?? "");
   const [description, setDescription] = useState(pub?.description ?? reprise?.description ?? "");
   const [reprises, setReprises] = useState(reprise?.pieces ?? []);
+  /** Les documents de Contenu à lier (0.32.5) — une reprise reprend les siens. */
+  const [documents, setDocuments] = useState<DocumentLie[]>(reprise?.documents ?? []);
   const [classeIds, setClasseIds] = useState<string[]>(pub?.classeIds ?? ciblesParDefaut);
   const [fichiers, setFichiers] = useState<Fichier[]>([]);
   const [programmer, setProgrammer] = useState(!!pub?.programmeePour && !pub.publieeLe);
@@ -74,15 +74,11 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
     setFautifs([]);
     try {
       const pieces = [];
-      const envoyerLeFichier = async (fichier: File) => {
-        const { blobId, type } = await client.uploadBlob(fichier);
-        return { blobId, nom: fichier.name, type: type || fichier.type || "application/octet-stream" };
-      };
       for (const f of fichiers) {
-        const compagnons = [];
-        for (const c of f.compagnons ?? []) compagnons.push("fichier" in c ? await envoyerLeFichier(c.fichier) : c);
-        pieces.push({ ...(await envoyerLeFichier(f.fichier)), programmeePour: f.heure || null, ...(compagnons.length ? { compagnons } : {}) });
+        const { blobId, type } = await client.uploadBlob(f.fichier);
+        pieces.push({ blobId, nom: f.fichier.name, type: type || f.fichier.type || "application/octet-stream", programmeePour: f.heure || null });
       }
+      const liens = documents.map((d) => d.id);
 
       const champs = {
         categorieId,
@@ -95,7 +91,7 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
         ? await apiFetch(`/api/lms/publications/${pub.id}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-            body: JSON.stringify({ champs, classeIds: cibles.length ? classeIds : undefined, droits, ajouter: pieces }),
+            body: JSON.stringify({ champs, classeIds: cibles.length ? classeIds : undefined, droits, ajouter: pieces, lier: liens }),
           })
         : await apiFetch("/api/lms/publications", {
             method: "POST",
@@ -107,6 +103,7 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
               classeIds,
               cohorteIds: portee.genre === "cohorte" ? [portee.id] : [],
               reprises: reprises.map((r) => r.id),
+              documents: liens,
               droits,
               pieces,
             }),
@@ -189,12 +186,19 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
                 </button>
               </div>
             ))}
+            {documents.map((d) => (
+              <div key={d.id} className="flex items-center gap-2 rounded-md border border-border px-2 py-1.5">
+                <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                <span className="text-sm truncate flex-1 min-w-0">{d.nom.replace(/\.md$/i, "")}</span>
+                <button type="button" onClick={() => setDocuments((v) => v.filter((x) => x.id !== d.id))} aria-label={t("retirer")} className="p-1 hover:bg-muted rounded">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
             {fichiers.map((f, i) => (
               <div key={`${f.fichier.name}-${i}`} className="flex flex-wrap items-center gap-2 rounded-md border border-border px-2 py-1.5">
-                {f.compagnons ? <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0" /> : <Paperclip className="w-4 h-4 text-muted-foreground flex-shrink-0" />}
-                <span className="text-sm truncate flex-1 min-w-0" title={f.compagnons?.map((c) => ("fichier" in c ? c.fichier.name : c.nom)).join(", ")}>
-                  {f.compagnons ? f.fichier.name.replace(/\.md$/i, "") : f.fichier.name}
-                </span>
+                <Paperclip className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                <span className="text-sm truncate flex-1 min-w-0">{f.fichier.name}</span>
                 {heureModifiable && (
                   <input
                     type="datetime-local"
@@ -226,7 +230,7 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
                 {t("ajouter_fichiers")}
               </button>
               <BoutonScanner onFichier={(fichier) => setFichiers((v) => [...v, { fichier, heure: "" }])} className="h-auto px-3 py-1.5" />
-              <DepuisContenu onDocument={({ fichier, compagnons }) => setFichiers((v) => [...v, { fichier, heure: "", compagnons }])} />
+              <DepuisContenu onDocument={(d) => setDocuments((v) => (v.some((x) => x.id === d.id) ? v : [...v, d]))} />
             </div>
           </div>
 
@@ -289,7 +293,7 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
           </button>
           <button
             type="submit"
-            disabled={enCours || (!pub && fichiers.length === 0 && reprises.length === 0)}
+            disabled={enCours || (!pub && fichiers.length === 0 && reprises.length === 0 && documents.length === 0)}
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
           >
             {enCours && <Loader2 className="w-4 h-4 animate-spin" />}

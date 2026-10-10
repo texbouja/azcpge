@@ -16,6 +16,8 @@ import {
 } from '@/lib/lms/publications';
 import { clePourLesEcheances, echec } from '@/lib/lms/reponses';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
+import { MAX_DOCUMENTS, delierUnDocument, documentsDeLActeur, documentsDesPublications, lierDesDocuments, nomsDesDocuments } from '@/lib/lms/documents-publies';
+import { logger } from '@/lib/logger';
 
 type Contexte = { params: Promise<{ id: string }> };
 
@@ -43,6 +45,12 @@ export async function GET(request: NextRequest, contexte: Contexte) {
     const ecrit = peutEcrire(acteur, pub, relations);
     const pieces = (await piecesDe(acteur.base, [id])).get(id) ?? [];
     const montrees = pieces.filter((p) => ecrit || !p.enAttente);
+    // Les documents liés (0.32.5), nommés comme ils le sont aujourd'hui dans le Contenu de l'auteur.
+    const liens = (await documentsDesPublications(acteur.base, [id])).get(id) ?? [];
+    const noms = await nomsDesDocuments(acteur, pub.auteur, liens.map((l) => l.document)).catch((e) => {
+      logger.warn('lms : les documents liés ne se lisent pas', { publication: id, error: e instanceof Error ? e.message : String(e) });
+      return new Map<string, string | null>();
+    });
 
     // **Stalwart tranche.** Le nom, la taille et le type se lisent dans Files,
     // au nom du lecteur : une pièce qu'il ne peut pas lire ne revient pas.
@@ -72,6 +80,8 @@ export async function GET(request: NextRequest, contexte: Contexte) {
         archivee: estArchivee(acteur, pub, relations)
       },
       lmsId: acteur.lmsId,
+      // Le nœud du document, à son auteur seul : de quoi reprendre la publication.
+      documents: liens.map((l) => ({ id: l.id, nom: noms.get(l.document) ?? null, ...(pub.auteur === acteur.adresse ? { document: l.document } : {}) })),
       pieces: montrees
         .map((p) => {
           const n = parNoeud.get(p.noeud);
@@ -140,10 +150,20 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
       return NextResponse.json({ error: 'heure_de_l_auteur' }, { status: 403 });
     }
 
+    // Lier un document (0.32.5) revient à l'auteur : ce sont ses documents qui se lisent.
+    const aLier = Array.isArray(corps.lier) ? [...new Set(corps.lier.filter((d): d is string => typeof d === 'string'))] : [];
+    if (aLier.length && pub.auteur !== acteur.adresse) return NextResponse.json({ error: 'document_de_l_auteur' }, { status: 403 });
+    if (aLier.length > MAX_DOCUMENTS || !(await documentsDeLActeur(acteur, aLier))) {
+      return NextResponse.json({ error: 'document_hors_portee', champs: ['documents'] }, { status: 400 });
+    }
+
     await clePourLesEcheances(acteur, [modification.programmeePour ?? null, ...ajout.valeur.map((p) => p.programmeePour)]);
 
     const inconnues = await modifierPublication(ctx, id, modification);
     if (ajout.valeur.length) await ajouterPieces(ctx, id, ajout.valeur, acteur.maintenant);
+    if (aLier.length) await lierDesDocuments(acteur.base, id, aLier);
+    const aDelier = Array.isArray(corps.delier) ? corps.delier.filter((x): x is string => typeof x === 'string') : [];
+    for (const lien of aDelier) await delierUnDocument(acteur.base, id, lien);
 
     const aRetirer = Array.isArray(corps.retirer) ? corps.retirer.filter((x): x is string => typeof x === 'string') : [];
     if (aRetirer.length) {
@@ -157,7 +177,7 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
       genre: 'ecriture',
       objet: 'lms_publication',
       objetId: id,
-      detail: `modifiée · +${ajout.valeur.length} −${aRetirer.length} pièce(s)`
+      detail: `modifiée · +${ajout.valeur.length + aLier.length} −${aRetirer.length + aDelier.length} pièce(s)`
     });
 
     return NextResponse.json({ id, inconnues });
