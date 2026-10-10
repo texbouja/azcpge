@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, Maximize, Minimize, Presentation } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { rendreDiapositives, rendreMarkdown } from "@/lib/lms/rendu-markdown";
+import { feuilleDesEncadres, type TypeDEncadre } from "@/lib/lms/encadres";
 import "katex/dist/katex.min.css";
 import "@/components/lms/editeur/editeur.css";
 
@@ -23,7 +24,18 @@ import "@/components/lms/editeur/editeur.css";
  */
 const MEMOIRE_PRESENTATION = "azcpge.lms.editeur.presentation";
 
-export function VisionneuseMarkdown({ texte, images, className }: { texte: string; images?: ReadonlyMap<string, string>; className?: string }) {
+export function VisionneuseMarkdown({
+  texte,
+  images,
+  encadres,
+  className,
+}: {
+  texte: string;
+  images?: ReadonlyMap<string, string>;
+  /** Les types d'encadré du centre (0.32.2). */
+  encadres?: readonly TypeDEncadre[];
+  className?: string;
+}) {
   const t = useTranslations("lms");
   const cadre = useRef<HTMLDivElement>(null);
   const [presentation, setPresentation] = useState(false);
@@ -57,8 +69,9 @@ export function VisionneuseMarkdown({ texte, images, className }: { texte: strin
     else void cadre.current?.requestFullscreen().catch(() => undefined);
   };
 
-  const html = useMemo(() => (presentation ? null : rendreMarkdown(texte, { images })), [texte, images, presentation]);
-  const diapositives = useMemo(() => (presentation ? rendreDiapositives(texte, { images }) : []), [texte, images, presentation]);
+  const html = useMemo(() => (presentation ? null : rendreMarkdown(texte, { images, encadres })), [texte, images, encadres, presentation]);
+  const diapositives = useMemo(() => (presentation ? rendreDiapositives(texte, { images, encadres }) : []), [texte, images, encadres, presentation]);
+  const feuille = useMemo(() => (encadres ? feuilleDesEncadres([...encadres]) : null), [encadres]);
   const total = diapositives.length;
   // La page reste dans les bornes quand le texte perd des diapositives.
   const ici = Math.min(page, Math.max(0, total - 1));
@@ -100,6 +113,7 @@ export function VisionneuseMarkdown({ texte, images, className }: { texte: strin
 
   return (
     <div ref={cadre} tabIndex={-1} className={cn("md-visionneuse flex min-h-0 flex-col overflow-hidden bg-background outline-none", pleinEcran && "md-plein-ecran", className)}>
+      {feuille && <style>{feuille}</style>}
       {!pleinEcran && (
         <div className="flex flex-none items-center gap-1 border-b border-border bg-muted/40 px-1 py-1 text-muted-foreground">
           {pager}

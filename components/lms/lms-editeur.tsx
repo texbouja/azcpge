@@ -9,6 +9,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
+import type { TypeDEncadre } from "@/lib/lms/encadres";
 import { useAuthStore } from "@/stores/auth-store";
 import { RichTextEditor } from "@/components/email/rich-text-editor";
 import { Inclusion } from "@/components/lms/inclusion-tiptap";
@@ -68,6 +69,8 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
   /** Les images du dossier, lues pour la visionneuse : par nom, une URL d'objet. */
   const [images, setImages] = useState<ReadonlyMap<string, string>>(new Map());
   const client = useAuthStore((s) => s.client);
+  /** Les types d'encadré du centre (0.32.2) : la visionneuse et la complétion. */
+  const [encadres, setEncadres] = useState<TypeDEncadre[] | undefined>(undefined);
   const [depot, setDepot] = useState(false);
   const entree = useRef<HTMLInputElement>(null);
   const editeur = useRef<Editor | null>(null);
@@ -99,6 +102,9 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
 
   useEffect(() => {
     void lister();
+    void apiFetch("/api/lms/encadres", { headers: getActiveAccountSlotHeaders() })
+      .then(async (r) => (r.ok ? setEncadres(((await r.json()) as { types: TypeDEncadre[] }).types) : undefined))
+      .catch(() => undefined);
   }, [lister]);
 
 
@@ -322,9 +328,9 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
           </div>
           <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-4 p-4 md:grid-cols-2">
             <div className={cn("flex min-h-0 min-w-0 flex-col", panneau !== "texte" && "hidden md:flex")}>
-              <EditeurMarkdown key={ouvert.id} valeur={ouvert.texte} fichiers={ouvert.fichiers.map((f) => f.nom)} onChange={setTexte} pleineHauteur />
+              <EditeurMarkdown key={ouvert.id} valeur={ouvert.texte} fichiers={ouvert.fichiers.map((f) => f.nom)} onChange={setTexte} encadres={encadres} pleineHauteur />
             </div>
-            <VisionneuseMarkdown texte={texte} images={images} className={cn("min-w-0 rounded-md border border-border", panneau !== "apercu" && "hidden md:flex")} />
+            <VisionneuseMarkdown texte={texte} images={images} encadres={encadres} className={cn("min-w-0 rounded-md border border-border", panneau !== "apercu" && "hidden md:flex")} />
           </div>
         </>
       ) : (

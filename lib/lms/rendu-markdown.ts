@@ -11,12 +11,18 @@
  * - la source d'une planche copiée de la banque ne se montre pas ;
  * - le HTML écrit passe, nettoyé (DOMPurify) : rien ne s'exécute.
  *
+ * **Les encadrés** (0.32.2) : `> [!type] Titre`, le greffon d'Obsidian que
+ * prend azprose ; chacun se plie d'un clic sur son titre, `+`/`-` ou le type
+ * disent son état premier (`lib/lms/encadres.ts`).
+ *
  * **Le mode présentation** découpe le texte en diapositives au `---` seul
  * sur sa ligne, après une ligne vide — là même où Markdown trace un filet.
  */
 import MarkdownIt from 'markdown-it';
 import type StateInline from 'markdown-it/lib/rules_inline/state_inline.mjs';
 import markdownItKatex from '@vscode/markdown-it-katex';
+import encadres from 'markdown-it-obsidian-callouts';
+import { ENCADRES_INTEGRES, type TypeDEncadre } from '@/lib/lms/encadres';
 import katex from 'katex';
 import DOMPurify from 'dompurify';
 import { sansSources } from '@/lib/sis/banque';
@@ -24,6 +30,8 @@ import { sansSources } from '@/lib/sis/banque';
 export interface OptionsDeRendu {
   /** Par nom de fichier du dossier : l'adresse où l'image se lit (une URL d'objet). */
   images?: ReadonlyMap<string, string>;
+  /** Les types d'encadré du centre ; à défaut, les intégrés. */
+  encadres?: readonly TypeDEncadre[];
 }
 
 const echapper = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -51,6 +59,9 @@ function moteur(options: OptionsDeRendu): MarkdownIt {
   const md = new MarkdownIt({ html: true, linkify: true, typographer: false });
   md.use(markdownItKatex, { katex, throwOnError: false, enableMathBlockInHtml: true, enableMathInlineInHtml: true });
   md.use(inclusions);
+  // Un type du centre se nomme par son libellé ; ceux d'Obsidian gardent leur icône.
+  const types = options.encadres ?? ENCADRES_INTEGRES;
+  md.use(encadres, { icons: Object.fromEntries(types.map((t) => [t.nom, `<span class="callout-type-label">${echapper(t.libelle)}</span>`])) });
   const images = options.images;
   md.renderer.rules.inclusion = (jetons, i) => {
     const { nom, page } = jetons[i].meta as { nom: string; page: string | null };
@@ -70,14 +81,61 @@ function moteur(options: OptionsDeRendu): MarkdownIt {
   return md;
 }
 
-/** Le texte, nettoyé pour l'écran. */
-function propre(html: string): string {
+/**
+ * **Tout encadré se plie** (comme azprose) : celui sans `+` ni `-` devient
+ * un `<details>`, ouvert sauf si son type est plié par défaut — les
+ * démonstrations, les solutions. Le titre qu'écrit le greffon faute d'un
+ * titre (« Theorem ») s'efface devant le libellé ; un chevron dit le pliage.
+ */
+function plierLesEncadres(racine: DocumentFragment, types: readonly TypeDEncadre[]) {
+  const doc = racine.ownerDocument ?? document;
+  for (const div of Array.from(racine.querySelectorAll<HTMLDivElement>('div.callout'))) {
+    const titre = div.querySelector<HTMLElement>(':scope > .callout-title');
+    const contenu = div.querySelector<HTMLElement>(':scope > .callout-content');
+    if (!titre || !contenu) continue;
+    const details = doc.createElement('details');
+    for (const a of Array.from(div.attributes)) details.setAttribute(a.name, a.value);
+    const type = types.find((t) => t.nom === div.dataset.callout);
+    if (!type?.plie) details.setAttribute('open', '');
+    const resume = doc.createElement('summary');
+    resume.className = titre.className;
+    resume.append(...Array.from(titre.childNodes));
+    details.append(resume, contenu);
+    div.replaceWith(details);
+  }
+  for (const det of Array.from(racine.querySelectorAll<HTMLElement>('details.callout'))) {
+    const resume = det.querySelector<HTMLElement>(':scope > summary');
+    if (!resume) continue;
+    const nom = det.dataset.callout ?? '';
+    const interieur = resume.querySelector<HTMLElement>('.callout-title-inner');
+    const auto = nom.charAt(0).toUpperCase() + nom.slice(1);
+    if (interieur && resume.querySelector('.callout-type-label') && interieur.textContent?.trim() === auto) interieur.textContent = '';
+    resume.querySelector(':scope > .callout-fold')?.remove();
+    if (!resume.querySelector('.callout-chevron')) {
+      const chevron = doc.createElement('span');
+      chevron.className = 'callout-chevron';
+      chevron.setAttribute('aria-hidden', 'true');
+      resume.append(chevron);
+    }
+  }
+}
+
+/** Le texte, nettoyé pour l'écran ; ses encadrés, pliables. */
+function propre(html: string, types: readonly TypeDEncadre[]): string {
   if (typeof window === 'undefined') return html;
-  return DOMPurify.sanitize(html, { ADD_ATTR: ['target'], ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|blob):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i });
+  const racine = DOMPurify.sanitize(html, {
+    ADD_ATTR: ['target', 'open'],
+    ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|blob):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i,
+    RETURN_DOM_FRAGMENT: true
+  });
+  plierLesEncadres(racine, types);
+  const boite = document.createElement('div');
+  boite.append(racine);
+  return boite.innerHTML;
 }
 
 export function rendreMarkdown(texte: string, options: OptionsDeRendu = {}): string {
-  return propre(moteur(options).render(sansSources(texte)));
+  return propre(moteur(options).render(sansSources(texte)), options.encadres ?? ENCADRES_INTEGRES);
 }
 
 /**
@@ -105,5 +163,5 @@ export function enDiapositives(texte: string): string[] {
 
 export function rendreDiapositives(texte: string, options: OptionsDeRendu = {}): string[] {
   const md = moteur(options);
-  return enDiapositives(sansSources(texte)).map((d) => propre(md.render(d)));
+  return enDiapositives(sansSources(texte)).map((d) => propre(md.render(d), options.encadres ?? ENCADRES_INTEGRES));
 }

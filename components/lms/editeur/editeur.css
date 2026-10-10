@@ -217,3 +217,37 @@
 .md-pager-flottant:hover { opacity: 1; }
 .md-sortie-plein-ecran { top: 12px; right: 12px; }
 .md-pager-flottant { bottom: 14px; left: 50%; transform: translateX(-50%); padding: 2px 4px; }
+
+/* ------------------------------------------------------- les encadrés (0.32.2) */
+
+/* Les compteurs repartent à chaque document, à chaque diapositive. */
+.md-rendu { counter-reset: encadre-theoremes encadre-exercices; }
+.md-rendu .callout {
+  --callout: #64748b;
+  margin: 0.9em 0;
+  border-left: 3px solid var(--callout);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--callout) 7%, transparent);
+  overflow: hidden;
+}
+.md-rendu .callout > summary.callout-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  padding: 0.45em 0.8em;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.md-rendu .callout > summary.callout-title::-webkit-details-marker { display: none; }
+.md-rendu .callout .callout-title-icon { display: inline-flex; align-items: center; gap: 0.35em; color: var(--callout); font-weight: 700; }
+.md-rendu .callout .callout-title-icon svg { width: 1em; height: 1em; align-self: center; }
+.md-rendu .callout .callout-type-label { color: var(--callout); font-weight: 700; }
+.md-rendu .callout .callout-title-inner { flex: 1; font-weight: 600; }
+.md-rendu .callout .callout-title-inner:empty { display: none; }
+.md-rendu .callout .callout-chevron { margin-inline-start: auto; color: var(--color-muted-foreground); transition: transform 0.15s; }
+.md-rendu .callout .callout-chevron::before { content: "›"; display: inline-block; font-size: 1.1em; line-height: 1; }
+.md-rendu .callout[open] > summary .callout-chevron { transform: rotate(90deg); }
+.md-rendu .callout .callout-content { padding: 0.1em 0.9em 0.6em; }
+.md-rendu .callout .callout-content > :first-child { margin-top: 0.2em; }
+.md-rendu .callout .callout-content > :last-child { margin-bottom: 0; }

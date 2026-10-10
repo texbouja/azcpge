@@ -30,3 +30,32 @@ describe('enDiapositives', () => {
     expect(rendreDiapositives('A\n\n---\n\nB')).toHaveLength(2);
   });
 });
+
+describe('les encadrés (0.32.2)', () => {
+  it('un encadré se plie : déplié par défaut, plié pour une démonstration, le marqueur l’emporte', () => {
+    const html = rendreMarkdown('> [!theorem] TVI\n> Soit $f$.\n\n> [!proof]\n> Dichotomie.\n\n> [!proof]+ Visible\n> Ouverte.\n\n> [!note]- Repliée\n> Texte.');
+    const d = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html');
+    const etats = Array.from(d.querySelectorAll('details.callout')).map((x) => [x.getAttribute('data-callout'), x.hasAttribute('open')]);
+    expect(etats).toEqual([['theorem', true], ['proof', false], ['proof', true], ['note', false]]);
+    expect(d.querySelector('details[data-callout="theorem"] .callout-type-label')?.textContent).toBe('Théorème');
+    expect(d.querySelector('details[data-callout="theorem"] .callout-title-inner')?.textContent).toBe('TVI');
+    // Sans titre, le libellé seul : « Proof » s'efface.
+    expect(d.querySelector('details[data-callout="proof"] .callout-title-inner')?.textContent).toBe('');
+    expect(d.querySelectorAll('.callout-chevron')).toHaveLength(4);
+  });
+
+  it('un type du centre prend son libellé ; un type inconnu se rend quand même', () => {
+    const html = rendreMarkdown('> [!rappel] Bornes\n> x\n\n> [!inconnu]\n> y', { encadres: [{ nom: 'rappel', libelle: 'Rappel', numerotation: 'aucune', couleur: 'tip', plie: false, integre: false }] });
+    expect(html).toContain('<span class="callout-type-label">Rappel</span>');
+    expect(html).toContain('data-callout="inconnu"');
+  });
+});
+
+describe('un encadré revenu du texte riche', () => {
+  it('une ligne vide après le titre : le titre reste le titre, le contenu le contenu', () => {
+    const html = rendreMarkdown('> [!theorem]- TVI\n>\n> Soit $f$.');
+    const d = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html');
+    expect(d.querySelector('.callout-title-inner')?.textContent).toBe('TVI');
+    expect(d.querySelector('.callout-content')?.textContent).toContain('Soit');
+  });
+});
