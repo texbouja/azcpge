@@ -20,7 +20,6 @@ export const surlignageMarkdown = HighlightStyle.define([
   { tag: t.keyword, class: "md-t-commande" },
   { tag: [t.processingInstruction, t.contentSeparator, t.meta], class: "md-t-marque" },
   { tag: t.comment, class: "md-t-commentaire" },
-  // L'en-tête YAML (0.32.7) : ses clés, ses valeurs.
+  // Les clés de l'en-tête YAML (0.32.7) ; ses valeurs, par `surlignageYaml`.
   { tag: [t.propertyName, t.definition(t.propertyName)], class: "md-t-yaml-cle" },
-  { tag: [t.string, t.number, t.bool, t.null, t.atom], class: "md-t-yaml-valeur" },
 ]);

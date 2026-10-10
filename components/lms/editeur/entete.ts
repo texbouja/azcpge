@@ -1,4 +1,7 @@
 import { EditorState, type Extension } from "@codemirror/state";
+import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { yamlLanguage } from "@codemirror/lang-yaml";
+import { tags as t } from "@lezer/highlight";
 import type { CompletionContext, CompletionResult } from "@codemirror/autocomplete";
 import { linter, type Diagnostic } from "@codemirror/lint";
 import { CLES_DE_L_ENTETE, TYPES_DE_DOCUMENT, separerEntete } from "@/lib/lms/entete";
@@ -45,8 +48,15 @@ function completer(ctx: CompletionContext): CompletionResult | null {
   return null;
 }
 
+/**
+ * Les valeurs de l'en-tête : le YAML les marque `content`, comme le
+ * Markdown ses paragraphes — la teinte ne vaut que dans le YAML.
+ */
+const surlignageYaml = HighlightStyle.define([{ tag: [t.content, t.string, t.number, t.bool, t.null, t.atom], class: "md-t-yaml-valeur" }], { scope: yamlLanguage });
+
 export function enteteYaml(libelles: LibellesDeLEntete): Extension {
   return [
+    syntaxHighlighting(surlignageYaml),
     // Hors de toute langue : l'en-tête est du YAML, le reste du Markdown.
     EditorState.languageData.of(() => [{ autocomplete: completer }]),
     linter(
