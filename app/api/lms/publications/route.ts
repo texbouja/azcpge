@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adresseInconnue } from '@/lib/lms/droits-nommes';
 import { and, desc, eq, ilike, inArray, or } from 'drizzle-orm';
-import { classes, cohortes, lmsDroits, lmsPieces, lmsPublications, lmsPublicationsClasses, lmsPublicationsCohortes, lmsVisites } from '@/db/schema';
+import { classes, cohortes, cohortesSeries, lmsCategories, lmsDroits, lmsPieces, lmsPublications, lmsPublicationsClasses, lmsPublicationsCohortes, lmsVisites } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { noter } from '@/lib/sis/evenements';
@@ -173,6 +173,17 @@ export async function POST(request: NextRequest) {
       // première de l'auteur.
       if (!classeIds.length && !matiereId) {
         matiereId = permises.find((k) => k.matiereId)?.matiereId ?? acteur.enseignes.find((c) => c.annee === acteur.anneeCourante)?.matiereId ?? '';
+      }
+      // **Sa catégorie est sa nature** (0.20.3) : non choisie.
+      if (!classeIds.length && champs.ok) {
+        const [lue] = await acteur.base
+          .select({ categorieId: lmsCategories.id })
+          .from(cohortes)
+          .innerJoin(cohortesSeries, eq(cohortesSeries.id, cohortes.serieId))
+          .innerJoin(lmsCategories, eq(lmsCategories.nature, cohortesSeries.nature))
+          .where(eq(cohortes.id, cohorteIds[0]))
+          .limit(1);
+        if (lue) champs.valeur.categorieId = lue.categorieId;
       }
     }
 

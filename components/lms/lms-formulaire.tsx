@@ -140,14 +140,17 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
         </header>
 
         <div className="space-y-3 px-4 py-4">
-          <label className="block space-y-1">
-            <span className="text-xs text-muted-foreground">{t("champ_categorie")}</span>
-            <select value={categorieId} onChange={(e) => setCategorieId(e.target.value)} className={champ("categorieId")}>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>{c.nom}</option>
-              ))}
-            </select>
-          </label>
+          {/* Dans une activité, la catégorie est sa nature (0.20.3) : le socle la pose. */}
+          {portee.genre !== "cohorte" && (
+            <label className="block space-y-1">
+              <span className="text-xs text-muted-foreground">{t("champ_categorie")}</span>
+              <select value={categorieId} onChange={(e) => setCategorieId(e.target.value)} className={champ("categorieId")}>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>{c.nom}</option>
+                ))}
+              </select>
+            </label>
+          )}
 
           <label className="block space-y-1">
             <span className="text-xs text-muted-foreground">{t("champ_titre")}</span>
