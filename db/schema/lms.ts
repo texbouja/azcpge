@@ -9,7 +9,7 @@ import { sql } from 'drizzle-orm';
 import { boolean, index, integer, pgTable, primaryKey, text, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { heureMurale, instant } from './colonnes';
 import { classes, matieres } from './personnes';
-import { cohortes } from './cohortes';
+import { cohortes, cohortesNatures } from './cohortes';
 
 export const lmsCategories = pgTable('lms_categories', {
   id: text('id').primaryKey(),
@@ -18,7 +18,15 @@ export const lmsCategories = pgTable('lms_categories', {
   abrege: text('abrege'),
   /** Une clé de la palette des étiquettes de Mail (`KEYWORD_PALETTE`). */
   couleur: text('couleur'),
-  rang: integer('rang').notNull()
+  rang: integer('rang').notNull(),
+  /**
+   * La nature d'activité dont c'est la catégorie (0.20.3) : une publication
+   * d'activité prend la catégorie de sa nature. Nulle : une catégorie de
+   * *Mes cours*, figée.
+   */
+  nature: text('nature')
+    .unique()
+    .references(() => cohortesNatures.id, { onDelete: 'cascade' })
 });
 
 export const lmsPublications = pgTable(

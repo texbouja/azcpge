@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { eq, inArray, notInArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull, notInArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { lmsCategories, lmsPublications } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
@@ -36,7 +36,8 @@ export async function PUT(request: NextRequest) {
 
     const base = baseSis();
     const ids = voulues.map((c) => c.id);
-    const retirees = await base.select({ id: lmsCategories.id }).from(lmsCategories).where(notInArray(lmsCategories.id, ids));
+    // Les catégories des natures (0.20.3) se règlent avec leur nature, dans Paramètres : jamais d'ici.
+    const retirees = await base.select({ id: lmsCategories.id }).from(lmsCategories).where(and(notInArray(lmsCategories.id, ids), isNull(lmsCategories.nature)));
     if (retirees.length) {
       const portees = await base
         .select({ id: lmsPublications.categorieId })
@@ -49,7 +50,7 @@ export async function PUT(request: NextRequest) {
     await base.transaction(async (tx) => {
       // Les rangs sont uniques : on les écarte d'abord, pour qu'un échange de
       // places ne heurte pas la contrainte en chemin.
-      const toutes = await tx.select({ id: lmsCategories.id }).from(lmsCategories);
+      const toutes = await tx.select({ id: lmsCategories.id }).from(lmsCategories).where(isNull(lmsCategories.nature));
       for (const [i, c] of toutes.entries()) await tx.update(lmsCategories).set({ rang: 1000 + i }).where(eq(lmsCategories.id, c.id));
       if (retirees.length) await tx.delete(lmsCategories).where(inArray(lmsCategories.id, retirees.map((r) => r.id)));
       for (const c of voulues) {

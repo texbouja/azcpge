@@ -141,7 +141,7 @@ export interface Categorie {
 
 export async function lireLesCategories(base: Base): Promise<Categorie[]> {
   return base
-    .select({ id: lmsCategories.id, nom: lmsCategories.nom, abrege: lmsCategories.abrege, couleur: lmsCategories.couleur })
+    .select({ id: lmsCategories.id, nom: lmsCategories.nom, abrege: lmsCategories.abrege, couleur: lmsCategories.couleur, nature: lmsCategories.nature })
     .from(lmsCategories)
     .orderBy(asc(lmsCategories.rang));
 }

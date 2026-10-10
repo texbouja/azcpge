@@ -6,6 +6,8 @@ export interface Categorie {
   nom: string;
   abrege: string | null;
   couleur: string | null;
+  /** La nature d'activité dont c'est la catégorie (0.20.3) ; nulle : une catégorie de *Mes cours*. */
+  nature?: string | null;
 }
 
 export interface DonneesCours extends DonneesLms {

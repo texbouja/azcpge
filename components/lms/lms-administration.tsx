@@ -34,7 +34,8 @@ async function envoyer(url: string, methode: string, corps: unknown) {
 
 export function LmsAdministration({ titre, categories, onChange }: LmsAdministrationProps) {
   const t = useTranslations("lms");
-  const [liste, setListe] = useState(categories);
+  // Les catégories des natures (0.20.3) se règlent avec elles, dans Paramètres.
+  const [liste, setListe] = useState(() => categories.filter((c) => !c.nature));
   const [nouvelle, setNouvelle] = useState("");
   const [de, setDe] = useState("");
   const [a, setA] = useState("");

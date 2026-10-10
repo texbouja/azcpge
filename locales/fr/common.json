@@ -996,7 +996,8 @@
       "content_senders": "Contenu et expéditeurs",
       "about_data": "À propos et données",
       "debug": "Débogage",
-      "lms_encadres": "Encadrés"
+      "lms_encadres": "Encadrés",
+      "lms_natures": "Natures"
     },
     "tab_groups": {
       "lms": "LMS",
@@ -2348,6 +2349,23 @@
       "enregistrer": "Enregistrer",
       "enregistre": "Enregistré",
       "echec": "Indisponible. Réessayez plus tard."
+    },
+    "natures": {
+      "title": "Natures",
+      "description": "Les natures des activités des professeurs ; la pastille est celle de leurs publications.",
+      "nom": "Nom",
+      "abrege": "Abrégé",
+      "couleur": "Couleur",
+      "retirer": "Retirer",
+      "retirer_impossible": "Une activité la porte",
+      "nouvelle": "Nouvelle nature",
+      "ajouter": "Ajouter",
+      "enregistrer": "Enregistrer",
+      "enregistre": "Enregistré",
+      "echec": "Indisponible. Réessayez plus tard.",
+      "refus_nom_invalide": "Une nature sans nom.",
+      "refus_nom_double": "« {nom} » figure deux fois.",
+      "refus_nature_utilisee": "« {nom} » porte des activités."
     }
   },
   "errors": {

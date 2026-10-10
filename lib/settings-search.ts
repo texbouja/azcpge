@@ -29,6 +29,7 @@ export type SettingsSearchTab =
   | 'sis_baremes'
   | 'lms_colles'
   | 'lms_encadres'
+  | 'lms_natures'
   | 'about_data'
   | 'themes'
   | 'plugins'
@@ -144,6 +145,7 @@ export const tabSearchPaths: Record<Tab, string[]> = {
   sis_baremes: ['settings.sis.baremes_title', 'settings.sis.grille_colles_title'],
   lms_colles: ['settings.lms'],
   lms_encadres: ['settings.encadres'],
+  lms_natures: ['settings.natures'],
   about_data: ['settings.advanced'],
   themes: [],
   plugins: [],
@@ -179,6 +181,7 @@ export const tabKeywords: Record<Tab, string> = {
   sis_baremes: 'coefficients weighting bareme colles grille rubriques marking',
   lms_colles: 'colles rapports publication enonces reports',
   lms_encadres: 'encadres callouts theoreme demonstration solution plier',
+  lms_natures: 'natures activites atelier renforcement categorie',
   about_data: 'export import storage quota privacy backup',
   themes: 'custom theme css skin appearance',
   plugins: 'extensions addons',

@@ -999,7 +999,8 @@
       "content_senders": "Content & Senders",
       "about_data": "About & Data",
       "debug": "Debug",
-      "lms_encadres": "Callouts"
+      "lms_encadres": "Callouts",
+      "lms_natures": "Natures"
     },
     "tab_groups": {
       "lms": "LMS",
@@ -2348,6 +2349,23 @@
       "enregistrer": "Save",
       "enregistre": "Saved",
       "echec": "Unavailable. Try again later."
+    },
+    "natures": {
+      "title": "Natures",
+      "description": "Kinds of teacher activities; the badge is that of their publications.",
+      "nom": "Name",
+      "abrege": "Short",
+      "couleur": "Colour",
+      "retirer": "Remove",
+      "retirer_impossible": "An activity uses it",
+      "nouvelle": "New kind",
+      "ajouter": "Add",
+      "enregistrer": "Save",
+      "enregistre": "Saved",
+      "echec": "Unavailable. Try again later.",
+      "refus_nom_invalide": "A kind without a name.",
+      "refus_nom_double": "“{nom}” appears twice.",
+      "refus_nature_utilisee": "“{nom}” has activities."
     }
   },
   "errors": {

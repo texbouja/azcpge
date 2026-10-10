@@ -20,7 +20,7 @@ import type { Detail, Portee } from "@/components/lms/types";
 export interface LmsFormulaireProps {
   portee: Portee;
   matiereId: string | null;
-  categories: Array<{ id: string; nom: string }>;
+  categories: Array<{ id: string; nom: string; nature?: string | null }>;
   /** Les classes qu'on peut viser ; vide pour l'espace de tous les professeurs. */
   cibles: Array<{ id: string; nom: string }>;
   ciblesParDefaut: string[];
@@ -37,7 +37,9 @@ interface Fichier {
   heure: string;
 }
 
-export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesParDefaut, detail, reprise, onFerme, onFait }: LmsFormulaireProps) {
+export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, ciblesParDefaut, detail, reprise, onFerme, onFait }: LmsFormulaireProps) {
+  // Les catégories de *Mes cours* ; celles des natures d'activité (0.20.3) n'y figurent pas.
+  const categories = toutes.filter((c) => !c.nature);
   const t = useTranslations("lms");
   const client = useAuthStore((s) => s.client);
   const pub = detail?.publication;

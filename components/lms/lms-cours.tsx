@@ -169,7 +169,8 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, docu
                 className="w-full rounded-md border border-border bg-background ps-9 pe-3 py-2 text-sm"
               />
             </div>
-            <MenuCategories categories={donnees.categories} filtre={filtre} onChoisir={setFiltre} />
+            {/* Une activité n'a qu'une catégorie, sa nature (0.20.3) : rien à filtrer. */}
+            {portee.genre !== "cohorte" && <MenuCategories categories={donnees.categories.filter((c) => !c.nature)} filtre={filtre} onChoisir={setFiltre} />}
           </div>
 
           {envoyes !== null && <p className="text-sm text-muted-foreground">{t("annonce_envoyee", { n: envoyes })}</p>}
