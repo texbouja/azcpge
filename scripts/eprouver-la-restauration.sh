@@ -82,7 +82,12 @@ base="$(echo "$lus" | tr '\n' ' ')"
 
 etape="Stalwart, restauré"
 $D volume create "$VSW" >/dev/null
-$D run --rm -v "$VOLUME":/s:ro -v "$VSW":/r "$IMAGE" tar xzf "/s/$NUIT/stalwart.tar.gz" -C /r
+# Les nuits d'avant le 0.10.7 (lot 7) ont des archives compressées : les deux formes se lisent.
+$D run --rm -v "$VOLUME":/s:ro -v "$VSW":/r "$IMAGE" sh -euc 'cd "/s/$1"
+  if [ -f stalwart.tar ]; then tar xf stalwart.tar -C /r; else tar xzf stalwart.tar.gz -C /r; fi' sh "$NUIT"
+# Une copie restaurée ne voit jamais l'espace des fichiers : sans réseau, et
+# sans ses clés — une Stalwart restaurée y rangerait, ou y effacerait, selon
+# un index ancien.
 $D run -d --name "$SW" --network none --env-file "$ENV_STALWART" \
   --mount "type=volume,src=$VSW,dst=/var/lib/stalwart,volume-subpath=d" \
   --mount "type=volume,src=$VSW,dst=/etc/stalwart,volume-subpath=c" \
@@ -102,9 +107,9 @@ etape="Overleaf et les réglages"
 # la nuit, pas d'ici : une archive renommée (atelier → overleaf, 4 oct.) ou
 # manquante ne passe plus en silence. Au moins celle des réglages.
 $D run --rm -v "$VOLUME":/s:ro "$IMAGE" sh -euc 'cd "/s/$1"
-  archives=$(grep -o "[^ ]*\.tar\.gz$" MANIFESTE | sort -u)
-  echo "$archives" | grep -qx socle.tar.gz
-  for f in $archives; do tar tzf "$f" >/dev/null; done' sh "$NUIT"
+  archives=$(grep -oE "[^ ]*\.tar(\.gz)?$" MANIFESTE | sort -u)
+  echo "$archives" | grep -qxE "socle\.tar(\.gz)?"
+  for f in $archives; do case "$f" in *.gz) tar tzf "$f" >/dev/null ;; *) tar tf "$f" >/dev/null ;; esac; done' sh "$NUIT"
 
 trap - EXIT
 detruire

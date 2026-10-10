@@ -5,14 +5,20 @@
 # dossier daté du volume nommé `sauvegardes-nuit` :
 #
 #   sis.sql            la base du SIS et du LMS (pg_dump, comme avant une migration)
-#   stalwart.tar.gz    les données et la configuration de Stalwart — **service
+#   stalwart.tar       les données et la configuration de Stalwart — **service
 #                      arrêté** : sa base RocksDB ne se copie fidèlement qu'à
 #                      l'arrêt (documentation de la version posée). Moins d'une
 #                      minute ; un courrier entrant est réessayé par l'expéditeur.
-#   overleaf.tar.gz     les projets d'Overleaf et sa base Mongo, Overleaf arrêté
-#   socle.tar.gz       les réglages du socle et les abonnements du relais
+#   overleaf.tar       les projets d'Overleaf et sa base Mongo, Overleaf arrêté
+#   socle.tar          les réglages du socle et les abonnements du relais
 #   MANIFESTE          ce que la nuit contient, tailles et empreintes ; écrit en
 #                      dernier : une nuit sans MANIFESTE n'est pas complète
+#
+# Les fichiers de Stalwart et d'Overleaf vivent dans leurs espaces du
+# stockage d'objets (0.10.7), gardés par leurs versions un an : la nuit ne
+# porte que leurs index et leurs bases. Ses archives ne sont **pas
+# compressées** : la copie distante compresse elle-même, et ne déduplique
+# d'une nuit à l'autre que ce qui ne l'est pas déjà.
 #
 # Puis **la copie hors de la machine** (0.10.7) : la nuit part chiffrée dans
 # le stockage d'objets, qui tient la garde longue — sept nuits, huit
@@ -85,7 +91,7 @@ $D exec "$STALWART_CONTENEUR" sh -c 'curl -s --max-time 10 -u "$STALWART_RECOVER
 $D stop -t 30 "$STALWART_CONTENEUR" >/dev/null
 # shellcheck disable=SC2086
 $D run --rm -v "$STALWART_DONNEES":/d:ro $config -v "$VOLUME":/s "$IMAGE" \
-  sh -euc 'cd / && tar czf "/s/$1/stalwart.tar.gz" d $( [ -d /c ] && echo c )' sh "$NUIT.encours"
+  sh -euc 'cd / && tar cf "/s/$1/stalwart.tar" d $( [ -d /c ] && echo c )' sh "$NUIT.encours"
 relancer_stalwart
 trap echouer EXIT
 etape="Stalwart, de retour"
@@ -99,7 +105,7 @@ if [ "$SANS_OVERLEAF" != "1" ]; then
   relancer_overleaf() { $D start overleaf-mongo >/dev/null 2>&1 || true; $D start overleaf >/dev/null 2>&1 || true; }
   trap 'relancer_overleaf; echouer' EXIT
   $D stop -t 30 overleaf overleaf-mongo >/dev/null
-  $D run --rm -v /opt/overleaf/donnees:/a:ro -v "$VOLUME":/s "$IMAGE" sh -euc 'cd / && tar czf "/s/$1/overleaf.tar.gz" a' sh "$NUIT.encours"
+  $D run --rm -v /opt/overleaf/donnees:/a:ro -v "$VOLUME":/s "$IMAGE" sh -euc 'cd / && tar cf "/s/$1/overleaf.tar" a' sh "$NUIT.encours"
   relancer_overleaf
   trap echouer EXIT
 fi
@@ -108,7 +114,7 @@ fi
 etape="le socle"
 montages=""; for v in $VOLUMES_DU_SOCLE; do montages="$montages -v $v:/v/$v:ro"; done
 # shellcheck disable=SC2086
-$D run --rm $montages -v "$VOLUME":/s "$IMAGE" sh -euc 'cd / && tar czf "/s/$1/socle.tar.gz" v' sh "$NUIT.encours"
+$D run --rm $montages -v "$VOLUME":/s "$IMAGE" sh -euc 'cd / && tar cf "/s/$1/socle.tar" v' sh "$NUIT.encours"
 
 # — le manifeste, en dernier, puis la nuit prend son nom
 etape="le manifeste"
