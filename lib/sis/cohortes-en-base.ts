@@ -15,6 +15,7 @@ import {
   cohortesNatures,
   cohortesSeries,
   inscriptions,
+  lmsCategories,
   matieres,
   personnes
 } from '@/db/schema';
@@ -29,7 +30,8 @@ export type Origine = 'officielle' | 'professeur';
 export const estUnDoublon = (e: unknown) => (e as { code?: string })?.code === '23505';
 
 export interface ContexteDesCohortes {
-  natures: Array<{ id: string; evaluee: boolean; droitMembres: string; droitAnimateurs: string }>;
+  /** `nom` : celui d'une nature d'activité (0.20.3), tenu par sa catégorie ; les officielles se traduisent. */
+  natures: Array<{ id: string; evaluee: boolean; droitMembres: string; droitAnimateurs: string; nom?: string }>;
   series: Array<{ id: string; nature: string; libelle: string }>;
   classes: Array<{ id: string; nom: string }>;
   eleves: Array<{ id: string; nom: string; classeIds: string[] }>;
@@ -48,11 +50,22 @@ export async function contexteDesCohortes(
   origine: Origine = 'officielle',
   seriesDe?: string
 ): Promise<ContexteDesCohortes> {
-  const lesNatures = base
-    .select()
-    .from(cohortesNatures)
-    .where(eq(cohortesNatures.officielle, origine === 'officielle'))
-    .orderBy(asc(cohortesNatures.id));
+  // Les natures d'activité (0.20.3) sont celles qui ont leur catégorie : leur nom, leur ordre.
+  const lesNatures =
+    origine === 'officielle'
+      ? base.select().from(cohortesNatures).where(eq(cohortesNatures.officielle, true)).orderBy(asc(cohortesNatures.id))
+      : base
+          .select({
+            id: cohortesNatures.id,
+            evaluee: cohortesNatures.evaluee,
+            droitMembres: cohortesNatures.droitMembres,
+            droitAnimateurs: cohortesNatures.droitAnimateurs,
+            nom: lmsCategories.nom
+          })
+          .from(cohortesNatures)
+          .innerJoin(lmsCategories, eq(lmsCategories.nature, cohortesNatures.id))
+          .where(eq(cohortesNatures.officielle, false))
+          .orderBy(asc(lmsCategories.rang));
   const [natures, series, lesClasses, inscrits, enseignants, lesMatieres] = await Promise.all([
     lesNatures,
     base
@@ -89,7 +102,7 @@ export async function contexteDesCohortes(
   }
 
   return {
-    natures: natures.map((n) => ({ id: n.id, evaluee: n.evaluee, droitMembres: n.droitMembres, droitAnimateurs: n.droitAnimateurs })),
+    natures: natures.map((n) => ({ id: n.id, evaluee: n.evaluee, droitMembres: n.droitMembres, droitAnimateurs: n.droitAnimateurs, ...('nom' in n ? { nom: n.nom } : {}) })),
     series,
     classes: lesClasses,
     eleves: [...eleves.values()],

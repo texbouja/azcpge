@@ -22,6 +22,8 @@ export interface Nature {
   id: string;
   droitMembres: string;
   droitAnimateurs: string;
+  /** Le nom d'une nature d'activité (0.20.3) ; les officielles se traduisent. */
+  nom?: string;
 }
 
 export interface ContexteFormulaire {
@@ -132,6 +134,7 @@ export function FormulaireCohorte({
   contexte,
   adresse,
   retirable = true,
+  natureInitiale,
   onFerme,
   onEcrite,
 }: {
@@ -142,6 +145,8 @@ export function FormulaireCohorte({
   adresse: string;
   /** Un encadrant corrige sans pouvoir retirer. */
   retirable?: boolean;
+  /** La nature d'où l'on part (0.20.3) : la page d'une nature ouvre la modale sur elle. */
+  natureInitiale?: string;
   onFerme: () => void;
   onEcrite: () => void;
 }) {
@@ -149,7 +154,7 @@ export function FormulaireCohorte({
   const professeur = mode === "professeur";
   // Une activité close devient une archive, sans retour : on confirme.
   const [aConfirmer, setAConfirmer] = useState(false);
-  const premiere = contexte.natures[0];
+  const premiere = contexte.natures.find((n) => n.id === natureInitiale) ?? contexte.natures[0];
   const [nature, setNature] = useState(cohorte?.nature ?? premiere?.id ?? "");
   const [serieId, setSerieId] = useState(cohorte?.serieId ?? "");
   const [nouvelleSerie, setNouvelleSerie] = useState("");
@@ -160,7 +165,8 @@ export function FormulaireCohorte({
   const [membres, setMembres] = useState(new Set(cohorte?.membres ?? []));
   const [filtre, setFiltre] = useState("");
   const [animateurs, setAnimateurs] = useState(cohorte?.animateurs ?? []);
-  const [matiereId, setMatiereId] = useState(cohorte?.matiereId ?? "");
+  // Une seule matière : la sienne, d'office.
+  const [matiereId, setMatiereId] = useState(cohorte?.matiereId ?? (contexte.matieres.length === 1 ? contexte.matieres[0].id : ""));
   const [droitMembres, setDroitMembres] = useState(cohorte?.droitMembres ?? premiere?.droitMembres ?? "lire");
   const [droitAnimateurs, setDroitAnimateurs] = useState(cohorte?.droitAnimateurs ?? premiere?.droitAnimateurs ?? "editer");
   const [enCours, setEnCours] = useState(false);
@@ -204,8 +210,9 @@ export function FormulaireCohorte({
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
         body: JSON.stringify({
           nature,
+          // Une activité a sa série, que le socle nomme (0.20.3) : rien à envoyer à sa naissance.
           serieId: serieId || undefined,
-          nouvelleSerie: serieId ? undefined : nouvelleSerie,
+          nouvelleSerie: serieId || professeur ? undefined : nouvelleSerie,
           nom,
           debutLe,
           finLe: plus.finLe ?? finLe,
@@ -253,57 +260,105 @@ export function FormulaireCohorte({
         </header>
 
         <div className="space-y-3 px-4 py-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <label className="block space-y-1">
-              <span className="text-xs text-muted-foreground">{t("champ_nature")}</span>
-              <select
-                value={nature}
-                disabled={!!cohorte}
-                onChange={(e) => {
-                  const n = contexte.natures.find((x) => x.id === e.target.value);
-                  setNature(e.target.value);
-                  setSerieId("");
-                  if (n) {
-                    setDroitMembres(n.droitMembres);
-                    setDroitAnimateurs(n.droitAnimateurs);
-                  }
-                }}
-                className={champ("nature")}
-              >
-                {contexte.natures.map((n) => (
-                  <option key={n.id} value={n.id}>
-                    {t(`nature_${n.id}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block space-y-1">
-              <span className="text-xs text-muted-foreground">{t("champ_serie")}</span>
-              <select value={serieId} onChange={(e) => setSerieId(e.target.value)} className={champ("serieId")}>
-                <option value="">{t("cohorte_serie_nouvelle")}</option>
-                {series.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.libelle}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block space-y-1">
-              <span className="text-xs text-muted-foreground">{t("champ_nom")}</span>
-              <input value={nom} onChange={(e) => setNom(e.target.value)} className={champ("nom")} />
-            </label>
-          </div>
+          {professeur ? (
+            // **Une activité** (0.20.3) : son nom et sa nature sur une ligne ; sa série, le socle la tient.
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className="text-xs text-muted-foreground">{t("champ_nom")}</span>
+                <input value={nom} onChange={(e) => setNom(e.target.value)} className={champ("nom")} />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs text-muted-foreground">{t("champ_nature")}</span>
+                <select
+                  value={nature}
+                  disabled={!!cohorte}
+                  onChange={(e) => {
+                    const n = contexte.natures.find((x) => x.id === e.target.value);
+                    setNature(e.target.value);
+                    setSerieId("");
+                    if (n) {
+                      setDroitMembres(n.droitMembres);
+                      setDroitAnimateurs(n.droitAnimateurs);
+                    }
+                  }}
+                  className={champ("nature")}
+                >
+                  {contexte.natures.map((n) => (
+                    <option key={n.id} value={n.id}>
+                      {n.nom ?? t(`nature_${n.id}`)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <label className="block space-y-1">
+                  <span className="text-xs text-muted-foreground">{t("champ_nature")}</span>
+                  <select
+                    value={nature}
+                    disabled={!!cohorte}
+                    onChange={(e) => {
+                      const n = contexte.natures.find((x) => x.id === e.target.value);
+                      setNature(e.target.value);
+                      setSerieId("");
+                      if (n) {
+                        setDroitMembres(n.droitMembres);
+                        setDroitAnimateurs(n.droitAnimateurs);
+                      }
+                    }}
+                    className={champ("nature")}
+                  >
+                    {contexte.natures.map((n) => (
+                      <option key={n.id} value={n.id}>
+                        {n.nom ?? t(`nature_${n.id}`)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-xs text-muted-foreground">{t("champ_serie")}</span>
+                  <select value={serieId} onChange={(e) => setSerieId(e.target.value)} className={champ("serieId")}>
+                    <option value="">{t("cohorte_serie_nouvelle")}</option>
+                    {series.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.libelle}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-xs text-muted-foreground">{t("champ_nom")}</span>
+                  <input value={nom} onChange={(e) => setNom(e.target.value)} className={champ("nom")} />
+                </label>
+              </div>
 
-          {!serieId && (
-            <label className="block space-y-1">
-              <span className="text-xs text-muted-foreground" title={t("cohorte_serie_aide")}>
-                {t("cohorte_serie_nouvelle")}
-              </span>
-              <input value={nouvelleSerie} onChange={(e) => setNouvelleSerie(e.target.value)} className={champ("serieId")} />
-            </label>
+              {!serieId && (
+                <label className="block space-y-1">
+                  <span className="text-xs text-muted-foreground" title={t("cohorte_serie_aide")}>
+                    {t("cohorte_serie_nouvelle")}
+                  </span>
+                  <input value={nouvelleSerie} onChange={(e) => setNouvelleSerie(e.target.value)} className={champ("serieId")} />
+                </label>
+              )}
+            </>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className={cn("grid gap-3", professeur ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2")}>
+            {professeur && (
+              <label className="col-span-2 block space-y-1 sm:col-span-1">
+                <span className="text-xs text-muted-foreground">{t("champ_matiere")}</span>
+                <select value={matiereId} onChange={(e) => setMatiereId(e.target.value)} className={champ("matiereId")}>
+                  {contexte.matieres.length !== 1 && <option value="">—</option>}
+                  {contexte.matieres.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.nom}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label className="block space-y-1">
               <span className="text-xs text-muted-foreground">{t("champ_du")}</span>
               <input type="date" value={debutLe} onChange={(e) => setDebutLe(e.target.value)} className={champ("debutLe")} />
@@ -368,18 +423,6 @@ export function FormulaireCohorte({
 
           {professeur && (
             <>
-              <label className="block space-y-1">
-                <span className="text-xs text-muted-foreground">{t("champ_matiere")}</span>
-                <select value={matiereId} onChange={(e) => setMatiereId(e.target.value)} className={champ("matiereId")}>
-                  <option value="">—</option>
-                  {contexte.matieres.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.nom}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
               <ChampEncadrants
                 enseignants={contexte.enseignants}
                 choisis={animateurs}

@@ -10,7 +10,7 @@ import { bornesDeLAnnee } from '@/lib/sis/calendrier';
 import { lireLaCohorte } from '@/lib/sis/cohorte';
 import { cohortesDeLAnnee, connusDe, contexteDesCohortes, ecrireLaCohorte, estUnDoublon } from '@/lib/sis/cohortes-en-base';
 import { peutCorriger, peutRetirer } from '@/lib/lms/cohortes';
-import { demandeur } from '@/lib/lms/cohortes-route';
+import { demandeur, pourLeProfesseur, serieLibre } from '@/lib/lms/cohortes-route';
 import { logger } from '@/lib/logger';
 
 export async function GET(request: NextRequest) {
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     const { base, qui, annee, aujourdhui } = d;
     const [lesCohortes, contexte] = await Promise.all([
       cohortesDeLAnnee(base, annee, 'professeur', qui.tout ? undefined : { adresse: qui.adresse, personneId: qui.personneId }),
-      contexteDesCohortes(base, annee, 'professeur', qui.tout ? undefined : qui.adresse)
+      contexteDesCohortes(base, annee, 'professeur', qui.tout ? undefined : qui.adresse).then((c) => pourLeProfesseur(base, qui, annee, c))
     ]);
     // Une série qu'on voit par une cohorte qu'on encadre reste proposée.
     const connues = new Set(contexte.series.map((s) => s.id));
@@ -51,8 +51,16 @@ export async function POST(request: NextRequest) {
   const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
 
   try {
-    const lu = lireLaCohorte(corps, connusDe(await contexteDesCohortes(base, annee, 'professeur', qui.adresse), bornesDeLAnnee(annee)));
+    // Chaque activité a sa série, au nom de l'activité (0.20.3) : rien de ce que dit le navigateur.
+    const nature = typeof corps.nature === 'string' ? corps.nature : '';
+    const nom = typeof corps.nom === 'string' ? corps.nom : '';
+    corps.serieId = undefined;
+    corps.nouvelleSerie = nature && nom.trim() ? await serieLibre(base, annee, nature, nom) : '';
+    const contexte = await pourLeProfesseur(base, qui, annee, await contexteDesCohortes(base, annee, 'professeur', qui.adresse));
+    const lu = lireLaCohorte(corps, connusDe(contexte, bornesDeLAnnee(annee)));
     if (!lu.ok) return NextResponse.json({ error: lu.error, champs: lu.champs }, { status: 400 });
+    // La matière est celle de ce qu'on y publie : exigée.
+    if (!lu.cohorte.matiereId) return NextResponse.json({ error: 'matiere_manquante', champs: ['matiereId'] }, { status: 400 });
 
     const r = await ecrireLaCohorte(base, null, lu.cohorte, annee, qui.adresse, 'professeur');
     if (!r.ok) return NextResponse.json(r, { status: 409 });
