@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { EditorView } from "@codemirror/view";
 import {
@@ -48,7 +48,11 @@ interface Vue {
   state: { sliceDoc: (a: number, b: number) => string; doc: { toString: () => string } };
 }
 
-export function EditeurMarkdown({
+/**
+ * Mémoïsé (0.32.3) : la frappe met à jour le parent à chaque touche, et CodeMirror
+ * tient son texte lui-même — rien à refaire ici tant que ses propriétés ne changent pas.
+ */
+export const EditeurMarkdown = memo(function EditeurMarkdown({
   valeur,
   onChange,
   fichiers = [],
@@ -221,7 +225,7 @@ export function EditeurMarkdown({
       <div ref={hote} className={cn("text-sm [&_.cm-editor.cm-focused]:outline-none", pleineHauteur ? "min-h-0 flex-1 [&_.cm-editor]:h-full" : "[&_.cm-editor]:min-h-[240px]")} />
     </div>
   );
-}
+});
 
 interface Outil {
   cle: string;

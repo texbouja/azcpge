@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import type { Editor } from "@tiptap/react";
@@ -109,6 +109,8 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
 
 
   // Les images du dossier se lisent une fois, pour la visionneuse ; leurs URL se rendent au départ.
+  // Stable d'une frappe à l'autre : l'éditeur, mémoïsé, ne se refait pas (0.32.3).
+  const nomsDesFichiers = useMemo(() => ouvert?.fichiers.map((f) => f.nom) ?? [], [ouvert?.fichiers]);
   const cleDesImages = ouvert?.fichiers.map((f) => `${f.nom}|${f.blobId ?? ""}`).join(",") ?? "";
   useEffect(() => {
     if (!client || !ouvert) return;
@@ -328,7 +330,7 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
           </div>
           <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-4 p-4 md:grid-cols-2">
             <div className={cn("flex min-h-0 min-w-0 flex-col", panneau !== "texte" && "hidden md:flex")}>
-              <EditeurMarkdown key={ouvert.id} valeur={ouvert.texte} fichiers={ouvert.fichiers.map((f) => f.nom)} onChange={setTexte} encadres={encadres} pleineHauteur />
+              <EditeurMarkdown key={ouvert.id} valeur={ouvert.texte} fichiers={nomsDesFichiers} onChange={setTexte} encadres={encadres} pleineHauteur />
             </div>
             <VisionneuseMarkdown texte={texte} images={images} encadres={encadres} className={cn("min-w-0 rounded-md border border-border", panneau !== "apercu" && "hidden md:flex")} />
           </div>

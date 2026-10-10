@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, Maximize, Minimize, Presentation } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -21,10 +21,59 @@ import "@/components/lms/editeur/editeur.css";
  *   en sort.
  *
  * Le HTML vient de `rendreMarkdown`, nettoyé.
+ *
+ * **La réactivité** (0.32.3) : le rendu suit le texte **après une pause de
+ * frappe** (200 ms), non à chaque touche — la frappe n'attend jamais le
+ * rendu ; et un encadré déplié **le reste** d'un rendu à l'autre.
  */
 const MEMOIRE_PRESENTATION = "azcpge.lms.editeur.presentation";
+const PAUSE_DE_FRAPPE = 200;
 
-export function VisionneuseMarkdown({
+/** La valeur, une fois la frappe posée : la première tout de suite, les suivantes après la pause. */
+function useApresLaPause<T>(valeur: T, ms: number): T {
+  const [posee, setPosee] = useState(valeur);
+  useEffect(() => {
+    if (Object.is(valeur, posee)) return;
+    const minuteur = window.setTimeout(() => setPosee(valeur), ms);
+    return () => window.clearTimeout(minuteur);
+  }, [valeur, posee, ms]);
+  return posee;
+}
+
+/**
+ * **L'état des encadrés pliés, gardé d'un rendu à l'autre** : par type et par
+ * rang dans le texte (le 2e `proof`). Le rendu remplace le HTML entier ; ce
+ * que le lecteur a déplié ou replié se repose aussitôt, avant d'être peint.
+ */
+function useEncadresGardes(racine: React.RefObject<HTMLElement | null>, html: string | null | undefined) {
+  const etats = useRef(new Map<string, boolean>());
+  const cle = (d: HTMLDetailsElement, tous: HTMLDetailsElement[]) => {
+    const nom = d.dataset.callout ?? "";
+    return `${nom}#${tous.filter((x) => x.dataset.callout === nom).indexOf(d)}`;
+  };
+  useEffect(() => {
+    const r = racine.current;
+    if (!r) return;
+    const suivre = (e: Event) => {
+      const d = e.target as HTMLDetailsElement;
+      if (!(d instanceof HTMLDetailsElement) || !d.classList.contains("callout")) return;
+      etats.current.set(cle(d, Array.from(r.querySelectorAll<HTMLDetailsElement>("details.callout"))), d.open);
+    };
+    r.addEventListener("toggle", suivre, true);
+    return () => r.removeEventListener("toggle", suivre, true);
+  }, [racine]);
+  useLayoutEffect(() => {
+    const r = racine.current;
+    if (!r || !etats.current.size) return;
+    const tous = Array.from(r.querySelectorAll<HTMLDetailsElement>("details.callout"));
+    for (const d of tous) {
+      const voulu = etats.current.get(cle(d, tous));
+      if (voulu !== undefined && d.open !== voulu) d.open = voulu;
+    }
+  }, [racine, html]);
+}
+
+export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   texte,
   images,
   encadres,
@@ -69,8 +118,10 @@ export function VisionneuseMarkdown({
     else void cadre.current?.requestFullscreen().catch(() => undefined);
   };
 
-  const html = useMemo(() => (presentation ? null : rendreMarkdown(texte, { images, encadres })), [texte, images, encadres, presentation]);
-  const diapositives = useMemo(() => (presentation ? rendreDiapositives(texte, { images, encadres }) : []), [texte, images, encadres, presentation]);
+  const rendu = useApresLaPause(texte, PAUSE_DE_FRAPPE);
+  const html = useMemo(() => (presentation ? null : rendreMarkdown(rendu, { images, encadres })), [rendu, images, encadres, presentation]);
+  const diapositives = useMemo(() => (presentation ? rendreDiapositives(rendu, { images, encadres }) : []), [rendu, images, encadres, presentation]);
+  useEncadresGardes(cadre, presentation ? diapositives.join("") : html);
   const feuille = useMemo(() => (encadres ? feuilleDesEncadres([...encadres]) : null), [encadres]);
   const total = diapositives.length;
   // La page reste dans les bornes quand le texte perd des diapositives.
@@ -157,4 +208,4 @@ export function VisionneuseMarkdown({
       )}
     </div>
   );
-}
+});

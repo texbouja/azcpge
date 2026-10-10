@@ -55,9 +55,28 @@ function inclusions(md: MarkdownIt) {
   });
 }
 
+/**
+ * **KaTeX, en cache** (0.32.3) : le rendu suit la frappe, et chaque formule
+ * se recomposait à chaque touche — 96 formules, 120 ms par caractère. Une
+ * formule inchangée se relit ici ; seule celle qu'on écrit se compose.
+ */
+const CACHE_MAX = 4000;
+const formules = new Map<string, string>();
+const katexEnCache = Object.assign(Object.create(katex) as typeof katex, {
+  renderToString(latex: string, options?: katex.KatexOptions): string {
+    const cle = `${options?.displayMode ? 'B' : 'L'}${latex}`;
+    const lue = formules.get(cle);
+    if (lue !== undefined) return lue;
+    const html = katex.renderToString(latex, options);
+    if (formules.size >= CACHE_MAX) formules.delete(formules.keys().next().value!);
+    formules.set(cle, html);
+    return html;
+  }
+});
+
 function moteur(options: OptionsDeRendu): MarkdownIt {
   const md = new MarkdownIt({ html: true, linkify: true, typographer: false });
-  md.use(markdownItKatex, { katex, throwOnError: false, enableMathBlockInHtml: true, enableMathInlineInHtml: true });
+  md.use(markdownItKatex, { katex: katexEnCache, throwOnError: false, enableMathBlockInHtml: true, enableMathInlineInHtml: true });
   md.use(inclusions);
   // Un type du centre se nomme par son libellé ; ceux d'Obsidian gardent leur icône.
   const types = options.encadres ?? ENCADRES_INTEGRES;
