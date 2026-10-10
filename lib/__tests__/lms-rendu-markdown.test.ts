@@ -92,3 +92,12 @@ describe('les fichiers qu’un texte appelle (0.32.4)', () => {
   });
 });
 
+describe('l’en-tête YAML ne se rend pas (0.32.7)', () => {
+  it('ni à l’écran, bloc à bloc, ni en diapositive', () => {
+    const texte = '---\ntype: cours\n---\n# Titre\n\nTexte.\n\n---\n\nSuite.';
+    expect(rendreMarkdown(texte)).not.toContain('type');
+    expect(rendreParBlocs(texte).map((b) => b.html).join('')).not.toContain('cours');
+    expect(rendreDiapositives(texte)).toHaveLength(2);
+  });
+});
+

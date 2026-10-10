@@ -21,6 +21,9 @@
  * Les encadrés se numérotent alors au DOM (`numeroterLesEncadres`), non par
  * compteur CSS : un bloc isolé (`content-visibility`) n'en transmet pas.
  *
+ * **L'en-tête YAML** (0.32.7) ne se rend pas : ni filet, ni titre, ni
+ * diapositive.
+ *
  * **Le mode présentation** découpe le texte en diapositives au `---` seul
  * sur sa ligne, après une ligne vide — là même où Markdown trace un filet.
  */
@@ -32,6 +35,7 @@ import { ENCADRES_INTEGRES, type TypeDEncadre } from '@/lib/lms/encadres';
 import katex from 'katex';
 import DOMPurify from 'dompurify';
 import { sansSources } from '@/lib/sis/banque';
+import { sansEntete } from '@/lib/lms/entete';
 
 export interface OptionsDeRendu {
   /** Par nom de fichier du dossier : l'adresse où l'image se lit (une URL d'objet). */
@@ -184,7 +188,7 @@ export interface Bloc {
 export function rendreParBlocs(texte: string, options: OptionsDeRendu = {}): Bloc[] {
   const types = options.encadres ?? ENCADRES_INTEGRES;
   const { md, blocs } = moteurEnCache(options);
-  const src = sansSources(texte).replace(/\r\n?/g, '\n');
+  const src = sansSources(sansEntete(texte)).replace(/\r\n?/g, '\n');
   const env = {};
   const jetons = md.parse(src, env);
   const tete = jetons.filter((j) => j.level === 0 && j.nesting !== -1);
@@ -221,7 +225,7 @@ export function numeroterLesEncadres(racine: ParentNode, types: readonly TypeDEn
 }
 
 export function rendreMarkdown(texte: string, options: OptionsDeRendu = {}): string {
-  return propre(moteur(options).render(sansSources(texte)), options.encadres ?? ENCADRES_INTEGRES);
+  return propre(moteur(options).render(sansSources(sansEntete(texte))), options.encadres ?? ENCADRES_INTEGRES);
 }
 
 /**
@@ -249,5 +253,5 @@ export function enDiapositives(texte: string): string[] {
 
 export function rendreDiapositives(texte: string, options: OptionsDeRendu = {}): string[] {
   const md = moteur(options);
-  return enDiapositives(sansSources(texte)).map((d) => propre(md.render(d), options.encadres ?? ENCADRES_INTEGRES));
+  return enDiapositives(sansSources(sansEntete(texte))).map((d) => propre(md.render(d), options.encadres ?? ENCADRES_INTEGRES));
 }
