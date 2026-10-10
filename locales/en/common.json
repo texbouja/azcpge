@@ -4196,6 +4196,7 @@
     "editeur_nouveau": "New document",
     "editeur_document": "Document",
     "editeur_enregistre": "Saved",
+    "editeur_a_enregistrer": "Unsaved",
     "editeur_deposer_titre": "An image or a PDF, next to the document",
     "editeur_vide": "No documents.",
     "editeur_texte": "Text",

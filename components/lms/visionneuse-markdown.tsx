@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Maximize, Minimize, Presentation } from "luc
 import { cn } from "@/lib/utils";
 import { rendreDiapositives, rendreMarkdown } from "@/lib/lms/rendu-markdown";
 import { feuilleDesEncadres, type TypeDEncadre } from "@/lib/lms/encadres";
+import type { SourceDeTexte } from "@/lib/lms/source-de-texte";
 import "katex/dist/katex.min.css";
 import "@/components/lms/editeur/editeur.css";
 
@@ -22,22 +23,71 @@ import "@/components/lms/editeur/editeur.css";
  *
  * Le HTML vient de `rendreMarkdown`, nettoyé.
  *
- * **La réactivité** (0.32.3) : le rendu suit le texte **après une pause de
- * frappe** (200 ms), non à chaque touche — la frappe n'attend jamais le
- * rendu ; et un encadré déplié **le reste** d'un rendu à l'autre.
+ * **La réactivité** (0.32.3, 0.32.4) : la visionneuse lit le texte à sa
+ * source, **après une pause de frappe** et quand le navigateur a le temps —
+ * une touche ne refait rien ici ; seuls les blocs changés se remplacent
+ * (`poserLeRendu`) ; un encadré déplié **le reste** d'un rendu à l'autre.
  */
 const MEMOIRE_PRESENTATION = "azcpge.lms.editeur.presentation";
-const PAUSE_DE_FRAPPE = 200;
+const PAUSE_DE_FRAPPE = 400;
 
-/** La valeur, une fois la frappe posée : la première tout de suite, les suivantes après la pause. */
-function useApresLaPause<T>(valeur: T, ms: number): T {
-  const [posee, setPosee] = useState(valeur);
+const auRepos = (f: () => void): (() => void) => {
+  if (typeof window.requestIdleCallback === "function") {
+    const id = window.requestIdleCallback(f, { timeout: 500 });
+    return () => window.cancelIdleCallback(id);
+  }
+  const id = window.setTimeout(f, 0);
+  return () => window.clearTimeout(id);
+};
+
+/** Le texte de la source, une fois la frappe posée : tout de suite au départ, ensuite après la pause. */
+function useTextePose(source: SourceDeTexte, ms: number): string {
+  const [pose, setPose] = useState(() => source.lire());
   useEffect(() => {
-    if (Object.is(valeur, posee)) return;
-    const minuteur = window.setTimeout(() => setPosee(valeur), ms);
-    return () => window.clearTimeout(minuteur);
-  }, [valeur, posee, ms]);
-  return posee;
+    let minuteur: number | undefined;
+    let annuler: (() => void) | undefined;
+    const suivre = () => {
+      window.clearTimeout(minuteur);
+      annuler?.();
+      minuteur = window.setTimeout(() => {
+        annuler = auRepos(() => setPose(source.lire()));
+      }, ms);
+    };
+    setPose(source.lire());
+    const fin = source.abonner(suivre);
+    return () => {
+      fin();
+      window.clearTimeout(minuteur);
+      annuler?.();
+    };
+  }, [source, ms]);
+  return pose;
+}
+
+/**
+ * **Le rendu posé bloc à bloc** : les blocs de tête et de queue inchangés
+ * restent en place — leurs formules ne se recomposent ni ne se remettent en
+ * page ; seul le milieu changé se remplace. L'empreinte d'un bloc est son
+ * HTML d'origine, que le pliage d'un encadré ne touche pas.
+ */
+const empreintes = new WeakMap<Node, string>();
+const empreinte = (n: Node) => (n instanceof Element ? n.outerHTML : `${n.nodeType}:${n.textContent}`);
+function poserLeRendu(cible: HTMLElement, html: string) {
+  const modele = document.createElement("template");
+  modele.innerHTML = html;
+  const neufs = Array.from(modele.content.childNodes);
+  const cles = neufs.map(empreinte);
+  const anciens = Array.from(cible.childNodes);
+  let debut = 0;
+  while (debut < anciens.length && debut < neufs.length && empreintes.get(anciens[debut]) === cles[debut]) debut++;
+  let fin = 0;
+  while (fin < anciens.length - debut && fin < neufs.length - debut && empreintes.get(anciens[anciens.length - 1 - fin]) === cles[neufs.length - 1 - fin]) fin++;
+  const avant = anciens[anciens.length - fin] ?? null;
+  for (const n of anciens.slice(debut, anciens.length - fin)) n.remove();
+  neufs.slice(debut, neufs.length - fin).forEach((n, k) => {
+    empreintes.set(n, cles[debut + k]);
+    cible.insertBefore(n, avant);
+  });
 }
 
 /**
@@ -74,12 +124,13 @@ function useEncadresGardes(racine: React.RefObject<HTMLElement | null>, html: st
 }
 
 export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
-  texte,
+  source,
   images,
   encadres,
   className,
 }: {
-  texte: string;
+  /** Le texte, lu à sa source (0.32.4) : la frappe ne repasse pas par ici. */
+  source: SourceDeTexte;
   images?: ReadonlyMap<string, string>;
   /** Les types d'encadré du centre (0.32.2). */
   encadres?: readonly TypeDEncadre[];
@@ -118,9 +169,13 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
     else void cadre.current?.requestFullscreen().catch(() => undefined);
   };
 
-  const rendu = useApresLaPause(texte, PAUSE_DE_FRAPPE);
+  const rendu = useTextePose(source, PAUSE_DE_FRAPPE);
   const html = useMemo(() => (presentation ? null : rendreMarkdown(rendu, { images, encadres })), [rendu, images, encadres, presentation]);
   const diapositives = useMemo(() => (presentation ? rendreDiapositives(rendu, { images, encadres }) : []), [rendu, images, encadres, presentation]);
+  const corps = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (corps.current && html !== null) poserLeRendu(corps.current, html);
+  }, [html]);
   useEncadresGardes(cadre, presentation ? diapositives.join("") : html);
   const feuille = useMemo(() => (encadres ? feuilleDesEncadres([...encadres]) : null), [encadres]);
   const total = diapositives.length;
@@ -203,7 +258,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
         </div>
       ) : (
         <div className={cn("min-h-0 flex-1 overflow-auto", pleinEcran ? "px-[8vw] py-[6vh]" : "px-5 py-4")}>
-          <div className="md-rendu" dangerouslySetInnerHTML={{ __html: html ?? "" }} />
+          <div ref={corps} className="md-rendu" />
         </div>
       )}
     </div>

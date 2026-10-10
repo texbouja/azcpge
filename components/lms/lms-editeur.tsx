@@ -10,6 +10,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
 import type { TypeDEncadre } from "@/lib/lms/encadres";
+import { creerSource } from "@/lib/lms/source-de-texte";
 import { useAuthStore } from "@/stores/auth-store";
 import { RichTextEditor } from "@/components/email/rich-text-editor";
 import { Inclusion } from "@/components/lms/inclusion-tiptap";
@@ -60,7 +61,6 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
   const demande = depuis.parametre("doc");
   const [documents, setDocuments] = useState<DocumentListe[] | null>(null);
   const [ouvert, setOuvert] = useState<Ouvert | null>(null);
-  const [texte, setTexte] = useState("");
   const [etat, setEtat] = useState<Etat>("enregistre");
   const [erreur, setErreur] = useState<string | null>(null);
   const [panneau, setPanneau] = useState<"texte" | "apercu">("texte");
@@ -77,6 +77,9 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
   const pose = useRef(false);
   /** Ce qui est au serveur : ce qui en diffère reste à enregistrer. */
   const enregistre = useRef("");
+  /** Le texte en cours de frappe, hors de l'état React (0.32.4) : une touche ne refait pas l'écran. */
+  const [source] = useState(() => creerSource());
+  const minuteur = useRef<number | undefined>(undefined);
 
   const lister = useCallback(async () => {
     const r = await apiFetch("/api/lms/contenu", { headers: getActiveAccountSlotHeaders() }).catch(() => null);
@@ -89,8 +92,9 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
     if (!r?.ok) return setErreur(r?.status === 404 ? "contenu_introuvable" : "indisponible");
     const d = (await r.json()) as Ouvert;
     enregistre.current = d.texte;
+    window.clearTimeout(minuteur.current);
+    source.ecrire(d.texte);
     setOuvert(d);
-    setTexte(d.texte);
     setEtat("enregistre");
     setErreur(null);
     try {
@@ -98,7 +102,7 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
     } catch {
       /* préférence de confort */
     }
-  }, []);
+  }, [source]);
 
   useEffect(() => {
     void lister();
@@ -149,8 +153,9 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
   }, [documents, ouvert, demande, ouvrir]);
 
   const enregistrer = useCallback(async () => {
-    if (!ouvert || texte === enregistre.current) return;
-    const envoye = texte;
+    window.clearTimeout(minuteur.current);
+    const envoye = source.lire();
+    if (!ouvert || envoye === enregistre.current) return;
     setEtat("en_cours");
     const r = await apiFetch(`/api/lms/contenu/${encodeURIComponent(ouvert.id)}`, {
       method: "PUT",
@@ -159,16 +164,26 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
     }).catch(() => null);
     if (!r?.ok) return setEtat("echec");
     enregistre.current = envoye;
-    setEtat((e) => (e === "en_cours" ? "enregistre" : e));
-  }, [ouvert, texte]);
+    // Une frappe pendant l'envoi reste à enregistrer.
+    setEtat((e) => (e === "en_cours" ? (source.lire() === envoye ? "enregistre" : "a_enregistrer") : e));
+  }, [ouvert, source]);
 
-  // L'enregistrement suit la frappe, une seconde après la dernière.
-  useEffect(() => {
-    if (!ouvert || texte === enregistre.current) return;
+  // L'enregistrement suit la frappe, une seconde après la dernière ; l'état ne change qu'à la première.
+  const enregistrerApres = useRef(enregistrer);
+  enregistrerApres.current = enregistrer;
+  useEffect(() => () => window.clearTimeout(minuteur.current), []);
+  const aChange = useCallback(() => {
     setEtat("a_enregistrer");
-    const minuteur = window.setTimeout(() => void enregistrer(), 1000);
-    return () => window.clearTimeout(minuteur);
-  }, [texte, ouvert, enregistrer]);
+    window.clearTimeout(minuteur.current);
+    minuteur.current = window.setTimeout(() => void enregistrerApres.current(), 1000);
+  }, []);
+  const changerLeTexte = useCallback(
+    (t: string) => {
+      source.ecrire(t);
+      aChange();
+    },
+    [source, aChange],
+  );
 
   const changerDeDocument = async (id: string) => {
     await enregistrer();
@@ -211,7 +226,7 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
     const r = await apiFetch("/api/lms/contenu/pdf", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-      body: JSON.stringify({ id: ouvert.id, texte }),
+      body: JSON.stringify({ id: ouvert.id, texte: source.lire() }),
     }).catch(() => null);
     setCompose(false);
     if (!r?.ok) {
@@ -271,8 +286,10 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
         )}
         {ouvert && (
           <span className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
-            {etat === "en_cours" || etat === "a_enregistrer" ? (
+            {etat === "en_cours" ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : etat === "a_enregistrer" ? (
+              <span className="block h-1.5 w-1.5 rounded-full bg-muted-foreground" title={t("editeur_a_enregistrer")} />
             ) : etat === "echec" ? (
               <span className="text-destructive">{t("cahier_echec")}</span>
             ) : (
@@ -330,9 +347,9 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
           </div>
           <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-4 p-4 md:grid-cols-2">
             <div className={cn("flex min-h-0 min-w-0 flex-col", panneau !== "texte" && "hidden md:flex")}>
-              <EditeurMarkdown key={ouvert.id} valeur={ouvert.texte} fichiers={nomsDesFichiers} onChange={setTexte} encadres={encadres} pleineHauteur />
+              <EditeurMarkdown key={ouvert.id} valeur={ouvert.texte} fichiers={nomsDesFichiers} onChange={changerLeTexte} encadres={encadres} pleineHauteur />
             </div>
-            <VisionneuseMarkdown texte={texte} images={images} encadres={encadres} className={cn("min-w-0 rounded-md border border-border", panneau !== "apercu" && "hidden md:flex")} />
+            <VisionneuseMarkdown source={source} images={images} encadres={encadres} className={cn("min-w-0 rounded-md border border-border", panneau !== "apercu" && "hidden md:flex")} />
           </div>
         </>
       ) : (
@@ -360,7 +377,10 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
             content=""
             onChange={() => {
               if (!editeur.current || pose.current) return;
-              setTexte(tiptapEnMarkdown(editeur.current.getJSON() as NoeudTiptap));
+              const ed = editeur.current;
+              // Sérialisé à la lecture seulement : à l'enregistrement, pas à chaque touche.
+              source.differer(() => tiptapEnMarkdown(ed.getJSON() as NoeudTiptap));
+              aChange();
             }}
             onEditorReady={(ed) => {
               editeur.current = ed;

@@ -24,8 +24,32 @@ remplaçait le HTML entier.
 - **Un encadré déplié le reste** d'un rendu à l'autre (par type et par
   rang dans le texte).
 
+## Lot 2 — la frappe libérée de React
+
+Sadik, 10 oct. : « pas encore suffisant, l'expérience de rédaction doit
+rester vraiment fluide, sans saccade » ; prêt à renoncer au rendu en temps
+réel (rendu par intention), voire aux encadrés s'ils en sont la cause.
+
+Mesuré : ~88 ms par touche (processeur ralenti ×4), **avec ou sans
+encadrés, avec ou sans formules** — ni les uns ni les autres n'en sont la
+cause. Le JavaScript compte peu ; le reste est le travail du navigateur
+(style, mise en page, peinture) que déclenche chaque touche : l'écran
+entier refait par React (`setTexte`), la visionneuse comprise, et le
+statut d'enregistrement qui tournait tant qu'on tapait.
+
+- **Le texte vit hors de l'état React** (`lib/lms/source-de-texte.ts`) :
+  l'éditeur l'écrit, l'enregistrement et le PDF le lisent, la visionneuse
+  s'y abonne. Une touche ne refait plus aucun rendu React.
+- **La visionneuse rend après la pause (400 ms), quand le navigateur a le
+  temps**, et **ne remplace que les blocs changés** : les formules des
+  autres ne se remettent pas en page.
+- **Le texte riche ne se sérialise plus à chaque touche** : à la lecture.
+- **Le statut ne tourne que pendant l'envoi** ; « à enregistrer » est un
+  point fixe.
+
 ## Lots
 
 | lot | |
 | --- | --- |
 | 1 | la frappe libérée du rendu |
+| 2 | la frappe libérée de React |
