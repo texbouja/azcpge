@@ -104,8 +104,8 @@ export function EncadresSettings() {
                         title={t(`couleur_${c.id}`)}
                         aria-label={t(`couleur_${c.id}`)}
                         onClick={() => changer(x.nom, { couleur: c.id })}
-                        className={cn('h-5 w-5 rounded-full border-2', x.couleur === c.id ? 'border-foreground' : 'border-transparent')}
-                        style={{ background: c.clair, borderStyle: c.id === 'proof' ? 'dashed' : undefined }}
+                        className={cn('h-5 w-5 rounded-full', x.couleur === c.id && 'ring-2 ring-primary ring-offset-2 ring-offset-background')}
+                        style={{ background: c.clair }}
                       />
                     ))}
                   </div>
