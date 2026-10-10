@@ -115,6 +115,34 @@ machine** (Sadik) : la machine perdue, la copie ne se relit qu'avec lui.
    tout sur une seule machine.
 5. **Les espaces d'Overleaf** : créés, les cinq.
 
+## 6 ter. Le passage des fichiers de Stalwart (éprouvé au lot 3)
+
+Stalwart 0.16 ne sait pas passer d'un lieu de fichiers à un autre ; il sait
+exporter et importer. Le passage, tel qu'il a réussi sur une copie :
+
+1. **Une copie** de Stalwart, restaurée d'une nuit, exporte **ses seuls
+   fichiers** — tels qu'ils sont, dans sa base.
+2. **Une instance vide**, réglée sur le stockage d'objets, les importe : ils
+   y partent. (Démarrée **hors réseau** pour être réglée : sinon elle range
+   déjà des fichiers à elle, et l'import refuse.)
+3. **Stalwart en production** est réglé sur le stockage d'objets ; ses
+   fichiers y sont déjà.
+4. **Ce qui est arrivé entre la nuit et le réglage** repasse par le même
+   chemin, depuis une copie prise juste après : l'import est sans effet sur
+   ce qui y est déjà.
+
+Les clés du stockage arrivent à Stalwart par son environnement, depuis le
+coffre ; elles n'entrent pas dans sa configuration.
+
+**Une règle qui en découle** : une copie restaurée de Stalwart — l'épreuve
+du mois, un essai — **ne touche jamais l'espace de production**. Elle
+pourrait y effacer des fichiers qu'elle croit orphelins. L'épreuve du mois
+reste sans réseau ; un essai se fait sous un préfixe à lui.
+
+Aujourd'hui, 30 Mo de fichiers : l'arrêt de Stalwart se compte en
+secondes, la bascule entière en minutes — à faire **avant** que les
+fichiers grossissent.
+
 ## 7. Les lots
 
 | lot | | |
