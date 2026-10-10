@@ -131,3 +131,21 @@ export function inclusion(view: EditorView): boolean {
   startCompletion(view);
   return true;
 }
+
+/**
+ * **Un encadré** (0.32.2) : `> [!` sur sa ligne, la complétion propose les
+ * types ; la sélection devient son contenu.
+ */
+export function encadre(view: EditorView): boolean {
+  const { state } = view;
+  const r = state.selection.main;
+  const dedans = state.sliceDoc(r.from, r.to);
+  const corps = dedans ? `\n${dedans.split("\n").map((l) => `> ${l}`).join("\n")}` : "\n> ";
+  const ligne = state.doc.lineAt(r.from);
+  const avant = r.from === ligne.from && !ligne.text.trim() ? "" : "\n\n";
+  const insere = `${avant}> [!]${corps}`;
+  view.dispatch({ changes: { from: r.from, to: r.to, insert: insere }, selection: { anchor: r.from + avant.length + 4 } });
+  view.focus();
+  startCompletion(view);
+  return true;
+}

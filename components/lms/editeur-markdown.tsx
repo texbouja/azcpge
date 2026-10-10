@@ -19,11 +19,13 @@ import {
   SeparatorHorizontal,
   SquareCode,
   Strikethrough,
+  MessageSquareQuote,
   Table,
   Undo2,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ENCADRES_INTEGRES, TYPES_D_OBSIDIAN, type TypeDEncadre } from "@/lib/lms/encadres";
 import * as geste from "@/components/lms/editeur/commandes";
 import "@/components/lms/editeur/editeur.css";
 
@@ -54,6 +56,7 @@ export function EditeurMarkdown({
   inclure,
   detailBanque,
   pleineHauteur = false,
+  encadres,
   barre = true,
 }: {
   valeur: string;
@@ -67,6 +70,8 @@ export function EditeurMarkdown({
   /** Toute la hauteur de son parent, le texte défilant dedans. */
   pleineHauteur?: boolean;
   barre?: boolean;
+  /** Les types d'encadré du centre : `> [!` les propose (0.32.2). */
+  encadres?: readonly TypeDEncadre[];
 }) {
   const t = useTranslations("lms");
   const hote = useRef<HTMLDivElement>(null);
@@ -77,6 +82,8 @@ export function EditeurMarkdown({
   fichiersRef.current = fichiers;
   const banqueRef = useRef({ banque, inclure, detailBanque });
   banqueRef.current = { banque, inclure, detailBanque };
+  const encadresRef = useRef(encadres ?? ENCADRES_INTEGRES);
+  encadresRef.current = encadres ?? ENCADRES_INTEGRES;
   const initiale = useRef(valeur);
   const [vue, setVue] = useState<EditorView | null>(null);
   const libelles = useRef({
@@ -109,6 +116,34 @@ export function EditeurMarkdown({
         import("@/components/lms/editeur/recherche"),
       ]);
       if (!vivant || !hote.current) return;
+      // `> [!` propose les types d'encadré : ceux du centre, puis ceux d'Obsidian (0.32.2).
+      const typesDEncadre = markdownLanguage.data.of({
+        autocomplete: (ctx: { pos: number; state: { doc: { lineAt: (p: number) => { from: number; text: string } } }; matchBefore: (re: RegExp) => { from: number; to: number; text: string } | null }) => {
+          const tape = ctx.matchBefore(/\[![a-z0-9-]*/);
+          if (!tape) return null;
+          const ligne = ctx.state.doc.lineAt(ctx.pos);
+          if (!/^\s*(>\s*)+$/.test(ligne.text.slice(0, tape.from - ligne.from))) return null;
+          const options = [
+            ...encadresRef.current.map((t) => ({ nom: t.nom, detail: t.libelle })),
+            ...Object.keys(TYPES_D_OBSIDIAN).map((nom) => ({ nom, detail: "Obsidian" })),
+          ];
+          return {
+            from: tape.from + 2,
+            options: options.map((o, rang) => ({
+              label: o.nom,
+              detail: o.detail,
+              type: "keyword",
+              boost: -rang / 100,
+              // Le `]` que CodeMirror ferme d'office à la frappe de `[` s'avale aussi.
+              apply: (view: Vue, _c: unknown, _from: number, to: number) => {
+                const fermant = view.state.sliceDoc(to, to + 1) === "]" ? 1 : 0;
+                view.dispatch({ changes: { from: tape.from, to: to + fermant, insert: `[!${o.nom}] ` }, selection: { anchor: tape.from + o.nom.length + 4 } });
+              },
+            })),
+            filter: true,
+          };
+        },
+      });
       const inclusions = markdownLanguage.data.of({
         autocomplete: (ctx: { matchBefore: (re: RegExp) => { from: number; to: number; text: string } | null; explicit: boolean }) => {
           const tape = ctx.matchBefore(/!?\[\[[^\]\n]*/);
@@ -159,6 +194,7 @@ export function EditeurMarkdown({
           markdown({ base: markdownLanguage, extensions: [Maths] }),
           syntaxHighlighting(surlignageMarkdown),
           inclusions,
+          typesDEncadre,
           keymap.of([
             { key: "Mod-b", run: (v) => geste.entourer(v, "**", "**", "gras") },
             { key: "Mod-i", run: (v) => geste.entourer(v, "*", "*", "italique") },
@@ -230,6 +266,7 @@ function BarreDOutils({ vue }: { vue: EditorView | null }) {
     [
       { cle: "md_lien", icone: Link, geste: geste.lien },
       { cle: "md_inclusion", icone: ImagePlus, geste: geste.inclusion },
+      { cle: "md_encadre", icone: MessageSquareQuote, geste: geste.encadre },
       { cle: "md_tableau", icone: Table, geste: geste.tableau },
       { cle: "md_code_bloc", icone: SquareCode, geste: geste.codeEnBloc },
       { cle: "md_separateur", icone: SeparatorHorizontal, geste: geste.separateur },
