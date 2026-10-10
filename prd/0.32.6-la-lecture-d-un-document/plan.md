@@ -3,7 +3,7 @@
 Sadik, 10 oct. 2026 : dans *Publications*, la zone de lecture d'un
 document respecte la mesure d'usage — un nombre de caractères par ligne
 qui se lit sans fatigue ; et un document gagne une **table des
-matières**, jusqu'aux titres `###`. Toujours visible à gauche sur un
+matières**, jusqu'aux titres `###`. Toujours visible à droite sur un
 grand écran ; sur un petit, derrière un bouton, à droite de *Plein écran*.
 
 ## Tranché
@@ -15,7 +15,7 @@ grand écran ; sur un petit, derrière un bouton, à droite de *Plein écran*.
   — non à *Enregistrer*. Elle suit toujours le texte enregistré, et le
   document ne porte que ce que l'auteur a écrit (`AGENTS.md`, *Données et
   présentation*).
-- **Grand écran** (≥ 1280 px) : la table occupe une colonne à gauche, à
+- **Grand écran** (≥ 1280 px) : la table occupe une colonne à droite, à
   elle son défilement ; le titre où l'on lit y est marqué. **Petit écran**
   : un bouton à droite de *Plein écran* l'ouvre ; choisir un titre la
   referme. En plein écran, la table suit.

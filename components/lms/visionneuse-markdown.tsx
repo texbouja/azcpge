@@ -141,7 +141,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   /**
    * **La lecture d'un document publié** (0.32.6) : la mesure d'usage — 72
    * caractères —, et la table des matières, jusqu'aux `###` : colonne à
-   * gauche sur grand écran, bouton à droite de *Plein écran* sinon.
+   * droite sur grand écran, bouton à droite de *Plein écran* sinon.
    */
   lecture?: boolean;
 }) {
@@ -361,11 +361,6 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
         </div>
       ) : (
         <div className="relative flex min-h-0 flex-1">
-          {avecTable && (
-            <nav aria-label={t("sommaire")} className="hidden w-64 flex-none overflow-y-auto border-e border-border px-2 py-4 xl:block">
-              {table}
-            </nav>
-          )}
           {avecTable && tableOuverte && (
             <nav aria-label={t("sommaire")} className="absolute end-2 top-2 z-20 max-h-[70%] w-[min(20rem,calc(100%-1rem))] overflow-y-auto rounded-md border border-border bg-popover p-2 shadow-lg xl:hidden">
               {table}
@@ -374,6 +369,12 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
           <div ref={defile} className={cn("min-h-0 flex-1 overflow-auto", pleinEcran ? "px-[8vw] py-[6vh]" : "px-5 py-4")}>
             <div ref={corps} className={cn("md-rendu", lecture && "mx-auto max-w-[72ch]")} />
           </div>
+          {/* À droite (Sadik, 10 oct.) : la barre latérale de l'application tient la gauche. */}
+          {avecTable && (
+            <nav aria-label={t("sommaire")} className="hidden w-64 flex-none overflow-y-auto border-s border-border px-2 py-4 xl:block">
+              {table}
+            </nav>
+          )}
         </div>
       )}
     </div>
