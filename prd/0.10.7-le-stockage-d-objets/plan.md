@@ -100,9 +100,13 @@ machine** (Sadik) : la machine perdue, la copie ne se relit qu'avec lui.
 
 1. **Le pays** : le centre est au Maroc, et aucune disposition ne
    l'empêche de garder ses données en Europe. `eu2` convient.
-2. **Les clés** : inconnu. Le lot 1 vérifie ce que la paire de clés
-   ouvre et si les versions sont actives sur chaque espace, et les active
-   si elles ne le sont pas.
+2. **Les clés** : une seule paire pour tout le stockage (Sadik, vérifié
+   au lot 1). Les versions sont actives sur chaque espace, une version
+   remplacée ou effacée gardée trente jours : elles parent une erreur, une
+   purge de trop. Elles ne parent pas qui tiendrait la clé — elle efface
+   aussi les versions ; seule une seconde paire de clés, ou le verrou des
+   objets, le ferait, et Contabo n'offre ni l'une ni, à ce qu'on en voit,
+   l'autre.
 3. **Comme la solution définitive** : rien ne se pose « en attendant ».
    La machine garde **trois nuits** — de quoi restaurer vite sans
    descendre de la copie ; la garde longue (huit semaines, un an) vit

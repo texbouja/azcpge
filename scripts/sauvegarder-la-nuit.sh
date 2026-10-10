@@ -14,9 +14,12 @@
 #   MANIFESTE          ce que la nuit contient, tailles et empreintes ; écrit en
 #                      dernier : une nuit sans MANIFESTE n'est pas complète
 #
-# Puis la garde : les sept dernières nuits, une par semaine sur huit
-# semaines, une par mois sur un an. Un échec sonne sur le téléphone
-# (`alerter.sh`) ; une réussite lève l'alerte.
+# Puis **la copie hors de la machine** (0.10.7) : la nuit part chiffrée dans
+# le stockage d'objets, qui tient la garde longue — sept nuits, huit
+# semaines, un an (`copier-hors-machine.sh`). La machine ne garde que les
+# **trois dernières nuits**, et seulement une fois la copie faite : une copie
+# manquée n'efface rien. Un échec sonne sur le téléphone (`alerter.sh`) ;
+# une réussite lève l'alerte.
 #
 # Sous `ubuntu`, par sa minuterie (`exploitation/taches/`) ; Docker par
 # `deploy`. Un service arrêté est **toujours** relancé, même sur échec.
@@ -111,10 +114,16 @@ $D run --rm $montages -v "$VOLUME":/s "$IMAGE" sh -euc 'cd / && tar czf "/s/$1/s
 etape="le manifeste"
 dans "cd /s/$NUIT.encours && { echo 'nuit $NUIT'; sha256sum *; stat -c '%s %n' *; } > /tmp/m && mv /tmp/m MANIFESTE && chmod 600 * && rm -rf /s/$NUIT && mv /s/$NUIT.encours /s/$NUIT"
 
-# — la garde
+# — la copie hors de la machine ; l'épreuve sur un autre volume n'en fait pas
+if [ "$VOLUME" = "sauvegardes-nuit" ]; then
+  etape="la copie hors de la machine"
+  "$ICI/copier-hors-machine.sh" nuit "$NUIT"
+fi
+
+# — la garde : les trois dernières nuits ; la garde longue est au loin
 etape="la garde"
-nuits="$(dans 'ls -1 /s' | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' || true)"
-a_effacer="$(printf '%s\n' "$nuits" | python3 "$ICI/garde-des-sauvegardes.py" "$NUIT")"
+nuits="$(dans 'ls -1 /s' | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' | sort || true)"
+a_effacer="$(printf '%s\n' "$nuits" | head -n -3)"
 [ -n "$a_effacer" ] && dans "cd /s && rm -rf $(printf '%s ' $a_effacer)"
 
 trap - EXIT

@@ -28,3 +28,9 @@
 
 **Relevé** : `sauvegarder-la-nuit.sh` tourne depuis l'arbre de travail (`azcpge-sauvegarde.service`). Brancher la copie avant que les clés soient au coffre ferait échouer la nuit — et la garde locale avec. Le branchement attend les clés et l'`init`.
 
+**Question** (§ 6, point 2 : une paire de clés par espace ?) — **réponse de Sadik** : une seule pour tout le stockage. Vérifié : la paire liste et ouvre les sept espaces.
+
+**Relevé** : les sept espaces étaient sans versions (`Unversioned`). Posées par l'AWS CLI 2.37.2 (image épinglée ; `AWS_REQUEST_CHECKSUM_CALCULATION=when_required` hors AWS) : `put-bucket-versioning Enabled`, puis un cycle de vie — versions anciennes expirées à 30 jours, envois en plusieurs parties abandonnés à 7. Contabo accepte et relit la règle ; qu'il l'exécute se vérifie après le 10 nov. `get-object-lock-configuration` : erreur de l'outil, sans réponse lisible — verrou des objets non établi.
+
+**Relevé** : dépôt distant créé (`sauvegardes`), les sept nuits de la machine envoyées en 1 min 55 s ; 2,15 Go. La nuit du 9 oct. restaurée depuis Contabo en 14 s, empreintes égales au MANIFESTE ; `restic check` sain.
+

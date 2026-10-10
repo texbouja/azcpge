@@ -219,8 +219,11 @@ travail : `scripts/sauvegarder-sis.sh` (sous `deploy`) les prend, et
 cache de chaque construction (incident du 28 sept.). **La sauvegarde de la
 nuit** (0.10.3) prend, à 2 h 30, la base, Stalwart (arrêté moins d'une
 minute), Overleaf et les réglages du socle dans le volume nommé
-`sauvegardes-nuit`, un dossier par nuit, gardé sept nuits, huit semaines,
-un an (`scripts/sauvegarder-la-nuit.sh`) ; un échec sonne sur le téléphone.
+`sauvegardes-nuit`, un dossier par nuit, les trois dernières seulement
+(`scripts/sauvegarder-la-nuit.sh`) ; **chaque nuit part chiffrée hors de
+la machine** (0.10.7), dans le stockage d'objets, qui tient la garde
+longue — sept nuits, huit semaines, un an (`scripts/copier-hors-machine.sh`) ;
+un échec sonne sur le téléphone.
 Le 1ᵉʳ de chaque mois, la dernière nuit est **restaurée à part, sans réseau,
 et comparée** à ce qu'elle a noté d'elle-même (`scripts/eprouver-la-restauration.sh`). **La garde du
 stockage ne conserve que les images et le cache de construction des
