@@ -1,12 +1,13 @@
 # 0.10.7 — Le stockage d'objets
 
 Sadik, 10 oct. 2026 : un stockage d'objets de 500 Go est souscrit chez
-Contabo, en attendant l'infrastructure définitive. Il portera **les
+Contabo. Le chantier se conduit **comme la solution définitive**, non
+comme un passage (§ 6 bis). Il portera **les
 sauvegardes de la nuit** et **les données de production qui grossissent** —
 d'abord les fichiers de Files et du courrier.
 
-Trois espaces y sont créés : `sauvegardes`, `stalwart` et `overleaf`
-(`eu2.contabostorage.com`).
+Les espaces y sont créés (`eu2.contabostorage.com`) : `sauvegardes`,
+`stalwart`, et les cinq d'Overleaf.
 
 ## 1. Ce qui change depuis 0.10.3
 
@@ -95,6 +96,21 @@ machine** (Sadik) : la machine perdue, la copie ne se relit qu'avec lui.
    `overleaf-communs`, `overleaf-historique`, `overleaf-archives`, par
    exemple — `overleaf` lui-même renommé ou retiré).
 
+## 6 bis. Tranché (Sadik, 10 oct.)
+
+1. **Le pays** : le centre est au Maroc, et aucune disposition ne
+   l'empêche de garder ses données en Europe. `eu2` convient.
+2. **Les clés** : inconnu. Le lot 1 vérifie ce que la paire de clés
+   ouvre et si les versions sont actives sur chaque espace, et les active
+   si elles ne le sont pas.
+3. **Comme la solution définitive** : rien ne se pose « en attendant ».
+   La machine garde **trois nuits** — de quoi restaurer vite sans
+   descendre de la copie ; la garde longue (huit semaines, un an) vit
+   dans la copie distante.
+4. **Les fichiers chez un seul tiers** : accepté — c'est déjà mieux que
+   tout sur une seule machine.
+5. **Les espaces d'Overleaf** : créés, les cinq.
+
 ## 7. Les lots
 
 | lot | | |
@@ -107,5 +123,4 @@ machine** (Sadik) : la machine perdue, la copie ne se relit qu'avec lui.
 | 6 | les fichiers d'Overleaf, en production | la bascule, en dehors des heures de cours |
 | 7 | la nuit refaite | la sauvegarde pour la nouvelle forme, et sa garde |
 
-Le lot 1 attend les clés du stockage ; les lots 4 et 6, le point 4 du § 6 ;
-le lot 5, les espaces du point 5.
+Le lot 1 attend les clés du stockage, au coffre.
