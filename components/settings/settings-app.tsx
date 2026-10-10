@@ -41,6 +41,7 @@ import {
   User,
   UserPen,
   X,
+  MessageSquareQuote,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -71,6 +72,7 @@ import { ContactsSettings } from '@/components/settings/contacts-settings';
 import { SisAbsencesSettings, SisBaremesSettings, SisCentreSettings } from '@/components/settings/sis-settings';
 import { PageDAccueilSettings } from '@/components/settings/page-d-accueil-settings';
 import { LmsCollesSettings } from '@/components/settings/lms-settings';
+import { EncadresSettings } from '@/components/settings/encadres-settings';
 import { useSisStore } from '@/stores/sis-store';
 import { SidebarAppsSettings } from '@/components/settings/sidebar-apps-settings';
 import { NotificationSettings } from '@/components/settings/notification-settings';
@@ -154,6 +156,7 @@ const tabIcons: Record<Tab, LucideIcon> = {
   sis_absences: ClipboardList,
   sis_baremes: Scale,
   lms_colles: ClipboardCheck,
+  lms_encadres: MessageSquareQuote,
   about_data: Info,
   themes: SwatchBook,
   plugins: Puzzle,
@@ -240,6 +243,7 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
   // Les écrans SIS du compte : ils disent si l'onglet *Barèmes* a quelque
   // chose à montrer. La session est partagée avec le module, chargée une fois.
   const sisEcrans = useSisStore((s) => s.session?.ecrans);
+  const sisRoles = useSisStore((s) => s.session?.roles);
   const chargerSis = useSisStore((s) => s.charger);
   useEffect(() => {
     if (isFeatureEnabled('sisEnabled')) chargerSis();
@@ -591,6 +595,10 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
     ...(isFeatureEnabled('sisEnabled') && sisEcrans?.lms?.publier
       ? [{ id: 'lms_colles' as Tab, label: t('tabs.lms_colles'), icon: tabIcons.lms_colles, group: 'lms' as TabGroup }]
       : []),
+    // Les types d'encadré du centre (0.32.2) : une règle du centre, à l'administration seule.
+    ...(isFeatureEnabled('sisEnabled') && sisRoles?.includes('admin')
+      ? [{ id: 'lms_encadres' as Tab, label: t('tabs.lms_encadres'), icon: tabIcons.lms_encadres, group: 'lms' as TabGroup }]
+      : []),
 
     // Privacy & Security
     ...(stalwartFeaturesEnabled ? [{ id: 'security' as Tab, label: t('tabs.security'), icon: tabIcons.security, group: 'privacy' as TabGroup }] : []),
@@ -741,6 +749,7 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
       {effectiveActiveTab === 'sis_absences' && <SisAbsencesSettings />}
       {effectiveActiveTab === 'sis_baremes' && <SisBaremesSettings />}
       {effectiveActiveTab === 'lms_colles' && <LmsCollesSettings />}
+      {effectiveActiveTab === 'lms_encadres' && <EncadresSettings />}
       {effectiveActiveTab === 'files' && <FilesSettingsComponent />}
       {effectiveActiveTab === 'protocol_handlers' && <ProtocolHandlerSettings supportsCalendar={supportsCalendar} />}
       {effectiveActiveTab === 'sidebar_apps' && <SidebarAppsSettings />}

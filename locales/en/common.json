@@ -998,7 +998,8 @@
       "downloads": "Downloads",
       "content_senders": "Content & Senders",
       "about_data": "About & Data",
-      "debug": "Debug"
+      "debug": "Debug",
+      "lms_encadres": "Callouts"
     },
     "tab_groups": {
       "lms": "LMS",
@@ -2318,6 +2319,35 @@
       "preview": {
         "label": "Preview"
       }
+    },
+    "encadres": {
+      "title": "Callouts",
+      "description": "The centre’s callout types in the Markdown editor: > [!name] Title.",
+      "nom": "Name",
+      "libelle": "Label",
+      "numerotation": "Numbering",
+      "couleur": "Colour",
+      "plie": "Folded",
+      "plie_titre": "Folded by default, without + or −",
+      "numerotation_theoremes": "Theorems",
+      "numerotation_exercices": "Exercises",
+      "numerotation_aucune": "None",
+      "couleur_info": "Blue",
+      "couleur_tip": "Green",
+      "couleur_success": "Emerald",
+      "couleur_warning": "Orange",
+      "couleur_danger": "Red",
+      "couleur_example": "Purple",
+      "couleur_quote": "Grey",
+      "couleur_todo": "Amber",
+      "couleur_proof": "Discreet, dashed",
+      "retirer": "Remove",
+      "nouveau": "new-type",
+      "nouveau_titre": "Lowercase, digits, hyphens",
+      "ajouter": "Add",
+      "enregistrer": "Save",
+      "enregistre": "Saved",
+      "echec": "Unavailable. Try again later."
     }
   },
   "errors": {
@@ -4210,7 +4240,8 @@
     "md_quitter_plein_ecran": "Exit full screen (Esc)",
     "md_diapo_precedente": "Previous slide (←)",
     "md_diapo_suivante": "Next slide (→)",
-    "mes_simulations": "My mock orals"
+    "mes_simulations": "My mock orals",
+    "md_encadre": "Callout — theorem, proof…"
   },
   "sis": {
     "ecran_taches": "My tasks",

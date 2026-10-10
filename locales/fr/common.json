@@ -995,7 +995,8 @@
       "downloads": "Téléchargements",
       "content_senders": "Contenu et expéditeurs",
       "about_data": "À propos et données",
-      "debug": "Débogage"
+      "debug": "Débogage",
+      "lms_encadres": "Encadrés"
     },
     "tab_groups": {
       "lms": "LMS",
@@ -2318,6 +2319,35 @@
     "scoped": {
       "back": "Retour à mon compte",
       "managing": "Gestion : {name}"
+    },
+    "encadres": {
+      "title": "Encadrés",
+      "description": "Les types d’encadré du centre, dans l’éditeur Markdown : > [!nom] Titre.",
+      "nom": "Nom",
+      "libelle": "Libellé",
+      "numerotation": "Numérotation",
+      "couleur": "Couleur",
+      "plie": "Plié",
+      "plie_titre": "Replié par défaut, sans + ni −",
+      "numerotation_theoremes": "Théorèmes",
+      "numerotation_exercices": "Exercices",
+      "numerotation_aucune": "Aucune",
+      "couleur_info": "Bleu",
+      "couleur_tip": "Vert",
+      "couleur_success": "Émeraude",
+      "couleur_warning": "Orange",
+      "couleur_danger": "Rouge",
+      "couleur_example": "Violet",
+      "couleur_quote": "Gris",
+      "couleur_todo": "Orangé",
+      "couleur_proof": "Discret, en tirets",
+      "retirer": "Retirer",
+      "nouveau": "nouveau-type",
+      "nouveau_titre": "Minuscules, chiffres, tirets",
+      "ajouter": "Ajouter",
+      "enregistrer": "Enregistrer",
+      "enregistre": "Enregistré",
+      "echec": "Indisponible. Réessayez plus tard."
     }
   },
   "errors": {
@@ -4210,7 +4240,8 @@
     "md_quitter_plein_ecran": "Quitter le plein écran (Échap)",
     "md_diapo_precedente": "Diapositive précédente (←)",
     "md_diapo_suivante": "Diapositive suivante (→)",
-    "mes_simulations": "Mes simulations"
+    "mes_simulations": "Mes simulations",
+    "md_encadre": "Encadré — théorème, démonstration…"
   },
   "sis": {
     "ecran_taches": "Mes tâches",
