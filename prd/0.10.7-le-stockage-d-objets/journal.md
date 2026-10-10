@@ -13,3 +13,8 @@
 **Relevé** : le binaire posé (`stalwart --help`, v0.16.24) offre `--export <PATH>` et `--import <PATH>` — tout le store. Piste du lot 3 : exporter, poser le blob store S3, importer ; à éprouver sur une copie, le serveur arrêté. La page « migration » de la doc courante rend 404 ; celle de 0.15 ne vaut pas pour 0.16.
 
 **Relevé** : l'environnement d'essai de Stalwart a été retiré (clôture de l'essai) : le lot 3 restaure une nuit à part, comme l'épreuve du mois.
+
+**Contradiction** : le plan gardait Overleaf sur la machine ; Sadik crée l'espace `overleaf` le jour même — ses fichiers passent au stockage d'objets (plan § 3.4).
+
+**Relevé** : Overleaf posé = `sharelatex/sharelatex:ext-ce` (image du 10 sept. 2026). Son `settings.js` et `history-v1/config/custom-environment-variables.json` lisent : `OVERLEAF_FILESTORE_BACKEND=s3`, `OVERLEAF_HISTORY_BACKEND=s3`, cinq espaces — `OVERLEAF_FILESTORE_TEMPLATE_FILES_BUCKET_NAME`, `OVERLEAF_HISTORY_PROJECT_BLOBS_BUCKET`, `OVERLEAF_HISTORY_BLOBS_BUCKET`, `OVERLEAF_HISTORY_CHUNKS_BUCKET`, `OVERLEAF_HISTORY_ZIPS_BUCKET` ; `*_S3_ENDPOINT`, `*_S3_PATH_STYLE` (vrai hors AWS), `*_S3_REGION`. Aucun préfixe de clé : un espace par usage. La doc Overleaf (S3) en compte quatre et renvoie la reprise de l'existant à un guide à part. Aujourd'hui : `data/history` 8,4 Mo ; le gros de la nuit Overleaf (290 Mo) est sa base Mongo.
+

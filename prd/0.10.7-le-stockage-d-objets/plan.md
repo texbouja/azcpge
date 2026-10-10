@@ -5,7 +5,7 @@ Contabo, en attendant l'infrastructure définitive. Il portera **les
 sauvegardes de la nuit** et **les données de production qui grossissent** —
 d'abord les fichiers de Files et du courrier.
 
-Deux espaces y sont créés : `sauvegardes` et `stalwart`
+Trois espaces y sont créés : `sauvegardes`, `stalwart` et `overleaf`
 (`eu2.contabostorage.com`).
 
 ## 1. Ce qui change depuis 0.10.3
@@ -49,17 +49,22 @@ longue coupure à 100 Go, et autant de copies entières que de nuits gardées.
    reste petit. D'abord **essayé sur une copie**, restaurée à part depuis
    une nuit ; puis basculé en production : étape nommée, avis, sauvegarde
    d'abord.
-4. **La sauvegarde de la nuit refaite** pour cette forme : l'index de
-   Stalwart, la base, Overleaf, les réglages — les fichiers sont gardés
-   dans leur espace par ses versions.
+4. **Les fichiers d'Overleaf passent aussi au stockage d'objets** (Sadik,
+   10 oct.) — les fichiers déposés dans les projets et leur historique ;
+   le texte des projets reste dans sa base, sur la machine. Même chemin :
+   essayé sur une copie, puis basculé.
+5. **La sauvegarde de la nuit refaite** pour cette forme : l'index de
+   Stalwart, la base du SIS, la base d'Overleaf, les réglages — les
+   fichiers sont gardés dans leurs espaces par leurs versions.
 
 ## 4. Ce qu'on ne fait pas
 
 - **Monter le stockage d'objets comme un disque** de la machine : lent,
   fragile à la moindre coupure, et chaque programme le croirait local.
   Stalwart sait parler à un stockage d'objets ; la sauvegarde aussi.
-- **Déplacer la base du SIS ni Overleaf** : petits, ils restent sur la
-  machine et partent avec la copie de la nuit.
+- **Déplacer les bases** (le SIS, le texte des projets d'Overleaf) :
+  petites, elles restent sur la machine et partent avec la copie de la
+  nuit.
 - **Ouvrir le stockage au public** : rien n'y est lisible sans clé.
 
 ## 5. Les secrets
@@ -82,6 +87,14 @@ machine** (Sadik) : la machine perdue, la copie ne se relit qu'avec lui.
    n'existent que chez Contabo, avec leurs versions. Acceptable jusqu'à
    l'infrastructure définitive, ou une seconde copie ailleurs ?
 
+5. **Les espaces d'Overleaf** : la version posée en demande **cinq**,
+   distincts, et ne sait pas en partager un — les modèles, les fichiers
+   des projets, les fichiers communs, l'historique, les archives. L'espace
+   `overleaf` n'en porte qu'un : quatre restent à créer, nommés par ce
+   qu'ils portent (`overleaf-modeles`, `overleaf-fichiers`,
+   `overleaf-communs`, `overleaf-historique`, `overleaf-archives`, par
+   exemple — `overleaf` lui-même renommé ou retiré).
+
 ## 7. Les lots
 
 | lot | | |
@@ -90,6 +103,9 @@ machine** (Sadik) : la machine perdue, la copie ne se relit qu'avec lui.
 | 2 | l'épreuve depuis la copie | la restauration du mois, depuis `sauvegardes` |
 | 3 | les fichiers de Stalwart, à l'essai | sur une copie restaurée à part ; la durée de l'arrêt mesurée |
 | 4 | les fichiers de Stalwart, en production | la bascule, en dehors des heures de cours |
-| 5 | la nuit refaite | la sauvegarde pour la nouvelle forme, et sa garde |
+| 5 | les fichiers d'Overleaf, à l'essai | sur une copie ; les fichiers existants recopiés |
+| 6 | les fichiers d'Overleaf, en production | la bascule, en dehors des heures de cours |
+| 7 | la nuit refaite | la sauvegarde pour la nouvelle forme, et sa garde |
 
-Le lot 1 attend les clés du stockage ; le lot 4 attend le point 4 du § 6.
+Le lot 1 attend les clés du stockage ; les lots 4 et 6, le point 4 du § 6 ;
+le lot 5, les espaces du point 5.
