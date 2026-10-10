@@ -117,7 +117,7 @@ export async function GET(request: NextRequest) {
           programmeePour: l.programmeePour,
           retireeLe: l.retireeLe,
           echec: ecrit ? l.echec : null,
-          pieces: siennes.filter((x) => ecrit || !x.enAttente).length,
+          pieces: siennes.filter((x) => !x.rattacheeA && (ecrit || !x.enAttente)).length,
           nouveau: eleve && !!l.publieeLe && (!vueLe || l.publieeLe > vueLe),
           modifiable: ecrit
         };
@@ -218,12 +218,25 @@ export async function POST(request: NextRequest) {
         .innerJoin(lmsPublications, eq(lmsPublications.id, lmsPieces.publicationId))
         .where(and(inArray(lmsPieces.id, reprises), eq(lmsPublications.auteur, acteur.adresse)));
       if (siennes.length !== reprises.length) return NextResponse.json({ error: 'reprise_hors_portee', champs: ['reprises'] }, { status: 400 });
-      const noeuds = await lireNoeuds(ctx.creds, ctx.lmsId, siennes.map((p) => p.noeud));
-      if (noeuds.length !== siennes.length || noeuds.some((n) => !n.blobId)) {
+      // Un document reprend ses compagnons (0.32.4).
+      const compagnons = await acteur.base
+        .select({ noeud: lmsPieces.noeud, rattacheeA: lmsPieces.rattacheeA })
+        .from(lmsPieces)
+        .where(inArray(lmsPieces.rattacheeA, siennes.map((p) => p.id)));
+      const noeuds = await lireNoeuds(ctx.creds, ctx.lmsId, [...siennes, ...compagnons].map((p) => p.noeud));
+      const parNoeud = new Map(noeuds.map((n) => [n.id, n]));
+      const fichier = (noeud: string) => {
+        const n = parNoeud.get(noeud);
+        return n?.blobId ? { blobId: n.blobId, nom: n.name, type: n.type || 'application/octet-stream' } : null;
+      };
+      if ([...siennes, ...compagnons].some((p) => !fichier(p.noeud))) {
         return NextResponse.json({ error: 'reprise_hors_portee', champs: ['reprises'] }, { status: 400 });
       }
       pieces.valeur.push(
-        ...noeuds.map((n) => ({ blobId: n.blobId as string, nom: n.name, type: n.type || 'application/octet-stream', programmeePour: null }))
+        ...siennes.map((p) => {
+          const siens = compagnons.filter((c) => c.rattacheeA === p.id).map((c) => fichier(c.noeud)!);
+          return { ...fichier(p.noeud)!, programmeePour: null, ...(siens.length ? { compagnons: siens } : {}) };
+        })
       );
       if (pieces.valeur.length > MAX_PIECES) return NextResponse.json({ error: 'trop_de_pieces', champs: ['pieces'] }, { status: 400 });
     }

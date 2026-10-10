@@ -89,7 +89,15 @@ export interface PieceEntree {
   type: string;
   /** Heure murale, `YYYY-MM-DDTHH:MM` — vide : avec la publication. */
   programmeePour: string | null;
+  /**
+   * Ses compagnons (0.32.4) : les images et le PDF d'un document joint
+   * depuis Contenu — posés à côté de lui, publiés et retirés avec lui.
+   */
+  compagnons?: Array<{ blobId: string; nom: string; type: string }>;
 }
+
+/** Les octets de toutes les pièces, compagnons compris : le quota les compte tous. */
+export const blobsDesPieces = (pieces: PieceEntree[]) => pieces.flatMap((p) => [p.blobId, ...(p.compagnons ?? []).map((c) => c.blobId)]);
 
 export interface DroitEntree {
   adresse: string;
@@ -426,23 +434,32 @@ async function poserLesPieces(
   const enAttente = pieces.some((p) => pieceEnAttente(p, heurePublication));
   const attente = enAttente ? await attenteDe(ctx, noeuds, racine, publicationId) : null;
 
-  const creations = pieces.map((p) => {
-    const parent = pieceEnAttente(p, heurePublication) ? (attente as string) : dossier;
-    const nom = nomLibre(noeuds, parent, p.nom);
+  // Une pièce, puis ses compagnons, au même endroit et à la même heure.
+  const aPoser = pieces.flatMap((p, i) => [
+    { piece: p, fichier: p as { blobId: string; nom: string; type: string }, rang: rangDepart + i, compagnon: false },
+    ...(p.compagnons ?? []).map((c) => ({ piece: p, fichier: c, rang: rangDepart + i, compagnon: true }))
+  ]);
+  const creations = aPoser.map(({ piece, fichier }) => {
+    const parent = pieceEnAttente(piece, heurePublication) ? (attente as string) : dossier;
+    const nom = nomLibre(noeuds, parent, fichier.nom);
     noeuds.push({ id: `tmp-${nom}`, name: nom, parentId: parent });
-    return { name: nom, parentId: parent, blobId: p.blobId, type: p.type, shareWith: partage };
+    return { name: nom, parentId: parent, blobId: fichier.blobId, type: fichier.type, shareWith: partage };
   });
 
   const ids = await creer(ctx.creds, ctx.lmsId, creations);
-  pieces.forEach((p, i) => {
-    const attend = pieceEnAttente(p, heurePublication);
+  let document: string | null = null;
+  aPoser.forEach(({ piece, rang, compagnon }, i) => {
+    const attend = pieceEnAttente(piece, heurePublication);
+    const id = crypto.randomUUID();
+    if (!compagnon) document = id;
     lignes.push({
-      id: crypto.randomUUID(),
+      id,
       publicationId,
       noeud: ids[i],
-      rang: rangDepart + i,
-      programmeePour: attend ? (p.programmeePour as string) : null,
-      publieeLe: null
+      rang,
+      programmeePour: attend ? (piece.programmeePour as string) : null,
+      publieeLe: null,
+      rattacheeA: compagnon ? document : null
     });
   });
   return lignes;
@@ -473,7 +490,7 @@ export async function creerPublication(
   if (!matiere) throw new PublicationRefusee('Matière inconnue.', 'matiere_inconnue');
 
   // Le quota du socle (0.10.4, lot 3) : refusée entière, avant le premier dossier.
-  await exigerLaPlaceDesPieces(ctx.creds, ctx.base, entree.pieces.map((p) => p.blobId), ctx.lmsId);
+  await exigerLaPlaceDesPieces(ctx.creds, ctx.base, blobsDesPieces(entree.pieces), ctx.lmsId);
 
   const noeuds = await tousLesNoeuds(ctx.creds, ctx.lmsId);
   const parentMatiere = entree.espace ? racine : await dossierEnfant(ctx.creds, ctx.lmsId, noeuds, racine, matiere.nomCourt);
@@ -546,7 +563,7 @@ export async function ajouterPieces(
   if (!racine) throw new PublicationRefusee('Le dossier n’est pas encore préparé.', 'dossier_absent');
 
   // Le quota de qui dépose (0.10.4, lot 3), toutes les pièces ensemble.
-  await exigerLaPlaceDesPieces(ctx.creds, ctx.base, pieces.map((p) => p.blobId), ctx.lmsId);
+  await exigerLaPlaceDesPieces(ctx.creds, ctx.base, blobsDesPieces(pieces), ctx.lmsId);
 
   const existantes = await ctx.base.select({ rang: lmsPieces.rang }).from(lmsPieces).where(eq(lmsPieces.publicationId, publicationId));
   const rang = existantes.reduce((m, p) => Math.max(m, p.rang + 1), 0);
@@ -562,12 +579,14 @@ export async function ajouterPieces(
   await ctx.base.update(lmsPublications).set({ modifieeLe: new Date() }).where(eq(lmsPublications.id, publicationId));
 }
 
-/** Retire une pièce : le fichier et sa ligne. */
+/** Retire une pièce : ses fichiers — compagnons compris — et ses lignes. */
 export async function retirerPiece(ctx: Contexte, pieceId: string): Promise<void> {
   const [piece] = await ctx.base.select().from(lmsPieces).where(eq(lmsPieces.id, pieceId)).limit(1);
   if (!piece) return;
-  // Un refus garde la ligne : le fichier ne reste pas orphelin dans Files.
-  await supprimer(ctx.creds, ctx.lmsId, [piece.noeud]);
+  const compagnons = await ctx.base.select({ noeud: lmsPieces.noeud }).from(lmsPieces).where(eq(lmsPieces.rattacheeA, pieceId));
+  // Un refus garde les lignes : les fichiers ne restent pas orphelins dans Files.
+  await supprimer(ctx.creds, ctx.lmsId, [piece.noeud, ...compagnons.map((c) => c.noeud)]);
+  // Les lignes des compagnons suivent la sienne (`ON DELETE CASCADE`).
   await ctx.base.delete(lmsPieces).where(eq(lmsPieces.id, pieceId));
   const [pub] = await ctx.base
     .update(lmsPublications)
@@ -664,6 +683,8 @@ export interface PieceLue {
   rang: number;
   programmeePour: string | null;
   enAttente: boolean;
+  /** La pièce qu'accompagne celle-ci (0.32.4) ; nul : une pièce ordinaire. */
+  rattacheeA: string | null;
 }
 
 export async function piecesDe(base: Base, publicationIds: string[]): Promise<Map<string, PieceLue[]>> {
@@ -677,7 +698,7 @@ export async function piecesDe(base: Base, publicationIds: string[]): Promise<Ma
   for (const p of lignes) {
     parPublication.set(p.publicationId, [
       ...(parPublication.get(p.publicationId) ?? []),
-      { id: p.id, noeud: p.noeud, rang: p.rang, programmeePour: p.programmeePour, enAttente: !!p.programmeePour && !p.publieeLe }
+      { id: p.id, noeud: p.noeud, rang: p.rang, programmeePour: p.programmeePour, enAttente: !!p.programmeePour && !p.publieeLe, rattacheeA: p.rattacheeA }
     ]);
   }
   return parPublication;

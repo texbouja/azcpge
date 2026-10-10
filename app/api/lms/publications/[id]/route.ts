@@ -76,7 +76,7 @@ export async function GET(request: NextRequest, contexte: Contexte) {
         .map((p) => {
           const n = parNoeud.get(p.noeud);
           return n
-            ? { id: p.id, nom: n.name, type: n.type ?? null, taille: n.size ?? null, blobId: n.blobId ?? null, programmeePour: p.programmeePour, enAttente: p.enAttente }
+            ? { id: p.id, nom: n.name, type: n.type ?? null, taille: n.size ?? null, blobId: n.blobId ?? null, programmeePour: p.programmeePour, enAttente: p.enAttente, rattacheeA: p.rattacheeA }
             : null;
         })
         .filter(Boolean)

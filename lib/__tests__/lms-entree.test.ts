@@ -39,3 +39,26 @@ describe('LMS — une pièce attend-elle ?', () => {
     expect(pieceEnAttente({ programmeePour: '2026-09-24T12:00' }, '2026-09-24T08:00')).toBe(true);
   });
 });
+
+describe('les compagnons d’un document (0.32.4)', () => {
+  it('se lisent avec leur pièce ; une pièce sans compagnons reste ordinaire', () => {
+    const l = lirePieces(
+      [
+        { blobId: 'b1', nom: 'Cours.md', type: 'text/markdown', compagnons: [{ blobId: 'b2', nom: 'Cours.pdf', type: 'application/pdf' }, { blobId: 'b3', nom: 'fig.png' }] },
+        { blobId: 'b4', nom: 'TD.pdf' }
+      ],
+      '2026-10-10T12:00'
+    );
+    expect(l.ok && l.valeur[0].compagnons).toEqual([
+      { blobId: 'b2', nom: 'Cours.pdf', type: 'application/pdf' },
+      { blobId: 'b3', nom: 'fig.png', type: 'application/octet-stream' }
+    ]);
+    expect(l.ok && 'compagnons' in l.valeur[1]).toBe(false);
+  });
+
+  it('un compagnon sans fichier, ou trop de compagnons, refusent la pièce', () => {
+    expect(lirePieces([{ blobId: 'b1', nom: 'a.md', compagnons: [{ nom: 'x.png' }] }], '2026-10-10T12:00').ok).toBe(false);
+    const trop = Array.from({ length: 41 }, (_, i) => ({ blobId: `c${i}`, nom: `${i}.png` }));
+    expect(lirePieces([{ blobId: 'b1', nom: 'a.md', compagnons: trop }], '2026-10-10T12:00').ok).toBe(false);
+  });
+});

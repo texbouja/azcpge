@@ -7,6 +7,8 @@ import type { DroitEntree, PieceEntree } from '@/lib/lms/publications';
  */
 export const HEURE_MURALE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 export const MAX_PIECES = 20;
+/** Les compagnons d'un document (0.32.4) : ses images et son PDF. */
+export const MAX_COMPAGNONS = 40;
 const MAX_DROITS = 30;
 
 export type Lecture<T> = { ok: true; valeur: T } | { ok: false; erreur: string; champ?: string };
@@ -29,7 +31,23 @@ export function lirePieces(brut: unknown, maintenant: string): Lecture<PieceEntr
     if (programmeePour && (!HEURE_MURALE.test(programmeePour) || programmeePour <= maintenant)) {
       return { ok: false, erreur: 'heure_invalide', champ: 'pieces' };
     }
-    pieces.push({ blobId, nom, type: typeof p.type === 'string' ? p.type : 'application/octet-stream', programmeePour });
+    const compagnons: NonNullable<PieceEntree['compagnons']> = [];
+    if (Array.isArray(p.compagnons)) {
+      if (p.compagnons.length > MAX_COMPAGNONS) return { ok: false, erreur: 'trop_de_pieces', champ: 'pieces' };
+      for (const c of p.compagnons as Array<Record<string, unknown>>) {
+        const cBlob = texte(c?.blobId, 200);
+        const cNom = texte(c?.nom, 200);
+        if (!cBlob || !cNom) return { ok: false, erreur: 'piece_invalide', champ: 'pieces' };
+        compagnons.push({ blobId: cBlob, nom: cNom, type: typeof c.type === 'string' ? c.type : 'application/octet-stream' });
+      }
+    }
+    pieces.push({
+      blobId,
+      nom,
+      type: typeof p.type === 'string' ? p.type : 'application/octet-stream',
+      programmeePour,
+      ...(compagnons.length ? { compagnons } : {})
+    });
   }
   return { ok: true, valeur: pieces };
 }

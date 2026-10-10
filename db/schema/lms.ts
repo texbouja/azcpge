@@ -6,7 +6,7 @@
  * Migration : `db/migrations/0047-le-socle-lms.sql`.
  */
 import { sql } from 'drizzle-orm';
-import { boolean, index, integer, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, pgTable, primaryKey, text, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { heureMurale, instant } from './colonnes';
 import { classes, matieres } from './personnes';
 import { cohortes } from './cohortes';
@@ -100,9 +100,15 @@ export const lmsPieces = pgTable(
     noeud: text('noeud').notNull(),
     rang: integer('rang').notNull().default(0),
     programmeePour: heureMurale('programmee_pour'),
-    publieeLe: instant('publiee_le')
+    publieeLe: instant('publiee_le'),
+    /**
+     * La pièce qu'accompagne celle-ci (0.32.4) : les images et le PDF d'un
+     * document joint depuis Contenu, publiés et retirés avec lui. Nul : une
+     * pièce ordinaire.
+     */
+    rattacheeA: text('rattachee_a').references((): AnyPgColumn => lmsPieces.id, { onDelete: 'cascade' })
   },
-  (table) => [index('lms_pieces_publication').on(table.publicationId, table.rang)]
+  (table) => [index('lms_pieces_publication').on(table.publicationId, table.rang), index('lms_pieces_rattachee_a').on(table.rattacheeA)]
 );
 
 export const lmsDroits = pgTable(
