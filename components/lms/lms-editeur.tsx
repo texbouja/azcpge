@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
 import type { TypeDEncadre } from "@/lib/lms/encadres";
 import { creerSource } from "@/lib/lms/source-de-texte";
+import { FilDAriane } from "@/components/lms/fil-d-ariane";
 import { garderBrouillon, oublierBrouillon, texteAOuvrir } from "@/lib/lms/brouillons";
 import { useAuthStore } from "@/stores/auth-store";
 import { RichTextEditor } from "@/components/email/rich-text-editor";
@@ -303,19 +304,7 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
         ) : (
           documents &&
           documents.length > 0 && (
-            <select value={ouvert?.id ?? ""} onChange={(e) => void changerDeDocument(e.target.value)} aria-label={t("editeur_document")} className={cn(champ, "max-w-[16rem]")}>
-              {[...new Set(documents.map((d) => d.chemin))].map((chemin) => (
-                <optgroup key={chemin || "/"} label={chemin ? `Contenu/${chemin}` : "Contenu"}>
-                  {documents
-                    .filter((d) => d.chemin === chemin)
-                    .map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {sansExtension(d.nom)}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
+            <FilDAriane documents={documents} courant={ouvert?.id ?? null} modifie={etat === "modifie" || etat === "echec"} onOuvrir={(id) => void changerDeDocument(id)} />
           )
         )}
         {nouveau === null && (
