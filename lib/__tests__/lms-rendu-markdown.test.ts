@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { enDiapositives, numeroterLesEncadres, rendreMarkdown, rendreDiapositives, rendreParBlocs } from '@/lib/lms/rendu-markdown';
 import { ENCADRES_INTEGRES } from '@/lib/lms/encadres';
+import { fichiersAppeles } from '@/lib/lms/fichiers-appeles';
 
 describe('rendreMarkdown', () => {
   it('compose les formules par KaTeX, en ligne et en bloc', () => {
@@ -83,3 +84,11 @@ describe('bloc à bloc (0.32.4)', () => {
     expect(Array.from(d.querySelectorAll<HTMLElement>('.callout-type-label')).map((x) => x.dataset.numero ?? '')).toEqual(['1', '1', '', '2']);
   });
 });
+
+describe('les fichiers qu’un texte appelle (0.32.4)', () => {
+  it('ses images, sous les deux écritures ; ni les pages de planche, ni les absents', () => {
+    const texte = 'Voir ![[cercle.png]] et ![La figure](mon%20graphe.png).\n\n![[Sujet#Planche 2]] ![[absent.png]]';
+    expect(fichiersAppeles(texte, ['cercle.png', 'mon graphe.png', 'autre.png', 'Sujet'])).toEqual(['cercle.png', 'mon graphe.png']);
+  });
+});
+

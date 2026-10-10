@@ -6,10 +6,14 @@ import { FileText, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 
+import { fichiersAppeles } from "@/lib/lms/fichiers-appeles";
+
 /**
- * **Joindre depuis Contenu** (chantier 0.32) — un document des éditeurs,
- * composé en PDF (le rendu exact, celui des planches), devient une pièce de
- * la publication comme un fichier choisi sur le disque.
+ * **Joindre depuis Contenu** (chantier 0.32, 0.32.4) — un document des
+ * éditeurs devient une pièce de la publication : son texte, que l'élève lit
+ * rendu à la taille de son écran, avec ses **compagnons** — les images de
+ * son dossier qu'il appelle, et son PDF, composé à cet instant. Une copie
+ * figée : le document peut changer ensuite, la publication garde celui-ci.
  */
 interface DocumentListe {
   id: string;
@@ -17,7 +21,15 @@ interface DocumentListe {
   chemin: string;
 }
 
-export function DepuisContenu({ onFichier }: { onFichier: (fichier: File) => void }) {
+/** Un compagnon : un fichier à envoyer, ou un fichier déjà dans Files, par son blob. */
+export type Compagnon = { fichier: File } | { blobId: string; nom: string; type: string };
+
+export interface DocumentJoint {
+  fichier: File;
+  compagnons: Compagnon[];
+}
+
+export function DepuisContenu({ onDocument }: { onDocument: (document: DocumentJoint) => void }) {
   const t = useTranslations("lms");
   const [documents, setDocuments] = useState<DocumentListe[] | null>(null);
   const [ouvert, setOuvert] = useState(false);
@@ -35,17 +47,28 @@ export function DepuisContenu({ onFichier }: { onFichier: (fichier: File) => voi
   const joindre = async (d: DocumentListe) => {
     setEnCours(true);
     setErreur(null);
-    const r = await apiFetch("/api/lms/contenu/pdf", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-      body: JSON.stringify({ id: d.id }),
-    }).catch(() => null);
+    const entetes = { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() };
+    const [lu, pdf] = await Promise.all([
+      apiFetch(`/api/lms/contenu/${encodeURIComponent(d.id)}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null),
+      apiFetch("/api/lms/contenu/pdf", { method: "POST", headers: entetes, body: JSON.stringify({ id: d.id }) }).catch(() => null),
+    ]);
     setEnCours(false);
-    if (!r?.ok) {
-      const corps = (await r?.json().catch(() => ({}))) as { detail?: string } | undefined;
+    if (!lu?.ok || !pdf?.ok) {
+      const corps = (await pdf?.json().catch(() => ({}))) as { detail?: string } | undefined;
       return setErreur(corps?.detail ?? t("indisponible"));
     }
-    onFichier(new File([await r.blob()], `${d.nom.replace(/\.md$/i, "")}.pdf`, { type: "application/pdf" }));
+    const { texte, fichiers } = (await lu.json()) as { texte: string; fichiers: Array<{ nom: string; type: string; blobId: string | null }> };
+    const base = d.nom.replace(/\.md$/i, "");
+    const appeles = fichiersAppeles(texte, fichiers.map((f) => f.nom));
+    onDocument({
+      fichier: new File([texte], `${base}.md`, { type: "text/markdown" }),
+      compagnons: [
+        { fichier: new File([await pdf.blob()], `${base}.pdf`, { type: "application/pdf" }) },
+        ...fichiers
+          .filter((f) => f.blobId && appeles.includes(f.nom))
+          .map((f) => ({ blobId: f.blobId as string, nom: f.nom, type: f.type || "application/octet-stream" })),
+      ],
+    });
     setOuvert(false);
   };
 

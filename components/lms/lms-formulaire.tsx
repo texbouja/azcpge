@@ -1,10 +1,10 @@
 "use client";
 
 import { BoutonScanner } from "@/components/scan/bouton-scanner";
-import { DepuisContenu } from "@/components/lms/depuis-contenu";
+import { DepuisContenu, type Compagnon } from "@/components/lms/depuis-contenu";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, Paperclip, Plus, X } from "lucide-react";
+import { FileText, Loader2, Paperclip, Plus, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
@@ -35,6 +35,8 @@ export interface LmsFormulaireProps {
 interface Fichier {
   fichier: File;
   heure: string;
+  /** Un document joint depuis Contenu (0.32.4) : ses images et son PDF. */
+  compagnons?: Compagnon[];
 }
 
 export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesParDefaut, detail, reprise, onFerme, onFait }: LmsFormulaireProps) {
@@ -72,9 +74,14 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
     setFautifs([]);
     try {
       const pieces = [];
+      const envoyerLeFichier = async (fichier: File) => {
+        const { blobId, type } = await client.uploadBlob(fichier);
+        return { blobId, nom: fichier.name, type: type || fichier.type || "application/octet-stream" };
+      };
       for (const f of fichiers) {
-        const { blobId, type } = await client.uploadBlob(f.fichier);
-        pieces.push({ blobId, nom: f.fichier.name, type: type || f.fichier.type || "application/octet-stream", programmeePour: f.heure || null });
+        const compagnons = [];
+        for (const c of f.compagnons ?? []) compagnons.push("fichier" in c ? await envoyerLeFichier(c.fichier) : c);
+        pieces.push({ ...(await envoyerLeFichier(f.fichier)), programmeePour: f.heure || null, ...(compagnons.length ? { compagnons } : {}) });
       }
 
       const champs = {
@@ -184,8 +191,10 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
             ))}
             {fichiers.map((f, i) => (
               <div key={`${f.fichier.name}-${i}`} className="flex flex-wrap items-center gap-2 rounded-md border border-border px-2 py-1.5">
-                <Paperclip className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                <span className="text-sm truncate flex-1 min-w-0">{f.fichier.name}</span>
+                {f.compagnons ? <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0" /> : <Paperclip className="w-4 h-4 text-muted-foreground flex-shrink-0" />}
+                <span className="text-sm truncate flex-1 min-w-0" title={f.compagnons?.map((c) => ("fichier" in c ? c.fichier.name : c.nom)).join(", ")}>
+                  {f.compagnons ? f.fichier.name.replace(/\.md$/i, "") : f.fichier.name}
+                </span>
                 {heureModifiable && (
                   <input
                     type="datetime-local"
@@ -217,7 +226,7 @@ export function LmsFormulaire({ portee, matiereId, categories, cibles, ciblesPar
                 {t("ajouter_fichiers")}
               </button>
               <BoutonScanner onFichier={(fichier) => setFichiers((v) => [...v, { fichier, heure: "" }])} className="h-auto px-3 py-1.5" />
-              <DepuisContenu onFichier={(fichier) => setFichiers((v) => [...v, { fichier, heure: "" }])} />
+              <DepuisContenu onDocument={({ fichier, compagnons }) => setFichiers((v) => [...v, { fichier, heure: "", compagnons }])} />
             </div>
           </div>
 
