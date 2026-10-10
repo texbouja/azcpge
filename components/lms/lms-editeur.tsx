@@ -133,7 +133,9 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
       const lues = new Map<string, string>();
       for (const f of ouvert.fichiers) {
         if (!f.blobId || !IMAGE.test(f.type ?? "")) continue;
-        const url = await client.fetchBlobAsObjectUrl(f.blobId, f.nom, f.type, client.getFilesAccountId()).catch(() => null);
+        // Par le socle, au nom de qui écrit (0.32.5) : comme le PDF, comme la lecture des élèves.
+        const r = await apiFetch(`/api/lms/contenu/${encodeURIComponent(ouvert.id)}/fichiers/${encodeURIComponent(f.nom)}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
+        const url = r?.ok ? URL.createObjectURL(await r.blob()) : null;
         if (url) {
           urls.push(url);
           lues.set(f.nom, url);
