@@ -21,8 +21,11 @@ export interface DonneesCours extends DonneesLms {
   colles?: { colleur: boolean; eleve: boolean; programme?: boolean; simulations?: boolean };
   /** Le jour du centre : une cohorte passée sa fin est une archive. */
   aujourdhui?: string;
-  /** Ses cohortes (0.20.1) ; `publier` : il peut leur adresser une publication. */
-  cohortes?: Array<{ id: string; nom: string; annee: string; finLe: string; publier: boolean }>;
+  /**
+   * Ses cohortes (0.20.1) ; `publier` : il peut leur adresser une publication ;
+   * leur nature, et la catégorie de leur nature (0.20.3).
+   */
+  cohortes?: Array<{ id: string; nom: string; annee: string; finLe: string; publier: boolean; nature: string; categorieId: string | null }>;
 }
 
 /** Ce qu'on regarde : un cours, un espace commun, ce qu'on m'a partagé. */

@@ -4267,7 +4267,8 @@
     "mes_simulations": "Mes simulations",
     "md_encadre": "Encadré — théorème, démonstration…",
     "yaml_illisible": "En-tête YAML illisible : {message}",
-    "yaml_type_inconnu": "Type inconnu. Types : {types}."
+    "yaml_type_inconnu": "Type inconnu. Types : {types}.",
+    "nouvelle_activite": "Nouvelle activité"
   },
   "sis": {
     "ecran_taches": "Mes tâches",

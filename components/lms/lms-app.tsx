@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { AlertTriangle, Library, Loader2 } from "lucide-react";
 import { NavigationRail } from "@/components/layout/navigation-rail";
@@ -52,7 +53,9 @@ const HREF_SIMULATIONS = "/lms/simulations";
 const HREF_BANQUE = "/lms/colles/banque";
 const HREF_MARKDOWN = "/lms/editeurs/markdown";
 const HREF_TEXTE_RICHE = "/lms/editeurs/texte-riche";
-const HREF_ACTIVES = "/lms/activites";
+/** La liste des activités d'une nature (0.20.3) ; et la modale d'une activité nouvelle. */
+const hrefDeLaNature = (nature: string) => `/lms/activites/${nature}`;
+const HREF_NOUVELLE_ACTIVITE = "/lms/nouvelle-activite";
 const HREF_ARCHIVES = "/lms/archives";
 const hrefDeLActivite = (id: string) => `/lms/activite/${id}`;
 
@@ -74,6 +77,7 @@ function lireLeChemin(segments: string[]): { base: string; publicationId: string
 
 
 export function LmsApp({ linkSegments = [] }: LmsAppProps) {
+  const router = useRouter();
   const t = useTranslations("lms");
   const [replie, basculerLaBarre] = useBarreRepliee("lms");
   const lmsEnabled = usePolicyStore((s) => s.isFeatureEnabled("lmsEnabled"));
@@ -147,19 +151,20 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (entreesColles.length) {
       montees.push({ id: "colles", titre: t("section_colles"), entrees: entreesColles } as (typeof montees)[number]);
     }
-    // **Activités** (0.20.1) : Courantes et Archives pour qui en forme ou les
-    // regarde, puis le fil de chacune de ses activités vivantes. Une archive
-    // s'ouvre depuis Archives.
+    // **Activités** (0.20.3) : *Nouvelle activité* pour qui en forme ; puis
+    // une entrée par nature, dès qu'elle a une activité vivante qui le
+    // concerne — formée, encadrée, ou dont l'élève est membre ; puis Archives.
+    // Une nature ouvre la liste de ses activités ; une archive s'ouvre depuis Archives.
     const siennes = donnees.cohortes ?? [];
     const aujourdhui = donnees.aujourdhui ?? "";
     const passees = siennes.filter((k) => k.finLe < aujourdhui);
+    const vivantes = siennes.filter((k) => k.finLe >= aujourdhui && k.annee === donnees.anneeCourante);
     const gere = donnees.publier || donnees.tout;
     const activites = [];
-    if (gere) activites.push({ href: HREF_ACTIVES, libelle: t("actives") });
+    if (donnees.publier && !donnees.tout) activites.push({ href: HREF_NOUVELLE_ACTIVITE, libelle: t("nouvelle_activite") });
+    const natures = donnees.categories.filter((c) => c.nature && vivantes.some((k) => k.nature === c.nature));
+    activites.push(...natures.map((c) => ({ href: hrefDeLaNature(c.nature as string), libelle: c.nom })));
     if (gere || passees.length) activites.push({ href: HREF_ARCHIVES, libelle: t("archives") });
-    if (!donnees.tout) {
-      activites.push(...siennes.filter((k) => k.finLe >= aujourdhui).map((k) => ({ href: hrefDeLActivite(k.id), libelle: k.nom })));
-    }
     if (activites.length) montees.push({ id: "activites", titre: t("section_activites"), entrees: activites } as (typeof montees)[number]);
     // **Les éditeurs** (0.32) : à qui crée du contenu — professeurs, direction, colleurs.
     if (donnees.publier || donnees.tout || donnees.colles?.colleur) {
@@ -220,7 +225,9 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (regardee.href === HREF_BANQUE) return t("ma_banque");
     if (regardee.href === HREF_MARKDOWN) return t("editeur_markdown");
     if (regardee.href === HREF_TEXTE_RICHE) return t("editeur_texte_riche");
-    if (regardee.href === HREF_ACTIVES) return t("actives");
+    if (regardee.href === HREF_NOUVELLE_ACTIVITE) return t("nouvelle_activite");
+    const nature = donnees.categories.find((c) => c.nature && hrefDeLaNature(c.nature) === regardee.href);
+    if (nature) return nature.nom;
     if (regardee.href === HREF_ARCHIVES) return t("archives");
     if (regardee.href === HREF_PARTAGES) return t("partages");
     if (regardee.href === HREF_ADMINISTRATION) return t("administration");
@@ -391,14 +398,18 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
               <LmsCahierDuProfesseur titre={titre} cours={donnees.cours.filter((c) => c.annee === donnees.anneeCourante)} />
             ) : regardee?.href === HREF_PUBLICATIONS || regardee?.href === HREF_CAHIERS ? (
               <LmsDirection key={regardee.href} quoi={regardee.href === HREF_CAHIERS ? "cahier" : "publications"} titre={titre} categories={donnees.categories} />
-            ) : regardee?.href === HREF_ACTIVES || regardee?.href === HREF_ARCHIVES ? (
+            ) : regardee?.href === HREF_NOUVELLE_ACTIVITE || regardee?.href === HREF_ARCHIVES || regardee?.href.startsWith(hrefDeLaNature("")) ? (
               <LmsCohortes
                 key={regardee.href}
                 titre={titre}
                 archives={regardee.href === HREF_ARCHIVES}
+                nature={regardee.href.startsWith(hrefDeLaNature("")) ? regardee.href.slice(hrefDeLaNature("").length) : undefined}
+                nouvelle={regardee.href === HREF_NOUVELLE_ACTIVITE}
+                natures={donnees.categories.filter((c) => c.nature).map((c) => ({ id: c.nature as string, nom: c.nom }))}
                 siennes={gereLesActivites ? undefined : donnees.cohortes ?? []}
                 aujourdhui={donnees.aujourdhui ?? ""}
                 onChange={() => void relire()}
+                onCreee={(id) => router.push(hrefDeLActivite(id) as never)}
               />
             ) : regardee?.href === HREF_ADMINISTRATION ? (
               <LmsAdministration titre={titre} categories={donnees.categories} onChange={() => void relire()} />

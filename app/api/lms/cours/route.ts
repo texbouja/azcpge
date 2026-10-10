@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { classes, cohortes, lmsDroits, lmsPublications, lmsPublicationsClasses, lmsVisites } from '@/db/schema';
+import { classes, cohortes, cohortesSeries, lmsCategories, lmsDroits, lmsPublications, lmsPublicationsClasses, lmsVisites } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
@@ -117,8 +117,11 @@ export async function GET(request: NextRequest) {
     const lesCohortes =
       tout || idsCohortes.length
         ? await base
-            .select({ id: cohortes.id, nom: cohortes.nom, annee: cohortes.annee, finLe: cohortes.finLe })
+            // Sa nature, et la catégorie de sa nature (0.20.3) : la barre les range par nature.
+            .select({ id: cohortes.id, nom: cohortes.nom, annee: cohortes.annee, finLe: cohortes.finLe, nature: cohortesSeries.nature, categorieId: lmsCategories.id })
             .from(cohortes)
+            .innerJoin(cohortesSeries, eq(cohortesSeries.id, cohortes.serieId))
+            .leftJoin(lmsCategories, eq(lmsCategories.nature, cohortesSeries.nature))
             .where(and(tout ? undefined : inArray(cohortes.id, idsCohortes), eq(cohortes.origine, 'professeur')))
             .orderBy(desc(cohortes.annee), asc(cohortes.nom))
         : [];

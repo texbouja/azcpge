@@ -148,7 +148,8 @@ export function FormulaireCohorte({
   /** La nature d'où l'on part (0.20.3) : la page d'une nature ouvre la modale sur elle. */
   natureInitiale?: string;
   onFerme: () => void;
-  onEcrite: () => void;
+  /** L'identifiant de la cohorte formée ; rien pour une correction ou un retrait. */
+  onEcrite: (id?: string) => void;
 }) {
   const t = useTranslations("sis");
   const professeur = mode === "professeur";
@@ -222,7 +223,7 @@ export function FormulaireCohorte({
           ...(professeur ? { animateurs, droitMembres, droitAnimateurs, matiereId } : {}),
         }),
       });
-      if (r.ok) return onEcrite();
+      if (r.ok) return onEcrite(cohorte ? undefined : ((await r.json().catch(() => ({}))) as { id?: string }).id);
       const c = (await r.json().catch(() => ({}))) as { error?: string; champs?: string[]; noms?: string[] };
       setErreur({ error: c.error ?? "indisponible", noms: c.noms });
       setChampsFautifs(c.champs ?? (c.error === "deja_dans_la_serie" ? ["membres"] : []));

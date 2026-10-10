@@ -4267,7 +4267,8 @@
     "mes_simulations": "My mock orals",
     "md_encadre": "Callout — theorem, proof…",
     "yaml_illisible": "Unreadable YAML header: {message}",
-    "yaml_type_inconnu": "Unknown type. Types: {types}."
+    "yaml_type_inconnu": "Unknown type. Types: {types}.",
+    "nouvelle_activite": "New activity"
   },
   "sis": {
     "ecran_taches": "My tasks",
