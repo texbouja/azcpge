@@ -12,7 +12,7 @@ import {
   modifierPublication,
   piecesDe,
   retirerPiece,
-  retirerPublication
+  supprimerPublication
 } from '@/lib/lms/publications';
 import { clePourLesEcheances, echec } from '@/lib/lms/reponses';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
@@ -166,24 +166,24 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
   }
 }
 
-/** DELETE — retirer : plus personne ne la lit ; le dossier reste à l'auteur. */
+/** DELETE — supprimer (0.20.2) : la publication disparaît ; son dossier reste à l'auteur seul, dans Files. */
 export async function DELETE(request: NextRequest, contexte: Contexte) {
   const { id } = await contexte.params;
   try {
     const c = await charger(request, id, 'consulter');
     if ('reponse' in c) return c.reponse;
     const { acteur, pub, garde } = c;
-    // Retirer revient à l'auteur, ou à l'administration sur ce qui est publié aux élèves (plan 0.20, § 5 ; 0.02.7).
+    // Supprimer revient à l'auteur, ou à l'administration sur ce qui est publié aux élèves (plan 0.20, § 5 ; 0.02.7).
     if (pub.auteur !== acteur.adresse && !(acteur.administrer && publieeAuxEleves(pub, c.relations))) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
 
-    await retirerPublication(contexteDe(acteur), id);
+    await supprimerPublication(contexteDe(acteur), id);
     await tracer({
       sujet: acteur.adresse,
       role: garde.session.roles[0] ?? 'inconnu',
       genre: 'ecriture',
       objet: 'lms_publication',
       objetId: id,
-      detail: pub.auteur === acteur.adresse ? 'retirée par l’auteur' : `retirée par l’administration (auteur ${pub.auteur})`
+      detail: pub.auteur === acteur.adresse ? 'supprimée par l’auteur' : `supprimée par l’administration (auteur ${pub.auteur})`
     });
     return NextResponse.json({ id });
   } catch (error) {

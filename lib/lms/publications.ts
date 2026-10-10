@@ -4,6 +4,7 @@ import type * as schema from '@/db/schema';
 import {
   classes,
   cohortes,
+  fils,
   cohortesAnimateurs,
   cohortesMembres,
   inscriptions,
@@ -598,15 +599,46 @@ export async function retirerPiece(ctx: Contexte, pieceId: string): Promise<void
 }
 
 /**
- * **Retire une publication** : plus personne ne la lit, élèves ni direction.
- * Le dossier reste dans celui de l'auteur — c'est son document, et il en garde
- * la main.
+ * **Supprime une publication** (0.20.2) : elle disparaît des listes, sa
+ * discussion avec elle. Son dossier reste à son auteur — ou à son espace —,
+ * avec toutes ses pièces : celles qui attendaient leur heure y sont
+ * ramenées, et plus personne d'autre ne le lit ni ne l'écrit. Chacun
+ * supprime ses fichiers dans Files s'il le veut.
  */
-export async function retirerPublication(ctx: Contexte, publicationId: string): Promise<void> {
+export async function supprimerPublication(ctx: Contexte, publicationId: string): Promise<void> {
   const [pub] = await ctx.base.select().from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);
   if (!pub) return;
-  if (pub.dossier) await appliquerLePartage(ctx, publicationId, false);
-  await ctx.base.update(lmsPublications).set({ retireeLe: new Date() }).where(eq(lmsPublications.id, publicationId));
+
+  if (pub.dossier) {
+    const pieces = await ctx.base.select({ noeud: lmsPieces.noeud }).from(lmsPieces).where(eq(lmsPieces.publicationId, publicationId));
+    const noeuds = await tousLesNoeuds(ctx.creds, ctx.lmsId);
+    const proprietaires = [pub.auteur.toLowerCase(), ...(pub.espace ? [`${pub.espace}@${ctx.domaine}`] : [])];
+    const ids = await principaux(ctx.creds, proprietaires);
+    const aLui = Object.fromEntries(proprietaires.map((a) => ids.get(a)).filter((id): id is string => !!id).map((id) => [id, TOUT]));
+    if (!Object.keys(aLui).length) throw new PublicationRefusee('Le titulaire de la publication est introuvable dans l’annuaire.', 'titulaire_inconnu');
+
+    // Le dossier et chaque pièce — une pièce ajoutée porte ses propres lecteurs — à l'auteur seul ;
+    // les pièces qui attendaient leur heure, ramenées dans le dossier.
+    const changements: Parameters<typeof modifier>[2] = { [pub.dossier]: { shareWith: aLui } };
+    const enAttente = new Set<string>();
+    for (const { noeud } of pieces) {
+      const n = noeuds.find((x) => x.id === noeud);
+      if (!n) continue;
+      if (n.parentId !== pub.dossier && n.parentId) enAttente.add(n.parentId);
+      changements[noeud] = n.parentId !== pub.dossier ? { shareWith: aLui, parentId: pub.dossier, name: nomLibre(noeuds, pub.dossier, n.name) } : { shareWith: aLui };
+    }
+    await modifier(ctx.creds, ctx.lmsId, changements);
+    // `À venir/<publication>`, vidé.
+    const vides = [...enAttente].filter((id) => noeuds.find((x) => x.id === id)?.name === publicationId);
+    if (vides.length) await supprimer(ctx.creds, ctx.lmsId, vides);
+  }
+
+  await ctx.base.transaction(async (tx) => {
+    // Les fils n'ont pas de clé vers leur objet ; leurs messages suivent le fil.
+    await tx.delete(fils).where(and(eq(fils.nature, 'publication'), eq(fils.objetId, publicationId)));
+    // Classes, cohortes, droits et pièces suivent la publication.
+    await tx.delete(lmsPublications).where(eq(lmsPublications.id, publicationId));
+  });
 }
 
 export interface Modification {

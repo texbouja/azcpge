@@ -128,7 +128,7 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, des
               <Pencil className="w-4 h-4" />
             </button>
             {pub.auteurEstMoi && (
-              <button type="button" onClick={() => setRetirer(true)} title={t("retirer_publication")} className="p-1.5 rounded hover:bg-muted text-red-600">
+              <button type="button" onClick={() => setRetirer(true)} title={t("supprimer_publication")} className="p-1.5 rounded hover:bg-muted text-red-600">
                 <Trash2 className="w-4 h-4" />
               </button>
             )}
@@ -309,13 +309,15 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, des
         onClose={() => setRetirer(false)}
         onConfirm={async () => {
           setRetirer(false);
-          await apiFetch(`/api/lms/publications/${id}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() });
-          await charger();
+          const r = await apiFetch(`/api/lms/publications/${id}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() }).catch(() => null);
+          if (!r?.ok) return void (await charger());
+          // Supprimée : il n'y a plus rien à montrer ici.
           onChange();
+          router.push(hrefRetour);
         }}
-        title={t("retirer_publication")}
-        message={pub.titre}
-        confirmText={t("retirer")}
+        title={t("supprimer_publication")}
+        message={t("supprimer_publication_message", { titre: pub.titre })}
+        confirmText={t("supprimer")}
         variant="destructive"
       />
       <ConfirmDialog
