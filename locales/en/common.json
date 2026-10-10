@@ -4247,7 +4247,9 @@
     "md_diapo_precedente": "Previous slide (←)",
     "md_diapo_suivante": "Next slide (→)",
     "mes_simulations": "My mock orals",
-    "md_encadre": "Callout — theorem, proof…"
+    "md_encadre": "Callout — theorem, proof…",
+    "yaml_illisible": "Unreadable YAML header: {message}",
+    "yaml_type_inconnu": "Unknown type. Types: {types}."
   },
   "sis": {
     "ecran_taches": "My tasks",

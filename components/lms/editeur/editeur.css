@@ -125,6 +125,12 @@
 .md-editeur .cm-searchMatch { background: rgba(250, 204, 21, 0.35); outline: 1px solid rgba(250, 204, 21, 0.6); }
 .md-editeur .cm-searchMatch-selected { background: rgba(249, 115, 22, 0.45); }
 
+/* L'en-tête YAML (0.32.7). */
+.md-editeur .md-t-yaml-cle { color: #7c3aed; }
+.dark .md-editeur .md-t-yaml-cle { color: #b496e6; }
+.md-editeur .md-t-yaml-valeur { color: #0f766e; }
+.dark .md-editeur .md-t-yaml-valeur { color: #5fbfae; }
+
 /* ----------------------------------------------------------- visionneuse */
 
 .md-rendu {

@@ -106,11 +106,16 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
     position: (n: number, total: number) => t("md_position", { n, total }),
   });
 
+  const libellesDeLEntete = useRef({
+    illisible: (message: string) => t("yaml_illisible", { message }),
+    typeInconnu: (types: string) => t("yaml_type_inconnu", { types }),
+  });
+
   useEffect(() => {
     let cree: EditorView | null = null;
     let vivant = true;
     (async () => {
-      const [{ EditorView, basicSetup }, { markdown, markdownLanguage }, { keymap }, { syntaxHighlighting }, { Maths }, { surlignageMarkdown }, { rechercheVSCode }] = await Promise.all([
+      const [{ EditorView, basicSetup }, { markdown, markdownLanguage }, { keymap }, { syntaxHighlighting }, { Maths }, { surlignageMarkdown }, { rechercheVSCode }, { yamlFrontmatter }, { enteteYaml }] = await Promise.all([
         import("codemirror"),
         import("@codemirror/lang-markdown"),
         import("@codemirror/view"),
@@ -118,6 +123,8 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
         import("@/components/lms/editeur/maths"),
         import("@/components/lms/editeur/surlignage"),
         import("@/components/lms/editeur/recherche"),
+        import("@codemirror/lang-yaml"),
+        import("@/components/lms/editeur/entete"),
       ]);
       if (!vivant || !hote.current) return;
       // `> [!` propose les types d'encadré : ceux du centre, puis ceux d'Obsidian (0.32.2).
@@ -195,7 +202,9 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
         extensions: [
           rechercheVSCode(libelles.current),
           basicSetup,
-          markdown({ base: markdownLanguage, extensions: [Maths] }),
+          // L'en-tête YAML (0.32.7), en tête du Markdown.
+          yamlFrontmatter({ content: markdown({ base: markdownLanguage, extensions: [Maths] }) }),
+          enteteYaml(libellesDeLEntete.current),
           syntaxHighlighting(surlignageMarkdown),
           inclusions,
           typesDEncadre,

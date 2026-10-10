@@ -4247,7 +4247,9 @@
     "md_diapo_precedente": "Diapositive précédente (←)",
     "md_diapo_suivante": "Diapositive suivante (→)",
     "mes_simulations": "Mes simulations",
-    "md_encadre": "Encadré — théorème, démonstration…"
+    "md_encadre": "Encadré — théorème, démonstration…",
+    "yaml_illisible": "En-tête YAML illisible : {message}",
+    "yaml_type_inconnu": "Type inconnu. Types : {types}."
   },
   "sis": {
     "ecran_taches": "Mes tâches",

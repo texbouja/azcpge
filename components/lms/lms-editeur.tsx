@@ -18,6 +18,7 @@ import { RichTextEditor } from "@/components/email/rich-text-editor";
 import { Inclusion } from "@/components/lms/inclusion-tiptap";
 import { useDepuisLaListe } from "@/components/taches/depuis-la-liste";
 import { markdownEnTiptap, tiptapEnMarkdown, type NoeudTiptap } from "@/lib/sis/tiptap-markdown";
+import { separerEntete } from "@/lib/lms/entete";
 
 const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
 
@@ -79,6 +80,8 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
   const entree = useRef<HTMLInputElement>(null);
   const editeur = useRef<Editor | null>(null);
   const pose = useRef(false);
+  /** L'en-tête YAML du document (0.32.7) : le texte riche ne l'édite pas, et le rend tel quel. */
+  const enteteRiche = useRef("");
   /** Ce qui est au serveur : ce qui en diffère reste à enregistrer. */
   const enregistre = useRef("");
   /** Le texte en cours de frappe, hors de l'état React (0.32.4) : une touche ne refait pas l'écran. */
@@ -387,6 +390,14 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
         </>
       ) : (
         <div className="min-h-0 flex-1 space-y-2 overflow-auto p-4">
+          {(() => {
+            const yaml = separerEntete(ouvert.texte).entete?.yaml.trim();
+            return yaml ? (
+              <pre title="YAML" className="overflow-x-auto rounded-md border border-border bg-muted/40 px-3 py-1.5 font-mono text-xs text-muted-foreground">
+                {yaml}
+              </pre>
+            ) : null;
+          })()}
           {ouvert.fichiers.length > 0 && (
             <select
               value=""
@@ -412,14 +423,16 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
               if (!editeur.current || pose.current) return;
               const ed = editeur.current;
               // Sérialisé à la lecture seulement : à l'enregistrement, pas à chaque touche.
-              source.differer(() => tiptapEnMarkdown(ed.getJSON() as NoeudTiptap));
+              source.differer(() => enteteRiche.current + tiptapEnMarkdown(ed.getJSON() as NoeudTiptap));
               aChange();
             }}
             onEditorReady={(ed) => {
               editeur.current = ed;
               pose.current = true;
               try {
-                ed.commands.setContent(markdownEnTiptap(ouvert.texte));
+                const { entete, corps } = separerEntete(ouvert.texte);
+                enteteRiche.current = entete?.brut ?? "";
+                ed.commands.setContent(markdownEnTiptap(corps));
               } finally {
                 pose.current = false;
               }
