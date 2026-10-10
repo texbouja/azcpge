@@ -198,5 +198,7 @@ export function nomLibre(noeuds: Noeud[], parentId: string, voulu: string): stri
   const pris = new Set(noeuds.filter((n) => n.parentId === parentId).map((n) => n.name));
   const base = voulu.trim() ? nomPourLeDrive(voulu) : 'publication';
   if (!pris.has(base)) return base;
-  for (let i = 2; ; i++) if (!pris.has(`${base} (${i})`)) return `${base} (${i})`;
+  // Le numéro avant l'extension : `Cours (2).md`, non `Cours.md (2)` — un document resterait un `.md`.
+  const [, tete, extension] = /^(.+?)(\.[A-Za-z][A-Za-z0-9]{0,7})$/.exec(base) ?? [null, base, ''];
+  for (let i = 2; ; i++) if (!pris.has(`${tete} (${i})${extension}`)) return `${tete} (${i})${extension}`;
 }

@@ -24,3 +24,18 @@ describe('un nom que le Drive accepte', () => {
     expect(nomLibre([{ id: '1', name: 'MP-', parentId: 'p' }], 'p', 'MP*')).toBe('MP- (2)');
   });
 });
+
+describe('un nom libre garde son extension (0.32.5)', () => {
+  it('le numéro se place avant l’extension ; un nom sans extension le prend à la fin', () => {
+    const noeuds = [
+      { id: '1', name: 'Cours.md', parentId: 'p' },
+      { id: '2', name: 'Cours (2).md', parentId: 'p' },
+      { id: '3', name: 'Chap. 2', parentId: 'p' },
+      { id: '4', name: 'v1.2', parentId: 'p' }
+    ];
+    expect(nomLibre(noeuds, 'p', 'Cours.md')).toBe('Cours (3).md');
+    expect(nomLibre(noeuds, 'p', 'Chap. 2')).toBe('Chap. 2 (2)');
+    expect(nomLibre(noeuds, 'p', 'v1.2')).toBe('v1.2 (2)');
+  });
+});
+
