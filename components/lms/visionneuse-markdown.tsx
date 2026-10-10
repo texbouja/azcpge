@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, Maximize, Minimize, Presentation } from "lucide-react";
+import { ChevronLeft, ChevronRight, ListTree, Maximize, Minimize, Presentation } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { numeroterLesEncadres, rendreDiapositives, rendreParBlocs, type Bloc } from "@/lib/lms/rendu-markdown";
 import { ENCADRES_INTEGRES, feuilleDesEncadres, type TypeDEncadre } from "@/lib/lms/encadres";
@@ -130,6 +130,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   images,
   encadres,
   className,
+  lecture = false,
 }: {
   /** Le texte, lu à sa source (0.32.4) : la frappe ne repasse pas par ici. */
   source: SourceDeTexte;
@@ -137,12 +138,23 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   /** Les types d'encadré du centre (0.32.2). */
   encadres?: readonly TypeDEncadre[];
   className?: string;
+  /**
+   * **La lecture d'un document publié** (0.32.6) : la mesure d'usage — 72
+   * caractères —, et la table des matières, jusqu'aux `###` : colonne à
+   * gauche sur grand écran, bouton à droite de *Plein écran* sinon.
+   */
+  lecture?: boolean;
 }) {
   const t = useTranslations("lms");
   const cadre = useRef<HTMLDivElement>(null);
   const [presentation, setPresentation] = useState(false);
   const [pleinEcran, setPleinEcran] = useState(false);
   const [page, setPage] = useState(0);
+  /** La table des matières (0.32.6), lue dans le rendu ; le titre où l'on lit ; la table ouverte, sur petit écran. */
+  const [titres, setTitres] = useState<Array<{ id: string; niveau: number; texte: string }>>([]);
+  const [titreCourant, setTitreCourant] = useState<string | null>(null);
+  const [tableOuverte, setTableOuverte] = useState(false);
+  const defile = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -180,8 +192,80 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
     if (corps.current && blocs) {
       poserLesBlocs(corps.current, blocs);
       numeroterLesEncadres(corps.current, encadres ?? ENCADRES_INTEGRES);
+      if (lecture) {
+        // Les titres jusqu'à `###`, nommés dans l'ordre du texte : la table se lit dans le rendu.
+        const lus = Array.from(corps.current.querySelectorAll<HTMLElement>("h1, h2, h3")).map((h, i) => {
+          h.id = `md-titre-${i + 1}`;
+          return { id: h.id, niveau: Number(h.tagName[1]), texte: h.textContent?.trim() ?? "" };
+        });
+        setTitres((avant) => (JSON.stringify(avant) === JSON.stringify(lus) ? avant : lus));
+      }
     }
-  }, [blocs, encadres]);
+  }, [blocs, encadres, lecture]);
+
+  // Le titre où l'on lit : le dernier passé sous le haut de la zone de lecture.
+  useEffect(() => {
+    const zone = defile.current;
+    if (!lecture || !zone || !titres.length) return;
+    let attente = 0;
+    const suivre = () => {
+      cancelAnimationFrame(attente);
+      attente = requestAnimationFrame(() => {
+        const haut = zone.getBoundingClientRect().top + 24;
+        let courant = titres[0].id;
+        for (const t of titres) {
+          const h = document.getElementById(t.id);
+          if (h && h.getBoundingClientRect().top <= haut) courant = t.id;
+        }
+        setTitreCourant(courant);
+      });
+    };
+    suivre();
+    zone.addEventListener("scroll", suivre, { passive: true });
+    return () => {
+      cancelAnimationFrame(attente);
+      zone.removeEventListener("scroll", suivre);
+    };
+  }, [lecture, titres, presentation]);
+
+  const allerAuTitre = (id: string) => {
+    setTableOuverte(false);
+    document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  };
+  const avecTable = lecture && !presentation && titres.length > 0;
+  const plusHaut = titres.reduce((m, t) => Math.min(m, t.niveau), 3);
+  const table = (
+    <ul className="space-y-0.5 text-sm">
+      {titres.map((x) => (
+        <li key={x.id}>
+          <button
+            type="button"
+            onClick={() => allerAuTitre(x.id)}
+            style={{ paddingInlineStart: `${0.5 + (x.niveau - plusHaut) * 0.85}rem` }}
+            className={cn(
+              "block w-full truncate rounded py-1 pe-2 text-start hover:bg-muted",
+              x.id === titreCourant ? "font-medium text-primary" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {x.texte}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+  const boutonDeTable = (flottant: boolean) =>
+    avecTable && (
+      <button
+        type="button"
+        onClick={() => setTableOuverte((o) => !o)}
+        aria-expanded={tableOuverte}
+        title={t("sommaire")}
+        aria-label={t("sommaire")}
+        className={cn("rounded p-1.5 xl:hidden", flottant ? "md-sommaire-flottant" : "hover:bg-muted hover:text-foreground", tableOuverte && !flottant && "bg-muted text-foreground")}
+      >
+        <ListTree className={flottant ? "h-4 w-4" : "h-3.5 w-3.5"} />
+      </button>
+    );
   useEncadresGardes(cadre, presentation ? diapositives : blocs);
   const feuille = useMemo(() => (encadres ? feuilleDesEncadres([...encadres]) : null), [encadres]);
   const total = diapositives.length;
@@ -246,6 +330,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
             <button type="button" onClick={basculerPleinEcran} title={t("md_plein_ecran")} aria-label={t("md_plein_ecran")} className="rounded p-1.5 hover:bg-muted hover:text-foreground">
               <Maximize className="h-3.5 w-3.5" />
             </button>
+            {boutonDeTable(false)}
           </div>
         </div>
       )}
@@ -254,6 +339,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
           <Minimize className="h-4 w-4" />
         </button>
       )}
+      {pleinEcran && boutonDeTable(true)}
 
       {presentation ? (
         <div className="md-scene min-h-0 flex-1">
@@ -266,8 +352,20 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
           {pleinEcran && pager}
         </div>
       ) : (
-        <div className={cn("min-h-0 flex-1 overflow-auto", pleinEcran ? "px-[8vw] py-[6vh]" : "px-5 py-4")}>
-          <div ref={corps} className="md-rendu" />
+        <div className="relative flex min-h-0 flex-1">
+          {avecTable && (
+            <nav aria-label={t("sommaire")} className="hidden w-64 flex-none overflow-y-auto border-e border-border px-2 py-4 xl:block">
+              {table}
+            </nav>
+          )}
+          {avecTable && tableOuverte && (
+            <nav aria-label={t("sommaire")} className="absolute end-2 top-2 z-20 max-h-[70%] w-[min(20rem,calc(100%-1rem))] overflow-y-auto rounded-md border border-border bg-popover p-2 shadow-lg xl:hidden">
+              {table}
+            </nav>
+          )}
+          <div ref={defile} className={cn("min-h-0 flex-1 overflow-auto", pleinEcran ? "px-[8vw] py-[6vh]" : "px-5 py-4")}>
+            <div ref={corps} className={cn("md-rendu", lecture && "mx-auto max-w-[72ch]")} />
+          </div>
         </div>
       )}
     </div>

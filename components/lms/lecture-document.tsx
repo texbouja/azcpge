@@ -107,7 +107,7 @@ export function LectureDocument({
       ) : !source || !lu ? (
         <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-muted-foreground" />
       ) : (
-        <VisionneuseMarkdown source={source} images={lu.images} encadres={encadres} className="mx-4 mb-4 min-h-0 flex-1 rounded-md border border-border" />
+        <VisionneuseMarkdown source={source} images={lu.images} encadres={encadres} lecture className="mx-4 mb-4 min-h-0 flex-1 rounded-md border border-border" />
       )}
     </div>
   );

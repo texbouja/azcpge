@@ -211,6 +211,7 @@
 .md-plein-ecran .md-scene { padding: 0; background: #000; }
 .md-plein-ecran .md-diapo { width: min(100cqw, 100cqh * 16 / 9); border: 0; border-radius: 0; box-shadow: none; }
 .md-sortie-plein-ecran,
+.md-sommaire-flottant,
 .md-pager-flottant {
   position: absolute;
   z-index: 10;
@@ -222,8 +223,10 @@
   transition: opacity 0.2s;
 }
 .md-sortie-plein-ecran:hover,
+.md-sommaire-flottant:hover,
 .md-pager-flottant:hover { opacity: 1; }
 .md-sortie-plein-ecran { top: 12px; right: 12px; }
+.md-sommaire-flottant { top: 12px; right: 56px; }
 .md-pager-flottant { bottom: 14px; left: 50%; transform: translateX(-50%); padding: 2px 4px; }
 
 /* ------------------------------------------------------- les encadrés (0.32.2) */
