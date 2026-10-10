@@ -1,0 +1,95 @@
+# 0.10.7 — Le stockage d'objets
+
+Sadik, 10 oct. 2026 : un stockage d'objets de 500 Go est souscrit chez
+Contabo, en attendant l'infrastructure définitive. Il portera **les
+sauvegardes de la nuit** et **les données de production qui grossissent** —
+d'abord les fichiers de Files et du courrier.
+
+Deux espaces y sont créés : `sauvegardes` et `stalwart`
+(`eu2.contabostorage.com`).
+
+## 1. Ce qui change depuis 0.10.3
+
+0.10.3 avait remis la copie hors de la machine à la nouvelle infrastructure
+(0.10.2, § 8). **Elle se fait maintenant** : la plateforme n'attend pas la
+migration pour grossir, et rien de ce que la machine sauvegarde ne la quitte
+aujourd'hui.
+
+## 2. Le besoin, chiffré par les quotas, non par l'usage d'aujourd'hui
+
+Aujourd'hui, Sadik seul se sert des fichiers : Stalwart pèse 100 Mo. Le
+plafond se lit dans les quotas du centre :
+
+| | personnes | plafond (courrier et Files) | au plus |
+| --- | --- | --- | --- |
+| élèves | 206 | 500 Mo | ~103 Go |
+| enseignants | 38 | 1 Go | ~38 Go |
+| staff | 4 | aucun | — |
+
+**~140 Go pour Stalwart seul**, quand le disque de la machine en compte 193,
+dont 119 libres et une alerte à 75 %. Un adoucissement : Stalwart range
+chaque fichier **une seule fois** par son contenu — une pièce jointe envoyée
+à 200 élèves pèse comme une seule.
+
+Et la sauvegarde de la nuit, telle qu'elle est, ne tiendrait pas : elle
+arrête Stalwart et l'archive entier — moins d'une minute à 100 Mo, une
+longue coupure à 100 Go, et autant de copies entières que de nuits gardées.
+
+## 3. Ce qu'on fait
+
+1. **La copie hors de la machine** : chaque nuit, après la sauvegarde, la
+   nuit part dans `sauvegardes`, **chiffrée avant de partir** — Contabo ne
+   voit que du chiffré. Seul ce qui a changé depuis la veille s'envoie.
+   La garde y est celle de la machine : sept nuits, huit semaines, un an.
+   Un échec sonne sur le téléphone, comme les autres.
+2. **L'épreuve du mois** se fait aussi depuis la copie distante : une nuit
+   en revient, se restaure à part, et se compare.
+3. **Les fichiers de Stalwart passent dans `stalwart`** — le courrier, ses
+   pièces jointes, Files. La machine ne garde que l'index de Stalwart, qui
+   reste petit. D'abord **essayé sur une copie**, restaurée à part depuis
+   une nuit ; puis basculé en production : étape nommée, avis, sauvegarde
+   d'abord.
+4. **La sauvegarde de la nuit refaite** pour cette forme : l'index de
+   Stalwart, la base, Overleaf, les réglages — les fichiers sont gardés
+   dans leur espace par ses versions.
+
+## 4. Ce qu'on ne fait pas
+
+- **Monter le stockage d'objets comme un disque** de la machine : lent,
+  fragile à la moindre coupure, et chaque programme le croirait local.
+  Stalwart sait parler à un stockage d'objets ; la sauvegarde aussi.
+- **Déplacer la base du SIS ni Overleaf** : petits, ils restent sur la
+  machine et partent avec la copie de la nuit.
+- **Ouvrir le stockage au public** : rien n'y est lisible sans clé.
+
+## 5. Les secrets
+
+Le mot de passe qui chiffre la copie et les clés du stockage vivent au
+coffre de la machine. **Une copie du mot de passe vit hors de la
+machine** (Sadik) : la machine perdue, la copie ne se relit qu'avec lui.
+
+## 6. À trancher
+
+1. **Le pays des données** (loi 09-08) : la machine est en France
+   (Lauterbourg) ; `eu2` est à situer. 0.10.3 demandait « même pays que la
+   production, ou au Maroc ».
+2. **Les clés** : si Contabo n'en donne qu'une paire pour tout le compte,
+   une machine compromise peut effacer la copie. Les versions de l'espace
+   `sauvegardes` en sont la parade : sont-elles activées ?
+3. **La garde sur la machine** une fois la copie partie : deux ou trois
+   nuits suffisent, et rendent la place.
+4. **Les fichiers de Stalwart chez un seul tiers** : une fois basculés, ils
+   n'existent que chez Contabo, avec leurs versions. Acceptable jusqu'à
+   l'infrastructure définitive, ou une seconde copie ailleurs ?
+
+## 7. Les lots
+
+| lot | | |
+| --- | --- | --- |
+| 1 | la copie hors de la machine | la nuit chiffrée, envoyée, gardée ; l'alerte |
+| 2 | l'épreuve depuis la copie | la restauration du mois, depuis `sauvegardes` |
+| 3 | les fichiers de Stalwart, à l'essai | sur une copie restaurée à part ; la durée de l'arrêt mesurée |
+| 4 | les fichiers de Stalwart, en production | la bascule, en dehors des heures de cours |
+| 5 | la nuit refaite | la sauvegarde pour la nouvelle forme, et sa garde |
+
+Le lot 1 attend les clés du stockage ; le lot 4 attend le point 4 du § 6.

@@ -101,3 +101,6 @@ portent, reprises du plan 0.10.3 (§ 4) :
 3. **la garde** chez le tiers — celle de la machine (sept nuits, huit
    semaines, un an), ou une autre ;
 4. **l'épreuve** — la restauration mensuelle, depuis la copie distante.
+
+*Repris par 0.10.7 (Sadik, 10 oct.) : la copie hors de la machine se fait
+dès maintenant, sur le stockage d'objets Contabo.*

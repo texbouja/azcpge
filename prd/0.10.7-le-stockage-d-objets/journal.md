@@ -1,0 +1,15 @@
+# 0.10.7 — journal
+
+## 10 oct. 2026
+
+**Contradiction** : 0.10.3 (§ 4 bis) et 0.10.2 (§ 8) remettaient la copie hors de la machine à la nouvelle infrastructure. Sadik, 10 oct. : elle se fait maintenant, avec le stockage d'objets Contabo — la croissance n'attend pas la migration.
+
+**Relevé** : quotas en base — plafond Stalwart élève 500 Mo, enseignant 1 Go ; 206 élèves, 38 enseignants, 4 staff. Stalwart 100 Mo ; une nuit ~330 Mo (Overleaf 290 Mo) ; volume des nuits 2,2 Go ; disque 193 Go, 74 utilisés.
+
+**Relevé** : `eu2.contabostorage.com` à 3–5 ms de la machine (TLS compris : ~30 ms) ; la machine est à Lauterbourg (FR), AS51167.
+
+**Relevé** : doc Stalwart (blob store, page datée du 3 oct. 2026) — blobs adressés par empreinte BLAKE3, deux dépôts identiques partagent un objet ; le blob store `Default` réutilise le data store. Variante S3 : `bucket`, `region` (`Custom` : point d'accès et nom de région), `accessKey`, `secretKey` (en ligne, variable d'environnement ou fichier), `keyPrefix`, `timeout` 30 s, `maxRetries` 3, `verifyAfterWrite`. Aucune procédure de passage d'un blob store à un autre.
+
+**Relevé** : le binaire posé (`stalwart --help`, v0.16.24) offre `--export <PATH>` et `--import <PATH>` — tout le store. Piste du lot 3 : exporter, poser le blob store S3, importer ; à éprouver sur une copie, le serveur arrêté. La page « migration » de la doc courante rend 404 ; celle de 0.15 ne vaut pas pour 0.16.
+
+**Relevé** : l'environnement d'essai de Stalwart a été retiré (clôture de l'essai) : le lot 3 restaure une nuit à part, comme l'épreuve du mois.
