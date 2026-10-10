@@ -151,7 +151,7 @@ fichiers grossissent.
 | 2 | l'épreuve depuis la copie | la restauration du mois, depuis `sauvegardes` |
 | 3 | les fichiers de Stalwart, à l'essai | sur une copie restaurée à part ; la durée de l'arrêt mesurée |
 | 4 | les fichiers de Stalwart, en production | la bascule, en dehors des heures de cours |
-| 5 | les fichiers d'Overleaf, à l'essai | sur une copie ; les fichiers existants recopiés |
+| 5 | les fichiers d'Overleaf, à l'essai | fondu dans le lot 6 : une copie, vérifiée fichier par fichier, le disque gardant tout |
 | 6 | les fichiers d'Overleaf, en production | la bascule, en dehors des heures de cours |
 | 7 | la nuit refaite | la sauvegarde pour la nouvelle forme, et sa garde |
 

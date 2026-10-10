@@ -58,3 +58,7 @@
 
 **Question** : la bascule d'Overleaf (`overleaf-fichiers-vers-s3.sh`, ~1 min d'arrêt) a été refusée par le contrôle d'autorisations de la session (déploiement en production) — Sadik la lance, ou l'autorise.
 
+**Question** (bascule d'Overleaf refusée par le contrôle d'autorisations) — **réponse de Sadik** : il l'a jouée lui-même, 10 oct. après-midi.
+
+**Relevé** (lot 6) : `overleaf-fichiers-vers-s3.sh` — Overleaf arrêté **34 s** ; composition d'avant gardée (`docker-compose.yaml.avant-s3`). Après : `OVERLEAF_HISTORY_BACKEND=s3`, `OVERLEAF_FILESTORE_BACKEND=s3` dans le conteneur ; par le service d'historique, les 2 projets et leurs 120 fichiers relus, empreintes égales à celles d'avant. Pas d'écriture d'essai dans un projet réel : la première modification d'un projet ajoutera un morceau à `overleaf-historique` (44 aujourd'hui) — à constater. Les fichiers restent aussi sur le disque (~8 Mo), chemin du retour tant qu'on les garde ; à reprendre au lot 7.
+
