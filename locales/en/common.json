@@ -3484,6 +3484,7 @@
   "files": {
     "masquer_avertissement": "Hide",
     "office_edit": "Edit document",
+    "open_in_editor": "Open in editor",
     "office_loading": "Opening document editor…",
     "office_error": "The document editor could not be opened.",
     "office_close": "Close editor",

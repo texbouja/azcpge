@@ -3442,6 +3442,7 @@
   "files": {
     "masquer_avertissement": "Masquer",
     "office_edit": "Modifier le document",
+    "open_in_editor": "Ouvrir dans l’éditeur",
     "office_loading": "Ouverture de l'éditeur de documents…",
     "office_error": "L'éditeur de documents n'a pas pu être ouvert.",
     "office_close": "Fermer l'éditeur",

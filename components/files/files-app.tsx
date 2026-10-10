@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { useAuthStore, redirectToLogin, saveRedirectAfterLogin } from '@/stores/auth-store';
@@ -558,6 +559,17 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
 
   const currentFilesAccountId = useFileStore((s) => s.currentAccountId);
 
+  // azcpge (0.32.8) : le chemin d'un `.md` depuis `Contenu/` de ses propres
+  // Files — là seulement l'éditeur ouvre (0.32) ; nul ailleurs.
+  const router = useRouter();
+  const cheminDansContenu = (name: string): string | null => {
+    if (isEmbedded || !/\.md$/i.test(name)) return null;
+    const dossier = currentPath.replace(/^\/+|\/+$/g, "");
+    if (dossier !== "Contenu" && !dossier.startsWith("Contenu/")) return null;
+    const sous = dossier.slice("Contenu".length).replace(/^\//, "");
+    return sous ? `${sous}/${name}` : name;
+  };
+
   // Sharing: the browsing client (store-attached) drives the principal picker
   // and share mutations. supportsPrincipals() gates the whole Share affordance.
   const sharingEnabled = !!storeClient?.supportsPrincipals();
@@ -676,6 +688,11 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
                   onPreviewFile={handlePreviewFile}
                   isOfficeEditable={isOfficeEditable}
                   onEditFile={setEditFile}
+                  isOpenableInEditor={(name) => cheminDansContenu(name) !== null}
+                  onOpenInEditor={(name) => {
+                    const chemin = cheminDansContenu(name);
+                    if (chemin) router.push(`/lms/editeurs/markdown?chemin=${encodeURIComponent(chemin)}` as never);
+                  }}
                   onShowDetails={handleShowDetails}
                   onCreateTextFile={handleCreateTextFile}
                   onDuplicate={handleDuplicate}

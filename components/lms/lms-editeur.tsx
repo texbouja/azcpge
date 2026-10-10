@@ -62,6 +62,8 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
   const t = useTranslations("lms");
   const depuis = useDepuisLaListe();
   const demande = depuis.parametre("doc");
+  /** Un document désigné par son chemin depuis `Contenu/` (0.32.8) : ce que connaît *Files*. */
+  const demandeParChemin = depuis.parametre("chemin");
   const [documents, setDocuments] = useState<DocumentListe[] | null>(null);
   const [ouvert, setOuvert] = useState<Ouvert | null>(null);
   const [etat, setEtat] = useState<Etat>("enregistre");
@@ -162,9 +164,10 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
     } catch {
       /* sans stockage, le premier */
     }
-    const id = [demande, retenu].find((x) => x && documents.some((d) => d.id === x)) ?? documents[0]?.id;
+    const parChemin = demandeParChemin ? documents.find((d) => `${d.chemin ? `${d.chemin}/` : ""}${d.nom}` === demandeParChemin)?.id : undefined;
+    const id = [demande, parChemin, retenu].find((x) => x && documents.some((d) => d.id === x)) ?? documents[0]?.id;
     if (id) void ouvrir(id);
-  }, [documents, ouvert, demande, ouvrir]);
+  }, [documents, ouvert, demande, demandeParChemin, ouvrir]);
 
   /** Le brouillon, gardé sans attendre : avant de changer de document, ou d'enregistrer. */
   const garderMaintenant = useCallback(() => {

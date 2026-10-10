@@ -11,7 +11,7 @@ import {
   AlertCircle, Star, Clock, FolderUp,
   FileArchive, FileSpreadsheet, Presentation, FileCode,
   Box, PenTool, Terminal as TerminalIcon, Database, Type as TypeIcon,
-  Menu, Users, Share2, SquarePen,
+  Menu, Users, Share2, SquarePen, FilePenLine,
 } from "lucide-react";
 import { useIsDesktop } from "@/hooks/use-media-query";
 import { Button } from "@/components/ui/button";
@@ -83,6 +83,9 @@ interface FileBrowserProps {
   /** WOPI document editing (#425): whether a file can open in the document editor. */
   isOfficeEditable?: (name: string) => boolean;
   onEditFile?: (name: string) => void;
+  /** azcpge (0.32.8) : un `.md` de `Contenu/` s'ouvre dans l'éditeur Markdown. */
+  isOpenableInEditor?: (name: string) => boolean;
+  onOpenInEditor?: (name: string) => void;
   onShowDetails: (name: string) => void;
   onCreateTextFile: (name: string) => Promise<void>;
   onDuplicate: (name: string) => Promise<void>;
@@ -377,6 +380,8 @@ export function FileBrowser({
   onPreviewFile,
   isOfficeEditable,
   onEditFile,
+  isOpenableInEditor,
+  onOpenInEditor,
   onShowDetails,
   onCreateTextFile,
   onDuplicate,
@@ -1757,6 +1762,18 @@ export function FileBrowser({
               >
                 <SquarePen className="w-4 h-4" />
                 {t("office_edit")}
+              </button>
+            )}
+            {!resources.find(r => r.name === contextMenu.name)?.isDirectory && isOpenableInEditor?.(contextMenu.name) && onOpenInEditor && (
+              <button
+                className="w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted transition-colors text-start"
+                onClick={() => {
+                  onOpenInEditor(contextMenu.name);
+                  setContextMenu(null);
+                }}
+              >
+                <FilePenLine className="w-4 h-4" />
+                {t("open_in_editor")}
               </button>
             )}
             {!resources.find(r => r.name === contextMenu.name)?.isDirectory && (
