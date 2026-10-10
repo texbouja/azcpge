@@ -62,3 +62,13 @@
 
 **Relevé** (lot 6) : `overleaf-fichiers-vers-s3.sh` — Overleaf arrêté **34 s** ; composition d'avant gardée (`docker-compose.yaml.avant-s3`). Après : `OVERLEAF_HISTORY_BACKEND=s3`, `OVERLEAF_FILESTORE_BACKEND=s3` dans le conteneur ; par le service d'historique, les 2 projets et leurs 120 fichiers relus, empreintes égales à celles d'avant. Pas d'écriture d'essai dans un projet réel : la première modification d'un projet ajoutera un morceau à `overleaf-historique` (44 aujourd'hui) — à constater. Les fichiers restent aussi sur le disque (~8 Mo), chemin du retour tant qu'on les garde ; à reprendre au lot 7.
 
+**Relevé** (lot 7, déduplication mesurée) : nuits des 9 et 10 oct. envoyées dans un dépôt restic jetable, sans réseau. Archives compressées : 314 puis 318 Mo envoyés. Décompressées : 297 puis **71 Mo**. Une nuit non compressée : 610 Mo sur la machine.
+
+**Relevé** (lot 7) : l'épreuve du mois, jouée sur un volume jetable (`SOURCE=locale`), conforme sur une nuit en `.tar` (empreintes recalculées) puis sur la nuit d'origine en `.tar.gz` — base, Stalwart démarré (296 comptes), archives relues. Volume détruit.
+
+**Relevé** (lot 7) : les sept espaces avaient `versions-anciennes` à 30 jours. Les six espaces de fichiers passent à 366 (`regler-les-espaces.sh`, relu) ; `sauvegardes` reste à 30. `rclone` 1.75.1, `--s3-version-at` sur `stalwart` : 0 objet à 12:00 UTC (avant la bascule de 12:08), 539 à 12:30 et maintenant — Contabo (Ceph) rend un espace à une date. Une restauration réelle copie l'espace à la date de la nuit dans un espace à part, et y pointe la Stalwart restaurée.
+
+**Relevé** : l'environnement de Stalwart que l'épreuve passe à la copie restaurée ne porte aucune clé S3 — elles sont dans un fichier du coffre à part : la copie, sans réseau et sans clés, ne peut toucher l'espace de production.
+
+**Chemin écarté** : retirer de la base RocksDB de Stalwart les ~30 Mo de fichiers d'avant la bascule (`subspace_t`). Stalwart n'en prévoit aucun moyen hors de sa console de base (`stalwart -o`), à la main, sur la base de production : le risque passe de loin le gain. Ils restent.
+

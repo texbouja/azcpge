@@ -143,6 +143,38 @@ Aujourd'hui, 30 Mo de fichiers : l'arrêt de Stalwart se compte en
 secondes, la bascule entière en minutes — à faire **avant** que les
 fichiers grossissent.
 
+## 6 ter. Le lot 7 — la nuit refaite
+
+Depuis les lots 4 et 6, les fichiers de Stalwart et d'Overleaf vivent dans
+leurs espaces ; la nuit ne porte plus que leurs index et leurs bases.
+
+1. **Des archives non compressées.** La copie distante compresse elle-même ;
+   une archive déjà compressée change entière au moindre octet, et rien ne
+   se déduplique d'une nuit à l'autre. Mesuré sur les nuits des 9 et 10 oct. :
+   **71 Mo envoyés au lieu de 318**. Une nuit pèse 610 Mo sur la machine au
+   lieu de 320 — 1,8 Go pour les trois. Les nuits déjà gardées, compressées,
+   restent lisibles : l'épreuve du mois lit les deux formes.
+2. **Les versions des fichiers gardées un an**, non trente jours. Une nuit
+   de la garde distante (jusqu'à un an) ne se restaure qu'avec les fichiers
+   tels qu'ils étaient cette nuit-là : un courrier effacé depuis ne survit
+   que par la version que l'espace en garde. Les espaces de fichiers
+   (Stalwart, Overleaf) gardent leurs versions **366 jours** ; l'espace
+   `sauvegardes`, que la garde de la copie élague elle-même, reste à trente.
+   Coût : ce qui est effacé occupe encore sa place un an.
+3. **Une copie restaurée ne touche jamais aux espaces de production.** Une
+   Stalwart restaurée qui verrait l'espace `stalwart` avec des clés
+   d'écriture y rangerait — ou y effacerait — selon un index ancien.
+   L'épreuve du mois démarre sans réseau (c'est déjà le cas) ; une
+   restauration réelle lit les fichiers d'une date par une copie de
+   l'espace **tel qu'il était cette nuit-là**, dans un espace à part —
+   Contabo rend un espace à une date donnée (vérifié le 10 oct.) — ou par
+   des clés en lecture seule.
+4. **Ce qui reste d'avant les bascules** : ~30 Mo de fichiers dans la base
+   de Stalwart, ~8 Mo sur le disque d'Overleaf, le chemin du retour. Ceux
+   d'Overleaf s'effacent après la première épreuve du mois depuis la
+   copie (1ᵉʳ nov.) ; ceux de Stalwart restent — aucun moyen prévu par
+   Stalwart de les retirer sans toucher sa base à la main, pour 30 Mo.
+
 ## 7. Les lots
 
 | lot | | |
