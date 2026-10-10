@@ -43,7 +43,8 @@ d'en-tête : le texte se lit comme avant.
   type inconnu, est soulignée.
 - **Le texte riche** garde l'en-tête tel quel : il ne s'y édite pas, il
   ne s'y perd pas.
-- **Publications** : le type d'un document se lit à côté de son titre.
+- **Publications** : le type d'un document se lit à côté de son titre,
+  quand on l'ouvre — la liste ne lit pas les documents.
 
 ## Ce qu'on ne fait pas encore
 

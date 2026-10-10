@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { creerSource } from "@/lib/lms/source-de-texte";
+import { libelleDuType, typeDuDocument } from "@/lib/lms/entete";
 import type { TypeDEncadre } from "@/lib/lms/encadres";
 import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
 
@@ -67,6 +68,8 @@ export function LectureDocument({
   }, []);
 
   const source = useMemo(() => (lu ? creerSource(lu.texte) : null), [lu]);
+  const type = lu ? typeDuDocument(lu.texte) : null;
+  const genre = type ? libelleDuType(type) : null;
 
   const pdf = async () => {
     if (!telechargerLePdf) return;
@@ -88,7 +91,10 @@ export function LectureDocument({
             {retour}
           </button>
         )}
-        <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{titre}</h2>
+        <h2 className="min-w-0 truncate text-lg font-semibold">{titre}</h2>
+        {/* Le type que dit l'en-tête YAML (0.32.7) : une donnée, à côté du titre. */}
+        {genre && <span className="flex-none rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">{genre}</span>}
+        <span className="flex-1" />
         {telechargerLePdf && (
           <button
             type="button"
