@@ -4,13 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import type { Editor } from "@tiptap/react";
-import { Check, FileDown, Loader2, Plus, Upload } from "lucide-react";
+import { Check, FileDown, Loader2, Plus, Save, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
 import type { TypeDEncadre } from "@/lib/lms/encadres";
 import { creerSource } from "@/lib/lms/source-de-texte";
+import { garderBrouillon, oublierBrouillon, texteAOuvrir } from "@/lib/lms/brouillons";
 import { useAuthStore } from "@/stores/auth-store";
 import { RichTextEditor } from "@/components/email/rich-text-editor";
 import { Inclusion } from "@/components/lms/inclusion-tiptap";
@@ -48,7 +49,7 @@ interface Ouvert extends DocumentListe {
   fichiers: Voisin[];
 }
 
-type Etat = "enregistre" | "a_enregistrer" | "en_cours" | "echec";
+type Etat = "enregistre" | "modifie" | "en_cours" | "echec";
 
 const MEMOIRE = "azcpge.lms.editeur.document";
 const EXTENSIONS = [Inclusion];
@@ -69,6 +70,8 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
   /** Les images du dossier, lues pour la visionneuse : par nom, une URL d'objet. */
   const [images, setImages] = useState<ReadonlyMap<string, string>>(new Map());
   const client = useAuthStore((s) => s.client);
+  /** Le compte dont les brouillons sont gardés (0.32.5). */
+  const compte = useAuthStore((s) => s.username) ?? "";
   /** Les types d'encadré du centre (0.32.2) : la visionneuse et la complétion. */
   const [encadres, setEncadres] = useState<TypeDEncadre[] | undefined>(undefined);
   const [depot, setDepot] = useState(false);
@@ -79,7 +82,9 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
   const enregistre = useRef("");
   /** Le texte en cours de frappe, hors de l'état React (0.32.4) : une touche ne refait pas l'écran. */
   const [source] = useState(() => creerSource());
+  /** Le brouillon s'écrit dans le cache peu après la frappe ; Files, sur *Enregistrer* seulement (0.32.5). */
   const minuteur = useRef<number | undefined>(undefined);
+  const ouvertId = useRef<string | null>(null);
 
   const lister = useCallback(async () => {
     const r = await apiFetch("/api/lms/contenu", { headers: getActiveAccountSlotHeaders() }).catch(() => null);
@@ -93,16 +98,19 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
     const d = (await r.json()) as Ouvert;
     enregistre.current = d.texte;
     window.clearTimeout(minuteur.current);
-    source.ecrire(d.texte);
-    setOuvert(d);
-    setEtat("enregistre");
+    // Un brouillon resté dans le cache l'emporte : il reste à enregistrer.
+    const { texte, modifie } = texteAOuvrir(compte, d.id, d.texte);
+    ouvertId.current = d.id;
+    source.ecrire(texte);
+    setOuvert({ ...d, texte });
+    setEtat(modifie ? "modifie" : "enregistre");
     setErreur(null);
     try {
       localStorage.setItem(MEMOIRE, d.id);
     } catch {
       /* préférence de confort */
     }
-  }, [source]);
+  }, [source, compte]);
 
   useEffect(() => {
     void lister();
@@ -152,10 +160,26 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
     if (id) void ouvrir(id);
   }, [documents, ouvert, demande, ouvrir]);
 
-  const enregistrer = useCallback(async () => {
+  /** Le brouillon, gardé sans attendre : avant de changer de document, ou d'enregistrer. */
+  const garderMaintenant = useCallback(() => {
+    if (minuteur.current === undefined) return;
     window.clearTimeout(minuteur.current);
+    minuteur.current = undefined;
+    const id = ouvertId.current;
+    if (!id) return;
+    const texte = source.lire();
+    if (texte === enregistre.current) oublierBrouillon(compte, id);
+    else garderBrouillon(compte, id, texte);
+  }, [source, compte]);
+
+  const enregistrer = useCallback(async () => {
+    garderMaintenant();
     const envoye = source.lire();
-    if (!ouvert || envoye === enregistre.current) return;
+    if (!ouvert) return;
+    if (envoye === enregistre.current) {
+      oublierBrouillon(compte, ouvert.id);
+      return setEtat("enregistre");
+    }
     setEtat("en_cours");
     const r = await apiFetch(`/api/lms/contenu/${encodeURIComponent(ouvert.id)}`, {
       method: "PUT",
@@ -164,19 +188,34 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
     }).catch(() => null);
     if (!r?.ok) return setEtat("echec");
     enregistre.current = envoye;
-    // Une frappe pendant l'envoi reste à enregistrer.
-    setEtat((e) => (e === "en_cours" ? (source.lire() === envoye ? "enregistre" : "a_enregistrer") : e));
-  }, [ouvert, source]);
+    // Une frappe pendant l'envoi reste dans le cache, à enregistrer.
+    if (source.lire() === envoye) {
+      oublierBrouillon(compte, ouvert.id);
+      setEtat("enregistre");
+    } else setEtat("modifie");
+  }, [ouvert, source, compte, garderMaintenant]);
 
-  // L'enregistrement suit la frappe, une seconde après la dernière ; l'état ne change qu'à la première.
-  const enregistrerApres = useRef(enregistrer);
-  enregistrerApres.current = enregistrer;
-  useEffect(() => () => window.clearTimeout(minuteur.current), []);
-  const aChange = useCallback(() => {
-    setEtat("a_enregistrer");
-    window.clearTimeout(minuteur.current);
-    minuteur.current = window.setTimeout(() => void enregistrerApres.current(), 1000);
+  // Ctrl+S (⌘S) enregistre, où que soit le curseur.
+  const enregistrerParLeClavier = useRef(enregistrer);
+  enregistrerParLeClavier.current = enregistrer;
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        void enregistrerParLeClavier.current();
+      }
+    };
+    window.addEventListener("keydown", touche, true);
+    return () => window.removeEventListener("keydown", touche, true);
   }, []);
+
+  // La frappe ne touche que le cache, peu après la dernière touche ; l'état ne change qu'à la première.
+  useEffect(() => () => garderMaintenant(), [garderMaintenant]);
+  const aChange = useCallback(() => {
+    setEtat((e) => (e === "en_cours" ? e : "modifie"));
+    window.clearTimeout(minuteur.current);
+    minuteur.current = window.setTimeout(garderMaintenant, 400);
+  }, [garderMaintenant]);
   const changerLeTexte = useCallback(
     (t: string) => {
       source.ecrire(t);
@@ -186,14 +225,14 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
   );
 
   const changerDeDocument = async (id: string) => {
-    await enregistrer();
+    garderMaintenant();
     setOuvert(null);
     await ouvrir(id);
   };
 
   const creer = async (nom: string) => {
     if (!nom.trim()) return setNouveau(null);
-    await enregistrer();
+    garderMaintenant();
     const r = await apiFetch("/api/lms/contenu", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
@@ -285,18 +324,21 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
           </button>
         )}
         {ouvert && (
-          <span className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
-            {etat === "en_cours" ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : etat === "a_enregistrer" ? (
-              <span className="block h-1.5 w-1.5 rounded-full bg-muted-foreground" title={t("editeur_a_enregistrer")} />
-            ) : etat === "echec" ? (
-              <span className="text-destructive">{t("cahier_echec")}</span>
-            ) : (
-              <Check className="h-3.5 w-3.5" aria-label={t("editeur_enregistre")} />
+          <button
+            type="button"
+            onClick={() => void enregistrer()}
+            disabled={etat === "enregistre" || etat === "en_cours"}
+            title={`${t("editeur_enregistrer")} (Ctrl+S)`}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm disabled:opacity-50",
+              etat === "enregistre" ? "border border-border" : "bg-primary text-primary-foreground",
             )}
-          </span>
+          >
+            {etat === "en_cours" ? <Loader2 className="h-4 w-4 animate-spin" /> : etat === "enregistre" ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
+            <span className="hidden sm:inline">{t(etat === "enregistre" ? "editeur_enregistre" : "editeur_enregistrer")}</span>
+          </button>
         )}
+        {etat === "echec" && <span role="alert" className="text-xs text-destructive">{t("cahier_echec")}</span>}
         {ouvert && (
           <div className="ms-auto flex items-center gap-2">
             <input
