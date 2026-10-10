@@ -155,6 +155,8 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   const [titreCourant, setTitreCourant] = useState<string | null>(null);
   const [tableOuverte, setTableOuverte] = useState(false);
   const defile = useRef<HTMLDivElement>(null);
+  /** Après un clic dans la table, le titre choisi reste marqué le temps du défilement. */
+  const choisiJusqua = useRef(0);
 
   useEffect(() => {
     try {
@@ -211,11 +213,15 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
     const suivre = () => {
       cancelAnimationFrame(attente);
       attente = requestAnimationFrame(() => {
-        const haut = zone.getBoundingClientRect().top + 24;
+        if (performance.now() < choisiJusqua.current) return;
+        const cadreZone = zone.getBoundingClientRect();
+        // Tout en bas, la fin du texte ne monte plus jusqu'en haut : le dernier titre visible l'emporte.
+        const enBas = zone.scrollTop + zone.clientHeight >= zone.scrollHeight - 2;
+        const limite = enBas ? cadreZone.bottom - 24 : cadreZone.top + 24;
         let courant = titres[0].id;
         for (const t of titres) {
           const h = document.getElementById(t.id);
-          if (h && h.getBoundingClientRect().top <= haut) courant = t.id;
+          if (h && h.getBoundingClientRect().top <= limite) courant = t.id;
         }
         setTitreCourant(courant);
       });
@@ -230,6 +236,8 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
 
   const allerAuTitre = (id: string) => {
     setTableOuverte(false);
+    setTitreCourant(id);
+    choisiJusqua.current = performance.now() + 1200;
     document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" });
   };
   const avecTable = lecture && !presentation && titres.length > 0;
