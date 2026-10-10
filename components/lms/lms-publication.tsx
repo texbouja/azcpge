@@ -14,6 +14,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ImagePreviewModal } from "@/components/files/image-preview-modal";
 import { FilePreviewModal } from "@/components/files/file-preview-modal";
 import { LmsFormulaire } from "@/components/lms/lms-formulaire";
+import { LectureDocument, type FichierDuDocument } from "@/components/lms/lecture-document";
 import { DisqueCategorie } from "@/components/lms/lms-categorie";
 import { Fil, type EtatDuFil } from "@/components/fils/fil";
 import type { Categorie, Detail, Portee } from "@/components/lms/types";
@@ -22,6 +23,10 @@ import type { Categorie, Detail, Portee } from "@/components/lms/types";
  * **La page d'une publication** : ce que l'auteur a écrit, puis les pièces.
  * Un PDF ou une image s'ouvre dans l'aperçu de Files ; le reste se
  * télécharge. Les pièces se lisent dans le compte `lms`, au nom du lecteur.
+ *
+ * Un **document** joint depuis Contenu (0.32.4) est une ligne : il s'ouvre
+ * rendu à la taille de l'écran, et son PDF se télécharge ; ses compagnons
+ * (images, PDF) ne se montrent pas à part.
  */
 export interface LmsPublicationProps {
   id: string;
@@ -50,6 +55,7 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, des
   const [detail, setDetail] = useState<Detail | null>(null);
   const [introuvable, setIntrouvable] = useState(false);
   const [apercu, setApercu] = useState<{ nom: string; blobId: string; type: string; image: boolean } | null>(null);
+  const [lecture, setLecture] = useState<{ titre: string; texte: FichierDuDocument; compagnons: FichierDuDocument[] } | null>(null);
   const [corriger, setCorriger] = useState(false);
   const [retirer, setRetirer] = useState(false);
   const [aRetirer, setARetirer] = useState<string | null>(null);
@@ -69,7 +75,10 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, des
   if (introuvable) return <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t("introuvable")}</p>;
   if (!detail) return <Loader2 className="w-6 h-6 animate-spin mx-auto my-10 text-muted-foreground" />;
 
-  const { publication: pub, pieces, lmsId } = detail;
+  const { publication: pub, pieces: toutes, lmsId } = detail;
+  const pieces = toutes.filter((p) => !p.rattacheeA);
+  const compagnonsDe = (id: string) => toutes.filter((c) => c.rattacheeA === id && c.blobId).map((c) => ({ nom: c.nom, type: c.type, blobId: c.blobId as string }));
+  const sansMd = (nom: string) => nom.replace(/\.md$/i, "");
   const categorie = categories.find((c) => c.id === pub.categorieId);
 
   const telecharger = (p: Detail["pieces"][number]) => {
@@ -134,11 +143,25 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, des
       <ul className="divide-y divide-border rounded-md border border-border">
         {pieces.map((p) => {
           const genre = getFilePreviewKind(p.nom, p.type ?? undefined);
+          const compagnons = compagnonsDe(p.id);
+          const pdf = compagnons.find((c) => /\.pdf$/i.test(c.nom));
+          const estDocument = genre === "markdown" && compagnons.length > 0;
+          const ouvrir = () => {
+            if (!p.blobId) return;
+            if (estDocument) setLecture({ titre: sansMd(p.nom), texte: { nom: p.nom, type: p.type, blobId: p.blobId }, compagnons });
+            else setApercu({ nom: p.nom, blobId: p.blobId, type: p.type ?? "", image: genre === "image" });
+          };
           return (
             <li key={p.id} className="flex items-center gap-2 px-3 py-2">
               <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0" />
               <div className="min-w-0 flex-1">
-                <p className="text-sm truncate">{p.nom}</p>
+                {estDocument && p.blobId ? (
+                  <button type="button" onClick={ouvrir} className="block max-w-full truncate text-start text-sm hover:underline">
+                    {sansMd(p.nom)}
+                  </button>
+                ) : (
+                  <p className="text-sm truncate">{p.nom}</p>
+                )}
                 <p className="text-xs text-muted-foreground">
                   {tailleAffichee(p.taille, locale)}
                   {p.enAttente && p.programmeePour && (
@@ -152,7 +175,7 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, des
               {p.blobId && genre !== "unsupported" && (
                 <button
                   type="button"
-                  onClick={() => setApercu({ nom: p.nom, blobId: p.blobId as string, type: p.type ?? "", image: genre === "image" })}
+                  onClick={ouvrir}
                   title={t("apercu")}
                   className="p-1.5 rounded hover:bg-muted"
                 >
@@ -160,7 +183,12 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, des
                 </button>
               )}
               {p.blobId && (
-                <button type="button" onClick={() => telecharger(p)} title={t("telecharger")} className="p-1.5 rounded hover:bg-muted">
+                <button
+                  type="button"
+                  onClick={() => (estDocument && pdf && client && lmsId ? void client.downloadBlob(pdf.blobId, pdf.nom, pdf.type ?? "application/pdf", lmsId) : telecharger(p))}
+                  title={estDocument && pdf ? t("telecharger_pdf") : t("telecharger")}
+                  className="p-1.5 rounded hover:bg-muted"
+                >
                   <Download className="w-4 h-4" />
                 </button>
               )}
@@ -184,6 +212,7 @@ export function LmsPublication({ id, hrefRetour, portee, categories, cibles, des
         </section>
       )}
 
+      {lecture && lmsId && <LectureDocument titre={lecture.titre} texte={lecture.texte} compagnons={lecture.compagnons} lmsId={lmsId} onFerme={() => setLecture(null)} />}
       {apercu && client && lmsId && (apercu.image ? (
         <ImagePreviewModal
           name={apercu.nom}

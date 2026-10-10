@@ -78,5 +78,7 @@ export interface Detail {
     blobId: string | null;
     programmeePour: string | null;
     enAttente: boolean;
+    /** La pièce qu'accompagne celle-ci (0.32.4) : une image ou le PDF d'un document. */
+    rattacheeA?: string | null;
   }>;
 }
