@@ -67,13 +67,15 @@ function useTextePose(source: SourceDeTexte, ms: number): string {
 }
 
 /**
- * **Les blocs posés** : ceux de tête et de queue dont la source n'a pas
+ * **Les blocs posés** : ceux de tête et de queue dont le rendu n'a pas
  * changé restent en place — leurs formules ne se recomposent ni ne se
- * remettent en page ; seuls ceux du milieu se remplacent.
+ * remettent en page ; seuls ceux du milieu se remplacent. La clé est le
+ * rendu, non la source : une image ou un type d'encadré arrivé après coup
+ * change le rendu d'un bloc dont le texte n'a pas bougé.
  */
 const sources = new WeakMap<Element, string>();
 function poserLesBlocs(cible: HTMLElement, blocs: readonly Bloc[]) {
-  const cle = (b: Bloc) => `${b.genre}\u0000${b.source}`;
+  const cle = (b: Bloc) => `${b.genre}\u0000${b.html}`;
   const anciens = Array.from(cible.children);
   let debut = 0;
   while (debut < anciens.length && debut < blocs.length && sources.get(anciens[debut]) === cle(blocs[debut])) debut++;
