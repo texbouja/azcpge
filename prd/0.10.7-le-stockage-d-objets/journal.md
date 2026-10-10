@@ -22,3 +22,9 @@
 
 **Question** (plan § 6, cinq points) — **réponse de Sadik, 10 oct.** : 1. Maroc, aucune disposition légale en cause ; 2. ne sait pas si la paire de clés vaut pour tout le compte (à vérifier au lot 1) ; 3. conduire le chantier comme définitif ; 4. un seul tiers accepté ; 5. les cinq espaces d'Overleaf créés, même point d'accès.
 
+**Relevé** (lot 1, épreuve sur un dépôt local jetable, détruit après) : restic 0.19.1 (image épinglée). Les sept nuits de la machine envoyées en 19 s, chacune à sa date (`--time`) ; la même nuit renvoyée : 2 s. Une nuit restaurée : ses empreintes égales au MANIFESTE. Dépôt de 7 nuits : 2,15 Go — **presque aucune déduplication d'une nuit à l'autre** : les archives sont compressées (`tar czf`), et un octet changé change tout le fichier compressé. ~310 Mo par nuit gardée, ~8,5 Go pour la garde d'un an : supportable, à reprendre au lot 7 (archives non compressées ; restic compresse lui-même).
+
+**Relevé** : dans un conteneur, restic prend pour hôte le nom du conteneur, aléatoire — la garde (`forget`, groupée par hôte et chemin) ne reconnaîtrait aucune nuit. L'hôte est posé (`RESTIC_HOST`), et la nuit montée seule à un chemin fixe (`volume-subpath`, Docker 29.7).
+
+**Relevé** : `sauvegarder-la-nuit.sh` tourne depuis l'arbre de travail (`azcpge-sauvegarde.service`). Brancher la copie avant que les clés soient au coffre ferait échouer la nuit — et la garde locale avec. Le branchement attend les clés et l'`init`.
+
