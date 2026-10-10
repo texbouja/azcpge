@@ -10,6 +10,9 @@
 #   copier-hors-machine.sh init              crée le dépôt chiffré, puis y envoie
 #                                            les nuits déjà sur la machine
 #   copier-hors-machine.sh etat              les nuits gardées au loin
+#   copier-hors-machine.sh verifier [part]   relit une part des données au loin (10 %)
+#   copier-hors-machine.sh descendre <vol>   la dernière nuit, ramenée dans un volume
+#                                            (`<vol>/nuit/`) — l'épreuve du mois
 #
 # Appelé par `sauvegarder-la-nuit.sh`, qui alerte en cas d'échec. Sous
 # `ubuntu`, Docker par `deploy`. Le dépôt, son mot de passe et les clés du
@@ -64,12 +67,19 @@ case "${1:-}" in
     for n in $nuits; do envoyer "$n" "$n 02:30:00"; echo "envoyée : $n"; done
     garder
     ;;
+  verifier)
+    restic "$IMAGE_RESTIC" check --read-data-subset "${2:-10%}" --quiet
+    ;;
+  descendre)
+    vol="${2:?le volume où la ramener}"
+    restic -v "$vol":/r "$IMAGE_RESTIC" restore latest --tag nuit --target /r --quiet
+    ;;
   etat)
     restic "$IMAGE_RESTIC" snapshots --tag nuit --compact
     restic "$IMAGE_RESTIC" stats --mode raw-data --quiet
     ;;
   *)
-    echo "usage : $0 nuit AAAA-MM-JJ | init | etat" >&2
+    echo "usage : $0 nuit AAAA-MM-JJ | init | etat | verifier [part] | descendre <volume>" >&2
     exit 2
     ;;
 esac

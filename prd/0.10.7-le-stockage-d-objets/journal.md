@@ -34,3 +34,5 @@
 
 **Relevé** : dépôt distant créé (`sauvegardes`), les sept nuits de la machine envoyées en 1 min 55 s ; 2,15 Go. La nuit du 9 oct. restaurée depuis Contabo en 14 s, empreintes égales au MANIFESTE ; `restic check` sain.
 
+**Relevé** (lot 2) : l'épreuve du mois descend désormais la dernière nuit de la copie distante (`copier-hors-machine.sh descendre`), après en avoir relu 10 % (`check --read-data-subset`). Premier passage, 10 oct. : nuit du 10 oct. descendue en 8 s, conforme — base (personnes 248, séances 7777, identite.user 237…), Stalwart 296 comptes ; 1 min 10 s en tout ; conteneurs et volumes jetables détruits.
+

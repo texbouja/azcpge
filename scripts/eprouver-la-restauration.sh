@@ -3,7 +3,12 @@
 #
 # Une sauvegarde qu'on n'a jamais restaurée n'en est pas une. Chaque mois, la
 # dernière nuit complète (celle qui a son MANIFESTE) est restaurée à part,
-# **sans réseau**, et comparée à ce qu'elle a noté d'elle-même :
+# **sans réseau**, et comparée à ce qu'elle a noté d'elle-même.
+#
+# **Depuis la copie distante** (0.10.7, lot 2) : c'est elle qui sert quand la
+# machine est perdue. Une part de ses données est relue au loin (10 %), puis
+# la dernière nuit en descend, dans un volume jetable, où se font les mêmes
+# comparaisons :
 #
 #   - les empreintes du MANIFESTE, fichier par fichier ;
 #   - la base, restaurée dans un PostgreSQL jetable : les comptes de
@@ -15,12 +20,16 @@
 # Tout ce qui est jetable est détruit à la fin, réussite ou échec. Un échec
 # sonne sur le téléphone. Sous `ubuntu` ; Docker par `deploy`.
 #
-#   eprouver-la-restauration.sh                      la dernière nuit réelle
+#   eprouver-la-restauration.sh                      la dernière nuit, depuis la copie distante
+#   SOURCE=locale eprouver-la-restauration.sh        la dernière nuit de la machine
 #   VOLUME=sauvegardes-essai ENV_STALWART=<fichier> eprouver-la-restauration.sh
 set -eu
 
 ICI="$(cd "$(dirname "$0")" && pwd)"
 VOLUME="${VOLUME:-sauvegardes-nuit}"
+# La vraie épreuve alerte ; celle d'un volume d'essai, jamais.
+REELLE=0; [ "$VOLUME" = "sauvegardes-nuit" ] && REELLE=1
+SOURCE="${SOURCE:-$([ "$REELLE" = 1 ] && echo distante || echo locale)}"
 ENV_STALWART="${ENV_STALWART:-/opt/mail/stalwart.env}"
 D="sudo -u deploy -- docker"
 IMAGE="alpine:3@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6"
@@ -29,21 +38,33 @@ IMAGE_STALWART="${IMAGE_STALWART:-$($D inspect -f '{{.Config.Image}}' stalwart)}
 PG=epreuve-restauration-base
 SW=epreuve-restauration-stalwart
 VSW=epreuve-restauration-stalwart
+VNUIT=epreuve-restauration-nuit
 
 etape="début"
-alerter() { [ "$VOLUME" = "sauvegardes-nuit" ] && "$ICI/alerter.sh" "$@" || true; }
+alerter() { [ "$REELLE" = 1 ] && "$ICI/alerter.sh" "$@" || true; }
 detruire() {
   $D rm -f "$PG" "$SW" >/dev/null 2>&1 || true
-  $D volume rm "$VSW" >/dev/null 2>&1 || true
+  $D volume rm "$VSW" "$VNUIT" >/dev/null 2>&1 || true
 }
 echouer() { echo "✗ $etape" >&2; detruire; alerter restauration 5 "Restauration éprouvée : échec" "${NUIT:-?} — $etape"; exit 1; }
 trap echouer EXIT
 detruire
 
+if [ "$SOURCE" = "distante" ]; then
+  etape="la copie distante, relue"
+  "$ICI/copier-hors-machine.sh" verifier
+  etape="la dernière nuit, descendue"
+  $D volume create "$VNUIT" >/dev/null
+  "$ICI/copier-hors-machine.sh" descendre "$VNUIT"
+  # La nuit reprend son nom, écrit en tête de son MANIFESTE.
+  $D run --rm -v "$VNUIT":/s "$IMAGE" sh -euc 'n=$(head -1 /s/nuit/MANIFESTE | cut -d" " -f2); mv /s/nuit "/s/$n"'
+  VOLUME="$VNUIT"
+fi
+
 etape="la dernière nuit complète"
 NUIT="$($D run --rm -v "$VOLUME":/s:ro "$IMAGE" sh -c 'for d in $(ls -1r /s); do [ -f "/s/$d/MANIFESTE" ] && { echo "$d"; break; }; done')"
 [ -n "$NUIT" ]
-echo "$(date -u +%FT%TZ) épreuve de la nuit $NUIT ($VOLUME)"
+echo "$(date -u +%FT%TZ) épreuve de la nuit $NUIT ($SOURCE, $VOLUME)"
 
 etape="les empreintes"
 $D run --rm -v "$VOLUME":/s:ro "$IMAGE" sh -euc 'cd "/s/$1" && grep -E "^[0-9a-f]{64}  " MANIFESTE | sha256sum -c -s' sh "$NUIT"
@@ -87,5 +108,5 @@ $D run --rm -v "$VOLUME":/s:ro "$IMAGE" sh -euc 'cd "/s/$1"
 
 trap - EXIT
 detruire
-echo "✓ nuit $NUIT restaurée et conforme — base : $base— Stalwart : $lus"
-alerter --fin restauration "Restauration éprouvée" "$NUIT : conforme"
+echo "✓ nuit $NUIT ($SOURCE) restaurée et conforme — base : $base— Stalwart : $lus"
+alerter --fin restauration "Restauration éprouvée" "$NUIT ($SOURCE) : conforme"
