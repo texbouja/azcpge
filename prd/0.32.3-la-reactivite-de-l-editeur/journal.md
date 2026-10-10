@@ -15,3 +15,8 @@
 **Relevé — lot 2, après** (même frappe) : 72 ms par touche (×4), 90ᵉ centile 88 ms ; 24 ms sans ralentissement ; tâches longues jusqu'à 300 ms (×4), au rendu de chaque pause. Visionneuse masquée ou `content-visibility: hidden` : 48 ms ; `content-visibility: auto` par bloc : 56 ms ; reste de l'écran masqué : 64 ms.
 
 **Chemin écarté** : la visionneuse sur son propre calque (`will-change: transform`) — 72 ms, aucun gain : ce n'est pas la peinture d'un calque partagé. Aucun sélecteur `:has()` en cause non plus.
+
+**Relevé — lot 3, après** (même frappe) : 56 ms par touche (×4), 90ᵉ centile 72 ms, tâches longues jusqu'à 75 ms ; sans ralentissement, 16 ms par touche — une image —, aucune tâche longue. Encadrés numérotés et marges inchangés, au poste et au téléphone ; le texte riche s'enregistre tel que tapé.
+
+**Chemin écarté** : le rendu par intention, que Sadik acceptait — la mesure ne le demande plus ; à reprendre seulement si la frappe saccade encore sur une machine lente.
+
