@@ -1,7 +1,7 @@
 "use client";
 
 import { BoutonScanner } from "@/components/scan/bouton-scanner";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import type { Editor } from "@tiptap/react";
@@ -16,6 +16,7 @@ import { tiptapEnMarkdown, type NoeudTiptap } from "@/lib/sis/tiptap-markdown";
 import { nomsInclus } from "@/lib/sis/inclusions";
 import { Inclusion } from "@/components/lms/inclusion-tiptap";
 import { RichTextEditor } from "@/components/email/rich-text-editor";
+import { PlancheHtml } from "@/components/lms/planche-html";
 
 // CodeMirror ne se charge qu'ici, et qu'au besoin.
 const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
@@ -30,8 +31,10 @@ const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown"
  * se fait sans perte, et le retour aussi (`markdownEnTiptap`) ; il ne prévient
  * que si le Markdown ne reviendrait pas identique.
  *
- * **L'aperçu se recompose à la frappe** (étape 4) : Typst, une seule page en
- * SVG — une image, que tout téléphone montre. Le PDF paginé, sur demande.
+ * **L'aperçu suit la frappe** (0.19) : le rendu HTML des éditeurs, dans la
+ * page, replié à la largeur de l'écran — l'élève, le programme, puis la
+ * planche. Plus de composition au serveur à chaque pause : Typst ne sert
+ * plus qu'au PDF, sur demande.
  */
 /** Texte (riche) ou Markdown : exclusifs (0.22.9). Les fichiers sont au dépôt de la séance. */
 type Mode = "riche" | "markdown";
@@ -116,9 +119,10 @@ export function LmsPlanche({
   const [erreur, setErreur] = useState<string | null>(null);
   const [refus, setRefus] = useState<RefusDeQuota | null>(null);
   const [enregistree, setEnregistree] = useState(false);
-  const [apercu, setApercu] = useState<string | null>(null);
-  const [refusApercu, setRefusApercu] = useState<string | null>(null);
-  const [composeEnCours, setComposeEnCours] = useState(false);
+  /** Ce que le PDF a refusé, dit à l'endroit de l'aperçu. */
+  const [refusDuPdf, setRefusDuPdf] = useState<string | null>(null);
+  /** Le compte où vit le dépôt (`lms`) : ses fichiers s'y lisent pour l'aperçu. */
+  const [compteDuDepot, setCompteDuDepot] = useState<string | null>(null);
   const [vue, setVue] = useState<"saisie" | "apercu">("saisie");
   /** Le dépôt de la séance (0.22.9) : commun aux planches ; gelé la colle close. */
   const [depots, setDepots] = useState<Depose[]>([]);
@@ -147,14 +151,15 @@ export function LmsPlanche({
   const charger = useCallback(async () => {
     const r = await apiFetch(`/api/lms/colles/planches?creneau=${encodeURIComponent(creneauId)}&semaine=${semaine}`, { headers: getActiveAccountSlotHeaders() });
     const corps = r.ok
-      ? ((await r.json()) as { programme: ProgrammeDeColle | null; eleves: Eleve[]; depots: Depose[]; close: boolean })
-      : { programme: null, eleves: [], depots: [], close: false };
+      ? ((await r.json()) as { programme: ProgrammeDeColle | null; eleves: Eleve[]; depots: Depose[]; close: boolean; lmsId: string | null })
+      : { programme: null, eleves: [], depots: [], close: false, lmsId: null };
     setEleves(corps.eleves);
     setDepots(corps.depots ?? []);
     setClose(!!corps.close);
     setBrouillons(Object.fromEntries(corps.eleves.map((e) => [e.id, brouillonDe(e.planche)])));
     setCourant(corps.eleves[0]?.id ?? null);
     setProgramme(corps.programme);
+    setCompteDuDepot(corps.lmsId ?? null);
     setCharge(true);
   }, [creneauId, semaine]);
 
@@ -249,52 +254,10 @@ export function LmsPlanche({
     editeur.current?.chain().focus().insertContent({ type: "inclusion", attrs: { nom } }).run();
   };
 
-  // Le dépôt change l'énoncé composé : un fichier déposé ou retiré se voit aussitôt.
-  const cleDuDepot = depots.map((d) => d.id).join(",");
-  const composer = useCallback(
-    async (format: "svg" | "pdf", signal?: AbortSignal) =>
-      apiFetch("/api/lms/colles/planches/apercu", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({ creneauId, semaine, eleveId: courant, markdown: enMarkdown(b), format, depot: cleDuDepot }),
-        signal,
-      }),
-    [creneauId, semaine, courant, b, cleDuDepot]
-  );
-
-  // Recomposé 600 ms après la dernière frappe ; une composition dépassée s'abandonne.
-  useEffect(() => {
-    // Une planche vide se compose aussi : son en-tête seul.
-    if (!charge || !courant) return;
-    const abandon = new AbortController();
-    const minuteur = window.setTimeout(async () => {
-      setComposeEnCours(true);
-      try {
-        const r = await composer("svg", abandon.signal);
-        if (r.ok) {
-          const url = URL.createObjectURL(await r.blob());
-          setApercu((avant) => {
-            if (avant) URL.revokeObjectURL(avant);
-            return url;
-          });
-          setRefusApercu(null);
-        } else {
-          const corps = (await r.json().catch(() => ({}))) as { detail?: string };
-          setRefusApercu(corps.detail ?? t("erreur_indisponible"));
-        }
-      } catch {
-        /* abandonnée par une frappe plus récente */
-      } finally {
-        if (!abandon.signal.aborted) setComposeEnCours(false);
-      }
-    }, 600);
-    return () => {
-      window.clearTimeout(minuteur);
-      abandon.abort();
-    };
-  }, [charge, courant, composer, t]);
-
-  useEffect(() => () => { if (apercu) URL.revokeObjectURL(apercu); }, [apercu]);
+  // L'aperçu suit la frappe sans la ralentir : il se rend quand le navigateur a le temps.
+  const texteDeLApercu = useDeferredValue(enMarkdown(b));
+  const eleveCourant = eleves.find((e) => e.id === courant)?.nom ?? null;
+  const ligneDuProgramme = programme?.notions.map((n) => n.texte.trim()).filter(Boolean).join(" ; ") || null;
 
   /**
    * **Les planches du groupe, à imprimer** (lot 7.3) : un seul PDF, A4 paysage,
@@ -302,6 +265,7 @@ export function LmsPlanche({
    * document dit ce que l'écran montre.
    */
   const telechargerLePdf = async () => {
+    setRefusDuPdf(null);
     if (aEnregistrer.length || enVol.current) {
       if (enVol.current) await enVol.current;
       if (aEnregistrer.length && !(await enregistrerRef.current())) return;
@@ -309,7 +273,7 @@ export function LmsPlanche({
     const r = await apiFetch(`/api/lms/colles/planches/groupe?creneau=${encodeURIComponent(creneauId)}&semaine=${semaine}`, { headers: getActiveAccountSlotHeaders() });
     if (!r.ok) {
       const corps = (await r.json().catch(() => ({}))) as { detail?: string; error?: string };
-      setRefusApercu(corps.detail ?? t("erreur_indisponible"));
+      setRefusDuPdf(corps.detail ?? t("erreur_indisponible"));
       return;
     }
     const url = URL.createObjectURL(await r.blob());
@@ -567,10 +531,16 @@ export function LmsPlanche({
             </div>
           </div>
           <div className={cn("relative min-w-0 flex-1 flex-col overflow-y-auto border-border bg-muted/40 p-3 lg:flex lg:border-s", vue === "apercu" ? "flex" : "hidden")}>
-            {composeEnCours && <Loader2 className="absolute end-4 top-4 w-4 h-4 animate-spin text-muted-foreground" />}
-            {refusApercu && <p className="mb-2 font-mono text-xs text-red-500">{refusApercu}</p>}
-            {apercu && (
-              <img src={apercu} alt={t("planche_apercu")} className={cn("w-full rounded bg-white shadow-sm", refusApercu && "opacity-50")} />
+            {refusDuPdf && <p className="mb-2 font-mono text-xs text-red-500">{refusDuPdf}</p>}
+            {courant && (
+              <PlancheHtml
+                texte={texteDeLApercu}
+                eleve={eleveCourant}
+                programme={ligneDuProgramme}
+                depots={depots}
+                compte={compteDuDepot}
+                className="p-4 shadow-sm"
+              />
             )}
           </div>
           </div>
