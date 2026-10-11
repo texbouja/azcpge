@@ -6,6 +6,7 @@ import { Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ColonneDecrite } from "@/lib/import/lecture";
 import { Superposition } from "@/components/sis/superposition";
+import { DepuisFichiers } from "@/components/files/depuis-fichiers";
 
 /**
  * **Dire le fichier avant de le demander** (chantier 0.22.3) — la modale
@@ -109,7 +110,7 @@ export function ModaleImport({
           )}
         </div>
 
-        <footer className="flex justify-end gap-2 border-t border-border px-4 py-3">
+        <footer className="flex flex-wrap justify-end gap-2 border-t border-border px-4 py-3">
           <input
             ref={choisir}
             type="file"
@@ -124,6 +125,8 @@ export function ModaleImport({
           <button type="button" onClick={onFerme} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
             {t("annuler")}
           </button>
+          {/* 0.13.3 : les formats de `accept` (`.xlsx`, `.csv,.xlsx`), depuis Fichiers. */}
+          <DepuisFichiers formats={accept.split(",").map((f) => f.trim().replace(/^\./, "")).filter((f) => /^[a-z]+$/.test(f))} onFichier={onFichier} />
           <button
             type="button"
             onClick={() => choisir.current?.click()}

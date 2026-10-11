@@ -27,3 +27,8 @@ consulte pas (staff : `annoncer` seul, 0.34). Lot 1 : tronc neutre
 **Question** (§ 5 du plan). Réponse de Sadik, même jour : les trois
 propositions retenues — Contacts et Calendrier compris ; liste (récent en
 tête, recherche), pas de navigation ; 20 Mo au plus.
+
+**Contradiction.** Le plan (§ 1) nomme un écran *Import* de la rentrée :
+`components/sis/import.tsx` n'existe plus, 0.13.2 l'a fondu dans `Grille`
+(Inscriptions), qui passe par `ImportFichier`. Couvert par le lot 3 sans
+autre pièce.

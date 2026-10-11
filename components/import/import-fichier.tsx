@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2, Upload, UserPlus } from "lucide-react";
 import { CarteImport } from "@/components/import/carte-import";
+import { DepuisFichiers } from "@/components/files/depuis-fichiers";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { extraire, lireCsv, trouverEntete, type DeclarationImport, type LigneImportee } from "@/lib/import/lecture";
@@ -182,6 +183,8 @@ export function ImportFichier({ declaration, action, onEnregistre, parametres }:
           {enCours ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
           {etape.genre === "cartes" ? t("autre_fichier") : t("choisir")}
         </button>
+        {/* 0.13.3 : le même import, depuis Fichiers. */}
+        <DepuisFichiers formats={["xlsx", "csv"]} onFichier={(f) => void choisir(f)} disabled={enCours} />
 
         {etape.genre === "cartes" && (
           <>

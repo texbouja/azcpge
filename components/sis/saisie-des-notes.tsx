@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2, PencilLine, Send, Upload } from "lucide-react";
+import { DepuisFichiers } from "@/components/files/depuis-fichiers";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { CarteImport } from "@/components/import/carte-import";
@@ -204,6 +205,8 @@ export function SaisieDesNotes({
             <Upload className="w-4 h-4" />
             {t("importer")}
           </button>
+          {/* 0.13.3 : le même import, depuis Fichiers. */}
+          <DepuisFichiers formats={["xlsx", "csv"]} onFichier={(f) => void choisir(f)} disabled={enCours} className="gap-1.5 py-1.5" />
           <button type="button" disabled={enCours} onClick={() => void envoyer({ cartes, enregistrer: true })} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground disabled:opacity-60">
             {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
             {cartes ? ti("enregistrer", { n: aEcrire }) : t("notes_enregistrer")}
