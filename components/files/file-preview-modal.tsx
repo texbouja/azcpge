@@ -58,10 +58,13 @@ interface FilePreviewModalProps {
    * parent rechargeait l'aperçu — un PDF revenait à sa première page.
    */
   cle?: string;
+  /** azcpge (0.32.9) : les fichiers du dossier, et de quoi en lire un — les images d'un `.md`. */
+  voisins?: readonly string[];
+  lireUnVoisin?: (nom: string) => Promise<Blob | null>;
 }
 
 
-export function FilePreviewModal({ name, onClose, onDownload, getFileContent, cle }: FilePreviewModalProps) {
+export function FilePreviewModal({ name, onClose, onDownload, getFileContent, cle, voisins, lireUnVoisin }: FilePreviewModalProps) {
   const lireLeFichier = useRef(getFileContent);
   lireLeFichier.current = getFileContent;
   const t = useTranslations("files");
@@ -266,7 +269,7 @@ export function FilePreviewModal({ name, onClose, onDownload, getFileContent, cl
         {/* azcpge (0.32.8) : la visionneuse des éditeurs — formules, encadrés, en-tête YAML écarté. */}
         {!loading && !error && fileType === "markdown" && content !== null && (
           <div className="flex w-full justify-center" onClick={(e) => e.stopPropagation()}>
-            <ApercuMarkdown texte={content} />
+            <ApercuMarkdown texte={content} voisins={voisins} lireUnVoisin={lireUnVoisin} />
           </div>
         )}
 

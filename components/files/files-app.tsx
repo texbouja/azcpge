@@ -559,15 +559,13 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
 
   const currentFilesAccountId = useFileStore((s) => s.currentAccountId);
 
-  // azcpge (0.32.8) : le chemin d'un `.md` depuis `Contenu/` de ses propres
-  // Files — là seulement l'éditeur ouvre (0.32) ; nul ailleurs.
+  // azcpge (0.32.8, 0.32.9) : tout `.md` que Files montre s'ouvre dans
+  // l'éditeur, par son identifiant — `compte:nœud` pour un partage, la
+  // convention que le socle reprend.
   const router = useRouter();
-  const cheminDansContenu = (name: string): string | null => {
+  const documentAOuvrir = (name: string): string | null => {
     if (isEmbedded || !/\.md$/i.test(name)) return null;
-    const dossier = currentPath.replace(/^\/+|\/+$/g, "");
-    if (dossier !== "Contenu" && !dossier.startsWith("Contenu/")) return null;
-    const sous = dossier.slice("Contenu".length).replace(/^\//, "");
-    return sous ? `${sous}/${name}` : name;
+    return resources.find((r) => r.name === name && !r.isDirectory)?.id ?? null;
   };
 
   // Sharing: the browsing client (store-attached) drives the principal picker
@@ -688,10 +686,10 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
                   onPreviewFile={handlePreviewFile}
                   isOfficeEditable={isOfficeEditable}
                   onEditFile={setEditFile}
-                  isOpenableInEditor={(name) => cheminDansContenu(name) !== null}
+                  isOpenableInEditor={(name) => documentAOuvrir(name) !== null}
                   onOpenInEditor={(name) => {
-                    const chemin = cheminDansContenu(name);
-                    if (chemin) router.push(`/lms/editeurs/markdown?chemin=${encodeURIComponent(chemin)}` as never);
+                    const id = documentAOuvrir(name);
+                    if (id) router.push(`/lms/editeurs/markdown?doc=${encodeURIComponent(id)}` as never);
                   }}
                   onShowDetails={handleShowDetails}
                   onCreateTextFile={handleCreateTextFile}
@@ -766,6 +764,8 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
           onClose={() => setPreviewFile(null)}
           onDownload={() => handleDownload(previewFile)}
           getFileContent={() => getFileContent(previewFile)}
+          voisins={resources.filter((r) => !r.isDirectory).map((r) => r.name)}
+          lireUnVoisin={(nom) => getFileContent(nom).then((r) => r.blob)}
         />
       )}
 
