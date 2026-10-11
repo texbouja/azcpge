@@ -8,6 +8,7 @@ import {
   cohortesAnimateurs,
   cohortesMembres,
   inscriptions,
+  lmsAnnonces,
   lmsCategories,
   lmsDossiers,
   lmsDroits,
@@ -23,6 +24,7 @@ import { exigerLaPlaceDesPieces, marquerARefaire } from '@/lib/sis/quota';
 import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
 import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
 import { expedierCourrier } from '@/lib/sis/courrier';
+import { adressesDuPublic, emettre } from '@/lib/lms/annonces';
 import { GROUPE_DIRECTION, groupeDePromotion } from '@/lib/lms/groupes';
 import { plafondRefuse, replier } from '@/lib/lms/cohortes';
 import {
@@ -354,6 +356,13 @@ export async function envoyerAvis(
   return envoyes;
 }
 
+/**
+ * **L'avis d'une publication** : le courrier aux élèves des classes visées,
+ * un par classe ; aux membres et animateurs des activités visées, un pour
+ * toutes ; et l'annonce au **Flux** (0.34), une seule par publication, même
+ * rendue visible de nouveau. L'annonce passe avant les courriers : un
+ * courrier qui échoue ne la retient pas.
+ */
 async function avisDePublication(ctx: Contexte, publicationId: string): Promise<void> {
   const [ligne] = await ctx.base
     .select({ pub: lmsPublications, categorie: lmsCategories.nom, matiere: matieres.nom })
@@ -364,9 +373,41 @@ async function avisDePublication(ctx: Contexte, publicationId: string): Promise<
     .limit(1);
   if (!ligne) return;
   const { pub } = ligne;
-  await envoyerAvis(ctx, pub.auteur, publicationId, `${ligne.matiere} — ${pub.titre}`, (lien) =>
-    [`${ligne.categorie} · ${ligne.matiere}`, pub.titre, pub.description ?? '', lien].filter(Boolean).join('\n\n')
-  );
+  const [lesClasses, lesCohortes, dejaAnnoncee] = await Promise.all([
+    ctx.base.select({ id: lmsPublicationsClasses.classeId }).from(lmsPublicationsClasses).where(eq(lmsPublicationsClasses.publicationId, publicationId)),
+    ctx.base.select({ id: lmsPublicationsCohortes.cohorteId }).from(lmsPublicationsCohortes).where(eq(lmsPublicationsCohortes.publicationId, publicationId)),
+    ctx.base.select({ id: lmsAnnonces.id }).from(lmsAnnonces).where(eq(lmsAnnonces.publicationId, publicationId)).limit(1)
+  ]);
+  const classes = lesClasses.map((c) => c.id);
+  const cohortesVisees = lesCohortes.map((k) => k.id);
+  if (!dejaAnnoncee.length && (classes.length || cohortesVisees.length)) {
+    await emettre(ctx.base, {
+      auteur: pub.auteur,
+      annee: pub.annee,
+      origine: 'publication',
+      publicationId,
+      matiereId: pub.matiereId,
+      classes,
+      cohortes: cohortesVisees,
+      personnes: []
+    });
+  }
+
+  const sujet = `${ligne.matiere} — ${pub.titre}`;
+  const corps = (lien: string) => [`${ligne.categorie} · ${ligne.matiere}`, pub.titre, pub.description ?? '', lien].filter(Boolean).join('\n\n');
+  await envoyerAvis(ctx, pub.auteur, publicationId, sujet, corps);
+
+  // Les activités : leurs membres et animateurs que les classes n'ont pas déjà prévenus.
+  if (cohortesVisees.length) {
+    const parClasse = new Set([...(await elevesDesClasses(ctx.base, classes)).values()].flat().map((a) => a.toLowerCase()));
+    const adresses = (await adressesDuPublic(ctx.base, { classes: [], cohortes: cohortesVisees, personnes: [] })).filter(
+      (a) => !parClasse.has(a) && a !== pub.auteur.toLowerCase()
+    );
+    if (adresses.length) {
+      const lien = `${ctx.origine}/lms/activite/${cohortesVisees[0]}/p/${publicationId}`;
+      await expedierCourrier(ctx.creds, { destinataire: pub.auteur, copiesCachees: adresses, sujet, corps: corps(lien), lien });
+    }
+  }
 }
 
 // ---------------------------------------------------------------- visibilité
