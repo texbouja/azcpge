@@ -206,8 +206,10 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     ...sections.flatMap((s) => s.entrees),
     ...cachees.filter((e) => !sections.some((s) => s.entrees.some((x) => x.href === e.href))),
   ];
-  // `/lms` seul mène où il menait : la première entrée hors des annonces.
-  const regardee = toutes.find((e) => e.href === cheminDemande) ?? sections.slice(1).flatMap((s) => s.entrees)[0] ?? toutes[0];
+  // `/lms` seul mène où il menait : la première entrée hors des annonces ;
+  // sans autre entrée (le staff), le Flux — jamais la modale d'une annonce.
+  const regardee =
+    toutes.find((e) => e.href === cheminDemande) ?? sections.slice(1).flatMap((s) => s.entrees)[0] ?? toutes.find((e) => e.href === HREF_FLUX);
 
   const portee = useMemo<Portee | null>(() => {
     if (!regardee) return null;
