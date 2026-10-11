@@ -12,6 +12,10 @@ import { cohortesDeLAnnee, connusDe, contexteDesCohortes, ecrireLaCohorte, estUn
 import { peutCorriger, peutRetirer } from '@/lib/lms/cohortes';
 import { demandeur, pourLeProfesseur, serieLibre } from '@/lib/lms/cohortes-route';
 import { logger } from '@/lib/logger';
+import { adressesDuPublic, emettre } from '@/lib/lms/annonces';
+import { origineDe } from '@/lib/lms/origine';
+import { getStalwartCredentials } from '@/lib/stalwart/credentials';
+import { expedierCourrier } from '@/lib/sis/courrier';
 
 export async function GET(request: NextRequest) {
   const d = await demandeur(request);
@@ -73,6 +77,21 @@ export async function POST(request: NextRequest) {
       objetId: r.id,
       detail: `cohorte ${lu.cohorte.nature} « ${lu.cohorte.nom} » formée (LMS) · ${lu.cohorte.membres.length} élève(s)`
     });
+
+    // **L'activité formée s'annonce** (0.34, plan § 9.2) : au Flux de ses
+    // membres et animateurs, et par courrier. Une annonce qui échoue ne
+    // défait pas l'activité : elle est formée.
+    try {
+      await emettre(base, { auteur: qui.adresse, annee, origine: 'activite', cohorteId: r.id, classes: [], cohortes: [r.id], personnes: [] });
+      const creds = await getStalwartCredentials(request);
+      const adresses = (await adressesDuPublic(base, { classes: [], cohortes: [r.id], personnes: [] })).filter((a) => a !== qui.adresse.toLowerCase());
+      if (creds && adresses.length) {
+        const lien = `${origineDe(request)}/lms/activite/${r.id}`;
+        await expedierCourrier(creds, { destinataire: qui.adresse, copiesCachees: adresses, sujet: lu.cohorte.nom, corps: lien, lien });
+      }
+    } catch (error) {
+      logger.error('LMS : l’annonce de l’activité n’est pas partie', { error: error instanceof Error ? error.message : 'inconnu' });
+    }
     return NextResponse.json({ id: r.id });
   } catch (error) {
     if (estUnDoublon(error)) return NextResponse.json({ error: 'deja_dans_la_serie', noms: [] }, { status: 409 });
