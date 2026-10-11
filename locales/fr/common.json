@@ -5197,5 +5197,14 @@
   },
   "totp_reauth": {
     "conseil_oauth": "Pour ne plus être sollicité à chaque fois, demandez à l'administration d'activer l'authentification OAuth (celle de l'Annuaire du centre, ou un fournisseur d'identité externe)."
+  },
+  "depuis_fichiers": {
+    "bouton": "Depuis Fichiers",
+    "titre": "Choisir un fichier dans Fichiers",
+    "chercher": "Chercher",
+    "fermer": "Fermer",
+    "racine": "Fichiers",
+    "trop_lourd": "Plus de 20 Mo",
+    "indisponible": "Indisponible. Réessayez plus tard."
   }
 }

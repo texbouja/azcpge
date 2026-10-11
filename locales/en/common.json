@@ -5197,5 +5197,14 @@
   },
   "totp_reauth": {
     "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."
+  },
+  "depuis_fichiers": {
+    "bouton": "From Files",
+    "titre": "Pick a file from Files",
+    "chercher": "Search",
+    "fermer": "Close",
+    "racine": "Files",
+    "trop_lourd": "Over 20 MB",
+    "indisponible": "Unavailable. Try again later."
   }
 }
