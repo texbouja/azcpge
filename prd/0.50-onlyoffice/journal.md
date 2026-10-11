@@ -111,3 +111,22 @@ machine) passe par INPUT, que DOCKER-USER ne voit pas.
 **Chemin écarté.** Une boucle de retrait des extensions par GUID dans
 `demarrer.sh` (garder « Highlight code ») : sans objet, rien n'est installé
 sans téléchargement.
+
+**Contradiction (recette, 11 oct.).** Éditeur vide dès la mise en place,
+pare-feu et CSP hors de cause (CSP retirée : même effet). Console de Sadik :
+`GET …/web-apps/apps/common/Analytics.js net::ERR_FAILED`, rejet par le
+service worker, `page-script.js` dans la pile (extension) — un bloqueur
+coupe tout `Analytics.js`, la requête n'atteint pas nginx (journal : rien),
+le serveur la sert (200). RequireJS attend le module : l'éditeur ne
+démarre pas. `Analytics.js` = enveloppe Google Analytics (`_gaq`, `ga.js`),
+inerte sans identifiant ; la même, inlinée, dans `*/mobile/dist/js/app.js`
+et `*/embed/app-all.js`. Correction dans `demarrer.sh` : alias
+`analytics : 'common/Mesures'` dans les `app.js`, module inerte, adresse
+GA → `analytics.invalid`, `.gz` retirés. Le préfixe de cache
+(`$cache_tag`, md5 de la date à la minute, `documentserver-flush-cache.sh`)
+change à chaque démarrage : le service worker (`cacheFirst`) ne ressert pas
+l'ancien `app.js`.
+
+**Relevé.** Les laissez-passer WOPI (`access_token`, 6 h) figurent en
+clair dans `/var/log/nginx/access.log` (requêtes d'OnlyOffice vers
+`az.mpstar.ma/api/wopi/…`) : à masquer par un `log_format` (pose `root`).
