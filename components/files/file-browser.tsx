@@ -721,6 +721,9 @@ export function FileBrowser({
         ? `/${resource.name}`
         : `${currentPath}/${resource.name}`;
       onNavigate(newPath, resource.id);
+    } else if (isOpenableInEditor?.(resource.name) && onOpenInEditor) {
+      // azcpge : un `.md` s'ouvre dans l'éditeur Markdown maison (0.32.8), avant tout autre éditeur.
+      onOpenInEditor(resource.name);
     } else if (isOfficeEditable?.(resource.name) && onEditFile) {
       onEditFile(resource.name);
     } else if (isPreviewable(resource.name)) {

@@ -28,6 +28,7 @@ import { ImagePreviewModal } from "@/components/files/image-preview-modal";
 import { FilePreviewModal } from "@/components/files/file-preview-modal";
 import { WopiEditor } from "@/components/files/wopi-editor";
 import { useWopiStatus, fileExtension } from "@/hooks/use-wopi-status";
+import { useSisStore } from "@/stores/sis-store";
 
 /** Le type d'un document neuf (0.50, lot 6), par extension. */
 const TYPE_DU_DOCUMENT: Record<string, string> = {
@@ -145,6 +146,9 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
   const isOfficeEditable = useCallback((name: string) => {
     if (!wopiStatus?.enabled) return false;
     const ext = fileExtension(name);
+    // azcpge (0.50) : un `.md` est à l'éditeur Markdown maison, jamais à OnlyOffice,
+    // qui sait pourtant l'afficher.
+    if (ext === "md") return false;
     return wopiStatus.editExtensions.includes(ext) || wopiStatus.viewExtensions.includes(ext);
   }, [wopiStatus]);
   const [showDetails, setShowDetails] = useState(false);
@@ -584,8 +588,10 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
   // l'éditeur, par son identifiant — `compte:nœud` pour un partage, la
   // convention que le socle reprend.
   const router = useRouter();
+  const aLesEditeurs = !!useSisStore((s) => s.session)?.ecrans?.lms?.consulter;
   const documentAOuvrir = (name: string): string | null => {
-    if (isEmbedded || !/\.md$/i.test(name)) return null;
+    // Les éditeurs vont avec le LMS consulté (0.32.9) : le staff, qui n'a que le mur, garde l'aperçu.
+    if (isEmbedded || !aLesEditeurs || !/\.md$/i.test(name)) return null;
     return resources.find((r) => r.name === name && !r.isDirectory)?.id ?? null;
   };
 

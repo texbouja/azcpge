@@ -169,3 +169,13 @@ porte `48dcc5c`.** À ce moment :
    actif** (le bloqueur de Sadik, qui a révélé la panne).
 Les autres pièces de `demarrer.sh` (aucune extension, page du centre)
 restent : elles ne dépendent pas de cette correction.
+
+**Contradiction (Sadik, 11 oct.).** Le double-clic d'un `.md` ouvrait
+OnlyOffice : la découverte déclare `view`/`embedview`/`convert` pour `md`,
+et `handleResourceDoubleClick` (`file-browser.tsx`) essaie
+`isOfficeEditable` avant tout ; l'éditeur Markdown maison n'était offert
+que par le menu (*Ouvrir dans l'éditeur*). Corrigé : `md` exclu
+d'`isOfficeEditable` ; le double-clic essaie d'abord
+`isOpenableInEditor`, réservé à qui a les éditeurs (`lms.consulter` de la
+session, comme `editeurs` de `/api/lms/cours` : élèves, professeurs et
+colleurs, direction) ; le staff garde l'aperçu de Files.
