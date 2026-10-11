@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, Loader2, MessageSquare } from "lucide-react";
+import { ArrowUpRight, Loader2, MessageSquare, Trash2 } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { Link } from "@/i18n/navigation";
@@ -83,7 +84,7 @@ export function LmsFlux({ titre, nouvelle = false, onFermeLaNouvelle }: LmsFluxP
         <ul className="space-y-3">
           {annonces.map((a) => (
             <li key={a.id}>
-              <CarteDAnnonce annonce={a} />
+              <CarteDAnnonce annonce={a} onRetiree={() => setAnnonces((v) => v.filter((x) => x.id !== a.id))} />
             </li>
           ))}
         </ul>
@@ -103,9 +104,15 @@ export function LmsFlux({ titre, nouvelle = false, onFermeLaNouvelle }: LmsFluxP
   );
 }
 
-function CarteDAnnonce({ annonce: a }: { annonce: AnnonceVue }) {
+function CarteDAnnonce({ annonce: a, onRetiree }: { annonce: AnnonceVue; onRetiree: () => void }) {
   const t = useTranslations("lms");
   const [ouvert, setOuvert] = useState(false);
+  const [aRetirer, setARetirer] = useState(false);
+  const retirer = async () => {
+    const r = await apiFetch(`/api/lms/mur/${a.id}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() });
+    setARetirer(false);
+    if (r.ok) onRetiree();
+  };
   const [commentaires, setCommentaires] = useState(a.commentaires);
   const compter = useCallback((e: EtatDuFil) => setCommentaires(e.messages.filter((m) => !m.masque).length), []);
   const publicLu = [
@@ -121,6 +128,17 @@ function CarteDAnnonce({ annonce: a }: { annonce: AnnonceVue }) {
           {a.nom}
         </span>
         <span className="text-xs tabular-nums text-muted-foreground">{quand(a.emiseLe)}</span>
+        {a.moderer && (
+          <button
+            type="button"
+            onClick={() => setARetirer(true)}
+            title={t("flux_retirer")}
+            aria-label={t("flux_retirer")}
+            className="ms-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground sm:order-last sm:ms-0"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        )}
         {publicLu.length > 0 && <span className="w-full truncate text-xs text-muted-foreground sm:ms-auto sm:w-auto">{publicLu.join(" · ")}</span>}
       </header>
       <div className="space-y-2 px-4 py-3">
@@ -152,6 +170,16 @@ function CarteDAnnonce({ annonce: a }: { annonce: AnnonceVue }) {
           </div>
         )}
       </footer>
+      <ConfirmDialog
+        isOpen={aRetirer}
+        onClose={() => setARetirer(false)}
+        onConfirm={() => void retirer()}
+        title={t("flux_retirer")}
+        message={a.titre}
+        confirmText={t("flux_retirer")}
+        cancelText={t("annuler")}
+        variant="destructive"
+      />
     </article>
   );
 }
