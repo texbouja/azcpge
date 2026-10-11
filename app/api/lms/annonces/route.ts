@@ -6,6 +6,7 @@ import { tracer } from '@/lib/sis/trace';
 import { expedierCourrier } from '@/lib/sis/courrier';
 import { acteurDe } from '@/lib/lms/acces';
 import { echec } from '@/lib/lms/reponses';
+import { emettre } from '@/lib/lms/annonces';
 
 /**
  * POST /api/lms/annonces — **l'annonce** : un courrier du professeur aux
@@ -13,8 +14,8 @@ import { echec } from '@/lib/lms/reponses';
  *
  * Elle part à l'adresse de chaque élève et non à celle du groupe : un courrier
  * adressé au groupe arrive dans la boîte du groupe et ne réveille aucun
- * téléphone (mesuré au lot 1). Le LMS ne la garde pas : elle vit dans les
- * boîtes, comme toute notification du socle (0.04.2).
+ * téléphone (mesuré au lot 1). Elle entre aussi au **Flux** (0.34, lot 5),
+ * adressée aux classes cochées, avec le lien du cours.
  */
 export async function POST(request: NextRequest) {
   const verdict = await exigerEcran(request, 'lms', 'publier', 'ecriture');
@@ -61,13 +62,25 @@ export async function POST(request: NextRequest) {
       envoyes += adresses.length;
     }
 
+    const annonceId = await emettre(acteur.base, {
+      auteur: acteur.adresse,
+      annee: acteur.anneeCourante,
+      origine: 'cours',
+      titre: sujet,
+      texte,
+      matiereId,
+      classes: classeIds,
+      cohortes: [],
+      personnes: []
+    });
+
     await tracer({
       sujet: acteur.adresse,
       role: verdict.garde.session.roles[0] ?? 'inconnu',
       genre: 'ecriture',
       objet: 'lms_annonce',
       objetId: matiereId,
-      detail: `${classeIds.length} classe(s) · ${envoyes} élève(s)`
+      detail: `${classeIds.length} classe(s) · ${envoyes} élève(s) · annonce ${annonceId}`
     });
 
     return NextResponse.json({ envoyes });

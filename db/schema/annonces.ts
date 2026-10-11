@@ -28,9 +28,10 @@ export const lmsAnnonces = pgTable(
     auteur: text('auteur').notNull(),
     annee: text('annee').notNull(),
     origine: text('origine').$type<OrigineDAnnonce>().notNull(),
-    titre: text('titre').notNull(),
+    /** Écrits pour une annonce libre ou d'un cours ; nuls pour une publication, une activité, qui ont les leurs. */
+    titre: text('titre'),
     /** Tel qu'écrit : du Markdown, rendu à l'affichage. */
-    texte: text('texte').notNull(),
+    texte: text('texte'),
     /** Le cours annoncé (avec les classes du public). */
     matiereId: text('matiere_id').references(() => matieres.id),
     publicationId: text('publication_id').references(() => lmsPublications.id, { onDelete: 'cascade' }),

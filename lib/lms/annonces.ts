@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, or, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, notInArray, or, type SQL } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
 import {
@@ -9,11 +9,10 @@ import {
   lmsAnnoncesClasses,
   lmsAnnoncesCohortes,
   lmsAnnoncesPersonnes,
+  lmsPublications,
   personnes,
   type OrigineDAnnonce
 } from '@/db/schema';
-import { cohortesDeLActeur } from '@/lib/lms/acces';
-import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 
 type Base = PostgresJsDatabase<typeof schema>;
 
@@ -65,24 +64,6 @@ export function droitsSurLAnnonce(lecteur: Lecteur, annonce: PublicDAnnonce): Dr
   return { lire, ecrire: lire, moderer: lire && auteur };
 }
 
-/** Le lecteur d'une adresse : ses classes, ses activités. `tout` : la portée `consulter_tout`. */
-export async function lecteurDe(base: Base, adresse: string, tout: boolean): Promise<Lecteur> {
-  const personneId = await personneParAdresse(base, adresse);
-  const [lignes, cohortes] = await Promise.all([
-    personneId
-      ? base.select({ classeId: inscriptions.classeId }).from(inscriptions).where(eq(inscriptions.personneId, personneId))
-      : Promise.resolve([]),
-    cohortesDeLActeur(base, adresse, personneId)
-  ]);
-  return {
-    adresse,
-    tout,
-    personneId,
-    classes: new Set(lignes.map((l) => l.classeId)),
-    cohortes: new Set([...cohortes.membre, ...cohortes.animees.keys()])
-  };
-}
-
 /**
  * **La condition de lecture, en SQL** — la même que `droitsSurLAnnonce`, pour
  * ne lire en base que ce qui se montre. Le superStaff n'a pas de condition.
@@ -117,6 +98,14 @@ function lisiblesPar(base: Base, lecteur: Lecteur): SQL | undefined {
   return or(...voies);
 }
 
+/** Une publication retirée emporte son annonce : le lien ne mènerait à rien. */
+function sansPublicationRetiree(base: Base): SQL | undefined {
+  return or(
+    isNull(lmsAnnonces.publicationId),
+    notInArray(lmsAnnonces.publicationId, base.select({ id: lmsPublications.id }).from(lmsPublications).where(isNotNull(lmsPublications.retireeLe)))
+  );
+}
+
 export type Annonce = typeof lmsAnnonces.$inferSelect & { classes: string[]; cohortes: string[]; personnes: string[] };
 
 /** Le public de quelques annonces, lu d'un coup. */
@@ -143,7 +132,7 @@ export async function lireLeFlux(base: Base, lecteur: Lecteur, annee: string, de
   const lignes = await base
     .select()
     .from(lmsAnnonces)
-    .where(and(eq(lmsAnnonces.annee, annee), isNull(lmsAnnonces.retireeLe), lisiblesPar(base, lecteur)))
+    .where(and(eq(lmsAnnonces.annee, annee), isNull(lmsAnnonces.retireeLe), sansPublicationRetiree(base), lisiblesPar(base, lecteur)))
     .orderBy(desc(lmsAnnonces.emiseLe), desc(lmsAnnonces.id))
     .offset(depuis)
     .limit(limite);
@@ -214,8 +203,8 @@ export interface Emission {
   auteur: string;
   annee: string;
   origine: OrigineDAnnonce;
-  titre: string;
-  texte: string;
+  titre?: string | null;
+  texte?: string | null;
   matiereId?: string | null;
   publicationId?: string | null;
   cohorteId?: string | null;
@@ -233,8 +222,8 @@ export async function emettre(base: Base, e: Emission): Promise<string> {
       auteur: e.auteur,
       annee: e.annee,
       origine: e.origine,
-      titre: e.titre,
-      texte: e.texte,
+      titre: e.titre ?? null,
+      texte: e.texte ?? null,
       matiereId: e.matiereId ?? null,
       publicationId: e.publicationId ?? null,
       cohorteId: e.cohorteId ?? null

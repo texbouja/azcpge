@@ -1,13 +1,33 @@
 import type { NextRequest } from 'next/server';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { affectations, classes, cohortes, fils, filsMessages, inscriptions, matieres, personnes } from '@/db/schema';
+import { affectations, classes, cohortes, fils, filsMessages, inscriptions, lmsPublications, matieres, personnes } from '@/db/schema';
 import { nomAffiche } from '@/lib/sis/noms';
 import { exigerEcran } from '@/lib/sis/garde';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
-import { droitsSurLAnnonce, lecteurDe, lienDeLAnnonce, type Annonce, type Lecteur } from '@/lib/lms/annonces';
+import { droitsSurLAnnonce, lienDeLAnnonce, type Annonce, type Lecteur } from '@/lib/lms/annonces';
+import { cohortesDeLActeur } from '@/lib/lms/acces';
+import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 import type { AnnonceVue, PublicPossible } from '@/components/lms/types';
+
+/** Le lecteur d'une adresse : ses classes, ses activités. `tout` : la portée `consulter_tout`. */
+async function lecteurDe(base: ReturnType<typeof baseSis>, adresse: string, tout: boolean): Promise<Lecteur> {
+  const personneId = await personneParAdresse(base, adresse);
+  const [lignes, cohortes] = await Promise.all([
+    personneId
+      ? base.select({ classeId: inscriptions.classeId }).from(inscriptions).where(eq(inscriptions.personneId, personneId))
+      : Promise.resolve([]),
+    cohortesDeLActeur(base, adresse, personneId)
+  ]);
+  return {
+    adresse,
+    tout,
+    personneId,
+    classes: new Set(lignes.map((l) => l.classeId)),
+    cohortes: new Set([...cohortes.membre, ...cohortes.animees.keys()])
+  };
+}
 
 /**
  * **L'entrée du mur** (chantier 0.34) : qui consulte le LMS, et le staff, qui
@@ -44,10 +64,16 @@ export async function vuesDesAnnonces(mur: Pick<Mur, 'base' | 'fuseau'>, lecteur
   const lesPersonnes = [...new Set(annonces.flatMap((a) => a.personnes))];
   const annees = [...new Set(annonces.map((a) => a.annee))];
   const ids = annonces.map((a) => a.id);
-  const [noms, nomsDeClasse, nomsDeCohorte, inscrits, comptes] = await Promise.all([
+  const lesPublications = [...new Set(annonces.map((a) => a.publicationId).filter((p): p is string => !!p))];
+  const [noms, nomsDeClasse, nomsDeCohorte, inscrits, comptes, publications] = await Promise.all([
     auteurs.length ? base.select({ email: personnes.email, prenom: personnes.prenom, nom: personnes.nom }).from(personnes).where(inArray(personnes.email, auteurs)) : [],
     lesClasses.length ? base.select({ id: classes.id, nom: classes.nom }).from(classes).where(inArray(classes.id, lesClasses)) : [],
-    lesCohortes.length ? base.select({ id: cohortes.id, nom: cohortes.nom }).from(cohortes).where(inArray(cohortes.id, lesCohortes)) : [],
+    lesCohortes.length || annonces.some((a) => a.cohorteId)
+      ? base
+          .select({ id: cohortes.id, nom: cohortes.nom })
+          .from(cohortes)
+          .where(inArray(cohortes.id, [...new Set([...lesCohortes, ...annonces.map((a) => a.cohorteId).filter((k): k is string => !!k)])]))
+      : [],
     // Un nommé inscrit l'année de l'annonce est un élève ; les autres, des professeurs.
     lesPersonnes.length
       ? base
@@ -63,8 +89,16 @@ export async function vuesDesAnnonces(mur: Pick<Mur, 'base' | 'fuseau'>, lecteur
           .innerJoin(filsMessages, eq(filsMessages.filId, fils.id))
           .where(and(eq(fils.nature, 'annonce'), inArray(fils.objetId, ids), isNull(filsMessages.masqueLe)))
           .groupBy(fils.objetId)
+      : [],
+    // Le titre et la description d'une publication annoncée : les siens, lus chez elle.
+    lesPublications.length
+      ? base
+          .select({ id: lmsPublications.id, titre: lmsPublications.titre, description: lmsPublications.description })
+          .from(lmsPublications)
+          .where(inArray(lmsPublications.id, lesPublications))
       : []
   ]);
+  const publication = new Map(publications.map((p) => [p.id, p]));
   const nomDe = new Map(noms.map((n) => [n.email.toLowerCase(), nomAffiche(n.prenom, n.nom)]));
   const commentaires = new Map(comptes.map((c) => [c.id, c.n]));
   const classe = new Map(nomsDeClasse.map((c) => [c.id, c.nom]));
@@ -78,8 +112,9 @@ export async function vuesDesAnnonces(mur: Pick<Mur, 'base' | 'fuseau'>, lecteur
       auteur: a.auteur,
       nom: nomDe.get(a.auteur.toLowerCase()) ?? a.auteur,
       emiseLe: heureMuraleDuCentre(a.emiseLe, mur.fuseau),
-      titre: a.titre,
-      texte: a.texte,
+      // Écrits pour elle, ou lus chez ce qu'elle annonce.
+      titre: a.titre ?? (a.publicationId ? publication.get(a.publicationId)?.titre : a.cohorteId ? cohorte.get(a.cohorteId) : null) ?? '',
+      texte: a.texte ?? (a.publicationId ? publication.get(a.publicationId)?.description : null) ?? '',
       lien: lienDeLAnnonce(a, lecteur),
       public: {
         classes: a.classes.map((c) => classe.get(c) ?? c).sort(),
