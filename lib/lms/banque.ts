@@ -6,7 +6,7 @@ import { stalwartInterne } from '@/lib/identite/mode';
 import type { Acteur } from '@/lib/lms/acces';
 import { creer, supprimer, type Noeud } from '@/lib/lms/fichiers';
 import { deposer, depotsDeLaSeance, type Depose } from '@/lib/lms/depot';
-import { BANQUE, deposerDansLeContenu, documentsDe, imagesDuDossier, lesFiles, lireLeTexte, sousDossier, type Document, type Files } from '@/lib/lms/contenu';
+import { BANQUE, DOSSIER, deposerDansLeContenu, documentsDe, imagesDuDossier, lesFiles, lireLeTexte, sousDossier, type Document, type Files } from '@/lib/lms/contenu';
 import { downloadFileBlob } from '@/lib/wopi/files';
 import { cleDePlanche, imagesIncluses, liensDeBanque, lirePlanches, nomDeBanque, remplacerLesLiens, renommerLesImages } from '@/lib/sis/banque';
 
@@ -50,7 +50,8 @@ export interface FichierDeBanque {
 }
 
 const sansMd = (nom: string) => nom.replace(/\.md$/i, '');
-const dansLaBanque = (d: Document) => d.chemin === BANQUE || d.chemin.startsWith(`${BANQUE}/`);
+// Les chemins partent de la racine de *Fichiers* (0.32.9) : la banque est `Contenu/Banque`.
+const dansLaBanque = (d: Document) => d.chemin === `${DOSSIER}/${BANQUE}` || d.chemin.startsWith(`${DOSSIER}/${BANQUE}/`);
 
 /** Les documents de la banque, par le nom qui les appelle. */
 function documentsDeLaBanque(f: Files): Document[] {

@@ -62,7 +62,7 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
   const t = useTranslations("lms");
   const depuis = useDepuisLaListe();
   const demande = depuis.parametre("doc");
-  /** Un document désigné par son chemin depuis `Contenu/` (0.32.8) : ce que connaît *Files*. */
+  /** Un document désigné par son chemin depuis la racine de *Fichiers* (0.32.8, 0.32.9). */
   const demandeParChemin = depuis.parametre("chemin");
   const [documents, setDocuments] = useState<DocumentListe[] | null>(null);
   const [ouvert, setOuvert] = useState<Ouvert | null>(null);
@@ -195,7 +195,11 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
       headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
       body: JSON.stringify({ texte: envoye }),
     }).catch(() => null);
-    if (!r?.ok) return setEtat("echec");
+    if (!r?.ok) {
+      // Un document partagé en lecture : il se lit, ne s'enregistre pas (0.32.9).
+      if (r?.status === 403) setErreur("lecture_seule");
+      return setEtat("echec");
+    }
     enregistre.current = envoye;
     // Une frappe pendant l'envoi reste dans le cache, à enregistrer.
     if (source.lire() === envoye) {
@@ -245,7 +249,8 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
     const r = await apiFetch("/api/lms/contenu", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-      body: JSON.stringify({ nom, texte: "" }),
+      // À côté du document ouvert (0.32.9) ; sinon dans `Contenu/`.
+      body: JSON.stringify({ nom, texte: "", aCoteDe: ouvert?.id }),
     }).catch(() => null);
     if (!r?.ok) return setErreur("indisponible");
     const d = (await r.json()) as DocumentListe;

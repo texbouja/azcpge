@@ -28,7 +28,9 @@ export async function POST(request: NextRequest) {
     const c = await leCreateur(request);
     if ('reponse' in c) return c.reponse;
     const f = await lesFiles(c.acteur);
-    const parent = corps.dans === 'banque' ? await sousDossier(c.acteur, f, BANQUE) : f.racine;
+    // Un document neuf naît à côté d'un autre (0.32.9) — `aCoteDe` —, sinon dans `Contenu/` ; ou dans la banque.
+    const voisin = typeof corps.aCoteDe === 'string' ? documentsDe(f).find((d) => d.id === corps.aCoteDe) : undefined;
+    const parent = corps.dans === 'banque' ? await sousDossier(c.acteur, f, BANQUE) : voisin?.parentId ?? f.racine;
     return NextResponse.json(await creerLeDocument(c.acteur, f, parent, nom, texte));
   } catch (error) {
     return refusDuContenu(error) ?? echec(error);

@@ -5,8 +5,9 @@ import { ChevronDown, ChevronRight, FileText, Folder } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * **Le fil d'Ariane de l'éditeur** (0.32.5) — celui d'un onglet de VS Code :
- * `Contenu › Cours › Suites.md`. Un clic sur une étape ouvre ce que contient
+ * **Le fil d'Ariane de l'éditeur** (0.32.5, 0.32.9) — celui d'un onglet de
+ * VS Code : `Fichiers › Contenu › Cours › Suites.md` — tout ce que *Files*
+ * montre, les partages sous `Partagés`. Un clic sur une étape ouvre ce que contient
  * le dossier où elle se trouve — ses dossiers, à déplier, et ses documents ;
  * l'étape courante y est marquée. Le document porte un point tant qu'il
  * reste à enregistrer.
@@ -14,7 +15,7 @@ import { cn } from "@/lib/utils";
 export interface DocumentDuFil {
   id: string;
   nom: string;
-  /** Le dossier depuis `Contenu/` : `''`, `Cours`, `Banque/Algèbre`… */
+  /** Le dossier depuis la racine de *Fichiers* : `Contenu/Cours`, `Partagés/lms/…`. */
   chemin: string;
 }
 
@@ -25,7 +26,7 @@ interface Dossier {
   documents: DocumentDuFil[];
 }
 
-const RACINE = "Contenu";
+const RACINE = "Fichiers";
 
 function arbre(documents: readonly DocumentDuFil[]): Dossier {
   const racine: Dossier = { nom: RACINE, chemin: "", dossiers: [], documents: [] };

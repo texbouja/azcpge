@@ -4269,7 +4269,8 @@
     "md_encadre": "Callout — theorem, proof…",
     "yaml_illisible": "Unreadable YAML header: {message}",
     "yaml_type_inconnu": "Unknown type. Types: {types}.",
-    "nouvelle_activite": "New activity"
+    "nouvelle_activite": "New activity",
+    "editeur_erreur_lecture_seule": "Shared read-only: it cannot be saved."
   },
   "sis": {
     "ecran_taches": "My tasks",

@@ -4269,7 +4269,8 @@
     "md_encadre": "Encadré — théorème, démonstration…",
     "yaml_illisible": "En-tête YAML illisible : {message}",
     "yaml_type_inconnu": "Type inconnu. Types : {types}.",
-    "nouvelle_activite": "Nouvelle activité"
+    "nouvelle_activite": "Nouvelle activité",
+    "editeur_erreur_lecture_seule": "Partagé en lecture : il ne s’enregistre pas."
   },
   "sis": {
     "ecran_taches": "Mes tâches",
