@@ -28,3 +28,14 @@ inclus — le passage ne change l'aspect d'aucune planche existante.
 **Question** (§ 5 du plan). Réponse de Sadik, même jour : 1. « aucun zoom
 ne serait plus nécessaire » — ni crans ni A−/A+ (la proposition d'une
 taille de texte est écartée) ; 2. en-tête à l'écran : élève et programme.
+
+**Relevé (lot 4).** Après le retrait de `POST …/planches/apercu`,
+`sourceDeLaPlanche` n'a plus d'appelant en production : le bouton PDF de
+*Planche* passe par `planches/groupe` (`sourceDesPlanchesDuGroupe`), et
+l'aperçu n'a jamais demandé le format PDF. Gardée — le PDF d'une planche
+seule, et ses épreuves couvrent la sûreté d'`enoncesEnTypst` (raw-typst,
+injection, formule fautive), commun au groupe et aux rapports. Retirés :
+la route, `sourceDesEnonces`, la branche `continu === true`, le format
+`svg` de `composer`, le paramètre `continu` de `feuille` (paquet Typst du
+centre). Fichier de types `.next/types/…/apercu` resté après suppression
+de la route : faisait échouer `typecheck`, retiré (sortie de build).

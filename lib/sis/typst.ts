@@ -78,7 +78,7 @@ export class CompositionRefusee extends Error {
  * propre à cet appel, qui devient la racine du document (`image("/depot.pdf")`)
  * et s'efface quoi qu'il arrive. La source, elle, passe toujours par le tube.
  */
-export async function composer(source: string, format: 'pdf' | 'svg' = 'pdf', fichiers?: Record<string, Buffer>): Promise<Buffer> {
+export async function composer(source: string, format: 'pdf' = 'pdf', fichiers?: Record<string, Buffer>): Promise<Buffer> {
   if (!fichiers) return lancer(source, format, []);
   const dossier = await mkdtemp(join(tmpdir(), 'azcpge-typst-'));
   try {
@@ -92,7 +92,7 @@ export async function composer(source: string, format: 'pdf' | 'svg' = 'pdf', fi
   }
 }
 
-function lancer(source: string, format: 'pdf' | 'svg', options: string[]): Promise<Buffer> {
+function lancer(source: string, format: 'pdf', options: string[]): Promise<Buffer> {
   return new Promise((resoudre, rejeter) => {
     const typst = spawn(BINAIRE, ['compile', '--format', format, ...options, '-', '-'], { stdio: ['pipe', 'pipe', 'pipe'] });
 

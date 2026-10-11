@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { creneauAffiche, sourceDeLaPlanche, sourceDesEnonces, sourceDesPlanchesDuGroupe } from '@/lib/sis/planche';
+import { creneauAffiche, sourceDeLaPlanche, sourceDesPlanchesDuGroupe } from '@/lib/sis/planche';
 import { composer } from '@/lib/sis/typst';
 import { pagesDuPdf } from '@/lib/sis/pages-pdf';
 import { sourceDesRapports, sourceDuRapport } from '@/lib/sis/rapport-de-colle';
@@ -39,11 +39,6 @@ describe.skipIf(!existsSync(BINAIRE))('la planche, composée par Typst', () => {
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
   }, 30_000);
 
-  it('les énoncés seuls, pour la modale d’évaluation : une image SVG', async () => {
-    const svg = await composer(sourceDesEnonces('## Exercice\n\nSoit $F$ un espace vectoriel.\n\n1. Montrer\n2. En déduire'), 'svg');
-    expect(svg.subarray(0, 5).toString()).toBe('<svg ');
-  }, 30_000);
-
   it('un énoncé en pièces : texte, une page de PDF du dépôt, un nom introuvable (0.22.9)', async () => {
     const depot = await composer('= Figure\n#pagebreak()\n= Page 2');
     const pieces = [
@@ -54,17 +49,13 @@ describe.skipIf(!existsSync(BINAIRE))('la planche, composée par Typst', () => {
     ];
     const pdf = await composer(sourceDeLaPlanche(entete, pieces), 'pdf', { 'd-1.pdf': depot });
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
-    const svg = await composer(sourceDeLaPlanche(entete, pieces, true), 'svg', { 'd-1.pdf': depot });
-    expect(svg.subarray(0, 5).toString()).toBe('<svg ');
   }, 30_000);
 
   it('une image du dépôt garde sa taille, ramenée à la largeur au besoin (0.22.9)', async () => {
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
     const pieces = [{ texte: 'Soit la figure :' }, { depot: { chemin: '/d-2.png', pages: null } }];
-    for (const continu of [false, true]) {
-      const sortie = await composer(sourceDeLaPlanche(entete, pieces, continu), continu ? 'svg' : 'pdf', { 'd-2.png': png });
-      expect(sortie.length).toBeGreaterThan(100);
-    }
+    const sortie = await composer(sourceDeLaPlanche(entete, pieces), 'pdf', { 'd-2.png': png });
+    expect(sortie.length).toBeGreaterThan(100);
   }, 30_000);
 
   it('un nom introuvable passe en donnée, jamais en code', () => {
@@ -93,19 +84,11 @@ describe.skipIf(!existsSync(BINAIRE))('la planche, composée par Typst', () => {
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
   }, 30_000);
 
-  it('l’aperçu : une seule page, en SVG, quelle que soit la longueur', async () => {
-    const long = Array.from({ length: 80 }, (_, i) => `Question ${i + 1}.`).join('\n\n');
-    const svg = await composer(sourceDeLaPlanche(entete, long, true), 'svg');
-    expect(svg.subarray(0, 5).toString()).toBe('<svg ');
-  }, 30_000);
-
-  it('un PDF déposé : une page de planche par page, sous le bandeau ; l’aperçu les empile', async () => {
+  it('un PDF déposé : une page de planche par page, sous le bandeau', async () => {
     const depot = await composer('= Exercice 1\n#pagebreak()\n= Exercice 2\n#pagebreak()\n= Exercice 3');
     expect(await pagesDuPdf(depot)).toEqual({ pages: 3 });
     const planche = await composer(sourceDeLaPlanche(entete, { chemin: '/depot.pdf', pages: 3 }), 'pdf', { 'depot.pdf': depot });
     expect(await pagesDuPdf(planche)).toEqual({ pages: 3 });
-    const svg = await composer(sourceDeLaPlanche(entete, { chemin: '/depot.pdf', pages: 3 }, true), 'svg', { 'depot.pdf': depot });
-    expect(svg.subarray(0, 5).toString()).toBe('<svg ');
   }, 30_000);
 
   it('une image déposée ; un nom de fichier qui sortirait du dossier se refuse', async () => {

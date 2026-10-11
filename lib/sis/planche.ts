@@ -66,7 +66,7 @@ export const textesDesEnonces = (e: EnoncesDePlanche | null): string[] =>
  * qu'écrit le socle et jamais le colleur. Le rapport de colle s'en sert
  * aussi.
  */
-export function enoncesEnTypst(enonces: EnoncesDePlanche, continu: boolean | 'zone' | 'colonne', variable = 'd.enonces'): string {
+export function enoncesEnTypst(enonces: EnoncesDePlanche, continu: false | 'zone' | 'colonne', variable = 'd.enonces'): string {
   return enPieces(enonces)
     .map((p, k) => {
       if ('texte' in p) return `#cmarker.render(${variable}.at(${k}), math: mitex, raw-typst: false, set-document-title: false)`;
@@ -76,7 +76,7 @@ export function enoncesEnTypst(enonces: EnoncesDePlanche, continu: boolean | 'zo
     .join('\n#v(2mm)\n');
 }
 
-function depotEnTypst(depot: Depot, continu: boolean | 'zone' | 'colonne'): string {
+function depotEnTypst(depot: Depot, continu: false | 'zone' | 'colonne'): string {
   const chemin = valeurTypst(depot.chemin);
   const pages = depot.pages === null ? [null] : depot.page ? [depot.page] : Array.from({ length: depot.pages }, (_, i) => i + 1);
   const image = (page: number | null, taille: string) => `image(${chemin}${page === null ? '' : `, page: ${page}`}, ${taille})`;
@@ -88,15 +88,17 @@ function depotEnTypst(depot: Depot, continu: boolean | 'zone' | 'colonne'): stri
   // **Une image garde sa taille**, ramenée à la largeur si elle la dépasse :
   // une petite figure ne s'étire pas sur toute la page (0.22.9).
   if (depot.pages === null) return `#align(center, layout(taille => { let i = image(${chemin}); if measure(i).width > taille.width { image(${chemin}, width: 100%) } else { i } }))`;
-  if (continu) return pages.map((n) => `#${image(n, 'width: 100%')}`).join('\n#v(3mm)\n');
   // Paginé : une page de PDF tient la place qui reste, puis la suivante.
   return pages
     .map((n) => `#grid(rows: (1fr,), align(center, ${image(n, 'width: 100%, height: 100%, fit: "contain"')}))`)
     .join('\n#pagebreak()\n');
 }
 
-/** `continu` : une seule page, aussi haute que le contenu — l'aperçu. */
-export function sourceDeLaPlanche(e: EnteteDePlanche, enonces: EnoncesDePlanche, continu = false): string {
+/**
+ * **Une planche, en PDF** : l'en-tête entier, puis les énoncés, paginés.
+ * L'écran, lui, la rend en HTML (0.19, `components/lms/planche-html.tsx`).
+ */
+export function sourceDeLaPlanche(e: EnteteDePlanche, enonces: EnoncesDePlanche): string {
   const d = valeurTypst({
     matiere: e.matiere,
     colleur: e.colleur,
@@ -117,7 +119,6 @@ export function sourceDeLaPlanche(e: EnteteDePlanche, enonces: EnoncesDePlanche,
   titre: [Planche de colle],
   sous-titre: d.annee,
   pied: d.classe,
-  continu: ${continu},
 )
 
 #v(4mm)
@@ -136,7 +137,7 @@ export function sourceDeLaPlanche(e: EnteteDePlanche, enonces: EnoncesDePlanche,
 )
 
 #v(5mm)
-${enoncesEnTypst(enonces, continu)}
+${enoncesEnTypst(enonces, false)}
 `;
 }
 
@@ -146,25 +147,6 @@ const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dim
 export function creneauAffiche(debut: string, fin: string): string {
   const jour = debut.slice(0, 10);
   return `${JOURS[rangDuJour(jour)]} ${jour.slice(8, 10)}/${jour.slice(5, 7)} · ${debut.slice(11, 16)}–${fin.slice(11, 16)}`;
-}
-
-/**
- * **Les énoncés seuls** (0.22, lot 7.2) — sans l'en-tête de la planche : ce
- * que le colleur suit pendant qu'il évalue, dans la modale d'évaluation. Une
- * page aussi haute que le contenu, en SVG ; le style reste celui du centre.
- */
-export function sourceDesEnonces(enonces: EnoncesDePlanche): string {
-  const d = valeurTypst({ enonces: textesDesEnonces(enonces) });
-  return `${IMPORTS}
-
-#let d = ${d}
-
-#set page(width: 130mm, height: auto, margin: (x: 6mm, y: 5mm), fill: white)
-#set text(font: police, size: 10pt, lang: "fr", fill: encre)
-#set par(leading: 0.62em)
-
-${enoncesEnTypst(enonces, true)}
-`;
 }
 
 /**

@@ -56,20 +56,17 @@
 
 /// La mise en page commune à tout document officiel du centre.
 ///
-/// `continu` : une seule page, aussi haute que le contenu — l'aperçu qu'on
-/// recompose à la frappe (une image par sortie, pas de pagination à suivre).
 /// `paysage` : l'A4 couché — les planches d'un groupe, une colonne par élève.
 ///
 /// **Elle ne s'appelle pas `document`** : ce nom est celui d'un élément natif
 /// de Typst, et le reprendre le masquerait — `set document(title: …)`
 /// désignerait alors cette fonction-ci, et le compilateur refuserait la règle.
-#let feuille(titre: "", sous-titre: "", centre: nom-du-centre, ville: ville-du-centre, pied: "", continu: false, paysage: false, corps) = {
+#let feuille(titre: "", sous-titre: "", centre: nom-du-centre, ville: ville-du-centre, pied: "", paysage: false, corps) = {
   set document(title: titre)
 
   set page(
     paper: "a4",
     flipped: paysage,
-    ..if continu { (height: auto) } else { (:) },
     margin: (x: 16mm, top: 14mm, bottom: 16mm),
     footer: context [
       #set text(font: police, size: 7pt, fill: discret)
