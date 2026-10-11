@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Download, Info, Loader2, Lock, Mail, MessageSquare, ScrollText, Send, ZoomIn, ZoomOut, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Download, Info, Loader2, Lock, Mail, MessageSquare, ScrollText, Send, type LucideIcon } from "lucide-react";
+import { PlancheHtml, type DepotLisible } from "@/components/lms/planche-html";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
@@ -94,39 +95,11 @@ function Zone({
   );
 }
 
-/** Les crans du zoom de l'énoncé : 1 = la largeur de la carte. */
-const ZOOMS = [1, 1.25, 1.5, 2, 2.5, 3];
-
-/**
- * **L'énoncé composé, qu'on agrandit et qu'on parcourt** (0.22.4) : un SVG de
- * largeur fixe, sans reflux. Agrandi, il se parcourt dans la carte — au
- * doigt par le défilement natif, à la souris en le faisant glisser.
- */
-function EnonceZoomable({ url, zoom, alt }: { url: string; zoom: number; alt: string }) {
-  const vue = useRef<HTMLDivElement>(null);
-  const prise = useRef<{ x: number; y: number; gauche: number; haut: number } | null>(null);
-  const agrandi = zoom > 1;
-
-  return (
-    <div
-      ref={vue}
-      className={cn("overflow-auto rounded bg-white", agrandi && "max-h-[70vh] cursor-grab active:cursor-grabbing select-none")}
-      onPointerDown={(e) => {
-        if (!agrandi || e.pointerType !== "mouse" || !vue.current) return;
-        prise.current = { x: e.clientX, y: e.clientY, gauche: vue.current.scrollLeft, haut: vue.current.scrollTop };
-        e.currentTarget.setPointerCapture(e.pointerId);
-      }}
-      onPointerMove={(e) => {
-        if (!prise.current || !vue.current) return;
-        vue.current.scrollLeft = prise.current.gauche - (e.clientX - prise.current.x);
-        vue.current.scrollTop = prise.current.haut - (e.clientY - prise.current.y);
-      }}
-      onPointerUp={() => (prise.current = null)}
-      onPointerCancel={() => (prise.current = null)}
-    >
-      <img src={url} alt={alt} draggable={false} style={{ width: `${zoom * 100}%`, maxWidth: "none" }} className="block" />
-    </div>
-  );
+/** Ce que `GET /api/lms/colles/planches/enonces` rend (0.19). */
+interface PlancheEnregistree {
+  texte: string;
+  depots: DepotLisible[];
+  lmsId: string | null;
 }
 
 interface Reponse {
@@ -196,13 +169,13 @@ export function LmsEvaluation({
   /** La case de la publication : l’énoncé à l’écran de l’élève — et le rapport complet (0.22.2). */
   const [enonce, setEnonce] = useState(false);
   // Gardé d'un élève à l'autre : le colleur choisit sa lecture une fois.
-  const [zoomEnonce, setZoomEnonce] = useState(1);
   const depart = useRef<number | null>(null);
   /** Les zones pliées : elles le restent d'un élève à l'autre. */
   const [pliees, setPliees] = useState<Record<ZoneId, boolean>>({ infos: false, enonce: false, evaluation: false, fil: true });
   const basculer = (z: ZoneId) => setPliees((p) => ({ ...p, [z]: !p[z] }));
   /** Les énoncés de chaque élève, composés une fois : une image, ou pourquoi il n'y en a pas. */
-  const [enonces, setEnonces] = useState<Record<string, { url?: string; manque?: string }>>({});
+  /** La planche enregistrée de chaque élève, à rendre en HTML (0.19) ; ou ce qui manque. */
+  const [enonces, setEnonces] = useState<Record<string, { lu?: PlancheEnregistree; manque?: string }>>({});
 
   const charger = useCallback(async () => {
     const r = await apiFetch(`/api/lms/colles/evaluations?creneau=${encodeURIComponent(creneauId)}&semaine=${semaine}`, { headers: getActiveAccountSlotHeaders() });
@@ -257,9 +230,6 @@ export function LmsEvaluation({
   }, [rang, etat]);
 
   // Les images des énoncés se libèrent quand la modale se ferme.
-  const enoncesRef = useRef(enonces);
-  enoncesRef.current = enonces;
-  useEffect(() => () => Object.values(enoncesRef.current).forEach((e) => e.url && URL.revokeObjectURL(e.url)), []);
 
   const eleveCourant = etat?.eleves[rang]?.id ?? null;
   useEffect(() => {
@@ -272,8 +242,8 @@ export function LmsEvaluation({
         const corps = (await r?.json().catch(() => ({}))) as { error?: string } | undefined;
         return setEnonces((e) => ({ ...e, [eleveCourant]: { manque: corps?.error ?? "indisponible" } }));
       }
-      const url = URL.createObjectURL(await r.blob());
-      setEnonces((e) => ({ ...e, [eleveCourant]: { url } }));
+      const lu = (await r.json()) as PlancheEnregistree;
+      setEnonces((e) => ({ ...e, [eleveCourant]: { lu } }));
     })();
     return () => {
       vivant = false;
@@ -567,43 +537,9 @@ export function LmsEvaluation({
               pliee={pliees.enonce}
               onBasculer={() => basculer("enonce")}
               affleurant
-              actions={
-                enonces[eleve.id]?.url && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setZoomEnonce((z) => ZOOMS[Math.max(0, ZOOMS.indexOf(z) - 1)])}
-                      disabled={zoomEnonce === ZOOMS[0]}
-                      title={t("evaluation_zoom_moins")}
-                      aria-label={t("evaluation_zoom_moins")}
-                      className="rounded p-1.5 hover:bg-muted disabled:opacity-40"
-                    >
-                      <ZoomOut className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setZoomEnonce(1)}
-                      title={t("evaluation_zoom_ajuster")}
-                      className="min-w-[3rem] rounded px-1 py-1 text-xs tabular-nums hover:bg-muted"
-                    >
-                      {Math.round(zoomEnonce * 100)} %
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setZoomEnonce((z) => ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(z) + 1)])}
-                      disabled={zoomEnonce === ZOOMS[ZOOMS.length - 1]}
-                      title={t("evaluation_zoom_plus")}
-                      aria-label={t("evaluation_zoom_plus")}
-                      className="rounded p-1.5 hover:bg-muted disabled:opacity-40"
-                    >
-                      <ZoomIn className="w-4 h-4" />
-                    </button>
-                  </>
-                )
-              }
             >
-              {enonces[eleve.id]?.url ? (
-                <EnonceZoomable url={enonces[eleve.id].url!} zoom={zoomEnonce} alt={t("evaluation_zone_enonce")} />
+              {enonces[eleve.id]?.lu ? (
+                <PlancheHtml texte={enonces[eleve.id].lu!.texte} depots={enonces[eleve.id].lu!.depots} compte={enonces[eleve.id].lu!.lmsId} className="px-1" />
               ) : enonces[eleve.id]?.manque ? (
                 <p className="text-sm text-muted-foreground">{t(enonces[eleve.id].manque === "sans_planche" ? "evaluation_sans_planche" : "erreur_indisponible")}</p>
               ) : (
