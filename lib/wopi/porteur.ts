@@ -1,6 +1,8 @@
 import { eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { user } from '@/db/schema/identite';
+import { personnes } from '@/db/schema';
+import { nomAffiche } from '@/lib/sis/noms';
 import { lireLeChampRole, type RoleDuCentre } from '@/lib/identite/roles';
 import { jetonAuNomDe } from '@/lib/identite/jeton';
 import { stalwartInterne } from '@/lib/identite/mode';
@@ -66,4 +68,10 @@ export async function porteurDeLaSession(headers: Headers): Promise<({ sujet: st
     ferme: compte.ferme,
     regarde: !!(session.session as { impersonatedBy?: string | null }).impersonatedBy
   };
+}
+
+/** Le nom qu'OnlyOffice montre aux autres éditeurs d'un document ; l'adresse, faute de mieux. */
+export async function nomDeLAdresse(adresse: string): Promise<string> {
+  const [p] = await baseSis().select({ prenom: personnes.prenom, nom: personnes.nom }).from(personnes).where(eq(personnes.email, adresse.toLowerCase())).limit(1);
+  return p ? nomAffiche(p.prenom, p.nom) : adresse;
 }

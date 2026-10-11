@@ -3,6 +3,7 @@ import { logger } from '@/lib/logger';
 import { downloadFileBlob, getWopiFileNode, updateFileNodeBlob, uploadFileBlob } from '@/lib/wopi/files';
 import { refusAuWopi } from '@/lib/sis/quota-portes';
 import { wopiContext } from '@/lib/wopi/request';
+import { appliquerAuVerrou } from '@/lib/wopi/verrous';
 
 /**
  * WOPI GetFile / PutFile (#425). Content flows purely over JMAP: GetFile
@@ -79,6 +80,17 @@ export async function POST(
       if (Number.isFinite(ours) && Number.isFinite(theirs) && ours !== theirs) {
         return NextResponse.json({ COOLStatusCode: 1010 }, { status: 409 });
       }
+    }
+
+    // Le verrou (0.50, lot 2) : qui ne tient pas le document ne l'écrit pas ;
+    // un document libre ne s'écrit que vide — la création d'un document neuf.
+    const garde = await appliquerAuVerrou(auth.payload.accountId, fileId, {
+      operation: 'PUT',
+      verrou: request.headers.get('X-WOPI-Lock') ?? '',
+      taille: node.size,
+    });
+    if (garde.statut !== 200) {
+      return new NextResponse(null, { status: garde.statut, headers: { 'X-WOPI-Lock': garde.enTete ?? '' } });
     }
 
     const body = await request.arrayBuffer();

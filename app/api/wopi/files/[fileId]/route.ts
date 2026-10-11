@@ -3,6 +3,8 @@ import { logger } from '@/lib/logger';
 import { decodeFileNodeName } from '@/lib/jmap/filenode-name';
 import { getWopiFileNode } from '@/lib/wopi/files';
 import { wopiContext } from '@/lib/wopi/request';
+import { appliquerAuVerrou, type OperationDeVerrou } from '@/lib/wopi/verrous';
+import { nomDeLAdresse } from '@/lib/wopi/porteur';
 
 /**
  * WOPI CheckFileInfo + file-level operations (#425).
@@ -34,11 +36,13 @@ export async function GET(
       Size: node.size,
       OwnerId: auth.payload.username,
       UserId: auth.payload.username,
-      UserFriendlyName: auth.payload.username,
+      UserFriendlyName: await nomDeLAdresse(auth.payload.username),
       UserCanWrite: auth.payload.canWrite,
       UserCanNotWriteRelative: true,
       SupportsUpdate: true,
-      SupportsLocks: false,
+      // Les verrous, tenus par le socle (0.50, lot 2).
+      SupportsLocks: true,
+      SupportsGetLock: true,
       LastModifiedTime: node.modified,
       Version: node.blobId,
       PostMessageOrigin: auth.payload.origin,
@@ -51,28 +55,41 @@ export async function GET(
   }
 }
 
-const LOCK_OPERATIONS = new Set(['LOCK', 'UNLOCK', 'REFRESH_LOCK', 'GET_LOCK']);
+const LOCK_OPERATIONS = new Set<string>(['LOCK', 'UNLOCK', 'REFRESH_LOCK', 'GET_LOCK']);
 
 /**
- * POST = lock operations. FileNodes have no lock concept to map these onto,
- * so they are acknowledged as no-ops (CheckFileInfo advertises
- * SupportsLocks: false; well-behaved clients don't send them at all).
+ * POST = Lock, Unlock, RefreshLock, GetLock (0.50, lot 2). Un FileNode n'a
+ * pas de verrou : le socle les tient (`lib/wopi/verrous.ts`). Un
+ * laissez-passer en lecture ne réserve rien : il ne fait que lire le verrou.
  */
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ fileId: string }> },
 ) {
-  const { fileId } = await params;
-  const auth = await wopiContext(request, fileId);
-  if (!auth) {
-    return NextResponse.json({ error: 'Invalid access token' }, { status: 401 });
-  }
+  try {
+    const { fileId } = await params;
+    const auth = await wopiContext(request, fileId);
+    if (!auth) {
+      return NextResponse.json({ error: 'Invalid access token' }, { status: 401 });
+    }
 
-  const operation = request.headers.get('X-WOPI-Override')?.toUpperCase() || '';
-  if (LOCK_OPERATIONS.has(operation)) {
+    const operation = request.headers.get('X-WOPI-Override')?.toUpperCase() || '';
+    if (!LOCK_OPERATIONS.has(operation)) {
+      return NextResponse.json({ error: 'Unsupported operation' }, { status: 501 });
+    }
+    const verrou = request.headers.get('X-WOPI-Lock') ?? '';
+    const ancien = request.headers.get('X-WOPI-OldLock') ?? undefined;
+    const reponse = !auth.payload.canWrite && operation !== 'GET_LOCK'
+      ? await appliquerAuVerrou(auth.payload.accountId, fileId, { operation: 'GET_LOCK', verrou }).then((r) => ({ ...r, statut: 409 as const }))
+      : await appliquerAuVerrou(auth.payload.accountId, fileId, { operation: operation as OperationDeVerrou, verrou, ancien });
+
     const headers = new Headers();
-    if (operation === 'GET_LOCK') headers.set('X-WOPI-Lock', '');
-    return new NextResponse(null, { status: 200, headers });
+    if (reponse.enTete !== undefined) headers.set('X-WOPI-Lock', reponse.enTete);
+    return new NextResponse(null, { status: reponse.statut, headers });
+  } catch (error) {
+    logger.error('WOPI lock failed', {
+      error: error instanceof Error ? error.message : 'Unknown',
+    });
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
-  return NextResponse.json({ error: 'Unsupported operation' }, { status: 501 });
 }

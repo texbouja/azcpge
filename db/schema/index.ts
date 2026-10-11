@@ -18,3 +18,4 @@ export * from './annonces';
 export * from './cahier';
 export * from './quotas';
 export * from './taches';
+export * from './wopi';
