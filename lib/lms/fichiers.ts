@@ -46,6 +46,8 @@ export interface Noeud {
   blobId?: string | null;
   type?: string | null;
   size?: number | null;
+  /** La dernière modification, telle que Stalwart la date (0.13.3). */
+  modified?: string | null;
 }
 
 export class FichiersRefuses extends Error {
@@ -83,10 +85,10 @@ export async function lireNoeuds(creds: StalwartCredentials, accountId: string, 
   return ((r[1].list as Noeud[] | undefined) ?? []).map((n) => ({ ...n, parentId: n.parentId ?? null }));
 }
 
-/** Tous les nœuds que ce compte peut lire dans `lms`. */
+/** Tous les nœuds que ce compte peut lire — dans `lms`, ou dans un compte personnel. */
 export async function tousLesNoeuds(creds: StalwartCredentials, accountId: string): Promise<Noeud[]> {
   const [r] = await appel(creds, [
-    ['FileNode/get', { accountId, ids: null, properties: ['name', 'parentId', 'blobId', 'type', 'size'] }, 'g']
+    ['FileNode/get', { accountId, ids: null, properties: ['name', 'parentId', 'blobId', 'type', 'size', 'modified'] }, 'g']
   ]);
   return ((r[1].list as Noeud[] | undefined) ?? []).map((n) => ({ ...n, parentId: n.parentId ?? null }));
 }

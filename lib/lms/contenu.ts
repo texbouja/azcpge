@@ -2,8 +2,7 @@ import type { Acteur } from '@/lib/lms/acces';
 import { creer, nomLibre, tousLesNoeuds, type Noeud } from '@/lib/lms/fichiers';
 import { piecesDuTexte } from '@/lib/lms/enonces';
 import type { Depose } from '@/lib/lms/depot';
-import { comptePersonnel } from '@/lib/sis/quota';
-import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
+import { cheminDe, FichiersIntrouvables, lesFichiersMontres, PARTAGES, reel, type FichiersMontres } from '@/lib/files/montres';
 import { downloadFileBlob, updateFileNodeBlob, uploadFileBlob } from '@/lib/wopi/files';
 import type { PieceTypst } from '@/lib/sis/planche';
 
@@ -41,71 +40,22 @@ export interface Document {
  * nœud d'un autre compte se nomme `compte:nœud`, comme dans *Files* : les
  * identifiants JMAP ne portent jamais `:`.
  */
-export interface Files {
-  /** Son compte. */
-  compte: string;
-  noeuds: Noeud[];
+export interface Files extends FichiersMontres {
   /** `Contenu/` de son compte, créé s'il manque : la maison des documents neufs, et la banque. */
   racine: string;
-  /** Le nom de chaque compte partagé, pour le chemin (`Partagés/<nom>/…`). */
-  comptes: Map<string, string>;
 }
-
-/** Le segment des fichiers partagés, en tête de leur chemin. */
-export const PARTAGES = 'Partagés';
-
-/** Le compte d'un nœud, et son identifiant dans ce compte. */
-export function reel(f: Files, id: string): { compte: string; id: string } {
-  const i = id.indexOf(':');
-  return i < 0 ? { compte: f.compte, id } : { compte: id.slice(0, i), id: id.slice(i + 1) };
-}
-
-const nomme = (compte: string, id: string | null) => (id === null ? null : `${compte}:${id}`);
 
 export async function lesFiles(acteur: Acteur): Promise<Files> {
-  const compte = await comptePersonnel(acteur.creds);
-  if (!compte) throw new ContenuRefuse('compte_absent');
-  const [noeuds, partages] = await Promise.all([tousLesNoeuds(acteur.creds, compte), comptesPartages(acteur, compte)]);
-  let racine = noeuds.find((n) => n.parentId === null && n.name === DOSSIER && !n.blobId)?.id;
+  const montres = await lesFichiersMontres(acteur.creds).catch((e) => {
+    throw e instanceof FichiersIntrouvables ? new ContenuRefuse('compte_absent') : e;
+  });
+  const propres = montres.noeuds.filter((n) => !n.id.includes(':'));
+  let racine = propres.find((n) => n.parentId === null && n.name === DOSSIER && !n.blobId)?.id;
   if (!racine) {
-    [racine] = await creer(acteur.creds, compte, [{ name: DOSSIER, parentId: null }]);
-    noeuds.push({ id: racine, name: DOSSIER, parentId: null });
+    [racine] = await creer(acteur.creds, montres.compte, [{ name: DOSSIER, parentId: null }]);
+    montres.noeuds.push({ id: racine, name: DOSSIER, parentId: null });
   }
-  // Les comptes qui partagent : chaque nœud, renommé `compte:nœud`. Un compte qui ne se lit pas est passé.
-  const lus = await Promise.all(
-    [...partages.keys()].map((c) =>
-      tousLesNoeuds(acteur.creds, c)
-        .then((l) => l.map((n) => ({ ...n, id: `${c}:${n.id}`, parentId: nomme(c, n.parentId) })))
-        .catch(() => [] as Noeud[])
-    )
-  );
-  return { compte, noeuds: [...noeuds, ...lus.flat()], racine, comptes: partages };
-}
-
-/** Les comptes, autres que le sien, où il peut lire des fichiers. */
-async function comptesPartages(acteur: Acteur, sien: string): Promise<Map<string, string>> {
-  const session = await fetchJmapSession(acteur.creds.serverUrl, acteur.creds.authHeader, { trusted: acteur.creds.trusted });
-  const comptes = new Map<string, string>();
-  for (const [id, a] of Object.entries((session?.accounts ?? {}) as Record<string, { name?: string; accountCapabilities?: Record<string, unknown> }>)) {
-    if (id !== sien && a.accountCapabilities?.['urn:ietf:params:jmap:filenode'] !== undefined) comptes.set(id, a.name ?? id);
-  }
-  return comptes;
-}
-
-/** Le dossier d'un nœud depuis la racine de *Fichiers* : `Contenu/Cours`, `Partagés/lms/…`. */
-function cheminDe(f: Files, parentId: string | null): string | null {
-  const morceaux: string[] = [];
-  let id = parentId;
-  for (let garde = 0; id && garde < 48; garde++) {
-    const n = f.noeuds.find((x) => x.id === id);
-    if (!n) return null;
-    morceaux.push(n.name);
-    id = n.parentId;
-  }
-  if (id) return null;
-  const c = parentId ? reel(f, parentId).compte : f.compte;
-  if (c !== f.compte) morceaux.push(f.comptes.get(c) ?? c, PARTAGES);
-  return morceaux.reverse().join('/');
+  return { ...montres, racine };
 }
 
 /** Le dossier `Contenu/<sous>`, créé s'il manque. */
@@ -116,6 +66,8 @@ export async function sousDossier(acteur: Acteur, f: Files, sous: string): Promi
   f.noeuds.push({ id, name: sous, parentId: f.racine });
   return id;
 }
+
+export { PARTAGES, reel };
 
 /** **Les documents** : tous les `.md` que *Files* montre (0.32.9), les siens et ceux qu'on lui partage. */
 export function documentsDe(f: Files): Document[] {
