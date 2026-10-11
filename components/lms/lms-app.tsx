@@ -166,8 +166,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     activites.push(...natures.map((c) => ({ href: hrefDeLaNature(c.nature as string), libelle: c.nom })));
     if (gere || passees.length) activites.push({ href: HREF_ARCHIVES, libelle: t("archives") });
     if (activites.length) montees.push({ id: "activites", titre: t("section_activites"), entrees: activites } as (typeof montees)[number]);
-    // **Les éditeurs** (0.32) : à qui crée du contenu — professeurs, direction, colleurs.
-    if (donnees.publier || donnees.tout || donnees.colles?.colleur) {
+    // **Les éditeurs** (0.32, 0.32.9) : à qui crée du contenu — professeurs, direction, colleurs, élèves.
+    if (donnees.editeurs ?? (donnees.publier || donnees.tout || donnees.colles?.colleur)) {
       montees.push({
         id: "editeurs",
         titre: t("section_editeurs"),

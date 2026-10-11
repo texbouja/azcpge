@@ -21,6 +21,8 @@ export interface DonneesCours extends DonneesLms {
   colles?: { colleur: boolean; eleve: boolean; programme?: boolean; simulations?: boolean };
   /** Le jour du centre : une cohorte passée sa fin est une archive. */
   aujourdhui?: string;
+  /** Les éditeurs lui sont ouverts (0.32.9) : professeurs, direction, colleurs, élèves. */
+  editeurs?: boolean;
   /**
    * Ses cohortes (0.20.1) ; `publier` : il peut leur adresser une publication ;
    * leur nature, et la catégorie de leur nature (0.20.3).

@@ -162,6 +162,8 @@ export async function GET(request: NextRequest) {
       colles: personneId ? await colleEtEleve(base, personneId, anneeCourante) : { colleur: false, eleve: false, programme: false, simulations: false },
       tout,
       publier,
+      // Les éditeurs (0.32, 0.32.9) : à qui crée du contenu — professeurs, direction, colleurs, élèves.
+      editeurs: tout || publier || garde.session.roles.includes('eleve') || (personneId ? (await colleEtEleve(base, personneId, anneeCourante)).colleur : false),
       administrer: garde.peut('lms', 'administrer')
     });
   } catch (error) {
