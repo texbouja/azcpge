@@ -166,6 +166,8 @@
 .md-rendu th { background: var(--color-muted); font-weight: 600; }
 .md-rendu hr { border: 0; border-top: 1px solid var(--color-border); margin: 1.5em 0; }
 .md-rendu .md-image { display: block; max-width: 100%; height: auto; margin: 0.8em auto; }
+/* Une page de PDF incluse (0.19) : une feuille, à la largeur du texte, même en mode sombre. */
+.md-rendu .md-page-pdf { width: 100%; background: #fff; border: 1px solid var(--border, rgba(128, 128, 128, 0.3)); border-radius: 3px; }
 .md-rendu .md-inclusion { display: inline-block; padding: 0.1em 0.5em; border: 1px dashed var(--color-border); border-radius: 4px; color: var(--color-muted-foreground); font-size: 0.9em; }
 .md-rendu .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.2em 0; }
 .md-rendu .katex-error { color: #dc2626; }

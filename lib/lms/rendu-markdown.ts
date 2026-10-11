@@ -42,6 +42,11 @@ export interface OptionsDeRendu {
   images?: ReadonlyMap<string, string>;
   /** Les types d'encadré du centre ; à défaut, les intégrés. */
   encadres?: readonly TypeDEncadre[];
+  /**
+   * Par nom de PDF : l'adresse de l'image de chaque page, dans l'ordre (0.19).
+   * `![[sujet.pdf#2]]` montre la deuxième ; `![[sujet.pdf]]`, toutes.
+   */
+  pages?: ReadonlyMap<string, readonly string[]>;
 }
 
 const echapper = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -92,8 +97,16 @@ function moteur(options: OptionsDeRendu): MarkdownIt {
   const types = options.encadres ?? ENCADRES_INTEGRES;
   md.use(encadres, { icons: Object.fromEntries(types.map((t) => [t.nom, `<span class="callout-type-label">${echapper(t.libelle)}</span>`])) });
   const images = options.images;
+  const pages = options.pages;
   md.renderer.rules.inclusion = (jetons, i) => {
     const { nom, page } = jetons[i].meta as { nom: string; page: string | null };
+    // Un PDF : la page demandée, ou toutes ; une page qui n'existe pas reste un repère.
+    const lues = pages?.get(nom);
+    if (lues) {
+      const n = page ? Number.parseInt(page, 10) : NaN;
+      const choisies = page ? (Number.isInteger(n) && n >= 1 && n <= lues.length ? [lues[n - 1]] : []) : lues;
+      if (choisies.length) return choisies.map((u) => `<img class="md-image md-page-pdf" src="${echapper(u)}" alt="${echapper(nom)}">`).join('');
+    }
     const url = !page ? images?.get(nom) : undefined;
     if (url) return `<img class="md-image" src="${echapper(url)}" alt="${echapper(nom)}">`;
     return `<span class="md-inclusion">▣ ${echapper(nom)}${page ? ` · p. ${echapper(page)}` : ''}</span>`;
@@ -164,11 +177,11 @@ function propre(html: string, types: readonly TypeDEncadre[]): string {
 }
 
 /** Le moteur et ses blocs rendus, gardés tant que les images et les types d'encadré restent les mêmes. */
-let enCache: { images?: OptionsDeRendu['images']; encadres?: OptionsDeRendu['encadres']; md: MarkdownIt; blocs: Map<string, string> } | null = null;
+let enCache: { images?: OptionsDeRendu['images']; encadres?: OptionsDeRendu['encadres']; pages?: OptionsDeRendu['pages']; md: MarkdownIt; blocs: Map<string, string> } | null = null;
 const BLOCS_MAX = 2000;
 function moteurEnCache(options: OptionsDeRendu) {
-  if (!enCache || enCache.images !== options.images || enCache.encadres !== options.encadres) {
-    enCache = { images: options.images, encadres: options.encadres, md: moteur(options), blocs: new Map() };
+  if (!enCache || enCache.images !== options.images || enCache.encadres !== options.encadres || enCache.pages !== options.pages) {
+    enCache = { images: options.images, encadres: options.encadres, pages: options.pages, md: moteur(options), blocs: new Map() };
   }
   return enCache;
 }

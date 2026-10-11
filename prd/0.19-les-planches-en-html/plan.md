@@ -31,8 +31,8 @@ rendu que les deux écrans prennent.
 ## 2. Ce qui change
 
 - **Planche** — l'aperçu se rend dans la page, au fil de la frappe, sans
-  aller au serveur : l'en-tête de la planche (matière, colleur, classe,
-  créneau, salle, groupe, élève, programme), puis les énoncés. Le texte se
+  aller au serveur : l'élève et le programme de la semaine (le reste de
+  l'en-tête est déjà en haut de l'écran), puis les énoncés. Le texte se
   replie à la largeur de l'aperçu ; au téléphone, à celle de l'écran.
 - **Évaluer** — l'énoncé se rend de même, replié à la largeur de la carte.
   **Le zoom disparaît** : le texte se replie, il n'y a plus rien à agrandir

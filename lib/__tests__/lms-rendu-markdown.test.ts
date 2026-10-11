@@ -17,6 +17,16 @@ describe('rendreMarkdown', () => {
     expect(rendreMarkdown('![[sujet.pdf#2]]')).toContain('▣ sujet.pdf · p. 2');
   });
 
+  it('une page de PDF, ou toutes ; une page qui n’existe pas reste un repère (0.19)', () => {
+    const pages = new Map([['sujet.pdf', ['blob:p/1', 'blob:p/2', 'blob:p/3']]]);
+    const deux = rendreMarkdown('![[sujet.pdf#2]]', { pages });
+    expect(deux).toContain('src="blob:p/2"');
+    expect(deux).not.toContain('blob:p/1');
+    const toutes = rendreMarkdown('![[sujet.pdf]]', { pages });
+    expect(['blob:p/1', 'blob:p/2', 'blob:p/3'].every((u) => toutes.includes(`src="${u}"`))).toBe(true);
+    expect(rendreMarkdown('![[sujet.pdf#9]]', { pages })).toContain('▣ sujet.pdf · p. 9');
+  });
+
   it('la source d’une planche de la banque ne se montre pas ; un --- après une ligne vide trace un filet', () => {
     const html = rendreMarkdown('A\n<!-- banque: S#Planche 1 -->\nB\n\n---\n\nC');
     expect(html).not.toContain('banque:');

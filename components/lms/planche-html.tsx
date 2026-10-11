@@ -1,0 +1,145 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { apiFetch } from "@/lib/browser-navigation";
+import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
+import { useAuthStore } from "@/stores/auth-store";
+import { cn } from "@/lib/utils";
+import { numeroterLesEncadres, rendreMarkdown } from "@/lib/lms/rendu-markdown";
+import { ENCADRES_INTEGRES, type TypeDEncadre } from "@/lib/lms/encadres";
+import { nomsInclus } from "@/lib/sis/inclusions";
+import { pagesEnImages } from "@/lib/lms/pages-pdf-ecran";
+import "katex/dist/katex.min.css";
+import "@/components/lms/editeur/editeur.css";
+
+/**
+ * **Une planche, rendue pour l'écran** (chantier 0.19) — à la place de
+ * l'image que Typst composait : le rendu HTML des éditeurs (formules,
+ * encadrés, images), replié à la largeur de qui la montre. *Planche* et
+ * *Évaluer* le partagent ; le papier (PDF, rapports) reste à Typst.
+ *
+ * En tête, l'élève et le programme de la semaine (Sadik, 11 oct.) — le reste
+ * de l'en-tête du PDF est déjà en haut de l'écran.
+ *
+ * **Les inclusions** (`![[figure.png]]`, `![[sujet.pdf#2]]`) se lisent au
+ * dépôt de la séance, par le client JMAP de qui regarde, et seulement celles
+ * que le texte appelle : une image à son adresse, un PDF page à page, dessiné
+ * ici par pdf.js. Un fichier lu le reste tant que la planche est ouverte.
+ */
+export interface DepotLisible {
+  id: string;
+  nom: string;
+  type: string;
+  blobId: string | null;
+}
+
+export interface PlancheHtmlProps {
+  /** Le Markdown de la planche, inclusions comprises. */
+  texte: string;
+  eleve?: string | null;
+  /** Les notions de la semaine, une ligne. */
+  programme?: string | null;
+  depots: DepotLisible[];
+  /** Le compte où vit le dépôt (`lms`). */
+  compte: string | null;
+  className?: string;
+}
+
+/** Les types d'encadré du centre, lus une fois par page. */
+let encadresDuCentre: Promise<TypeDEncadre[]> | null = null;
+function lireLesEncadres(): Promise<TypeDEncadre[]> {
+  encadresDuCentre ??= apiFetch("/api/lms/encadres", { headers: getActiveAccountSlotHeaders() })
+    .then(async (r) => (r.ok ? ((await r.json()) as { types: TypeDEncadre[] }).types : [...ENCADRES_INTEGRES]))
+    .catch(() => {
+      encadresDuCentre = null;
+      return [...ENCADRES_INTEGRES];
+    });
+  return encadresDuCentre;
+}
+
+const estPdf = (d: DepotLisible) => d.type === "application/pdf" || /\.pdf$/i.test(d.nom);
+
+/** Les fichiers que le texte appelle, lus au dépôt : `images` et `pages`, à identité stable. */
+function useInclusions(texte: string, depots: DepotLisible[], compte: string | null) {
+  const client = useAuthStore((s) => s.client);
+  const lus = useRef(new Map<string, { image?: string; pages?: string[] } | "en_cours" | "echec">());
+  const [version, setVersion] = useState(0);
+
+  const appeles = useMemo(() => {
+    const noms = new Set(nomsInclus(texte, new Set(depots.map((d) => d.nom))));
+    return depots.filter((d) => noms.has(d.nom) && d.blobId);
+  }, [texte, depots]);
+
+  useEffect(() => {
+    if (!client || !compte) return;
+    for (const d of appeles) {
+      if (lus.current.has(d.id)) continue;
+      lus.current.set(d.id, "en_cours");
+      void (async () => {
+        try {
+          const blob = await client.fetchBlob(d.blobId!, d.nom, d.type, compte);
+          lus.current.set(d.id, estPdf(d) ? { pages: await pagesEnImages(blob) } : { image: URL.createObjectURL(blob) });
+        } catch {
+          lus.current.set(d.id, "echec");
+        }
+        setVersion((v) => v + 1);
+      })();
+    }
+  }, [appeles, client, compte]);
+
+  // Les adresses d'objet se libèrent quand la planche se ferme.
+  useEffect(() => {
+    const tous = lus.current;
+    return () => {
+      for (const l of tous.values()) {
+        if (typeof l !== "object") continue;
+        if (l.image) URL.revokeObjectURL(l.image);
+        l.pages?.forEach((u) => URL.revokeObjectURL(u));
+      }
+    };
+  }, []);
+
+  return useMemo(() => {
+    void version;
+    const images = new Map<string, string>();
+    const pages = new Map<string, string[]>();
+    for (const d of depots) {
+      const l = lus.current.get(d.id);
+      if (typeof l !== "object") continue;
+      if (l.image) images.set(d.nom, l.image);
+      if (l.pages) pages.set(d.nom, l.pages);
+    }
+    return { images, pages };
+  }, [depots, version]);
+}
+
+export function PlancheHtml({ texte, eleve, programme, depots, compte, className }: PlancheHtmlProps) {
+  const [encadres, setEncadres] = useState<TypeDEncadre[] | undefined>(undefined);
+  useEffect(() => {
+    let vivant = true;
+    void lireLesEncadres().then((t) => vivant && setEncadres(t));
+    return () => {
+      vivant = false;
+    };
+  }, []);
+
+  const { images, pages } = useInclusions(texte, depots, compte);
+  const html = useMemo(() => rendreMarkdown(texte, { images, pages, encadres }), [texte, images, pages, encadres]);
+
+  const corps = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (corps.current) numeroterLesEncadres(corps.current, encadres ?? ENCADRES_INTEGRES);
+  }, [html, encadres]);
+
+  return (
+    <article className={cn("rounded-md bg-background", className)}>
+      {(eleve || programme) && (
+        <header className="mb-3 border-b border-border pb-2">
+          {eleve && <h3 className="text-base font-semibold">{eleve}</h3>}
+          {programme && <p className="text-sm text-muted-foreground">{programme}</p>}
+        </header>
+      )}
+      <div ref={corps} className="md-rendu" dangerouslySetInnerHTML={{ __html: html }} />
+    </article>
+  );
+}
