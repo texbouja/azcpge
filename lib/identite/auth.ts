@@ -28,7 +28,7 @@ import * as schema from '@/db/schema/identite';
 import { CHEMIN_IDENTITE, urlDuSocle } from '@/lib/identite/mode';
 import { rolesDuSocle } from '@/lib/identite/roles';
 import { compteAdmis, estDeDemonstration, sessionAdmise, voirComme } from '@/lib/identite/voir-comme';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { dureeDeSession, DUREE_RESTER_CONNECTE_S } from '@/lib/identite/duree-de-session';
 import { apresLeRetourDeGoogle, avantLeSecondFacteur } from '@/lib/identite/second-facteur';
 import { noterLArrivee } from '@/lib/sis/arrivee';
@@ -150,7 +150,11 @@ function construire() {
         if (!role) return;
         const session = await getSessionFromCtx(ctx);
         if (!session) return; // pas encore connecté : la page de connexion d'abord
-        if (!(await porteLeRole(session.user.email, role))) throw new APIError('FORBIDDEN', { message: 'role_requis' });
+        // Le rôle, ou un accès accordé (0.07.1) : l'élève à qui sisadmin@ a ouvert Overleaf.
+        const clientId = String(ctx.query?.client_id ?? '');
+        if (!(await porteLeRole(session.user.email, role)) && !(await estAccorde(clientId, session.user.email))) {
+          throw new APIError('FORBIDDEN', { message: 'role_requis' });
+        }
       }),
     },
     // L'usurpation de Better Auth reste fermée : *voir comme* passe par nos
@@ -203,6 +207,17 @@ function clientsReserves(): Map<string, string> {
       .map((paire) => paire.trim().split(':'))
       .filter((p): p is [string, string] => p.length === 2 && !!p[0] && !!p[1]),
   );
+}
+
+async function estAccorde(clientId: string, adresse: string): Promise<boolean> {
+  const { accesAccordes } = schema;
+  const [ligne] = await baseSis()
+    .select({ adresse: accesAccordes.adresse })
+    .from(accesAccordes)
+    .where(and(eq(accesAccordes.clientId, clientId), eq(accesAccordes.adresse, adresse.trim().toLowerCase())))
+    .limit(1)
+    .catch(() => []);
+  return !!ligne;
 }
 
 async function porteLeRole(adresse: string, role: string): Promise<boolean> {

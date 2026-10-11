@@ -20,6 +20,7 @@ import {
   index,
   bigint,
   uniqueIndex,
+  primaryKey,
 } from "drizzle-orm/pg-core";
 
 export const identite = pgSchema('identite');
@@ -499,6 +500,23 @@ export const adresses = identite.table("adresses", {
  * heure, de toutes adresses, ferment le mot de passe du compte un quart
  * d'heure.
  */
+/**
+ * **Les accès accordés** (chantier 0.07.1) — à nous, non à Better Auth. Un
+ * client réservé à un rôle (Overleaf, aux `tutor`) laisse aussi passer une
+ * adresse à qui l'accès est accordé : un élève qui l'a demandé, sur l'accord
+ * de sisadmin@.
+ */
+export const accesAccordes = identite.table(
+  "acces_accordes",
+  {
+    clientId: text("client_id").notNull(),
+    adresse: text("adresse").notNull(),
+    accordePar: text("accorde_par").notNull(),
+    accordeLe: timestamp("accorde_le", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.clientId, table.adresse] })],
+);
+
 export const comptesFreines = identite.table("comptes_freines", {
   email: text("email").primaryKey(),
   echecs: integer("echecs").notNull().default(0),
