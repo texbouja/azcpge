@@ -30,6 +30,7 @@ export type SettingsSearchTab =
   | 'lms_colles'
   | 'lms_encadres'
   | 'lms_natures'
+  | 'overleaf_eleves'
   | 'about_data'
   | 'themes'
   | 'plugins'
@@ -146,6 +147,7 @@ export const tabSearchPaths: Record<Tab, string[]> = {
   lms_colles: ['settings.lms'],
   lms_encadres: ['settings.encadres'],
   lms_natures: ['settings.natures'],
+  overleaf_eleves: ['settings.overleaf'],
   about_data: ['settings.advanced'],
   themes: [],
   plugins: [],
@@ -182,6 +184,7 @@ export const tabKeywords: Record<Tab, string> = {
   lms_colles: 'colles rapports publication enonces reports',
   lms_encadres: 'encadres callouts theoreme demonstration solution plier',
   lms_natures: 'natures activites atelier renforcement categorie',
+  overleaf_eleves: 'overleaf latex eleves acces',
   about_data: 'export import storage quota privacy backup',
   themes: 'custom theme css skin appearance',
   plugins: 'extensions addons',

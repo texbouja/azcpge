@@ -1000,7 +1000,8 @@
       "about_data": "About & Data",
       "debug": "Debug",
       "lms_encadres": "Callouts",
-      "lms_natures": "Natures"
+      "lms_natures": "Natures",
+      "overleaf_eleves": "Overleaf"
     },
     "tab_groups": {
       "lms": "LMS",
@@ -2366,6 +2367,15 @@
       "refus_nom_invalide": "A kind without a name.",
       "refus_nom_double": "“{nom}” appears twice.",
       "refus_nature_utilisee": "“{nom}” has activities."
+    },
+    "overleaf": {
+      "title": "Overleaf",
+      "description": "Students granted Overleaf, on request.",
+      "aucun": "No student.",
+      "retirer": "Remove access",
+      "ajouter": "Grant",
+      "ajouter_placeholder": "Student name or address",
+      "echec": "Unavailable. Try again later."
     }
   },
   "errors": {

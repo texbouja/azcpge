@@ -997,7 +997,8 @@
       "about_data": "À propos et données",
       "debug": "Débogage",
       "lms_encadres": "Encadrés",
-      "lms_natures": "Natures"
+      "lms_natures": "Natures",
+      "overleaf_eleves": "Overleaf"
     },
     "tab_groups": {
       "lms": "LMS",
@@ -2366,6 +2367,15 @@
       "refus_nom_invalide": "Une nature sans nom.",
       "refus_nom_double": "« {nom} » figure deux fois.",
       "refus_nature_utilisee": "« {nom} » porte des activités."
+    },
+    "overleaf": {
+      "title": "Overleaf",
+      "description": "Les élèves à qui Overleaf est ouvert, sur leur demande.",
+      "aucun": "Aucun élève.",
+      "retirer": "Retirer l’accès",
+      "ajouter": "Ouvrir",
+      "ajouter_placeholder": "Nom ou adresse de l’élève",
+      "echec": "Indisponible. Réessayez plus tard."
     }
   },
   "errors": {

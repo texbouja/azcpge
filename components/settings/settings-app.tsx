@@ -43,6 +43,7 @@ import {
   X,
   MessageSquareQuote,
   Shapes,
+  Sigma,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -75,6 +76,7 @@ import { PageDAccueilSettings } from '@/components/settings/page-d-accueil-setti
 import { LmsCollesSettings } from '@/components/settings/lms-settings';
 import { EncadresSettings } from '@/components/settings/encadres-settings';
 import { NaturesSettings } from '@/components/settings/natures-settings';
+import { OverleafSettings } from '@/components/settings/overleaf-settings';
 import { useSisStore } from '@/stores/sis-store';
 import { SidebarAppsSettings } from '@/components/settings/sidebar-apps-settings';
 import { NotificationSettings } from '@/components/settings/notification-settings';
@@ -160,6 +162,7 @@ const tabIcons: Record<Tab, LucideIcon> = {
   lms_colles: ClipboardCheck,
   lms_encadres: MessageSquareQuote,
   lms_natures: Shapes,
+  overleaf_eleves: Sigma,
   about_data: Info,
   themes: SwatchBook,
   plugins: Puzzle,
@@ -606,6 +609,10 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
     ...(isFeatureEnabled('sisEnabled') && (sisRoles?.includes('admin') || sisRoles?.includes('superStaff'))
       ? [{ id: 'lms_natures' as Tab, label: t('tabs.lms_natures'), icon: tabIcons.lms_natures, group: 'lms' as TabGroup }]
       : []),
+    // Overleaf pour les élèves (0.07.1) : à sisadmin@.
+    ...(isFeatureEnabled('sisEnabled') && sisRoles?.includes('admin')
+      ? [{ id: 'overleaf_eleves' as Tab, label: t('tabs.overleaf_eleves'), icon: tabIcons.overleaf_eleves, group: 'lms' as TabGroup }]
+      : []),
 
     // Privacy & Security
     ...(stalwartFeaturesEnabled ? [{ id: 'security' as Tab, label: t('tabs.security'), icon: tabIcons.security, group: 'privacy' as TabGroup }] : []),
@@ -758,6 +765,7 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
       {effectiveActiveTab === 'lms_colles' && <LmsCollesSettings />}
       {effectiveActiveTab === 'lms_encadres' && <EncadresSettings />}
       {effectiveActiveTab === 'lms_natures' && <NaturesSettings />}
+      {effectiveActiveTab === 'overleaf_eleves' && <OverleafSettings />}
       {effectiveActiveTab === 'files' && <FilesSettingsComponent />}
       {effectiveActiveTab === 'protocol_handlers' && <ProtocolHandlerSettings supportsCalendar={supportsCalendar} />}
       {effectiveActiveTab === 'sidebar_apps' && <SidebarAppsSettings />}
