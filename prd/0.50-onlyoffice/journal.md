@@ -130,3 +130,16 @@ l'ancien `app.js`.
 **Relevé.** Les laissez-passer WOPI (`access_token`, 6 h) figurent en
 clair dans `/var/log/nginx/access.log` (requêtes d'OnlyOffice vers
 `az.mpstar.ma/api/wopi/…`) : à masquer par un `log_format` (pose `root`).
+
+**Relevé (doc officielle).** Aucun réglage documenté ne coupe Google
+Analytics : ni `editorConfig.customization`, ni `local.json` (la doc
+n'offre que `plugins.disable`, `customization.macros`, chat, commentaires).
+Les éditeurs principaux appellent
+`Common.component.Analytics.initialize('UA-12442749-13', …)`, identifiant
+d'OnlyOffice écrit en dur. L'amont l'a retiré après 9.4.0 : web-apps
+`48dcc5c` « [all] removed Analytic module sources » (65 fichiers :
+`Analytics.js` supprimé, alias et dépendance retirés des `app.js`,
+`trackEvent` retirés des contrôleurs) — absent de l'image 9.4.0.1. Le fork
+`linagora/onlyoffice-twake` reconstruit 9.4.0 avec ce commit. Notre
+module inerte (`common/Mesures.js`) vaut le même effet sans reconstruire ;
+à retirer de `demarrer.sh` à la première image qui porte `48dcc5c`.
