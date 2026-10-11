@@ -942,7 +942,8 @@
     "accueil": {
       "title": "Page d’accueil",
       "label": "Entrer par",
-      "publications": "Publications"
+      "publications": "Publications",
+      "annonces": "Annonces"
     },
     "lms": {
       "voie_title": "Publication des rapports",

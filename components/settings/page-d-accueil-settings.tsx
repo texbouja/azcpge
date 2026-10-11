@@ -16,7 +16,7 @@ import { useSisStore } from '@/stores/sis-store';
  * peut ouvrir ; *Élèves* pour l'administration. Rien de choisi : l'écran de
  * son rôle, qui suit le rôle s'il change.
  */
-const ORDRE: EcranDAccueil[] = ['ma_semaine', 'taches', 'publications', 'classes', 'fiche', 'eleves'];
+const ORDRE: EcranDAccueil[] = ['ma_semaine', 'taches', 'annonces', 'publications', 'classes', 'fiche', 'eleves'];
 
 interface Choix {
   id: EcranDAccueil;
@@ -49,7 +49,8 @@ export function PageDAccueilSettings() {
     return ORDRE.flatMap((id): Choix[] => {
       const href = ECRANS_D_ACCUEIL[id];
       if (id === 'eleves' && parDefaut !== 'eleves') return [];
-      if (id === 'publications') return actif('lmsEnabled') && session.ecrans.lms ? [{ id, href, libelle: t('publications') }] : [];
+      if (id === 'publications') return actif('lmsEnabled') && session.ecrans.lms?.consulter ? [{ id, href, libelle: t('publications') }] : [];
+      if (id === 'annonces') return actif('lmsEnabled') && session.ecrans.lms ? [{ id, href, libelle: t('annonces') }] : [];
       const e = ecranSis(href);
       return e && actif('sisEnabled') && ouvert(e) ? [{ id, href, libelle: e.libelle ?? ts(e.intitule ?? `ecran_${e.id}`) }] : [];
     });

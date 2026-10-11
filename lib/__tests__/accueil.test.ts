@@ -24,7 +24,7 @@ describe('ecranParDefaut', () => {
     expect(ecranParDefaut(['superStaff'])).toBe('classes');
     expect(ecranParDefaut(['staff', 'tutor'])).toBe('classes');
     expect(ecranParDefaut(['tutor'])).toBe('taches');
-    expect(ecranParDefaut(['eleve'])).toBe('publications');
+    expect(ecranParDefaut(['eleve'])).toBe('annonces');
     expect(ecranParDefaut([])).toBe('fiche');
   });
 });

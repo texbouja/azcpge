@@ -29,6 +29,8 @@ export const ECRANS_D_ACCUEIL = {
   ma_semaine: '/sis/ma-semaine',
   taches: '/sis/taches',
   publications: '/lms',
+  /** Le Flux du mur (0.34). */
+  annonces: '/lms/annonces',
   classes: '/sis/classes',
   fiche: '/sis/fiche',
   eleves: '/sis/inscriptions/eleves'
@@ -38,14 +40,14 @@ export type EcranDAccueil = keyof typeof ECRANS_D_ACCUEIL;
 /**
  * **L'accueil d'un rôle**, quand rien n'est choisi : *Élèves* pour
  * l'administration, *Mes classes* pour la scolarité, *Mes tâches* pour les
- * professeurs et colleurs, *Publications* pour les élèves. Le rôle le plus
- * haut décide. Pur.
+ * professeurs et colleurs, *Annonces* pour les élèves (0.34 ; *Publications*
+ * avant). Le rôle le plus haut décide. Pur.
  */
 export function ecranParDefaut(roles: readonly string[]): EcranDAccueil {
   if (roles.includes('admin')) return 'eleves';
   if (roles.includes('superStaff') || roles.includes('staff')) return 'classes';
   if (roles.includes('tutor')) return 'taches';
-  if (roles.includes('eleve')) return 'publications';
+  if (roles.includes('eleve')) return 'annonces';
   return 'fiche';
 }
 

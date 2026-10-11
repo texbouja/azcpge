@@ -942,7 +942,8 @@
     "accueil": {
       "title": "Home page",
       "label": "Open on",
-      "publications": "Publications"
+      "publications": "Publications",
+      "annonces": "Announcements"
     },
     "lms": {
       "voie_title": "Report publication",
