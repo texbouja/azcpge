@@ -143,3 +143,29 @@ d'OnlyOffice écrit en dur. L'amont l'a retiré après 9.4.0 : web-apps
 `linagora/onlyoffice-twake` reconstruit 9.4.0 avec ce commit. Notre
 module inerte (`common/Mesures.js`) vaut le même effet sans reconstruire ;
 à retirer de `demarrer.sh` à la première image qui porte `48dcc5c`.
+
+**Question** (Sadik) : passer à la version d'OnlyOffice sans Google
+Analytics, pour rester au plus près de l'officiel ? **Réponse : elle
+n'existe pas encore** (11 oct. 2026). Docker Hub : `latest` = 9.4.0.1
+(`sha256:3ab6ebc7c605`, notre image), rien au-delà. GitHub
+`ONLYOFFICE/DocumentServer` : dernière version publiée v9.4.0 (2026-05-19).
+`48dcc5c` (2026-05-22) est sur la branche de développement de web-apps,
+382 commits après `v9.4.0.1`, dans aucune version publiée.
+
+**Chemin écarté.** Construire l'image depuis la branche de développement
+de web-apps (comme `linagora/onlyoffice-twake`) : code non publié, 381
+autres changements, une image maison à reporter à chaque mise à jour —
+plus loin de l'officiel que le correctif de `demarrer.sh`.
+
+**Décision (Sadik, 11 oct.) : revert à la première version officielle qui
+porte `48dcc5c`.** À ce moment :
+1. vérifier dans l'image neuve : `common/Analytics.js` absent,
+   `grep -r "UA-12442749\|google-analytics" web-apps` vide ;
+2. `docker-compose.deploy.yml` : l'étiquette de l'image ;
+3. revert du commit `ece7a13e` (« l'éditeur démarre malgré les bloqueurs,
+   sans Google Analytics ») — le bloc `WEB=…` de
+   `exploitation/onlyoffice/demarrer.sh` et son § 2 d'en-tête ;
+4. recréer `onlyoffice`, puis ouvrir un document **avec Privacy Badger
+   actif** (le bloqueur de Sadik, qui a révélé la panne).
+Les autres pièces de `demarrer.sh` (aucune extension, page du centre)
+restent : elles ne dépendent pas de cette correction.
