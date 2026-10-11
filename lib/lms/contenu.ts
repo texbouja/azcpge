@@ -1,5 +1,5 @@
 import type { Acteur } from '@/lib/lms/acces';
-import { creer, nomLibre, tousLesNoeuds, type Noeud } from '@/lib/lms/fichiers';
+import { creer, nomLibre, type Noeud } from '@/lib/lms/fichiers';
 import { piecesDuTexte } from '@/lib/lms/enonces';
 import type { Depose } from '@/lib/lms/depot';
 import { cheminDe, FichiersIntrouvables, lesFichiersMontres, PARTAGES, reel, type FichiersMontres } from '@/lib/files/montres';
