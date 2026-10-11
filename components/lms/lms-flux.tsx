@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, Loader2 } from "lucide-react";
+import { ArrowUpRight, Loader2, MessageSquare } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { Link } from "@/i18n/navigation";
 import { TexteDeMessage } from "@/components/fils/texte";
+import { Fil, type EtatDuFil } from "@/components/fils/fil";
 import type { AnnonceVue } from "@/components/lms/types";
 import { LmsNouvelleAnnonce } from "@/components/lms/lms-nouvelle-annonce";
 
@@ -104,6 +105,9 @@ export function LmsFlux({ titre, nouvelle = false, onFermeLaNouvelle }: LmsFluxP
 
 function CarteDAnnonce({ annonce: a }: { annonce: AnnonceVue }) {
   const t = useTranslations("lms");
+  const [ouvert, setOuvert] = useState(false);
+  const [commentaires, setCommentaires] = useState(a.commentaires);
+  const compter = useCallback((e: EtatDuFil) => setCommentaires(e.messages.filter((m) => !m.masque).length), []);
   const publicLu = [
     ...a.public.classes,
     ...a.public.activites,
@@ -131,6 +135,23 @@ function CarteDAnnonce({ annonce: a }: { annonce: AnnonceVue }) {
           </Link>
         )}
       </div>
+      <footer className="border-t border-border px-4 py-2">
+        <button
+          type="button"
+          onClick={() => setOuvert((o) => !o)}
+          aria-expanded={ouvert}
+          title={t("flux_commentaires")}
+          className="inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs text-muted-foreground hover:bg-muted"
+        >
+          <MessageSquare className="w-3.5 h-3.5" />
+          <span className="tabular-nums">{commentaires}</span>
+        </button>
+        {ouvert && (
+          <div className="pt-2">
+            <Fil adresse={`/api/lms/mur/${a.id}/fil`} onChange={compter} />
+          </div>
+        )}
+      </footer>
     </article>
   );
 }

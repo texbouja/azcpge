@@ -1,7 +1,8 @@
 import type { NextRequest } from 'next/server';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { affectations, classes, cohortes, inscriptions, matieres, personnes } from '@/db/schema';
+import { affectations, classes, cohortes, fils, filsMessages, inscriptions, matieres, personnes } from '@/db/schema';
+import { nomAffiche } from '@/lib/sis/noms';
 import { exigerEcran } from '@/lib/sis/garde';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
@@ -42,7 +43,8 @@ export async function vuesDesAnnonces(mur: Pick<Mur, 'base' | 'fuseau'>, lecteur
   const lesCohortes = [...new Set(annonces.flatMap((a) => a.cohortes))];
   const lesPersonnes = [...new Set(annonces.flatMap((a) => a.personnes))];
   const annees = [...new Set(annonces.map((a) => a.annee))];
-  const [noms, nomsDeClasse, nomsDeCohorte, inscrits] = await Promise.all([
+  const ids = annonces.map((a) => a.id);
+  const [noms, nomsDeClasse, nomsDeCohorte, inscrits, comptes] = await Promise.all([
     auteurs.length ? base.select({ email: personnes.email, prenom: personnes.prenom, nom: personnes.nom }).from(personnes).where(inArray(personnes.email, auteurs)) : [],
     lesClasses.length ? base.select({ id: classes.id, nom: classes.nom }).from(classes).where(inArray(classes.id, lesClasses)) : [],
     lesCohortes.length ? base.select({ id: cohortes.id, nom: cohortes.nom }).from(cohortes).where(inArray(cohortes.id, lesCohortes)) : [],
@@ -52,9 +54,19 @@ export async function vuesDesAnnonces(mur: Pick<Mur, 'base' | 'fuseau'>, lecteur
           .select({ personneId: inscriptions.personneId, annee: inscriptions.annee })
           .from(inscriptions)
           .where(and(inArray(inscriptions.personneId, lesPersonnes), inArray(inscriptions.annee, annees)))
+      : [],
+    // Les commentaires de chaque annonce, ceux qu'on n'a pas masqués.
+    ids.length
+      ? base
+          .select({ id: fils.objetId, n: sql<number>`count(*)::int` })
+          .from(fils)
+          .innerJoin(filsMessages, eq(filsMessages.filId, fils.id))
+          .where(and(eq(fils.nature, 'annonce'), inArray(fils.objetId, ids), isNull(filsMessages.masqueLe)))
+          .groupBy(fils.objetId)
       : []
   ]);
-  const nomDe = new Map(noms.map((n) => [n.email.toLowerCase(), `${n.prenom} ${n.nom}`]));
+  const nomDe = new Map(noms.map((n) => [n.email.toLowerCase(), nomAffiche(n.prenom, n.nom)]));
+  const commentaires = new Map(comptes.map((c) => [c.id, c.n]));
   const classe = new Map(nomsDeClasse.map((c) => [c.id, c.nom]));
   const cohorte = new Map(nomsDeCohorte.map((c) => [c.id, c.nom]));
   const eleve = new Set(inscrits.map((i) => `${i.personneId}|${i.annee}`));
@@ -75,7 +87,8 @@ export async function vuesDesAnnonces(mur: Pick<Mur, 'base' | 'fuseau'>, lecteur
         eleves,
         professeurs: a.personnes.length - eleves
       },
-      moderer: droitsSurLAnnonce(lecteur, a).moderer
+      moderer: droitsSurLAnnonce(lecteur, a).moderer,
+      commentaires: commentaires.get(a.id) ?? 0
     };
   });
 }

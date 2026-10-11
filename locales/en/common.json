@@ -4093,6 +4093,7 @@
     "flux": "Feed",
     "flux_plus": "More",
     "flux_ouvrir": "Open",
+    "flux_commentaires": "Comments",
     "flux_eleves": "{n, plural, one {# student} other {# students}}",
     "flux_professeurs": "{n, plural, one {# teacher} other {# teachers}}",
     "nouvelle_annonce": "New announcement",

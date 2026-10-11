@@ -4093,6 +4093,7 @@
     "flux": "Flux",
     "flux_plus": "Plus",
     "flux_ouvrir": "Ouvrir",
+    "flux_commentaires": "Commentaires",
     "flux_eleves": "{n, plural, one {# élève} other {# élèves}}",
     "flux_professeurs": "{n, plural, one {# professeur} other {# professeurs}}",
     "nouvelle_annonce": "Nouvelle annonce",

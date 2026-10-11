@@ -106,6 +106,8 @@ export interface AnnonceVue {
   lien: string | null;
   public: { classes: string[]; activites: string[]; eleves: number; professeurs: number };
   moderer: boolean;
+  /** Les commentaires non masqués. */
+  commentaires: number;
 }
 
 /** Ce que `GET /api/lms/mur/public` rend : les élèves par classe, les professeurs par matière (0.34). */
