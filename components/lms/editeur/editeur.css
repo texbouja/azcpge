@@ -55,9 +55,16 @@
 
 /* ------------------------------------------- rechercher / remplacer (VS Code) */
 
+/*
+ * CodeMirror se croit en thème clair (aucun thème sombre ne lui est donné) et
+ * impose au panneau un texte noir, un fond gris et des champs blancs : en
+ * mode sombre, le texte disparaissait. Tout ici suit les couleurs du thème
+ * actif (`--color-*`), clair ou sombre.
+ */
 .md-editeur .cm-panels.cm-panels-top {
   border-bottom: 0;
   background: transparent;
+  color: var(--color-foreground);
   display: flex;
   justify-content: flex-end;
   padding: 4px 8px 0;
@@ -71,8 +78,9 @@
   max-width: 100%;
   border: 1px solid var(--color-border);
   border-radius: 6px;
-  background: var(--color-background, #fff);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  background: var(--color-background);
+  color: var(--color-foreground);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--color-foreground) 14%, transparent);
   font-size: 12.5px;
 }
 .md-r-lignes { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -84,13 +92,14 @@
   padding: 3px 6px;
   border: 1px solid var(--color-border);
   border-radius: 4px;
-  background: transparent;
-  color: inherit;
+  background: var(--color-background);
+  color: var(--color-foreground);
   font: inherit;
   outline: none;
 }
+.md-r-champ::placeholder { color: var(--color-muted-foreground); }
 .md-r-champ:focus { border-color: var(--color-primary); }
-.md-r-vide .md-r-champ[main-field] { border-color: #dc2626; }
+.md-r-vide .md-r-champ[main-field] { border-color: var(--color-destructive); }
 .md-r-bascule,
 .md-r-bouton,
 .md-r-chevron {
@@ -122,8 +131,12 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.md-editeur .cm-searchMatch { background: rgba(250, 204, 21, 0.35); outline: 1px solid rgba(250, 204, 21, 0.6); }
-.md-editeur .cm-searchMatch-selected { background: rgba(249, 115, 22, 0.45); }
+/* Les occurrences, aux couleurs du thème ; plus précis que les règles « claires » de CodeMirror. */
+.md-editeur .cm-editor .cm-searchMatch {
+  background: color-mix(in srgb, var(--color-primary) 22%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--color-primary) 55%, transparent);
+}
+.md-editeur .cm-editor .cm-searchMatch-selected { background: color-mix(in srgb, var(--color-primary) 45%, transparent); }
 
 /* L'en-tête YAML (0.32.7). */
 .md-editeur .md-t-yaml-cle { color: #7c3aed; }
@@ -167,7 +180,7 @@
 .md-rendu hr { border: 0; border-top: 1px solid var(--color-border); margin: 1.5em 0; }
 .md-rendu .md-image { display: block; max-width: 100%; height: auto; margin: 0.8em auto; }
 /* Une page de PDF incluse (0.19) : une feuille, à la largeur du texte, même en mode sombre. */
-.md-rendu .md-page-pdf { width: 100%; background: #fff; border: 1px solid var(--border, rgba(128, 128, 128, 0.3)); border-radius: 3px; }
+.md-rendu .md-page-pdf { width: 100%; background: #fff; border: 1px solid var(--color-border); border-radius: 3px; }
 .md-rendu .md-inclusion { display: inline-block; padding: 0.1em 0.5em; border: 1px dashed var(--color-border); border-radius: 4px; color: var(--color-muted-foreground); font-size: 0.9em; }
 .md-rendu .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.2em 0; }
 .md-rendu .katex-error { color: #dc2626; }
