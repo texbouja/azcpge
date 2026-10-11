@@ -8,6 +8,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { Link } from "@/i18n/navigation";
 import { TexteDeMessage } from "@/components/fils/texte";
 import type { AnnonceVue } from "@/components/lms/types";
+import { LmsNouvelleAnnonce } from "@/components/lms/lms-nouvelle-annonce";
 
 /**
  * **Le Flux** (chantier 0.34, lot 2) — les annonces que qui lit peut lire, la
@@ -16,12 +17,15 @@ import type { AnnonceVue } from "@/components/lms/types";
  */
 export interface LmsFluxProps {
   titre: string;
+  /** *Nouvelle annonce* : la modale s'ouvre par-dessus le Flux. */
+  nouvelle?: boolean;
+  onFermeLaNouvelle?: () => void;
 }
 
 /** `30/09/26 22:14` — l'heure murale telle qu'elle vient, sans fuseau. */
 const quand = (mural: string) => `${mural.slice(8, 10)}/${mural.slice(5, 7)}/${mural.slice(2, 4)} ${mural.slice(11, 16)}`;
 
-export function LmsFlux({ titre }: LmsFluxProps) {
+export function LmsFlux({ titre, nouvelle = false, onFermeLaNouvelle }: LmsFluxProps) {
   const t = useTranslations("lms");
   const [annonces, setAnnonces] = useState<AnnonceVue[]>([]);
   const [suite, setSuite] = useState<number | null>(null);
@@ -83,6 +87,8 @@ export function LmsFlux({ titre }: LmsFluxProps) {
           ))}
         </ul>
       )}
+
+      {nouvelle && <LmsNouvelleAnnonce onFerme={() => onFermeLaNouvelle?.()} onPubliee={() => onFermeLaNouvelle?.()} />}
 
       {suite !== null && (
         <div className="flex justify-center">

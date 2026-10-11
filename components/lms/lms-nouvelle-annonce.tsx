@@ -1,0 +1,240 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Loader2 } from "lucide-react";
+import { apiFetch } from "@/lib/browser-navigation";
+import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
+import { Superposition } from "@/components/sis/superposition";
+import { cn } from "@/lib/utils";
+import type { PublicPossible } from "@/components/lms/types";
+
+/**
+ * **Nouvelle annonce** (chantier 0.34, lot 3) — la modale : les élèves par
+ * classe, les professeurs par matière, sur la forme de la modale d'une
+ * activité ; puis le titre et le texte.
+ */
+export interface LmsNouvelleAnnonceProps {
+  onFerme: () => void;
+  onPubliee: () => void;
+}
+
+const basculer = (ensemble: Set<string>, id: string) => {
+  const apres = new Set(ensemble);
+  if (apres.has(id)) apres.delete(id);
+  else apres.add(id);
+  return apres;
+};
+
+/**
+ * **Des personnes par groupe** — des classes ou des matières, en cases ;
+ * dessous, les personnes des groupes cochés, *Tous* et un filtre. Cocher un
+ * groupe coche ses personnes ; le décocher emporte celles qu'aucun autre
+ * groupe coché ne montre.
+ */
+function ChoixParGroupe({
+  legende,
+  groupes,
+  personnes,
+  groupesCoches,
+  coches,
+  onChange,
+  fautif,
+}: {
+  legende: string;
+  groupes: Array<{ id: string; nom: string }>;
+  personnes: Array<{ id: string; nom: string; groupeIds: string[] }>;
+  groupesCoches: Set<string>;
+  coches: Set<string>;
+  onChange: (groupes: Set<string>, coches: Set<string>) => void;
+  fautif: boolean;
+}) {
+  const t = useTranslations("lms");
+  const [filtre, setFiltre] = useState("");
+  const nomDuGroupe = useMemo(() => new Map(groupes.map((g) => [g.id, g.nom])), [groupes]);
+  const visibles = personnes.filter((p) => p.groupeIds.some((g) => groupesCoches.has(g)));
+  const f = filtre.trim().toLowerCase();
+  const vues = f ? visibles.filter((p) => p.nom.toLowerCase().includes(f)) : visibles;
+  const tous = visibles.length > 0 && visibles.every((p) => coches.has(p.id));
+
+  const basculerGroupe = (id: string) => {
+    const apres = basculer(groupesCoches, id);
+    const du = personnes.filter((p) => p.groupeIds.includes(id)).map((p) => p.id);
+    const restent = new Set(personnes.filter((p) => p.groupeIds.some((g) => apres.has(g))).map((p) => p.id));
+    const nouveaux = apres.has(id) ? new Set([...coches, ...du]) : new Set([...coches].filter((p) => restent.has(p)));
+    onChange(apres, nouveaux);
+  };
+
+  return (
+    <fieldset className="space-y-1">
+      <legend className={cn("text-xs", fautif ? "text-red-500" : "text-muted-foreground")}>
+        {legende} {coches.size > 0 && <span className="tabular-nums">{coches.size}</span>}
+      </legend>
+      <div className="flex flex-wrap gap-x-3 gap-y-1">
+        {groupes.map((g) => (
+          <label key={g.id} className="inline-flex items-center gap-1.5 text-sm">
+            <input type="checkbox" checked={groupesCoches.has(g.id)} onChange={() => basculerGroupe(g.id)} />
+            {g.nom}
+          </label>
+        ))}
+      </div>
+      {groupesCoches.size > 0 && (
+        <>
+          <div className="flex items-center gap-2 pt-1">
+            <label className="inline-flex shrink-0 items-center gap-1.5 text-sm">
+              <input
+                type="checkbox"
+                checked={tous}
+                onChange={() => onChange(groupesCoches, tous ? new Set() : new Set(visibles.map((p) => p.id)))}
+              />
+              {t("annonce_tous")}
+            </label>
+            <input
+              value={filtre}
+              onChange={(e) => setFiltre(e.target.value)}
+              placeholder={t("annonce_filtrer")}
+              aria-label={t("annonce_filtrer")}
+              className="w-full rounded-md border border-border bg-background px-2 py-1 text-sm"
+            />
+          </div>
+          <ul className="max-h-40 overflow-y-auto rounded-md border border-border">
+            {vues.map((p) => (
+              <li key={p.id}>
+                <label className="flex items-center gap-2 px-2 py-1 text-sm hover:bg-muted">
+                  <input type="checkbox" checked={coches.has(p.id)} onChange={() => onChange(groupesCoches, basculer(coches, p.id))} />
+                  <span className="min-w-0 flex-1 truncate">{p.nom}</span>
+                  {groupesCoches.size > 1 && (
+                    <span className="truncate text-xs text-muted-foreground">
+                      {p.groupeIds.filter((g) => groupesCoches.has(g)).map((g) => nomDuGroupe.get(g)).join(", ")}
+                    </span>
+                  )}
+                </label>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </fieldset>
+  );
+}
+
+export function LmsNouvelleAnnonce({ onFerme, onPubliee }: LmsNouvelleAnnonceProps) {
+  const t = useTranslations("lms");
+  const [possible, setPossible] = useState<PublicPossible | null>(null);
+  const [classes, setClasses] = useState(new Set<string>());
+  const [eleves, setEleves] = useState(new Set<string>());
+  const [matieres, setMatieres] = useState(new Set<string>());
+  const [professeurs, setProfesseurs] = useState(new Set<string>());
+  const [titre, setTitre] = useState("");
+  const [texte, setTexte] = useState("");
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [fautifs, setFautifs] = useState<string[]>([]);
+  const champ = "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
+
+  useEffect(() => {
+    apiFetch("/api/lms/mur/public", { headers: getActiveAccountSlotHeaders() })
+      .then(async (r) => (r.ok ? setPossible((await r.json()) as PublicPossible) : setErreur("indisponible")))
+      .catch(() => setErreur("indisponible"));
+  }, []);
+
+  const personnesEleves = useMemo(() => (possible?.eleves ?? []).map((e) => ({ id: e.id, nom: e.nom, groupeIds: e.classeIds })), [possible]);
+  const personnesProfesseurs = useMemo(
+    () =>
+      (possible?.professeurs ?? []).map((p) => ({
+        id: p.id,
+        nom: p.nom,
+        groupeIds: (possible?.matieres ?? []).filter((m) => m.professeurIds.includes(p.id)).map((m) => m.id),
+      })),
+    [possible]
+  );
+
+  const publier = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEnCours(true);
+    setErreur(null);
+    setFautifs([]);
+    try {
+      const r = await apiFetch("/api/lms/mur", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ titre, texte, classeIds: [...classes], eleves: [...eleves], professeurs: [...professeurs] }),
+      });
+      if (r.ok) return onPubliee();
+      const c = (await r.json().catch(() => ({}))) as { error?: string; champs?: string[] };
+      setErreur(c.error ?? "indisponible");
+      setFautifs(c.champs ?? []);
+    } catch {
+      setErreur("indisponible");
+    } finally {
+      setEnCours(false);
+    }
+  };
+
+  const cleErreur = erreur ? `erreur_${erreur}` : null;
+  const vide = eleves.size === 0 && professeurs.size === 0;
+
+  return (
+    <Superposition>
+      <form onSubmit={publier} className="w-full max-w-2xl max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg">
+        <header className="sticky top-0 z-10 border-b border-border bg-background px-4 py-3">
+          <h2 className="text-base font-semibold">{t("nouvelle_annonce")}</h2>
+        </header>
+        <div className="space-y-4 px-4 py-4">
+          {!possible ? (
+            !erreur && <Loader2 className="w-5 h-5 animate-spin text-muted-foreground mx-auto" />
+          ) : (
+            <>
+              <ChoixParGroupe
+                legende={t("annonce_eleves")}
+                groupes={possible.classes}
+                personnes={personnesEleves}
+                groupesCoches={classes}
+                coches={eleves}
+                onChange={(g, c) => {
+                  setClasses(g);
+                  setEleves(c);
+                }}
+                fautif={fautifs.includes("public")}
+              />
+              <ChoixParGroupe
+                legende={t("annonce_professeurs")}
+                groupes={possible.matieres}
+                personnes={personnesProfesseurs}
+                groupesCoches={matieres}
+                coches={professeurs}
+                onChange={(g, c) => {
+                  setMatieres(g);
+                  setProfesseurs(c);
+                }}
+                fautif={fautifs.includes("public")}
+              />
+            </>
+          )}
+          <label className="block space-y-1">
+            <span className={cn("text-xs", fautifs.includes("titre") ? "text-red-500" : "text-muted-foreground")}>{t("champ_titre")}</span>
+            <input value={titre} onChange={(e) => setTitre(e.target.value)} maxLength={200} required className={champ} />
+          </label>
+          <label className="block space-y-1">
+            <span className={cn("text-xs", fautifs.includes("texte") ? "text-red-500" : "text-muted-foreground")}>{t("champ_texte")}</span>
+            <textarea value={texte} onChange={(e) => setTexte(e.target.value)} rows={6} required title={t("annonce_syntaxe")} className={champ} />
+          </label>
+          {cleErreur && <p className="text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur) : t("erreur_indisponible")}</p>}
+        </div>
+        <footer className="sticky bottom-0 flex justify-end gap-2 border-t border-border bg-background px-4 py-3">
+          <button type="button" onClick={onFerme} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
+            {t("annuler")}
+          </button>
+          <button
+            type="submit"
+            disabled={enCours || vide || !possible}
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
+          >
+            {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
+            {t("publier")}
+          </button>
+        </footer>
+      </form>
+    </Superposition>
+  );
+}

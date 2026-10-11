@@ -1,7 +1,17 @@
 import { and, desc, eq, inArray, isNull, or, type SQL } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
-import { inscriptions, lmsAnnonces, lmsAnnoncesClasses, lmsAnnoncesCohortes, lmsAnnoncesPersonnes } from '@/db/schema';
+import {
+  cohortesAnimateurs,
+  cohortesMembres,
+  inscriptions,
+  lmsAnnonces,
+  lmsAnnoncesClasses,
+  lmsAnnoncesCohortes,
+  lmsAnnoncesPersonnes,
+  personnes,
+  type OrigineDAnnonce
+} from '@/db/schema';
 import { cohortesDeLActeur } from '@/lib/lms/acces';
 import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 
@@ -177,4 +187,85 @@ export function lienDeLAnnonce(
     default:
       return null;
   }
+}
+
+/**
+ * **Le public retenu** (plan § 2) : une classe dont tous les élèves sont
+ * cochés reste une classe ; d'une classe cochée en partie, ses élèves cochés
+ * un à un. Un élève coché hors des classes cochées ne compte pas. Pur.
+ */
+export function publicRetenu(
+  classeIds: string[],
+  eleves: string[],
+  inscritsParClasse: Map<string, string[]>
+): { classes: string[]; personnes: string[] } {
+  const coches = new Set(eleves);
+  const classes: string[] = [];
+  const nommes = new Set<string>();
+  for (const c of new Set(classeIds)) {
+    const inscrits = inscritsParClasse.get(c) ?? [];
+    if (inscrits.length && inscrits.every((e) => coches.has(e))) classes.push(c);
+    else for (const e of inscrits) if (coches.has(e)) nommes.add(e);
+  }
+  return { classes, personnes: [...nommes] };
+}
+
+export interface Emission {
+  auteur: string;
+  annee: string;
+  origine: OrigineDAnnonce;
+  titre: string;
+  texte: string;
+  matiereId?: string | null;
+  publicationId?: string | null;
+  cohorteId?: string | null;
+  classes: string[];
+  cohortes: string[];
+  personnes: string[];
+}
+
+/** **Émettre une annonce** : elle et son public, d'un seul geste. */
+export async function emettre(base: Base, e: Emission): Promise<string> {
+  const id = crypto.randomUUID();
+  await base.transaction(async (tx) => {
+    await tx.insert(lmsAnnonces).values({
+      id,
+      auteur: e.auteur,
+      annee: e.annee,
+      origine: e.origine,
+      titre: e.titre,
+      texte: e.texte,
+      matiereId: e.matiereId ?? null,
+      publicationId: e.publicationId ?? null,
+      cohorteId: e.cohorteId ?? null
+    });
+    const classes = [...new Set(e.classes)];
+    const cohortes = [...new Set(e.cohortes)];
+    const nommes = [...new Set(e.personnes)];
+    if (classes.length) await tx.insert(lmsAnnoncesClasses).values(classes.map((classeId) => ({ annonceId: id, classeId })));
+    if (cohortes.length) await tx.insert(lmsAnnoncesCohortes).values(cohortes.map((cohorteId) => ({ annonceId: id, cohorteId })));
+    if (nommes.length) await tx.insert(lmsAnnoncesPersonnes).values(nommes.map((personneId) => ({ annonceId: id, personneId })));
+  });
+  return id;
+}
+
+/** Les adresses d'un public : les inscrits des classes, membres et animateurs des activités, les nommés. */
+export async function adressesDuPublic(base: Base, pub: Pick<Annonce, 'classes' | 'cohortes' | 'personnes'>): Promise<string[]> {
+  const [parClasse, parMembre, parAnimateur, parNom] = await Promise.all([
+    pub.classes.length
+      ? base.select({ email: personnes.email }).from(inscriptions).innerJoin(personnes, eq(personnes.id, inscriptions.personneId)).where(inArray(inscriptions.classeId, pub.classes))
+      : [],
+    pub.cohortes.length
+      ? base.select({ email: personnes.email }).from(cohortesMembres).innerJoin(personnes, eq(personnes.id, cohortesMembres.personneId)).where(inArray(cohortesMembres.cohorteId, pub.cohortes))
+      : [],
+    pub.cohortes.length
+      ? base
+          .select({ email: personnes.email })
+          .from(cohortesAnimateurs)
+          .innerJoin(personnes, eq(personnes.id, cohortesAnimateurs.personneId))
+          .where(inArray(cohortesAnimateurs.cohorteId, pub.cohortes))
+      : [],
+    pub.personnes.length ? base.select({ email: personnes.email }).from(personnes).where(inArray(personnes.id, pub.personnes)) : []
+  ]);
+  return [...new Set([...parClasse, ...parMembre, ...parAnimateur, ...parNom].map((l) => l.email.toLowerCase()))];
 }

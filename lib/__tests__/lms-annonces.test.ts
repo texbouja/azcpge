@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/db/client', () => ({ baseSis: vi.fn() }));
 vi.mock('@/lib/stalwart/credentials', () => ({ getStalwartCredentials: vi.fn() }));
 
-import { droitsSurLAnnonce, lienDeLAnnonce, type Lecteur, type PublicDAnnonce } from '@/lib/lms/annonces';
+import { droitsSurLAnnonce, lienDeLAnnonce, publicRetenu, type Lecteur, type PublicDAnnonce } from '@/lib/lms/annonces';
 
 const lecteur = (plus: Partial<Lecteur> = {}): Lecteur => ({
   adresse: 'eleve@mpstar.ma',
@@ -87,5 +87,28 @@ describe('lienDeLAnnonce', () => {
 
   it("l'activité formée", () => {
     expect(lienDeLAnnonce({ ...base, origine: 'activite', cohorteId: 'k1', cohortes: ['k1'] }, de())).toBe('/lms/activite/k1');
+  });
+});
+
+describe('publicRetenu', () => {
+  const inscrits = new Map([
+    ['mpsi1', ['a', 'b']],
+    ['mpsi2', ['c', 'd']]
+  ]);
+
+  it('une classe cochée en entier reste une classe', () => {
+    expect(publicRetenu(['mpsi1'], ['a', 'b'], inscrits)).toEqual({ classes: ['mpsi1'], personnes: [] });
+  });
+
+  it("d'une classe cochée en partie, ses élèves un à un", () => {
+    expect(publicRetenu(['mpsi1', 'mpsi2'], ['a', 'b', 'c'], inscrits)).toEqual({ classes: ['mpsi1'], personnes: ['c'] });
+  });
+
+  it('un élève hors des classes cochées ne compte pas', () => {
+    expect(publicRetenu(['mpsi1'], ['c'], inscrits)).toEqual({ classes: [], personnes: [] });
+  });
+
+  it('une classe sans élève ne se retient pas', () => {
+    expect(publicRetenu(['vide'], [], inscrits)).toEqual({ classes: [], personnes: [] });
   });
 });

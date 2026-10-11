@@ -107,3 +107,11 @@ export interface AnnonceVue {
   public: { classes: string[]; activites: string[]; eleves: number; professeurs: number };
   moderer: boolean;
 }
+
+/** Ce que `GET /api/lms/mur/public` rend : les élèves par classe, les professeurs par matière (0.34). */
+export interface PublicPossible {
+  classes: Array<{ id: string; nom: string }>;
+  eleves: Array<{ id: string; nom: string; classeIds: string[] }>;
+  matieres: Array<{ id: string; nom: string; professeurIds: string[] }>;
+  professeurs: Array<{ id: string; nom: string }>;
+}

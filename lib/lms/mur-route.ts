@@ -1,12 +1,12 @@
 import type { NextRequest } from 'next/server';
-import { and, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { classes, cohortes, inscriptions, personnes } from '@/db/schema';
+import { affectations, classes, cohortes, inscriptions, matieres, personnes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
 import { droitsSurLAnnonce, lecteurDe, lienDeLAnnonce, type Annonce, type Lecteur } from '@/lib/lms/annonces';
-import type { AnnonceVue } from '@/components/lms/types';
+import type { AnnonceVue, PublicPossible } from '@/components/lms/types';
 
 /**
  * **L'entrée du mur** (chantier 0.34) : qui consulte le LMS, et le staff, qui
@@ -78,4 +78,45 @@ export async function vuesDesAnnonces(mur: Pick<Mur, 'base' | 'fuseau'>, lecteur
       moderer: droitsSurLAnnonce(lecteur, a).moderer
     };
   });
+}
+
+/**
+ * Les classes de l'année hors démonstration, leurs inscrits ; les
+ * professeurs affectés cette année, rangés par la matière qu'ils y tiennent.
+ */
+export async function publicPossible(base: Mur['base'], annee: string): Promise<PublicPossible> {
+  const [lesClasses, inscrits, affectes] = await Promise.all([
+    base.select({ id: classes.id, nom: classes.nom }).from(classes).where(and(eq(classes.annee, annee), eq(classes.demonstration, false))).orderBy(asc(classes.nom)),
+    base
+      .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, classeId: inscriptions.classeId })
+      .from(inscriptions)
+      .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
+      .innerJoin(classes, eq(classes.id, inscriptions.classeId))
+      .where(and(eq(inscriptions.annee, annee), eq(classes.demonstration, false)))
+      .orderBy(asc(personnes.nom), asc(personnes.prenom)),
+    base
+      .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, matiereId: matieres.id, matiere: matieres.nom })
+      .from(affectations)
+      .innerJoin(classes, eq(classes.id, affectations.classeId))
+      .innerJoin(personnes, eq(personnes.id, affectations.personneId))
+      .innerJoin(matieres, eq(matieres.id, affectations.matiereId))
+      .where(and(eq(classes.annee, annee), eq(classes.demonstration, false)))
+      .orderBy(asc(matieres.nom), asc(personnes.nom), asc(personnes.prenom))
+  ]);
+
+  const eleves = new Map<string, { id: string; nom: string; classeIds: string[] }>();
+  for (const i of inscrits) {
+    const e = eleves.get(i.id) ?? { id: i.id, nom: `${i.nom} ${i.prenom}`, classeIds: [] };
+    e.classeIds.push(i.classeId);
+    eleves.set(i.id, e);
+  }
+  const lesMatieres = new Map<string, { id: string; nom: string; professeurIds: string[] }>();
+  const professeurs = new Map<string, { id: string; nom: string }>();
+  for (const a of affectes) {
+    const m = lesMatieres.get(a.matiereId) ?? { id: a.matiereId, nom: a.matiere, professeurIds: [] };
+    if (!m.professeurIds.includes(a.id)) m.professeurIds.push(a.id);
+    lesMatieres.set(a.matiereId, m);
+    professeurs.set(a.id, { id: a.id, nom: `${a.nom} ${a.prenom}` });
+  }
+  return { classes: lesClasses, eleves: [...eleves.values()], matieres: [...lesMatieres.values()], professeurs: [...professeurs.values()] };
 }
