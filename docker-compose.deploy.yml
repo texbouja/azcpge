@@ -86,10 +86,17 @@ services:
   # rappelle le socle par son adresse publique — ni réseau du socle, ni
   # adresses privées. Il ne garde aucun document : le volume n'est que sa
   # copie de travail, qui survit à un redémarrage en pleine édition.
+  #
+  # **Rien ne sort du centre** (lot 8) : `exploitation/onlyoffice/demarrer.sh`
+  # retire les extensions qui appellent l'extérieur et pose la page
+  # d'accueil du centre ; ni métriques ni téléchargement d'extensions ; son
+  # réseau à lui, de sous-réseau fixe, que le pare-feu de la machine ferme
+  # vers l'extérieur (prd/0.50-onlyoffice, lot 10).
   onlyoffice:
     image: onlyoffice/documentserver:9.4.0.1
     container_name: onlyoffice
     restart: unless-stopped
+    entrypoint: ["/azcpge/demarrer.sh"]
     logging:
       driver: json-file
       options:
@@ -103,8 +110,17 @@ services:
     environment:
       - WOPI_ENABLED=true
       - JWT_ENABLED=true
+      - PLUGINS_ENABLED=false
+      - METRICS_ENABLED=false
+      - EXAMPLE_ENABLED=false
     volumes:
       - onlyoffice-travail:/var/lib/onlyoffice
+      # La clé de signature WOPI, générée au premier démarrage : nommé, pour
+      # qu'on sache où elle vit ; le vider en tire une neuve.
+      - onlyoffice-cles:/var/www/onlyoffice/Data
+      - ./exploitation/onlyoffice:/azcpge:ro
+    networks:
+      - onlyoffice
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1/healthcheck"]
       interval: 30s
@@ -113,6 +129,7 @@ services:
       start_period: 120s
 
 volumes:
+  onlyoffice-cles:
   onlyoffice-travail:
   relai-push-donnees:
   azcpge-settings:
@@ -122,6 +139,12 @@ volumes:
 
 networks:
   default: {}
+  # Le réseau d'OnlyOffice seul (0.50, lot 8) : un sous-réseau fixe, pour
+  # que le pare-feu de la machine le nomme.
+  onlyoffice:
+    ipam:
+      config:
+        - subnet: 172.29.0.0/24
   socle:
     external: true
   mail_default:
