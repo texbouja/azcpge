@@ -45,9 +45,8 @@ une seule question :
 | **L'événement** — nos dates, nos valeurs, ce qu'on a restauré | **la machine**, avec `COMPTES.md` | « le disque s'est rempli le 12 à 3 h » |
 
 Un rapport versionné s'écrit donc **en termes de produit** : `<domaine>` et non
-le nom du centre, aucun secret, aucune adresse qui n'éclaire rien. C'est la même
-discipline que `scripts/verifier-centre.mjs` impose au code — le dépôt décrit un
-produit installable, pas une installation.
+le nom du centre, aucun secret, aucune adresse qui n'éclaire rien : le dépôt
+décrit un produit installable, pas une installation.
 
 Sans ce filtre, le dossier devient un journal d'exploitation, et plus personne
 ne l'ouvre.
