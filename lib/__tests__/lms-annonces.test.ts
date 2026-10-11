@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/db/client', () => ({ baseSis: vi.fn() }));
 vi.mock('@/lib/stalwart/credentials', () => ({ getStalwartCredentials: vi.fn() }));
 
-import { droitsSurLAnnonce, type Lecteur, type PublicDAnnonce } from '@/lib/lms/annonces';
+import { droitsSurLAnnonce, lienDeLAnnonce, type Lecteur, type PublicDAnnonce } from '@/lib/lms/annonces';
 
 const lecteur = (plus: Partial<Lecteur> = {}): Lecteur => ({
   adresse: 'eleve@mpstar.ma',
@@ -62,5 +62,30 @@ describe('droitsSurLAnnonce', () => {
 
   it("sans personne en base, le nom ne compte pas", () => {
     expect(droitsSurLAnnonce(lecteur({ personneId: null }), annonce({ personnes: ['e1'] }))).toEqual(RIEN);
+  });
+});
+
+describe('lienDeLAnnonce', () => {
+  const base = { matiereId: 'mathematiques', publicationId: null, cohorteId: null, classes: [] as string[], cohortes: [] as string[] };
+  const de = (classes: string[] = [], cohortes: string[] = []) => ({ classes: new Set(classes), cohortes: new Set(cohortes) });
+
+  it("une annonce libre n'a pas de lien", () => {
+    expect(lienDeLAnnonce({ ...base, origine: 'libre', classes: ['mpsi1'] }, de(['mpsi1']))).toBeNull();
+  });
+
+  it('le cours, par la classe de qui lit', () => {
+    expect(lienDeLAnnonce({ ...base, origine: 'cours', classes: ['mpsi1', 'mpsi2'] }, de(['mpsi2']))).toBe('/lms/cours/mpsi2/mathematiques');
+    expect(lienDeLAnnonce({ ...base, origine: 'cours', classes: ['mpsi1', 'mpsi2'] }, de())).toBe('/lms/cours/mpsi1/mathematiques');
+  });
+
+  it("la publication, par l'activité quand qui lit n'y est que par elle", () => {
+    const a = { ...base, origine: 'publication' as const, publicationId: 'p1', classes: ['mpsi1'], cohortes: ['k1'] };
+    expect(lienDeLAnnonce(a, de(['mpsi1']))).toBe('/lms/cours/mpsi1/mathematiques/p/p1');
+    expect(lienDeLAnnonce(a, de([], ['k1']))).toBe('/lms/activite/k1/p/p1');
+    expect(lienDeLAnnonce({ ...a, classes: [] }, de())).toBe('/lms/activite/k1/p/p1');
+  });
+
+  it("l'activité formée", () => {
+    expect(lienDeLAnnonce({ ...base, origine: 'activite', cohorteId: 'k1', cohortes: ['k1'] }, de())).toBe('/lms/activite/k1');
   });
 });

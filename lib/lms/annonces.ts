@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, lt, or, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, or, type SQL } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
 import { inscriptions, lmsAnnonces, lmsAnnoncesClasses, lmsAnnoncesCohortes, lmsAnnoncesPersonnes } from '@/db/schema';
@@ -124,13 +124,18 @@ export async function publicsDe(base: Base, ids: string[]): Promise<Map<string, 
   return publics;
 }
 
-/** **Le Flux** d'un lecteur, pour une année : la plus récente en tête, par pages. */
-export async function lireLeFlux(base: Base, lecteur: Lecteur, annee: string, avant: Date | null, limite: number): Promise<Annonce[]> {
+/**
+ * **Le Flux** d'un lecteur, pour une année : la plus récente en tête, par
+ * pages. Par rang, non par instant : la base garde la microseconde, le
+ * navigateur la milliseconde, et un curseur d'instant perdrait des lignes.
+ */
+export async function lireLeFlux(base: Base, lecteur: Lecteur, annee: string, depuis: number, limite: number): Promise<Annonce[]> {
   const lignes = await base
     .select()
     .from(lmsAnnonces)
-    .where(and(eq(lmsAnnonces.annee, annee), isNull(lmsAnnonces.retireeLe), avant ? lt(lmsAnnonces.emiseLe, avant) : undefined, lisiblesPar(base, lecteur)))
-    .orderBy(desc(lmsAnnonces.emiseLe))
+    .where(and(eq(lmsAnnonces.annee, annee), isNull(lmsAnnonces.retireeLe), lisiblesPar(base, lecteur)))
+    .orderBy(desc(lmsAnnonces.emiseLe), desc(lmsAnnonces.id))
+    .offset(depuis)
     .limit(limite);
   const publics = await publicsDe(
     base,
@@ -145,4 +150,31 @@ export async function lireLAnnonce(base: Base, id: string): Promise<Annonce | nu
   if (!ligne) return null;
   const publics = await publicsDe(base, [id]);
   return { ...ligne, ...(publics.get(id) ?? { classes: [], cohortes: [], personnes: [] }) };
+}
+
+/**
+ * **Le lien d'une annonce**, vu par qui la lit : le cours, la publication,
+ * l'activité qu'elle annonce — par sa classe ou son activité à lui quand il
+ * en a une, sinon la première du public. Une annonce libre n'a pas de lien.
+ */
+export function lienDeLAnnonce(
+  annonce: Pick<Annonce, 'origine' | 'matiereId' | 'publicationId' | 'cohorteId' | 'classes' | 'cohortes'>,
+  lecteur: Pick<Lecteur, 'classes' | 'cohortes'>
+): string | null {
+  const classe = annonce.classes.find((c) => lecteur.classes.has(c)) ?? annonce.classes[0];
+  const activite = annonce.cohortes.find((k) => lecteur.cohortes.has(k)) ?? annonce.cohortes[0];
+  const cours = classe && annonce.matiereId ? `/lms/cours/${classe}/${annonce.matiereId}` : null;
+  switch (annonce.origine) {
+    case 'cours':
+      return cours;
+    case 'activite':
+      return annonce.cohorteId ? `/lms/activite/${annonce.cohorteId}` : null;
+    case 'publication': {
+      if (!annonce.publicationId) return null;
+      const porte = activite && !(classe && lecteur.classes.has(classe)) ? `/lms/activite/${activite}` : cours;
+      return porte ? `${porte}/p/${annonce.publicationId}` : null;
+    }
+    default:
+      return null;
+  }
 }

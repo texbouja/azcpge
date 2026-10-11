@@ -1,0 +1,130 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { ArrowUpRight, Loader2 } from "lucide-react";
+import { apiFetch } from "@/lib/browser-navigation";
+import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
+import { Link } from "@/i18n/navigation";
+import { TexteDeMessage } from "@/components/fils/texte";
+import type { AnnonceVue } from "@/components/lms/types";
+
+/**
+ * **Le Flux** (chantier 0.34, lot 2) — les annonces que qui lit peut lire, la
+ * plus récente en tête. Une carte : qui, quand, à qui, le titre, le texte, le
+ * lien de ce qu'elle annonce.
+ */
+export interface LmsFluxProps {
+  titre: string;
+}
+
+/** `30/09/26 22:14` — l'heure murale telle qu'elle vient, sans fuseau. */
+const quand = (mural: string) => `${mural.slice(8, 10)}/${mural.slice(5, 7)}/${mural.slice(2, 4)} ${mural.slice(11, 16)}`;
+
+export function LmsFlux({ titre }: LmsFluxProps) {
+  const t = useTranslations("lms");
+  const [annonces, setAnnonces] = useState<AnnonceVue[]>([]);
+  const [suite, setSuite] = useState<number | null>(null);
+  const [phase, setPhase] = useState<"chargement" | "pret" | "erreur">("chargement");
+  const [encore, setEncore] = useState(false);
+
+  const lire = useCallback(async (depuis: number) => {
+    const reponse = await apiFetch(`/api/lms/mur?depuis=${depuis}`, { headers: getActiveAccountSlotHeaders() });
+    if (!reponse.ok) throw new Error(String(reponse.status));
+    return (await reponse.json()) as { annonces: AnnonceVue[]; suite: number | null };
+  }, []);
+
+  const charger = useCallback(async () => {
+    try {
+      const page = await lire(0);
+      setAnnonces(page.annonces);
+      setSuite(page.suite);
+      setPhase("pret");
+    } catch {
+      setPhase("erreur");
+    }
+  }, [lire]);
+
+  useEffect(() => {
+    void charger();
+  }, [charger]);
+
+  const plus = async () => {
+    if (suite === null) return;
+    setEncore(true);
+    try {
+      const page = await lire(suite);
+      // Une annonce parue entre deux pages décale les rangs : on ne la montre qu'une fois.
+      setAnnonces((avant) => [...avant, ...page.annonces.filter((a) => !avant.some((x) => x.id === a.id))]);
+      setSuite(page.suite);
+    } finally {
+      setEncore(false);
+    }
+  };
+
+  return (
+    <div className="max-w-2xl mx-auto px-4 py-4 space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="hidden md:block text-lg font-semibold truncate">{titre}</h2>
+      </div>
+
+      {phase === "chargement" ? (
+        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground mx-auto" />
+      ) : phase === "erreur" ? (
+        <p className="text-sm text-red-500">{t("indisponible")}</p>
+      ) : annonces.length === 0 ? (
+        <p className="text-sm text-muted-foreground">—</p>
+      ) : (
+        <ul className="space-y-3">
+          {annonces.map((a) => (
+            <li key={a.id}>
+              <CarteDAnnonce annonce={a} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {suite !== null && (
+        <div className="flex justify-center">
+          <button type="button" onClick={() => void plus()} disabled={encore} className="inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-60">
+            {encore && <Loader2 className="w-4 h-4 animate-spin" />}
+            {t("flux_plus")}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CarteDAnnonce({ annonce: a }: { annonce: AnnonceVue }) {
+  const t = useTranslations("lms");
+  const publicLu = [
+    ...a.public.classes,
+    ...a.public.activites,
+    ...(a.public.eleves ? [t("flux_eleves", { n: a.public.eleves })] : []),
+    ...(a.public.professeurs ? [t("flux_professeurs", { n: a.public.professeurs })] : []),
+  ];
+  return (
+    <article className="rounded-lg border border-border bg-background">
+      <header className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 px-4 pt-3">
+        <span className="text-sm font-medium" title={a.auteur}>
+          {a.nom}
+        </span>
+        <span className="text-xs tabular-nums text-muted-foreground">{quand(a.emiseLe)}</span>
+        {publicLu.length > 0 && <span className="w-full truncate text-xs text-muted-foreground sm:ms-auto sm:w-auto">{publicLu.join(" · ")}</span>}
+      </header>
+      <div className="space-y-2 px-4 py-3">
+        <h3 className="text-base font-semibold break-words">{a.titre}</h3>
+        <div className="text-sm break-words">
+          <TexteDeMessage texte={a.texte} />
+        </div>
+        {a.lien && (
+          <Link href={a.lien as never} className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
+            {t("flux_ouvrir")}
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </Link>
+        )}
+      </div>
+    </article>
+  );
+}

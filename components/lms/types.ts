@@ -23,6 +23,8 @@ export interface DonneesCours extends DonneesLms {
   aujourdhui?: string;
   /** Les éditeurs lui sont ouverts (0.32.9) : professeurs, direction, colleurs, élèves. */
   editeurs?: boolean;
+  /** *Nouvelle annonce* lui est ouverte (0.34) : professeurs, staff, superStaff. */
+  annoncer?: boolean;
   /**
    * Ses cohortes (0.20.1) ; `publier` : il peut leur adresser une publication ;
    * leur nature, et la catégorie de leur nature (0.20.3).
@@ -90,4 +92,18 @@ export interface Detail {
     /** La pièce qu'accompagne celle-ci (0.32.4) : une image ou le PDF d'un document. */
     rattacheeA?: string | null;
   }>;
+}
+
+/** Ce que `GET /api/lms/mur` rend d'une annonce (0.34). */
+export interface AnnonceVue {
+  id: string;
+  auteur: string;
+  nom: string;
+  /** L'heure murale du centre, `AAAA-MM-JJTHH:MM`. */
+  emiseLe: string;
+  titre: string;
+  texte: string;
+  lien: string | null;
+  public: { classes: string[]; activites: string[]; eleves: number; professeurs: number };
+  moderer: boolean;
 }

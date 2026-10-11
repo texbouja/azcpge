@@ -33,7 +33,7 @@ import { logger } from '@/lib/logger';
  */
 export async function GET(request: NextRequest) {
   const verdict = await exigerEcran(request, 'lms', 'consulter');
-  if (!verdict.ok) return verdict.reponse;
+  if (!verdict.ok) return murSeul(request, verdict.reponse);
 
   const { garde } = verdict;
 
@@ -164,7 +164,9 @@ export async function GET(request: NextRequest) {
       publier,
       // Les éditeurs (0.32, 0.32.9) : à qui crée du contenu — professeurs, direction, colleurs, élèves.
       editeurs: tout || publier || garde.session.roles.includes('eleve') || (personneId ? (await colleEtEleve(base, personneId, anneeCourante)).colleur : false),
-      administrer: garde.peut('lms', 'administrer')
+      administrer: garde.peut('lms', 'administrer'),
+      // *Nouvelle annonce* (0.34) : professeurs, staff, superStaff.
+      annoncer: garde.peut('lms', 'annoncer')
     });
   } catch (error) {
     if (error instanceof ConfigurationIncomplete) {
@@ -175,6 +177,43 @@ export async function GET(request: NextRequest) {
       error: error instanceof Error ? error.message : 'inconnu'
     });
 
+    return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
+  }
+}
+
+/**
+ * **Le staff n'a que le mur** (0.34, plan § 6) : `annoncer` sans `consulter`.
+ * Sa barre ne monte que la section *Annonces* ; aucun cours, aucune portée.
+ * Sans `annoncer` non plus, le refus de `consulter` tient.
+ */
+async function murSeul(request: NextRequest, refus: NextResponse): Promise<NextResponse> {
+  const verdict = await exigerEcran(request, 'lms', 'annoncer');
+  if (!verdict.ok) return refus;
+  try {
+    const configuration = await lireLaConfiguration(baseSis());
+    const anneeCourante = anneeScolaire(jourDuCentre(new Date(), configuration.fuseau));
+    return NextResponse.json({
+      anneeCourante,
+      aujourdhui: jourDuCentre(new Date(), configuration.fuseau),
+      annees: [anneeCourante],
+      cours: [],
+      espaces: [],
+      classesDuNiveau: {},
+      categories: [],
+      fuseau: configuration.fuseau,
+      nouveaux: {},
+      partages: false,
+      cohortes: [],
+      tout: false,
+      publier: false,
+      editeurs: false,
+      administrer: false,
+      annoncer: true
+    });
+  } catch (error) {
+    if (error instanceof ConfigurationIncomplete) {
+      return NextResponse.json({ error: 'configuration_incomplete', cle: error.cle }, { status: 409 });
+    }
     return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
   }
 }
