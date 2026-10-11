@@ -88,6 +88,9 @@ interface FileBrowserProps {
   onOpenInEditor?: (name: string) => void;
   onShowDetails: (name: string) => void;
   onCreateTextFile: (name: string) => Promise<void>;
+  /** azcpge (0.50) : les documents neufs que l'éditeur sait créer — `docx`, `xlsx`, `pptx`. */
+  documentsNeufs?: string[];
+  onCreateDocument?: (name: string) => Promise<void>;
   onDuplicate: (name: string) => Promise<void>;
   getImageUrl: (name: string) => Promise<string>;
   listPath: (path: string) => Promise<FileResource[]>;
@@ -384,6 +387,8 @@ export function FileBrowser({
   onOpenInEditor,
   onShowDetails,
   onCreateTextFile,
+  documentsNeufs = [],
+  onCreateDocument,
   onDuplicate,
   getImageUrl,
   listPath,
@@ -421,6 +426,9 @@ export function FileBrowser({
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; name: string } | null>(null);
   const [emptyContextMenu, setEmptyContextMenu] = useState<{ x: number; y: number } | null>(null);
   const [showNewTextFile, setShowNewTextFile] = useState(false);
+  // *Nouveau document* (0.50) : le menu des genres, puis le nom.
+  const [menuDocument, setMenuDocument] = useState(false);
+  const [nouveauDocument, setNouveauDocument] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [showSearch, setShowSearch] = useState(false);
@@ -1116,6 +1124,42 @@ export function FileBrowser({
               >
                 <FilePlus className="w-4 h-4" />
               </Button>
+              {documentsNeufs.length > 0 && onCreateDocument && (
+                <div className="relative">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => setMenuDocument((m) => !m)}
+                    title={t("new_document")}
+                    aria-label={t("new_document")}
+                    aria-expanded={menuDocument}
+                  >
+                    <FileText className="w-4 h-4" />
+                  </Button>
+                  {menuDocument && (
+                    <>
+                      <div className="fixed inset-0 z-40" onClick={() => setMenuDocument(false)} aria-hidden />
+                      <div role="menu" className="absolute end-0 top-9 z-50 min-w-40 rounded-md border border-border bg-background py-1 shadow-lg">
+                        {documentsNeufs.map((ext) => (
+                          <button
+                            key={ext}
+                            role="menuitem"
+                            type="button"
+                            onClick={() => {
+                              setMenuDocument(false);
+                              setNouveauDocument(ext);
+                            }}
+                            className="block w-full px-3 py-1.5 text-start text-sm hover:bg-muted"
+                          >
+                            {t(`new_document_${ext}`)}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
             </>
           )}
           <Button
@@ -2070,6 +2114,21 @@ export function FileBrowser({
             setShowNewTextFile(false);
           }}
           onCancel={() => setShowNewTextFile(false)}
+        />
+      )}
+
+      {/* Nouveau document (0.50) : son nom, puis l'éditeur. */}
+      {nouveauDocument && onCreateDocument && (
+        <RenameDialog
+          currentName={`${t(`new_document_${nouveauDocument}`)}.${nouveauDocument}`}
+          title={t(`new_document_${nouveauDocument}`)}
+          label={t("file_name")}
+          onConfirm={async (name: string) => {
+            const nom = name.toLowerCase().endsWith(`.${nouveauDocument}`) ? name : `${name}.${nouveauDocument}`;
+            setNouveauDocument(null);
+            await onCreateDocument(nom);
+          }}
+          onCancel={() => setNouveauDocument(null)}
         />
       )}
 

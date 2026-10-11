@@ -28,6 +28,13 @@ import { ImagePreviewModal } from "@/components/files/image-preview-modal";
 import { FilePreviewModal } from "@/components/files/file-preview-modal";
 import { WopiEditor } from "@/components/files/wopi-editor";
 import { useWopiStatus, fileExtension } from "@/hooks/use-wopi-status";
+
+/** Le type d'un document neuf (0.50, lot 6), par extension. */
+const TYPE_DU_DOCUMENT: Record<string, string> = {
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+};
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
 import { AlertTriangle, Loader2, X } from "lucide-react";
 import { isFilePreviewable } from "@/lib/file-preview";
@@ -79,6 +86,7 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
     getImageUrl,
     getFileContent,
     createTextFile,
+    createEmptyFile,
     duplicateResource,
     downloadResources,
     moveToFolder,
@@ -479,6 +487,19 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
     }
   }, [createTextFile, t]);
 
+  // **Un document neuf** (0.50, lot 6) : vide dans Files, l'éditeur le crée en s'ouvrant.
+  const handleCreateDocument = useCallback(async (name: string) => {
+    const type = TYPE_DU_DOCUMENT[fileExtension(name)];
+    if (!type) return;
+    try {
+      await createEmptyFile(name, type);
+      setEditFile(name);
+    } catch (err) {
+      console.error("Failed to create document:", err);
+      toast.error(t("create_file_error"));
+    }
+  }, [createEmptyFile, t]);
+
   const handleDuplicate = useCallback(async (name: string) => {
     try {
       await duplicateResource(name);
@@ -693,6 +714,8 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
                   }}
                   onShowDetails={handleShowDetails}
                   onCreateTextFile={handleCreateTextFile}
+                  documentsNeufs={wopiStatus?.newExtensions ?? []}
+                  onCreateDocument={handleCreateDocument}
                   onDuplicate={handleDuplicate}
                   getImageUrl={getImageUrl}
                   listPath={listPath}

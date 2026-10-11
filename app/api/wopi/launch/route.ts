@@ -71,11 +71,13 @@ export async function POST(request: NextRequest) {
     const ext = node.name.split('.').pop()?.toLowerCase() || '';
     const modifiable = node.myRights ? !!node.myRights.mayModifyContent : true;
     const canWrite = porteur ? droitsDuPorteur(porteur, modifiable).ecrire : modifiable;
-    const urlsrc = (canWrite && actions.edit[ext]) || actions.view[ext] || actions.edit[ext];
+    // Un document vide est un document neuf (0.50, lot 6) : OnlyOffice le crée par `editnew`.
+    const neuf = canWrite && (node.size ?? 0) === 0 ? actions.editnew[ext] : undefined;
+    const urlsrc = neuf || (canWrite && actions.edit[ext]) || actions.view[ext] || actions.edit[ext];
     if (!urlsrc) {
       return NextResponse.json({ error: 'File type not supported by the editor' }, { status: 415 });
     }
-    const editable = canWrite && !!actions.edit[ext];
+    const editable = canWrite && (!!neuf || !!actions.edit[ext]);
 
     // Where the editor reaches this webmail. Deployments where the editor
     // sees a different host than the browser (docker networks, split DNS)

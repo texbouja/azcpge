@@ -22,6 +22,8 @@ export interface WopiActions {
   edit: Record<string, string>;
   /** extension -> urlsrc for the "view" action */
   view: Record<string, string>;
+  /** azcpge (0.50) : extension -> urlsrc de `editnew`, un document vide à créer. */
+  editnew: Record<string, string>;
 }
 
 const DISCOVERY_TTL_MS = 5 * 60 * 1000;
@@ -63,7 +65,7 @@ function decoderLesEntites(valeur: string): string {
 }
 
 export function parseWopiDiscovery(xml: string): WopiActions {
-  const actions: WopiActions = { edit: {}, view: {} };
+  const actions: WopiActions = { edit: {}, view: {}, editnew: {} };
   const tags = xml.match(/<action\b[^>]*\/?>/gi) || [];
   for (const tag of tags) {
     const attr = (name: string): string => {
@@ -76,6 +78,7 @@ export function parseWopiDiscovery(xml: string): WopiActions {
     if (!ext || !urlsrc) continue;
     if (name === 'edit' && !actions.edit[ext]) actions.edit[ext] = urlsrc;
     if (name === 'view' && !actions.view[ext]) actions.view[ext] = urlsrc;
+    if (name === 'editnew' && !actions.editnew[ext]) actions.editnew[ext] = urlsrc;
   }
   return actions;
 }

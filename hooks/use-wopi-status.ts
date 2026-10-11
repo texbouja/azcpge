@@ -11,9 +11,11 @@ export interface WopiStatus {
   enabled: boolean;
   editExtensions: string[];
   viewExtensions: string[];
+  /** azcpge (0.50) : les documents neufs que l'éditeur sait créer. */
+  newExtensions: string[];
 }
 
-const DISABLED: WopiStatus = { enabled: false, editExtensions: [], viewExtensions: [] };
+const DISABLED: WopiStatus = { enabled: false, editExtensions: [], viewExtensions: [], newExtensions: [] };
 
 let statusPromise: Promise<WopiStatus> | null = null;
 
@@ -25,6 +27,7 @@ function fetchWopiStatus(): Promise<WopiStatus> {
         enabled: !!data?.enabled,
         editExtensions: Array.isArray(data?.editExtensions) ? data.editExtensions : [],
         viewExtensions: Array.isArray(data?.viewExtensions) ? data.viewExtensions : [],
+        newExtensions: Array.isArray(data?.newExtensions) ? data.newExtensions : [],
       }))
       .catch(() => {
         statusPromise = null; // allow a retry on the next mount

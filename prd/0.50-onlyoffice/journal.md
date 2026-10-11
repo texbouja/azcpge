@@ -67,3 +67,9 @@ Décoder les entités XML de `urlsrc` (lot 5).
 à l'éditeur toutes les adresses privées. Les conteneurs joignent les
 adresses publiques de la machine (épreuve : `azcpge` → `https://tex.mpstar.ma`,
 200) : WOPISrc par `https://az.mpstar.ma`, OnlyOffice sur son réseau seul.
+
+**À vérifier à la recette (lot 6).** Le document neuf naît vide (0 octet)
+dans Files, puis s'ouvre par `editnew` ; PutFile sans verrou est admis à
+taille 0 (règle WOPI). Un document abandonné avant le premier
+enregistrement d'OnlyOffice resterait vide dans Files : mesurer quand
+OnlyOffice écrit après `editnew`.

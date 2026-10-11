@@ -39,8 +39,8 @@ describe('parseWopiDiscovery', () => {
   });
 
   it('ignores actions without an extension and tolerates junk', () => {
-    expect(parseWopiDiscovery('<notxml>')).toEqual({ edit: {}, view: {} });
-    expect(parseWopiDiscovery('')).toEqual({ edit: {}, view: {} });
+    expect(parseWopiDiscovery('<notxml>')).toEqual({ edit: {}, view: {}, editnew: {} });
+    expect(parseWopiDiscovery('')).toEqual({ edit: {}, view: {}, editnew: {} });
   });
 });
 
@@ -116,5 +116,12 @@ describe('la découverte d’OnlyOffice (0.50)', () => {
     expect(buildWopiActionUrl(urlsrc, 'https://az.mpstar.ma/api/wopi/files/f1')).toBe(
       'https://office.mpstar.ma/hosting/wopi/word/edit?&WOPISrc=https%3A%2F%2Faz.mpstar.ma%2Fapi%2Fwopi%2Ffiles%2Ff1'
     );
+  });
+});
+
+describe('le document neuf (0.50, lot 6)', () => {
+  it('retient editnew à part de edit', () => {
+    const xml = `<action name="edit" ext="docx" urlsrc="https://o/edit?"/><action name="editnew" ext="docx" urlsrc="https://o/new?"/>`;
+    expect(parseWopiDiscovery(xml)).toEqual({ edit: { docx: 'https://o/edit?' }, view: {}, editnew: { docx: 'https://o/new?' } });
   });
 });

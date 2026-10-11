@@ -97,6 +97,8 @@ interface FileState {
   getImageUrl: (name: string) => Promise<string>;
   getFileContent: (name: string) => Promise<{ blob: Blob; contentType: string }>;
   createTextFile: (name: string) => Promise<void>;
+  /** azcpge (0.50) : un document bureautique vide, que l'éditeur crée à l'ouverture. */
+  createEmptyFile: (name: string, type: string) => Promise<void>;
   duplicateResource: (name: string) => Promise<void>;
   moveToFolder: (names: string[], targetFolder: string) => Promise<void>;
   moveToParent: (names: string[]) => Promise<void>;
@@ -896,6 +898,15 @@ export const useFileStore = create<FileState>((set, get) => ({
     const emptyBlob = new File([''], name, { type: 'text/plain' });
     const { blobId } = await client.uploadBlob(emptyBlob);
     await client.createFileNode(name, blobId, 'text/plain', 0, currentParentId);
+    await refresh();
+  },
+
+  createEmptyFile: async (name: string, type: string) => {
+    const { client, currentParentId, refresh } = get();
+    if (!client) return;
+
+    const { blobId } = await client.uploadBlob(new File([''], name, { type }));
+    await client.createFileNode(name, blobId, type, 0, currentParentId);
     await refresh();
   },
 

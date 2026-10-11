@@ -39,5 +39,7 @@ export async function GET(request: NextRequest) {
     enabled: true,
     editExtensions: Object.keys(actions.edit),
     viewExtensions: Object.keys(actions.view),
+    // Ce que *Nouveau document* propose (0.50, lot 6).
+    newExtensions: ['docx', 'xlsx', 'pptx'].filter((e) => actions.editnew[e]),
   });
 }
