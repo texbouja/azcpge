@@ -73,3 +73,41 @@ dans Files, puis s'ouvre par `editnew` ; PutFile sans verrou est admis à
 taille 0 (règle WOPI). Un document abandonné avant le premier
 enregistrement d'OnlyOffice resterait vide dans Files : mesurer quand
 OnlyOffice écrit après `editnew`.
+
+**Incident.** En lisant la configuration d'OnlyOffice, l'agent a affiché
+`local.json` entier dans la conversation : secret JWT et clé privée WOPI
+exposés (hors dépôt, hors disque). Renouvelés : `JWT_SECRET` neuf au coffre ;
+la clé WOPI vit dans `/var/www/onlyoffice/Data` (`wopi_private.key`, générée
+au premier démarrage si absente, volume anonyme conservé par Compose à la
+recréation) → volume nommé `onlyoffice-cles` neuf, clé régénérée ; vérifié
+par absence des anciens préfixes. Reste l'ancien volume anonyme (porte
+l'ancienne clé), à effacer par Sadik. Règle : lire `local.json` par clé
+(`jq`), jamais en entier.
+
+**Contradiction.** Les onze extensions vues au premier démarrage ne sont
+pas dans l'image (`docker run --rm … ls sdkjs-plugins` : `marketplace`,
+`v1`, rien d'autre) : `PLUGINS_ENABLED=true` (défaut) les télécharge par
+`documentserver-pluginsmanager.sh`. Photo Editor charge
+`google-analytics.com` et `creativesdk.adobe.com` ; OCR,
+`tesseract.projectnaptha.com` et `cdn.jsdelivr.net`. `PLUGINS_ENABLED=false`
++ `demarrer.sh` (boutique retirée, liste vide) : aucune extension.
+
+**Contradiction.** Le compose disait OnlyOffice « sans réseau du socle » ;
+il était sur `azcpge_default` (172.24), avec `azcpge` et `relai-push`.
+Réseau `azcpge_onlyoffice`, 172.29.0.0/24.
+
+**Relevé.** Métriques déjà éteintes (`statsd.useMetrics: false`,
+`ds:metrics` STOPPED). Panneau d'administration (port 9000) : édition
+commerciale seule, `/admin` → 404. Binaires `docservice`/`converter` : aucune
+URL `onlyoffice|ascensio` en clair (compressés — pas une preuve, d'où le
+pare-feu).
+
+**Chemin écarté.** Réseau `internal: true` (sans sortie, sans `root`) :
+Docker ne publie pas de port depuis un réseau interne seul, et un second
+réseau rendrait la sortie. Retenu : DOCKER-USER, `! -d 172.29.0.0/24`,
+hors ESTABLISHED/RELATED. La plateforme (`az.mpstar.ma`, adresse de la
+machine) passe par INPUT, que DOCKER-USER ne voit pas.
+
+**Chemin écarté.** Une boucle de retrait des extensions par GUID dans
+`demarrer.sh` (garder « Highlight code ») : sans objet, rien n'est installé
+sans téléchargement.

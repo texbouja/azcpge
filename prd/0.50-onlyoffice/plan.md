@@ -112,3 +112,37 @@ Rien ne reste à trancher : le plan s'exécute.
 Les lots 1 et 2 sont du code du socle : ils passent par la bascule
 ordinaire, avant que l'éditeur ne soit branché. Rien ne paraît dans *Files*
 avant le lot 5.
+
+## 9. Amendement — Sadik, 11 oct.
+
+> `https://office.mpstar.ma/welcome/` doit pointer vers une page du centre :
+> une présentation d'OnlyOffice et de la manière dont il est intégré à la
+> plateforme. Les métriques doivent être désactivées, et toute connexion
+> abusive vers la maison annulée.
+
+**Ce qui partait du centre.** Au premier démarrage, OnlyOffice
+**téléchargeait onze extensions** depuis Internet — IA, traducteur,
+YouTube, Zotero, Mendeley, synonymes, voix, dictée, retouche photo (qui
+charge Google Analytics), reconnaissance de texte (qui tire ses données
+d'un site tiers) — et sa boutique en proposait d'autres. Ses métriques,
+elles, étaient déjà éteintes.
+
+**Ce qui change.**
+
+- **Aucune extension** : ni téléchargée, ni proposée. L'éditeur n'en perd
+  rien d'essentiel au centre.
+- **Les métriques** restent éteintes, désormais dites explicitement.
+- **La page d'accueil** de `office.mpstar.ma` est celle du centre : ce
+  qu'est l'éditeur, qui l'a, les formats, comment il s'intègre à Files, ce
+  qui ne sort pas du centre, la limite des vingt éditions.
+- **Rien ne sort, deux verrous** — posés par Sadik (`root`) :
+  - côté machine, un **pare-feu** : OnlyOffice ne peut ouvrir aucune
+    connexion hors de son réseau, sauf vers la plateforme elle-même ;
+  - côté navigateur, une **politique de contenu** : la page de l'éditeur ne
+    joint qu'`office.mpstar.ma`, et seule la plateforme peut l'afficher.
+
+| lot | | ce qui se montre |
+| --- | --- | --- |
+| 8 | rien ne sort | ni extension, ni boutique, ni métriques ; OnlyOffice sur son réseau à lui ; ses secrets renouvelés |
+| 9 | la page du centre | `office.mpstar.ma/welcome/` |
+| 10 | les deux verrous | le pare-feu de sortie et la politique de contenu — **Sadik, `root`**, sur le contenu préparé |
