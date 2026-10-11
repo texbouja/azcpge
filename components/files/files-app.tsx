@@ -146,9 +146,9 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
   const isOfficeEditable = useCallback((name: string) => {
     if (!wopiStatus?.enabled) return false;
     const ext = fileExtension(name);
-    // azcpge (0.50) : un `.md` est à l'éditeur Markdown maison, jamais à OnlyOffice,
-    // qui sait pourtant l'afficher.
-    if (ext === "md") return false;
+    // azcpge (0.50) : un `.md` est à l'éditeur Markdown maison, un `.txt` à l'aperçu
+    // de Fichiers — jamais à OnlyOffice, qui sait pourtant les ouvrir.
+    if (ext === "md" || ext === "txt") return false;
     return wopiStatus.editExtensions.includes(ext) || wopiStatus.viewExtensions.includes(ext);
   }, [wopiStatus]);
   const [showDetails, setShowDetails] = useState(false);
