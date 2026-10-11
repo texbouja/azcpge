@@ -79,7 +79,41 @@ services:
     volumes:
       - relai-push-donnees:/app/data
 
+  # **L'éditeur de documents** (0.50) : OnlyOffice Docs, édition
+  # communautaire, image officielle épinglée. Publié sur 127.0.0.1:3110 ;
+  # nginx sert office.mpstar.ma vers cette adresse. Il n'a pas de comptes :
+  # on n'y entre que par un document que le socle lui confie (WOPI), et il
+  # rappelle le socle par son adresse publique — ni réseau du socle, ni
+  # adresses privées. Il ne garde aucun document : le volume n'est que sa
+  # copie de travail, qui survit à un redémarrage en pleine édition.
+  onlyoffice:
+    image: onlyoffice/documentserver:9.4.0.1
+    container_name: onlyoffice
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+    ports:
+      - '127.0.0.1:3110:80'
+    env_file:
+      # JWT_SECRET : ferme l'API non-WOPI de l'éditeur.
+      - /opt/secrets/onlyoffice.env
+    environment:
+      - WOPI_ENABLED=true
+      - JWT_ENABLED=true
+    volumes:
+      - onlyoffice-travail:/var/lib/onlyoffice
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1/healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+
 volumes:
+  onlyoffice-travail:
   relai-push-donnees:
   azcpge-settings:
   azcpge-admin:
