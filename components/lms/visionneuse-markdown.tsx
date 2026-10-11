@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, ListTree, Maximize, Minimize, Presentation }
 import { cn } from "@/lib/utils";
 import { numeroterLesEncadres, rendreDiapositives, rendreParBlocs, type Bloc } from "@/lib/lms/rendu-markdown";
 import { ENCADRES_INTEGRES, feuilleDesEncadres, type TypeDEncadre } from "@/lib/lms/encadres";
+import type { Cible } from "@/lib/lms/recherche-inverse";
 import type { SourceDeTexte } from "@/lib/lms/source-de-texte";
 import "katex/dist/katex.min.css";
 import "@/components/lms/editeur/editeur.css";
@@ -74,6 +75,8 @@ function useTextePose(source: SourceDeTexte, ms: number): string {
  * change le rendu d'un bloc dont le texte n'a pas bougé.
  */
 const sources = new WeakMap<Element, string>();
+/** La source Markdown de chaque bloc posé : la recherche inverse la cherche dans le texte (0.35). */
+const sourcesMarkdown = new WeakMap<Element, string>();
 function poserLesBlocs(cible: HTMLElement, blocs: readonly Bloc[]) {
   const cle = (b: Bloc) => `${b.genre}\u0000${b.html}`;
   const anciens = Array.from(cible.children);
@@ -88,8 +91,34 @@ function poserLesBlocs(cible: HTMLElement, blocs: readonly Bloc[]) {
     div.className = `md-bloc md-bloc-${b.genre}`;
     div.innerHTML = b.html;
     sources.set(div, cle(b));
+    sourcesMarkdown.set(div, b.source);
     cible.insertBefore(div, avant);
   }
+}
+
+/**
+ * **La cible d'un Ctrl+clic** (0.35) : le bloc cliqué, sa source, son rang
+ * parmi les blocs de même source, et le début du texte cliqué — l'élément
+ * de liste, la rangée, le paragraphe —, formules ôtées : il désigne la ligne
+ * dans un bloc de plusieurs lignes.
+ */
+function cibleDuClic(corps: HTMLElement, cliquee: EventTarget | null): Cible | null {
+  if (!(cliquee instanceof Element)) return null;
+  const bloc = cliquee.closest(".md-bloc");
+  if (!bloc || bloc.parentElement !== corps) return null;
+  const source = sourcesMarkdown.get(bloc);
+  if (source === undefined) return null;
+  let rang = 0;
+  for (let b = bloc.previousElementSibling; b; b = b.previousElementSibling) if (sourcesMarkdown.get(b) === source) rang++;
+  const element = cliquee.closest("li, tr, p, h1, h2, h3, h4, h5, h6");
+  let extrait: string | null = null;
+  if (element && bloc.contains(element)) {
+    const copie = element.cloneNode(true) as Element;
+    copie.querySelectorAll(".katex, ul, ol").forEach((n) => n.remove());
+    const mots = (copie.textContent ?? "").replace(/\s+/g, " ").trim().split(" ").slice(0, 4).join(" ");
+    extrait = mots || null;
+  }
+  return { source, rang, extrait };
 }
 
 /**
@@ -131,6 +160,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   encadres,
   className,
   lecture = false,
+  onRechercheInverse,
 }: {
   /** Le texte, lu à sa source (0.32.4) : la frappe ne repasse pas par ici. */
   source: SourceDeTexte;
@@ -144,6 +174,8 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
    * droite sur grand écran, bouton à droite de *Plein écran* sinon.
    */
   lecture?: boolean;
+  /** **La recherche inverse** (0.35) : un Ctrl+clic (⌘+clic) sur un bloc dit d'où il vient. */
+  onRechercheInverse?: (cible: Cible) => void;
 }) {
   const t = useTranslations("lms");
   const cadre = useRef<HTMLDivElement>(null);
@@ -367,7 +399,18 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
             </nav>
           )}
           <div ref={defile} className={cn("min-h-0 flex-1 overflow-auto", pleinEcran ? "px-[8vw] py-[6vh]" : "px-5 py-4")}>
-            <div ref={corps} className={cn("md-rendu", lecture && "mx-auto max-w-[72ch]")} />
+            <div
+              ref={corps}
+              className={cn("md-rendu", lecture && "mx-auto max-w-[72ch]")}
+              onClick={(e) => {
+                if (!onRechercheInverse || !(e.ctrlKey || e.metaKey) || !corps.current) return;
+                const cible = cibleDuClic(corps.current, e.target);
+                if (!cible) return;
+                // Un Ctrl+clic sur un lien ne l'ouvre pas : il cherche.
+                e.preventDefault();
+                onRechercheInverse(cible);
+              }}
+            />
           </div>
           {/* À droite (Sadik, 10 oct.) : la barre latérale de l'application tient la gauche. */}
           {avecTable && (

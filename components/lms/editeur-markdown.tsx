@@ -62,6 +62,7 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
   pleineHauteur = false,
   encadres,
   barre = true,
+  onVue,
 }: {
   valeur: string;
   onChange: (texte: string) => void;
@@ -76,6 +77,8 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
   barre?: boolean;
   /** Les types d'encadré du centre : `> [!` les propose (0.32.2). */
   encadres?: readonly TypeDEncadre[];
+  /** La vue CodeMirror, à qui la pilote — la recherche inverse (0.35). */
+  onVue?: (vue: EditorView | null) => void;
 }) {
   const t = useTranslations("lms");
   const hote = useRef<HTMLDivElement>(null);
@@ -89,6 +92,8 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
   const encadresRef = useRef(encadres ?? ENCADRES_INTEGRES);
   encadresRef.current = encadres ?? ENCADRES_INTEGRES;
   const initiale = useRef(valeur);
+  const onVueRef = useRef(onVue);
+  onVueRef.current = onVue;
   const [vue, setVue] = useState<EditorView | null>(null);
   const libelles = useRef({
     rechercher: t("md_rechercher"),
@@ -221,9 +226,11 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
         ],
       });
       setVue(cree);
+      onVueRef.current?.(cree);
     })();
     return () => {
       vivant = false;
+      onVueRef.current?.(null);
       cree?.destroy();
     };
   }, []);

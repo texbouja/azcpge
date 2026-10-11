@@ -19,6 +19,8 @@ import { Inclusion } from "@/components/lms/inclusion-tiptap";
 import { useDepuisLaListe } from "@/components/taches/depuis-la-liste";
 import { markdownEnTiptap, tiptapEnMarkdown, type NoeudTiptap } from "@/lib/sis/tiptap-markdown";
 import { separerEntete } from "@/lib/lms/entete";
+import { ligneDeLaCible, type Cible } from "@/lib/lms/recherche-inverse";
+import type { EditorView } from "@codemirror/view";
 
 const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
 
@@ -88,6 +90,28 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
   const enregistre = useRef("");
   /** Le texte en cours de frappe, hors de l'état React (0.32.4) : une touche ne refait pas l'écran. */
   const [source] = useState(() => creerSource());
+  /**
+   * **La recherche inverse** (0.35) : un Ctrl+clic dans l'aperçu amène le
+   * texte à la ligne qui l'a produit — au milieu, sélectionnée. Au
+   * téléphone, le texte repasse au premier plan d'abord : un éditeur caché
+   * ne défile pas.
+   */
+  const vueMarkdown = useRef<EditorView | null>(null);
+  const allerALaSource = useCallback((cible: Cible) => {
+    const vue = vueMarkdown.current;
+    if (!vue) return;
+    const n = ligneDeLaCible(vue.state.doc.toString(), cible);
+    if (n === null) return;
+    setPanneau("texte");
+    window.requestAnimationFrame(() => {
+      const ligne = vue.state.doc.line(Math.min(n + 1, vue.state.doc.lines));
+      // `EditorView` par la vue elle-même : l'importer ferait entrer CodeMirror,
+      // chargé à la demande, dans le paquet de l'écran.
+      const { scrollIntoView } = vue.constructor as typeof EditorView;
+      vue.dispatch({ selection: { anchor: ligne.from, head: ligne.to }, effects: scrollIntoView(ligne.from, { y: "center" }) });
+      vue.focus();
+    });
+  }, []);
   /** Le brouillon s'écrit dans le cache peu après la frappe ; Files, sur *Enregistrer* seulement (0.32.5). */
   const minuteur = useRef<number | undefined>(undefined);
   const ouvertId = useRef<string | null>(null);
@@ -391,9 +415,23 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
           </div>
           <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-4 p-4 md:grid-cols-2">
             <div className={cn("flex min-h-0 min-w-0 flex-col", panneau !== "texte" && "hidden md:flex")}>
-              <EditeurMarkdown key={ouvert.id} valeur={ouvert.texte} fichiers={nomsDesFichiers} onChange={changerLeTexte} encadres={encadres} pleineHauteur />
+              <EditeurMarkdown
+                key={ouvert.id}
+                valeur={ouvert.texte}
+                fichiers={nomsDesFichiers}
+                onChange={changerLeTexte}
+                encadres={encadres}
+                pleineHauteur
+                onVue={(v) => (vueMarkdown.current = v)}
+              />
             </div>
-            <VisionneuseMarkdown source={source} images={images} encadres={encadres} className={cn("min-w-0 rounded-md border border-border", panneau !== "apercu" && "hidden md:flex")} />
+            <VisionneuseMarkdown
+              source={source}
+              images={images}
+              encadres={encadres}
+              onRechercheInverse={allerALaSource}
+              className={cn("min-w-0 rounded-md border border-border", panneau !== "apercu" && "hidden md:flex")}
+            />
           </div>
         </>
       ) : (
