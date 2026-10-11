@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { Upload, FileText, AlertTriangle, X, Check } from "lucide-react";
+import { DepuisFichiers } from "@/components/files/depuis-fichiers";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { parseVCard, detectDuplicates } from "@/lib/vcard";
@@ -29,10 +30,13 @@ export function ContactImportDialog({
   const [result, setResult] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const handleFileChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+  // azcpge (0.13.3) : la lecture prend un fichier, du poste ou de Fichiers.
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (file) void handleFile(file);
+  };
 
+  const handleFile = useCallback(async (file: File) => {
     setError(null);
     setResult(null);
 
@@ -143,6 +147,11 @@ export function ContactImportDialog({
               <p className="text-sm font-medium">{t("import.drop_hint")}</p>
               <p className="text-xs">{t("import.file_types")}</p>
             </button>
+
+            {/* azcpge (0.13.3) : le même import, depuis Fichiers. */}
+            <div className="flex justify-center">
+              <DepuisFichiers formats={["vcf"]} onFichier={(f) => void handleFile(f)} />
+            </div>
 
             {error && (
               <div className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950 px-3 py-2 rounded flex items-center gap-2">

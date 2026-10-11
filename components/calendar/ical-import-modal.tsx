@@ -4,6 +4,7 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { X, Upload, Check, Loader2, RefreshCw, Globe } from "lucide-react";
+import { DepuisFichiers } from "@/components/files/depuis-fichiers";
 import { format } from "date-fns";
 import type { CalendarEvent, Calendar } from "@/lib/jmap/types";
 import type { IJMAPClient } from '@/lib/jmap/client-interface';
@@ -312,6 +313,13 @@ export function ICalImportModal({ calendars, client, onClose, initialUrl }: ICal
                     onChange={handleFileChange}
                     className="hidden"
                   />
+                </div>
+              )}
+
+              {/* azcpge (0.13.3) : le même import, depuis Fichiers. */}
+              {importMode === "file" && (
+                <div className="flex justify-center">
+                  <DepuisFichiers formats={["ics"]} onFichier={(f) => void handleFile(f)} />
                 </div>
               )}
 
