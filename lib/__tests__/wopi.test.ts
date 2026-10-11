@@ -104,3 +104,17 @@ describe('mintWopiToken / verifyWopiToken', () => {
     }
   });
 });
+
+describe('la découverte d’OnlyOffice (0.50)', () => {
+  const XML = `<wopi-discovery><net-zone name="external-https"><app name="Word">
+    <action name="edit" ext="docx" requires="locks,update" urlsrc="https://office.mpstar.ma/hosting/wopi/word/edit?&lt;rs=DC_LLCC&amp;&gt;&lt;ui=UI_LLCC&amp;&gt;&lt;wopisrc=WOPI_SOURCE&amp;&gt;&amp;"/>
+  </app></net-zone></wopi-discovery>`;
+
+  it('décode les entités et retire les zones facultatives', () => {
+    const urlsrc = parseWopiDiscovery(XML).edit.docx;
+    expect(urlsrc).toBe('https://office.mpstar.ma/hosting/wopi/word/edit?<rs=DC_LLCC&><ui=UI_LLCC&><wopisrc=WOPI_SOURCE&>&');
+    expect(buildWopiActionUrl(urlsrc, 'https://az.mpstar.ma/api/wopi/files/f1')).toBe(
+      'https://office.mpstar.ma/hosting/wopi/word/edit?&WOPISrc=https%3A%2F%2Faz.mpstar.ma%2Fapi%2Fwopi%2Ffiles%2Ff1'
+    );
+  });
+});

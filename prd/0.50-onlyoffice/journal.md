@@ -48,3 +48,22 @@ n'a jamais servi (hors de ce chantier, signalé à Sadik). Pour
 **Question** (§ 7 du plan). Réponse de Sadik, même jour : 1. « les deux
 staff et les profs » — lu `staff`, `superStaff`, `tutor` ; pas les élèves
 (stockage). 2. document neuf : oui. 3. écriture à plusieurs : oui.
+
+**Relevé (lot 3).** `onlyoffice` sain (`/healthcheck` → `true`), 523 Mo au
+repos ; mémoire disponible 7,4 Go. Découverte servie avec
+`X-Forwarded-Host/Proto` → `urlsrc` en `https://office.mpstar.ma/hosting/wopi/…`.
+`edit` sur docx/xlsx/pptx/pdf : `requires="locks,update"` — sans le lot 2,
+aucune édition. `editnew` présent pour docx/xlsx/pptx/pdf (lot 6 : un
+FileNode vide, PutFile sans verrou admis à taille 0). `doc`/`xls`/`ppt` :
+`view` et `convert` seulement.
+
+**Contradiction.** `buildWopiActionUrl` retire `<[^>]*>` ; OnlyOffice encode
+ses zones facultatives en entités (`&lt;rs=DC_LLCC&amp;&gt;`), que
+`parseWopiDiscovery` ne décode pas — l'URL d'édition porterait ce bruit.
+Décoder les entités XML de `urlsrc` (lot 5).
+
+**Chemin écarté.** OnlyOffice sur le réseau `socle` avec
+`ALLOW_PRIVATE_IP_ADDRESS=true` pour joindre `http://azcpge:3000` : ouvre
+à l'éditeur toutes les adresses privées. Les conteneurs joignent les
+adresses publiques de la machine (épreuve : `azcpge` → `https://tex.mpstar.ma`,
+200) : WOPISrc par `https://az.mpstar.ma`, OnlyOffice sur son réseau seul.

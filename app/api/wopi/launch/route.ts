@@ -8,6 +8,7 @@ import { getWopiFileNode } from '@/lib/wopi/files';
 import { mintWopiToken } from '@/lib/wopi/token';
 import { identiteDuSocle } from '@/lib/identite/mode';
 import { droitsDuPorteur, porteurDeLaSession } from '@/lib/wopi/porteur';
+import { origineDe } from '@/lib/lms/origine';
 
 /**
  * POST /api/wopi/launch  { fileId: string, accountId?: string }
@@ -79,9 +80,12 @@ export async function POST(request: NextRequest) {
     // Where the editor reaches this webmail. Deployments where the editor
     // sees a different host than the browser (docker networks, split DNS)
     // override it via wopiHostUrl.
+    // Derrière nginx, `request.nextUrl.origin` est l'adresse interne du
+    // conteneur : l'origine publique se lit dans ses en-têtes (0.50, lot 5).
+    const publique = origineDe(request);
     const hostBase =
       configManager.get<string>('wopiHostUrl', '').trim().replace(/\/+$/, '') ||
-      request.nextUrl.origin;
+      publique;
     const wopiSrc = `${hostBase}/api/wopi/files/${encodeURIComponent(fileId)}`;
 
     const { token, expiresAt } = mintWopiToken({
@@ -91,7 +95,7 @@ export async function POST(request: NextRequest) {
       accountId,
       fileId,
       canWrite: editable,
-      origin: request.nextUrl.origin,
+      origin: publique,
     });
 
     return NextResponse.json({

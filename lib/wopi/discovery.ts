@@ -47,6 +47,21 @@ function discoveryUrlFor(clientUrl: string): string {
   }
 }
 
+/**
+ * Les entités XML d'un attribut. OnlyOffice écrit ses zones facultatives
+ * encodées (`&lt;rs=DC_LLCC&amp;&gt;`) : sans les décoder, elles restent
+ * dans l'adresse d'édition (0.50, lot 5). `&amp;` en dernier, pour ne pas
+ * décoder deux fois.
+ */
+function decoderLesEntites(valeur: string): string {
+  return valeur
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
 export function parseWopiDiscovery(xml: string): WopiActions {
   const actions: WopiActions = { edit: {}, view: {} };
   const tags = xml.match(/<action\b[^>]*\/?>/gi) || [];
@@ -57,7 +72,7 @@ export function parseWopiDiscovery(xml: string): WopiActions {
     };
     const name = attr('name').toLowerCase();
     const ext = attr('ext').toLowerCase();
-    const urlsrc = attr('urlsrc');
+    const urlsrc = decoderLesEntites(attr('urlsrc'));
     if (!ext || !urlsrc) continue;
     if (name === 'edit' && !actions.edit[ext]) actions.edit[ext] = urlsrc;
     if (name === 'view' && !actions.view[ext]) actions.view[ext] = urlsrc;
