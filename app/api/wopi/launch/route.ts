@@ -6,6 +6,8 @@ import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
 import { getWopiActions, buildWopiActionUrl } from '@/lib/wopi/discovery';
 import { getWopiFileNode } from '@/lib/wopi/files';
 import { mintWopiToken } from '@/lib/wopi/token';
+import { identiteDuSocle } from '@/lib/identite/mode';
+import { droitsDuPorteur, porteurDeLaSession } from '@/lib/wopi/porteur';
 
 /**
  * POST /api/wopi/launch  { fileId: string, accountId?: string }
@@ -20,6 +22,13 @@ export async function POST(request: NextRequest) {
     const creds = await getStalwartCredentials(request);
     if (!creds) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+    }
+
+    // **Sous l'identité du socle** (0.50, lot 1) : l'éditeur est aux rôles
+    // qui l'ont, et le laissez-passer porte le compte, non sa clé.
+    const porteur = identiteDuSocle() ? await porteurDeLaSession(request.headers) : null;
+    if (identiteDuSocle() && (!porteur || !droitsDuPorteur(porteur, false).ouvrir)) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
 
     const body = (await request.json().catch(() => null)) as { fileId?: unknown; accountId?: unknown } | null;
@@ -59,7 +68,8 @@ export async function POST(request: NextRequest) {
     }
 
     const ext = node.name.split('.').pop()?.toLowerCase() || '';
-    const canWrite = node.myRights ? !!node.myRights.mayModifyContent : true;
+    const modifiable = node.myRights ? !!node.myRights.mayModifyContent : true;
+    const canWrite = porteur ? droitsDuPorteur(porteur, modifiable).ecrire : modifiable;
     const urlsrc = (canWrite && actions.edit[ext]) || actions.view[ext] || actions.edit[ext];
     if (!urlsrc) {
       return NextResponse.json({ error: 'File type not supported by the editor' }, { status: 415 });
@@ -76,8 +86,8 @@ export async function POST(request: NextRequest) {
 
     const { token, expiresAt } = mintWopiToken({
       serverUrl,
-      authHeader: creds.authHeader,
-      username: creds.username,
+      ...(porteur ? { sujet: porteur.sujet, regarde: porteur.regarde } : { authHeader: creds.authHeader }),
+      username: porteur?.adresse ?? creds.username,
       accountId,
       fileId,
       canWrite: editable,

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { getWopiActions, getWopiClientUrl } from '@/lib/wopi/discovery';
+import { identiteDuSocle } from '@/lib/identite/mode';
+import { droitsDuPorteur, porteurDeLaSession } from '@/lib/wopi/porteur';
 
 /**
  * GET /api/wopi/status
@@ -13,6 +15,14 @@ export async function GET(request: NextRequest) {
   const creds = await getStalwartCredentials(request);
   if (!creds) {
     return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+  }
+
+  // L'éditeur n'est qu'aux rôles qui l'ont (0.50) : aux autres, Files ne le montre pas.
+  if (identiteDuSocle()) {
+    const porteur = await porteurDeLaSession(request.headers);
+    if (!porteur || !droitsDuPorteur(porteur, false).ouvrir) {
+      return NextResponse.json({ enabled: false, editExtensions: [], viewExtensions: [] });
+    }
   }
 
   const clientUrl = await getWopiClientUrl();

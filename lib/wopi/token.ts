@@ -14,7 +14,16 @@ import { encryptPayload, decryptPayload } from '@/lib/auth/crypto';
 
 export interface WopiTokenPayload {
   serverUrl: string;
-  authHeader: string;
+  /**
+   * La clé de *Files*, hors identité du socle seulement. Sous l'identité du
+   * socle (0.15), elle expire en quinze minutes : le laissez-passer porte
+   * `sujet`, et chaque appel en signe une fraîche (0.50, lot 1).
+   */
+  authHeader?: string;
+  /** Le compte du socle qui tient le document. */
+  sujet?: string;
+  /** Ouvert en *voir comme* (0.16) : lecture seule. */
+  regarde?: boolean;
   username: string;
   accountId: string;
   fileId: string;
@@ -58,7 +67,7 @@ export function verifyWopiToken(token: string | null, fileId: string): WopiToken
   const p = raw as unknown as WopiTokenPayload;
   if (
     typeof p.serverUrl !== 'string' || !p.serverUrl ||
-    typeof p.authHeader !== 'string' || !p.authHeader ||
+    !((typeof p.authHeader === 'string' && p.authHeader) || (typeof p.sujet === 'string' && p.sujet)) ||
     typeof p.accountId !== 'string' || !p.accountId ||
     typeof p.fileId !== 'string' || !p.fileId ||
     typeof p.exp !== 'number'

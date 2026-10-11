@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { isTrustedJmapServerUrl } from '@/lib/stalwart/server-fetch';
 import type { WopiJmapContext } from '@/lib/wopi/files';
 import { verifyWopiToken, type WopiTokenPayload } from '@/lib/wopi/token';
+import { contexteDuPorteur, droitsDuPorteur, lireLePorteur } from '@/lib/wopi/porteur';
 
 /**
  * Authenticate an incoming WOPI request (called by the editor
@@ -14,6 +15,20 @@ export async function wopiContext(
 ): Promise<{ payload: WopiTokenPayload; ctx: WopiJmapContext } | null> {
   const payload = verifyWopiToken(request.nextUrl.searchParams.get('access_token'), fileId);
   if (!payload) return null;
+  // **Sous l'identité du socle** (0.50, lot 1) : le compte se relit à chaque
+  // appel, et la clé de Files se signe pour celui-ci. Un compte fermé, ou
+  // qui a perdu son rôle, n'ouvre ni n'écrit plus.
+  if (payload.sujet) {
+    const compte = await lireLePorteur(payload.sujet);
+    if (!compte) return null;
+    const droits = droitsDuPorteur({ roles: compte.roles, ferme: compte.ferme, regarde: !!payload.regarde }, payload.canWrite);
+    if (!droits.ouvrir) return null;
+    return {
+      payload: { ...payload, username: compte.adresse, canWrite: droits.ecrire },
+      ctx: await contexteDuPorteur(compte.adresse, payload.sujet),
+    };
+  }
+  if (!payload.authHeader) return null;
   // Trust is re-derived from the current config, not persisted in the token
   // (mirrors lib/stalwart/server-fetch.ts): removing a server from the config
   // immediately drops its tokens to the rebinding-safe fetch path. A server on
