@@ -1,0 +1,50 @@
+# 0.50 — Journal
+
+## 2026-10-11
+
+**Contradiction.** Le draft demande « une interface WOPI vers Files » : elle
+existe, amont (`ca7fbbe4`, Bulwark #425) — `lib/wopi/*`, `app/api/wopi/*`,
+`components/files/wopi-editor.tsx` ; quota déjà branché (`refusAuWopi`,
+0.10.4). Jamais servie : `wopiClientUrl` absent de `/app/data/admin/config.json`.
+CSP (`proxy.ts`) ouvre `frame-src`/`form-action` à l'origine de
+`wopiClientUrl`, sans autre réglage.
+
+**Contradiction.** `mintWopiToken` embarque `creds.authHeader` (TTL jeton
+WOPI 6 h) ; sous l'identité du socle c'est `Bearer <jetonAuNomDe>`,
+`DUREE_DU_JETON = 15 * 60` (`lib/identite/jeton.ts`). Tout GetFile/PutFile
+après 15 min → 401 Stalwart → enregistrement perdu. Lot 1 : le jeton porte
+`adresse` + `sujet` (+ `regarde`), `wopiContext` signe un jeton frais
+(`jetonAuNomDe`) par appel.
+
+**Contradiction.** `SupportsLocks: false`, LOCK/UNLOCK acquittés à vide.
+OnlyOffice WOPI émet Lock/RefreshLock (`wopi.refreshLockInterval` 10 m,
+expiration 30 min) ; doc REST : `X-WOPI-Lock` manquant → 400, conflit → 409.
+FileNode n'a pas de verrou : table au socle (lot 2).
+
+**Relevé.** Image `onlyoffice/documentserver` : plus haute étiquette 9.4.0.1
+(poussée 2026-07-22). Docker : `WOPI_ENABLED` (défaut false), `JWT_ENABLED`
+(true), `JWT_SECRET` (aléatoire si absent → à fixer au coffre),
+`ALLOW_PRIVATE_IP_ADDRESS` (false ; requis si WOPISrc pointe sur le réseau
+des conteneurs). Volumes CE : `/var/log/onlyoffice`, `/var/lib/onlyoffice`
+(cache), `/var/www/onlyoffice/Data`. Exigences : 4 Go RAM, 2 cœurs, 2 Go
+swap. Machine : 6 cœurs, 11 Go (7 libres), swap 4 Go, disque 119 Go libres.
+
+**Relevé.** `office.mpstar.ma` → 169.58.239.245 (eth0 de la machine).
+Aucun vhost (`sites-enabled` : az, mail, mpstar.ma, tex).
+
+**À décider au lot 5.** Discovery : `urlsrc` est construit sur l'hôte de
+la requête — la lire par l'adresse publique, sinon les URL d'édition
+pointent sur l'hôte interne. WOPISrc (`wopiHostUrl`) : par le réseau des
+conteneurs (`http://azcpge:3000`, avec `ALLOW_PRIVATE_IP_ADDRESS=true`)
+plutôt qu'en épingle à cheveux par nginx.
+
+**Contradiction.** `tex.mpstar.ma` pose `proxy_read_timeout 600s` au niveau
+`server`, mais inclut `snippets/proxy-common.conf` dans la `location`, qui y
+fixe 300 s — la valeur de la `location` l'emporte : le 600 s de l'atelier
+n'a jamais servi (hors de ce chantier, signalé à Sadik). Pour
+`office.mpstar.ma`, en-têtes recopiés dans la `location`, délais à 3600 s
+(WebSocket d'édition).
+
+**Question** (§ 7 du plan). Réponse de Sadik, même jour : 1. « les deux
+staff et les profs » — lu `staff`, `superStaff`, `tutor` ; pas les élèves
+(stockage). 2. document neuf : oui. 3. écriture à plusieurs : oui.

@@ -1,0 +1,16 @@
+# office.mpstar.ma — premier temps (chantier 0.50, lot 4) : le port 80 seul,
+# pour que certbot (webroot) obtienne le certificat. Remplacé ensuite par
+# `2-office.mpstar.ma`.
+server {
+    listen 169.58.239.245:80;
+    listen [::]:80;
+    server_name office.mpstar.ma;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/acme;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
