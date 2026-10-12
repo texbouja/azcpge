@@ -9,6 +9,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { Superposition } from "@/components/sis/superposition";
 import { cn } from "@/lib/utils";
 import type { AnnonceAModifier, PublicPossible } from "@/components/lms/types";
+import { publicDansLaModale } from "@/lib/lms/public-dans-la-modale";
 
 /** L'éditeur de *Planche* (0.34.2), chargé à l'ouverture de la modale. */
 const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
@@ -162,26 +163,21 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee, modifier }: LmsNouvelle
       .catch(() => setErreur("indisponible"));
   }, []);
 
-  // **Modifier** : l'annonce relue, son public replacé dans les listes — une
-  // classe retenue entière coche ses élèves ; un élève nommé, sa classe ; un
-  // professeur nommé, ses matières.
+  // **Modifier** : l'annonce relue, son public replacé dans les listes.
   useEffect(() => {
     if (!modifier || !possible) return;
     apiFetch(`/api/lms/mur/${modifier}`, { headers: getActiveAccountSlotHeaders() })
       .then(async (r) => {
         if (!r.ok) return setErreur("indisponible");
         const a = (await r.json()) as AnnonceAModifier;
-        const nommes = new Set(a.personnes);
-        const elevesNommes = possible.eleves.filter((e) => nommes.has(e.id));
-        const deLaClasse = possible.eleves.filter((e) => e.classeIds.some((c) => a.classes.includes(c)));
-        const profs = new Set(possible.professeurs.filter((p) => nommes.has(p.id)).map((p) => p.id));
+        const p = publicDansLaModale(a, possible);
         setTitre(a.titre);
         setTexte(a.texte);
         setOrigine(a.origine);
-        setClasses(new Set([...a.classes, ...elevesNommes.flatMap((e) => e.classeIds)]));
-        setEleves(new Set([...deLaClasse, ...elevesNommes].map((e) => e.id)));
-        setProfesseurs(profs);
-        setMatieres(new Set(possible.matieres.filter((m) => m.professeurIds.some((p) => profs.has(p))).map((m) => m.id)));
+        setClasses(p.classes);
+        setEleves(p.eleves);
+        setMatieres(p.matieres);
+        setProfesseurs(p.professeurs);
         setPret(true);
       })
       .catch(() => setErreur("indisponible"));
