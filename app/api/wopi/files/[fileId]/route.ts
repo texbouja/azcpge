@@ -26,7 +26,7 @@ export async function GET(
       return NextResponse.json({ error: 'Invalid access token' }, { status: 401 });
     }
 
-    const node = await getWopiFileNode(auth.ctx, auth.payload.accountId, fileId);
+    const node = await getWopiFileNode(auth.ctx, auth.payload.accountId, auth.noeud);
     if (!node || !node.blobId) {
       return NextResponse.json({ error: 'File not found' }, { status: 404 });
     }
@@ -80,8 +80,8 @@ export async function POST(
     const verrou = request.headers.get('X-WOPI-Lock') ?? '';
     const ancien = request.headers.get('X-WOPI-OldLock') ?? undefined;
     const reponse = !auth.payload.canWrite && operation !== 'GET_LOCK'
-      ? await appliquerAuVerrou(auth.payload.accountId, fileId, { operation: 'GET_LOCK', verrou }).then((r) => ({ ...r, statut: 409 as const }))
-      : await appliquerAuVerrou(auth.payload.accountId, fileId, { operation: operation as OperationDeVerrou, verrou, ancien });
+      ? await appliquerAuVerrou(auth.payload.accountId, auth.noeud, { operation: 'GET_LOCK', verrou }).then((r) => ({ ...r, statut: 409 as const }))
+      : await appliquerAuVerrou(auth.payload.accountId, auth.noeud, { operation: operation as OperationDeVerrou, verrou, ancien });
 
     const headers = new Headers();
     if (reponse.enTete !== undefined) headers.set('X-WOPI-Lock', reponse.enTete);

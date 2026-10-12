@@ -179,3 +179,16 @@ d'`isOfficeEditable` ; le double-clic essaie d'abord
 `isOpenableInEditor`, réservé à qui a les éditeurs (`lms.consulter` de la
 session, comme `editeurs` de `/api/lms/cours` : élèves, professeurs et
 colleurs, direction) ; le staff garde l'aperçu de Files.
+
+## 2026-10-12
+
+**Contradiction.** WOPI exige un identifiant de fichier unique sur l'hôte
+(doc OnlyOffice, *Key concepts* : « A host must issue a unique ID for any
+file ») ; WOPISrc portait le seul nœud JMAP, unique dans son compte
+seulement (journal nginx : `y`, `z`, `7`, `9`, `v`). OnlyOffice réunit
+les co-éditeurs par WOPISrc : deux fichiers de deux comptes, de même
+nœud, ouverts ensemble, auraient partagé une session. Aucune collision
+observée. Corrigé : `idWopi(compte, nœud)` = `compte~nœud`
+(`lib/wopi/identifiant.ts`) dans WOPISrc et le laissez-passer ;
+`wopiContext` vérifie le compte et rend le nœud. Les laissez-passer émis
+avant la bascule ne valent plus (un éditeur ouvert se recharge).

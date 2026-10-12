@@ -23,7 +23,7 @@ export async function GET(
       return NextResponse.json({ error: 'Invalid access token' }, { status: 401 });
     }
 
-    const node = await getWopiFileNode(auth.ctx, auth.payload.accountId, fileId);
+    const node = await getWopiFileNode(auth.ctx, auth.payload.accountId, auth.noeud);
     if (!node || !node.blobId) {
       return NextResponse.json({ error: 'File not found' }, { status: 404 });
     }
@@ -63,7 +63,7 @@ export async function POST(
       return NextResponse.json({ error: 'Read-only token' }, { status: 403 });
     }
 
-    const node = await getWopiFileNode(auth.ctx, auth.payload.accountId, fileId);
+    const node = await getWopiFileNode(auth.ctx, auth.payload.accountId, auth.noeud);
     if (!node || !node.blobId) {
       return NextResponse.json({ error: 'File not found' }, { status: 404 });
     }
@@ -84,7 +84,7 @@ export async function POST(
 
     // Le verrou (0.50, lot 2) : qui ne tient pas le document ne l'écrit pas ;
     // un document libre ne s'écrit que vide — la création d'un document neuf.
-    const garde = await appliquerAuVerrou(auth.payload.accountId, fileId, {
+    const garde = await appliquerAuVerrou(auth.payload.accountId, auth.noeud, {
       operation: 'PUT',
       verrou: request.headers.get('X-WOPI-Lock') ?? '',
       taille: node.size,
@@ -105,7 +105,7 @@ export async function POST(
 
     const blob = await uploadFileBlob(auth.ctx, auth.payload.accountId, body, node.type);
     const { modified } = await updateFileNodeBlob(
-      auth.ctx, auth.payload.accountId, fileId, blob.blobId,
+      auth.ctx, auth.payload.accountId, auth.noeud, blob.blobId,
     );
 
     return NextResponse.json({ LastModifiedTime: modified });

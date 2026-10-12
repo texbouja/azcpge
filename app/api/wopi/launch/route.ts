@@ -6,6 +6,7 @@ import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
 import { getWopiActions, buildWopiActionUrl } from '@/lib/wopi/discovery';
 import { getWopiFileNode } from '@/lib/wopi/files';
 import { mintWopiToken } from '@/lib/wopi/token';
+import { idWopi } from '@/lib/wopi/identifiant';
 import { identiteDuSocle } from '@/lib/identite/mode';
 import { droitsDuPorteur, porteurDeLaSession } from '@/lib/wopi/porteur';
 import { origineDe } from '@/lib/lms/origine';
@@ -88,14 +89,16 @@ export async function POST(request: NextRequest) {
     const hostBase =
       configManager.get<string>('wopiHostUrl', '').trim().replace(/\/+$/, '') ||
       publique;
-    const wopiSrc = `${hostBase}/api/wopi/files/${encodeURIComponent(fileId)}`;
+    // Unique sur la plateforme (`compte~nœud`) : OnlyOffice réunit qui ouvre le même (0.50).
+    const unique = idWopi(accountId, fileId);
+    const wopiSrc = `${hostBase}/api/wopi/files/${encodeURIComponent(unique)}`;
 
     const { token, expiresAt } = mintWopiToken({
       serverUrl,
       ...(porteur ? { sujet: porteur.sujet, regarde: porteur.regarde } : { authHeader: creds.authHeader }),
       username: porteur?.adresse ?? creds.username,
       accountId,
-      fileId,
+      fileId: unique,
       canWrite: editable,
       origin: publique,
     });

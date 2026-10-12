@@ -3,6 +3,7 @@ import { isTrustedJmapServerUrl } from '@/lib/stalwart/server-fetch';
 import type { WopiJmapContext } from '@/lib/wopi/files';
 import { verifyWopiToken, type WopiTokenPayload } from '@/lib/wopi/token';
 import { contexteDuPorteur, droitsDuPorteur, lireLePorteur } from '@/lib/wopi/porteur';
+import { lireIdWopi } from '@/lib/wopi/identifiant';
 
 /**
  * Authenticate an incoming WOPI request (called by the editor
@@ -12,9 +13,14 @@ import { contexteDuPorteur, droitsDuPorteur, lireLePorteur } from '@/lib/wopi/po
 export async function wopiContext(
   request: NextRequest,
   fileId: string,
-): Promise<{ payload: WopiTokenPayload; ctx: WopiJmapContext } | null> {
+): Promise<{ payload: WopiTokenPayload; ctx: WopiJmapContext; noeud: string } | null> {
   const payload = verifyWopiToken(request.nextUrl.searchParams.get('access_token'), fileId);
   if (!payload) return null;
+  // L'identifiant de l'adresse est `compte~nœud` (0.50) : le compte doit être
+  // celui du laissez-passer ; le nœud est ce que JMAP connaît.
+  const lu = lireIdWopi(fileId);
+  if (!lu || lu.compte !== payload.accountId) return null;
+  const noeud = lu.noeud;
   // **Sous l'identité du socle** (0.50, lot 1) : le compte se relit à chaque
   // appel, et la clé de Files se signe pour celui-ci. Un compte fermé, ou
   // qui a perdu son rôle, n'ouvre ni n'écrit plus.
@@ -26,6 +32,7 @@ export async function wopiContext(
     return {
       payload: { ...payload, username: compte.adresse, canWrite: droits.ecrire },
       ctx: await contexteDuPorteur(compte.adresse, payload.sujet),
+      noeud,
     };
   }
   if (!payload.authHeader) return null;
@@ -45,5 +52,6 @@ export async function wopiContext(
   return {
     payload,
     ctx: { serverUrl: payload.serverUrl, authHeader: payload.authHeader, trusted },
+    noeud,
   };
 }
