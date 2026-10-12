@@ -7,7 +7,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { Link } from "@/i18n/navigation";
-import { TexteDeMessage } from "@/components/fils/texte";
+import { PlancheHtml } from "@/components/lms/planche-html";
 import { Fil, type EtatDuFil } from "@/components/fils/fil";
 import type { AnnonceVue } from "@/components/lms/types";
 import { LmsNouvelleAnnonce } from "@/components/lms/lms-nouvelle-annonce";
@@ -180,29 +180,36 @@ function CarteDAnnonce({ annonce: a, onRetiree }: { annonce: AnnonceVue; onRetir
   ];
   return (
     <article className="rounded-lg border border-border bg-background">
-      <header className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 px-4 pt-3">
-        <span className="text-sm font-medium" title={a.auteur}>
-          {a.nom}
-        </span>
-        <span className="text-xs tabular-nums text-muted-foreground">{quand(a.emiseLe)}</span>
-        {a.moderer && (
-          <button
-            type="button"
-            onClick={() => setARetirer(true)}
-            title={t("flux_retirer")}
-            aria-label={t("flux_retirer")}
-            className="ms-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground sm:order-last sm:ms-0"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        )}
-        {publicLu.length > 0 && <span className="w-full truncate text-xs text-muted-foreground sm:ms-auto sm:w-auto">{publicLu.join(" · ")}</span>}
+      <header className="border-b border-border px-4 pt-3 pb-2.5">
+        <div className="flex items-start gap-2">
+          <h3 className="min-w-0 flex-1 text-lg font-semibold leading-snug break-words">{a.titre}</h3>
+          {a.moderer && (
+            <button
+              type="button"
+              onClick={() => setARetirer(true)}
+              title={t("flux_retirer")}
+              aria-label={t("flux_retirer")}
+              className="-me-1 shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+        <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-xs text-muted-foreground">
+          <span className="font-medium text-foreground/80" title={a.auteur}>
+            {a.nom}
+          </span>
+          {publicLu.length > 0 && (
+            <>
+              <span aria-hidden>→</span>
+              <span className="min-w-0 break-words">{publicLu.join(" · ")}</span>
+            </>
+          )}
+          <span className="ms-auto tabular-nums">{quand(a.emiseLe)}</span>
+        </p>
       </header>
       <div className="space-y-2 px-4 py-3">
-        <h3 className="text-base font-semibold break-words">{a.titre}</h3>
-        <div className="text-sm break-words">
-          <TexteDeMessage texte={a.texte} />
-        </div>
+        {a.texte.trim() && <PlancheHtml texte={a.texte} depots={[]} compte={null} className="text-sm break-words" />}
         {a.lien && (
           <Link href={a.lien as never} className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
             {t("flux_ouvrir")}
