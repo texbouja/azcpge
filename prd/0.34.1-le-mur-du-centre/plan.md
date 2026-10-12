@@ -59,3 +59,14 @@ aussi ; le critère dit ce qu'il trie.
 | 1 | la recherche française en base | migration 0129 : `unaccent`, la configuration `francais_sans_accents` ; additive, passée avant la bascule |
 | 2 | la barre | *Mur du centre*, *Annonces*, le bouton *Nouvelle annonce* |
 | 3 | la recherche et le filtre | au serveur et à l'écran ; épreuves ; poste et téléphone |
+
+## 6. Recette (13 oct.)
+
+En ligne, compte de recette de la scolarité (staff), 390 px et 1280 px :
+la section *Mur du centre*, sa seule entrée *Annonces*, le bouton
+*Nouvelle annonce* qui ouvre la modale, la recherche et le filtre ; aucun
+débordement. La recherche et les valeurs du filtre éprouvées sur la base,
+au regard du superStaff (l'annonce *Overleaf du centre* : Mathématiques,
+MP*, MP1, MP2, son auteur ; « overleaf », « centre » la trouvent, « zzz »
+non, « le » seul ne filtre pas). Mot de passe et sessions de la recette
+retirés.
