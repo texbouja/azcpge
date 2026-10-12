@@ -41,3 +41,15 @@ Chaque classe ainsi cochée en entier est retenue comme classe (0.34 § 2).
 | 1 | la carte | le titre en tête, le sous-titre, le corps rendu ; poste et téléphone |
 | 2 | l'éditeur | dans *Nouvelle annonce* et l'annonce d'un cours ; poste et téléphone |
 | 3 | tout d'un coup | *Toutes les classes*, *Tous les enseignants* ; poste et téléphone |
+
+## 5. Recette (13 oct.)
+
+En ligne, compte de recette de la scolarité, une annonce d'essai écrite en
+base (public : la classe DÉMO, aucun courrier), 390 px et 1280 px : le
+titre en tête, l'auteur → le public et l'heure en sous-titre, le corps
+rendu (gras, encadré, tableau, formules) ; la modale, l'éditeur et sa
+barre ; *Toutes les classes* et *Tous les enseignants* cochent 250 cases,
+décocher la première en rend 194 ; rien ne déborde. Au téléphone, la
+liste des professeurs débordait de la modale (le `fieldset`) : corrigé,
+revu. L'annonce d'essai, le mot de passe et les sessions de la recette
+retirés.
