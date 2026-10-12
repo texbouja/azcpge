@@ -1,12 +1,13 @@
 /**
  * **L'impression des rapports de colle** (chantier 0.22.2, lot 7) —
- * GET ?du&au&f=… : un PDF, un rapport par page, tous ceux que l'écran montre
+ * GET ?du&au&nature&f=… : un PDF, un rapport par page, tous ceux que l'écran montre
  * sous la période et le filtre actifs. Au-delà de la borne, 413 : l'écran
  * demande de resserrer le filtre.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { baseSis } from '@/db/client';
 import { exigerEcran } from '@/lib/sis/garde';
+import { natureDeColloscope } from '@/lib/sis/natures';
 import { tracer } from '@/lib/sis/trace';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
@@ -29,9 +30,11 @@ export async function GET(request: NextRequest) {
     if (!JOUR.test(du) || !JOUR.test(au) || au < du) return NextResponse.json({ error: 'periode_invalide' }, { status: 400 });
     const base = baseSis();
     const { fuseau } = await lireLaConfiguration(base);
+    const nature = natureDeColloscope(p.get('nature'));
     const { total, rapports } = await rapportsDeLaDirection(base, {
       du,
       au,
+      nature,
       filtres: lireLesFiltres(p.getAll('f')),
       maintenant: heureMuraleDuCentre(new Date(), fuseau),
       limite: LIMITE_IMPRESSION
@@ -42,9 +45,9 @@ export async function GET(request: NextRequest) {
     // Les fichiers du dépôt se relisent avec les droits de qui imprime (0.22.9).
     const acteur = await acteurDe(request, verdict.garde);
     const pdf = await imprimerLesRapports(acteur, rapports);
-    await tracer({ sujet: verdict.garde.adresse, role: verdict.garde.session.roles[0] ?? 'inconnu', genre: 'consultation', objet: 'rapports_de_colle', objetId: `${du}|${au}`, detail: `impression : ${rapports.length} rapport(s)` });
+    await tracer({ sujet: verdict.garde.adresse, role: verdict.garde.session.roles[0] ?? 'inconnu', genre: 'consultation', objet: 'rapports_de_colle', objetId: `${du}|${au}`, detail: `impression : ${rapports.length} rapport(s), ${nature}` });
     return new NextResponse(new Uint8Array(pdf), {
-      headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="rapports-de-colle-${du}-${au}.pdf"`, 'Cache-Control': 'no-store' }
+      headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="rapports-${nature === 'simulation' ? 'des-simulations' : 'de-colle'}-${du}-${au}.pdf"`, 'Cache-Control': 'no-store' }
     });
   } catch (error) {
     if (error instanceof CompositionRefusee) return NextResponse.json({ error: 'composition', refus: error.refus }, { status: 422 });

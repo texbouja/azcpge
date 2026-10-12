@@ -5,6 +5,7 @@ import { fichiersInclus, type FichierInclus } from '@/lib/lms/enonces';
 import { classes, cohortes, collesClotures, collesEvaluations, collesEvaluationsNotes, collesPlanches, grilleColles, matieres, personnes, seances } from '@/db/schema';
 import { nomAffiche } from '@/lib/sis/noms';
 import { jourDecale } from '@/lib/sis/recurrence';
+import type { NatureDeColloscope } from '@/lib/sis/natures';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -16,6 +17,9 @@ type Base = ReturnType<typeof baseSis>;
  *
  * Le filtre se tient au serveur : une année de rapports ne se charge pas
  * d'un bloc. Les valeurs proposées sont celles de la période entière.
+ *
+ * Les colles et les simulations se lisent à part (0.33.1) : la nature de la
+ * séance les sépare.
  */
 export const CRITERES = ['matiere', 'niveau', 'classe', 'colleur', 'eleve'] as const;
 export type CritereDeRapport = (typeof CRITERES)[number];
@@ -79,13 +83,13 @@ export function retenu(valeursDe: (c: CritereDeRapport) => string[], filtres: Fi
 }
 
 /**
- * `du`, `au` : jours muraux, `au` compris ; `maintenant` : l'heure murale du
- * centre. `limite` : combien de cartes au plus — `total` dit combien le
+ * `du`, `au` : jours muraux, `au` compris ; `nature` : colle ou simulation ;
+ * `maintenant` : l'heure murale du centre. `limite` : combien de cartes au plus — `total` dit combien le
  * filtre en retient.
  */
 export async function rapportsDeLaDirection(
   base: Base,
-  { du, au, filtres, maintenant, limite }: { du: string; au: string; filtres: FiltreDeRapport[]; maintenant: string; limite: number }
+  { du, au, nature, filtres, maintenant, limite }: { du: string; au: string; nature: NatureDeColloscope; filtres: FiltreDeRapport[]; maintenant: string; limite: number }
 ): Promise<{ valeurs: FiltreDeRapport[]; total: number; rapports: RapportDeDirection[] }> {
   const colleur = alias(personnes, 'colleur');
   const eleve = alias(personnes, 'eleve');
@@ -130,6 +134,7 @@ export async function rapportsDeLaDirection(
       and(
         gte(seances.debut, `${du}T00:00:00`),
         lt(seances.debut, `${jourDecale(au, 1)}T00:00:00`),
+        eq(seances.type, nature),
         // La démonstration n'entre dans aucun écran réel (0.16).
         eq(classes.demonstration, false),
         // La tenue validée : la clôture, ou le délai de 24 h passé (0.22, lot 7.1).

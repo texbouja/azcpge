@@ -1,6 +1,7 @@
 /**
  * **Les rapports de colle, pour la direction** (chantier 0.22.2, lot 6) —
- * GET ?du&au&f=critere:valeur… : une carte par élève et par colle validée,
+ * GET ?du&au&nature&f=critere:valeur… : une carte par élève et par colle
+ * validée — ou par simulation (0.33.1),
  * énoncé compris. Son droit à lui (`rapports_colles`, 0101) : la direction,
  * et `sisadmin`, qui voit pour corriger (FOUNDATIONS, décision 8 ; 0109).
  */
@@ -9,6 +10,7 @@ import { asc, eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { trimestres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
+import { natureDeColloscope } from '@/lib/sis/natures';
 import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { LIMITE_ECRAN, lireLesFiltres, rapportsDeLaDirection } from '@/lib/sis/rapports-direction';
@@ -40,6 +42,7 @@ export async function GET(request: NextRequest) {
     const { valeurs, total, rapports } = await rapportsDeLaDirection(base, {
       du,
       au,
+      nature: natureDeColloscope(p.get('nature')),
       filtres: lireLesFiltres(p.getAll('f')),
       maintenant: heureMuraleDuCentre(maintenant, fuseau),
       limite: LIMITE_ECRAN
