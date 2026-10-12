@@ -2379,7 +2379,12 @@
       "echec": "Unavailable. Try again later.",
       "renvoyer": "Resend the email",
       "courrier_parti": "Email sent · {nom}",
-      "courrier_non_parti": "Email not sent · {nom}"
+      "courrier_non_parti": "Email not sent · {nom}",
+      "en_attente": "pending",
+      "en_attente_titre": "The Overleaf account is created within a minute; the email follows",
+      "courrier_le": "email {date}",
+      "courrier_le_titre": "Email sent to the student",
+      "courrier_attente": "Waiting for the account · {nom}"
     }
   },
   "errors": {

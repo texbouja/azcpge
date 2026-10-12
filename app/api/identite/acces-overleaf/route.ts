@@ -6,9 +6,9 @@ import { accesAccordes, oauthClient } from '@/db/schema/identite';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { echec } from '@/lib/lms/reponses';
-import { expedierCourrier } from '@/lib/sis/courrier';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { logger } from '@/lib/logger';
+import { envoyerLeCourrier, origineDuRetour } from '@/lib/identite/overleaf-eleves';
 
 /**
  * GET / POST / DELETE /api/identite/acces-overleaf — **Overleaf pour les
@@ -33,34 +33,31 @@ async function clientOverleaf(): Promise<string | null> {
 /** L'adresse de l'atelier, lue sur le retour que son client OIDC a déclaré au socle — jamais écrite ici. */
 async function adresseDeLAtelier(client: string): Promise<string | null> {
   const [c] = await baseSis().select({ retours: oauthClient.redirectUris }).from(oauthClient).where(eq(oauthClient.clientId, client)).limit(1);
-  try {
-    return c?.retours?.[0] ? new URL(c.retours[0]).origin : null;
-  } catch {
-    return null;
-  }
+  return origineDuRetour(c?.retours?.[0]);
 }
 
 /**
- * **Le courrier à l'élève** (Sadik, 12 oct.) : l'accès est ouvert, et comment
- * entrer — l'atelier, *Se connecter*, son compte du centre. De l'adresse de
- * qui l'ouvre ; un courrier qui ne part pas laisse l'accès ouvert.
+ * **Renvoyer le courrier** : tout de suite si le compte Overleaf existe ;
+ * sinon la tâche l'enverra en le créant. `null` : en attente du compte.
  */
-async function avertirLEleve(request: NextRequest, client: string, adresse: string, prenom: string): Promise<boolean> {
+async function renvoyer(request: NextRequest, client: string, adresse: string, prenom: string): Promise<boolean | null> {
+  const [l] = await baseSis()
+    .select({ cree: accesAccordes.compteCreeLe })
+    .from(accesAccordes)
+    .where(and(eq(accesAccordes.clientId, client), eq(accesAccordes.adresse, adresse)))
+    .limit(1);
+  if (!l?.cree) return null;
   const creds = await getStalwartCredentials(request);
   const atelier = await adresseDeLAtelier(client);
   if (!creds || !atelier) return false;
-  const corps = [
-    `Bonjour ${prenom},`,
-    "Votre accès à l'atelier LaTeX du centre (Overleaf) est ouvert.",
-    `Pour vous connecter :\n1. Ouvrez ${atelier}\n2. Cliquez sur « Se connecter ».\n3. Entrez avec votre compte du centre : la même adresse et le même mot de passe que sur la plateforme.`,
-    "À la première connexion, votre espace Overleaf se crée de lui-même."
-  ].join('\n\n');
-  return expedierCourrier(creds, { destinataire: adresse, sujet: "L'atelier LaTeX (Overleaf) vous est ouvert", corps, lien: atelier })
-    .then(() => true)
-    .catch((error) => {
-      logger.error('Overleaf : le courrier à l’élève n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' });
-      return false;
-    });
+  try {
+    await envoyerLeCourrier(creds, adresse, prenom, atelier);
+    await baseSis().update(accesAccordes).set({ aviseLe: new Date() }).where(and(eq(accesAccordes.clientId, client), eq(accesAccordes.adresse, adresse)));
+    return true;
+  } catch (error) {
+    logger.error('Overleaf : le courrier à l’élève n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' });
+    return false;
+  }
 }
 
 async function lesEleves() {
@@ -78,13 +75,16 @@ export async function GET(request: NextRequest) {
     const client = await clientOverleaf();
     if (!client) return NextResponse.json({ error: 'client_absent' }, { status: 409 });
     const [accordes, eleves] = await Promise.all([
-      baseSis().select({ adresse: accesAccordes.adresse, accordeLe: accesAccordes.accordeLe }).from(accesAccordes).where(eq(accesAccordes.clientId, client)),
+      baseSis()
+        .select({ adresse: accesAccordes.adresse, accordeLe: accesAccordes.accordeLe, aviseLe: accesAccordes.aviseLe })
+        .from(accesAccordes)
+        .where(eq(accesAccordes.clientId, client)),
       lesEleves()
     ]);
     const nomDe = new Map(eleves.map((e) => [(e.adresse ?? '').toLowerCase(), `${e.nom} ${e.prenom}`]));
     return NextResponse.json({
       accordes: accordes
-        .map((x) => ({ adresse: x.adresse, nom: nomDe.get(x.adresse) ?? x.adresse, accordeLe: x.accordeLe }))
+        .map((x) => ({ adresse: x.adresse, nom: nomDe.get(x.adresse) ?? x.adresse, accordeLe: x.accordeLe, aviseLe: x.aviseLe }))
         .sort((x, y) => x.nom.localeCompare(y.nom, 'fr')),
       eleves: eleves.map((e) => ({ adresse: (e.adresse ?? '').toLowerCase(), nom: `${e.nom} ${e.prenom}` }))
     });
@@ -107,13 +107,9 @@ async function changer(request: NextRequest, accorder: boolean) {
     const base = baseSis();
     let avise: boolean | null = null;
     if (accorder) {
-      const nouveaux = await base
-        .insert(accesAccordes)
-        .values({ clientId: client, adresse, accordePar: a.verdict.garde.adresse })
-        .onConflictDoNothing()
-        .returning({ adresse: accesAccordes.adresse });
-      // Le courrier part à l'ouverture, ou quand on le renvoie ; pas à un second ajout distrait.
-      if (nouveaux.length || corps.renvoyer === true) avise = await avertirLEleve(request, client, adresse, eleve.prenom);
+      // L'ouverture n'écrit pas : la tâche de la machine crée le compte Overleaf, puis le socle écrit (lot 4).
+      await base.insert(accesAccordes).values({ clientId: client, adresse, accordePar: a.verdict.garde.adresse }).onConflictDoNothing();
+      if (corps.renvoyer === true) avise = await renvoyer(request, client, adresse, eleve.prenom);
     } else {
       await base.delete(accesAccordes).where(and(eq(accesAccordes.clientId, client), eq(accesAccordes.adresse, adresse)));
     }

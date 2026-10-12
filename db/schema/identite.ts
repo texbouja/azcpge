@@ -513,6 +513,10 @@ export const accesAccordes = identite.table(
     adresse: text("adresse").notNull(),
     accordePar: text("accorde_par").notNull(),
     accordeLe: timestamp("accorde_le", { withTimezone: true }).defaultNow().notNull(),
+    /** Overleaf : le compte créé d'avance par la tâche de la machine (0.07.1, lot 4). */
+    compteCreeLe: timestamp("compte_cree_le", { withTimezone: true }),
+    /** Le courrier à l'élève, parti. */
+    aviseLe: timestamp("avise_le", { withTimezone: true }),
   },
   (table) => [primaryKey({ columns: [table.clientId, table.adresse] })],
 );

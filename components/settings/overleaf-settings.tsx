@@ -10,8 +10,9 @@ import { SettingsSection } from '@/components/settings/settings-section';
 /**
  * **Paramètres › Overleaf** (0.07.1) — à sisadmin@ : les élèves à qui
  * Overleaf est ouvert. Un élève le demande par courrier ; on l'ajoute ici,
- * par son nom ou son adresse, et on peut le lui retirer. À l'ouverture, un
- * courrier lui dit comment entrer (12 oct.) ; il se renvoie d'un geste.
+ * par son nom ou son adresse, et on peut le lui retirer. Une tâche de la
+ * machine crée son compte Overleaf, puis un courrier lui dit comment entrer
+ * (12 oct.) ; il se renvoie d'un geste.
  */
 interface Eleve {
   adresse: string;
@@ -20,12 +21,12 @@ interface Eleve {
 
 export function OverleafSettings() {
   const t = useTranslations('settings.overleaf');
-  const [donnees, setDonnees] = useState<{ accordes: Array<Eleve & { accordeLe: string }>; eleves: Eleve[] } | null>(null);
+  const [donnees, setDonnees] = useState<{ accordes: Array<Eleve & { accordeLe: string; aviseLe: string | null }>; eleves: Eleve[] } | null>(null);
   const [echec, setEchec] = useState(false);
   const [saisie, setSaisie] = useState('');
   const [enCours, setEnCours] = useState(false);
   /** Le dernier courrier : à qui, et s'il est parti. */
-  const [courrier, setCourrier] = useState<{ nom: string; parti: boolean } | null>(null);
+  const [courrier, setCourrier] = useState<{ nom: string; etat: 'parti' | 'non_parti' | 'attente' } | null>(null);
 
   const charger = useCallback(async () => {
     const r = await apiFetch('/api/identite/acces-overleaf', { headers: getActiveAccountSlotHeaders() }).catch(() => null);
@@ -51,7 +52,7 @@ export function OverleafSettings() {
     }).catch(() => null);
     const corps = r?.ok ? ((await r.json().catch(() => ({}))) as { avise?: boolean | null }) : {};
     const nom = donnees?.eleves.find((e) => e.adresse === adresse)?.nom ?? adresse;
-    if (typeof corps.avise === 'boolean') setCourrier({ nom, parti: corps.avise });
+    if (renvoyer) setCourrier({ nom, etat: corps.avise === true ? 'parti' : corps.avise === false ? 'non_parti' : 'attente' });
     setSaisie('');
     await charger();
     setEnCours(false);
@@ -76,6 +77,10 @@ export function OverleafSettings() {
               <span className="font-medium">{a.nom}</span>
               <span className="text-xs text-muted-foreground">{a.adresse}</span>
               <span className="text-xs tabular-nums text-muted-foreground">{a.accordeLe.slice(0, 10)}</span>
+              {/* Le compte Overleaf se crée d'avance, puis le courrier part (0.07.1, lot 4). */}
+              <span className="text-xs tabular-nums text-muted-foreground" title={t(a.aviseLe ? 'courrier_le_titre' : 'en_attente_titre')}>
+                {a.aviseLe ? t('courrier_le', { date: a.aviseLe.slice(0, 10) }) : t('en_attente')}
+              </span>
               <button
                 type="button"
                 disabled={enCours}
@@ -128,8 +133,8 @@ export function OverleafSettings() {
         </button>
       </form>
       {courrier && (
-        <p className={courrier.parti ? 'mt-2 text-xs text-muted-foreground' : 'mt-2 text-xs text-destructive'}>
-          {t(courrier.parti ? 'courrier_parti' : 'courrier_non_parti', { nom: courrier.nom })}
+        <p className={courrier.etat === 'non_parti' ? 'mt-2 text-xs text-destructive' : 'mt-2 text-xs text-muted-foreground'}>
+          {t(courrier.etat === 'parti' ? 'courrier_parti' : courrier.etat === 'non_parti' ? 'courrier_non_parti' : 'courrier_attente', { nom: courrier.nom })}
         </p>
       )}
     </SettingsSection>

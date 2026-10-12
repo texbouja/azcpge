@@ -8,6 +8,7 @@ import { alignerLesPlafonds } from '@/lib/taches/plafonds';
 import { purgerLesAvis } from '@/lib/taches/purger-les-avis';
 import { reconcilier } from '@/lib/identite/copie-des-roles';
 import { battre } from '@/lib/horloge/battre';
+import { overleafACreer, overleafCree } from '@/lib/taches/overleaf-eleves';
 
 /**
  * POST /api/taches/<tache>[?pour-de-vrai=1] — **les tâches du socle**
@@ -38,6 +39,9 @@ const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   'roles': (ctx) => reconcilier(ctx.journal, ctx.pourDeVrai),
   // Ponctuelle, avant le lancement du 5 oct. 2026 : les courriels des essais.
   'purger-les-avis': purgerLesAvis,
+  // Overleaf pour les élèves (0.07.1, lot 4) : la machine crée le compte, le socle écrit.
+  'overleaf-a-creer': overleafACreer,
+  'overleaf-cree': overleafCree,
 };
 
 function secretValide(recu: string | null): boolean {
@@ -66,6 +70,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       creds: { serverUrl: stalwartInterne(), authHeader: `Bearer ${jeton}`, username: compte, hasSessionCookie: false, slot: 0, trusted: true },
       pourDeVrai: request.nextUrl.searchParams.get('pour-de-vrai') === '1',
       journal: (l) => lignes.push(l),
+      parametres: request.nextUrl.searchParams,
     });
     return new NextResponse(`${lignes.join('\n')}\n`, { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8', 'x-partis': String(partis) } });
   } catch (erreur) {

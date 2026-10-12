@@ -2379,7 +2379,12 @@
       "echec": "Indisponible. Réessayez plus tard.",
       "renvoyer": "Renvoyer le courrier",
       "courrier_parti": "Courrier envoyé · {nom}",
-      "courrier_non_parti": "Courrier non parti · {nom}"
+      "courrier_non_parti": "Courrier non parti · {nom}",
+      "en_attente": "en attente",
+      "en_attente_titre": "Le compte Overleaf se crée dans la minute ; le courrier part ensuite",
+      "courrier_le": "courrier {date}",
+      "courrier_le_titre": "Courrier envoyé à l'élève",
+      "courrier_attente": "En attente du compte · {nom}"
     }
   },
   "errors": {

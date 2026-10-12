@@ -11,4 +11,6 @@ export interface ContexteDeTache {
   /** Sans lui, la tâche dit ce qu'elle ferait et n'envoie rien. */
   pourDeVrai: boolean;
   journal: (ligne: string) => void;
+  /** Ce que la machine passe en plus (`?adresse=…`) : l'élève dont le compte Overleaf est fait (0.07.1). */
+  parametres?: URLSearchParams;
 }
