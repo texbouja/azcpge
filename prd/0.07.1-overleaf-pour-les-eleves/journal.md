@@ -36,3 +36,15 @@ Le script n'appelle pas le Node de la machine (aucun depuis le 12 oct.) :
 **Non éprouvé** : la création réelle d'un compte, le courrier, et l'entrée
 de l'élève dans l'atelier — sans écrire à un vrai élève ni créer un compte
 Overleaf à blanc, à constater avec le premier élève accordé.
+
+## 12 oct. 2026 — l'élève n'entre pas
+
+**Contradiction.** Le premier élève accordé : compte créé, courrier parti,
+mais `/oidc/login/callback` → 500. `OVERLEAF_OIDC_USER_ID_FIELD=sub`
+(0.15 § 7) lit un champ que le profil de `passport-openidconnect` ne porte
+pas (`sub` y devient `id`) : liaison sous un identifiant nul, déjà tenu par
+le compte de l'exploitant, index unique → E11000. Corrigé en `id`.
+Rapport : `docs/incidents/2026-10-12-l-eleve-ne-peut-entrer-dans-l-atelier.md`.
+
+**Chemin écarté.** Réécrire à la main la liaison nulle dans Mongo : le
+module la remplace seul à la prochaine connexion.

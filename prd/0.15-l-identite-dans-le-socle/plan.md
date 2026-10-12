@@ -159,7 +159,7 @@ OVERLEAF_OIDC_USER_INFO_URL=https://az.mpstar.ma/api/identite/oauth2/userinfo
 OVERLEAF_OIDC_CLIENT_ID=…      # le coffre
 OVERLEAF_OIDC_CLIENT_SECRET=…
 OVERLEAF_OIDC_SCOPE=openid profile email
-OVERLEAF_OIDC_USER_ID_FIELD=sub
+OVERLEAF_OIDC_USER_ID_FIELD=id     # passport range `sub` dans `id` (incident du 12 oct.)
 OVERLEAF_OIDC_ALLOWED_EMAIL_DOMAINS=aucun.invalid
 OVERLEAF_ENABLE_REGISTRATION_PAGE=false
 ```
