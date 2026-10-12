@@ -74,6 +74,23 @@ tmux ls                       # ce qui tourne
 tmux capture-pane -pt bascule # où ça en est, sans s'y attacher
 ```
 
+## Node, par nvm seulement
+
+La version de Node du projet est dans **`.nvmrc`** (`24`, la majeure de
+l'image du `Dockerfile`) ; `ubuntu` et `deploy` la tiennent par **nvm**, et
+la machine n'a **aucun Node système** (retiré le 12 oct. 2026). Une unité
+systemd ne charge pas nvm (`.bashrc` s'arrête hors d'un shell interactif) :
+une tâche qui a besoin de Node passe par `nvm-exec`, depuis le dépôt, qui
+prend alors le `.nvmrc` —
+
+```ini
+WorkingDirectory=/opt/azcpge
+ExecStart=%h/.nvm/nvm-exec node scripts/une-tache.mjs
+```
+
+— jamais un chemin versionné (`~/.nvm/versions/node/v24…`), qu'une mise à
+jour casserait. Changer de Node, c'est changer `.nvmrc` et l'image ensemble.
+
 ## Responsive
 
 Tout composant est vérifié sur un téléphone avant d'être dit livré. Ce n'est
