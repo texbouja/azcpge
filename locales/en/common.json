@@ -2376,7 +2376,10 @@
       "retirer": "Remove access",
       "ajouter": "Grant",
       "ajouter_placeholder": "Student name or address",
-      "echec": "Unavailable. Try again later."
+      "echec": "Unavailable. Try again later.",
+      "renvoyer": "Resend the email",
+      "courrier_parti": "Email sent · {nom}",
+      "courrier_non_parti": "Email not sent · {nom}"
     }
   },
   "errors": {

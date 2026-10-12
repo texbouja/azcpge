@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Loader2, Plus, X } from 'lucide-react';
+import { Loader2, Mail, Plus, X } from 'lucide-react';
 import { apiFetch } from '@/lib/browser-navigation';
 import { getActiveAccountSlotHeaders } from '@/lib/auth/active-account-slot';
 import { SettingsSection } from '@/components/settings/settings-section';
@@ -10,7 +10,8 @@ import { SettingsSection } from '@/components/settings/settings-section';
 /**
  * **Paramètres › Overleaf** (0.07.1) — à sisadmin@ : les élèves à qui
  * Overleaf est ouvert. Un élève le demande par courrier ; on l'ajoute ici,
- * par son nom ou son adresse, et on peut le lui retirer.
+ * par son nom ou son adresse, et on peut le lui retirer. À l'ouverture, un
+ * courrier lui dit comment entrer (12 oct.) ; il se renvoie d'un geste.
  */
 interface Eleve {
   adresse: string;
@@ -23,6 +24,8 @@ export function OverleafSettings() {
   const [echec, setEchec] = useState(false);
   const [saisie, setSaisie] = useState('');
   const [enCours, setEnCours] = useState(false);
+  /** Le dernier courrier : à qui, et s'il est parti. */
+  const [courrier, setCourrier] = useState<{ nom: string; parti: boolean } | null>(null);
 
   const charger = useCallback(async () => {
     const r = await apiFetch('/api/identite/acces-overleaf', { headers: getActiveAccountSlotHeaders() }).catch(() => null);
@@ -38,13 +41,17 @@ export function OverleafSettings() {
   const s = saisie.trim().toLowerCase();
   const choisi = donnees?.eleves.find((e) => !accordes.has(e.adresse) && (e.adresse === s || `${e.nom} — ${e.adresse}`.toLowerCase() === s));
 
-  const changer = async (adresse: string, methode: 'POST' | 'DELETE') => {
+  const changer = async (adresse: string, methode: 'POST' | 'DELETE', renvoyer = false) => {
     setEnCours(true);
-    await apiFetch('/api/identite/acces-overleaf', {
+    setCourrier(null);
+    const r = await apiFetch('/api/identite/acces-overleaf', {
       method: methode,
       headers: { 'Content-Type': 'application/json', ...getActiveAccountSlotHeaders() },
-      body: JSON.stringify({ adresse }),
+      body: JSON.stringify({ adresse, renvoyer }),
     }).catch(() => null);
+    const corps = r?.ok ? ((await r.json().catch(() => ({}))) as { avise?: boolean | null }) : {};
+    const nom = donnees?.eleves.find((e) => e.adresse === adresse)?.nom ?? adresse;
+    if (typeof corps.avise === 'boolean') setCourrier({ nom, parti: corps.avise });
     setSaisie('');
     await charger();
     setEnCours(false);
@@ -72,10 +79,20 @@ export function OverleafSettings() {
               <button
                 type="button"
                 disabled={enCours}
+                onClick={() => void changer(a.adresse, 'POST', true)}
+                title={t('renvoyer')}
+                aria-label={t('renvoyer')}
+                className="ms-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+              >
+                <Mail className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                disabled={enCours}
                 onClick={() => void changer(a.adresse, 'DELETE')}
                 title={t('retirer')}
                 aria-label={t('retirer')}
-                className="ms-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive disabled:opacity-40"
+                className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive disabled:opacity-40"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -110,6 +127,11 @@ export function OverleafSettings() {
           {t('ajouter')}
         </button>
       </form>
+      {courrier && (
+        <p className={courrier.parti ? 'mt-2 text-xs text-muted-foreground' : 'mt-2 text-xs text-destructive'}>
+          {t(courrier.parti ? 'courrier_parti' : 'courrier_non_parti', { nom: courrier.nom })}
+        </p>
+      )}
     </SettingsSection>
   );
 }

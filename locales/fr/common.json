@@ -2376,7 +2376,10 @@
       "retirer": "Retirer l’accès",
       "ajouter": "Ouvrir",
       "ajouter_placeholder": "Nom ou adresse de l’élève",
-      "echec": "Indisponible. Réessayez plus tard."
+      "echec": "Indisponible. Réessayez plus tard.",
+      "renvoyer": "Renvoyer le courrier",
+      "courrier_parti": "Courrier envoyé · {nom}",
+      "courrier_non_parti": "Courrier non parti · {nom}"
     }
   },
   "errors": {
