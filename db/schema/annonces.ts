@@ -39,7 +39,12 @@ export const lmsAnnonces = pgTable(
     emiseLe: instant('emise_le')
       .notNull()
       .default(sql`now()`),
-    retireeLe: instant('retiree_le')
+    retireeLe: instant('retiree_le'),
+    /** Épinglée par le superStaff (0.34.3) : en tête du mur ; nulle, à sa place. */
+    epingleeLe: instant('epinglee_le'),
+    epingleePar: text('epinglee_par'),
+    /** La dernière retouche de son auteur (0.34.3). */
+    modifieeLe: instant('modifiee_le')
   },
   (table) => [index('lms_annonces_annee').on(table.annee, table.emiseLe), index('lms_annonces_auteur').on(table.auteur, table.annee)]
 );
