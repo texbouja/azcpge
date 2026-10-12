@@ -16,9 +16,13 @@ import { CarteDeRapport, type RapportAffiche } from "@/components/lms/carte-de-r
  * période en tête (jour, semaine, mois, trimestre, année) ; un seul champ de
  * filtre, à critères cumulables : matière, niveau, classe, colleur, élève.
  * Le filtre se tient au serveur, qui borne ce qu'il montre d'un coup.
+ * Deux onglets, colles et simulations (0.33.1) : la période et le filtre
+ * passent de l'un à l'autre.
  */
 type Critere = "matiere" | "niveau" | "classe" | "colleur" | "eleve";
 const GENRES: GenreDePeriode[] = ["jour", "semaine", "mois", "trimestre", "annee"];
+type Nature = "colle" | "simulation";
+const NATURES: Nature[] = ["colle", "simulation"];
 const MEMOIRE = "azcpge.sis.rapports-de-colle.v1";
 
 interface Rapport extends RapportAffiche {
@@ -37,7 +41,7 @@ interface Vue {
   rapports: Rapport[];
 }
 
-function lireLaMemoire(): { genre?: GenreDePeriode; filtres?: Filtre<Critere>[] } {
+function lireLaMemoire(): { nature?: Nature; genre?: GenreDePeriode; filtres?: Filtre<Critere>[] } {
   try {
     return JSON.parse(localStorage.getItem(MEMOIRE) ?? "{}");
   } catch {
@@ -52,6 +56,7 @@ export function RapportsDeColle() {
   const tl = useTranslations("lms");
   const locale = useLocale();
   const memoire = useRef(lireLaMemoire());
+  const [nature, setNature] = useState<Nature>(memoire.current.nature === "simulation" ? "simulation" : "colle");
   const [genre, setGenre] = useState<GenreDePeriode>(memoire.current.genre && GENRES.includes(memoire.current.genre) ? memoire.current.genre : "semaine");
   const [filtres, setFiltres] = useState<Filtre<Critere>[]>(memoire.current.filtres ?? []);
   const [periode, setPeriode] = useState<Periode | null>(null);
@@ -65,15 +70,15 @@ export function RapportsDeColle() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(MEMOIRE, JSON.stringify({ genre, filtres }));
+      localStorage.setItem(MEMOIRE, JSON.stringify({ nature, genre, filtres }));
     } catch {
       /* préférence de confort : sans stockage, l'écran reprend ses défauts */
     }
-  }, [genre, filtres]);
+  }, [nature, genre, filtres]);
 
-  const charger = useCallback(async (p: Periode | null, f: Filtre<Critere>[]) => {
+  const charger = useCallback(async (p: Periode | null, f: Filtre<Critere>[], n: Nature) => {
     setCharge(true);
-    const q = new URLSearchParams();
+    const q = new URLSearchParams({ nature: n });
     if (p) {
       q.set("du", p.du);
       q.set("au", p.au);
@@ -90,22 +95,22 @@ export function RapportsDeColle() {
   }, []);
 
   useEffect(() => {
-    void charger(periode, filtres);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- relire à chaque période et à chaque filtre
-  }, [periode?.du, periode?.au, filtres]);
+    void charger(periode, filtres, nature);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- relire à chaque période, à chaque filtre, à chaque onglet
+  }, [periode?.du, periode?.au, filtres, nature]);
 
   /** **Imprimer** : un PDF, un rapport par page, sous la période et le filtre actifs (lot 7). */
   const imprimer = async () => {
     if (!periode) return;
     setImpression("en_cours");
-    const q = new URLSearchParams({ du: periode.du, au: periode.au });
+    const q = new URLSearchParams({ du: periode.du, au: periode.au, nature });
     for (const x of filtres) q.append("f", `${x.critere}:${x.valeur}`);
     const r = await apiFetch(`/api/sis/rapports-de-colle/pdf?${q}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
     if (!r?.ok) return setImpression(r?.status === 413 ? "trop" : "echec");
     const url = URL.createObjectURL(await r.blob());
     const a = document.createElement("a");
     a.href = url;
-    a.download = `rapports-de-colle-${periode.du}-${periode.au}.pdf`;
+    a.download = `rapports-${nature === "simulation" ? "des-simulations" : "de-colle"}-${periode.du}-${periode.au}.pdf`;
     a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
     setImpression(null);
@@ -130,6 +135,20 @@ export function RapportsDeColle() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-3 px-4 py-4">
+      <div role="tablist" className="flex gap-4 border-b border-border text-sm">
+        {NATURES.map((n) => (
+          <button
+            key={n}
+            type="button"
+            role="tab"
+            aria-selected={nature === n}
+            onClick={() => setNature(n)}
+            className={cn("-mb-px border-b-2 px-1 pb-2", nature === n ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground")}
+          >
+            {t(`rapports_onglet_${n}`)}
+          </button>
+        ))}
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="hidden sm:block me-2 text-base font-semibold">{t("ecran_rapports_colles")}</h2>
         <div role="tablist" className="inline-flex flex-wrap rounded-md border border-border p-0.5 text-sm">
@@ -173,7 +192,7 @@ export function RapportsDeColle() {
       <ChampDeFiltres valeurs={vue?.valeurs ?? []} filtres={filtres} onChange={setFiltres} libelle={(c) => t(`rapports_critere_${c}`)} indication={t("rapports_filtre")} />
 
       {!vue ? (
-        <div className="py-10 text-center">{erreur ? <button type="button" onClick={() => void charger(periode, filtres)} className="text-sm underline">{tl("reessayer")}</button> : <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />}</div>
+        <div className="py-10 text-center">{erreur ? <button type="button" onClick={() => void charger(periode, filtres, nature)} className="text-sm underline">{tl("reessayer")}</button> : <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />}</div>
       ) : vue.rapports.length === 0 ? (
         <p className="text-sm text-muted-foreground">{tl("rapports_aucun")}</p>
       ) : (

@@ -4338,6 +4338,8 @@
     "rapports_impression_trop": "Too many reports: narrow the filter",
     "ecran_rapports_colles": "Colle reports",
     "rapports_colles_vide": "No report",
+    "rapports_onglet_colle": "Colles",
+    "rapports_onglet_simulation": "Mock orals",
     "rapports_annee": "Year",
     "rapports_compte": "{n, plural, =0 {No report} one {# report} other {# reports}}",
     "rapports_bornes": "{n} / {total}",
