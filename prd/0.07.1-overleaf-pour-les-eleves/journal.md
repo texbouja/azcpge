@@ -22,3 +22,17 @@ domaine permis → `return null`, connexion refusée. Le « non éprouvé » du
 11 oct. était donc un refus certain. Options présentées à Sadik : A domaine
 permis (barrière 2 levée), B tâche qui crée le compte des élèves accordés
 (deux barrières gardées ; recommandée), C création à la main.
+
+**Relevé (lot 4, 12 oct.).** Option B retenue (Sadik). Migration 0128
+passée (sauvegarde `avant-migration-2026-10-12T19-06-20Z`), bascule faite.
+`UserCreator.promises.createNewUser` éprouvé à vide dans le conteneur
+(chargé ; 33 comptes, ceux des professeurs). Tâches `overleaf-a-creer`
+(liste vide) et `overleaf-cree` (adresse non accordée : refus nommé)
+éprouvées à la main ; `azcpge-overleaf-eleves.timer` posé
+(`poser-les-taches.sh`), premier passage sous systemd : `success`.
+Le script n'appelle pas le Node de la machine (aucun depuis le 12 oct.) :
+`python3` pour le JSON et l'encodage, `node` dans le conteneur.
+
+**Non éprouvé** : la création réelle d'un compte, le courrier, et l'entrée
+de l'élève dans l'atelier — sans écrire à un vrai élève ni créer un compte
+Overleaf à blanc, à constater avec le premier élève accordé.
