@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, Loader2, MessageSquare, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowUpRight, Loader2, Menu, MessageSquare, Pencil, Pin, PinOff, Plus, Search, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { apiFetch } from "@/lib/browser-navigation";
+import { cn } from "@/lib/utils";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { Link } from "@/i18n/navigation";
 import { PlancheHtml } from "@/components/lms/planche-html";
@@ -133,7 +134,7 @@ export function LmsFlux({ titre, annoncer }: LmsFluxProps) {
         <ul className="space-y-3">
           {annonces.map((a) => (
             <li key={a.id}>
-              <CarteDAnnonce annonce={a} onRetiree={() => setAnnonces((v) => v.filter((x) => x.id !== a.id))} />
+              <CarteDAnnonce annonce={a} onRetiree={() => setAnnonces((v) => v.filter((x) => x.id !== a.id))} onChangee={() => void charger()} />
             </li>
           ))}
         </ul>
@@ -161,51 +162,107 @@ export function LmsFlux({ titre, annoncer }: LmsFluxProps) {
   );
 }
 
-function CarteDAnnonce({ annonce: a, onRetiree }: { annonce: AnnonceVue; onRetiree: () => void }) {
+/** **Le menu d'une carte** (0.34.3) : un bouton ☰, ses entrées dessous ; un clic dehors ou Échap le referme. */
+function MenuDeLaCarte({ entrees }: { entrees: Array<{ cle: string; icone: ReactNode; libelle: string; geste: () => void; danger?: boolean }> }) {
+  const t = useTranslations("lms");
+  const [ouvert, setOuvert] = useState(false);
+  const cadre = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!ouvert) return;
+    const dehors = (e: MouseEvent | TouchEvent) => {
+      if (cadre.current && !cadre.current.contains(e.target as Node)) setOuvert(false);
+    };
+    const echap = (e: KeyboardEvent) => e.key === "Escape" && setOuvert(false);
+    document.addEventListener("mousedown", dehors);
+    document.addEventListener("touchstart", dehors);
+    document.addEventListener("keydown", echap);
+    return () => {
+      document.removeEventListener("mousedown", dehors);
+      document.removeEventListener("touchstart", dehors);
+      document.removeEventListener("keydown", echap);
+    };
+  }, [ouvert]);
+  if (!entrees.length) return null;
+  return (
+    <div ref={cadre} className="relative -me-1 shrink-0">
+      <button
+        type="button"
+        onClick={() => setOuvert((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={ouvert}
+        title={t("annonce_menu")}
+        aria-label={t("annonce_menu")}
+        className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+      >
+        <Menu className="w-4 h-4" />
+      </button>
+      {ouvert && (
+        <div role="menu" className="absolute end-0 top-full z-30 mt-1 min-w-[10rem] rounded-md border border-border bg-background p-1 shadow-lg">
+          {entrees.map((e) => (
+            <button
+              key={e.cle}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOuvert(false);
+                e.geste();
+              }}
+              className={cn("flex w-full items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-muted", e.danger && "text-red-600 dark:text-red-400")}
+            >
+              {e.icone}
+              {e.libelle}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CarteDAnnonce({ annonce: a, onRetiree, onChangee }: { annonce: AnnonceVue; onRetiree: () => void; onChangee: () => void }) {
   const t = useTranslations("lms");
   const [ouvert, setOuvert] = useState(false);
   const [aRetirer, setARetirer] = useState(false);
+  const [aModifier, setAModifier] = useState(false);
   const retirer = async () => {
     const r = await apiFetch(`/api/lms/mur/${a.id}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() });
     setARetirer(false);
     if (r.ok) onRetiree();
   };
+  const epingler = async () => {
+    const r = await apiFetch(`/api/lms/mur/${a.id}/epingle`, { method: a.epinglee ? "DELETE" : "PUT", headers: getActiveAccountSlotHeaders() });
+    if (r.ok) onChangee();
+  };
   const [commentaires, setCommentaires] = useState(a.commentaires);
   const compter = useCallback((e: EtatDuFil) => setCommentaires(e.messages.filter((m) => !m.masque).length), []);
-  const publicLu = [
-    ...a.public.classes,
-    ...a.public.activites,
-    ...(a.public.eleves ? [t("flux_eleves", { n: a.public.eleves })] : []),
-    ...(a.public.professeurs ? [t("flux_professeurs", { n: a.public.professeurs })] : []),
+  const entrees = [
+    ...(a.gestes.modifier ? [{ cle: "modifier", icone: <Pencil className="w-4 h-4" />, libelle: t("annonce_modifier"), geste: () => setAModifier(true) }] : []),
+    ...(a.gestes.epingler
+      ? [
+          {
+            cle: "epingler",
+            icone: a.epinglee ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />,
+            libelle: t(a.epinglee ? "annonce_desepingler" : "annonce_epingler"),
+            geste: () => void epingler(),
+          },
+        ]
+      : []),
+    ...(a.gestes.retirer ? [{ cle: "retirer", icone: <Trash2 className="w-4 h-4" />, libelle: t("flux_retirer"), geste: () => setARetirer(true), danger: true }] : []),
   ];
   return (
     <article className="rounded-lg border border-border bg-background">
       <header className="border-b border-border px-4 pt-3 pb-2.5">
         <div className="flex items-start gap-2">
+          {a.epinglee && <Pin className="mt-1.5 w-4 h-4 shrink-0 text-primary" aria-label={t("annonce_epinglee")} />}
           <h3 className="min-w-0 flex-1 text-lg font-semibold leading-snug break-words">{a.titre}</h3>
-          {a.moderer && (
-            <button
-              type="button"
-              onClick={() => setARetirer(true)}
-              title={t("flux_retirer")}
-              aria-label={t("flux_retirer")}
-              className="-me-1 shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          )}
+          <MenuDeLaCarte entrees={entrees} />
         </div>
         <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-xs text-muted-foreground">
           <span className="font-medium text-foreground/80" title={a.auteur}>
             {a.nom}
           </span>
-          {publicLu.length > 0 && (
-            <>
-              <span aria-hidden>→</span>
-              <span className="min-w-0 break-words">{publicLu.join(" · ")}</span>
-            </>
-          )}
           <span className="ms-auto tabular-nums">{quand(a.emiseLe)}</span>
+          {a.modifieeLe && <span title={quand(a.modifieeLe)}>· {t("annonce_modifiee")}</span>}
         </p>
       </header>
       <div className="space-y-2 px-4 py-3">
@@ -234,6 +291,16 @@ function CarteDAnnonce({ annonce: a, onRetiree }: { annonce: AnnonceVue; onRetir
           </div>
         )}
       </footer>
+      {aModifier && (
+        <LmsNouvelleAnnonce
+          modifier={a.id}
+          onFerme={() => setAModifier(false)}
+          onPubliee={() => {
+            setAModifier(false);
+            onChangee();
+          }}
+        />
+      )}
       <ConfirmDialog
         isOpen={aRetirer}
         onClose={() => setARetirer(false)}

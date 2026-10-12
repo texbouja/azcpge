@@ -8,7 +8,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { Superposition } from "@/components/sis/superposition";
 import { cn } from "@/lib/utils";
-import type { PublicPossible } from "@/components/lms/types";
+import type { AnnonceAModifier, PublicPossible } from "@/components/lms/types";
 
 /** L'éditeur de *Planche* (0.34.2), chargé à l'ouverture de la modale. */
 const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
@@ -21,6 +21,8 @@ const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown"
 export interface LmsNouvelleAnnonceProps {
   onFerme: () => void;
   onPubliee: () => void;
+  /** **Modifier** l'annonce de cet identifiant (0.34.3) : la modale se remplit de ce qu'elle est. */
+  modifier?: string;
 }
 
 const basculer = (ensemble: Set<string>, id: string) => {
@@ -136,7 +138,7 @@ function ChoixParGroupe({
   );
 }
 
-export function LmsNouvelleAnnonce({ onFerme, onPubliee }: LmsNouvelleAnnonceProps) {
+export function LmsNouvelleAnnonce({ onFerme, onPubliee, modifier }: LmsNouvelleAnnonceProps) {
   const t = useTranslations("lms");
   const [possible, setPossible] = useState<PublicPossible | null>(null);
   const [classes, setClasses] = useState(new Set<string>());
@@ -148,6 +150,10 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee }: LmsNouvelleAnnoncePro
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [fautifs, setFautifs] = useState<string[]>([]);
+  /** L'annonce d'un cours garde le public du cours : il ne s'y choisit pas. */
+  const [origine, setOrigine] = useState("libre");
+  /** L'éditeur prend son texte à sa création : il attend celui de l'annonce à modifier. */
+  const [pret, setPret] = useState(!modifier);
   const champ = "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
 
   useEffect(() => {
@@ -155,6 +161,31 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee }: LmsNouvelleAnnoncePro
       .then(async (r) => (r.ok ? setPossible((await r.json()) as PublicPossible) : setErreur("indisponible")))
       .catch(() => setErreur("indisponible"));
   }, []);
+
+  // **Modifier** : l'annonce relue, son public replacé dans les listes — une
+  // classe retenue entière coche ses élèves ; un élève nommé, sa classe ; un
+  // professeur nommé, ses matières.
+  useEffect(() => {
+    if (!modifier || !possible) return;
+    apiFetch(`/api/lms/mur/${modifier}`, { headers: getActiveAccountSlotHeaders() })
+      .then(async (r) => {
+        if (!r.ok) return setErreur("indisponible");
+        const a = (await r.json()) as AnnonceAModifier;
+        const nommes = new Set(a.personnes);
+        const elevesNommes = possible.eleves.filter((e) => nommes.has(e.id));
+        const deLaClasse = possible.eleves.filter((e) => e.classeIds.some((c) => a.classes.includes(c)));
+        const profs = new Set(possible.professeurs.filter((p) => nommes.has(p.id)).map((p) => p.id));
+        setTitre(a.titre);
+        setTexte(a.texte);
+        setOrigine(a.origine);
+        setClasses(new Set([...a.classes, ...elevesNommes.flatMap((e) => e.classeIds)]));
+        setEleves(new Set([...deLaClasse, ...elevesNommes].map((e) => e.id)));
+        setProfesseurs(profs);
+        setMatieres(new Set(possible.matieres.filter((m) => m.professeurIds.some((p) => profs.has(p))).map((m) => m.id)));
+        setPret(true);
+      })
+      .catch(() => setErreur("indisponible"));
+  }, [modifier, possible]);
 
   const personnesEleves = useMemo(() => (possible?.eleves ?? []).map((e) => ({ id: e.id, nom: e.nom, groupeIds: e.classeIds })), [possible]);
   const personnesProfesseurs = useMemo(
@@ -173,8 +204,8 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee }: LmsNouvelleAnnoncePro
     setErreur(null);
     setFautifs([]);
     try {
-      const r = await apiFetch("/api/lms/mur", {
-        method: "POST",
+      const r = await apiFetch(modifier ? `/api/lms/mur/${modifier}` : "/api/lms/mur", {
+        method: modifier ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
         body: JSON.stringify({ titre, texte, classeIds: [...classes], eleves: [...eleves], professeurs: [...professeurs] }),
       });
@@ -190,18 +221,19 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee }: LmsNouvelleAnnoncePro
   };
 
   const cleErreur = erreur ? `erreur_${erreur}` : null;
-  const vide = eleves.size === 0 && professeurs.size === 0;
+  const duCours = origine === "cours";
+  const vide = !duCours && eleves.size === 0 && professeurs.size === 0;
 
   return (
     <Superposition>
       <form onSubmit={publier} className="w-full max-w-2xl max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg">
         <header className="sticky top-0 z-10 border-b border-border bg-background px-4 py-3">
-          <h2 className="text-base font-semibold">{t("nouvelle_annonce")}</h2>
+          <h2 className="text-base font-semibold">{t(modifier ? "modifier_annonce" : "nouvelle_annonce")}</h2>
         </header>
         <div className="space-y-4 px-4 py-4">
-          {!possible ? (
+          {!possible || !pret ? (
             !erreur && <Loader2 className="w-5 h-5 animate-spin text-muted-foreground mx-auto" />
-          ) : (
+          ) : duCours ? null : (
             <>
               <ChoixParGroupe
                 legende={t("annonce_eleves")}
@@ -238,7 +270,7 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee }: LmsNouvelleAnnoncePro
           <div className="space-y-1">
             <span className={cn("text-xs", fautifs.includes("texte") ? "text-red-500" : "text-muted-foreground")}>{t("champ_texte")}</span>
             <div className={cn("overflow-hidden rounded-md border", fautifs.includes("texte") ? "border-red-500" : "border-border")}>
-              <EditeurMarkdown valeur={texte} onChange={setTexte} />
+              {pret && <EditeurMarkdown valeur={texte} onChange={setTexte} />}
             </div>
           </div>
           {cleErreur && <p className="text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur) : t("erreur_indisponible")}</p>}
@@ -249,11 +281,11 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee }: LmsNouvelleAnnoncePro
           </button>
           <button
             type="submit"
-            disabled={enCours || vide || !possible || !texte.trim()}
+            disabled={enCours || vide || !possible || !pret || !texte.trim()}
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
           >
             {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
-            {t("publier")}
+            {t(modifier ? "enregistrer" : "publier")}
           </button>
         </footer>
       </form>
