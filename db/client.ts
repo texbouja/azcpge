@@ -10,6 +10,7 @@
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import postgres, { type Sql } from 'postgres';
 import * as schema from './schema';
+import { logger } from '@/lib/logger';
 
 let client: Sql | undefined;
 let base: PostgresJsDatabase<typeof schema> | undefined;
@@ -28,7 +29,9 @@ export function baseSis(): PostgresJsDatabase<typeof schema> {
   }
 
   if (!base) {
-    client = postgres(url, { prepare: false, max: 5 });
+    // Les avis de la base (une recherche de mots vides, 0.34.1) ne sont pas
+    // des erreurs : au niveau debug, pas sur la sortie à chaque frappe.
+    client = postgres(url, { prepare: false, max: 5, onnotice: (avis) => logger.debug('SIS : avis de la base', { message: avis.message }) });
     base = drizzle(client, { schema });
   }
 

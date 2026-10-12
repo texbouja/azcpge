@@ -1,5 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adressesDuPublic, emettre, lireLeFlux, publicRetenu } from '@/lib/lms/annonces';
+import {
+  adressesDuPublic,
+  emettre,
+  facettesDuMur,
+  lireLeFlux,
+  lireLesFiltresDuMur,
+  publicRetenu,
+  requeteDeRecherche,
+  retenueParLeFiltre,
+  valeursDuFiltre
+} from '@/lib/lms/annonces';
 import { exigerLeMur, publicPossible, vuesDesAnnonces } from '@/lib/lms/mur-route';
 import { echec } from '@/lib/lms/reponses';
 import { origineDe } from '@/lib/lms/origine';
@@ -11,20 +21,27 @@ import { logger } from '@/lib/logger';
 const PAGE = 20;
 
 /**
- * GET /api/lms/mur?depuis=<rang> — **le Flux** (chantier 0.34, lot 2) : les
- * annonces de l'année que qui demande peut lire, la plus récente en tête,
- * vingt par page. `suite` : le rang de la page d'après.
+ * GET /api/lms/mur?depuis=<rang>&q=<mots>&f=<critere:valeur>… — **les
+ * annonces** (chantier 0.34, lot 2) : celles de l'année que qui demande peut
+ * lire, la plus récente en tête, vingt par page. `suite` : le rang de la page
+ * d'après. `q` cherche dans le texte, `f` filtre (0.34.1) ; la première page
+ * porte les valeurs que le filtre propose.
  */
 export async function GET(request: NextRequest) {
   try {
     const mur = await exigerLeMur(request);
     if (!mur.ok) return mur.reponse;
     const depuis = Math.max(0, Number.parseInt(request.nextUrl.searchParams.get('depuis') ?? '0', 10) || 0);
-    const annonces = await lireLeFlux(mur.base, mur.lecteur, mur.anneeCourante, depuis, PAGE);
+    const p = request.nextUrl.searchParams;
+    const filtres = lireLesFiltresDuMur(p.getAll('f'));
+    const facettes = depuis === 0 || filtres.length ? await facettesDuMur(mur.base, mur.lecteur, mur.anneeCourante) : null;
+    const ids = facettes && filtres.length ? [...facettes].filter(([, f]) => retenueParLeFiltre(f, filtres)).map(([id]) => id) : undefined;
+    const annonces = await lireLeFlux(mur.base, mur.lecteur, mur.anneeCourante, depuis, PAGE, { requete: requeteDeRecherche(p.get('q') ?? ''), ids });
     return NextResponse.json({
       annonces: await vuesDesAnnonces(mur, mur.lecteur, annonces),
       suite: annonces.length === PAGE ? depuis + PAGE : null,
-      annoncer: mur.annoncer
+      annoncer: mur.annoncer,
+      ...(depuis === 0 && facettes ? { valeurs: valeursDuFiltre(facettes.values()) } : {})
     });
   } catch (error) {
     return echec(error);

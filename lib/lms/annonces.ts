@@ -1,7 +1,11 @@
-import { and, desc, eq, inArray, isNotNull, isNull, notInArray, or, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
+import { nomAffiche } from '@/lib/sis/noms';
 import {
+  affectations,
+  classes,
+  cohortes as lesCohortes,
   cohortesAnimateurs,
   cohortesMembres,
   inscriptions,
@@ -10,6 +14,7 @@ import {
   lmsAnnoncesCohortes,
   lmsAnnoncesPersonnes,
   lmsPublications,
+  matieres,
   personnes,
   type OrigineDAnnonce
 } from '@/db/schema';
@@ -124,15 +129,54 @@ export async function publicsDe(base: Base, ids: string[]): Promise<Map<string, 
 }
 
 /**
- * **Le Flux** d'un lecteur, pour une année : la plus récente en tête, par
+ * **La recherche** (0.34.1) : chaque mot tapé, un début de mot, tous requis —
+ * « trigo form » ; `null` sans mot. Seuls lettres et chiffres passent. Pur.
+ */
+export function requeteDeRecherche(texte: string): string | null {
+  const mots = texte.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  return mots.length ? mots.slice(0, 12).map((m) => `${m}:*`).join(' & ') : null;
+}
+
+/**
+ * Le texte d'une annonce tel que la carte le montre — le sien, ou celui de la
+ * publication, le nom de l'activité qu'elle annonce —, en français, sans
+ * accents (migration 0129).
+ */
+function trouveePar(requete: string): SQL {
+  // Des mots vides seuls (« le », « de ») ne cherchent rien : la requête s'ignore.
+  return sql`(numnode(to_tsquery('francais_sans_accents', ${requete})) = 0 OR to_tsvector('francais_sans_accents', concat_ws(' ', ${lmsAnnonces.titre}, ${lmsAnnonces.texte},
+    (SELECT concat_ws(' ', ${lmsPublications.titre}, ${lmsPublications.description}) FROM ${lmsPublications} WHERE ${lmsPublications.id} = ${lmsAnnonces.publicationId}),
+    (SELECT ${lesCohortes.nom} FROM ${lesCohortes} WHERE ${lesCohortes.id} = ${lmsAnnonces.cohorteId})))
+    @@ to_tsquery('francais_sans_accents', ${requete}))`;
+}
+
+/** Ce que l'écran demande en plus de l'année : les mots, les annonces que le filtre retient. */
+export interface Tri {
+  requete?: string | null;
+  /** Les annonces que le filtre retient ; absent, pas de filtre. */
+  ids?: string[];
+}
+
+/**
+ * **Les annonces** d'un lecteur, pour une année : la plus récente en tête, par
  * pages. Par rang, non par instant : la base garde la microseconde, le
  * navigateur la milliseconde, et un curseur d'instant perdrait des lignes.
  */
-export async function lireLeFlux(base: Base, lecteur: Lecteur, annee: string, depuis: number, limite: number): Promise<Annonce[]> {
+export async function lireLeFlux(base: Base, lecteur: Lecteur, annee: string, depuis: number, limite: number, tri: Tri = {}): Promise<Annonce[]> {
+  if (tri.ids && !tri.ids.length) return [];
   const lignes = await base
     .select()
     .from(lmsAnnonces)
-    .where(and(eq(lmsAnnonces.annee, annee), isNull(lmsAnnonces.retireeLe), sansPublicationRetiree(base), lisiblesPar(base, lecteur)))
+    .where(
+      and(
+        eq(lmsAnnonces.annee, annee),
+        isNull(lmsAnnonces.retireeLe),
+        sansPublicationRetiree(base),
+        lisiblesPar(base, lecteur),
+        tri.ids ? inArray(lmsAnnonces.id, tri.ids) : undefined,
+        tri.requete ? trouveePar(tri.requete) : undefined
+      )
+    )
     .orderBy(desc(lmsAnnonces.emiseLe), desc(lmsAnnonces.id))
     .offset(depuis)
     .limit(limite);
@@ -141,6 +185,119 @@ export async function lireLeFlux(base: Base, lecteur: Lecteur, annee: string, de
     lignes.map((l) => l.id)
   );
   return lignes.map((l) => ({ ...l, ...(publics.get(l.id) ?? { classes: [], cohortes: [], personnes: [] }) }));
+}
+
+/** **Le filtre du mur** (0.34.1) : trois critères, cumulables. */
+export const CRITERES_DU_MUR = ['matiere', 'classe', 'auteur'] as const;
+export type CritereDuMur = (typeof CRITERES_DU_MUR)[number];
+export type Facettes = Record<CritereDuMur, string[]>;
+
+/**
+ * **Les valeurs du filtre**, annonce par annonce, pour ce que le lecteur lit
+ * cette année (plan § 3) :
+ *
+ * - la **matière** du cours ou de la publication annoncés ; d'une annonce
+ *   libre, celles que son auteur enseigne cette année ;
+ * - les **classes** du public, et celles des élèves nommés ;
+ * - l'**auteur**.
+ *
+ * En noms, comme l'écran les propose.
+ */
+export async function facettesDuMur(base: Base, lecteur: Lecteur, annee: string): Promise<Map<string, Facettes>> {
+  const lignes = await base
+    .select({ id: lmsAnnonces.id, auteur: lmsAnnonces.auteur, origine: lmsAnnonces.origine, matiereId: lmsAnnonces.matiereId, publicationId: lmsAnnonces.publicationId })
+    .from(lmsAnnonces)
+    .where(and(eq(lmsAnnonces.annee, annee), isNull(lmsAnnonces.retireeLe), sansPublicationRetiree(base), lisiblesPar(base, lecteur)));
+  const facettes = new Map<string, Facettes>();
+  if (!lignes.length) return facettes;
+
+  const publics = await publicsDe(
+    base,
+    lignes.map((l) => l.id)
+  );
+  const auteurs = [...new Set(lignes.map((l) => l.auteur.toLowerCase()))];
+  const nommes = [...new Set([...publics.values()].flatMap((p) => p.personnes))];
+  const lesPublications = [...new Set(lignes.map((l) => l.publicationId).filter((p): p is string => !!p))];
+  const [lesAuteurs, enseigne, classesDesNommes, matiereDesPublications] = await Promise.all([
+    base.select({ email: personnes.email, prenom: personnes.prenom, nom: personnes.nom }).from(personnes).where(inArray(sql`lower(${personnes.email})`, auteurs)),
+    base
+      .select({ email: personnes.email, matiereId: affectations.matiereId })
+      .from(affectations)
+      .innerJoin(personnes, eq(personnes.id, affectations.personneId))
+      .innerJoin(classes, eq(classes.id, affectations.classeId))
+      .where(and(eq(classes.annee, annee), inArray(sql`lower(${personnes.email})`, auteurs))),
+    nommes.length
+      ? base
+          .select({ personneId: inscriptions.personneId, classeId: inscriptions.classeId })
+          .from(inscriptions)
+          .where(and(inArray(inscriptions.personneId, nommes), eq(inscriptions.annee, annee)))
+      : [],
+    lesPublications.length ? base.select({ id: lmsPublications.id, matiereId: lmsPublications.matiereId }).from(lmsPublications).where(inArray(lmsPublications.id, lesPublications)) : []
+  ]);
+
+  const matiereDe = new Map(matiereDesPublications.map((p) => [p.id, p.matiereId]));
+  const enseigneDe = new Map<string, string[]>();
+  for (const e of enseigne) if (e.matiereId) enseigneDe.set(e.email.toLowerCase(), [...(enseigneDe.get(e.email.toLowerCase()) ?? []), e.matiereId]);
+  const classesDe = new Map<string, string[]>();
+  for (const i of classesDesNommes) classesDe.set(i.personneId, [...(classesDe.get(i.personneId) ?? []), i.classeId]);
+
+  const parAnnonce = lignes.map((l) => {
+    const pub = publics.get(l.id) ?? { classes: [], cohortes: [], personnes: [] };
+    const matiere = l.matiereId ?? (l.publicationId ? matiereDe.get(l.publicationId) : null);
+    return {
+      id: l.id,
+      auteur: l.auteur.toLowerCase(),
+      matieres: matiere ? [matiere] : l.origine === 'libre' ? (enseigneDe.get(l.auteur.toLowerCase()) ?? []) : [],
+      classes: [...pub.classes, ...pub.personnes.flatMap((p) => classesDe.get(p) ?? [])]
+    };
+  });
+
+  const idsMatieres = [...new Set(parAnnonce.flatMap((a) => a.matieres))];
+  const idsClasses = [...new Set(parAnnonce.flatMap((a) => a.classes))];
+  const [nomsMatieres, nomsClasses] = await Promise.all([
+    idsMatieres.length ? base.select({ id: matieres.id, nom: matieres.nom }).from(matieres).where(inArray(matieres.id, idsMatieres)) : [],
+    idsClasses.length ? base.select({ id: classes.id, nom: classes.nom }).from(classes).where(inArray(classes.id, idsClasses)) : []
+  ]);
+  const matiere = new Map(nomsMatieres.map((m) => [m.id, m.nom]));
+  const classe = new Map(nomsClasses.map((c) => [c.id, c.nom]));
+  const auteur = new Map(lesAuteurs.map((a) => [a.email.toLowerCase(), nomAffiche(a.prenom, a.nom)]));
+
+  for (const a of parAnnonce) {
+    facettes.set(a.id, {
+      matiere: [...new Set(a.matieres.map((m) => matiere.get(m) ?? m))],
+      classe: [...new Set(a.classes.map((c) => classe.get(c) ?? c))],
+      auteur: [auteur.get(a.auteur) ?? a.auteur]
+    });
+  }
+  return facettes;
+}
+
+export interface FiltreDuMur {
+  critere: CritereDuMur;
+  valeur: string;
+}
+
+/** `critere:valeur`, tels que l'écran les envoie ; un critère inconnu est ignoré. Pur. */
+export function lireLesFiltresDuMur(brut: string[]): FiltreDuMur[] {
+  return brut.flatMap((f) => {
+    const i = f.indexOf(':');
+    const critere = f.slice(0, i) as CritereDuMur;
+    return i > 0 && CRITERES_DU_MUR.includes(critere) ? [{ critere, valeur: f.slice(i + 1) }] : [];
+  });
+}
+
+/** Deux critères se cumulent ; deux valeurs d'un critère s'additionnent. Pur. */
+export function retenueParLeFiltre(facettes: Facettes, filtres: FiltreDuMur[]): boolean {
+  const parCritere = new Map<CritereDuMur, string[]>();
+  for (const f of filtres) parCritere.set(f.critere, [...(parCritere.get(f.critere) ?? []), f.valeur]);
+  return [...parCritere].every(([critere, valeurs]) => facettes[critere].some((v) => valeurs.includes(v)));
+}
+
+/** Les valeurs que le filtre propose : une fois chacune, rangées. Pur. */
+export function valeursDuFiltre(facettes: Iterable<Facettes>): FiltreDuMur[] {
+  const vues = new Map<string, FiltreDuMur>();
+  for (const f of facettes) for (const critere of CRITERES_DU_MUR) for (const valeur of f[critere]) vues.set(`${critere}|${valeur}`, { critere, valeur });
+  return [...vues.values()].sort((a, b) => a.critere.localeCompare(b.critere) || a.valeur.localeCompare(b.valeur, 'fr', { numeric: true }));
 }
 
 /** Une annonce et son public ; `null` si elle n'existe pas. */

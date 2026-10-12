@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, Loader2, MessageSquare, Plus, Trash2 } from "lucide-react";
+import { ArrowUpRight, Loader2, MessageSquare, Plus, Search, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -11,12 +11,16 @@ import { TexteDeMessage } from "@/components/fils/texte";
 import { Fil, type EtatDuFil } from "@/components/fils/fil";
 import type { AnnonceVue } from "@/components/lms/types";
 import { LmsNouvelleAnnonce } from "@/components/lms/lms-nouvelle-annonce";
+import { ChampDeFiltres, type Filtre } from "@/components/lms/champ-de-filtres";
+
+type Critere = "matiere" | "classe" | "auteur";
 
 /**
  * **Les annonces** (chantier 0.34, lot 2 ; le *Flux* jusqu'à 0.34.1) — ce que
  * qui lit peut lire, la plus récente en tête. Une carte : qui, quand, à qui,
  * le titre, le texte, le lien de ce qu'elle annonce. *Nouvelle annonce* est
- * un bouton de l'écran, à qui peut annoncer (0.34.1).
+ * un bouton de l'écran, à qui peut annoncer (0.34.1). La recherche en texte
+ * intégral et le filtre (matière, classe, auteur) se tiennent au serveur.
  */
 export interface LmsFluxProps {
   titre: string;
@@ -33,21 +37,42 @@ export function LmsFlux({ titre, annoncer }: LmsFluxProps) {
   const [phase, setPhase] = useState<"chargement" | "pret" | "erreur">("chargement");
   const [encore, setEncore] = useState(false);
   const [nouvelle, setNouvelle] = useState(false);
+  const [frappe, setFrappe] = useState("");
+  /** Les mots cherchés : la frappe, une fois posée. */
+  const [mots, setMots] = useState("");
+  const [filtres, setFiltres] = useState<Filtre<Critere>[]>([]);
+  const [valeurs, setValeurs] = useState<Filtre<Critere>[]>([]);
+  /** La dernière lecture demandée : une réponse lente d'avant ne l'écrase pas. */
+  const demande = useRef(0);
 
-  const lire = useCallback(async (depuis: number) => {
-    const reponse = await apiFetch(`/api/lms/mur?depuis=${depuis}`, { headers: getActiveAccountSlotHeaders() });
-    if (!reponse.ok) throw new Error(String(reponse.status));
-    return (await reponse.json()) as { annonces: AnnonceVue[]; suite: number | null };
-  }, []);
+  useEffect(() => {
+    const minuterie = window.setTimeout(() => setMots(frappe.trim()), 300);
+    return () => window.clearTimeout(minuterie);
+  }, [frappe]);
+
+  const lire = useCallback(
+    async (depuis: number) => {
+      const q = new URLSearchParams({ depuis: String(depuis) });
+      if (mots) q.set("q", mots);
+      for (const f of filtres) q.append("f", `${f.critere}:${f.valeur}`);
+      const reponse = await apiFetch(`/api/lms/mur?${q}`, { headers: getActiveAccountSlotHeaders() });
+      if (!reponse.ok) throw new Error(String(reponse.status));
+      return (await reponse.json()) as { annonces: AnnonceVue[]; suite: number | null; valeurs?: Filtre<Critere>[] };
+    },
+    [mots, filtres]
+  );
 
   const charger = useCallback(async () => {
+    const n = ++demande.current;
     try {
       const page = await lire(0);
+      if (n !== demande.current) return;
       setAnnonces(page.annonces);
       setSuite(page.suite);
+      if (page.valeurs) setValeurs(page.valeurs);
       setPhase("pret");
     } catch {
-      setPhase("erreur");
+      if (n === demande.current) setPhase("erreur");
     }
   }, [lire]);
 
@@ -58,8 +83,10 @@ export function LmsFlux({ titre, annoncer }: LmsFluxProps) {
   const plus = async () => {
     if (suite === null) return;
     setEncore(true);
+    const n = demande.current;
     try {
       const page = await lire(suite);
+      if (n !== demande.current) return;
       // Une annonce parue entre deux pages décale les rangs : on ne la montre qu'une fois.
       setAnnonces((avant) => [...avant, ...page.annonces.filter((a) => !avant.some((x) => x.id === a.id))]);
       setSuite(page.suite);
@@ -83,6 +110,18 @@ export function LmsFlux({ titre, annoncer }: LmsFluxProps) {
           </button>
         )}
       </div>
+
+      <div className="relative">
+        <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <input
+          type="search"
+          value={frappe}
+          onChange={(e) => setFrappe(e.target.value)}
+          placeholder={t("rechercher")}
+          className="w-full rounded-md border border-border bg-background ps-9 pe-3 py-2 text-sm"
+        />
+      </div>
+      <ChampDeFiltres valeurs={valeurs} filtres={filtres} onChange={setFiltres} libelle={(c) => t(`mur_critere_${c}`)} indication={t("mur_filtre")} />
 
       {phase === "chargement" ? (
         <Loader2 className="w-5 h-5 animate-spin text-muted-foreground mx-auto" />
