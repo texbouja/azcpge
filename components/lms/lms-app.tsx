@@ -46,9 +46,8 @@ export interface LmsAppProps {
 
 
 const HREF_PARTAGES = "/lms/partages";
-/** Le mur (0.34) : le Flux, et la modale d'une annonce nouvelle. */
-const HREF_FLUX = "/lms/annonces";
-const HREF_NOUVELLE_ANNONCE = "/lms/nouvelle-annonce";
+/** Le mur du centre (0.34, 0.34.1) : les annonces. */
+const HREF_ANNONCES = "/lms/annonces";
 const HREF_ADMINISTRATION = "/lms/administration";
 // Le mot visible est « activité » ; le code garde « cohorte » (AGENTS.md).
 const HREF_COLLES = "/lms/colles";
@@ -125,11 +124,11 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
 
   const sections = useMemo(() => {
     if (!donnees) return [];
-    // **Annonces** (0.34), en tête : *Nouvelle annonce* à qui annonce, le Flux à tous.
+    // **Le mur du centre** (0.34.1), en tête : les annonces, à tous.
     const annonces = {
       id: "annonces",
-      titre: t("section_annonces"),
-      entrees: [...(donnees.annoncer ? [{ href: HREF_NOUVELLE_ANNONCE, libelle: t("nouvelle_annonce") }] : []), { href: HREF_FLUX, libelle: t("flux") }],
+      titre: t("section_mur"),
+      entrees: [{ href: HREF_ANNONCES, libelle: t("annonces") }],
     };
     const montees = monterLaBarre(donnees, annee, {
       mesCours: t("section_mes_cours"),
@@ -209,7 +208,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
   // `/lms` seul mène où il menait : la première entrée hors des annonces ;
   // sans autre entrée (le staff), le Flux — jamais la modale d'une annonce.
   const regardee =
-    toutes.find((e) => e.href === cheminDemande) ?? sections.slice(1).flatMap((s) => s.entrees)[0] ?? toutes.find((e) => e.href === HREF_FLUX);
+    toutes.find((e) => e.href === cheminDemande) ?? sections.slice(1).flatMap((s) => s.entrees)[0] ?? toutes.find((e) => e.href === HREF_ANNONCES);
 
   const portee = useMemo<Portee | null>(() => {
     if (!regardee) return null;
@@ -243,8 +242,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (nature) return nature.nom;
     if (regardee.href === HREF_ARCHIVES) return t("archives");
     if (regardee.href === HREF_PARTAGES) return t("partages");
-    if (regardee.href === HREF_FLUX) return t("flux");
-    if (regardee.href === HREF_NOUVELLE_ANNONCE) return t("nouvelle_annonce");
+    if (regardee.href === HREF_ANNONCES) return t("annonces");
     if (regardee.href === HREF_ADMINISTRATION) return t("administration");
     return t("title");
   }, [donnees, regardee, t]);
@@ -399,13 +397,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
           {!inlineApp && <MobileHeader title={titre} sidebarId={idDuPanneau} />}
 
           <main data-tour="lms-contenu" className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
-            {regardee?.href === HREF_FLUX || regardee?.href === HREF_NOUVELLE_ANNONCE ? (
-              <LmsFlux
-                key={regardee.href}
-                titre={regardee.href === HREF_FLUX ? titre : t("flux")}
-                nouvelle={regardee.href === HREF_NOUVELLE_ANNONCE}
-                onFermeLaNouvelle={() => router.push(HREF_FLUX as never)}
-              />
+            {regardee?.href === HREF_ANNONCES ? (
+              <LmsFlux titre={titre} annoncer={!!donnees.annoncer} />
             ) : regardee?.href === HREF_COLLES ? (
               <LmsColles titre={titre} />
             ) : regardee?.href === HREF_SIMULATIONS ? (

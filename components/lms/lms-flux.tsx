@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, Loader2, MessageSquare, Trash2 } from "lucide-react";
+import { ArrowUpRight, Loader2, MessageSquare, Plus, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -13,26 +13,26 @@ import type { AnnonceVue } from "@/components/lms/types";
 import { LmsNouvelleAnnonce } from "@/components/lms/lms-nouvelle-annonce";
 
 /**
- * **Le Flux** (chantier 0.34, lot 2) — les annonces que qui lit peut lire, la
- * plus récente en tête. Une carte : qui, quand, à qui, le titre, le texte, le
- * lien de ce qu'elle annonce.
+ * **Les annonces** (chantier 0.34, lot 2 ; le *Flux* jusqu'à 0.34.1) — ce que
+ * qui lit peut lire, la plus récente en tête. Une carte : qui, quand, à qui,
+ * le titre, le texte, le lien de ce qu'elle annonce. *Nouvelle annonce* est
+ * un bouton de l'écran, à qui peut annoncer (0.34.1).
  */
 export interface LmsFluxProps {
   titre: string;
-  /** *Nouvelle annonce* : la modale s'ouvre par-dessus le Flux. */
-  nouvelle?: boolean;
-  onFermeLaNouvelle?: () => void;
+  annoncer: boolean;
 }
 
 /** `30/09/26 22:14` — l'heure murale telle qu'elle vient, sans fuseau. */
 const quand = (mural: string) => `${mural.slice(8, 10)}/${mural.slice(5, 7)}/${mural.slice(2, 4)} ${mural.slice(11, 16)}`;
 
-export function LmsFlux({ titre, nouvelle = false, onFermeLaNouvelle }: LmsFluxProps) {
+export function LmsFlux({ titre, annoncer }: LmsFluxProps) {
   const t = useTranslations("lms");
   const [annonces, setAnnonces] = useState<AnnonceVue[]>([]);
   const [suite, setSuite] = useState<number | null>(null);
   const [phase, setPhase] = useState<"chargement" | "pret" | "erreur">("chargement");
   const [encore, setEncore] = useState(false);
+  const [nouvelle, setNouvelle] = useState(false);
 
   const lire = useCallback(async (depuis: number) => {
     const reponse = await apiFetch(`/api/lms/mur?depuis=${depuis}`, { headers: getActiveAccountSlotHeaders() });
@@ -72,6 +72,16 @@ export function LmsFlux({ titre, nouvelle = false, onFermeLaNouvelle }: LmsFluxP
     <div className="max-w-2xl mx-auto px-4 py-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="hidden md:block text-lg font-semibold truncate">{titre}</h2>
+        {annoncer && (
+          <button
+            type="button"
+            onClick={() => setNouvelle(true)}
+            className="ms-auto inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:bg-primary/90"
+          >
+            <Plus className="w-4 h-4" />
+            {t("nouvelle_annonce")}
+          </button>
+        )}
       </div>
 
       {phase === "chargement" ? (
@@ -90,7 +100,15 @@ export function LmsFlux({ titre, nouvelle = false, onFermeLaNouvelle }: LmsFluxP
         </ul>
       )}
 
-      {nouvelle && <LmsNouvelleAnnonce onFerme={() => onFermeLaNouvelle?.()} onPubliee={() => onFermeLaNouvelle?.()} />}
+      {nouvelle && (
+        <LmsNouvelleAnnonce
+          onFerme={() => setNouvelle(false)}
+          onPubliee={() => {
+            setNouvelle(false);
+            void charger();
+          }}
+        />
+      )}
 
       {suite !== null && (
         <div className="flex justify-center">
