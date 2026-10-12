@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -8,6 +9,9 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { Superposition } from "@/components/sis/superposition";
 import { cn } from "@/lib/utils";
 import type { PublicPossible } from "@/components/lms/types";
+
+/** L'éditeur de *Planche* (0.34.2), chargé à l'ouverture de la modale. */
+const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
 
 /**
  * **Nouvelle annonce** (chantier 0.34, lot 3) — la modale : les élèves par
@@ -215,10 +219,12 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee }: LmsNouvelleAnnoncePro
             <span className={cn("text-xs", fautifs.includes("titre") ? "text-red-500" : "text-muted-foreground")}>{t("champ_titre")}</span>
             <input value={titre} onChange={(e) => setTitre(e.target.value)} maxLength={200} required className={champ} />
           </label>
-          <label className="block space-y-1">
+          <div className="space-y-1">
             <span className={cn("text-xs", fautifs.includes("texte") ? "text-red-500" : "text-muted-foreground")}>{t("champ_texte")}</span>
-            <textarea value={texte} onChange={(e) => setTexte(e.target.value)} rows={6} required title={t("annonce_syntaxe")} className={champ} />
-          </label>
+            <div className={cn("overflow-hidden rounded-md border", fautifs.includes("texte") ? "border-red-500" : "border-border")}>
+              <EditeurMarkdown valeur={texte} onChange={setTexte} />
+            </div>
+          </div>
           {cleErreur && <p className="text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur) : t("erreur_indisponible")}</p>}
         </div>
         <footer className="sticky bottom-0 flex justify-end gap-2 border-t border-border bg-background px-4 py-3">
@@ -227,7 +233,7 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee }: LmsNouvelleAnnoncePro
           </button>
           <button
             type="submit"
-            disabled={enCours || vide || !possible}
+            disabled={enCours || vide || !possible || !texte.trim()}
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
           >
             {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
