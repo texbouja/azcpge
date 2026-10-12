@@ -60,3 +60,24 @@ place si elle répond. Le mur garde qui l'a épinglée et quand.
 | 1 | la base | migration 0130 : `epinglee_le`, `epinglee_par`, `modifiee_le` ; le droit `tenir_le_mur` du superStaff ; additive, passée avant la bascule |
 | 2 | le serveur | modifier (auteur), retirer (auteur, superStaff), épingler (superStaff), l'ordre ; épreuves |
 | 3 | l'écran | le menu, la modale de modification, la punaise, le public retiré ; poste et téléphone |
+
+## 6. Recette (13 oct.)
+
+En ligne, compte de recette de la scolarité (staff), deux annonces d'essai
+écrites en base (public : la classe DÉMO, aucun courrier) — une d'un
+cours, une libre, plus ancienne, épinglée. 390 px et 1280 px :
+
+- l'épinglée en tête, sa punaise ; le public n'est plus sur la carte ;
+- le menu ☰ de l'auteur : *Modifier*, *Retirer* — pas *Épingler* ;
+- *Modifier* l'annonce du cours : la modale remplie, sans public ; le titre
+  corrigé s'enregistre, la carte dit *modifiée* ;
+- *Modifier* l'annonce libre : son public (DÉMO) n'est pas proposé,
+  *Enregistrer* reste éteint ;
+- *Retirer* : l'annonce quitte le mur.
+
+**Non éprouvé en ligne** : *Épingler* par le superStaff — aucun compte de
+recette ne l'est ; le droit et l'ordre le sont par les épreuves. Le public
+replacé dans la modale l'est aussi (`publicDansLaModale`) : toutes les
+classes ont des élèves, une annonce d'essai leur serait montrée.
+
+Annonces d'essai, mot de passe et sessions de la recette retirés.
