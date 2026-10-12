@@ -6,6 +6,7 @@
 #   scripts/tache-du-socle.sh horloge [--pour-de-vrai]   ce que l'agenda du SIS dit échu
 #   scripts/tache-du-socle.sh roles [--pour-de-vrai]
 #   scripts/tache-du-socle.sh plafonds [--pour-de-vrai]
+#   scripts/tache-du-socle.sh overleaf-cree --pour-de-vrai 'adresse=x%40centre'   (0.07.1)
 #
 # Une seule minuterie les fait battre, `azcpge-horloge` (0.10.6) : l'agenda
 # vit dans le SIS (`lib/horloge/agenda.ts`).
@@ -14,6 +15,10 @@ set -eu
 TACHE=${1:?usage : tache-du-socle.sh <tache> [--pour-de-vrai]}
 VRAI=""
 [ "${2:-}" = "--pour-de-vrai" ] && VRAI="?pour-de-vrai=1"
+# Un paramètre de plus, déjà encodé par l'appelant (`adresse=…`).
+if [ -n "${3:-}" ]; then
+  if [ -n "$VRAI" ]; then VRAI="$VRAI&$3"; else VRAI="?$3"; fi
+fi
 
 ENV_FILE=${AZCPGE_ENV:-/opt/secrets/azcpge.env}
 SOCLE=${AZCPGE_LOCAL:-http://127.0.0.1:3095}
