@@ -80,7 +80,7 @@ function ChoixParGroupe({
   };
 
   return (
-    <fieldset className="space-y-1">
+    <fieldset className="min-w-0 space-y-1">
       <legend className={cn("text-xs", fautif ? "text-red-500" : "text-muted-foreground")}>
         {legende} {coches.size > 0 && <span className="tabular-nums">{coches.size}</span>}
       </legend>
