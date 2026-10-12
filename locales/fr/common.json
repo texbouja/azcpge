@@ -4117,6 +4117,8 @@
     "nouvelle_annonce": "Nouvelle annonce",
     "annonce_eleves": "Élèves",
     "annonce_professeurs": "Professeurs",
+    "annonce_toutes_classes": "Toutes les classes",
+    "annonce_tous_enseignants": "Tous les enseignants",
     "annonce_tous": "Tous",
     "annonce_filtrer": "Filtrer",
     "erreur_public_vide": "Aucun destinataire",

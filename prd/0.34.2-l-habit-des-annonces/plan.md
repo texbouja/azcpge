@@ -27,9 +27,17 @@ garde le Markdown écrit, comme avant.
 texte riche se garde en JSON de l'éditeur, et l'annonce n'a qu'une colonne
 de texte, que le courrier reprend tel quel.
 
-## 3. Les lots
+## 3. Tout d'un coup
+
+Sadik, 13 oct. : une case *Toutes les classes* et une case *Tous les
+enseignants*, en tête de chaque liste de *Nouvelle annonce*. Elle coche
+tous les groupes et leurs personnes ; décochée, elle vide la liste.
+Chaque classe ainsi cochée en entier est retenue comme classe (0.34 § 2).
+
+## 4. Les lots
 
 | lot | | ce qui se montre |
 | --- | --- | --- |
 | 1 | la carte | le titre en tête, le sous-titre, le corps rendu ; poste et téléphone |
 | 2 | l'éditeur | dans *Nouvelle annonce* et l'annonce d'un cours ; poste et téléphone |
+| 3 | tout d'un coup | *Toutes les classes*, *Tous les enseignants* ; poste et téléphone |

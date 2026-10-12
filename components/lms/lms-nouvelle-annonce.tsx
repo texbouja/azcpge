@@ -34,10 +34,12 @@ const basculer = (ensemble: Set<string>, id: string) => {
  * **Des personnes par groupe** — des classes ou des matières, en cases ;
  * dessous, les personnes des groupes cochés, *Tous* et un filtre. Cocher un
  * groupe coche ses personnes ; le décocher emporte celles qu'aucun autre
- * groupe coché ne montre.
+ * groupe coché ne montre. En tête, une case pour tous les groupes d'un
+ * coup (0.34.2).
  */
 function ChoixParGroupe({
   legende,
+  toutLibelle,
   groupes,
   personnes,
   groupesCoches,
@@ -46,6 +48,8 @@ function ChoixParGroupe({
   fautif,
 }: {
   legende: string;
+  /** « Toutes les classes », « Tous les enseignants ». */
+  toutLibelle: string;
   groupes: Array<{ id: string; nom: string }>;
   personnes: Array<{ id: string; nom: string; groupeIds: string[] }>;
   groupesCoches: Set<string>;
@@ -61,6 +65,12 @@ function ChoixParGroupe({
   const vues = f ? visibles.filter((p) => p.nom.toLowerCase().includes(f)) : visibles;
   const tous = visibles.length > 0 && visibles.every((p) => coches.has(p.id));
 
+  const toutCoche = groupes.length > 0 && groupes.every((g) => groupesCoches.has(g.id));
+  const basculerTout = () =>
+    toutCoche
+      ? onChange(new Set(), new Set())
+      : onChange(new Set(groupes.map((g) => g.id)), new Set([...coches, ...personnes.filter((p) => p.groupeIds.length > 0).map((p) => p.id)]));
+
   const basculerGroupe = (id: string) => {
     const apres = basculer(groupesCoches, id);
     const du = personnes.filter((p) => p.groupeIds.includes(id)).map((p) => p.id);
@@ -75,6 +85,10 @@ function ChoixParGroupe({
         {legende} {coches.size > 0 && <span className="tabular-nums">{coches.size}</span>}
       </legend>
       <div className="flex flex-wrap gap-x-3 gap-y-1">
+        <label className="inline-flex items-center gap-1.5 text-sm font-medium">
+          <input type="checkbox" checked={toutCoche} onChange={basculerTout} />
+          {toutLibelle}
+        </label>
         {groupes.map((g) => (
           <label key={g.id} className="inline-flex items-center gap-1.5 text-sm">
             <input type="checkbox" checked={groupesCoches.has(g.id)} onChange={() => basculerGroupe(g.id)} />
@@ -191,6 +205,7 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee }: LmsNouvelleAnnoncePro
             <>
               <ChoixParGroupe
                 legende={t("annonce_eleves")}
+                toutLibelle={t("annonce_toutes_classes")}
                 groupes={possible.classes}
                 personnes={personnesEleves}
                 groupesCoches={classes}
@@ -203,6 +218,7 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee }: LmsNouvelleAnnoncePro
               />
               <ChoixParGroupe
                 legende={t("annonce_professeurs")}
+                toutLibelle={t("annonce_tous_enseignants")}
                 groupes={possible.matieres}
                 personnes={personnesProfesseurs}
                 groupesCoches={matieres}

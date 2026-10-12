@@ -4117,6 +4117,8 @@
     "nouvelle_annonce": "New announcement",
     "annonce_eleves": "Students",
     "annonce_professeurs": "Teachers",
+    "annonce_toutes_classes": "All classes",
+    "annonce_tous_enseignants": "All teachers",
     "annonce_tous": "All",
     "annonce_filtrer": "Filter",
     "erreur_public_vide": "No recipients",
