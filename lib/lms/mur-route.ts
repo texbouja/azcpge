@@ -6,13 +6,16 @@ import { nomAffiche } from '@/lib/sis/noms';
 import { exigerEcran } from '@/lib/sis/garde';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
-import { droitsSurLAnnonce, lienDeLAnnonce, type Annonce, type Lecteur } from '@/lib/lms/annonces';
+import { gestesSurLAnnonce, lienDeLAnnonce, publicRetenu, type Annonce, type Lecteur } from '@/lib/lms/annonces';
 import { cohortesDeLActeur } from '@/lib/lms/acces';
 import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 import type { AnnonceVue, PublicPossible } from '@/components/lms/types';
 
-/** Le lecteur d'une adresse : ses classes, ses activités. `tout` : la portée `consulter_tout`. */
-async function lecteurDe(base: ReturnType<typeof baseSis>, adresse: string, tout: boolean): Promise<Lecteur> {
+/**
+ * Le lecteur d'une adresse : ses classes, ses activités. `tout` : la portée
+ * `consulter_tout` ; `tenir` : l'action `tenir_le_mur` (0.34.3).
+ */
+async function lecteurDe(base: ReturnType<typeof baseSis>, adresse: string, tout: boolean, tenir: boolean): Promise<Lecteur> {
   const personneId = await personneParAdresse(base, adresse);
   const [lignes, cohortes] = await Promise.all([
     personneId
@@ -23,6 +26,7 @@ async function lecteurDe(base: ReturnType<typeof baseSis>, adresse: string, tout
   return {
     adresse,
     tout,
+    tenir,
     personneId,
     classes: new Set(lignes.map((l) => l.classeId)),
     cohortes: new Set([...cohortes.membre, ...cohortes.animees.keys()])
@@ -41,7 +45,7 @@ export async function exigerLeMur(request: NextRequest) {
   const base = baseSis();
   const { fuseau } = await lireLaConfiguration(base);
   const tout = !!garde.session.ecrans.lms?.consulter_tout;
-  const lecteur = await lecteurDe(base, garde.adresse, tout);
+  const lecteur = await lecteurDe(base, garde.adresse, tout, garde.peut('lms', 'tenir_le_mur'));
   return {
     ok: true as const,
     garde,
@@ -55,32 +59,20 @@ export async function exigerLeMur(request: NextRequest) {
 
 export type Mur = Extract<Awaited<ReturnType<typeof exigerLeMur>>, { ok: true }>;
 
-/** Les annonces telles que le Flux les montre à ce lecteur : noms, public en données, lien. */
+/**
+ * Les annonces telles que le mur les montre à ce lecteur : noms, lien, et ce
+ * que son menu lui offre. Le public ne s'y montre plus : seuls ceux qu'elle
+ * vise la lisent (0.34.3).
+ */
 export async function vuesDesAnnonces(mur: Pick<Mur, 'base' | 'fuseau'>, lecteur: Lecteur, annonces: Annonce[]): Promise<AnnonceVue[]> {
   const { base } = mur;
   const auteurs = [...new Set(annonces.map((a) => a.auteur))];
-  const lesClasses = [...new Set(annonces.flatMap((a) => a.classes))];
-  const lesCohortes = [...new Set(annonces.flatMap((a) => a.cohortes))];
-  const lesPersonnes = [...new Set(annonces.flatMap((a) => a.personnes))];
-  const annees = [...new Set(annonces.map((a) => a.annee))];
+  const lesCohortes = [...new Set(annonces.map((a) => a.cohorteId).filter((k): k is string => !!k))];
   const ids = annonces.map((a) => a.id);
   const lesPublications = [...new Set(annonces.map((a) => a.publicationId).filter((p): p is string => !!p))];
-  const [noms, nomsDeClasse, nomsDeCohorte, inscrits, comptes, publications] = await Promise.all([
+  const [noms, nomsDeCohorte, comptes, publications] = await Promise.all([
     auteurs.length ? base.select({ email: personnes.email, prenom: personnes.prenom, nom: personnes.nom }).from(personnes).where(inArray(personnes.email, auteurs)) : [],
-    lesClasses.length ? base.select({ id: classes.id, nom: classes.nom }).from(classes).where(inArray(classes.id, lesClasses)) : [],
-    lesCohortes.length || annonces.some((a) => a.cohorteId)
-      ? base
-          .select({ id: cohortes.id, nom: cohortes.nom })
-          .from(cohortes)
-          .where(inArray(cohortes.id, [...new Set([...lesCohortes, ...annonces.map((a) => a.cohorteId).filter((k): k is string => !!k)])]))
-      : [],
-    // Un nommé inscrit l'année de l'annonce est un élève ; les autres, des professeurs.
-    lesPersonnes.length
-      ? base
-          .select({ personneId: inscriptions.personneId, annee: inscriptions.annee })
-          .from(inscriptions)
-          .where(and(inArray(inscriptions.personneId, lesPersonnes), inArray(inscriptions.annee, annees)))
-      : [],
+    lesCohortes.length ? base.select({ id: cohortes.id, nom: cohortes.nom }).from(cohortes).where(inArray(cohortes.id, lesCohortes)) : [],
     // Les commentaires de chaque annonce, ceux qu'on n'a pas masqués.
     ids.length
       ? base
@@ -101,31 +93,47 @@ export async function vuesDesAnnonces(mur: Pick<Mur, 'base' | 'fuseau'>, lecteur
   const publication = new Map(publications.map((p) => [p.id, p]));
   const nomDe = new Map(noms.map((n) => [n.email.toLowerCase(), nomAffiche(n.prenom, n.nom)]));
   const commentaires = new Map(comptes.map((c) => [c.id, c.n]));
-  const classe = new Map(nomsDeClasse.map((c) => [c.id, c.nom]));
   const cohorte = new Map(nomsDeCohorte.map((c) => [c.id, c.nom]));
-  const eleve = new Set(inscrits.map((i) => `${i.personneId}|${i.annee}`));
 
-  return annonces.map((a) => {
-    const eleves = a.personnes.filter((p) => eleve.has(`${p}|${a.annee}`)).length;
-    return {
-      id: a.id,
-      auteur: a.auteur,
-      nom: nomDe.get(a.auteur.toLowerCase()) ?? a.auteur,
-      emiseLe: heureMuraleDuCentre(a.emiseLe, mur.fuseau),
-      // Écrits pour elle, ou lus chez ce qu'elle annonce.
-      titre: a.titre ?? (a.publicationId ? publication.get(a.publicationId)?.titre : a.cohorteId ? cohorte.get(a.cohorteId) : null) ?? '',
-      texte: a.texte ?? (a.publicationId ? publication.get(a.publicationId)?.description : null) ?? '',
-      lien: lienDeLAnnonce(a, lecteur),
-      public: {
-        classes: a.classes.map((c) => classe.get(c) ?? c).sort(),
-        activites: a.cohortes.map((k) => cohorte.get(k) ?? k).sort(),
-        eleves,
-        professeurs: a.personnes.length - eleves
-      },
-      moderer: droitsSurLAnnonce(lecteur, a).moderer,
-      commentaires: commentaires.get(a.id) ?? 0
-    };
-  });
+  return annonces.map((a) => ({
+    id: a.id,
+    auteur: a.auteur,
+    nom: nomDe.get(a.auteur.toLowerCase()) ?? a.auteur,
+    emiseLe: heureMuraleDuCentre(a.emiseLe, mur.fuseau),
+    modifieeLe: a.modifieeLe ? heureMuraleDuCentre(a.modifieeLe, mur.fuseau) : null,
+    epinglee: !!a.epingleeLe,
+    // Écrits pour elle, ou lus chez ce qu'elle annonce.
+    titre: a.titre ?? (a.publicationId ? publication.get(a.publicationId)?.titre : a.cohorteId ? cohorte.get(a.cohorteId) : null) ?? '',
+    texte: a.texte ?? (a.publicationId ? publication.get(a.publicationId)?.description : null) ?? '',
+    lien: lienDeLAnnonce(a, lecteur),
+    gestes: gestesSurLAnnonce(lecteur, a),
+    commentaires: commentaires.get(a.id) ?? 0
+  }));
+}
+
+const ids = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string'))] : []);
+
+/**
+ * **Le public demandé** par la modale (`classeIds`, `eleves`, `professeurs`),
+ * vérifié contre ce qu'elle propose : une classe dont tous les élèves sont
+ * cochés est retenue comme classe (0.34 § 2).
+ */
+export async function publicDemande(mur: Pick<Mur, 'base' | 'anneeCourante'>, corps: Record<string, unknown>) {
+  const possible = await publicPossible(mur.base, mur.anneeCourante);
+  const classeIds = ids(corps.classeIds).filter((c) => possible.classes.some((x) => x.id === c));
+  const inscritsParClasse = new Map(possible.classes.map((c) => [c.id, possible.eleves.filter((e) => e.classeIds.includes(c.id)).map((e) => e.id)]));
+  const eleves = publicRetenu(classeIds, ids(corps.eleves), inscritsParClasse);
+  const professeurs = ids(corps.professeurs).filter((p) => possible.professeurs.some((x) => x.id === p));
+  return { classes: eleves.classes, cohortes: [] as string[], personnes: [...eleves.personnes, ...professeurs] };
+}
+
+/** Le titre et le texte d'une annonce écrite, bornés ; le champ qui manque, s'il en manque un. */
+export function titreEtTexte(corps: Record<string, unknown>): { titre: string; texte: string } | { manque: 'titre' | 'texte' } {
+  const titre = typeof corps.titre === 'string' ? corps.titre.trim().slice(0, 200) : '';
+  const texte = typeof corps.texte === 'string' ? corps.texte.trim().slice(0, 10000) : '';
+  if (!titre) return { manque: 'titre' };
+  if (!texte) return { manque: 'texte' };
+  return { titre, texte };
 }
 
 /**

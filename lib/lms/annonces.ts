@@ -41,6 +41,8 @@ export interface Lecteur {
   /** Les activités dont il est membre, ou qu'il forme ou anime. */
   cohortes: Set<string>;
   personneId: string | null;
+  /** Le superStaff (`tenir_le_mur`, 0.34.3) : il épingle, il retire toute annonce. */
+  tenir?: boolean;
 }
 
 export interface PublicDAnnonce {
@@ -67,6 +69,30 @@ export function droitsSurLAnnonce(lecteur: Lecteur, annonce: PublicDAnnonce): Dr
     annonce.cohortes.some((k) => lecteur.cohortes.has(k)) ||
     (!!lecteur.personneId && annonce.personnes.includes(lecteur.personneId));
   return { lire, ecrire: lire, moderer: lire && auteur };
+}
+
+/** Ce qu'un auteur modifie : ce qu'il a écrit lui-même (0.34.3, plan § 2). */
+export const ORIGINES_MODIFIABLES: readonly OrigineDAnnonce[] = ['libre', 'cours'];
+
+export interface GestesSurLAnnonce {
+  modifier: boolean;
+  retirer: boolean;
+  epingler: boolean;
+}
+
+/**
+ * **Le menu d'une annonce** (0.34.3) : *Modifier* à son auteur, d'une
+ * annonce qu'il a écrite ; *Retirer* à son auteur et au superStaff ;
+ * *Épingler* au superStaff. Rien de ce qu'on ne lit pas. Pur.
+ */
+export function gestesSurLAnnonce(lecteur: Lecteur, annonce: PublicDAnnonce & { origine: OrigineDAnnonce }): GestesSurLAnnonce {
+  const { lire } = droitsSurLAnnonce(lecteur, annonce);
+  const auteur = annonce.auteur === lecteur.adresse;
+  return {
+    modifier: lire && auteur && ORIGINES_MODIFIABLES.includes(annonce.origine),
+    retirer: lire && (auteur || !!lecteur.tenir),
+    epingler: lire && !!lecteur.tenir
+  };
 }
 
 /**
@@ -158,7 +184,8 @@ export interface Tri {
 }
 
 /**
- * **Les annonces** d'un lecteur, pour une année : la plus récente en tête, par
+ * **Les annonces** d'un lecteur, pour une année : les épinglées en tête, la
+ * plus récemment épinglée d'abord (0.34.3), puis la plus récente, par
  * pages. Par rang, non par instant : la base garde la microseconde, le
  * navigateur la milliseconde, et un curseur d'instant perdrait des lignes.
  */
@@ -177,7 +204,7 @@ export async function lireLeFlux(base: Base, lecteur: Lecteur, annee: string, de
         tri.requete ? trouveePar(tri.requete) : undefined
       )
     )
-    .orderBy(desc(lmsAnnonces.emiseLe), desc(lmsAnnonces.id))
+    .orderBy(sql`${lmsAnnonces.epingleeLe} DESC NULLS LAST`, desc(lmsAnnonces.emiseLe), desc(lmsAnnonces.id))
     .offset(depuis)
     .limit(limite);
   const publics = await publicsDe(
@@ -393,6 +420,21 @@ export async function emettre(base: Base, e: Emission): Promise<string> {
     if (nommes.length) await tx.insert(lmsAnnoncesPersonnes).values(nommes.map((personneId) => ({ annonceId: id, personneId })));
   });
   return id;
+}
+
+/** **Remplacer le public** d'une annonce modifiée (0.34.3), d'un seul geste. */
+export async function remplacerLePublic(base: Base, id: string, pub: Pick<Annonce, 'classes' | 'cohortes' | 'personnes'>): Promise<void> {
+  await base.transaction(async (tx) => {
+    await tx.delete(lmsAnnoncesClasses).where(eq(lmsAnnoncesClasses.annonceId, id));
+    await tx.delete(lmsAnnoncesCohortes).where(eq(lmsAnnoncesCohortes.annonceId, id));
+    await tx.delete(lmsAnnoncesPersonnes).where(eq(lmsAnnoncesPersonnes.annonceId, id));
+    const classes = [...new Set(pub.classes)];
+    const cohortes = [...new Set(pub.cohortes)];
+    const nommes = [...new Set(pub.personnes)];
+    if (classes.length) await tx.insert(lmsAnnoncesClasses).values(classes.map((classeId) => ({ annonceId: id, classeId })));
+    if (cohortes.length) await tx.insert(lmsAnnoncesCohortes).values(cohortes.map((cohorteId) => ({ annonceId: id, cohorteId })));
+    if (nommes.length) await tx.insert(lmsAnnoncesPersonnes).values(nommes.map((personneId) => ({ annonceId: id, personneId })));
+  });
 }
 
 /** Les adresses d'un public : les inscrits des classes, membres et animateurs des activités, les nommés. */

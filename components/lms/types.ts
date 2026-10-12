@@ -101,16 +101,29 @@ export interface AnnonceVue {
   nom: string;
   /** L'heure murale du centre, `AAAA-MM-JJTHH:MM`. */
   emiseLe: string;
+  /** La dernière retouche de l'auteur, à la même heure murale ; nulle sinon (0.34.3). */
+  modifieeLe: string | null;
+  /** Épinglée par le superStaff : en tête du mur (0.34.3). */
+  epinglee: boolean;
   titre: string;
   texte: string;
   lien: string | null;
-  public: { classes: string[]; activites: string[]; eleves: number; professeurs: number };
-  moderer: boolean;
+  /** Ce que le menu de la carte offre à ce lecteur (0.34.3). */
+  gestes: { modifier: boolean; retirer: boolean; epingler: boolean };
   /** Les commentaires non masqués. */
   commentaires: number;
 }
 
 /** Ce que `GET /api/lms/mur/public` rend : les élèves par classe, les professeurs par matière (0.34). */
+/** Ce que `GET /api/lms/mur/:id` rend à l'auteur qui modifie (0.34.3). */
+export interface AnnonceAModifier {
+  origine: string;
+  titre: string;
+  texte: string;
+  classes: string[];
+  personnes: string[];
+}
+
 export interface PublicPossible {
   classes: Array<{ id: string; nom: string }>;
   eleves: Array<{ id: string; nom: string; classeIds: string[] }>;

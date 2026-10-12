@@ -5,12 +5,11 @@ import {
   facettesDuMur,
   lireLeFlux,
   lireLesFiltresDuMur,
-  publicRetenu,
   requeteDeRecherche,
   retenueParLeFiltre,
   valeursDuFiltre
 } from '@/lib/lms/annonces';
-import { exigerLeMur, publicPossible, vuesDesAnnonces } from '@/lib/lms/mur-route';
+import { exigerLeMur, publicDemande, titreEtTexte, vuesDesAnnonces } from '@/lib/lms/mur-route';
 import { echec } from '@/lib/lms/reponses';
 import { origineDe } from '@/lib/lms/origine';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
@@ -48,8 +47,6 @@ export async function GET(request: NextRequest) {
   }
 }
 
-const ids = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string'))] : []);
-
 /**
  * POST /api/lms/mur — **Nouvelle annonce** (lot 3) : `{ titre, texte,
  * classeIds, eleves, professeurs }`. Le public se vérifie contre ce que la
@@ -65,17 +62,11 @@ export async function POST(request: NextRequest) {
     if (!creds) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
 
     const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    const titre = typeof corps.titre === 'string' ? corps.titre.trim().slice(0, 200) : '';
-    const texte = typeof corps.texte === 'string' ? corps.texte.trim().slice(0, 10000) : '';
-    if (!titre) return NextResponse.json({ error: 'titre_manquant', champs: ['titre'] }, { status: 400 });
-    if (!texte) return NextResponse.json({ error: 'texte_manquant', champs: ['texte'] }, { status: 400 });
+    const ecrit = titreEtTexte(corps);
+    if ('manque' in ecrit) return NextResponse.json({ error: `${ecrit.manque}_manquant`, champs: [ecrit.manque] }, { status: 400 });
+    const { titre, texte } = ecrit;
 
-    const possible = await publicPossible(mur.base, mur.anneeCourante);
-    const classeIds = ids(corps.classeIds).filter((c) => possible.classes.some((x) => x.id === c));
-    const inscritsParClasse = new Map(possible.classes.map((c) => [c.id, possible.eleves.filter((e) => e.classeIds.includes(c.id)).map((e) => e.id)]));
-    const eleves = publicRetenu(classeIds, ids(corps.eleves), inscritsParClasse);
-    const professeurs = ids(corps.professeurs).filter((p) => possible.professeurs.some((x) => x.id === p));
-    const pub = { classes: eleves.classes, cohortes: [], personnes: [...eleves.personnes, ...professeurs] };
+    const pub = await publicDemande(mur, corps);
     if (!pub.classes.length && !pub.personnes.length) return NextResponse.json({ error: 'public_vide', champs: ['public'] }, { status: 400 });
 
     const id = await emettre(mur.base, { auteur: mur.lecteur.adresse, annee: mur.anneeCourante, origine: 'libre', titre, texte, ...pub });
