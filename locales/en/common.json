@@ -4297,7 +4297,9 @@
     "yaml_illisible": "Unreadable YAML header: {message}",
     "yaml_type_inconnu": "Unknown type. Types: {types}.",
     "nouvelle_activite": "New activity",
-    "editeur_erreur_lecture_seule": "Shared read-only: it cannot be saved."
+    "editeur_erreur_lecture_seule": "Shared read-only: it cannot be saved.",
+    "editeur_lecture_seule": "Read-only",
+    "editeur_lecture_seule_titre": "Shared with you: only its owner can edit it"
   },
   "sis": {
     "ecran_taches": "My tasks",

@@ -9,3 +9,14 @@
 **Relevé** : un même `FileNode/set` ne détruit pas un dossier et ses enfants (`willDestroy`) : le dossier seul, avec `onDestroyRemoveChildren`.
 
 **Contradiction** : non éprouvé — un document partagé en lecture (aucun `.md` partagé visible du compte de recette) ; l'enregistrement refusé rend `lecture_seule` (403), à constater au premier partage réel.
+
+## 2026-10-12
+
+**Décision (Sadik).** Seul le propriétaire écrit : `estASoi` (`reel(f,
+id).compte === f.compte`) garde `enregistrerLeDocument`,
+`deposerDansLeContenu` et le voisin d'un document neuf ; `GET
+/api/lms/contenu/<id>` rend `ecriture`. Avant : un document partagé en
+écriture s'écrasait au dernier enregistrement ; partagé en lecture, le
+refus ne venait qu'à l'enregistrement (Stalwart, 403). L'éditeur fige
+CodeMirror (`EditorState.readOnly`, `EditorView.editable`) et TipTap
+(`setEditable(false)`), et ignore un brouillon local resté en cache.

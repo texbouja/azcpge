@@ -63,6 +63,7 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
   encadres,
   barre = true,
   onVue,
+  lectureSeule = false,
 }: {
   valeur: string;
   onChange: (texte: string) => void;
@@ -79,6 +80,8 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
   encadres?: readonly TypeDEncadre[];
   /** La vue CodeMirror, à qui la pilote — la recherche inverse (0.35). */
   onVue?: (vue: EditorView | null) => void;
+  /** Un document d'un autre compte : il se lit, ne se modifie pas (12 oct.). */
+  lectureSeule?: boolean;
 }) {
   const t = useTranslations("lms");
   const hote = useRef<HTMLDivElement>(null);
@@ -92,6 +95,8 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
   const encadresRef = useRef(encadres ?? ENCADRES_INTEGRES);
   encadresRef.current = encadres ?? ENCADRES_INTEGRES;
   const initiale = useRef(valeur);
+  // Fixée à la création : l'éditeur se remonte à chaque document (`key`).
+  const figee = useRef(lectureSeule);
   const onVueRef = useRef(onVue);
   onVueRef.current = onVue;
   const [vue, setVue] = useState<EditorView | null>(null);
@@ -120,7 +125,7 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
     let cree: EditorView | null = null;
     let vivant = true;
     (async () => {
-      const [{ EditorView, basicSetup }, { markdown, markdownLanguage }, { keymap }, { syntaxHighlighting }, { Maths }, { surlignageMarkdown }, { rechercheVSCode }, { yamlFrontmatter }, { enteteYaml }] = await Promise.all([
+      const [{ EditorView, basicSetup }, { markdown, markdownLanguage }, { keymap }, { syntaxHighlighting }, { Maths }, { surlignageMarkdown }, { rechercheVSCode }, { yamlFrontmatter }, { enteteYaml }, { EditorState }] = await Promise.all([
         import("codemirror"),
         import("@codemirror/lang-markdown"),
         import("@codemirror/view"),
@@ -130,6 +135,7 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
         import("@/components/lms/editeur/recherche"),
         import("@codemirror/lang-yaml"),
         import("@/components/lms/editeur/entete"),
+        import("@codemirror/state"),
       ]);
       if (!vivant || !hote.current) return;
       // `> [!` propose les types d'encadré : ceux du centre, puis ceux d'Obsidian (0.32.2).
@@ -220,6 +226,7 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
             { key: "Mod-m", run: geste.formuleEnLigne },
           ]),
           EditorView.lineWrapping,
+          ...(figee.current ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : []),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) onChangeRef.current(u.state.doc.toString());
           }),

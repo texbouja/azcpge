@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { enregistrerLeDocument, imagesDuDossier, leDocument, lesFiles, lireLeTexte } from '@/lib/lms/contenu';
+import { enregistrerLeDocument, estASoi, imagesDuDossier, leDocument, lesFiles, lireLeTexte } from '@/lib/lms/contenu';
 import { leCreateur, refusDuContenu } from '@/lib/lms/contenu-route';
 import { echec } from '@/lib/lms/reponses';
 
@@ -18,6 +18,8 @@ export async function GET(request: NextRequest, { params }: Params) {
     const d = leDocument(f, id);
     return NextResponse.json({
       ...d,
+      // Seul le propriétaire écrit (12 oct.) : un document partagé s'ouvre en lecture.
+      ecriture: estASoi(f, id),
       texte: await lireLeTexte(c.acteur, f, id),
       fichiers: imagesDuDossier(f, d.parentId).map((n) => ({ id: n.id, nom: n.name, type: n.type ?? '', blobId: n.blobId ?? null, taille: n.size ?? null }))
     });

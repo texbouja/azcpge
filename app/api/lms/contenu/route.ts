@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { BANQUE, creerLeDocument, documentsDe, lesFiles, sousDossier } from '@/lib/lms/contenu';
+import { BANQUE, creerLeDocument, documentsDe, estASoi, lesFiles, sousDossier } from '@/lib/lms/contenu';
 import { leCreateur, refusDuContenu } from '@/lib/lms/contenu-route';
 import { echec } from '@/lib/lms/reponses';
 
@@ -30,7 +30,9 @@ export async function POST(request: NextRequest) {
     const f = await lesFiles(c.acteur);
     // Un document neuf naît à côté d'un autre (0.32.9) — `aCoteDe` —, sinon dans `Contenu/` ; ou dans la banque.
     const voisin = typeof corps.aCoteDe === 'string' ? documentsDe(f).find((d) => d.id === corps.aCoteDe) : undefined;
-    const parent = corps.dans === 'banque' ? await sousDossier(c.acteur, f, BANQUE) : voisin?.parentId ?? f.racine;
+    // À côté d'un document partagé, non : on n'écrit que chez soi (12 oct.) — il naît dans `Contenu/`.
+    const aCote = voisin && estASoi(f, voisin.id) ? voisin.parentId : undefined;
+    const parent = corps.dans === 'banque' ? await sousDossier(c.acteur, f, BANQUE) : aCote ?? f.racine;
     return NextResponse.json(await creerLeDocument(c.acteur, f, parent, nom, texte));
   } catch (error) {
     return refusDuContenu(error) ?? echec(error);

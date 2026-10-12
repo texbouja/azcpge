@@ -4297,7 +4297,9 @@
     "yaml_illisible": "En-tête YAML illisible : {message}",
     "yaml_type_inconnu": "Type inconnu. Types : {types}.",
     "nouvelle_activite": "Nouvelle activité",
-    "editeur_erreur_lecture_seule": "Partagé en lecture : il ne s’enregistre pas."
+    "editeur_erreur_lecture_seule": "Partagé en lecture : il ne s’enregistre pas.",
+    "editeur_lecture_seule": "Lecture seule",
+    "editeur_lecture_seule_titre": "Partagé avec vous : seul son propriétaire le modifie"
   },
   "sis": {
     "ecran_taches": "Mes tâches",

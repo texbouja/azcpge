@@ -119,21 +119,25 @@ export async function creerLeDocument(acteur: Acteur, f: Files, parentId: string
 }
 
 /** **Enregistrer** : un blob neuf, et le document qui le désigne. */
+/**
+ * **Seul le propriétaire écrit** (Sadik, 12 oct.) : un document, ou un
+ * dossier, d'un autre compte se lit et ne s'écrit pas — partagé en lecture
+ * comme en écriture. Sans versions ni règlement des conflits, deux
+ * personnes qui enregistrent le même document s'écraseraient l'une l'autre.
+ */
+export const estASoi = (f: Files, id: string): boolean => reel(f, id).compte === f.compte;
+
 export async function enregistrerLeDocument(acteur: Acteur, f: Files, id: string, texte: string): Promise<void> {
   leDocument(f, id);
+  if (!estASoi(f, id)) throw new ContenuRefuse('lecture_seule');
   const ou = reel(f, id);
-  try {
-    const blob = await uploadFileBlob(acteur.creds, ou.compte, octetsDe(texte), 'text/markdown');
-    await updateFileNodeBlob(acteur.creds, ou.compte, ou.id, blob.blobId);
-  } catch (e) {
-    // Un document partagé en lecture : Stalwart refuse, l'éditeur le dit.
-    if (ou.compte !== f.compte) throw new ContenuRefuse('lecture_seule');
-    throw e;
-  }
+  const blob = await uploadFileBlob(acteur.creds, ou.compte, octetsDe(texte), 'text/markdown');
+  await updateFileNodeBlob(acteur.creds, ou.compte, ou.id, blob.blobId);
 }
 
 /** Déposer un fichier dans un dossier de `Contenu/` ; son nom y devient libre (`figure (2).png`). */
 export async function deposerDansLeContenu(acteur: Acteur, f: Files, parentId: string, fichier: { nom: string; type: string; octets: Buffer }): Promise<Noeud> {
+  if (!estASoi(f, parentId)) throw new ContenuRefuse('lecture_seule');
   const nom = nomLibre(f.noeuds, parentId, fichier.nom);
   const ou = reel(f, parentId);
   const blob = await uploadFileBlob(acteur.creds, ou.compte, new Uint8Array(fichier.octets).buffer, fichier.type || 'application/octet-stream');

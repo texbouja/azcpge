@@ -40,3 +40,19 @@ encadrés. Ils ne publient pas (*Publications* reste aux professeurs).
 | 1 | les documents de Files | tous les `.md` visibles, propres et partagés ; le fil d'Ariane depuis *Fichiers* |
 | 2 | Files | *Ouvrir dans l'éditeur* pour tout `.md` ; les images de l'aperçu |
 | 3 | les élèves | *Éditeurs* dans leur barre ; les routes leur sont ouvertes |
+
+## Amendement — Sadik, 12 oct. 2026 : seul le propriétaire écrit
+
+> Les élèves peuvent éditer leurs propres fichiers ; cela soulève la
+> question des fichiers partagés. Sans versions ni gestion des conflits,
+> ce ne sera pas tenable. Pour l'instant, seuls les propriétaires
+> originaux des partages peuvent les éditer.
+
+Un document partagé — en lecture **comme en écriture** — s'ouvre dans
+l'éditeur **en lecture seule** : il se lit, son aperçu et son PDF restent,
+mais il ne s'enregistre pas, n'accueille pas d'image, et un document neuf
+« à côté » naît dans son propre `Contenu/`. L'étiquette *Lecture seule*
+remplace *Enregistrer*. Seul le compte où vit le fichier l'écrit.
+
+Ce qui changerait la règle : des versions, et un règlement des conflits —
+un autre chantier.

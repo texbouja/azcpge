@@ -51,6 +51,8 @@ interface Voisin {
 interface Ouvert extends DocumentListe {
   texte: string;
   fichiers: Voisin[];
+  /** À soi : il s'écrit ; d'un autre compte : il se lit (12 oct.). */
+  ecriture: boolean;
 }
 
 type Etat = "enregistre" | "modifie" | "en_cours" | "echec";
@@ -129,7 +131,8 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
     enregistre.current = d.texte;
     window.clearTimeout(minuteur.current);
     // Un brouillon resté dans le cache l'emporte : il reste à enregistrer.
-    const { texte, modifie } = texteAOuvrir(compte, d.id, d.texte);
+    // En lecture seule, le texte du propriétaire, jamais un brouillon resté en cache.
+    const { texte, modifie } = d.ecriture === false ? { texte: d.texte, modifie: false } : texteAOuvrir(compte, d.id, d.texte);
     ouvertId.current = d.id;
     source.ecrire(texte);
     setOuvert({ ...d, texte });
@@ -208,7 +211,8 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
   const enregistrer = useCallback(async () => {
     garderMaintenant();
     const envoye = source.lire();
-    if (!ouvert) return;
+    // Un document d'un autre compte ne s'enregistre pas, Ctrl+S compris (12 oct.).
+    if (!ouvert || ouvert.ecriture === false) return;
     if (envoye === enregistre.current) {
       oublierBrouillon(compte, ouvert.id);
       return setEtat("enregistre");
@@ -349,7 +353,12 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
             <Plus className="h-4 w-4" />
           </button>
         )}
-        {ouvert && (
+        {ouvert && ouvert.ecriture === false && (
+          <span title={t("editeur_lecture_seule_titre")} className="rounded-md border border-border px-2.5 py-1.5 text-xs text-muted-foreground">
+            {t("editeur_lecture_seule")}
+          </span>
+        )}
+        {ouvert && ouvert.ecriture !== false && (
           <button
             type="button"
             onClick={() => void enregistrer()}
@@ -378,7 +387,7 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
                 e.target.value = "";
               }}
             />
-            <button type="button" onClick={() => entree.current?.click()} disabled={depot} title={t("editeur_deposer_titre")} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-sm hover:bg-muted disabled:opacity-50">
+            <button type="button" onClick={() => entree.current?.click()} disabled={depot || ouvert.ecriture === false} title={t("editeur_deposer_titre")} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-sm hover:bg-muted disabled:opacity-50">
               {depot ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
               <span className="hidden sm:inline">{t("depot_deposer")}</span>
             </button>
@@ -422,6 +431,7 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
                 onChange={changerLeTexte}
                 encadres={encadres}
                 pleineHauteur
+                lectureSeule={ouvert.ecriture === false}
                 onVue={(v) => (vueMarkdown.current = v)}
               />
             </div>
@@ -474,6 +484,7 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
             }}
             onEditorReady={(ed) => {
               editeur.current = ed;
+              if (ouvert.ecriture === false) ed.setEditable(false);
               pose.current = true;
               try {
                 const { entete, corps } = separerEntete(ouvert.texte);
