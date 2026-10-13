@@ -23,3 +23,12 @@ Une route lit une annonce pour qui la lit (`GET /api/lms/mur/:id/lire`) :
 | lot | | ce qui se montre |
 | --- | --- | --- |
 | 1 | la carte tronquée, l'annonce ouverte | poste et téléphone |
+
+## Recette (13 oct.)
+
+En ligne, compte de recette, deux annonces d'essai à la classe DÉMO (aucun
+courrier), 390 et 1440 px : la courte entière, sans lien ; la longue (le
+tutoriel des colles) arrêtée à 483 px, estompée, *Lire la suite* ; ouverte à
+`/lms/annonces/<id>`, sa table de neuf titres, sans débordement ; *Retour*
+rend le mur ; l'adresse directe — celle du courrier — ouvre l'annonce.
+Annonces d'essai, mot de passe et sessions retirés.
