@@ -96,6 +96,15 @@ jour casserait. Changer de Node, c'est changer `.nvmrc` et l'image ensemble.
 Tout composant est vérifié sur un téléphone avant d'être dit livré. Ce n'est
 pas une étape de recette, c'est une condition de livraison.
 
+## La mesure de lecture
+
+Un texte qu'on lit — un document, un article, une annonce, une planche, un
+message — **ne dépasse pas 72 caractères par ligne** (Sadik, 13 oct. 2026),
+partout dans la plateforme. Les rendus communs la portent déjà : `.md-rendu`
+(visionneuse, `PlancheHtml`) et `TexteDeMessage`. Un nouvel écran qui
+montre de la prose passe par eux, ou se l'applique (`max-w-[72ch]`) ; seule
+une diapositive y échappe.
+
 ## L'écran ne commente pas ce qu'il fait
 
 Le SIS est une application de gestion au quotidien, au sens des applications

@@ -143,7 +143,8 @@ function enBlocs(noeuds: NoeudTiptap[] | undefined): ReactNode[] {
 
 export function TexteDeMessage({ texte }: { texte: string }) {
   const doc = useMemo(() => markdownEnTiptap(texte), [texte]);
-  return <div className="min-w-0 space-y-2 break-words text-sm leading-relaxed">{enBlocs(doc.content)}</div>;
+  // La mesure de lecture (13 oct.) : 72 caractères au plus par ligne.
+  return <div className="min-w-0 max-w-[72ch] space-y-2 break-words text-sm leading-relaxed">{enBlocs(doc.content)}</div>;
 }
 
 /**
@@ -159,5 +160,5 @@ export function TexteRiche({ json }: { json: string }) {
       return null;
     }
   }, [json]);
-  return <div className="min-w-0 space-y-2 break-words text-sm leading-relaxed">{enBlocs(doc?.content)}</div>;
+  return <div className="min-w-0 max-w-[72ch] space-y-2 break-words text-sm leading-relaxed">{enBlocs(doc?.content)}</div>;
 }

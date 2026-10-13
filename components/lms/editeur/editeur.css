@@ -152,6 +152,12 @@
   color: var(--color-foreground);
   overflow-wrap: anywhere;
 }
+/* **La mesure de lecture** (Sadik, 13 oct. — partout dans la plateforme) : un texte
+   rendu ne dépasse pas 72 caractères par ligne ; les formules et images larges défilent
+   dans leur bloc. Dans un panneau de lecture (la visionneuse), il se centre ; une
+   diapositive garde sa scène. */
+.md-rendu:not(.md-diapo) { max-width: 72ch; }
+.md-visionneuse .md-rendu:not(.md-diapo) { margin-inline: auto; }
 .md-rendu > :first-child { margin-top: 0; }
 /* Un bloc du texte par boîte (0.32.4) : hors de la vue, le navigateur ne le refait pas.
    La boîte porte les marges de son contenu, qui ne la traversent plus. */
