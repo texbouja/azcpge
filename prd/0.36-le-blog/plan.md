@@ -1,0 +1,111 @@
+# 0.36 — Le blog
+
+Sadik, 13 oct. 2026 :
+
+> Un écran *Blog* dans *Mur du centre*. Une application de micro-blogging
+> qui permettra aux profs et aux superStaff de publier des articles courts
+> ou des informations pour les élèves. L'écran présente les cartes des
+> articles avec un résumé (exigé de l'auteur) ; le clic sur une carte
+> montre l'article sur la pleine largeur de la zone principale, avec un
+> bouton de retour. L'écran reprend l'essentiel de celui des annonces, et
+> la modale d'édition aussi, sauf qu'un article est destiné à tout le
+> monde. Les articles peuvent être étiquetés : l'en-tête YAML peut être mis
+> à contribution, ainsi que les étiquettes internes `#tag` (sans espace).
+> Les étiquettes sont collectées dynamiquement, et un filtrage par
+> étiquette peut se faire par clic sur l'une d'elles, dans une zone
+> spéciale en pied de page.
+>
+> Tu es libre d'ajouter toute fonctionnalité qui a un sens pour une
+> application de blog, mais qui reste légère et n'entrave pas la réactivité
+> du site.
+
+## 1. L'article
+
+Un **article** : un titre, un **résumé** (obligatoire, texte simple, 300
+caractères au plus), un texte (Markdown, formules, encadrés — l'éditeur de
+*Planche*, en-tête YAML compris), un auteur, ses dates.
+
+- **Qui écrit** : les professeurs et le superStaff — le droit `lms` ·
+  `bloguer`. Le staff annonce, il ne blogue pas (rien ne le demande).
+- **Qui lit** : tout le monde qui entre au mur — élèves, professeurs,
+  staff, superStaff. Pas de public à choisir.
+- **Pas de courrier** : un article se lit quand on vient le lire ; écrire
+  à tout le centre à chaque article réveillerait trois cents téléphones.
+- **Le blog traverse les années** : un article de l'an dernier se relit.
+
+## 2. Les étiquettes
+
+Deux sources, réunies :
+
+- **l'en-tête YAML**, clé `tags` — une liste (`tags: [suites, oral]`) ou
+  une chaîne (`tags: suites, oral`) ; l'éditeur la propose ;
+- **les `#étiquettes` du texte** : un `#` en début de ligne de texte ou
+  après une espace ou une parenthèse, suivi d'une lettre, puis de lettres,
+  chiffres, `_`, `-` ou `/`, sans espace — `#suites`, `#oral/X-ENS`. Ni un
+  titre Markdown (`# Titre`, `## Titre` : le `#` y est suivi d'une espace),
+  ni ce qui est dans du code ou une formule, ni l'ancre d'un lien.
+
+Une étiquette se compare **sans casse ni accents** (`#Séries` et `#series`
+sont la même) et s'affiche telle que sa première occurrence l'écrit.
+
+Elles se tirent du texte à chaque enregistrement, dans une **table
+d'index** (`lms_articles_etiquettes`) : le texte reste ce que l'auteur a
+écrit (AGENTS.md, *Données et présentation*), l'index sert le filtre et le
+pied de page sans relire tous les articles.
+
+## 3. L'écran *Blog*
+
+*Mur du centre* › **Blog**, sous *Annonces*. L'essentiel de l'écran des
+annonces :
+
+- en tête, **Nouvel article** (à qui blogue), la **recherche** en texte
+  intégral (titre, résumé, texte ; française, sans accents — 0129) et le
+  **filtre** à critères cumulables : *auteur*, *étiquette* ;
+- **les cartes** : le titre, l'auteur, la date, le **temps de lecture**
+  (une donnée : `3 min`), le résumé, les étiquettes — un clic sur l'une
+  filtre —, le compte de commentaires, la punaise d'un article épinglé, le
+  menu ☰ ;
+- **en pied de page, les étiquettes** : toutes celles des articles
+  publiés, chacune avec son compte, les plus employées en premier ; un clic
+  ajoute l'étiquette au filtre, un second la retire.
+
+Les épinglés en tête, puis le plus récent ; par pages de vingt.
+
+## 4. La lecture
+
+Un clic sur une carte ouvre l'article **sur toute la largeur de la zone
+principale**, à son adresse (`/lms/blog/<id>`, qui se partage) : ← *Retour*
+(au blog, filtre et recherche gardés), le titre, l'auteur, la date
+(*modifié* s'il l'a été), le temps de lecture, les étiquettes, le texte
+rendu comme l'aperçu des éditeurs — les `#étiquettes` du texte y sont
+cliquables — puis le **fil de commentaires** (0.23) : qui lit écrit,
+l'auteur modère, un avis par heure au plus à l'auteur.
+
+## 5. Le menu ☰ et la modale
+
+Comme une annonce (0.34.3) : **Modifier** à l'auteur, **Épingler** au
+superStaff (`tenir_le_mur`), **Retirer** à l'auteur et au superStaff.
+
+La modale : titre, résumé, texte (l'éditeur de *Planche*). Deux boutons :
+**Publier**, et **Brouillon** — un brouillon ne se lit que de son auteur,
+marqué comme tel sur sa carte ; il se publie en le modifiant. Un article
+publié qui repasse en brouillon quitte le blog.
+
+## 6. Ce qu'on ne fait pas
+
+- Pas d'image déposée : un article n'a pas de dépôt ; une inclusion
+  `![[…]]` se lit par son nom (comme une annonce).
+- Pas de publication programmée, pas de réaction, pas de compte de
+  lectures, pas de flux RSS (le blog n'est pas public).
+- Pas d'annonce automatique d'un article sur le mur.
+
+## 7. Les lots
+
+| lot | | ce qui se montre |
+| --- | --- | --- |
+| 1 | la base | migration 0131 : `lms_articles`, `lms_articles_etiquettes`, le fil `article`, le droit `bloguer` ; additive, passée avant la bascule |
+| 2 | les étiquettes | les tirer de l'en-tête et du texte ; le temps de lecture ; épreuves |
+| 3 | le serveur | lire (recherche, filtre, pages, étiquettes), écrire, modifier, brouillon, retirer, épingler, le fil ; épreuves |
+| 4 | l'écran | *Blog* dans la barre, les cartes, le pied de page, la modale |
+| 5 | la lecture | la pleine largeur, le retour, les étiquettes du texte, les commentaires |
+| 6 | recette | un article d'essai ; poste et téléphone |

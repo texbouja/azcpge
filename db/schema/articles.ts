@@ -1,0 +1,49 @@
+/**
+ * **Le blog** (chantier 0.36) — l'article, et l'index de ses étiquettes.
+ *
+ * Le texte est ce que l'auteur a écrit ; les étiquettes s'en tirent à chaque
+ * enregistrement (l'en-tête `tags`, les `#étiquettes`) et ne servent qu'à
+ * chercher. `publieLe` nul : un brouillon.
+ *
+ * Migration : `db/migrations/0131-le-blog.sql`.
+ */
+import { sql } from 'drizzle-orm';
+import { index, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
+import { instant } from './colonnes';
+
+export const lmsArticles = pgTable(
+  'lms_articles',
+  {
+    id: text('id').primaryKey(),
+    /** L'adresse du centre de l'auteur. */
+    auteur: text('auteur').notNull(),
+    titre: text('titre').notNull(),
+    /** Exigé de l'auteur, texte simple, 300 caractères au plus. */
+    resume: text('resume').notNull(),
+    /** Tel qu'écrit : du Markdown, en-tête YAML compris. */
+    texte: text('texte').notNull(),
+    creeLe: instant('cree_le')
+      .notNull()
+      .default(sql`now()`),
+    publieLe: instant('publie_le'),
+    modifieLe: instant('modifie_le'),
+    epingleLe: instant('epingle_le'),
+    epinglePar: text('epingle_par'),
+    retireLe: instant('retire_le')
+  },
+  (table) => [index('lms_articles_auteur').on(table.auteur)]
+);
+
+export const lmsArticlesEtiquettes = pgTable(
+  'lms_articles_etiquettes',
+  {
+    articleId: text('article_id')
+      .notNull()
+      .references(() => lmsArticles.id, { onDelete: 'cascade' }),
+    /** Sans casse ni accents : ce qui se compare. */
+    cle: text('cle').notNull(),
+    /** Telle que sa première occurrence l'écrit : ce qui s'affiche. */
+    libelle: text('libelle').notNull()
+  },
+  (table) => [primaryKey({ columns: [table.articleId, table.cle] }), index('lms_articles_etiquettes_cle').on(table.cle)]
+);

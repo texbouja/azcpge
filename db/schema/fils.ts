@@ -14,8 +14,8 @@ import { index, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
 import { personnes } from './personnes';
 
-/** `seance_de_colle` (0.22.2) : le fil d'un élève avec son colleur, sous la colle ; `annonce` (0.34) : le fil d'une annonce du mur. */
-export type NatureDeFil = 'publication' | 'absence' | 'note' | 'colle' | 'seance_de_colle' | 'annonce';
+/** `seance_de_colle` (0.22.2) : le fil d'un élève avec son colleur, sous la colle ; `annonce` (0.34) : le fil d'une annonce du mur ; `article` (0.36) : celui d'un article du blog. */
+export type NatureDeFil = 'publication' | 'absence' | 'note' | 'colle' | 'seance_de_colle' | 'annonce' | 'article';
 export type FormeDeFil = 'discussion' | 'reclamation';
 export type EtatDeReclamation = 'ouverte' | 'close';
 
