@@ -63,6 +63,7 @@ sommaire à l'affichage. Chacun ne lit et n'écrit que les siens.
 | 1 | les marque-pages en base | migration 0132, la route ; épreuves |
 | 2 | la liseuse | les pages, la barre, le panneau ; dans les publications et le cahier |
 | 3 | recette | un PDF à sommaire ; poste et téléphone |
+| 4 | ajustements | Sadik, 13 oct. : *Télécharger* plutôt que « PDF » ; le numéro de page mène à une page tapée ; en plein écran, les pages à toute la largeur, un filet entre elles |
 
 ## 5. Recette (13 oct.)
 

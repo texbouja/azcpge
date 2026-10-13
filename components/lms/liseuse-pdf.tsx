@@ -149,7 +149,7 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
       observateur.disconnect();
       enCours.forEach((r) => r.cancel());
     };
-  }, [doc, tailles, zoom]);
+  }, [doc, tailles, zoom, pleinEcran]);
 
   /** Zoomer vers `cible`, en gardant sous `(x, y)` — relatifs à la zone — le même point du texte. */
   const zoomer = useCallback((cible: number, x?: number, y?: number) => {
@@ -197,7 +197,7 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
       const pages = pagesRef.current;
       if (!pages || Math.abs(rapport - 1) < 0.01) return;
       pages.style.width = `${cible * 100}%`;
-      pages.style.maxWidth = `${LARGEUR_MAX * cible}px`;
+      if (!document.fullscreenElement) pages.style.maxWidth = `${LARGEUR_MAX * cible}px`;
       void zone.offsetWidth;
       zone.scrollLeft = (zone.scrollLeft + x) * rapport - x;
       zone.scrollTop = (zone.scrollTop + y) * rapport - y;
@@ -398,7 +398,7 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
         <ListTree className={flottant ? "h-4 w-4" : "h-3.5 w-3.5"} />
       </button>
     );
-  const compteur = total > 0 && <span className="min-w-[4.5rem] text-center text-xs tabular-nums">{t("liseuse_compteur", { n: ici, total })}</span>;
+  const compteur = total > 0 && <AllerALaPage ici={ici} total={total} onAller={allerA} />;
 
   return (
     <div ref={cadre} tabIndex={-1} className={cn("md-visionneuse flex min-h-0 flex-col overflow-hidden bg-background outline-none", pleinEcran && "md-plein-ecran", className)}>
@@ -449,18 +449,19 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
             {panneau}
           </nav>
         )}
-        <div ref={defile} className="min-h-0 flex-1 overflow-auto bg-muted/50 px-2 py-3 sm:px-4" style={{ touchAction: "pan-x pan-y" }}>
+        {/* En plein écran, pas de marge : les pages à toute la largeur, un filet entre elles. */}
+        <div ref={defile} className={cn("min-h-0 flex-1 overflow-auto", pleinEcran ? "bg-neutral-800" : "bg-muted/50 px-2 py-3 sm:px-4")} style={{ touchAction: "pan-x pan-y" }}>
           {etat === "chargement" ? (
             <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-muted-foreground" />
           ) : etat === "erreur" ? (
             <p className="py-10 text-center text-sm text-muted-foreground">{t("introuvable")}</p>
           ) : (
-            <div ref={pagesRef} className="mx-auto space-y-3" style={{ width: `${zoom * 100}%`, maxWidth: LARGEUR_MAX * zoom }}>
+            <div ref={pagesRef} className={cn("mx-auto", pleinEcran ? "space-y-1" : "space-y-3")} style={{ width: `${zoom * 100}%`, maxWidth: pleinEcran ? "none" : LARGEUR_MAX * zoom }}>
               {tailles.map((d, i) => (
                 <div
                   key={i}
                   data-page={i + 1}
-                  className="relative w-full overflow-hidden rounded-sm bg-white shadow-sm"
+                  className={cn("relative w-full overflow-hidden bg-white", !pleinEcran && "rounded-sm shadow-sm")}
                   style={{ aspectRatio: `${d.largeur} / ${d.hauteur}` }}
                 />
               ))}
@@ -475,5 +476,52 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * **La page où l'on est, et celle où aller** — un clic sur `7 / 48` en fait un
+ * champ : on tape une page, Entrée y mène ; Échap ou un clic ailleurs rend le
+ * compteur.
+ */
+function AllerALaPage({ ici, total, onAller }: { ici: number; total: number; onAller: (page: number) => void }) {
+  const t = useTranslations("lms");
+  const [saisie, setSaisie] = useState<string | null>(null);
+  if (saisie === null) {
+    return (
+      <button type="button" onClick={() => setSaisie(String(ici))} title={t("liseuse_aller_titre")} className="min-w-[4.5rem] rounded px-1.5 py-1 text-center text-xs tabular-nums hover:bg-muted hover:text-foreground">
+        {t("liseuse_compteur", { n: ici, total })}
+      </button>
+    );
+  }
+  const aller = () => {
+    const n = Number.parseInt(saisie, 10);
+    if (Number.isFinite(n)) onAller(Math.max(1, Math.min(total, n)));
+    setSaisie(null);
+  };
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        aller();
+      }}
+      className="flex items-center gap-1 px-1 text-xs tabular-nums"
+    >
+      <input
+        autoFocus
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={total}
+        value={saisie}
+        onChange={(e) => setSaisie(e.target.value)}
+        onFocus={(e) => e.target.select()}
+        onBlur={() => setSaisie(null)}
+        onKeyDown={(e) => e.key === "Escape" && setSaisie(null)}
+        aria-label={t("liseuse_aller_titre")}
+        className="w-12 rounded border border-border bg-background px-1 py-0.5 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+      />
+      <span>/ {total}</span>
+    </form>
   );
 }

@@ -78,7 +78,7 @@ export function LecturePdf({
             className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted disabled:opacity-50"
           >
             {enCours ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            PDF
+            {t("telecharger")}
           </button>
         )}
         {parDessus && retour}
