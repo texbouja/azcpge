@@ -1,3 +1,4 @@
+import { Limiteur } from './limiteur';
 import { ErreurJmap } from '@/lib/quota/refus';
 import { generateUUID } from '@/lib/utils';
 import type { Email, Mailbox, MailboxRights, StateChange, AccountStates, CollectionChanges, ShareNotification, BusyPeriod, CalendarParticipantIdentity, CalendarEventNotification, Thread, Identity, EmailAddress, ContactCard, AddressBook, AddressBookRights, VacationResponse, Calendar, CalendarComponentType, CalendarRights, CalendarEvent, CalendarEventFilter, CalendarTask, CreateCalendarOptions, FileNode, FileNodeFilter, FileNodeRights, Principal, PushSubscription, EmailPushConfig, EmailSubmission, ScheduledEmail, SendEmailResult, SharedAccount } from "./types";
@@ -487,7 +488,8 @@ export function isConcurrentRequestRefusal(status: number, body: string): boolea
 }
 
 /** Base back-off per attempt when the server refuses a request for being one too many in parallel. */
-const CONCURRENT_REQUEST_RETRY_DELAYS_MS = [200, 400, 800];
+// Patient enough to outlast a burst from another tab or device of the same account.
+const CONCURRENT_REQUEST_RETRY_DELAYS_MS = [250, 500, 1000, 2000];
 
 function computeHasMore(position: number, emailCount: number, total: number, limit: number): boolean {
   if (total > 0) return (position + emailCount) < total;
@@ -724,6 +726,13 @@ export class JMAPClient implements IJMAPClient {
   // Serialises the first calendar/contacts request per account so Stalwart's
   // lazy default-calendar/address-book creation can't run twice (#907).
   private firstTouchGate = new FirstTouchGate();
+  // Never more API requests in flight than the server accepts per account
+  // (maxConcurrentRequests): the surplus waits its turn here instead of being
+  // refused by Stalwart and retried into exhaustion (incident 2026-10-13).
+  private limiteur = new Limiteur(() => {
+    const core = this.session?.capabilities?.['urn:ietf:params:jmap:core'] as { maxConcurrentRequests?: number } | undefined;
+    return core?.maxConcurrentRequests ?? 4;
+  });
 
   constructor(serverUrl: string, username: string, password: string) {
     this.serverUrl = serverUrl.replace(/\/$/, '');
@@ -863,7 +872,18 @@ export class JMAPClient implements IJMAPClient {
     }
   }
 
-  private async authenticatedFetch(
+  private authenticatedFetch(
+    url: string,
+    init?: Parameters<typeof fetch>[1],
+    opts?: { timeoutMs?: number },
+  ): Promise<Response> {
+    // API calls queue for a slot; downloads, uploads and the event stream have
+    // limits of their own and go straight out.
+    if (init?.method === 'POST' && url === this.apiUrl) return this.limiteur.run(() => this.authenticatedFetchDirect(url, init, opts));
+    return this.authenticatedFetchDirect(url, init, opts);
+  }
+
+  private async authenticatedFetchDirect(
     url: string,
     init?: Parameters<typeof fetch>[1],
     opts?: { timeoutMs?: number },

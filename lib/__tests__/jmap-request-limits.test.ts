@@ -254,6 +254,27 @@ describe('JMAPClient request limits', () => {
       expect(mailboxes.map(m => m.id)).toEqual(['mb-inbox']);
     });
 
+    // Opening the mailbox fires a dozen requests at once; when Stalwart is slow
+    // they overlap and two thirds were refused (incident 2026-10-13). A tab now
+    // keeps no more in flight than the session advertises.
+    it('never has more requests in flight than maxConcurrentRequests', async () => {
+      const client = await connectedClient({ maxConcurrentRequests: 4 });
+      let inFlight = 0;
+      let peak = 0;
+      fetchSpy.mockImplementation((async () => {
+        inFlight++;
+        peak = Math.max(peak, inFlight);
+        await new Promise(r => setTimeout(r, 5));
+        inFlight--;
+        return jsonResponse(inboxList);
+      }) as never);
+
+      const all = await Promise.all(Array.from({ length: 12 }, () => client.getMailboxes()));
+
+      expect(all).toHaveLength(12);
+      expect(peak).toBe(4);
+    });
+
     it('does not replay other limit refusals', async () => {
       const client = await connectedClient();
       fetchSpy.mockImplementation((async () => limitErrorResponse('maxCallsInRequest')) as never);
@@ -272,7 +293,8 @@ describe('JMAPClient request limits', () => {
 
         expect(await outcome).toMatch(/Request failed: 400/);
         expect(fetchSpy.mock.calls.length).toBeGreaterThan(1);
-        expect(fetchSpy.mock.calls.length).toBeLessThanOrEqual(4);
+        // Four replays, the last after 2-4 s (incident 2026-10-13): still well inside 10 s.
+        expect(fetchSpy.mock.calls.length).toBeLessThanOrEqual(5);
       } finally {
         vi.useRealTimers();
       }
