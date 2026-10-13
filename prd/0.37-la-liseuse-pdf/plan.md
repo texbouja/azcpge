@@ -1,0 +1,59 @@
+# 0.37 — La liseuse PDF
+
+Sadik, 13 oct. 2026 :
+
+> Je n'apprécie guère l'afficheur PDF de Bulwark. Il est fait pour jeter un
+> coup d'œil sur un fichier dans Files, et non comme un support de lecture.
+> On le conserve tel quel dans Bulwark (Files et Mail), mais on conçoit
+> notre propre composant pour le LMS. Le nouveau composant adopte les
+> conventions de l'afficheur de rendu Markdown, avec ses boutons Plein écran
+> et TOC (la TOC du PDF) ; on ajoute les marque-pages.
+
+Tranché (Sadik, 13 oct.) : la **table** est le sommaire que le PDF porte en
+lui (ses signets — les `\section` d'un PDF LaTeX, les titres d'un Word) ;
+les **marque-pages** sont ceux du lecteur, posés sur une page et gardés pour
+lui, sur ce document.
+
+## 1. Où
+
+Les **PDF du LMS** : les pièces d'une publication, celles du cahier de
+textes. *Fichiers* et le courrier gardent l'aperçu de Bulwark.
+
+- Dans une publication, la liseuse **prend la page**, comme un document des
+  éditeurs (0.32.6) : le retour, le titre, *Télécharger*.
+- Dans le cahier de textes, elle s'ouvre **par-dessus**, en plein écran de
+  la fenêtre, avec sa croix.
+
+## 2. La liseuse
+
+Le cadre de la visionneuse (0.32.6) :
+
+- **les pages** l'une sous l'autre, à la largeur du cadre jusqu'à une page
+  lisible (900 px), sur fond gris ; une page ne se dessine qu'à l'approche
+  de la vue — un polycopié de deux cents pages ne pèse que ce qu'on lit ;
+- **la barre** : la page où l'on est (`12 / 48`) ; *Marque-page* sur cette
+  page ; *Plein écran* ; le bouton du panneau sur petit écran ;
+- **le panneau** : à droite sur grand écran (≥ 1280 px), derrière son bouton
+  sinon, refermé d'un toucher au dehors (0.36) — le **sommaire** du PDF,
+  la section où l'on lit marquée ; puis les **marque-pages**, chacun avec sa
+  page et la section qui la contient. Un PDF sans sommaire ni marque-page
+  n'a pas de panneau.
+
+Le texte du PDF ne se sélectionne pas (les pages sont dessinées) ; les liens
+internes d'un PDF ne s'y suivent pas : *Télécharger* ouvre le document dans
+le lecteur de l'appareil, qui les sait.
+
+## 3. Les marque-pages
+
+Gardés **en base**, pour suivre le lecteur d'un appareil à l'autre : une
+adresse, une clé du document (`piece:<id>` — la pièce d'une publication ou
+d'une entrée du cahier), une page. Rien d'autre : la section se lit dans le
+sommaire à l'affichage. Chacun ne lit et n'écrit que les siens.
+
+## 4. Les lots
+
+| lot | | ce qui se montre |
+| --- | --- | --- |
+| 1 | les marque-pages en base | migration 0132, la route ; épreuves |
+| 2 | la liseuse | les pages, la barre, le panneau ; dans les publications et le cahier |
+| 3 | recette | un PDF à sommaire ; poste et téléphone |

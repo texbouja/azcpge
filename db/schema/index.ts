@@ -16,6 +16,7 @@ export * from './cohortes';
 export * from './fils';
 export * from './annonces';
 export * from './articles';
+export * from './marque-pages';
 export * from './cahier';
 export * from './quotas';
 export * from './taches';
