@@ -141,3 +141,15 @@ publié se lit de tout le centre : *Nouvel article* et *Publier*, le pied
 de page des étiquettes, le fil de commentaires, *Épingler*.
 
 Articles d'essai, mot de passe et sessions de la recette retirés.
+
+## 9. Recette du lot 6 (13 oct.)
+
+Un brouillon d'essai à quatre titres, compte de recette. 390 px : le
+texte sur la largeur de l'écran, la table derrière son bouton ; 1280 et
+1600 px : le paragraphe à 576 px — 72 caractères —, centré, l'en-tête et le
+texte alignés, la table en colonne à droite, le premier titre marqué avant
+tout défilement. Le PDF se télécharge (titre, texte, encadré, formule).
+Deux défauts trouvés, corrigés, revus : l'en-tête plus large que le texte ;
+la table qui marquait le dernier titre d'un texte à peine plus long que
+l'écran (Publications comprises). Brouillon, mot de passe et sessions
+retirés.
