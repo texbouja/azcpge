@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
     // Le courrier est le porteur de notification (0.04.2). Un courrier qui
     // échoue ne retire pas l'annonce : elle est au Flux.
     const adresses = (await adressesDuPublic(mur.base, pub)).filter((a) => a !== mur.lecteur.adresse.toLowerCase());
-    const lien = `${origineDe(request)}/lms/annonces`;
+    const lien = `${origineDe(request)}/lms/annonces/${id}`;
     if (adresses.length) {
       await expedierCourrier(creds, { destinataire: mur.lecteur.adresse, copiesCachees: adresses, sujet: titre, corps: `${texte}\n\n${lien}`, lien }).catch((error) =>
         logger.error('LMS : le courrier de l’annonce n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' })

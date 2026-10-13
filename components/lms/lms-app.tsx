@@ -69,9 +69,10 @@ const hrefDeLActivite = (id: string) => `/lms/activite/${id}`;
  * ouverte s'il en nomme une (`…/p/<id>`), et le document qu'on y lit
  * (`…/p/<id>/d/<lien>`, 0.32.5).
  */
-function lireLeChemin(segments: string[]): { base: string; publicationId: string | null; documentId: string | null; articleId: string | null } {
-  // Le blog (0.36) : `/lms/blog/<id>`, l'article ouvert.
-  if (segments[0] === "blog") return { base: HREF_BLOG, publicationId: null, documentId: null, articleId: segments[1] ?? null };
+function lireLeChemin(segments: string[]): { base: string; publicationId: string | null; documentId: string | null; articleId: string | null; annonceId: string | null } {
+  // Le blog (0.36) : `/lms/blog/<id>`, l'article ouvert ; le mur (0.34.4) : `/lms/annonces/<id>`, l'annonce ouverte.
+  if (segments[0] === "blog") return { base: HREF_BLOG, publicationId: null, documentId: null, articleId: segments[1] ?? null, annonceId: null };
+  if (segments[0] === "annonces") return { base: HREF_ANNONCES, publicationId: null, documentId: null, articleId: null, annonceId: segments[1] ?? null };
   const i = segments.indexOf("p");
   const avant = i >= 0 ? segments.slice(0, i) : segments;
   const apres = i >= 0 ? segments.slice(i + 1) : [];
@@ -80,6 +81,7 @@ function lireLeChemin(segments: string[]): { base: string; publicationId: string
     publicationId: apres[0] ?? null,
     documentId: apres[1] === "d" ? apres[2] ?? null : null,
     articleId: null,
+    annonceId: null,
   };
 }
 
@@ -202,7 +204,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
 
   // Ce qu'on regarde : le permalien s'il désigne une entrée de la barre, sinon
   // la première — un chemin hors de la barre ne mène nulle part.
-  const { base: cheminDemande, publicationId, documentId, articleId } = lireLeChemin(linkSegments);
+  const { base: cheminDemande, publicationId, documentId, articleId, annonceId } = lireLeChemin(linkSegments);
   // Le fil d'une archive n'a pas d'entrée dans la barre, mais son adresse mène ;
   // de même, pour la direction, chaque cours, qu'on ouvre depuis sa classe.
   const cachees = [
@@ -407,7 +409,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
 
           <main data-tour="lms-contenu" className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
             {regardee?.href === HREF_ANNONCES ? (
-              <LmsFlux titre={titre} annoncer={!!donnees.annoncer} />
+              <LmsFlux titre={titre} annoncer={!!donnees.annoncer} annonceId={annonceId} />
             ) : regardee?.href === HREF_BLOG ? (
               <LmsBlog titre={titre} articleId={articleId} />
             ) : regardee?.href === HREF_COLLES ? (

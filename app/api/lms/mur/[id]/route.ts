@@ -72,7 +72,7 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
 
     if (ajoutees.length) {
       const creds = await getStalwartCredentials(request);
-      const lien = `${origineDe(request)}/lms/annonces`;
+      const lien = `${origineDe(request)}/lms/annonces/${id}`;
       if (creds)
         await expedierCourrier(creds, { destinataire: mur.lecteur.adresse, copiesCachees: ajoutees, sujet: titre, corps: `${texte}\n\n${lien}`, lien }).catch((error) =>
           logger.error('LMS : le courrier de l’annonce modifiée n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' })

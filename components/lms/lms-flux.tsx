@@ -1,17 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, Loader2, MessageSquare, Pencil, Pin, PinOff, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Loader2, MessageSquare, Pencil, Pin, PinOff, Plus, Search, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
+import { creerSource } from "@/lib/lms/source-de-texte";
+import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
 import { PlancheHtml } from "@/components/lms/planche-html";
 import { Fil, type EtatDuFil } from "@/components/fils/fil";
 import type { AnnonceVue } from "@/components/lms/types";
 import { LmsNouvelleAnnonce } from "@/components/lms/lms-nouvelle-annonce";
-import { MenuDeLaCarte } from "@/components/lms/menu-de-la-carte";
+import { MenuDeLaCarte, type EntreeDuMenu } from "@/components/lms/menu-de-la-carte";
 import { ChampDeFiltres, type Filtre } from "@/components/lms/champ-de-filtres";
 
 type Critere = "matiere" | "classe" | "auteur";
@@ -26,13 +29,20 @@ type Critere = "matiere" | "classe" | "auteur";
 export interface LmsFluxProps {
   titre: string;
   annoncer: boolean;
+  /** L'annonce ouverte (`/lms/annonces/<id>`, 0.34.4) ; nulle, le mur. */
+  annonceId?: string | null;
 }
+const HREF_ANNONCES = "/lms/annonces";
 
 /** `30/09/26 22:14` — l'heure murale telle qu'elle vient, sans fuseau. */
 const quand = (mural: string) => `${mural.slice(8, 10)}/${mural.slice(5, 7)}/${mural.slice(2, 4)} ${mural.slice(11, 16)}`;
 
-export function LmsFlux({ titre, annoncer }: LmsFluxProps) {
+export function LmsFlux({ titre, annoncer, annonceId = null }: LmsFluxProps) {
   const t = useTranslations("lms");
+  const router = useRouter();
+  const racine = useRef<HTMLDivElement>(null);
+  /** La position du mur, rendue au retour d'une annonce ouverte. */
+  const position = useRef(0);
   const [annonces, setAnnonces] = useState<AnnonceVue[]>([]);
   const [suite, setSuite] = useState<number | null>(null);
   const [phase, setPhase] = useState<"chargement" | "pret" | "erreur">("chargement");
@@ -96,8 +106,32 @@ export function LmsFlux({ titre, annoncer }: LmsFluxProps) {
     }
   };
 
+  const defileur = () => racine.current?.closest("main") ?? null;
+  const ouvrir = (id: string) => {
+    position.current = defileur()?.scrollTop ?? 0;
+    router.push(`${HREF_ANNONCES}/${id}` as never);
+  };
+  const revenir = () => router.push(HREF_ANNONCES as never);
+  useLayoutEffect(() => {
+    const d = defileur();
+    if (d) d.scrollTop = annonceId ? 0 : position.current;
+  }, [annonceId]);
+
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4 space-y-3">
+    <div ref={racine} className={cn(annonceId && "h-full")}>
+      {annonceId && (
+        <LectureDAnnonce
+          key={annonceId}
+          id={annonceId}
+          onRetour={revenir}
+          onChangee={() => void charger()}
+          onRetiree={() => {
+            void charger();
+            revenir();
+          }}
+        />
+      )}
+    <div className={cn("max-w-2xl mx-auto px-4 py-4 space-y-3", annonceId && "hidden")}>
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="hidden md:block text-lg font-semibold truncate">{titre}</h2>
         {annoncer && (
@@ -134,7 +168,7 @@ export function LmsFlux({ titre, annoncer }: LmsFluxProps) {
         <ul className="space-y-3">
           {annonces.map((a) => (
             <li key={a.id}>
-              <CarteDAnnonce annonce={a} onRetiree={() => setAnnonces((v) => v.filter((x) => x.id !== a.id))} onChangee={() => void charger()} />
+              <CarteDAnnonce annonce={a} onRetiree={() => setAnnonces((v) => v.filter((x) => x.id !== a.id))} onChangee={() => void charger()} onLire={() => ouvrir(a.id)} />
             </li>
           ))}
         </ul>
@@ -159,12 +193,13 @@ export function LmsFlux({ titre, annoncer }: LmsFluxProps) {
         </div>
       )}
     </div>
+    </div>
   );
 }
 
-function CarteDAnnonce({ annonce: a, onRetiree, onChangee }: { annonce: AnnonceVue; onRetiree: () => void; onChangee: () => void }) {
+/** **Le menu d'une annonce** (0.34.3) — ses entrées, et les fenêtres qu'elles ouvrent : la carte et la lecture le partagent. */
+function useMenuDAnnonce(a: AnnonceVue, onChangee: () => void, onRetiree: () => void) {
   const t = useTranslations("lms");
-  const [ouvert, setOuvert] = useState(false);
   const [aRetirer, setARetirer] = useState(false);
   const [aModifier, setAModifier] = useState(false);
   const retirer = async () => {
@@ -176,64 +211,15 @@ function CarteDAnnonce({ annonce: a, onRetiree, onChangee }: { annonce: AnnonceV
     const r = await apiFetch(`/api/lms/mur/${a.id}/epingle`, { method: a.epinglee ? "DELETE" : "PUT", headers: getActiveAccountSlotHeaders() });
     if (r.ok) onChangee();
   };
-  const [commentaires, setCommentaires] = useState(a.commentaires);
-  const compter = useCallback((e: EtatDuFil) => setCommentaires(e.messages.filter((m) => !m.masque).length), []);
-  const entrees = [
+  const entrees: EntreeDuMenu[] = [
     ...(a.gestes.modifier ? [{ cle: "modifier", icone: <Pencil className="w-4 h-4" />, libelle: t("annonce_modifier"), geste: () => setAModifier(true) }] : []),
     ...(a.gestes.epingler
-      ? [
-          {
-            cle: "epingler",
-            icone: a.epinglee ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />,
-            libelle: t(a.epinglee ? "annonce_desepingler" : "annonce_epingler"),
-            geste: () => void epingler(),
-          },
-        ]
+      ? [{ cle: "epingler", icone: a.epinglee ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />, libelle: t(a.epinglee ? "annonce_desepingler" : "annonce_epingler"), geste: () => void epingler() }]
       : []),
     ...(a.gestes.retirer ? [{ cle: "retirer", icone: <Trash2 className="w-4 h-4" />, libelle: t("flux_retirer"), geste: () => setARetirer(true), danger: true }] : []),
   ];
-  return (
-    <article className="rounded-lg border border-border bg-background">
-      <header className="border-b border-border px-4 pt-3 pb-2.5">
-        <div className="flex items-start gap-2">
-          {a.epinglee && <Pin className="mt-1.5 w-4 h-4 shrink-0 text-primary" aria-label={t("annonce_epinglee")} />}
-          <h3 className="min-w-0 flex-1 text-lg font-semibold leading-snug break-words">{a.titre}</h3>
-          <MenuDeLaCarte entrees={entrees} />
-        </div>
-        <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-xs text-muted-foreground">
-          <span className="font-medium text-foreground/80" title={a.auteur}>
-            {a.nom}
-          </span>
-          <span className="ms-auto tabular-nums">{quand(a.emiseLe)}</span>
-          {a.modifieeLe && <span title={quand(a.modifieeLe)}>· {t("annonce_modifiee")}</span>}
-        </p>
-      </header>
-      <div className="space-y-2 px-4 py-3">
-        {a.texte.trim() && <PlancheHtml texte={a.texte} depots={[]} compte={null} className="text-sm break-words" />}
-        {a.lien && (
-          <Link href={a.lien as never} className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
-            {t("flux_ouvrir")}
-            <ArrowUpRight className="w-3.5 h-3.5" />
-          </Link>
-        )}
-      </div>
-      <footer className="border-t border-border px-4 py-2">
-        <button
-          type="button"
-          onClick={() => setOuvert((o) => !o)}
-          aria-expanded={ouvert}
-          title={t("flux_commentaires")}
-          className="inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs text-muted-foreground hover:bg-muted"
-        >
-          <MessageSquare className="w-3.5 h-3.5" />
-          <span className="tabular-nums">{commentaires}</span>
-        </button>
-        {ouvert && (
-          <div className="pt-2">
-            <Fil adresse={`/api/lms/mur/${a.id}/fil`} onChange={compter} />
-          </div>
-        )}
-      </footer>
+  const fenetres = (
+    <>
       {aModifier && (
         <LmsNouvelleAnnonce
           modifier={a.id}
@@ -254,6 +240,178 @@ function CarteDAnnonce({ annonce: a, onRetiree, onChangee }: { annonce: AnnonceV
         cancelText={t("annuler")}
         variant="destructive"
       />
+    </>
+  );
+  return { entrees, fenetres };
+}
+
+/** L'auteur, l'heure, *modifiée* : le sous-titre d'une annonce, en données. */
+function SousTitre({ a }: { a: AnnonceVue }) {
+  const t = useTranslations("lms");
+  return (
+    <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-xs text-muted-foreground">
+      <span className="font-medium text-foreground/80" title={a.auteur}>
+        {a.nom}
+      </span>
+      <span className="ms-auto tabular-nums">{quand(a.emiseLe)}</span>
+      {a.modifieeLe && <span title={quand(a.modifieeLe)}>· {t("annonce_modifiee")}</span>}
+    </p>
+  );
+}
+
+function LienDeLAnnonce({ a }: { a: AnnonceVue }) {
+  const t = useTranslations("lms");
+  if (!a.lien) return null;
+  return (
+    <Link href={a.lien as never} className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
+      {t("flux_ouvrir")}
+      <ArrowUpRight className="w-3.5 h-3.5" />
+    </Link>
+  );
+}
+
+function CarteDAnnonce({ annonce: a, onRetiree, onChangee, onLire }: { annonce: AnnonceVue; onRetiree: () => void; onChangee: () => void; onLire: () => void }) {
+  const t = useTranslations("lms");
+  const [ouvert, setOuvert] = useState(false);
+  const [commentaires, setCommentaires] = useState(a.commentaires);
+  const compter = useCallback((e: EtatDuFil) => setCommentaires(e.messages.filter((m) => !m.masque).length), []);
+  const { entrees, fenetres } = useMenuDAnnonce(a, onChangee, onRetiree);
+  // **Lire la suite** (0.34.4) : une annonce trop longue se coupe sur la carte, et s'ouvre en entier.
+  const cadre = useRef<HTMLDivElement>(null);
+  const [depasse, setDepasse] = useState(false);
+  useEffect(() => {
+    const c = cadre.current;
+    if (!c) return;
+    const mesurer = () => setDepasse(c.scrollHeight > c.clientHeight + 4);
+    mesurer();
+    const o = new ResizeObserver(mesurer);
+    o.observe(c);
+    if (c.firstElementChild) o.observe(c.firstElementChild);
+    return () => o.disconnect();
+  }, [a.texte]);
+  return (
+    <article className="rounded-lg border border-border bg-background">
+      <header className="border-b border-border px-4 pt-3 pb-2.5">
+        <div className="flex items-start gap-2">
+          {a.epinglee && <Pin className="mt-1.5 w-4 h-4 shrink-0 text-primary" aria-label={t("annonce_epinglee")} />}
+          <h3 className="min-w-0 flex-1 text-lg font-semibold leading-snug break-words">{a.titre}</h3>
+          <MenuDeLaCarte entrees={entrees} />
+        </div>
+        <SousTitre a={a} />
+      </header>
+      <div className="space-y-2 px-4 py-3">
+        {a.texte.trim() && (
+          <div className="relative">
+            <div ref={cadre} className="max-h-[20rem] overflow-hidden">
+              <PlancheHtml texte={a.texte} depots={[]} compte={null} className="text-sm break-words" />
+            </div>
+            {depasse && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background to-transparent" />}
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {depasse && (
+            <button type="button" onClick={onLire} className="text-sm font-medium text-primary hover:underline">
+              {t("annonce_lire_la_suite")}
+            </button>
+          )}
+          <LienDeLAnnonce a={a} />
+        </div>
+      </div>
+      <footer className="border-t border-border px-4 py-2">
+        <button
+          type="button"
+          onClick={() => setOuvert((o) => !o)}
+          aria-expanded={ouvert}
+          title={t("flux_commentaires")}
+          className="inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs text-muted-foreground hover:bg-muted"
+        >
+          <MessageSquare className="w-3.5 h-3.5" />
+          <span className="tabular-nums">{commentaires}</span>
+        </button>
+        {ouvert && (
+          <div className="pt-2">
+            <Fil adresse={`/api/lms/mur/${a.id}/fil`} onChange={compter} />
+          </div>
+        )}
+      </footer>
+      {fenetres}
     </article>
+  );
+}
+
+/**
+ * **Une annonce ouverte** (0.34.4) — comme un article du blog : sur toute la
+ * largeur, à son adresse (`/lms/annonces/<id>`), dans la mesure et le
+ * défilement de la visionneuse ; son lien et son fil après le texte.
+ */
+function LectureDAnnonce({ id, onRetour, onChangee, onRetiree }: { id: string; onRetour: () => void; onChangee: () => void; onRetiree: () => void }) {
+  const t = useTranslations("lms");
+  const [a, setA] = useState<AnnonceVue | null>(null);
+  const [erreur, setErreur] = useState(false);
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    let vivant = true;
+    void apiFetch(`/api/lms/mur/${id}/lire`, { headers: getActiveAccountSlotHeaders() })
+      .then(async (r) => (!vivant ? undefined : r.ok ? setA((await r.json()) as AnnonceVue) : setErreur(true)))
+      .catch(() => vivant && setErreur(true));
+    return () => {
+      vivant = false;
+    };
+  }, [id, version]);
+  const texte = a?.texte;
+  const source = useMemo(() => (texte === undefined ? null : creerSource(texte)), [texte]);
+  const menu = useMenuDAnnonce(
+    a ?? ({ id, titre: "", epinglee: false, gestes: { modifier: false, retirer: false, epingler: false } } as AnnonceVue),
+    () => {
+      onChangee();
+      setVersion((v) => v + 1);
+    },
+    onRetiree
+  );
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex flex-none items-center gap-2 px-4 py-2">
+        <button type="button" onClick={onRetour} title={t("retour")} aria-label={t("retour")} className="-ms-1.5 rounded p-1.5 hover:bg-muted">
+          <ArrowLeft className="h-4 w-4" />
+        </button>
+        <span className="flex-1" />
+        {a && <MenuDeLaCarte entrees={menu.entrees} />}
+      </div>
+      {erreur ? (
+        <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t("indisponible")}</p>
+      ) : !a || !source ? (
+        <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-muted-foreground" />
+      ) : (
+        <VisionneuseMarkdown
+          source={source}
+          lecture
+          className="mx-4 mb-4 min-h-0 flex-1 rounded-md border border-border"
+          avant={
+            <header className="mb-5 border-b border-border pb-3">
+              <div className="flex items-start gap-2">
+                {a.epinglee && <Pin className="mt-2 w-5 h-5 shrink-0 text-primary" />}
+                <h1 className="min-w-0 flex-1 text-2xl font-semibold leading-tight break-words">{a.titre}</h1>
+              </div>
+              <SousTitre a={a} />
+            </header>
+          }
+          apres={
+            <>
+              <div className="mt-4">
+                <LienDeLAnnonce a={a} />
+              </div>
+              <section className="mt-6 border-t border-border pt-3">
+                <h2 className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium">
+                  <MessageSquare className="w-4 h-4" />
+                  {t("flux_commentaires")}
+                </h2>
+                <Fil adresse={`/api/lms/mur/${a.id}/fil`} />
+              </section>
+            </>
+          }
+        />
+      )}
+      {menu.fenetres}
+    </div>
   );
 }
