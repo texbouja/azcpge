@@ -106,6 +106,8 @@ publié qui repasse en brouillon quitte le blog.
 | 1 | la base | migration 0131 : `lms_articles`, `lms_articles_etiquettes`, le fil `article`, le droit `bloguer` ; additive, passée avant la bascule |
 | 2 | les étiquettes | les tirer de l'en-tête et du texte ; le temps de lecture ; épreuves |
 | 3 | le serveur | lire (recherche, filtre, pages, étiquettes), écrire, modifier, brouillon, retirer, épingler, le fil ; épreuves |
-| 4 | l'écran | *Blog* dans la barre, les cartes, le pied de page, la modale |
-| 5 | la lecture | la pleine largeur, le retour, les étiquettes du texte, les commentaires |
-| 6 | recette | un article d'essai ; poste et téléphone |
+| 4 | l'écran et la lecture | *Blog* dans la barre, les cartes, le pied de page, la modale ; la pleine largeur, le retour, les étiquettes du texte, les commentaires |
+| 5 | recette | un article d'essai ; poste et téléphone |
+
+La liste et la lecture sont un même écran — la lecture garde la recherche,
+le filtre et la position de la liste : elles forment un seul lot.

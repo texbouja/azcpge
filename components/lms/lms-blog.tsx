@@ -1,0 +1,502 @@
+"use client";
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { ArrowLeft, Loader2, MessageSquare, Pencil, Pin, PinOff, Plus, Search, Trash2 } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { apiFetch } from "@/lib/browser-navigation";
+import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
+import { useRouter } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
+import { cleDEtiquette, MOTIF_D_ETIQUETTE } from "@/lib/lms/etiquettes";
+import { Fil } from "@/components/fils/fil";
+import { PlancheHtml } from "@/components/lms/planche-html";
+import { ChampDeFiltres, type Filtre } from "@/components/lms/champ-de-filtres";
+import { MenuDeLaCarte, type EntreeDuMenu } from "@/components/lms/menu-de-la-carte";
+import { LmsArticleModale } from "@/components/lms/lms-article-modale";
+import type { ArticleLu, ArticleVue } from "@/components/lms/types";
+
+/**
+ * **Le blog** (chantier 0.36) — les cartes des articles, la recherche, le
+ * filtre (auteur, étiquette), les étiquettes en pied de page ; un clic sur
+ * une carte ouvre l'article sur toute la largeur, à son adresse
+ * (`/lms/blog/<id>`). Revenir garde la recherche, le filtre et la position.
+ */
+type Critere = "auteur" | "etiquette";
+const HREF_BLOG = "/lms/blog";
+
+/** `30/09/26` — le jour d'une heure murale, sans fuseau. */
+const jour = (mural: string) => `${mural.slice(8, 10)}/${mural.slice(5, 7)}/${mural.slice(2, 4)}`;
+
+export function LmsBlog({ titre, articleId }: { titre: string; articleId: string | null }) {
+  const t = useTranslations("lms");
+  const router = useRouter();
+  const [articles, setArticles] = useState<ArticleVue[]>([]);
+  const [suite, setSuite] = useState<number | null>(null);
+  const [phase, setPhase] = useState<"chargement" | "pret" | "erreur">("chargement");
+  const [encore, setEncore] = useState(false);
+  const [bloguer, setBloguer] = useState(false);
+  const [ecrire, setEcrire] = useState<{ modifier?: string } | null>(null);
+  const [frappe, setFrappe] = useState("");
+  const [mots, setMots] = useState("");
+  const [filtres, setFiltres] = useState<Filtre<Critere>[]>([]);
+  const [valeurs, setValeurs] = useState<Filtre<Critere>[]>([]);
+  const [nuage, setNuage] = useState<Array<{ libelle: string; n: number }>>([]);
+  const demande = useRef(0);
+  const racine = useRef<HTMLDivElement>(null);
+  /** La position de la liste, rendue au retour. */
+  const position = useRef(0);
+
+  useEffect(() => {
+    const minuterie = window.setTimeout(() => setMots(frappe.trim()), 300);
+    return () => window.clearTimeout(minuterie);
+  }, [frappe]);
+
+  const lire = useCallback(
+    async (depuis: number) => {
+      const q = new URLSearchParams({ depuis: String(depuis) });
+      if (mots) q.set("q", mots);
+      for (const f of filtres) q.append("f", `${f.critere}:${f.valeur}`);
+      const r = await apiFetch(`/api/lms/blog?${q}`, { headers: getActiveAccountSlotHeaders() });
+      if (!r.ok) throw new Error(String(r.status));
+      return (await r.json()) as {
+        articles: ArticleVue[];
+        suite: number | null;
+        bloguer: boolean;
+        valeurs?: Filtre<Critere>[];
+        nuage?: Array<{ libelle: string; n: number }>;
+      };
+    },
+    [mots, filtres]
+  );
+
+  const charger = useCallback(async () => {
+    const n = ++demande.current;
+    try {
+      const page = await lire(0);
+      if (n !== demande.current) return;
+      setArticles(page.articles);
+      setSuite(page.suite);
+      setBloguer(page.bloguer);
+      if (page.valeurs) setValeurs(page.valeurs);
+      if (page.nuage) setNuage(page.nuage);
+      setPhase("pret");
+    } catch {
+      if (n === demande.current) setPhase("erreur");
+    }
+  }, [lire]);
+
+  useEffect(() => {
+    void charger();
+  }, [charger]);
+
+  const plus = async () => {
+    if (suite === null) return;
+    setEncore(true);
+    const n = demande.current;
+    try {
+      const page = await lire(suite);
+      if (n !== demande.current) return;
+      setArticles((avant) => [...avant, ...page.articles.filter((a) => !avant.some((x) => x.id === a.id))]);
+      setSuite(page.suite);
+    } finally {
+      setEncore(false);
+    }
+  };
+
+  /** Le défileur de la zone principale. */
+  const defileur = () => racine.current?.closest("main") ?? null;
+  const ouvrir = (id: string) => {
+    position.current = defileur()?.scrollTop ?? 0;
+    router.push(`${HREF_BLOG}/${id}` as never);
+  };
+  const revenir = () => router.push(HREF_BLOG as never);
+  // Ouvert, l'article commence en haut ; refermé, la liste reprend où on l'avait laissée.
+  useLayoutEffect(() => {
+    const d = defileur();
+    if (d) d.scrollTop = articleId ? 0 : position.current;
+  }, [articleId]);
+
+  /** Une étiquette cliquée : ajoutée au filtre, ou retirée si elle y est. */
+  const basculerEtiquette = (libelle: string) => {
+    const cle = cleDEtiquette(libelle);
+    setFiltres((f) =>
+      f.some((x) => x.critere === "etiquette" && cleDEtiquette(x.valeur) === cle)
+        ? f.filter((x) => !(x.critere === "etiquette" && cleDEtiquette(x.valeur) === cle))
+        : [...f, { critere: "etiquette", valeur: libelle }]
+    );
+  };
+  const etiquetteActive = (libelle: string) => filtres.some((x) => x.critere === "etiquette" && cleDEtiquette(x.valeur) === cleDEtiquette(libelle));
+
+  return (
+    <div ref={racine}>
+      {articleId && (
+        <LectureDArticle
+          key={articleId}
+          id={articleId}
+          onRetour={revenir}
+          onEtiquette={(e) => {
+            if (!etiquetteActive(e)) basculerEtiquette(e);
+            revenir();
+          }}
+          onModifier={() => setEcrire({ modifier: articleId })}
+          onChange={() => void charger()}
+          onRetire={() => {
+            void charger();
+            revenir();
+          }}
+          version={articles.find((a) => a.id === articleId)?.modifieLe ?? null}
+        />
+      )}
+
+      <div className={cn("max-w-3xl mx-auto px-4 py-4 space-y-3", articleId && "hidden")}>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="hidden md:block text-lg font-semibold truncate">{titre}</h2>
+          {bloguer && (
+            <button
+              type="button"
+              onClick={() => setEcrire({})}
+              className="ms-auto inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:bg-primary/90"
+            >
+              <Plus className="w-4 h-4" />
+              {t("nouvel_article")}
+            </button>
+          )}
+        </div>
+
+        <div className="relative">
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <input
+            type="search"
+            value={frappe}
+            onChange={(e) => setFrappe(e.target.value)}
+            placeholder={t("rechercher")}
+            className="w-full rounded-md border border-border bg-background ps-9 pe-3 py-2 text-sm"
+          />
+        </div>
+        <ChampDeFiltres valeurs={valeurs} filtres={filtres} onChange={setFiltres} libelle={(c) => t(`blog_critere_${c}`)} indication={t("blog_filtre")} />
+
+        {phase === "chargement" ? (
+          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground mx-auto" />
+        ) : phase === "erreur" ? (
+          <p className="text-sm text-red-500">{t("indisponible")}</p>
+        ) : articles.length === 0 ? (
+          <p className="text-sm text-muted-foreground">—</p>
+        ) : (
+          <ul className="space-y-3">
+            {articles.map((a) => (
+              <li key={a.id}>
+                <CarteDArticle
+                  article={a}
+                  onOuvrir={() => ouvrir(a.id)}
+                  onEtiquette={basculerEtiquette}
+                  active={etiquetteActive}
+                  onModifier={() => setEcrire({ modifier: a.id })}
+                  onChange={() => void charger()}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {suite !== null && (
+          <div className="flex justify-center">
+            <button type="button" onClick={() => void plus()} disabled={encore} className="inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-60">
+              {encore && <Loader2 className="w-4 h-4 animate-spin" />}
+              {t("flux_plus")}
+            </button>
+          </div>
+        )}
+
+        {/* **Les étiquettes**, en pied de page (plan § 3) : un clic filtre, un second défait. */}
+        {nuage.length > 0 && (
+          <footer className="border-t border-border pt-3">
+            <h3 className="mb-2 text-xs text-muted-foreground">{t("blog_etiquettes")}</h3>
+            <div className="flex flex-wrap gap-1.5">
+              {nuage.map((e) => (
+                <button
+                  key={e.libelle}
+                  type="button"
+                  onClick={() => basculerEtiquette(e.libelle)}
+                  aria-pressed={etiquetteActive(e.libelle)}
+                  className={cn(
+                    "inline-flex items-baseline gap-1 rounded-full border px-2.5 py-0.5 text-xs",
+                    etiquetteActive(e.libelle) ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted"
+                  )}
+                >
+                  #{e.libelle}
+                  <span className={cn("tabular-nums", !etiquetteActive(e.libelle) && "text-muted-foreground")}>{e.n}</span>
+                </button>
+              ))}
+            </div>
+          </footer>
+        )}
+      </div>
+
+      {ecrire && (
+        <LmsArticleModale
+          modifier={ecrire.modifier}
+          onFerme={() => setEcrire(null)}
+          onEnregistre={(id) => {
+            setEcrire(null);
+            void charger();
+            // Un article neuf s'ouvre ; un article modifié se relit là où on était.
+            if (!ecrire.modifier && id) ouvrir(id);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Le menu d'un article (0.34.3) : *Modifier*, *Épingler*, *Retirer* — à qui en a. */
+function useMenuDArticle(a: Pick<ArticleVue, "id" | "titre" | "epingle" | "gestes">, onModifier: () => void, onChange: () => void, onRetire: () => void) {
+  const t = useTranslations("lms");
+  const [aRetirer, setARetirer] = useState(false);
+  const epingler = async () => {
+    const r = await apiFetch(`/api/lms/blog/${a.id}/epingle`, { method: a.epingle ? "DELETE" : "PUT", headers: getActiveAccountSlotHeaders() });
+    if (r.ok) onChange();
+  };
+  const retirer = async () => {
+    const r = await apiFetch(`/api/lms/blog/${a.id}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() });
+    setARetirer(false);
+    if (r.ok) onRetire();
+  };
+  const entrees: EntreeDuMenu[] = [
+    ...(a.gestes.modifier ? [{ cle: "modifier", icone: <Pencil className="w-4 h-4" />, libelle: t("annonce_modifier"), geste: onModifier }] : []),
+    ...(a.gestes.epingler
+      ? [{ cle: "epingler", icone: a.epingle ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />, libelle: t(a.epingle ? "annonce_desepingler" : "annonce_epingler"), geste: () => void epingler() }]
+      : []),
+    ...(a.gestes.retirer ? [{ cle: "retirer", icone: <Trash2 className="w-4 h-4" />, libelle: t("flux_retirer"), geste: () => setARetirer(true), danger: true }] : []),
+  ];
+  const confirmation = (
+    <ConfirmDialog
+      isOpen={aRetirer}
+      onClose={() => setARetirer(false)}
+      onConfirm={() => void retirer()}
+      title={t("flux_retirer")}
+      message={a.titre}
+      confirmText={t("flux_retirer")}
+      cancelText={t("annuler")}
+      variant="destructive"
+    />
+  );
+  return { entrees, confirmation };
+}
+
+/** L'auteur, le jour, le temps de lecture ; *brouillon*, *modifié* — des données. */
+function SousTitre({ a }: { a: ArticleVue }) {
+  const t = useTranslations("lms");
+  return (
+    <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-xs text-muted-foreground">
+      <span className="font-medium text-foreground/80" title={a.auteur}>
+        {a.nom}
+      </span>
+      <span aria-hidden>·</span>
+      <span className="tabular-nums">{jour(a.publieLe ?? a.creeLe)}</span>
+      <span aria-hidden>·</span>
+      <span className="tabular-nums">{t("article_minutes", { n: a.minutes })}</span>
+      {a.modifieLe && <span title={jour(a.modifieLe)}>· {t("article_modifie")}</span>}
+      {!a.publieLe && <span className="rounded bg-amber-100 px-1.5 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">{t("article_brouillon")}</span>}
+    </p>
+  );
+}
+
+function Etiquettes({ libelles, onEtiquette, active }: { libelles: string[]; onEtiquette: (e: string) => void; active?: (e: string) => boolean }) {
+  if (!libelles.length) return null;
+  return (
+    <div className="flex flex-wrap gap-1">
+      {libelles.map((e) => (
+        <button
+          key={e}
+          type="button"
+          onClick={(ev) => {
+            ev.stopPropagation();
+            onEtiquette(e);
+          }}
+          className={cn("rounded-full px-2 py-0.5 text-xs", active?.(e) ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")}
+        >
+          #{e}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function CarteDArticle({
+  article: a,
+  onOuvrir,
+  onEtiquette,
+  active,
+  onModifier,
+  onChange,
+}: {
+  article: ArticleVue;
+  onOuvrir: () => void;
+  onEtiquette: (e: string) => void;
+  active: (e: string) => boolean;
+  onModifier: () => void;
+  onChange: () => void;
+}) {
+  const { entrees, confirmation } = useMenuDArticle(a, onModifier, onChange, onChange);
+  return (
+    <article
+      onClick={(e) => {
+        // Un clic sur la carte l'ouvre — pas celui d'un bouton qu'elle porte.
+        if (!(e.target as HTMLElement).closest("button, a, [role=menu]")) onOuvrir();
+      }}
+      className={cn("cursor-pointer rounded-lg border bg-background transition-colors hover:border-primary/40", a.publieLe ? "border-border" : "border-dashed border-amber-400")}
+    >
+      <header className="px-4 pt-3">
+        <div className="flex items-start gap-2">
+          {a.epingle && <Pin className="mt-1.5 w-4 h-4 shrink-0 text-primary" />}
+          <h3 className="min-w-0 flex-1 text-lg font-semibold leading-snug break-words">
+            <button type="button" onClick={onOuvrir} className="text-start hover:underline">
+              {a.titre}
+            </button>
+          </h3>
+          <MenuDeLaCarte entrees={entrees} />
+        </div>
+        <SousTitre a={a} />
+      </header>
+      <p className="px-4 pt-2 text-sm text-foreground/90 break-words">{a.resume}</p>
+      <footer className="flex items-center gap-2 px-4 pt-2 pb-3">
+        <div className="min-w-0 flex-1">
+          <Etiquettes libelles={a.etiquettes} onEtiquette={onEtiquette} active={active} />
+        </div>
+        {a.publieLe && (
+          <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+            <MessageSquare className="w-3.5 h-3.5" />
+            <span className="tabular-nums">{a.commentaires}</span>
+          </span>
+        )}
+      </footer>
+      {confirmation}
+    </article>
+  );
+}
+
+/**
+ * **L'article ouvert** (plan § 4) — sur toute la largeur de la zone
+ * principale : le retour, le titre, l'auteur, les étiquettes, le texte
+ * rendu — ses `#étiquettes` cliquables —, puis le fil.
+ */
+function LectureDArticle({
+  id,
+  version,
+  onRetour,
+  onEtiquette,
+  onModifier,
+  onChange,
+  onRetire,
+}: {
+  id: string;
+  /** La retouche connue de la liste : relire l'article quand elle change. */
+  version: string | null;
+  onRetour: () => void;
+  onEtiquette: (e: string) => void;
+  onModifier: () => void;
+  onChange: () => void;
+  onRetire: () => void;
+}) {
+  const t = useTranslations("lms");
+  const [a, setA] = useState<ArticleLu | null>(null);
+  const [erreur, setErreur] = useState(false);
+  const corps = useRef<HTMLDivElement>(null);
+
+  const relire = useCallback(async () => {
+    const r = await apiFetch(`/api/lms/blog/${id}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
+    if (!r?.ok) return setErreur(true);
+    setA((await r.json()) as ArticleLu);
+  }, [id]);
+  useEffect(() => {
+    void relire();
+  }, [relire, version]);
+
+  // Les `#étiquettes` du texte rendu deviennent cliquables — hors code, formules et liens.
+  useEffect(() => {
+    const racine = corps.current?.querySelector(".md-rendu");
+    if (!racine) return;
+    const marcheur = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (n.parentElement?.closest("code, pre, a, button, .katex, .md-source") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    const noeuds: Text[] = [];
+    while (marcheur.nextNode()) noeuds.push(marcheur.currentNode as Text);
+    for (const n of noeuds) {
+      const texte = n.data;
+      const trouvees = [...texte.matchAll(MOTIF_D_ETIQUETTE)];
+      if (!trouvees.length) continue;
+      const fragment = document.createDocumentFragment();
+      let depuis = 0;
+      for (const m of trouvees) {
+        const debut = (m.index ?? 0) + m[1].length;
+        const libelle = m[2].replace(/[-/]+$/, "");
+        fragment.append(texte.slice(depuis, debut));
+        const bouton = document.createElement("button");
+        bouton.type = "button";
+        bouton.dataset.etiquette = libelle;
+        bouton.className = "text-primary hover:underline";
+        bouton.textContent = `#${libelle}`;
+        fragment.append(bouton);
+        depuis = debut + 1 + libelle.length;
+      }
+      fragment.append(texte.slice(depuis));
+      n.replaceWith(fragment);
+    }
+  });
+
+  const menu = useMenuDArticle(
+    a ?? { id, titre: "", epingle: false, gestes: { modifier: false, retirer: false, epingler: false } },
+    onModifier,
+    () => {
+      onChange();
+      void relire();
+    },
+    onRetire
+  );
+
+  return (
+    <div className="px-4 py-4 md:px-8">
+      <button type="button" onClick={onRetour} className="mb-3 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
+        <ArrowLeft className="w-4 h-4" />
+        {t("article_retour")}
+      </button>
+      {erreur ? (
+        <p className="text-sm text-red-500">{t("indisponible")}</p>
+      ) : !a ? (
+        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground mx-auto" />
+      ) : (
+        <article className="space-y-4">
+          <header className="space-y-2 border-b border-border pb-3">
+            <div className="flex items-start gap-2">
+              {a.epingle && <Pin className="mt-2 w-5 h-5 shrink-0 text-primary" />}
+              <h1 className="min-w-0 flex-1 text-2xl font-semibold leading-tight break-words">{a.titre}</h1>
+              <MenuDeLaCarte entrees={menu.entrees} />
+            </div>
+            <SousTitre a={a} />
+            <Etiquettes libelles={a.etiquettes} onEtiquette={onEtiquette} />
+          </header>
+          <div
+            ref={corps}
+            onClick={(e) => {
+              const cible = (e.target as HTMLElement).closest<HTMLElement>("[data-etiquette]");
+              if (cible?.dataset.etiquette) onEtiquette(cible.dataset.etiquette);
+            }}
+          >
+            <PlancheHtml texte={a.texte} depots={[]} compte={null} className="break-words" />
+          </div>
+          {a.commenter && (
+            <section className="border-t border-border pt-3">
+              <h2 className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium">
+                <MessageSquare className="w-4 h-4" />
+                {t("flux_commentaires")}
+              </h2>
+              <Fil adresse={`/api/lms/blog/${a.id}/fil`} />
+            </section>
+          )}
+        </article>
+      )}
+      {menu.confirmation}
+    </div>
+  );
+}
