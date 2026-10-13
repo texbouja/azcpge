@@ -68,6 +68,9 @@ export function ficheDuProgramme(markdown: string): FicheDeProgramme | null {
   };
 }
 
+/** Le niveau, en mots : la valeur du filtre et de la carte. Pur. */
+export const niveauEnMots = (n: number) => (n === 1 ? '1re année' : '2e année');
+
 export interface ProgrammeOfficiel {
   fiche: FicheDeProgramme;
   texte: string;

@@ -32,6 +32,7 @@ import { LmsBanque } from "@/components/lms/lms-banque";
 import { LmsEditeur } from "@/components/lms/lms-editeur";
 import { LmsFlux } from "@/components/lms/lms-flux";
 import { LmsBlog } from "@/components/lms/lms-blog";
+import { LmsProgrammes } from "@/components/lms/lms-programmes";
 import { cn } from "@/lib/utils";
 
 /**
@@ -50,6 +51,7 @@ const HREF_PARTAGES = "/lms/partages";
 /** Le mur du centre (0.34, 0.34.1) : les annonces. */
 const HREF_ANNONCES = "/lms/annonces";
 const HREF_BLOG = "/lms/blog";
+const HREF_PROGRAMMES_OFFICIELS = "/lms/programmes";
 const HREF_ADMINISTRATION = "/lms/administration";
 // Le mot visible est « activité » ; le code garde « cohorte » (AGENTS.md).
 const HREF_COLLES = "/lms/colles";
@@ -69,7 +71,9 @@ const hrefDeLActivite = (id: string) => `/lms/activite/${id}`;
  * ouverte s'il en nomme une (`…/p/<id>`), et le document qu'on y lit
  * (`…/p/<id>/d/<lien>`, 0.32.5).
  */
-function lireLeChemin(segments: string[]): { base: string; publicationId: string | null; documentId: string | null; articleId: string | null; annonceId: string | null } {
+function lireLeChemin(segments: string[]): { base: string; publicationId: string | null; documentId: string | null; articleId: string | null; annonceId: string | null; programmeId?: string | null } {
+  // Les programmes officiels (0.38) : `/lms/programmes/<id>`, le programme ouvert.
+  if (segments[0] === "programmes") return { base: HREF_PROGRAMMES_OFFICIELS, publicationId: null, documentId: null, articleId: null, annonceId: null, programmeId: segments[1] ? decodeURIComponent(segments[1]) : null };
   // Le blog (0.36) : `/lms/blog/<id>`, l'article ouvert ; le mur (0.34.4) : `/lms/annonces/<id>`, l'annonce ouverte.
   if (segments[0] === "blog") return { base: HREF_BLOG, publicationId: null, documentId: null, articleId: segments[1] ?? null, annonceId: null };
   if (segments[0] === "annonces") return { base: HREF_ANNONCES, publicationId: null, documentId: null, articleId: null, annonceId: segments[1] ?? null };
@@ -138,6 +142,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
       entrees: [
         { href: HREF_ANNONCES, libelle: t("annonces") },
         { href: HREF_BLOG, libelle: t("blog") },
+        { href: HREF_PROGRAMMES_OFFICIELS, libelle: t("programmes_officiels") },
       ],
     };
     const montees = monterLaBarre(donnees, annee, {
@@ -204,7 +209,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
 
   // Ce qu'on regarde : le permalien s'il désigne une entrée de la barre, sinon
   // la première — un chemin hors de la barre ne mène nulle part.
-  const { base: cheminDemande, publicationId, documentId, articleId, annonceId } = lireLeChemin(linkSegments);
+  const { base: cheminDemande, publicationId, documentId, articleId, annonceId, programmeId = null } = lireLeChemin(linkSegments);
   // Le fil d'une archive n'a pas d'entrée dans la barre, mais son adresse mène ;
   // de même, pour la direction, chaque cours, qu'on ouvre depuis sa classe.
   const cachees = [
@@ -254,6 +259,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (regardee.href === HREF_PARTAGES) return t("partages");
     if (regardee.href === HREF_ANNONCES) return t("annonces");
     if (regardee.href === HREF_BLOG) return t("blog");
+    if (regardee.href === HREF_PROGRAMMES_OFFICIELS) return t("programmes_officiels");
     if (regardee.href === HREF_ADMINISTRATION) return t("administration");
     return t("title");
   }, [donnees, regardee, t]);
@@ -412,6 +418,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
               <LmsFlux titre={titre} annoncer={!!donnees.annoncer} annonceId={annonceId} />
             ) : regardee?.href === HREF_BLOG ? (
               <LmsBlog titre={titre} articleId={articleId} />
+            ) : regardee?.href === HREF_PROGRAMMES_OFFICIELS ? (
+              <LmsProgrammes titre={titre} programmeId={programmeId} />
             ) : regardee?.href === HREF_COLLES ? (
               <LmsColles titre={titre} />
             ) : regardee?.href === HREF_SIMULATIONS ? (
