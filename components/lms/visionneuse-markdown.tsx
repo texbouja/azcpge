@@ -259,7 +259,9 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
         if (performance.now() < choisiJusqua.current) return;
         const cadreZone = zone.getBoundingClientRect();
         // Tout en bas, la fin du texte ne monte plus jusqu'en haut : le dernier titre visible l'emporte.
-        const enBas = zone.scrollTop + zone.clientHeight >= zone.scrollHeight - 2;
+        // Pas avant d'avoir défilé : la hauteur des blocs hors de la vue n'est qu'estimée, et un
+        // texte à peine plus long que l'écran paraîtrait déjà au bout.
+        const enBas = zone.scrollTop > 0 && zone.scrollTop + zone.clientHeight >= zone.scrollHeight - 2;
         const limite = enBas ? cadreZone.bottom - 24 : cadreZone.top + 24;
         let courant = titres[0].id;
         for (const t of titres) {
@@ -410,7 +412,8 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
             </nav>
           )}
           <div ref={defile} className={cn("min-h-0 flex-1 overflow-auto", pleinEcran ? "px-[8vw] py-[6vh]" : "px-5 py-4")}>
-            <div className={cn(lecture && "mx-auto max-w-[72ch]")}>
+            {/* La mesure se compte dans la police du texte : l'en-tête et le fil s'y alignent. */}
+            <div className={cn(lecture && "mx-auto max-w-[72ch] text-[15px]")}>
               {avant}
               <div
                 ref={corps}
