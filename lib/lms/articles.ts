@@ -1,0 +1,176 @@
+import { and, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
+import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import type * as schema from '@/db/schema';
+import { lmsArticles, lmsArticlesEtiquettes } from '@/db/schema';
+import { etiquettesDuTexte } from '@/lib/lms/etiquettes';
+
+type Base = PostgresJsDatabase<typeof schema>;
+
+/**
+ * **Le blog** (chantier 0.36) — qui lit un article, qui l'écrit, le modifie,
+ * le retire, l'épingle ; la lecture du blog, ses étiquettes.
+ *
+ * - **lire** : tout le monde, un article publié ; son auteur, son brouillon ;
+ * - **modifier** : l'auteur ; **retirer** : l'auteur et le superStaff ;
+ *   **épingler** : le superStaff, un article publié ;
+ * - **commenter** : qui lit un article publié ; l'auteur **modère**.
+ */
+export interface Blogueur {
+  adresse: string;
+  /** `tenir_le_mur` : le superStaff (0.34.3). */
+  tenir: boolean;
+}
+
+export type Article = typeof lmsArticles.$inferSelect;
+
+export interface GestesSurLArticle {
+  lire: boolean;
+  modifier: boolean;
+  retirer: boolean;
+  epingler: boolean;
+  commenter: boolean;
+  moderer: boolean;
+}
+
+export function gestesSurLArticle(qui: Blogueur, a: Pick<Article, 'auteur' | 'publieLe' | 'retireLe'>): GestesSurLArticle {
+  const auteur = a.auteur === qui.adresse;
+  const publie = !!a.publieLe;
+  const lire = !a.retireLe && (publie || auteur);
+  return {
+    lire,
+    modifier: lire && auteur,
+    retirer: lire && (auteur || qui.tenir),
+    epingler: lire && publie && qui.tenir,
+    commenter: lire && publie,
+    moderer: lire && auteur
+  };
+}
+
+/** Ce qui se lit : non retiré, publié — ou le brouillon de qui lit. */
+function lisibles(qui: Blogueur): SQL | undefined {
+  return and(isNull(lmsArticles.retireLe), or(isNotNull(lmsArticles.publieLe), eq(lmsArticles.auteur, qui.adresse)));
+}
+
+/** Le titre, le résumé et le texte, en français sans accents (0129) ; des mots vides seuls ne cherchent rien. */
+function trouvePar(requete: string): SQL {
+  return sql`(numnode(to_tsquery('francais_sans_accents', ${requete})) = 0 OR to_tsvector('francais_sans_accents', concat_ws(' ', ${lmsArticles.titre}, ${lmsArticles.resume}, ${lmsArticles.texte})) @@ to_tsquery('francais_sans_accents', ${requete}))`;
+}
+
+export interface TriDuBlog {
+  requete?: string | null;
+  /** Les clés d'étiquettes : l'une ou l'autre. */
+  etiquettes?: string[];
+  /** Les adresses des auteurs : l'un ou l'autre. */
+  auteurs?: string[];
+}
+
+/**
+ * **Le blog**, page par page : les épinglés en tête, puis le plus récent —
+ * un brouillon à sa date de création. Par rang, comme le mur.
+ */
+export async function lireLeBlog(base: Base, qui: Blogueur, depuis: number, limite: number, tri: TriDuBlog = {}): Promise<Article[]> {
+  return base
+    .select()
+    .from(lmsArticles)
+    .where(
+      and(
+        lisibles(qui),
+        tri.etiquettes?.length
+          ? inArray(lmsArticles.id, base.select({ id: lmsArticlesEtiquettes.articleId }).from(lmsArticlesEtiquettes).where(inArray(lmsArticlesEtiquettes.cle, tri.etiquettes)))
+          : undefined,
+        tri.auteurs?.length ? inArray(lmsArticles.auteur, tri.auteurs) : undefined,
+        tri.requete ? trouvePar(tri.requete) : undefined
+      )
+    )
+    .orderBy(sql`${lmsArticles.epingleLe} DESC NULLS LAST`, desc(sql`coalesce(${lmsArticles.publieLe}, ${lmsArticles.creeLe})`), desc(lmsArticles.id))
+    .offset(depuis)
+    .limit(limite);
+}
+
+/** Un article, s'il existe. */
+export async function lireLArticle(base: Base, id: string): Promise<Article | null> {
+  const [a] = await base.select().from(lmsArticles).where(eq(lmsArticles.id, id)).limit(1);
+  return a ?? null;
+}
+
+/** Les étiquettes de quelques articles, rangées par article. */
+export async function etiquettesDes(base: Base, ids: string[]): Promise<Map<string, string[]>> {
+  const parArticle = new Map<string, string[]>(ids.map((id) => [id, []]));
+  if (!ids.length) return parArticle;
+  const lignes = await base.select().from(lmsArticlesEtiquettes).where(inArray(lmsArticlesEtiquettes.articleId, ids));
+  for (const l of lignes) parArticle.get(l.articleId)?.push(l.libelle);
+  return parArticle;
+}
+
+/**
+ * **Le pied de page** : les étiquettes des articles publiés, chacune avec son
+ * compte, les plus employées d'abord. Une étiquette s'affiche comme sa
+ * première occurrence, dans l'article le plus ancien.
+ */
+export async function nuageDEtiquettes(base: Base): Promise<Array<{ cle: string; libelle: string; n: number }>> {
+  const lignes = await base
+    .select({
+      cle: lmsArticlesEtiquettes.cle,
+      libelle: sql<string>`(array_agg(${lmsArticlesEtiquettes.libelle} ORDER BY ${lmsArticles.publieLe}))[1]`,
+      n: sql<number>`count(*)::int`
+    })
+    .from(lmsArticlesEtiquettes)
+    .innerJoin(lmsArticles, eq(lmsArticles.id, lmsArticlesEtiquettes.articleId))
+    .where(and(isNull(lmsArticles.retireLe), isNotNull(lmsArticles.publieLe)))
+    .groupBy(lmsArticlesEtiquettes.cle)
+    .orderBy(sql`count(*) DESC`, lmsArticlesEtiquettes.cle);
+  return lignes;
+}
+
+/** Les auteurs des articles publiés. */
+export async function auteursDuBlog(base: Base): Promise<string[]> {
+  const lignes = await base
+    .selectDistinct({ auteur: lmsArticles.auteur })
+    .from(lmsArticles)
+    .where(and(isNull(lmsArticles.retireLe), isNotNull(lmsArticles.publieLe)));
+  return lignes.map((l) => l.auteur);
+}
+
+export interface Ecrit {
+  titre: string;
+  resume: string;
+  texte: string;
+  /** Publier ; sinon, un brouillon. */
+  publier: boolean;
+}
+
+/** Le titre, le résumé, le texte, bornés ; le champ qui manque, s'il en manque un. Pur. */
+export function lireLEcrit(corps: Record<string, unknown>): Ecrit | { manque: 'titre' | 'resume' | 'texte' } {
+  const titre = typeof corps.titre === 'string' ? corps.titre.trim().slice(0, 200) : '';
+  const resume = typeof corps.resume === 'string' ? corps.resume.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
+  const texte = typeof corps.texte === 'string' ? corps.texte.trim().slice(0, 50000) : '';
+  if (!titre) return { manque: 'titre' };
+  if (!resume) return { manque: 'resume' };
+  if (!texte) return { manque: 'texte' };
+  return { titre, resume, texte, publier: corps.publier === true };
+}
+
+/**
+ * **Écrire un article, ou le réécrire** : lui, et l'index de ses étiquettes,
+ * d'un seul geste. Publié une fois, il garde sa date de publication ;
+ * repassé en brouillon, il la perd.
+ */
+export async function enregistrer(base: Base, e: Ecrit & { id?: string; auteur: string }, avant?: Article): Promise<string> {
+  const id = e.id ?? crypto.randomUUID();
+  const maintenant = new Date();
+  const publieLe = e.publier ? (avant?.publieLe ?? maintenant) : null;
+  await base.transaction(async (tx) => {
+    if (avant) {
+      await tx
+        .update(lmsArticles)
+        .set({ titre: e.titre, resume: e.resume, texte: e.texte, publieLe, modifieLe: avant.publieLe && publieLe ? maintenant : null, ...(publieLe ? {} : { epingleLe: null, epinglePar: null }) })
+        .where(eq(lmsArticles.id, id));
+      await tx.delete(lmsArticlesEtiquettes).where(eq(lmsArticlesEtiquettes.articleId, id));
+    } else {
+      await tx.insert(lmsArticles).values({ id, auteur: e.auteur, titre: e.titre, resume: e.resume, texte: e.texte, publieLe });
+    }
+    const etiquettes = etiquettesDuTexte(e.texte);
+    if (etiquettes.length) await tx.insert(lmsArticlesEtiquettes).values(etiquettes.map((t) => ({ articleId: id, cle: t.cle, libelle: t.libelle })));
+  });
+  return id;
+}

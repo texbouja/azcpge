@@ -1,0 +1,74 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { auteursDuBlog, enregistrer, lireLEcrit, lireLeBlog, nuageDEtiquettes } from '@/lib/lms/articles';
+import { cleDEtiquette } from '@/lib/lms/etiquettes';
+import { requeteDeRecherche } from '@/lib/lms/annonces';
+import { exigerLeMur } from '@/lib/lms/mur-route';
+import { blogueurDe, nomsDes, vuesDesArticles } from '@/lib/lms/blog-route';
+import { echec } from '@/lib/lms/reponses';
+import { tracer } from '@/lib/sis/trace';
+
+const PAGE = 20;
+
+/**
+ * GET /api/lms/blog?depuis=<rang>&q=<mots>&f=<auteur|etiquette:valeur>… —
+ * **le blog** (chantier 0.36) : les articles publiés, et les brouillons de
+ * qui demande ; les épinglés en tête. La première page porte les valeurs du
+ * filtre et les étiquettes du pied de page.
+ */
+export async function GET(request: NextRequest) {
+  try {
+    const mur = await exigerLeMur(request);
+    if (!mur.ok) return mur.reponse;
+    const p = request.nextUrl.searchParams;
+    const depuis = Math.max(0, Number.parseInt(p.get('depuis') ?? '0', 10) || 0);
+    const filtres = p.getAll('f').flatMap((f) => {
+      const i = f.indexOf(':');
+      const critere = f.slice(0, i);
+      return i > 0 && (critere === 'auteur' || critere === 'etiquette') ? [{ critere, valeur: f.slice(i + 1) }] : [];
+    });
+
+    const [auteurs, nuage] = await Promise.all([auteursDuBlog(mur.base), nuageDEtiquettes(mur.base)]);
+    const noms = await nomsDes(mur.base, auteurs);
+    const nomDe = (a: string) => noms.get(a.toLowerCase()) ?? a;
+    const voulus = filtres.filter((f) => f.critere === 'auteur').map((f) => f.valeur);
+    const articles = await lireLeBlog(mur.base, blogueurDe(mur), depuis, PAGE, {
+      requete: requeteDeRecherche(p.get('q') ?? ''),
+      etiquettes: filtres.filter((f) => f.critere === 'etiquette').map((f) => cleDEtiquette(f.valeur)),
+      // Un nom inconnu ne retient rien : le filtre ne s'ouvre pas pour autant.
+      auteurs: voulus.length ? [...auteurs.filter((a) => voulus.includes(nomDe(a))), ...(auteurs.some((a) => voulus.includes(nomDe(a))) ? [] : ['∅'])] : undefined
+    });
+    return NextResponse.json({
+      articles: await vuesDesArticles(mur, articles),
+      suite: articles.length === PAGE ? depuis + PAGE : null,
+      bloguer: mur.garde.peut('lms', 'bloguer'),
+      ...(depuis === 0
+        ? {
+            valeurs: [
+              ...auteurs.map((a) => ({ critere: 'auteur', valeur: nomDe(a) })).sort((a, b) => a.valeur.localeCompare(b.valeur, 'fr')),
+              ...nuage.map((e) => ({ critere: 'etiquette', valeur: e.libelle }))
+            ],
+            nuage: nuage.map((e) => ({ libelle: e.libelle, n: e.n }))
+          }
+        : {})
+    });
+  } catch (error) {
+    return echec(error);
+  }
+}
+
+/** POST /api/lms/blog — **un article** : `{ titre, resume, texte, publier }`. Aucun courrier (plan § 1). */
+export async function POST(request: NextRequest) {
+  try {
+    const mur = await exigerLeMur(request);
+    if (!mur.ok) return mur.reponse;
+    if (!mur.garde.peut('lms', 'bloguer')) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+    const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const ecrit = lireLEcrit(corps);
+    if ('manque' in ecrit) return NextResponse.json({ error: `${ecrit.manque}_manquant`, champs: [ecrit.manque] }, { status: 400 });
+    const id = await enregistrer(mur.base, { ...ecrit, auteur: mur.lecteur.adresse });
+    await tracer({ sujet: mur.lecteur.adresse, role: mur.garde.session.roles[0] ?? 'inconnu', genre: 'ecriture', objet: 'lms_article', objetId: id, detail: ecrit.publier ? 'publie' : 'brouillon' });
+    return NextResponse.json({ id }, { status: 201 });
+  } catch (error) {
+    return echec(error);
+  }
+}

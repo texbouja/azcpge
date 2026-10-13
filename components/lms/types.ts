@@ -115,6 +115,31 @@ export interface AnnonceVue {
 }
 
 /** Ce que `GET /api/lms/mur/public` rend : les élèves par classe, les professeurs par matière (0.34). */
+/** **Un article du blog**, tel que sa carte le montre (0.36). */
+export interface ArticleVue {
+  id: string;
+  auteur: string;
+  nom: string;
+  titre: string;
+  resume: string;
+  /** L'heure murale du centre ; nulle : un brouillon. */
+  publieLe: string | null;
+  creeLe: string;
+  modifieLe: string | null;
+  epingle: boolean;
+  /** Le temps de lecture, en minutes. */
+  minutes: number;
+  etiquettes: string[];
+  commentaires: number;
+  gestes: { modifier: boolean; retirer: boolean; epingler: boolean };
+}
+
+/** Un article ouvert : sa carte, et son texte (0.36). */
+export interface ArticleLu extends ArticleVue {
+  texte: string;
+  commenter: boolean;
+}
+
 /** Ce que `GET /api/lms/mur/:id` rend à l'auteur qui modifie (0.34.3). */
 export interface AnnonceAModifier {
   origine: string;

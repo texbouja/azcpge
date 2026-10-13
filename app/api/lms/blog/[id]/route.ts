@@ -1,0 +1,67 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { eq } from 'drizzle-orm';
+import { lmsArticles } from '@/db/schema';
+import { enregistrer, gestesSurLArticle, lireLArticle, lireLEcrit } from '@/lib/lms/articles';
+import { exigerLeMur } from '@/lib/lms/mur-route';
+import { articleLu, blogueurDe } from '@/lib/lms/blog-route';
+import { echec } from '@/lib/lms/reponses';
+import { tracer } from '@/lib/sis/trace';
+
+type Contexte = { params: Promise<{ id: string }> };
+
+/** L'article et le mur, si qui demande le lit ; sinon la réponse à rendre. */
+async function lArticle(request: NextRequest, id: string) {
+  const mur = await exigerLeMur(request);
+  if (!mur.ok) return { reponse: mur.reponse };
+  const article = await lireLArticle(mur.base, id);
+  const gestes = article ? gestesSurLArticle(blogueurDe(mur), article) : null;
+  if (!article || !gestes?.lire) return { reponse: NextResponse.json({ error: 'Introuvable' }, { status: 404 }) };
+  return { mur, article, gestes };
+}
+
+/** GET /api/lms/blog/:id — **l'article ouvert** (chantier 0.36) : sa carte et son texte. */
+export async function GET(request: NextRequest, contexte: Contexte) {
+  const { id } = await contexte.params;
+  try {
+    const lu = await lArticle(request, id);
+    if ('reponse' in lu) return lu.reponse;
+    return NextResponse.json(await articleLu(lu.mur, lu.article));
+  } catch (error) {
+    return echec(error);
+  }
+}
+
+/** PATCH /api/lms/blog/:id — **l'auteur le réécrit** : `{ titre, resume, texte, publier }`. */
+export async function PATCH(request: NextRequest, contexte: Contexte) {
+  const { id } = await contexte.params;
+  try {
+    const lu = await lArticle(request, id);
+    if ('reponse' in lu) return lu.reponse;
+    const { mur, article } = lu;
+    if (!lu.gestes.modifier) return NextResponse.json({ error: 'refuse' }, { status: 403 });
+    const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const ecrit = lireLEcrit(corps);
+    if ('manque' in ecrit) return NextResponse.json({ error: `${ecrit.manque}_manquant`, champs: [ecrit.manque] }, { status: 400 });
+    await enregistrer(mur.base, { ...ecrit, id, auteur: article.auteur }, article);
+    await tracer({ sujet: mur.lecteur.adresse, role: mur.garde.session.roles[0] ?? 'inconnu', genre: 'ecriture', objet: 'lms_article', objetId: id, detail: ecrit.publier ? 'modifie' : 'brouillon' });
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return echec(error);
+  }
+}
+
+/** DELETE /api/lms/blog/:id — **le retirer** : son auteur, ou le superStaff. La ligne reste, datée. */
+export async function DELETE(request: NextRequest, contexte: Contexte) {
+  const { id } = await contexte.params;
+  try {
+    const lu = await lArticle(request, id);
+    if ('reponse' in lu) return lu.reponse;
+    const { mur } = lu;
+    if (!lu.gestes.retirer) return NextResponse.json({ error: 'refuse' }, { status: 403 });
+    await mur.base.update(lmsArticles).set({ retireLe: new Date() }).where(eq(lmsArticles.id, id));
+    await tracer({ sujet: mur.lecteur.adresse, role: mur.garde.session.roles[0] ?? 'inconnu', genre: 'ecriture', objet: 'lms_article', objetId: id, detail: 'retire' });
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return echec(error);
+  }
+}
