@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Bookmark, BookmarkCheck, ListTree, Loader2, Maximize, Minimize, X } from "lucide-react";
+import { Bookmark, BookmarkCheck, ListTree, Loader2, Maximize, Minimize, X, ZoomIn, ZoomOut } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
@@ -25,6 +25,13 @@ import "@/components/lms/editeur/editeur.css";
 const LARGEUR_MAX = 900;
 /** iOS limite la surface des canevas : une page reste sous 4 Mpx. */
 const SURFACE_MAX = 4_000_000;
+/**
+ * **Le zoom** : 1, la page à la largeur du cadre ; au-delà, elle déborde et
+ * défile. Au téléphone, où une page à la largeur de l'écran ne se lit pas, un
+ * double toucher passe à 200 % et revient, deux doigts zooment librement.
+ */
+const ZOOMS = [1, 1.25, 1.5, 2, 3];
+const ZOOM_MAX = 4;
 
 type DocumentPdfJs = import("pdfjs-dist").PDFDocumentProxy;
 
@@ -43,6 +50,11 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
   const [panneauOuvert, setPanneauOuvert] = useState(false);
   const panneauFlottant = useRef<HTMLElement>(null);
   const choisiJusqua = useRef(0);
+  const [zoom, setZoom] = useState(1);
+  /** Le point à garder sous le doigt (ou au centre) quand le zoom change. */
+  const ancre = useRef<{ rapport: number; x: number; y: number } | null>(null);
+  const zoomRef = useRef(1);
+  zoomRef.current = zoom;
 
   // Le document : pdf.js à la demande, les dimensions de chaque page, le sommaire.
   useEffect(() => {
@@ -92,6 +104,8 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
     const pages = pagesRef.current;
     if (!doc || !zone || !pages) return;
     const enCours = new Map<number, { cancel: () => void }>();
+    // Un autre zoom : les pages se redessinent à leur nouvelle taille, nettes.
+    pages.querySelectorAll("[data-page] canvas").forEach((c) => c.remove());
     const dessiner = async (hote: HTMLElement, n: number) => {
       if (hote.querySelector("canvas") || enCours.has(n)) return;
       const page = await doc.getPage(n);
@@ -135,7 +149,93 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
       observateur.disconnect();
       enCours.forEach((r) => r.cancel());
     };
-  }, [doc, tailles]);
+  }, [doc, tailles, zoom]);
+
+  /** Zoomer vers `cible`, en gardant sous `(x, y)` — relatifs à la zone — le même point du texte. */
+  const zoomer = useCallback((cible: number, x?: number, y?: number) => {
+    const zone = defile.current;
+    if (!zone) return;
+    const suivant = Math.max(1, Math.min(ZOOM_MAX, Math.round(cible * 100) / 100));
+    if (suivant === zoomRef.current) return;
+    ancre.current = { rapport: suivant / zoomRef.current, x: x ?? zone.clientWidth / 2, y: y ?? zone.clientHeight / 3 };
+    setZoom(suivant);
+  }, []);
+  useLayoutEffect(() => {
+    const zone = defile.current;
+    const a = ancre.current;
+    if (!zone || !a) return;
+    ancre.current = null;
+    zone.scrollLeft = (zone.scrollLeft + a.x) * a.rapport - a.x;
+    zone.scrollTop = (zone.scrollTop + a.y) * a.rapport - a.y;
+  }, [zoom]);
+
+  // Au téléphone : un double toucher passe à 200 % et revient ; deux doigts zooment.
+  useEffect(() => {
+    const zone = defile.current;
+    if (!zone) return;
+    const ecart = (a: Touch, b: Touch) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    // Pendant le pincement, la largeur suit les doigts sans redessiner ; le zoom se fixe au lâcher.
+    let pincement: { depart: number; zoom: number; courant: number } | null = null;
+    let pince = false;
+    let dernier = { t: 0, x: 0, y: 0 };
+    const relatif = (cx: number, cy: number) => {
+      const c = zone.getBoundingClientRect();
+      return [cx - c.left, cy - c.top] as const;
+    };
+    const debut = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        pincement = { depart: ecart(e.touches[0], e.touches[1]) || 1, zoom: zoomRef.current, courant: zoomRef.current };
+        pince = true;
+      }
+    };
+    const mouvement = (e: TouchEvent) => {
+      if (!pincement || e.touches.length !== 2) return;
+      e.preventDefault();
+      const [x, y] = relatif((e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2);
+      const cible = Math.max(1, Math.min(ZOOM_MAX, pincement.zoom * (ecart(e.touches[0], e.touches[1]) / pincement.depart)));
+      const rapport = cible / pincement.courant;
+      const pages = pagesRef.current;
+      if (!pages || Math.abs(rapport - 1) < 0.01) return;
+      pages.style.width = `${cible * 100}%`;
+      pages.style.maxWidth = `${LARGEUR_MAX * cible}px`;
+      void zone.offsetWidth;
+      zone.scrollLeft = (zone.scrollLeft + x) * rapport - x;
+      zone.scrollTop = (zone.scrollTop + y) * rapport - y;
+      pincement.courant = cible;
+    };
+    const fin = (e: TouchEvent) => {
+      if (pincement && e.touches.length < 2) {
+        const fixe = Math.round(pincement.courant * 100) / 100;
+        pincement = null;
+        // La largeur est déjà là : le zoom se fixe, les pages se redessinent nettes.
+        if (fixe !== zoomRef.current) setZoom(fixe);
+      }
+      if (e.touches.length > 0) return;
+      if (pince) {
+        pince = false;
+        return;
+      }
+      if (e.changedTouches.length !== 1) return;
+      const doigt = e.changedTouches[0];
+      const double = e.timeStamp - dernier.t < 300 && Math.abs(doigt.clientX - dernier.x) < 30 && Math.abs(doigt.clientY - dernier.y) < 30;
+      if (!double) {
+        dernier = { t: e.timeStamp, x: doigt.clientX, y: doigt.clientY };
+        return;
+      }
+      dernier = { t: 0, x: 0, y: 0 };
+      e.preventDefault();
+      const [x, y] = relatif(doigt.clientX, doigt.clientY);
+      zoomer(zoomRef.current > 1 ? 1 : 2, x, y);
+    };
+    zone.addEventListener("touchstart", debut, { passive: true });
+    zone.addEventListener("touchmove", mouvement, { passive: false });
+    zone.addEventListener("touchend", fin, { passive: false });
+    return () => {
+      zone.removeEventListener("touchstart", debut);
+      zone.removeEventListener("touchmove", mouvement);
+      zone.removeEventListener("touchend", fin);
+    };
+  }, [zoomer, etat]);
 
   // La page où l'on est : celle qui occupe le tiers haut de la zone.
   useEffect(() => {
@@ -307,6 +407,19 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
           {compteur}
           {section && <span className="hidden min-w-0 truncate text-xs sm:inline">{section.titre}</span>}
           <div className="ms-auto flex items-center gap-1">
+            {total > 0 && (
+              <div className="flex items-center">
+                <button type="button" onClick={() => zoomer(ZOOMS.filter((z) => z < zoom - 0.01).pop() ?? 1)} disabled={zoom <= 1} title={t("liseuse_zoom_moins")} aria-label={t("liseuse_zoom_moins")} className="rounded p-1.5 hover:bg-muted hover:text-foreground disabled:opacity-30">
+                  <ZoomOut className="h-3.5 w-3.5" />
+                </button>
+                <button type="button" onClick={() => zoomer(1)} title={t("liseuse_zoom_ajuster")} className="min-w-[3rem] rounded px-1 py-1 text-center text-xs tabular-nums hover:bg-muted hover:text-foreground">
+                  {Math.round(zoom * 100)} %
+                </button>
+                <button type="button" onClick={() => zoomer(ZOOMS.find((z) => z > zoom + 0.01) ?? ZOOM_MAX)} disabled={zoom >= ZOOM_MAX} title={t("liseuse_zoom_plus")} aria-label={t("liseuse_zoom_plus")} className="rounded p-1.5 hover:bg-muted hover:text-foreground disabled:opacity-30">
+                  <ZoomIn className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
             {total > 0 && boutonMarque}
             <button type="button" onClick={basculerPleinEcran} title={t("md_plein_ecran")} aria-label={t("md_plein_ecran")} className="rounded p-1.5 hover:bg-muted hover:text-foreground">
               <Maximize className="h-3.5 w-3.5" />
@@ -336,13 +449,13 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
             {panneau}
           </nav>
         )}
-        <div ref={defile} className="min-h-0 flex-1 overflow-auto bg-muted/50 px-2 py-3 sm:px-4">
+        <div ref={defile} className="min-h-0 flex-1 overflow-auto bg-muted/50 px-2 py-3 sm:px-4" style={{ touchAction: "pan-x pan-y" }}>
           {etat === "chargement" ? (
             <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-muted-foreground" />
           ) : etat === "erreur" ? (
             <p className="py-10 text-center text-sm text-muted-foreground">{t("introuvable")}</p>
           ) : (
-            <div ref={pagesRef} className="mx-auto space-y-3" style={{ maxWidth: LARGEUR_MAX }}>
+            <div ref={pagesRef} className="mx-auto space-y-3" style={{ width: `${zoom * 100}%`, maxWidth: LARGEUR_MAX * zoom }}>
               {tailles.map((d, i) => (
                 <div
                   key={i}

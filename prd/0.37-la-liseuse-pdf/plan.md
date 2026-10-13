@@ -39,6 +39,12 @@ Le cadre de la visionneuse (0.32.6) :
   page et la section qui la contient. Un PDF sans sommaire ni marque-page
   n'a pas de panneau.
 
+**Le zoom** : 100 % est la page à la largeur du cadre ; *−* et *+* (125,
+150, 200, 300 %), le pourcentage pour revenir à la largeur. Au téléphone,
+où une page à la largeur de l'écran ne se lit pas, un double toucher passe
+à 200 % et revient, deux doigts zooment librement jusqu'à 400 % ; la page se
+redessine nette à chaque zoom fixé.
+
 Le texte du PDF ne se sélectionne pas (les pages sont dessinées) ; les liens
 internes d'un PDF ne s'y suivent pas : *Télécharger* ouvre le document dans
 le lecteur de l'appareil, qui les sait.
