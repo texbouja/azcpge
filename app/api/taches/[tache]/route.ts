@@ -9,6 +9,7 @@ import { purgerLesAvis } from '@/lib/taches/purger-les-avis';
 import { reconcilier } from '@/lib/identite/copie-des-roles';
 import { battre } from '@/lib/horloge/battre';
 import { overleafACreer, overleafCree } from '@/lib/taches/overleaf-eleves';
+import { programmesDansFichiers } from '@/lib/taches/programmes-dans-fichiers';
 
 /**
  * POST /api/taches/<tache>[?pour-de-vrai=1] — **les tâches du socle**
@@ -42,6 +43,8 @@ const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   // Overleaf pour les élèves (0.07.1, lot 4) : la machine crée le compte, le socle écrit.
   'overleaf-a-creer': overleafACreer,
   'overleaf-cree': overleafCree,
+  // Les programmes officiels dans Files (0.38) : chaque nuit, et après une recopie du corpus.
+  'programmes-dans-fichiers': programmesDansFichiers,
 };
 
 function secretValide(recu: string | null): boolean {

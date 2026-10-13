@@ -10,6 +10,7 @@
 import type { ContexteDeTache } from '@/lib/taches/contexte';
 import { reconcilier } from '@/lib/identite/copie-des-roles';
 import { alignerLesPlafonds } from '@/lib/taches/plafonds';
+import { programmesDansFichiers } from '@/lib/taches/programmes-dans-fichiers';
 
 export interface TacheDeLHorloge {
   nom: string;
@@ -22,5 +23,7 @@ export const AGENDA: TacheDeLHorloge[] = [
   // La copie des rôles dans Stalwart, rétablie pour tous (0.15, lot 10).
   { nom: 'roles', chaqueJour: '03:30', executer: (ctx) => reconcilier(ctx.journal, ctx.pourDeVrai) },
   // Les plafonds de Stalwart, alignés sur le statut (0.10.4).
-  { nom: 'plafonds', chaqueJour: '03:45', executer: alignerLesPlafonds }
+  { nom: 'plafonds', chaqueJour: '03:45', executer: alignerLesPlafonds },
+  // Les programmes officiels dans Files : le texte du corpus, les promotions nouvelles (0.38).
+  { nom: 'programmes', chaqueJour: '04:00', executer: programmesDansFichiers }
 ];
