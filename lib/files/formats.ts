@@ -1,0 +1,10 @@
+/**
+ * **Ce que la porte *Depuis Fichiers* lit** (0.13.3, 0.13.4) — ce qu'un écran
+ * sait recevoir, et rien d'autre : la porte n'est pas un téléchargeur. Les
+ * imports ; les pièces d'une publication — un PDF, une image, un document de
+ * bureau.
+ *
+ * Pur, sans dépendance : l'écran et le serveur le lisent tous deux.
+ */
+export const FORMATS_DE_PIECE = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp'] as const;
+export const FORMATS_D_IMPORT: readonly string[] = [...new Set(['xlsx', 'csv', 'vcf', 'ics', ...FORMATS_DE_PIECE])];

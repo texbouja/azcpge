@@ -3,7 +3,7 @@
 import { BoutonScanner } from "@/components/scan/bouton-scanner";
 import { DepuisContenu, type DocumentLie } from "@/components/lms/depuis-contenu";
 import { DepuisFichiers } from "@/components/files/depuis-fichiers";
-import { FORMATS_DE_PIECE } from "@/lib/files/a-importer";
+import { FORMATS_DE_PIECE } from "@/lib/files/formats";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { FileText, Loader2, Paperclip, Plus, X } from "lucide-react";

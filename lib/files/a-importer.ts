@@ -1,4 +1,5 @@
 import { cheminDe, reel, type FichiersMontres } from '@/lib/files/montres';
+import { FORMATS_D_IMPORT } from '@/lib/files/formats';
 
 /**
  * **Ce qu'un import peut lire dans *Fichiers*** (chantier 0.13.3, lot 1) :
@@ -6,13 +7,7 @@ import { cheminDe, reel, type FichiersMontres } from '@/lib/files/montres';
  * partage, le plus récent en tête (Sadik, 11 oct.).
  */
 
-/**
- * Ce qu'un écran sait recevoir, et rien d'autre : la porte n'est pas un
- * téléchargeur. Les imports (0.13.3) ; les pièces d'une publication
- * (0.13.4) — un PDF, une image, un document de bureau.
- */
-export const FORMATS_DE_PIECE = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp'] as const;
-export const FORMATS_D_IMPORT = [...new Set(['xlsx', 'csv', 'vcf', 'ics', ...FORMATS_DE_PIECE])] as readonly string[];
+export { FORMATS_D_IMPORT, FORMATS_DE_PIECE } from '@/lib/files/formats';
 export type FormatDImport = string;
 
 /** 20 Mo au plus (Sadik, 11 oct.) : un colloscope en pèse moins d'un. */
