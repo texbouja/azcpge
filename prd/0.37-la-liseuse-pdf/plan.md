@@ -63,3 +63,22 @@ sommaire à l'affichage. Chacun ne lit et n'écrit que les siens.
 | 1 | les marque-pages en base | migration 0132, la route ; épreuves |
 | 2 | la liseuse | les pages, la barre, le panneau ; dans les publications et le cahier |
 | 3 | recette | un PDF à sommaire ; poste et téléphone |
+
+## 5. Recette (13 oct.)
+
+Sur un banc local (le code du dépôt, `next dev`), un PDF de huit pages à
+sommaire de trois niveaux composé par Typst, les marque-pages simulés :
+
+- **1440 px** : la page à 900 px, le sommaire en colonne avec ses pages
+  (`1.2 Convergence 3`), la section où l'on lit marquée dans le panneau et
+  dans la barre ; un titre choisi mène à sa page (`7 / 8`) ; *Marque-page*
+  pose la page 7, le panneau la montre avec sa section ;
+- **390 px** : le panneau derrière son bouton, refermé par le choix d'un
+  titre ; double toucher 100 → 200 → 100 %, *+*, l'ajustement à la largeur,
+  le pincement jusqu'à 400 % — la page redessinée à chaque zoom fixé ;
+  aucun débordement ;
+- seules les pages proches de la vue sont dessinées (deux à quatre
+  canevas sur huit).
+
+En ligne : la liseuse est posée sur les pièces PDF des publications et du
+cahier de textes ; aucune publication du centre n'en porte encore.
