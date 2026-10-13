@@ -111,3 +111,32 @@ publié qui repasse en brouillon quitte le blog.
 
 La liste et la lecture sont un même écran — la lecture garde la recherche,
 le filtre et la position de la liste : elles forment un seul lot.
+
+## 8. Recette (13 oct.)
+
+En ligne, compte de recette de la scolarité (staff : il lit le blog, il
+n'y écrit pas), deux articles d'essai écrits par le code du serveur **en
+brouillon** — un brouillon ne se lit que de son auteur : personne d'autre
+ne les a vus. 390 px et 1280 px, sans débordement :
+
+- la liste : les cartes, *Brouillon*, le temps de lecture, les étiquettes
+  de l'en-tête et du texte (`#pasuneetiquette`, dans du code, n'en est
+  pas une) ; pas de *Nouvel article* au staff ;
+- `#conseils` sur une carte filtre, un second clic défait ; la recherche
+  « tableau » trouve le texte ;
+- la lecture à `/lms/blog/<id>`, pleine largeur : titre, encadré, formule,
+  tableau ; les `#étiquettes` du texte cliquables — `#méthode` revient à la
+  liste filtrée ; *Retour* ; une adresse inconnue dit *indisponible* ;
+- le menu de l'auteur (*Modifier*, *Retirer*) ; la modale remplie ; le
+  titre corrigé d'un brouillon se relit aussitôt (défaut trouvé, corrigé,
+  revu).
+
+La base l'a été à part, dans une transaction annulée : publication,
+recherche française, étiquettes sans casse ni accents, pied de page,
+retour au brouillon qui vide l'index.
+
+**Non éprouvé en ligne** — il y faut un compte qui blogue, et un article
+publié se lit de tout le centre : *Nouvel article* et *Publier*, le pied
+de page des étiquettes, le fil de commentaires, *Épingler*.
+
+Articles d'essai, mot de passe et sessions de la recette retirés.
