@@ -108,6 +108,7 @@ publié qui repasse en brouillon quitte le blog.
 | 3 | le serveur | lire (recherche, filtre, pages, étiquettes), écrire, modifier, brouillon, retirer, épingler, le fil ; épreuves |
 | 4 | l'écran et la lecture | *Blog* dans la barre, les cartes, le pied de page, la modale ; la pleine largeur, le retour, les étiquettes du texte, les commentaires |
 | 5 | recette | un article d'essai ; poste et téléphone |
+| 6 | la lecture d'un document | Sadik, 13 oct. : l'article se lit comme un document publié (0.32.6) — la mesure, la table des matières, *Plein écran*, *Présentation* — et s'exporte en PDF comme lui ; l'en-tête de l'article et son fil dans la mesure du texte |
 
 La liste et la lecture sont un même écran — la lecture garde la recherche,
 le filtre et la position de la liste : elles forment un seul lot.

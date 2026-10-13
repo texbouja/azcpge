@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, Loader2, MessageSquare, Pencil, Pin, PinOff, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, Download, Loader2, MessageSquare, Pencil, Pin, PinOff, Plus, Search, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -10,7 +10,9 @@ import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { cleDEtiquette, MOTIF_D_ETIQUETTE } from "@/lib/lms/etiquettes";
 import { Fil } from "@/components/fils/fil";
-import { PlancheHtml } from "@/components/lms/planche-html";
+import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
+import { creerSource } from "@/lib/lms/source-de-texte";
+import type { TypeDEncadre } from "@/lib/lms/encadres";
 import { ChampDeFiltres, type Filtre } from "@/components/lms/champ-de-filtres";
 import { MenuDeLaCarte, type EntreeDuMenu } from "@/components/lms/menu-de-la-carte";
 import { LmsArticleModale } from "@/components/lms/lms-article-modale";
@@ -131,7 +133,7 @@ export function LmsBlog({ titre, articleId }: { titre: string; articleId: string
   const etiquetteActive = (libelle: string) => filtres.some((x) => x.critere === "etiquette" && cleDEtiquette(x.valeur) === cleDEtiquette(libelle));
 
   return (
-    <div ref={racine}>
+    <div ref={racine} className={cn(articleId && "h-full")}>
       {articleId && (
         <LectureDArticle
           key={articleId}
@@ -380,9 +382,11 @@ function CarteDArticle({
 }
 
 /**
- * **L'article ouvert** (plan § 4) — sur toute la largeur de la zone
- * principale : le retour, le titre, l'auteur, les étiquettes, le texte
- * rendu — ses `#étiquettes` cliquables —, puis le fil.
+ * **L'article ouvert** (plan § 4) — la lecture d'un document publié
+ * (0.32.6) : la mesure d'usage, la table des matières, *Plein écran*,
+ * *Présentation*, et son PDF. Dans la mesure et le défilement du texte :
+ * l'en-tête de l'article avant, le fil après ; les `#étiquettes` du texte
+ * rendu y sont cliquables.
  */
 function LectureDArticle({
   id,
@@ -405,7 +409,8 @@ function LectureDArticle({
   const t = useTranslations("lms");
   const [a, setA] = useState<ArticleLu | null>(null);
   const [erreur, setErreur] = useState(false);
-  const corps = useRef<HTMLDivElement>(null);
+  const [encadres, setEncadres] = useState<TypeDEncadre[] | undefined>(undefined);
+  const [compose, setCompose] = useState(false);
 
   const relire = useCallback(async () => {
     const r = await apiFetch(`/api/lms/blog/${id}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
@@ -415,38 +420,36 @@ function LectureDArticle({
   useEffect(() => {
     void relire();
   }, [relire, version]);
-
-  // Les `#étiquettes` du texte rendu deviennent cliquables — hors code, formules et liens.
   useEffect(() => {
-    const racine = corps.current?.querySelector(".md-rendu");
-    if (!racine) return;
-    const marcheur = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT, {
-      acceptNode: (n) => (n.parentElement?.closest("code, pre, a, button, .katex, .md-source") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
-    });
-    const noeuds: Text[] = [];
-    while (marcheur.nextNode()) noeuds.push(marcheur.currentNode as Text);
-    for (const n of noeuds) {
-      const texte = n.data;
-      const trouvees = [...texte.matchAll(MOTIF_D_ETIQUETTE)];
-      if (!trouvees.length) continue;
-      const fragment = document.createDocumentFragment();
-      let depuis = 0;
-      for (const m of trouvees) {
-        const debut = (m.index ?? 0) + m[1].length;
-        const libelle = m[2].replace(/[-/]+$/, "");
-        fragment.append(texte.slice(depuis, debut));
-        const bouton = document.createElement("button");
-        bouton.type = "button";
-        bouton.dataset.etiquette = libelle;
-        bouton.className = "text-primary hover:underline";
-        bouton.textContent = `#${libelle}`;
-        fragment.append(bouton);
-        depuis = debut + 1 + libelle.length;
-      }
-      fragment.append(texte.slice(depuis));
-      n.replaceWith(fragment);
+    let vivant = true;
+    void apiFetch("/api/lms/encadres", { headers: getActiveAccountSlotHeaders() })
+      .then(async (r) => (r.ok && vivant ? setEncadres(((await r.json()) as { types: TypeDEncadre[] }).types) : undefined))
+      .catch(() => undefined);
+    return () => {
+      vivant = false;
+    };
+  }, []);
+
+  const texte = a?.texte;
+  const source = useMemo(() => (texte === undefined ? null : creerSource(texte)), [texte]);
+
+  /** **Le PDF** : celui d'un document des éditeurs (0.32). */
+  const pdf = async () => {
+    if (!a) return;
+    setCompose(true);
+    try {
+      const r = await apiFetch(`/api/lms/blog/${a.id}/pdf`, { headers: getActiveAccountSlotHeaders() });
+      if (!r.ok) return;
+      const url = URL.createObjectURL(await r.blob());
+      const lien = document.createElement("a");
+      lien.href = url;
+      lien.download = `${a.titre}.pdf`;
+      lien.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } finally {
+      setCompose(false);
     }
-  });
+  };
 
   const menu = useMenuDArticle(
     a ?? { id, titre: "", epingle: false, gestes: { modifier: false, retirer: false, epingler: false } },
@@ -459,47 +462,99 @@ function LectureDArticle({
   );
 
   return (
-    <div className="px-4 py-4 md:px-8">
-      <button type="button" onClick={onRetour} className="mb-3 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
-        <ArrowLeft className="w-4 h-4" />
-        {t("article_retour")}
-      </button>
-      {erreur ? (
-        <p className="text-sm text-red-500">{t("indisponible")}</p>
-      ) : !a ? (
-        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground mx-auto" />
-      ) : (
-        <article className="space-y-4">
-          <header className="space-y-2 border-b border-border pb-3">
-            <div className="flex items-start gap-2">
-              {a.epingle && <Pin className="mt-2 w-5 h-5 shrink-0 text-primary" />}
-              <h1 className="min-w-0 flex-1 text-2xl font-semibold leading-tight break-words">{a.titre}</h1>
-              <MenuDeLaCarte entrees={menu.entrees} />
-            </div>
-            <SousTitre a={a} />
-            <Etiquettes libelles={a.etiquettes} onEtiquette={onEtiquette} />
-          </header>
-          <div
-            ref={corps}
-            onClick={(e) => {
-              const cible = (e.target as HTMLElement).closest<HTMLElement>("[data-etiquette]");
-              if (cible?.dataset.etiquette) onEtiquette(cible.dataset.etiquette);
-            }}
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex flex-none items-center gap-2 px-4 py-2">
+        <button type="button" onClick={onRetour} title={t("article_retour")} aria-label={t("article_retour")} className="-ms-1.5 rounded p-1.5 hover:bg-muted">
+          <ArrowLeft className="h-4 w-4" />
+        </button>
+        <span className="flex-1" />
+        {a && (
+          <button
+            type="button"
+            onClick={() => void pdf()}
+            disabled={compose}
+            title={t("telecharger_pdf")}
+            className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted disabled:opacity-50"
           >
-            <PlancheHtml texte={a.texte} depots={[]} compte={null} className="break-words" />
-          </div>
-          {a.commenter && (
-            <section className="border-t border-border pt-3">
-              <h2 className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium">
-                <MessageSquare className="w-4 h-4" />
-                {t("flux_commentaires")}
-              </h2>
-              <Fil adresse={`/api/lms/blog/${a.id}/fil`} />
-            </section>
-          )}
-        </article>
+            {compose ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            PDF
+          </button>
+        )}
+        {a && <MenuDeLaCarte entrees={menu.entrees} />}
+      </div>
+      {erreur ? (
+        <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t("indisponible")}</p>
+      ) : !a || !source ? (
+        <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-muted-foreground" />
+      ) : (
+        <div
+          className="flex min-h-0 flex-1 flex-col"
+          onClick={(e) => {
+            const cible = (e.target as HTMLElement).closest<HTMLElement>("[data-etiquette]");
+            if (cible?.dataset.etiquette) onEtiquette(cible.dataset.etiquette);
+          }}
+        >
+          <VisionneuseMarkdown
+            source={source}
+            encadres={encadres}
+            lecture
+            className="mx-4 mb-4 min-h-0 flex-1 rounded-md border border-border"
+            apresRendu={etiquettesCliquables}
+            avant={
+              <header className="mb-5 space-y-2 border-b border-border pb-3">
+                <div className="flex items-start gap-2">
+                  {a.epingle && <Pin className="mt-2 w-5 h-5 shrink-0 text-primary" />}
+                  <h1 className="min-w-0 flex-1 text-2xl font-semibold leading-tight break-words">{a.titre}</h1>
+                </div>
+                <SousTitre a={a} />
+                <Etiquettes libelles={a.etiquettes} onEtiquette={onEtiquette} />
+              </header>
+            }
+            apres={
+              a.commenter && (
+                <section className="mt-6 border-t border-border pt-3">
+                  <h2 className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium">
+                    <MessageSquare className="w-4 h-4" />
+                    {t("flux_commentaires")}
+                  </h2>
+                  <Fil adresse={`/api/lms/blog/${a.id}/fil`} />
+                </section>
+              )
+            }
+          />
+        </div>
       )}
       {menu.confirmation}
     </div>
   );
+}
+
+/** Les `#étiquettes` du texte rendu deviennent cliquables — hors code, formules et liens. */
+function etiquettesCliquables(racine: HTMLElement) {
+  const marcheur = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.parentElement?.closest("code, pre, a, button, .katex, .md-source") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+  });
+  const noeuds: Text[] = [];
+  while (marcheur.nextNode()) noeuds.push(marcheur.currentNode as Text);
+  for (const n of noeuds) {
+    const texte = n.data;
+    const trouvees = [...texte.matchAll(MOTIF_D_ETIQUETTE)];
+    if (!trouvees.length) continue;
+    const fragment = document.createDocumentFragment();
+    let depuis = 0;
+    for (const m of trouvees) {
+      const debut = (m.index ?? 0) + m[1].length;
+      const libelle = m[2].replace(/[-/]+$/, "");
+      fragment.append(texte.slice(depuis, debut));
+      const bouton = document.createElement("button");
+      bouton.type = "button";
+      bouton.dataset.etiquette = libelle;
+      bouton.className = "text-primary hover:underline";
+      bouton.textContent = `#${libelle}`;
+      fragment.append(bouton);
+      depuis = debut + 1 + libelle.length;
+    }
+    fragment.append(texte.slice(depuis));
+    n.replaceWith(fragment);
+  }
 }

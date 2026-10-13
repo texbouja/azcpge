@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, ListTree, Maximize, Minimize, Presentation } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -161,6 +161,9 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   className,
   lecture = false,
   onRechercheInverse,
+  avant,
+  apres,
+  apresRendu,
 }: {
   /** Le texte, lu à sa source (0.32.4) : la frappe ne repasse pas par ici. */
   source: SourceDeTexte;
@@ -176,6 +179,11 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   lecture?: boolean;
   /** **La recherche inverse** (0.35) : un Ctrl+clic (⌘+clic) sur un bloc dit d'où il vient. */
   onRechercheInverse?: (cible: Cible) => void;
+  /** Ce qui se lit avant et après le texte, dans sa mesure et son défilement : l'en-tête et le fil d'un article (0.36). */
+  avant?: ReactNode;
+  apres?: ReactNode;
+  /** Appelé après chaque pose des blocs, sur le corps rendu : les `#étiquettes` d'un article s'y font cliquables (0.36). */
+  apresRendu?: (corps: HTMLElement) => void;
 }) {
   const t = useTranslations("lms");
   const cadre = useRef<HTMLDivElement>(null);
@@ -222,10 +230,13 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   const diapositives = useMemo(() => (presentation ? rendreDiapositives(rendu, { images, encadres }) : []), [rendu, images, encadres, presentation]);
   const corps = useRef<HTMLDivElement>(null);
   const diapo = useRef<HTMLDivElement>(null);
+  const apresRenduRef = useRef(apresRendu);
+  apresRenduRef.current = apresRendu;
   useLayoutEffect(() => {
     if (corps.current && blocs) {
       poserLesBlocs(corps.current, blocs);
       numeroterLesEncadres(corps.current, encadres ?? ENCADRES_INTEGRES);
+      apresRenduRef.current?.(corps.current);
       if (lecture) {
         // Les titres jusqu'à `###`, nommés dans l'ordre du texte : la table se lit dans le rendu.
         const lus = Array.from(corps.current.querySelectorAll<HTMLElement>("h1, h2, h3")).map((h, i) => {
@@ -399,18 +410,22 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
             </nav>
           )}
           <div ref={defile} className={cn("min-h-0 flex-1 overflow-auto", pleinEcran ? "px-[8vw] py-[6vh]" : "px-5 py-4")}>
-            <div
-              ref={corps}
-              className={cn("md-rendu", lecture && "mx-auto max-w-[72ch]")}
-              onClick={(e) => {
-                if (!onRechercheInverse || !(e.ctrlKey || e.metaKey) || !corps.current) return;
-                const cible = cibleDuClic(corps.current, e.target);
-                if (!cible) return;
-                // Un Ctrl+clic sur un lien ne l'ouvre pas : il cherche.
-                e.preventDefault();
-                onRechercheInverse(cible);
-              }}
-            />
+            <div className={cn(lecture && "mx-auto max-w-[72ch]")}>
+              {avant}
+              <div
+                ref={corps}
+                className="md-rendu"
+                onClick={(e) => {
+                  if (!onRechercheInverse || !(e.ctrlKey || e.metaKey) || !corps.current) return;
+                  const cible = cibleDuClic(corps.current, e.target);
+                  if (!cible) return;
+                  // Un Ctrl+clic sur un lien ne l'ouvre pas : il cherche.
+                  e.preventDefault();
+                  onRechercheInverse(cible);
+                }}
+              />
+              {apres}
+            </div>
           </div>
           {/* À droite (Sadik, 10 oct.) : la barre latérale de l'application tient la gauche. */}
           {avecTable && (
