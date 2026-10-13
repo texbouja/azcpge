@@ -3,8 +3,8 @@ import { valeurTypst } from '@/lib/sis/typst-valeur';
 
 /**
  * **Le rapport de colle d'un élève** (chantier 0.22, lot 8) — ce que le
- * colleur lui envoie : la note, rubrique par rubrique, ses observations, puis
- * la planche qu'il a traitée. Même chaîne que la planche et le bulletin : le
+ * colleur lui envoie : la note, rubrique par rubrique, ses observations
+ * (Markdown et formules, comme l'énoncé), puis la planche qu'il a traitée. Même chaîne que la planche et le bulletin : le
  * style vient du paquet du centre, les données arrivent en littéral.
  *
  * La note est celle que l'évaluation calcule (la somme des rubriques) ; ce
@@ -117,7 +117,11 @@ ${enoncesEnTypst(enonces, 'zone')}
   ]
   #cartouche[Observations]
   #v(1mm)
-  #voix(d.observations)
+  // Du Markdown et des formules, comme l'écran les rend (13 oct.) : par
+  // cmarker et mitex, comme l'énoncé — jamais du code.
+  #voix(if d.observations == none or d.observations == "" { none } else {
+    cmarker.render(d.observations, math: mitex, raw-typst: false, set-document-title: false)
+  })
 ]
 ]`;
 }

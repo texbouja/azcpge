@@ -142,6 +142,17 @@ describe.skipIf(!existsSync(BINAIRE))('le rapport de colle, composé par Typst',
     const ensemble = await pagesDuPdf(await composer(sourceDesRapports(rapports), 'pdf', fichiers));
     expect(ensemble).toEqual({ pages: seuls.reduce((n, x) => n + x.pages, 0) });
   }, 30_000);
+  // Les observations s'écrivent en Markdown, formules comprises : le PDF les
+  // compose comme l'écran les rend (13 oct.).
+  it('les observations : Markdown et formules, composés', async () => {
+    const source = sourceDuRapport(entete, { ...ev, observations: 'Traiter la question 1 dans une base $(e,u(e),\\cdots,u^{n-1}(e))$ de $E$. **Bien.**' }, null);
+    expect(source).toMatch(/cmarker\.render\(d\.observations, math: mitex, raw-typst: false/);
+    expect(await pagesDuPdf(await composer(source))).toEqual({ pages: 1 });
+  }, 30_000);
+  it('une formule inachevée dans les observations compose quand même', async () => {
+    const pdf = await composer(sourceDuRapport(entete, { ...ev, observations: 'Une base $(e,u(e),\\cdots,u^{n-1}(e)$ de $E$.' }, null));
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  }, 30_000);
   it('les observations sont du texte, jamais du code', () => {
     expect(sourceDuRapport(entete, { ...ev, observations: '#panic("x")' }, null)).not.toMatch(/^#panic/m);
   });
