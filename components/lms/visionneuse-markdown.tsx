@@ -279,6 +279,27 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
     };
   }, [lecture, titres, presentation]);
 
+  // Sur petit écran, la table ouverte se referme d'un clic ou d'un toucher au dehors, et à Échap :
+  // en plein écran, elle couvrirait sinon les boutons du haut.
+  const tableFlottante = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!tableOuverte) return;
+    const dehors = (e: Event) => {
+      const cible = e.target as Element | null;
+      if (tableFlottante.current?.contains(cible) || cible?.closest?.("[data-bouton-sommaire]")) return;
+      setTableOuverte(false);
+    };
+    const echap = (e: KeyboardEvent) => e.key === "Escape" && setTableOuverte(false);
+    document.addEventListener("mousedown", dehors);
+    document.addEventListener("touchstart", dehors);
+    document.addEventListener("keydown", echap);
+    return () => {
+      document.removeEventListener("mousedown", dehors);
+      document.removeEventListener("touchstart", dehors);
+      document.removeEventListener("keydown", echap);
+    };
+  }, [tableOuverte]);
+
   const allerAuTitre = (id: string) => {
     setTableOuverte(false);
     setTitreCourant(id);
@@ -311,6 +332,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
       <button
         type="button"
         onClick={() => setTableOuverte((o) => !o)}
+        data-bouton-sommaire
         aria-expanded={tableOuverte}
         title={t("sommaire")}
         aria-label={t("sommaire")}
@@ -407,7 +429,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
       ) : (
         <div className="relative flex min-h-0 flex-1">
           {avecTable && tableOuverte && (
-            <nav aria-label={t("sommaire")} className="absolute end-2 top-2 z-20 max-h-[70%] w-[min(20rem,calc(100%-1rem))] overflow-y-auto rounded-md border border-border bg-popover p-2 shadow-lg xl:hidden">
+            <nav ref={tableFlottante} aria-label={t("sommaire")} className="absolute end-2 top-2 z-20 max-h-[70%] w-[min(20rem,calc(100%-1rem))] overflow-y-auto rounded-md border border-border bg-popover p-2 shadow-lg xl:hidden">
               {table}
             </nav>
           )}
