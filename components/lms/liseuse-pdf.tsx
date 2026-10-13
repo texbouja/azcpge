@@ -470,7 +470,7 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
         </div>
         {/* À droite, comme la table d'un document (0.32.6). */}
         {avecPanneau && (
-          <nav aria-label={t("sommaire")} className="hidden w-64 flex-none overflow-y-auto border-s border-border px-2 py-4 xl:block">
+          <nav aria-label={t("sommaire")} className={cn("hidden w-64 flex-none overflow-y-auto border-s border-border px-2 py-4 xl:block", pleinEcran && "pt-14")}>
             {panneau}
           </nav>
         )}
