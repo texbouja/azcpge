@@ -2,6 +2,8 @@
 
 import { BoutonScanner } from "@/components/scan/bouton-scanner";
 import { DepuisContenu, type DocumentLie } from "@/components/lms/depuis-contenu";
+import { DepuisFichiers } from "@/components/files/depuis-fichiers";
+import { FORMATS_DE_PIECE } from "@/lib/files/a-importer";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { FileText, Loader2, Paperclip, Plus, X } from "lucide-react";
@@ -236,6 +238,12 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
               </button>
               <BoutonScanner onFichier={(fichier) => setFichiers((v) => [...v, { fichier, heure: "" }])} className="h-auto px-3 py-1.5" />
               <DepuisContenu onDocument={(d) => setDocuments((v) => (v.some((x) => x.id === d.id) ? v : [...v, d]))} />
+              {/* Un PDF d'Overleaf, un document de l'éditeur de documents… déjà rangé dans Fichiers (0.13.4). */}
+              <DepuisFichiers
+                formats={[...FORMATS_DE_PIECE]}
+                onFichier={(fichier) => setFichiers((v) => [...v, { fichier, heure: "" }])}
+                className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted"
+              />
             </div>
           </div>
 

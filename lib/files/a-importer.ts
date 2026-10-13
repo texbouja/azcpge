@@ -6,9 +6,14 @@ import { cheminDe, reel, type FichiersMontres } from '@/lib/files/montres';
  * partage, le plus récent en tête (Sadik, 11 oct.).
  */
 
-/** Les formats d'import, et rien d'autre : la porte n'est pas un téléchargeur. */
-export const FORMATS_D_IMPORT = ['xlsx', 'csv', 'vcf', 'ics'] as const;
-export type FormatDImport = (typeof FORMATS_D_IMPORT)[number];
+/**
+ * Ce qu'un écran sait recevoir, et rien d'autre : la porte n'est pas un
+ * téléchargeur. Les imports (0.13.3) ; les pièces d'une publication
+ * (0.13.4) — un PDF, une image, un document de bureau.
+ */
+export const FORMATS_DE_PIECE = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp'] as const;
+export const FORMATS_D_IMPORT = [...new Set(['xlsx', 'csv', 'vcf', 'ics', ...FORMATS_DE_PIECE])] as readonly string[];
+export type FormatDImport = string;
 
 /** 20 Mo au plus (Sadik, 11 oct.) : un colloscope en pèse moins d'un. */
 export const TAILLE_MAX = 20 * 1024 * 1024;
