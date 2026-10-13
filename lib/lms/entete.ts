@@ -24,7 +24,10 @@ export const TYPES_DE_DOCUMENT = [
 export type TypeDeDocument = (typeof TYPES_DE_DOCUMENT)[number]['nom'];
 
 /** Les clés connues de l'en-tête, et ce qu'elles disent — la complétion les propose. */
-export const CLES_DE_L_ENTETE = [{ nom: 'type', libelle: 'Le genre du document' }] as const;
+export const CLES_DE_L_ENTETE = [
+  { nom: 'type', libelle: 'Le genre du document' },
+  { nom: 'tags', libelle: 'Les étiquettes (un article du blog)' }
+] as const;
 
 export interface Entete {
   /** Le texte de l'en-tête, délimiteurs compris, tel qu'écrit — retour à la ligne final compris. */
