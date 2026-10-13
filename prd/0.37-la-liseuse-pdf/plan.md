@@ -83,3 +83,9 @@ sommaire de trois niveaux composé par Typst, les marque-pages simulés :
 
 En ligne : la liseuse est posée sur les pièces PDF des publications et du
 cahier de textes ; aucune publication du centre n'en porte encore.
+
+Recette du lot 4 (13 oct., banc local) : *Télécharger* à la place de « PDF » ;
+le compteur se touche, `6` puis Entrée mène à `6 / 8`, Échap rend le
+compteur sans bouger ; en plein écran, la page prend toute la zone de
+lecture (au bord), 4 px entre deux pages, le sommaire décalé sous les
+boutons flottants. Poste et téléphone.
