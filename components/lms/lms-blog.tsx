@@ -37,6 +37,8 @@ export function LmsBlog({ titre, articleId }: { titre: string; articleId: string
   const [encore, setEncore] = useState(false);
   const [bloguer, setBloguer] = useState(false);
   const [ecrire, setEcrire] = useState<{ modifier?: string } | null>(null);
+  /** Chaque enregistrement : l'article ouvert se relit — un brouillon n'a pas de date de retouche. */
+  const [relecture, setRelecture] = useState(0);
   const [frappe, setFrappe] = useState("");
   const [mots, setMots] = useState("");
   const [filtres, setFiltres] = useState<Filtre<Critere>[]>([]);
@@ -145,7 +147,7 @@ export function LmsBlog({ titre, articleId }: { titre: string; articleId: string
             void charger();
             revenir();
           }}
-          version={articles.find((a) => a.id === articleId)?.modifieLe ?? null}
+          version={relecture}
         />
       )}
 
@@ -239,6 +241,7 @@ export function LmsBlog({ titre, articleId }: { titre: string; articleId: string
           onFerme={() => setEcrire(null)}
           onEnregistre={(id) => {
             setEcrire(null);
+            setRelecture((n) => n + 1);
             void charger();
             // Un article neuf s'ouvre ; un article modifié se relit là où on était.
             if (!ecrire.modifier && id) ouvrir(id);
@@ -391,8 +394,8 @@ function LectureDArticle({
   onRetire,
 }: {
   id: string;
-  /** La retouche connue de la liste : relire l'article quand elle change. */
-  version: string | null;
+  /** Relire l'article quand elle change. */
+  version: number;
   onRetour: () => void;
   onEtiquette: (e: string) => void;
   onModifier: () => void;
