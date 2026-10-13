@@ -13,6 +13,7 @@ import { heureMuraleAffichee, heureMuraleEnMots, tailleAffichee } from "@/lib/lm
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ImagePreviewModal } from "@/components/files/image-preview-modal";
 import { FilePreviewModal } from "@/components/files/file-preview-modal";
+import { LecturePdf, estUnPdf } from "@/components/lms/lecture-pdf";
 import { LmsFormulaire } from "@/components/lms/lms-formulaire";
 import { LectureDocument, type DocumentALire } from "@/components/lms/lecture-document";
 import { fichiersAppeles } from "@/lib/lms/fichiers-appeles";
@@ -65,6 +66,8 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
   const [detail, setDetail] = useState<Detail | null>(null);
   const [introuvable, setIntrouvable] = useState(false);
   const [apercu, setApercu] = useState<{ nom: string; blobId: string; type: string; image: boolean } | null>(null);
+  /** Un PDF joint s'ouvre dans la liseuse du LMS (0.37), pas dans l'aperçu de Files. */
+  const [lecturePdf, setLecturePdf] = useState<{ id: string; nom: string; blobId: string; type: string } | null>(null);
   const [lecture, setLecture] = useState<{ titre: string; texte: FichierDuDocument; compagnons: FichierDuDocument[] } | null>(null);
   const [corriger, setCorriger] = useState(false);
   const [retirer, setRetirer] = useState(false);
@@ -150,6 +153,19 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
       <LectureDocument key={documentId} titre={sansMd(ouvert.nom)} hrefRetour={hrefPublication} charger={chargerLeLie(documentId)} telechargerLePdf={pdfDuLie(documentId, ouvert.nom)} />
     ) : (
       <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t("introuvable")}</p>
+    );
+  }
+  if (lecturePdf && client && lmsId) {
+    const lu = lecturePdf;
+    return (
+      <LecturePdf
+        key={lu.id}
+        titre={lu.nom.replace(/\.pdf$/i, "")}
+        cle={`piece:${lu.id}`}
+        charger={() => client.fetchBlob(lu.blobId, lu.nom, lu.type || "application/pdf", lmsId)}
+        telecharger={async () => void (await client.downloadBlob(lu.blobId, lu.nom, lu.type || "application/pdf", lmsId))}
+        onRetour={() => setLecturePdf(null)}
+      />
     );
   }
   if (lecture) {
@@ -242,6 +258,7 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
           const ouvrir = () => {
             if (!p.blobId) return;
             if (estDocument) setLecture({ titre: sansMd(p.nom), texte: { nom: p.nom, type: p.type, blobId: p.blobId }, compagnons });
+            else if (estUnPdf(p)) setLecturePdf({ id: p.id, nom: p.nom, blobId: p.blobId, type: p.type ?? "" });
             else setApercu({ nom: p.nom, blobId: p.blobId, type: p.type ?? "", image: genre === "image" });
           };
           return (

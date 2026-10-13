@@ -11,6 +11,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
 import { ImagePreviewModal } from "@/components/files/image-preview-modal";
 import { FilePreviewModal } from "@/components/files/file-preview-modal";
+import { LecturePdf, estUnPdf } from "@/components/lms/lecture-pdf";
 import { cn, formatFileSize } from "@/lib/utils";
 import { donneesDuRefus, refusDeQuota, type RefusDeQuota } from "@/lib/quota/refus";
 import { Superposition } from "@/components/sis/superposition";
@@ -407,6 +408,16 @@ export function Pieces({ pieces, lmsId }: { pieces: Piece[]; lmsId: string | nul
             onClose={() => setOuverte(null)}
             onDownload={async () => client.downloadBlob(ouverte.blobId as string, ouverte.nom, ouverte.type ?? "", lmsId)}
             getImageUrl={async () => client.fetchBlobAsObjectUrl(ouverte.blobId as string, ouverte.nom, ouverte.type ?? "", lmsId)}
+          />
+        ) : estUnPdf(ouverte) ? (
+          // Un PDF se lit dans la liseuse du LMS (0.37), par-dessus le cahier.
+          <LecturePdf
+            parDessus
+            titre={ouverte.nom.replace(/\.pdf$/i, "")}
+            cle={`piece:${ouverte.id}`}
+            charger={() => client.fetchBlob(ouverte.blobId as string, ouverte.nom, ouverte.type || "application/pdf", lmsId)}
+            telecharger={async () => void (await client.downloadBlob(ouverte.blobId as string, ouverte.nom, ouverte.type || "application/pdf", lmsId))}
+            onRetour={() => setOuverte(null)}
           />
         ) : (
           <FilePreviewModal

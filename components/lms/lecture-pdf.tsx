@@ -1,0 +1,99 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import { useTranslations } from "next-intl";
+import { ArrowLeft, Download, Loader2, X } from "lucide-react";
+
+/** La liseuse et pdf.js, chargés à l'ouverture d'un PDF seulement. */
+const LiseusePdf = dynamic(() => import("@/components/lms/liseuse-pdf").then((m) => m.LiseusePdf), { ssr: false });
+
+/**
+ * **Lire un PDF du LMS** (chantier 0.37) — comme un document des éditeurs
+ * (`LectureDocument`) : le retour, le titre, *Télécharger*, puis la liseuse.
+ * Dans une publication, elle prend la page ; dans le cahier de textes, elle
+ * s'ouvre par-dessus (`parDessus`), avec sa croix.
+ */
+export function LecturePdf({
+  titre,
+  cle,
+  charger,
+  telecharger,
+  onRetour,
+  parDessus = false,
+}: {
+  titre: string;
+  /** `piece:<id>` : la clé des marque-pages. */
+  cle: string;
+  charger: () => Promise<Blob>;
+  telecharger?: () => Promise<void>;
+  onRetour: () => void;
+  parDessus?: boolean;
+}) {
+  const t = useTranslations("lms");
+  const [blob, setBlob] = useState<Blob | null>(null);
+  const [echec, setEchec] = useState(false);
+  const [enCours, setEnCours] = useState(false);
+
+  useEffect(() => {
+    let vivant = true;
+    void charger()
+      .then((b) => vivant && setBlob(b))
+      .catch(() => vivant && setEchec(true));
+    return () => {
+      vivant = false;
+    };
+    // Une lecture par ouverture.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!parDessus) return;
+    const echap = (e: KeyboardEvent) => e.key === "Escape" && !document.fullscreenElement && onRetour();
+    window.addEventListener("keydown", echap);
+    return () => window.removeEventListener("keydown", echap);
+  }, [parDessus, onRetour]);
+
+  const retour = (
+    <button type="button" onClick={onRetour} title={t(parDessus ? "fermer" : "retour")} aria-label={t(parDessus ? "fermer" : "retour")} className="-ms-1.5 rounded p-1.5 hover:bg-muted">
+      {parDessus ? <X className="h-4 w-4" /> : <ArrowLeft className="h-4 w-4" />}
+    </button>
+  );
+  const corps = (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex flex-none items-center gap-2 px-4 py-2">
+        {!parDessus && retour}
+        <h2 className="min-w-0 truncate text-lg font-semibold">{titre}</h2>
+        <span className="flex-1" />
+        {telecharger && (
+          <button
+            type="button"
+            onClick={async () => {
+              setEnCours(true);
+              await telecharger().catch(() => undefined);
+              setEnCours(false);
+            }}
+            disabled={enCours}
+            title={t("telecharger")}
+            className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted disabled:opacity-50"
+          >
+            {enCours ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            PDF
+          </button>
+        )}
+        {parDessus && retour}
+      </div>
+      {echec ? (
+        <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t("introuvable")}</p>
+      ) : !blob ? (
+        <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-muted-foreground" />
+      ) : (
+        <LiseusePdf blob={blob} document={cle} className="mx-2 mb-2 min-h-0 flex-1 rounded-md border border-border sm:mx-4 sm:mb-4" />
+      )}
+    </div>
+  );
+  return parDessus ? <div className="fixed inset-0 z-50 bg-background">{corps}</div> : corps;
+}
+
+/** Une pièce est-elle un PDF ? Par son type, sinon par son nom. */
+export const estUnPdf = (p: { nom: string; type?: string | null }) => p.type === "application/pdf" || /\.pdf$/i.test(p.nom);
