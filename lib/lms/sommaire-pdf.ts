@@ -9,6 +9,8 @@ export interface EntreeDeSommaire {
   page: number;
   /** 0 pour le premier niveau. */
   niveau: number;
+  /** La destination du signet, telle que pdf.js la rend : la liseuse y va par lui (`goToDestination`), à la hauteur exacte. */
+  dest: string | unknown[] | null;
 }
 
 /** Ce que pdf.js rend d'un signet, réduit à ce dont on se sert. */
@@ -46,7 +48,7 @@ export async function sommaireDuPdf(doc: DocumentPdf): Promise<EntreeDeSommaire[
     for (const s of signets) {
       const page = await pageDe(doc, s.dest);
       const titre = (s.title ?? '').replace(/\s+/g, ' ').trim();
-      if (page && titre) entrees.push({ titre, page, niveau });
+      if (page && titre) entrees.push({ titre, page, niveau, dest: s.dest });
       if (s.items?.length && niveau < 5) await parcourir(s.items, niveau + 1);
     }
   };

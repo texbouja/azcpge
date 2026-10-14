@@ -1,80 +1,164 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Bookmark, BookmarkCheck, ListTree, Loader2, Maximize, Minimize, X, ZoomIn, ZoomOut } from "lucide-react";
+import {
+  ArrowLeft,
+  Bookmark,
+  BookmarkCheck,
+  ChevronDown,
+  ChevronUp,
+  ListTree,
+  Loader2,
+  Maximize,
+  Minimize,
+  MoreHorizontal,
+  Search,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { sectionDeLaPage, sommaireDuPdf, type DocumentPdf, type EntreeDeSommaire } from "@/lib/lms/sommaire-pdf";
+import "pdfjs-dist/web/pdf_viewer.css";
 import "@/components/lms/editeur/editeur.css";
 
 /**
- * **La liseuse PDF du LMS** (chantier 0.37) — le cadre de la visionneuse
- * (0.32.6) pour un PDF : les pages l'une sous l'autre, la page où l'on est,
- * *Marque-page*, *Plein écran* ; le panneau — à droite sur grand écran,
- * derrière son bouton sinon — porte le sommaire du PDF et les marque-pages
- * du lecteur, gardés en base (`/api/lms/marque-pages`).
+ * **La liseuse PDF du LMS** (chantier 0.37 ; 0.37.1) — un support de lecture
+ * prolongée, non un aperçu.
  *
- * Une page ne se dessine qu'à l'approche de la vue, et s'efface en s'en
- * éloignant : un polycopié de deux cents pages ne pèse que ce qu'on lit.
- * pdf.js se charge à l'ouverture, comme dans *Fichiers*.
+ * **pdf.js fait ce qu'il sait faire** (Sadik, 14 oct. 2026) : son
+ * `PDFViewer` dessine les pages à l'approche de la vue, pose le calque de
+ * texte (sélection, copie) et le calque des liens (destinations internes,
+ * adresses — et celles écrites en clair, `enableAutoLinking`), zoome au
+ * pincement ; `PDFFindController` cherche et surligne ; `PDFLinkService`
+ * mène aux destinations, à la hauteur exacte.
+ *
+ * **Le socle n'y met que l'intégration** : la barre de la plateforme, le
+ * panneau — sommaire du PDF et marque-pages du lecteur, gardés en base
+ * (`/api/lms/marque-pages`) —, le plein écran, et *Retour* après un saut.
  */
 
-/** Une page lisible : au-delà, la page grandit sans rien apporter. */
-const LARGEUR_MAX = 900;
-/** iOS limite la surface des canevas : une page reste sous 4 Mpx. */
-const SURFACE_MAX = 4_000_000;
-/**
- * **Le zoom** : 1, la page à la largeur du cadre ; au-delà, elle déborde et
- * défile. Au téléphone, où une page à la largeur de l'écran ne se lit pas, un
- * double toucher passe à 200 % et revient, deux doigts zooment librement.
- */
-const ZOOMS = [1, 1.25, 1.5, 2, 3];
-const ZOOM_MAX = 4;
+/** iOS limite la surface des canevas : au-delà, la page s'affiche blanche. */
+const SURFACE_IOS = 4_194_304;
+const ZOOMS = ["auto", "page-width", "page-fit", "0.5", "0.75", "1", "1.25", "1.5", "2", "3", "4"] as const;
+const PRESETS = new Set(["auto", "page-width", "page-fit", "page-actual"]);
 
-type DocumentPdfJs = import("pdfjs-dist").PDFDocumentProxy;
+type Pdfjs = typeof import("pdfjs-dist");
+type Visionneuse = typeof import("pdfjs-dist/web/pdf_viewer.mjs");
+type Viewer = InstanceType<Visionneuse["PDFViewer"]>;
+type Bus = InstanceType<Visionneuse["EventBus"]>;
+
+interface Recherche {
+  ouverte: boolean;
+  texte: string;
+  casse: boolean;
+  motEntier: boolean;
+  accents: boolean;
+  /** `null` tant que rien n'est cherché ; `{0, 0}` : rien trouvé. */
+  compte: { current: number; total: number } | null;
+  enCours: boolean;
+}
+const RECHERCHE_VIDE: Recherche = { ouverte: false, texte: "", casse: false, motEntier: false, accents: false, compte: null, enCours: false };
 
 export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /** `piece:<id>` : la clé des marque-pages. */ document: string; className?: string }) {
   const t = useTranslations("lms");
   const cadre = useRef<HTMLDivElement>(null);
   const defile = useRef<HTMLDivElement>(null);
   const pagesRef = useRef<HTMLDivElement>(null);
-  const [doc, setDoc] = useState<DocumentPdfJs | null>(null);
-  const [tailles, setTailles] = useState<Array<{ largeur: number; hauteur: number }>>([]);
+  const champ = useRef<HTMLInputElement>(null);
+  const viewerRef = useRef<Viewer | null>(null);
+  const busRef = useRef<Bus | null>(null);
   const [etat, setEtat] = useState<"chargement" | "pret" | "erreur">("chargement");
+  const [total, setTotal] = useState(0);
   const [ici, setIci] = useState(1);
+  const [echelle, setEchelle] = useState<{ valeur: string; pourcent: number }>({ valeur: "auto", pourcent: 100 });
   const [sommaire, setSommaire] = useState<EntreeDeSommaire[]>([]);
   const [marques, setMarques] = useState<number[]>([]);
   const [pleinEcran, setPleinEcran] = useState(false);
   const [panneauOuvert, setPanneauOuvert] = useState(false);
+  const [menuOuvert, setMenuOuvert] = useState(false);
+  const [deuxPages, setDeuxPages] = useState(false);
+  const [recherche, setRecherche] = useState<Recherche>(RECHERCHE_VIDE);
+  /** *Retour* : où l'on était avant chaque saut — un lien, le sommaire, un marque-page. */
+  const [retours, setRetours] = useState<Array<{ haut: number; gauche: number }>>([]);
   const panneauFlottant = useRef<HTMLElement>(null);
-  const choisiJusqua = useRef(0);
-  const [zoom, setZoom] = useState(1);
-  /** Le point à garder sous le doigt (ou au centre) quand le zoom change. */
-  const ancre = useRef<{ rapport: number; x: number; y: number } | null>(null);
-  const zoomRef = useRef(1);
-  zoomRef.current = zoom;
+  const menu = useRef<HTMLDivElement>(null);
 
-  // Le document : pdf.js à la demande, les dimensions de chaque page, le sommaire.
+  const noterLeRetour = useCallback(() => {
+    const zone = defile.current;
+    if (zone) setRetours((r) => [...r.slice(-19), { haut: zone.scrollTop, gauche: zone.scrollLeft }]);
+  }, []);
+
+  // pdf.js à la demande : la bibliothèque, puis sa visionneuse, qui la lit sur `globalThis.pdfjsLib`.
   useEffect(() => {
     let vivant = true;
     let tache: import("pdfjs-dist").PDFDocumentLoadingTask | null = null;
+    let viewer: Viewer | null = null;
     (async () => {
       try {
-        const pdfjs = await import("pdfjs-dist");
+        const pdfjs: Pdfjs = await import("pdfjs-dist");
         pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+        const v: Visionneuse = await import("pdfjs-dist/web/pdf_viewer.mjs");
+        const container = defile.current;
+        const pages = pagesRef.current;
+        if (!vivant || !container || !pages) return;
+
+        const eventBus = new v.EventBus();
+        // Le service des liens, à qui la liseuse confie chaque saut ; le saut note d'abord d'où l'on part.
+        class LiensAvecRetour extends v.PDFLinkService {
+          override async goToDestination(dest: string | unknown[]) {
+            noterLeRetour();
+            return super.goToDestination(dest);
+          }
+          override goToPage(val: number | string) {
+            noterLeRetour();
+            return super.goToPage(val);
+          }
+        }
+        const linkService = new LiensAvecRetour({ eventBus, externalLinkTarget: v.LinkTarget.BLANK, ignoreDestinationZoom: true });
+        const findController = new v.PDFFindController({ eventBus, linkService });
+        const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        viewer = new v.PDFViewer({
+          container,
+          viewer: pages,
+          eventBus,
+          linkService,
+          findController,
+          textLayerMode: 1,
+          annotationMode: pdfjs.AnnotationMode.ENABLE_FORMS,
+          annotationEditorMode: pdfjs.AnnotationEditorType.DISABLE,
+          enableAutoLinking: true,
+          ...(ios ? { maxCanvasPixels: SURFACE_IOS } : {}),
+        });
+        linkService.setViewer(viewer);
+        viewerRef.current = viewer;
+        busRef.current = eventBus;
+
+        eventBus.on("pagesinit", () => {
+          if (!viewer) return;
+          viewer.currentScaleValue = "auto";
+          setTotal(viewer.pagesCount);
+        });
+        eventBus.on("pagechanging", ({ pageNumber }: { pageNumber: number }) => setIci(pageNumber));
+        eventBus.on("scalechanging", ({ scale, presetValue }: { scale: number; presetValue?: string }) =>
+          setEchelle({ valeur: presetValue ?? String(scale), pourcent: Math.round(scale * 100) })
+        );
+        eventBus.on("updatefindmatchescount", ({ matchesCount }: { matchesCount: { current: number; total: number } }) =>
+          setRecherche((r) => ({ ...r, compte: matchesCount }))
+        );
+        eventBus.on("updatefindcontrolstate", ({ state, matchesCount }: { state: number; matchesCount: { current: number; total: number } }) =>
+          setRecherche((r) => ({ ...r, enCours: state === v.FindState.PENDING, compte: state === v.FindState.NOT_FOUND ? { current: 0, total: 0 } : matchesCount }))
+        );
+
         tache = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) });
         const d = await tache.promise;
         if (!vivant) return;
-        const dims: Array<{ largeur: number; hauteur: number }> = [];
-        for (let n = 1; n <= d.numPages; n++) {
-          const vue = (await d.getPage(n)).getViewport({ scale: 1 });
-          dims.push({ largeur: vue.width, hauteur: vue.height });
-          if (!vivant) return;
-        }
-        setTailles(dims);
-        setDoc(d);
+        viewer.setDocument(d);
+        linkService.setDocument(d);
+        findController.setDocument(d);
         setEtat("pret");
         setSommaire(await sommaireDuPdf(d as unknown as DocumentPdf));
       } catch {
@@ -83,9 +167,26 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
     })();
     return () => {
       vivant = false;
+      viewerRef.current = null;
+      busRef.current = null;
+      viewer?.cleanup();
       void tache?.destroy().catch(() => undefined);
     };
-  }, [blob]);
+  }, [blob, noterLeRetour]);
+
+  // Un cadre qui change de taille (plein écran, panneau, téléphone tourné) garde son ajustement.
+  useEffect(() => {
+    const zone = defile.current;
+    if (!zone) return;
+    const obs = new ResizeObserver(() => {
+      const viewer = viewerRef.current;
+      const ajustement = viewer?.currentScaleValue;
+      // Le même ajustement, recalculé sur la nouvelle taille.
+      if (viewer?.pagesCount && ajustement && PRESETS.has(ajustement)) viewer.currentScaleValue = ajustement;
+    });
+    obs.observe(zone);
+    return () => obs.disconnect();
+  }, []);
 
   // Les marque-pages du lecteur, sur ce document.
   useEffect(() => {
@@ -98,202 +199,121 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
     };
   }, [cle]);
 
-  // Une page se dessine à l'approche de la vue, s'efface en s'en éloignant.
-  useEffect(() => {
-    const zone = defile.current;
-    const pages = pagesRef.current;
-    if (!doc || !zone || !pages) return;
-    const enCours = new Map<number, { cancel: () => void }>();
-    // Un autre zoom : les pages se redessinent à leur nouvelle taille, nettes.
-    pages.querySelectorAll("[data-page] canvas").forEach((c) => c.remove());
-    const dessiner = async (hote: HTMLElement, n: number) => {
-      if (hote.querySelector("canvas") || enCours.has(n)) return;
-      const page = await doc.getPage(n);
-      const base = page.getViewport({ scale: 1 });
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      let echelle = (hote.clientWidth / base.width) * dpr;
-      const surface = base.width * echelle * base.height * echelle;
-      if (surface > SURFACE_MAX) echelle *= Math.sqrt(SURFACE_MAX / surface);
-      const vue = page.getViewport({ scale: echelle });
-      const canevas = document.createElement("canvas");
-      canevas.width = Math.floor(vue.width);
-      canevas.height = Math.floor(vue.height);
-      canevas.className = "block h-full w-full";
-      const rendu = page.render({ canvas: canevas, viewport: vue });
-      enCours.set(n, rendu);
-      try {
-        await rendu.promise;
-        if (hote.isConnected && !hote.querySelector("canvas")) hote.appendChild(canevas);
-      } catch {
-        /* rendu annulé : la page est sortie de la vue */
-      } finally {
-        enCours.delete(n);
-      }
-    };
-    const observateur = new IntersectionObserver(
-      (entrees) => {
-        for (const e of entrees) {
-          const hote = e.target as HTMLElement;
-          const n = Number(hote.dataset.page);
-          if (e.isIntersecting) void dessiner(hote, n);
-          else {
-            enCours.get(n)?.cancel();
-            hote.querySelector("canvas")?.remove();
-          }
-        }
-      },
-      { root: zone, rootMargin: "1200px 0px" }
-    );
-    pages.querySelectorAll<HTMLElement>("[data-page]").forEach((p) => observateur.observe(p));
-    return () => {
-      observateur.disconnect();
-      enCours.forEach((r) => r.cancel());
-    };
-  }, [doc, tailles, zoom, pleinEcran]);
-
-  /** Zoomer vers `cible`, en gardant sous `(x, y)` — relatifs à la zone — le même point du texte. */
-  const zoomer = useCallback((cible: number, x?: number, y?: number) => {
-    const zone = defile.current;
-    if (!zone) return;
-    const suivant = Math.max(1, Math.min(ZOOM_MAX, Math.round(cible * 100) / 100));
-    if (suivant === zoomRef.current) return;
-    ancre.current = { rapport: suivant / zoomRef.current, x: x ?? zone.clientWidth / 2, y: y ?? zone.clientHeight / 3 };
-    setZoom(suivant);
-  }, []);
-  useLayoutEffect(() => {
-    const zone = defile.current;
-    const a = ancre.current;
-    if (!zone || !a) return;
-    ancre.current = null;
-    zone.scrollLeft = (zone.scrollLeft + a.x) * a.rapport - a.x;
-    zone.scrollTop = (zone.scrollTop + a.y) * a.rapport - a.y;
-  }, [zoom]);
-
-  // Au téléphone : un double toucher passe à 200 % et revient ; deux doigts zooment.
-  useEffect(() => {
-    const zone = defile.current;
-    if (!zone) return;
-    const ecart = (a: Touch, b: Touch) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-    // Pendant le pincement, la largeur suit les doigts sans redessiner ; le zoom se fixe au lâcher.
-    let pincement: { depart: number; zoom: number; courant: number } | null = null;
-    let pince = false;
-    let dernier = { t: 0, x: 0, y: 0 };
-    const relatif = (cx: number, cy: number) => {
-      const c = zone.getBoundingClientRect();
-      return [cx - c.left, cy - c.top] as const;
-    };
-    const debut = (e: TouchEvent) => {
-      if (e.touches.length === 2) {
-        pincement = { depart: ecart(e.touches[0], e.touches[1]) || 1, zoom: zoomRef.current, courant: zoomRef.current };
-        pince = true;
-      }
-    };
-    const mouvement = (e: TouchEvent) => {
-      if (!pincement || e.touches.length !== 2) return;
-      e.preventDefault();
-      const [x, y] = relatif((e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2);
-      const cible = Math.max(1, Math.min(ZOOM_MAX, pincement.zoom * (ecart(e.touches[0], e.touches[1]) / pincement.depart)));
-      const rapport = cible / pincement.courant;
-      const pages = pagesRef.current;
-      if (!pages || Math.abs(rapport - 1) < 0.01) return;
-      pages.style.width = `${cible * 100}%`;
-      if (!document.fullscreenElement) pages.style.maxWidth = `${LARGEUR_MAX * cible}px`;
-      void zone.offsetWidth;
-      zone.scrollLeft = (zone.scrollLeft + x) * rapport - x;
-      zone.scrollTop = (zone.scrollTop + y) * rapport - y;
-      pincement.courant = cible;
-    };
-    const fin = (e: TouchEvent) => {
-      if (pincement && e.touches.length < 2) {
-        const fixe = Math.round(pincement.courant * 100) / 100;
-        pincement = null;
-        // La largeur est déjà là : le zoom se fixe, les pages se redessinent nettes.
-        if (fixe !== zoomRef.current) setZoom(fixe);
-      }
-      if (e.touches.length > 0) return;
-      if (pince) {
-        pince = false;
-        return;
-      }
-      if (e.changedTouches.length !== 1) return;
-      const doigt = e.changedTouches[0];
-      const double = e.timeStamp - dernier.t < 300 && Math.abs(doigt.clientX - dernier.x) < 30 && Math.abs(doigt.clientY - dernier.y) < 30;
-      if (!double) {
-        dernier = { t: e.timeStamp, x: doigt.clientX, y: doigt.clientY };
-        return;
-      }
-      dernier = { t: 0, x: 0, y: 0 };
-      e.preventDefault();
-      const [x, y] = relatif(doigt.clientX, doigt.clientY);
-      zoomer(zoomRef.current > 1 ? 1 : 2, x, y);
-    };
-    zone.addEventListener("touchstart", debut, { passive: true });
-    zone.addEventListener("touchmove", mouvement, { passive: false });
-    zone.addEventListener("touchend", fin, { passive: false });
-    return () => {
-      zone.removeEventListener("touchstart", debut);
-      zone.removeEventListener("touchmove", mouvement);
-      zone.removeEventListener("touchend", fin);
-    };
-  }, [zoomer, etat]);
-
-  // La page où l'on est : celle qui occupe le tiers haut de la zone.
-  useEffect(() => {
-    const zone = defile.current;
-    if (!zone || !tailles.length) return;
-    let attente = 0;
-    const suivre = () => {
-      cancelAnimationFrame(attente);
-      attente = requestAnimationFrame(() => {
-        if (performance.now() < choisiJusqua.current) return;
-        const repere = zone.getBoundingClientRect().top + zone.clientHeight / 3;
-        let courante = 1;
-        for (const p of Array.from(pagesRef.current?.children ?? []) as HTMLElement[]) {
-          if (p.getBoundingClientRect().top <= repere) courante = Number(p.dataset.page);
-          else break;
-        }
-        setIci(courante);
-      });
-    };
-    suivre();
-    zone.addEventListener("scroll", suivre, { passive: true });
-    return () => {
-      cancelAnimationFrame(attente);
-      zone.removeEventListener("scroll", suivre);
-    };
-  }, [tailles]);
-
   useEffect(() => {
     const suivre = () => setPleinEcran(document.fullscreenElement === cadre.current && !!cadre.current);
     document.addEventListener("fullscreenchange", suivre);
     return () => document.removeEventListener("fullscreenchange", suivre);
   }, []);
 
-  // Le panneau flottant se referme d'un toucher au dehors, et à Échap (0.36).
+  // Le panneau flottant et le menu se referment d'un toucher au dehors, et à Échap (0.36).
   useEffect(() => {
-    if (!panneauOuvert) return;
+    if (!panneauOuvert && !menuOuvert) return;
     const dehors = (e: Event) => {
       const cible = e.target as Element | null;
-      if (panneauFlottant.current?.contains(cible) || cible?.closest?.("[data-bouton-panneau]")) return;
+      if (panneauFlottant.current?.contains(cible) || menu.current?.contains(cible) || cible?.closest?.("[data-bouton-panneau]")) return;
       setPanneauOuvert(false);
+      setMenuOuvert(false);
     };
-    const echap = (e: KeyboardEvent) => e.key === "Escape" && setPanneauOuvert(false);
-    document.addEventListener("mousedown", dehors);
-    document.addEventListener("touchstart", dehors);
+    const echap = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setPanneauOuvert(false);
+      setMenuOuvert(false);
+    };
+    document.addEventListener("pointerdown", dehors);
     document.addEventListener("keydown", echap);
     return () => {
-      document.removeEventListener("mousedown", dehors);
-      document.removeEventListener("touchstart", dehors);
+      document.removeEventListener("pointerdown", dehors);
       document.removeEventListener("keydown", echap);
     };
-  }, [panneauOuvert]);
+  }, [panneauOuvert, menuOuvert]);
+
+  // **La recherche**, confiée à `PDFFindController` : il cherche, compte, surligne et fait défiler.
+  const chercher = useCallback((r: Recherche, type: "" | "again" | "casesensitivitychange" | "entirewordchange" | "diacriticmatchingchange", precedent = false) => {
+    busRef.current?.dispatch("find", {
+      source: null,
+      type,
+      query: r.texte,
+      caseSensitive: r.casse,
+      entireWord: r.motEntier,
+      matchDiacritics: r.accents,
+      highlightAll: true,
+      findPrevious: precedent,
+    });
+  }, []);
+  const ouvrirLaRecherche = useCallback(() => {
+    setRecherche((r) => ({ ...r, ouverte: true }));
+    requestAnimationFrame(() => champ.current?.select());
+  }, []);
+  const fermerLaRecherche = useCallback(() => {
+    busRef.current?.dispatch("findbarclose", { source: null });
+    setRecherche((r) => ({ ...r, ouverte: false, compte: null }));
+  }, []);
+
+  /** *Retour* : la position d'avant le dernier saut. */
+  const revenir = useCallback(() => {
+    const zone = defile.current;
+    setRetours((r) => {
+      const dernier = r.at(-1);
+      if (dernier && zone) zone.scrollTo({ top: dernier.haut, left: dernier.gauche });
+      return r.slice(0, -1);
+    });
+  }, []);
+
+  // Le clavier de la liseuse : Ctrl+F cherche, F3 et Entrée vont à la suivante, Alt+← revient.
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => {
+      const c = cadre.current;
+      if (!c || !c.isConnected || c.offsetParent === null && !document.fullscreenElement) return;
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && !e.altKey && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        ouvrirLaRecherche();
+      } else if (e.key === "F3" && recherche.texte) {
+        e.preventDefault();
+        chercher(recherche, "again", e.shiftKey);
+      } else if (e.altKey && e.key === "ArrowLeft" && retours.length) {
+        e.preventDefault();
+        revenir();
+      }
+    };
+    document.addEventListener("keydown", touche);
+    return () => document.removeEventListener("keydown", touche);
+  }, [chercher, ouvrirLaRecherche, recherche, retours.length, revenir]);
 
   const allerA = useCallback((page: number) => {
     setPanneauOuvert(false);
-    setIci(page);
-    choisiJusqua.current = performance.now() + 1200;
-    pagesRef.current?.querySelector(`[data-page="${page}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
-  }, []);
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    noterLeRetour();
+    viewer.currentPageNumber = page;
+  }, [noterLeRetour]);
+  const allerAuSignet = (e: EntreeDeSommaire) => {
+    setPanneauOuvert(false);
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    // La destination, à sa hauteur, par le service des liens (qui note le retour) ; à défaut, la page.
+    if (e.dest) void viewer.linkService.goToDestination(e.dest as string | unknown[]);
+    else allerA(e.page);
+  };
+
+  const zoomer = (valeur: string) => {
+    const viewer = viewerRef.current;
+    if (viewer) viewer.currentScaleValue = valeur;
+  };
+  const tourner = (sens: 1 | -1) => {
+    const viewer = viewerRef.current;
+    if (viewer) viewer.pagesRotation = (viewer.pagesRotation + sens * 90 + 360) % 360;
+    setMenuOuvert(false);
+  };
+  const basculerDeuxPages = () => {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    const suivant = !deuxPages;
+    // SpreadMode : 0 aucune, 1 impaires — la page 1 seule, comme un livre.
+    viewer.spreadMode = suivant ? 1 : 0;
+    setDeuxPages(suivant);
+    setMenuOuvert(false);
+  };
 
   const marquee = marques.includes(ici);
   const basculerMarque = async () => {
@@ -323,7 +343,7 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
   const section = sectionDeLaPage(sommaire, ici);
   const avecPanneau = sommaire.length > 0 || marques.length > 0;
   const plusHaut = sommaire.reduce((m, e) => Math.min(m, e.niveau), 5);
-  const total = tailles.length;
+  const pret = etat === "pret" && total > 0;
 
   const panneau = (
     <div className="space-y-4">
@@ -335,7 +355,7 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
               <li key={i}>
                 <button
                   type="button"
-                  onClick={() => allerA(e.page)}
+                  onClick={() => allerAuSignet(e)}
                   style={{ paddingInlineStart: `${0.5 + (e.niveau - plusHaut) * 0.85}rem` }}
                   className={cn(
                     "flex w-full items-baseline gap-2 rounded py-1 pe-2 text-start hover:bg-muted",
@@ -372,16 +392,15 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
     </div>
   );
 
+  const bouton = "rounded p-1.5 hover:bg-muted hover:text-foreground disabled:opacity-30";
   const boutonMarque = (
-    <button
-      type="button"
-      onClick={() => void basculerMarque()}
-      aria-pressed={marquee}
-      title={t(marquee ? "liseuse_demarquer" : "liseuse_marquer")}
-      aria-label={t(marquee ? "liseuse_demarquer" : "liseuse_marquer")}
-      className={cn("rounded p-1.5", marquee ? "text-primary" : "hover:bg-muted hover:text-foreground")}
-    >
+    <button type="button" onClick={() => void basculerMarque()} aria-pressed={marquee} title={t(marquee ? "liseuse_demarquer" : "liseuse_marquer")} aria-label={t(marquee ? "liseuse_demarquer" : "liseuse_marquer")} className={cn("rounded p-1.5", marquee ? "text-primary" : "hover:bg-muted hover:text-foreground")}>
       {marquee ? <BookmarkCheck className="h-3.5 w-3.5" /> : <Bookmark className="h-3.5 w-3.5" />}
+    </button>
+  );
+  const boutonRetour = retours.length > 0 && (
+    <button type="button" onClick={revenir} title={t("liseuse_retour")} aria-label={t("liseuse_retour")} className={bouton}>
+      <ArrowLeft className="h-3.5 w-3.5" />
     </button>
   );
   const boutonPanneau = (flottant: boolean) =>
@@ -398,32 +417,141 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
         <ListTree className={flottant ? "h-4 w-4" : "h-3.5 w-3.5"} />
       </button>
     );
-  const compteur = total > 0 && <AllerALaPage ici={ici} total={total} onAller={allerA} />;
+  const compteur = pret && <AllerALaPage ici={ici} total={total} onAller={allerA} />;
+  const zoom = pret && (
+    <div className="flex items-center">
+      <button type="button" onClick={() => viewerRef.current?.decreaseScale()} title={t("liseuse_zoom_moins")} aria-label={t("liseuse_zoom_moins")} className={bouton}>
+        <ZoomOut className="h-3.5 w-3.5" />
+      </button>
+      <select
+        value={ZOOMS.includes(echelle.valeur as (typeof ZOOMS)[number]) ? echelle.valeur : "personnalise"}
+        onChange={(e) => zoomer(e.target.value)}
+        aria-label={t("liseuse_zoom")}
+        className="rounded bg-transparent px-0.5 py-1 text-xs tabular-nums hover:bg-muted hover:text-foreground"
+      >
+        <option value="auto">{t("liseuse_zoom_auto")}</option>
+        <option value="page-width">{t("liseuse_zoom_ajuster")}</option>
+        <option value="page-fit">{t("liseuse_zoom_page")}</option>
+        {ZOOMS.filter((z) => !PRESETS.has(z)).map((z) => (
+          <option key={z} value={z}>{Math.round(Number(z) * 100)} %</option>
+        ))}
+        {!ZOOMS.includes(echelle.valeur as (typeof ZOOMS)[number]) && <option value="personnalise" disabled>{echelle.pourcent} %</option>}
+      </select>
+      <button type="button" onClick={() => viewerRef.current?.increaseScale()} title={t("liseuse_zoom_plus")} aria-label={t("liseuse_zoom_plus")} className={bouton}>
+        <ZoomIn className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+  const plus = pret && (
+    <div ref={menu} className="relative">
+      <button type="button" onClick={() => setMenuOuvert((o) => !o)} aria-expanded={menuOuvert} aria-haspopup="menu" title={t("liseuse_affichage")} aria-label={t("liseuse_affichage")} className={cn(bouton, menuOuvert && "bg-muted text-foreground")}>
+        <MoreHorizontal className="h-3.5 w-3.5" />
+      </button>
+      {menuOuvert && (
+        <div role="menu" className="absolute end-0 top-full z-30 mt-1 w-52 rounded-md border border-border bg-popover p-1 text-sm text-popover-foreground shadow-lg">
+          <button type="button" role="menuitemcheckbox" aria-checked={deuxPages} onClick={basculerDeuxPages} className="flex w-full items-center justify-between rounded px-2 py-1.5 text-start hover:bg-accent hover:text-accent-foreground">
+            {t("liseuse_deux_pages")}
+            {deuxPages && <span aria-hidden="true">✓</span>}
+          </button>
+          <button type="button" role="menuitem" onClick={() => tourner(1)} className="block w-full rounded px-2 py-1.5 text-start hover:bg-accent hover:text-accent-foreground">
+            {t("liseuse_tourner_droite")}
+          </button>
+          <button type="button" role="menuitem" onClick={() => tourner(-1)} className="block w-full rounded px-2 py-1.5 text-start hover:bg-accent hover:text-accent-foreground">
+            {t("liseuse_tourner_gauche")}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+  const boutonRecherche = pret && (
+    <button type="button" onClick={() => (recherche.ouverte ? fermerLaRecherche() : ouvrirLaRecherche())} aria-pressed={recherche.ouverte} title={t("liseuse_rechercher")} aria-label={t("liseuse_rechercher")} className={cn(bouton, recherche.ouverte && "bg-muted text-foreground")}>
+      <Search className="h-3.5 w-3.5" />
+    </button>
+  );
+
+  const option = (actif: boolean, libelle: string, titre: string, changer: () => void) => (
+    <button type="button" aria-pressed={actif} onClick={changer} title={titre} className={cn("rounded px-1.5 py-0.5 text-xs", actif ? "bg-primary/15 text-primary" : "hover:bg-muted hover:text-foreground")}>
+      {libelle}
+    </button>
+  );
+  const barreDeRecherche = recherche.ouverte && (
+    <form
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        chercher(recherche, "again");
+      }}
+      className="flex flex-none flex-wrap items-center gap-1 border-b border-border bg-background px-2 py-1 text-muted-foreground"
+    >
+      <input
+        ref={champ}
+        type="search"
+        value={recherche.texte}
+        onChange={(e) => {
+          const r = { ...recherche, texte: e.target.value };
+          setRecherche(r);
+          chercher(r, "");
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && e.shiftKey) {
+            e.preventDefault();
+            chercher(recherche, "again", true);
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            fermerLaRecherche();
+          }
+        }}
+        placeholder={t("liseuse_rechercher")}
+        aria-label={t("liseuse_rechercher")}
+        className="min-w-0 flex-1 basis-40 rounded border border-border bg-background px-2 py-1 text-sm text-foreground"
+      />
+      <span className="min-w-[4rem] text-center text-xs tabular-nums" aria-live="polite">
+        {recherche.enCours ? <Loader2 className="mx-auto h-3.5 w-3.5 animate-spin" /> : recherche.compte && recherche.texte ? (recherche.compte.total ? `${recherche.compte.current} / ${recherche.compte.total}` : "0") : ""}
+      </span>
+      <button type="button" onClick={() => chercher(recherche, "again", true)} disabled={!recherche.texte} title={t("liseuse_precedent")} aria-label={t("liseuse_precedent")} className={bouton}>
+        <ChevronUp className="h-3.5 w-3.5" />
+      </button>
+      <button type="submit" disabled={!recherche.texte} title={t("liseuse_suivant")} aria-label={t("liseuse_suivant")} className={bouton}>
+        <ChevronDown className="h-3.5 w-3.5" />
+      </button>
+      <span className="flex items-center gap-0.5">
+        {option(recherche.casse, "Aa", t("liseuse_casse"), () => {
+          const r = { ...recherche, casse: !recherche.casse };
+          setRecherche(r);
+          chercher(r, "casesensitivitychange");
+        })}
+        {option(recherche.motEntier, "« »", t("liseuse_mot_entier"), () => {
+          const r = { ...recherche, motEntier: !recherche.motEntier };
+          setRecherche(r);
+          chercher(r, "entirewordchange");
+        })}
+        {option(recherche.accents, "é", t("liseuse_accents"), () => {
+          const r = { ...recherche, accents: !recherche.accents };
+          setRecherche(r);
+          chercher(r, "diacriticmatchingchange");
+        })}
+      </span>
+      <button type="button" onClick={fermerLaRecherche} title={t("liseuse_fermer_recherche")} aria-label={t("liseuse_fermer_recherche")} className={bouton}>
+        <X className="h-3.5 w-3.5" />
+      </button>
+    </form>
+  );
 
   return (
-    <div ref={cadre} tabIndex={-1} className={cn("md-visionneuse flex min-h-0 flex-col overflow-hidden bg-background outline-none", pleinEcran && "md-plein-ecran", className)}>
+    <div ref={cadre} tabIndex={-1} className={cn("md-visionneuse md-liseuse flex min-h-0 flex-col overflow-hidden bg-background outline-none", pleinEcran && "md-plein-ecran", className)}>
       {!pleinEcran && (
         <div className="flex flex-none items-center gap-1 border-b border-border bg-muted/40 px-1 py-1 text-muted-foreground">
+          {boutonRetour}
           {compteur}
           {section && <span className="hidden min-w-0 truncate text-xs sm:inline">{section.titre}</span>}
-          <div className="ms-auto flex items-center gap-1">
-            {total > 0 && (
-              <div className="flex items-center">
-                <button type="button" onClick={() => zoomer(ZOOMS.filter((z) => z < zoom - 0.01).pop() ?? 1)} disabled={zoom <= 1} title={t("liseuse_zoom_moins")} aria-label={t("liseuse_zoom_moins")} className="rounded p-1.5 hover:bg-muted hover:text-foreground disabled:opacity-30">
-                  <ZoomOut className="h-3.5 w-3.5" />
-                </button>
-                <button type="button" onClick={() => zoomer(1)} title={t("liseuse_zoom_ajuster")} className="min-w-[3rem] rounded px-1 py-1 text-center text-xs tabular-nums hover:bg-muted hover:text-foreground">
-                  {Math.round(zoom * 100)} %
-                </button>
-                <button type="button" onClick={() => zoomer(ZOOMS.find((z) => z > zoom + 0.01) ?? ZOOM_MAX)} disabled={zoom >= ZOOM_MAX} title={t("liseuse_zoom_plus")} aria-label={t("liseuse_zoom_plus")} className="rounded p-1.5 hover:bg-muted hover:text-foreground disabled:opacity-30">
-                  <ZoomIn className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            )}
-            {total > 0 && boutonMarque}
-            <button type="button" onClick={basculerPleinEcran} title={t("md_plein_ecran")} aria-label={t("md_plein_ecran")} className="rounded p-1.5 hover:bg-muted hover:text-foreground">
+          <div className="ms-auto flex items-center gap-0.5">
+            {boutonRecherche}
+            <span className="hidden sm:contents">{zoom}</span>
+            {pret && boutonMarque}
+            <button type="button" onClick={basculerPleinEcran} title={t("md_plein_ecran")} aria-label={t("md_plein_ecran")} className={bouton}>
               <Maximize className="h-3.5 w-3.5" />
             </button>
+            {plus}
             {boutonPanneau(false)}
           </div>
         </div>
@@ -434,14 +562,17 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
             <Minimize className="h-4 w-4" />
           </button>
           {boutonPanneau(true)}
-          {total > 0 && (
+          {pret && (
             <div className="md-pager-flottant flex items-center gap-1 text-muted-foreground">
+              {boutonRetour}
               {compteur}
+              {boutonRecherche}
               {boutonMarque}
             </div>
           )}
         </>
       )}
+      {barreDeRecherche}
 
       <div className="relative flex min-h-0 flex-1">
         {avecPanneau && panneauOuvert && (
@@ -449,24 +580,13 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
             {panneau}
           </nav>
         )}
-        {/* En plein écran, pas de marge : les pages à toute la largeur, un filet entre elles. */}
-        <div ref={defile} className={cn("min-h-0 flex-1 overflow-auto", pleinEcran ? "bg-neutral-800" : "bg-muted/50 px-2 py-3 sm:px-4")} style={{ touchAction: "pan-x pan-y" }}>
-          {etat === "chargement" ? (
-            <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-muted-foreground" />
-          ) : etat === "erreur" ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">{t("introuvable")}</p>
-          ) : (
-            <div ref={pagesRef} className={cn("mx-auto", pleinEcran ? "space-y-1" : "space-y-3")} style={{ width: `${zoom * 100}%`, maxWidth: pleinEcran ? "none" : LARGEUR_MAX * zoom }}>
-              {tailles.map((d, i) => (
-                <div
-                  key={i}
-                  data-page={i + 1}
-                  className={cn("relative w-full overflow-hidden bg-white", !pleinEcran && "rounded-sm shadow-sm")}
-                  style={{ aspectRatio: `${d.largeur} / ${d.hauteur}` }}
-                />
-              ))}
-            </div>
-          )}
+        <div className="relative min-h-0 min-w-0 flex-1">
+          {/* `PDFViewer` exige un conteneur positionné en absolu ; il y tient ses pages. */}
+          <div ref={defile} className={cn("absolute inset-0 overflow-auto", pleinEcran ? "bg-neutral-800" : "bg-muted/50")}>
+            <div ref={pagesRef} className="pdfViewer" />
+          </div>
+          {etat === "chargement" && <Loader2 className="absolute left-1/2 top-10 h-6 w-6 -translate-x-1/2 animate-spin text-muted-foreground" />}
+          {etat === "erreur" && <p className="absolute inset-x-0 top-10 text-center text-sm text-muted-foreground">{t("introuvable")}</p>}
         </div>
         {/* À droite, comme la table d'un document (0.32.6). */}
         {avecPanneau && (
