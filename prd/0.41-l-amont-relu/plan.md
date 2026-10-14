@@ -107,8 +107,10 @@ reprendre.
 
 ### Plus tard, chacun son chantier
 
-- **La recherche globale** (1.10) : courrier, contacts, calendrier, fichiers ;
-  et peut-être le SIS et le LMS — à penser avec eux, pas à côté.
+- ~~**La recherche globale** (1.10)~~ — **non reprise** (Sadik, 14 oct.) :
+  fédérée depuis le navigateur, sans index à elle, elle ne voit ni le SIS
+  ni le LMS, et ne cherche dans *Files* que les noms. La recherche utile
+  est celle du LMS : un chantier à part, plus tard (journal, même date).
 - **L'absence** refaite (1.13) : la période, la réponse, le renvoi, les
   expéditeurs internes ou externes.
 - **Le calendrier** : heures de travail (8 h – 20 h), éditeur rapide sur un
@@ -134,10 +136,6 @@ reprendre.
    annulation) : le reprendre, au prix d'une réconciliation avec ce que le
    socle y a mis, ou n'en prendre que des morceaux (le zoom, la
    progression des envois) ?
-3. **L'AGPL, section 13** : servir une version modifiée à des utilisateurs
-   par le réseau oblige à leur **offrir** le code source correspondant — pas
-   à le publier. Le dépôt restant privé (Sadik, 14 oct.), une voie possible :
-   l'archive des sources de la version en service, téléchargeable par les
-   comptes du centre (*Paramètres › À propos*, que l'amont prévoit par
-   `SOURCE_CODE_URL`), ou remise sur demande. Le choix, et sa lecture
-   juridique, sont à Sadik — l'agent ne tranche pas un point de droit.
+3. ~~**L'AGPL, section 13**~~ — **tranché** (Sadik, 14 oct.) : le socle est
+   sous AGPL ; le dépôt GitHub deviendra public le moment venu.
+   `SOURCE_CODE_URL` (*Paramètres › À propos*) le désignera alors.
