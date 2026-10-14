@@ -31,7 +31,7 @@ export function ConnexionDuSocle({ google }: { google: boolean }) {
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   // **Rester connecté** (0.15.1) : décoché, c'est le poste partagé — la
-  // session meurt avec le navigateur, et trente minutes d'inactivité la ferment.
+  // session meurt avec le navigateur (aucune échéance d'inactivité, 0.15.5).
   const [resterConnecte, setResterConnecte] = useState(false);
   /** Le choix, dit au serveur à chaque voie de connexion (`dureeDeSession`). */
   const choix = { headers: { "x-rester-connecte": resterConnecte ? "1" : "0" } };

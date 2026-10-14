@@ -81,10 +81,7 @@ async function muralDuCentre(instant: Date): Promise<string> {
 
 /**
  * **La session de qui regarde**, gardée dans `admin_session` : son jeton, et
- * si c'est un poste partagé (0.15.1). Le battement d'activité la tient en
- * vie pendant la démonstration ou l'assistance ; sans lui, trente minutes
- * passées dans une autre session la fermaient, et *Terminer* n'avait plus
- * rien à rendre.
+ * si c'est un poste partagé (0.15.1) — que *Terminer* lui rend tel quel.
  */
 export async function sessionGardee(ctx: { context: { createAuthCookie: (n: string) => { name: string }; secret: string }; getSignedCookie: (n: string, s: string) => Promise<string | null | false> }) {
   const cookie = await ctx.getSignedCookie(ctx.context.createAuthCookie('admin_session').name, ctx.context.secret);

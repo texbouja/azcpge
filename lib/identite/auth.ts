@@ -56,8 +56,8 @@ function construire() {
     secret: process.env.IDENTITE_SECRET,
     database: drizzleAdapter(baseSis(), { provider: 'pg', schema }),
     telemetry: { enabled: false },
-    // **La durée de session** (0.15.1) : *Rester connecté*, trente jours ;
-    // sinon le poste partagé et trente minutes d'inactivité (`dureeDeSession`).
+    // **La durée de session** (0.15.1, 0.15.5) : *Rester connecté*, trente
+    // jours ; sinon le poste partagé, qui meurt avec le navigateur (`dureeDeSession`).
     session: { expiresIn: DUREE_RESTER_CONNECTE_S },
     // Un mot de passe posé par invitation ferme les sessions ouvertes avant lui.
     emailAndPassword: {
