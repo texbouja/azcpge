@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { eq } from 'drizzle-orm';
 import { lmsAnnonces } from '@/db/schema';
-import { adressesDuPublic, droitsSurLAnnonce, gestesSurLAnnonce, lireLAnnonce, remplacerLePublic } from '@/lib/lms/annonces';
+import { adressesDuPublic, courrierDAnnonce, droitsSurLAnnonce, gestesSurLAnnonce, lireLAnnonce, pageDeLAnnonce, remplacerLePublic } from '@/lib/lms/annonces';
 import { exigerLeMur, publicDemande, titreEtTexte } from '@/lib/lms/mur-route';
 import { echec } from '@/lib/lms/reponses';
 import { origineDe } from '@/lib/lms/origine';
@@ -72,9 +72,9 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
 
     if (ajoutees.length) {
       const creds = await getStalwartCredentials(request);
-      const lien = `${origineDe(request)}/lms/annonces/${id}`;
+      const lien = pageDeLAnnonce(origineDe(request), id);
       if (creds)
-        await expedierCourrier(creds, { destinataire: mur.lecteur.adresse, copiesCachees: ajoutees, sujet: titre, corps: `${texte}\n\n${lien}`, lien }).catch((error) =>
+        await expedierCourrier(creds, { destinataire: mur.lecteur.adresse, copiesCachees: ajoutees, ...courrierDAnnonce(titre, lien), lien }).catch((error) =>
           logger.error('LMS : le courrier de l’annonce modifiée n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' })
         );
     }

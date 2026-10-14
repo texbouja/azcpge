@@ -74,6 +74,16 @@ export function droitsSurLAnnonce(lecteur: Lecteur, annonce: PublicDAnnonce): Dr
 /** Ce qu'un auteur modifie : ce qu'il a écrit lui-même (0.34.3, plan § 2). */
 export const ORIGINES_MODIFIABLES: readonly OrigineDAnnonce[] = ['libre', 'cours'];
 
+/**
+ * **Le courrier d'une annonce** (0.34.5) : son titre et le lien de sa page,
+ * jamais son texte (Sadik, 14 oct. 2026). Une annonce partie par erreur se
+ * corrige ou se retire sur sa page ; un texte parti par courrier, non. Pur.
+ */
+export const courrierDAnnonce = (titre: string, lien: string): { sujet: string; corps: string } => ({ sujet: titre, corps: `${titre}\n\n${lien}` });
+
+/** La page d'une annonce, depuis l'origine du socle. */
+export const pageDeLAnnonce = (origine: string, id: string): string => `${origine}/lms/annonces/${id}`;
+
 export interface GestesSurLAnnonce {
   modifier: boolean;
   retirer: boolean;

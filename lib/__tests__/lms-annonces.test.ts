@@ -112,3 +112,12 @@ describe('publicRetenu', () => {
     expect(publicRetenu(['vide'], [], inscrits)).toEqual({ classes: [], personnes: [] });
   });
 });
+
+describe('courrierDAnnonce (0.34.5)', () => {
+  it('le titre et le lien de la page, jamais le texte', async () => {
+    const { courrierDAnnonce, pageDeLAnnonce } = await import('@/lib/lms/annonces');
+    const lien = pageDeLAnnonce('https://az.mpstar.ma', 'a1');
+    expect(lien).toBe('https://az.mpstar.ma/lms/annonces/a1');
+    expect(courrierDAnnonce('Sortie du jeudi', lien)).toEqual({ sujet: 'Sortie du jeudi', corps: 'Sortie du jeudi\n\nhttps://az.mpstar.ma/lms/annonces/a1' });
+  });
+});

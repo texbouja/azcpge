@@ -6,7 +6,8 @@ import { tracer } from '@/lib/sis/trace';
 import { expedierCourrier } from '@/lib/sis/courrier';
 import { acteurDe } from '@/lib/lms/acces';
 import { echec } from '@/lib/lms/reponses';
-import { emettre } from '@/lib/lms/annonces';
+import { courrierDAnnonce, emettre, pageDeLAnnonce } from '@/lib/lms/annonces';
+import { logger } from '@/lib/logger';
 
 /**
  * POST /api/lms/annonces — **l'annonce** : un courrier du professeur aux
@@ -14,8 +15,9 @@ import { emettre } from '@/lib/lms/annonces';
  *
  * Elle part à l'adresse de chaque élève et non à celle du groupe : un courrier
  * adressé au groupe arrive dans la boîte du groupe et ne réveille aucun
- * téléphone (mesuré au lot 1). Elle entre aussi au **Flux** (0.34, lot 5),
- * adressée aux classes cochées, avec le lien du cours.
+ * téléphone (mesuré au lot 1). Elle entre aussi au **Mur** (0.34, lot 5),
+ * adressée aux classes cochées ; le courrier n'en porte que le titre et le
+ * lien de sa page (0.34.5).
  */
 export async function POST(request: NextRequest) {
   const verdict = await exigerEcran(request, 'lms', 'publier', 'ecriture');
@@ -47,21 +49,6 @@ export async function POST(request: NextRequest) {
       .innerJoin(classes, and(eq(classes.id, inscriptions.classeId), eq(classes.annee, inscriptions.annee)))
       .where(inArray(inscriptions.classeId, classeIds));
 
-    let envoyes = 0;
-    for (const classeId of classeIds) {
-      const adresses = eleves.filter((e) => e.classeId === classeId).map((e) => e.email);
-      if (adresses.length === 0) continue;
-      const lien = `${acteur.origine}/lms/cours/${classeId}/${matiereId}`;
-      await expedierCourrier(acteur.creds, {
-        destinataire: acteur.adresse,
-        copiesCachees: adresses,
-        sujet: matiere ? `${matiere.nom} — ${sujet}` : sujet,
-        corps: `${texte}\n\n${lien}`,
-        lien
-      });
-      envoyes += adresses.length;
-    }
-
     const annonceId = await emettre(acteur.base, {
       auteur: acteur.adresse,
       annee: acteur.anneeCourante,
@@ -73,6 +60,23 @@ export async function POST(request: NextRequest) {
       cohortes: [],
       personnes: []
     });
+
+    // Le titre et le lien de sa page, jamais le texte (0.34.5) : l'annonce
+    // existe avant son courrier, qui n'est que l'avis. Un courrier refusé se
+    // consigne, l'annonce reste.
+    const lien = pageDeLAnnonce(acteur.origine, annonceId);
+    const avis = courrierDAnnonce(matiere ? `${matiere.nom} — ${sujet}` : sujet, lien);
+    let envoyes = 0;
+    for (const classeId of classeIds) {
+      const adresses = eleves.filter((e) => e.classeId === classeId).map((e) => e.email);
+      if (adresses.length === 0) continue;
+      try {
+        await expedierCourrier(acteur.creds, { destinataire: acteur.adresse, copiesCachees: adresses, ...avis, lien });
+        envoyes += adresses.length;
+      } catch (error) {
+        logger.error('LMS : le courrier de l’annonce du cours n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' });
+      }
+    }
 
     await tracer({
       sujet: acteur.adresse,
