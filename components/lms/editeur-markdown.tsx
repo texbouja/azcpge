@@ -124,8 +124,9 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
   useEffect(() => {
     let cree: EditorView | null = null;
     let vivant = true;
+    let suivreLeTheme: MutationObserver | null = null;
     (async () => {
-      const [{ EditorView, basicSetup }, { markdown, markdownLanguage }, { keymap }, { syntaxHighlighting }, { Maths }, { surlignageMarkdown }, { rechercheVSCode }, { yamlFrontmatter }, { enteteYaml }, { EditorState }] = await Promise.all([
+      const [{ EditorView, basicSetup }, { markdown, markdownLanguage }, { keymap }, { syntaxHighlighting }, { Maths }, { surlignageMarkdown }, { rechercheVSCode }, { yamlFrontmatter }, { enteteYaml }, { EditorState, Compartment }] = await Promise.all([
         import("codemirror"),
         import("@codemirror/lang-markdown"),
         import("@codemirror/view"),
@@ -207,6 +208,18 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
           };
         },
       });
+      // **Le thème de la plateforme, clair ou sombre** (14 oct. 2026) : sans
+      // `darkTheme`, CodeMirror garde ses couleurs claires — en thème sombre,
+      // une sélection lavande sous un texte clair, qui disparaît. Il suit la
+      // classe `.dark` de la page ; la sélection prend le jeton du thème.
+      const sombre = new Compartment();
+      const estSombre = () => document.documentElement.classList.contains("dark");
+      const selectionDuTheme = EditorView.theme({
+        ".cm-selectionLayer .cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-content ::selection":
+          { background: "var(--color-selection)" },
+        ".cm-content": { caretColor: "var(--color-foreground)" },
+        ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--color-foreground)" },
+      });
       cree = new EditorView({
         doc: initiale.current,
         parent: hote.current,
@@ -226,17 +239,23 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
             { key: "Mod-m", run: geste.formuleEnLigne },
           ]),
           EditorView.lineWrapping,
+          sombre.of(EditorView.darkTheme.of(estSombre())),
+          selectionDuTheme,
           ...(figee.current ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : []),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) onChangeRef.current(u.state.doc.toString());
           }),
         ],
       });
+      const vue = cree;
+      suivreLeTheme = new MutationObserver(() => vue.dispatch({ effects: sombre.reconfigure(EditorView.darkTheme.of(estSombre())) }));
+      suivreLeTheme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
       setVue(cree);
       onVueRef.current?.(cree);
     })();
     return () => {
       vivant = false;
+      suivreLeTheme?.disconnect();
       onVueRef.current?.(null);
       cree?.destroy();
     };
