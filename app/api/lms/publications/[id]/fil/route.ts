@@ -8,7 +8,7 @@ import { logger } from '@/lib/logger';
 import { acteurDe, relationsDe } from '@/lib/lms/acces';
 import { activitesVisees, droitsSurLeFil, lienDeLaPublication } from '@/lib/lms/fil-publication';
 import { aAviser, corriger, ecrire, leFil, lesMessages, masquer, ouvrirLeFil } from '@/lib/fils/fils-en-base';
-import { lireLeTexte } from '@/lib/fils/regles';
+import { avisDeCommentaire, lireLeTexte } from '@/lib/fils/regles';
 import { echec } from '@/lib/lms/reponses';
 
 /**
@@ -71,8 +71,7 @@ export async function POST(request: NextRequest, contexte: Contexte) {
     if (pub.auteur !== acteur.adresse && (await aAviser(acteur.base, fil.id, [pub.auteur])).length) {
       await expedierCourrier(acteur.creds, {
         destinataire: pub.auteur,
-        sujet: `Commentaire — ${pub.titre}`,
-        corps: `${lu.texte}\n\n${lienDeLaPublication(acteur.origine, pub, relations)}`,
+        ...avisDeCommentaire(pub.titre, lienDeLaPublication(acteur.origine, pub, relations)),
         lien: lienDeLaPublication(acteur.origine, pub, relations)
       }).catch((error) => logger.error('LMS : l’avis de commentaire n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' }));
     }

@@ -50,3 +50,14 @@ export const texteMontre = (message: MessageDeFil) => (message.masqueLe ? '' : m
 /** Un avis part si aucun n'est parti vers ce destinataire depuis une heure. */
 export const avisDu = (dernier: Date | null, maintenant: Date) =>
   !dernier || maintenant.getTime() - dernier.getTime() >= CADENCE_DES_AVIS_MS;
+
+/**
+ * **L'avis d'un commentaire** (0.34.5) : de quoi il parle, et le lien où le
+ * lire — jamais son texte. Le commentaire s'écrit en Markdown, qu'un
+ * lecteur de courrier montrerait brut ; et un texte parti par courrier ne se
+ * corrige plus. Pur.
+ */
+export const avisDeCommentaire = (de: string, lien: string): { sujet: string; corps: string } => {
+  const sujet = `Commentaire — ${de}`;
+  return { sujet, corps: `${sujet}\n\n${lien}` };
+};

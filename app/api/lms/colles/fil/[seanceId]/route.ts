@@ -6,7 +6,7 @@ import { logger } from '@/lib/logger';
 import { acteurDe } from '@/lib/lms/acces';
 import { placeDansLeFil } from '@/lib/lms/fil-de-colle';
 import { aAviser, corriger, ecrire, leFil, lesMessages, masquer, ouvrirLeFil } from '@/lib/fils/fils-en-base';
-import { lireLeTexte } from '@/lib/fils/regles';
+import { avisDeCommentaire, lireLeTexte } from '@/lib/fils/regles';
 import { echec } from '@/lib/lms/reponses';
 
 /**
@@ -59,7 +59,7 @@ export async function POST(request: NextRequest, contexte: Contexte) {
     const autre = c.place.autre;
     if (autre && (await aAviser(c.acteur.base, fil.id, [autre])).length) {
       const lien = `${c.acteur.origine}/lms/colles`;
-      await expedierCourrier(c.acteur.creds, { destinataire: autre, sujet: `Commentaire — ${c.place.libelle}`, corps: `${lu.texte}\n\n${lien}`, lien: '/lms/colles' }).catch((error) =>
+      await expedierCourrier(c.acteur.creds, { destinataire: autre, ...avisDeCommentaire(c.place.libelle, lien), lien: '/lms/colles' }).catch((error) =>
         logger.error('LMS : l’avis du fil de colle n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' })
       );
     }

@@ -6,7 +6,7 @@ import { echec } from '@/lib/lms/reponses';
 import { origineDe } from '@/lib/lms/origine';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { aAviser, corriger, ecrire, leFil, lesMessages, masquer, ouvrirLeFil } from '@/lib/fils/fils-en-base';
-import { lireLeTexte } from '@/lib/fils/regles';
+import { avisDeCommentaire, lireLeTexte } from '@/lib/fils/regles';
 import { expedierCourrier } from '@/lib/sis/courrier';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
@@ -67,7 +67,7 @@ export async function POST(request: NextRequest, contexte: Contexte) {
     const creds = await getStalwartCredentials(request);
     if (creds && article.auteur !== mur.lecteur.adresse && (await aAviser(mur.base, fil.id, [article.auteur])).length) {
       const lien = `${origineDe(request)}/lms/blog/${id}`;
-      await expedierCourrier(creds, { destinataire: article.auteur, sujet: `Commentaire — ${article.titre}`, corps: `${lu.texte}\n\n${lien}`, lien }).catch((error) =>
+      await expedierCourrier(creds, { destinataire: article.auteur, ...avisDeCommentaire(article.titre, lien), lien }).catch((error) =>
         logger.error('LMS : l’avis de commentaire n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' })
       );
     }
