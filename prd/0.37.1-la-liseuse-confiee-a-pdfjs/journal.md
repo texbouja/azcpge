@@ -24,3 +24,13 @@ externe en nouvel onglet, `noopener noreferrer nofollow` ; l'adresse
 entière » (1 / 1), 0 avec les accents respectés ; une sélection copie le
 texte ; au téléphone (390 px), aucun défilement horizontal, recherche
 1 / 2. Non éprouvé en ligne sur une vraie publication.
+
+**Contradiction** (Sadik, 14 oct., au téléphone) : la page n'occupe plus
+toute la largeur. `PDFViewer` réserve 40 px à la barre de défilement dans
+son ajustement à la largeur, et cadre chaque page de 9 px — 333 px de page
+sur 390. L'option `removePageBorders` ôte l'un et l'autre (source de la
+version posée, `#getScale` et `pdf_viewer.css`). Elle s'applique sur un
+écran tactile, un cadre de moins de 640 px et en plein écran — où la page
+bord à bord demandée en 0.37 s'était perdue au passage ; le bureau garde
+le cadre. Banc : 390/390 au téléphone, 844/844 en paysage, 984/1024 au
+bureau.

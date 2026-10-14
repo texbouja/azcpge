@@ -51,6 +51,24 @@ type Visionneuse = typeof import("pdfjs-dist/web/pdf_viewer.mjs");
 type Viewer = InstanceType<Visionneuse["PDFViewer"]>;
 type Bus = InstanceType<Visionneuse["EventBus"]>;
 
+/**
+ * **Les pages bord à bord** sur un écran tactile, un cadre étroit, et en
+ * plein écran : sans son cadre,
+ * pdf.js ajuste la page à toute la largeur (`removePageBorders` ôte aussi les
+ * 40 px qu'il réserve à la barre de défilement) ; au bureau, il garde son
+ * cadre. L'ajustement en cours est recalculé.
+ */
+const LARGEUR_BORD_A_BORD = 640;
+function ajusterLesBords(viewer: Viewer, zone: HTMLElement) {
+  const tactile = window.matchMedia("(pointer: coarse)").matches;
+  const sans = tactile || zone.clientWidth < LARGEUR_BORD_A_BORD || !!document.fullscreenElement;
+  if (viewer.removePageBorders === sans) return;
+  viewer.removePageBorders = sans;
+  viewer.viewer?.classList.toggle("removePageBorders", sans);
+  const ajustement = viewer.currentScaleValue;
+  if (viewer.pagesCount && ajustement && PRESETS.has(ajustement)) viewer.currentScaleValue = ajustement;
+}
+
 interface Recherche {
   ouverte: boolean;
   texte: string;
@@ -134,6 +152,7 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
           ...(ios ? { maxCanvasPixels: SURFACE_IOS } : {}),
         });
         linkService.setViewer(viewer);
+        ajusterLesBords(viewer, container);
         viewerRef.current = viewer;
         busRef.current = eventBus;
 
@@ -180,9 +199,11 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
     if (!zone) return;
     const obs = new ResizeObserver(() => {
       const viewer = viewerRef.current;
-      const ajustement = viewer?.currentScaleValue;
+      if (!viewer) return;
+      ajusterLesBords(viewer, zone);
+      const ajustement = viewer.currentScaleValue;
       // Le même ajustement, recalculé sur la nouvelle taille.
-      if (viewer?.pagesCount && ajustement && PRESETS.has(ajustement)) viewer.currentScaleValue = ajustement;
+      if (viewer.pagesCount && ajustement && PRESETS.has(ajustement)) viewer.currentScaleValue = ajustement;
     });
     obs.observe(zone);
     return () => obs.disconnect();
