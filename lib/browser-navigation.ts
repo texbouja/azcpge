@@ -69,9 +69,30 @@ export function getPathPrefix(locale?: string): string {
  */
 export function apiFetch(input: string, init?: RequestInit): Promise<Response> {
   if (input.startsWith('/') && !input.startsWith('//')) {
-    return fetch(getPathPrefix() + input, init);
+    const reponse = fetch(getPathPrefix() + input, init);
+    if (doitSignalerUnRefus(input)) void reponse.then((r) => r.status === 401 && signalerUnRefus()).catch(() => {});
+    return reponse;
   }
   return fetch(input, init);
+}
+
+/**
+ * **Un refus du socle se signale** (0.15.6) : une session fermée ailleurs —
+ * déconnexion, réinvitation, échéance — laissait la fenêtre ouverte sans
+ * le savoir, chaque module s'y disant indisponible. Un `401` d'une route du
+ * socle émet `REFUS_DU_SOCLE` ; le garde de session (`session-guard.tsx`)
+ * demande alors au serveur si la session existe encore, et seulement alors
+ * renvoie à la connexion. Les routes d'identité n'en émettent pas : elles
+ * sont celles qui répondent à cette question, ou celles de la connexion.
+ */
+export const REFUS_DU_SOCLE = 'azcpge:refus-du-socle';
+
+/** Pur. */
+export const doitSignalerUnRefus = (chemin: string): boolean =>
+  chemin.startsWith('/api/') && !chemin.startsWith('/api/identite/') && !chemin.startsWith('/api/auth/');
+
+function signalerUnRefus(): void {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(REFUS_DU_SOCLE));
 }
 
 /**

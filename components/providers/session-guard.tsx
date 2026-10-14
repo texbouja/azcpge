@@ -5,7 +5,7 @@ import { viderLesEtatsDuCompte } from "@/lib/identite/vider-le-navigateur";
 import { useAuthStore, redirectToLogin, marquerSessionExpiree, saveRedirectAfterLogin } from "@/stores/auth-store";
 import { ecouterSession } from "@/lib/auth/session-channel";
 import { useAccountStore } from "@/stores/account-store";
-import { apiFetch } from "@/lib/browser-navigation";
+import { apiFetch, REFUS_DU_SOCLE } from "@/lib/browser-navigation";
 
 /**
  * **Le garde de session — l'oreille de cet onglet.**
@@ -132,13 +132,29 @@ export function SessionGuard() {
     const surVisibilite = () => {
       if (document.visibilityState === "visible") void verifier();
     };
+    // **Un refus du socle** (0.15.6) : un `401` d'une route, la fenêtre étant au
+    // premier plan. Une vérification à la fois, et quinze secondes au moins
+    // entre deux : une page qui lance dix requêtes refusées n'en fait qu'une.
+    let enCours = false;
+    let derniere = 0;
+    const surRefus = () => {
+      const maintenant = Date.now();
+      if (enCours || maintenant - derniere < 15_000) return;
+      enCours = true;
+      derniere = maintenant;
+      void verifier().finally(() => {
+        enCours = false;
+      });
+    };
 
     window.addEventListener("pageshow", surPageshow);
     document.addEventListener("visibilitychange", surVisibilite);
+    window.addEventListener(REFUS_DU_SOCLE, surRefus);
 
     return () => {
       window.removeEventListener("pageshow", surPageshow);
       document.removeEventListener("visibilitychange", surVisibilite);
+      window.removeEventListener(REFUS_DU_SOCLE, surRefus);
     };
   }, []);
 

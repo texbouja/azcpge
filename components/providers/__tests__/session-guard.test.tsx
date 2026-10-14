@@ -35,6 +35,7 @@ vi.mock('@/stores/account-store', () => ({
 const apiFetch = vi.fn();
 vi.mock('@/lib/browser-navigation', () => ({
   apiFetch: (...args: unknown[]) => apiFetch(...args),
+  REFUS_DU_SOCLE: 'azcpge:refus-du-socle',
 }));
 
 const { SessionGuard } = await import('@/components/providers/session-guard');
@@ -133,5 +134,31 @@ describe('garde de session — le retour de cache', () => {
     retourDeCache();
     await vi.waitFor(() => expect(apiFetch).toHaveBeenCalled());
     expect(etatAuth.oublierSession).not.toHaveBeenCalled();
+  });
+
+  // **Un refus du socle** (0.15.6) : un `401` d'une route fait vérifier la
+  // session ; seule une session disparue renvoie à la connexion.
+  const refus = () => window.dispatchEvent(new Event('azcpge:refus-du-socle'));
+
+  it('refus : une session disparue renvoie à la connexion', async () => {
+    socle(null);
+    const { unmount } = render(<SessionGuard />);
+
+    refus();
+    await vi.waitFor(() => expect(redirectToLogin).toHaveBeenCalled());
+    expect(saveRedirectAfterLogin).toHaveBeenCalled();
+    unmount();
+  });
+
+  it('refus : une session vivante ne bouge pas, et dix refus ne font qu’une vérification', async () => {
+    socle({ session: { id: 's' }, user: { id: 'u' } });
+    const { unmount } = render(<SessionGuard />);
+
+    for (let i = 0; i < 10; i++) refus();
+    await vi.waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/identite/get-session', { cache: 'no-store' }));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(apiFetch.mock.calls.filter(([c]) => c === '/api/identite/get-session')).toHaveLength(1);
+    expect(redirectToLogin).not.toHaveBeenCalled();
+    unmount();
   });
 });
