@@ -18,3 +18,8 @@ partagé (échéance sous trente minutes), aucune « voir comme ».
 **Chemin écarté** : allonger le délai (une journée, une semaine) — la
 fenêtre ouverte tomberait dans la même panne, plus rarement, donc plus
 difficile à comprendre.
+
+**Relevé** : bascule faite, `POST /api/identite/activite` rend 404 ; puis
+migration 0133 (sauvegarde `avant-migration-2026-10-14T18-26-14Z`) : la
+session de poste partagé reçoit trente jours ; 36 sessions vivantes, aucune
+sous trente minutes.
