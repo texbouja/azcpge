@@ -1,0 +1,86 @@
+/*
+ * Gruvbox — d'après la palette de Pavel Pertsev (morhetz/gruvbox, MIT).
+ * Clair : fond bg0 (#fbf1c7), teintes « faded ». Sombre : fond bg0
+ * (#282828), teintes « bright ». Tout texte sur son fond atteint 4,5:1,
+ * sauf le blanc sur le vert « succès » clair (4,3:1, des badges).
+ */
+:root {
+  --color-background: #fbf1c7;
+  --color-foreground: #3c3836;
+  --color-card: #f9f5d7;
+  --color-card-foreground: #3c3836;
+  --color-popover: #f9f5d7;
+  --color-popover-foreground: #3c3836;
+  --color-border: #d5c4a1;
+  --color-input: #d5c4a1;
+  --color-ring: #076678;
+  --color-primary: #076678;
+  --color-primary-foreground: #fbf1c7;
+  --color-secondary: #ebdbb2;
+  --color-secondary-foreground: #3c3836;
+  --color-muted: #f2e5bc;
+  --color-muted-foreground: #665c54;
+  --color-accent: #ebdbb2;
+  --color-accent-foreground: #076678;
+  --color-destructive: #9d0006;
+  --color-destructive-foreground: #fbf1c7;
+  --color-sidebar: #f2e5bc;
+  --color-sidebar-foreground: #3c3836;
+  --color-sidebar-border: #d5c4a1;
+  --color-sidebar-accent: #ebdbb2;
+  --color-sidebar-accent-foreground: #3c3836;
+  --color-success: #79740e;
+  --color-success-foreground: #fbf1c7;
+  --color-warning: #af3a03;
+  --color-warning-foreground: #fbf1c7;
+  --color-info: #076678;
+  --color-info-foreground: #fbf1c7;
+  --color-selection: rgba(7, 102, 120, 0.16);
+  --color-selection-foreground: #076678;
+  --color-unread: #076678;
+  --color-chart-1: #076678;
+  --color-chart-2: #79740e;
+  --color-chart-3: #b57614;
+  --color-chart-4: #9d0006;
+  --color-chart-5: #8f3f71;
+}
+.dark {
+  --color-background: #282828;
+  --color-foreground: #ebdbb2;
+  --color-card: #32302f;
+  --color-card-foreground: #ebdbb2;
+  --color-popover: #32302f;
+  --color-popover-foreground: #ebdbb2;
+  --color-border: #504945;
+  --color-input: #504945;
+  --color-ring: #83a598;
+  --color-primary: #83a598;
+  --color-primary-foreground: #1d2021;
+  --color-secondary: #3c3836;
+  --color-secondary-foreground: #ebdbb2;
+  --color-muted: #3c3836;
+  --color-muted-foreground: #a89984;
+  --color-accent: #504945;
+  --color-accent-foreground: #fbf1c7;
+  --color-destructive: #fb4934;
+  --color-destructive-foreground: #1d2021;
+  --color-sidebar: #1d2021;
+  --color-sidebar-foreground: #ebdbb2;
+  --color-sidebar-border: #3c3836;
+  --color-sidebar-accent: #3c3836;
+  --color-sidebar-accent-foreground: #fbf1c7;
+  --color-success: #b8bb26;
+  --color-success-foreground: #1d2021;
+  --color-warning: #fabd2f;
+  --color-warning-foreground: #1d2021;
+  --color-info: #83a598;
+  --color-info-foreground: #1d2021;
+  --color-selection: rgba(131, 165, 152, 0.25);
+  --color-selection-foreground: #fbf1c7;
+  --color-unread: #fe8019;
+  --color-chart-1: #83a598;
+  --color-chart-2: #b8bb26;
+  --color-chart-3: #fabd2f;
+  --color-chart-4: #fb4934;
+  --color-chart-5: #d3869b;
+}

@@ -1,0 +1,12 @@
+{
+  "id": "gruvbox",
+  "name": "Gruvbox",
+  "version": "1.0.0",
+  "author": "azcpge",
+  "description": "La palette Gruvbox de Pavel Pertsev (morhetz), en clair et en sombre : tons chauds, contraste doux, lisible longtemps.",
+  "type": "theme",
+  "license": "MIT",
+  "variants": ["light", "dark"],
+  "entrypoint": "theme.css",
+  "preview": "preview.png"
+}
