@@ -117,6 +117,9 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
   /** Le brouillon s'écrit dans le cache peu après la frappe ; Files, sur *Enregistrer* seulement (0.32.5). */
   const minuteur = useRef<number | undefined>(undefined);
   const ouvertId = useRef<string | null>(null);
+  /** **Le dernier clic l'emporte** (14 oct.) : chaque ouverture porte un numéro, une réponse dépassée ne s'affiche pas. */
+  const demandeEnCours = useRef(0);
+  const [chargement, setChargement] = useState(false);
 
   const lister = useCallback(async () => {
     const r = await apiFetch("/api/lms/contenu", { headers: getActiveAccountSlotHeaders() }).catch(() => null);
@@ -125,9 +128,13 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
   }, []);
 
   const ouvrir = useCallback(async (id: string) => {
+    const numero = ++demandeEnCours.current;
+    setChargement(true);
     const r = await apiFetch(`/api/lms/contenu/${encodeURIComponent(id)}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
-    if (!r?.ok) return setErreur(r?.status === 404 ? "contenu_introuvable" : "indisponible");
-    const d = (await r.json()) as Ouvert;
+    const d = r?.ok ? ((await r.json().catch(() => null)) as Ouvert | null) : null;
+    if (numero !== demandeEnCours.current) return;
+    setChargement(false);
+    if (!d) return setErreur(r?.status === 404 ? "contenu_introuvable" : "indisponible");
     enregistre.current = d.texte;
     window.clearTimeout(minuteur.current);
     // Un brouillon resté dans le cache l'emporte : il reste à enregistrer.
@@ -142,6 +149,13 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
       localStorage.setItem(MEMOIRE, d.id);
     } catch {
       /* préférence de confort */
+    }
+    // L'adresse suit le document ouvert : un rechargement rouvre celui qu'on lit.
+    const adresse = new URL(window.location.href);
+    if (adresse.searchParams.get("doc") !== d.id) {
+      adresse.searchParams.set("doc", d.id);
+      adresse.searchParams.delete("chemin");
+      window.history.replaceState(window.history.state, "", adresse);
     }
   }, [source, compte]);
 
@@ -182,9 +196,12 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client, ouvert?.id, cleDesImages]);
 
-  // Le document demandé, sinon le dernier ouvert, sinon le premier.
+  // Le document demandé, sinon le dernier ouvert ; sinon aucun — le fil d'Ariane choisit.
+  // Une fois, à l'arrivée de la liste : jamais après un clic, qu'elle doublerait.
+  const premiereOuverture = useRef(false);
   useEffect(() => {
-    if (!documents || ouvert) return;
+    if (!documents || premiereOuverture.current) return;
+    premiereOuverture.current = true;
     let retenu: string | null = null;
     try {
       retenu = localStorage.getItem(MEMOIRE);
@@ -192,9 +209,9 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
       /* sans stockage, le premier */
     }
     const parChemin = demandeParChemin ? documents.find((d) => `${d.chemin ? `${d.chemin}/` : ""}${d.nom}` === demandeParChemin)?.id : undefined;
-    const id = [demande, parChemin, retenu].find((x) => x && documents.some((d) => d.id === x)) ?? documents[0]?.id;
+    const id = [demande, parChemin, retenu].find((x) => x && documents.some((d) => d.id === x));
     if (id) void ouvrir(id);
-  }, [documents, ouvert, demande, demandeParChemin, ouvrir]);
+  }, [documents, demande, demandeParChemin, ouvrir]);
 
   /** Le brouillon, gardé sans attendre : avant de changer de document, ou d'enregistrer. */
   const garderMaintenant = useCallback(() => {
@@ -410,6 +427,8 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
       ) : !ouvert ? (
         documents.length === 0 ? (
           <p className="px-4 py-6 text-sm text-muted-foreground">{t("editeur_vide")}</p>
+        ) : !chargement ? (
+          null
         ) : (
           <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-muted-foreground" />
         )
