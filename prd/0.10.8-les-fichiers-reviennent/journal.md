@@ -81,3 +81,10 @@ lent — médiane 50–175 ms, 9ᵉ décile 300–450 ms, pointes de 2–3 s ; l
 de tout l'espace, un à un, 91–154 s, contre 172–239 s par l'export de
 Stalwart. Le client de Stalwart double au plus ; le stockage reste à 30–60
 fois le disque. Le retour tient. Détail dans le rapport d'incident.
+
+**Relevé** : `journal/` recopié par Sadik, Stalwart relancé ; le journal du
+jour s'écrit de nouveau (788 478 → 792 437 o).
+
+**Question** (le stockage, après les mesures brutes) — **réponse de
+Sadik** : on reste sur la configuration actuelle, fichiers sur le disque,
+en attendant de trouver mieux.
