@@ -72,3 +72,12 @@ de l'agent n'écrit pas dans le répertoire de production).
 (l'arrêt, attendu) et un battement de l'horloge (10 h 55 UTC), tombé sur
 la relance du socle à la bascule de 0.15.4 (« connection reset ») ; le
 battement suivant est passé.
+
+**Question** (Sadik, 14 oct. après la bascule) : le goulot ne vient-il pas
+de notre côté ? Mesures brutes hors plateforme, client S3 minimal (SigV4,
+Node), espace d'essai créé puis retiré : réseau hors de cause (TLS 12–25 ms,
+machine et conteneur pareils) ; métadonnées rapides (HEAD 5 ms) ; contenu
+lent — médiane 50–175 ms, 9ᵉ décile 300–450 ms, pointes de 2–3 s ; lecture
+de tout l'espace, un à un, 91–154 s, contre 172–239 s par l'export de
+Stalwart. Le client de Stalwart double au plus ; le stockage reste à 30–60
+fois le disque. Le retour tient. Détail dans le rapport d'incident.

@@ -29,8 +29,30 @@ qui vivent au stockage d'objets depuis le 10 oct. (0.10.7).
   un — médiane 363 ms, 9ᵉ décile 4,5 s, maximum 6,6 s.
 - **Le stockage lui-même** : lue directement par restic, la configuration
   du dépôt de sauvegarde (quelques objets) prend de 2 à 53 s, démarrage du
-  conteneur compris (~1–2 s). La lenteur est chez le fournisseur ; le réseau
-  vers son point d'accès est à 2 ms.
+  conteneur compris (~1–2 s) ; le réseau vers son point d'accès est à 2 ms.
+- **Repris l'après-midi, à part de la plateforme** (Sadik doutait du
+  stockage) — un client S3 minimal, signé à la main, depuis la machine :
+  - le chemin réseau est hors de cause : poignée TLS complète en 12–25 ms,
+    de la machine comme d'un conteneur, en IPv4 ;
+  - les métadonnées sont rapides (HEAD 5 ms, LIST 20–65 ms) ; **le contenu
+    ne l'est pas** : un petit fichier, 50–175 ms en médiane, 300–450 ms au
+    9ᵉ décile, jusqu'à 2–3 s ; une écriture de 20 Ko, 150 ms (450 au
+    9ᵉ décile) ; 16 Mo/s sur un fichier de 5 Mo ; en parallèle, 40 lectures
+    en 0,4 s ;
+  - les 642 objets de l'espace lus un à un : **91 à 154 s** ; l'export de
+    Stalwart, même travail : 172 à 239 s — son client ajoute un facteur
+    1,5 à 2, le stockage fait le reste ;
+  - restic : 2–5,5 s l'après-midi, 2–53 s le matin — le stockage varie
+    avec l'heure ;
+  - curiosité : une connexion gardée y est plus lente qu'une connexion
+    neuve (moyenne 239 ms contre 141).
+
+  **Le stockage n'est pas en panne** : c'est un stockage d'objets ordinaire,
+  dont chaque lecture coûte 30 à 60 fois celle du disque (3 ms), avec des
+  pointes de plusieurs secondes aux heures chargées. Pour des sauvegardes,
+  c'est indifférent ; pour des fichiers servis à l'écran par un serveur
+  sans cache, non. La part de notre côté — le client S3 de Stalwart,
+  séquentiel, et ses reprises — aggrave sans être la cause.
 - Stalwart 0.16 **ne garde aucun contenu en cache** : ses caches portent les
   métadonnées, l'annuaire, les jetons, le DNS (documentation du 3 oct. 2026).
   Chaque ouverture relit le fichier au stockage.
