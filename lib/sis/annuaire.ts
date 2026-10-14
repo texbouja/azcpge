@@ -154,7 +154,8 @@ export async function groupesDuCentre(creds: StalwartCredentials): Promise<Map<s
     if (!accountId) return carte;
 
     const reponses = await serverStalwartJmap(creds, [
-      ['x:Account/query', { accountId, filter: { type: 'Group' } }, 'q'],
+      // Stalwart 0.16 ne filtre pas sur le genre (`type` refusé) : tout se lit, les groupes se trient ici.
+      ['x:Account/query', { accountId }, 'q'],
       [
         'x:Account/get',
         {
