@@ -38,3 +38,16 @@ du disque, non touchés.
 
 **Question** : le script règle le blob store par la porte de secours de
 l'instance visée — l'agent ne s'en sert pas. Sadik lance l'essai.
+
+**Relevé** (lot 1, essai joué par Sadik, 14 oct.) : nuit du 14 oct. ;
+espace d'essai à la date de la nuit, 566 objets, 34 Mo, copié en 128 s.
+Export complet (19 plages) : **172 s**, 37 Mo — les fichiers lus un à un
+dans l'espace en font l'essentiel. Import dans un répertoire vierge : 1 s.
+Base neuve réglée sur `Default`, démarrée sans réseau : 297 comptes, autant
+qu'avant. Fichiers relus de la base neuve : `subspace_t` identique octet
+pour octet à celui lu dans l'espace (35 498 530 o). Conteneurs, volumes,
+réseau et espace d'essai détruits, vérifié après (sept espaces restants).
+
+**Relevé** : l'arrêt de Stalwart en production se chiffre d'après l'essai —
+comptage 32 s, export ~3 min, import, réglage 33 s, comparaison 31 s,
+relance : **~5 min**.
