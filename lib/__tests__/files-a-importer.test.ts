@@ -19,7 +19,12 @@ const f: FichiersMontres = {
     { id: 'dir:p1', name: 'groupes.xlsx', parentId: null, blobId: 'b5', size: 700, modified: '2026-10-05T10:00:00Z' },
     { id: 'dir:d2', name: 'Inscriptions', parentId: null },
     { id: 'dir:p2', name: 'liste.csv', parentId: 'dir:d2', blobId: 'b6', size: 70, modified: null },
-    { id: 'o1', name: 'orphelin.xlsx', parentId: 'perdu', blobId: 'b7', size: 1 }
+    { id: 'o1', name: 'orphelin.xlsx', parentId: 'perdu', blobId: 'b7', size: 1 },
+    // Un sous-dossier partagé sans ses parents (0.32.10) : `dir:cache` n'est pas lisible.
+    { id: 'dir:d3', name: 'Algèbre', parentId: 'dir:cache' },
+    { id: 'dir:d4', name: 'Chapitre 2', parentId: 'dir:d3' },
+    { id: 'b1', name: 'Boucle A', parentId: 'b2' },
+    { id: 'b2', name: 'Boucle B', parentId: 'b1' }
   ]
 };
 
@@ -34,8 +39,19 @@ describe('cheminDe', () => {
     expect(cheminDe(f, null, 'dir')).toBe('Partagés/direction');
   });
 
-  it('une lignée perdue ne se montre pas', () => {
+  it('une lignée perdue, chez soi, ne se montre pas', () => {
     expect(cheminDe(f, 'perdu')).toBeNull();
+  });
+
+  it('un partage sans ses parents est une racine du partage, comme dans Files', () => {
+    expect(cheminDe(f, 'dir:d3')).toBe('Partagés/direction/Algèbre');
+    expect(cheminDe(f, 'dir:d4')).toBe('Partagés/direction/Algèbre/Chapitre 2');
+    // Un fichier partagé seul : son dossier n'est pas lisible.
+    expect(cheminDe(f, 'dir:cache')).toBe('Partagés/direction');
+  });
+
+  it('une lignée qui boucle ne se montre pas', () => {
+    expect(cheminDe(f, 'b1')).toBeNull();
   });
 });
 

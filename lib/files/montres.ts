@@ -66,21 +66,30 @@ async function comptesPartages(creds: StalwartCredentials, sien: string): Promis
 
 /**
  * **Le dossier d'un nœud** depuis la racine de *Fichiers* : `Contenu/Cours`,
- * `Partagés/lms/…`, `''` à la racine ; `null` pour un nœud dont la lignée
- * se perd (un parent illisible). `compte` : celui du nœud, qui seul dit, à
- * la racine d'un compte partagé, que le chemin est `Partagés/<nom>`. Pur.
+ * `Partagés/lms/…`, `''` à la racine. `compte` : celui du nœud, qui seul
+ * dit, à la racine d'un compte partagé, que le chemin est `Partagés/<nom>`.
+ *
+ * **Un partage sans ses parents** (0.32.10) : un dossier partagé dont le
+ * parent n'est pas lisible est une racine du partage — `Partagés/<nom>/
+ * <dossier>`, comme *Files* le montre (`racinesPartagees`). Dans son propre
+ * compte, une lignée perdue rend `null`, comme une lignée trop longue ou
+ * qui boucle. Pur.
  */
 export function cheminDe(f: FichiersMontres, parentId: string | null, compte?: string): string | null {
+  const c = parentId ? reel(f, parentId).compte : compte ?? f.compte;
   const morceaux: string[] = [];
   let id = parentId;
   for (let garde = 0; id && garde < 48; garde++) {
     const n = f.noeuds.find((x) => x.id === id);
-    if (!n) return null;
+    if (!n) {
+      if (c === f.compte) return null;
+      id = null;
+      break;
+    }
     morceaux.push(n.name);
     id = n.parentId;
   }
   if (id) return null;
-  const c = parentId ? reel(f, parentId).compte : compte ?? f.compte;
   if (c !== f.compte) morceaux.push(f.comptes.get(c) ?? c, PARTAGES);
   return morceaux.reverse().join('/');
 }
