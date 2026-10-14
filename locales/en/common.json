@@ -9,7 +9,7 @@
     "longueur": "At least ten characters",
     "differents": "The two entries differ",
     "trop_court": "At least ten characters",
-    "lien_invalide": "Link expired or already used",
+    "lien_invalide": "Link expired or already used — open the link in the latest email",
     "titre_oubli": "New password"
   },
   "login": {

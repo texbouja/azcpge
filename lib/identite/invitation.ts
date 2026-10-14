@@ -18,6 +18,11 @@ import { estDeDemonstration } from '@/lib/identite/voir-comme';
 
 /** Durée de validité d'un lien d'invitation, en jours. */
 export const JOURS_D_INVITATION = 7;
+const DUREE_D_INVITATION = JOURS_D_INVITATION * 24 * 3600 * 1000;
+/** Un lien émis depuis moins d'une heure se renvoie tel quel. */
+const REUTILISABLE_PENDANT = 3600 * 1000;
+
+const lienDuJeton = (jeton: string, langue: string) => `${urlDuSocle()}/${langue}/invitation?jeton=${jeton}`;
 
 /** Le lien d'invitation d'une adresse du centre ; le compte du socle naît s'il manque. */
 export async function lienDInvitation(adresse: string, nom: string, langue = 'fr'): Promise<string> {
@@ -39,6 +44,19 @@ export async function lienDInvitation(adresse: string, nom: string, langue = 'fr
     utilisateurId = utilisateur.id;
   }
 
+  // **Relancer dans l'heure renvoie le même lien** (0.15.4) : un envoi lent
+  // relancé, ou deux expéditeurs à la fois, ne périment plus le premier
+  // courrier — l'élève ouvre l'un ou l'autre, c'est le même lien.
+  const vivants = await ctx.adapter.findMany<{ identifier: string; expiresAt: Date }>({
+    model: 'verification',
+    where: [
+      { field: 'value', value: utilisateurId },
+      { field: 'identifier', operator: 'starts_with', value: 'reset-password:' }
+    ]
+  });
+  const recent = vivants.find((v) => new Date(v.expiresAt).getTime() > Date.now() + DUREE_D_INVITATION - REUTILISABLE_PENDANT);
+  if (recent) return lienDuJeton(recent.identifier.slice('reset-password:'.length), langue);
+
   // **Relancer annule l'ancien lien** (0.18) : un seul lien vivant par
   // personne, celui du dernier courrier.
   await ctx.adapter.deleteMany({
@@ -53,8 +71,8 @@ export async function lienDInvitation(adresse: string, nom: string, langue = 'fr
   await ctx.internalAdapter.createVerificationValue({
     value: utilisateurId,
     identifier: `reset-password:${jeton}`,
-    expiresAt: new Date(Date.now() + JOURS_D_INVITATION * 24 * 3600 * 1000),
+    expiresAt: new Date(Date.now() + DUREE_D_INVITATION),
   });
 
-  return `${urlDuSocle()}/${langue}/invitation?jeton=${jeton}`;
+  return lienDuJeton(jeton, langue);
 }

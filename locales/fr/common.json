@@ -9,7 +9,7 @@
     "longueur": "Dix caractères au moins",
     "differents": "Les deux saisies diffèrent",
     "trop_court": "Dix caractères au moins",
-    "lien_invalide": "Lien expiré ou déjà employé",
+    "lien_invalide": "Lien expiré ou déjà employé — ouvrez le lien du dernier courrier reçu",
     "titre_oubli": "Nouveau mot de passe"
   },
   "login": {
