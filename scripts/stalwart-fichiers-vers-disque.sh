@@ -182,7 +182,9 @@ chrono "fichiers identiques : $EMPREINTES"
 if [ "$MODE" = production ]; then
   etape="la base neuve, mise en place"
   bascule=1
-  $D run --rm -v /opt/mail:/m "$IMAGE" sh -euc 'mv /m/data "/m/data.avant-disque-$1" && mv "/m/data.neuve-$1" /m/data' sh "$JOUR"
+  # `journal/` (les journaux de Stalwart et de la sentinelle) vit à côté de la base, hors de l'export.
+  $D run --rm -v /opt/mail:/m "$IMAGE" sh -euc 'mv /m/data "/m/data.avant-disque-$1" && mv "/m/data.neuve-$1" /m/data
+    [ ! -d "/m/data.avant-disque-$1/journal" ] || cp -a "/m/data.avant-disque-$1/journal" /m/data/journal' sh "$JOUR"
   sudo -u deploy -- sh -euc '
     [ -f "$1.avant-disque" ] || cp "$1" "$1.avant-disque"
     grep -v "^      - $2\$" "$1.avant-disque" > "$1"

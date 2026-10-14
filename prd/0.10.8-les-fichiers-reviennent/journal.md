@@ -51,3 +51,24 @@ réseau et espace d'essai détruits, vérifié après (sept espaces restants).
 **Relevé** : l'arrêt de Stalwart en production se chiffre d'après l'essai —
 comptage 32 s, export ~3 min, import, réglage 33 s, comparaison 31 s,
 relance : **~5 min**.
+
+**Relevé** (lot 2, bascule jouée par Sadik, 14 oct., 12 h 18 → 12 h 24
+UTC) : nuit jouée d'abord ; Stalwart arrêté **340 s** ; export 239 s,
+40 Mo ; 297 comptes avant et après ; fichiers relus identiques octet pour
+octet (38 503 326 o). Ancien répertoire gardé
+(`data.avant-disque-20261014-1218`), composition d'avant gardée. Lecture
+d'un petit fichier, mesurée comme le matin sur 20 fichiers : médiane
+**3 ms** (363 avant), maximum 5 ms (6,6 s avant) ; la tâche des programmes,
+à blanc : 0,15 s (12 à 44 s avant).
+
+**Contradiction** : le répertoire de données de Stalwart ne porte pas que
+sa base — `journal/` y tient les journaux de Stalwart et de la sentinelle
+(`veiller-sur-stalwart.sh`). L'export ne le porte pas ; la base neuve est
+partie sans lui, et Stalwart ne le recrée pas. Le script le recopie
+désormais ; pour cette bascule, la copie est à faire à la main (la session
+de l'agent n'écrit pas dans le répertoire de production).
+
+**Relevé** : deux alertes au téléphone pendant le passage — la sentinelle
+(l'arrêt, attendu) et un battement de l'horloge (10 h 55 UTC), tombé sur
+la relance du socle à la bascule de 0.15.4 (« connection reset ») ; le
+battement suivant est passé.
