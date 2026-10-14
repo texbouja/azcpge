@@ -10,6 +10,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     initializeTheme();
   }, [initializeTheme]);
 
+  // **Les thèmes de l'administration, sur tout écran** (15 oct. 2026) : l'amont
+  // ne les synchronise qu'au montage du courrier, son écran d'accueil ; dans le
+  // socle, on arrive à l'Accueil, au LMS ou au SIS, et un thème installé pour
+  // tous n'arrivait jamais. `/api/plugins` se lit sans session.
+  useEffect(() => {
+    void useThemeStore.getState().syncServerThemes();
+  }, []);
+
   useEffect(() => {
     if (process.env.NODE_ENV === 'production') return;
 
