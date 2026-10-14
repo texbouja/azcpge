@@ -83,7 +83,64 @@ Une lecture par pages (`FileNode/query` puis `get` par tranches), et le
 relevé de tout autre `ids: null` du socle (courrier, contacts, calendrier
 côté serveur). **Urgent avant que le Drive grossisse.**
 
-### Lot 6 — la fiabilité du courrier (1.11, 1.11.1, 1.14)
+### Lot 6 — Files, refait par l'amont, repris et réconcilié (1.11 à 1.14)
+
+Sadik, 14 oct. : **la reprise qui l'intéresse le plus** — la plus forte
+au quotidien. Elle se fait avec réconciliation : l'amont pour la
+structure, le socle pour ce qu'il y a mis.
+
+**Ce que l'amont apporte** (1.9.2 → 1.14.2, mesuré) : 28 fichiers de
+`components/files` (+4 638, −2 548), `stores/file-store.ts` (+222) — une
+barre latérale (*Nouveau*, l'arbre, *Favoris*, *Récents*, *Partagés avec
+moi*), un en-tête (fil d'Ariane, recherche, tri, liste ou grille), un
+panneau de détails, les menus contextuels, le clavier ; au toucher, un
+appui ouvre, un appui long sélectionne ; le zoom des images (molette,
+pincement, double clic) ; les envois en notification, avec annulation ;
+le choix d'un fichier (`file-picker-dialog`, la base du lot 8) ; la liste
+complète au-delà de `maxObjectsInGet` côté navigateur (1.11) ; les
+dossiers partagés ouverts dans les deux dispositions (1.13).
+
+**Ce que le socle y a mis** (1.9.2 → aujourd'hui, mesuré) : 13 fichiers
+(+1 016, −210) —
+- le dossier virtuel *Partagés avec moi* (`_partages`, `racinesPartagees`,
+  0.21) et le Drive du centre `lms` ;
+- l'aperçu Markdown (`apercu-markdown.tsx`) et *Ouvrir dans l'éditeur*
+  (0.32.8) ;
+- *Depuis Fichiers* (`depuis-fichiers.tsx`, `lib/files/a-importer.ts`,
+  `formats.ts` — imports du SIS, publications 0.13.4) ;
+- `lib/files/montres.ts`, l'arbre que le serveur montre (0.13.3, 0.32.10) ;
+- OnlyOffice (0.50) : parti du commit de l'amont #425 (ca7fbbe4), étendu
+  (`identifiant`, `porteur`, `verrous`, `db/schema/wopi.ts`). L'amont a
+  depuis ajouté `lib/wopi/origin.ts` et `revocation.ts` (fin des sessions
+  d'édition à la déconnexion, 1.11.1).
+
+**Les points de friction, connus d'avance** :
+- `folder-tree-sidebar.tsx` : **retiré** par l'amont, **modifié** par le
+  socle (l'entrée *Partagés*) — ce qu'il portait passe dans
+  `files-sidebar.tsx` ;
+- *Partagés avec moi* : l'amont a le sien, le socle le sien — **un seul**
+  au bout, celui qui montre le Drive `lms` et les partages sans leurs
+  parents (0.32.10) comme *Files* les montrait ;
+- `wopi-editor.tsx` et `lib/wopi/` : des deux côtés ;
+- `file-browser.tsx`, `files-app.tsx`, `file-preview-modal.tsx`,
+  `image-preview-modal.tsx`, `eml-preview.tsx` : modifiés des deux côtés ;
+- **les icônes** : l'amont en Tabler, le socle reste en Lucide (§ 3) —
+  transposées une à une.
+
+**La méthode** :
+1. l'inventaire, d'abord : chaque ajout du socle à Files, nommé, avec ce
+   qui l'éprouve (épreuve, recette) — la liste à rétablir ;
+2. une branche ; l'arbre Files pris tel qu'il est en 1.14.2, épreuves de
+   l'amont comprises ;
+3. chaque ajout de l'inventaire rétabli dans la nouvelle structure, un
+   commit chacun ;
+4. éprouvé au téléphone (appui long, zoom, envois) et en recette, avec de
+   vrais comptes : *Partagés* et le Drive `lms`, les *Programmes* en
+   lecture seule, OnlyOffice (ouvrir, écrire à deux, lecture seule),
+   *Ouvrir dans l'éditeur*, *Depuis Fichiers*, le quota ;
+5. la bascule seulement quand l'inventaire est rétabli en entier.
+
+### Lot 7 — la fiabilité du courrier (1.11, 1.11.1, 1.14)
 
 - **Le push renouvelé** avant l'échéance de sept jours de Stalwart, pour
   chaque compte : un onglet ou un téléphone laissé une semaine cesse
@@ -93,13 +150,13 @@ côté serveur). **Urgent avant que le Drive grossisse.**
 - Un envoi refusé dit qu'il a échoué ; une connexion coupée n'envoie plus
   deux fois.
 
-### Lot 7 — *Joindre depuis Files* dans le compositeur (1.13)
+### Lot 8 — *Joindre depuis Files* dans le compositeur (1.13)
 
 Joindre un fichier de *Files*, partagés compris, sans le télécharger puis le
 renvoyer. Le prolongement de « Fichiers, le point de rencontre » et du
 *Depuis Fichiers* des publications (0.13.4).
 
-### Lot 8 — une pièce bureautique ouverte dans OnlyOffice (1.11)
+### Lot 9 — une pièce bureautique ouverte dans OnlyOffice (1.11)
 
 Ouvrir en lecture une pièce `.docx`, `.xlsx`, `.pptx` depuis le message.
 L'amont passe par son WOPI ; le nôtre est à part (0.50) : transposer, non
@@ -129,13 +186,10 @@ reprendre.
 
 ## 4. À trancher
 
-1. **L'ordre** : les lots 1 à 5 d'abord (sécurité, puis la borne des 500),
-   avant toute fonction. D'accord ?
-2. **Le Files refait de 1.14** (arbre, fil d'Ariane, panneau de détails,
-   clavier, appui long au toucher, zoom des images, envois avec
-   annulation) : le reprendre, au prix d'une réconciliation avec ce que le
-   socle y a mis, ou n'en prendre que des morceaux (le zoom, la
-   progression des envois) ?
+1. ~~**L'ordre**~~ — **tranché** (Sadik, 14 oct.) : les lots 1 à 5 en
+   priorité ; puis Files (lot 6), puis les lots 7 à 9.
+2. ~~**Le Files refait de 1.14**~~ — **tranché** (Sadik, 14 oct.) : repris,
+   avec réconciliation — le lot 6.
 3. ~~**L'AGPL, section 13**~~ — **tranché** (Sadik, 14 oct.) : le socle est
    sous AGPL ; le dépôt GitHub deviendra public le moment venu.
    `SOURCE_CODE_URL` (*Paramètres › À propos*) le désignera alors.

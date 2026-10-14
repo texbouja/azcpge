@@ -35,3 +35,18 @@ peuvent servir d'interface.
 
 **Question** (l'AGPL, § 4.3) — **réponse de Sadik** : le socle adopte
 l'AGPL ; le dépôt GitHub deviendra public le moment venu.
+
+**Question** (§ 4.1, l'ordre) — **réponse de Sadik** : les lots 1 à 5 en
+priorité.
+
+**Question** (§ 4.2, le Files de 1.14) — **réponse de Sadik** : repris, avec
+réconciliation ; c'est ce qui l'intéresse le plus dans les mises à jour.
+Il devient le lot 6 ; les anciens lots 6 à 8 deviennent 7 à 9.
+
+**Relevé** (mesures pour le lot 6) : amont 1.9.2 → 1.14.2, 28 fichiers de
+`components/files` (+4 638, −2 548), `folder-tree-sidebar.tsx` retiré,
+`files-sidebar.tsx`, `files-header.tsx`, `file-details-panel.tsx`,
+`file-picker-dialog.tsx`, `zoomable-image.tsx` ajoutés ; socle depuis 1.9.2,
+13 fichiers de Files (+1 016, −210). L'OnlyOffice du socle est parti du
+commit de l'amont #425 (ca7fbbe4) ; l'amont a depuis ajouté
+`lib/wopi/origin.ts` et `revocation.ts`.
