@@ -20,6 +20,10 @@ import { notifyParent } from '@/lib/iframe-bridge';
 import { snapshotAccount, restoreAccount, clearAllStores, evictAccount, evictAll } from '@/lib/account-state-manager';
 import { emplacementsAvecSession } from '@/lib/auth/session-slots';
 import { diffuserSession } from '@/lib/auth/session-channel';
+import { clearAllPluginStorage, clearPluginStorageForAccount } from '@/lib/plugin-sandbox/storage-scope';
+import { broadcastSignOut, onSignedOutElsewhere, purgeSignedOutData } from '@/lib/sign-out-cleanup';
+import { useSearchHistoryStore } from './search-history-store';
+import { useCalendarNotificationStore } from './calendar-notification-store';
 import type { Identity } from '@/lib/jmap/types';
 import { authHooks } from '@/lib/plugin-hooks';
 
@@ -702,6 +706,9 @@ function performFullLogout(set: (state: Partial<AuthState>) => void): void {
   });
 
   clearAllStores();
+  useSearchHistoryStore.getState().clearRecentSearches();
+  useCalendarNotificationStore.getState().clearAll();
+  clearAllPluginStorage();
 
   // Remove persisted state AFTER the final set() so the persist middleware
   // doesn't re-write stale values.
@@ -714,6 +721,9 @@ function performFullLogout(set: (state: Partial<AuthState>) => void): void {
   // removed one by one, and then their cookie slots outlived their cookies.
   try { localStorage.removeItem('auth-storage'); } catch { /* noop */ }
   try { localStorage.removeItem('account-registry'); } catch { /* noop */ }
+  purgeSignedOutData();
+  // Other tabs still hold the accounts' mail in memory.
+  broadcastSignOut();
 }
 
 /**
@@ -1504,6 +1514,7 @@ export const useAuthStore = create<AuthState>()(
           clients.delete(accountId);
           evictAccount(accountId);
           accountStore.removeAccount(accountId);
+          if (!wasDemoMode) clearPluginStorageForAccount(accountId);
         }
 
         await useSettingsStore.getState().flushSync();
@@ -1608,6 +1619,7 @@ export const useAuthStore = create<AuthState>()(
         clients.delete(accountId);
         evictAccount(accountId);
         accountStore.removeAccount(accountId);
+        clearPluginStorageForAccount(accountId);
 
         apiFetch(`/api/auth/session?slot=${slot}`, { method: 'DELETE', keepalive: true }).catch(() => {});
         if (wasOAuth) {
@@ -2428,3 +2440,11 @@ export const useAuthStore = create<AuthState>()(
 // Expose getClientForAccount to the calendar/contact stores via a small
 // shared registry - see [[stores/client-registry]] for rationale.
 setClientLookup((accountId) => useAuthStore.getState().getClientForAccount(accountId));
+
+// Another tab signed everyone out: this one's cookies and account list are
+// gone too, so leave for the login page instead of showing stale mail.
+if (typeof window !== 'undefined') {
+  onSignedOutElsewhere(() => {
+    if (useAuthStore.getState().isAuthenticated) redirectToLogin();
+  });
+}

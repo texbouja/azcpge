@@ -675,7 +675,9 @@ export default function LoginPage() {
     );
 
     if (success) {
-      saveUsername(formData.username);
+      // Suggested again on this browser only when the user did not decline
+      // being remembered: on a shared computer the next person sees the list (0.41, lot 4).
+      if (!rememberMeEnabled || rememberMe) saveUsername(formData.username);
       // L'effet sur `isAuthenticated` mène où il faut : le chemin retenu, ou
       // la porte du socle (lib/accueil.ts). Pousser ici aussi faisait la
       // course avec lui, et la fiche l'emportait sur le lien profond.
