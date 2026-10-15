@@ -111,3 +111,25 @@ pièces et l'aperçu au type déclaré de l'amont ne viennent pas). **Écartés*
 5 063 passées. En ligne après la bascule : santé 200, pages servies.
 **Non éprouvé en ligne** : l'affichage d'un vrai courrier (contenu distant,
 pièces SVG, badges) demande une session — à voir par Sadik à l'usage.
+
+**Relevé** (lot 4) : cinq correctifs de l'amont. Repris : dd796d73
+(téléchargements WOPI inertes), 0040e5da (stockage des greffons),
+47342e9e (restes de la déconnexion — l'historique de recherche, les
+alertes d'agenda, le nom retenu sans « Rester connecté »). **Transposés**,
+le code de l'amont reposant sur des pans qu'il a refaits depuis 1.9.2 :
+1829bd8e (les réglages du compte précédent) — le principe repris dans le
+magasin de réglages du socle ; 204cd099 (les sessions d'édition à la
+déconnexion) — le WOPI du socle (0.50) relisant déjà le compte à chaque
+appel, le laissez-passer porte la session de Better Auth qui l'a ouvert,
+et une session effacée ne travaille plus.
+
+**Chemin écarté** : greffer 1829bd8e — il entraînait la synchronisation des
+modèles, `clearAllCredentials`, `resetSyncedState` de l'amont. **Chemin
+écarté** : le registre des révocations de 204cd099 (un fichier d'état, un
+cookie par navigateur) — la table des sessions du socle dit déjà qui est
+déconnecté.
+
+**Relevé** (en ligne après la bascule) : santé 200 ; une adresse WOPI sans
+laissez-passer : 401. **Non éprouvé en ligne** : un document ouvert puis une
+déconnexion — à voir par Sadik (l'éditeur doit refuser d'enregistrer
+aussitôt après).
