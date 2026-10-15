@@ -74,3 +74,11 @@ coup (297 aujourd'hui) ; agendas, identités, rôles restent loin de 500.
 tâches) : `tousLesNoeuds` sur `lms`, 191 nœuds en 44 ms, une seule requête ;
 `groupesDuCentre`, 55 groupes en 28 ms. Au-delà de 500 : éprouvé contre un
 faux serveur qui répond comme Stalwart.
+
+**Relevé** (lot 1, en ligne après la bascule) : `/fr/files/rapport.pdf` et
+`/fr/mail/message/x.eml` portent désormais leur CSP, comme
+`/fr/mail/folder/inbox` et `/fr/lms` ; les fichiers statiques se servent
+toujours (`/fonts/…woff2`, `/katex/fonts/…woff2`, `/sw.js`,
+`/manifest.webmanifest` : 200). Un seul conflit au `cherry-pick` :
+`proxy.ts` (les exceptions du relais JMAP, et les dossiers `fonts/`,
+`katex/` du socle), et une ligne d'import dans `email-viewer.tsx`.
