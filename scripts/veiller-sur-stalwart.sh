@@ -67,11 +67,28 @@ if l:
   fi
 }
 
-dehors=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$URL")
+# Le code HTTP, et celui de curl quand rien ne répond : 6 le nom, 7 la
+# connexion, 28 le délai, 35 le TLS — de quoi dire où ça casse.
+sonder() { curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$URL"; echo " $?"; }
+
+set -- $(sonder); dehors=$1; curl_dehors=$2
 if [ "$dehors" = "200" ]; then
   veiller_le_quota
   exit 0
 fi
+
+# **Un raté isolé ne sonne pas** (15 oct. 2026) : deux alertes, le 14 et le 15,
+# pour un seul essai sans réponse en 10 s, rien dans nginx ni le pare-feu, et
+# le passage suivant à 200. Le dehors se reteste après 15 s ; repassé, le
+# raté se note au journal, sans téléphone.
+sleep 15
+set -- $(sonder); reessai=$1; curl_reessai=$2
+if [ "$reessai" = "200" ]; then
+  noter "PASSAGE dehors=$dehors (curl $curl_dehors) puis 200 au second essai — sans suite"
+  veiller_le_quota
+  exit 0
+fi
+dehors="$reessai (curl $curl_reessai ; premier essai $dehors, curl $curl_dehors)"
 
 dedans=$(sudo -u deploy -- docker exec stalwart curl -s -o /dev/null -w '%{http_code}' \
   --max-time 10 -H 'X-Forwarded-For: 127.0.0.1' http://127.0.0.1:8080/jmap/session 2>/dev/null)
