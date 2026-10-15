@@ -4,6 +4,7 @@ import type { SieveScript, SieveCapabilities } from '@/lib/jmap/sieve-types';
 import { getDemoData, type DemoData } from './demo-data';
 import { generateDemoId } from './demo-utils';
 import { compareEmails, type SortLevel } from '@/lib/message-list-order';
+import { toInertBlob } from '@/lib/file-preview';
 
 /**
  * In-memory JMAP client for demo mode.
@@ -700,7 +701,7 @@ export class DemoJMAPClient implements IJMAPClient {
 
   async fetchBlobAsObjectUrl(blobId: string): Promise<string> {
     const blob = await this.fetchBlob(blobId);
-    return URL.createObjectURL(blob);
+    return URL.createObjectURL(toInertBlob(blob));
   }
 
   async fetchBlobArrayBuffer(blobId: string): Promise<ArrayBuffer> {
