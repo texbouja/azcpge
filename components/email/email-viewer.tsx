@@ -2492,13 +2492,13 @@ export function EmailViewer({
 
         // Second pass over the rendered iframe DOM (the hook above only sees
         // DOMPurify's output); http(s) → new tab, other schemes left in place.
-        doc.querySelectorAll('a').forEach(applyNewTabToAnchor);
+        doc.querySelectorAll('a, area').forEach(applyNewTabToAnchor);
 
         // Plugin intercept: let plugins cancel or rewrite external links inside
         // the email body before navigation happens. Bound on the iframe doc so
         // it survives DOM mutations from dark-mode pass below.
         const onLinkClick = async (ev: Event) => {
-          const targetEl = (ev.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+          const targetEl = (ev.target as Element | null)?.closest?.('a[href], area[href]') as HTMLAnchorElement | HTMLAreaElement | null;
           if (!targetEl) return;
           const href = targetEl.getAttribute('href') || '';
           if (!href || href.startsWith('#') || href.startsWith('mailto:')) return;
@@ -2739,8 +2739,15 @@ export function EmailViewer({
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
 
+    // The popup is an about:blank document of the app, so it carries the
+    // app's CSP (img-src https:), not the message iframe's strict one. Add
+    // the iframe's policy while remote content is blocked; it narrows the
+    // inherited one.
     printWindow.document.write(`<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>${escapeHtml(subjectText)}</title>
+<html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${emailIframeCsp(effectiveEmailContent.externalBlocked)}">
+<meta name="referrer" content="no-referrer">
+<title>${escapeHtml(subjectText)}</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 40px; color: #000; }
   .header { border-bottom: 1px solid #ccc; padding-bottom: 16px; margin-bottom: 16px; }
