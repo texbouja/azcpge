@@ -4,9 +4,9 @@ import { routing } from "./i18n/routing";
 import { localeFromAcceptLanguage } from "./i18n/locale-matcher";
 import { getEnabledPluginFrameOrigins } from "./lib/admin/csp-frame-origins";
 import {
-  APP_FRAME_ORIGINS_COOKIE,
   inlineAppFrameOrigins,
   parseAppFrameOrigins,
+  pickAppFrameOriginsCookie,
 } from "./lib/security/app-frame-origins";
 import { configManager } from "./lib/admin/config-manager";
 import { isSameOriginRequest } from "./lib/security/same-origin";
@@ -214,7 +214,17 @@ export async function proxy(request: NextRequest) {
   }
 
   if (PROXY_SKIP_PATTERN.test(pathname) || isStaticAssetPath(pathname)) {
-    return NextResponse.next();
+    // No page CSP here, but what comes back can still be a document: the
+    // not-found shell for a missing /foo.html or an unknown /api route. It
+    // must not be framed or sniffed into another type. API routes set their
+    // own CSP where they need one, so only non-API paths get frame-ancestors.
+    const skipped = NextResponse.next();
+    skipped.headers.set("X-Content-Type-Options", "nosniff");
+    skipped.headers.set("X-Frame-Options", "DENY");
+    if (!pathname.startsWith("/api/")) {
+      skipped.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
+    }
+    return skipped;
   }
 
   const nonce = crypto.randomUUID();
@@ -259,8 +269,14 @@ export async function proxy(request: NextRequest) {
 
   const connectSrc = isDev ? `'self' http: https: ws: wss:` : `'self' https:`;
 
+  // The admin dashboard and the setup wizard are never framed. The embedding
+  // allowance is for the mail UI a portal wraps; a framed admin page is a
+  // clickjacking target with nothing to gain from being embedded.
+  const isAdminOrSetupPath = /^\/(?:admin|setup)(?:\/|$)/.test(pathname);
   const frameAncestors = isSandboxPath
     ? `'self'`
+    : isAdminOrSetupPath
+    ? "'none'"
     : process.env.ALLOWED_FRAME_ANCESTORS?.trim() || "'none'";
 
   // Plugins may declare iframe origins they need (e.g. for embedded video).
@@ -274,7 +290,10 @@ export async function proxy(request: NextRequest) {
   const policy = configManager.getPolicy();
   const sidebarAppsEnabled = policy.features?.sidebarAppsEnabled !== false;
   const appFrameOrigins = sidebarAppsEnabled
-    ? parseAppFrameOrigins(request.cookies.get(APP_FRAME_ORIGINS_COOKIE)?.value)
+    ? parseAppFrameOrigins(pickAppFrameOriginsCookie(
+        (name) => request.cookies.get(name)?.value,
+        request.nextUrl.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https",
+      ))
     : [];
 
   // Apps the operator pins for everyone (#931) are known server-side, so their
