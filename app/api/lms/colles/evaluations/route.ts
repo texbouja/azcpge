@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { tracer } from '@/lib/sis/trace';
 import { laColleEvaluee } from '@/lib/lms/planche-route';
 import { lesPlanches } from '@/lib/lms/planche';
-import { absentsDeLaSeance, baremeDe, ecrireLEvaluation, echeanceDeLEvaluation, estEntiere, lesEvaluations, lireLesEvaluations, noteDe, rapportAEnvoyer } from '@/lib/lms/evaluation';
+import { absentsDeLaSeance, baremeDe, DELAI_DE_CLOTURE_ACTIF, ecrireLEvaluation, echeanceDeLEvaluation, estEntiere, lesEvaluations, lireLesEvaluations, noteDe, rapportAEnvoyer } from '@/lib/lms/evaluation';
 import { echec } from '@/lib/lms/reponses';
 import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 import { laVoie } from '@/lib/lms/voie';
@@ -37,8 +37,8 @@ export async function GET(request: NextRequest) {
       /** La voie du colleur et la publication de la colle (0.22.2, lot 4). */
       voie,
       publication,
-      /** L'heure murale où elle se ferme d'elle-même. */
-      echeance: echeanceDeLEvaluation(c.colle.fin),
+      /** L'heure murale où elle se ferme d'elle-même ; aucune tant que le délai est suspendu. */
+      echeance: DELAI_DE_CLOTURE_ACTIF ? echeanceDeLEvaluation(c.colle.fin) : null,
       /** La séance : son appel porte les absences (*Absences* du SIS). */
       seanceId: c.colle.seanceId,
       appelFait: c.colle.appelFait,

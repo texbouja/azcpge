@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baremeDe, echeanceDeLEvaluation, estEntiere, etatDeLEvaluation, lireLesEvaluations, noteDe, rapportAEnvoyer, type Rubrique } from '@/lib/lms/evaluation';
+import { baremeDe, DELAI_DE_CLOTURE_ACTIF, echeanceDeLEvaluation, estEntiere, etatDeLEvaluation, lireLesEvaluations, noteDe, rapportAEnvoyer, type Rubrique } from '@/lib/lms/evaluation';
 
 const grille: Rubrique[] = [
   { id: 'r1', libelle: 'Maîtrise du cours', maximum: 5 },
@@ -65,11 +65,16 @@ describe('l’état de l’évaluation', () => {
     expect(etatDeLEvaluation(debut, fin, '2026-09-29T11:59', false)).toBe('a_venir');
     expect(etatDeLEvaluation(debut, fin, '2026-09-29T12:00', false)).toBe('ouverte');
   });
-  it('close par le colleur, ou d’elle-même 24 h après la fin du créneau', () => {
+  it('close par le colleur, ou d’elle-même 24 h après la fin du créneau — si le délai est actif', () => {
     expect(etatDeLEvaluation(debut, fin, '2026-09-29T14:00', true)).toBe('close');
     expect(etatDeLEvaluation(debut, fin, '2026-09-30T12:59', false)).toBe('ouverte');
-    expect(etatDeLEvaluation(debut, fin, '2026-09-30T13:00', false)).toBe('close');
+    expect(etatDeLEvaluation(debut, fin, '2026-09-30T13:00', false)).toBe(DELAI_DE_CLOTURE_ACTIF ? 'close' : 'ouverte');
     expect(echeanceDeLEvaluation('2026-09-30 17:30:00')).toBe('2026-10-01T17:30');
+  });
+  it('le délai suspendu (15 oct.) : une colle d’il y a trois semaines reste ouverte jusqu’à sa clôture', () => {
+    if (DELAI_DE_CLOTURE_ACTIF) return;
+    expect(etatDeLEvaluation(debut, fin, '2026-10-20T09:00', false)).toBe('ouverte');
+    expect(etatDeLEvaluation(debut, fin, '2026-10-20T09:00', true)).toBe('close');
   });
 });
 describe('le rapport à envoyer', () => {

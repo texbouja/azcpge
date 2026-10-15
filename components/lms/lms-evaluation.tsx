@@ -111,7 +111,8 @@ interface Reponse {
   voie: "intention" | "fin_de_semaine";
   publication: { publieLe: string; enonceALEcran: boolean } | null;
   /** L'heure murale où elle se ferme d'elle-même (24 h après la fin). */
-  echeance: string;
+  /** Aucune tant que le délai de clôture est suspendu. */
+  echeance: string | null;
   appelFait: boolean;
   /** La séance de la colle, dont l'appel porte les absences. */
   seanceId: string;
@@ -505,7 +506,9 @@ export function LmsEvaluation({
                     ? t("evaluation_a_venir")
                     : etat.etat === "close"
                       ? t("evaluation_close")
-                      : t("evaluation_ouverte_jusqu", { quand: `${etat.echeance.slice(8, 10)}/${etat.echeance.slice(5, 7)} ${etat.echeance.slice(11, 16)}` })}
+                      : etat.echeance
+                        ? t("evaluation_ouverte_jusqu", { quand: `${etat.echeance.slice(8, 10)}/${etat.echeance.slice(5, 7)} ${etat.echeance.slice(11, 16)}` })
+                        : t("evaluation_ouverte")}
                 </span>
               }
             >

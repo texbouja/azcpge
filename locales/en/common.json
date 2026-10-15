@@ -4034,6 +4034,7 @@
     "evaluation_sans_planche": "No sheet for this student",
     "evaluation_close": "Closed",
     "evaluation_ouverte_jusqu": "Open · until {quand}",
+    "evaluation_ouverte": "Open",
     "evaluation_clore": "Close",
     "evaluation_clore_titre": "The report is complete: every student assessed or absent",
     "evaluation_clore_confirmer": "Close the assessment? It can no longer be changed.",

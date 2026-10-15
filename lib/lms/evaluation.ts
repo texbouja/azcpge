@@ -93,6 +93,14 @@ export const baremeDe = (grille: Rubrique[]) => Math.round(grille.reduce((s, r) 
 
 const minute = (h: string) => h.replace(' ', 'T').slice(0, 16);
 
+/**
+ * **Le délai de clôture est suspendu** (Sadik, 15 oct. 2026) : les colleurs
+ * qui ont tenu leurs premières colles hors de la plateforme y saisissent les
+ * colles passées ; l'évaluation reste ouverte jusqu'à ce que son colleur la
+ * close. Il revient une fois les données rapatriées — `true`, et c'est tout.
+ */
+export const DELAI_DE_CLOTURE_ACTIF = false;
+
 /** Le délai de clôture : 24 h après la fin du créneau, en heure murale. Pure. */
 export function echeanceDeLEvaluation(fin: string): string {
   const f = minute(fin);
@@ -104,13 +112,14 @@ export type EtatDEvaluation = 'a_venir' | 'ouverte' | 'close';
 /**
  * **L'évaluation d'une colle** (Sadik, 30 sept.) s'ouvre au début du créneau,
  * à l'heure murale du centre ; le colleur la clôt une fois le rapport
- * complété ; 24 h après la fin du créneau, elle se ferme d'elle-même. Les
+ * complété ; 24 h après la fin du créneau, elle se ferme d'elle-même — tant
+ * que le délai est actif (`DELAI_DE_CLOTURE_ACTIF`). Les
  * heures sont murales ; seule leur écriture diffère (`T` ou espace,
  * secondes ou non). Pure.
  */
 export function etatDeLEvaluation(debut: string, fin: string, maintenant: string, close: boolean): EtatDEvaluation {
   if (minute(maintenant) < minute(debut)) return 'a_venir';
-  if (close || minute(maintenant) >= echeanceDeLEvaluation(fin)) return 'close';
+  if (close || (DELAI_DE_CLOTURE_ACTIF && minute(maintenant) >= echeanceDeLEvaluation(fin))) return 'close';
   return 'ouverte';
 }
 

@@ -4034,6 +4034,7 @@
     "evaluation_sans_planche": "Pas de planche pour cet élève",
     "evaluation_close": "Close",
     "evaluation_ouverte_jusqu": "Ouverte · jusqu’au {quand}",
+    "evaluation_ouverte": "Ouverte",
     "evaluation_clore": "Clore",
     "evaluation_clore_titre": "Le rapport est complet : chaque élève évalué ou absent",
     "evaluation_clore_confirmer": "Clore l’évaluation ? Elle ne se modifiera plus.",
