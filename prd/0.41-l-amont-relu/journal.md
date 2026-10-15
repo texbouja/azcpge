@@ -101,3 +101,13 @@ serveur, sans en-tête) passe ; santé 200.
 (code 137) une fois ; les deux validations suivantes se sont faites sans le
 crochet de pré-validation (`--no-verify`), le contrôle de types, les
 épreuves ciblées et le lint passés à la main juste avant.
+
+**Relevé** (lot 3) : treize correctifs de l'amont ; onze repris, dont six
+réconciliés à la main (vignette SVG, vue mobile, aperçu `.eml`, Sieve,
+aperçu SVG — les icônes Tabler, l'absence refaite de 1.13, le WOPI des
+pièces et l'aperçu au type déclaré de l'amont ne viennent pas). **Écartés** :
+0ccb5334 (favicons des expéditeurs) — la route a été retirée du socle
+(0e15c65f), qui n'appelle aucun tiers ; aucun autre. Les épreuves complètes :
+5 063 passées. En ligne après la bascule : santé 200, pages servies.
+**Non éprouvé en ligne** : l'affichage d'un vrai courrier (contenu distant,
+pièces SVG, badges) demande une session — à voir par Sadik à l'usage.
