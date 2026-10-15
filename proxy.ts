@@ -9,6 +9,7 @@ import {
   parseAppFrameOrigins,
 } from "./lib/security/app-frame-origins";
 import { configManager } from "./lib/admin/config-manager";
+import { isSameOriginRequest } from "./lib/security/same-origin";
 import { detectSetupState } from "./lib/setup/state";
 
 const intlMiddleware = createIntlMiddleware(routing);
@@ -116,6 +117,29 @@ function forwardRequestHeaders(
   return response;
 }
 
+/**
+ * The path Next routes on. `nextUrl.pathname` keeps percent-escapes, but the
+ * route matcher decodes them, so `/api/%61uth/session` reaches the
+ * `/api/auth/session` handler. Security decisions must use the decoded form
+ * or an escaped spelling walks around them.
+ */
+export function routePathOf(pathname: string): string {
+  try {
+    return decodeURIComponent(pathname);
+  } catch {
+    return pathname;
+  }
+}
+
+/**
+ * Paths under /api/ that must accept requests without a same-origin browser
+ * context: the office editor's WOPI host calls the file endpoints
+ * server-to-server with a token of its own, not the session cookie.
+ */
+function isOriginGateExempt(routePath: string): boolean {
+  return routePath.startsWith("/api/wopi/files/");
+}
+
 function isSetupPath(pathname: string): boolean {
   return (
     pathname === "/setup" ||
@@ -129,7 +153,10 @@ export async function proxy(request: NextRequest) {
   // boot triggers the config load; subsequent calls are in-memory.
   await configManager.ensureLoaded();
   const setupState = detectSetupState();
-  const pathname = request.nextUrl.pathname;
+  // Raw form for what is echoed back (x-pathname); decoded form for every
+  // decision about the request.
+  const rawPathname = request.nextUrl.pathname;
+  const pathname = routePathOf(rawPathname);
 
   if (setupState === "bootstrap") {
     // Wizard active. Redirect HTML pages to /setup; let asset/internal
@@ -171,7 +198,21 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // La garde d'origine des routes `/api/` (GHSA-qvr9, GHSA-9mvj) vient au lot 2 de 0.41, entière.
+  // **La garde d'origine** (0.41, lot 2 — amont GHSA-qvr9, GHSA-9mvj) : toute
+  // écriture sur `/api/`, et sur le relais JMAP du socle, qui signe un jeton
+  // à partir du cookie de session quand la requête n'en porte pas (0.15) —
+  // une page d'un sous-domaine voisin, qui reçoit ces cookies SameSite=Lax,
+  // pourrait sinon écrire au nom de qui la visite. Les appels de serveur à
+  // serveur (tâches, OIDC de Stalwart et d'Overleaf) ne portent ni
+  // `Sec-Fetch-Site` ni `Origin`, et passent ; WOPI a son jeton à lui.
+  if (
+    (pathname.startsWith("/api/") || pathname === "/jmap" || pathname.startsWith("/jmap/") || pathname.startsWith("/.well-known/jmap")) &&
+    !isOriginGateExempt(pathname) &&
+    !isSameOriginRequest(request)
+  ) {
+    return NextResponse.json({ error: "Cross-origin request rejected" }, { status: 403 });
+  }
+
   if (PROXY_SKIP_PATTERN.test(pathname) || isStaticAssetPath(pathname)) {
     return NextResponse.next();
   }
@@ -295,7 +336,7 @@ export async function proxy(request: NextRequest) {
   // so getLocale() can't resolve the active locale there and falls back to the
   // default - emitting <html lang="en"> on e.g. /de pages, which makes browsers
   // offer to "translate this page". The layout reads x-pathname to recover it.
-  forwardRequestHeaders(response, request, { "x-nonce": nonce, "x-pathname": pathname });
+  forwardRequestHeaders(response, request, { "x-nonce": nonce, "x-pathname": rawPathname });
 
   response.headers.set("X-Content-Type-Options", "nosniff");
 
