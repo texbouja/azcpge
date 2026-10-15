@@ -67,12 +67,8 @@ async function fichiersPersonnels(creds: StalwartCredentials): Promise<number> {
   const session = await fetchJmapSession(creds.serverUrl, creds.authHeader, { trusted: creds.trusted });
   const accountId = session?.primaryAccounts?.['urn:ietf:params:jmap:filenode'];
   if (!accountId) return 0;
-  const r = (await serverStalwartJmap(
-    creds,
-    [['FileNode/get', { accountId, ids: null, properties: ['blobId', 'size'] }, 'g']],
-    ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:filenode']
-  )) as unknown as Array<[string, { list?: Noeud[] }, string]>;
-  return tailleDe(r[0]?.[1]?.list ?? []);
+  // Au-delà de 500 fichiers, une seule lecture sous-compterait le quota sans le dire (0.41, lot 5).
+  return tailleDe(await tousLesNoeuds(creds, accountId));
 }
 
 async function piecesDuLms(creds: StalwartCredentials, base: Base, adresse: string): Promise<number> {

@@ -50,3 +50,27 @@ Il devient le lot 6 ; les anciens lots 6 à 8 deviennent 7 à 9.
 13 fichiers de Files (+1 016, −210). L'OnlyOffice du socle est parti du
 commit de l'amont #425 (ca7fbbe4) ; l'amont a depuis ajouté
 `lib/wopi/origin.ts` et `revocation.ts`.
+
+## 15 oct. 2026
+
+**Contradiction** (l'ordre du § 4.1) — Sadik ouvre le chantier par le
+lot 5 : « la limite des 500 objets risque de nous mordre très bientôt ».
+Le Drive `lms` est passé de 171 à 191 nœuds en un jour.
+
+**Relevé** (doc, RFC 8620 § 5.1) : un `/get` à `ids: null` au-delà de
+`maxObjectsInGet` doit échouer (`requestTooLarge`). **Stalwart, lui,
+tronque sans le dire** — relevé par l'amont (#1069, 9893b0a8), qui l'a
+mesuré et en a fait le comportement de son faux serveur ; `FileNode/query`
+borne `limit` à son propre maximum ; avant Stalwart 0.16.6 elle omettait
+les dossiers.
+
+**Relevé** (inventaire des `ids: null` du socle) : `tousLesNoeuds`
+(éditeur, programmes, publications, choix d'un classeur) et le quota des
+fichiers personnels (`lib/sis/quota.ts`, qui sous-compterait) sont exposés ;
+`groupesDuCentre` aussi, par un `x:Account/get` de tous les comptes d'un
+coup (297 aujourd'hui) ; agendas, identités, rôles restent loin de 500.
+
+**Relevé** (contre le Stalwart posé, en lecture, sous le compte des
+tâches) : `tousLesNoeuds` sur `lms`, 191 nœuds en 44 ms, une seule requête ;
+`groupesDuCentre`, 55 groupes en 28 ms. Au-delà de 500 : éprouvé contre un
+faux serveur qui répond comme Stalwart.

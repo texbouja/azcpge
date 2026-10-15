@@ -1,6 +1,8 @@
 import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
 import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
+import { BORNES_PAR_DEFAUT, lireTousLesNoeuds, type Bornes } from '@/lib/files/tous-les-noeuds';
+import { logger } from '@/lib/logger';
 
 /**
  * **Les fichiers du LMS, dans le compte de ressource `lms`** (plan 0.20, § 8).
@@ -85,12 +87,37 @@ export async function lireNoeuds(creds: StalwartCredentials, accountId: string, 
   return ((r[1].list as Noeud[] | undefined) ?? []).map((n) => ({ ...n, parentId: n.parentId ?? null }));
 }
 
-/** Tous les nœuds que ce compte peut lire — dans `lms`, ou dans un compte personnel. */
+/**
+ * Les bornes du serveur (`maxObjectsInGet`, `maxCallsInRequest`), lues une
+ * fois dans la session : elles sont celles de Stalwart, non d'un compte.
+ */
+let bornesLues: Bornes | null = null;
+async function bornesDuServeur(creds: StalwartCredentials): Promise<Bornes> {
+  if (bornesLues) return bornesLues;
+  const session = await fetchJmapSession(creds.serverUrl, creds.authHeader, { trusted: creds.trusted }).catch(() => null);
+  const core = (session?.capabilities?.['urn:ietf:params:jmap:core'] ?? {}) as Partial<Bornes>;
+  if (!session) return BORNES_PAR_DEFAUT;
+  bornesLues = {
+    maxObjectsInGet: Number(core.maxObjectsInGet) || BORNES_PAR_DEFAUT.maxObjectsInGet,
+    maxCallsInRequest: Number(core.maxCallsInRequest) || BORNES_PAR_DEFAUT.maxCallsInRequest
+  };
+  return bornesLues;
+}
+
+/**
+ * **Tous les nœuds que ce compte peut lire** — dans `lms`, ou dans un compte
+ * personnel —, au-delà des 500 que Stalwart rend d'une lecture (0.41, lot 5).
+ * Une liste qui ne se complète pas rend ce qu'elle a lu, et se consigne.
+ */
 export async function tousLesNoeuds(creds: StalwartCredentials, accountId: string): Promise<Noeud[]> {
-  const [r] = await appel(creds, [
-    ['FileNode/get', { accountId, ids: null, properties: ['name', 'parentId', 'blobId', 'type', 'size', 'modified'] }, 'g']
-  ]);
-  return ((r[1].list as Noeud[] | undefined) ?? []).map((n) => ({ ...n, parentId: n.parentId ?? null }));
+  const { noeuds, incomplete } = await lireTousLesNoeuds<Noeud>(
+    (appels) => appel(creds, appels),
+    accountId,
+    ['name', 'parentId', 'blobId', 'type', 'size', 'modified'],
+    await bornesDuServeur(creds)
+  );
+  if (incomplete) logger.warn('Fichiers : la liste d’un compte est incomplète', { compte: accountId, noeuds: incomplete.noeuds, error: incomplete.message });
+  return noeuds;
 }
 
 /** Le partage propre de quelques nœuds. */
