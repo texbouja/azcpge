@@ -58,6 +58,37 @@ interface TemplateSyncBridge {
 }
 
 let templateSyncBridge: TemplateSyncBridge | null = null;
+
+/**
+ * **Les réglages d'un autre compte** (0.41, lot 4 — transposé de l'amont
+ * #1185, 1829bd8e). `settings-storage` est un seul magasin pour tout le
+ * navigateur : sur un poste de salle, le compte suivant y trouvait les
+ * réglages et les modèles du précédent, et, s'il n'en avait pas encore au
+ * serveur, son premier changement les y poussait sous son nom. Le
+ * navigateur retient à qui sont les réglages qu'il tient ; un autre compte
+ * repart des réglages par défaut, et sa synchronisation reste coupée tant
+ * que les siens n'ont pas pu se lire.
+ */
+const PROPRIETAIRE_DES_REGLAGES = 'settings-sync-owner';
+let synchronisationBloqueePour: string | null = null;
+
+function proprietaireDesReglages(): string | null {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage.getItem(PROPRIETAIRE_DES_REGLAGES);
+  } catch {
+    return null;
+  }
+}
+
+function retenirLeProprietaire(compte: string | null): void {
+  try {
+    if (typeof window === 'undefined') return;
+    if (compte) window.localStorage.setItem(PROPRIETAIRE_DES_REGLAGES, compte);
+    else window.localStorage.removeItem(PROPRIETAIRE_DES_REGLAGES);
+  } catch {
+    /* stockage inaccessible */
+  }
+}
 // Wired up in the window-only init block below; null during SSR.
 let onTemplateStoreChange: (() => void) | null = null;
 
@@ -1114,6 +1145,11 @@ export const useSettingsStore = create<SettingsState>()(
 
       // Settings sync methods
       enableSync: (username: string, serverUrl: string) => {
+        // Ses réglages n'ont pas pu se lire, et le navigateur tient ceux d'un autre : rien ne part sous son nom.
+        if (synchronisationBloqueePour === generateAccountId(username, serverUrl)) {
+          syncLog('Settings sync held back: this browser holds another account\'s settings');
+          return;
+        }
         syncUsername = username;
         syncServerUrl = serverUrl;
         syncEnabled = true;
@@ -1143,6 +1179,20 @@ export const useSettingsStore = create<SettingsState>()(
       },
 
       loadFromServer: async (username: string, serverUrl: string) => {
+        const compte = generateAccountId(username, serverUrl);
+        const proprietaire = proprietaireDesReglages();
+        // Un navigateur qui n'a jamais synchronisé tient les réglages de son appareil : la première connexion les adopte.
+        const aUnAutre = !!proprietaire && proprietaire !== compte;
+        // Sous le drapeau du chargement : la remise aux défauts ne part pas vers le serveur d'un compte encore synchronisé.
+        const repartirDesDefauts = () => {
+          isLoadingFromServer = true;
+          try {
+            get().resetToDefaults();
+            templateSyncBridge?.applySyncedState([], {}, { merge: false });
+          } finally {
+            isLoadingFromServer = false;
+          }
+        };
         try {
           syncLog('Loading settings from server for', username);
           const res = await apiFetch('/api/settings', {
@@ -1154,14 +1204,24 @@ export const useSettingsStore = create<SettingsState>()(
           if (!res.ok) {
             const body = await res.json().catch(() => ({}));
             syncLog('Settings fetch failed:', body.error || `status ${res.status}`);
+            if (aUnAutre) {
+              repartirDesDefauts();
+              synchronisationBloqueePour = compte;
+            }
             return false;
           }
+          synchronisationBloqueePour = null;
           const { settings } = await res.json();
           if (!settings) {
             syncLog('No server settings found yet');
+            // Un compte neuf part des défauts, non de ce que le précédent a laissé.
+            if (aUnAutre) repartirDesDefauts();
+            retenirLeProprietaire(compte);
             return false;
           }
           if (settings && typeof settings === 'object') {
+            if (aUnAutre) repartirDesDefauts();
+            retenirLeProprietaire(compte);
             isLoadingFromServer = true;
             // Merge (not replace) per-account maps for the account being loaded,
             // so multi-account logins don't clobber each other by login order.
@@ -1180,6 +1240,10 @@ export const useSettingsStore = create<SettingsState>()(
         } catch (error) {
           syncError('Failed to load settings from server:', error);
           isLoadingFromServer = false;
+          if (aUnAutre) {
+            repartirDesDefauts();
+            synchronisationBloqueePour = compte;
+          }
           return false;
         }
       },
