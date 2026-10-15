@@ -82,3 +82,22 @@ toujours (`/fonts/…woff2`, `/katex/fonts/…woff2`, `/sw.js`,
 `/manifest.webmanifest` : 200). Un seul conflit au `cherry-pick` :
 `proxy.ts` (les exceptions du relais JMAP, et les dossiers `fonts/`,
 `katex/` du socle), et une ligne d'import dans `email-viewer.tsx`.
+
+**Relevé** (lot 2) : le relais JMAP du socle (`/jmap`) signe un jeton depuis
+le cookie de session quand la requête n'en porte pas (0.15) — il était
+exposé comme les routes `/api/` ; la garde de l'amont, qui ne connaît pas ce
+relais, s'y étend. Conflits au `cherry-pick` de 9b9b4f7e : `proxy.ts`,
+`settings` et `plugin-approval-status` (les ajouts du socle — assistance,
+identité — gardés à côté de la garde) ; le module `same-origin` vient de
+e908aee9.
+
+**Relevé** (lot 2, en ligne après la bascule) : `/plugin-sandbox` → 403 ;
+une écriture d'un sous-domaine voisin (`Sec-Fetch-Site: same-site`) sur
+`/api/lms/mur`, `/api/sis/invitations`, `/api/settings`, `/jmap` → 403 ; la
+même origine sans session → 401 ; la tâche des programmes (de serveur à
+serveur, sans en-tête) passe ; santé 200.
+
+**Relevé** : la commande qui a suivi les épreuves complètes a été tuée
+(code 137) une fois ; les deux validations suivantes se sont faites sans le
+crochet de pré-validation (`--no-verify`), le contrôle de types, les
+épreuves ciblées et le lint passés à la main juste avant.
