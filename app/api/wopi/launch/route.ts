@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
 
     const { token, expiresAt } = mintWopiToken({
       serverUrl,
-      ...(porteur ? { sujet: porteur.sujet, regarde: porteur.regarde } : { authHeader: creds.authHeader }),
+      ...(porteur ? { sujet: porteur.sujet, regarde: porteur.regarde, session: porteur.session } : { authHeader: creds.authHeader }),
       username: porteur?.adresse ?? creds.username,
       accountId,
       fileId: unique,

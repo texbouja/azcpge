@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { isTrustedJmapServerUrl } from '@/lib/stalwart/server-fetch';
 import type { WopiJmapContext } from '@/lib/wopi/files';
 import { verifyWopiToken, type WopiTokenPayload } from '@/lib/wopi/token';
-import { contexteDuPorteur, droitsDuPorteur, lireLePorteur } from '@/lib/wopi/porteur';
+import { contexteDuPorteur, droitsDuPorteur, lireLePorteur, sessionVivante } from '@/lib/wopi/porteur';
 import { lireIdWopi } from '@/lib/wopi/identifiant';
 
 /**
@@ -25,6 +25,8 @@ export async function wopiContext(
   // appel, et la clé de Files se signe pour celui-ci. Un compte fermé, ou
   // qui a perdu son rôle, n'ouvre ni n'écrit plus.
   if (payload.sujet) {
+    // La session qui l'a ouvert, déconnectée : plus rien (0.41, lot 4). Un laissez-passer d'avant n'en porte pas.
+    if (payload.session && !(await sessionVivante(payload.session))) return null;
     const compte = await lireLePorteur(payload.sujet);
     if (!compte) return null;
     const droits = droitsDuPorteur({ roles: compte.roles, ferme: compte.ferme, regarde: !!payload.regarde }, payload.canWrite);

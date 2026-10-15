@@ -1,6 +1,6 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, gt } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { user } from '@/db/schema/identite';
+import { session as sessions, user } from '@/db/schema/identite';
 import { personnes } from '@/db/schema';
 import { nomAffiche } from '@/lib/sis/noms';
 import { lireLeChampRole, type RoleDuCentre } from '@/lib/identite/roles';
@@ -45,6 +45,21 @@ export async function lireLePorteur(sujet: string): Promise<{ adresse: string; r
   return { adresse: ligne.email, roles: lireLeChampRole(ligne.role), ferme: !!ligne.banned };
 }
 
+/**
+ * **La session qui a ouvert le document vit-elle encore ?** (0.41, lot 4 —
+ * transposé de l'amont 204cd099.) Se déconnecter efface la session : sur un
+ * poste de salle, l'éditeur resté ouvert, ou retrouvé par l'historique du
+ * navigateur, n'écrit plus au nom de qui est parti.
+ */
+export async function sessionVivante(id: string): Promise<boolean> {
+  const [ligne] = await baseSis()
+    .select({ id: sessions.id })
+    .from(sessions)
+    .where(and(eq(sessions.id, id), gt(sessions.expiresAt, new Date())))
+    .limit(1);
+  return !!ligne;
+}
+
 /** La clé de *Files* du porteur, signée pour cet appel-ci. */
 export async function contexteDuPorteur(adresse: string, sujet: string): Promise<WopiJmapContext> {
   const { jeton } = await jetonAuNomDe(adresse, sujet);
@@ -55,7 +70,7 @@ export async function contexteDuPorteur(adresse: string, sujet: string): Promise
  * **Le porteur de la session du navigateur** : son compte, ses rôles, le
  * *voir comme*. `null` hors session du socle.
  */
-export async function porteurDeLaSession(headers: Headers): Promise<({ sujet: string; adresse: string } & Porteur) | null> {
+export async function porteurDeLaSession(headers: Headers): Promise<({ sujet: string; adresse: string; session: string } & Porteur) | null> {
   const { identite } = await import('@/lib/identite/auth');
   const session = await identite().api.getSession({ headers });
   if (!session?.user?.email) return null;
@@ -63,6 +78,7 @@ export async function porteurDeLaSession(headers: Headers): Promise<({ sujet: st
   if (!compte) return null;
   return {
     sujet: session.user.id,
+    session: session.session.id,
     adresse: compte.adresse,
     roles: compte.roles,
     ferme: compte.ferme,

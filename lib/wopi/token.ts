@@ -24,6 +24,11 @@ export interface WopiTokenPayload {
   sujet?: string;
   /** Ouvert en *voir comme* (0.16) : lecture seule. */
   regarde?: boolean;
+  /**
+   * La session du socle qui a ouvert le document (0.41, lot 4) : déconnectée,
+   * l'éditeur cesse aussitôt — non au bout des six heures du laissez-passer.
+   */
+  session?: string;
   username: string;
   accountId: string;
   fileId: string;
