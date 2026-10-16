@@ -87,3 +87,45 @@ describe('un changement fait juste avant de partir', () => {
     expect(envois()).toHaveLength(0);
   });
 });
+
+/** **L'interrupteur tient** (0.01.2, lot 3). */
+describe('la synchronisation éteinte', () => {
+  beforeEach(async () => {
+    apiFetch.mockReset();
+    apiFetch.mockResolvedValue(reponse({ ok: true }));
+    localStorage.clear();
+    useSettingsStore.getState().disableSync();
+    useSettingsStore.getState().resetToDefaults();
+    useSettingsStore.getState().enableSync(...A);
+    useSettingsStore.getState().updateSetting('settingsSyncDisabled', true);
+    await useSettingsStore.getState().flushSync();
+    apiFetch.mockClear();
+  });
+
+  it("n'envoie rien, pas même un changement de thème", async () => {
+    useThemeStore.getState().setTheme('dark');
+    useSettingsStore.getState().updateSetting('fontSize', 'large');
+    await useSettingsStore.getState().flushSync();
+    expect(envois()).toHaveLength(0);
+  });
+
+  it('ne laisse pas revenir la copie du serveur', async () => {
+    useSettingsStore.getState().updateSetting('fontSize', 'small');
+    apiFetch.mockResolvedValueOnce(reponse({ settings: { fontSize: 'large', settingsSyncDisabled: true } }));
+    await useSettingsStore.getState().loadFromServer(...A);
+    expect(useSettingsStore.getState().fontSize).toBe('small');
+  });
+
+  it("se rallume si un autre appareil l'a rallumée", async () => {
+    apiFetch.mockResolvedValueOnce(reponse({ settings: { fontSize: 'large', settingsSyncDisabled: false } }));
+    await useSettingsStore.getState().loadFromServer(...A);
+    expect(useSettingsStore.getState().settingsSyncDisabled).toBe(false);
+    expect(useSettingsStore.getState().fontSize).toBe('large');
+  });
+
+  it("le changement de l'interrupteur, lui, part", async () => {
+    useSettingsStore.getState().updateSetting('settingsSyncDisabled', false);
+    await useSettingsStore.getState().flushSync();
+    expect(envois()).toHaveLength(1);
+  });
+});

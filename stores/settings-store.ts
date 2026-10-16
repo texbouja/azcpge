@@ -1244,6 +1244,13 @@ export const useSettingsStore = create<SettingsState>()(
           if (settings && typeof settings === 'object') {
             if (aUnAutre) repartirDesDefauts();
             retenirLeProprietaire(compte);
+            // **L'interrupteur tient** (0.01.2, lot 3) : éteint sur cet appareil,
+            // la copie du serveur ne revient pas — sauf si un autre appareil l'a
+            // rallumé, et celui-ci le suit.
+            if (get().settingsSyncDisabled && (settings as { settingsSyncDisabled?: unknown }).settingsSyncDisabled !== false) {
+              syncLog('Settings sync is off on this device: the server copy is not applied');
+              return false;
+            }
             isLoadingFromServer = true;
             // Merge (not replace) per-account maps for the account being loaded,
             // so multi-account logins don't clobber each other by login order.
@@ -1443,8 +1450,12 @@ if (typeof window !== 'undefined') {
   applyDensity(store.density);
   applyAnimations(store.animationsEnabled);
 
-  const triggerSync = () => {
+  // `toggleChanged` : l'interrupteur vient de changer, et ce changement-là part
+  // même éteint — les autres appareils le suivent (0.01.2, lot 3).
+  const triggerSync = (toggleChanged = false) => {
     if (!syncEnabled || !syncUsername || !syncServerUrl || isLoadingFromServer || suitUnAutreOnglet) return;
+    // Éteint, rien ne part : ni un réglage, ni le thème, ni la langue, ni un modèle.
+    if (useSettingsStore.getState().settingsSyncDisabled && !toggleChanged) return;
     pendingSync = {
       username: syncUsername,
       serverUrl: syncServerUrl,
@@ -1472,21 +1483,18 @@ if (typeof window !== 'undefined') {
     prevSyncDisabled = currentSyncDisabled;
     // Skip sync if disabled, unless the toggle itself just changed
     if (currentSyncDisabled && !syncToggleChanged) return;
-    triggerSync();
+    triggerSync(syncToggleChanged);
   });
 
   // Also sync when theme or locale changes
-  useThemeStore.subscribe(triggerSync);
-  useLocaleStore.subscribe(triggerSync);
+  useThemeStore.subscribe(() => triggerSync());
+  useLocaleStore.subscribe(() => triggerSync());
 
   // And when templates change (they ride along in the synced blob, #825).
-  // Unlike theme/locale this honors the user's sync opt-out toggle. The
+  // Like the rest, they honor the user's sync opt-out toggle. The
   // subscription itself is made by template-store when it registers the
   // template sync bridge (see registerTemplateSyncBridge).
-  onTemplateStoreChange = () => {
-    if (useSettingsStore.getState().settingsSyncDisabled) return;
-    triggerSync();
-  };
+  onTemplateStoreChange = () => triggerSync();
   // **Rien ne se perd en partant** (azcpge 0.01.2, lot 2) : un changement part
   // deux secondes après coup ; fait juste avant de fermer l'onglet ou de
   // recharger, il n'arrivait jamais au serveur, qui rendait l'ancienne valeur
