@@ -62,9 +62,10 @@ Constats sur le site en ligne, de l'extérieur, le 15 oct. :
 | Avis / commit | Pourquoi |
 | --- | --- |
 | e055ee82 (GHSA-wxcm), a2253982, 3f01e943, 49e8d08c, 32b2afee | identification de Bulwark : remplacée par Better Auth (0.15) ; routes vides en mode socle |
-| b7f53a3a (GHSA-cqqx) | un jeton WOPI présenté comme cookie de contexte : le cookie ne se lit plus en mode socle — **à revoir** avec le WOPI du lot 4 |
-| 32280b9c (GHSA-7pj2), 1f19796c (GHSA-j867), 76154187 (GHSA-v6hr), 05fe7f87, 034ee270 | administration de Bulwark : servie (`/admin`, Sadik seul) — faibles, à reprendre en fin de chantier |
-| 6f1cad1c | CSS des thèmes : servi (thèmes de l'administration) — l'administrateur seul en installe |
+| b7f53a3a (GHSA-cqqx) | un jeton WOPI présenté comme cookie de contexte : le cookie ne se lit plus en mode socle — faible, repris pour le principe : **lot 10** |
+| 32280b9c (GHSA-7pj2), 1f19796c (GHSA-j867), 76154187 (GHSA-v6hr), 034ee270 | administration de Bulwark — **sans objet** (16 oct.) : la porte au mot de passe est fermée (0.15.2, la route rend 404), seul le rôle `admin` du socle entre, derrière son second facteur ; aucun serveur au choix ; l'installation est faite |
+| 05fe7f87 | ce que le site dit sans session (`/api/health?detailed`, `/api/admin/policy`, `/api/plugins`, `/api/config`) — constaté le 16 oct. : **lot 10** |
+| 6f1cad1c | CSS des thèmes : servi (thèmes de l'administration) — l'administrateur seul en installe, tout le monde les charge : **lot 10** |
 | 5d017fd2, 4bbcf9cd | garde SSRF élargie (abonnements iCal) ; télémétrie `off` |
 | f98779b0 | permissions des greffons : aucun greffon |
 

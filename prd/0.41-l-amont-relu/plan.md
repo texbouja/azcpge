@@ -162,6 +162,22 @@ Ouvrir en lecture une pièce `.docx`, `.xlsx`, `.pptx` depuis le message.
 L'amont passe par son WOPI ; le nôtre est à part (0.50) : transposer, non
 reprendre.
 
+### Lot 10 — les derniers avis (1.10, 1.11)
+
+Le relevé les gardait pour la fin (Sadik, 16 oct.) :
+
+- **ce que le site dit de lui sans session** (05fe7f87) : versions,
+  mémoire, fonctions activées, thèmes installés — une empreinte, non un
+  secret ;
+- **le CSS des thèmes** (6f1cad1c) : le filtre se contournait ; seul
+  `sisadmin@` installe un thème, mais tout le monde le charge ;
+- **un chiffré lié à son usage** (b7f53a3a) : un laissez-passer WOPI ne
+  peut plus servir de cookie, ni l'inverse.
+
+L'administration de Bulwark elle-même n'est pas touchée : seul le rôle
+`admin` du socle (`sisadmin@`, derrière son second facteur) y entre, la
+porte au mot de passe étant fermée depuis 0.15.2 (relevé, même date).
+
 ### Plus tard, chacun son chantier
 
 - ~~**La recherche globale** (1.10)~~ — **non reprise** (Sadik, 14 oct.) :
