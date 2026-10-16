@@ -209,3 +209,17 @@ porte au mot de passe étant fermée depuis 0.15.2 (relevé, même date).
 3. ~~**L'AGPL, section 13**~~ — **tranché** (Sadik, 14 oct.) : le socle est
    sous AGPL ; le dépôt GitHub deviendra public le moment venu.
    `SOURCE_CODE_URL` (*Paramètres › À propos*) le désignera alors.
+
+## État — clos le 16 oct. 2026
+
+Les onze lots sont en ligne. Repris de l'amont, ou transposés là où le
+socle a refait le code (le WOPI, la session, les réglages) : les avis de
+sécurité qui visaient du code servi ici, Files de 1.14.2 avec tout ce que
+le socle y avait mis (recette de Sadik), la fiabilité du courrier, *Joindre
+depuis Files*, les pièces bureautiques dans OnlyOffice. Écartés, avec leur
+raison au journal : la recherche globale, Bulwark Lite, l'administration de
+Bulwark (sa porte au mot de passe est fermée depuis 0.15.2).
+
+Restent à éprouver avec de vrais comptes : un envoi à une adresse
+inexistante, un onglet ouvert plus d'un jour (le push), *Joindre depuis
+Files* et une pièce `.docx` au téléphone.
