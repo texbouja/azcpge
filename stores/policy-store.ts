@@ -1,12 +1,19 @@
 import { create } from 'zustand';
 import type { SettingsPolicy, FeatureGates, SettingRestriction, ThemePolicy } from '@/lib/admin/types';
-import { DEFAULT_POLICY, DEFAULT_THEME_POLICY } from '@/lib/admin/types';
+import { DEFAULT_POLICY, DEFAULT_THEME_POLICY, POLICY_SCOPE_HEADER } from '@/lib/admin/types';
 import { apiFetch } from '@/lib/browser-navigation';
 
 interface PolicyState {
   policy: SettingsPolicy;
   loaded: boolean;
+  /**
+   * The server answered with the public subset (not signed in yet); the
+   * full policy is fetched again once a session exists.
+   */
+  partial: boolean;
   fetchPolicy: () => Promise<void>;
+  /** Fetch the full policy if only the public subset is loaded. */
+  refreshIfPartial: () => Promise<void>;
   isSettingLocked: (key: string) => boolean;
   isSettingHidden: (key: string) => boolean;
   isFeatureEnabled: (feature: keyof FeatureGates) => boolean;
@@ -20,22 +27,36 @@ interface PolicyState {
   isThemeForceEnabled: (themeId: string) => boolean;
 }
 
+let policyRequest = 0;
+
 export const usePolicyStore = create<PolicyState>()((set, get) => ({
   policy: { ...DEFAULT_POLICY },
   loaded: false,
+  partial: false,
 
   fetchPolicy: async () => {
+    // A fetch started before signing in may answer after the one started
+    // after it; only the latest may land.
+    const request = ++policyRequest;
     try {
       const res = await apiFetch('/api/admin/policy');
+      if (request !== policyRequest) return;
       if (res.ok) {
         const data = await res.json();
-        set({ policy: data, loaded: true });
+        if (request !== policyRequest) return;
+        const partial = res.headers?.get?.(POLICY_SCOPE_HEADER) === 'public';
+        set({ policy: data, loaded: true, partial });
       } else {
         set({ loaded: true });
       }
     } catch {
-      set({ loaded: true });
+      if (request === policyRequest) set({ loaded: true });
     }
+  },
+
+  refreshIfPartial: async () => {
+    if (get().loaded && !get().partial) return;
+    await get().fetchPolicy();
   },
 
   isSettingLocked: (key) => {
