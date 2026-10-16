@@ -2,9 +2,10 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
-import { X, Download, Loader2, ExternalLink } from "lucide-react";
+import { X, Download, Loader2, ExternalLink } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { getFilePreviewKind, imageBlobUrl, isMimeTypeSafeForInlinePreview } from "@/lib/file-preview";
+import { ZoomableImage } from "@/components/files/zoomable-image";
+import { getFilePreviewKind, imageBlobUrl, isMimeTypeSafeForInlinePreview, previewBlobType } from "@/lib/file-preview";
 import dynamic from "next/dynamic";
 // azcpge (0.32.8) : chargée à la demande — Files n'en porte le poids qu'à l'ouverture d'un `.md`.
 const ApercuMarkdown = dynamic(() => import("@/components/files/apercu-markdown"), { ssr: false });
@@ -17,34 +18,6 @@ const PdfMobileViewer = dynamic(
   () => import("@/components/files/pdf-mobile-viewer").then((m) => m.PdfMobileViewer),
   { ssr: false },
 );
-
-// Map a few well-known extensions back to canonical MIME types. Used when the
-// server returns application/octet-stream (or empty) for an attachment whose
-// actual type is obvious from the filename. The blob.type drives how browsers
-// render blob: URLs, so guessing wrong here means the inline preview silently
-// downgrades to a download.
-const EXT_TO_MIME: Record<string, string> = {
-  pdf: "application/pdf",
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  gif: "image/gif",
-  webp: "image/webp",
-  avif: "image/avif",
-  bmp: "image/bmp",
-  mp3: "audio/mpeg",
-  wav: "audio/wav",
-  ogg: "audio/ogg",
-  m4a: "audio/mp4",
-  mp4: "video/mp4",
-  webm: "video/webm",
-  ogv: "video/ogg",
-};
-
-function inferMimeFromName(name: string): string | undefined {
-  const ext = name.toLowerCase().split(".").pop();
-  return ext ? EXT_TO_MIME[ext] : undefined;
-}
 
 interface FilePreviewModalProps {
   name: string;
@@ -161,21 +134,9 @@ export function FilePreviewModal({ name, onClose, onDownload, getFileContent, cl
           const parsed = await new PostalMime().parse(await blob.arrayBuffer());
           if (!cancelled) setEmlContent(parsed as ParsedEml);
         } else {
-          // Stalwart's download endpoint can return generic
-          // application/octet-stream for attachments even when the email's
-          // MIME structure declared application/pdf (etc.). The blob inherits
-          // that, so a blob: URL plugged into <iframe> looks like a binary
-          // stream and Chrome/Edge silently download it (with the blob UUID
-          // as filename) instead of rendering inline. Re-wrap with the most
-          // specific MIME we can resolve - prefer explicit attachment type,
-          // then filename-derived MIME, then whatever the blob came with.
-          const inferredFromName = inferMimeFromName(name);
-          const isUseless = (ty?: string) =>
-            !ty || ty === "application/octet-stream" || ty === "binary/octet-stream";
-          const effectiveType =
-            (contentType && !isUseless(contentType) ? contentType : undefined)
-            ?? inferredFromName
-            ?? blob.type;
+          // Re-type the blob to one its viewer can show; a blob: URL with a
+          // type the browser cannot display is silently downloaded instead.
+          const effectiveType = previewBlobType(name, contentType, blob.type);
           const typedBlob = blob.type !== effectiveType
             ? new Blob([blob], { type: effectiveType })
             : blob;
@@ -254,7 +215,7 @@ export function FilePreviewModal({ name, onClose, onDownload, getFileContent, cl
         </div>
       </div>
 
-      <div className="flex-1 flex items-center justify-center overflow-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))]">
+      <div className="relative flex-1 min-h-0 flex items-center justify-center overflow-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))]">
         {loading && (
           <div className="flex flex-col items-center gap-2 text-muted-foreground">
             <Loader2 className="w-8 h-8 animate-spin" />
@@ -286,13 +247,9 @@ export function FilePreviewModal({ name, onClose, onDownload, getFileContent, cl
         )}
 
         {!loading && !error && fileType === "image" && objectUrl && (
-          <img
-            src={objectUrl}
-            alt={name}
-            className="max-w-full max-h-full object-contain rounded-lg bg-background"
-            draggable={false}
-            onClick={(e) => e.stopPropagation()}
-          />
+          <div className="absolute inset-0">
+            <ZoomableImage src={objectUrl} alt={name} onBackgroundClick={onClose} />
+          </div>
         )}
 
         {!loading && !error && fileType === "html" && objectUrl && (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { apiFetch } from "@/lib/browser-navigation";
 
 /**
  * Whether a WOPI document editor is configured for this deployment and which
@@ -21,7 +22,7 @@ let statusPromise: Promise<WopiStatus> | null = null;
 
 function fetchWopiStatus(): Promise<WopiStatus> {
   if (!statusPromise) {
-    statusPromise = fetch("/api/wopi/status")
+    statusPromise = apiFetch("/api/wopi/status")
       .then((res) => (res.ok ? res.json() : DISABLED))
       .then((data) => ({
         enabled: !!data?.enabled,
@@ -58,4 +59,11 @@ export function useWopiStatus(enabled: boolean): WopiStatus | null {
 export function fileExtension(name: string): string {
   const parts = name.toLowerCase().split(".");
   return parts.length > 1 ? parts.pop() || "" : "";
+}
+
+/** Whether the configured editor can open (edit or view) a file of this name. */
+export function canWopiOpen(status: WopiStatus | null, name?: string | null): boolean {
+  if (!status?.enabled || !name) return false;
+  const ext = fileExtension(name);
+  return !!ext && (status.editExtensions.includes(ext) || status.viewExtensions.includes(ext));
 }

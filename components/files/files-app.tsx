@@ -2,13 +2,12 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useTranslations } from "next-intl";
-import { useRouter } from "@/i18n/navigation";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { useAuthStore, redirectToLogin, saveRedirectAfterLogin } from '@/stores/auth-store';
 import { useAccountStore } from "@/stores/account-store";
 import { useEmailStore } from "@/stores/email-store";
-import { SEGMENT_PARTAGES, useFileStore } from "@/stores/file-store";
+import { SEGMENT_PARTAGES, useFileStore, resourceServerRef, type UploadResult } from "@/stores/file-store";
 import { toast } from "@/stores/toast-store";
 import { cn, formatFileSize } from "@/lib/utils";
 import { refusDeQuota } from "@/lib/quota/refus";
@@ -27,8 +26,9 @@ import type { FileNodeRights } from "@/lib/jmap/types";
 import { ImagePreviewModal } from "@/components/files/image-preview-modal";
 import { FilePreviewModal } from "@/components/files/file-preview-modal";
 import { WopiEditor } from "@/components/files/wopi-editor";
-import { useWopiStatus, fileExtension } from "@/hooks/use-wopi-status";
+import { useWopiStatus, canWopiOpen, fileExtension } from "@/hooks/use-wopi-status";
 import { useSisStore } from "@/stores/sis-store";
+import { useRouter } from "@/i18n/navigation";
 
 /** Le type d'un document neuf (0.50, lot 6), par extension. */
 const TYPE_DU_DOCUMENT: Record<string, string> = {
@@ -37,8 +37,9 @@ const TYPE_DU_DOCUMENT: Record<string, string> = {
   pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 };
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
-import { AlertTriangle, Loader2, X } from "lucide-react";
+import { AlertTriangle, Loader2 } from "@/components/icons";
 import { isFilePreviewable } from "@/lib/file-preview";
+import { isImageFile } from "@/components/files/file-icons";
 import { appPath, buildFilesPath, parseFilesPath, type FilesDeepLink } from "@/lib/deep-links";
 import { consumePendingDeepLinkEntry, subscribePendingDeepLink } from "@/lib/deep-link-handoff";
 import { useDeepLinkUrl } from "@/hooks/use-deep-link-url";
@@ -49,7 +50,8 @@ export interface FilesAppProps {
   linkSegments?: string[];
 }
 
-export function FilesApp({ linkSegments }: FilesAppProps = {}) {
+export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
+  const linkSegments = routeSegments;
   const t = useTranslations("files");
   const tDeepLink = useTranslations("deep_link");
   const filesEnabled = usePolicyStore((s) => s.isFeatureEnabled('filesEnabled'));
@@ -90,22 +92,22 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
     createEmptyFile,
     duplicateResource,
     downloadResources,
-    moveToFolder,
-    moveToParent,
+    moveToFolderId,
     cutResources,
     copyResources,
     pasteResources,
-    selectResource,
     toggleSelect,
-    selectAll,
     clearSelection,
     setSelection,
-    listPath,
-    listByParentId,
     favorites,
     recentFiles,
     toggleFavorite,
     addRecentFile,
+    revealNode,
+    renameNode,
+    deleteNode,
+    downloadNode,
+    removeRecentFile,
     cancelUpload,
     undoLastAction,
     lastAction,
@@ -114,6 +116,7 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
 
   const isMobile = useIsMobile();
   const isEmbedded = useIsEmbedded();
+  // Mountain View's desktop chrome: its top bar in place of the left rail.
   // The account the files client was last initialised for (`undefined` = never).
   // Tracked so a Pro-shell account switch re-initialises instead of showing the
   // previous account's files until a manual Home click.
@@ -122,39 +125,17 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
 
   const { dialogProps: confirmDialogProps, confirm: confirmDialog } = useConfirmDialog();
   const [previewImage, setPreviewImage] = useState<string | null>(null);
-  // L'avertissement masqué se souvient de l'être, dans ce navigateur ; sans
-  // stockage, il revient — rien ne se perd.
-  const [avertissementMasque, setAvertissementMasque] = useState(() => {
-    try {
-      return localStorage.getItem("azcpge.fichiers.avertissement-masque") === "1";
-    } catch {
-      return false;
-    }
-  });
-  const masquerAvertissement = () => {
-    setAvertissementMasque(true);
-    try {
-      localStorage.setItem("azcpge.fichiers.avertissement-masque", "1");
-    } catch {
-      /* stockage fermé : masqué pour cette visite seulement */
-    }
-  };
   const [previewFile, setPreviewFile] = useState<string | null>(null);
   // WOPI document editing (#425): name of the file open in the editor overlay.
   const [editFile, setEditFile] = useState<string | null>(null);
   const wopiStatus = useWopiStatus(filesEnabled);
   const isOfficeEditable = useCallback((name: string) => {
-    if (!wopiStatus?.enabled) return false;
-    const ext = fileExtension(name);
     // azcpge (0.50) : un `.md` est à l'éditeur Markdown maison, un `.txt` à l'aperçu
     // de Fichiers — jamais à OnlyOffice, qui sait pourtant les ouvrir.
+    const ext = fileExtension(name);
     if (ext === "md" || ext === "txt") return false;
-    return wopiStatus.editExtensions.includes(ext) || wopiStatus.viewExtensions.includes(ext);
+    return canWopiOpen(wopiStatus, name);
   }, [wopiStatus]);
-  const [showDetails, setShowDetails] = useState(false);
-  const [detailName, setDetailName] = useState<string | null>(null);
-
-  const detailResource = detailName ? resources.find(r => r.name === detailName) || null : null;
 
   // Check auth on mount – skip when already authenticated so that navigating
   // between routes doesn't retrigger checkAuth's transient `{ client: null,
@@ -357,6 +338,14 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
     }
   }, [t]);
 
+  const showUploadResult = useCallback(({ uploaded, canceled }: UploadResult) => {
+    if (canceled) {
+      toast.info(t("upload_canceled"), uploaded > 0 ? t("upload_canceled_partial", { count: uploaded }) : undefined);
+    } else if (uploaded > 0) {
+      toast.success(t("upload_success", { count: uploaded }));
+    }
+  }, [t]);
+
   const handleUploadFiles = useCallback(async (files: File[]) => {
     if (maxSizeUpload > 0) {
       const oversized = files.filter(f => f.size > maxSizeUpload);
@@ -367,15 +356,14 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
     }
     if (files.length === 0) return;
     try {
-      await uploadFiles(files);
-      toast.success(t("upload_success", { count: files.length }));
+      showUploadResult(await uploadFiles(files));
     } catch (err) {
       console.error("Failed to upload files:", err);
       signalerLEchec(err, "upload_error");
     } finally {
       rafraichirLaJauge();
     }
-  }, [uploadFiles, t, maxSizeUpload, signalerLEchec, rafraichirLaJauge]);
+  }, [uploadFiles, t, maxSizeUpload, showUploadResult, signalerLEchec, rafraichirLaJauge]);
 
   const handleUploadFolder = useCallback(async (files: File[]) => {
     if (maxSizeUpload > 0) {
@@ -387,15 +375,14 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
     }
     if (files.length === 0) return;
     try {
-      await uploadFolder(files);
-      toast.success(t("upload_success", { count: files.length }));
+      showUploadResult(await uploadFolder(files));
     } catch (err) {
       console.error("Failed to upload folder:", err);
       signalerLEchec(err, "upload_error");
     } finally {
       rafraichirLaJauge();
     }
-  }, [uploadFolder, t, maxSizeUpload, signalerLEchec, rafraichirLaJauge]);
+  }, [uploadFolder, t, maxSizeUpload, showUploadResult, signalerLEchec, rafraichirLaJauge]);
 
   const handleDelete = useCallback(async (name: string) => {
     const confirmed = await confirmDialog({
@@ -514,9 +501,9 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
     }
   }, [duplicateResource, t]);
 
-  const handleMoveToFolder = useCallback(async (names: string[], targetFolder: string) => {
+  const handleMoveTo = useCallback(async (names: string[], targetId: string | null) => {
     try {
-      await moveToFolder(names, targetFolder);
+      await moveToFolderId(names, targetId);
       toast.success(t("move_success", { count: names.length }), {
         action: { label: t("undo"), onClick: handleUndo },
       });
@@ -524,19 +511,7 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
       console.error("Failed to move:", err);
       toast.error(t("move_error"));
     }
-  }, [moveToFolder, t, handleUndo]);
-
-  const handleMoveToParent = useCallback(async (names: string[]) => {
-    try {
-      await moveToParent(names);
-      toast.success(t("move_success", { count: names.length }), {
-        action: { label: t("undo"), onClick: handleUndo },
-      });
-    } catch (err) {
-      console.error("Failed to move:", err);
-      toast.error(t("move_error"));
-    }
-  }, [moveToParent, t, handleUndo]);
+  }, [moveToFolderId, t, handleUndo]);
 
   const handlePaste = useCallback(async () => {
     try {
@@ -561,10 +536,60 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
     addRecentFile(name, findResourceId(name));
   }, [addRecentFile, findResourceId]);
 
-  const handleShowDetails = useCallback((name: string) => {
-    setDetailName(name);
-    setShowDetails(true);
-  }, []);
+  const handleRenameNode = useCallback(async (id: string, newName: string) => {
+    try {
+      await renameNode(id, newName);
+      toast.success(t("rename_success"), {
+        action: { label: t("undo"), onClick: handleUndo },
+      });
+    } catch (err) {
+      console.error("Failed to rename:", err);
+      toast.error(t("rename_error"));
+    }
+  }, [renameNode, t, handleUndo]);
+
+  const handleDeleteNode = useCallback(async (id: string, name: string) => {
+    const confirmed = await confirmDialog({
+      title: t("delete_confirm_title"),
+      message: t("delete_confirm_message", { name }),
+      confirmText: t("delete"),
+      variant: "destructive",
+    });
+    if (!confirmed) return;
+    try {
+      await deleteNode(id);
+      toast.success(t("delete_success"));
+    } catch (err) {
+      console.error("Failed to delete:", err);
+      toast.error(t("delete_error"));
+    }
+  }, [deleteNode, confirmDialog, t]);
+
+  const handleDownloadNode = useCallback(async (id: string) => {
+    try {
+      await downloadNode(id);
+    } catch (err) {
+      console.error("Failed to download:", err);
+      toast.error(t("download_error"));
+    }
+  }, [downloadNode, t]);
+
+  const handleRevealNode = useCallback(async (id: string) => {
+    if (!await revealNode(id)) toast.error(tDeepLink("file_not_found"));
+  }, [revealNode, tDeepLink]);
+
+  // Recent files can live in any folder: open that folder, then the file.
+  const handleOpenRecent = useCallback(async (id: string) => {
+    const name = await revealNode(id);
+    if (!name) {
+      toast.error(tDeepLink("file_not_found"));
+      return;
+    }
+    addRecentFile(name, id);
+    if (isOfficeEditable(name)) setEditFile(name);
+    else if (isImageFile(name)) setPreviewImage(name);
+    else if (isFilePreviewable(name)) setPreviewFile(name);
+  }, [revealNode, addRecentFile, isOfficeEditable, tDeepLink]);
 
   // The permalink for the folder on screen. In the Pro shell only the focused
   // tab writes the address bar; the standard instance that renders while Pro
@@ -577,10 +602,6 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
       ? (isFocusedProTab ? filesLinkPath : null)
       : proInterfaceActive ? null : filesLinkPath,
   );
-
-  const handleToggleDetails = useCallback(() => {
-    setShowDetails(v => !v);
-  }, []);
 
   const currentFilesAccountId = useFileStore((s) => s.currentAccountId);
 
@@ -636,7 +657,7 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
   if (!isAuthenticated) return null;
 
   return (
-    <div className={cn("flex flex-col bg-background overflow-hidden pt-[env(safe-area-inset-top)]", isEmbedded ? "h-full" : "h-dvh")}>
+    <div className={cn("flex flex-col overflow-hidden pt-[env(safe-area-inset-top)]", "bg-background", isEmbedded ? "h-full" : "h-dvh")}>
       <AppTopBannerSlot />
       {refreshIndicator}
       <div className="flex flex-1 min-h-0 overflow-hidden">
@@ -664,7 +685,6 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
             {/* La barre des modules (titre, compte), comme le SIS ; plus de
                 bouton qui ramenait au courrier (Sadik, 29 sept.). */}
             {!isEmbedded && <MobileHeader title={t("title")} sansMenu />}
-
             <div className="flex-1 min-h-0 flex flex-col">
               {!filesEnabled ? (
                 <div className="flex items-center justify-center h-full">
@@ -679,7 +699,6 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
                   <p className="text-sm text-muted-foreground">{t("not_available")}</p>
                 </div>
               ) : (
-                <div className="flex flex-col flex-1 min-h-0">
                 <FileBrowser
                   currentPath={currentPath}
                   resources={resources}
@@ -699,16 +718,13 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
                   onDownload={handleDownload}
                   onBatchDownload={handleBatchDownload}
                   onRefresh={refresh}
-                  onSelectResource={selectResource}
                   onToggleSelect={toggleSelect}
-                  onSelectAll={selectAll}
                   onClearSelection={clearSelection}
                   onSetSelection={setSelection}
                   onCut={cutResources}
                   onCopy={copyResources}
                   onPaste={handlePaste}
-                  onMoveToFolder={handleMoveToFolder}
-                  onMoveToParent={handleMoveToParent}
+                  onMoveTo={handleMoveTo}
                   onPreviewImage={handlePreviewImage}
                   onPreviewFile={handlePreviewFile}
                   isOfficeEditable={isOfficeEditable}
@@ -718,20 +734,20 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
                     const id = documentAOuvrir(name);
                     if (id) router.push(`/lms/editeurs/markdown?doc=${encodeURIComponent(id)}` as never);
                   }}
-                  onShowDetails={handleShowDetails}
                   onCreateTextFile={handleCreateTextFile}
                   documentsNeufs={wopiStatus?.newExtensions ?? []}
                   onCreateDocument={handleCreateDocument}
                   onDuplicate={handleDuplicate}
                   getImageUrl={getImageUrl}
-                  listPath={listPath}
-                  listByParentId={listByParentId}
                   favorites={favorites}
                   recentFiles={recentFiles}
                   onToggleFavorite={toggleFavorite}
-                  showDetails={showDetails}
-                  onToggleDetails={handleToggleDetails}
-                  detailResource={detailResource}
+                  onOpenRecent={handleOpenRecent}
+                  onRenameNode={handleRenameNode}
+                  onDeleteNode={handleDeleteNode}
+                  onDownloadNode={handleDownloadNode}
+                  onRevealNode={handleRevealNode}
+                  onRemoveRecent={removeRecentFile}
                   accountFolders={accountFolders}
                   onSelectAccount={handleSelectAccount}
                   accountPickerMode={isAccountPicker}
@@ -741,24 +757,6 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
                   sharingEnabled={sharingEnabled}
                   onShare={handleShare}
                 />
-                {/* **L'avertissement, en pied** (Sadik, 29 sept.) : il n'obstrue plus
-                    les fichiers, et se masque. */}
-                {!avertissementMasque && (
-                  <div className="mx-4 mb-3 mt-1 flex items-start gap-2 rounded-md border border-yellow-500/30 bg-yellow-500/10 px-3 py-2">
-                    <AlertTriangle className="w-4 h-4 text-yellow-500 shrink-0 mt-0.5" />
-                    <p className="flex-1 text-xs text-yellow-700 dark:text-yellow-400">{t("stability_warning")}</p>
-                    <button
-                      type="button"
-                      onClick={masquerAvertissement}
-                      title={t("masquer_avertissement")}
-                      aria-label={t("masquer_avertissement")}
-                      className="shrink-0 rounded p-0.5 text-yellow-700 hover:bg-yellow-500/20 dark:text-yellow-400"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                )}
-                </div>
               )}
             </div>
           </div>
@@ -801,17 +799,20 @@ export function FilesApp({ linkSegments }: FilesAppProps = {}) {
       {/* WOPI document editor overlay (#425) */}
       {editFile && (() => {
         const editResource = resources.find(r => r.name === editFile);
-        return editResource ? (
+        if (!editResource) return null;
+        // A file shared with the user lives in the owner's account (#1094).
+        const node = resourceServerRef(editResource);
+        return (
           <WopiEditor
-            resource={editResource}
-            accountId={filesAccountId}
+            target={{ kind: "file", id: node.id, name: editResource.name }}
+            accountId={node.accountId ?? filesAccountId}
             onClose={() => {
               setEditFile(null);
               // The editor may have saved new content - pick up size/mtime.
               refresh();
             }}
           />
-        ) : null;
+        );
       })()}
 
       {/* Legacy file migration progress (issue #379) */}

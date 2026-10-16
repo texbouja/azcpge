@@ -133,3 +133,27 @@ déconnecté.
 laissez-passer : 401. **Non éprouvé en ligne** : un document ouvert puis une
 déconnexion — à voir par Sadik (l'éditeur doit refuser d'enregistrer
 aussitôt après).
+
+## 16 oct. 2026
+
+**Contradiction** (lot 6) : le plan veut un commit par ajout de
+l'inventaire. Les ajouts 1, 5 et 6 vivent dans les mêmes fichiers
+(`file-browser`, `files-app`, `files-sidebar`) que l'arbre de 1.14.2 qu'ils
+reprennent — ils n'existent pas sans lui, et le dépôt n'a pas d'état
+intermédiaire qui compile. Le lot se découpe donc en trois commits : ce dont
+l'arbre de l'amont a besoin hors de Files, l'arbre et les ajouts rétablis,
+puis ce que l'écran cessait de commenter.
+
+**Chemin écarté** : `lib/lite.ts` et `lib/lite-static-params.ts` (Bulwark
+Lite, la construction statique de l'amont) — le socle est servi par son
+serveur, jamais en export statique ; les trois appels sont retirés.
+
+**Chemin écarté** : l'épreuve `wopi-base-path` de l'amont (le webmail monté
+sous un sous-chemin) — `az.mpstar.ma` est servi à la racine, et l'`apiFetch`
+du socle ne lit aucun préfixe.
+
+**Contradiction** (lot 6) : l'outil de fusion à trois voies a perdu deux
+accolades fermantes dans `stores/file-store.ts` (au bout de
+`racinesPartagees` et de `pileDe`, chaque fois devant un bloc inséré).
+Rétablies ; les autres fichiers fusionnés comparés ligne à ligne aux deux
+côtés : rien d'autre ne manque.
