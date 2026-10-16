@@ -3673,10 +3673,7 @@
     "zoom_out": "Zoom out",
     "zoom_reset": "Fit to screen",
     "rotate": "Rotate",
-    "close_preview": "Close",
-    "sidebar_hint": "Star folders and open files to find them here.",
-    "details_hint": "Select a file or folder to see its details.",
-    "empty_folder_description": "Drop files here, or upload them from your device."
+    "close_preview": "Close"
   },
   "smime": {
     "your_certificates": "Your Certificates",

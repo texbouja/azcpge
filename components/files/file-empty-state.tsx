@@ -11,7 +11,7 @@ interface EmptyFolderProps {
   onCreateFolder: () => void;
 }
 
-/** What an empty folder shows: what to do next, and that dropping files works. */
+/** What an empty folder shows: what to do next. */
 export function EmptyFolder({ isRoot, canCreate, onUpload, onCreateFolder }: EmptyFolderProps) {
   const t = useTranslations("files");
   return (
@@ -21,9 +21,8 @@ export function EmptyFolder({ isRoot, canCreate, onUpload, onCreateFolder }: Emp
           {isRoot ? <Upload className="w-7 h-7 text-muted-foreground" /> : <FolderOpen className="w-7 h-7 text-muted-foreground" />}
         </div>
         <h3 className="text-base font-medium">{isRoot ? t("empty_state_title") : t("empty_folder_title")}</h3>
-        <p className="text-sm text-muted-foreground mt-1">
-          {canCreate ? t("empty_folder_description") : t("empty_folder_read_only")}
-        </p>
+        {/* azcpge : l'écran ne commente pas — les boutons disent quoi faire, la lecture seule se dit en donnée. */}
+        {!canCreate && <p className="text-sm text-muted-foreground mt-1">{t("empty_folder_read_only")}</p>}
         {canCreate && (
           <div className="flex gap-2 flex-wrap justify-center mt-5">
             <Button size="sm" onClick={onUpload} className="gap-1.5">

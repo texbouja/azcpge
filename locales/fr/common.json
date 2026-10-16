@@ -3621,8 +3621,8 @@
     "sharing": "Partage",
     "shared_with_count": "{count, plural, one {Partagé avec 1 personne} other {Partagé avec # personnes}}",
     "only_you": "Vous seul",
-    "empty_folder_title": "Ce dossier est vide",
-    "empty_folder_read_only": "Vous ne pouvez pas ajouter de fichiers à ce dossier.",
+    "empty_folder_title": "Dossier vide",
+    "empty_folder_read_only": "Lecture seule",
     "choose_account": "Choisir un compte",
     "drop_to_upload": "Déposer pour téléverser dans {folder}",
     "uploading_count": "Téléversement {current} sur {total}",
@@ -3631,10 +3631,7 @@
     "zoom_out": "Zoom arrière",
     "zoom_reset": "Ajuster à l'écran",
     "rotate": "Pivoter",
-    "close_preview": "Fermer",
-    "sidebar_hint": "Ajoutez des dossiers aux favoris et ouvrez des fichiers pour les retrouver ici.",
-    "details_hint": "Sélectionnez un fichier ou un dossier pour afficher ses détails.",
-    "empty_folder_description": "Déposez des fichiers ici ou téléversez-les depuis votre appareil."
+    "close_preview": "Fermer"
   },
   "smime": {
     "your_certificates": "Vos certificats",

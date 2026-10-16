@@ -87,9 +87,6 @@ export function FileDetailsPanel({
           <Row label={t("size")} value={formatFileSize(totalSize(items))} />
           {selection.length <= 1 && <Row label={t("path")} value={path} mono />}
         </dl>
-        {selection.length <= 1 && (
-          <p className="text-xs text-muted-foreground">{t("details_hint")}</p>
-        )}
       </div>,
     );
   }
