@@ -36,3 +36,10 @@ revient en arrière. Sadik : corriger les quatre.
   pas retenus.
 - Les **modèles de messages**, qui ont leur propre règle de fusion, ne
   changent pas.
+
+## État — livré le 16 oct. 2026
+
+Les quatre lots sont en ligne (418b6e12, 3510dd3c, c206acd6, 95aa1b63).
+Éprouvé sur le site, deux onglets : celui qui reste ouvert prend le thème
+choisi dans l'autre, et ne le défait plus ; la page de connexion suivante
+s'ouvre sur ce thème.
