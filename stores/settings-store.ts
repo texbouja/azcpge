@@ -116,12 +116,18 @@ export function registerTemplateSyncBridge(
   subscribe(() => onTemplateStoreChange?.());
 }
 
-async function syncSettingsJob(job: SettingsSyncJob, retries = 1): Promise<void> {
+// Ce que le navigateur laisse partir avec `keepalive` : 64 Kio pour tous les envois en cours.
+const KEEPALIVE_MAX_OCTETS = 60_000;
+
+async function syncSettingsJob(job: SettingsSyncJob, retries = 1, opts?: { enPartant?: boolean }): Promise<void> {
   syncLog('Syncing settings to server for', job.username);
+  const body = JSON.stringify(job);
   const res = await apiFetch('/api/settings', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(job),
+    body,
+    // La page se ferme : l'envoi lui survit, s'il tient dans ce que le navigateur accepte.
+    keepalive: !!opts?.enPartant && new Blob([body]).size <= KEEPALIVE_MAX_OCTETS,
   });
   if (res.status === 404) {
     syncWarn('Settings sync endpoint returned 404, disabling sync');
@@ -1481,6 +1487,23 @@ if (typeof window !== 'undefined') {
     if (useSettingsStore.getState().settingsSyncDisabled) return;
     triggerSync();
   };
+  // **Rien ne se perd en partant** (azcpge 0.01.2, lot 2) : un changement part
+  // deux secondes après coup ; fait juste avant de fermer l'onglet ou de
+  // recharger, il n'arrivait jamais au serveur, qui rendait l'ancienne valeur
+  // à la connexion suivante. Une page cachée ou fermée l'envoie aussitôt.
+  const envoyerEnPartant = () => {
+    if (!syncTimeout) return;
+    clearTimeout(syncTimeout);
+    syncTimeout = null;
+    const job = pendingSync;
+    pendingSync = null;
+    if (job) void syncSettingsJob(job, 0, { enPartant: true }).catch((error) => syncError('Settings sync error:', error));
+  };
+  window.addEventListener('pagehide', envoyerEnPartant);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') envoyerEnPartant();
+  });
+
   // **Les onglets se suivent** (azcpge 0.01.2, lot 1) : chaque onglet tenait
   // sa copie des réglages et du thème, et le premier changement d'un vieil
   // onglet la réécrivait entière — dans le navigateur et sur le serveur. Ce

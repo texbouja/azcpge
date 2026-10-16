@@ -60,3 +60,30 @@ describe('les onglets se suivent', () => {
     expect(envoye.density).toBe('compact');
   });
 });
+
+/** **Rien ne se perd en partant** (0.01.2, lot 2). */
+describe('un changement fait juste avant de partir', () => {
+  beforeEach(() => {
+    apiFetch.mockReset();
+    apiFetch.mockResolvedValue(reponse({ ok: true }));
+    localStorage.clear();
+    useSettingsStore.getState().disableSync();
+    useSettingsStore.getState().resetToDefaults();
+    useSettingsStore.getState().enableSync(...A);
+  });
+
+  it('part aussitôt que la page se cache, et survit à sa fermeture', () => {
+    useSettingsStore.getState().updateSetting('fontSize', 'small');
+    expect(envois()).toHaveLength(0);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(envois()).toHaveLength(1);
+    const init = envois()[0][1] as RequestInit;
+    expect(init.keepalive).toBe(true);
+    expect(JSON.parse(init.body as string).settings.fontSize).toBe('small');
+  });
+
+  it("une page cachée sans rien en attente n'envoie rien", () => {
+    window.dispatchEvent(new Event('pagehide'));
+    expect(envois()).toHaveLength(0);
+  });
+});
