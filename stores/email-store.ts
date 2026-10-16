@@ -2610,6 +2610,7 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
     set({
       isLoading: true,
       error: null,
+      listeIllisible: false,
       searchQuery: query,
       emails: [],
       hasMoreEmails: false,
@@ -2686,6 +2687,7 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
       if (controller.signal.aborted) return;
       set({
         error: error instanceof Error ? error.message : "Failed to search emails",
+        listeIllisible: true,
         isLoading: false,
         emails: [],
         externalSearchResults: [],
@@ -2708,6 +2710,7 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
     set({
       isLoading: true,
       error: null,
+      listeIllisible: false,
       emails: [],
       hasMoreEmails: false,
       totalEmails: 0,
@@ -2790,6 +2793,7 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
       if (controller.signal.aborted) return;
       set({
         error: error instanceof Error ? error.message : "Failed to search emails",
+        listeIllisible: true,
         isLoading: false,
         emails: [],
         externalSearchResults: [],

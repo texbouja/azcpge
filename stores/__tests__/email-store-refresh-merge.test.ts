@@ -161,3 +161,14 @@ describe('une liste illisible', () => {
     expect(useEmailStore.getState().emails.map((e) => e.id)).toEqual(['a']);
   });
 });
+
+describe('une recherche illisible', () => {
+  it("ne se lit pas comme « aucun résultat »", async () => {
+    useSettingsStore.setState({ emailsPerPage: 3 });
+    useEmailStore.setState({ selectedMailbox: 'd', mailboxes: [draftsMailbox], accountMailboxes: {}, emails: [], listeIllisible: false });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const enPanne = { searchEmails: vi.fn(async () => { throw new Error('unsupportedFilter'); }) } as unknown as IJMAPClient;
+    await useEmailStore.getState().searchEmails(enPanne, 'conseil');
+    expect(useEmailStore.getState().listeIllisible).toBe(true);
+  });
+});
