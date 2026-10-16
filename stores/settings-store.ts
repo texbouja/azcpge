@@ -30,6 +30,22 @@ let syncServerUrl: string | null = null;
 let syncTimeout: ReturnType<typeof setTimeout> | null = null;
 let pendingSync: SettingsSyncJob | null = null;
 let isLoadingFromServer = false;
+// Vrai le temps de relire ce qu'un autre onglet a écrit (0.01.2, lot 1).
+let suitUnAutreOnglet = false;
+
+// La relecture de localStorage est synchrone : le drapeau ne couvre qu'elle, et
+// un changement de l'utilisateur juste après n'est jamais pris pour un écho.
+function suivreUnAutreOnglet(relire: () => Promise<void> | void, appliquer: () => void): void {
+  suitUnAutreOnglet = true;
+  try {
+    void relire();
+    appliquer();
+    // Un envoi qui attendait partirait avec la copie d'avant : il part avec celle-ci.
+    if (pendingSync) pendingSync = { ...pendingSync, settings: JSON.parse(useSettingsStore.getState().exportSettings()) };
+  } finally {
+    suitUnAutreOnglet = false;
+  }
+}
 
 const SYNC_DEBOUNCE_MS = 2000;
 
@@ -1422,7 +1438,7 @@ if (typeof window !== 'undefined') {
   applyAnimations(store.animationsEnabled);
 
   const triggerSync = () => {
-    if (!syncEnabled || !syncUsername || !syncServerUrl || isLoadingFromServer) return;
+    if (!syncEnabled || !syncUsername || !syncServerUrl || isLoadingFromServer || suitUnAutreOnglet) return;
     pendingSync = {
       username: syncUsername,
       serverUrl: syncServerUrl,
@@ -1465,6 +1481,29 @@ if (typeof window !== 'undefined') {
     if (useSettingsStore.getState().settingsSyncDisabled) return;
     triggerSync();
   };
+  // **Les onglets se suivent** (azcpge 0.01.2, lot 1) : chaque onglet tenait
+  // sa copie des réglages et du thème, et le premier changement d'un vieil
+  // onglet la réécrivait entière — dans le navigateur et sur le serveur. Ce
+  // qu'un autre onglet écrit se relit ici ; l'onglet qui l'a écrit l'a déjà
+  // envoyé, celui-ci ne le renvoie pas.
+  window.addEventListener('storage', (event) => {
+    if (event.storageArea !== window.localStorage) return;
+    if (event.key === 'settings-storage') {
+      suivreUnAutreOnglet(useSettingsStore.persist.rehydrate, () => {
+        const s = useSettingsStore.getState();
+        applyFontSize(s.fontSize);
+        applyDensity(s.density);
+        applyAnimations(s.animationsEnabled);
+      });
+    } else if (event.key === 'theme-storage') {
+      suivreUnAutreOnglet(useThemeStore.persist.rehydrate, () => {
+        // Le mode est réappliqué par la réhydratation ; le thème choisi, ici.
+        const { activeThemeId, activateTheme } = useThemeStore.getState();
+        activateTheme(activeThemeId);
+      });
+    }
+  });
+
   // Ensure template-store is loaded (and the bridge registered) even before
   // any UI component imports it, so the first sync push already carries the
   // templates. Best effort: the UI imports the store itself when it needs it,

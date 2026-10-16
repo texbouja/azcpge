@@ -1,0 +1,62 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+/**
+ * **Les onglets se suivent** (0.01.2, lot 1) : ce qu'un autre onglet écrit se
+ * relit, et un vieil onglet ne défait plus, au premier changement, ce qui a
+ * été choisi ailleurs — ni dans le navigateur, ni sur le serveur.
+ */
+const apiFetch = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/browser-navigation', () => ({ apiFetch, withBasePath: (p: string) => p }));
+
+import { useSettingsStore } from '../settings-store';
+import { useThemeStore } from '../theme-store';
+
+const A = ['a@mpstar.ma', 'https://az.mpstar.ma'] as const;
+const reponse = (corps: unknown, status = 200) => new Response(JSON.stringify(corps), { status, headers: { 'Content-Type': 'application/json' } });
+const envois = () => apiFetch.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'POST');
+
+/** Ce qu'écrit un autre onglet : la même clé, une autre valeur, et l'événement que le navigateur envoie aux autres. */
+function unAutreOngletEcrit(cle: string, changer: (etat: Record<string, unknown>) => void) {
+  const stocke = JSON.parse(localStorage.getItem(cle) ?? '{"state":{},"version":0}');
+  changer(stocke.state);
+  localStorage.setItem(cle, JSON.stringify(stocke));
+  window.dispatchEvent(new StorageEvent('storage', { key: cle, storageArea: localStorage }));
+}
+
+describe('les onglets se suivent', () => {
+  beforeEach(async () => {
+    vi.useRealTimers();
+    apiFetch.mockReset();
+    apiFetch.mockResolvedValue(reponse({ ok: true }));
+    localStorage.clear();
+    useSettingsStore.getState().disableSync();
+    useSettingsStore.getState().resetToDefaults();
+    useThemeStore.getState().activateTheme(null);
+    useSettingsStore.getState().enableSync(...A);
+  });
+
+  it("un réglage changé ailleurs vaut ici, et ne repart pas d'ici", async () => {
+    unAutreOngletEcrit('settings-storage', (s) => { s.fontSize = 'large'; });
+    expect(useSettingsStore.getState().fontSize).toBe('large');
+    await new Promise((r) => setTimeout(r, 2200));
+    expect(envois()).toHaveLength(0);
+  });
+
+  it('le thème choisi ailleurs vaut ici', async () => {
+    unAutreOngletEcrit('theme-storage', (s) => { s.activeThemeId = 'builtin-nord'; });
+    expect(useThemeStore.getState().activeThemeId).toBe('builtin-nord');
+    expect(document.getElementById('active-theme')?.textContent).toContain('#eceff4');
+  });
+
+  it("le changement suivant d'un vieil onglet ne défait pas le choix d'un autre", async () => {
+    unAutreOngletEcrit('theme-storage', (s) => { s.activeThemeId = 'builtin-nord'; });
+    unAutreOngletEcrit('settings-storage', (s) => { s.fontSize = 'large'; });
+    // L'onglet, resté ouvert, change autre chose.
+    useSettingsStore.getState().updateSetting('density', 'compact');
+    expect(JSON.parse(localStorage.getItem('theme-storage')!).state.activeThemeId).toBe('builtin-nord');
+    await vi.waitFor(() => expect(envois()).toHaveLength(1), { timeout: 4000 });
+    const envoye = JSON.parse((envois()[0][1] as RequestInit).body as string).settings;
+    expect(envoye.fontSize).toBe('large');
+    expect(envoye.density).toBe('compact');
+  });
+});
