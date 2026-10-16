@@ -32,6 +32,13 @@ export interface WopiTokenPayload {
   username: string;
   accountId: string;
   fileId: string;
+  /**
+   * **Une pièce d'un message** (0.41, lot 9, transposé de l'amont #1047),
+   * ouverte en lecture : un blob n'a ni nom, ni type, ni taille à lui — le
+   * lancement les note ici pour CheckFileInfo et GetFile. Absente : un nœud
+   * de *Files*.
+   */
+  piece?: { blobId: string; nom: string; type: string; taille: number };
   canWrite: boolean;
   /** Browser origin that embeds the editor iframe (WOPI PostMessageOrigin). */
   origin: string;

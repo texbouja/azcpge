@@ -14,6 +14,14 @@ import { nomDeLAdresse } from '@/lib/wopi/porteur';
  * cookie on these requests.
  */
 
+/**
+ * ONLYOFFICE treats a document the user may not edit as forced into view
+ * mode and warns about it ("Error code: -103" on 9.1), even when the document
+ * was opened through the view action. UserCanReview keeps it off that path,
+ * and with SupportsReviewing false it grants nothing (amont a2e36e6e, #1187).
+ */
+const VIEW_ONLY_INFO = { UserCanReview: true, SupportsReviewing: false };
+
 /** GET = CheckFileInfo */
 export async function GET(
   request: NextRequest,
@@ -24,6 +32,27 @@ export async function GET(
     const auth = await wopiContext(request, fileId);
     if (!auth) {
       return NextResponse.json({ error: 'Invalid access token' }, { status: 401 });
+    }
+
+    // **Une pièce de message** (0.41, lot 9) : en lecture, sans verrou ; le blob
+    // ne change jamais, son identifiant tient lieu de version.
+    const { piece } = auth.payload;
+    if (piece) {
+      return NextResponse.json({
+        BaseFileName: piece.nom,
+        Size: piece.taille,
+        OwnerId: auth.payload.username,
+        UserId: auth.payload.username,
+        UserFriendlyName: await nomDeLAdresse(auth.payload.username),
+        UserCanWrite: false,
+        ReadOnly: true,
+        UserCanNotWriteRelative: true,
+        SupportsUpdate: false,
+        SupportsLocks: false,
+        ...VIEW_ONLY_INFO,
+        Version: piece.blobId,
+        PostMessageOrigin: auth.payload.origin,
+      });
     }
 
     const node = await getWopiFileNode(auth.ctx, auth.payload.accountId, auth.noeud);
@@ -43,6 +72,7 @@ export async function GET(
       // Les verrous, tenus par le socle (0.50, lot 2).
       SupportsLocks: true,
       SupportsGetLock: true,
+      ...(auth.payload.canWrite ? {} : VIEW_ONLY_INFO),
       LastModifiedTime: node.modified,
       Version: node.blobId,
       PostMessageOrigin: auth.payload.origin,

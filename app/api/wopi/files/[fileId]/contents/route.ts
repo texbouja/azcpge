@@ -45,14 +45,16 @@ export async function GET(
       return NextResponse.json({ error: 'Invalid access token' }, { status: 401 });
     }
 
-    const node = await getWopiFileNode(auth.ctx, auth.payload.accountId, auth.noeud);
-    if (!node || !node.blobId) {
+    // Une pièce de message (0.41, lot 9) : son blob, tel que le lancement l'a noté.
+    const { piece } = auth.payload;
+    const node = piece ? null : await getWopiFileNode(auth.ctx, auth.payload.accountId, auth.noeud);
+    if (!piece && (!node || !node.blobId)) {
       return NextResponse.json({ error: 'File not found' }, { status: 404 });
     }
 
-    const upstream = await downloadFileBlob(
-      auth.ctx, auth.payload.accountId, node.blobId, node.name, node.type,
-    );
+    const upstream = piece
+      ? await downloadFileBlob(auth.ctx, auth.payload.accountId, piece.blobId, piece.nom, piece.type)
+      : await downloadFileBlob(auth.ctx, auth.payload.accountId, node!.blobId!, node!.name, node!.type);
     if (!upstream.ok) {
       return NextResponse.json({ error: 'Blob download failed' }, { status: 502 });
     }

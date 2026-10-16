@@ -189,3 +189,11 @@ un fichier partagé se joint sous le compte de l'utilisateur, Stalwart
 l'acceptant pour qui le partage le laisse lire (`has_access_blob`, FileNode,
 v0.16.24). La seconde n'existe pas non plus pour un fichier du poste ; un
 envoi trop lourd se dit refusé depuis le lot 7.
+
+**Chemin écarté** (lot 9) : le `wopiDocumentId` de l'amont (un condensé du
+serveur, du compte et de l'identifiant) et son champ `kind`. L'identifiant
+`compte~nœud` du socle (0.50) tient déjà l'unicité ; une pièce y prend le
+nœud `piece.<blobId>`, et le laissez-passer porte la pièce (`piece`) —
+son nom, son type, sa taille, que le blob n'a pas. Repris tels quels :
+`probeBlob` (avec l'abandon de a4bc303f) et `VIEW_ONLY_INFO` (a2e36e6e),
+qui vaut aussi pour un fichier de *Files* ouvert en lecture.

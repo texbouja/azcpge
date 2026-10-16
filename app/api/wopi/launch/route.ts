@@ -5,16 +5,19 @@ import { configManager } from '@/lib/admin/config-manager';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
 import { getWopiActions, buildWopiActionUrl } from '@/lib/wopi/discovery';
-import { getWopiFileNode } from '@/lib/wopi/files';
+import { getWopiFileNode, probeBlob } from '@/lib/wopi/files';
 import { mintWopiToken } from '@/lib/wopi/token';
-import { idWopi } from '@/lib/wopi/identifiant';
+import { idWopi, noeudDeLaPiece } from '@/lib/wopi/identifiant';
 import { identiteDuSocle } from '@/lib/identite/mode';
 import { droitsDuPorteur, porteurDeLaSession } from '@/lib/wopi/porteur';
 import { origineDe } from '@/lib/lms/origine';
 
 /**
- * POST /api/wopi/launch  { fileId: string, accountId?: string }
+ * POST /api/wopi/launch
+ *   { fileId: string, accountId?: string }                              - un nœud de Files
+ *   { blobId: string, name: string, type?: string, accountId?: string } - une pièce de message (0.41, lot 9)
  *
+ * Une pièce s'ouvre toujours en lecture (amont #1047).
  * Mints a WOPI access token scoped to one file node and returns the editor
  * URL to POST it to (#425). Session-authenticated - this is the only WOPI
  * route the browser calls; everything under /api/wopi/files is called by the
@@ -38,10 +41,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
 
-    const body = (await request.json().catch(() => null)) as { fileId?: unknown; accountId?: unknown } | null;
-    const fileId = typeof body?.fileId === 'string' ? body.fileId : '';
-    if (!fileId) {
-      return NextResponse.json({ error: 'fileId is required' }, { status: 400 });
+    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    const str = (key: string): string => (typeof body?.[key] === 'string' ? (body[key] as string) : '');
+    const fileId = str('fileId');
+    const blobId = str('blobId');
+    const nomDeLaPiece = str('name').trim();
+    if (!fileId && !blobId) {
+      return NextResponse.json({ error: 'fileId or blobId is required' }, { status: 400 });
+    }
+    if (blobId && !nomDeLaPiece) {
+      return NextResponse.json({ error: 'name is required for attachments' }, { status: 400 });
     }
 
     const actions = await getWopiActions();
@@ -57,11 +66,12 @@ export async function POST(request: NextRequest) {
     const trusted = creds.trusted || new URL(serverUrl).origin === request.nextUrl.origin;
     const ctx = { serverUrl, authHeader: creds.authHeader, trusted };
 
-    let accountId = typeof body?.accountId === 'string' ? body.accountId : '';
+    let accountId = str('accountId');
     if (!accountId) {
       const session = await fetchJmapSession(serverUrl, creds.authHeader, { trusted });
+      const capacite = blobId ? 'urn:ietf:params:jmap:mail' : 'urn:ietf:params:jmap:filenode';
       accountId =
-        session?.primaryAccounts?.['urn:ietf:params:jmap:filenode'] ||
+        session?.primaryAccounts?.[capacite] ||
         Object.keys(session?.accounts ?? {})[0] ||
         '';
     }
@@ -69,16 +79,35 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'No files account' }, { status: 404 });
     }
 
-    const node = await getWopiFileNode(ctx, accountId, fileId);
-    if (!node || !node.blobId) {
-      return NextResponse.json({ error: 'File not found' }, { status: 404 });
+    let nom: string;
+    let taille: number;
+    let modifiable: boolean;
+    let piece: { blobId: string; nom: string; type: string; taille: number } | undefined;
+    if (blobId) {
+      // La pièce se lit-elle sous ce compte ? Et sa taille, que CheckFileInfo dira.
+      const type = str('type');
+      const sondee = await probeBlob(ctx, accountId, blobId, nomDeLaPiece, type);
+      if (!sondee) {
+        return NextResponse.json({ error: 'Attachment not found' }, { status: 404 });
+      }
+      nom = nomDeLaPiece;
+      taille = sondee.size ?? (typeof body?.size === 'number' && body.size >= 0 ? body.size : 0);
+      modifiable = false;
+      piece = { blobId, nom, type, taille };
+    } else {
+      const node = await getWopiFileNode(ctx, accountId, fileId);
+      if (!node || !node.blobId) {
+        return NextResponse.json({ error: 'File not found' }, { status: 404 });
+      }
+      nom = node.name;
+      taille = node.size ?? 0;
+      modifiable = node.myRights ? !!node.myRights.mayModifyContent : true;
     }
 
-    const ext = node.name.split('.').pop()?.toLowerCase() || '';
-    const modifiable = node.myRights ? !!node.myRights.mayModifyContent : true;
+    const ext = nom.split('.').pop()?.toLowerCase() || '';
     const canWrite = porteur ? droitsDuPorteur(porteur, modifiable).ecrire : modifiable;
     // Un document vide est un document neuf (0.50, lot 6) : OnlyOffice le crée par `editnew`.
-    const neuf = canWrite && (node.size ?? 0) === 0 ? actions.editnew[ext] : undefined;
+    const neuf = canWrite && taille === 0 ? actions.editnew[ext] : undefined;
     const urlsrc = neuf || (canWrite && actions.edit[ext]) || actions.view[ext] || actions.edit[ext];
     if (!urlsrc) {
       return NextResponse.json({ error: 'File type not supported by the editor' }, { status: 415 });
@@ -95,7 +124,7 @@ export async function POST(request: NextRequest) {
       configManager.get<string>('wopiHostUrl', '').trim().replace(/\/+$/, '') ||
       publique;
     // Unique sur la plateforme (`compte~nœud`) : OnlyOffice réunit qui ouvre le même (0.50).
-    const unique = idWopi(accountId, fileId);
+    const unique = idWopi(accountId, piece ? noeudDeLaPiece(piece.blobId) : fileId);
     const wopiSrc = `${hostBase}/api/wopi/files/${encodeURIComponent(unique)}`;
 
     const { token, expiresAt } = mintWopiToken({
@@ -104,6 +133,7 @@ export async function POST(request: NextRequest) {
       username: porteur?.adresse ?? creds.username,
       accountId,
       fileId: unique,
+      ...(piece ? { piece } : {}),
       canWrite: editable,
       origin: publique,
     });
