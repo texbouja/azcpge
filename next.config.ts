@@ -41,6 +41,9 @@ if (basePath && !basePath.startsWith("/")) {
 const nextConfig: NextConfig = {
   output: "standalone",
   allowedDevOrigins: ["192.168.1.51"],
+  // `next dev` réécrivait AGENTS.md et CLAUDE.md dès qu'il voyait un agent :
+  // ces fichiers sont ceux du dépôt, pas les siens (amont a4bc303f).
+  agentRules: false,
   basePath: basePath || undefined,
   // esbuild ships native binaries + a README the bundler can't parse; load
   // it from node_modules at runtime instead of trying to bundle it. Used by
