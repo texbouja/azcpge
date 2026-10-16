@@ -2389,7 +2389,8 @@
       "courrier_le": "email {date}",
       "courrier_le_titre": "Email sent to the student",
       "courrier_attente": "Waiting for the account · {nom}"
-    }
+    },
+    "reglages_refuses": "Settings not saved on the server"
   },
   "errors": {
     "page_error_title": "Something went wrong",

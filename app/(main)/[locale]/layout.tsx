@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { IntlProvider } from "@/components/providers/intl-provider";
+import { ReglagesRefuses } from "@/components/providers/reglages-refuses";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { CalendarAlertProvider } from "@/components/providers/calendar-alert-provider";
 import { EmbeddedBridgeProvider } from "@/components/providers/embedded-bridge-provider";
@@ -46,6 +47,7 @@ export default async function LocaleLayout({
               <TourProvider>
                 <ProtocolLaunchHandlerProvider>
                   <SessionGuard />
+                  <ReglagesRefuses />
                   <MemoireDuRetour />
                   <PorteDEntree />
                   <ProInterfaceRedirect />

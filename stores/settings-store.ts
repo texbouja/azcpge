@@ -116,6 +116,22 @@ export function registerTemplateSyncBridge(
   subscribe(() => onTemplateStoreChange?.());
 }
 
+/**
+ * **Le refus se dit** (azcpge 0.01.2, lot 4) : un enregistrement refusé
+ * éteignait la synchronisation pour la session sans un mot, et les
+ * changements suivants revenaient en arrière à la connexion d'après.
+ * L'événement se dit une fois par connexion ; `ReglagesRefuses` l'affiche.
+ * Le mode assistance (lecture seule) refuse à bon droit : il ne se dit pas.
+ */
+export const REGLAGES_REFUSES = 'azcpge:reglages-refuses';
+let refusSignale = false;
+
+function signalerLeRefus(): void {
+  if (refusSignale || typeof window === 'undefined') return;
+  refusSignale = true;
+  window.dispatchEvent(new Event(REGLAGES_REFUSES));
+}
+
 // Ce que le navigateur laisse partir avec `keepalive` : 64 Kio pour tous les envois en cours.
 const KEEPALIVE_MAX_OCTETS = 60_000;
 
@@ -132,9 +148,12 @@ async function syncSettingsJob(job: SettingsSyncJob, retries = 1, opts?: { enPar
   if (res.status === 404) {
     syncWarn('Settings sync endpoint returned 404, disabling sync');
     syncEnabled = false;
+    signalerLeRefus();
   } else if (res.status === 403) {
+    const corps = await res.json().catch(() => ({}));
     syncWarn('Settings sync rejected (identity mismatch), disabling sync');
     syncEnabled = false;
+    if (corps?.error !== 'lecture_seule') signalerLeRefus();
   } else if (res.status >= 500 && retries > 0) {
     const body = await res.json().catch(() => ({}));
     syncWarn('Settings sync got server error:', body.error || `status ${res.status}`, '- retrying...');
@@ -143,6 +162,7 @@ async function syncSettingsJob(job: SettingsSyncJob, retries = 1, opts?: { enPar
   } else if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     syncError('Settings sync failed:', body.error || `status ${res.status}`);
+    signalerLeRefus();
   } else {
     syncLog('Settings synced to server successfully');
   }
@@ -1175,6 +1195,7 @@ export const useSettingsStore = create<SettingsState>()(
         syncUsername = username;
         syncServerUrl = serverUrl;
         syncEnabled = true;
+        refusSignale = false;
         syncLog('Settings sync enabled for', username);
       },
 

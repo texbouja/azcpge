@@ -2389,7 +2389,8 @@
       "courrier_le": "courrier {date}",
       "courrier_le_titre": "Courrier envoyé à l'élève",
       "courrier_attente": "En attente du compte · {nom}"
-    }
+    },
+    "reglages_refuses": "Paramètres non enregistrés sur le serveur"
   },
   "errors": {
     "page_error_title": "Une erreur s'est produite",

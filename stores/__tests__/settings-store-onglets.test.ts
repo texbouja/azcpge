@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const apiFetch = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/browser-navigation', () => ({ apiFetch, withBasePath: (p: string) => p }));
 
-import { useSettingsStore } from '../settings-store';
+import { REGLAGES_REFUSES, useSettingsStore } from '../settings-store';
 import { useThemeStore } from '../theme-store';
 
 const A = ['a@mpstar.ma', 'https://az.mpstar.ma'] as const;
@@ -127,5 +127,34 @@ describe('la synchronisation éteinte', () => {
     useSettingsStore.getState().updateSetting('settingsSyncDisabled', false);
     await useSettingsStore.getState().flushSync();
     expect(envois()).toHaveLength(1);
+  });
+});
+
+/** **Le refus se dit** (0.01.2, lot 4). */
+describe('un enregistrement refusé', () => {
+  const ecoute = vi.fn();
+  beforeEach(() => {
+    apiFetch.mockReset();
+    localStorage.clear();
+    useSettingsStore.getState().disableSync();
+    useSettingsStore.getState().resetToDefaults();
+    useSettingsStore.getState().enableSync(...A);
+    ecoute.mockReset();
+    window.addEventListener(REGLAGES_REFUSES, ecoute);
+  });
+
+  it('se dit, une fois', async () => {
+    apiFetch.mockResolvedValue(reponse({ error: 'Identity mismatch' }, 403));
+    useSettingsStore.getState().updateSetting('fontSize', 'large');
+    await useSettingsStore.getState().flushSync();
+    useSettingsStore.getState().enableSync(...A);
+    expect(ecoute).toHaveBeenCalledTimes(1);
+  });
+
+  it("ne se dit pas en mode assistance, qui refuse à bon droit", async () => {
+    apiFetch.mockResolvedValue(reponse({ error: 'lecture_seule' }, 403));
+    useSettingsStore.getState().updateSetting('fontSize', 'large');
+    await useSettingsStore.getState().flushSync();
+    expect(ecoute).not.toHaveBeenCalled();
   });
 });
