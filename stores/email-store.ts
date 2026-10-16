@@ -65,6 +65,8 @@ interface EmailStore {
   isLoadingEmail: boolean; // Track when a full email is being fetched
   isLoadingMore: boolean; // Track when loading more emails (pagination)
   error: string | null;
+  /** azcpge (0.41, lot 7) : la dernière lecture de la liste a échoué — ce n'est pas un dossier vide. */
+  listeIllisible: boolean;
   searchQuery: string;
   quota: { used: number; total: number } | null;
   processingReadStatus: Set<string>; // Track emails being marked as read/unread
@@ -1282,6 +1284,7 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
   isLoadingEmail: false,
   isLoadingMore: false,
   error: null,
+  listeIllisible: false,
   searchQuery: "",
   quota: null,
   processingReadStatus: new Set(),
@@ -1568,7 +1571,7 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
     const background = opts?.background ?? false;
     // Loading a real mailbox is a fresh navigation (leaving any cross view), so
     // drop the unread/starred retain set.
-    set(background ? { error: null, retainedInViewIds: new Set() } : { isLoading: true, error: null, retainedInViewIds: new Set() }); // Keep previous emails visible during transition
+    set(background ? { error: null, listeIllisible: false, retainedInViewIds: new Set() } : { isLoading: true, error: null, listeIllisible: false, retainedInViewIds: new Set() }); // Keep previous emails visible during transition
     try {
       const targetMailboxId = mailboxId || get().selectedMailbox;
       if (targetMailboxId === VIRTUAL_SCHEDULED_MAILBOX_ID) {
@@ -1694,10 +1697,11 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
       // A failed background refresh must not wipe the list it was refreshing -
       // keep the restored/prefetched emails visible and just surface the error.
       if (background) {
-        set({ error: error instanceof Error ? error.message : "Failed to fetch emails" });
+        set({ error: error instanceof Error ? error.message : "Failed to fetch emails", listeIllisible: true });
       } else {
         set({
           error: error instanceof Error ? error.message : "Failed to fetch emails",
+          listeIllisible: true,
           isLoading: false,
           emails: [],
           hasMoreEmails: false,
@@ -3604,8 +3608,9 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
       const sync = get().emailListSync;
       const syncedAccountEmailState = sync ? change.changed[sync.accountId]?.Email : undefined;
       if (accountChanges?.Email || syncedAccountEmailState) {
+        // A delta that could not be read falls back to the full refresh.
         const applied = syncedAccountEmailState
-          ? await get().applyEmailDelta(client, syncedAccountEmailState)
+          ? await get().applyEmailDelta(client, syncedAccountEmailState).catch(() => false)
           : false;
         if (!applied) {
           await get().refreshCurrentMailbox(client);
@@ -3768,7 +3773,7 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
         }
       }
       if (!isCurrentView()) return;
-      set({ emailListSync: syncAfterRefresh });
+      set({ emailListSync: syncAfterRefresh, listeIllisible: false });
 
       const currentEmails = get().emails;
       const previousTotal = get().totalEmails;

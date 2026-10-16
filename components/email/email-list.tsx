@@ -134,6 +134,7 @@ export function EmailList({
   // Search results and cross-account views are always chronological.
   const fetchedListOrder = useEmailStore((state) => state.listOrder);
   const crossView = useEmailStore((state) => state.crossView);
+  const listeIllisible = useEmailStore((state) => state.listeIllisible);
 
   const threadGroups = useMemo(() => {
     const listOrder = searchQuery || crossView || !isFilterEmpty(searchFilters) ? [] : fetchedListOrder;
@@ -522,6 +523,15 @@ export function EmailList({
 
         {isLoading && emails.length === 0 ? (
           <LoadingSkeleton />
+        ) : emails.length === 0 && listeIllisible ? (
+          // azcpge (0.41, lot 7) : une lecture qui échoue n'est pas un dossier vide (incident du 13 oct.).
+          <div role="alert" className="flex flex-col items-center justify-center h-full py-12 gap-3">
+            <AlertTriangle className="w-8 h-8 text-muted-foreground" />
+            <p className="text-base font-medium text-foreground">{t('liste_illisible')}</p>
+            <Button variant="outline" size="sm" onClick={() => { if (client) void useEmailStore.getState().refreshCurrentMailbox(client); }}>
+              {t('reessayer')}
+            </Button>
+          </div>
         ) : emails.length === 0 && !isLoading ? (
           <div className="flex flex-col items-center justify-center h-full py-12">
             <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-muted shadow-lg flex items-center justify-center">

@@ -122,3 +122,42 @@ describe('refreshCurrentMailbox merge', () => {
     expect(useEmailStore.getState().emails.map((e) => e.id)).toEqual(['a']);
   });
 });
+
+describe('refreshCurrentMailbox when the server fails', () => {
+  it('keeps the list on screen instead of emptying it', async () => {
+    useSettingsStore.setState({ emailsPerPage: 3 });
+    const a = makeEmail('a');
+    useEmailStore.setState({
+      selectedMailbox: 'd', mailboxes: [draftsMailbox], accountMailboxes: {}, emails: [a], totalEmails: 1,
+    });
+    const client = { getEmails: vi.fn(async () => { throw new Error('backend down'); }) } as unknown as IJMAPClient;
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await useEmailStore.getState().refreshCurrentMailbox(client);
+
+    expect(useEmailStore.getState().emails).toEqual([a]);
+    expect(useEmailStore.getState().totalEmails).toBe(1);
+  });
+});
+
+/**
+ * azcpge (0.41, lot 7) : une ouverture de dossier qui échoue ne se lit pas
+ * comme un dossier vide (incident du 13 oct., « le courrier paraît vide »).
+ */
+describe('une liste illisible', () => {
+  it("se dit, puis se lève quand la lecture suivante réussit", async () => {
+    useSettingsStore.setState({ emailsPerPage: 3 });
+    useEmailStore.setState({
+      selectedMailbox: 'd', mailboxes: [draftsMailbox], accountMailboxes: {}, emails: [], totalEmails: 0, listeIllisible: false,
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const enPanne = { getEmails: vi.fn(async () => { throw new Error('maxConcurrentRequests'); }) } as unknown as IJMAPClient;
+    await useEmailStore.getState().fetchEmails(enPanne, 'd');
+    expect(useEmailStore.getState().listeIllisible).toBe(true);
+
+    const a = makeEmail('a');
+    await useEmailStore.getState().refreshCurrentMailbox(makeClient([a], 1));
+    expect(useEmailStore.getState().listeIllisible).toBe(false);
+    expect(useEmailStore.getState().emails.map((e) => e.id)).toEqual(['a']);
+  });
+});
