@@ -1,7 +1,7 @@
 import { Limiteur } from './limiteur';
 import { ErreurJmap } from '@/lib/quota/refus';
 import { generateUUID } from '@/lib/utils';
-import type { Email, Mailbox, MailboxRights, StateChange, AccountStates, CollectionChanges, ShareNotification, BusyPeriod, CalendarParticipantIdentity, CalendarEventNotification, Thread, Identity, EmailAddress, ContactCard, AddressBook, AddressBookRights, VacationResponse, Calendar, CalendarComponentType, CalendarRights, CalendarEvent, CalendarEventFilter, CalendarTask, CreateCalendarOptions, FileNode, FileNodeFilter, FileNodeRights, Principal, PushSubscription, EmailPushConfig, EmailSubmission, ScheduledEmail, SendEmailResult, SharedAccount } from "./types";
+import type { DeliveryStatus, Email, Mailbox, MailboxRights, StateChange, AccountStates, CollectionChanges, ShareNotification, BusyPeriod, CalendarParticipantIdentity, CalendarEventNotification, Thread, Identity, EmailAddress, ContactCard, AddressBook, AddressBookRights, VacationResponse, Calendar, CalendarComponentType, CalendarRights, CalendarEvent, CalendarEventFilter, CalendarTask, CreateCalendarOptions, FileNode, FileNodeFilter, FileNodeRights, Principal, PushSubscription, EmailPushConfig, EmailSubmission, ScheduledEmail, SendEmailResult, SharedAccount, RejectedRecipient } from "./types";
 import { fileNameRulesFrom, type FileNameRules } from "@/lib/file-name-rules";
 import type { SieveScript, SieveCapabilities } from "./sieve-types";
 import type { IJMAPClient, KeywordDiscoveryResult, KeywordInfo, KeywordMigration } from "./client-interface";
@@ -531,6 +531,135 @@ const FILE_NODE_MAX_IDS = 200_000;
 function computeHasMore(position: number, emailCount: number, total: number, limit: number): boolean {
   if (total > 0) return (position + emailCount) < total;
   return emailCount === limit;
+}
+
+interface JMAPMethodError {
+  type?: string;
+  description?: string;
+  properties?: string[];
+}
+
+/**
+ * The method errors of a send request. JMAP names a failed call `"error"`
+ * (RFC 8620 §3.6.2), not `"<Method>/error"`. An error after a created
+ * EmailSubmission comes from its implicit onSuccessUpdateEmail /
+ * onSuccessDestroyEmail call: the message has already left, so it is a filing
+ * problem, not a failed send (reporting it as one invites a duplicate resend).
+ *
+ * A refused create ahead of the submission (the Email/set or Email/import of
+ * the message itself) is the failure: the submission's `#creationId` then points at
+ * nothing and Stalwart fails the whole call with "Invalid reference to
+ * non-existing object", which says nothing about why the message was refused.
+ */
+export function sendMethodErrors(
+  methodResponses: JMAPResponse['methodResponses'] | undefined,
+): { failure?: JMAPMethodError; filing?: JMAPMethodError } {
+  let submitted = false;
+  let failure: JMAPMethodError | undefined;
+  let filing: JMAPMethodError | undefined;
+  for (const [name, result] of methodResponses ?? []) {
+    if (name === 'EmailSubmission/set' && Object.keys(result?.created ?? {}).length > 0) {
+      submitted = true;
+    } else if (!submitted && name !== 'EmailSubmission/set' && name !== 'error') {
+      const refused = Object.values((result?.notCreated ?? {}) as Record<string, JMAPMethodError>)[0];
+      if (refused) failure ??= refused;
+    } else if (name === 'error') {
+      if (submitted) filing ??= result;
+      else failure ??= result;
+    }
+  }
+  return { failure, filing };
+}
+
+/** Call id of the deliveryStatus read-back that rides along with a send. */
+const DELIVERY_STATUS_CALL_ID = 'deliveryStatus';
+
+/**
+ * Reads back the deliveryStatus of the submission an earlier call of the same
+ * request creates as `creationId`. Stalwart runs RCPT TO while creating the
+ * submission and records a refused recipient on it as delivered "no" instead
+ * of failing the create, so the set response alone reads as a success - even
+ * when every recipient was refused and nothing was queued (#1123).
+ *
+ * A creation-id reference (RFC 8620 §5.3), not a `#ids` result reference:
+ * Stalwart does not evaluate result references into /set responses.
+ */
+function deliveryStatusCall(accountId: string, creationId: string): JMAPMethodCall {
+  return ['EmailSubmission/get', {
+    accountId,
+    ids: [`#${creationId}`],
+    properties: ['deliveryStatus'],
+  }, DELIVERY_STATUS_CALL_ID];
+}
+
+/**
+ * Splits the deliveryStatus read-back off a send response. It only reports:
+ * an error from it (a failed set leaves its back-reference dangling) must not
+ * be taken for a failed send or a filing problem by sendMethodErrors.
+ */
+function takeDeliveryStatus(response: JMAPResponse): {
+  response: JMAPResponse;
+  deliveryStatus?: Record<string, DeliveryStatus>;
+} {
+  const entry = response.methodResponses?.find(([, , callId]) => callId === DELIVERY_STATUS_CALL_ID);
+  if (!entry) return { response };
+  const [name, result] = entry;
+  return {
+    response: {
+      ...response,
+      methodResponses: response.methodResponses.filter(([, , callId]) => callId !== DELIVERY_STATUS_CALL_ID),
+    },
+    deliveryStatus: name === 'EmailSubmission/get' ? (result?.list?.[0]?.deliveryStatus ?? undefined) : undefined,
+  };
+}
+
+/**
+ * The recipients a submission's deliveryStatus (RFC 8621 §7) marks as not
+ * delivered, and whether that is all of them - then the message went nowhere.
+ */
+export function rejectedRecipients(deliveryStatus: Record<string, DeliveryStatus> | null | undefined): {
+  rejected: RejectedRecipient[];
+  all: boolean;
+} {
+  const entries = Object.entries(deliveryStatus ?? {});
+  const rejected = entries
+    .filter(([, status]) => status?.delivered === 'no')
+    .map(([email, status]) => ({ email, smtpReply: status.smtpReply?.trim() ?? '' }));
+  return { rejected, all: rejected.length > 0 && rejected.length === entries.length };
+}
+
+/** "a@example.com (550 5.1.2 Mailbox does not exist.), b@example.com" */
+export function formatRejectedRecipients(recipients: RejectedRecipient[]): string {
+  return recipients.map(({ email, smtpReply }) => (smtpReply ? `${email} (${smtpReply})` : email)).join(', ');
+}
+
+/** The server refused every recipient of a send, so nothing went out. */
+export class RecipientsRejectedError extends Error {
+  constructor(readonly recipients: RejectedRecipient[]) {
+    super(`The server rejected every recipient: ${formatRejectedRecipients(recipients)}`);
+    this.name = 'RecipientsRejectedError';
+  }
+}
+
+/**
+ * The send request came back without an EmailSubmission: nothing confirms the
+ * message left, and it may still have. The draft is kept.
+ */
+export class SendUnconfirmedError extends Error {
+  constructor() {
+    super('Send confirmation was not received. Check Sent before sending again. Your draft has been kept.');
+    this.name = 'SendUnconfirmedError';
+  }
+}
+
+/** Throw on a method error of the query that a search request starts with. */
+function assertQuerySucceeded(response: JMAPResponse, what: string): void {
+  const [name, result] = response.methodResponses?.[0] ?? [];
+  if (name === 'error') {
+    const error = new Error(`${what} failed: ${result?.description || result?.type || 'unknown error'}`);
+    (error as Error & { jmapType?: string }).jmapType = result?.type;
+    throw error;
+  }
 }
 
 function hasSubmissionMethod(methodCalls: JMAPMethodCall[]): boolean {
@@ -2921,6 +3050,7 @@ export class JMAPClient implements IJMAPClient {
         }, "1"],
         this.searchSnippetCall(targetAccountId, filter),
       ]);
+      assertQuerySucceeded(response, 'Search');
 
       const queryResponse = response.methodResponses?.[0]?.[1];
       const emails = (response.methodResponses?.[1]?.[1]?.list || []) as Email[];
@@ -2940,8 +3070,9 @@ export class JMAPClient implements IJMAPClient {
 
       return { emails, hasMore, total };
     } catch (error) {
+      // Rethrow: an empty result would read as "No results found".
       console.error('Search failed:', error);
-      return { emails: [], hasMore: false, total: 0 };
+      throw error;
     }
   }
 
@@ -3002,6 +3133,7 @@ export class JMAPClient implements IJMAPClient {
         }, "1"],
         this.searchSnippetCall(targetAccountId, hasFilter ? filter : undefined),
       ]);
+      assertQuerySucceeded(response, 'Search');
 
       const queryResponse = response.methodResponses?.[0]?.[1];
       const emails = (response.methodResponses?.[1]?.[1]?.list || []) as Email[];
@@ -3441,7 +3573,8 @@ export class JMAPClient implements IJMAPClient {
     if (response.methodResponses?.[0]?.[0] === "Email/set") {
       const result = response.methodResponses[0][1];
 
-      if (result.notCreated) {
+      // An empty notCreated map is a success some servers spell out.
+      if (result.notCreated && Object.keys(result.notCreated).length) {
         const errors = result.notCreated;
         const firstError = Object.values(errors)[0] as { description?: string; type?: string };
         console.error('Draft save error:', firstError);
@@ -3640,22 +3773,47 @@ export class JMAPClient implements IJMAPClient {
       create: buildSubmissionCreate("1"),
       onSuccessUpdateEmail,
     }, "1"]);
+    methodCalls.push(deliveryStatusCall(this.getSubmissionAccountId(targetAccountId), "1"));
 
-    const response = await this.request(methodCalls);
+    let response = await this.request(methodCalls);
 
     let createdEmailId: string | undefined;
     let emailSubmissionId: string | undefined;
     let serverSendAt: string | undefined;
     let filingError: string | undefined;
 
+    const statusReadBack = takeDeliveryStatus(response);
+    response = statusReadBack.response;
+
+    // The outgoing copy is created in Drafts, next to the user's own draft.
+    // When the submission fails it never moves to Sent, so remove it before
+    // reporting the failure; the user's draft is kept for the retry.
+    const unsentCopyId = response.methodResponses
+      ?.find(([name]) => name === 'Email/set')?.[1]?.created?.[emailId]?.id as string | undefined;
+    const dropUnsentCopy = async () => {
+      if (!unsentCopyId) return;
+      try {
+        await this.request([["Email/set", { accountId: targetAccountId, destroy: [unsentCopyId] }, "0"]]);
+      } catch (err) {
+        console.error('[sendEmail] removing the unsent copy from Drafts failed:', err);
+      }
+    };
+
+    const { failure, filing } = sendMethodErrors(response.methodResponses);
+    if (failure) {
+      await dropUnsentCopy();
+      console.error('[sendEmail] JMAP method error:', failure);
+      const propsHint = failure.properties?.length ? ` (properties: ${failure.properties.join(', ')})` : '';
+      throw new Error(`${failure.description || `Failed to send email: ${failure.type}`}${propsHint}`);
+    }
+    if (filing) {
+      console.error('[sendEmail] post-send method error:', filing);
+      filingError = filing.description || filing.type || 'post-send filing failed';
+    }
+
     if (response.methodResponses) {
       for (const [methodName, result] of response.methodResponses) {
-        if (methodName.endsWith('/error')) {
-          console.error('[sendEmail] JMAP method error:', methodName, result);
-          throw new Error(result.description || `Failed to send email: ${result.type}`);
-        }
-
-        if (result.notCreated) {
+        if (result.notCreated && Object.keys(result.notCreated).length) {
           // Include method name + full error object so it's clear whether the
           // failure came from Email/set (draft create) or EmailSubmission/set
           // (actual send) and which JMAP error type/properties were returned.
@@ -3671,6 +3829,7 @@ export class JMAPClient implements IJMAPClient {
             `[sendEmail] ${methodName} notCreated:`,
             JSON.stringify(errors, null, 2),
           );
+          if (methodName === 'EmailSubmission/set') await dropUnsentCopy();
           const propsHint = firstError?.properties?.length
             ? ` (properties: ${firstError.properties.join(', ')})`
             : '';
@@ -3708,6 +3867,28 @@ export class JMAPClient implements IJMAPClient {
       }
     }
 
+    // No EmailSubmission came back - a method error, or no answer for it at
+    // all. Nothing confirms the message left: report a failure and keep the
+    // old draft rather than replacing it as if the send had worked.
+    if (!emailSubmissionId) {
+      throw new SendUnconfirmedError();
+    }
+
+    // With every recipient refused nothing was queued, yet the submission
+    // exists and its onSuccessUpdateEmail filed the copy into Sent (#1123).
+    // Drop that copy and keep the old draft: the send failed.
+    const { rejected, all: noneAccepted } = rejectedRecipients(statusReadBack.deliveryStatus);
+    if (noneAccepted) {
+      if (createdEmailId) {
+        try {
+          await this.request([["Email/set", { accountId: targetAccountId, destroy: [createdEmailId] }, "0"]]);
+        } catch (err) {
+          console.error('[sendEmail] removing the unsent copy from Sent failed:', err);
+        }
+      }
+      throw new RecipientsRejectedError(rejected);
+    }
+
     // The message is out (or scheduled) - now it is safe to drop the old
     // draft. A failure here leaves an orphan in Drafts, which is reported as
     // a filing warning rather than a failed send (#849).
@@ -3737,9 +3918,10 @@ export class JMAPClient implements IJMAPClient {
       serverSendAt = await this.getEmailSubmissionSendAt(emailSubmissionId, submissionAccountId);
     }
 
+    const rejectedRecipientsResult = rejected.length ? rejected : undefined;
     return delayedUntil
-      ? { scheduled: true, emailId: createdEmailId, emailSubmissionId, sendAt: serverSendAt, submissionAccountId, filingError }
-      : { scheduled: false, emailId: createdEmailId, emailSubmissionId, submissionAccountId, filingError };
+      ? { scheduled: true, emailId: createdEmailId, emailSubmissionId, sendAt: serverSendAt, submissionAccountId, filingError, rejectedRecipients: rejectedRecipientsResult }
+      : { scheduled: false, emailId: createdEmailId, emailSubmissionId, submissionAccountId, filingError, rejectedRecipients: rejectedRecipientsResult };
   }
 
   /**
@@ -3922,12 +4104,14 @@ export class JMAPClient implements IJMAPClient {
 
     debug.log('calendar', '[iMIP] JMAP response:', JSON.stringify(response.methodResponses, null, 2));
 
+    const { failure: replyError } = sendMethodErrors(response.methodResponses);
+    if (replyError) {
+      debug.error('[iMIP] method error:', replyError);
+      throw new Error(replyError.description || `iMIP reply failed: ${replyError.type}`);
+    }
+
     if (response.methodResponses) {
-      for (const [methodName, result] of response.methodResponses) {
-        if (methodName.endsWith('/error')) {
-          debug.error('[iMIP] method error:', methodName, result);
-          throw new Error(result.description || `iMIP reply failed: ${result.type}`);
-        }
+      for (const [, result] of response.methodResponses) {
         if (result.notCreated) {
           const firstError = Object.values(result.notCreated)[0] as { description?: string; type?: string };
           debug.error('[iMIP] create error:', JSON.stringify(result.notCreated, null, 2));
@@ -4102,11 +4286,13 @@ export class JMAPClient implements IJMAPClient {
 
     const response = await this.request(methodCalls);
 
+    const { failure: invitationError } = sendMethodErrors(response.methodResponses);
+    if (invitationError) {
+      throw new Error(invitationError.description || `iMIP invitation failed: ${invitationError.type}`);
+    }
+
     if (response.methodResponses) {
-      for (const [methodName, result] of response.methodResponses) {
-        if (methodName.endsWith('/error')) {
-          throw new Error(result.description || `iMIP invitation failed: ${result.type}`);
-        }
+      for (const [, result] of response.methodResponses) {
         if (result.notCreated) {
           const firstError = Object.values(result.notCreated)[0] as { description?: string; type?: string };
           throw new Error(firstError?.description || firstError?.type || 'Failed to send iMIP invitation');
@@ -4256,11 +4442,13 @@ export class JMAPClient implements IJMAPClient {
 
     const response = await this.request(methodCalls);
 
+    const { failure: cancellationError } = sendMethodErrors(response.methodResponses);
+    if (cancellationError) {
+      throw new Error(cancellationError.description || `iMIP cancellation failed: ${cancellationError.type}`);
+    }
+
     if (response.methodResponses) {
-      for (const [methodName, result] of response.methodResponses) {
-        if (methodName.endsWith('/error')) {
-          throw new Error(result.description || `iMIP cancellation failed: ${result.type}`);
-        }
+      for (const [, result] of response.methodResponses) {
         if (result.notCreated) {
           const firstError = Object.values(result.notCreated)[0] as { description?: string; type?: string };
           throw new Error(firstError?.description || firstError?.type || 'Failed to send iMIP cancellation');
@@ -5049,7 +5237,7 @@ export class JMAPClient implements IJMAPClient {
       return { isValid: true };
     }
 
-    if (response.methodResponses?.[0]?.[0]?.endsWith('/error')) {
+    if (response.methodResponses?.[0]?.[0] === 'error') {
       const error = response.methodResponses[0][1];
       return { isValid: false, errors: [error.description || "Validation failed"] };
     }
@@ -8435,20 +8623,37 @@ export class JMAPClient implements IJMAPClient {
           },
         } : {}),
       }, '1'],
+      deliveryStatusCall(this.getSubmissionAccountId(), 'raw-submit'),
     ];
 
-    const response = await this.request(methodCalls);
+    const { response, deliveryStatus } = takeDeliveryStatus(await this.request(methodCalls));
     let emailId: string | undefined;
     let emailSubmissionId: string | undefined;
     let serverSendAt: string | undefined;
 
-    // Check for errors
-    for (const [methodName, result] of response.methodResponses ?? []) {
-      if (methodName.endsWith('/error')) {
-        throw new Error((result as { description?: string }).description || `Failed: ${(result as { type?: string }).type}`);
+    // A failed submission leaves the imported copy behind; drop it so retries
+    // do not pile up copies next to the draft (see sendEmail).
+    const importedId = (response.methodResponses ?? [])
+      .find(([name]) => name === 'Email/import')?.[1]?.created?.['raw-import']?.id as string | undefined;
+    const dropUnsentCopy = async () => {
+      if (!importedId) return;
+      try {
+        await this.request([['Email/set', { accountId: this.accountId, destroy: [importedId] }, '0']]);
+      } catch (err) {
+        console.error('[sendRawEmail] removing the unsent copy failed:', err);
       }
+    };
+
+    // Check for errors
+    const { failure } = sendMethodErrors(response.methodResponses);
+    if (failure) {
+      await dropUnsentCopy();
+      throw new Error(failure.description || `Failed: ${failure.type}`);
+    }
+    for (const [methodName, result] of response.methodResponses ?? []) {
       const r = result as { notCreated?: Record<string, { description?: string; type?: string }> };
       if (r.notCreated) {
+        if (methodName === 'EmailSubmission/set') await dropUnsentCopy();
         const firstErr = Object.values(r.notCreated)[0];
         throw new Error(firstErr?.description || firstErr?.type || 'Failed to send raw email');
       }
@@ -8462,6 +8667,20 @@ export class JMAPClient implements IJMAPClient {
       }
     }
 
+    // Every recipient refused: nothing was queued, but the imported copy was
+    // filed as sent. Remove it and fail the send (#1123).
+    const { rejected, all: noneAccepted } = rejectedRecipients(deliveryStatus);
+    if (noneAccepted) {
+      if (emailId) {
+        try {
+          await this.request([['Email/set', { accountId: this.accountId, destroy: [emailId] }, '0']]);
+        } catch (err) {
+          console.error('[sendRawEmail] removing the unsent copy failed:', err);
+        }
+      }
+      throw new RecipientsRejectedError(rejected);
+    }
+
     // These raw/S-MIME paths submit through the primary submission account, so
     // report that as the owning account rather than leaving it unset.
     const submissionAccountId = this.getSubmissionAccountId();
@@ -8470,9 +8689,10 @@ export class JMAPClient implements IJMAPClient {
       serverSendAt = await this.getEmailSubmissionSendAt(emailSubmissionId, submissionAccountId);
     }
 
+    const rejectedRecipientsResult = rejected.length ? rejected : undefined;
     return delayedUntil
-      ? { scheduled: true, emailId, emailSubmissionId, sendAt: serverSendAt, submissionAccountId, isSmime: true }
-      : { scheduled: false, emailId, emailSubmissionId, submissionAccountId, isSmime: true };
+      ? { scheduled: true, emailId, emailSubmissionId, sendAt: serverSendAt, submissionAccountId, isSmime: true, rejectedRecipients: rejectedRecipientsResult }
+      : { scheduled: false, emailId, emailSubmissionId, submissionAccountId, isSmime: true, rejectedRecipients: rejectedRecipientsResult };
   }
 
   /**
@@ -8524,16 +8744,18 @@ export class JMAPClient implements IJMAPClient {
         //destroy the temporary email after submission to avoid leaving a draft behind.
         onSuccessDestroyEmail: ['#raw-submit'],
       }, '1'],
+      deliveryStatusCall(this.getSubmissionAccountId(), 'raw-submit'),
     ];
 
-    const response = await this.request(methodCalls);
+    const { response, deliveryStatus } = takeDeliveryStatus(await this.request(methodCalls));
     let emailSubmissionId: string | undefined;
     let serverSendAt: string | undefined;
 
+    const { failure } = sendMethodErrors(response.methodResponses);
+    if (failure) {
+      throw new Error(failure.description || `Failed: ${failure.type}`);
+    }
     for (const [methodName, result] of response.methodResponses ?? []) {
-      if (methodName.endsWith('/error')) {
-        throw new Error((result as { description?: string }).description || `Failed: ${(result as { type?: string }).type}`);
-      }
       const r = result as { notCreated?: Record<string, { description?: string; type?: string }> };
       if (r.notCreated) {
         const firstErr = Object.values(r.notCreated)[0];
@@ -8546,15 +8768,21 @@ export class JMAPClient implements IJMAPClient {
       }
     }
 
+    // The temporary copy is already gone (onSuccessDestroyEmail), so all that
+    // is left is to report refused recipients (#1123).
+    const { rejected, all: noneAccepted } = rejectedRecipients(deliveryStatus);
+    if (noneAccepted) throw new RecipientsRejectedError(rejected);
+
     const submissionAccountId = this.getSubmissionAccountId();
 
     if (delayedUntil && emailSubmissionId && !serverSendAt) {
       serverSendAt = await this.getEmailSubmissionSendAt(emailSubmissionId, submissionAccountId);
     }
 
+    const rejectedRecipientsResult = rejected.length ? rejected : undefined;
     return delayedUntil
-      ? { scheduled: true, emailSubmissionId, sendAt: serverSendAt, submissionAccountId, isSmime: true }
-      : { scheduled: false, emailSubmissionId, submissionAccountId, isSmime: true };
+      ? { scheduled: true, emailSubmissionId, sendAt: serverSendAt, submissionAccountId, isSmime: true, rejectedRecipients: rejectedRecipientsResult }
+      : { scheduled: false, emailSubmissionId, submissionAccountId, isSmime: true, rejectedRecipients: rejectedRecipientsResult };
   }
 
   async getScheduledEmails(limit = 50, position = 0): Promise<{ emails: ScheduledEmail[]; hasMore: boolean; total: number; totalByAccount?: Record<string, number>; nextPosition: number }> {
