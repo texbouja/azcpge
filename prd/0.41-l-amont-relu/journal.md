@@ -157,3 +157,20 @@ accolades fermantes dans `stores/file-store.ts` (au bout de
 `racinesPartagees` et de `pileDe`, chaque fois devant un bloc inséré).
 Rétablies ; les autres fichiers fusionnés comparés ligne à ligne aux deux
 côtés : rien d'autre ne manque.
+
+**Contradiction** (lot 7) : le plan promet qu'« un téléphone laissé une
+semaine » sonne encore. Le renouvellement est l'affaire de la page : un
+onglet ou une application **ouverts**, même au second plan, se
+renouvellent désormais ; un téléphone dont l'application n'a pas été
+ouverte de sept jours n'a rien qui tourne, et Stalwart (`EXPIRES_MAX`,
+sept jours, v0.16.24) laisse l'abonnement s'éteindre. Il se répare à la
+réouverture suivante. Le socle pourrait le renouveler côté serveur, au nom
+de chacun — non entrepris.
+
+**Chemin écarté** (lot 7) : 7533fc51, le renouvellement pour chaque compte
+connecté — le socle n'ouvre qu'un compte par session.
+
+**Chemin écarté** (lot 7) : l'expéditeur d'enveloppe de l'identité
+(1c00cf75) et la borne des envois différés (`ScheduleTooLateError`), que
+les reprises d'envoi de l'amont emmènent avec elles — retirés des
+résolutions, avec l'épreuve qui les visait.
