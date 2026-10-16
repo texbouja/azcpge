@@ -2,6 +2,7 @@ import { Limiteur } from './limiteur';
 import { ErreurJmap } from '@/lib/quota/refus';
 import { generateUUID } from '@/lib/utils';
 import type { Email, Mailbox, MailboxRights, StateChange, AccountStates, CollectionChanges, ShareNotification, BusyPeriod, CalendarParticipantIdentity, CalendarEventNotification, Thread, Identity, EmailAddress, ContactCard, AddressBook, AddressBookRights, VacationResponse, Calendar, CalendarComponentType, CalendarRights, CalendarEvent, CalendarEventFilter, CalendarTask, CreateCalendarOptions, FileNode, FileNodeFilter, FileNodeRights, Principal, PushSubscription, EmailPushConfig, EmailSubmission, ScheduledEmail, SendEmailResult, SharedAccount } from "./types";
+import { fileNameRulesFrom, type FileNameRules } from "@/lib/file-name-rules";
 import type { SieveScript, SieveCapabilities } from "./sieve-types";
 import type { IJMAPClient, KeywordDiscoveryResult, KeywordInfo, KeywordMigration } from "./client-interface";
 import { toWildcardQuery } from "./search-utils";
@@ -7082,6 +7083,12 @@ export class JMAPClient implements IJMAPClient {
   getFilesAccountId(): string {
     const filesAccount = this.session?.primaryAccounts?.["urn:ietf:params:jmap:filenode"];
     return filesAccount || this.accountId;
+  }
+
+  /** FileNode naming rules the server publishes (Stalwart 0.16.6+), if any. */
+  getFileNameRules(accountId?: string): FileNameRules | null {
+    const account = this.session?.accounts?.[accountId || this.getFilesAccountId()];
+    return fileNameRulesFrom(account?.accountCapabilities?.["urn:ietf:params:jmap:filenode"]);
   }
 
   private fileUsing(): string[] {
