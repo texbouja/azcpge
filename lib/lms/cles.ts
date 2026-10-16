@@ -109,7 +109,7 @@ export async function assurerLaCle(
     throw new Error(refus?.description ?? 'La clé n’a pas pu être créée.');
   }
 
-  const chiffre = encryptPayload({ v: 1, t: 'lms-cle', secret: cree.secret, origine });
+  const chiffre = encryptPayload({ v: 1, t: 'lms-cle', secret: cree.secret, origine }, 'lms-cle');
 
   await base
     .insert(lmsCles)
@@ -130,7 +130,7 @@ export async function credentialsDeLaCle(
   const [ligne] = await base.select().from(lmsCles).where(eq(lmsCles.auteur, auteur)).limit(1);
   if (!ligne || ligne.expireLe.getTime() < Date.now()) return null;
 
-  const clair = decryptPayload(ligne.chiffre);
+  const clair = decryptPayload(ligne.chiffre, 'lms-cle');
   const secret = typeof clair?.secret === 'string' ? clair.secret : null;
   if (!secret) return null;
 
