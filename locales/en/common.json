@@ -799,7 +799,13 @@
       "background_color": "Background color",
       "remove_background_color": "Remove background color"
     },
-    "send_filing_warning": "Sent - but the post-send cleanup failed, a stale draft may remain."
+    "send_filing_warning": "Sent - but the post-send cleanup failed, a stale draft may remain.",
+    "attach_from_files": "Attach from Files",
+    "files_picker": {
+      "attach": "{count, plural, =0 {Attach} one {Attach 1 file} other {Attach # files}}",
+      "empty_folder": "This folder is empty",
+      "load_failed": "Your files could not be loaded"
+    }
   },
   "confirm_dialog": {
     "confirm": "Confirm",

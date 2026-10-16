@@ -799,7 +799,13 @@
       "background_color": "Couleur d'arrière-plan",
       "remove_background_color": "Supprimer la couleur d'arrière-plan"
     },
-    "send_filing_warning": "Envoyé - mais le nettoyage après envoi a échoué, un ancien brouillon peut subsister."
+    "send_filing_warning": "Envoyé - mais le nettoyage après envoi a échoué, un ancien brouillon peut subsister.",
+    "attach_from_files": "Joindre depuis Fichiers",
+    "files_picker": {
+      "attach": "{count, plural, =0 {Joindre} one {Joindre 1 fichier} other {Joindre # fichiers}}",
+      "empty_folder": "Dossier vide",
+      "load_failed": "Lecture impossible"
+    }
   },
   "confirm_dialog": {
     "confirm": "Confirmer",

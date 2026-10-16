@@ -174,3 +174,18 @@ connecté — le socle n'ouvre qu'un compte par session.
 (1c00cf75) et la borne des envois différés (`ScheduleTooLateError`), que
 les reprises d'envoi de l'amont emmènent avec elles — retirés des
 résolutions, avec l'épreuve qui les visait.
+
+**Chemin écarté** (lot 8) : fondre *Depuis Fichiers* (0.13.3) dans le
+`file-picker-dialog` de l'amont. Les deux ne rendent pas la même chose :
+*Depuis Fichiers* rend un `File` que l'import lit dans le navigateur
+(formats filtrés, taille bornée, liste servie par `/api/fichiers/a-importer`) ;
+le sélecteur de l'amont rend des références de blob que le message joint
+sans les lire. Chacun garde son usage : les imports, le courrier.
+
+**Chemin écarté** (lot 8) : `sourceAccountId` et la borne du total des
+pièces (`getMaxSizeAttachmentsPerEmail`) de 92f1973b. Le premier sert à
+changer d'identifiant (plusieurs comptes ouverts), que le socle n'a pas :
+un fichier partagé se joint sous le compte de l'utilisateur, Stalwart
+l'acceptant pour qui le partage le laisse lire (`has_access_blob`, FileNode,
+v0.16.24). La seconde n'existe pas non plus pour un fichier du poste ; un
+envoi trop lourd se dit refusé depuis le lot 7.
