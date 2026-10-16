@@ -325,7 +325,8 @@ describe('resyncWebPush', () => {
     expect(client.createPushSubscription).not.toHaveBeenCalled();
   });
 
-  it('runs at most once per account per page load', async () => {
+  it('runs at most once a day per account', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
     localStorage.setItem(DEVICE_KEY, THIS_DEVICE);
     localStorage.setItem(SUB_KEY, 'push-old');
     const client = makeClient([sub('push-old', THIS_DEVICE)], { emailPushCapability: true });
@@ -333,8 +334,41 @@ describe('resyncWebPush', () => {
 
     expect(await resyncWebPush({ client, relayBaseUrl: RELAY })).toBe(true);
     expect(await resyncWebPush({ client, relayBaseUrl: RELAY })).toBe(false);
-
     expect(client.listPushSubscriptions).toHaveBeenCalledTimes(1);
+
+    // Un onglet ouvert plus d'un jour renouvelle, avant l'échéance de sept jours de Stalwart.
+    now.mockReturnValue(1_000_000 + 25 * 60 * 60 * 1000);
+    expect(await resyncWebPush({ client, relayBaseUrl: RELAY })).toBe(true);
+    expect(client.listPushSubscriptions).toHaveBeenCalledTimes(2);
+    now.mockRestore();
+  });
+
+  it('retries a failed attempt a quarter of an hour later, not on the next focus', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    localStorage.setItem(SUB_KEY, 'push-old');
+    localStorage.setItem(DEVICE_KEY, THIS_DEVICE);
+    const client = makeClient([]);
+    vi.mocked(client.createPushSubscription).mockRejectedValue(new Error('server down'));
+    installFetch({});
+
+    expect(await resyncWebPush({ client, relayBaseUrl: RELAY })).toBe(false);
+    expect(await resyncWebPush({ client, relayBaseUrl: RELAY })).toBe(false);
+    expect(client.createPushSubscription).toHaveBeenCalledTimes(1);
+    now.mockReturnValue(1_000_000 + 16 * 60_000);
+    await resyncWebPush({ client, relayBaseUrl: RELAY });
+    expect(client.createPushSubscription).toHaveBeenCalledTimes(2);
+    now.mockRestore();
+  });
+
+  it('keeps the opt-in when recreating the subscription fails', async () => {
+    localStorage.setItem(SUB_KEY, 'push-old');
+    localStorage.setItem(DEVICE_KEY, THIS_DEVICE);
+    // Le serveur a perdu l'ancien abonnement, et le nouveau ne se crée pas.
+    const client = makeClient([]);
+    vi.mocked(client.createPushSubscription).mockRejectedValue(new Error('server down'));
+    installFetch({});
+    expect(await resyncWebPush({ client, relayBaseUrl: RELAY })).toBe(false);
+    expect(localStorage.getItem(SUB_KEY)).toBe('push-old');
   });
 
   it('swallows failures instead of surfacing them to the app', async () => {

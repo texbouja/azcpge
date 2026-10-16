@@ -139,18 +139,26 @@ export function PushNotificationPrompt() {
   }, []);
 
   // Accounts that already have push on get their registration touched up in
-  // the background once per page load: expiry refreshed and the server-side
+  // the background at most once a day: expiry refreshed and the server-side
   // delivery filter installed or repaired (older registrations predate it and
   // would keep waking the device for spam). Deliberately independent of the
   // prompt gating below - dismissing the onboarding prompt must not leave a
   // live registration stale.
   useEffect(() => {
     if (!policyLoaded || !isAuthenticated || !client || !accountId || isDemoMode) return;
-    void resyncWebPush({
-      client,
-      relayBaseUrl,
-      accountLabel: username ?? undefined,
-    });
+    const resync = () => {
+      void resyncWebPush({
+        client,
+        relayBaseUrl,
+        accountLabel: username ?? undefined,
+      });
+    };
+    resync();
+    // A long-open tab comes back to the foreground: renew the subscription
+    // before the server's 7-day expiry (resyncWebPush runs at most daily).
+    const onVisible = () => { if (document.visibilityState === 'visible') resync(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
   }, [accountId, client, isAuthenticated, isDemoMode, policyLoaded, relayBaseUrl, username]);
 
   useEffect(() => {
