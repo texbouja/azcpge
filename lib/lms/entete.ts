@@ -54,10 +54,13 @@ export function separerEntete(texte: string): { entete: Entete | null; corps: st
   return { entete: { brut, yaml, ...lireLeYaml(yaml) }, corps };
 }
 
+/** Une tabulation d'indentation vaut deux espaces : YAML la refuse, un éditeur la pose d'une touche. Pur. */
+export const sansTabulations = (yaml: string): string => yaml.replace(/^[ \t]+/gm, (marge) => marge.replace(/\t/g, '  '));
+
 function lireLeYaml(yaml: string): Pick<Entete, 'donnees' | 'erreur'> {
   if (!yaml.trim()) return { donnees: {}, erreur: null };
   try {
-    const lu: unknown = parse(yaml);
+    const lu: unknown = parse(sansTabulations(yaml));
     if (lu === null || lu === undefined) return { donnees: {}, erreur: null };
     if (typeof lu !== 'object' || Array.isArray(lu)) return { donnees: null, erreur: { message: 'L’en-tête doit être une table de clés.', ligne: null } };
     return { donnees: lu as Record<string, unknown>, erreur: null };

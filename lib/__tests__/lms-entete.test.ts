@@ -31,3 +31,11 @@ describe('l’en-tête YAML (0.32.7)', () => {
     expect(sansEntete('---\ntype: dl\n---\nA')).toBe('A');
   });
 });
+
+describe('une indentation à la tabulation (0.62)', () => {
+  it('se lit comme deux espaces, une liste par sa propre marge', () => {
+    const { entete } = separerEntete('---\nauteur:\n   - A\n   - B\ncontributeurs:\n\t- C\n\t- D\n---\nTexte');
+    expect(entete?.erreur).toBeNull();
+    expect(entete?.donnees).toEqual({ auteur: ['A', 'B'], contributeurs: ['C', 'D'] });
+  });
+});
