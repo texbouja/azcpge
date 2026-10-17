@@ -15,6 +15,7 @@ const TEXTE = /\.(md|tex|txt|bib|sty|cls|csv|json|ya?ml)$/i;
  * relit avant d'y toucher.
  *
  *   scripts/tache-du-socle.sh lire-dans-files '' 'noeud=gj,gk'
+ *   scripts/tache-du-socle.sh lire-dans-files '' 'noeud=gj&brut=1'   un PDF, en base64
  */
 export async function lireDansFiles(ctx: ContexteDeTache): Promise<number> {
   const ids = (ctx.parametres?.get('noeud') ?? '').split(',').map((x) => x.trim()).filter((x) => /^[A-Za-z0-9_-]{1,64}$/.test(x));
@@ -35,13 +36,16 @@ export async function lireDansFiles(ctx: ContexteDeTache): Promise<number> {
       for (const e of tous.filter((x) => x.parentId === n.id)) ctx.journal(`  ${e.id} ${e.name}${e.blobId ? '' : '/'}`);
       continue;
     }
-    if (!TEXTE.test(n.name) && !(n.type ?? '').startsWith('text/')) continue;
+    const brut = ctx.parametres?.get('brut') === '1';
+    if (!brut && !TEXTE.test(n.name) && !(n.type ?? '').startsWith('text/')) continue;
     const r = await downloadFileBlob(ctx.creds, lms, n.blobId, n.name, n.type ?? 'text/plain');
     if (!r.ok) {
       ctx.journal(`! ${id} : illisible (${r.status})`);
       continue;
     }
-    for (const l of (await r.text()).split('\n')) ctx.journal(`| ${l}`);
+    // `brut=1` : les octets, en base64, pour un PDF ou une image qu'on lit ailleurs.
+    if (brut) ctx.journal(`= ${Buffer.from(await r.arrayBuffer()).toString('base64')}`);
+    else for (const l of (await r.text()).split('\n')) ctx.journal(`| ${l}`);
   }
   return 0;
 }
