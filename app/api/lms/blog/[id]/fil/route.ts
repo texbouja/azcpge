@@ -66,7 +66,7 @@ export async function POST(request: NextRequest, contexte: Contexte) {
     // Un avis qui échoue ne retire pas le message : il est écrit.
     const creds = await getStalwartCredentials(request);
     if (creds && article.auteur !== mur.lecteur.adresse && (await aAviser(mur.base, fil.id, [article.auteur])).length) {
-      const lien = `${origineDe(request)}/lms/blog/${id}`;
+      const lien = `${origineDe(request)}/mur/articles/${id}`;
       await expedierCourrier(creds, { destinataire: article.auteur, ...avisDeCommentaire(article.titre, lien), lien }).catch((error) =>
         logger.error('LMS : l’avis de commentaire n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' })
       );

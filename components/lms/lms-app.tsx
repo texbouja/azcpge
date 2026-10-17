@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { apiFetch } from "@/lib/browser-navigation";
-import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { AlertTriangle, Library, Loader2 } from "lucide-react";
@@ -32,13 +30,6 @@ import { HREF_CAHIER, HREF_CAHIERS, HREF_PUBLICATIONS, hrefDeLEspace, hrefDuCour
 import { LmsCahierDuProfesseur } from "@/components/lms/lms-cahier-du-professeur";
 import { LmsBanque } from "@/components/lms/lms-banque";
 import { LmsEditeur } from "@/components/lms/lms-editeur";
-import { LmsFlux } from "@/components/lms/lms-flux";
-import { LmsBlog } from "@/components/lms/lms-blog";
-import { LmsProgrammes } from "@/components/lms/lms-programmes";
-import { LmsTemoignages } from "@/components/lms/lms-temoignages";
-
-/** Les témoignages (0.39), par matière (0.60, lot 3) — jusqu'au Mur (lot 1). */
-const HREF_TEMOIGNAGES = "/lms/temoignages";
 import { cn } from "@/lib/utils";
 
 /**
@@ -54,10 +45,6 @@ export interface LmsAppProps {
 
 
 const HREF_PARTAGES = "/lms/partages";
-/** Le mur du centre (0.34, 0.34.1) : les annonces. */
-const HREF_ANNONCES = "/lms/annonces";
-const HREF_BLOG = "/lms/blog";
-const HREF_PROGRAMMES_OFFICIELS = "/lms/programmes";
 const HREF_ADMINISTRATION = "/lms/administration";
 // Le mot visible est « activité » ; le code garde « cohorte » (AGENTS.md).
 const HREF_COLLES = "/lms/colles";
@@ -77,14 +64,7 @@ const hrefDeLActivite = (id: string) => `/lms/activite/${id}`;
  * ouverte s'il en nomme une (`…/p/<id>`), et le document qu'on y lit
  * (`…/p/<id>/d/<lien>`, 0.32.5).
  */
-function lireLeChemin(segments: string[]): { base: string; publicationId: string | null; documentId: string | null; articleId: string | null; annonceId: string | null; programmeId?: string | null; temoignagesEntre?: boolean } {
-  // Les témoignages (0.39, 0.60) : `/lms/temoignages/<matière>`, les avant-propos ; `…/planches`, les planches.
-  if (segments[0] === "temoignages" && /^[a-z][a-z0-9_-]{0,40}$/.test(segments[1] ?? "")) return { base: `${HREF_TEMOIGNAGES}/${segments[1]}`, publicationId: null, documentId: null, articleId: null, annonceId: null, temoignagesEntre: segments[2] === "planches" };
-  // Les programmes officiels (0.38) : `/lms/programmes/<id>`, le programme ouvert.
-  if (segments[0] === "programmes") return { base: HREF_PROGRAMMES_OFFICIELS, publicationId: null, documentId: null, articleId: null, annonceId: null, programmeId: segments[1] ? decodeURIComponent(segments[1]) : null };
-  // Le blog (0.36) : `/lms/blog/<id>`, l'article ouvert ; le mur (0.34.4) : `/lms/annonces/<id>`, l'annonce ouverte.
-  if (segments[0] === "blog") return { base: HREF_BLOG, publicationId: null, documentId: null, articleId: segments[1] ?? null, annonceId: null };
-  if (segments[0] === "annonces") return { base: HREF_ANNONCES, publicationId: null, documentId: null, articleId: null, annonceId: segments[1] ?? null };
+function lireLeChemin(segments: string[]): { base: string; publicationId: string | null; documentId: string | null } {
   const i = segments.indexOf("p");
   const avant = i >= 0 ? segments.slice(0, i) : segments;
   const apres = i >= 0 ? segments.slice(i + 1) : [];
@@ -92,8 +72,6 @@ function lireLeChemin(segments: string[]): { base: string; publicationId: string
     base: avant.length ? `/lms/${avant.join("/")}` : "",
     publicationId: apres[0] ?? null,
     documentId: apres[1] === "d" ? apres[2] ?? null : null,
-    articleId: null,
-    annonceId: null,
   };
 }
 
@@ -135,13 +113,6 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
   // **La barre vit dans un store** (amendement 0.20) : le module se remonte à
   // chaque clic, et elle ne doit pas se relire — ni le rail disparaître.
   const { phase, donnees, anneeVue, charger, relire, voirLAnnee } = useLmsStore();
-  // **Les années des témoignages** (0.39) : les entrées de leur section.
-  const [matieresDesTemoignages, setMatieresDesTemoignages] = useState<{ id: string; nom: string }[]>([]);
-  useEffect(() => {
-    void apiFetch("/api/lms/temoignages", { headers: getActiveAccountSlotHeaders() })
-      .then(async (r) => (r.ok ? setMatieresDesTemoignages(((await r.json()) as { matieres?: { id: string; nom: string }[] }).matieres ?? []) : undefined))
-      .catch(() => undefined);
-  }, []);
   useEffect(() => {
     if (verifie && isAuthenticated) void charger();
   }, [verifie, isAuthenticated, charger]);
@@ -150,20 +121,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
 
   const sections = useMemo(() => {
     if (!donnees) return [];
-    // **Le mur du centre** (0.34.1), en tête : les annonces et le blog (0.36), à tous.
-    const annonces = {
-      id: "annonces",
-      titre: t("section_mur"),
-      entrees: [
-        { href: HREF_ANNONCES, libelle: t("annonces") },
-        { href: HREF_BLOG, libelle: t("blog") },
-        { href: HREF_PROGRAMMES_OFFICIELS, libelle: t("programmes_officiels") },
-      ],
-    };
-    // **Les témoignages** (0.39) : une section à part, sous le mur, une entrée par année.
-    const temoignages = matieresDesTemoignages.length
-      ? [{ id: "temoignages", titre: t("section_temoignages"), entrees: matieresDesTemoignages.map((m) => ({ href: `${HREF_TEMOIGNAGES}/${m.id}`, libelle: m.nom })) }]
-      : [];
+    // Le mur du centre et les témoignages sont au Mur (0.60).
     const montees = monterLaBarre(donnees, annee, {
       mesCours: t("section_mes_cours"),
       cours: t("section_cours"),
@@ -223,28 +181,24 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     const autres = [];
     if (donnees.partages) autres.push({ href: HREF_PARTAGES, libelle: t("partages") });
     if (donnees.administrer) autres.push({ href: HREF_ADMINISTRATION, libelle: t("administration") });
-    return [annonces, ...temoignages, ...montees, ...(autres.length ? [{ id: "autres", titre: t("section_autres"), entrees: autres }] : [])];
-  }, [donnees, annee, t, matieresDesTemoignages]);
+    return [...montees, ...(autres.length ? [{ id: "autres", titre: t("section_autres"), entrees: autres }] : [])];
+  }, [donnees, annee, t]);
 
   // Ce qu'on regarde : le permalien s'il désigne une entrée de la barre, sinon
   // la première — un chemin hors de la barre ne mène nulle part.
-  const { base: cheminDemande, publicationId, documentId, articleId, annonceId, programmeId = null, temoignagesEntre = false } = lireLeChemin(linkSegments);
+  const { base: cheminDemande, publicationId, documentId } = lireLeChemin(linkSegments);
   // Le fil d'une archive n'a pas d'entrée dans la barre, mais son adresse mène ;
   // de même, pour la direction, chaque cours, qu'on ouvre depuis sa classe.
   const cachees = [
     ...(donnees?.cohortes ?? []).map((k) => ({ href: hrefDeLActivite(k.id), libelle: k.nom })),
     ...(donnees?.tout ? donnees.cours.filter((c) => c.annee === annee).map((c) => ({ href: hrefDuCours(c), libelle: c.matiere })) : []),
-    // Une année des témoignages mène avant même que la barre ait lu les années.
-    ...(cheminDemande.startsWith(`${HREF_TEMOIGNAGES}/`) ? [{ href: cheminDemande, libelle: cheminDemande.slice(HREF_TEMOIGNAGES.length + 1) }] : []),
   ];
   const toutes = [
     ...sections.flatMap((s) => s.entrees),
     ...cachees.filter((e) => !sections.some((s) => s.entrees.some((x) => x.href === e.href))),
   ];
-  // `/lms` seul mène où il menait : la première entrée hors des annonces ;
-  // sans autre entrée (le staff), le Flux — jamais la modale d'une annonce.
-  const regardee =
-    toutes.find((e) => e.href === cheminDemande) ?? sections.slice(1).flatMap((s) => s.entrees)[0] ?? toutes.find((e) => e.href === HREF_ANNONCES);
+  // `/lms` seul mène à la première entrée de la barre.
+  const regardee = toutes.find((e) => e.href === cheminDemande) ?? toutes[0];
 
   const portee = useMemo<Portee | null>(() => {
     if (!regardee) return null;
@@ -278,10 +232,6 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (nature) return nature.nom;
     if (regardee.href === HREF_ARCHIVES) return t("archives");
     if (regardee.href === HREF_PARTAGES) return t("partages");
-    if (regardee.href === HREF_ANNONCES) return t("annonces");
-    if (regardee.href === HREF_BLOG) return t("blog");
-    if (regardee.href === HREF_PROGRAMMES_OFFICIELS) return t("programmes_officiels");
-    if (regardee.href.startsWith(`${HREF_TEMOIGNAGES}/`)) return regardee.libelle;
     if (regardee.href === HREF_ADMINISTRATION) return t("administration");
     return t("title");
   }, [donnees, regardee, t]);
@@ -436,15 +386,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
           {!inlineApp && <MobileHeader title={titre} sidebarId={idDuPanneau} />}
 
           <main data-tour="lms-contenu" className={cn("flex-1 min-h-0 overflow-y-auto", inlineApp && "hidden")}>
-            {regardee?.href === HREF_ANNONCES ? (
-              <LmsFlux titre={titre} annoncer={!!donnees.annoncer} annonceId={annonceId} />
-            ) : regardee?.href === HREF_BLOG ? (
-              <LmsBlog titre={titre} articleId={articleId} />
-            ) : regardee?.href === HREF_PROGRAMMES_OFFICIELS ? (
-              <LmsProgrammes titre={titre} programmeId={programmeId} />
-            ) : regardee?.href.startsWith(`${HREF_TEMOIGNAGES}/`) ? (
-              <LmsTemoignages matiere={regardee.href.slice(HREF_TEMOIGNAGES.length + 1)} accueil={regardee.href} entre={temoignagesEntre} />
-            ) : regardee?.href === HREF_COLLES ? (
+            {regardee?.href === HREF_COLLES ? (
               <LmsColles titre={titre} />
             ) : regardee?.href === HREF_SIMULATIONS ? (
               <LmsColles key="simulations" titre={titre} nature="simulation" />

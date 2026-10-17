@@ -29,8 +29,8 @@ export const ECRANS_D_ACCUEIL = {
   ma_semaine: '/sis/ma-semaine',
   taches: '/sis/taches',
   publications: '/lms',
-  /** Le Flux du mur (0.34). */
-  annonces: '/lms/annonces',
+  /** Le Flux du mur (0.34), au Mur (0.60). */
+  annonces: '/mur/annonces',
   classes: '/sis/classes',
   fiche: '/sis/fiche',
   eleves: '/sis/inscriptions/eleves'

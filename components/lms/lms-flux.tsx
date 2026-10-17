@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { creerSource } from "@/lib/lms/source-de-texte";
 import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
 import { PlancheHtml } from "@/components/lms/planche-html";
+import { HREF_MUR_ANNONCES } from "@/lib/mur/adresses";
 import { Fil, type EtatDuFil } from "@/components/fils/fil";
 import type { AnnonceVue } from "@/components/lms/types";
 import { LmsNouvelleAnnonce } from "@/components/lms/lms-nouvelle-annonce";
@@ -29,10 +30,10 @@ type Critere = "matiere" | "classe" | "auteur";
 export interface LmsFluxProps {
   titre: string;
   annoncer: boolean;
-  /** L'annonce ouverte (`/lms/annonces/<id>`, 0.34.4) ; nulle, le mur. */
+  /** L'annonce ouverte (`/mur/annonces/<id>`, 0.34.4, 0.60) ; nulle, le mur. */
   annonceId?: string | null;
 }
-const HREF_ANNONCES = "/lms/annonces";
+const HREF_ANNONCES = HREF_MUR_ANNONCES;
 
 /** `30/09/26 22:14` — l'heure murale telle qu'elle vient, sans fuseau. */
 const quand = (mural: string) => `${mural.slice(8, 10)}/${mural.slice(5, 7)}/${mural.slice(2, 4)} ${mural.slice(11, 16)}`;
@@ -341,7 +342,7 @@ function CarteDAnnonce({ annonce: a, onRetiree, onChangee, onLire }: { annonce: 
 
 /**
  * **Une annonce ouverte** (0.34.4) — comme un article du blog : sur toute la
- * largeur, à son adresse (`/lms/annonces/<id>`), dans la mesure et le
+ * largeur, à son adresse (`/mur/annonces/<id>`), dans la mesure et le
  * défilement de la visionneuse ; son lien et son fil après le texte.
  */
 function LectureDAnnonce({ id, onRetour, onChangee, onRetiree }: { id: string; onRetour: () => void; onChangee: () => void; onRetiree: () => void }) {

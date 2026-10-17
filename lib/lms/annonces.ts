@@ -82,7 +82,7 @@ export const ORIGINES_MODIFIABLES: readonly OrigineDAnnonce[] = ['libre', 'cours
 export const courrierDAnnonce = (titre: string, lien: string): { sujet: string; corps: string } => ({ sujet: titre, corps: `${titre}\n\n${lien}` });
 
 /** La page d'une annonce, depuis l'origine du socle. */
-export const pageDeLAnnonce = (origine: string, id: string): string => `${origine}/lms/annonces/${id}`;
+export const pageDeLAnnonce = (origine: string, id: string): string => `${origine}/mur/annonces/${id}`;
 
 export interface GestesSurLAnnonce {
   modifier: boolean;

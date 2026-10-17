@@ -8,6 +8,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { creerSource } from "@/lib/lms/source-de-texte";
+import { HREF_MUR_PROGRAMMES } from "@/lib/mur/adresses";
 import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
 import { ChampDeFiltres, retenuPar, type Filtre } from "@/components/lms/champ-de-filtres";
 import { MenuDeLaCarte } from "@/components/lms/menu-de-la-carte";
@@ -16,12 +17,12 @@ import type { FicheDeProgramme } from "@/lib/lms/programmes-officiels";
 /**
  * **Les programmes officiels** (chantier 0.38) — dans le *Mur du centre* : une
  * carte par programme, le filtre (filière, matière, niveau) ; un clic ouvre
- * le programme à son adresse (`/lms/programmes/<id>`), dans l'afficheur des
+ * le programme à son adresse (`/mur/programmes/<id>`), dans l'afficheur des
  * articles. Le menu ☰ : *Voir dans l'éditeur*, la copie de *Files*, en
  * lecture — pour en copier le Markdown.
  */
 type Critere = "filiere" | "matiere" | "niveau";
-const HREF_PROGRAMMES = "/lms/programmes";
+const HREF_PROGRAMMES = HREF_MUR_PROGRAMMES;
 const niveauEnMots = (n: number) => (n === 1 ? "1re année" : "2e année");
 
 export function LmsProgrammes({ titre, programmeId }: { titre: string; programmeId: string | null }) {

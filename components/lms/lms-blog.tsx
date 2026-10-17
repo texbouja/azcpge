@@ -12,6 +12,7 @@ import { cleDEtiquette, MOTIF_D_ETIQUETTE } from "@/lib/lms/etiquettes";
 import { Fil } from "@/components/fils/fil";
 import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
 import { creerSource } from "@/lib/lms/source-de-texte";
+import { HREF_MUR_ARTICLES } from "@/lib/mur/adresses";
 import type { TypeDEncadre } from "@/lib/lms/encadres";
 import { ChampDeFiltres, type Filtre } from "@/components/lms/champ-de-filtres";
 import { MenuDeLaCarte, type EntreeDuMenu } from "@/components/lms/menu-de-la-carte";
@@ -22,10 +23,10 @@ import type { ArticleLu, ArticleVue } from "@/components/lms/types";
  * **Le blog** (chantier 0.36) — les cartes des articles, la recherche, le
  * filtre (auteur, étiquette), les étiquettes en pied de page ; un clic sur
  * une carte ouvre l'article sur toute la largeur, à son adresse
- * (`/lms/blog/<id>`). Revenir garde la recherche, le filtre et la position.
+ * (`/mur/articles/<id>`). Revenir garde la recherche, le filtre et la position.
  */
 type Critere = "auteur" | "etiquette";
-const HREF_BLOG = "/lms/blog";
+const HREF_BLOG = HREF_MUR_ARTICLES;
 
 /** `30/09/26` — le jour d'une heure murale, sans fuseau. */
 const jour = (mural: string) => `${mural.slice(8, 10)}/${mural.slice(5, 7)}/${mural.slice(2, 4)}`;
