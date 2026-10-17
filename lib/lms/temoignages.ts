@@ -20,6 +20,10 @@ export interface AvantPropos {
 export interface FicheDePlanche {
   /** Le nom du fichier, sans `.md` : `maths-x-04`. */
   id: string;
+  /** L'année du recueil qui la porte (son dossier) — le filtre *Année* (0.60). */
+  annee: string;
+  /** La matière (0.60) : `mathematiques`. */
+  matiere: string;
   /** La session de l'épreuve : celle du recueil, ou une plus ancienne qu'il reprend. */
   session: number;
   concours: string;
@@ -64,6 +68,8 @@ export function lirePlanche(id: string, markdown: string, annee: string): Planch
   return {
     fiche: {
       id,
+      annee,
+      matiere: chaine(d.matiere) ?? 'mathematiques',
       session: Number.isFinite(session) && session > 0 ? session : Number(annee),
       concours,
       epreuve,
@@ -87,6 +93,10 @@ export function lireAvantPropos(markdown: string, annee: string): AvantPropos {
     texte: corps.trim()
   };
 }
+
+/** Les matières, en noms d'affichage. */
+const NOMS_DES_MATIERES: Record<string, string> = { mathematiques: 'Mathématiques', physique: 'Physique', chimie: 'Chimie', informatique: 'Informatique' };
+export const nomDeLaMatiere = (id: string) => NOMS_DES_MATIERES[id] ?? id.charAt(0).toUpperCase() + id.slice(1);
 
 /** L'ordre des planches : l'X, puis les ENS ; l'épreuve, puis le numéro. Pur. */
 export function comparerLesPlanches(a: FicheDePlanche, b: FicheDePlanche): number {
@@ -174,4 +184,32 @@ export function lesFichiersDuRecueil(annee: string, dossier = DOSSIER): FichierD
       return brut === null ? [] : [{ cle: `${annee}/${p.fiche.id}`, nom: nomDansFichiers(p.fiche), brut }];
     })
   ];
+}
+
+export interface RecueilDUneMatiere {
+  matiere: { id: string; nom: string };
+  /** Une section par année, la plus récente d'abord : l'avant-propos de son recueil. */
+  annees: { annee: string; avantPropos: AvantPropos | null }[];
+  /** Les planches de la matière, toutes années ensemble : la plus récente d'abord. */
+  planches: Planche[];
+}
+
+/** **Les matières des témoignages** (0.60), dans l'ordre de leurs noms. */
+export function lesMatieres(dossier = DOSSIER): { id: string; nom: string }[] {
+  const ids = new Set(lesAnnees(dossier).flatMap((a) => leRecueil(a, dossier)?.planches.map((p) => p.fiche.matiere) ?? []));
+  return [...ids].map((id) => ({ id, nom: nomDeLaMatiere(id) })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+}
+
+/** **Le recueil d'une matière** (0.60) : chaque année qui en a, et ses planches ; `null` si aucune. */
+export function leRecueilDeLaMatiere(matiere: string, dossier = DOSSIER): RecueilDUneMatiere | null {
+  const annees: RecueilDUneMatiere['annees'] = [];
+  const planches: Planche[] = [];
+  for (const annee of lesAnnees(dossier)) {
+    const r = leRecueil(annee, dossier);
+    const siennes = r?.planches.filter((p) => p.fiche.matiere === matiere) ?? [];
+    if (!r || !siennes.length) continue;
+    annees.push({ annee, avantPropos: r.avantPropos });
+    planches.push(...siennes);
+  }
+  return annees.length ? { matiere: { id: matiere, nom: nomDeLaMatiere(matiere) }, annees, planches } : null;
 }

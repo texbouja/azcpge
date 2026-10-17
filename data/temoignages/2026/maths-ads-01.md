@@ -1,4 +1,5 @@
 ---
+matiere: mathematiques
 session: 2026
 concours: X
 epreuve: ADS Maths

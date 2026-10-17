@@ -4431,6 +4431,7 @@
     "temoignages_avant_propos": "Foreword",
     "temoignages_planches": "{n, plural, one {# problem} other {# problems}}",
     "temoignages_session": "{annee} session",
+    "temoignages_critere_annee": "Year",
     "temoignages_critere_concours": "Competition",
     "temoignages_critere_epreuve": "Exam",
     "temoignages_critere_chapitre": "Chapter",

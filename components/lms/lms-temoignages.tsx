@@ -12,34 +12,34 @@ import { ENCADRES_INTEGRES, type TypeDEncadre } from "@/lib/lms/encadres";
 import { lireLesEncadres } from "@/components/lms/planche-html";
 import { ChampDeFiltres, retenuPar, type Filtre } from "@/components/lms/champ-de-filtres";
 import { normaliser } from "@/lib/lms/recherche-programme";
-import type { Planche, Recueil } from "@/lib/lms/temoignages";
+import type { Planche, RecueilDUneMatiere } from "@/lib/lms/temoignages";
 import "katex/dist/katex.min.css";
 import "@/components/lms/editeur/editeur.css";
 
 /**
- * **Les témoignages d'une année** (chantier 0.39) — la section *Témoignages*
- * du LMS a une entrée par année. Son écran s'ouvre sur l'avant-propos du
- * recueil et ses contributeurs ; *Entrer* mène aux planches
- * (`/lms/temoignages/<année>/planches`) : une carte par planche, l'énoncé
- * visible, les témoignages repliés.
+ * **Les témoignages d'une matière** (chantiers 0.39, 0.60) — la section
+ * *Témoignages* a une entrée par matière. Son écran s'ouvre sur *Entrer*,
+ * puis une section par année : l'avant-propos de son recueil et ses
+ * contributeurs. *Entrer* mène aux planches de toutes les années
+ * (`<accueil>/planches`) : une carte par planche, l'énoncé visible, les
+ * témoignages repliés, les chapitres en bas.
  *
  * Une carte ne rend son texte (formules, encadrés) qu'en approchant de
  * l'écran : quarante énoncés rendus d'un coup ralentiraient la page, surtout
  * au téléphone.
  */
-export const HREF_TEMOIGNAGES = "/lms/temoignages";
+/** Les critères du filtre (0.39, lot 4 ; l'année, 0.60) : l'année, le concours, l'épreuve, le chapitre. */
+type Critere = "annee" | "concours" | "epreuve" | "chapitre";
+const valeursDe = (p: Planche) => (c: Critere) =>
+  c === "annee" ? [p.fiche.annee] : c === "concours" ? [p.fiche.concours] : c === "epreuve" ? [p.fiche.epreuve] : p.fiche.chapitres;
 
-/** Les critères du filtre (0.39, lot 4) : le concours, l'épreuve, le chapitre. */
-type Critere = "concours" | "epreuve" | "chapitre";
-const valeursDe = (p: Planche) => (c: Critere) => (c === "concours" ? [p.fiche.concours] : c === "epreuve" ? [p.fiche.epreuve] : p.fiche.chapitres);
-
-/** Les valeurs possibles, une fois chacune : concours, épreuves, puis chapitres par ordre alphabétique. Pur. */
+/** Les valeurs possibles, une fois chacune : années, concours, épreuves, puis chapitres par ordre alphabétique. Pur. */
 export function valeursDuFiltre(planches: readonly Planche[]): Filtre<Critere>[] {
   const une = (critere: Critere, tri?: (a: string, b: string) => number) => {
     const vues = [...new Set(planches.flatMap((p) => valeursDe(p)(critere)))];
     return (tri ? vues.sort(tri) : vues).map((valeur) => ({ critere, valeur }));
   };
-  return [...une("concours"), ...une("epreuve"), ...une("chapitre", (a, b) => a.localeCompare(b, "fr"))];
+  return [...une("annee"), ...une("concours"), ...une("epreuve"), ...une("chapitre", (a, b) => a.localeCompare(b, "fr"))];
 }
 
 /** **La recherche** : chaque mot tapé, dans l'énoncé, les témoignages, l'épreuve ou les chapitres ; sans accents ni casse. Pur. */
@@ -50,10 +50,10 @@ export function trouveeParLaRecherche(p: Planche, frappe: string): boolean {
   return mots.every((m) => ou.includes(m));
 }
 
-export function LmsTemoignages({ annee, entre }: { annee: string; entre: boolean }) {
+export function LmsTemoignages({ matiere, accueil, entre }: { matiere: string; accueil: string; entre: boolean }) {
   const t = useTranslations("lms");
   const router = useRouter();
-  const [recueil, setRecueil] = useState<Recueil | null>(null);
+  const [recueil, setRecueil] = useState<RecueilDUneMatiere | null>(null);
   const [erreur, setErreur] = useState(false);
   const [encadres, setEncadres] = useState<readonly TypeDEncadre[]>(ENCADRES_INTEGRES);
   const [filtres, setFiltres] = useState<Filtre<Critere>[]>([]);
@@ -71,13 +71,13 @@ export function LmsTemoignages({ annee, entre }: { annee: string; entre: boolean
     let vivant = true;
     setRecueil(null);
     setErreur(false);
-    void apiFetch(`/api/lms/temoignages/${encodeURIComponent(annee)}`, { headers: getActiveAccountSlotHeaders() })
-      .then(async (r) => (!vivant ? undefined : r.ok ? setRecueil((await r.json()) as Recueil) : setErreur(true)))
+    void apiFetch(`/api/lms/temoignages/matieres/${encodeURIComponent(matiere)}`, { headers: getActiveAccountSlotHeaders() })
+      .then(async (r) => (!vivant ? undefined : r.ok ? setRecueil((await r.json()) as RecueilDUneMatiere) : setErreur(true)))
       .catch(() => vivant && setErreur(true));
     return () => {
       vivant = false;
     };
-  }, [annee]);
+  }, [matiere]);
   useEffect(() => {
     void lireLesEncadres().then(setEncadres);
   }, []);
@@ -90,7 +90,7 @@ export function LmsTemoignages({ annee, entre }: { annee: string; entre: boolean
   if (erreur) return <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t("indisponible")}</p>;
   if (!recueil) return <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-muted-foreground" />;
 
-  const accueil = `${HREF_TEMOIGNAGES}/${annee}`;
+  const plusieursAnnees = recueil.annees.length > 1;
   return (
     <div ref={racine} className="mx-auto max-w-3xl px-4 py-4">
       {entre ? (
@@ -99,7 +99,7 @@ export function LmsTemoignages({ annee, entre }: { annee: string; entre: boolean
             <button type="button" onClick={() => router.push(accueil as never)} title={t("temoignages_avant_propos")} aria-label={t("temoignages_avant_propos")} className="-ms-1.5 rounded p-1.5 hover:bg-muted">
               <ArrowLeft className="h-4 w-4" />
             </button>
-            <h2 className="text-lg font-semibold">{recueil.avantPropos?.titre ?? annee}</h2>
+            <h2 className="text-lg font-semibold">{recueil.matiere.nom}</h2>
             <span className="ms-auto text-xs text-muted-foreground">{t("temoignages_planches", { n: retenues.length })}</span>
           </div>
           <div className="mb-3 space-y-2">
@@ -121,7 +121,7 @@ export function LmsTemoignages({ annee, entre }: { annee: string; entre: boolean
             <ul className="space-y-3">
               {retenues.map((p) => (
                 <li key={p.fiche.id}>
-                  <CarteDePlanche planche={p} annee={annee} encadres={encadres} onChapitre={filtrerSurLeChapitre} />
+                  <CarteDePlanche planche={p} montrerLaSession={plusieursAnnees} encadres={encadres} onChapitre={filtrerSurLeChapitre} />
                 </li>
               ))}
             </ul>
@@ -134,36 +134,48 @@ export function LmsTemoignages({ annee, entre }: { annee: string; entre: boolean
   );
 }
 
-function AvantProposDuRecueil({ recueil, encadres, onEntrer }: { recueil: Recueil; encadres: readonly TypeDEncadre[]; onEntrer: () => void }) {
+function AvantProposDuRecueil({ recueil, encadres, onEntrer }: { recueil: RecueilDUneMatiere; encadres: readonly TypeDEncadre[]; onEntrer: () => void }) {
   const t = useTranslations("lms");
-  const ap = recueil.avantPropos;
+  return (
+    <div className="mx-auto max-w-[72ch]">
+      <div className="flex items-center gap-3">
+        <h2 className="text-xl font-semibold leading-snug">{recueil.matiere.nom}</h2>
+        <button type="button" onClick={onEntrer} className="ms-auto rounded-md bg-primary px-6 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+          {t("temoignages_entrer")}
+        </button>
+      </div>
+      {recueil.annees.map((a) => (
+        <AvantProposDUneAnnee key={a.annee} annee={a} encadres={encadres} />
+      ))}
+    </div>
+  );
+}
+
+function AvantProposDUneAnnee({ annee, encadres }: { annee: RecueilDUneMatiere["annees"][number]; encadres: readonly TypeDEncadre[] }) {
+  const t = useTranslations("lms");
+  const ap = annee.avantPropos;
   const html = useMemo(() => (ap ? rendreMarkdown(ap.texte, { encadres }) : ""), [ap, encadres]);
   return (
-    <article className="mx-auto max-w-[72ch]">
-      <h2 className="text-xl font-semibold leading-snug">{ap?.titre ?? recueil.annee}</h2>
+    <section className="mt-6 border-t border-border pt-4">
+      <h3 className="text-lg font-semibold leading-snug">{ap?.titre ?? annee.annee}</h3>
       {ap && <div className="md-rendu mt-4" dangerouslySetInnerHTML={{ __html: html }} />}
       {ap && ap.contributeurs.length > 0 && (
-        <section className="mt-6 border-t border-border pt-4">
-          <h3 className="text-sm font-semibold">{t("temoignages_contributeurs")}</h3>
+        <div className="mt-6">
+          <h4 className="text-sm font-semibold">{t("temoignages_contributeurs")}</h4>
           {ap.auteur && <p className="mt-1 text-sm text-muted-foreground">{t("temoignages_auteur", { nom: ap.auteur })}</p>}
           <ul className="mt-2 grid gap-x-6 gap-y-0.5 text-sm sm:grid-cols-2">
             {ap.contributeurs.map((c) => (
               <li key={c}>{c}</li>
             ))}
           </ul>
-        </section>
+        </div>
       )}
-      <div className="mt-6 flex justify-center">
-        <button type="button" onClick={onEntrer} className="rounded-md bg-primary px-6 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
-          {t("temoignages_entrer")}
-        </button>
-      </div>
-    </article>
+    </section>
   );
 }
 
 /** Le texte d'une carte, rendu une fois qu'elle approche de l'écran. */
-function CarteDePlanche({ planche, annee, encadres, onChapitre }: { planche: Planche; annee: string; encadres: readonly TypeDEncadre[]; onChapitre: (chapitre: string) => void }) {
+function CarteDePlanche({ planche, montrerLaSession, encadres, onChapitre }: { planche: Planche; montrerLaSession: boolean; encadres: readonly TypeDEncadre[]; onChapitre: (chapitre: string) => void }) {
   const t = useTranslations("lms");
   const { fiche } = planche;
   const ici = useRef<HTMLElement>(null);
@@ -182,7 +194,8 @@ function CarteDePlanche({ planche, annee, encadres, onChapitre }: { planche: Pla
     if (corps.current && html) numeroterLesEncadres(corps.current, encadres);
   }, [html, encadres]);
 
-  const autreSession = String(fiche.session) !== annee;
+  // La session se montre quand plusieurs années se mêlent, ou quand le recueil reprend une épreuve plus ancienne.
+  const session = montrerLaSession || String(fiche.session) !== fiche.annee;
   return (
     <article ref={ici} className="rounded-lg border border-border bg-background px-4 py-3">
       <header className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -190,10 +203,16 @@ function CarteDePlanche({ planche, annee, encadres, onChapitre }: { planche: Pla
           {fiche.epreuve} {fiche.numero > 0 && <span className="text-muted-foreground">· {fiche.numero}</span>}
         </h3>
         {fiche.precision && <span className="text-xs text-muted-foreground">{fiche.precision}</span>}
-        {autreSession && <span className="rounded bg-muted px-1.5 text-xs text-muted-foreground">{t("temoignages_session", { annee: fiche.session })}</span>}
+        {session && <span className="rounded bg-muted px-1.5 text-xs text-muted-foreground">{t("temoignages_session", { annee: fiche.session })}</span>}
       </header>
+      {visible ? (
+        <div ref={corps} className="md-rendu" dangerouslySetInnerHTML={{ __html: html }} />
+      ) : (
+        // Une hauteur d'attente proche de la vraie : le défilement ne saute pas quand la carte se rend.
+        <div aria-hidden className={cn("rounded bg-muted/40")} style={{ height: Math.min(600, 80 + planche.texte.length / 6) }} />
+      )}
       {fiche.chapitres.length > 0 && (
-        <ul className="mb-2 flex flex-wrap gap-1">
+        <ul className="mt-3 flex flex-wrap gap-1">
           {fiche.chapitres.map((c) => (
             <li key={c}>
               <button
@@ -207,12 +226,6 @@ function CarteDePlanche({ planche, annee, encadres, onChapitre }: { planche: Pla
             </li>
           ))}
         </ul>
-      )}
-      {visible ? (
-        <div ref={corps} className="md-rendu" dangerouslySetInnerHTML={{ __html: html }} />
-      ) : (
-        // Une hauteur d'attente proche de la vraie : le défilement ne saute pas quand la carte se rend.
-        <div aria-hidden className={cn("rounded bg-muted/40")} style={{ height: Math.min(600, 80 + planche.texte.length / 6) }} />
       )}
     </article>
   );

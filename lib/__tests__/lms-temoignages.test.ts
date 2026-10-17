@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { comparerLesPlanches, lesAnnees, lesFichiersDuRecueil, leRecueil, lirePlanche, notesDesTemoignages } from '@/lib/lms/temoignages';
+import { comparerLesPlanches, lesAnnees, lesFichiersDuRecueil, lesMatieres, leRecueil, leRecueilDeLaMatiere, lirePlanche, notesDesTemoignages } from '@/lib/lms/temoignages';
 
 /** **Les témoignages des oraux** (0.39) : le recueil de chaque session, lu dans `data/temoignages/`. */
 const CHAPITRES = new Set(
@@ -32,6 +32,24 @@ describe('le recueil', () => {
   });
 });
 
+describe('par matière (0.60)', () => {
+  it('les mathématiques, seule matière pour l’instant', () => {
+    expect(lesMatieres()).toEqual([{ id: 'mathematiques', nom: 'Mathématiques' }]);
+  });
+
+  it('une section par année, et les planches de toutes les années, chacune avec la sienne', () => {
+    const r = leRecueilDeLaMatiere('mathematiques')!;
+    expect(r.annees.map((a) => a.annee)).toEqual(lesAnnees());
+    expect(r.annees[0].avantPropos?.contributeurs).toHaveLength(10);
+    expect(r.planches).toHaveLength(40);
+    expect(r.planches.every((p) => p.fiche.annee === '2026' && p.fiche.matiere === 'mathematiques')).toBe(true);
+  });
+
+  it('une matière sans planche n’a pas de recueil', () => {
+    expect(leRecueilDeLaMatiere('physique')).toBeNull();
+  });
+});
+
 describe('une planche', () => {
   it('ses témoignages se comptent par leur encadré, et leur titre est la note', () => {
     expect(notesDesTemoignages('Énoncé.\n\n> [!temoignage]- 14/20\n> Bien.\n\n> [!temoignage]- 13,6/20\n')).toEqual(['14/20', '13,6/20']);
@@ -42,7 +60,7 @@ describe('une planche', () => {
   });
 
   it("l'X d'abord, puis les ENS ; l'épreuve, puis le numéro", () => {
-    const f = (concours: string, epreuve: string, numero: number) => ({ id: '', session: 2026, concours, epreuve, precision: null, numero, chapitres: [], notes: [] });
+    const f = (concours: string, epreuve: string, numero: number) => ({ id: '', annee: '2026', matiere: 'mathematiques', session: 2026, concours, epreuve, precision: null, numero, chapitres: [], notes: [] });
     const triees = [f('ENS', 'Maths L', 2), f('X', 'Maths X', 10), f('ENS', 'Maths L', 1), f('X', 'Maths X', 2)].sort(comparerLesPlanches);
     expect(triees.map((p) => `${p.epreuve} ${p.numero}`)).toEqual(['Maths X 2', 'Maths X 10', 'Maths L 1', 'Maths L 2']);
   });
