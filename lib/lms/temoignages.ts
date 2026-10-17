@@ -142,3 +142,36 @@ export function leRecueil(annee: string, dossier = DOSSIER): Recueil | null {
   lus.set(cle, recueil);
   return recueil;
 }
+
+export interface FichierDuRecueil {
+  /** Sa clé, stable : `<année>/<fichier sans .md>`. */
+  cle: string;
+  /** Son nom dans *Files* : `Maths X — 04.md`, `Avant-propos.md`. */
+  nom: string;
+  /** Le fichier du dépôt, en-tête compris : la copie de *Files* est la source telle quelle. */
+  brut: string;
+}
+
+/** Le nom d'une planche dans *Files*, par son épreuve et son numéro. Pur. */
+export const nomDansFichiers = (f: Pick<FicheDePlanche, 'epreuve' | 'numero'>) => `${f.epreuve} — ${String(f.numero).padStart(2, '0')}.md`;
+
+/** **Les fichiers d'un recueil**, pour leur copie dans *Files* (0.39, lot 5) : l'avant-propos, puis les planches. */
+export function lesFichiersDuRecueil(annee: string, dossier = DOSSIER): FichierDuRecueil[] {
+  const recueil = leRecueil(annee, dossier);
+  if (!recueil) return [];
+  const lire = (f: string) => {
+    try {
+      return readFileSync(join(dossier, annee, f), 'utf8');
+    } catch {
+      return null;
+    }
+  };
+  const avant = recueil.avantPropos ? lire('avant-propos.md') : null;
+  return [
+    ...(avant === null ? [] : [{ cle: `${annee}/avant-propos`, nom: 'Avant-propos.md', brut: avant }]),
+    ...recueil.planches.flatMap((p) => {
+      const brut = lire(`${p.fiche.id}.md`);
+      return brut === null ? [] : [{ cle: `${annee}/${p.fiche.id}`, nom: nomDansFichiers(p.fiche), brut }];
+    })
+  ];
+}

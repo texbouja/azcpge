@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { comparerLesPlanches, lesAnnees, leRecueil, lirePlanche, notesDesTemoignages } from '@/lib/lms/temoignages';
+import { comparerLesPlanches, lesAnnees, lesFichiersDuRecueil, leRecueil, lirePlanche, notesDesTemoignages } from '@/lib/lms/temoignages';
 
 /** **Les témoignages des oraux** (0.39) : le recueil de chaque session, lu dans `data/temoignages/`. */
 const CHAPITRES = new Set(
@@ -45,5 +45,16 @@ describe('une planche', () => {
     const f = (concours: string, epreuve: string, numero: number) => ({ id: '', session: 2026, concours, epreuve, precision: null, numero, chapitres: [], notes: [] });
     const triees = [f('ENS', 'Maths L', 2), f('X', 'Maths X', 10), f('ENS', 'Maths L', 1), f('X', 'Maths X', 2)].sort(comparerLesPlanches);
     expect(triees.map((p) => `${p.epreuve} ${p.numero}`)).toEqual(['Maths X 2', 'Maths X 10', 'Maths L 1', 'Maths L 2']);
+  });
+});
+
+describe('la copie dans Files', () => {
+  it("l'avant-propos et chaque planche, sous un nom unique, le fichier du dépôt tel quel", () => {
+    const f = lesFichiersDuRecueil('2026');
+    expect(f).toHaveLength(41);
+    expect(f[0].nom).toBe('Avant-propos.md');
+    expect(new Set(f.map((x) => x.nom)).size).toBe(41);
+    expect(f.find((x) => x.cle === '2026/maths-x-04')?.nom).toBe('Maths X — 04.md');
+    expect(f.every((x) => x.brut.startsWith('---\n'))).toBe(true);
   });
 });

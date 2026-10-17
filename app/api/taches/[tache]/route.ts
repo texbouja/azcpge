@@ -10,6 +10,7 @@ import { reconcilier } from '@/lib/identite/copie-des-roles';
 import { battre } from '@/lib/horloge/battre';
 import { overleafACreer, overleafCree } from '@/lib/taches/overleaf-eleves';
 import { programmesDansFichiers } from '@/lib/taches/programmes-dans-fichiers';
+import { temoignagesDansFichiers } from '@/lib/taches/temoignages-dans-fichiers';
 
 /**
  * POST /api/taches/<tache>[?pour-de-vrai=1] — **les tâches du socle**
@@ -45,6 +46,8 @@ const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   'overleaf-cree': overleafCree,
   // Les programmes officiels dans Files (0.38) : chaque nuit, et après une recopie du corpus.
   'programmes-dans-fichiers': programmesDansFichiers,
+  // Les témoignages des oraux dans Files (0.39) : chaque nuit, et après un ajout au recueil.
+  'temoignages-dans-fichiers': temoignagesDansFichiers,
 };
 
 function secretValide(recu: string | null): boolean {
