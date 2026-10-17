@@ -36,3 +36,16 @@ espaces : 3 projets, 123 fichiers lisibles. Copie des espaces sur le
 disque, Overleaf en marche : 18 s ; 184 fichiers, chacun de la taille et
 de l'empreinte de son objet (135 fichiers de projet, 8,2 Mo ; 49 morceaux
 d'historique, 300 Ko ; trois espaces vides) ; tous à `www-data`.
+
+**Relevé** (lot 1, Sadik) : le fichier du volume porté à 100 Go, non 150 ;
+il l'agrandira au besoin. Le noyau : `loop0` 104 857 600 → 209 715 200
+secteurs, le système de fichiers agrandi à chaud (98 Go).
+
+**Relevé** (lot 4, 17 oct., 16 h, heure du centre) : `basculer` — 184
+fichiers conformes Overleaf arrêté ; Overleaf arrêté **49 s** ; relus par
+l'historique, avant comme après : 3 projets, 123 fichiers lisibles, 0
+illisibles. Plus aucune variable du stockage dans le conteneur ; la
+composition garde `GLIBC_TUNABLES` ; `tex.mpstar.ma` répond (200).
+Composition d'avant gardée : `docker-compose.yaml.avant-retour`. Pas
+d'écriture d'essai dans un projet réel : la première modification d'un
+projet s'écrira sur le disque — à constater.
