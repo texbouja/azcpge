@@ -10,8 +10,18 @@ const CHAPITRES = new Set(
 );
 
 describe('le recueil', () => {
-  it('connaît 2026, la plus récente en tête', () => {
-    expect(lesAnnees()[0]).toBe('2026');
+  it('connaît 2026 et 2025, la plus récente en tête', () => {
+    expect(lesAnnees()).toEqual(['2026', '2025']);
+  });
+
+  it("2025 : l'avant-propos, sans adresse, et les quarante-cinq planches de maths", () => {
+    const r = leRecueil('2025')!;
+    expect(r.avantPropos?.titre).toBe('Retour sur les oraux X–ENS 2025 — Filière MP');
+    expect(r.avantPropos?.texte).not.toMatch(/@/);
+    expect(r.planches).toHaveLength(45);
+    expect(r.planches.flatMap((p) => p.fiche.notes)).toHaveLength(44);
+    // Énoncés et témoignages seuls : aucun corrigé, aucune commande LaTeX restée en texte.
+    expect(r.planches.every((p) => !/\\(solution|begin\{x|item|textbf|og|fg)\b/.test(p.texte))).toBe(true);
   });
 
   it("2026 : l'avant-propos, ses contributeurs, et les quarante planches de maths", () => {
@@ -23,7 +33,7 @@ describe('le recueil', () => {
   });
 
   it('chaque chapitre est un titre des programmes officiels, mot pour mot', () => {
-    for (const p of leRecueil('2026')!.planches) for (const c of p.fiche.chapitres) expect(CHAPITRES.has(c), `${p.fiche.id} : ${c}`).toBe(true);
+    for (const p of lesAnnees().flatMap((a) => leRecueil(a)!.planches)) for (const c of p.fiche.chapitres) expect(CHAPITRES.has(c), `${p.fiche.id} : ${c}`).toBe(true);
   });
 
   it('une année qui n’existe pas, ou mal écrite, n’a pas de recueil', () => {
@@ -41,8 +51,10 @@ describe('par matière (0.60)', () => {
     const r = leRecueilDeLaMatiere('mathematiques')!;
     expect(r.annees.map((a) => a.annee)).toEqual(lesAnnees());
     expect(r.annees[0].avantPropos?.contributeurs).toHaveLength(10);
-    expect(r.planches).toHaveLength(40);
-    expect(r.planches.every((p) => p.fiche.annee === '2026' && p.fiche.matiere === 'mathematiques')).toBe(true);
+    expect(r.planches).toHaveLength(85);
+    expect(r.planches.slice(0, 40).every((p) => p.fiche.annee === '2026')).toBe(true);
+    expect(r.planches.slice(40).every((p) => p.fiche.annee === '2025')).toBe(true);
+    expect(r.planches.every((p) => p.fiche.matiere === 'mathematiques')).toBe(true);
   });
 
   it('une matière sans planche n’a pas de recueil', () => {

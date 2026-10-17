@@ -44,3 +44,27 @@ retranscription tranche ainsi :
   B(u,u) », « SO(E) ») passent en LaTeX ; un mot manquant (X 1, « le
   maximum des [S_k] ») et quelques fautes de frappe évidentes (« ma
   rappeler », « il fallait montré », « E(X_n c) ») sont corrigés.
+
+## 17 oct. 2026 — le recueil 2025
+
+**Relevé** : la source est la retranscription LaTeX que Sadik a remise
+(`xens2025-tem.tex`) ; on n'en reprend que les énoncés (`plan`) et les
+témoignages (`mini`), sans les corrigés (`\solution`). Du PDF original,
+seul l'avant-propos de la page 2, sans son adresse. 45 planches, 44
+témoignages, 724 formules sans erreur KaTeX.
+
+**Contradiction** : la retranscription n'est pas le PDF original, et l'on
+suit la retranscription :
+- les témoignages y sont **abrégés** (U 2, U 3 : la moitié du texte
+  original) ; certains énoncés aussi (X 1 perd son exercice 2 et son
+  indication) ;
+- cinq planches n'existent pas dans l'original, numéroté 1 à 40 (X 21, U 4,
+  L 7, SR 3, ULSR 5) : « X 2025 — 1 », « — 2 », « Ulm 2025 », « SR 2025 »,
+  « ULSR 2025 ». Elles prennent la suite de leur épreuve (X 22, X 23, U 5,
+  SR 4, ULSR 6), et leurs notes, écrites sans « /20 », le reçoivent ;
+- « SR sujet 15 » à « 19 » sont, dans l'original, les énoncés 36 à 40 de
+  la partie **Maths ULSR** : l'en-tête dit ULSR 1 à 5 ;
+- l'ADS de maths (original, § 9.2) n'est pas dans la retranscription ;
+- U 5 (« Ulm 2025 ») porte deux fautes de la retranscription, reprises
+  telles quelles : « Soient $n\geq$ et $d\geq 2$ » (l'entier manque) et
+  $S=\{\pm e_1,\dots,\pm e_n\}$ (sans doute $e_d$).

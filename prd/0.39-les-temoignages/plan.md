@@ -143,6 +143,7 @@ par un professeur de maths : c'est un jugement de métier.
 | 4 — les filtres et la recherche | concours, épreuve, chapitre ; le texte |
 | 5 — la copie dans *Files* | la tâche du socle, comme `programmes-dans-fichiers` |
 | 6 — la recette | au téléphone d'abord ; avec un élève et un professeur |
+| 7 — le recueil 2025 | la retranscription LaTeX de Sadik : énoncés et témoignages, sans les corrigés ; l'avant-propos du PDF original (Sadik, 17 oct.) |
 
 ## État — 17 oct. 2026
 

@@ -15,7 +15,7 @@ vi.mock('@/lib/browser-navigation', () => ({
   ),
 }));
 
-import { LmsTemoignages } from '../lms-temoignages';
+import { LmsTemoignages, trouveeParLaRecherche, valeursDuFiltre } from '../lms-temoignages';
 
 describe('les témoignages de mathématiques', () => {
   beforeEach(() => push.mockReset());
@@ -32,11 +32,11 @@ describe('les témoignages de mathématiques', () => {
 
   it('une carte par planche, son énoncé rendu, ses témoignages repliés, puis ses chapitres', async () => {
     render(<LmsTemoignages matiere="mathematiques" accueil="/mur/temoignages/mathematiques" entre />);
-    await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(40));
+    await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(85));
     // Sans IntersectionObserver (jsdom), chaque carte se rend aussitôt.
     await waitFor(() => expect(document.querySelectorAll('.katex').length).toBeGreaterThan(100));
     const temoignages = document.querySelectorAll('details.callout[data-callout="temoignage"]');
-    expect(temoignages).toHaveLength(33);
+    expect(temoignages).toHaveLength(33 + 44);
     expect([...temoignages].every((d) => !d.hasAttribute('open'))).toBe(true);
     expect(screen.getAllByText('Topologie des espaces vectoriels normés').length).toBeGreaterThan(0);
     const carte = document.querySelector('article')!;
@@ -45,12 +45,20 @@ describe('les témoignages de mathématiques', () => {
 
   it("un clic sur un chapitre filtre sur lui ; la recherche trouve dans l'énoncé, sans accents", async () => {
     render(<LmsTemoignages matiere="mathematiques" accueil="/mur/temoignages/mathematiques" entre />);
-    await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(40));
+    await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(85));
     const attendues = recueil.planches.filter((p) => p.fiche.chapitres.includes('Variables aléatoires discrètes')).length;
     fireEvent.click(screen.getAllByText('Variables aléatoires discrètes')[0]);
     await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(attendues));
     fireEvent.change(screen.getByPlaceholderText('rechercher'), { target: { value: 'esperance conditionnelle' } });
-    await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(1));
+    const trouvees = recueil.planches.filter((p) => p.fiche.chapitres.includes('Variables aléatoires discrètes') && trouveeParLaRecherche(p, 'esperance conditionnelle'));
+    expect(trouvees.length).toBeGreaterThan(0);
+    await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(trouvees.length));
+  });
+
+  it("l'année se filtre", async () => {
+    render(<LmsTemoignages matiere="mathematiques" accueil="/mur/temoignages/mathematiques" entre />);
+    await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(85));
+    expect(valeursDuFiltre(recueil.planches).filter((f) => f.critere === 'annee').map((f) => f.valeur)).toEqual(['2026', '2025']);
   });
 });
 
