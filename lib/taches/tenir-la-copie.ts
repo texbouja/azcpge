@@ -8,6 +8,16 @@ import type { ContexteDeTache } from '@/lib/taches/contexte';
 
 const octets = (texte: string) => new TextEncoder().encode(texte).buffer as ArrayBuffer;
 
+/** Ce que le journal dit d'une correction : quand, et la première ligne qui diffère du dépôt. Pur. */
+export function trace(n: Pick<Noeud, 'modified'> | undefined, files: string | null, depot: string): string {
+  const a = (files ?? '').split('\n');
+  const b = depot.split('\n');
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  const quand = n?.modified ? ` le ${n.modified}` : '';
+  return `${quand} (ligne ${i + 1}${i >= a.length || i >= b.length ? ', longueur' : ''})`;
+}
+
 export interface FichierDeLaCopie {
   /** Sa clé dans `lms_dossiers` : `programme:<id>`, `temoignage:<année>/<id>`. */
   cle: string;
@@ -71,10 +81,10 @@ export async function tenirLeFichier(
       return 1;
     }
     case 'garder':
-      ctx.journal(`= ${f.chemin} : corrigé sur la plateforme, gardé`);
+      ctx.journal(`= ${f.chemin} : corrigé sur la plateforme${trace(present, lu, f.texte)}, gardé`);
       return 0;
     case 'conflit':
-      ctx.journal(`! ${f.chemin} : corrigé sur la plateforme et changé dans le dépôt — la plateforme gardée`);
+      ctx.journal(`! ${f.chemin} : corrigé sur la plateforme${trace(present, lu, f.texte)} et changé dans le dépôt — la plateforme gardée`);
       return 0;
   }
 }

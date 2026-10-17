@@ -32,3 +32,11 @@ describe('le geste de la nuit', () => {
     expect(geste(v2, v1, null)).toBe('remplacer');
   });
 });
+
+describe('ce que le journal dit d’une correction', async () => {
+  const { trace } = await import('@/lib/taches/tenir-la-copie');
+  it('quand, et la première ligne qui diffère', () => {
+    expect(trace({ modified: '2026-10-17T20:01:00Z' }, 'a\nb\nc', 'a\nB\nc')).toBe(' le 2026-10-17T20:01:00Z (ligne 2)');
+    expect(trace(undefined, 'a\nb', 'a\nb\nc')).toBe(' (ligne 3, longueur)');
+  });
+});
