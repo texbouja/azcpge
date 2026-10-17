@@ -15,7 +15,12 @@
 #     `comptes-de-la-base.sql` doivent valoir ceux de `comptes-base.txt` ;
 #   - Stalwart, sa copie démarrée dans un conteneur jetable : il doit
 #     répondre, et porter autant de comptes que `comptes-stalwart.txt` ;
-#   - Overleaf et les réglages : leurs archives se lisent en entier.
+#   - Overleaf (0.10.9, lot 2) : sa copie au loin, fichier par fichier, doit
+#     porter ce que la nuit a relevé (`overleaf-releve.txt`) — dossier par
+#     dossier, fichiers et octets — et sa base Mongo en redescendre entière.
+#     Le reste n'est pas redescendu chaque mois : jusqu'à 100 Go ; la relecture
+#     au loin (10 %) en éprouve les données ;
+#   - les réglages : leur archive se lit en entier.
 #
 # Tout ce qui est jetable est détruit à la fin, réussite ou échec. Un échec
 # sonne sur le téléphone. Sous `ubuntu` ; Docker par `deploy`.
@@ -39,12 +44,13 @@ PG=epreuve-restauration-base
 SW=epreuve-restauration-stalwart
 VSW=epreuve-restauration-stalwart
 VNUIT=epreuve-restauration-nuit
+VOV=epreuve-restauration-overleaf
 
 etape="début"
 alerter() { [ "$REELLE" = 1 ] && "$ICI/alerter.sh" "$@" || true; }
 detruire() {
   $D rm -f "$PG" "$SW" >/dev/null 2>&1 || true
-  $D volume rm "$VSW" "$VNUIT" >/dev/null 2>&1 || true
+  $D volume rm "$VSW" "$VNUIT" "$VOV" >/dev/null 2>&1 || true
 }
 echouer() { echo "✗ $etape" >&2; detruire; alerter restauration 5 "Restauration éprouvée : échec" "${NUIT:-?} — $etape"; exit 1; }
 trap echouer EXIT
@@ -102,6 +108,20 @@ lus="$($D exec "$SW" sh -c 'curl -s --max-time 10 -u "$STALWART_RECOVERY_ADMIN" 
   | python3 -c 'import json,sys; print("comptes", json.load(sys.stdin)["methodResponses"][0][1]["total"])')"
 [ "$attendus" = "$lus" ]
 
+# Les nuits d'avant 0.10.9 portent Overleaf dans une archive, relue plus bas.
+if $D run --rm -v "$VOLUME":/s:ro "$IMAGE" test -f "/s/$NUIT/overleaf-releve.txt" && { [ "$SOURCE" = "distante" ] || [ -n "${DEPOT_LOCAL:-}" ]; }; then
+  etape="Overleaf, sa copie au loin comparée"
+  attendus="$($D run --rm -v "$VOLUME":/s:ro "$IMAGE" cat "/s/$NUIT/overleaf-releve.txt")"
+  lus_overleaf="$("$ICI/copier-hors-machine.sh" releve-overleaf "$NUIT")"
+  [ "$attendus" = "$lus_overleaf" ]
+  etape="Overleaf, sa base redescendue"
+  $D volume create "$VOV" >/dev/null
+  "$ICI/copier-hors-machine.sh" descendre-overleaf "$NUIT" "$VOV" /overleaf/mongo
+  mongo="$($D run --rm -v "$VOV":/r:ro "$IMAGE" sh -c 'find /r/overleaf/mongo -type f | wc -l')"
+  [ "$mongo" = "$(echo "$attendus" | awk '$1 == "mongo" { print $2 }')" ]
+  overleaf="$(echo "$attendus" | awk '$1 == "total" { printf "%d fichiers, %.1f Mo", $2, $3 / 1e6 }')"
+fi
+
 etape="Overleaf et les réglages"
 # Chaque archive que le MANIFESTE nomme se lit en entier — son nom vient de
 # la nuit, pas d'ici : une archive renommée (atelier → overleaf, 4 oct.) ou
@@ -113,5 +133,5 @@ $D run --rm -v "$VOLUME":/s:ro "$IMAGE" sh -euc 'cd "/s/$1"
 
 trap - EXIT
 detruire
-echo "✓ nuit $NUIT ($SOURCE) restaurée et conforme — base : $base— Stalwart : $lus"
+echo "✓ nuit $NUIT ($SOURCE) restaurée et conforme — base : $base— Stalwart : $lus${overleaf:+ — Overleaf : $overleaf}"
 alerter --fin restauration "Restauration éprouvée" "$NUIT ($SOURCE) : conforme"

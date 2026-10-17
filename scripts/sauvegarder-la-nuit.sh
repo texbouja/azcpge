@@ -9,14 +9,18 @@
 #                      arrêté** : sa base RocksDB ne se copie fidèlement qu'à
 #                      l'arrêt (documentation de la version posée). Moins d'une
 #                      minute ; un courrier entrant est réessayé par l'expéditeur.
-#   overleaf.tar       les projets d'Overleaf et sa base Mongo, Overleaf arrêté
+#   overleaf-releve.txt ce que portent les données d'Overleaf, Overleaf arrêté :
+#                      par dossier, fichiers et octets. Les données elles-mêmes
+#                      partent au loin fichier par fichier, par différence
+#                      (0.10.9, lot 2) ; aucune archive d'Overleaf ne reste ici
 #   socle.tar          les réglages du socle et les abonnements du relais
 #   MANIFESTE          ce que la nuit contient, tailles et empreintes ; écrit en
 #                      dernier : une nuit sans MANIFESTE n'est pas complète
 #
-# Les fichiers de Stalwart et d'Overleaf vivent dans leurs espaces du
-# stockage d'objets (0.10.7), gardés par leurs versions un an : la nuit ne
-# porte que leurs index et leurs bases. Ses archives ne sont **pas
+# Les fichiers de Stalwart (0.10.8) et d'Overleaf (0.10.9) sont revenus
+# sur la machine. Ceux d'Overleaf peuvent peser 50 à 100 Go : ils ne
+# passent plus par une archive, que chaque nuit relirait en entier et que la
+# machine tiendrait trois fois. Ses archives ne sont **pas
 # compressées** : la copie distante compresse elle-même, et ne déduplique
 # d'une nuit à l'autre que ce qui ne l'est pas déjà.
 #
@@ -43,6 +47,7 @@ STALWART_DONNEES="${STALWART_DONNEES:-/opt/mail/data}"
 STALWART_CONFIG="${STALWART_CONFIG-/opt/mail/etc}"
 STALWART_SANTE="${STALWART_SANTE:-http://127.0.0.1:8080/jmap/session}"
 SANS_OVERLEAF="${SANS_OVERLEAF:-0}"
+OVERLEAF_DONNEES="${OVERLEAF_DONNEES:-/opt/overleaf/donnees}"
 VOLUMES_DU_SOCLE="${VOLUMES_DU_SOCLE:-azcpge_azcpge-settings azcpge_azcpge-admin azcpge_azcpge-admin-state azcpge_relai-push-donnees}"
 ENV_BASE="/opt/secrets/sis-db.env"
 IMAGE_PG="postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685"
@@ -105,7 +110,14 @@ if [ "$SANS_OVERLEAF" != "1" ]; then
   relancer_overleaf() { $D start overleaf-mongo >/dev/null 2>&1 || true; $D start overleaf >/dev/null 2>&1 || true; }
   trap 'relancer_overleaf; echouer' EXIT
   $D stop -t 30 overleaf overleaf-mongo >/dev/null
-  $D run --rm -v /opt/overleaf/donnees:/a:ro -v "$VOLUME":/s "$IMAGE" sh -euc 'cd / && tar cf "/s/$1/overleaf.tar" a' sh "$NUIT.encours"
+  # Le relevé, au format de `copier-hors-machine.sh releve-overleaf` : l'épreuve
+  # du mois compare la copie au loin à ce que la nuit a noté.
+  OVERLEAF_DONNEES="$OVERLEAF_DONNEES" "$ICI/copier-hors-machine.sh" releve-local \
+    | $D run --rm -i -v "$VOLUME":/s "$IMAGE" sh -c "cat > /s/$NUIT.encours/overleaf-releve.txt"
+  # Les données au loin, fichier par fichier ; l'épreuve sur un dépôt local aussi.
+  if [ "$VOLUME" = "sauvegardes-nuit" ] || [ -n "${DEPOT_LOCAL:-}" ]; then
+    OVERLEAF_DONNEES="$OVERLEAF_DONNEES" "$ICI/copier-hors-machine.sh" overleaf "$NUIT"
+  fi
   relancer_overleaf
   trap echouer EXIT
 fi
