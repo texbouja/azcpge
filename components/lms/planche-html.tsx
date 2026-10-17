@@ -6,7 +6,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
 import { cn } from "@/lib/utils";
 import { numeroterLesEncadres, rendreMarkdown } from "@/lib/lms/rendu-markdown";
-import { ENCADRES_INTEGRES, type TypeDEncadre } from "@/lib/lms/encadres";
+import { ENCADRES_INTEGRES, feuilleDesEncadres, type TypeDEncadre } from "@/lib/lms/encadres";
 import { nomsInclus } from "@/lib/sis/inclusions";
 import { pagesEnImages } from "@/lib/lms/pages-pdf-ecran";
 import "katex/dist/katex.min.css";
@@ -47,12 +47,25 @@ export interface PlancheHtmlProps {
 
 /** Les types d'encadré du centre, lus une fois par page. */
 let encadresDuCentre: Promise<TypeDEncadre[]> | null = null;
+/** **La couleur des encadrés, pour toute la page** : une feuille dans `<head>`, que chaque rendu `.md-rendu` reçoit. */
+function poserLaFeuille(types: TypeDEncadre[]): TypeDEncadre[] {
+  if (typeof document === "undefined") return types;
+  let feuille = document.getElementById("encadres-du-centre");
+  if (!feuille) {
+    feuille = document.createElement("style");
+    feuille.id = "encadres-du-centre";
+    document.head.appendChild(feuille);
+  }
+  feuille.textContent = feuilleDesEncadres(types);
+  return types;
+}
+
 export function lireLesEncadres(): Promise<TypeDEncadre[]> {
   encadresDuCentre ??= apiFetch("/api/lms/encadres", { headers: getActiveAccountSlotHeaders() })
-    .then(async (r) => (r.ok ? ((await r.json()) as { types: TypeDEncadre[] }).types : [...ENCADRES_INTEGRES]))
+    .then(async (r) => poserLaFeuille(r.ok ? ((await r.json()) as { types: TypeDEncadre[] }).types : [...ENCADRES_INTEGRES]))
     .catch(() => {
       encadresDuCentre = null;
-      return [...ENCADRES_INTEGRES];
+      return poserLaFeuille([...ENCADRES_INTEGRES]);
     });
   return encadresDuCentre;
 }
