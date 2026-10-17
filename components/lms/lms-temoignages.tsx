@@ -155,14 +155,34 @@ function AvantProposDuRecueil({ recueil, encadres, onEntrer }: { recueil: Recuei
   );
 }
 
+/** La longueur d'un avant-propos avant *Continuer* : quelques paragraphes. */
+const AMORCE = 600;
+
+/** **Le début d'un avant-propos** : ses paragraphes entiers, jusqu'à `seuil` caractères ; nul s'il est assez court. Pur. */
+export function amorceDe(texte: string, seuil = AMORCE): string | null {
+  const paragraphes = texte.split(/\n\s*\n/);
+  let n = 0;
+  let longueur = 0;
+  while (n < paragraphes.length && longueur < seuil) longueur += paragraphes[n++].length;
+  return n < paragraphes.length ? paragraphes.slice(0, n).join("\n\n") : null;
+}
+
 function AvantProposDUneAnnee({ annee, encadres }: { annee: RecueilDUneMatiere["annees"][number]; encadres: readonly TypeDEncadre[] }) {
   const t = useTranslations("lms");
   const ap = annee.avantPropos;
-  const html = useMemo(() => (ap ? rendreMarkdown(ap.texte, { encadres }) : ""), [ap, encadres]);
+  const [entier, setEntier] = useState(false);
+  const amorce = useMemo(() => (ap ? amorceDe(ap.texte) : null), [ap]);
+  const montre = ap ? (entier || amorce === null ? ap.texte : amorce) : "";
+  const html = useMemo(() => (montre ? rendreMarkdown(montre, { encadres }) : ""), [montre, encadres]);
   return (
     <section className="mt-6 border-t border-border pt-4">
       <h3 className="text-lg font-semibold leading-snug">{ap?.titre ?? annee.annee}</h3>
       {ap && <div className="md-rendu mt-4" dangerouslySetInnerHTML={{ __html: html }} />}
+      {ap && amorce !== null && !entier && (
+        <button type="button" onClick={() => setEntier(true)} className="mt-2 text-sm font-medium text-primary hover:underline">
+          {t("temoignages_continuer")}
+        </button>
+      )}
       {ap && ap.contributeurs.length > 0 && (
         <div className="mt-6">
           <h4 className="text-sm font-semibold">{t("temoignages_contributeurs")}</h4>

@@ -17,7 +17,7 @@ vi.mock('@/lib/browser-navigation', () => ({
   ),
 }));
 
-import { LmsTemoignages, trouveeParLaRecherche, valeursDuFiltre } from '../lms-temoignages';
+import { amorceDe, LmsTemoignages, trouveeParLaRecherche, valeursDuFiltre } from '../lms-temoignages';
 
 describe('les témoignages de mathématiques', () => {
   beforeEach(() => push.mockReset());
@@ -71,5 +71,21 @@ describe('les témoignages de mathématiques', () => {
     fireEvent.click(menus[0]);
     fireEvent.click(screen.getByText('programmes_voir_dans_l_editeur'));
     expect(push).toHaveBeenCalledWith('/lms/editeurs/markdown?doc=lms%3An4');
+  });
+
+  it("un avant-propos long s'ouvre sur ses premiers paragraphes ; Continuer montre le reste", async () => {
+    const texte = recueil.annees[0].avantPropos!.texte;
+    const amorce = amorceDe(texte)!;
+    expect(amorce.length).toBeLessThan(texte.length);
+    expect(texte.startsWith(amorce)).toBe(true);
+    expect(amorceDe('Court.')).toBeNull();
+    render(<LmsTemoignages matiere="mathematiques" accueil="/mur/temoignages/mathematiques" entre={false} />);
+    await screen.findByText('Retour sur les oraux X–ENS 2026 — Filière MP');
+    const fin = texte.split(/\n\s*\n/).at(-1)!.slice(0, 30);
+    expect(document.body.textContent).not.toContain(fin);
+    fireEvent.click(screen.getAllByText('temoignages_continuer')[0]);
+    await waitFor(() => expect(document.body.textContent).toContain(fin));
+    // Les contributeurs restent à l'écran, hors de l'amorce.
+    expect(screen.getByText('BAKHOUYA Mehdi — Lycée Louis-le-Grand')).toBeTruthy();
   });
 });
