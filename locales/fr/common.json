@@ -192,7 +192,8 @@
     "remove_account": "Remove account",
     "remove_account_confirm": "Remove {account} from this device? You can add it back later.",
     "sis": "SIS",
-    "lms": "LMS"
+    "lms": "LMS",
+    "mur": "Mur"
   },
   "protocol_handlers": {
     "title": "Applications par défaut",
@@ -4025,6 +4026,12 @@
     "retirer": "Retirer la page",
     "echec": "Le PDF n'a pas pu être composé",
     "nom": "Nom"
+  },
+  "mur": {
+    "title": "Mur du centre",
+    "section_infos": "Infos",
+    "section_blog": "Blog",
+    "articles": "Articles"
   },
   "lms": {
     "fil_de_colle": "Commentaires",

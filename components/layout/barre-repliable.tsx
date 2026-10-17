@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
  * L'état est une commodité de qui regarde : il vit dans son navigateur, un
  * par module, et rien ne casse s'il manque.
  */
-export type ModuleRepliable = "sis" | "lms";
+export type ModuleRepliable = "sis" | "lms" | "mur";
 
 const cle = (module: ModuleRepliable) => `barre-repliee:${module}`;
 

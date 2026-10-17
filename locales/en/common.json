@@ -192,7 +192,8 @@
     "remove_account": "Remove account",
     "remove_account_confirm": "Remove {account} from this device? You can add it back later.",
     "sis": "SIS",
-    "lms": "LMS"
+    "lms": "LMS",
+    "mur": "Wall"
   },
   "protocol_handlers": {
     "title": "Default apps",
@@ -4025,6 +4026,12 @@
     "retirer": "Remove page",
     "echec": "The PDF could not be composed",
     "nom": "Name"
+  },
+  "mur": {
+    "title": "Centre wall",
+    "section_infos": "News",
+    "section_blog": "Blog",
+    "articles": "Articles"
   },
   "lms": {
     "fil_de_colle": "Comments",

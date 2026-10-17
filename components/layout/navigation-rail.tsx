@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import { useEnVue } from "@/components/identite/voir-comme";
 import { createPortal } from "react-dom";
-import { Mail, Calendar, BookUser, HardDrive, Keyboard, Plus, Shield, LogOut, Check, Search, GraduationCap, Library } from "lucide-react";
+import { Mail, Calendar, HardDrive, Keyboard, Plus, Shield, LogOut, Check, Search, GraduationCap, Library, Megaphone } from "lucide-react";
 import { AccountSwitcher } from "./account-switcher";
 import { icons as lucideIcons, type LucideIcon } from "lucide-react";
 import { useConfig } from "@/hooks/use-config";
@@ -57,13 +57,13 @@ interface NavigationRailProps {
    * Pro interface to open the route as a tab instead. The visual rail is
    * unchanged.
    */
-  onNavigate?: (itemId: 'mail' | 'calendar' | 'contacts' | 'files' | 'sis' | 'lms' | 'settings') => boolean | void;
+  onNavigate?: (itemId: 'mail' | 'calendar' | 'contacts' | 'files' | 'mur' | 'sis' | 'lms' | 'settings') => boolean | void;
   /**
    * When `onNavigate` is in use, this controls which nav item the rail
    * highlights as active (since the URL alone no longer reflects the
    * active app).
    */
-  activeItemId?: 'mail' | 'calendar' | 'contacts' | 'files' | 'sis' | 'lms' | 'settings' | null;
+  activeItemId?: 'mail' | 'calendar' | 'contacts' | 'files' | 'mur' | 'sis' | 'lms' | 'settings' | null;
   /**
    * Pro shell only: renders a Search entry that opens the global search
    * palette (#641) instead of navigating anywhere.
@@ -212,11 +212,9 @@ export function NavigationRail({
   const { mailboxes } = useEmailStore();
   const client = useAuthStore((s) => s.client);
   const supportsFiles = client?.supportsFiles() ?? false;
-  const supportsContacts = client?.supportsContacts() ?? false;
   const showRailAccountList = useSettingsStore((s) => s.showRailAccountList);
   const sidebarAppsEnabled = usePolicyStore((s) => s.isFeatureEnabled('sidebarAppsEnabled'));
   const filesEnabled = usePolicyStore((s) => s.isFeatureEnabled('filesEnabled'));
-  const contactsEnabled = usePolicyStore((s) => s.isFeatureEnabled('contactsEnabled'));
   const calendarEnabled = usePolicyStore((s) => s.isFeatureEnabled('calendarEnabled'));
   const sisEnabled = usePolicyStore((s) => s.isFeatureEnabled('sisEnabled'));
   const lmsEnabled = usePolicyStore((s) => s.isFeatureEnabled('lmsEnabled'));
@@ -342,15 +340,16 @@ export function NavigationRail({
   // de qui l'on regarde ne s'offrent pas — le relais les refuse de toute façon.
   const enVue = useEnVue();
   const navItems: NavItem[] = [
-    // **Le SIS d'abord** : c'est le module qu'on ouvre le plus au centre. Il
-    // était le dernier pour n'être arrivé que le dernier.
+    // **Le Mur d'abord** (0.60) : le mur du centre, à qui consulte le LMS ou y
+    // annonce ; puis le LMS, à qui le consulte — le staff n'y avait que le mur.
+    { id: "mur", icon: Megaphone, labelKey: "mur", href: "/mur", hidden: !lmsEnabled || !(sisSession?.ecrans?.lms?.consulter || sisSession?.ecrans?.lms?.annoncer) || !!onNavigate },
+    { id: "lms", icon: Library, labelKey: "lms", href: "/lms", hidden: !lmsEnabled || !sisSession?.ecrans?.lms?.consulter || !!onNavigate },
     { id: "sis", icon: GraduationCap, labelKey: "sis", href: "/sis", hidden: !sisEnabled || !sisSession || sisSession.roles.length === 0 || !!onNavigate },
-    // Le LMS s'ouvre par son écran au RBAC : la scolarité n'en a pas, et ne le voit pas.
-    { id: "lms", icon: Library, labelKey: "lms", href: "/lms", hidden: !lmsEnabled || !sisSession?.ecrans?.lms || !!onNavigate },
+    { id: "files", icon: HardDrive, labelKey: "files", href: "/files", hidden: !supportsFiles || !filesEnabled || enVue },
     { id: "mail", icon: Mail, labelKey: "mail", href: "/", badge: inboxUnread, hidden: enVue },
     { id: "calendar", icon: Calendar, labelKey: "calendar", href: "/calendar", hidden: !supportsCalendar || !calendarEnabled || enVue },
-    { id: "contacts", icon: BookUser, labelKey: "contacts", href: "/contacts", hidden: !supportsContacts || !contactsEnabled || enVue },
-    { id: "files", icon: HardDrive, labelKey: "files", href: "/files", hidden: !supportsFiles || !filesEnabled || enVue },
+    // Contacts quitte le rail (0.60) : sous-employé, et le téléphone est trop
+    // étroit pour toutes les icônes. Son écran reste, à son adresse.
   ];
 
   // When the host (e.g. the Pro shell) takes over navigation via `onNavigate`,
@@ -369,7 +368,7 @@ export function NavigationRail({
     return pathname.startsWith(href);
   };
 
-  const handleNavClick = (itemId: 'mail' | 'calendar' | 'contacts' | 'files' | 'sis' | 'lms' | 'settings') =>
+  const handleNavClick = (itemId: 'mail' | 'calendar' | 'contacts' | 'files' | 'mur' | 'sis' | 'lms' | 'settings') =>
     (e: React.MouseEvent) => {
       if (onNavigate) {
         const intercepted = onNavigate(itemId);
@@ -397,7 +396,7 @@ export function NavigationRail({
             <Link
               key={item.id}
               href={item.href}
-              onClick={handleNavClick(item.id as 'mail' | 'calendar' | 'contacts' | 'files' | 'sis' | 'lms' | 'settings')}
+              onClick={handleNavClick(item.id as 'mail' | 'calendar' | 'contacts' | 'files' | 'mur' | 'sis' | 'lms' | 'settings')}
               className={cn(
                 "flex flex-col items-center justify-center gap-1 py-2 px-1 min-h-[44px] grow shrink-0 basis-[64px]",
                 "transition-colors duration-150",
@@ -551,7 +550,7 @@ export function NavigationRail({
             <Link
               key={item.id}
               href={item.href}
-              onClick={handleNavClick(item.id as 'mail' | 'calendar' | 'contacts' | 'files' | 'sis' | 'lms' | 'settings')}
+              onClick={handleNavClick(item.id as 'mail' | 'calendar' | 'contacts' | 'files' | 'mur' | 'sis' | 'lms' | 'settings')}
               data-tour={`nav-${item.id}`}
               className={cn(
                 "relative flex items-center gap-2.5 rounded-md transition-colors duration-150",
