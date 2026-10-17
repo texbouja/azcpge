@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Archive, BookOpenText, ScrollText, ChevronDown, Megaphone, Mic, FileCode2, Library, PenLine, ChevronRight, ClipboardCheck, FolderOpen, ListChecks, Newspaper, NotebookPen, Settings, Share2, Users, UsersRound, type LucideIcon } from "lucide-react";
+import { Archive, BookOpenText, ScrollText, ChevronDown, Landmark, Megaphone, MessageSquareQuote, Mic, FileCode2, Library, PenLine, ChevronRight, ClipboardCheck, FolderOpen, ListChecks, Newspaper, NotebookPen, Settings, Share2, Users, UsersRound, type LucideIcon } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { classeDEntreeRepliee, SANS_TEINTE, TEINTES, type Teinte } from "@/components/layout/barre-repliable";
@@ -52,6 +52,10 @@ const TEINTE_DE_LA_MATIERE: Record<string, Teinte> = {
 };
 
 const ICONES: Array<[RegExp, LucideIcon, Teinte]> = [
+  // Le Mur (0.60) : chaque écran a la sienne ; les témoignages, la teinte de leur matière.
+  [/^\/mur\/annonces/, Megaphone, "orange"],
+  [/^\/mur\/programmes/, Landmark, "emeraude"],
+  [/^\/mur\/articles/, Newspaper, "violet"],
   [/^\/lms\/annonces/, Megaphone, "ambre"],
   [/^\/lms\/blog/, BookOpenText, "ambre"],
   [/^\/lms\/programmes/, ScrollText, "ambre"],
@@ -112,6 +116,8 @@ export function LmsSidebar({ sections, cheminActif, onChoisir, ariaLabel, replie
         </span>
       );
     }
+    const temoignages = /^\/mur\/temoignages\/([^/]+)/.exec(entree.href);
+    if (temoignages) return <MessageSquareQuote aria-hidden className={cn("w-4 h-4 flex-shrink-0", teinte(TEINTE_DE_LA_MATIERE[temoignages[1]] ?? "ardoise").texte)} />;
     const [, Icone, t] = ICONES.find(([motif]) => motif.test(entree.href)) ?? [null, UsersRound, "ardoise" as Teinte];
     return <Icone aria-hidden className={cn("w-4 h-4 flex-shrink-0", teinte(t).texte)} />;
   };
