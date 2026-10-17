@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { comparerLesPlanches, lesAnnees, lesFichiersDuRecueil, lesMatieres, leRecueil, leRecueilDeLaMatiere, lirePlanche, notesDesTemoignages } from '@/lib/lms/temoignages';
+import { comparerLesPlanches, lireAvantPropos, lesAnnees, lesFichiersDuRecueil, lesMatieres, leRecueil, leRecueilDeLaMatiere, lirePlanche, notesDesTemoignages } from '@/lib/lms/temoignages';
 
 /** **Les témoignages des oraux** (0.39) : le recueil de chaque session, lu dans `data/temoignages/`. */
 const CHAPITRES = new Set(
@@ -18,7 +18,7 @@ describe('le recueil', () => {
     const r = leRecueil('2025')!;
     expect(r.avantPropos?.titre).toBe('Retour sur les oraux X–ENS 2025 — Filière MP');
     expect(r.avantPropos?.contributeurs).toHaveLength(23);
-    expect(r.avantPropos?.auteur).toMatch(/Bennaceur/);
+    expect(r.avantPropos?.auteurs).toEqual(['Adam Bennaceur et Yassine Kamal (mathématiques)']);
     expect(r.avantPropos?.texte).not.toMatch(/@/);
     expect(r.planches).toHaveLength(45);
     expect(r.planches.flatMap((p) => p.fiche.notes)).toHaveLength(44);
@@ -32,6 +32,12 @@ describe('le recueil', () => {
     expect(r.avantPropos?.texte).not.toMatch(/@/);
     expect(r.planches).toHaveLength(40);
     expect(r.planches[0].fiche.concours).toBe('X');
+  });
+
+  it("auteur : un nom, ou une liste de noms", () => {
+    expect(lireAvantPropos('---\nauteur:\n  - A\n  - B\n---\nTexte', '2025').auteurs).toEqual(['A', 'B']);
+    expect(lireAvantPropos('---\nauteur: A\n---\nTexte', '2025').auteurs).toEqual(['A']);
+    expect(lireAvantPropos('Texte', '2025').auteurs).toEqual([]);
   });
 
   it('chaque chapitre est un titre des programmes officiels, mot pour mot', () => {

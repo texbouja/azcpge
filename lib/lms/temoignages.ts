@@ -11,7 +11,8 @@ import { separerEntete } from '@/lib/lms/entete';
 
 export interface AvantPropos {
   titre: string;
-  auteur: string | null;
+  /** `auteur:` — un nom, ou une liste de noms. */
+  auteurs: string[];
   contributeurs: string[];
   /** Le texte, sans son en-tête. */
   texte: string;
@@ -88,7 +89,7 @@ export function lireAvantPropos(markdown: string, annee: string): AvantPropos {
   const d = entete?.donnees ?? {};
   return {
     titre: chaine(d.titre) ?? `Témoignages ${annee}`,
-    auteur: chaine(d.auteur),
+    auteurs: Array.isArray(d.auteur) ? liste(d.auteur) : [chaine(d.auteur)].filter((x): x is string => !!x),
     contributeurs: liste(d.contributeurs),
     texte: corps.trim()
   };

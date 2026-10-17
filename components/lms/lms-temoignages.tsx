@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ArrowLeft, FileCode2, Loader2, Search } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -169,6 +169,7 @@ export function amorceDe(texte: string, seuil = AMORCE): string | null {
 
 function AvantProposDUneAnnee({ annee, encadres }: { annee: RecueilDUneMatiere["annees"][number]; encadres: readonly TypeDEncadre[] }) {
   const t = useTranslations("lms");
+  const locale = useLocale();
   const ap = annee.avantPropos;
   const [entier, setEntier] = useState(false);
   const amorce = useMemo(() => (ap ? amorceDe(ap.texte) : null), [ap]);
@@ -186,7 +187,9 @@ function AvantProposDUneAnnee({ annee, encadres }: { annee: RecueilDUneMatiere["
       {ap && ap.contributeurs.length > 0 && (
         <div className="mt-6">
           <h4 className="text-sm font-semibold">{t("temoignages_contributeurs")}</h4>
-          {ap.auteur && <p className="mt-1 text-sm text-muted-foreground">{t("temoignages_auteur", { nom: ap.auteur })}</p>}
+          {ap.auteurs.length > 0 && (
+            <p className="mt-1 text-sm text-muted-foreground">{t("temoignages_auteur", { nom: new Intl.ListFormat(locale, { type: "conjunction" }).format(ap.auteurs) })}</p>
+          )}
           <ul className="mt-2 grid gap-x-6 gap-y-0.5 text-sm sm:grid-cols-2">
             {ap.contributeurs.map((c) => (
               <li key={c}>{c}</li>

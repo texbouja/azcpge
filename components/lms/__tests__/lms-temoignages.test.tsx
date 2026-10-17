@@ -7,7 +7,7 @@ vi.mock('katex/dist/katex.min.css', () => ({}));
 vi.mock('@/components/lms/editeur/editeur.css', () => ({}));
 const push = vi.fn();
 vi.mock('@/i18n/navigation', () => ({ useRouter: () => ({ push }) }));
-vi.mock('next-intl', () => ({ useTranslations: () => (k: string, v?: Record<string, unknown>) => (v ? `${k}:${JSON.stringify(v)}` : k) }));
+vi.mock('next-intl', () => ({ useLocale: () => 'fr', useTranslations: () => (k: string, v?: Record<string, unknown>) => (v ? `${k}:${JSON.stringify(v)}` : k) }));
 const recueil = leRecueilDeLaMatiere('mathematiques')!;
 vi.mock('@/lib/browser-navigation', () => ({
   apiFetch: vi.fn(async (url: string) =>
