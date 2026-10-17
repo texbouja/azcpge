@@ -1,9 +1,12 @@
-import { like } from 'drizzle-orm';
+import { eq, like } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { lmsDossiers } from '@/db/schema';
 import { jetonAuNomDe } from '@/lib/identite/jeton';
 import { identiteDuSocle, stalwartInterne } from '@/lib/identite/mode';
-import { lireNoeuds } from '@/lib/lms/fichiers';
+import { lireNoeuds, lirePartages } from '@/lib/lms/fichiers';
+import { principaux } from '@/lib/lms/publications';
+import { CLE_RACINE as RACINE_DES_PROGRAMMES } from '@/lib/taches/programmes-dans-fichiers';
+import { CLE_RACINE as RACINE_DES_TEMOIGNAGES } from '@/lib/taches/temoignages-dans-fichiers';
 import { trouverLeCompteLms } from '@/lib/lms/arborescence';
 import { downloadFileBlob } from '@/lib/wopi/files';
 import { logger } from '@/lib/logger';
@@ -99,3 +102,29 @@ export async function laCopie(genre: GenreDeCopie): Promise<Copie> {
   return copie;
 }
 
+const RACINES: Record<GenreDeCopie, string> = { programme: RACINE_DES_PROGRAMMES, temoignage: RACINE_DES_TEMOIGNAGES };
+
+/**
+ * **Qui corrige la copie** (0.61) — l'éditeur n'écrit d'ordinaire que les
+ * documents de qui l'ouvre (12 oct.) ; un fichier de la copie s'écrit aussi
+ * par qui son dossier partage en écriture : sisadmin@ seul, pour l'instant.
+ * `document` : `compte:nœud`, tel que l'éditeur le reçoit.
+ */
+export async function peutCorriger(adresse: string, document: string): Promise<boolean> {
+  const i = document.indexOf(':');
+  if (i < 0) return false;
+  const [compte, noeud] = [document.slice(0, i), document.slice(i + 1)];
+  const creds = await lesDroits().catch(() => null);
+  if (!creds) return false;
+  compteLms ??= await trouverLeCompteLms(creds, creds.username.split('@')[1] ?? '');
+  if (!compteLms || compte !== compteLms) return false;
+  const base = baseSis();
+  const [ligne] = await base.select({ cle: lmsDossiers.cle }).from(lmsDossiers).where(eq(lmsDossiers.noeud, noeud)).limit(1);
+  const genre = (Object.keys(GENRES) as GenreDeCopie[]).find((g) => ligne?.cle.startsWith(GENRES[g]));
+  if (!genre) return false;
+  const [racine] = await base.select({ noeud: lmsDossiers.noeud }).from(lmsDossiers).where(eq(lmsDossiers.cle, RACINES[genre])).limit(1);
+  if (!racine) return false;
+  const [partages, ids] = await Promise.all([lirePartages(creds, compteLms, [racine.noeud]), principaux(creds, [adresse])]);
+  const moi = ids.get(adresse.toLowerCase());
+  return !!moi && !!partages.get(racine.noeud)?.[moi]?.mayModifyContent;
+}

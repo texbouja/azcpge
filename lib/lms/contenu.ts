@@ -127,9 +127,9 @@ export async function creerLeDocument(acteur: Acteur, f: Files, parentId: string
  */
 export const estASoi = (f: Files, id: string): boolean => reel(f, id).compte === f.compte;
 
-export async function enregistrerLeDocument(acteur: Acteur, f: Files, id: string, texte: string): Promise<void> {
+export async function enregistrerLeDocument(acteur: Acteur, f: Files, id: string, texte: string, corrigeable = false): Promise<void> {
   leDocument(f, id);
-  if (!estASoi(f, id)) throw new ContenuRefuse('lecture_seule');
+  if (!estASoi(f, id) && !corrigeable) throw new ContenuRefuse('lecture_seule');
   const ou = reel(f, id);
   const blob = await uploadFileBlob(acteur.creds, ou.compte, octetsDe(texte), 'text/markdown');
   await updateFileNodeBlob(acteur.creds, ou.compte, ou.id, blob.blobId);

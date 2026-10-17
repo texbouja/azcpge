@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, Loader2, Search } from "lucide-react";
+import { ArrowLeft, FileCode2, Loader2, Search } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useRouter } from "@/i18n/navigation";
@@ -11,6 +11,7 @@ import { numeroterLesEncadres, rendreMarkdown } from "@/lib/lms/rendu-markdown";
 import { ENCADRES_INTEGRES, type TypeDEncadre } from "@/lib/lms/encadres";
 import { lireLesEncadres } from "@/components/lms/planche-html";
 import { ChampDeFiltres, retenuPar, type Filtre } from "@/components/lms/champ-de-filtres";
+import { MenuDeLaCarte } from "@/components/lms/menu-de-la-carte";
 import { normaliser } from "@/lib/lms/recherche-programme";
 import type { Planche, RecueilDUneMatiere } from "@/lib/lms/temoignages";
 import "katex/dist/katex.min.css";
@@ -50,10 +51,13 @@ export function trouveeParLaRecherche(p: Planche, frappe: string): boolean {
   return mots.every((m) => ou.includes(m));
 }
 
+/** Le recueil tel que l'écran le reçoit : les documents de Files, par `<année>/<fichier>`, à qui ouvre les *Éditeurs* (0.61). */
+type RecueilLu = RecueilDUneMatiere & { documents?: Record<string, string> };
+
 export function LmsTemoignages({ matiere, accueil, entre }: { matiere: string; accueil: string; entre: boolean }) {
   const t = useTranslations("lms");
   const router = useRouter();
-  const [recueil, setRecueil] = useState<RecueilDUneMatiere | null>(null);
+  const [recueil, setRecueil] = useState<RecueilLu | null>(null);
   const [erreur, setErreur] = useState(false);
   const [encadres, setEncadres] = useState<readonly TypeDEncadre[]>(ENCADRES_INTEGRES);
   const [filtres, setFiltres] = useState<Filtre<Critere>[]>([]);
@@ -72,7 +76,7 @@ export function LmsTemoignages({ matiere, accueil, entre }: { matiere: string; a
     setRecueil(null);
     setErreur(false);
     void apiFetch(`/api/lms/temoignages/matieres/${encodeURIComponent(matiere)}`, { headers: getActiveAccountSlotHeaders() })
-      .then(async (r) => (!vivant ? undefined : r.ok ? setRecueil((await r.json()) as RecueilDUneMatiere) : setErreur(true)))
+      .then(async (r) => (!vivant ? undefined : r.ok ? setRecueil((await r.json()) as RecueilLu) : setErreur(true)))
       .catch(() => vivant && setErreur(true));
     return () => {
       vivant = false;
@@ -121,7 +125,7 @@ export function LmsTemoignages({ matiere, accueil, entre }: { matiere: string; a
             <ul className="space-y-3">
               {retenues.map((p) => (
                 <li key={`${p.fiche.annee}/${p.fiche.id}`}>
-                  <CarteDePlanche planche={p} montrerLaSession={plusieursAnnees} encadres={encadres} onChapitre={filtrerSurLeChapitre} />
+                  <CarteDePlanche planche={p} document={recueil.documents?.[`${p.fiche.annee}/${p.fiche.id}`] ?? null} montrerLaSession={plusieursAnnees} encadres={encadres} onChapitre={filtrerSurLeChapitre} />
                 </li>
               ))}
             </ul>
@@ -175,8 +179,22 @@ function AvantProposDUneAnnee({ annee, encadres }: { annee: RecueilDUneMatiere["
 }
 
 /** Le texte d'une carte, rendu une fois qu'elle approche de l'écran. */
-function CarteDePlanche({ planche, montrerLaSession, encadres, onChapitre }: { planche: Planche; montrerLaSession: boolean; encadres: readonly TypeDEncadre[]; onChapitre: (chapitre: string) => void }) {
+function CarteDePlanche({
+  planche,
+  document,
+  montrerLaSession,
+  encadres,
+  onChapitre,
+}: {
+  planche: Planche;
+  /** Le fichier de Files (0.61) : l'éditeur l'ouvre, en écriture pour qui peut le corriger. */
+  document: string | null;
+  montrerLaSession: boolean;
+  encadres: readonly TypeDEncadre[];
+  onChapitre: (chapitre: string) => void;
+}) {
   const t = useTranslations("lms");
+  const router = useRouter();
   const { fiche } = planche;
   const ici = useRef<HTMLElement>(null);
   const corps = useRef<HTMLDivElement>(null);
@@ -204,6 +222,20 @@ function CarteDePlanche({ planche, montrerLaSession, encadres, onChapitre }: { p
         </h3>
         {fiche.precision && <span className="text-xs text-muted-foreground">{fiche.precision}</span>}
         {session && <span className="rounded bg-muted px-1.5 text-xs text-muted-foreground">{t("temoignages_session", { annee: fiche.session })}</span>}
+        {document && (
+          <span className="ms-auto self-center">
+            <MenuDeLaCarte
+              entrees={[
+                {
+                  cle: "editeur",
+                  icone: <FileCode2 className="h-4 w-4" />,
+                  libelle: t("programmes_voir_dans_l_editeur"),
+                  geste: () => router.push(`/lms/editeurs/markdown?doc=${encodeURIComponent(document)}` as never),
+                },
+              ]}
+            />
+          </span>
+        )}
       </header>
       {visible ? (
         <div ref={corps} className="md-rendu" dangerouslySetInnerHTML={{ __html: html }} />

@@ -11,7 +11,9 @@ vi.mock('next-intl', () => ({ useTranslations: () => (k: string, v?: Record<stri
 const recueil = leRecueilDeLaMatiere('mathematiques')!;
 vi.mock('@/lib/browser-navigation', () => ({
   apiFetch: vi.fn(async (url: string) =>
-    url.includes('/encadres') ? new Response('{}', { status: 404 }) : new Response(JSON.stringify(recueil), { headers: { 'Content-Type': 'application/json' } })
+    url.includes('/encadres')
+      ? new Response('{}', { status: 404 })
+      : new Response(JSON.stringify({ ...recueil, documents: { '2025/maths-x-04': 'lms:n4' } }), { headers: { 'Content-Type': 'application/json' } })
   ),
 }));
 
@@ -60,5 +62,14 @@ describe('les témoignages de mathématiques', () => {
     await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(85));
     expect(valeursDuFiltre(recueil.planches).filter((f) => f.critere === 'annee').map((f) => f.valeur)).toEqual(['2026', '2025']);
   });
-});
 
+  it("la carte d'une planche posée dans Files s'ouvre dans l'éditeur (0.61)", async () => {
+    render(<LmsTemoignages matiere="mathematiques" accueil="/mur/temoignages/mathematiques" entre />);
+    await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(85));
+    const menus = screen.getAllByLabelText('annonce_menu');
+    expect(menus).toHaveLength(1);
+    fireEvent.click(menus[0]);
+    fireEvent.click(screen.getByText('programmes_voir_dans_l_editeur'));
+    expect(push).toHaveBeenCalledWith('/lms/editeurs/markdown?doc=lms%3An4');
+  });
+});
