@@ -195,44 +195,57 @@ export interface RecueilDUneMatiere {
   planches: Planche[];
 }
 
-/** **Les matières des témoignages** (0.60), dans l'ordre de leurs noms. */
-export function lesMatieres(dossier = DOSSIER): { id: string; nom: string }[] {
-  const ids = new Set(lesAnnees(dossier).flatMap((a) => leRecueil(a, dossier)?.planches.map((p) => p.fiche.matiere) ?? []));
+/** **La racine des témoignages dans Files** : sa ligne de `lms_dossiers`. */
+export const CLE_RACINE = 'racine:Temoignages';
+
+/** Un fichier d'un dossier d'année, tel que Files le porte. */
+export interface FichierDeFiles {
+  /** Son nœud : l'identifiant de la planche. */
+  id: string;
+  nom: string;
+  texte: string;
+}
+
+const AVANT_PROPOS = /^avant[- _]?propos\.md$/i;
+
+/**
+ * **Les recueils, lus dans Files** (0.62) — un dossier par année, son
+ * `Avant-propos.md`, une planche par autre fichier Markdown qui en a
+ * l'en-tête ; la plus récente d'abord. Pur.
+ */
+export function lesRecueils(annees: readonly { annee: string; fichiers: readonly FichierDeFiles[] }[]): Recueil[] {
+  return annees
+    .filter((a) => ANNEE.test(a.annee))
+    .map(({ annee, fichiers }) => {
+      const md = fichiers.filter((f) => /\.md$/i.test(f.nom));
+      const avant = md.find((f) => AVANT_PROPOS.test(f.nom));
+      const planches = md
+        .filter((f) => f !== avant)
+        .flatMap((f) => {
+          const p = lirePlanche(f.id, f.texte, annee);
+          return p ? [p] : [];
+        })
+        .sort((a, b) => comparerLesPlanches(a.fiche, b.fiche));
+      return { annee, avantPropos: avant ? lireAvantPropos(avant.texte, annee) : null, planches };
+    })
+    .sort((a, b) => b.annee.localeCompare(a.annee));
+}
+
+/** **Les matières des témoignages** (0.60), dans l'ordre de leurs noms. Pur. */
+export function lesMatieres(recueils: readonly Recueil[]): { id: string; nom: string }[] {
+  const ids = new Set(recueils.flatMap((r) => r.planches.map((p) => p.fiche.matiere)));
   return [...ids].map((id) => ({ id, nom: nomDeLaMatiere(id) })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 }
 
-/** **Le recueil d'une matière** (0.60) : chaque année qui en a, et ses planches ; `null` si aucune. */
-export function leRecueilDeLaMatiere(matiere: string, dossier = DOSSIER): RecueilDUneMatiere | null {
+/** **Le recueil d'une matière** (0.60) : chaque année qui en a, et ses planches ; `null` si aucune. Pur. */
+export function leRecueilDeLaMatiere(recueils: readonly Recueil[], matiere: string): RecueilDUneMatiere | null {
   const annees: RecueilDUneMatiere['annees'] = [];
   const planches: Planche[] = [];
-  for (const annee of lesAnnees(dossier)) {
-    const r = leRecueil(annee, dossier);
-    const siennes = r?.planches.filter((p) => p.fiche.matiere === matiere) ?? [];
-    if (!r || !siennes.length) continue;
-    annees.push({ annee, avantPropos: r.avantPropos });
+  for (const r of recueils) {
+    const siennes = r.planches.filter((p) => p.fiche.matiere === matiere);
+    if (!siennes.length) continue;
+    annees.push({ annee: r.annee, avantPropos: r.avantPropos });
     planches.push(...siennes);
   }
   return annees.length ? { matiere: { id: matiere, nom: nomDeLaMatiere(matiere) }, annees, planches } : null;
-}
-
-/**
- * **Le recueil d'une matière, tel que Files le porte** (0.61) — la copie se
- * corrige sur la plateforme et devient la source : chaque texte qu'elle a
- * remplace celui du dépôt, sa fiche relue (un chapitre corrigé corrige la
- * carte et ses filtres). Clés : `<année>/<fichier>`. Pur.
- */
-export function avecLaCopie(r: RecueilDUneMatiere, copie: ReadonlyMap<string, string>): RecueilDUneMatiere {
-  if (!copie.size) return r;
-  const annees = r.annees.map((a) => {
-    const t = copie.get(`${a.annee}/avant-propos`);
-    return t === undefined ? a : { annee: a.annee, avantPropos: lireAvantPropos(t, a.annee) };
-  });
-  const planches = r.planches
-    .map((p) => {
-      const t = copie.get(`${p.fiche.annee}/${p.fiche.id}`);
-      const lue = t === undefined ? null : lirePlanche(p.fiche.id, t, p.fiche.annee);
-      return lue ? { ...lue, fiche: { ...lue.fiche, matiere: p.fiche.matiere } } : p;
-    })
-    .sort((a, b) => b.fiche.annee.localeCompare(a.fiche.annee) || comparerLesPlanches(a.fiche, b.fiche));
-  return { ...r, annees, planches };
 }

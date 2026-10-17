@@ -7,11 +7,10 @@ import { GROUPE_DIRECTION, GROUPE_PROFS, groupeDePromotion } from '@/lib/lms/gro
 import { LECTURE, TOUT, creer, dossierEnfant, lirePartages, modifier, tousLesNoeuds, type Droits } from '@/lib/lms/fichiers';
 import { dossierRacine, principaux } from '@/lib/lms/publications';
 import { trouverLeCompteLms } from '@/lib/lms/arborescence';
-import { lesAnnees, lesFichiersDuRecueil } from '@/lib/lms/temoignages';
+import { CLE_RACINE, lesAnnees, lesFichiersDuRecueil } from '@/lib/lms/temoignages';
 import { tenirLeFichier } from '@/lib/taches/tenir-la-copie';
 import type { ContexteDeTache } from '@/lib/taches/contexte';
 
-export const CLE_RACINE = 'racine:Temoignages';
 export const cleDuTemoignage = (cle: string) => `temoignage:${cle}`;
 
 /**

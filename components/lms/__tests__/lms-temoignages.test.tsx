@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
-import { leRecueilDeLaMatiere } from '@/lib/lms/temoignages';
+import { leRecueilDeLaMatiere, lesRecueils } from '@/lib/lms/temoignages';
+import { ANNEES } from '@/lib/__tests__/fixtures/temoignages';
 
 /** **Les témoignages d'une matière** (0.39, 0.60) : *Entrer* et une section par année, puis une carte par planche. */
 vi.mock('katex/dist/katex.min.css', () => ({}));
@@ -8,12 +9,12 @@ vi.mock('@/components/lms/editeur/editeur.css', () => ({}));
 const push = vi.fn();
 vi.mock('@/i18n/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('next-intl', () => ({ useLocale: () => 'fr', useTranslations: () => (k: string, v?: Record<string, unknown>) => (v ? `${k}:${JSON.stringify(v)}` : k) }));
-const recueil = leRecueilDeLaMatiere('mathematiques')!;
+const recueil = leRecueilDeLaMatiere(lesRecueils(ANNEES), 'mathematiques')!;
 vi.mock('@/lib/browser-navigation', () => ({
   apiFetch: vi.fn(async (url: string) =>
     url.includes('/encadres')
       ? new Response('{}', { status: 404 })
-      : new Response(JSON.stringify({ ...recueil, documents: { '2025/maths-x-04': 'lms:n4' } }), { headers: { 'Content-Type': 'application/json' } })
+      : new Response(JSON.stringify({ ...recueil, documents: { '2025/n4': 'lms:n4' } }), { headers: { 'Content-Type': 'application/json' } })
   ),
 }));
 
@@ -34,11 +35,11 @@ describe('les témoignages de mathématiques', () => {
 
   it('une carte par planche, son énoncé rendu, ses témoignages repliés, puis ses chapitres', async () => {
     render(<LmsTemoignages matiere="mathematiques" accueil="/mur/temoignages/mathematiques" entre />);
-    await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(85));
+    await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(3));
     // Sans IntersectionObserver (jsdom), chaque carte se rend aussitôt.
-    await waitFor(() => expect(document.querySelectorAll('.katex').length).toBeGreaterThan(100));
+    await waitFor(() => expect(document.querySelectorAll('.katex').length).toBeGreaterThan(2));
     const temoignages = document.querySelectorAll('details.callout[data-callout="temoignage"]');
-    expect(temoignages).toHaveLength(33 + 44);
+    expect(temoignages).toHaveLength(3);
     expect([...temoignages].every((d) => !d.hasAttribute('open'))).toBe(true);
     expect(screen.getAllByText('Topologie des espaces vectoriels normés').length).toBeGreaterThan(0);
     const carte = document.querySelector('article')!;
@@ -47,7 +48,7 @@ describe('les témoignages de mathématiques', () => {
 
   it("un clic sur un chapitre filtre sur lui ; la recherche trouve dans l'énoncé, sans accents", async () => {
     render(<LmsTemoignages matiere="mathematiques" accueil="/mur/temoignages/mathematiques" entre />);
-    await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(85));
+    await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(3));
     const attendues = recueil.planches.filter((p) => p.fiche.chapitres.includes('Variables aléatoires discrètes')).length;
     fireEvent.click(screen.getAllByText('Variables aléatoires discrètes')[0]);
     await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(attendues));
@@ -59,13 +60,13 @@ describe('les témoignages de mathématiques', () => {
 
   it("l'année se filtre", async () => {
     render(<LmsTemoignages matiere="mathematiques" accueil="/mur/temoignages/mathematiques" entre />);
-    await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(85));
+    await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(3));
     expect(valeursDuFiltre(recueil.planches).filter((f) => f.critere === 'annee').map((f) => f.valeur)).toEqual(['2026', '2025']);
   });
 
   it("la carte d'une planche posée dans Files s'ouvre dans l'éditeur (0.61)", async () => {
     render(<LmsTemoignages matiere="mathematiques" accueil="/mur/temoignages/mathematiques" entre />);
-    await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(85));
+    await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(3));
     const menus = screen.getAllByLabelText('annonce_menu');
     expect(menus).toHaveLength(1);
     fireEvent.click(menus[0]);

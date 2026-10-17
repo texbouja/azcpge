@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { comparerLesPlanches, lireAvantPropos, lesAnnees, lesFichiersDuRecueil, lesMatieres, leRecueil, leRecueilDeLaMatiere, lirePlanche, notesDesTemoignages } from '@/lib/lms/temoignages';
+import { comparerLesPlanches, lireAvantPropos, lesAnnees, lesFichiersDuRecueil, lesMatieres, leRecueil, leRecueilDeLaMatiere, lesRecueils, lirePlanche, notesDesTemoignages } from '@/lib/lms/temoignages';
+import { ANNEES } from '@/lib/__tests__/fixtures/temoignages';
 
 /** **Les témoignages des oraux** (0.39) : le recueil de chaque session, lu dans `data/temoignages/`. */
 const CHAPITRES = new Set(
@@ -50,23 +51,34 @@ describe('le recueil', () => {
   });
 });
 
-describe('par matière (0.60)', () => {
-  it('les mathématiques, seule matière pour l’instant', () => {
-    expect(lesMatieres()).toEqual([{ id: 'mathematiques', nom: 'Mathématiques' }]);
+describe('le recueil, lu dans Files (0.62)', () => {
+  const recueils = lesRecueils(ANNEES);
+
+  it('un dossier par année, la plus récente en tête ; un dossier qui n’est pas une année ne compte pas', () => {
+    expect(recueils.map((r) => r.annee)).toEqual(['2026', '2025']);
   });
 
-  it('une section par année, et les planches de toutes les années, chacune avec la sienne', () => {
-    const r = leRecueilDeLaMatiere('mathematiques')!;
-    expect(r.annees.map((a) => a.annee)).toEqual(lesAnnees());
-    expect(r.annees[0].avantPropos?.contributeurs).toHaveLength(10);
-    expect(r.planches).toHaveLength(85);
-    expect(r.planches.slice(0, 40).every((p) => p.fiche.annee === '2026')).toBe(true);
-    expect(r.planches.slice(40).every((p) => p.fiche.annee === '2025')).toBe(true);
-    expect(r.planches.every((p) => p.fiche.matiere === 'mathematiques')).toBe(true);
+  it("l'avant-propos, et chaque fichier qui a l'en-tête d'une planche ; son nœud est son identifiant", () => {
+    const r = recueils[0];
+    expect(r.avantPropos?.titre).toBe('Retour sur les oraux X–ENS 2026 — Filière MP');
+    expect(r.avantPropos?.auteurs).toEqual(['ABOUSSIKINE Mouad']);
+    expect(r.planches.map((p) => p.fiche.id)).toEqual(['n26x', 'n26l']);
+    expect(recueils[1].avantPropos?.auteurs).toEqual(['Adam Bennaceur', 'Yassine Kamal']);
   });
 
-  it('une matière sans planche n’a pas de recueil', () => {
-    expect(leRecueilDeLaMatiere('physique')).toBeNull();
+  it('les matières, dans l’ordre de leurs noms', () => {
+    expect(lesMatieres(recueils)).toEqual([
+      { id: 'mathematiques', nom: 'Mathématiques' },
+      { id: 'physique', nom: 'Physique' },
+    ]);
+  });
+
+  it('une matière : les années qui en ont, et leurs planches, la plus récente d’abord', () => {
+    const maths = leRecueilDeLaMatiere(recueils, 'mathematiques')!;
+    expect(maths.annees.map((a) => a.annee)).toEqual(['2026', '2025']);
+    expect(maths.planches.map((p) => p.fiche.id)).toEqual(['n26x', 'n26l', 'n4']);
+    expect(leRecueilDeLaMatiere(recueils, 'physique')!.annees.map((a) => a.annee)).toEqual(['2025']);
+    expect(leRecueilDeLaMatiere(recueils, 'chimie')).toBeNull();
   });
 });
 
@@ -94,29 +106,5 @@ describe('la copie dans Files', () => {
     expect(new Set(f.map((x) => x.nom)).size).toBe(41);
     expect(f.find((x) => x.cle === '2026/maths-x-04')?.nom).toBe('Maths X — 04.md');
     expect(f.every((x) => x.brut.startsWith('---\n'))).toBe(true);
-  });
-});
-
-describe('la copie de Files, source (0.61)', () => {
-  it('un texte corrigé dans Files remplace celui du dépôt, sa fiche relue', async () => {
-    const { avecLaCopie } = await import('@/lib/lms/temoignages');
-    const r = leRecueilDeLaMatiere('mathematiques')!;
-    const p = r.planches.find((x) => x.fiche.annee === '2025' && x.fiche.id === 'maths-x-04')!;
-    const corrige = `---\nsession: 2025\nconcours: X\nepreuve: Maths X\nnumero: 4\nchapitres:\n  - Polynômes et fractions rationnelles\n---\n\nÉnoncé corrigé.`;
-    const lu = avecLaCopie(r, new Map([['2025/maths-x-04', corrige]]));
-    const q = lu.planches.find((x) => x.fiche.annee === '2025' && x.fiche.id === 'maths-x-04')!;
-    expect(q.texte).toBe('Énoncé corrigé.');
-    expect(q.fiche.chapitres).toEqual(['Polynômes et fractions rationnelles']);
-    expect(q.fiche.matiere).toBe('mathematiques');
-    expect(lu.planches).toHaveLength(r.planches.length);
-    expect(p.texte).not.toBe('Énoncé corrigé.');
-  });
-
-  it('un texte illisible comme planche garde celui du dépôt ; sans copie, rien ne change', async () => {
-    const { avecLaCopie } = await import('@/lib/lms/temoignages');
-    const r = leRecueilDeLaMatiere('mathematiques')!;
-    expect(avecLaCopie(r, new Map())).toBe(r);
-    const lu = avecLaCopie(r, new Map([['2026/maths-x-01', 'pas d’en-tête']]));
-    expect(lu.planches.find((x) => x.fiche.annee === '2026' && x.fiche.id === 'maths-x-01')!.texte).toBe(r.planches.find((x) => x.fiche.annee === '2026' && x.fiche.id === 'maths-x-01')!.texte);
   });
 });

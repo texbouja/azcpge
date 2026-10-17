@@ -3,10 +3,10 @@ import { baseSis } from '@/db/client';
 import { lmsDossiers } from '@/db/schema';
 import { jetonAuNomDe } from '@/lib/identite/jeton';
 import { identiteDuSocle, stalwartInterne } from '@/lib/identite/mode';
-import { lireNoeuds, lirePartages } from '@/lib/lms/fichiers';
+import { lireNoeuds, lirePartages, tousLesNoeuds, type Noeud } from '@/lib/lms/fichiers';
 import { principaux } from '@/lib/lms/publications';
 import { CLE_RACINE as RACINE_DES_PROGRAMMES } from '@/lib/taches/programmes-dans-fichiers';
-import { CLE_RACINE as RACINE_DES_TEMOIGNAGES } from '@/lib/taches/temoignages-dans-fichiers';
+import { CLE_RACINE as RACINE_DES_TEMOIGNAGES, lesRecueils, type Recueil } from '@/lib/lms/temoignages';
 import { trouverLeCompteLms } from '@/lib/lms/arborescence';
 import { downloadFileBlob } from '@/lib/wopi/files';
 import { logger } from '@/lib/logger';
@@ -102,6 +102,73 @@ export async function laCopie(genre: GenreDeCopie): Promise<Copie> {
   return copie;
 }
 
+export interface Temoignages {
+  recueils: Recueil[];
+  /** Le document que l'éditeur ouvre (`compte:nœud`), par `<année>/<planche>`. */
+  documents: Map<string, string>;
+}
+
+const AUCUN_TEMOIGNAGE: Temoignages = { recueils: [], documents: new Map() };
+let temoignages: { a: number; lus: Promise<Temoignages> } | null = null;
+
+async function lireLesTemoignages(): Promise<Temoignages> {
+  const creds = await lesDroits();
+  if (!creds) return AUCUN_TEMOIGNAGE;
+  compteLms ??= await trouverLeCompteLms(creds, creds.username.split('@')[1] ?? '');
+  if (!compteLms) return AUCUN_TEMOIGNAGE;
+  const lms = compteLms;
+  const [ligne] = await baseSis().select({ noeud: lmsDossiers.noeud }).from(lmsDossiers).where(eq(lmsDossiers.cle, RACINE_DES_TEMOIGNAGES)).limit(1);
+  if (!ligne) return AUCUN_TEMOIGNAGE;
+  const noeuds = await tousLesNoeuds(creds, lms);
+  const enfants = (parent: string) => noeuds.filter((n) => n.parentId === parent);
+  const texteDe = async (n: Noeud): Promise<string | null> => {
+    if (!n.blobId) return '';
+    const deja = textes.get(n.blobId);
+    if (deja !== undefined) return deja;
+    const r = await downloadFileBlob(creds, lms, n.blobId, n.name, 'text/markdown');
+    if (!r.ok) return null;
+    const t = await r.text();
+    textes.set(n.blobId, t);
+    return t;
+  };
+  const annees = await Promise.all(
+    enfants(ligne.noeud)
+      .filter((d) => !d.blobId && /^\d{4}$/.test(d.name))
+      .map(async (d) => ({
+        annee: d.name,
+        fichiers: (
+          await Promise.all(
+            enfants(d.id)
+              .filter((f) => f.blobId && /\.md$/i.test(f.name))
+              .map(async (f) => {
+                const texte = await texteDe(f);
+                return texte === null ? null : { id: f.id, nom: f.name, texte };
+              })
+          )
+        ).filter((f): f is NonNullable<typeof f> => !!f),
+      }))
+  );
+  const recueils = lesRecueils(annees);
+  const documents = new Map(recueils.flatMap((r) => r.planches.map((p) => [`${r.annee}/${p.fiche.id}`, `${lms}:${p.fiche.id}`] as const)));
+  return { recueils, documents };
+}
+
+/**
+ * **Les témoignages, tels que Files les porte** (0.62) — la seule source :
+ * le dossier *Témoignages*, relu au plus toutes les 60 s. Files muet, une
+ * erreur : il n'y a plus de dépôt derrière.
+ */
+export async function lesTemoignages(): Promise<Temoignages> {
+  if (temoignages && Date.now() - temoignages.a < FRAICHEUR) return temoignages.lus;
+  const lus = lireLesTemoignages().catch((erreur) => {
+    jeton = null;
+    temoignages = null;
+    throw erreur;
+  });
+  temoignages = { a: Date.now(), lus };
+  return lus;
+}
+
 const RACINES: Record<GenreDeCopie, string> = { programme: RACINE_DES_PROGRAMMES, temoignage: RACINE_DES_TEMOIGNAGES };
 
 /**
@@ -121,10 +188,22 @@ export async function peutCorriger(adresse: string, document: string): Promise<b
   const base = baseSis();
   const [ligne] = await base.select({ cle: lmsDossiers.cle }).from(lmsDossiers).where(eq(lmsDossiers.noeud, noeud)).limit(1);
   const genre = (Object.keys(GENRES) as GenreDeCopie[]).find((g) => ligne?.cle.startsWith(GENRES[g]));
-  if (!genre) return false;
-  const [racine] = await base.select({ noeud: lmsDossiers.noeud }).from(lmsDossiers).where(eq(lmsDossiers.cle, RACINES[genre])).limit(1);
+  // Un fichier ajouté dans Files n'a pas de ligne : il est des témoignages s'il est sous leur racine (0.62).
+  const [racine] = await base.select({ noeud: lmsDossiers.noeud }).from(lmsDossiers).where(eq(lmsDossiers.cle, genre ? RACINES[genre] : RACINE_DES_TEMOIGNAGES)).limit(1);
   if (!racine) return false;
+  if (!genre && !(await sousLaRacine(creds, compteLms, noeud, racine.noeud))) return false;
   const [partages, ids] = await Promise.all([lirePartages(creds, compteLms, [racine.noeud]), principaux(creds, [adresse])]);
   const moi = ids.get(adresse.toLowerCase());
   return !!moi && !!partages.get(racine.noeud)?.[moi]?.mayModifyContent;
+}
+
+/** Le nœud est-il sous `racine` ? Quelques niveaux suffisent : `Témoignages/<année>/<fichier>`. */
+async function sousLaRacine(creds: StalwartCredentials, compte: string, noeud: string, racine: string): Promise<boolean> {
+  let id: string | null = noeud;
+  for (let niveau = 0; id && niveau < 4; niveau++) {
+    const [n]: Noeud[] = await lireNoeuds(creds, compte, [id]);
+    id = n?.parentId ?? null;
+    if (id === racine) return true;
+  }
+  return false;
 }
