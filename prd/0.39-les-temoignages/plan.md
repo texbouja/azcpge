@@ -143,3 +143,15 @@ par un professeur de maths : c'est un jugement de métier.
 | 4 — les filtres et la recherche | concours, épreuve, chapitre ; le texte |
 | 5 — la copie dans *Files* | la tâche du socle, comme `programmes-dans-fichiers` |
 | 6 — la recette | au téléphone d'abord ; avec un élève et un professeur |
+
+## État — 17 oct. 2026
+
+Les lots 1 à 5 sont en ligne. *Témoignages* est une section du LMS, sous le
+*Mur du centre*, avec l'entrée 2026 : l'avant-propos et ses contributeurs,
+*Entrer*, puis les 40 planches de maths, leurs 33 témoignages repliés, les
+filtres (concours, épreuve, chapitre) et la recherche. La copie de *Files*
+est posée (`Témoignages/2026/`, 41 fichiers), et se tient à jour chaque nuit
+à 4 h 15.
+
+Reste le lot 6, la recette : au téléphone d'abord, avec un élève et un
+professeur ; et la relecture des chapitres par un professeur de maths.
