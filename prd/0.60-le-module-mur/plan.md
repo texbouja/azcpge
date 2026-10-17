@@ -91,8 +91,7 @@ venir portent les nouvelles. L'écran d'accueil des élèves (`annonces`) mène
 | 3 — les témoignages par matière | l'écran d'une matière, *Entrer* en haut, une section par année ; les années agrégées et filtrables ; les chapitres en bas de carte |
 | 4 — la recette | au téléphone d'abord (le rail en bas, la barre) ; un élève, un professeur, le staff |
 
-## 7. À trancher
+## 7. Les décisions (Sadik, 17 oct.)
 
-1. **Le nom dans le rail** : *Mur* (court, il tient au téléphone), le titre
-   de l'écran restant *Mur du centre* — ou *Mur du centre* partout ?
-2. **L'écran par défaut du Mur** quand on clique son icône : *Annonces* ?
+- **Le rail dit *Mur*** ; la barre du module porte le titre *Mur du centre*.
+- **L'écran par défaut du Mur est *Annonces*.**
