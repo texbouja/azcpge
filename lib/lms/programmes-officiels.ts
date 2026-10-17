@@ -102,3 +102,16 @@ export function lesProgrammesOfficiels(dossier = DOSSIER): ProgrammeOfficiel[] {
   if (dossier === DOSSIER) lus = programmes;
   return programmes;
 }
+
+/**
+ * **Les programmes, tels que Files les porte** (0.61) — la copie se corrige
+ * sur la plateforme et devient la source : chaque texte qu'elle a remplace
+ * celui du dépôt, sa fiche relue ; l'identifiant reste celui du dépôt. Pur.
+ */
+export function avecLaCopie(programmes: readonly ProgrammeOfficiel[], copie: ReadonlyMap<string, string>): ProgrammeOfficiel[] {
+  return programmes.map((p) => {
+    const texte = copie.get(p.fiche.id);
+    const fiche = texte === undefined ? null : ficheDuProgramme(texte);
+    return fiche && texte !== undefined ? { fiche: { ...fiche, id: p.fiche.id }, texte } : p;
+  });
+}

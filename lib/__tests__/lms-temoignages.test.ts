@@ -88,3 +88,27 @@ describe('la copie dans Files', () => {
     expect(f.every((x) => x.brut.startsWith('---\n'))).toBe(true);
   });
 });
+
+describe('la copie de Files, source (0.61)', () => {
+  it('un texte corrigé dans Files remplace celui du dépôt, sa fiche relue', async () => {
+    const { avecLaCopie } = await import('@/lib/lms/temoignages');
+    const r = leRecueilDeLaMatiere('mathematiques')!;
+    const p = r.planches.find((x) => x.fiche.annee === '2025' && x.fiche.id === 'maths-x-04')!;
+    const corrige = `---\nsession: 2025\nconcours: X\nepreuve: Maths X\nnumero: 4\nchapitres:\n  - Polynômes et fractions rationnelles\n---\n\nÉnoncé corrigé.`;
+    const lu = avecLaCopie(r, new Map([['2025/maths-x-04', corrige]]));
+    const q = lu.planches.find((x) => x.fiche.annee === '2025' && x.fiche.id === 'maths-x-04')!;
+    expect(q.texte).toBe('Énoncé corrigé.');
+    expect(q.fiche.chapitres).toEqual(['Polynômes et fractions rationnelles']);
+    expect(q.fiche.matiere).toBe('mathematiques');
+    expect(lu.planches).toHaveLength(r.planches.length);
+    expect(p.texte).not.toBe('Énoncé corrigé.');
+  });
+
+  it('un texte illisible comme planche garde celui du dépôt ; sans copie, rien ne change', async () => {
+    const { avecLaCopie } = await import('@/lib/lms/temoignages');
+    const r = leRecueilDeLaMatiere('mathematiques')!;
+    expect(avecLaCopie(r, new Map())).toBe(r);
+    const lu = avecLaCopie(r, new Map([['2026/maths-x-01', 'pas d’en-tête']]));
+    expect(lu.planches.find((x) => x.fiche.annee === '2026' && x.fiche.id === 'maths-x-01')!.texte).toBe(r.planches.find((x) => x.fiche.annee === '2026' && x.fiche.id === 'maths-x-01')!.texte);
+  });
+});

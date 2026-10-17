@@ -36,3 +36,17 @@ describe('les programmes officiels (0.38)', () => {
     for (const niveaux of parMatiere.values()) expect(niveaux).toEqual([1, 2]);
   });
 });
+
+describe('la copie de Files, source (0.61)', () => {
+  it('un programme corrigé dans Files remplace celui du dépôt ; son identifiant reste', async () => {
+    const { avecLaCopie, lesProgrammesOfficiels } = await import('@/lib/lms/programmes-officiels');
+    const ps = lesProgrammesOfficiels();
+    const p = ps[0];
+    const corrige = p.texte.replace(/^# .+$/m, '# Titre corrigé');
+    const lu = avecLaCopie(ps, new Map([[p.fiche.id, corrige]]));
+    expect(lu[0].fiche.titre).toBe('Titre corrigé');
+    expect(lu[0].fiche.id).toBe(p.fiche.id);
+    expect(lu[0].texte).toBe(corrige);
+    expect(lu.slice(1)).toEqual(ps.slice(1));
+  });
+});

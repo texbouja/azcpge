@@ -213,3 +213,25 @@ export function leRecueilDeLaMatiere(matiere: string, dossier = DOSSIER): Recuei
   }
   return annees.length ? { matiere: { id: matiere, nom: nomDeLaMatiere(matiere) }, annees, planches } : null;
 }
+
+/**
+ * **Le recueil d'une matière, tel que Files le porte** (0.61) — la copie se
+ * corrige sur la plateforme et devient la source : chaque texte qu'elle a
+ * remplace celui du dépôt, sa fiche relue (un chapitre corrigé corrige la
+ * carte et ses filtres). Clés : `<année>/<fichier>`. Pur.
+ */
+export function avecLaCopie(r: RecueilDUneMatiere, copie: ReadonlyMap<string, string>): RecueilDUneMatiere {
+  if (!copie.size) return r;
+  const annees = r.annees.map((a) => {
+    const t = copie.get(`${a.annee}/avant-propos`);
+    return t === undefined ? a : { annee: a.annee, avantPropos: lireAvantPropos(t, a.annee) };
+  });
+  const planches = r.planches
+    .map((p) => {
+      const t = copie.get(`${p.fiche.annee}/${p.fiche.id}`);
+      const lue = t === undefined ? null : lirePlanche(p.fiche.id, t, p.fiche.annee);
+      return lue ? { ...lue, fiche: { ...lue.fiche, matiere: p.fiche.matiere } } : p;
+    })
+    .sort((a, b) => b.fiche.annee.localeCompare(a.fiche.annee) || comparerLesPlanches(a.fiche, b.fiche));
+  return { ...r, annees, planches };
+}
