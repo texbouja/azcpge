@@ -78,22 +78,34 @@ Soit $A \in \mathcal{M}_n(\mathbb{C})$ telle que …
 - Une planche **reçoit d'autres témoignages** les années suivantes : un
   encadré de plus, dans le même fichier.
 
-## 3. L'écran
+## 3. La section et ses années
 
-*Mur du centre* › **Témoignages**, en lecture pour tous, élèves et
-professeurs.
+Sadik, 17 oct. : *Témoignages* est **une section**, non un écran, qui
+contient les années — 2026 d'abord, les suivantes à mesure. Elle rompt la
+charte (une section par grand usage, des écrans dedans) ; Sadik le sait,
+et la juge plus pratique à l'usage.
 
-- **Une carte par planche** : l'épreuve, la session, ses chapitres, puis
-  l'énoncé, formules rendues. En pied, le nombre de témoignages et leurs
-  notes ; un clic les déplie en place.
-- **Des filtres cumulables** en tête : la session, le concours, l'épreuve,
-  le chapitre ; et une recherche dans le texte (énoncés et témoignages).
-  Un clic sur le chapitre d'une carte filtre sur lui, comme les
-  étiquettes du blog.
-- **Peu de cartes à la fois** : les formules ne se rendent qu'à mesure
-  qu'on fait défiler — quarante énoncés chargés de formules d'un coup
-  ralentiraient l'écran, surtout au téléphone.
-- La mesure de lecture (72 caractères) tient dans la carte.
+- **Dans la barre** : la section *Témoignages* se place juste sous le
+  *Mur du centre* ; ses entrées sont les années, la plus récente en tête.
+  Une année apparaît dès que son dossier existe — rien à ajouter au code.
+- **L'écran d'une année s'ouvre sur l'avant-propos du recueil**, tel que
+  ses auteurs l'ont écrit, puis les noms des contributeurs (sans leurs
+  adresses), et un bouton **Entrer**.
+- **Entrer** mène aux planches de l'année :
+  - **une carte par planche** : l'épreuve, ses chapitres, puis l'énoncé,
+    formules rendues ; en pied, le nombre de témoignages et leurs notes ;
+    un clic les déplie en place ;
+  - **des filtres cumulables** en tête : le concours, l'épreuve, le
+    chapitre ; et une recherche dans le texte (énoncés et témoignages). Un
+    clic sur le chapitre d'une carte filtre sur lui, comme les étiquettes
+    du blog ;
+  - **peu de cartes à la fois** : les formules ne se rendent qu'à mesure
+    qu'on fait défiler — quarante énoncés chargés de formules d'un coup
+    ralentiraient l'écran, surtout au téléphone ;
+  - la mesure de lecture (72 caractères) tient dans la carte.
+- **Une année, un dossier** : `avant-propos.md` (l'avant-propos et les
+  contributeurs, son en-tête nommant le recueil), puis une planche par
+  fichier.
 
 ## 4. La retranscription
 
@@ -113,8 +125,8 @@ par un professeur de maths : c'est un jugement de métier.
 |---|---|
 | 1 — le format, sur cinq planches | cinq planches retranscrites, en Markdown, avec leurs chapitres ; Sadik juge le format avant la suite |
 | 2 — la retranscription complète | les 39 planches d'oral et l'ADS |
-| 3 — l'écran | les cartes, l'énoncé rendu, les témoignages repliés, l'encadré `temoignage` |
-| 4 — les filtres et la recherche | session, concours, épreuve, chapitre ; le texte |
+| 3 — la section et ses années | l'entrée de la barre, l'avant-propos et *Entrer* ; les cartes, l'énoncé rendu, les témoignages repliés, l'encadré `temoignage` |
+| 4 — les filtres et la recherche | concours, épreuve, chapitre ; le texte |
 | 5 — la recette | au téléphone d'abord ; avec un élève et un professeur |
 
 ## 6. À trancher
@@ -132,5 +144,3 @@ par un professeur de maths : c'est un jugement de métier.
    chantier à part).
 3. **Les écrits** (Maths A, B, C) : repris, ou l'écran s'en tient aux
    oraux ?
-4. **Les crédits** : une carte à part, en fin d'écran, nommant l'auteur et
-   les contributeurs, sans leurs adresses ?
