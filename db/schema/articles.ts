@@ -5,7 +5,7 @@
  * enregistrement (l'en-tête `tags`, les `#étiquettes`) et ne servent qu'à
  * chercher. `publieLe` nul : un brouillon.
  *
- * Migration : `db/migrations/0131-le-blog.sql`.
+ * Migration : `db/migrations/0131-le-blog.sql` ; la rubrique, `0135` (0.63).
  */
 import { sql } from 'drizzle-orm';
 import { index, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
@@ -17,6 +17,8 @@ export const lmsArticles = pgTable(
     id: text('id').primaryKey(),
     /** L'adresse du centre de l'auteur. */
     auteur: text('auteur').notNull(),
+    /** `article` ou `tutoriel` (0.63) : l'écran du blog qui le montre. */
+    rubrique: text('rubrique').notNull().default('article'),
     titre: text('titre').notNull(),
     /** Exigé de l'auteur, texte simple, 300 caractères au plus. */
     resume: text('resume').notNull(),

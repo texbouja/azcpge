@@ -7,6 +7,7 @@ export const HREF_MUR = '/mur';
 export const HREF_MUR_ANNONCES = '/mur/annonces';
 export const HREF_MUR_PROGRAMMES = '/mur/programmes';
 export const HREF_MUR_ARTICLES = '/mur/articles';
+export const HREF_MUR_TUTORIELS = '/mur/tutoriels';
 export const HREF_MUR_TEMOIGNAGES = '/mur/temoignages';
 
 const MATIERE = /^[a-z][a-z0-9_-]{0,40}$/;
@@ -18,6 +19,7 @@ export function lireLeCheminDuMur(segments: readonly string[]): { base: string; 
   if (ecran === 'annonces') return { base: HREF_MUR_ANNONCES, id, entre: false };
   if (ecran === 'programmes') return { base: HREF_MUR_PROGRAMMES, id, entre: false };
   if (ecran === 'articles') return { base: HREF_MUR_ARTICLES, id, entre: false };
+  if (ecran === 'tutoriels') return { base: HREF_MUR_TUTORIELS, id, entre: false };
   if (ecran === 'temoignages' && a && MATIERE.test(a)) return { base: `${HREF_MUR_TEMOIGNAGES}/${a}`, id: null, entre: b === 'planches' };
   return { base: '', id: null, entre: false };
 }

@@ -23,6 +23,11 @@ export interface Blogueur {
 
 export type Article = typeof lmsArticles.$inferSelect;
 
+/** **La rubrique** (0.63) : l'écran du blog où l'article se lit. */
+export type Rubrique = 'article' | 'tutoriel';
+export const RUBRIQUES: readonly Rubrique[] = ['article', 'tutoriel'];
+export const rubriqueDe = (v: unknown): Rubrique => (v === 'tutoriel' ? 'tutoriel' : 'article');
+
 export interface GestesSurLArticle {
   lire: boolean;
   modifier: boolean;
@@ -57,6 +62,7 @@ function trouvePar(requete: string): SQL {
 }
 
 export interface TriDuBlog {
+  rubrique?: Rubrique;
   requete?: string | null;
   /** Les clés d'étiquettes : l'une ou l'autre. */
   etiquettes?: string[];
@@ -75,6 +81,7 @@ export async function lireLeBlog(base: Base, qui: Blogueur, depuis: number, limi
     .where(
       and(
         lisibles(qui),
+        tri.rubrique ? eq(lmsArticles.rubrique, tri.rubrique) : undefined,
         tri.etiquettes?.length
           ? inArray(lmsArticles.id, base.select({ id: lmsArticlesEtiquettes.articleId }).from(lmsArticlesEtiquettes).where(inArray(lmsArticlesEtiquettes.cle, tri.etiquettes)))
           : undefined,
@@ -107,7 +114,7 @@ export async function etiquettesDes(base: Base, ids: string[]): Promise<Map<stri
  * compte, les plus employées d'abord. Une étiquette s'affiche comme sa
  * première occurrence, dans l'article le plus ancien.
  */
-export async function nuageDEtiquettes(base: Base): Promise<Array<{ cle: string; libelle: string; n: number }>> {
+export async function nuageDEtiquettes(base: Base, rubrique?: Rubrique): Promise<Array<{ cle: string; libelle: string; n: number }>> {
   const lignes = await base
     .select({
       cle: lmsArticlesEtiquettes.cle,
@@ -116,18 +123,18 @@ export async function nuageDEtiquettes(base: Base): Promise<Array<{ cle: string;
     })
     .from(lmsArticlesEtiquettes)
     .innerJoin(lmsArticles, eq(lmsArticles.id, lmsArticlesEtiquettes.articleId))
-    .where(and(isNull(lmsArticles.retireLe), isNotNull(lmsArticles.publieLe)))
+    .where(and(isNull(lmsArticles.retireLe), isNotNull(lmsArticles.publieLe), rubrique ? eq(lmsArticles.rubrique, rubrique) : undefined))
     .groupBy(lmsArticlesEtiquettes.cle)
     .orderBy(sql`count(*) DESC`, lmsArticlesEtiquettes.cle);
   return lignes;
 }
 
 /** Les auteurs des articles publiés. */
-export async function auteursDuBlog(base: Base): Promise<string[]> {
+export async function auteursDuBlog(base: Base, rubrique?: Rubrique): Promise<string[]> {
   const lignes = await base
     .selectDistinct({ auteur: lmsArticles.auteur })
     .from(lmsArticles)
-    .where(and(isNull(lmsArticles.retireLe), isNotNull(lmsArticles.publieLe)));
+    .where(and(isNull(lmsArticles.retireLe), isNotNull(lmsArticles.publieLe), rubrique ? eq(lmsArticles.rubrique, rubrique) : undefined));
   return lignes.map((l) => l.auteur);
 }
 
@@ -137,6 +144,8 @@ export interface Ecrit {
   texte: string;
   /** Publier ; sinon, un brouillon. */
   publier: boolean;
+  /** L'écran où il s'écrit ; réécrit, il garde la sienne. */
+  rubrique: Rubrique;
 }
 
 /** Le titre, le résumé, le texte, bornés ; le champ qui manque, s'il en manque un. Pur. */
@@ -147,7 +156,7 @@ export function lireLEcrit(corps: Record<string, unknown>): Ecrit | { manque: 't
   if (!titre) return { manque: 'titre' };
   if (!resume) return { manque: 'resume' };
   if (!texte) return { manque: 'texte' };
-  return { titre, resume, texte, publier: corps.publier === true };
+  return { titre, resume, texte, publier: corps.publier === true, rubrique: rubriqueDe(corps.rubrique) };
 }
 
 /**
@@ -167,7 +176,7 @@ export async function enregistrer(base: Base, e: Ecrit & { id?: string; auteur: 
         .where(eq(lmsArticles.id, id));
       await tx.delete(lmsArticlesEtiquettes).where(eq(lmsArticlesEtiquettes.articleId, id));
     } else {
-      await tx.insert(lmsArticles).values({ id, auteur: e.auteur, titre: e.titre, resume: e.resume, texte: e.texte, publieLe });
+      await tx.insert(lmsArticles).values({ id, auteur: e.auteur, rubrique: e.rubrique, titre: e.titre, resume: e.resume, texte: e.texte, publieLe });
     }
     const etiquettes = etiquettesDuTexte(e.texte);
     if (etiquettes.length) await tx.insert(lmsArticlesEtiquettes).values(etiquettes.map((t) => ({ articleId: id, cle: t.cle, libelle: t.libelle })));

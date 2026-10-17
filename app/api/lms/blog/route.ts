@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auteursDuBlog, enregistrer, lireLEcrit, lireLeBlog, nuageDEtiquettes } from '@/lib/lms/articles';
+import { auteursDuBlog, enregistrer, lireLEcrit, lireLeBlog, nuageDEtiquettes, rubriqueDe } from '@/lib/lms/articles';
 import { cleDEtiquette } from '@/lib/lms/etiquettes';
 import { requeteDeRecherche } from '@/lib/lms/annonces';
 import { exigerLeMur } from '@/lib/lms/mur-route';
@@ -10,9 +10,9 @@ import { tracer } from '@/lib/sis/trace';
 const PAGE = 20;
 
 /**
- * GET /api/lms/blog?depuis=<rang>&q=<mots>&f=<auteur|etiquette:valeur>… —
- * **le blog** (chantier 0.36) : les articles publiés, et les brouillons de
- * qui demande ; les épinglés en tête. La première page porte les valeurs du
+ * GET /api/lms/blog?rubrique=<article|tutoriel>&depuis=<rang>&q=<mots>&f=<auteur|etiquette:valeur>… —
+ * **le blog** (chantier 0.36) : les articles publiés d'une rubrique (0.63), et
+ * les brouillons de qui demande ; les épinglés en tête. La première page porte les valeurs du
  * filtre et les étiquettes du pied de page.
  */
 export async function GET(request: NextRequest) {
@@ -20,6 +20,7 @@ export async function GET(request: NextRequest) {
     const mur = await exigerLeMur(request);
     if (!mur.ok) return mur.reponse;
     const p = request.nextUrl.searchParams;
+    const rubrique = rubriqueDe(p.get('rubrique'));
     const depuis = Math.max(0, Number.parseInt(p.get('depuis') ?? '0', 10) || 0);
     const filtres = p.getAll('f').flatMap((f) => {
       const i = f.indexOf(':');
@@ -27,11 +28,12 @@ export async function GET(request: NextRequest) {
       return i > 0 && (critere === 'auteur' || critere === 'etiquette') ? [{ critere, valeur: f.slice(i + 1) }] : [];
     });
 
-    const [auteurs, nuage] = await Promise.all([auteursDuBlog(mur.base), nuageDEtiquettes(mur.base)]);
+    const [auteurs, nuage] = await Promise.all([auteursDuBlog(mur.base, rubrique), nuageDEtiquettes(mur.base, rubrique)]);
     const noms = await nomsDes(mur.base, auteurs);
     const nomDe = (a: string) => noms.get(a.toLowerCase()) ?? a;
     const voulus = filtres.filter((f) => f.critere === 'auteur').map((f) => f.valeur);
     const articles = await lireLeBlog(mur.base, blogueurDe(mur), depuis, PAGE, {
+      rubrique,
       requete: requeteDeRecherche(p.get('q') ?? ''),
       etiquettes: filtres.filter((f) => f.critere === 'etiquette').map((f) => cleDEtiquette(f.valeur)),
       // Un nom inconnu ne retient rien : le filtre ne s'ouvre pas pour autant.
@@ -56,7 +58,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-/** POST /api/lms/blog — **un article** : `{ titre, resume, texte, publier }`. Aucun courrier (plan § 1). */
+/** POST /api/lms/blog — **un article** : `{ titre, resume, texte, publier, rubrique }`. Aucun courrier (plan § 1). */
 export async function POST(request: NextRequest) {
   try {
     const mur = await exigerLeMur(request);

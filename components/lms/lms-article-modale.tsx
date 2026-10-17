@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
+import type { Rubrique } from "@/lib/lms/articles";
 import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -21,7 +22,7 @@ const RESUME_MAX = 300;
  * `#étiquettes` compris). *Publier* le met au blog ; *Brouillon* le garde à
  * son auteur, et en retire un article publié.
  */
-export function LmsArticleModale({ modifier, onFerme, onEnregistre }: { modifier?: string; onFerme: () => void; onEnregistre: (id: string) => void }) {
+export function LmsArticleModale({ rubrique, modifier, onFerme, onEnregistre }: { rubrique: Rubrique; modifier?: string; onFerme: () => void; onEnregistre: (id: string) => void }) {
   const t = useTranslations("lms");
   const [titre, setTitre] = useState("");
   const [resume, setResume] = useState("");
@@ -57,7 +58,7 @@ export function LmsArticleModale({ modifier, onFerme, onEnregistre }: { modifier
       const r = await apiFetch(modifier ? `/api/lms/blog/${modifier}` : "/api/lms/blog", {
         method: modifier ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({ titre, resume, texte, publier }),
+        body: JSON.stringify({ titre, resume, texte, publier, rubrique }),
       });
       const c = (await r.json().catch(() => ({}))) as { id?: string; error?: string; champs?: string[] };
       if (r.ok) return onEnregistre(modifier ?? c.id ?? "");

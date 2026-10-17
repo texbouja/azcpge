@@ -27,6 +27,7 @@ describe('un chemin du Mur', () => {
     expect(lireLeCheminDuMur([])).toEqual({ base: '', id: null, entre: false });
     expect(lireLeCheminDuMur(['annonces', 'a1'])).toEqual({ base: '/mur/annonces', id: 'a1', entre: false });
     expect(lireLeCheminDuMur(['temoignages', 'mathematiques', 'planches'])).toEqual({ base: '/mur/temoignages/mathematiques', id: null, entre: true });
+    expect(lireLeCheminDuMur(['tutoriels', 't1'])).toEqual({ base: '/mur/tutoriels', id: 't1', entre: false });
     expect(lireLeCheminDuMur(['temoignages', '../x']).base).toBe('');
   });
 

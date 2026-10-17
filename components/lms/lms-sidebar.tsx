@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Archive, BookOpenText, ScrollText, ChevronDown, Landmark, Megaphone, MessageSquareQuote, Mic, FileCode2, Library, PenLine, ChevronRight, ClipboardCheck, FolderOpen, ListChecks, Newspaper, NotebookPen, Settings, Share2, Users, UsersRound, type LucideIcon } from "lucide-react";
+import { Archive, BookOpenText, ScrollText, ChevronDown, GraduationCap, Landmark, Megaphone, MessageSquareQuote, Mic, FileCode2, Library, PenLine, ChevronRight, ClipboardCheck, FolderOpen, ListChecks, Newspaper, NotebookPen, Settings, Share2, Users, UsersRound, type LucideIcon } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { classeDEntreeRepliee, SANS_TEINTE, TEINTES, type Teinte } from "@/components/layout/barre-repliable";
@@ -56,6 +56,7 @@ const ICONES: Array<[RegExp, LucideIcon, Teinte]> = [
   [/^\/mur\/annonces/, Megaphone, "orange"],
   [/^\/mur\/programmes/, Landmark, "emeraude"],
   [/^\/mur\/articles/, Newspaper, "violet"],
+  [/^\/mur\/tutoriels/, GraduationCap, "cyan"],
   [/^\/lms\/annonces/, Megaphone, "ambre"],
   [/^\/lms\/blog/, BookOpenText, "ambre"],
   [/^\/lms\/programmes/, ScrollText, "ambre"],

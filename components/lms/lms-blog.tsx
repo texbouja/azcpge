@@ -12,7 +12,8 @@ import { cleDEtiquette, MOTIF_D_ETIQUETTE } from "@/lib/lms/etiquettes";
 import { Fil } from "@/components/fils/fil";
 import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
 import { creerSource } from "@/lib/lms/source-de-texte";
-import { HREF_MUR_ARTICLES } from "@/lib/mur/adresses";
+import { HREF_MUR_ARTICLES, HREF_MUR_TUTORIELS } from "@/lib/mur/adresses";
+import type { Rubrique } from "@/lib/lms/articles";
 import type { TypeDEncadre } from "@/lib/lms/encadres";
 import { ChampDeFiltres, type Filtre } from "@/components/lms/champ-de-filtres";
 import { MenuDeLaCarte, type EntreeDuMenu } from "@/components/lms/menu-de-la-carte";
@@ -24,14 +25,15 @@ import type { ArticleLu, ArticleVue } from "@/components/lms/types";
  * filtre (auteur, étiquette), les étiquettes en pied de page ; un clic sur
  * une carte ouvre l'article sur toute la largeur, à son adresse
  * (`/mur/articles/<id>`). Revenir garde la recherche, le filtre et la position.
+ * Deux écrans, une rubrique chacun (0.63) : *Articles* et *Tutoriels*.
  */
 type Critere = "auteur" | "etiquette";
-const HREF_BLOG = HREF_MUR_ARTICLES;
 
 /** `30/09/26` — le jour d'une heure murale, sans fuseau. */
 const jour = (mural: string) => `${mural.slice(8, 10)}/${mural.slice(5, 7)}/${mural.slice(2, 4)}`;
 
-export function LmsBlog({ titre, articleId }: { titre: string; articleId: string | null }) {
+export function LmsBlog({ rubrique, titre, articleId }: { rubrique: Rubrique; titre: string; articleId: string | null }) {
+  const HREF_BLOG = rubrique === "tutoriel" ? HREF_MUR_TUTORIELS : HREF_MUR_ARTICLES;
   const t = useTranslations("lms");
   const router = useRouter();
   const [articles, setArticles] = useState<ArticleVue[]>([]);
@@ -59,7 +61,7 @@ export function LmsBlog({ titre, articleId }: { titre: string; articleId: string
 
   const lire = useCallback(
     async (depuis: number) => {
-      const q = new URLSearchParams({ depuis: String(depuis) });
+      const q = new URLSearchParams({ rubrique, depuis: String(depuis) });
       if (mots) q.set("q", mots);
       for (const f of filtres) q.append("f", `${f.critere}:${f.valeur}`);
       const r = await apiFetch(`/api/lms/blog?${q}`, { headers: getActiveAccountSlotHeaders() });
@@ -72,7 +74,7 @@ export function LmsBlog({ titre, articleId }: { titre: string; articleId: string
         nuage?: Array<{ libelle: string; n: number }>;
       };
     },
-    [mots, filtres]
+    [rubrique, mots, filtres]
   );
 
   const charger = useCallback(async () => {
@@ -240,6 +242,7 @@ export function LmsBlog({ titre, articleId }: { titre: string; articleId: string
 
       {ecrire && (
         <LmsArticleModale
+          rubrique={rubrique}
           modifier={ecrire.modifier}
           onFerme={() => setEcrire(null)}
           onEnregistre={(id) => {

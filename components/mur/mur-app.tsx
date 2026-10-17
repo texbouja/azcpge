@@ -23,7 +23,7 @@ import { useAuthStore, redirectToLogin, saveRedirectAfterLogin } from "@/stores/
 import { useSisStore } from "@/stores/sis-store";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
-import { HREF_MUR, HREF_MUR_ANNONCES, HREF_MUR_ARTICLES, HREF_MUR_PROGRAMMES, HREF_MUR_TEMOIGNAGES, lireLeCheminDuMur, matiereDesTemoignages } from "@/lib/mur/adresses";
+import { HREF_MUR, HREF_MUR_ANNONCES, HREF_MUR_ARTICLES, HREF_MUR_PROGRAMMES, HREF_MUR_TEMOIGNAGES, HREF_MUR_TUTORIELS, lireLeCheminDuMur, matiereDesTemoignages } from "@/lib/mur/adresses";
 import { cn } from "@/lib/utils";
 
 /**
@@ -31,8 +31,8 @@ import { cn } from "@/lib/utils";
  * quitte le LMS, où il était presque un intrus (Sadik, 17 oct.). La forme est
  * celle du LMS et du SIS — le rail, la barre repliable, l'en-tête au
  * téléphone — et ses écrans sont ceux qu'il avait : *Annonces* et
- * *Programmes* dans *Infos*, *Articles* dans *Blog*, *Témoignages* par
- * matière.
+ * *Programmes* dans *Infos*, *Articles* et *Tutoriels* (0.63) dans *Blog*,
+ * *Témoignages* par matière.
  *
  * Il ne lit pas les données du LMS : qui l'ouvre et qui y annonce se lisent
  * dans la session du socle (l'écran `lms` : `consulter`, `annoncer`).
@@ -104,7 +104,14 @@ export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
           { href: HREF_MUR_PROGRAMMES, libelle: tLms("programmes_officiels") },
         ],
       },
-      { id: "blog", titre: t("section_blog"), entrees: [{ href: HREF_MUR_ARTICLES, libelle: t("articles") }] },
+      {
+        id: "blog",
+        titre: t("section_blog"),
+        entrees: [
+          { href: HREF_MUR_ARTICLES, libelle: t("articles") },
+          { href: HREF_MUR_TUTORIELS, libelle: t("tutoriels") },
+        ],
+      },
       ...(matieres.length
         ? [{ id: "temoignages", titre: tLms("section_temoignages"), entrees: matieres.map((m) => ({ href: `${HREF_MUR_TEMOIGNAGES}/${m.id}`, libelle: m.nom })) }]
         : []),
@@ -120,6 +127,7 @@ export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
     base === HREF_MUR_ANNONCES ? tLms("annonces")
       : base === HREF_MUR_PROGRAMMES ? tLms("programmes_officiels")
         : base === HREF_MUR_ARTICLES ? t("articles")
+          : base === HREF_MUR_TUTORIELS ? t("tutoriels")
           : matiere ? (matieres.find((m) => m.id === matiere)?.nom ?? tLms("section_temoignages"))
             : t("title");
 
@@ -185,7 +193,9 @@ export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
             ) : base === HREF_MUR_PROGRAMMES ? (
               <LmsProgrammes titre={titre} programmeId={chemin.id} />
             ) : base === HREF_MUR_ARTICLES ? (
-              <LmsBlog titre={titre} articleId={chemin.id} />
+              <LmsBlog key="article" rubrique="article" titre={titre} articleId={chemin.id} />
+            ) : base === HREF_MUR_TUTORIELS ? (
+              <LmsBlog key="tutoriel" rubrique="tutoriel" titre={titre} articleId={chemin.id} />
             ) : matiere ? (
               <LmsTemoignages matiere={matiere} accueil={base} entre={chemin.entre} />
             ) : (

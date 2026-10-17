@@ -36,4 +36,9 @@ describe('ce que l’auteur écrit (0.36)', () => {
     expect('resume' in e && e.resume.startsWith('a b ') && e.resume.length).toBe(300);
     expect(lireLEcrit({ titre: 'T', resume: 'r', texte: 't', publier: 'oui' })).toMatchObject({ publier: false });
   });
+  it("la rubrique : tutoriel s'il le dit, article sinon (0.63)", () => {
+    expect(lireLEcrit({ titre: 'T', resume: 'r', texte: 't', rubrique: 'tutoriel' })).toMatchObject({ rubrique: 'tutoriel' });
+    expect(lireLEcrit({ titre: 'T', resume: 'r', texte: 't', rubrique: 'autre' })).toMatchObject({ rubrique: 'article' });
+    expect(lireLEcrit({ titre: 'T', resume: 'r', texte: 't' })).toMatchObject({ rubrique: 'article' });
+  });
 });
