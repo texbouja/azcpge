@@ -54,6 +54,8 @@ export async function tenirLeFichier(
     ctx.journal(`! ${f.chemin} : illisible`);
     return 0;
   }
+  // `?montrer=<clé>` : le texte que Files porte, dans le journal — pour fondre une correction et le dépôt.
+  if (lu !== null && ctx.parametres?.get('montrer') === f.cle) for (const l of lu.split('\n')) ctx.journal(`| ${l}`);
   const g = geste(f.texte, lu, ligne && present ? ligne.empreinte : null);
   const poserLEmpreinte = (noeud: string) =>
     base.insert(lmsDossiers).values({ cle: f.cle, noeud, empreinte: empreinte(f.texte) }).onConflictDoUpdate({ target: lmsDossiers.cle, set: { noeud, empreinte: empreinte(f.texte) } });
