@@ -11,6 +11,7 @@ import { battre } from '@/lib/horloge/battre';
 import { overleafACreer, overleafCree } from '@/lib/taches/overleaf-eleves';
 import { programmesDansFichiers } from '@/lib/taches/programmes-dans-fichiers';
 import { temoignagesDansFichiers } from '@/lib/taches/temoignages-dans-fichiers';
+import { lireDansFiles } from '@/lib/taches/lire-dans-files';
 
 /**
  * POST /api/taches/<tache>[?pour-de-vrai=1] — **les tâches du socle**
@@ -48,6 +49,8 @@ const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   'programmes-dans-fichiers': programmesDansFichiers,
   // Les témoignages des oraux dans Files (0.39) : chaque nuit, et après un ajout au recueil.
   'temoignages-dans-fichiers': temoignagesDansFichiers,
+  // Un fichier de Files, rendu au journal, en lecture seule (0.63) : relire le contenu avant d'y toucher.
+  'lire-dans-files': lireDansFiles,
 };
 
 function secretValide(recu: string | null): boolean {
