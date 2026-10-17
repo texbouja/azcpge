@@ -119,28 +119,27 @@ L'adresse personnelle de l'auteur n'est pas reprise.
 Les chapitres de chaque planche sont **proposés par l'agent**, et relus
 par un professeur de maths : c'est un jugement de métier.
 
-## 5. Les lots
+## 5. Les décisions (Sadik, 17 oct.)
+
+- **Le format** des cinq planches du lot 1 convient. **Les énoncés sans
+  témoignage sont inclus**, pour leur valeur d'exercices d'oral — sans
+  encadré de témoignage.
+- **Dans *Files***, comme les programmes officiels (0.38) : le dépôt
+  (`data/temoignages/<année>/`) reste la source ; une tâche du socle en
+  pose une copie au Drive du centre (`Témoignages/<année>/`), partagée en
+  lecture à tous ; l'écran lit la source directement.
+- **Les ajouts passent par l'agent** : un processus de développement,
+  comme le reste de la plateforme. Ni formulaire, ni écriture des
+  professeurs.
+- **Les écrits** (Maths A, B, C) **n'en sont pas** : ils auront leur écran.
+
+## 6. Les lots
 
 | Lot | Ce qui se passe |
 |---|---|
-| 1 — le format, sur cinq planches | cinq planches retranscrites, en Markdown, avec leurs chapitres ; Sadik juge le format avant la suite |
-| 2 — la retranscription complète | les 39 planches d'oral et l'ADS |
+| 1 — le format, sur cinq planches | fait : l'avant-propos de 2026, les cinq planches ULSR |
+| 2 — la retranscription complète | les 34 autres planches d'oral de maths et l'ADS |
 | 3 — la section et ses années | l'entrée de la barre, l'avant-propos et *Entrer* ; les cartes, l'énoncé rendu, les témoignages repliés, l'encadré `temoignage` |
 | 4 — les filtres et la recherche | concours, épreuve, chapitre ; le texte |
-| 5 — la recette | au téléphone d'abord ; avec un élève et un professeur |
-
-## 6. À trancher
-
-1. **Où vivent les fichiers.** Deux voies :
-   - **dans *Files*, au Drive du centre** (un dossier *Témoignages*, une
-     planche par fichier) : un professeur ajoute ou corrige une planche
-     dans l'*Éditeur*, sans attendre l'agent ; l'écran lit le dossier ;
-   - **dans le dépôt**, comme les programmes officiels (0.38) : relu à
-     chaque changement, mais chaque ajout passe par l'agent.
-
-   L'agent conseille *Files* : le recueil grandira chaque année.
-2. **Qui ajoute les témoignages à venir.** Les professeurs, par l'*Éditeur*
-   — ou aussi les élèves, par un formulaire relu avant publication (un
-   chantier à part).
-3. **Les écrits** (Maths A, B, C) : repris, ou l'écran s'en tient aux
-   oraux ?
+| 5 — la copie dans *Files* | la tâche du socle, comme `programmes-dans-fichiers` |
+| 6 — la recette | au téléphone d'abord ; avec un élève et un professeur |
