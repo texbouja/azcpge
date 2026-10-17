@@ -120,7 +120,7 @@ export function LmsTemoignages({ matiere, accueil, entre }: { matiere: string; a
           ) : (
             <ul className="space-y-3">
               {retenues.map((p) => (
-                <li key={p.fiche.id}>
+                <li key={`${p.fiche.annee}/${p.fiche.id}`}>
                   <CarteDePlanche planche={p} montrerLaSession={plusieursAnnees} encadres={encadres} onChapitre={filtrerSurLeChapitre} />
                 </li>
               ))}
