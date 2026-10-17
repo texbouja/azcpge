@@ -37,6 +37,10 @@ import { cn } from "@/lib/utils";
  * Il ne lit pas les données du LMS : qui l'ouvre et qui y annonce se lisent
  * dans la session du socle (l'écran `lms` : `consulter`, `annoncer`).
  */
+type Matiere = { id: string; nom: string };
+/** Lues une fois par chargement de la page. */
+let matieresLues: Matiere[] | null = null;
+
 export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
   const t = useTranslations("mur");
   const tLms = useTranslations("lms");
@@ -75,12 +79,18 @@ export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
   const entre = !!(lms?.consulter || lms?.annoncer);
   const annoncer = !!lms?.annoncer;
 
-  // **Les matières des témoignages** (0.39, 0.60 lot 3) : les entrées de leur section.
-  const [matieres, setMatieres] = useState<{ id: string; nom: string }[]>([]);
+  // **Les matières des témoignages** (0.39, 0.60 lot 3) : les entrées de leur
+  // section. Le module se remonte à chaque clic : elles se gardent hors de lui,
+  // sans quoi la section disparaît et revient à chaque écran.
+  const [matieres, setMatieres] = useState<Matiere[]>(() => matieresLues ?? []);
   useEffect(() => {
-    if (!entre) return;
+    if (!entre || matieresLues) return;
     void apiFetch("/api/lms/temoignages", { headers: getActiveAccountSlotHeaders() })
-      .then(async (r) => (r.ok ? setMatieres(((await r.json()) as { matieres?: { id: string; nom: string }[] }).matieres ?? []) : undefined))
+      .then(async (r) => {
+        if (!r.ok) return;
+        matieresLues = ((await r.json()) as { matieres?: Matiere[] }).matieres ?? [];
+        setMatieres(matieresLues);
+      })
       .catch(() => undefined);
   }, [entre]);
 
