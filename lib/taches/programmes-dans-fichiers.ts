@@ -4,17 +4,15 @@ import { classes, lmsDossiers } from '@/db/schema';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { GROUPE_DIRECTION, GROUPE_PROFS, groupeDePromotion } from '@/lib/lms/groupes';
-import { LECTURE, TOUT, creer, dossierEnfant, lirePartages, modifier, nomPourLeDrive, tousLesNoeuds, type Droits } from '@/lib/lms/fichiers';
+import { LECTURE, TOUT, creer, dossierEnfant, lirePartages, modifier, tousLesNoeuds, type Droits } from '@/lib/lms/fichiers';
 import { dossierRacine, principaux } from '@/lib/lms/publications';
 import { trouverLeCompteLms } from '@/lib/lms/arborescence';
 import { FILIERES, lesProgrammesOfficiels } from '@/lib/lms/programmes-officiels';
-import { downloadFileBlob, updateFileNodeBlob, uploadFileBlob } from '@/lib/wopi/files';
+import { tenirLeFichier } from '@/lib/taches/tenir-la-copie';
 import type { ContexteDeTache } from '@/lib/taches/contexte';
 
 export const CLE_RACINE = 'racine:Programmes';
 export const cleDuProgramme = (id: string) => `programme:${id}`;
-
-const octets = (texte: string) => new TextEncoder().encode(texte).buffer as ArrayBuffer;
 
 /**
  * **Les programmes officiels dans Files** (chantier 0.38, lot 1) — le corpus
@@ -23,7 +21,8 @@ const octets = (texte: string) => new TextEncoder().encode(texte).buffer as Arra
  * direction (leurs portes de 0.21 leur ouvrent déjà le Drive).
  *
  * Idempotente : elle pose ce qui manque, remplace le texte d'un programme que
- * le corpus a changé, et partage le dossier aux promotions nouvelles. Sans
+ * le corpus a changé si personne n'y a touché — la copie se corrige sur la
+ * plateforme, et devient la source (0.61) —, et partage le dossier aux promotions nouvelles. Sans
  * `pour-de-vrai`, elle dit ce qu'elle ferait. Le dossier d'une filière sans
  * programme (ECS) se pose vide.
  */
@@ -80,29 +79,13 @@ export async function programmesDansFichiers(ctx: ContexteDeTache): Promise<numb
   for (const filiere of FILIERES) {
     const dossierFiliere = ctx.pourDeVrai ? await dossierEnfant(ctx.creds, lmsId, noeuds, racine, filiere.nom) : null;
     for (const { fiche, texte } of lesProgrammesOfficiels().filter((p) => p.fiche.filiere === filiere.nom)) {
-      const chemin = `Programmes/${filiere.nom}/${fiche.matiere}/${fiche.nomDuFichier}`;
-      const cle = cleDuProgramme(fiche.id);
-      let noeud = await dossierRacine(base, cle);
-      const present = noeud ? noeuds.find((n) => n.id === noeud) : undefined;
-      if (!present) noeud = null;
-      if (!noeud) {
-        ctx.journal(`+ ${chemin}`);
-        changes++;
-        if (!ctx.pourDeVrai || !dossierFiliere) continue;
-        const dossierMatiere = await dossierEnfant(ctx.creds, lmsId, noeuds, dossierFiliere, fiche.matiere);
-        const blob = await uploadFileBlob(ctx.creds, lmsId, octets(texte), 'text/markdown');
-        [noeud] = await creer(ctx.creds, lmsId, [{ name: nomPourLeDrive(fiche.nomDuFichier), parentId: dossierMatiere, blobId: blob.blobId, type: 'text/markdown' }]);
-        await base.insert(lmsDossiers).values({ cle, noeud }).onConflictDoUpdate({ target: lmsDossiers.cle, set: { noeud } });
-        continue;
-      }
-      // Le texte en place, comparé au corpus : remplacé s'il a changé.
-      const lu = present?.blobId ? await downloadFileBlob(ctx.creds, lmsId, present.blobId, present.name, 'text/markdown').then((r) => (r.ok ? r.text() : null)) : null;
-      if (lu === texte) continue;
-      ctx.journal(`~ ${chemin}`);
-      changes++;
-      if (!ctx.pourDeVrai) continue;
-      const blob = await uploadFileBlob(ctx.creds, lmsId, octets(texte), 'text/markdown');
-      await updateFileNodeBlob(ctx.creds, lmsId, noeud, blob.blobId);
+      changes += await tenirLeFichier(ctx, base, lmsId, noeuds, {
+        cle: cleDuProgramme(fiche.id),
+        chemin: `Programmes/${filiere.nom}/${fiche.matiere}/${fiche.nomDuFichier}`,
+        nom: fiche.nomDuFichier,
+        texte,
+        parent: async () => (dossierFiliere ? dossierEnfant(ctx.creds, lmsId, noeuds, dossierFiliere, fiche.matiere) : null),
+      });
     }
   }
   if (!changes) ctx.journal('= rien à faire');

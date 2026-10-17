@@ -4,17 +4,15 @@ import { classes, lmsDossiers } from '@/db/schema';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { GROUPE_DIRECTION, GROUPE_PROFS, groupeDePromotion } from '@/lib/lms/groupes';
-import { LECTURE, TOUT, creer, dossierEnfant, lirePartages, modifier, nomPourLeDrive, tousLesNoeuds, type Droits } from '@/lib/lms/fichiers';
+import { LECTURE, TOUT, creer, dossierEnfant, lirePartages, modifier, tousLesNoeuds, type Droits } from '@/lib/lms/fichiers';
 import { dossierRacine, principaux } from '@/lib/lms/publications';
 import { trouverLeCompteLms } from '@/lib/lms/arborescence';
 import { lesAnnees, lesFichiersDuRecueil } from '@/lib/lms/temoignages';
-import { downloadFileBlob, updateFileNodeBlob, uploadFileBlob } from '@/lib/wopi/files';
+import { tenirLeFichier } from '@/lib/taches/tenir-la-copie';
 import type { ContexteDeTache } from '@/lib/taches/contexte';
 
 export const CLE_RACINE = 'racine:Temoignages';
 export const cleDuTemoignage = (cle: string) => `temoignage:${cle}`;
-
-const octets = (texte: string) => new TextEncoder().encode(texte).buffer as ArrayBuffer;
 
 /**
  * **Les témoignages dans Files** (chantier 0.39, lot 5) — le recueil du
@@ -23,8 +21,9 @@ const octets = (texte: string) => new TextEncoder().encode(texte).buffer as Arra
  * comme les programmes officiels (0.38) dont elle suit le modèle.
  *
  * Idempotente : elle pose ce qui manque, remplace le texte d'un fichier que
- * le dépôt a changé, et partage le dossier aux promotions nouvelles. Sans
- * `pour-de-vrai`, elle dit ce qu'elle ferait.
+ * le dépôt a changé si personne n'y a touché — la copie se corrige sur la
+ * plateforme, et devient la source (0.61) —, et partage le dossier aux
+ * promotions nouvelles. Sans `pour-de-vrai`, elle dit ce qu'elle ferait.
  */
 export async function temoignagesDansFichiers(ctx: ContexteDeTache): Promise<number> {
   const base = baseSis();
@@ -79,28 +78,13 @@ export async function temoignagesDansFichiers(ctx: ContexteDeTache): Promise<num
   for (const a of lesAnnees()) {
     const dossierAnnee = ctx.pourDeVrai ? await dossierEnfant(ctx.creds, lmsId, noeuds, racine, a) : null;
     for (const f of lesFichiersDuRecueil(a)) {
-      const chemin = `Témoignages/${a}/${f.nom}`;
-      const cle = cleDuTemoignage(f.cle);
-      let noeud = await dossierRacine(base, cle);
-      const present = noeud ? noeuds.find((n) => n.id === noeud) : undefined;
-      if (!present) noeud = null;
-      if (!noeud) {
-        ctx.journal(`+ ${chemin}`);
-        changes++;
-        if (!ctx.pourDeVrai || !dossierAnnee) continue;
-        const blob = await uploadFileBlob(ctx.creds, lmsId, octets(f.brut), 'text/markdown');
-        [noeud] = await creer(ctx.creds, lmsId, [{ name: nomPourLeDrive(f.nom), parentId: dossierAnnee, blobId: blob.blobId, type: 'text/markdown' }]);
-        await base.insert(lmsDossiers).values({ cle, noeud }).onConflictDoUpdate({ target: lmsDossiers.cle, set: { noeud } });
-        continue;
-      }
-      // Le texte en place, comparé au dépôt : remplacé s'il a changé.
-      const lu = present?.blobId ? await downloadFileBlob(ctx.creds, lmsId, present.blobId, present.name, 'text/markdown').then((r) => (r.ok ? r.text() : null)) : null;
-      if (lu === f.brut) continue;
-      ctx.journal(`~ ${chemin}`);
-      changes++;
-      if (!ctx.pourDeVrai) continue;
-      const blob = await uploadFileBlob(ctx.creds, lmsId, octets(f.brut), 'text/markdown');
-      await updateFileNodeBlob(ctx.creds, lmsId, noeud, blob.blobId);
+      changes += await tenirLeFichier(ctx, base, lmsId, noeuds, {
+        cle: cleDuTemoignage(f.cle),
+        chemin: `Témoignages/${a}/${f.nom}`,
+        nom: f.nom,
+        texte: f.brut,
+        parent: async () => dossierAnnee,
+      });
     }
   }
   if (!changes) ctx.journal('= rien à faire');
