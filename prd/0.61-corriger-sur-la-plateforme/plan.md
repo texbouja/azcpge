@@ -38,8 +38,10 @@ dépôt, *Files*, et cette empreinte.
 | corrigé sur la plateforme | n'a pas changé | **le garde** |
 | corrigé sur la plateforme | a changé | **le garde**, et le journal le dit (`! conflit`) |
 
-Un fichier posé avant ce chantier n'a pas d'empreinte : identique au dépôt,
-il la reçoit ; différent, il est tenu pour corrigé.
+Un fichier posé avant ce chantier n'a pas d'empreinte : personne n'a pu le
+corriger (l'éditeur l'ouvrait en lecture, la nuit remettait le dépôt) ;
+identique au dépôt, il la reçoit ; différent, c'est le dépôt qui a avancé,
+et il est remplacé.
 
 ## 4. Les écrans lisent *Files*
 

@@ -28,7 +28,7 @@ describe('le geste de la nuit', () => {
     expect(geste(v2, corrige, empreinte(v1))).toBe('conflit');
   });
 
-  it('posé avant l’empreinte, et différent : tenu pour corrigé', () => {
-    expect(geste(v2, v1, null)).toBe('garder');
+  it('posé avant l’empreinte, et différent : le dépôt a avancé, personne n’a pu le corriger', () => {
+    expect(geste(v2, v1, null)).toBe('remplacer');
   });
 });

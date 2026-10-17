@@ -24,8 +24,10 @@ export type Geste =
 export function geste(depot: string, files: string | null, posee: string | null): Geste {
   if (files === null) return 'poser';
   if (files === depot) return 'aligner';
-  // Posé avant 0.61, sans empreinte, et différent : tenu pour corrigé.
-  if (posee === null) return 'garder';
+  // Posé avant 0.61, sans empreinte : personne n'a pu le corriger — l'éditeur
+  // l'ouvrait en lecture, et la nuit remettait le dépôt. Une différence est le
+  // dépôt qui a avancé depuis la dernière copie.
+  if (posee === null) return 'remplacer';
   if (empreinte(files) === posee) return 'remplacer';
   return empreinte(depot) === posee ? 'garder' : 'conflit';
 }
