@@ -14,7 +14,7 @@
 export type Numerotation = 'theoremes' | 'exercices' | 'aucune';
 export const NUMEROTATIONS: readonly Numerotation[] = ['theoremes', 'exercices', 'aucune'];
 
-export type Couleur = 'info' | 'tip' | 'success' | 'warning' | 'danger' | 'example' | 'quote' | 'todo' | 'proof';
+export type Couleur = 'info' | 'tip' | 'success' | 'warning' | 'danger' | 'example' | 'quote' | 'todo' | 'proof' | 'rose';
 /** Les couleurs, en clair et en sombre. `proof` : le style à part des contenus pliés. */
 export const COULEURS: ReadonlyArray<{ id: Couleur; clair: string; sombre: string }> = [
   { id: 'info', clair: '#3b82f6', sombre: '#6b9eeb' },
@@ -25,7 +25,8 @@ export const COULEURS: ReadonlyArray<{ id: Couleur; clair: string; sombre: strin
   { id: 'example', clair: '#7c3aed', sombre: '#b496e6' },
   { id: 'quote', clair: '#64748b', sombre: '#94a3b8' },
   { id: 'todo', clair: '#ea580c', sombre: '#f0a060' },
-  { id: 'proof', clair: '#475569', sombre: '#a3b1c2' }
+  { id: 'proof', clair: '#475569', sombre: '#a3b1c2' },
+  { id: 'rose', clair: '#db2777', sombre: '#e88bb4' }
 ];
 
 export interface TypeDEncadre {
@@ -50,8 +51,8 @@ export const ENCADRES_INTEGRES: readonly TypeDEncadre[] = [
   // Les contenus en place, visibles dépliés seulement (Sadik, 10 oct.).
   { nom: 'proof', libelle: 'Démonstration', numerotation: 'aucune', couleur: 'proof', plie: true, integre: true },
   { nom: 'solution', libelle: 'Solution', numerotation: 'aucune', couleur: 'proof', plie: true, integre: true },
-  // Le témoignage d'un oral (0.39) : replié, son titre dit la note.
-  { nom: 'temoignage', libelle: 'Témoignage', numerotation: 'aucune', couleur: 'quote', plie: true, integre: true }
+  // Le témoignage d'un oral (0.39) : replié, son titre dit la note ; une couleur à lui (17 oct.).
+  { nom: 'temoignage', libelle: 'Témoignage', numerotation: 'aucune', couleur: 'rose', plie: true, integre: true }
 ];
 
 /**
