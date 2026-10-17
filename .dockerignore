@@ -12,6 +12,8 @@ TODO.md
 # Les programmes officiels (0.25.1) : des .md, mais des données, lues par le
 # cahier de textes.
 !data/programmes/*.md
+# Les témoignages (0.39) : de même, des données lues par le serveur.
+!data/temoignages/*/*.md
 # Sibling projects / test harness - not part of the webmail image
 examples/
 integration/

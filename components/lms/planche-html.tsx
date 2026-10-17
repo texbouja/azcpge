@@ -47,7 +47,7 @@ export interface PlancheHtmlProps {
 
 /** Les types d'encadré du centre, lus une fois par page. */
 let encadresDuCentre: Promise<TypeDEncadre[]> | null = null;
-function lireLesEncadres(): Promise<TypeDEncadre[]> {
+export function lireLesEncadres(): Promise<TypeDEncadre[]> {
   encadresDuCentre ??= apiFetch("/api/lms/encadres", { headers: getActiveAccountSlotHeaders() })
     .then(async (r) => (r.ok ? ((await r.json()) as { types: TypeDEncadre[] }).types : [...ENCADRES_INTEGRES]))
     .catch(() => {

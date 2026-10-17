@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { ENCADRES_INTEGRES, aGarder, feuilleDesEncadres, lesTypes } from '@/lib/lms/encadres';
 
 describe('lesTypes', () => {
-  it('rien de gardé : les types intégrés, démonstration et solution pliées', () => {
+  it('rien de gardé : les types intégrés, démonstration, solution et témoignage pliés', () => {
     const t = lesTypes(null);
     expect(t.map((x) => x.nom)).toEqual(ENCADRES_INTEGRES.map((x) => x.nom));
-    expect(t.filter((x) => x.plie).map((x) => x.nom)).toEqual(['proof', 'solution']);
+    expect(t.filter((x) => x.plie).map((x) => x.nom)).toEqual(['proof', 'solution', 'temoignage']);
   });
 
   it('un intégré se règle ; un type du centre s’ajoute ; l’illisible et le doublon s’écartent', () => {

@@ -4423,7 +4423,14 @@
     "nouvelle_activite": "Nouvelle activité",
     "editeur_erreur_lecture_seule": "Partagé en lecture : il ne s’enregistre pas.",
     "editeur_lecture_seule": "Lecture seule",
-    "editeur_lecture_seule_titre": "Partagé avec vous : seul son propriétaire le modifie"
+    "editeur_lecture_seule_titre": "Partagé avec vous : seul son propriétaire le modifie",
+    "section_temoignages": "Témoignages",
+    "temoignages_entrer": "Entrer",
+    "temoignages_contributeurs": "Contributeurs",
+    "temoignages_auteur": "Rédaction : {nom}",
+    "temoignages_avant_propos": "Avant-propos",
+    "temoignages_planches": "{n, plural, one {# planche} other {# planches}}",
+    "temoignages_session": "Session {annee}"
   },
   "sis": {
     "ecran_taches": "Mes tâches",

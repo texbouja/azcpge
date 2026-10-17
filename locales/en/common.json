@@ -4423,7 +4423,14 @@
     "nouvelle_activite": "New activity",
     "editeur_erreur_lecture_seule": "Shared read-only: it cannot be saved.",
     "editeur_lecture_seule": "Read-only",
-    "editeur_lecture_seule_titre": "Shared with you: only its owner can edit it"
+    "editeur_lecture_seule_titre": "Shared with you: only its owner can edit it",
+    "section_temoignages": "Testimonies",
+    "temoignages_entrer": "Enter",
+    "temoignages_contributeurs": "Contributors",
+    "temoignages_auteur": "Edited by {nom}",
+    "temoignages_avant_propos": "Foreword",
+    "temoignages_planches": "{n, plural, one {# problem} other {# problems}}",
+    "temoignages_session": "{annee} session"
   },
   "sis": {
     "ecran_taches": "My tasks",

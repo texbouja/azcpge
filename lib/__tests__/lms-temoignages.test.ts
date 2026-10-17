@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { comparerLesPlanches, lesAnnees, leRecueil, lirePlanche, notesDesTemoignages } from '@/lib/lms/temoignages';
+
+/** **Les témoignages des oraux** (0.39) : le recueil de chaque session, lu dans `data/temoignages/`. */
+const CHAPITRES = new Set(
+  ['data/programmes/math-mpsi-mp2i.md', 'data/programmes/math-mp-mpi.md'].flatMap((f) =>
+    readFileSync(f, 'utf8').split('\n').filter((l) => l.startsWith('## ') && !l.includes('Comment lire')).map((l) => l.slice(3).trim())
+  )
+);
+
+describe('le recueil', () => {
+  it('connaît 2026, la plus récente en tête', () => {
+    expect(lesAnnees()[0]).toBe('2026');
+  });
+
+  it("2026 : l'avant-propos, ses contributeurs, et les quarante planches de maths", () => {
+    const r = leRecueil('2026')!;
+    expect(r.avantPropos?.contributeurs).toHaveLength(10);
+    expect(r.avantPropos?.texte).not.toMatch(/@/);
+    expect(r.planches).toHaveLength(40);
+    expect(r.planches[0].fiche.concours).toBe('X');
+  });
+
+  it('chaque chapitre est un titre des programmes officiels, mot pour mot', () => {
+    for (const p of leRecueil('2026')!.planches) for (const c of p.fiche.chapitres) expect(CHAPITRES.has(c), `${p.fiche.id} : ${c}`).toBe(true);
+  });
+
+  it('une année qui n’existe pas, ou mal écrite, n’a pas de recueil', () => {
+    expect(leRecueil('1999')).toBeNull();
+    expect(leRecueil('../etc')).toBeNull();
+  });
+});
+
+describe('une planche', () => {
+  it('ses témoignages se comptent par leur encadré, et leur titre est la note', () => {
+    expect(notesDesTemoignages('Énoncé.\n\n> [!temoignage]- 14/20\n> Bien.\n\n> [!temoignage]- 13,6/20\n')).toEqual(['14/20', '13,6/20']);
+  });
+
+  it('sans concours ni épreuve, elle n’est pas une planche', () => {
+    expect(lirePlanche('x', '---\nnumero: 1\n---\nÉnoncé', '2026')).toBeNull();
+  });
+
+  it("l'X d'abord, puis les ENS ; l'épreuve, puis le numéro", () => {
+    const f = (concours: string, epreuve: string, numero: number) => ({ id: '', session: 2026, concours, epreuve, precision: null, numero, chapitres: [], notes: [] });
+    const triees = [f('ENS', 'Maths L', 2), f('X', 'Maths X', 10), f('ENS', 'Maths L', 1), f('X', 'Maths X', 2)].sort(comparerLesPlanches);
+    expect(triees.map((p) => `${p.epreuve} ${p.numero}`)).toEqual(['Maths X 2', 'Maths X 10', 'Maths L 1', 'Maths L 2']);
+  });
+});

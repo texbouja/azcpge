@@ -49,7 +49,9 @@ export const ENCADRES_INTEGRES: readonly TypeDEncadre[] = [
   { nom: 'exercise', libelle: 'Exercice', numerotation: 'exercices', couleur: 'danger', plie: false, integre: true },
   // Les contenus en place, visibles dépliés seulement (Sadik, 10 oct.).
   { nom: 'proof', libelle: 'Démonstration', numerotation: 'aucune', couleur: 'proof', plie: true, integre: true },
-  { nom: 'solution', libelle: 'Solution', numerotation: 'aucune', couleur: 'proof', plie: true, integre: true }
+  { nom: 'solution', libelle: 'Solution', numerotation: 'aucune', couleur: 'proof', plie: true, integre: true },
+  // Le témoignage d'un oral (0.39) : replié, son titre dit la note.
+  { nom: 'temoignage', libelle: 'Témoignage', numerotation: 'aucune', couleur: 'quote', plie: true, integre: true }
 ];
 
 /**
