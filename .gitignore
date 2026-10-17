@@ -46,6 +46,8 @@ next-env.d.ts
 /data/*
 # …sauf les programmes officiels (0.25.1), copiés d'azprose : des données livrées.
 !/data/programmes/
+# …et les témoignages des sessions passées (0.39), retranscrits du recueil des élèves.
+!/data/temoignages/
 
 # Local private data
 /local-data/
