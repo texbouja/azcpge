@@ -171,6 +171,8 @@ export const lmsVisites = pgTable(
 export const lmsDossiers = pgTable('lms_dossiers', {
   cle: text('cle').primaryKey(),
   noeud: text('noeud').notNull(),
+  /** L'empreinte du texte du dépôt qui a posé ce fichier (0.61) ; nulle pour un dossier. */
+  empreinte: text('empreinte'),
   poseLe: instant('pose_le')
     .notNull()
     .default(sql`now()`)
