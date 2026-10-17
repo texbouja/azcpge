@@ -4430,7 +4430,12 @@
     "temoignages_auteur": "Rédaction : {nom}",
     "temoignages_avant_propos": "Avant-propos",
     "temoignages_planches": "{n, plural, one {# planche} other {# planches}}",
-    "temoignages_session": "Session {annee}"
+    "temoignages_session": "Session {annee}",
+    "temoignages_critere_concours": "Concours",
+    "temoignages_critere_epreuve": "Épreuve",
+    "temoignages_critere_chapitre": "Chapitre",
+    "temoignages_filtre": "Concours, épreuve, chapitre",
+    "temoignages_filtrer_chapitre": "Filtrer sur ce chapitre"
   },
   "sis": {
     "ecran_taches": "Mes tâches",

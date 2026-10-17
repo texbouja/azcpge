@@ -39,4 +39,15 @@ describe('les témoignages de 2026', () => {
     expect([...temoignages].every((d) => !d.hasAttribute('open'))).toBe(true);
     expect(screen.getAllByText('Topologie des espaces vectoriels normés').length).toBeGreaterThan(0);
   });
+
+  it("un clic sur un chapitre filtre sur lui ; la recherche trouve dans l'énoncé, sans accents", async () => {
+    render(<LmsTemoignages annee="2026" entre />);
+    await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(40));
+    const attendues = recueil.planches.filter((p) => p.fiche.chapitres.includes('Variables aléatoires discrètes')).length;
+    fireEvent.click(screen.getAllByText('Variables aléatoires discrètes')[0]);
+    await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(attendues));
+    fireEvent.change(screen.getByPlaceholderText('rechercher'), { target: { value: 'esperance conditionnelle' } });
+    await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(1));
+  });
 });
+

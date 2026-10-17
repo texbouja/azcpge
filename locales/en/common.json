@@ -4430,7 +4430,12 @@
     "temoignages_auteur": "Edited by {nom}",
     "temoignages_avant_propos": "Foreword",
     "temoignages_planches": "{n, plural, one {# problem} other {# problems}}",
-    "temoignages_session": "{annee} session"
+    "temoignages_session": "{annee} session",
+    "temoignages_critere_concours": "Competition",
+    "temoignages_critere_epreuve": "Exam",
+    "temoignages_critere_chapitre": "Chapter",
+    "temoignages_filtre": "Competition, exam, chapter",
+    "temoignages_filtrer_chapitre": "Filter on this chapter"
   },
   "sis": {
     "ecran_taches": "My tasks",
