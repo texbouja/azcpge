@@ -1,6 +1,31 @@
 ---
 session: 2025
 titre: Retour sur les oraux X–ENS 2025 — Filière MP
+auteur: Adam Bennaceur et Yassine Kamal (mathématiques)
+contributeurs:
+  - Abdelkarim Ait Omar — Lydex — École polytechnique
+  - Abderrahmane Bachar — Lydex — CentraleSupélec
+  - Adam Baali — Lydex — CentraleSupélec
+  - Adam Fejry — Lydex — Centrale Lille
+  - Ahmed Hmamou — Lydex — École polytechnique
+  - Ayoub Guenbib — Zahraoui — École polytechnique
+  - Ayoub Lachkar — Lydex — École nationale des ponts et chaussées
+  - Aymane Bouhsain — Lydex — École polytechnique
+  - Ayoub Saoud — Lydex — École polytechnique
+  - Chayma Azzimani — Lydex — CentraleSupélec
+  - Deyaa-Eddine Naciri — Lydex — CentraleSupélec
+  - Maroua Zaidouni — Lydex — École polytechnique
+  - Marouane Derqaoui — Lydex — CentraleSupélec
+  - Mehdi Assalih — Lydex — CentraleSupélec
+  - Mohamed Loudili — Lydex — Centrale Lille
+  - Mohamed Yassine Talea — Lydex
+  - Rida Oulaasri — Lydex — Mines Saint-Étienne
+  - Yasser Abouseir — Lydex — École polytechnique
+  - Yassine Bennani — Lydex — École polytechnique
+  - Youssef Bakkouri — Lymed — École polytechnique
+  - Youssef Houta — Lydex
+  - Zainab Ramsis — Lydex — IMT Atlantique
+  - Zakaria Hamdoun — Lydex — CentraleSupélec
 ---
 
 Chers lecteurs,

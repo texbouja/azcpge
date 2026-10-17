@@ -17,6 +17,8 @@ describe('le recueil', () => {
   it("2025 : l'avant-propos, sans adresse, et les quarante-cinq planches de maths", () => {
     const r = leRecueil('2025')!;
     expect(r.avantPropos?.titre).toBe('Retour sur les oraux X–ENS 2025 — Filière MP');
+    expect(r.avantPropos?.contributeurs).toHaveLength(23);
+    expect(r.avantPropos?.auteur).toMatch(/Bennaceur/);
     expect(r.avantPropos?.texte).not.toMatch(/@/);
     expect(r.planches).toHaveLength(45);
     expect(r.planches.flatMap((p) => p.fiche.notes)).toHaveLength(44);
