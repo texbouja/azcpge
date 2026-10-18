@@ -1,0 +1,66 @@
+import { CLE_RACINE, NOM_DE_LA_RACINE } from '@/lib/lms/sujets';
+import { creer, dossierEnfant, nomPourLeDrive, tousLesNoeuds } from '@/lib/lms/fichiers';
+import { dossierRacine } from '@/lib/lms/publications';
+import { trouverLeCompteLms } from '@/lib/lms/arborescence';
+import { baseSis } from '@/db/client';
+import { downloadFileBlob, updateFileNodeBlob, uploadFileBlob } from '@/lib/wopi/files';
+import type { ContexteDeTache } from '@/lib/taches/contexte';
+
+const TYPES: Record<string, string> = { md: 'text/markdown', pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml' };
+
+/** Un chemin sous la racine : des noms, sans `.` ni `..`, une extension connue au bout. Pur. */
+export function lireLeChemin(chemin: string): { dossiers: string[]; nom: string; type: string } | null {
+  const parts = chemin.split('/').map((x) => x.trim()).filter(Boolean);
+  if (parts.length < 2 || parts.some((x) => x === '.' || x === '..' || x.length > 200)) return null;
+  const nom = parts.pop()!;
+  const type = TYPES[/\.([A-Za-z0-9]+)$/.exec(nom)?.[1]?.toLowerCase() ?? ''];
+  return type ? { dossiers: parts, nom, type } : null;
+}
+
+/**
+ * **Poser un fichier sous la racine des sujets** (chantier 0.64, lot 5) — ce
+ * que sisadmin@ publie, de la machine : le corps de la requête, au chemin
+ * dit (`chemin=Mathématiques/X-ENS 2026 — Math A/Sujet.md`), sous
+ * `Sujets de concours/`, et nulle part ailleurs. Les dossiers manquants se
+ * créent ; un fichier présent se remplace, identique il reste. Sans
+ * `pour-de-vrai`, elle dit ce qu'elle ferait.
+ */
+export async function poserDansFiles(ctx: ContexteDeTache): Promise<number> {
+  const lu = lireLeChemin(ctx.parametres?.get('chemin') ?? '');
+  if (!lu) throw new Error('chemin=<matière>/<sujet>/<fichier.md|pdf> manque, ou ne se lit pas.');
+  const corps = ctx.corps;
+  if (!corps || !corps.byteLength) throw new Error('Le fichier manque : le corps de la requête est vide.');
+  const lmsId = await trouverLeCompteLms(ctx.creds, ctx.creds.username.split('@')[1] ?? '');
+  if (!lmsId) throw new Error('Le compte lms est introuvable.');
+  const racine = await dossierRacine(baseSis(), CLE_RACINE);
+  if (!racine) throw new Error(`${NOM_DE_LA_RACINE}/ n'existe pas : lancer sujets-dans-fichiers.`);
+
+  const noeuds = await tousLesNoeuds(ctx.creds, lmsId);
+  const chemin = `${NOM_DE_LA_RACINE}/${[...lu.dossiers, lu.nom].join('/')}`;
+  // Les dossiers, trouvés ou créés.
+  let parent: string | null = racine;
+  for (const d of lu.dossiers) {
+    const present = noeuds.find((n) => n.parentId === parent && n.name === nomPourLeDrive(d) && !n.blobId);
+    if (present) parent = present.id;
+    else if (ctx.pourDeVrai) parent = await dossierEnfant(ctx.creds, lmsId, noeuds, parent!, d);
+    else {
+      ctx.journal(`+ ${d}/`);
+      parent = null;
+      break;
+    }
+  }
+  const present = parent ? noeuds.find((n) => n.parentId === parent && n.name === nomPourLeDrive(lu.nom) && n.blobId) : undefined;
+  if (present?.blobId) {
+    const r = await downloadFileBlob(ctx.creds, lmsId, present.blobId, present.name, lu.type);
+    if (r.ok && Buffer.from(await r.arrayBuffer()).equals(Buffer.from(corps))) {
+      ctx.journal(`= ${chemin}`);
+      return 0;
+    }
+  }
+  ctx.journal(`${present ? '~' : '+'} ${chemin} (${corps.byteLength} o)`);
+  if (!ctx.pourDeVrai || !parent) return 1;
+  const blob = await uploadFileBlob(ctx.creds, lmsId, corps, lu.type);
+  if (present) await updateFileNodeBlob(ctx.creds, lmsId, present.id, blob.blobId);
+  else await creer(ctx.creds, lmsId, [{ name: nomPourLeDrive(lu.nom), parentId: parent, blobId: blob.blobId, type: lu.type }]);
+  return 1;
+}

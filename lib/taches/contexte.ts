@@ -13,4 +13,6 @@ export interface ContexteDeTache {
   journal: (ligne: string) => void;
   /** Ce que la machine passe en plus (`?adresse=…`) : l'élève dont le compte Overleaf est fait (0.07.1). */
   parametres?: URLSearchParams;
+  /** Le corps de la requête, s'il y en a un : le fichier que `poser-dans-files` écrit (0.64). */
+  corps?: ArrayBuffer | null;
 }

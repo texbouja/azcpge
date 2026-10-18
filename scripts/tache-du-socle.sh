@@ -7,6 +7,7 @@
 #   scripts/tache-du-socle.sh roles [--pour-de-vrai]
 #   scripts/tache-du-socle.sh plafonds [--pour-de-vrai]
 #   scripts/tache-du-socle.sh overleaf-cree --pour-de-vrai 'adresse=x%40centre'   (0.07.1)
+#   scripts/tache-du-socle.sh poser-dans-files --pour-de-vrai 'chemin=…' Sujet.md   (0.64 : un fichier en corps)
 #
 # Une seule minuterie les fait battre, `azcpge-horloge` (0.10.6) : l'agenda
 # vit dans le SIS (`lib/horloge/agenda.ts`).
@@ -28,4 +29,9 @@ SECRET=$(grep '^TACHES_SECRET=' "$ENV_FILE" | head -1 | cut -d= -f2-)
 printf '%s %s\n' "$(date -u +%FT%TZ)" "$TACHE"
 # Le secret passe par l'entrée standard de curl, jamais par la ligne de commande
 # (qu'un `ps` montrerait).
-printf 'x-tache-secret: %s\n' "$SECRET" | curl -fsS -X POST -H @- "$SOCLE/api/taches/$TACHE$VRAI"
+# Un fichier, en quatrième argument : le corps de la requête.
+if [ -n "${4:-}" ]; then
+  printf 'x-tache-secret: %s\n' "$SECRET" | curl -fsS -X POST -H @- -H 'content-type: application/octet-stream' --data-binary @"$4" "$SOCLE/api/taches/$TACHE$VRAI"
+else
+  printf 'x-tache-secret: %s\n' "$SECRET" | curl -fsS -X POST -H @- "$SOCLE/api/taches/$TACHE$VRAI"
+fi

@@ -13,6 +13,7 @@ import { programmesDansFichiers } from '@/lib/taches/programmes-dans-fichiers';
 import { temoignagesDansFichiers } from '@/lib/taches/temoignages-dans-fichiers';
 import { lireDansFiles } from '@/lib/taches/lire-dans-files';
 import { sujetsDansFichiers } from '@/lib/taches/sujets-dans-fichiers';
+import { poserDansFiles } from '@/lib/taches/poser-dans-files';
 
 /**
  * POST /api/taches/<tache>[?pour-de-vrai=1] — **les tâches du socle**
@@ -54,6 +55,8 @@ const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   'lire-dans-files': lireDansFiles,
   // Les sujets de concours (0.64) : la racine dans Files, son partage ; chaque nuit.
   'sujets-dans-fichiers': sujetsDansFichiers,
+  // Un fichier posé sous la racine des sujets de concours (0.64) : ce que sisadmin@ publie, de la machine.
+  'poser-dans-files': poserDansFiles,
 };
 
 function secretValide(recu: string | null): boolean {
@@ -83,6 +86,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       pourDeVrai: request.nextUrl.searchParams.get('pour-de-vrai') === '1',
       journal: (l) => lignes.push(l),
       parametres: request.nextUrl.searchParams,
+      corps: request.body ? await request.arrayBuffer() : null,
     });
     return new NextResponse(`${lignes.join('\n')}\n`, { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8', 'x-partis': String(partis) } });
   } catch (erreur) {
