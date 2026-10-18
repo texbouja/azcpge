@@ -31,3 +31,9 @@ sujet, compilées à part : impression, tablette, téléphone
 (`<concours>/output/<sujet>_{print,tablet,phone}.pdf` du livret). Posés à
 côté de chaque `Sujet.md` sous « Corrigé — impression / tablette /
 téléphone », avec l'énoncé original ; chacun se lit et se télécharge.
+
+**Contradiction — ce ne sont pas des corrigés.** Les PDF compilés portent
+l'énoncé et les solutions. Sadik (18 oct.) : ni « Corrigé » ni « PDF »
+dans leur nom, le format seul — « Impression », « Tablette »,
+« Smartphone » — et l'icône d'un PDF sur le lien. Les douze fichiers sont
+renommés dans Files (`poser-dans-files`, `renommer=`).
