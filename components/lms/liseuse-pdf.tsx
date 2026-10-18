@@ -23,6 +23,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { sectionDeLaPage, sommaireDuPdf, type DocumentPdf, type EntreeDeSommaire } from "@/lib/lms/sommaire-pdf";
 import "pdfjs-dist/web/pdf_viewer.css";
+import "@/components/lms/liseuse-pdf.css";
 import "@/components/lms/editeur/editeur.css";
 
 /**

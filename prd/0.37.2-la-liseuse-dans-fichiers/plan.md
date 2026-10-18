@@ -17,4 +17,7 @@ Sadik, 18 oct. 2026 :
 - Les autres fichiers ne changent pas : un `.md` à l'éditeur, la bureautique
   à OnlyOffice, le reste à l'aperçu de Bulwark.
 
-Un lot, une bascule.
+| Lot | Ce qui se passe |
+|---|---|
+| 1 — la liseuse dans Fichiers | ce qui précède |
+| 2 — le détourage des liens | le calque des liens de pdf.js juste sur la page, du haut au bas |

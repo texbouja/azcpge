@@ -1,0 +1,11 @@
+/*
+ * La liseuse PDF (0.37.2) — pdf.js dimensionne chaque page en `content-box` :
+ * sa taille, plus une bordure de 9 px. Le `border-box` universel de Tailwind
+ * mange cette bordure dans la page : le dessin rétrécit de 18 px, le calque
+ * des liens garde la vraie taille, et les liens glissent vers le bas à mesure
+ * qu'on descend dans la page. On rend aux pages de pdf.js leur modèle de boîte.
+ */
+.pdfViewer .page,
+.pdfViewer .page * {
+  box-sizing: content-box;
+}
