@@ -4446,7 +4446,17 @@
     "temoignages_critere_epreuve": "Exam",
     "temoignages_critere_chapitre": "Chapter",
     "temoignages_filtre": "Competition, exam, chapter",
-    "temoignages_filtrer_chapitre": "Filter on this chapter"
+    "temoignages_filtrer_chapitre": "Filter on this chapter",
+    "section_sujets": "Contest papers",
+    "sujets_n": "{n, plural, one {# paper} other {# papers}}",
+    "sujets_critere_concours": "Contest",
+    "sujets_critere_filiere": "Track",
+    "sujets_critere_session": "Session",
+    "sujets_critere_chapitre": "Chapter",
+    "sujets_filtre": "Contest, track, session, chapter",
+    "sujets_sur_site": "On site",
+    "sujets_redacteur": "Solutions:",
+    "sujets_retour": "Papers"
   },
   "sis": {
     "ecran_taches": "My tasks",

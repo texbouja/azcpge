@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Archive, BookOpenText, ScrollText, ChevronDown, GraduationCap, Landmark, Megaphone, MessageSquareQuote, Mic, FileCode2, Library, PenLine, ChevronRight, ClipboardCheck, FolderOpen, ListChecks, Newspaper, NotebookPen, Settings, Share2, Users, UsersRound, type LucideIcon } from "lucide-react";
+import { Archive, BookOpenText, ScrollText, BookOpenCheck, ChevronDown, GraduationCap, Landmark, Megaphone, MessageSquareQuote, Mic, FileCode2, Library, PenLine, ChevronRight, ClipboardCheck, FolderOpen, ListChecks, Newspaper, NotebookPen, Settings, Share2, Users, UsersRound, type LucideIcon } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { classeDEntreeRepliee, SANS_TEINTE, TEINTES, type Teinte } from "@/components/layout/barre-repliable";
@@ -117,6 +117,8 @@ export function LmsSidebar({ sections, cheminActif, onChoisir, ariaLabel, replie
         </span>
       );
     }
+    const sujets = /^\/mur\/sujets\/([^/]+)/.exec(entree.href);
+    if (sujets) return <BookOpenCheck aria-hidden className={cn("w-4 h-4 flex-shrink-0", teinte(TEINTE_DE_LA_MATIERE[sujets[1]] ?? "ardoise").texte)} />;
     const temoignages = /^\/mur\/temoignages\/([^/]+)/.exec(entree.href);
     if (temoignages) return <MessageSquareQuote aria-hidden className={cn("w-4 h-4 flex-shrink-0", teinte(TEINTE_DE_LA_MATIERE[temoignages[1]] ?? "ardoise").texte)} />;
     const [, Icone, t] = ICONES.find(([motif]) => motif.test(entree.href)) ?? [null, UsersRound, "ardoise" as Teinte];

@@ -4446,7 +4446,17 @@
     "temoignages_critere_epreuve": "Épreuve",
     "temoignages_critere_chapitre": "Chapitre",
     "temoignages_filtre": "Concours, épreuve, chapitre",
-    "temoignages_filtrer_chapitre": "Filtrer sur ce chapitre"
+    "temoignages_filtrer_chapitre": "Filtrer sur ce chapitre",
+    "section_sujets": "Sujets de concours",
+    "sujets_n": "{n, plural, one {# sujet} other {# sujets}}",
+    "sujets_critere_concours": "Concours",
+    "sujets_critere_filiere": "Filière",
+    "sujets_critere_session": "Session",
+    "sujets_critere_chapitre": "Chapitre",
+    "sujets_filtre": "Concours, filière, session, chapitre",
+    "sujets_sur_site": "Sur site",
+    "sujets_redacteur": "Corrigé :",
+    "sujets_retour": "Sujets"
   },
   "sis": {
     "ecran_taches": "Mes tâches",

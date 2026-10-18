@@ -16,6 +16,7 @@ import { LmsFlux } from "@/components/lms/lms-flux";
 import { LmsBlog } from "@/components/lms/lms-blog";
 import { LmsProgrammes } from "@/components/lms/lms-programmes";
 import { LmsTemoignages } from "@/components/lms/lms-temoignages";
+import { LmsSujets } from "@/components/lms/lms-sujets";
 import { useUIStore } from "@/stores/ui-store";
 import { useSidebarApps } from "@/hooks/use-sidebar-apps";
 import { useEmailStore } from "@/stores/email-store";
@@ -23,7 +24,7 @@ import { useAuthStore, redirectToLogin, saveRedirectAfterLogin } from "@/stores/
 import { useSisStore } from "@/stores/sis-store";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
-import { HREF_MUR, HREF_MUR_ANNONCES, HREF_MUR_ARTICLES, HREF_MUR_PROGRAMMES, HREF_MUR_TEMOIGNAGES, HREF_MUR_TUTORIELS, lireLeCheminDuMur, matiereDesTemoignages } from "@/lib/mur/adresses";
+import { HREF_MUR, HREF_MUR_ANNONCES, HREF_MUR_ARTICLES, HREF_MUR_PROGRAMMES, HREF_MUR_SUJETS, HREF_MUR_TEMOIGNAGES, HREF_MUR_TUTORIELS, lireLeCheminDuMur, matiereDesSujets, matiereDesTemoignages } from "@/lib/mur/adresses";
 import { cn } from "@/lib/utils";
 
 /**
@@ -32,7 +33,7 @@ import { cn } from "@/lib/utils";
  * celle du LMS et du SIS — le rail, la barre repliable, l'en-tête au
  * téléphone — et ses écrans sont ceux qu'il avait : *Annonces* et
  * *Programmes* dans *Infos*, *Articles* et *Tutoriels* (0.63) dans *Blog*,
- * *Témoignages* par matière.
+ * *Témoignages* et *Sujets de concours* (0.64) par matière.
  *
  * Il ne lit pas les données du LMS : qui l'ouvre et qui y annonce se lisent
  * dans la session du socle (l'écran `lms` : `consulter`, `annoncer`).
@@ -40,6 +41,8 @@ import { cn } from "@/lib/utils";
 type Matiere = { id: string; nom: string };
 /** Lues une fois par chargement de la page. */
 let matieresLues: Matiere[] | null = null;
+/** Les matières des sujets de concours (0.64), de même. */
+let matieresDesSujetsLues: Matiere[] | null = null;
 
 export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
   const t = useTranslations("mur");
@@ -94,6 +97,18 @@ export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
       .catch(() => undefined);
   }, [entre]);
 
+  const [matieresDesSujets, setMatieresDesSujets] = useState<Matiere[]>(() => matieresDesSujetsLues ?? []);
+  useEffect(() => {
+    if (!entre || matieresDesSujetsLues) return;
+    void apiFetch("/api/lms/sujets", { headers: getActiveAccountSlotHeaders() })
+      .then(async (r) => {
+        if (!r.ok) return;
+        matieresDesSujetsLues = ((await r.json()) as { matieres?: Matiere[] }).matieres ?? [];
+        setMatieresDesSujets(matieresDesSujetsLues);
+      })
+      .catch(() => undefined);
+  }, [entre]);
+
   const sections = useMemo(
     () => [
       {
@@ -115,20 +130,25 @@ export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
       ...(matieres.length
         ? [{ id: "temoignages", titre: tLms("section_temoignages"), entrees: matieres.map((m) => ({ href: `${HREF_MUR_TEMOIGNAGES}/${m.id}`, libelle: m.nom })) }]
         : []),
+      ...(matieresDesSujets.length
+        ? [{ id: "sujets", titre: tLms("section_sujets"), entrees: matieresDesSujets.map((m) => ({ href: `${HREF_MUR_SUJETS}/${m.id}`, libelle: m.nom })) }]
+        : []),
     ],
-    [t, tLms, matieres]
+    [t, tLms, matieres, matieresDesSujets]
   );
 
   const chemin = lireLeCheminDuMur(linkSegments);
   // `/mur` seul, ou un chemin inconnu : les annonces (Sadik, 17 oct.).
   const base = chemin.base || HREF_MUR_ANNONCES;
   const matiere = matiereDesTemoignages(base);
+  const matiereSujets = matiereDesSujets(base);
   const titre =
     base === HREF_MUR_ANNONCES ? tLms("annonces")
       : base === HREF_MUR_PROGRAMMES ? tLms("programmes_officiels")
         : base === HREF_MUR_ARTICLES ? t("articles")
           : base === HREF_MUR_TUTORIELS ? t("tutoriels")
           : matiere ? (matieres.find((m) => m.id === matiere)?.nom ?? tLms("section_temoignages"))
+            : matiereSujets ? (matieresDesSujets.find((m) => m.id === matiereSujets)?.nom ?? tLms("section_sujets"))
             : t("title");
 
   const rail = (
@@ -196,6 +216,8 @@ export function MurApp({ linkSegments = [] }: { linkSegments?: string[] }) {
               <LmsBlog key="article" rubrique="article" titre={titre} articleId={chemin.id} />
             ) : base === HREF_MUR_TUTORIELS ? (
               <LmsBlog key="tutoriel" rubrique="tutoriel" titre={titre} articleId={chemin.id} />
+            ) : matiereSujets ? (
+              <LmsSujets matiere={matiereSujets} accueil={base} sujetId={chemin.id} />
             ) : matiere ? (
               <LmsTemoignages matiere={matiere} accueil={base} entre={chemin.entre} />
             ) : (
