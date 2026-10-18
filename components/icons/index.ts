@@ -7,4 +7,6 @@
  * `lucide-react` directement.
  */
 export * from 'lucide-react';
+// Ce que Lucide n'a pas (0.64).
+export { IconePdf, IconePdfPleine } from './icone-pdf';
 export type { LucideIcon as AppIcon, LucideProps as AppIconProps } from 'lucide-react';

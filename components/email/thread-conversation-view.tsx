@@ -24,7 +24,6 @@ import {
   Star,
   Download,
   Loader2,
-  FileText,
   FileImage,
   FileVideo,
   FileAudio,
@@ -32,6 +31,7 @@ import {
   File,
   Eye,
 } from "lucide-react";
+import { IconePdf } from "@/components/icons";
 import { useTranslations } from "next-intl";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useContactStore } from "@/stores/contact-store";
@@ -66,7 +66,7 @@ const getFileIcon = (name?: string, type?: string) => {
     return FileAudio;
   }
   if (mimeType === 'application/pdf' || ext === 'pdf') {
-    return FileText;
+    return IconePdf;
   }
   if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext || '')) {
     return FileArchive;

@@ -1,7 +1,7 @@
 import {
   File, Folder, Image as ImageIcon, FileText, FileAudio, FileVideo, FileArchive,
   FileSpreadsheet, Presentation, FileCode, Box, PenTool,
-  Terminal as TerminalIcon, Database, Type as TypeIcon,
+  Terminal as TerminalIcon, Database, Type as TypeIcon, IconePdf,
 } from "@/components/icons";
 
 // File types by extension and the icon for each, shared by the Files app
@@ -132,7 +132,7 @@ function fileIconFor(name: string): [typeof File, string] {
   if (isWordDocumentFile(name)) return [FileText, "text-blue-600"];
   if (isFontFile(name)) return [TypeIcon, "text-indigo-500"];
   if (isDatabaseFile(name)) return [Database, "text-slate-500"];
-  if (isPdfFile(name)) return [FileText, "text-red-600"];
+  if (isPdfFile(name)) return [IconePdf, "text-red-600"];
   if (isTextFile(name)) return [FileCode, "text-yellow-600"];
   return [File, "text-muted-foreground"];
 }

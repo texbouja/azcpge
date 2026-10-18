@@ -1,6 +1,7 @@
 "use client";
 
 import { FileText, FileSpreadsheet, FileImage, FileArchive, File as FileIcon } from "lucide-react";
+import { IconePdf } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import type { Attachment } from "@/lib/jmap/types";
 
@@ -20,7 +21,7 @@ export function realAttachments(attachments?: Attachment[]): Attachment[] {
 
 const ICON_BY_TYPE: { match: RegExp; icon: typeof FileIcon; className: string }[] = [
   { match: /^image\//, icon: FileImage, className: "text-violet-600 dark:text-violet-400" },
-  { match: /pdf/, icon: FileText, className: "text-red-600 dark:text-red-400" },
+  { match: /pdf/, icon: IconePdf, className: "text-red-600 dark:text-red-400" },
   { match: /sheet|excel|csv/, icon: FileSpreadsheet, className: "text-emerald-600 dark:text-emerald-400" },
   { match: /zip|compress|tar|rar|7z/, icon: FileArchive, className: "text-amber-600 dark:text-amber-400" },
   { match: /word|document|rtf|text\//, icon: FileText, className: "text-sky-600 dark:text-sky-400" },

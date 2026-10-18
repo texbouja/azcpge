@@ -84,6 +84,7 @@ import {
   Maximize2,
   Minimize2,
 } from "lucide-react";
+import { IconePdf } from "@/components/icons";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import type { Attachment as PostalMimeAttachment } from 'postal-mime';
@@ -181,7 +182,7 @@ const getFileIcon = (name?: string, type?: string) => {
     return FileAudio;
   }
   if (mimeType === 'application/pdf' || ext === 'pdf') {
-    return FileText;
+    return IconePdf;
   }
   if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext || '')) {
     return FileArchive;
