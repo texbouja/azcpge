@@ -12,6 +12,7 @@ import { reconcilier } from '@/lib/identite/copie-des-roles';
 import { alignerLesPlafonds } from '@/lib/taches/plafonds';
 import { programmesDansFichiers } from '@/lib/taches/programmes-dans-fichiers';
 import { temoignagesDansFichiers } from '@/lib/taches/temoignages-dans-fichiers';
+import { sujetsDansFichiers } from '@/lib/taches/sujets-dans-fichiers';
 
 export interface TacheDeLHorloge {
   nom: string;
@@ -28,5 +29,7 @@ export const AGENDA: TacheDeLHorloge[] = [
   // Les programmes officiels dans Files : le texte du corpus, les promotions nouvelles (0.38).
   { nom: 'programmes', chaqueJour: '04:00', executer: programmesDansFichiers },
   // Les témoignages des oraux dans Files : le recueil du dépôt, les promotions nouvelles (0.39).
-  { nom: 'temoignages', chaqueJour: '04:15', executer: temoignagesDansFichiers }
+  { nom: 'temoignages', chaqueJour: '04:15', executer: temoignagesDansFichiers },
+  // Les sujets de concours : la racine dans Files et son partage, les promotions nouvelles (0.64).
+  { nom: 'sujets', chaqueJour: '04:30', executer: sujetsDansFichiers }
 ];
