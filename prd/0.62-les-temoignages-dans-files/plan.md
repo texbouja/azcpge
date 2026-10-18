@@ -45,7 +45,7 @@ n'y a plus de repli.
 | Lot | Ce qui se passe |
 |---|---|
 | 1 — l'écran lit *Files* seul | la liste et les textes viennent de *Files* ; `peutCorriger` par l'ascendance ; le dépôt est encore là, et ne sert plus qu'à la tâche |
-| 2 — le dépôt s'efface | `data/temoignages/`, la tâche, son entrée à l'agenda, les lignes du `Dockerfile` |
+| 2 — le dépôt s'efface | `data/temoignages/` sort de git (la copie locale reste, ignorée), le `Dockerfile` ne la copie plus ; la tâche de la nuit ne garde que le partage de la racine |
 
 Lot 1 se bascule et se vérifie à l'écran avant que lot 2 ne s'écrive :
 on déploie ce qui tolère les deux formes, puis on retire.

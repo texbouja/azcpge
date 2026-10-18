@@ -1,12 +1,10 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { separerEntete } from '@/lib/lms/entete';
 
 /**
  * **Les témoignages des oraux** (chantier 0.39) — le recueil de chaque
- * session, dans `data/temoignages/<année>/` : un avant-propos
- * (`avant-propos.md`), puis une planche par fichier. Le dépôt est la source ;
- * l'écran le lit ici, *Files* en porte une copie.
+ * session : un avant-propos (`Avant-propos.md`), puis une planche par
+ * fichier. Files en est la seule source depuis 0.62 (`Témoignages/<année>/`) ;
+ * ici, ce qui se lit dans ses textes.
  */
 
 export interface AvantPropos {
@@ -105,87 +103,7 @@ export function comparerLesPlanches(a: FicheDePlanche, b: FicheDePlanche): numbe
   return rang(a.concours) - rang(b.concours) || a.concours.localeCompare(b.concours, 'fr') || a.epreuve.localeCompare(b.epreuve, 'fr') || a.numero - b.numero;
 }
 
-const DOSSIER = process.env.TEMOIGNAGES_DIR ?? join(process.cwd(), 'data', 'temoignages');
 const ANNEE = /^\d{4}$/;
-const lus = new Map<string, Recueil>();
-
-/** **Les années du recueil**, la plus récente en tête. */
-export function lesAnnees(dossier = DOSSIER): string[] {
-  try {
-    return readdirSync(dossier, { withFileTypes: true })
-      .filter((e) => e.isDirectory() && ANNEE.test(e.name))
-      .map((e) => e.name)
-      .sort((a, b) => b.localeCompare(a));
-  } catch {
-    return [];
-  }
-}
-
-/** **Le recueil d'une année** ; lu une fois. `null` pour une année qui n'existe pas. */
-export function leRecueil(annee: string, dossier = DOSSIER): Recueil | null {
-  if (!ANNEE.test(annee)) return null;
-  const cle = `${dossier}\n${annee}`;
-  const deja = lus.get(cle);
-  if (deja) return deja;
-  let fichiers: string[];
-  try {
-    fichiers = readdirSync(join(dossier, annee)).filter((f) => f.endsWith('.md'));
-  } catch {
-    return null;
-  }
-  const lire = (f: string) => {
-    try {
-      return readFileSync(join(dossier, annee, f), 'utf8');
-    } catch {
-      return null;
-    }
-  };
-  const texteAvantPropos = fichiers.includes('avant-propos.md') ? lire('avant-propos.md') : null;
-  const planches = fichiers
-    .filter((f) => f !== 'avant-propos.md' && f !== 'README.md')
-    .flatMap((f) => {
-      const texte = lire(f);
-      const planche = texte === null ? null : lirePlanche(f.replace(/\.md$/, ''), texte, annee);
-      return planche ? [planche] : [];
-    })
-    .sort((a, b) => comparerLesPlanches(a.fiche, b.fiche));
-  const recueil = { annee, avantPropos: texteAvantPropos === null ? null : lireAvantPropos(texteAvantPropos, annee), planches };
-  lus.set(cle, recueil);
-  return recueil;
-}
-
-export interface FichierDuRecueil {
-  /** Sa clé, stable : `<année>/<fichier sans .md>`. */
-  cle: string;
-  /** Son nom dans *Files* : `Maths X — 04.md`, `Avant-propos.md`. */
-  nom: string;
-  /** Le fichier du dépôt, en-tête compris : la copie de *Files* est la source telle quelle. */
-  brut: string;
-}
-
-/** Le nom d'une planche dans *Files*, par son épreuve et son numéro. Pur. */
-export const nomDansFichiers = (f: Pick<FicheDePlanche, 'epreuve' | 'numero'>) => `${f.epreuve} — ${String(f.numero).padStart(2, '0')}.md`;
-
-/** **Les fichiers d'un recueil**, pour leur copie dans *Files* (0.39, lot 5) : l'avant-propos, puis les planches. */
-export function lesFichiersDuRecueil(annee: string, dossier = DOSSIER): FichierDuRecueil[] {
-  const recueil = leRecueil(annee, dossier);
-  if (!recueil) return [];
-  const lire = (f: string) => {
-    try {
-      return readFileSync(join(dossier, annee, f), 'utf8');
-    } catch {
-      return null;
-    }
-  };
-  const avant = recueil.avantPropos ? lire('avant-propos.md') : null;
-  return [
-    ...(avant === null ? [] : [{ cle: `${annee}/avant-propos`, nom: 'Avant-propos.md', brut: avant }]),
-    ...recueil.planches.flatMap((p) => {
-      const brut = lire(`${p.fiche.id}.md`);
-      return brut === null ? [] : [{ cle: `${annee}/${p.fiche.id}`, nom: nomDansFichiers(p.fiche), brut }];
-    })
-  ];
-}
 
 export interface RecueilDUneMatiere {
   matiere: { id: string; nom: string };

@@ -28,7 +28,7 @@ export const AGENDA: TacheDeLHorloge[] = [
   { nom: 'plafonds', chaqueJour: '03:45', executer: alignerLesPlafonds },
   // Les programmes officiels dans Files : le texte du corpus, les promotions nouvelles (0.38).
   { nom: 'programmes', chaqueJour: '04:00', executer: programmesDansFichiers },
-  // Les témoignages des oraux dans Files : le recueil du dépôt, les promotions nouvelles (0.39).
+  // Les témoignages des oraux dans Files : le partage, aux promotions nouvelles (0.39, 0.62).
   { nom: 'temoignages', chaqueJour: '04:15', executer: temoignagesDansFichiers },
   // Les sujets de concours : la racine dans Files et son partage, les promotions nouvelles (0.64).
   { nom: 'sujets', chaqueJour: '04:30', executer: sujetsDansFichiers }
