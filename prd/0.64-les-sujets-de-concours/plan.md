@@ -110,6 +110,6 @@ locale de Sadik. Une divergence se consigne au journal.
 | 1 — la racine | la tâche qui pose `Sujets de concours/` et ses matières dans Files, et tient son partage ; elle bat chaque nuit |
 | 2 — la lecture | les sujets lus dans Files (pur : la fiche, les fichiers) ; les routes |
 | 3 — l'écran | la section, les cartes, le filtre, *Sur site*, la liseuse |
-| 4 — la structure | le convertisseur : parties, questions, solutions, listes, encadrés, formules centrées |
-| 5 — les mathématiques | les commandes de cpgemath, traduites ; le relevé de ce qui manque, à zéro |
+| 4 — le convertisseur | la structure (parties, questions, solutions, listes, encadrés, formules centrées) et les commandes de cpgemath, traduites d'après le kit ; le relevé de ce qui manque, à zéro |
+| 5 — poser dans Files | la tâche qui écrit un fichier sous la racine des sujets, en lecture seule à blanc |
 | 6 — les annales 2026 | les quatre sujets du livret convertis, relus, posés avec leurs PDF |
