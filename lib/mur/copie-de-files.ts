@@ -7,6 +7,7 @@ import { lireNoeuds, lirePartages, tousLesNoeuds, type Noeud } from '@/lib/lms/f
 import { principaux } from '@/lib/lms/publications';
 import { CLE_RACINE as RACINE_DES_PROGRAMMES } from '@/lib/taches/programmes-dans-fichiers';
 import { CLE_RACINE as RACINE_DES_TEMOIGNAGES, lesRecueils, type Recueil } from '@/lib/lms/temoignages';
+import { CLE_RACINE as RACINE_DES_SUJETS, lesSujets, type Matiere } from '@/lib/lms/sujets';
 import { trouverLeCompteLms } from '@/lib/lms/arborescence';
 import { downloadFileBlob } from '@/lib/wopi/files';
 import { logger } from '@/lib/logger';
@@ -169,6 +170,57 @@ export async function lesTemoignages(): Promise<Temoignages> {
   return lus;
 }
 
+export interface SujetsDeConcours {
+  matieres: Matiere[];
+  /** Le compte `lms` : la liseuse y lit les PDF, l'éditeur y ouvre les `Sujet.md`. */
+  compte: string | null;
+  /** Le texte de chaque `Sujet.md` qui en a un, par son nœud. */
+  textes: Map<string, string>;
+}
+
+const AUCUN_SUJET: SujetsDeConcours = { matieres: [], compte: null, textes: new Map() };
+let sujets: { a: number; lus: Promise<SujetsDeConcours> } | null = null;
+
+async function lireLesSujets(): Promise<SujetsDeConcours> {
+  const creds = await lesDroits();
+  if (!creds) return AUCUN_SUJET;
+  compteLms ??= await trouverLeCompteLms(creds, creds.username.split('@')[1] ?? '');
+  if (!compteLms) return AUCUN_SUJET;
+  const lms = compteLms;
+  const [ligne] = await baseSis().select({ noeud: lmsDossiers.noeud }).from(lmsDossiers).where(eq(lmsDossiers.cle, RACINE_DES_SUJETS)).limit(1);
+  if (!ligne) return { ...AUCUN_SUJET, compte: lms };
+  const noeuds = await tousLesNoeuds(creds, lms);
+  const parNoeud = new Map<string, string>();
+  const matieres = await lesSujets(ligne.noeud, noeuds, async (n) => {
+    if (!n.blobId) return '';
+    let t = textes.get(n.blobId);
+    if (t === undefined) {
+      const r = await downloadFileBlob(creds, lms, n.blobId, n.name, 'text/markdown');
+      if (!r.ok) return null;
+      t = await r.text();
+      textes.set(n.blobId, t);
+    }
+    parNoeud.set(n.id, t);
+    return t;
+  });
+  return { matieres, compte: lms, textes: parNoeud };
+}
+
+/**
+ * **Les sujets de concours, tels que Files les porte** (0.64) — la seule
+ * source : le dossier *Sujets de concours*, relu au plus toutes les 60 s.
+ */
+export async function lesSujetsDeConcours(): Promise<SujetsDeConcours> {
+  if (sujets && Date.now() - sujets.a < FRAICHEUR) return sujets.lus;
+  const lus = lireLesSujets().catch((erreur) => {
+    jeton = null;
+    sujets = null;
+    throw erreur;
+  });
+  sujets = { a: Date.now(), lus };
+  return lus;
+}
+
 const RACINES: Record<GenreDeCopie, string> = { programme: RACINE_DES_PROGRAMMES, temoignage: RACINE_DES_TEMOIGNAGES };
 
 /**
@@ -188,10 +240,18 @@ export async function peutCorriger(adresse: string, document: string): Promise<b
   const base = baseSis();
   const [ligne] = await base.select({ cle: lmsDossiers.cle }).from(lmsDossiers).where(eq(lmsDossiers.noeud, noeud)).limit(1);
   const genre = (Object.keys(GENRES) as GenreDeCopie[]).find((g) => ligne?.cle.startsWith(GENRES[g]));
-  // Un fichier ajouté dans Files n'a pas de ligne : il est des témoignages s'il est sous leur racine (0.62).
-  const [racine] = await base.select({ noeud: lmsDossiers.noeud }).from(lmsDossiers).where(eq(lmsDossiers.cle, genre ? RACINES[genre] : RACINE_DES_TEMOIGNAGES)).limit(1);
+  // Un fichier ajouté dans Files n'a pas de ligne : il est des témoignages (0.62) ou des sujets (0.64) s'il est sous leur racine.
+  let racine: { noeud: string } | undefined;
+  if (genre) [racine] = await base.select({ noeud: lmsDossiers.noeud }).from(lmsDossiers).where(eq(lmsDossiers.cle, RACINES[genre])).limit(1);
+  else
+    for (const cle of [RACINE_DES_TEMOIGNAGES, RACINE_DES_SUJETS]) {
+      const [r] = await base.select({ noeud: lmsDossiers.noeud }).from(lmsDossiers).where(eq(lmsDossiers.cle, cle)).limit(1);
+      if (r && (await sousLaRacine(creds, compteLms, noeud, r.noeud))) {
+        racine = r;
+        break;
+      }
+    }
   if (!racine) return false;
-  if (!genre && !(await sousLaRacine(creds, compteLms, noeud, racine.noeud))) return false;
   const [partages, ids] = await Promise.all([lirePartages(creds, compteLms, [racine.noeud]), principaux(creds, [adresse])]);
   const moi = ids.get(adresse.toLowerCase());
   return !!moi && !!partages.get(racine.noeud)?.[moi]?.mayModifyContent;
