@@ -132,4 +132,10 @@ describe('une figure SVG (0.64)', () => {
     expect(html).toContain('<img class="md-image md-figure" src="blob:a" alt="Physique LSR — 01.svg">');
     expect(html).toContain('<img class="md-image" src="blob:b" alt="photo.png">');
   });
+
+  it("une figure en data: (l'origine opaque d'imageBlobUrl) passe le nettoyage", () => {
+    const url = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=';
+    const html = rendreMarkdown('![[f.svg]]', { images: new Map([['f.svg', url]]) });
+    expect(html).toContain(`src="${url}"`);
+  });
 });

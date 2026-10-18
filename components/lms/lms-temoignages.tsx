@@ -14,6 +14,7 @@ import { ChampDeFiltres, retenuPar, type Filtre } from "@/components/lms/champ-d
 import { MenuDeLaCarte } from "@/components/lms/menu-de-la-carte";
 import { normaliser } from "@/lib/lms/recherche-programme";
 import { nomsInclus } from "@/lib/sis/inclusions";
+import { imageBlobUrl } from "@/lib/file-preview";
 import { useAuthStore } from "@/stores/auth-store";
 import type { Planche, RecueilDUneMatiere } from "@/lib/lms/temoignages";
 import "katex/dist/katex.min.css";
@@ -263,7 +264,8 @@ function CarteDePlanche({
         .map(async (f) => {
           let url = figuresLues.get(f.blobId);
           if (!url) {
-            url = client.fetchBlobAsObjectUrl(f.blobId, f.nom, f.type, compte);
+            // Une SVG en data: (imageBlobUrl) : ouverte seule, son origine est opaque, ses scripts n'atteignent rien.
+            url = client.fetchBlob(f.blobId, f.nom, f.type, compte).then((b) => imageBlobUrl(b, f.type));
             figuresLues.set(f.blobId, url);
             url.catch(() => figuresLues.delete(f.blobId));
           }
