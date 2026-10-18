@@ -22,3 +22,13 @@ incident » sous l'arc de la déviation, « condensation isobare » sur le
 point 3, « cylindre métallique » sous la flèche de $\vec B$, $V_2$ barré par
 ses pointillés : corrigés dans les SVG, rien n'y est déplacé qui change le
 sens.
+
+**Contradiction — une figure SVG ne s'affichait pas.** `fetchBlobAsObjectUrl`
+retype à dessein une SVG en `application/octet-stream` (ouverte seule, elle
+exécuterait ses scripts dans l'origine du webmail) ; un `<img>` ne la dessine
+plus.
+
+**Chemin écarté — la nettoyer et la reservir en `image/svg+xml`.** Le profil
+SVG de DOMPurify retire `<use>`, dont quatre figures se servent ; l'autoriser
+demandait un crochet de plus. Retenu : `imageBlobUrl` de l'amont, qui sert la
+SVG en `data:` — origine opaque, rien n'y porte, et `img-src` l'admet.
