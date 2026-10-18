@@ -133,7 +133,7 @@ function LectureDuProgramme({ id, onRetour }: { id: string; onRetour: () => void
         <button type="button" onClick={onRetour} title={t("retour")} aria-label={t("retour")} className="-ms-1.5 rounded p-1.5 hover:bg-muted">
           <ArrowLeft className="h-4 w-4" />
         </button>
-        <span className="flex-1" />
+        <h2 className="min-w-0 flex-1 truncate text-base font-semibold" title={lu?.fiche.titre}>{lu?.fiche.titre}</h2>
         <MenuDeLaCarte entrees={entrees} />
       </div>
       {erreur ? (

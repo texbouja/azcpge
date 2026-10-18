@@ -104,7 +104,11 @@ export function LmsSujets({ matiere, accueil, sujetId }: { matiere: string; accu
     return (
       <LecturePdf
         key={pdf.noeud}
-        titre={pdf.nom.replace(/\.pdf$/i, "")}
+        // Le titre du sujet, non le nom du fichier (« Tablette ») : ce qu'on lit, et de quel concours.
+        titre={(() => {
+          const s = lue.sujets.find((x) => x.fichiers.some((f) => f.noeud === pdf.noeud));
+          return s ? titreDuSujet(s.fiche) : pdf.nom.replace(/\.pdf$/i, "");
+        })()}
         cle={`sujet:${pdf.noeud}`}
         charger={() => client.fetchBlob(pdf.blobId, pdf.nom, pdf.type || "application/pdf", compte)}
         telecharger={async () => void (await client.downloadBlob(pdf.blobId, pdf.nom, pdf.type || "application/pdf", compte))}
@@ -313,6 +317,7 @@ function SujetSurSite({ sujet, onRetour, onPdf, onTelecharger }: { sujet: SujetV
         <button type="button" onClick={onRetour} title={t("sujets_retour")} aria-label={t("sujets_retour")} className="-ms-1.5 rounded p-1.5 hover:bg-muted">
           <ArrowLeft className="h-4 w-4" />
         </button>
+        <h2 className="min-w-0 flex-1 truncate text-base font-semibold" title={titreDuSujet(fiche)}>{titreDuSujet(fiche)}</h2>
       </div>
       {erreur ? (
         <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t("indisponible")}</p>
