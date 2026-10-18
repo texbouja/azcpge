@@ -1,5 +1,5 @@
 import { CLE_RACINE, NOM_DE_LA_RACINE } from '@/lib/lms/sujets';
-import { creer, dossierEnfant, nomPourLeDrive, tousLesNoeuds } from '@/lib/lms/fichiers';
+import { creer, dossierEnfant, modifier, nomPourLeDrive, tousLesNoeuds } from '@/lib/lms/fichiers';
 import { dossierRacine } from '@/lib/lms/publications';
 import { trouverLeCompteLms } from '@/lib/lms/arborescence';
 import { baseSis } from '@/db/client';
@@ -22,12 +22,15 @@ export function lireLeChemin(chemin: string): { dossiers: string[]; nom: string;
  * que sisadmin@ publie, de la machine : le corps de la requête, au chemin
  * dit (`chemin=Mathématiques/X-ENS 2026 — Math A/Sujet.md`), sous
  * `Sujets de concours/`, et nulle part ailleurs. Les dossiers manquants se
- * créent ; un fichier présent se remplace, identique il reste. Sans
- * `pour-de-vrai`, elle dit ce qu'elle ferait.
+ * créent ; un fichier présent se remplace, identique il reste. Avec
+ * `renommer=<nom>`, sans corps : le fichier change de nom dans son dossier,
+ * pas de type. Sans `pour-de-vrai`, elle dit ce qu'elle ferait.
  */
 export async function poserDansFiles(ctx: ContexteDeTache): Promise<number> {
   const lu = lireLeChemin(ctx.parametres?.get('chemin') ?? '');
   if (!lu) throw new Error('chemin=<matière>/<sujet>/<fichier.md|pdf> manque, ou ne se lit pas.');
+  const nouveau = ctx.parametres?.get('renommer');
+  if (nouveau) return renommer(ctx, lu, nouveau);
   const corps = ctx.corps;
   if (!corps || !corps.byteLength) throw new Error('Le fichier manque : le corps de la requête est vide.');
   const lmsId = await trouverLeCompteLms(ctx.creds, ctx.creds.username.split('@')[1] ?? '');
@@ -62,5 +65,27 @@ export async function poserDansFiles(ctx: ContexteDeTache): Promise<number> {
   const blob = await uploadFileBlob(ctx.creds, lmsId, corps, lu.type);
   if (present) await updateFileNodeBlob(ctx.creds, lmsId, present.id, blob.blobId);
   else await creer(ctx.creds, lmsId, [{ name: nomPourLeDrive(lu.nom), parentId: parent, blobId: blob.blobId, type: lu.type }]);
+  return 1;
+}
+
+/** `renommer=<nom>` : le fichier du chemin, sous un autre nom du même type, dans le même dossier. */
+async function renommer(ctx: ContexteDeTache, lu: NonNullable<ReturnType<typeof lireLeChemin>>, nouveau: string): Promise<number> {
+  const cible = lireLeChemin([...lu.dossiers, nouveau].join('/'));
+  if (!cible || cible.type !== lu.type || nouveau.includes('/')) throw new Error(`renommer=${nouveau} : un nom du même type, sans dossier.`);
+  const lmsId = await trouverLeCompteLms(ctx.creds, ctx.creds.username.split('@')[1] ?? '');
+  const racine = await dossierRacine(baseSis(), CLE_RACINE);
+  if (!lmsId || !racine) throw new Error('La racine des sujets est introuvable.');
+  const noeuds = await tousLesNoeuds(ctx.creds, lmsId);
+  let parent: string | null = racine;
+  for (const d of lu.dossiers) parent = noeuds.find((n) => n.parentId === parent && n.name === nomPourLeDrive(d) && !n.blobId)?.id ?? null;
+  const chemin = `${NOM_DE_LA_RACINE}/${[...lu.dossiers, lu.nom].join('/')}`;
+  const present = parent ? noeuds.find((n) => n.parentId === parent && n.name === nomPourLeDrive(lu.nom) && n.blobId) : undefined;
+  if (!present) {
+    ctx.journal(`! ${chemin} : introuvable`);
+    return 0;
+  }
+  if (noeuds.some((n) => n.parentId === parent && n.name === nomPourLeDrive(nouveau))) throw new Error(`${nouveau} existe déjà dans ce dossier.`);
+  ctx.journal(`~ ${chemin} → ${nouveau}`);
+  if (ctx.pourDeVrai) await modifier(ctx.creds, lmsId, { [present.id]: { name: nouveau } });
   return 1;
 }
