@@ -25,3 +25,9 @@ contre le PDF du livret.
 géométrie ; chaque sujet n'a de PDF propre que son énoncé original
 (`raw2026/*-raw.pdf`) et une compilation de brouillon. Lesquels poser à
 côté de chaque `Sujet.md` ?
+
+**Réponse (Sadik, 18 oct.) — les PDF des corrigés.** Trois géométries par
+sujet, compilées à part : impression, tablette, téléphone
+(`<concours>/output/<sujet>_{print,tablet,phone}.pdf` du livret). Posés à
+côté de chaque `Sujet.md` sous « Corrigé — impression / tablette /
+téléphone », avec l'énoncé original ; chacun se lit et se télécharge.
