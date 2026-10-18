@@ -39,7 +39,8 @@ const TYPE_DU_DOCUMENT: Record<string, string> = {
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
 import { AlertTriangle, Loader2 } from "@/components/icons";
 import { isFilePreviewable } from "@/lib/file-preview";
-import { isImageFile } from "@/components/files/file-icons";
+import { isImageFile, isPdfFile } from "@/components/files/file-icons";
+import { LecturePdf } from "@/components/lms/lecture-pdf";
 import { appPath, buildFilesPath, parseFilesPath, type FilesDeepLink } from "@/lib/deep-links";
 import { consumePendingDeepLinkEntry, subscribePendingDeepLink } from "@/lib/deep-link-handoff";
 import { useDeepLinkUrl } from "@/hooks/use-deep-link-url";
@@ -126,6 +127,9 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
   const { dialogProps: confirmDialogProps, confirm: confirmDialog } = useConfirmDialog();
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [previewFile, setPreviewFile] = useState<string | null>(null);
+  // azcpge (0.64) : un PDF s'ouvre dans la liseuse du LMS (0.37), par-dessus la liste ;
+  // OnlyOffice reste au menu, l'aperçu de Bulwark n'en a plus l'usage.
+  const [lecturePdf, setLecturePdf] = useState<string | null>(null);
   // WOPI document editing (#425): name of the file open in the editor overlay.
   const [editFile, setEditFile] = useState<string | null>(null);
   const wopiStatus = useWopiStatus(filesEnabled);
@@ -275,7 +279,9 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
     const resource = resources.find((r) => r.name === pending);
     if (!resource) return;
     pendingPreviewRef.current = null;
-    if (isFilePreviewable(pending)) {
+    if (isPdfFile(pending)) {
+      setLecturePdf(pending);
+    } else if (isFilePreviewable(pending)) {
       setPreviewFile(pending);
     } else {
       toast.error(tDeepLink('file_not_found'));
@@ -586,7 +592,8 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
       return;
     }
     addRecentFile(name, id);
-    if (isOfficeEditable(name)) setEditFile(name);
+    if (isPdfFile(name)) setLecturePdf(name);
+    else if (isOfficeEditable(name)) setEditFile(name);
     else if (isImageFile(name)) setPreviewImage(name);
     else if (isFilePreviewable(name)) setPreviewFile(name);
   }, [revealNode, addRecentFile, isOfficeEditable, tDeepLink]);
@@ -596,7 +603,7 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
   // takes over a route stays silent.
   const proInterfaceActive = useProInterfaceActive();
   const isFocusedProTab = useIsFocusedProTab();
-  const filesLinkPath = appPath(buildFilesPath(currentPath, previewFile));
+  const filesLinkPath = appPath(buildFilesPath(currentPath, previewFile ?? lecturePdf));
   useDeepLinkUrl(
     isEmbedded
       ? (isFocusedProTab ? filesLinkPath : null)
@@ -700,6 +707,10 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
                 </div>
               ) : (
                 <FileBrowser
+                  onOpenPdf={(name) => {
+                    addRecentFile(name, findResourceId(name));
+                    setLecturePdf(name);
+                  }}
                   currentPath={currentPath}
                   resources={resources}
                   isLoading={isLoading}
@@ -783,7 +794,20 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
         />
       )}
 
-      {/* File preview modal (text, PDF, audio, video, markdown) */}
+      {/* azcpge (0.64) : la liseuse, pour un PDF. */}
+      {lecturePdf && (
+        <LecturePdf
+          key={lecturePdf}
+          parDessus
+          titre={lecturePdf.replace(/\.pdf$/i, "")}
+          cle={`fichier:${resources.find((r) => r.name === lecturePdf)?.id ?? lecturePdf}`}
+          charger={() => getFileContent(lecturePdf).then((r) => r.blob)}
+          telecharger={() => handleDownload(lecturePdf)}
+          onRetour={() => setLecturePdf(null)}
+        />
+      )}
+
+      {/* File preview modal (text, audio, video, markdown) */}
       {previewFile && (
         <FilePreviewModal
           name={previewFile}

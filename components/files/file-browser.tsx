@@ -6,6 +6,7 @@ import {
   Upload, FolderPlus, Download, Trash2, Pencil, Copy, Clipboard, Scissors, Info,
   FilePlus, CopyPlus, AlertCircle, FolderUp, Share2, SquarePen, Eye, FolderOpen,
   RefreshCw, Star, StarOff, Plus, CheckSquare, FilePenLine, FileText,
+  IconePdf,
 } from "@/components/icons";
 import { useIsDesktop, useIsMobile, useMediaQuery } from "@/hooks/use-media-query";
 import { useContextMenu } from "@/hooks/use-context-menu";
@@ -81,6 +82,8 @@ interface FileBrowserProps {
   /** azcpge (0.32.8) : un `.md` s'ouvre dans l'éditeur Markdown. */
   isOpenableInEditor?: (name: string) => boolean;
   onOpenInEditor?: (name: string) => void;
+  /** azcpge (0.64) : un PDF s'ouvre dans la liseuse ; OnlyOffice reste au menu. */
+  onOpenPdf?: (name: string) => void;
   onCreateTextFile: (name: string) => Promise<void>;
   /** azcpge (0.50) : les documents neufs que l'éditeur sait créer — `docx`, `xlsx`, `pptx`. */
   documentsNeufs?: string[];
@@ -161,6 +164,7 @@ export function FileBrowser({
   onEditFile,
   isOpenableInEditor,
   onOpenInEditor,
+  onOpenPdf,
   onCreateTextFile,
   documentsNeufs = [],
   onCreateDocument,
@@ -424,6 +428,8 @@ export function FileBrowser({
     } else if (isOpenableInEditor?.(resource.name) && onOpenInEditor) {
       // azcpge : un `.md` s'ouvre dans l'éditeur Markdown maison (0.32.8), avant tout autre éditeur.
       onOpenInEditor(resource.name);
+    } else if (isPdfFile(resource.name) && onOpenPdf) {
+      onOpenPdf(resource.name);
     } else if (isOfficeEditable?.(resource.name) && onEditFile) {
       onEditFile(resource.name);
     } else if (isImageFile(resource.name)) {
@@ -433,12 +439,13 @@ export function FileBrowser({
     } else {
       void onDownload(resource.name);
     }
-  }, [onNavigate, pathOf, isOpenableInEditor, onOpenInEditor, isOfficeEditable, onEditFile, onPreviewImage, onPreviewFile, onDownload]);
+  }, [onNavigate, pathOf, isOpenableInEditor, onOpenInEditor, onOpenPdf, isOfficeEditable, onEditFile, onPreviewImage, onPreviewFile, onDownload]);
 
   const previewResource = useCallback((resource: FileResource) => {
     if (isImageFile(resource.name)) onPreviewImage(resource.name);
+    else if (isPdfFile(resource.name) && onOpenPdf) onOpenPdf(resource.name);
     else onPreviewFile(resource.name);
-  }, [onPreviewImage, onPreviewFile]);
+  }, [onPreviewImage, onPreviewFile, onOpenPdf]);
 
   // ---- Selection -------------------------------------------------------------
   const selectRange = useCallback((from: string, to: string, additive: boolean) => {
@@ -788,10 +795,13 @@ export function FileBrowser({
             {isOpenableInEditor?.(resource.name) && onOpenInEditor && (
               <ContextMenuItem icon={FilePenLine} label={t("open_in_editor")} onClick={() => { closeMenu(); onOpenInEditor(resource.name); }} />
             )}
+            {isPdfFile(resource.name) && onOpenPdf && (
+              <ContextMenuItem icon={IconePdf} label={t("open")} onClick={() => { closeMenu(); onOpenPdf(resource.name); }} />
+            )}
             {isOfficeEditable?.(resource.name) && onEditFile && (
               <ContextMenuItem icon={SquarePen} label={t("office_edit")} onClick={() => { closeMenu(); onEditFile(resource.name); }} />
             )}
-            {isPreviewable(resource.name) && (
+            {isPreviewable(resource.name) && !(isPdfFile(resource.name) && onOpenPdf) && (
               <ContextMenuItem icon={Eye} label={t("preview")} onClick={() => { closeMenu(); previewResource(resource); }} />
             )}
             <ContextMenuItem icon={Download} label={t("download")} onClick={() => { closeMenu(); void onDownload(resource.name); }} />
