@@ -1,0 +1,894 @@
+import { ACRONYMES, RACCOURCIS } from '@/lib/cpgekit/acronymes';
+import { Flux, enTexte, estBlanc, estCh, estCs, jetons, rogner, sansConditions, type Jeton } from '@/lib/cpgekit/lexique';
+import { ACRONYMES_EN_LIGNE, MOTS_D_ETIQUETTE, nouvelEtat, renvoiEquation, traduireMaths, type Contexte, type Etat, type Reglages } from '@/lib/cpgekit/maths';
+
+/**
+ * **Un sujet cpgekit, en Markdown** (chantier 0.64, lot 4) — la structure
+ * d'un sujet de `cpgedev` rendue dans ce que la visionneuse sait montrer :
+ *
+ * - `\parti`/`\wparti` : `##`, `\partii`/`\wpartii` : `###`, numérotés
+ *   selon `\cpgesetlabel` ;
+ * - `\xques`/`\zques` : un paragraphe qui s'ouvre sur son numéro en gras,
+ *   numéroté comme le sujet le compose (`\r` reprend après une partie) ;
+ * - `{solution}` : un encadré `solution` replié, titré du numéro ;
+ *   `{solution*}` : de même, sans numéro ;
+ * - `\xit`/`\exit`, `{itemize}`, `{enumerate}`, `{discussion}` : des listes ;
+ * - `{xtheo}`, `{mini}`, `\nb`, `\ind` : des encadrés ;
+ * - `\<…\>`, `{xalign}`, `\[…\]`, `$…$`, `\(…\)` : des formules, par
+ *   `traduireMaths`.
+ *
+ * Une commande inconnue ne s'écrit pas, et se relève.
+ *
+ * Pur.
+ */
+
+export interface Conversion {
+  markdown: string;
+  /** Le titre long de `\devoir`, s'il y en a un. */
+  titre: string | null;
+  /** Les commandes que le convertisseur ne connaît pas, et combien de fois. */
+  inconnues: Map<string, number>;
+}
+
+// ------------------------------------------------------------------ sortie
+
+/** **La sortie** : des lignes, sous des préfixes (`> ` d'un encadré, l'indentation d'un élément de liste). */
+class Sortie {
+  readonly lignes: string[] = [];
+  private para = '';
+  private readonly prefixes: { suite: string; marque: string | null }[] = [];
+
+  private prefixe(): string {
+    return this.prefixes.map((p) => (p.marque !== null ? '' : p.suite)).join('');
+  }
+  private ligne(s: string) {
+    const p = this.prefixes.map((x) => x.suite).join('');
+    const marque = this.prefixes.findIndex((x) => x.marque !== null);
+    if (marque >= 0) {
+      // La première ligne d'un élément porte sa marque, sous les préfixes qui le contiennent.
+      const avant = this.prefixes.slice(0, marque).map((x) => x.suite).join('');
+      const m = this.prefixes[marque].marque!;
+      this.prefixes[marque].marque = null;
+      const apres = this.prefixes.slice(marque + 1).map((x) => x.suite).join('');
+      this.lignes.push(`${avant}${m}${apres}${s}`.trimEnd());
+      return;
+    }
+    this.lignes.push(`${p}${s}`.trimEnd());
+  }
+  private blanc() {
+    const p = this.prefixe().trimEnd();
+    if (this.lignes.length && this.lignes[this.lignes.length - 1] === p) return;
+    if (this.prefixes.some((x) => x.marque !== null)) return;
+    this.lignes.push(p);
+  }
+
+  ecrire(t: string) {
+    this.para += t;
+  }
+  get enCours() {
+    return this.para.trim().length > 0;
+  }
+  finir() {
+    const t = this.para.replace(/[ \t\u00a0]+/g, (m) => (m.includes('\u00a0') ? '\u00a0' : ' ')).trim();
+    this.para = '';
+    if (!t) return;
+    this.ligne(debutSur(t));
+    this.blanc();
+  }
+  maths(latex: string) {
+    this.finir();
+    this.ligne('$$');
+    for (const l of latex.split('\n')) this.ligne(l);
+    this.ligne('$$');
+    this.blanc();
+  }
+  titre(niveau: number, t: string) {
+    this.finir();
+    this.ligne(`${'#'.repeat(niveau)} ${t.trim()}`);
+    this.blanc();
+  }
+  ouvrirEncadre(type: string, plie: boolean, titre: string) {
+    this.finir();
+    this.ligne(`> [!${type}]${plie ? '-' : ''}${titre ? ` ${titre}` : ''}`);
+    this.prefixes.push({ suite: '> ', marque: null });
+  }
+  fermerEncadre() {
+    this.finir();
+    while (this.lignes.length && this.lignes[this.lignes.length - 1] === this.prefixe().trimEnd()) this.lignes.pop();
+    this.prefixes.pop();
+    this.blanc();
+  }
+  /** Un élément de liste : `- `, `1. ` ; ce qui suit s'indente sous lui. */
+  ouvrirItem(marque: string) {
+    this.finir();
+    this.prefixes.push({ suite: ' '.repeat(marque.length), marque });
+  }
+  fermerItem() {
+    this.finir();
+    const p = this.prefixes.pop();
+    // Un élément resté vide : sa marque seule.
+    if (p?.marque) this.lignes.push(`${this.prefixe()}${p.marque}`.trimEnd());
+    this.blanc();
+  }
+  texte(): string {
+    this.finir();
+    return `${this.lignes.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`;
+  }
+}
+
+/** Ce qu'un début de paragraphe ne doit pas être : une liste, un titre, une citation. Pur. */
+function debutSur(t: string): string {
+  return t.replace(/^(\d+)([.)])(\s)/, '$1\\$2$3').replace(/^([#>+-])(\s)/, '\\$1$2');
+}
+
+/** Le texte, protégé pour Markdown hors des formules. */
+const echapper = (t: string) => t.replace(/([*_\\`])/g, '\\$1').replace(/</g, '&lt;');
+
+// ------------------------------------------------------------------ numérotations
+
+const ROMAINS: [number, string][] = [
+  [1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i'],
+];
+const romain = (n: number) => ROMAINS.reduce((s, [v, r]) => { let out = s; while (n >= v) { out += r; n -= v; } return out; }, '');
+const lettre = (n: number) => (n >= 1 && n <= 26 ? String.fromCharCode(96 + n) : String(n));
+
+export interface Raccourcis {
+  Q: string;
+  q: string;
+  P: string;
+  p: string;
+  X: string;
+}
+
+/** **Un numéro**, d'après son motif (`|Q|.|a|`, `partie |A|`, `|I|`) : les raccourcis de cpgekit. Pur. */
+export function numero(motif: string, n: number, r: Partial<Raccourcis> = {}): string {
+  const propre = motif.replace(/\\[A-Za-z]+\s*/g, '').replace(/[{}]/g, '').replace(/##1/g, '');
+  return propre
+    .replace(/\|([1aAiIQqPpX])\|/g, (_, c: string) =>
+      c === '1' ? String(n) : c === 'a' ? lettre(n) : c === 'A' ? lettre(n).toUpperCase() : c === 'i' ? romain(n) : c === 'I' ? romain(n).toUpperCase() : (r[c as keyof Raccourcis] ?? '')
+    )
+    .trim();
+}
+
+// ------------------------------------------------------------------ le convertisseur
+
+type Liste = { genre: 'num' | 'puce' | 'discussion'; motif: string; n: number; markdown: boolean };
+
+export interface Options {
+  reglages?: Partial<Reglages>;
+}
+
+class Convertisseur {
+  readonly sortie = new Sortie();
+  readonly etat: Etat;
+  readonly inconnues = new Map<string, number>();
+  titre: string | null = null;
+  /** Les motifs de `\cpgesetlabel`. */
+  private motifs: Record<string, string> = { enumi: '|1|', enumii: '|Q|.|a|', enumiii: '|q|.|i|', parti: '|A|', partii: '|1|' };
+  private parties = { parti: 0, partii: 0 };
+  /** Les questions : un compteur par niveau, et ce qui reprend après une partie (`\r`). */
+  private questions: { niveaux: number[]; motifs: (string | null)[]; ouvert: boolean; garde: number[] } = { niveaux: [], motifs: [], ouvert: false, garde: [] };
+  private derniere = '';
+  private listes: Liste[] = [];
+
+  constructor(options: Options) {
+    this.etat = nouvelEtat(options.reglages);
+  }
+
+  private inconnue(nom: string) {
+    this.inconnues.set(nom, (this.inconnues.get(nom) ?? 0) + 1);
+  }
+  private maths(js: Jeton[], display: boolean): string {
+    return traduireMaths(js, { etat: this.etat, display, taille: 0 } satisfies Contexte).trim();
+  }
+
+  /** **Un passage** : ses jetons, convertis dans la sortie. */
+  passage(js: readonly Jeton[]) {
+    const f = new Flux(js);
+    while (!f.fini) this.pas(f);
+  }
+
+  /** **Un passage en ligne**, rendu à part : un titre, un argument. */
+  enLigne(js: readonly Jeton[]): string {
+    const sauve = this.sortie;
+    const s = new Sortie();
+    (this as { sortie: Sortie }).sortie = s;
+    this.passage(js);
+    (this as { sortie: Sortie }).sortie = sauve;
+    return s.texte().replace(/\n+/g, ' ').trim();
+  }
+
+  private pas(f: Flux) {
+    const j = f.prendre()!;
+    const s = this.sortie;
+    if (j.k === 'par') return s.finir();
+    if (j.k === 'sp') return s.ecrire(' ');
+    if (j.k === 'ch') return this.caractere(j.v, f);
+    const h = TEXTE[j.v];
+    if (h) return h.call(this, f);
+    if (j.v in RACCOURCIS) return s.ecrire(acronyme('ac', RACCOURCIS[j.v]));
+    if (j.v.length === 1 && !/[A-Za-z]/.test(j.v)) return s.ecrire(echapper(j.v === '\\' ? '' : j.v));
+    this.inconnue(j.v);
+  }
+
+  private caractere(c: string, f: Flux) {
+    const s = this.sortie;
+    if (c === '$') {
+      if (estCh(f.voir(), '$')) {
+        f.i++;
+        const m = f.jusquA((x) => estCh(x, '$'));
+        f.accepterCh('$', false);
+        return s.maths(this.maths(m, true));
+      }
+      return s.ecrire(`$${this.maths(f.jusquA((x) => estCh(x, '$')), false)}$`);
+    }
+    if (c === '~') return s.ecrire('\u00a0');
+    if (c === '{' || c === '}') return;
+    if (c === '-' && estCh(f.voir(), '-')) {
+      f.i++;
+      if (estCh(f.voir(), '-')) {
+        f.i++;
+        return s.ecrire('—');
+      }
+      return s.ecrire('–');
+    }
+    if (c === '`' && estCh(f.voir(), '`')) return void f.i++;
+    if (c === "'" && estCh(f.voir(), "'")) return void f.i++;
+    s.ecrire(echapper(c));
+  }
+
+  // ---------------------------------------------------------------- formules
+
+  /** `\<…\>` : ses commutateurs, puis la formule — ou un texte, encadré ou non (`\t`, `\r`). */
+  formuleCentree(f: Flux) {
+    const sw = commutateurs(f);
+    const corps = f.jusquA((x) => estCs(x, '>'));
+    if (sw.texte) {
+      this.sortie.finir();
+      // Une formule centrée dans le texte encadré : le passage tel quel, sans gras qui l'enjamberait.
+      if (corps.some((x, n) => estCs(x, '[') || estCs(x, '<') || (estCh(x, '$') && estCh(corps[n + 1], '$')))) {
+        this.passage(corps);
+        return this.sortie.finir();
+      }
+      const t = this.enLigne(corps);
+      this.sortie.ecrire(sw.cadre ? `**${t}**` : t);
+      return this.sortie.finir();
+    }
+    this.sortie.maths(this.assembler(sw, this.maths(corps, true)));
+  }
+
+  private assembler(sw: Commutateurs, m: string, garderLt = true): string {
+    let latex = sw.alignement ? `\\begin{aligned}${m}\\end{aligned}` : m;
+    if (sw.cadre) latex = `\\boxed{${latex}}`;
+    if (sw.gauche && garderLt) latex = `\\text{${this.texteDeFormule(sw.gauche)}}\\quad ${latex}`;
+    if (sw.droite) latex = `${latex}\\quad\\text{${this.texteDeFormule(sw.droite)}}`;
+    if (sw.numero) {
+      this.etat.equation++;
+      latex += `\\tag{${this.etat.equation}}`;
+    }
+    return latex;
+  }
+
+  /** Le texte d'un `\lt{…}` : ses formules, à garder dans `\text{…}`. */
+  private texteDeFormule(js: Jeton[]): string {
+    return this.enLigne(js)
+      .replace(/\\([*_`])/g, '$1')
+      .replace(/&lt;/g, '<')
+      .replace(/\*\*([^*]*)\*\*/g, '\\textbf{$1}')
+      .replace(/\*([^*]*)\*/g, '\\textit{$1}')
+      .replace(/<sup>([^<]*)<\/sup>/g, '$^{\\text{$1}}$');
+  }
+
+  /** `{xalign}` : un texte, puis des `\<…\>` séparés par `\eline` — une formule alignée. */
+  xalign(corps: Jeton[]) {
+    const f = new Flux(corps);
+    const avant: Jeton[] = [];
+    const lignes: string[] = [];
+    let tete: Jeton[] | null = null;
+    while (!f.fini) {
+      const j = f.prendre()!;
+      if (estCs(j, '<')) {
+        const sw = commutateurs(f);
+        const m = this.maths(f.jusquA((x) => estCs(x, '>')), true);
+        if (sw.gauche && !lignes.length && !rogner(avant).length) tete = sw.gauche;
+        lignes.push((sw.gauche && lignes.length ? `\\text{${this.texteDeFormule(sw.gauche)}}\\quad ` : '') + m);
+      } else if (estCs(j, 'eline')) continue;
+      else if (!lignes.length) avant.push(j);
+    }
+    const devant = rogner(avant).length ? this.texteDeFormule(rogner(avant)) : tete ? this.texteDeFormule(tete) : '';
+    this.sortie.maths(`${devant ? `\\text{${devant}}\\quad ` : ''}\\begin{aligned}${lignes.join('\\\\\n')}\\end{aligned}`);
+  }
+
+  // ---------------------------------------------------------------- questions
+
+  private fermerQuestions() {
+    if (!this.questions.ouvert) return;
+    this.questions.garde = [...this.questions.niveaux];
+    this.questions.ouvert = false;
+  }
+
+  question(f: Flux, estQuestion: boolean) {
+    const q = this.questions;
+    let mod: string | null = null;
+    f.sauterBlancs();
+    if (estCh(f.voir(), '+') || estCh(f.voir(), '-')) mod = (f.prendre() as { v: string }).v;
+    else if (estCs(f.voir(), 'r')) {
+      f.i++;
+      mod = 'r';
+    }
+    let motif: string | null = null;
+    if (f.accepterCs('op')) motif = optionN(f.argument());
+    if (f.accepterCs('sc')) f.argument();
+    const statique = f.optionnel();
+    const titre = f.optionnel('(', ')');
+    const etiquette = f.optionnel('<', '>');
+
+    if (!q.ouvert) {
+      q.niveaux = mod === 'r' ? (q.garde.length ? [...q.garde] : [0]) : [0];
+      q.motifs = q.motifs.length && mod === 'r' ? q.motifs : [null];
+      q.ouvert = true;
+    } else if (mod === '+') {
+      q.niveaux.push(0);
+      q.motifs.push(null);
+    } else if (mod === '-' && q.niveaux.length > 1) {
+      q.niveaux.pop();
+      q.motifs.pop();
+    }
+    const niveau = q.niveaux.length - 1;
+    if (motif) q.motifs[niveau] = motif;
+    q.niveaux[niveau]++;
+    const noms = ['enumi', 'enumii', 'enumiii', 'enumiv'];
+    const m = q.motifs[niveau] ?? this.motifs[noms[niveau]] ?? '|1|';
+    const r = { Q: numero(this.motifs.enumi, q.niveaux[0]), q: niveau >= 1 ? numero(this.motifs.enumii, q.niveaux[1], { Q: numero(this.motifs.enumi, q.niveaux[0]) }) : '', P: numero(this.motifs.parti, this.parties.parti) };
+    const label = statique ? enTexte(statique).trim() : numero(m, q.niveaux[niveau], r);
+    if (etiquette) this.etat.etiquettes.set(`q:${enTexte(etiquette).trim()}`, label);
+    this.derniere = label;
+    this.sortie.finir();
+    const t = titre ? ` **${this.enLigne(titre)}**` : '';
+    this.sortie.ecrire(label ? `**${label}.**${t} ` : t ? `${t} ` : '');
+    void estQuestion;
+  }
+
+  // ---------------------------------------------------------------- listes
+
+  private ouvrirListe(genre: Liste['genre'], motif: string) {
+    // Une liste numérotée au premier niveau : des paragraphes à numéro, comme le sujet les compose.
+    const markdown = genre !== 'num' || this.listes.length > 0;
+    this.listes.push({ genre, motif, n: 0, markdown });
+  }
+  private item(etiquette?: string) {
+    const l = this.listes[this.listes.length - 1];
+    if (!l) return;
+    if (l.n > 0 && l.markdown) this.sortie.fermerItem();
+    l.n++;
+    const label = etiquette ?? (l.genre === 'num' ? numero(l.motif, l.n, { Q: this.derniere }) : '');
+    if (!l.markdown) {
+      this.sortie.finir();
+      return this.sortie.ecrire(label ? `**${label}** ` : '');
+    }
+    if (l.genre === 'num' && /^\d+\.?$/.test(label)) return this.sortie.ouvrirItem(`${label.replace(/\.$/, '')}. `);
+    this.sortie.ouvrirItem('- ');
+    if (label) this.sortie.ecrire(`**${label}** `);
+  }
+  private fermerListe() {
+    const l = this.listes.pop();
+    if (l && l.n > 0 && l.markdown) this.sortie.fermerItem();
+    this.sortie.finir();
+  }
+  fermerTout() {
+    while (this.listes.length) this.fermerListe();
+    this.fermerQuestions();
+  }
+
+  /** `\xit` : un élément — et la liste qu'il ouvre, s'il le faut. */
+  xit(f: Flux) {
+    let genre: Liste['genre'] = 'num';
+    let mod: string | null = null;
+    f.sauterBlancs();
+    if (estCs(f.voir(), 'i')) {
+      f.i++;
+      genre = 'puce';
+    } else if (estCs(f.voir(), 't')) f.i++;
+    if (estCh(f.voir(), '+') || estCh(f.voir(), '-')) mod = (f.prendre() as { v: string }).v;
+    let motif: string | null = null;
+    if (f.accepterCs('op')) motif = optionN(f.argument());
+    const statique = f.optionnel();
+    const courante = this.listes[this.listes.length - 1];
+    if (mod === '-') {
+      this.fermerListe();
+    } else if (!courante || mod === '+' || (genre === 'puce') !== (courante.genre === 'puce')) {
+      if (courante && genre === 'num' && courante.genre === 'puce' && mod !== '+') {
+        // `\xit` sans modificateur dans une liste à puces : un élément de cette liste.
+      } else this.ouvrirListe(genre, motif ?? (this.listes.length ? '|a|.' : '|1|.'));
+    }
+    const l = this.listes[this.listes.length - 1];
+    if (l && motif && l.n === 0) l.motif = motif;
+    this.item(statique ? enTexte(statique).trim() : undefined);
+  }
+
+  /** `\exit`, `\exit-` : fermer toutes les listes, ou une par `-`. */
+  exit(f: Flux) {
+    let n = 0;
+    while (f.accepterCh('-', false)) n++;
+    if (!n) return this.fermerTout();
+    for (let k = 0; k < n; k++) {
+      if (this.listes.length) this.fermerListe();
+      else this.fermerQuestions();
+    }
+  }
+
+  // ---------------------------------------------------------------- environnements
+
+  environnement(f: Flux) {
+    const nom = enTexte(f.argument()).trim();
+    const corps = corpsDe(f, nom);
+    const cf = new Flux(corps);
+    const s = this.sortie;
+    switch (nom) {
+      case 'epreuve':
+      case 'probleme':
+      case 'exercice':
+      case 'enonce':
+      case 'exer': {
+        if (nom !== 'exer') cf.argument();
+        if (cf.accepterCs('op')) cf.argument();
+        cf.optionnel();
+        cf.optionnel('(', ')');
+        cf.optionnel('<', '>');
+        this.passage(cf.js.slice(cf.i));
+        return this.fermerTout();
+      }
+      case 'solution':
+      case 'solution*': {
+        const listes = this.listes;
+        this.listes = [];
+        const sauve = { ...this.questions, niveaux: [...this.questions.niveaux] };
+        const avant = s.lignes.length;
+        s.ouvrirEncadre('solution', true, nom === 'solution' ? this.derniere : '');
+        const debut = s.lignes.length;
+        this.passage(corps);
+        this.fermerTout();
+        // Une solution* qui ne porte que des réglages ne s'écrit pas.
+        if (nom === 'solution*' && !s.enCours && s.lignes.slice(debut).every((l) => /^>?\s*$/.test(l))) {
+          s.lignes.splice(avant);
+          (s as unknown as { prefixes: unknown[] }).prefixes.pop();
+        } else s.fermerEncadre();
+        this.listes = listes;
+        this.questions = sauve;
+        return;
+      }
+      case 'xtheo':
+      case 'theorem':
+      case 'theo': {
+        const t = cf.optionnel('(', ')');
+        return this.encadre('theorem', false, t ? this.enLigne(t) : '', cf.js.slice(cf.i));
+      }
+      case 'mini': {
+        cf.optionnel();
+        const t = cf.groupe();
+        cf.optionnel();
+        return this.encadre('remark', false, titreDeMini(t ? this.enLigne(t) : ''), cf.js.slice(cf.i));
+      }
+      case 'xalign':
+        return this.xalign(corps);
+      case 'align':
+      case 'align*':
+      case 'aligned':
+        return s.maths(`\\begin{aligned}${this.maths(corps, true)}\\end{aligned}`);
+      case 'equation':
+      case 'equation*':
+      case 'gather':
+      case 'gather*':
+        return s.maths(this.maths(corps, true));
+      case 'itemize':
+      case 'xitem':
+      case 'enumerate':
+      case 'xenum':
+      case 'questions': {
+        if (nom === 'questions') return this.passage(corps);
+        this.ouvrirListe(nom === 'itemize' || nom === 'xitem' ? 'puce' : 'num', '|1|.');
+        const g = new Flux(corps);
+        if (g.accepterCs('op')) g.argument();
+        this.passage(g.js.slice(g.i));
+        return this.fermerListe();
+      }
+      case 'discussion':
+        this.ouvrirListe('discussion', '');
+        this.passage(corps);
+        return this.fermerListe();
+      case 'center':
+      case 'flushleft':
+      case 'flushright':
+      case 'minipage':
+        return this.passage(corps);
+      default:
+        this.inconnue(`{${nom}}`);
+        return this.passage(corps);
+    }
+  }
+
+  encadre(type: string, plie: boolean, titre: string, corps: readonly Jeton[]) {
+    const listes = this.listes;
+    this.listes = [];
+    this.sortie.ouvrirEncadre(type, plie, titre);
+    this.passage(corps);
+    while (this.listes.length) this.fermerListe();
+    this.sortie.fermerEncadre();
+    this.listes = listes;
+  }
+
+  /** Un élément de `{discussion}` : `\si(…)`, `\cas{…}`, `\unite{…}`, `\imp{…}{…}`. */
+  discussion(intitule: string) {
+    const l = this.listes[this.listes.length - 1];
+    if (!l || l.genre !== 'discussion') {
+      this.sortie.finir();
+      return this.sortie.ecrire(`**${intitule}** `);
+    }
+    if (l.n > 0) this.sortie.fermerItem();
+    l.n++;
+    this.sortie.ouvrirItem('- ');
+    this.sortie.ecrire(`**${intitule}** `);
+  }
+
+  partie(f: Flux, niveau: 'parti' | 'partii') {
+    const etoile = f.accepterCh('*', false);
+    f.optionnel();
+    const t = this.enLigne(f.argument());
+    this.fermerTout();
+    let label = '';
+    if (!etoile) {
+      if (niveau === 'parti') {
+        this.parties.parti++;
+        this.parties.partii = 0;
+      } else this.parties.partii++;
+      label = numero(this.motifs[niveau], this.parties[niveau], { P: numero(this.motifs.parti, this.parties.parti) });
+      label = label.charAt(0).toUpperCase() + label.slice(1);
+    }
+    this.sortie.titre(niveau === 'parti' ? 2 : 3, label ? `${label} — ${t}` : t);
+  }
+
+  regleLabel(f: Flux) {
+    const nom = enTexte(f.argument()).trim();
+    this.motifs[nom] = enTexte(f.argument());
+  }
+}
+
+// ------------------------------------------------------------------ le texte
+
+type Geste = (this: Convertisseur, f: Flux) => void;
+
+const ignorer = (n = 0, opt = false): Geste =>
+  function (f) {
+    if (opt) f.optionnel();
+    for (let k = 0; k < n; k++) f.argument();
+  };
+const ecrire = (t: string): Geste =>
+  function () {
+    this.sortie.ecrire(t);
+  };
+const envelopper = (avant: string, apres = avant): Geste =>
+  function (f) {
+    this.sortie.ecrire(`${avant}${this.enLigne(f.argument())}${apres}`);
+  };
+
+function acronyme(forme: string, cle: string): string {
+  const a = ACRONYMES[cle];
+  if (!a) return cle;
+  if (forme === 'acs') return a.court;
+  if (forme === 'acsp') return `${a.court}s`;
+  if (forme === 'acp' || forme === 'aclp') return a.pluriel ?? `${a.long}s`;
+  if (forme === 'acf') return `${a.long} (${a.court})`;
+  return a.long;
+}
+for (const forme of ['ac', 'acs', 'acp', 'acsp', 'acl', 'aclp', 'acf']) ACRONYMES_EN_LIGNE[forme] = (f) => acronyme(forme, enTexte(f.argument()).trim());
+for (const [cs, cle] of Object.entries(RACCOURCIS)) ACRONYMES_EN_LIGNE[cs] = () => acronyme('ac', cle);
+
+/** Un encadré à fin nommée : `\nb … \endnb`. */
+const jusqua = (fin: string, type: string, titre: string): Geste =>
+  function (f) {
+    const corps = f.jusquA((x) => estCs(x, fin));
+    this.encadre(type, false, titre, corps);
+  };
+
+const TEXTE: Record<string, Geste> = {
+  '(': function (f) {
+    this.sortie.ecrire(`$${traduireMaths(f.jusquA((x) => estCs(x, ')')), { etat: this.etat, display: false, taille: 0 }).trim()}$`);
+  },
+  '[': function (f) {
+    this.sortie.maths(traduireMaths(f.jusquA((x) => estCs(x, ']')), { etat: this.etat, display: true, taille: 0 }).trim());
+  },
+  '<': function (f) {
+    this.formuleCentree(f);
+  },
+  '\\': function (f) {
+    f.optionnel();
+    this.sortie.ecrire('<br>');
+  },
+  ',': ecrire('\u202f'),
+  ' ': ecrire(' '),
+  begin: function (f) {
+    this.environnement(f);
+  },
+  end: ignorer(1),
+  // La structure.
+  devoir: function (f) {
+    f.accepterCh('*', false);
+    if (f.accepterCs('op')) f.argument();
+    f.argument();
+    const court = f.optionnel();
+    const long = f.optionnel('(', ')');
+    f.optionnel('<', '>');
+    this.titre = (long ?? court) ? this.enLigne((long ?? court)!) : null;
+  },
+  parti: function (f) {
+    this.partie(f, 'parti');
+  },
+  wparti: function (f) {
+    this.partie(f, 'parti');
+  },
+  partii: function (f) {
+    this.partie(f, 'partii');
+  },
+  wpartii: function (f) {
+    this.partie(f, 'partii');
+  },
+  section: function (f) {
+    this.partie(f, 'parti');
+  },
+  xques: function (f) {
+    this.question(f, true);
+  },
+  zques: function (f) {
+    this.question(f, false);
+  },
+  xit: function (f) {
+    this.xit(f);
+  },
+  item: function (f) {
+    const l = f.optionnel();
+    this.xit(new Flux(l ? [{ k: 'ch', v: '[' }, ...l, { k: 'ch', v: ']' }] : []));
+  },
+  exit: function (f) {
+    this.exit(f);
+  },
+  cpgesetlabel: function (f) {
+    this.regleLabel(f);
+  },
+  // Les encadrés à fin nommée, et les intitulés.
+  nb: jusqua('endnb', 'remark', 'N.B.'),
+  ind: jusqua('endind', 'remark', 'Indication'),
+  minitem: function (f) {
+    f.optionnel();
+    this.sortie.finir();
+    this.sortie.ecrire(`**${titreDeMini(this.enLigne(f.argument()))}** `);
+  },
+  si: function (f) {
+    const c = f.optionnel('(', ')') ?? f.argument();
+    this.discussion(`Si ${this.enLigne(c)}`);
+  },
+  cas: function (f) {
+    this.discussion(`Cas où ${this.enLigne(f.argument())} :`);
+  },
+  unite: function (f) {
+    this.discussion(this.enLigne(f.argument()));
+  },
+  imp: function (f) {
+    const a = this.enLigne(f.argument());
+    this.discussion(`${a} ⟹ ${this.enLigne(f.argument())}`);
+  },
+  // Le texte.
+  emph: envelopper('*'),
+  textit: envelopper('*'),
+  textsl: envelopper('*'),
+  textbf: envelopper('**'),
+  textsc: envelopper(''),
+  textrm: envelopper(''),
+  textsf: envelopper(''),
+  texttt: envelopper('`'),
+  underline: envelopper(''),
+  mbox: envelopper(''),
+  decof: envelopper(''),
+  up: envelopper('<sup>', '</sup>'),
+  textsuperscript: envelopper('<sup>', '</sup>'),
+  footnote: envelopper(' (', ')'),
+  url: envelopper(''),
+  xtor: function (f) {
+    this.sortie.ecrire(this.enLigne(f.argument()));
+    f.argument();
+  },
+  href: function (f) {
+    const u = enTexte(f.argument());
+    this.sortie.ecrire(`[${this.enLigne(f.argument())}](${u})`);
+  },
+  og: ecrire('«\u00a0'),
+  fg: ecrire('\u00a0»'),
+  ldots: ecrire('…'),
+  dots: ecrire('…'),
+  S: ecrire('§'),
+  oe: ecrire('œ'),
+  OE: ecrire('Œ'),
+  ae: ecrire('æ'),
+  ss: ecrire('ß'),
+  // Les renvois.
+  xeqref: function (f) {
+    this.sortie.ecrire(renvoiEquation(f, this.etat));
+  },
+  poorref: function (f) {
+    this.sortie.ecrire(renvoiQuestion(f, this.etat));
+  },
+  xref: function (f) {
+    this.sortie.ecrire(renvoiQuestion(f, this.etat));
+  },
+  ref: function (f) {
+    this.sortie.ecrire(renvoiQuestion(f, this.etat));
+  },
+  // Les acronymes.
+  ...Object.fromEntries(
+    ['ac', 'acs', 'acp', 'acsp', 'acl', 'aclp', 'acf'].map((forme) => [
+      forme,
+      function (this: Convertisseur, f: Flux) {
+        this.sortie.ecrire(acronyme(forme, enTexte(f.argument()).trim()));
+      },
+    ])
+  ),
+  // Ce qui règle la mise en page, et rien d'autre.
+  ifundef: ignorer(3),
+  let: function (f) {
+    f.prendre();
+    f.prendre();
+  },
+  cpgesetenum: ignorer(2),
+  everymath: ignorer(1),
+  cpgesetupmath: ignorer(1, true),
+  cpgesetuplists: ignorer(1),
+  op: ignorer(1),
+  label: ignorer(1),
+  vspace: ignorer(1),
+  hspace: ignorer(1),
+  phantom: ignorer(1),
+  ...Object.fromEntries(
+    ['begingroup', 'endgroup', 'par', 'noindent', 'indent', 'smallskip', 'medskip', 'bigskip', 'clearpage', 'newpage', 'cleardoublepage', 'hfill', 'vfill', 'parskip', 'parindent', 'medskipamount', 'bigskipamount', 'smallskipamount', 'centering', 'newline', 'itshape', 'bfseries', 'upshape', 'normalfont', 'small', 'large', 'Large', 'footnotesize', 'relax', 'titre', 'linebreak', 'pagebreak', 'nopagebreak', 'allowbreak', 'compactbreak', 'xbreak', 'displaystyle', 'textstyle', 'ds', 'ts'].map((n) => [n, ignorer()])
+  ),
+};
+
+/** `\poorref\n1`, `\xref{q}` : le numéro de la question. */
+function renvoiQuestion(f: Flux, etat: Etat): string {
+  f.accepterCs('r');
+  const litteral = f.accepterCs('n');
+  const cle = enTexte(f.argument()).trim();
+  return litteral ? cle : (etat.etiquettes.get(`q:${cle}`) ?? cle);
+}
+
+/** `n=…` dans `\op{…}` — et la ponctuation de sa décoration `d=…##1.`, qui fait partie du numéro. */
+function optionN(js: Jeton[]): string | null {
+  const t = enTexte(js);
+  const m = /(?:^|,)\s*n\s*=\s*(\{[^}]*\}|[^,]*)/.exec(t);
+  if (!m) return null;
+  const d = /(?:^|,)\s*d\s*=\s*[^,]*##1([^,\\{}]*)/.exec(t);
+  return m[1].replace(/^\{|\}$/g, '').trim() + (d ? d[1].trim() : '');
+}
+
+/** Les intitulés de `{mini}` : `n.b` → `N.B.`. */
+function titreDeMini(t: string): string {
+  const x = t.trim();
+  if (/^n\.?\s*b\.?$/i.test(x)) return 'N.B.';
+  if (/^ind(ication)?$/i.test(x)) return 'Indication';
+  return x.charAt(0).toUpperCase() + x.slice(1);
+}
+
+interface Commutateurs {
+  numero: boolean;
+  texte: boolean;
+  cadre: boolean;
+  alignement: boolean;
+  gauche: Jeton[] | null;
+  droite: Jeton[] | null;
+}
+
+/** Les commutateurs de `\<` : `\n`, `\t`, `\r`, puis `\lt{}`, `\rt{}`, `\lb{}`, `\al{}`, `\fr{}`, `\wd{}`, `\vs{}`. */
+function commutateurs(f: Flux): Commutateurs & { etiquette?: string } {
+  const sw: Commutateurs & { etiquette?: string } = { numero: false, texte: false, cadre: false, alignement: false, gauche: null, droite: null };
+  for (;;) {
+    f.sauterBlancs(true);
+    const j = f.voir();
+    if (!estCs(j)) return sw;
+    if (j.v === 'n') sw.numero = true;
+    else if (j.v === 't') sw.texte = true;
+    else if (j.v === 'r') {
+      sw.texte = true;
+      sw.cadre = true;
+    } else if (['lt', 'rt', 'lb', 'al', 'fr', 'wd', 'vs'].includes(j.v)) {
+      f.i++;
+      const a = f.groupe() ?? [];
+      if (j.v === 'lt') sw.gauche = a;
+      else if (j.v === 'rt') sw.droite = a;
+      else if (j.v === 'lb') sw.etiquette = enTexte(a).trim();
+      else if (j.v === 'al') sw.alignement = true;
+      else if (j.v === 'fr') sw.cadre = true;
+      continue;
+    } else return sw;
+    f.i++;
+  }
+}
+
+/** Le corps d'un environnement, jusqu'à son `\end{…}` (les imbriqués du même nom comptés). */
+function corpsDe(f: Flux, nom: string): Jeton[] {
+  const out: Jeton[] = [];
+  let prof = 0;
+  while (!f.fini) {
+    const j = f.prendre()!;
+    if (estCs(j, 'begin') || estCs(j, 'end')) {
+      const avant = f.i;
+      const g = f.groupe();
+      const n = g ? enTexte(g).trim() : '';
+      if (n === nom) {
+        if (estCs(j, 'end')) {
+          if (prof === 0) return out;
+          prof--;
+        } else prof++;
+      }
+      f.i = avant;
+    }
+    out.push(j);
+  }
+  return out;
+}
+
+/**
+ * **Les équations numérotées, d'avance** : un renvoi peut précéder sa
+ * formule. Chaque `\<\n…\lb{x}…\>` reçoit son numéro, dans l'ordre. Pur.
+ */
+function numeroterLesEquations(js: readonly Jeton[], etat: Etat) {
+  const f = new Flux(js);
+  let n = 0;
+  while (!f.fini) {
+    const j = f.prendre()!;
+    if (!estCs(j, '<')) continue;
+    const sw = commutateurs(f);
+    if (sw.numero) {
+      n++;
+      if (sw.etiquette) {
+        // `\lb{r&x}` : l'étiquette `x`, une relation.
+        const [genre, cle] = sw.etiquette.includes('&') ? sw.etiquette.split('&', 2) : [null, sw.etiquette];
+        etat.etiquettes.set(`eq:${cle.trim()}`, `(${n})`);
+        etat.etiquettes.set(`eqmot:${cle.trim()}`, genre ? (MOTS_D_ETIQUETTE[genre.trim()] ?? genre.trim()) : 'équation');
+      }
+    }
+  }
+}
+
+/** **Les réglages d'un sujet**, lus dans sa source et celle de son maître (`\cpgesetupmath`). Pur. */
+export function lireLesReglages(...sources: string[]): Partial<Reglages> {
+  const r: Partial<Reglages> = {};
+  for (const s of sources) {
+    for (const m of s.matchAll(/\\cpgesetupmath\s*\{([\s\S]*?)\}\s*(?:\n|$)/g)) {
+      const t = m[1];
+      if (/transpose\s*=\s*\{?\s*(r|right|position\s*=\s*right)\b/.test(t)) r.transpose = 'droite';
+      if (/transpose\s*=\s*\{?\s*(l|left|position\s*=\s*left)\b/.test(t)) r.transpose = 'gauche';
+      const sp = /inner product\s*=\s*\{\s*separator\s*=\s*([^},]+)/.exec(t);
+      if (sp) r.sprodSep = sp[1].trim().replace(/^\{|\}$/g, '');
+      const it = /interval\s*=\s*\{\s*separator\s*=\s*([^},]+)/.exec(t);
+      if (it) r.intSep = it[1].trim().replace(/^\{|\}$/g, '');
+    }
+  }
+  return r;
+}
+
+/** **Le corps d'un document** : entre `\begin{document}` et `\end{document}`, ou tout. Pur. */
+export function corpsDuDocument(source: string): string {
+  const d = source.indexOf('\\begin{document}');
+  const e = source.lastIndexOf('\\end{document}');
+  return source.slice(d >= 0 ? d + '\\begin{document}'.length : 0, e >= 0 ? e : undefined);
+}
+
+/** **Convertir un sujet** : sa source cpgekit (fichier esclave), en Markdown. Pur. */
+export function convertir(source: string, options: Options = {}): Conversion {
+  const c = new Convertisseur(options);
+  const js = sansConditions(jetons(corpsDuDocument(source)));
+  numeroterLesEquations(js, c.etat);
+  c.passage(js);
+  c.fermerTout();
+  return { markdown: c.sortie.texte(), titre: c.titre, inconnues: c.inconnues };
+}
+
+void estBlanc;
