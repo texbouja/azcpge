@@ -1,10 +1,22 @@
-import { CLE_RACINE, NOM_DE_LA_RACINE } from '@/lib/lms/sujets';
+import { CLE_RACINE as RACINE_DES_SUJETS, NOM_DE_LA_RACINE as NOM_DES_SUJETS } from '@/lib/lms/sujets';
+import { CLE_RACINE as RACINE_DES_TEMOIGNAGES } from '@/lib/lms/temoignages';
 import { creer, dossierEnfant, modifier, nomPourLeDrive, tousLesNoeuds } from '@/lib/lms/fichiers';
 import { dossierRacine } from '@/lib/lms/publications';
 import { trouverLeCompteLms } from '@/lib/lms/arborescence';
 import { baseSis } from '@/db/client';
 import { downloadFileBlob, updateFileNodeBlob, uploadFileBlob } from '@/lib/wopi/files';
 import type { ContexteDeTache } from '@/lib/taches/contexte';
+
+/** Les racines où la tâche écrit : les sujets de concours (0.64), les témoignages (0.39, 0.62). */
+const RACINES: Record<string, { cle: string; nom: string }> = {
+  sujets: { cle: RACINE_DES_SUJETS, nom: NOM_DES_SUJETS },
+  temoignages: { cle: RACINE_DES_TEMOIGNAGES, nom: 'Témoignages' },
+};
+const racineDe = (ctx: ContexteDeTache) => {
+  const r = RACINES[ctx.parametres?.get('racine') ?? 'sujets'];
+  if (!r) throw new Error(`racine=${ctx.parametres?.get('racine')} : sujets ou temoignages.`);
+  return r;
+};
 
 const TYPES: Record<string, string> = { md: 'text/markdown', pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml' };
 
@@ -18,10 +30,11 @@ export function lireLeChemin(chemin: string): { dossiers: string[]; nom: string;
 }
 
 /**
- * **Poser un fichier sous la racine des sujets** (chantier 0.64, lot 5) — ce
+ * **Poser un fichier sous une racine du Mur** (chantier 0.64, lot 5) — ce
  * que sisadmin@ publie, de la machine : le corps de la requête, au chemin
  * dit (`chemin=Mathématiques/X-ENS 2026 — Math A/Sujet.md`), sous
- * `Sujets de concours/`, et nulle part ailleurs. Les dossiers manquants se
+ * `Sujets de concours/` ou, avec `racine=temoignages`, sous `Témoignages/`
+ * — et nulle part ailleurs. Les dossiers manquants se
  * créent ; un fichier présent se remplace, identique il reste. Avec
  * `renommer=<nom>`, sans corps : le fichier change de nom dans son dossier,
  * pas de type. Sans `pour-de-vrai`, elle dit ce qu'elle ferait.
@@ -35,11 +48,12 @@ export async function poserDansFiles(ctx: ContexteDeTache): Promise<number> {
   if (!corps || !corps.byteLength) throw new Error('Le fichier manque : le corps de la requête est vide.');
   const lmsId = await trouverLeCompteLms(ctx.creds, ctx.creds.username.split('@')[1] ?? '');
   if (!lmsId) throw new Error('Le compte lms est introuvable.');
-  const racine = await dossierRacine(baseSis(), CLE_RACINE);
-  if (!racine) throw new Error(`${NOM_DE_LA_RACINE}/ n'existe pas : lancer sujets-dans-fichiers.`);
+  const { cle, nom: nomDeLaRacine } = racineDe(ctx);
+  const racine = await dossierRacine(baseSis(), cle);
+  if (!racine) throw new Error(`${nomDeLaRacine}/ n'existe pas.`);
 
   const noeuds = await tousLesNoeuds(ctx.creds, lmsId);
-  const chemin = `${NOM_DE_LA_RACINE}/${[...lu.dossiers, lu.nom].join('/')}`;
+  const chemin = `${nomDeLaRacine}/${[...lu.dossiers, lu.nom].join('/')}`;
   // Les dossiers, trouvés ou créés.
   let parent: string | null = racine;
   for (const d of lu.dossiers) {
@@ -73,12 +87,13 @@ async function renommer(ctx: ContexteDeTache, lu: NonNullable<ReturnType<typeof 
   const cible = lireLeChemin([...lu.dossiers, nouveau].join('/'));
   if (!cible || cible.type !== lu.type || nouveau.includes('/')) throw new Error(`renommer=${nouveau} : un nom du même type, sans dossier.`);
   const lmsId = await trouverLeCompteLms(ctx.creds, ctx.creds.username.split('@')[1] ?? '');
-  const racine = await dossierRacine(baseSis(), CLE_RACINE);
-  if (!lmsId || !racine) throw new Error('La racine des sujets est introuvable.');
+  const { cle, nom: nomDeLaRacine } = racineDe(ctx);
+  const racine = await dossierRacine(baseSis(), cle);
+  if (!lmsId || !racine) throw new Error(`${nomDeLaRacine}/ est introuvable.`);
   const noeuds = await tousLesNoeuds(ctx.creds, lmsId);
   let parent: string | null = racine;
   for (const d of lu.dossiers) parent = noeuds.find((n) => n.parentId === parent && n.name === nomPourLeDrive(d) && !n.blobId)?.id ?? null;
-  const chemin = `${NOM_DE_LA_RACINE}/${[...lu.dossiers, lu.nom].join('/')}`;
+  const chemin = `${nomDeLaRacine}/${[...lu.dossiers, lu.nom].join('/')}`;
   const present = parent ? noeuds.find((n) => n.parentId === parent && n.name === nomPourLeDrive(lu.nom) && n.blobId) : undefined;
   if (!present) {
     ctx.journal(`! ${chemin} : introuvable`);

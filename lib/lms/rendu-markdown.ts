@@ -108,7 +108,8 @@ function moteur(options: OptionsDeRendu): MarkdownIt {
       if (choisies.length) return choisies.map((u) => `<img class="md-image md-page-pdf" src="${echapper(u)}" alt="${echapper(nom)}">`).join('');
     }
     const url = !page ? images?.get(nom) : undefined;
-    if (url) return `<img class="md-image" src="${echapper(url)}" alt="${echapper(nom)}">`;
+    // Une figure en SVG (0.64) : dessinée au trait sombre, l'écran sombre l'inverse.
+    if (url) return `<img class="md-image${/\.svg$/i.test(nom) ? ' md-figure' : ''}" src="${echapper(url)}" alt="${echapper(nom)}">`;
     return `<span class="md-inclusion">▣ ${echapper(nom)}${page ? ` · p. ${echapper(page)}` : ''}</span>`;
   };
   // `![légende](figure.png)` : une image du dossier se lit à son adresse.

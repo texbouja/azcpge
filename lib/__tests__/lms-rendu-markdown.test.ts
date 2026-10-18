@@ -124,3 +124,12 @@ describe("l'encadré en ligne (0.64)", () => {
   });
 });
 
+
+describe('une figure SVG (0.64)', () => {
+  it("s'inclut par son nom, marquée pour l'écran sombre ; une autre image, non", () => {
+    const images = new Map([['Physique LSR — 01.svg', 'blob:a'], ['photo.png', 'blob:b']]);
+    const html = rendreMarkdown('![[Physique LSR — 01.svg]]\n\n![[photo.png]]', { images });
+    expect(html).toContain('<img class="md-image md-figure" src="blob:a" alt="Physique LSR — 01.svg">');
+    expect(html).toContain('<img class="md-image" src="blob:b" alt="photo.png">');
+  });
+});

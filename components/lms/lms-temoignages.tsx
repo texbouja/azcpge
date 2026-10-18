@@ -13,6 +13,8 @@ import { lireLesEncadres } from "@/components/lms/planche-html";
 import { ChampDeFiltres, retenuPar, type Filtre } from "@/components/lms/champ-de-filtres";
 import { MenuDeLaCarte } from "@/components/lms/menu-de-la-carte";
 import { normaliser } from "@/lib/lms/recherche-programme";
+import { nomsInclus } from "@/lib/sis/inclusions";
+import { useAuthStore } from "@/stores/auth-store";
 import type { Planche, RecueilDUneMatiere } from "@/lib/lms/temoignages";
 import "katex/dist/katex.min.css";
 import "@/components/lms/editeur/editeur.css";
@@ -52,7 +54,11 @@ export function trouveeParLaRecherche(p: Planche, frappe: string): boolean {
 }
 
 /** Le recueil tel que l'écran le reçoit : les documents de Files, par `<année>/<fichier>`, à qui ouvre les *Éditeurs* (0.61). */
-type RecueilLu = RecueilDUneMatiere & { documents?: Record<string, string> };
+type Figure = { nom: string; blobId: string; type: string };
+type RecueilLu = RecueilDUneMatiere & { documents?: Record<string, string>; images?: Record<string, Figure[]>; compte?: string | null };
+
+/** Les figures déjà lues, par version : une adresse d'objet par blob, pour toute la page. */
+const figuresLues = new Map<string, Promise<string>>();
 
 export function LmsTemoignages({ matiere, accueil, entre }: { matiere: string; accueil: string; entre: boolean }) {
   const t = useTranslations("lms");
@@ -125,7 +131,15 @@ export function LmsTemoignages({ matiere, accueil, entre }: { matiere: string; a
             <ul className="space-y-3">
               {retenues.map((p) => (
                 <li key={`${p.fiche.annee}/${p.fiche.id}`}>
-                  <CarteDePlanche planche={p} document={recueil.documents?.[`${p.fiche.annee}/${p.fiche.id}`] ?? null} montrerLaSession={plusieursAnnees} encadres={encadres} onChapitre={filtrerSurLeChapitre} />
+                  <CarteDePlanche
+                    planche={p}
+                    document={recueil.documents?.[`${p.fiche.annee}/${p.fiche.id}`] ?? null}
+                    figures={recueil.images?.[p.fiche.annee] ?? []}
+                    compte={recueil.compte ?? null}
+                    montrerLaSession={plusieursAnnees}
+                    encadres={encadres}
+                    onChapitre={filtrerSurLeChapitre}
+                  />
                 </li>
               ))}
             </ul>
@@ -205,6 +219,8 @@ function AvantProposDUneAnnee({ annee, encadres }: { annee: RecueilDUneMatiere["
 function CarteDePlanche({
   planche,
   document,
+  figures,
+  compte,
   montrerLaSession,
   encadres,
   onChapitre,
@@ -212,6 +228,9 @@ function CarteDePlanche({
   planche: Planche;
   /** Le fichier de Files (0.61) : l'éditeur l'ouvre, en écriture pour qui peut le corriger. */
   document: string | null;
+  /** Les images du dossier de son année (0.64) : celles que son texte inclut se rendent. */
+  figures: readonly Figure[];
+  compte: string | null;
   montrerLaSession: boolean;
   encadres: readonly TypeDEncadre[];
   onChapitre: (chapitre: string) => void;
@@ -230,7 +249,34 @@ function CarteDePlanche({
     o.observe(el);
     return () => o.disconnect();
   }, [visible]);
-  const html = useMemo(() => (visible ? rendreMarkdown(planche.texte, { encadres }) : ""), [visible, planche.texte, encadres]);
+  // Les figures que le texte inclut (`![[nom]]`), lues une fois la carte proche de l'écran.
+  const client = useAuthStore((s) => s.client);
+  const [images, setImages] = useState<ReadonlyMap<string, string>>(new Map());
+  useEffect(() => {
+    if (!visible || !client || !compte || !figures.length) return;
+    const voulues = nomsInclus(planche.texte, new Set(figures.map((f) => f.nom)));
+    if (!voulues.length) return;
+    let vivant = true;
+    void Promise.all(
+      figures
+        .filter((f) => voulues.includes(f.nom))
+        .map(async (f) => {
+          let url = figuresLues.get(f.blobId);
+          if (!url) {
+            url = client.fetchBlobAsObjectUrl(f.blobId, f.nom, f.type, compte);
+            figuresLues.set(f.blobId, url);
+            url.catch(() => figuresLues.delete(f.blobId));
+          }
+          return [f.nom, await url] as const;
+        })
+    )
+      .then((paires) => vivant && setImages(new Map(paires)))
+      .catch(() => undefined);
+    return () => {
+      vivant = false;
+    };
+  }, [visible, client, compte, figures, planche.texte]);
+  const html = useMemo(() => (visible ? rendreMarkdown(planche.texte, { encadres, images }) : ""), [visible, planche.texte, encadres, images]);
   useLayoutEffect(() => {
     if (corps.current && html) numeroterLesEncadres(corps.current, encadres);
   }, [html, encadres]);

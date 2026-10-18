@@ -103,13 +103,27 @@ export async function laCopie(genre: GenreDeCopie): Promise<Copie> {
   return copie;
 }
 
+/** Une image d'un dossier d'année (0.64) : une figure qu'une planche inclut (`![[nom]]`). */
+export interface ImageDeFiles {
+  nom: string;
+  blobId: string;
+  type: string;
+}
+
+const IMAGE = /\.(svg|png|jpe?g|webp|gif)$/i;
+const TYPE_D_IMAGE: Record<string, string> = { svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
+
 export interface Temoignages {
   recueils: Recueil[];
+  /** Les images de chaque année, par année. */
+  images: Map<string, ImageDeFiles[]>;
+  /** Le compte `lms` : l'écran y lit les images. */
+  compte: string | null;
   /** Le document que l'éditeur ouvre (`compte:nœud`), par `<année>/<planche>`. */
   documents: Map<string, string>;
 }
 
-const AUCUN_TEMOIGNAGE: Temoignages = { recueils: [], documents: new Map() };
+const AUCUN_TEMOIGNAGE: Temoignages = { recueils: [], documents: new Map(), images: new Map(), compte: null };
 let temoignages: { a: number; lus: Promise<Temoignages> } | null = null;
 
 async function lireLesTemoignages(): Promise<Temoignages> {
@@ -151,7 +165,17 @@ async function lireLesTemoignages(): Promise<Temoignages> {
   );
   const recueils = lesRecueils(annees);
   const documents = new Map(recueils.flatMap((r) => r.planches.map((p) => [`${r.annee}/${p.fiche.id}`, `${lms}:${p.fiche.id}`] as const)));
-  return { recueils, documents };
+  const images = new Map(
+    enfants(ligne.noeud)
+      .filter((d) => !d.blobId && /^\d{4}$/.test(d.name))
+      .map((d) => [
+        d.name,
+        enfants(d.id)
+          .filter((f) => f.blobId && IMAGE.test(f.name))
+          .map((f) => ({ nom: f.name, blobId: f.blobId as string, type: f.type ?? TYPE_D_IMAGE[IMAGE.exec(f.name)![1].toLowerCase()] })),
+      ])
+  );
+  return { recueils, documents, images, compte: lms };
 }
 
 /**

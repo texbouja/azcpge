@@ -17,10 +17,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (!mur.ok) return mur.reponse;
     const { matiere } = await params;
     if (!/^[a-z][a-z0-9_-]{0,40}$/.test(matiere)) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
-    const { recueils, documents } = await lesTemoignages();
+    const { recueils, documents, images, compte } = await lesTemoignages();
     const recueil = leRecueilDeLaMatiere(recueils, matiere);
     if (!recueil) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
-    return NextResponse.json({ ...recueil, documents: mur.garde.session.ecrans.lms?.consulter ? Object.fromEntries(documents) : {} });
+    // Les figures des années du recueil (0.64) : ce que les planches incluent, lu dans le compte `lms`.
+    const figures = Object.fromEntries(recueil.annees.map((a) => [a.annee, images.get(a.annee) ?? []]));
+    return NextResponse.json({ ...recueil, documents: mur.garde.session.ecrans.lms?.consulter ? Object.fromEntries(documents) : {}, images: figures, compte });
   } catch (error) {
     return echec(error);
   }
