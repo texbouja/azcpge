@@ -290,3 +290,9 @@
 .md-rendu .callout .callout-content { padding: 0.1em 0.9em 0.6em; }
 .md-rendu .callout .callout-content > :first-child { margin-top: 0.2em; }
 .md-rendu .callout .callout-content > :last-child { margin-bottom: 0; }
+/* En ligne (0.64) : le libellé ouvre le texte, l'encadré tient en peu de place. */
+.md-rendu .callout.callout-en-ligne .callout-content { padding: 0.4em 0.8em; }
+.md-rendu .callout.callout-en-ligne .callout-content > :first-child { margin-top: 0; }
+.md-rendu .callout.callout-en-ligne .callout-title { display: inline; padding: 0; }
+.md-rendu .callout.callout-en-ligne .callout-type-label::after { content: "\00a0:"; }
+.md-rendu .callout.callout-en-ligne .callout-title-inner { font-weight: 600; }

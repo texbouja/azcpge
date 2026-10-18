@@ -135,9 +135,14 @@ function plierLesEncadres(racine: DocumentFragment, types: readonly TypeDEncadre
     const titre = div.querySelector<HTMLElement>(':scope > .callout-title');
     const contenu = div.querySelector<HTMLElement>(':scope > .callout-content');
     if (!titre || !contenu) continue;
+    const type = types.find((t) => t.nom === div.dataset.callout);
+    if (type?.enLigne) {
+      // En ligne : le libellé, et un titre s'il y en a un, ouvrent le premier paragraphe.
+      enLigne(div, titre, contenu, doc);
+      continue;
+    }
     const details = doc.createElement('details');
     for (const a of Array.from(div.attributes)) details.setAttribute(a.name, a.value);
-    const type = types.find((t) => t.nom === div.dataset.callout);
     if (!type?.plie) details.setAttribute('open', '');
     const resume = doc.createElement('summary');
     resume.className = titre.className;
@@ -160,6 +165,34 @@ function plierLesEncadres(racine: DocumentFragment, types: readonly TypeDEncadre
       resume.append(chevron);
     }
   }
+}
+
+/** Un encadré en ligne : son titre glissé en tête du premier paragraphe, le reste tel quel. */
+function enLigne(div: HTMLElement, titre: HTMLElement, contenu: HTMLElement, doc: Document) {
+  div.classList.add('callout-en-ligne');
+  titre.querySelector(':scope > .callout-fold')?.remove();
+  const libelle = titre.querySelector<HTMLElement>('.callout-type-label');
+  const interieur = titre.querySelector<HTMLElement>('.callout-title-inner');
+  const nom = div.dataset.callout ?? '';
+  const auto = nom.charAt(0).toUpperCase() + nom.slice(1);
+  const tete = doc.createElement('span');
+  tete.className = 'callout-title';
+  if (libelle) tete.append(libelle);
+  const t = interieur?.textContent?.trim();
+  if (t && t !== auto) {
+    // Un `<span>` : un `<div>` dans un paragraphe le fermerait à la relecture du HTML.
+    const titreEcrit = doc.createElement('span');
+    titreEcrit.className = 'callout-title-inner';
+    titreEcrit.textContent = ` ${t}`;
+    tete.append(titreEcrit);
+  }
+  let premier = contenu.firstElementChild;
+  if (!premier || premier.tagName !== 'P') {
+    premier = doc.createElement('p');
+    contenu.prepend(premier);
+  }
+  premier.prepend(tete, doc.createTextNode(' '));
+  titre.remove();
 }
 
 /** Le texte, nettoyé pour l'écran ; ses encadrés, pliables. */
@@ -226,7 +259,7 @@ export function numeroterLesEncadres(racine: ParentNode, types: readonly TypeDEn
   const comptes: Record<string, number> = {};
   for (const d of Array.from(racine.querySelectorAll<HTMLElement>('.callout'))) {
     const t = types.find((x) => x.nom === d.dataset.callout);
-    const libelle = d.querySelector<HTMLElement>(':scope > .callout-title .callout-type-label');
+    const libelle = d.querySelector<HTMLElement>(':scope > .callout-title .callout-type-label, :scope > .callout-content .callout-title .callout-type-label');
     if (!libelle) continue;
     if (!t || t.numerotation === 'aucune') {
       libelle.removeAttribute('data-numero');

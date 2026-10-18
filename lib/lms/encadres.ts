@@ -39,6 +39,11 @@ export interface TypeDEncadre {
   plie: boolean;
   /** Intégré : se règle, ne se retire pas. */
   integre: boolean;
+  /**
+   * **En ligne** (0.64) : le libellé ouvre le texte, sur sa première ligne —
+   * une indication tient en peu de place. Ni pli, ni titre à part.
+   */
+  enLigne?: boolean;
 }
 
 export const ENCADRES_INTEGRES: readonly TypeDEncadre[] = [
@@ -52,7 +57,9 @@ export const ENCADRES_INTEGRES: readonly TypeDEncadre[] = [
   { nom: 'proof', libelle: 'Démonstration', numerotation: 'aucune', couleur: 'proof', plie: true, integre: true },
   { nom: 'solution', libelle: 'Solution', numerotation: 'aucune', couleur: 'proof', plie: true, integre: true },
   // Le témoignage d'un oral (0.39) : replié, son titre dit la note ; une couleur à lui (17 oct.).
-  { nom: 'temoignage', libelle: 'Témoignage', numerotation: 'aucune', couleur: 'rose', plie: true, integre: true }
+  { nom: 'temoignage', libelle: 'Témoignage', numerotation: 'aucune', couleur: 'rose', plie: true, integre: true },
+  // L'indication d'une question (0.64, Sadik 18 oct.) : en ligne, pour tenir peu de place.
+  { nom: 'indication', libelle: 'Indication', numerotation: 'aucune', couleur: 'quote', plie: false, integre: true, enLigne: true }
 ];
 
 /**

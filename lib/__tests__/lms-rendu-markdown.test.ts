@@ -111,3 +111,16 @@ describe('l’en-tête YAML ne se rend pas (0.32.7)', () => {
   });
 });
 
+describe("l'encadré en ligne (0.64)", () => {
+  it("l'indication : son libellé ouvre le paragraphe, sans pli ni titre à part", () => {
+    const html = rendreMarkdown('> [!indication]\n> On pourra raisonner par récurrence.');
+    expect(html).toContain('callout-en-ligne');
+    expect(html).not.toContain('<details');
+    expect(html).toMatch(/<p><span class="callout-title"><span class="callout-type-label">Indication<\/span><\/span> On pourra/);
+  });
+
+  it('un titre écrit suit le libellé', () => {
+    expect(rendreMarkdown('> [!indication] Question 3\n> Utiliser 2.')).toMatch(/Indication<\/span><span class="callout-title-inner"> Question 3<\/span><\/span> Utiliser 2\./);
+  });
+});
+
