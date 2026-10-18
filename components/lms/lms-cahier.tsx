@@ -1,6 +1,7 @@
 "use client";
 
 import { BoutonScanner } from "@/components/scan/bouton-scanner";
+import { imageBlobUrl } from "@/lib/file-preview";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDepuisLaListe } from "@/components/taches/depuis-la-liste";
 import { entreeManquante } from "@/lib/lms/cahier-regles";
@@ -375,7 +376,10 @@ export function Pieces({ pieces, lmsId }: { pieces: Piece[]; lmsId: string | nul
     const urls: string[] = [];
     void (async () => {
       for (const p of pieces.filter((x) => estImage(x) && x.blobId)) {
-        const url = await client.fetchBlobAsObjectUrl(p.blobId as string, p.nom, p.type ?? "", lmsId).catch(() => null);
+        const url = await client
+          .fetchBlob(p.blobId as string, p.nom, p.type ?? "", lmsId)
+          .then((b) => imageBlobUrl(b, p.type ?? undefined))
+          .catch(() => null);
         if (!url) continue;
         urls.push(url);
         if (vivant) setVignettes((v) => ({ ...v, [p.id]: url }));

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { imageBlobUrl } from "@/lib/file-preview";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowLeft, Clock, Copy, Download, Eye, FileText, Loader2, Pencil, Trash2, X } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -104,7 +105,7 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
     const images = new Map<string, string>();
     for (const nom of fichiersAppeles(texte, fichiers)) {
       const b = await apiFetch(`${adresseDu(lien)}/fichiers/${encodeURIComponent(nom)}`, { headers: entetes }).catch(() => null);
-      if (b?.ok) images.set(nom, URL.createObjectURL(await b.blob()));
+      if (b?.ok) images.set(nom, await imageBlobUrl(await b.blob()));
     }
     return { texte, images };
   };
@@ -124,7 +125,10 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
     const lu = await (await client.fetchBlob(texte.blobId, texte.nom, texte.type ?? undefined, lmsId)).text();
     const images = new Map<string, string>();
     for (const c of compagnons.filter((x) => /^image\//.test(x.type ?? ""))) {
-      const url = await client.fetchBlobAsObjectUrl(c.blobId, c.nom, c.type ?? undefined, lmsId).catch(() => null);
+      const url = await client
+        .fetchBlob(c.blobId, c.nom, c.type ?? undefined, lmsId)
+        .then((b) => imageBlobUrl(b, c.type ?? undefined))
+        .catch(() => null);
       if (url) images.set(c.nom, url);
     }
     return { texte: lu, images };

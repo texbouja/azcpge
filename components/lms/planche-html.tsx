@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { imageBlobUrl } from "@/lib/file-preview";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
@@ -91,7 +92,7 @@ function useInclusions(texte: string, depots: DepotLisible[], compte: string | n
       void (async () => {
         try {
           const blob = await client.fetchBlob(d.blobId!, d.nom, d.type, compte);
-          lus.current.set(d.id, estPdf(d) ? { pages: await pagesEnImages(blob) } : { image: URL.createObjectURL(blob) });
+          lus.current.set(d.id, estPdf(d) ? { pages: await pagesEnImages(blob) } : { image: await imageBlobUrl(blob, d.type ?? undefined) });
         } catch {
           lus.current.set(d.id, "echec");
         }

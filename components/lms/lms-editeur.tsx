@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
+import { imageBlobUrl } from "@/lib/file-preview";
 import type { Editor } from "@tiptap/react";
 import { Check, FileDown, Loader2, Plus, Save, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -59,7 +60,7 @@ type Etat = "enregistre" | "modifie" | "en_cours" | "echec";
 
 const MEMOIRE = "azcpge.lms.editeur.document";
 const EXTENSIONS = [Inclusion];
-const IMAGE = /^image\/(png|jpeg|webp|gif)$/;
+const IMAGE = /^image\/(png|jpeg|webp|gif|svg\+xml)$/;
 const sansExtension = (nom: string) => nom.replace(/\.md$/i, "");
 
 export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: string }) {
@@ -181,7 +182,8 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
         if (!f.blobId || !IMAGE.test(f.type ?? "")) continue;
         // Par le socle, au nom de qui écrit (0.32.5) : comme le PDF, comme la lecture des élèves.
         const r = await apiFetch(`/api/lms/contenu/${encodeURIComponent(ouvert.id)}/fichiers/${encodeURIComponent(f.nom)}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
-        const url = r?.ok ? URL.createObjectURL(await r.blob()) : null;
+        // Une SVG en data: (imageBlobUrl) : son origine opaque ne laisse rien s'exécuter dans le webmail.
+        const url = r?.ok ? await imageBlobUrl(await r.blob(), f.type ?? undefined) : null;
         if (url) {
           urls.push(url);
           lues.set(f.nom, url);
