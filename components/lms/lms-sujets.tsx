@@ -2,12 +2,13 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, FileCode2, FileText, Globe, Loader2, Search } from "lucide-react";
+import { ArrowLeft, Check, Copy, Download, FileCode2, FileText, Globe, Loader2, Search } from "lucide-react";
+import katex from "katex";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useRouter } from "@/i18n/navigation";
 import { useAuthStore } from "@/stores/auth-store";
-import { MailtoLink } from "@/components/ui/mailto-link";
+import { toast } from "@/stores/toast-store";
 import { ChampDeFiltres, retenuPar, type Filtre } from "@/components/lms/champ-de-filtres";
 import { MenuDeLaCarte } from "@/components/lms/menu-de-la-carte";
 import { LecturePdf } from "@/components/lms/lecture-pdf";
@@ -93,6 +94,10 @@ export function LmsSujets({ matiere, accueil, sujetId }: { matiere: string; accu
   if (erreur) return <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t("indisponible")}</p>;
   if (!lue) return <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-muted-foreground" />;
 
+  const telecharger = (f: FichierDuSujet) => {
+    if (client && lue?.compte) void client.downloadBlob(f.blobId, f.nom, f.type || "application/pdf", lue.compte);
+  };
+
   if (pdf && client && lue.compte) {
     const compte = lue.compte;
     return (
@@ -109,7 +114,7 @@ export function LmsSujets({ matiere, accueil, sujetId }: { matiere: string; accu
   if (sujetId) {
     const sujet = lue.sujets.find((s) => s.surSite === sujetId);
     return sujet ? (
-      <SujetSurSite sujet={sujet} onRetour={() => router.push(accueil as never)} onPdf={setPdf} />
+      <SujetSurSite sujet={sujet} onRetour={() => router.push(accueil as never)} onPdf={setPdf} onTelecharger={telecharger} />
     ) : (
       <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t("introuvable")}</p>
     );
@@ -150,6 +155,7 @@ export function LmsSujets({ matiere, accueil, sujetId }: { matiere: string; accu
                   retenirLaPosition();
                   setPdf(f);
                 }}
+                onTelecharger={telecharger}
                 onChapitre={filtrerSurLeChapitre}
               />
             </li>
@@ -160,31 +166,54 @@ export function LmsSujets({ matiere, accueil, sujetId }: { matiere: string; accu
   );
 }
 
-/** Concours · filière · session : la ligne de la fiche. */
-function Fiche({ fiche }: { fiche: FicheDeSujet }) {
-  return (
-    <span className="text-xs text-muted-foreground">
-      {[fiche.concours, fiche.filiere, String(fiche.session)].filter(Boolean).join(" · ")}
-    </span>
-  );
+/** **Le titre d'un sujet** : concours · filière · session · épreuve. Pur. */
+export const titreDuSujet = (f: FicheDeSujet) => [f.concours, f.filiere, String(f.session), f.epreuve].filter(Boolean).join(" · ");
+
+/** Un texte court et ses formules `$…$`, rendues par KaTeX ; le reste échappé. Pur. */
+export function enLigneAvecFormules(texte: string): string {
+  const echapper = (t: string) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  return texte
+    .split(/(\$[^$]+\$)/)
+    .map((x) => (/^\$[^$]+\$$/.test(x) ? katex.renderToString(x.slice(1, -1), { throwOnError: false }) : echapper(x)))
+    .join("");
 }
 
+/** Le titre long du sujet, ses formules rendues. */
+function SousTitre({ titre, className }: { titre: string; className?: string }) {
+  const html = useMemo(() => enLigneAvecFormules(titre), [titre]);
+  return <p className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+/** Le rédacteur des solutions : un clic copie son adresse du centre, comme la fiche d'*Inscription*. */
 function Redacteur({ sujet }: { sujet: SujetVu }) {
   const t = useTranslations("lms");
-  if (!sujet.fiche.redacteur) return null;
+  const [copie, setCopie] = useState(false);
+  const adresse = sujet.fiche.redacteur;
+  if (!adresse) return null;
+  const copier = async () => {
+    try {
+      await navigator.clipboard.writeText(adresse);
+      setCopie(true);
+      toast.success(t("sujets_adresse_copiee"));
+      setTimeout(() => setCopie(false), 2000);
+    } catch {
+      toast.error(t("sujets_copie_impossible"));
+    }
+  };
   return (
-    <p className="text-sm">
-      <span className="text-muted-foreground">{t("sujets_redacteur")} </span>
-      <MailtoLink to={sujet.fiche.redacteur} className="text-primary hover:underline" title={sujet.fiche.redacteur}>
-        {sujet.redacteurNom ?? sujet.fiche.redacteur}
-      </MailtoLink>
+    <p className="flex flex-wrap items-center gap-1.5 text-sm">
+      <span className="text-muted-foreground">{t("sujets_redacteur")}</span>
+      <button type="button" onClick={() => void copier()} title={`${adresse} — ${t("sujets_copier_adresse")}`} className="inline-flex items-center gap-1 rounded px-1 font-medium hover:bg-muted">
+        {sujet.redacteurNom ?? adresse}
+        {copie ? <Check className="h-3.5 w-3.5 text-primary" /> : <Copy className="h-3.5 w-3.5 text-muted-foreground" />}
+      </button>
     </p>
   );
 }
 
 const lien = "inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted";
 
-function Liens({ sujet, onSurSite, onPdf }: { sujet: SujetVu; onSurSite?: () => void; onPdf: (f: FichierDuSujet) => void }) {
+function Liens({ sujet, onSurSite, onPdf, onTelecharger }: { sujet: SujetVu; onSurSite?: () => void; onPdf: (f: FichierDuSujet) => void; onTelecharger: (f: FichierDuSujet) => void }) {
   const t = useTranslations("lms");
   if (!(sujet.surSite && onSurSite) && !sujet.fichiers.length) return null;
   return (
@@ -196,16 +225,21 @@ function Liens({ sujet, onSurSite, onPdf }: { sujet: SujetVu; onSurSite?: () => 
         </button>
       )}
       {sujet.fichiers.map((f) => (
-        <button key={f.noeud} type="button" onClick={() => onPdf(f)} className={lien}>
-          <FileText className="h-4 w-4 text-muted-foreground" />
-          {f.nom.replace(/\.pdf$/i, "")}
-        </button>
+        <span key={f.noeud} className="inline-flex items-stretch overflow-hidden rounded-md border border-border text-sm">
+          <button type="button" onClick={() => onPdf(f)} className="inline-flex items-center gap-1.5 px-2.5 py-1 hover:bg-muted">
+            <FileText className="h-4 w-4 text-muted-foreground" />
+            {f.nom.replace(/\.pdf$/i, "")}
+          </button>
+          <button type="button" onClick={() => onTelecharger(f)} title={t("telecharger")} aria-label={t("telecharger")} className="border-s border-border px-1.5 hover:bg-muted">
+            <Download className="h-3.5 w-3.5 text-muted-foreground" />
+          </button>
+        </span>
       ))}
     </div>
   );
 }
 
-function CarteDeSujet({ sujet, onSurSite, onPdf, onChapitre }: { sujet: SujetVu; onSurSite: () => void; onPdf: (f: FichierDuSujet) => void; onChapitre: (c: string) => void }) {
+function CarteDeSujet({ sujet, onSurSite, onPdf, onTelecharger, onChapitre }: { sujet: SujetVu; onSurSite: () => void; onPdf: (f: FichierDuSujet) => void; onTelecharger: (f: FichierDuSujet) => void; onChapitre: (c: string) => void }) {
   const t = useTranslations("lms");
   const router = useRouter();
   const { fiche, document } = sujet;
@@ -213,9 +247,8 @@ function CarteDeSujet({ sujet, onSurSite, onPdf, onChapitre }: { sujet: SujetVu;
     <article className="space-y-2 rounded-lg border border-border bg-background px-4 py-3">
       <header className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <Fiche fiche={fiche} />
-          <h3 className="font-semibold leading-snug">{fiche.epreuve}</h3>
-          {fiche.titre && <p className="text-sm italic text-muted-foreground">{fiche.titre}</p>}
+          <h3 className="font-semibold leading-snug">{titreDuSujet(fiche)}</h3>
+          {fiche.titre && <SousTitre titre={fiche.titre} className="text-sm italic text-muted-foreground" />}
         </div>
         {document && (
           <MenuDeLaCarte
@@ -231,7 +264,7 @@ function CarteDeSujet({ sujet, onSurSite, onPdf, onChapitre }: { sujet: SujetVu;
         )}
       </header>
       <Redacteur sujet={sujet} />
-      <Liens sujet={sujet} onSurSite={onSurSite} onPdf={onPdf} />
+      <Liens sujet={sujet} onSurSite={onSurSite} onPdf={onPdf} onTelecharger={onTelecharger} />
       {fiche.chapitres.length > 0 && (
         <ul className="flex flex-wrap gap-1 pt-1">
           {fiche.chapitres.map((c) => (
@@ -253,7 +286,7 @@ function CarteDeSujet({ sujet, onSurSite, onPdf, onChapitre }: { sujet: SujetVu;
 }
 
 /** **Sur site** : le texte du sujet, dans la visionneuse — son sommaire, ses solutions repliées. */
-function SujetSurSite({ sujet, onRetour, onPdf }: { sujet: SujetVu; onRetour: () => void; onPdf: (f: FichierDuSujet) => void }) {
+function SujetSurSite({ sujet, onRetour, onPdf, onTelecharger }: { sujet: SujetVu; onRetour: () => void; onPdf: (f: FichierDuSujet) => void; onTelecharger: (f: FichierDuSujet) => void }) {
   const t = useTranslations("lms");
   const [texte, setTexte] = useState<string | null>(null);
   const [erreur, setErreur] = useState(false);
@@ -292,11 +325,10 @@ function SujetSurSite({ sujet, onRetour, onPdf }: { sujet: SujetVu; onRetour: ()
           className="mx-4 mb-4 min-h-0 flex-1 rounded-md border border-border"
           avant={
             <header className="mb-5 space-y-2 border-b border-border pb-3">
-              <Fiche fiche={fiche} />
-              <h1 className="text-2xl font-semibold leading-tight break-words">{fiche.epreuve}</h1>
-              {fiche.titre && <p className="italic text-muted-foreground">{fiche.titre}</p>}
+              <h1 className="text-2xl font-semibold leading-tight break-words">{titreDuSujet(fiche)}</h1>
+              {fiche.titre && <SousTitre titre={fiche.titre} className="italic text-muted-foreground" />}
               <Redacteur sujet={sujet} />
-              <Liens sujet={sujet} onPdf={onPdf} />
+              <Liens sujet={sujet} onPdf={onPdf} onTelecharger={onTelecharger} />
             </header>
           }
         />

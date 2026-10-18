@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 /** **Les sujets de concours** (0.64) : le filtre et la recherche des cartes. */
 vi.mock('katex/dist/katex.min.css', () => ({}));
 vi.mock('@/components/lms/editeur/editeur.css', () => ({}));
-import { sujetTrouve, valeursDesSujets } from '../lms-sujets';
+import { enLigneAvecFormules, sujetTrouve, titreDuSujet, valeursDesSujets } from '../lms-sujets';
 
 const sujet = (concours: string, session: number, epreuve: string, chapitres: string[], filiere: string | null = 'MP') => ({
   fiche: { id: epreuve, matiere: 'mathematiques', concours, filiere, session, epreuve, titre: 'Hausdorffien d’une matrice', redacteur: null, chapitres },
@@ -31,5 +31,17 @@ describe('les sujets', () => {
     expect(sujetTrouve(sujets[0], 'hausdorffien 2026')).toBe(true);
     expect(sujetTrouve(sujets[0], 'integration')).toBe(false);
     expect(sujetTrouve(sujets[1], 'integration ccmp')).toBe(true);
+  });
+
+  it('le titre : concours · filière · session · épreuve', () => {
+    expect(titreDuSujet(sujets[0].fiche)).toBe('X-ENS · MP · 2026 · Maths A');
+    expect(titreDuSujet(sujets[1].fiche)).toBe('CCMP · 2025 · Maths 1');
+  });
+
+  it('le sous-titre : ses formules rendues, le reste échappé', () => {
+    const html = enLigneAvecFormules('Autour de $\\mathrm{O}_n$ & <b>');
+    expect(html).toContain('class="katex"');
+    expect(html).toContain('&amp; &lt;b&gt;');
+    expect(html).not.toContain('$');
   });
 });

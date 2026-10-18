@@ -4456,7 +4456,10 @@
     "sujets_filtre": "Contest, track, session, chapter",
     "sujets_sur_site": "On site",
     "sujets_redacteur": "Solutions:",
-    "sujets_retour": "Papers"
+    "sujets_retour": "Papers",
+    "sujets_copier_adresse": "copy the address",
+    "sujets_adresse_copiee": "Address copied.",
+    "sujets_copie_impossible": "The address could not be copied."
   },
   "sis": {
     "ecran_taches": "My tasks",

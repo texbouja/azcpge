@@ -4456,7 +4456,10 @@
     "sujets_filtre": "Concours, filière, session, chapitre",
     "sujets_sur_site": "Sur site",
     "sujets_redacteur": "Corrigé :",
-    "sujets_retour": "Sujets"
+    "sujets_retour": "Sujets",
+    "sujets_copier_adresse": "copier l’adresse",
+    "sujets_adresse_copiee": "Adresse copiée.",
+    "sujets_copie_impossible": "La copie n’a pas pu se faire."
   },
   "sis": {
     "ecran_taches": "Mes tâches",
