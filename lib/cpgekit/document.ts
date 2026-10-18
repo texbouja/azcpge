@@ -324,8 +324,9 @@ class Convertisseur {
     const etiquette = f.optionnel('<', '>');
 
     if (!q.ouvert) {
-      q.niveaux = mod === 'r' ? (q.garde.length ? [...q.garde] : [0]) : [0];
-      q.motifs = q.motifs.length && mod === 'r' ? q.motifs : [null];
+      // `\r` reprend le premier niveau là où la partie l'a laissé ; les sous-questions repartent.
+      q.niveaux = mod === 'r' ? [q.garde[0] ?? 0] : [0];
+      q.motifs = mod === 'r' && q.motifs.length ? [q.motifs[0]] : [null];
       q.ouvert = true;
     } else if (mod === '+') {
       q.niveaux.push(0);
@@ -352,8 +353,9 @@ class Convertisseur {
   // ---------------------------------------------------------------- listes
 
   private ouvrirListe(genre: Liste['genre'], motif: string) {
-    // Une liste numérotée au premier niveau : des paragraphes à numéro, comme le sujet les compose.
-    const markdown = genre !== 'num' || this.listes.length > 0;
+    // Une liste numérotée au premier niveau, hors d'une question : des paragraphes à numéro, comme le
+    // préambule les compose. Dans une question, une vraie liste : ses éléments ne se lisent pas comme des questions.
+    const markdown = genre !== 'num' || this.listes.length > 0 || this.questions.ouvert;
     this.listes.push({ genre, motif, n: 0, markdown });
   }
   private item(etiquette?: string) {
@@ -467,7 +469,10 @@ class Convertisseur {
         cf.optionnel();
         const t = cf.groupe();
         cf.optionnel();
-        return this.encadre('remark', false, titreDeMini(t ? this.enLigne(t) : ''), cf.js.slice(cf.i));
+        const titre = titreDeMini(t ? this.enLigne(t) : '');
+        // Une indication a son encadré à elle, jamais une remarque.
+        if (titre === 'Indication') return this.encadre('indication', false, '', cf.js.slice(cf.i));
+        return this.encadre('remark', false, titre, cf.js.slice(cf.i));
       }
       case 'xalign':
         return this.xalign(corps);
@@ -656,7 +661,7 @@ const TEXTE: Record<string, Geste> = {
   },
   // Les encadrés à fin nommée, et les intitulés.
   nb: jusqua('endnb', 'remark', 'N.B.'),
-  ind: jusqua('endind', 'remark', 'Indication'),
+  ind: jusqua('endind', 'indication', ''),
   minitem: function (f) {
     f.optionnel();
     this.sortie.finir();

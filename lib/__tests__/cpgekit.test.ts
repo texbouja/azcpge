@@ -83,6 +83,19 @@ describe('la structure', () => {
     expect(md).toContain('**1.** Trois.');
   });
 
+  it('\\zques\\r après une partie : le premier niveau reprend, les sous-questions repartent', () => {
+    const md = convertir(sujet('\\cpgesetlabel{enumii}{|Q|.|a|}\\zques\n\\xques+ Un.\n\\xques Deux.\n\\wparti{P}\n\\zques\\r\n\\xques+ Trois.')).markdown;
+    expect(md).toContain('**1.a.** Un.');
+    expect(md).toContain('**2.**');
+    expect(md).toContain('**2.a.** Trois.');
+  });
+
+  it('une liste dans une question : une vraie liste', () => {
+    const md = convertir(sujet('\\xques Calculer :\n\\xit $a$ ;\n\\xit $b$.\n\\exit')).markdown;
+    expect(md).toContain('1. $a$ ;');
+    expect(md).toContain('2. $b$.');
+  });
+
   it('les sous-questions, selon \\cpgesetlabel', () => {
     const md = convertir(sujet('\\cpgesetlabel{enumii}{|Q|.|a|}\\xques Un.\n\\xques+ Sous.\n\\xques Autre.\n\\xques- Deux.')).markdown;
     expect(md).toMatch(/\*\*1\.a\.\*\* Sous\.[\s\S]*\*\*1\.b\.\*\* Autre\.[\s\S]*\*\*2\.\*\* Deux\./);
@@ -106,6 +119,13 @@ describe('la structure', () => {
     expect(md).toContain('> [!theorem]\n> Énoncé.');
     expect(md).toContain('> [!remark] Attention!\n> Prudence.');
     expect(md).toContain('> [!remark] N.B.\n> Note.');
+  });
+
+  it("l'indication a son encadré, jamais une remarque", () => {
+    const md = convertir(sujet('\\ind on pourra raisonner par récurrence.\\endind\n\\begin{mini}{ind}\nUtiliser 2.\n\\end{mini}')).markdown;
+    expect(md).toContain('> [!indication]\n> on pourra raisonner par récurrence.');
+    expect(md).toContain('> [!indication]\n> Utiliser 2.');
+    expect(md).not.toContain('Indication');
   });
 
   it('les acronymes : la forme longue, ou la courte', () => {
