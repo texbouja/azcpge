@@ -116,3 +116,13 @@ et à 390 px — Fira Sans pour le texte, Fira Code pour le code, nos couleurs ;
 non (le navigateur de fichiers ouvert occupe la largeur) : d'où l'entrée par
 `/tree/`. Aucune requête vers l'extérieur. Le clair ou le sombre suit le
 système, non le choix fait dans la plateforme, quand ils diffèrent.
+
+**Contradiction** (après le lot 3) : Sadik ne voit pas l'habillage sur son
+téléphone, qui avait ouvert le site avant lui. Les fichiers du site sortent
+de la construction datés de 1985, sans consigne de cache : le navigateur
+tient une page vieille de quarante ans pour fraîche pendant des années
+(fraîcheur heuristique) et ne la redemande pas. Correctif : les fichiers
+datés de la construction, `Cache-Control: no-cache` partout (une copie se
+revalide, 304 si elle est à jour). Une page déjà gardée ainsi ne se reprend
+pas depuis le serveur : les données du site s'effacent une fois dans le
+navigateur.

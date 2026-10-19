@@ -21,8 +21,12 @@ WORKDIR /lite
 ADD --chmod=0644 --checksum=sha256:c615d91d75f7f04f095b30d1c1711babd43bdc6419c1be9886a85f2f4e489417 \
     https://files.pythonhosted.org/packages/60/97/891a0971e1e4a8c5d2b20bbe0e524dc04548d2307fee33cdeba148fd4fc7/comm-0.2.3-py3-none-any.whl pypi/
 COPY jupyter-lite.json overrides.json ./
+# Les fichiers sortent datés de 1985 (construction reproductible) : un
+# navigateur tiendrait alors une page pour fraîche pendant des années, sans la
+# redemander. Datés de la construction, leurs validateurs changent avec elle.
 RUN jupyter lite build --pyodide /tmp/pyodide.tar.bz2 --output-dir /site \
- && rm /tmp/pyodide.tar.bz2
+ && rm /tmp/pyodide.tar.bz2 \
+ && find /site -exec touch {} +
 
 FROM nginx:1.30-alpine@sha256:970364228b1e4f932abc22d321932816782cca8a20b85a77552a7cfe9acfb3b5
 COPY nginx.conf /etc/nginx/conf.d/default.conf
