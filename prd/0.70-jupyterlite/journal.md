@@ -29,7 +29,7 @@ d'une page). Un chantier à part, pour toute la plateforme.
 
 **Question — Jupyter dans le socle ?** Sadik : JupyterLite reste tel que ce
 plan le pose, hors du socle ; mais un texte du socle (un tutoriel) doit
-pouvoir exécuter son code sur place. Chantier 0.71, sur le même bundle
+pouvoir exécuter son code sur place. Chantier 0.70.1, sur le même bundle
 Pyodide : le lot 2 doit le servir aux deux.
 
 **Réponse — le nom d'hôte** : `py.mpstar.ma` (Sadik, 19 oct.) ; il pointe

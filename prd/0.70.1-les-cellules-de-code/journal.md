@@ -1,4 +1,4 @@
-# Journal — 0.71
+# Journal — 0.70.1
 
 ## 19 oct. 2026
 
