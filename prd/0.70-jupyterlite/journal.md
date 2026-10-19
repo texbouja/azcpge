@@ -57,3 +57,18 @@ aucune façon de réduire `pyodide-lock.json` ; un verrou qui annonce des
 paquets absents échouerait au premier `import` d'un autre. La distribution
 complète tient sur le disque, et le navigateur ne charge que ce qu'il
 importe.
+
+**Question — jusqu'où intervenir dans JupyterLite ?** Sadik, au début du
+lot 2 : le moins possible, pour qu'une mise à jour se pose sans rien
+réadapter ; un habillage CSS conforme à la plateforme, par configuration ou
+au pire par injection. Le Markdown à nous, le préambule, les encadrés vont
+au socle (0.70.1), où seul le code Python s'exécute hors du socle.
+
+**Chemin écarté — l'extension JupyterLab** (analyseur Markdown, moteur de
+formules KaTeX, thème). Elle remplace deux greffons du cœur et contourne
+son nettoyeur (relevé § 4) : chaque mise à jour de JupyterLab serait à
+réadapter. Les lots 3 à 6 du plan sont remplacés par l'habillage.
+
+**Renumérotation** : le chantier des cellules de code, ouvert sous `0.71`,
+devient `0.70.1` (Sadik le nomme ainsi : une suite directe de 0.70). Il
+n'était ni publié ni cité hors de ce chantier.

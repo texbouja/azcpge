@@ -1,4 +1,4 @@
-# 0.71 — Les cellules de code
+# 0.70.1 — Les cellules de code
 
 Sadik, 19 oct. 2026 :
 
@@ -8,23 +8,33 @@ Sadik, 19 oct. 2026 :
 > façon sans être obligés de faire des allers-retours entre plusieurs
 > onglets.
 
-JupyterLite (0.70) reste l'environnement complet, sur son origine à lui.
-Ici, un texte du socle porte des cellules de code qui s'exécutent **sur
-place**, sous le texte qui les explique.
+Puis, au début du lot 2 de 0.70 :
+
+> Pour 0.70.1, le parsing Markdown dans le socle redevient notre affaire et
+> on reprend la main. Seul le code Python est exécuté hors socle, et la
+> sortie est reformatée selon les exigences du socle.
+
+JupyterLite (0.70) reste l'environnement complet, sur son origine à lui, et
+tel quel. Ici, un texte du socle porte des cellules de code qui s'exécutent
+**sur place**, sous le texte qui les explique. Le texte — Markdown, encadrés,
+inclusions, formules et préambule — est rendu par le socle ; seul le code
+part à l'exécution.
 
 ## 1. Le choix
 
-**Le calcul dans le navigateur de l'élève, par Pyodide** — le noyau de
-JupyterLite (0.70), le même bundle : numpy, scipy, matplotlib, sympy. Le
-socle rend le Markdown comme aujourd'hui ; une cellule s'exécute dans un
-bac à sable de la page et rend sa sortie, que le socle met en forme.
+**Le calcul dans le navigateur de l'élève, par Pyodide, hors du socle** :
+une page d'exécution servie par `py.mpstar.ma` — l'origine de JupyterLite,
+la même distribution de Pyodide (numpy, scipy, matplotlib, sympy) — dans un
+cadre de la page du socle. Le code y part, la sortie en revient en données,
+et le socle la met en forme.
 
 Le serveur ne sert que des fichiers : la charge ne dépend pas du nombre
 d'élèves. Les cellules d'une page partagent un même Python, comme un
 notebook — une variable définie plus haut sert plus bas.
 
 Écartés (journal) : un serveur public (SageMathCell, Binder), un serveur de
-calcul hébergé ici, Pyodide dans la page même du socle.
+calcul hébergé ici, Pyodide dans la page même du socle, un cadre d'origine
+opaque servi par le socle.
 
 ## 2. Ce que le chantier doit tenir
 
@@ -64,18 +74,23 @@ Des **données**, nettoyées par le socle comme tout le reste :
   **avec le préambule du centre** (0.32.11) ;
 - `IPython.display.Markdown`, par notre rendu (encadrés, formules).
 
-### 2.4 Le bac à sable
+### 2.4 L'exécution, hors du socle
 
 Du code arbitraire dans la page du socle appellerait ses API avec la
-session de l'élève. Donc :
+session de l'élève. Il s'exécute donc **sur l'origine de JupyterLite** :
 
-- Pyodide tourne dans une **iframe `sandbox="allow-scripts"`, sans
-  `allow-same-origin`** — une origine opaque : ni cookies, ni stockage, ni
-  DOM du socle — et, dedans, dans un Web Worker, pour pouvoir
-  l'interrompre ;
-- la page et l'iframe ne se parlent que par `postMessage` : le code part,
-  la sortie revient en données ;
-- une CSP ferme le réseau de l'iframe, sauf la source du bundle.
+- **la page d'exécution** est servie par le conteneur de `py.mpstar.ma`, à
+  côté du site JupyterLite et sans rien lui emprunter : elle charge Pyodide
+  par son API (`loadPyodide`), depuis la distribution servie sur place, et
+  exécute dans un Web Worker — pour que la page du socle ne fige pas, et
+  qu'*Interrompre* termine le Worker ;
+- le socle l'ouvre dans une **iframe** (`sandbox="allow-scripts"`) ; une
+  autre origine : ni cookies du socle, ni stockage, ni DOM. Ils ne se
+  parlent que par `postMessage`, chacun vérifiant l'origine de l'autre ;
+- la page d'exécution n'accepte d'être encadrée que par `az.mpstar.ma`
+  (`frame-ancestors`) ; sa CSP ferme le réseau, sauf sa propre origine ;
+- **la sortie revient en données** (texte, SVG, LaTeX, Markdown), jamais en
+  HTML à insérer tel quel : le socle la met en forme et la nettoie.
 
 L'épreuve : depuis une cellule, `fetch` vers une API du socle n'obtient rien
 d'authentifié ; ni cookie, ni accès à la page.
@@ -87,9 +102,9 @@ sortie.
 
 ## 3. Ce qui en dépend
 
-**Le bundle Pyodide, servi sur place** (0.70, lot 2) : un seul pour les deux
-chantiers. Servi par le conteneur de JupyterLite, ou par le socle — tranché
-au lot 1, avec le nom d'hôte de 0.70. Aucun appel à un CDN.
+**Le conteneur de `py.mpstar.ma`** (0.70, lot 2) : Pyodide complet servi
+sur place, aucun appel à un CDN. La page d'exécution s'y ajoute ; même
+origine que Pyodide, donc ni CORS ni en-têtes de ressource croisée.
 
 ## 4. Ce qu'impose le navigateur
 
@@ -106,8 +121,8 @@ au lot 1, avec le nom d'hôte de 0.70. Aucun appel à un CDN.
 
 | Lot | Ce qui se passe |
 |---|---|
-| 1 — la doc | la version de Pyodide (celle de JupyterLite en 0.70) et sa doc : chargement hors CDN, Worker dans une iframe d'origine opaque, interruption, matplotlib en SVG ; les cookies et la CSP d'une origine opaque ; d'où sert le bundle ; consigné avant tout code |
-| 2 — le bac à sable | l'iframe, le Worker, le protocole `postMessage` ; l'épreuve de l'isolement |
+| 1 — la doc | Pyodide 314.0.6 (celle de 0.70) et sa doc : `loadPyodide` hors CDN, Worker, interruption, matplotlib en SVG, `_repr_latex_` ; l'iframe d'une autre origine, `frame-ancestors`, la CSP du socle ; consigné avant tout code |
+| 2 — la page d'exécution | servie par `py.mpstar.ma`, le Worker, le protocole `postMessage` ; l'épreuve de l'isolement |
 | 3 — les cellules | la marque `exec`, ▶, *Tout exécuter*, l'ordre, la modification, *Interrompre* |
 | 4 — les sorties | texte, erreurs, SVG, LaTeX par KaTeX et le préambule, Markdown par notre rendu ; le PDF |
 | 5 — un tutoriel | un tutoriel d'exemple, posé dans *Files* ; vérifié au téléphone |

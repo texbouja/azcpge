@@ -17,6 +17,17 @@ Et la veille (18 oct.) : un environnement Python de calcul numérique et formel
 pour les classes préparatoires, « un docker en dehors du socle, à l'image
 d'Overleaf ».
 
+Puis, au début du lot 2 :
+
+> Puisque JupyterLite vivra dans son propre environnement, on intervient le
+> moins sur sa logique d'intégration pour ne pas être obligé de tout
+> réadapter en cas de mise à jour. On se contentera d'un habillage CSS
+> conforme à celui de la plateforme par configuration ou au pire par
+> injection CSS. Par contre pour 0.70.1, le parsing Markdown dans le socle
+> redevient notre affaire et on reprend la main. Seul le code Python est
+> exécuté hors socle, et la sortie est reformatée selon les exigences du
+> socle.
+
 ## 1. Le choix, et pourquoi
 
 **JupyterLite** : JupyterLab compilé en fichiers statiques, et un noyau
@@ -40,69 +51,39 @@ hors programme) ; Basthon (plus simple, mais un format et un écosystème plus
   chargement**, servis par le conteneur — sympy compris, avec sa dépendance
   (mpmath). `import sympy` ne doit ni attendre un `%pip install`, ni
   télécharger quoi que ce soit hors du serveur.
-- **Un seul bundle Pyodide pour la plateforme** : les cellules de code du
-  socle (0.71) chargent le même. D'où il sert (ce conteneur, ou le socle) se
-  tranche avec 0.71 ; il doit en tout cas pouvoir servir aux deux.
+- **Un seul Pyodide pour la plateforme** : le calcul des cellules de code
+  du socle (0.70.1) se fait sur cette même origine, avec la même
+  distribution.
 - **Aucun appel à un tiers** (règle de la maison) : par défaut, le noyau
   Pyodide se charge depuis un CDN public. Pyodide, ses paquets et les
   polices sont **servis par le conteneur**, et l'épreuve se fait avec un
   bloqueur, toutes requêtes vers l'extérieur refusées.
 
-### 2.2 L'extension Markdown
+### 2.2 JupyterLite tel quel
 
-Une extension JupyterLab, précompilée dans le site, qui **remplace l'analyseur
-Markdown** des cellules et des sorties (`IPython.display.Markdown`) par le
-nôtre : markdown-it, avec
+**On n'intervient pas sur sa logique** (Sadik, 19 oct.) : JupyterLite vit dans
+son propre environnement, et chaque mise à jour doit pouvoir se poser sans
+rien réadapter. Ni extension, ni analyseur Markdown, ni moteur de formules à
+nous : ses cellules Markdown se rendent par marked et MathJax, comme dans
+Jupyter. La portabilité, dans les deux sens, en découle.
 
-- **nos encadrés** (`> [!type]` — couleurs, numérotation, pli,
-  `[!indication]` en ligne) et les types d'Obsidian ;
-- **nos wikilinks** (`![[nom]]`, `![[nom.pdf#2]]`), résolus dans le dossier
-  du notebook ;
-- **KaTeX, avec nos réglages** — `throwOnError: false`, et le préambule du
-  centre (0.32.11). JupyterLab retire les formules avant l'analyseur et les
-  compose ensuite dans le DOM (`releve.md` § 4) : KaTeX entre comme moteur de
-  formules (`ILatexTypesetter`), pas par `@vscode/markdown-it-katex`.
+Ce qui se règle passe par la **configuration** que JupyterLite prévoit
+(`jupyter-lite.json`, `overrides.json`) : Pyodide sur place, PyPI fermé, les
+greffons qui appellent l'extérieur désactivés.
 
-Le code de rendu du socle (`lib/lms/rendu-markdown.ts`, `encadres.ts`) est
-**partagé**, pas recopié : ce qui s'en extrait pour l'extension reste la
-source des deux.
+### 2.3 L'habillage
 
-**L'ordre des priorités** (Sadik, 19 oct.) :
+Un habillage CSS conforme à celui de la plateforme — couleurs, clair et
+sombre, polices :
 
-1. **Ce que la plateforme fait déjà**, à l'identique : nos encadrés, nos
-   inclusions, KaTeX avec nos réglages. C'est la première exigence.
-2. **La portabilité entrante, sans faille, pour ce que KaTeX sait faire.**
-   Un notebook écrit dans Jupyter ou JupyterLab vanilla doit se lire chez nous
-   comme chez lui :
-   - les formules `$…$`, `$$…$$`, `\(…\)`, `\[…\]`, et les environnements
-     LaTeX nus (`\begin{align}…\end{align}`) qu'on écrit sans dollars ;
-   - les macros définies dans une cellule (`\newcommand`, `\def`) et
-     réutilisées dans les suivantes, comme MathJax les garde : KaTeX le fait
-     si toutes les formules d'un notebook partagent la même table `macros` ;
-   - les pièces jointes des cellules (`attachment:image.png`), le HTML brut,
-     les tableaux, le texte barré, les ancres des titres.
+- **par configuration** d'abord : les réglages de thème de JupyterLab
+  (`@jupyterlab/apputils-extension:themes` — `overrides` des variables
+  `--jp-*`, `adaptive-theme` pour suivre le clair ou le sombre du système) ;
+- **au pire par injection** d'une feuille CSS servie par le conteneur, qui
+  ne redéfinit que des variables `--jp-*` et ne touche à aucune structure.
 
-   Elle s'éprouve sur un **corpus** de notebooks vanilla — dont ceux qui
-   servent en prépa — rendu par l'analyseur par défaut et par le nôtre :
-   aucune différence de sens tolérée.
-3. **Non prioritaire : ce que MathJax fait et KaTeX non.** Les commandes à
-   argument optionnel (`\newcommand{\f}[2][x]{…}` : KaTeX n'admet que des
-   arguments obligatoires), `\require`, les extensions de MathJax. Elles se
-   relèvent au corpus et se signalent ; on ne les comble pas dans ce chantier.
-
-La portabilité sortante n'est pas un but : ailleurs, un encadré se lit en
-citation, une formule reste du LaTeX.
-
-### 2.3 Le thème
-
-JupyterLab se thème par ses variables CSS (`--jp-*`) et un gestionnaire de
-thèmes qu'une extension peut enrichir. Le chantier cherche :
-
-- à **porter nos jetons de thème** (couleurs, clair/sombre, polices) dans
-  un thème JupyterLab, plutôt qu'à redéfinir le style de l'interface ;
-- à **suivre le thème de la plateforme** à l'ouverture (clair ou sombre) ;
-- **Tailwind**, si la chaîne de construction d'une extension JupyterLite
-  l'admet — à vérifier ; sinon, les mêmes jetons en CSS.
+Nos encadrés, nos inclusions et le préambule KaTeX n'y entrent pas : ils sont
+l'affaire du socle (0.70.1).
 
 ## 3. Où il vit
 
@@ -126,18 +107,13 @@ exactes, Sadik les exécute.
   s'ouvre dans JupyterLite) : avec l'enregistrement dans Files.
 - JupyterHub, les noyaux côté serveur.
 - **Le code exécuté dans un texte du socle** — un tutoriel qui fait tourner
-  ses exemples sur place : chantier 0.71, sur le même bundle Pyodide.
-- **Le préambule KaTeX** est posé (0.32.11) : l'extension le lit
-  (`/api/lms/preambule`, `lib/lms/preambule.ts`), et y ajoute la table
-  partagée entre les cellules d'un notebook.
+  ses exemples sur place, le Markdown rendu par le socle : chantier 0.70.1.
+- Une extension JupyterLab : encadrés, inclusions, KaTeX et préambule.
 
 ## 5. Les lots
 
 | Lot | Ce qui se passe |
 |---|---|
-| 1 — la doc | les versions posées (JupyterLite, le noyau Pyodide, Pyodide, JupyterLab 4) et leur doc lue : le remplacement de l'analyseur Markdown, les thèmes, la chaîne de construction d'une extension, le service hors CDN ; consigné avant tout code |
-| 2 — le conteneur | l'image (site construit, Pyodide et ses paquets servis sur place, sympy compris — le bundle que 0.71 charge aussi), nginx, la bascule ; épreuve au bloqueur ; l'hôte et le certificat préparés pour Sadik |
-| 3 — le rendu partagé | ce que le socle et l'extension partagent du rendu Markdown, extrait sans rien changer à l'écran du socle |
-| 4 — l'extension | encadrés, wikilinks, KaTeX ; les sorties `Markdown(...)` comprises |
-| 5 — la portabilité entrante | le corpus vanilla, rendu des deux façons ; les écarts à zéro |
-| 6 — le thème | nos jetons dans un thème JupyterLab, clair et sombre, suivant la plateforme ; Tailwind si la chaîne l'admet |
+| 1 — la doc | les versions posées (JupyterLite, le noyau Pyodide, Pyodide, JupyterLab 4) et leur doc lue (`releve.md`) |
+| 2 — le conteneur | l'image (site construit, Pyodide complet servi sur place, PyPI fermé), nginx, la bascule ; épreuve au bloqueur ; l'hôte et le certificat préparés pour Sadik |
+| 3 — l'habillage | nos jetons en variables `--jp-*`, clair et sombre, par configuration ou par une feuille injectée ; vérifié au téléphone |

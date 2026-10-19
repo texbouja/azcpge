@@ -21,3 +21,17 @@ reprendre seulement pour SageMath, qui n'existe pas dans Pyodide.
 **Chemin écarté — Pyodide dans la page du socle** (ou dans un Worker de même
 origine). Le code de l'élève y aurait la session de qui lit : il appellerait
 les API du socle en son nom. D'où l'iframe d'origine opaque.
+
+**Renumérotation** : ouvert sous `0.71`, ce chantier devient `0.70.1`
+(Sadik, au début du lot 2 de 0.70) — une suite directe de 0.70.
+
+**Question — où s'exécute le code ?** Sadik : le Markdown est l'affaire du
+socle, qui reprend la main ; seul le code Python s'exécute hors du socle, et
+la sortie est reformatée selon ses exigences. La page d'exécution vit sur
+`py.mpstar.ma`, l'origine de JupyterLite.
+
+**Chemin écarté — un cadre d'origine opaque servi par le socle**
+(`sandbox` sans `allow-same-origin`). Il isolait aussi, mais le code
+restait servi par le socle, et Pyodide, chargé depuis `py.mpstar.ma`, y
+demandait CORS et `Cross-Origin-Resource-Policy`. Sur l'origine de
+JupyterLite, le code est réellement hors du socle, et Pyodide est chez lui.

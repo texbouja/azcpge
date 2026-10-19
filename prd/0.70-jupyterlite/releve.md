@@ -114,13 +114,14 @@ D'où :
 
 ## 7. Ce qui en découle pour la suite
 
+**JupyterLite reste tel quel** (Sadik, 19 oct., au début du lot 2) : les §§ 4
+et 6 disent pourquoi une extension aurait été lourde à tenir à chaque mise à
+jour ; elle n'est pas faite. Restent :
+
 | lot | |
 |---|---|
 | 2 | `jupyter lite build --pyodide pyodide-314.0.6.tar.bz2`, `disablePyPIFallback` ; nginx : `application/wasm`, COOP / COEP ; `py.mpstar.ma` ; épreuve au bloqueur |
-| 4 | `IMarkdownParser` (markdown-it, encadrés, inclusions) et `ILatexTypesetter` (KaTeX, une table `macros`, le préambule) ; encadrés marqués par classes, faute d'attributs `data-*` |
-| 6 | un thème JupyterLab sur nos jetons ; le clair ou le sombre de la plateforme par un paramètre que lit l'extension |
+| 3 | l'habillage : `overrides` des variables `--jp-*` et `adaptive-theme` (§ 5), ou une feuille injectée |
 
-**Pour 0.71** : le bundle servi par `py.mpstar.ma` devra l'être aussi à une
-iframe d'origine opaque — CORS (`Access-Control-Allow-Origin`) et
-`Cross-Origin-Resource-Policy: cross-origin` sur `static/pyodide/`. À
-trancher au lot 1 de 0.71.
+**Pour 0.70.1** : la page d'exécution est servie par le même conteneur,
+même origine que Pyodide — ni CORS, ni en-têtes de ressource croisée.
