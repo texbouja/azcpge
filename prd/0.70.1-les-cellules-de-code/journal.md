@@ -73,3 +73,28 @@ plus 4 s. Le socle n'est pas atteint, rien ne sort. Le tutoriel est posé en
 brouillon au nom de Sadik, dans *Tutoriels*. L'écran du socle lui-même —
 la visionneuse, les cellules montées, au bureau et au téléphone — n'est pas
 éprouvé : il demande une session.
+
+**Question — un tutoriel ou deux ?** Sadik (19 oct.) : en deux. *Python sur
+la plateforme : JupyterLite et les notebooks maison* — JupyterLite à son
+adresse publique, tout vivant dans le navigateur ; les notebooks maison et
+leur but (non pas apprendre Python, mais des documents de matière plus
+vivants), par l'exemple seulement. *Préparer un notebook maison* — où
+l'écrire, la cellule, `@interact` et l'animation, les deux exemples repris
+pas à pas.
+
+**Contradiction — sympy à égalité avec numpy et matplotlib.** Le premier
+tutoriel le mettait en tête. Le programme officiel n'en dit rien : la
+physique-chimie cite matplotlib (courbes, courbes paramétrées, `hist`),
+numpy (`polyfit`, `random.normal`), et de scipy `optimize.bisect` et
+`integrate.odeint` seulement (`data/programmes/phys-mpsi.md`,
+`chim-mpsi.md`). Les exemples s'y tiennent — régression, oscillateur par
+`odeint`, binomiale par `math.comb` (non plus `scipy.stats`), courbe
+paramétrée — ; sympy, utile surtout aux professeurs de mathématiques, aura
+son article à part.
+
+**Relevé** : les cellules des deux tutoriels, en ligne et dans l'ordre —
+4 et 7 cellules au rendu (l'exemple de syntaxe, dans un bloc
+````` ````markdown `````, reste du code) ; aucune erreur, aucune formule
+fautive, rien vers l'extérieur ; le `;` final tait bien la valeur. Le
+brouillon d'origine réécrit sous garde (empreinte et état de brouillon
+vérifiés dans la transaction) ; le second posé en brouillon.
