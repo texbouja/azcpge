@@ -68,6 +68,17 @@ export default [
     },
   },
   {
+    // La page d'exécution de py.mpstar.ma (0.70.1) : une page et son Worker,
+    // servis tels quels, sans construction.
+    files: ["jupyterlite/**/*.{js,mjs}"],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+        ...globals.worker,
+      },
+    },
+  },
+  {
     ignores: [
       ".next/**",
       "node_modules/**",

@@ -35,6 +35,8 @@ COPY --from=construction /site /usr/share/nginx/html
 # public/fonts, et leurs @font-face tirés de app/fonts.css, une seule source
 # (contextes `polices` et `feuilles`, passés par le compose).
 COPY habillage.css /usr/share/nginx/html/azcpge/
+# La page d'exécution des cellules du socle (0.70.1).
+COPY executeur/ /usr/share/nginx/html/azcpge/executeur/
 COPY --from=polices fira-*.woff2 /usr/share/nginx/html/azcpge/fonts/
 COPY --from=feuilles fonts.css /tmp/fonts.css
 RUN sed 's#url(/fonts/#url(fonts/#' /tmp/fonts.css > /usr/share/nginx/html/azcpge/polices.css && rm /tmp/fonts.css

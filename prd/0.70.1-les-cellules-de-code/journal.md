@@ -50,3 +50,15 @@ garde d'origine de 0.41 refuse toute écriture qui n'est pas `same-origin`, et
 une lecture sans CORS reste illisible —, et la politique de contenu du cadre
 interdit au code de l'élève de joindre le socle. L'épreuve du lot 2 le
 vérifie.
+
+**Relevé** (lot 2, banc : Chromium sans tête, une page parente servie sous
+`https://az.mpstar.ma` avec un cookie de session `SameSite=Lax`, les requêtes
+vers `https://py.mpstar.ma` détournées vers l'image d'essai, toute autre
+refusée et notée) : `print` et la valeur d'une cellule ; une intégrale sympy
+en LaTeX ; une variable d'une cellule reprise dans la suivante ; une figure
+matplotlib en SVG, après la valeur ; une erreur, sa trace ramenée à la
+cellule ; `while True: pass`, interrompu — le Worker relancé, la cellule
+suivante exécutée. Vers le socle, `fetch` GET et POST avec
+`credentials: "include"` : refusés dans le navigateur, aucune requête
+n'atteint `az.mpstar.ma`. `micropip.install` d'un paquet absent de Pyodide :
+refusé, PyPI jamais joint. Aucune requête vers l'extérieur.
