@@ -22,9 +22,15 @@ grand écran ; sur un petit, derrière un bouton, à droite de *Plein écran*.
 - **En présentation**, la table s'efface : les diapositives ont leur
   pager.
 - Un document sans titre n'a pas de table, ni de bouton.
+- **Le style de la table** (Sadik, 19 oct., comme ReadTheDocs) : un filet
+  vertical sur la hauteur de la liste seule, et non plus sur celle de la
+  colonne ; le titre où l'on lit prend la couleur, son tronçon du filet
+  avec lui ; un long titre passe à la ligne. La liseuse PDF partage la même
+  liste (`components/lms/liste-de-titres.tsx`).
 
 ## Les lots
 
 | lot | | |
 | --- | --- | --- |
 | 1 | la mesure et la table | la largeur de lecture ; la table, colonne ou bouton ; au téléphone |
+| 2 | la table à la façon de ReadTheDocs | le filet, le titre marqué ; la visionneuse et la liseuse PDF ; au téléphone |

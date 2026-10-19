@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, ListTree, Maximize, Minimize, Presentation }
 import { cn } from "@/lib/utils";
 import { numeroterLesEncadres, rendreDiapositives, rendreParBlocs, type Bloc } from "@/lib/lms/rendu-markdown";
 import { usePreambule } from "@/hooks/use-preambule";
+import { ListeDeTitres } from "@/components/lms/liste-de-titres";
 import { ENCADRES_INTEGRES, feuilleDesEncadres, type TypeDEncadre } from "@/lib/lms/encadres";
 import type { Cible } from "@/lib/lms/recherche-inverse";
 import type { SourceDeTexte } from "@/lib/lms/source-de-texte";
@@ -309,26 +310,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
     document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" });
   };
   const avecTable = lecture && !presentation && titres.length > 0;
-  const plusHaut = titres.reduce((m, t) => Math.min(m, t.niveau), 3);
-  const table = (
-    <ul className="space-y-0.5 text-sm">
-      {titres.map((x) => (
-        <li key={x.id}>
-          <button
-            type="button"
-            onClick={() => allerAuTitre(x.id)}
-            style={{ paddingInlineStart: `${0.5 + (x.niveau - plusHaut) * 0.85}rem` }}
-            className={cn(
-              "block w-full truncate rounded py-1 pe-2 text-start hover:bg-muted",
-              x.id === titreCourant ? "font-medium text-primary" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {x.texte}
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
+  const table = <ListeDeTitres entrees={titres.map((x) => ({ cle: x.id, texte: x.texte, niveau: x.niveau, actif: x.id === titreCourant, aller: () => allerAuTitre(x.id) }))} />;
   const boutonDeTable = (flottant: boolean) =>
     avecTable && (
       <button
@@ -456,7 +438,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
           </div>
           {/* À droite (Sadik, 10 oct.) : la barre latérale de l'application tient la gauche. */}
           {avecTable && (
-            <nav aria-label={t("sommaire")} className="hidden w-64 flex-none overflow-y-auto border-s border-border px-2 py-4 xl:block">
+            <nav aria-label={t("sommaire")} className="hidden w-64 flex-none overflow-y-auto px-3 py-4 xl:block">
               {table}
             </nav>
           )}

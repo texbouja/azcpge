@@ -22,6 +22,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { sectionDeLaPage, sommaireDuPdf, type DocumentPdf, type EntreeDeSommaire } from "@/lib/lms/sommaire-pdf";
+import { ListeDeTitres } from "@/components/lms/liste-de-titres";
 import "pdfjs-dist/web/pdf_viewer.css";
 import "@/components/lms/liseuse-pdf.css";
 import "@/components/lms/editeur/editeur.css";
@@ -364,7 +365,6 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
 
   const section = sectionDeLaPage(sommaire, ici);
   const avecPanneau = sommaire.length > 0 || marques.length > 0;
-  const plusHaut = sommaire.reduce((m, e) => Math.min(m, e.niveau), 5);
   const pret = etat === "pret" && total > 0;
 
   const panneau = (
@@ -372,24 +372,16 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
       {sommaire.length > 0 && (
         <section>
           <h3 className="mb-1 px-2 text-xs font-medium text-muted-foreground">{t("sommaire")}</h3>
-          <ul className="space-y-0.5 text-sm">
-            {sommaire.map((e, i) => (
-              <li key={i}>
-                <button
-                  type="button"
-                  onClick={() => allerAuSignet(e)}
-                  style={{ paddingInlineStart: `${0.5 + (e.niveau - plusHaut) * 0.85}rem` }}
-                  className={cn(
-                    "flex w-full items-baseline gap-2 rounded py-1 pe-2 text-start hover:bg-muted",
-                    e === section ? "font-medium text-primary" : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  <span className="min-w-0 flex-1 truncate">{e.titre}</span>
-                  <span className="flex-none text-xs tabular-nums opacity-70">{e.page}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <ListeDeTitres
+            entrees={sommaire.map((e, i) => ({
+              cle: String(i),
+              texte: e.titre,
+              niveau: e.niveau,
+              actif: e === section,
+              apres: <span className="flex-none text-xs tabular-nums opacity-70">{e.page}</span>,
+              aller: () => allerAuSignet(e),
+            }))}
+          />
         </section>
       )}
       {marques.length > 0 && (
@@ -612,7 +604,7 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
         </div>
         {/* À droite, comme la table d'un document (0.32.6). */}
         {avecPanneau && (
-          <nav aria-label={t("sommaire")} className={cn("hidden w-64 flex-none overflow-y-auto border-s border-border px-2 py-4 xl:block", pleinEcran && "pt-14")}>
+          <nav aria-label={t("sommaire")} className={cn("hidden w-64 flex-none overflow-y-auto px-3 py-4 xl:block", pleinEcran && "pt-14")}>
             {panneau}
           </nav>
         )}
