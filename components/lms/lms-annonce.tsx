@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
+import { ChampsDesPieces, usePiecesDuMur } from "@/components/lms/pieces-du-mur";
 
 /** L'éditeur de *Planche* (0.34.2), chargé à l'ouverture de la modale. */
 const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
@@ -28,19 +29,31 @@ export function LmsAnnonce({ matiereId, cibles, ciblesParDefaut, onFerme, onFait
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const champ = "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
+  // Les fichiers (0.66) : après l'annonce et son courrier. Un nouvel essai ne renvoie qu'eux.
+  const pieces = usePiecesDuMur("annonce", null);
+  const [creee, setCreee] = useState<{ id: string; envoyes: number } | null>(null);
 
   const envoyer = async (e: React.FormEvent) => {
     e.preventDefault();
     setEnCours(true);
     setErreur(null);
     try {
+      if (creee) {
+        const refus = await pieces.envoyer(creee.id);
+        return refus ? setErreur(refus) : onFait(creee.envoyes);
+      }
       const reponse = await apiFetch("/api/lms/annonces", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
         body: JSON.stringify({ matiereId, classeIds, sujet, texte }),
       });
-      const corps = (await reponse.json().catch(() => ({}))) as { envoyes?: number; error?: string };
+      const corps = (await reponse.json().catch(() => ({}))) as { id?: string; envoyes?: number; error?: string };
       if (!reponse.ok) return setErreur(corps.error ?? "indisponible");
+      if (corps.id) {
+        setCreee({ id: corps.id, envoyes: corps.envoyes ?? 0 });
+        const refus = await pieces.envoyer(corps.id);
+        if (refus) return setErreur(refus);
+      }
       onFait(corps.envoyes ?? 0);
     } catch {
       setErreur("indisponible");
@@ -82,6 +95,7 @@ export function LmsAnnonce({ matiereId, cibles, ciblesParDefaut, onFerme, onFait
               <EditeurMarkdown valeur={texte} onChange={setTexte} />
             </div>
           </div>
+          <ChampsDesPieces pieces={pieces} />
           {cleErreur && <p className="text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur) : t("erreur_indisponible")}</p>}
         </div>
         <footer className="sticky bottom-0 flex justify-end gap-2 border-t border-border bg-background px-4 py-3">

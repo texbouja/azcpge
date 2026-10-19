@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { lmsDossiers, lmsMurFichiers } from '@/db/schema';
-import { FORMATS_DE_PIECE } from '@/lib/files/formats';
+import { estUneImage, FICHIERS_MAX, nomDuFichier, REPERE_D_ILLUSTRATION, TAILLE_MAX, typeDuNom } from '@/lib/lms/mur-fichiers-noms';
 import { creer, lireNoeuds, nomPourLeDrive, supprimer, TOUT } from '@/lib/lms/fichiers';
 import { principaux } from '@/lib/lms/publications';
 import { trouverLeCompteLms } from '@/lib/lms/arborescence';
@@ -23,6 +23,7 @@ type Base = ReturnType<typeof baseSis>;
  * le téléversement ordinaire, ou de *Fichiers* — puis se range dans `lms` : une
  * copie, comptée au quota de qui l'a déposé.
  */
+export { estUneImage, FORMATS_DU_MUR, nomDuFichier, REPERE_D_ILLUSTRATION, typeDuNom } from '@/lib/lms/mur-fichiers-noms';
 export type GenreDObjet = 'annonce' | 'article';
 export interface Objet {
   genre: GenreDObjet;
@@ -37,14 +38,6 @@ export interface FichierDuMur {
   illustration: boolean;
 }
 
-/** Le repère du texte qui place l'illustration : `![[illustration]]`. */
-export const REPERE_D_ILLUSTRATION = 'illustration';
-
-/** Les formats admis : ceux des pièces de publications, et le SVG des figures. */
-export const FORMATS_DU_MUR: readonly string[] = [...FORMATS_DE_PIECE, 'svg'];
-export const TAILLE_MAX = 25 * 1024 * 1024;
-export const FICHIERS_MAX = 30;
-
 export class FichierRefuse extends Error {
   constructor(
     message: string,
@@ -53,42 +46,6 @@ export class FichierRefuse extends Error {
     super(message);
     this.name = 'FichierRefuse';
   }
-}
-
-const extension = (nom: string) => /\.([A-Za-z0-9]+)$/.exec(nom)?.[1]?.toLowerCase() ?? '';
-
-/** Le type d'un fichier, tiré de son extension — jamais de ce que déclare le navigateur. */
-const TYPES: Record<string, string> = {
-  pdf: 'application/pdf',
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  webp: 'image/webp',
-  gif: 'image/gif',
-  svg: 'image/svg+xml',
-  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  odt: 'application/vnd.oasis.opendocument.text',
-  ods: 'application/vnd.oasis.opendocument.spreadsheet',
-  odp: 'application/vnd.oasis.opendocument.presentation'
-};
-export const typeDuNom = (nom: string) => TYPES[extension(nom)] ?? 'application/octet-stream';
-export const estUneImage = (nom: string) => ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(extension(nom));
-
-/**
- * **Le nom d'un fichier joint**, tel que le texte l'appellera par `![[nom]]` :
- * sans crochets, barre ni dièse (que `![[…]]` ne lirait pas), ni barre
- * oblique ; une extension admise. Pur.
- */
-export function nomDuFichier(voulu: string): string | null {
-  const nom = voulu
-    .normalize('NFC')
-    .replace(/[[\]|#/\\\n\r\t]+/g, '-')
-    .trim()
-    .slice(0, 120);
-  if (!nom || nom === REPERE_D_ILLUSTRATION || !FORMATS_DU_MUR.includes(extension(nom))) return null;
-  return nom;
 }
 
 const colonne = (genre: GenreDObjet) => (genre === 'annonce' ? lmsMurFichiers.annonceId : lmsMurFichiers.articleId);

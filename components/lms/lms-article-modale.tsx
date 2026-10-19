@@ -9,6 +9,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { Superposition } from "@/components/sis/superposition";
 import { cn } from "@/lib/utils";
+import { ChampsDesPieces, usePiecesDuMur } from "@/components/lms/pieces-du-mur";
 import type { ArticleLu } from "@/components/lms/types";
 
 /** L'éditeur de *Planche*, chargé à l'ouverture de la modale. */
@@ -50,18 +51,31 @@ export function LmsArticleModale({ rubrique, modifier, onFerme, onEnregistre }: 
       .catch(() => setErreur("indisponible"));
   }, [modifier]);
 
+  // Les fichiers (0.66) : envoyés une fois l'article écrit ; un nouvel essai le modifie, sans le recréer.
+  const pieces = usePiecesDuMur("article", modifier ?? null);
+  const [cree, setCree] = useState<string | null>(null);
+  const cible = modifier ?? cree;
+
   const enregistrer = async (publier: boolean) => {
     setEnCours(publier ? "publier" : "brouillon");
     setErreur(null);
     setFautifs([]);
     try {
-      const r = await apiFetch(modifier ? `/api/lms/blog/${modifier}` : "/api/lms/blog", {
-        method: modifier ? "PATCH" : "POST",
+      const r = await apiFetch(cible ? `/api/lms/blog/${cible}` : "/api/lms/blog", {
+        method: cible ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
         body: JSON.stringify({ titre, resume, texte, publier, rubrique }),
       });
       const c = (await r.json().catch(() => ({}))) as { id?: string; error?: string; champs?: string[] };
-      if (r.ok) return onEnregistre(modifier ?? c.id ?? "");
+      if (r.ok) {
+        const id = cible ?? c.id ?? "";
+        if (id) {
+          setCree(id);
+          const refus = await pieces.envoyer(id);
+          if (refus) return setErreur(refus);
+        }
+        return onEnregistre(id);
+      }
       setErreur(c.error ?? "indisponible");
       setFautifs(c.champs ?? []);
     } catch {
@@ -113,6 +127,7 @@ export function LmsArticleModale({ rubrique, modifier, onFerme, onEnregistre }: 
                   <EditeurMarkdown valeur={texte} onChange={setTexte} />
                 </div>
               </div>
+              <ChampsDesPieces pieces={pieces} />
             </>
           )}
           {cleErreur && <p className="text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur) : t("erreur_indisponible")}</p>}

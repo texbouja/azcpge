@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
       detail: `${classeIds.length} classe(s) · ${envoyes} élève(s) · annonce ${annonceId}`
     });
 
-    return NextResponse.json({ envoyes });
+    return NextResponse.json({ id: annonceId, envoyes });
   } catch (error) {
     return echec(error);
   }

@@ -8,6 +8,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { Superposition } from "@/components/sis/superposition";
 import { cn } from "@/lib/utils";
+import { ChampsDesPieces, usePiecesDuMur } from "@/components/lms/pieces-du-mur";
 import type { AnnonceAModifier, PublicPossible } from "@/components/lms/types";
 import { publicDansLaModale } from "@/lib/lms/public-dans-la-modale";
 
@@ -194,19 +195,33 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee, modifier }: LmsNouvelle
     [possible]
   );
 
+  // Les fichiers (0.66) : envoyés une fois l'annonce écrite. Si leur envoi
+  // échoue, l'annonce existe : un nouvel essai la modifie, sans la recréer.
+  const pieces = usePiecesDuMur("annonce", modifier ?? null);
+  const [creee, setCreee] = useState<string | null>(null);
+  const cible = modifier ?? creee;
+
   const publier = async (e: React.FormEvent) => {
     e.preventDefault();
     setEnCours(true);
     setErreur(null);
     setFautifs([]);
     try {
-      const r = await apiFetch(modifier ? `/api/lms/mur/${modifier}` : "/api/lms/mur", {
-        method: modifier ? "PATCH" : "POST",
+      const r = await apiFetch(cible ? `/api/lms/mur/${cible}` : "/api/lms/mur", {
+        method: cible ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
         body: JSON.stringify({ titre, texte, classeIds: [...classes], eleves: [...eleves], professeurs: [...professeurs] }),
       });
-      if (r.ok) return onPubliee();
-      const c = (await r.json().catch(() => ({}))) as { error?: string; champs?: string[] };
+      const c = (await r.json().catch(() => ({}))) as { id?: string; error?: string; champs?: string[] };
+      if (r.ok) {
+        const id = cible ?? c.id ?? null;
+        if (id) {
+          setCreee(id);
+          const refus = await pieces.envoyer(id);
+          if (refus) return setErreur(refus);
+        }
+        return onPubliee();
+      }
       setErreur(c.error ?? "indisponible");
       setFautifs(c.champs ?? []);
     } catch {
@@ -269,6 +284,7 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee, modifier }: LmsNouvelle
               {pret && <EditeurMarkdown valeur={texte} onChange={setTexte} />}
             </div>
           </div>
+          <ChampsDesPieces pieces={pieces} />
           {cleErreur && <p className="text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur) : t("erreur_indisponible")}</p>}
         </div>
         <footer className="sticky bottom-0 flex justify-end gap-2 border-t border-border bg-background px-4 py-3">
