@@ -40,6 +40,7 @@ import DOMPurify from 'dompurify';
 import { sansSources } from '@/lib/sis/banque';
 import { sansEntete } from '@/lib/lms/entete';
 import { macrosDuPreambule } from '@/lib/lms/preambule';
+import { REPERE_D_ILLUSTRATION } from '@/lib/lms/mur-fichiers-noms';
 
 export interface OptionsDeRendu {
   /** Par nom de fichier du dossier : l'adresse où l'image se lit (une URL d'objet). */
@@ -122,6 +123,8 @@ function moteur(options: OptionsDeRendu): MarkdownIt {
     const url = !page ? images?.get(nom) : undefined;
     // Une figure en SVG (0.64) : dessinée au trait sombre, l'écran sombre l'inverse.
     if (url) return `<img class="md-image${/\.svg$/i.test(nom) ? ' md-figure' : ''}" src="${echapper(url)}" alt="${echapper(nom)}">`;
+    // L'illustration d'une publication du Mur (0.66) : absente, elle ne montre rien.
+    if (nom === REPERE_D_ILLUSTRATION) return '';
     return `<span class="md-inclusion">▣ ${echapper(nom)}${page ? ` · p. ${echapper(page)}` : ''}</span>`;
   };
   // **Une cellule de code** (0.70.1) : ```python exec — un bloc de code

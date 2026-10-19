@@ -45,6 +45,8 @@ export interface PlancheHtmlProps {
   /** Le compte où vit le dépôt (`lms`). */
   compte: string | null;
   className?: string;
+  /** Des images déjà adressées, par nom (0.66) : celles d'une annonce du Mur, servies par le socle. */
+  images?: ReadonlyMap<string, string>;
 }
 
 /** Les types d'encadré du centre, lus une fois par page. */
@@ -128,7 +130,7 @@ function useInclusions(texte: string, depots: DepotLisible[], compte: string | n
   }, [depots, version]);
 }
 
-export function PlancheHtml({ texte, eleve, programme, depots, compte, className }: PlancheHtmlProps) {
+export function PlancheHtml({ texte, eleve, programme, depots, compte, className, images: donnees }: PlancheHtmlProps) {
   const [encadres, setEncadres] = useState<TypeDEncadre[] | undefined>(undefined);
   useEffect(() => {
     let vivant = true;
@@ -138,7 +140,9 @@ export function PlancheHtml({ texte, eleve, programme, depots, compte, className
     };
   }, []);
 
-  const { images, pages } = useInclusions(texte, depots, compte);
+  const inclusions = useInclusions(texte, depots, compte);
+  const pages = inclusions.pages;
+  const images = useMemo(() => (donnees ? new Map([...inclusions.images, ...donnees]) : inclusions.images), [inclusions.images, donnees]);
   const macros = usePreambule();
   const html = useMemo(() => rendreMarkdown(texte, { images, pages, encadres, macros }), [texte, images, pages, encadres, macros]);
 

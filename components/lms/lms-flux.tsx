@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { creerSource } from "@/lib/lms/source-de-texte";
 import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
 import { PlancheHtml } from "@/components/lms/planche-html";
+import { adresseDuFichier, imagesDuMur, ListeDesPieces } from "@/components/lms/pieces-du-mur";
 import { HREF_MUR_ANNONCES } from "@/lib/mur/adresses";
 import { Fil, type EtatDuFil } from "@/components/fils/fil";
 import type { AnnonceVue } from "@/components/lms/types";
@@ -290,6 +291,7 @@ function CarteDAnnonce({ annonce: a, onRetiree, onChangee, onLire }: { annonce: 
     if (c.firstElementChild) o.observe(c.firstElementChild);
     return () => o.disconnect();
   }, [a.texte]);
+  const imagesDeLaCarte = useMemo(() => imagesDuMur("annonce", a.id, a.fichiers, null), [a.id, a.fichiers]);
   return (
     <article className="rounded-lg border border-border bg-background">
       <header className="border-b border-border px-4 pt-3 pb-2.5">
@@ -301,10 +303,12 @@ function CarteDAnnonce({ annonce: a, onRetiree, onChangee, onLire }: { annonce: 
         <SousTitre a={a} />
       </header>
       <div className="space-y-2 px-4 py-3">
+        {/* L'illustration (0.66), en tête de la carte ; le texte de la carte ne la répète pas. */}
+        {a.illustration && <img src={adresseDuFichier("annonce", a.id, a.illustration)} alt="" loading="lazy" className="max-h-56 w-full rounded-md bg-muted object-cover" />}
         {a.texte.trim() && (
           <div className="relative">
             <div ref={cadre} className="max-h-[20rem] overflow-hidden">
-              <PlancheHtml texte={a.texte} depots={[]} compte={null} className="text-sm break-words" />
+              <PlancheHtml texte={a.texte} depots={[]} compte={null} images={imagesDeLaCarte} className="text-sm break-words" />
             </div>
             {depasse && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background to-transparent" />}
           </div>
@@ -361,6 +365,7 @@ function LectureDAnnonce({ id, onRetour, onChangee, onRetiree }: { id: string; o
   }, [id, version]);
   const texte = a?.texte;
   const source = useMemo(() => (texte === undefined ? null : creerSource(texte)), [texte]);
+  const imagesDuTexte = useMemo(() => (a ? imagesDuMur("annonce", a.id, a.fichiers, a.illustration) : undefined), [a]);
   const menu = useMenuDAnnonce(
     a ?? ({ id, titre: "", epinglee: false, gestes: { modifier: false, retirer: false, epingler: false } } as AnnonceVue),
     () => {
@@ -385,6 +390,7 @@ function LectureDAnnonce({ id, onRetour, onChangee, onRetiree }: { id: string; o
       ) : (
         <VisionneuseMarkdown
           source={source}
+          images={imagesDuTexte}
           lecture
           className="mx-4 mb-4 min-h-0 flex-1 rounded-md border border-border"
           avant={
@@ -401,6 +407,7 @@ function LectureDAnnonce({ id, onRetour, onChangee, onRetiree }: { id: string; o
               <div className="mt-4">
                 <LienDeLAnnonce a={a} />
               </div>
+              <ListeDesPieces genre="annonce" id={a.id} fichiers={a.fichiers} />
               <section className="mt-6 border-t border-border pt-3">
                 <h2 className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium">
                   <MessageSquare className="w-4 h-4" />

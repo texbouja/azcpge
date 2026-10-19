@@ -10,6 +10,7 @@ import { gestesSurLAnnonce, lienDeLAnnonce, publicRetenu, type Annonce, type Lec
 import { cohortesDeLActeur } from '@/lib/lms/acces';
 import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 import type { AnnonceVue, PublicPossible } from '@/components/lms/types';
+import { fichiersDes } from '@/lib/lms/mur-fichiers';
 
 /**
  * Le lecteur d'une adresse : ses classes, ses activités. `tout` : la portée
@@ -70,7 +71,7 @@ export async function vuesDesAnnonces(mur: Pick<Mur, 'base' | 'fuseau'>, lecteur
   const lesCohortes = [...new Set(annonces.map((a) => a.cohorteId).filter((k): k is string => !!k))];
   const ids = annonces.map((a) => a.id);
   const lesPublications = [...new Set(annonces.map((a) => a.publicationId).filter((p): p is string => !!p))];
-  const [noms, nomsDeCohorte, comptes, publications] = await Promise.all([
+  const [noms, nomsDeCohorte, comptes, publications, fichiers] = await Promise.all([
     auteurs.length ? base.select({ email: personnes.email, prenom: personnes.prenom, nom: personnes.nom }).from(personnes).where(inArray(personnes.email, auteurs)) : [],
     lesCohortes.length ? base.select({ id: cohortes.id, nom: cohortes.nom }).from(cohortes).where(inArray(cohortes.id, lesCohortes)) : [],
     // Les commentaires de chaque annonce, ceux qu'on n'a pas masqués.
@@ -88,7 +89,9 @@ export async function vuesDesAnnonces(mur: Pick<Mur, 'base' | 'fuseau'>, lecteur
           .select({ id: lmsPublications.id, titre: lmsPublications.titre, description: lmsPublications.description })
           .from(lmsPublications)
           .where(inArray(lmsPublications.id, lesPublications))
-      : []
+      : [],
+    // Ses fichiers et son illustration (0.66).
+    fichiersDes(base, 'annonce', ids)
   ]);
   const publication = new Map(publications.map((p) => [p.id, p]));
   const nomDe = new Map(noms.map((n) => [n.email.toLowerCase(), nomAffiche(n.prenom, n.nom)]));
@@ -107,7 +110,9 @@ export async function vuesDesAnnonces(mur: Pick<Mur, 'base' | 'fuseau'>, lecteur
     texte: a.texte ?? (a.publicationId ? publication.get(a.publicationId)?.description : null) ?? '',
     lien: lienDeLAnnonce(a, lecteur),
     gestes: gestesSurLAnnonce(lecteur, a),
-    commentaires: commentaires.get(a.id) ?? 0
+    commentaires: commentaires.get(a.id) ?? 0,
+    fichiers: fichiers.get(a.id)?.fichiers ?? [],
+    illustration: fichiers.get(a.id)?.illustration ?? null
   }));
 }
 

@@ -6,6 +6,7 @@ import { etiquettesDes, gestesSurLArticle, type Article, type Blogueur } from '@
 import { tempsDeLecture } from '@/lib/lms/etiquettes';
 import type { Mur } from '@/lib/lms/mur-route';
 import type { ArticleLu, ArticleVue } from '@/components/lms/types';
+import { fichiersDes } from '@/lib/lms/mur-fichiers';
 
 /** Qui lit le blog : le lecteur du mur (0.36). */
 export const blogueurDe = (mur: Pick<Mur, 'lecteur'>): Blogueur => ({ adresse: mur.lecteur.adresse, tenir: !!mur.lecteur.tenir });
@@ -22,7 +23,7 @@ export async function vuesDesArticles(mur: Pick<Mur, 'base' | 'fuseau' | 'lecteu
   const { base } = mur;
   const ids = articles.map((a) => a.id);
   const qui = blogueurDe(mur);
-  const [noms, etiquettes, comptes] = await Promise.all([
+  const [noms, etiquettes, comptes, fichiers] = await Promise.all([
     nomsDes(base, [...new Set(articles.map((a) => a.auteur))]),
     etiquettesDes(base, ids),
     ids.length
@@ -32,7 +33,9 @@ export async function vuesDesArticles(mur: Pick<Mur, 'base' | 'fuseau' | 'lecteu
           .innerJoin(filsMessages, eq(filsMessages.filId, fils.id))
           .where(and(eq(fils.nature, 'article'), inArray(fils.objetId, ids), isNull(filsMessages.masqueLe)))
           .groupBy(fils.objetId)
-      : []
+      : [],
+    // Ses fichiers et son illustration (0.66).
+    fichiersDes(base, 'article', ids)
   ]);
   const commentaires = new Map(comptes.map((c) => [c.id, c.n]));
   const mural = (d: Date | null) => (d ? heureMuraleDuCentre(d, mur.fuseau) : null);
@@ -51,7 +54,9 @@ export async function vuesDesArticles(mur: Pick<Mur, 'base' | 'fuseau' | 'lecteu
       minutes: tempsDeLecture(a.texte),
       etiquettes: etiquettes.get(a.id) ?? [],
       commentaires: commentaires.get(a.id) ?? 0,
-      gestes: { modifier: g.modifier, retirer: g.retirer, epingler: g.epingler }
+      gestes: { modifier: g.modifier, retirer: g.retirer, epingler: g.epingler },
+      fichiers: fichiers.get(a.id)?.fichiers ?? [],
+      illustration: fichiers.get(a.id)?.illustration ?? null
     };
   });
 }

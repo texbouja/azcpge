@@ -112,6 +112,10 @@ export interface AnnonceVue {
   gestes: { modifier: boolean; retirer: boolean; epingler: boolean };
   /** Les commentaires non masqués. */
   commentaires: number;
+  /** Ses fichiers joints (0.66) : le texte les appelle par `![[nom]]`. */
+  fichiers: Array<{ nom: string; taille: number }>;
+  /** Le nom de son illustration (0.66), sur la carte et à `![[illustration]]` ; nulle s'il n'y en a pas. */
+  illustration: string | null;
 }
 
 /** Ce que `GET /api/lms/mur/public` rend : les élèves par classe, les professeurs par matière (0.34). */
@@ -132,6 +136,10 @@ export interface ArticleVue {
   etiquettes: string[];
   commentaires: number;
   gestes: { modifier: boolean; retirer: boolean; epingler: boolean };
+  /** Ses fichiers joints (0.66) : le texte les appelle par `![[nom]]`. */
+  fichiers: Array<{ nom: string; taille: number }>;
+  /** Le nom de son illustration (0.66), sur la carte et à `![[illustration]]` ; nulle s'il n'y en a pas. */
+  illustration: string | null;
 }
 
 /** Un article ouvert : sa carte, et son texte (0.36). */

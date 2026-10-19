@@ -59,6 +59,25 @@ export async function lesFichiers(base: Base, objet: Objet): Promise<FichierDuMu
     .orderBy(asc(lmsMurFichiers.deposeLe), asc(lmsMurFichiers.nom));
 }
 
+/** **Les fichiers de plusieurs publications**, d'une lecture : pour leurs cartes. */
+export async function fichiersDes(base: Base, genre: GenreDObjet, ids: string[]): Promise<Map<string, { fichiers: Array<{ nom: string; taille: number }>; illustration: string | null }>> {
+  const vues = new Map(ids.map((id) => [id, { fichiers: [] as Array<{ nom: string; taille: number }>, illustration: null as string | null }]));
+  if (!ids.length) return vues;
+  const col = colonne(genre);
+  const lignes = await base
+    .select({ objet: col, nom: lmsMurFichiers.nom, taille: lmsMurFichiers.taille, illustration: lmsMurFichiers.illustration })
+    .from(lmsMurFichiers)
+    .where(inArray(col, ids))
+    .orderBy(asc(lmsMurFichiers.deposeLe), asc(lmsMurFichiers.nom));
+  for (const l of lignes) {
+    const v = l.objet ? vues.get(l.objet) : undefined;
+    if (!v) continue;
+    v.fichiers.push({ nom: l.nom, taille: l.taille });
+    if (l.illustration) v.illustration = l.nom;
+  }
+  return vues;
+}
+
 /** L'illustration de chaque publication, s'il y en a une : son nom. */
 export async function lesIllustrations(base: Base, genre: GenreDObjet, ids: string[]): Promise<Map<string, string>> {
   if (!ids.length) return new Map();

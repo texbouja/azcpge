@@ -168,3 +168,15 @@ describe('les cellules de code (0.70.1)', () => {
     expect(html).toContain('<code class="language-python">');
   });
 });
+
+describe('l’illustration d’une publication du Mur (0.66)', () => {
+  it('absente, ![[illustration]] ne montre rien ; présente, l’image', () => {
+    expect(rendreMarkdown('Avant\n\n![[illustration]]\n\nAprès')).not.toContain('▣');
+    const html = rendreMarkdown('![[illustration]]', { images: new Map([['illustration', '/api/lms/blog/a/fichiers/corde.jpg']]) });
+    expect(html).toContain('src="/api/lms/blog/a/fichiers/corde.jpg"');
+  });
+
+  it('un autre fichier absent garde son repère', () => {
+    expect(rendreMarkdown('![[figure.png]]')).toContain('▣ figure.png');
+  });
+});

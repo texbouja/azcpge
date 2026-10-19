@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Copy, ImageIcon, Paperclip, X } from "lucide-react";
+import { Copy, Download, ImageIcon, Paperclip, X } from "lucide-react";
 import { DepuisFichiers } from "@/components/files/depuis-fichiers";
-import { apiFetch } from "@/lib/browser-navigation";
+import { apiFetch, getPathPrefix } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
 import { cn, formatFileSize } from "@/lib/utils";
@@ -12,6 +12,42 @@ import { estUneImage, FORMATS_DU_MUR, nomDuFichier, REPERE_D_ILLUSTRATION } from
 
 export type GenreDuMur = "annonce" | "article";
 const racineDe = (genre: GenreDuMur) => (genre === "annonce" ? "/api/lms/mur" : "/api/lms/blog");
+
+/** L'adresse d'un fichier joint, que le socle sert à qui lit la publication (0.66). */
+export const adresseDuFichier = (genre: GenreDuMur, id: string, nom: string) => `${getPathPrefix()}${racineDe(genre)}/${encodeURIComponent(id)}/fichiers/${encodeURIComponent(nom)}`;
+
+/**
+ * **Les images d'une publication**, pour le rendu : `![[nom]]` pour chacune,
+ * et `![[illustration]]` pour l'illustration. Sans illustration, la clé manque :
+ * le repère ne montre rien.
+ */
+export function imagesDuMur(genre: GenreDuMur, id: string, fichiers: Array<{ nom: string }>, illustration: string | null): Map<string, string> {
+  const images = new Map(fichiers.filter((f) => estUneImage(f.nom)).map((f) => [f.nom, adresseDuFichier(genre, id, f.nom)]));
+  if (illustration) images.set(REPERE_D_ILLUSTRATION, adresseDuFichier(genre, id, illustration));
+  return images;
+}
+
+/** **Les pièces jointes**, sous le texte d'une publication ouverte : chacune se télécharge. */
+export function ListeDesPieces({ genre, id, fichiers }: { genre: GenreDuMur; id: string; fichiers: Array<{ nom: string; taille: number }> }) {
+  const t = useTranslations("lms");
+  if (!fichiers.length) return null;
+  return (
+    <section className="mt-6 border-t border-border pt-3" aria-label={t("mur_pieces")}>
+      <h2 className="mb-1 text-xs font-medium text-muted-foreground">{t("mur_pieces")}</h2>
+      <ul className="space-y-0.5">
+        {fichiers.map((f) => (
+          <li key={f.nom}>
+            <a href={`${adresseDuFichier(genre, id, f.nom)}?telecharger`} download={f.nom} className="inline-flex max-w-full items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-muted">
+              <Download className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 truncate">{f.nom}</span>
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{formatFileSize(f.taille)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 interface Joint {
   id: string;
