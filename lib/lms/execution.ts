@@ -8,23 +8,30 @@
  * plus haut sert plus bas. Elles s'exécutent une à une, dans l'ordre où on
  * les lance. *Interrompre* relance le Python de la page : son état est perdu,
  * le compte des exécutions repart.
+ *
+ * **@interact** (0.70.3) : une sortie `interact` décrit les contrôles d'une
+ * interaction ; les sorties de sa fonction portent sa `zone`. `interagir`
+ * la réexécute aux valeurs données, dans la même file que les cellules.
  */
-export type GenreDeSortie = 'flux' | 'erreur-flux' | 'texte' | 'latex' | 'svg' | 'png' | 'markdown' | 'erreur';
+export type GenreDeSortie = 'flux' | 'erreur-flux' | 'texte' | 'latex' | 'svg' | 'png' | 'markdown' | 'erreur' | 'interact';
 export interface Sortie {
   genre: GenreDeSortie;
   texte: string;
+  /** L'interaction dont la fonction l'a produite (0.70.3). */
+  zone?: string;
 }
 export type Issue = 'ok' | 'erreur' | 'interrompue';
 
 interface Demande {
   id: string;
-  code: string;
+  /** Une cellule, ou une interaction à réexécuter. */
+  message: { type: 'executer'; code: string } | { type: 'interagir'; interaction: string; valeurs: Record<string, unknown> };
   surSortie: (s: Sortie) => void;
-  surDebut: (numero: number) => void;
+  surDebut?: (numero: number) => void;
   fin: (issue: Issue) => void;
 }
 
-const GENRES = new Set<GenreDeSortie>(['flux', 'erreur-flux', 'texte', 'latex', 'svg', 'png', 'markdown', 'erreur']);
+const GENRES = new Set<GenreDeSortie>(['flux', 'erreur-flux', 'texte', 'latex', 'svg', 'png', 'markdown', 'erreur', 'interact']);
 
 export class Execution {
   private cadre: HTMLIFrameElement | null = null;
@@ -41,9 +48,17 @@ export class Execution {
   }
 
   /** Lance une cellule ; la promesse se tient à sa fin, quelle qu'elle soit. */
-  executer(code: string, rappels: Pick<Demande, 'surSortie' | 'surDebut'>): Promise<Issue> {
+  executer(code: string, rappels: { surSortie: (s: Sortie) => void; surDebut: (numero: number) => void }): Promise<Issue> {
     return new Promise((fin) => {
-      this.file.push({ id: `c${++this.suite}`, code, ...rappels, fin });
+      this.file.push({ id: `c${++this.suite}`, message: { type: 'executer', code }, ...rappels, fin });
+      void this.avancer();
+    });
+  }
+
+  /** Réexécute la fonction d'une interaction aux valeurs données ; le compte des exécutions ne bouge pas. */
+  interagir(interaction: string, valeurs: Record<string, unknown>, surSortie: (s: Sortie) => void): Promise<Issue> {
+    return new Promise((fin) => {
+      this.file.push({ id: `c${++this.suite}`, message: { type: 'interagir', interaction, valeurs }, surSortie, fin });
       void this.avancer();
     });
   }
@@ -94,13 +109,13 @@ export class Execution {
     if (this.enCours || !this.file.length) return;
     const d = this.file.shift()!;
     this.enCours = d;
-    d.surDebut(++this.compte);
-    this.cadre?.contentWindow?.postMessage({ type: 'executer', id: d.id, code: d.code }, this.origine);
+    if (d.message.type === 'executer') d.surDebut?.(++this.compte);
+    this.cadre?.contentWindow?.postMessage({ ...d.message, id: d.id }, this.origine);
   }
 
   private recevoir(e: MessageEvent) {
     if (e.origin !== this.origine || e.source !== this.cadre?.contentWindow) return;
-    const m = e.data as { type?: string; id?: string; genre?: string; texte?: string; ok?: boolean };
+    const m = e.data as { type?: string; id?: string; genre?: string; texte?: string; zone?: unknown; ok?: boolean };
     if (m?.type === 'prete') {
       this.surPrete?.();
       this.surPrete = null;
@@ -109,7 +124,7 @@ export class Execution {
     const d = this.enCours;
     if (!d || m.id !== d.id) return;
     if (m.type === 'sortie' && GENRES.has(m.genre as GenreDeSortie) && typeof m.texte === 'string') {
-      d.surSortie({ genre: m.genre as GenreDeSortie, texte: m.texte });
+      d.surSortie({ genre: m.genre as GenreDeSortie, texte: m.texte, ...(typeof m.zone === 'string' ? { zone: m.zone } : {}) });
     } else if (m.type === 'fini') {
       this.enCours = null;
       d.fin(m.ok ? 'ok' : 'erreur');

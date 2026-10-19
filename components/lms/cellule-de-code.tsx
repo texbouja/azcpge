@@ -7,6 +7,7 @@ import { Play, RotateCcw, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Execution, Issue, Sortie } from "@/lib/lms/execution";
 import { SortieDeCellule } from "@/components/lms/sortie-de-cellule";
+import { InteractionDeCellule, lireLaDescription } from "@/components/lms/interaction-de-cellule";
 
 /**
  * **Une cellule de code** (chantier 0.70.1) — le code d'un bloc
@@ -14,6 +15,13 @@ import { SortieDeCellule } from "@/components/lms/sortie-de-cellule";
  * hors du socle (`lib/lms/execution.ts`) ; ↺ rend le code du texte ; ■
  * interrompt, et le Python de la page repart de zéro. Rien ne s'enregistre.
  */
+/** Les lignes d'un même flux se suivent dans un seul bloc, comme dans Jupyter. */
+function ajouter(avant: Sortie[], s: Sortie): Sortie[] {
+  const der = avant[avant.length - 1];
+  if (der && der.genre === s.genre && der.zone === s.zone && (s.genre === "flux" || s.genre === "erreur-flux")) return [...avant.slice(0, -1), { ...der, texte: `${der.texte}\n${s.texte}` }];
+  return [...avant, s];
+}
+
 export function CelluleDeCode({ code, execution, enregistrer }: { code: string; execution: () => Execution; enregistrer: (lancer: () => Promise<Issue>) => () => void }) {
   const t = useTranslations("lms");
   const hote = useRef<HTMLDivElement>(null);
@@ -22,23 +30,20 @@ export function CelluleDeCode({ code, execution, enregistrer }: { code: string; 
   const [numero, setNumero] = useState<number | "*" | null>(null);
   const [sorties, setSorties] = useState<Sortie[]>([]);
   const [issue, setIssue] = useState<Issue | null>(null);
+  /** Les interactions que Python a perdues (■) : leurs contrôles se figent. */
+  const [perdues, setPerdues] = useState<ReadonlySet<string>>(new Set());
   const lancerRef = useRef<() => Promise<Issue>>(async () => "interrompue");
 
   lancerRef.current = () => {
     const source = vue.current?.state.doc.toString() ?? code;
     setSorties([]);
     setIssue(null);
+    setPerdues(new Set());
     setNumero("*");
     return execution()
       .executer(source, {
         surDebut: (n) => setNumero(n),
-        // Les lignes d'un même flux se suivent dans un seul bloc, comme dans Jupyter.
-        surSortie: (s) =>
-          setSorties((avant) => {
-            const der = avant[avant.length - 1];
-            if (der && der.genre === s.genre && (s.genre === "flux" || s.genre === "erreur-flux")) return [...avant.slice(0, -1), { ...der, texte: `${der.texte}\n${s.texte}` }];
-            return [...avant, s];
-          }),
+        surSortie: (s) => setSorties((avant) => ajouter(avant, s)),
       })
       .then((fin) => {
         setIssue(fin);
@@ -48,6 +53,19 @@ export function CelluleDeCode({ code, execution, enregistrer }: { code: string; 
   };
 
   useEffect(() => enregistrer(() => lancerRef.current()), [enregistrer]);
+
+  /**
+   * Une interaction, réexécutée : ses nouvelles sorties remplacent les
+   * anciennes d'un coup, à la fin. Un échec sans sortie : Python ne la connaît
+   * plus (relancé) — elle est perdue.
+   */
+  const rejouer = (id: string) => async (valeurs: Record<string, unknown>) => {
+    let tampon: Sortie[] = [];
+    const fin = await execution().interagir(id, valeurs, (s) => (tampon = ajouter(tampon, s)));
+    if (fin !== "ok" && tampon.length === 0) setPerdues((avant) => new Set(avant).add(id));
+    else setSorties((avant) => [...avant.filter((s) => s.zone !== id), ...tampon]);
+    return fin;
+  };
 
   useEffect(() => {
     let cree: EditorView | null = null;
@@ -138,9 +156,17 @@ export function CelluleDeCode({ code, execution, enregistrer }: { code: string; 
       <div ref={hote} className="overflow-x-auto" />
       {(sorties.length > 0 || issue === "interrompue") && (
         <div className="space-y-1 border-t border-border px-2 py-1.5">
-          {sorties.map((s, i) => (
-            <SortieDeCellule key={i} sortie={s} />
-          ))}
+          {sorties.map((s, i) => {
+            if (s.zone) return null;
+            if (s.genre !== "interact") return <SortieDeCellule key={i} sortie={s} />;
+            const d = lireLaDescription(s.texte);
+            if (!d) return null;
+            return (
+              <InteractionDeCellule key={d.id} description={d} vivante={!perdues.has(d.id)} rejouer={rejouer(d.id)}>
+                {sorties.map((z, j) => (z.zone === d.id ? <SortieDeCellule key={j} sortie={z} /> : null))}
+              </InteractionDeCellule>
+            );
+          })}
           {issue === "interrompue" && <p className="font-mono text-xs text-muted-foreground">{t("cellule_interrompue")}</p>}
         </div>
       )}

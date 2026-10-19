@@ -69,4 +69,27 @@ describe('Execution', () => {
     depuisLeCadre({ type: 'fini', id: 'c3', ok: true });
     expect(await c).toBe('ok');
   });
+
+  it('une interaction se réexécute sans toucher au compte ; ses sorties portent sa zone', async () => {
+    e = new Execution(URL_EXEC);
+    const numeros: number[] = [];
+    const premiere = e.executer('@interact…', { surSortie: () => {}, surDebut: (n) => numeros.push(n) });
+    depuisLeCadre({ type: 'prete' });
+    await attendre();
+    depuisLeCadre({ type: 'fini', id: 'c1', ok: true });
+    await premiere;
+    const envoyes: unknown[] = [];
+    const cadre = document.querySelector('iframe')!;
+    const poster = cadre.contentWindow!.postMessage.bind(cadre.contentWindow);
+    cadre.contentWindow!.postMessage = ((m: unknown, o: string) => (envoyes.push(m), poster(m, o))) as typeof poster;
+    const sorties: Sortie[] = [];
+    const r = e.interagir('ab12-1', { n: 3 }, (s) => sorties.push(s));
+    await attendre();
+    expect(envoyes).toEqual([{ type: 'interagir', interaction: 'ab12-1', valeurs: { n: 3 }, id: 'c2' }]);
+    depuisLeCadre({ type: 'sortie', id: 'c2', genre: 'flux', texte: 'E = 6', zone: 'ab12-1' });
+    depuisLeCadre({ type: 'fini', id: 'c2', ok: true });
+    expect(await r).toBe('ok');
+    expect(sorties).toEqual([{ genre: 'flux', texte: 'E = 6', zone: 'ab12-1' }]);
+    expect(numeros).toEqual([1]);
+  });
 });

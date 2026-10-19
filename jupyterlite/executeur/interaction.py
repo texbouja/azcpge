@@ -14,6 +14,7 @@ Les écritures : celles de Sage (`slider`, `checkbox`, `selector`,
 import ast
 import inspect
 import json
+import secrets
 from fractions import Fraction
 
 import _azcpge
@@ -54,7 +55,7 @@ class _Controle:
         return brute
 
     def _convertir(self, texte):
-        type_ = self.options.get('_type')
+        type_ = getattr(self, '_type', None)
         if type_ is str or isinstance(self.defaut, str):
             return texte
         try:
@@ -128,7 +129,9 @@ def selector(values, label=None, default=None, **_):
 
 def input_box(default='', label=None, type=None, **_):
     """Un champ (Sage) ; la saisie convertie au type du défaut, ou par `type`."""
-    c = _Controle('texte', default, label, _type=type)
+    c = _Controle('texte', default, label)
+    # Le type reste ici : il ne part pas au socle.
+    c._type = type
     return c
 
 
@@ -168,6 +171,9 @@ def _controle(defaut):
 # — L'interaction ———————————————————————————————————————————————————————
 
 _interactions = {}
+# Les identifiants portent la marque de cette session Python : relancée, elle
+# ne reprend pas ceux d'avant, qu'une cellule ancienne pourrait encore viser.
+_SESSION = secrets.token_hex(4)
 
 
 def interact(f=None, **controles):
@@ -183,7 +189,7 @@ def interact(f=None, **controles):
             decrits[nom] = _controle(p.default)
         else:
             raise TypeError(f'{f.__name__} : « {nom} » n’a ni valeur par défaut ni contrôle')
-    ident = f'i{len(_interactions) + 1}'
+    ident = f'{_SESSION}-{len(_interactions) + 1}'
     _interactions[ident] = (f, decrits)
     _azcpge.sortie('interact', json.dumps({'id': ident, 'controles': [c.description(n) for n, c in decrits.items()]}))
     _appeler(ident, {n: c.defaut for n, c in decrits.items()})

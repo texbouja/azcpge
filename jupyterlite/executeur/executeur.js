@@ -32,7 +32,8 @@ window.addEventListener('message', (e) => {
     if (!travail) lancer();
     travail.postMessage({ type: 'executer', id: m.id, code: m.code });
   } else if (m.type === 'interagir' && typeof m.id === 'string' && typeof m.interaction === 'string' && m.valeurs && typeof m.valeurs === 'object') {
-    if (!travail) return;
+    // Python relancé : l'interaction n'existe plus.
+    if (!travail) return envoyer({ type: 'fini', id: m.id, ok: false });
     travail.postMessage({ type: 'interagir', id: m.id, interaction: m.interaction, valeurs: m.valeurs });
   } else if (m.type === 'interrompre') {
     travail?.terminate();
