@@ -27,3 +27,13 @@ simulée) : la binomiale réécrite en numpy et scipy — contrôles, figure et
 le préambule : une barre oblique sur deux s'y perd (l'avertissement `\d` de
 0.70.1). Il vit dans `interaction.py`, que le Worker charge de sa propre
 origine.
+
+**Relevé** (lots 3 et 4) : les contrôles dessinés par le socle, au banc
+statique (rendu React, CSS du socle) à 390 px, clair et sombre — deux
+curseurs, une case, un choix à boutons, un champ, tenus dans la largeur ;
+aux tests, trois mouvements de curseur pendant une réexécution n'en font
+qu'une de plus, à la dernière valeur. En ligne, contre `py.mpstar.ma` : les
+huit cellules du tutoriel « Python dans le texte », dont la binomiale de
+2023 — contrôles, figure, `E(X) = np = 5.00`. Le brouillon mis à jour
+(intact depuis sa pose). L'écran du socle lui-même, curseurs en main, n'est
+pas éprouvé : il demande une session.
