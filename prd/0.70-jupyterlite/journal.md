@@ -89,3 +89,9 @@ MathJax. Aucune requête vers l'extérieur ; aucune violation de la politique
 de contenu. Deux pièges en chemin, corrigés dans `jupyterlite/` : nginx sert
 les `.mjs` en `application/octet-stream` (le worker de Pyodide s'arrêtait en
 silence), et `ADD` d'une URL pose le fichier en 0600 (403).
+
+**Relevé** (lot 2, en ligne, après la pose de l'hôte par Sadik) :
+`https://py.mpstar.ma` — HTTP/2, COOP, COEP et politique de contenu servis ;
+la même épreuve au bloqueur (toute requête hors de `py.mpstar.ma` refusée) :
+sympy, numpy, scipy, une figure, `crossOriginIsolated` vrai, en 23 s ;
+aucune requête vers l'extérieur.
