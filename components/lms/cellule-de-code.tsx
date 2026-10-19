@@ -54,12 +54,22 @@ export function CelluleDeCode({ code, execution, enregistrer }: { code: string; 
     let vivant = true;
     let suivreLeTheme: MutationObserver | null = null;
     (async () => {
-      const [{ EditorView, minimalSetup }, { python }, { keymap, lineNumbers }, { syntaxHighlighting, defaultHighlightStyle }, { Compartment }] = await Promise.all([
+      const [{ EditorView, minimalSetup }, { python }, { keymap, lineNumbers }, { syntaxHighlighting, HighlightStyle }, { Compartment }, { tags }] = await Promise.all([
         import("codemirror"),
         import("@codemirror/lang-python"),
         import("@codemirror/view"),
         import("@codemirror/language"),
         import("@codemirror/state"),
+        import("@lezer/highlight"),
+      ]);
+      // Des couleurs lisibles sur les deux fonds : variables CSS, que le thème sombre redéfinit (editeur.css).
+      const surlignage = HighlightStyle.define([
+        { tag: [tags.keyword, tags.operatorKeyword, tags.controlKeyword, tags.definitionKeyword, tags.moduleKeyword], color: "var(--cm-py-mot-cle)" },
+        { tag: [tags.string, tags.special(tags.string)], color: "var(--cm-py-chaine)" },
+        { tag: [tags.number, tags.bool, tags.null], color: "var(--cm-py-nombre)" },
+        { tag: tags.comment, color: "var(--cm-py-commentaire)", fontStyle: "italic" },
+        { tag: [tags.function(tags.variableName), tags.function(tags.propertyName), tags.definition(tags.function(tags.variableName))], color: "var(--cm-py-fonction)" },
+        { tag: [tags.className, tags.definition(tags.className)], color: "var(--cm-py-classe)" },
       ]);
       if (!vivant || !hote.current) return;
       // Le thème de la plateforme, clair ou sombre, comme l'éditeur (0.32.9).
@@ -72,7 +82,7 @@ export function CelluleDeCode({ code, execution, enregistrer }: { code: string; 
           minimalSetup,
           lineNumbers(),
           python(),
-          syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+          syntaxHighlighting(surlignage),
           keymap.of([{ key: "Shift-Enter", run: () => (void lancerRef.current(), true) }]),
           sombre.of(EditorView.darkTheme.of(estSombre())),
           EditorView.theme({

@@ -184,6 +184,8 @@
    sont du texte brut, sans le fond d'un bloc de code. */
 .md-rendu .md-cellule-montee { margin: 0.8em 0; border: 1px solid var(--color-border); border-radius: 6px; overflow: hidden; background: var(--color-background); }
 .md-rendu .md-cellule-montee pre { background: none; border-radius: 0; padding: 0; margin: 0; }
+.md-cellule-vive { --cm-py-mot-cle: #7c3aed; --cm-py-chaine: #b45309; --cm-py-nombre: #0369a1; --cm-py-commentaire: #64748b; --cm-py-fonction: #1d4ed8; --cm-py-classe: #047857; }
+.dark .md-cellule-vive { --cm-py-mot-cle: #c4b5fd; --cm-py-chaine: #fcd34d; --cm-py-nombre: #7dd3fc; --cm-py-commentaire: #a3a3a3; --cm-py-fonction: #93c5fd; --cm-py-classe: #6ee7b7; }
 .md-rendu table { border-collapse: collapse; display: block; overflow-x: auto; }
 .md-rendu th, .md-rendu td { border: 1px solid var(--color-border); padding: 0.35em 0.7em; }
 /* Une cellule ne coupe pas un mot pour se faire étroite : le tableau défile plutôt. `anywhere`,
