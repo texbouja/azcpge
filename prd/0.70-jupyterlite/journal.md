@@ -1,0 +1,18 @@
+# Journal — 0.70
+
+## 19 oct. 2026
+
+**Chemin écarté — JupyterHub pour toute une classe.** Un noyau par élève,
+de 150 à 300 Mo chargé de numpy, scipy, matplotlib et sympy ; 45 élèves au
+même moment dépassent les 8 Go libres de la machine (6 cœurs, 11 Go). Le
+calcul passe dans le navigateur (Pyodide) ; JupyterHub reste pour plus tard,
+pour les professeurs ou un calcul lourd.
+
+**Chemin écarté — injecter le Markdown par le DOM depuis Pyodide.** Dans
+JupyterLite, le noyau tourne dans un Web Worker : `js.document` n'y existe
+pas, et réécrire les cellules depuis Python serait défait à chaque rendu de
+l'interface. Le rendu passe par une extension JupyterLab.
+
+**Question — le nom d'hôte de JupyterLite.** Un notebook exécute du code
+arbitraire ; sous `az.mpstar.ma`, il appellerait les API du socle avec la
+session de qui l'ouvre. Il lui faut sa propre origine : laquelle ?
