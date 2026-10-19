@@ -16,3 +16,13 @@ l'interface. Le rendu passe par une extension JupyterLab.
 **Question — le nom d'hôte de JupyterLite.** Un notebook exécute du code
 arbitraire ; sous `az.mpstar.ma`, il appellerait les API du socle avec la
 session de qui l'ouvre. Il lui faut sa propre origine : laquelle ?
+
+**Question — tout MathJax ?** Sadik : KaTeX ne tiendra pas tout MathJax (la
+définition de commandes à argument optionnel, par exemple) ; ces fonctions
+sont non prioritaires, la première priorité étant la compatibilité avec ce
+que la plateforme fait déjà. Le plan est réordonné en conséquence.
+
+**Question — un préambule KaTeX ?** Sadik s'y intéresse : des commandes
+définies hors des formules, reconnues partout comme les commandes standard.
+KaTeX le permet (option `macros`, une table partagée par toutes les formules
+d'une page). Un chantier à part, pour toute la plateforme.

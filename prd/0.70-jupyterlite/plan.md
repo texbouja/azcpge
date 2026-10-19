@@ -63,22 +63,28 @@ Le code de rendu du socle (`lib/lms/rendu-markdown.ts`, `encadres.ts`) est
 **partagé**, pas recopié : ce qui s'en extrait pour l'extension reste la
 source des deux.
 
-**La portabilité entrante, sans faille.** Un notebook écrit dans Jupyter ou
-JupyterLab vanilla doit se lire chez nous comme chez lui. Ce que l'analyseur
-par défaut (marked + MathJax) accepte et que le nôtre doit accepter aussi :
+**L'ordre des priorités** (Sadik, 19 oct.) :
 
-- les formules `$…$`, `$$…$$`, `\(…\)`, `\[…\]`, et les environnements
-  LaTeX nus (`\begin{align}…\end{align}`) qu'on écrit sans dollars ;
-- les macros définies dans une cellule (`\newcommand`) et réutilisées dans
-  les suivantes, comme MathJax les garde ;
-- les commandes que MathJax connaît et KaTeX non : à relever, et à couvrir
-  ou à signaler cellule par cellule ;
-- les pièces jointes des cellules (`attachment:image.png`), le HTML brut,
-  les tableaux, le texte barré, les ancres des titres.
+1. **Ce que la plateforme fait déjà**, à l'identique : nos encadrés, nos
+   inclusions, KaTeX avec nos réglages. C'est la première exigence.
+2. **La portabilité entrante, sans faille, pour ce que KaTeX sait faire.**
+   Un notebook écrit dans Jupyter ou JupyterLab vanilla doit se lire chez nous
+   comme chez lui :
+   - les formules `$…$`, `$$…$$`, `\(…\)`, `\[…\]`, et les environnements
+     LaTeX nus (`\begin{align}…\end{align}`) qu'on écrit sans dollars ;
+   - les macros définies dans une cellule (`\newcommand`, `\def`) et
+     réutilisées dans les suivantes, comme MathJax les garde : KaTeX le fait
+     si toutes les formules d'un notebook partagent la même table `macros` ;
+   - les pièces jointes des cellules (`attachment:image.png`), le HTML brut,
+     les tableaux, le texte barré, les ancres des titres.
 
-Elle s'éprouve sur un **corpus** de notebooks vanilla — dont ceux qui
-servent en prépa — rendu par l'analyseur par défaut et par le nôtre :
-aucune différence de sens tolérée.
+   Elle s'éprouve sur un **corpus** de notebooks vanilla — dont ceux qui
+   servent en prépa — rendu par l'analyseur par défaut et par le nôtre :
+   aucune différence de sens tolérée.
+3. **Non prioritaire : ce que MathJax fait et KaTeX non.** Les commandes à
+   argument optionnel (`\newcommand{\f}[2][x]{…}` : KaTeX n'admet que des
+   arguments obligatoires), `\require`, les extensions de MathJax. Elles se
+   relèvent au corpus et se signalent ; on ne les comble pas dans ce chantier.
 
 La portabilité sortante n'est pas un but : ailleurs, un encadré se lit en
 citation, une formule reste du LaTeX.
@@ -115,6 +121,12 @@ exactes, Sadik les exécute.
 - **L'ouverture depuis le LMS** (un notebook joint à une publication qui
   s'ouvre dans JupyterLite) : avec l'enregistrement dans Files.
 - JupyterHub, les noyaux côté serveur.
+- **Un préambule KaTeX** (Sadik, 19 oct. : « on lui consacrera un chantier à
+  part ») : des commandes définies hors des formules — pour un document, une
+  page, le centre — et reconnues dans toutes comme des commandes standard,
+  par l'option `macros` de KaTeX. Un chantier à lui, pour toute la
+  plateforme ; celui-ci n'en pose que le partage d'une même table entre les
+  cellules d'un notebook.
 
 ## 5. Les lots
 
