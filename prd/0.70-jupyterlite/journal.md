@@ -31,3 +31,29 @@ d'une page). Un chantier à part, pour toute la plateforme.
 plan le pose, hors du socle ; mais un texte du socle (un tutoriel) doit
 pouvoir exécuter son code sur place. Chantier 0.71, sur le même bundle
 Pyodide : le lot 2 doit le servir aux deux.
+
+**Réponse — le nom d'hôte** : `py.mpstar.ma` (Sadik, 19 oct.) ; il pointe
+déjà sur la machine.
+
+**Contradiction** : le plan (§ 2.2) faisait passer les formules par
+`@vscode/markdown-it-katex`, dans l'analyseur Markdown. JupyterLab 4.6 les
+retire du texte avant l'analyseur et les compose ensuite dans le DOM
+(`renderMarkdown`, `@jupyterlab/rendermime`) : KaTeX entre comme
+`ILatexTypesetter`. Plan corrigé. L'avantage : un seul moteur pour toute
+l'application, donc une seule table `macros` — le partage des `\newcommand`
+entre cellules vient de lui-même.
+
+**Contradiction** : nos encadrés se marquent par `data-callout` ; une cellule
+Markdown de JupyterLab n'est jamais approuvée, et son nettoyeur retire tout
+attribut `data-*`, sans API pour en permettre d'autres. Dans l'extension, les
+encadrés se marqueront par des classes.
+
+**Contradiction** : la chaîne de construction n'est plus
+`@jupyterlab/builder` (resté à 4.5.x) mais `@jupyter/builder` 1.2.3.
+
+**Chemin écarté — servir un sous-ensemble de Pyodide** (le cœur et les 26
+paquets de numpy, scipy, matplotlib, sympy). La doc de Pyodide 314 ne décrit
+aucune façon de réduire `pyodide-lock.json` ; un verrou qui annonce des
+paquets absents échouerait au premier `import` d'un autre. La distribution
+complète tient sur le disque, et le navigateur ne charge que ce qu'il
+importe.

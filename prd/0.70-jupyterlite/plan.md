@@ -58,9 +58,10 @@ nôtre : markdown-it, avec
   `[!indication]` en ligne) et les types d'Obsidian ;
 - **nos wikilinks** (`![[nom]]`, `![[nom.pdf#2]]`), résolus dans le dossier
   du notebook ;
-- **KaTeX, avec nos réglages** — ceux de `rendu-markdown.ts` :
-  `@vscode/markdown-it-katex`, `throwOnError: false`, formules admises dans
-  le HTML, et le préambule du centre (0.32.11).
+- **KaTeX, avec nos réglages** — `throwOnError: false`, et le préambule du
+  centre (0.32.11). JupyterLab retire les formules avant l'analyseur et les
+  compose ensuite dans le DOM (`releve.md` § 4) : KaTeX entre comme moteur de
+  formules (`ILatexTypesetter`), pas par `@vscode/markdown-it-katex`.
 
 Le code de rendu du socle (`lib/lms/rendu-markdown.ts`, `encadres.ts`) est
 **partagé**, pas recopié : ce qui s'en extrait pour l'extension reste la
@@ -110,8 +111,8 @@ construit (`jupyter lite build`) dans l'image et servi par un nginx.
 
 **Une origine à lui.** Un notebook exécute du code arbitraire — celui de
 l'élève, ou celui d'un notebook partagé. Servi sous `az.mpstar.ma`, il
-pourrait appeler les API du socle avec la session de qui l'ouvre. Il lui faut
-donc son propre nom d'hôte (à choisir avec Sadik). Le nom, le certificat et
+pourrait appeler les API du socle avec la session de qui l'ouvre. Il a donc
+son propre nom d'hôte : **`py.mpstar.ma`** (Sadik, 19 oct.). Le certificat et
 la configuration nginx relèvent de `root` : l'agent prépare les commandes
 exactes, Sadik les exécute.
 
