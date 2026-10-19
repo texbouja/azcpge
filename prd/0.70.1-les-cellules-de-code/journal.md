@@ -62,3 +62,14 @@ suivante exécutée. Vers le socle, `fetch` GET et POST avec
 `credentials: "include"` : refusés dans le navigateur, aucune requête
 n'atteint `az.mpstar.ma`. `micropip.install` d'un paquet absent de Pyodide :
 refusé, PyPI jamais joint. Aucune requête vers l'extérieur.
+
+**Relevé** (lot 5, banc contre `https://py.mpstar.ma` en ligne, page
+parente simulée sous `az.mpstar.ma`) : les sept cellules du tutoriel
+« Python dans le texte », dans l'ordre — dérivée, intégrale impropre,
+limite et développement limité, résolution, diagonalisation (sympy, en
+LaTeX), suite récurrente et sa figure (numpy, matplotlib), point fixe et
+intégrale (scipy). La première, 8 s depuis un cache vide ; les autres, au
+plus 4 s. Le socle n'est pas atteint, rien ne sort. Le tutoriel est posé en
+brouillon au nom de Sadik, dans *Tutoriels*. L'écran du socle lui-même —
+la visionneuse, les cellules montées, au bureau et au téléphone — n'est pas
+éprouvé : il demande une session.
