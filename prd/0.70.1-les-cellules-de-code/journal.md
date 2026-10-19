@@ -98,3 +98,27 @@ son article à part.
 fautive, rien vers l'extérieur ; le `;` final tait bien la valeur. Le
 brouillon d'origine réécrit sous garde (empreinte et état de brouillon
 vérifiés dans la transaction) ; le second posé en brouillon.
+
+**Question — un article sur SymPy.** Sadik (19 oct.) : son notebook
+*AlgLinWithSympy* (495 cellules), adapté en un document interactif,
+« Calcul matriciel avec Sympy », centré sur le calcul matriciel ; les
+polynômes mentionnés, sans les équations algébriques ; SymPy disponible par
+défaut, les élèves invités à expérimenter sur place ou dans JupyterLite.
+
+**Chemins écartés, à l'adaptation** : les racines, les extensions de corps
+(`AlgebraicNumber`, `extension=`) et la décomposition en éléments
+simples — les équations algébriques ; les matrices symboliques
+(`MatrixSymbol`, `BlockMatrix`), secondaires ; la réduction d'une matrice
+aux valeurs propres non rationnelles (`jordan_form` en 8 s dans le
+notebook, davantage dans un navigateur) ; l'évaluation d'un polynôme par
+une méthode greffée sur `Poly`, remplacée par Horner en quelques lignes.
+
+**Contradiction** : une liste de matrices — un noyau, une forme échelonnée,
+des éléments propres — sortait en `repr` ; une `Matrix` n'est pas un
+`Basic` de sympy, et `eigenvects` imbrique ses matrices. Corrigé dans le
+Worker.
+
+**Relevé** : les 20 cellules de l'article, en ligne et dans l'ordre, sans
+erreur — la réduite de Jordan symbolique, la plus lente, en 5 s ; les 35
+sorties LaTeX entières composées par KaTeX sans faute. Posé en brouillon,
+rubrique *Articles*, au nom de Sadik.
