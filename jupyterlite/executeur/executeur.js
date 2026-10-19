@@ -31,6 +31,9 @@ window.addEventListener('message', (e) => {
   if (m.type === 'executer' && typeof m.code === 'string' && typeof m.id === 'string') {
     if (!travail) lancer();
     travail.postMessage({ type: 'executer', id: m.id, code: m.code });
+  } else if (m.type === 'interagir' && typeof m.id === 'string' && typeof m.interaction === 'string' && m.valeurs && typeof m.valeurs === 'object') {
+    if (!travail) return;
+    travail.postMessage({ type: 'interagir', id: m.id, interaction: m.interaction, valeurs: m.valeurs });
   } else if (m.type === 'interrompre') {
     travail?.terminate();
     travail = null;

@@ -6,12 +6,18 @@
  * Chaque sortie part au fil de l'exécution, en données :
  *   { type: 'sortie', id, genre, texte }
  * genre ∈ flux (stdout), erreur-flux (stderr), texte, latex, svg, png
- * (base64), markdown, erreur ; puis { type: 'fini', id, ok }.
+ * (base64), markdown, erreur, interact ; puis { type: 'fini', id, ok }.
+ *
+ * **@interact** (0.70.3, `interaction.py`) : la description des contrôles
+ * part en sortie `interact` ; une sortie produite par la fonction porte la
+ * `zone` de son interaction. `{ type: 'interagir', id, interaction, valeurs }`
+ * la réexécute.
  */
 import { loadPyodide } from '../../static/pyodide/pyodide.mjs';
 
 let courant = null;
-const sortie = (genre, texte) => postMessage({ type: 'sortie', id: courant, genre, texte: String(texte) });
+let zone = null;
+const sortie = (genre, texte) => postMessage({ type: 'sortie', id: courant, genre, texte: String(texte), ...(zone ? { zone } : {}) });
 
 const PRELUDE = `
 import base64, io, sys, traceback
@@ -78,9 +84,12 @@ const pret = (async () => {
   py.setStdout({ batched: (t) => sortie('flux', t) });
   py.setStderr({ batched: (t) => sortie('erreur-flux', t) });
   py.setStdin({ error: true });
-  py.registerJsModule('_azcpge', { sortie });
+  py.registerJsModule('_azcpge', { sortie, zone: (z) => void (zone = z ?? null) });
   const espace = py.globals.get('dict')();
   await py.runPythonAsync(PRELUDE, { globals: espace });
+  // `interact`, `slider`… : là d'office, comme chez Sage.
+  const interaction = await (await fetch(new URL('./interaction.py', import.meta.url))).text();
+  await py.runPythonAsync(interaction, { globals: espace, filename: 'interaction.py' });
   return { py, espace };
 })();
 
@@ -108,10 +117,24 @@ async def _executer(source):
 let suite = Promise.resolve();
 onmessage = (e) => {
   const m = e.data;
-  if (m?.type !== 'executer') return;
-  // Une cellule après l'autre, dans l'ordre reçu.
-  suite = suite.then(() => executer(m.id, m.code));
+  // Une cellule — ou une interaction — après l'autre, dans l'ordre reçu.
+  if (m?.type === 'executer') suite = suite.then(() => executer(m.id, m.code));
+  else if (m?.type === 'interagir') suite = suite.then(() => interagir(m.id, m.interaction, m.valeurs));
 };
+
+async function interagir(id, interaction, valeurs) {
+  courant = id;
+  let ok = false;
+  try {
+    const { py, espace } = await pret;
+    ok = espace.get('_rejouer')(String(interaction), py.toPy(valeurs ?? {})) === true;
+  } catch (err) {
+    sortie('erreur', String(err?.message ?? err));
+  }
+  postMessage({ type: 'fini', id, ok });
+  courant = null;
+  zone = null;
+}
 
 let executerPret = null;
 async function executer(id, code) {

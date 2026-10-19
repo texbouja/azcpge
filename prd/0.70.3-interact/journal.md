@@ -13,3 +13,17 @@ lourd ») visait le protocole d'ipywidgets, qui n'est pas nécessaire.
 l'instant) : un gestionnaire de widgets dans le socle et le dialogue des
 `comm` de Jupyter, pour un geste que le protocole de SageMathCell rend à
 moindres frais.
+
+**Relevé** (lot 2) : le module seul, sous CPython, avec un faux pont — la
+cellule de 2023 (`slider(1, 50, 1, default=10)`, `slider(0.01, 1, 0.01,
+default=0.5)`) : deux curseurs de 50 et 100 valeurs, placés sur 10 et 0,5 ;
+les abréviations ; une erreur dans la fonction, gardée dans sa zone ; une
+fonction sans défaut, refusée. Puis au banc (image d'essai, page parente
+simulée) : la binomiale réécrite en numpy et scipy — contrôles, figure et
+`E(X) = 5.00` ; `interagir` n = 30, p = 0,2 → `E(X) = 6.00`, dans la zone
+`i1` ; une interaction inconnue, refusée.
+
+**Chemin écarté — le module dans le gabarit JavaScript du Worker**, comme
+le préambule : une barre oblique sur deux s'y perd (l'avertissement `\d` de
+0.70.1). Il vit dans `interaction.py`, que le Worker charge de sa propre
+origine.
