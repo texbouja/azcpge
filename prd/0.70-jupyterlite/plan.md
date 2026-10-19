@@ -40,6 +40,9 @@ hors programme) ; Basthon (plus simple, mais un format et un écosystème plus
   chargement**, servis par le conteneur — sympy compris, avec sa dépendance
   (mpmath). `import sympy` ne doit ni attendre un `%pip install`, ni
   télécharger quoi que ce soit hors du serveur.
+- **Un seul bundle Pyodide pour la plateforme** : les cellules de code du
+  socle (0.71) chargent le même. D'où il sert (ce conteneur, ou le socle) se
+  tranche avec 0.71 ; il doit en tout cas pouvoir servir aux deux.
 - **Aucun appel à un tiers** (règle de la maison) : par défaut, le noyau
   Pyodide se charge depuis un CDN public. Pyodide, ses paquets et les
   polices sont **servis par le conteneur**, et l'épreuve se fait avec un
@@ -57,7 +60,7 @@ nôtre : markdown-it, avec
   du notebook ;
 - **KaTeX, avec nos réglages** — ceux de `rendu-markdown.ts` :
   `@vscode/markdown-it-katex`, `throwOnError: false`, formules admises dans
-  le HTML.
+  le HTML, et le préambule du centre (0.32.11).
 
 Le code de rendu du socle (`lib/lms/rendu-markdown.ts`, `encadres.ts`) est
 **partagé**, pas recopié : ce qui s'en extrait pour l'extension reste la
@@ -121,19 +124,18 @@ exactes, Sadik les exécute.
 - **L'ouverture depuis le LMS** (un notebook joint à une publication qui
   s'ouvre dans JupyterLite) : avec l'enregistrement dans Files.
 - JupyterHub, les noyaux côté serveur.
-- **Un préambule KaTeX** (Sadik, 19 oct. : « on lui consacrera un chantier à
-  part ») : des commandes définies hors des formules — pour un document, une
-  page, le centre — et reconnues dans toutes comme des commandes standard,
-  par l'option `macros` de KaTeX. Un chantier à lui, pour toute la
-  plateforme ; celui-ci n'en pose que le partage d'une même table entre les
-  cellules d'un notebook.
+- **Le code exécuté dans un texte du socle** — un tutoriel qui fait tourner
+  ses exemples sur place : chantier 0.71, sur le même bundle Pyodide.
+- **Le préambule KaTeX** est posé (0.32.11) : l'extension le lit
+  (`/api/lms/preambule`, `lib/lms/preambule.ts`), et y ajoute la table
+  partagée entre les cellules d'un notebook.
 
 ## 5. Les lots
 
 | Lot | Ce qui se passe |
 |---|---|
 | 1 — la doc | les versions posées (JupyterLite, le noyau Pyodide, Pyodide, JupyterLab 4) et leur doc lue : le remplacement de l'analyseur Markdown, les thèmes, la chaîne de construction d'une extension, le service hors CDN ; consigné avant tout code |
-| 2 — le conteneur | l'image (site construit, Pyodide et ses paquets servis sur place, sympy compris), nginx, la bascule ; épreuve au bloqueur ; l'hôte et le certificat préparés pour Sadik |
+| 2 — le conteneur | l'image (site construit, Pyodide et ses paquets servis sur place, sympy compris — le bundle que 0.71 charge aussi), nginx, la bascule ; épreuve au bloqueur ; l'hôte et le certificat préparés pour Sadik |
 | 3 — le rendu partagé | ce que le socle et l'extension partagent du rendu Markdown, extrait sans rien changer à l'écran du socle |
 | 4 — l'extension | encadrés, wikilinks, KaTeX ; les sorties `Markdown(...)` comprises |
 | 5 — la portabilité entrante | le corpus vanilla, rendu des deux façons ; les écarts à zéro |
