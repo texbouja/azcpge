@@ -19,7 +19,19 @@ import _azcpge
 
 _GENRES = (('_repr_latex_', 'latex'), ('_repr_svg_', 'svg'), ('_repr_markdown_', 'markdown'), ('_repr_png_', 'png'))
 
+def _sympy_dedans(objet):
+    # Une liste, un n-uplet, un ensemble ou un dictionnaire d'objets sympy :
+    # en LaTeX, comme Jupyter les montre (init_printing).
+    if 'sympy' not in sys.modules or not isinstance(objet, (list, tuple, set, frozenset, dict)):
+        return False
+    import sympy
+    elements = list(objet.keys()) + list(objet.values()) if isinstance(objet, dict) else list(objet)
+    return any(isinstance(e, sympy.Basic) for e in elements)
+
 def _riche(objet):
+    if _sympy_dedans(objet):
+        import sympy
+        return 'latex', '$\\displaystyle ' + sympy.latex(objet) + '$'
     for methode, genre in _GENRES:
         f = getattr(objet, methode, None)
         if not callable(f):
