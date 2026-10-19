@@ -5,6 +5,7 @@ import { texteDuDocument } from '@/lib/lms/documents-publies';
 import { sourceDuDocument } from '@/lib/sis/planche';
 import { CompositionRefusee, composer } from '@/lib/sis/typst';
 import { echec } from '@/lib/lms/reponses';
+import { lePreambuleDuCentre } from '@/lib/lms/preambule-en-base';
 
 type Contexte = { params: Promise<{ id: string; lien: string }> };
 
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest, contexte: Contexte) {
     const lu = await piecesDuDocument(acteur, f, parentId, texte);
     const titre = nom.replace(/\.md$/i, '');
     try {
-      const octets = await composer(sourceDuDocument(titre, lu?.pieces ?? ''), 'pdf', lu && Object.keys(lu.fichiers).length ? lu.fichiers : undefined);
+      const octets = await composer(sourceDuDocument(titre, lu?.pieces ?? '', await lePreambuleDuCentre()), 'pdf', lu && Object.keys(lu.fichiers).length ? lu.fichiers : undefined);
       return new NextResponse(new Uint8Array(octets), {
         headers: {
           'Content-Type': 'application/pdf',

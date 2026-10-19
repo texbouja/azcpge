@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { baseSis } from '@/db/client';
+import { baseSis } from '@/db/client';
 import { parametres } from '@/db/schema';
 import { lesCommandes, PREAMBULE_PAR_DEFAUT, type Commande } from '@/lib/lms/preambule';
 
@@ -21,6 +21,9 @@ export async function lireLePreambule(base: Base): Promise<Commande[]> {
     return [...PREAMBULE_PAR_DEFAUT];
   }
 }
+
+/** Pour le papier : celui du centre, ou celui par défaut si la base ne répond pas — un PDF ne s'arrête pas pour lui. */
+export const lePreambuleDuCentre = (base: Base = baseSis()): Promise<Commande[]> => lireLePreambule(base).catch(() => [...PREAMBULE_PAR_DEFAUT]);
 
 /** Écrit un préambule déjà jugé recevable (`refusDuPreambule`). */
 export async function ecrireLePreambule(base: Base, commandes: readonly Commande[], par: string): Promise<void> {

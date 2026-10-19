@@ -5,6 +5,7 @@ import { enoncesEnregistres } from '@/lib/lms/enonces';
 import { sourceDesPlanchesDuGroupe, type PlancheDuGroupe } from '@/lib/sis/planche';
 import { CompositionRefusee, composer } from '@/lib/sis/typst';
 import { echec } from '@/lib/lms/reponses';
+import { lePreambuleDuCentre } from '@/lib/lms/preambule-en-base';
 
 /**
  * GET /api/lms/colles/planches/groupe?creneau&semaine — **les planches du
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
 
     const { eleves: _e, debut: _d, fin: _f, matiereId: _m, seanceId: _s, appelFait: _a, ...commun } = colle;
     try {
-      const pdf = await composer(sourceDesPlanchesDuGroupe({ ...commun, programme }, planches), 'pdf', Object.keys(fichiers).length ? fichiers : undefined);
+      const pdf = await composer(sourceDesPlanchesDuGroupe({ ...commun, programme }, planches, await lePreambuleDuCentre(c.acteur.base)), 'pdf', Object.keys(fichiers).length ? fichiers : undefined);
       const nom = `planches-${colle.classe}-${colle.groupe ?? ''}-${semaine}.pdf`.replace(/[^A-Za-z0-9.*-]+/g, '-');
       return new NextResponse(new Uint8Array(pdf), { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${nom}"`, 'Cache-Control': 'no-store' } });
     } catch (e) {

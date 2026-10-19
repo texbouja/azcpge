@@ -4,6 +4,7 @@ import { depotsDeLaSeance, type Depose } from '@/lib/lms/depot';
 import { creneauAffiche, type EnoncesDePlanche } from '@/lib/sis/planche';
 import { sourceDesRapports } from '@/lib/sis/rapport-de-colle';
 import { composer } from '@/lib/sis/typst';
+import { lePreambuleDuCentre } from '@/lib/lms/preambule-en-base';
 import type { RapportDeDirection } from '@/lib/sis/rapports-direction';
 
 /**
@@ -40,5 +41,5 @@ export async function imprimerLesRapports(acteur: Acteur | null, rapports: Rappo
       enonces: await enoncesDe(acteur, r, fichiers, depots)
     });
   }
-  return composer(sourceDesRapports(pages), 'pdf', fichiers);
+  return composer(sourceDesRapports(pages, await lePreambuleDuCentre()), 'pdf', fichiers);
 }

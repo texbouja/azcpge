@@ -4,6 +4,7 @@ import { leCreateur, refusDuContenu } from '@/lib/lms/contenu-route';
 import { sourceDuDocument } from '@/lib/sis/planche';
 import { CompositionRefusee, composer } from '@/lib/sis/typst';
 import { echec } from '@/lib/lms/reponses';
+import { lePreambuleDuCentre } from '@/lib/lms/preambule-en-base';
 
 /**
  * POST /api/lms/contenu/pdf — **un document, composé** (0.32) : le texte
@@ -24,7 +25,7 @@ export async function POST(request: NextRequest) {
     const texte = envoye ?? (await lireLeTexte(c.acteur, f, id));
     const lu = await piecesDuDocument(c.acteur, f, d.parentId, texte);
     try {
-      const octets = await composer(sourceDuDocument(d.nom.replace(/\.md$/i, ''), lu?.pieces ?? ''), 'pdf', lu && Object.keys(lu.fichiers).length ? lu.fichiers : undefined);
+      const octets = await composer(sourceDuDocument(d.nom.replace(/\.md$/i, ''), lu?.pieces ?? '', await lePreambuleDuCentre(c.acteur.base)), 'pdf', lu && Object.keys(lu.fichiers).length ? lu.fichiers : undefined);
       return new NextResponse(new Uint8Array(octets), {
         headers: { 'Content-Type': 'application/pdf', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
       });

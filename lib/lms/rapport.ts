@@ -7,6 +7,7 @@ import { enteteDeLEleve, lesPlanches, type Colle } from '@/lib/lms/planche';
 import { expedierCourrier } from '@/lib/sis/courrier';
 import { sourceDuRapport } from '@/lib/sis/rapport-de-colle';
 import { composer } from '@/lib/sis/typst';
+import { lePreambuleDuCentre } from '@/lib/lms/preambule-en-base';
 
 /**
  * **Le rapport de colle d'un élève, composé puis envoyé** (0.22, lot 8).
@@ -40,7 +41,8 @@ export async function composerLeRapport(
       rubriques: grille.map((r) => ({ libelle: r.libelle, note: ev.notes[r.id] ?? null, maximum: r.maximum })),
       observations: ev.observations
     },
-    lus?.enonces ?? null
+    lus?.enonces ?? null,
+    await lePreambuleDuCentre(acteur.base)
   );
   return composer(source, 'pdf', lus?.fichiers);
 }

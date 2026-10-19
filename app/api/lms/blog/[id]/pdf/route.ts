@@ -9,6 +9,7 @@ import { lireLesEncadres } from '@/lib/lms/encadres-en-base';
 import { sourceDuDocument } from '@/lib/sis/planche';
 import { CompositionRefusee, composer } from '@/lib/sis/typst';
 import { echec } from '@/lib/lms/reponses';
+import { lePreambuleDuCentre } from '@/lib/lms/preambule-en-base';
 
 type Contexte = { params: Promise<{ id: string }> };
 
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest, contexte: Contexte) {
     if (!article || !gestesSurLArticle(blogueurDe(mur), article).lire) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     try {
       const types = await lireLesEncadres(mur.base).catch(() => [...ENCADRES_INTEGRES]);
-      const octets = await composer(sourceDuDocument(article.titre, encadresPourTypst(sansSources(sansEntete(article.texte)), types)), 'pdf');
+      const octets = await composer(sourceDuDocument(article.titre, encadresPourTypst(sansSources(sansEntete(article.texte)), types), await lePreambuleDuCentre(mur.base)), 'pdf');
       return new NextResponse(new Uint8Array(octets), {
         headers: {
           'Content-Type': 'application/pdf',

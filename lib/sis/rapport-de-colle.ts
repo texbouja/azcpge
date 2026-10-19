@@ -1,4 +1,5 @@
-import { enoncesEnTypst, textesDesEnonces, type EnoncesDePlanche, type EnteteDePlanche } from '@/lib/sis/planche';
+import { enoncesEnTypst, entete, textesDesEnonces, type EnoncesDePlanche, type EnteteDePlanche } from '@/lib/sis/planche';
+import { PREAMBULE_PAR_DEFAUT, type Commande } from '@/lib/lms/preambule';
 import { valeurTypst } from '@/lib/sis/typst-valeur';
 
 /**
@@ -19,14 +20,8 @@ export interface EvaluationDuRapport {
   observations: string | null;
 }
 
-const IMPORTS = [
-  '#import "@local/azcpge:0.1.0": *',
-  '#import "@preview/cmarker:0.1.10"',
-  '#import "@preview/mitex:0.2.7": mitex'
-].join('\n');
-
-export function sourceDuRapport(e: EnteteDePlanche, ev: EvaluationDuRapport, enonces: EnoncesDePlanche | null): string {
-  return `${IMPORTS}\n\n${rapportEnBloc(e, ev, enonces)}`;
+export function sourceDuRapport(e: EnteteDePlanche, ev: EvaluationDuRapport, enonces: EnoncesDePlanche | null, preambule: readonly Commande[] = PREAMBULE_PAR_DEFAUT): string {
+  return `${entete(preambule)}\n\n${rapportEnBloc(e, ev, enonces)}`;
 }
 
 /**
@@ -34,8 +29,11 @@ export function sourceDuRapport(e: EnteteDePlanche, ev: EvaluationDuRapport, eno
  * moins, chacun dans son bloc : sa feuille, son pied, ses données. Une seule
  * composition, plutôt qu'autant que de rapports.
  */
-export function sourceDesRapports(rapports: Array<{ entete: EnteteDePlanche; evaluation: EvaluationDuRapport; enonces: EnoncesDePlanche | null }>): string {
-  return `${IMPORTS}\n\n${rapports.map((r) => rapportEnBloc(r.entete, r.evaluation, r.enonces)).join('\n\n')}`;
+export function sourceDesRapports(
+  rapports: Array<{ entete: EnteteDePlanche; evaluation: EvaluationDuRapport; enonces: EnoncesDePlanche | null }>,
+  preambule: readonly Commande[] = PREAMBULE_PAR_DEFAUT
+): string {
+  return `${entete(preambule)}\n\n${rapports.map((r) => rapportEnBloc(r.entete, r.evaluation, r.enonces)).join('\n\n')}`;
 }
 
 /** Un rapport dans son bloc : ses `#let` et sa feuille ne débordent pas sur le suivant. */
@@ -120,7 +118,7 @@ ${enoncesEnTypst(enonces, 'zone')}
   // Du Markdown et des formules, comme l'écran les rend (13 oct.) : par
   // cmarker et mitex, comme l'énoncé — jamais du code.
   #voix(if d.observations == none or d.observations == "" { none } else {
-    cmarker.render(d.observations, math: mitex, raw-typst: false, set-document-title: false)
+    cmarker.render(d.observations, math: maths, raw-typst: false, set-document-title: false)
   })
 ]
 ]`;

@@ -102,6 +102,15 @@ describe.skipIf(!existsSync(BINAIRE))('la planche, composée par Typst', () => {
     expect(await pagesDuPdf(Buffer.from('pas un pdf'))).toHaveProperty('raison');
   });
 
+  it('le préambule du centre : ses commandes, arguments compris (0.32.11)', async () => {
+    const preambule = [{ nom: '\\R', corps: '\\mathbb{R}' }, { nom: '\\abs', corps: '\\left|#1\\right|' }];
+    const source = sourceDeLaPlanche(entete, 'Soit $\\abs{x}\\in\\R$.\n\n$$\\sum \\abs{u_n}$$', preambule);
+    expect(source).toContain('math: maths');
+    expect(source).toContain('\\\\newcommand{\\\\abs}[1]{\\\\left|#1\\\\right|}');
+    const pdf = await composer(source);
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  }, 30_000);
+
   // Une formule à moitié tapée ne casse pas l'aperçu : il se recompose à la frappe.
   it('une formule inachevée compose quand même', async () => {
     const pdf = await composer(sourceDeLaPlanche(entete, 'Soit $\\frac{1}{'));
@@ -146,7 +155,7 @@ describe.skipIf(!existsSync(BINAIRE))('le rapport de colle, composé par Typst',
   // compose comme l'écran les rend (13 oct.).
   it('les observations : Markdown et formules, composés', async () => {
     const source = sourceDuRapport(entete, { ...ev, observations: 'Traiter la question 1 dans une base $(e,u(e),\\cdots,u^{n-1}(e))$ de $E$. **Bien.**' }, null);
-    expect(source).toMatch(/cmarker\.render\(d\.observations, math: mitex, raw-typst: false/);
+    expect(source).toMatch(/cmarker\.render\(d\.observations, math: maths, raw-typst: false/);
     expect(await pagesDuPdf(await composer(source))).toEqual({ pages: 1 });
   }, 30_000);
   it('une formule inachevée dans les observations compose quand même', async () => {

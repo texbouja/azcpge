@@ -1,5 +1,6 @@
 import { rangDuJour } from '@/lib/sis/recurrence';
 import { valeurTypst } from '@/lib/sis/typst-valeur';
+import { enNewcommand, PREAMBULE_PAR_DEFAUT, type Commande } from '@/lib/lms/preambule';
 
 /**
  * **La source Typst d'une planche de colle** (chantier 0.22, lot 6) — le
@@ -11,6 +12,10 @@ import { valeurTypst } from '@/lib/sis/typst-valeur';
  * un commentaire `<!--raw-typst … -->` y serait exécuté sinon. Une planche ne
  * compose que ce que le colleur a écrit. Les formules `$…$` passent par
  * mitex ; les images Markdown ne lisent rien (pas de `scope` d'image).
+ *
+ * **Le préambule du centre** (0.32.11) entre en tête de chaque formule, en
+ * `\newcommand` — mitex les lit. Chaque source le reçoit en dernier
+ * argument (`lePreambuleDuCentre`) ; à défaut, celui par défaut.
  *
  * Pur : la composition (`composer`) est ailleurs.
  */
@@ -29,11 +34,15 @@ export interface EnteteDePlanche {
   annee: string;
 }
 
-const IMPORTS = [
-  '#import "@local/azcpge:0.1.0": *',
-  '#import "@preview/cmarker:0.1.10"',
-  '#import "@preview/mitex:0.2.7": mitex'
-].join('\n');
+/** Les paquets, et `maths` : mitex, le préambule en tête de chaque formule. */
+export function entete(preambule: readonly Commande[]): string {
+  return [
+    '#import "@local/azcpge:0.1.0": *',
+    '#import "@preview/cmarker:0.1.10"',
+    '#import "@preview/mitex:0.2.7": mitex',
+    `#let maths(it, block: false) = mitex(${valeurTypst(enNewcommand(preambule))} + it, block: block)`
+  ].join('\n');
+}
 
 /**
  * **Un fichier du dépôt**, posé à la racine du document par `composer` : un
@@ -69,7 +78,7 @@ export const textesDesEnonces = (e: EnoncesDePlanche | null): string[] =>
 export function enoncesEnTypst(enonces: EnoncesDePlanche, continu: false | 'zone' | 'colonne', variable = 'd.enonces'): string {
   return enPieces(enonces)
     .map((p, k) => {
-      if ('texte' in p) return `#cmarker.render(${variable}.at(${k}), math: mitex, raw-typst: false, set-document-title: false)`;
+      if ('texte' in p) return `#cmarker.render(${variable}.at(${k}), math: maths, raw-typst: false, set-document-title: false)`;
       if ('introuvable' in p) return `#text(fill: rgb("#c0392b"))[⟦introuvable : #${variable}.at(${k})⟧]`;
       return depotEnTypst(p.depot, continu);
     })
@@ -98,7 +107,7 @@ function depotEnTypst(depot: Depot, continu: false | 'zone' | 'colonne'): string
  * **Une planche, en PDF** : l'en-tête entier, puis les énoncés, paginés.
  * L'écran, lui, la rend en HTML (0.19, `components/lms/planche-html.tsx`).
  */
-export function sourceDeLaPlanche(e: EnteteDePlanche, enonces: EnoncesDePlanche): string {
+export function sourceDeLaPlanche(e: EnteteDePlanche, enonces: EnoncesDePlanche, preambule: readonly Commande[] = PREAMBULE_PAR_DEFAUT): string {
   const d = valeurTypst({
     matiere: e.matiere,
     colleur: e.colleur,
@@ -111,7 +120,7 @@ export function sourceDeLaPlanche(e: EnteteDePlanche, enonces: EnoncesDePlanche)
     annee: `Année ${e.annee}`,
     enonces: textesDesEnonces(enonces)
   });
-  return `${IMPORTS}
+  return `${entete(preambule)}
 
 #let d = ${d}
 
@@ -153,9 +162,9 @@ export function creneauAffiche(debut: string, fin: string): string {
  * **Un document des éditeurs** (0.32) — en A4, au style du centre : son
  * titre, puis son texte, pièce à pièce, comme une planche sans en-tête.
  */
-export function sourceDuDocument(titre: string, enonces: EnoncesDePlanche): string {
+export function sourceDuDocument(titre: string, enonces: EnoncesDePlanche, preambule: readonly Commande[] = PREAMBULE_PAR_DEFAUT): string {
   const d = valeurTypst({ titre, enonces: textesDesEnonces(enonces) });
-  return `${IMPORTS}
+  return `${entete(preambule)}
 
 #let d = ${d}
 
@@ -188,7 +197,7 @@ export interface PlancheDuGroupe {
   enonces: EnoncesDePlanche | null;
 }
 
-export function sourceDesPlanchesDuGroupe(e: Omit<EnteteDePlanche, 'eleve'>, planches: PlancheDuGroupe[]): string {
+export function sourceDesPlanchesDuGroupe(e: Omit<EnteteDePlanche, 'eleve'>, planches: PlancheDuGroupe[], preambule: readonly Commande[] = PREAMBULE_PAR_DEFAUT): string {
   const d = valeurTypst({
     matiere: e.matiere,
     colleur: e.colleur,
@@ -221,7 +230,7 @@ export function sourceDesPlanchesDuGroupe(e: Omit<EnteteDePlanche, 'eleve'>, pla
 ${deux.map((p, j) => colonne(p, i + j)).join(',\n')}${deux.length === 1 ? ',\n[]' : ''}
 )`);
   }
-  return `${IMPORTS}
+  return `${entete(preambule)}
 
 #let d = ${d}
 
