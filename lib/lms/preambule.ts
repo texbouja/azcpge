@@ -125,21 +125,19 @@ export const enNewcommand = (commandes: readonly Commande[]): string =>
 
 /**
  * **Le préambule en cours, pour l'écran** : celui du centre une fois lu,
- * celui par défaut d'ici là. Le rendu en tire une copie par formule — un
- * `\gdef` écrit dans l'une ne déborde pas sur la suivante.
+ * celui par défaut d'ici là. La table garde son identité tant qu'il ne
+ * change pas — les caches du rendu s'y rattachent. KaTeX en reçoit une
+ * copie par formule (`\gdef` écrit dans la table qu'on lui donne).
  */
-let courant: Record<string, string> = enMacros(PREAMBULE_PAR_DEFAUT);
-let version = 0;
+let courant: Readonly<Record<string, string>> = Object.freeze(enMacros(PREAMBULE_PAR_DEFAUT));
 const abonnes = new Set<() => void>();
 
 export function poserLePreambule(commandes: readonly Commande[]): void {
-  courant = enMacros(commandes);
-  version++;
+  courant = Object.freeze(enMacros(commandes));
   for (const f of abonnes) f();
 }
 
-export const macrosDuPreambule = (): Record<string, string> => ({ ...courant });
-export const versionDuPreambule = (): number => version;
+export const macrosDuPreambule = (): Readonly<Record<string, string>> => courant;
 export function suivreLePreambule(f: () => void): () => void {
   abonnes.add(f);
   return () => abonnes.delete(f);

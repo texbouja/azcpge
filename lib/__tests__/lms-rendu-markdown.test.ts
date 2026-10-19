@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { enDiapositives, numeroterLesEncadres, rendreMarkdown, rendreDiapositives, rendreParBlocs } from '@/lib/lms/rendu-markdown';
 import { ENCADRES_INTEGRES } from '@/lib/lms/encadres';
 import { fichiersAppeles } from '@/lib/lms/fichiers-appeles';
+import { enMacros } from '@/lib/lms/preambule';
 
 describe('rendreMarkdown', () => {
   it('compose les formules par KaTeX, en ligne et en bloc', () => {
@@ -137,5 +138,20 @@ describe('une figure SVG (0.64)', () => {
     const url = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=';
     const html = rendreMarkdown('![[f.svg]]', { images: new Map([['f.svg', url]]) });
     expect(html).toContain(`src="${url}"`);
+  });
+});
+
+describe('le préambule du centre (0.32.11)', () => {
+  it('ses commandes valent dans toute formule ; un autre préambule recompose', () => {
+    expect(rendreMarkdown('$x\\in\\R$')).toContain('mathbb');
+    const abs = enMacros([{ nom: '\\abs', corps: '\\left|#1\\right|' }]);
+    expect(rendreParBlocs('$\\abs{x}$', { macros: abs })[0].html).not.toContain('katex-error');
+    expect(rendreParBlocs('$\\abs{x}$', { macros: enMacros([]) })[0].html).toContain('#cc0000');
+  });
+
+  it('un \\gdef ne déborde pas sur la formule suivante', () => {
+    const [premiere, seconde] = rendreMarkdown('$\\gdef\\y{Y}\\y$ puis $\\y$').split(' puis ');
+    expect(premiere).not.toContain('#cc0000');
+    expect(seconde).toContain('#cc0000');
   });
 });

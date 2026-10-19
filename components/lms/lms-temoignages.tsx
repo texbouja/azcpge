@@ -8,6 +8,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { numeroterLesEncadres, rendreMarkdown } from "@/lib/lms/rendu-markdown";
+import { usePreambule } from "@/hooks/use-preambule";
 import { ENCADRES_INTEGRES, type TypeDEncadre } from "@/lib/lms/encadres";
 import { lireLesEncadres } from "@/components/lms/planche-html";
 import { ChampDeFiltres, retenuPar, type Filtre } from "@/components/lms/champ-de-filtres";
@@ -189,7 +190,8 @@ function AvantProposDUneAnnee({ annee, encadres }: { annee: RecueilDUneMatiere["
   const [entier, setEntier] = useState(false);
   const amorce = useMemo(() => (ap ? amorceDe(ap.texte) : null), [ap]);
   const montre = ap ? (entier || amorce === null ? ap.texte : amorce) : "";
-  const html = useMemo(() => (montre ? rendreMarkdown(montre, { encadres }) : ""), [montre, encadres]);
+  const macros = usePreambule();
+  const html = useMemo(() => (montre ? rendreMarkdown(montre, { encadres, macros }) : ""), [montre, encadres, macros]);
   return (
     <section className="mt-6 border-t border-border pt-4">
       <h3 className="text-lg font-semibold leading-snug">{ap?.titre ?? annee.annee}</h3>
@@ -278,7 +280,8 @@ function CarteDePlanche({
       vivant = false;
     };
   }, [visible, client, compte, figures, planche.texte]);
-  const html = useMemo(() => (visible ? rendreMarkdown(planche.texte, { encadres, images }) : ""), [visible, planche.texte, encadres, images]);
+  const macros = usePreambule();
+  const html = useMemo(() => (visible ? rendreMarkdown(planche.texte, { encadres, images, macros }) : ""), [visible, planche.texte, encadres, images, macros]);
   useLayoutEffect(() => {
     if (corps.current && html) numeroterLesEncadres(corps.current, encadres);
   }, [html, encadres]);

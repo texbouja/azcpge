@@ -4,6 +4,8 @@ import { Fragment, useMemo, type ReactNode } from "react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { markdownEnTiptap, type NoeudTiptap } from "@/lib/sis/tiptap-markdown";
+import { macrosDuPreambule } from "@/lib/lms/preambule";
+import { usePreambule } from "@/hooks/use-preambule";
 
 /**
  * **Le texte d'un message, rendu** (chantier 0.23, lot 1 — lots § 1.4.1).
@@ -13,7 +15,8 @@ import { markdownEnTiptap, type NoeudTiptap } from "@/lib/sis/tiptap-markdown";
  * texte, **rien de ce qu'un utilisateur a écrit n'entre en `innerHTML`**. Le
  * seul HTML injecté est celui de KaTeX, inerte, pour les formules `$…$` et
  * `$$…$$` — les réglages du courrier : une formule fausse s'affiche en
- * rouge, elle ne casse pas le fil.
+ * rouge, elle ne casse pas le fil. Les commandes du préambule du centre y
+ * valent (0.32.11) ; le composant se recompose quand il arrive.
  *
  * Un commentaire n'est pas un document : un titre se rend en paragraphe
  * gras, un lien ne s'ouvre que vers `https://` ou `mailto:`, une image se
@@ -23,7 +26,7 @@ import { markdownEnTiptap, type NoeudTiptap } from "@/lib/sis/tiptap-markdown";
 const LIEN_SUR = /^(https:\/\/|mailto:)/i;
 
 function formule(latex: string, bloc: boolean): string {
-  return katex.renderToString(latex, { output: "html", throwOnError: false, strict: "ignore", displayMode: bloc });
+  return katex.renderToString(latex, { output: "html", throwOnError: false, strict: "ignore", displayMode: bloc, macros: { ...macrosDuPreambule() } });
 }
 
 function enLigne(noeuds: NoeudTiptap[] | undefined): ReactNode[] {
@@ -143,6 +146,7 @@ function enBlocs(noeuds: NoeudTiptap[] | undefined): ReactNode[] {
 
 export function TexteDeMessage({ texte }: { texte: string }) {
   const doc = useMemo(() => markdownEnTiptap(texte), [texte]);
+  usePreambule();
   // La mesure de lecture (13 oct.) : 72 caractères au plus par ligne.
   return <div className="min-w-0 max-w-[72ch] space-y-2 break-words text-sm leading-relaxed">{enBlocs(doc.content)}</div>;
 }
@@ -160,5 +164,6 @@ export function TexteRiche({ json }: { json: string }) {
       return null;
     }
   }, [json]);
+  usePreambule();
   return <div className="min-w-0 max-w-[72ch] space-y-2 break-words text-sm leading-relaxed">{enBlocs(doc?.content)}</div>;
 }

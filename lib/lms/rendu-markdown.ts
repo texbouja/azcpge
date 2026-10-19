@@ -24,6 +24,9 @@
  * **L'en-tête YAML** (0.32.7) ne se rend pas : ni filet, ni titre, ni
  * diapositive.
  *
+ * **Le préambule du centre** (0.32.11) : ses commandes valent dans toute
+ * formule (`lib/lms/preambule.ts`) ; les caches se rattachent à sa table.
+ *
  * **Le mode présentation** découpe le texte en diapositives au `---` seul
  * sur sa ligne, après une ligne vide — là même où Markdown trace un filet.
  */
@@ -36,6 +39,7 @@ import katex from 'katex';
 import DOMPurify from 'dompurify';
 import { sansSources } from '@/lib/sis/banque';
 import { sansEntete } from '@/lib/lms/entete';
+import { macrosDuPreambule } from '@/lib/lms/preambule';
 
 export interface OptionsDeRendu {
   /** Par nom de fichier du dossier : l'adresse où l'image se lit (une URL d'objet). */
@@ -47,6 +51,8 @@ export interface OptionsDeRendu {
    * `![[sujet.pdf#2]]` montre la deuxième ; `![[sujet.pdf]]`, toutes.
    */
   pages?: ReadonlyMap<string, readonly string[]>;
+  /** Le préambule KaTeX (`usePreambule`) ; à défaut, celui en cours. */
+  macros?: Readonly<Record<string, string>>;
 }
 
 const echapper = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -76,22 +82,28 @@ function inclusions(md: MarkdownIt) {
  * formule inchangée se relit ici ; seule celle qu'on écrit se compose.
  */
 const CACHE_MAX = 4000;
-const formules = new Map<string, string>();
-const katexEnCache = Object.assign(Object.create(katex) as typeof katex, {
-  renderToString(latex: string, options?: katex.KatexOptions): string {
-    const cle = `${options?.displayMode ? 'B' : 'L'}${latex}`;
-    const lue = formules.get(cle);
-    if (lue !== undefined) return lue;
-    const html = katex.renderToString(latex, options);
-    if (formules.size >= CACHE_MAX) formules.delete(formules.keys().next().value!);
-    formules.set(cle, html);
-    return html;
-  }
-});
+/** Un cache par préambule : une formule ne se relit que sous les commandes qui l'ont composée. */
+const formulesPar = new WeakMap<object, Map<string, string>>();
+function katexEnCache(macros: Readonly<Record<string, string>>): typeof katex {
+  const formules = formulesPar.get(macros) ?? new Map<string, string>();
+  formulesPar.set(macros, formules);
+  return Object.assign(Object.create(katex) as typeof katex, {
+    renderToString(latex: string, options?: katex.KatexOptions): string {
+      const cle = `${options?.displayMode ? 'B' : 'L'}${latex}`;
+      const lue = formules.get(cle);
+      if (lue !== undefined) return lue;
+      // Une copie par formule : un `\gdef` écrit dans l'une ne déborde pas sur la suivante.
+      const html = katex.renderToString(latex, { ...options, macros: { ...macros } });
+      if (formules.size >= CACHE_MAX) formules.delete(formules.keys().next().value!);
+      formules.set(cle, html);
+      return html;
+    }
+  });
+}
 
 function moteur(options: OptionsDeRendu): MarkdownIt {
   const md = new MarkdownIt({ html: true, linkify: true, typographer: false });
-  md.use(markdownItKatex, { katex: katexEnCache, throwOnError: false, enableMathBlockInHtml: true, enableMathInlineInHtml: true });
+  md.use(markdownItKatex, { katex: katexEnCache(options.macros ?? macrosDuPreambule()), throwOnError: false, enableMathBlockInHtml: true, enableMathInlineInHtml: true });
   md.use(inclusions);
   // Un type du centre se nomme par son libellé ; ceux d'Obsidian gardent leur icône.
   const types = options.encadres ?? ENCADRES_INTEGRES;
@@ -210,12 +222,13 @@ function propre(html: string, types: readonly TypeDEncadre[]): string {
   return boite.innerHTML;
 }
 
-/** Le moteur et ses blocs rendus, gardés tant que les images et les types d'encadré restent les mêmes. */
-let enCache: { images?: OptionsDeRendu['images']; encadres?: OptionsDeRendu['encadres']; pages?: OptionsDeRendu['pages']; md: MarkdownIt; blocs: Map<string, string> } | null = null;
+/** Le moteur et ses blocs rendus, gardés tant que les images, les types d'encadré et le préambule restent les mêmes. */
+let enCache: { images?: OptionsDeRendu['images']; encadres?: OptionsDeRendu['encadres']; pages?: OptionsDeRendu['pages']; macros: object; md: MarkdownIt; blocs: Map<string, string> } | null = null;
 const BLOCS_MAX = 2000;
 function moteurEnCache(options: OptionsDeRendu) {
-  if (!enCache || enCache.images !== options.images || enCache.encadres !== options.encadres || enCache.pages !== options.pages) {
-    enCache = { images: options.images, encadres: options.encadres, pages: options.pages, md: moteur(options), blocs: new Map() };
+  const macros = options.macros ?? macrosDuPreambule();
+  if (!enCache || enCache.images !== options.images || enCache.encadres !== options.encadres || enCache.pages !== options.pages || enCache.macros !== macros) {
+    enCache = { images: options.images, encadres: options.encadres, pages: options.pages, macros, md: moteur({ ...options, macros }), blocs: new Map() };
   }
   return enCache;
 }

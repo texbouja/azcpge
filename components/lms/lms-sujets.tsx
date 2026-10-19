@@ -15,6 +15,8 @@ import { MenuDeLaCarte } from "@/components/lms/menu-de-la-carte";
 import { LecturePdf } from "@/components/lms/lecture-pdf";
 import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
 import { lireLesEncadres } from "@/components/lms/planche-html";
+import { usePreambule } from "@/hooks/use-preambule";
+import { macrosDuPreambule } from "@/lib/lms/preambule";
 import { creerSource } from "@/lib/lms/source-de-texte";
 import { normaliser } from "@/lib/lms/recherche-programme";
 import type { TypeDEncadre } from "@/lib/lms/encadres";
@@ -175,17 +177,18 @@ export function LmsSujets({ matiere, accueil, sujetId }: { matiere: string; accu
 export const titreDuSujet = (f: FicheDeSujet) => [f.concours, f.filiere, String(f.session), f.epreuve].filter(Boolean).join(" · ");
 
 /** Un texte court et ses formules `$…$`, rendues par KaTeX ; le reste échappé. Pur. */
-export function enLigneAvecFormules(texte: string): string {
+export function enLigneAvecFormules(texte: string, macros: Readonly<Record<string, string>> = macrosDuPreambule()): string {
   const echapper = (t: string) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
   return texte
     .split(/(\$[^$]+\$)/)
-    .map((x) => (/^\$[^$]+\$$/.test(x) ? katex.renderToString(x.slice(1, -1), { throwOnError: false }) : echapper(x)))
+    .map((x) => (/^\$[^$]+\$$/.test(x) ? katex.renderToString(x.slice(1, -1), { throwOnError: false, macros: { ...macros } }) : echapper(x)))
     .join("");
 }
 
 /** Le titre long du sujet, ses formules rendues. */
 function SousTitre({ titre, className }: { titre: string; className?: string }) {
-  const html = useMemo(() => enLigneAvecFormules(titre), [titre]);
+  const macros = usePreambule();
+  const html = useMemo(() => enLigneAvecFormules(titre, macros), [titre, macros]);
   return <p className={className} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 

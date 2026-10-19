@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, ListTree, Maximize, Minimize, Presentation } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { numeroterLesEncadres, rendreDiapositives, rendreParBlocs, type Bloc } from "@/lib/lms/rendu-markdown";
+import { usePreambule } from "@/hooks/use-preambule";
 import { ENCADRES_INTEGRES, feuilleDesEncadres, type TypeDEncadre } from "@/lib/lms/encadres";
 import type { Cible } from "@/lib/lms/recherche-inverse";
 import type { SourceDeTexte } from "@/lib/lms/source-de-texte";
@@ -226,8 +227,9 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   };
 
   const rendu = useTextePose(source, PAUSE_DE_FRAPPE);
-  const blocs = useMemo(() => (presentation ? null : rendreParBlocs(rendu, { images, encadres })), [rendu, images, encadres, presentation]);
-  const diapositives = useMemo(() => (presentation ? rendreDiapositives(rendu, { images, encadres }) : []), [rendu, images, encadres, presentation]);
+  const macros = usePreambule();
+  const blocs = useMemo(() => (presentation ? null : rendreParBlocs(rendu, { images, encadres, macros })), [rendu, images, encadres, macros, presentation]);
+  const diapositives = useMemo(() => (presentation ? rendreDiapositives(rendu, { images, encadres, macros }) : []), [rendu, images, encadres, macros, presentation]);
   const corps = useRef<HTMLDivElement>(null);
   const diapo = useRef<HTMLDivElement>(null);
   const apresRenduRef = useRef(apresRendu);

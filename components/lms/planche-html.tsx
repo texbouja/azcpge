@@ -10,6 +10,7 @@ import { numeroterLesEncadres, rendreMarkdown } from "@/lib/lms/rendu-markdown";
 import { ENCADRES_INTEGRES, feuilleDesEncadres, type TypeDEncadre } from "@/lib/lms/encadres";
 import { nomsInclus } from "@/lib/sis/inclusions";
 import { pagesEnImages } from "@/lib/lms/pages-pdf-ecran";
+import { usePreambule } from "@/hooks/use-preambule";
 import "katex/dist/katex.min.css";
 import "@/components/lms/editeur/editeur.css";
 
@@ -138,7 +139,8 @@ export function PlancheHtml({ texte, eleve, programme, depots, compte, className
   }, []);
 
   const { images, pages } = useInclusions(texte, depots, compte);
-  const html = useMemo(() => rendreMarkdown(texte, { images, pages, encadres }), [texte, images, pages, encadres]);
+  const macros = usePreambule();
+  const html = useMemo(() => rendreMarkdown(texte, { images, pages, encadres, macros }), [texte, images, pages, encadres, macros]);
 
   const corps = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
