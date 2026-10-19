@@ -23,3 +23,16 @@ couleur à toutes ces bordures : un changement d'aspect sur bien des écrans,
 par Tailwind) : bureau, clair et sombre — le filet sur la hauteur de la liste,
 le titre marqué et son tronçon à la couleur `primary`, un long titre sur deux
 lignes ; 390 px — la table flottante, même rendu. Non éprouvé en ligne.
+
+**Relevé** (lot 3, avant le correctif) : 138 fichiers emploient une couleur
+de bordure de Tailwind, toutes sans effet jusqu'ici — onglets soulignés
+(*Rapports de colle*, *Cours*, onglets de la liste des messages, import
+iCal), repère de l'élément choisi dans la barre latérale, cadres d'erreur
+(`destructive`, `red`), cartes choisies (`primary`), indicateurs de
+chargement (`border-t-transparent` : un cercle gris fixe au lieu d'un
+arc qui tourne). `border-input` (104 emplois) : identique à `border` en
+clair ; en sombre, `#262626` au lieu d'un gris à 30 % d'opacité, un peu plus
+sombre. Les 13 `border-transparent` effacent chacun un trait que l'écran
+voulait absent. Les contournements de Bulwark (`!border-success`, styles en
+ligne du calendrier et du rail) restent sans dommage. Éprouvé au banc :
+`border` seul garde la couleur du thème, en clair et en sombre.

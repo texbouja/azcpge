@@ -25,7 +25,6 @@ export function ListeDeTitres({ entrees }: { entrees: EntreeDeTitres[] }) {
     <ul className="border-s border-border text-sm">
       {entrees.map((e) => (
         <li key={e.cle}>
-          {/* `!` : la règle `* { border-color }` de globals.css, hors couche, l'emporte sinon sur toute couleur de bordure. */}
           <button
             type="button"
             onClick={e.aller}
@@ -33,7 +32,7 @@ export function ListeDeTitres({ entrees }: { entrees: EntreeDeTitres[] }) {
             style={{ paddingInlineStart: `${0.75 + (e.niveau - plusHaut) * 0.85}rem` }}
             className={cn(
               "-ms-px flex w-full items-baseline gap-2 border-s-2 py-1 pe-2 text-start transition-colors",
-              e.actif ? "border-primary! font-medium text-primary" : "border-transparent! text-muted-foreground hover:border-muted-foreground/40! hover:text-foreground"
+              e.actif ? "border-primary font-medium text-primary" : "border-transparent text-muted-foreground hover:border-muted-foreground/40 hover:text-foreground"
             )}
           >
             <span className="min-w-0 flex-1 break-words">{e.texte}</span>

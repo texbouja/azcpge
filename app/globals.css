@@ -176,8 +176,13 @@
   --color-chart-5: var(--color-chart-5);
 }
 
-* {
-  border-color: var(--color-border);
+/* La couleur de bordure par défaut (Tailwind 4 prend `currentColor`) — dans
+ * la couche `base`, pour que les classes `border-primary`, `border-transparent`…
+ * l'emportent (0.32.6, lot 3). Hors couche, elle les annulait toutes. */
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
 }
 
 body {

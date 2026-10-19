@@ -34,3 +34,4 @@ grand écran ; sur un petit, derrière un bouton, à droite de *Plein écran*.
 | --- | --- | --- |
 | 1 | la mesure et la table | la largeur de lecture ; la table, colonne ou bouton ; au téléphone |
 | 2 | la table à la façon de ReadTheDocs | le filet, le titre marqué ; la visionneuse et la liseuse PDF ; au téléphone |
+| 3 | les couleurs de bordure | la règle `* { border-color }` de `globals.css` rangée dans `@layer base` : les classes de couleur de bordure reprennent effet, partout |
