@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { InteractionDeCellule, lireLaDescription } from '../interaction-de-cellule';
+import { InteractionDeCellule, lireLaDescription, suivante, type DescriptionDeControle } from '../interaction-de-cellule';
 
 const DESCRIPTION = JSON.stringify({
   id: 'ab12-1',
@@ -51,5 +51,32 @@ describe('InteractionDeCellule', () => {
   it('perdue, ses contrôles se figent', () => {
     render(<InteractionDeCellule description={lireLaDescription(DESCRIPTION)!} vivante={false} rejouer={async () => {}}>{null}</InteractionDeCellule>);
     expect((screen.getAllByRole('slider')[0] as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it('le cran suivant, en boucle', () => {
+    const liste: DescriptionDeControle = { nom: 'k', genre: 'curseur-liste', etiquette: 'k', defaut: 0, valeurs: ['1', '2', '3'] };
+    expect([0, 1, 2].map((v) => suivante(liste, v))).toEqual([1, 2, 0]);
+    const continu: DescriptionDeControle = { nom: 'phi', genre: 'curseur', etiquette: 'φ', defaut: 0, min: 0, max: 1, pas: 0.25 };
+    expect([0, 0.5, 0.9, 1].map((v) => suivante(continu, v))).toEqual([0.25, 0.75, 1, 0]);
+  });
+
+  it('▶ fait avancer le curseur à chaque sortie rendue ; ⏸ l’arrête', async () => {
+    const appels: number[] = [];
+    let finir: () => void = () => {};
+    const rejouer = (v: Record<string, unknown>) => {
+      appels.push(v.n as number);
+      return new Promise<void>((r) => (finir = r));
+    };
+    render(<InteractionDeCellule description={lireLaDescription(DESCRIPTION)!} vivante rejouer={rejouer}>{null}</InteractionDeCellule>);
+    const [jouer] = screen.getAllByRole('button', { name: 'interaction_animer' });
+    fireEvent.click(jouer);
+    expect(appels).toEqual([10]);
+    await act(async () => finir());
+    await act(() => new Promise((r) => setTimeout(r, 40)));
+    expect(appels).toEqual([10, 11]);
+    fireEvent.click(screen.getByRole('button', { name: 'interaction_arreter' }));
+    await act(async () => finir());
+    await act(() => new Promise((r) => setTimeout(r, 40)));
+    expect(appels).toEqual([10, 11]);
   });
 });

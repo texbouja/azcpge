@@ -4442,6 +4442,8 @@
     "cellule_retablir": "Rétablir le code",
     "cellule_interrompue": "Interrompu",
     "cellules_tout_executer": "Tout exécuter",
+    "interaction_animer": "Animer",
+    "interaction_arreter": "Arrêter",
     "md_quitter_plein_ecran": "Quitter le plein écran (Échap)",
     "md_diapo_precedente": "Diapositive précédente (←)",
     "md_diapo_suivante": "Diapositive suivante (→)",

@@ -4442,6 +4442,8 @@
     "cellule_retablir": "Restore the code",
     "cellule_interrompue": "Interrupted",
     "cellules_tout_executer": "Run all",
+    "interaction_animer": "Animate",
+    "interaction_arreter": "Stop",
     "md_quitter_plein_ecran": "Exit full screen (Esc)",
     "md_diapo_precedente": "Previous slide (←)",
     "md_diapo_suivante": "Next slide (→)",
