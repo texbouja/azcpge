@@ -1,12 +1,16 @@
 "use client";
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, ListTree, Maximize, Minimize, Presentation } from "lucide-react";
+import { ChevronLeft, ChevronRight, ListTree, ListVideo, Maximize, Minimize, Presentation } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { numeroterLesEncadres, rendreDiapositives, rendreParBlocs, type Bloc } from "@/lib/lms/rendu-markdown";
 import { usePreambule } from "@/hooks/use-preambule";
 import { ListeDeTitres } from "@/components/lms/liste-de-titres";
+import { CelluleDeCode } from "@/components/lms/cellule-de-code";
+import { useConfig } from "@/hooks/use-config";
+import { Execution, type Issue } from "@/lib/lms/execution";
 import { ENCADRES_INTEGRES, feuilleDesEncadres, type TypeDEncadre } from "@/lib/lms/encadres";
 import type { Cible } from "@/lib/lms/recherche-inverse";
 import type { SourceDeTexte } from "@/lib/lms/source-de-texte";
@@ -79,6 +83,8 @@ function useTextePose(source: SourceDeTexte, ms: number): string {
 const sources = new WeakMap<Element, string>();
 /** La source Markdown de chaque bloc posé : la recherche inverse la cherche dans le texte (0.35). */
 const sourcesMarkdown = new WeakMap<Element, string>();
+/** Le code d'une cellule (0.70.1), lu dans le bloc avant qu'elle n'y soit montée. */
+const codesDesCellules = new WeakMap<Element, string>();
 function poserLesBlocs(cible: HTMLElement, blocs: readonly Bloc[]) {
   const cle = (b: Bloc) => `${b.genre}\u0000${b.html}`;
   const anciens = Array.from(cible.children);
@@ -233,12 +239,57 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   const diapositives = useMemo(() => (presentation ? rendreDiapositives(rendu, { images, encadres, macros }) : []), [rendu, images, encadres, macros, presentation]);
   const corps = useRef<HTMLDivElement>(null);
   const diapo = useRef<HTMLDivElement>(null);
+
+  // **Les cellules de code** (0.70.1) : chaque ```python exec du rendu reçoit
+  // sa cellule, montée par un portail dans son bloc. Le Python de la page
+  // s'exécute hors du socle, une page d'exécution par visionneuse.
+  const { pythonExecUrl } = useConfig();
+  const [cellules, setCellules] = useState<HTMLElement[]>([]);
+  const executionRef = useRef<Execution | null>(null);
+  const execution = useCallback(() => (executionRef.current ??= new Execution(pythonExecUrl)), [pythonExecUrl]);
+  useEffect(
+    () => () => {
+      executionRef.current?.fermer();
+      executionRef.current = null;
+    },
+    [pythonExecUrl],
+  );
+  const lanceurs = useRef(new Map<HTMLElement, () => Promise<Issue>>());
+  const enregistreurs = useRef(new WeakMap<HTMLElement, (lancer: () => Promise<Issue>) => () => void>());
+  const enregistreurDe = (hote: HTMLElement) => {
+    let f = enregistreurs.current.get(hote);
+    if (!f) {
+      f = (lancer) => {
+        lanceurs.current.set(hote, lancer);
+        return () => lanceurs.current.delete(hote);
+      };
+      enregistreurs.current.set(hote, f);
+    }
+    return f;
+  };
+  /** Toutes les cellules, dans l'ordre du texte ; on s'arrête à la première qui échoue, comme Jupyter. */
+  const toutExecuter = async () => {
+    for (const hote of cellules) {
+      const lancer = lanceurs.current.get(hote);
+      if (lancer && (await lancer()) !== "ok") break;
+    }
+  };
   const apresRenduRef = useRef(apresRendu);
   apresRenduRef.current = apresRendu;
   useLayoutEffect(() => {
     if (corps.current && blocs) {
       poserLesBlocs(corps.current, blocs);
       numeroterLesEncadres(corps.current, encadres ?? ENCADRES_INTEGRES);
+      if (pythonExecUrl) {
+        const trouvees = Array.from(corps.current.querySelectorAll<HTMLElement>(".md-cellule"));
+        for (const el of trouvees) {
+          if (codesDesCellules.has(el)) continue;
+          codesDesCellules.set(el, el.querySelector("code")?.textContent ?? "");
+          el.replaceChildren();
+          el.classList.add("md-cellule-montee");
+        }
+        setCellules((avant) => (avant.length === trouvees.length && avant.every((el, i) => el === trouvees[i]) ? avant : trouvees));
+      }
       apresRenduRef.current?.(corps.current);
       if (lecture) {
         // Les titres jusqu'à `###`, nommés dans l'ordre du texte : la table se lit dans le rendu.
@@ -249,7 +300,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
         setTitres((avant) => (JSON.stringify(avant) === JSON.stringify(lus) ? avant : lus));
       }
     }
-  }, [blocs, encadres, lecture]);
+  }, [blocs, encadres, lecture, pythonExecUrl]);
 
   // Le titre où l'on lit : le dernier passé sous le haut de la zone de lecture.
   useEffect(() => {
@@ -389,6 +440,11 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
             <button type="button" onClick={basculerPleinEcran} title={t("md_plein_ecran")} aria-label={t("md_plein_ecran")} className="rounded p-1.5 hover:bg-muted hover:text-foreground">
               <Maximize className="h-3.5 w-3.5" />
             </button>
+            {cellules.length > 0 && !presentation && (
+              <button type="button" onClick={() => void toutExecuter()} title={t("cellules_tout_executer")} aria-label={t("cellules_tout_executer")} className="rounded p-1.5 hover:bg-muted hover:text-foreground">
+                <ListVideo className="h-3.5 w-3.5" />
+              </button>
+            )}
             {boutonDeTable(false)}
           </div>
         </div>
@@ -444,6 +500,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
           )}
         </div>
       )}
+      {!presentation && cellules.map((hote) => createPortal(<CelluleDeCode code={codesDesCellules.get(hote) ?? ""} execution={execution} enregistrer={enregistreurDe(hote)} />, hote))}
     </div>
   );
 });

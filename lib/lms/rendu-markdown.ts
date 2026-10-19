@@ -124,6 +124,15 @@ function moteur(options: OptionsDeRendu): MarkdownIt {
     if (url) return `<img class="md-image${/\.svg$/i.test(nom) ? ' md-figure' : ''}" src="${echapper(url)}" alt="${echapper(nom)}">`;
     return `<span class="md-inclusion">▣ ${echapper(nom)}${page ? ` · p. ${echapper(page)}` : ''}</span>`;
   };
+  // **Une cellule de code** (0.70.1) : ```python exec — un bloc de code
+  // ordinaire, marqué ; la visionneuse le rend exécutable. Sans la marque,
+  // un exemple qu'on lit.
+  const bloc = md.renderer.rules.fence!;
+  md.renderer.rules.fence = (jetons, i, opts, env, self) => {
+    const [langage, ...marques] = jetons[i].info.trim().split(/\s+/);
+    if (langage !== 'python' || !marques.includes('exec')) return bloc(jetons, i, opts, env, self);
+    return `<div class="md-cellule"><pre><code class="language-python">${echapper(jetons[i].content.replace(/\n$/, ''))}</code></pre></div>\n`;
+  };
   // `![légende](figure.png)` : une image du dossier se lit à son adresse.
   const image = md.renderer.rules.image!;
   md.renderer.rules.image = (jetons, i, opts, env, self) => {

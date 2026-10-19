@@ -155,3 +155,16 @@ describe('le préambule du centre (0.32.11)', () => {
     expect(seconde).toContain('#cc0000');
   });
 });
+
+describe('les cellules de code (0.70.1)', () => {
+  it('```python exec : une cellule, son code échappé', () => {
+    const html = rendreMarkdown('```python exec\nprint(1 < 2)\n```');
+    expect(html).toContain('<div class="md-cellule"><pre><code class="language-python">print(1 &lt; 2)</code></pre></div>');
+  });
+
+  it('sans la marque, un exemple de code', () => {
+    const html = rendreMarkdown('```python\nprint(1)\n```');
+    expect(html).not.toContain('md-cellule');
+    expect(html).toContain('<code class="language-python">');
+  });
+});

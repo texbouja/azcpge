@@ -100,6 +100,7 @@ export async function GET(request: NextRequest) {
       autoSsoEnabled: configManager.get<boolean>('autoSsoEnabled', false),
       embeddedMode: !!allowedFrameAncestors && allowedFrameAncestors !== "'none'",
       parentOrigin: configManager.get<string>('parentOrigin', ''),
+      pythonExecUrl: configManager.get<string>('pythonExecUrl', ''),
     },
     {
       // Branding varies by host, so any cache between us and the browser

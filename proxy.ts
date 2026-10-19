@@ -313,9 +313,18 @@ export async function proxy(request: NextRequest) {
     // Invalid admin-supplied URL - leave the CSP unchanged.
   }
 
+  // Les cellules de code (0.70.1) : la page d'exécution, encadrée.
+  let pythonExecOrigin = "";
+  try {
+    const pythonExecUrl = configManager.get<string>("pythonExecUrl", "").trim();
+    if (pythonExecUrl) pythonExecOrigin = new URL(pythonExecUrl).origin;
+  } catch {
+    // Adresse invalide : la CSP ne bouge pas, les cellules restent du code.
+  }
+
   const frameOrigins: string[] = [];
   const seenFrameOrigins = new Set<string>();
-  for (const origin of [...pluginFrameOrigins, ...managedAppFrameOrigins, ...appFrameOrigins, ...(wopiOrigin ? [wopiOrigin] : [])]) {
+  for (const origin of [...pluginFrameOrigins, ...managedAppFrameOrigins, ...appFrameOrigins, ...(wopiOrigin ? [wopiOrigin] : []), ...(pythonExecOrigin ? [pythonExecOrigin] : [])]) {
     const key = origin.toLowerCase();
     if (seenFrameOrigins.has(key)) continue;
     seenFrameOrigins.add(key);

@@ -180,6 +180,10 @@
 .md-rendu code { font-family: ui-monospace, monospace; font-size: 0.9em; background: var(--color-muted); border-radius: 3px; padding: 0.1em 0.3em; }
 .md-rendu pre { background: var(--color-muted); border-radius: 6px; padding: 0.8em 1em; overflow-x: auto; }
 .md-rendu pre code { background: none; padding: 0; }
+/* Une cellule de code (0.70.1), montée : son code et ses sorties dans un cadre ; les sorties
+   sont du texte brut, sans le fond d'un bloc de code. */
+.md-rendu .md-cellule-montee { margin: 0.8em 0; border: 1px solid var(--color-border); border-radius: 6px; overflow: hidden; background: var(--color-background); }
+.md-rendu .md-cellule-montee pre { background: none; border-radius: 0; padding: 0; margin: 0; }
 .md-rendu table { border-collapse: collapse; display: block; overflow-x: auto; }
 .md-rendu th, .md-rendu td { border: 1px solid var(--color-border); padding: 0.35em 0.7em; }
 /* Une cellule ne coupe pas un mot pour se faire étroite : le tableau défile plutôt. `anywhere`,

@@ -44,6 +44,8 @@ interface ConfigData {
   jmapServerAutoPickByDomain: boolean;
   embeddedMode: boolean;
   parentOrigin: string;
+  /** La page qui exécute le Python des cellules (0.70.1) ; vide, pas d'exécution. */
+  pythonExecUrl: string;
 }
 
 interface AppConfig extends ConfigData {
@@ -133,6 +135,7 @@ export function useConfig(): AppConfig {
     jmapServerAutoPickByDomain: configCache?.jmapServerAutoPickByDomain || false,
     embeddedMode: configCache?.embeddedMode || false,
     parentOrigin: configCache?.parentOrigin || '',
+    pythonExecUrl: configCache?.pythonExecUrl || '',
     isLoading: !configCache,
     error: null,
   });
@@ -178,6 +181,7 @@ export function useConfig(): AppConfig {
         jmapServerAutoPickByDomain: configCache.jmapServerAutoPickByDomain || false,
         embeddedMode: configCache.embeddedMode,
         parentOrigin: configCache.parentOrigin,
+        pythonExecUrl: configCache.pythonExecUrl || '',
         isLoading: false,
         error: null,
       });
@@ -224,6 +228,7 @@ export function useConfig(): AppConfig {
           jmapServerAutoPickByDomain: data.jmapServerAutoPickByDomain || false,
           embeddedMode: data.embeddedMode,
           parentOrigin: data.parentOrigin,
+          pythonExecUrl: data.pythonExecUrl || '',
           isLoading: false,
           error: null,
         });

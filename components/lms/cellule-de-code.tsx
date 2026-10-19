@@ -1,0 +1,139 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import type { EditorView } from "@codemirror/view";
+import { Play, RotateCcw, Square } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { Execution, Issue, Sortie } from "@/lib/lms/execution";
+import { SortieDeCellule } from "@/components/lms/sortie-de-cellule";
+
+/**
+ * **Une cellule de code** (chantier 0.70.1) — le code d'un bloc
+ * ```python exec, modifiable, et ce qu'il rend. ▶ (ou Maj+Entrée) l'exécute
+ * hors du socle (`lib/lms/execution.ts`) ; ↺ rend le code du texte ; ■
+ * interrompt, et le Python de la page repart de zéro. Rien ne s'enregistre.
+ */
+export function CelluleDeCode({ code, execution, enregistrer }: { code: string; execution: () => Execution; enregistrer: (lancer: () => Promise<Issue>) => () => void }) {
+  const t = useTranslations("lms");
+  const hote = useRef<HTMLDivElement>(null);
+  const vue = useRef<EditorView | null>(null);
+  const [modifie, setModifie] = useState(false);
+  const [numero, setNumero] = useState<number | "*" | null>(null);
+  const [sorties, setSorties] = useState<Sortie[]>([]);
+  const [issue, setIssue] = useState<Issue | null>(null);
+  const lancerRef = useRef<() => Promise<Issue>>(async () => "interrompue");
+
+  lancerRef.current = () => {
+    const source = vue.current?.state.doc.toString() ?? code;
+    setSorties([]);
+    setIssue(null);
+    setNumero("*");
+    return execution()
+      .executer(source, {
+        surDebut: (n) => setNumero(n),
+        // Les lignes d'un même flux se suivent dans un seul bloc, comme dans Jupyter.
+        surSortie: (s) =>
+          setSorties((avant) => {
+            const der = avant[avant.length - 1];
+            if (der && der.genre === s.genre && (s.genre === "flux" || s.genre === "erreur-flux")) return [...avant.slice(0, -1), { ...der, texte: `${der.texte}\n${s.texte}` }];
+            return [...avant, s];
+          }),
+      })
+      .then((fin) => {
+        setIssue(fin);
+        if (fin === "interrompue") setNumero(null);
+        return fin;
+      });
+  };
+
+  useEffect(() => enregistrer(() => lancerRef.current()), [enregistrer]);
+
+  useEffect(() => {
+    let cree: EditorView | null = null;
+    let vivant = true;
+    let suivreLeTheme: MutationObserver | null = null;
+    (async () => {
+      const [{ EditorView, minimalSetup }, { python }, { keymap, lineNumbers }, { syntaxHighlighting, defaultHighlightStyle }, { Compartment }] = await Promise.all([
+        import("codemirror"),
+        import("@codemirror/lang-python"),
+        import("@codemirror/view"),
+        import("@codemirror/language"),
+        import("@codemirror/state"),
+      ]);
+      if (!vivant || !hote.current) return;
+      // Le thème de la plateforme, clair ou sombre, comme l'éditeur (0.32.9).
+      const sombre = new Compartment();
+      const estSombre = () => document.documentElement.classList.contains("dark");
+      cree = new EditorView({
+        doc: code,
+        parent: hote.current,
+        extensions: [
+          minimalSetup,
+          lineNumbers(),
+          python(),
+          syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+          keymap.of([{ key: "Shift-Enter", run: () => (void lancerRef.current(), true) }]),
+          sombre.of(EditorView.darkTheme.of(estSombre())),
+          EditorView.theme({
+            "&": { fontSize: "13px" },
+            ".cm-content": { caretColor: "var(--color-foreground)", fontFamily: "var(--font-mono)" },
+            ".cm-gutters": { background: "transparent", border: "none" },
+            ".cm-selectionLayer .cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-content ::selection": { background: "var(--color-selection)" },
+          }),
+          EditorView.updateListener.of((u) => {
+            if (u.docChanged) setModifie(u.state.doc.toString() !== code);
+          }),
+        ],
+      });
+      const v = cree;
+      vue.current = v;
+      suivreLeTheme = new MutationObserver(() => v.dispatch({ effects: sombre.reconfigure(EditorView.darkTheme.of(estSombre())) }));
+      suivreLeTheme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    })();
+    return () => {
+      vivant = false;
+      suivreLeTheme?.disconnect();
+      cree?.destroy();
+      vue.current = null;
+    };
+  }, [code]);
+
+  const retablir = () => {
+    const v = vue.current;
+    if (v) v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: code } });
+  };
+
+  const enCours = numero === "*";
+  const bouton = "rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40";
+  return (
+    <div className="md-cellule-vive not-prose">
+      <div className="flex items-center gap-1 border-b border-border px-1.5 py-1">
+        <span className="min-w-8 font-mono text-xs tabular-nums text-muted-foreground">[{numero ?? " "}]</span>
+        {enCours ? (
+          <button type="button" onClick={() => execution().interrompre()} title={t("cellule_interrompre")} aria-label={t("cellule_interrompre")} className={bouton}>
+            <Square className="h-3.5 w-3.5" />
+          </button>
+        ) : (
+          <button type="button" onClick={() => void lancerRef.current()} title={t("cellule_executer")} aria-label={t("cellule_executer")} className={cn(bouton, "text-primary")}>
+            <Play className="h-3.5 w-3.5" />
+          </button>
+        )}
+        {modifie && (
+          <button type="button" onClick={retablir} title={t("cellule_retablir")} aria-label={t("cellule_retablir")} className={bouton}>
+            <RotateCcw className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
+      <div ref={hote} className="overflow-x-auto" />
+      {(sorties.length > 0 || issue === "interrompue") && (
+        <div className="space-y-1 border-t border-border px-2 py-1.5">
+          {sorties.map((s, i) => (
+            <SortieDeCellule key={i} sortie={s} />
+          ))}
+          {issue === "interrompue" && <p className="font-mono text-xs text-muted-foreground">{t("cellule_interrompue")}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
