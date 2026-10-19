@@ -43,6 +43,7 @@ import {
   X,
   MessageSquareQuote,
   Shapes,
+  Pi,
   Sigma,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -75,6 +76,7 @@ import { SisAbsencesSettings, SisBaremesSettings, SisCentreSettings } from '@/co
 import { PageDAccueilSettings } from '@/components/settings/page-d-accueil-settings';
 import { LmsCollesSettings } from '@/components/settings/lms-settings';
 import { EncadresSettings } from '@/components/settings/encadres-settings';
+import { PreambuleSettings } from '@/components/settings/preambule-settings';
 import { NaturesSettings } from '@/components/settings/natures-settings';
 import { OverleafSettings } from '@/components/settings/overleaf-settings';
 import { useSisStore } from '@/stores/sis-store';
@@ -161,6 +163,7 @@ const tabIcons: Record<Tab, LucideIcon> = {
   sis_baremes: Scale,
   lms_colles: ClipboardCheck,
   lms_encadres: MessageSquareQuote,
+  lms_preambule: Pi,
   lms_natures: Shapes,
   overleaf_eleves: Sigma,
   about_data: Info,
@@ -605,6 +608,10 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
     ...(isFeatureEnabled('sisEnabled') && sisRoles?.includes('admin')
       ? [{ id: 'lms_encadres' as Tab, label: t('tabs.lms_encadres'), icon: tabIcons.lms_encadres, group: 'lms' as TabGroup }]
       : []),
+    // Le préambule KaTeX du centre (0.32.11) : écrit par l'administration, lu par tous.
+    ...(isFeatureEnabled('sisEnabled') && sisRoles?.includes('admin')
+      ? [{ id: 'lms_preambule' as Tab, label: t('tabs.lms_preambule'), icon: tabIcons.lms_preambule, group: 'lms' as TabGroup }]
+      : []),
     // Les natures des activités (0.20.3) : à superstaff et sisadmin@.
     ...(isFeatureEnabled('sisEnabled') && (sisRoles?.includes('admin') || sisRoles?.includes('superStaff'))
       ? [{ id: 'lms_natures' as Tab, label: t('tabs.lms_natures'), icon: tabIcons.lms_natures, group: 'lms' as TabGroup }]
@@ -764,6 +771,7 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
       {effectiveActiveTab === 'sis_baremes' && <SisBaremesSettings />}
       {effectiveActiveTab === 'lms_colles' && <LmsCollesSettings />}
       {effectiveActiveTab === 'lms_encadres' && <EncadresSettings />}
+      {effectiveActiveTab === 'lms_preambule' && <PreambuleSettings />}
       {effectiveActiveTab === 'lms_natures' && <NaturesSettings />}
       {effectiveActiveTab === 'overleaf_eleves' && <OverleafSettings />}
       {effectiveActiveTab === 'files' && <FilesSettingsComponent />}

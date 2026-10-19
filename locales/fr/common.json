@@ -1009,6 +1009,7 @@
       "about_data": "À propos et données",
       "debug": "Débogage",
       "lms_encadres": "Encadrés",
+      "lms_preambule": "Préambule",
       "lms_natures": "Natures",
       "overleaf_eleves": "Overleaf"
     },
@@ -2333,6 +2334,20 @@
     "scoped": {
       "back": "Retour à mon compte",
       "managing": "Gestion : {name}"
+    },
+    "preambule": {
+      "title": "Préambule KaTeX",
+      "description": "Commandes du centre, valables dans toute formule.",
+      "nom": "Commande",
+      "corps": "Définition",
+      "corps_titre": "Arguments : #1 … #9",
+      "rendu": "Rendu",
+      "retirer": "Retirer",
+      "ajouter": "Ajouter",
+      "par_defaut": "Par défaut",
+      "enregistrer": "Enregistrer",
+      "enregistre": "Enregistré",
+      "echec": "Indisponible. Réessayez plus tard."
     },
     "encadres": {
       "title": "Encadrés",

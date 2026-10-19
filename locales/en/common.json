@@ -1012,6 +1012,7 @@
       "about_data": "About & Data",
       "debug": "Debug",
       "lms_encadres": "Callouts",
+      "lms_preambule": "Preamble",
       "lms_natures": "Natures",
       "overleaf_eleves": "Overleaf"
     },
@@ -2333,6 +2334,20 @@
       "preview": {
         "label": "Preview"
       }
+    },
+    "preambule": {
+      "title": "KaTeX preamble",
+      "description": "Centre commands, available in every formula.",
+      "nom": "Command",
+      "corps": "Definition",
+      "corps_titre": "Arguments: #1 … #9",
+      "rendu": "Output",
+      "retirer": "Remove",
+      "ajouter": "Add",
+      "par_defaut": "Defaults",
+      "enregistrer": "Save",
+      "enregistre": "Saved",
+      "echec": "Unavailable. Try again later."
     },
     "encadres": {
       "title": "Callouts",

@@ -29,6 +29,7 @@ export type SettingsSearchTab =
   | 'sis_baremes'
   | 'lms_colles'
   | 'lms_encadres'
+  | 'lms_preambule'
   | 'lms_natures'
   | 'overleaf_eleves'
   | 'about_data'
@@ -146,6 +147,7 @@ export const tabSearchPaths: Record<Tab, string[]> = {
   sis_baremes: ['settings.sis.baremes_title', 'settings.sis.grille_colles_title'],
   lms_colles: ['settings.lms'],
   lms_encadres: ['settings.encadres'],
+  lms_preambule: ['settings.preambule'],
   lms_natures: ['settings.natures'],
   overleaf_eleves: ['settings.overleaf'],
   about_data: ['settings.advanced'],
@@ -183,6 +185,7 @@ export const tabKeywords: Record<Tab, string> = {
   sis_baremes: 'coefficients weighting bareme colles grille rubriques marking',
   lms_colles: 'colles rapports publication enonces reports',
   lms_encadres: 'encadres callouts theoreme demonstration solution plier',
+  lms_preambule: 'preambule katex macros commandes newcommand mathbb latex formules',
   lms_natures: 'natures activites atelier renforcement categorie',
   overleaf_eleves: 'overleaf latex eleves acces',
   about_data: 'export import storage quota privacy backup',
