@@ -55,3 +55,4 @@ Pyodide.
 | 2 — l'exécution | `interact`, `slider`, `checkbox`, `selector`, `input_box` dans la page d'exécution ; le protocole ; au banc |
 | 3 — la cellule | les contrôles dans la cellule du socle, la réexécution, une à la fois ; au téléphone |
 | 4 — l'exemple | la binomiale de 2023, réécrite, dans le tutoriel « Python dans le texte » |
+| 5 — l'animation | ▶ à côté d'un curseur : il avance d'un cran à chaque sortie rendue, en boucle ; une famille de courbes paramétrées dans le tutoriel (Sadik, 19 oct.) |

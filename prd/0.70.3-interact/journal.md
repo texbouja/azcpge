@@ -37,3 +37,19 @@ huit cellules du tutoriel « Python dans le texte », dont la binomiale de
 2023 — contrôles, figure, `E(X) = np = 5.00`. Le brouillon mis à jour
 (intact depuis sa pose). L'écran du socle lui-même, curseurs en main, n'est
 pas éprouvé : il demande une session.
+
+**Question — des animations ?** Sadik : une famille de courbes paramétrées
+qui suit son paramètre, dans matplotlib. Réponse : ▶ sur un curseur, qui le
+fait avancer d'une sortie rendue à la suivante — rien à changer côté Python.
+Lot 5.
+
+**Chemin écarté, pour l'instant — l'animation calculée d'avance**
+(`FuncAnimation`, `animate` de Sage), proposée avec ▶ : Sadik retient la
+famille de courbes, que ▶ suffit à animer.
+
+**Relevé** (lot 5) : aux tests, le cran suivant (le maximum montré avant de
+repartir — un premier calcul l'enjambait) ; ▶ qui attend chaque sortie, ⏸
+qui arrête. En ligne : la cellule de Lissajous, environ 56 ms par image
+(calcul et figure), une quinzaine d'images par seconde. Le brouillon du
+tutoriel mis à jour, vérifié intact avant (empreinte du texte). L'écran du
+socle, ▶ en main, n'est pas éprouvé : il demande une session.
