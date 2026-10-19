@@ -95,3 +95,24 @@ silence), et `ADD` d'une URL pose le fichier en 0600 (403).
 la même épreuve au bloqueur (toute requête hors de `py.mpstar.ma` refusée) :
 sympy, numpy, scipy, une figure, `crossOriginIsolated` vrai, en 23 s ;
 aucune requête vers l'extérieur.
+
+**Contradiction** (lot 3) : le plan réglait les polices par configuration
+(`overrides` de `@jupyterlab/apputils-extension:themes`). Le gestionnaire de
+thèmes de JupyterLab 4.6.4 ne lit ce réglage que dans les réglages de
+l'utilisateur (`settings.user`), jamais dans les valeurs par défaut que le
+site fixe (`settingsOverrides`) : sans effet. Les polices passent par la
+feuille injectée, avec les couleurs ; la configuration ne garde que
+`adaptive-theme`, qui, lui, s'applique.
+
+**Chemin écarté — l'entrée du site par `appUrl`** (`./tree` au lieu de
+`./lab`). La REPL n'a pas d'`appUrl` à elle et hérite de celui de la racine.
+La racine redirige vers `/tree/` dans le nginx du conteneur.
+
+**Relevé** (lot 3, image d'essai, Chromium sans tête, bloqueur actif) :
+la feuille injectée dans chaque page ; *Notebook*, un calcul sympy et une
+cellule Markdown, en clair et en sombre (schéma du système émulé), au bureau
+et à 390 px — Fira Sans pour le texte, Fira Code pour le code, nos couleurs ;
+à 390 px, l'interface *Notebook* tient, la liste des fichiers aussi ; *Lab*,
+non (le navigateur de fichiers ouvert occupe la largeur) : d'où l'entrée par
+`/tree/`. Aucune requête vers l'extérieur. Le clair ou le sombre suit le
+système, non le choix fait dans la plateforme, quand ils diffèrent.

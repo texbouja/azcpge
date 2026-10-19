@@ -20,10 +20,17 @@ WORKDIR /lite
 # fichier en 0600 : nginx ne le lirait pas.
 ADD --chmod=0644 --checksum=sha256:c615d91d75f7f04f095b30d1c1711babd43bdc6419c1be9886a85f2f4e489417 \
     https://files.pythonhosted.org/packages/60/97/891a0971e1e4a8c5d2b20bbe0e524dc04548d2307fee33cdeba148fd4fc7/comm-0.2.3-py3-none-any.whl pypi/
-COPY jupyter-lite.json ./
+COPY jupyter-lite.json overrides.json ./
 RUN jupyter lite build --pyodide /tmp/pyodide.tar.bz2 --output-dir /site \
  && rm /tmp/pyodide.tar.bz2
 
 FROM nginx:1.30-alpine@sha256:970364228b1e4f932abc22d321932816782cca8a20b85a77552a7cfe9acfb3b5
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=construction /site /usr/share/nginx/html
+# L'habillage (lot 3) : la feuille, et les polices du socle — les fichiers de
+# public/fonts, et leurs @font-face tirés de app/fonts.css, une seule source
+# (contextes `polices` et `feuilles`, passés par le compose).
+COPY habillage.css /usr/share/nginx/html/azcpge/
+COPY --from=polices fira-*.woff2 /usr/share/nginx/html/azcpge/fonts/
+COPY --from=feuilles fonts.css /tmp/fonts.css
+RUN sed 's#url(/fonts/#url(fonts/#' /tmp/fonts.css > /usr/share/nginx/html/azcpge/polices.css && rm /tmp/fonts.css

@@ -136,6 +136,10 @@ services:
     image: jupyterlite:latest
     build:
       context: ./jupyterlite
+      # Les polices du socle, pour l'habillage (lot 3).
+      additional_contexts:
+        polices: ./public/fonts
+        feuilles: ./app
     container_name: jupyterlite
     restart: unless-stopped
     logging:
