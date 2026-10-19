@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { creneauAffiche, sourceDeLaPlanche, sourceDesPlanchesDuGroupe } from '@/lib/sis/planche';
+import { creneauAffiche, sourceDeLaPlanche, sourceDesPlanchesDuGroupe, sourceDuDocument } from '@/lib/sis/planche';
 import { composer } from '@/lib/sis/typst';
 import { pagesDuPdf } from '@/lib/sis/pages-pdf';
 import { sourceDesRapports, sourceDuRapport } from '@/lib/sis/rapport-de-colle';
@@ -108,6 +108,12 @@ describe.skipIf(!existsSync(BINAIRE))('la planche, composée par Typst', () => {
     expect(source).toContain('math: maths');
     expect(source).toContain('\\\\newcommand{\\\\abs}[1]{\\\\left|#1\\\\right|}');
     const pdf = await composer(source);
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  }, 30_000);
+
+  it('un SVG joint à un article du Mur se compose (0.66)', async () => {
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="black"/></svg>');
+    const pdf = await composer(sourceDuDocument('Essai', [{ texte: 'Avant.' }, { depot: { chemin: '/f-0.svg', pages: null } }, { texte: 'Après.' }]), 'pdf', { 'f-0.svg': svg });
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
   }, 30_000);
 

@@ -9,6 +9,7 @@ import { lireLesEncadres } from '@/lib/lms/encadres-en-base';
 import { sourceDuDocument } from '@/lib/sis/planche';
 import { CompositionRefusee, composer } from '@/lib/sis/typst';
 import { echec } from '@/lib/lms/reponses';
+import { piecesPourTypst } from '@/lib/lms/mur-fichiers';
 import { lePreambuleDuCentre } from '@/lib/lms/preambule-en-base';
 
 type Contexte = { params: Promise<{ id: string }> };
@@ -17,8 +18,8 @@ type Contexte = { params: Promise<{ id: string }> };
  * GET /api/lms/blog/:id/pdf — **l'article, composé** (chantier 0.36) : le
  * PDF d'un document des éditeurs (0.32), son titre puis son texte, comme
  * `piecesDuTexte` le prépare : sans en-tête YAML ni source de la banque,
- * les encadrés en titres que cmarker compose. Un article n'a pas de dépôt :
- * une inclusion se lit par son nom. Rien ne s'écrit.
+ * les encadrés en titres que cmarker compose. Ses fichiers joints (0.66) se
+ * composent à leur place, l'illustration à `![[illustration]]`. Rien ne s'écrit.
  */
 export async function GET(request: NextRequest, contexte: Contexte) {
   const { id } = await contexte.params;
@@ -29,7 +30,9 @@ export async function GET(request: NextRequest, contexte: Contexte) {
     if (!article || !gestesSurLArticle(blogueurDe(mur), article).lire) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     try {
       const types = await lireLesEncadres(mur.base).catch(() => [...ENCADRES_INTEGRES]);
-      const octets = await composer(sourceDuDocument(article.titre, encadresPourTypst(sansSources(sansEntete(article.texte)), types), await lePreambuleDuCentre(mur.base)), 'pdf');
+      // Ses fichiers joints et son illustration (0.66), à leur place.
+      const { pieces, fichiers } = await piecesPourTypst(mur.base, { genre: 'article', id }, encadresPourTypst(sansSources(sansEntete(article.texte)), types));
+      const octets = await composer(sourceDuDocument(article.titre, pieces.length ? pieces : '', await lePreambuleDuCentre(mur.base)), 'pdf', Object.keys(fichiers).length ? fichiers : undefined);
       return new NextResponse(new Uint8Array(octets), {
         headers: {
           'Content-Type': 'application/pdf',

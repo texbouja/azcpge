@@ -8,6 +8,9 @@ import { trouverLeCompteLms } from '@/lib/lms/arborescence';
 import { droitsDesTaches } from '@/lib/mur/droits-des-taches';
 import { comptePersonnel, exigerLaPlace } from '@/lib/sis/quota';
 import { downloadFileBlob, uploadFileBlob } from '@/lib/wopi/files';
+import { decouper } from '@/lib/sis/inclusions';
+import { enoncesDuDepot } from '@/lib/lms/enonces';
+import type { PieceTypst } from '@/lib/sis/planche';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 
 type Base = ReturnType<typeof baseSis>;
@@ -224,4 +227,52 @@ export async function lireLeFichier(base: Base, objet: Objet, nom: string): Prom
   const r = await downloadFileBlob(a.creds, a.lms, n.blobId, f.nom, f.type);
   if (!r.ok) return null;
   return { nom: f.nom, type: f.type, octets: await r.arrayBuffer() };
+}
+
+// — Le PDF d'un article ————————————————————————————————————————————————————
+
+/**
+ * **Le texte d'une publication du Mur, en pièces pour Typst**, avec les octets
+ * de ses fichiers joints (0.66) : `![[nom]]` et `![…](nom)` d'un fichier joint
+ * se composent ; `![[illustration]]` est l'illustration, ou rien s'il n'y en a
+ * pas. Le texte reçu est déjà prêt pour cmarker (encadrés compris).
+ */
+export async function piecesPourTypst(base: Base, objet: Objet, texte: string): Promise<{ pieces: PieceTypst[]; fichiers: Record<string, Buffer> }> {
+  const joints = await lesFichiers(base, objet);
+  const illustration = joints.find((f) => f.illustration)?.nom ?? null;
+  const source = illustration ? texte : texte.replace(/!\[\[\s*illustration\s*\]\]/g, '');
+  const connus = new Set([...joints.map((f) => f.nom), ...(illustration ? [REPERE_D_ILLUSTRATION] : [])]);
+  const fichiers: Record<string, Buffer> = {};
+  const prets = new Map<string, { chemin: string; pages: number | null } | null>();
+  const pieces: PieceTypst[] = [];
+  for (const p of decouper(source, connus)) {
+    if ('texte' in p) pieces.push({ texte: p.texte });
+    else if ('introuvable' in p) pieces.push({ introuvable: p.introuvable });
+    else {
+      const nom = p.fichier === REPERE_D_ILLUSTRATION ? (illustration as string) : p.fichier;
+      if (!prets.has(nom)) prets.set(nom, await pourTypst(base, objet, nom, fichiers, prets.size));
+      const pret = prets.get(nom);
+      pieces.push(pret ? { depot: { ...pret, page: p.page } } : { introuvable: `${nom} (illisible)` });
+    }
+  }
+  return { pieces, fichiers };
+}
+
+/** Un fichier joint, posé pour Typst : un SVG tel quel, une image ou un PDF par `enoncesDuDepot`. */
+async function pourTypst(base: Base, objet: Objet, nom: string, fichiers: Record<string, Buffer>, rang: number) {
+  const f = await lireLeFichier(base, objet, nom).catch(() => null);
+  if (!f) return null;
+  const octets = Buffer.from(f.octets);
+  if (f.type === 'image/svg+xml') {
+    fichiers[`f-${rang}.svg`] = octets;
+    return { chemin: `/f-${rang}.svg`, pages: null };
+  }
+  const lu = await enoncesDuDepot(octets, f.type);
+  if ('refus' in lu) return null;
+  const depot = lu.enonces as { chemin: string; pages: number | null };
+  const [, contenu] = Object.entries(lu.fichiers ?? {})[0] ?? [];
+  if (!contenu) return null;
+  const extension = depot.pages === null ? (/\.([a-z0-9]+)$/.exec(depot.chemin)?.[1] ?? 'png') : 'pdf';
+  fichiers[`f-${rang}.${extension}`] = contenu;
+  return { chemin: `/f-${rang}.${extension}`, pages: depot.pages };
 }
