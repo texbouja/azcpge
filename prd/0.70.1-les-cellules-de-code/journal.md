@@ -35,3 +35,18 @@ la sortie est reformatée selon ses exigences. La page d'exécution vit sur
 restait servi par le socle, et Pyodide, chargé depuis `py.mpstar.ma`, y
 demandait CORS et `Cross-Origin-Resource-Policy`. Sur l'origine de
 JupyterLite, le code est réellement hors du socle, et Pyodide est chez lui.
+
+**Contradiction** (lot 1) : le plan encadrait la page d'exécution par
+`sandbox="allow-scripts"` seul. Un tel cadre a une origine opaque, et un
+Worker exige l'origine de sa page : aucun Worker ne s'y crée depuis
+`py.mpstar.ma`. Le cadre garde son origine (`allow-same-origin`) ; elle
+n'est pas celle du socle, et `sandbox` ferme encore la navigation de la page,
+les fenêtres et les formulaires.
+
+**Contradiction** (lot 1) : le plan tenait le cadre pour coupé des cookies
+du socle. `py.mpstar.ma` et `az.mpstar.ma` sont du même site : les cookies
+`SameSite=Lax` partent de l'un vers l'autre. Le socle s'en garde déjà — la
+garde d'origine de 0.41 refuse toute écriture qui n'est pas `same-origin`, et
+une lecture sans CORS reste illisible —, et la politique de contenu du cadre
+interdit au code de l'élève de joindre le socle. L'épreuve du lot 2 le
+vérifie.

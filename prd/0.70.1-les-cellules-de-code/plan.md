@@ -84,9 +84,12 @@ session de l'élève. Il s'exécute donc **sur l'origine de JupyterLite** :
   par son API (`loadPyodide`), depuis la distribution servie sur place, et
   exécute dans un Web Worker — pour que la page du socle ne fige pas, et
   qu'*Interrompre* termine le Worker ;
-- le socle l'ouvre dans une **iframe** (`sandbox="allow-scripts"`) ; une
-  autre origine : ni cookies du socle, ni stockage, ni DOM. Ils ne se
-  parlent que par `postMessage`, chacun vérifiant l'origine de l'autre ;
+- le socle l'ouvre dans une **iframe**
+  (`sandbox="allow-scripts allow-same-origin"` : un Worker exige l'origine de
+  sa page — `releve.md` § 4) ; une autre origine que le socle : ni son
+  stockage, ni son DOM, et ses écritures refusées par la garde d'origine
+  (0.41). Ils ne se parlent que par `postMessage`, chacun vérifiant l'origine
+  de l'autre ;
 - la page d'exécution n'accepte d'être encadrée que par `az.mpstar.ma`
   (`frame-ancestors`) ; sa CSP ferme le réseau, sauf sa propre origine ;
 - **la sortie revient en données** (texte, SVG, LaTeX, Markdown), jamais en
