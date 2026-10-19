@@ -7,6 +7,10 @@ Sadik, 19 oct. 2026 :
 > dans JupyterLite et inversement d'un patch qui permet de sélectionner
 > Files quand on veut ouvrir ou enregistrer un fichier depuis JupyterLite.
 
+**Suspendu** (Sadik, 19 oct.) : rien ne change pour l'instant. Une solution,
+si elle vient, vaudra pour Overleaf et JupyterLite à la fois, au moins dans
+ce que l'utilisateur voit (journal).
+
 ## 1. Ce qui contraint
 
 - **JupyterLite ne joint pas le socle** : sa politique de contenu
