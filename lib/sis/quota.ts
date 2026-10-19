@@ -1,6 +1,6 @@
-import { and, eq, isNotNull } from 'drizzle-orm';
+import { and, eq, isNotNull, sum } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { lmsPieces, lmsPublications, personnes, quotasMesures } from '@/db/schema';
+import { lmsMurFichiers, lmsPieces, lmsPublications, personnes, quotasMesures } from '@/db/schema';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
 import { fetchJmapSession } from '@/lib/stalwart/jmap-api';
@@ -71,7 +71,17 @@ async function fichiersPersonnels(creds: StalwartCredentials): Promise<number> {
   return tailleDe(await tousLesNoeuds(creds, accountId));
 }
 
+/** Les fichiers du Mur (0.66) qu'a déposés la personne : leur taille est gardée en base. */
+async function fichiersDuMur(base: Base, adresse: string): Promise<number> {
+  const [r] = await base.select({ s: sum(lmsMurFichiers.taille) }).from(lmsMurFichiers).where(eq(lmsMurFichiers.deposePar, adresse));
+  return Number(r?.s ?? 0);
+}
+
 async function piecesDuLms(creds: StalwartCredentials, base: Base, adresse: string): Promise<number> {
+  return (await piecesDesPublications(creds, base, adresse)) + (await fichiersDuMur(base, adresse));
+}
+
+async function piecesDesPublications(creds: StalwartCredentials, base: Base, adresse: string): Promise<number> {
   const racine = await dossierRacine(base, cleDuProfesseur(adresse));
   const espaces = await base
     .select({ noeud: lmsPieces.noeud })

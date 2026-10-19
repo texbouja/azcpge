@@ -1,8 +1,7 @@
 import { eq, like } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { lmsDossiers } from '@/db/schema';
-import { jetonAuNomDe } from '@/lib/identite/jeton';
-import { identiteDuSocle, stalwartInterne } from '@/lib/identite/mode';
+import { droitsDesTaches, oublierLesDroits } from '@/lib/mur/droits-des-taches';
 import { lireNoeuds, lirePartages, tousLesNoeuds, type Noeud } from '@/lib/lms/fichiers';
 import { principaux } from '@/lib/lms/publications';
 import { CLE_RACINE as RACINE_DES_PROGRAMMES } from '@/lib/taches/programmes-dans-fichiers';
@@ -35,24 +34,14 @@ export interface Copie {
 
 const VIDE: Copie = { textes: new Map(), documents: new Map() };
 const FRAICHEUR = 60_000;
-const MARGE_DU_JETON = 5 * 60_000;
 const PAR_LECTURE = 200;
 
-let jeton: { creds: StalwartCredentials; jusqua: number } | null = null;
 let compteLms: string | null = null;
 const lues = new Map<GenreDeCopie, { a: number; copie: Promise<Copie> }>();
 /** Les textes, par version : un blob ne change jamais. */
 const textes = new Map<string, string>();
 
-async function lesDroits(): Promise<StalwartCredentials | null> {
-  const compte = process.env.TACHES_COMPTE?.trim();
-  if (!identiteDuSocle() || !compte) return null;
-  if (jeton && jeton.jusqua > Date.now()) return jeton.creds;
-  const { jeton: j } = await jetonAuNomDe(compte, 'mur:copie');
-  const creds = { serverUrl: stalwartInterne(), authHeader: `Bearer ${j}`, username: compte, hasSessionCookie: false, slot: 0, trusted: true };
-  jeton = { creds, jusqua: Date.now() + 15 * 60_000 - MARGE_DU_JETON };
-  return creds;
-}
+const lesDroits = () => droitsDesTaches('mur:copie');
 
 async function lire(genre: GenreDeCopie): Promise<Copie> {
   const creds = await lesDroits();
@@ -95,7 +84,7 @@ export async function laCopie(genre: GenreDeCopie): Promise<Copie> {
   if (deja && Date.now() - deja.a < FRAICHEUR) return deja.copie;
   const copie = lire(genre).catch((erreur) => {
     logger.warn('Mur : la copie de Files est illisible, le dépôt la remplace', { genre, erreur: erreur instanceof Error ? erreur.message : String(erreur) });
-    jeton = null;
+    oublierLesDroits('mur:copie');
     lues.delete(genre);
     return VIDE;
   });
@@ -186,7 +175,7 @@ async function lireLesTemoignages(): Promise<Temoignages> {
 export async function lesTemoignages(): Promise<Temoignages> {
   if (temoignages && Date.now() - temoignages.a < FRAICHEUR) return temoignages.lus;
   const lus = lireLesTemoignages().catch((erreur) => {
-    jeton = null;
+    oublierLesDroits('mur:copie');
     temoignages = null;
     throw erreur;
   });
@@ -237,7 +226,7 @@ async function lireLesSujets(): Promise<SujetsDeConcours> {
 export async function lesSujetsDeConcours(): Promise<SujetsDeConcours> {
   if (sujets && Date.now() - sujets.a < FRAICHEUR) return sujets.lus;
   const lus = lireLesSujets().catch((erreur) => {
-    jeton = null;
+    oublierLesDroits('mur:copie');
     sujets = null;
     throw erreur;
   });
