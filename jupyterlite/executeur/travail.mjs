@@ -25,14 +25,22 @@ import _azcpge
 
 _GENRES = (('_repr_latex_', 'latex'), ('_repr_svg_', 'svg'), ('_repr_markdown_', 'markdown'), ('_repr_png_', 'png'))
 
-def _sympy_dedans(objet):
-    # Une liste, un n-uplet, un ensemble ou un dictionnaire d'objets sympy :
-    # en LaTeX, comme Jupyter les montre (init_printing).
-    if 'sympy' not in sys.modules or not isinstance(objet, (list, tuple, set, frozenset, dict)):
+def _sympy_dedans(objet, profondeur=0):
+    # Une liste, un n-uplet, un ensemble ou un dictionnaire qui porte un objet
+    # sympy — une expression ou une matrice, jusqu'à trois niveaux (les
+    # \`eigenvects\`) : en LaTeX, comme Jupyter les montre (init_printing).
+    if 'sympy' not in sys.modules or profondeur > 3:
         return False
     import sympy
-    elements = list(objet.keys()) + list(objet.values()) if isinstance(objet, dict) else list(objet)
-    return any(isinstance(e, sympy.Basic) for e in elements)
+    if profondeur and isinstance(objet, (sympy.Basic, sympy.MatrixBase)):
+        return True
+    if isinstance(objet, dict):
+        elements = list(objet.keys()) + list(objet.values())
+    elif isinstance(objet, (list, tuple, set, frozenset)):
+        elements = list(objet)
+    else:
+        return False
+    return any(_sympy_dedans(e, profondeur + 1) for e in elements)
 
 def _riche(objet):
     if _sympy_dedans(objet):
