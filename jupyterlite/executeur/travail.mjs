@@ -73,6 +73,11 @@ const pret = (async () => {
 const EXECUTER = `
 from pyodide.code import eval_code_async
 async def _executer(source):
+    # \`display\` d'IPython, sans noyau, n'imprime qu'un repr : le nôtre le
+    # remplace avant que la cellule ne l'importe.
+    if 'IPython' in source and 'IPython.display' not in sys.modules:
+        import IPython.display, IPython.core.display_functions
+        IPython.display.display = IPython.core.display_functions.display = display
     try:
         valeur = await eval_code_async(source, globals(), filename='<cellule>')
     except BaseException as e:
