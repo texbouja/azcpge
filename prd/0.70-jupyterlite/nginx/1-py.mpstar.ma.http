@@ -1,0 +1,16 @@
+# py.mpstar.ma — premier temps (chantier 0.70, lot 2) : le port 80 seul, pour
+# que certbot (webroot) obtienne le certificat. Remplacé ensuite par
+# `2-py.mpstar.ma`.
+server {
+    listen 169.58.239.245:80;
+    listen [::]:80;
+    server_name py.mpstar.ma;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/acme;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}

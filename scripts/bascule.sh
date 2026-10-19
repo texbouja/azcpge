@@ -115,6 +115,17 @@ smoke() {
   esac
 }
 
+# JupyterLite ne touche pas au socle : un échec se dit, sans retour arrière
+# du socle.
+smoke_jupyterlite() {
+  local code
+  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://127.0.0.1:3120/lab/index.html || true)"
+  case "$code" in
+    200) echo "— JupyterLite répond (HTTP 200)" ;;
+    *) echo "JupyterLite ne répond pas (HTTP ${code:-—})." >&2 ;;
+  esac
+}
+
 # **Typst entre dans l'image, il ne s'y monte pas.**
 #
 # Le binaire est autonome (statique, 56 Mo) : un `bind mount` marcherait, et
@@ -174,10 +185,15 @@ basculer() {
   echo "— build de $IMAGE ($(build_args_env))"
   # shellcheck disable=SC2086 : découpage voulu des BUILD_ARGS (K=V K2=V2)
   docker build $(build_args_env) -t "$IMAGE" .
+  # JupyterLite (0.70) : son image à lui, que le cache reconstruit en
+  # quelques secondes quand `jupyterlite/` n'a pas changé.
+  echo "— build de jupyterlite:latest"
+  docker compose -f "$COMPOSE" build jupyterlite
   echo "— bascule du conteneur"
   docker compose -f "$COMPOSE" up -d
   attend_sante || { echo "échec — rollback." >&2; rollback; exit 1; }
   smoke || { echo "échec accueil — rollback." >&2; rollback; exit 1; }
+  smoke_jupyterlite
   menage
   echo "— bascule terminée."
 }

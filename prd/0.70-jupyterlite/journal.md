@@ -72,3 +72,20 @@ réadapter. Les lots 3 à 6 du plan sont remplacés par l'habillage.
 **Renumérotation** : le chantier des cellules de code, ouvert sous `0.71`,
 devient `0.70.1` (Sadik le nomme ainsi : une suite directe de 0.70). Il
 n'était ni publié ni cité hors de ce chantier.
+
+**Contradiction** : le plan tenait que fermer PyPI suffisait, Pyodide portant
+numpy, scipy, matplotlib et sympy. Le noyau installe pourtant au démarrage
+`pyodide-kernel`, qui demande `comm` — absent de Pyodide 314.0.6, et pris
+d'ordinaire sur PyPI. PyPI fermé, le noyau ne démarrait pas, sans un mot à
+l'écran. La roue de `comm` 0.2.3 (sans dépendance) est recopiée dans le site
+à la construction, épinglée par son empreinte.
+
+**Relevé** (lot 2, image d'essai sur 127.0.0.1, Chromium sans tête, toute
+requête hors de 127.0.0.1 refusée et notée) : REPL — sympy
+(`integrate(sin(x)**2, x)`), numpy, `scipy.special.gamma`, une figure
+matplotlib, `crossOriginIsolated` vrai, en 19 s depuis un cache vide ;
+*Lab*, *Tree*, *Notebook* : un notebook neuf, une intégrale sympy rendue par
+MathJax. Aucune requête vers l'extérieur ; aucune violation de la politique
+de contenu. Deux pièges en chemin, corrigés dans `jupyterlite/` : nginx sert
+les `.mjs` en `application/octet-stream` (le worker de Pyodide s'arrêtait en
+silence), et `ADD` d'une URL pose le fichier en 0600 (403).

@@ -19,6 +19,8 @@ e2e/
 **/node_modules
 # Habit d'Overleaf (tex.mpstar.ma) — posé à part, jamais dans l'image du socle
 overleaf/
+# JupyterLite (py.mpstar.ma) — son image à lui, construite depuis ce dossier
+jupyterlite/
 # **Aucune donnée de la base dans une construction** (incident du 28 sept.,
 # 0.10.1) : `.build/` porte aussi les sauvegardes de la base SIS. Seul le
 # binaire `typst` et ses empreintes entrent dans l'image.

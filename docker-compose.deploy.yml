@@ -128,6 +128,33 @@ services:
       retries: 5
       start_period: 120s
 
+  # **JupyterLite** (0.70) : un site statique, construit depuis `jupyterlite/`
+  # et servi par nginx. Publié sur 127.0.0.1:3120 ; le nginx de la machine sert
+  # py.mpstar.ma vers cette adresse. Le calcul se fait dans le navigateur : le
+  # conteneur ne sert que des fichiers, n'appelle rien et ne garde rien.
+  jupyterlite:
+    image: jupyterlite:latest
+    build:
+      context: ./jupyterlite
+    container_name: jupyterlite
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+    ports:
+      - '127.0.0.1:3120:80'
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
 volumes:
   onlyoffice-cles:
   onlyoffice-travail:
