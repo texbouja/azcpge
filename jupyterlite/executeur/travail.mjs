@@ -31,7 +31,9 @@ def _sympy_dedans(objet):
 def _riche(objet):
     if _sympy_dedans(objet):
         import sympy
-        return 'latex', '$\\displaystyle ' + sympy.latex(objet) + '$'
+        # Chaîne brute : ce préambule passe par un gabarit JavaScript, qui
+        # mange une barre oblique sur deux.
+        return 'latex', r'$\\displaystyle ' + sympy.latex(objet) + '$'
     for methode, genre in _GENRES:
         f = getattr(objet, methode, None)
         if not callable(f):
