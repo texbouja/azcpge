@@ -558,6 +558,33 @@ const COMMANDES: Record<string, Commande> = {
     return `\\mathcal{M}_{${tr(f.argument(), ctx)}}(${k ? tr(k, ctx) : '\\mathbb{K}'})`;
   },
   Pmatrix: (f, ctx) => `\\begin{pmatrix}${tr(f.argument(), ctx)}\\end{pmatrix}`,
+  // Le TeX des devoirs d'avant cpgekit, ramené à ce que KaTeX connaît.
+  aligned: () => '\\begin{aligned}',
+  endaligned: () => '\\end{aligned}',
+  multicolumn: (f, ctx) => {
+    f.argument();
+    f.argument();
+    return `{${tr(f.argument(), ctx)}}`;
+  },
+  label: (f) => {
+    f.argument();
+    return '';
+  },
+  nonumber: () => '',
+  // `{array}[t]{r@{…}l}` : ni position, ni `@{…}`, que KaTeX refuse.
+  begin: (f) => {
+    const nom = enTexte(f.argument()).trim();
+    if (nom !== 'array') return `\\begin{${nom}}`;
+    f.optionnel();
+    const colonnes = new Flux(f.groupe() ?? []);
+    let spec = '';
+    while (!colonnes.fini) {
+      const j = colonnes.prendre()!;
+      if (estCh(j, '@')) colonnes.argument();
+      else spec += enTexte([j]);
+    }
+    return `\\begin{array}{${spec.trim()}}`;
+  },
   dd: (f, ctx) => `\\frac{\\partial ${tr(f.argument(), ctx)}}{\\partial ${tr(f.argument(), ctx)}}`,
   // Les renvois, dans une formule.
   xeqref: (f, ctx) => renvoiEquation(f, ctx.etat),

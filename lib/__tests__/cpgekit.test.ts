@@ -142,6 +142,49 @@ describe('la structure', () => {
   });
 });
 
+describe("les devoirs d'avant cpgekit", () => {
+  const enonce = (corps: string) => `\\begin{document}\n\\begin{enonce}{cen20}\n${corps}\n\\end{enonce}\n\\endinput\nAu-delà.\n\\end{document}`;
+  const corrige = (corps: string) => `\\begin{corrige}{cen20}\n${corps}\n\\end{corrige}\n\\endinput\n\\xsol Au-delà.`;
+
+  it('parties et sous-parties à la façon de Centrale, chaque sous-partie repart', () => {
+    const md = convertir(enonce("\\partie(Suites)\n\\souspartie(\\'Etude de $f(x)$)\n\\xques Un.\n\\xques Deux.\n\\exit\n\\souspartie(Autre)\n\\xques\\r Trois.\n\\zques Quatre.\n\\xques+ Cinq.")).markdown;
+    expect(md).toContain('## I — Suites');
+    expect(md).toContain('### I.A — Étude de $f(x)$');
+    expect(md).toContain('**I.A.2.** Deux.');
+    expect(md).toContain('**I.B.1.** Trois.');
+    expect(md).toContain('**I.B.2.a.** Cinq.');
+    expect(md).not.toContain('Au-delà');
+  });
+
+  it('le corrigé à part : chaque \\xsol sous sa question, ses titres tus, ce qui suit un titre ouvre la solution suivante', () => {
+    const c = convertir(enonce('\\partie(A)\n\\souspartie(B)\n\\xques Un.\n\\exit\nAprès.\n\\souspartie(C)\n\\xques Deux.\n\\xques Trois.'), {
+      corrige: corrige('\\parti{A}\\partii{B}\n\\xsol S1.\n\\resultat{$x=1$}\n\\partii{C}\n\\begin{nb}Note.\\end{nb}\n\\xsol S2.'),
+    });
+    expect(c.markdown).toContain('**I.A.1.** Un.\n\n> [!solution]- I.A.1\n> S1.\n>\n> **$x=1$**\n\nAprès.');
+    expect(c.markdown).toContain('> [!solution]- I.B.1\n> > [!remark] N.B.\n> > Note.\n>\n> S2.');
+    expect(c.markdown).not.toContain('[!solution]- I.B.2');
+    expect(c.solutions).toEqual({ posees: 2, restantes: 0 });
+  });
+
+  it('{xmath} numérotée, et \\ref la renvoie', () => {
+    const md = convertir(enonce('\\xques Q.'), { corrige: corrige('\\xsol\n\\begin{xmath}\\label{eq:a}x=1\\end{xmath}\nPar (\\ref{eq:a}).') }).markdown;
+    expect(md).toContain('x=1\\tag{1}');
+    expect(md).toContain('Par (1).');
+  });
+
+  it('le code garde ses blancs, \\mini(…) et \\formule[…]{…}', () => {
+    const md = convertir(enonce('\\begin{lstlisting}[language=Python]\ndef f(n):\n\treturn n % 2\n\\end{lstlisting}\n\\mini(Remarque) Vrai.\n\\endmini\n\\formule[On a]{H=\\Pmatrix{a}}\nFa\\c con.')).markdown;
+    expect(md).toContain('```python\ndef f(n):\n    return n % 2\n```');
+    expect(md).toContain('> [!remark] Remarque\n> Vrai.');
+    expect(md).toContain('\\text{On a}\\quad H=\\begin{pmatrix}a\\end{pmatrix}');
+    expect(md).toContain('Façon.');
+  });
+
+  it("{array}[t]{r@{…}l} et \\multicolumn : ce que KaTeX connaît", () => {
+    expect(formule('\\begin{array}[t]{r@{\\hskip.5ex}l}\\multicolumn{1}{c}{\\vdots}&a\\end{array}')).toBe('\\begin{array}{rl}{\\vdots}&a\\end{array}');
+  });
+});
+
 describe('les outils', () => {
   it('les numéros : arabes, lettres, romains, raccourcis', () => {
     expect(numero('|1|', 3)).toBe('3');

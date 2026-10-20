@@ -37,3 +37,29 @@ l'énoncé et les solutions. Sadik (18 oct.) : ni « Corrigé » ni « PDF »
 dans leur nom, le format seul — « Impression », « Tablette »,
 « Smartphone » — et l'icône d'un PDF sur le lien. Les douze fichiers sont
 renommés dans Files (`poser-dans-files`, `renommer=`).
+
+## 20 oct. 2026
+
+**Contradiction — un devoir d'avant cpgekit.** L'extrait de Centrale MP
+2012 Maths 2 (`devoirs/hankel`) est écrit dans l'ancien dialecte de
+cpgedev : l'énoncé et le corrigé en deux fichiers (`{enonce}{cen20}`,
+`{corrige}{cen20}`, des `\xsol` sans numéro), `\partie(…)` et
+`\souspartie(…)`, et un `\xques\r` qui repart au lieu de reprendre — le
+corrigé renvoie à « II.B.1 » pour la première question d'une
+sous-partie. Le convertisseur apprend ce dialecte (lot 7) plutôt que la
+source ne soit récrite : les devoirs de Sadik sont nombreux dans cette
+forme.
+
+**Contradiction — pas de PDF.** La machine n'a pas de TeX, et le dossier
+n'a pas de `output/` : le sujet se pose avec son seul `Sujet.md`, ce que
+le § 1 admet.
+
+**Question — les corrections de la source.** La relecture a trouvé des
+erreurs que la conversion aurait reproduites : en I.B.2, l'énoncé pose
+x₀ = 0, le corrigé calcule avec x₀ = 1 (avec x₀ = 0, la suite est
+n(−1)ⁿ et son polynôme minimal (X+1)²) ; en II.C.4, la formule finale a
+un facteur 1/2 de trop (xₙ = 2^((n−1)/2) cos((n−1)π/4)) ; le Python de
+II.C.1 lève `IndexError`. Corrigées dans une copie, avec une dizaine de
+coquilles, avant conversion ; les originaux de Sadik ne sont pas
+touchés. L'énoncé est-il à aligner sur x₀ = 1, comme fait, ou le corrigé
+sur x₀ = 0 ?

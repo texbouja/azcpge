@@ -113,3 +113,4 @@ locale de Sadik. Une divergence se consigne au journal.
 | 4 — le convertisseur | la structure (parties, questions, solutions, listes, encadrés, formules centrées) et les commandes de cpgemath, traduites d'après le kit ; le relevé de ce qui manque, à zéro |
 | 5 — poser dans Files | la tâche qui écrit un fichier sous la racine des sujets, en lecture seule à blanc |
 | 6 — les annales 2026 | les quatre sujets du livret convertis, relus, posés avec leurs PDF |
+| 7 — les devoirs d'avant cpgekit | l'ancien dialecte de cpgedev (`{enonce}{cen…}`, `\partie(…)`, `\souspartie(…)`, `\mini(…)`, `\formule`, `{xmath}`, le code) ; le corrigé à part (`--corrige`), chaque `\xsol` sous sa question ; `\endinput` arrête la lecture |
