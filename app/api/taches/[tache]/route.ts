@@ -14,6 +14,7 @@ import { temoignagesDansFichiers } from '@/lib/taches/temoignages-dans-fichiers'
 import { lireDansFiles } from '@/lib/taches/lire-dans-files';
 import { sujetsDansFichiers } from '@/lib/taches/sujets-dans-fichiers';
 import { poserDansFiles } from '@/lib/taches/poser-dans-files';
+import { joindreAuMur } from '@/lib/taches/joindre-au-mur';
 
 /**
  * POST /api/taches/<tache>[?pour-de-vrai=1] — **les tâches du socle**
@@ -57,6 +58,7 @@ const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   'sujets-dans-fichiers': sujetsDansFichiers,
   // Un fichier posé sous la racine des sujets de concours (0.64) : ce que sisadmin@ publie, de la machine.
   'poser-dans-files': poserDansFiles,
+  'joindre-au-mur': joindreAuMur,
 };
 
 function secretValide(recu: string | null): boolean {

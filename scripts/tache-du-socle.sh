@@ -8,6 +8,7 @@
 #   scripts/tache-du-socle.sh plafonds [--pour-de-vrai]
 #   scripts/tache-du-socle.sh overleaf-cree --pour-de-vrai 'adresse=x%40centre'   (0.07.1)
 #   scripts/tache-du-socle.sh poser-dans-files --pour-de-vrai 'chemin=…' Sujet.md   (0.64 : un fichier en corps)
+#   scripts/tache-du-socle.sh joindre-au-mur --pour-de-vrai 'genre=article&id=…&nom=guide.md' guide.md   (0.66)
 #
 # Une seule minuterie les fait battre, `azcpge-horloge` (0.10.6) : l'agenda
 # vit dans le SIS (`lib/horloge/agenda.ts`).

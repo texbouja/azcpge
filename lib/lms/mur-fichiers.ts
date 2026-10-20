@@ -162,7 +162,16 @@ export async function deposer(base: Base, auteur: StalwartCredentials, objet: Ob
     lus.push({ nom, type: typeDuNom(nom), octets });
   }
   await exigerLaPlace(auteur, base, lus.reduce((s, f) => s + f.octets.byteLength, 0), 'mur');
+  return poserLesFichiers(base, objet, presents, lus, auteur.username);
+}
 
+/**
+ * **Poser des fichiers déjà lus** dans le dossier d'une publication, au nom
+ * du compte des tâches : un fichier de même nom se remplace, et garde son
+ * rôle d'illustration. `deposer` y passe après ses contrôles ; la tâche
+ * `joindre-au-mur` aussi.
+ */
+export async function poserLesFichiers(base: Base, objet: Objet, presents: FichierDuMur[], lus: Array<{ nom: string; type: string; octets: ArrayBuffer }>, deposePar: string): Promise<FichierDuMur[]> {
   const a = await lAcces();
   const parent = await dossierDe(base, a, objet);
   const poses: FichierDuMur[] = [];
@@ -179,7 +188,7 @@ export async function deposer(base: Base, auteur: StalwartCredentials, objet: Ob
       noeud,
       type: f.type,
       taille: f.octets.byteLength,
-      deposePar: auteur.username.toLowerCase(),
+      deposePar: deposePar.toLowerCase(),
       illustration: remplace?.illustration ?? false
     });
     poses.push({ id, nom: f.nom, type: f.type, taille: f.octets.byteLength, illustration: remplace?.illustration ?? false });
