@@ -166,6 +166,7 @@ function useEncadresGardes(racine: React.RefObject<HTMLElement | null>, rendu: u
 export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   source,
   images,
+  liens,
   encadres,
   className,
   lecture = false,
@@ -177,6 +178,8 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   /** Le texte, lu à sa source (0.32.4) : la frappe ne repasse pas par ici. */
   source: SourceDeTexte;
   images?: ReadonlyMap<string, string>;
+  /** Les fichiers joints, par nom : un lien vers l'un d'eux le télécharge (0.66). */
+  liens?: ReadonlyMap<string, string>;
   /** Les types d'encadré du centre (0.32.2). */
   encadres?: readonly TypeDEncadre[];
   className?: string;
@@ -237,8 +240,8 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
 
   const rendu = useTextePose(source, PAUSE_DE_FRAPPE);
   const macros = usePreambule();
-  const blocs = useMemo(() => (presentation ? null : rendreParBlocs(rendu, { images, encadres, macros })), [rendu, images, encadres, macros, presentation]);
-  const diapositives = useMemo(() => (presentation ? rendreDiapositives(rendu, { images, encadres, macros }) : []), [rendu, images, encadres, macros, presentation]);
+  const blocs = useMemo(() => (presentation ? null : rendreParBlocs(rendu, { images, liens, encadres, macros })), [rendu, images, liens, encadres, macros, presentation]);
+  const diapositives = useMemo(() => (presentation ? rendreDiapositives(rendu, { images, liens, encadres, macros }) : []), [rendu, images, liens, encadres, macros, presentation]);
   const corps = useRef<HTMLDivElement>(null);
   const diapo = useRef<HTMLDivElement>(null);
 

@@ -12,7 +12,7 @@ import { cleDEtiquette, MOTIF_D_ETIQUETTE } from "@/lib/lms/etiquettes";
 import { Fil } from "@/components/fils/fil";
 import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
 import { creerSource } from "@/lib/lms/source-de-texte";
-import { adresseDuFichier, imagesDuMur, ListeDesPieces } from "@/components/lms/pieces-du-mur";
+import { adresseDuFichier, imagesDuMur, liensDuMur, ListeDesPieces } from "@/components/lms/pieces-du-mur";
 import { HREF_MUR_ARTICLES, HREF_MUR_TUTORIELS } from "@/lib/mur/adresses";
 import type { Rubrique } from "@/lib/lms/articles";
 import type { TypeDEncadre } from "@/lib/lms/encadres";
@@ -444,6 +444,7 @@ function LectureDArticle({
   const texte = a?.texte;
   const source = useMemo(() => (texte === undefined ? null : creerSource(texte)), [texte]);
   const images = useMemo(() => (a ? imagesDuMur("article", a.id, a.fichiers, a.illustration) : undefined), [a]);
+  const liens = useMemo(() => (a ? liensDuMur("article", a.id, a.fichiers) : undefined), [a]);
 
   /** **Le PDF** : celui d'un document des éditeurs (0.32). */
   const pdf = async () => {
@@ -509,6 +510,7 @@ function LectureDArticle({
           <VisionneuseMarkdown
             source={source}
             images={images}
+            liens={liens}
             encadres={encadres}
             lecture
             className="mx-4 mb-4 min-h-0 flex-1 rounded-md border border-border"

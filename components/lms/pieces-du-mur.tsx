@@ -27,6 +27,11 @@ export function imagesDuMur(genre: GenreDuMur, id: string, fichiers: Array<{ nom
   return images;
 }
 
+/** **Les fichiers joints, par nom** : leur adresse de téléchargement, pour les liens du texte (`[le guide](guide.md)`). */
+export function liensDuMur(genre: GenreDuMur, id: string, fichiers: Array<{ nom: string }>): Map<string, string> {
+  return new Map(fichiers.map((f) => [f.nom, `${adresseDuFichier(genre, id, f.nom)}?telecharger`]));
+}
+
 /** **Les pièces jointes**, sous le texte d'une publication ouverte : chacune se télécharge. */
 export function ListeDesPieces({ genre, id, fichiers }: { genre: GenreDuMur; id: string; fichiers: Array<{ nom: string; taille: number }> }) {
   const t = useTranslations("lms");

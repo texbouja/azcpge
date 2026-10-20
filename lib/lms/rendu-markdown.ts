@@ -54,6 +54,8 @@ export interface OptionsDeRendu {
   pages?: ReadonlyMap<string, readonly string[]>;
   /** Le préambule KaTeX (`usePreambule`) ; à défaut, celui en cours. */
   macros?: Readonly<Record<string, string>>;
+  /** Par nom de fichier joint : l'adresse où il se télécharge (0.66). `[le guide](guide.md)` y mène. */
+  liens?: ReadonlyMap<string, string>;
 }
 
 const echapper = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -135,6 +137,24 @@ function moteur(options: OptionsDeRendu): MarkdownIt {
     const [langage, ...marques] = jetons[i].info.trim().split(/\s+/);
     if (langage !== 'python' || !marques.includes('exec')) return bloc(jetons, i, opts, env, self);
     return `<div class="md-cellule"><pre><code class="language-python">${echapper(jetons[i].content.replace(/\n$/, ''))}</code></pre></div>\n`;
+  };
+  // `[texte](guide.md)` : un fichier joint se télécharge à son adresse.
+  const liens = options.liens;
+  const lien = md.renderer.rules.link_open ?? ((jetons, i, opts, _env, self) => self.renderToken(jetons, i, opts));
+  md.renderer.rules.link_open = (jetons, i, opts, env, self) => {
+    const href = jetons[i].attrGet('href') ?? '';
+    let nom = href;
+    try {
+      nom = decodeURIComponent(href);
+    } catch {
+      // un href mal encodé n'est pas un nom de fichier joint
+    }
+    const url = liens?.get(nom);
+    if (url) {
+      jetons[i].attrSet('href', url);
+      jetons[i].attrSet('download', nom);
+    }
+    return lien(jetons, i, opts, env, self);
   };
   // `![légende](figure.png)` : une image du dossier se lit à son adresse.
   const image = md.renderer.rules.image!;
@@ -224,7 +244,7 @@ function enLigne(div: HTMLElement, titre: HTMLElement, contenu: HTMLElement, doc
 function propre(html: string, types: readonly TypeDEncadre[]): string {
   if (typeof window === 'undefined') return html;
   const racine = DOMPurify.sanitize(html, {
-    ADD_ATTR: ['target', 'open'],
+    ADD_ATTR: ['target', 'open', 'download'],
     ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|blob):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i,
     RETURN_DOM_FRAGMENT: true
   });
@@ -235,12 +255,12 @@ function propre(html: string, types: readonly TypeDEncadre[]): string {
 }
 
 /** Le moteur et ses blocs rendus, gardés tant que les images, les types d'encadré et le préambule restent les mêmes. */
-let enCache: { images?: OptionsDeRendu['images']; encadres?: OptionsDeRendu['encadres']; pages?: OptionsDeRendu['pages']; macros: object; md: MarkdownIt; blocs: Map<string, string> } | null = null;
+let enCache: { images?: OptionsDeRendu['images']; liens?: OptionsDeRendu['liens']; encadres?: OptionsDeRendu['encadres']; pages?: OptionsDeRendu['pages']; macros: object; md: MarkdownIt; blocs: Map<string, string> } | null = null;
 const BLOCS_MAX = 2000;
 function moteurEnCache(options: OptionsDeRendu) {
   const macros = options.macros ?? macrosDuPreambule();
-  if (!enCache || enCache.images !== options.images || enCache.encadres !== options.encadres || enCache.pages !== options.pages || enCache.macros !== macros) {
-    enCache = { images: options.images, encadres: options.encadres, pages: options.pages, macros, md: moteur({ ...options, macros }), blocs: new Map() };
+  if (!enCache || enCache.images !== options.images || enCache.liens !== options.liens || enCache.encadres !== options.encadres || enCache.pages !== options.pages || enCache.macros !== macros) {
+    enCache = { images: options.images, liens: options.liens, encadres: options.encadres, pages: options.pages, macros, md: moteur({ ...options, macros }), blocs: new Map() };
   }
   return enCache;
 }

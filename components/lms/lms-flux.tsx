@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { creerSource } from "@/lib/lms/source-de-texte";
 import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
 import { PlancheHtml } from "@/components/lms/planche-html";
-import { adresseDuFichier, imagesDuMur, ListeDesPieces } from "@/components/lms/pieces-du-mur";
+import { adresseDuFichier, imagesDuMur, liensDuMur, ListeDesPieces } from "@/components/lms/pieces-du-mur";
 import { HREF_MUR_ANNONCES } from "@/lib/mur/adresses";
 import { Fil, type EtatDuFil } from "@/components/fils/fil";
 import type { AnnonceVue } from "@/components/lms/types";
@@ -366,6 +366,7 @@ function LectureDAnnonce({ id, onRetour, onChangee, onRetiree }: { id: string; o
   const texte = a?.texte;
   const source = useMemo(() => (texte === undefined ? null : creerSource(texte)), [texte]);
   const imagesDuTexte = useMemo(() => (a ? imagesDuMur("annonce", a.id, a.fichiers, a.illustration) : undefined), [a]);
+  const liensDuTexte = useMemo(() => (a ? liensDuMur("annonce", a.id, a.fichiers) : undefined), [a]);
   const menu = useMenuDAnnonce(
     a ?? ({ id, titre: "", epinglee: false, gestes: { modifier: false, retirer: false, epingler: false } } as AnnonceVue),
     () => {
@@ -391,6 +392,7 @@ function LectureDAnnonce({ id, onRetour, onChangee, onRetiree }: { id: string; o
         <VisionneuseMarkdown
           source={source}
           images={imagesDuTexte}
+          liens={liensDuTexte}
           lecture
           className="mx-4 mb-4 min-h-0 flex-1 rounded-md border border-border"
           avant={

@@ -10,8 +10,11 @@ describe('les fichiers du Mur', () => {
     expect(nomDuFichier('  figure.SVG  ')).toBe('figure.SVG');
   });
 
-  it('les formats des pièces, et le SVG ; rien d’autre', () => {
+  it('les formats des pièces, le SVG et les textes à télécharger ; rien d’autre', () => {
     expect(nomDuFichier('cours.pdf')).toBe('cours.pdf');
+    expect(nomDuFichier('guide.md')).toBe('guide.md');
+    expect(nomDuFichier('feuille.ipynb')).toBe('feuille.ipynb');
+    expect(nomDuFichier('script.py')).toBe('script.py');
     expect(nomDuFichier('page.html')).toBeNull();
     expect(nomDuFichier('script.js')).toBeNull();
     expect(nomDuFichier('sans-extension')).toBeNull();
@@ -22,6 +25,7 @@ describe('les fichiers du Mur', () => {
     expect(typeDuNom('figure.svg')).toBe('image/svg+xml');
     expect(typeDuNom('photo.JPG')).toBe('image/jpeg');
     expect(typeDuNom('cours.pdf')).toBe('application/pdf');
+    expect(typeDuNom('guide.md')).toBe('text/markdown; charset=utf-8');
     expect(typeDuNom('inconnu.xyz')).toBe('application/octet-stream');
   });
 

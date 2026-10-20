@@ -179,4 +179,12 @@ describe('l’illustration d’une publication du Mur (0.66)', () => {
   it('un autre fichier absent garde son repère', () => {
     expect(rendreMarkdown('![[figure.png]]')).toContain('▣ figure.png');
   });
+
+  it('un lien vers un fichier joint le télécharge ; un autre lien reste tel quel', () => {
+    const liens = new Map([['guide ia.md', '/api/lms/blog/a/fichiers/guide%20ia.md?telecharger']]);
+    const html = rendreMarkdown('[le guide](guide%20ia.md) et [ailleurs](https://py.mpstar.ma)', { liens });
+    expect(html).toContain('href="/api/lms/blog/a/fichiers/guide%20ia.md?telecharger"');
+    expect(html).toContain('download="guide ia.md"');
+    expect(html).toContain('href="https://py.mpstar.ma"');
+  });
 });
