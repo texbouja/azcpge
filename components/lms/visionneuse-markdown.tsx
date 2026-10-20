@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, ListTree, ListVideo, Maximize, Minimize, Pre
 import { cn } from "@/lib/utils";
 import { numeroterLesEncadres, rendreDiapositives, rendreParBlocs, type Bloc } from "@/lib/lms/rendu-markdown";
 import { usePreambule } from "@/hooks/use-preambule";
+import { useLiensDuTexte } from "@/hooks/use-liens-du-texte";
 import { ListeDeTitres } from "@/components/lms/liste-de-titres";
 import { CelluleDeCode } from "@/components/lms/cellule-de-code";
 import { useConfig } from "@/hooks/use-config";
@@ -195,6 +196,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
 }) {
   const t = useTranslations("lms");
   const cadre = useRef<HTMLDivElement>(null);
+  useLiensDuTexte(cadre);
   const [presentation, setPresentation] = useState(false);
   const [pleinEcran, setPleinEcran] = useState(false);
   const [page, setPage] = useState(0);

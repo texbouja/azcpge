@@ -60,7 +60,7 @@ export function LmsSujets({ matiere, accueil, sujetId }: { matiere: string; accu
   const router = useRouter();
   const client = useAuthStore((s) => s.client);
   const [lue, setLue] = useState<MatiereLue | null>(null);
-  const [erreur, setErreur] = useState(false);
+  const [erreur, setErreur] = useState<"indisponible" | "introuvable" | null>(null);
   const [filtres, setFiltres] = useState<Filtre<Critere>[]>([]);
   const [frappe, setFrappe] = useState("");
   const [pdf, setPdf] = useState<FichierDuSujet | null>(null);
@@ -70,10 +70,10 @@ export function LmsSujets({ matiere, accueil, sujetId }: { matiere: string; accu
   useEffect(() => {
     let vivant = true;
     setLue(null);
-    setErreur(false);
+    setErreur(null);
     void apiFetch(`/api/lms/sujets/matieres/${encodeURIComponent(matiere)}`, { headers: getActiveAccountSlotHeaders() })
-      .then(async (r) => (!vivant ? undefined : r.ok ? setLue((await r.json()) as MatiereLue) : setErreur(true)))
-      .catch(() => vivant && setErreur(true));
+      .then(async (r) => (!vivant ? undefined : r.ok ? setLue((await r.json()) as MatiereLue) : setErreur(r.status === 404 ? "introuvable" : "indisponible")))
+      .catch(() => vivant && setErreur("indisponible"));
     return () => {
       vivant = false;
     };
@@ -94,7 +94,7 @@ export function LmsSujets({ matiere, accueil, sujetId }: { matiere: string; accu
     if (d) position.current = d.scrollTop;
   };
 
-  if (erreur) return <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t("indisponible")}</p>;
+  if (erreur) return <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t(erreur)}</p>;
   if (!lue) return <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-muted-foreground" />;
 
   const telecharger = (f: FichierDuSujet) => {

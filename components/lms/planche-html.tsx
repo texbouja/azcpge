@@ -11,6 +11,7 @@ import { ENCADRES_INTEGRES, feuilleDesEncadres, type TypeDEncadre } from "@/lib/
 import { nomsInclus } from "@/lib/sis/inclusions";
 import { pagesEnImages } from "@/lib/lms/pages-pdf-ecran";
 import { usePreambule } from "@/hooks/use-preambule";
+import { useLiensDuTexte } from "@/hooks/use-liens-du-texte";
 import "katex/dist/katex.min.css";
 import "@/components/lms/editeur/editeur.css";
 
@@ -147,6 +148,7 @@ export function PlancheHtml({ texte, eleve, programme, depots, compte, className
   const html = useMemo(() => rendreMarkdown(texte, { images, pages, encadres, macros }), [texte, images, pages, encadres, macros]);
 
   const corps = useRef<HTMLDivElement>(null);
+  useLiensDuTexte(corps);
   useLayoutEffect(() => {
     if (corps.current) numeroterLesEncadres(corps.current, encadres ?? ENCADRES_INTEGRES);
   }, [html, encadres]);
