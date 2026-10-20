@@ -122,3 +122,18 @@ Worker.
 erreur — la réduite de Jordan symbolique, la plus lente, en 5 s ; les 35
 sorties LaTeX entières composées par KaTeX sans faute. Posé en brouillon,
 rubrique *Articles*, au nom de Sadik.
+
+**Question — un second notebook.** Sadik (20 oct.) : *PolMin.ipynb*, traité
+de la même façon — « Une méthode de calcul du polynôme minimal d'une matrice
+carrée », document interactif.
+
+**Contradiction — `polmin` ne rendait rien à sa relance.** Dans le
+notebook, la fonction se rappelle sans rendre le résultat (`polmin(A)` au
+lieu de `return polmin(A)`) : quand le premier vecteur ne suffit pas, elle
+rend `None`, et son compteur ne remonte pas. Réécrite en boucle ; l'exemple,
+qui supposait le rang égal à 5, lit le polynôme sur la colonne du rang réel.
+
+**Relevé** : les 7 cellules, en ligne et dans l'ordre, sans erreur — 200
+vecteurs en 1 s, l'expérience des matrices cycliques (`@interact`, 50
+matrices) en moins d'une seconde ; aucune formule fautive. Posé en
+brouillon, rubrique *Articles*, au nom de Sadik.
