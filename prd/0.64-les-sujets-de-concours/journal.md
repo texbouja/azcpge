@@ -63,3 +63,14 @@ II.C.1 lève `IndexError`. Corrigées dans une copie, avec une dizaine de
 coquilles, avant conversion ; les originaux de Sadik ne sont pas
 touchés. L'énoncé est-il à aligner sur x₀ = 1, comme fait, ou le corrigé
 sur x₀ = 0 ?
+
+**Chemin écarté — `\r` qui repartirait.** Les renvois du corrigé
+(« II.B.1 ») avaient fait croire que l'ancien dialecte numérote à la
+façon de Centrale et que `\xques\r` repart. Les PDF que Sadik a compilés
+(20 oct.) disent l'inverse : `\r` reprend, comme dans cpgekit, et le kit
+compose `1`, `1.A`, `1.7`, `1.5.1` — un seul problème, numéroté 1. Les
+renvois en clair du corrigé suivent désormais ces numéros.
+
+**Contradiction — les PDF et le Markdown.** Les trois PDF sont compilés
+des sources d'origine : ils gardent x₀ = 0 en 1.2, le facteur 1/2 de
+1.14 et le Python de 1.11 que le `Sujet.md` corrige.

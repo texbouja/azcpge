@@ -14,7 +14,8 @@ import { ACRONYMES_EN_LIGNE, MOTS_D_ETIQUETTE, nouvelEtat, renvoiEquation, tradu
  *   `{solution*}` : de même, sans numéro ; les `\xsol` d'un corrigé à part
  *   (`Options.corrige`) : chacun sous sa question, dans l'ordre ;
  * - les devoirs d'avant cpgekit (`{enonce}{cen…}`) : `\partie(…)`,
- *   `\souspartie(…)`, numérotés `I`, `I.A`, et leurs questions `I.A.1` ;
+ *   `\souspartie(…)`, numérotés `1`, `1.A`, et leurs questions `1.3`,
+ *   `1.5.1`, comme les compose le kit ;
  * - `\xit`/`\exit`, `{itemize}`, `{enumerate}`, `{discussion}` : des listes ;
  * - `{xtheo}`, `{mini}`, `\nb`, `\ind` : des encadrés ;
  * - `\<…\>`, `{xalign}`, `\[…\]`, `$…$`, `\(…\)` : des formules, par
@@ -185,10 +186,6 @@ class Convertisseur {
   private questions: { niveaux: number[]; motifs: (string | null)[]; ouvert: boolean; garde: number[] } = { niveaux: [], motifs: [], ouvert: false, garde: [] };
   private derniere = '';
   private listes: Liste[] = [];
-  /** Le numéro de la sous-partie, pour les questions qui le portent (`I.A.1`). */
-  private sousPartie = '';
-  /** Les devoirs d'avant cpgekit (`{enonce}{cen…}`) : `\r` ne reprend rien, chaque sous-partie repart. */
-  private ancien = false;
   /** Les solutions d'un corrigé à part, et la question qui attend la sienne. */
   solutions: Jeton[][] = [];
   posees = 0;
@@ -395,7 +392,6 @@ class Convertisseur {
       f.i++;
       mod = 'r';
     }
-    if (mod === 'r' && this.ancien) mod = null;
     let motif: string | null = null;
     if (f.accepterCs('op')) motif = optionN(f.argument());
     if (f.accepterCs('sc')) f.argument();
@@ -420,9 +416,8 @@ class Convertisseur {
     q.niveaux[niveau]++;
     const noms = ['enumi', 'enumii', 'enumiii', 'enumiv'];
     const m = q.motifs[niveau] ?? this.motifs[noms[niveau]] ?? '|1|';
-    const X = this.sousPartie;
-    const Q = numero(this.motifs.enumi, q.niveaux[0], { X });
-    const r = { Q, q: niveau >= 1 ? numero(this.motifs.enumii, q.niveaux[1], { Q, X }) : '', P: numero(this.motifs.parti, this.parties.parti), X };
+    const Q = numero(this.motifs.enumi, q.niveaux[0]);
+    const r = { Q, q: niveau >= 1 ? numero(this.motifs.enumii, q.niveaux[1], { Q }) : '', P: numero(this.motifs.parti, this.parties.parti) };
     const label = statique ? enTexte(statique).trim() : numero(m, q.niveaux[niveau], r);
     if (etiquette) this.etat.etiquettes.set(`q:${enTexte(etiquette).trim()}`, label);
     this.derniere = label;
@@ -628,15 +623,13 @@ class Convertisseur {
       label = numero(this.motifs[niveau], this.parties[niveau], { P: numero(this.motifs.parti, this.parties.parti) });
       label = label.charAt(0).toUpperCase() + label.slice(1);
     }
-    this.sousPartie = niveau === 'partii' ? label : '';
     this.sortie.titre(niveau === 'parti' ? 2 : 3, label ? `${label} — ${t}` : t);
   }
 
-  /** `{enonce}{cen20}` : un devoir d'avant cpgekit, numéroté à la façon de Centrale (`I.A.1`). */
+  /** `{enonce}{cen20}` : un devoir d'avant cpgekit, un seul problème (le 1), numéroté comme le kit le compose. */
   regleLAncien(cle: string) {
     if (!/^cen/.test(cle)) return;
-    this.ancien = true;
-    Object.assign(this.motifs, { parti: '|I|', partii: '|P|.|A|', enumi: '|X|.|1|' });
+    Object.assign(this.motifs, { parti: '|1|', partii: '|P|.|A|', enumi: '1.|1|', enumii: '|Q|.|1|' });
   }
 
   /** `\mini(Remarque) … \endmini` : un encadré à fin nommée, titré entre parenthèses. */

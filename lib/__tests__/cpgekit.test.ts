@@ -146,13 +146,14 @@ describe("les devoirs d'avant cpgekit", () => {
   const enonce = (corps: string) => `\\begin{document}\n\\begin{enonce}{cen20}\n${corps}\n\\end{enonce}\n\\endinput\nAu-delà.\n\\end{document}`;
   const corrige = (corps: string) => `\\begin{corrige}{cen20}\n${corps}\n\\end{corrige}\n\\endinput\n\\xsol Au-delà.`;
 
-  it('parties et sous-parties à la façon de Centrale, chaque sous-partie repart', () => {
-    const md = convertir(enonce("\\partie(Suites)\n\\souspartie(\\'Etude de $f(x)$)\n\\xques Un.\n\\xques Deux.\n\\exit\n\\souspartie(Autre)\n\\xques\\r Trois.\n\\zques Quatre.\n\\xques+ Cinq.")).markdown;
-    expect(md).toContain('## I — Suites');
-    expect(md).toContain('### I.A — Étude de $f(x)$');
-    expect(md).toContain('**I.A.2.** Deux.');
-    expect(md).toContain('**I.B.1.** Trois.');
-    expect(md).toContain('**I.B.2.a.** Cinq.');
+  it('parties, sous-parties et questions comme le kit les compose : \\r reprend, sinon la numérotation repart', () => {
+    const md = convertir(enonce("\\partie(Suites)\n\\souspartie(\\'Etude de $f(x)$)\n\\xques Un.\n\\xques Deux.\n\\exit\n\\souspartie(Autre)\n\\xques\\r Trois.\n\\zques Quatre.\n\\xques+ Cinq.\n\\exit\n\\souspartie(Encore)\n\\xques Six.")).markdown;
+    expect(md).toContain('## 1 — Suites');
+    expect(md).toContain('### 1.A — Étude de $f(x)$');
+    expect(md).toContain('**1.2.** Deux.');
+    expect(md).toContain('**1.3.** Trois.');
+    expect(md).toContain('**1.4.1.** Cinq.');
+    expect(md).toContain('**1.1.** Six.');
     expect(md).not.toContain('Au-delà');
   });
 
@@ -160,9 +161,9 @@ describe("les devoirs d'avant cpgekit", () => {
     const c = convertir(enonce('\\partie(A)\n\\souspartie(B)\n\\xques Un.\n\\exit\nAprès.\n\\souspartie(C)\n\\xques Deux.\n\\xques Trois.'), {
       corrige: corrige('\\parti{A}\\partii{B}\n\\xsol S1.\n\\resultat{$x=1$}\n\\partii{C}\n\\begin{nb}Note.\\end{nb}\n\\xsol S2.'),
     });
-    expect(c.markdown).toContain('**I.A.1.** Un.\n\n> [!solution]- I.A.1\n> S1.\n>\n> **$x=1$**\n\nAprès.');
-    expect(c.markdown).toContain('> [!solution]- I.B.1\n> > [!remark] N.B.\n> > Note.\n>\n> S2.');
-    expect(c.markdown).not.toContain('[!solution]- I.B.2');
+    expect(c.markdown).toContain('**1.1.** Un.\n\n> [!solution]- 1.1\n> S1.\n>\n> **$x=1$**\n\nAprès.');
+    expect(c.markdown).toContain('**1.1.** Deux.\n\n> [!solution]- 1.1\n> > [!remark] N.B.\n> > Note.\n>\n> S2.');
+    expect(c.markdown).not.toContain('[!solution]- 1.2');
     expect(c.solutions).toEqual({ posees: 2, restantes: 0 });
   });
 
