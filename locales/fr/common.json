@@ -4025,7 +4025,7 @@
     "modifie": "modifié",
     "erreur": "Échec",
     "texte_trop_long": "Trop long — 4 000 caractères au plus",
-    "syntaxe": "Markdown ; formules entre $…$ ou $$…$$ ; Ctrl+Entrée envoie"
+    "syntaxe": "Markdown ; formules entre $…$ ou $$…$$ ; @ cite ; Ctrl+Entrée envoie"
   },
   "scan": {
     "scanner": "Scanner",

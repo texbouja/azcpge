@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { gestesSurLArticle, lireLArticle } from '@/lib/lms/articles';
 import { blogueurDe } from '@/lib/lms/blog-route';
-import { exigerLeMur } from '@/lib/lms/mur-route';
+import { exigerLeMur, lecteurDuMur } from '@/lib/lms/mur-route';
+import { aCiter, adressesCitees, lisentPar, nomsDesCitations } from '@/lib/fils/citer';
 import { echec } from '@/lib/lms/reponses';
 import { origineDe } from '@/lib/lms/origine';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
@@ -15,7 +16,7 @@ import { tracer } from '@/lib/sis/trace';
  * celle d'une annonce (0.34) : quiconque lit un article publié lit et
  * écrit ; l'auteur modère. Un brouillon n'a pas de fil.
  *
- * GET — les messages ; POST `{ texte, reponseA? }` ; PATCH `{ messageId, texte }` ou
+ * GET — les messages ; `?citer=` — qui citer ; POST `{ texte, reponseA? }` ; PATCH `{ messageId, texte }` ou
  * `{ messageId, masquer: true }`. Qui ne lit pas l'article reçoit 404.
  */
 type Contexte = { params: Promise<{ id: string }> };
@@ -29,7 +30,9 @@ async function charger(request: NextRequest, id: string) {
   const gestes = article ? gestesSurLArticle(blogueurDe(mur), article) : null;
   if (!article || !gestes?.commenter) return { reponse: introuvable() } as const;
   const droits = { lire: true, ecrire: true, moderer: gestes.moderer };
-  return { mur, article, droits, role: mur.garde.session.roles[0] ?? 'inconnu' } as const;
+  // Un article publié se lit par quiconque entre au mur (0.23.1).
+  const lisent = lisentPar(async (a) => !!(await lecteurDuMur(mur.base, a)));
+  return { mur, article, droits, lisent, role: mur.garde.session.roles[0] ?? 'inconnu' } as const;
 }
 
 export async function GET(request: NextRequest, contexte: Contexte) {
@@ -37,10 +40,12 @@ export async function GET(request: NextRequest, contexte: Contexte) {
   try {
     const c = await charger(request, id);
     if ('reponse' in c) return c.reponse;
-    const { mur, droits } = c;
+    const { mur, article, droits, lisent } = c;
     const fil = await leFil(mur.base, 'article', id, 'discussion');
     const messages = await lesMessages(mur.base, fil?.id ?? null, { qui: mur.lecteur.adresse, moderateur: droits.moderer, ecrire: droits.ecrire }, mur.fuseau);
-    return NextResponse.json({ messages, ecrire: droits.ecrire });
+    const frappe = request.nextUrl.searchParams.get('citer');
+    if (frappe !== null) return NextResponse.json({ personnes: await aCiter(mur.base, { frappe, ecrivain: mur.lecteur.adresse, participants: [article.auteur, ...messages.map((m) => m.auteur)], lisent }) });
+    return NextResponse.json({ messages, ecrire: droits.ecrire, citations: await nomsDesCitations(mur.base, messages.map((m) => m.texte), lisent) });
   } catch (error) {
     return echec(error);
   }
@@ -51,7 +56,7 @@ export async function POST(request: NextRequest, contexte: Contexte) {
   try {
     const c = await charger(request, id);
     if ('reponse' in c) return c.reponse;
-    const { mur, article, droits, role } = c;
+    const { mur, article, droits, lisent, role } = c;
     if (!droits.ecrire) return NextResponse.json({ error: 'lecture_seule' }, { status: 403 });
     const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const lu = lireLeTexte(corps.texte);
@@ -62,7 +67,7 @@ export async function POST(request: NextRequest, contexte: Contexte) {
     await tracer({ sujet: mur.lecteur.adresse, role, genre: 'ecriture', objet: 'fil', objetId: fil.id, detail: `article ${id}` });
 
     // L'avis à l'auteur, et à qui l'on répond.
-    await aviserDuMessage({ base: mur.base, creds: await getStalwartCredentials(request), filId: fil.id, ecrivain: mur.lecteur.adresse, de: article.titre, lien: `${origineDe(request)}/mur/articles/${id}`, auteurs: [article.auteur], reponduA });
+    await aviserDuMessage({ base: mur.base, creds: await getStalwartCredentials(request), filId: fil.id, ecrivain: mur.lecteur.adresse, de: article.titre, lien: `${origineDe(request)}/mur/articles/${id}`, auteurs: [article.auteur], reponduA, cites: await adressesCitees(mur.base, lu.texte, lisent) });
     return NextResponse.json({ id: messageId }, { status: 201 });
   } catch (error) {
     return echec(error);

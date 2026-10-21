@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { eq } from 'drizzle-orm';
 import { lmsPublications } from '@/db/schema';
-import { exigerEcran } from '@/lib/sis/garde';
+import { exigerEcran, gardeDe } from '@/lib/sis/garde';
+import { accesA } from '@/lib/sis/rbac';
 import { tracer } from '@/lib/sis/trace';
-import { acteurDe, relationsDe } from '@/lib/lms/acces';
+import { acteurDe, acteurPour, relationsDe } from '@/lib/lms/acces';
+import { aCiter, adressesCitees, lisentPar, nomsDesCitations } from '@/lib/fils/citer';
 import { activitesVisees, droitsSurLeFil, lienDeLaPublication } from '@/lib/lms/fil-publication';
 import { corriger, ecrire, leFil, lesMessages, masquer, ouvrirLeFil } from '@/lib/fils/fils-en-base';
 import { lireLeTexte } from '@/lib/fils/regles';
@@ -13,7 +15,7 @@ import { echec } from '@/lib/lms/reponses';
 /**
  * **La discussion d'une publication** (chantier 0.23, lot 2).
  *
- * GET — les messages, et ce que qui lit peut en faire ;
+ * GET — les messages, et ce que qui lit peut en faire ; `?citer=` — qui citer ;
  * POST `{ texte, reponseA? }` — écrire, le fil s'ouvrant au premier message ;
  * PATCH `{ messageId, texte }` — corriger ; `{ messageId, masquer: true }`.
  *
@@ -31,9 +33,16 @@ async function charger(request: NextRequest, id: string) {
   const [pub] = await acteur.base.select().from(lmsPublications).where(eq(lmsPublications.id, id)).limit(1);
   if (!pub) return { reponse: introuvable() } as const;
   const relations = await relationsDe(acteur.base, [id]);
-  const droits = droitsSurLeFil(acteur, pub, relations, await activitesVisees(acteur.base, relations, id));
+  const activites = await activitesVisees(acteur.base, relations, id);
+  const droits = droitsSurLeFil(acteur, pub, relations, activites);
   if (!droits.lire) return { reponse: introuvable() } as const;
-  return { acteur, pub, relations, droits, role: verdict.garde.session.roles[0] ?? 'inconnu' } as const;
+  // Qui lit la publication : la même règle, pour l'acteur d'une autre adresse (0.23.1).
+  const lisent = lisentPar(async (a) => {
+    const garde = await gardeDe(a);
+    if (!accesA(garde.session.ecrans, 'lms', 'consulter')) return false;
+    return droitsSurLeFil(await acteurPour(garde, acteur.creds, acteur.origine), pub, relations, activites).lire;
+  });
+  return { acteur, pub, relations, droits, lisent, role: verdict.garde.session.roles[0] ?? 'inconnu' } as const;
 }
 
 export async function GET(request: NextRequest, contexte: Contexte) {
@@ -41,10 +50,12 @@ export async function GET(request: NextRequest, contexte: Contexte) {
   try {
     const c = await charger(request, id);
     if ('reponse' in c) return c.reponse;
-    const { acteur, droits } = c;
+    const { acteur, pub, droits, lisent } = c;
     const fil = await leFil(acteur.base, 'publication', id, 'discussion');
     const messages = await lesMessages(acteur.base, fil?.id ?? null, { qui: acteur.adresse, moderateur: droits.moderer, ecrire: droits.ecrire }, acteur.fuseau);
-    return NextResponse.json({ messages, ecrire: droits.ecrire });
+    const frappe = request.nextUrl.searchParams.get('citer');
+    if (frappe !== null) return NextResponse.json({ personnes: await aCiter(acteur.base, { frappe, ecrivain: acteur.adresse, participants: [pub.auteur, ...messages.map((m) => m.auteur)], lisent }) });
+    return NextResponse.json({ messages, ecrire: droits.ecrire, citations: await nomsDesCitations(acteur.base, messages.map((m) => m.texte), lisent) });
   } catch (error) {
     return echec(error);
   }
@@ -55,7 +66,7 @@ export async function POST(request: NextRequest, contexte: Contexte) {
   try {
     const c = await charger(request, id);
     if ('reponse' in c) return c.reponse;
-    const { acteur, pub, relations, droits, role } = c;
+    const { acteur, pub, relations, droits, lisent, role } = c;
     if (!droits.ecrire) return NextResponse.json({ error: 'lecture_seule' }, { status: 403 });
     const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const lu = lireLeTexte(corps.texte);
@@ -66,7 +77,7 @@ export async function POST(request: NextRequest, contexte: Contexte) {
     await tracer({ sujet: acteur.adresse, role, genre: 'ecriture', objet: 'fil', objetId: fil.id, detail: `publication ${id}` });
 
     // L'avis à l'auteur, et à qui l'on répond.
-    await aviserDuMessage({ base: acteur.base, creds: acteur.creds, filId: fil.id, ecrivain: acteur.adresse, de: pub.titre, lien: lienDeLaPublication(acteur.origine, pub, relations), auteurs: [pub.auteur], reponduA });
+    await aviserDuMessage({ base: acteur.base, creds: acteur.creds, filId: fil.id, ecrivain: acteur.adresse, de: pub.titre, lien: lienDeLaPublication(acteur.origine, pub, relations), auteurs: [pub.auteur], reponduA, cites: await adressesCitees(acteur.base, lu.texte, lisent) });
     return NextResponse.json({ id: messageId }, { status: 201 });
   } catch (error) {
     return echec(error);

@@ -4025,7 +4025,7 @@
     "modifie": "edited",
     "erreur": "Failed",
     "texte_trop_long": "Too long — 4,000 characters at most",
-    "syntaxe": "Markdown; formulas between $…$ or $$…$$; Ctrl+Enter sends"
+    "syntaxe": "Markdown; formulas between $…$ or $$…$$; @ mentions; Ctrl+Enter sends"
   },
   "scan": {
     "scanner": "Scan",

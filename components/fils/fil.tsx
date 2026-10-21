@@ -8,6 +8,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
 import { extrait } from "@/lib/fils/regles";
+import { citationEnCours } from "@/lib/fils/citations";
 import { TexteDeMessage } from "./texte";
 
 /**
@@ -62,11 +63,62 @@ function Rappel({ reponse, onAller, onRetirer }: { reponse: NonNullable<MessageD
   );
 }
 
-function Redaction({ initial, envoyer, annuler, libelle, rappel }: { initial: string; envoyer: (texte: string) => Promise<boolean>; annuler?: () => void; libelle: string; rappel?: ReactNode }) {
+type Citable = { cle: string; nom: string };
+
+/**
+ * **L'écriture d'un message** — `@` propose ceux qu'on peut citer (0.23.1),
+ * comme une messagerie : la route du fil les filtre à mesure qu'on tape
+ * (`?citer=`), et ne rend que ceux qui lisent l'objet.
+ */
+function Redaction({ adresse, citations, initial, envoyer, annuler, libelle, rappel }: { adresse: string; citations: Readonly<Record<string, string>>; initial: string; envoyer: (texte: string) => Promise<boolean>; annuler?: () => void; libelle: string; rappel?: ReactNode }) {
   const t = useTranslations("fils");
   const [texte, setTexte] = useState(initial);
   const [apercu, setApercu] = useState(false);
   const [envoi, setEnvoi] = useState(false);
+  const zone = useRef<HTMLTextAreaElement>(null);
+  const [enCours, setEnCours] = useState<{ debut: number; frappe: string } | null>(null);
+  const [propositions, setPropositions] = useState<Citable[]>([]);
+  const [actif, setActif] = useState(0);
+  // Les noms de ceux qu'on vient de citer : l'aperçu les montre avant l'envoi.
+  const [choisis, setChoisis] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!enCours) return setPropositions([]);
+    let vivant = true;
+    const minuteur = window.setTimeout(async () => {
+      const r = await apiFetch(`${adresse}${adresse.includes("?") ? "&" : "?"}citer=${encodeURIComponent(enCours.frappe)}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
+      const lus = r?.ok ? (((await r.json()) as { personnes?: Citable[] }).personnes ?? []) : [];
+      if (vivant) {
+        setPropositions(lus);
+        setActif(0);
+      }
+    }, 150);
+    return () => {
+      vivant = false;
+      window.clearTimeout(minuteur);
+    };
+  }, [enCours, adresse]);
+
+  const suivre = (valeur: string, curseur: number) => {
+    setTexte(valeur);
+    setEnCours(citationEnCours(valeur.slice(0, curseur)));
+  };
+
+  const citer = (p: Citable) => {
+    const curseur = zone.current?.selectionStart ?? texte.length;
+    if (!enCours) return;
+    const insere = `@${p.cle} `;
+    const valeur = texte.slice(0, enCours.debut) + insere + texte.slice(curseur);
+    setTexte(valeur);
+    setChoisis((c) => ({ ...c, [p.cle]: p.nom }));
+    setEnCours(null);
+    const position = enCours.debut + insere.length;
+    window.setTimeout(() => {
+      zone.current?.focus();
+      zone.current?.setSelectionRange(position, position);
+    }, 0);
+  };
+  const ouverte = enCours !== null && propositions.length > 0;
   const partir = async () => {
     if (!texte.trim() || envoi) return;
     setEnvoi(true);
@@ -88,18 +140,60 @@ function Redaction({ initial, envoyer, annuler, libelle, rappel }: { initial: st
         ))}
       </div>
       {apercu ? (
-        <div className="min-h-[5rem] rounded-md border border-border p-2">{texte.trim() ? <TexteDeMessage texte={texte} /> : null}</div>
+        <div className="min-h-[5rem] rounded-md border border-border p-2">{texte.trim() ? <TexteDeMessage texte={texte} citations={{ ...citations, ...choisis }} /> : null}</div>
       ) : (
-        <textarea
-          value={texte}
-          onChange={(e) => setTexte(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void partir();
-          }}
-          rows={3}
-          title={t("syntaxe")}
-          className="block w-full resize-y rounded-md border border-border bg-background p-2 text-sm"
-        />
+        <div className="relative">
+          <textarea
+            ref={zone}
+            value={texte}
+            onChange={(e) => suivre(e.target.value, e.target.selectionStart)}
+            onClick={(e) => suivre(e.currentTarget.value, e.currentTarget.selectionStart)}
+            onBlur={() => setEnCours(null)}
+            onKeyDown={(e) => {
+              if (ouverte) {
+                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setActif((a) => (a + (e.key === "ArrowDown" ? 1 : propositions.length - 1)) % propositions.length);
+                  return;
+                }
+                if (e.key === "Enter" || e.key === "Tab") {
+                  e.preventDefault();
+                  citer(propositions[actif]);
+                  return;
+                }
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  setEnCours(null);
+                  return;
+                }
+              }
+              if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void partir();
+            }}
+            rows={3}
+            title={t("syntaxe")}
+            role="combobox"
+            aria-expanded={ouverte}
+            aria-autocomplete="list"
+            className="block w-full resize-y rounded-md border border-border bg-background p-2 text-sm"
+          />
+          {ouverte && (
+            <ul role="listbox" className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-md border border-border bg-background shadow-lg">
+              {propositions.map((p, i) => (
+                <li
+                  key={p.cle}
+                  role="option"
+                  aria-selected={i === actif}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => citer(p)}
+                  className={cn("flex cursor-pointer items-baseline gap-2 px-3 py-2 text-sm", i === actif ? "bg-muted" : "hover:bg-muted/60")}
+                >
+                  <span className="min-w-0 flex-1 truncate">{p.nom}</span>
+                  <span className="text-xs text-muted-foreground">@{p.cle}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
       <div className="flex justify-end gap-2">
         {annuler && (
@@ -161,6 +255,8 @@ export function Fil({ adresse, onChange }: { adresse: string; onChange?: (etat: 
     return true;
   };
 
+  const citations = (etat?.citations ?? {}) as Record<string, string>;
+
   if (!etat) return <div className="py-4 text-center">{erreur ? <span className="text-sm text-destructive">{erreur}</span> : <Loader2 className="mx-auto h-4 w-4 animate-spin text-muted-foreground" />}</div>;
 
   return (
@@ -202,6 +298,8 @@ export function Fil({ adresse, onChange }: { adresse: string; onChange?: (etat: 
             <p className="text-sm italic text-muted-foreground">{t("masque")}</p>
           ) : enCorrection === m.id ? (
             <Redaction
+              adresse={adresse}
+              citations={citations}
               initial={m.texte}
               libelle={t("enregistrer")}
               annuler={() => setEnCorrection(null)}
@@ -212,7 +310,7 @@ export function Fil({ adresse, onChange }: { adresse: string; onChange?: (etat: 
               }}
             />
           ) : (
-            <TexteDeMessage texte={m.texte} />
+            <TexteDeMessage texte={m.texte} citations={citations} />
           )}
         </div>
       ))}
@@ -220,6 +318,8 @@ export function Fil({ adresse, onChange }: { adresse: string; onChange?: (etat: 
       {etat.ecrire && (
         <div ref={redaction}>
           <Redaction
+            adresse={adresse}
+            citations={citations}
             initial=""
             libelle={t("envoyer")}
             rappel={reponseA ? <Rappel reponse={{ id: reponseA.id, nom: reponseA.nom, extrait: extrait(reponseA.texte), masque: false }} onAller={() => allerA(reponseA.id)} onRetirer={() => setReponseA(null)} /> : undefined}

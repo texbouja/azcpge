@@ -6,6 +6,7 @@ import "katex/dist/katex.min.css";
 import { markdownEnTiptap, type NoeudTiptap } from "@/lib/sis/tiptap-markdown";
 import { macrosDuPreambule } from "@/lib/lms/preambule";
 import { usePreambule } from "@/hooks/use-preambule";
+import { decouper } from "@/lib/fils/citations";
 
 /**
  * **Le texte d'un message, rendu** (chantier 0.23, lot 1 — lots § 1.4.1).
@@ -20,8 +21,27 @@ import { usePreambule } from "@/hooks/use-preambule";
  *
  * Un commentaire n'est pas un document : un titre se rend en paragraphe
  * gras, un lien ne s'ouvre que vers `https://` ou `mailto:`, une image se
- * lit par son texte.
+ * lit par son texte. Une citation (`@identifiant`, 0.23.1) se montre sous le
+ * nom de la personne quand la route le donne ; sinon, elle reste du texte.
  */
+
+type Noms = Readonly<Record<string, string>>;
+const AUCUN: Noms = {};
+
+/** Le texte d'un nœud, ses citations nommées. */
+function avecCitations(texte: string, noms: Noms): ReactNode {
+  const morceaux = decouper(texte, noms);
+  if (morceaux.length === 1 && "texte" in morceaux[0]) return texte;
+  return morceaux.map((m, i) =>
+    "texte" in m ? (
+      <Fragment key={i}>{m.texte}</Fragment>
+    ) : (
+      <span key={i} title={`@${m.cle}`} className="rounded bg-primary/10 px-0.5 font-medium text-primary">
+        @{m.nom}
+      </span>
+    )
+  );
+}
 
 const LIEN_SUR = /^(https:\/\/|mailto:)/i;
 
@@ -29,13 +49,13 @@ function formule(latex: string, bloc: boolean): string {
   return katex.renderToString(latex, { output: "html", throwOnError: false, strict: "ignore", displayMode: bloc, macros: { ...macrosDuPreambule() } });
 }
 
-function enLigne(noeuds: NoeudTiptap[] | undefined): ReactNode[] {
+function enLigne(noeuds: NoeudTiptap[] | undefined, noms: Noms = AUCUN): ReactNode[] {
   return (noeuds ?? []).map((n, i) => {
     if (n.type === "inlineMath") return <span key={i} dangerouslySetInnerHTML={{ __html: formule(String(n.attrs?.latex ?? ""), false) }} />;
     if (n.type === "hardBreak") return <br key={i} />;
     if (n.type === "image") return <Fragment key={i}>{String(n.attrs?.alt ?? "")}</Fragment>;
-    if (n.type !== "text") return <Fragment key={i}>{enLigne(n.content)}</Fragment>;
-    let rendu: ReactNode = n.text ?? "";
+    if (n.type !== "text") return <Fragment key={i}>{enLigne(n.content, noms)}</Fragment>;
+    let rendu: ReactNode = (n.marks ?? []).some((m) => m.type === "code") ? (n.text ?? "") : avecCitations(n.text ?? "", noms);
     for (const m of n.marks ?? []) {
       if (m.type === "code") rendu = <code className="rounded bg-muted px-1 font-mono text-[0.9em]">{rendu}</code>;
       else if (m.type === "bold") rendu = <strong>{rendu}</strong>;
@@ -55,19 +75,19 @@ function enLigne(noeuds: NoeudTiptap[] | undefined): ReactNode[] {
   });
 }
 
-function enBlocs(noeuds: NoeudTiptap[] | undefined): ReactNode[] {
+function enBlocs(noeuds: NoeudTiptap[] | undefined, noms: Noms = AUCUN): ReactNode[] {
   return (noeuds ?? []).map((n, i) => {
     switch (n.type) {
       case "paragraph":
         return (
           <p key={i} className="whitespace-pre-line">
-            {enLigne(n.content)}
+            {enLigne(n.content, noms)}
           </p>
         );
       case "heading":
         return (
           <p key={i} className="font-semibold">
-            {enLigne(n.content)}
+            {enLigne(n.content, noms)}
           </p>
         );
       case "blockMath":
@@ -81,7 +101,7 @@ function enBlocs(noeuds: NoeudTiptap[] | undefined): ReactNode[] {
       case "blockquote":
         return (
           <blockquote key={i} className="space-y-2 border-l-2 border-border pl-3 text-muted-foreground">
-            {enBlocs(n.content)}
+            {enBlocs(n.content, noms)}
           </blockquote>
         );
       case "horizontalRule":
@@ -99,7 +119,7 @@ function enBlocs(noeuds: NoeudTiptap[] | undefined): ReactNode[] {
           <ul key={i} className="list-disc space-y-1 pl-5">
             {(n.content ?? []).map((item, j) => (
               <li key={j} className="space-y-1">
-                {enBlocs(item.content)}
+                {enBlocs(item.content, noms)}
               </li>
             ))}
           </ul>
@@ -109,7 +129,7 @@ function enBlocs(noeuds: NoeudTiptap[] | undefined): ReactNode[] {
           <ol key={i} start={Number(n.attrs?.start ?? 1)} className="list-decimal space-y-1 pl-5">
             {(n.content ?? []).map((item, j) => (
               <li key={j} className="space-y-1">
-                {enBlocs(item.content)}
+                {enBlocs(item.content, noms)}
               </li>
             ))}
           </ol>
@@ -124,11 +144,11 @@ function enBlocs(noeuds: NoeudTiptap[] | undefined): ReactNode[] {
                     {(rang.content ?? []).map((cell, k) =>
                       cell.type === "tableHeader" ? (
                         <th key={k} className="border border-border px-2 py-1 text-left font-semibold">
-                          {enBlocs(cell.content)}
+                          {enBlocs(cell.content, noms)}
                         </th>
                       ) : (
                         <td key={k} className="border border-border px-2 py-1">
-                          {enBlocs(cell.content)}
+                          {enBlocs(cell.content, noms)}
                         </td>
                       )
                     )}
@@ -139,16 +159,16 @@ function enBlocs(noeuds: NoeudTiptap[] | undefined): ReactNode[] {
           </div>
         );
       default:
-        return n.content?.some((x) => x.type && x.type !== "text") ? <Fragment key={i}>{enBlocs(n.content)}</Fragment> : <p key={i}>{enLigne(n.content)}</p>;
+        return n.content?.some((x) => x.type && x.type !== "text") ? <Fragment key={i}>{enBlocs(n.content, noms)}</Fragment> : <p key={i}>{enLigne(n.content, noms)}</p>;
     }
   });
 }
 
-export function TexteDeMessage({ texte }: { texte: string }) {
+export function TexteDeMessage({ texte, citations = AUCUN }: { texte: string; citations?: Noms }) {
   const doc = useMemo(() => markdownEnTiptap(texte), [texte]);
   usePreambule();
   // La mesure de lecture (13 oct.) : 72 caractères au plus par ligne.
-  return <div className="min-w-0 max-w-[72ch] space-y-2 break-words text-sm leading-relaxed">{enBlocs(doc.content)}</div>;
+  return <div className="min-w-0 max-w-[72ch] space-y-2 break-words text-sm leading-relaxed">{enBlocs(doc.content, citations)}</div>;
 }
 
 /**

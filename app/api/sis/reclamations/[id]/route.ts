@@ -6,6 +6,9 @@ import { lireLeTexte } from '@/lib/fils/regles';
 import { NATURES_DE_RECLAMATION, objetDeLEleve, type NatureDeReclamation } from '@/lib/sis/reclamations';
 import { adresseDeLEleve, aviser, lecteurDe } from '@/lib/sis/reclamations-route';
 import { aviserDuMessage } from '@/lib/fils/avis';
+import { aCiter, adressesCitees, lisentPar, nomsDesCitations } from '@/lib/fils/citer';
+import { gardeDe } from '@/lib/sis/garde';
+import { accesA } from '@/lib/sis/rbac';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { origineDe } from '@/lib/lms/origine';
 
@@ -20,6 +23,11 @@ import { origineDe } from '@/lib/lms/origine';
  */
 type Contexte = { params: Promise<{ id: string }> };
 const introuvable = () => NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+
+/** Qui lit une réclamation : l'élève qui la porte, et qui consulte les réclamations (0.23.1). */
+const lisentLaReclamation = (eleve: string | null) =>
+  lisentPar(async (a) => a === eleve?.toLowerCase() || !!accesA((await gardeDe(a)).session.ecrans, 'reclamations', 'consulter'));
+
 const echec = (quoi: string, error: unknown) => {
   logger.error(`SIS : la réclamation ${quoi}`, { error: error instanceof Error ? error.message : 'inconnu' });
   return NextResponse.json({ error: 'indisponible' }, { status: 503 });
@@ -45,10 +53,14 @@ export async function GET(request: NextRequest, contexte: Contexte) {
   try {
     const c = await charger(request, id);
     if ('reponse' in c) return c.reponse;
-    const { lecteur, fil, ecrit, objet } = c;
+    const { lecteur, fil, ecrit, objet, eleveId } = c;
     const messages = await lesMessages(lecteur.base, fil.id, { qui: lecteur.garde.adresse, moderateur: lecteur.traiter, ecrire: ecrit }, lecteur.fuseau);
+    const lisent = lisentLaReclamation(await adresseDeLEleve(lecteur, eleveId));
+    const frappe = request.nextUrl.searchParams.get('citer');
+    if (frappe !== null) return NextResponse.json({ personnes: await aCiter(lecteur.base, { frappe, ecrivain: lecteur.garde.adresse, participants: messages.map((m) => m.auteur), lisent }) });
     return NextResponse.json({
       messages,
+      citations: await nomsDesCitations(lecteur.base, messages.map((m) => m.texte), lisent),
       ecrire: ecrit,
       reclamation: {
         id: fil.id,
@@ -82,7 +94,7 @@ export async function POST(request: NextRequest, contexte: Contexte) {
     // Après l'avis habituel : la cadence d'une heure n'en fait pas un second.
     const eleve = versEleve ?? (await adresseDeLEleve(lecteur, eleveId));
     const pourLEleve = !!reponduA && reponduA === eleve;
-    await aviserDuMessage({ base: lecteur.base, creds: await getStalwartCredentials(request), filId: fil.id, ecrivain: lecteur.garde.adresse, de: objet?.libelle ?? '—', lien: `${origineDe(request)}${pourLEleve ? '/sis/fiche' : '/sis/reclamations'}`, reponduA });
+    await aviserDuMessage({ base: lecteur.base, creds: await getStalwartCredentials(request), filId: fil.id, ecrivain: lecteur.garde.adresse, de: objet?.libelle ?? '—', lien: `${origineDe(request)}${pourLEleve ? '/sis/fiche' : '/sis/reclamations'}`, reponduA, cites: await adressesCitees(lecteur.base, lu.texte, lisentLaReclamation(eleve)) });
     return NextResponse.json({ id: messageId }, { status: 201 });
   } catch (error) {
     return echec('ne s’écrit pas', error);

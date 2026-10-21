@@ -85,7 +85,16 @@ export async function cohortesDeLActeur(base: Base, adresse: string, personneId:
 export async function acteurDe(request: NextRequest, garde: Garde): Promise<Acteur | null> {
   const creds = await getStalwartCredentials(request);
   if (!creds) return null;
+  return acteurPour(garde, creds, origineDe(request));
+}
 
+/**
+ * **L'acteur d'une garde** (0.23.1) — celui de la session, ou celui d'une
+ * autre adresse (`gardeDe`), pour demander à la règle si cette personne lit
+ * une publication. Les identifiants et l'origine restent ceux de qui
+ * demande : on ne parle à rien au nom de l'autre.
+ */
+export async function acteurPour(garde: Garde, creds: StalwartCredentials, origine: string): Promise<Acteur> {
   const base = baseSis();
   const { fuseau } = await lireLaConfiguration(base);
   const now = new Date();
@@ -120,7 +129,7 @@ export async function acteurDe(request: NextRequest, garde: Garde): Promise<Acte
     enseignes,
     espaces: publier ? espacesDuProfesseur(enseignes.filter((c) => c.annee === anneeCourante)) : [],
     lmsId: await dossierRacine(base, 'compte'),
-    origine: origineDe(request),
+    origine,
     cohortes: await cohortesDeLActeur(base, garde.adresse, personneId)
   };
 }

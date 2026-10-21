@@ -3,7 +3,8 @@ import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { affectations, classes, cohortes, fils, filsMessages, inscriptions, lmsPublications, matieres, personnes } from '@/db/schema';
 import { nomAffiche } from '@/lib/sis/noms';
-import { exigerEcran } from '@/lib/sis/garde';
+import { exigerEcran, gardeDe } from '@/lib/sis/garde';
+import { accesA } from '@/lib/sis/rbac';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
 import { gestesSurLAnnonce, lienDeLAnnonce, publicRetenu, type Annonce, type Lecteur } from '@/lib/lms/annonces';
@@ -59,6 +60,18 @@ export async function exigerLeMur(request: NextRequest) {
 }
 
 export type Mur = Extract<Awaited<ReturnType<typeof exigerLeMur>>, { ok: true }>;
+
+/**
+ * **Le lecteur du mur d'une autre adresse** (0.23.1) — la même entrée que
+ * `exigerLeMur`, sans requête : de quoi demander si cette personne lit une
+ * annonce, pour la citer. Rien, si elle n'entre pas au mur.
+ */
+export async function lecteurDuMur(base: ReturnType<typeof baseSis>, adresse: string): Promise<Lecteur | null> {
+  const garde = await gardeDe(adresse);
+  const { ecrans } = garde.session;
+  if (!accesA(ecrans, 'lms', 'consulter') && !accesA(ecrans, 'lms', 'annoncer')) return null;
+  return lecteurDe(base, garde.adresse, !!ecrans.lms?.consulter_tout, garde.peut('lms', 'tenir_le_mur'));
+}
 
 /**
  * Les annonces telles que le mur les montre à ce lecteur : noms, lien, et ce

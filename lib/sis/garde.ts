@@ -3,7 +3,8 @@ import { assistance, estUneEcriture } from '@/lib/identite/en-assistance';
 import { tracer } from '@/lib/sis/trace';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { sessionSis, type SessionSis } from '@/lib/sis/session';
-import { accesA, peutEcrire, type AccesEcran } from '@/lib/sis/rbac';
+import { accesA, ecransPourRoles, peutEcrire, rolesConnus, type AccesEcran } from '@/lib/sis/rbac';
+import { rolesDuSocle } from '@/lib/identite/roles';
 import { logger } from '@/lib/logger';
 
 /**
@@ -136,5 +137,25 @@ export async function exigerEcran(
       ecrit: (cible: string) => peutEcrire(ecrans, cible, 'ecrire'),
       peut: (cible: string, quoi: string) => peutEcrire(ecrans, cible, quoi)
     }
+  };
+}
+
+/**
+ * **La garde d'une autre adresse** (0.23.1) — ce qu'elle peut, depuis ses
+ * rôles dans le socle, assemblé comme celle de la session. Elle sert à
+ * demander à la règle d'un module si **cette personne-là** lit un objet :
+ * qui citer dans un fil. Elle n'ouvre rien : aucune route ne la reçoit
+ * d'une requête.
+ */
+export async function gardeDe(adresse: string): Promise<Garde> {
+  const connus = await rolesConnus();
+  const roles = (await rolesDuSocle(adresse)).filter((r) => connus.has(r));
+  const ecrans = await ecransPourRoles(roles);
+  return {
+    session: { ok: true, roles, ecrans },
+    adresse: adresse.trim().toLowerCase(),
+    acces: 'lecture',
+    ecrit: (cible: string) => peutEcrire(ecrans, cible, 'ecrire'),
+    peut: (cible: string, quoi: string) => peutEcrire(ecrans, cible, quoi)
   };
 }
