@@ -1,5 +1,6 @@
 import {
   CalendarCheck,
+  ChartColumnBig,
   ListTodo,
   CalendarDays,
   CalendarRange,
@@ -365,6 +366,19 @@ const JOURNAL: EcranSis = {
   vide: "journal_vide",
 };
 
+/**
+ * **L'audimat** (0.80) — la fréquentation de la plateforme, écran par
+ * écran, page par page. sisadmin@ et les superStaff le lisent.
+ */
+const AUDIMAT: EcranSis = {
+  id: "audimat",
+  href: "/sis/audimat",
+  icone: ChartColumnBig,
+  droit: "audimat",
+  action: "consulter",
+  vide: "audimat_vide",
+};
+
 const FICHE: EcranSis = {
   id: "fiche",
   href: "/sis/fiche",
@@ -427,6 +441,7 @@ export const ECRANS: EcranSis[] = [
   CONSEILS,
   RECLAMATIONS,
   JOURNAL,
+  AUDIMAT,
   FICHE
 ];
 
@@ -449,7 +464,12 @@ export const THEMES: ThemeSis[] = [
    * valait, ce que la moyenne dit. Une section qui porte l'absence, la saisie
    * et les moyennes ne parle plus des devoirs (lot 4.2).
    */
-  { id: "scolarite", ecrans: [CLASSES, ABSENCES, SAISIE, MOYENNES, COLLES, RAPPORTS_COLLES, MES_COLLES, APPRECIATIONS, CONSEILS, RECLAMATIONS, JOURNAL] },
+  { id: "scolarite", ecrans: [CLASSES, ABSENCES, SAISIE, MOYENNES, COLLES, RAPPORTS_COLLES, MES_COLLES, APPRECIATIONS, CONSEILS] },
+  /**
+   * **La gestion de la plateforme** (0.80) : ce qu'on traite et ce qu'on
+   * observe, hors de la vie des classes.
+   */
+  { id: "gestion", ecrans: [RECLAMATIONS, JOURNAL, AUDIMAT] },
   { id: "moi", ecrans: [FICHE] },
 ];
 
