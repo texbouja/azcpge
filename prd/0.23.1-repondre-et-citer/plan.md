@@ -54,3 +54,10 @@ On ne s'avise jamais soi-même.
 
 1. **Répondre** — le rappel en base, le geste, l'affichage, l'avis.
 2. **Citer** — la complétion, l'affichage des citations, l'avis.
+
+## État (21 oct. 2026)
+
+Livré tel que prévu, lots 1 et 2, dans les six fils (publications, annonces,
+articles, colles, et les deux routes des réclamations). Deux retouches à la
+recette : la liste s'ouvre au-dessus de la zone d'écriture, et la recherche
+examine jusqu'à cent candidats pour ne manquer aucun lecteur (journal).
