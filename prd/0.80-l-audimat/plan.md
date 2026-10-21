@@ -88,7 +88,8 @@ Il est posé **pour la plateforme seule** :
 3. **La collecte** — chaque écran ouvert est noté et transmis.
 4. **L'écran Audimat** — au poste et au téléphone.
 
-## Ce qui reste à trancher
+## La conservation
 
-- **La durée de conservation.** Umami garde tout, sans limite. Proposition :
-  treize mois, pour comparer une rentrée à la précédente.
+**Vingt-cinq mois** (Sadik, 21 oct.) : de quoi comparer deux années
+scolaires consécutives. Au-delà, les visites s'effacent ; Umami n'efface
+rien de lui-même, la plateforme s'en charge.

@@ -20,3 +20,7 @@ possible. Umami 3.4.0 suffit : PostgreSQL seul, API `stats`, `metrics`
 
 **Chemin écarté — Plausible, Matomo.** Plausible CE exige ClickHouse ;
 Matomo, PHP et MySQL. Umami tient dans le PostgreSQL déjà posé.
+
+**Question — durée de conservation.** Réponse (Sadik) : 25 mois, pour
+comparer deux années consécutives. Umami n'a pas de rétention : une tâche
+du socle effacera au-delà.
