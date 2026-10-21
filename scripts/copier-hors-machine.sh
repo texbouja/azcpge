@@ -65,7 +65,13 @@ envoyer() {
     "$IMAGE_RESTIC" backup /nuit --tag nuit --tag "$nuit" --quiet "$@"
 }
 
+# Un restic interrompu laisse son verrou au loin : `backup` passe outre, `forget`
+# et `check` non (incident du 21 oct.). `unlock` ne retire que les verrous dont
+# l'auteur ne vit plus.
+deverrouiller() { restic "$IMAGE_RESTIC" unlock --quiet; }
+
 garder() {
+  deverrouiller
   restic "$IMAGE_RESTIC" forget --tag nuit --keep-daily 7 --keep-weekly 8 --keep-monthly 12 --quiet
   restic "$IMAGE_RESTIC" forget --tag overleaf --keep-daily 7 --keep-weekly 8 --keep-monthly 12 --prune --quiet
 }
@@ -88,6 +94,7 @@ case "${1:-}" in
     garder
     ;;
   verifier)
+    deverrouiller
     restic "$IMAGE_RESTIC" check --read-data-subset "${2:-10%}" --quiet
     ;;
   descendre)

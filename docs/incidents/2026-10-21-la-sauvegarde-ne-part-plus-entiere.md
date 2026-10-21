@@ -46,8 +46,14 @@ jusqu'à un `restic unlock`.
 
 ## Ce qui reste ouvert
 
-- Le script pourrait lancer `restic unlock` avant `garder`, et l'alerte
-  porter le message de restic plutôt que le seul nom de l'étape.
+- Corrigé le jour même : `garder` et `verifier` lancent `restic unlock`
+  d'abord. Il ne retire qu'un verrou qui n'a pas été rafraîchi depuis plus
+  de 30 minutes : un restic vivant n'est jamais dépossédé, un verrou
+  orphelin récent bloque encore une nuit. L'alerte porte désormais la ligne
+  d'erreur de restic, sans adresse.
+- Les alertes « Certificat illisible » du 19 oct. venaient d'une coupure
+  DNS d'un instant ; la veille des certificats relit après 15 s, et dit
+  « Nom non résolu » quand c'est le DNS.
 - Les dossiers `2026-10-18.encours` à `2026-10-20.encours` restent sur la
   machine. La garde locale ne retire que les nuits achevées ; ceux-là
   portent les seuls vidages de la base de ces trois jours.

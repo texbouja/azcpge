@@ -56,11 +56,24 @@ NUIT="$(date -u +%Y-%m-%d)"
 D="sudo -u deploy -- docker"
 
 etape="début"
+# Ce que la copie au loin a dit en échouant : l'alerte le porte, sans adresse
+# (celle du dépôt vit dans le coffre). Le journal garde le message entier.
+ERREURS="$(mktemp)"
+cause() {
+  l="$(grep -iE 'fatal|error|unable|locked|denied|refused|timeout' "$ERREURS" 2>/dev/null | tail -n 1)"
+  [ -n "$l" ] || l="$(grep -v '^[[:space:]]*$' "$ERREURS" 2>/dev/null | tail -n 1)"
+  printf '%s\n' "$l" | sed -E 's#[a-z0-9]+:(//)?[^ ]*[/.][^ ]*#…#g' | cut -c1-160
+}
+au_loin() {
+  if "$@" 2>"$ERREURS"; then cat "$ERREURS" >&2; else s=$?; cat "$ERREURS" >&2; return "$s"; fi
+}
 # Seule la vraie nuit alerte : une épreuve (un autre volume) n'appelle personne.
 alerter() { [ "$VOLUME" = "sauvegardes-nuit" ] && "$ICI/alerter.sh" "$@" || true; }
 echouer() {
+  c="$(cause)"
+  rm -f "$ERREURS"
   echo "✗ $etape" >&2
-  alerter sauvegarde 5 "Sauvegarde de la nuit : échec" "$NUIT — $etape"
+  alerter sauvegarde 5 "Sauvegarde de la nuit : échec" "$NUIT — $etape${c:+ : $c}"
   exit 1
 }
 trap echouer EXIT
@@ -116,7 +129,7 @@ if [ "$SANS_OVERLEAF" != "1" ]; then
     | $D run --rm -i -v "$VOLUME":/s "$IMAGE" sh -c "cat > /s/$NUIT.encours/overleaf-releve.txt"
   # Les données au loin, fichier par fichier ; l'épreuve sur un dépôt local aussi.
   if [ "$VOLUME" = "sauvegardes-nuit" ] || [ -n "${DEPOT_LOCAL:-}" ]; then
-    OVERLEAF_DONNEES="$OVERLEAF_DONNEES" "$ICI/copier-hors-machine.sh" overleaf "$NUIT"
+    au_loin env OVERLEAF_DONNEES="$OVERLEAF_DONNEES" "$ICI/copier-hors-machine.sh" overleaf "$NUIT"
   fi
   relancer_overleaf
   trap echouer EXIT
@@ -135,7 +148,7 @@ dans "cd /s/$NUIT.encours && { echo 'nuit $NUIT'; sha256sum *; stat -c '%s %n' *
 # — la copie hors de la machine ; l'épreuve sur un autre volume n'en fait pas
 if [ "$VOLUME" = "sauvegardes-nuit" ]; then
   etape="la copie hors de la machine"
-  "$ICI/copier-hors-machine.sh" nuit "$NUIT"
+  au_loin "$ICI/copier-hors-machine.sh" nuit "$NUIT"
 fi
 
 # — la garde : les trois dernières nuits ; la garde longue est au loin
@@ -145,6 +158,7 @@ a_effacer="$(printf '%s\n' "$nuits" | head -n -3)"
 [ -n "$a_effacer" ] && dans "cd /s && rm -rf $(printf '%s ' $a_effacer)"
 
 trap - EXIT
+rm -f "$ERREURS"
 taille="$(dans "du -sh /s/$NUIT | cut -f1")"
 echo "✓ nuit $NUIT ($taille) ; effacées : ${a_effacer:-aucune}" | tr '\n' ' '; echo
 alerter --fin sauvegarde "Sauvegarde de la nuit" "$NUIT : $taille"
