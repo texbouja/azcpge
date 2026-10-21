@@ -54,6 +54,10 @@ jusqu'à un `restic unlock`.
 - Les alertes « Certificat illisible » du 19 oct. venaient d'une coupure
   DNS d'un instant ; la veille des certificats relit après 15 s, et dit
   « Nom non résolu » quand c'est le DNS.
-- Les dossiers `2026-10-18.encours` à `2026-10-20.encours` restent sur la
-  machine. La garde locale ne retire que les nuits achevées ; ceux-là
-  portent les seuls vidages de la base de ces trois jours.
+- Les nuits inachevées du 18 au 20 ont été achevées le 21 : un manifeste
+  (« partielle : socle.tar absent »), l'envoi au loin à leur date avec
+  l'étiquette `partielle`, la vérification de la copie fichier par fichier
+  (empreintes de la base et de Stalwart relues au loin), puis leur nom de
+  nuit sur la machine. Rien n'a été effacé ; la garde ordinaire les prend
+  en charge. Il ne leur manque que les réglages du socle, qu'aucune nuit
+  ne peut plus reconstituer.
