@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { AlertTriangle, Loader2, Plus, RefreshCw, Send, Upload, Users, X } from "lucide-react";
 import { ChampDeFiltres, retenuPar, type Filtre } from "@/components/lms/champ-de-filtres";
+import { correspond } from "@/lib/sis/filtre-texte";
 import { CartePersonne, estInvitable, type CarteModifiee, type Classe, type Matiere } from "@/components/sis/carte-personne";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ImportFichier } from "@/components/import/import-fichier";
@@ -28,7 +29,8 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
  * *Synchroniser* actif dit « l'annuaire ne l'a pas suivie ».
  */
 const CRITERES_DE_GRILLE = ["classe", "statut", "nom", "matiere"] as const;
-type CritereDeGrille = (typeof CRITERES_DE_GRILLE)[number];
+/** `texte` : ce qu'on a tapé, cherché mot à mot dans tout ce que la carte montre. */
+type CritereDeGrille = (typeof CRITERES_DE_GRILLE)[number] | "texte";
 
 export interface Ligne {
   id: string;
@@ -285,7 +287,8 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
       if (critere === "classe") return l.classe ? [l.classe] : [];
       if (critere === "statut") return l.statutCursus ? [l.statutCursus] : l.classe ? [aPreciser] : [];
       if (critere === "nom") return [`${l.prenom} ${l.nom}`];
-      return l.matieres ? l.matieres.split(", ") : [];
+      if (critere === "matiere") return l.matieres ? l.matieres.split(", ") : [];
+      return [];
     },
     [aPreciser]
   );
@@ -295,11 +298,18 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
     for (const l of lignes ?? [])
       for (const critere of CRITERES_DE_GRILLE)
         for (const valeur of valeursDe(l)(critere)) vues.set(`${critere}|${valeur}`, { critere, valeur });
-    const rang = (f: Filtre<CritereDeGrille>) => CRITERES_DE_GRILLE.indexOf(f.critere);
+    const rang = (f: Filtre<CritereDeGrille>) => CRITERES_DE_GRILLE.findIndex((c) => c === f.critere);
     return [...vues.values()].sort((a, b) => rang(a) - rang(b) || a.valeur.localeCompare(b.valeur, "fr"));
   }, [lignes, valeursDe]);
   const visibles = useMemo(
-    () => (lignes ?? []).filter((l) => retenuPar(valeursDe(l), filtres)),
+    () =>
+      (lignes ?? []).filter(
+        (l) =>
+          retenuPar(valeursDe(l), filtres.filter((f) => f.critere !== "texte")) &&
+          filtres
+            .filter((f) => f.critere === "texte")
+            .every((f) => correspond(f.valeur, [l.prenom, l.nom, l.email, l.mailSecondaire, l.classe, l.statutCursus, l.telephone, l.matieres, l.titre, l.rangAdmission]))
+      ),
     [lignes, filtres, valeursDe]
   );
   const cochees = useMemo(() => [...selection], [selection]);
@@ -383,7 +393,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
         </h2>
 
         <div className="w-full sm:w-80 sm:order-none order-last">
-          <ChampDeFiltres valeurs={valeursPossibles} filtres={filtres} onChange={setFiltres} libelle={(c) => t(`grille_critere_${c}`)} indication={t("grille_filtre")} />
+          <ChampDeFiltres valeurs={valeursPossibles} filtres={filtres} onChange={setFiltres} libelle={(c) => t(`grille_critere_${c}`)} indication={t("grille_filtre")} libre="texte" />
         </div>
 
         <select

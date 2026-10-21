@@ -30,6 +30,7 @@ export function ChampDeFiltres<C extends string>({
   onChange,
   libelle,
   indication,
+  libre,
 }: {
   valeurs: Filtre<C>[];
   filtres: Filtre<C>[];
@@ -37,6 +38,8 @@ export function ChampDeFiltres<C extends string>({
   libelle: (critere: C) => string;
   /** Ce que le champ vide dit chercher ; celui de *Publications* par défaut. */
   indication?: string;
+  /** Le critère qui reçoit la frappe telle quelle, proposée en dernier. */
+  libre?: C;
 }) {
   const t = useTranslations("lms");
   const [frappe, setFrappe] = useState("");
@@ -46,11 +49,14 @@ export function ChampDeFiltres<C extends string>({
   const propositions = useMemo(() => {
     const f = normaliser(frappe);
     if (!f) return [];
-    return valeurs
+    const retenues = valeurs
       .filter((v) => !filtres.some((x) => x.critere === v.critere && x.valeur === v.valeur))
       .filter((v) => normaliser(v.valeur).split(" ").some((mot) => mot.startsWith(f)) || normaliser(v.valeur).startsWith(f))
       .slice(0, 8);
-  }, [frappe, valeurs, filtres]);
+    const texte = frappe.trim();
+    if (libre && texte && !filtres.some((x) => x.critere === libre && x.valeur === texte)) return [...retenues, { critere: libre, valeur: texte }];
+    return retenues;
+  }, [frappe, valeurs, filtres, libre]);
 
   const ajouter = (v: Filtre<C>) => {
     onChange([...filtres, v]);
