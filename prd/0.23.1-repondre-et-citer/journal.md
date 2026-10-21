@@ -18,3 +18,9 @@ entier passé à la règle.
 **Chemin écarté — recopier le message cité dans le texte.** La réponse
 garde `reponse_a`, l'identifiant du message visé ; le rappel se compose à
 l'affichage (AGENTS, « Données et présentation »).
+
+**Contradiction — vingt candidats ne suffisent pas.** La recette (annonce
+lue par trois personnes de la direction) : « ha » trouve 24 noms ; ne passer
+à la règle que les 20 premiers aurait pu omettre un lecteur classé plus loin.
+`aCiter` examine maintenant par tranches de 20, jusqu'à 8 lecteurs ou
+100 candidats.

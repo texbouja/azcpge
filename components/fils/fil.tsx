@@ -176,8 +176,9 @@ function Redaction({ adresse, citations, initial, envoyer, annuler, libelle, rap
             aria-autocomplete="list"
             className="block w-full resize-y rounded-md border border-border bg-background p-2 text-sm"
           />
+          {/* Au-dessus, comme une messagerie : sous la zone, le clavier du téléphone et la barre du bas la couvriraient. */}
           {ouverte && (
-            <ul role="listbox" className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-md border border-border bg-background shadow-lg">
+            <ul role="listbox" className="absolute inset-x-0 bottom-full z-20 mb-1 max-h-64 overflow-y-auto rounded-md border border-border bg-background shadow-lg">
               {propositions.map((p, i) => (
                 <li
                   key={p.cle}
