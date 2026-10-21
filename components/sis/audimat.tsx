@@ -203,13 +203,15 @@ export function Audimat() {
 
           <section className="space-y-1">
             <h3 className="text-sm font-semibold">{t("audimat_par_ecran")}</h3>
-            <ul className="divide-y divide-border rounded-md border border-border">
+            <div className="rounded-md border border-border">
+            <EnTete colonnes={["ecrans", "temps"]} t={t} />
+            <ul className="divide-y divide-border">
               {(vue.ecrans ?? []).map((e) => {
                 const ouvert = deplies.has(e.ecran);
                 const max = vue.ecrans?.[0]?.pages || 1;
                 return (
                   <li key={e.ecran}>
-                    <div className="flex items-center gap-2 px-2 py-1.5 text-sm">
+                    <div className="flex items-center gap-2 ps-1 pe-3 py-1.5 text-sm">
                       <button
                         type="button"
                         onClick={() => setDeplies((d) => { const n = new Set(d); if (n.has(e.ecran)) n.delete(e.ecran); else n.add(e.ecran); return n; })}
@@ -224,16 +226,16 @@ export function Audimat() {
                         {e.ecran}
                       </button>
                       <Barre part={e.pages / max} />
-                      <span className="w-12 text-end tabular-nums">{e.pages}</span>
-                      <span className="hidden w-16 text-end tabular-nums text-muted-foreground sm:inline">{duree(e.temps)}</span>
+                      <span className="w-16 text-end tabular-nums">{e.pages}</span>
+                      <span className="w-16 text-end tabular-nums text-muted-foreground">{duree(e.temps)}</span>
                     </div>
                     {ouvert && (
                       <ul className="pb-1 ps-8">
                         {e.detail.map((d) => (
-                          <li key={d.page} className="flex items-center gap-2 px-2 py-0.5 text-xs text-muted-foreground">
+                          <li key={d.page} className="flex items-center gap-2 ps-2 pe-3 py-0.5 text-xs text-muted-foreground">
                             <span className="min-w-0 flex-1 truncate font-mono">{d.page}</span>
-                            <span className="w-12 text-end tabular-nums">{d.pages}</span>
-                            <span className="hidden w-16 text-end tabular-nums sm:inline">{duree(d.temps)}</span>
+                            <span className="w-16 text-end tabular-nums">{d.pages}</span>
+                            <span className="w-16 text-end tabular-nums">{duree(d.temps)}</span>
                           </li>
                         ))}
                       </ul>
@@ -242,6 +244,7 @@ export function Audimat() {
                 );
               })}
             </ul>
+            </div>
           </section>
 
           <div className="grid gap-4 md:grid-cols-2">
@@ -260,7 +263,9 @@ export function Audimat() {
 
           <section className="space-y-1">
             <h3 className="text-sm font-semibold">{t("audimat_par_personne")}</h3>
-            <ul className="divide-y divide-border rounded-md border border-border">
+            <div className="rounded-md border border-border">
+            <EnTete colonnes={["temps", "ecrans"]} t={t} />
+            <ul className="divide-y divide-border">
               {(vue.personnes ?? []).map((x) => {
                 const max = vue.personnes?.[0]?.temps || 1;
                 return (
@@ -271,14 +276,28 @@ export function Audimat() {
                     </button>
                     <Barre part={x.temps / max} />
                     <span className="w-16 text-end tabular-nums">{duree(x.temps)}</span>
-                    <span className="hidden w-12 text-end tabular-nums text-muted-foreground sm:inline" title={t("audimat_pages")}>{x.pages}</span>
+                    <span className="w-16 text-end tabular-nums text-muted-foreground">{x.pages}</span>
                   </li>
                 );
               })}
             </ul>
+            </div>
           </section>
         </>
       )}
+    </div>
+  );
+}
+
+/** Les colonnes d'une liste, nommées une fois : les mêmes largeurs que ses lignes. */
+function EnTete({ colonnes, t }: { colonnes: Array<"personnes" | "ecrans" | "temps">; t: ReturnType<typeof useTranslations> }) {
+  return (
+    <div className="flex items-center gap-2 border-b border-border px-3 py-1 text-[11px] text-muted-foreground">
+      <span className="flex-1" />
+      <span className="hidden w-20 sm:block" />
+      {colonnes.map((c) => (
+        <span key={c} className={cn("w-16 text-end", c === "temps" && colonnes.length > 2 && "hidden sm:inline")}>{t(`audimat_col_${c}`)}</span>
+      ))}
     </div>
   );
 }
@@ -309,7 +328,9 @@ function Tableau({
   return (
     <section className="space-y-1">
       <h3 className="text-sm font-semibold">{titre}</h3>
-      <ul className="divide-y divide-border rounded-md border border-border">
+      <div className="rounded-md border border-border">
+        <EnTete colonnes={lignes[0].pages === undefined ? ["personnes"] : ["personnes", "ecrans", "temps"]} t={t} />
+        <ul className="divide-y divide-border">
         {lignes.map((l) => (
           <li key={l.cle} className="flex items-center gap-2 px-3 py-1.5 text-sm">
             {onChoisir ? (
@@ -318,12 +339,13 @@ function Tableau({
               <span className="min-w-0 flex-1 truncate">{l.nom}</span>
             )}
             <Barre part={mesure(l) / max} />
-            <span className="w-10 text-end tabular-nums" title={t("audimat_personnes")}>{l.personnes}</span>
-            {l.pages !== undefined && <span className="w-12 text-end tabular-nums text-muted-foreground" title={t("audimat_pages")}>{l.pages}</span>}
-            {l.temps !== undefined && <span className="hidden w-16 text-end tabular-nums text-muted-foreground sm:inline" title={t("audimat_temps")}>{duree(l.temps)}</span>}
+            <span className="w-16 text-end tabular-nums">{l.personnes}</span>
+            {l.pages !== undefined && <span className="w-16 text-end tabular-nums text-muted-foreground">{l.pages}</span>}
+            {l.temps !== undefined && <span className="hidden w-16 text-end tabular-nums text-muted-foreground sm:inline">{duree(l.temps)}</span>}
           </li>
         ))}
-      </ul>
+        </ul>
+      </div>
     </section>
   );
 }
