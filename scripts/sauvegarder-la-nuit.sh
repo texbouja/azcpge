@@ -5,6 +5,7 @@
 # dossier daté du volume nommé `sauvegardes-nuit` :
 #
 #   sis.sql            la base du SIS et du LMS (pg_dump, comme avant une migration)
+#   audimat.sql        la base de l'audimat, Umami (0.80) — à chaud
 #   stalwart.tar       les données et la configuration de Stalwart — **service
 #                      arrêté** : sa base RocksDB ne se copie fidèlement qu'à
 #                      l'arrêt (documentation de la version posée). Moins d'une
@@ -36,7 +37,7 @@
 #
 #   sauvegarder-la-nuit.sh               la nuit, pour de vrai
 #   STALWART_CONTENEUR=stalwart-essai STALWART_DONNEES=stalwart-essai-donnees \
-#   STALWART_CONFIG= SANS_OVERLEAF=1 VOLUME=sauvegardes-essai sauvegarder-la-nuit.sh
+#   STALWART_CONFIG= SANS_OVERLEAF=1 SANS_AUDIMAT=1 VOLUME=sauvegardes-essai sauvegarder-la-nuit.sh
 #                                        l'épreuve, sur l'environnement d'essai
 set -eu
 
@@ -47,6 +48,7 @@ STALWART_DONNEES="${STALWART_DONNEES:-/opt/mail/data}"
 STALWART_CONFIG="${STALWART_CONFIG-/opt/mail/etc}"
 STALWART_SANTE="${STALWART_SANTE:-http://127.0.0.1:8080/jmap/session}"
 SANS_OVERLEAF="${SANS_OVERLEAF:-0}"
+SANS_AUDIMAT="${SANS_AUDIMAT:-0}"
 OVERLEAF_DONNEES="${OVERLEAF_DONNEES:-/opt/overleaf/donnees}"
 VOLUMES_DU_SOCLE="${VOLUMES_DU_SOCLE:-azcpge_azcpge-settings azcpge_azcpge-admin azcpge_azcpge-admin-state azcpge_relai-push-donnees}"
 ENV_BASE="/opt/secrets/sis-db.env"
@@ -95,6 +97,17 @@ $D run --rm --network sis_default --env-file "$ENV_BASE" -v "$VOLUME":/s "$IMAGE
     pg_dump --no-owner -h sis-db -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f "/s/$1/sis.sql"; test -s "/s/$1/sis.sql"
     psql -h sis-db -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -F " " -c "$2" > "/s/$1/comptes-base.txt"' \
   sh "$NUIT.encours" "$(grep -v '^--' "$ICI/comptes-de-la-base.sql" | tr '\n' ' ')"
+
+# — l'audimat (0.80) : sa base à lui, vidée dans son conteneur, sur son
+# réseau fermé ; le vidage traverse par un tube, sans mot de passe.
+if [ "$SANS_AUDIMAT" != "1" ]; then
+  etape="l'audimat"
+  $D exec audimat-db pg_dump --no-owner -U audimat -d audimat \
+    | $D run --rm -i -v "$VOLUME":/s "$IMAGE" sh -euc 'cat > "/s/$1/audimat.sql"; test -s "/s/$1/audimat.sql"' sh "$NUIT.encours"
+  # Vidée d'abord, élaguée ensuite : vingt-cinq mois.
+  etape="la garde de l'audimat"
+  $D exec -i audimat-db psql -v ON_ERROR_STOP=1 -q -U audimat -d audimat < "$ICI/garde-de-l-audimat.sql"
+fi
 
 # — Stalwart, arrêté le temps de la copie, relancé quoi qu'il arrive
 etape="Stalwart"

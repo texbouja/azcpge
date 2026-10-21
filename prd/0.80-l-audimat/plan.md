@@ -66,10 +66,11 @@ rebonds et appareils, et répond par une API que l'écran Audimat interroge.
 
 Il est posé **pour la plateforme seule** :
 
-- dans un conteneur, sa base dans le serveur PostgreSQL du SIS (une base à
-  part, un compte à part) ;
+- dans un conteneur, avec **sa propre base**, à côté de celle du SIS et non
+  dedans ;
 - **sans adresse publique** : ni sous-domaine, ni tableau de bord ouvert.
-  Seul le socle lui parle, sur le réseau interne de la machine ;
+  Seul le socle lui parle, sur un réseau fermé d'où rien ne peut sortir
+  vers Internet ;
 - **toutes ses sorties coupées** (télémétrie, recherche de mises à jour,
   icônes de sites, géolocalisation téléchargée), et l'image fouillée avant
   la pose ;

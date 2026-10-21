@@ -26,6 +26,8 @@ services:
     environment:
       - HOSTNAME=0.0.0.0
       - PORT=3000
+      # L'audimat (0.80), joint par le réseau interne.
+      - AUDIMAT_URL=http://audimat:3000
     volumes:
       # Réglages chiffrés utilisateur (SETTINGS_DATA_DIR).
       - azcpge-settings:/app/data/settings
@@ -58,6 +60,7 @@ services:
       # http://stalwart:8080 et y écrit la copie des rôles. Sans effet tant que
       # IDENTITE n'est pas posée.
       - mail_default
+      - audimat
 
   # **Notre relais de notifications** (0.04.3) : le relais Bulwark, épinglé
   # à un commit et construit à part (journal 0.04.3). Aucun port publié : il
@@ -159,7 +162,70 @@ services:
       timeout: 5s
       retries: 3
 
+  # **L'audimat** (0.80) : Umami, épinglé, et sa base à lui. Ni port publié,
+  # ni adresse : le socle seul lui parle, sur un réseau `internal` d'où
+  # Docker ne laisse rien sortir. Il ne reçoit des personnes qu'un
+  # identifiant opaque. Le tableau de bord d'Umami ne s'ouvre à personne :
+  # l'écran Audimat du SIS lit son API. Les coupures ci-dessous doublent le
+  # réseau fermé (télémétrie, mises à jour, icônes de sites).
+  audimat:
+    image: ghcr.io/umami-software/umami:3.4.0@sha256:85909afc45bdcda1917394594a087421fdbb05610fded0fa9f6fb861abb2f367
+    container_name: audimat
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+    env_file:
+      # DATABASE_URL, APP_SECRET.
+      - /opt/secrets/audimat.env
+    environment:
+      - DISABLE_TELEMETRY=1
+      - DISABLE_UPDATES=1
+      - PRIVATE_MODE=1
+      # L'adresse du visiteur, que le socle relaie : Umami fait ses sessions
+      # de l'empreinte adresse + navigateur.
+      - CLIENT_IP_HEADER=x-audimat-ip
+    depends_on:
+      audimat-db:
+        condition: service_healthy
+    networks:
+      - audimat
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/heartbeat').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  audimat-db:
+    image: postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685
+    container_name: audimat-db
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+    env_file:
+      # POSTGRES_PASSWORD.
+      - /opt/secrets/audimat.env
+    environment:
+      - POSTGRES_USER=audimat
+      - POSTGRES_DB=audimat
+    volumes:
+      - audimat-base:/var/lib/postgresql/data
+    networks:
+      - audimat
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "audimat", "-d", "audimat"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
 volumes:
+  audimat-base:
   onlyoffice-cles:
   onlyoffice-travail:
   relai-push-donnees:
@@ -178,5 +244,8 @@ networks:
         - subnet: 172.29.0.0/24
   socle:
     external: true
+  # L'audimat et sa base (0.80) : fermé vers l'extérieur.
+  audimat:
+    internal: true
   mail_default:
     external: true
