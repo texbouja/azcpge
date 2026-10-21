@@ -15,6 +15,7 @@ import { PluginConsentDialog } from "@/components/plugins/plugin-consent-dialog"
 import { PluginOAuthCallbackListener } from "@/components/providers/plugin-oauth-callback-listener";
 import { SessionGuard } from "@/components/providers/session-guard";
 import { MemoireDuRetour } from "@/components/layout/memoire-du-retour";
+import { CompteurDAudimat } from "@/components/layout/compteur-d-audimat";
 import { PorteDEntree } from "@/components/layout/porte-d-entree";
 import { PWAInstallPrompt } from "@/components/pwa-install-prompt";
 import { PushNotificationPrompt } from "@/components/push-notification-prompt";
@@ -49,6 +50,7 @@ export default async function LocaleLayout({
                   <SessionGuard />
                   <ReglagesRefuses />
                   <MemoireDuRetour />
+                  <CompteurDAudimat />
                   <PorteDEntree />
                   <ProInterfaceRedirect />
                   <ImpersonationReconciler />
