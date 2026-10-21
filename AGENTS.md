@@ -213,6 +213,11 @@ posée.
   Auth) depuis 0.15 : un compte se pose par `scripts/identite-poser-compte.ts`
   ou, pour de vrai, par l'invitation du SIS ; le TOTP se règle dans
   *Paramètres › Sécurité*.
+- **Umami 3.4.0** (`ghcr.io/umami-software/umami:3.4.0`, épinglé par
+  empreinte ; conteneurs `audimat` et `audimat-db`, 0.80). L'audimat : sans
+  adresse, sur un réseau `internal` ; le socle seul lui parle, par
+  `/api/send` et par une clé d'API. Son tableau de bord ne s'ouvre à
+  personne ; l'écran Audimat du SIS le remplace.
 - **Bulwark / socle = fork amont v1.9.2** (version du `package.json`). L'image
   historique de pim.mpstar.ma était `ghcr.io/bulwarkmail/webmail:latest` ; le
   socle azcpge se construit depuis le `Dockerfile` de ce dépôt.

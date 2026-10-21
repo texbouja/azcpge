@@ -46,3 +46,21 @@ refusé, 401). Site « Plateforme » ; le socle lit par une clé d'API
 **Chemin écarté — l'épreuve mensuelle sur `audimat.sql`.** La nuit le vide
 et l'envoie au loin avec le reste ; l'épreuve de restauration ne le
 recharge pas : des statistiques perdues ne bloquent pas le centre.
+
+**Contradiction — Umami écarte les navigateurs sans tête.** `HeadlessChrome`
+reçoit `{"beep":"boop"}` et rien n'est noté (filtre de robots, désactivable
+par `DISABLE_BOT_CHECK`, laissé actif). Une recette Playwright doit poser un
+`userAgent` ordinaire.
+
+**Contradiction — un rôle de recette se copie dans Stalwart.** Pour voir
+l'Audimat, `recette.scolarite@` a reçu `superStaff` le temps de la recette.
+À la connexion, le socle en ligne a copié ce rôle dans Stalwart
+(`roles_copies`) ; le retour à `staff` par `identite-roles.ts poser` depuis
+la machine ne recopie pas (`TACHES_COMPTE` absent hors du conteneur).
+Rétablir, puis **se reconnecter une fois** : la connexion recopie. Vérifier
+`roles_copies = role`.
+
+**Fait — `/api/websites/:id/pageviews`.** Les tranches sont étiquetées en
+heure murale du `timezone` demandé, suivies d'un `Z` sans valeur ; seules les
+tranches non vides sont rendues. Un seul filtre `path` par requête : partie
+et écran se composent en une expression (`filtreDeChemin`).

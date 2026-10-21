@@ -94,3 +94,15 @@ Il est posé **pour la plateforme seule** :
 **Vingt-cinq mois** (Sadik, 21 oct.) : de quoi comparer deux années
 scolaires consécutives. Au-delà, les visites s'effacent ; Umami n'efface
 rien de lui-même, la plateforme s'en charge.
+
+## État (21 oct. 2026)
+
+Livré tel que prévu, lots 1 à 4, le jour même. Deux écarts :
+
+- Umami a **sa propre base**, et non une base dans le serveur du SIS : elle
+  seule pouvait vivre sur un réseau fermé (journal).
+- Les tranches vides de la courbe sont remplies par la plateforme : Umami
+  ne rend que les heures où quelqu'un est venu.
+
+Les premières visites réelles arrivent depuis la mise en ligne de la
+collecte : onze personnes le premier après-midi.
