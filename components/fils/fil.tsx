@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { EyeOff, Loader2, Pencil, Send } from "lucide-react";
+import { CornerUpLeft, EyeOff, Loader2, Pencil, Send, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
+import { extrait } from "@/lib/fils/regles";
 import { TexteDeMessage } from "./texte";
 
 /**
@@ -14,7 +15,7 @@ import { TexteDeMessage } from "./texte";
  *
  * Le composant ne sait rien de l'objet : il parle à la route que le module
  * lui donne (`adresse`), qui rend les messages et les droits de qui lit, et
- * reçoit `POST { texte }`, `PATCH { messageId, texte }` et
+ * reçoit `POST { texte, reponseA? }`, `PATCH { messageId, texte }` et
  * `PATCH { messageId, masquer: true }`. Écrire est un **acte** — le message
  * part vers d'autres : pas de brouillon enregistré, un *Envoyer*.
  */
@@ -29,6 +30,8 @@ export interface MessageDuFil {
   masque: boolean;
   corriger: boolean;
   masquer: boolean;
+  /** Le message auquel il répond (0.23.1). */
+  reponse: { id: string; nom: string; extrait: string; masque: boolean } | null;
 }
 
 export interface EtatDuFil {
@@ -41,7 +44,25 @@ export interface EtatDuFil {
 /** `30/09/26 22:14` — l'heure murale telle qu'elle vient, sans fuseau. */
 const quand = (mural: string) => `${mural.slice(8, 10)}/${mural.slice(5, 7)}/${mural.slice(2, 4)} ${mural.slice(11, 16)}`;
 
-function Redaction({ initial, envoyer, annuler, libelle }: { initial: string; envoyer: (texte: string) => Promise<boolean>; annuler?: () => void; libelle: string }) {
+/** Le rappel d'une réponse : à qui, et le début de ce qu'il disait. Un clic ramène au message. */
+function Rappel({ reponse, onAller, onRetirer }: { reponse: NonNullable<MessageDuFil["reponse"]>; onAller?: () => void; onRetirer?: () => void }) {
+  const t = useTranslations("fils");
+  return (
+    <div className="flex items-stretch gap-1 rounded-md border-s-2 border-primary/60 bg-muted/50 text-xs">
+      <button type="button" onClick={onAller} disabled={!onAller} title={onAller ? t("aller_au_message") : undefined} className="min-w-0 flex-1 px-2 py-1 text-start enabled:hover:bg-muted">
+        <span className="font-medium text-foreground">{reponse.nom}</span>
+        <span className="ms-2 text-muted-foreground">{reponse.masque ? <em>{t("masque")}</em> : reponse.extrait}</span>
+      </button>
+      {onRetirer && (
+        <button type="button" onClick={onRetirer} title={t("ne_plus_repondre")} className="px-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+          <X className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Redaction({ initial, envoyer, annuler, libelle, rappel }: { initial: string; envoyer: (texte: string) => Promise<boolean>; annuler?: () => void; libelle: string; rappel?: ReactNode }) {
   const t = useTranslations("fils");
   const [texte, setTexte] = useState(initial);
   const [apercu, setApercu] = useState(false);
@@ -58,6 +79,7 @@ function Redaction({ initial, envoyer, annuler, libelle }: { initial: string; en
   };
   return (
     <div className="space-y-2">
+      {rappel}
       <div className="flex gap-1 text-xs">
         {([false, true] as const).map((a) => (
           <button key={String(a)} type="button" onClick={() => setApercu(a)} className={cn("rounded px-2 py-1", apercu === a ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted/60")}>
@@ -100,6 +122,16 @@ export function Fil({ adresse, onChange }: { adresse: string; onChange?: (etat: 
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCorrection, setEnCorrection] = useState<string | null>(null);
   const [aMasquer, setAMasquer] = useState<MessageDuFil | null>(null);
+  const [reponseA, setReponseA] = useState<MessageDuFil | null>(null);
+  const [eclaire, setEclaire] = useState<string | null>(null);
+  const redaction = useRef<HTMLDivElement>(null);
+
+  /** Ramène au message cité, et le signale un instant. */
+  const allerA = (id: string) => {
+    document.getElementById(`message-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setEclaire(id);
+    window.setTimeout(() => setEclaire((e) => (e === id ? null : e)), 1600);
+  };
 
   const charger = useCallback(async () => {
     const r = await apiFetch(adresse, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
@@ -134,12 +166,25 @@ export function Fil({ adresse, onChange }: { adresse: string; onChange?: (etat: 
   return (
     <div className="space-y-3">
       {etat.messages.map((m) => (
-        <div key={m.id} className="group space-y-1">
+        <div key={m.id} id={`message-${m.id}`} className={cn("group space-y-1 rounded-md transition-colors", eclaire === m.id && "bg-primary/10")}>
           <div className="flex items-baseline gap-2 text-xs">
             <span className="font-medium text-foreground">{m.nom}</span>
             <span className="tabular-nums text-muted-foreground">{quand(m.ecritLe)}</span>
             {m.corrige && !m.masque && <span className="text-muted-foreground">· {t("modifie")}</span>}
             <span className="ml-auto flex gap-1">
+              {etat.ecrire && !m.masque && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReponseA(m);
+                    window.setTimeout(() => redaction.current?.querySelector("textarea")?.focus(), 0);
+                  }}
+                  title={t("repondre")}
+                  className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <CornerUpLeft className="h-3.5 w-3.5" />
+                </button>
+              )}
               {m.corriger && enCorrection !== m.id && (
                 <button type="button" onClick={() => setEnCorrection(m.id)} title={t("corriger")} className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
                   <Pencil className="h-3.5 w-3.5" />
@@ -152,6 +197,7 @@ export function Fil({ adresse, onChange }: { adresse: string; onChange?: (etat: 
               )}
             </span>
           </div>
+          {m.reponse && !m.masque && <Rappel reponse={m.reponse} onAller={() => allerA(m.reponse!.id)} />}
           {m.masque ? (
             <p className="text-sm italic text-muted-foreground">{t("masque")}</p>
           ) : enCorrection === m.id ? (
@@ -171,7 +217,20 @@ export function Fil({ adresse, onChange }: { adresse: string; onChange?: (etat: 
         </div>
       ))}
       {erreur && <p className="text-sm text-destructive">{erreur}</p>}
-      {etat.ecrire && <Redaction initial="" libelle={t("envoyer")} envoyer={(texte) => envoyer("POST", { texte })} />}
+      {etat.ecrire && (
+        <div ref={redaction}>
+          <Redaction
+            initial=""
+            libelle={t("envoyer")}
+            rappel={reponseA ? <Rappel reponse={{ id: reponseA.id, nom: reponseA.nom, extrait: extrait(reponseA.texte), masque: false }} onAller={() => allerA(reponseA.id)} onRetirer={() => setReponseA(null)} /> : undefined}
+            envoyer={async (texte) => {
+              const ok = await envoyer("POST", { texte, reponseA: reponseA?.id });
+              if (ok) setReponseA(null);
+              return ok;
+            }}
+          />
+        </div>
+      )}
       <ConfirmDialog
         isOpen={!!aMasquer}
         onClose={() => setAMasquer(null)}

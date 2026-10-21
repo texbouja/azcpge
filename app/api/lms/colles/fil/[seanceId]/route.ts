@@ -1,19 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
-import { expedierCourrier } from '@/lib/sis/courrier';
-import { logger } from '@/lib/logger';
 import { acteurDe } from '@/lib/lms/acces';
 import { placeDansLeFil } from '@/lib/lms/fil-de-colle';
-import { aAviser, corriger, ecrire, leFil, lesMessages, masquer, ouvrirLeFil } from '@/lib/fils/fils-en-base';
-import { avisDeCommentaire, lireLeTexte } from '@/lib/fils/regles';
+import { corriger, ecrire, leFil, lesMessages, masquer, ouvrirLeFil } from '@/lib/fils/fils-en-base';
+import { lireLeTexte } from '@/lib/fils/regles';
+import { aviserDuMessage } from '@/lib/fils/avis';
 import { echec } from '@/lib/lms/reponses';
 
 /**
  * **Le fil d'une colle** (chantier 0.22.2, lot 5) — `?eleve=` pour le
  * colleur, qui lit celui de chaque élève ; l'élève lit le sien.
  *
- * GET — les messages ; POST `{ texte }` — écrire, le fil s'ouvrant au premier
+ * GET — les messages ; POST `{ texte, reponseA? }` — écrire, le fil s'ouvrant au premier
  * message ; PATCH `{ messageId, texte }` — corriger ; `{ messageId, masquer: true }`.
  *
  * Qui n'est ni l'élève ni son colleur reçoit 404.
@@ -52,17 +51,11 @@ export async function POST(request: NextRequest, contexte: Contexte) {
     const lu = lireLeTexte(corps.texte);
     if ('raison' in lu) return NextResponse.json({ error: lu.raison }, { status: 400 });
     const fil = await ouvrirLeFil(c.acteur.base, 'seance_de_colle', seanceId, 'reclamation', c.place.eleveId);
-    const messageId = await ecrire(c.acteur.base, fil.id, c.acteur.adresse, lu.texte);
+    const { id: messageId, reponduA } = await ecrire(c.acteur.base, fil.id, c.acteur.adresse, lu.texte, corps.reponseA);
     await tracer({ sujet: c.acteur.adresse, role: c.role, genre: 'ecriture', objet: 'fil', objetId: fil.id, detail: `colle ${seanceId}` });
 
-    // L'avis à l'autre, de l'adresse de qui écrit, un par heure au plus.
-    const autre = c.place.autre;
-    if (autre && (await aAviser(c.acteur.base, fil.id, [autre])).length) {
-      const lien = `${c.acteur.origine}/lms/colles`;
-      await expedierCourrier(c.acteur.creds, { destinataire: autre, ...avisDeCommentaire(c.place.libelle, lien), lien: '/lms/colles' }).catch((error) =>
-        logger.error('LMS : l’avis du fil de colle n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' })
-      );
-    }
+    // L'avis à l'autre, et à qui l'on répond.
+    await aviserDuMessage({ base: c.acteur.base, creds: c.acteur.creds, filId: fil.id, ecrivain: c.acteur.adresse, de: c.place.libelle, lien: `${c.acteur.origine}/lms/colles`, ouvrir: '/lms/colles', auteurs: c.place.autre ? [c.place.autre] : [], reponduA });
     return NextResponse.json({ id: messageId }, { status: 201 });
   } catch (error) {
     return echec(error);

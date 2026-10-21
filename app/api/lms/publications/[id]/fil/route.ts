@@ -3,19 +3,18 @@ import { eq } from 'drizzle-orm';
 import { lmsPublications } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
-import { expedierCourrier } from '@/lib/sis/courrier';
-import { logger } from '@/lib/logger';
 import { acteurDe, relationsDe } from '@/lib/lms/acces';
 import { activitesVisees, droitsSurLeFil, lienDeLaPublication } from '@/lib/lms/fil-publication';
-import { aAviser, corriger, ecrire, leFil, lesMessages, masquer, ouvrirLeFil } from '@/lib/fils/fils-en-base';
-import { avisDeCommentaire, lireLeTexte } from '@/lib/fils/regles';
+import { corriger, ecrire, leFil, lesMessages, masquer, ouvrirLeFil } from '@/lib/fils/fils-en-base';
+import { lireLeTexte } from '@/lib/fils/regles';
+import { aviserDuMessage } from '@/lib/fils/avis';
 import { echec } from '@/lib/lms/reponses';
 
 /**
  * **La discussion d'une publication** (chantier 0.23, lot 2).
  *
  * GET — les messages, et ce que qui lit peut en faire ;
- * POST `{ texte }` — écrire, le fil s'ouvrant au premier message ;
+ * POST `{ texte, reponseA? }` — écrire, le fil s'ouvrant au premier message ;
  * PATCH `{ messageId, texte }` — corriger ; `{ messageId, masquer: true }`.
  *
  * Qui ne lit pas la publication reçoit 404, comme pour la publication.
@@ -63,18 +62,11 @@ export async function POST(request: NextRequest, contexte: Contexte) {
     if ('raison' in lu) return NextResponse.json({ error: lu.raison }, { status: 400 });
 
     const fil = await ouvrirLeFil(acteur.base, 'publication', id, 'discussion');
-    const messageId = await ecrire(acteur.base, fil.id, acteur.adresse, lu.texte);
+    const { id: messageId, reponduA } = await ecrire(acteur.base, fil.id, acteur.adresse, lu.texte, corps.reponseA);
     await tracer({ sujet: acteur.adresse, role, genre: 'ecriture', objet: 'fil', objetId: fil.id, detail: `publication ${id}` });
 
-    // L'avis à l'auteur, de l'adresse de qui écrit, un par heure au plus.
-    // Un avis qui échoue ne retire pas le message : il est écrit.
-    if (pub.auteur !== acteur.adresse && (await aAviser(acteur.base, fil.id, [pub.auteur])).length) {
-      await expedierCourrier(acteur.creds, {
-        destinataire: pub.auteur,
-        ...avisDeCommentaire(pub.titre, lienDeLaPublication(acteur.origine, pub, relations)),
-        lien: lienDeLaPublication(acteur.origine, pub, relations)
-      }).catch((error) => logger.error('LMS : l’avis de commentaire n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' }));
-    }
+    // L'avis à l'auteur, et à qui l'on répond.
+    await aviserDuMessage({ base: acteur.base, creds: acteur.creds, filId: fil.id, ecrivain: acteur.adresse, de: pub.titre, lien: lienDeLaPublication(acteur.origine, pub, relations), auteurs: [pub.auteur], reponduA });
     return NextResponse.json({ id: messageId }, { status: 201 });
   } catch (error) {
     return echec(error);

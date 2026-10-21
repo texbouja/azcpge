@@ -4,18 +4,17 @@ import { exigerLeMur } from '@/lib/lms/mur-route';
 import { echec } from '@/lib/lms/reponses';
 import { origineDe } from '@/lib/lms/origine';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
-import { aAviser, corriger, ecrire, leFil, lesMessages, masquer, ouvrirLeFil } from '@/lib/fils/fils-en-base';
-import { avisDeCommentaire, lireLeTexte } from '@/lib/fils/regles';
-import { expedierCourrier } from '@/lib/sis/courrier';
+import { corriger, ecrire, leFil, lesMessages, masquer, ouvrirLeFil } from '@/lib/fils/fils-en-base';
+import { lireLeTexte } from '@/lib/fils/regles';
+import { aviserDuMessage } from '@/lib/fils/avis';
 import { tracer } from '@/lib/sis/trace';
-import { logger } from '@/lib/logger';
 
 /**
  * **Le fil d'une annonce** (chantier 0.34, lot 4) — la discussion de 0.23 :
  * quiconque lit l'annonce lit et écrit, le superStaff compris ; l'auteur
  * modère (plan § 5).
  *
- * GET — les messages ; POST `{ texte }` ; PATCH `{ messageId, texte }` ou
+ * GET — les messages ; POST `{ texte, reponseA? }` ; PATCH `{ messageId, texte }` ou
  * `{ messageId, masquer: true }`. Qui ne lit pas l'annonce reçoit 404.
  */
 type Contexte = { params: Promise<{ id: string }> };
@@ -58,18 +57,11 @@ export async function POST(request: NextRequest, contexte: Contexte) {
     if ('raison' in lu) return NextResponse.json({ error: lu.raison }, { status: 400 });
 
     const fil = await ouvrirLeFil(mur.base, 'annonce', id, 'discussion');
-    const messageId = await ecrire(mur.base, fil.id, mur.lecteur.adresse, lu.texte);
+    const { id: messageId, reponduA } = await ecrire(mur.base, fil.id, mur.lecteur.adresse, lu.texte, corps.reponseA);
     await tracer({ sujet: mur.lecteur.adresse, role, genre: 'ecriture', objet: 'fil', objetId: fil.id, detail: `annonce ${id}` });
 
-    // L'avis à l'auteur, de l'adresse de qui écrit, un par heure au plus.
-    // Un avis qui échoue ne retire pas le message : il est écrit.
-    const creds = await getStalwartCredentials(request);
-    if (creds && annonce.auteur !== mur.lecteur.adresse && (await aAviser(mur.base, fil.id, [annonce.auteur])).length) {
-      const lien = `${origineDe(request)}/mur/annonces/${id}`;
-      await expedierCourrier(creds, { destinataire: annonce.auteur, ...avisDeCommentaire(annonce.titre ?? 'Annonce', lien), lien }).catch((error) =>
-        logger.error('LMS : l’avis de commentaire n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' })
-      );
-    }
+    // L'avis à l'auteur, et à qui l'on répond.
+    await aviserDuMessage({ base: mur.base, creds: await getStalwartCredentials(request), filId: fil.id, ecrivain: mur.lecteur.adresse, de: annonce.titre ?? 'Annonce', lien: `${origineDe(request)}/mur/annonces/${id}`, auteurs: [annonce.auteur], reponduA });
     return NextResponse.json({ id: messageId }, { status: 201 });
   } catch (error) {
     return echec(error);

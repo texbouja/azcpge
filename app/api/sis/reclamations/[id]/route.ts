@@ -5,12 +5,15 @@ import { clore, corriger, ecrire, leFilParId, lesMessages, masquer } from '@/lib
 import { lireLeTexte } from '@/lib/fils/regles';
 import { NATURES_DE_RECLAMATION, objetDeLEleve, type NatureDeReclamation } from '@/lib/sis/reclamations';
 import { adresseDeLEleve, aviser, lecteurDe } from '@/lib/sis/reclamations-route';
+import { aviserDuMessage } from '@/lib/fils/avis';
+import { getStalwartCredentials } from '@/lib/stalwart/credentials';
+import { origineDe } from '@/lib/lms/origine';
 
 /**
  * **Une réclamation** (chantier 0.23, lot 3) — son fil, pour l'élève qui la
  * porte et pour la scolarité.
  *
- * GET — les messages, l'objet, l'état. POST `{ texte }` — répondre, tant
+ * GET — les messages, l'objet, l'état. POST `{ texte, reponseA? }` — répondre, tant
  * qu'elle est ouverte. PATCH `{ clore: true }` — la scolarité la clôt, une
  * réponse donnée ; `{ messageId, masquer: true }` ; `{ messageId, texte }`.
  * Hors de portée : 404.
@@ -69,12 +72,17 @@ export async function POST(request: NextRequest, contexte: Contexte) {
     if ('reponse' in c) return c.reponse;
     const { lecteur, fil, ecrit, objet, eleveId } = c;
     if (!ecrit) return NextResponse.json({ error: 'lecture_seule' }, { status: 403 });
-    const lu = lireLeTexte(((await request.json().catch(() => ({}))) as Record<string, unknown>).texte);
+    const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const lu = lireLeTexte(corps.texte);
     if ('raison' in lu) return NextResponse.json({ error: lu.raison }, { status: 400 });
-    const messageId = await ecrire(lecteur.base, fil.id, lecteur.garde.adresse, lu.texte);
+    const { id: messageId, reponduA } = await ecrire(lecteur.base, fil.id, lecteur.garde.adresse, lu.texte, corps.reponseA);
     await tracer({ sujet: lecteur.garde.adresse, role: lecteur.role, genre: 'ecriture', objet: 'reclamation', objetId: fil.id, detail: 'message' });
     const versEleve = lecteur.eleveId ? null : await adresseDeLEleve(lecteur, eleveId);
     await aviser(request, lecteur, { filId: fil.id, versEleve, libelle: objet?.libelle ?? '—', texte: lu.texte });
+    // Après l'avis habituel : la cadence d'une heure n'en fait pas un second.
+    const eleve = versEleve ?? (await adresseDeLEleve(lecteur, eleveId));
+    const pourLEleve = !!reponduA && reponduA === eleve;
+    await aviserDuMessage({ base: lecteur.base, creds: await getStalwartCredentials(request), filId: fil.id, ecrivain: lecteur.garde.adresse, de: objet?.libelle ?? '—', lien: `${origineDe(request)}${pourLEleve ? '/sis/fiche' : '/sis/reclamations'}`, reponduA });
     return NextResponse.json({ id: messageId }, { status: 201 });
   } catch (error) {
     return echec('ne s’écrit pas', error);

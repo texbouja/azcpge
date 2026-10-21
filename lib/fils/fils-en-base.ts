@@ -4,7 +4,7 @@ import type * as schema from '@/db/schema';
 import { fils, filsAvis, filsMessages, personnes, type FormeDeFil, type NatureDeFil } from '@/db/schema';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
 import { nomAffiche } from '@/lib/sis/noms';
-import { avisDu, peutCorriger, peutMasquer, texteMontre, type MessageDeFil } from './regles';
+import { avisDu, extrait, peutCorriger, peutMasquer, texteMontre, type MessageDeFil } from './regles';
 
 type Base = PostgresJsDatabase<typeof schema>;
 
@@ -70,7 +70,8 @@ async function messagesBruts(base: Base, filId: string): Promise<MessageDeFil[]>
       texte: filsMessages.texte,
       ecritLe: filsMessages.ecritLe,
       corrigeLe: filsMessages.corrigeLe,
-      masqueLe: filsMessages.masqueLe
+      masqueLe: filsMessages.masqueLe,
+      reponseA: filsMessages.reponseA
     })
     .from(filsMessages)
     .where(eq(filsMessages.filId, filId))
@@ -88,6 +89,8 @@ export interface MessageMontre {
   masque: boolean;
   corriger: boolean;
   masquer: boolean;
+  /** Le message auquel il répond (0.23.1) : de quoi composer le rappel. */
+  reponse: { id: string; nom: string; extrait: string; masque: boolean } | null;
 }
 
 /** Le nom de chaque adresse, lu dans l'annuaire ; l'adresse, faute de mieux. */
@@ -106,6 +109,12 @@ export async function lesMessages(
   if (!filId) return [];
   const messages = await messagesBruts(base, filId);
   const noms = await nomsDes(base, [...new Set(messages.map((m) => m.auteur))]);
+  const parId = new Map(messages.map((m) => [m.id, m]));
+  const rappel = (id: string | null | undefined) => {
+    const cite = id ? parId.get(id) : undefined;
+    if (!cite) return null;
+    return { id: cite.id, nom: noms.get(cite.auteur) ?? cite.auteur, extrait: cite.masqueLe ? '' : extrait(cite.texte), masque: cite.masqueLe !== null };
+  };
   return messages.map((m) => ({
     id: m.id,
     auteur: m.auteur,
@@ -115,7 +124,8 @@ export async function lesMessages(
     corrige: m.corrigeLe !== null,
     masque: m.masqueLe !== null,
     corriger: lecteur.ecrire && peutCorriger(m, messages, lecteur.qui),
-    masquer: peutMasquer(m, lecteur.qui, lecteur.moderateur)
+    masquer: peutMasquer(m, lecteur.qui, lecteur.moderateur),
+    reponse: rappel(m.reponseA)
   }));
 }
 
@@ -124,10 +134,12 @@ export async function lesMessages(
  * est l'heure de la transaction, et deux messages d'une même transaction
  * n'auraient pas d'ordre — « après lui » n'aurait plus de sens.
  */
-export async function ecrire(base: Base, filId: string, auteur: string, texte: string): Promise<string> {
+export async function ecrire(base: Base, filId: string, auteur: string, texte: string, reponseA?: unknown): Promise<{ id: string; reponduA: string | null }> {
   const id = crypto.randomUUID();
-  await base.insert(filsMessages).values({ id, filId, auteur, texte, ecritLe: new Date() });
-  return id;
+  // On répond à un message visible du même fil ; sinon, la réponse est un message comme un autre.
+  const vise = typeof reponseA === 'string' && reponseA ? (await messagesBruts(base, filId)).find((m) => m.id === reponseA && !m.masqueLe) : undefined;
+  await base.insert(filsMessages).values({ id, filId, auteur, texte, ecritLe: new Date(), reponseA: vise?.id ?? null });
+  return { id, reponduA: vise?.auteur ?? null };
 }
 
 export type ResultatDeGeste = 'fait' | 'introuvable' | 'refuse';

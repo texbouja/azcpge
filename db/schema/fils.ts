@@ -51,7 +51,9 @@ export const filsMessages = pgTable(
     ecritLe: instant('ecrit_le').notNull().defaultNow(),
     corrigeLe: instant('corrige_le'),
     masqueLe: instant('masque_le'),
-    masquePar: text('masque_par')
+    masquePar: text('masque_par'),
+    /** Le message du même fil auquel celui-ci répond (0.23.1) ; le rappel se compose à l'affichage. */
+    reponseA: text('reponse_a')
   },
   (table) => [index('fils_messages_fil').on(table.filId, table.ecritLe)]
 );

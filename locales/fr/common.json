@@ -4011,6 +4011,9 @@
     "motif_correcteur_hors_liste": "Correcteur inconnu"
   },
   "fils": {
+    "repondre": "Répondre",
+    "ne_plus_repondre": "Ne plus répondre",
+    "aller_au_message": "Voir le message",
     "ecrire": "Écrire",
     "apercu": "Aperçu",
     "envoyer": "Envoyer",

@@ -5,6 +5,9 @@ import { corriger, ecrire, leFil, lesMessages, masquer, ouvrirLeFil } from '@/li
 import { lireLeTexte } from '@/lib/fils/regles';
 import { conseilDeLObjet, NATURES_DE_RECLAMATION, objetDeLEleve, reclamationOuverte, type NatureDeReclamation } from '@/lib/sis/reclamations';
 import { aviser, lecteurDe } from '@/lib/sis/reclamations-route';
+import { aviserDuMessage } from '@/lib/fils/avis';
+import { getStalwartCredentials } from '@/lib/stalwart/credentials';
+import { origineDe } from '@/lib/lms/origine';
 
 /**
  * **Réclamer, depuis l'objet** (chantier 0.23, lot 3) — l'élève, sur une
@@ -12,7 +15,7 @@ import { aviser, lecteurDe } from '@/lib/sis/reclamations-route';
  * devoir) à lui.
  *
  * GET — la réclamation ouverte, s'il y en a une, et s'il peut écrire : tant
- * que le conseil n'est pas venu (plan § 5). POST `{ texte }` — l'ouvre, ou
+ * que le conseil n'est pas venu (plan § 5). POST `{ texte, reponseA? }` — l'ouvre, ou
  * s'y ajoute. PATCH — corriger ou masquer son message.
  */
 const introuvable = () => NextResponse.json({ error: 'Introuvable' }, { status: 404 });
@@ -56,12 +59,15 @@ export async function POST(request: NextRequest) {
     if ('reponse' in c) return c.reponse;
     const { lecteur, objet, ecrire: peut, eleveId } = c;
     if (!peut) return NextResponse.json({ error: 'apres_le_conseil' }, { status: 409 });
-    const lu = lireLeTexte(((await request.json().catch(() => ({}))) as Record<string, unknown>).texte);
+    const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const lu = lireLeTexte(corps.texte);
     if ('raison' in lu) return NextResponse.json({ error: lu.raison }, { status: 400 });
     const fil = await ouvrirLeFil(lecteur.base, objet.nature, objet.objetId, 'reclamation', eleveId);
-    const id = await ecrire(lecteur.base, fil.id, lecteur.garde.adresse, lu.texte);
+    const { id, reponduA } = await ecrire(lecteur.base, fil.id, lecteur.garde.adresse, lu.texte, corps.reponseA);
     await tracer({ sujet: lecteur.garde.adresse, role: lecteur.role, genre: 'ecriture', objet: 'reclamation', objetId: fil.id, detail: `${objet.nature} ${objet.objetId}` });
     await aviser(request, lecteur, { filId: fil.id, versEleve: null, libelle: objet.libelle, texte: lu.texte });
+    // Après l'avis à la scolarité : la cadence d'une heure n'en fait pas un second.
+    await aviserDuMessage({ base: lecteur.base, creds: await getStalwartCredentials(request), filId: fil.id, ecrivain: lecteur.garde.adresse, de: objet.libelle, lien: `${origineDe(request)}/sis/reclamations`, reponduA });
     return NextResponse.json({ id, reclamation: fil.id }, { status: 201 });
   } catch (error) {
     logger.error('SIS : la réclamation ne s’écrit pas', { error: error instanceof Error ? error.message : 'inconnu' });

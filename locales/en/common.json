@@ -4011,6 +4011,9 @@
     "motif_correcteur_hors_liste": "Unknown marker"
   },
   "fils": {
+    "repondre": "Reply",
+    "ne_plus_repondre": "Cancel reply",
+    "aller_au_message": "Show the message",
     "ecrire": "Write",
     "apercu": "Preview",
     "envoyer": "Send",
