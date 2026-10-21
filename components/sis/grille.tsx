@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, Loader2, Plus, RefreshCw, Search, Send, Upload, Users, X } from "lucide-react";
+import { AlertTriangle, Loader2, Plus, RefreshCw, Send, Upload, Users, X } from "lucide-react";
+import { ChampDeFiltres, retenuPar, type Filtre } from "@/components/lms/champ-de-filtres";
 import { CartePersonne, estInvitable, type CarteModifiee, type Classe, type Matiere } from "@/components/sis/carte-personne";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ImportFichier } from "@/components/import/import-fichier";
@@ -26,6 +27,9 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
  * **L'état vit dans les boutons.** *Inviter* grisé dit « déjà invitée »,
  * *Synchroniser* actif dit « l'annuaire ne l'a pas suivie ».
  */
+const CRITERES_DE_GRILLE = ["classe", "statut", "nom", "matiere"] as const;
+type CritereDeGrille = (typeof CRITERES_DE_GRILLE)[number];
+
 export interface Ligne {
   id: string;
   email: string;
@@ -96,28 +100,19 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
   const [selection, setSelection] = useState<Set<string>>(new Set());
   const [invitationEnCours, setInvitationEnCours] = useState(false);
   const [compteRendu, setCompteRendu] = useState<Array<{ id: string; etat: string; code?: string }> | null>(null);
-  const [recherche, setRecherche] = useState("");
-  // Le filtre de cursus ne se pose qu'où il a un sens : dans une classe de
-  // deuxième année, ou dans la grille des élèves.
-  const [cursus, setCursus] = useState("");
-
-  // Le filtre ne part au serveur qu'une fois la frappe retombée : une requête
-  // par caractère chargerait la base pour des résultats qu'on ne lit pas.
-  const [filtre, setFiltre] = useState("");
+  // **Le filtre à critères cumulables**, celui des autres écrans : deux
+  // critères se cumulent (MP2 et 5/2), deux valeurs d'un même critère
+  // s'additionnent (MP1 ou MP2). Il se joue sur la grille chargée.
+  const [filtres, setFiltres] = useState<Filtre<CritereDeGrille>[]>([]);
   /** Le statut d'accès (0.18) : à inviter, à relancer, rejointes. */
   const [acces, setAcces] = useState("");
-
-  useEffect(() => {
-    const minuteur = setTimeout(() => setFiltre(recherche.trim()), 250);
-    return () => clearTimeout(minuteur);
-  }, [recherche]);
 
   // Changer de grille vide la sélection : cocher dans MPSI1 puis inviter
   // depuis MP2 serait un geste qu'on n'a pas voulu.
   useEffect(() => {
     setSelection(new Set());
     setCompteRendu(null);
-    setCursus("");
+    setFiltres([]);
     setOuvertes(new Set());
     setNouvelles([]);
   }, [portee]);
@@ -149,9 +144,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
 
       const parametres = new URLSearchParams();
       if (portee) parametres.set("portee", portee);
-      if (filtre) parametres.set("q", filtre);
       if (acces) parametres.set("acces", acces);
-      if (cursus) parametres.set("cursus", cursus);
 
       try {
         const reponse = await apiFetch(`/api/sis/personnes?${parametres}`, {
@@ -179,7 +172,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
     return () => {
       vivant = false;
     };
-  }, [rechargement, portee, filtre, cursus, acces]);
+  }, [rechargement, portee, acces]);
 
   // Relire sans vider : une carte en cours de saisie ne perd rien.
   const relire = useCallback(() => {
@@ -286,7 +279,29 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
     }
   };
 
-  const cursusFiltrable = portee !== "candidats" && portee !== "enseignants" && portee !== "administration" && portee !== "direction";
+  const aPreciser = t("cursus_a_preciser");
+  const valeursDe = useCallback(
+    (l: Ligne) => (critere: CritereDeGrille): string[] => {
+      if (critere === "classe") return l.classe ? [l.classe] : [];
+      if (critere === "statut") return l.statutCursus ? [l.statutCursus] : l.classe ? [aPreciser] : [];
+      if (critere === "nom") return [`${l.prenom} ${l.nom}`];
+      return l.matieres ? l.matieres.split(", ") : [];
+    },
+    [aPreciser]
+  );
+  /** Les valeurs que la grille porte : un critère sans valeur ne se propose pas. */
+  const valeursPossibles = useMemo(() => {
+    const vues = new Map<string, Filtre<CritereDeGrille>>();
+    for (const l of lignes ?? [])
+      for (const critere of CRITERES_DE_GRILLE)
+        for (const valeur of valeursDe(l)(critere)) vues.set(`${critere}|${valeur}`, { critere, valeur });
+    const rang = (f: Filtre<CritereDeGrille>) => CRITERES_DE_GRILLE.indexOf(f.critere);
+    return [...vues.values()].sort((a, b) => rang(a) - rang(b) || a.valeur.localeCompare(b.valeur, "fr"));
+  }, [lignes, valeursDe]);
+  const visibles = useMemo(
+    () => (lignes ?? []).filter((l) => retenuPar(valeursDe(l), filtres)),
+    [lignes, filtres, valeursDe]
+  );
   const cochees = useMemo(() => [...selection], [selection]);
   /** Dans la sélection, celles qu'on peut inviter ou relancer : jamais qui a rejoint. */
   const invitables = useMemo(
@@ -363,20 +378,13 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
         <h2 className="text-base font-semibold me-auto">
           <span className="hidden sm:inline">{titre}</span>
           {lignes && (
-            <span className="text-sm font-normal text-muted-foreground sm:ms-2">{lignes.length}</span>
+            <span className="text-sm font-normal text-muted-foreground sm:ms-2">{filtres.length ? `${visibles.length} / ${lignes.length}` : lignes.length}</span>
           )}
         </h2>
 
-        <label className="relative">
-          <Search className="absolute start-2 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden />
-          <input
-            value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-            placeholder={t("filtrer")}
-            aria-label={t("filtrer")}
-            className="w-44 sm:w-56 rounded-md border border-border bg-background ps-8 pe-2 py-2 text-sm"
-          />
-        </label>
+        <div className="w-full sm:w-80 sm:order-none order-last">
+          <ChampDeFiltres valeurs={valeursPossibles} filtres={filtres} onChange={setFiltres} libelle={(c) => t(`grille_critere_${c}`)} indication={t("grille_filtre")} />
+        </div>
 
         <select
           value={acces}
@@ -390,20 +398,6 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
           <option value="rejoint">{t("acces_filtre_rejoint")}</option>
         </select>
 
-        {cursusFiltrable && (
-          <select
-            value={cursus}
-            onChange={(e) => setCursus(e.target.value)}
-            aria-label={t("colonne_statut")}
-            className="rounded-md border border-border bg-background px-2 py-2 text-sm"
-          >
-            <option value="">{t("cursus_tous")}</option>
-            <option value="a_preciser">{t("cursus_a_preciser")}</option>
-            {["3/2", "5/2", "7/2"].map((v) => (
-              <option key={v} value={v}>{v}</option>
-            ))}
-          </select>
-        )}
 
         {peutEcrire && cochees.length > 0 && (
           <>
@@ -507,8 +501,8 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
           <div className="flex items-center justify-center py-12">
             <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
           </div>
-        ) : lignes.length === 0 && nouvelles.length === 0 ? (
-          <Vide icone={Users} message={filtre ? t("filtre_sans_resultat") : t("grille_vide")} />
+        ) : visibles.length === 0 && nouvelles.length === 0 ? (
+          <Vide icone={Users} message={filtres.length ? t("filtre_sans_resultat") : t("grille_vide")} />
         ) : (
           <ul className="space-y-1.5">
             {nouvelles.map((id) => (
@@ -531,7 +525,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
                 onEcrite={() => setNouvelles((n) => n.filter((x) => x !== id))}
               />
             ))}
-            {lignes.map((ligne) => (
+            {visibles.map((ligne) => (
               <CartePersonne
                 key={ligne.id}
                 ligne={ligne}
