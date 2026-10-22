@@ -25,6 +25,8 @@ cd "$ROOT"
 IMAGE="azcpge:latest"
 PREV="azcpge:prev"
 COMPOSE="docker-compose.deploy.yml"
+# L'état de la bascule, chez `deploy` quel que soit qui l'appelle.
+ETAT="$(getent passwd deploy | cut -d: -f6)/.local/state/azcpge"
 ENV_FILE="/opt/secrets/azcpge.env"
 HEALTH_URL="http://127.0.0.1:3095/api/health"
 HOME_URL="http://127.0.0.1:3095/"
@@ -201,6 +203,9 @@ basculer() {
   poser_typst
   echo "— l'image courante devient $PREV"
   docker tag "$IMAGE" "$PREV" 2>/dev/null || true
+  # L'heure où elle l'est devenue : la purge lui laisse ses 24 heures à
+  # partir d'ici, non de sa construction (0.70.4).
+  mkdir -p "$ETAT" && date +%s > "$ETAT/prev-le"
   echo "— build de $IMAGE ($(build_args_env))"
   # shellcheck disable=SC2086 : découpage voulu des BUILD_ARGS (K=V K2=V2)
   docker build $(build_args_env) -t "$IMAGE" .

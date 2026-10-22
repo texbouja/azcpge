@@ -17,6 +17,9 @@
 #   service lance à la demande sans conteneur permanent — l'image de
 #   compilation d'Overleaf (tex.mpstar.ma), qui naît et meurt à chaque
 #   compilation. `IMAGES_PROTEGEES` les nomme, séparées par des espaces.
+# - **`azcpge:prev`** vit 24 heures **depuis la bascule** qui l'a posée
+#   (`AGENTS.md`) : son âge se lit dans l'heure que la bascule a notée, non
+#   dans sa construction, qui peut dater de plusieurs jours (0.70.4).
 #
 # **Jamais les volumes** : `sis-sauvegardes` et `stalwart-sauvegardes` ne
 # sont montés par aucun conteneur en marche ; Docker les compte récupérables.
@@ -35,11 +38,13 @@ DIRE=0
 
 employees="$(docker ps -a --format '{{.Image}}' | sort -u)"
 maintenant="$(date +%s)"
+prev_le="$(cat "$(getent passwd deploy | cut -d: -f6)/.local/state/azcpge/prev-le" 2>/dev/null || echo 0)"
 
 docker images --format '{{.Repository}}:{{.Tag}} {{.ID}} {{.CreatedAt}}' | while read -r nom id jour heure zone _; do
   echo "$employees" | grep -qxF "$nom" && continue
   echo "$employees" | grep -qxF "$id" && continue
   for p in $PROTEGEES; do [ "$nom" = "$p" ] && continue 2; done
+  [ "$nom" = "azcpge:prev" ] && [ $((maintenant - prev_le)) -lt "$SECONDES" ] && continue
   cree="$(date -d "$jour $heure $zone" +%s 2>/dev/null || echo "$maintenant")"
   [ $((maintenant - cree)) -lt "$SECONDES" ] && continue
   if [ "$DIRE" = 1 ]; then
