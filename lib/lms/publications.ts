@@ -293,7 +293,7 @@ export function groupesEnLecture(
 }
 
 /** Le partage d'une publication, lecteurs compris quand elle est visible. */
-async function partageDe(
+export async function partageDe(
   ctx: Contexte,
   pub: typeof lmsPublications.$inferSelect,
   visible: boolean

@@ -25,3 +25,22 @@ doit se conformer au plan tel que posé initialement.
 **Chemin écarté — le relevé d'abord.** Le plan ouvrait sur le relevé ; il
 compare les partages à la règle, et la règle du code était fausse. La règle
 passe au lot 1, le relevé au lot 2.
+
+## 22 oct. 2026 — lot 2, le relevé
+
+Relevé en lecture sur `lms` (`scripts/lms-relever-les-partages.ts`) : 383
+nœuds, 17 publications, 36 pièces. Chaque dossier de publication est
+comparé au partage que pose la règle du lot 1 ; chaque pièce, au titulaire
+et à l'écriture.
+
+**Un seul écart** : « Proposition de DS » (`communs/maths-mp/DS`), lue par
+`direction@`. Aucune pièce ne porte de lecteur. Le défaut était général dans
+le code ; il n'avait encore touché qu'une publication, parce qu'il n'y a
+qu'une publication d'espace.
+
+**Les autres partages propres**, jugés un à un, sont voulus : les dossiers
+des professeurs (eux seuls) et des espaces (leur groupe) ; `entrees/<groupe>`
+(le groupe en lecture) ; *Programmes* et *Témoignages* (toutes les
+promotions, `profs@`, `direction@`) ; `banques/<professeur>` (lui seul) ;
+les dépôts de colles, `professeurs/<colleur>/Colles/<classe>/<semaine>/`,
+lus par `direction@` — prévu par 0.22.9 (« la direction les lit déjà »).
