@@ -64,6 +64,10 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
   const [fautifs, setFautifs] = useState<string[]>([]);
   const entree = useRef<HTMLInputElement>(null);
 
+  // Un espace commun est entre professeurs (0.20.4) : ni classes, ni courrier aux élèves.
+  const entreProfesseurs = portee.genre === "espace" || !!pub?.espace;
+  const visePromotions = !entreProfesseurs && cibles.length > 0;
+
   // L'heure appartient à l'auteur, et une publication déjà partie n'en a plus.
   const heureModifiable = !pub || (pub.auteurEstMoi && !pub.publieeLe);
 
@@ -88,14 +92,14 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
         categorieId,
         titre,
         description,
-        prevenir,
+        prevenir: visePromotions && prevenir,
         ...(heureModifiable ? { programmeePour: programmer && heure ? heure : null } : {}),
       };
       const reponse = pub
         ? await apiFetch(`/api/lms/publications/${pub.id}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-            body: JSON.stringify({ champs, classeIds: cibles.length ? classeIds : undefined, droits, ajouter: pieces, lier: liens }),
+            body: JSON.stringify({ champs, classeIds: visePromotions ? classeIds : undefined, droits, ajouter: pieces, lier: liens }),
           })
         : await apiFetch("/api/lms/publications", {
             method: "POST",
@@ -104,7 +108,7 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
               ...champs,
               matiereId,
               espace: portee.genre === "espace" ? portee.id : null,
-              classeIds,
+              classeIds: visePromotions ? classeIds : [],
               cohorteIds: portee.genre === "cohorte" ? [portee.id] : [],
               reprises: reprises.map((r) => r.id),
               documents: liens,
@@ -164,7 +168,7 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
             <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={5000} className={champ("description")} />
           </label>
 
-          {cibles.length > 0 && (
+          {visePromotions && (
             <fieldset className="space-y-1">
               <legend className="text-xs text-muted-foreground">{t("champ_classes")}</legend>
               <div className={cn("flex flex-wrap gap-3 rounded-md border px-3 py-2", fautifs.includes("classeIds") ? "border-red-500" : "border-border")}>
@@ -259,7 +263,7 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
             </div>
           )}
 
-          {portee.genre !== "partages" && cibles.length > 0 && (
+          {visePromotions && portee.genre !== "partages" && (
             <label className="inline-flex items-center gap-2 text-sm">
               <input type="checkbox" checked={prevenir} onChange={(e) => setPrevenir(e.target.checked)} />
               {t("prevenir")}

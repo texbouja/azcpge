@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/db/client', () => ({ baseSis: vi.fn() }));
 vi.mock('@/lib/stalwart/credentials', () => ({ getStalwartCredentials: vi.fn() }));
 
-import { adresseeAuxEleves, groupesEnLecture } from '@/lib/lms/publications';
+import { adresseeAuxEleves, groupesEnLecture, refusDeLEspace } from '@/lib/lms/publications';
 
 // 0.20.4 : Fichiers lit ce que le LMS permet. La direction lit une
 // publication avec ses élèves ; jamais un espace entre professeurs, ni ce qui
@@ -25,5 +25,16 @@ describe('les groupes qui lisent une publication visible', () => {
 
   it('aucun groupe pour une publication adressée à des personnes seules', () => {
     expect(groupesEnLecture(null, [], 0, 0)).toEqual([]);
+  });
+});
+
+describe('ce qu’un espace commun refuse', () => {
+  it('ni classe, ni cohorte, ni courrier aux élèves', () => {
+    expect(refusDeLEspace(2, 0, false)).toEqual(['classeIds']);
+    expect(refusDeLEspace(0, 1, true)).toEqual(['cohorteIds', 'prevenir']);
+  });
+
+  it('rien quand la publication reste entre professeurs', () => {
+    expect(refusDeLEspace(0, 0, false)).toEqual([]);
   });
 });

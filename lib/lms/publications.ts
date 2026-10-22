@@ -277,6 +277,14 @@ export function adresseeAuxEleves(espace: string | null, classes: number, cohort
 }
 
 /**
+ * **Ce qu'un espace commun refuse** : il est entre professeurs (0.20.4) —
+ * ni classe, ni cohorte, ni courrier aux élèves. Rend les champs fautifs.
+ */
+export function refusDeLEspace(classes: number, cohortes: number, prevenir: boolean): string[] {
+  return [classes > 0 && 'classeIds', cohortes > 0 && 'cohorteIds', prevenir && 'prevenir'].filter((c): c is string => !!c);
+}
+
+/**
  * **Les groupes qui lisent une publication visible** : ses promotions, et
  * `direction@` avec elles — la direction lit ce que lisent les élèves, rien
  * d'autre (0.20, § 8). Une publication d'espace, ou adressée à des personnes

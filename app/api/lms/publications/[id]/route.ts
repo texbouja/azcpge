@@ -11,6 +11,7 @@ import {
   ajouterPieces,
   modifierPublication,
   piecesDe,
+  refusDeLEspace,
   retirerPiece,
   supprimerPublication
 } from '@/lib/lms/publications';
@@ -109,6 +110,11 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
     if (!peutEcrire(acteur, pub, relations)) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
 
     const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    if (pub.espace) {
+      const brut = (corps.champs ?? {}) as Record<string, unknown>;
+      const fautifs = refusDeLEspace(Array.isArray(corps.classeIds) ? corps.classeIds.length : 0, 0, brut.prevenir === true);
+      if (fautifs.length) return NextResponse.json({ error: 'espace_entre_professeurs', champs: fautifs }, { status: 400 });
+    }
     const ctx = contexteDe(acteur);
     const modification: Parameters<typeof modifierPublication>[2] = {};
 

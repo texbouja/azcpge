@@ -4339,6 +4339,7 @@
     "erreur_categorie_manquante": "Category required",
     "erreur_classe_manquante": "At least one class",
     "erreur_classe_hors_portee": "Class outside your courses",
+    "erreur_espace_entre_professeurs": "A shared space stays among teachers",
     "erreur_matiere_manquante": "Unknown subject",
     "erreur_heure_invalide": "Past or invalid time",
     "erreur_piece_invalide": "Invalid file",

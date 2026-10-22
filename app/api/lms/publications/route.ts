@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adresseInconnue } from '@/lib/lms/droits-nommes';
 import { and, desc, eq, ilike, inArray, or } from 'drizzle-orm';
-import { classes, cohortes, cohortesSeries, lmsCategories, lmsDroits, lmsPieces, lmsPublications, lmsPublicationsClasses, lmsPublicationsCohortes, lmsVisites } from '@/db/schema';
+import { cohortes, cohortesSeries, lmsCategories, lmsDroits, lmsPieces, lmsPublications, lmsPublicationsClasses, lmsPublicationsCohortes, lmsVisites } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { noter } from '@/lib/sis/evenements';
@@ -9,7 +9,7 @@ import { acteurDe, contexteDe, peutEcrire, peutLire, relationsDe } from '@/lib/l
 import { MAX_PIECES, lireChamps, lireDroits, lirePieces } from '@/lib/lms/entree';
 import { lireNoeuds } from '@/lib/lms/fichiers';
 import { coursDans } from '@/lib/lms/cours';
-import { creerPublication, piecesDe } from '@/lib/lms/publications';
+import { creerPublication, piecesDe, refusDeLEspace } from '@/lib/lms/publications';
 import { MAX_DOCUMENTS, documentsDeLActeur, documentsDesPublications, lierDesDocuments } from '@/lib/lms/documents-publies';
 import { clePourLesEcheances, echec } from '@/lib/lms/reponses';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
@@ -156,6 +156,10 @@ export async function POST(request: NextRequest) {
     const classeIds = Array.isArray(corps.classeIds) ? [...new Set(corps.classeIds.filter((c): c is string => typeof c === 'string'))] : [];
     let matiereId = typeof corps.matiereId === 'string' ? corps.matiereId : '';
     const cohorteIds = Array.isArray(corps.cohorteIds) ? [...new Set(corps.cohorteIds.filter((c): c is string => typeof c === 'string'))] : [];
+    if (espace) {
+      const fautifs = refusDeLEspace(classeIds.length, cohorteIds.length, corps.prevenir === true);
+      if (fautifs.length) return NextResponse.json({ error: 'espace_entre_professeurs', champs: fautifs }, { status: 400 });
+    }
 
     // **Les cohortes visées** (0.20.1) : celles qu'il a formées, ou qu'il
     // encadre avec `editer` ; de l'année, et pas encore à leur terme.
@@ -188,29 +192,15 @@ export async function POST(request: NextRequest) {
     }
 
     // **La portée de l'auteur, pas celle qu'il déclare.** Ses cours de l'année,
-    // d'une même matière ; ou un espace dont il est, vers les classes de son niveau.
+    // d'une même matière ; ou un espace dont il est.
     const deLAnnee = acteur.enseignes.filter((c) => c.annee === acteur.anneeCourante);
     if (espace) {
       const lEspace = acteur.espaces.find((e) => e.id === espace);
       if (!lEspace) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
       const matiere = deLAnnee.find((c) => c.matiere === lEspace.matiere);
       matiereId = matiere?.matiereId ?? matiereId;
-      if (classeIds.length) {
-        const duNiveau = await acteur.base
-          .select({ id: classes.id })
-          .from(classes)
-          .where(and(eq(classes.annee, acteur.anneeCourante), eq(classes.niveau, lEspace.niveau ?? ''), eq(classes.demonstration, false)));
-        const permis = new Set(duNiveau.map((c) => c.id));
-        if (!lEspace.niveau || classeIds.some((c) => !permis.has(c))) {
-          return NextResponse.json({ error: 'classe_hors_portee', champs: ['classeIds'] }, { status: 400 });
-        }
-      }
-      if (!matiereId) {
-        // L'espace de tous les professeurs n'a pas de matière : on prend la
-        // première de l'auteur, et il ne vise aucune classe.
-        matiereId = deLAnnee[0]?.matiereId ?? '';
-        if (classeIds.length) return NextResponse.json({ error: 'classe_hors_portee', champs: ['classeIds'] }, { status: 400 });
-      }
+      // L'espace de tous les professeurs n'a pas de matière : on prend la première de l'auteur.
+      if (!matiereId) matiereId = deLAnnee[0]?.matiereId ?? '';
     } else if (classeIds.length > 0 || cohorteIds.length === 0) {
       if (classeIds.length === 0) return NextResponse.json({ error: 'classe_manquante', champs: ['classeIds'] }, { status: 400 });
       if (classeIds.some((c) => !deLAnnee.some((x) => x.classeId === c && x.matiereId === matiereId))) {

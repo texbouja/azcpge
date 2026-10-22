@@ -4339,6 +4339,7 @@
     "erreur_categorie_manquante": "Catégorie requise",
     "erreur_classe_manquante": "Au moins une classe",
     "erreur_classe_hors_portee": "Classe hors de vos cours",
+    "erreur_espace_entre_professeurs": "Un espace commun reste entre professeurs",
     "erreur_matiere_manquante": "Matière inconnue",
     "erreur_heure_invalide": "Heure passée ou invalide",
     "erreur_piece_invalide": "Pièce invalide",
