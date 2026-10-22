@@ -5,7 +5,7 @@
  *       reprend dans le socle les rôles que portent les comptes de Stalwart —
  *       une fois, avant le basculement ; dit ce qu'il ferait sans --appliquer.
  *   npx tsx scripts/identite-roles.ts poser --adresse a@centre --roles staff,tutor
- *       pose les rôles d'un compte ; remplace `basculer-roles.mjs`.
+ *       pose les rôles d'un compte.
  *
  * Stalwart se lit sous les identifiants de qui exécute (`STALWART_URL`,
  * `STALWART_USER`, `STALWART_PASSWORD`, comme `stalwart-cli`) ; le socle, par
