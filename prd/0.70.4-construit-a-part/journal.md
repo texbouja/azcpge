@@ -23,3 +23,25 @@ la même minute.
 
 **Question → réponse (Sadik, le même jour).** Aligner JupyterLite sur le
 reste du système, overleaf-cep notamment : une image construite à part.
+
+## 23 oct. 2026 — lot 3, la mise en place
+
+**Fait.** `construire-jupyterlite.sh` sous `deploy`, en tmux :
+`jupyterlite:b226b89`, depuis le cache. Bascule à 0 h 37 : aucune
+construction de JupyterLite ; le conteneur est recréé sur l'étiquette
+épinglée (`Container jupyterlite Recreate`) ; il sert les mêmes fichiers
+que le dépôt (empreintes de `executeur/` et `nginx.conf`) ; `py.<domaine>`
+répond 200. La bascule a noté l'heure de `prev` ; la purge à blanc ne
+nomme plus ni `azcpge:prev` ni `jupyterlite:b226b89`.
+
+**Contradiction — la règle d'or.** `AGENTS.md` : « un changement dev
+arrive en ligne par UNE commande ». Un changement de `jupyterlite/` en
+demande désormais trois — construire, épingler l'étiquette, basculer —
+comme le relais et Overleaf. C'est le choix de Sadik (aligner JupyterLite
+sur eux) ; la bascule, elle, reste une commande, et refuse de partir sans
+l'image épinglée.
+
+**Relevé en passant — hors de ce chantier.** La purge à blanc nommerait
+`restic/restic`, `rclone/rclone`, `amazon/aws-cli`, `alpine/socat` et
+`alpine` : des images que les tâches de la nuit lancent à la demande, par
+empreinte. Effacées, elles se retirent d'un registre à chaque usage.
