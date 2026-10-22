@@ -68,6 +68,8 @@ services:
   # volume nommé ; ses clés VAPID dans /opt/secrets.
   relai-push:
     image: relai-push:d4f34c0
+    # Construite ici : aucun registre ne la fournit à sa place (0.70.4).
+    pull_policy: never
     container_name: relai-push
     restart: unless-stopped
     # Journaux bornés (0.17, E4) : ce qu'ils écrivent — adresses, chemins —
@@ -136,13 +138,11 @@ services:
   # py.mpstar.ma vers cette adresse. Le calcul se fait dans le navigateur : le
   # conteneur ne sert que des fichiers, n'appelle rien et ne garde rien.
   jupyterlite:
-    image: jupyterlite:latest
-    build:
-      context: ./jupyterlite
-      # Les polices du socle, pour l'habillage (lot 3).
-      additional_contexts:
-        polices: ./public/fonts
-        feuilles: ./app
+    # **Construit à part, épinglé** (0.70.4), comme le relais : par
+    # `scripts/construire-jupyterlite.sh`, qui nomme l'image du dernier commit
+    # de ses sources. La bascule la lance, elle ne la construit pas.
+    image: jupyterlite:b226b89
+    pull_policy: never
     container_name: jupyterlite
     restart: unless-stopped
     logging:

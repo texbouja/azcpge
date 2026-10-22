@@ -178,17 +178,32 @@ menage() {
   echo "— cache de construction : $(docker system df --format '{{.Type}} {{.Size}}' | awk '/^Build/{print $3}')"
 }
 
+# **Les images construites à part ne se tirent d'aucun registre** (0.70.4) :
+# JupyterLite et le relais, épinglés dans le compose avec `pull_policy:
+# never`. Une étiquette absente arrête la bascule avant qu'elle touche au
+# socle, et dit laquelle construire.
+verifier_images() {
+  local manquantes
+  manquantes="$(docker compose -f "$COMPOSE" config --format json | python3 -c '
+import json, sys
+for s in json.load(sys.stdin)["services"].values():
+    if s.get("pull_policy") == "never":
+        print(s["image"])
+' | while read -r image; do docker image inspect "$image" >/dev/null 2>&1 || echo "$image"; done)"
+  if [ -n "$manquantes" ]; then
+    echo "images absentes : $(echo $manquantes) — JupyterLite : scripts/construire-jupyterlite.sh." >&2
+    return 1
+  fi
+}
+
 basculer() {
+  verifier_images || exit 1
   poser_typst
   echo "— l'image courante devient $PREV"
   docker tag "$IMAGE" "$PREV" 2>/dev/null || true
   echo "— build de $IMAGE ($(build_args_env))"
   # shellcheck disable=SC2086 : découpage voulu des BUILD_ARGS (K=V K2=V2)
   docker build $(build_args_env) -t "$IMAGE" .
-  # JupyterLite (0.70) : son image à lui, que le cache reconstruit en
-  # quelques secondes quand `jupyterlite/` n'a pas changé.
-  echo "— build de jupyterlite:latest"
-  docker compose -f "$COMPOSE" build jupyterlite
   echo "— bascule du conteneur"
   docker compose -f "$COMPOSE" up -d
   attend_sante || { echo "échec — rollback." >&2; rollback; exit 1; }
