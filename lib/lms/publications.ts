@@ -268,6 +268,30 @@ export async function destinatairesDesCohortes(
   };
 }
 
+/**
+ * **Adressée aux élèves** : hors espace commun, à une classe ou à une
+ * cohorte. Un espace commun est entre professeurs (0.20, § 8 ; 0.20.4).
+ */
+export function adresseeAuxEleves(espace: string | null, classes: number, cohortes: number): boolean {
+  return !espace && (classes > 0 || cohortes > 0);
+}
+
+/**
+ * **Les groupes qui lisent une publication visible** : ses promotions, et
+ * `direction@` avec elles — la direction lit ce que lisent les élèves, rien
+ * d'autre (0.20, § 8). Une publication d'espace, ou adressée à des personnes
+ * seules, n'ouvre aucun groupe.
+ */
+export function groupesEnLecture(
+  espace: string | null,
+  promotions: string[],
+  classes: number,
+  cohortes: number
+): string[] {
+  if (!adresseeAuxEleves(espace, classes, cohortes)) return [];
+  return [...new Set(promotions), GROUPE_DIRECTION];
+}
+
 /** Le partage d'une publication, lecteurs compris quand elle est visible. */
 async function partageDe(
   ctx: Contexte,
@@ -275,9 +299,10 @@ async function partageDe(
   visible: boolean
 ): Promise<{ shareWith: Record<string, Droits>; inconnues: string[] }> {
   const publicationId = pub.id;
-  const [lesClasses, lesDroits] = await Promise.all([
+  const [lesClasses, lesDroits, lesCohortes] = await Promise.all([
     ctx.base.select({ classeId: lmsPublicationsClasses.classeId }).from(lmsPublicationsClasses).where(eq(lmsPublicationsClasses.publicationId, publicationId)),
-    ctx.base.select().from(lmsDroits).where(eq(lmsDroits.publicationId, publicationId))
+    ctx.base.select().from(lmsDroits).where(eq(lmsDroits.publicationId, publicationId)),
+    ctx.base.select({ id: lmsPublicationsCohortes.cohorteId }).from(lmsPublicationsCohortes).where(eq(lmsPublicationsCohortes.publicationId, publicationId))
   ]);
 
   const parCohortes = await destinatairesDesCohortes(ctx.base, publicationId, pub.annee);
@@ -289,8 +314,8 @@ async function partageDe(
   }
 
   if (visible) {
-    const groupes = await promotionsDesClasses(ctx.base, lesClasses.map((c) => c.classeId));
-    for (const g of [...groupes, ...parCohortes.promotions, GROUPE_DIRECTION]) voulus.set(`${g}@${ctx.domaine}`, LECTURE);
+    const promotions = [...(await promotionsDesClasses(ctx.base, lesClasses.map((c) => c.classeId))), ...parCohortes.promotions];
+    for (const g of groupesEnLecture(pub.espace, promotions, lesClasses.length, lesCohortes.length)) voulus.set(`${g}@${ctx.domaine}`, LECTURE);
     for (const adresse of [...lesDroits.filter((d) => d.acces === 'lecture').map((d) => d.adresse.toLowerCase()), ...parCohortes.lecture]) {
       if (!voulus.has(adresse)) voulus.set(adresse, LECTURE);
     }

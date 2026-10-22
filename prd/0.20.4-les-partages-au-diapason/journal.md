@@ -21,3 +21,7 @@ classes de son niveau. Mais `peutLire` donne alors la publication aux
 classes ni « Prévenir les élèves » : la fenêtre les a hérités de *Mes
 cours*, ils n'y ont pas de sens et peuvent être source d'accident. *Fichiers*
 doit se conformer au plan tel que posé initialement.
+
+**Chemin écarté — le relevé d'abord.** Le plan ouvrait sur le relevé ; il
+compare les partages à la règle, et la règle du code était fausse. La règle
+passe au lot 1, le relevé au lot 2.

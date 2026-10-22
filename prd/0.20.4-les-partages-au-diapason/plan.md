@@ -47,8 +47,8 @@ direction. Deux couches, deux réponses.
 
 | lot | | |
 | --- | --- | --- |
-| 1 | le relevé | lire tout le compte `lms` : le partage de chaque publication et de ses pièces, comparé à la règle ; les autres dossiers partagés, nommés. Lecture seule |
-| 2 | la règle | `partageDe` : `direction@` aux seules publications publiées aux élèves ; test |
+| 1 | la règle | `partageDe` : `direction@` aux seules publications adressées aux élèves, aucun groupe pour un espace ; test |
+| 2 | le relevé | lire tout le compte `lms` : le partage de chaque publication et de ses pièces, comparé à la règle ; les autres dossiers partagés, nommés. Lecture seule |
 | 3 | la fenêtre d'un espace | sans classes ni « Prévenir » ; le serveur refuse classes, cohortes et courrier pour un espace ; au téléphone |
 | 4 | la reprise | après la bascule : reposer le partage de chaque publication, retirer des pièces les lecteurs qu'elles ne doivent pas porter ; relevé recompté |
 

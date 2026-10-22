@@ -19,7 +19,7 @@ import {
   rangerLesCours,
   tousLesCours
 } from '@/lib/lms/cours';
-import { dossierRacine, type Contexte } from '@/lib/lms/publications';
+import { adresseeAuxEleves, dossierRacine, type Contexte } from '@/lib/lms/publications';
 import { origineDe } from '@/lib/lms/origine';
 
 type Base = PostgresJsDatabase<typeof schema>;
@@ -204,8 +204,8 @@ export function estArchivee(acteur: Pick<Acteur, 'maintenant'>, pub: Publication
  * direction, et ce que `sisadmin` lit et corrige (`FOUNDATIONS.md`, décision 8).
  */
 export function publieeAuxEleves(pub: PublicationDroits, relations: Relations): boolean {
-  if (!pub.publieeLe || pub.retireeLe || pub.espace) return false;
-  return (relations.classes.get(pub.id) ?? []).length > 0 || (relations.cohortes.get(pub.id) ?? []).length > 0;
+  if (!pub.publieeLe || pub.retireeLe) return false;
+  return adresseeAuxEleves(pub.espace, (relations.classes.get(pub.id) ?? []).length, (relations.cohortes.get(pub.id) ?? []).length);
 }
 
 /** **Peut-il la modifier ?** L'auteur, un collègue désigné, un membre de l'espace ; l'administration, ce qui est publié aux élèves. */
