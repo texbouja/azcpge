@@ -51,6 +51,7 @@ direction. Deux couches, deux réponses.
 | 2 | le relevé | lire tout le compte `lms` : le partage de chaque publication et de ses pièces, comparé à la règle ; les autres dossiers partagés, nommés. Lecture seule |
 | 3 | la fenêtre d'un espace | sans classes ni « Prévenir » ; le serveur refuse classes, cohortes et courrier pour un espace ; au téléphone |
 | 4 | la reprise | après la bascule : reposer le partage de chaque publication, retirer des pièces les lecteurs qu'elles ne doivent pas porter ; relevé recompté |
+| 5 | le champ des droits | un filtre cumulable : une étiquette par personne, son accès à côté ; la complétion continue après chaque nom retenu ; au téléphone |
 
 ## Ce qu'on ne fait pas
 

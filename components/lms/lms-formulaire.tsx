@@ -1,10 +1,11 @@
 "use client";
 
 import { BoutonScanner } from "@/components/scan/bouton-scanner";
+import { ChampDesDroits } from "@/components/lms/champ-des-droits";
 import { DepuisContenu, type DocumentLie } from "@/components/lms/depuis-contenu";
 import { DepuisFichiers } from "@/components/files/depuis-fichiers";
 import { FORMATS_DE_PIECE } from "@/lib/files/formats";
-import { useEffect, useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { FileText, Loader2, Paperclip, Plus, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -270,35 +271,10 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
             </label>
           )}
 
-          <fieldset className="space-y-1">
-            <legend className="text-xs text-muted-foreground" title={t("droits_aide")}>{t("champ_droits")}</legend>
-            {droits.map((d, i) => (
-              <div key={i} className="flex items-start gap-2">
-                <ChampPersonne
-                  adresse={d.adresse}
-                  placeholder={t("adresse")}
-                  inconnue={t("personne_inconnue")}
-                  className={cn(champ("droits"), "w-full min-w-0")}
-                  onChange={(adresse) => setDroits((v) => v.map((x, j) => (j === i ? { ...x, adresse } : x)))}
-                />
-                <select
-                  value={d.acces}
-                  onChange={(e) => setDroits((v) => v.map((x, j) => (j === i ? { ...x, acces: e.target.value as "lecture" | "ecriture" } : x)))}
-                  className="rounded-md border border-border bg-background px-2 py-2 text-sm"
-                >
-                  <option value="lecture">{t("acces_lecture")}</option>
-                  <option value="ecriture">{t("acces_ecriture")}</option>
-                </select>
-                <button type="button" onClick={() => setDroits((v) => v.filter((_, j) => j !== i))} aria-label={t("retirer")} className="p-1 hover:bg-muted rounded">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
-            <button type="button" onClick={() => setDroits((v) => [...v, { adresse: "", acces: "lecture" }])} className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline">
-              <Plus className="w-4 h-4" />
-              {t("ajouter_droit")}
-            </button>
-          </fieldset>
+          <div className="space-y-1">
+            <span className="block text-xs text-muted-foreground" title={t("droits_aide")}>{t("champ_droits")}</span>
+            <ChampDesDroits droits={droits} onChange={setDroits} fautif={fautifs.includes("droits")} />
+          </div>
 
         </div>
 
@@ -318,72 +294,6 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
           </button>
         </footer>
       </form>
-    </div>
-  );
-}
-
-/**
- * **Une personne à nommer** (0.02.7, D2) : le champ propose à la frappe, par
- * le nom ou l'adresse, les personnes du centre, et montre le nom sous
- * l'adresse retenue. Une adresse que l'annuaire ne connaît pas se dit — le
- * serveur la refusera.
- */
-function ChampPersonne({
-  adresse,
-  placeholder,
-  inconnue,
-  className,
-  onChange,
-}: {
-  adresse: string;
-  placeholder: string;
-  inconnue: string;
-  className: string;
-  onChange: (adresse: string) => void;
-}) {
-  const liste = useId();
-  const [proposees, setProposees] = useState<Array<{ email: string; nom: string }>>([]);
-  const [nom, setNom] = useState<string | null | undefined>(undefined);
-
-  // Les propositions, une fois la frappe retombée.
-  useEffect(() => {
-    const q = adresse.trim();
-    if (q.length < 2 || q.includes("@")) return;
-    const minuteur = setTimeout(() => {
-      void apiFetch(`/api/lms/annuaire?q=${encodeURIComponent(q)}`, { headers: getActiveAccountSlotHeaders() })
-        .then((r) => (r.ok ? r.json() : { personnes: [] }))
-        .then((c: { personnes: Array<{ email: string; nom: string }> }) => setProposees(c.personnes ?? []))
-        .catch(() => undefined);
-    }, 250);
-    return () => clearTimeout(minuteur);
-  }, [adresse]);
-
-  // Le nom sous l'adresse retenue.
-  useEffect(() => {
-    const a = adresse.trim().toLowerCase();
-    if (!a.includes("@")) return setNom(undefined);
-    const connue = proposees.find((p) => p.email === a);
-    if (connue) return setNom(connue.nom);
-    const minuteur = setTimeout(() => {
-      void apiFetch(`/api/lms/annuaire?adresses=${encodeURIComponent(a)}`, { headers: getActiveAccountSlotHeaders() })
-        .then((r) => (r.ok ? r.json() : { personnes: [] }))
-        .then((c: { personnes: Array<{ email: string; nom: string }> }) => setNom(c.personnes?.[0]?.nom ?? null))
-        .catch(() => undefined);
-    }, 250);
-    return () => clearTimeout(minuteur);
-  }, [adresse, proposees]);
-
-  return (
-    <div className="flex-1 min-w-0">
-      <input type="text" inputMode="email" autoComplete="off" list={liste} value={adresse} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={className} />
-      <datalist id={liste}>
-        {proposees.map((p) => (
-          <option key={p.email} value={p.email}>
-            {p.nom}
-          </option>
-        ))}
-      </datalist>
-      {nom !== undefined && <p className={cn("mt-0.5 truncate text-xs", nom ? "text-muted-foreground" : "text-red-500")}>{nom ?? inconnue}</p>}
     </div>
   );
 }

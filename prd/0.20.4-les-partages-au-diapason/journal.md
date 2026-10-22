@@ -61,3 +61,15 @@ collègue nommé.
 effacé `azcpge:prev` : il n'y a pas de retour arrière pour cette bascule,
 contre `AGENTS.md` (« `azcpge:prev` vit 24 heures »). Hors de ce chantier ;
 signalé à Sadik.
+
+## 22 oct. 2026 — lot 5, le champ des droits
+
+**Question → réponse (Sadik).** Le champ *Droits* n'acceptait qu'un nom :
+une ligne par personne, et la complétion s'arrêtait dès qu'une adresse
+était retenue (elle ignore une saisie qui porte `@`). Il doit se conduire
+comme un filtre cumulable.
+
+**Chemin écarté — reprendre le champ des destinataires du courrier.**
+`RecipientChipInput` vit dans `email-composer.tsx`, tenu par l'état du
+compositeur (glisser entre À/Cc/Cci, recherche serveur, contacts) : le
+sortir coûterait plus qu'un champ à lui.
