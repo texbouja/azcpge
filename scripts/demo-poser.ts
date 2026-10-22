@@ -3,6 +3,7 @@
  *
  *   npx tsx scripts/demo-poser.ts            # dit ce qu'il ferait
  *   npx tsx scripts/demo-poser.ts --poser    # efface la démonstration et la repose
+ *   npx tsx scripts/demo-poser.ts --effacer  # efface la démonstration de la base, sans la reposer
  *   npx tsx scripts/demo-poser.ts --poser --base
  *                                    # la base seule : ni boîtes, ni dossiers, ni rôles
  *
@@ -64,6 +65,7 @@ import { lundiDe } from '@/lib/sis/colles-dates';
 import { DEMONSTRATION } from '@/lib/identite/voir-comme';
 
 const POSER = process.argv.includes('--poser');
+const EFFACER = process.argv.includes('--effacer');
 /** La base seule : ce qui ne demande pas l'admin de secours (0.22.4). */
 const BASE_SEULE = process.argv.includes('--base');
 /** L'énoncé des planches de démonstration : du Markdown, une formule. */
@@ -481,6 +483,11 @@ async function main() {
   const aujourdhui = jourDuCentre(new Date(), fuseau);
   const annee = anneeScolaire(aujourdhui);
   console.log(`Démonstration ${annee}, au ${aujourdhui}.`);
+  if (EFFACER) {
+    await base.transaction(async (t) => effacer(t as unknown as Base));
+    console.log('  base : la démonstration est effacée.');
+    return;
+  }
   if (!POSER) {
     console.log('Rien n’a été écrit. Relancer avec --poser.');
     return;
