@@ -1,0 +1,23 @@
+# 0.20.4 — journal
+
+## 22 oct. 2026 — l'ouverture
+
+**Contradiction — le partage et la règle de lecture.** `partageDe`
+(`lib/lms/publications.ts`, l. 293) ajoute `direction@` à toute publication
+visible ; `peutLire` (`lib/lms/acces.ts`) refuse à la direction les espaces
+entre professeurs. Constaté sur « Proposition de DS » (`maths-mp`) : son
+dossier est partagé en lecture au groupe `direction` (trois comptes), qui ne
+la voit pas dans le LMS mais en lit les fichiers dans *Fichiers*. Ses
+dossiers parents (`communs`, `maths-mp`, `DS`) ne sont ouverts qu'à
+`maths-mp` : seul le dossier de la publication est en cause.
+
+**Contradiction — 0.20 et le serveur.** 0.20, § 8 : « un DS commun à
+plusieurs classes d'un niveau » se prépare dans un espace commun ; le
+serveur (`POST /api/lms/publications`) laisse donc un espace viser les
+classes de son niveau. Mais `peutLire` donne alors la publication aux
+élèves et la refuse à la direction, et `publieeAuxEleves` l'ignore.
+
+**Question → réponse (Sadik, le même jour).** Un espace commun n'a ni
+classes ni « Prévenir les élèves » : la fenêtre les a hérités de *Mes
+cours*, ils n'y ont pas de sens et peuvent être source d'accident. *Fichiers*
+doit se conformer au plan tel que posé initialement.
