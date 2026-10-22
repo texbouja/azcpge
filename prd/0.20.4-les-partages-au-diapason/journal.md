@@ -44,3 +44,20 @@ des professeurs (eux seuls) et des espaces (leur groupe) ; `entrees/<groupe>`
 promotions, `profs@`, `direction@`) ; `banques/<professeur>` (lui seul) ;
 les dépôts de colles, `professeurs/<colleur>/Colles/<classe>/<semaine>/`,
 lus par `direction@` — prévu par 0.22.9 (« la direction les lit déjà »).
+
+## 22 oct. 2026 — la bascule, puis la reprise
+
+**Tranché sans question.** La reprise attend la bascule : tant que le socle
+en ligne pose l'ancienne règle, toute correction d'une publication y
+remettrait `direction@`. Le relevé repose ensuite ce qu'il trouve
+(`--reposer`), puis se recompte.
+
+**Fait.** Bascule à 23 h 21, santé bonne. Relevé `--reposer` : un dossier
+reposé (« Proposition de DS »), aucune pièce. Recompté : aucun écart. Le
+dossier n'est plus ouvert qu'à son auteur, au groupe de l'espace et au
+collègue nommé.
+
+**Contradiction — le retour arrière.** La purge qui suit la bascule a
+effacé `azcpge:prev` : il n'y a pas de retour arrière pour cette bascule,
+contre `AGENTS.md` (« `azcpge:prev` vit 24 heures »). Hors de ce chantier ;
+signalé à Sadik.
