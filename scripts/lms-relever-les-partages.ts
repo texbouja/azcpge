@@ -5,9 +5,13 @@
  * publication, le partage réel de son dossier est comparé à celui que la
  * règle pose (`partageDe`) ; chaque pièce l'est au titulaire et à
  * l'écriture — ses lecteurs ne vivent que sur le dossier (0.20.1). Les autres
- * dossiers partagés sont nommés, avec leurs destinataires. Lecture seule.
+ * dossiers partagés sont nommés, avec leurs destinataires.
  *
  *   npx tsx scripts/lms-relever-les-partages.ts [--json]
+ *   npx tsx scripts/lms-relever-les-partages.ts --reposer
+ *       repose les écarts : le partage d'un dossier par la règle
+ *       (`appliquerLePartage`), une pièce au titulaire et à l'écriture. À
+ *       lancer quand le socle en ligne pose déjà la règle.
  *
  * Environnement : `SIS_DATABASE_URL`, `STALWART_URL`, `STALWART_USER`,
  * `STALWART_PASSWORD` — un compte qui lit tout le compte `lms` —, et
@@ -17,8 +21,8 @@ import { inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { lmsPieces, lmsPublications } from '@/db/schema';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
-import { lirePartages, tousLesNoeuds, type Droits, type Noeud } from '@/lib/lms/fichiers';
-import { dossierRacine, estVisible, partageDe, type Contexte } from '@/lib/lms/publications';
+import { lirePartages, modifier, tousLesNoeuds, type Droits, type Noeud } from '@/lib/lms/fichiers';
+import { appliquerLePartage, dossierRacine, estVisible, partageDe, type Contexte } from '@/lib/lms/publications';
 
 const { STALWART_URL, STALWART_USER, STALWART_PASSWORD } = process.env;
 const DOMAINE = process.env.DOMAINE ?? STALWART_USER?.split('@')[1];
@@ -86,6 +90,9 @@ async function principal() {
 
   const vus = new Set<string>();
   const ecarts: Array<{ ou: string; publication?: string; trop: Array<[string, string]>; manque: Array<[string, string]> }> = [];
+  // Ce que `--reposer` corrigerait : un dossier par la règle, une pièce par son seul titulaire et l'écriture.
+  const dossiersAReposer: Array<{ id: string; visible: boolean }> = [];
+  const piecesAReposer: Record<string, { shareWith: Record<string, Droits> }> = {};
 
   for (const pub of publications) {
     if (!pub.dossier) continue;
@@ -94,7 +101,10 @@ async function principal() {
     const reel = partages.get(pub.dossier) ?? {};
     const trop = Object.entries(reel).filter(([p, d]) => !attendu[p] || droitDe(attendu[p]) !== droitDe(d)).map(([p, d]) => [p, droitDe(d)] as [string, string]);
     const manque = Object.entries(attendu).filter(([p]) => !reel[p]).map(([p, d]) => [p, droitDe(d)] as [string, string]);
-    if (trop.length || manque.length) ecarts.push({ ou: chemin(noeuds, pub.dossier), publication: pub.titre, trop, manque });
+    if (trop.length || manque.length) {
+      ecarts.push({ ou: chemin(noeuds, pub.dossier), publication: pub.titre, trop, manque });
+      dossiersAReposer.push({ id: pub.id, visible: estVisible(pub) });
+    }
 
     // Une pièce : le titulaire et l'écriture, jamais un lecteur.
     const ecrivent = new Set(Object.entries(attendu).filter(([, d]) => d.mayModifyContent).map(([p]) => p));
@@ -102,7 +112,10 @@ async function principal() {
       vus.add(piece.noeud);
       const sien = partages.get(piece.noeud) ?? {};
       const lecteurs = Object.entries(sien).filter(([p, d]) => d.mayRead && !ecrivent.has(p)).map(([p, d]) => [p, droitDe(d)] as [string, string]);
-      if (lecteurs.length) ecarts.push({ ou: chemin(noeuds, piece.noeud), publication: pub.titre, trop: lecteurs, manque: [] });
+      if (lecteurs.length) {
+        ecarts.push({ ou: chemin(noeuds, piece.noeud), publication: pub.titre, trop: lecteurs, manque: [] });
+        piecesAReposer[piece.noeud] = { shareWith: Object.fromEntries(Object.entries(attendu).filter(([, d]) => d.mayModifyContent)) };
+      }
     }
   }
 
@@ -128,6 +141,11 @@ async function principal() {
   }
   console.log(`\nAutres dossiers partagés : ${autres.length}`);
   for (const a of autres) console.log(`  ${a.ou} — ${nomme(a.destinataires)}`);
+
+  if (!process.argv.includes('--reposer')) return;
+  for (const d of dossiersAReposer) await appliquerLePartage(ctx, d.id, d.visible);
+  if (Object.keys(piecesAReposer).length) await modifier(creds, lmsId, piecesAReposer);
+  console.log(`\nReposés : ${dossiersAReposer.length} dossier(s), ${Object.keys(piecesAReposer).length} pièce(s).`);
 }
 
 principal().then(
