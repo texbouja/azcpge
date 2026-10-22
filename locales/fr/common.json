@@ -5034,6 +5034,7 @@
     "champ_coefficient_aide": "Poids du devoir dans la moyenne de la matière.",
     "erreur_matiere_manquante": "Un devoir se rattache à une matière.",
     "erreur_matiere_inconnue": "Cette matière n’est pas au programme du centre.",
+    "erreur_matiere_requise": "Un devoir porte une matière.",
     "erreur_bareme_invalide": "Le barème doit être un nombre positif.",
     "erreur_classe_notee_retiree": "{classe} porte {notes} note(s) ; elle ne peut plus sortir du devoir.",
     "erreur_devoir_note_change_de_nature": "Ce devoir porte des notes ; sa nature ne change plus.",

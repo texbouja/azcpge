@@ -43,7 +43,8 @@ export async function GET(request: NextRequest) {
         finLe: periodes.finLe,
         heureDebut: periodes.heureDebut,
         heureFin: periodes.heureFin,
-        etat: periodes.etat
+        etat: periodes.etat,
+        matiereId: periodes.matiereId
       })
       .from(periodes)
       // Dans l'ordre des dates, parce que c'est l'ordre dans lequel l'année
@@ -177,6 +178,11 @@ export async function POST(request: NextRequest) {
     // alors que la base va très bien et refuse à raison.
     const matiereId = texte(corps.matiereId) || null;
 
+    // **Un devoir porte sa matière** : sans elle, ses notes n'ont pas de
+    // colonne au bulletin et sa feuille pas de correcteur.
+    if (type === 'devoir' && !matiereId) {
+      return NextResponse.json({ error: 'matiere_requise', champs: ['matiereId'] }, { status: 400 });
+    }
     if (matiereId && !(await matiereConnue(base, matiereId))) {
       return NextResponse.json({ error: 'matiere_inconnue', champs: ['matiereId'] }, { status: 400 });
     }

@@ -102,6 +102,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
 
     if (!estUneNatureDePeriode(type)) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
     if (finLe < debutLe) return NextResponse.json({ error: 'dates_inversees', champs: ['finLe'] }, { status: 400 });
+    if (type === 'devoir' && !matiereId) return NextResponse.json({ error: 'matiere_requise', champs: ['matiereId'] }, { status: 400 });
 
     const base = baseSis();
 

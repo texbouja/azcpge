@@ -211,7 +211,12 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
           {(type === "devoir" || colle) && (
             <label className="block space-y-1">
               <span className="text-xs text-muted-foreground">{t("champ_matiere")}</span>
-              <select value={matiereId} onChange={(e) => setMatiereId(e.target.value)} className={champ("matiereId")}>
+              <select
+                value={matiereId}
+                onChange={(e) => setMatiereId(e.target.value)}
+                required={type === "devoir"}
+                className={champ("matiereId")}
+              >
                 <option value="">{t("champ_matiere_aucune")}</option>
                 {matieres.map((m) => (
                   <option key={m.id} value={m.id}>
