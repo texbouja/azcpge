@@ -36,6 +36,14 @@ export interface DonneesParSorte {
   compte_ouvert: { role: string };
   /** Un nouveau mot de passe : demandé par la personne, ou réinitialisé par la scolarité (0.15.3). */
   reinitialisation: { par: 'personne' | 'scolarite' };
+  /**
+   * L'encadrement TIPE (0.90) : des élèves confiés à un encadrant, ou retirés
+   * de l'encadrement ; une demande de changement de matière tranchée.
+   */
+  tipe:
+    | { geste: 'encadrement'; eleves: number; encadrant: string; matiere: string }
+    | { geste: 'decoche'; eleves: number }
+    | { geste: 'demande'; issue: 'acceptee' | 'refusee'; matiere: string };
 }
 
 export type SorteDEvenement = keyof DonneesParSorte;
@@ -48,7 +56,8 @@ export const SORTES: readonly SorteDEvenement[] = [
   'epreuve_rendue',
   'note_corrigee',
   'compte_ouvert',
-  'reinitialisation'
+  'reinitialisation',
+  'tipe'
 ];
 
 export interface Evenement<S extends SorteDEvenement = SorteDEvenement> {

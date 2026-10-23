@@ -26,6 +26,9 @@ import {
 } from '@/lib/sis/tipe-en-base';
 import { suivreLesDeplacements } from '@/lib/sis/tipe-dossiers';
 import { tracer } from '@/lib/sis/trace';
+import { noter } from '@/lib/sis/evenements';
+import { eq } from 'drizzle-orm';
+import { matieres, personnes } from '@/db/schema';
 import { logger } from '@/lib/logger';
 
 const ECRAN = 'tipe_encadrement';
@@ -74,10 +77,24 @@ export async function POST(request: NextRequest) {
       if (!r.ok) return NextResponse.json({ error: r.error }, { status: 409 });
       deplacements = r.deplacements;
       detail = `TIPE : ${deplacements.length} élève(s) encadré(s) par ${personneId} en ${matiereId}`;
+      if (deplacements.length) {
+        const [[p], [m]] = await Promise.all([
+          base.select({ prenom: personnes.prenom, nom: personnes.nom }).from(personnes).where(eq(personnes.id, personneId)).limit(1),
+          base.select({ nom: matieres.nom }).from(matieres).where(eq(matieres.id, matiereId)).limit(1)
+        ]);
+        await noter(base, {
+          sorte: 'tipe',
+          acteur: garde.adresse,
+          objet: 'personne',
+          objetId: personneId,
+          donnees: { geste: 'encadrement', eleves: deplacements.length, encadrant: p ? `${p.nom} ${p.prenom}` : personneId, matiere: m?.nom ?? matiereId }
+        });
+      }
     } else if (geste === 'decocher') {
       if (!eleveIds.length) return NextResponse.json({ error: 'champs_manquants' }, { status: 400 });
       deplacements = await decocher(base, annee, garde.adresse, eleveIds);
       detail = `TIPE : ${deplacements.length} élève(s) sans encadrant`;
+      if (deplacements.length) await noter(base, { sorte: 'tipe', acteur: garde.adresse, donnees: { geste: 'decoche', eleves: deplacements.length } });
     } else if (geste === 'ajouter') {
       if (!personneId || !matiereId) return NextResponse.json({ error: 'champs_manquants' }, { status: 400 });
       const r = await ajouterEncadrant(base, annee, garde.adresse, personneId, matiereId);

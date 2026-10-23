@@ -56,6 +56,9 @@ import {
   presences,
   reglesSeance,
   seances,
+  tipeDemandes,
+  tipeEncadrants,
+  tipeSujets,
   trimestres
 } from '@/db/schema';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
@@ -140,7 +143,12 @@ async function effacer(tx: Base) {
     sql`DELETE FROM colles_publications WHERE creneau_id = ANY(${K})`,
     // Le dépôt de la séance (0.22.9) : les lignes ; un fichier du Drive se retire par la route.
     sql`DELETE FROM colles_depots WHERE creneau_id = ANY(${K})`,
-    sql`DELETE FROM colles_programmes_rappels WHERE classe_id = ANY(${C})`
+    sql`DELETE FROM colles_programmes_rappels WHERE classe_id = ANY(${C})`,
+    // Le TIPE (0.90) : les lignes ; une pièce du Drive se retire par la carte.
+    sql`DELETE FROM tipe_pieces WHERE eleve_id = ANY(${P})`,
+    sql`DELETE FROM tipe_demandes WHERE eleve_id = ANY(${P})`,
+    sql`DELETE FROM tipe_sujets WHERE eleve_id = ANY(${P}) OR encadrant_id = ANY(${P})`,
+    sql`DELETE FROM tipe_encadrants WHERE personne_id = ANY(${P})`
   ]) await tx.execute(requete);
 
   if (sesCreneaux.length) {
@@ -446,6 +454,41 @@ async function poserLaBase(base: Base, annee: string, aujourdhui: string) {
         creeeLe: new Date(`${jour}T08:30:00Z`)
       });
       await tx.insert(lmsPublicationsClasses).values({ publicationId: id, classeId: CLASSE });
+    }
+
+    // **Le TIPE** (0.90) : la séance du vendredi, l'encadrement — le colleur
+    // ajouté en Maths —, une demande de changement, une échéance de chaque sorte.
+    await tx.insert(reglesSeance).values({
+      id: 'demo-regle-tipe', annee, classeId: CLASSE, type: 'tipe', matiereId: null, salle: 'Salle DÉMO',
+      debutLe: jourDecale(premierLundi, 4), heureDebut: '14:00', heureFin: '16:00',
+      rrule: `FREQ=WEEKLY;BYDAY=FR;UNTIL=${finFenetre.replace(/-/g, '')}`
+    });
+    for (let lundi = premierLundi, s = 0; lundi <= finFenetre; lundi = jourDecale(lundi, 7), s++) {
+      const jour = jourDecale(lundi, 4);
+      await tx.insert(seances).values({
+        id: `demo-tipe-${s}`, type: 'tipe', annee, classeId: CLASSE, matiereId: null, salle: 'Salle DÉMO', regleId: 'demo-regle-tipe',
+        debut: `${jour}T14:00:00`, fin: `${jour}T16:00:00`, detachee: false
+      });
+    }
+    await tx.insert(tipeEncadrants).values({ annee, personneId: 'demo-colleur', matiereId: 'mathematiques', ajoutePar: 'demonstration' });
+    const encadres: Array<[string, string, string, string | null]> = [
+      ['demo-eleve', 'demo-prof', 'mathematiques', 'Cycles limites d’un oscillateur de Van der Pol'],
+      [eleves[1], 'demo-prof', 'mathematiques', 'Boucles de rétroaction et stabilité'],
+      [eleves[2], 'demo-prof-physique', 'physique', 'Le cycle de l’eau dans une serre'],
+      [eleves[3], 'demo-prof-physique', 'physique', null],
+      [eleves[4], 'demo-colleur', 'mathematiques', 'Marches aléatoires sur un cycle']
+    ];
+    for (const [eleveId, encadrantId, matiereId, titre] of encadres) {
+      await tx.insert(tipeSujets).values({ annee, eleveId, encadrantId, matiereId, titre, titreLe: titre ? new Date() : null, encadrePar: 'demonstration', encadreLe: new Date() });
+    }
+    await tx.insert(tipeDemandes).values({ id: 'demo-tipe-demande', annee, eleveId: eleves[1], matiereId: 'physique' });
+    const fin = annee.slice(5, 9);
+    for (const e of [
+      { id: 'demo-tipe-centre', libelle: 'Étape 1 — titre et motivation', sorte: 'centre', debutLe: `${fin}-01-04`, finLe: `${fin}-01-10`, heureDebut: '08:00', heureFin: '18:00' },
+      { id: 'demo-tipe-concours', libelle: 'Étape 1', sorte: 'concours', debutLe: `${fin}-01-15`, finLe: `${fin}-02-05`, heureDebut: '09:00', heureFin: '14:00' }
+    ]) {
+      await tx.insert(periodes).values({ ...e, annee, type: 'tipe', etat: 'planifiee' });
+      await tx.insert(periodesClasses).values({ periodeId: e.id, classeId: CLASSE });
     }
   });
   return { premierLundi, finFenetre };
