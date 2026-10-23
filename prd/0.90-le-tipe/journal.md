@@ -156,3 +156,18 @@ Le geste reste tracé au nom de qui le fait (0.18).
 identités du socle par id. Socle `epreuve-tipe-*` : 0 ; Stalwart : 0 ;
 annuaire : 300.
 
+
+## 23 oct. 2026 — lots 2 à 4
+
+**Question — les classes du TIPE.** Les ECS ont un professeur de Maths :
+les lire comme encadrants par défaut les mettrait dans *Encadrement*.
+Lecture de l'agent : les classes du TIPE sont celles qui ont sa séance
+(une règle `tipe` de l'année), et celles dont un élève est déjà encadré ;
+sans séance posée, *Encadrement* est vide. À confirmer.
+
+**Chemin écarté — l'échéance en une seule plage dans le calendrier.**
+De l'ouverture à la clôture, elle barrerait chaque jour de l'agenda d'un
+téléphone (Étape 2 : trois mois et demi). Deux instants, `PT0S`, titrés
+ouverture et clôture ; la comparaison tient une durée nulle relue
+autrement (`PT0H`, absente) pour égale, faute d'avoir vu ce que Stalwart
+rend.
