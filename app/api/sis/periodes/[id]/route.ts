@@ -32,10 +32,12 @@ import {
   retirerLeDevoir
 } from '@/lib/sis/devoir-en-base';
 import { tracer } from '@/lib/sis/trace';
-import { descendEnSeances, estUneNatureDePeriode, NATURE_DU_RATTRAPAGE } from '@/lib/sis/natures';
+import { descendEnSeances, estUneNatureDePeriode, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, sorteDEcheance } from '@/lib/sis/natures';
 import { lireLaFaceColle } from '@/lib/sis/rattrapage';
 import { accorderLaFaceColle, fauteDeLaFace } from '@/lib/sis/rattrapage-en-base';
 import { poserLesSeances, retirerLesSeances } from '@/lib/sis/seances-de-la-periode';
+import { getStalwartCredentials } from '@/lib/stalwart/credentials';
+import { pousserLaClasse } from '@/lib/sis/calendrier-de-la-classe';
 import { logger } from '@/lib/logger';
 
 const texte = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
@@ -98,7 +100,9 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
     const heureFin = texte(corps.heureFin) || avant.heureFin;
     // Une matière se retire en envoyant la chaîne vide ; l'absence du champ
     // garde celle qui est posée.
-    const matiereId = corps.matiereId === undefined ? avant.matiereId : texte(corps.matiereId) || null;
+    const matiereId = type === NATURE_DU_TIPE ? null : corps.matiereId === undefined ? avant.matiereId : texte(corps.matiereId) || null;
+    // La sorte d'une échéance TIPE ; vide pour toute autre nature (0.90).
+    const sorte = type !== NATURE_DU_TIPE ? null : sorteDEcheance(corps.sorte === undefined ? avant.sorte : corps.sorte);
 
     if (!estUneNatureDePeriode(type)) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
     if (finLe < debutLe) return NextResponse.json({ error: 'dates_inversees', champs: ['finLe'] }, { status: 400 });
@@ -170,6 +174,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
           heureDebut,
           heureFin,
           matiereId,
+          sorte,
           etat: 'planifiee',
           integreeLe: null
         })
@@ -324,6 +329,10 @@ export async function DELETE(request: NextRequest, contexte: { params: Promise<{
       return NextResponse.json(await nommerLeRefus(base, jugement.refus!), { status: 409 });
     }
 
+    // Une échéance TIPE publiée vit dans le calendrier de ses classes : on
+    // les repousse après le retrait, sans elle (0.90).
+    const aRepousser = periode.type === NATURE_DU_TIPE ? await classesDeLaPeriode(base, id) : [];
+
     await base.transaction(async (tx) => {
       gardees = await retirerLesSeances(tx, id);
       // L'entrée du devoir part avant la période : la clé étrangère n'est pas
@@ -341,6 +350,16 @@ export async function DELETE(request: NextRequest, contexte: { params: Promise<{
       objetId: id,
       detail: `« ${periode.libelle} » retirée${gardees > 0 ? `, ${gardees} séance(s) conservée(s)` : ''}`
     });
+
+    if (aRepousser.length) {
+      const creds = await getStalwartCredentials(request);
+      for (const classeId of aRepousser) {
+        if (!creds) break;
+        await pousserLaClasse(creds, base, classeId).catch((error) =>
+          logger.warn('SIS : le calendrier d’une classe garde une échéance retirée', { classeId, error: error instanceof Error ? error.message : 'inconnu' })
+        );
+      }
+    }
 
     return NextResponse.json({ conservees: gardees });
   } catch (error) {

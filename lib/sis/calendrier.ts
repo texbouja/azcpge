@@ -15,7 +15,7 @@
  * la machine qui a poussé.
  */
 
-import { estUneNature, MOT_DE_LA_NATURE } from '@/lib/sis/natures';
+import { estUneNature, MOT_DE_LA_NATURE, NATURE_DU_TIPE } from '@/lib/sis/natures';
 
 /**
  * Le préfixe qui marque nos événements. Un calendrier de groupe peut porter
@@ -53,7 +53,19 @@ export interface SeanceAPousser {
   libellePeriode: string | null;
   /** Le colleur d'une colle, par son nom (0.22). */
   colleur?: string | null;
+  /**
+   * **Un instant, non une plage** — l'ouverture ou la clôture d'une échéance
+   * TIPE (0.90) : `fin` vaut `debut`, l'événement n'a pas de durée. Une
+   * échéance de trois mois en une seule plage barrerait chaque jour de
+   * l'agenda d'un téléphone.
+   */
+  ponctuel?: boolean;
+  /** Le titre, quand il ne se compose pas de la nature et de la matière. */
+  titre?: string;
 }
+
+/** La durée d'un événement ponctuel. */
+export const SANS_DUREE = 'PT0S';
 
 const minutesDe = (mural: string): number =>
   Number(mural.slice(11, 13)) * 60 + Number(mural.slice(14, 16));
@@ -118,9 +130,9 @@ export function evenementDeSeance(s: SeanceAPousser): CorpsEvenement {
   return {
     '@type': 'Event',
     uid: uidDeSeance(s.id),
-    title: titreDeSeance(s),
+    title: s.titre ?? titreDeSeance(s),
     start: `${s.debut.slice(0, 10)}T${s.debut.slice(11, 19)}`,
-    duration: dureeIso(s.debut, s.fin),
+    duration: s.ponctuel ? SANS_DUREE : dureeIso(s.debut, s.fin),
     timeZone: null,
     showWithoutTime: false,
     locations: s.salle ? { salle: { '@type': 'Location', name: s.salle } } : null
@@ -145,6 +157,9 @@ export interface Ecart {
   /** Les nôtres qui ne correspondent plus à aucune séance. */
   aRetirer: string[];
 }
+
+/** Une durée nulle peut revenir du serveur sous une autre graphie, ou absente (JSCalendar : `PT0S` par défaut). */
+const dureeLue = (d: string | null | undefined): string => (!d || /^P(T0[HMS]|0D|T0H0M0S)$/.test(d) ? SANS_DUREE : d);
 
 const salleDe = (e: EvenementEnLigne): string | null =>
   Object.values(e.locations ?? {})[0]?.name?.trim() || null;
@@ -188,7 +203,7 @@ export function comparer(enLigne: EvenementEnLigne[], voulues: SeanceAPousser[])
     if (
       (deja.title ?? null) !== corps.title ||
       (deja.start ?? null) !== corps.start ||
-      (deja.duration ?? null) !== corps.duration ||
+      dureeLue(deja.duration) !== dureeLue(corps.duration) ||
       salleDe(deja) !== salleVoulue
     ) {
       ecart.aCorriger.push({ id: deja.id, corps });
@@ -214,4 +229,26 @@ export function bornesDeLAnnee(annee: string): { du: string; au: string } {
   }
 
   return { du: `${debut}-09-01`, au: `${fin}-08-31` };
+}
+
+/**
+ * **Les échéances TIPE d'une classe, en événements** (0.90) — deux instants
+ * par échéance, son ouverture et sa clôture. Celles du concours se disent.
+ */
+export function evenementsDEcheance(e: {
+  id: string;
+  libelle: string;
+  sorte: string | null;
+  debutLe: string;
+  finLe: string;
+  heureDebut: string;
+  heureFin: string;
+}): SeanceAPousser[] {
+  const quoi = e.sorte === 'concours' ? `TIPE concours · ${e.libelle}` : `TIPE · ${e.libelle}`;
+  const instant = (jour: string, heure: string) => `${jour} ${heure.slice(0, 5)}:00`;
+  const commun = { type: NATURE_DU_TIPE, salle: null, groupe: null, matiere: null, libellePeriode: e.libelle, ponctuel: true };
+  return [
+    { ...commun, id: `echeance-${e.id}-ouverture`, debut: instant(e.debutLe, e.heureDebut), fin: instant(e.debutLe, e.heureDebut), titre: `${quoi} — ouverture` },
+    { ...commun, id: `echeance-${e.id}-cloture`, debut: instant(e.finLe, e.heureFin), fin: instant(e.finLe, e.heureFin), titre: `${quoi} — clôture` }
+  ];
 }

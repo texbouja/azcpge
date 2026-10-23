@@ -7,7 +7,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { ModalePeriode, type PeriodeExistante } from "@/components/sis/modale-periode";
-import { descendEnSeances, NATURE_DU_RATTRAPAGE } from "@/lib/sis/natures";
+import { descendEnSeances, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE } from "@/lib/sis/natures";
 
 /**
  * **L'agenda — les périodes de l'année.**
@@ -44,6 +44,8 @@ interface Periode {
   colleurId: string | null;
   colleur: string | null;
   salle: string | null;
+  /** Une échéance TIPE : `concours` ou `centre` (0.90). */
+  sorte: string | null;
 }
 
 export function Agenda() {
@@ -141,6 +143,24 @@ export function Agenda() {
     }
   };
 
+  /** **Une échéance TIPE s'écrit dans le calendrier de ses classes** (0.90). */
+  const [publiee, setPubliee] = useState<{ id: string; n: number } | null>(null);
+  const publierLEcheance = async (id: string) => {
+    setEnCours(id);
+    setRefusDePublier(null);
+    setPubliee(null);
+    try {
+      const r = await apiFetch(`/api/sis/periodes/${id}/echeance`, { method: "POST", headers: getActiveAccountSlotHeaders() });
+      const c = (await r.json().catch(() => ({}))) as { error?: string; calendriers?: number };
+      if (r.ok) setPubliee({ id, n: c.calendriers ?? 0 });
+      else setRefusDePublier({ id, erreur: c.error ?? "indisponible" });
+    } catch {
+      setRefusDePublier({ id, erreur: "indisponible" });
+    } finally {
+      setEnCours(null);
+    }
+  };
+
   const retirer = async (id: string) => {
     setEnCours(id);
 
@@ -189,7 +209,10 @@ export function Agenda() {
               <li key={p.id} className="rounded-md border border-border px-3 py-2.5">
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <span className="font-medium">{p.libelle}</span>
-                  <span className="text-xs text-muted-foreground">{t(`periode_${p.type}`)}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t(`periode_${p.type}`)}
+                    {p.type === NATURE_DU_TIPE && p.sorte && <> · {t(`sorte_${p.sorte}`)}</>}
+                  </span>
                   {/* Ce qui encadre n'a pas d'état à montrer : un trimestre,
                       la fenêtre d'un colloscope. */}
                   {descendEnSeances(p.type) && (
@@ -263,6 +286,21 @@ export function Agenda() {
                         {enCours === p.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                         {p.publie ? t("devoir_depublier") : t("devoir_publier")}
                       </button>
+                    )}
+
+                    {p.type === NATURE_DU_TIPE && (
+                      <button
+                        onClick={() => publierLEcheance(p.id)}
+                        disabled={enCours === p.id}
+                        title={t("echeance_publier_aide")}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-primary px-2 py-1.5 text-xs text-primary hover:bg-primary/10 disabled:opacity-60"
+                      >
+                        {enCours === p.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                        {t("echeance_publier")}
+                      </button>
+                    )}
+                    {publiee?.id === p.id && (
+                      <span className="text-xs text-muted-foreground tabular-nums">{t("echeance_publiee", { n: publiee.n })}</span>
                     )}
 
                     {/* Le bouton n'existe que sur ce qu'il peut publier. */}

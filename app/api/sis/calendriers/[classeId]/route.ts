@@ -17,14 +17,12 @@
  * qui a changé.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, asc, eq, gte, lte } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
 import { baseSis } from '@/db/client';
-import { classes, cohortes, matieres, periodes, personnes, seances } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
-import { bornesDeLAnnee, SeanceIntraduisible } from '@/lib/sis/calendrier';
-import { CalendrierRefuse, pousserLeCalendrier } from '@/lib/sis/poussee-calendrier';
+import { SeanceIntraduisible } from '@/lib/sis/calendrier';
+import { pousserLaClasse } from '@/lib/sis/calendrier-de-la-classe';
+import { CalendrierRefuse } from '@/lib/sis/poussee-calendrier';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
 
@@ -40,47 +38,13 @@ export async function POST(request: NextRequest, context: { params: Promise<{ cl
 
   try {
     const base = baseSis();
-
-    const [classe] = await base
-      .select({ nom: classes.nom, annee: classes.annee, groupe: classes.adresseGroupe })
-      .from(classes)
-      .where(eq(classes.id, classeId))
-      .limit(1);
-
-    if (!classe) return NextResponse.json({ error: 'classe_inconnue' }, { status: 404 });
-
-    if (!classe.groupe) {
+    const poussee = await pousserLaClasse(creds, base, classeId);
+    if (!poussee.ok) {
       // Sans adresse de groupe, il n'y a pas de calendrier où écrire. Le dire
       // nomme ce qui manque ; l'ignorer laisserait une classe sans rien.
-      return NextResponse.json({ error: 'groupe_absent' }, { status: 409 });
+      return NextResponse.json({ error: poussee.error }, { status: poussee.error === 'classe_inconnue' ? 404 : 409 });
     }
-
-    const { du, au } = bornesDeLAnnee(classe.annee);
-    const colleur = alias(personnes, 'colleur');
-    const groupeDeLaSeance = alias(cohortes, 'groupe_de_la_seance');
-
-    const lignes = await base
-      .select({
-        id: seances.id,
-        type: seances.type,
-        debut: seances.debut,
-        fin: seances.fin,
-        salle: seances.salle,
-        // Le groupe de la séance — TP, colle, simulation : sa cohorte (0.14).
-        groupe: groupeDeLaSeance.nom,
-        matiere: matieres.nom,
-        libellePeriode: periodes.libelle,
-        colleur: colleur.nom
-      })
-      .from(seances)
-      .leftJoin(matieres, eq(matieres.id, seances.matiereId))
-      .leftJoin(periodes, eq(periodes.id, seances.periodeId))
-      .leftJoin(colleur, eq(colleur.id, seances.colleurId))
-      .leftJoin(groupeDeLaSeance, eq(groupeDeLaSeance.id, seances.cohorteId))
-      .where(and(eq(seances.classeId, classeId), gte(seances.debut, `${du} 00:00:00`), lte(seances.debut, `${au} 23:59:59`)))
-      .orderBy(asc(seances.debut));
-
-    const resultat = await pousserLeCalendrier(creds, { groupe: classe.groupe, seances: lignes, du, au });
+    const { resultat, classe } = poussee;
 
     await tracer({
       sujet: garde.adresse,
@@ -88,7 +52,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ cl
       genre: 'ecriture',
       objet: 'calendrier',
       objetId: classeId,
-      detail: `${classe.nom} → ${classe.groupe} : ${resultat.posees} posée(s), ${resultat.corrigees} corrigée(s), ${resultat.retirees} retirée(s)`
+      detail: `${classe} → ${resultat.groupe} : ${resultat.posees} posée(s), ${resultat.corrigees} corrigée(s), ${resultat.retirees} retirée(s)`
     });
 
     return NextResponse.json(resultat);

@@ -18,7 +18,7 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { devoirsDesPeriodes, matiereConnue } from '@/lib/sis/devoir-en-base';
 import { porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { tracer } from '@/lib/sis/trace';
-import { estUneNatureDePeriode, NATURE_DU_RATTRAPAGE } from '@/lib/sis/natures';
+import { estUneNatureDePeriode, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, sorteDEcheance } from '@/lib/sis/natures';
 import { lireLaFaceColle } from '@/lib/sis/rattrapage';
 import { accorderLaFaceColle, facesDesRattrapages, fauteDeLaFace } from '@/lib/sis/rattrapage-en-base';
 import { logger } from '@/lib/logger';
@@ -44,7 +44,8 @@ export async function GET(request: NextRequest) {
         heureDebut: periodes.heureDebut,
         heureFin: periodes.heureFin,
         etat: periodes.etat,
-        matiereId: periodes.matiereId
+        matiereId: periodes.matiereId,
+        sorte: periodes.sorte
       })
       .from(periodes)
       // Dans l'ordre des dates, parce que c'est l'ordre dans lequel l'année
@@ -128,6 +129,8 @@ interface Corps {
   classeIds?: unknown;
   /** La matière de l'événement, connue dès la programmation. */
   matiereId?: unknown;
+  /** Une échéance TIPE : du concours ou du centre (0.90). */
+  sorte?: unknown;
   /** Un rattrapage de colle : ses groupes, son colleur, sa salle. */
   groupes?: unknown;
   colleurId?: unknown;
@@ -176,7 +179,9 @@ export async function POST(request: NextRequest) {
     // **Une matière inconnue est un refus, pas une panne.** Sans ce contrôle
     // la clé étrangère l'attrape, et la route rend 503 « base injoignable »
     // alors que la base va très bien et refuse à raison.
-    const matiereId = texte(corps.matiereId) || null;
+    // Une échéance TIPE n'a pas de matière : tous les encadrants la tiennent.
+    const matiereId = type === NATURE_DU_TIPE ? null : texte(corps.matiereId) || null;
+    const sorte = type === NATURE_DU_TIPE ? sorteDEcheance(corps.sorte) : null;
 
     // **Un devoir porte sa matière** : sans elle, ses notes n'ont pas de
     // colonne au bulletin et sa feuille pas de correcteur.
@@ -207,7 +212,7 @@ export async function POST(request: NextRequest) {
       // la scolarité le temps de se relire.
       await tx
         .insert(periodes)
-        .values({ id, annee, libelle, type, debutLe, finLe, heureDebut, heureFin, matiereId });
+        .values({ id, annee, libelle, type, debutLe, finLe, heureDebut, heureFin, matiereId, sorte });
 
       if (voulues.length > 0) {
         await tx.insert(periodesClasses).values(voulues.map((classeId) => ({ periodeId: id, classeId })));

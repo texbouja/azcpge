@@ -17,7 +17,22 @@
  */
 
 /** Ce qu'une règle engendre — ce qui se répète, semaine après semaine. */
-export const NATURES_DE_REGLE = ['cours', 'td', 'tp', 'preparation'] as const;
+export const NATURES_DE_REGLE = ['cours', 'td', 'tp', 'preparation', 'tipe'] as const;
+
+/**
+ * **Le TIPE** (chantier 0.90) : une séance de la classe, posée par une
+ * règle, **sans matière** — tous ses encadrants y sont. Et une nature de
+ * période, l'**échéance**, qui ne descend pas : elle borne une étape.
+ */
+export const NATURE_DU_TIPE = 'tipe';
+
+/** La sorte d'une échéance TIPE : le concours (portail SCEI), ou le centre. */
+export const SORTES_D_ECHEANCE = ['concours', 'centre'] as const;
+export type SorteDEcheance = (typeof SORTES_D_ECHEANCE)[number];
+
+export function sorteDEcheance(v: unknown): SorteDEcheance {
+  return v === 'concours' ? 'concours' : 'centre';
+}
 
 /** Ce qu'une période pose — ce qui a une durée et pas de récurrence. */
 export const NATURES_DE_PERIODE = [
@@ -29,7 +44,8 @@ export const NATURES_DE_PERIODE = [
   'devoir',
   'concours',
   'colloscope',
-  'colle'
+  'colle',
+  'tipe'
 ] as const;
 
 /**
@@ -70,14 +86,14 @@ export function natureDeColloscope(v: unknown): NatureDeColloscope {
   return v === NATURE_DE_LA_SIMULATION ? NATURE_DE_LA_SIMULATION : NATURE_DE_LA_COLLE;
 }
 
-const SANS_SEANCE: ReadonlySet<string> = new Set([...NATURES_QUI_N_ENCADRENT_QUE, NATURE_DU_RATTRAPAGE]);
+const SANS_SEANCE: ReadonlySet<string> = new Set([...NATURES_QUI_N_ENCADRENT_QUE, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE]);
 
 /** Une période de cette nature pose-t-elle des séances quand on l'intègre ? */
 export function descendEnSeances(nature: string): boolean {
   return !SANS_SEANCE.has(nature);
 }
 
-type NatureSansSeance = (typeof NATURES_QUI_N_ENCADRENT_QUE)[number] | typeof NATURE_DU_RATTRAPAGE;
+type NatureSansSeance = (typeof NATURES_QUI_N_ENCADRENT_QUE)[number] | typeof NATURE_DU_RATTRAPAGE | typeof NATURE_DU_TIPE;
 
 /** Tout ce qu'une séance peut être : ce qui se répète, et ce qui descend. */
 export const NATURES_DE_SEANCE = [
@@ -119,6 +135,8 @@ export function cleDeLaNature(nature: string): string {
   // La séance `colle` naît du colloscope ; `periode_colle` dit le rattrapage.
   if (nature === NATURE_DE_LA_COLLE) return 'type_colle';
   if (nature === NATURE_DE_LA_SIMULATION) return 'type_simulation';
+  // La séance `tipe` naît d'une règle ; `periode_tipe` dit l'échéance.
+  if (nature === NATURE_DU_TIPE) return 'type_tipe';
   return estUneNatureDePeriode(nature) ? `periode_${nature}` : `type_${nature}`;
 }
 
@@ -132,6 +150,7 @@ export const MOT_DE_LA_NATURE: Record<NatureDeSeance, string> = {
   td: 'TD',
   tp: 'TP',
   preparation: 'Préparation',
+  tipe: 'TIPE',
   vacance: 'Vacances',
   concentration: 'Concentration',
   conseil: 'Conseil de classe',

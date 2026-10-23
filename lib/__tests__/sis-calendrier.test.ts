@@ -4,6 +4,7 @@ import {
   comparer,
   dureeIso,
   evenementDeSeance,
+  evenementsDEcheance,
   SeanceIntraduisible,
   titreDeSeance,
   uidDeSeance,
@@ -238,3 +239,41 @@ describe('les bornes de l’année scolaire', () => {
     }
   });
 });
+
+describe('une échéance TIPE devient deux instants (0.90)', () => {
+  const echeance = {
+    id: 'p1',
+    libelle: 'Étape 1',
+    sorte: 'concours',
+    debutLe: '2027-01-15',
+    finLe: '2027-02-05',
+    heureDebut: '09:00',
+    heureFin: '14:00'
+  };
+
+  it('l’ouverture et la clôture, à leur heure murale, sans durée', () => {
+    const [ouverture, cloture] = evenementsDEcheance(echeance).map(evenementDeSeance);
+    expect(ouverture.start).toBe('2027-01-15T09:00:00');
+    expect(cloture.start).toBe('2027-02-05T14:00:00');
+    expect(ouverture.duration).toBe('PT0S');
+    expect(ouverture.timeZone).toBeNull();
+    expect(cloture.title).toBe('TIPE concours · Étape 1 — clôture');
+  });
+
+  it('celle du centre ne se dit pas du concours', () => {
+    const [ouverture] = evenementsDEcheance({ ...echeance, sorte: 'centre' }).map(evenementDeSeance);
+    expect(ouverture.title).toBe('TIPE · Étape 1 — ouverture');
+  });
+
+  it('une durée nulle relue autrement ne se réécrit pas', () => {
+    const voulues = evenementsDEcheance(echeance);
+    const enLigne: EvenementEnLigne[] = voulues.map((v, i) => {
+      const e = evenementDeSeance(v);
+      return { id: `e${i}`, uid: e.uid, title: e.title, start: e.start, duration: i ? null : 'PT0H', locations: null };
+    });
+    const ecart = comparer(enLigne, voulues);
+    expect(ecart.aCorriger).toEqual([]);
+    expect(ecart.aCreer).toEqual([]);
+  });
+});
+

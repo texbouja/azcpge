@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
-import { NATURE_DU_RATTRAPAGE, NATURES_DE_PERIODE } from "@/lib/sis/natures";
+import { NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, NATURES_DE_PERIODE, SORTES_D_ECHEANCE } from "@/lib/sis/natures";
 import { Superposition } from "@/components/sis/superposition";
 
 /**
@@ -34,6 +34,8 @@ export interface PeriodeExistante {
   groupes?: string[];
   colleurId?: string | null;
   salle?: string | null;
+  /** Une échéance TIPE : du concours ou du centre (0.90). */
+  sorte?: string | null;
 }
 
 export interface ModalePeriodeProps {
@@ -73,6 +75,8 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
     colleurs: [],
   });
   const classeDeLaColle = colle ? ([...choisies][0] ?? "") : "";
+  const tipe = type === NATURE_DU_TIPE;
+  const [sorte, setSorte] = useState(periode?.sorte ?? "centre");
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [champsFautifs, setChampsFautifs] = useState<string[]>([]);
@@ -135,6 +139,7 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
       // concours blanc qui couvre plusieurs matières.
       matiereId: type === "devoir" || colle ? matiereId : "",
       ...(colle ? { groupes: [...groupes], colleurId, salle } : {}),
+      ...(tipe ? { sorte } : {}),
     };
 
     try {
@@ -184,6 +189,20 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
             </select>
           </label>
 
+          {tipe && (
+            <fieldset className="space-y-1">
+              <legend className="text-xs text-muted-foreground">{t("champ_sorte")}</legend>
+              <div className="flex gap-3">
+                {SORTES_D_ECHEANCE.map((s) => (
+                  <label key={s} className="inline-flex items-center gap-1.5 text-sm">
+                    <input type="radio" name="sorte" checked={sorte === s} onChange={() => setSorte(s)} />
+                    {t(`sorte_${s}`)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1">
               <span className="text-xs text-muted-foreground">{t("champ_du")}</span>
@@ -197,11 +216,11 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1">
-              <span className="text-xs text-muted-foreground">{t("champ_heure_debut")}</span>
+              <span className="text-xs text-muted-foreground">{t(tipe ? "champ_ouverture" : "champ_heure_debut")}</span>
               <input type="time" value={heureDebut} onChange={(e) => setHeureDebut(e.target.value)} className={champ("heureDebut")} />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs text-muted-foreground">{t("champ_heure_fin")}</span>
+              <span className="text-xs text-muted-foreground">{t(tipe ? "champ_cloture" : "champ_heure_fin")}</span>
               <input type="time" value={heureFin} onChange={(e) => setHeureFin(e.target.value)} className={champ("heureFin")} />
             </label>
           </div>
