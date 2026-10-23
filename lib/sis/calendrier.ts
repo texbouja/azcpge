@@ -62,6 +62,8 @@ export interface SeanceAPousser {
   ponctuel?: boolean;
   /** Le titre, quand il ne se compose pas de la nature et de la matière. */
   titre?: string;
+  /** Le texte de l'événement — la description d'une échéance TIPE, en Markdown. */
+  description?: string | null;
 }
 
 /** La durée d'un événement ponctuel. */
@@ -124,6 +126,7 @@ export interface CorpsEvenement {
   timeZone: null;
   showWithoutTime: false;
   locations?: Record<string, { '@type': 'Location'; name: string }> | null;
+  description?: string;
 }
 
 export function evenementDeSeance(s: SeanceAPousser): CorpsEvenement {
@@ -135,7 +138,8 @@ export function evenementDeSeance(s: SeanceAPousser): CorpsEvenement {
     duration: s.ponctuel ? SANS_DUREE : dureeIso(s.debut, s.fin),
     timeZone: null,
     showWithoutTime: false,
-    locations: s.salle ? { salle: { '@type': 'Location', name: s.salle } } : null
+    locations: s.salle ? { salle: { '@type': 'Location', name: s.salle } } : null,
+    ...(s.description ? { description: s.description } : {})
   };
 }
 
@@ -147,6 +151,7 @@ export interface EvenementEnLigne {
   start?: string | null;
   duration?: string | null;
   locations?: Record<string, { name?: string | null }> | null;
+  description?: string | null;
 }
 
 export interface Ecart {
@@ -204,6 +209,7 @@ export function comparer(enLigne: EvenementEnLigne[], voulues: SeanceAPousser[])
       (deja.title ?? null) !== corps.title ||
       (deja.start ?? null) !== corps.start ||
       dureeLue(deja.duration) !== dureeLue(corps.duration) ||
+      (deja.description || null) !== (corps.description || null) ||
       salleDe(deja) !== salleVoulue
     ) {
       ecart.aCorriger.push({ id: deja.id, corps });
@@ -243,10 +249,11 @@ export function evenementsDEcheance(e: {
   finLe: string;
   heureDebut: string;
   heureFin: string;
+  description?: string | null;
 }): SeanceAPousser[] {
   const quoi = e.sorte === 'concours' ? `TIPE concours · ${e.libelle}` : `TIPE · ${e.libelle}`;
   const instant = (jour: string, heure: string) => `${jour} ${heure.slice(0, 5)}:00`;
-  const commun = { type: NATURE_DU_TIPE, salle: null, groupe: null, matiere: null, libellePeriode: e.libelle, ponctuel: true };
+  const commun = { type: NATURE_DU_TIPE, salle: null, groupe: null, matiere: null, libellePeriode: e.libelle, ponctuel: true, description: e.description ?? null };
   return [
     { ...commun, id: `echeance-${e.id}-ouverture`, debut: instant(e.debutLe, e.heureDebut), fin: instant(e.debutLe, e.heureDebut), titre: `${quoi} — ouverture` },
     { ...commun, id: `echeance-${e.id}-cloture`, debut: instant(e.finLe, e.heureFin), fin: instant(e.finLe, e.heureFin), titre: `${quoi} — clôture` }

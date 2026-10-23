@@ -103,6 +103,8 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
     const matiereId = type === NATURE_DU_TIPE ? null : corps.matiereId === undefined ? avant.matiereId : texte(corps.matiereId) || null;
     // La sorte d'une échéance TIPE ; vide pour toute autre nature (0.90).
     const sorte = type !== NATURE_DU_TIPE ? null : sorteDEcheance(corps.sorte === undefined ? avant.sorte : corps.sorte);
+    const description =
+      type !== NATURE_DU_TIPE ? null : typeof corps.description === 'string' ? corps.description.trim().slice(0, 4000) || null : avant.description;
 
     if (!estUneNatureDePeriode(type)) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
     if (finLe < debutLe) return NextResponse.json({ error: 'dates_inversees', champs: ['finLe'] }, { status: 400 });
@@ -175,6 +177,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
           heureFin,
           matiereId,
           sorte,
+          description,
           etat: 'planifiee',
           integreeLe: null
         })

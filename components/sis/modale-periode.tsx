@@ -36,6 +36,8 @@ export interface PeriodeExistante {
   salle?: string | null;
   /** Une échéance TIPE : du concours ou du centre (0.90). */
   sorte?: string | null;
+  /** Ce que l'élève y fait, en Markdown (0.90). */
+  description?: string | null;
 }
 
 export interface ModalePeriodeProps {
@@ -77,6 +79,7 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
   const classeDeLaColle = colle ? ([...choisies][0] ?? "") : "";
   const tipe = type === NATURE_DU_TIPE;
   const [sorte, setSorte] = useState(periode?.sorte ?? "centre");
+  const [description, setDescription] = useState(periode?.description ?? "");
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [champsFautifs, setChampsFautifs] = useState<string[]>([]);
@@ -139,7 +142,7 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
       // concours blanc qui couvre plusieurs matières.
       matiereId: type === "devoir" || colle ? matiereId : "",
       ...(colle ? { groupes: [...groupes], colleurId, salle } : {}),
-      ...(tipe ? { sorte } : {}),
+      ...(tipe ? { sorte, description } : {}),
     };
 
     try {
@@ -337,6 +340,21 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
               ))}
             </div>
           </fieldset>
+          )}
+
+          {tipe && (
+            <label className="block space-y-1">
+              <span className="text-xs text-muted-foreground" title={t("champ_description_aide")}>
+                {t("champ_description")}
+              </span>
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={6}
+                maxLength={4000}
+                className={cn(champ("description"), "font-mono text-xs")}
+              />
+            </label>
           )}
 
           {periode?.etat === "integree" && (

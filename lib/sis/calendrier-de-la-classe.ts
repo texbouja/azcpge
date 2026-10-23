@@ -61,7 +61,8 @@ export async function pousserLaClasse(creds: StalwartCredentials, base: Base, cl
       debutLe: periodes.debutLe,
       finLe: periodes.finLe,
       heureDebut: periodes.heureDebut,
-      heureFin: periodes.heureFin
+      heureFin: periodes.heureFin,
+      description: periodes.description
     })
     .from(periodes)
     .innerJoin(periodesClasses, eq(periodesClasses.periodeId, periodes.id))

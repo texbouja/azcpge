@@ -45,7 +45,8 @@ export async function GET(request: NextRequest) {
         heureFin: periodes.heureFin,
         etat: periodes.etat,
         matiereId: periodes.matiereId,
-        sorte: periodes.sorte
+        sorte: periodes.sorte,
+        description: periodes.description
       })
       .from(periodes)
       // Dans l'ordre des dates, parce que c'est l'ordre dans lequel l'année
@@ -131,6 +132,8 @@ interface Corps {
   matiereId?: unknown;
   /** Une échéance TIPE : du concours ou du centre (0.90). */
   sorte?: unknown;
+  /** Ce que l'élève y fait, en Markdown (0.90). */
+  description?: unknown;
   /** Un rattrapage de colle : ses groupes, son colleur, sa salle. */
   groupes?: unknown;
   colleurId?: unknown;
@@ -182,6 +185,7 @@ export async function POST(request: NextRequest) {
     // Une échéance TIPE n'a pas de matière : tous les encadrants la tiennent.
     const matiereId = type === NATURE_DU_TIPE ? null : texte(corps.matiereId) || null;
     const sorte = type === NATURE_DU_TIPE ? sorteDEcheance(corps.sorte) : null;
+    const description = type === NATURE_DU_TIPE && typeof corps.description === 'string' ? corps.description.trim().slice(0, 4000) || null : null;
 
     // **Un devoir porte sa matière** : sans elle, ses notes n'ont pas de
     // colonne au bulletin et sa feuille pas de correcteur.
@@ -212,7 +216,7 @@ export async function POST(request: NextRequest) {
       // la scolarité le temps de se relire.
       await tx
         .insert(periodes)
-        .values({ id, annee, libelle, type, debutLe, finLe, heureDebut, heureFin, matiereId, sorte });
+        .values({ id, annee, libelle, type, debutLe, finLe, heureDebut, heureFin, matiereId, sorte, description });
 
       if (voulues.length > 0) {
         await tx.insert(periodesClasses).values(voulues.map((classeId) => ({ periodeId: id, classeId })));

@@ -184,7 +184,7 @@ async function evenementsEnLigne(
           {
             accountId: compte,
             ids: tas,
-            properties: ['id', 'uid', 'title', 'start', 'duration', 'locations', 'calendarIds']
+            properties: ['id', 'uid', 'title', 'start', 'duration', 'locations', 'description', 'calendarIds']
           },
           'g'
         ]

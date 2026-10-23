@@ -93,7 +93,9 @@ export const periodes = pgTable('periodes', {
    * **La sorte d'une échéance TIPE** (0.90) : `concours` (le portail SCEI)
    * ou `centre`. Vide pour toute autre nature.
    */
-  sorte: text('sorte')
+  sorte: text('sorte'),
+  /** Ce que l'élève y fait, en Markdown tel qu'écrit (0.90, 24 oct.). */
+  description: text('description')
 });
 
 export const periodesClasses = pgTable('periodes_classes', {

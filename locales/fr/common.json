@@ -5270,6 +5270,8 @@
     "sorte_centre": "Centre",
     "champ_ouverture": "Ouverture",
     "champ_cloture": "Clôture",
+    "champ_description": "Description",
+    "champ_description_aide": "Markdown : une liste par « - » en début de ligne",
     "echeance_publier": "Publier",
     "echeance_publier_aide": "Écrire l’échéance dans le calendrier des classes visées",
     "echeance_publiee": "Publiée dans {n} calendrier(s)",

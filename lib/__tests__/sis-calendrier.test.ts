@@ -275,5 +275,19 @@ describe('une échéance TIPE devient deux instants (0.90)', () => {
     expect(ecart.aCorriger).toEqual([]);
     expect(ecart.aCreer).toEqual([]);
   });
-});
 
+  it('sa description voyage avec l’événement, et se corrige', () => {
+    const avec = evenementsDEcheance({ ...echeance, description: '- MCOT\n- Titre' });
+    const e = evenementDeSeance(avec[0]);
+    expect(e.description).toBe('- MCOT\n- Titre');
+    const enLigne: EvenementEnLigne[] = [{ id: 'x', uid: e.uid, title: e.title, start: e.start, duration: e.duration, locations: null, description: null }];
+    expect(comparer(enLigne, [avec[0]]).aCorriger).toHaveLength(1);
+  });
+
+  it('une séance sans description ne se réécrit pas pour autant', () => {
+    const s = seance();
+    const e = evenementDeSeance(s);
+    expect('description' in e).toBe(false);
+    expect(comparer([{ id: 'x', uid: e.uid, title: e.title, start: e.start, duration: e.duration, locations: null, description: null }], [s]).aCorriger).toEqual([]);
+  });
+});

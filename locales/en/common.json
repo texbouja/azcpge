@@ -5270,6 +5270,8 @@
     "sorte_centre": "School",
     "champ_ouverture": "Opens",
     "champ_cloture": "Closes",
+    "champ_description": "Description",
+    "champ_description_aide": "Markdown: start a line with “- ” for a list",
     "echeance_publier": "Publish",
     "echeance_publier_aide": "Write the deadline into the calendars of its classes",
     "echeance_publiee": "Published to {n} calendar(s)",

@@ -8,6 +8,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
 import { cn, formatFileSize } from "@/lib/utils";
 import { refusDeQuota, type RefusDeQuota } from "@/lib/quota/refus";
+import { TexteDeMessage } from "@/components/fils/texte";
 
 /**
  * **Suivi des élèves** (chantier 0.90, lots 6 et 7) — les cartes TIPE. La
@@ -36,6 +37,7 @@ interface Echeance {
   finLe: string;
   heureDebut: string;
   heureFin: string;
+  description: string | null;
   classeIds: string[];
 }
 
@@ -383,7 +385,7 @@ function Detail({
       {echeances.length > 0 && (
         <div className="space-y-1">
           <h3 className="text-xs font-medium text-muted-foreground">{t("tipe_echeances")}</h3>
-          <ul className="space-y-0.5 text-sm">
+          <ul className="space-y-2 text-sm">
             {echeances.map((e) => {
               const passee = cloture(e) < etat.maintenant;
               return (
@@ -393,6 +395,11 @@ function Detail({
                     {court(e.debutLe)} {e.heureDebut.slice(0, 5)} → {court(e.finLe)} {e.heureFin.slice(0, 5)}
                   </span>
                   {e.sorte === "concours" && <span className="text-xs text-muted-foreground">{t("sorte_concours")}</span>}
+                  {e.description && (
+                    <div className="mt-1 w-full ps-2 font-normal">
+                      <TexteDeMessage texte={e.description} />
+                    </div>
+                  )}
                 </li>
               );
             })}

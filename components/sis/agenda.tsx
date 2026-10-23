@@ -8,6 +8,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { ModalePeriode, type PeriodeExistante } from "@/components/sis/modale-periode";
 import { descendEnSeances, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE } from "@/lib/sis/natures";
+import { TexteDeMessage } from "@/components/fils/texte";
 
 /**
  * **L'agenda — les périodes de l'année.**
@@ -46,6 +47,8 @@ interface Periode {
   salle: string | null;
   /** Une échéance TIPE : `concours` ou `centre` (0.90). */
   sorte: string | null;
+  /** Ce que l'élève y fait, en Markdown (0.90). */
+  description: string | null;
 }
 
 export function Agenda() {
@@ -235,6 +238,11 @@ export function Agenda() {
                     : p.classes.filter(Boolean).join(", ")}
                   {p.type === NATURE_DU_RATTRAPAGE && p.groupes.length > 0 && <> · {p.groupes.join(", ")}</>}
                 </div>
+                {p.description && (
+                  <div className="mt-2">
+                    <TexteDeMessage texte={p.description} />
+                  </div>
+                )}
                 {p.type === NATURE_DU_RATTRAPAGE && (p.colleur || p.salle) && (
                   <div className="mt-1 text-xs text-muted-foreground">
                     {[p.colleur, p.salle].filter(Boolean).join(" · ")}

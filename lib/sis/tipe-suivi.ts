@@ -35,6 +35,8 @@ export interface EcheanceTipe {
   finLe: string;
   heureDebut: string;
   heureFin: string;
+  /** Ce que l'élève y fait, en Markdown. */
+  description: string | null;
   classeIds: string[];
 }
 
@@ -135,6 +137,7 @@ export async function echeancesDesClasses(base: Base, annee: string, classeIds: 
       finLe: periodes.finLe,
       heureDebut: periodes.heureDebut,
       heureFin: periodes.heureFin,
+      description: periodes.description,
       classeId: periodesClasses.classeId
     })
     .from(periodes)
@@ -145,7 +148,7 @@ export async function echeancesDesClasses(base: Base, annee: string, classeIds: 
   for (const e of l) {
     const deja = parId.get(e.id);
     if (deja) deja.classeIds.push(e.classeId);
-    else parId.set(e.id, { id: e.id, libelle: e.libelle, sorte: e.sorte, debutLe: e.debutLe, finLe: e.finLe, heureDebut: e.heureDebut, heureFin: e.heureFin, classeIds: [e.classeId] });
+    else parId.set(e.id, { id: e.id, libelle: e.libelle, sorte: e.sorte, debutLe: e.debutLe, finLe: e.finLe, heureDebut: e.heureDebut, heureFin: e.heureFin, description: e.description, classeIds: [e.classeId] });
   }
   return [...parId.values()];
 }
