@@ -11,6 +11,7 @@ import {
   FileText,
   Gavel,
   GraduationCap,
+  Lightbulb,
   Grid3x3,
   MessageSquareText,
   MessageSquareWarning,
@@ -379,6 +380,17 @@ const AUDIMAT: EcranSis = {
   vide: "audimat_vide",
 };
 
+/**
+ * **Le TIPE** (chantier 0.90) — *Encadrement*, l'écran de la direction : une
+ * carte par encadrant, ses élèves cochés par classe.
+ */
+const TIPE_ENCADREMENT: EcranSis = {
+  id: "tipe_encadrement",
+  href: "/sis/tipe-encadrement",
+  icone: Lightbulb,
+  vide: "tipe_vide",
+};
+
 const FICHE: EcranSis = {
   id: "fiche",
   href: "/sis/fiche",
@@ -442,6 +454,7 @@ export const ECRANS: EcranSis[] = [
   RECLAMATIONS,
   JOURNAL,
   AUDIMAT,
+  TIPE_ENCADREMENT,
   FICHE
 ];
 
@@ -469,6 +482,8 @@ export const THEMES: ThemeSis[] = [
    * **La gestion de la plateforme** (0.80) : ce qu'on traite et ce qu'on
    * observe, hors de la vie des classes.
    */
+  /** **Le TIPE** (0.90) : un domaine à lui, qui aura ses suites. */
+  { id: "tipe", ecrans: [TIPE_ENCADREMENT] },
   { id: "gestion", ecrans: [RECLAMATIONS, JOURNAL, AUDIMAT] },
   { id: "moi", ecrans: [FICHE] },
 ];

@@ -39,7 +39,7 @@ export interface SisSidebarProps {
 }
 
 /** Une teinte par section : repliée, la barre se lit encore par groupes. */
-const TEINTE_DU_THEME: Record<string, Teinte> = { annuaire: "bleu", temps: "violet", scolarite: "emeraude", moi: "ambre" };
+const TEINTE_DU_THEME: Record<string, Teinte> = { annuaire: "bleu", temps: "violet", scolarite: "emeraude", tipe: "rose", moi: "ambre" };
 
 export function SisSidebar({ themes, cheminActif, onChoisir, repliee = false }: SisSidebarProps) {
   const t = useTranslations("sis");
