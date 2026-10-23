@@ -31,7 +31,7 @@ import type { Garde } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { liensDeLEcran } from '@/lib/sis/liens';
 import { suiviDesEleves, suiviVide } from '@/lib/sis/suivi';
-import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
+import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { nomAffiche } from '@/lib/sis/noms';
 import { definitions, pourNature } from '@/lib/sis/attributs';
@@ -40,6 +40,7 @@ import { groupeDeColleDeLInscription } from '@/lib/sis/groupes-de-colle';
 import { cohortesDuCompte, elevesParCohorte, lireLeTableauDesCohortes } from '@/lib/sis/cohortes-portee';
 import { groupeDeLInscription } from '@/lib/sis/groupes-de-serie';
 import { elevesEncadresPar } from '@/lib/sis/tipe-en-base';
+import { sectionsTipe, type SectionTipe } from '@/lib/sis/tipe-suivi';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -108,6 +109,8 @@ export interface FicheEleve {
   detail: DetailEleve | null;
   matieres: MatiereDeFiche[];
   absences: { justifiees: number; nonJustifiees: number };
+  /** Le TIPE de l'élève (0.90) : à tout lecteur de la fiche, sans les pièces. */
+  tipe: SectionTipe | null;
 }
 
 export type ChargementDesFiches =
@@ -245,6 +248,14 @@ export async function chargerLesFichesDeClasse(
     }
   }
 
+  const tipes = await sectionsTipe(
+    base,
+    annee,
+    classeId,
+    idsDesEleves,
+    heureMuraleDuCentre(new Date(), configuration.fuseau).replace('T', ' ')
+  );
+
   const fiches: FicheEleve[] = eleves.map((e) => {
     const suivi = suivis.get(e.personneId) ?? suiviVide();
 
@@ -264,7 +275,8 @@ export async function chargerLesFichesDeClasse(
           }
         : null,
       matieres: suivi.matieres,
-      absences: suivi.absences
+      absences: suivi.absences,
+      tipe: tipes.get(e.personneId) ?? null
     };
   });
 

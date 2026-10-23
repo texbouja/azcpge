@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import { ChevronDown, Loader2, Search, UserRound } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
-import { Fiche } from "@/components/sis/fiche";
+import { blocTipe, Fiche } from "@/components/sis/fiche";
+import type { SectionTipe } from "@/lib/sis/tipe-suivi";
 import { cn } from "@/lib/utils";
 
 /**
@@ -68,6 +69,8 @@ interface FicheEleve {
   detail: DetailEleve | null;
   matieres: MatiereDeFiche[];
   absences: { justifiees: number; nonJustifiees: number };
+  /** Le TIPE (0.90) : titre, matière, encadrant, prochaine échéance. */
+  tipe: SectionTipe | null;
 }
 
 interface Etat {
@@ -329,8 +332,9 @@ function CarteEleve({ fiche }: { fiche: FicheEleve }) {
               telephone,
               mailSecondaire: fiche.detail?.mailSecondaire,
             }}
-            blocs={
-              fiche.detail
+            blocs={[
+              ...(fiche.tipe ? [blocTipe(fiche.tipe, t)] : []),
+              ...(fiche.detail
                 ? [
                     {
                       titre: t("classes_section_scolarite"),
@@ -345,8 +349,8 @@ function CarteEleve({ fiche }: { fiche: FicheEleve }) {
                       donnees: autres.map((c) => ({ libelle: c.libelle, valeur: c.valeur, type: c.type })),
                     },
                   ]
-                : []
-            }
+                : []),
+            ]}
             usage="joindre"
             statut={fiche.detail?.statut ?? null}
             suivi={{ matieres: fiche.matieres, absences: fiche.absences }}

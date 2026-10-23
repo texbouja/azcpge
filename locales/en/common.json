@@ -4779,6 +4779,8 @@
     "tipe_accepter_aide": "The student moves to the class's default supervisor in this subject",
     "tipe_refuser": "Refuse",
     "tipe_titre": "Topic title",
+    "tipe_encadrant": "Supervisor",
+    "tipe_prochaine_echeance": "Next deadline",
     "tipe_retirer_demande": "Withdraw request",
     "tipe_changer_de_matiere": "Change subject",
     "tipe_demander": "Request",

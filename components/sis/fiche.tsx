@@ -1,5 +1,6 @@
 "use client";
 
+import type { SectionTipe } from "@/lib/sis/tipe-suivi";
 import { useState } from "react";
 import { BoutonVoirCommeLaPersonne } from "@/components/identite/voir-comme";
 import { useTranslations } from "next-intl";
@@ -386,4 +387,26 @@ function Donnees({ valeurs }: { valeurs: DonneeDeFiche[] }) {
       ))}
     </dl>
   );
+}
+
+/**
+ * **La section TIPE d'une fiche** (0.90, lot 8) — titre, matière,
+ * encadrant, prochaine échéance ; les pièces restent sur la carte TIPE.
+ */
+export function blocTipe(s: SectionTipe, t: (cle: string) => string): BlocDeFiche {
+  const p = s.prochaine;
+  return {
+    titre: t("theme_tipe"),
+    donnees: [
+      { libelle: t("tipe_titre"), valeur: s.titre },
+      { libelle: t("champ_matiere"), valeur: s.matiere },
+      { libelle: t("tipe_encadrant"), valeur: s.encadrant },
+      {
+        libelle: t("tipe_prochaine_echeance"),
+        valeur: p
+          ? `${p.libelle} · ${p.finLe.slice(8, 10)}/${p.finLe.slice(5, 7)} ${p.heureFin.slice(0, 5)}${p.sorte === "concours" ? ` · ${t("sorte_concours")}` : ""}`
+          : null,
+      },
+    ],
+  };
 }

@@ -11,7 +11,8 @@ import { suiviDesEleves, type Suivi } from '@/lib/sis/suivi';
 import { porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { liensDeLEcran } from '@/lib/sis/liens';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
-import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
+import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
+import { sectionsTipe, type SectionTipe } from '@/lib/sis/tipe-suivi';
 import { logger } from '@/lib/logger';
 import { groupeDeColleDeLInscription } from '@/lib/sis/groupes-de-colle';
 import { groupeDeLInscription } from '@/lib/sis/groupes-de-serie';
@@ -124,6 +125,8 @@ export async function GET(request: NextRequest) {
      * plus sans classe — un candidat n'a pas encore de scolarité à suivre.
      */
     let suivi: Suivi | null = null;
+    // Le TIPE de l'élève (0.90) : titre, matière, encadrant, prochaine échéance.
+    let tipe: SectionTipe | null = null;
 
     if (nature === 'eleve' && personne.classeId) {
       const configuration = await lireLaConfiguration(base);
@@ -148,6 +151,9 @@ export async function GET(request: NextRequest) {
       });
 
       suivi = suivis.get(personne.id) ?? null;
+      tipe =
+        (await sectionsTipe(base, annee, personne.classeId, [personne.id], heureMuraleDuCentre(new Date(), configuration.fuseau).replace('T', ' '))).get(personne.id) ??
+        null;
       // Les observations du colleur sont du rapport, qu'il publie : l'élève
       // les lit dans ses rapports, pas sur sa fiche (0.22.2, lot 4).
       if (suivi) suivi = { ...suivi, colles: suivi.colles.map((m) => ({ ...m, colles: m.colles.map((c) => ({ ...c, observations: null })) })) };
@@ -164,6 +170,7 @@ export async function GET(request: NextRequest) {
       affectations: sesAffectations,
       attributs: attributs.filter((a) => a.valeur !== null),
       suivi,
+      tipe,
       roles: verdict.garde.session.roles
     });
   } catch (error) {

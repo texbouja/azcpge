@@ -1,7 +1,7 @@
 import { and, asc, count, eq, inArray, isNull } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { baseSis } from '@/db/client';
-import { classes, inscriptions, matieres, periodes, periodesClasses, personnes, tipeDemandes, tipePieces, tipeSujets } from '@/db/schema';
+import { inscriptions, matieres, periodes, periodesClasses, personnes, tipeDemandes, tipePieces, tipeSujets } from '@/db/schema';
 import { NATURE_DU_TIPE } from '@/lib/sis/natures';
 import { classesDuTipe, encadrantsParDefaut, type Deplacement } from '@/lib/sis/tipe-en-base';
 
@@ -248,8 +248,46 @@ export async function trancher(
   });
 }
 
-/** Les classes, par leur nom — pour les avis. */
-export async function nomDeLaClasse(base: Base, classeId: string): Promise<string | null> {
-  const [c] = await base.select({ nom: classes.nom }).from(classes).where(eq(classes.id, classeId)).limit(1);
-  return c?.nom ?? null;
+/** **La section TIPE d'une fiche** (0.90, lot 8) : titre, matière, encadrant, prochaine échéance — jamais les pièces. */
+export interface SectionTipe {
+  titre: string | null;
+  matiere: string | null;
+  encadrant: string | null;
+  prochaine: { libelle: string; finLe: string; heureFin: string; sorte: string | null } | null;
+}
+
+/**
+ * Les sections TIPE de ces élèves d'une classe, à cette heure murale du
+ * centre (`AAAA-MM-JJ HH:MM`). Rien pour une classe hors du TIPE.
+ */
+export async function sectionsTipe(base: Base, annee: string, classeId: string, eleveIds: string[], maintenant: string): Promise<Map<string, SectionTipe>> {
+  if (!eleveIds.length || !(await classesDuTipe(base, annee)).some((c) => c.id === classeId)) return new Map();
+  const encadrant = alias(personnes, 'encadrant');
+  const sujets = await base
+    .select({
+      eleveId: tipeSujets.eleveId,
+      titre: tipeSujets.titre,
+      matiere: matieres.nom,
+      encadrantNom: encadrant.nom,
+      encadrantPrenom: encadrant.prenom
+    })
+    .from(tipeSujets)
+    .leftJoin(matieres, eq(matieres.id, tipeSujets.matiereId))
+    .leftJoin(encadrant, eq(encadrant.id, tipeSujets.encadrantId))
+    .where(and(eq(tipeSujets.annee, annee), inArray(tipeSujets.eleveId, eleveIds)));
+  const prochaine = (await echeancesDesClasses(base, annee, [classeId])).find((e) => `${e.finLe} ${e.heureFin.slice(0, 5)}` >= maintenant) ?? null;
+  return new Map(
+    eleveIds.map((id) => {
+      const s = sujets.find((x) => x.eleveId === id);
+      return [
+        id,
+        {
+          titre: s?.titre ?? null,
+          matiere: s?.matiere ?? null,
+          encadrant: s?.encadrantNom ? `${s.encadrantNom} ${s.encadrantPrenom ?? ''}`.trim() : null,
+          prochaine: prochaine ? { libelle: prochaine.libelle, finLe: prochaine.finLe, heureFin: prochaine.heureFin, sorte: prochaine.sorte } : null
+        }
+      ];
+    })
+  );
 }

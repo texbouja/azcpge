@@ -4779,6 +4779,8 @@
     "tipe_accepter_aide": "L’élève passe à l’encadrant par défaut de sa classe dans cette matière",
     "tipe_refuser": "Refuser",
     "tipe_titre": "Titre du sujet",
+    "tipe_encadrant": "Encadrant",
+    "tipe_prochaine_echeance": "Prochaine échéance",
     "tipe_retirer_demande": "Retirer la demande",
     "tipe_changer_de_matiere": "Changer de matière",
     "tipe_demander": "Demander",

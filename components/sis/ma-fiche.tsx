@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { HistoriqueAssistance } from "@/components/identite/voir-comme";
 import { useTranslations } from "next-intl";
 import { Loader2, AlertTriangle, UserRound } from "lucide-react";
-import { Fiche, type DonneeDeFiche, type SuiviDeFiche } from "@/components/sis/fiche";
+import { blocTipe, Fiche, type DonneeDeFiche, type SuiviDeFiche } from "@/components/sis/fiche";
+import type { SectionTipe } from "@/lib/sis/tipe-suivi";
 import { Reclamation } from "@/components/sis/reclamation";
 import { cn } from "@/lib/utils";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -57,6 +58,7 @@ export function MaFiche() {
     affectations: Affectation[];
     attributs: Attribut[];
     suivi: SuiviDeFiche | null;
+    tipe?: SectionTipe | null;
     roles: string[];
   } | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -180,6 +182,7 @@ export function MaFiche() {
         contact={{ email: p.email, telephone, mailSecondaire: p.mailSecondaire }}
         blocs={[
           { titre: t("classes_section_scolarite"), donnees: scolarite },
+          ...(fiche.tipe ? [blocTipe(fiche.tipe, t)] : []),
           { titre: t("champ_affectations"), donnees: enseignement },
           {
             titre: t("classes_section_champs"),
