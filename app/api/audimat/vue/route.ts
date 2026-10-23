@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { identiteDuSocle } from '@/lib/identite/mode';
-import { estDeDemonstration } from '@/lib/identite/voir-comme';
 import { getClientIP } from '@/lib/admin/session';
 import { envoiAUmami, lireVisite } from '@/lib/audimat/collecte';
 import { logger } from '@/lib/logger';
@@ -29,7 +28,7 @@ export async function POST(request: NextRequest) {
     const session = await identite().api.getSession({ headers: request.headers }).catch(() => null);
     if (!session) return new NextResponse(null, { status: 204 });
     const assiste = (session.session as { impersonatedBy?: string | null }).impersonatedBy;
-    if (assiste || estDeDemonstration(session.user.email)) return new NextResponse(null, { status: 204 });
+    if (assiste) return new NextResponse(null, { status: 204 });
 
     const reponse = await fetch(`${url}/api/send`, {
       method: 'POST',

@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * lien ; au-delà, un lien neuf annule l'ancien (0.18).
  */
 vi.mock('@/lib/identite/mode', () => ({ urlDuSocle: () => 'https://socle' }));
-vi.mock('@/lib/identite/voir-comme', () => ({ estDeDemonstration: () => false }));
 
 const HEURE = 3600 * 1000;
 const SEPT_JOURS = 7 * 24 * HEURE;

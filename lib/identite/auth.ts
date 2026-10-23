@@ -27,7 +27,7 @@ import { baseSis } from '@/db/client';
 import * as schema from '@/db/schema/identite';
 import { CHEMIN_IDENTITE, urlDuSocle } from '@/lib/identite/mode';
 import { rolesDuSocle } from '@/lib/identite/roles';
-import { compteAdmis, estDeDemonstration, sessionAdmise, voirComme } from '@/lib/identite/voir-comme';
+import { voirComme } from '@/lib/identite/voir-comme';
 import { and, eq } from 'drizzle-orm';
 import { dureeDeSession, DUREE_RESTER_CONNECTE_S } from '@/lib/identite/duree-de-session';
 import { apresLeRetourDeGoogle, avantLeSecondFacteur } from '@/lib/identite/second-facteur';
@@ -88,13 +88,8 @@ function construire() {
     databaseHooks: {
       account: {
         create: {
-          // Les comptes de démonstration n'entrent que par *Voir comme* (0.22.3).
-          before: async (compte) => ((await compteAdmis(compte, lireLUtilisateur)) ? undefined : false),
           after: async (compte) => noterLArrivee(compte.userId)
         }
-      },
-      session: {
-        create: { before: async (session) => ((await sessionAdmise(session, lireLUtilisateur)) ? undefined : false) }
       },
     },
     // L'adresse du client : celle que nginx pose lui-même (`X-Real-IP`), pas
@@ -129,10 +124,6 @@ function construire() {
       before: createAuthMiddleware(async (ctx) => {
         // Lier Google, retirer le TOTP : la règle des rôles qui administrent (0.15.2, B4).
         await avantLeSecondFacteur(ctx);
-        // Une adresse de démonstration ne se nomme à aucune porte — connexion,
-        // lien, réinitialisation : elle n'entre que par *Voir comme* (0.22.3).
-        const nommee = (ctx.body as { email?: unknown } | undefined)?.email;
-        if (typeof nommee === 'string' && estDeDemonstration(nommee.trim())) throw new APIError('FORBIDDEN', { message: 'demonstration' });
         if (ROUTES_D_ENTREE.has(ctx.path)) {
           const adresse = ctx.headers?.get('x-real-ip');
           if (adresse && (await estBannie(adresse))) throw new APIError('FORBIDDEN', { message: 'adresse_bannie' });
@@ -228,12 +219,6 @@ type Identite = ReturnType<typeof construire>;
 let instance: Identite | undefined;
 
 /** L'instance Better Auth du socle. Jette si l'identité du socle n'est pas déclarée. */
-
-/** Un compte, lu par son identifiant : ce que les gardes de la démonstration regardent. */
-async function lireLUtilisateur(id: string): Promise<{ email: string; role: string | null } | null> {
-  const [u] = await baseSis().select({ email: schema.user.email, role: schema.user.role }).from(schema.user).where(eq(schema.user.id, id)).limit(1);
-  return u ?? null;
-}
 
 export function identite(): Identite {
   if (!instance) instance = construire();

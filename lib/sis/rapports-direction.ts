@@ -135,8 +135,6 @@ export async function rapportsDeLaDirection(
         gte(seances.debut, `${du}T00:00:00`),
         lt(seances.debut, `${jourDecale(au, 1)}T00:00:00`),
         eq(seances.type, nature),
-        // La démonstration n'entre dans aucun écran réel (0.16).
-        eq(classes.demonstration, false),
         // La tenue validée : la clôture, ou le délai de 24 h passé (0.22, lot 7.1).
         sql`(${collesClotures.creneauId} IS NOT NULL OR ${seances.fin} + interval '24 hours' <= ${maintenant.replace('T', ' ')}::timestamp)`
       )

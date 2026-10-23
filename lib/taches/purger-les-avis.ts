@@ -55,7 +55,7 @@ async function avecPatience<T>(faire: () => Promise<T | null>): Promise<T | null
 type Reponse = [string, Record<string, unknown>, string];
 
 export async function purgerLesAvis({ sql, creds, pourDeVrai, journal }: ContexteDeTache): Promise<number> {
-  const lignes = (await sql`SELECT lower(email) AS email FROM personnes WHERE NOT demonstration AND email IS NOT NULL`) as unknown as Array<{ email: string }>;
+  const lignes = (await sql`SELECT lower(email) AS email FROM personnes WHERE email IS NOT NULL`) as unknown as Array<{ email: string }>;
   const adresses = [...new Set([...lignes.map((l) => l.email.trim()), creds.username.trim().toLowerCase()])];
   const comptes = await constaterComptes(creds, adresses);
   journal(`${adresses.length} adresse(s), ${comptes.size} compte(s) dans Stalwart.`);
@@ -131,7 +131,7 @@ async function purgerLesPlanchesOrphelines(
     ((await sql`SELECT noeud FROM colles_depots`) as unknown as Array<{ noeud: string }>).map((r) => r.noeud)
   );
   const colleurs = (await sql`
-    SELECT DISTINCT lower(p.email) AS email FROM colles_creneaux cr JOIN personnes p ON p.id = cr.colleur_id WHERE NOT p.demonstration
+    SELECT DISTINCT lower(p.email) AS email FROM colles_creneaux cr JOIN personnes p ON p.id = cr.colleur_id
   `) as unknown as Array<{ email: string }>;
 
   let total = 0;

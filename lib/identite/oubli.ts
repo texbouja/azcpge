@@ -64,7 +64,7 @@ export async function envoyerLeLienDOubli(utilisateur: { id: string; email: stri
     const [personne] = await base
       .select({ id: personnes.id, prenom: personnes.prenom, mailSecondaire: personnes.mailSecondaire })
       .from(personnes)
-      .where(and(sql`lower(${personnes.email}) = ${adresse}`, eq(personnes.demonstration, false)))
+      .where(and(sql`lower(${personnes.email}) = ${adresse}`))
       .limit(1);
     if (!personne?.mailSecondaire) {
       logger.info('Identité : mot de passe oublié, sans adresse personnelle', { adresse });

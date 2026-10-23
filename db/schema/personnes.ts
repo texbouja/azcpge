@@ -31,8 +31,6 @@ export const personnes = pgTable(
     id: text('id').primaryKey(),
     /** L'adresse du centre. L'identité, et la clé de liaison. */
     email: text('email').notNull(),
-    /** **Une personne fictive** de la démonstration (0.16) : absente des listes réelles. */
-    demonstration: boolean('demonstration').notNull().default(false),
     /** Le canal d'invitation, et rien d'autre. Peut manquer. */
     mailSecondaire: text('mail_secondaire'),
     /**
@@ -84,12 +82,7 @@ export const classes = pgTable(
      * normalisation aurait servi huit classes sur neuf et laissé la neuvième
      * sans calendrier, en silence.
      */
-    adresseGroupe: text('adresse_groupe'),
-    /**
-     * **La classe de démonstration** (0.16) : fictive, absente de tout écran
-     * réel ; seuls les comptes de démonstration la voient.
-     */
-    demonstration: boolean('demonstration').notNull().default(false)
+    adresseGroupe: text('adresse_groupe')
   },
   (table) => [uniqueIndex('classes_annee_nom').on(table.annee, table.nom)]
 );

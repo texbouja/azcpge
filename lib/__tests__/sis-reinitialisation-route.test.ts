@@ -91,12 +91,6 @@ describe('réinitialiser le mot de passe', () => {
     expect(etat.liens).toEqual([]);
   });
 
-  it('un compte de démonstration n’existe pas ici', async () => {
-    etat.personne = { ...etat.personne!, email: 'demo.eleve@mpstar.ma' };
-    expect((await POST(requete, ctx)).status).toBe(404);
-    expect(etat.liens).toEqual([]);
-  });
-
   it('sans adresse personnelle, rien ne se retire', async () => {
     etat.personne = { ...etat.personne!, mailSecondaire: null };
     const r = await POST(requete, ctx);

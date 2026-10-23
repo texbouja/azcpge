@@ -50,21 +50,17 @@ export async function GET(request: NextRequest) {
 
     // Tout ce qui peut attendre à cet instant — sept jours de retard, les
     // planches de demain — et tous les jours de la vue, pour ce qui y est à
-    // venir ou terminé. Le responsable borne déjà à la personne : un compte
-    // de démonstration lit la démonstration, un compte réel n'y tient rien.
+    // venir ou terminé. Le responsable borne déjà à la personne.
     const sql = clientSis();
-    // Rien d'antérieur à la mise en service (0107), sauf pour la
-    // démonstration : elle doit toujours avoir de quoi montrer.
-    const [moi] = await base.select({ demonstration: personnes.demonstration }).from(personnes).where(eq(personnes.id, personneId)).limit(1);
-    const lancement = moi?.demonstration ? null : miseEnService;
+    // Rien d'antérieur à la mise en service (0107).
+    const lancement = miseEnService;
     const vueBornee = bornesDeLaVue(vue, du);
     const premier = [jourDecale(aujourdhui, -(JOURS_DE_RETARD + 1)), vueBornee.debut].sort()[0];
     const dernier = [jourDecale(aujourdhui, 2), vueBornee.fin].sort()[1];
     const bornes = {
       depuis: apresLaMiseEnService(`${premier} 00:00:00`, lancement),
       jusqua: `${dernier} 00:00:00`,
-      responsable: personneId,
-      avecDemonstration: true
+      responsable: personneId
     };
     const semaine = lundiDe(aujourdhui);
     const suivante = semaineSuivante(aujourdhui);
@@ -78,10 +74,10 @@ export async function GET(request: NextRequest) {
       collesAPlancher(sql, bornes),
       Promise.all(
         semaines.map(async (s) =>
-          (await rapportsDeLaSemaine(sql, { semaine: s, responsable: personneId, avecDemonstration: true })).map((r) => ({ ...r, semaine: s }))
+          (await rapportsDeLaSemaine(sql, { semaine: s, responsable: personneId })).map((r) => ({ ...r, semaine: s }))
         )
       ),
-      coursDuProgramme(sql, { semaine: suivante, annee: anneeScolaire(suivante), responsable: personneId, avecDemonstration: true }),
+      coursDuProgramme(sql, { semaine: suivante, annee: anneeScolaire(suivante), responsable: personneId }),
       tachesDeLaVue(base, personneId, vue, du, aujourdhui, maintenant),
       simulationsDeLaPersonne(sql, { depuis: bornes.depuis, jusqua: bornes.jusqua, personne: personneId }),
       programmeur ? programmesDesSimulations(sql, { annee: anneeScolaire(suivante), semaine: suivante }) : Promise.resolve([])

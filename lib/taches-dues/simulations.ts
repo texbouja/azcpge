@@ -64,7 +64,7 @@ export async function programmesDesSimulations(sql: Sql, l: { annee: string; sem
       LEFT JOIN simulations_semaines ss ON ss.creneau_id = c.id AND ss.semaine = ${l.semaine}::text::date
      WHERE k.nature = 'simulation' AND k.niveau IS NOT NULL AND k.annee = ${l.annee}
        -- Un niveau réel seulement : celui de la démonstration (« DÉMO ») n'a aucune classe réelle.
-       AND k.niveau IN (SELECT niveau FROM classes WHERE annee = k.annee AND NOT demonstration)
+       AND k.niveau IN (SELECT niveau FROM classes WHERE annee = k.annee)
      GROUP BY k.niveau
      ORDER BY k.niveau
   `;

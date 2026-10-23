@@ -28,7 +28,6 @@ export interface LectureDesPlanches {
   depuis: string;
   jusqua: string;
   responsable?: string;
-  avecDemonstration?: boolean;
 }
 
 export async function collesAPlancher(sql: Sql, l: LectureDesPlanches): Promise<ColleAPlancher[]> {
@@ -56,7 +55,6 @@ export async function collesAPlancher(sql: Sql, l: LectureDesPlanches): Promise<
        AND s.colleur_id IS NOT NULL
        AND s.debut >= ${l.depuis}::text::timestamp
        AND s.debut < ${l.jusqua}::text::timestamp
-       ${l.avecDemonstration ? sql`` : sql`AND NOT c.demonstration`}
        ${l.responsable ? sql`AND s.colleur_id = ${l.responsable}` : sql``}
      GROUP BY s.id, c.nom, m.nom
      ORDER BY s.debut

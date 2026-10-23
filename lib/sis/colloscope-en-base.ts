@@ -45,7 +45,7 @@ function cohorteDe(parNom: Map<string, string> | undefined, groupe: string): str
 
 export async function contexteColloscope(base: Base, annee: string, nature: NatureDeColloscope = NATURE_DE_LA_COLLE): Promise<ContexteColloscope> {
   const [lesClasses, portes, colleurs, memoire] = await Promise.all([
-    base.select({ id: classes.id, nom: classes.nom, annee: classes.annee }).from(classes).where(and(eq(classes.annee, annee), eq(classes.demonstration, false))),
+    base.select({ id: classes.id, nom: classes.nom, annee: classes.annee }).from(classes).where(and(eq(classes.annee, annee))),
     // Cohortes ou inscription, selon la classe (0.14, lot 2).
     base
       .selectDistinct({ classeId: groupesDeSerie.classeId, groupe: groupesDeSerie.groupe })
@@ -55,8 +55,7 @@ export async function contexteColloscope(base: Base, annee: string, nature: Natu
     base
       .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom })
       .from(personnes)
-      // Les enseignants du centre : ceux de la démonstration ne collent pas une classe réelle.
-      .where(and(eq(personnes.statut, 'enseignant'), eq(personnes.demonstration, false)))
+      .where(and(eq(personnes.statut, 'enseignant')))
       .orderBy(asc(personnes.nom)),
     base.select({ nomEcrit: collesColleursNoms.nomEcrit, personneId: collesColleursNoms.personneId }).from(collesColleursNoms)
   ]);
@@ -184,9 +183,7 @@ export async function colloscopesDeLAnnee(base: Base, annee: string, nature: Nat
     })
     .from(colloscopes)
     .innerJoin(classes, eq(classes.id, colloscopes.classeId))
-    // La classe de démonstration reste hors des écrans réels (0.16, lot 2) :
-    // « DÉMO » se triant avant « MP* », l'écran s'ouvrait sur elle.
-    .where(and(eq(colloscopes.annee, annee), eq(colloscopes.nature, nature), eq(classes.demonstration, false)))
+    .where(and(eq(colloscopes.annee, annee), eq(colloscopes.nature, nature)))
     .orderBy(asc(classes.nom));
   if (!tetes.length) return [];
 
@@ -293,7 +290,7 @@ export async function colleursDesMatieres(
     base
       .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom })
       .from(personnes)
-      .where(and(eq(personnes.statut, 'enseignant'), eq(personnes.demonstration, false)))
+      .where(and(eq(personnes.statut, 'enseignant')))
       .orderBy(asc(personnes.nom), asc(personnes.prenom)),
     base
       .selectDistinct({ personneId: affectations.personneId, matiereId: affectations.matiereId })

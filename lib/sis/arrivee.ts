@@ -21,7 +21,7 @@ export async function noterLArrivee(utilisateurId: string): Promise<void> {
     const [p] = await base
       .select({ id: personnes.id, email: personnes.email })
       .from(personnes)
-      .where(and(sql`lower(${personnes.email}) = ${u.email.toLowerCase()}`, eq(personnes.demonstration, false)))
+      .where(and(sql`lower(${personnes.email}) = ${u.email.toLowerCase()}`))
       .limit(1);
     if (!p) return;
     const [deja] = await base

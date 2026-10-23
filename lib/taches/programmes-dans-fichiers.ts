@@ -38,7 +38,7 @@ export async function programmesDansFichiers(ctx: ContexteDeTache): Promise<numb
   const lesClasses = await base
     .select({ adresseGroupe: classes.adresseGroupe, annee: classes.annee })
     .from(classes)
-    .where(and(eq(classes.annee, annee), eq(classes.demonstration, false), isNotNull(classes.adresseGroupe)));
+    .where(and(eq(classes.annee, annee), isNotNull(classes.adresseGroupe)));
   const groupes = [...new Set(lesClasses.map((c) => groupeDePromotion(c.adresseGroupe as string, c.annee))), GROUPE_PROFS, GROUPE_DIRECTION];
   const moi = ctx.creds.username.toLowerCase();
   const ids = await principaux(ctx.creds, [moi, ...groupes.map((g) => `${g}@${domaine}`)]);

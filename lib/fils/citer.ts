@@ -41,7 +41,7 @@ const replier = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowe
 
 /** L'annuaire des personnes réelles, nommées et citables. */
 async function annuaire(base: Base): Promise<Citable[]> {
-  const lignes = await base.select({ email: personnes.email, prenom: personnes.prenom, nom: personnes.nom }).from(personnes).where(eq(personnes.demonstration, false));
+  const lignes = await base.select({ email: personnes.email, prenom: personnes.prenom, nom: personnes.nom }).from(personnes);
   return lignes.map((l) => {
     const adresse = l.email.trim().toLowerCase();
     return { adresse, cle: adresse.split('@')[0], nom: nomAffiche(l.prenom, l.nom) };

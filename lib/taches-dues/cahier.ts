@@ -26,7 +26,6 @@ export interface LectureDuCahier {
   depuis: string;
   jusqua: string;
   responsable?: string;
-  avecDemonstration?: boolean;
 }
 
 export async function seancesDuCahier(sql: Sql, l: LectureDuCahier): Promise<SeanceDuCahier[]> {
@@ -51,7 +50,6 @@ export async function seancesDuCahier(sql: Sql, l: LectureDuCahier): Promise<Sea
      WHERE s.type IN ('cours', 'tp')
        AND s.debut >= ${l.depuis}::text::timestamp
        AND s.debut < ${l.jusqua}::text::timestamp
-       ${l.avecDemonstration ? sql`` : sql`AND NOT c.demonstration`}
        ${l.responsable ? sql`AND a.personne_id = ${l.responsable}` : sql``}
      ORDER BY s.debut
   `;

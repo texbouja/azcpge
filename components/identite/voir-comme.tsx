@@ -9,21 +9,17 @@ import { diffuserSession } from "@/lib/auth/session-channel";
 /**
  * **Voir comme** (chantier 0.16), côté navigateur.
  *
- * - dans le menu de l'avatar : *Voir comme › Élève · Professeur · Colleur*,
- *   pour le superStaff et l'admin ;
- * - le bandeau, tant qu'on regarde : qui l'on voit, et *Terminer*.
+ * - le bandeau, tant qu'on regarde : qui l'on voit, et *Terminer* ;
+ * - depuis une fiche, pour l'admin et avec l'accord de la personne.
+ *
+ * La démonstration, qui s'offrait dans le menu de l'avatar, est retirée (0.16.2).
  *
  * Entrer et sortir changent le compte de la session : la page se recharge,
  * vidée d'abord des états du compte précédent.
  */
-type Vue = "eleve" | "prof" | "colleur";
-
 interface Etat {
-  regarde: { adresse: string; nom: string; demonstration: boolean; finLe: string } | null;
-  offres: Vue[];
+  regarde: { adresse: string; nom: string; finLe: string } | null;
 }
-
-const ACCUEIL: Record<Vue, string> = { eleve: "/fr/sis", prof: "/fr/lms", colleur: "/fr/lms/colles" };
 
 /** L'état, lu une fois par page : le compte d'une page ne change qu'en la rechargeant. */
 let etatDeLaPage: Promise<Etat | null> | null = null;
@@ -66,55 +62,6 @@ function recharger(chemin: string) {
   window.location.replace(chemin);
 }
 
-export function MenuVoirComme({ onChoix }: { onChoix: () => void }) {
-  const t = useTranslations("sidebar");
-  const [offres, setOffres] = useState<Vue[]>([]);
-  const [enCours, setEnCours] = useState<Vue | null>(null);
-
-  useEffect(() => {
-    void lireLEtat().then((e) => setOffres(e?.offres ?? []));
-  }, []);
-
-  if (!offres.length) return null;
-
-  const entrer = async (vue: Vue) => {
-    setEnCours(vue);
-    const r = await fetch("/api/identite/voir-comme/entrer", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ demonstration: vue }),
-    }).catch(() => null);
-    if (!r?.ok) return setEnCours(null);
-    onChoix();
-    recharger(ACCUEIL[vue]);
-  };
-
-  return (
-    <div className="border-t border-border px-3 py-2">
-      <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground" title={t("voir_comme_aide")}>
-        <Eye className="h-3.5 w-3.5" />
-        {t("voir_comme")}
-      </div>
-      <div className="flex flex-wrap gap-1">
-        {offres.map((v) => (
-          <button
-            key={v}
-            type="button"
-            role="menuitem"
-            disabled={!!enCours}
-            onClick={() => void entrer(v)}
-            className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-50"
-          >
-            {enCours === v && <Loader2 className="h-3 w-3 animate-spin" />}
-            {t(`voir_comme_${v}`)}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export function BandeauVoirComme() {
   const t = useTranslations("sidebar");
   const [etat, setEtat] = useState<Etat | null>(null);
@@ -140,7 +87,7 @@ export function BandeauVoirComme() {
     >
       <Eye className="h-4 w-4 flex-none" />
       <span className="min-w-0 truncate" title={etat.regarde.adresse}>
-        {t(etat.regarde.demonstration ? "voir_comme_demonstration" : "voir_comme_assistance", { nom: etat.regarde.nom })}
+        {t("voir_comme_assistance", { nom: etat.regarde.nom })}
       </span>
       <button type="button" onClick={() => void terminer()} disabled={sortie} className="inline-flex flex-none items-center gap-1 rounded-full bg-amber-950/10 px-2 py-0.5 text-xs font-medium hover:bg-amber-950/20 disabled:opacity-50 dark:bg-amber-100/10">
         {sortie ? <Loader2 className="h-3 w-3 animate-spin" /> : <X className="h-3 w-3" />}

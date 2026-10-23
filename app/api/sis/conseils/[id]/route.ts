@@ -125,7 +125,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
         ? await base
             .select({ id: classes.id, nom: classes.nom })
             .from(classes)
-            .where(and(eq(classes.annee, conseil.annee), eq(classes.demonstration, false)))
+            .where(and(eq(classes.annee, conseil.annee)))
             .orderBy(asc(classes.nom))
         : [];
 

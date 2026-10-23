@@ -24,7 +24,6 @@ export interface LectureDuProgramme {
   semaine: string;
   annee: string;
   responsable?: string;
-  avecDemonstration?: boolean;
 }
 
 export async function coursDuProgramme(sql: Sql, l: LectureDuProgramme): Promise<CoursDuProgramme[]> {
@@ -42,7 +41,6 @@ export async function coursDuProgramme(sql: Sql, l: LectureDuProgramme): Promise
       JOIN personnes p ON p.id = a.personne_id
       LEFT JOIN colles_programmes_semaine ps ON ps.classe_id = a.classe_id AND ps.matiere_id = a.matiere_id AND ps.semaine = ${l.semaine}::text::date
      WHERE a.annee = ${l.annee} AND a.matiere_id IS NOT NULL
-       ${l.avecDemonstration ? sql`` : sql`AND NOT p.demonstration AND NOT c.demonstration`}
        ${l.responsable ? sql`AND a.personne_id = ${l.responsable}` : sql``}
   `;
   return [...lignes];

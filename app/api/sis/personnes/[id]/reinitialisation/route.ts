@@ -18,7 +18,6 @@ import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { arriveesDesAdresses } from '@/lib/sis/acces';
 import { expedierInvitation, InvitationRefusee } from '@/lib/sis/invitation';
 import { identiteDuSocle } from '@/lib/identite/mode';
-import { estDeDemonstration } from '@/lib/identite/voir-comme';
 import { JOURS_D_INVITATION, lienDInvitation } from '@/lib/identite/invitation';
 import { noter } from '@/lib/sis/evenements';
 import { tracer } from '@/lib/sis/trace';
@@ -41,7 +40,7 @@ export async function POST(request: NextRequest, contexte: { params: Promise<{ i
       .from(personnes)
       .where(eq(personnes.id, id))
       .limit(1);
-    if (!p || estDeDemonstration(p.email)) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+    if (!p) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
     if (!p.mailSecondaire) return NextResponse.json({ error: 'sans_adresse' }, { status: 409 });
 
     // Qui n'a pas rejoint s'invite, ou se relance : ce geste-ci n'est pas le sien.

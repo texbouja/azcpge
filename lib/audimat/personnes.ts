@@ -24,7 +24,7 @@ export async function annuaire(base: Base): Promise<Map<string, Personne>> {
   const lignes = (await base.execute(sql`
     SELECT u.id, u.email, u.name, p.prenom, p.nom, p.statut, c.nom AS classe
     FROM identite."user" u
-    LEFT JOIN personnes p ON lower(p.email) = lower(u.email) AND NOT p.demonstration
+    LEFT JOIN personnes p ON lower(p.email) = lower(u.email)
     LEFT JOIN LATERAL (
       SELECT i.classe_id FROM inscriptions i WHERE i.personne_id = p.id ORDER BY i.annee DESC LIMIT 1
     ) i ON true

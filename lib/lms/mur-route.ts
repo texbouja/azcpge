@@ -160,13 +160,13 @@ export function titreEtTexte(corps: Record<string, unknown>): { titre: string; t
  */
 export async function publicPossible(base: Mur['base'], annee: string): Promise<PublicPossible> {
   const [lesClasses, inscrits, affectes] = await Promise.all([
-    base.select({ id: classes.id, nom: classes.nom }).from(classes).where(and(eq(classes.annee, annee), eq(classes.demonstration, false))).orderBy(asc(classes.nom)),
+    base.select({ id: classes.id, nom: classes.nom }).from(classes).where(and(eq(classes.annee, annee))).orderBy(asc(classes.nom)),
     base
       .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, classeId: inscriptions.classeId })
       .from(inscriptions)
       .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
       .innerJoin(classes, eq(classes.id, inscriptions.classeId))
-      .where(and(eq(inscriptions.annee, annee), eq(classes.demonstration, false)))
+      .where(and(eq(inscriptions.annee, annee)))
       .orderBy(asc(personnes.nom), asc(personnes.prenom)),
     base
       .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, matiereId: matieres.id, matiere: matieres.nom })
@@ -174,7 +174,7 @@ export async function publicPossible(base: Mur['base'], annee: string): Promise<
       .innerJoin(classes, eq(classes.id, affectations.classeId))
       .innerJoin(personnes, eq(personnes.id, affectations.personneId))
       .innerJoin(matieres, eq(matieres.id, affectations.matiereId))
-      .where(and(eq(classes.annee, annee), eq(classes.demonstration, false)))
+      .where(and(eq(classes.annee, annee)))
       .orderBy(asc(matieres.nom), asc(personnes.nom), asc(personnes.prenom))
   ]);
 

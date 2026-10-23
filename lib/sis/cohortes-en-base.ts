@@ -80,7 +80,7 @@ export async function contexteDesCohortes(
         )
       )
       .orderBy(asc(cohortesSeries.libelle)),
-    base.select({ id: classes.id, nom: classes.nom }).from(classes).where(and(eq(classes.annee, annee), eq(classes.demonstration, false))).orderBy(asc(classes.nom)),
+    base.select({ id: classes.id, nom: classes.nom }).from(classes).where(and(eq(classes.annee, annee))).orderBy(asc(classes.nom)),
     base
       .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, classeId: inscriptions.classeId })
       .from(inscriptions)

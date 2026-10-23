@@ -19,7 +19,6 @@ export interface LectureDesRapports {
   /** Le lundi de la semaine, jour mural. */
   semaine: string;
   responsable?: string;
-  avecDemonstration?: boolean;
 }
 
 export async function rapportsDeLaSemaine(sql: Sql, l: LectureDesRapports): Promise<RapportsDuColleur[]> {
@@ -35,7 +34,6 @@ export async function rapportsDeLaSemaine(sql: Sql, l: LectureDesRapports): Prom
       LEFT JOIN presences pr ON pr.seance_id = s.id AND pr.personne_id = e.eleve_id AND pr.presence = 'absent'
      WHERE e.semaine = ${l.semaine}::text::date AND pr.id IS NULL
        AND COALESCE(v.voie, 'fin_de_semaine') = 'fin_de_semaine'
-       ${l.avecDemonstration ? sql`` : sql`AND NOT p.demonstration`}
        ${l.responsable ? sql`AND p.id = ${l.responsable}` : sql``}
      GROUP BY p.id, p.email
   `;

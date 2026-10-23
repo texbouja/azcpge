@@ -24,16 +24,12 @@ export async function GET(request: NextRequest) {
   if (q.length < 2 && !adresses.length) return NextResponse.json({ personnes: [] });
   try {
     const base = baseSis();
-    const [moi] = await base.select({ demo: personnes.demonstration }).from(personnes).where(eq(personnes.email, verdict.garde.adresse)).limit(1);
     const motif = `%${q}%`;
     const lignes = await base
       .select({ email: personnes.email, prenom: personnes.prenom, nom: personnes.nom })
       .from(personnes)
       .where(
-        and(
-          eq(personnes.demonstration, !!moi?.demo),
-          adresses.length ? inArray(personnes.email, adresses) : or(ilike(personnes.nom, motif), ilike(personnes.prenom, motif), ilike(personnes.email, motif))
-        )
+        adresses.length ? inArray(personnes.email, adresses) : or(ilike(personnes.nom, motif), ilike(personnes.prenom, motif), ilike(personnes.email, motif))
       )
       .orderBy(asc(personnes.nom), asc(personnes.prenom))
       .limit(adresses.length ? adresses.length : LIMITE);

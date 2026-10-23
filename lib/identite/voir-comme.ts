@@ -6,12 +6,10 @@
  * cible marquée `impersonatedBy`, bornée, sans « se souvenir » ; la session
  * de qui regarde gardée, signée, dans le cookie `admin_session` ; *sortir*
  * la lui rend. Mais **les contrôles sont les nôtres**, et la route de
- * Better Auth reste fermée (`disabledPaths`) :
- *
- * - **la démonstration** — un des trois comptes de démonstration, au
- *   superStaff et à l'admin, sans formalité ;
- * - **l'assistance** (lot 7) — un vrai compte, à l'admin seul, tant que la
- *   personne en a ouvert l'accès, et jusqu'à son échéance.
+ * Better Auth reste fermée (`disabledPaths`) : **l'assistance** (lot 7) —
+ * un compte, à l'admin seul, tant que la personne en a ouvert l'accès, et
+ * jusqu'à son échéance. La démonstration, qui s'y ajoutait, est retirée
+ * (0.16.2) : elle vivait dans la base du centre.
  *
  * On ne regarde pas depuis une session qui regarde déjà.
  */
@@ -24,48 +22,6 @@ import { tracer } from '@/lib/sis/trace';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
 import { baseSis } from '@/db/client';
-
-/** Les comptes de démonstration (lot 3), par ce qu'ils montrent. */
-export const DEMONSTRATION = {
-  eleve: 'demo.eleve@mpstar.ma',
-  prof: 'demo.prof@mpstar.ma',
-  colleur: 'demo.colleur@mpstar.ma'
-} as const;
-export type VueDeDemonstration = keyof typeof DEMONSTRATION;
-
-const ADRESSES_DE_DEMONSTRATION = new Set<string>(Object.values(DEMONSTRATION));
-export const estDeDemonstration = (adresse: string | null | undefined) => !!adresse && ADRESSES_DE_DEMONSTRATION.has(adresse.toLowerCase());
-
-/**
- * **La seule porte des comptes de démonstration** (0.22.3, Sadik, 5 oct.) :
- * *Voir comme*, depuis un compte qui peut démontrer. Ni mot de passe, ni clé
- * d'accès, ni Google, ni lien : aucune session ne s'ouvre à leur nom sans
- * être marquée par qui regarde, et ce regard doit venir d'un superStaff ou
- * d'un admin. Tenu là où toute session naît (`databaseHooks`), pour que
- * chaque chemin d'entrée, présent ou à venir, y passe.
- */
-export async function sessionAdmise(
-  session: { userId: string; impersonatedBy?: string | null },
-  lire: (id: string) => Promise<{ email: string; role?: string | null } | null>
-): Promise<boolean> {
-  const cible = await lire(session.userId);
-  if (!cible || !estDeDemonstration(cible.email)) return true;
-  if (!session.impersonatedBy) return false;
-  const regarde = await lire(session.impersonatedBy);
-  return !!regarde && !estDeDemonstration(regarde.email) && peutDemontrer(lireLeChampRole(regarde.role ?? null));
-}
-
-/** Un compte de démonstration n'a aucun moyen d'entrer à lui : ni mot de passe, ni fournisseur. */
-export async function compteAdmis(compte: { userId: string }, lire: (id: string) => Promise<{ email: string } | null>): Promise<boolean> {
-  const titulaire = await lire(compte.userId);
-  return !titulaire || !estDeDemonstration(titulaire.email);
-}
-
-/** La démonstration dure une heure ; *reposer* la remet d'aplomb. */
-const DUREE_DEMONSTRATION = 3600;
-
-/** Qui peut entrer dans la démonstration. */
-const peutDemontrer = (roles: string[]) => roles.includes('superStaff') || roles.includes('admin');
 
 /**
  * L'accès d'assistance ouvert par une personne, s'il court encore (lot 6).
@@ -103,42 +59,30 @@ export function voirComme(options: { accordOuvert?: AccordOuvert } = {}): Better
             regarde: {
               adresse: session.user.email,
               nom: session.user.name,
-              demonstration: estDeDemonstration(session.user.email),
               finLe: session.session.expiresAt
-            },
-            offres: []
+            }
           });
         }
         const roles = lireLeChampRole((session.user as { role?: string | null }).role);
-        return ctx.json({ regarde: null, offres: peutDemontrer(roles) ? (Object.keys(DEMONSTRATION) as VueDeDemonstration[]) : [], assistance: roles.includes('admin') });
+        return ctx.json({ regarde: null, assistance: roles.includes('admin') });
       }),
 
       entrerVoirComme: createAuthEndpoint(
         '/voir-comme/entrer',
-        { method: 'POST', requireHeaders: true, body: z.object({ demonstration: z.enum(['eleve', 'prof', 'colleur']).optional(), adresse: z.string().optional() }) },
+        { method: 'POST', requireHeaders: true, body: z.object({ adresse: z.string() }) },
         async (ctx) => {
           const session = await getSessionFromCtx(ctx);
           if (!session) throw APIError.fromStatus('UNAUTHORIZED');
           if ((session.session as { impersonatedBy?: string | null }).impersonatedBy) throw APIError.fromStatus('FORBIDDEN', { message: 'deja_en_vue' });
           const roles = lireLeChampRole((session.user as { role?: string | null }).role);
 
-          let adresse: string;
-          let echeance: Date;
-          if (ctx.body.demonstration) {
-            if (!peutDemontrer(roles)) throw APIError.fromStatus('FORBIDDEN', { message: 'role_requis' });
-            adresse = DEMONSTRATION[ctx.body.demonstration];
-            echeance = new Date(Date.now() + DUREE_DEMONSTRATION * 1000);
-          } else if (ctx.body.adresse) {
-            // L'assistance : l'admin seul, et l'accord de la personne.
-            if (!roles.includes('admin')) throw APIError.fromStatus('FORBIDDEN', { message: 'role_requis' });
-            adresse = ctx.body.adresse.trim().toLowerCase();
-            if (estDeDemonstration(adresse)) throw APIError.fromStatus('BAD_REQUEST', { message: 'demonstration' });
-            const accord = options.accordOuvert ? await options.accordOuvert(adresse) : null;
-            if (!accord) throw APIError.fromStatus('FORBIDDEN', { message: 'accord_absent' });
-            echeance = accord.echeance;
-          } else {
-            throw APIError.fromStatus('BAD_REQUEST');
-          }
+          // L'assistance : l'admin seul, et l'accord de la personne.
+          if (!roles.includes('admin')) throw APIError.fromStatus('FORBIDDEN', { message: 'role_requis' });
+          const adresse = ctx.body.adresse.trim().toLowerCase();
+          if (!adresse) throw APIError.fromStatus('BAD_REQUEST');
+          const accord = options.accordOuvert ? await options.accordOuvert(adresse) : null;
+          if (!accord) throw APIError.fromStatus('FORBIDDEN', { message: 'accord_absent' });
+          const echeance = accord.echeance;
 
           const cible = await ctx.context.internalAdapter.findUserByEmail(adresse);
           if (!cible) throw APIError.fromStatus('NOT_FOUND', { message: 'compte_absent' });
@@ -160,7 +104,7 @@ export function voirComme(options: { accordOuvert?: AccordOuvert } = {}): Better
             sujet: session.user.email,
             role: roles[0] ?? 'inconnu',
             genre: 'consultation',
-            objet: estDeDemonstration(adresse) ? 'voir_comme_demonstration' : 'voir_comme_assistance',
+            objet: 'voir_comme_assistance',
             objetId: adresse,
             detail: `ouverte jusqu'au ${echeance.toISOString()}`
           });
@@ -215,7 +159,7 @@ export function voirComme(options: { accordOuvert?: AccordOuvert } = {}): Better
       etatAssistance: createAuthEndpoint('/assistance/etat', { method: 'GET', requireHeaders: true }, async (ctx) => {
         const session = await getSessionFromCtx(ctx);
         if (!session) throw APIError.fromStatus('UNAUTHORIZED');
-        if ((session.session as { impersonatedBy?: string | null }).impersonatedBy || estDeDemonstration(session.user.email)) return ctx.json({ possible: false, echeance: null });
+        if ((session.session as { impersonatedBy?: string | null }).impersonatedBy) return ctx.json({ possible: false, echeance: null });
         const { accordDe } = await import('@/lib/identite/assistance');
         const accord = await accordDe(session.user.id);
         return ctx.json({ possible: true, echeance: accord ? await muralDuCentre(accord.echeance) : null });
@@ -224,7 +168,7 @@ export function voirComme(options: { accordOuvert?: AccordOuvert } = {}): Better
       ouvrirAssistance: createAuthEndpoint('/assistance/ouvrir', { method: 'POST', requireHeaders: true, body: z.object({ heures: z.number() }) }, async (ctx) => {
         const session = await getSessionFromCtx(ctx);
         if (!session) throw APIError.fromStatus('UNAUTHORIZED');
-        if ((session.session as { impersonatedBy?: string | null }).impersonatedBy || estDeDemonstration(session.user.email)) throw APIError.fromStatus('FORBIDDEN');
+        if ((session.session as { impersonatedBy?: string | null }).impersonatedBy) throw APIError.fromStatus('FORBIDDEN');
         const { ouvrirLAccord } = await import('@/lib/identite/assistance');
         const { echeance } = await ouvrirLAccord(session.user.id, ctx.body.heures);
         await tracer({ sujet: session.user.email, role: 'compte', genre: 'ecriture', objet: 'accord_d_assistance', objetId: session.user.email, detail: `ouvert jusqu'au ${echeance.toISOString()}` });
@@ -266,7 +210,7 @@ export function voirComme(options: { accordOuvert?: AccordOuvert } = {}): Better
             sujet: sienne.user.email,
             role: lireLeChampRole((sienne.user as { role?: string | null }).role)[0] ?? 'inconnu',
             genre: 'consultation',
-            objet: estDeDemonstration(session.user.email) ? 'voir_comme_demonstration' : 'voir_comme_assistance',
+            objet: 'voir_comme_assistance',
             objetId: session.user.email,
             detail: 'fermée'
           });

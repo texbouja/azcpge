@@ -112,7 +112,7 @@ export async function niveauxDeLAnnee(b: Lecteur, annee: string): Promise<string
   const l = await b
     .selectDistinct({ niveau: classes.niveau })
     .from(classes)
-    .where(and(eq(classes.annee, annee), eq(classes.demonstration, false)))
+    .where(and(eq(classes.annee, annee)))
     .orderBy(asc(classes.niveau));
   return l.map((x) => x.niveau);
 }
@@ -130,7 +130,7 @@ export async function elevesDuNiveau(b: Lecteur, annee: string, niveau: string):
     .from(inscriptions)
     .innerJoin(classes, eq(classes.id, inscriptions.classeId))
     .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
-    .where(and(eq(inscriptions.annee, annee), eq(classes.niveau, niveau), eq(classes.demonstration, false)))
+    .where(and(eq(inscriptions.annee, annee), eq(classes.niveau, niveau)))
     .orderBy(asc(classes.nom), asc(personnes.nom), asc(personnes.prenom));
   return l.map((e) => ({ id: e.id, nom: `${e.prenom} ${e.nom}`, classe: e.classe, classeId: e.classeId }));
 }

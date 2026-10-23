@@ -30,8 +30,6 @@ export interface LectureDesAppels {
   jusqua: string;
   /** Les seules séances que tient cette personne. */
   responsable?: string;
-  /** La démonstration n'entre que dans la liste de ses comptes. */
-  avecDemonstration?: boolean;
 }
 
 export async function seancesDeLAppel(sql: Sql, l: LectureDesAppels): Promise<SeanceDeLAppel[]> {
@@ -56,7 +54,6 @@ export async function seancesDeLAppel(sql: Sql, l: LectureDesAppels): Promise<Se
      WHERE s.type IN ('cours', 'td', 'tp')
        AND s.debut >= ${l.depuis}::text::timestamp
        AND s.debut < ${l.jusqua}::text::timestamp
-       ${l.avecDemonstration ? sql`` : sql`AND NOT c.demonstration`}
        ${l.responsable ? sql`AND COALESCE(s.remplacant_id, a.personne_id) = ${l.responsable}` : sql``}
      ORDER BY s.debut
   `;
@@ -78,7 +75,6 @@ async function feuillesTipeDeLAppel(sql: Sql, l: LectureDesAppels): Promise<Sean
        WHERE s.type = 'tipe'
          AND s.debut >= ${l.depuis}::text::timestamp
          AND s.debut < ${l.jusqua}::text::timestamp
-         ${l.avecDemonstration ? sql`` : sql`AND NOT c.demonstration`}
     ), f AS (
       SELECT DISTINCT s.id AS seance_id, COALESCE(ts.encadrant_id, 'sans') AS feuille
         FROM s
