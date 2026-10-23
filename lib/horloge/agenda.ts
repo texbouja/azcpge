@@ -13,6 +13,7 @@ import { alignerLesPlafonds } from '@/lib/taches/plafonds';
 import { programmesDansFichiers } from '@/lib/taches/programmes-dans-fichiers';
 import { temoignagesDansFichiers } from '@/lib/taches/temoignages-dans-fichiers';
 import { sujetsDansFichiers } from '@/lib/taches/sujets-dans-fichiers';
+import { tipeDossiers } from '@/lib/taches/tipe-dossiers';
 
 export interface TacheDeLHorloge {
   nom: string;
@@ -31,5 +32,7 @@ export const AGENDA: TacheDeLHorloge[] = [
   // Les témoignages des oraux dans Files : le partage, aux promotions nouvelles (0.39, 0.62).
   { nom: 'temoignages', chaqueJour: '04:15', executer: temoignagesDansFichiers },
   // Les sujets de concours : la racine dans Files et son partage, les promotions nouvelles (0.64).
-  { nom: 'sujets', chaqueJour: '04:30', executer: sujetsDansFichiers }
+  { nom: 'sujets', chaqueJour: '04:30', executer: sujetsDansFichiers },
+  // Les dossiers TIPE des élèves : le partage que l'encadrement dit (0.90).
+  { nom: 'tipe-dossiers', chaqueJour: '04:45', executer: tipeDossiers }
 ];

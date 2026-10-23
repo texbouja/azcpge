@@ -24,6 +24,7 @@ import {
   retirerEncadrant,
   type Deplacement
 } from '@/lib/sis/tipe-en-base';
+import { suivreLesDeplacements } from '@/lib/sis/tipe-dossiers';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
 
@@ -92,6 +93,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'geste_inconnu' }, { status: 400 });
     }
 
+    // Le dossier de chaque élève déplacé suit son encadrant (plan § 4).
+    const dossiers = await suivreLesDeplacements(base, annee, deplacements);
+
     await tracer({
       sujet: garde.adresse,
       role: garde.session.roles[0] ?? 'inconnu',
@@ -101,7 +105,7 @@ export async function POST(request: NextRequest) {
       detail
     });
 
-    return NextResponse.json({ deplacements: deplacements.length });
+    return NextResponse.json({ deplacements: deplacements.length, dossiers });
   } catch (error) {
     if (error instanceof ConfigurationIncomplete) return NextResponse.json({ error: 'configuration_incomplete', cle: error.cle }, { status: 409 });
     logger.error('SIS : le geste d’encadrement a échoué', { geste, error: error instanceof Error ? error.message : 'inconnu' });
