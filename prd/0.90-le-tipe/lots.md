@@ -15,41 +15,13 @@ puis le journal (surtout le 23 oct., lot 1).
 - Un commit par étape ; lignes de fin `Chantier: 0.90`, `Lot:`, `Reste:`.
 - Rien du coffre dans ce dossier.
 
-## Lot 1 — la mesure (à reprendre)
+## Lot 1 — la mesure (close, 23 oct.)
 
-**Avant tout** : détruire les restes du premier passage (journal, 23 oct.,
-« Restes à détruire ») et recompter les comptes.
-
-**Déjà mesuré en 0.21** (journal 0.21, ne pas refaire) : entrée d'un élève
-dans le compte `lms` par une porte posée avant lui (mesure 15) ; droits
-vérifiés nœud par nœud dans un compte acquis ; un dossier partagé l'est
-avec son sous-arbre ; écriture « à l'aveugle » de quiconque atteint le
-compte (M.4b) ; reprendre un partage exige `mayRead`, `mayShare`,
-`mayRename` (R, S) ; le titulaire doit figurer dans chaque `shareWith`
-qu'il modifie (M.2) ; créer un dossier partagé exige `mayShare` sur le
-parent.
-
-**À mesurer**, un dossier d'élève partagé {élève : écrire sans partager ;
-encadrant A : lire ; direction : lire, partager, renommer} :
-
-1. l'élève dépose, crée un sous-dossier, y dépose ;
-2. A lit et télécharge, sous-dossier compris ; B (autre encadrant) non ;
-3. l'élève ne partage ni son dossier ni une pièce ;
-4. la direction reporte la lecture de A à B : A ne lit plus, B lit
-   **aussitôt** (son jeton émis avant le report) ; l'élève écrit encore ;
-5. l'élève retire une pièce ; B et la direction ne retirent rien ;
-6. l'élève détruit son dossier (permis, plan § 9.11) ; `sisadmin@` le
-   repose sous le même nom, avec les trois partages : l'élève y dépose,
-   A y lit ;
-7. la direction **par son groupe** `direction@`, et non nommément.
-
-**Ce qui a cloché au premier passage** : les principaux devinés d'après
-`shareWith` (un lecteur ne lit pas le partage du nœud qu'il reçoit) ; un
-script hors du dépôt ne trouve pas les modules du dépôt. Le classifieur a
-refusé deux gestes : les rendre à Sadik, sans contourner.
-
-**Sortie** : le relevé au journal (Contradiction pour chaque écart), le
-§ 4 du plan confirmé ou repris.
+Relevé au journal ; plan § 4 repris. Les scripts sont dans `scripts/az/`
+(`tipe-*.ts`, dépôt local) ; les variables du coffre se chargent une à une
+(le fichier ne se source pas : une valeur y porte des espaces), et
+`SIS_DATABASE_URL` vise `sis-db` par son adresse sur `sis_default`.
+`STALWART_INTERNE=https://mail.mpstar.ma` depuis la machine.
 
 ## Lots 2 à 10 — où poser la main
 

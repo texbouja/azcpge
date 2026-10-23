@@ -116,3 +116,43 @@ un comportement admis. Conséquence ajoutée au plan § 4 : un dossier
 détruit se repose vide, avec ses partages, par la tâche de nuit — l'élève
 ne peut le recréer (créer un dossier partagé exige `mayShare` sur le
 parent, 0.21). Mesure 6 de `lots.md` reprise en conséquence.
+
+## 23 oct. 2026 — lot 1, la mesure reprise
+
+**Relevé.** Les quatre boîtes d'essai réemployées, au nom de chacune
+(`jetonAuNomDe`), les principaux lus par `Principal/query` ; `sisadmin@`
+pose sous `epreuve-tipe-090/eleves/<élève>/TIPE/2026-2027`, partage
+{sisadmin TOUT, élève ECRITURE, A LECTURE, direction LECTURE}. Conformes :
+l'élève dépose, crée un sous-dossier, y dépose ; il ne voit pas `TIPE/` ;
+A et la direction lisent, sous-dossier compris ; B non (liste, `get`,
+téléchargement 404) ; l'élève ne partage ni le dossier ni une pièce
+(refusé) ; B et la direction ne retirent rien ; l'élève retire une pièce,
+détruit son dossier ; `sisadmin@` le repose, l'élève y dépose, le lecteur
+y lit.
+
+**Contradiction — un partage se recopie sur chaque nœud à sa création.**
+`shareWith` d'une pièce = celui du parent au moment où elle est créée.
+Réécrire celui du dossier laisse les pièces existantes à l'ancien lecteur
+(B lisait encore au bout de 11 min) et en prive le nouveau. Le « dossier
+partagé avec son sous-arbre » de 0.21 ne vaut qu'à la création.
+Réécrire le dossier **et chaque descendant** d'un seul `FileNode/set` :
+l'ancien lecteur perd tout aussitôt (`get` vide, téléchargement 404), le
+nouveau lit tout, l'élève garde l'écriture. Plan § 4 repris.
+
+**Chemin écarté — un cache des droits.** Hypothèse tirée de 0.21 (mesure
+17.7) : réécrire `memberGroupIds` (même valeur, au nom de `sisadmin@`, qui
+porte la capabilité d'administration) ne retire rien à B — la cause était
+la recopie ci-dessus, non un jeton en cache.
+
+**Chemin écarté — la direction reprend le partage en son nom.** Exigeait
+lecture, partage et renommage pour `direction@` (0.21, R, S), le
+titulaire dans chaque `shareWith` (M.2), et un membre de la direction
+d'essai dans le groupe de production pour le mesurer. `sisadmin@` pose et
+repartage, comme les portes ; la direction ne garde que la lecture.
+Le geste reste tracé au nom de qui le fait (0.18).
+
+**Relevé — détruit, recompté.** Racine d'essai (`o3`), boîtes `bbo`,
+`bbp`, `bbq`, `bbr` (noms vérifiés avant, au nom de `sisadmin@`), quatre
+identités du socle par id. Socle `epreuve-tipe-*` : 0 ; Stalwart : 0 ;
+annuaire : 300.
+

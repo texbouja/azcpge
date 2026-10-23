@@ -134,35 +134,37 @@ Dans le **Drive du centre** (0.21), au dossier de l'élève :
 professeur compte le sien. Attacher se fait depuis l'ordinateur ou depuis
 Files, comme une pièce de publication.
 
-**Qui y a quel droit** — le modèle des dossiers de professeurs (0.21),
-appliqué à l'élève :
+**Qui y a quel droit** — mesuré sur la version posée (lot 1, 23 oct.) :
 
 | qui | droit sur le dossier | pourquoi |
 | --- | --- | --- |
-| l'élève | écrire (déposer, retirer), **sans partager** | ses pièces ne vont qu'où la direction les envoie |
+| l'élève | écrire (déposer, retirer, ranger), **sans partager** | ses pièces ne vont qu'où le centre les envoie |
 | son encadrant | lire | |
-| la direction (`direction@`) | lire, partager, renommer | reprendre un partage exige les trois (0.21, mesures R, S) |
+| la direction (`direction@`) | lire | |
+| `sisadmin@` | tout | il pose le dossier et en tient le partage |
 
-- Le dossier se pose comme celui d'un professeur : par la poussée de
-  l'arborescence, qui n'y voit plus rien ensuite.
-- **Déplacer un élève, c'est reprendre le partage de son dossier**, au nom
-  du membre de la direction qui fait le geste : l'ancien encadrant perd la
-  lecture, le nouveau la reçoit.
+- **Le centre tient le partage, pas une personne.** `sisadmin@` pose le
+  dossier, comme il pose les portes d'entrée, et y reste : c'est lui qui
+  le repartage, de jour comme de nuit. Le geste, lui, est celui du membre
+  de la direction qui déplace l'élève : le journal des actions (0.18) le
+  garde à son nom.
+- **Le partage se recopie sur chaque pièce à sa création.** Changer celui
+  du dossier ne touche pas ce qu'il contient déjà. **Déplacer un élève,
+  c'est donc réécrire le partage du dossier et de tout ce qu'il
+  contient** : l'ancien encadrant perd la lecture aussitôt, le nouveau la
+  reçoit aussitôt (mesuré).
 - Ce qui change sans geste dans *Encadrement* — le départ d'un encadrant —
-  se rattrape par une tâche du socle, la nuit, au nom de `sisadmin@`
-  (FOUNDATIONS : les machines agissent au nom d'un compte du centre).
+  se rattrape par la tâche de nuit, au nom de `sisadmin@` (FOUNDATIONS :
+  les machines agissent au nom d'un compte du centre).
 - **L'élève est maître de ses pièces**, jusqu'à détruire son dossier. Rien
   ne l'en empêche. Un dossier détruit se repose vide, avec ses partages,
-  par la même tâche de nuit. Une pièce perdue, par accident ou non, se
-  retrouve dans la sauvegarde de la nuit (0.10.3), à la demande.
-
-**À mesurer avant tout code** (lot 1, `lots.md`) : jusqu'ici, seuls les
-professeurs écrivent dans le Drive du centre. Se vérifie sur la version
-posée de Stalwart : l'élève dépose et retire avec le droit d'écrire seul ;
-l'encadrant lit, sous-dossiers compris ; la direction reporte la lecture
-d'un encadrant à l'autre, et le nouveau lit aussitôt ; l'élève ne
-partage pas ; un dossier qu'il a détruit se repose avec ses partages.
-Si la mesure échoue, le plan revient ici avant d'aller plus loin.
+  par la même tâche de nuit, ou au prochain dépôt. Une pièce perdue, par
+  accident ou non, se retrouve dans la sauvegarde de la nuit (0.10.3), à
+  la demande.
+- **La carte montre les pièces que le socle a attachées**, lues en base,
+  et non tout ce que contient le dossier : quiconque atteint le compte
+  `lms` peut y écrire à l'aveugle (0.21, M.4b). Une pièce que l'élève a
+  retirée depuis Files disparaît de la carte à la lecture suivante.
 
 ## 5. Ce que le TIPE touche ailleurs
 
@@ -255,7 +257,6 @@ Rien.
 
 ## 10. État (23 oct.)
 
-Plan arrêté, plus rien à trancher. **Lot 1 ouvert, sa mesure à reprendre** : un premier passage
-n'est pas retenu (journal, 23 oct.), et des jetables restent à détruire
-avant de recommencer. Aucun code, aucune migration. La reprise se lit dans
-`lots.md`.
+Plan arrêté, plus rien à trancher. **Lot 1 clos** (23 oct.) : la mesure
+confirme le § 4, repris sur deux points — `sisadmin@` tient le partage,
+et un déplacement réécrit chaque pièce.
