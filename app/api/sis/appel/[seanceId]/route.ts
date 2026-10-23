@@ -12,9 +12,9 @@
  * n'a fait l'appel ».
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { classes, cohortes, inscriptions, matieres, personnes, presences, seances } from '@/db/schema';
+import { classes, cohortes, inscriptions, matieres, personnes, presences, seances, tipeFeuilles } from '@/db/schema';
 import { surLaFeuille } from '@/lib/sis/absences';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
@@ -22,6 +22,24 @@ import { reporterLAppelSurLesNotes } from '@/lib/sis/devoir-en-base';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
 import { cohortesDuCompte, elevesParCohorte, lireLeTableauDesCohortes } from '@/lib/sis/cohortes-portee';
+import { NATURE_DU_TIPE } from '@/lib/sis/natures';
+import { encadrantsDeLaClasse, feuillesDeLaSeance, feuillesTenues, feuillesValidees, toutesValidees } from '@/lib/sis/tipe-appel';
+
+/**
+ * **La séance TIPE a une feuille par encadrant** (0.90, lot 5), et une
+ * *Sans encadrant*. Sans `?feuille=`, la route dit les feuilles que la
+ * personne tient ; avec, elle rend celle-là. Un encadrant tient la sienne et
+ * *Sans encadrant* ; qui tient le temps du centre, toutes.
+ */
+async function lesFeuillesTenues(adresse: string, seance: { classeId: string; annee: string }, tientTout: boolean) {
+  const base = baseSis();
+  const [[moi], feuilles, encadrants] = await Promise.all([
+    base.select({ id: personnes.id }).from(personnes).where(eq(personnes.email, adresse)).limit(1),
+    feuillesDeLaSeance(base, seance.annee, seance.classeId),
+    encadrantsDeLaClasse(base, seance.annee, seance.classeId)
+  ]);
+  return { moi: moi?.id ?? null, feuilles, tenues: feuillesTenues(feuilles, moi?.id ?? null, encadrants, tientTout) };
+}
 
 /**
  * **Le groupe d'un inscrit dans la série de la séance** (0.14) — sa cohorte
@@ -106,6 +124,47 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ se
      * plus qu'ailleurs — un refus confirmerait que la séance existe.
      */
     const portee = await porteeDeLaPersonne(baseSis(), verdict.garde.adresse, tientLeTemps(verdict.garde));
+
+    if (seance.type === NATURE_DU_TIPE) {
+      const { feuilles, tenues } = await lesFeuillesTenues(verdict.garde.adresse, seance, portee.toutes);
+      if (!tenues.length) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+      const validees = await feuillesValidees(baseSis(), [seanceId]);
+      const voulue = request.nextUrl.searchParams.get('feuille');
+      const entete = { id: seance.id, classe: seance.classe, matiere: 'TIPE', debut: seance.debut, fin: seance.fin };
+      if (!voulue) {
+        return NextResponse.json({
+          seance: { ...entete, groupe: null, appelFait: toutesValidees(feuilles, validees, seanceId) },
+          eleves: [],
+          tipe: {
+            feuilles: tenues.map((f) => ({ id: f.id, prenom: f.prenom, nom: f.nom, eleves: f.eleves.length, appelFait: validees.has(`${seanceId}|${f.id}`) }))
+          },
+          peutEcrire: verdict.garde.peut('absences', 'appeler')
+        });
+      }
+      const feuille = tenues.find((f) => f.id === voulue);
+      if (!feuille) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+      const lus = feuille.eleves.length
+        ? await baseSis().select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom }).from(personnes).where(inArray(personnes.id, feuille.eleves))
+        : [];
+      const absentsTipe = new Set(
+        (
+          await baseSis()
+            .select({ personneId: presences.personneId })
+            .from(presences)
+            .where(and(eq(presences.seanceId, seanceId), eq(presences.presence, 'absent')))
+        ).map((p) => p.personneId)
+      );
+      return NextResponse.json({
+        seance: { ...entete, groupe: feuille.nom ? `${feuille.nom} ${feuille.prenom ?? ''}`.trim() : null, appelFait: validees.has(`${seanceId}|${feuille.id}`) },
+        feuille: feuille.id,
+        eleves: lus
+          .sort((x, y) => x.nom.localeCompare(y.nom, 'fr') || x.prenom.localeCompare(y.prenom, 'fr'))
+          .map((e) => ({ id: e.id, nom: e.nom, prenom: e.prenom, absent: absentsTipe.has(e.id) })),
+        sansGroupe: 0,
+        peutEcrire: verdict.garde.peut('absences', 'appeler')
+      });
+    }
+
     if (!dansLaPortee(portee, seance.classeId) && !(await parSaCohorte(verdict.garde.adresse, seance, 'consulter'))) {
       return NextResponse.json({ error: 'introuvable' }, { status: 404 });
     }
@@ -183,6 +242,47 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ se
      * plus qu'ailleurs — un refus confirmerait que la séance existe.
      */
     const portee = await porteeDeLaPersonne(baseSis(), verdict.garde.adresse, tientLeTemps(verdict.garde));
+
+    if (seance.type === NATURE_DU_TIPE) {
+      const { moi: moiId, feuilles, tenues } = await lesFeuillesTenues(garde.adresse, seance, portee.toutes);
+      const feuille = tenues.find((f) => f.id === request.nextUrl.searchParams.get('feuille'));
+      if (!feuille) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+      const surLaFeuilleTipe = new Set(feuille.eleves);
+      const voulusTipe = (Array.isArray(corps.absents) ? corps.absents : []).filter((v): v is string => typeof v === 'string' && surLaFeuilleTipe.has(v));
+      const absentsTipe = [...new Set(voulusTipe)];
+      const base = baseSis();
+      await base.transaction(async (tx) => {
+        // Seuls les élèves de cette feuille : les autres feuilles de la séance ne bougent pas.
+        if (feuille.eleves.length) await tx.delete(presences).where(and(eq(presences.seanceId, seanceId), inArray(presences.personneId, feuille.eleves)));
+        if (absentsTipe.length) {
+          await tx
+            .insert(presences)
+            .values(absentsTipe.map((personneId) => ({ id: crypto.randomUUID(), seanceId, personneId, presence: 'absent', constateePar: moiId })));
+        }
+        const maintenant = new Date();
+        await tx
+          .insert(tipeFeuilles)
+          .values({ seanceId, feuille: feuille.id, appelLe: maintenant, appelPar: moiId })
+          .onConflictDoUpdate({ target: [tipeFeuilles.seanceId, tipeFeuilles.feuille], set: { appelLe: maintenant, appelPar: moiId } });
+        // L'appel de la séance est fait quand toutes ses feuilles le sont.
+        const validees = new Set(
+          (await tx.select({ f: tipeFeuilles.feuille, le: tipeFeuilles.appelLe }).from(tipeFeuilles).where(eq(tipeFeuilles.seanceId, seanceId)))
+            .filter((v) => v.le)
+            .map((v) => `${seanceId}|${v.f}`)
+        );
+        if (toutesValidees(feuilles, validees, seanceId)) await tx.update(seances).set({ appelLe: maintenant, appelPar: moiId }).where(eq(seances.id, seanceId));
+      });
+      await tracer({
+        sujet: garde.adresse,
+        role: garde.session.roles[0] ?? 'inconnu',
+        genre: 'ecriture',
+        objet: 'seance',
+        objetId: seanceId,
+        detail: `appel TIPE validé (feuille ${feuille.id}), ${absentsTipe.length} absent(s)`
+      });
+      return NextResponse.json({ absents: absentsTipe.length, copiesNotees: 0 });
+    }
+
     if (!dansLaPortee(portee, seance.classeId) && !(await parSaCohorte(garde.adresse, seance, 'appeler'))) {
       return NextResponse.json({ error: 'introuvable' }, { status: 404 });
     }

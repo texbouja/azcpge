@@ -53,7 +53,16 @@ interface Feuille {
   /** Des inscrits sans groupe déclaré : aucune feuille ne les porte. */
   sansGroupe?: number;
   peutEcrire: boolean;
+  /** La feuille d'une séance TIPE : l'id de son encadrant, ou `sans` (0.90). */
+  feuille?: string;
+  /** Une séance TIPE sans feuille demandée : celles que la personne tient. */
+  tipe?: { feuilles: Array<{ id: string }> };
 }
+
+/** La clé d'une feuille : sa séance, et l'encadrant pour le TIPE. */
+const cleDe = (f: Feuille) => (f.feuille ? `${f.seance.id}|${f.feuille}` : f.seance.id);
+const adresseDe = (f: Pick<Feuille, "feuille"> & { seance: { id: string } }) =>
+  `/api/sis/appel/${f.seance.id}${f.feuille ? `?feuille=${encodeURIComponent(f.feuille)}` : ""}`;
 
 export interface ModaleAppelProps {
   /** Une séance, ou plusieurs — un DS en vise une par classe. */
@@ -81,14 +90,19 @@ export function ModaleAppel({ seanceIds, titre, onFerme, onValide }: ModaleAppel
     setErreur(null);
 
     try {
-      const reponses = await Promise.all(
-        cle.split(",").map(async (id) => {
-          const r = await apiFetch(`/api/sis/appel/${id}`, { headers: getActiveAccountSlotHeaders() });
-          return r.ok ? ((await r.json()) as Feuille) : null;
-        })
+      const lire = async (adresse: string) => {
+        const r = await apiFetch(adresse, { headers: getActiveAccountSlotHeaders() });
+        return r.ok ? ((await r.json()) as Feuille) : null;
+      };
+      const reponses = await Promise.all(cle.split(",").map((id) => lire(`/api/sis/appel/${id}`)));
+      // **Une séance TIPE a une feuille par encadrant** (0.90) : chacune se lit à part.
+      const deployees = await Promise.all(
+        reponses.map(async (f) =>
+          f?.tipe ? Promise.all(f.tipe.feuilles.map((x) => lire(adresseDe({ seance: f.seance, feuille: x.id })))) : [f]
+        )
       );
 
-      const tenues = reponses.filter((f): f is Feuille => f !== null);
+      const tenues = deployees.flat().filter((f): f is Feuille => f !== null);
 
       // Aucune feuille lisible : c'est la même réponse que pour une séance
       // inventée — elle ne dit rien de ce qui existe.
@@ -102,12 +116,12 @@ export function ModaleAppel({ seanceIds, titre, onFerme, onValide }: ModaleAppel
       setFeuilles(tenues);
       setAbsents(
         Object.fromEntries(
-          tenues.map((f) => [f.seance.id, new Set(f.eleves.filter((e) => e.absent).map((e) => e.id))])
+          tenues.map((f) => [cleDe(f), new Set(f.eleves.filter((e) => e.absent).map((e) => e.id))])
         )
       );
       // Une seule classe : rien à plier. Plusieurs : la première s'ouvre, les
       // autres attendent — on surveille une salle à la fois.
-      setOuvertes(new Set(tenues.slice(0, 1).map((f) => f.seance.id)));
+      setOuvertes(new Set(tenues.slice(0, 1).map(cleDe)));
     } catch {
       setErreur("indisponible");
     }
@@ -152,10 +166,10 @@ export function ModaleAppel({ seanceIds, titre, onFerme, onValide }: ModaleAppel
       for (const f of feuilles) {
         if (!f.peutEcrire) continue;
 
-        const r = await apiFetch(`/api/sis/appel/${f.seance.id}`, {
+        const r = await apiFetch(adresseDe(f), {
           method: "PUT",
           headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-          body: JSON.stringify({ absents: [...(absents[f.seance.id] ?? [])] }),
+          body: JSON.stringify({ absents: [...(absents[cleDe(f)] ?? [])] }),
         });
 
         if (!r.ok) {
@@ -237,24 +251,24 @@ export function ModaleAppel({ seanceIds, titre, onFerme, onValide }: ModaleAppel
 
       <div className="flex-1 min-h-0 overflow-auto px-4 py-3 space-y-2">
         {feuilles.map((f) => {
-          const ouverte = !plusieurs || ouvertes.has(f.seance.id);
-          const sesAbsents = absents[f.seance.id] ?? new Set<string>();
+          const ouverte = !plusieurs || ouvertes.has(cleDe(f));
+          const sesAbsents = absents[cleDe(f)] ?? new Set<string>();
 
           return (
-            <section key={f.seance.id}>
+            <section key={cleDe(f)}>
               {/* **La classe se nomme, et sa section se plie.** Un DS en vise
                   plusieurs, et le surveillant tient une salle à la fois. */}
               {plusieurs && (
                 <button
                   type="button"
-                  onClick={() => plier(f.seance.id)}
+                  onClick={() => plier(cleDe(f))}
                   aria-expanded={ouverte}
                   className="w-full flex items-center gap-2 rounded-md px-2 py-2 text-start hover:bg-muted"
                 >
                   <ChevronDown className={cn("w-4 h-4 shrink-0 transition-transform", !ouverte && "-rotate-90")} />
                   <span className="font-medium">{f.seance.classe}</span>
-                  {f.seance.groupe && (
-                    <span className="text-xs text-muted-foreground">{f.seance.groupe}</span>
+                  {(f.seance.groupe || f.feuille === "sans") && (
+                    <span className="text-xs text-muted-foreground">{f.seance.groupe ?? t("tipe_sans_encadrant")}</span>
                   )}
                   {!!f.sansGroupe && (
                     <span className="text-xs text-destructive" title={t("appel_sans_groupe_aide")}>
@@ -280,7 +294,7 @@ export function ModaleAppel({ seanceIds, titre, onFerme, onValide }: ModaleAppel
                         <button
                           type="button"
                           disabled={!f.peutEcrire}
-                          onClick={() => basculer(f.seance.id, e.id)}
+                          onClick={() => basculer(cleDe(f), e.id)}
                           aria-pressed={estAbsent}
                           className={cn(
                             "w-full flex items-center justify-between rounded-md border px-3 py-2.5 text-start transition-colors",

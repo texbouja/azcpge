@@ -98,7 +98,7 @@ export function tachesDues(lu: Lectures, { maintenant, fuseau, reglages }: { mai
     const debut = s.debut.slice(0, 16);
     taches.push({
       genre: 'appel',
-      cle: `appel:${s.id}`,
+      cle: s.feuille ? `appel:${s.id}:${s.feuille}` : `appel:${s.id}`,
       jour: debut.slice(0, 10),
       heure: debut.slice(11, 16),
       classe: s.classe,

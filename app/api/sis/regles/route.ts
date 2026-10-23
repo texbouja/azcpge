@@ -21,7 +21,7 @@ import { classes, cohortes, matieres, reglesSeance, seances } from '@/db/schema'
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { engendrerLesOccurrences, RecurrenceIncomprise } from '@/lib/sis/recurrence';
-import { estUneNatureDeRegle } from '@/lib/sis/natures';
+import { estUneNatureDeRegle, MOT_DE_LA_NATURE, NATURE_DU_TIPE } from '@/lib/sis/natures';
 import { logger } from '@/lib/logger';
 import { cohortesParNomDe } from '@/lib/sis/groupes-de-serie';
 
@@ -94,7 +94,9 @@ export async function POST(request: NextRequest) {
   const annee = texte(c.annee);
   const classeId = texte(c.classeId);
   const type = texte(c.type);
-  const matiereId = texte(c.matiereId);
+  // **Le TIPE n'a pas de matière** (0.90) : tous ses encadrants y sont.
+  const tipe = type === NATURE_DU_TIPE;
+  const matiereId = tipe ? null : texte(c.matiereId);
   const debutLe = texte(c.debutLe);
   const heureDebut = texte(c.heureDebut);
   const heureFin = texte(c.heureFin);
@@ -104,7 +106,7 @@ export async function POST(request: NextRequest) {
   const manquants = [
     !annee && 'annee',
     !classeId && 'classeId',
-    !matiereId && 'matiereId',
+    !tipe && !matiereId && 'matiereId',
     !debutLe && 'debutLe',
     !heureDebut && 'heureDebut',
     !heureFin && 'heureFin',
@@ -125,7 +127,9 @@ export async function POST(request: NextRequest) {
     const [classe] = await base.select({ id: classes.id, nom: classes.nom }).from(classes).where(eq(classes.id, classeId)).limit(1);
     if (!classe) return NextResponse.json({ error: 'classe_inconnue', champs: ['classeId'] }, { status: 400 });
 
-    const [matiere] = await base.select({ id: matieres.id, nom: matieres.nom }).from(matieres).where(eq(matieres.id, matiereId)).limit(1);
+    const [matiere] = matiereId
+      ? await base.select({ id: matieres.id, nom: matieres.nom }).from(matieres).where(eq(matieres.id, matiereId)).limit(1)
+      : [{ id: null, nom: MOT_DE_LA_NATURE.tipe }];
     if (!matiere) return NextResponse.json({ error: 'matiere_inconnue', champs: ['matiereId'] }, { status: 400 });
 
     let occurrences;

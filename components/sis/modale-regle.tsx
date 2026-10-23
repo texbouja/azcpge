@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { ecrireLaRecurrence, lireLaRecurrence, type JourRrule } from "@/lib/sis/recurrence";
-import { NATURES_DE_REGLE } from "@/lib/sis/natures";
+import { NATURE_DU_TIPE, NATURES_DE_REGLE } from "@/lib/sis/natures";
 import { cn } from "@/lib/utils";
 import { Superposition } from "@/components/sis/superposition";
 
@@ -39,7 +39,7 @@ export interface RegleExistante {
   classeId: string;
   groupeId: string | null;
   type: string;
-  matiereId: string;
+  matiereId: string | null;
   salle: string | null;
   debutLe: string;
   heureDebut: string;
@@ -119,9 +119,9 @@ export function ModaleRegle({ classeId, annee, regle = null, onFerme, onPosee }:
       const aPoser = {
         annee,
         classeId,
-        matiereId,
+        matiereId: type === NATURE_DU_TIPE ? "" : matiereId,
         type,
-        groupeId: groupeId || undefined,
+        groupeId: type === NATURE_DU_TIPE ? undefined : groupeId || undefined,
         salle: salle || undefined,
         debutLe,
         heureDebut,
@@ -209,6 +209,8 @@ export function ModaleRegle({ classeId, annee, regle = null, onFerme, onPosee }:
 
         <div className="space-y-3 px-4 py-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* Le TIPE n'a pas de matière : tous ses encadrants y sont (0.90). */}
+            {type !== NATURE_DU_TIPE && (
             <label className="block space-y-1">
               <span className="text-xs text-muted-foreground">{t("champ_matiere")}</span>
               <select value={matiereId} onChange={(e) => setMatiereId(e.target.value)} className={champ("matiereId")}>
@@ -218,6 +220,7 @@ export function ModaleRegle({ classeId, annee, regle = null, onFerme, onPosee }:
                 ))}
               </select>
             </label>
+            )}
 
             <label className="block space-y-1">
               <span className="text-xs text-muted-foreground">{t("champ_type_seance")}</span>
@@ -266,6 +269,7 @@ export function ModaleRegle({ classeId, annee, regle = null, onFerme, onPosee }:
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {type !== NATURE_DU_TIPE && (
             <label className="block space-y-1">
               <span className="text-xs text-muted-foreground">{t("champ_groupe")}</span>
               <select value={groupeId} onChange={(e) => setGroupeId(e.target.value)} className={champ("groupeId")}>
@@ -275,6 +279,7 @@ export function ModaleRegle({ classeId, annee, regle = null, onFerme, onPosee }:
                 ))}
               </select>
             </label>
+            )}
 
             <label className="block space-y-1">
               <span className="text-xs text-muted-foreground">{t("champ_salle")}</span>

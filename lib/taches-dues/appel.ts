@@ -20,6 +20,8 @@ export interface SeanceDeLAppel {
   destinataireEmail: string | null;
   prenom: string | null;
   nom: string | null;
+  /** La feuille d'une séance TIPE (0.90) : l'id de son encadrant, ou `sans`. */
+  feuille?: string | null;
 }
 
 export interface LectureDesAppels {
@@ -56,6 +58,57 @@ export async function seancesDeLAppel(sql: Sql, l: LectureDesAppels): Promise<Se
        AND s.debut < ${l.jusqua}::text::timestamp
        ${l.avecDemonstration ? sql`` : sql`AND NOT c.demonstration`}
        ${l.responsable ? sql`AND COALESCE(s.remplacant_id, a.personne_id) = ${l.responsable}` : sql``}
+     ORDER BY s.debut
+  `;
+  return [...lignes, ...(await feuillesTipeDeLAppel(sql, l))].sort((a, b) => a.debut.localeCompare(b.debut));
+}
+
+/**
+ * **Les feuilles de la séance TIPE** (0.90, lot 5) : une par encadrant qui a
+ * des élèves dans la classe, à lui ; et *Sans encadrant*, aux encadrants
+ * par défaut de la classe, tant qu'un élève n'est pas coché. Chacune se
+ * valide à part (`tipe_feuilles`).
+ */
+async function feuillesTipeDeLAppel(sql: Sql, l: LectureDesAppels): Promise<SeanceDeLAppel[]> {
+  const lignes = await sql<SeanceDeLAppel[]>`
+    WITH s AS (
+      SELECT s.id, s.debut, s.classe_id, s.annee, c.nom AS classe
+        FROM seances s
+        JOIN classes c ON c.id = s.classe_id
+       WHERE s.type = 'tipe'
+         AND s.debut >= ${l.depuis}::text::timestamp
+         AND s.debut < ${l.jusqua}::text::timestamp
+         ${l.avecDemonstration ? sql`` : sql`AND NOT c.demonstration`}
+    ), f AS (
+      SELECT DISTINCT s.id AS seance_id, COALESCE(ts.encadrant_id, 'sans') AS feuille
+        FROM s
+        JOIN inscriptions i ON i.classe_id = s.classe_id AND i.annee = s.annee
+        LEFT JOIN tipe_sujets ts ON ts.eleve_id = i.personne_id AND ts.annee = s.annee
+    ), d AS (
+      SELECT f.seance_id, f.feuille, f.feuille AS destinataire FROM f WHERE f.feuille <> 'sans'
+      UNION
+      SELECT f.seance_id, f.feuille, a.personne_id
+        FROM f
+        JOIN s ON s.id = f.seance_id
+        JOIN affectations a ON a.classe_id = s.classe_id AND a.annee = s.annee
+        JOIN matieres m ON m.id = a.matiere_id AND m.tipe
+       WHERE f.feuille = 'sans'
+    )
+    SELECT s.id,
+           to_char(s.debut, 'YYYY-MM-DD HH24:MI:SS') AS debut,
+           tf.appel_le     AS "appelLe",
+           s.classe_id     AS "classeId",
+           s.classe,
+           'TIPE'          AS matiere,
+           d.destinataire  AS "destinataireId",
+           p.email         AS "destinataireEmail",
+           p.prenom, p.nom,
+           d.feuille
+      FROM d
+      JOIN s ON s.id = d.seance_id
+      LEFT JOIN tipe_feuilles tf ON tf.seance_id = d.seance_id AND tf.feuille = d.feuille
+      LEFT JOIN personnes p ON p.id = d.destinataire
+     WHERE TRUE ${l.responsable ? sql`AND d.destinataire = ${l.responsable}` : sql``}
      ORDER BY s.debut
   `;
   return [...lignes];

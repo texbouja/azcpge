@@ -5,11 +5,11 @@
  */
 import { and, asc, eq, gte, inArray, isNotNull, lte, notInArray, or } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { affectations, classes, cohortes, collesRattrapages, matieres, periodes, periodesClasses, periodesCohortes, personnes, seances } from '@/db/schema';
+import { affectations, classes, cohortes, collesRattrapages, inscriptions, matieres, periodes, periodesClasses, periodesCohortes, personnes, seances, tipeSujets } from '@/db/schema';
 import { anneeScolaire } from '@/lib/sis/horloge';
 import { jourDecale } from '@/lib/sis/recurrence';
 import { composerLaSemaine, type EvenementDuProf, type JourDeLaSemaine } from '@/lib/sis/ma-semaine';
-import { NATURES_DE_COLLOSCOPE, NATURE_DU_RATTRAPAGE } from '@/lib/sis/natures';
+import { NATURES_DE_COLLOSCOPE, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE } from '@/lib/sis/natures';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -57,6 +57,40 @@ export async function semaineDe(base: Base, adresse: string, lundi: string): Pro
       )
     )
     .orderBy(asc(seances.debut));
+
+  // **La séance TIPE n'a pas de matière** (0.90) : elle est dans la semaine
+  // de chaque encadrant de la classe — par défaut, ou qui y encadre un élève.
+  const sesClassesTipe = await classesOuJEncadre(base, moi.id, annee);
+  const seancesTipe = sesClassesTipe.length
+    ? await base
+        .select({
+          type: seances.type,
+          debut: seances.debut,
+          fin: seances.fin,
+          matiere: matieres.nomCourt,
+          classe: classes.nom,
+          groupe: cohortes.nom,
+          salle: seances.salle,
+          periodeId: seances.periodeId,
+          libellePeriode: periodes.libelle,
+          remplacantId: seances.remplacantId
+        })
+        .from(seances)
+        .leftJoin(classes, eq(classes.id, seances.classeId))
+        .leftJoin(matieres, eq(matieres.id, seances.matiereId))
+        .leftJoin(periodes, eq(periodes.id, seances.periodeId))
+        .leftJoin(cohortes, eq(cohortes.id, seances.cohorteId))
+        .where(
+          and(
+            eq(seances.type, NATURE_DU_TIPE),
+            inArray(seances.classeId, sesClassesTipe),
+            gte(seances.debut, `${lundi} 00:00:00`),
+            lte(seances.debut, `${dimanche} 23:59:59`)
+          )
+        )
+    : [];
+  lesSeances.push(...seancesTipe);
+  lesSeances.sort((a, b) => a.debut.localeCompare(b.debut));
 
   // Ses (classe, matière) de l'année : ce qui fait qu'un DS ou un conseil le concerne.
   const sesAffectations = await base
@@ -149,3 +183,19 @@ export async function semaineDe(base: Base, adresse: string, lundi: string): Pro
     evenements
   );
 }
+
+/** Les classes où cette personne encadre le TIPE : par défaut, ou par un élève coché (0.90). */
+async function classesOuJEncadre(base: Base, personneId: string, annee: string): Promise<string[]> {
+  const parDefaut = await base
+    .selectDistinct({ id: affectations.classeId })
+    .from(affectations)
+    .innerJoin(matieres, eq(matieres.id, affectations.matiereId))
+    .where(and(eq(affectations.personneId, personneId), eq(affectations.annee, annee), eq(matieres.tipe, true)));
+  const parSesEleves = await base
+    .selectDistinct({ id: inscriptions.classeId })
+    .from(tipeSujets)
+    .innerJoin(inscriptions, and(eq(inscriptions.personneId, tipeSujets.eleveId), eq(inscriptions.annee, tipeSujets.annee)))
+    .where(and(eq(tipeSujets.encadrantId, personneId), eq(tipeSujets.annee, annee)));
+  return [...new Set([...parDefaut, ...parSesEleves].map((c) => c.id))];
+}
+
