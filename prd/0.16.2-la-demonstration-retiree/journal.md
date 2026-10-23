@@ -10,3 +10,13 @@ recréées en vraies le 24 oct., leurs copies de démonstration ne visent
 plus que DÉMO.
 
 **Question — le retrait**, posée à Sadik le 24 oct. avec ce plan.
+
+**Question — réponse de Sadik (24 oct.) : « vas-y ».**
+
+**Relevé — lots 1 et 2.** Sauvegarde `avant-retrait-demo` (volume
+`sis-sauvegardes`), puis `demo-poser.ts --effacer`. Restaient : les trois
+fiches, leurs identités, deux dossiers du Drive (`ej`, `ek`), trois
+mesures de quota, trois boîtes (`baf`, `bag`, `bah`) — chaque objet relu
+et son nom vérifié avant destruction ; aucune autre ligne ne pointait sur
+les fiches. Gardées : 68 traces d'audit à leur nom (l'histoire). Recompte :
+zéro partout ; annuaire 300 → 297.
