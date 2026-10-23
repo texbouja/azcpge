@@ -24,8 +24,6 @@ import { coursDuProgramme } from '@/lib/taches-dues/programme';
 import { programmesDesSimulations, simulationsDeLaPersonne } from '@/lib/taches-dues/simulations';
 import { JOURS_DE_RETARD, bornesDeLaVue, dansLaVue, tachesDues, type Vue } from '@/lib/taches-dues/liste';
 import { REGLAGES, apresLaMiseEnService } from '@/lib/taches-dues/reglages';
-import { eq } from 'drizzle-orm';
-import { personnes } from '@/db/schema';
 import { statutPersonnel, tachesDeLaVue } from '@/lib/sis/taches-personnelles';
 import { logger } from '@/lib/logger';
 

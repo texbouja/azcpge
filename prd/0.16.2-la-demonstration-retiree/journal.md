@@ -20,3 +20,9 @@ mesures de quota, trois boîtes (`baf`, `bag`, `bah`) — chaque objet relu
 et son nom vérifié avant destruction ; aucune autre ligne ne pointait sur
 les fiches. Gardées : 68 traces d'audit à leur nom (l'histoire). Recompte :
 zéro partout ; annuaire 300 → 297.
+
+**Relevé — lots 3 et 4.** 35 fichiers ; un test retiré
+(`identite-demonstration-porte`), trois réécrits. Suite : 5346 tests,
+un échec (le refus d'un compte de démonstration à la réinitialisation),
+retiré. Bascule, puis 0142 : garde (aucune ligne marquée), essai en
+transaction annulée, appliquée ; santé 200.

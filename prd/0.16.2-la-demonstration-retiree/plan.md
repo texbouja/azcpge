@@ -52,3 +52,10 @@ ce qu'elle sert.
 Montrer la plateforme sans montrer de vraies personnes. Pour une
 présentation, *Voir comme* un compte de recette garni à la main le
 remplace.
+
+## 6. État (24 oct.)
+
+**Clos.** Données effacées et relevées, trois comptes détruits (identité,
+boîte, dossiers, quota), code retiré et basculé, colonnes retirées
+(0142). *Voir comme* reste l'assistance d'une personne réelle.
+

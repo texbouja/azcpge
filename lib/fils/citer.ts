@@ -5,7 +5,6 @@
  * adresse ; on cherche d'abord par le nom, et la règle n'examine que ces
  * candidats-là, par tranches, cent au plus : jamais l'annuaire entier.
  */
-import { eq } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
 import { personnes } from '@/db/schema';

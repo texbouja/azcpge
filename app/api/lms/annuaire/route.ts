@@ -6,7 +6,7 @@
  * démonstration ne se mêle pas au centre, ni le centre à elle.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, asc, eq, ilike, inArray, or } from 'drizzle-orm';
+import { asc, ilike, inArray, or } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { personnes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
