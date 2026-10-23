@@ -208,3 +208,13 @@ deux élèves et la demande ouverte ; à l'élève, sa carte, `ecrit: true`.
 
 **Question — la démonstration** : la garder posée pour essayer le TIPE
 par *Voir comme*, ou l'effacer comme elle l'était ?
+
+## 24 oct. 2026
+
+**Contradiction — deux échéances réelles portent des identifiants de
+démonstration.** `demo-tipe-centre` et `demo-tipe-concours`, posées par
+`demo-poser.ts`, ont été renommées et données à MP*, MP1, MP2 (DÉMO
+gardée). `demo-poser.ts --effacer` ou `--poser` les retirerait avec la
+classe DÉMO (`sesPeriodes`). Étape 2 (25 févr. 9 h → 9 juin 14 h) et
+Étape 3 (11 → 19 juin 14 h), concours, posées pour MP*, MP1, MP2 aux dates
+SCEI 2026 reportées en 2027 (2027 non publiées), comme l'Étape 1.
