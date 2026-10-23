@@ -130,8 +130,8 @@ export function MaSemaine() {
                         <span className="min-w-0">
                           <span className="font-medium">{i.matiere ?? i.libelle ?? t(cleDeLaNature(i.nature))}</span>
                           <span className="text-muted-foreground">
-                            {" · "}
-                            {t(cleDeLaNature(i.nature))}
+                            {/* Sans matière ni libellé, la nature est déjà le titre : le TIPE (0.90). */}
+                            {(i.matiere ?? i.libelle) && <> · {t(cleDeLaNature(i.nature))}</>}
                             {i.classes.length > 0 && <> · {i.classes.join(", ")}</>}
                             {i.groupe && <> · {i.groupe}</>}
                             {/* Une classe dans sa salle : le nom se dirait deux fois. */}
