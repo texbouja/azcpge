@@ -255,8 +255,21 @@ Rien.
     et son dossier. La sauvegarde de la nuit suffit à retrouver ce qui
     s'est perdu.
 
-## 10. État (23 oct.)
+## 10. État (23 oct., soir)
 
-Plan arrêté, plus rien à trancher. **Lot 1 clos** (23 oct.) : la mesure
-confirme le § 4, repris sur deux points — `sisadmin@` tient le partage,
-et un déplacement réécrit chaque pièce.
+**En ligne.** Lots 1 à 9 livrés et basculés ; migrations 0139 (base) et
+0140 (droits des écrans) appliquées. Recette sous la direction et par
+*Voir comme* le professeur et l'élève de démonstration, au bureau et au
+téléphone : *Suivi des élèves*, la fiche, *Ma semaine*, les routes.
+
+Ce qui reste :
+
+- *Encadrement* n'a été vu que vide : aucune classe réelle n'a encore sa
+  séance TIPE, et la démonstration en est exclue. À voir à la première
+  séance posée.
+- Le dépôt d'une pièce n'a pas été éprouvé à l'écran : l'élève de
+  démonstration n'a pas de porte vers le Drive du centre.
+- La politique de confidentialité en ligne (`/var/www`) attend la copie
+  de `site/confidentialite.html` (`root`).
+- La démonstration est posée (elle ne l'était plus) ; elle s'efface par
+  `scripts/demo-poser.ts --effacer`.

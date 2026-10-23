@@ -196,3 +196,15 @@ base au 23 oct. (effacée). `scripts/demo-poser.ts` porte un TIPE entier,
 sauf les pièces, qui ne se déposent qu'au nom de l'élève. Les écrans
 réels (Encadrement, Suivi pour la direction) écartent la classe et les
 personnes de démonstration ; un compte de démonstration ne voit qu'elles.
+
+## 23 oct. 2026 — lot 10, la recette
+
+**Relevé.** Deux bascules (la seconde pour *Ma semaine*, « TIPE · TIPE »).
+`recette.scolarite@` en staff+superStaff le temps de la recette, puis
+rendu à staff, reconnecté une fois (`roles_copies = staff`), mot de passe
+et sessions détruits. Démonstration reposée (`--poser --base`) : absente
+avant. Les routes du suivi rendent, au professeur de démonstration, ses
+deux élèves et la demande ouverte ; à l'élève, sa carte, `ecrit: true`.
+
+**Question — la démonstration** : la garder posée pour essayer le TIPE
+par *Voir comme*, ou l'effacer comme elle l'était ?
