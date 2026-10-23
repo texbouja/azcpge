@@ -1,0 +1,53 @@
+import { and, eq } from 'drizzle-orm';
+import type { baseSis } from '@/db/client';
+import { tipeSujets } from '@/db/schema';
+import type { Garde } from '@/lib/sis/garde';
+import { lireLaConfiguration } from '@/lib/sis/configuration';
+import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
+import { tientLeTemps } from '@/lib/sis/portee';
+import { personneParAdresse } from '@/lib/lms/groupes-en-base';
+import { estEleveDuTipe, type Regard } from '@/lib/sis/tipe-suivi';
+
+type Base = ReturnType<typeof baseSis>;
+
+export const ECRAN_DU_SUIVI = 'tipe_suivi';
+
+export interface RegardDuCompte {
+  annee: string;
+  moi: string | null;
+  regard: Regard | null;
+  vue: 'direction' | 'encadrant' | 'eleve' | null;
+  /** Trancher une demande : la direction. */
+  tranche: boolean;
+}
+
+/**
+ * **Ce que ce compte regarde au suivi TIPE** (0.90) : la direction et la
+ * scolarité, tout ; un encadrant, ses élèves ; un élève, sa carte. Un
+ * professeur qui n'encadre personne n'y voit rien.
+ */
+export async function regardDuCompte(base: Base, garde: Garde): Promise<RegardDuCompte> {
+  const { fuseau } = await lireLaConfiguration(base);
+  const annee = anneeScolaire(jourDuCentre(new Date(), fuseau));
+  const moi = await personneParAdresse(base, garde.adresse);
+  const tranche = garde.peut(ECRAN_DU_SUIVI, 'trancher');
+  if (tranche || tientLeTemps(garde)) return { annee, moi, regard: { tout: true }, vue: 'direction', tranche };
+  if (!moi) return { annee, moi, regard: null, vue: null, tranche };
+  if (garde.session.roles.includes('eleve')) {
+    return (await estEleveDuTipe(base, annee, moi)) ? { annee, moi, regard: { eleve: moi }, vue: 'eleve', tranche } : { annee, moi, regard: null, vue: null, tranche };
+  }
+  return { annee, moi, regard: { encadrant: moi }, vue: 'encadrant', tranche };
+}
+
+/** Ce compte peut-il lire la carte de cet élève ? */
+export async function litLaCarte(base: Base, r: RegardDuCompte, eleveId: string): Promise<boolean> {
+  if (!r.regard) return false;
+  if ('tout' in r.regard) return true;
+  if ('eleve' in r.regard) return r.regard.eleve === eleveId;
+  const [s] = await base
+    .select({ e: tipeSujets.eleveId })
+    .from(tipeSujets)
+    .where(and(eq(tipeSujets.annee, r.annee), eq(tipeSujets.eleveId, eleveId), eq(tipeSujets.encadrantId, r.regard.encadrant)))
+    .limit(1);
+  return !!s;
+}

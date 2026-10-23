@@ -39,6 +39,7 @@ import { statutAffiche } from '@/lib/sis/cursus';
 import { groupeDeColleDeLInscription } from '@/lib/sis/groupes-de-colle';
 import { cohortesDuCompte, elevesParCohorte, lireLeTableauDesCohortes } from '@/lib/sis/cohortes-portee';
 import { groupeDeLInscription } from '@/lib/sis/groupes-de-serie';
+import { elevesEncadresPar } from '@/lib/sis/tipe-en-base';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -140,8 +141,10 @@ export async function chargerLesFichesDeClasse(
       cohortesDuCompte(base, garde.adresse, annee),
       lireLeTableauDesCohortes(base, 'classes')
     ]);
-    parCohorte = elevesParCohorte(tableauCohortes, tenues, classeId, 'classes', 'consulter');
-    if (!parCohorte?.size) return { ok: false };
+    // Et ceux qu'on encadre au TIPE, même hors de ses classes (0.90).
+    const encadres = (await elevesEncadresPar(base, garde.adresse, annee)).get(classeId) ?? [];
+    parCohorte = new Set([...(elevesParCohorte(tableauCohortes, tenues, classeId, 'classes', 'consulter') ?? []), ...encadres]);
+    if (!parCohorte.size) return { ok: false };
   }
 
   const eleves = await base

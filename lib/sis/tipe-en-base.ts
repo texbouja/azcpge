@@ -384,3 +384,21 @@ export async function professeursDuCentre(base: Base): Promise<Array<{ id: strin
     .where(and(eq(personnes.statut, 'enseignant'), eq(personnes.demonstration, false)))
     .orderBy(asc(personnes.nom), asc(personnes.prenom));
 }
+
+/**
+ * **Le lien « encadre »** (0.90, lot 6) — un « sur qui » de plus, à côté de
+ * la classe et de la cohorte : un encadrant ouvre la fiche des élèves qu'il
+ * encadre, même hors de ses classes. Il se lit dans l'encadrement, il ne se
+ * recopie nulle part. Rend, par classe, les élèves qu'il encadre.
+ */
+export async function elevesEncadresPar(base: Base, adresse: string, annee: string): Promise<Map<string, Set<string>>> {
+  const l = await base
+    .select({ classeId: inscriptions.classeId, eleveId: tipeSujets.eleveId })
+    .from(tipeSujets)
+    .innerJoin(personnes, eq(personnes.id, tipeSujets.encadrantId))
+    .innerJoin(inscriptions, and(eq(inscriptions.personneId, tipeSujets.eleveId), eq(inscriptions.annee, tipeSujets.annee)))
+    .where(and(eq(tipeSujets.annee, annee), eq(personnes.email, adresse.toLowerCase())));
+  const parClasse = new Map<string, Set<string>>();
+  for (const e of l) parClasse.set(e.classeId, new Set([...(parClasse.get(e.classeId) ?? []), e.eleveId]));
+  return parClasse;
+}

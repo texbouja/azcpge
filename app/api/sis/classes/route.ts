@@ -6,6 +6,7 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { logger } from '@/lib/logger';
 import { cohortesDuCompte, elevesParCohorte, lireLeTableauDesCohortes } from '@/lib/sis/cohortes-portee';
+import { elevesEncadresPar } from '@/lib/sis/tipe-en-base';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 
@@ -87,10 +88,12 @@ export async function GET(request: NextRequest) {
         cohortesDuCompte(base, verdict.garde.adresse, annee),
         lireLeTableauDesCohortes(base, 'classes')
       ]);
+      // Et ce que l'encadrement TIPE ouvre (0.90) : les élèves qu'on encadre.
+      const encadres = await elevesEncadresPar(base, verdict.garde.adresse, annee);
       for (const l of lignes) {
         if (siennes.includes(l)) continue;
-        const ouverts = elevesParCohorte(tableau, tenues, l.id, 'classes', 'consulter');
-        if (ouverts?.size) siennes.push({ ...l, effectif: ouverts.size });
+        const ouverts = new Set([...(elevesParCohorte(tableau, tenues, l.id, 'classes', 'consulter') ?? []), ...(encadres.get(l.id) ?? [])]);
+        if (ouverts.size) siennes.push({ ...l, effectif: ouverts.size });
       }
     }
 

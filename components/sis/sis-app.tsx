@@ -28,6 +28,7 @@ import { Devoirs } from "@/components/sis/devoirs";
 import { Journal } from "@/components/sis/journal";
 import { Audimat } from "@/components/sis/audimat";
 import { TipeEncadrement } from "@/components/sis/tipe-encadrement";
+import { TipeSuivi } from "@/components/sis/tipe-suivi";
 import { Moyennes } from "@/components/sis/moyennes";
 import { Colles } from "@/components/sis/colles";
 import { MesColles } from "@/components/sis/mes-colles";
@@ -415,6 +416,8 @@ export function SisApp({ linkSegments = [] }: SisAppProps) {
               <Audimat />
             ) : actif.id === "tipe_encadrement" ? (
               <TipeEncadrement />
+            ) : actif.id === "tipe_suivi" ? (
+              <TipeSuivi />
             ) : actif.id === "fiche" ? (
               <MaFiche />
             ) : (

@@ -1,0 +1,447 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { ArrowLeftRight, Check, ChevronRight, Download, Loader2, Paperclip, Plus, X } from "lucide-react";
+import { apiFetch } from "@/lib/browser-navigation";
+import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
+import { useAuthStore } from "@/stores/auth-store";
+import { cn, formatFileSize } from "@/lib/utils";
+import { refusDeQuota, type RefusDeQuota } from "@/lib/quota/refus";
+
+/**
+ * **Suivi des élèves** (chantier 0.90, lots 6 et 7) — les cartes TIPE. La
+ * direction les voit toutes et tranche les demandes ; l'encadrant, les
+ * siennes ; l'élève, la sienne, où il écrit son titre, dépose ses pièces et
+ * demande un changement de matière.
+ */
+interface Carte {
+  eleveId: string;
+  prenom: string;
+  nom: string;
+  classeId: string;
+  titre: string | null;
+  matiereId: string | null;
+  encadrantId: string | null;
+  encadrant: string | null;
+  demande: { id: string; matiereId: string; demandeeLe: string } | null;
+  pieces: number;
+}
+
+interface Echeance {
+  id: string;
+  libelle: string;
+  sorte: string | null;
+  debutLe: string;
+  finLe: string;
+  heureDebut: string;
+  heureFin: string;
+  classeIds: string[];
+}
+
+interface Piece {
+  id: string;
+  nom: string;
+  type: string | null;
+  taille: number | null;
+  deposeeLe: string;
+  blobId: string | null;
+}
+
+interface Etat {
+  annee: string;
+  maintenant: string;
+  vue: "direction" | "encadrant" | "eleve" | null;
+  tranche: boolean;
+  ecrit: boolean;
+  classes: Array<{ id: string; nom: string }>;
+  matieres: Array<{ id: string; nom: string }>;
+  cartes: Carte[];
+  echeances: Echeance[];
+  pieces: { lmsId: string | null; pieces: Piece[] } | null;
+}
+
+const court = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
+const cloture = (e: Echeance) => `${e.finLe} ${e.heureFin.slice(0, 5)}`;
+
+export function TipeSuivi() {
+  const t = useTranslations("sis");
+  const [etat, setEtat] = useState<Etat | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [classe, setClasse] = useState("");
+  const [ouverte, setOuverte] = useState<string | null>(null);
+
+  const charger = useCallback(async () => {
+    try {
+      const r = await apiFetch("/api/sis/tipe/suivi", { headers: getActiveAccountSlotHeaders() });
+      if (!r.ok) {
+        setErreur(r.status === 404 ? "sans_acces" : "indisponible");
+        return;
+      }
+      const e = (await r.json()) as Etat;
+      setEtat(e);
+      if (e.vue === "eleve") setOuverte(e.cartes[0]?.eleveId ?? null);
+    } catch {
+      setErreur("indisponible");
+    }
+  }, []);
+
+  useEffect(() => {
+    charger();
+  }, [charger]);
+
+  const geste = useCallback(
+    async (corps: Record<string, unknown>) => {
+      setErreur(null);
+      const r = await apiFetch("/api/sis/tipe/suivi", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify(corps),
+      }).catch(() => null);
+      if (!r?.ok) {
+        const c = (await r?.json().catch(() => ({}))) as { error?: string } | undefined;
+        setErreur(c?.error ?? "indisponible");
+        return false;
+      }
+      await charger();
+      return true;
+    },
+    [charger]
+  );
+
+  const nomDeClasse = useMemo(() => new Map((etat?.classes ?? []).map((c) => [c.id, c.nom])), [etat]);
+  const nomDeMatiere = useMemo(() => new Map((etat?.matieres ?? []).map((m) => [m.id, m.nom])), [etat]);
+
+  if (erreur === "sans_acces" || (etat && !etat.vue)) return <p className="px-4 pt-4 text-sm text-muted-foreground">{t("tipe_vide")}</p>;
+  if (!etat)
+    return erreur ? (
+      <p className="px-4 pt-4 text-sm text-muted-foreground">{t("indisponible")}</p>
+    ) : (
+      <div className="flex items-center justify-center py-16">
+        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+      </div>
+    );
+
+  const cartes = etat.cartes.filter((c) => !classe || c.classeId === classe);
+  const echeancesDe = (c: Carte) => etat.echeances.filter((e) => e.classeIds.includes(c.classeId));
+  const prochaine = (c: Carte) => echeancesDe(c).find((e) => cloture(e) >= etat.maintenant) ?? null;
+
+  return (
+    <div className="flex flex-col h-full min-h-0">
+      <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
+        <h2 className="hidden sm:block text-base font-semibold">
+          {t("ecran_tipe_suivi")} <span className="text-xs font-normal tabular-nums text-muted-foreground">{etat.annee}</span>
+        </h2>
+        {etat.vue !== "eleve" && etat.classes.length > 1 && (
+          <select
+            value={classe}
+            onChange={(e) => setClasse(e.target.value)}
+            className="ms-auto rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+          >
+            <option value="">{t("filtre_toutes_classes")}</option>
+            {etat.classes.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nom}
+              </option>
+            ))}
+          </select>
+        )}
+        {etat.vue !== "eleve" && <span className="text-xs tabular-nums text-muted-foreground">{cartes.length}</span>}
+      </div>
+      {erreur && erreur !== "sans_acces" && <p className="px-4 pt-2 text-sm text-red-500">{t(`erreur_${erreur}`)}</p>}
+
+      <div className="flex-1 min-h-0 overflow-auto px-4 py-4">
+        {cartes.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("tipe_suivi_vide")}</p>
+        ) : (
+          <div className={cn("grid grid-cols-1 gap-3", etat.vue !== "eleve" && "md:grid-cols-2 2xl:grid-cols-3")}>
+            {cartes.map((c) => {
+              const p = prochaine(c);
+              const ouvert = ouverte === c.eleveId;
+              return (
+                <section key={c.eleveId} className={cn("rounded-md border border-border", ouvert && etat.vue !== "eleve" && "md:col-span-2 2xl:col-span-3")}>
+                  <button
+                    onClick={() => setOuverte(ouvert ? null : c.eleveId)}
+                    className="w-full space-y-1 px-3 py-2 text-start hover:bg-muted/40"
+                    aria-expanded={ouvert}
+                  >
+                    <div className="flex items-center gap-2">
+                      <ChevronRight className={cn("w-4 h-4 shrink-0 text-muted-foreground transition-transform", ouvert && "rotate-90")} />
+                      <span className="truncate text-sm font-semibold">
+                        {c.nom} {c.prenom}
+                      </span>
+                      <span className="text-xs text-muted-foreground">{nomDeClasse.get(c.classeId)}</span>
+                      {c.demande && (
+                        <span
+                          className="ms-auto inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 text-xs text-amber-700 dark:text-amber-300"
+                          title={t("tipe_demande_aide")}
+                        >
+                          <ArrowLeftRight className="w-3 h-3" />
+                          {nomDeMatiere.get(c.demande.matiereId)}
+                        </span>
+                      )}
+                      {c.pieces > 0 && (
+                        <span className={cn("inline-flex items-center gap-0.5 text-xs tabular-nums text-muted-foreground", !c.demande && "ms-auto")} title={t("tipe_pieces")}>
+                          <Paperclip className="w-3 h-3" />
+                          {c.pieces}
+                        </span>
+                      )}
+                    </div>
+                    <div className="ps-6 text-sm">{c.titre ?? <span className="text-muted-foreground">—</span>}</div>
+                    <div className="ps-6 text-xs text-muted-foreground">
+                      {c.matiereId ? `${nomDeMatiere.get(c.matiereId)} · ${c.encadrant ?? ""}` : t("tipe_sans_encadrant")}
+                    </div>
+                    {p && (
+                      <div className="ps-6 text-xs tabular-nums">
+                        <span className={cn("rounded px-1", p.sorte === "concours" ? "bg-primary/10 text-primary" : "bg-muted")}>{p.libelle}</span>{" "}
+                        <span className="text-muted-foreground">
+                          {court(p.finLe)} {p.heureFin.slice(0, 5)}
+                        </span>
+                      </div>
+                    )}
+                  </button>
+
+                  {c.demande && etat.tranche && (
+                    <div className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2">
+                      <span className="text-xs text-muted-foreground">{t("tipe_demande_vers", { matiere: nomDeMatiere.get(c.demande.matiereId) ?? "" })}</span>
+                      <button
+                        onClick={() => geste({ geste: "trancher", demandeId: c.demande!.id, issue: "acceptee" })}
+                        title={t("tipe_accepter_aide")}
+                        className="ms-auto inline-flex items-center gap-1 rounded-md border border-primary px-2 py-1 text-xs text-primary hover:bg-primary/10"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        {t("tipe_accepter")}
+                      </button>
+                      <button
+                        onClick={() => geste({ geste: "trancher", demandeId: c.demande!.id, issue: "refusee" })}
+                        className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        {t("tipe_refuser")}
+                      </button>
+                    </div>
+                  )}
+
+                  {ouvert && (
+                    <Detail
+                      carte={c}
+                      etat={etat}
+                      echeances={echeancesDe(c)}
+                      prochaine={p}
+                      onGeste={geste}
+                      onRecharge={charger}
+                    />
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Detail({
+  carte,
+  etat,
+  echeances,
+  prochaine,
+  onGeste,
+  onRecharge,
+}: {
+  carte: Carte;
+  etat: Etat;
+  echeances: Echeance[];
+  prochaine: Echeance | null;
+  onGeste: (corps: Record<string, unknown>) => Promise<boolean>;
+  onRecharge: () => Promise<void>;
+}) {
+  const t = useTranslations("sis");
+  const client = useAuthStore((s) => s.client);
+  const eleve = etat.vue === "eleve" && etat.ecrit;
+  const [titre, setTitre] = useState(carte.titre ?? "");
+  const [voulue, setVoulue] = useState("");
+  const [pieces, setPieces] = useState<{ lmsId: string | null; pieces: Piece[] } | null>(etat.vue === "eleve" ? etat.pieces : null);
+  const [depot, setDepot] = useState(false);
+  const [refus, setRefus] = useState<RefusDeQuota | null>(null);
+  const choix = useRef<HTMLInputElement>(null);
+
+  const lirePieces = useCallback(async () => {
+    const r = await apiFetch(`/api/sis/tipe/pieces?eleve=${encodeURIComponent(carte.eleveId)}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
+    if (r?.ok) setPieces((await r.json()) as { lmsId: string | null; pieces: Piece[] });
+  }, [carte.eleveId]);
+
+  useEffect(() => {
+    if (etat.vue !== "eleve") lirePieces();
+  }, [etat.vue, lirePieces]);
+
+  const deposer = async (fichiers: FileList | null) => {
+    if (!fichiers?.length || !client) return;
+    setDepot(true);
+    for (const f of Array.from(fichiers)) {
+      try {
+        const { blobId, type } = await client.uploadBlob(f);
+        const r = await apiFetch("/api/sis/tipe/pieces", {
+          method: "POST",
+          headers: { ...getActiveAccountSlotHeaders(), "Content-Type": "application/json" },
+          body: JSON.stringify({ blobId, nom: f.name, type: type || f.type, taille: f.size }),
+        });
+        if (!r.ok) {
+          setRefus(refusDeQuota(await r.json().catch(() => null)));
+          break;
+        }
+        setRefus(null);
+      } catch {
+        break;
+      }
+    }
+    setDepot(false);
+    if (choix.current) choix.current.value = "";
+    await lirePieces();
+    await onRecharge();
+  };
+
+  const retirer = async (p: Piece) => {
+    const r = await apiFetch(`/api/sis/tipe/pieces?piece=${encodeURIComponent(p.id)}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() }).catch(() => null);
+    if (r?.ok) {
+      await lirePieces();
+      await onRecharge();
+    }
+  };
+
+  const telecharger = async (p: Piece) => {
+    if (!client || !p.blobId || !pieces?.lmsId) return;
+    const url = await client.fetchBlobAsObjectUrl(p.blobId, p.nom, p.type ?? "", pieces.lmsId);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = p.nom;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  };
+
+  const autres = etat.matieres.filter((m) => m.id !== carte.matiereId);
+
+  return (
+    <div className="space-y-4 border-t border-border px-3 py-3">
+      {eleve && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            await onGeste({ geste: "titre", titre });
+          }}
+          className="flex flex-wrap items-end gap-2"
+        >
+          <label className="flex-1 min-w-[12rem] space-y-1">
+            <span className="text-xs text-muted-foreground">{t("tipe_titre")}</span>
+            <input value={titre} onChange={(e) => setTitre(e.target.value)} maxLength={200} className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm" />
+          </label>
+          <button type="submit" disabled={titre === (carte.titre ?? "")} className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground disabled:opacity-60">
+            {t("enregistrer")}
+          </button>
+        </form>
+      )}
+
+      {eleve &&
+        (carte.demande ? (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 text-xs text-amber-700 dark:text-amber-300">
+              <ArrowLeftRight className="w-3 h-3" />
+              {etat.matieres.find((m) => m.id === carte.demande?.matiereId)?.nom}
+            </span>
+            <button onClick={() => onGeste({ geste: "retirer_demande" })} className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted">
+              {t("tipe_retirer_demande")}
+            </button>
+          </div>
+        ) : (
+          autres.length > 0 && (
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="space-y-1">
+                <span className="text-xs text-muted-foreground">{t("tipe_changer_de_matiere")}</span>
+                <select value={voulue} onChange={(e) => setVoulue(e.target.value)} className="block rounded-md border border-border bg-background px-2 py-1.5 text-sm">
+                  <option value="">—</option>
+                  {autres.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.nom}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                disabled={!voulue}
+                onClick={async () => {
+                  if (await onGeste({ geste: "demander", matiereId: voulue })) setVoulue("");
+                }}
+                className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-60"
+              >
+                {t("tipe_demander")}
+              </button>
+            </div>
+          )
+        ))}
+
+      {echeances.length > 0 && (
+        <div className="space-y-1">
+          <h3 className="text-xs font-medium text-muted-foreground">{t("tipe_echeances")}</h3>
+          <ul className="space-y-0.5 text-sm">
+            {echeances.map((e) => {
+              const passee = cloture(e) < etat.maintenant;
+              return (
+                <li key={e.id} className={cn("flex flex-wrap items-baseline gap-x-2", passee && "text-muted-foreground", e.id === prochaine?.id && "font-medium")}>
+                  <span className={cn("rounded px-1", e.sorte === "concours" ? "bg-primary/10 text-primary" : "bg-muted")}>{e.libelle}</span>
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {court(e.debutLe)} {e.heureDebut.slice(0, 5)} → {court(e.finLe)} {e.heureFin.slice(0, 5)}
+                  </span>
+                  {e.sorte === "concours" && <span className="text-xs text-muted-foreground">{t("sorte_concours")}</span>}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      <div className="space-y-1">
+        <div className="flex items-center gap-2">
+          <h3 className="text-xs font-medium text-muted-foreground">{t("tipe_pieces")}</h3>
+          {eleve && (
+            <>
+              <input ref={choix} type="file" multiple className="hidden" onChange={(e) => deposer(e.target.files)} />
+              <button
+                onClick={() => choix.current?.click()}
+                disabled={depot}
+                className="ms-auto inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-60"
+              >
+                {depot ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                {t("ajouter")}
+              </button>
+            </>
+          )}
+        </div>
+        {refus && <p className="text-xs text-red-500">{t("tipe_quota_depasse")}</p>}
+        {!pieces ? (
+          <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+        ) : pieces.pieces.length === 0 ? (
+          <p className="text-sm text-muted-foreground">—</p>
+        ) : (
+          <ul className="divide-y divide-border rounded-md border border-border">
+            {pieces.pieces.map((p) => (
+              <li key={p.id} className="flex items-center gap-2 px-2 py-1.5 text-sm">
+                <Paperclip className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate">{p.nom}</span>
+                {p.taille !== null && <span className="text-xs tabular-nums text-muted-foreground">{formatFileSize(p.taille)}</span>}
+                <button onClick={() => telecharger(p)} disabled={!p.blobId} title={t("telecharger")} aria-label={t("telecharger")} className="rounded p-1 hover:bg-muted disabled:opacity-40">
+                  <Download className="w-3.5 h-3.5" />
+                </button>
+                {eleve && (
+                  <button onClick={() => retirer(p)} title={t("retirer")} aria-label={t("retirer")} className="rounded p-1 text-muted-foreground hover:bg-muted">
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
