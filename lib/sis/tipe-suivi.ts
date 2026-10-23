@@ -50,7 +50,8 @@ export interface Suivi {
 export type Regard = { tout: true } | { encadrant: string } | { eleve: string };
 
 export async function lireLeSuivi(base: Base, annee: string, regard: Regard): Promise<Suivi> {
-  const lesClasses = await classesDuTipe(base, annee);
+  // La démonstration n'entre que pour qui la regarde de l'intérieur : un encadrant, un élève.
+  const lesClasses = await classesDuTipe(base, annee, !('tout' in regard));
   const classeIds = lesClasses.map((c) => c.id);
   const lesMatieres = await base.select({ id: matieres.id, nom: matieres.nom }).from(matieres).where(eq(matieres.tipe, true)).orderBy(asc(matieres.rang));
   if (!classeIds.length) return { annee, classes: [], matieres: lesMatieres, cartes: [], echeances: [] };
@@ -151,7 +152,7 @@ export async function echeancesDesClasses(base: Base, annee: string, classeIds: 
 
 /** L'élève est-il cette année dans une classe du TIPE ? */
 export async function estEleveDuTipe(base: Base, annee: string, eleveId: string): Promise<boolean> {
-  const classeIds = (await classesDuTipe(base, annee)).map((c) => c.id);
+  const classeIds = (await classesDuTipe(base, annee, true)).map((c) => c.id);
   if (!classeIds.length) return false;
   const [i] = await base
     .select({ id: inscriptions.id })
@@ -261,7 +262,7 @@ export interface SectionTipe {
  * centre (`AAAA-MM-JJ HH:MM`). Rien pour une classe hors du TIPE.
  */
 export async function sectionsTipe(base: Base, annee: string, classeId: string, eleveIds: string[], maintenant: string): Promise<Map<string, SectionTipe>> {
-  if (!eleveIds.length || !(await classesDuTipe(base, annee)).some((c) => c.id === classeId)) return new Map();
+  if (!eleveIds.length || !(await classesDuTipe(base, annee, true)).some((c) => c.id === classeId)) return new Map();
   const encadrant = alias(personnes, 'encadrant');
   const sujets = await base
     .select({

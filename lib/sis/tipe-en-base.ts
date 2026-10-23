@@ -70,19 +70,24 @@ export async function matieresDuTipe(base: Base | Transaction): Promise<Array<{ 
   return base.select({ id: matieres.id, nom: matieres.nom }).from(matieres).where(eq(matieres.tipe, true)).orderBy(asc(matieres.rang), asc(matieres.nom));
 }
 
-/** Les classes qui ont la séance TIPE cette année, et celles dont un élève est encadré. */
-export async function classesDuTipe(base: Base | Transaction, annee: string): Promise<ClasseTipe[]> {
+/**
+ * Les classes qui ont la séance TIPE cette année, et celles dont un élève est
+ * encadré. La classe de démonstration (0.16) n'est d'aucun écran réel : elle
+ * n'entre qu'à la demande, pour qui la regarde de l'intérieur.
+ */
+export async function classesDuTipe(base: Base | Transaction, annee: string, avecDemonstration = false): Promise<ClasseTipe[]> {
+  const reelle = avecDemonstration ? undefined : eq(classes.demonstration, false);
   const parLaSeance = await base
     .selectDistinct({ id: classes.id, nom: classes.nom })
     .from(reglesSeance)
     .innerJoin(classes, eq(classes.id, reglesSeance.classeId))
-    .where(and(eq(reglesSeance.annee, annee), eq(reglesSeance.type, NATURE_DU_TIPE)));
+    .where(and(eq(reglesSeance.annee, annee), eq(reglesSeance.type, NATURE_DU_TIPE), reelle));
   const parLesEleves = await base
     .selectDistinct({ id: classes.id, nom: classes.nom })
     .from(tipeSujets)
     .innerJoin(inscriptions, and(eq(inscriptions.personneId, tipeSujets.eleveId), eq(inscriptions.annee, tipeSujets.annee)))
     .innerJoin(classes, eq(classes.id, inscriptions.classeId))
-    .where(and(eq(tipeSujets.annee, annee), isNotNull(tipeSujets.encadrantId)));
+    .where(and(eq(tipeSujets.annee, annee), isNotNull(tipeSujets.encadrantId), reelle));
   const toutes = new Map([...parLaSeance, ...parLesEleves].map((c) => [c.id, c]));
   return [...toutes.values()].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 }
@@ -151,11 +156,18 @@ export async function lireLEncadrement(base: Base, annee: string): Promise<Encad
   for (const e of eleves) if (e.encadrantId && e.matiereId) carte(e.encadrantId, e.matiereId);
 
   const ids = [...new Set([...cartes.values()].map((c) => c.personneId))];
+  // Un encadrant de démonstration n'a pas de carte dans l'écran réel.
   const noms = ids.length
     ? new Map(
-        (await base.select({ id: personnes.id, prenom: personnes.prenom, nom: personnes.nom }).from(personnes).where(inArray(personnes.id, ids))).map((p) => [p.id, p])
+        (
+          await base
+            .select({ id: personnes.id, prenom: personnes.prenom, nom: personnes.nom })
+            .from(personnes)
+            .where(and(inArray(personnes.id, ids), eq(personnes.demonstration, false)))
+        ).map((p) => [p.id, p])
       )
     : new Map<string, { prenom: string; nom: string }>();
+  for (const [k, c] of cartes) if (!noms.has(c.personneId)) cartes.delete(k);
   const rangDeMatiere = new Map(lesMatieres.map((m, i) => [m.id, i]));
 
   const encadrants: EncadrantTipe[] = [...cartes.values()]

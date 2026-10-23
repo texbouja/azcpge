@@ -171,3 +171,28 @@ téléphone (Étape 2 : trois mois et demi). Deux instants, `PT0S`, titrés
 ouverture et clôture ; la comparaison tient une durée nulle relue
 autrement (`PT0H`, absente) pour égale, faute d'avoir vu ce que Stalwart
 rend.
+
+## 23 oct. 2026 — lots 5 à 9
+
+**Contradiction — l'agenda des encadrants.** Le plan (§ 1, § 5) fait
+descendre la séance « dans l'agenda de chacun de ses encadrants ». Le
+dépôt ne pousse rien dans un calendrier personnel : la séance va au
+calendrier du groupe de la classe, et un professeur lit sa semaine dans
+*Ma semaine*. La séance TIPE y paraît pour chaque encadrant de la classe.
+
+**Chemin écarté — le rappel d'appel de 0.04.2.** `seances.rappel_appel_le`
+n'est plus lu nulle part : le rappel vit dans *Mes tâches* (0.29). Une
+tâche par feuille TIPE (`appel:<séance>:<feuille>`) ; *Sans encadrant*
+va aux encadrants par défaut de la classe. `tipe_feuilles.rappel_appel_le`
+reste sans usage.
+
+**Contradiction — les données personnelles (0.17).** Le plan § 5 parle de
+« ce que l'élève reçoit de lui » ; 0.17 n'a posé qu'une politique, sans
+export. Le TIPE y est nommé (`site/confidentialite.html`) ; la page en
+ligne est sous `/var/www`, hors de portée sans `root`.
+
+**Contradiction — la démonstration.** Aucune classe de démonstration en
+base au 23 oct. (effacée). `scripts/demo-poser.ts` porte un TIPE entier,
+sauf les pièces, qui ne se déposent qu'au nom de l'élève. Les écrans
+réels (Encadrement, Suivi pour la direction) écartent la classe et les
+personnes de démonstration ; un compte de démonstration ne voit qu'elles.
