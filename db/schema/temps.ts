@@ -36,11 +36,10 @@ export const reglesSeance = pgTable(
     classeId: text('classe_id')
       .notNull()
       .references(() => classes.id),
-    /** `cours` | `tp` | `preparation`. */
+    /** `cours` | `td` | `tp` | `preparation` | `tipe`. */
     type: text('type').notNull(),
-    matiereId: text('matiere_id')
-      .notNull()
-      .references(() => matieres.id),
+    /** Vide pour le TIPE seul, qui n'a pas de matière : tous ses encadrants y sont (0.90). */
+    matiereId: text('matiere_id').references(() => matieres.id),
     salle: text('salle'),
     debutLe: date('debut_le').notNull(),
     heureDebut: text('heure_debut').notNull(),
@@ -69,7 +68,7 @@ export const periodes = pgTable('periodes', {
   id: text('id').primaryKey(),
   annee: text('annee').notNull(),
   libelle: text('libelle').notNull(),
-  /** `trimestre|vacance|concentration|conseil|atelier|devoir|concours`. */
+  /** `trimestre|vacance|concentration|conseil|atelier|devoir|concours|colloscope|colle|tipe`. */
   type: text('type').notNull(),
   debutLe: date('debut_le').notNull(),
   finLe: date('fin_le').notNull(),
@@ -89,7 +88,12 @@ export const periodes = pgTable('periodes', {
    * Vide pour ce qui n'en porte pas : des vacances, un conseil, un concours
    * blanc qui couvre plusieurs matières.
    */
-  matiereId: text('matiere_id').references(() => matieres.id)
+  matiereId: text('matiere_id').references(() => matieres.id),
+  /**
+   * **La sorte d'une échéance TIPE** (0.90) : `concours` (le portail SCEI)
+   * ou `centre`. Vide pour toute autre nature.
+   */
+  sorte: text('sorte')
 });
 
 export const periodesClasses = pgTable('periodes_classes', {

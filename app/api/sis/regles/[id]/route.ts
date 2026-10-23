@@ -74,7 +74,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
     const [classe] = await base.select({ id: classes.id, nom: classes.nom }).from(classes).where(eq(classes.id, classeId)).limit(1);
     if (!classe) return NextResponse.json({ error: 'classe_inconnue', champs: ['classeId'] }, { status: 400 });
 
-    const [matiere] = await base.select({ id: matieres.id, nom: matieres.nom }).from(matieres).where(eq(matieres.id, matiereId)).limit(1);
+    const [matiere] = await base.select({ id: matieres.id, nom: matieres.nom }).from(matieres).where(eq(matieres.id, matiereId ?? '')).limit(1);
     if (!matiere) return NextResponse.json({ error: 'matiere_inconnue', champs: ['matiereId'] }, { status: 400 });
 
     let occurrences;

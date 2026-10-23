@@ -22,3 +22,4 @@ export * from './cahier';
 export * from './quotas';
 export * from './taches';
 export * from './wopi';
+export * from './tipe';
