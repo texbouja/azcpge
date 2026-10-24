@@ -55,6 +55,10 @@ const EXCLUS = ['e2e/**', 'integration/**', 'examples/**', 'repos/**', '**/node_
 
 export default defineConfig({
   plugins: [react()],
+  // Les tests ne composent pas les styles : sans cela, `--changed` qui suit
+  // un import jusqu'à une feuille de style charge la configuration PostCSS
+  // de Tailwind, que vitest ne sait pas lire (0.10.10, lot 3).
+  css: { postcss: { plugins: [] } },
   test: {
     globals: true,
     setupFiles: ['./vitest.setup.ts'],

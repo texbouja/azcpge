@@ -15,3 +15,5 @@
 **Mesure — lot 3.** Contrôle préalable sans changement de code : 41 s (typecheck, lint ; aucun test), contre ~3 min 30. Suite entière, configuration réécrite en motifs : 503 fichiers, 5 383 tests, comme avant plus le test de la levée.
 
 **Chemin écarté — énumérer les fichiers de `lib/` dans la configuration.** Quand `--changed` ne trouve aucun test, vitest affiche ses motifs : la liste de plus de trois cents fichiers noyait la sortie de la bascule. Des motifs, et les 31 fichiers du navigateur seuls nommés.
+
+**Contradiction — `--changed` échouait dès qu'un fichier modifié menait à une feuille de style** : vite chargeait la configuration PostCSS de Tailwind, que vitest ne lit pas. L'essai du lot 3 ne modifiait que le script de bascule et ne pouvait le montrer ; vu au premier changement d'écran (0.23.2). Les tests ne composent plus les styles.
