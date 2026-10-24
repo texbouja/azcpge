@@ -321,7 +321,7 @@ export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, onFe
             </label>
           </div>
 
-          <p className="text-xs text-muted-foreground">{t("regle_aide")}</p>
+          {!seulement && <p className="text-xs text-muted-foreground">{t("regle_aide")}</p>}
 
           {erreur && <p className="text-sm text-red-500">{t(`erreur_${erreur}`)}</p>}
         </div>
