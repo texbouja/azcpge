@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
+import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { jourDecale } from "@/lib/sis/recurrence";
@@ -60,6 +61,7 @@ const champ = "rounded-md border border-border bg-background px-2 py-1 text-sm";
 
 export function CalendrierDesSimulations() {
   const t = useTranslations("sis");
+  const { envoyer, fenetre } = useApercuDuTemps();
   const [etat, setEtat] = useState<Etat | null>(null);
   // `?niveau=…&semaine=…` : la tâche du programme vise ce niveau, cette semaine.
   const parametres = useSearchParams();
@@ -91,12 +93,17 @@ export function CalendrierDesSimulations() {
     if (!etat?.niveau) return;
     setEnCours(creneauId);
     setErreur(null);
-    const r = await apiFetch("/api/sis/simulations/programme", {
+    // L'aperçu dit ce que l'élève a déjà à cette heure ; la direction confirme (0.03.3).
+    const r = await envoyer("/api/sis/simulations/programme", {
       method: "PUT",
       headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
       body: JSON.stringify({ niveau: etat.niveau, semaine: etat.semaine, creneauId, eleveId: eleveId || null }),
     }).catch(() => null);
     setEnCours(null);
+    if (r === null) {
+      await charger();
+      return;
+    }
     if (!r?.ok) setErreur(((await r?.json().catch(() => ({}))) as { error?: string })?.error ?? "indisponible");
     await charger();
   };
@@ -123,6 +130,7 @@ export function CalendrierDesSimulations() {
 
   return (
     <div className="space-y-6">
+      {fenetre}
       <div className="flex flex-wrap items-center gap-1.5">
         {etat.niveaux.map((n) => (
           <button

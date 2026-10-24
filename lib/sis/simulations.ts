@@ -25,6 +25,8 @@ import {
   colloscopes,
   inscriptions,
   matieres,
+  periodes,
+  periodesClasses,
   personnes,
   seances,
   simulationsSemaines
@@ -32,7 +34,8 @@ import {
 import { jourDeLaColle, lundiDe } from '@/lib/sis/colles-dates';
 import { finDUneHeure } from '@/lib/sis/colles-seances';
 import { jourDecale } from '@/lib/sis/recurrence';
-import { NATURE_DE_LA_SIMULATION } from '@/lib/sis/natures';
+import { estUneNature, MOT_DE_LA_NATURE, NATURE_DE_LA_SIMULATION } from '@/lib/sis/natures';
+import { NATURES_SPECIALES } from '@/lib/sis/temps-calcul';
 
 type Base = ReturnType<typeof baseSis>;
 type Tx = Parameters<Parameters<Base['transaction']>[0]>[0];
@@ -375,14 +378,64 @@ async function groupeDeLEleve(tx: Tx, annee: string, niveau: string, eleve: Elev
 }
 
 /**
+ * **Ce qu'une affectation rencontre** (0.03.3, lot 5) : une période spéciale
+ * de la classe de l'élève, et chacune de ses séances dont l'heure croise
+ * celle de la simulation — cours, colle, DS. Rien n'est refusé : la
+ * direction décide semaine par semaine (§ 5, point 2) ; l'aperçu le dit.
+ */
+export interface Rencontre {
+  /** Le libellé de la période, ou de la séance. */
+  quoi: string;
+  debut: string;
+  fin: string;
+}
+
+async function rencontres(tx: Tx, eleve: EleveDuNiveau, h: { debut: string; fin: string }, sauf: string | null): Promise<Rencontre[]> {
+  const jour = h.debut.slice(0, 10);
+  const [speciales, siennes] = await Promise.all([
+    tx
+      .select({ libelle: periodes.libelle, debut: periodes.debutLe, fin: periodes.finLe })
+      .from(periodes)
+      .innerJoin(periodesClasses, eq(periodesClasses.periodeId, periodes.id))
+      .where(
+        and(
+          eq(periodesClasses.classeId, eleve.classeId),
+          inArray(periodes.type, [...NATURES_SPECIALES]),
+          sql`${periodes.debutLe} <= ${jour}::date AND ${periodes.finLe} >= ${jour}::date`
+        )
+      ),
+    tx
+      .select({ id: seances.id, type: seances.type, matiere: matieres.nomCourt, debut: seances.debut, fin: seances.fin })
+      .from(seances)
+      .leftJoin(matieres, eq(matieres.id, seances.matiereId))
+      .where(
+        and(
+          sql`${seances.debut} < ${h.fin}::timestamp AND ${seances.fin} > ${h.debut}::timestamp`,
+          or(
+            and(eq(seances.classeId, eleve.classeId), isNull(seances.cohorteId)),
+            inArray(seances.cohorteId, tx.select({ id: cohortesMembres.cohorteId }).from(cohortesMembres).where(eq(cohortesMembres.personneId, eleve.id)))
+          )
+        )
+      )
+  ]);
+  const nature = (t: string) => (estUneNature(t) ? MOT_DE_LA_NATURE[t] : t);
+  return [
+    ...speciales.map((p) => ({ quoi: p.libelle, debut: p.debut, fin: p.fin })),
+    ...siennes
+      .filter((x) => x.id !== sauf)
+      .map((x) => ({ quoi: x.matiere ? `${x.matiere} (${nature(x.type)})` : nature(x.type), debut: x.debut, fin: x.fin }))
+  ];
+}
+
+/**
  * **Affecter un créneau, une semaine** — un élève, ou personne : la séance
  * se pose, change d'élève ou se retire avec. Une séance dont l'appel est
  * fait ne change plus.
  */
 export async function affecter(
   tx: Tx,
-  q: { annee: string; niveau: string; colloscopeId: string; creneauId: string; semaine: string; eleveId: string | null; par: string }
-): Promise<void> {
+  q: { annee: string; niveau: string; colloscopeId: string; creneauId: string; semaine: string; eleveId: string | null; par: string; apercu?: boolean }
+): Promise<Rencontre[]> {
   const [c] = await tx
     .select({ id: collesCreneaux.id, matiereId: collesCreneaux.matiereId, colleurId: collesCreneaux.colleurId, jour: collesCreneaux.jour, debut: collesCreneaux.debut, salle: collesCreneaux.salle })
     .from(collesCreneaux)
@@ -399,13 +452,16 @@ export async function affecter(
   if (posee?.appelLe) throw new SimulationRefusee('seance_tenue');
 
   if (!q.eleveId) {
+    if (q.apercu) return [];
     await tx.delete(simulationsSemaines).where(and(eq(simulationsSemaines.creneauId, c.id), eq(simulationsSemaines.semaine, q.semaine)));
     if (posee) await tx.delete(seances).where(eq(seances.id, posee.id));
-    return;
+    return [];
   }
 
   const eleve = (await elevesDuNiveau(tx, q.annee, q.niveau)).find((e) => e.id === q.eleveId);
   if (!eleve) throw new SimulationRefusee('eleve_hors_niveau');
+  const h = horaireDuCreneau(q.semaine, c.jour, c.debut);
+  if (q.apercu) return rencontres(tx, eleve, h, posee?.id ?? null);
   const cohorteId = await groupeDeLEleve(tx, q.annee, q.niveau, eleve, q.par, q.colloscopeId);
 
   await tx
@@ -413,8 +469,8 @@ export async function affecter(
     .values({ creneauId: c.id, semaine: q.semaine, eleveId: eleve.id, decidePar: q.par, decideLe: new Date() })
     .onConflictDoUpdate({ target: [simulationsSemaines.creneauId, simulationsSemaines.semaine], set: { eleveId: eleve.id, decidePar: q.par, decideLe: new Date() } });
 
-  const h = horaireDuCreneau(q.semaine, c.jour, c.debut);
   const valeurs = { classeId: eleve.classeId, cohorteId, matiereId: c.matiereId, colleurId: c.colleurId, salle: c.salle, debut: h.debut, fin: h.fin };
   if (posee) await tx.update(seances).set(valeurs).where(eq(seances.id, posee.id));
   else await tx.insert(seances).values({ id: crypto.randomUUID(), type: NATURE_DE_LA_SIMULATION, annee: q.annee, creneauColleId: c.id, ...valeurs });
+  return [];
 }
