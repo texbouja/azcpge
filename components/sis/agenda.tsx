@@ -120,11 +120,16 @@ export function Agenda() {
 
     try {
       // Ce que l'intégration retire — les séances qu'elle remplace — se confirme (0.03.2).
-      const r = await envoyerAvecApercu(`/api/sis/periodes/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({ integrer: veut }),
-      });
+      // Retirer des emplois du temps retire les séances de la période : cela se confirme toujours (0.02.9).
+      const r = await envoyerAvecApercu(
+        `/api/sis/periodes/${id}`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+          body: JSON.stringify({ integrer: veut }),
+        },
+        { toujours: !veut }
+      );
       if (!r) return;
       if (!r.ok) setErreur("indisponible");
       else setRechargement((n) => n + 1);
