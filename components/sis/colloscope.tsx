@@ -55,7 +55,6 @@ interface Niveau {
   debutLe: string | null;
   finLe: string | null;
   bornes: boolean;
-  calculees: Array<{ debut: string; fin: string }>;
   semaines: number;
 }
 
@@ -704,10 +703,16 @@ function LigneDuNiveau({ niveau, peutEcrire, onFait }: { niveau: Niveau; peutEcr
   const champ = "min-w-0 rounded-md border border-border bg-background px-2 py-1 text-xs";
 
   return (
-    <div className="space-y-1.5 rounded-md border border-border px-3 py-2">
+    <div className="space-y-1 rounded-md border border-border px-3 py-2">
       {fenetre}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="w-12 text-sm font-medium">{niveau.niveau}</span>
+      <div className="flex items-baseline gap-2">
+        <span className="text-sm font-medium">{niveau.niveau}</span>
+        <span className="text-xs tabular-nums text-muted-foreground" title={t("colloscope_semaines_aide")}>
+          {t("colloscope_semaines", { s: niveau.semaines })}
+        </span>
+        {enCours && <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />}
+      </div>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 sm:max-w-sm">
         <input
           type="date"
           value={du}
@@ -716,7 +721,7 @@ function LigneDuNiveau({ niveau, peutEcrire, onFait }: { niveau: Niveau; peutEcr
           onBlur={ecrire}
           aria-label={t("champ_du")}
           title={t("colloscope_bornes_du_aide")}
-          className={champ}
+          className={cn(champ, "w-full")}
         />
         <span className="text-xs text-muted-foreground">→</span>
         <input
@@ -727,19 +732,9 @@ function LigneDuNiveau({ niveau, peutEcrire, onFait }: { niveau: Niveau; peutEcr
           onBlur={ecrire}
           aria-label={t("champ_au")}
           title={t("colloscope_bornes_au_aide")}
-          className={champ}
+          className={cn(champ, "w-full")}
         />
-        {enCours && <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />}
-        <span className="text-xs tabular-nums text-muted-foreground" title={t("colloscope_periodes_aide")}>
-          {t("colloscope_periodes", { n: niveau.calculees.length, s: niveau.semaines })}
-        </span>
       </div>
-
-      {niveau.calculees.length > 0 && (
-        <p className="text-xs tabular-nums text-muted-foreground">
-          {niveau.calculees.map((c) => `${court(c.debut)} → ${court(c.fin)}`).join(" · ")}
-        </p>
-      )}
 
       {refus && (
         <p role="alert" className="text-xs text-red-500">
