@@ -5236,8 +5236,6 @@
     "colloscope_bornes_au_aide": "Dernier jour de la dernière semaine de colle",
     "colloscope_periodes": "{n} période(s) · {s} sem.",
     "colloscope_periodes_aide": "Vacances et concentrations retirées",
-    "colloscope_periodes_publiees": "publiées",
-    "colloscope_periodes_a_publier": "à publier",
     "colloscope_periodes_publier_aide": "Écrit les périodes de colle dans l’Agenda pour les classes du niveau",
     "colloscope_periodes_retouchees": "{n} période(s) en place diffèrent du calcul.",
     "colloscope_periodes_remplacer": "Remplacer",

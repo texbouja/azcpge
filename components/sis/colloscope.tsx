@@ -272,9 +272,9 @@ export function Colloscope() {
           <p className="text-sm text-muted-foreground">{t("colloscope_vide")}</p>
         ) : (
           <>
-            {etat.niveaux.map((n) => (
-              // Remontée quand les bornes lues changent : publiées ou corrigées
-              // dans l'Agenda, ce sont les périodes qui les donnent.
+            {etat.niveaux.filter((n) => n.periodes.length === 0).map((n) => (
+              // Le niveau ne paraît qu'à la rentrée, le temps de poser ses
+              // bornes : publiées, ses périodes vivent dans l'Agenda (0.03.3, lot C4).
               <LigneDuNiveau key={`${n.niveau}-${n.debutLe}-${n.finLe}`} niveau={n} peutEcrire={etat.peutEcrire} onFait={charger} />
             ))}
             <div className="flex flex-wrap items-center gap-1.5">
@@ -583,7 +583,7 @@ function SemaineDeLaClasse({ classeId, nature, filtre }: { classeId: string; nat
 /**
  * **Les périodes de colle d'un niveau** : ses bornes, les périodes qu'elles
  * donnent, et *Publier*, qui les écrit dans l'Agenda. Publiées, elles font
- * foi et se corrigent ici comme dans l'Agenda — ce sont les mêmes lignes.
+ * foi et se corrigent dans l'Agenda.
  */
 function LigneDuNiveau({ niveau, peutEcrire, onFait }: { niveau: Niveau; peutEcrire: boolean; onFait: () => Promise<void> }) {
   const t = useTranslations("sis");
@@ -625,15 +625,6 @@ function LigneDuNiveau({ niveau, peutEcrire, onFait }: { niveau: Niveau; peutEcr
   const publier = (confirmer: boolean) =>
     envoyer(`/api/sis/colloscope/niveaux/${encodeURIComponent(niveau.niveau)}/publication`, "POST", { confirmer });
 
-  // Une période publiée se corrige par la route de l'Agenda : mêmes lignes.
-  const corrigerPeriode = (id: string, debutLe: string, finLe: string) =>
-    debutLe && finLe && envoyer(`/api/sis/periodes/${id}`, "PATCH", { debutLe, finLe });
-
-  const publiees = niveau.periodes.length > 0;
-  const aJour =
-    publiees &&
-    niveau.calculees.length === niveau.periodes.length &&
-    niveau.calculees.every((c, i) => c.debut === niveau.periodes[i].debutLe && c.fin === niveau.periodes[i].finLe);
   const champ = "min-w-0 rounded-md border border-border bg-background px-2 py-1 text-xs";
 
   return (
@@ -660,20 +651,14 @@ function LigneDuNiveau({ niveau, peutEcrire, onFait }: { niveau: Niveau; peutEcr
           className={champ}
         />
         <span className="text-xs tabular-nums text-muted-foreground" title={t("colloscope_periodes_aide")}>
-          {t("colloscope_periodes", { n: publiees ? niveau.periodes.length : niveau.calculees.length, s: niveau.semaines })}
-        </span>
-        <span className={cn("text-xs", aJour ? "text-primary font-medium" : "text-muted-foreground")}>
-          {t(aJour ? "colloscope_periodes_publiees" : "colloscope_periodes_a_publier")}
+          {t("colloscope_periodes", { n: niveau.calculees.length, s: niveau.semaines })}
         </span>
         {peutEcrire && (
           <button
             onClick={() => publier(false)}
             disabled={enCours || niveau.calculees.length === 0}
             title={t("colloscope_periodes_publier_aide")}
-            className={cn(
-              "ms-auto inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs disabled:opacity-60",
-              aJour ? "border-border hover:bg-muted" : "border-primary text-primary hover:bg-primary/10"
-            )}
+            className="ms-auto inline-flex items-center gap-1.5 rounded-md border border-primary px-2 py-1.5 text-xs text-primary hover:bg-primary/10 disabled:opacity-60"
           >
             {enCours ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
             {t("devoir_publier")}
@@ -681,47 +666,10 @@ function LigneDuNiveau({ niveau, peutEcrire, onFait }: { niveau: Niveau; peutEcr
         )}
       </div>
 
-      {publiees ? (
-        <ul className="flex flex-wrap gap-x-3 gap-y-1">
-          {niveau.periodes.map((p) => (
-            <li
-              key={`${p.id}-${p.debutLe}-${p.finLe}`}
-              className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-1 sm:w-auto"
-            >
-              {peutEcrire ? (
-                <>
-                  <input
-                    type="date"
-                    defaultValue={p.debutLe}
-                    disabled={enCours}
-                    onBlur={(e) => e.target.value !== p.debutLe && corrigerPeriode(p.id, e.target.value, p.finLe)}
-                    aria-label={t("champ_du")}
-                    className={cn(champ, "w-full")}
-                  />
-                  <span className="text-xs text-muted-foreground">→</span>
-                  <input
-                    type="date"
-                    defaultValue={p.finLe}
-                    disabled={enCours}
-                    onBlur={(e) => e.target.value !== p.finLe && corrigerPeriode(p.id, p.debutLe, e.target.value)}
-                    aria-label={t("champ_au")}
-                    className={cn(champ, "w-full")}
-                  />
-                </>
-              ) : (
-                <span className="text-xs tabular-nums">
-                  {court(p.debutLe)} → {court(p.finLe)}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        niveau.calculees.length > 0 && (
-          <p className="text-xs tabular-nums text-muted-foreground">
-            {niveau.calculees.map((c) => `${court(c.debut)} → ${court(c.fin)}`).join(" · ")}
-          </p>
-        )
+      {niveau.calculees.length > 0 && (
+        <p className="text-xs tabular-nums text-muted-foreground">
+          {niveau.calculees.map((c) => `${court(c.debut)} → ${court(c.fin)}`).join(" · ")}
+        </p>
       )}
 
       {refus && (
