@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CalendarPlus, FileText, Loader2, Pencil, Plus, Send, Trash2, Undo2, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -10,6 +10,8 @@ import { ModalePeriode, type PeriodeExistante } from "@/components/sis/modale-pe
 import { descendEnSeances, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE } from "@/lib/sis/natures";
 import { TexteDeMessage } from "@/components/fils/texte";
 import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
+import { ChampDeFiltres, retenuPar, type Filtre } from "@/components/lms/champ-de-filtres";
+import { correspond } from "@/lib/sis/filtre-texte";
 
 /**
  * **L'agenda — les périodes de l'année.**
@@ -54,6 +56,13 @@ interface Periode {
   remplace: boolean;
 }
 
+const CRITERES = ["etat", "publication", "nature", "classe", "texte"] as const;
+type Critere = (typeof CRITERES)[number];
+
+/** Ce qui se publie et garde son état : un DS, un rattrapage de colle. */
+const sePublie = (p: Periode) => p.type === "devoir" || p.type === NATURE_DU_RATTRAPAGE;
+const jjmm = (j: string) => `${j.slice(8, 10)}/${j.slice(5, 7)}`;
+
 export function Agenda() {
   const t = useTranslations("sis");
   const [periodes, setPeriodes] = useState<Periode[] | null>(null);
@@ -61,6 +70,9 @@ export function Agenda() {
   const [peutEcrire, setPeutEcrire] = useState(false);
   const [edite, setEdite] = useState<{ periode: PeriodeExistante | null } | null>(null);
   const { envoyer: envoyerAvecApercu, fenetre: fenetreDApercu } = useApercuDuTemps();
+  // **Le filtre à critères cumulables**, celui des autres écrans : état,
+  // publication, nature, classe, et le texte libre sur tous les champs.
+  const [filtres, setFiltres] = useState<Filtre<Critere>[]>([]);
   /**
    * **La publication dans Devoirs est un acte à part** (règle 6), de la même
    * forme que l'intégration dans les emplois du temps : un bouton qui bascule.
@@ -187,12 +199,59 @@ export function Agenda() {
     }
   };
 
+  const valeursDe = (p: Periode) => (critere: Critere): string[] => {
+    if (critere === "etat") return descendEnSeances(p.type) ? [t(p.etat === "integree" ? "agenda_integre" : "agenda_non_integre")] : [];
+    if (critere === "publication") return sePublie(p) ? [t(p.publie ? "agenda_publie" : "agenda_non_publie")] : [];
+    if (critere === "nature") return [t(`periode_${p.type}`)];
+    if (critere === "classe") return p.type === "trimestre" ? [] : p.classes.filter((c): c is string => !!c);
+    return [];
+  };
+  const valeursPossibles = useMemo(() => {
+    const vues = new Map<string, Filtre<Critere>>();
+    for (const p of periodes ?? [])
+      for (const critere of CRITERES) for (const valeur of valeursDe(p)(critere)) vues.set(`${critere}|${valeur}`, { critere, valeur });
+    const rang = (f: Filtre<Critere>) => CRITERES.indexOf(f.critere);
+    return [...vues.values()].sort((a, b) => rang(a) - rang(b) || a.valeur.localeCompare(b.valeur, "fr"));
+    // `valeursDe` ne dépend que de `t`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [periodes, t]);
+  const visibles = (periodes ?? []).filter(
+    (p) =>
+      retenuPar(valeursDe(p), filtres.filter((f) => f.critere !== "texte")) &&
+      filtres
+        .filter((f) => f.critere === "texte")
+        .every((f) =>
+          correspond(f.valeur, [
+            p.libelle,
+            t(`periode_${p.type}`),
+            p.sorte && t(`sorte_${p.sorte}`),
+            p.debutLe,
+            p.finLe,
+            jjmm(p.debutLe),
+            jjmm(p.finLe),
+            p.heureDebut,
+            p.heureFin,
+            p.type === "trimestre" ? t("toutes_les_classes") : p.classes.filter(Boolean).join(" "),
+            p.groupes.join(" "),
+            p.colleur,
+            p.salle,
+            p.description,
+            ...valeursDe(p)("etat"),
+            ...valeursDe(p)("publication"),
+          ])
+        )
+  );
+
   return (
     <div className="flex flex-col h-full min-h-0">
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
         <h2 className="text-base font-semibold me-auto">
           <span className="hidden sm:inline">{t("ecran_agenda")}</span>
-          {periodes && <span className="text-sm font-normal text-muted-foreground sm:ms-2">{periodes.length}</span>}
+          {periodes && (
+            <span className="text-sm font-normal text-muted-foreground sm:ms-2">
+              {filtres.length ? `${visibles.length} / ${periodes.length}` : periodes.length}
+            </span>
+          )}
         </h2>
 
         {peutEcrire && (
@@ -206,6 +265,19 @@ export function Agenda() {
         )}
       </div>
 
+      {periodes && periodes.length > 0 && (
+        <div className="px-4 pt-3">
+          <ChampDeFiltres
+            valeurs={valeursPossibles}
+            filtres={filtres}
+            onChange={setFiltres}
+            libelle={(c) => t(`agenda_critere_${c}`)}
+            indication={t("agenda_filtre")}
+            libre="texte"
+          />
+        </div>
+      )}
+
       <div className="flex-1 min-h-0 overflow-auto p-4">
         {erreur ? (
           <Vide message={erreur === "sans_acces" ? t("agenda_vide") : t("indisponible")} />
@@ -215,9 +287,11 @@ export function Agenda() {
           </div>
         ) : periodes.length === 0 ? (
           <Vide message={t("agenda_vide")} />
+        ) : visibles.length === 0 ? (
+          <Vide message={t("agenda_filtre_vide")} />
         ) : (
           <ul className="space-y-2">
-            {periodes.map((p) => (
+            {visibles.map((p) => (
               <li key={p.id} className="rounded-md border border-border px-3 py-2.5">
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <span className="font-medium">{p.libelle}</span>
