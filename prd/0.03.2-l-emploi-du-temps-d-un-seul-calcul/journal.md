@@ -33,3 +33,9 @@ retirer une règle mettait `regle_id` à vide sur ce qui avait servi : le jour
 se repeuplait ensuite à côté (le 7 sept. de MP1). Le calcul garde le lien
 quand il corrige, et tient aussi compte des orphelines de la même matière
 sur le créneau.
+
+**Relevé — lot 4, appliqué.** Sauvegarde `avant-nettoyage-du-temps` ; 338
+séances retirées (MP : 51 chacune ; MPSI1–3 : 22 ; MPSI4 : 119), aucune
+posée, aucune corrigée ; second passage : rien. Plus aucune séance de règle
+dans une période spéciale. Les périodes intégrées avant 0143 portent
+*Ne pas remplacer* (« DS Maths - MP » compris).

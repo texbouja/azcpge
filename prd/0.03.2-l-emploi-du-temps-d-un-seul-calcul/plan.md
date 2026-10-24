@@ -86,3 +86,20 @@ vaut pour les gestes à venir.
 - Republier les calendriers : le geste reste *Publier*, par la scolarité.
 - Résoudre le chevauchement TIPE/Français de MP1 : l'aperçu le montre, la
   scolarité choisit.
+
+## 7. État (24 oct.)
+
+**Livré.** Le calcul, l'aperçu et les cases sont en ligne. Nettoyage fait
+(sauvegarde `avant-nettoyage-du-temps`) : 338 séances de règles retirées
+des vacances, concentrations et concours blancs ; un second passage ne
+trouve plus rien à faire. Recette au téléphone : les deux cases de la règle,
+l'aperçu (une série raccourcie : « MP2, 10 retirées », renoncé, rien
+d'écrit), *Ne pas remplacer* sur une période.
+
+Reste à la scolarité :
+
+- MP1, lundi 14–16 h : le TIPE est posé sur le Français (19 séances) ;
+- MP2, lundi 26 oct. : le DS chevauche la Physique et la SI — décocher
+  *Ne pas remplacer* sur « DS Maths - MP », enregistrer, puis l'intégrer :
+  l'aperçu dira ce qui part ;
+- republier les calendriers des classes.
