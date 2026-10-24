@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 import { CalendrierDesSimulations } from "@/components/sis/calendrier-des-simulations";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { CalendarClock, ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Send, Undo2, Upload } from "lucide-react";
+import { CalendarClock, CalendarRange, ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Send, Undo2, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -54,7 +54,7 @@ interface Niveau {
   niveau: string;
   debutLe: string | null;
   finLe: string | null;
-  periodes: Array<{ id: string; debutLe: string; finLe: string }>;
+  bornes: boolean;
   calculees: Array<{ debut: string; fin: string }>;
   semaines: number;
 }
@@ -91,6 +91,7 @@ interface Verification {
 
 export function Colloscope() {
   const t = useTranslations("sis");
+  const [bornesOuvertes, setBornesOuvertes] = useState(false);
   const [etat, setEtat] = useState<Etat | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [classeId, setClasseId] = useState<string | null>(null);
@@ -273,9 +274,9 @@ export function Colloscope() {
           <p className="text-sm text-muted-foreground">{t("colloscope_vide")}</p>
         ) : (
           <>
-            {etat.niveaux.filter((n) => n.periodes.length === 0).map((n) => (
-              // Le niveau ne paraît qu'à la rentrée, le temps de poser ses
-              // bornes : publiées, ses périodes vivent dans l'Agenda (0.03.3, lot C4).
+            {etat.niveaux.filter((n) => !n.bornes || bornesOuvertes).map((n) => (
+              // Les bornes ne paraissent que sans elles — à la rentrée — ou sur
+              // demande : elles se posent une fois l'an (0.03.3).
               <LigneDuNiveau key={`${n.niveau}-${n.debutLe}-${n.finLe}`} niveau={n} peutEcrire={etat.peutEcrire} onFait={charger} />
             ))}
             <div className="flex flex-wrap items-center gap-1.5">
@@ -353,10 +354,24 @@ export function Colloscope() {
                   {t(`colloscope_vue_${v}`)}
                 </button>
               ))}
+              {etat.peutEcrire && etat.niveaux.some((n) => n.bornes) && (
+                <button
+                  onClick={() => setBornesOuvertes((o) => !o)}
+                  title={t("colloscope_bornes_aide")}
+                  aria-pressed={bornesOuvertes}
+                  className={cn(
+                    "ms-auto inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs hover:bg-muted",
+                    bornesOuvertes ? "border-primary text-primary" : "border-border"
+                  )}
+                >
+                  <CalendarRange className="w-3.5 h-3.5" />
+                  {t("colloscope_bornes")}
+                </button>
+              )}
               {etat.choix && montre && (
                 <button
                   onClick={() => setAjout(true)}
-                  className="ms-auto inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   {t("colloscope_colle_ajouter")}
@@ -645,61 +660,60 @@ function SemaineDeLaClasse({
 }
 
 /**
- * **Les périodes de colle d'un niveau** : ses bornes, les périodes qu'elles
- * donnent, et *Publier*, qui les écrit dans l'Agenda. Publiées, elles font
- * foi et se corrigent dans l'Agenda.
+ * **Les bornes des colles d'un niveau** : le premier et le dernier jour. Les
+ * semaines de colle s'en calculent, moins les périodes spéciales ; une borne
+ * corrigée recalcule les colles intégrées, après aperçu (0.03.3).
  */
 function LigneDuNiveau({ niveau, peutEcrire, onFait }: { niveau: Niveau; peutEcrire: boolean; onFait: () => Promise<void> }) {
   const t = useTranslations("sis");
+  const { envoyer, fenetre } = useApercuDuTemps();
   const [du, setDu] = useState(niveau.debutLe ?? "");
   const [au, setAu] = useState(niveau.finLe ?? "");
   const [enCours, setEnCours] = useState(false);
-  const [refus, setRefus] = useState<{ error: string; enPlace?: number } | null>(null);
+  const [refus, setRefus] = useState<string | null>(null);
 
-  const envoyer = async (url: string, methode: string, corps: unknown) => {
+  // Une borne s'écrit en quittant le champ : une date se tape en plusieurs fois.
+  const ecrire = async () => {
+    if (!du || !au || (du === niveau.debutLe && au === niveau.finLe)) return;
     setEnCours(true);
     setRefus(null);
     try {
-      const r = await apiFetch(url, {
-        method: methode,
+      const r = await envoyer(`/api/sis/colloscope/niveaux/${encodeURIComponent(niveau.niveau)}`, {
+        method: "PUT",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify(corps),
+        body: JSON.stringify({ debutLe: du, finLe: au }),
       });
+      if (!r) {
+        setDu(niveau.debutLe ?? "");
+        setAu(niveau.finLe ?? "");
+        return;
+      }
       if (!r.ok) {
-        const c = (await r.json().catch(() => ({}))) as { error?: string; enPlace?: number };
-        setRefus({ error: c.error ?? "indisponible", enPlace: c.enPlace });
-        return false;
+        const c = (await r.json().catch(() => ({}))) as { error?: string };
+        setRefus(c.error ?? "indisponible");
+        return;
       }
       await onFait();
-      return true;
     } catch {
-      setRefus({ error: "indisponible" });
-      return false;
+      setRefus("indisponible");
     } finally {
       setEnCours(false);
     }
   };
 
-  const bornes = (nouveauDu: string, nouvelAu: string) => {
-    setDu(nouveauDu);
-    setAu(nouvelAu);
-    if (nouveauDu && nouvelAu) envoyer(`/api/sis/colloscope/niveaux/${encodeURIComponent(niveau.niveau)}`, "PUT", { debutLe: nouveauDu, finLe: nouvelAu });
-  };
-
-  const publier = (confirmer: boolean) =>
-    envoyer(`/api/sis/colloscope/niveaux/${encodeURIComponent(niveau.niveau)}/publication`, "POST", { confirmer });
-
   const champ = "min-w-0 rounded-md border border-border bg-background px-2 py-1 text-xs";
 
   return (
     <div className="space-y-1.5 rounded-md border border-border px-3 py-2">
+      {fenetre}
       <div className="flex flex-wrap items-center gap-2">
         <span className="w-12 text-sm font-medium">{niveau.niveau}</span>
         <input
           type="date"
           value={du}
           disabled={!peutEcrire || enCours}
-          onChange={(e) => bornes(e.target.value, au)}
+          onChange={(e) => setDu(e.target.value)}
+          onBlur={ecrire}
           aria-label={t("champ_du")}
           title={t("colloscope_bornes_du_aide")}
           className={champ}
@@ -709,25 +723,16 @@ function LigneDuNiveau({ niveau, peutEcrire, onFait }: { niveau: Niveau; peutEcr
           type="date"
           value={au}
           disabled={!peutEcrire || enCours}
-          onChange={(e) => bornes(du, e.target.value)}
+          onChange={(e) => setAu(e.target.value)}
+          onBlur={ecrire}
           aria-label={t("champ_au")}
           title={t("colloscope_bornes_au_aide")}
           className={champ}
         />
+        {enCours && <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />}
         <span className="text-xs tabular-nums text-muted-foreground" title={t("colloscope_periodes_aide")}>
           {t("colloscope_periodes", { n: niveau.calculees.length, s: niveau.semaines })}
         </span>
-        {peutEcrire && (
-          <button
-            onClick={() => publier(false)}
-            disabled={enCours || niveau.calculees.length === 0}
-            title={t("colloscope_periodes_publier_aide")}
-            className="ms-auto inline-flex items-center gap-1.5 rounded-md border border-primary px-2 py-1.5 text-xs text-primary hover:bg-primary/10 disabled:opacity-60"
-          >
-            {enCours ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-            {t("devoir_publier")}
-          </button>
-        )}
       </div>
 
       {niveau.calculees.length > 0 && (
@@ -737,22 +742,9 @@ function LigneDuNiveau({ niveau, peutEcrire, onFait }: { niveau: Niveau; peutEcr
       )}
 
       {refus && (
-        <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-red-500">
-          {refus.error === "periodes_retouchees" ? (
-            <>
-              <span>{t("colloscope_periodes_retouchees", { n: refus.enPlace ?? 0 })}</span>
-              <button
-                onClick={() => publier(true)}
-                disabled={enCours}
-                className="rounded-md border border-destructive/50 px-2 py-1 text-destructive hover:bg-destructive/10"
-              >
-                {t("colloscope_periodes_remplacer")}
-              </button>
-            </>
-          ) : (
-            <span>{t(`erreur_${refus.error}`)}</span>
-          )}
-        </div>
+        <p role="alert" className="text-xs text-red-500">
+          {t(`erreur_${refus}`)}
+        </p>
       )}
     </div>
   );

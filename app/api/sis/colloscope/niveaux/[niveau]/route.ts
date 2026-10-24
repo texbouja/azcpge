@@ -1,18 +1,23 @@
 /**
  * **Les bornes des colles d'un niveau** (chantier 0.22, lot 3.1) : le
  * premier jour de la première semaine, le dernier jour de la dernière.
- * Gardées sans rien écrire dans l'Agenda : c'est *Publier* qui le fait.
+ * Elles font foi (0.03.3) : les corriger recalcule les colles intégrées de
+ * ses classes, à partir de maintenant. `?apercu=1` dit ce qui bougerait.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { baseSis } from '@/db/client';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
-import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
-import { garderLesBornes, niveauxDuColloscope } from '@/lib/sis/colloscope-niveaux';
+import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
+import { classesDeNiveau, garderLesBornes, niveauxDuColloscope } from '@/lib/sis/colloscope-niveaux';
+import { recalculerLesColles } from '@/lib/sis/colloscope-en-base';
 import { logger } from '@/lib/logger';
 
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
+
+/** L'aperçu défait la transaction en la quittant par là. */
+class AuRevoir extends Error {}
 
 export async function PUT(request: NextRequest, contexte: { params: Promise<{ niveau: string }> }) {
   const verdict = await exigerEcran(request, 'colloscope', 'ecrire', 'ecriture');
@@ -36,14 +41,40 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ ni
       return NextResponse.json({ error: 'introuvable' }, { status: 404 });
     }
 
-    await garderLesBornes(base, annee, niveau, { debut, fin }, garde.adresse);
+    const instant = new Date();
+    const depuis = heureMuraleDuCentre(instant, fuseau).replace('T', ' ');
+    const geste = async (tx: Parameters<Parameters<typeof base.transaction>[0]>[0]) => {
+      await garderLesBornes(tx, annee, niveau, { debut, fin }, garde.adresse);
+      return recalculerLesColles(tx, await classesDeNiveau(tx, annee, niveau), annee, depuis);
+    };
+    const bilan = (l: Awaited<ReturnType<typeof geste>>) => ({
+      classes: l.map(({ classe, r }) => ({ classe, posees: r.poser.length, retirees: r.retirer.length, corrigees: r.corriger.length, preservees: r.detacher.length })),
+      chevauchements: [],
+      portee: { du: depuis.slice(0, 10), au: null },
+      confirmer: l.some(({ r }) => r.poser.length + r.retirer.length + r.corriger.length + r.detacher.length > 0)
+    });
+
+    if (request.nextUrl.searchParams.get('apercu') === '1') {
+      let lu: Awaited<ReturnType<typeof geste>> = [];
+      await base
+        .transaction(async (tx) => {
+          lu = await geste(tx);
+          throw new AuRevoir();
+        })
+        .catch((e) => {
+          if (!(e instanceof AuRevoir)) throw e;
+        });
+      return NextResponse.json({ apercu: bilan(lu) });
+    }
+
+    const fait = await base.transaction(geste);
     await tracer({
       sujet: garde.adresse,
       role: garde.session.roles[0] ?? 'inconnu',
       genre: 'ecriture',
       objet: 'colloscope',
       objetId: niveau,
-      detail: `bornes des colles ${niveau} : ${debut} → ${fin}`
+      detail: `bornes des colles ${niveau} : ${debut} → ${fin} · ${fait.map(({ classe, r }) => `${classe} +${r.poser.length} −${r.retirer.length} ~${r.corriger.length}`).join(', ')}`
     });
 
     return NextResponse.json({ ok: true });

@@ -15,6 +15,7 @@ import {
   collesReprogrammations,
   collesRotation,
   colloscopes,
+  colloscopesBornes,
   groupesDeSerie,
   matieres,
   periodes,
@@ -28,7 +29,7 @@ import type { ColleurRapproche, ContexteColloscope, FeuilleVerifiee } from '@/li
 import type { ColleAjoutee, LigneCorrigee } from '@/lib/sis/colloscope-ligne';
 import { jourDecale } from '@/lib/sis/recurrence';
 import { collesDatees, rapprocher, seancesVoulues, type ColleDatee, type PorteeDeColle, type Rapprochement, type Remplacante, type Reprogrammation, type SeanceVoulue } from '@/lib/sis/colles-seances';
-import { retraitsDeColle, type Intervalle } from '@/lib/sis/colles-dates';
+import { bornesOuvrees, retraitsDeColle, type Intervalle } from '@/lib/sis/colles-dates';
 import { remplaceLesSeances } from '@/lib/sis/temps-calcul';
 import { NATURE_DE_LA_COLLE, type NatureDeColloscope } from '@/lib/sis/natures';
 import { cohortesParNomDe, groupesPortesDe, serieDe } from '@/lib/sis/groupes-de-serie';
@@ -471,17 +472,24 @@ async function periodesDeLaClasse(base: Base | Tx, classeId: string, annee: stri
 export const NATURES_SANS_COLLE = ['vacance', 'concentration', 'concours'];
 
 /**
- * **Les périodes de colle d'une classe, et ce qui les retire** — ce qu'elles
- * sautent (périodes spéciales), ce qui retire une colle d'une semaine
- * comptée (un jour férié), ce qui prend son créneau (un DS qui remplace,
- * 0.03.3).
+ * **Les semaines de colle d'une classe, et ce qui les retire** (0.03.3) — les
+ * bornes de son niveau, moins les périodes spéciales ; ce qui retire une
+ * colle d'une semaine comptée (un jour férié) ; ce qui prend son créneau
+ * (un DS qui remplace). Sans bornes, les périodes de colle publiées dans
+ * l'Agenda, comme avant : le code tolère les deux formes.
  */
 export async function fenetresDeLaClasse(
   base: Base | Tx,
   classeId: string,
   annee: string
 ): Promise<{ fenetres: Intervalle[]; retraits: Intervalle[]; remplacantes: Remplacante[] }> {
-  const [publiees, exclusions, autres] = await Promise.all([
+  const [[bornes], publiees, exclusions, autres] = await Promise.all([
+    base
+      .select({ debut: colloscopesBornes.debutLe, fin: colloscopesBornes.finLe })
+      .from(colloscopesBornes)
+      .innerJoin(classes, and(eq(classes.niveau, colloscopesBornes.niveau), eq(classes.annee, colloscopesBornes.annee)))
+      .where(and(eq(classes.id, classeId), eq(colloscopesBornes.annee, annee)))
+      .limit(1),
     periodesDeLaClasse(base, classeId, annee, ['colloscope']),
     periodesDeLaClasse(base, classeId, annee, NATURES_SANS_COLLE),
     base
@@ -491,7 +499,7 @@ export async function fenetresDeLaClasse(
       .where(and(eq(periodesClasses.classeId, classeId), eq(periodes.annee, annee)))
   ]);
   return {
-    fenetres: publiees.map(({ debut, fin }) => ({ debut, fin })),
+    fenetres: bornes ? [bornesOuvrees(bornes)] : publiees.map(({ debut, fin }) => ({ debut, fin })),
     retraits: retraitsDeColle(exclusions),
     remplacantes: autres.filter(remplaceLesSeances)
   };
