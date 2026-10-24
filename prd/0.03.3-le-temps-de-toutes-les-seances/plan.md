@@ -123,3 +123,10 @@ point d'entrée commun (journal). Les 14 périodes de colle sont retirées de
 l'Agenda (sauvegarde `avant-retrait-periodes-de-colle`) ; avant comme après,
 le recalcul des colles ne trouve aucun écart sur les sept classes. Reste
 la recette sur téléphone (lot 6).
+
+**Clos (25 oct.).** Recette au téléphone : les bornes, l'aperçu d'un DS
+posé sur des colles. Un DS posé n'est pas encore intégré : il ne remplace
+rien — cours ni colles — avant *Intégrer*, dont l'aperçu montre les colles
+qui partent. Le reste, l'usage le dira (Sadik : « difficile de faire des
+tests sur des données de production »). Hors plan, livrés en chemin : les
+filtres de l'Agenda ; les périodes spéciales n'occupent plus de créneau.
