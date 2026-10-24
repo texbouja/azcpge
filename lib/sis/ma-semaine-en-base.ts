@@ -92,7 +92,7 @@ export async function semaineDe(base: Base, adresse: string, lundi: string): Pro
   lesSeances.push(...seancesTipe);
   lesSeances.sort((a, b) => a.debut.localeCompare(b.debut));
 
-  // Ses (classe, matière) de l'année : ce qui fait qu'un DS ou un conseil le concerne.
+  // Ses (classe, matière) de l’année : ce qui fait qu’un DS le concerne.
   const sesAffectations = await base
     .select({
       classeId: affectations.classeId,
@@ -101,7 +101,6 @@ export async function semaineDe(base: Base, adresse: string, lundi: string): Pro
     .from(affectations)
     .where(and(eq(affectations.personneId, moi.id), eq(affectations.annee, annee), isNotNull(affectations.matiereId)));
   const paires = new Set(sesAffectations.map((a) => `${a.classeId}|${a.matiereId}`));
-  const sesClasses = new Set(sesAffectations.map((a) => a.classeId));
 
   const candidats = await base
     .select({
@@ -126,7 +125,7 @@ export async function semaineDe(base: Base, adresse: string, lundi: string): Pro
         eq(periodes.annee, annee),
         lte(periodes.debutLe, dimanche),
         gte(periodes.finLe, lundi),
-        inArray(periodes.type, ['devoir', 'conseil', NATURE_DU_RATTRAPAGE])
+        inArray(periodes.type, ['devoir', NATURE_DU_RATTRAPAGE])
       )
     );
 
@@ -154,7 +153,6 @@ export async function semaineDe(base: Base, adresse: string, lundi: string): Pro
     .filter((c) => {
       const cl = liens.filter((l) => l.periodeId === c.id).map((l) => l.classeId);
       if (c.type === 'devoir') return !!c.matiereId && cl.some((id) => paires.has(`${id}|${c.matiereId}`));
-      if (c.type === 'conseil') return cl.some((id) => sesClasses.has(id));
       return c.colleurId === moi.id && !!c.publieLe;
     })
     .map((c) => ({

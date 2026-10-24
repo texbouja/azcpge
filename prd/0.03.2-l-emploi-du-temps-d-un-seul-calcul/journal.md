@@ -39,3 +39,33 @@ séances retirées (MP : 51 chacune ; MPSI1–3 : 22 ; MPSI4 : 119), aucune
 posée, aucune corrigée ; second passage : rien. Plus aucune séance de règle
 dans une période spéciale. Les périodes intégrées avant 0143 portent
 *Ne pas remplacer* (« DS Maths - MP » compris).
+
+## 24 oct. 2026, suite
+
+**Contradiction — une case sans retrait.** « Pour une période seulement »
+corrigeait, mais *Retirer la règle* retirait encore toute la série. À 8 h 51,
+sous `mouhtaj.hamza@`, deux règles de MP2 (lundi 8–12 h, Physique et SI) sont
+parties en entier. *Retirer* suit désormais la case : pour une période, les
+jours s'écartent et le calcul retire leurs séances ; le retrait complet passe
+par l'aperçu.
+
+**Question — réponses de Sadik (24 oct.).** Le conseil de classe ne dure que
+quelques heures : retiré de l'Agenda et des emplois du temps ; il sera posé
+en son temps par son propre geste. Le conseil T1 MPSI ouvert est une erreur de
+manipulation : supprimé. La grille est à restaurer entière, la scolarité la
+corrigera avec les nouvelles fonctions ; les TIPE se perdent (leur pose ne
+respectait pas les périodes spéciales).
+
+**Relevé — restauration de la grille.** Sauvegarde `avant-restauration-grille`.
+Grille du 19 oct. (`avant-migration-2026-10-19T22-58-08Z`) chargée à part ;
+écarts : 2 règles de MP2 manquantes, 3 TIPE en trop, 6 règles aux dates
+écartées changées (le 26 oct.) ; 511 séances à reposer, 216 à retirer (aucune
+n'avait servi : pas d'appel depuis le 19, semaine de vacances). La sauvegarde
+portait encore la démonstration (4 règles, 100 séances), écartée. Après :
+152 règles, 4 232 séances de règles, zéro écart, identifiants d'origine. Les
+5 conseils, leurs 35 séances et le conseil ouvert supprimés.
+
+**Contradiction — la grille restaurée n'est pas celle du calcul.** Elle
+reporte les 338 séances des périodes spéciales que le nettoyage avait
+retirées. Le premier geste sur une classe les retirera de nouveau ; l'aperçu
+les comptera dans « Retirées ».

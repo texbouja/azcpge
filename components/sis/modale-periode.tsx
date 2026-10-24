@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
-import { descendEnSeances, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, NATURES_DE_PERIODE, SORTES_D_ECHEANCE } from "@/lib/sis/natures";
+import { descendEnSeances, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, NATURES_DE_PERIODE, NATURES_HORS_DE_L_AGENDA, SORTES_D_ECHEANCE } from "@/lib/sis/natures";
 import { NATURES_SPECIALES } from "@/lib/sis/temps-calcul";
 import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
 import { Superposition } from "@/components/sis/superposition";
@@ -199,7 +199,7 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
           <label className="block space-y-1">
             <span className="text-xs text-muted-foreground">{t("champ_type_periode")}</span>
             <select value={type} onChange={(e) => setType(e.target.value)} className={champ("type")}>
-              {NATURES_DE_PERIODE.map((v) => (
+              {NATURES_DE_PERIODE.filter((v) => !(NATURES_HORS_DE_L_AGENDA as readonly string[]).includes(v)).map((v) => (
                 <option key={v} value={v}>{t(`periode_${v}`)}</option>
               ))}
             </select>

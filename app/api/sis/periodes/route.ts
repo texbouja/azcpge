@@ -18,7 +18,7 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { devoirsDesPeriodes, matiereConnue } from '@/lib/sis/devoir-en-base';
 import { porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { tracer } from '@/lib/sis/trace';
-import { estUneNatureDePeriode, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, sorteDEcheance } from '@/lib/sis/natures';
+import { estUneNatureDePeriode, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, NATURES_HORS_DE_L_AGENDA, sorteDEcheance } from '@/lib/sis/natures';
 import { lireLaFaceColle } from '@/lib/sis/rattrapage';
 import { accorderLaFaceColle, facesDesRattrapages, fauteDeLaFace } from '@/lib/sis/rattrapage-en-base';
 import { apercu, recalculerLesClasses } from '@/lib/sis/temps-en-base';
@@ -72,9 +72,11 @@ export async function GET(request: NextRequest) {
      * maintient toute seule.
      */
     const sienne = new Set(portee.classes.map((c) => c.id));
+    // Le conseil n'est plus de l'Agenda (24 oct.).
+    const deLAgenda = lignes.filter((p) => !(NATURES_HORS_DE_L_AGENDA as readonly string[]).includes(p.type));
     const visibles = portee.toutes
-      ? lignes
-      : lignes.filter((p) =>
+      ? deLAgenda
+      : deLAgenda.filter((p) =>
           liens.some((l) => l.periodeId === p.id && sienne.has(l.classeId))
         );
 
@@ -168,7 +170,7 @@ export async function POST(request: NextRequest) {
   if (manquants.length > 0) {
     return NextResponse.json({ error: 'champs_manquants', champs: manquants }, { status: 400 });
   }
-  if (!estUneNatureDePeriode(type)) {
+  if (!estUneNatureDePeriode(type) || (NATURES_HORS_DE_L_AGENDA as readonly string[]).includes(type)) {
     return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
   }
   if (finLe < debutLe) {

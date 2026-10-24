@@ -32,7 +32,7 @@ import {
   retirerLeDevoir
 } from '@/lib/sis/devoir-en-base';
 import { tracer } from '@/lib/sis/trace';
-import { descendEnSeances, estUneNatureDePeriode, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, sorteDEcheance } from '@/lib/sis/natures';
+import { descendEnSeances, estUneNatureDePeriode, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, NATURES_HORS_DE_L_AGENDA, sorteDEcheance } from '@/lib/sis/natures';
 import { lireLaFaceColle } from '@/lib/sis/rattrapage';
 import { accorderLaFaceColle, fauteDeLaFace } from '@/lib/sis/rattrapage-en-base';
 import { poserLesSeances, retirerLesSeances } from '@/lib/sis/seances-de-la-periode';
@@ -270,7 +270,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
      * aussi ; ici on le dit, parce qu'un refus muet ressemble à une panne.
      * Même règle pour la fenêtre du colloscope : les colles se calculent.
      */
-    if (!descendEnSeances(periode.type) && integrer) {
+    if ((!descendEnSeances(periode.type) || (NATURES_HORS_DE_L_AGENDA as readonly string[]).includes(periode.type)) && integrer) {
       return NextResponse.json({ error: 'trimestre_ne_descend_pas' }, { status: 400 });
     }
 

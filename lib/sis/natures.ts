@@ -57,6 +57,14 @@ export const NATURES_DE_PERIODE = [
 export const NATURES_QUI_N_ENCADRENT_QUE = ['trimestre', 'colloscope'] as const;
 
 /**
+ * **Le conseil de classe ne se pose plus dans l'Agenda** (Sadik, 24 oct.) : il
+ * ne dure que quelques heures, et sera posé en son temps par son propre geste,
+ * qui résiliera lui-même les séances de son créneau. La nature reste en base
+ * pour ce qui existe ; l'Agenda ne la propose ni ne la montre.
+ */
+export const NATURES_HORS_DE_L_AGENDA = ['conseil'] as const;
+
+/**
  * **Le rattrapage d'une colle** (chantier 0.22) : un événement de l'Agenda,
  * attaché à une classe et à des groupes de colle, qui se publie comme un DS.
  * Il ne descend pas par l'intégration de l'Agenda : il vise des groupes, pas
