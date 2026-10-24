@@ -32,3 +32,22 @@ Sadik, 25 oct. 2026, sur la note de la carte d'un élève dans *Mes classes* :
 | --- | --- |
 | 1 | la base (migration 0146, additive) ; la carte ; l'écran *Barèmes* ; le conseil |
 | 2 | bascule ; recette sur téléphone |
+| 3 | un sélecteur de grille dans *Mes classes* ; « Barèmes » devient « Coefficients » (Sadik, 25 oct.) |
+
+## 4. Le sélecteur, et le nom (lot 3)
+
+Sadik, 25 oct. : « ajoute un sélecteur de grille de coefficients dans
+l'écran *Mes classes* pour les professeurs. La source, c'est les grilles
+posées par la direction dans *Paramètres*, et les noms des grilles en
+proviennent. » Puis : « la grille des coefficients n'est jamais appelée
+barème en prépas. Le barème est le détail des notes dans un devoir, question
+par question. »
+
+- **Le sélecteur** : un par filière des classes montrées, ses grilles par
+  leur nom, et *Sans coefficients* ; la grille par défaut au départ ; le
+  choix retenu par navigateur.
+- **Le nom** : l'onglet *Paramètres › Barèmes* devient *Coefficients*, et
+  les textes qui désignaient la grille disent « grille ». Le barème d'un
+  devoir — sur combien la copie est notée, une note hors barème — garde son
+  nom. Le code garde le sien (`baremes`) : renommer une table ne change rien
+  pour personne.

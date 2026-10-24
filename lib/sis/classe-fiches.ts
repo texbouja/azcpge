@@ -19,7 +19,7 @@
  * par la portée du champ : c'est la seule façon qu'un champ déclaré demain
  * n'attende pas un déploiement pour apparaître.
  */
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import {
   attributsValeurs,
@@ -115,24 +115,34 @@ export interface FicheEleve {
   tipe: SectionTipe | null;
 }
 
-/** Le barème qui pondère la moyenne indicative des cartes (0.04.5), ou rien. */
-export interface Ponderation {
-  bareme: string;
+/** Une grille de coefficients de la filière (*Paramètres › Coefficients*), qui peut pondérer la moyenne indicative des cartes (0.04.5). */
+export interface GrilleDeCoefficients {
+  id: string;
+  libelle: string;
+  parDefaut: boolean;
   coefficients: Record<string, number>;
 }
 
 export type ChargementDesFiches =
-  | { ok: true; classe: { id: string; nom: string }; carteEntiere: boolean; fiches: FicheEleve[]; ponderation: Ponderation | null }
+  | { ok: true; classe: { id: string; nom: string }; carteEntiere: boolean; fiches: FicheEleve[]; filiere: string | null; grilles: GrilleDeCoefficients[] }
   | { ok: false };
 
-/** **Le barème par défaut de la filière d'un niveau** (0.04.5) : ses coefficients, par matière. */
-async function ponderationDuNiveau(base: Base, niveau: string): Promise<Ponderation | null> {
+/** **Les grilles de coefficients de la filière d'un niveau** (0.04.5) : la grille par défaut en tête. */
+async function grillesDuNiveau(base: Base, niveau: string): Promise<{ filiere: string | null; grilles: GrilleDeCoefficients[] }> {
   const filiere = filiereDuNiveau(niveau);
-  if (!filiere) return null;
-  const [b] = await base.select({ id: baremes.id, libelle: baremes.libelle }).from(baremes).where(and(eq(baremes.filiere, filiere), eq(baremes.parDefaut, true))).limit(1);
-  if (!b) return null;
-  const lignes = await base.select({ matiereId: baremesLignes.matiereId, coefficient: baremesLignes.coefficient }).from(baremesLignes).where(eq(baremesLignes.baremeId, b.id));
-  return { bareme: b.libelle, coefficients: Object.fromEntries(lignes.map((l) => [l.matiereId, Number(l.coefficient)])) };
+  if (!filiere) return { filiere: null, grilles: [] };
+  const lues = await base
+    .select({ id: baremes.id, libelle: baremes.libelle, parDefaut: baremes.parDefaut })
+    .from(baremes)
+    .where(eq(baremes.filiere, filiere))
+    .orderBy(desc(baremes.parDefaut), asc(baremes.libelle));
+  const lignes = lues.length
+    ? await base.select({ baremeId: baremesLignes.baremeId, matiereId: baremesLignes.matiereId, coefficient: baremesLignes.coefficient }).from(baremesLignes).where(inArray(baremesLignes.baremeId, lues.map((g) => g.id)))
+    : [];
+  return {
+    filiere,
+    grilles: lues.map((g) => ({ ...g, coefficients: Object.fromEntries(lignes.filter((l) => l.baremeId === g.id).map((l) => [l.matiereId, Number(l.coefficient)])) }))
+  };
 }
 
 export async function chargerLesFichesDeClasse(
@@ -147,7 +157,7 @@ export async function chargerLesFichesDeClasse(
 
   if (!lue) return { ok: false };
   const classe = { id: lue.id, nom: lue.nom };
-  const ponderation = await ponderationDuNiveau(base, lue.niveau);
+  const { filiere, grilles } = await grillesDuNiveau(base, lue.niveau);
 
   const portee = await porteeDeLaPersonne(base, garde.adresse, tientLeTemps(garde));
 
@@ -197,7 +207,7 @@ export async function chargerLesFichesDeClasse(
     .orderBy(asc(personnes.nom), asc(personnes.prenom));
 
   if (eleves.length === 0) {
-    return { ok: true, classe, carteEntiere: portee.toutes, fiches: [], ponderation };
+    return { ok: true, classe, carteEntiere: portee.toutes, fiches: [], filiere, grilles };
   }
 
   const idsDesEleves = eleves.map((e) => e.personneId);
@@ -300,5 +310,5 @@ export async function chargerLesFichesDeClasse(
     };
   });
 
-  return { ok: true, classe, carteEntiere: portee.toutes, fiches, ponderation };
+  return { ok: true, classe, carteEntiere: portee.toutes, fiches, filiere, grilles };
 }

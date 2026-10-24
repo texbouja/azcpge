@@ -74,9 +74,11 @@ interface FicheEleve {
   tipe: SectionTipe | null;
 }
 
-/** Le barème par défaut de la filière, qui pondère la moyenne indicative (0.04.5). */
-interface Ponderation {
-  bareme: string;
+/** Une grille de coefficients de la filière (*Paramètres › Coefficients*), qui pondère la moyenne indicative (0.04.5). */
+interface Grille {
+  id: string;
+  libelle: string;
+  parDefaut: boolean;
   coefficients: Record<string, number>;
 }
 
@@ -84,7 +86,19 @@ interface Etat {
   classe: { id: string; nom: string };
   carteEntiere: boolean;
   fiches: FicheEleve[];
-  ponderation: Ponderation | null;
+  filiere: string | null;
+  grilles: Grille[];
+}
+
+/** La grille choisie par filière — `""` : sans coefficients. Retenue par navigateur, un confort. */
+const CLE_GRILLES = "sis.mes-classes.grilles";
+
+function grillesRetenues(): Record<string, string> {
+  try {
+    return JSON.parse(window.localStorage.getItem(CLE_GRILLES) ?? "{}") as Record<string, string>;
+  } catch {
+    return {};
+  }
 }
 
 /** La sélection se retient par navigateur : un confort, jamais une donnée. */
@@ -120,6 +134,18 @@ export function Classes({ classeId }: { classeId: string | null }) {
   const [cochees, setCochees] = useState<string[]>([]);
   const [etats, setEtats] = useState<Record<string, Etat | "erreur">>({});
   const [recherche, setRecherche] = useState("");
+  /** La grille choisie, par filière (0.04.5) ; à défaut, celle par défaut de la filière. */
+  const [choix, setChoix] = useState<Record<string, string>>({});
+  useEffect(() => setChoix(grillesRetenues()), []);
+  const choisir = (filiere: string, id: string) => {
+    const apres = { ...choix, [filiere]: id };
+    setChoix(apres);
+    try {
+      window.localStorage.setItem(CLE_GRILLES, JSON.stringify(apres));
+    } catch {
+      // Sans stockage, le choix vaut pour la visite.
+    }
+  };
 
   useEffect(() => {
     let vivant = true;
@@ -168,6 +194,21 @@ export function Classes({ classeId }: { classeId: string | null }) {
 
   const q = recherche.trim().toLocaleLowerCase("fr");
   const montrees = (classes ?? []).filter((c) => cochees.includes(c.id));
+  /** Les filières des classes montrées, et leurs grilles de coefficients (0.04.5). */
+  const filieres = [
+    ...new Map(
+      montrees
+        .map((c) => etats[c.id])
+        .filter((e): e is Etat => !!e && e !== "erreur" && !!e.filiere && e.grilles.length > 0)
+        .map((e) => [e.filiere as string, e.grilles] as const)
+    ).entries(),
+  ];
+  /** La grille d'une filière : celle choisie ; à défaut, celle par défaut ; `""`, aucune. */
+  const laGrille = (filiere: string, grilles: Grille[]): Grille | null => {
+    const voulue = choix[filiere];
+    if (voulue === "") return null;
+    return grilles.find((g) => g.id === voulue) ?? grilles.find((g) => g.parDefaut) ?? null;
+  };
   const toutes = !!classes && classes.length > 1 && cochees.length === classes.length;
 
   if (!classes) {
@@ -225,6 +266,28 @@ export function Classes({ classeId }: { classeId: string | null }) {
           })}
         </div>
 
+        {filieres.map(([filiere, grilles]) => (
+          <select
+            key={filiere}
+            value={laGrille(filiere, grilles)?.id ?? ""}
+            onChange={(e) => choisir(filiere, e.target.value)}
+            title={t("classes_grille_aide")}
+            aria-label={t("classes_grille_aide")}
+            className="rounded-md border border-border bg-background px-2 py-1.5 text-xs sm:ms-auto"
+          >
+            {grilles.map((g) => (
+              <option key={g.id} value={g.id}>
+                {filieres.length > 1 ? `${filiere} · ` : ""}
+                {g.libelle}
+              </option>
+            ))}
+            <option value="">
+              {filieres.length > 1 ? `${filiere} · ` : ""}
+              {t("classes_sans_coefficients")}
+            </option>
+          </select>
+        ))}
+
         <div className="relative ms-auto w-full max-w-xs sm:w-56">
           <Search className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
           <input
@@ -256,7 +319,7 @@ export function Classes({ classeId }: { classeId: string | null }) {
               ) : fiches.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{etat.fiches.length === 0 ? t("classes_vide") : t("filtre_sans_reponse")}</p>
               ) : (
-                fiches.map((f) => <CarteEleve key={f.personneId} fiche={f} ponderation={etat.ponderation} />)
+                fiches.map((f) => <CarteEleve key={f.personneId} fiche={f} grille={etat.filiere ? laGrille(etat.filiere, etat.grilles) : null} />)
               )}
             </section>
           );
@@ -272,7 +335,7 @@ export function Classes({ classeId }: { classeId: string | null }) {
  * servir (un professeur). Une seule source décide, et l'écran ne peut pas la
  * contredire.
  */
-function CarteEleve({ fiche, ponderation }: { fiche: FicheEleve; ponderation: Ponderation | null }) {
+function CarteEleve({ fiche, grille }: { fiche: FicheEleve; grille: Grille | null }) {
   const t = useTranslations("sis");
   const [ouverte, setOuverte] = useState(false);
 
@@ -285,8 +348,8 @@ function CarteEleve({ fiche, ponderation }: { fiche: FicheEleve; ponderation: Po
   const telephone = champs.find((c) => c.id === "telephone")?.valeur ?? null;
   const autres = champs.filter((c) => c.id !== "telephone");
 
-  // Pondérée par le barème par défaut de la filière ; l'année entière (0.04.5).
-  const moyenne = moyenneIndicative(fiche.matieres, ponderation?.coefficients ?? null);
+  // Pondérée par la grille choisie de la filière ; l'année entière (0.04.5).
+  const moyenne = moyenneIndicative(fiche.matieres, grille?.coefficients ?? null);
   const matiereSansNote = fiche.matieres.some((m) => m.moyenne === null);
   const signal = fiche.absences.nonJustifiees > 0 || matiereSansNote;
 
@@ -319,7 +382,7 @@ function CarteEleve({ fiche, ponderation }: { fiche: FicheEleve; ponderation: Po
         {moyenne !== null && (
           <span
             className="flex-none text-sm font-semibold tabular-nums"
-            title={ponderation ? t("classes_apercu_pondere_aide", { bareme: ponderation.bareme }) : t("classes_apercu_aide")}
+            title={grille ? t("classes_apercu_pondere_aide", { bareme: grille.libelle }) : t("classes_apercu_aide")}
           >
             {moyenne}
           </span>
