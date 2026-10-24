@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { ModalePeriode, type PeriodeExistante } from "@/components/sis/modale-periode";
 import { descendEnSeances, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE } from "@/lib/sis/natures";
 import { TexteDeMessage } from "@/components/fils/texte";
+import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
 
 /**
  * **L'agenda — les périodes de l'année.**
@@ -49,6 +50,8 @@ interface Periode {
   sorte: string | null;
   /** Ce que l'élève y fait, en Markdown (0.90). */
   description: string | null;
+  /** Faux : « Ne pas remplacer » (0.03.2). */
+  remplace: boolean;
 }
 
 export function Agenda() {
@@ -57,6 +60,7 @@ export function Agenda() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [peutEcrire, setPeutEcrire] = useState(false);
   const [edite, setEdite] = useState<{ periode: PeriodeExistante | null } | null>(null);
+  const { envoyer: envoyerAvecApercu, fenetre: fenetreDApercu } = useApercuDuTemps();
   /**
    * **La publication dans Devoirs est un acte à part** (règle 6), de la même
    * forme que l'intégration dans les emplois du temps : un bouton qui bascule.
@@ -100,11 +104,13 @@ export function Agenda() {
     setEnCours(id);
 
     try {
-      const r = await apiFetch(`/api/sis/periodes/${id}`, {
+      // Ce que l'intégration retire — les séances qu'elle remplace — se confirme (0.03.2).
+      const r = await envoyerAvecApercu(`/api/sis/periodes/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
         body: JSON.stringify({ integrer: veut }),
       });
+      if (!r) return;
       if (!r.ok) setErreur("indisponible");
       else setRechargement((n) => n + 1);
     } catch {
@@ -126,11 +132,14 @@ export function Agenda() {
     setRefusDePublier(null);
 
     try {
-      const r = await apiFetch(`/api/sis/periodes/${id}/${face}`, {
+      const init = {
         method: "PUT",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
         body: JSON.stringify({ publier: veut }),
-      });
+      };
+      // Publier un DS pose ses séances, qui remplacent : l'aperçu d'abord (0.03.2).
+      const r = face === "devoir" && veut ? await envoyerAvecApercu(`/api/sis/periodes/${id}/${face}`, init) : await apiFetch(`/api/sis/periodes/${id}/${face}`, init);
+      if (!r) return;
 
       if (r.ok) {
         setRechargement((n) => n + 1);
@@ -367,6 +376,7 @@ export function Agenda() {
         <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">{t("agenda_integration_aide")}</p>
       )}
 
+      {fenetreDApercu}
       {edite && (
         <ModalePeriode
           periode={edite.periode}

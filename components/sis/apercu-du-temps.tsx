@@ -1,0 +1,124 @@
+"use client";
+
+import { useCallback, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { AlertTriangle } from "lucide-react";
+import { apiFetch } from "@/lib/browser-navigation";
+import { Superposition } from "@/components/sis/superposition";
+
+/**
+ * **Ce qu'un geste va changer, avant qu'il l'écrive** (chantier 0.03.2) —
+ * poser ou corriger une règle, intégrer, corriger, retirer une période,
+ * publier un DS. La route l'exécute à blanc (`?apercu=1`) ; s'il retire des
+ * séances ou laisse un chevauchement, la personne confirme. C'est ce qui
+ * aurait arrêté le geste du 21 oct. (`docs/incidents`).
+ */
+interface BilanDeClasse {
+  classe: string;
+  posees: number;
+  retirees: number;
+  corrigees: number;
+}
+
+interface Bilan {
+  classes: BilanDeClasse[];
+  chevauchements: Array<{ classe: string; a: string; b: string; nombre: number; premier: string }>;
+}
+
+const aConfirmer = (b: Bilan) => b.classes.some((c) => c.retirees > 0) || b.chevauchements.length > 0;
+const avecApercu = (url: string) => `${url}${url.includes("?") ? "&" : "?"}apercu=1`;
+
+export function useApercuDuTemps() {
+  const [bilan, setBilan] = useState<Bilan | null>(null);
+  const reponse = useRef<((oui: boolean) => void) | null>(null);
+
+  /**
+   * Envoie le geste, après l'aperçu et, s'il le faut, la confirmation. Rend
+   * la réponse de la route, ou `null` si la personne renonce. Un refus de
+   * l'aperçu (champ manquant…) se rend tel quel : le formulaire le lit.
+   */
+  const envoyer = useCallback(async (url: string, init: RequestInit): Promise<Response | null> => {
+    const essai = await apiFetch(avecApercu(url), init);
+    if (!essai.ok) return essai;
+    const lu = ((await essai.json().catch(() => ({}))) as { apercu?: Bilan }).apercu;
+    if (lu && aConfirmer(lu)) {
+      setBilan(lu);
+      const oui = await new Promise<boolean>((r) => (reponse.current = r));
+      setBilan(null);
+      if (!oui) return null;
+    }
+    return apiFetch(url, init);
+  }, []);
+
+  const fenetre = bilan ? (
+    <FenetreDuBilan
+      bilan={bilan}
+      onConfirme={() => reponse.current?.(true)}
+      onRenonce={() => reponse.current?.(false)}
+    />
+  ) : null;
+
+  return { envoyer, fenetre };
+}
+
+function FenetreDuBilan({ bilan, onConfirme, onRenonce }: { bilan: Bilan; onConfirme: () => void; onRenonce: () => void }) {
+  const t = useTranslations("sis");
+  const touchees = bilan.classes.filter((c) => c.posees || c.retirees || c.corrigees);
+  return (
+    <Superposition>
+      <div className="w-full max-w-md max-h-full overflow-y-auto rounded-lg border border-border bg-background shadow-lg">
+        <header className="flex items-center gap-2 border-b border-border px-4 py-3">
+          <AlertTriangle className="w-4 h-4 text-amber-500" />
+          <h2 className="text-base font-semibold">{t("apercu_titre")}</h2>
+        </header>
+        <div className="space-y-3 px-4 py-3 text-sm">
+          {touchees.length > 0 && (
+            <table className="w-full tabular-nums">
+              <thead>
+                <tr className="text-xs text-muted-foreground">
+                  <th className="text-start font-normal">{t("champ_classe")}</th>
+                  <th className="text-end font-normal">{t("apercu_posees")}</th>
+                  <th className="text-end font-normal">{t("apercu_retirees")}</th>
+                  <th className="text-end font-normal">{t("apercu_corrigees")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {touchees.map((c) => (
+                  <tr key={c.classe}>
+                    <td>{c.classe}</td>
+                    <td className="text-end">{c.posees || "—"}</td>
+                    <td className={c.retirees ? "text-end font-semibold text-destructive" : "text-end"}>{c.retirees || "—"}</td>
+                    <td className="text-end">{c.corrigees || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {bilan.chevauchements.length > 0 && (
+            <div className="space-y-1">
+              <h3 className="text-xs font-medium text-muted-foreground">{t("apercu_chevauchements")}</h3>
+              <ul className="space-y-0.5">
+                {bilan.chevauchements.map((c) => (
+                  <li key={`${c.classe}${c.a}${c.b}`} className="text-xs">
+                    <span className="font-medium">{c.classe}</span> · {c.a} / {c.b}{" "}
+                    <span className="tabular-nums text-muted-foreground">
+                      ({c.nombre}, {c.premier.slice(8, 10)}/{c.premier.slice(5, 7)})
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+        <footer className="flex justify-end gap-2 border-t border-border px-4 py-3">
+          <button type="button" onClick={onRenonce} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
+            {t("annuler")}
+          </button>
+          <button type="button" onClick={onConfirme} className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground">
+            {t("confirmer")}
+          </button>
+        </footer>
+      </div>
+    </Superposition>
+  );
+}

@@ -10,6 +10,7 @@ import { lundiDe } from "@/lib/sis/colles-dates";
 import { NATURE_DU_TIPE, NATURES_DE_REGLE } from "@/lib/sis/natures";
 import { cn } from "@/lib/utils";
 import { Superposition } from "@/components/sis/superposition";
+import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
 
 /**
  * **La saisie d'une règle — c'est par ici que le temps arrive.**
@@ -47,6 +48,8 @@ export interface RegleExistante {
   heureFin: string;
   rrule: string;
   exdates: string | null;
+  /** Elle pose aussi pendant les périodes spéciales (0.03.2). */
+  periodesSpeciales?: boolean;
 }
 
 /**
@@ -54,9 +57,29 @@ export interface RegleExistante {
  * La règle retirée porte son corps, pour qu'on puisse la reposer telle quelle.
  */
 export interface GesteDeRegle {
-  quoi: "pose" | "retrait";
+  quoi: "pose" | "retrait" | "correction";
   id: string | null;
   corps: Record<string, unknown>;
+  /** Une correction : la règle d'avant, que *Annuler* repose. */
+  avant?: Record<string, unknown>;
+}
+
+/** Le corps d'une règle existante, tel que la route le reprend : *Annuler* une correction le repose. */
+function corpsDeLaRegle(r: RegleExistante): Record<string, unknown> {
+  return {
+    annee: r.annee,
+    classeId: r.classeId,
+    matiereId: r.matiereId ?? "",
+    type: r.type,
+    groupeId: r.groupeId ?? "",
+    salle: r.salle ?? "",
+    debutLe: r.debutLe,
+    heureDebut: r.heureDebut,
+    heureFin: r.heureFin,
+    rrule: r.rrule,
+    exdates: r.exdates ?? "",
+    periodesSpeciales: r.periodesSpeciales ?? false,
+  };
 }
 
 export interface ModaleRegleProps {
@@ -102,6 +125,9 @@ export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, onFe
    * garde la règle. Proposée sur la semaine de la séance cliquée.
    */
   const [seulement, setSeulement] = useState(false);
+  /** **Les périodes spéciales également** (0.03.2) : d'ordinaire, rien pendant les vacances, concentrations, concours blancs. */
+  const [speciales, setSpeciales] = useState(regle?.periodesSpeciales ?? false);
+  const { envoyer: envoyerAvecApercu, fenetre: fenetreDApercu } = useApercuDuTemps();
   const semaine = jourVu ? lundiDe(jourVu) : "";
   const [periodeDu, setPeriodeDu] = useState(semaine);
   const [periodeAu, setPeriodeAu] = useState(semaine ? jourDecale(semaine, 6) : "");
@@ -140,6 +166,7 @@ export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, onFe
         heureFin,
         rrule: ecrireLaRecurrence(jour, jusquAu),
         exdates: regle?.exdates ?? undefined,
+        periodesSpeciales: speciales,
         ...(regle && seulement ? { periode: { du: periodeDu, au: periodeAu } } : {}),
       };
 
@@ -150,16 +177,25 @@ export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, onFe
        * était perdue**. Le serveur vérifie désormais tout avant d'écrire, et
        * un refus laisse la règle exactement où elle était.
        */
-      const r = await apiFetch(regle ? `/api/sis/regles/${regle.id}` : "/api/sis/regles", {
+      // L'aperçu d'abord : ce qui se retire ou se chevauche se confirme (0.03.2).
+      const r = await envoyerAvecApercu(regle ? `/api/sis/regles/${regle.id}` : "/api/sis/regles", {
         method: regle ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
         body: JSON.stringify(aPoser),
       });
+      if (!r) return;
 
       if (r.ok) {
         const { id } = (await r.json()) as { id: string };
-        // Une période ne se défait pas en retirant la règle : elle n'entre pas dans l'histoire.
-        onPosee(regle && seulement ? undefined : { quoi: "pose", id, corps: aPoser });
+        // Une période ne se défait pas d'un geste de la barre : elle n'entre pas dans l'histoire.
+        // Une correction se défait en reposant la règle d'avant, non en la retirant.
+        onPosee(
+          regle && seulement
+            ? undefined
+            : regle
+              ? { quoi: "correction", id, corps: aPoser, avant: corpsDeLaRegle(regle) }
+              : { quoi: "pose", id, corps: aPoser }
+        );
         return;
       }
 
@@ -270,6 +306,13 @@ export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, onFe
             </label>
           </div>
 
+          {!(regle && seulement) && (
+            <label className="flex items-center gap-2 text-sm" title={t("regle_periodes_speciales_aide")}>
+              <input type="checkbox" checked={speciales} onChange={(e) => setSpeciales(e.target.checked)} />
+              {t("regle_periodes_speciales")}
+            </label>
+          )}
+
           {regle && (
             <label className="flex items-center gap-2 text-sm" title={t("regle_periode_aide")}>
               <input type="checkbox" checked={seulement} onChange={(e) => setSeulement(e.target.checked)} />
@@ -350,6 +393,7 @@ export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, onFe
           </button>
         </footer>
       </form>
+      {fenetreDApercu}
     </Superposition>
   );
 }

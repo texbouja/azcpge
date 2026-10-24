@@ -6,7 +6,9 @@ import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
-import { NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, NATURES_DE_PERIODE, SORTES_D_ECHEANCE } from "@/lib/sis/natures";
+import { descendEnSeances, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, NATURES_DE_PERIODE, SORTES_D_ECHEANCE } from "@/lib/sis/natures";
+import { NATURES_SPECIALES } from "@/lib/sis/temps-calcul";
+import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
 import { Superposition } from "@/components/sis/superposition";
 
 /**
@@ -38,6 +40,8 @@ export interface PeriodeExistante {
   sorte?: string | null;
   /** Ce que l'élève y fait, en Markdown (0.90). */
   description?: string | null;
+  /** Faux : « Ne pas remplacer » (0.03.2). */
+  remplace?: boolean;
 }
 
 export interface ModalePeriodeProps {
@@ -80,6 +84,13 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
   const tipe = type === NATURE_DU_TIPE;
   const [sorte, setSorte] = useState(periode?.sorte ?? "centre");
   const [description, setDescription] = useState(periode?.description ?? "");
+  /**
+   * **Ne pas remplacer** (0.03.2) : d'ordinaire, ce qu'une période fait
+   * descendre — un DS, un conseil — remplace les séances qu'il chevauche.
+   */
+  const [nePasRemplacer, setNePasRemplacer] = useState(periode ? periode.remplace === false : false);
+  const remplacable = descendEnSeances(type) && !(NATURES_SPECIALES as readonly string[]).includes(type);
+  const { envoyer: envoyerAvecApercu, fenetre: fenetreDApercu } = useApercuDuTemps();
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [champsFautifs, setChampsFautifs] = useState<string[]>([]);
@@ -143,14 +154,16 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
       matiereId: type === "devoir" || colle ? matiereId : "",
       ...(colle ? { groupes: [...groupes], colleurId, salle } : {}),
       ...(tipe ? { sorte, description } : {}),
+      remplace: !(remplacable && nePasRemplacer),
     };
 
     try {
-      const r = await apiFetch(periode ? `/api/sis/periodes/${periode.id}` : "/api/sis/periodes", {
+      const r = await envoyerAvecApercu(periode ? `/api/sis/periodes/${periode.id}` : "/api/sis/periodes", {
         method: periode ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
         body: JSON.stringify(corps),
       });
+      if (!r) return;
 
       if (r.ok) {
         onPosee();
@@ -357,6 +370,13 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
             </label>
           )}
 
+          {remplacable && (
+            <label className="flex items-center gap-2 text-sm" title={t("periode_ne_pas_remplacer_aide")}>
+              <input type="checkbox" checked={nePasRemplacer} onChange={(e) => setNePasRemplacer(e.target.checked)} />
+              {t("periode_ne_pas_remplacer")}
+            </label>
+          )}
+
           {periode?.etat === "integree" && (
             <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
               {t("periode_corriger_avertit")}
@@ -380,6 +400,7 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
           </button>
         </footer>
       </form>
+      {fenetreDApercu}
     </Superposition>
   );
 }

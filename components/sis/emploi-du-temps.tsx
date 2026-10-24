@@ -338,6 +338,16 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
     return c.id;
   }, []);
 
+  /** Repose une règle telle qu'un corps la dit : défaire ou refaire une correction (0.03.2). */
+  const corriger = useCallback(async (id: string, corps: Record<string, unknown>): Promise<boolean> => {
+    const r = await apiFetch(`/api/sis/regles/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+      body: JSON.stringify(corps),
+    });
+    return r.ok;
+  }, []);
+
   const retirer = useCallback(async (id: string): Promise<boolean> => {
     const r = await apiFetch(`/api/sis/regles?id=${id}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() });
     return r.ok;
@@ -351,6 +361,13 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
     setEnCoursHistoire(true);
 
     try {
+      // Une correction se défait en reposant la règle d'avant ; elle se refait de même.
+      if (geste.quoi === "correction") {
+        if (!geste.id || !geste.avant || !(await corriger(geste.id, geste.avant))) return;
+        setPile((p) => ({ faites: p.faites.slice(0, -1), defaites: [...p.defaites, geste] }));
+        setRechargement((n) => n + 1);
+        return;
+      }
       // L'inverse d'une pose est un retrait, et réciproquement.
       const inverse: Geste =
         geste.quoi === "pose"
@@ -370,7 +387,7 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
     } finally {
       setEnCoursHistoire(false);
     }
-  }, [pile, poser, retirer]);
+  }, [pile, poser, retirer, corriger]);
 
   const retablir = useCallback(async () => {
     const geste = pile.defaites[pile.defaites.length - 1];
@@ -379,6 +396,12 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
     setEnCoursHistoire(true);
 
     try {
+      if (geste.quoi === "correction") {
+        if (!geste.id || !(await corriger(geste.id, geste.corps))) return;
+        setPile((p) => ({ faites: [...p.faites, geste], defaites: p.defaites.slice(0, -1) }));
+        setRechargement((n) => n + 1);
+        return;
+      }
       const inverse: Geste =
         geste.quoi === "pose"
           ? { quoi: "pose", id: null, corps: geste.corps }
@@ -397,7 +420,7 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
     } finally {
       setEnCoursHistoire(false);
     }
-  }, [pile, poser, retirer]);
+  }, [pile, poser, retirer, corriger]);
 
   /** Changer de classe vide l'histoire : on ne défait pas ailleurs. */
   useEffect(() => {
