@@ -16,7 +16,7 @@ import { echec } from '@/lib/lms/reponses';
  * Au colleur du créneau seul (0.22, lot 8) ; pour tout autre, rien (404).
  */
 async function contexte(request: NextRequest, creneauId: string, semaine: string) {
-  const c = await colleurDuCreneau(request, creneauId);
+  const c = await colleurDuCreneau(request, creneauId, semaine);
   if ('reponse' in c) return { reponse: c.reponse } as const;
   const colle = await laColle(c.acteur.base, creneauId, semaine);
   if (!colle) return { reponse: NextResponse.json({ error: 'Introuvable' }, { status: 404 }) } as const;

@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     const p = request.nextUrl.searchParams;
     const creneauId = p.get('creneau') ?? '';
     const semaine = p.get('semaine') ?? '';
-    const c = await colleurDuCreneau(request, creneauId);
+    const c = await colleurDuCreneau(request, creneauId, semaine);
     if ('reponse' in c) return c.reponse;
     const [colle, { planches, programmeLu }, depots] = await Promise.all([
       laColle(c.acteur.base, creneauId, semaine),
@@ -57,7 +57,7 @@ export async function PUT(request: NextRequest) {
     const lu = lireLEnvoi(corps);
     if (!lu.ok) return NextResponse.json({ error: lu.error, champs: [lu.champ] }, { status: 400 });
     const { creneauId, semaine } = lu.envoi;
-    const c = await colleurDuCreneau(request, creneauId);
+    const c = await colleurDuCreneau(request, creneauId, semaine);
     if ('reponse' in c) return c.reponse;
     const { acteur } = c;
     const colle = await laColle(acteur.base, creneauId, semaine);

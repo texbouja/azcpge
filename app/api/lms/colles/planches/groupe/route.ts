@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     const p = request.nextUrl.searchParams;
     const creneauId = p.get('creneau') ?? '';
     const semaine = p.get('semaine') ?? '';
-    const c = await colleurDuCreneau(request, creneauId);
+    const c = await colleurDuCreneau(request, creneauId, semaine);
     if ('reponse' in c) return c.reponse;
     const colle = await laColle(c.acteur.base, creneauId, semaine);
     if (!colle) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });

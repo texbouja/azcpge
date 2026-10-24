@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     if (!fichier.blobId || !fichier.nom.trim()) return NextResponse.json({ error: 'fichier_invalide' }, { status: 400 });
     if (!TYPES_PRIS.test(fichier.type)) return NextResponse.json({ error: 'fichier_non_pris' }, { status: 400 });
 
-    const c = await colleurDuCreneau(request, creneauId);
+    const c = await colleurDuCreneau(request, creneauId, semaine);
     if ('reponse' in c) return c.reponse;
     const colle = await laColle(c.acteur.base, creneauId, semaine);
     if (!colle) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });

@@ -392,6 +392,30 @@ export const collesPublications = pgTable(
 );
 
 /**
+ * **Une colle reprogrammée pour une semaine** (0.03.3, lot C3, migration
+ * 0144) : jour, heure, salle, colleur de cette semaine-là, ou `annulee`.
+ * Elle garde son créneau et sa semaine ; le colloscope reste ce qu'il est.
+ */
+export const collesReprogrammations = pgTable(
+  'colles_reprogrammations',
+  {
+    creneauId: text('creneau_id').notNull(),
+    /** Le lundi de la semaine. */
+    semaine: date('semaine', { mode: 'string' }).notNull(),
+    annulee: boolean('annulee').notNull().default(false),
+    /** 1 = lundi … 7 = dimanche. */
+    jour: integer('jour'),
+    /** Heure murale de début, `HH:MM`. */
+    debut: text('debut'),
+    salle: text('salle'),
+    colleurId: text('colleur_id').references(() => personnes.id),
+    modifieLe: instant('modifie_le').notNull().defaultNow(),
+    modifiePar: text('modifie_par').notNull()
+  },
+  (table) => [primaryKey({ columns: [table.creneauId, table.semaine] })]
+);
+
+/**
  * **La voie du colleur** (0.22.2, lot 3, migration 0099) : comment ses
  * rapports se publient. Sans ligne, `fin_de_semaine` (`lib/lms/voie.ts`).
  */

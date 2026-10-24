@@ -110,6 +110,24 @@ export async function leCreneau(base: Base, creneauId: string) {
 }
 
 /**
+ * **Les colleurs des séances d'un créneau** — une semaine, ou toutes. Une
+ * colle reprogrammée pour une semaine peut changer de colleur (0.03.3,
+ * lot C3) : c'est alors lui, et non celui du créneau, qui la tient.
+ */
+export async function colleursDesSeances(base: Base, creneauId: string, semaine?: string): Promise<Array<string | null>> {
+  const lignes = await base
+    .select({ colleurId: seances.colleurId })
+    .from(seances)
+    .where(
+      and(
+        eq(seances.creneauColleId, creneauId),
+        ...(semaine ? [gte(seances.debut, `${semaine}T00:00:00`), lt(seances.debut, `${jourDecale(semaine, 7)}T00:00:00`)] : [])
+      )
+    );
+  return lignes.map((l) => l.colleurId);
+}
+
+/**
  * **La colle de ce créneau cette semaine-là** : la séance (matière, colleur,
  * salle, groupe) et ses élèves, avec leur identifiant. Rien n'est recopié
  * dans la planche : tout se relit ici. Nul sans séance (semaine sautée).

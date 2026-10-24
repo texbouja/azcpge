@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 import { CalendrierDesSimulations } from "@/components/sis/calendrier-des-simulations";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Send, Undo2, Upload } from "lucide-react";
+import { CalendarClock, ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Send, Undo2, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -16,6 +16,7 @@ import { jourDecale, rangDuJour } from "@/lib/sis/recurrence";
 import { lignesFiltrees, repond, SANS_COLLEUR, type Filtre } from "@/lib/sis/colloscope-filtre";
 import { ModaleColle, ModaleLigneColle, type ChoixDeLaLigne, type LigneEditee } from "@/components/sis/modale-ligne-colle";
 import { ModaleImport } from "@/components/sis/modale-import";
+import { ModaleReprogrammation } from "@/components/sis/modale-reprogrammation";
 
 /**
  * **Le colloscope** (chantier 0.22, lot 3) — une table sans dates par classe.
@@ -363,7 +364,7 @@ export function Colloscope() {
               )}
             </div>
             {/* Des clés distinctes : deux frères de même clé, React retirait l'un pour l'autre et la semaine restait à l'écran (0.22.7). */}
-            {montre && vue === "semaine" && <SemaineDeLaClasse key={`semaine-${nature}-${montre.classeId}`} classeId={montre.classeId} nature={nature} filtre={filtre} />}
+            {montre && vue === "semaine" && <SemaineDeLaClasse key={`semaine-${nature}-${montre.classeId}`} classeId={montre.classeId} nature={nature} filtre={filtre} colleurs={etat.peutEcrire ? (etat.choix?.colleurs ?? null) : null} />}
             {montre && vue === "table" && (
               <Table
                 colloscope={montre}
@@ -450,11 +451,14 @@ export function Colloscope() {
 const court = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
 
 interface ColleDatee {
+  creneauId: string;
   jour: string;
+  lundi: string;
   debut: string;
   fin: string;
   colonne: number;
-  etat: "a_lieu" | "en_vacances";
+  etat: "a_lieu" | "en_vacances" | "annulee";
+  reprogrammee: boolean;
   matiereId: string;
   matiere: string;
   groupeColle: string;
@@ -467,11 +471,26 @@ interface ColleDatee {
  * **Les colles datées d'une classe** (lot 4) : une semaine, colle par colle,
  * et celles de l'année qu'un jour de vacances fait tomber — à rattraper.
  */
-function SemaineDeLaClasse({ classeId, nature, filtre }: { classeId: string; nature: string; filtre: Filtre }) {
+function SemaineDeLaClasse({
+  classeId,
+  nature,
+  filtre,
+  colleurs,
+}: {
+  classeId: string;
+  nature: string;
+  filtre: Filtre;
+  /** Pour qui peut écrire : chaque colleur et ses matières. Une colle à venir se reprogramme alors (0.03.3, lot C3). */
+  colleurs: ChoixDeLaLigne["colleurs"] | null;
+}) {
   const t = useTranslations("sis");
   const [du, setDu] = useState<string | null>(null);
+  const [relire, setRelire] = useState(0);
+  const [editee, setEditee] = useState<ColleDatee | null>(null);
+  const [dit, setDit] = useState<string | null>(null);
   const [lu, setLu] = useState<{
     lundi: string;
+    aujourdhui: string;
     sansPeriode: boolean;
     semaine: ColleDatee[];
     aRattraper: ColleDatee[];
@@ -499,7 +518,7 @@ function SemaineDeLaClasse({ classeId, nature, filtre }: { classeId: string; nat
     return () => {
       vivant = false;
     };
-  }, [classeId, nature, du]);
+  }, [classeId, nature, du, relire]);
 
   if (erreur) return <p className="text-sm text-red-500">{t(`erreur_${erreur}`)}</p>;
   if (!lu) return <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />;
@@ -508,22 +527,47 @@ function SemaineDeLaClasse({ classeId, nature, filtre }: { classeId: string; nat
   const semaine = lu.semaine.filter((c) => repond(c, filtre));
   const aRattraper = lu.aRattraper.filter((c) => repond(c, filtre));
   const jours = [...new Set(semaine.map((c) => c.jour))];
-  const ligne = (c: ColleDatee, avecJour: boolean) => (
-    <li key={`${c.debut}-${c.matiereId}-${c.groupeColle}`} className="grid grid-cols-[auto_1fr] gap-x-3 text-xs">
-      <span className="tabular-nums text-muted-foreground">
-        {avecJour && <>{t(JOURS[rangDuJour(c.jour)])} {court(c.jour)} · </>}
-        {c.debut.slice(11, 16)}
-      </span>
-      <span className={cn("min-w-0", c.etat === "en_vacances" && "line-through opacity-60")}>
-        <span className="font-medium">{c.matiere}</span>
-        <span className="text-muted-foreground">
-          {" · "}
-          {c.groupeColle} · {c.colleur ?? t("colloscope_a_def")}
-          {c.salle && <> · {c.salle}</>}
+  // Une colle à venir se reprogramme ; le serveur refuse ce qui est passé ou a servi.
+  const reprogrammable = (c: ColleDatee) => !!colleurs && c.jour >= lu.aujourdhui;
+  const ligne = (c: ColleDatee, avecJour: boolean) => {
+    const contenu = (
+      <>
+        <span className="tabular-nums text-muted-foreground">
+          {avecJour && <>{t(JOURS[rangDuJour(c.jour)])} {court(c.jour)} · </>}
+          {c.debut.slice(11, 16)}
         </span>
-      </span>
-    </li>
-  );
+        <span className={cn("min-w-0", c.etat !== "a_lieu" && "line-through opacity-60")}>
+          <span className="font-medium">{c.matiere}</span>
+          <span className="text-muted-foreground">
+            {" · "}
+            {c.groupeColle} · {c.colleur ?? t("colloscope_a_def")}
+            {c.salle && <> · {c.salle}</>}
+          </span>
+          {c.reprogrammee && (
+            <CalendarClock className="ms-1 inline w-3 h-3 text-amber-500" aria-label={t("colloscope_reprogrammee")}>
+              <title>{t("colloscope_reprogrammee")}</title>
+            </CalendarClock>
+          )}
+        </span>
+      </>
+    );
+    return (
+      <li key={`${c.creneauId}-${c.lundi}`}>
+        {reprogrammable(c) ? (
+          <button
+            type="button"
+            onClick={() => setEditee(c)}
+            title={t("colloscope_reprogrammer")}
+            className="grid w-full grid-cols-[auto_1fr] gap-x-3 rounded px-1 py-1 text-start text-xs hover:bg-muted sm:py-0.5"
+          >
+            {contenu}
+          </button>
+        ) : (
+          <div className="grid grid-cols-[auto_1fr] gap-x-3 px-1 py-1 text-xs sm:py-0.5">{contenu}</div>
+        )}
+      </li>
+    );
+  };
 
   return (
     <div className="space-y-4">
@@ -552,7 +596,27 @@ function SemaineDeLaClasse({ classeId, nature, filtre }: { classeId: string; nat
             {t("colloscope_semaine", { n: semaine[0].colonne })}
           </span>
         )}
+        {dit && (
+          <span role="status" className="ms-auto text-xs text-muted-foreground">
+            {dit}
+          </span>
+        )}
       </div>
+
+      {editee && colleurs && (
+        <ModaleReprogrammation
+          classeId={classeId}
+          nature={nature}
+          colle={editee}
+          colleurs={colleurs.filter((p) => p.matieres.includes(editee.matiereId))}
+          onFerme={() => setEditee(null)}
+          onEcrite={(prevenus) => {
+            setEditee(null);
+            setDit(prevenus === null ? t("erreur_avis_non_parti") : t("colloscope_reprogrammation_faite", { prevenus }));
+            setRelire((n) => n + 1);
+          }}
+        />
+      )}
 
       {jours.length === 0 ? (
         <p className="text-xs text-muted-foreground">{t("colloscope_filtre_vide")}</p>

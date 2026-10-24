@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     if (!semaine) return NextResponse.json({ error: 'semaine_invalide' }, { status: 400 });
     if (liensDeBanque(lien).length !== 1) return NextResponse.json({ error: 'lien_invalide' }, { status: 400 });
 
-    const c = await colleurDuCreneau(request, creneauId);
+    const c = await colleurDuCreneau(request, creneauId, semaine);
     if ('reponse' in c) return c.reponse;
     const colle = await laColle(c.acteur.base, creneauId, semaine);
     if (!colle) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });

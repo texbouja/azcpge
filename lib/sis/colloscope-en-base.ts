@@ -12,6 +12,7 @@ import {
   collesColleursNoms,
   collesCreneaux,
   collesLignes,
+  collesReprogrammations,
   collesRotation,
   colloscopes,
   groupesDeSerie,
@@ -26,7 +27,7 @@ import { colleurEcrit, horaireLu, jourLu, matiereLue, type FeuilleLue } from '@/
 import type { ColleurRapproche, ContexteColloscope, FeuilleVerifiee } from '@/lib/import/colloscope-verification';
 import type { ColleAjoutee, LigneCorrigee } from '@/lib/sis/colloscope-ligne';
 import { jourDecale } from '@/lib/sis/recurrence';
-import { collesDatees, rapprocher, seancesVoulues, type ColleDatee, type PorteeDeColle, type Rapprochement, type SeanceVoulue } from '@/lib/sis/colles-seances';
+import { collesDatees, rapprocher, seancesVoulues, type ColleDatee, type PorteeDeColle, type Rapprochement, type Reprogrammation, type SeanceVoulue } from '@/lib/sis/colles-seances';
 import { retraitsDeColle, type Intervalle } from '@/lib/sis/colles-dates';
 import { NATURE_DE_LA_COLLE, type NatureDeColloscope } from '@/lib/sis/natures';
 import { cohortesParNomDe, groupesPortesDe, serieDe } from '@/lib/sis/groupes-de-serie';
@@ -435,6 +436,15 @@ const aServiALaColle = sql<boolean>`(
   OR EXISTS (SELECT 1 FROM colles_publications x WHERE x.creneau_id = ${seances.creneauColleId} AND x.semaine = date_trunc('week', ${seances.debut})::date)
 )`;
 
+/** **La colle de ce créneau, cette semaine, a-t-elle servi ?** Elle ne se reprogramme plus. */
+export async function colleAServi(base: Base, creneauId: string, lundi: string): Promise<boolean> {
+  const [s] = await base
+    .select({ servi: aServiALaColle, appelLe: seances.appelLe })
+    .from(seances)
+    .where(and(eq(seances.creneauColleId, creneauId), sql`date_trunc('week', ${seances.debut})::date = ${lundi}::date`));
+  return !!s && (!!s.servi || !!s.appelLe);
+}
+
 export class IntegrationImpossible extends Error {
   constructor(readonly code: 'fenetre_absente') {
     super(code);
@@ -468,6 +478,25 @@ export async function fenetresDeLaClasse(base: Base, classeId: string, annee: st
   return { fenetres: fenetres.map(({ debut, fin }) => ({ debut, fin })), retraits: retraitsDeColle(exclusions) };
 }
 
+/** Les colles reprogrammées de ces créneaux, toutes semaines (0.03.3, lot C3). */
+export async function reprogrammationsDe(base: Base | Tx, creneauIds: string[]): Promise<Reprogrammation[]> {
+  if (!creneauIds.length) return [];
+  return base
+    .select({
+      creneauId: collesReprogrammations.creneauId,
+      semaine: collesReprogrammations.semaine,
+      annulee: collesReprogrammations.annulee,
+      jour: collesReprogrammations.jour,
+      debut: collesReprogrammations.debut,
+      salle: collesReprogrammations.salle,
+      colleurId: collesReprogrammations.colleurId
+    })
+    .from(collesReprogrammations)
+    .where(inArray(collesReprogrammations.creneauId, creneauIds));
+}
+
+const creneauxDe = (colloscope: ColloscopeLu) => colloscope.lignes.flatMap((l) => l.creneaux.map((c) => c.id));
+
 export interface ColleNommee extends ColleDatee {
   matiere: string;
   colleur: string | null;
@@ -479,14 +508,27 @@ export interface ColleNommee extends ColleDatee {
  * colle, rien ne se date.
  */
 export async function collesDeLaClasse(base: Base, colloscope: ColloscopeLu, annee: string, semaine: Intervalle) {
-  const { fenetres, retraits } = await fenetresDeLaClasse(base, colloscope.classeId, annee);
+  const [{ fenetres, retraits }, reprogrammations] = await Promise.all([
+    fenetresDeLaClasse(base, colloscope.classeId, annee),
+    reprogrammationsDe(base, creneauxDe(colloscope))
+  ]);
   const noms = new Map(colloscope.lignes.flatMap((l) => l.creneaux).map((c) => [c.id, c]));
-  const nommer = (d: ColleDatee): ColleNommee => ({ ...d, matiere: noms.get(d.creneauId)?.matiere ?? '', colleur: noms.get(d.creneauId)?.colleur ?? null });
+  // Un remplaçant n'est pas forcément colleur de la classe : son nom se lit à part.
+  const autres = [...new Set(reprogrammations.map((r) => r.colleurId).filter((id): id is string => !!id))];
+  const lus = autres.length
+    ? await base.select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom }).from(personnes).where(inArray(personnes.id, autres))
+    : [];
+  const remplacants = new Map(lus.map((p) => [p.id, [p.prenom, p.nom].filter(Boolean).join(' ')]));
+  const nommer = (d: ColleDatee): ColleNommee => {
+    const prevu = noms.get(d.creneauId);
+    const colleur = d.colleurId === prevu?.colleurId ? (prevu?.colleur ?? null) : d.colleurId ? (remplacants.get(d.colleurId) ?? null) : null;
+    return { ...d, matiere: prevu?.matiere ?? '', colleur };
+  };
 
   return {
     sansPeriode: fenetres.length === 0,
-    semaine: collesDatees(colloscope, fenetres, retraits, semaine).map(nommer),
-    aRattraper: collesDatees(colloscope, fenetres, retraits)
+    semaine: collesDatees(colloscope, fenetres, retraits, semaine, reprogrammations).map(nommer),
+    aRattraper: collesDatees(colloscope, fenetres, retraits, undefined, reprogrammations)
       .filter((d) => d.etat === 'en_vacances')
       .map(nommer)
   };
@@ -504,7 +546,7 @@ export async function integrerLeColloscope(
   colloscope: ColloscopeLu,
   annee: string,
   integrer: boolean,
-  { portee, apercu = false }: { portee?: PorteeDeColle; apercu?: boolean } = {}
+  { portee, apercu = false, reprogrammations }: { portee?: PorteeDeColle; apercu?: boolean; reprogrammations?: Reprogrammation[] } = {}
 ): Promise<Rapprochement> {
   let voulues: SeanceVoulue[] = [];
 
@@ -513,7 +555,8 @@ export async function integrerLeColloscope(
     // Colloscope ou Agenda, ce sont les mêmes lignes.
     const { fenetres, retraits } = await fenetresDeLaClasse(base, colloscope.classeId, annee);
     if (fenetres.length === 0) throw new IntegrationImpossible('fenetre_absente');
-    voulues = seancesVoulues(colloscope, fenetres, retraits);
+    // L'aperçu d'une reprogrammation apporte la sienne, pas encore écrite.
+    voulues = seancesVoulues(colloscope, fenetres, retraits, reprogrammations ?? (await reprogrammationsDe(base, creneauxDe(colloscope))));
   }
 
   return base.transaction(async (tx) => {

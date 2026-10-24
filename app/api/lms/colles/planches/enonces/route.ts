@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     const p = request.nextUrl.searchParams;
     const creneauId = p.get('creneau') ?? '';
     const semaine = p.get('semaine') ?? '';
-    const c = await colleurDuCreneau(request, creneauId);
+    const c = await colleurDuCreneau(request, creneauId, semaine);
     if ('reponse' in c) return c.reponse;
     const { acteur } = c;
     const [{ planches }, depots] = await Promise.all([lesPlanches(acteur.base, creneauId, semaine), depotsDeLaSeance(acteur.base, creneauId, semaine)]);

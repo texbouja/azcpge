@@ -49,10 +49,33 @@ export function finDUneHeure(debut: string): string {
 export interface ColleDatee extends SeanceVoulue {
   /** Le jour, `YYYY-MM-DD`. */
   jour: string;
+  /** Le lundi de sa semaine : avec le créneau, l'identité de la colle. */
+  lundi: string;
   /** La colonne du cycle que la semaine joue. */
   colonne: number;
-  /** `en_vacances` : un jour de vacances tombe dessus, elle est à rattraper. */
-  etat: 'a_lieu' | 'en_vacances';
+  /**
+   * `en_vacances` : un jour de vacances tombe dessus, elle est à rattraper ;
+   * `annulee` : pas de colle cette semaine (0.03.3, lot C3).
+   */
+  etat: 'a_lieu' | 'en_vacances' | 'annulee';
+  /** Reprogrammée pour sa semaine : le colloscope ne la dit plus seul. */
+  reprogrammee: boolean;
+}
+
+/**
+ * **Une colle reprogrammée pour une semaine** (0.03.3, lot C3) : ce qui
+ * remplace, cette semaine-là, le jour, l'heure, la salle et le colleur du
+ * créneau — ou rien, si elle est annulée.
+ */
+export interface Reprogrammation {
+  creneauId: string;
+  /** Le lundi. */
+  semaine: string;
+  annulee: boolean;
+  jour: number | null;
+  debut: string | null;
+  salle: string | null;
+  colleurId: string | null;
 }
 
 /**
@@ -65,9 +88,11 @@ export function collesDatees(
   colloscope: ColloscopeAIntegrer,
   fenetres: Intervalle | Intervalle[],
   retraits: Intervalle[],
-  entre?: Intervalle
+  entre?: Intervalle,
+  reprogrammations: Reprogrammation[] = []
 ): ColleDatee[] {
   const datees: ColleDatee[] = [];
+  const autrement = new Map(reprogrammations.map((r) => [`${r.creneauId}|${r.semaine}`, r]));
 
   for (const semaine of semainesDeColle(fenetres, retraits, colloscope.colonnes)) {
     if (entre && (jourDeLaColle(semaine.lundi, 7) < entre.debut || semaine.lundi > entre.fin)) continue;
@@ -76,7 +101,9 @@ export function collesDatees(
       const groupe = ligne.rotation[semaine.colonne - 1];
       if (!groupe) continue;
 
-      for (const c of ligne.creneaux) {
+      for (const prevu of ligne.creneaux) {
+        const r = autrement.get(`${prevu.id}|${semaine.lundi}`);
+        const c = r && !r.annulee ? { ...prevu, jour: r.jour, debut: r.debut, salle: r.salle, colleurId: r.colleurId } : prevu;
         if (!c.jour || !c.debut) continue;
         const jour = jourDeLaColle(semaine.lundi, c.jour);
         const etat = etatDeLaColle(jour, fenetres, retraits);
@@ -84,8 +111,10 @@ export function collesDatees(
 
         datees.push({
           jour,
+          lundi: semaine.lundi,
           colonne: semaine.colonne,
-          etat,
+          etat: r?.annulee ? 'annulee' : etat,
+          reprogrammee: !!r,
           debut: `${jour} ${c.debut}:00`,
           fin: `${jour} ${finDUneHeure(c.debut)}:00`,
           matiereId: c.matiereId,
@@ -102,8 +131,13 @@ export function collesDatees(
 }
 
 /** `fenetres` : les périodes de colle de la classe ; `retraits` : vacances et concentrations. */
-export function seancesVoulues(colloscope: ColloscopeAIntegrer, fenetres: Intervalle | Intervalle[], retraits: Intervalle[]): SeanceVoulue[] {
-  return collesDatees(colloscope, fenetres, retraits)
+export function seancesVoulues(
+  colloscope: ColloscopeAIntegrer,
+  fenetres: Intervalle | Intervalle[],
+  retraits: Intervalle[],
+  reprogrammations: Reprogrammation[] = []
+): SeanceVoulue[] {
+  return collesDatees(colloscope, fenetres, retraits, undefined, reprogrammations)
     .filter((c) => c.etat === 'a_lieu')
     .map(({ debut, fin, matiereId, groupeColle, colleurId, salle, creneauId }) => ({
       debut,

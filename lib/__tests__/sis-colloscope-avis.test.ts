@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avisDeColloscope } from '@/lib/sis/colloscope-avis';
+import { avisDeColloscope, avisDeReprogrammation } from '@/lib/sis/colloscope-avis';
 
 describe('l’avis d’un colloscope publié', () => {
   it('une ligne par ligne, ses créneaux dessous, A DEF en toutes lettres', () => {
@@ -24,5 +24,22 @@ describe('l’avis d’un colloscope publié', () => {
 
   it('une simulation se nomme', () => {
     expect(avisDeColloscope({ classe: 'MP1', nature: 'simulation', lignes: [] }).sujet).toBe('Simulation de l’oral — MP1');
+  });
+});
+
+describe('l’avis d’une colle reprogrammée', () => {
+  const avant = { jour: '2026-10-27', debut: '12:00', salle: 'S1', colleur: 'A. Benali' };
+
+  it('dit la colle prévue et la nouvelle', () => {
+    const a = avisDeReprogrammation({ classe: 'MP1', matiere: 'Mathématiques', groupe: 'G3', avant, apres: { ...avant, jour: '2026-10-29', debut: '16:00' } });
+    expect(a.sujet).toBe('Colle déplacée — MP1 · Mathématiques · G3');
+    expect(a.corps).toContain('Prévue : mardi 27/10 12:00 · S1 · A. Benali');
+    expect(a.corps).toContain('Nouvelle : jeudi 29/10 16:00 · S1 · A. Benali');
+  });
+
+  it('une colle supprimée le dit', () => {
+    const a = avisDeReprogrammation({ classe: 'MP1', matiere: 'Mathématiques', groupe: 'G3', avant, apres: null });
+    expect(a.sujet).toMatch(/^Colle supprimée/);
+    expect(a.corps).toContain('Pas de colle cette semaine');
   });
 });
