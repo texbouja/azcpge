@@ -14,7 +14,7 @@
  *
  * Tout est mural : `YYYY-MM-DD HH:MM:SS`, sans fuseau.
  */
-import { etatDeLaColle, jourDeLaColle, semainesDeColle, type Intervalle } from '@/lib/sis/colles-dates';
+import { etatDeLaColle, jourDeLaColle, lundiDe, semainesDeColle, type Intervalle } from '@/lib/sis/colles-dates';
 
 export interface CreneauAIntegrer {
   id: string;
@@ -138,35 +138,50 @@ export interface Rapprochement {
   inchangees: number;
 }
 
-/** Une colle se reconnaît à son heure, sa matière et son groupe. */
-const cle = (s: { debut: string; matiereId: string | null; groupeColle: string | null }) =>
-  `${s.debut.slice(0, 16)}|${s.matiereId}|${s.groupeColle}`;
+/**
+ * **Une colle a une identité : son créneau et sa semaine** (lot C2) — ce
+ * qui range ses évaluations, ses planches, ses rapports. Déplacer le
+ * créneau la corrige en place. Une séance sans créneau (posée avant 0.22)
+ * se reconnaît encore à son heure, sa matière et son groupe.
+ */
+const parCreneau = (creneauId: string, debut: string) => `${creneauId}|${lundiDe(debut.slice(0, 10))}`;
+const parHeure = (s: { debut: string; matiereId: string | null; groupeColle: string | null }) => `${s.debut.slice(0, 16)}|${s.matiereId}|${s.groupeColle}`;
+
+const pareilles = (p: SeancePosee, v: SeanceVoulue) =>
+  p.debut.slice(0, 16) === v.debut.slice(0, 16) &&
+  p.fin.slice(0, 16) === v.fin.slice(0, 16) &&
+  p.matiereId === v.matiereId &&
+  p.groupeColle === v.groupeColle &&
+  p.colleurId === v.colleurId &&
+  p.salle === v.salle &&
+  p.creneauColleId === v.creneauId;
 
 export function rapprocher(voulues: SeanceVoulue[], posees: SeancePosee[]): Rapprochement {
-  const parCle = new Map(posees.map((p) => [cle(p), p]));
-  const vues = new Set<string>();
   const r: Rapprochement = { poser: [], corriger: [], retirer: [], detacher: [], inchangees: 0 };
+  const enJeu = posees;
+  const creneaux = new Map(enJeu.filter((p) => p.creneauColleId).map((p) => [parCreneau(p.creneauColleId!, p.debut), p]));
+  const heures = new Map(enJeu.map((p) => [parHeure(p), p]));
+  const prises = new Set<string>();
+  const vues = new Set<string>();
 
   for (const v of voulues) {
-    const k = cle(v);
+    const k = parCreneau(v.creneauId, v.debut);
     if (vues.has(k)) continue;
     vues.add(k);
 
-    const p = parCle.get(k);
-    if (!p) r.poser.push(v);
-    else if (
-      p.figee ||
-      (p.fin.slice(0, 16) === v.fin.slice(0, 16) &&
-        p.colleurId === v.colleurId &&
-        p.salle === v.salle &&
-        p.creneauColleId === v.creneauId)
-    )
-      r.inchangees++;
+    const trouvee = creneaux.get(k) ?? heures.get(parHeure(v));
+    const p = trouvee && !prises.has(trouvee.id) ? trouvee : undefined;
+    if (!p) {
+      r.poser.push(v);
+      continue;
+    }
+    prises.add(p.id);
+    if (p.figee || pareilles(p, v)) r.inchangees++;
     else r.corriger.push({ id: p.id, voulue: v });
   }
 
-  for (const p of posees) {
-    if (vues.has(cle(p))) continue;
+  for (const p of enJeu) {
+    if (prises.has(p.id)) continue;
     if (p.figee) r.detacher.push(p.id);
     else r.retirer.push(p.id);
   }

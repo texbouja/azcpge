@@ -85,10 +85,9 @@ describe('le rapprochement', () => {
     expect(r.poser).toEqual([]);
   });
 
-  it('un créneau déplacé : l’ancien part, le nouveau se pose', () => {
-    const r = rapprocher([voulue], [posee({ id: 'ancien', debut: '2026-09-09 12:00:00' })]);
-    expect(r.retirer).toEqual(['ancien']);
-    expect(r.poser).toEqual([voulue]);
+  it('un créneau déplacé dans sa semaine : la colle se corrige en place, ses évaluations la suivent', () => {
+    const r = rapprocher([voulue], [posee({ debut: '2026-09-09 12:00:00', fin: '2026-09-09 13:00:00' })]);
+    expect(r).toMatchObject({ poser: [], retirer: [], corriger: [{ id: 's1', voulue }] });
   });
 
   it('ce qui a eu lieu reste : détaché, jamais réécrit', () => {

@@ -531,7 +531,7 @@ export async function integrerLeColloscope(
     for (const { id, voulue: v } of r.corriger) {
       await tx
         .update(seances)
-        .set({ fin: v.fin, colleurId: v.colleurId, salle: v.salle, creneauColleId: v.creneauId, cohorteId: parNom.get(v.groupeColle) ?? null })
+        .set({ debut: v.debut, fin: v.fin, matiereId: v.matiereId, colleurId: v.colleurId, salle: v.salle, creneauColleId: v.creneauId, cohorteId: parNom.get(v.groupeColle) ?? null })
         .where(eq(seances.id, id));
     }
     for (let i = 0; i < r.poser.length; i += 500) {
