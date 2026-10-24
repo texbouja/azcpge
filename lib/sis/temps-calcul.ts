@@ -1,4 +1,4 @@
-import { descendEnSeances } from '@/lib/sis/natures';
+import { descendEnSeances, NATURES_SPECIALES } from '@/lib/sis/natures';
 import { engendrerLesOccurrences, jourDecale } from '@/lib/sis/recurrence';
 
 /**
@@ -15,8 +15,8 @@ import { engendrerLesOccurrences, jourDecale } from '@/lib/sis/recurrence';
  * événement de calendrier.
  */
 
-/** Les natures de période pendant lesquelles une règle ne pose rien. */
-export const NATURES_SPECIALES = ['vacance', 'concentration', 'concours'] as const;
+/** Les natures de période pendant lesquelles une règle ne pose rien (`natures.ts`). */
+export { NATURES_SPECIALES };
 
 /**
  * **Une période qui prend le créneau des séances en place** : intégrée, qui

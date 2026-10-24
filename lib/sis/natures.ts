@@ -94,11 +94,22 @@ export function natureDeColloscope(v: unknown): NatureDeColloscope {
   return v === NATURE_DE_LA_SIMULATION ? NATURE_DE_LA_SIMULATION : NATURE_DE_LA_COLLE;
 }
 
+/**
+ * **Les périodes spéciales sont des non-événements** (Sadik, 25 oct.) :
+ * vacances, concentrations, concours blancs se signalent par l'interruption
+ * des activités régulières, et n'occupent aucun créneau par elles-mêmes. Le
+ * calcul du temps en retire les séances des règles (0.03.2) ; leurs propres
+ * programmes — l'épreuve d'un concours blanc, une séance pendant les
+ * vacances — se posent à part, par une règle ou un événement de l'Agenda.
+ */
+export const NATURES_SPECIALES = ['vacance', 'concentration', 'concours'] as const;
+
 const SANS_SEANCE: ReadonlySet<string> = new Set([...NATURES_QUI_N_ENCADRENT_QUE, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE]);
+const SPECIALES: ReadonlySet<string> = new Set(NATURES_SPECIALES);
 
 /** Une période de cette nature pose-t-elle des séances quand on l'intègre ? */
 export function descendEnSeances(nature: string): boolean {
-  return !SANS_SEANCE.has(nature);
+  return !SANS_SEANCE.has(nature) && !SPECIALES.has(nature);
 }
 
 type NatureSansSeance = (typeof NATURES_QUI_N_ENCADRENT_QUE)[number] | typeof NATURE_DU_RATTRAPAGE | typeof NATURE_DU_TIPE;

@@ -75,6 +75,8 @@ describe('une séance accueille ce qui descend d’une période', () => {
     expect(estUneNature('colloscope')).toBe(false);
     expect(descendEnSeances('colloscope')).toBe(false);
     expect(descendEnSeances('trimestre')).toBe(false);
+    // Les périodes spéciales n'occupent aucun créneau (Sadik, 25 oct.).
+    for (const n of ['vacance', 'concentration', 'concours']) expect(descendEnSeances(n)).toBe(false);
     expect(descendEnSeances('devoir')).toBe(true);
   });
 
