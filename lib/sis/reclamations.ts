@@ -182,7 +182,7 @@ export interface ReclamationListee {
 }
 
 /** Le libellé d'un cours, tel que celui d'une absence : la matière, le jour, les heures. */
-async function libelleDuCours(base: BaseOuTx, seanceId: string): Promise<string | null> {
+export async function libelleDuCours(base: BaseOuTx, seanceId: string): Promise<string | null> {
   const [c] = await base
     .select({ debut: seances.debut, fin: seances.fin, matiere: matieres.nom })
     .from(seances)

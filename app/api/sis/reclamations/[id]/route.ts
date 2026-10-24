@@ -3,7 +3,7 @@ import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
 import { clore, corriger, ecrire, leFilParId, lesMessages, masquer } from '@/lib/fils/fils-en-base';
 import { lireLeTexte } from '@/lib/fils/regles';
-import { NATURES_DE_RECLAMATION, objetDeLEleve, type NatureDeReclamation } from '@/lib/sis/reclamations';
+import { libelleDuCours, NATURES_DE_RECLAMATION, objetDeLEleve, type NatureDeReclamation } from '@/lib/sis/reclamations';
 import { adresseDeLEleve, aviser, lecteurDe } from '@/lib/sis/reclamations-route';
 import { aviserDuMessage } from '@/lib/fils/avis';
 import { aCiter, adressesCitees, lisentPar, nomsDesCitations } from '@/lib/fils/citer';
@@ -46,7 +46,9 @@ async function charger(request: NextRequest, id: string) {
   // L'élève écrit dans la sienne, la scolarité dans toutes ; la direction lit.
   const ecrit = ouverte && (!!lecteur.eleveId || lecteur.traiter);
   const objet = await objetDeLEleve(lecteur.base, fil.nature as NatureDeReclamation, fil.objetId, fil.eleveId);
-  return { lecteur, fil, ecrit, objet, eleveId: fil.eleveId };
+  // Une absence levée n'a plus d'objet : le cours visé la nomme (0.23.2).
+  const libelle = objet?.libelle ?? (fil.nature === 'absence' ? await libelleDuCours(lecteur.base, fil.objetId) : null) ?? '—';
+  return { lecteur, fil, ecrit, objet, libelle, eleveId: fil.eleveId };
 }
 
 export async function GET(request: NextRequest, contexte: Contexte) {
@@ -54,7 +56,7 @@ export async function GET(request: NextRequest, contexte: Contexte) {
   try {
     const c = await charger(request, id);
     if ('reponse' in c) return c.reponse;
-    const { lecteur, fil, ecrit, objet, eleveId } = c;
+    const { lecteur, fil, ecrit, objet, libelle, eleveId } = c;
     const messages = await lesMessages(lecteur.base, fil.id, { qui: lecteur.garde.adresse, moderateur: lecteur.traiter, ecrire: ecrit }, lecteur.fuseau);
     const lisent = lisentLaReclamation(await adresseDeLEleve(lecteur, eleveId));
     const frappe = request.nextUrl.searchParams.get('citer');
@@ -67,8 +69,8 @@ export async function GET(request: NextRequest, contexte: Contexte) {
         id: fil.id,
         etat: fil.etat,
         nature: fil.nature,
-        libelle: objet?.libelle ?? '—',
-        ecran: lecteur.eleveId ? null : (objet?.ecran ?? null),
+        libelle: libelle,
+        ecran: lecteur.eleveId ? null : (objet?.ecran ?? (fil.nature === 'absence' ? `/sis/absences?eleve=${encodeURIComponent(fil.eleveId ?? "")}` : null)),
         // Clore demande une réponse de la scolarité (plan § 5).
         clore: lecteur.traiter && fil.etat === 'ouverte' && messages.some((m) => m.auteur !== messages[0]?.auteur)
       }
@@ -83,7 +85,7 @@ export async function POST(request: NextRequest, contexte: Contexte) {
   try {
     const c = await charger(request, id);
     if ('reponse' in c) return c.reponse;
-    const { lecteur, fil, ecrit, objet, eleveId } = c;
+    const { lecteur, fil, ecrit, libelle, eleveId } = c;
     if (!ecrit) return NextResponse.json({ error: 'lecture_seule' }, { status: 403 });
     const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const lu = lireLeTexte(corps.texte);
@@ -91,11 +93,11 @@ export async function POST(request: NextRequest, contexte: Contexte) {
     const { id: messageId, reponduA } = await ecrire(lecteur.base, fil.id, lecteur.garde.adresse, lu.texte, corps.reponseA);
     await tracer({ sujet: lecteur.garde.adresse, role: lecteur.role, genre: 'ecriture', objet: 'reclamation', objetId: fil.id, detail: 'message' });
     const versEleve = lecteur.eleveId ? null : await adresseDeLEleve(lecteur, eleveId);
-    await aviser(request, lecteur, { filId: fil.id, versEleve, libelle: objet?.libelle ?? '—', texte: lu.texte });
+    await aviser(request, lecteur, { filId: fil.id, versEleve, libelle: libelle, texte: lu.texte });
     // Après l'avis habituel : la cadence d'une heure n'en fait pas un second.
     const eleve = versEleve ?? (await adresseDeLEleve(lecteur, eleveId));
     const pourLEleve = !!reponduA && reponduA === eleve;
-    await aviserDuMessage({ base: lecteur.base, creds: await getStalwartCredentials(request), filId: fil.id, ecrivain: lecteur.garde.adresse, de: objet?.libelle ?? '—', lien: `${origineDe(request)}${pourLEleve ? '/sis/fiche' : '/sis/reclamations'}`, reponduA, cites: await adressesCitees(lecteur.base, lu.texte, lisentLaReclamation(eleve)) });
+    await aviserDuMessage({ base: lecteur.base, creds: await getStalwartCredentials(request), filId: fil.id, ecrivain: lecteur.garde.adresse, de: libelle, lien: `${origineDe(request)}${pourLEleve ? '/sis/fiche' : '/sis/reclamations'}`, reponduA, cites: await adressesCitees(lecteur.base, lu.texte, lisentLaReclamation(eleve)) });
     return NextResponse.json({ id: messageId }, { status: 201 });
   } catch (error) {
     return echec('ne s’écrit pas', error);
@@ -107,7 +109,7 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
   try {
     const c = await charger(request, id);
     if ('reponse' in c) return c.reponse;
-    const { lecteur, fil, ecrit, objet, eleveId } = c;
+    const { lecteur, fil, ecrit, libelle, eleveId } = c;
     const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     let resultat;
     let detail: string;
@@ -133,9 +135,9 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
     if (resultat === 'refuse') return NextResponse.json({ error: 'refuse' }, { status: 409 });
     await tracer({ sujet: lecteur.garde.adresse, role: lecteur.role, genre: 'ecriture', objet: 'reclamation', objetId: fil.id, detail });
     if (corps.clore === true) {
-      await noter(lecteur.base, { sorte: 'reclamation', acteur: lecteur.garde.adresse, objet: 'personne', objetId: eleveId, donnees: { geste: 'close', nature: fil.nature, libelle: objet?.libelle ?? '—' } });
+      await noter(lecteur.base, { sorte: 'reclamation', acteur: lecteur.garde.adresse, objet: 'personne', objetId: eleveId, donnees: { geste: 'close', nature: fil.nature, libelle: libelle } });
       const versEleve = await adresseDeLEleve(lecteur, eleveId);
-      if (versEleve) await aviser(request, lecteur, { filId: fil.id, versEleve, libelle: objet?.libelle ?? '—', texte: 'Réclamation close.' });
+      if (versEleve) await aviser(request, lecteur, { filId: fil.id, versEleve, libelle: libelle, texte: 'Réclamation close.' });
     }
     return NextResponse.json({ ok: true });
   } catch (error) {
