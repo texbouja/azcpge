@@ -511,7 +511,9 @@ export async function integrerLeColloscope(
         salle: seances.salle,
         creneauColleId: seances.creneauColleId,
         appelLe: seances.appelLe,
-        detachee: seances.detachee
+        detachee: seances.detachee,
+        // Une absence ou une entrée du cahier, comme un appel, fige la colle (0.03.2).
+        porte: sql<boolean>`(EXISTS (SELECT 1 FROM presences pr WHERE pr.seance_id = ${seances.id}) OR EXISTS (SELECT 1 FROM cahier_entrees ce WHERE ce.seance_id = ${seances.id}))`
       })
       .from(seances)
       .leftJoin(cohortes, eq(cohortes.id, seances.cohorteId))
@@ -519,7 +521,7 @@ export async function integrerLeColloscope(
 
     const r = rapprocher(
       voulues,
-      posees.map((p) => ({ ...p, figee: !!p.appelLe || p.detachee }))
+      posees.map((p) => ({ ...p, figee: !!p.appelLe || p.detachee || !!p.porte }))
     );
 
     if (r.retirer.length) await tx.delete(seances).where(inArray(seances.id, r.retirer));

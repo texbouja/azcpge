@@ -10,7 +10,7 @@
  * Deux appelants, une seule écriture : deux copies auraient divergé au
  * premier changement d'horaire.
  */
-import { and, eq, isNotNull, isNull, or } from 'drizzle-orm';
+import { and, eq, isNotNull, not, or, sql, type SQL } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { periodes, periodesClasses, seances } from '@/db/schema';
 import { jourDecale } from '@/lib/sis/recurrence';
@@ -28,16 +28,24 @@ export interface PeriodeAPoser {
   heureFin: string;
 }
 
+/**
+ * **Ce qui a servi** (0.03.2) : un appel, une absence, une entrée du cahier,
+ * ou un réaménagement — le même test que le calcul du temps. Une absence
+ * posée sans appel validé (une feuille TIPE sur deux) ne part pas avec sa
+ * séance, et une entrée du cahier ne fait plus échouer le geste.
+ */
+export const aServi = or(
+  isNotNull(seances.appelLe),
+  eq(seances.detachee, true),
+  sql`EXISTS (SELECT 1 FROM cahier_entrees ce WHERE ce.seance_id = ${seances.id})`,
+  sql`EXISTS (SELECT 1 FROM presences pr WHERE pr.seance_id = ${seances.id})`
+) as SQL;
+
 /** Retire les séances qu'une période a posées, **sauf celles qui ont servi**. */
 export async function retirerLesSeances(tx: Tx, periodeId: string): Promise<number> {
-  const gardees = await tx
-    .select({ id: seances.id })
-    .from(seances)
-    .where(and(eq(seances.periodeId, periodeId), or(isNotNull(seances.appelLe), eq(seances.detachee, true))));
+  const gardees = await tx.select({ id: seances.id }).from(seances).where(and(eq(seances.periodeId, periodeId), aServi));
 
-  await tx
-    .delete(seances)
-    .where(and(eq(seances.periodeId, periodeId), isNull(seances.appelLe), eq(seances.detachee, false)));
+  await tx.delete(seances).where(and(eq(seances.periodeId, periodeId), not(aServi)));
 
   // Ce qui a servi survit, détaché de la période qui l'a posé.
   await tx.update(seances).set({ periodeId: null, detachee: true }).where(eq(seances.periodeId, periodeId));

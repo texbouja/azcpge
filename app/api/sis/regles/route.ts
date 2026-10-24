@@ -15,7 +15,7 @@
  * effacée ne se voit pas.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, asc, eq, isNotNull, isNull, or } from 'drizzle-orm';
+import { and, asc, eq, not } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { classes, cohortes, matieres, reglesSeance, seances } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
@@ -25,6 +25,7 @@ import { estUneNatureDeRegle, MOT_DE_LA_NATURE, NATURE_DU_TIPE } from '@/lib/sis
 import { logger } from '@/lib/logger';
 import { cohortesParNomDe } from '@/lib/sis/groupes-de-serie';
 import { apercu, recalculerLesClasses } from '@/lib/sis/temps-en-base';
+import { aServi } from '@/lib/sis/seances-de-la-periode';
 
 
 export async function GET(request: NextRequest) {
@@ -274,23 +275,26 @@ export async function DELETE(request: NextRequest) {
       const survivantes = await tx
         .select({ id: seances.id })
         .from(seances)
-        .where(and(eq(seances.regleId, id), or(isNotNull(seances.appelLe), eq(seances.detachee, true))));
+        .where(and(eq(seances.regleId, id), aServi));
 
       gardees = survivantes.length;
 
       // Ce qui n'a pas servi s'en va ; ce qui porte une trace se détache de sa
       // règle et lui survit.
-      await tx.delete(seances).where(and(eq(seances.regleId, id), isNull(seances.appelLe), eq(seances.detachee, false)));
+      await tx.delete(seances).where(and(eq(seances.regleId, id), not(aServi)));
       await tx.update(seances).set({ regleId: null, detachee: true }).where(eq(seances.regleId, id));
       await tx.delete(reglesSeance).where(eq(reglesSeance.id, id));
       return [regle.classeId];
     };
 
     if (request.nextUrl.searchParams.get('apercu') === '1') {
-      const avant = (await base.select({ id: seances.id }).from(seances).where(and(eq(seances.regleId, id), isNull(seances.appelLe), eq(seances.detachee, false)))).length;
+      const avant = (await base.select({ id: seances.id }).from(seances).where(and(eq(seances.regleId, id), not(aServi)))).length;
+      const servies = (await base.select({ id: seances.id }).from(seances).where(and(eq(seances.regleId, id), aServi))).length;
       const b = await apercu(base, retirerTout);
-      // Le calcul ne voit plus la règle : ses séances retirées se comptent ici.
-      return NextResponse.json({ apercu: { ...b, classes: b.classes.map((c) => (c.classeId === regle.classeId ? { ...c, retirees: c.retirees + avant } : c)) } });
+      // Le calcul ne voit plus la règle : ses séances retirées, et celles qu'elle garde parce qu'elles ont servi, se comptent ici.
+      return NextResponse.json({
+        apercu: { ...b, classes: b.classes.map((c) => (c.classeId === regle.classeId ? { ...c, retirees: c.retirees + avant, preservees: (c.preservees ?? 0) + servies } : c)) }
+      });
     }
 
     await base.transaction(async (tx) => {
