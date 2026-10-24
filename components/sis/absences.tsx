@@ -772,14 +772,14 @@ function Cumuls({ lignes, avecMatiere = false, detail }: { lignes: Cumul[]; avec
         <div key={classe} className="space-y-1">
           <h4 className="text-sm font-semibold">{classe}</h4>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[26rem] text-sm">
+            <table className="w-full text-sm">
               <thead>
                 <tr className="text-xs text-muted-foreground text-start">
                   <th className="py-1 text-start font-normal">{t("absences_eleve")}</th>
                   {avecMatiere && <th className="py-1 text-start font-normal">{t("champ_matiere")}</th>}
-                  <th className="py-1 text-end font-normal">{t("absences_justifiees")}</th>
-                  <th className="py-1 text-end font-normal">{t("absences_non_justifiees")}</th>
-                  <th className="py-1 text-end font-normal">{t("absences_en_attente")}</th>
+                  <th className="py-1 ps-2 text-end font-normal">{t("absences_justifiees")}</th>
+                  <th className="py-1 ps-2 text-end font-normal">{t("absences_non_justifiees")}</th>
+                  <th className="py-1 ps-2 text-end font-normal">{t("absences_en_attente")}</th>
                 </tr>
               </thead>
               <tbody>
