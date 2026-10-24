@@ -408,7 +408,10 @@ function Editeur({
           </label>
 
           <button
-            onClick={() => onAppel(`/api/sis/baremes/${bareme.id}`, "DELETE")}
+            onClick={async () => {
+              if (await demander({ title: t("retirer"), message: bareme.libelle, confirmText: t("retirer"), variant: "destructive" }))
+                onAppel(`/api/sis/baremes/${bareme.id}`, "DELETE");
+            }}
             title={t("baremes_retirer_aide")}
             className="ms-auto rounded-md border border-border px-2 py-1 text-xs text-destructive hover:bg-muted"
           >
