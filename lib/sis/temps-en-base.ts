@@ -1,8 +1,11 @@
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { classes, matieres, periodes, periodesClasses, reglesSeance, seances } from '@/db/schema';
-import { descendEnSeances, MOT_DE_LA_NATURE, NATURES_DE_REGLE, estUneNature } from '@/lib/sis/natures';
-import { calculerLaClasse, chevauchements, dansLaPortee, NATURES_SPECIALES, type PeriodeDeLaClasse, type Portee, type SeanceEnBase } from '@/lib/sis/temps-calcul';
+import { MOT_DE_LA_NATURE, NATURES_DE_REGLE, estUneNature } from '@/lib/sis/natures';
+import { lireLaConfiguration } from '@/lib/sis/configuration';
+import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
+import { recalculerLesColles } from '@/lib/sis/colloscope-en-base';
+import { calculerLaClasse, chevauchements, dansLaPortee, NATURES_SPECIALES, remplaceLesSeances, type PeriodeDeLaClasse, type Portee, type SeanceEnBase } from '@/lib/sis/temps-calcul';
 
 type Base = ReturnType<typeof baseSis>;
 type Tx = Parameters<Parameters<Base['transaction']>[0]>[0];
@@ -87,9 +90,7 @@ export async function recalculerLesClasses(tx: Tx | Base, classeIds: string[], p
 
     const sesPeriodes = await periodesDeLaClasse(tx, classeId);
     const speciales: PeriodeDeLaClasse[] = sesPeriodes.filter((p) => (NATURES_SPECIALES as readonly string[]).includes(p.type));
-    const remplacantes: PeriodeDeLaClasse[] = sesPeriodes.filter(
-      (p) => p.etat === 'integree' && p.remplace && descendEnSeances(p.type) && !(NATURES_SPECIALES as readonly string[]).includes(p.type)
-    );
+    const remplacantes: PeriodeDeLaClasse[] = sesPeriodes.filter(remplaceLesSeances);
 
     // Ce qui a servi : un appel, une absence, une entrée du cahier, ou un réaménagement.
     const aServiSql = sql<boolean>`(${seances.appelLe} IS NOT NULL OR ${seances.detachee} OR EXISTS (SELECT 1 FROM cahier_entrees ce WHERE ce.seance_id = ${seances.id}) OR EXISTS (SELECT 1 FROM presences pr WHERE pr.seance_id = ${seances.id}))`;
@@ -158,6 +159,29 @@ export async function recalculerLesClasses(tx: Tx | Base, classeIds: string[], p
       const vus = apres.filter((x) => dansLaPortee(portee, x.debut.slice(0, 10)));
       const siens = (c: { a: string; b: string }) => !portee?.regleIds || portee.regleIds.includes(c.a) || portee.regleIds.includes(c.b);
       for (const c of chevauchements(vus).filter(siens)) bilan.chevauchements.push({ classe: classe.nom, a: nom.get(c.a) ?? c.a, b: nom.get(c.b) ?? c.b, nombre: c.nombre, premier: c.premier });
+    }
+  }
+
+  // Un geste sur une période touche aussi les colles (0.03.3) ; un geste sur
+  // une règle, jamais.
+  if (!portee?.regleIds) {
+    const { fuseau } = await lireLaConfiguration(tx);
+    const instant = new Date();
+    const maintenant = heureMuraleDuCentre(instant, fuseau).replace('T', ' ');
+    const depuis = portee?.du && portee.du > maintenant ? portee.du : maintenant;
+    for (const { classe, r } of await recalculerLesColles(tx, classeIds, anneeScolaire(jourDuCentre(instant, fuseau)), depuis)) {
+      if (!r.poser.length && !r.retirer.length && !r.corriger.length && !r.detacher.length) continue;
+      const classeId = bilan.classes.find((c) => c.classe === classe)?.classeId ?? '';
+      bilan.classes.push({
+        classeId,
+        classe: `${classe} · colles`,
+        posees: r.poser.length,
+        retirees: r.retirer.length,
+        speciales: 0,
+        corrigees: r.corriger.length,
+        gardees: r.inchangees,
+        preservees: r.detacher.length
+      });
     }
   }
   return bilan;

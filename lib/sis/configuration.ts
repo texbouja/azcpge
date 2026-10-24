@@ -99,7 +99,7 @@ export function fuseauLisible(valeur: unknown): string | null {
   }
 }
 
-export async function lireLaConfiguration(base: Base): Promise<ConfigurationDuCentre> {
+export async function lireLaConfiguration(base: Pick<Base, 'select'>): Promise<ConfigurationDuCentre> {
   const lignes = await base
     .select({ cle: parametres.cle, valeur: parametres.valeur })
     .from(parametres)

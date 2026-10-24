@@ -30,7 +30,7 @@ export interface ColleAReprogrammer {
   colleurId: string | null;
   colleur: string | null;
   salle: string | null;
-  etat: "a_lieu" | "en_vacances" | "annulee";
+  etat: "a_lieu" | "en_vacances" | "remplacee" | "annulee";
   reprogrammee: boolean;
 }
 

@@ -27,8 +27,9 @@ import { colleurEcrit, horaireLu, jourLu, matiereLue, type FeuilleLue } from '@/
 import type { ColleurRapproche, ContexteColloscope, FeuilleVerifiee } from '@/lib/import/colloscope-verification';
 import type { ColleAjoutee, LigneCorrigee } from '@/lib/sis/colloscope-ligne';
 import { jourDecale } from '@/lib/sis/recurrence';
-import { collesDatees, rapprocher, seancesVoulues, type ColleDatee, type PorteeDeColle, type Rapprochement, type Reprogrammation, type SeanceVoulue } from '@/lib/sis/colles-seances';
+import { collesDatees, rapprocher, seancesVoulues, type ColleDatee, type PorteeDeColle, type Rapprochement, type Remplacante, type Reprogrammation, type SeanceVoulue } from '@/lib/sis/colles-seances';
 import { retraitsDeColle, type Intervalle } from '@/lib/sis/colles-dates';
+import { remplaceLesSeances } from '@/lib/sis/temps-calcul';
 import { NATURE_DE_LA_COLLE, type NatureDeColloscope } from '@/lib/sis/natures';
 import { cohortesParNomDe, groupesPortesDe, serieDe } from '@/lib/sis/groupes-de-serie';
 
@@ -170,7 +171,7 @@ export interface ColloscopeLu {
 }
 
 /** Les colloscopes de l'année, pour l'écran. */
-export async function colloscopesDeLAnnee(base: Base, annee: string, nature: NatureDeColloscope = NATURE_DE_LA_COLLE): Promise<ColloscopeLu[]> {
+export async function colloscopesDeLAnnee(base: Base | Tx, annee: string, nature: NatureDeColloscope = NATURE_DE_LA_COLLE): Promise<ColloscopeLu[]> {
   const tetes = await base
     .select({
       id: colloscopes.id,
@@ -469,13 +470,31 @@ async function periodesDeLaClasse(base: Base | Tx, classeId: string, annee: stri
  */
 export const NATURES_SANS_COLLE = ['vacance', 'concentration', 'concours'];
 
-/** Les périodes de colle d'une classe, et ce qu'elles sautent. */
-export async function fenetresDeLaClasse(base: Base, classeId: string, annee: string): Promise<{ fenetres: Intervalle[]; retraits: Intervalle[] }> {
-  const [fenetres, exclusions] = await Promise.all([
+/**
+ * **Les périodes de colle d'une classe, et ce qui les retire** — ce qu'elles
+ * sautent (périodes spéciales), ce qui retire une colle d'une semaine
+ * comptée (un jour férié), ce qui prend son créneau (un DS qui remplace,
+ * 0.03.3).
+ */
+export async function fenetresDeLaClasse(
+  base: Base | Tx,
+  classeId: string,
+  annee: string
+): Promise<{ fenetres: Intervalle[]; retraits: Intervalle[]; remplacantes: Remplacante[] }> {
+  const [publiees, exclusions, autres] = await Promise.all([
     periodesDeLaClasse(base, classeId, annee, ['colloscope']),
-    periodesDeLaClasse(base, classeId, annee, NATURES_SANS_COLLE)
+    periodesDeLaClasse(base, classeId, annee, NATURES_SANS_COLLE),
+    base
+      .select({ type: periodes.type, etat: periodes.etat, remplace: periodes.remplace, debutLe: periodes.debutLe, finLe: periodes.finLe, heureDebut: periodes.heureDebut, heureFin: periodes.heureFin })
+      .from(periodes)
+      .innerJoin(periodesClasses, eq(periodesClasses.periodeId, periodes.id))
+      .where(and(eq(periodesClasses.classeId, classeId), eq(periodes.annee, annee)))
   ]);
-  return { fenetres: fenetres.map(({ debut, fin }) => ({ debut, fin })), retraits: retraitsDeColle(exclusions) };
+  return {
+    fenetres: publiees.map(({ debut, fin }) => ({ debut, fin })),
+    retraits: retraitsDeColle(exclusions),
+    remplacantes: autres.filter(remplaceLesSeances)
+  };
 }
 
 /** Les colles reprogrammées de ces créneaux, toutes semaines (0.03.3, lot C3). */
@@ -508,7 +527,7 @@ export interface ColleNommee extends ColleDatee {
  * colle, rien ne se date.
  */
 export async function collesDeLaClasse(base: Base, colloscope: ColloscopeLu, annee: string, semaine: Intervalle) {
-  const [{ fenetres, retraits }, reprogrammations] = await Promise.all([
+  const [{ fenetres, retraits, remplacantes }, reprogrammations] = await Promise.all([
     fenetresDeLaClasse(base, colloscope.classeId, annee),
     reprogrammationsDe(base, creneauxDe(colloscope))
   ]);
@@ -527,9 +546,9 @@ export async function collesDeLaClasse(base: Base, colloscope: ColloscopeLu, ann
 
   return {
     sansPeriode: fenetres.length === 0,
-    semaine: collesDatees(colloscope, fenetres, retraits, semaine, reprogrammations).map(nommer),
-    aRattraper: collesDatees(colloscope, fenetres, retraits, undefined, reprogrammations)
-      .filter((d) => d.etat === 'en_vacances')
+    semaine: collesDatees(colloscope, fenetres, retraits, { entre: semaine, reprogrammations, remplacantes }).map(nommer),
+    aRattraper: collesDatees(colloscope, fenetres, retraits, { reprogrammations, remplacantes })
+      .filter((d) => d.etat === 'en_vacances' || d.etat === 'remplacee')
       .map(nommer)
   };
 }
@@ -542,7 +561,7 @@ export async function collesDeLaClasse(base: Base, colloscope: ColloscopeLu, ann
  * reste, détaché. `apercu` calcule sans écrire. Rend le rapprochement.
  */
 export async function integrerLeColloscope(
-  base: Base,
+  base: Base | Tx,
   colloscope: ColloscopeLu,
   annee: string,
   integrer: boolean,
@@ -553,10 +572,10 @@ export async function integrerLeColloscope(
   if (integrer) {
     // Les périodes de colle de la classe, d'où qu'elles aient été corrigées :
     // Colloscope ou Agenda, ce sont les mêmes lignes.
-    const { fenetres, retraits } = await fenetresDeLaClasse(base, colloscope.classeId, annee);
+    const { fenetres, retraits, remplacantes } = await fenetresDeLaClasse(base, colloscope.classeId, annee);
     if (fenetres.length === 0) throw new IntegrationImpossible('fenetre_absente');
     // L'aperçu d'une reprogrammation apporte la sienne, pas encore écrite.
-    voulues = seancesVoulues(colloscope, fenetres, retraits, reprogrammations ?? (await reprogrammationsDe(base, creneauxDe(colloscope))));
+    voulues = seancesVoulues(colloscope, fenetres, retraits, { remplacantes, reprogrammations: reprogrammations ?? (await reprogrammationsDe(base, creneauxDe(colloscope))) });
   }
 
   return base.transaction(async (tx) => {
@@ -645,5 +664,32 @@ export function bilanDeColle(classe: string, r: Rapprochement, portee: PorteeDeC
     // Une colle qui bouge se voit d'un colleur et d'un groupe : tout changement se confirme.
     confirmer: r.poser.length + r.retirer.length + r.corriger.length + r.detacher.length > 0
   };
+}
+
+/**
+ * **Les colles suivent l'Agenda** (0.03.3) : une vacance, une
+ * concentration, un concours blanc ou un DS posé, corrigé ou retiré
+ * recalcule les colles intégrées de ses classes, comme l'emploi du temps.
+ * **Jusqu'à la fin de l'année** : une semaine de colle en moins décale la
+ * rotation de toutes les suivantes. Jamais avant `depuis`. Rend, par classe,
+ * le rapprochement appliqué.
+ */
+export async function recalculerLesColles(
+  tx: Base | Tx,
+  classeIds: string[],
+  annee: string,
+  depuis: string
+): Promise<Array<{ classe: string; r: Rapprochement }>> {
+  const touches = (await colloscopesDeLAnnee(tx, annee)).filter((k) => k.integreLe && classeIds.includes(k.classeId));
+  const bilan: Array<{ classe: string; r: Rapprochement }> = [];
+  for (const k of touches) {
+    try {
+      bilan.push({ classe: k.classe, r: await integrerLeColloscope(tx, k, annee, true, { portee: { depuis } }) });
+    } catch (e) {
+      // Sans semaines de colle, il n'y a rien à suivre.
+      if (!(e instanceof IntegrationImpossible)) throw e;
+    }
+  }
+  return bilan;
 }
 

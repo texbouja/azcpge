@@ -457,7 +457,7 @@ interface ColleDatee {
   debut: string;
   fin: string;
   colonne: number;
-  etat: "a_lieu" | "en_vacances" | "annulee";
+  etat: "a_lieu" | "en_vacances" | "remplacee" | "annulee";
   reprogrammee: boolean;
   matiereId: string;
   matiere: string;

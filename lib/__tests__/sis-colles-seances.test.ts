@@ -128,7 +128,7 @@ describe('les colles datées', () => {
   });
 
   it('une semaine choisie garde sa colonne', () => {
-    const d = collesDatees(COLLOSCOPE, FENETRE, [], { debut: '2026-09-14', fin: '2026-09-20' });
+    const d = collesDatees(COLLOSCOPE, FENETRE, [], { entre: { debut: '2026-09-14', fin: '2026-09-20' } });
     expect(d.map((c) => [c.jour, c.colonne, c.groupeColle])).toEqual([
       ['2026-09-15', 2, 'G2'],
       ['2026-09-17', 2, 'G1']
@@ -141,7 +141,7 @@ describe('une colle reprogrammée pour une semaine', () => {
   const autrement = { creneauId: 'k1', semaine: '2026-09-14', annulee: false, jour: 5, debut: '16:00', salle: 'S7', colleurId: 'p2' };
 
   it('cette semaine-là seule : jour, heure, salle, colleur ; les autres semaines restent', () => {
-    const v = seancesVoulues(COLLOSCOPE, FENETRE, [], [autrement]).filter((s) => s.matiereId === 'mathematiques');
+    const v = seancesVoulues(COLLOSCOPE, FENETRE, [], { reprogrammations: [autrement] }).filter((s) => s.matiereId === 'mathematiques');
     expect(v.map((s) => [s.debut, s.salle, s.colleurId, s.groupeColle])).toEqual([
       ['2026-09-08 12:00:00', 'S1', 'p1', 'G1'],
       ['2026-09-18 16:00:00', 'S7', 'p2', 'G2'],
@@ -150,15 +150,32 @@ describe('une colle reprogrammée pour une semaine', () => {
   });
 
   it('elle garde son créneau : intégrée, la séance se corrige en place', () => {
-    const v = seancesVoulues(COLLOSCOPE, FENETRE, [], [autrement]).find((s) => s.debut.startsWith('2026-09-18'))!;
+    const v = seancesVoulues(COLLOSCOPE, FENETRE, [], { reprogrammations: [autrement] }).find((s) => s.debut.startsWith('2026-09-18'))!;
     const r = rapprocher([v], [posee({ debut: '2026-09-15 12:00:00', fin: '2026-09-15 13:00:00', groupeColle: 'G2' })]);
     expect(r).toMatchObject({ poser: [], retirer: [], corriger: [{ id: 's1' }] });
   });
 
   it('pas de colle cette semaine : rien ne se pose, la colle reste à l’écran pour se rétablir', () => {
     const annulee = { ...autrement, annulee: true, jour: null, debut: null };
-    expect(seancesVoulues(COLLOSCOPE, FENETRE, [], [annulee]).filter((s) => s.matiereId === 'mathematiques')).toHaveLength(2);
-    const d = collesDatees(COLLOSCOPE, FENETRE, [], { debut: '2026-09-14', fin: '2026-09-20' }, [annulee]);
+    expect(seancesVoulues(COLLOSCOPE, FENETRE, [], { reprogrammations: [annulee] }).filter((s) => s.matiereId === 'mathematiques')).toHaveLength(2);
+    const d = collesDatees(COLLOSCOPE, FENETRE, [], { entre: { debut: '2026-09-14', fin: '2026-09-20' }, reprogrammations: [annulee] });
     expect(d.find((c) => c.creneauId === 'k1')).toMatchObject({ etat: 'annulee', reprogrammee: true, jour: '2026-09-15' });
+  });
+});
+
+describe('une colle sur le créneau d’un DS', () => {
+  const ds = { debutLe: '2026-09-15', finLe: '2026-09-15', heureDebut: '08:00', heureFin: '12:30' };
+
+  it('le DS la remplace : elle ne se pose pas, elle est à rattraper', () => {
+    expect(seancesVoulues(COLLOSCOPE, FENETRE, [], { remplacantes: [ds] }).filter((s) => s.matiereId === 'mathematiques').map((s) => s.debut.slice(0, 10))).toEqual([
+      '2026-09-08',
+      '2026-09-22'
+    ]);
+    const d = collesDatees(COLLOSCOPE, FENETRE, [], { remplacantes: [ds] }).find((c) => c.jour === '2026-09-15');
+    expect(d).toMatchObject({ etat: 'remplacee', groupeColle: 'G2' });
+  });
+
+  it('un DS qui finit avant la colle la laisse', () => {
+    expect(seancesVoulues(COLLOSCOPE, FENETRE, [], { remplacantes: [{ ...ds, heureFin: '12:00' }] }).filter((s) => s.matiereId === 'mathematiques')).toHaveLength(3);
   });
 });

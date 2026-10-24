@@ -1,3 +1,4 @@
+import { descendEnSeances } from '@/lib/sis/natures';
 import { engendrerLesOccurrences, jourDecale } from '@/lib/sis/recurrence';
 
 /**
@@ -16,6 +17,14 @@ import { engendrerLesOccurrences, jourDecale } from '@/lib/sis/recurrence';
 
 /** Les natures de période pendant lesquelles une règle ne pose rien. */
 export const NATURES_SPECIALES = ['vacance', 'concentration', 'concours'] as const;
+
+/**
+ * **Une période qui prend le créneau des séances en place** : intégrée, qui
+ * descend en séances, qui n'est pas une période spéciale, et qu'on n'a pas
+ * dite « Ne pas remplacer ». Cours et colles s'y effacent pareillement.
+ */
+export const remplaceLesSeances = (p: { type: string; etat: string; remplace: boolean }) =>
+  p.etat === 'integree' && p.remplace && descendEnSeances(p.type) && !(NATURES_SPECIALES as readonly string[]).includes(p.type);
 
 export interface RegleACalculer {
   id: string;
