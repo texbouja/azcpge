@@ -113,3 +113,7 @@ cours, et l'aperçu le dit.
 
 Ajouter une colle hors du colloscope reste le rattrapage de l'Agenda (0.22).
 Les simulations (§ 4) suivent les colles, après elles.
+
+**État (24 oct.).** C1 à C4 livrés ; migration 0144 passée. Relevé : 31
+colles ont servi (15 sous l'ancienne règle, appel seul). Reste C5, la
+recette sur téléphone.

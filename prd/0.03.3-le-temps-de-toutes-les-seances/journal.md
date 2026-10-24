@@ -5,3 +5,9 @@
 **Question — les trois points du § 5**, posés à Sadik le 24 oct.
 
 **Contradiction — les colles dépendent de l’ordre des gestes.** Une vacance posée après l’intégration du colloscope ne retire rien : `integrerLeColloscope` ne tourne qu’au bouton *Intégrer*. Les simulations ne lisent aucune période spéciale.
+
+**Contradiction — le bloc des périodes n'est pas tout à fait superflu (lot C4).** Il est le seul endroit où l'on pose les bornes d'un niveau et publie ses périodes de colle ; sans elles, *Intégrer* refuse (`fenetre_absente`). Il reste donc pour un niveau qui n'a pas encore de périodes publiées — à la rentrée — et disparaît ensuite. Aujourd'hui, il n'apparaît nulle part.
+
+**Contradiction — un remplaçant n'aurait pas tenu sa colle (lot C3).** Les routes de planche, d'évaluation et de rapports lisaient le droit sur le colleur du *créneau* : un colleur posé pour une semaine aurait vu la colle dans *Ma semaine* et reçu un 404 à la planche. Le droit se lit désormais sur la séance de la semaine, à défaut sur le créneau.
+
+**Chemin écarté — reprogrammer par *Table* avec une case « cette semaine ».** *Table* programme l'année et ne connaît pas de semaine ; lui en greffer une mêlait deux gestes dans une même fenêtre. La reprogrammation vit dans *Semaine*, où la semaine est déjà choisie.
