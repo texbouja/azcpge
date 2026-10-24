@@ -145,7 +145,8 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
 
 /**
  * DELETE /api/sis/absences/[id] — **lever une absence** (0.03.4) : l'élève
- * redevient présent à la séance, comme si l'appel avait été corrigé. Une
+ * redevient présent à la séance, comme si l'appel avait été corrigé — la
+ * table ne porte que les absences, la ligne s'efface. Une
  * erreur de saisie se corrige à tout moment, délai passé compris : lever
  * n'est pas justifier. Qui justifie lève ; la trace dit qui, et quoi.
  */
@@ -172,10 +173,7 @@ export async function DELETE(request: NextRequest, contexte: { params: Promise<{
     const portee = await porteeDeLaPersonne(base, garde.adresse, tientLeTemps(garde));
     if (!dansLaPortee(portee, absence.classeId)) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
-    await base
-      .update(presences)
-      .set({ presence: 'present', etat: 'constatee', justifieePar: null, justifieeLe: null, dateJustificatif: null, motif: null })
-      .where(eq(presences.id, id));
+    await base.delete(presences).where(eq(presences.id, id));
 
     await tracer({
       sujet: garde.adresse,

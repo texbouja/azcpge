@@ -12,7 +12,7 @@ vi.mock('@/lib/sis/garde', () => ({
 }));
 vi.mock('@/lib/sis/configuration', () => ({ ConfigurationIncomplete: class {}, lireLaConfiguration: async () => ({ fuseau: 'x', delaiJustificationHeures: 48 }) }));
 
-const etat = { absence: null as Record<string, unknown> | null, dansLaPortee: true, ecrit: null as Record<string, unknown> | null, traces: [] as string[] };
+const etat = { absence: null as Record<string, unknown> | null, dansLaPortee: true, efface: false, traces: [] as string[] };
 
 vi.mock('@/lib/sis/portee', () => ({
   porteeDeLaPersonne: async () => ({}),
@@ -24,7 +24,7 @@ vi.mock('@/db/client', () => {
   const chaine: Record<string, unknown> = {};
   for (const m of ['select', 'from', 'innerJoin', 'leftJoin', 'where']) chaine[m] = () => chaine;
   chaine.limit = async () => (etat.absence ? [etat.absence] : []);
-  chaine.update = () => ({ set: (v: Record<string, unknown>) => ({ where: async () => (etat.ecrit = v) }) });
+  chaine.delete = () => ({ where: async () => (etat.efface = true) });
   return { baseSis: () => chaine };
 });
 
@@ -36,14 +36,14 @@ describe('lever une absence', () => {
   beforeEach(() => {
     etat.absence = { classeId: 'c1', classe: 'MP1', debut: '2026-10-20 08:00:00', matiere: 'Maths', nom: 'ALAMI', prenom: 'Aya' };
     etat.dansLaPortee = true;
-    etat.ecrit = null;
+    etat.efface = false;
     etat.traces = [];
   });
 
-  it('l’élève redevient présent, la justification s’efface, la trace dit qui et quoi', async () => {
+  it('la ligne d’absence s’efface — la table ne porte que les absences —, la trace dit qui et quoi', async () => {
     const r = await DELETE(requete, ctx);
     expect(r.status).toBe(200);
-    expect(etat.ecrit).toMatchObject({ presence: 'present', etat: 'constatee', motif: null, dateJustificatif: null });
+    expect(etat.efface).toBe(true);
     expect(etat.traces[0]).toContain('levée');
     expect(etat.traces[0]).toContain('MP1');
   });
@@ -53,6 +53,6 @@ describe('lever une absence', () => {
     expect((await DELETE(requete, ctx)).status).toBe(404);
     etat.absence = null;
     expect((await DELETE(requete, ctx)).status).toBe(404);
-    expect(etat.ecrit).toBeNull();
+    expect(etat.efface).toBe(false);
   });
 });
