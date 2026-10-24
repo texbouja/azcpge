@@ -8,6 +8,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { blocTipe, Fiche } from "@/components/sis/fiche";
 import type { SectionTipe } from "@/lib/sis/tipe-suivi";
 import { cn } from "@/lib/utils";
+import { moyenneIndicative } from "@/lib/sis/moyennes";
 
 /**
  * **Mes classes — une carte par élève, pas une ligne** (chantiers 0.11,
@@ -73,18 +74,17 @@ interface FicheEleve {
   tipe: SectionTipe | null;
 }
 
+/** Le barème par défaut de la filière, qui pondère la moyenne indicative (0.04.5). */
+interface Ponderation {
+  bareme: string;
+  coefficients: Record<string, number>;
+}
+
 interface Etat {
   classe: { id: string; nom: string };
   carteEntiere: boolean;
   fiches: FicheEleve[];
-}
-
-/** La moyenne indicative d'une fiche — simple, non pondérée : un aperçu, pas le chiffre du conseil. */
-function apercu(matieres: MatiereDeFiche[]): number | null {
-  const valeurs = matieres.map((m) => m.moyenne).filter((v): v is number => v !== null);
-  if (valeurs.length === 0) return null;
-
-  return Math.round((valeurs.reduce((s, v) => s + v, 0) / valeurs.length) * 100) / 100;
+  ponderation: Ponderation | null;
 }
 
 /** La sélection se retient par navigateur : un confort, jamais une donnée. */
@@ -256,7 +256,7 @@ export function Classes({ classeId }: { classeId: string | null }) {
               ) : fiches.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{etat.fiches.length === 0 ? t("classes_vide") : t("filtre_sans_reponse")}</p>
               ) : (
-                fiches.map((f) => <CarteEleve key={f.personneId} fiche={f} />)
+                fiches.map((f) => <CarteEleve key={f.personneId} fiche={f} ponderation={etat.ponderation} />)
               )}
             </section>
           );
@@ -272,7 +272,7 @@ export function Classes({ classeId }: { classeId: string | null }) {
  * servir (un professeur). Une seule source décide, et l'écran ne peut pas la
  * contredire.
  */
-function CarteEleve({ fiche }: { fiche: FicheEleve }) {
+function CarteEleve({ fiche, ponderation }: { fiche: FicheEleve; ponderation: Ponderation | null }) {
   const t = useTranslations("sis");
   const [ouverte, setOuverte] = useState(false);
 
@@ -285,7 +285,8 @@ function CarteEleve({ fiche }: { fiche: FicheEleve }) {
   const telephone = champs.find((c) => c.id === "telephone")?.valeur ?? null;
   const autres = champs.filter((c) => c.id !== "telephone");
 
-  const moyenne = apercu(fiche.matieres);
+  // Pondérée par le barème par défaut de la filière ; l'année entière (0.04.5).
+  const moyenne = moyenneIndicative(fiche.matieres, ponderation?.coefficients ?? null);
   const matiereSansNote = fiche.matieres.some((m) => m.moyenne === null);
   const signal = fiche.absences.nonJustifiees > 0 || matiereSansNote;
 
@@ -316,7 +317,10 @@ function CarteEleve({ fiche }: { fiche: FicheEleve }) {
             alignait un tiret par élève sur toute la hauteur de la page —
             le même mur que les champs vides ailleurs. */}
         {moyenne !== null && (
-          <span className="flex-none text-sm font-semibold tabular-nums" title={t("classes_apercu_aide")}>
+          <span
+            className="flex-none text-sm font-semibold tabular-nums"
+            title={ponderation ? t("classes_apercu_pondere_aide", { bareme: ponderation.bareme }) : t("classes_apercu_aide")}
+          >
             {moyenne}
           </span>
         )}

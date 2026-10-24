@@ -38,6 +38,8 @@ interface Bareme {
   libelle: string;
   source: string | null;
   aVerifier: boolean;
+  /** Le barème par défaut de sa filière (0.04.5). */
+  parDefaut: boolean;
   lignes: Ligne[];
 }
 
@@ -190,6 +192,11 @@ export function Baremes() {
                     {b.aVerifier && (
                       <span className="text-xs text-destructive" title={t("baremes_a_verifier_aide")}>
                         {t("baremes_a_verifier")}
+                      </span>
+                    )}
+                    {b.parDefaut && (
+                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs text-primary" title={t("baremes_par_defaut_aide")}>
+                        {t("baremes_par_defaut")}
                       </span>
                     )}
 
@@ -405,6 +412,15 @@ function Editeur({
               }
             />
             <span className="text-muted-foreground">{t("baremes_verifie")}</span>
+          </label>
+
+          <label className="inline-flex items-center gap-1.5 text-xs" title={t("baremes_par_defaut_aide")}>
+            <input
+              type="checkbox"
+              checked={bareme.parDefaut}
+              onChange={() => onAppel(`/api/sis/baremes/${bareme.id}`, "PATCH", { parDefaut: !bareme.parDefaut })}
+            />
+            <span className="text-muted-foreground">{t("baremes_par_defaut")}</span>
           </label>
 
           <button

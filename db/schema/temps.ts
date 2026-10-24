@@ -558,6 +558,12 @@ export const baremes = pgTable(
      * officiel.
      */
     aVerifier: boolean('a_verifier').notNull().default(true),
+    /**
+     * **Le barème par défaut de sa filière** (0.04.5, un au plus) : il pondère
+     * la moyenne indicative de la carte d'un élève et vient en tête au
+     * chargement d'un conseil — qui le recopie, et décide (règle 12).
+     */
+    parDefaut: boolean('par_defaut').notNull().default(false),
     creeLe: instant('cree_le')
       .notNull()
       .default(sql`now()`),

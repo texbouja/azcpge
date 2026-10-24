@@ -39,7 +39,8 @@ export async function GET(request: NextRequest) {
         filiere: baremes.filiere,
         libelle: baremes.libelle,
         source: baremes.source,
-        aVerifier: baremes.aVerifier
+        aVerifier: baremes.aVerifier,
+        parDefaut: baremes.parDefaut
       })
       .from(baremes)
       .orderBy(asc(baremes.filiere), asc(baremes.ecole), asc(baremes.libelle));

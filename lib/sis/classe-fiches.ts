@@ -41,6 +41,8 @@ import { cohortesDuCompte, elevesParCohorte, lireLeTableauDesCohortes } from '@/
 import { groupeDeLInscription } from '@/lib/sis/groupes-de-serie';
 import { elevesEncadresPar } from '@/lib/sis/tipe-en-base';
 import { sectionsTipe, type SectionTipe } from '@/lib/sis/tipe-suivi';
+import { baremes, baremesLignes } from '@/db/schema';
+import { filiereDuNiveau } from '@/lib/sis/conseil';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -113,21 +115,39 @@ export interface FicheEleve {
   tipe: SectionTipe | null;
 }
 
+/** Le barème qui pondère la moyenne indicative des cartes (0.04.5), ou rien. */
+export interface Ponderation {
+  bareme: string;
+  coefficients: Record<string, number>;
+}
+
 export type ChargementDesFiches =
-  | { ok: true; classe: { id: string; nom: string }; carteEntiere: boolean; fiches: FicheEleve[] }
+  | { ok: true; classe: { id: string; nom: string }; carteEntiere: boolean; fiches: FicheEleve[]; ponderation: Ponderation | null }
   | { ok: false };
+
+/** **Le barème par défaut de la filière d'un niveau** (0.04.5) : ses coefficients, par matière. */
+async function ponderationDuNiveau(base: Base, niveau: string): Promise<Ponderation | null> {
+  const filiere = filiereDuNiveau(niveau);
+  if (!filiere) return null;
+  const [b] = await base.select({ id: baremes.id, libelle: baremes.libelle }).from(baremes).where(and(eq(baremes.filiere, filiere), eq(baremes.parDefaut, true))).limit(1);
+  if (!b) return null;
+  const lignes = await base.select({ matiereId: baremesLignes.matiereId, coefficient: baremesLignes.coefficient }).from(baremesLignes).where(eq(baremesLignes.baremeId, b.id));
+  return { bareme: b.libelle, coefficients: Object.fromEntries(lignes.map((l) => [l.matiereId, Number(l.coefficient)])) };
+}
 
 export async function chargerLesFichesDeClasse(
   base: Base,
   { classeId, garde }: { classeId: string; garde: Garde }
 ): Promise<ChargementDesFiches> {
-  const [classe] = await base
-    .select({ id: classes.id, nom: classes.nom })
+  const [lue] = await base
+    .select({ id: classes.id, nom: classes.nom, niveau: classes.niveau })
     .from(classes)
     .where(eq(classes.id, classeId))
     .limit(1);
 
-  if (!classe) return { ok: false };
+  if (!lue) return { ok: false };
+  const classe = { id: lue.id, nom: lue.nom };
+  const ponderation = await ponderationDuNiveau(base, lue.niveau);
 
   const portee = await porteeDeLaPersonne(base, garde.adresse, tientLeTemps(garde));
 
@@ -177,7 +197,7 @@ export async function chargerLesFichesDeClasse(
     .orderBy(asc(personnes.nom), asc(personnes.prenom));
 
   if (eleves.length === 0) {
-    return { ok: true, classe, carteEntiere: portee.toutes, fiches: [] };
+    return { ok: true, classe, carteEntiere: portee.toutes, fiches: [], ponderation };
   }
 
   const idsDesEleves = eleves.map((e) => e.personneId);
@@ -280,5 +300,5 @@ export async function chargerLesFichesDeClasse(
     };
   });
 
-  return { ok: true, classe, carteEntiere: portee.toutes, fiches };
+  return { ok: true, classe, carteEntiere: portee.toutes, fiches, ponderation };
 }

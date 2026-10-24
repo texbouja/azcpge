@@ -65,7 +65,7 @@ interface Etat {
   conseil: Conseil;
   enTete: Array<{ matiereId: string; matiere: string; coefficient: number }>;
   bulletins: Bulletin[];
-  grilles: Array<{ id: string; libelle: string; ecole: string | null; aVerifier: boolean }>;
+  grilles: Array<{ id: string; libelle: string; ecole: string | null; aVerifier: boolean; parDefaut: boolean }>;
   destinations: Array<{ id: string; nom: string }>;
   matieres: Array<{ id: string; nom: string }>;
   peutTenir: boolean;
@@ -490,6 +490,7 @@ function EnTete({
             {etat.grilles.map((g) => (
               <option key={g.id} value={g.id}>
                 {[g.ecole, g.libelle].filter(Boolean).join(" — ")}
+                {g.parDefaut ? ` (${t("baremes_par_defaut").toLowerCase()})` : ""}
                 {g.aVerifier ? " ·" : ""}
               </option>
             ))}

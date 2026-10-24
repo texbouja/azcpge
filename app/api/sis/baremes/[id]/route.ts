@@ -62,6 +62,24 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
         return NextResponse.json({ error: 'libelle_manquant', champs: ['libelle'] }, { status: 400 });
       }
 
+      // **Un seul par défaut par filière** (0.04.5) : le marquer démarque l'autre.
+      if (corps.parDefaut !== undefined) {
+        const veut = corps.parDefaut === true;
+        await base.transaction(async (tx) => {
+          if (veut) await tx.update(baremes).set({ parDefaut: false }).where(and(eq(baremes.filiere, bareme.filiere), eq(baremes.parDefaut, true)));
+          await tx.update(baremes).set({ parDefaut: veut }).where(eq(baremes.id, id));
+        });
+        await tracer({
+          sujet: garde.adresse,
+          role: garde.session.roles[0] ?? 'inconnu',
+          genre: 'ecriture',
+          objet: 'bareme',
+          objetId: id,
+          detail: `« ${bareme.libelle} » ${veut ? 'devient' : 'n’est plus'} le barème par défaut ${bareme.filiere}`
+        });
+        return NextResponse.json({ id, parDefaut: veut });
+      }
+
       await base
         .update(baremes)
         .set({

@@ -199,3 +199,22 @@ export function trousDeLaGrille(
 
   return trous;
 }
+
+/**
+ * **La moyenne indicative d'une carte** (0.04.5) — les moyennes de matière
+ * de l'année, pondérées par le barème par défaut de la filière ; une matière
+ * qu'il ne porte pas ne pèse pas. Sans barème, la moyenne simple. Ce n'est
+ * pas le chiffre du conseil, qui a ses propres coefficients (règle 12). Pur.
+ */
+export function moyenneIndicative(
+  matieres: ReadonlyArray<{ matiereId: string; moyenne: number | null }>,
+  coefficients: Readonly<Record<string, number>> | null
+): number | null {
+  const pesees = matieres
+    .filter((m): m is { matiereId: string; moyenne: number } => m.moyenne !== null)
+    .map((m) => ({ note: m.moyenne, poids: coefficients ? (coefficients[m.matiereId] ?? 0) : 1 }))
+    .filter((p) => p.poids > 0);
+  const total = pesees.reduce((s, p) => s + p.poids, 0);
+  if (total === 0) return null;
+  return Math.round((pesees.reduce((s, p) => s + p.note * p.poids, 0) / total) * 100) / 100;
+}

@@ -14,7 +14,7 @@
  * verrouille pas que les chiffres, elle ferme toute édition.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import {
   baremes,
@@ -112,11 +112,13 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ id
             id: baremes.id,
             libelle: baremes.libelle,
             ecole: baremes.ecole,
-            aVerifier: baremes.aVerifier
+            aVerifier: baremes.aVerifier,
+            parDefaut: baremes.parDefaut
           })
           .from(baremes)
           .where(eq(baremes.filiere, filiere))
-          .orderBy(asc(baremes.ecole), asc(baremes.libelle))
+          // Le barème par défaut de la filière en tête (0.04.5) : proposé, jamais chargé d'office.
+          .orderBy(desc(baremes.parDefaut), asc(baremes.ecole), asc(baremes.libelle))
       : [];
 
     /** Où un élève peut aller, au troisième trimestre (règle 25). */
