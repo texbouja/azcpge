@@ -85,3 +85,31 @@ les colles, les DS de l'élève) et la règle des périodes spéciales.
 | 4 | réaménager un créneau de colle pour une période |
 | 5 | les simulations : aperçu et périodes spéciales |
 | 6 | recette sur téléphone ; bascule |
+
+
+## 7. Les colles d'abord (Sadik, 24 oct., après les premières semaines)
+
+> « La plupart des problèmes seront dus à des maladresses des utilisateurs
+> auxquelles il faudra parer, du moins en les avertissant des portées de
+> leurs gestes. »
+
+**Relevé (24 oct.).** Sur 786 colles passées, 15 portent un appel ; 7 ont
+une évaluation sans appel. *Intégrer* ne protège que l'appel et la reprise à
+la main : après une modification dans *Table*, il corrige ou retire aussi
+les colles passées, évaluées comprises. Une colle se reconnaît à son heure,
+sa matière et son groupe : la déplacer d'une heure la retire et la repose.
+
+| lot | |
+| --- | --- |
+| C1 | **le passé ne bouge pas** : une colle passée ne se touche jamais ; une colle « a servi » — appel, absence, cahier, évaluation, planche, dépôt, rapport — non plus. *Intégrer* porte sur l'année **à partir de la semaine en cours**, ou sur **une semaine** ; l'aperçu dit ce qui bouge avant d'écrire |
+| C2 | **une colle a une identité** : son créneau et sa semaine. La déplacer la corrige en place ; ses évaluations, rangées par créneau et semaine, la suivent |
+| C3 | **reprogrammer une colle pour une semaine**, dans l'onglet *Semaine* : jour, heure, salle, colleur, ou *Pas de colle cette semaine* ; *Rétablir*. Le geste intègre la semaine seule, et prévient le colleur et le groupe concernés, eux seuls |
+| C4 | l'écran *Colloscope* sans le bloc des périodes : elles se calculent, et l'Agenda les montre |
+| C5 | recette sur téléphone ; bascule |
+
+*Table* reste ce qu'elle est : elle programme l'année. Ce qu'elle change
+n'atteint l'emploi du temps qu'à *Intégrer*, à partir de la semaine en
+cours, et l'aperçu le dit.
+
+Ajouter une colle hors du colloscope reste le rattrapage de l'Agenda (0.22).
+Les simulations (§ 4) suivent les colles, après elles.
