@@ -41,3 +41,7 @@ pour tous les articles et annonces, comme toute image jointe.
 | 2 | les captures |
 | 3 | le texte |
 | 4 | la publication : l'article et ses fichiers, au nom de `sisadmin@` |
+
+## 3. État (25 oct.)
+
+**Publié** : *La gestion du temps sur la plateforme*, rubrique *Tutoriels*, au nom de Sadik (`/fr/mur/tutoriels/6c38e033-aec9-47b3-a0eb-590d9c7c281a`), 18 captures. Vu au téléphone : neuf rangées de miniatures, vingt images chargées, l'agrandissement. Captures faites sous le compte de recette, écritures coupées ; le compte rendu à `staff`, mot de passe et sessions détruits. Le texte vit dans la base : il se corrige depuis l'écran, par son auteur.
