@@ -18,9 +18,9 @@
  * une classe qu'on vient d'en retirer.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { classes, collesRattrapages, periodes, periodesClasses } from '@/db/schema';
+import { classes, collesRattrapages, periodes, periodesClasses, seances } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { examinerLeChangement, type Avertissement, type Refus } from '@/lib/sis/devoir';
 import {
@@ -35,7 +35,7 @@ import { tracer } from '@/lib/sis/trace';
 import { descendEnSeances, estUneNatureDePeriode, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, NATURES_HORS_DE_L_AGENDA, sorteDEcheance } from '@/lib/sis/natures';
 import { lireLaFaceColle } from '@/lib/sis/rattrapage';
 import { accorderLaFaceColle, fauteDeLaFace } from '@/lib/sis/rattrapage-en-base';
-import { poserLesSeances, retirerLesSeances } from '@/lib/sis/seances-de-la-periode';
+import { aServi, poserLesSeances, retirerLesSeances } from '@/lib/sis/seances-de-la-periode';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { pousserLaClasse } from '@/lib/sis/calendrier-de-la-classe';
 import { apercu, classesDeLaPeriode as classesDuCalcul, recalculerLesClasses } from '@/lib/sis/temps-en-base';
@@ -291,7 +291,27 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
     };
     const portee = { du: periode.debutLe, au: periode.finLe };
 
-    if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, geste, portee) });
+    if (request.nextUrl.searchParams.get('apercu') === '1') {
+      const bilan = await apercu(base, geste, portee);
+      if (!integrer) {
+        // Les séances de la période elle-même, que le calcul ne compte pas : ce
+        // sont elles qui partent (0.63.1) ; celles qui ont servi restent.
+        const siennes = await base
+          .select({ classeId: seances.classeId, classe: classes.nom, n: sql<number>`count(*)::int`, servies: sql<number>`count(*) filter (where ${aServi})::int` })
+          .from(seances)
+          .innerJoin(classes, eq(classes.id, seances.classeId))
+          .where(eq(seances.periodeId, id))
+          .groupBy(seances.classeId, classes.nom);
+        for (const s of siennes) {
+          const ligne = bilan.classes.find((c) => c.classeId === s.classeId);
+          if (ligne) {
+            ligne.retirees += s.n - s.servies;
+            ligne.preservees += s.servies;
+          } else bilan.classes.push({ classeId: s.classeId, classe: s.classe, posees: 0, retirees: s.n - s.servies, speciales: 0, corrigees: 0, gardees: 0, preservees: s.servies });
+        }
+      }
+      return NextResponse.json({ apercu: bilan });
+    }
 
     const bilan = await base.transaction(async (tx) => recalculerLesClasses(tx, await geste(tx), portee));
 
