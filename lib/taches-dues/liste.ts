@@ -24,7 +24,7 @@ import type { RapportsDuColleur } from '@/lib/taches-dues/rapports';
 import type { CoursDuProgramme } from '@/lib/taches-dues/programme';
 import type { ProgrammeDeSimulation, SimulationDeLaPersonne } from '@/lib/taches-dues/simulations';
 
-export type GenreDeTache = 'appel' | 'cahier' | 'planches' | 'rapports' | 'programme' | 'simulation' | 'simulations';
+export type GenreDeTache = 'appel' | 'cahier' | 'planches' | 'rapports' | 'programme' | 'simulation' | 'simulations' | 'reclamation';
 export type Statut = 'a_venir' | 'ouverte' | 'en_retard' | 'terminee';
 
 export interface TacheDue {
@@ -85,7 +85,29 @@ const minutes = (mural: string, m: number) => {
   return `${jourDecale(j, jours)} ${String(Math.floor(reste / 60)).padStart(2, '0')}:${String(reste % 60).padStart(2, '0')}`;
 };
 
-const avecRetour = (chemin: string) => `${chemin}${chemin.includes('?') ? '&' : '?'}retour=${encodeURIComponent(RETOUR)}`;
+export const avecRetour = (chemin: string) => `${chemin}${chemin.includes('?') ? '&' : '?'}retour=${encodeURIComponent(RETOUR)}`;
+
+/**
+ * **Les réclamations ouvertes, à qui les traite** (0.23.2) : une tâche par
+ * réclamation, chaque jour, **jusqu'à sa clôture** — sans la limite des sept
+ * jours : une réclamation ne doit pas passer inaperçue. Pur.
+ */
+export function tachesDesReclamations(
+  ouvertes: Array<{ id: string; eleve: string; classe: string | null; libelle: string; creeLe: Date }>,
+  fuseau: string
+): TacheDue[] {
+  return ouvertes.map((r) => ({
+    genre: 'reclamation',
+    cle: `reclamation-${r.id}`,
+    jour: jourDuCentre(r.creeLe, fuseau),
+    heure: null,
+    classe: r.classe,
+    matiere: `${r.eleve} · ${r.libelle}`,
+    nombre: null,
+    lien: avecRetour(`/sis/reclamations?ouvrir=${encodeURIComponent(r.id)}`),
+    statut: 'ouverte'
+  }));
+}
 
 /** Les tâches dues d'une personne, à cet instant. */
 export function tachesDues(lu: Lectures, { maintenant, fuseau, reglages }: { maintenant: Date; fuseau: string; reglages: Reglages }): TacheDue[] {

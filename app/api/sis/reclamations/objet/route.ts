@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
 import { corriger, ecrire, leFil, lesMessages, masquer, ouvrirLeFil } from '@/lib/fils/fils-en-base';
+import { noter } from '@/lib/sis/evenements';
 import { lireLeTexte } from '@/lib/fils/regles';
 import { conseilDeLObjet, NATURES_DE_RECLAMATION, objetDeLEleve, reclamationOuverte, type NatureDeReclamation } from '@/lib/sis/reclamations';
 import { aviser, lecteurDe } from '@/lib/sis/reclamations-route';
@@ -75,7 +76,12 @@ export async function POST(request: NextRequest) {
     const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const lu = lireLeTexte(corps.texte);
     if ('raison' in lu) return NextResponse.json({ error: lu.raison }, { status: 400 });
+    // Au premier message, la réclamation s'ouvre : le journal le note (0.23.2).
+    const existait = await leFil(lecteur.base, objet.nature, objet.objetId, 'reclamation', eleveId);
     const fil = await ouvrirLeFil(lecteur.base, objet.nature, objet.objetId, 'reclamation', eleveId);
+    if (!existait) {
+      await noter(lecteur.base, { sorte: 'reclamation', acteur: lecteur.garde.adresse, objet: 'personne', objetId: eleveId, donnees: { geste: 'ouverte', nature: objet.nature, libelle: objet.libelle } });
+    }
     const { id, reponduA } = await ecrire(lecteur.base, fil.id, lecteur.garde.adresse, lu.texte, corps.reponseA);
     await tracer({ sujet: lecteur.garde.adresse, role: lecteur.role, genre: 'ecriture', objet: 'reclamation', objetId: fil.id, detail: `${objet.nature} ${objet.objetId}` });
     await aviser(request, lecteur, { filId: fil.id, versEleve: null, libelle: objet.libelle, texte: lu.texte });

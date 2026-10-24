@@ -44,6 +44,11 @@ export interface DonneesParSorte {
     | { geste: 'encadrement'; eleves: number; encadrant: string; matiere: string }
     | { geste: 'decoche'; eleves: number }
     | { geste: 'demande'; issue: 'acceptee' | 'refusee'; matiere: string };
+  /**
+   * Une réclamation d'élève (0.23.2) : déposée, ou close. L'objet est
+   * l'élève (`personne`), le libellé ce qu'elle vise — une absence, une note.
+   */
+  reclamation: { geste: 'ouverte' | 'close'; nature: string; libelle: string };
 }
 
 export type SorteDEvenement = keyof DonneesParSorte;
@@ -57,7 +62,8 @@ export const SORTES: readonly SorteDEvenement[] = [
   'note_corrigee',
   'compte_ouvert',
   'reinitialisation',
-  'tipe'
+  'tipe',
+  'reclamation'
 ];
 
 export interface Evenement<S extends SorteDEvenement = SorteDEvenement> {

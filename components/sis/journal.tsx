@@ -108,6 +108,10 @@ export function Journal() {
         return d.par === "personne"
           ? t("journal_reinitialisation_demandee", { qui: e.cible ?? qui })
           : t("journal_reinitialisation", { qui, cible: e.cible ?? "—" });
+      case "reclamation":
+        return d.geste === "ouverte"
+          ? t("journal_reclamation_ouverte", { qui, libelle: String(d.libelle) })
+          : t("journal_reclamation_close", { qui, cible: e.cible ?? "—", libelle: String(d.libelle) });
       case "tipe":
         return d.geste === "encadrement"
           ? t("journal_tipe_encadrement", { qui, n: Number(d.eleves), encadrant: String(d.encadrant), matiere: String(d.matiere) })

@@ -10,7 +10,7 @@ vi.mock('next/server', () => ({
 }));
 vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock('@/lib/sis/garde', () => ({
-  exigerEcran: async () => ({ ok: true, garde: { adresse: 'prof@mpstar.ma', session: { roles: ['tutor'] }, ecrit: () => true } })
+  exigerEcran: async () => ({ ok: true, garde: { adresse: 'prof@mpstar.ma', session: { roles: ['tutor'] }, ecrit: () => true, peut: (ecran: string) => etat.traite && ecran === 'reclamations' } })
 }));
 vi.mock('@/lib/sis/configuration', () => ({ ConfigurationIncomplete: class {}, lireLaConfiguration: async () => ({ fuseau: 'UTC', miseEnService: etat.lancement }) }));
 vi.mock('@/db/client', () => {
@@ -20,7 +20,7 @@ vi.mock('@/db/client', () => {
   return { baseSis: () => chaine, clientSis: () => ({}) };
 });
 
-const etat = { personne: 'p1' as string | null, lancement: null as string | null };
+const etat = { personne: 'p1' as string | null, lancement: null as string | null, traite: false };
 const lectures = {
   appels: vi.fn(async () => [
     { id: 's1', debut: '2026-10-06 10:00:00', appelLe: null, classeId: 'c', classe: 'MPSI1', matiere: 'Maths', destinataireId: 'p1', destinataireEmail: 'p@x', prenom: 'P', nom: 'N' },
@@ -31,6 +31,12 @@ const lectures = {
   rapports: vi.fn(async () => []),
   programme: vi.fn(async () => [])
 };
+vi.mock('@/lib/sis/reclamations', () => ({
+  lesReclamations: async () => [
+    { id: 'r1', etat: 'ouverte', eleve: 'Aya ALAMI', classe: 'MP1', libelle: 'Maths · 14/10', creeLe: new Date('2026-09-20T09:00:00Z') },
+    { id: 'r2', etat: 'close', eleve: 'Ali B', classe: 'MP1', libelle: 'Note', creeLe: new Date('2026-09-21T09:00:00Z') }
+  ]
+}));
 vi.mock('@/lib/lms/groupes-en-base', () => ({ personneParAdresse: async () => etat.personne }));
 vi.mock('@/lib/taches-dues/appel', () => ({ seancesDeLAppel: (...a: unknown[]) => lectures.appels(...(a as [])) }));
 vi.mock('@/lib/taches-dues/cahier', () => ({ seancesDuCahier: (...a: unknown[]) => lectures.cahier(...(a as [])) }));
@@ -79,5 +85,13 @@ describe('GET /api/sis/taches', () => {
     etat.personne = null;
     expect((await lire('')).taches).toEqual([]);
     expect(lectures.appels).not.toHaveBeenCalled();
+  });
+
+  it('qui traite les réclamations voit les ouvertes, fiche ou non, même anciennes (0.23.2)', async () => {
+    etat.traite = true;
+    etat.personne = null;
+    const taches = (await lire('')).taches as Array<{ genre: string; cle: string }>;
+    expect(taches.map((t) => t.cle)).toEqual(['reclamation-r1']);
+    etat.traite = false;
   });
 });

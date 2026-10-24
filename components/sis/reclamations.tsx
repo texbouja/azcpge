@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { AlertTriangle, Loader2 } from "lucide-react";
+import { useDepuisLaListe } from "@/components/taches/depuis-la-liste";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { Reclamation } from "@/components/sis/reclamation";
@@ -34,6 +35,12 @@ export function Reclamations() {
   const [liste, setListe] = useState<Ligne[] | null>(null);
   const [erreur, setErreur] = useState(false);
   const [ouverte, setOuverte] = useState<string | null>(null);
+  // `?ouvrir=` : une tâche de *Mes tâches* ouvre sa réclamation (0.23.2).
+  const depuis = useDepuisLaListe();
+  const demandee = depuis.parametre("ouvrir");
+  useEffect(() => {
+    if (demandee) setOuverte(demandee);
+  }, [demandee]);
 
   const charger = useCallback(async () => {
     const r = await apiFetch("/api/sis/reclamations", { headers: getActiveAccountSlotHeaders() }).catch(() => null);

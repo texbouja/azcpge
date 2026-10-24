@@ -11,6 +11,7 @@ import { gardeDe } from '@/lib/sis/garde';
 import { accesA } from '@/lib/sis/rbac';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { origineDe } from '@/lib/lms/origine';
+import { noter } from '@/lib/sis/evenements';
 
 /**
  * **Une réclamation** (chantier 0.23, lot 3) — son fil, pour l'élève qui la
@@ -132,6 +133,7 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
     if (resultat === 'refuse') return NextResponse.json({ error: 'refuse' }, { status: 409 });
     await tracer({ sujet: lecteur.garde.adresse, role: lecteur.role, genre: 'ecriture', objet: 'reclamation', objetId: fil.id, detail });
     if (corps.clore === true) {
+      await noter(lecteur.base, { sorte: 'reclamation', acteur: lecteur.garde.adresse, objet: 'personne', objetId: eleveId, donnees: { geste: 'close', nature: fil.nature, libelle: objet?.libelle ?? '—' } });
       const versEleve = await adresseDeLEleve(lecteur, eleveId);
       if (versEleve) await aviser(request, lecteur, { filId: fil.id, versEleve, libelle: objet?.libelle ?? '—', texte: 'Réclamation close.' });
     }

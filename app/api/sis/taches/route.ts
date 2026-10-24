@@ -22,7 +22,8 @@ import { collesAPlancher } from '@/lib/taches-dues/planches';
 import { rapportsDeLaSemaine } from '@/lib/taches-dues/rapports';
 import { coursDuProgramme } from '@/lib/taches-dues/programme';
 import { programmesDesSimulations, simulationsDeLaPersonne } from '@/lib/taches-dues/simulations';
-import { JOURS_DE_RETARD, bornesDeLaVue, dansLaVue, tachesDues, type Vue } from '@/lib/taches-dues/liste';
+import { JOURS_DE_RETARD, bornesDeLaVue, dansLaVue, tachesDesReclamations, tachesDues, type Vue } from '@/lib/taches-dues/liste';
+import { lesReclamations } from '@/lib/sis/reclamations';
 import { REGLAGES, apresLaMiseEnService } from '@/lib/taches-dues/reglages';
 import { statutPersonnel, tachesDeLaVue } from '@/lib/sis/taches-personnelles';
 import { logger } from '@/lib/logger';
@@ -43,8 +44,12 @@ export async function GET(request: NextRequest) {
     const maintenant = new Date();
     const aujourdhui = jourDuCentre(maintenant, fuseau);
     const du = JOUR.test(demande) ? demande : aujourdhui;
+    // Les réclamations ouvertes, à qui les traite (0.23.2) — fiche ou non.
+    const reclamations = verdict.garde.peut('reclamations', 'traiter')
+      ? tachesDesReclamations((await lesReclamations(base, { annee: anneeScolaire(aujourdhui) })).filter((r) => r.etat === 'ouverte'), fuseau)
+      : [];
     const personneId = await personneParAdresse(base, verdict.garde.adresse);
-    if (!personneId) return NextResponse.json({ aujourdhui, vue, du, taches: [], personnelles: [], peutEcrire: false });
+    if (!personneId) return NextResponse.json({ aujourdhui, vue, du, taches: reclamations.filter((t) => dansLaVue(t, vue, du, aujourdhui)), personnelles: [], peutEcrire: false });
 
     // Tout ce qui peut attendre à cet instant — sept jours de retard, les
     // planches de demain — et tous les jours de la vue, pour ce qui y est à
@@ -88,7 +93,7 @@ export async function GET(request: NextRequest) {
       aujourdhui,
       vue,
       du,
-      taches: taches.filter((t) => dansLaVue(t, vue, du, aujourdhui)),
+      taches: [...reclamations, ...taches].filter((t) => dansLaVue(t, vue, du, aujourdhui)),
       personnelles: personnelles.map((t) => ({ ...t, statut: statutPersonnel(t, mur) })),
       peutEcrire: verdict.garde.ecrit('taches')
     });
