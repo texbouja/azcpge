@@ -19,6 +19,8 @@ import { Superposition } from "@/components/sis/superposition";
 import { TexteDeMessage } from "@/components/fils/texte";
 import { convertir, EditeurDeTexte, enMarkdown, type ModeDeTexte } from "@/components/lms/editeur-de-texte";
 import { ChampDeNotions, type Notion } from "@/components/lms/champ-de-notions";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 
 /**
  * **Le cahier de textes d'un cours** (chantier 0.25, lots 2 et 3) — une frise,
@@ -203,6 +205,7 @@ function EntreeDuCahier({ seance, classeId, matiereId, onFerme }: { seance: Sean
   const t = useTranslations("lms");
   const locale = useLocale();
   const [mode, setMode] = useState<ModeDeTexte>(seance.entree?.mode ?? "riche");
+  const { dialogProps: confirmation, confirm: demander } = useConfirmDialog();
   const [notions, setNotions] = useState<Notion[]>(seance.entree?.notions ?? []);
   const [travail, setTravail] = useState(seance.entree?.travail ?? "");
   const [pour, setPour] = useState(seance.entree?.travailPour ?? seance.echeance ?? "");
@@ -244,6 +247,7 @@ function EntreeDuCahier({ seance, classeId, matiereId, onFerme }: { seance: Sean
   };
 
   const retirer = async (piece: Piece) => {
+    if (!(await demander({ title: t("retirer"), message: piece.nom, confirmText: t("retirer"), variant: "destructive" }))) return;
     const r = await apiFetch(`/api/lms/cahier/${seance.id}/pieces?piece=${encodeURIComponent(piece.id)}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() }).catch(() => null);
     if (r?.ok) setPieces((p) => p.filter((x) => x.id !== piece.id));
   };
@@ -292,6 +296,7 @@ function EntreeDuCahier({ seance, classeId, matiereId, onFerme }: { seance: Sean
 
   return (
     <Superposition>
+      <ConfirmDialog {...confirmation} />
       <div role="dialog" aria-modal="true" className="flex max-h-[92vh] w-full max-w-2xl flex-col rounded-lg border border-border bg-background shadow-lg">
         <div className="flex items-center gap-2 border-b border-border px-4 py-3">
           <div className="min-w-0 flex-1">

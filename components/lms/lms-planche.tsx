@@ -17,6 +17,8 @@ import { nomsInclus } from "@/lib/sis/inclusions";
 import { Inclusion } from "@/components/lms/inclusion-tiptap";
 import { RichTextEditor } from "@/components/email/rich-text-editor";
 import { PlancheHtml } from "@/components/lms/planche-html";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 
 // CodeMirror ne se charge qu'ici, et qu'au besoin.
 const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
@@ -109,6 +111,7 @@ export function LmsPlanche({
 }) {
   const t = useTranslations("lms");
   const client = useAuthStore((s) => s.client);
+  const { dialogProps: confirmation, confirm: demander } = useConfirmDialog();
   const [charge, setCharge] = useState(false);
   const [eleves, setEleves] = useState<Eleve[]>([]);
   const [brouillons, setBrouillons] = useState<Record<string, Brouillon>>({});
@@ -237,7 +240,7 @@ export function LmsPlanche({
 
   const retirer = async (d: Depose) => {
     const n = incluantes(d.nom);
-    if (!window.confirm(n ? t("depot_retirer_inclus", { nom: d.nom, n }) : t("depot_retirer", { nom: d.nom }))) return;
+    if (!(await demander({ title: t("retirer"), message: n ? t("depot_retirer_inclus", { nom: d.nom, n }) : t("depot_retirer", { nom: d.nom }), confirmText: t("retirer"), variant: "destructive" }))) return;
     const r = await apiFetch(`/api/lms/colles/planches/depot?creneau=${encodeURIComponent(creneauId)}&id=${encodeURIComponent(d.id)}`, {
       method: "DELETE",
       headers: getActiveAccountSlotHeaders(),
@@ -365,6 +368,7 @@ export function LmsPlanche({
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col bg-background">
+      <ConfirmDialog {...confirmation} />
         {entete((suite) => void fermer(suite))}
 
         {!charge ? (

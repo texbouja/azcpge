@@ -8,6 +8,8 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { TexteDeMessage } from "@/components/fils/texte";
 import { sansSources } from "@/lib/sis/banque";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 
 /**
  * **Ma banque** (chantier 0.30, revu en 0.32) — les fichiers de planches
@@ -42,6 +44,7 @@ const ERREURS = new Set([
 export function LmsBanque({ titre }: { titre: string }) {
   const t = useTranslations("lms");
   const [fichiers, setFichiers] = useState<Fichier[] | null>(null);
+  const { dialogProps: confirmation, confirm: demander } = useConfirmDialog();
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [refus, setRefus] = useState<Refus | null>(null);
@@ -88,7 +91,7 @@ export function LmsBanque({ titre }: { titre: string }) {
   };
 
   const retirer = async (f: Fichier) => {
-    if (!window.confirm(t("banque_retirer_confirmer", { nom: f.nom }))) return;
+    if (!(await demander({ title: t("retirer"), message: t("banque_retirer_confirmer", { nom: f.nom }), confirmText: t("retirer"), variant: "destructive" }))) return;
     const r = await apiFetch(`/api/lms/banque?id=${encodeURIComponent(f.id)}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() }).catch(() => null);
     if (!r?.ok) return setRefus({ error: "indisponible" });
     setFichiers((avant) => avant?.filter((x) => x.id !== f.id) ?? null);
@@ -102,6 +105,7 @@ export function LmsBanque({ titre }: { titre: string }) {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-4 space-y-4">
+      <ConfirmDialog {...confirmation} />
       <div className="flex items-center gap-2">
         <h2 className="hidden md:block text-lg font-semibold truncate">{titre}</h2>
         <input

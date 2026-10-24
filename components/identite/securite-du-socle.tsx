@@ -13,6 +13,8 @@ import { toast } from "@/stores/toast-store";
 import { AppPasswordsSection, EmailClientSection, IdentifiantCache, PasswordChangeSection } from "@/components/settings/account-security-settings";
 import { useAccountSecurityStore } from "@/stores/account-security-store";
 import { useAuthStore } from "@/stores/auth-store";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 
 /**
  * **La sécurité du compte, sous l'identité du socle** (chantier 0.15).
@@ -152,6 +154,7 @@ function Totp({ actif, onChange }: { actif: boolean; onChange: () => void }) {
 
 function ClesDAcces() {
   const t = useTranslations("settings.security.socle");
+  const { dialogProps: confirmation, confirm: demander } = useConfirmDialog();
   const [cles, setCles] = useState<Cle[] | null>(null);
   const [occupe, setOccupe] = useState(false);
 
@@ -170,6 +173,8 @@ function ClesDAcces() {
   };
 
   const retirer = async (id: string) => {
+    const nom = cles?.find((c) => c.id === id)?.name || t("cle");
+    if (!(await demander({ title: t("retirer"), message: nom, confirmText: t("retirer"), variant: "destructive" }))) return;
     const { error } = await identiteClient.passkey.deletePasskey({ id });
     if (error) return toast.error(t("cle_refusee"));
     void lire();
@@ -177,6 +182,7 @@ function ClesDAcces() {
 
   return (
     <SettingItem label={t("cles")} aide={t("aide_cles")}>
+      <ConfirmDialog {...confirmation} />
       <div className="flex w-full max-w-sm flex-col gap-2">
         {cles?.map((c) => (
           <div key={c.id} className="flex items-center gap-2 text-sm">
