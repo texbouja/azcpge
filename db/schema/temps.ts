@@ -49,7 +49,12 @@ export const reglesSeance = pgTable(
     /** Les dates retirées de la série, séparées par des virgules. */
     exdates: text('exdates'),
     /** La cohorte *TP* du groupe ; vide quand la règle vaut pour la classe entière (0.14). */
-    cohorteId: text('cohorte_id')
+    cohorteId: text('cohorte_id'),
+    /**
+     * **Elle pose aussi pendant les périodes spéciales** — vacances,
+     * concentrations, concours blancs (0.03.2). Faux d'ordinaire.
+     */
+    periodesSpeciales: boolean('periodes_speciales').notNull().default(false)
   },
   (table) => [index('regles_classe').on(table.classeId, table.annee)]
 );
@@ -95,7 +100,12 @@ export const periodes = pgTable('periodes', {
    */
   sorte: text('sorte'),
   /** Ce que l'élève y fait, en Markdown tel qu'écrit (0.90, 24 oct.). */
-  description: text('description')
+  description: text('description'),
+  /**
+   * **Ses séances remplacent celles qu'elles chevauchent** (0.03.2) ; faux :
+   * « Ne pas remplacer ». Faux pour les périodes intégrées avant 0143.
+   */
+  remplace: boolean('remplace').notNull().default(true)
 });
 
 export const periodesClasses = pgTable('periodes_classes', {
