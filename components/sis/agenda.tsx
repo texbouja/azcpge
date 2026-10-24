@@ -12,6 +12,8 @@ import { TexteDeMessage } from "@/components/fils/texte";
 import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
 import { ChampDeFiltres, retenuPar, type Filtre } from "@/components/lms/champ-de-filtres";
 import { correspond } from "@/lib/sis/filtre-texte";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 
 /**
  * **L'agenda — les périodes de l'année.**
@@ -70,6 +72,7 @@ export function Agenda() {
   const [peutEcrire, setPeutEcrire] = useState(false);
   const [edite, setEdite] = useState<{ periode: PeriodeExistante | null } | null>(null);
   const { envoyer: envoyerAvecApercu, fenetre: fenetreDApercu } = useApercuDuTemps();
+  const { dialogProps: confirmation, confirm: demander } = useConfirmDialog();
   // **Le filtre à critères cumulables**, celui des autres écrans : état,
   // publication, nature, classe, et le texte libre sur tous les champs.
   const [filtres, setFiltres] = useState<Filtre<Critere>[]>([]);
@@ -186,6 +189,8 @@ export function Agenda() {
   };
 
   const retirer = async (id: string) => {
+    const periode = periodes?.find((p) => p.id === id);
+    if (!(await demander({ title: t("periode_supprimer"), message: periode?.libelle ?? "", confirmText: t("periode_supprimer"), variant: "destructive" }))) return;
     setEnCours(id);
 
     try {
@@ -450,6 +455,7 @@ export function Agenda() {
         <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">{t("agenda_integration_aide")}</p>
       )}
 
+      <ConfirmDialog {...confirmation} />
       {fenetreDApercu}
       {edite && (
         <ModalePeriode

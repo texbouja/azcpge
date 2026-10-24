@@ -45,12 +45,14 @@ export function useApercuDuTemps() {
    * Envoie le geste, après l'aperçu et, s'il le faut, la confirmation. Rend
    * la réponse de la route, ou `null` si la personne renonce. Un refus de
    * l'aperçu (champ manquant…) se rend tel quel : le formulaire le lit.
+   * `toujours` : une suppression se confirme, même quand rien ne se retire
+   * (0.02.9).
    */
-  const envoyer = useCallback(async (url: string, init: RequestInit): Promise<Response | null> => {
+  const envoyer = useCallback(async (url: string, init: RequestInit, { toujours = false }: { toujours?: boolean } = {}): Promise<Response | null> => {
     const essai = await apiFetch(avecApercu(url), init);
     if (!essai.ok) return essai;
     const lu = ((await essai.json().catch(() => ({}))) as { apercu?: Bilan }).apercu;
-    if (lu && aConfirmer(lu)) {
+    if (lu && (toujours || aConfirmer(lu))) {
       setBilan(lu);
       const oui = await new Promise<boolean>((r) => (reponse.current = r));
       setBilan(null);

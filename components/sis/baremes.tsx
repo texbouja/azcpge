@@ -7,6 +7,8 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { SettingsSection } from "@/components/settings/settings-section";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 
 /**
  * **Le catalogue des barèmes** (règle 12) — une section des Réglages › SIS
@@ -302,11 +304,13 @@ function Editeur({
 }) {
   const t = useTranslations("sis");
   const [ajout, setAjout] = useState("");
+  const { dialogProps: confirmation, confirm: demander } = useConfirmDialog();
 
   const absentes = matieres.filter((m) => !bareme.lignes.some((l) => l.matiereId === m.id));
 
   return (
     <div className="border-t border-border px-3 py-2 space-y-2">
+      <ConfirmDialog {...confirmation} />
       {bareme.source && (
         <p className="text-xs text-muted-foreground break-all" title={t("baremes_source_aide")}>
           {bareme.source}
@@ -343,12 +347,10 @@ function Editeur({
 
               {peutEcrire && (
                 <button
-                  onClick={() =>
-                    onAppel(`/api/sis/baremes/${bareme.id}`, "PATCH", {
-                      matiereId: l.matiereId,
-                      coefficient: null,
-                    })
-                  }
+                  onClick={async () => {
+                    if (await demander({ title: t("retirer"), message: l.matiere, confirmText: t("retirer"), variant: "destructive" }))
+                      onAppel(`/api/sis/baremes/${bareme.id}`, "PATCH", { matiereId: l.matiereId, coefficient: null });
+                  }}
                   title={t("baremes_retirer_matiere_aide")}
                   className="rounded-md p-1 text-muted-foreground hover:bg-muted"
                 >

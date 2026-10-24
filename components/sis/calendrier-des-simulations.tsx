@@ -9,6 +9,8 @@ import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { jourDecale } from "@/lib/sis/recurrence";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 
 /**
  * **Le calendrier des simulations** (chantier 0.33) — l'onglet *Simulation*
@@ -62,6 +64,7 @@ const champ = "rounded-md border border-border bg-background px-2 py-1 text-sm";
 export function CalendrierDesSimulations() {
   const t = useTranslations("sis");
   const { envoyer, fenetre } = useApercuDuTemps();
+  const { dialogProps: confirmation, confirm: demander } = useConfirmDialog();
   const [etat, setEtat] = useState<Etat | null>(null);
   // `?niveau=…&semaine=…` : la tâche du programme vise ce niveau, cette semaine.
   const parametres = useSearchParams();
@@ -130,6 +133,7 @@ export function CalendrierDesSimulations() {
 
   return (
     <div className="space-y-6">
+      <ConfirmDialog {...confirmation} />
       {fenetre}
       <div className="flex flex-wrap items-center gap-1.5">
         {etat.niveaux.map((n) => (
@@ -259,7 +263,7 @@ export function CalendrierDesSimulations() {
                         type="button"
                         onClick={() => {
                           const eleve = etat.eleves.find((e) => e.id === a?.eleveId)?.nom ?? "";
-                          if (window.confirm(t("simulations_supprimer_confirmer", { eleve }))) void affecter(c.id, "");
+                          void demander({ title: t("simulations_supprimer"), message: t("simulations_supprimer_confirmer", { eleve }), confirmText: t("simulations_supprimer"), variant: "destructive" }).then((oui) => { if (oui) void affecter(c.id, ""); });
                         }}
                         disabled={!a || a.tenue || enCours === c.id}
                         title={a?.tenue ? t("simulations_tenue") : t("simulations_supprimer")}
@@ -297,6 +301,7 @@ function EditeurDeCarte({
 }) {
   const t = useTranslations("sis");
   const [matiereId, setMatiereId] = useState(carte?.matiereId ?? choix.matieres[0]?.id ?? "");
+  const { dialogProps: confirmation, confirm: demander } = useConfirmDialog();
   const [enseignantId, setEnseignantId] = useState(carte?.enseignantId ?? "");
   const [creneaux, setCreneaux] = useState<Array<{ id: string | null; jour: number; debut: string; salle: string }>>(
     carte?.creneaux.map((c) => ({ id: c.id, jour: c.jour, debut: c.debut, salle: c.salle ?? "" })) ?? [{ id: null, jour: 1, debut: "14:00", salle: "" }]
@@ -319,7 +324,7 @@ function EditeurDeCarte({
   };
 
   const retirer = async () => {
-    if (!carte || !window.confirm(t("simulations_retirer_confirmer", { nom: carte.enseignant }))) return;
+    if (!carte || !(await demander({ title: t("simulations_retirer_carte"), message: t("simulations_retirer_confirmer", { nom: carte.enseignant }), confirmText: t("retirer"), variant: "destructive" }))) return;
     setEnCours(true);
     const r = await apiFetch(`/api/sis/simulations/cartes?niveau=${encodeURIComponent(niveau)}&ligne=${encodeURIComponent(carte.ligneId)}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() }).catch(() => null);
     setEnCours(false);
@@ -335,6 +340,7 @@ function EditeurDeCarte({
       }}
       className="space-y-2 rounded-md border border-primary/60 p-3"
     >
+      <ConfirmDialog {...confirmation} />
       <select value={matiereId} onChange={(e) => (setMatiereId(e.target.value), setEnseignantId(""))} aria-label={t("simulations_matiere")} className={cn(champ, "w-full")}>
         {choix.matieres.map((m) => (
           <option key={m.id} value={m.id}>

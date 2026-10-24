@@ -7,6 +7,8 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { Superposition } from "@/components/sis/superposition";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 
 /**
  * **Former ou corriger une cohorte** (chantier 0.14) — le formulaire commun
@@ -153,6 +155,7 @@ export function FormulaireCohorte({
 }) {
   const t = useTranslations("sis");
   const professeur = mode === "professeur";
+  const { dialogProps: confirmation, confirm: demander } = useConfirmDialog();
   // Une activité close devient une archive, sans retour : on confirme.
   const [aConfirmer, setAConfirmer] = useState(false);
   const premiere = contexte.natures.find((n) => n.id === natureInitiale) ?? contexte.natures[0];
@@ -236,6 +239,7 @@ export function FormulaireCohorte({
 
   const retirer = async () => {
     if (!cohorte) return;
+    if (!(await demander({ title: t("retirer"), message: cohorte.nom, confirmText: t("retirer"), variant: "destructive" }))) return;
     setEnCours(true);
     try {
       const r = await apiFetch(`${adresse}/${cohorte.id}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() });
@@ -249,6 +253,7 @@ export function FormulaireCohorte({
 
   return (
     <Superposition>
+      <ConfirmDialog {...confirmation} />
       <form
         onSubmit={(e) => {
           e.preventDefault();

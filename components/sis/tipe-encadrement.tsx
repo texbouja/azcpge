@@ -7,6 +7,8 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { Superposition } from "@/components/sis/superposition";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 
 /**
  * **Encadrement** (chantier 0.90, lot 4) — la direction y dit la vérité de
@@ -48,6 +50,7 @@ const cleDe = (e: Pick<Encadrant, "personneId" | "matiereId">) => `${e.personneI
 
 export function TipeEncadrement() {
   const t = useTranslations("sis");
+  const { dialogProps: confirmation, confirm: demander } = useConfirmDialog();
   const [etat, setEtat] = useState<Etat | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState<string | null>(null);
@@ -117,6 +120,7 @@ export function TipeEncadrement() {
 
   return (
     <div className="flex flex-col h-full min-h-0">
+      <ConfirmDialog {...confirmation} />
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
         <h2 className="hidden sm:block text-base font-semibold">
           {t("ecran_tipe_encadrement")} <span className="text-xs font-normal tabular-nums text-muted-foreground">{etat.annee}</span>
@@ -164,7 +168,11 @@ export function TipeEncadrement() {
                     )}
                     {etat.peutEcrire && e.ajoute && e.parDefaut.length === 0 && (
                       <button
-                        onClick={() => geste({ geste: "retirer", personneId: e.personneId, matiereId: e.matiereId }, cleDe(e))}
+                        onClick={async () => {
+                          const quoi = [nomDe(e), etat.matieres.find((m) => m.id === e.matiereId)?.nom].filter(Boolean).join(" · ");
+                          if (await demander({ title: t("retirer"), message: quoi, confirmText: t("retirer"), variant: "destructive" }))
+                            void geste({ geste: "retirer", personneId: e.personneId, matiereId: e.matiereId }, cleDe(e));
+                        }}
                         disabled={enCours === cleDe(e)}
                         title={t("tipe_retirer_encadrant_aide")}
                         aria-label={t("tipe_retirer_encadrant_aide")}

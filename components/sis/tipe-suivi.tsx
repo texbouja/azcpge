@@ -9,6 +9,8 @@ import { useAuthStore } from "@/stores/auth-store";
 import { cn, formatFileSize } from "@/lib/utils";
 import { refusDeQuota, type RefusDeQuota } from "@/lib/quota/refus";
 import { TexteDeMessage } from "@/components/fils/texte";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 
 /**
  * **Suivi des élèves** (chantier 0.90, lots 6 et 7) — les cartes TIPE. La
@@ -261,6 +263,7 @@ function Detail({
 }) {
   const t = useTranslations("sis");
   const client = useAuthStore((s) => s.client);
+  const { dialogProps: confirmation, confirm: demander } = useConfirmDialog();
   const eleve = etat.vue === "eleve" && etat.ecrit;
   const [titre, setTitre] = useState(carte.titre ?? "");
   const [voulue, setVoulue] = useState("");
@@ -305,6 +308,7 @@ function Detail({
   };
 
   const retirer = async (p: Piece) => {
+    if (!(await demander({ title: t("retirer"), message: p.nom, confirmText: t("retirer"), variant: "destructive" }))) return;
     const r = await apiFetch(`/api/sis/tipe/pieces?piece=${encodeURIComponent(p.id)}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() }).catch(() => null);
     if (r?.ok) {
       await lirePieces();
@@ -326,6 +330,7 @@ function Detail({
 
   return (
     <div className="space-y-4 border-t border-border px-3 py-3">
+      <ConfirmDialog {...confirmation} />
       {eleve && (
         <form
           onSubmit={async (e) => {
@@ -351,7 +356,11 @@ function Detail({
               <ArrowLeftRight className="w-3 h-3" />
               {etat.matieres.find((m) => m.id === carte.demande?.matiereId)?.nom}
             </span>
-            <button onClick={() => onGeste({ geste: "retirer_demande" })} className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted">
+            <button
+              onClick={async () => {
+                if (await demander({ title: t("tipe_retirer_demande"), message: etat.matieres.find((m) => m.id === carte.demande?.matiereId)?.nom ?? "", confirmText: t("retirer"), variant: "destructive" }))
+                  void onGeste({ geste: "retirer_demande" });
+              }} className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted">
               {t("tipe_retirer_demande")}
             </button>
           </div>

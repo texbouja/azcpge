@@ -218,7 +218,7 @@ export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, onFe
       const adresse = seulement
         ? `/api/sis/regles?id=${regle.id}&du=${encodeURIComponent(periodeDu)}&au=${encodeURIComponent(periodeAu)}`
         : `/api/sis/regles?id=${regle.id}`;
-      const r = await envoyerAvecApercu(adresse, { method: "DELETE", headers: getActiveAccountSlotHeaders() });
+      const r = await envoyerAvecApercu(adresse, { method: "DELETE", headers: getActiveAccountSlotHeaders() }, { toujours: true });
       if (!r) return;
 
       if (r.ok && seulement) {
