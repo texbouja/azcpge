@@ -11,3 +11,11 @@
 **Contradiction — un remplaçant n'aurait pas tenu sa colle (lot C3).** Les routes de planche, d'évaluation et de rapports lisaient le droit sur le colleur du *créneau* : un colleur posé pour une semaine aurait vu la colle dans *Ma semaine* et reçu un 404 à la planche. Le droit se lit désormais sur la séance de la semaine, à défaut sur le créneau.
 
 **Chemin écarté — reprogrammer par *Table* avec une case « cette semaine ».** *Table* programme l'année et ne connaît pas de semaine ; lui en greffer une mêlait deux gestes dans une même fenêtre. La reprogrammation vit dans *Semaine*, où la semaine est déjà choisie.
+
+## 25 oct. 2026
+
+**C5 — recette sur téléphone faite par Sadik** (« C5 vérifié. Bien fait. »).
+
+**Question — les trois points du § 5 : réponse.** Sadik : « Tu peux continuer », après les recommandations rappelées. Elles sont retenues : (1) les bornes par niveau remplacent les périodes de colle de l'Agenda ; (2) une simulation pendant une période spéciale est permise et signalée ; (3) un DS sur le créneau d'une colle la remplace, sauf *Ne pas remplacer*, et elle passe à rattraper. À revoir s'il les contredit.
+
+**Question — les 185 séances MPSI en période spéciale** (0.03.2) : toujours sans réponse ; rien n'est fait.
