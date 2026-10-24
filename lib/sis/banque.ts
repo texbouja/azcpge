@@ -117,9 +117,9 @@ export function renommerLesImages(texte: string, renommages: ReadonlyMap<string,
   if (!renommages.size) return texte;
   return horsDuCode(texte, (ligne) =>
     ligne
-      .replace(/!\[\[([^\]#|\n]+?)(#\d+)?\]\]/g, (brut, nom: string, page = '') => {
+      .replace(/!\[\[([^\]#|\n]+?)(#\d+)?(\|[^\]\n]*)?\]\]/g, (brut, nom: string, page = '', taille = '') => {
         const neuf = renommages.get(nom.trim());
-        return neuf ? `![[${neuf}${page}]]` : brut;
+        return neuf ? `![[${neuf}${page}${taille}]]` : brut;
       })
       .replace(/!\[([^\]\n]*)\]\(([^)\s]+)\)/g, (brut, legende: string, cible: string) => {
         const neuf = renommages.get(decodeURIComponent(cible));

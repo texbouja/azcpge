@@ -5,7 +5,8 @@
  */
 export function fichiersAppeles(texte: string, noms: readonly string[]): string[] {
   const appeles = new Set<string>();
-  for (const m of texte.matchAll(/!\[\[([^\]#|\n]+)\]\]/g)) appeles.add(m[1].trim());
+  // La taille (`|300`, 0.32.12) ne fait pas partie du nom.
+  for (const m of texte.matchAll(/!\[\[([^\]#|\n]+)(?:\|[^\]\n]*)?\]\]/g)) appeles.add(m[1].trim());
   for (const m of texte.matchAll(/!\[[^\]\n]*\]\(<?([^)\s>]+)>?/g)) {
     try {
       appeles.add(decodeURIComponent(m[1]));

@@ -41,6 +41,7 @@ import { sansSources } from '@/lib/sis/banque';
 import { sansEntete } from '@/lib/lms/entete';
 import { macrosDuPreambule } from '@/lib/lms/preambule';
 import { REPERE_D_ILLUSTRATION } from '@/lib/lms/mur-fichiers-noms';
+import { lireLaTaille, type Taille } from '@/lib/sis/inclusions';
 
 export interface OptionsDeRendu {
   /** Par nom de fichier du dossier : l'adresse où l'image se lit (une URL d'objet). */
@@ -60,7 +61,7 @@ export interface OptionsDeRendu {
 
 const echapper = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-/** `![[nom]]`, `![[nom#2]]` : une inclusion, à sa place dans la ligne. */
+/** `![[nom]]`, `![[nom#2]]`, `![[nom|300]]`, `![[nom#2|300x200]]` : une inclusion, à sa place dans la ligne (la taille : 0.32.12). */
 function inclusions(md: MarkdownIt) {
   md.inline.ruler.before('link', 'inclusion', (state: StateInline, silent: boolean) => {
     const debut = state.pos;
@@ -68,11 +69,12 @@ function inclusions(md: MarkdownIt) {
     const fin = state.src.indexOf(']]', debut + 3);
     if (fin < 0) return false;
     const corps = state.src.slice(debut + 3, fin);
-    if (!corps.trim() || /[[\]\n|]/.test(corps)) return false;
+    const [cible, ...apres] = corps.split('|');
+    if (!cible.trim() || /[[\]\n|]/.test(cible) || /[[\]\n]/.test(apres.join('|'))) return false;
     if (!silent) {
       const jeton = state.push('inclusion', '', 0);
-      const [nom, page] = corps.split('#');
-      jeton.meta = { nom: nom.trim(), page: page?.trim() || null };
+      const [nom, page] = cible.split('#');
+      jeton.meta = { nom: nom.trim(), page: page?.trim() || null, taille: lireLaTaille(apres.join('|')) };
     }
     state.pos = fin + 2;
     return true;
@@ -132,17 +134,19 @@ function moteur(options: OptionsDeRendu): MarkdownIt {
   const images = options.images;
   const pages = options.pages;
   md.renderer.rules.inclusion = (jetons, i) => {
-    const { nom, page } = jetons[i].meta as { nom: string; page: string | null };
+    const { nom, page, taille } = jetons[i].meta as { nom: string; page: string | null; taille: Taille | null };
+    // La taille d'Obsidian, en pixels ; la colonne la borne (`max-width: 100%`).
+    const style = taille ? ` style="width: ${taille.largeur}px;${taille.hauteur ? ` height: ${taille.hauteur}px; object-fit: contain;` : ''}"` : '';
     // Un PDF : la page demandée, ou toutes ; une page qui n'existe pas reste un repère.
     const lues = pages?.get(nom);
     if (lues) {
       const n = page ? Number.parseInt(page, 10) : NaN;
       const choisies = page ? (Number.isInteger(n) && n >= 1 && n <= lues.length ? [lues[n - 1]] : []) : lues;
-      if (choisies.length) return choisies.map((u) => `<img class="md-image md-page-pdf" src="${echapper(u)}" alt="${echapper(nom)}">`).join('');
+      if (choisies.length) return choisies.map((u) => `<img class="md-image md-page-pdf" src="${echapper(u)}" alt="${echapper(nom)}"${style}>`).join('');
     }
     const url = !page ? images?.get(nom) : undefined;
     // Une figure en SVG (0.64) : dessinée au trait sombre, l'écran sombre l'inverse.
-    if (url) return `<img class="md-image${/\.svg$/i.test(nom) ? ' md-figure' : ''}" src="${echapper(url)}" alt="${echapper(nom)}">`;
+    if (url) return `<img class="md-image${/\.svg$/i.test(nom) ? ' md-figure' : ''}" src="${echapper(url)}" alt="${echapper(nom)}"${style}>`;
     // L'illustration d'une publication du Mur (0.66) : absente, elle ne montre rien.
     if (nom === REPERE_D_ILLUSTRATION) return '';
     return `<span class="md-inclusion">▣ ${echapper(nom)}${page ? ` · p. ${echapper(page)}` : ''}</span>`;

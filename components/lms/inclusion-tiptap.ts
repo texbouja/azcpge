@@ -17,6 +17,8 @@ export const Inclusion = Node.create({
     return {
       nom: { default: null },
       page: { default: null },
+      /** La taille d'Obsidian, telle qu'écrite après le `|` : `300`, `300x200` (0.32.12). */
+      taille: { default: null },
     };
   },
 
@@ -33,7 +35,7 @@ export const Inclusion = Node.create({
         class: "my-1 inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/50 px-2 py-1 text-xs font-medium",
         title: nom,
       }),
-      `▣ ${nom}${node.attrs.page ? ` · p. ${node.attrs.page}` : ""}`,
+      `▣ ${nom}${node.attrs.page ? ` · p. ${node.attrs.page}` : ""}${node.attrs.taille ? ` · ${node.attrs.taille}` : ""}`,
     ];
   },
 });

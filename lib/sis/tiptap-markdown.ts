@@ -57,7 +57,7 @@ function bloc(n: NoeudTiptap): string {
     // **Une inclusion du dépôt de la séance** (0.22.9) : un bloc, que le
     // bouton *Insérer un fichier* pose dans le texte riche.
     case 'inclusion':
-      return n.attrs?.nom ? `![[${String(n.attrs.nom)}${n.attrs.page ? `#${Number(n.attrs.page)}` : ''}]]` : '';
+      return n.attrs?.nom ? `![[${String(n.attrs.nom)}${n.attrs.page ? `#${Number(n.attrs.page)}` : ''}${n.attrs.taille ? `|${String(n.attrs.taille)}` : ''}]]` : '';
     case 'codeBlock':
       return `\`\`\`${String(n.attrs?.language ?? '')}\n${(n.content ?? []).map((x) => x.text ?? '').join('')}\n\`\`\``;
     case 'blockquote':
@@ -281,9 +281,10 @@ function lireBlocs(lignes: string[]): NoeudTiptap[] {
     }
     // Une inclusion seule sur sa ligne redevient le bloc qu'écrit *Insérer
     // un fichier* (0.32) : un document passe d'un éditeur à l'autre sans la perdre.
-    const inclusion = /^!\[\[([^\]#|\n]+?)(?:#(\d+))?\]\]$/.exec(t);
+    const inclusion = /^!\[\[([^\]#|\n]+?)(?:#(\d+))?(?:\|([^\]\n]*))?\]\]$/.exec(t);
     if (inclusion) {
-      sortie.push({ type: 'inclusion', attrs: { nom: inclusion[1].trim(), page: inclusion[2] ? Number(inclusion[2]) : null } });
+      // La taille se garde telle qu'écrite (0.32.12) : l'éditeur ne la perd pas en enregistrant.
+      sortie.push({ type: 'inclusion', attrs: { nom: inclusion[1].trim(), page: inclusion[2] ? Number(inclusion[2]) : null, taille: inclusion[3]?.trim() || null } });
       i++;
       continue;
     }

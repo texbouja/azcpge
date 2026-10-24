@@ -3,6 +3,8 @@
  * la séance, appelé à sa place dans le Texte ou le Markdown :
  *
  * - `![[figure.png]]`, `![[sujet.pdf]]` (toutes les pages), `![[sujet.pdf#2]]` ;
+ * - une taille, à la manière d'Obsidian (0.32.12) : `![[figure.png|300]]`,
+ *   `![[figure.png|300x200]]`, en pixels ;
  * - la syntaxe Markdown standard, `![légende](figure.png)`, pour un nom du dépôt.
  *
  * Un nom ne se résout que dans le dépôt de la séance ; rien ne se charge
@@ -30,10 +32,27 @@ export function nomDeDepot(brut: string, existants: Iterable<string>): string {
   }
 }
 
-/** Une pièce de l'énoncé : du texte, un fichier du dépôt (une page d'un PDF, `#2` ; nulle : toutes), un nom inconnu. */
-export type Piece = { texte: string } | { fichier: string; page: number | null } | { introuvable: string };
+/** **La taille d'une inclusion**, en pixels (0.32.12) : la largeur, et la hauteur si on la donne. */
+export interface Taille {
+  largeur: number;
+  hauteur: number | null;
+}
 
-const SAUVAGE = /!\[\[([^\]#|\n]+?)(?:#(\d+))?\]\]/g;
+/**
+ * Ce qui suit le `|` d'une inclusion, lu comme Obsidian : `300`, `300x200`.
+ * Autre chose — un alias — n'est pas une taille. Pur.
+ */
+export function lireLaTaille(brut: string | null | undefined): Taille | null {
+  const m = /^\s*(\d{1,4})\s*(?:[x×]\s*(\d{1,4}))?\s*$/.exec(brut ?? '');
+  if (!m || Number(m[1]) === 0) return null;
+  return { largeur: Number(m[1]), hauteur: m[2] ? Number(m[2]) || null : null };
+}
+
+/** Une pièce de l'énoncé : du texte, un fichier du dépôt (une page d'un PDF, `#2` ; nulle : toutes ; sa taille), un nom inconnu. */
+export type Piece = { texte: string } | { fichier: string; page: number | null; taille?: Taille | null } | { introuvable: string };
+
+/** `![[nom]]`, `![[nom#2]]`, `![[nom|300]]`, `![[nom#2|300x200]]`. */
+const SAUVAGE = /!\[\[([^\]#|\n]+?)(?:#(\d+))?(?:\|([^\]\n]*))?\]\]/g;
 const STANDARD = /!\[([^\]\n]*)\]\(([^)\s]+)\)/g;
 /** `![[Séries entières#Planche 3]]` : un lien vers la banque (0.30), que l'enregistrement remplace. Resté là, il est introuvable. */
 const BANQUE = /!\[\[([^\]#|\n]+?)#\s*Planche\s+(\d+)\s*\]\]/gi;
@@ -73,7 +92,8 @@ export function decouper(markdown: string, connus: ReadonlySet<string>): Piece[]
     for (const m of ligne.matchAll(SAUVAGE)) {
       const nom = m[1].trim();
       const page = m[2] ? Number(m[2]) : null;
-      trouvees.push({ debut: m.index!, fin: m.index! + m[0].length, piece: connus.has(nom) ? { fichier: nom, page } : { introuvable: nom } });
+      const taille = lireLaTaille(m[3]);
+      trouvees.push({ debut: m.index!, fin: m.index! + m[0].length, piece: connus.has(nom) ? { fichier: nom, page, ...(taille ? { taille } : {}) } : { introuvable: nom } });
     }
     for (const m of ligne.matchAll(STANDARD)) {
       if (trouvees.some((t) => m.index! >= t.debut && m.index! < t.fin)) continue;

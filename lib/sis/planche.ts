@@ -1,6 +1,7 @@
 import { rangDuJour } from '@/lib/sis/recurrence';
 import { valeurTypst } from '@/lib/sis/typst-valeur';
 import { enNewcommand, PREAMBULE_PAR_DEFAUT, type Commande } from '@/lib/lms/preambule';
+import type { Taille } from '@/lib/sis/inclusions';
 
 /**
  * **La source Typst d'une planche de colle** (chantier 0.22, lot 6) — le
@@ -53,6 +54,8 @@ export interface Depot {
   chemin: string;
   pages: number | null;
   page?: number | null;
+  /** La taille d'Obsidian, en pixels (0.32.12) : 1 px vaut 0,75 pt. */
+  taille?: Taille | null;
 }
 
 /**
@@ -89,6 +92,14 @@ function depotEnTypst(depot: Depot, continu: false | 'zone' | 'colonne'): string
   const chemin = valeurTypst(depot.chemin);
   const pages = depot.pages === null ? [null] : depot.page ? [depot.page] : Array.from({ length: depot.pages }, (_, i) => i + 1);
   const image = (page: number | null, taille: string) => `image(${chemin}${page === null ? '' : `, page: ${page}`}, ${taille})`;
+  // **Une taille donnée** (`![[x|300]]`, 0.32.12) : en points, bornée par la
+  // largeur disponible ; la hauteur, si on l'a donnée, l'image y tient entière.
+  const t = depot.taille;
+  if (t) {
+    const pt = (px: number) => `${Math.round(px * 0.75 * 100) / 100}pt`;
+    const dimensions = `width: calc.min(${pt(t.largeur)}, taille.width)${t.hauteur ? `, height: ${pt(t.hauteur)}, fit: "contain"` : ''}`;
+    return pages.map((n) => `#align(center, layout(taille => ${image(n, dimensions)}))`).join('\n#v(3mm)\n');
+  }
   // Dans une zone du rapport : chaque page tient sous l'intitulé de la zone,
   // entière et centrée, plutôt que de le laisser seul en bas de page.
   // Dans la colonne d'un élève (A4 paysage) : chaque page tient sous son nom.

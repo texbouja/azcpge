@@ -103,7 +103,7 @@ export async function piecesDuTexte(
         }
       }
       const depot = lus.get(d.id);
-      pieces.push(depot ? { depot: { ...depot, page: p.page } } : { introuvable: `${p.fichier} (illisible)` });
+      pieces.push(depot ? { depot: { ...depot, page: p.page, taille: p.taille ?? null } } : { introuvable: `${p.fichier} (illisible)` });
     }
   }
   return pieces.length ? { pieces, fichiers } : null;

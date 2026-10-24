@@ -261,7 +261,7 @@ export async function piecesPourTypst(base: Base, objet: Objet, texte: string): 
       const nom = p.fichier === REPERE_D_ILLUSTRATION ? (illustration as string) : p.fichier;
       if (!prets.has(nom)) prets.set(nom, await pourTypst(base, objet, nom, fichiers, prets.size));
       const pret = prets.get(nom);
-      pieces.push(pret ? { depot: { ...pret, page: p.page } } : { introuvable: `${nom} (illisible)` });
+      pieces.push(pret ? { depot: { ...pret, page: p.page, taille: p.taille ?? null } } : { introuvable: `${nom} (illisible)` });
     }
   }
   return { pieces, fichiers };
