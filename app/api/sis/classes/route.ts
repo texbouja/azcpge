@@ -78,8 +78,11 @@ export async function GET(request: NextRequest) {
     /**
      * **Les classes qu'une cohorte ouvre** (0.14, lot 3) : un colleur voit la
      * classe de ses groupes, réduite à leurs élèves — l'effectif le dit.
+     * *Mes classes* ne les demande pas (`?enseignees=1`, 0.04.5 lot 4) : le
+     * professeur n'y lit que les classes qu'il enseigne.
      */
-    if (!portee.toutes) {
+    const enseigneesSeules = request.nextUrl.searchParams.get('enseignees') === '1';
+    if (!portee.toutes && !enseigneesSeules) {
       const { fuseau } = await lireLaConfiguration(base);
       const annee = anneeScolaire(jourDuCentre(new Date(), fuseau));
       const [tenues, tableau] = await Promise.all([

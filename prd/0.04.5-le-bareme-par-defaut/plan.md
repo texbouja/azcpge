@@ -33,6 +33,7 @@ Sadik, 25 oct. 2026, sur la note de la carte d'un élève dans *Mes classes* :
 | 1 | la base (migration 0146, additive) ; la carte ; l'écran *Barèmes* ; le conseil |
 | 2 | bascule ; recette sur téléphone |
 | 3 | un sélecteur de grille dans *Mes classes* ; « Barèmes » devient « Coefficients » (Sadik, 25 oct.) |
+| 4 | chez le professeur, *Mes classes* ne montre que les classes qu'il enseigne ; le sélecteur prend la place des boutons (Sadik, 25 oct.) |
 
 ## 4. Le sélecteur, et le nom (lot 3)
 
@@ -51,3 +52,17 @@ par question. »
   devoir — sur combien la copie est notée, une note hors barème — garde son
   nom. Le code garde le sien (`baremes`) : renommer une table ne change rien
   pour personne.
+
+## 5. Les classes du professeur (lot 4)
+
+Sadik, 25 oct. : « Dans *Mes classes*, un prof ne peut voir que les notes
+dans ses classes. Lui montrer les boutons des autres classes ne sert à
+rien. Supprime ses boutons, mets à leur place le sélecteur des
+Coefficients. »
+
+- **Ses classes seules** : l'écran demande les classes enseignées
+  (`/api/sis/classes?enseignees=1`) ; celles qu'ouvrent une cohorte de
+  colle ou l'encadrement TIPE n'y viennent plus. La route garde sa réponse
+  entière pour les autres écrans.
+- **Les boutons** : seulement quand il y a plus d'une classe. Sans eux, le
+  sélecteur des coefficients vient en tête de la barre.

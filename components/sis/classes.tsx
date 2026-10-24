@@ -151,7 +151,7 @@ export function Classes({ classeId }: { classeId: string | null }) {
     let vivant = true;
     (async () => {
       try {
-        const r = await apiFetch("/api/sis/classes", { headers: getActiveAccountSlotHeaders() });
+        const r = await apiFetch("/api/sis/classes?enseignees=1", { headers: getActiveAccountSlotHeaders() });
         if (!vivant) return;
         const liste = r.ok ? (((await r.json()) as { classes?: Array<{ id: string; nom: string; effectif: number }> }).classes ?? []) : [];
         setClasses(liste);
@@ -232,8 +232,8 @@ export function Classes({ classeId }: { classeId: string | null }) {
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
         {/* Sur téléphone, la barre du haut porte déjà le titre. */}
         <h2 className="hidden sm:block text-base font-semibold">{t("ecran_classes")}</h2>
-        <div className="flex flex-wrap gap-1.5">
-          {classes.length > 1 && (
+        {classes.length > 1 && (
+          <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
               aria-pressed={toutes}
@@ -245,26 +245,26 @@ export function Classes({ classeId }: { classeId: string | null }) {
             >
               {t("classes_toutes")}
             </button>
-          )}
-          {classes.map((c) => {
-            const cochee = cochees.includes(c.id);
-            return (
-              <button
-                key={c.id}
-                type="button"
-                aria-pressed={cochee}
-                onClick={() => cocher(cochee ? cochees.filter((x) => x !== c.id) : [...cochees, c.id])}
-                className={cn(
-                  "rounded-full border px-3 py-1 text-xs tabular-nums",
-                  cochee ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted"
-                )}
-              >
-                {c.nom}
-                <span className="ms-1.5 opacity-70">{c.effectif}</span>
-              </button>
-            );
-          })}
-        </div>
+            {classes.map((c) => {
+              const cochee = cochees.includes(c.id);
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={cochee}
+                  onClick={() => cocher(cochee ? cochees.filter((x) => x !== c.id) : [...cochees, c.id])}
+                  className={cn(
+                    "rounded-full border px-3 py-1 text-xs tabular-nums",
+                    cochee ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted"
+                  )}
+                >
+                  {c.nom}
+                  <span className="ms-1.5 opacity-70">{c.effectif}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {filieres.map(([filiere, grilles]) => (
           <select
@@ -273,7 +273,7 @@ export function Classes({ classeId }: { classeId: string | null }) {
             onChange={(e) => choisir(filiere, e.target.value)}
             title={t("classes_grille_aide")}
             aria-label={t("classes_grille_aide")}
-            className="rounded-md border border-border bg-background px-2 py-1.5 text-xs sm:ms-auto"
+            className={cn("rounded-md border border-border bg-background px-2 py-1.5 text-xs", classes.length > 1 && "sm:ms-auto")}
           >
             {grilles.map((g) => (
               <option key={g.id} value={g.id}>
