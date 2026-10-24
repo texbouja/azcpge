@@ -21,6 +21,10 @@ ENV NEXT_PUBLIC_DEFAULT_LOCALE=$NEXT_PUBLIC_DEFAULT_LOCALE
 # `git rev-parse` inside the build can't find it - CI must pass it in.
 ARG GIT_COMMIT=unknown
 ENV GIT_COMMIT=$GIT_COMMIT
+# `1` quand le typecheck vient de passer avant la construction (0.10.10,
+# `scripts/bascule.sh`) : `next build` ne le refait pas. Vide par défaut.
+ARG TYPES_VERIFIES=
+ENV TYPES_VERIFIES=$TYPES_VERIFIES
 # Le cache de compilation de Next survit d'une construction à l'autre
 # (0.10.10) : seul ce qui a changé se recompile. Il vit dans le cache de
 # BuildKit, hors de l'image ; `docker builder prune --filter

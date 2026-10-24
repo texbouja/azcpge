@@ -208,7 +208,9 @@ basculer() {
   mkdir -p "$ETAT" && date +%s > "$ETAT/prev-le"
   echo "— build de $IMAGE ($(build_args_env))"
   # shellcheck disable=SC2086 : découpage voulu des BUILD_ARGS (K=V K2=V2)
-  docker build $(build_args_env) -t "$IMAGE" .
+  # TYPES_VERIFIES=1 : les gates viennent de passer le typecheck, `next build`
+  # ne le refait pas (0.10.10 ; retirer l'argument le rétablit).
+  docker build $(build_args_env) --build-arg TYPES_VERIFIES=1 -t "$IMAGE" .
   echo "— bascule du conteneur"
   docker compose -f "$COMPOSE" up -d
   attend_sante || { echo "échec — rollback." >&2; rollback; exit 1; }

@@ -40,6 +40,11 @@ if (basePath && !basePath.startsWith("/")) {
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // **Le typecheck ne se refait pas quand la bascule l'a fait** (0.10.10) :
+  // `scripts/bascule.sh` le passe juste avant et le dit par
+  // `TYPES_VERIFIES=1`. Sans lui — une construction à la main —, `next
+  // build` vérifie les types comme avant.
+  typescript: { ignoreBuildErrors: process.env.TYPES_VERIFIES === "1" },
   allowedDevOrigins: ["192.168.1.51"],
   // `next dev` réécrivait AGENTS.md et CLAUDE.md dès qu'il voyait un agent :
   // ces fichiers sont ceux du dépôt, pas les siens (amont a4bc303f).
