@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Send, Undo2, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
+import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { feuillesActives, lireFeuilles } from "@/lib/import/classeur";
 import { cellule } from "@/lib/import/lecture";
@@ -752,6 +753,7 @@ function LigneDuNiveau({ niveau, peutEcrire, onFait }: { niveau: Niveau; peutEcr
  */
 function Actes({ colloscope, onFait }: { colloscope: ColloscopeLu; onFait: () => Promise<void> }) {
   const t = useTranslations("sis");
+  const { envoyer, fenetre } = useApercuDuTemps();
   const [enCours, setEnCours] = useState(false);
   const [dit, setDit] = useState<{ ok: boolean; texte: string } | null>(null);
 
@@ -765,11 +767,12 @@ function Actes({ colloscope, onFait }: { colloscope: ColloscopeLu; onFait: () =>
     setEnCours(true);
     setDit(null);
     try {
-      const r = await apiFetch(`/api/sis/colloscope/${colloscope.classeId}?nature=${colloscope.nature}`, {
+      const r = await envoyer(`/api/sis/colloscope/${colloscope.classeId}?nature=${colloscope.nature}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
         body: JSON.stringify({ integrer: veut }),
       });
+      if (!r) return;
       const c = (await r.json().catch(() => ({}))) as {
         error?: string;
         posees?: number;
@@ -802,11 +805,15 @@ function Actes({ colloscope, onFait }: { colloscope: ColloscopeLu; onFait: () =>
     setEnCours(true);
     setDit(null);
     try {
-      const r = await apiFetch(`/api/sis/colloscope/${colloscope.classeId}/publication?nature=${colloscope.nature}`, {
+      const corps = {
         method: "PUT",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
         body: JSON.stringify({ publier: veut }),
-      });
+      };
+      const url = `/api/sis/colloscope/${colloscope.classeId}/publication?nature=${colloscope.nature}`;
+      // Dépublier n'écrit pas l'emploi du temps : pas d'aperçu.
+      const r = veut ? await envoyer(url, corps) : await apiFetch(url, corps);
+      if (!r) return;
       const c = (await r.json().catch(() => ({}))) as { error?: string; colleurs?: number; eleves?: number };
       if (!r.ok) {
         setDit({ ok: false, texte: t(`erreur_${c.error ?? "indisponible"}`) });
@@ -825,6 +832,7 @@ function Actes({ colloscope, onFait }: { colloscope: ColloscopeLu; onFait: () =>
 
   return (
     <div className="space-y-1.5">
+      {fenetre}
       <div className="flex flex-wrap items-center gap-1.5">
         <span className={cn("me-auto text-xs", etat === "integre" ? "text-primary font-medium" : "text-muted-foreground")}>
           {t(`colloscope_etat_${etat}`)}

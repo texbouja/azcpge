@@ -15,13 +15,14 @@ vi.mock('@/lib/sis/garde', () => ({
   exigerEcran: async () => ({ ok: true, garde: { adresse: 'staff@mpstar.ma', session: { roles: ['staff'] } } })
 }));
 vi.mock('@/lib/sis/configuration', () => ({ ConfigurationIncomplete: class {}, lireLaConfiguration: async () => ({ fuseau: 'x' }) }));
-vi.mock('@/lib/sis/horloge', () => ({ anneeScolaire: () => '2026-2027', jourDuCentre: () => '2026-09-27' }));
+vi.mock('@/lib/sis/horloge', () => ({ anneeScolaire: () => '2026-2027', jourDuCentre: () => '2026-09-27', heureMuraleDuCentre: () => '2026-09-27T10:00' }));
 
 const etat = {
   colloscope: null as Record<string, unknown> | null,
   courrier: vi.fn(),
   publications: [] as unknown[],
   integrations: 0,
+  depuis: undefined as string | undefined,
   sansFenetre: false
 };
 
@@ -35,9 +36,12 @@ vi.mock('@/lib/sis/colloscope-en-base', () => {
   return {
     IntegrationImpossible,
     colloscopesDeLAnnee: async () => (etat.colloscope ? [etat.colloscope] : []),
-    integrerLeColloscope: async () => {
+    porteeDuGeste: (depuis: string) => ({ depuis }),
+    bilanDeColle: () => ({ classes: [], chevauchements: [] }),
+    integrerLeColloscope: async (_b: unknown, _c: unknown, _a: unknown, _i: unknown, options: { portee?: { depuis: string } } = {}) => {
       if (etat.sansFenetre) throw new IntegrationImpossible('fenetre_absente');
       etat.integrations++;
+      etat.depuis = options.portee?.depuis;
       return { poser: [], corriger: [], retirer: [], detacher: [], inchangees: 0 };
     }
   };
@@ -93,6 +97,8 @@ describe('publier un colloscope', () => {
     etat.colloscope = { ...etat.colloscope, integreLe: null };
     expect((await PUT(requete({}), ctx)).status).toBe(200);
     expect(etat.integrations).toBe(1);
+    // Le passé ne bouge pas : l'intégration part de l'heure du geste.
+    expect(etat.depuis).toBe('2026-09-27 10:00');
   });
 
   it('prévient colleurs et élèves en copie cachée, puis publie', async () => {

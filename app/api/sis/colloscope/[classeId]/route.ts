@@ -15,8 +15,8 @@ import { baseSis } from '@/db/client';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
-import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
-import { collesDeLaClasse, colloscopesDeLAnnee, integrerLeColloscope, IntegrationImpossible } from '@/lib/sis/colloscope-en-base';
+import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
+import { bilanDeColle, collesDeLaClasse, colloscopesDeLAnnee, integrerLeColloscope, IntegrationImpossible, porteeDuGeste } from '@/lib/sis/colloscope-en-base';
 import { lundiDe } from '@/lib/sis/colles-dates';
 import { jourDecale } from '@/lib/sis/recurrence';
 import { logger } from '@/lib/logger';
@@ -60,17 +60,26 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
 
   const { garde } = verdict;
   const { classeId } = await contexte.params;
-  const corps = (await request.json().catch(() => ({}))) as { integrer?: unknown };
+  const corps = (await request.json().catch(() => ({}))) as { integrer?: unknown; semaine?: unknown };
   const integrer = corps.integrer !== false;
+  const semaine = typeof corps.semaine === 'string' && JOUR.test(corps.semaine) ? lundiDe(corps.semaine) : undefined;
+  const enApercu = request.nextUrl.searchParams.get('apercu') === '1';
 
   try {
     const base = baseSis();
     const { fuseau } = await lireLaConfiguration(base);
-    const annee = anneeScolaire(jourDuCentre(new Date(), fuseau));
+    const maintenant = new Date();
+    const annee = anneeScolaire(jourDuCentre(maintenant, fuseau));
     const colloscope = (await colloscopesDeLAnnee(base, annee, natureDeColloscope(request.nextUrl.searchParams.get('nature')))).find((c) => c.classeId === classeId);
     if (!colloscope) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
-    const r = await integrerLeColloscope(base, colloscope, annee, integrer);
+    // Le passé ne bouge pas : la portée part de l'heure du geste (0.03.3, lot C1).
+    const portee = porteeDuGeste(heureMuraleDuCentre(maintenant, fuseau).replace('T', ' '), semaine);
+    if (enApercu) {
+      const essai = await integrerLeColloscope(base, colloscope, annee, integrer, { portee, apercu: true });
+      return NextResponse.json({ apercu: bilanDeColle(colloscope.classe, essai, portee) });
+    }
+    const r = await integrerLeColloscope(base, colloscope, annee, integrer, { portee });
 
     await tracer({
       sujet: garde.adresse,
@@ -78,7 +87,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
       genre: 'ecriture',
       objet: 'colloscope',
       objetId: classeId,
-      detail: `${colloscope.classe} ${integrer ? 'intégré' : 'retiré des emplois du temps'} : ${r.poser.length} posée(s), ${r.corriger.length} corrigée(s), ${r.retirer.length} retirée(s), ${r.detacher.length} conservée(s)`
+      detail: `${colloscope.classe} ${integrer ? 'intégré' : 'retiré des emplois du temps'}${semaine ? ` (semaine du ${semaine})` : ` (à partir du ${portee.depuis.slice(0, 10)})`} : ${r.poser.length} posée(s), ${r.corriger.length} corrigée(s), ${r.retirer.length} retirée(s), ${r.detacher.length} conservée(s)`
     });
 
     return NextResponse.json({

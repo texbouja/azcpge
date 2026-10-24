@@ -19,8 +19,8 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { expedierCourrier } from '@/lib/sis/courrier';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
-import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
-import { colloscopesDeLAnnee, integrerLeColloscope, IntegrationImpossible } from '@/lib/sis/colloscope-en-base';
+import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
+import { bilanDeColle, colloscopesDeLAnnee, integrerLeColloscope, IntegrationImpossible, porteeDuGeste } from '@/lib/sis/colloscope-en-base';
 import { avisDeColloscope } from '@/lib/sis/colloscope-avis';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
@@ -38,7 +38,8 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
   try {
     const base = baseSis();
     const { fuseau } = await lireLaConfiguration(base);
-    const annee = anneeScolaire(jourDuCentre(new Date(), fuseau));
+    const maintenant = new Date();
+    const annee = anneeScolaire(jourDuCentre(maintenant, fuseau));
     const colloscope = (await colloscopesDeLAnnee(base, annee, natureDeColloscope(request.nextUrl.searchParams.get('nature')))).find((c) => c.classeId === classeId);
     if (!colloscope) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
@@ -59,6 +60,13 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
       return NextResponse.json({ publie: false });
     }
 
+    // Publier intègre l'année à partir de maintenant : le passé ne bouge pas (0.03.3, lot C1).
+    const portee = porteeDuGeste(heureMuraleDuCentre(maintenant, fuseau).replace('T', ' '));
+    if (request.nextUrl.searchParams.get('apercu') === '1') {
+      const essai = await integrerLeColloscope(base, colloscope, annee, true, { portee, apercu: true });
+      return NextResponse.json({ apercu: bilanDeColle(colloscope.classe, essai, portee) });
+    }
+
     const creds = await getStalwartCredentials(request);
     if (!creds) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
 
@@ -77,7 +85,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
     const prevenus = [...new Set([...colleurs, ...eleves].map((p) => p.email).filter(Boolean))];
 
     // L'emploi du temps d'abord : l'avis dit ce qu'il porte.
-    const integration = await integrerLeColloscope(base, colloscope, annee, true);
+    const integration = await integrerLeColloscope(base, colloscope, annee, true, { portee });
     await trace(
       `${colloscope.classe} intégré avant publication : ${integration.poser.length} posée(s), ${integration.corriger.length} corrigée(s), ${integration.retirer.length} retirée(s)`
     );

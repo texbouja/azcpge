@@ -27,9 +27,14 @@ interface BilanDeClasse {
 interface Bilan {
   classes: BilanDeClasse[];
   chevauchements: Array<{ classe: string; a: string; b: string; nombre: number; premier: string }>;
+  /** Les dates que le geste touche, quand il en a (les colles, 0.03.3). */
+  portee?: { du: string; au: string | null };
+  /** La route dit elle-même s'il faut confirmer. */
+  confirmer?: boolean;
 }
 
-const aConfirmer = (b: Bilan) => b.classes.some((c) => c.retirees > 0 || (c.preservees ?? 0) > 0) || b.chevauchements.length > 0;
+const aConfirmer = (b: Bilan) => b.confirmer ?? (b.classes.some((c) => c.retirees > 0 || (c.preservees ?? 0) > 0) || b.chevauchements.length > 0);
+const jjmm = (j: string) => `${j.slice(8, 10)}/${j.slice(5, 7)}`;
 const avecApercu = (url: string) => `${url}${url.includes("?") ? "&" : "?"}apercu=1`;
 
 export function useApercuDuTemps() {
@@ -74,6 +79,13 @@ function FenetreDuBilan({ bilan, onConfirme, onRenonce }: { bilan: Bilan; onConf
         <header className="flex items-center gap-2 border-b border-border px-4 py-3">
           <AlertTriangle className="w-4 h-4 text-amber-500" />
           <h2 className="text-base font-semibold">{t("apercu_titre")}</h2>
+          {bilan.portee && (
+            <span className="ms-auto text-xs tabular-nums text-muted-foreground">
+              {bilan.portee.au
+                ? t("apercu_du_au", { du: jjmm(bilan.portee.du), au: jjmm(bilan.portee.au) })
+                : t("apercu_a_partir_du", { du: jjmm(bilan.portee.du) })}
+            </span>
+          )}
         </header>
         <div className="space-y-3 px-4 py-3 text-sm">
           {touchees.length > 0 && (

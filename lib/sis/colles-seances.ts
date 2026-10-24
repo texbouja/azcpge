@@ -125,7 +125,7 @@ export interface SeancePosee {
   colleurId: string | null;
   salle: string | null;
   creneauColleId: string | null;
-  /** Appel fait ou reprise à la main : ce qui a eu lieu ne se réécrit pas. */
+  /** A servi — appel, absence, cahier, évaluation, planche, dépôt, rapport — ou reprise à la main : elle ne se réécrit pas. */
   figee: boolean;
 }
 
@@ -137,6 +137,19 @@ export interface Rapprochement {
   detacher: string[];
   inchangees: number;
 }
+
+/**
+ * **La portée d'un geste sur les colles** (0.03.3, lot C1) : à partir de
+ * `depuis` — l'heure murale du geste, jamais avant —, jusqu'au jour `au`
+ * compris. Hors d'elle, rien ne se pose, ne se corrige ni ne se retire : le
+ * passé ne bouge pas.
+ */
+export interface PorteeDeColle {
+  depuis: string;
+  au?: string;
+}
+
+const dansLaPortee = (p: PorteeDeColle | undefined, debut: string) => !p || (debut >= p.depuis && (!p.au || debut.slice(0, 10) <= p.au));
 
 /**
  * **Une colle a une identité : son créneau et sa semaine** (lot C2) — ce
@@ -156,15 +169,16 @@ const pareilles = (p: SeancePosee, v: SeanceVoulue) =>
   p.salle === v.salle &&
   p.creneauColleId === v.creneauId;
 
-export function rapprocher(voulues: SeanceVoulue[], posees: SeancePosee[]): Rapprochement {
+export function rapprocher(voulues: SeanceVoulue[], posees: SeancePosee[], portee?: PorteeDeColle): Rapprochement {
   const r: Rapprochement = { poser: [], corriger: [], retirer: [], detacher: [], inchangees: 0 };
-  const enJeu = posees;
+  const enJeu = posees.filter((p) => dansLaPortee(portee, p.debut));
   const creneaux = new Map(enJeu.filter((p) => p.creneauColleId).map((p) => [parCreneau(p.creneauColleId!, p.debut), p]));
   const heures = new Map(enJeu.map((p) => [parHeure(p), p]));
   const prises = new Set<string>();
   const vues = new Set<string>();
 
   for (const v of voulues) {
+    if (!dansLaPortee(portee, v.debut)) continue;
     const k = parCreneau(v.creneauId, v.debut);
     if (vues.has(k)) continue;
     vues.add(k);

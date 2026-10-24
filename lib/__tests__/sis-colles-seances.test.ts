@@ -90,6 +90,19 @@ describe('le rapprochement', () => {
     expect(r).toMatchObject({ poser: [], retirer: [], corriger: [{ id: 's1', voulue }] });
   });
 
+  it('le passé ne bouge pas : hors de la portée, rien ne se pose, ne se corrige ni ne se retire', () => {
+    const passee = posee({ salle: 'S9' });
+    const apres = { depuis: '2026-09-10 08:00:00' };
+    expect(rapprocher([voulue], [passee], apres)).toEqual({ poser: [], corriger: [], retirer: [], detacher: [], inchangees: 0 });
+    expect(rapprocher([], [passee], apres).retirer).toEqual([]);
+  });
+
+  it('une semaine seule : celles d’avant et d’après restent', () => {
+    const autre = posee({ id: 's2', debut: '2026-09-15 12:00:00', fin: '2026-09-15 13:00:00', groupeColle: 'G2' });
+    const r = rapprocher([], [posee(), autre], { depuis: '2026-09-07', au: '2026-09-13' });
+    expect(r.retirer).toEqual(['s1']);
+  });
+
   it('ce qui a eu lieu reste : détaché, jamais réécrit', () => {
     expect(rapprocher([], [posee({ figee: true })]).detacher).toEqual(['s1']);
     expect(rapprocher([voulue], [posee({ figee: true, salle: 'S9' })])).toMatchObject({ corriger: [], inchangees: 1 });

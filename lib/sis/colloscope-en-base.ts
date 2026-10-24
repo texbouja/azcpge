@@ -25,7 +25,8 @@ import { normaliserClasse } from '@/lib/sis/import-csv';
 import { colleurEcrit, horaireLu, jourLu, matiereLue, type FeuilleLue } from '@/lib/import/colloscope';
 import type { ColleurRapproche, ContexteColloscope, FeuilleVerifiee } from '@/lib/import/colloscope-verification';
 import type { ColleAjoutee, LigneCorrigee } from '@/lib/sis/colloscope-ligne';
-import { collesDatees, rapprocher, seancesVoulues, type ColleDatee, type Rapprochement, type SeanceVoulue } from '@/lib/sis/colles-seances';
+import { jourDecale } from '@/lib/sis/recurrence';
+import { collesDatees, rapprocher, seancesVoulues, type ColleDatee, type PorteeDeColle, type Rapprochement, type SeanceVoulue } from '@/lib/sis/colles-seances';
 import { retraitsDeColle, type Intervalle } from '@/lib/sis/colles-dates';
 import { NATURE_DE_LA_COLLE, type NatureDeColloscope } from '@/lib/sis/natures';
 import { cohortesParNomDe, groupesPortesDe, serieDe } from '@/lib/sis/groupes-de-serie';
@@ -419,6 +420,21 @@ export async function ajouterLaColle(
   return { ligneId: ligne, creneauId };
 }
 
+/**
+ * **Une colle a servi** (0.03.3, lot C1) : un appel, une absence, une entrée
+ * du cahier, ou ce que le colleur range par créneau et semaine — évaluation,
+ * planche, dépôt, clôture, publication des rapports.
+ */
+const aServiALaColle = sql<boolean>`(
+  EXISTS (SELECT 1 FROM presences pr WHERE pr.seance_id = ${seances.id})
+  OR EXISTS (SELECT 1 FROM cahier_entrees ce WHERE ce.seance_id = ${seances.id})
+  OR EXISTS (SELECT 1 FROM colles_evaluations x WHERE x.creneau_id = ${seances.creneauColleId} AND x.semaine = date_trunc('week', ${seances.debut})::date)
+  OR EXISTS (SELECT 1 FROM colles_planches x WHERE x.creneau_id = ${seances.creneauColleId} AND x.semaine = date_trunc('week', ${seances.debut})::date)
+  OR EXISTS (SELECT 1 FROM colles_depots x WHERE x.creneau_id = ${seances.creneauColleId} AND x.semaine = date_trunc('week', ${seances.debut})::date)
+  OR EXISTS (SELECT 1 FROM colles_clotures x WHERE x.creneau_id = ${seances.creneauColleId} AND x.semaine = date_trunc('week', ${seances.debut})::date)
+  OR EXISTS (SELECT 1 FROM colles_publications x WHERE x.creneau_id = ${seances.creneauColleId} AND x.semaine = date_trunc('week', ${seances.debut})::date)
+)`;
+
 export class IntegrationImpossible extends Error {
   constructor(readonly code: 'fenetre_absente') {
     super(code);
@@ -479,14 +495,16 @@ export async function collesDeLaClasse(base: Base, colloscope: ColloscopeLu, ann
 /**
  * **Intégrer le colloscope d'une classe** : les séances `colle` de la classe
  * deviennent celles que le colloscope et l'Agenda demandent, ni plus ni
- * moins. `integrer: false` les retire. Ce qui a eu lieu (appel fait, reprise
- * à la main) reste, détaché. Rend le rapprochement appliqué.
+ * moins, **dans la portée du geste** — l'année à partir de maintenant, ou une
+ * semaine (0.03.3, lot C1). `integrer: false` les retire. Ce qui a servi
+ * reste, détaché. `apercu` calcule sans écrire. Rend le rapprochement.
  */
 export async function integrerLeColloscope(
   base: Base,
   colloscope: ColloscopeLu,
   annee: string,
-  integrer: boolean
+  integrer: boolean,
+  { portee, apercu = false }: { portee?: PorteeDeColle; apercu?: boolean } = {}
 ): Promise<Rapprochement> {
   let voulues: SeanceVoulue[] = [];
 
@@ -512,8 +530,7 @@ export async function integrerLeColloscope(
         creneauColleId: seances.creneauColleId,
         appelLe: seances.appelLe,
         detachee: seances.detachee,
-        // Une absence ou une entrée du cahier, comme un appel, fige la colle (0.03.2).
-        porte: sql<boolean>`(EXISTS (SELECT 1 FROM presences pr WHERE pr.seance_id = ${seances.id}) OR EXISTS (SELECT 1 FROM cahier_entrees ce WHERE ce.seance_id = ${seances.id}))`
+        porte: aServiALaColle
       })
       .from(seances)
       .leftJoin(cohortes, eq(cohortes.id, seances.cohorteId))
@@ -521,8 +538,10 @@ export async function integrerLeColloscope(
 
     const r = rapprocher(
       voulues,
-      posees.map((p) => ({ ...p, figee: !!p.appelLe || p.detachee || !!p.porte }))
+      posees.map((p) => ({ ...p, figee: !!p.appelLe || p.detachee || !!p.porte })),
+      portee
     );
+    if (apercu) return r;
 
     if (r.retirer.length) await tx.delete(seances).where(inArray(seances.id, r.retirer));
     if (r.detacher.length) {
@@ -552,11 +571,36 @@ export async function integrerLeColloscope(
       );
     }
 
-    await tx
-      .update(colloscopes)
-      .set({ integreLe: integrer ? new Date() : null })
-      .where(and(eq(colloscopes.classeId, colloscope.classeId), eq(colloscopes.annee, annee), eq(colloscopes.nature, colloscope.nature)));
+    // Une semaine seule ne dit rien de l'année.
+    if (!portee?.au) {
+      await tx
+        .update(colloscopes)
+        .set({ integreLe: integrer ? new Date() : null })
+        .where(and(eq(colloscopes.classeId, colloscope.classeId), eq(colloscopes.annee, annee), eq(colloscopes.nature, colloscope.nature)));
+    }
 
     return r;
   });
 }
+
+/**
+ * **La portée d'*Intégrer*** (0.03.3, lot C1) : l'année à partir de l'heure
+ * du geste ; ou la semaine de `lundi`, sans ce qui en est déjà passé.
+ */
+export function porteeDuGeste(maintenant: string, lundi?: string): PorteeDeColle {
+  if (!lundi) return { depuis: maintenant };
+  const au = jourDecale(lundi, 6);
+  return { depuis: maintenant > lundi ? maintenant : lundi, au };
+}
+
+/** Le rapprochement, dans la forme de l'aperçu de l'emploi du temps : il se lit dans la même fenêtre. */
+export function bilanDeColle(classe: string, r: Rapprochement, portee: PorteeDeColle) {
+  return {
+    classes: [{ classe, posees: r.poser.length, retirees: r.retirer.length, corrigees: r.corriger.length, preservees: r.detacher.length }],
+    chevauchements: [],
+    portee: { du: portee.depuis.slice(0, 10), au: portee.au ?? null },
+    // Une colle qui bouge se voit d'un colleur et d'un groupe : tout changement se confirme.
+    confirmer: r.poser.length + r.retirer.length + r.corriger.length + r.detacher.length > 0
+  };
+}
+
