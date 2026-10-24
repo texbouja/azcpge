@@ -80,6 +80,23 @@ function inclusions(md: MarkdownIt) {
 }
 
 /**
+ * **Une ligne de plusieurs images se montre en miniatures** (0.63.1) : le
+ * paragraphe qui ne porte que des images — deux au moins — reçoit
+ * `md-vignettes` ; la visionneuse ouvre en grand celle qu'on touche. Une
+ * figure seule sur sa ligne reste à sa taille.
+ */
+function vignettes(state: { tokens: Array<{ type: string; content: string; children: Array<{ type: string; content: string }> | null; attrJoin: (nom: string, valeur: string) => void }> }) {
+  const t = state.tokens;
+  for (let i = 0; i + 1 < t.length; i++) {
+    if (t[i].type !== 'paragraph_open' || t[i + 1].type !== 'inline') continue;
+    const enfants = t[i + 1].children ?? [];
+    const images = enfants.filter((e) => e.type === 'inclusion' || e.type === 'image').length;
+    const seules = enfants.every((e) => e.type === 'inclusion' || e.type === 'image' || e.type === 'softbreak' || (e.type === 'text' && !e.content.trim()));
+    if (images >= 2 && seules) t[i].attrJoin('class', 'md-vignettes');
+  }
+}
+
+/**
  * **KaTeX, en cache** (0.32.3) : le rendu suit la frappe, et chaque formule
  * se recomposait à chaque touche — 96 formules, 120 ms par caractère. Une
  * formule inchangée se relit ici ; seule celle qu'on écrit se compose.
@@ -108,6 +125,7 @@ function moteur(options: OptionsDeRendu): MarkdownIt {
   const md = new MarkdownIt({ html: true, linkify: true, typographer: false });
   md.use(markdownItKatex, { katex: katexEnCache(options.macros ?? macrosDuPreambule()), throwOnError: false, enableMathBlockInHtml: true, enableMathInlineInHtml: true });
   md.use(inclusions);
+  md.core.ruler.push('vignettes', vignettes);
   // Un type du centre se nomme par son libellé ; ceux d'Obsidian gardent leur icône.
   const types = options.encadres ?? ENCADRES_INTEGRES;
   md.use(encadres, { icons: Object.fromEntries(types.map((t) => [t.nom, `<span class="callout-type-label">${echapper(t.libelle)}</span>`])) });

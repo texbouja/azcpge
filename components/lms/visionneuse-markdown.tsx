@@ -202,6 +202,14 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   useLiensDuTexte(cadre);
   const [presentation, setPresentation] = useState(false);
   const [pleinEcran, setPleinEcran] = useState(false);
+  /** L'image qu'on a touchée, ouverte en grand (0.63.1). */
+  const [agrandie, setAgrandie] = useState<{ src: string; alt: string } | null>(null);
+  useEffect(() => {
+    if (!agrandie) return;
+    const fermer = (e: KeyboardEvent) => e.key === "Escape" && setAgrandie(null);
+    window.addEventListener("keydown", fermer);
+    return () => window.removeEventListener("keydown", fermer);
+  }, [agrandie]);
   const [page, setPage] = useState(0);
   /** La table des matières (0.32.6), lue dans le rendu ; le titre où l'on lit ; la table ouverte, sur petit écran. */
   const [titres, setTitres] = useState<Array<{ id: string; niveau: number; texte: string }>>([]);
@@ -486,6 +494,11 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
                 ref={corps}
                 className="md-rendu"
                 onClick={(e) => {
+                  // Une image se touche : elle s'ouvre en grand.
+                  if (e.target instanceof HTMLImageElement && e.target.classList.contains("md-image") && !(e.ctrlKey || e.metaKey)) {
+                    setAgrandie({ src: e.target.src, alt: e.target.alt });
+                    return;
+                  }
                   if (!onRechercheInverse || !(e.ctrlKey || e.metaKey) || !corps.current) return;
                   const cible = cibleDuClic(corps.current, e.target);
                   if (!cible) return;
@@ -505,6 +518,13 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
           )}
         </div>
       )}
+      {agrandie &&
+        createPortal(
+          <div className="md-agrandie" role="dialog" aria-modal="true" aria-label={agrandie.alt} onClick={() => setAgrandie(null)}>
+            <img src={agrandie.src} alt={agrandie.alt} />
+          </div>,
+          document.body
+        )}
       {!presentation && cellules.map((hote) => createPortal(<CelluleDeCode code={codesDesCellules.get(hote) ?? ""} execution={execution} enregistrer={enregistreurDe(hote)} />, hote))}
     </div>
   );

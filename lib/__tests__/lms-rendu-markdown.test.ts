@@ -188,3 +188,16 @@ describe('l’illustration d’une publication du Mur (0.66)', () => {
     expect(html).toContain('href="https://py.mpstar.ma"');
   });
 });
+
+describe('une ligne de plusieurs images (0.63.1)', () => {
+  const images = new Map([['a.png', '/a'], ['b.png', '/b']]);
+
+  it('se montre en miniatures', () => {
+    expect(rendreMarkdown('![[a.png]] ![[b.png]]', { images })).toContain('<p class="md-vignettes">');
+  });
+
+  it('une figure seule reste à sa taille, une image dans une phrase aussi', () => {
+    expect(rendreMarkdown('![[a.png]]', { images })).not.toContain('md-vignettes');
+    expect(rendreMarkdown('Voir ![[a.png]] et ![[b.png]].', { images })).not.toContain('md-vignettes');
+  });
+});

@@ -194,6 +194,12 @@
 .md-rendu th { background: var(--color-muted); font-weight: 600; }
 .md-rendu hr { border: 0; border-top: 1px solid var(--color-border); margin: 1.5em 0; }
 .md-rendu .md-image { display: block; max-width: 100%; height: auto; margin: 0.8em auto; }
+/* Une ligne de plusieurs images : des miniatures, qui s'ouvrent en grand (0.63.1). */
+.md-rendu p.md-vignettes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8em 0; }
+.md-rendu p.md-vignettes .md-image { margin: 0; height: 13rem; width: auto; max-width: calc(50% - 0.25rem); object-fit: cover; object-position: top; border: 1px solid var(--color-border); border-radius: 0.6rem; cursor: zoom-in; }
+.md-rendu .md-image { cursor: zoom-in; }
+.md-agrandie { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgb(0 0 0 / 0.88); cursor: zoom-out; }
+.md-agrandie img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 0.5rem; }
 /* Une figure SVG (0.64) : un trait sombre sur fond transparent ; l'écran sombre l'inverse, ses teintes gardées. */
 .dark .md-rendu .md-figure { filter: invert(0.88) hue-rotate(180deg); }
 /* Une page de PDF incluse (0.19) : une feuille, à la largeur du texte, même en mode sombre. */
