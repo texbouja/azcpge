@@ -4733,6 +4733,8 @@
     "apercu_posees": "Added",
     "apercu_retirees": "Removed",
     "apercu_corrigees": "Moved",
+    "apercu_gardees": "Kept",
+    "apercu_gardees_aide": "Sessions this change would have removed, kept because they carry a roll call, an absence or a logbook entry",
     "apercu_chevauchements": "Overlaps",
     "apercu_dont_speciales": "{n} in special periods",
     "apercu_speciales_aide": "Sessions set during holidays, revision weeks or mock exams: the calculation removes them",

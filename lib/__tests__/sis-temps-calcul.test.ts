@@ -37,7 +37,7 @@ describe('l’emploi du temps d’un seul calcul (0.03.2)', () => {
 
   it('rien ne bouge quand tout est déjà là : mêmes séances, mêmes identifiants', () => {
     const e = calculerLaClasse({ ...vide, regles: [regle()], enBase: ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'].map((j) => enBase(j)) });
-    expect(e).toEqual({ aPoser: [], aRetirer: [], aCorriger: [], gardees: 0 });
+    expect(e).toEqual({ aPoser: [], aRetirer: [], aCorriger: [], gardees: 0, preservees: 0 });
   });
 
   it('pas de cours pendant une période spéciale, sauf règle qui l’accepte', () => {
@@ -58,6 +58,13 @@ describe('l’emploi du temps d’un seul calcul (0.03.2)', () => {
     expect(e.gardees).toBe(1);
     expect(e.aPoser.map((s) => s.debut.slice(0, 10))).not.toContain('2026-11-02');
     expect(e.aRetirer).toEqual([]);
+  });
+
+  it('une séance qui a servi, que le geste aurait retirée, se compte comme préservée', () => {
+    const appelee = enBase('2026-11-09', { aServi: true });
+    const e = calculerLaClasse({ ...vide, regles: [regle({ rrule: 'FREQ=WEEKLY;BYDAY=MO;UNTIL=20261102' })], enBase: [enBase('2026-11-02'), appelee] });
+    expect(e.aRetirer).toEqual([]);
+    expect(e.preservees).toBe(1);
   });
 
   it('une orpheline détachée sur le créneau garde son jour (le 7 sept. de MP1)', () => {

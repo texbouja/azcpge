@@ -23,6 +23,8 @@ export interface BilanDeClasse {
   speciales: number;
   corrigees: number;
   gardees: number;
+  /** Ce que le geste aurait retiré, gardé parce que cela a servi (appel, absence, cahier). */
+  preservees: number;
 }
 
 export interface Chevauchement {
@@ -141,7 +143,7 @@ export async function recalculerLesClasses(tx: Tx | Base, classeIds: string[]): 
       );
     }
 
-    bilan.classes.push({ classeId, classe: classe.nom, posees: ecart.aPoser.length, retirees: ecart.aRetirer.length, speciales: speciauxRetires, corrigees: ecart.aCorriger.length, gardees: ecart.gardees });
+    bilan.classes.push({ classeId, classe: classe.nom, posees: ecart.aPoser.length, retirees: ecart.aRetirer.length, speciales: speciauxRetires, corrigees: ecart.aCorriger.length, gardees: ecart.gardees, preservees: ecart.preservees });
 
     if (regles.length) {
       const apres = await tx

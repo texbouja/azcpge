@@ -20,6 +20,8 @@ interface BilanDeClasse {
   /** Parmi les retirées, celles des périodes spéciales que le calcul remet en règle. */
   speciales?: number;
   corrigees: number;
+  /** Ce que le geste aurait retiré, gardé parce que cela a servi. */
+  preservees?: number;
 }
 
 interface Bilan {
@@ -27,7 +29,7 @@ interface Bilan {
   chevauchements: Array<{ classe: string; a: string; b: string; nombre: number; premier: string }>;
 }
 
-const aConfirmer = (b: Bilan) => b.classes.some((c) => c.retirees > 0) || b.chevauchements.length > 0;
+const aConfirmer = (b: Bilan) => b.classes.some((c) => c.retirees > 0 || (c.preservees ?? 0) > 0) || b.chevauchements.length > 0;
 const avecApercu = (url: string) => `${url}${url.includes("?") ? "&" : "?"}apercu=1`;
 
 export function useApercuDuTemps() {
@@ -65,7 +67,7 @@ export function useApercuDuTemps() {
 
 function FenetreDuBilan({ bilan, onConfirme, onRenonce }: { bilan: Bilan; onConfirme: () => void; onRenonce: () => void }) {
   const t = useTranslations("sis");
-  const touchees = bilan.classes.filter((c) => c.posees || c.retirees || c.corrigees);
+  const touchees = bilan.classes.filter((c) => c.posees || c.retirees || c.corrigees || c.preservees);
   return (
     <Superposition>
       <div className="w-full max-w-md max-h-full overflow-y-auto rounded-lg border border-border bg-background shadow-lg">
@@ -82,6 +84,7 @@ function FenetreDuBilan({ bilan, onConfirme, onRenonce }: { bilan: Bilan; onConf
                   <th className="text-end font-normal">{t("apercu_posees")}</th>
                   <th className="text-end font-normal">{t("apercu_retirees")}</th>
                   <th className="text-end font-normal">{t("apercu_corrigees")}</th>
+                  <th className="text-end font-normal" title={t("apercu_gardees_aide")}>{t("apercu_gardees")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -98,6 +101,7 @@ function FenetreDuBilan({ bilan, onConfirme, onRenonce }: { bilan: Bilan; onConf
                       )}
                     </td>
                     <td className="text-end">{c.corrigees || "—"}</td>
+                    <td className="text-end" title={t("apercu_gardees_aide")}>{c.preservees || "—"}</td>
                   </tr>
                 ))}
               </tbody>

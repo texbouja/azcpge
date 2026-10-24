@@ -4733,6 +4733,8 @@
     "apercu_posees": "Posées",
     "apercu_retirees": "Retirées",
     "apercu_corrigees": "Déplacées",
+    "apercu_gardees": "Gardées",
+    "apercu_gardees_aide": "Séances que le geste aurait retirées, gardées parce qu’elles portent un appel, une absence ou une entrée du cahier",
     "apercu_chevauchements": "Chevauchements",
     "apercu_dont_speciales": "dont {n} en période spéciale",
     "apercu_speciales_aide": "Séances posées pendant des vacances, concentrations ou concours blancs : le calcul les retire",

@@ -69,6 +69,8 @@ export interface Ecart {
   aCorriger: Array<{ id: string; debut: string; fin: string; salle: string | null; matiereId: string | null; type: string; cohorteId: string | null }>;
   /** Les séances qui ont servi, laissées où elles sont. */
   gardees: number;
+  /** Parmi elles, celles que le calcul aurait retirées : le geste les garde parce qu'elles ont servi. */
+  preservees: number;
 }
 
 export interface EntreeDuCalcul {
@@ -104,7 +106,7 @@ export function occurrencesVoulues(r: RegleACalculer, speciales: PeriodeDeLaClas
 }
 
 export function calculerLaClasse(e: EntreeDuCalcul): Ecart {
-  const ecart: Ecart = { aPoser: [], aRetirer: [], aCorriger: [], gardees: 0 };
+  const ecart: Ecart = { aPoser: [], aRetirer: [], aCorriger: [], gardees: 0, preservees: 0 };
   for (const r of e.regles) {
     const siennes = e.enBase.filter((s) => s.regleId === r.id);
     const servies = siennes.filter((s) => s.aServi);
@@ -116,7 +118,11 @@ export function calculerLaClasse(e: EntreeDuCalcul): Ecart {
     const pris = new Set(servies.map((s) => jour(s.debut)));
     for (const o of orphelines) if (seCroisent({ debut: heure(o.debut), fin: heure(o.fin) }, { debut: r.heureDebut, fin: r.heureFin })) pris.add(jour(o.debut));
 
-    const voulues = occurrencesVoulues(r, e.speciales, e.remplacantes).filter((o) => !pris.has(jour(o.debut)));
+    const toutesVoulues = occurrencesVoulues(r, e.speciales, e.remplacantes);
+    const joursVoulus = new Set(toutesVoulues.map((o) => jour(o.debut)));
+    // Une séance qui a servi, un jour où la règle ne veut plus rien : elle reste, et se dit.
+    ecart.preservees += servies.filter((s) => !joursVoulus.has(jour(s.debut))).length;
+    const voulues = toutesVoulues.filter((o) => !pris.has(jour(o.debut)));
     const parJour = new Map<string, SeanceEnBase[]>();
     for (const s of libres) parJour.set(jour(s.debut), [...(parJour.get(jour(s.debut)) ?? []), s]);
 
