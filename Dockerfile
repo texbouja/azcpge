@@ -21,7 +21,11 @@ ENV NEXT_PUBLIC_DEFAULT_LOCALE=$NEXT_PUBLIC_DEFAULT_LOCALE
 # `git rev-parse` inside the build can't find it - CI must pass it in.
 ARG GIT_COMMIT=unknown
 ENV GIT_COMMIT=$GIT_COMMIT
-RUN npx next build --webpack
+# Le cache de compilation de Next survit d'une construction à l'autre
+# (0.10.10) : seul ce qui a changé se recompile. Il vit dans le cache de
+# BuildKit, hors de l'image ; `docker builder prune --filter
+# type=exec.cachemount` le vide.
+RUN --mount=type=cache,id=azcpge-next-cache,target=/app/.next/cache npx next build --webpack
 
 FROM node:24-alpine@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1 AS runner
 
