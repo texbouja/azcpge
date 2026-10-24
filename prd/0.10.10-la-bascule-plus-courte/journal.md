@@ -7,3 +7,5 @@
 **Chemin écarté — vitest en threads.** Mesuré à blanc : 154 s contre 157 s, et 8 tests cassés (4 fichiers). Le temps est au chargement des modules (384 s cumulées), que les threads ne partagent pas davantage.
 
 **Mesure — les tests (C).** Avant : ~195 s, jsdom 320 s cumulées. Après : 157 s, jsdom 122 s ; 502 fichiers, 5 379 tests, les mêmes.
+
+**Mesure — la bascule (A, B, C).** Première bascule, cache de Next vide : 361 s de bout en bout ; `next build` 141 s (contre ~210 s), le typecheck n'y étant plus refait. Une construction à blanc après la modification d'une ligne (image `azcpge:mesure`, retirée ensuite ; fichier rétabli) : 104 s, compilation 49 s contre 96 s cache vide. Une bascule ordinaire devrait donc tenir en 5 à 6 minutes, contre 8 à 9.
