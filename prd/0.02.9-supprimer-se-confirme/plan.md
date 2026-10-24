@@ -31,12 +31,7 @@ pour une suppression, il demande toujours, même quand rien ne se retire.
 | Barèmes | retirer une matière d'un barème |
 | TIPE | retirer un encadrement ; retirer une pièce ; retirer une demande |
 | Cahier de textes | retirer une pièce |
-| Scan | retirer un scan |
 | Sécurité du socle | retirer une clé d'accès |
-| Contacts | supprimer un contact |
-| Calendrier | supprimer une tâche |
-| Réglages | supprimer un mot-clé ; retirer un expéditeur de confiance ; retirer un partage ; retirer une clé ou une session |
-| Administration | effacer un fichier de l'habillage ; effacer un plafond |
 
 Déjà confirmés : événements et calendriers, dossiers, modèles, identités,
 applications du menu, groupes de contacts, contacts en lot, publications,
@@ -51,7 +46,13 @@ ce qui s'efface pour de bon.
   *Annuler* rend tout.
 - *Annuler* dans la barre de l'Emploi du temps : il défait un geste.
 - Ôter un marque-page, terminer une session d'assistance : ni l'un ni
-  l'autre n'efface de donnée.
+  l'autre n'efface de donnée. Ôter une page d'un scan pas encore envoyé :
+  une ligne de formulaire.
+- **Le code de Bulwark** (Sadik, 25 oct. : « on ne touche pas au code de
+  Bulwark pour ce chantier ») : contacts, tâches, réglages du webmail,
+  administration gardent leur comportement — supprimer un contact, une
+  tâche, un mot-clé, un expéditeur de confiance, un partage, un fichier
+  d'habillage y part encore d'un clic.
 
 ## 5. À trancher
 
@@ -66,5 +67,4 @@ ce qui s'efface pour de bon.
 | --- | --- |
 | 1 | SIS : Agenda, Emploi du temps, cohortes, barèmes, TIPE, simulations |
 | 2 | LMS, scan, sécurité du socle |
-| 3 | le webmail : contacts, tâches, réglages, administration |
-| 4 | bascule ; recette sur téléphone |
+| 3 | bascule ; recette sur téléphone |
