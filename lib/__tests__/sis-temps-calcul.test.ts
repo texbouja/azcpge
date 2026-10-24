@@ -83,6 +83,25 @@ describe('l’emploi du temps d’un seul calcul (0.03.2)', () => {
   });
 });
 
+describe('un geste ne calcule que ce qu’il désigne', () => {
+  const speciales = [{ debutLe: '2026-11-16', finLe: '2026-11-22', heureDebut: '00:00', heureFin: '23:59' }];
+  const enPlace = ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'].map((j) => enBase(j));
+
+  it('une règle entre deux dates ne touche pas une vacance hors de ces dates', () => {
+    const e = calculerLaClasse({ ...vide, speciales, regles: [regle({ exdates: '2026-11-09' })], enBase: enPlace }, { regleIds: ['r'], du: '2026-11-09', au: '2026-11-15' });
+    expect(e.aRetirer).toEqual(['s-2026-11-09']);
+  });
+
+  it('une autre règle de la classe n’est pas regardée', () => {
+    const e = calculerLaClasse({ ...vide, speciales, regles: [regle()], enBase: enPlace }, { regleIds: ['autre'] });
+    expect(e).toEqual({ aPoser: [], aRetirer: [], aCorriger: [], gardees: 0, preservees: 0 });
+  });
+
+  it('sans portée, toute l’année se remet en règle', () => {
+    expect(calculerLaClasse({ ...vide, speciales, regles: [regle()], enBase: enPlace }).aRetirer).toEqual(['s-2026-11-16']);
+  });
+});
+
 describe('les chevauchements', () => {
   it('deux règles sur le même créneau, pour la classe entière', () => {
     const c = chevauchements([

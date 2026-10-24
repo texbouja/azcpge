@@ -193,9 +193,9 @@ export async function POST(request: NextRequest) {
       return [classeId];
     };
 
-    if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, poser) });
+    if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, poser, { regleIds: [id] }) });
 
-    const bilan = await base.transaction(async (tx) => recalculerLesClasses(tx, await poser(tx)));
+    const bilan = await base.transaction(async (tx) => recalculerLesClasses(tx, await poser(tx), { regleIds: [id] }));
     const posees = bilan.classes.reduce((n, x) => n + x.posees, 0);
 
     await tracer({
@@ -253,8 +253,8 @@ export async function DELETE(request: NextRequest) {
         await tx.update(reglesSeance).set({ exdates: [...ecartes].sort().join(',') || null }).where(eq(reglesSeance.id, id));
         return [regle.classeId];
       };
-      if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, ecarter) });
-      const bilan = await base.transaction(async (tx) => recalculerLesClasses(tx, await ecarter(tx)));
+      if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, ecarter, { regleIds: [id], du, au }) });
+      const bilan = await base.transaction(async (tx) => recalculerLesClasses(tx, await ecarter(tx), { regleIds: [id], du, au }));
       const retirees = bilan.classes.reduce((n, x) => n + x.retirees, 0);
       await tracer({
         sujet: garde.adresse,
@@ -290,7 +290,7 @@ export async function DELETE(request: NextRequest) {
     if (request.nextUrl.searchParams.get('apercu') === '1') {
       const avant = (await base.select({ id: seances.id }).from(seances).where(and(eq(seances.regleId, id), not(aServi)))).length;
       const servies = (await base.select({ id: seances.id }).from(seances).where(and(eq(seances.regleId, id), aServi))).length;
-      const b = await apercu(base, retirerTout);
+      const b = await apercu(base, retirerTout, { regleIds: [id] });
       // Le calcul ne voit plus la règle : ses séances retirées, et celles qu'elle garde parce qu'elles ont servi, se comptent ici.
       return NextResponse.json({
         apercu: { ...b, classes: b.classes.map((c) => (c.classeId === regle.classeId ? { ...c, retirees: c.retirees + avant, preservees: (c.preservees ?? 0) + servies } : c)) }
@@ -298,7 +298,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     await base.transaction(async (tx) => {
-      await recalculerLesClasses(tx, await retirerTout(tx));
+      await recalculerLesClasses(tx, await retirerTout(tx), { regleIds: [id] });
     });
 
     await tracer({

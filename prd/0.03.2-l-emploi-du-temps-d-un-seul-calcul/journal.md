@@ -69,3 +69,14 @@ portait encore la démonstration (4 règles, 100 séances), écartée. Après :
 reporte les 338 séances des périodes spéciales que le nettoyage avait
 retirées. Le premier geste sur une classe les retirera de nouveau ; l'aperçu
 les comptera dans « Retirées ».
+
+**Contradiction — un aperçu qui parlait de vacances pour un lundi.** Chaque
+geste recalculait toute la classe, et remettait en règle au passage ce qui
+traînait ailleurs dans l'année : le premier retrait du 26 oct. sur une
+classe annonçait 45 séances « dont 44 en période spéciale », les suivants 1
+(Sadik : « Pourquoi parler de périodes spéciales alors qu'elles sont en
+dehors de la période désignée »). Un geste ne calcule plus que ce qu'il
+désigne : sa règle, entre ses dates ; une période de l'Agenda, ses classes
+entre ses dates. Le recalcul de toute l'année reste un geste à part
+(`scripts/az/temps-recalculer-tout.ts`). Il reste 185 séances des MPSI dans
+des périodes spéciales depuis la restauration.

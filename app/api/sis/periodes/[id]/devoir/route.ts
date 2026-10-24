@@ -157,10 +157,11 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
       return classesDeLaPeriodeDuCalcul(tx, id);
     };
 
-    if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, geste) });
+    const portee = { du: periode.debutLe, au: periode.finLe };
+    if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, geste, portee) });
 
     await base.transaction(async (tx) => {
-      await recalculerLesClasses(tx, await geste(tx));
+      await recalculerLesClasses(tx, await geste(tx), portee);
     });
     const sort = etat;
 

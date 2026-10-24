@@ -233,10 +233,12 @@ export async function POST(request: NextRequest) {
       return voulues;
     };
 
-    if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, geste) });
+    // Le geste ne calcule que ses jours.
+    const portee = { du: debutLe, au: finLe };
+    if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, geste, portee) });
 
     await base.transaction(async (tx) => {
-      await recalculerLesClasses(tx, await geste(tx));
+      await recalculerLesClasses(tx, await geste(tx), portee);
     });
 
     await tracer({

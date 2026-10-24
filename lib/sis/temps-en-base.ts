@@ -2,7 +2,7 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { classes, matieres, periodes, periodesClasses, reglesSeance, seances } from '@/db/schema';
 import { descendEnSeances, MOT_DE_LA_NATURE, NATURES_DE_REGLE, estUneNature } from '@/lib/sis/natures';
-import { calculerLaClasse, chevauchements, NATURES_SPECIALES, type PeriodeDeLaClasse, type SeanceEnBase } from '@/lib/sis/temps-calcul';
+import { calculerLaClasse, chevauchements, dansLaPortee, NATURES_SPECIALES, type PeriodeDeLaClasse, type Portee, type SeanceEnBase } from '@/lib/sis/temps-calcul';
 
 type Base = ReturnType<typeof baseSis>;
 type Tx = Parameters<Parameters<Base['transaction']>[0]>[0];
@@ -60,7 +60,7 @@ async function periodesDeLaClasse(tx: Tx | Base, classeId: string) {
 }
 
 /** **Recalcule ces classes et écrit la différence.** Rend le bilan, chevauchements compris. */
-export async function recalculerLesClasses(tx: Tx | Base, classeIds: string[]): Promise<BilanDuCalcul> {
+export async function recalculerLesClasses(tx: Tx | Base, classeIds: string[], portee?: Portee): Promise<BilanDuCalcul> {
   const bilan: BilanDuCalcul = { classes: [], chevauchements: [] };
   for (const classeId of [...new Set(classeIds)]) {
     const [classe] = await tx.select({ nom: classes.nom }).from(classes).where(eq(classes.id, classeId)).limit(1);
@@ -127,7 +127,7 @@ export async function recalculerLesClasses(tx: Tx | Base, classeIds: string[]): 
       );
     const enBase: SeanceEnBase[] = [...desRegles, ...orphelines].map((s) => ({ ...s, aServi: !!s.aServi }));
 
-    const ecart = calculerLaClasse({ regles, speciales, remplacantes, enBase });
+    const ecart = calculerLaClasse({ regles, speciales, remplacantes, enBase }, portee);
     const annee = new Map(regles.map((r) => [r.id, r.annee]));
 
     const jourDe = new Map(enBase.map((s) => [s.id, s.debut.slice(0, 10)]));
@@ -154,7 +154,10 @@ export async function recalculerLesClasses(tx: Tx | Base, classeIds: string[]): 
           regles.map((r) => r.id)
         ));
       const nom = new Map(regles.map((r) => [r.id, libelleDeRegle(r)]));
-      for (const c of chevauchements(apres)) bilan.chevauchements.push({ classe: classe.nom, a: nom.get(c.a) ?? c.a, b: nom.get(c.b) ?? c.b, nombre: c.nombre, premier: c.premier });
+      // Les chevauchements que le geste touche : ceux de ses règles, dans ses dates.
+      const vus = apres.filter((x) => dansLaPortee(portee, x.debut.slice(0, 10)));
+      const siens = (c: { a: string; b: string }) => !portee?.regleIds || portee.regleIds.includes(c.a) || portee.regleIds.includes(c.b);
+      for (const c of chevauchements(vus).filter(siens)) bilan.chevauchements.push({ classe: classe.nom, a: nom.get(c.a) ?? c.a, b: nom.get(c.b) ?? c.b, nombre: c.nombre, premier: c.premier });
     }
   }
   return bilan;
@@ -175,11 +178,11 @@ class Apercu extends Error {
  * **L'aperçu d'un geste** : il s'exécute en entier, le calcul compris, dans
  * une transaction qui ne s'écrit jamais. Rend le bilan de ce qu'il ferait.
  */
-export async function apercu(base: Base, geste: (tx: Tx) => Promise<string[]>): Promise<BilanDuCalcul> {
+export async function apercu(base: Base, geste: (tx: Tx) => Promise<string[]>, portee?: Portee): Promise<BilanDuCalcul> {
   try {
     await base.transaction(async (tx) => {
       const classeIds = await geste(tx);
-      throw new Apercu(await recalculerLesClasses(tx, classeIds));
+      throw new Apercu(await recalculerLesClasses(tx, classeIds, portee));
     });
   } catch (e) {
     if (e instanceof Apercu) return e.bilan;

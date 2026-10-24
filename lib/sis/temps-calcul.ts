@@ -105,10 +105,25 @@ export function occurrencesVoulues(r: RegleACalculer, speciales: PeriodeDeLaClas
   });
 }
 
-export function calculerLaClasse(e: EntreeDuCalcul): Ecart {
+/**
+ * **La portée d'un geste** : un geste ne calcule que ce qu'il désigne — une
+ * règle, une règle entre deux dates, ou toutes les règles de la classe entre
+ * les dates d'une période (Sadik, 24 oct. : un aperçu qui parlait de
+ * vacances pour un geste d'un seul lundi déroutait).
+ */
+export interface Portee {
+  regleIds?: string[];
+  du?: string;
+  au?: string;
+}
+
+export const dansLaPortee = (p: Portee | undefined, j: string) => (!p?.du || j >= p.du) && (!p?.au || j <= p.au);
+
+export function calculerLaClasse(e: EntreeDuCalcul, portee?: Portee): Ecart {
   const ecart: Ecart = { aPoser: [], aRetirer: [], aCorriger: [], gardees: 0, preservees: 0 };
   for (const r of e.regles) {
-    const siennes = e.enBase.filter((s) => s.regleId === r.id);
+    if (portee?.regleIds && !portee.regleIds.includes(r.id)) continue;
+    const siennes = e.enBase.filter((s) => s.regleId === r.id && dansLaPortee(portee, jour(s.debut)));
     const servies = siennes.filter((s) => s.aServi);
     const libres = siennes.filter((s) => !s.aServi);
     ecart.gardees += servies.length;
@@ -118,7 +133,7 @@ export function calculerLaClasse(e: EntreeDuCalcul): Ecart {
     const pris = new Set(servies.map((s) => jour(s.debut)));
     for (const o of orphelines) if (seCroisent({ debut: heure(o.debut), fin: heure(o.fin) }, { debut: r.heureDebut, fin: r.heureFin })) pris.add(jour(o.debut));
 
-    const toutesVoulues = occurrencesVoulues(r, e.speciales, e.remplacantes);
+    const toutesVoulues = occurrencesVoulues(r, e.speciales, e.remplacantes).filter((o) => dansLaPortee(portee, jour(o.debut)));
     const joursVoulus = new Set(toutesVoulues.map((o) => jour(o.debut)));
     // Une séance qui a servi, un jour où la règle ne veut plus rien : elle reste, et se dit.
     ecart.preservees += servies.filter((s) => !joursVoulus.has(jour(s.debut))).length;

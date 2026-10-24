@@ -103,11 +103,11 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
         return { plan: p, classes: [avant.classeId] };
       };
       if (request.nextUrl.searchParams.get('apercu') === '1') {
-        return NextResponse.json({ apercu: await apercu(base, async (tx) => (await reamenager(tx)).classes) });
+        return NextResponse.json({ apercu: await apercu(base, async (tx) => (await reamenager(tx)).classes, { regleIds: [id], du, au }) });
       }
       const { plan } = await base.transaction(async (tx) => {
         const r = await reamenager(tx);
-        await recalculerLesClasses(tx, r.classes);
+        await recalculerLesClasses(tx, r.classes, { regleIds: [id], du, au });
         return r;
       });
       await tracer({
@@ -152,9 +152,9 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       return [classeId, avant.classeId];
     };
 
-    if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, corriger) });
+    if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, corriger, { regleIds: [id] }) });
 
-    const bilan = await base.transaction(async (tx) => recalculerLesClasses(tx, await corriger(tx)));
+    const bilan = await base.transaction(async (tx) => recalculerLesClasses(tx, await corriger(tx), { regleIds: [id] }));
     const gardees = bilan.classes.reduce((n, x) => n + x.gardees, 0);
 
     await tracer({

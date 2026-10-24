@@ -212,11 +212,13 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       // revient, une période spéciale déplacée déplace ce qu'elle écarte (0.03.2).
       return [...classesAvant, ...(voulues ?? [])];
     };
+    // Le geste ne calcule que ses jours : ceux d'avant et ceux d'après.
+    const portee = { du: [avant.debutLe, debutLe].sort()[0], au: [avant.finLe, finLe].sort()[1] };
 
-    if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, geste) });
+    if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, geste, portee) });
 
     await base.transaction(async (tx) => {
-      await recalculerLesClasses(tx, await geste(tx));
+      await recalculerLesClasses(tx, await geste(tx), portee);
     });
 
     await tracer({
@@ -287,10 +289,11 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
       else posees = await poserLesSeances(tx, periode, periode.matiereId);
       return classesDuCalcul(tx, id);
     };
+    const portee = { du: periode.debutLe, au: periode.finLe };
 
-    if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, geste) });
+    if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, geste, portee) });
 
-    const bilan = await base.transaction(async (tx) => recalculerLesClasses(tx, await geste(tx)));
+    const bilan = await base.transaction(async (tx) => recalculerLesClasses(tx, await geste(tx), portee));
 
     await tracer({
       sujet: garde.adresse,
@@ -362,7 +365,7 @@ export async function DELETE(request: NextRequest, contexte: { params: Promise<{
       await tx.delete(periodesClasses).where(eq(periodesClasses.periodeId, id));
       await tx.delete(periodes).where(eq(periodes.id, id));
       // Ce qu'elle remplaçait, ou écartait, revient (0.03.2).
-      await recalculerLesClasses(tx, sesClasses);
+      await recalculerLesClasses(tx, sesClasses, { du: periode.debutLe, au: periode.finLe });
     });
 
     await tracer({
