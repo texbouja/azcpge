@@ -25,8 +25,9 @@ septembre), et le code avec elle.
 | B | `next build` ne refait pas le typecheck **quand la bascule l'a fait** (`--build-arg TYPES_VERIFIES=1`) ; sans l'argument — un centre qui construit l'image à la main —, il le fait | `Dockerfile`, `next.config.ts`, `scripts/bascule.sh` | ~70 s |
 | C | les tests de `lib/__tests__` tournent sans jsdom, sauf ceux qui touchent au navigateur (liste dans `vitest.config.ts`) ; composants, hooks, stores gardent jsdom | `vitest.config.ts` | ~2 min |
 
-Aucune porte n'est retirée : le typecheck, le lint et toute la suite
-passent toujours avant que l'image parte.
+Aucune porte n'est retirée : le typecheck, le lint et les tests passent
+toujours avant que l'image parte — depuis le lot 3, ceux que touchent les
+changements.
 
 ## 2 bis. Les tests que touchent les changements (lot 3)
 
