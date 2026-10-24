@@ -5,6 +5,8 @@ import { Loader2, Save, Trash2, Pencil } from 'lucide-react';
 import { apiFetch } from '@/lib/browser-navigation';
 import { formatFileSize } from '@/lib/utils';
 import type { Module } from '@/lib/sis/module-plafonds';
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 
 /**
  * **Limits** — the pages of a scan, and the storage ceilings (0.10.4, lot 5),
@@ -120,6 +122,7 @@ export function PlafondsTab() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [aligne, setAligne] = useState<number | null>(null);
   const [saisie, setSaisie] = useState({ adresse: '', quota: '', plafond: '' });
+  const { dialogProps: confirmation, confirm: demander } = useConfirmDialog();
   const [enCours, setEnCours] = useState(false);
 
   const charger = useCallback(async () => {
@@ -149,6 +152,7 @@ export function PlafondsTab() {
 
   return (
     <div className="space-y-6">
+      <ConfirmDialog {...confirmation} />
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h1 className="text-2xl font-semibold text-foreground">Limits</h1>
         {aligne !== null && <span className="text-xs text-muted-foreground tabular-nums" title="Stalwart accounts updated">{aligne} aligned</span>}
@@ -198,7 +202,9 @@ export function PlafondsTab() {
             <button type="button" title="Edit" className="p-1.5 rounded hover:bg-muted" onClick={() => setSaisie({ adresse: p.adresse, quota: versMo(p.quota), plafond: versMo(p.plafond) })}>
               <Pencil className="w-4 h-4" />
             </button>
-            <button type="button" title="Remove" className="p-1.5 rounded hover:bg-muted text-destructive" onClick={() => void poser({ adresse: p.adresse, quota: null, plafond: null })}>
+            <button type="button" title="Remove" className="p-1.5 rounded hover:bg-muted text-destructive" onClick={async () => {
+              if (await demander({ title: 'Remove', message: p.adresse, confirmText: 'Remove', variant: 'destructive' })) void poser({ adresse: p.adresse, quota: null, plafond: null });
+            }}>
               <Trash2 className="w-4 h-4" />
             </button>
           </div>

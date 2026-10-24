@@ -32,6 +32,7 @@ pour une suppression, il demande toujours, même quand rien ne se retire.
 | TIPE | retirer un encadrement ; retirer une pièce ; retirer une demande |
 | Cahier de textes | retirer une pièce |
 | Sécurité du socle | retirer une clé d'accès |
+| Administration · plafonds | effacer le plafond d'une adresse (code maison, 0.10.4) |
 
 Déjà confirmés : événements et calendriers, dossiers, modèles, identités,
 applications du menu, groupes de contacts, contacts en lot, publications,
