@@ -11,3 +11,5 @@
 **Recette.** Au téléphone sous le compte de recette (`staff`), écritures coupées : la tâche *Réclamation* dans *Mes tâches*, la réclamation ouverte depuis elle, avec sa réponse. Deux défauts vus et corrigés : l'en-tête de la fenêtre et son lien (« — », « Saisie des notes ») après la levée de l'absence. En usage réel, Sadik clôt la réclamation sous un compte de la direction le 24 oct. à 19 h 08 : la tâche disparaît, le Journal note l'ouverture (reportée) et la clôture. Mot de passe et sessions de recette détruits, captures effacées.
 
 **Contradiction — le *Journal* n'est ouvert qu'à la direction et à `admin`** (son réglage d'origine, 0.18), pas à l'administration (`staff`). Laissé tel quel ; à ouvrir si Sadik le veut.
+
+**Question → réponse (Sadik).** Le *Journal* ne s'ouvre pas à l'administration. Pas de courrier pour la direction (§ 3, recommandation retenue). Rien à changer : c'est l'état en ligne.
