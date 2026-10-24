@@ -1,4 +1,3 @@
-import { readdirSync } from 'fs';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'path';
@@ -45,9 +44,7 @@ const DOM_DANS_LIB = new Set([
 ]);
 
 const LIB = 'lib/__tests__';
-const libEnNode = readdirSync(path.resolve(__dirname, LIB))
-  .filter((f) => /\.test\.tsx?$/.test(f) && !DOM_DANS_LIB.has(f))
-  .map((f) => `${LIB}/${f}`);
+const libEnDom = [...DOM_DANS_LIB].map((f) => `${LIB}/${f}`);
 
 // integration/** is the dockerized Playwright suite (run via
 // `npm run test:integration`); examples/** is untracked sample code; and
@@ -70,9 +67,12 @@ export default defineConfig({
     // règle que la patience du harnais.
     testTimeout: 15_000,
     exclude: EXCLUS,
+    // Des motifs, non des listes de fichiers : `--changed` qui ne trouve rien
+    // les affiche, et la bascule les lit (0.10.10, lot 3).
     projects: [
-      { extends: true, test: { name: 'node', environment: 'node', include: libEnNode, exclude: EXCLUS } },
-      { extends: true, test: { name: 'dom', environment: 'jsdom', include: ['**/*.{test,spec}.?(c|m)[jt]s?(x)'], exclude: [...EXCLUS, ...libEnNode] } },
+      { extends: true, test: { name: 'node', environment: 'node', include: [`${LIB}/*.test.ts?(x)`], exclude: [...EXCLUS, ...libEnDom] } },
+      { extends: true, test: { name: 'dom', environment: 'jsdom', include: ['**/*.{test,spec}.?(c|m)[jt]s?(x)'], exclude: [...EXCLUS, `${LIB}/*.test.ts?(x)`] } },
+      { extends: true, test: { name: 'dom-lib', environment: 'jsdom', include: libEnDom, exclude: EXCLUS } },
     ],
   },
   resolve: {

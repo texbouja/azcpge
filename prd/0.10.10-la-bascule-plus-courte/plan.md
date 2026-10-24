@@ -28,6 +28,23 @@ septembre), et le code avec elle.
 Aucune porte n'est retirée : le typecheck, le lint et toute la suite
 passent toujours avant que l'image parte.
 
+## 2 bis. Les tests que touchent les changements (lot 3)
+
+Sadik, 25 oct., après une erreur que la suite n'avait pas vue : « À refaire
+des tests déjà faits, sur du code qui n'a pas été touché, voilà ce que j'en
+pense. »
+
+La bascule note le commit qu'elle met en ligne (`commit-en-ligne`, dans
+l'état de `deploy`). La suivante ne lance que les tests des fichiers
+modifiés depuis — engagés ou non —, en suivant leurs imports (`vitest
+--changed`) ; une modification de la configuration de vitest ou des
+dépendances relance tout. Sans commit noté, ou avec `--tout`, la suite
+entière. Un retour arrière rétablit le commit précédent.
+
+Ce lot ne prend pas une erreur que la base refuserait : les tests de route
+simulent la base. Une base réelle pour les routes qui écrivent est une
+autre affaire, proposée et non retenue pour l'instant.
+
 ## 3. Revenir en arrière
 
 Chaque changement se défait seul, par son commit (`git log --grep
@@ -48,6 +65,8 @@ Sans revert :
   Jamais `system prune --volumes` (AGENTS.md).
 - **B** — retirer `--build-arg TYPES_VERIFIES=1` de `scripts/bascule.sh`
   suffit : le typecheck revient dans `next build`.
+- **Lot 3** — `scripts/bascule.sh --tout` relance la suite entière ; pour y
+  revenir à chaque fois, défaire le commit du lot 3.
 - **C** — un test de `lib/` qui a besoin du navigateur échoue en Node
   (`document is not defined`, `window is not defined`) : ajouter son nom à
   `DOM_DANS_LIB` dans `vitest.config.ts`.
@@ -58,3 +77,4 @@ Sans revert :
 | --- | --- |
 | 1 | A, B, C ; mesure avant / après |
 | 2 | bascule |
+| 3 | la bascule ne lance que les tests que touchent les changements depuis le commit en ligne ; `--tout`, la suite entière (Sadik, 25 oct.) |

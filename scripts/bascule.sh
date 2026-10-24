@@ -9,6 +9,9 @@
 #   scripts/bascule.sh status      ce qui tourne, quelle image en ligne
 #   scripts/bascule.sh rollback    revient sur l'image précédente
 #   scripts/bascule.sh (rien)      la bascule complète
+#   scripts/bascule.sh --tout      la bascule, avec la suite de tests entière
+#                                  (sinon : les tests que touchent les changements
+#                                  depuis le commit en ligne)
 #
 # Les variables scellées à la construction (NEXT_PUBLIC_*) passent par la
 # ligne `BUILD_ARGS="K=V K2=V2"` d'azcpge.env, transmise telle quelle à
@@ -27,6 +30,9 @@ PREV="azcpge:prev"
 COMPOSE="docker-compose.deploy.yml"
 # L'état de la bascule, chez `deploy` quel que soit qui l'appelle.
 ETAT="$(getent passwd deploy | cut -d: -f6)/.local/state/azcpge"
+# Le dépôt appartient à un autre compte que `deploy` : git le lit sans qu'on
+# touche à sa configuration globale.
+GIT="git -c safe.directory=$(pwd)"
 ENV_FILE="/opt/secrets/azcpge.env"
 HEALTH_URL="http://127.0.0.1:3095/api/health"
 HOME_URL="http://127.0.0.1:3095/"
@@ -77,7 +83,20 @@ verif_local() {
   # les porter (297 fichiers à chaque commit), et rien d'autre ne s'exécute
   # avant qu'une image parte en ligne. Une suite qu'aucune porte ne lance
   # n'est pas une suite, c'est une archive.
-  npm test || exit 1
+  #
+  # **Ceux que les changements touchent** (0.10.10, lot 3) : depuis le commit
+  # en ligne, vitest suit les imports des fichiers modifiés — engagés ou non —
+  # et ne lance que leurs tests. La suite entière : `--tout`, ou quand le
+  # commit en ligne n'est pas connu.
+  local en_ligne=""
+  [ -f "$ETAT/commit-en-ligne" ] && en_ligne="$(cat "$ETAT/commit-en-ligne")"
+  if [ "${TOUT:-}" = 1 ] || [ -z "$en_ligne" ] || ! $GIT cat-file -e "$en_ligne^{commit}" 2>/dev/null; then
+    echo "— tests : la suite entière"
+    npm test || exit 1
+  else
+    echo "— tests : ceux que touchent les changements depuis ${en_ligne:0:8}"
+    npx vitest run --changed "$en_ligne" --passWithNoTests || exit 1
+  fi
   echo "— env de déploiement présent ?"
   test -f "$ENV_FILE" || {
     echo "Il manque $ENV_FILE (jamais commité). Copier .env.example puis le régler." >&2
@@ -206,6 +225,8 @@ basculer() {
   # L'heure où elle l'est devenue : la purge lui laisse ses 24 heures à
   # partir d'ici, non de sa construction (0.70.4).
   mkdir -p "$ETAT" && date +%s > "$ETAT/prev-le"
+  # Le commit en ligne devient celui de l'image précédente : un retour arrière le rétablit.
+  [ -f "$ETAT/commit-en-ligne" ] && cp "$ETAT/commit-en-ligne" "$ETAT/commit-prev"
   echo "— build de $IMAGE ($(build_args_env))"
   # shellcheck disable=SC2086 : découpage voulu des BUILD_ARGS (K=V K2=V2)
   # TYPES_VERIFIES=1 : les gates viennent de passer le typecheck, `next build`
@@ -216,6 +237,8 @@ basculer() {
   attend_sante || { echo "échec — rollback." >&2; rollback; exit 1; }
   smoke || { echo "échec accueil — rollback." >&2; rollback; exit 1; }
   smoke_jupyterlite
+  # Ce qui est en ligne : le point de départ des tests de la prochaine bascule.
+  $GIT rev-parse HEAD > "$ETAT/commit-en-ligne"
   menage
   echo "— bascule terminée."
 }
@@ -226,6 +249,7 @@ rollback() {
     exit 1
   }
   echo "— retour sur $PREV"
+  if [ -f "$ETAT/commit-prev" ]; then cp "$ETAT/commit-prev" "$ETAT/commit-en-ligne"; else rm -f "$ETAT/commit-en-ligne"; fi
   docker compose -f "$COMPOSE" up -d
   attend_sante || exit 1
   echo "— rollback terminé."
@@ -240,6 +264,8 @@ case "${1:-}" in
   # une branche sur code de retour qui n'a plus lieu d'être, et redonnerait
   # prise au même piège si une gate future oubliait son `|| exit 1`.
   "") verif_local; basculer ;;
+  # La suite de tests entière, quels que soient les changements.
+  --tout) TOUT=1; verif_local; basculer ;;
   --help|-h) usage ;;
   *) usage 1 ;;
 esac

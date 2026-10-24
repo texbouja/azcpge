@@ -9,3 +9,9 @@
 **Mesure — les tests (C).** Avant : ~195 s, jsdom 320 s cumulées. Après : 157 s, jsdom 122 s ; 502 fichiers, 5 379 tests, les mêmes.
 
 **Mesure — la bascule (A, B, C).** Première bascule, cache de Next vide : 361 s de bout en bout ; `next build` 141 s (contre ~210 s), le typecheck n'y étant plus refait. Une construction à blanc après la modification d'une ligne (image `azcpge:mesure`, retirée ensuite ; fichier rétabli) : 104 s, compilation 49 s contre 96 s cache vide. Une bascule ordinaire devrait donc tenir en 5 à 6 minutes, contre 8 à 9.
+
+**Question → réponse (Sadik).** Après la levée d'absence qui échouait en ligne : les tests refont tout à chaque bascule et n'ont rien vu. Proposés : A — ne lancer que les tests touchés par les changements ; B — une base réelle pour les routes qui écrivent. Réponse : « A ».
+
+**Mesure — lot 3.** Contrôle préalable sans changement de code : 41 s (typecheck, lint ; aucun test), contre ~3 min 30. Suite entière, configuration réécrite en motifs : 503 fichiers, 5 383 tests, comme avant plus le test de la levée.
+
+**Chemin écarté — énumérer les fichiers de `lib/` dans la configuration.** Quand `--changed` ne trouve aucun test, vitest affiche ses motifs : la liste de plus de trois cents fichiers noyait la sortie de la bascule. Des motifs, et les 31 fichiers du navigateur seuls nommés.
