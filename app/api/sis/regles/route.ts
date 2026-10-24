@@ -24,6 +24,7 @@ import { engendrerLesOccurrences, RecurrenceIncomprise } from '@/lib/sis/recurre
 import { estUneNatureDeRegle, MOT_DE_LA_NATURE, NATURE_DU_TIPE } from '@/lib/sis/natures';
 import { logger } from '@/lib/logger';
 import { cohortesParNomDe } from '@/lib/sis/groupes-de-serie';
+import { apercu, recalculerLesClasses } from '@/lib/sis/temps-en-base';
 
 
 export async function GET(request: NextRequest) {
@@ -49,7 +50,8 @@ export async function GET(request: NextRequest) {
         heureDebut: reglesSeance.heureDebut,
         heureFin: reglesSeance.heureFin,
         rrule: reglesSeance.rrule,
-        exdates: reglesSeance.exdates
+        exdates: reglesSeance.exdates,
+        periodesSpeciales: reglesSeance.periodesSpeciales
       })
       .from(reglesSeance)
       .leftJoin(classes, eq(classes.id, reglesSeance.classeId))
@@ -80,6 +82,8 @@ interface Corps {
   heureFin?: unknown;
   rrule?: unknown;
   exdates?: unknown;
+  /** Elle pose aussi pendant les périodes spéciales (0.03.2). */
+  periodesSpeciales?: unknown;
 }
 
 const texte = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
@@ -166,7 +170,10 @@ export async function POST(request: NextRequest) {
     const id = crypto.randomUUID();
     const salle = texte(c.salle) || null;
 
-    await base.transaction(async (tx) => {
+    const periodesSpeciales = c.periodesSpeciales === true;
+    // **Un seul calcul** (0.03.2) : la règle s'écrit, l'emploi du temps de la
+    // classe se recalcule — périodes spéciales et créneaux remplacés compris.
+    const poser = async (tx: Parameters<Parameters<typeof base.transaction>[0]>[0]) => {
       await tx.insert(reglesSeance).values({
         id,
         annee,
@@ -179,24 +186,16 @@ export async function POST(request: NextRequest) {
         heureDebut,
         heureFin,
         rrule,
-        exdates: texte(c.exdates) || null
+        exdates: texte(c.exdates) || null,
+        periodesSpeciales
       });
+      return [classeId];
+    };
 
-      await tx.insert(seances).values(
-        occurrences.map((o) => ({
-          id: crypto.randomUUID(),
-          type,
-          annee,
-          classeId,
-          cohorteId,
-          matiereId,
-          debut: o.debut,
-          fin: o.fin,
-          salle,
-          regleId: id
-        }))
-      );
-    });
+    if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, poser) });
+
+    const bilan = await base.transaction(async (tx) => recalculerLesClasses(tx, await poser(tx)));
+    const posees = bilan.classes.reduce((n, x) => n + x.posees, 0);
 
     await tracer({
       sujet: garde.adresse,
@@ -204,10 +203,10 @@ export async function POST(request: NextRequest) {
       genre: 'ecriture',
       objet: 'regle',
       objetId: id,
-      detail: `${classe.nom} ${matiere.nom} ${heureDebut}–${heureFin} → ${occurrences.length} séance(s)`
+      detail: `${classe.nom} ${matiere.nom} ${heureDebut}–${heureFin} → ${posees} séance(s)`
     });
 
-    return NextResponse.json({ id, seances: occurrences.length }, { status: 201 });
+    return NextResponse.json({ id, seances: posees, bilan }, { status: 201 });
   } catch (error) {
     logger.error('SIS : la règle n’a pas pu s’écrire', {
       error: error instanceof Error ? error.message : 'inconnu'

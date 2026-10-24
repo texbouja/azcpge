@@ -22,6 +22,7 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { engendrerLesOccurrences, lireLaRecurrence, RecurrenceIncomprise } from '@/lib/sis/recurrence';
 import { reamenagerLaRegle } from '@/lib/sis/reamenagement-en-base';
+import { apercu, recalculerLesClasses } from '@/lib/sis/temps-en-base';
 import { estUneNatureDeRegle, MOT_DE_LA_NATURE, NATURE_DU_TIPE } from '@/lib/sis/natures';
 import { logger } from '@/lib/logger';
 import { cohortesParNomDe } from '@/lib/sis/groupes-de-serie';
@@ -97,7 +98,18 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       } catch {
         return NextResponse.json({ error: 'recurrence_incomprise', champs: ['rrule'] }, { status: 400 });
       }
-      const plan = await reamenagerLaRegle(base, avant, { du, au }, { jour, heureDebut, heureFin, salle, matiereId, type, cohorteId });
+      const reamenager = async (tx: Parameters<Parameters<typeof base.transaction>[0]>[0]) => {
+        const p = await reamenagerLaRegle(tx as unknown as typeof base, avant, { du, au }, { jour, heureDebut, heureFin, salle, matiereId, type, cohorteId });
+        return { plan: p, classes: [avant.classeId] };
+      };
+      if (request.nextUrl.searchParams.get('apercu') === '1') {
+        return NextResponse.json({ apercu: await apercu(base, async (tx) => (await reamenager(tx)).classes) });
+      }
+      const { plan } = await base.transaction(async (tx) => {
+        const r = await reamenager(tx);
+        await recalculerLesClasses(tx, r.classes);
+        return r;
+      });
       await tracer({
         sujet: garde.adresse,
         role: garde.session.roles[0] ?? 'inconnu',
@@ -124,54 +136,26 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       return NextResponse.json({ error: 'serie_vide', champs: ['rrule'] }, { status: 400 });
     }
 
-    let gardees = 0;
-
-    await base.transaction(async (tx) => {
-      // Les séances qui ont servi se détachent et survivent ; leur date ne se
-      // redouble pas.
-      // Les séances que la régénération remplace : ni appelées, ni détachées.
-      // Celles qui restent — appelées, ou détachées par une entrée du cahier
-      // de textes (0.25) — gardent leur jour : il ne se repeuple pas.
-      const survivantes = await tx
-        .select({ debut: seances.debut })
-        .from(seances)
-        .where(and(eq(seances.regleId, id), isNull(seances.appelLe), eq(seances.detachee, false)));
-
-      const aGarder = await tx
-        .select({ debut: seances.debut })
-        .from(seances)
-        .where(eq(seances.regleId, id));
-
-      const evitees = new Set(
-        aGarder.filter((s) => !survivantes.some((v) => v.debut === s.debut)).map((s) => s.debut.slice(0, 10))
-      );
-      gardees = evitees.size;
-
-      await tx.delete(seances).where(and(eq(seances.regleId, id), isNull(seances.appelLe), eq(seances.detachee, false)));
-      await tx.update(seances).set({ regleId: null, detachee: true }).where(eq(seances.regleId, id));
-
+    const periodesSpeciales = c.periodesSpeciales === undefined ? avant.periodesSpeciales : c.periodesSpeciales === true;
+    // **Un seul calcul** (0.03.2) : la règle se corrige, l'emploi du temps de
+    // sa classe se recalcule. Ce qui a servi reste, rattaché à sa règle.
+    const corriger = async (tx: Parameters<Parameters<typeof base.transaction>[0]>[0]) => {
       await tx
         .update(reglesSeance)
-        .set({ classeId, matiereId, type, cohorteId, salle, debutLe, heureDebut, heureFin, rrule, exdates })
+        .set({ classeId, matiereId, type, cohorteId, salle, debutLe, heureDebut, heureFin, rrule, exdates, periodesSpeciales })
         .where(eq(reglesSeance.id, id));
+      // Changer de classe : ce qui n'a pas servi part de l'ancienne.
+      if (classeId !== avant.classeId) {
+        await tx.delete(seances).where(and(eq(seances.regleId, id), isNull(seances.appelLe), eq(seances.detachee, false), eq(seances.classeId, avant.classeId)));
+        await tx.update(seances).set({ regleId: null, detachee: true }).where(and(eq(seances.regleId, id), eq(seances.classeId, avant.classeId)));
+      }
+      return [classeId, avant.classeId];
+    };
 
-      const neuves = occurrences
-        .filter((o) => !evitees.has(o.debut.slice(0, 10)))
-        .map((o) => ({
-          id: crypto.randomUUID(),
-          type,
-          annee: avant.annee,
-          classeId,
-          cohorteId,
-          matiereId,
-          debut: o.debut,
-          fin: o.fin,
-          salle,
-          regleId: id
-        }));
+    if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, corriger) });
 
-      if (neuves.length > 0) await tx.insert(seances).values(neuves);
-    });
+    const bilan = await base.transaction(async (tx) => recalculerLesClasses(tx, await corriger(tx)));
+    const gardees = bilan.classes.reduce((n, x) => n + x.gardees, 0);
 
     await tracer({
       sujet: garde.adresse,
@@ -184,7 +168,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
         (gardees > 0 ? `, ${gardees} conservée(s)` : '')
     });
 
-    return NextResponse.json({ id, seances: occurrences.length, conservees: gardees });
+    return NextResponse.json({ id, seances: occurrences.length, conservees: gardees, bilan });
   } catch (error) {
     logger.error('SIS : la règle n’a pas pu se corriger', {
       error: error instanceof Error ? error.message : 'inconnu'

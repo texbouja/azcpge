@@ -21,6 +21,7 @@ import { tracer } from '@/lib/sis/trace';
 import { estUneNatureDePeriode, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, sorteDEcheance } from '@/lib/sis/natures';
 import { lireLaFaceColle } from '@/lib/sis/rattrapage';
 import { accorderLaFaceColle, facesDesRattrapages, fauteDeLaFace } from '@/lib/sis/rattrapage-en-base';
+import { apercu, recalculerLesClasses } from '@/lib/sis/temps-en-base';
 import { logger } from '@/lib/logger';
 
 
@@ -46,7 +47,8 @@ export async function GET(request: NextRequest) {
         etat: periodes.etat,
         matiereId: periodes.matiereId,
         sorte: periodes.sorte,
-        description: periodes.description
+        description: periodes.description,
+        remplace: periodes.remplace
       })
       .from(periodes)
       // Dans l'ordre des dates, parce que c'est l'ordre dans lequel l'année
@@ -134,6 +136,8 @@ interface Corps {
   sorte?: unknown;
   /** Ce que l'élève y fait, en Markdown (0.90). */
   description?: unknown;
+  /** Faux : « Ne pas remplacer » (0.03.2). */
+  remplace?: unknown;
   /** Un rattrapage de colle : ses groupes, son colleur, sa salle. */
   groupes?: unknown;
   colleurId?: unknown;
@@ -211,18 +215,26 @@ export async function POST(request: NextRequest) {
 
     const id = crypto.randomUUID();
 
-    await base.transaction(async (tx) => {
+    const geste = async (tx: Parameters<Parameters<typeof base.transaction>[0]>[0]) => {
       // Née planifiée : une période qui descendrait en naissant retirerait à
       // la scolarité le temps de se relire.
       await tx
         .insert(periodes)
-        .values({ id, annee, libelle, type, debutLe, finLe, heureDebut, heureFin, matiereId, sorte, description });
+        .values({ id, annee, libelle, type, debutLe, finLe, heureDebut, heureFin, matiereId, sorte, description, remplace: corps.remplace !== false });
 
       if (voulues.length > 0) {
         await tx.insert(periodesClasses).values(voulues.map((classeId) => ({ periodeId: id, classeId })));
       }
 
       await accorderLaFaceColle(tx, id, type, face);
+      // Une période spéciale écarte dès sa naissance ce que les règles posaient (0.03.2).
+      return voulues;
+    };
+
+    if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, geste) });
+
+    await base.transaction(async (tx) => {
+      await recalculerLesClasses(tx, await geste(tx));
     });
 
     await tracer({

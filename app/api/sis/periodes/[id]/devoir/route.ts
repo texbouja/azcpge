@@ -36,6 +36,7 @@ import {
   retirerLeDevoir
 } from '@/lib/sis/devoir-en-base';
 import { poserLesSeances, retirerLesSeances } from '@/lib/sis/seances-de-la-periode';
+import { apercu, classesDeLaPeriode as classesDeLaPeriodeDuCalcul, recalculerLesClasses } from '@/lib/sis/temps-en-base';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
 
@@ -147,14 +148,21 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
      */
     let posees = 0;
 
-    const sort = await base.transaction(async (tx) => {
-      const etat = await publierLeDevoir(tx, { periodeId: id, parId: null });
-
+    let etat: Awaited<ReturnType<typeof publierLeDevoir>> | null = null;
+    const geste = async (tx: Parameters<Parameters<typeof base.transaction>[0]>[0]) => {
+      etat = await publierLeDevoir(tx, { periodeId: id, parId: null });
       await retirerLesSeances(tx, id);
       posees = await poserLesSeances(tx, periode, periode.matiereId);
+      // Ce que le devoir remplace part de l'emploi du temps de ses classes (0.03.2).
+      return classesDeLaPeriodeDuCalcul(tx, id);
+    };
 
-      return etat;
+    if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, geste) });
+
+    await base.transaction(async (tx) => {
+      await recalculerLesClasses(tx, await geste(tx));
     });
+    const sort = etat;
 
     if (sort === 'ne') {
       await tracer({

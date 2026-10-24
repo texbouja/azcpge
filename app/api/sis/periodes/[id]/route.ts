@@ -38,6 +38,7 @@ import { accorderLaFaceColle, fauteDeLaFace } from '@/lib/sis/rattrapage-en-base
 import { poserLesSeances, retirerLesSeances } from '@/lib/sis/seances-de-la-periode';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { pousserLaClasse } from '@/lib/sis/calendrier-de-la-classe';
+import { apercu, classesDeLaPeriode as classesDuCalcul, recalculerLesClasses } from '@/lib/sis/temps-en-base';
 import { logger } from '@/lib/logger';
 
 const texte = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
@@ -101,6 +102,8 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
     // Une matière se retire en envoyant la chaîne vide ; l'absence du champ
     // garde celle qui est posée.
     const matiereId = type === NATURE_DU_TIPE ? null : corps.matiereId === undefined ? avant.matiereId : texte(corps.matiereId) || null;
+    // « Ne pas remplacer » (0.03.2) : la case garde ce qu'elle dit, ou ce qui était.
+    const remplace = corps.remplace === undefined ? avant.remplace : corps.remplace !== false;
     // La sorte d'une échéance TIPE ; vide pour toute autre nature (0.90).
     const sorte = type !== NATURE_DU_TIPE ? null : sorteDEcheance(corps.sorte === undefined ? avant.sorte : corps.sorte);
     const description =
@@ -159,7 +162,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       );
     }
 
-    await base.transaction(async (tx) => {
+    const geste = async (tx: Parameters<Parameters<typeof base.transaction>[0]>[0]) => {
       // **Modifier une période intégrée la ramène à planifiée.** Ses séances
       // s'en vont avec elle : les garder décrirait un état que la période ne
       // dit plus.
@@ -178,6 +181,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
           matiereId,
           sorte,
           description,
+          remplace,
           etat: 'planifiee',
           integreeLe: null
         })
@@ -203,6 +207,16 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
         .update(collesRattrapages)
         .set({ publieLe: null, publiePar: null })
         .where(eq(collesRattrapages.periodeId, id));
+
+      // Ses classes d'avant et d'après se recalculent : ce qu'elle remplaçait
+      // revient, une période spéciale déplacée déplace ce qu'elle écarte (0.03.2).
+      return [...classesAvant, ...(voulues ?? [])];
+    };
+
+    if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, geste) });
+
+    await base.transaction(async (tx) => {
+      await recalculerLesClasses(tx, await geste(tx));
     });
 
     await tracer({
@@ -264,16 +278,19 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
     let posees = 0;
     let gardees = 0;
 
-    await base.transaction(async (tx) => {
+    // **Un seul calcul** (0.03.2) : la période pose ou retire ses séances, et
+    // l'emploi du temps de ses classes se recalcule — ce qu'elle remplace part,
+    // et revient quand elle se retire.
+    const geste = async (tx: Parameters<Parameters<typeof base.transaction>[0]>[0]) => {
       gardees = await retirerLesSeances(tx, id);
+      if (!integrer) await tx.update(periodes).set({ etat: 'planifiee', integreeLe: null }).where(eq(periodes.id, id));
+      else posees = await poserLesSeances(tx, periode, periode.matiereId);
+      return classesDuCalcul(tx, id);
+    };
 
-      if (!integrer) {
-        await tx.update(periodes).set({ etat: 'planifiee', integreeLe: null }).where(eq(periodes.id, id));
-        return;
-      }
+    if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, geste) });
 
-      posees = await poserLesSeances(tx, periode, periode.matiereId);
-    });
+    const bilan = await base.transaction(async (tx) => recalculerLesClasses(tx, await geste(tx)));
 
     await tracer({
       sujet: garde.adresse,
@@ -286,7 +303,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
         : `« ${periode.libelle} » retirée des emplois du temps${gardees > 0 ? `, ${gardees} conservée(s)` : ''}`
     });
 
-    return NextResponse.json({ etat: integrer ? 'integree' : 'planifiee', seances: posees, conservees: gardees });
+    return NextResponse.json({ etat: integrer ? 'integree' : 'planifiee', seances: posees, conservees: gardees, bilan });
   } catch (error) {
     logger.error('SIS : l’intégration a échoué', { error: error instanceof Error ? error.message : 'inconnu' });
     return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
@@ -335,6 +352,7 @@ export async function DELETE(request: NextRequest, contexte: { params: Promise<{
     // Une échéance TIPE publiée vit dans le calendrier de ses classes : on
     // les repousse après le retrait, sans elle (0.90).
     const aRepousser = periode.type === NATURE_DU_TIPE ? await classesDeLaPeriode(base, id) : [];
+    const sesClasses = await classesDeLaPeriode(base, id);
 
     await base.transaction(async (tx) => {
       gardees = await retirerLesSeances(tx, id);
@@ -343,6 +361,8 @@ export async function DELETE(request: NextRequest, contexte: { params: Promise<{
       if (devoir) await retirerLeDevoir(tx, id);
       await tx.delete(periodesClasses).where(eq(periodesClasses.periodeId, id));
       await tx.delete(periodes).where(eq(periodes.id, id));
+      // Ce qu'elle remplaçait, ou écartait, revient (0.03.2).
+      await recalculerLesClasses(tx, sesClasses);
     });
 
     await tracer({

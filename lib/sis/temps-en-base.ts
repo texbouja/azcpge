@@ -1,0 +1,187 @@
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import type { baseSis } from '@/db/client';
+import { classes, matieres, periodes, periodesClasses, reglesSeance, seances } from '@/db/schema';
+import { descendEnSeances, MOT_DE_LA_NATURE, NATURES_DE_REGLE, estUneNature } from '@/lib/sis/natures';
+import { calculerLaClasse, chevauchements, NATURES_SPECIALES, type PeriodeDeLaClasse, type SeanceEnBase } from '@/lib/sis/temps-calcul';
+
+type Base = ReturnType<typeof baseSis>;
+type Tx = Parameters<Parameters<Base['transaction']>[0]>[0];
+
+/**
+ * **Le calcul de l'emploi du temps, en base** (chantier 0.03.2) — chaque
+ * geste qui touche une règle ou une période l'appelle, pour les classes qu'il
+ * touche : poser, corriger une règle ; intégrer, corriger, retirer une
+ * période ; publier un DS. Il n'écrit que la différence (`temps-calcul.ts`).
+ */
+
+export interface BilanDeClasse {
+  classeId: string;
+  classe: string;
+  posees: number;
+  retirees: number;
+  corrigees: number;
+  gardees: number;
+}
+
+export interface Chevauchement {
+  classe: string;
+  a: string;
+  b: string;
+  nombre: number;
+  premier: string;
+}
+
+export interface BilanDuCalcul {
+  classes: BilanDeClasse[];
+  chevauchements: Chevauchement[];
+}
+
+const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+const CODES = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+
+/** « TIPE lundi 14:00–16:00 », « Maths (TD) mardi 8:00–10:00 » : une règle, pour un humain. */
+function libelleDeRegle(r: { type: string; matiere: string | null; rrule: string; heureDebut: string; heureFin: string }): string {
+  const code = /BYDAY=(..)/.exec(r.rrule)?.[1] ?? '';
+  const nature = estUneNature(r.type) ? MOT_DE_LA_NATURE[r.type] : r.type;
+  const quoi = r.matiere ? (r.type === 'cours' ? r.matiere : `${r.matiere} (${nature})`) : nature;
+  return `${quoi} ${JOURS[CODES.indexOf(code)] ?? ''} ${r.heureDebut}–${r.heureFin}`;
+}
+
+async function periodesDeLaClasse(tx: Tx | Base, classeId: string) {
+  return tx
+    .select({ type: periodes.type, etat: periodes.etat, remplace: periodes.remplace, debutLe: periodes.debutLe, finLe: periodes.finLe, heureDebut: periodes.heureDebut, heureFin: periodes.heureFin })
+    .from(periodes)
+    .innerJoin(periodesClasses, eq(periodesClasses.periodeId, periodes.id))
+    .where(eq(periodesClasses.classeId, classeId));
+}
+
+/** **Recalcule ces classes et écrit la différence.** Rend le bilan, chevauchements compris. */
+export async function recalculerLesClasses(tx: Tx | Base, classeIds: string[]): Promise<BilanDuCalcul> {
+  const bilan: BilanDuCalcul = { classes: [], chevauchements: [] };
+  for (const classeId of [...new Set(classeIds)]) {
+    const [classe] = await tx.select({ nom: classes.nom }).from(classes).where(eq(classes.id, classeId)).limit(1);
+    if (!classe) continue;
+    const regles = await tx
+      .select({
+        id: reglesSeance.id,
+        annee: reglesSeance.annee,
+        type: reglesSeance.type,
+        matiereId: reglesSeance.matiereId,
+        matiere: matieres.nomCourt,
+        cohorteId: reglesSeance.cohorteId,
+        salle: reglesSeance.salle,
+        debutLe: reglesSeance.debutLe,
+        heureDebut: reglesSeance.heureDebut,
+        heureFin: reglesSeance.heureFin,
+        rrule: reglesSeance.rrule,
+        exdates: reglesSeance.exdates,
+        periodesSpeciales: reglesSeance.periodesSpeciales
+      })
+      .from(reglesSeance)
+      .leftJoin(matieres, eq(matieres.id, reglesSeance.matiereId))
+      .where(eq(reglesSeance.classeId, classeId));
+
+    const sesPeriodes = await periodesDeLaClasse(tx, classeId);
+    const speciales: PeriodeDeLaClasse[] = sesPeriodes.filter((p) => (NATURES_SPECIALES as readonly string[]).includes(p.type));
+    const remplacantes: PeriodeDeLaClasse[] = sesPeriodes.filter(
+      (p) => p.etat === 'integree' && p.remplace && descendEnSeances(p.type) && !(NATURES_SPECIALES as readonly string[]).includes(p.type)
+    );
+
+    // Ce qui a servi : un appel, une absence, une entrée du cahier, ou un réaménagement.
+    const aServiSql = sql<boolean>`(${seances.appelLe} IS NOT NULL OR ${seances.detachee} OR EXISTS (SELECT 1 FROM cahier_entrees ce WHERE ce.seance_id = ${seances.id}) OR EXISTS (SELECT 1 FROM presences pr WHERE pr.seance_id = ${seances.id}))`;
+    const colonnes = {
+      id: seances.id,
+      regleId: seances.regleId,
+      debut: seances.debut,
+      fin: seances.fin,
+      salle: seances.salle,
+      matiereId: seances.matiereId,
+      type: seances.type,
+      cohorteId: seances.cohorteId,
+      aServi: aServiSql
+    };
+    const desRegles = regles.length
+      ? await tx
+          .select(colonnes)
+          .from(seances)
+          .where(inArray(
+            seances.regleId,
+            regles.map((r) => r.id)
+          ))
+      : [];
+    const orphelines = await tx
+      .select(colonnes)
+      .from(seances)
+      .where(
+        and(
+          eq(seances.classeId, classeId),
+          isNull(seances.regleId),
+          isNull(seances.periodeId),
+          isNull(seances.creneauColleId),
+          inArray(seances.type, [...NATURES_DE_REGLE])
+        )
+      );
+    const enBase: SeanceEnBase[] = [...desRegles, ...orphelines].map((s) => ({ ...s, aServi: !!s.aServi }));
+
+    const ecart = calculerLaClasse({ regles, speciales, remplacantes, enBase });
+    const annee = new Map(regles.map((r) => [r.id, r.annee]));
+
+    if (ecart.aRetirer.length) await tx.delete(seances).where(inArray(seances.id, ecart.aRetirer));
+    for (const c of ecart.aCorriger) {
+      await tx.update(seances).set({ debut: c.debut, fin: c.fin, salle: c.salle, matiereId: c.matiereId, type: c.type, cohorteId: c.cohorteId }).where(eq(seances.id, c.id));
+    }
+    for (let i = 0; i < ecart.aPoser.length; i += 400) {
+      await tx.insert(seances).values(
+        ecart.aPoser.slice(i, i + 400).map((s) => ({ id: crypto.randomUUID(), annee: annee.get(s.regleId) as string, classeId, ...s }))
+      );
+    }
+
+    bilan.classes.push({ classeId, classe: classe.nom, posees: ecart.aPoser.length, retirees: ecart.aRetirer.length, corrigees: ecart.aCorriger.length, gardees: ecart.gardees });
+
+    if (regles.length) {
+      const apres = await tx
+        .select({ regleId: seances.regleId, debut: seances.debut, fin: seances.fin, cohorteId: seances.cohorteId })
+        .from(seances)
+        .where(inArray(
+          seances.regleId,
+          regles.map((r) => r.id)
+        ));
+      const nom = new Map(regles.map((r) => [r.id, libelleDeRegle(r)]));
+      for (const c of chevauchements(apres)) bilan.chevauchements.push({ classe: classe.nom, a: nom.get(c.a) ?? c.a, b: nom.get(c.b) ?? c.b, nombre: c.nombre, premier: c.premier });
+    }
+  }
+  return bilan;
+}
+
+/** Les classes qu'une période vise. */
+export async function classesDeLaPeriode(tx: Tx | Base, periodeId: string): Promise<string[]> {
+  return (await tx.select({ id: periodesClasses.classeId }).from(periodesClasses).where(eq(periodesClasses.periodeId, periodeId))).map((c) => c.id);
+}
+
+class Apercu extends Error {
+  constructor(readonly bilan: BilanDuCalcul) {
+    super('aperçu');
+  }
+}
+
+/**
+ * **L'aperçu d'un geste** : il s'exécute en entier, le calcul compris, dans
+ * une transaction qui ne s'écrit jamais. Rend le bilan de ce qu'il ferait.
+ */
+export async function apercu(base: Base, geste: (tx: Tx) => Promise<string[]>): Promise<BilanDuCalcul> {
+  try {
+    await base.transaction(async (tx) => {
+      const classeIds = await geste(tx);
+      throw new Apercu(await recalculerLesClasses(tx, classeIds));
+    });
+  } catch (e) {
+    if (e instanceof Apercu) return e.bilan;
+    throw e;
+  }
+  return { classes: [], chevauchements: [] };
+}
+
+/** Un bilan dont il faut avertir avant d'écrire : quelque chose se retire, ou se chevauche. */
+export function demandeConfirmation(b: BilanDuCalcul): boolean {
+  return b.classes.some((c) => c.retirees > 0) || b.chevauchements.length > 0;
+}
