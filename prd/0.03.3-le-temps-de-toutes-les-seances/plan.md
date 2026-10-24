@@ -117,3 +117,9 @@ Les simulations (§ 4) suivent les colles, après elles.
 **État (24 oct.).** C1 à C4 livrés ; migration 0144 passée. Relevé : 31
 colles ont servi (15 sous l'ancienne règle, appel seul). Reste C5, la
 recette sur téléphone.
+
+**État (25 oct.).** Lots 2, 3 et 5 en ligne ; le lot 1 se réduit à un
+point d'entrée commun (journal). Les 14 périodes de colle sont retirées de
+l'Agenda (sauvegarde `avant-retrait-periodes-de-colle`) ; avant comme après,
+le recalcul des colles ne trouve aucun écart sur les sept classes. Reste
+la recette sur téléphone (lot 6).
