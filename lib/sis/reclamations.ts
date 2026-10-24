@@ -181,6 +181,18 @@ export interface ReclamationListee {
   dernierAuteur: string | null;
 }
 
+/** Le libellé d'un cours, tel que celui d'une absence : la matière, le jour, les heures. */
+async function libelleDuCours(base: BaseOuTx, seanceId: string): Promise<string | null> {
+  const [c] = await base
+    .select({ debut: seances.debut, fin: seances.fin, matiere: matieres.nom })
+    .from(seances)
+    .leftJoin(matieres, eq(matieres.id, seances.matiereId))
+    .where(eq(seances.id, seanceId))
+    .limit(1);
+  if (!c) return null;
+  return [c.matiere, `${jj(c.debut.slice(0, 10))} ${c.debut.slice(11, 16)}–${c.fin.slice(11, 16)}`].filter(Boolean).join(' · ');
+}
+
 /**
  * **Les réclamations** — d'un élève, ou de tous. Ouvertes d'abord, la plus
  * ancienne en tête (*À traiter*) ; closes ensuite, la plus récente en tête.
@@ -218,6 +230,8 @@ export async function lesReclamations(base: BaseOuTx, { eleveId, annee }: { elev
   for (const l of lignes) {
     const nature = l.nature as NatureDeReclamation;
     const objet = await objetDeLEleve(base, nature, l.objetId, l.eleveId as string);
+    // Une absence levée n'a plus d'objet : le cours visé demeure, et se nomme (0.23.2).
+    const leCours = !objet && nature === 'absence' ? await libelleDuCours(base, l.objetId) : null;
     sortie.push({
       id: l.id,
       nature,
@@ -230,7 +244,7 @@ export async function lesReclamations(base: BaseOuTx, { eleveId, annee }: { elev
       creeLe: l.creeLe,
       closeLe: l.closeLe,
       // Un objet disparu (une absence levée à l'appel) garde sa réclamation.
-      libelle: objet?.libelle ?? '—',
+      libelle: objet?.libelle ?? leCours ?? '—',
       ecran: objet?.ecran ?? (nature === 'absence' ? `/sis/absences?eleve=${encodeURIComponent(l.eleveId as string)}` : nature === 'colle' ? '/sis/colles' : '/sis/saisie'),
       dernierAuteur: dernier.get(l.id) ?? null
     });
