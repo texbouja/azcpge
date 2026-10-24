@@ -94,7 +94,8 @@ export async function objetDeLEleve(base: BaseOuTx, nature: NatureDeReclamation,
       jour,
       annee: l.annee,
       libelle: [l.matiere, `${jj(jour)} ${l.debut.slice(11, 16)}–${l.fin.slice(11, 16)}`].filter(Boolean).join(' · '),
-      ecran: '/sis/absences'
+      // L'écran s'ouvre sur l'élève : son détail, ses absences (0.03.4).
+      ecran: `/sis/absences?eleve=${encodeURIComponent(eleveId)}`
     };
   }
   const [l] = await base
@@ -230,7 +231,7 @@ export async function lesReclamations(base: BaseOuTx, { eleveId, annee }: { elev
       closeLe: l.closeLe,
       // Un objet disparu (une absence levée à l'appel) garde sa réclamation.
       libelle: objet?.libelle ?? '—',
-      ecran: objet?.ecran ?? (nature === 'absence' ? '/sis/absences' : nature === 'colle' ? '/sis/colles' : '/sis/saisie'),
+      ecran: objet?.ecran ?? (nature === 'absence' ? `/sis/absences?eleve=${encodeURIComponent(l.eleveId as string)}` : nature === 'colle' ? '/sis/colles' : '/sis/saisie'),
       dernierAuteur: dernier.get(l.id) ?? null
     });
   }

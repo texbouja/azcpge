@@ -1,14 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ClipboardList, Loader2, UserRoundCheck } from "lucide-react";
+import { ChevronDown, ChevronRight, ClipboardList, Loader2, UserRoundCheck, UserRoundX } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { ModaleAppel } from "@/components/sis/modale-appel";
 import { useDepuisLaListe } from "@/components/taches/depuis-la-liste";
 import { Reclamation } from "@/components/sis/reclamation";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 
 /**
  * **L'absence — ce qu'elle devient, qui en décide, sous quel délai.**
@@ -68,6 +70,8 @@ interface Etat {
   recapitulatif: Cumul[];
   parMatiere: Cumul[];
   mesAbsences: Ligne[];
+  /** Qui justifie : les absences de la période, pour le détail d'un élève (0.03.4). */
+  detail: Ligne[];
   /** Ceux qu'on peut chercher par leur nom — vide pour l'élève. */
   eleves: Array<{ id: string; eleve: string; classe: string | null }>;
   sansPortee?: boolean;
@@ -130,6 +134,11 @@ export function Absences() {
   const [eleveId, setEleveId] = useState<string | null>(null);
   /** Ce qu'on est en train d'écrire, par absence — pour ne pas cliquer deux fois. */
   const [enCours, setEnCours] = useState<Set<string>>(new Set());
+  /** Les élèves dépliés dans le récapitulatif (0.03.4). */
+  const [deplies, setDeplies] = useState<Set<string>>(new Set());
+  const { dialogProps: confirmation, confirm: demander } = useConfirmDialog();
+  // `?eleve=` : une réclamation ouvre l'écran sur son élève, déplié (0.03.4).
+  const eleveDemande = depuis.parametre("eleve");
 
   const charger = useCallback(async () => {
     setErreur(null);
@@ -154,6 +163,44 @@ export function Absences() {
   useEffect(() => {
     charger();
   }, [charger]);
+
+  useEffect(() => {
+    if (!eleveDemande || !etat?.eleves.some((e) => e.id === eleveDemande)) return;
+    setEleveId(eleveDemande);
+    setDeplies((d) => new Set(d).add(eleveDemande));
+  }, [eleveDemande, etat?.eleves]);
+
+  /** **Lever une absence** (0.03.4) : l'élève redevient présent à la séance. */
+  const lever = useCallback(
+    async (ligne: Ligne) => {
+      const oui = await demander({
+        title: t("absences_lever_titre"),
+        message: `${ligne.eleve} · ${jour(ligne.debut)} ${heure(ligne.debut)}–${heure(ligne.fin)} · ${ligne.matiere ?? "—"}`,
+        confirmText: t("absences_lever"),
+        variant: "destructive",
+      });
+      if (!oui) return;
+      setEnCours((s) => new Set(s).add(ligne.id));
+      try {
+        const r = await apiFetch(`/api/sis/absences/${ligne.id}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() });
+        if (!r.ok) {
+          const corps = (await r.json().catch(() => ({}))) as { error?: string };
+          setErreur(corps.error ?? "indisponible");
+          return;
+        }
+        await charger();
+      } catch {
+        setErreur("indisponible");
+      } finally {
+        setEnCours((s) => {
+          const apres = new Set(s);
+          apres.delete(ligne.id);
+          return apres;
+        });
+      }
+    },
+    [charger, demander, t]
+  );
 
   /**
    * Les séances du jour de qui fait l'appel — c'est de là qu'il l'ouvre. On
@@ -398,6 +445,7 @@ export function Absences() {
                       aujourdhui={etat.aujourdhui}
                       enCours={enCours.has(l.id)}
                       onJustifier={justifier}
+                      onLever={lever}
                     />
                   ))}
                 </div>
@@ -443,7 +491,24 @@ export function Absences() {
             indice={t("absences_bornes", { du: etat.bornes.du, au: etat.bornes.au })}
             aide={t("absences_bornes_aide")}
           >
-            <Cumuls lignes={recapitulatif} />
+            <Cumuls
+              lignes={recapitulatif}
+              detail={{
+                lignes: etat.detail,
+                deplies,
+                basculer: (id) =>
+                  setDeplies((d) => {
+                    const apres = new Set(d);
+                    if (apres.has(id)) apres.delete(id);
+                    else apres.add(id);
+                    return apres;
+                  }),
+                aujourdhui: etat.aujourdhui,
+                enCours,
+                onJustifier: justifier,
+                onLever: lever,
+              }}
+            />
           </Section>
         )}
 
@@ -492,6 +557,7 @@ export function Absences() {
       </div>
 
       {reclamee && <Reclamation adresse={reclamee} onFerme={() => setReclamee(null)} />}
+      <ConfirmDialog {...confirmation} />
 
       {appelOuvert && (
         <ModaleAppel
@@ -548,11 +614,16 @@ function LigneAJustifier({
   aujourdhui,
   enCours,
   onJustifier,
+  onLever,
+  sansNom = false,
 }: {
   ligne: Ligne;
   aujourdhui: string;
   enCours: boolean;
   onJustifier: (l: Ligne, justifiee: boolean, date: string, motif: string) => void;
+  onLever?: (l: Ligne) => void;
+  /** Dans le détail d'un élève, son nom est déjà au-dessus. */
+  sansNom?: boolean;
 }) {
   const t = useTranslations("sis");
   const [justifiee, setJustifiee] = useState(ligne.etat === "justifiee");
@@ -564,7 +635,7 @@ function LigneAJustifier({
   return (
     <div className="rounded-md border border-border px-3 py-2.5 space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium">{ligne.eleve}</span>
+        {!sansNom && <span className="font-medium">{ligne.eleve}</span>}
         <span className="text-muted-foreground tabular-nums">
           {jour(ligne.debut)} · {heure(ligne.debut)}–{heure(ligne.fin)}
         </span>
@@ -621,12 +692,76 @@ function LigneAJustifier({
         </label>
 
         {enCours && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
+        {onLever && <BoutonLever onLever={() => onLever(ligne)} enCours={enCours} />}
       </div>
     </div>
   );
 }
 
-function Cumuls({ lignes, avecMatiere = false }: { lignes: Cumul[]; avecMatiere?: boolean }) {
+function BoutonLever({ onLever, enCours }: { onLever: () => void; enCours: boolean }) {
+  const t = useTranslations("sis");
+  return (
+    <button
+      type="button"
+      onClick={onLever}
+      disabled={enCours}
+      title={t("absences_lever_aide")}
+      className="ms-auto inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs text-destructive hover:bg-muted disabled:opacity-60"
+    >
+      <UserRoundX className="w-3.5 h-3.5" />
+      {t("absences_lever")}
+    </button>
+  );
+}
+
+/** Le détail d'un élève : ses absences de la période, une à une (0.03.4). */
+function DetailDeLEleve({
+  lignes,
+  aujourdhui,
+  enCours,
+  onJustifier,
+  onLever,
+}: {
+  lignes: Ligne[];
+  aujourdhui: string;
+  enCours: Set<string>;
+  onJustifier: (l: Ligne, justifiee: boolean, date: string, motif: string) => void;
+  onLever: (l: Ligne) => void;
+}) {
+  return (
+    <ul className="space-y-1.5 py-2">
+      {lignes.map((l) =>
+        l.etat === "a_justifier" ? (
+          <li key={l.id}>
+            <LigneAJustifier ligne={l} aujourdhui={aujourdhui} enCours={enCours.has(l.id)} onJustifier={onJustifier} onLever={onLever} sansNom />
+          </li>
+        ) : (
+          <li key={l.id} className="flex flex-wrap items-center gap-2 rounded-md border border-border px-3 py-2 text-sm">
+            <span className="tabular-nums text-muted-foreground">
+              {jour(l.debut)} · {heure(l.debut)}–{heure(l.fin)}
+            </span>
+            <span>{l.matiere ?? "—"}</span>
+            <Pastille etat={l.etat} />
+            <BoutonLever onLever={() => onLever(l)} enCours={enCours.has(l.id)} />
+            {l.motif && <span className="w-full text-xs text-muted-foreground">{l.motif}</span>}
+          </li>
+        )
+      )}
+    </ul>
+  );
+}
+
+interface DetailDesCumuls {
+  lignes: Ligne[];
+  deplies: Set<string>;
+  basculer: (eleveId: string) => void;
+  aujourdhui: string;
+  enCours: Set<string>;
+  onJustifier: (l: Ligne, justifiee: boolean, date: string, motif: string) => void;
+  onLever: (l: Ligne) => void;
+}
+
+function Cumuls({ lignes, avecMatiere = false, detail }: { lignes: Cumul[]; avecMatiere?: boolean; detail?: DetailDesCumuls }) {
   const t = useTranslations("sis");
 
   if (lignes.length === 0) return <p className="text-sm text-muted-foreground">{t("absences_aucun_cumul")}</p>;
@@ -648,15 +783,37 @@ function Cumuls({ lignes, avecMatiere = false }: { lignes: Cumul[]; avecMatiere?
                 </tr>
               </thead>
               <tbody>
-                {groupe.map((c) => (
-                  <tr key={`${c.eleveId}-${c.matiere ?? ""}`} className="border-t border-border">
-                    <td className="py-1.5">{c.eleve}</td>
-                    {avecMatiere && <td className="py-1.5 text-muted-foreground">{c.matiere ?? "—"}</td>}
-                    <td className="py-1.5 text-end tabular-nums">{c.justifiees}</td>
-                    <td className="py-1.5 text-end tabular-nums font-medium">{c.nonJustifiees}</td>
-                    <td className="py-1.5 text-end tabular-nums text-muted-foreground">{c.aJustifier}</td>
-                  </tr>
-                ))}
+                {groupe.map((c) => {
+                  const ouvert = !!detail?.deplies.has(c.eleveId);
+                  const siennes = detail ? detail.lignes.filter((l) => l.eleveId === c.eleveId && l.classeId === c.classeId) : [];
+                  return (
+                    <Fragment key={`${c.eleveId}-${c.matiere ?? ""}`}>
+                      <tr
+                        className={cn("border-t border-border", detail && "cursor-pointer hover:bg-muted/50")}
+                        onClick={detail ? () => detail.basculer(c.eleveId) : undefined}
+                        aria-expanded={detail ? ouvert : undefined}
+                      >
+                        <td className="py-1.5">
+                          <span className="inline-flex items-center gap-1">
+                            {detail && (ouvert ? <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />)}
+                            {c.eleve}
+                          </span>
+                        </td>
+                        {avecMatiere && <td className="py-1.5 text-muted-foreground">{c.matiere ?? "—"}</td>}
+                        <td className="py-1.5 text-end tabular-nums">{c.justifiees}</td>
+                        <td className="py-1.5 text-end tabular-nums font-medium">{c.nonJustifiees}</td>
+                        <td className="py-1.5 text-end tabular-nums text-muted-foreground">{c.aJustifier}</td>
+                      </tr>
+                      {detail && ouvert && (
+                        <tr>
+                          <td colSpan={avecMatiere ? 5 : 4}>
+                            <DetailDeLEleve lignes={siennes} aujourdhui={detail.aujourdhui} enCours={detail.enCours} onJustifier={detail.onJustifier} onLever={detail.onLever} />
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
               </tbody>
             </table>
           </div>

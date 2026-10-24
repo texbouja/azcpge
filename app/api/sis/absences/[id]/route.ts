@@ -14,7 +14,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, eq, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { personnes, presences, seances } from '@/db/schema';
+import { classes, matieres, personnes, presences, seances } from '@/db/schema';
+import { nomAffiche } from '@/lib/sis/noms';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { lireLaConfiguration, ConfigurationIncomplete } from '@/lib/sis/configuration';
@@ -138,6 +139,56 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
       error: error instanceof Error ? error.message : 'inconnu'
     });
 
+    return NextResponse.json({ error: 'indisponible' }, { status: 503 });
+  }
+}
+
+/**
+ * DELETE /api/sis/absences/[id] — **lever une absence** (0.03.4) : l'élève
+ * redevient présent à la séance, comme si l'appel avait été corrigé. Une
+ * erreur de saisie se corrige à tout moment, délai passé compris : lever
+ * n'est pas justifier. Qui justifie lève ; la trace dit qui, et quoi.
+ */
+export async function DELETE(request: NextRequest, contexte: { params: Promise<{ id: string }> }) {
+  const verdict = await exigerEcran(request, 'absences', 'justifier', 'ecriture');
+  if (!verdict.ok) return verdict.reponse;
+
+  const { garde } = verdict;
+  const { id } = await contexte.params;
+
+  try {
+    const base = baseSis();
+    const [absence] = await base
+      .select({ classeId: seances.classeId, classe: classes.nom, debut: seances.debut, matiere: matieres.nomCourt, nom: personnes.nom, prenom: personnes.prenom })
+      .from(presences)
+      .innerJoin(seances, eq(seances.id, presences.seanceId))
+      .innerJoin(personnes, eq(personnes.id, presences.personneId))
+      .leftJoin(classes, eq(classes.id, seances.classeId))
+      .leftJoin(matieres, eq(matieres.id, seances.matiereId))
+      .where(and(eq(presences.id, id), eq(presences.presence, 'absent')))
+      .limit(1);
+    if (!absence) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+
+    const portee = await porteeDeLaPersonne(base, garde.adresse, tientLeTemps(garde));
+    if (!dansLaPortee(portee, absence.classeId)) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
+
+    await base
+      .update(presences)
+      .set({ presence: 'present', etat: 'constatee', justifieePar: null, justifieeLe: null, dateJustificatif: null, motif: null })
+      .where(eq(presences.id, id));
+
+    await tracer({
+      sujet: garde.adresse,
+      role: garde.session.roles[0] ?? 'inconnu',
+      genre: 'ecriture',
+      objet: 'absence',
+      objetId: id,
+      detail: `levée : ${nomAffiche(absence.prenom, absence.nom)} · ${absence.classe ?? '—'} · ${absence.matiere ?? '—'} ${absence.debut.slice(0, 16)}`
+    });
+
+    return NextResponse.json({ levee: true });
+  } catch (error) {
+    logger.error('SIS : l’absence ne s’est pas levée', { error: error instanceof Error ? error.message : 'inconnu' });
     return NextResponse.json({ error: 'indisponible' }, { status: 503 });
   }
 }

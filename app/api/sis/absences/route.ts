@@ -355,6 +355,8 @@ export async function GET(request: NextRequest) {
       recapitulatif,
       parMatiere,
       mesAbsences: siennes ? avecEtat.map(enLigne) : [],
+      /** Qui justifie : les absences de la période, une à une, pour le détail d'un élève (0.03.4). */
+      detail: justifie && !siennes ? avecEtat.map(enLigne) : [],
       /** Ceux qu'on peut chercher par leur nom. */
       eleves
     });
