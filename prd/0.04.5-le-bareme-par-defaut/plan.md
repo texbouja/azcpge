@@ -1,0 +1,34 @@
+# 0.04.5 — Le barème par défaut
+
+Sadik, 25 oct. 2026, sur la note de la carte d'un élève dans *Mes classes* :
+
+> Il faut une pondération. Les moyennes peuvent continuer à être calculées
+> sur l'année. Applique la grille CCMP. Fais-en le défaut dans la
+> plateforme pour la filière MP.
+
+## 1. Ce qui est
+
+- La carte montre une moyenne **simple** des moyennes de matière de
+  l'année : un aperçu, sans coefficient de matière.
+- Le catalogue porte trois barèmes MP (CCS, CCMP, X), vérifiés. Aucun n'est
+  « par défaut » : la règle 12 (0.04) veut qu'un barème ne décide de rien —
+  les coefficients vivent dans le conseil, qui recopie une grille.
+
+## 2. Ce qu'on fait
+
+- **Un barème par défaut par filière**, au catalogue (`baremes.par_defaut`,
+  un au plus par filière) ; CCMP pour MP (MPSI et MP). Il se marque dans
+  l'écran *Barèmes*.
+- **La carte de *Mes classes*** : la moyenne des matières de l'année,
+  **pondérée par le barème par défaut** de la filière de la classe ; une
+  matière qu'il ne porte pas ne pèse pas. Sans barème par défaut, la
+  moyenne simple, comme avant. L'infobulle dit le barème.
+- **Le conseil** : le barème par défaut vient en tête de *Charger une
+  grille*, rien de plus. La règle 12 tient : le conseil recopie, et décide.
+
+## 3. Les lots
+
+| lot | |
+| --- | --- |
+| 1 | la base (migration 0146, additive) ; la carte ; l'écran *Barèmes* ; le conseil |
+| 2 | bascule ; recette sur téléphone |
