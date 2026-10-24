@@ -19,3 +19,7 @@
 **Question — les trois points du § 5 : réponse.** Sadik : « Tu peux continuer », après les recommandations rappelées. Elles sont retenues : (1) les bornes par niveau remplacent les périodes de colle de l'Agenda ; (2) une simulation pendant une période spéciale est permise et signalée ; (3) un DS sur le créneau d'une colle la remplace, sauf *Ne pas remplacer*, et elle passe à rattraper. À revoir s'il les contredit.
 
 **Question — les 185 séances MPSI en période spéciale** (0.03.2) : toujours sans réponse ; rien n'est fait.
+
+**Chemin écarté — le moteur à sources comme abstraction (lot 1).** Réécrire règles, Agenda et colles derrière une interface commune, « sans rien changer à ce qu'ils posent », risquait tout pour rien de visible. Retenu : un seul point d'entrée — `recalculerLesClasses` appelle aussi les colles pour tout geste sur une période — et une seule fenêtre d'aperçu pour les règles, les périodes, les colles, les bornes et les simulations. L'épreuve de la « différence nulle » est faite sur les colles : `scripts/az/colles-recalculer-tout.ts`, zéro écart sur les sept classes.
+
+**Contradiction — une bascule a construit un lot à moitié écrit** (`docs/incidents/2026-10-25-une-bascule-construit-un-lot-a-moitie-ecrit.md`) : rien n'est parti, la bascule est refaite.
