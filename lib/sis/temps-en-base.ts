@@ -19,6 +19,8 @@ export interface BilanDeClasse {
   classe: string;
   posees: number;
   retirees: number;
+  /** Parmi les retirées, celles qui tombaient dans une période spéciale : le calcul les remet en règle. */
+  speciales: number;
   corrigees: number;
   gardees: number;
 }
@@ -126,6 +128,9 @@ export async function recalculerLesClasses(tx: Tx | Base, classeIds: string[]): 
     const ecart = calculerLaClasse({ regles, speciales, remplacantes, enBase });
     const annee = new Map(regles.map((r) => [r.id, r.annee]));
 
+    const jourDe = new Map(enBase.map((s) => [s.id, s.debut.slice(0, 10)]));
+    const enSpeciale = (j: string) => speciales.some((p) => j >= p.debutLe && j <= p.finLe);
+    const speciauxRetires = ecart.aRetirer.filter((id) => enSpeciale(jourDe.get(id) ?? '')).length;
     if (ecart.aRetirer.length) await tx.delete(seances).where(inArray(seances.id, ecart.aRetirer));
     for (const c of ecart.aCorriger) {
       await tx.update(seances).set({ debut: c.debut, fin: c.fin, salle: c.salle, matiereId: c.matiereId, type: c.type, cohorteId: c.cohorteId }).where(eq(seances.id, c.id));
@@ -136,7 +141,7 @@ export async function recalculerLesClasses(tx: Tx | Base, classeIds: string[]): 
       );
     }
 
-    bilan.classes.push({ classeId, classe: classe.nom, posees: ecart.aPoser.length, retirees: ecart.aRetirer.length, corrigees: ecart.aCorriger.length, gardees: ecart.gardees });
+    bilan.classes.push({ classeId, classe: classe.nom, posees: ecart.aPoser.length, retirees: ecart.aRetirer.length, speciales: speciauxRetires, corrigees: ecart.aCorriger.length, gardees: ecart.gardees });
 
     if (regles.length) {
       const apres = await tx

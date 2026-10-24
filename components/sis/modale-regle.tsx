@@ -214,10 +214,17 @@ export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, onFe
     setEnCours(true);
 
     try {
-      const r = await apiFetch(`/api/sis/regles?id=${regle.id}`, {
-        method: "DELETE",
-        headers: getActiveAccountSlotHeaders(),
-      });
+      // **Pour une période seulement** (24 oct.) : seuls ses jours s'en vont.
+      const adresse = seulement
+        ? `/api/sis/regles?id=${regle.id}&du=${encodeURIComponent(periodeDu)}&au=${encodeURIComponent(periodeAu)}`
+        : `/api/sis/regles?id=${regle.id}`;
+      const r = await envoyerAvecApercu(adresse, { method: "DELETE", headers: getActiveAccountSlotHeaders() });
+      if (!r) return;
+
+      if (r.ok && seulement) {
+        onPosee();
+        return;
+      }
 
       if (r.ok) {
         // Défaire un retrait, c'est reposer la règle : son corps voyage avec
@@ -377,7 +384,7 @@ export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, onFe
               disabled={enCours}
               className="rounded-md px-3 py-2 text-sm text-destructive hover:bg-muted disabled:opacity-60"
             >
-              {t("regle_retirer")}
+              {t(seulement ? "regle_retirer_periode" : "regle_retirer")}
             </button>
           )}
           <button type="button" onClick={onFerme} className="ms-auto rounded-md px-3 py-2 text-sm hover:bg-muted">

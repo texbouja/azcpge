@@ -17,6 +17,8 @@ interface BilanDeClasse {
   classe: string;
   posees: number;
   retirees: number;
+  /** Parmi les retirées, celles des périodes spéciales que le calcul remet en règle. */
+  speciales?: number;
   corrigees: number;
 }
 
@@ -87,7 +89,14 @@ function FenetreDuBilan({ bilan, onConfirme, onRenonce }: { bilan: Bilan; onConf
                   <tr key={c.classe}>
                     <td>{c.classe}</td>
                     <td className="text-end">{c.posees || "—"}</td>
-                    <td className={c.retirees ? "text-end font-semibold text-destructive" : "text-end"}>{c.retirees || "—"}</td>
+                    <td className={c.retirees ? "text-end font-semibold text-destructive" : "text-end"}>
+                      {c.retirees || "—"}
+                      {!!c.speciales && (
+                        <span className="block text-xs font-normal text-muted-foreground" title={t("apercu_speciales_aide")}>
+                          {t("apercu_dont_speciales", { n: c.speciales })}
+                        </span>
+                      )}
+                    </td>
                     <td className="text-end">{c.corrigees || "—"}</td>
                   </tr>
                 ))}

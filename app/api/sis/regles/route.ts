@@ -20,7 +20,7 @@ import { baseSis } from '@/db/client';
 import { classes, cohortes, matieres, reglesSeance, seances } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
-import { engendrerLesOccurrences, RecurrenceIncomprise } from '@/lib/sis/recurrence';
+import { engendrerLesOccurrences, joursEcartes, RecurrenceIncomprise } from '@/lib/sis/recurrence';
 import { estUneNatureDeRegle, MOT_DE_LA_NATURE, NATURE_DU_TIPE } from '@/lib/sis/natures';
 import { logger } from '@/lib/logger';
 import { cohortesParNomDe } from '@/lib/sis/groupes-de-serie';
@@ -231,13 +231,46 @@ export async function DELETE(request: NextRequest) {
 
   try {
     const base = baseSis();
-    const [regle] = await base.select({ id: reglesSeance.id }).from(reglesSeance).where(eq(reglesSeance.id, id)).limit(1);
+    const [regle] = await base.select().from(reglesSeance).where(eq(reglesSeance.id, id)).limit(1);
 
     if (!regle) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
+    /**
+     * **Retirer pour une période seulement** (0.03.2, 24 oct.) : la règle
+     * garde le reste de l'année ; ses jours de la période s'écartent, et le
+     * calcul retire leurs séances — sauf ce qui a servi.
+     */
+    const du = request.nextUrl.searchParams.get('du') ?? '';
+    const au = request.nextUrl.searchParams.get('au') ?? '';
+    if (du || au) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(du) || !/^\d{4}-\d{2}-\d{2}$/.test(au) || au < du) {
+        return NextResponse.json({ error: 'periode_invalide', champs: ['periode'] }, { status: 400 });
+      }
+      const ecarter = async (tx: Parameters<Parameters<typeof base.transaction>[0]>[0]) => {
+        const ecartes = joursEcartes(regle.exdates);
+        for (const o of engendrerLesOccurrences(regle)) if (o.debut.slice(0, 10) >= du && o.debut.slice(0, 10) <= au) ecartes.add(o.debut.slice(0, 10));
+        await tx.update(reglesSeance).set({ exdates: [...ecartes].sort().join(',') || null }).where(eq(reglesSeance.id, id));
+        return [regle.classeId];
+      };
+      if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, ecarter) });
+      const bilan = await base.transaction(async (tx) => recalculerLesClasses(tx, await ecarter(tx)));
+      const retirees = bilan.classes.reduce((n, x) => n + x.retirees, 0);
+      await tracer({
+        sujet: garde.adresse,
+        role: garde.session.roles[0] ?? 'inconnu',
+        genre: 'ecriture',
+        objet: 'regle',
+        objetId: id,
+        detail: `règle retirée du ${du} au ${au} : ${retirees} séance(s)`
+      });
+      return NextResponse.json({ retirees, bilan });
+    }
+
     let gardees = 0;
 
-    await base.transaction(async (tx) => {
+    // Retirer toute la règle passe aussi par l'aperçu (0.03.2) : le 24 oct., ce
+    // geste a effacé une année de lundis sans prévenir.
+    const retirerTout = async (tx: Parameters<Parameters<typeof base.transaction>[0]>[0]) => {
       const survivantes = await tx
         .select({ id: seances.id })
         .from(seances)
@@ -250,6 +283,18 @@ export async function DELETE(request: NextRequest) {
       await tx.delete(seances).where(and(eq(seances.regleId, id), isNull(seances.appelLe), eq(seances.detachee, false)));
       await tx.update(seances).set({ regleId: null, detachee: true }).where(eq(seances.regleId, id));
       await tx.delete(reglesSeance).where(eq(reglesSeance.id, id));
+      return [regle.classeId];
+    };
+
+    if (request.nextUrl.searchParams.get('apercu') === '1') {
+      const avant = (await base.select({ id: seances.id }).from(seances).where(and(eq(seances.regleId, id), isNull(seances.appelLe), eq(seances.detachee, false)))).length;
+      const b = await apercu(base, retirerTout);
+      // Le calcul ne voit plus la règle : ses séances retirées se comptent ici.
+      return NextResponse.json({ apercu: { ...b, classes: b.classes.map((c) => (c.classeId === regle.classeId ? { ...c, retirees: c.retirees + avant } : c)) } });
+    }
+
+    await base.transaction(async (tx) => {
+      await recalculerLesClasses(tx, await retirerTout(tx));
     });
 
     await tracer({
