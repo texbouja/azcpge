@@ -1,11 +1,64 @@
+import { readdirSync } from 'fs';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
+/**
+ * **Les tests de `lib/__tests__` qui ont besoin d'un navigateur** (0.10.10) :
+ * ils gardent jsdom. Les autres tournent en Node — jsdom, monté fichier par
+ * fichier, coûtait plus de cinq minutes cumulées à la suite. Un test neuf de
+ * `lib/` qui échoue sur `document is not defined` ou `window is not defined`
+ * s'ajoute ici.
+ */
+const DOM_DANS_LIB = new Set([
+  'clear-cached-data.test.ts',
+  'deep-links.test.ts',
+  'email-body-selection.test.ts',
+  'email-composer-utils.test.ts',
+  'email-fit-width.test.ts',
+  'email-link-targets.integration.test.ts',
+  'email-math.test.ts',
+  'email-sanitization.test.ts',
+  'favicon-badge.test.ts',
+  'file-preview.test.ts',
+  'host-theme.test.ts',
+  'html-to-text.test.ts',
+  'keyboard.test.ts',
+  'lms-execution.test.ts',
+  'lms-rendu-markdown.test.ts',
+  'plugin-sandbox-loader.test.ts',
+  'plugin-sandbox-runtime-host-gate.test.ts',
+  'plugin-slot.test.tsx',
+  'plugin-storage-scope.test.ts',
+  'plugin-store.test.ts',
+  'plugin-upload-progress.test.ts',
+  'protocol-handlers.test.ts',
+  'quote-collapse.test.ts',
+  'session-channel.test.ts',
+  'sign-out-cleanup.test.ts',
+  'signature-utils.test.ts',
+  'template-sync.test.ts',
+  'template-utils.test.ts',
+  'theme-color-meta.test.ts',
+  'theme-loader.test.ts',
+  'web-push.test.ts',
+]);
+
+const LIB = 'lib/__tests__';
+const libEnNode = readdirSync(path.resolve(__dirname, LIB))
+  .filter((f) => /\.test\.tsx?$/.test(f) && !DOM_DANS_LIB.has(f))
+  .map((f) => `${LIB}/${f}`);
+
+// integration/** is the dockerized Playwright suite (run via
+// `npm run test:integration`); examples/** is untracked sample code; and
+// repos/** holds sibling checkouts with their own runners. node_modules
+// must be globbed at any depth or the nested repos/*/node_modules trees
+// get collected too.
+const EXCLUS = ['e2e/**', 'integration/**', 'examples/**', 'repos/**', '**/node_modules/**', '.next/**'];
+
 export default defineConfig({
   plugins: [react()],
   test: {
-    environment: 'jsdom',
     globals: true,
     setupFiles: ['./vitest.setup.ts'],
     // La suite compte plus de trois cents fichiers, exécutés en parallèle : à
@@ -16,12 +69,11 @@ export default defineConfig({
     // sans raison. Élargir la limite n'affaiblit aucune assertion : elle ne
     // règle que la patience du harnais.
     testTimeout: 15_000,
-    // integration/** is the dockerized Playwright suite (run via
-    // `npm run test:integration`); examples/** is untracked sample code; and
-    // repos/** holds sibling checkouts with their own runners. node_modules
-    // must be globbed at any depth or the nested repos/*/node_modules trees
-    // get collected too.
-    exclude: ['e2e/**', 'integration/**', 'examples/**', 'repos/**', '**/node_modules/**', '.next/**'],
+    exclude: EXCLUS,
+    projects: [
+      { extends: true, test: { name: 'node', environment: 'node', include: libEnNode, exclude: EXCLUS } },
+      { extends: true, test: { name: 'dom', environment: 'jsdom', include: ['**/*.{test,spec}.?(c|m)[jt]s?(x)'], exclude: [...EXCLUS, ...libEnNode] } },
+    ],
   },
   resolve: {
     alias: {
