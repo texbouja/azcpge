@@ -91,7 +91,8 @@ export function Reclamation({ adresse, onFerme, onChange }: { adresse: string; o
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3">
             {entete.ecran && (
               <Link href={entete.ecran} className="rounded-md px-3 py-1.5 text-sm hover:bg-muted">
-                {t(entete.ecran === "/sis/absences" ? "ecran_absences" : entete.ecran === "/sis/colles" ? "ecran_colles" : "ecran_saisie")}
+                {/* L'écran se lit à son chemin, sans `?eleve=` (0.23.2). */}
+                {t(entete.ecran.startsWith("/sis/absences") ? "ecran_absences" : entete.ecran.startsWith("/sis/colles") ? "ecran_colles" : "ecran_saisie")}
               </Link>
             )}
             {entete.clore && (
