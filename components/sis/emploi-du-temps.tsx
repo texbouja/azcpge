@@ -144,7 +144,7 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
   const [peutEcrire, setPeutEcrire] = useState(false);
   const [regles, setRegles] = useState<RegleExistante[]>([]);
   // `null` = poser une règle neuve ; une règle = la corriger.
-  const [edite, setEdite] = useState<{ regle: RegleExistante | null } | null>(null);
+  const [edite, setEdite] = useState<{ regle: RegleExistante | null; jour?: string } | null>(null);
   const [rechargement, setRechargement] = useState(0);
   /**
    * **L'histoire des gestes, pour pouvoir les défaire.**
@@ -730,7 +730,7 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
                             peutEcrire && s.regleId
                               ? () => {
                                   const r = regles.find((x) => x.id === s.regleId);
-                                  if (r) setEdite({ regle: r });
+                                  if (r) setEdite({ regle: r, jour: s.debut.slice(0, 10) });
                                 }
                               : undefined
                           }
@@ -770,6 +770,7 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
           classeId={cible}
           annee={seances?.[0]?.debut.slice(0, 4) ? anneeScolaire(du) : anneeScolaire(du)}
           regle={edite.regle}
+          jourVu={edite.jour ?? null}
           onFerme={() => setEdite(null)}
           onPosee={(geste) => {
             setEdite(null);

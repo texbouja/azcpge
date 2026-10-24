@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
-import { ecrireLaRecurrence, lireLaRecurrence, type JourRrule } from "@/lib/sis/recurrence";
+import { ecrireLaRecurrence, jourDecale, lireLaRecurrence, type JourRrule } from "@/lib/sis/recurrence";
+import { lundiDe } from "@/lib/sis/colles-dates";
 import { NATURE_DU_TIPE, NATURES_DE_REGLE } from "@/lib/sis/natures";
 import { cn } from "@/lib/utils";
 import { Superposition } from "@/components/sis/superposition";
@@ -62,11 +63,13 @@ export interface ModaleRegleProps {
   classeId: string;
   annee: string;
   regle?: RegleExistante | null;
+  /** Le jour de la séance cliquée : la période se propose sur sa semaine. */
+  jourVu?: string | null;
   onFerme: () => void;
   onPosee: (geste?: GesteDeRegle) => void;
 }
 
-export function ModaleRegle({ classeId, annee, regle = null, onFerme, onPosee }: ModaleRegleProps) {
+export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, onFerme, onPosee }: ModaleRegleProps) {
   const t = useTranslations("sis");
   const [matieres, setMatieres] = useState<Array<{ id: string; nom: string }>>([]);
   const [matiereId, setMatiereId] = useState(regle?.matiereId ?? "");
@@ -93,6 +96,15 @@ export function ModaleRegle({ classeId, annee, regle = null, onFerme, onPosee }:
 
   const [jour, setJour] = useState<JourRrule>(lue?.jour ?? "MO");
   const [jusquAu, setJusquAu] = useState(lue?.jusquAu ?? "");
+  /**
+   * **Pour une période seulement** (24 oct.) — le « cet événement seulement »
+   * des calendriers : les séances de la période bougent, le reste de l'année
+   * garde la règle. Proposée sur la semaine de la séance cliquée.
+   */
+  const [seulement, setSeulement] = useState(false);
+  const semaine = jourVu ? lundiDe(jourVu) : "";
+  const [periodeDu, setPeriodeDu] = useState(semaine);
+  const [periodeAu, setPeriodeAu] = useState(semaine ? jourDecale(semaine, 6) : "");
 
   useEffect(() => {
     (async () => {
@@ -128,6 +140,7 @@ export function ModaleRegle({ classeId, annee, regle = null, onFerme, onPosee }:
         heureFin,
         rrule: ecrireLaRecurrence(jour, jusquAu),
         exdates: regle?.exdates ?? undefined,
+        ...(regle && seulement ? { periode: { du: periodeDu, au: periodeAu } } : {}),
       };
 
       /**
@@ -145,7 +158,8 @@ export function ModaleRegle({ classeId, annee, regle = null, onFerme, onPosee }:
 
       if (r.ok) {
         const { id } = (await r.json()) as { id: string };
-        onPosee({ quoi: "pose", id, corps: aPoser });
+        // Une période ne se défait pas en retirant la règle : elle n'entre pas dans l'histoire.
+        onPosee(regle && seulement ? undefined : { quoi: "pose", id, corps: aPoser });
         return;
       }
 
@@ -256,6 +270,25 @@ export function ModaleRegle({ classeId, annee, regle = null, onFerme, onPosee }:
             </label>
           </div>
 
+          {regle && (
+            <label className="flex items-center gap-2 text-sm" title={t("regle_periode_aide")}>
+              <input type="checkbox" checked={seulement} onChange={(e) => setSeulement(e.target.checked)} />
+              {t("regle_periode")}
+            </label>
+          )}
+
+          {regle && seulement ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="block space-y-1">
+              <span className="text-xs text-muted-foreground">{t("champ_du")}</span>
+              <input type="date" value={periodeDu} onChange={(e) => setPeriodeDu(e.target.value)} required className={champ("periode")} />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs text-muted-foreground">{t("champ_au")}</span>
+              <input type="date" value={periodeAu} onChange={(e) => setPeriodeAu(e.target.value)} required className={champ("periode")} />
+            </label>
+          </div>
+          ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1">
               <span className="text-xs text-muted-foreground">{t("champ_premiere_seance")}</span>
@@ -267,6 +300,7 @@ export function ModaleRegle({ classeId, annee, regle = null, onFerme, onPosee }:
               <input type="date" value={jusquAu} onChange={(e) => setJusquAu(e.target.value)} className={champ("rrule")} />
             </label>
           </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {type !== NATURE_DU_TIPE && (

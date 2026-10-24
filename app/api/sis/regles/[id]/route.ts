@@ -20,7 +20,8 @@ import { baseSis } from '@/db/client';
 import { classes, cohortes, matieres, reglesSeance, seances } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
-import { engendrerLesOccurrences, RecurrenceIncomprise } from '@/lib/sis/recurrence';
+import { engendrerLesOccurrences, lireLaRecurrence, RecurrenceIncomprise } from '@/lib/sis/recurrence';
+import { reamenagerLaRegle } from '@/lib/sis/reamenagement-en-base';
 import { estUneNatureDeRegle, MOT_DE_LA_NATURE, NATURE_DU_TIPE } from '@/lib/sis/natures';
 import { logger } from '@/lib/logger';
 import { cohortesParNomDe } from '@/lib/sis/groupes-de-serie';
@@ -80,6 +81,33 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
         ? [{ id: null, nom: MOT_DE_LA_NATURE.tipe }]
         : await base.select({ id: matieres.id, nom: matieres.nom }).from(matieres).where(eq(matieres.id, matiereId ?? '')).limit(1);
     if (!matiere) return NextResponse.json({ error: 'matiere_inconnue', champs: ['matiereId'] }, { status: 400 });
+
+    // **Pour une période seulement** (24 oct.) : ses séances bougent et se
+    // détachent ; la règle ne change que de ses dates écartées.
+    const periode = c.periode as { du?: unknown; au?: unknown } | undefined;
+    if (periode) {
+      const du = texte(periode.du);
+      const au = texte(periode.au);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(du) || !/^\d{4}-\d{2}-\d{2}$/.test(au) || au < du) {
+        return NextResponse.json({ error: 'periode_invalide', champs: ['periode'] }, { status: 400 });
+      }
+      let jour;
+      try {
+        jour = lireLaRecurrence(rrule).jour;
+      } catch {
+        return NextResponse.json({ error: 'recurrence_incomprise', champs: ['rrule'] }, { status: 400 });
+      }
+      const plan = await reamenagerLaRegle(base, avant, { du, au }, { jour, heureDebut, heureFin, salle, matiereId, type, cohorteId });
+      await tracer({
+        sujet: garde.adresse,
+        role: garde.session.roles[0] ?? 'inconnu',
+        genre: 'ecriture',
+        objet: 'regle',
+        objetId: id,
+        detail: `${classe.nom} ${matiere.nom} du ${du} au ${au} : ${plan.deplacees.length} séance(s) réaménagée(s)` + (plan.gardees ? `, ${plan.gardees} conservée(s)` : '')
+      });
+      return NextResponse.json({ id, seances: plan.deplacees.length, conservees: plan.gardees });
+    }
 
     let occurrences;
 
