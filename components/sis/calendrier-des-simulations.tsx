@@ -535,8 +535,8 @@ function ChampEleve({
         <ChevronDown className="h-4 w-4" />
       </button>
       {parcourir && (
-        // Bord droit sur le chevron : la liste s'ouvre vers la gauche, dans l'écran.
-        <ul role="listbox" aria-label={t("simulations_liste")} className="absolute end-8 top-full z-20 mt-1 max-h-72 w-64 max-w-[80vw] overflow-y-auto rounded-md border border-border bg-background py-1 shadow-lg">
+        // Du début du champ au chevron : la liste s'ouvre vers la gauche sans sortir de l'écran.
+        <ul role="listbox" aria-label={t("simulations_liste")} className="absolute start-0 end-8 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-md border border-border bg-background py-1 shadow-lg">
           {[...new Set(eleves.map((x) => x.classe))].map((k) => (
             <li key={k} role="presentation">
               <p className="px-3 pt-1.5 pb-0.5 text-xs font-semibold text-muted-foreground">{k}</p>
