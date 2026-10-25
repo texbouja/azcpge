@@ -18,6 +18,7 @@ import type { AnnonceVue } from "@/components/lms/types";
 import { LmsNouvelleAnnonce } from "@/components/lms/lms-nouvelle-annonce";
 import { MenuDeLaCarte, type EntreeDuMenu } from "@/components/lms/menu-de-la-carte";
 import { ChampDeFiltres, type Filtre } from "@/components/lms/champ-de-filtres";
+import { useFiltresDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 type Critere = "matiere" | "classe" | "auteur";
 
@@ -53,7 +54,8 @@ export function LmsFlux({ titre, annoncer, annonceId = null }: LmsFluxProps) {
   const [frappe, setFrappe] = useState("");
   /** Les mots cherchés : la frappe, une fois posée. */
   const [mots, setMots] = useState("");
-  const [filtres, setFiltres] = useState<Filtre<Critere>[]>([]);
+  // Les filtres vivent dans l'adresse : précédent et suivant les rouvrent (0.11.1).
+  const [filtres, setFiltres] = useFiltresDeLEcran<Critere>();
   const [valeurs, setValeurs] = useState<Filtre<Critere>[]>([]);
   /** La dernière lecture demandée : une réponse lente d'avant ne l'écrase pas. */
   const demande = useRef(0);

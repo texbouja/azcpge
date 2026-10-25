@@ -20,6 +20,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import type { Planche, RecueilDUneMatiere } from "@/lib/lms/temoignages";
 import "katex/dist/katex.min.css";
 import "@/components/lms/editeur/editeur.css";
+import { useFiltresDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Les témoignages d'une matière** (chantiers 0.39, 0.60) — la section
@@ -68,7 +69,8 @@ export function LmsTemoignages({ matiere, accueil, entre }: { matiere: string; a
   const [recueil, setRecueil] = useState<RecueilLu | null>(null);
   const [erreur, setErreur] = useState(false);
   const [encadres, setEncadres] = useState<readonly TypeDEncadre[]>(ENCADRES_INTEGRES);
-  const [filtres, setFiltres] = useState<Filtre<Critere>[]>([]);
+  // Les filtres vivent dans l'adresse : précédent et suivant les rouvrent (0.11.1).
+  const [filtres, setFiltres] = useFiltresDeLEcran<Critere>();
   const [frappe, setFrappe] = useState("");
   const racine = useRef<HTMLDivElement>(null);
   const valeurs = useMemo(() => valeursDuFiltre(recueil?.planches ?? []), [recueil]);
@@ -76,8 +78,9 @@ export function LmsTemoignages({ matiere, accueil, entre }: { matiere: string; a
     () => (recueil?.planches ?? []).filter((p) => retenuPar<Critere>(valeursDe(p), filtres) && trouveeParLaRecherche(p, frappe)),
     [recueil, filtres, frappe]
   );
-  const filtrerSurLeChapitre = (valeur: string) =>
-    setFiltres((f) => (f.some((x) => x.critere === "chapitre" && x.valeur === valeur) ? f : [...f, { critere: "chapitre", valeur }]));
+  const filtrerSurLeChapitre = (valeur: string) => {
+    if (!filtres.some((x) => x.critere === "chapitre" && x.valeur === valeur)) setFiltres([...filtres, { critere: "chapitre", valeur }]);
+  };
 
   useEffect(() => {
     let vivant = true;

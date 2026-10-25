@@ -14,6 +14,7 @@ import { LmsEvaluation } from "@/components/lms/lms-evaluation";
 import { CollesDeLaSemaine, type ColleDeLEleve } from "@/components/sis/colles-de-la-semaine";
 import { LmsRapportsDeColle } from "@/components/lms/lms-rapports-de-colle";
 import { LmsFilDeColle } from "@/components/lms/lms-fil-de-colle";
+import { useEtatFacultatifDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Mes colles** (chantier 0.22, lot 6) — pour le colleur, sa semaine :
@@ -71,7 +72,9 @@ export function LmsColles({ titre, nature = "colle" }: { titre: string; nature?:
   const plancheDemandee = useRef(false);
   const leJour = useCallback((jour: string) => `${ts(JOURS[rangDuJour(jour)])} ${jj_mm(jour)}`, [ts]);
   const titreDe = useCallback((c: ColleDuColleur) => `${c.classe} · ${c.matiere ?? ""} · ${c.groupe ?? ""} · ${leJour(jourDe(c.debut))}`, [leJour]);
-  const [lundi, setLundi] = useState<string | null>(duDemande && /^\d{4}-\d{2}-\d{2}$/.test(duDemande) ? duDemande : null);
+  // La semaine vit dans l'adresse (`?du=`) : précédent et suivant la rouvrent (0.11.1).
+  const [, setLundi] = useEtatFacultatifDeLEcran("du");
+  const lundi = duDemande && /^\d{4}-\d{2}-\d{2}$/.test(duDemande) ? duDemande : null;
   const [etat, setEtat] = useState<Reponse | null>(null);
   const [erreur, setErreur] = useState(false);
   const [travail, setTravail] = useState<Travail | null>(null);

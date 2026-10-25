@@ -21,6 +21,7 @@ import { creerSource } from "@/lib/lms/source-de-texte";
 import { normaliser } from "@/lib/lms/recherche-programme";
 import type { TypeDEncadre } from "@/lib/lms/encadres";
 import type { FicheDeSujet, FichierDuSujet, Sujet } from "@/lib/lms/sujets";
+import { useFiltresDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Les sujets de concours d'une matière** (chantier 0.64) — une carte par
@@ -61,7 +62,8 @@ export function LmsSujets({ matiere, accueil, sujetId }: { matiere: string; accu
   const client = useAuthStore((s) => s.client);
   const [lue, setLue] = useState<MatiereLue | null>(null);
   const [erreur, setErreur] = useState<"indisponible" | "introuvable" | null>(null);
-  const [filtres, setFiltres] = useState<Filtre<Critere>[]>([]);
+  // Les filtres vivent dans l'adresse : précédent et suivant les rouvrent (0.11.1).
+  const [filtres, setFiltres] = useFiltresDeLEcran<Critere>();
   const [frappe, setFrappe] = useState("");
   const [pdf, setPdf] = useState<FichierDuSujet | null>(null);
   const racine = useRef<HTMLDivElement>(null);
@@ -81,8 +83,9 @@ export function LmsSujets({ matiere, accueil, sujetId }: { matiere: string; accu
 
   const valeurs = useMemo(() => valeursDesSujets(lue?.sujets ?? []), [lue]);
   const retenus = useMemo(() => (lue?.sujets ?? []).filter((s) => retenuPar<Critere>(valeursDe(s), filtres) && sujetTrouve(s, frappe)), [lue, filtres, frappe]);
-  const filtrerSurLeChapitre = (valeur: string) =>
-    setFiltres((f) => (f.some((x) => x.critere === "chapitre" && x.valeur === valeur) ? f : [...f, { critere: "chapitre", valeur }]));
+  const filtrerSurLeChapitre = (valeur: string) => {
+    if (!filtres.some((x) => x.critere === "chapitre" && x.valeur === valeur)) setFiltres([...filtres, { critere: "chapitre", valeur }]);
+  };
 
   // Revenir d'un sujet ou d'un PDF : la liste là où on l'avait laissée.
   useLayoutEffect(() => {

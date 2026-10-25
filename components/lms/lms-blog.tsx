@@ -20,6 +20,7 @@ import { ChampDeFiltres, type Filtre } from "@/components/lms/champ-de-filtres";
 import { MenuDeLaCarte, type EntreeDuMenu } from "@/components/lms/menu-de-la-carte";
 import { LmsArticleModale } from "@/components/lms/lms-article-modale";
 import type { ArticleLu, ArticleVue } from "@/components/lms/types";
+import { useFiltresDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Le blog** (chantier 0.36) — les cartes des articles, la recherche, le
@@ -47,7 +48,8 @@ export function LmsBlog({ rubrique, titre, articleId }: { rubrique: Rubrique; ti
   const [relecture, setRelecture] = useState(0);
   const [frappe, setFrappe] = useState("");
   const [mots, setMots] = useState("");
-  const [filtres, setFiltres] = useState<Filtre<Critere>[]>([]);
+  // Les filtres vivent dans l'adresse : précédent et suivant les rouvrent (0.11.1).
+  const [filtres, setFiltres] = useFiltresDeLEcran<Critere>();
   const [valeurs, setValeurs] = useState<Filtre<Critere>[]>([]);
   const [nuage, setNuage] = useState<Array<{ libelle: string; n: number }>>([]);
   const demande = useRef(0);
@@ -128,10 +130,10 @@ export function LmsBlog({ rubrique, titre, articleId }: { rubrique: Rubrique; ti
   /** Une étiquette cliquée : ajoutée au filtre, ou retirée si elle y est. */
   const basculerEtiquette = (libelle: string) => {
     const cle = cleDEtiquette(libelle);
-    setFiltres((f) =>
-      f.some((x) => x.critere === "etiquette" && cleDEtiquette(x.valeur) === cle)
-        ? f.filter((x) => !(x.critere === "etiquette" && cleDEtiquette(x.valeur) === cle))
-        : [...f, { critere: "etiquette", valeur: libelle }]
+    setFiltres(
+      filtres.some((x) => x.critere === "etiquette" && cleDEtiquette(x.valeur) === cle)
+        ? filtres.filter((x) => !(x.critere === "etiquette" && cleDEtiquette(x.valeur) === cle))
+        : [...filtres, { critere: "etiquette", valeur: libelle }]
     );
   };
   const etiquetteActive = (libelle: string) => filtres.some((x) => x.critere === "etiquette" && cleDEtiquette(x.valeur) === cleDEtiquette(libelle));

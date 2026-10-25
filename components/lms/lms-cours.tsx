@@ -16,6 +16,7 @@ import { useSearchParams } from "next/navigation";
 import { DisqueCategorie, MenuCategories } from "@/components/lms/lms-categorie";
 import type { DonneesCours, Portee, Resume } from "@/components/lms/types";
 import { cn } from "@/lib/utils";
+import { useEtatDeLEcran, useEtatFacultatifDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Le fil d'un cours, d'un espace commun, ou de ce qu'on m'a partagé** —
@@ -37,9 +38,10 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, docu
   const t = useTranslations("lms");
   const locale = useLocale();
   const router = useRouter();
-  const [filtre, setFiltre] = useState<string | null>(null);
-  const [recherche, setRecherche] = useState("");
-  const [cherchee, setCherchee] = useState("");
+  // Catégorie, recherche et vue vivent dans l'adresse : précédent et suivant les rouvrent (0.11.1).
+  const [filtre, setFiltre] = useEtatFacultatifDeLEcran("categorie");
+  const [cherchee, setCherchee] = useEtatDeLEcran("q");
+  const [recherche, setRecherche] = useState(cherchee);
   const [liste, setListe] = useState<Resume[] | null>(null);
   const [publier, setPublier] = useState(false);
   const [annoncer, setAnnoncer] = useState(false);
@@ -47,16 +49,14 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, docu
   /** Le fil des publications, ou — pour la direction — le cahier de textes (0.25). */
   // `?vue=cahier` : la carte d'une classe ouvre la frise directement.
   const parametres = useSearchParams();
-  const demandee = parametres?.get("vue") === "cahier";
-  const [vue, setVue] = useState<"publications" | "cahier">(demandee ? "cahier" : "publications");
-  useEffect(() => {
-    if (demandee) setVue("cahier");
-  }, [demandee]);
+  const [vueLue, setVue] = useEtatDeLEcran("vue", "publications");
+  const vue = vueLue === "cahier" ? "cahier" : "publications";
+  const demandee = vue === "cahier";
 
   useEffect(() => {
     const minuterie = setTimeout(() => setCherchee(recherche.trim()), 300);
     return () => clearTimeout(minuterie);
-  }, [recherche]);
+  }, [recherche, setCherchee]);
 
   // Ce que l'on peut viser d'ici, et avec quelle matière.
   const { cibles, ciblesParDefaut, matiereId, peutPublier } = useMemo(() => reglagesDe(portee, donnees), [portee, donnees]);

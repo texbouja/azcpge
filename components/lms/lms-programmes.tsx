@@ -13,6 +13,7 @@ import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
 import { ChampDeFiltres, retenuPar, type Filtre } from "@/components/lms/champ-de-filtres";
 import { MenuDeLaCarte } from "@/components/lms/menu-de-la-carte";
 import type { FicheDeProgramme } from "@/lib/lms/programmes-officiels";
+import { useFiltresDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Les programmes officiels** (chantier 0.38) — dans le *Mur du centre* : une
@@ -30,7 +31,8 @@ export function LmsProgrammes({ titre, programmeId }: { titre: string; programme
   const router = useRouter();
   const [programmes, setProgrammes] = useState<FicheDeProgramme[] | null>(null);
   const [valeurs, setValeurs] = useState<Filtre<Critere>[]>([]);
-  const [filtres, setFiltres] = useState<Filtre<Critere>[]>([]);
+  // Les filtres vivent dans l'adresse : précédent et suivant les rouvrent (0.11.1).
+  const [filtres, setFiltres] = useFiltresDeLEcran<Critere>();
   const [erreur, setErreur] = useState(false);
   const racine = useRef<HTMLDivElement>(null);
   const position = useRef(0);

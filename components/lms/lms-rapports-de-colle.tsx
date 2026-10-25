@@ -8,6 +8,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { LmsFilDeColle } from "@/components/lms/lms-fil-de-colle";
 import { CarteDeRapport } from "@/components/lms/carte-de-rapport";
 import type { RapportLu } from "@/lib/lms/rapports-eleve";
+import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Les rapports de colle de l'élève** (chantier 0.22.2, lot 2) — une carte
@@ -33,7 +34,7 @@ export function LmsRapportsDeColle() {
   const ts = useTranslations("sis");
   const [etat, setEtat] = useState<Etat | null>(null);
   const [erreur, setErreur] = useState(false);
-  const [trimestre, setTrimestre] = useState("");
+  const [trimestre, setTrimestre] = useEtatDeLEcran("trimestre");
   const [matiere, setMatiere] = useState("");
 
   const charger = useCallback(async () => {

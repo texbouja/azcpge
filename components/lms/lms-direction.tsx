@@ -15,6 +15,7 @@ import { Pieces, type Piece } from "@/components/lms/lms-cahier";
 import { enMarkdown, type ModeDeTexte } from "@/components/lms/editeur-de-texte";
 import type { Notion } from "@/components/lms/champ-de-notions";
 import type { Categorie } from "@/components/lms/types";
+import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Le LMS de la direction** (chantiers 0.26, 0.26.1) — deux écrans,
@@ -140,9 +141,16 @@ export function LmsDirection({ quoi, titre, categories }: { quoi: Quoi; titre: s
     const v = (await r.json()) as Vue;
     setErreur(false);
     setVue(v);
-    // Premier passage : la période en cours, connue avec le jour du centre.
-    if (!p) setPeriode(periodeDe(genre, v.aujourdhui, v.trimestres));
+    // Premier passage : la période retenue dans l'adresse (précédent, suivant —
+    // 0.11.1), sinon celle en cours, connue avec le jour du centre.
+    const retenu = new URLSearchParams(window.location.search).get("du");
+    if (!p) setPeriode(periodeDe(genre, retenu && /^\d{4}-\d{2}-\d{2}$/.test(retenu) ? retenu : v.aujourdhui, v.trimestres));
   }, [quoi, genre]);
+
+  const [, retenirLeJour] = useEtatDeLEcran("du");
+  useEffect(() => {
+    if (periode) retenirLeJour(periode.du);
+  }, [periode, retenirLeJour]);
 
   useEffect(() => {
     if (!periode) void charger(null);
