@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useSearchParams } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
+import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { jourDecale } from "@/lib/sis/recurrence";
@@ -67,9 +67,9 @@ export function CalendrierDesSimulations() {
   const { dialogProps: confirmation, confirm: demander } = useConfirmDialog();
   const [etat, setEtat] = useState<Etat | null>(null);
   // `?niveau=…&semaine=…` : la tâche du programme vise ce niveau, cette semaine.
-  const parametres = useSearchParams();
-  const [niveau, setNiveau] = useState<string | null>(parametres?.get("niveau") ?? null);
-  const [semaine, setSemaine] = useState<string | null>(parametres?.get("semaine") ?? null);
+  // Dans l'adresse aussi : précédent et suivant les rouvrent (0.11.1).
+  const [niveau, setNiveau] = useEtatDeLEcran("niveau");
+  const [semaine, setSemaine] = useEtatDeLEcran("semaine");
   const [editee, setEditee] = useState<Carte | "nouvelle" | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState<string | null>(null);

@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { enColonnes, minutesDeLHeure } from "@/lib/sis/edt-colonnes";
 import { cleDeLaNature } from "@/lib/sis/natures";
 import { ModaleRegle, type GesteDeRegle, type RegleExistante } from "@/components/sis/modale-regle";
+import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **L'emploi du temps — au format d'un calendrier.**
@@ -120,8 +121,11 @@ export interface EmploiDuTempsProps {
 
 export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
   const t = useTranslations("sis");
-  const [vue, setVue] = useState<"jour" | "semaine" | "mois">("semaine");
-  const [ancre, setAncre] = useState(() => new Date().toISOString().slice(0, 10));
+  // La vue et la date regardées vivent dans l'adresse : précédent et suivant les rouvrent (0.11.1).
+  const [vueLue, setVue] = useEtatDeLEcran("vue", "semaine");
+  const vue = (["jour", "semaine", "mois"] as const).find((v) => v === vueLue) ?? "semaine";
+  const [aujourdhui] = useState(() => new Date().toISOString().slice(0, 10));
+  const [ancre, setAncre] = useEtatDeLEcran("jour", aujourdhui);
   const [seances, setSeances] = useState<Seance[] | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   /**
@@ -537,7 +541,7 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
         <div className="flex flex-wrap items-center justify-center gap-2 w-full sm:w-auto sm:flex-1">
           <div className="flex items-center gap-1">
             <button
-              onClick={() => setAncre((a) => (vue === "mois" ? moisDecale(a, -1) : decale(a, vue === "jour" ? -1 : -7)))}
+              onClick={() => setAncre(vue === "mois" ? moisDecale(ancre, -1) : decale(ancre, vue === "jour" ? -1 : -7))}
               title={t("semaine_precedente")}
               aria-label={t("semaine_precedente")}
               className="rounded-md border border-border p-2 hover:bg-muted"
@@ -548,7 +552,7 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
               {vue === "mois" ? ancre.slice(0, 7) : vue === "jour" ? ancre : du}
             </span>
             <button
-              onClick={() => setAncre((a) => (vue === "mois" ? moisDecale(a, 1) : decale(a, vue === "jour" ? 1 : 7)))}
+              onClick={() => setAncre(vue === "mois" ? moisDecale(ancre, 1) : decale(ancre, vue === "jour" ? 1 : 7))}
               title={t("semaine_suivante")}
               aria-label={t("semaine_suivante")}
               className="rounded-md border border-border p-2 hover:bg-muted"

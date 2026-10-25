@@ -8,6 +8,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { blocTipe, Fiche } from "@/components/sis/fiche";
 import type { SectionTipe } from "@/lib/sis/tipe-suivi";
 import { cn } from "@/lib/utils";
+import { useEtatDeLEcran, useListeDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 import { moyenneIndicative } from "@/lib/sis/moyennes";
 
 /**
@@ -133,7 +134,9 @@ export function Classes({ classeId }: { classeId: string | null }) {
   const [classes, setClasses] = useState<Array<{ id: string; nom: string; effectif: number }> | null>(null);
   const [cochees, setCochees] = useState<string[]>([]);
   const [etats, setEtats] = useState<Record<string, Etat | "erreur">>({});
-  const [recherche, setRecherche] = useState("");
+  // Dans l'adresse : précédent et suivant rouvrent les mêmes classes, la même recherche (0.11.1).
+  const [dansLAdresse, poserDansLAdresse] = useListeDeLEcran("classes");
+  const [recherche, setRecherche] = useEtatDeLEcran("q");
   /** La grille choisie, par filière (0.04.5) ; à défaut, celle par défaut de la filière. */
   const [choix, setChoix] = useState<Record<string, string>>({});
   useEffect(() => setChoix(grillesRetenues()), []);
@@ -156,11 +159,11 @@ export function Classes({ classeId }: { classeId: string | null }) {
         const liste = r.ok ? (((await r.json()) as { classes?: Array<{ id: string; nom: string; effectif: number }> }).classes ?? []) : [];
         setClasses(liste);
         const connues = new Set(liste.map((c) => c.id));
-        // Un permalien coche sa classe ; sinon, ce qu'on avait coché ; sinon
-        // la première.
+        // Un permalien coche sa classe ; sinon, l'adresse (précédent, suivant) ;
+        // sinon, ce qu'on avait coché ; sinon la première.
         const depart = classeId && connues.has(classeId)
           ? [classeId]
-          : (selectionRetenue() ?? []).filter((id) => connues.has(id));
+          : (dansLAdresse.length ? dansLAdresse : (selectionRetenue() ?? [])).filter((id) => connues.has(id));
         setCochees(depart.length ? depart : liste.slice(0, 1).map((c) => c.id));
       } catch {
         if (vivant) setClasses([]);
@@ -169,6 +172,8 @@ export function Classes({ classeId }: { classeId: string | null }) {
     return () => {
       vivant = false;
     };
+    // L'adresse ne se lit qu'au chargement : ensuite, c'est l'écran qui l'écrit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [classeId]);
 
   // Chaque classe cochée se lit une fois ; décochée, elle garde sa lecture.
@@ -190,6 +195,7 @@ export function Classes({ classeId }: { classeId: string | null }) {
   const cocher = (ids: string[]) => {
     setCochees(ids);
     retenir(ids);
+    poserDansLAdresse(ids);
   };
 
   const q = recherche.trim().toLocaleLowerCase("fr");

@@ -2,11 +2,11 @@
 
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { CalendrierDesSimulations } from "@/components/sis/calendrier-des-simulations";
-import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { CalendarClock, CalendarRange, ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Search, Send, Undo2, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
+import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { feuillesActives, lireFeuilles } from "@/lib/import/classeur";
 import { cellule } from "@/lib/import/lecture";
@@ -93,7 +93,8 @@ export function Colloscope() {
   const [bornesOuvertes, setBornesOuvertes] = useState(false);
   const [etat, setEtat] = useState<Etat | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [classeId, setClasseId] = useState<string | null>(null);
+  // Ce qu'on regarde vit dans l'adresse : précédent et suivant le rouvrent (0.11.1).
+  const [classeId, setClasseId] = useEtatDeLEcran("classe");
   const [import_, setImport] = useState<{
     feuilles: Array<{ nom: string; lignes: string[][] }>;
     verification: Verification;
@@ -103,14 +104,18 @@ export function Colloscope() {
   const [editee, setEditee] = useState<LigneEditee | null>(null);
   const [ajout, setAjout] = useState(false);
   // Gardé d'une classe à l'autre : « où colle-t-il ? » se lit en changeant d'onglet.
-  const [filtre, setFiltre] = useState<Filtre>({ matiereId: "", colleurId: "" });
-  const [vue, setVue] = useState<"table" | "semaine" | "eleves">("table");
+  const [matiereId, setMatiereId] = useEtatDeLEcran("matiere");
+  const [colleurId, setColleurId] = useEtatDeLEcran("colleur");
+  const filtre: Filtre = { matiereId, colleurId };
+  const [vueLue, setVue] = useEtatDeLEcran("vue", "table");
+  const vue = (["table", "semaine", "eleves"] as const).find((v) => v === vueLue) ?? "table";
   // La semaine choisie survit au changement de classe et de vue (0.03.5).
-  const [du, setDu] = useState<string | null>(null);
+  const [duLu, setDu] = useEtatDeLEcran("du");
+  const du = duLu || null;
   // Colle ou simulation de l'oral (0.14, lot 6) : chacune son colloscope.
   // `?nature=simulation` : la tâche du programme des simulations y mène (0.33).
-  const natureDemandee = useSearchParams()?.get("nature");
-  const [nature, setNature] = useState<"colle" | "simulation">(natureDemandee === "simulation" ? "simulation" : "colle");
+  const [natureLue, setNature] = useEtatDeLEcran("nature", "colle");
+  const nature = natureLue === "simulation" ? "simulation" : "colle";
   const [decrit, setDecrit] = useState(false);
 
   const charger = useCallback(async () => {
@@ -123,7 +128,6 @@ export function Colloscope() {
       }
       const e = (await r.json()) as Etat;
       setEtat(e);
-      setClasseId((avant) => (avant && e.colloscopes.some((c) => c.classeId === avant) ? avant : (e.colloscopes[0]?.classeId ?? null)));
     } catch {
       setErreur("indisponible");
     }
@@ -318,13 +322,14 @@ export function Colloscope() {
                 <select
                   value={filtre.matiereId}
                   onChange={(e) => {
-                    const matiereId = e.target.value;
+                    const choisie = e.target.value;
                     // Un colleur qui ne colle pas la nouvelle matière ne filtrerait plus rien.
                     const garde =
                       !filtre.colleurId ||
                       filtre.colleurId === SANS_COLLEUR ||
-                      colleursDe(matiereId).some(([id]) => id === filtre.colleurId);
-                    setFiltre({ matiereId, colleurId: garde ? filtre.colleurId : "" });
+                      colleursDe(choisie).some(([id]) => id === filtre.colleurId);
+                    setMatiereId(choisie);
+                    if (!garde) setColleurId("");
                   }}
                   aria-label={t("champ_matiere")}
                   className={cn(
@@ -341,7 +346,7 @@ export function Colloscope() {
                 </select>
                 <select
                   value={filtre.colleurId}
-                  onChange={(e) => setFiltre((f) => ({ ...f, colleurId: e.target.value }))}
+                  onChange={(e) => setColleurId(e.target.value)}
                   aria-label={t("champ_colleur")}
                   className={cn(
                     "max-w-[12rem] rounded-md border bg-background px-2 py-1 text-xs",
@@ -693,7 +698,7 @@ function ElevesDeLaClasse({
   onDu: (lundi: string) => void;
 }) {
   const t = useTranslations("sis");
-  const [nom, setNom] = useState("");
+  const [nom, setNom] = useEtatDeLEcran("eleve");
   const [lu, setLu] = useState<{
     lundi: string;
     sansPeriode: boolean;
