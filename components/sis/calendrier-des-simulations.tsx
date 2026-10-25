@@ -51,7 +51,7 @@ interface Etat {
   semaine: string;
   echeance: string;
   cartes: Carte[];
-  programme: Array<{ creneauId: string; eleveId: string; tenue: boolean }>;
+  programme: Array<{ creneauId: string; eleveId: string; tenue: boolean; remis: boolean }>;
   eleves: Eleve[];
   /** Élève → matière → simulations, jusqu'à la semaine en cours comprise (0.33.2). */
   parMatiere: Record<string, Record<string, number>>;
@@ -331,9 +331,11 @@ function ProgrammeParEleve({
   const classes = [...new Set(eleves.map((e) => e.classe))];
   const parCreneau = new Map(etat.programme.map((p) => [p.creneauId, p]));
   const libelle = (c: CreneauDuProgramme) => `${jourCourt(c.jour)} ${c.debut} · ${c.carte.matiere} · ${c.carte.enseignant}`;
-  // A eu lieu : l'heure est passée, ou l'appel est fait.
-  const passe = (c: CreneauDuProgramme) => `${jourDecale(etat.semaine, c.jour - 1)} ${c.debut}` <= etat.maintenant.slice(0, 16) || !!parCreneau.get(c.id)?.tenue;
-  const libres = creneaux.filter((c) => !parCreneau.has(c.id) && !passe(c));
+  // A eu lieu : son rapport est remis (Sadik, 26 oct.). L'appel fait, elle ne change plus non plus.
+  const remise = (c: CreneauDuProgramme) => !!parCreneau.get(c.id)?.remis;
+  const tenue = (c: CreneauDuProgramme) => !!parCreneau.get(c.id)?.tenue;
+  const commencee = (c: CreneauDuProgramme) => `${jourDecale(etat.semaine, c.jour - 1)} ${c.debut}` <= etat.maintenant.slice(0, 16);
+  const libres = creneaux.filter((c) => !parCreneau.has(c.id) && !commencee(c));
 
   const changer = async (eleve: Eleve, ancien: string | null, nouveau: string) => {
     if (!nouveau) {
@@ -348,7 +350,8 @@ function ProgrammeParEleve({
     <select
       key={actuel?.id ?? "nouveau"}
       value={actuel?.id ?? ""}
-      disabled={!etat.peutEcrire || !!enCours}
+      disabled={!etat.peutEcrire || !!enCours || (!!actuel && tenue(actuel))}
+      title={actuel && tenue(actuel) ? t("simulations_tenue") : undefined}
       onChange={(e) => void changer(eleve, actuel?.id ?? null, e.target.value)}
       aria-label={t("simulations_creneau_de", { eleve: eleve.nom })}
       className={cn(champ, "w-full text-xs sm:w-72", !actuel && "text-muted-foreground")}
@@ -396,8 +399,8 @@ function ProgrammeParEleve({
                       </span>
                       <span className="flex flex-col gap-1">
                         {siennes.map((c) =>
-                          passe(c) ? (
-                            <span key={c.id} className="text-xs tabular-nums text-muted-foreground" title={t("simulations_tenue")}>
+                          remise(c) ? (
+                            <span key={c.id} className="text-xs tabular-nums text-muted-foreground" title={t("simulations_remise")}>
                               {libelle(c)}
                             </span>
                           ) : (

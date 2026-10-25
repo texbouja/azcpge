@@ -54,3 +54,16 @@ Sadik, 26 oct. 2026, sur le *Programme* des simulations :
 | 1 | le chevron ; les onglets ; la vue *Par élève* et ses nombres par matière |
 | 2 | bascule ; recette sur téléphone |
 | 3 | la liste du chevron s'ouvre vers la gauche, dans l'écran (Sadik, 26 oct.) |
+| 4 | une simulation a eu lieu quand son rapport est remis ; absent, l'élève ne la compte pas (Sadik, 26 oct.) |
+
+## 5. Ce qui fait qu'une simulation a eu lieu (lot 4)
+
+Sadik, 26 oct. : « Une simulation a eu lieu quand son rapport est remis. En
+cas d'absence, elle ne compte pas. »
+
+- **Les nombres** — par matière dans *Par élève*, « (n) » dans les deux
+  listes — ne comptent que les simulations dont le rapport est remis, et
+  où l'élève était présent.
+- **Figée** : une simulation l'est quand son rapport est remis, plus dès
+  que son heure est passée. L'appel fait sans rapport, elle ne se modifie
+  pas non plus (la plateforme le refuse) : son sélecteur reste grisé.

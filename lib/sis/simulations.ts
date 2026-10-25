@@ -20,6 +20,7 @@ import {
   cohortesClasses,
   cohortesMembres,
   cohortesSeries,
+  collesClotures,
   collesCreneaux,
   collesLignes,
   colloscopes,
@@ -297,6 +298,8 @@ export interface Affectation {
   eleveId: string;
   /** L'appel de la séance est fait : elle ne change plus. */
   tenue: boolean;
+  /** Son rapport est remis : la simulation a eu lieu (0.33.2). */
+  remis: boolean;
 }
 
 export async function leProgramme(b: Lecteur, colloscopeId: string, semaine: string): Promise<Affectation[]> {
@@ -319,24 +322,40 @@ export async function leProgramme(b: Lecteur, colloscopeId: string, semaine: str
           )
         )
     : [];
-  return l.map((x) => ({ ...x, tenue: tenues.some((t) => t.creneauId === x.creneauId) }));
+  const remis = l.length
+    ? await b
+        .select({ creneauId: collesClotures.creneauId })
+        .from(collesClotures)
+        .where(and(inArray(collesClotures.creneauId, l.map((x) => x.creneauId)), eq(collesClotures.semaine, semaine)))
+    : [];
+  return l.map((x) => ({ ...x, tenue: tenues.some((t) => t.creneauId === x.creneauId), remis: remis.some((r) => r.creneauId === x.creneauId) }));
 }
 
-/** Les simulations que chaque élève du niveau a déjà au programme, toutes semaines : de quoi répartir. */
+/**
+ * **Une simulation a eu lieu quand son rapport est remis** — l'évaluation du
+ * créneau close cette semaine-là — **et que l'élève était là** : absent à
+ * l'appel, elle ne compte pas (Sadik, 26 oct. 2026).
+ */
+const effectuee = sql`exists (select 1 from colles_clotures k where k.creneau_id = ${simulationsSemaines.creneauId} and k.semaine = ${simulationsSemaines.semaine})
+  and not exists (select 1 from presences p join seances se on se.id = p.seance_id
+    where se.creneau_colle_id = ${simulationsSemaines.creneauId} and p.personne_id = ${simulationsSemaines.eleveId} and p.presence = 'absent'
+      and se.debut >= ${simulationsSemaines.semaine}::timestamp and se.debut < ${simulationsSemaines.semaine}::timestamp + interval '7 days')`;
+
+/** Les simulations que chaque élève du niveau a passées, toutes semaines : de quoi répartir. */
 export async function comptesParEleve(b: Lecteur, colloscopeId: string): Promise<Record<string, number>> {
   const l = await b
     .select({ eleveId: simulationsSemaines.eleveId, n: sql<number>`count(*)::int` })
     .from(simulationsSemaines)
     .innerJoin(collesCreneaux, eq(collesCreneaux.id, simulationsSemaines.creneauId))
     .innerJoin(collesLignes, eq(collesLignes.id, collesCreneaux.ligneId))
-    .where(eq(collesLignes.colloscopeId, colloscopeId))
+    .where(and(eq(collesLignes.colloscopeId, colloscopeId), effectuee))
     .groupBy(simulationsSemaines.eleveId);
   return Object.fromEntries(l.map((x) => [x.eleveId, x.n]));
 }
 
 /**
- * **Les simulations de chaque élève, par matière, jusqu'à une semaine
- * comprise** (0.33.2) : le compte de la vue *Par élève*, arrêté à la semaine
+ * **Les simulations passées par chaque élève, par matière, jusqu'à une
+ * semaine comprise** (0.33.2) : le compte de la vue *Par élève*, arrêté à la semaine
  * en cours quelle que soit celle qu'on regarde. Élève → matière → nombre.
  */
 export async function comptesParMatiere(b: Lecteur, colloscopeId: string, jusqua: string): Promise<Record<string, Record<string, number>>> {
@@ -346,7 +365,7 @@ export async function comptesParMatiere(b: Lecteur, colloscopeId: string, jusqua
     .innerJoin(collesCreneaux, eq(collesCreneaux.id, simulationsSemaines.creneauId))
     .innerJoin(collesLignes, eq(collesLignes.id, collesCreneaux.ligneId))
     .innerJoin(matieres, eq(matieres.id, collesCreneaux.matiereId))
-    .where(and(eq(collesLignes.colloscopeId, colloscopeId), lte(simulationsSemaines.semaine, jusqua)))
+    .where(and(eq(collesLignes.colloscopeId, colloscopeId), lte(simulationsSemaines.semaine, jusqua), effectuee))
     .groupBy(simulationsSemaines.eleveId, matieres.nomCourt);
   const r: Record<string, Record<string, number>> = {};
   for (const x of l) (r[x.eleveId] ??= {})[x.matiere] = x.n;
