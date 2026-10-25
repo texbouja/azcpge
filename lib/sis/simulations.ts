@@ -12,7 +12,7 @@
  *
  * Heures murales : `AAAA-MM-JJ HH:MM:SS`, sans fuseau.
  */
-import { and, asc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import {
   classes,
@@ -332,6 +332,25 @@ export async function comptesParEleve(b: Lecteur, colloscopeId: string): Promise
     .where(eq(collesLignes.colloscopeId, colloscopeId))
     .groupBy(simulationsSemaines.eleveId);
   return Object.fromEntries(l.map((x) => [x.eleveId, x.n]));
+}
+
+/**
+ * **Les simulations de chaque élève, par matière, jusqu'à une semaine
+ * comprise** (0.33.2) : le compte de la vue *Par élève*, arrêté à la semaine
+ * en cours quelle que soit celle qu'on regarde. Élève → matière → nombre.
+ */
+export async function comptesParMatiere(b: Lecteur, colloscopeId: string, jusqua: string): Promise<Record<string, Record<string, number>>> {
+  const l = await b
+    .select({ eleveId: simulationsSemaines.eleveId, matiere: matieres.nomCourt, n: sql<number>`count(*)::int` })
+    .from(simulationsSemaines)
+    .innerJoin(collesCreneaux, eq(collesCreneaux.id, simulationsSemaines.creneauId))
+    .innerJoin(collesLignes, eq(collesLignes.id, collesCreneaux.ligneId))
+    .innerJoin(matieres, eq(matieres.id, collesCreneaux.matiereId))
+    .where(and(eq(collesLignes.colloscopeId, colloscopeId), lte(simulationsSemaines.semaine, jusqua)))
+    .groupBy(simulationsSemaines.eleveId, matieres.nomCourt);
+  const r: Record<string, Record<string, number>> = {};
+  for (const x of l) (r[x.eleveId] ??= {})[x.matiere] = x.n;
+  return r;
 }
 
 /**

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
 import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
@@ -53,6 +53,8 @@ interface Etat {
   cartes: Carte[];
   programme: Array<{ creneauId: string; eleveId: string; tenue: boolean }>;
   eleves: Eleve[];
+  /** Élève → matière → simulations, jusqu'à la semaine en cours comprise (0.33.2). */
+  parMatiere: Record<string, Record<string, number>>;
   peutEcrire: boolean;
   choix: { matieres: Array<{ id: string; nom: string }>; enseignants: Array<{ id: string; nom: string; matieres: string[] }> } | null;
 }
@@ -70,6 +72,8 @@ export function CalendrierDesSimulations() {
   // Dans l'adresse aussi : précédent et suivant les rouvrent (0.11.1).
   const [niveau, setNiveau] = useEtatDeLEcran("niveau");
   const [semaine, setSemaine] = useEtatDeLEcran("semaine");
+  const [ongletLu, setOnglet] = useEtatDeLEcran("programme", "creneaux");
+  const onglet = ongletLu === "eleves" ? "eleves" : "creneaux";
   const [editee, setEditee] = useState<Carte | "nouvelle" | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState<string | null>(null);
@@ -92,8 +96,8 @@ export function CalendrierDesSimulations() {
   const jourCourt = (jour: number) => t(JOURS[jour - 1]).slice(0, 3);
   const leCreneau = (c: Creneau) => `${jourCourt(c.jour)} ${c.debut}${c.salle ? ` · ${c.salle}` : ""}`;
 
-  const affecter = async (creneauId: string, eleveId: string) => {
-    if (!etat?.niveau) return;
+  const affecter = async (creneauId: string, eleveId: string): Promise<boolean> => {
+    if (!etat?.niveau) return false;
     setEnCours(creneauId);
     setErreur(null);
     // L'aperçu dit ce que l'élève a déjà à cette heure ; la direction confirme (0.03.3).
@@ -105,10 +109,11 @@ export function CalendrierDesSimulations() {
     setEnCours(null);
     if (r === null) {
       await charger();
-      return;
+      return false;
     }
     if (!r?.ok) setErreur(((await r?.json().catch(() => ({}))) as { error?: string })?.error ?? "indisponible");
     await charger();
+    return !!r?.ok;
   };
 
   if (!etat) {
@@ -218,7 +223,32 @@ export function CalendrierDesSimulations() {
             {t(complet ? "simulations_complet" : "simulations_echeance", { quand: `${t("jour_samedi").slice(0, 3)} ${jjmm(etat.echeance)} ${etat.echeance.slice(11, 16)}` })}
           </span>
         </div>
-        {creneaux.length === 0 ? (
+        <div className="flex gap-1">
+          {(["creneaux", "eleves"] as const).map((o) => (
+            <button
+              key={o}
+              type="button"
+              onClick={() => setOnglet(o)}
+              className={cn("rounded-md px-2.5 py-1 text-xs", onglet === o ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:bg-muted")}
+            >
+              {t(`simulations_par_${o === "creneaux" ? "creneau" : "eleve"}`)}
+            </button>
+          ))}
+        </div>
+        {onglet === "eleves" ? (
+          <ProgrammeParEleve
+            etat={etat}
+            creneaux={creneaux}
+            enCours={enCours}
+            jourCourt={jourCourt}
+            onAffecter={affecter}
+            onRetirer={(creneauId, eleve) =>
+              void demander({ title: t("simulations_supprimer"), message: t("simulations_supprimer_confirmer", { eleve }), confirmText: t("simulations_supprimer"), variant: "destructive" }).then((oui) => {
+                if (oui) void affecter(creneauId, "");
+              })
+            }
+          />
+        ) : creneaux.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("simulations_sans_creneau")}</p>
         ) : (
           <ul className="divide-y divide-border rounded-md border border-border">
@@ -267,6 +297,122 @@ export function CalendrierDesSimulations() {
           </ul>
         )}
       </section>
+    </div>
+  );
+}
+
+type CreneauDuProgramme = Creneau & { carte: Carte };
+
+/**
+ * **Le programme par élève** (0.33.2) : les élèves par classe ; sur chaque
+ * ligne, ses simulations par matière jusqu'à la semaine en cours, et ses
+ * créneaux de la semaine regardée — un sélecteur tant que la simulation est
+ * à venir, son créneau figé une fois qu'elle a eu lieu.
+ */
+function ProgrammeParEleve({
+  etat,
+  creneaux,
+  enCours,
+  jourCourt,
+  onAffecter,
+  onRetirer,
+}: {
+  etat: Etat;
+  creneaux: CreneauDuProgramme[];
+  enCours: string | null;
+  jourCourt: (jour: number) => string;
+  onAffecter: (creneauId: string, eleveId: string) => Promise<boolean>;
+  onRetirer: (creneauId: string, eleve: string) => void;
+}) {
+  const t = useTranslations("sis");
+  const [nom, setNom] = useEtatDeLEcran("nom");
+  const q = plie(nom.trim());
+  const eleves = etat.eleves.filter((e) => !q || plie(e.nom).includes(q));
+  const classes = [...new Set(eleves.map((e) => e.classe))];
+  const parCreneau = new Map(etat.programme.map((p) => [p.creneauId, p]));
+  const libelle = (c: CreneauDuProgramme) => `${jourCourt(c.jour)} ${c.debut} · ${c.carte.matiere} · ${c.carte.enseignant}`;
+  // A eu lieu : l'heure est passée, ou l'appel est fait.
+  const passe = (c: CreneauDuProgramme) => `${jourDecale(etat.semaine, c.jour - 1)} ${c.debut}` <= etat.maintenant.slice(0, 16) || !!parCreneau.get(c.id)?.tenue;
+  const libres = creneaux.filter((c) => !parCreneau.has(c.id) && !passe(c));
+
+  const changer = async (eleve: Eleve, ancien: string | null, nouveau: string) => {
+    if (!nouveau) {
+      if (ancien) onRetirer(ancien, eleve.nom);
+      return;
+    }
+    // Le nouveau d'abord, avec son aperçu : annulé, l'ancien reste.
+    if ((await onAffecter(nouveau, eleve.id)) && ancien) await onAffecter(ancien, "");
+  };
+
+  const selecteur = (eleve: Eleve, actuel: CreneauDuProgramme | null) => (
+    <select
+      key={actuel?.id ?? "nouveau"}
+      value={actuel?.id ?? ""}
+      disabled={!etat.peutEcrire || !!enCours}
+      onChange={(e) => void changer(eleve, actuel?.id ?? null, e.target.value)}
+      aria-label={t("simulations_creneau_de", { eleve: eleve.nom })}
+      className={cn(champ, "w-full text-xs sm:w-72", !actuel && "text-muted-foreground")}
+    >
+      <option value="">{t("simulations_personne")}</option>
+      {[...(actuel ? [actuel] : []), ...libres].map((c) => (
+        <option key={c.id} value={c.id}>
+          {libelle(c)}
+        </option>
+      ))}
+    </select>
+  );
+
+  return (
+    <div className="space-y-3">
+      <div className="relative w-full sm:w-64">
+        <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+        <input
+          value={nom}
+          onChange={(e) => setNom(e.target.value)}
+          placeholder={t("colloscope_chercher_eleve")}
+          aria-label={t("colloscope_chercher_eleve")}
+          className="w-full rounded-md border border-border bg-background py-1 pl-7 pr-2 text-xs"
+        />
+      </div>
+      {eleves.length === 0 ? (
+        <p className="text-xs text-muted-foreground">{t("filtre_sans_reponse")}</p>
+      ) : (
+        classes.map((k) => (
+          <section key={k}>
+            <h4 className="mb-1 text-xs font-semibold">{k}</h4>
+            <ul className="divide-y divide-border rounded-md border border-border">
+              {eleves
+                .filter((e) => e.classe === k)
+                .map((e) => {
+                  const siennes = creneaux.filter((c) => parCreneau.get(c.id)?.eleveId === e.id);
+                  const comptes = Object.entries(etat.parMatiere[e.id] ?? {}).sort((a, b) => a[0].localeCompare(b[0], "fr"));
+                  return (
+                    <li key={e.id} className="grid gap-x-3 gap-y-1 px-3 py-2 text-sm sm:grid-cols-[1fr_auto] sm:items-center">
+                      <span className="min-w-0">
+                        <span className="font-medium">{e.nom}</span>
+                        {comptes.length > 0 && (
+                          <span className="ms-2 text-xs tabular-nums text-muted-foreground">{comptes.map(([m, n]) => `${m} ${n}`).join(" · ")}</span>
+                        )}
+                      </span>
+                      <span className="flex flex-col gap-1">
+                        {siennes.map((c) =>
+                          passe(c) ? (
+                            <span key={c.id} className="text-xs tabular-nums text-muted-foreground" title={t("simulations_tenue")}>
+                              {libelle(c)}
+                            </span>
+                          ) : (
+                            selecteur(e, c)
+                          )
+                        )}
+                        {siennes.length === 0 && selecteur(e, null)}
+                      </span>
+                    </li>
+                  );
+                })}
+            </ul>
+          </section>
+        ))
+      )}
     </div>
   );
 }
@@ -361,8 +507,36 @@ function ChampEleve({
         onFocus={() => setOuverte(true)}
         onBlur={() => setOuverte(false)}
         onKeyDown={clavier}
-        className={cn(champ, "w-48 max-w-full sm:w-56", aValider && "border-primary")}
+        className={cn(champ, "w-48 max-w-full pe-7 sm:w-56", aValider && "border-primary")}
       />
+      {/* La liste d'avant, par classe : un élève choisi se valide comme un élève tapé. */}
+      <span className="absolute inset-y-0 end-8 flex w-7 items-center justify-center">
+        <ChevronDown className="pointer-events-none h-4 w-4 text-muted-foreground" />
+        <select
+          value=""
+          disabled={disabled}
+          onChange={(e) => {
+            const choisi = eleves.find((x) => x.id === e.target.value);
+            if (choisi) retenir(choisi);
+          }}
+          title={t("simulations_liste")}
+          aria-label={t("simulations_liste")}
+          className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-default"
+        >
+          <option value="">{t("simulations_personne")}</option>
+          {[...new Set(eleves.map((x) => x.classe))].map((k) => (
+            <optgroup key={k} label={k}>
+              {eleves
+                .filter((x) => x.classe === k)
+                .map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.nom} ({x.simulations})
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+        </select>
+      </span>
       <button
         type="button"
         onClick={() => retenu && onValide(retenu.id)}
