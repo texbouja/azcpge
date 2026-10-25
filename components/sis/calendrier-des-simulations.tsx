@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -129,7 +129,6 @@ export function CalendrierDesSimulations() {
   const affectes = new Map(etat.programme.map((p) => [p.creneauId, p]));
   const complet = creneaux.length > 0 && creneaux.every((c) => affectes.has(c.id));
   const enRetard = !complet && etat.maintenant.slice(0, 16) >= etat.echeance && etat.semaine > etat.aujourdhui;
-  const classes = [...new Set(etat.eleves.map((e) => e.classe))];
 
   return (
     <div className="space-y-6">
@@ -237,27 +236,13 @@ export function CalendrierDesSimulations() {
                   {etat.peutEcrire ? (
                     <span className="flex items-center gap-1.5">
                       {enCours === c.id && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
-                      <select
-                        value={a?.eleveId ?? ""}
+                      <ChampEleve
+                        eleves={etat.eleves}
+                        eleveId={a?.eleveId ?? null}
                         disabled={!!a?.tenue || enCours === c.id}
                         title={a?.tenue ? t("simulations_tenue") : undefined}
-                        onChange={(e) => void affecter(c.id, e.target.value)}
-                        aria-label={t("simulations_eleve")}
-                        className={cn(champ, "w-56 max-w-full", !a && "text-muted-foreground")}
-                      >
-                        <option value="">{t("simulations_personne")}</option>
-                        {classes.map((k) => (
-                          <optgroup key={k} label={k}>
-                            {etat.eleves
-                              .filter((e) => e.classe === k)
-                              .map((e) => (
-                                <option key={e.id} value={e.id}>
-                                  {e.nom} ({e.simulations})
-                                </option>
-                              ))}
-                          </optgroup>
-                        ))}
-                      </select>
+                        onValide={(id) => void affecter(c.id, id)}
+                      />
                       {/* Supprimer la programmation : le créneau se libère, la séance part avec. */}
                       <button
                         type="button"
@@ -283,6 +268,136 @@ export function CalendrierDesSimulations() {
         )}
       </section>
     </div>
+  );
+}
+
+/** Sans accents ni casse : « eleve » trouve « Élève ». */
+const plie = (texte: string) => texte.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr");
+
+/**
+ * **L'élève d'un créneau, par complétion** (0.03.5) : la frappe propose,
+ * une proposition se retient, et c'est la **validation** — Entrée ou ✓ —
+ * qui écrit, après l'aperçu de ce que l'élève a déjà à cette heure. Échap
+ * rend l'élève affecté.
+ */
+function ChampEleve({
+  eleves,
+  eleveId,
+  disabled,
+  title,
+  onValide,
+}: {
+  eleves: Eleve[];
+  eleveId: string | null;
+  disabled: boolean;
+  title?: string;
+  onValide: (eleveId: string) => void;
+}) {
+  const t = useTranslations("sis");
+  const liste = useId();
+  const affecte = eleves.find((e) => e.id === eleveId) ?? null;
+  const [saisie, setSaisie] = useState(affecte?.nom ?? "");
+  const [retenu, setRetenu] = useState<Eleve | null>(affecte);
+  const [ouverte, setOuverte] = useState(false);
+  const [active, setActive] = useState(0);
+
+  // L'affectation relue (écrite, refusée, ou changée ailleurs) refait le champ.
+  useEffect(() => {
+    setSaisie(affecte?.nom ?? "");
+    setRetenu(affecte);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eleveId]);
+
+  const q = plie(saisie.trim());
+  const proposees = ouverte && q && retenu?.nom !== saisie ? eleves.filter((e) => plie(e.nom).includes(q)).slice(0, 8) : [];
+  const aValider = !!retenu && retenu.nom === saisie && retenu.id !== eleveId;
+
+  const retenir = (e: Eleve) => {
+    setRetenu(e);
+    setSaisie(e.nom);
+    setOuverte(false);
+  };
+  const rendre = () => {
+    setSaisie(affecte?.nom ?? "");
+    setRetenu(affecte);
+    setOuverte(false);
+  };
+
+  const clavier = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "ArrowDown" && proposees.length) {
+      e.preventDefault();
+      setActive((i) => (i + 1) % proposees.length);
+    } else if (e.key === "ArrowUp" && proposees.length) {
+      e.preventDefault();
+      setActive((i) => (i - 1 + proposees.length) % proposees.length);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (proposees.length) retenir(proposees[Math.min(active, proposees.length - 1)]);
+      else if (aValider && retenu) onValide(retenu.id);
+    } else if (e.key === "Escape") {
+      rendre();
+    }
+  };
+
+  return (
+    <span className="relative flex items-center gap-1">
+      <input
+        type="text"
+        autoComplete="off"
+        role="combobox"
+        aria-label={t("simulations_eleve")}
+        aria-expanded={proposees.length > 0}
+        aria-controls={liste}
+        aria-activedescendant={proposees.length ? `${liste}-${active}` : undefined}
+        value={saisie}
+        disabled={disabled}
+        title={title}
+        placeholder={t("simulations_eleve")}
+        onChange={(e) => {
+          setSaisie(e.target.value);
+          setOuverte(true);
+          setActive(0);
+        }}
+        onFocus={() => setOuverte(true)}
+        onBlur={() => setOuverte(false)}
+        onKeyDown={clavier}
+        className={cn(champ, "w-48 max-w-full sm:w-56", aValider && "border-primary")}
+      />
+      <button
+        type="button"
+        onClick={() => retenu && onValide(retenu.id)}
+        disabled={!aValider || disabled}
+        title={t("simulations_valider")}
+        aria-label={t("simulations_valider")}
+        className="flex-none rounded p-1.5 text-primary hover:bg-muted disabled:invisible"
+      >
+        <Check className="h-4 w-4" />
+      </button>
+      {proposees.length > 0 && (
+        <ul id={liste} role="listbox" className="absolute start-0 top-full z-20 mt-1 max-h-56 w-64 max-w-[80vw] overflow-y-auto rounded-md border border-border bg-background py-1 shadow-lg">
+          {proposees.map((e, i) => (
+            <li
+              key={e.id}
+              id={`${liste}-${i}`}
+              role="option"
+              aria-selected={i === active}
+              // Avant la perte du focus : sans cela, le clic arriverait sur une liste déjà fermée.
+              onMouseDown={(ev) => {
+                ev.preventDefault();
+                retenir(e);
+              }}
+              onMouseEnter={() => setActive(i)}
+              className={cn("flex cursor-pointer items-baseline gap-2 px-3 py-1.5 text-sm", i === active && "bg-muted")}
+            >
+              <span className="min-w-0 flex-1 truncate">{e.nom}</span>
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {e.classe} · {e.simulations}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </span>
   );
 }
 
