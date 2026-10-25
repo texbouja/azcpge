@@ -13,6 +13,7 @@ import {
   type Moyenne,
 } from "@/lib/sis/moyennes";
 import { cn } from "@/lib/utils";
+import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Les moyennes — les notes rangées, et ce qu'elles pèsent.**
@@ -48,9 +49,9 @@ export function Moyennes() {
   const t = useTranslations("sis");
   const [etat, setEtat] = useState<Etat | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [classe, setClasse] = useState("");
-  const [matiere, setMatiere] = useState("");
-  const [trimestre, setTrimestre] = useState("");
+  const [classe, setClasse] = useEtatDeLEcran("classe");
+  const [matiere, setMatiere] = useEtatDeLEcran("matiere");
+  const [trimestre, setTrimestre] = useEtatDeLEcran("trimestre");
 
   /** Ce qui est tapé dans les en-têtes, avant qu'on l'applique. */
   const [saisis, setSaisis] = useState<Record<string, string>>({});

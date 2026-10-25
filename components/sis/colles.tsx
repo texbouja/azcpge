@@ -8,6 +8,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { collesEntre, moyenneDeColles, type ColleDeSuivi, type MatiereDeColles } from "@/lib/sis/colles-moyenne";
 import { lundiDe } from "@/lib/sis/colles-dates";
 import { cn } from "@/lib/utils";
+import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Le relevé des colles d'une classe** (chantier 0.22, lot 9 ; 0.22.1).
@@ -43,9 +44,9 @@ export function Colles() {
   const nombre = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(n);
   const [etat, setEtat] = useState<Etat | null>(null);
   const [erreur, setErreur] = useState(false);
-  const [classeId, setClasseId] = useState("");
-  const [matiereId, setMatiereId] = useState("");
-  const [trimestre, setTrimestre] = useState("");
+  const [classeId, setClasseId] = useEtatDeLEcran("classe");
+  const [matiereId, setMatiereId] = useEtatDeLEcran("matiere");
+  const [trimestre, setTrimestre] = useEtatDeLEcran("trimestre");
 
   const charger = useCallback(async () => {
     try {
@@ -53,8 +54,6 @@ export function Colles() {
       if (!r.ok) return setErreur(true);
       const frais = (await r.json()) as Etat;
       setEtat(frais);
-      // La première classe qui colle : une classe sans colloscope n'a rien à montrer.
-      setClasseId((c) => c || (frais.classes.find((x) => x.matieres.length > 0) ?? frais.classes[0])?.id || "");
     } catch {
       setErreur(true);
     }
@@ -64,7 +63,8 @@ export function Colles() {
     void charger();
   }, [charger]);
 
-  const classe = etat?.classes.find((c) => c.id === classeId) ?? null;
+  // Sans choix, la première classe qui colle : une classe sans colloscope n'a rien à montrer.
+  const classe = etat?.classes.find((c) => c.id === classeId) ?? etat?.classes.find((x) => x.matieres.length > 0) ?? etat?.classes[0] ?? null;
   const matiere = classe?.matieres.find((m) => m.id === matiereId) ?? classe?.matieres[0] ?? null;
   const bornes = etat?.trimestres.find((x) => String(x.rang) === trimestre) ?? null;
 
@@ -103,7 +103,7 @@ export function Colles() {
       <div className="flex flex-wrap items-center gap-2">
         {/* Sur téléphone, la barre du haut porte déjà le titre. */}
         <h2 className="hidden sm:block me-2 text-base font-semibold">{t("ecran_colles")}</h2>
-        <select value={classeId} onChange={(e) => setClasseId(e.target.value)} aria-label={t("colles_classe")} className={choix}>
+        <select value={classe?.id ?? ""} onChange={(e) => setClasseId(e.target.value)} aria-label={t("colles_classe")} className={choix}>
           {etat.classes.map((c) => (
             <option key={c.id} value={c.id}>
               {c.nom}

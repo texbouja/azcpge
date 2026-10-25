@@ -7,6 +7,7 @@ import { ChampDeFiltres, type Filtre } from "@/components/lms/champ-de-filtres";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
+import { useEtatDeLEcran, useFiltresDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **L'audimat** (chantier 0.80, lot 4) — la fréquentation de la plateforme :
@@ -59,9 +60,10 @@ function ecart(courant: number, precedent: number): string | null {
 export function Audimat() {
   const t = useTranslations("sis");
   const [aujourdhui, setAujourdhui] = useState<string | null>(null);
-  const [du, setDu] = useState("");
-  const [au, setAu] = useState("");
-  const [filtres, setFiltres] = useState<Filtre<Critere>[]>([]);
+  // Les bornes et les filtres vivent dans l'adresse : précédent et suivant les rouvrent (0.11.1).
+  const [du, setDu] = useEtatDeLEcran("du");
+  const [au, setAu] = useEtatDeLEcran("au");
+  const [filtres, setFiltres] = useFiltresDeLEcran<Critere>();
   const [vue, setVue] = useState<Vue | null>(null);
   const [charge, setCharge] = useState(true);
   const [erreur, setErreur] = useState(false);

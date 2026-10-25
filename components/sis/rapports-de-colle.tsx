@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { periodeDe, periodeVoisine, type GenreDePeriode, type Periode, type TrimestreDuCentre } from "@/lib/lms/periode";
 import { ChampDeFiltres, type Filtre } from "@/components/lms/champ-de-filtres";
 import { CarteDeRapport, type RapportAffiche } from "@/components/lms/carte-de-rapport";
+import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Rapports de colle, l'écran de la direction** (chantier 0.22.2, lot 6) —
@@ -90,9 +91,16 @@ export function RapportsDeColle() {
     const v = (await r.json()) as Vue;
     setErreur(false);
     setVue(v);
-    // Premier passage : la période en cours, connue avec le jour du centre.
-    if (!p) setPeriode(periodeDe(genreRef.current, v.aujourdhui, v.trimestres));
+    // Premier passage : la période retenue dans l'adresse (précédent, suivant —
+    // 0.11.1), sinon celle en cours, connue avec le jour du centre.
+    const retenu = new URLSearchParams(window.location.search).get("du");
+    if (!p) setPeriode(periodeDe(genreRef.current, retenu && /^\d{4}-\d{2}-\d{2}$/.test(retenu) ? retenu : v.aujourdhui, v.trimestres));
   }, []);
+
+  const [, retenirLeJour] = useEtatDeLEcran("du");
+  useEffect(() => {
+    if (periode) retenirLeJour(periode.du);
+  }, [periode, retenirLeJour]);
 
   useEffect(() => {
     void charger(periode, filtres, nature);

@@ -11,6 +11,7 @@ import { refusDeQuota, type RefusDeQuota } from "@/lib/quota/refus";
 import { TexteDeMessage } from "@/components/fils/texte";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
+import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Suivi des élèves** (chantier 0.90, lots 6 et 7) — les cartes TIPE. La
@@ -72,7 +73,7 @@ export function TipeSuivi() {
   const t = useTranslations("sis");
   const [etat, setEtat] = useState<Etat | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [classe, setClasse] = useState("");
+  const [classe, setClasse] = useEtatDeLEcran("classe");
   const [ouverte, setOuverte] = useState<string | null>(null);
 
   const charger = useCallback(async () => {

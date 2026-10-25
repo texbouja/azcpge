@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { LONGUEUR_MAXIMALE } from "@/lib/sis/appreciation";
 import { cn } from "@/lib/utils";
+import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Les appréciations — la plume du professeur** (règle 24).
@@ -76,11 +77,11 @@ export function Appreciations() {
   const t = useTranslations("sis");
   const [etat, setEtat] = useState<Etat | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [classe, setClasse] = useState("");
-  const [matiere, setMatiere] = useState("");
-  const [trimestre, setTrimestre] = useState("1");
+  const [classe, setClasse] = useEtatDeLEcran("classe");
+  const [matiere, setMatiere] = useEtatDeLEcran("matiere");
+  const [trimestre, setTrimestre] = useEtatDeLEcran("trimestre", "1");
   /** L'épreuve qu'on commente — vide : on commente le trimestre. */
-  const [devoir, setDevoir] = useState("");
+  const [devoir, setDevoir] = useEtatDeLEcran("devoir");
   /** Le catalogue des épreuves, conservé quand on bascule en grille. */
   const [catalogue, setCatalogue] = useState<Devoir[]>([]);
 

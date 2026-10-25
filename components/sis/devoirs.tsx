@@ -8,6 +8,7 @@ import { ModaleAppel } from "@/components/sis/modale-appel";
 import { SaisieDesNotes } from "@/components/sis/saisie-des-notes";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
+import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Les devoirs du centre — ce qui est programmé, et ce qui est corrigé.**
@@ -84,10 +85,10 @@ export function Devoirs() {
    * filtre laisse la question ouverte. Il travaille sur la liste déjà
    * chargée — une année en porte quarante-neuf, pas quarante-neuf mille.
    */
-  const [matiere, setMatiere] = useState("");
-  const [classe, setClasse] = useState("");
-  const [trimestre, setTrimestre] = useState("");
-  const [reste, setReste] = useState("");
+  const [matiere, setMatiere] = useEtatDeLEcran("matiere");
+  const [classe, setClasse] = useEtatDeLEcran("classe");
+  const [trimestre, setTrimestre] = useEtatDeLEcran("trimestre");
+  const [reste, setReste] = useEtatDeLEcran("reste");
 
   const charger = useCallback(async () => {
     setErreur(null);

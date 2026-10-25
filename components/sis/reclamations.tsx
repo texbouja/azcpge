@@ -8,6 +8,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { Reclamation } from "@/components/sis/reclamation";
 import { cn } from "@/lib/utils";
+import { useEtatFacultatifDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Les réclamations** (chantier 0.23, lot 3) — *À traiter* pour la
@@ -34,13 +35,13 @@ export function Reclamations() {
   const t = useTranslations("sis");
   const [liste, setListe] = useState<Ligne[] | null>(null);
   const [erreur, setErreur] = useState(false);
-  const [ouverte, setOuverte] = useState<string | null>(null);
+  const [ouverte, setOuverte] = useEtatFacultatifDeLEcran("reclamation");
   // `?ouvrir=` : une tâche de *Mes tâches* ouvre sa réclamation (0.23.2).
   const depuis = useDepuisLaListe();
   const demandee = depuis.parametre("ouvrir");
   useEffect(() => {
     if (demandee) setOuverte(demandee);
-  }, [demandee]);
+  }, [demandee, setOuverte]);
 
   const charger = useCallback(async () => {
     const r = await apiFetch("/api/sis/reclamations", { headers: getActiveAccountSlotHeaders() }).catch(() => null);

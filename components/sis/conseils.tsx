@@ -8,6 +8,7 @@ import { Cloture } from "@/components/sis/cloture";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { toast } from "@/stores/toast-store";
 import { cn } from "@/lib/utils";
+import { useEtatFacultatifDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Le conseil de classe — un écran qui se tient sur du vivant** (règle 16).
@@ -89,7 +90,7 @@ interface Ligne {
 export function Conseils() {
   const t = useTranslations("sis");
   const [liste, setListe] = useState<{ conseils: Ligne[]; peutTenir: boolean } | null>(null);
-  const [ouvert, setOuvert] = useState<string | null>(null);
+  const [ouvert, setOuvert] = useEtatFacultatifDeLEcran("conseil");
   /** Le conseil dont on regarde la clôture — l'écran de validation (règle 17). */
   const [clot, setClot] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);

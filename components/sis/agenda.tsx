@@ -14,6 +14,7 @@ import { ChampDeFiltres, retenuPar, type Filtre } from "@/components/lms/champ-d
 import { correspond } from "@/lib/sis/filtre-texte";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
+import { useFiltresDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **L'agenda — les périodes de l'année.**
@@ -75,7 +76,8 @@ export function Agenda() {
   const { dialogProps: confirmation, confirm: demander } = useConfirmDialog();
   // **Le filtre à critères cumulables**, celui des autres écrans : état,
   // publication, nature, classe, et le texte libre sur tous les champs.
-  const [filtres, setFiltres] = useState<Filtre<Critere>[]>([]);
+  // Les filtres vivent dans l'adresse : précédent et suivant les rouvrent (0.11.1).
+  const [filtres, setFiltres] = useFiltresDeLEcran<Critere>();
   /**
    * **La publication dans Devoirs est un acte à part** (règle 6), de la même
    * forme que l'intégration dans les emplois du temps : un bouton qui bascule.

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Loader2, Search } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
+import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Le journal du centre** (chantier 0.18) — ce qui s'est passé, du plus
@@ -31,16 +32,17 @@ export function Journal() {
   const [suite, setSuite] = useState<string | null>(null);
   const [erreur, setErreur] = useState(false);
   const [enCours, setEnCours] = useState(false);
-  const [sorte, setSorte] = useState("");
-  const [du, setDu] = useState("");
-  const [au, setAu] = useState("");
-  const [recherche, setRecherche] = useState("");
-  const [cherche, setCherche] = useState("");
+  const [sorte, setSorte] = useEtatDeLEcran("sorte");
+  const [du, setDu] = useEtatDeLEcran("du");
+  const [au, setAu] = useEtatDeLEcran("au");
+  // La recherche lancée vit dans l'adresse ; la saisie en repart (0.11.1).
+  const [cherche, setCherche] = useEtatDeLEcran("q");
+  const [recherche, setRecherche] = useState(cherche);
 
   useEffect(() => {
     const minuteur = setTimeout(() => setCherche(recherche.trim()), 250);
     return () => clearTimeout(minuteur);
-  }, [recherche]);
+  }, [recherche, setCherche]);
 
   const lire = useCallback(
     async (avant: string | null) => {

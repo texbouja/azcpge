@@ -9,6 +9,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { jourDecale, rangDuJour } from "@/lib/sis/recurrence";
 import { lundiDe } from "@/lib/sis/colles-dates";
+import { useEtatFacultatifDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Mes tâches** (chantier 0.29) — dans *Le temps*, après *Ma semaine* :
@@ -83,7 +84,7 @@ function PuceDeStatut({ statut }: { statut: Statut }) {
 export function MesTaches() {
   const t = useTranslations("sis");
   const [vue, setVue] = useState<Vue | null>(null);
-  const [du, setDu] = useState<string | null>(null);
+  const [du, setDu] = useEtatFacultatifDeLEcran("du");
   const [etat, setEtat] = useState<Reponse | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [masquer, setMasquer] = useState(false);

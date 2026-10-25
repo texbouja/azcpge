@@ -11,6 +11,7 @@ import { useDepuisLaListe } from "@/components/taches/depuis-la-liste";
 import { Reclamation } from "@/components/sis/reclamation";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
+import { useEtatDeLEcran, useEtatFacultatifDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **L'absence — ce qu'elle devient, qui en décide, sous quel délai.**
@@ -113,7 +114,8 @@ export function Absences() {
   const t = useTranslations("sis");
   const [etat, setEtat] = useState<Etat | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [etendue, setEtendue] = useState<"mois" | "trimestre" | "annee">("trimestre");
+  const [etendueLue, setEtendue] = useEtatDeLEcran("etendue", "trimestre");
+  const etendue = (["mois", "trimestre", "annee"] as const).find((e) => e === etendueLue) ?? "trimestre";
   const [mesSeances, setMesSeances] = useState<SeanceDuJour[]>([]);
   const [appelOuvert, setAppelOuvert] = useState<string | null>(null);
   // `?seance=` : une tâche de *Mes tâches* ouvre l'appel de sa séance (0.29).
@@ -130,8 +132,8 @@ export function Absences() {
   /** La réclamation d'une absence, ouverte en fenêtre (0.23). */
   const [reclamee, setReclamee] = useState<string | null>(null);
   /** L'élève cherché, et ce qui est tapé pour le trouver (lot 4.2). */
-  const [cherche, setCherche] = useState("");
-  const [eleveId, setEleveId] = useState<string | null>(null);
+  const [cherche, setCherche] = useEtatDeLEcran("q");
+  const [eleveId, setEleveId] = useEtatFacultatifDeLEcran("eleve");
   /** Ce qu'on est en train d'écrire, par absence — pour ne pas cliquer deux fois. */
   const [enCours, setEnCours] = useState<Set<string>>(new Set());
   /** Les élèves dépliés dans le récapitulatif (0.03.4). */
@@ -168,7 +170,7 @@ export function Absences() {
     if (!eleveDemande || !etat?.eleves.some((e) => e.id === eleveDemande)) return;
     setEleveId(eleveDemande);
     setDeplies((d) => new Set(d).add(eleveDemande));
-  }, [eleveDemande, etat?.eleves]);
+  }, [eleveDemande, etat?.eleves, setEleveId]);
 
   /** **Lever une absence** (0.03.4) : l'élève redevient présent à la séance. */
   const lever = useCallback(

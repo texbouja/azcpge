@@ -11,6 +11,7 @@ import { ImportFichier } from "@/components/import/import-fichier";
 import { IMPORT_CANDIDATS, IMPORT_ELEVES } from "@/lib/import/declarations";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
+import { useEtatDeLEcran, useFiltresDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Une grille de l'annuaire — une classe, les candidats, ou les enseignants.**
@@ -105,19 +106,24 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
   // **Le filtre à critères cumulables**, celui des autres écrans : deux
   // critères se cumulent (MP2 et 5/2), deux valeurs d'un même critère
   // s'additionnent (MP1 ou MP2). Il se joue sur la grille chargée.
-  const [filtres, setFiltres] = useState<Filtre<CritereDeGrille>[]>([]);
+  // Filtres et statut vivent dans l'adresse : précédent et suivant les rouvrent (0.11.1).
+  const [filtres, setFiltres] = useFiltresDeLEcran<CritereDeGrille>();
   /** Le statut d'accès (0.18) : à inviter, à relancer, rejointes. */
-  const [acces, setAcces] = useState("");
+  const [acces, setAcces] = useEtatDeLEcran("acces");
 
   // Changer de grille vide la sélection : cocher dans MPSI1 puis inviter
-  // depuis MP2 serait un geste qu'on n'a pas voulu.
+  // depuis MP2 serait un geste qu'on n'a pas voulu. Au montage, rien ne
+  // change : les filtres relus de l'adresse restent.
+  const porteeVue = useRef(portee);
   useEffect(() => {
+    if (porteeVue.current === portee) return;
+    porteeVue.current = portee;
     setSelection(new Set());
     setCompteRendu(null);
     setFiltres([]);
     setOuvertes(new Set());
     setNouvelles([]);
-  }, [portee]);
+  }, [portee, setFiltres]);
 
   useEffect(() => {
     (async () => {

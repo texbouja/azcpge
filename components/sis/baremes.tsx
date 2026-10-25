@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
+import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Le catalogue des barèmes** (règle 12) — une section des Réglages › SIS
@@ -63,7 +64,7 @@ export function Baremes() {
   const [erreur, setErreur] = useState<string | null>(null);
   // Sans droit sur l'écran, la section ne se montre pas du tout.
   const [ferme, setFerme] = useState(false);
-  const [filiere, setFiliere] = useState("");
+  const [filiere, setFiliere] = useEtatDeLEcran("filiere");
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [creation, setCreation] = useState(false);
 

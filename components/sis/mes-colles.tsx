@@ -10,6 +10,7 @@ import { lundiDe } from "@/lib/sis/colles-dates";
 import { jourDecale } from "@/lib/sis/recurrence";
 import { CollesDeLaSemaine, type ColleDeLEleve } from "@/components/sis/colles-de-la-semaine";
 import { cn } from "@/lib/utils";
+import { useEtatDeLEcran, useEtatFacultatifDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Colles, l'écran de l'élève** (chantier 0.22.2, lot 1) — sa semaine de
@@ -33,10 +34,10 @@ export function MesColles() {
   const t = useTranslations("sis");
   const locale = useLocale();
   const nombre = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(n);
-  const [lundi, setLundi] = useState<string | null>(null);
+  const [lundi, setLundi] = useEtatFacultatifDeLEcran("lundi");
   const [etat, setEtat] = useState<Etat | null>(null);
   const [erreur, setErreur] = useState(false);
-  const [trimestre, setTrimestre] = useState("");
+  const [trimestre, setTrimestre] = useEtatDeLEcran("trimestre");
 
   const charger = useCallback(async (du: string | null) => {
     try {

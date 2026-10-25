@@ -8,6 +8,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { cleDeLaNature } from "@/lib/sis/natures";
 import { jourDecale } from "@/lib/sis/recurrence";
+import { useEtatFacultatifDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
  * **Ma semaine** (chantier 0.22, lot 3.1) — ce que le professeur assure :
@@ -39,7 +40,7 @@ const court = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
 
 export function MaSemaine() {
   const t = useTranslations("sis");
-  const [du, setDu] = useState<string | null>(null);
+  const [du, setDu] = useEtatFacultatifDeLEcran("du");
   const [semaine, setSemaine] = useState<Semaine | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
 

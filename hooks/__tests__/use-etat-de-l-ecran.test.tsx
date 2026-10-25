@@ -6,7 +6,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(window.location.search)
 }));
 
-import { useEtatDeLEcran, useListeDeLEcran } from '../use-etat-de-l-ecran';
+import { useEtatDeLEcran, useFiltresDeLEcran, useListeDeLEcran } from '../use-etat-de-l-ecran';
 
 describe('useEtatDeLEcran', () => {
   beforeEach(() => {
@@ -69,5 +69,24 @@ describe('useListeDeLEcran', () => {
 
     relu.current[1]([]);
     expect(window.location.search).toBe('');
+  });
+});
+
+describe('useFiltresDeLEcran', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/fr/sis/agenda');
+  });
+
+  it('relit les filtres qu’il a écrits, virgules et deux-points compris', () => {
+    const { result } = renderHook(() => useFiltresDeLEcran<'classe' | 'texte'>());
+    const filtres = [
+      { critere: 'classe' as const, valeur: 'MP*' },
+      { critere: 'texte' as const, valeur: 'DS 2 : chimie, physique' }
+    ];
+
+    result.current[1](filtres);
+
+    const { result: relu } = renderHook(() => useFiltresDeLEcran<'classe' | 'texte'>());
+    expect(relu.current[0]).toEqual(filtres);
   });
 });
