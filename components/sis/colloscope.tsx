@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 import { CalendrierDesSimulations } from "@/components/sis/calendrier-des-simulations";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { CalendarClock, CalendarRange, ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Send, Undo2, Upload } from "lucide-react";
+import { CalendarClock, CalendarRange, ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Search, Send, Undo2, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -104,7 +104,9 @@ export function Colloscope() {
   const [ajout, setAjout] = useState(false);
   // Gardé d'une classe à l'autre : « où colle-t-il ? » se lit en changeant d'onglet.
   const [filtre, setFiltre] = useState<Filtre>({ matiereId: "", colleurId: "" });
-  const [vue, setVue] = useState<"table" | "semaine">("table");
+  const [vue, setVue] = useState<"table" | "semaine" | "eleves">("table");
+  // La semaine choisie survit au changement de classe et de vue (0.03.5).
+  const [du, setDu] = useState<string | null>(null);
   // Colle ou simulation de l'oral (0.14, lot 6) : chacune son colloscope.
   // `?nature=simulation` : la tâche du programme des simulations y mène (0.33).
   const natureDemandee = useSearchParams()?.get("nature");
@@ -239,14 +241,30 @@ export function Colloscope() {
         <span className="text-xs tabular-nums text-muted-foreground">{etat.annee}</span>
 
         {etat.peutEcrire && nature === "colle" && (
-          <button
-            onClick={() => setDecrit(true)}
-            disabled={enCours}
-            className="ms-auto inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-40"
-          >
-            {enCours ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-            {t("colloscope_importer")}
-          </button>
+          <div className="ms-auto flex items-center gap-1.5">
+            {etat.niveaux.some((n) => n.bornes) && (
+              <button
+                onClick={() => setBornesOuvertes((o) => !o)}
+                title={t("colloscope_bornes_aide")}
+                aria-pressed={bornesOuvertes}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs hover:bg-muted",
+                  bornesOuvertes ? "border-primary text-primary" : "border-border"
+                )}
+              >
+                <CalendarRange className="w-3.5 h-3.5" />
+                {t("colloscope_bornes")}
+              </button>
+            )}
+            <button
+              onClick={() => setDecrit(true)}
+              disabled={enCours}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-40"
+            >
+              {enCours ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+              {t("colloscope_importer")}
+            </button>
+          </div>
         )}
       </div>
 
@@ -341,7 +359,7 @@ export function Colloscope() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-1">
-              {(["table", "semaine"] as const).map((v) => (
+              {(["table", "semaine", "eleves"] as const).map((v) => (
                 <button
                   key={v}
                   onClick={() => setVue(v)}
@@ -353,24 +371,10 @@ export function Colloscope() {
                   {t(`colloscope_vue_${v}`)}
                 </button>
               ))}
-              {etat.peutEcrire && etat.niveaux.some((n) => n.bornes) && (
-                <button
-                  onClick={() => setBornesOuvertes((o) => !o)}
-                  title={t("colloscope_bornes_aide")}
-                  aria-pressed={bornesOuvertes}
-                  className={cn(
-                    "ms-auto inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs hover:bg-muted",
-                    bornesOuvertes ? "border-primary text-primary" : "border-border"
-                  )}
-                >
-                  <CalendarRange className="w-3.5 h-3.5" />
-                  {t("colloscope_bornes")}
-                </button>
-              )}
               {etat.choix && montre && (
                 <button
                   onClick={() => setAjout(true)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
+                  className="ms-auto inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   {t("colloscope_colle_ajouter")}
@@ -378,7 +382,8 @@ export function Colloscope() {
               )}
             </div>
             {/* Des clés distinctes : deux frères de même clé, React retirait l'un pour l'autre et la semaine restait à l'écran (0.22.7). */}
-            {montre && vue === "semaine" && <SemaineDeLaClasse key={`semaine-${nature}-${montre.classeId}`} classeId={montre.classeId} nature={nature} filtre={filtre} colleurs={etat.peutEcrire ? (etat.choix?.colleurs ?? null) : null} />}
+            {montre && vue === "semaine" && <SemaineDeLaClasse key={`semaine-${nature}-${montre.classeId}`} classeId={montre.classeId} nature={nature} filtre={filtre} du={du} onDu={setDu} colleurs={etat.peutEcrire ? (etat.choix?.colleurs ?? null) : null} />}
+            {montre && vue === "eleves" && <ElevesDeLaClasse key={`eleves-${nature}-${montre.classeId}`} classeId={montre.classeId} nature={nature} filtre={filtre} du={du} onDu={setDu} />}
             {montre && vue === "table" && (
               <Table
                 colloscope={montre}
@@ -489,16 +494,19 @@ function SemaineDeLaClasse({
   classeId,
   nature,
   filtre,
+  du,
+  onDu,
   colleurs,
 }: {
   classeId: string;
   nature: string;
   filtre: Filtre;
+  du: string | null;
+  onDu: (lundi: string) => void;
   /** Pour qui peut écrire : chaque colleur et ses matières. Une colle à venir se reprogramme alors (0.03.3, lot C3). */
   colleurs: ChoixDeLaLigne["colleurs"] | null;
 }) {
   const t = useTranslations("sis");
-  const [du, setDu] = useState<string | null>(null);
   const [relire, setRelire] = useState(0);
   const [editee, setEditee] = useState<ColleDatee | null>(null);
   const [dit, setDit] = useState<string | null>(null);
@@ -586,25 +594,7 @@ function SemaineDeLaClasse({
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-1">
-        <button
-          onClick={() => setDu(jourDecale(lu.lundi, -7))}
-          title={t("semaine_precedente")}
-          aria-label={t("semaine_precedente")}
-          className="rounded-md border border-border p-1 hover:bg-muted"
-        >
-          <ChevronLeft className="w-3.5 h-3.5" />
-        </button>
-        <span className="px-1 text-xs tabular-nums">
-          {court(lu.lundi)} → {court(jourDecale(lu.lundi, 6))}
-        </span>
-        <button
-          onClick={() => setDu(jourDecale(lu.lundi, 7))}
-          title={t("semaine_suivante")}
-          aria-label={t("semaine_suivante")}
-          className="rounded-md border border-border p-1 hover:bg-muted"
-        >
-          <ChevronRight className="w-3.5 h-3.5" />
-        </button>
+        <PasDeSemaine lundi={lu.lundi} onDu={onDu} />
         {semaine[0] && (
           <span className="ms-2 text-xs tabular-nums text-muted-foreground" title={t("colloscope_semaine_aide")}>
             {t("colloscope_semaine", { n: semaine[0].colonne })}
@@ -653,6 +643,149 @@ function SemaineDeLaClasse({
           </h3>
           <ul className="space-y-0.5">{aRattraper.map((c) => ligne({ ...c, etat: "a_lieu" }, true))}</ul>
         </section>
+      )}
+    </div>
+  );
+}
+
+function PasDeSemaine({ lundi, onDu }: { lundi: string; onDu: (lundi: string) => void }) {
+  const t = useTranslations("sis");
+  return (
+    <>
+      <button
+        onClick={() => onDu(jourDecale(lundi, -7))}
+        title={t("semaine_precedente")}
+        aria-label={t("semaine_precedente")}
+        className="rounded-md border border-border p-1 hover:bg-muted"
+      >
+        <ChevronLeft className="w-3.5 h-3.5" />
+      </button>
+      <span className="px-1 text-xs tabular-nums">
+        {court(lundi)} → {court(jourDecale(lundi, 6))}
+      </span>
+      <button
+        onClick={() => onDu(jourDecale(lundi, 7))}
+        title={t("semaine_suivante")}
+        aria-label={t("semaine_suivante")}
+        className="rounded-md border border-border p-1 hover:bg-muted"
+      >
+        <ChevronRight className="w-3.5 h-3.5" />
+      </button>
+    </>
+  );
+}
+
+/**
+ * **Les colles de la semaine, élève par élève** (0.03.5) : chacun et les
+ * colles de son groupe. Le nom filtre ; matière et colleur aussi.
+ */
+function ElevesDeLaClasse({
+  classeId,
+  nature,
+  filtre,
+  du,
+  onDu,
+}: {
+  classeId: string;
+  nature: string;
+  filtre: Filtre;
+  du: string | null;
+  onDu: (lundi: string) => void;
+}) {
+  const t = useTranslations("sis");
+  const [nom, setNom] = useState("");
+  const [lu, setLu] = useState<{
+    lundi: string;
+    sansPeriode: boolean;
+    semaine: ColleDatee[];
+    eleves: Array<{ id: string; nom: string; groupe: string | null }>;
+  } | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  useEffect(() => {
+    let vivant = true;
+    (async () => {
+      setErreur(null);
+      try {
+        const r = await apiFetch(`/api/sis/colloscope/${classeId}?nature=${nature}&eleves=1${du ? `&du=${du}` : ""}`, {
+          headers: getActiveAccountSlotHeaders(),
+        });
+        if (!vivant) return;
+        if (!r.ok) {
+          setErreur("indisponible");
+          return;
+        }
+        setLu(await r.json());
+      } catch {
+        if (vivant) setErreur("indisponible");
+      }
+    })();
+    return () => {
+      vivant = false;
+    };
+  }, [classeId, nature, du]);
+
+  if (erreur) return <p className="text-sm text-red-500">{t(`erreur_${erreur}`)}</p>;
+  if (!lu) return <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />;
+  if (lu.sansPeriode) return <p className="text-sm text-muted-foreground">{t("erreur_fenetre_absente")}</p>;
+
+  const q = nom.trim().toLocaleLowerCase("fr");
+  const semaine = lu.semaine.filter((c) => repond(c, filtre)).sort((a, b) => a.debut.localeCompare(b.debut));
+  const eleves = lu.eleves.filter((e) => !q || e.nom.toLocaleLowerCase("fr").includes(q));
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-1">
+        <PasDeSemaine lundi={lu.lundi} onDu={onDu} />
+        <div className="relative ms-auto w-full sm:w-56">
+          <Search className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+          <input
+            value={nom}
+            onChange={(e) => setNom(e.target.value)}
+            placeholder={t("colloscope_chercher_eleve")}
+            aria-label={t("colloscope_chercher_eleve")}
+            className="w-full rounded-md border border-border bg-background py-1 pl-7 pr-2 text-xs"
+          />
+        </div>
+      </div>
+
+      {eleves.length === 0 ? (
+        <p className="text-xs text-muted-foreground">{t("filtre_sans_reponse")}</p>
+      ) : (
+        <ul className="divide-y divide-border rounded-md border border-border">
+          {eleves.map((e) => {
+            const siennes = e.groupe ? semaine.filter((c) => c.groupeColle === e.groupe) : [];
+            return (
+              <li key={e.id} className="grid gap-x-3 gap-y-0.5 px-3 py-2 text-xs sm:grid-cols-[14rem_1fr]">
+                <span className="font-medium">
+                  {e.nom}
+                  <span className="ms-1.5 font-normal tabular-nums text-muted-foreground">{e.groupe ?? t("colloscope_sans_groupe")}</span>
+                </span>
+                {siennes.length === 0 ? (
+                  <span className="text-muted-foreground">—</span>
+                ) : (
+                  <ul className="space-y-0.5">
+                    {siennes.map((c) => (
+                      <li key={`${c.creneauId}-${c.lundi}`} className="grid grid-cols-[auto_1fr] gap-x-3">
+                        <span className="tabular-nums text-muted-foreground">
+                          {t(JOURS[rangDuJour(c.jour)]).slice(0, 3)} {court(c.jour)} · {c.debut.slice(11, 16)}
+                        </span>
+                        <span className={cn("min-w-0", c.etat !== "a_lieu" && "line-through opacity-60")}>
+                          <span className="font-medium">{c.matiere}</span>
+                          <span className="text-muted-foreground">
+                            {" · "}
+                            {c.colleur ?? t("colloscope_a_def")}
+                            {c.salle && <> · {c.salle}</>}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
     </div>
   );

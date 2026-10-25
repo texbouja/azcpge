@@ -17,6 +17,7 @@ import {
   colloscopes,
   colloscopesBornes,
   groupesDeSerie,
+  inscriptions,
   matieres,
   periodes,
   periodesClasses,
@@ -32,7 +33,8 @@ import { collesDatees, rapprocher, seancesVoulues, type ColleDatee, type PorteeD
 import { bornesOuvrees, retraitsDeColle, type Intervalle } from '@/lib/sis/colles-dates';
 import { remplaceLesSeances } from '@/lib/sis/temps-calcul';
 import { NATURE_DE_LA_COLLE, type NatureDeColloscope } from '@/lib/sis/natures';
-import { cohortesParNomDe, groupesPortesDe, serieDe } from '@/lib/sis/groupes-de-serie';
+import { cohortesParNomDe, groupesDesEleves, groupesPortesDe, serieDe } from '@/lib/sis/groupes-de-serie';
+import { nomAffiche } from '@/lib/sis/noms';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -559,6 +561,24 @@ export async function collesDeLaClasse(base: Base, colloscope: ColloscopeLu, ann
       .filter((d) => d.etat === 'en_vacances' || d.etat === 'remplacee')
       .map(nommer)
   };
+}
+
+/**
+ * **Les élèves d'une classe et leur groupe de colle** (0.03.5) : la vue
+ * *Par élève* rapproche chacun des colles de son groupe. Le groupe est celui
+ * d'aujourd'hui — la série ne garde pas d'historique.
+ */
+export async function elevesEtGroupes(base: Base, classeId: string, annee: string) {
+  const [lus, groupes] = await Promise.all([
+    base
+      .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom })
+      .from(inscriptions)
+      .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
+      .where(and(eq(inscriptions.classeId, classeId), eq(inscriptions.annee, annee)))
+      .orderBy(asc(personnes.nom), asc(personnes.prenom)),
+    groupesDesEleves(base, 'colle', classeId, annee)
+  ]);
+  return lus.map((e) => ({ id: e.id, nom: nomAffiche(e.prenom, e.nom), groupe: groupes.get(e.id) ?? null }));
 }
 
 /**

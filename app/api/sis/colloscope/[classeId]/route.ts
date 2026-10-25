@@ -16,7 +16,7 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
-import { bilanDeColle, collesDeLaClasse, colloscopesDeLAnnee, integrerLeColloscope, IntegrationImpossible, porteeDuGeste } from '@/lib/sis/colloscope-en-base';
+import { bilanDeColle, collesDeLaClasse, colloscopesDeLAnnee, elevesEtGroupes, integrerLeColloscope, IntegrationImpossible, porteeDuGeste } from '@/lib/sis/colloscope-en-base';
 import { lundiDe } from '@/lib/sis/colles-dates';
 import { jourDecale } from '@/lib/sis/recurrence';
 import { logger } from '@/lib/logger';
@@ -26,7 +26,8 @@ const JOUR = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * **Les colles datées de la classe** (lot 4) : la semaine `?du=<jour>` (sans,
- * celle du jour du centre), et celles de l'année à rattraper.
+ * celle du jour du centre), et celles de l'année à rattraper. `?eleves=1` :
+ * les élèves de la classe et leur groupe, pour la vue *Par élève* (0.03.5).
  */
 export async function GET(request: NextRequest, contexte: { params: Promise<{ classeId: string }> }) {
   const verdict = await exigerEcran(request, 'colloscope', 'consulter');
@@ -44,7 +45,11 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ cl
     if (!colloscope) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
     const lundi = lundiDe(JOUR.test(demande) ? demande : aujourdhui);
-    return NextResponse.json({ lundi, aujourdhui, ...(await collesDeLaClasse(base, colloscope, annee, { debut: lundi, fin: jourDecale(lundi, 6) })) });
+    const [colles, eleves] = await Promise.all([
+      collesDeLaClasse(base, colloscope, annee, { debut: lundi, fin: jourDecale(lundi, 6) }),
+      request.nextUrl.searchParams.get('eleves') === '1' ? elevesEtGroupes(base, classeId, annee) : undefined
+    ]);
+    return NextResponse.json({ lundi, aujourdhui, ...colles, ...(eleves && { eleves }) });
   } catch (error) {
     if (error instanceof ConfigurationIncomplete) {
       return NextResponse.json({ error: 'configuration_incomplete', cle: error.cle }, { status: 409 });
