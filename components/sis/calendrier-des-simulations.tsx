@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -446,6 +446,17 @@ function ChampEleve({
   const [retenu, setRetenu] = useState<Eleve | null>(affecte);
   const [ouverte, setOuverte] = useState(false);
   const [active, setActive] = useState(0);
+  // La liste par classe du chevron, dessinée ici : la liste native s'ouvrait hors de l'écran.
+  const [parcourir, setParcourir] = useState(false);
+  const champEntier = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!parcourir) return;
+    const dehors = (ev: MouseEvent) => {
+      if (!champEntier.current?.contains(ev.target as Node)) setParcourir(false);
+    };
+    document.addEventListener("mousedown", dehors);
+    return () => document.removeEventListener("mousedown", dehors);
+  }, [parcourir]);
 
   // L'affectation relue (écrite, refusée, ou changée ailleurs) refait le champ.
   useEffect(() => {
@@ -462,6 +473,7 @@ function ChampEleve({
     setRetenu(e);
     setSaisie(e.nom);
     setOuverte(false);
+    setParcourir(false);
   };
   const rendre = () => {
     setSaisie(affecte?.nom ?? "");
@@ -481,12 +493,13 @@ function ChampEleve({
       if (proposees.length) retenir(proposees[Math.min(active, proposees.length - 1)]);
       else if (aValider && retenu) onValide(retenu.id);
     } else if (e.key === "Escape") {
+      setParcourir(false);
       rendre();
     }
   };
 
   return (
-    <span className="relative flex items-center gap-1">
+    <span ref={champEntier} className="relative flex items-center gap-1">
       <input
         type="text"
         autoComplete="off"
@@ -510,33 +523,45 @@ function ChampEleve({
         className={cn(champ, "w-48 max-w-full pe-7 sm:w-56", aValider && "border-primary")}
       />
       {/* La liste d'avant, par classe : un élève choisi se valide comme un élève tapé. */}
-      <span className="absolute inset-y-0 end-8 flex w-7 items-center justify-center">
-        <ChevronDown className="pointer-events-none h-4 w-4 text-muted-foreground" />
-        <select
-          value=""
-          disabled={disabled}
-          onChange={(e) => {
-            const choisi = eleves.find((x) => x.id === e.target.value);
-            if (choisi) retenir(choisi);
-          }}
-          title={t("simulations_liste")}
-          aria-label={t("simulations_liste")}
-          className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-default"
-        >
-          <option value="">{t("simulations_personne")}</option>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setParcourir((o) => !o)}
+        title={t("simulations_liste")}
+        aria-label={t("simulations_liste")}
+        aria-expanded={parcourir}
+        className="absolute inset-y-0 end-8 flex w-7 items-center justify-center text-muted-foreground disabled:opacity-40"
+      >
+        <ChevronDown className="h-4 w-4" />
+      </button>
+      {parcourir && (
+        // Bord droit sur le chevron : la liste s'ouvre vers la gauche, dans l'écran.
+        <ul role="listbox" aria-label={t("simulations_liste")} className="absolute end-8 top-full z-20 mt-1 max-h-72 w-64 max-w-[80vw] overflow-y-auto rounded-md border border-border bg-background py-1 shadow-lg">
           {[...new Set(eleves.map((x) => x.classe))].map((k) => (
-            <optgroup key={k} label={k}>
-              {eleves
-                .filter((x) => x.classe === k)
-                .map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.nom} ({x.simulations})
-                  </option>
-                ))}
-            </optgroup>
+            <li key={k} role="presentation">
+              <p className="px-3 pt-1.5 pb-0.5 text-xs font-semibold text-muted-foreground">{k}</p>
+              <ul role="group" aria-label={k}>
+                {eleves
+                  .filter((x) => x.classe === k)
+                  .map((x) => (
+                    <li
+                      key={x.id}
+                      role="option"
+                      aria-selected={x.id === retenu?.id}
+                      onMouseDown={(ev) => {
+                        ev.preventDefault();
+                        retenir(x);
+                      }}
+                      className={cn("cursor-pointer px-3 py-1.5 text-sm hover:bg-muted", x.id === retenu?.id && "bg-muted")}
+                    >
+                      {x.nom} ({x.simulations})
+                    </li>
+                  ))}
+              </ul>
+            </li>
           ))}
-        </select>
-      </span>
+        </ul>
+      )}
       <button
         type="button"
         onClick={() => retenu && onValide(retenu.id)}

@@ -53,3 +53,4 @@ Sadik, 26 oct. 2026, sur le *Programme* des simulations :
 | --- | --- |
 | 1 | le chevron ; les onglets ; la vue *Par élève* et ses nombres par matière |
 | 2 | bascule ; recette sur téléphone |
+| 3 | la liste du chevron s'ouvre vers la gauche, dans l'écran (Sadik, 26 oct.) |
