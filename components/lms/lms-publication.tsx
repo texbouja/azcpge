@@ -233,21 +233,20 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
       <ul className="divide-y divide-border rounded-md border border-border">
         {documents.map((d) => (
           <li key={d.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
-            <Globe className="w-4 h-4 text-primary flex-shrink-0" />
-            <div className="min-w-0 flex-1">
-              {d.nom ? (
-                <p className="truncate text-sm">{sansMd(d.nom)}</p>
-              ) : (
-                <p className="truncate text-sm text-muted-foreground">{t("introuvable")}</p>
-              )}
-            </div>
-            {/* Le document lu sur le site, rendu (0.32.13) ; et, pour son auteur, son édition — il vit dans ses Files. */}
-            {d.nom && (
-              <Link href={`${hrefPublication}/d/${d.id}`} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted">
-                <Globe className="h-4 w-4 text-primary" />
-                {t("sur_site")}
+            {/*
+              Comme la carte d'un sujet (0.64) : le document *est* le bouton Sur site, sans ligne
+              de nom à côté (Sadik, 26 oct.). Son nom n'y paraît que s'il faut distinguer
+              plusieurs documents liés.
+            */}
+            {d.nom ? (
+              <Link href={`${hrefPublication}/d/${d.id}`} className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted">
+                <Globe className="h-4 w-4 flex-shrink-0 text-primary" />
+                <span className="truncate">{documents.length > 1 ? `${t("sur_site")} · ${sansMd(d.nom)}` : t("sur_site")}</span>
               </Link>
+            ) : (
+              <p className="truncate text-sm text-muted-foreground">{t("introuvable")}</p>
             )}
+            <span className="flex-1" />
             {d.nom && d.document && (
               <Link href={`/lms/editeurs/markdown?doc=${encodeURIComponent(d.document)}`} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted">
                 <Pencil className="h-4 w-4" />
@@ -277,17 +276,36 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
             else if (estUnPdf(p)) setLecturePdf({ id: p.id, nom: p.nom, blobId: p.blobId, type: p.type ?? "" });
             else setApercu({ nom: p.nom, blobId: p.blobId, type: p.type ?? "", image: genre === "image" });
           };
+          // Un `.md` joint, d'avant les liens (0.32.13) : il se lit aussi Sur site, comme un sujet.
+          if (genre === "markdown" && p.blobId) {
+            return (
+              <li key={p.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+                <button type="button" onClick={ouvrir} className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted">
+                  <Globe className="h-4 w-4 flex-shrink-0 text-primary" />
+                  <span className="truncate">{documents.length + pieces.filter((x) => getFilePreviewKind(x.nom, x.type ?? undefined) === "markdown").length > 1 ? `${t("sur_site")} · ${sansMd(p.nom)}` : t("sur_site")}</span>
+                </button>
+                <span className="flex-1" />
+                <button
+                  type="button"
+                  onClick={() => (estDocument && pdf && client && lmsId ? void client.downloadBlob(pdf.blobId, pdf.nom, pdf.type ?? "application/pdf", lmsId) : telecharger(p))}
+                  title={estDocument && pdf ? t("telecharger_pdf") : t("telecharger")}
+                  className="p-1.5 rounded hover:bg-muted"
+                >
+                  <Download className="w-4 h-4" />
+                </button>
+                {pub.modifiable && !pub.retireeLe && (
+                  <button type="button" onClick={() => setARetirer(p.id)} title={t("retirer")} className="p-1.5 rounded hover:bg-muted">
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </li>
+            );
+          }
           return (
             <li key={p.id} className="flex items-center gap-2 px-3 py-2">
               <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0" />
               <div className="min-w-0 flex-1">
-                {estDocument && p.blobId ? (
-                  <button type="button" onClick={ouvrir} className="block max-w-full truncate text-start text-sm hover:underline">
-                    {sansMd(p.nom)}
-                  </button>
-                ) : (
-                  <p className="text-sm truncate">{p.nom}</p>
-                )}
+                <p className="text-sm truncate">{p.nom}</p>
                 <p className="text-xs text-muted-foreground">
                   {tailleAffichee(p.taille, locale)}
                   {p.enAttente && p.programmeePour && (

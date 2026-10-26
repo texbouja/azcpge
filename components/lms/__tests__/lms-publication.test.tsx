@@ -55,8 +55,20 @@ describe('un document lié, sur site', () => {
 
     expect((await screen.findByText('sur_site')).closest('a')).toHaveAttribute('href', '/lms/cours/mp/p/p1/d/l1');
     expect(screen.getByText('editer').closest('a')).toHaveAttribute('href', '/lms/editeurs/markdown?doc=doc-42');
-    // Le nom ne double plus Sur site (26 oct.).
-    expect(screen.getByText('Énoncé').closest('a')).toBeNull();
+    // Le document est le bouton Sur site, sans ligne de nom à côté, comme un sujet (26 oct.).
+    expect(screen.queryByText('Énoncé')).not.toBeInTheDocument();
+  });
+
+  it('un .md joint en pièce se lit aussi Sur site, sans ligne de nom', async () => {
+    reponse.detail = {
+      ...detail(false),
+      documents: [],
+      pieces: [{ id: 'm1', nom: 'Corrigé.md', type: 'text/markdown', taille: 10, blobId: 'b1', programmeePour: null, enAttente: false, rattacheeA: null }],
+    };
+    monter();
+
+    expect((await screen.findByText('sur_site')).closest('button')).toBeInTheDocument();
+    expect(screen.queryByText('Corrigé.md')).not.toBeInTheDocument();
   });
 
   it('ne s’édite pas pour un lecteur', async () => {
