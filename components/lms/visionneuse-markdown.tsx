@@ -212,7 +212,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   }, [agrandie]);
   const [page, setPage] = useState(0);
   /** La table des matières (0.32.6), lue dans le rendu ; le titre où l'on lit ; la table ouverte, sur petit écran. */
-  const [titres, setTitres] = useState<Array<{ id: string; niveau: number; texte: string }>>([]);
+  const [titres, setTitres] = useState<Array<{ id: string; niveau: number; texte: string; html: string }>>([]);
   const [titreCourant, setTitreCourant] = useState<string | null>(null);
   const [tableOuverte, setTableOuverte] = useState(false);
   const defile = useRef<HTMLDivElement>(null);
@@ -308,7 +308,12 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
         // Les titres jusqu'à `###`, nommés dans l'ordre du texte : la table se lit dans le rendu.
         const lus = Array.from(corps.current.querySelectorAll<HTMLElement>("h1, h2, h3")).map((h, i) => {
           h.id = `md-titre-${i + 1}`;
-          return { id: h.id, niveau: Number(h.tagName[1]), texte: h.textContent?.trim() ?? "" };
+          // Le titre tel qu'il est rendu, ses formules comprises (26 oct.) : son texte brut
+          // mêlait le MathML de KaTeX et la source LaTeX. Sans ses identifiants ni ses liens.
+          const copie = h.cloneNode(true) as HTMLElement;
+          copie.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id"));
+          copie.querySelectorAll("a, button").forEach((e) => e.replaceWith(...Array.from(e.childNodes)));
+          return { id: h.id, niveau: Number(h.tagName[1]), texte: h.textContent?.trim() ?? "", html: copie.innerHTML.trim() };
         });
         setTitres((avant) => (JSON.stringify(avant) === JSON.stringify(lus) ? avant : lus));
       }
@@ -374,7 +379,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
     document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" });
   };
   const avecTable = lecture && !presentation && titres.length > 0;
-  const table = <ListeDeTitres entrees={titres.map((x) => ({ cle: x.id, texte: x.texte, niveau: x.niveau, actif: x.id === titreCourant, aller: () => allerAuTitre(x.id) }))} />;
+  const table = <ListeDeTitres entrees={titres.map((x) => ({ cle: x.id, texte: x.texte, html: x.html, niveau: x.niveau, actif: x.id === titreCourant, aller: () => allerAuTitre(x.id) }))} />;
   const boutonDeTable = (flottant: boolean) =>
     avecTable && (
       <button

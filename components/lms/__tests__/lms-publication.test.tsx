@@ -55,6 +55,8 @@ describe('un document lié, sur site', () => {
 
     expect((await screen.findByText('sur_site')).closest('a')).toHaveAttribute('href', '/lms/cours/mp/p/p1/d/l1');
     expect(screen.getByText('editer').closest('a')).toHaveAttribute('href', '/lms/editeurs/markdown?doc=doc-42');
+    // Le nom ne double plus Sur site (26 oct.).
+    expect(screen.getByText('Énoncé').closest('a')).toBeNull();
   });
 
   it('ne s’édite pas pour un lecteur', async () => {

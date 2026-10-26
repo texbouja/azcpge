@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 export interface EntreeDeTitres {
   cle: string;
   texte: string;
+  /** Le titre rendu, formules comprises — celui de la visionneuse ; à défaut, `texte`. */
+  html?: string;
   niveau: number;
   actif: boolean;
   /** À droite du titre : sa page, dans un PDF. */
@@ -35,7 +37,7 @@ export function ListeDeTitres({ entrees }: { entrees: EntreeDeTitres[] }) {
               e.actif ? "border-primary font-medium text-primary" : "border-transparent text-muted-foreground hover:border-muted-foreground/40 hover:text-foreground"
             )}
           >
-            <span className="min-w-0 flex-1 break-words">{e.texte}</span>
+            {e.html ? <span className="min-w-0 flex-1 break-words" dangerouslySetInnerHTML={{ __html: e.html }} /> : <span className="min-w-0 flex-1 break-words">{e.texte}</span>}
             {e.apres}
           </button>
         </li>

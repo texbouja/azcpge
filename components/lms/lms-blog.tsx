@@ -21,6 +21,7 @@ import { MenuDeLaCarte, type EntreeDuMenu } from "@/components/lms/menu-de-la-ca
 import { LmsArticleModale } from "@/components/lms/lms-article-modale";
 import type { ArticleLu, ArticleVue } from "@/components/lms/types";
 import { useFiltresDeLEcran } from "@/hooks/use-etat-de-l-ecran";
+import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
 
 /**
  * **Le blog** (chantier 0.36) — les cartes des articles, la recherche, le
@@ -364,7 +365,7 @@ function CarteDArticle({
           {a.epingle && <Pin className="mt-1.5 w-4 h-4 shrink-0 text-primary" />}
           <h3 className="min-w-0 flex-1 text-lg font-semibold leading-snug break-words">
             <button type="button" onClick={onOuvrir} className="text-start hover:underline">
-              {a.titre}
+              <TexteEnLigne texte={a.titre} />
             </button>
           </h3>
           <MenuDeLaCarte entrees={entrees} />
@@ -377,7 +378,7 @@ function CarteDArticle({
           <img src={adresseDuFichier("article", a.id, a.illustration)} alt="" loading="lazy" className="max-h-56 w-full rounded-md bg-muted object-cover" />
         </div>
       )}
-      <p className="px-4 pt-2 text-sm text-foreground/90 break-words">{a.resume}</p>
+      <TexteEnLigne as="p" texte={a.resume} className="max-w-[72ch] px-4 pt-2 text-sm text-foreground/90 break-words" />
       <footer className="flex items-center gap-2 px-4 pt-2 pb-3">
         <div className="min-w-0 flex-1">
           <Etiquettes libelles={a.etiquettes} onEtiquette={onEtiquette} active={active} />
@@ -521,7 +522,7 @@ function LectureDArticle({
               <header className="mb-5 space-y-2 border-b border-border pb-3">
                 <div className="flex items-start gap-2">
                   {a.epingle && <Pin className="mt-2 w-5 h-5 shrink-0 text-primary" />}
-                  <h1 className="min-w-0 flex-1 text-2xl font-semibold leading-tight break-words">{a.titre}</h1>
+                  <TexteEnLigne as="h1" texte={a.titre} className="min-w-0 flex-1 text-2xl font-semibold leading-tight break-words" />
                 </div>
                 <SousTitre a={a} />
                 <Etiquettes libelles={a.etiquettes} onEtiquette={onEtiquette} />

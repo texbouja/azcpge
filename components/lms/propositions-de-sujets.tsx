@@ -16,6 +16,7 @@ import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
 import { lireLesEncadres } from "@/components/lms/planche-html";
 import { creerSource } from "@/lib/lms/source-de-texte";
 import type { TypeDEncadre } from "@/lib/lms/encadres";
+import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
 
 /**
  * **Les sujets proposés** (chantier 0.64.1) — sur l'écran d'une matière des
@@ -268,7 +269,7 @@ function MesPropositions({ propositions, onChange }: { propositions: Proposition
         <li key={p.id} className="flex flex-wrap items-start gap-2 px-3 py-2 text-sm">
           <div className="min-w-0 flex-1">
             <p className="font-medium">{intitule(p)}</p>
-            {p.etat === "renvoyee" && p.motif && <p className="mt-0.5 max-w-[72ch] whitespace-pre-wrap text-xs text-muted-foreground">{p.motif}</p>}
+            {p.etat === "renvoyee" && p.motif && <TexteEnLigne as="p" texte={p.motif} className="mt-0.5 max-w-[72ch] whitespace-pre-wrap text-xs text-muted-foreground" />}
           </div>
           <span className={cn("rounded px-1.5 py-0.5 text-xs", PUCES[p.etat])}>{t(`sujets_etat_${p.etat}`)}</span>
           {p.etat === "en_attente" && (
@@ -320,8 +321,8 @@ function PropositionsAValider({ propositions, onChange }: { propositions: Propos
       {propositions.map((p) => (
         <li key={p.id} className="space-y-1.5 rounded-lg border border-border px-4 py-3 text-sm">
           <p className="font-semibold">{intitule(p)}</p>
-          {p.titre && <p className="italic text-muted-foreground">{p.titre}</p>}
-          <p className="max-w-[72ch] whitespace-pre-wrap">{p.resume}</p>
+          {p.titre && <TexteEnLigne as="p" texte={p.titre} className="italic text-muted-foreground" />}
+          <TexteEnLigne as="p" texte={p.resume} className="max-w-[72ch] whitespace-pre-wrap" />
           <p className="text-xs text-muted-foreground">
             {p.auteur}
             {p.chapitres.length > 0 && <> · {p.chapitres.join(" · ")}</>}

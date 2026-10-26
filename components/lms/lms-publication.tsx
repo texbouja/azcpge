@@ -21,6 +21,7 @@ import { fichiersAppeles } from "@/lib/lms/fichiers-appeles";
 import { DisqueCategorie } from "@/components/lms/lms-categorie";
 import { Fil, type EtatDuFil } from "@/components/fils/fil";
 import type { Categorie, Detail, Portee } from "@/components/lms/types";
+import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
 
 /**
  * **La page d'une publication** : ce que l'auteur a écrit, puis les pièces.
@@ -225,9 +226,9 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
         )}
       </div>
 
-      <h2 className="text-xl font-semibold break-words">{pub.titre}</h2>
+      <TexteEnLigne as="h2" texte={pub.titre} className="text-xl font-semibold break-words" />
       {pub.echec && <p className="text-sm text-red-500">{t("echec_minuteur")}</p>}
-      {pub.description && <p className="text-sm whitespace-pre-wrap break-words">{pub.description}</p>}
+      {pub.description && <TexteEnLigne as="p" texte={pub.description} className="max-w-[72ch] text-sm whitespace-pre-wrap break-words" />}
 
       <ul className="divide-y divide-border rounded-md border border-border">
         {documents.map((d) => (
@@ -235,9 +236,7 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
             <Globe className="w-4 h-4 text-primary flex-shrink-0" />
             <div className="min-w-0 flex-1">
               {d.nom ? (
-                <Link href={`${hrefPublication}/d/${d.id}`} className="block truncate text-sm hover:underline">
-                  {sansMd(d.nom)}
-                </Link>
+                <p className="truncate text-sm">{sansMd(d.nom)}</p>
               ) : (
                 <p className="truncate text-sm text-muted-foreground">{t("introuvable")}</p>
               )}

@@ -19,6 +19,7 @@ import { LmsNouvelleAnnonce } from "@/components/lms/lms-nouvelle-annonce";
 import { MenuDeLaCarte, type EntreeDuMenu } from "@/components/lms/menu-de-la-carte";
 import { ChampDeFiltres, type Filtre } from "@/components/lms/champ-de-filtres";
 import { useFiltresDeLEcran } from "@/hooks/use-etat-de-l-ecran";
+import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
 
 type Critere = "matiere" | "classe" | "auteur";
 
@@ -299,7 +300,7 @@ function CarteDAnnonce({ annonce: a, onRetiree, onChangee, onLire }: { annonce: 
       <header className="border-b border-border px-4 pt-3 pb-2.5">
         <div className="flex items-start gap-2">
           {a.epinglee && <Pin className="mt-1.5 w-4 h-4 shrink-0 text-primary" aria-label={t("annonce_epinglee")} />}
-          <h3 className="min-w-0 flex-1 text-lg font-semibold leading-snug break-words">{a.titre}</h3>
+          <TexteEnLigne as="h3" texte={a.titre} className="min-w-0 flex-1 text-lg font-semibold leading-snug break-words" />
           <MenuDeLaCarte entrees={entrees} />
         </div>
         <SousTitre a={a} />
@@ -401,7 +402,7 @@ function LectureDAnnonce({ id, onRetour, onChangee, onRetiree }: { id: string; o
             <header className="mb-5 border-b border-border pb-3">
               <div className="flex items-start gap-2">
                 {a.epinglee && <Pin className="mt-2 w-5 h-5 shrink-0 text-primary" />}
-                <h1 className="min-w-0 flex-1 text-2xl font-semibold leading-tight break-words">{a.titre}</h1>
+                <TexteEnLigne as="h1" texte={a.titre} className="min-w-0 flex-1 text-2xl font-semibold leading-tight break-words" />
               </div>
               <SousTitre a={a} />
             </header>

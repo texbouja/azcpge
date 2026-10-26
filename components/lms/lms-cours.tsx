@@ -17,6 +17,7 @@ import { DisqueCategorie, MenuCategories } from "@/components/lms/lms-categorie"
 import type { DonneesCours, Portee, Resume } from "@/components/lms/types";
 import { cn } from "@/lib/utils";
 import { useEtatDeLEcran, useEtatFacultatifDeLEcran } from "@/hooks/use-etat-de-l-ecran";
+import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
 
 /**
  * **Le fil d'un cours, d'un espace commun, ou de ce qu'on m'a partagé** —
@@ -187,7 +188,7 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, docu
                     <span className={cn("w-2 h-2 rounded-full flex-shrink-0", p.nouveau ? "bg-primary" : "bg-transparent")} aria-hidden />
                     {categorieDe(p.categorieId) && <DisqueCategorie categorie={categorieDe(p.categorieId)!} petit />}
                     <div className="min-w-0 flex-1">
-                      <p className={cn("text-sm truncate", p.nouveau && "font-semibold")}>{p.titre}</p>
+                      <TexteEnLigne as="p" texte={p.titre} className={cn("text-sm truncate", p.nouveau && "font-semibold")} />
                       <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
                         {p.publieeLeMurale ? (
                           <span>{jourMuralEnMots(p.publieeLeMurale, locale)}</span>

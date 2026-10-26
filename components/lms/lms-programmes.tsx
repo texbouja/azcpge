@@ -14,6 +14,7 @@ import { ChampDeFiltres, retenuPar, type Filtre } from "@/components/lms/champ-d
 import { MenuDeLaCarte } from "@/components/lms/menu-de-la-carte";
 import type { FicheDeProgramme } from "@/lib/lms/programmes-officiels";
 import { useFiltresDeLEcran } from "@/hooks/use-etat-de-l-ecran";
+import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
 
 /**
  * **Les programmes officiels** (chantier 0.38) — dans le *Mur du centre* : une
@@ -88,7 +89,7 @@ export function LmsProgrammes({ titre, programmeId }: { titre: string; programme
                   <span className="text-xs text-muted-foreground">
                     {p.classe} · {niveauEnMots(p.niveau)}
                   </span>
-                  <span className="mt-1 text-sm text-foreground/90">{p.titre}</span>
+                  <TexteEnLigne texte={p.titre} className="mt-1 text-sm text-foreground/90" />
                   {p.source && <span className="mt-auto pt-1 text-xs text-muted-foreground">{p.source}</span>}
                 </button>
               </li>
