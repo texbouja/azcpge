@@ -12,7 +12,7 @@
  *
  * Heures murales : `AAAA-MM-JJ HH:MM:SS`, sans fuseau.
  */
-import { and, asc, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import {
   classes,
@@ -332,43 +332,48 @@ export async function leProgramme(b: Lecteur, colloscopeId: string, semaine: str
 }
 
 /**
- * **Une simulation a eu lieu quand son rapport est remis** — l'évaluation du
- * créneau close cette semaine-là — **et que l'élève était là** : absent à
- * l'appel, elle ne compte pas (Sadik, 26 oct. 2026).
+ * **Les simulations d'un élève, en paire** (Sadik, 26 oct. 2026) : passées —
+ * le rapport remis, l'évaluation du créneau close cette semaine-là — et à
+ * venir — programmées, sans rapport encore. **Une absence ne compte ni d'un
+ * côté ni de l'autre** : l'élève ne l'a pas passée, il est à reprogrammer.
+ * Toute l'année compte : la direction programme plusieurs semaines d'avance.
  */
-const effectuee = sql`exists (select 1 from colles_clotures k where k.creneau_id = ${simulationsSemaines.creneauId} and k.semaine = ${simulationsSemaines.semaine})
-  and not exists (select 1 from presences p join seances se on se.id = p.seance_id
+export interface Compte {
+  passees: number;
+  aVenir: number;
+}
+
+const remis = sql`exists (select 1 from colles_clotures k where k.creneau_id = ${simulationsSemaines.creneauId} and k.semaine = ${simulationsSemaines.semaine})`;
+const absent = sql`exists (select 1 from presences p join seances se on se.id = p.seance_id
     where se.creneau_colle_id = ${simulationsSemaines.creneauId} and p.personne_id = ${simulationsSemaines.eleveId} and p.presence = 'absent'
       and se.debut >= ${simulationsSemaines.semaine}::timestamp and se.debut < ${simulationsSemaines.semaine}::timestamp + interval '7 days')`;
+const passees = sql<number>`(count(*) filter (where ${remis} and not ${absent}))::int`;
+const aVenir = sql<number>`(count(*) filter (where not ${remis} and not ${absent}))::int`;
 
-/** Les simulations que chaque élève du niveau a passées, toutes semaines : de quoi répartir. */
-export async function comptesParEleve(b: Lecteur, colloscopeId: string): Promise<Record<string, number>> {
+/** Par élève du niveau, toutes semaines : de quoi répartir. */
+export async function comptesParEleve(b: Lecteur, colloscopeId: string): Promise<Record<string, Compte>> {
   const l = await b
-    .select({ eleveId: simulationsSemaines.eleveId, n: sql<number>`count(*)::int` })
+    .select({ eleveId: simulationsSemaines.eleveId, passees, aVenir })
     .from(simulationsSemaines)
     .innerJoin(collesCreneaux, eq(collesCreneaux.id, simulationsSemaines.creneauId))
     .innerJoin(collesLignes, eq(collesLignes.id, collesCreneaux.ligneId))
-    .where(and(eq(collesLignes.colloscopeId, colloscopeId), effectuee))
+    .where(eq(collesLignes.colloscopeId, colloscopeId))
     .groupBy(simulationsSemaines.eleveId);
-  return Object.fromEntries(l.map((x) => [x.eleveId, x.n]));
+  return Object.fromEntries(l.map((x) => [x.eleveId, { passees: x.passees, aVenir: x.aVenir }]));
 }
 
-/**
- * **Les simulations passées par chaque élève, par matière, jusqu'à une
- * semaine comprise** (0.33.2) : le compte de la vue *Par élève*, arrêté à la semaine
- * en cours quelle que soit celle qu'on regarde. Élève → matière → nombre.
- */
-export async function comptesParMatiere(b: Lecteur, colloscopeId: string, jusqua: string): Promise<Record<string, Record<string, number>>> {
+/** Par élève et par matière, toutes semaines (0.33.2) : la vue *Par élève*. Élève → matière → compte. */
+export async function comptesParMatiere(b: Lecteur, colloscopeId: string): Promise<Record<string, Record<string, Compte>>> {
   const l = await b
-    .select({ eleveId: simulationsSemaines.eleveId, matiere: matieres.nomCourt, n: sql<number>`count(*)::int` })
+    .select({ eleveId: simulationsSemaines.eleveId, matiere: matieres.nomCourt, passees, aVenir })
     .from(simulationsSemaines)
     .innerJoin(collesCreneaux, eq(collesCreneaux.id, simulationsSemaines.creneauId))
     .innerJoin(collesLignes, eq(collesLignes.id, collesCreneaux.ligneId))
     .innerJoin(matieres, eq(matieres.id, collesCreneaux.matiereId))
-    .where(and(eq(collesLignes.colloscopeId, colloscopeId), lte(simulationsSemaines.semaine, jusqua), effectuee))
+    .where(eq(collesLignes.colloscopeId, colloscopeId))
     .groupBy(simulationsSemaines.eleveId, matieres.nomCourt);
-  const r: Record<string, Record<string, number>> = {};
-  for (const x of l) (r[x.eleveId] ??= {})[x.matiere] = x.n;
+  const r: Record<string, Record<string, Compte>> = {};
+  for (const x of l) if (x.passees || x.aVenir) (r[x.eleveId] ??= {})[x.matiere] = { passees: x.passees, aVenir: x.aVenir };
   return r;
 }
 

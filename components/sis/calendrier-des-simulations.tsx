@@ -39,7 +39,13 @@ interface Eleve {
   id: string;
   nom: string;
   classe: string;
-  simulations: number;
+  simulations: Compte;
+}
+
+/** Passées (rapport remis) et à venir (programmées) ; une absence ne compte pas (Sadik, 26 oct.). */
+interface Compte {
+  passees: number;
+  aVenir: number;
 }
 
 interface Etat {
@@ -54,10 +60,13 @@ interface Etat {
   programme: Array<{ creneauId: string; eleveId: string; tenue: boolean; remis: boolean }>;
   eleves: Eleve[];
   /** Élève → matière → simulations, jusqu'à la semaine en cours comprise (0.33.2). */
-  parMatiere: Record<string, Record<string, number>>;
+  parMatiere: Record<string, Record<string, Compte>>;
   peutEcrire: boolean;
   choix: { matieres: Array<{ id: string; nom: string }>; enseignants: Array<{ id: string; nom: string; matieres: string[] }> } | null;
 }
+
+/** « 2P · 3A » : deux passées, trois à venir ; une moitié nulle ne s'écrit pas. */
+const paire = (c: Compte) => [c.passees && `${c.passees}P`, c.aVenir && `${c.aVenir}A`].filter(Boolean).join(" · ") || "0";
 
 const JOURS = ["jour_lundi", "jour_mardi", "jour_mercredi", "jour_jeudi", "jour_vendredi", "jour_samedi", "jour_dimanche"];
 const jjmm = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
@@ -393,9 +402,11 @@ function ProgrammeParEleve({
                     <li key={e.id} className="grid gap-x-3 gap-y-1 px-3 py-2 text-sm sm:grid-cols-[1fr_auto] sm:items-center">
                       <span className="min-w-0">
                         <span className="font-medium">{e.nom}</span>
-                        {comptes.length > 0 && (
-                          <span className="ms-2 text-xs tabular-nums text-muted-foreground">{comptes.map(([m, n]) => `${m} ${n}`).join(" · ")}</span>
-                        )}
+                        {comptes.map(([m, c]) => (
+                          <span key={m} className="ms-2 inline-block rounded bg-muted px-1.5 text-xs tabular-nums text-muted-foreground" title={t("simulations_paire_aide")}>
+                            {m} {paire(c)}
+                          </span>
+                        ))}
                       </span>
                       <span className="flex flex-col gap-1">
                         {siennes.map((c) =>
@@ -557,7 +568,7 @@ function ChampEleve({
                       }}
                       className={cn("cursor-pointer px-3 py-1.5 text-sm hover:bg-muted", x.id === retenu?.id && "bg-muted")}
                     >
-                      {x.nom} ({x.simulations})
+                      {x.nom} ({paire(x.simulations)})
                     </li>
                   ))}
               </ul>
@@ -593,7 +604,7 @@ function ChampEleve({
             >
               <span className="min-w-0 flex-1 truncate">{e.nom}</span>
               <span className="text-xs tabular-nums text-muted-foreground">
-                {e.classe} · {e.simulations}
+                {e.classe} · {paire(e.simulations)}
               </span>
             </li>
           ))}

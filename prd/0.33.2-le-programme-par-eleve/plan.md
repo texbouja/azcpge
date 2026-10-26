@@ -55,6 +55,7 @@ Sadik, 26 oct. 2026, sur le *Programme* des simulations :
 | 2 | bascule ; recette sur téléphone |
 | 3 | la liste du chevron s'ouvre vers la gauche, dans l'écran (Sadik, 26 oct.) |
 | 4 | une simulation a eu lieu quand son rapport est remis ; absent, l'élève ne la compte pas (Sadik, 26 oct.) |
+| 5 | le compte en paire, « 2P · 3A » : passées et à venir, toute l'année (Sadik, 26 oct.) |
 
 ## 5. Ce qui fait qu'une simulation a eu lieu (lot 4)
 
@@ -67,3 +68,18 @@ cas d'absence, elle ne compte pas. »
 - **Figée** : une simulation l'est quand son rapport est remis, plus dès
   que son heure est passée. L'appel fait sans rapport, elle ne se modifie
   pas non plus (la plateforme le refuse) : son sélecteur reste grisé.
+
+## 6. Le compte en paire (lot 5)
+
+Sadik, 26 oct. : une simulation se compte dès qu'elle est programmée — la
+direction programme plusieurs semaines d'avance —, et « on réconcilie les
+deux en affichant une paire, 2P · 3A : deux passées, trois à venir ».
+
+- **P** : le rapport remis, l'élève présent ; **A** : programmée, sans
+  rapport encore. Une absence ne compte ni d'un côté ni de l'autre.
+- **Toute l'année**, quelle que soit la semaine regardée : la limite « jusqu'à
+  la semaine en cours » du § 2 tombe.
+- Partout où le nombre paraissait : par matière dans *Par élève*, et entre
+  parenthèses dans les deux listes. Une moitié nulle ne s'écrit pas.
+- Une simulation qui ne se tient pas reste à venir tant que la direction ne
+  la retire pas du programme.

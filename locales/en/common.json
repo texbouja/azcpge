@@ -5535,6 +5535,7 @@
     "simulations_sans_creneau": "No slots this week.",
     "simulations_tenue": "Session held: attendance taken",
     "simulations_remise": "Report handed in",
+    "simulations_paire_aide": "P: past, report handed in · A: upcoming, scheduled · an absence does not count",
     "simulations_eleve": "Student",
     "simulations_personne": "—",
     "simulations_valider": "Confirm",

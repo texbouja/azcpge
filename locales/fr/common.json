@@ -5535,6 +5535,7 @@
     "simulations_sans_creneau": "Aucun créneau cette semaine.",
     "simulations_tenue": "Séance tenue : l’appel est fait",
     "simulations_remise": "Rapport remis",
+    "simulations_paire_aide": "P : passées, rapport remis · A : à venir, programmées · une absence ne compte pas",
     "simulations_eleve": "Élève",
     "simulations_personne": "—",
     "simulations_valider": "Valider",

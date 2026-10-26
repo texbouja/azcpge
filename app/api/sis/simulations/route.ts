@@ -7,7 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { exigerEcran } from '@/lib/sis/garde';
 import { colleursDesMatieres, matieresDeColle } from '@/lib/sis/colloscope-en-base';
-import { colloscopeDuNiveau, comptesParEleve, comptesParMatiere, echeanceDuProgramme, elevesDuNiveau, lesCartes, leProgramme } from '@/lib/sis/simulations';
+import { colloscopeDuNiveau, comptesParEleve, type Compte, comptesParMatiere, echeanceDuProgramme, elevesDuNiveau, lesCartes, leProgramme } from '@/lib/sis/simulations';
 import { contexteDesSimulations, echecDesSimulations } from '@/lib/sis/simulations-route';
 import { lundiDe } from '@/lib/sis/colles-dates';
 import { jourDecale } from '@/lib/sis/recurrence';
@@ -26,9 +26,8 @@ export async function GET(request: NextRequest) {
     if (!niveau) return NextResponse.json({ annee, aujourdhui, maintenant: mural, niveaux, niveau: null, semaine, echeance: echeanceDuProgramme(semaine), cartes: [], programme: [], eleves: [], parMatiere: {}, peutEcrire, choix: null });
 
     const colloscopeId = await colloscopeDuNiveau(base, annee, niveau);
-    // Le compte par matière s'arrête à la semaine en cours, quelle que soit celle regardée (0.33.2).
     const [cartes, programme, eleves, comptes, parMatiere] = colloscopeId
-      ? await Promise.all([lesCartes(base, colloscopeId), leProgramme(base, colloscopeId, semaine), elevesDuNiveau(base, annee, niveau), comptesParEleve(base, colloscopeId), comptesParMatiere(base, colloscopeId, lundiDe(aujourdhui))])
+      ? await Promise.all([lesCartes(base, colloscopeId), leProgramme(base, colloscopeId, semaine), elevesDuNiveau(base, annee, niveau), comptesParEleve(base, colloscopeId), comptesParMatiere(base, colloscopeId)])
       : [[], [], await elevesDuNiveau(base, annee, niveau), {}, {}];
     const choix = peutEcrire
       ? await matieresDeColle(base, annee).then(async (m) => ({ matieres: m, enseignants: await colleursDesMatieres(base, new Set(m.map((x) => x.id))) }))
@@ -43,7 +42,7 @@ export async function GET(request: NextRequest) {
       echeance: echeanceDuProgramme(semaine),
       cartes,
       programme,
-      eleves: eleves.map((e) => ({ ...e, simulations: (comptes as Record<string, number>)[e.id] ?? 0 })),
+      eleves: eleves.map((e) => ({ ...e, simulations: (comptes as Record<string, Compte>)[e.id] ?? { passees: 0, aVenir: 0 } })),
       parMatiere,
       peutEcrire,
       choix
