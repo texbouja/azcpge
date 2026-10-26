@@ -8,6 +8,7 @@
  * lit terminé à la lecture suivante (0.29.1).
  */
 import { NextRequest, NextResponse } from 'next/server';
+import { eq } from 'drizzle-orm';
 import { baseSis, clientSis } from '@/db/client';
 import { exigerEcran } from '@/lib/sis/garde';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
@@ -22,7 +23,9 @@ import { collesAPlancher } from '@/lib/taches-dues/planches';
 import { rapportsDeLaSemaine } from '@/lib/taches-dues/rapports';
 import { coursDuProgramme } from '@/lib/taches-dues/programme';
 import { programmesDesSimulations, simulationsDeLaPersonne } from '@/lib/taches-dues/simulations';
-import { JOURS_DE_RETARD, bornesDeLaVue, dansLaVue, tachesDesReclamations, tachesDues, type Vue } from '@/lib/taches-dues/liste';
+import { JOURS_DE_RETARD, bornesDeLaVue, dansLaVue, tachesDesReclamations, tachesDesSujetsProposes, tachesDues, type Vue } from '@/lib/taches-dues/liste';
+import { lmsSujetsProposes } from '@/db/schema';
+import { dossierDuSujet } from '@/lib/lms/sujets-proposes';
 import { lesReclamations } from '@/lib/sis/reclamations';
 import { REGLAGES, apresLaMiseEnService } from '@/lib/taches-dues/reglages';
 import { statutPersonnel, tachesDeLaVue } from '@/lib/sis/taches-personnelles';
@@ -48,6 +51,11 @@ export async function GET(request: NextRequest) {
     const reclamations = verdict.garde.peut('reclamations', 'traiter')
       ? tachesDesReclamations((await lesReclamations(base, { annee: anneeScolaire(aujourdhui) })).filter((r) => r.etat === 'ouverte'), fuseau)
       : [];
+    // Les sujets proposés, à qui les valide (0.64.1) — sisadmin@, qui n'a pas de fiche.
+    if (verdict.garde.peut('lms', 'valider_les_sujets')) {
+      const enAttente = await base.select().from(lmsSujetsProposes).where(eq(lmsSujetsProposes.etat, 'en_attente'));
+      reclamations.push(...tachesDesSujetsProposes(enAttente.map((p) => ({ ...p, intitule: dossierDuSujet(p) })), fuseau));
+    }
     const personneId = await personneParAdresse(base, verdict.garde.adresse);
     if (!personneId) return NextResponse.json({ aujourdhui, vue, du, taches: reclamations.filter((t) => dansLaVue(t, vue, du, aujourdhui)), personnelles: [], peutEcrire: false });
 

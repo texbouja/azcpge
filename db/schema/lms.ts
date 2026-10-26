@@ -6,7 +6,7 @@
  * Migration : `db/migrations/0047-le-socle-lms.sql`.
  */
 import { sql } from 'drizzle-orm';
-import { boolean, index, integer, pgTable, primaryKey, text, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, jsonb, pgTable, primaryKey, text, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { heureMurale, instant } from './colonnes';
 import { classes, matieres } from './personnes';
 import { cohortes, cohortesNatures } from './cohortes';
@@ -185,3 +185,34 @@ export const lmsCles = pgTable('lms_cles', {
   chiffre: text('chiffre').notNull(),
   expireLe: instant('expire_le').notNull()
 });
+
+/**
+ * **Les sujets proposés** (0.64.1, migration 0147) — un professeur propose,
+ * sisadmin@ publie ou renvoie. Les fichiers restent dans les Files de
+ * l'auteur jusqu'à la décision : la proposition les désigne.
+ */
+export const lmsSujetsProposes = pgTable(
+  'lms_sujets_proposes',
+  {
+    id: text('id').primaryKey(),
+    auteur: text('auteur').notNull(),
+    /** Le dossier de la matière sous la racine : `Mathématiques`. */
+    matiere: text('matiere').notNull(),
+    concours: text('concours').notNull(),
+    filiere: text('filiere'),
+    session: integer('session').notNull(),
+    epreuve: text('epreuve').notNull(),
+    titre: text('titre'),
+    resume: text('resume').notNull(),
+    chapitres: jsonb('chapitres').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    /** Le FileNode du `.md` *Sur site*, dans les Files de l'auteur ; nul : des PDF seuls. */
+    document: text('document'),
+    pdfs: jsonb('pdfs').$type<Array<{ noeud: string; nom: string }>>().notNull().default(sql`'[]'::jsonb`),
+    etat: text('etat').notNull().default('en_attente'),
+    motif: text('motif'),
+    proposeLe: instant('propose_le').notNull().defaultNow(),
+    decideLe: instant('decide_le'),
+    decidePar: text('decide_par')
+  },
+  (table) => [index('lms_sujets_proposes_etat').on(table.etat, table.proposeLe), index('lms_sujets_proposes_auteur').on(table.auteur, table.proposeLe)]
+);

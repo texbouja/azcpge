@@ -1,0 +1,65 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { echec } from '@/lib/lms/reponses';
+import { tracer } from '@/lib/sis/trace';
+import { laProposition, leFichier, publier, renvoyer, retirer } from '@/lib/lms/sujets-proposes-en-base';
+import { lActeurDesPropositions, refusDeProposition } from '@/lib/lms/sujets-proposes-route';
+
+/**
+ * **Une proposition de sujet** (0.64.1).
+ *
+ * - GET : un de ses fichiers, lu dans les Files de l'auteur — le texte du
+ *   `.md` (`?pdf=` absent), ou un PDF (`?pdf=<nœud>`). À l'auteur et à qui
+ *   valide : l'aperçu avant de décider.
+ * - DELETE : l'auteur la retire, tant qu'elle attend.
+ * - POST `{ geste: 'publier' }` ou `{ geste: 'renvoyer', motif }` : qui valide.
+ */
+type Contexte = { params: Promise<{ id: string }> };
+
+export async function GET(request: NextRequest, contexte: Contexte) {
+  try {
+    const e = await lActeurDesPropositions(request);
+    if ('reponse' in e) return e.reponse;
+    const p = await laProposition(e.acteur, (await contexte.params).id);
+    if (p.auteur !== e.acteur.adresse && !e.valider) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+    const lu = await leFichier(e.acteur, p, request.nextUrl.searchParams.get('pdf'));
+    if ('texte' in lu) return NextResponse.json({ texte: lu.texte });
+    return new NextResponse(lu.octets, { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(lu.nom)}` } });
+  } catch (error) {
+    return refusDeProposition(error) ?? echec(error);
+  }
+}
+
+export async function DELETE(request: NextRequest, contexte: Contexte) {
+  try {
+    const e = await lActeurDesPropositions(request);
+    if ('reponse' in e) return e.reponse;
+    const id = (await contexte.params).id;
+    await retirer(e.acteur, id);
+    await tracer({ sujet: e.acteur.adresse, role: 'tutor', genre: 'ecriture', objet: 'sujet_propose', objetId: id, detail: 'retirée par son auteur' });
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return refusDeProposition(error) ?? echec(error);
+  }
+}
+
+export async function POST(request: NextRequest, contexte: Contexte) {
+  try {
+    const e = await lActeurDesPropositions(request);
+    if ('reponse' in e) return e.reponse;
+    if (!e.valider) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+    const id = (await contexte.params).id;
+    const corps = (await request.json().catch(() => ({}))) as { geste?: unknown; motif?: unknown };
+    if (corps.geste === 'publier') {
+      const { dossier } = await publier(e.acteur, id);
+      await tracer({ sujet: e.acteur.adresse, role: 'admin', genre: 'ecriture', objet: 'sujet_propose', objetId: id, detail: `publié : Sujets de concours/${dossier}` });
+      return NextResponse.json({ ok: true, dossier });
+    }
+    const motif = typeof corps.motif === 'string' ? corps.motif.trim().slice(0, 2000) : '';
+    if (corps.geste !== 'renvoyer' || !motif) return NextResponse.json({ error: 'champs_manquants', champs: ['motif'] }, { status: 400 });
+    await renvoyer(e.acteur, id, motif);
+    await tracer({ sujet: e.acteur.adresse, role: 'admin', genre: 'ecriture', objet: 'sujet_propose', objetId: id, detail: `renvoyé : ${motif.slice(0, 200)}` });
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return refusDeProposition(error) ?? echec(error);
+  }
+}

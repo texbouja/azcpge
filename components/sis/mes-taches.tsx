@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { BookOpen, CalendarClock, CalendarRange, Mic, ChevronLeft, ChevronRight, ClipboardCheck, FileText, ListChecks, Loader2, Plus, UserCheck, X, MessageSquareWarning } from "lucide-react";
+import { BookOpen, CalendarClock, CalendarRange, Mic, ChevronLeft, ChevronRight, ClipboardCheck, FileText, ListChecks, Loader2, Plus, UserCheck, X, MessageSquareWarning, FileQuestion } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -20,7 +20,7 @@ import { useEtatFacultatifDeLEcran } from "@/hooks/use-etat-de-l-ecran";
  * statut (0.29.1) ; les terminées restent, barrées, sauf à les masquer. Les
  * heures sont murales : elles se lisent telles qu'écrites, sans `Date`.
  */
-type Genre = "appel" | "cahier" | "planches" | "rapports" | "programme" | "simulation" | "simulations" | "reclamation";
+type Genre = "appel" | "cahier" | "planches" | "rapports" | "programme" | "simulation" | "simulations" | "reclamation" | "sujet";
 type Statut = "a_venir" | "ouverte" | "en_retard" | "terminee";
 
 interface TacheDue {
@@ -66,6 +66,7 @@ const ICONES: Record<Genre, typeof UserCheck> = {
   simulation: Mic,
   simulations: CalendarRange,
   reclamation: MessageSquareWarning,
+  sujet: FileQuestion,
 };
 const MEMOIRE = "azcpge.sis.taches";
 const MEMOIRE_MASQUE = "azcpge.sis.taches.masquer";

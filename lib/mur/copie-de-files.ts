@@ -223,6 +223,11 @@ async function lireLesSujets(): Promise<SujetsDeConcours> {
  * **Les sujets de concours, tels que Files les porte** (0.64) — la seule
  * source : le dossier *Sujets de concours*, relu au plus toutes les 60 s.
  */
+/** Un sujet vient d'être publié (0.64.1) : la prochaine lecture relit Files, sans attendre la minute. */
+export function oublierLesSujets(): void {
+  sujets = null;
+}
+
 export async function lesSujetsDeConcours(): Promise<SujetsDeConcours> {
   if (sujets && Date.now() - sujets.a < FRAICHEUR) return sujets.lus;
   const lus = lireLesSujets().catch((erreur) => {

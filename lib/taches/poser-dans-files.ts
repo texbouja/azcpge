@@ -54,32 +54,57 @@ export async function poserDansFiles(ctx: ContexteDeTache): Promise<number> {
 
   const noeuds = await tousLesNoeuds(ctx.creds, lmsId);
   const chemin = `${nomDeLaRacine}/${[...lu.dossiers, lu.nom].join('/')}`;
-  // Les dossiers, trouvés ou créés.
-  let parent: string | null = racine;
-  for (const d of lu.dossiers) {
-    const present = noeuds.find((n) => n.parentId === parent && n.name === nomPourLeDrive(d) && !n.blobId);
+  return (await poserUnFichier({ creds: ctx.creds, lmsId, racine, noeuds, ...lu, corps, pourDeVrai: ctx.pourDeVrai, dossierACreer: (d) => ctx.journal(`+ ${d}/`), journal: (signe) => ctx.journal(`${signe} ${chemin}${signe === '=' ? '' : ` (${corps.byteLength} o)`}`) }))
+    ? 1
+    : 0;
+}
+
+/**
+ * **Un fichier posé sous une racine** du compte `lms` — la tâche ci-dessus,
+ * et la publication d'un sujet proposé (0.64.1). Les dossiers manquants se
+ * créent ; un fichier présent se remplace, identique il reste. Rend vrai
+ * s'il y avait à écrire. `noeuds` est l'arbre lu, que les dossiers créés
+ * complètent.
+ */
+export async function poserUnFichier(q: {
+  creds: ContexteDeTache['creds'];
+  lmsId: string;
+  racine: string;
+  noeuds: Awaited<ReturnType<typeof tousLesNoeuds>>;
+  dossiers: string[];
+  nom: string;
+  type: string;
+  corps: ArrayBuffer;
+  pourDeVrai: boolean;
+  journal?: (signe: '+' | '~' | '=') => void;
+  /** À blanc : un dossier qui serait créé. */
+  dossierACreer?: (nom: string) => void;
+}): Promise<boolean> {
+  let parent: string | null = q.racine;
+  for (const d of q.dossiers) {
+    const present = q.noeuds.find((n) => n.parentId === parent && n.name === nomPourLeDrive(d) && !n.blobId);
     if (present) parent = present.id;
-    else if (ctx.pourDeVrai) parent = await dossierEnfant(ctx.creds, lmsId, noeuds, parent!, d);
+    else if (q.pourDeVrai) parent = await dossierEnfant(q.creds, q.lmsId, q.noeuds, parent!, d);
     else {
-      ctx.journal(`+ ${d}/`);
+      q.dossierACreer?.(d);
       parent = null;
       break;
     }
   }
-  const present = parent ? noeuds.find((n) => n.parentId === parent && n.name === nomPourLeDrive(lu.nom) && n.blobId) : undefined;
+  const present = parent ? q.noeuds.find((n) => n.parentId === parent && n.name === nomPourLeDrive(q.nom) && n.blobId) : undefined;
   if (present?.blobId) {
-    const r = await downloadFileBlob(ctx.creds, lmsId, present.blobId, present.name, lu.type);
-    if (r.ok && Buffer.from(await r.arrayBuffer()).equals(Buffer.from(corps))) {
-      ctx.journal(`= ${chemin}`);
-      return 0;
+    const r = await downloadFileBlob(q.creds, q.lmsId, present.blobId, present.name, q.type);
+    if (r.ok && Buffer.from(await r.arrayBuffer()).equals(Buffer.from(q.corps))) {
+      q.journal?.('=');
+      return false;
     }
   }
-  ctx.journal(`${present ? '~' : '+'} ${chemin} (${corps.byteLength} o)`);
-  if (!ctx.pourDeVrai || !parent) return 1;
-  const blob = await uploadFileBlob(ctx.creds, lmsId, corps, lu.type);
-  if (present) await updateFileNodeBlob(ctx.creds, lmsId, present.id, blob.blobId);
-  else await creer(ctx.creds, lmsId, [{ name: nomPourLeDrive(lu.nom), parentId: parent, blobId: blob.blobId, type: lu.type }]);
-  return 1;
+  q.journal?.(present ? '~' : '+');
+  if (!q.pourDeVrai || !parent) return true;
+  const blob = await uploadFileBlob(q.creds, q.lmsId, q.corps, q.type);
+  if (present) await updateFileNodeBlob(q.creds, q.lmsId, present.id, blob.blobId);
+  else await creer(q.creds, q.lmsId, [{ name: nomPourLeDrive(q.nom), parentId: parent, blobId: blob.blobId, type: q.type }]);
+  return true;
 }
 
 /** `renommer=<nom>` : le fichier du chemin, sous un autre nom du même type, dans le même dossier. */

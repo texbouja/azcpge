@@ -1,0 +1,408 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Check, FileQuestion, Globe, Loader2, Plus, Send, Undo2, X } from "lucide-react";
+import { IconePdf } from "@/components/icons";
+import { apiFetch } from "@/lib/browser-navigation";
+import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
+import { cn } from "@/lib/utils";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
+import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
+import { DepuisContenu, type DocumentLie } from "@/components/lms/depuis-contenu";
+import { DepuisFichiers } from "@/components/files/depuis-fichiers";
+import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
+import { lireLesEncadres } from "@/components/lms/planche-html";
+import { creerSource } from "@/lib/lms/source-de-texte";
+import type { TypeDEncadre } from "@/lib/lms/encadres";
+
+/**
+ * **Les sujets proposés** (chantier 0.64.1) — sur l'écran d'une matière des
+ * *Sujets de concours* : un professeur propose un sujet et suit ses
+ * propositions ; sisadmin@ les lit, les publie ou les renvoie. Les fichiers
+ * restent dans les Files de l'auteur jusqu'à la décision.
+ */
+interface Proposition {
+  id: string;
+  auteur: string;
+  matiere: string;
+  concours: string;
+  filiere: string | null;
+  session: number;
+  epreuve: string;
+  titre: string | null;
+  resume: string;
+  chapitres: string[];
+  document: string | null;
+  pdfs: Array<{ noeud: string; nom: string }>;
+  etat: "en_attente" | "publiee" | "renvoyee" | "retiree";
+  motif: string | null;
+}
+
+interface Lues {
+  miennes: Proposition[];
+  aValider: Proposition[];
+  proposer: boolean;
+  valider: boolean;
+}
+
+const intitule = (p: Pick<Proposition, "concours" | "filiere" | "session" | "epreuve">) => [p.concours, p.filiere, String(p.session), p.epreuve].filter(Boolean).join(" · ");
+const champ = "w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-sm";
+const bouton = "inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted disabled:opacity-50";
+
+export function PropositionsDeSujets({ matiere, chapitresConnus }: { matiere: string; chapitresConnus: string[] }) {
+  const t = useTranslations("lms");
+  const [lues, setLues] = useState<Lues | null>(null);
+  // `?propositions=1` : la tâche de *Mes tâches* ouvre la file ; `mes` : les siennes.
+  const [panneau, setPanneau] = useEtatDeLEcran("propositions");
+  const [formulaire, setFormulaire] = useState(false);
+
+  const charger = useCallback(async () => {
+    const r = await apiFetch("/api/lms/sujets/propositions", { headers: getActiveAccountSlotHeaders() }).catch(() => null);
+    setLues(r?.ok ? ((await r.json()) as Lues) : null);
+  }, []);
+  useEffect(() => {
+    void charger();
+  }, [charger]);
+
+  if (!lues) return null;
+  const aValider = lues.aValider.filter((p) => p.matiere === matiere);
+  const miennes = lues.miennes.filter((p) => p.matiere === matiere);
+
+  return (
+    <div className="mb-3 space-y-3">
+      <div className="flex flex-wrap gap-1.5">
+        {lues.proposer && (
+          <button type="button" onClick={() => setFormulaire(true)} className={bouton}>
+            <Plus className="h-4 w-4" />
+            {t("sujets_proposer")}
+          </button>
+        )}
+        {miennes.length > 0 && (
+          <button type="button" onClick={() => setPanneau(panneau === "mes" ? "" : "mes")} aria-pressed={panneau === "mes"} className={cn(bouton, panneau === "mes" && "border-primary text-primary")}>
+            {t("sujets_mes_propositions")} <span className="tabular-nums text-muted-foreground">{miennes.length}</span>
+          </button>
+        )}
+        {lues.valider && (
+          <button type="button" onClick={() => setPanneau(panneau === "1" ? "" : "1")} aria-pressed={panneau === "1"} className={cn(bouton, panneau === "1" && "border-primary text-primary")}>
+            <FileQuestion className="h-4 w-4" />
+            {t("sujets_propositions")} <span className="tabular-nums text-muted-foreground">{aValider.length}</span>
+          </button>
+        )}
+      </div>
+
+      {panneau === "mes" && <MesPropositions propositions={miennes} onChange={charger} />}
+      {panneau === "1" && lues.valider && <PropositionsAValider propositions={aValider} onChange={charger} />}
+      {formulaire && (
+        <FormulaireDeProposition
+          matiere={matiere}
+          chapitresConnus={chapitresConnus}
+          onFerme={() => setFormulaire(false)}
+          onFait={() => {
+            setFormulaire(false);
+            setPanneau("mes");
+            void charger();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** **Proposer un sujet** : la fiche, le résumé, puis le texte *Sur site* et des PDF de ses Files. */
+function FormulaireDeProposition({ matiere, chapitresConnus, onFerme, onFait }: { matiere: string; chapitresConnus: string[]; onFerme: () => void; onFait: () => void }) {
+  const t = useTranslations("lms");
+  const [f, setF] = useState({ concours: "", filiere: "", session: String(new Date().getFullYear()), epreuve: "", titre: "", resume: "" });
+  const [chapitres, setChapitres] = useState<string[]>([]);
+  const [chapitre, setChapitre] = useState("");
+  const [document, setDocument] = useState<DocumentLie | null>(null);
+  const [pdfs, setPdfs] = useState<Array<{ noeud: string; nom: string }>>([]);
+  const [fautifs, setFautifs] = useState<string[]>([]);
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const poser = (cle: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF((v) => ({ ...v, [cle]: e.target.value }));
+  const ajouterLeChapitre = () => {
+    const c = chapitre.trim();
+    if (c && !chapitres.includes(c)) setChapitres((v) => [...v, c]);
+    setChapitre("");
+  };
+
+  const envoyer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEnCours(true);
+    setErreur(null);
+    const r = await apiFetch("/api/lms/sujets/propositions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+      body: JSON.stringify({ matiere, ...f, chapitres, document: document?.id ?? null, pdfs }),
+    }).catch(() => null);
+    setEnCours(false);
+    if (r?.ok) return onFait();
+    const corps = ((await r?.json().catch(() => ({}))) ?? {}) as { error?: string; champs?: string[] };
+    setFautifs(corps.champs ?? []);
+    setErreur(corps.error ?? "indisponible");
+  };
+  const fautif = (c: string) => fautifs.includes(c) && "border-red-500";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <form onSubmit={envoyer} className="max-h-full w-full max-w-lg space-y-3 overflow-y-auto rounded-lg border border-border bg-background p-4 shadow-xl">
+        <h2 className="text-base font-semibold">
+          {t("sujets_proposer")} · {matiere}
+        </h2>
+        <div className="grid grid-cols-2 gap-2">
+          <input value={f.concours} onChange={poser("concours")} placeholder={t("sujets_champ_concours")} aria-label={t("sujets_champ_concours")} className={cn(champ, fautif("concours"))} />
+          <input value={f.filiere} onChange={poser("filiere")} placeholder={t("sujets_champ_filiere")} aria-label={t("sujets_champ_filiere")} className={champ} />
+          <input value={f.session} onChange={poser("session")} inputMode="numeric" placeholder={t("sujets_champ_session")} aria-label={t("sujets_champ_session")} className={cn(champ, fautif("session"))} />
+          <input value={f.epreuve} onChange={poser("epreuve")} placeholder={t("sujets_champ_epreuve")} aria-label={t("sujets_champ_epreuve")} className={cn(champ, fautif("epreuve"))} />
+        </div>
+        <input value={f.titre} onChange={poser("titre")} placeholder={t("sujets_champ_titre")} aria-label={t("sujets_champ_titre")} className={champ} />
+        <textarea value={f.resume} onChange={poser("resume")} rows={4} placeholder={t("sujets_champ_resume")} aria-label={t("sujets_champ_resume")} className={cn(champ, "resize-y", fautif("resume"))} />
+
+        <div className="space-y-1.5">
+          <div className="flex gap-1.5">
+            <input
+              value={chapitre}
+              onChange={(e) => setChapitre(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  ajouterLeChapitre();
+                }
+              }}
+              list="sujets-chapitres"
+              placeholder={t("sujets_champ_chapitre")}
+              aria-label={t("sujets_champ_chapitre")}
+              className={champ}
+            />
+            <datalist id="sujets-chapitres">
+              {chapitresConnus.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+            <button type="button" onClick={ajouterLeChapitre} title={t("sujets_ajouter_chapitre")} aria-label={t("sujets_ajouter_chapitre")} className="rounded-md border border-border p-1.5 hover:bg-muted">
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
+          {chapitres.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {chapitres.map((c) => (
+                <span key={c} className="inline-flex items-center gap-1 rounded-full bg-muted py-0.5 ps-2 pe-1 text-xs">
+                  {c}
+                  <button type="button" onClick={() => setChapitres((v) => v.filter((x) => x !== c))} aria-label={t("retirer")} className="rounded-full p-0.5 hover:bg-background">
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className={cn("space-y-1.5 rounded-md border border-dashed p-2", fautifs.includes("fichiers") ? "border-red-500" : "border-border")}>
+          {document && (
+            <div className="flex items-center gap-2 text-sm">
+              <Globe className="h-4 w-4 text-primary" />
+              <span className="min-w-0 flex-1 truncate">{document.nom.replace(/\.md$/i, "")}</span>
+              <span className="text-xs text-muted-foreground">{t("sur_site")}</span>
+              <button type="button" onClick={() => setDocument(null)} aria-label={t("retirer")} className="rounded p-1 hover:bg-muted">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+          {pdfs.map((p) => (
+            <div key={p.noeud} className="flex items-center gap-2 text-sm">
+              <IconePdf className="h-4 w-4" />
+              <span className="min-w-0 flex-1 truncate">{p.nom}</span>
+              <button type="button" onClick={() => setPdfs((v) => v.filter((x) => x.noeud !== p.noeud))} aria-label={t("retirer")} className="rounded p-1 hover:bg-muted">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+          <div className="flex flex-wrap gap-2">
+            {!document && <DepuisContenu onDocument={setDocument} />}
+            <DepuisFichiers
+              formats={["pdf"]}
+              onFichier={() => undefined}
+              lier={{ formats: ["pdf"], onLien: (x) => setPdfs((v) => (v.some((p) => p.noeud === x.id) ? v : [...v, { noeud: x.id, nom: x.nom }])) }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {erreur && <p role="alert" className="me-auto text-sm text-red-500">{t.has(`sujets_erreur_${erreur}`) ? t(`sujets_erreur_${erreur}`) : t("indisponible")}</p>}
+          <button type="button" onClick={onFerme} className="rounded-md px-3 py-1.5 text-sm hover:bg-muted">
+            {t("annuler")}
+          </button>
+          <button type="submit" disabled={enCours} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground disabled:opacity-50">
+            {enCours ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            {t("sujets_envoyer")}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+const PUCES: Record<Proposition["etat"], string> = {
+  en_attente: "bg-muted text-muted-foreground",
+  publiee: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  renvoyee: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+  retiree: "bg-muted text-muted-foreground",
+};
+
+/** Ses propositions : leur état, le motif d'un renvoi, *Retirer* tant qu'elle attend. */
+function MesPropositions({ propositions, onChange }: { propositions: Proposition[]; onChange: () => Promise<void> }) {
+  const t = useTranslations("lms");
+  const { dialogProps, confirm } = useConfirmDialog();
+  const retirer = async (p: Proposition) => {
+    if (!(await confirm({ title: t("sujets_retirer"), message: intitule(p), confirmText: t("sujets_retirer"), variant: "destructive" }))) return;
+    await apiFetch(`/api/lms/sujets/propositions/${encodeURIComponent(p.id)}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() }).catch(() => null);
+    await onChange();
+  };
+  return (
+    <ul className="divide-y divide-border rounded-md border border-border">
+      <ConfirmDialog {...dialogProps} />
+      {propositions.map((p) => (
+        <li key={p.id} className="flex flex-wrap items-start gap-2 px-3 py-2 text-sm">
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">{intitule(p)}</p>
+            {p.etat === "renvoyee" && p.motif && <p className="mt-0.5 max-w-[72ch] whitespace-pre-wrap text-xs text-muted-foreground">{p.motif}</p>}
+          </div>
+          <span className={cn("rounded px-1.5 py-0.5 text-xs", PUCES[p.etat])}>{t(`sujets_etat_${p.etat}`)}</span>
+          {p.etat === "en_attente" && (
+            <button type="button" onClick={() => void retirer(p)} title={t("sujets_retirer")} aria-label={t("sujets_retirer")} className="rounded p-1 hover:bg-muted">
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** **La file de sisadmin@** : chaque proposition, sa fiche, son texte et ses PDF ; *Publier* ou *Renvoyer*. */
+function PropositionsAValider({ propositions, onChange }: { propositions: Proposition[]; onChange: () => Promise<void> }) {
+  const t = useTranslations("lms");
+  const { dialogProps, confirm } = useConfirmDialog();
+  const [lue, setLue] = useState<Proposition | null>(null);
+  const [renvoi, setRenvoi] = useState<{ id: string; motif: string } | null>(null);
+  const [enCours, setEnCours] = useState<string | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  const geste = async (id: string, corps: Record<string, string>) => {
+    setEnCours(id);
+    setErreur(null);
+    const r = await apiFetch(`/api/lms/sujets/propositions/${encodeURIComponent(id)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+      body: JSON.stringify(corps),
+    }).catch(() => null);
+    setEnCours(null);
+    if (!r?.ok) setErreur(((await r?.json().catch(() => ({}))) as { error?: string })?.error ?? "indisponible");
+    await onChange();
+  };
+  const publier = async (p: Proposition) => {
+    if (await confirm({ title: t("sujets_publier"), message: intitule(p), confirmText: t("sujets_publier") })) await geste(p.id, { geste: "publier" });
+  };
+  const pdf = async (p: Proposition, noeud: string) => {
+    const r = await apiFetch(`/api/lms/sujets/propositions/${encodeURIComponent(p.id)}?pdf=${encodeURIComponent(noeud)}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
+    if (r?.ok) window.open(URL.createObjectURL(await r.blob()), "_blank", "noopener");
+  };
+
+  if (lue) return <ApercuDeProposition proposition={lue} onRetour={() => setLue(null)} />;
+  if (!propositions.length) return <p className="text-sm text-muted-foreground">—</p>;
+  return (
+    <ul className="space-y-2">
+      <ConfirmDialog {...dialogProps} />
+      {erreur && <p role="alert" className="text-sm text-red-500">{t.has(`sujets_erreur_${erreur}`) ? t(`sujets_erreur_${erreur}`) : t("indisponible")}</p>}
+      {propositions.map((p) => (
+        <li key={p.id} className="space-y-1.5 rounded-lg border border-border px-4 py-3 text-sm">
+          <p className="font-semibold">{intitule(p)}</p>
+          {p.titre && <p className="italic text-muted-foreground">{p.titre}</p>}
+          <p className="max-w-[72ch] whitespace-pre-wrap">{p.resume}</p>
+          <p className="text-xs text-muted-foreground">
+            {p.auteur}
+            {p.chapitres.length > 0 && <> · {p.chapitres.join(" · ")}</>}
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {p.document && (
+              <button type="button" onClick={() => setLue(p)} className={bouton}>
+                <Globe className="h-4 w-4 text-primary" />
+                {t("sur_site")}
+              </button>
+            )}
+            {p.pdfs.map((x) => (
+              <button key={x.noeud} type="button" onClick={() => void pdf(p, x.noeud)} className={bouton}>
+                <IconePdf className="h-4 w-4" />
+                {x.nom.replace(/\.pdf$/i, "")}
+              </button>
+            ))}
+          </div>
+          {renvoi?.id === p.id ? (
+            <div className="space-y-1.5">
+              <textarea value={renvoi.motif} onChange={(e) => setRenvoi({ id: p.id, motif: e.target.value })} rows={3} placeholder={t("sujets_motif")} aria-label={t("sujets_motif")} className={cn(champ, "resize-y")} />
+              <div className="flex justify-end gap-1.5">
+                <button type="button" onClick={() => setRenvoi(null)} className="rounded-md px-2.5 py-1 text-sm hover:bg-muted">
+                  {t("annuler")}
+                </button>
+                <button type="button" disabled={!renvoi.motif.trim() || enCours === p.id} onClick={() => void geste(p.id, { geste: "renvoyer", motif: renvoi.motif }).then(() => setRenvoi(null))} className={bouton}>
+                  <Undo2 className="h-4 w-4" />
+                  {t("sujets_renvoyer")}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap justify-end gap-1.5">
+              <button type="button" onClick={() => setRenvoi({ id: p.id, motif: "" })} className={bouton}>
+                <Undo2 className="h-4 w-4" />
+                {t("sujets_renvoyer")}
+              </button>
+              <button type="button" disabled={enCours === p.id} onClick={() => void publier(p)} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1 text-sm text-primary-foreground disabled:opacity-50">
+                {enCours === p.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                {t("sujets_publier")}
+              </button>
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Le texte proposé, rendu comme il le sera *Sur site*. */
+function ApercuDeProposition({ proposition, onRetour }: { proposition: Proposition; onRetour: () => void }) {
+  const t = useTranslations("lms");
+  const [texte, setTexte] = useState<string | null>(null);
+  const [erreur, setErreur] = useState(false);
+  const [encadres, setEncadres] = useState<TypeDEncadre[] | undefined>(undefined);
+  useEffect(() => {
+    let vivant = true;
+    void apiFetch(`/api/lms/sujets/propositions/${encodeURIComponent(proposition.id)}`, { headers: getActiveAccountSlotHeaders() })
+      .then(async (r) => (!vivant ? undefined : r.ok ? setTexte(((await r.json()) as { texte: string }).texte) : setErreur(true)))
+      .catch(() => vivant && setErreur(true));
+    void lireLesEncadres().then((e) => vivant && setEncadres(e));
+    return () => {
+      vivant = false;
+    };
+  }, [proposition.id]);
+  const source = useMemo(() => (texte === null ? null : creerSource(texte)), [texte]);
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-background">
+      <div className="flex flex-none items-center gap-2 border-b border-border px-4 py-2">
+        <button type="button" onClick={onRetour} title={t("retour")} aria-label={t("retour")} className="-ms-1.5 rounded p-1.5 hover:bg-muted">
+          <X className="h-4 w-4" />
+        </button>
+        <h2 className="min-w-0 flex-1 truncate text-base font-semibold">{intitule(proposition)}</h2>
+      </div>
+      {erreur ? (
+        <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t("indisponible")}</p>
+      ) : !source ? (
+        <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-muted-foreground" />
+      ) : (
+        <VisionneuseMarkdown source={source} encadres={encadres} lecture className="m-4 min-h-0 flex-1 rounded-md border border-border" />
+      )}
+    </div>
+  );
+}

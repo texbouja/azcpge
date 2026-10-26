@@ -14,6 +14,7 @@
  * sont murales, `AAAA-MM-JJ HH:MM`.
  */
 import { heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
+import { idDeLaMatiere } from '@/lib/lms/sujets';
 import { jourDecale } from '@/lib/sis/recurrence';
 import { lundiDe } from '@/lib/sis/colles-dates';
 import { semaineSuivante } from '@/lib/lms/programme-de-colle';
@@ -24,7 +25,7 @@ import type { RapportsDuColleur } from '@/lib/taches-dues/rapports';
 import type { CoursDuProgramme } from '@/lib/taches-dues/programme';
 import type { ProgrammeDeSimulation, SimulationDeLaPersonne } from '@/lib/taches-dues/simulations';
 
-export type GenreDeTache = 'appel' | 'cahier' | 'planches' | 'rapports' | 'programme' | 'simulation' | 'simulations' | 'reclamation';
+export type GenreDeTache = 'appel' | 'cahier' | 'planches' | 'rapports' | 'programme' | 'simulation' | 'simulations' | 'reclamation' | 'sujet';
 export type Statut = 'a_venir' | 'ouverte' | 'en_retard' | 'terminee';
 
 export interface TacheDue {
@@ -105,6 +106,28 @@ export function tachesDesReclamations(
     matiere: `${r.eleve} · ${r.libelle}`,
     nombre: null,
     lien: avecRetour(`/sis/reclamations?ouvrir=${encodeURIComponent(r.id)}`),
+    statut: 'ouverte'
+  }));
+}
+
+/**
+ * **Les sujets proposés, à qui les valide** (0.64.1) : une tâche par
+ * proposition en attente, jusqu'à la décision. Elle ouvre les propositions
+ * de la matière. Pur.
+ */
+export function tachesDesSujetsProposes(
+  enAttente: Array<{ id: string; auteur: string; matiere: string; intitule: string; proposeLe: Date }>,
+  fuseau: string
+): TacheDue[] {
+  return enAttente.map((p) => ({
+    genre: 'sujet',
+    cle: `sujet-${p.id}`,
+    jour: jourDuCentre(p.proposeLe, fuseau),
+    heure: null,
+    classe: null,
+    matiere: `${p.intitule} · ${p.auteur}`,
+    nombre: null,
+    lien: avecRetour(`/mur/sujets/${encodeURIComponent(idDeLaMatiere(p.matiere))}?propositions=1`),
     statut: 'ouverte'
   }));
 }

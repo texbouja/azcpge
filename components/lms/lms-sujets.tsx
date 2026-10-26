@@ -22,6 +22,7 @@ import { normaliser } from "@/lib/lms/recherche-programme";
 import type { TypeDEncadre } from "@/lib/lms/encadres";
 import type { FicheDeSujet, FichierDuSujet, Sujet } from "@/lib/lms/sujets";
 import { useFiltresDeLEcran } from "@/hooks/use-etat-de-l-ecran";
+import { PropositionsDeSujets } from "@/components/lms/propositions-de-sujets";
 
 /**
  * **Les sujets de concours d'une matière** (chantier 0.64) — une carte par
@@ -136,6 +137,8 @@ export function LmsSujets({ matiere, accueil, sujetId }: { matiere: string; accu
         <h2 className="text-lg font-semibold">{lue.matiere.nom}</h2>
         <span className="ms-auto text-xs text-muted-foreground">{t("sujets_n", { n: retenus.length })}</span>
       </div>
+      {/* Proposer un sujet, suivre les siens ; les valider, pour sisadmin@ (0.64.1). */}
+      <PropositionsDeSujets matiere={lue.matiere.nom} chapitresConnus={valeurs.filter((v) => v.critere === "chapitre").map((v) => v.valeur)} />
       <div className="mb-3 space-y-2">
         <div className="relative">
           <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
