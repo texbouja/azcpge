@@ -54,6 +54,49 @@
 /// Un intitulé de rubrique.
 #let cartouche(titre) = etroit(upper(titre))
 
+// ─── les images du centre ───────────────────────────────────────────────────
+//
+// **Elles ne sont pas dans ce paquet**, ni dans le dépôt : elles vivent hors de
+// l'arborescence git, et un paquet ne lit rien hors de sa racine. La
+// composition (`lib/sis/typst.ts`) les copie dans la racine du document, les y
+// lit, et les remet ici par `poser-les-images` — en fin de source : on les lit
+// en `final()`, la place de la remise n'importe pas. Les noms sont neutres
+// (0.04.6) : `logo-gauche`, `logo-droite`, `logo`, `filigrane`. Une image
+// absente manque, sans erreur.
+#let _images = state("azcpge-images", (:))
+#let poser-les-images(..images) = _images.update(images.named())
+
+/// Les logos du centre, chacun à sa place : deux, de part et d'autre ; un
+/// seul, du côté que son nom dit ; `logo` seul, à gauche. Rien sans image.
+#let logos(hauteur: 11mm, apres: 3mm) = context {
+  let i = _images.final()
+  let im(nom) = image(i.at(nom), height: hauteur)
+  let rangee(corps) = block(below: apres, width: 100%, corps)
+  if "logo-gauche" in i and "logo-droite" in i {
+    rangee(grid(columns: (1fr, 1fr), align: (left + horizon, right + horizon), im("logo-gauche"), im("logo-droite")))
+  } else if "logo-gauche" in i {
+    rangee(align(left, im("logo-gauche")))
+  } else if "logo-droite" in i {
+    rangee(align(right, im("logo-droite")))
+  } else if "logo" in i {
+    rangee(align(left, im("logo")))
+  }
+}
+
+/// **Le filigrane**, en bas à gauche de la page : l'image sous un voile blanc,
+/// pour qu'elle reste un fond et que le texte passe devant.
+#let filigrane(largeur: 62mm) = context {
+  let i = _images.final()
+  if "filigrane" in i {
+    let im = image(i.filigrane, width: largeur)
+    let t = measure(im)
+    place(bottom + left, dx: 8mm, dy: -14mm, box(width: t.width, height: t.height, {
+      im
+      place(top + left, rect(width: t.width, height: t.height, fill: white.transparentize(12%), stroke: none))
+    }))
+  }
+}
+
 /// La mise en page commune à tout document officiel du centre.
 ///
 /// `paysage` : l'A4 couché — les planches d'un groupe, une colonne par élève.
@@ -68,6 +111,7 @@
     paper: "a4",
     flipped: paysage,
     margin: (x: 16mm, top: 14mm, bottom: 16mm),
+    background: filigrane(),
     footer: context [
       #set text(font: police, size: 7pt, fill: discret)
       #line(length: 100%, stroke: 0.4pt + filet)
@@ -85,6 +129,7 @@
            number-type: "lining", number-width: "tabular")
   set par(leading: 0.62em)
 
+  logos()
   grid(columns: (1fr, auto), align: (left + bottom, right + bottom),
     [
       #text(size: 15pt, weight: "semibold", tracking: -0.01em)[#centre]
@@ -116,6 +161,7 @@
     flipped: true,
     margin: (x: gouttiere-de-coupe / 2, top: 12mm, bottom: 12mm),
     background: {
+      filigrane()
       let repere = line(angle: 90deg, length: 5mm, stroke: 0.4pt + discret)
       place(top + center, dy: 3mm, repere)
       place(bottom + center, dy: -3mm, repere)
@@ -128,12 +174,15 @@
 }
 
 /// La ligne du centre, en tête de chaque demi-feuille : remise seule à
-/// l'élève, elle dit d'où elle vient.
-#let tete-de-demi-feuille(droite: none) = grid(
-  columns: (1fr, auto), align: (left + bottom, right + bottom),
-  [#text(size: 9pt, weight: "semibold")[#nom-du-centre] #h(1.5mm) #text(size: 8pt, fill: discret)[#ville-du-centre]],
-  if droite == none [] else { text(size: 7.5pt, fill: discret)[#droite] },
-)
+/// l'élève, elle dit d'où elle vient — les logos d'abord, sur chaque moitié.
+#let tete-de-demi-feuille(droite: none) = {
+  logos(hauteur: 9mm, apres: 2mm)
+  grid(
+    columns: (1fr, auto), align: (left + bottom, right + bottom),
+    [#text(size: 9pt, weight: "semibold")[#nom-du-centre] #h(1.5mm) #text(size: 8pt, fill: discret)[#ville-du-centre]],
+    if droite == none [] else { text(size: 7.5pt, fill: discret)[#droite] },
+  )
+}
 
 /// Une note de l'élève : ce que l'œil doit trouver en premier sur sa ligne.
 #let note(v) = if v == none { text(fill: discret)[—] } else {

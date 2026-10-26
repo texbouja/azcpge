@@ -35,5 +35,6 @@ export function sourceDuScan(noms: string[], ajustee = false): string {
 export async function composerLeScan(pages: Array<{ octets: Buffer; format: 'jpg' | 'png' }>, ajustee = false): Promise<Buffer> {
   const noms = pages.map((p, i) => `p${i + 1}.${p.format}`);
   const fichiers = Object.fromEntries(pages.map((p, i) => [noms[i], p.octets]));
-  return composer(sourceDuScan(noms, ajustee), 'pdf', fichiers);
+  // Les captures de l'usager, pas un document du centre : ni logo ni filigrane (0.04.6).
+  return composer(sourceDuScan(noms, ajustee), 'pdf', fichiers, { images: false });
 }

@@ -44,7 +44,7 @@ strong { font-weight: 500; }
   background: var(--fond-doux); text-align: center;
   padding: 3rem 1rem 3.5rem;
 }
-.entete .marque { width: min(17rem, 70vw); height: auto; margin: 0 auto 2rem; }
+.entete .marque { width: min(34rem, 92vw); height: auto; margin: 0 auto 2rem; }
 .entete h1 {
   font-size: clamp(1.5rem, 5vw, 2.25rem); font-weight: 700;
   letter-spacing: -0.02em; line-height: 1.25; max-width: 36rem; margin: 0 auto;

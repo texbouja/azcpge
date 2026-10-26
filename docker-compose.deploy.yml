@@ -36,6 +36,11 @@ services:
       - azcpge-admin:/app/data/admin
       # État d'exécution admin : admin-state.json, audit.log, jeton de setup.
       - azcpge-admin-state:/app/data/admin-state
+      # Les logos et le filigrane des documents (0.04.6) : hors du dépôt, et
+      # hors de ce que nginx sert — les documents internes portent un logo que
+      # le dehors ne voit pas. Noms neutres (logo-gauche.svg, logo-droite.svg,
+      # filigrane.svg) ; scripts/poser-une-image-du-centre.sh les y pose.
+      - azcpge-marque-documents:/app/marque-documents:ro
       # Télémétrie anonyme : uuid d'instance, consentement. Persister
       # préserve le consentement et l'identité d'instance entre deux bascules.
       - azcpge-telemetry:/app/data/telemetry
@@ -233,6 +238,7 @@ volumes:
   azcpge-admin:
   azcpge-admin-state:
   azcpge-telemetry:
+  azcpge-marque-documents:
 
 networks:
   default: {}

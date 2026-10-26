@@ -179,10 +179,11 @@ export function sourceDuDocument(titre: string, enonces: EnoncesDePlanche, pream
 
 #let d = ${d}
 
-#set page(paper: "a4", margin: (x: 20mm, y: 18mm), fill: white)
+#set page(paper: "a4", margin: (x: 20mm, y: 18mm), fill: white, background: filigrane())
 #set text(font: police, size: 11pt, lang: "fr", fill: encre)
 #set par(leading: 0.65em, justify: true)
 
+#logos(hauteur: 10mm)
 #text(size: 9pt, fill: luma(110))[#nom-du-centre]
 #v(1mm)
 #text(size: 15pt, weight: "bold")[#d.titre]

@@ -37,7 +37,7 @@
  * l'inscrit au verrou (chantier 0.22).
  */
 import { spawn } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { logger } from '@/lib/logger';
@@ -66,6 +66,41 @@ export class CompositionRefusee extends Error {
 }
 
 /**
+ * **Les images du centre** (0.04.6) — les logos et le filigrane des documents.
+ * Elles vivent hors du dépôt, dans un dossier que le conteneur monte en
+ * lecture seule ; changer un logo, c'est y remplacer un fichier, sans bascule.
+ * Les noms sont neutres : le gabarit place `logo-gauche` et `logo-droite`
+ * chacun de son côté, `logo` seul à défaut.
+ */
+const DOSSIER_DES_IMAGES = process.env.MARQUE_DOCUMENTS ?? '/app/marque-documents';
+const IMAGES_DU_CENTRE = ['logo-gauche', 'logo-droite', 'logo', 'filigrane'] as const;
+
+/** Celles qui sont posées ; une absente manque, sans erreur. */
+export async function imagesDuCentre(dossier = DOSSIER_DES_IMAGES): Promise<Record<string, Buffer>> {
+  const lues: Record<string, Buffer> = {};
+  for (const nom of IMAGES_DU_CENTRE) {
+    try {
+      lues[`${nom}.svg`] = await readFile(join(dossier, `${nom}.svg`));
+    } catch {
+      // Pas posée : le document s'en passe.
+    }
+  }
+  return lues;
+}
+
+/**
+ * **La remise au gabarit**, ajoutée en fin de source : la source lit les
+ * fichiers (un paquet ne sort pas de sa racine) et les remet au paquet, qui
+ * les lit en `final()` — la place de la remise n'importe pas, et aucune page
+ * ne s'ajoute. Pur.
+ */
+export function remiseDesImages(noms: string[]): string {
+  if (!noms.length) return '';
+  const remises = noms.map((n) => `${n.replace(/\.svg$/, '')}: read("/${n}", encoding: none)`).join(', ');
+  return `\n#import "@local/azcpge:0.1.0": poser-les-images\n#poser-les-images(${remises})\n`;
+}
+
+/**
  * **Compose une source Typst en PDF** — ou en SVG, pour une source d'une
  * seule page (Typst n'écrit pas plusieurs images sur la sortie standard).
  *
@@ -74,19 +109,31 @@ export class CompositionRefusee extends Error {
  * personne le remarque avant l'impression.
  *
  * **`fichiers` : la seule entorse aux tubes.** Typst ne lit une image (un PDF
- * déposé, une photo d'énoncé) que sur disque. Ceux-là vont dans un dossier
- * propre à cet appel, qui devient la racine du document (`image("/depot.pdf")`)
- * et s'efface quoi qu'il arrive. La source, elle, passe toujours par le tube.
+ * déposé, une photo d'énoncé, un logo) que sur disque. Celles-là vont dans un
+ * dossier propre à cet appel, qui devient la racine du document
+ * (`image("/depot.pdf")`) et s'efface quoi qu'il arrive. La source, elle,
+ * passe toujours par le tube.
+ *
+ * **Tout document du centre porte ses images** (0.04.6) ; `images: false`
+ * s'en dispense — un scan, qui est la capture de l'usager, pas un document
+ * du centre.
  */
-export async function composer(source: string, format: 'pdf' = 'pdf', fichiers?: Record<string, Buffer>): Promise<Buffer> {
-  if (!fichiers) return lancer(source, format, []);
+export async function composer(source: string, format: 'pdf' = 'pdf', fichiers?: Record<string, Buffer>, { images = true }: { images?: boolean } = {}): Promise<Buffer> {
+  const duCentre = images ? await imagesDuCentre() : {};
+  for (const nom of Object.keys(duCentre)) {
+    if (fichiers && nom in fichiers) throw new Error(`nom de fichier réservé aux images du centre : ${nom}`);
+  }
+  const tous = { ...fichiers, ...duCentre };
+  const complete = source + remiseDesImages(Object.keys(duCentre));
+  if (!Object.keys(tous).length) return lancer(complete, format, []);
+
   const dossier = await mkdtemp(join(tmpdir(), 'azcpge-typst-'));
   try {
-    for (const [nom, octets] of Object.entries(fichiers)) {
+    for (const [nom, octets] of Object.entries(tous)) {
       if (!/^[a-z0-9][a-z0-9.-]*$/.test(nom)) throw new Error(`nom de fichier refusé : ${nom}`);
       await writeFile(join(dossier, nom), octets, { mode: 0o600 });
     }
-    return await lancer(source, format, ['--root', dossier]);
+    return await lancer(complete, format, ['--root', dossier]);
   } finally {
     await rm(dossier, { recursive: true, force: true });
   }
