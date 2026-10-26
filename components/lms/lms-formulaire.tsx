@@ -4,10 +4,10 @@ import { BoutonScanner } from "@/components/scan/bouton-scanner";
 import { ChampDesDroits } from "@/components/lms/champ-des-droits";
 import { DepuisContenu, type DocumentLie } from "@/components/lms/depuis-contenu";
 import { DepuisFichiers } from "@/components/files/depuis-fichiers";
-import { FORMATS_DE_PIECE } from "@/lib/files/formats";
+import { FORMAT_SUR_SITE, FORMATS_DE_PIECE } from "@/lib/files/formats";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { FileText, Loader2, Paperclip, Plus, X } from "lucide-react";
+import { Globe, Loader2, Paperclip, Plus, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
@@ -64,6 +64,31 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
   const [plafond, setPlafond] = useState<number | null>(null);
   const [fautifs, setFautifs] = useState<string[]>([]);
   const entree = useRef<HTMLInputElement>(null);
+  const [naissance, setNaissance] = useState(false);
+
+  const lierLeDocument = (d: DocumentLie) => setDocuments((v) => (v.some((x) => x.id === d.id) ? v : [...v, d]));
+  /**
+   * **Un `.md` de la machine naît dans `Contenu/`, puis se lie** (0.32.13) : dans
+   * les Files de l'auteur, il s'édite comme un document des Éditeurs, et la
+   * publication le suit. Une pièce l'aurait figé.
+   */
+  const naitreDansContenu = async (fichier: File) => {
+    setNaissance(true);
+    try {
+      const r = await apiFetch("/api/lms/contenu", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ nom: fichier.name.replace(/\.md$/i, ""), texte: await fichier.text() }),
+      });
+      if (!r.ok) return setErreur("sur_site");
+      const d = (await r.json()) as DocumentLie;
+      lierLeDocument({ id: d.id, nom: d.nom });
+    } catch {
+      setErreur("sur_site");
+    } finally {
+      setNaissance(false);
+    }
+  };
 
   // Un espace commun est entre professeurs (0.20.4) : ni classes, ni courrier aux élèves.
   const entreProfesseurs = portee.genre === "espace" || !!pub?.espace;
@@ -200,8 +225,9 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
             ))}
             {documents.map((d) => (
               <div key={d.id} className="flex items-center gap-2 rounded-md border border-border px-2 py-1.5">
-                <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                <Globe className="w-4 h-4 text-primary flex-shrink-0" />
                 <span className="text-sm truncate flex-1 min-w-0">{d.nom.replace(/\.md$/i, "")}</span>
+                <span className="text-xs text-muted-foreground">{t("sur_site")}</span>
                 <button type="button" onClick={() => setDocuments((v) => v.filter((x) => x.id !== d.id))} aria-label={t("retirer")} className="p-1 hover:bg-muted rounded">
                   <X className="w-4 h-4" />
                 </button>
@@ -232,7 +258,9 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
               className="hidden"
               onChange={(e) => {
                 const choisis = Array.from(e.target.files ?? []);
-                setFichiers((v) => [...v, ...choisis.map((fichier) => ({ fichier, heure: "" }))]);
+                const surSite = (f: File) => /\.md$/i.test(f.name);
+                for (const f of choisis.filter(surSite)) void naitreDansContenu(f);
+                setFichiers((v) => [...v, ...choisis.filter((f) => !surSite(f)).map((fichier) => ({ fichier, heure: "" }))]);
                 e.target.value = "";
               }}
             />
@@ -240,12 +268,14 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
               <button type="button" onClick={() => entree.current?.click()} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted">
                 <Plus className="w-4 h-4" />
                 {t("ajouter_fichiers")}
+                {naissance && <Loader2 className="w-4 h-4 animate-spin" />}
               </button>
               <BoutonScanner onFichier={(fichier) => setFichiers((v) => [...v, { fichier, heure: "" }])} className="h-auto px-3 py-1.5" />
-              <DepuisContenu onDocument={(d) => setDocuments((v) => (v.some((x) => x.id === d.id) ? v : [...v, d]))} />
+              <DepuisContenu onDocument={lierLeDocument} />
               {/* Un PDF d'Overleaf, un document de l'éditeur de documents… déjà rangé dans Fichiers (0.13.4). */}
               <DepuisFichiers
-                formats={[...FORMATS_DE_PIECE]}
+                formats={[...FORMATS_DE_PIECE, FORMAT_SUR_SITE]}
+                lier={{ formats: [FORMAT_SUR_SITE], onLien: lierLeDocument }}
                 onFichier={(fichier) => setFichiers((v) => [...v, { fichier, heure: "" }])}
                 className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted"
               />
@@ -286,7 +316,7 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
           </button>
           <button
             type="submit"
-            disabled={enCours || (!pub && fichiers.length === 0 && reprises.length === 0 && documents.length === 0)}
+            disabled={enCours || naissance || (!pub && fichiers.length === 0 && reprises.length === 0 && documents.length === 0)}
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
           >
             {enCours && <Loader2 className="w-4 h-4 animate-spin" />}

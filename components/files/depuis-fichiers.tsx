@@ -18,6 +18,11 @@ export interface DepuisFichiersProps {
   /** Les formats que l'import lit : `["xlsx"]`, `["csv", "xlsx"]`, `["vcf"]`. */
   formats: string[];
   onFichier: (fichier: File) => void;
+  /**
+   * Les formats qui se **lient** au lieu de se télécharger (0.32.13) : le
+   * fichier reste dans Files, l'écran en reçoit l'identifiant.
+   */
+  lier?: { formats: string[]; onLien: (f: { id: string; nom: string }) => void };
   /** La présentation du bouton : celle des boutons voisins de l'écran. */
   className?: string;
   disabled?: boolean;
@@ -38,7 +43,7 @@ const quand = (mural: string) => `${mural.slice(8, 10)}/${mural.slice(5, 7)}/${m
 /** Sans accents ni casse : « rentree » trouve « Rentrée ». */
 const plat = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-export function DepuisFichiers({ formats, onFichier, className, disabled }: DepuisFichiersProps) {
+export function DepuisFichiers({ formats, onFichier, lier, className, disabled }: DepuisFichiersProps) {
   const t = useTranslations("depuis_fichiers");
   const [ouvert, setOuvert] = useState(false);
   const [fichiers, setFichiers] = useState<Fichier[] | null>(null);
@@ -64,6 +69,10 @@ export function DepuisFichiers({ formats, onFichier, className, disabled }: Depu
   };
 
   const prendre = async (f: Fichier) => {
+    if (lier?.formats.includes(f.nom.split(".").pop()?.toLowerCase() ?? "")) {
+      setOuvert(false);
+      return lier.onLien({ id: f.id, nom: f.nom });
+    }
     setCharge(f.id);
     setErreur(null);
     try {

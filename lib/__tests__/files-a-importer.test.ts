@@ -78,9 +78,10 @@ describe('fichiersAImporter', () => {
 
 describe('lireLesFormats', () => {
   it('ne retient que les formats d’import', () => {
-    expect(lireLesFormats('.XLSX, csv,md,exe')).toEqual(['xlsx', 'csv']);
+    expect(lireLesFormats('.XLSX, csv,exe')).toEqual(['xlsx', 'csv']);
     expect(lireLesFormats(null)).toEqual([]);
     // Les pièces d'une publication (0.13.4) : un PDF, une image, un document de bureau ; jamais n'importe quoi.
-    expect(lireLesFormats('pdf,png,docx,pptx,exe,html,md')).toEqual(['pdf', 'png', 'docx', 'pptx']);
+    // Le Markdown s'y ajoute (0.32.13) : il ne se joint pas, il se lie *Sur site*.
+    expect(lireLesFormats('pdf,png,docx,pptx,exe,html,md')).toEqual(['pdf', 'png', 'docx', 'pptx', 'md']);
   });
 });

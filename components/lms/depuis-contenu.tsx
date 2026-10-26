@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { FileText, Loader2 } from "lucide-react";
+import { Globe, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 
@@ -47,7 +47,7 @@ export function DepuisContenu({ onDocument }: { onDocument: (document: DocumentL
   if (!ouvert) {
     return (
       <button type="button" onClick={() => void ouvrir()} title={t("depuis_contenu_titre")} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted">
-        <FileText className="w-4 h-4" />
+        <Globe className="w-4 h-4" />
         {t("depuis_contenu")}
       </button>
     );

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { imageBlobUrl } from "@/lib/file-preview";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeft, Clock, Copy, Download, Eye, FileText, Loader2, Pencil, Trash2, X } from "lucide-react";
+import { ArrowLeft, Clock, Copy, Download, Eye, FileText, Globe, Loader2, Pencil, Trash2, X } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Superposition } from "@/components/sis/superposition";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -231,8 +231,8 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
 
       <ul className="divide-y divide-border rounded-md border border-border">
         {documents.map((d) => (
-          <li key={d.id} className="flex items-center gap-2 px-3 py-2">
-            <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+          <li key={d.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+            <Globe className="w-4 h-4 text-primary flex-shrink-0" />
             <div className="min-w-0 flex-1">
               {d.nom ? (
                 <Link href={`${hrefPublication}/d/${d.id}`} className="block truncate text-sm hover:underline">
@@ -242,6 +242,19 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
                 <p className="truncate text-sm text-muted-foreground">{t("introuvable")}</p>
               )}
             </div>
+            {/* Le document lu sur le site, rendu (0.32.13) ; et, pour son auteur, son édition — il vit dans ses Files. */}
+            {d.nom && (
+              <Link href={`${hrefPublication}/d/${d.id}`} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted">
+                <Globe className="h-4 w-4 text-primary" />
+                {t("sur_site")}
+              </Link>
+            )}
+            {d.nom && d.document && (
+              <Link href={`/lms/editeurs/markdown?doc=${encodeURIComponent(d.document)}`} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-sm hover:bg-muted">
+                <Pencil className="h-4 w-4" />
+                {t("editer")}
+              </Link>
+            )}
             {d.nom && (
               <button type="button" onClick={() => void pdfDuLie(d.id, d.nom as string)().catch(() => undefined)} title={t("telecharger_pdf")} className="p-1.5 rounded hover:bg-muted">
                 <Download className="w-4 h-4" />

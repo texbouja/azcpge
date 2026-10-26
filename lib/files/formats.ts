@@ -7,4 +7,6 @@
  * Pur, sans dépendance : l'écran et le serveur le lisent tous deux.
  */
 export const FORMATS_DE_PIECE = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp'] as const;
-export const FORMATS_D_IMPORT: readonly string[] = [...new Set(['xlsx', 'csv', 'vcf', 'ics', ...FORMATS_DE_PIECE])];
+/** Le Markdown d'une publication : il ne se joint pas, il se lie *Sur site* (0.32.13). */
+export const FORMAT_SUR_SITE = 'md';
+export const FORMATS_D_IMPORT: readonly string[] = [...new Set(['xlsx', 'csv', 'vcf', 'ics', ...FORMATS_DE_PIECE, FORMAT_SUR_SITE])];
