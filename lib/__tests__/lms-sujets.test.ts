@@ -11,6 +11,12 @@ describe('la fiche', () => {
     expect(lu.corps).toBe('## Partie A');
   });
 
+  it('le résumé se lit, sur plusieurs lignes ; absent, il est nul (0.64.1)', () => {
+    const avec = FICHE.replace('titre: Hausdorffien\n', 'titre: Hausdorffien\nresume: >\n  Le hausdorffien\n  d’une matrice complexe.\n');
+    expect(lireLaFiche('d', 'm', avec)!.fiche.resume).toBe('Le hausdorffien d’une matrice complexe.');
+    expect(lireLaFiche('d', 'm', FICHE)!.fiche.resume).toBeNull();
+  });
+
   it('sans concours, épreuve ou session, ce n’est pas un sujet', () => {
     expect(lireLaFiche('d', 'm', '---\nconcours: X\nepreuve: A\n---\n')).toBeNull();
     expect(lireLaFiche('d', 'm', '---\nconcours: X\nsession: 2026\n---\n')).toBeNull();

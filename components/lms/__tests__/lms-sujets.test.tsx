@@ -6,7 +6,7 @@ vi.mock('@/components/lms/editeur/editeur.css', () => ({}));
 import { enLigneAvecFormules, sujetTrouve, titreDuSujet, valeursDesSujets } from '../lms-sujets';
 
 const sujet = (concours: string, session: number, epreuve: string, chapitres: string[], filiere: string | null = 'MP') => ({
-  fiche: { id: epreuve, matiere: 'mathematiques', concours, filiere, session, epreuve, titre: 'Hausdorffien d’une matrice', redacteur: null, chapitres },
+  fiche: { id: epreuve, matiere: 'mathematiques', concours, filiere, session, epreuve, titre: 'Hausdorffien d’une matrice', resume: null, redacteur: null, chapitres },
   surSite: null,
   fichiers: [],
 });

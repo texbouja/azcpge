@@ -52,7 +52,7 @@ export function sujetTrouve(s: Sujet & { redacteurNom?: string | null }, frappe:
   const mots = normaliser(frappe).split(/\s+/).filter(Boolean);
   if (!mots.length) return true;
   const f = s.fiche;
-  const ou = normaliser([f.concours, f.filiere ?? "", String(f.session), f.epreuve, f.titre ?? "", s.redacteurNom ?? "", ...f.chapitres].join(" "));
+  const ou = normaliser([f.concours, f.filiere ?? "", String(f.session), f.epreuve, f.titre ?? "", f.resume ?? "", s.redacteurNom ?? "", ...f.chapitres].join(" "));
   return mots.every((m) => ou.includes(m));
 }
 
@@ -260,6 +260,7 @@ function CarteDeSujet({ sujet, onSurSite, onPdf, onTelecharger, onChapitre }: { 
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold leading-snug">{titreDuSujet(fiche)}</h3>
           {fiche.titre && <SousTitre titre={fiche.titre} className="text-sm italic text-muted-foreground" />}
+          {fiche.resume && <SousTitre titre={fiche.resume} className="mt-1 max-w-[72ch] text-sm" />}
         </div>
         {document && (
           <MenuDeLaCarte
@@ -339,6 +340,7 @@ function SujetSurSite({ sujet, onRetour, onPdf, onTelecharger }: { sujet: SujetV
             <header className="mb-5 space-y-2 border-b border-border pb-3">
               <h1 className="text-2xl font-semibold leading-tight break-words">{titreDuSujet(fiche)}</h1>
               {fiche.titre && <SousTitre titre={fiche.titre} className="italic text-muted-foreground" />}
+              {fiche.resume && <SousTitre titre={fiche.resume} className="max-w-[72ch] text-sm" />}
               <Redacteur sujet={sujet} />
               <Liens sujet={sujet} onPdf={onPdf} onTelecharger={onTelecharger} />
             </header>

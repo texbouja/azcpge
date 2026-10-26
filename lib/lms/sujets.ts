@@ -24,6 +24,8 @@ export interface FicheDeSujet {
   session: number;
   epreuve: string;
   titre: string | null;
+  /** Ce que le sujet traite, en quelques lignes (0.64.1) ; un sujet publié avant n'en a pas. */
+  resume: string | null;
   /** L'adresse du centre du rédacteur des solutions. */
   redacteur: string | null;
   chapitres: string[];
@@ -83,6 +85,7 @@ export function lireLaFiche(id: string, matiere: string, markdown: string): { fi
       session,
       epreuve,
       titre: chaine(d.titre),
+      resume: chaine(d.resume),
       redacteur: redacteur && /^[^\s@]+@[^\s@]+$/.test(redacteur) ? redacteur : null,
       chapitres: liste(d.chapitres)
     },
