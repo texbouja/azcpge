@@ -13,3 +13,5 @@
 **Recette des lots 3 et 4.** Au téléphone sous le compte de recette, écritures coupées. La liste du chevron tient dans l'écran (390 et 1280 px) ; l'élève choisi est retenu, ✓ paraît. Semaine du 12/10, *Par élève* : 4 simulations figées — les 4 dont le rapport est remis —, les autres gardent leur sélecteur ; semaine du 26/10 : aucune figée. Mot de passe et sessions détruits, captures effacées.
 
 **Question → réponse (Sadik).** Le compte « dès programmée » : implications relevées avant le code (seul cet écran lit le compte ; aucune donnée ne bouge ; la limite à la semaine en cours tombe ; l'absence ; la séance non tenue). Réponse : la paire « 2P · 3A ». Vérifié sur la base : 6 passées + 69 à venir = les 75 simulations programmées en MP, 58 élèves, aucune absence.
+
+**Recette du lot 5.** Au téléphone sous le compte de recette, écritures coupées : Sami ADIB porte « Anglais 1A », « Physique 1A » ; la liste du chevron, « Sami ADIB (2A) », « Haytham ABDI (0) ». Mot de passe et sessions détruits, captures effacées.
