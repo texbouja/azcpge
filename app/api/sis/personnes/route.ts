@@ -16,6 +16,7 @@ import { groupeDeLInscription } from '@/lib/sis/groupes-de-serie';
 import { correspond } from '@/lib/sis/filtre-texte';
 import { arriveesDesAdresses, etatDAcces } from '@/lib/sis/acces';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
+import { statutDeduit } from '@/lib/sis/correction';
 
 /**
  * GET /api/sis/personnes — ce que montre une grille de l'annuaire.
@@ -304,7 +305,7 @@ export async function POST(request: NextRequest) {
   // montrerait toutes.
   const prenom = normaliserPrenom(texte(corps.prenom));
   const nom = normaliserNom(texte(corps.nom));
-  const statut = texte(corps.statut) || 'candidat';
+  const demande = texte(corps.statut) || 'candidat';
 
   const manquants = [
     !email && 'email',
@@ -318,13 +319,13 @@ export async function POST(request: NextRequest) {
   if (!email.includes('@')) {
     return NextResponse.json({ error: 'email_invalide', champs: ['email'] }, { status: 400 });
   }
-  if (!STATUTS.has(statut)) {
+  if (!STATUTS.has(demande)) {
     return NextResponse.json({ error: 'statut_inconnu', champs: ['statut'] }, { status: 400 });
   }
 
   // **La direction s'inscrit par l'administrateur applicatif seul** ; le
   // superStaff, qui tient les inscriptions, inscrit tout le reste.
-  if (statut === 'direction' && !inscritLaDirection(garde.session.roles)) {
+  if (demande === 'direction' && !inscritLaDirection(garde.session.roles)) {
     return NextResponse.json({ error: 'direction_reservee', champs: ['statut'] }, { status: 403 });
   }
 
@@ -335,6 +336,10 @@ export async function POST(request: NextRequest) {
   // L'inscription est facultative : on peut inscrire une personne avant que sa
   // classe existe, et la rentrée en produira beaucoup.
   const inscrit = !!classeId;
+  // **Le statut d'un élève se déduit de son inscription**, à la création comme
+  // à la correction (`statutDeduit`) : créée avec une classe, une personne
+  // restait « candidat », et l'écran *Élèves* ne la montrait pas (26 oct.).
+  const statut = statutDeduit(demande, 'candidat', inscrit);
 
   if (inscrit && !annee) {
     return NextResponse.json({ error: 'annee_manquante', champs: ['annee'] }, { status: 400 });

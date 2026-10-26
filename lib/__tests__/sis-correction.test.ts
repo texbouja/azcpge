@@ -11,6 +11,12 @@ describe('le statut d’un élève se déduit de son inscription', () => {
     expect(statutDeduit('', 'candidat', true)).toBe('eleve');
   });
 
+  it('créée avec une classe, une personne est élève, même demandée candidate (26 oct.)', () => {
+    // La création envoyait « candidat » par défaut, et la fiche restait hors de l'écran Élèves.
+    expect(statutDeduit('candidat', 'candidat', true)).toBe('eleve');
+    expect(statutDeduit('candidat', 'candidat', false)).toBe('candidat');
+  });
+
   it('retirer l’inscription d’un élève le rend candidat', () => {
     expect(statutDeduit('', 'eleve', false)).toBe('candidat');
   });
