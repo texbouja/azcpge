@@ -117,6 +117,15 @@ ids=$(printf '%s' "$internes" | sed -n 1p)
 adresses=$(printf '%s' "$internes" | sed -n 2p)
 
 if [ -z "$ids" ]; then
+  # **Un nom non résolu n'est pas une panne du courrier** (27 oct. 2026) :
+  # vingt-trois alertes en trois semaines, toutes en curl 6, dedans à 200,
+  # rien de banni — le résolveur de la machine qui flanche, pas le serveur.
+  # Le dehors des correspondants passe par leurs propres résolveurs.
+  if [ "$curl_reessai" = "6" ]; then
+    noter "PASSAGE dehors=$dehors dedans=200 — nom non resolu par la machine, sans suite"
+    veiller_le_quota
+    exit 0
+  fi
   noter "ALERTE dehors=$dehors dedans=200 mais aucune adresse interne bannie — cause inconnue"
   exit 2
 fi
