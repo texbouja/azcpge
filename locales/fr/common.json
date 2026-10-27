@@ -4451,6 +4451,7 @@
     "mur_deposer": "Déposer",
     "mur_copier_repere": "Copier {repere}",
     "mur_pieces": "Pièces jointes",
+    "mur_piece_lire": "Lire",
     "mur_joindre": "Joindre",
     "erreur_quota": "La place de vos fichiers est pleine.",
     "erreur_format": "Un format n'est pas admis.",

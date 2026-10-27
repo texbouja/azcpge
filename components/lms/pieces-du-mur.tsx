@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Copy, Download, ImageIcon, Paperclip, X } from "lucide-react";
+import { Copy, Download, Eye, ImageIcon, Paperclip, X } from "lucide-react";
 import { DepuisFichiers } from "@/components/files/depuis-fichiers";
+import { LecturePdf, estUnPdf } from "@/components/lms/lecture-pdf";
 import { apiFetch, getPathPrefix } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
@@ -32,9 +33,10 @@ export function liensDuMur(genre: GenreDuMur, id: string, fichiers: Array<{ nom:
   return new Map(fichiers.map((f) => [f.nom, `${adresseDuFichier(genre, id, f.nom)}?telecharger`]));
 }
 
-/** **Les pièces jointes**, sous le texte d'une publication ouverte : chacune se télécharge. */
+/** **Les pièces jointes** d'une publication ouverte : chacune se télécharge ; un PDF se lit aussi dans la liseuse. */
 export function ListeDesPieces({ genre, id, fichiers, enTete = false }: { genre: GenreDuMur; id: string; fichiers: Array<{ nom: string; taille: number }>; enTete?: boolean }) {
   const t = useTranslations("lms");
+  const [lu, setLu] = useState<string | null>(null);
   if (!fichiers.length) return null;
   return (
     // En tête, sous le titre (27 oct.) : un lecteur pressé les voit sans tout dérouler.
@@ -42,15 +44,39 @@ export function ListeDesPieces({ genre, id, fichiers, enTete = false }: { genre:
       <h2 className="mb-1 text-xs font-medium text-muted-foreground">{t("mur_pieces")}</h2>
       <ul className="space-y-0.5">
         {fichiers.map((f) => (
-          <li key={f.nom}>
-            <a href={`${adresseDuFichier(genre, id, f.nom)}?telecharger`} download={f.nom} className="inline-flex max-w-full items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-muted">
+          <li key={f.nom} className="flex items-center gap-1">
+            <a href={`${adresseDuFichier(genre, id, f.nom)}?telecharger`} download={f.nom} className="inline-flex min-w-0 max-w-full items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-muted">
               <Download className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               <span className="min-w-0 truncate">{f.nom}</span>
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{formatFileSize(f.taille)}</span>
             </a>
+            {estUnPdf(f) && (
+              <button type="button" onClick={() => setLu(f.nom)} title={t("mur_piece_lire")} aria-label={t("mur_piece_lire")} className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                <Eye className="h-3.5 w-3.5" />
+              </button>
+            )}
           </li>
         ))}
       </ul>
+      {lu && (
+        <LecturePdf
+          parDessus
+          titre={lu.replace(/\.pdf$/i, "")}
+          cle={`${genre}:${id}:${lu}`}
+          charger={async () => {
+            const r = await fetch(adresseDuFichier(genre, id, lu), { headers: getActiveAccountSlotHeaders() });
+            if (!r.ok) throw new Error(String(r.status));
+            return r.blob();
+          }}
+          telecharger={async () => {
+            const a = document.createElement("a");
+            a.href = `${adresseDuFichier(genre, id, lu)}?telecharger`;
+            a.download = lu;
+            a.click();
+          }}
+          onRetour={() => setLu(null)}
+        />
+      )}
     </section>
   );
 }
