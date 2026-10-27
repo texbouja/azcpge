@@ -175,7 +175,17 @@ const MATIERES: Record<string, string> = {
   'traduction et culture arabe': 'culture_arabe_et_traduction',
   'culture arabe et traduction': 'culture_arabe_et_traduction',
   'trad& culture': 'culture_arabe_et_traduction',
-  'trad & culture': 'culture_arabe_et_traduction'
+  'trad & culture': 'culture_arabe_et_traduction',
+  // Les intitulés des colloscopes d'ECS (27 oct.) ; une matière ne dit pas sa filière.
+  arabe: 'culture_arabe_et_traduction',
+  'histoire geographie geopolitique': 'histoire_geographie_et_geopolitique',
+  'histoire geographie et geopolitique': 'histoire_geographie_et_geopolitique',
+  'histoire-geographie geopolitique': 'histoire_geographie_et_geopolitique',
+  'histoire-geographie et geopolitique': 'histoire_geographie_et_geopolitique',
+  'culture generale': 'culture_generale',
+  'gestion et management': 'gestion_et_management',
+  'economie et droit': 'economie_et_droit',
+  informatique: 'informatique'
 };
 
 /** La matière du centre qu'un intitulé désigne, ou `null`. */

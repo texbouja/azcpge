@@ -64,6 +64,10 @@ describe('les cellules', () => {
     expect(horaireLu('midi')).toBe('');
     expect(matiereLue('Traduction et Culture Arabe')).toBe('culture_arabe_et_traduction');
     expect(matiereLue('TRAD& Culture')).toBe('culture_arabe_et_traduction');
+    // Les intitulés d'ECS (27 oct.) : des noms de matières, sans filière.
+    expect(matiereLue('HISTOIRE-GÉOGRAPHIE GÉOPOLITIQUE')).toBe('histoire_geographie_et_geopolitique');
+    expect(matiereLue('Culture générale')).toBe('culture_generale');
+    expect(matiereLue('ARABE')).toBe('culture_arabe_et_traduction');
     expect(matiereLue('Chimie')).toBe('chimie');
     expect(matiereLue('Histoire')).toBeNull();
   });
