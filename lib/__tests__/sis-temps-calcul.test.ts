@@ -74,7 +74,7 @@ describe('l’emploi du temps d’un seul calcul (0.03.2)', () => {
 
   it('une heure corrigée se corrige sur place, sans changer d’identifiant', () => {
     const e = calculerLaClasse({ ...vide, regles: [regle({ heureDebut: '09:00', heureFin: '11:00', rrule: 'FREQ=WEEKLY;BYDAY=MO;UNTIL=20261102' })], enBase: [enBase('2026-11-02')] });
-    expect(e.aCorriger).toEqual([{ id: 's-2026-11-02', debut: '2026-11-02 09:00:00', fin: '2026-11-02 11:00:00', salle: 'B1', matiereId: 'maths', type: 'cours', cohorteId: null }]);
+    expect(e.aCorriger).toEqual([{ id: 's-2026-11-02', debut: '2026-11-02 09:00:00', fin: '2026-11-02 11:00:00', salle: 'B1', matiereId: 'maths', type: 'cours', cohorteId: null, remplacantId: null }]);
   });
 
   it('une série raccourcie retire ce qui n’est plus voulu — l’aperçu le dira', () => {
@@ -120,5 +120,22 @@ describe('les chevauchements', () => {
         { regleId: 'g2', debut: '2026-11-02 14:00:00', fin: '2026-11-02 16:00:00', cohorteId: 'G2' }
       ])
     ).toEqual([]);
+  });
+});
+
+describe('l’intervenant d’une préparation (0.03.6)', () => {
+  const jours = ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'];
+
+  it('ses séances le portent, posées comme corrigées', () => {
+    const r = regle({ type: 'preparation', intervenantId: 'p-autre' });
+    expect(calculerLaClasse({ ...vide, regles: [r] }).aPoser.every((s) => s.remplacantId === 'p-autre')).toBe(true);
+    const e = calculerLaClasse({ ...vide, regles: [r], enBase: jours.map((j) => enBase(j)) });
+    expect(e.aCorriger.map((c) => c.remplacantId)).toEqual(['p-autre', 'p-autre', 'p-autre', 'p-autre']);
+  });
+
+  it('le retirer rend les séances au professeur du cours ; ce qui a servi ne bouge pas', () => {
+    const e = calculerLaClasse({ ...vide, regles: [regle()], enBase: jours.map((j, i) => enBase(j, { remplacantId: 'p-autre', aServi: i === 0 })) });
+    expect(e.aCorriger.map((c) => [c.id, c.remplacantId])).toEqual(jours.slice(1).map((j) => [`s-${j}`, null]));
+    expect(e.gardees).toBe(1);
   });
 });

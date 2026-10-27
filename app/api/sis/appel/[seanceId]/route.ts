@@ -42,6 +42,17 @@ async function lesFeuillesTenues(adresse: string, seance: { classeId: string; an
 }
 
 /**
+ * **Le remplaçant tient la feuille de sa séance** (0.03.6) — l'intervenant
+ * d'une préparation, qui n'enseigne pas forcément dans la classe : cette
+ * séance seule, sans la portée de la classe.
+ */
+async function sonRemplacant(adresse: string, seance: { remplacantId: string | null }): Promise<boolean> {
+  if (!seance.remplacantId) return false;
+  const [moi] = await baseSis().select({ id: personnes.id }).from(personnes).where(eq(personnes.email, adresse)).limit(1);
+  return moi?.id === seance.remplacantId;
+}
+
+/**
  * **Le groupe d'un inscrit dans la série de la séance** (0.14) — sa cohorte
  * de TP, de colle ou de simulation, par son nom —, en expression SQL sur
  * `inscriptions`. `null` quand la séance prend toute la classe.
@@ -85,6 +96,7 @@ async function laSeance(id: string) {
       serieId: cohortes.serieId,
       cohorteId: seances.cohorteId,
       colleurId: seances.colleurId,
+      remplacantId: seances.remplacantId,
       annee: seances.annee,
       debut: seances.debut,
       fin: seances.fin,
@@ -165,7 +177,7 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ se
       });
     }
 
-    if (!dansLaPortee(portee, seance.classeId) && !(await parSaCohorte(verdict.garde.adresse, seance, 'consulter'))) {
+    if (!dansLaPortee(portee, seance.classeId) && !(await parSaCohorte(verdict.garde.adresse, seance, 'consulter')) && !(await sonRemplacant(verdict.garde.adresse, seance))) {
       return NextResponse.json({ error: 'introuvable' }, { status: 404 });
     }
 
@@ -283,7 +295,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ se
       return NextResponse.json({ absents: absentsTipe.length, copiesNotees: 0 });
     }
 
-    if (!dansLaPortee(portee, seance.classeId) && !(await parSaCohorte(garde.adresse, seance, 'appeler'))) {
+    if (!dansLaPortee(portee, seance.classeId) && !(await parSaCohorte(garde.adresse, seance, 'appeler')) && !(await sonRemplacant(garde.adresse, seance))) {
       return NextResponse.json({ error: 'introuvable' }, { status: 404 });
     }
 

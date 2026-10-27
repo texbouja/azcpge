@@ -3,7 +3,7 @@
  * événements de l'Agenda qui concernent directement une personne, une
  * semaine. Voir `lib/sis/ma-semaine.ts` pour la composition.
  */
-import { and, asc, eq, gte, inArray, isNotNull, lte, notInArray, or } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, notInArray, or } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { affectations, classes, cohortes, collesRattrapages, inscriptions, matieres, periodes, periodesClasses, periodesCohortes, personnes, seances, tipeSujets } from '@/db/schema';
 import { anneeScolaire } from '@/lib/sis/horloge';
@@ -53,7 +53,8 @@ export async function semaineDe(base: Base, adresse: string, lundi: string): Pro
       and(
         gte(seances.debut, `${lundi} 00:00:00`),
         lte(seances.debut, `${dimanche} 23:59:59`),
-        or(eq(affectations.personneId, moi.id), eq(seances.remplacantId, moi.id), eq(seances.colleurId, moi.id))
+        // Celles qu'il tient — sauf qu'un autre les remplace (0.03.6) —, celles qu'il remplace, ses colles.
+        or(and(eq(affectations.personneId, moi.id), isNull(seances.remplacantId)), eq(seances.remplacantId, moi.id), eq(seances.colleurId, moi.id))
       )
     )
     .orderBy(asc(seances.debut));

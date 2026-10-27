@@ -82,7 +82,8 @@ export async function recalculerLesClasses(tx: Tx | Base, classeIds: string[], p
         heureFin: reglesSeance.heureFin,
         rrule: reglesSeance.rrule,
         exdates: reglesSeance.exdates,
-        periodesSpeciales: reglesSeance.periodesSpeciales
+        periodesSpeciales: reglesSeance.periodesSpeciales,
+        intervenantId: reglesSeance.intervenantId
       })
       .from(reglesSeance)
       .leftJoin(matieres, eq(matieres.id, reglesSeance.matiereId))
@@ -103,6 +104,7 @@ export async function recalculerLesClasses(tx: Tx | Base, classeIds: string[], p
       matiereId: seances.matiereId,
       type: seances.type,
       cohorteId: seances.cohorteId,
+      remplacantId: seances.remplacantId,
       aServi: aServiSql
     };
     const desRegles = regles.length
@@ -136,7 +138,7 @@ export async function recalculerLesClasses(tx: Tx | Base, classeIds: string[], p
     const speciauxRetires = ecart.aRetirer.filter((id) => enSpeciale(jourDe.get(id) ?? '')).length;
     if (ecart.aRetirer.length) await tx.delete(seances).where(inArray(seances.id, ecart.aRetirer));
     for (const c of ecart.aCorriger) {
-      await tx.update(seances).set({ debut: c.debut, fin: c.fin, salle: c.salle, matiereId: c.matiereId, type: c.type, cohorteId: c.cohorteId }).where(eq(seances.id, c.id));
+      await tx.update(seances).set({ debut: c.debut, fin: c.fin, salle: c.salle, matiereId: c.matiereId, type: c.type, cohorteId: c.cohorteId, remplacantId: c.remplacantId }).where(eq(seances.id, c.id));
     }
     for (let i = 0; i < ecart.aPoser.length; i += 400) {
       await tx.insert(seances).values(

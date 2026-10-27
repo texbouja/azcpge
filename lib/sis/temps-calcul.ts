@@ -38,6 +38,8 @@ export interface RegleACalculer {
   rrule: string;
   exdates: string | null;
   periodesSpeciales: boolean;
+  /** Qui intervient à la place du professeur de la matière — une préparation (0.03.6) ; vide d'ordinaire. */
+  intervenantId?: string | null;
 }
 
 /** Une période de la classe, en jours muraux ; ses heures quand elle remplace. */
@@ -58,12 +60,15 @@ export interface SeanceEnBase {
   matiereId: string | null;
   type: string;
   cohorteId: string | null;
+  /** Le remplaçant posé sur la séance : l'intervenant de sa règle (0.03.6). */
+  remplacantId?: string | null;
   /** Appel fait, ou réaménagée, ou portant le cahier : elle reste. */
   aServi: boolean;
 }
 
 export interface SeanceAPoser {
   regleId: string;
+  remplacantId: string | null;
   type: string;
   matiereId: string | null;
   cohorteId: string | null;
@@ -75,7 +80,7 @@ export interface SeanceAPoser {
 export interface Ecart {
   aPoser: SeanceAPoser[];
   aRetirer: string[];
-  aCorriger: Array<{ id: string; debut: string; fin: string; salle: string | null; matiereId: string | null; type: string; cohorteId: string | null }>;
+  aCorriger: Array<{ id: string; debut: string; fin: string; salle: string | null; matiereId: string | null; type: string; cohorteId: string | null; remplacantId: string | null }>;
   /** Les séances qui ont servi, laissées où elles sont. */
   gardees: number;
   /** Parmi elles, celles que le calcul aurait retirées : le geste les garde parce qu'elles ont servi. */
@@ -152,12 +157,13 @@ export function calculerLaClasse(e: EntreeDuCalcul, portee?: Portee): Ecart {
 
     for (const o of voulues) {
       const la = parJour.get(jour(o.debut))?.shift();
-      const champs = { debut: o.debut, fin: o.fin, salle: r.salle, matiereId: r.matiereId, type: r.type, cohorteId: r.cohorteId };
+      const remplacantId = r.intervenantId ?? null;
+      const champs = { debut: o.debut, fin: o.fin, salle: r.salle, matiereId: r.matiereId, type: r.type, cohorteId: r.cohorteId, remplacantId };
       if (!la) {
         ecart.aPoser.push({ regleId: r.id, ...champs });
         continue;
       }
-      if (la.debut !== o.debut || la.fin !== o.fin || la.salle !== r.salle || la.matiereId !== r.matiereId || la.type !== r.type || la.cohorteId !== r.cohorteId) {
+      if (la.debut !== o.debut || la.fin !== o.fin || la.salle !== r.salle || la.matiereId !== r.matiereId || la.type !== r.type || la.cohorteId !== r.cohorteId || (la.remplacantId ?? null) !== remplacantId) {
         ecart.aCorriger.push({ id: la.id, ...champs });
       }
     }

@@ -26,6 +26,7 @@ import { logger } from '@/lib/logger';
 import { cohortesParNomDe } from '@/lib/sis/groupes-de-serie';
 import { apercu, recalculerLesClasses } from '@/lib/sis/temps-en-base';
 import { aServi } from '@/lib/sis/seances-de-la-periode';
+import { lIntervenant } from '@/lib/sis/intervenant';
 
 
 export async function GET(request: NextRequest) {
@@ -52,7 +53,8 @@ export async function GET(request: NextRequest) {
         heureFin: reglesSeance.heureFin,
         rrule: reglesSeance.rrule,
         exdates: reglesSeance.exdates,
-        periodesSpeciales: reglesSeance.periodesSpeciales
+        periodesSpeciales: reglesSeance.periodesSpeciales,
+        intervenantId: reglesSeance.intervenantId
       })
       .from(reglesSeance)
       .leftJoin(classes, eq(classes.id, reglesSeance.classeId))
@@ -78,6 +80,7 @@ interface Corps {
   type?: unknown;
   matiereId?: unknown;
   salle?: unknown;
+  intervenantId?: unknown;
   debutLe?: unknown;
   heureDebut?: unknown;
   heureFin?: unknown;
@@ -170,6 +173,9 @@ export async function POST(request: NextRequest) {
 
     const id = crypto.randomUUID();
     const salle = texte(c.salle) || null;
+    // Une préparation peut nommer qui la tient (0.03.6).
+    const intervenant = await lIntervenant(base, c.intervenantId, type);
+    if (!intervenant.ok) return NextResponse.json({ error: 'intervenant_inconnu', champs: ['intervenantId'] }, { status: 400 });
 
     const periodesSpeciales = c.periodesSpeciales === true;
     // **Un seul calcul** (0.03.2) : la règle s'écrit, l'emploi du temps de la
@@ -188,7 +194,8 @@ export async function POST(request: NextRequest) {
         heureFin,
         rrule,
         exdates: texte(c.exdates) || null,
-        periodesSpeciales
+        periodesSpeciales,
+        intervenantId: intervenant.id
       });
       return [classeId];
     };

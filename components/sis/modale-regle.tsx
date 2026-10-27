@@ -7,7 +7,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { ecrireLaRecurrence, jourDecale, lireLaRecurrence, type JourRrule } from "@/lib/sis/recurrence";
 import { lundiDe } from "@/lib/sis/colles-dates";
-import { NATURE_DU_TIPE, NATURES_DE_REGLE } from "@/lib/sis/natures";
+import { NATURE_DU_TIPE, NATURES_A_INTERVENANT, NATURES_DE_REGLE } from "@/lib/sis/natures";
 import { cn } from "@/lib/utils";
 import { Superposition } from "@/components/sis/superposition";
 import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
@@ -50,6 +50,8 @@ export interface RegleExistante {
   exdates: string | null;
   /** Elle pose aussi pendant les périodes spéciales (0.03.2). */
   periodesSpeciales?: boolean;
+  /** Qui tient une préparation à la place du professeur de la matière (0.03.6). */
+  intervenantId?: string | null;
 }
 
 /**
@@ -79,6 +81,7 @@ function corpsDeLaRegle(r: RegleExistante): Record<string, unknown> {
     rrule: r.rrule,
     exdates: r.exdates ?? "",
     periodesSpeciales: r.periodesSpeciales ?? false,
+    intervenantId: r.intervenantId ?? "",
   };
 }
 
@@ -99,6 +102,8 @@ export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, onFe
   const [type, setType] = useState(regle?.type ?? "cours");
   const [groupeId, setGroupeId] = useState(regle?.groupeId ?? "");
   const [salle, setSalle] = useState(regle?.salle ?? "");
+  const [intervenantId, setIntervenantId] = useState(regle?.intervenantId ?? "");
+  const [enseignants, setEnseignants] = useState<Array<{ id: string; nom: string }>>([]);
   const [debutLe, setDebutLe] = useState(regle?.debutLe ?? "");
   const [heureDebut, setHeureDebut] = useState(regle?.heureDebut ?? "08:00");
   const [heureFin, setHeureFin] = useState(regle?.heureFin ?? "10:00");
@@ -139,6 +144,13 @@ export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, onFe
       const c = (await r.json()) as { matieres: Array<{ id: string; nom: string }> };
       setMatieres(c.matieres ?? []);
     })();
+    // Qui peut tenir une préparation à la place du professeur de la matière (0.03.6).
+    (async () => {
+      const r = await apiFetch("/api/sis/personnes?portee=enseignants", { headers: getActiveAccountSlotHeaders() }).catch(() => null);
+      if (!r?.ok) return;
+      const c = (await r.json()) as { personnes?: Array<{ id: string; nom: string; prenom: string }> };
+      setEnseignants((c.personnes ?? []).map((p) => ({ id: p.id, nom: `${p.nom} ${p.prenom}` })).sort((a, b) => a.nom.localeCompare(b.nom, "fr")));
+    })();
   }, []);
 
   const champ = (nom: string) =>
@@ -161,6 +173,7 @@ export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, onFe
         type,
         groupeId: type === NATURE_DU_TIPE ? undefined : groupeId || undefined,
         salle: salle || undefined,
+        intervenantId: NATURES_A_INTERVENANT.includes(type) ? intervenantId : undefined,
         debutLe,
         heureDebut,
         heureFin,
@@ -369,6 +382,18 @@ export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, onFe
               <span className="text-xs text-muted-foreground">{t("champ_salle")}</span>
               <input value={salle} onChange={(e) => setSalle(e.target.value)} className={champ("salle")} />
             </label>
+
+            {NATURES_A_INTERVENANT.includes(type) && (
+              <label className="block space-y-1 sm:col-span-2">
+                <span className="text-xs text-muted-foreground">{t("champ_intervenant")}</span>
+                <select value={intervenantId} onChange={(e) => setIntervenantId(e.target.value)} title={t("champ_intervenant_aide")} className={champ("intervenantId")}>
+                  <option value="">{t("intervenant_du_cours")}</option>
+                  {enseignants.map((p) => (
+                    <option key={p.id} value={p.id}>{p.nom}</option>
+                  ))}
+                </select>
+              </label>
+            )}
           </div>
 
           {!seulement && <p className="text-xs text-muted-foreground">{t("regle_aide")}</p>}

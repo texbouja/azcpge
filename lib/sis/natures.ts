@@ -19,6 +19,9 @@
 /** Ce qu'une règle engendre — ce qui se répète, semaine après semaine. */
 export const NATURES_DE_REGLE = ['cours', 'td', 'tp', 'preparation', 'tipe'] as const;
 
+/** **Les natures qui admettent un intervenant** (0.03.6) : une préparation peut être tenue par un autre professeur que celui du cours. */
+export const NATURES_A_INTERVENANT: readonly string[] = ['preparation'];
+
 /**
  * **Le TIPE** (chantier 0.90) : une séance de la classe, posée par une
  * règle, **sans matière** — tous ses encadrants y sont. Et une nature de

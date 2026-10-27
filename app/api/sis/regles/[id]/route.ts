@@ -26,6 +26,7 @@ import { apercu, recalculerLesClasses } from '@/lib/sis/temps-en-base';
 import { estUneNatureDeRegle, MOT_DE_LA_NATURE, NATURE_DU_TIPE } from '@/lib/sis/natures';
 import { logger } from '@/lib/logger';
 import { cohortesParNomDe } from '@/lib/sis/groupes-de-serie';
+import { lIntervenant } from '@/lib/sis/intervenant';
 
 const texte = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
@@ -62,6 +63,9 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
     const heureFin = texte(c.heureFin) || avant.heureFin;
     const rrule = texte(c.rrule) || avant.rrule;
     const exdates = c.exdates === undefined ? avant.exdates : texte(c.exdates) || null;
+    // Une préparation peut nommer qui la tient (0.03.6) ; une règle qui cesse d'en être une le perd.
+    const intervenant = await lIntervenant(base, c.intervenantId, type, avant.intervenantId);
+    if (!intervenant.ok) return NextResponse.json({ error: 'intervenant_inconnu', champs: ['intervenantId'] }, { status: 400 });
 
     // **Tout se vérifie avant la moindre écriture.** C'est ce qui fait qu'un
     // refus ne coûte rien.
@@ -142,7 +146,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
     const corriger = async (tx: Parameters<Parameters<typeof base.transaction>[0]>[0]) => {
       await tx
         .update(reglesSeance)
-        .set({ classeId, matiereId, type, cohorteId, salle, debutLe, heureDebut, heureFin, rrule, exdates, periodesSpeciales })
+        .set({ classeId, matiereId, type, cohorteId, salle, debutLe, heureDebut, heureFin, rrule, exdates, periodesSpeciales, intervenantId: intervenant.id })
         .where(eq(reglesSeance.id, id));
       // Changer de classe : ce qui n'a pas servi part de l'ancienne.
       if (classeId !== avant.classeId) {

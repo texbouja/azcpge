@@ -26,7 +26,9 @@ const heureMurale = (nom: string) => timestamp(nom, { mode: 'string', withTimezo
  *
  * Elle ne nomme pas son professeur : il se déduit de la classe et de la
  * matière, la base tenant qu'il n'y en a qu'un. Le nommer ici serait une
- * troisième vérité.
+ * troisième vérité. **Sauf un intervenant** (0.03.6) : une préparation peut
+ * être tenue par un autre professeur que celui du cours ; ses séances le
+ * portent comme leur remplaçant.
  */
 export const reglesSeance = pgTable(
   'regles_seance',
@@ -54,7 +56,9 @@ export const reglesSeance = pgTable(
      * **Elle pose aussi pendant les périodes spéciales** — vacances,
      * concentrations, concours blancs (0.03.2). Faux d'ordinaire.
      */
-    periodesSpeciales: boolean('periodes_speciales').notNull().default(false)
+    periodesSpeciales: boolean('periodes_speciales').notNull().default(false),
+    /** Qui intervient à la place du professeur de la matière ; vide d'ordinaire (0.03.6). */
+    intervenantId: text('intervenant_id').references(() => personnes.id)
   },
   (table) => [index('regles_classe').on(table.classeId, table.annee)]
 );

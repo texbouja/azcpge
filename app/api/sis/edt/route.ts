@@ -14,7 +14,7 @@
  * « huit heures » toute l'année.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, asc, eq, gte, inArray, lt, notInArray, or } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lt, notInArray, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { baseSis } from '@/db/client';
 import { affectations, classes, cohortes, groupesDeSerie, matieres, periodes, personnes, seances } from '@/db/schema';
@@ -144,8 +144,9 @@ export async function GET(request: NextRequest) {
           gte(seances.debut, `${dePuis} 00:00:00`),
           lt(seances.debut, `${jusqua} 23:59:59`),
           classeId ? eq(seances.classeId, classeId) : undefined,
-          // « Ses » séances : celles qu'il tient, celles qu'il remplace, ses colles.
-          moi ? or(eq(affectations.personneId, moi), eq(seances.remplacantId, moi), eq(seances.colleurId, moi)) : undefined,
+          // « Ses » séances : celles qu'il tient — sauf qu'un autre les remplace (0.03.6) —,
+          // celles qu'il remplace, ses colles.
+          moi ? or(and(eq(affectations.personneId, moi), isNull(seances.remplacantId)), eq(seances.remplacantId, moi), eq(seances.colleurId, moi)) : undefined,
           eleve
             ? sesGroupes.length
               ? or(notInArray(seances.type, [...NATURES_DE_COLLOSCOPE]), inArray(seances.cohorteId, sesGroupes))
