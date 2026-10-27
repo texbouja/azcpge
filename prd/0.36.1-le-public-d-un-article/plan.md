@@ -18,8 +18,9 @@ Sadik, 27 oct. 2026 :
 - **Qui lit** : les élèves des classes visées, et tous les professeurs qui y
   enseignent. Un lecteur, c'est des couples (filière, année) — sa classe,
   les classes où il enseigne — : qui enseigne en MPSI et en ECS2 ne lit pas
-  un article des MP de deuxième année. L'auteur, la direction, le staff,
-  qui tient le mur, lisent tout.
+  un article des MP de deuxième année. L'auteur lit le sien ; qui n'est ni
+  élève ni professeur — l'administration, la direction, un compte sans
+  fiche — lit tout.
 - **La carte** dit le public d'un article qui n'est pas à tout le centre.
 - Les articles d'avant restent à tout le centre (migration 0150, additive).
 

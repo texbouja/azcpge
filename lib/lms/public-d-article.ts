@@ -1,6 +1,6 @@
 import { and, eq, isNotNull } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { affectations, classes, inscriptions } from '@/db/schema';
+import { affectations, classes, inscriptions, personnes } from '@/db/schema';
 import { filiereDuNiveau } from '@/lib/sis/conseil';
 
 type Base = ReturnType<typeof baseSis>;
@@ -21,7 +21,7 @@ export interface PublicDArticle {
   annees: number[];
 }
 
-/** `tout` : la direction, le staff, qui tient le mur — ils lisent tout. */
+/** `tout` : qui n'est ni élève ni professeur — l'administration, la direction, un compte sans fiche — et qui tient le mur. */
 export type PublicsDuLecteur = 'tout' | Array<{ filiere: string; annee: number }>;
 
 /** L'article atteint-il ce lecteur ? Son auteur, toujours. Pur. */
@@ -59,10 +59,16 @@ export async function publicsOfferts(base: Base, annee: string): Promise<PublicD
   return { filieres: [...new Set(c.map((x) => x.filiere))].sort(), annees: [...new Set(c.map((x) => x.annee))].sort() };
 }
 
-/** Les couples d'un lecteur : sa classe, et celles où il enseigne, cette année. */
+/**
+ * Les couples d'un lecteur : sa classe, et celles où il enseigne, cette
+ * année. **Qui n'est ni élève ni professeur lit tout** — l'administration, la
+ * direction, un compte sans fiche : le public d'un article dit à quels élèves
+ * il s'adresse, pas qui le surveille.
+ */
 export async function publicsDuLecteur(base: Base, l: { personneId: string | null; tout: boolean; tenir?: boolean }, annee: string): Promise<PublicsDuLecteur> {
-  if (l.tout || l.tenir) return 'tout';
-  if (!l.personneId) return [];
+  if (l.tout || l.tenir || !l.personneId) return 'tout';
+  const [fiche] = await base.select({ statut: personnes.statut }).from(personnes).where(eq(personnes.id, l.personneId)).limit(1);
+  if (fiche && !['eleve', 'enseignant', 'candidat', 'ancien'].includes(fiche.statut)) return 'tout';
   const [inscrit, enseigne] = await Promise.all([
     base.select({ id: inscriptions.classeId }).from(inscriptions).where(and(eq(inscriptions.personneId, l.personneId), eq(inscriptions.annee, annee))),
     base.select({ id: affectations.classeId }).from(affectations).where(and(eq(affectations.personneId, l.personneId), eq(affectations.annee, annee), isNotNull(affectations.classeId)))
