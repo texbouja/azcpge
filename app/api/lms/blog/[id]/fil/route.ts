@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { gestesSurLArticle, lireLArticle } from '@/lib/lms/articles';
-import { blogueurDe } from '@/lib/lms/blog-route';
+import { leBlogueur } from '@/lib/lms/blog-route';
 import { exigerLeMur, lecteurDuMur } from '@/lib/lms/mur-route';
 import { aCiter, adressesCitees, lisentPar, nomsDesCitations } from '@/lib/fils/citer';
 import { echec } from '@/lib/lms/reponses';
@@ -27,7 +27,7 @@ async function charger(request: NextRequest, id: string) {
   const mur = await exigerLeMur(request);
   if (!mur.ok) return { reponse: mur.reponse } as const;
   const article = await lireLArticle(mur.base, id);
-  const gestes = article ? gestesSurLArticle(blogueurDe(mur), article) : null;
+  const gestes = article ? gestesSurLArticle((await leBlogueur(mur)), article) : null;
   if (!article || !gestes?.commenter) return { reponse: introuvable() } as const;
   const droits = { lire: true, ecrire: true, moderer: gestes.moderer };
   // Un article publié se lit par quiconque entre au mur (0.23.1).

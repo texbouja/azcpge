@@ -4215,6 +4215,8 @@
     "article_depublier_titre": "Retirer du blog, garder pour soi",
     "article_retour": "Retour",
     "article_minutes": "{n} min",
+    "article_public": "Public",
+    "article_annee": "{n, select, 1 {1re année} other {{n}e année}}",
     "article_modifie": "modifié",
     "blog_etiquettes": "Étiquettes",
     "blog_filtre": "Auteur, étiquette",

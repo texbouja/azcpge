@@ -4215,6 +4215,8 @@
     "article_depublier_titre": "Remove from the blog, keep to yourself",
     "article_retour": "Back",
     "article_minutes": "{n} min",
+    "article_public": "Audience",
+    "article_annee": "{n, select, 1 {1st year} 2 {2nd year} other {Year {n}}}",
     "article_modifie": "edited",
     "blog_etiquettes": "Tags",
     "blog_filtre": "Author, tag",

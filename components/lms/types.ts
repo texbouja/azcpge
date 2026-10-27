@@ -140,6 +140,8 @@ export interface ArticleVue {
   fichiers: Array<{ nom: string; taille: number }>;
   /** Le nom de son illustration (0.66), sur la carte et à `![[illustration]]` ; nulle s'il n'y en a pas. */
   illustration: string | null;
+  /** Le public visé (27 oct.) : des filières, des années du cycle ; vides, tout le centre. */
+  public?: { filieres: string[]; annees: number[] };
 }
 
 /** Un article ouvert : sa carte, et son texte (0.36). */

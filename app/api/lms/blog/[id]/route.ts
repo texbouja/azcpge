@@ -3,9 +3,10 @@ import { eq } from 'drizzle-orm';
 import { lmsArticles } from '@/db/schema';
 import { enregistrer, gestesSurLArticle, lireLArticle, lireLEcrit } from '@/lib/lms/articles';
 import { exigerLeMur } from '@/lib/lms/mur-route';
-import { articleLu, blogueurDe } from '@/lib/lms/blog-route';
+import { articleLu, leBlogueur } from '@/lib/lms/blog-route';
 import { echec } from '@/lib/lms/reponses';
 import { tracer } from '@/lib/sis/trace';
+import { lireLePublic, publicsOfferts } from '@/lib/lms/public-d-article';
 
 type Contexte = { params: Promise<{ id: string }> };
 
@@ -14,7 +15,7 @@ async function lArticle(request: NextRequest, id: string) {
   const mur = await exigerLeMur(request);
   if (!mur.ok) return { reponse: mur.reponse };
   const article = await lireLArticle(mur.base, id);
-  const gestes = article ? gestesSurLArticle(blogueurDe(mur), article) : null;
+  const gestes = article ? gestesSurLArticle((await leBlogueur(mur)), article) : null;
   if (!article || !gestes?.lire) return { reponse: NextResponse.json({ error: 'Introuvable' }, { status: 404 }) };
   return { mur, article, gestes };
 }
@@ -42,7 +43,9 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
     const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const ecrit = lireLEcrit(corps);
     if ('manque' in ecrit) return NextResponse.json({ error: `${ecrit.manque}_manquant`, champs: [ecrit.manque] }, { status: 400 });
-    await enregistrer(mur.base, { ...ecrit, id, auteur: article.auteur }, article);
+    // Le public, s'il est dit ; sinon celui d'avant (27 oct.).
+    const vise = 'filieres' in corps || 'annees' in corps ? lireLePublic(corps, await publicsOfferts(mur.base, mur.anneeCourante)) : undefined;
+    await enregistrer(mur.base, { ...ecrit, id, auteur: article.auteur, public: vise }, article);
     await tracer({ sujet: mur.lecteur.adresse, role: mur.garde.session.roles[0] ?? 'inconnu', genre: 'ecriture', objet: 'lms_article', objetId: id, detail: ecrit.publier ? 'modifie' : 'brouillon' });
     return NextResponse.json({ ok: true });
   } catch (error) {

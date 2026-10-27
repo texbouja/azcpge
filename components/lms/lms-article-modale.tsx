@@ -23,7 +23,20 @@ const RESUME_MAX = 300;
  * `#étiquettes` compris). *Publier* le met au blog ; *Brouillon* le garde à
  * son auteur, et en retire un article publié.
  */
-export function LmsArticleModale({ rubrique, modifier, onFerme, onEnregistre }: { rubrique: Rubrique; modifier?: string; onFerme: () => void; onEnregistre: (id: string) => void }) {
+export function LmsArticleModale({
+  rubrique,
+  modifier,
+  offerts,
+  onFerme,
+  onEnregistre,
+}: {
+  rubrique: Rubrique;
+  modifier?: string;
+  /** Les filières et années des classes, pour viser un public (27 oct.) ; sans elles, pas de choix. */
+  offerts?: { filieres: string[]; annees: number[] } | null;
+  onFerme: () => void;
+  onEnregistre: (id: string) => void;
+}) {
   const t = useTranslations("lms");
   const [titre, setTitre] = useState("");
   const [resume, setResume] = useState("");
@@ -34,6 +47,9 @@ export function LmsArticleModale({ rubrique, modifier, onFerme, onEnregistre }: 
   const [enCours, setEnCours] = useState<"publier" | "brouillon" | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [fautifs, setFautifs] = useState<string[]>([]);
+  /** Le public : tout coché, tout le centre. Un groupe garde toujours une case. */
+  const [filieres, setFilieres] = useState<string[]>(offerts?.filieres ?? []);
+  const [annees, setAnnees] = useState<number[]>(offerts?.annees ?? []);
   const champ = "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
 
   useEffect(() => {
@@ -46,9 +62,15 @@ export function LmsArticleModale({ rubrique, modifier, onFerme, onEnregistre }: 
         setResume(a.resume);
         setTexte(a.texte);
         setPublie(!!a.publieLe);
+        if (offerts) {
+          setFilieres(a.public?.filieres.length ? a.public.filieres : offerts.filieres);
+          setAnnees(a.public?.annees.length ? a.public.annees : offerts.annees);
+        }
         setPret(true);
       })
       .catch(() => setErreur("indisponible"));
+    // `offerts` arrive avec la première page du blog ; il ne relance pas la lecture.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modifier]);
 
   // Les fichiers (0.66) : envoyés une fois l'article écrit ; un nouvel essai le modifie, sans le recréer.
@@ -64,7 +86,7 @@ export function LmsArticleModale({ rubrique, modifier, onFerme, onEnregistre }: 
       const r = await apiFetch(cible ? `/api/lms/blog/${cible}` : "/api/lms/blog", {
         method: cible ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({ titre, resume, texte, publier, rubrique }),
+        body: JSON.stringify({ titre, resume, texte, publier, rubrique, ...(offerts ? { filieres, annees } : {}) }),
       });
       const c = (await r.json().catch(() => ({}))) as { id?: string; error?: string; champs?: string[] };
       if (r.ok) {
@@ -127,6 +149,36 @@ export function LmsArticleModale({ rubrique, modifier, onFerme, onEnregistre }: 
                   <EditeurMarkdown valeur={texte} onChange={setTexte} />
                 </div>
               </div>
+              {offerts && (offerts.filieres.length > 1 || offerts.annees.length > 1) && (
+                <fieldset className="space-y-1.5">
+                  <legend className="text-xs text-muted-foreground">{t("article_public")}</legend>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
+                    {offerts.filieres.map((f) => (
+                      <label key={f} className="inline-flex items-center gap-1.5">
+                        <input
+                          type="checkbox"
+                          checked={filieres.includes(f)}
+                          disabled={filieres.length === 1 && filieres.includes(f)}
+                          onChange={(e) => setFilieres((v) => (e.target.checked ? [...v, f] : v.filter((x) => x !== f)))}
+                        />
+                        {f}
+                      </label>
+                    ))}
+                    <span className="h-4 w-px bg-border" aria-hidden />
+                    {offerts.annees.map((n) => (
+                      <label key={n} className="inline-flex items-center gap-1.5">
+                        <input
+                          type="checkbox"
+                          checked={annees.includes(n)}
+                          disabled={annees.length === 1 && annees.includes(n)}
+                          onChange={(e) => setAnnees((v) => (e.target.checked ? [...v, n] : v.filter((x) => x !== n)))}
+                        />
+                        {t("article_annee", { n })}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
               <ChampsDesPieces pieces={pieces} />
             </>
           )}

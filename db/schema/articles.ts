@@ -8,7 +8,7 @@
  * Migration : `db/migrations/0131-le-blog.sql` ; la rubrique, `0135` (0.63).
  */
 import { sql } from 'drizzle-orm';
-import { index, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
+import { index, integer, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
 
 export const lmsArticles = pgTable(
@@ -31,7 +31,11 @@ export const lmsArticles = pgTable(
     modifieLe: instant('modifie_le'),
     epingleLe: instant('epingle_le'),
     epinglePar: text('epingle_par'),
-    retireLe: instant('retire_le')
+    retireLe: instant('retire_le'),
+    /** Les filières visées — `MP`, `ECS` ; vide : toutes. Avec `annees`, le public de l'article. */
+    filieres: text('filieres').array().notNull().default(sql`'{}'`),
+    /** Les années du cycle visées — 1, 2 ; vide : toutes. */
+    annees: integer('annees').array().notNull().default(sql`'{}'`)
   },
   (table) => [index('lms_articles_auteur').on(table.auteur)]
 );

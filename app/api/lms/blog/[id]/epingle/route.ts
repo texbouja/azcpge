@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { lmsArticles } from '@/db/schema';
 import { gestesSurLArticle, lireLArticle } from '@/lib/lms/articles';
 import { exigerLeMur } from '@/lib/lms/mur-route';
-import { blogueurDe } from '@/lib/lms/blog-route';
+import { leBlogueur } from '@/lib/lms/blog-route';
 import { echec } from '@/lib/lms/reponses';
 import { tracer } from '@/lib/sis/trace';
 
@@ -16,7 +16,7 @@ async function epingler(request: NextRequest, contexte: Contexte, oui: boolean) 
     const mur = await exigerLeMur(request);
     if (!mur.ok) return mur.reponse;
     const article = await lireLArticle(mur.base, id);
-    const gestes = article ? gestesSurLArticle(blogueurDe(mur), article) : null;
+    const gestes = article ? gestesSurLArticle((await leBlogueur(mur)), article) : null;
     if (!gestes?.lire) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     if (!gestes.epingler) return NextResponse.json({ error: 'refuse' }, { status: 403 });
     await mur.base

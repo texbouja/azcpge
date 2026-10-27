@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { gestesSurLArticle, lireLArticle } from '@/lib/lms/articles';
 import { exigerLeMur } from '@/lib/lms/mur-route';
-import { blogueurDe } from '@/lib/lms/blog-route';
+import { leBlogueur } from '@/lib/lms/blog-route';
 import { sansEntete } from '@/lib/lms/entete';
 import { sansSources } from '@/lib/sis/banque';
 import { ENCADRES_INTEGRES, encadresPourTypst } from '@/lib/lms/encadres';
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest, contexte: Contexte) {
     const mur = await exigerLeMur(request);
     if (!mur.ok) return mur.reponse;
     const article = await lireLArticle(mur.base, id);
-    if (!article || !gestesSurLArticle(blogueurDe(mur), article).lire) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+    if (!article || !gestesSurLArticle((await leBlogueur(mur)), article).lire) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     try {
       const types = await lireLesEncadres(mur.base).catch(() => [...ENCADRES_INTEGRES]);
       // Ses fichiers joints et son illustration (0.66), à leur place.

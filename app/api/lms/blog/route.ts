@@ -3,9 +3,10 @@ import { auteursDuBlog, enregistrer, lireLEcrit, lireLeBlog, nuageDEtiquettes, r
 import { cleDEtiquette } from '@/lib/lms/etiquettes';
 import { requeteDeRecherche } from '@/lib/lms/annonces';
 import { exigerLeMur } from '@/lib/lms/mur-route';
-import { blogueurDe, nomsDes, vuesDesArticles } from '@/lib/lms/blog-route';
+import { leBlogueur, nomsDes, vuesDesArticles } from '@/lib/lms/blog-route';
 import { echec } from '@/lib/lms/reponses';
 import { tracer } from '@/lib/sis/trace';
+import { lireLePublic, publicsOfferts } from '@/lib/lms/public-d-article';
 
 const PAGE = 20;
 
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
     const noms = await nomsDes(mur.base, auteurs);
     const nomDe = (a: string) => noms.get(a.toLowerCase()) ?? a;
     const voulus = filtres.filter((f) => f.critere === 'auteur').map((f) => f.valeur);
-    const articles = await lireLeBlog(mur.base, blogueurDe(mur), depuis, PAGE, {
+    const articles = await lireLeBlog(mur.base, (await leBlogueur(mur)), depuis, PAGE, {
       rubrique,
       requete: requeteDeRecherche(p.get('q') ?? ''),
       etiquettes: filtres.filter((f) => f.critere === 'etiquette').map((f) => cleDEtiquette(f.valeur)),
@@ -43,6 +44,8 @@ export async function GET(request: NextRequest) {
       articles: await vuesDesArticles(mur, articles),
       suite: articles.length === PAGE ? depuis + PAGE : null,
       bloguer: mur.garde.peut('lms', 'bloguer'),
+      // Ce que la modale offre pour viser un public (27 oct.).
+      ...(depuis === 0 && mur.garde.peut('lms', 'bloguer') ? { publics: await publicsOfferts(mur.base, mur.anneeCourante) } : {}),
       ...(depuis === 0
         ? {
             valeurs: [
@@ -67,7 +70,7 @@ export async function POST(request: NextRequest) {
     const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const ecrit = lireLEcrit(corps);
     if ('manque' in ecrit) return NextResponse.json({ error: `${ecrit.manque}_manquant`, champs: [ecrit.manque] }, { status: 400 });
-    const id = await enregistrer(mur.base, { ...ecrit, auteur: mur.lecteur.adresse });
+    const id = await enregistrer(mur.base, { ...ecrit, public: lireLePublic(corps, await publicsOfferts(mur.base, mur.anneeCourante)), auteur: mur.lecteur.adresse });
     await tracer({ sujet: mur.lecteur.adresse, role: mur.garde.session.roles[0] ?? 'inconnu', genre: 'ecriture', objet: 'lms_article', objetId: id, detail: ecrit.publier ? 'publie' : 'brouillon' });
     return NextResponse.json({ id }, { status: 201 });
   } catch (error) {

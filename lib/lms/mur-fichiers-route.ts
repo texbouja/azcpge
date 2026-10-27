@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { droitsSurLAnnonce, gestesSurLAnnonce, lireLAnnonce } from '@/lib/lms/annonces';
 import { gestesSurLArticle, lireLArticle } from '@/lib/lms/articles';
-import { blogueurDe } from '@/lib/lms/blog-route';
+import { leBlogueur } from '@/lib/lms/blog-route';
 import { exigerLeMur, type Mur } from '@/lib/lms/mur-route';
 import { tracer } from '@/lib/sis/trace';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
@@ -26,7 +26,7 @@ async function laPublication(request: NextRequest, genre: GenreDObjet, id: strin
     return { mur, objet: { genre, id }, modifier: gestesSurLAnnonce(mur.lecteur, annonce).modifier };
   }
   const article = await lireLArticle(mur.base, id);
-  const gestes = article ? gestesSurLArticle(blogueurDe(mur), article) : null;
+  const gestes = article ? gestesSurLArticle((await leBlogueur(mur)), article) : null;
   if (!article || !gestes?.lire) return introuvable;
   return { mur, objet: { genre, id }, modifier: gestes.modifier };
 }

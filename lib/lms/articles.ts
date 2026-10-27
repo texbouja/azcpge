@@ -3,6 +3,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
 import { lmsArticles, lmsArticlesEtiquettes } from '@/db/schema';
 import { etiquettesDuTexte } from '@/lib/lms/etiquettes';
+import { atteint, type PublicDArticle, type PublicsDuLecteur } from '@/lib/lms/public-d-article';
 
 type Base = PostgresJsDatabase<typeof schema>;
 
@@ -19,6 +20,8 @@ export interface Blogueur {
   adresse: string;
   /** `tenir_le_mur` : le superStaff (0.34.3). */
   tenir: boolean;
+  /** Ce qu'il est, pour le public d'un article (27 oct.) : ses couples (filière, année), ou `tout`. */
+  publics: PublicsDuLecteur;
 }
 
 export type Article = typeof lmsArticles.$inferSelect;
@@ -37,10 +40,11 @@ export interface GestesSurLArticle {
   moderer: boolean;
 }
 
-export function gestesSurLArticle(qui: Blogueur, a: Pick<Article, 'auteur' | 'publieLe' | 'retireLe'>): GestesSurLArticle {
+export function gestesSurLArticle(qui: Blogueur, a: Pick<Article, 'auteur' | 'publieLe' | 'retireLe' | 'filieres' | 'annees'>): GestesSurLArticle {
   const auteur = a.auteur === qui.adresse;
   const publie = !!a.publieLe;
-  const lire = !a.retireLe && (publie || auteur);
+  // Un article qui vise d'autres filières ou d'autres années ne se lit pas (27 oct.).
+  const lire = !a.retireLe && (publie || auteur) && atteint(qui.publics, qui.adresse, a);
   return {
     lire,
     modifier: lire && auteur,
@@ -51,9 +55,19 @@ export function gestesSurLArticle(qui: Blogueur, a: Pick<Article, 'auteur' | 'pu
   };
 }
 
-/** Ce qui se lit : non retiré, publié — ou le brouillon de qui lit. */
+/** Ce qui se lit : non retiré, publié — ou le brouillon de qui lit — et qui l'atteint, par son public. */
 function lisibles(qui: Blogueur): SQL | undefined {
-  return and(isNull(lmsArticles.retireLe), or(isNotNull(lmsArticles.publieLe), eq(lmsArticles.auteur, qui.adresse)));
+  return and(isNull(lmsArticles.retireLe), or(isNotNull(lmsArticles.publieLe), eq(lmsArticles.auteur, qui.adresse)), atteintEnSql(qui));
+}
+
+/** `atteint`, en SQL : la même règle, pour la liste. */
+function atteintEnSql(qui: Blogueur): SQL | undefined {
+  if (qui.publics === 'tout') return undefined;
+  const aTous = sql`(cardinality(${lmsArticles.filieres}) = 0 AND cardinality(${lmsArticles.annees}) = 0)`;
+  const couples = qui.publics.map(
+    (p) => sql`((cardinality(${lmsArticles.filieres}) = 0 OR ${p.filiere} = ANY(${lmsArticles.filieres})) AND (cardinality(${lmsArticles.annees}) = 0 OR ${p.annee}::int = ANY(${lmsArticles.annees})))`
+  );
+  return or(eq(lmsArticles.auteur, qui.adresse), aTous, ...couples);
 }
 
 /** Le titre, le résumé et le texte, en français sans accents (0129) ; des mots vides seuls ne cherchent rien. */
@@ -146,6 +160,8 @@ export interface Ecrit {
   publier: boolean;
   /** L'écran où il s'écrit ; réécrit, il garde la sienne. */
   rubrique: Rubrique;
+  /** À qui il s'adresse ; vide, tout le centre (27 oct.). */
+  public?: PublicDArticle;
 }
 
 /** Le titre, le résumé, le texte, bornés ; le champ qui manque, s'il en manque un. Pur. */
@@ -172,11 +188,11 @@ export async function enregistrer(base: Base, e: Ecrit & { id?: string; auteur: 
     if (avant) {
       await tx
         .update(lmsArticles)
-        .set({ titre: e.titre, resume: e.resume, texte: e.texte, publieLe, modifieLe: avant.publieLe && publieLe ? maintenant : null, ...(publieLe ? {} : { epingleLe: null, epinglePar: null }) })
+        .set({ titre: e.titre, resume: e.resume, texte: e.texte, publieLe, ...(e.public ? { filieres: e.public.filieres, annees: e.public.annees } : {}), modifieLe: avant.publieLe && publieLe ? maintenant : null, ...(publieLe ? {} : { epingleLe: null, epinglePar: null }) })
         .where(eq(lmsArticles.id, id));
       await tx.delete(lmsArticlesEtiquettes).where(eq(lmsArticlesEtiquettes.articleId, id));
     } else {
-      await tx.insert(lmsArticles).values({ id, auteur: e.auteur, rubrique: e.rubrique, titre: e.titre, resume: e.resume, texte: e.texte, publieLe });
+      await tx.insert(lmsArticles).values({ id, auteur: e.auteur, rubrique: e.rubrique, titre: e.titre, resume: e.resume, texte: e.texte, publieLe, filieres: e.public?.filieres ?? [], annees: e.public?.annees ?? [] });
     }
     const etiquettes = etiquettesDuTexte(e.texte);
     if (etiquettes.length) await tx.insert(lmsArticlesEtiquettes).values(etiquettes.map((t) => ({ articleId: id, cle: t.cle, libelle: t.libelle })));

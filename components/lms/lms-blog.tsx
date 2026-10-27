@@ -53,6 +53,8 @@ export function LmsBlog({ rubrique, titre, articleId }: { rubrique: Rubrique; ti
   const [filtres, setFiltres] = useFiltresDeLEcran<Critere>();
   const [valeurs, setValeurs] = useState<Filtre<Critere>[]>([]);
   const [nuage, setNuage] = useState<Array<{ libelle: string; n: number }>>([]);
+  /** Les filières et années que la modale offre pour viser un public (27 oct.). */
+  const [publics, setPublics] = useState<{ filieres: string[]; annees: number[] } | null>(null);
   const demande = useRef(0);
   const racine = useRef<HTMLDivElement>(null);
   /** La position de la liste, rendue au retour. */
@@ -76,6 +78,7 @@ export function LmsBlog({ rubrique, titre, articleId }: { rubrique: Rubrique; ti
         bloguer: boolean;
         valeurs?: Filtre<Critere>[];
         nuage?: Array<{ libelle: string; n: number }>;
+        publics?: { filieres: string[]; annees: number[] };
       };
     },
     [rubrique, mots, filtres]
@@ -91,6 +94,7 @@ export function LmsBlog({ rubrique, titre, articleId }: { rubrique: Rubrique; ti
       setBloguer(page.bloguer);
       if (page.valeurs) setValeurs(page.valeurs);
       if (page.nuage) setNuage(page.nuage);
+      if (page.publics) setPublics(page.publics);
       setPhase("pret");
     } catch {
       if (n === demande.current) setPhase("erreur");
@@ -248,6 +252,7 @@ export function LmsBlog({ rubrique, titre, articleId }: { rubrique: Rubrique; ti
         <LmsArticleModale
           rubrique={rubrique}
           modifier={ecrire.modifier}
+          offerts={publics}
           onFerme={() => setEcrire(null)}
           onEnregistre={(id) => {
             setEcrire(null);
@@ -310,6 +315,10 @@ function SousTitre({ a }: { a: ArticleVue }) {
       <span aria-hidden>·</span>
       <span className="tabular-nums">{t("article_minutes", { n: a.minutes })}</span>
       {a.modifieLe && <span title={jour(a.modifieLe)}>· {t("article_modifie")}</span>}
+      {/* Le public visé, quand l'article n'est pas à tout le centre (27 oct.). */}
+      {a.public && (a.public.filieres.length > 0 || a.public.annees.length > 0) && (
+        <span title={t("article_public")}>· {[...a.public.filieres, ...a.public.annees.map((n) => t("article_annee", { n }))].join(" · ")}</span>
+      )}
       {!a.publieLe && <span className="rounded bg-amber-100 px-1.5 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">{t("article_brouillon")}</span>}
     </p>
   );

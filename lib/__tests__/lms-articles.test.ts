@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/db/client', () => ({ baseSis: vi.fn() }));
 
-import { gestesSurLArticle, lireLEcrit } from '@/lib/lms/articles';
+import { gestesSurLArticle, lireLEcrit, type Blogueur } from '@/lib/lms/articles';
 
-const publie = { auteur: 'prof@mpstar.ma', publieLe: new Date('2026-10-13T08:00:00Z'), retireLe: null };
+const publie = { auteur: 'prof@mpstar.ma', publieLe: new Date('2026-10-13T08:00:00Z'), retireLe: null, filieres: [] as string[], annees: [] as number[] };
 const brouillon = { ...publie, publieLe: null };
-const qui = (adresse: string, tenir = false) => ({ adresse, tenir });
+const qui = (adresse: string, tenir = false, publics: Blogueur['publics'] = 'tout') => ({ adresse, tenir, publics });
 
 describe('les gestes sur un article (0.36)', () => {
   it('tout le monde lit et commente un article publié, n’y touche pas', () =>
@@ -19,6 +19,15 @@ describe('les gestes sur un article (0.36)', () => {
     expect(gestesSurLArticle(qui('eleve@mpstar.ma'), brouillon).lire).toBe(false);
     expect(gestesSurLArticle(qui('dir@mpstar.ma', true), brouillon)).toMatchObject({ lire: false, retirer: false, epingler: false });
     expect(gestesSurLArticle(qui('prof@mpstar.ma'), brouillon)).toMatchObject({ lire: true, modifier: true, commenter: false });
+  });
+  it('un article qui vise MP en deuxième année ne se lit pas d’ailleurs ; son auteur le lit (27 oct.)', () => {
+    const vise = { ...publie, filieres: ['MP'], annees: [2] };
+    expect(gestesSurLArticle(qui('eleve@mpstar.ma', false, [{ filiere: 'MP', annee: 2 }]), vise).lire).toBe(true);
+    expect(gestesSurLArticle(qui('eleve@mpstar.ma', false, [{ filiere: 'ECS', annee: 2 }]), vise).lire).toBe(false);
+    // Qui enseigne en MPSI et en ECS2 n'est ni « MP » ni « deuxième année » à la fois.
+    expect(gestesSurLArticle(qui('prof2@mpstar.ma', false, [{ filiere: 'MP', annee: 1 }, { filiere: 'ECS', annee: 2 }]), vise).lire).toBe(false);
+    expect(gestesSurLArticle(qui('prof@mpstar.ma', false, []), vise).lire).toBe(true);
+    expect(gestesSurLArticle(qui('dir@mpstar.ma', true, 'tout'), vise).lire).toBe(true);
   });
   it('un article retiré n’offre plus rien', () =>
     expect(Object.values(gestesSurLArticle(qui('prof@mpstar.ma', true), { ...publie, retireLe: new Date() })).some(Boolean)).toBe(false));

@@ -7,9 +7,15 @@ import { tempsDeLecture } from '@/lib/lms/etiquettes';
 import type { Mur } from '@/lib/lms/mur-route';
 import type { ArticleLu, ArticleVue } from '@/components/lms/types';
 import { fichiersDes } from '@/lib/lms/mur-fichiers';
+import { publicsDuLecteur } from '@/lib/lms/public-d-article';
 
-/** Qui lit le blog : le lecteur du mur (0.36). */
-export const blogueurDe = (mur: Pick<Mur, 'lecteur'>): Blogueur => ({ adresse: mur.lecteur.adresse, tenir: !!mur.lecteur.tenir });
+/** Qui lit le blog : le lecteur du mur (0.36), et ce qu'il est pour le public d'un article (27 oct.). */
+export async function leBlogueur(mur: Pick<Mur, 'base' | 'lecteur' | 'anneeCourante'>): Promise<Blogueur> {
+  return { adresse: mur.lecteur.adresse, tenir: !!mur.lecteur.tenir, publics: await publicsDuLecteur(mur.base, mur.lecteur, mur.anneeCourante) };
+}
+
+/** Le lecteur d'articles déjà filtrés par leur public : ses gestes, sans relire ses classes. */
+const dejaAtteint = (mur: Pick<Mur, 'lecteur'>): Blogueur => ({ adresse: mur.lecteur.adresse, tenir: !!mur.lecteur.tenir, publics: 'tout' });
 
 /** Le nom de chaque adresse connue, `Prénom NOM`. */
 export async function nomsDes(base: Mur['base'], adresses: string[]): Promise<Map<string, string>> {
@@ -22,7 +28,7 @@ export async function nomsDes(base: Mur['base'], adresses: string[]): Promise<Ma
 export async function vuesDesArticles(mur: Pick<Mur, 'base' | 'fuseau' | 'lecteur'>, articles: Article[]): Promise<ArticleVue[]> {
   const { base } = mur;
   const ids = articles.map((a) => a.id);
-  const qui = blogueurDe(mur);
+  const qui = dejaAtteint(mur);
   const [noms, etiquettes, comptes, fichiers] = await Promise.all([
     nomsDes(base, [...new Set(articles.map((a) => a.auteur))]),
     etiquettesDes(base, ids),
@@ -56,7 +62,9 @@ export async function vuesDesArticles(mur: Pick<Mur, 'base' | 'fuseau' | 'lecteu
       commentaires: commentaires.get(a.id) ?? 0,
       gestes: { modifier: g.modifier, retirer: g.retirer, epingler: g.epingler },
       fichiers: fichiers.get(a.id)?.fichiers ?? [],
-      illustration: fichiers.get(a.id)?.illustration ?? null
+      illustration: fichiers.get(a.id)?.illustration ?? null,
+      // Le public visé ; vide, tout le centre (27 oct.).
+      public: { filieres: a.filieres, annees: a.annees }
     };
   });
 }
@@ -64,5 +72,5 @@ export async function vuesDesArticles(mur: Pick<Mur, 'base' | 'fuseau' | 'lecteu
 /** **Un article ouvert** : sa carte, son texte, et si qui lit y commente. */
 export async function articleLu(mur: Pick<Mur, 'base' | 'fuseau' | 'lecteur'>, a: Article): Promise<ArticleLu> {
   const [vue] = await vuesDesArticles(mur, [a]);
-  return { ...vue, texte: a.texte, commenter: gestesSurLArticle(blogueurDe(mur), a).commenter };
+  return { ...vue, texte: a.texte, commenter: gestesSurLArticle(dejaAtteint(mur), a).commenter };
 }
