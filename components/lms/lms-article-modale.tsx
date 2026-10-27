@@ -134,21 +134,7 @@ export function LmsArticleModale({
                 {libelle("champ_titre", "titre")}
                 <input value={titre} onChange={(e) => setTitre(e.target.value)} maxLength={200} required className={champ} />
               </label>
-              <label className="block space-y-1">
-                <span className="flex items-baseline justify-between">
-                  {libelle("champ_resume", "resume")}
-                  <span className={cn("text-xs tabular-nums", resume.length > RESUME_MAX - 20 ? "text-amber-600" : "text-muted-foreground")}>
-                    {resume.length}/{RESUME_MAX}
-                  </span>
-                </span>
-                <textarea value={resume} onChange={(e) => setResume(e.target.value)} maxLength={RESUME_MAX} rows={2} required className={champ} />
-              </label>
-              <div className="space-y-1">
-                {libelle("champ_texte", "texte")}
-                <div className={cn("overflow-hidden rounded-md border", fautifs.includes("texte") ? "border-red-500" : "border-border")}>
-                  <EditeurMarkdown valeur={texte} onChange={setTexte} />
-                </div>
-              </div>
+              {/* Le public, juste après le titre (27 oct.) : il se règle sans dérouler le texte. */}
               {offerts && (offerts.filieres.length > 1 || offerts.annees.length > 1) && (
                 <fieldset className="space-y-1.5">
                   <legend className="text-xs text-muted-foreground">{t("article_public")}</legend>
@@ -179,6 +165,21 @@ export function LmsArticleModale({
                   </div>
                 </fieldset>
               )}
+              <label className="block space-y-1">
+                <span className="flex items-baseline justify-between">
+                  {libelle("champ_resume", "resume")}
+                  <span className={cn("text-xs tabular-nums", resume.length > RESUME_MAX - 20 ? "text-amber-600" : "text-muted-foreground")}>
+                    {resume.length}/{RESUME_MAX}
+                  </span>
+                </span>
+                <textarea value={resume} onChange={(e) => setResume(e.target.value)} maxLength={RESUME_MAX} rows={2} required className={champ} />
+              </label>
+              <div className="space-y-1">
+                {libelle("champ_texte", "texte")}
+                <div className={cn("overflow-hidden rounded-md border", fautifs.includes("texte") ? "border-red-500" : "border-border")}>
+                  <EditeurMarkdown valeur={texte} onChange={setTexte} />
+                </div>
+              </div>
               <ChampsDesPieces pieces={pieces} />
             </>
           )}

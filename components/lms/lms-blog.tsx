@@ -535,11 +535,12 @@ function LectureDArticle({
                 </div>
                 <SousTitre a={a} />
                 <Etiquettes libelles={a.etiquettes} onEtiquette={onEtiquette} />
+                {/* Les pièces jointes en tête, sous le titre (27 oct.) : visibles sans dérouler l'article. */}
+                <ListeDesPieces genre="article" id={a.id} fichiers={a.fichiers} enTete />
               </header>
             }
             apres={
               <>
-                <ListeDesPieces genre="article" id={a.id} fichiers={a.fichiers} />
                 {a.commenter && (
                   <section className="mt-6 border-t border-border pt-3">
                     <h2 className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium">

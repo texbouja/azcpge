@@ -405,6 +405,8 @@ function LectureDAnnonce({ id, onRetour, onChangee, onRetiree }: { id: string; o
                 <TexteEnLigne as="h1" texte={a.titre} className="min-w-0 flex-1 text-2xl font-semibold leading-tight break-words" />
               </div>
               <SousTitre a={a} />
+              {/* Les pièces jointes en tête, sous le titre (27 oct.) : visibles sans dérouler l'annonce. */}
+              <ListeDesPieces genre="annonce" id={a.id} fichiers={a.fichiers} enTete />
             </header>
           }
           apres={
@@ -412,7 +414,6 @@ function LectureDAnnonce({ id, onRetour, onChangee, onRetiree }: { id: string; o
               <div className="mt-4">
                 <LienDeLAnnonce a={a} />
               </div>
-              <ListeDesPieces genre="annonce" id={a.id} fichiers={a.fichiers} />
               <section className="mt-6 border-t border-border pt-3">
                 <h2 className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium">
                   <MessageSquare className="w-4 h-4" />

@@ -33,11 +33,12 @@ export function liensDuMur(genre: GenreDuMur, id: string, fichiers: Array<{ nom:
 }
 
 /** **Les pièces jointes**, sous le texte d'une publication ouverte : chacune se télécharge. */
-export function ListeDesPieces({ genre, id, fichiers }: { genre: GenreDuMur; id: string; fichiers: Array<{ nom: string; taille: number }> }) {
+export function ListeDesPieces({ genre, id, fichiers, enTete = false }: { genre: GenreDuMur; id: string; fichiers: Array<{ nom: string; taille: number }>; enTete?: boolean }) {
   const t = useTranslations("lms");
   if (!fichiers.length) return null;
   return (
-    <section className="mt-6 border-t border-border pt-3" aria-label={t("mur_pieces")}>
+    // En tête, sous le titre (27 oct.) : un lecteur pressé les voit sans tout dérouler.
+    <section className={enTete ? "pt-1" : "mt-6 border-t border-border pt-3"} aria-label={t("mur_pieces")}>
       <h2 className="mb-1 text-xs font-medium text-muted-foreground">{t("mur_pieces")}</h2>
       <ul className="space-y-0.5">
         {fichiers.map((f) => (
