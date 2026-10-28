@@ -124,6 +124,8 @@ export const synapse = (jeton: string) => {
     async membres(salon: string): Promise<string[]> {
       return (await api<{ members: string[] }>(`/_synapse/admin/v1/rooms/${e(salon)}/members`)).members;
     },
+    /** Le compte du centre crée et tient des dizaines de salons d'un coup : hors des limites de cadence. */
+    exempter: (mxid: string) => api(`/_synapse/admin/v1/users/${e(mxid)}/override_ratelimit`, { method: 'POST', body: JSON.stringify({ messages_per_second: 0, burst_count: 0 }) }),
     faireEntrer: (salon: string, mxid: string) => api(`/_synapse/admin/v1/join/${e(salon)}`, { method: 'POST', body: JSON.stringify({ user_id: mxid }) }),
     faireSortir: (salon: string, mxid: string) => api(`/_matrix/client/v3/rooms/${e(salon)}/kick`, { method: 'POST', body: JSON.stringify({ user_id: mxid }) })
   };

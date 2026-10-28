@@ -86,6 +86,7 @@ export async function alignerLesDiscussions(ctx: ContexteDeTache): Promise<numbe
   try {
     const s = synapse(session.jeton);
     const mxid = (lp: string) => `@${lp}:${SERVEUR}`;
+    if (pourDeVrai) await s.exempter(mxid(centre));
     for (const [groupe, voulu] of [...salons].sort(([a], [b]) => a.localeCompare(b))) {
       // Seuls ceux qui ont un compte : un compte à créer entrera la nuit suivante.
       const membres = new Set([...voulu.membres].filter((lp) => parNom.has(lp) && !parNom.get(lp)!.locked));
