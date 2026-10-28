@@ -36,3 +36,33 @@ n'a été rechargé ; retirée.
 **Question — les thèmes (Sadik, 29 oct.).** « Tout doit être fait pour
 le meilleur support possible de notre style. » D'où notre construction
 d'Element, son module et sa feuille d'appoint (plan § 7).
+
+**Chemin écarté — construire Element.** Element Web v1.12.33 charge ses
+modules **à l'exécution** (`modules` de `config.json`, et le dossier
+`/modules` de l'image) : l'image officielle suffit, rien n'est construit.
+Le plan § 7 le supposait ; corrigé.
+
+**Contradiction — l'API de modules ne change pas le thème.** Son
+`SettingsApi` (module-api 2.3.0) ne fait que lire. Le module du § 7 devra
+écrire le réglage `theme` par le `SettingsStore` d'Element
+(`window.mxSettingsStore`), interne ; il le fera depuis le module seul, et
+dira s'il manque.
+
+**Contradiction — l'image d'Element écoute sur 80.** Elle expose 8080
+mais `ELEMENT_WEB_PORT` vaut 80 ; posé à 8080.
+
+**Contradiction — le jeton d'identité du socle sans adresse.** MAS ne
+lisait ni `email` ni `name` dans le jeton : `fetch_userinfo: true`. Le
+`localpart` se tire de l'adresse (`split("@")`), sans toucher au socle.
+
+**Contradiction — le dossier du coffre et les conteneurs.** Synapse (991)
+et MAS (65532) lisent leurs secrets par montage : `/opt/secrets/matrix`
+est `0755`, ses fichiers `0644`, sous `/opt/secrets` (`0750`) qui seul
+ferme la machine ; `deploy` les lit par ACL.
+
+**Relevé — la connexion, 29 oct.** Recette au téléphone : Element →
+MAS → socle (déjà connecté) → retour, `@recette.scolarite:mpstar.ma`
+créé ; aucune requête hors de `mpstar.ma`. Restent : l'écran de
+consentement de MAS (« Continuer vers MPSTAR ? ») ; l'invite de
+sauvegarde des clés (chiffrement, question ouverte) ; Element Web à 390 px
+de large est à l'étroit — sa page d'accueil déborde.

@@ -29,3 +29,15 @@ curl -s https://mpstar.ma/.well-known/matrix/client
 curl -so /dev/null -w '%{http_code}\n' https://matrix.mpstar.ma/_matrix/federation/v1/version   # 404
 curl -so /dev/null -w '%{http_code}\n' https://matrix.mpstar.ma/_synapse/admin/v1/server_version # 404
 ```
+
+## Le pare-feu de sortie (lot 3)
+
+Synapse, MAS et Element tournent ; ils ne doivent rien ouvrir vers
+l'extérieur. Comme pour OnlyOffice :
+
+```sh
+sudo cp /opt/azcpge/exploitation/matrix/azcpge-pare-feu-matrix.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now azcpge-pare-feu-matrix.service
+sudo iptables -S DOCKER-USER | grep 172.30
+```

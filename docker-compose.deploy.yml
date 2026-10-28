@@ -229,7 +229,122 @@ services:
       timeout: 5s
       retries: 5
 
+  # **Les discussions** (0.95) : Synapse, MAS, leur base, Element. Un seul
+  # hôte, matrix.mpstar.ma (prd/0.95-les-discussions/nginx). Le réseau
+  # `matrix` a son sous-réseau fixe, pour que le pare-feu de la machine le
+  # nomme (exploitation/matrix/azcpge-pare-feu-matrix.service) ; la base est
+  # sur un réseau fermé. Les secrets, fichier par fichier, depuis le coffre.
+  matrix-db:
+    image: postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685
+    container_name: matrix-db
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+    env_file:
+      # POSTGRES_PASSWORD.
+      - /opt/secrets/matrix/db.env
+    environment:
+      - POSTGRES_USER=synapse
+      - POSTGRES_DB=synapse
+      # Synapse exige une base en collation C.
+      - POSTGRES_INITDB_ARGS=--encoding=UTF8 --lc-collate=C --lc-ctype=C
+    volumes:
+      - matrix-base:/var/lib/postgresql/data
+      - ./exploitation/matrix/base/creer-mas.sql:/docker-entrypoint-initdb.d/creer-mas.sql:ro
+    networks:
+      - matrix-base
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "synapse", "-d", "synapse"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  synapse:
+    image: ghcr.io/element-hq/synapse:v1.164.1@sha256:fa4aa980f279bcf26d4e7ecc2a2c9a701c73f2ebe8841da9bdcf3b2fdf693d75
+    container_name: synapse
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+    command: ["run", "--config-path", "/config/homeserver.yaml", "--config-path", "/config/secrets.yaml"]
+    environment:
+      - UID=991
+      - GID=991
+    ports:
+      - '127.0.0.1:3133:8008'
+    volumes:
+      - synapse-donnees:/data
+      - ./exploitation/matrix/synapse/homeserver.yaml:/config/homeserver.yaml:ro
+      - ./exploitation/matrix/synapse/log.config:/config/log.config:ro
+      - /opt/secrets/matrix/synapse-secrets.yaml:/config/secrets.yaml:ro
+      - /opt/secrets/matrix/mas-synapse-secret:/secrets/mas-synapse-secret:ro
+    depends_on:
+      matrix-db:
+        condition: service_healthy
+    networks:
+      - matrix
+      - matrix-base
+
+  mas:
+    image: ghcr.io/element-hq/matrix-authentication-service:1.28.0@sha256:494c67f08ee8344368f4ed336611dea02b26c4e058bf37a212d090d50b612659
+    container_name: mas
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+    command: ["server", "-c", "/config/config.yaml", "-c", "/secrets/mas-secrets.yaml"]
+    ports:
+      - '127.0.0.1:3131:8080'
+      - '127.0.0.1:3132:8081'
+    volumes:
+      - ./exploitation/matrix/mas/config.yaml:/config/config.yaml:ro
+      - /opt/secrets/matrix/mas-secrets.yaml:/secrets/mas-secrets.yaml:ro
+      - /opt/secrets/matrix/mas-synapse-secret:/secrets/mas-synapse-secret:ro
+      - /opt/secrets/matrix/socle-client-secret:/secrets/socle-client-secret:ro
+      - /opt/secrets/matrix/admin-client-secret:/secrets/admin-client-secret:ro
+    depends_on:
+      matrix-db:
+        condition: service_healthy
+    networks:
+      - matrix
+      - matrix-base
+
+  # Element Web, l'image officielle : rien n'y est construit. Sa
+  # configuration et ses modules viennent d'ici (plan, §§ 6 et 7).
+  element:
+    image: ghcr.io/element-hq/element-web:v1.12.33@sha256:b0aa4b5a4fc1afaaff62e2dbd0c92d57e2b20724f3ccb2fef53aae949088c3d2
+    container_name: element
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+    environment:
+      # L'image écoute sur 80 par défaut, en dépit de ce qu'elle expose.
+      - ELEMENT_WEB_PORT=8080
+    ports:
+      - '127.0.0.1:3130:8080'
+    volumes:
+      - ./exploitation/matrix/element/config.json:/app/config.json:ro
+    networks:
+      - matrix
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/version"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
 volumes:
+  matrix-base:
+  synapse-donnees:
   audimat-base:
   onlyoffice-cles:
   onlyoffice-travail:
@@ -252,6 +367,14 @@ networks:
     external: true
   # L'audimat et sa base (0.80) : fermé vers l'extérieur.
   audimat:
+    internal: true
+  # Les discussions (0.95) : un sous-réseau fixe, que le pare-feu nomme ;
+  # la base, sur un réseau fermé.
+  matrix:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+  matrix-base:
     internal: true
   mail_default:
     external: true
