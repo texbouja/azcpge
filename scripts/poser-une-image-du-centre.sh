@@ -8,7 +8,7 @@
 #
 # <nom> est neutre : logo-gauche, logo-droite, logo, filigrane. Le gabarit
 # place deux logos de part et d'autre, un seul du côté que son nom dit,
-# `logo` à gauche à défaut ; le filigrane en bas à gauche.
+# `logo` à gauche à défaut ; le filigrane en bas à droite.
 #
 # Le volume n'est pas servi par nginx : les documents internes portent un logo
 # que le dehors ne voit pas. Le fichier arrive par l'entrée standard — celui
