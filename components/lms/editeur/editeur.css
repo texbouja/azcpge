@@ -198,6 +198,15 @@
 .md-rendu p.md-vignettes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8em 0; }
 .md-rendu p.md-vignettes .md-image { margin: 0; height: 13rem; width: auto; max-width: calc(50% - 0.25rem); object-fit: cover; object-position: top; border: 1px solid var(--color-border); border-radius: 0.6rem; cursor: zoom-in; }
 .md-rendu .md-image { cursor: zoom-in; }
+/* Les vidéos (0.67) : la vignette du socle, le lecteur au clic. */
+.md-rendu figure.md-video { margin: 0.8em 0; }
+.md-rendu .md-video-lecture, .md-rendu .md-video-lecteur { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 0.6rem; overflow: hidden; background: #000; padding: 0; cursor: pointer; }
+.md-rendu .md-video-vignette { width: 100%; height: 100%; object-fit: cover; margin: 0; }
+.md-rendu .md-video-bouton { position: absolute; inset: 50% auto auto 50%; width: 4.25rem; height: 3rem; transform: translate(-50%, -50%); border-radius: 0.8rem; background: rgb(0 0 0 / 0.7); transition: background 0.15s; }
+.md-rendu .md-video-bouton::after { content: ""; position: absolute; inset: 50% auto auto 54%; transform: translate(-50%, -50%); border-style: solid; border-width: 0.65rem 0 0.65rem 1.1rem; border-color: transparent transparent transparent #fff; }
+.md-rendu .md-video-lecture:hover .md-video-bouton, .md-rendu .md-video-lecture:focus-visible .md-video-bouton { background: #c00; }
+.md-rendu figure.md-video figcaption { margin-top: 0.35em; font-size: 0.875em; color: var(--color-muted-foreground); }
+.md-rendu figure.md-video figcaption a { color: inherit; }
 .md-agrandie { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgb(0 0 0 / 0.88); cursor: zoom-out; }
 .md-agrandie img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 0.5rem; }
 /* Une figure SVG (0.64) : un trait sombre sur fond transparent ; l'écran sombre l'inverse, ses teintes gardées. */

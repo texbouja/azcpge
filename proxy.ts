@@ -11,6 +11,7 @@ import {
 import { configManager } from "./lib/admin/config-manager";
 import { isSameOriginRequest } from "./lib/security/same-origin";
 import { detectSetupState } from "./lib/setup/state";
+import { ORIGINE_DU_LECTEUR } from "@/lib/medias/video";
 
 const intlMiddleware = createIntlMiddleware(routing);
 
@@ -324,7 +325,8 @@ export async function proxy(request: NextRequest) {
 
   const frameOrigins: string[] = [];
   const seenFrameOrigins = new Set<string>();
-  for (const origin of [...pluginFrameOrigins, ...managedAppFrameOrigins, ...appFrameOrigins, ...(wopiOrigin ? [wopiOrigin] : []), ...(pythonExecOrigin ? [pythonExecOrigin] : [])]) {
+  // Les vidéos (0.67) : le lecteur YouTube en confidentialité renforcée, chargé au clic.
+  for (const origin of [...pluginFrameOrigins, ...managedAppFrameOrigins, ...appFrameOrigins, ...(wopiOrigin ? [wopiOrigin] : []), ...(pythonExecOrigin ? [pythonExecOrigin] : []), ORIGINE_DU_LECTEUR]) {
     const key = origin.toLowerCase();
     if (seenFrameOrigins.has(key)) continue;
     seenFrameOrigins.add(key);

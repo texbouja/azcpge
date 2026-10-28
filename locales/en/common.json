@@ -4452,6 +4452,8 @@
     "mur_copier_repere": "Copy {repere}",
     "mur_pieces": "Attachments",
     "mur_piece_lire": "Read",
+    "video_lire": "Play video",
+    "video_ouvrir": "Open on YouTube",
     "mur_joindre": "Attach",
     "erreur_quota": "Your file space is full.",
     "erreur_format": "A format is not allowed.",

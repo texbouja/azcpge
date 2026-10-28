@@ -42,6 +42,8 @@ import { sansEntete } from '@/lib/lms/entete';
 import { macrosDuPreambule } from '@/lib/lms/preambule';
 import { REPERE_D_ILLUSTRATION } from '@/lib/lms/mur-fichiers-noms';
 import { lireLaTaille, type Taille } from '@/lib/sis/inclusions';
+import { lireLaVideo } from '@/lib/medias/video';
+import { getPathPrefix } from '@/lib/browser-navigation';
 
 export interface OptionsDeRendu {
   /** Par nom de fichier du dossier : l'adresse où l'image se lit (une URL d'objet). */
@@ -99,6 +101,32 @@ function vignettes(state: { tokens: Array<{ type: string; content: string; child
 }
 
 /**
+ * **Une URL YouTube seule sur sa ligne est une vidéo** (0.67) : son
+ * paragraphe devient un cadre — la vignette, que le socle sert, et le lien
+ * d'origine. La visionneuse y charge le lecteur au clic seulement : rien de
+ * YouTube ne se charge avant.
+ */
+function videos(state: { tokens: Array<{ type: string; content: string; markup: string; hidden: boolean; children: Array<{ type: string; markup: string; content: string; attrGet: (nom: string) => string | null }> | null }>; Token: new (type: string, tag: string, nesting: number) => { content: string; block: boolean; map: [number, number] | null } }) {
+  const t = state.tokens;
+  for (let i = 0; i + 2 < t.length; i++) {
+    if (t[i].type !== 'paragraph_open' || t[i].hidden || t[i + 1].type !== 'inline' || t[i + 2].type !== 'paragraph_close') continue;
+    const e = (t[i + 1].children ?? []).filter((x) => !(x.type === 'text' && !x.content.trim()) && x.type !== 'softbreak');
+    if (e.length !== 3 || e[0].type !== 'link_open' || e[2].type !== 'link_close' || (e[0].markup !== 'linkify' && e[0].markup !== 'autolink')) continue;
+    const href = e[0].attrGet('href') ?? '';
+    const v = lireLaVideo(href);
+    if (!v) continue;
+    const bloc = new state.Token('html_block', '', 0);
+    bloc.block = true;
+    bloc.map = (t[i] as unknown as { map: [number, number] | null }).map;
+    bloc.content =
+      `<figure class="md-video" data-video="${v.id}" data-debut="${v.debut}">` +
+      `<button type="button" class="md-video-lecture"><img class="md-video-vignette" src="${echapper(`${getPathPrefix()}/api/medias/videos/${v.id}/vignette`)}" alt="" loading="lazy"><span class="md-video-bouton" aria-hidden="true"></span></button>` +
+      `<figcaption><a href="${echapper(href)}" target="_blank" rel="noopener noreferrer">${echapper(href)}</a></figcaption></figure>\n`;
+    t.splice(i, 3, bloc as never);
+  }
+}
+
+/**
  * **KaTeX, en cache** (0.32.3) : le rendu suit la frappe, et chaque formule
  * se recomposait à chaque touche — 96 formules, 120 ms par caractère. Une
  * formule inchangée se relit ici ; seule celle qu'on écrit se compose.
@@ -128,6 +156,7 @@ function moteur(options: OptionsDeRendu): MarkdownIt {
   md.use(markdownItKatex, { katex: katexEnCache(options.macros ?? macrosDuPreambule()), throwOnError: false, enableMathBlockInHtml: true, enableMathInlineInHtml: true });
   md.use(inclusions);
   md.core.ruler.push('vignettes', vignettes);
+  md.core.ruler.push('videos', videos as never);
   // Un type du centre se nomme par son libellé ; ceux d'Obsidian gardent leur icône.
   const types = options.encadres ?? ENCADRES_INTEGRES;
   md.use(encadres, { icons: Object.fromEntries(types.map((t) => [t.nom, `<span class="callout-type-label">${echapper(t.libelle)}</span>`])) });

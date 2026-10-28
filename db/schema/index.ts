@@ -23,3 +23,4 @@ export * from './quotas';
 export * from './taches';
 export * from './wopi';
 export * from './tipe';
+export * from './medias';

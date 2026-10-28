@@ -15,6 +15,7 @@ import { Execution, type Issue } from "@/lib/lms/execution";
 import { ENCADRES_INTEGRES, feuilleDesEncadres, type TypeDEncadre } from "@/lib/lms/encadres";
 import type { Cible } from "@/lib/lms/recherche-inverse";
 import type { SourceDeTexte } from "@/lib/lms/source-de-texte";
+import { lancerLaVideo, preparerLesVideos } from "@/lib/medias/cadres-video";
 import "katex/dist/katex.min.css";
 import "@/components/lms/editeur/editeur.css";
 
@@ -293,6 +294,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
     if (corps.current && blocs) {
       poserLesBlocs(corps.current, blocs);
       numeroterLesEncadres(corps.current, encadres ?? ENCADRES_INTEGRES);
+      preparerLesVideos(corps.current, { lire: t("video_lire"), ouvrir: t("video_ouvrir") });
       if (pythonExecUrl) {
         const trouvees = Array.from(corps.current.querySelectorAll<HTMLElement>(".md-cellule"));
         for (const el of trouvees) {
@@ -318,7 +320,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
         setTitres((avant) => (JSON.stringify(avant) === JSON.stringify(lus) ? avant : lus));
       }
     }
-  }, [blocs, encadres, lecture, pythonExecUrl]);
+  }, [blocs, encadres, lecture, pythonExecUrl, t]);
 
   // Le titre où l'on lit : le dernier passé sous le haut de la zone de lecture.
   useEffect(() => {
@@ -400,8 +402,11 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   // La page reste dans les bornes quand le texte perd des diapositives.
   const ici = Math.min(page, Math.max(0, total - 1));
   useLayoutEffect(() => {
-    if (diapo.current) numeroterLesEncadres(diapo.current, encadres ?? ENCADRES_INTEGRES);
-  }, [diapositives, ici, encadres]);
+    if (diapo.current) {
+      numeroterLesEncadres(diapo.current, encadres ?? ENCADRES_INTEGRES);
+      preparerLesVideos(diapo.current, { lire: t("video_lire"), ouvrir: t("video_ouvrir") });
+    }
+  }, [diapositives, ici, encadres, t]);
 
   const aller = useCallback((pas: number) => setPage((p) => Math.max(0, Math.min(total - 1, Math.min(p, total - 1) + pas))), [total]);
 
@@ -478,7 +483,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
         <div className="md-scene min-h-0 flex-1">
           {total > 0 && (
             <section key={ici} className="md-diapo md-rendu">
-              <div ref={diapo} className="md-diapo-corps" dangerouslySetInnerHTML={{ __html: diapositives[ici] }} />
+              <div ref={diapo} className="md-diapo-corps" onClick={(e) => lancerLaVideo(e.target)} dangerouslySetInnerHTML={{ __html: diapositives[ici] }} />
               <span className="md-diapo-numero">{ici + 1}</span>
             </section>
           )}
@@ -499,6 +504,8 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
                 ref={corps}
                 className="md-rendu"
                 onClick={(e) => {
+                  // Une vidéo : son lecteur, au clic seulement (0.67).
+                  if (lancerLaVideo(e.target)) return;
                   // Une image se touche : elle s'ouvre en grand.
                   if (e.target instanceof HTMLImageElement && e.target.classList.contains("md-image") && !(e.ctrlKey || e.metaKey)) {
                     setAgrandie({ src: e.target.src, alt: e.target.alt });
