@@ -69,20 +69,45 @@ comptes du centre.
   est fouillée avant d'être posée, et Element éprouvé sous un bloqueur.
 - **Les profils** ne se lisent qu'entre comptes qui partagent un salon.
 
-## 6. Les lots
+## 6. Les mathématiques
+
+**Element compose le LaTeX par KaTeX** (vérifié dans la documentation et
+le code d'Element Web v1.12.33, KaTeX `^0.18`). C'est une fonction
+*labs*, `feature_latex_maths`, que la configuration **force pour tous** :
+
+```json
+{ "features": { "feature_latex_maths": true } }
+```
+
+- **Les délimiteurs** : `$…$` et `\(…\)` en ligne ; `$$…$$` et `\[…\]`
+  en display, **seuls sur leur ligne**. `latex_maths_delims` les
+  changerait ; on garde ceux-là, ceux du Mur et des articles.
+- **Ce qui part** : le message porte sa formule en clair
+  (`data-mx-maths`) et une version de secours en code ; Element la compose
+  à la lecture. Un client qui ne compose pas (Element X aujourd'hui)
+  montre le LaTeX brut, lisible.
+- **Les limites** : pas de macros propres au centre (KaTeX y est appelé
+  sans `macros`) ; une formule fausse s'affiche en rouge, sans bloquer le
+  message (`throwOnError: false`) ; le compositeur riche (WYSIWYG) n'en
+  tient pas compte — le compositeur Markdown, celui par défaut, reste.
+- **À éprouver** au lot 4 : les polices de KaTeX servies avec Element,
+  aucune chargée au dehors ; une formule en ligne et une en display, au
+  téléphone ; l'aperçu de la notification, qui montre le LaTeX brut.
+
+## 7. Les lots
 
 | lot | ce qui se passe | qui |
 | --- | --- | --- |
 | 1 — **la doc et les images** | la documentation des versions choisies ; les images fouillées ; la configuration écrite | l'agent |
 | 2 — **la pose système** | DNS `matrix.mpstar.ma` ; hôte nginx et certificat ; `.well-known` sur `mpstar.ma` | Sadik (`root`), commandes préparées |
 | 3 — **Synapse et MAS** | les conteneurs, la base ; le socle client OIDC de MAS ; un compte jetable se connecte | l'agent |
-| 4 — **le module *Discussions*** | Element dans le socle ; vu au téléphone | l'agent |
+| 4 — **le module *Discussions*** | Element dans le socle, les mathématiques comprises (§ 6) ; vu au téléphone | l'agent |
 | 5 — **les comptes** | nés à l'inscription ; ceux d'aujourd'hui posés ; verrouillés au départ | l'agent |
 | 6 — **les salons** | les groupes reconduits ; tenus à chaque changement et chaque nuit | l'agent |
 | 7 — **la garde** | la base et les médias dans la sauvegarde de la nuit et l'épreuve du mois | l'agent |
 | 8 — **en ligne** | bascule ; recette ; une page usager | l'agent, Sadik |
 
-## 7. Ce qu'on ne fait pas ici
+## 8. Ce qu'on ne fait pas ici
 
 - **Les applications mobiles** et leurs notifications (Element X) : un
   chantier à part.
