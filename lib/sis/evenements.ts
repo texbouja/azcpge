@@ -43,7 +43,7 @@ export interface DonneesParSorte {
   tipe:
     | { geste: 'encadrement'; eleves: number; encadrant: string; matiere: string }
     | { geste: 'decoche'; eleves: number }
-    | { geste: 'demande'; issue: 'acceptee' | 'refusee'; matiere: string };
+    | { geste: 'demande'; issue: 'acceptee' | 'refusee'; matiere: string; encadrant?: string };
   /**
    * Une réclamation d'élève (0.23.2) : déposée, ou close. L'objet est
    * l'élève (`personne`), le libellé ce qu'elle vise — une absence, une note.

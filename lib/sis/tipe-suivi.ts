@@ -1,9 +1,9 @@
-import { and, asc, count, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { baseSis } from '@/db/client';
 import { inscriptions, matieres, periodes, periodesClasses, personnes, tipeDemandes, tipePieces, tipeSujets } from '@/db/schema';
 import { NATURE_DU_TIPE } from '@/lib/sis/natures';
-import { classesDuTipe, encadrantsParDefaut, type Deplacement } from '@/lib/sis/tipe-en-base';
+import { classesDuTipe, encadrantsDesNiveaux, type Deplacement } from '@/lib/sis/tipe-en-base';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -12,6 +12,11 @@ type Base = ReturnType<typeof baseSis>;
  * élèves. Elles ne disent rien qu'*Encadrement* et l'Agenda ne disent : le
  * titre, la matière, l'encadrant, les échéances de la classe, une demande
  * qui attend, les pièces.
+ *
+ * **L'élève choisit son encadrant** (0.90.2) parmi les professeurs des
+ * matières `tipe` de son niveau ; choisir, c'est le lui demander, et le
+ * professeur répond. Le choix ferme à la clôture de la première échéance du
+ * concours de la classe ; sans elle, il reste ouvert.
  */
 
 export interface CarteTipe {
@@ -23,7 +28,8 @@ export interface CarteTipe {
   matiereId: string | null;
   encadrantId: string | null;
   encadrant: string | null;
-  demande: { id: string; matiereId: string; demandeeLe: string } | null;
+  /** Le professeur demandé, quand une demande attend. */
+  demande: { id: string; encadrantId: string | null; encadrant: string | null; matiereId: string; demandeeLe: string } | null;
   pieces: number;
 }
 
@@ -57,6 +63,16 @@ export async function lireLeSuivi(base: Base, annee: string, regard: Regard): Pr
   const lesMatieres = await base.select({ id: matieres.id, nom: matieres.nom }).from(matieres).where(eq(matieres.tipe, true)).orderBy(asc(matieres.rang));
   if (!classeIds.length) return { annee, classes: [], matieres: lesMatieres, cartes: [], echeances: [] };
 
+  // L'encadrant voit aussi les élèves qui le demandent.
+  const demandeurs =
+    'encadrant' in regard
+      ? (
+          await base
+            .select({ id: tipeDemandes.eleveId })
+            .from(tipeDemandes)
+            .where(and(eq(tipeDemandes.annee, annee), isNull(tipeDemandes.issue), eq(tipeDemandes.encadrantId, regard.encadrant)))
+        ).map((d) => d.id)
+      : [];
   const encadrant = alias(personnes, 'encadrant');
   const lignes = await base
     .select({
@@ -79,16 +95,30 @@ export async function lireLeSuivi(base: Base, annee: string, regard: Regard): Pr
         eq(inscriptions.annee, annee),
         inArray(inscriptions.classeId, classeIds),
         'eleve' in regard ? eq(inscriptions.personneId, regard.eleve) : undefined,
-        'encadrant' in regard ? eq(tipeSujets.encadrantId, regard.encadrant) : undefined
+        'encadrant' in regard
+          ? demandeurs.length
+            ? or(eq(tipeSujets.encadrantId, regard.encadrant), inArray(inscriptions.personneId, demandeurs))
+            : eq(tipeSujets.encadrantId, regard.encadrant)
+          : undefined
       )
     )
     .orderBy(asc(personnes.nom), asc(personnes.prenom));
 
   const ids = lignes.map((l) => l.eleveId);
+  const demande = alias(personnes, 'demande');
   const demandes = ids.length
     ? await base
-        .select({ id: tipeDemandes.id, eleveId: tipeDemandes.eleveId, matiereId: tipeDemandes.matiereId, demandeeLe: tipeDemandes.demandeeLe })
+        .select({
+          id: tipeDemandes.id,
+          eleveId: tipeDemandes.eleveId,
+          encadrantId: tipeDemandes.encadrantId,
+          encadrantNom: demande.nom,
+          encadrantPrenom: demande.prenom,
+          matiereId: tipeDemandes.matiereId,
+          demandeeLe: tipeDemandes.demandeeLe
+        })
         .from(tipeDemandes)
+        .leftJoin(demande, eq(demande.id, tipeDemandes.encadrantId))
         .where(and(eq(tipeDemandes.annee, annee), isNull(tipeDemandes.issue), inArray(tipeDemandes.eleveId, ids)))
     : [];
   const pieces = ids.length
@@ -117,7 +147,15 @@ export async function lireLeSuivi(base: Base, annee: string, regard: Regard): Pr
         matiereId: l.matiereId ?? null,
         encadrantId: l.encadrantId ?? null,
         encadrant: l.encadrantNom ? `${l.encadrantNom} ${l.encadrantPrenom ?? ''}`.trim() : null,
-        demande: d ? { id: d.id, matiereId: d.matiereId, demandeeLe: d.demandeeLe.toISOString() } : null,
+        demande: d
+          ? {
+              id: d.id,
+              encadrantId: d.encadrantId,
+              encadrant: d.encadrantNom ? `${d.encadrantNom} ${d.encadrantPrenom ?? ''}`.trim() : null,
+              matiereId: d.matiereId,
+              demandeeLe: d.demandeeLe.toISOString()
+            }
+          : null,
         pieces: pieces.find((p) => p.eleveId === l.eleveId)?.n ?? 0
       };
     }),
@@ -176,21 +214,115 @@ export async function ecrireLeTitre(base: Base, annee: string, eleveId: string, 
     .onConflictDoUpdate({ target: [tipeSujets.annee, tipeSujets.eleveId], set: { titre: propre, titreLe: maintenant } });
 }
 
-export type DemandeRefusee = 'matiere_hors_tipe' | 'meme_matiere' | 'demande_ouverte' | 'demande_inconnue' | 'encadrant_absent';
+export type DemandeRefusee = 'choix_ferme' | 'hors_de_la_liste' | 'meme_encadrant' | 'demande_inconnue';
 
-/** **Demander un changement de matière** — une seule ouverte à la fois. */
-export async function demander(base: Base, annee: string, eleveId: string, matiereId: string): Promise<{ ok: true; id: string } | { ok: false; error: DemandeRefusee }> {
-  const [m] = await base.select({ tipe: matieres.tipe }).from(matieres).where(eq(matieres.id, matiereId)).limit(1);
-  if (!m?.tipe) return { ok: false, error: 'matiere_hors_tipe' };
+/** Un professeur qu'on peut choisir, et le nombre d'élèves qu'il encadre déjà. */
+export interface EncadrantAuChoix {
+  personneId: string;
+  prenom: string;
+  nom: string;
+  matiereId: string;
+  eleves: number;
+}
+
+export interface ChoixDeLEleve {
+  /** La fin du choix, en heure murale du centre (`AAAA-MM-JJ HH:MM`) ; vide : pas de fin. */
+  jusquA: string | null;
+  ouvert: boolean;
+  encadrants: EncadrantAuChoix[];
+}
+
+/** La classe de l'élève, et son niveau, s'il est du TIPE cette année. */
+async function classeDuTipe(base: Base, annee: string, eleveId: string): Promise<{ id: string; niveau: string } | null> {
+  const lesClasses = await classesDuTipe(base, annee);
+  if (!lesClasses.length) return null;
+  const [i] = await base
+    .select({ classeId: inscriptions.classeId })
+    .from(inscriptions)
+    .where(
+      and(
+        eq(inscriptions.annee, annee),
+        eq(inscriptions.personneId, eleveId),
+        inArray(
+          inscriptions.classeId,
+          lesClasses.map((c) => c.id)
+        )
+      )
+    )
+    .limit(1);
+  const c = i ? lesClasses.find((x) => x.id === i.classeId) : undefined;
+  return c ? { id: c.id, niveau: c.niveau } : null;
+}
+
+/** **La fin du choix** d'une classe : la clôture de sa première échéance du concours. */
+export async function finDuChoix(base: Base, annee: string, classeId: string): Promise<string | null> {
+  const e = (await echeancesDesClasses(base, annee, [classeId])).find((x) => x.sorte === 'concours');
+  return e ? `${e.finLe} ${e.heureFin.slice(0, 5)}` : null;
+}
+
+/**
+ * **Le choix de l'élève** : les professeurs de son niveau, et jusqu'à quand.
+ * `maintenant` est l'heure murale du centre (`AAAA-MM-JJ HH:MM`).
+ */
+export async function choixDeLEleve(base: Base, annee: string, eleveId: string, maintenant: string): Promise<ChoixDeLEleve | null> {
+  const classe = await classeDuTipe(base, annee, eleveId);
+  if (!classe) return null;
+  const jusquA = await finDuChoix(base, annee, classe.id);
+  const liste = await encadrantsDesNiveaux(base, annee, [classe.niveau]);
+  const encadres = liste.length
+    ? await base
+        .select({ encadrantId: tipeSujets.encadrantId, matiereId: tipeSujets.matiereId, n: count() })
+        .from(tipeSujets)
+        .where(
+          and(
+            eq(tipeSujets.annee, annee),
+            inArray(
+              tipeSujets.encadrantId,
+              liste.map((e) => e.personneId)
+            )
+          )
+        )
+        .groupBy(tipeSujets.encadrantId, tipeSujets.matiereId)
+    : [];
+  return {
+    jusquA,
+    ouvert: !jusquA || maintenant < jusquA,
+    encadrants: liste.map((e) => ({
+      personneId: e.personneId,
+      prenom: e.prenom,
+      nom: e.nom,
+      matiereId: e.matiereId,
+      eleves: encadres.find((x) => x.encadrantId === e.personneId && x.matiereId === e.matiereId)?.n ?? 0
+    }))
+  };
+}
+
+/**
+ * **Demander un encadrant** — un professeur de la liste, dans sa matière,
+ * tant que le choix est ouvert. Une seule demande ouverte : la nouvelle
+ * remplace celle qui attendait.
+ */
+export async function demander(
+  base: Base,
+  annee: string,
+  eleveId: string,
+  encadrant: { personneId: string; matiereId: string },
+  maintenant: string
+): Promise<{ ok: true; id: string } | { ok: false; error: DemandeRefusee }> {
+  const choix = await choixDeLEleve(base, annee, eleveId, maintenant);
+  if (!choix?.ouvert) return { ok: false, error: 'choix_ferme' };
+  if (!choix.encadrants.some((e) => e.personneId === encadrant.personneId && e.matiereId === encadrant.matiereId)) return { ok: false, error: 'hors_de_la_liste' };
   const [s] = await base
-    .select({ matiereId: tipeSujets.matiereId })
+    .select({ encadrantId: tipeSujets.encadrantId, matiereId: tipeSujets.matiereId })
     .from(tipeSujets)
     .where(and(eq(tipeSujets.annee, annee), eq(tipeSujets.eleveId, eleveId)))
     .limit(1);
-  if (s?.matiereId === matiereId) return { ok: false, error: 'meme_matiere' };
+  if (s?.encadrantId === encadrant.personneId && s.matiereId === encadrant.matiereId) return { ok: false, error: 'meme_encadrant' };
   const id = crypto.randomUUID();
-  const fait = await base.insert(tipeDemandes).values({ id, annee, eleveId, matiereId }).onConflictDoNothing().returning({ id: tipeDemandes.id });
-  if (!fait.length) return { ok: false, error: 'demande_ouverte' };
+  await base.transaction(async (tx) => {
+    await tx.delete(tipeDemandes).where(and(eq(tipeDemandes.annee, annee), eq(tipeDemandes.eleveId, eleveId), isNull(tipeDemandes.issue)));
+    await tx.insert(tipeDemandes).values({ id, annee, eleveId, encadrantId: encadrant.personneId, matiereId: encadrant.matiereId });
+  });
   return { ok: true, id };
 }
 
@@ -204,34 +336,28 @@ export async function retirerLaDemande(base: Base, annee: string, eleveId: strin
 }
 
 /**
- * **Trancher une demande.** Refusée, elle se ferme. Acceptée, l'élève passe
- * à l'encadrant par défaut de sa classe dans la matière demandée ; sans
- * encadrant par défaut, la direction le coche dans *Encadrement*.
+ * **Trancher une demande** — le professeur demandé (`pour`), ou la
+ * direction. Refusée, elle se ferme. Acceptée, l'élève passe sous le
+ * professeur, dans sa matière.
  */
 export async function trancher(
   base: Base,
   annee: string,
   par: string,
   demandeId: string,
-  issue: 'acceptee' | 'refusee'
-): Promise<{ ok: true; eleveId: string; deplacements: Deplacement[] } | { ok: false; error: DemandeRefusee }> {
+  issue: 'acceptee' | 'refusee',
+  pour?: string
+): Promise<{ ok: true; eleveId: string; encadrantId: string; deplacements: Deplacement[] } | { ok: false; error: DemandeRefusee }> {
   return base.transaction(async (tx) => {
     const [d] = await tx
-      .select({ eleveId: tipeDemandes.eleveId, matiereId: tipeDemandes.matiereId })
+      .select({ eleveId: tipeDemandes.eleveId, encadrantId: tipeDemandes.encadrantId, matiereId: tipeDemandes.matiereId })
       .from(tipeDemandes)
       .where(and(eq(tipeDemandes.id, demandeId), eq(tipeDemandes.annee, annee), isNull(tipeDemandes.issue)))
       .limit(1);
-    if (!d) return { ok: false as const, error: 'demande_inconnue' as const };
+    if (!d?.encadrantId || (pour && d.encadrantId !== pour)) return { ok: false as const, error: 'demande_inconnue' as const };
     const maintenant = new Date();
     const deplacements: Deplacement[] = [];
     if (issue === 'acceptee') {
-      const [i] = await tx
-        .select({ classeId: inscriptions.classeId })
-        .from(inscriptions)
-        .where(and(eq(inscriptions.annee, annee), eq(inscriptions.personneId, d.eleveId)))
-        .limit(1);
-      const suivant = i ? (await encadrantsParDefaut(tx as unknown as Base, annee, [i.classeId])).find((e) => e.matiereId === d.matiereId)?.personneId : undefined;
-      if (!suivant) return { ok: false as const, error: 'encadrant_absent' as const };
       const [avant] = await tx
         .select({ encadrantId: tipeSujets.encadrantId })
         .from(tipeSujets)
@@ -239,15 +365,15 @@ export async function trancher(
         .limit(1);
       await tx
         .insert(tipeSujets)
-        .values({ annee, eleveId: d.eleveId, encadrantId: suivant, matiereId: d.matiereId, encadrePar: par, encadreLe: maintenant })
+        .values({ annee, eleveId: d.eleveId, encadrantId: d.encadrantId, matiereId: d.matiereId, encadrePar: par, encadreLe: maintenant })
         .onConflictDoUpdate({
           target: [tipeSujets.annee, tipeSujets.eleveId],
-          set: { encadrantId: suivant, matiereId: d.matiereId, encadrePar: par, encadreLe: maintenant }
+          set: { encadrantId: d.encadrantId, matiereId: d.matiereId, encadrePar: par, encadreLe: maintenant }
         });
-      deplacements.push({ eleveId: d.eleveId, avant: avant?.encadrantId ?? null, apres: suivant });
+      if (avant?.encadrantId !== d.encadrantId) deplacements.push({ eleveId: d.eleveId, avant: avant?.encadrantId ?? null, apres: d.encadrantId });
     }
     await tx.update(tipeDemandes).set({ issue, trancheePar: par, trancheeLe: maintenant }).where(eq(tipeDemandes.id, demandeId));
-    return { ok: true as const, eleveId: d.eleveId, deplacements };
+    return { ok: true as const, eleveId: d.eleveId, encadrantId: d.encadrantId, deplacements };
   });
 }
 

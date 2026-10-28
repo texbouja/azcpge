@@ -1,19 +1,19 @@
 /**
- * **Les avis du TIPE** (chantier 0.90, lot 9) — la demande de changement de
- * matière, que la direction reçoit, et sa réponse, que l'élève reçoit. Des
- * données, pas de prose.
+ * **Les avis du TIPE** (chantier 0.90, lot 9 ; 0.90.2) — la demande
+ * d'encadrement, que le professeur demandé reçoit, et sa réponse, que
+ * l'élève reçoit. Des données, pas de prose.
  */
-export function avisDeDemande(a: { eleve: string; classe: string; de: string | null; vers: string }): { sujet: string; corps: string } {
+export function avisDeDemande(a: { eleve: string; classe: string; matiere: string; actuel: string | null }): { sujet: string; corps: string } {
   return {
-    sujet: `TIPE — changement de matière : ${a.eleve}`,
-    corps: [`Élève : ${a.eleve}`, `Classe : ${a.classe}`, `Matière : ${a.de ?? '—'} → ${a.vers}`].join('\n')
+    sujet: `TIPE — demande d'encadrement : ${a.eleve}`,
+    corps: [`Élève : ${a.eleve}`, `Classe : ${a.classe}`, `Matière : ${a.matiere}`, ...(a.actuel ? [`Encadrant actuel : ${a.actuel}`] : [])].join('\n')
   };
 }
 
-export function avisDeReponse(a: { vers: string; issue: 'acceptee' | 'refusee'; encadrant: string | null }): { sujet: string; corps: string } {
+export function avisDeReponse(a: { encadrant: string; matiere: string; issue: 'acceptee' | 'refusee' }): { sujet: string; corps: string } {
   const dit = a.issue === 'acceptee' ? 'acceptée' : 'refusée';
   return {
-    sujet: `TIPE — changement de matière ${dit}`,
-    corps: [`Matière demandée : ${a.vers}`, `Demande : ${dit}`, ...(a.issue === 'acceptee' && a.encadrant ? [`Encadrant : ${a.encadrant}`] : [])].join('\n')
+    sujet: `TIPE — demande d'encadrement ${dit}`,
+    corps: [`Encadrant : ${a.encadrant}`, `Matière : ${a.matiere}`, `Demande : ${dit}`].join('\n')
   };
 }

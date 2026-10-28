@@ -2,28 +2,20 @@
  * **L'encadrement du TIPE** (chantier 0.90, lot 4) — l'écran de la
  * direction : une carte par encadrant, ses élèves cochés par classe.
  *
- * GET : l'encadrement de l'année, et les professeurs qu'on peut ajouter.
+ * GET : l'encadrement de l'année.
  * POST `{ geste }` :
  * - `encadrer` `{ personneId, matiereId, eleveIds }` — cocher ; déplace ;
- * - `decocher` `{ eleveIds }` ;
- * - `ajouter` `{ personneId, matiereId }` — un encadrant de plus ;
- * - `retirer` `{ personneId, matiereId }` — un encadrant ajouté ; ses élèves
- *   reviennent à l'encadrant par défaut de leur classe.
+ * - `decocher` `{ eleveIds }`.
+ *
+ * Les encadrants sont les professeurs de chaque niveau (0.90.2) : la
+ * direction n'en ajoute plus.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { baseSis } from '@/db/client';
 import { exigerEcran } from '@/lib/sis/garde';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
-import {
-  ajouterEncadrant,
-  decocher,
-  encadrer,
-  lireLEncadrement,
-  professeursDuCentre,
-  retirerEncadrant,
-  type Deplacement
-} from '@/lib/sis/tipe-en-base';
+import { decocher, encadrer, lireLEncadrement, type Deplacement } from '@/lib/sis/tipe-en-base';
 import { suivreLesDeplacements } from '@/lib/sis/tipe-dossiers';
 import { tracer } from '@/lib/sis/trace';
 import { noter } from '@/lib/sis/evenements';
@@ -46,8 +38,7 @@ export async function GET(request: NextRequest) {
   try {
     const base = baseSis();
     const annee = await anneeDuCentre(base);
-    const [encadrement, professeurs] = await Promise.all([lireLEncadrement(base, annee), professeursDuCentre(base)]);
-    return NextResponse.json({ ...encadrement, professeurs, peutEcrire: verdict.garde.ecrit(ECRAN) });
+    return NextResponse.json({ ...(await lireLEncadrement(base, annee)), peutEcrire: verdict.garde.ecrit(ECRAN) });
   } catch (error) {
     if (error instanceof ConfigurationIncomplete) return NextResponse.json({ error: 'configuration_incomplete', cle: error.cle }, { status: 409 });
     logger.error('SIS : l’encadrement TIPE ne se lit pas', { error: error instanceof Error ? error.message : 'inconnu' });
@@ -95,17 +86,6 @@ export async function POST(request: NextRequest) {
       deplacements = await decocher(base, annee, garde.adresse, eleveIds);
       detail = `TIPE : ${deplacements.length} élève(s) sans encadrant`;
       if (deplacements.length) await noter(base, { sorte: 'tipe', acteur: garde.adresse, donnees: { geste: 'decoche', eleves: deplacements.length } });
-    } else if (geste === 'ajouter') {
-      if (!personneId || !matiereId) return NextResponse.json({ error: 'champs_manquants' }, { status: 400 });
-      const r = await ajouterEncadrant(base, annee, garde.adresse, personneId, matiereId);
-      if (!r.ok) return NextResponse.json({ error: r.error }, { status: 409 });
-      detail = `TIPE : encadrant ${personneId} ajouté en ${matiereId}`;
-    } else if (geste === 'retirer') {
-      if (!personneId || !matiereId) return NextResponse.json({ error: 'champs_manquants' }, { status: 400 });
-      const r = await retirerEncadrant(base, annee, garde.adresse, personneId, matiereId);
-      if (!r.ok) return NextResponse.json({ error: r.error }, { status: 409 });
-      deplacements = r.deplacements;
-      detail = `TIPE : encadrant ${personneId} retiré en ${matiereId}, ${deplacements.length} élève(s) rendu(s)`;
     } else {
       return NextResponse.json({ error: 'geste_inconnu' }, { status: 400 });
     }

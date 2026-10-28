@@ -3,8 +3,10 @@
  *
  * GET : les cartes que ce compte regarde (`lib/sis/tipe-regard.ts`).
  * POST `{ geste }` :
- * - l'élève : `titre` `{ titre }`, `demander` `{ matiereId }`, `retirer_demande` ;
- * - la direction : `trancher` `{ demandeId, issue: acceptee|refusee }`.
+ * - l'élève : `titre` `{ titre }`, `demander` `{ encadrantId, matiereId }`,
+ *   `retirer_demande` ;
+ * - le professeur demandé, ou la direction : `trancher`
+ *   `{ demandeId, issue: acceptee|refusee }` (0.90.2).
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { baseSis } from '@/db/client';
@@ -12,16 +14,16 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
 import { ECRAN_DU_SUIVI, regardDuCompte } from '@/lib/sis/tipe-regard';
-import { demander, ecrireLeTitre, lireLeSuivi, retirerLaDemande, trancher } from '@/lib/sis/tipe-suivi';
+import { choixDeLEleve, demander, ecrireLeTitre, lireLeSuivi, retirerLaDemande, trancher } from '@/lib/sis/tipe-suivi';
 import { piecesDe } from '@/lib/sis/tipe-pieces';
 import { suivreLesDeplacements } from '@/lib/sis/tipe-dossiers';
 import { tracer } from '@/lib/sis/trace';
 import { noter } from '@/lib/sis/evenements';
 import { expedierCourrier } from '@/lib/sis/courrier';
 import { avisDeDemande, avisDeReponse } from '@/lib/sis/tipe-avis';
-import { GROUPE_DIRECTION } from '@/lib/lms/groupes';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { and, eq } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { classes, inscriptions, matieres, personnes, tipeDemandes, tipeSujets } from '@/db/schema';
 import { logger } from '@/lib/logger';
 
@@ -39,11 +41,14 @@ export async function GET(request: NextRequest) {
     const maintenant = heureMuraleDuCentre(new Date(), (await lireLaConfiguration(base)).fuseau).replace('T', ' ');
     // L'élève voit ses pièces d'emblée : sa carte est seule.
     const pieces = r.vue === 'eleve' && r.moi ? await piecesDe(base, r.annee, r.moi, verdict.garde.adresse.split('@')[1] ?? '') : null;
+    const choix = r.vue === 'eleve' && r.moi ? await choixDeLEleve(base, r.annee, r.moi, maintenant) : null;
     return NextResponse.json({
       ...suivi,
       maintenant,
       vue: r.vue,
       tranche: r.tranche,
+      repond: r.repond,
+      choix,
       ecrit: r.vue === 'eleve' && verdict.garde.peut(ECRAN_DU_SUIVI, 'ecrire'),
       pieces
     });
@@ -67,13 +72,15 @@ export async function POST(request: NextRequest) {
       tracer({ sujet: garde.adresse, role: garde.session.roles[0] ?? 'inconnu', genre: 'ecriture', objet: 'tipe', objetId, detail });
 
     if (geste === 'trancher') {
-      if (!r.tranche) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+      // La direction tranche toute demande ; le professeur, celles qui lui sont faites.
+      const pour = r.tranche ? undefined : r.repond && r.moi ? r.moi : null;
+      if (pour === null) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
       const issue = corps.issue === 'acceptee' ? 'acceptee' : 'refusee';
       const demandeId = texte(corps.demandeId);
-      const t = await trancher(base, r.annee, garde.adresse, demandeId, issue);
+      const t = await trancher(base, r.annee, garde.adresse, demandeId, issue, pour);
       if (!t.ok) return NextResponse.json({ error: t.error }, { status: 409 });
       await suivreLesDeplacements(base, r.annee, t.deplacements);
-      await trace(`TIPE : demande ${issue}`, t.eleveId);
+      await trace(`TIPE : demande d'encadrement ${issue}`, t.eleveId);
       const [d] = await base
         .select({ matiere: matieres.nom, eleve: personnes.email })
         .from(tipeDemandes)
@@ -81,17 +88,13 @@ export async function POST(request: NextRequest) {
         .innerJoin(personnes, eq(personnes.id, tipeDemandes.eleveId))
         .where(eq(tipeDemandes.id, demandeId))
         .limit(1);
-      await noter(base, { sorte: 'tipe', acteur: garde.adresse, objet: 'personne', objetId: t.eleveId, donnees: { geste: 'demande', issue, matiere: d?.matiere ?? '' } });
+      const [e] = await base.select({ nom: personnes.nom, prenom: personnes.prenom }).from(personnes).where(eq(personnes.id, t.encadrantId)).limit(1);
+      const encadrant = e ? `${e.nom} ${e.prenom}` : t.encadrantId;
+      await noter(base, { sorte: 'tipe', acteur: garde.adresse, objet: 'personne', objetId: t.eleveId, donnees: { geste: 'demande', issue, matiere: d?.matiere ?? '', encadrant } });
       // La réponse, à l'élève ; l'échec de l'avis ne défait pas le geste.
       const creds = await getStalwartCredentials(request);
       if (creds && d) {
-        const [e] = await base
-          .select({ nom: personnes.nom, prenom: personnes.prenom })
-          .from(tipeSujets)
-          .innerJoin(personnes, eq(personnes.id, tipeSujets.encadrantId))
-          .where(and(eq(tipeSujets.annee, r.annee), eq(tipeSujets.eleveId, t.eleveId)))
-          .limit(1);
-        const avis = avisDeReponse({ vers: d.matiere, issue, encadrant: e ? `${e.nom} ${e.prenom}` : null });
+        const avis = avisDeReponse({ encadrant, matiere: d.matiere, issue });
         await expedierCourrier(creds, { destinataire: d.eleve, sujet: avis.sujet, corps: avis.corps, lien: '/sis/tipe-suivi' }).catch((error) =>
           logger.warn('TIPE : la réponse à une demande n’est pas partie', { error: error instanceof Error ? error.message : 'inconnu' })
         );
@@ -107,29 +110,31 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: true });
     }
     if (geste === 'demander') {
-      const d = await demander(base, r.annee, r.moi, texte(corps.matiereId));
+      const encadrantId = texte(corps.encadrantId);
+      const matiereId = texte(corps.matiereId);
+      const maintenant = heureMuraleDuCentre(new Date(), (await lireLaConfiguration(base)).fuseau).replace('T', ' ');
+      const d = await demander(base, r.annee, r.moi, { personneId: encadrantId, matiereId }, maintenant);
       if (!d.ok) return NextResponse.json({ error: d.error }, { status: 409 });
-      await trace(`TIPE : changement de matière demandé (${texte(corps.matiereId)})`, r.moi);
-      // La demande, à la direction ; l'échec de l'avis ne défait pas la demande.
+      await trace(`TIPE : encadrement demandé à ${encadrantId} (${matiereId})`, r.moi);
+      // La demande, au professeur demandé ; l'échec de l'avis ne défait pas la demande.
       const creds = await getStalwartCredentials(request);
+      const actuel = alias(personnes, 'actuel');
       const [qui] = await base
-        .select({ nom: personnes.nom, prenom: personnes.prenom, classe: classes.nom, de: matieres.nom })
+        .select({ nom: personnes.nom, prenom: personnes.prenom, classe: classes.nom, actuelNom: actuel.nom, actuelPrenom: actuel.prenom })
         .from(personnes)
         .innerJoin(inscriptions, and(eq(inscriptions.personneId, personnes.id), eq(inscriptions.annee, r.annee)))
         .innerJoin(classes, eq(classes.id, inscriptions.classeId))
         .leftJoin(tipeSujets, and(eq(tipeSujets.eleveId, personnes.id), eq(tipeSujets.annee, r.annee)))
-        .leftJoin(matieres, eq(matieres.id, tipeSujets.matiereId))
+        .leftJoin(actuel, eq(actuel.id, tipeSujets.encadrantId))
         .where(eq(personnes.id, r.moi))
         .limit(1);
-      const [vers] = await base.select({ nom: matieres.nom }).from(matieres).where(eq(matieres.id, texte(corps.matiereId))).limit(1);
-      if (creds && qui && vers) {
-        const avis = avisDeDemande({ eleve: `${qui.nom} ${qui.prenom}`, classe: qui.classe, de: qui.de, vers: vers.nom });
-        await expedierCourrier(creds, {
-          destinataire: `${GROUPE_DIRECTION}@${garde.adresse.split('@')[1] ?? ''}`,
-          sujet: avis.sujet,
-          corps: avis.corps,
-          lien: '/sis/tipe-suivi'
-        }).catch((error) => logger.warn('TIPE : l’avis de demande n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' }));
+      const [vers] = await base.select({ email: personnes.email }).from(personnes).where(eq(personnes.id, encadrantId)).limit(1);
+      const [m] = await base.select({ nom: matieres.nom }).from(matieres).where(eq(matieres.id, matiereId)).limit(1);
+      if (creds && qui && vers?.email && m) {
+        const avis = avisDeDemande({ eleve: `${qui.nom} ${qui.prenom}`, classe: qui.classe, matiere: m.nom, actuel: qui.actuelNom ? `${qui.actuelNom} ${qui.actuelPrenom ?? ''}`.trim() : null });
+        await expedierCourrier(creds, { destinataire: vers.email, sujet: avis.sujet, corps: avis.corps, lien: '/sis/tipe-suivi' }).catch((error) =>
+          logger.warn('TIPE : l’avis de demande n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' })
+        );
       }
       return NextResponse.json({ id: d.id }, { status: 201 });
     }

@@ -17,8 +17,10 @@ export interface RegardDuCompte {
   moi: string | null;
   regard: Regard | null;
   vue: 'direction' | 'encadrant' | 'eleve' | null;
-  /** Trancher une demande : la direction. */
+  /** Trancher toute demande : la direction. */
   tranche: boolean;
+  /** Répondre aux demandes qui lui sont faites : le professeur (0.90.2). */
+  repond: boolean;
 }
 
 /**
@@ -31,12 +33,15 @@ export async function regardDuCompte(base: Base, garde: Garde): Promise<RegardDu
   const annee = anneeScolaire(jourDuCentre(new Date(), fuseau));
   const moi = await personneParAdresse(base, garde.adresse);
   const tranche = garde.peut(ECRAN_DU_SUIVI, 'trancher');
-  if (tranche || tientLeTemps(garde)) return { annee, moi, regard: { tout: true }, vue: 'direction', tranche };
-  if (!moi) return { annee, moi, regard: null, vue: null, tranche };
+  const repond = garde.peut(ECRAN_DU_SUIVI, 'repondre');
+  if (tranche || tientLeTemps(garde)) return { annee, moi, regard: { tout: true }, vue: 'direction', tranche, repond };
+  if (!moi) return { annee, moi, regard: null, vue: null, tranche, repond };
   if (garde.session.roles.includes('eleve')) {
-    return (await estEleveDuTipe(base, annee, moi)) ? { annee, moi, regard: { eleve: moi }, vue: 'eleve', tranche } : { annee, moi, regard: null, vue: null, tranche };
+    return (await estEleveDuTipe(base, annee, moi))
+      ? { annee, moi, regard: { eleve: moi }, vue: 'eleve', tranche, repond: false }
+      : { annee, moi, regard: null, vue: null, tranche, repond: false };
   }
-  return { annee, moi, regard: { encadrant: moi }, vue: 'encadrant', tranche };
+  return { annee, moi, regard: { encadrant: moi }, vue: 'encadrant', tranche, repond };
 }
 
 /** Ce compte peut-il lire la carte de cet élève ? */

@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { avisDeDemande, avisDeReponse } from '@/lib/sis/tipe-avis';
 
-describe('les avis du TIPE (0.90)', () => {
-  it('la demande dit l’élève, sa classe, la matière quittée et la voulue', () => {
-    const { sujet, corps } = avisDeDemande({ eleve: 'ALAMI Sara', classe: 'MP1', de: 'Mathématiques', vers: 'Physique' });
-    expect(sujet).toBe('TIPE — changement de matière : ALAMI Sara');
-    expect(corps).toBe('Élève : ALAMI Sara\nClasse : MP1\nMatière : Mathématiques → Physique');
+describe('les avis du TIPE (0.90.2)', () => {
+  it('la demande dit l’élève, sa classe, la matière et l’encadrant actuel', () => {
+    const { sujet, corps } = avisDeDemande({ eleve: 'ALAMI Sara', classe: 'MP1', matiere: 'Physique', actuel: 'TAIBI Mimoun' });
+    expect(sujet).toBe("TIPE — demande d'encadrement : ALAMI Sara");
+    expect(corps).toBe('Élève : ALAMI Sara\nClasse : MP1\nMatière : Physique\nEncadrant actuel : TAIBI Mimoun');
   });
 
-  it('un élève sans matière encore se dit d’un tiret', () => {
-    expect(avisDeDemande({ eleve: 'X', classe: 'MP1', de: null, vers: 'Physique' }).corps).toContain('Matière : — → Physique');
+  it('un élève sans encadrant ne dit pas d’encadrant actuel', () => {
+    expect(avisDeDemande({ eleve: 'X', classe: 'MP1', matiere: 'Physique', actuel: null }).corps).not.toContain('Encadrant actuel');
   });
 
-  it('la réponse acceptée nomme l’encadrant ; refusée, non', () => {
-    expect(avisDeReponse({ vers: 'Physique', issue: 'acceptee', encadrant: 'SEHLI Ali' }).corps).toBe('Matière demandée : Physique\nDemande : acceptée\nEncadrant : SEHLI Ali');
-    expect(avisDeReponse({ vers: 'Physique', issue: 'refusee', encadrant: 'SEHLI Ali' }).corps).toBe('Matière demandée : Physique\nDemande : refusée');
+  it('la réponse nomme l’encadrant, la matière et l’issue', () => {
+    expect(avisDeReponse({ encadrant: 'SEHLI Rachid', matiere: 'Physique', issue: 'acceptee' }).corps).toBe('Encadrant : SEHLI Rachid\nMatière : Physique\nDemande : acceptée');
+    expect(avisDeReponse({ encadrant: 'SEHLI Rachid', matiere: 'Physique', issue: 'refusee' }).sujet).toBe("TIPE — demande d'encadrement refusée");
   });
 });
