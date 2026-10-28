@@ -54,12 +54,14 @@ const nextConfig: NextConfig = {
   // it from node_modules at runtime instead of trying to bundle it. Used by
   // PLUGIN_DEV_DIR's on-the-fly bundler.
   serverExternalPackages: ["esbuild"],
-  // pdfjs-dist counts the pages of a deposited colle sheet (0.22) on the
-  // server, loaded at runtime (webpackIgnore) from node_modules: its legacy
-  // build and the worker it imports itself are traced in. Not a server
-  // external — that would break the Files viewer's client-side worker import.
+  // pdfjs-dist counts the pages of a PDF on the server — a deposited colle
+  // sheet (0.22), the cells to impose (0.22.10) — loaded at runtime
+  // (webpackIgnore) from node_modules: its legacy build and the worker it
+  // imports itself are traced in, for every API route (the route that once
+  // carried the trace is gone). Not a server external — that would break the
+  // Files viewer's client-side worker import.
   outputFileTracingIncludes: {
-    "/api/lms/colles/planches/apercu": ["./node_modules/pdfjs-dist/legacy/build/pdf.mjs", "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
+    "/api/**/*": ["./node_modules/pdfjs-dist/legacy/build/pdf.mjs", "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
   },
   // Sibling repos checked out under ./repos/ are unrelated source trees that
   // Turbopack's NFT can otherwise rope into the trace when dynamic fs calls

@@ -17,3 +17,12 @@ s'est vue au téléphone sur une colle refaite (`tutoriel-du-temps-captures.ts
 planches`) ; la composition, par les tests avec le vrai binaire Typst (A4
 portrait par deux, A4 portrait seule, A3 paysage par quatre). Le PDF d'une
 vraie colle reste à tirer par un colleur.
+
+**Contradiction — pdf.js absent de l'image depuis le 11 oct.** Le PDF des
+planches répondait « Indisponible » (Sadik, 28 oct.) : l'imposition compte
+les cases avec pdf.js, que l'image ne portait plus. Sa trace était
+attachée à la route d'aperçu, retirée par 7b113d7c (« Typst ne compose
+plus l'écran ») ; depuis, tout PDF déposé inclus dans une planche ou un
+rapport s'imprimait « illisible », sans erreur. La trace vaut désormais
+pour toutes les routes d'API. Les tests ne le voyaient pas : ils lisent
+`node_modules`, pas l'image.
