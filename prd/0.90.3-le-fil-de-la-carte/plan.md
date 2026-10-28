@@ -44,3 +44,8 @@ fil en bas de page**. Les routes du suivi s'ouvrent par l'un ou l'autre
    additive, avant la bascule) ; vérifié sur un téléphone.
 4. **En ligne** — bascule ; recette ; puis l'élève quitte *Suivi des
    élèves* (ses lignes `tipe_suivi` retirées, après la bascule).
+
+## 4. En ligne
+
+28 oct. 2026 : 0153, 0154 et 0155 passées ; *Mon TIPE* vu au téléphone ;
+le fil privé à l'élève et à son encadrant.
