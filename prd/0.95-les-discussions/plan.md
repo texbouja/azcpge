@@ -21,7 +21,7 @@ salon, et qui est du groupe est du salon.
 | **Synapse** | le serveur Matrix | conteneur `synapse`, servi par `matrix.mpstar.ma` (l'API client seule) |
 | **MAS** (Matrix Authentication Service) | l'authentification de Synapse ; **client OIDC du socle**, sans mot de passe à lui | conteneur `mas`, sous `matrix.mpstar.ma/auth/` (`prefix: /auth`) |
 | **sa base** | PostgreSQL de Synapse et de MAS | conteneur `matrix-db`, à part de `sis-db` |
-| **Element Web** | le client | fichiers statiques, montrés par le module *Discussions* |
+| **Element Web** | le client | **construit ici** (§ 7), conteneur `element`, montré par le module *Discussions* |
 | `mpstar.ma/.well-known/matrix/client` | désigne `matrix.mpstar.ma` | la page d'accueil nginx (pose `root`) |
 
 **Un seul hôte**, `matrix.mpstar.ma` (`nginx/2-matrix.mpstar.ma`) :
@@ -100,20 +100,84 @@ le code d'Element Web v1.12.33, KaTeX `^0.18`). C'est une fonction
   aucune chargée au dehors ; une formule en ligne et une en display, au
   téléphone ; l'aperçu de la notification, qui montre le LaTeX brut.
 
-## 7. Les lots
+## 7. Les thèmes
+
+**Element doit avoir l'air du socle** (Sadik, 29 oct. : « tout doit être
+fait pour le meilleur support possible de notre style »), clair comme
+sombre, et suivre le thème que la personne a choisi dans le socle — pas
+celui d'Element, ni seulement celui du système.
+
+**Ce qu'Element offre** (doc et code d'Element Web v1.12.33) : des thèmes
+propres, dans `config.json` (`setting_defaults.custom_themes`), chacun
+clair ou sombre (`is_dark`), avec :
+
+- `colors` — l'ancien jeu : accent, primaire, avertissement, barre
+  latérale, liste des salons (`roomlist-*`), fil (`timeline-*`), huit
+  couleurs de noms et huit d'avatars ;
+- `compound` — **tout jeton `--cpd-*`** du système de design actuel,
+  celui que lit la nouvelle interface : couleurs, mais aussi polices,
+  rayons, espacements ;
+- `fonts` — `@font-face`, police générale, police à chasse fixe.
+
+**Ce qu'il n'offre pas** : du CSS libre ; le suivi du système avec des
+thèmes propres (il ne bascule qu'entre ses `light` et `dark` intégrés) ;
+un moyen, pour la page qui l'encadre, de lui dicter un thème.
+
+**Ce qu'on fait**, pour aller au bout :
+
+1. **Le socle écrit la configuration d'Element.** nginx renvoie
+   `matrix.mpstar.ma/config.json` au socle, qui la compose de ses propres
+   variables (`app/globals.css`, et le thème installé s'il y en a un) :
+   pour chaque thème du socle, **un thème Element clair et un sombre**,
+   `colors` et `compound` remplis jeton par jeton — fond, texte, texte
+   secondaire, primaire, bordures, survol, sélection, non-lu, succès,
+   avertissement, danger —, les rayons et la densité du socle, **Fira
+   Sans** servie par `mpstar.ma/marque/`. Un changement de couleurs du
+   socle passe dans Element sans reconstruire.
+2. **Element obéit au socle.** Un **module d'Element** (API de modules,
+   intégré à la construction) écoute la page *Discussions* — seule
+   origine admise, `az.mpstar.ma` — et applique le thème qu'elle lui
+   envoie au chargement et à chaque changement (clair, sombre, système
+   résolu par le socle). Le sélecteur de thème d'Element se cache : le
+   thème se règle dans le socle seul.
+3. **Une feuille d'appoint, pour ce que les jetons ne disent pas** : ce
+   qui reste visiblement étranger au socle une fois les jetons posés
+   (formes, en-têtes, barres) se reprend dans une feuille de style
+   chargée par notre construction d'Element, **courte, chaque règle
+   motivée**, relue à chaque montée de version d'Element.
+4. **La marque** : nom, logo et icône du centre ; la page d'accueil
+   d'Element sautée (la connexion part droit vers le socle) ; Element en
+   français par défaut.
+
+**Notre construction d'Element.** Le module et la feuille demandent de
+construire l'image nous-mêmes, comme Overleaf : version épinglée, module
+et feuille dans ce dépôt, construction en tmux, aucune dépendance tirée
+d'ailleurs à l'exécution.
+
+**Chemin écarté** : servir Element sur `az.mpstar.ma`, à l'origine du
+socle, pour régler son thème par son objet de débogage
+(`window.mxSettingsStore`) — Element partagerait le stockage du socle, et
+un détail interne peut disparaître à la version suivante.
+
+**À éprouver** au lot 4 : chaque écran d'Element (liste des salons, fil,
+compositeur, réglages, fenêtres) côte à côte avec le socle, clair et
+sombre, au téléphone et au bureau ; le basculement de thème dans le socle,
+suivi sans recharger.
+
+## 8. Les lots
 
 | lot | ce qui se passe | qui |
 | --- | --- | --- |
-| 1 — **la doc et les images** | la documentation des versions choisies ; les images fouillées ; la configuration écrite | l'agent |
+| 1 — **la doc et les images** | la documentation des versions choisies, l'API de modules d'Element comprise ; les images fouillées ; la configuration écrite | l'agent |
 | 2 — **la pose système** | DNS `matrix.mpstar.ma` ; hôte nginx et certificat ; `.well-known` sur `mpstar.ma` | Sadik (`root`), commandes préparées |
 | 3 — **Synapse et MAS** | les conteneurs, la base ; le socle client OIDC de MAS ; un compte jetable se connecte | l'agent |
-| 4 — **le module *Discussions*** | Element dans le socle, les mathématiques comprises (§ 6) ; vu au téléphone | l'agent |
+| 4 — **le module *Discussions*** | notre construction d'Element ; Element dans le socle, les mathématiques (§ 6) et les thèmes (§ 7) compris ; vu au téléphone | l'agent |
 | 5 — **les comptes** | nés à l'inscription ; ceux d'aujourd'hui posés ; verrouillés au départ | l'agent |
 | 6 — **les salons** | les groupes reconduits ; tenus à chaque changement et chaque nuit | l'agent |
 | 7 — **la garde** | la base et les médias dans la sauvegarde de la nuit et l'épreuve du mois | l'agent |
 | 8 — **en ligne** | bascule ; recette ; une page usager | l'agent, Sadik |
 
-## 8. Ce qu'on ne fait pas ici
+## 9. Ce qu'on ne fait pas ici
 
 - **Les applications mobiles** et leurs notifications (Element X) : un
   chantier à part.

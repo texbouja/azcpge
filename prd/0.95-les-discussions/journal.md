@@ -32,3 +32,7 @@ préfixe.
 `2-matrix.mpstar.ma` : la directive était déjà dans
 `snippets/proxy-common.conf` (300 s), inclus dans le même bloc. Rien
 n'a été rechargé ; retirée.
+
+**Question — les thèmes (Sadik, 29 oct.).** « Tout doit être fait pour
+le meilleur support possible de notre style. » D'où notre construction
+d'Element, son module et sa feuille d'appoint (plan § 7).
