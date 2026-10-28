@@ -1,11 +1,12 @@
 /**
  * **Le fil de la carte TIPE** (chantier 0.90.3) — l'élève et son encadrant
- * s'écrivent sous la carte ; la direction lit et masque.
+ * s'écrivent sous la carte, et eux seuls le lisent : la direction n'y entre
+ * pas (Sadik, 28 oct.).
  *
  * GET `?eleve=` — les messages ; `&citer=` — qui citer ; POST `{ texte, reponseA? }` — écrire, le fil s'ouvrant au
  * premier message ; PATCH `{ messageId, texte }` — corriger ; `{ messageId, masquer: true }`.
  *
- * Qui ne lit pas la carte reçoit 404.
+ * Qui n'est ni l'élève ni son encadrant reçoit 404.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { and, eq } from 'drizzle-orm';
@@ -30,7 +31,7 @@ async function charger(request: NextRequest) {
   const base = baseSis();
   const r = await regardDuCompte(base, verdict.garde);
   const eleveId = request.nextUrl.searchParams.get('eleve') ?? '';
-  if (!(await litLaCarte(base, r, eleveId))) return { reponse: NextResponse.json({ error: 'Introuvable' }, { status: 404 }) } as const;
+  if ((r.vue !== 'eleve' && r.vue !== 'encadrant') || !(await litLaCarte(base, r, eleveId))) return { reponse: NextResponse.json({ error: 'Introuvable' }, { status: 404 }) } as const;
 
   const [eleve] = await base.select({ email: personnes.email, prenom: personnes.prenom, nom: personnes.nom }).from(personnes).where(eq(personnes.id, eleveId)).limit(1);
   const [sujet] = await base
@@ -40,10 +41,9 @@ async function charger(request: NextRequest) {
     .limit(1);
   const [encadrant] = sujet?.encadrantId ? await base.select({ email: personnes.email }).from(personnes).where(eq(personnes.id, sujet.encadrantId)).limit(1) : [];
 
-  // Le fil se tient à deux : l'élève et son encadrant. La direction lit, sans écrire.
+  // Le fil se tient à deux : l'élève et son encadrant.
   const adresse = verdict.garde.adresse;
   const deux = [eleve?.email, encadrant?.email].filter((a): a is string => !!a);
-  const ecrit = r.vue === 'eleve' || r.vue === 'encadrant';
   const autre = deux.find((a) => a.toLowerCase() !== adresse.toLowerCase()) ?? null;
   const lus = new Set([adresse, ...deux].map((a) => a.toLowerCase()));
   return {
@@ -52,8 +52,7 @@ async function charger(request: NextRequest) {
     annee: r.annee,
     eleveId,
     adresse,
-    ecrit,
-    moderateur: r.vue !== 'eleve',
+    moderateur: r.vue === 'encadrant',
     autre,
     // L'avis va à l'autre : l'élève le lit dans *Mon TIPE*.
     ouvrir: r.vue === 'eleve' ? '/sis/tipe-suivi' : '/sis/mon-tipe',
@@ -69,10 +68,10 @@ export async function GET(request: NextRequest) {
     if ('reponse' in c) return c.reponse;
     const { fuseau } = await lireLaConfiguration(c.base);
     const fil = await leFil(c.base, NATURE, c.annee, 'reclamation', c.eleveId);
-    const messages = await lesMessages(c.base, fil?.id ?? null, { qui: c.adresse, moderateur: c.moderateur, ecrire: c.ecrit }, fuseau);
+    const messages = await lesMessages(c.base, fil?.id ?? null, { qui: c.adresse, moderateur: c.moderateur, ecrire: true }, fuseau);
     const frappe = request.nextUrl.searchParams.get('citer');
     if (frappe !== null) return NextResponse.json({ personnes: await aCiter(c.base, { frappe, ecrivain: c.adresse, participants: c.autre ? [c.autre] : [], lisent: c.lisent }) });
-    return NextResponse.json({ messages, ecrire: c.ecrit, citations: await nomsDesCitations(c.base, messages.map((m) => m.texte), c.lisent) });
+    return NextResponse.json({ messages, ecrire: true, citations: await nomsDesCitations(c.base, messages.map((m) => m.texte), c.lisent) });
   } catch (error) {
     return echec(error);
   }
@@ -82,7 +81,6 @@ export async function POST(request: NextRequest) {
   try {
     const c = await charger(request);
     if ('reponse' in c) return c.reponse;
-    if (!c.ecrit) return NextResponse.json({ error: 'refuse' }, { status: 403 });
     const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const lu = lireLeTexte(corps.texte);
     if ('raison' in lu) return NextResponse.json({ error: lu.raison }, { status: 400 });

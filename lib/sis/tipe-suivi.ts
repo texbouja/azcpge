@@ -31,7 +31,7 @@ export interface CarteTipe {
   /** Le professeur demandé, quand une demande attend. */
   demande: { id: string; encadrantId: string | null; encadrant: string | null; matiereId: string; demandeeLe: string } | null;
   pieces: number;
-  /** Les messages de son fil (0.90.3), masqués exclus. */
+  /** Les messages de son fil (0.90.3), masqués exclus ; 0 pour la direction, qui ne le lit pas. */
   messages: number;
 }
 
@@ -130,7 +130,7 @@ export async function lireLeSuivi(base: Base, annee: string, regard: Regard): Pr
         .where(and(eq(tipePieces.annee, annee), inArray(tipePieces.eleveId, ids)))
         .groupBy(tipePieces.eleveId)
     : [];
-  const messages = ids.length
+  const messages = ids.length && !('tout' in regard)
     ? await base
         .select({ eleveId: fils.eleveId, n: count() })
         .from(filsMessages)

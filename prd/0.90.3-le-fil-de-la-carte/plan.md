@@ -15,7 +15,7 @@ qui change d'encadrant garde son fil, que le nouveau lit.
 | --- | --- | --- | --- |
 | l'élève | son fil | oui | ses messages |
 | son encadrant | le fil de ses élèves | oui | tout message |
-| la direction | tous | non | tout message |
+| la direction | rien : le fil est privé (Sadik, 28 oct.) | | |
 | un professeur demandé | rien, comme les pièces | | |
 
 **Les avis** : le message va à l'autre — l'élève à son encadrant,

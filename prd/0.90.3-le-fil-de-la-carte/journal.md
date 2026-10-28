@@ -20,3 +20,11 @@ l'ignore jusqu'à la bascule.
 
 **Question — 0155, après la bascule.** Le retrait de `tipe_suivi` à
 l'élève attend que Sadik passe la migration, comme 0153.
+
+**Question — réponse de Sadik (28 oct.).** Le fil est privé : l'élève et
+son encadrant seuls le lisent ; la direction n'y entre pas, ni ne voit le
+compte des messages. Aucun fil `tipe` en base à ce moment : personne
+d'autre ne l'a lu.
+
+**Question — 0155 passée par Sadik (28 oct.).** L'élève n'a plus que
+*Mon TIPE*.

@@ -541,7 +541,7 @@ export function Detail({
         </div>
       )}
 
-      {litLesPieces && (
+      {litLesPieces && etat.vue !== "direction" && (
         <div className="space-y-1">
           <h3 className="text-xs font-medium text-muted-foreground">{t("tipe_fil")}</h3>
           <Fil adresse={`/api/sis/tipe/fil?eleve=${encodeURIComponent(carte.eleveId)}`} onChange={compter} />
