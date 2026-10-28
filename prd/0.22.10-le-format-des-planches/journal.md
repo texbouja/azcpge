@@ -26,3 +26,10 @@ plus l'écran ») ; depuis, tout PDF déposé inclus dans une planche ou un
 rapport s'imprimait « illisible », sans erreur. La trace vaut désormais
 pour toutes les routes d'API. Les tests ne le voyaient pas : ils lisent
 `node_modules`, pas l'image.
+
+**Question — réponse de Sadik (28 oct.).** Les valeurs du choix : non pas
+deux listes, mais cinq dispositions en pictogrammes — portrait à une, à
+deux l'une sur l'autre, à quatre ; paysage à deux côte à côte, à quatre.
+Le papier reste à choisir. Le fichier prend le jour de la colle et son
+créneau, au lieu du lundi de la semaine. Le PDF d'une vraie colle, pages
+d'un PDF déposé comprises, marche (Sadik).
