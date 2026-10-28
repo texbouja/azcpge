@@ -1,9 +1,10 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { creneauAffiche, sourceDeLaPlanche, sourceDesPlanchesDuGroupe, sourceDuDocument } from '@/lib/sis/planche';
+import { caseDuFormat, creneauAffiche, FORMAT_PAR_DEFAUT, formatDeLAdresse, sourceDeLaPlanche, sourceDesPlanchesDuGroupe, sourceDuDocument } from '@/lib/sis/planche';
 import { composer } from '@/lib/sis/typst';
 import { pagesDuPdf } from '@/lib/sis/pages-pdf';
+import { imposer } from '@/lib/sis/imposition';
 import { sourceDesRapports, sourceDuRapport } from '@/lib/sis/rapport-de-colle';
 
 const entete = {
@@ -18,6 +19,14 @@ describe('la source d’une planche', () => {
     expect(s).toContain('"# Titre\\"\\n#panic(\\"non\\")"');
     expect(s).not.toMatch(/^#panic/m);
   });
+});
+
+it('le format : la case est la feuille coupée sur sa longueur, ou en quatre ; l’adresse ne sort pas des listes', () => {
+  expect(caseDuFormat({ papier: 'A4', paysage: true, par: 2 })).toEqual({ feuille: [297, 210], colonnes: 2, lignes: 1, case: [148.5, 210] });
+  expect(caseDuFormat({ papier: 'A4', paysage: false, par: 2 })).toEqual({ feuille: [210, 297], colonnes: 1, lignes: 2, case: [210, 148.5] });
+  expect(caseDuFormat({ papier: 'A3', paysage: false, par: 4 }).case).toEqual([148.5, 210]);
+  expect(formatDeLAdresse(new URLSearchParams('papier=A3&orientation=portrait&par=1'))).toEqual({ papier: 'A3', paysage: false, par: 1 });
+  expect(formatDeLAdresse(new URLSearchParams('papier=toString&orientation=x&par=3'))).toEqual({ papier: 'A4', paysage: true, par: 2 });
 });
 
 it('le créneau se lit comme écrit, sans fuseau', () => {
@@ -76,8 +85,27 @@ describe.skipIf(!existsSync(BINAIRE))('la planche, composée par Typst', () => {
       'pdf',
       { 'depot-1.pdf': depot }
     );
-    expect(await pagesDuPdf(pdf)).toEqual({ pages: 2 });
+    expect(await pagesDuPdf(pdf)).toEqual({ pages: 3 });
+    expect(await pagesDuPdf(await imposer(pdf, FORMAT_PAR_DEFAUT))).toEqual({ pages: 2 });
   }, 30_000);
+
+  it('le format choisi : une planche longue coule sur la case suivante, puis les cases se posent sur la feuille', async () => {
+    const { eleve: _eleve, ...commun } = entete;
+    const longue = Array.from({ length: 40 }, (_, i) => `${i + 1}. Soit $f_${i}$ une fonction continue sur $[0,1]$.`).join('\n\n');
+    const planches = [
+      { eleve: 'Adam KHERBACH', enonces: longue },
+      { eleve: 'Hatim LAZAAR', enonces: 'Court.' },
+      { eleve: 'Mohamed Riad RAMI', enonces: null }
+    ];
+    const a5 = await composer(sourceDesPlanchesDuGroupe(commun, planches, undefined, { papier: 'A4', paysage: false, par: 2 }));
+    const cases = (await pagesDuPdf(a5)) as { pages: number };
+    expect(cases.pages).toBeGreaterThan(3);
+    expect(await pagesDuPdf(await imposer(a5, { papier: 'A4', paysage: false, par: 2 }))).toEqual({ pages: Math.ceil(cases.pages / 2) });
+    const a4 = await composer(sourceDesPlanchesDuGroupe(commun, planches, undefined, { papier: 'A4', paysage: false, par: 1 }));
+    expect(await pagesDuPdf(await imposer(a4, { papier: 'A4', paysage: false, par: 1 }))).toEqual({ pages: 3 });
+    const quart = await composer(sourceDesPlanchesDuGroupe(commun, planches, undefined, { papier: 'A3', paysage: true, par: 4 }));
+    expect(await pagesDuPdf(await imposer(quart, { papier: 'A3', paysage: true, par: 4 }))).toEqual({ pages: 1 });
+  }, 60_000);
 
   it('un commentaire raw-typst n’est pas exécuté', async () => {
     const pdf = await composer(sourceDeLaPlanche(entete, 'Texte\n\n<!--raw-typst #panic("exécuté") -->\n'));

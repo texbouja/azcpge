@@ -2,15 +2,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { colleurDuCreneau } from '@/lib/lms/planche-route';
 import { laColle, lesPlanches } from '@/lib/lms/planche';
 import { enoncesEnregistres } from '@/lib/lms/enonces';
-import { sourceDesPlanchesDuGroupe, type PlancheDuGroupe } from '@/lib/sis/planche';
+import { formatDeLAdresse, sourceDesPlanchesDuGroupe, type PlancheDuGroupe } from '@/lib/sis/planche';
+import { imposer } from '@/lib/sis/imposition';
 import { CompositionRefusee, composer } from '@/lib/sis/typst';
 import { echec } from '@/lib/lms/reponses';
 import { lePreambuleDuCentre } from '@/lib/lms/preambule-en-base';
 
 /**
- * GET /api/lms/colles/planches/groupe?creneau&semaine — **les planches du
- * groupe, à imprimer** (0.22, lot 7.3) : un seul PDF, A4 paysage, une colonne
- * par élève, composé des planches enregistrées. Au colleur du créneau seul.
+ * GET /api/lms/colles/planches/groupe?creneau&semaine&papier&orientation&par
+ * — **les planches du groupe, à imprimer** (0.22, lot 7.3) : un seul PDF,
+ * composé des planches enregistrées, au format choisi (0.22.10 ; A4 paysage,
+ * deux par feuille, à défaut). Au colleur du créneau seul.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -34,7 +36,9 @@ export async function GET(request: NextRequest) {
 
     const { eleves: _e, debut: _d, fin: _f, matiereId: _m, seanceId: _s, appelFait: _a, ...commun } = colle;
     try {
-      const pdf = await composer(sourceDesPlanchesDuGroupe({ ...commun, programme }, planches, await lePreambuleDuCentre(c.acteur.base)), 'pdf', Object.keys(fichiers).length ? fichiers : undefined);
+      const format = formatDeLAdresse(p);
+      const cases = await composer(sourceDesPlanchesDuGroupe({ ...commun, programme }, planches, await lePreambuleDuCentre(c.acteur.base), format), 'pdf', Object.keys(fichiers).length ? fichiers : undefined);
+      const pdf = await imposer(cases, format);
       const nom = `planches-${colle.classe}-${colle.groupe ?? ''}-${semaine}.pdf`.replace(/[^A-Za-z0-9.*-]+/g, '-');
       return new NextResponse(new Uint8Array(pdf), { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${nom}"`, 'Cache-Control': 'no-store' } });
     } catch (e) {

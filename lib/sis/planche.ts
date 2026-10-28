@@ -78,7 +78,7 @@ export const textesDesEnonces = (e: EnoncesDePlanche | null): string[] =>
  * qu'écrit le socle et jamais le colleur. Le rapport de colle s'en sert
  * aussi.
  */
-export function enoncesEnTypst(enonces: EnoncesDePlanche, continu: false | 'zone' | 'colonne', variable = 'd.enonces'): string {
+export function enoncesEnTypst(enonces: EnoncesDePlanche, continu: false | 'zone', variable = 'd.enonces'): string {
   return enPieces(enonces)
     .map((p, k) => {
       if ('texte' in p) return `#cmarker.render(${variable}.at(${k}), math: maths, raw-typst: false, set-document-title: false)`;
@@ -88,7 +88,7 @@ export function enoncesEnTypst(enonces: EnoncesDePlanche, continu: false | 'zone
     .join('\n#v(2mm)\n');
 }
 
-function depotEnTypst(depot: Depot, continu: false | 'zone' | 'colonne'): string {
+function depotEnTypst(depot: Depot, continu: false | 'zone'): string {
   const chemin = valeurTypst(depot.chemin);
   const pages = depot.pages === null ? [null] : depot.page ? [depot.page] : Array.from({ length: depot.pages }, (_, i) => i + 1);
   const image = (page: number | null, taille: string) => `image(${chemin}${page === null ? '' : `, page: ${page}`}, ${taille})`;
@@ -102,8 +102,6 @@ function depotEnTypst(depot: Depot, continu: false | 'zone' | 'colonne'): string
   }
   // Dans une zone du rapport : chaque page tient sous l'intitulé de la zone,
   // entière et centrée, plutôt que de le laisser seul en bas de page.
-  // Dans la colonne d'un élève (A4 paysage) : chaque page tient sous son nom.
-  if (continu === 'colonne') return pages.map((n) => `#align(center, ${image(n, 'height: 100mm, fit: "contain"')})`).join('\n#v(3mm)\n');
   if (continu === 'zone') return pages.map((n) => `#align(center, ${image(n, 'height: 150mm, fit: "contain"')})`).join('\n#v(3mm)\n');
   // **Une image garde sa taille**, ramenée à la largeur si elle la dépasse :
   // une petite figure ne s'étire pas sur toute la page (0.22.9).
@@ -194,22 +192,66 @@ ${enoncesEnTypst(enonces, false)}
 
 /**
  * **Les planches d'un groupe, à imprimer** (0.22, lot 7.3) — ce qu'on remet
- * aux élèves le jour de la colle : un seul document pour le groupe, en A4
- * paysage, **une colonne par élève**, deux par page (Sadik, 30 sept.).
+ * aux élèves le jour de la colle : un seul document pour le groupe.
  *
- * **La feuille se coupe en deux** (0.22.3, Sadik, 5 oct.) : rien ne court
- * sur toute la largeur — ni titre, ni pied. Chaque moitié porte la ligne du
- * centre, puis l'en-tête de sa planche : le nom de l'élève et ce qui dit sa
+ * **La feuille se coupe** (0.22.4, Sadik, 5 oct.) : chaque planche porte la
+ * ligne du centre, puis son en-tête : le nom de l'élève et ce qui dit sa
  * colle — le groupe compris ; puis ses énoncés, rédigés ou importés. Le
- * programme n'y est pas (Sadik, 5 oct.) : l'élève le connaît, et il ne
- * ferait que pousser l'énoncé hors de sa colonne. Le rapport le garde.
+ * programme n'y est pas (Sadik, 5 oct.) : l'élève le connaît. Le rapport le
+ * garde.
+ *
+ * **Le format se choisit** (0.22.10, Sadik, 28 oct.) : une planche de
+ * physique ne tient pas dans une demi-feuille A5. Les planches se composent
+ * à la taille d'une case (`caseDuFormat`), chacune sur sa page, et coulent
+ * sur la suivante si elles débordent ; `sourceDeLImposition` pose ensuite
+ * les cases sur la feuille.
  */
 export interface PlancheDuGroupe {
   eleve: string;
   enonces: EnoncesDePlanche | null;
 }
 
-export function sourceDesPlanchesDuGroupe(e: Omit<EnteteDePlanche, 'eleve'>, planches: PlancheDuGroupe[], preambule: readonly Commande[] = PREAMBULE_PAR_DEFAUT): string {
+export const PAPIERS = { A3: [297, 420], A4: [210, 297], A5: [148, 210] } as const;
+export type Papier = keyof typeof PAPIERS;
+export const PAR_FEUILLE = [1, 2, 4] as const;
+
+export interface FormatDesPlanches {
+  papier: Papier;
+  paysage: boolean;
+  par: (typeof PAR_FEUILLE)[number];
+}
+
+/** Le format d'aujourd'hui depuis 0.22.4 : l'A4 couché, deux planches. */
+export const FORMAT_PAR_DEFAUT: FormatDesPlanches = { papier: 'A4', paysage: true, par: 2 };
+
+/** Les dimensions de la feuille, en mm, et sa grille : par deux, coupée sur sa longueur ; par quatre, en quatre. */
+export function caseDuFormat(f: FormatDesPlanches): { feuille: [number, number]; colonnes: number; lignes: number; case: [number, number] } {
+  const [petit, grand] = PAPIERS[f.papier];
+  const feuille: [number, number] = f.paysage ? [grand, petit] : [petit, grand];
+  const [colonnes, lignes] = f.par === 4 ? [2, 2] : f.par === 1 ? [1, 1] : f.paysage ? [2, 1] : [1, 2];
+  return { feuille, colonnes, lignes, case: [feuille[0] / colonnes, feuille[1] / lignes] };
+}
+
+/** Le format demandé (`papier`, `orientation`, `par`) ; ce qui sort des listes reprend le défaut. */
+export function formatDeLAdresse(p: URLSearchParams): FormatDesPlanches {
+  const papier = p.get('papier') ?? '';
+  const par = Number(p.get('par'));
+  const orientation = p.get('orientation');
+  return {
+    papier: Object.hasOwn(PAPIERS, papier) ? (papier as Papier) : FORMAT_PAR_DEFAUT.papier,
+    paysage: orientation === 'paysage' ? true : orientation === 'portrait' ? false : FORMAT_PAR_DEFAUT.paysage,
+    par: (PAR_FEUILLE as readonly number[]).includes(par) ? (par as FormatDesPlanches['par']) : FORMAT_PAR_DEFAUT.par
+  };
+}
+
+const mm = (n: number) => `${Math.round(n * 100) / 100}mm`;
+
+export function sourceDesPlanchesDuGroupe(
+  e: Omit<EnteteDePlanche, 'eleve'>,
+  planches: PlancheDuGroupe[],
+  preambule: readonly Commande[] = PREAMBULE_PAR_DEFAUT,
+  format: FormatDesPlanches = FORMAT_PAR_DEFAUT
+): string {
   const d = valeurTypst({
     matiere: e.matiere,
     colleur: e.colleur,
@@ -221,33 +263,40 @@ export function sourceDesPlanchesDuGroupe(e: Omit<EnteteDePlanche, 'eleve'>, pla
     eleves: planches.map((p) => p.eleve),
     enonces: planches.map((p) => textesDesEnonces(p.enonces))
   });
-  const colonne = (p: PlancheDuGroupe, i: number) => `[
-  #tete-de-demi-feuille(droite: d.annee)
-  #v(-1mm)
-  #line(length: 100%, stroke: 0.4pt + filet)
-  #v(1.5mm)
-  #text(size: 16pt, weight: "bold")[#d.eleves.at(${i})]
-  // Chaque demi-feuille se suffit : remise à l'élève, elle dit sa colle.
-  #linebreak()
-  #text(size: 8pt, fill: discret)[#d.classe#if d.groupe != none [ · #d.groupe] · #d.matiere · #d.creneau#if d.salle != none [ · #d.salle] · #d.colleur]
-  #v(1mm)
-  #line(length: 100%, stroke: 0.6pt + bordeaux)
-  #v(2mm)
-  ${p.enonces === null ? '#text(fill: discret)[—]' : enoncesEnTypst(p.enonces, 'colonne', `d.enonces.at(${i})`)}
-]`;
-  const pages: string[] = [];
-  for (let i = 0; i < planches.length; i += 2) {
-    const deux = planches.slice(i, i + 2);
-    pages.push(`#grid(columns: (1fr, 1fr), column-gutter: gouttiere-de-coupe,
-${deux.map((p, j) => colonne(p, i + j)).join(',\n')}${deux.length === 1 ? ',\n[]' : ''}
-)`);
-  }
+  // La suite d'une planche longue, sur la case d'après, porte le nom de
+  // l'élève : coupée, elle se rend encore à qui elle appartient.
+  const planche = (p: PlancheDuGroupe, i: number) => `#set page(header: context if here().page() > locate(<planche-${i}>).page() {
+  text(size: 7.5pt, fill: discret)[#d.eleves.at(${i}) · #d.matiere]
+})
+#metadata(none) <planche-${i}>
+#tete-de-planche(droite: d.annee)
+#v(-1mm)
+#line(length: 100%, stroke: 0.4pt + filet)
+#v(1.5mm)
+#text(size: 16pt, weight: "bold")[#d.eleves.at(${i})]
+// Chaque planche se suffit : remise à l'élève, elle dit sa colle.
+#linebreak()
+#text(size: 8pt, fill: discret)[#d.classe#if d.groupe != none [ · #d.groupe] · #d.matiere · #d.creneau#if d.salle != none [ · #d.salle] · #d.colleur]
+#v(1mm)
+#line(length: 100%, stroke: 0.6pt + bordeaux)
+#v(2mm)
+${p.enonces === null ? '#text(fill: discret)[—]' : enoncesEnTypst(p.enonces, false, `d.enonces.at(${i})`)}`;
+  const [largeur, hauteur] = caseDuFormat(format).case;
   return `${entete(preambule)}
 
 #let d = ${d}
 
-#show: demi-feuilles.with(titre: [Planches de colle])
+#show: planches.with(titre: [Planches de colle], largeur: ${mm(largeur)}, hauteur: ${mm(hauteur)})
 
-${pages.join('\n\n#pagebreak()\n\n')}
+${planches.map(planche).join('\n\n')}
+`;
+}
+
+/** **La feuille imposée** : les `pages` cases de `fichier` (à la racine du document), posées selon le format. */
+export function sourceDeLImposition(fichier: string, pages: number, format: FormatDesPlanches): string {
+  const { feuille, colonnes, lignes } = caseDuFormat(format);
+  return `#import "@local/azcpge:0.1.0": imposition
+
+#imposition(read(${valeurTypst(fichier)}, encoding: none), ${pages}, largeur: ${mm(feuille[0])}, hauteur: ${mm(feuille[1])}, colonnes: ${colonnes}, lignes: ${lignes}, titre: [Planches de colle])
 `;
 }

@@ -147,35 +147,54 @@
   corps
 }
 
-/// **Des demi-feuilles** : l'A4 couché, qu'on coupe en deux pour remettre
-/// chaque moitié à son élève — les planches d'un groupe (0.22.3). Rien ne
-/// court sur toute la largeur : chaque moitié porte son propre en-tête
-/// (`tete-de-demi-feuille`). Les marges se répartissent pour que, coupée au
-/// milieu, chaque moitié garde 10 mm de chaque côté ; deux repères de coupe,
-/// en haut et en bas, disent où passer la lame.
-#let gouttiere-de-coupe = 20mm
-#let demi-feuilles(titre: "", corps) = {
+/// **Les planches d'un groupe, case à case** (0.22.10) : chaque page a la
+/// taille d'une case de la feuille imprimée — la feuille entière, sa moitié,
+/// son quart —, que `imposition` pose ensuite *n* par feuille. Rien ne court
+/// d'une case à l'autre : chaque planche porte son propre en-tête
+/// (`tete-de-planche`), et la case garde 10 mm de chaque côté, coupée ou non.
+#let planches(titre: "", largeur: 148.5mm, hauteur: 210mm, corps) = {
   set document(title: titre)
-  set page(
-    paper: "a4",
-    flipped: true,
-    margin: (x: gouttiere-de-coupe / 2, top: 12mm, bottom: 12mm),
-    background: {
-      filigrane()
-      let repere = line(angle: 90deg, length: 5mm, stroke: 0.4pt + discret)
-      place(top + center, dy: 3mm, repere)
-      place(bottom + center, dy: -3mm, repere)
-    },
-  )
+  set page(width: largeur, height: hauteur, margin: (x: 10mm, y: 12mm), background: filigrane())
   set text(font: police, size: 9pt, lang: "fr", fill: encre,
            number-type: "lining", number-width: "tabular")
   set par(leading: 0.62em)
   corps
 }
 
-/// La ligne du centre, en tête de chaque demi-feuille : remise seule à
-/// l'élève, elle dit d'où elle vient — les logos d'abord, sur chaque moitié.
-#let tete-de-demi-feuille(droite: none) = {
+/// **L'imposition** (0.22.10) : les pages d'un PDF déjà composé (`fichier`,
+/// `pages` pages), posées `colonnes` × `lignes` par feuille, dans l'ordre de
+/// lecture. Les pages restent vectorielles. Des repères de coupe, au bord de
+/// la feuille, disent où passer la lame.
+#let imposition(fichier, pages, largeur: 297mm, hauteur: 210mm, colonnes: 2, lignes: 1, titre: "") = {
+  set document(title: titre)
+  let repere(angle) = line(angle: angle, length: 5mm, stroke: 0.4pt + discret)
+  set page(width: largeur, height: hauteur, margin: 0pt, background: {
+    for i in range(1, colonnes) {
+      let x = largeur * i / colonnes
+      place(top + left, dx: x, dy: 3mm, repere(90deg))
+      place(bottom + left, dx: x, dy: -3mm, repere(90deg))
+    }
+    for j in range(1, lignes) {
+      let y = hauteur * j / lignes
+      place(top + left, dx: 3mm, dy: y, repere(0deg))
+      place(top + right, dx: -3mm, dy: y, repere(0deg))
+    }
+  })
+  let n = colonnes * lignes
+  for debut in range(0, pages, step: n) {
+    if debut > 0 { pagebreak() }
+    grid(
+      columns: (largeur / colonnes,) * colonnes,
+      rows: (hauteur / lignes,) * lignes,
+      ..range(debut, debut + n).map(k =>
+        if k < pages { image(fichier, page: k + 1, width: 100%, height: 100%, fit: "contain") } else [])
+    )
+  }
+}
+
+/// La ligne du centre, en tête de chaque planche : remise seule à l'élève,
+/// elle dit d'où elle vient — les logos d'abord, sur chaque case.
+#let tete-de-planche(droite: none) = {
   logos(hauteur: 9mm, apres: 2mm)
   grid(
     columns: (1fr, auto), align: (left + bottom, right + bottom),
