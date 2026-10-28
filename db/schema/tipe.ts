@@ -53,7 +53,11 @@ export const tipeSujets = pgTable(
   (table) => [primaryKey({ columns: [table.annee, table.eleveId] }), index('tipe_sujets_encadrant').on(table.annee, table.encadrantId)]
 );
 
-/** **Une demande de changement de matière** ; une seule ouverte par élève. */
+/**
+ * **Une demande d'encadrement** (0.90.2) : l'élève choisit un professeur,
+ * qui répond ; une seule ouverte par élève. Celles de 0.90, des changements
+ * de matière, n'avaient pas de professeur.
+ */
 export const tipeDemandes = pgTable(
   'tipe_demandes',
   {
@@ -62,10 +66,12 @@ export const tipeDemandes = pgTable(
     eleveId: text('eleve_id')
       .notNull()
       .references(() => personnes.id),
-    /** La matière voulue. */
+    /** La matière du professeur demandé. */
     matiereId: text('matiere_id')
       .notNull()
       .references(() => matieres.id),
+    /** Le professeur demandé. */
+    encadrantId: text('encadrant_id').references(() => personnes.id),
     demandeeLe: instant('demandee_le')
       .notNull()
       .default(sql`now()`),
@@ -74,7 +80,10 @@ export const tipeDemandes = pgTable(
     trancheePar: text('tranchee_par'),
     trancheeLe: instant('tranchee_le')
   },
-  (table) => [uniqueIndex('tipe_demandes_une_ouverte').on(table.annee, table.eleveId).where(sql`issue IS NULL`)]
+  (table) => [
+    uniqueIndex('tipe_demandes_une_ouverte').on(table.annee, table.eleveId).where(sql`issue IS NULL`),
+    index('tipe_demandes_encadrant').on(table.annee, table.encadrantId).where(sql`issue IS NULL`)
+  ]
 );
 
 /**
