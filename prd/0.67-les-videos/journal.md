@@ -18,3 +18,11 @@ L'exception est à trancher par Sadik.
 **Réponses (Sadik, 28 oct.)** — le dépôt : dans le texte, une URL seule sur
 sa ligne ; la vignette : récupérée par le serveur ; l'exception : admise, au
 clic seulement, avec toujours *Ouvrir sur YouTube*.
+
+**Contradiction — la lecture ne s'éprouve pas depuis la machine.** La
+recette (28 oct.) voit le cadre, la vignette et le titre servis par le
+socle, et **aucun appel à YouTube ni à Google avant le clic**. Au clic, le
+lecteur `youtube-nocookie.com` se charge, puis demande « Connectez-vous pour
+confirmer que vous n'êtes pas un robot » : YouTube refuse la lecture anonyme
+à un navigateur sans écran sur une adresse de centre de données. La lecture
+elle-même se vérifie depuis un vrai téléphone.
