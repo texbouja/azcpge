@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowLeftRight, Check, ChevronRight, Download, Loader2, Paperclip, Plus, X } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronRight, Download, Loader2, MessageSquare, Paperclip, Plus, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
 import { cn, formatFileSize } from "@/lib/utils";
 import { refusDeQuota, type RefusDeQuota } from "@/lib/quota/refus";
 import { TexteDeMessage } from "@/components/fils/texte";
+import { Fil, type EtatDuFil } from "@/components/fils/fil";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
@@ -17,7 +18,8 @@ import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
  * **Suivi des élèves** (chantier 0.90, lots 6 et 7 ; 0.90.2) — les cartes
  * TIPE. La direction les voit toutes ; l'encadrant, les siennes, et celles
  * des élèves qui le demandent, à qui il répond ; l'élève, la sienne, où il
- * écrit son titre, dépose ses pièces et choisit son encadrant.
+ * écrit son titre, dépose ses pièces et choisit son encadrant. Sous les
+ * pièces, le fil de l'élève et de son encadrant (0.90.3).
  */
 interface Carte {
   eleveId: string;
@@ -30,6 +32,7 @@ interface Carte {
   encadrant: string | null;
   demande: { id: string; encadrantId: string | null; encadrant: string | null; matiereId: string; demandeeLe: string } | null;
   pieces: number;
+  messages: number;
 }
 
 interface Choix {
@@ -202,6 +205,12 @@ export function TipeSuivi() {
                           {c.pieces}
                         </span>
                       )}
+                      {c.messages > 0 && (
+                        <span className={cn("inline-flex items-center gap-0.5 text-xs tabular-nums text-muted-foreground", !c.demande && !c.pieces && "ms-auto")} title={t("tipe_fil")}>
+                          <MessageSquare className="w-3 h-3" />
+                          {c.messages}
+                        </span>
+                      )}
                     </div>
                     <div className="ps-6 text-sm">{c.titre ?? <span className="text-muted-foreground">—</span>}</div>
                     <div className="ps-6 text-xs text-muted-foreground">
@@ -248,6 +257,7 @@ export function TipeSuivi() {
                       prochaine={p}
                       onGeste={geste}
                       onRecharge={charger}
+                      onMessages={(n) => setEtat((e) => e && { ...e, cartes: e.cartes.map((x) => (x.eleveId === c.eleveId ? { ...x, messages: n } : x)) })}
                     />
                   )}
                 </section>
@@ -267,6 +277,7 @@ function Detail({
   prochaine,
   onGeste,
   onRecharge,
+  onMessages,
 }: {
   carte: Carte;
   etat: Etat;
@@ -274,6 +285,7 @@ function Detail({
   prochaine: Echeance | null;
   onGeste: (corps: Record<string, unknown>) => Promise<boolean>;
   onRecharge: () => Promise<void>;
+  onMessages: (n: number) => void;
 }) {
   const t = useTranslations("sis");
   const client = useAuthStore((s) => s.client);
@@ -288,6 +300,11 @@ function Detail({
 
   // Le professeur demandé ne lit pas les pièces d'un élève qu'il n'encadre pas encore.
   const litLesPieces = etat.vue !== "encadrant" || carte.encadrantId === etat.moi;
+
+  // Le fil relit quand son rappel change : celui-ci reste le même d'un rendu à l'autre.
+  const auCompte = useRef(onMessages);
+  auCompte.current = onMessages;
+  const compter = useCallback((e: EtatDuFil) => auCompte.current(e.messages.filter((m) => !m.masque).length), []);
 
   const lirePieces = useCallback(async () => {
     const r = await apiFetch(`/api/sis/tipe/pieces?eleve=${encodeURIComponent(carte.eleveId)}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
@@ -501,6 +518,13 @@ function Detail({
               ))}
             </ul>
           )}
+        </div>
+      )}
+
+      {litLesPieces && (
+        <div className="space-y-1">
+          <h3 className="text-xs font-medium text-muted-foreground">{t("tipe_fil")}</h3>
+          <Fil adresse={`/api/sis/tipe/fil?eleve=${encodeURIComponent(carte.eleveId)}`} onChange={compter} />
         </div>
       )}
     </div>

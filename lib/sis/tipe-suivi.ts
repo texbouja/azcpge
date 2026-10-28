@@ -1,7 +1,7 @@
 import { and, asc, count, eq, inArray, isNull, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { baseSis } from '@/db/client';
-import { inscriptions, matieres, periodes, periodesClasses, personnes, tipeDemandes, tipePieces, tipeSujets } from '@/db/schema';
+import { fils, filsMessages, inscriptions, matieres, periodes, periodesClasses, personnes, tipeDemandes, tipePieces, tipeSujets } from '@/db/schema';
 import { NATURE_DU_TIPE } from '@/lib/sis/natures';
 import { classesDuTipe, encadrantsDesNiveaux, type Deplacement } from '@/lib/sis/tipe-en-base';
 
@@ -31,6 +31,8 @@ export interface CarteTipe {
   /** Le professeur demandé, quand une demande attend. */
   demande: { id: string; encadrantId: string | null; encadrant: string | null; matiereId: string; demandeeLe: string } | null;
   pieces: number;
+  /** Les messages de son fil (0.90.3), masqués exclus. */
+  messages: number;
 }
 
 export interface EcheanceTipe {
@@ -128,6 +130,14 @@ export async function lireLeSuivi(base: Base, annee: string, regard: Regard): Pr
         .where(and(eq(tipePieces.annee, annee), inArray(tipePieces.eleveId, ids)))
         .groupBy(tipePieces.eleveId)
     : [];
+  const messages = ids.length
+    ? await base
+        .select({ eleveId: fils.eleveId, n: count() })
+        .from(filsMessages)
+        .innerJoin(fils, eq(fils.id, filsMessages.filId))
+        .where(and(eq(fils.nature, 'tipe'), eq(fils.objetId, annee), inArray(fils.eleveId, ids), isNull(filsMessages.masqueLe)))
+        .groupBy(fils.eleveId)
+    : [];
 
   const siennes = [...new Set(lignes.map((l) => l.classeId))];
   const echeances = siennes.length ? await echeancesDesClasses(base, annee, siennes) : [];
@@ -156,7 +166,8 @@ export async function lireLeSuivi(base: Base, annee: string, regard: Regard): Pr
               demandeeLe: d.demandeeLe.toISOString()
             }
           : null,
-        pieces: pieces.find((p) => p.eleveId === l.eleveId)?.n ?? 0
+        pieces: pieces.find((p) => p.eleveId === l.eleveId)?.n ?? 0,
+        messages: messages.find((m) => m.eleveId === l.eleveId)?.n ?? 0
       };
     }),
     echeances

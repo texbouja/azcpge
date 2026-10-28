@@ -4833,6 +4833,7 @@
     "ecran_tipe_suivi": "Suivi des élèves",
     "tipe_suivi_vide": "Aucun élève à suivre.",
     "tipe_pieces": "Pièces",
+    "tipe_fil": "Commentaires",
     "tipe_demande_vers": "Demande : {encadrant} · {matiere}",
     "tipe_accepter": "Accepter",
     "tipe_accepter_aide": "L’élève passe sous ce professeur, dans sa matière",

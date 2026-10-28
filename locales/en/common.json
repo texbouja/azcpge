@@ -4833,6 +4833,7 @@
     "ecran_tipe_suivi": "Student follow-up",
     "tipe_suivi_vide": "No students to follow.",
     "tipe_pieces": "Files",
+    "tipe_fil": "Comments",
     "tipe_demande_vers": "Request: {encadrant} · {matiere}",
     "tipe_accepter": "Accept",
     "tipe_accepter_aide": "The student moves under this teacher, in their subject",
