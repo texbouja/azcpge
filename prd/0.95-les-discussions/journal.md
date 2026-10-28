@@ -66,3 +66,9 @@ créé ; aucune requête hors de `mpstar.ma`. Restent : l'écran de
 consentement de MAS (« Continuer vers MPSTAR ? ») ; l'invite de
 sauvegarde des clés (chiffrement, question ouverte) ; Element Web à 390 px
 de large est à l'étroit — sa page d'accueil déborde.
+
+**Relevé — la garde, 29 oct.** Passe à blanc sur un volume jetable : les
+deux bases vidées, les comptes notés, les médias archivés ; restaurées
+dans un PostgreSQL sans réseau, comptes égaux. Volume et conteneur
+détruits. Les médias partent en archive entière chaque nuit : à revoir
+par différence, comme Overleaf, s'ils grossissent.
