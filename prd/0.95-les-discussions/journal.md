@@ -27,3 +27,8 @@ v1.28 montre MAS sur son propre hôte ; elle permet aussi de monter un
 pas d'enregistrement DNS de plus. À éprouver au lot 3 : `public_base` en
 `https://matrix.mpstar.ma/auth/`, l'écouteur de compatibilité sans
 préfixe.
+
+**Contradiction — `proxy_read_timeout` en double.** `nginx -t` a refusé
+`2-matrix.mpstar.ma` : la directive était déjà dans
+`snippets/proxy-common.conf` (300 s), inclus dans le même bloc. Rien
+n'a été rechargé ; retirée.

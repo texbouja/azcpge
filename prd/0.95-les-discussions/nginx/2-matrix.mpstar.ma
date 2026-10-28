@@ -54,9 +54,9 @@ server {
 
     location ~ ^(/_matrix|/_synapse/client) {
         proxy_pass http://127.0.0.1:3133;
+        # La synchronisation tient la requête ouverte jusqu'à 30 s : les 300 s
+        # du fichier commun suffisent.
         include /etc/nginx/snippets/proxy-common.conf;
-        # La synchronisation tient la requête ouverte jusqu'à 30 s.
-        proxy_read_timeout 120s;
     }
 
     location /auth/ {
