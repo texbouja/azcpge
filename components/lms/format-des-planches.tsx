@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Download, Loader2 } from "lucide-react";
 import { Superposition } from "@/components/sis/superposition";
 import { cn } from "@/lib/utils";
-import { FORMAT_PAR_DEFAUT, PAPIERS, PAR_FEUILLE, type FormatDesPlanches, type Papier } from "@/lib/sis/format-des-planches";
+import { caseDuFormat, DISPOSITIONS, FORMAT_PAR_DEFAUT, PAPIERS, type FormatDesPlanches, type Papier } from "@/lib/sis/format-des-planches";
 
 const MEMOIRE = "azcpge.format-des-planches";
 
@@ -14,47 +14,46 @@ function formatRetenu(): FormatDesPlanches {
   try {
     const lu = JSON.parse(localStorage.getItem(MEMOIRE) ?? "null") as Partial<FormatDesPlanches> | null;
     if (!lu) return FORMAT_PAR_DEFAUT;
-    return {
-      papier: lu.papier && Object.hasOwn(PAPIERS, lu.papier) ? lu.papier : FORMAT_PAR_DEFAUT.papier,
-      paysage: typeof lu.paysage === "boolean" ? lu.paysage : FORMAT_PAR_DEFAUT.paysage,
-      par: lu.par && (PAR_FEUILLE as readonly number[]).includes(lu.par) ? lu.par : FORMAT_PAR_DEFAUT.par,
-    };
+    const disposition = DISPOSITIONS.find((d) => d.paysage === lu.paysage && d.par === lu.par) ?? FORMAT_PAR_DEFAUT;
+    return { papier: lu.papier && Object.hasOwn(PAPIERS, lu.papier) ? lu.papier : FORMAT_PAR_DEFAUT.papier, paysage: disposition.paysage, par: disposition.par };
   } catch {
     return FORMAT_PAR_DEFAUT;
   }
 }
 
-function Choix<T extends string | number | boolean>({ legende, valeur, options, onChange }: { legende: string; valeur: T; options: Array<[T, string]>; onChange: (v: T) => void }) {
+/** Le pictogramme d'une disposition : la feuille, ses cases, quelques lignes de texte dans chacune. */
+function Pictogramme({ paysage, par }: Pick<FormatDesPlanches, "paysage" | "par">) {
+  const { colonnes, lignes } = caseDuFormat({ papier: "A4", paysage, par });
+  const [l, h] = paysage ? [42, 30] : [30, 42];
+  const [cl, ch] = [l / colonnes, h / lignes];
+  const cases = Array.from({ length: colonnes * lignes }, (_, k) => [(k % colonnes) * cl, Math.floor(k / colonnes) * ch]);
   return (
-    <fieldset className="space-y-1">
-      <legend className="text-xs text-muted-foreground">{legende}</legend>
-      <div className="inline-flex rounded-md border border-border p-0.5">
-        {options.map(([v, libelle]) => (
-          <button
-            key={String(v)}
-            type="button"
-            aria-pressed={v === valeur}
-            onClick={() => onChange(v)}
-            className={cn("min-w-14 rounded px-3 py-1.5 text-sm", v === valeur ? "bg-primary text-primary-foreground" : "hover:bg-muted")}
-          >
-            {libelle}
-          </button>
+    <svg viewBox="-1 -1 44 44" className="h-12 w-12" aria-hidden>
+      <g transform={`translate(${(42 - l) / 2} ${(42 - h) / 2})`}>
+        <rect width={l} height={h} rx="1" className="fill-background stroke-current" strokeWidth="1" />
+        {cases.map(([x, y], k) => (
+          <g key={k} className="stroke-current" strokeWidth="0.8" strokeLinecap="round">
+            {[0.22, 0.4, 0.55, 0.7].map((f, i) => (
+              <line key={i} x1={x + cl * 0.18} x2={x + cl * (i === 0 ? 0.6 : 0.82)} y1={y + ch * f} y2={y + ch * f} opacity={i === 0 ? 0.9 : 0.45} />
+            ))}
+          </g>
         ))}
-      </div>
-    </fieldset>
+        {Array.from({ length: colonnes - 1 }, (_, i) => <line key={`c${i}`} x1={cl * (i + 1)} x2={cl * (i + 1)} y1="0" y2={h} className="stroke-current" strokeWidth="0.6" strokeDasharray="1.5 1.5" />)}
+        {Array.from({ length: lignes - 1 }, (_, i) => <line key={`l${i}`} y1={ch * (i + 1)} y2={ch * (i + 1)} x1="0" x2={l} className="stroke-current" strokeWidth="0.6" strokeDasharray="1.5 1.5" />)}
+      </g>
+    </svg>
   );
 }
 
 /**
  * **Le format des planches** (0.22.10) — ce que le bouton PDF ouvre : le
- * papier, l'orientation, les planches par feuille. Le choix se retient dans
- * le navigateur.
+ * papier, puis la disposition, en pictogrammes. Le choix se retient dans le
+ * navigateur.
  */
 export function FenetreFormatDesPlanches({ onTelecharger, onFerme }: { onTelecharger: (f: FormatDesPlanches) => Promise<void>; onFerme: () => void }) {
   const t = useTranslations("lms");
   const [format, setFormat] = useState(formatRetenu);
   const [enCours, setEnCours] = useState(false);
-  const changer = (f: Partial<FormatDesPlanches>) => setFormat((x) => ({ ...x, ...f }));
 
   const telecharger = async () => {
     try {
@@ -77,17 +76,44 @@ export function FenetreFormatDesPlanches({ onTelecharger, onFerme }: { onTelecha
           <h2 className="text-base font-semibold">{t("planches_format")}</h2>
         </header>
         <div className="space-y-4 px-4 py-4">
-          <Choix legende={t("planches_papier")} valeur={format.papier} options={(Object.keys(PAPIERS) as Papier[]).map((p) => [p, p])} onChange={(papier) => changer({ papier })} />
-          <Choix
-            legende={t("planches_orientation")}
-            valeur={format.paysage}
-            options={[
-              [false, t("planches_portrait")],
-              [true, t("planches_paysage")],
-            ]}
-            onChange={(paysage) => changer({ paysage })}
-          />
-          <Choix legende={t("planches_par_feuille")} valeur={format.par} options={PAR_FEUILLE.map((n) => [n, String(n)])} onChange={(par) => changer({ par })} />
+          <fieldset className="space-y-1">
+            <legend className="text-xs text-muted-foreground">{t("planches_papier")}</legend>
+            <div className="inline-flex rounded-md border border-border p-0.5">
+              {(Object.keys(PAPIERS) as Papier[]).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  aria-pressed={p === format.papier}
+                  onClick={() => setFormat((x) => ({ ...x, papier: p }))}
+                  className={cn("min-w-14 rounded px-3 py-1.5 text-sm", p === format.papier ? "bg-primary text-primary-foreground" : "hover:bg-muted")}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="space-y-1">
+            <legend className="text-xs text-muted-foreground">{t("planches_disposition")}</legend>
+            <div className="flex flex-wrap gap-2">
+              {DISPOSITIONS.map((d) => {
+                const choisie = d.paysage === format.paysage && d.par === format.par;
+                const nom = t("planches_disposition_nom", { orientation: t(d.paysage ? "planches_paysage" : "planches_portrait"), par: d.par });
+                return (
+                  <button
+                    key={`${d.paysage}-${d.par}`}
+                    type="button"
+                    aria-pressed={choisie}
+                    aria-label={nom}
+                    title={nom}
+                    onClick={() => setFormat((x) => ({ ...x, ...d }))}
+                    className={cn("rounded-md border p-1", choisie ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted")}
+                  >
+                    <Pictogramme {...d} />
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
         </div>
         <footer className="flex justify-end gap-2 border-t border-border px-4 py-3">
           <button type="button" onClick={onFerme} className="rounded-md border border-border px-3 py-2 text-sm hover:bg-muted">

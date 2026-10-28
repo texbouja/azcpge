@@ -40,7 +40,10 @@ export async function GET(request: NextRequest) {
       const format = formatDeLAdresse(p);
       const cases = await composer(sourceDesPlanchesDuGroupe({ ...commun, programme }, planches, await lePreambuleDuCentre(c.acteur.base), format), 'pdf', Object.keys(fichiers).length ? fichiers : undefined);
       const pdf = await imposer(cases, format);
-      const nom = `planches-${colle.classe}-${colle.groupe ?? ''}-${semaine}.pdf`.replace(/[^A-Za-z0-9.*-]+/g, '-');
+      // Le jour de la colle et son créneau, en heure murale (Sadik, 28 oct.) :
+      // deux colles de la même semaine ne se disputent plus un nom.
+      const heure = (mural: string) => mural.slice(11, 16).replace(':', 'h');
+      const nom = `planches-${colle.classe}-${colle.groupe ?? ''}-${colle.debut.slice(0, 10)}-${heure(colle.debut)}-${heure(colle.fin)}.pdf`.replace(/[^A-Za-z0-9.*-]+/g, '-').replace(/-+/g, '-');
       return new NextResponse(new Uint8Array(pdf), { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${nom}"`, 'Cache-Control': 'no-store' } });
     } catch (e) {
       if (!(e instanceof CompositionRefusee)) throw e;

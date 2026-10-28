@@ -283,10 +283,12 @@ export function LmsPlanche({
       setRefusDuPdf(corps.detail ?? t("erreur_indisponible"));
       return;
     }
+    // Le nom que le serveur donne : le jour de la colle et son créneau.
+    const nom = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ?? `planches-${semaine}.pdf`;
     const url = URL.createObjectURL(await r.blob());
     const a = document.createElement("a");
     a.href = url;
-    a.download = `planches-${semaine}.pdf`;
+    a.download = nom;
     a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };

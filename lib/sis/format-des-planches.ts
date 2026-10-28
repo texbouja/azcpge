@@ -13,6 +13,18 @@ export interface FormatDesPlanches {
   par: (typeof PAR_FEUILLE)[number];
 }
 
+/**
+ * Les dispositions que la modale propose (Sadik, 28 oct.) : portrait à une,
+ * deux l'une sur l'autre, quatre ; paysage à deux côte à côte, quatre.
+ */
+export const DISPOSITIONS: ReadonlyArray<Pick<FormatDesPlanches, 'paysage' | 'par'>> = [
+  { paysage: false, par: 1 },
+  { paysage: false, par: 2 },
+  { paysage: false, par: 4 },
+  { paysage: true, par: 2 },
+  { paysage: true, par: 4 }
+];
+
 /** Le format d'aujourd'hui depuis 0.22.4 : l'A4 couché, deux planches. */
 export const FORMAT_PAR_DEFAUT: FormatDesPlanches = { papier: 'A4', paysage: true, par: 2 };
 
