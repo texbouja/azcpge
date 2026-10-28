@@ -19,10 +19,16 @@ salon, et qui est du groupe est du salon.
 | brique | rôle | où |
 | --- | --- | --- |
 | **Synapse** | le serveur Matrix | conteneur `synapse`, servi par `matrix.mpstar.ma` (l'API client seule) |
-| **MAS** (Matrix Authentication Service) | l'authentification de Synapse ; **client OIDC du socle**, sans mot de passe à lui | conteneur `mas`, derrière le même hôte |
+| **MAS** (Matrix Authentication Service) | l'authentification de Synapse ; **client OIDC du socle**, sans mot de passe à lui | conteneur `mas`, sous `matrix.mpstar.ma/auth/` (`prefix: /auth`) |
 | **sa base** | PostgreSQL de Synapse et de MAS | conteneur `matrix-db`, à part de `sis-db` |
 | **Element Web** | le client | fichiers statiques, montrés par le module *Discussions* |
 | `mpstar.ma/.well-known/matrix/client` | désigne `matrix.mpstar.ma` | la page d'accueil nginx (pose `root`) |
+
+**Un seul hôte**, `matrix.mpstar.ma` (`nginx/2-matrix.mpstar.ma`) :
+Element à la racine (3130), MAS sous `/auth/` (3131) et pour la
+connexion de compatibilité (3132), Synapse pour `/_matrix` et
+`/_synapse/client` (3133). La fédération et l'administration n'y passent
+pas (404) ; Element ne s'encadre que dans `az.mpstar.ma`.
 
 Les versions se fixent au lot 1, d'après leur documentation, et
 s'épinglent par empreinte. Repères au 28 oct. : Synapse v1.164, MAS

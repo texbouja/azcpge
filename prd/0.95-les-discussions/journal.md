@@ -15,3 +15,15 @@ membres, ou les professeurs et la direction seuls dans les salons de
 promotion et de niveau (annonces). Et le **chiffrement de bout en bout** :
 il cache les messages au serveur, donc à l'admin qui « voit pour
 corriger » (FOUNDATIONS) ; à trancher avant le lot 6.
+
+## 29 oct. 2026
+
+**Question — le DNS (Sadik, 29 oct.).** `matrix.mpstar.ma` est
+enregistré ; il pointe sur l'adresse de la machine.
+
+**Chemin écarté — un hôte `auth.` pour MAS.** La documentation de MAS
+v1.28 montre MAS sur son propre hôte ; elle permet aussi de monter un
+écouteur sous un préfixe (`prefix: /auth`). Un seul hôte suffit donc, et
+pas d'enregistrement DNS de plus. À éprouver au lot 3 : `public_base` en
+`https://matrix.mpstar.ma/auth/`, l'écouteur de compatibilité sans
+préfixe.
