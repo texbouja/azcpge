@@ -1,25 +1,25 @@
-# matrix.mpstar.ma — la pose, sous `root` (Sadik)
+# matrix.mpstar.ma — la pose, par `sudo` (Sadik)
 
 Rien ne tourne encore derrière : les chemins répondront 502 jusqu'aux lots
 3 et 4. Quatre temps :
 
 ```sh
 # 1. Le port 80, pour le certificat
-cp /opt/azcpge/prd/0.95-les-discussions/nginx/1-matrix.mpstar.ma.http /etc/nginx/sites-available/matrix.mpstar.ma
-ln -s /etc/nginx/sites-available/matrix.mpstar.ma /etc/nginx/sites-enabled/matrix.mpstar.ma
-nginx -t && systemctl reload nginx
+sudo cp /opt/azcpge/prd/0.95-les-discussions/nginx/1-matrix.mpstar.ma.http /etc/nginx/sites-available/matrix.mpstar.ma
+sudo ln -s /etc/nginx/sites-available/matrix.mpstar.ma /etc/nginx/sites-enabled/matrix.mpstar.ma
+sudo nginx -t && sudo systemctl reload nginx
 
 # 2. Le certificat (webroot, comme les autres hôtes)
-certbot certonly --webroot -w /var/www/acme -d matrix.mpstar.ma
+sudo certbot certonly --webroot -w /var/www/acme -d matrix.mpstar.ma
 
 # 3. Le site
-cp /opt/azcpge/prd/0.95-les-discussions/nginx/2-matrix.mpstar.ma /etc/nginx/sites-available/matrix.mpstar.ma
-nginx -t && systemctl reload nginx
+sudo cp /opt/azcpge/prd/0.95-les-discussions/nginx/2-matrix.mpstar.ma /etc/nginx/sites-available/matrix.mpstar.ma
+sudo nginx -t && sudo systemctl reload nginx
 
 # 4. Le .well-known de mpstar.ma (le fichier entier, un bloc ajouté)
-cp /etc/nginx/sites-available/mpstar.ma /root/mpstar.ma.avant-0.95
-cp /opt/azcpge/prd/0.95-les-discussions/nginx/3-mpstar.ma /etc/nginx/sites-available/mpstar.ma
-nginx -t && systemctl reload nginx
+sudo cp /etc/nginx/sites-available/mpstar.ma /root/mpstar.ma.avant-0.95
+sudo cp /opt/azcpge/prd/0.95-les-discussions/nginx/3-mpstar.ma /etc/nginx/sites-available/mpstar.ma
+sudo nginx -t && sudo systemctl reload nginx
 ```
 
 Vérification, depuis la machine :
