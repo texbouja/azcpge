@@ -120,3 +120,11 @@ le code d'Element Web v1.12.33, KaTeX `^0.18`). C'est une fonction
 - **Les appels** audio et vidéo (Element Call, LiveKit) : un chantier à
   part, s'ils sont demandés.
 - **Les ponts** vers d'autres messageries.
+
+## État — 29 oct. 2026
+
+Lot 2 posé par Sadik et vérifié : le certificat de `matrix.mpstar.ma`
+(jusqu'au 26 janv. 2027) ; le port 80 renvoie au 443 ;
+`mpstar.ma/.well-known/matrix/client` en JSON, ouvert au CORS ; la
+fédération et l'administration en 404 ; le reste en 502, rien ne tournant
+encore derrière ; la page d'accueil de `mpstar.ma` intacte.
