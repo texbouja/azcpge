@@ -1,0 +1,17 @@
+# 0.95 — Journal
+
+## 28 oct. 2026
+
+**Question — les arbitrages (Sadik, 28 oct.).** Nom du serveur
+`mpstar.ma` ; Element dans le socle ; promotions, niveaux, professeurs,
+matière-niveau et direction reconduits ; le web seul d'abord.
+
+**Contradiction — plus de dizaine libre.** Les dizaines `0.10` à `0.90`
+sont prises ; un module neuf ne trouve pas la sienne dans `0.xx`. Le
+chantier prend `0.95`, qui laisse `0.96`–`0.99` à ses suites.
+
+**Question — ouverte : qui écrit dans les salons de groupe ?** Tous les
+membres, ou les professeurs et la direction seuls dans les salons de
+promotion et de niveau (annonces). Et le **chiffrement de bout en bout** :
+il cache les messages au serveur, donc à l'admin qui « voit pour
+corriger » (FOUNDATIONS) ; à trancher avant le lot 6.
