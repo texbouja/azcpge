@@ -16,3 +16,17 @@ ne ferme rien. À confirmer.
 **Contradiction — rien à reprendre.** En ligne au 28 oct. : aucun sujet
 encadré, aucun encadrant ajouté, aucune demande. Le changement de modèle
 ne déplace aucune donnée.
+
+**Chemin écarté — la recette par *Voir comme*.** Il exige l'accord
+d'assistance de la personne regardée (0.16.2), et la démonstration n'est
+plus en base. Les gestes sont éprouvés en base, dans une transaction
+annulée (`scripts/az/tipe-epreuve-encadrement.ts`) ; les écrans de l'élève
+et du professeur, au téléphone, sur la réponse de la direction refaite
+(`tutoriel-du-temps-captures.ts tipe`). Reste à voir avec un vrai élève et
+un vrai professeur.
+
+**Contradiction — l'effacement de `tipe_encadrants` refusé.** La migration
+`DROP TABLE` (vide, plus lue depuis la bascule du 28 oct.) a été refusée
+par la garde de l'agent. Retirée du dépôt pour qu'aucun passage de
+migrations ne l'applique en silence ; la table reste, sans usage, avec sa
+déclaration dans `db/schema/tipe.ts`. À passer avec l'accord de Sadik.
