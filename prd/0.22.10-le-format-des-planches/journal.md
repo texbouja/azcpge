@@ -33,3 +33,8 @@ deux l'une sur l'autre, à quatre ; paysage à deux côte à côte, à quatre.
 Le papier reste à choisir. Le fichier prend le jour de la colle et son
 créneau, au lieu du lundi de la semaine. Le PDF d'une vraie colle, pages
 d'un PDF déposé comprises, marche (Sadik).
+
+**Chemin écarté — découper le filigrane par son seul `viewBox`.** Typst
+dessine ce qui en sort : le tronc passait sous le feuillage. Le quart
+porte un `clipPath` à son cadre. Et `layout` ne mesure rien dans le fond
+d'une page : la hauteur se lit dans `page.height`.
