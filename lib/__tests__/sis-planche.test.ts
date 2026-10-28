@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { caseDuFormat, creneauAffiche, FORMAT_PAR_DEFAUT, formatDeLAdresse, sourceDeLaPlanche, sourceDesPlanchesDuGroupe, sourceDuDocument } from '@/lib/sis/planche';
+import { caseDuFormat, FORMAT_PAR_DEFAUT, formatDeLAdresse } from '@/lib/sis/format-des-planches';
+import { creneauAffiche, sourceDeLaPlanche, sourceDesPlanchesDuGroupe, sourceDuDocument } from '@/lib/sis/planche';
 import { composer } from '@/lib/sis/typst';
 import { pagesDuPdf } from '@/lib/sis/pages-pdf';
 import { imposer } from '@/lib/sis/imposition';

@@ -1,6 +1,7 @@
 import { composer } from '@/lib/sis/typst';
 import { pagesDuPdf } from '@/lib/sis/pages-pdf';
-import { sourceDeLImposition, type FormatDesPlanches } from '@/lib/sis/planche';
+import { sourceDeLImposition } from '@/lib/sis/planche';
+import type { FormatDesPlanches } from '@/lib/sis/format-des-planches';
 
 /**
  * **La feuille imposée** (0.22.10) — le PDF des cases, posé `par` par

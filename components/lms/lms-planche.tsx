@@ -19,6 +19,8 @@ import { RichTextEditor } from "@/components/email/rich-text-editor";
 import { PlancheHtml } from "@/components/lms/planche-html";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
+import { FenetreFormatDesPlanches } from "@/components/lms/format-des-planches";
+import { formatEnAdresse, type FormatDesPlanches } from "@/lib/sis/format-des-planches";
 
 // CodeMirror ne se charge qu'ici, et qu'au besoin.
 const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
@@ -124,6 +126,7 @@ export function LmsPlanche({
   const [enregistree, setEnregistree] = useState(false);
   /** Ce que le PDF a refusé, dit à l'endroit de l'aperçu. */
   const [refusDuPdf, setRefusDuPdf] = useState<string | null>(null);
+  const [choixDuFormat, setChoixDuFormat] = useState(false);
   /** Le compte où vit le dépôt (`lms`) : ses fichiers s'y lisent pour l'aperçu. */
   const [compteDuDepot, setCompteDuDepot] = useState<string | null>(null);
   const [vue, setVue] = useState<"saisie" | "apercu">("saisie");
@@ -263,17 +266,18 @@ export function LmsPlanche({
   const ligneDuProgramme = programme?.notions.map((n) => n.texte.trim()).filter(Boolean).join(" ; ") || null;
 
   /**
-   * **Les planches du groupe, à imprimer** (lot 7.3) : un seul PDF, A4 paysage,
-   * une colonne par élève. Ce qui attend d'être enregistré part d'abord : le
+   * **Les planches du groupe, à imprimer** (lot 7.3) : un seul PDF, au format
+   * choisi (0.22.10). Ce qui attend d'être enregistré part d'abord : le
    * document dit ce que l'écran montre.
    */
-  const telechargerLePdf = async () => {
+  const telechargerLePdf = async (format: FormatDesPlanches) => {
     setRefusDuPdf(null);
     if (aEnregistrer.length || enVol.current) {
       if (enVol.current) await enVol.current;
       if (aEnregistrer.length && !(await enregistrerRef.current())) return;
     }
-    const r = await apiFetch(`/api/lms/colles/planches/groupe?creneau=${encodeURIComponent(creneauId)}&semaine=${semaine}`, { headers: getActiveAccountSlotHeaders() });
+    const r = await apiFetch(`/api/lms/colles/planches/groupe?creneau=${encodeURIComponent(creneauId)}&semaine=${semaine}&${formatEnAdresse(format)}`, { headers: getActiveAccountSlotHeaders() });
+    setChoixDuFormat(false);
     if (!r.ok) {
       const corps = (await r.json().catch(() => ({}))) as { detail?: string; error?: string };
       setRefusDuPdf(corps.detail ?? t("erreur_indisponible"));
@@ -369,6 +373,7 @@ export function LmsPlanche({
   return (
     <div className="flex h-full min-h-0 w-full flex-col bg-background">
       <ConfirmDialog {...confirmation} />
+      {choixDuFormat && <FenetreFormatDesPlanches onTelecharger={telechargerLePdf} onFerme={() => setChoixDuFormat(false)} />}
         {entete((suite) => void fermer(suite))}
 
         {!charge ? (
@@ -566,7 +571,7 @@ export function LmsPlanche({
               <button type="button" onClick={() => setVue(vue === "apercu" ? "saisie" : "apercu")} className="rounded-md border border-border px-3 py-2 text-sm hover:bg-muted lg:hidden">
                 {t(vue === "apercu" ? "planche_saisie" : "planche_apercu")}
               </button>
-              <button type="button" onClick={telechargerLePdf} title={t("planche_pdf_titre")} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted">
+              <button type="button" onClick={() => setChoixDuFormat(true)} title={t("planche_pdf_titre")} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted">
                 <Download className="w-4 h-4" />
                 PDF
               </button>
