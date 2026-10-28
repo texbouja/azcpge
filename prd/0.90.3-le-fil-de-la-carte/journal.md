@@ -17,3 +17,6 @@ chez les élèves seuls, sans cartes ; les commentaires en bas de page.
 0153 ; 0154 (`mon_tipe` pour `eleve`), encore dans l'arbre sans commit,
 est partie avec. Additive : le code en ligne ne connaît pas l'écran et
 l'ignore jusqu'à la bascule.
+
+**Question — 0155, après la bascule.** Le retrait de `tipe_suivi` à
+l'élève attend que Sadik passe la migration, comme 0153.
