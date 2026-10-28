@@ -84,10 +84,11 @@
 }
 
 /// **Le filigrane**, en bas à droite de la page, contre ses bords : le
-/// feuillage de l'arbre (Sadik, 28 oct.), ses coupes sur les bords, monté jusqu'au tiers bas, sous un
-/// voile blanc pour qu'il reste un fond et que le texte passe devant. La
-/// page, ou la case d'une planche, donne sa hauteur (`page.height`, lue dans
-/// le contexte : `layout` n'y mesure rien).
+/// feuillage de l'arbre (Sadik, 28 oct.), ses coupes sur les bords, monté
+/// jusqu'au tiers bas, sous un voile blanc pour qu'il reste un fond et que
+/// le texte passe devant — à 94 % (Sadik, 28 oct. : deux fois moins visible
+/// qu'à 88 %). La page, ou la case d'une planche, donne sa hauteur
+/// (`page.height`, lue dans le contexte : `layout` n'y mesure rien).
 #let filigrane() = context {
   let i = _images.final()
   if "filigrane" in i {
@@ -95,7 +96,7 @@
     let t = measure(im)
     place(bottom + right, box(width: t.width, height: t.height, {
       im
-      place(top + left, rect(width: t.width, height: t.height, fill: white.transparentize(12%), stroke: none))
+      place(top + left, rect(width: t.width, height: t.height, fill: white.transparentize(6%), stroke: none))
     }))
   }
 }
