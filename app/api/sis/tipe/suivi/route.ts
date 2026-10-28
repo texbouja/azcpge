@@ -48,6 +48,7 @@ export async function GET(request: NextRequest) {
       vue: r.vue,
       tranche: r.tranche,
       repond: r.repond,
+      moi: r.moi,
       choix,
       ecrit: r.vue === 'eleve' && verdict.garde.peut(ECRAN_DU_SUIVI, 'ecrire'),
       pieces
