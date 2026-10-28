@@ -21,7 +21,7 @@ import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
  * écrit son titre, dépose ses pièces et choisit son encadrant. Sous les
  * pièces, le fil de l'élève et de son encadrant (0.90.3).
  */
-interface Carte {
+export interface Carte {
   eleveId: string;
   prenom: string;
   nom: string;
@@ -35,13 +35,13 @@ interface Carte {
   messages: number;
 }
 
-interface Choix {
+export interface Choix {
   jusquA: string | null;
   ouvert: boolean;
   encadrants: Array<{ personneId: string; prenom: string; nom: string; matiereId: string; eleves: number }>;
 }
 
-interface Echeance {
+export interface Echeance {
   id: string;
   libelle: string;
   sorte: string | null;
@@ -53,7 +53,7 @@ interface Echeance {
   classeIds: string[];
 }
 
-interface Piece {
+export interface Piece {
   id: string;
   nom: string;
   type: string | null;
@@ -62,7 +62,7 @@ interface Piece {
   blobId: string | null;
 }
 
-interface Etat {
+export interface Etat {
   annee: string;
   maintenant: string;
   vue: "direction" | "encadrant" | "eleve" | null;
@@ -81,14 +81,14 @@ interface Etat {
 const court = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
 /** `AAAA-MM-JJ HH:MM` → `JJ/MM HH:MM`. */
 const quand = (murale: string) => `${court(murale.slice(0, 10))} ${murale.slice(11, 16)}`;
-const cloture = (e: Echeance) => `${e.finLe} ${e.heureFin.slice(0, 5)}`;
+export const cloture = (e: Echeance) => `${e.finLe} ${e.heureFin.slice(0, 5)}`;
 
-export function TipeSuivi() {
-  const t = useTranslations("sis");
+/** Le suivi TIPE de qui regarde, et ses gestes — *Suivi des élèves* et *Mon TIPE*. */
+export function useSuiviTipe(auChargement?: (e: Etat) => void) {
   const [etat, setEtat] = useState<Etat | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [classe, setClasse] = useEtatDeLEcran("classe");
-  const [ouverte, setOuverte] = useState<string | null>(null);
+  const auChargementRef = useRef(auChargement);
+  auChargementRef.current = auChargement;
 
   const charger = useCallback(async () => {
     try {
@@ -99,7 +99,7 @@ export function TipeSuivi() {
       }
       const e = (await r.json()) as Etat;
       setEtat(e);
-      if (e.vue === "eleve") setOuverte(e.cartes[0]?.eleveId ?? null);
+      auChargementRef.current?.(e);
     } catch {
       setErreur("indisponible");
     }
@@ -127,6 +127,23 @@ export function TipeSuivi() {
     },
     [charger]
   );
+
+  /** Le compte des messages d'une carte, tenu par son fil. */
+  const compter = useCallback(
+    (eleveId: string, n: number) => setEtat((e) => e && { ...e, cartes: e.cartes.map((x) => (x.eleveId === eleveId ? { ...x, messages: n } : x)) }),
+    []
+  );
+
+  return { etat, erreur, charger, geste, compter };
+}
+
+export function TipeSuivi() {
+  const t = useTranslations("sis");
+  const [classe, setClasse] = useEtatDeLEcran("classe");
+  const [ouverte, setOuverte] = useState<string | null>(null);
+  const { etat, erreur, charger, geste, compter } = useSuiviTipe((e) => {
+    if (e.vue === "eleve") setOuverte(e.cartes[0]?.eleveId ?? null);
+  });
 
   const nomDeClasse = useMemo(() => new Map((etat?.classes ?? []).map((c) => [c.id, c.nom])), [etat]);
   const nomDeMatiere = useMemo(() => new Map((etat?.matieres ?? []).map((m) => [m.id, m.nom])), [etat]);
@@ -257,7 +274,8 @@ export function TipeSuivi() {
                       prochaine={p}
                       onGeste={geste}
                       onRecharge={charger}
-                      onMessages={(n) => setEtat((e) => e && { ...e, cartes: e.cartes.map((x) => (x.eleveId === c.eleveId ? { ...x, messages: n } : x)) })}
+                      onMessages={(n) => compter(c.eleveId, n)}
+                      className="border-t border-border px-3 py-3"
                     />
                   )}
                 </section>
@@ -270,7 +288,7 @@ export function TipeSuivi() {
   );
 }
 
-function Detail({
+export function Detail({
   carte,
   etat,
   echeances,
@@ -278,6 +296,7 @@ function Detail({
   onGeste,
   onRecharge,
   onMessages,
+  className,
 }: {
   carte: Carte;
   etat: Etat;
@@ -286,6 +305,7 @@ function Detail({
   onGeste: (corps: Record<string, unknown>) => Promise<boolean>;
   onRecharge: () => Promise<void>;
   onMessages: (n: number) => void;
+  className?: string;
 }) {
   const t = useTranslations("sis");
   const client = useAuthStore((s) => s.client);
@@ -366,7 +386,7 @@ function Detail({
   );
 
   return (
-    <div className="space-y-4 border-t border-border px-3 py-3">
+    <div className={cn("space-y-4", className)}>
       <ConfirmDialog {...confirmation} />
       {eleve && (
         <form

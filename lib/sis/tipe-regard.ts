@@ -1,7 +1,9 @@
 import { and, eq } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { tipeSujets } from '@/db/schema';
-import type { Garde } from '@/lib/sis/garde';
+import type { NextRequest } from 'next/server';
+import { exigerEcran, type Garde, type Verdict } from '@/lib/sis/garde';
+import type { AccesEcran } from '@/lib/sis/rbac';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { tientLeTemps } from '@/lib/sis/portee';
@@ -11,6 +13,17 @@ import { estEleveDuTipe, type Regard } from '@/lib/sis/tipe-suivi';
 type Base = ReturnType<typeof baseSis>;
 
 export const ECRAN_DU_SUIVI = 'tipe_suivi';
+/** *Mon TIPE* (0.90.3) : l'écran de l'élève, qui partage les routes du suivi. */
+export const ECRAN_DE_L_ELEVE = 'mon_tipe';
+
+/** Le suivi TIPE s'ouvre par l'un ou l'autre écran : *Suivi des élèves*, ou *Mon TIPE*. */
+export async function exigerLeTipe(request: NextRequest, action: string, minimum: AccesEcran = 'lecture'): Promise<Verdict> {
+  const suivi = await exigerEcran(request, ECRAN_DU_SUIVI, action, minimum);
+  return suivi.ok ? suivi : exigerEcran(request, ECRAN_DE_L_ELEVE, action, minimum);
+}
+
+/** L'élève écrit sa carte : titre, pièces, demande. */
+export const ecritSaCarte = (garde: Garde) => garde.peut(ECRAN_DE_L_ELEVE, 'ecrire') || garde.peut(ECRAN_DU_SUIVI, 'ecrire');
 
 export interface RegardDuCompte {
   annee: string;

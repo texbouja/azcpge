@@ -9,3 +9,11 @@ masque, sans écrire ; le fil reste à deux. À confirmer.
 --appliquer` a été refusé par la garde de l'agent. Sans elle, le fil se
 lit mais le premier message échoue (contrainte de nature) : la bascule
 attend la migration, passée par Sadik ou avec son accord.
+
+**Question — l'écran de l'élève (Sadik, 28 oct.).** « Mon TIPE », monté
+chez les élèves seuls, sans cartes ; les commentaires en bas de page.
+
+**Contradiction — 0154 passée avec 0153.** Sadik a lancé la migration de
+0153 ; 0154 (`mon_tipe` pour `eleve`), encore dans l'arbre sans commit,
+est partie avec. Additive : le code en ligne ne connaît pas l'écran et
+l'ignore jusqu'à la bascule.

@@ -10,10 +10,9 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { baseSis } from '@/db/client';
-import { exigerEcran } from '@/lib/sis/garde';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
-import { ECRAN_DU_SUIVI, regardDuCompte } from '@/lib/sis/tipe-regard';
+import { ecritSaCarte, exigerLeTipe, regardDuCompte } from '@/lib/sis/tipe-regard';
 import { choixDeLEleve, demander, ecrireLeTitre, lireLeSuivi, retirerLaDemande, trancher } from '@/lib/sis/tipe-suivi';
 import { piecesDe } from '@/lib/sis/tipe-pieces';
 import { suivreLesDeplacements } from '@/lib/sis/tipe-dossiers';
@@ -30,7 +29,7 @@ import { logger } from '@/lib/logger';
 const texte = (v: unknown) => (typeof v === 'string' ? v : '');
 
 export async function GET(request: NextRequest) {
-  const verdict = await exigerEcran(request, ECRAN_DU_SUIVI, 'consulter');
+  const verdict = await exigerLeTipe(request, 'consulter');
   if (!verdict.ok) return verdict.reponse;
   try {
     const base = baseSis();
@@ -50,7 +49,7 @@ export async function GET(request: NextRequest) {
       repond: r.repond,
       moi: r.moi,
       choix,
-      ecrit: r.vue === 'eleve' && verdict.garde.peut(ECRAN_DU_SUIVI, 'ecrire'),
+      ecrit: r.vue === 'eleve' && ecritSaCarte(verdict.garde),
       pieces
     });
   } catch (error) {
@@ -61,7 +60,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const verdict = await exigerEcran(request, ECRAN_DU_SUIVI, 'consulter');
+  const verdict = await exigerLeTipe(request, 'consulter');
   if (!verdict.ok) return verdict.reponse;
   const { garde } = verdict;
   const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
@@ -96,7 +95,7 @@ export async function POST(request: NextRequest) {
       const creds = await getStalwartCredentials(request);
       if (creds && d) {
         const avis = avisDeReponse({ encadrant, matiere: d.matiere, issue });
-        await expedierCourrier(creds, { destinataire: d.eleve, sujet: avis.sujet, corps: avis.corps, lien: '/sis/tipe-suivi' }).catch((error) =>
+        await expedierCourrier(creds, { destinataire: d.eleve, sujet: avis.sujet, corps: avis.corps, lien: '/sis/mon-tipe' }).catch((error) =>
           logger.warn('TIPE : la réponse à une demande n’est pas partie', { error: error instanceof Error ? error.message : 'inconnu' })
         );
       }
@@ -104,7 +103,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Le reste est le geste de l'élève, sur sa carte.
-    if (r.vue !== 'eleve' || !r.moi || !garde.peut(ECRAN_DU_SUIVI, 'ecrire')) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+    if (r.vue !== 'eleve' || !r.moi || !ecritSaCarte(garde)) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     if (geste === 'titre') {
       await ecrireLeTitre(base, r.annee, r.moi, texte(corps.titre));
       await trace('TIPE : titre écrit', r.moi);

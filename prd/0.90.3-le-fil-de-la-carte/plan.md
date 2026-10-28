@@ -25,10 +25,22 @@ avec les mentions et les réponses de 0.23.1.
 **La carte repliée** montre le nombre de messages, à côté de celui des
 pièces.
 
-## 2. Les lots
+## 2. Mon TIPE
+
+L'élève n'a qu'une carte : *Suivi des élèves*, qui la présente parmi
+d'autres, ne lui convient pas (Sadik, 28 oct.). Il a **son écran, *Mon
+TIPE*** — sa carte à plat : encadrant, titre, échéances, pièces, et **le
+fil en bas de page**. Les routes du suivi s'ouvrent par l'un ou l'autre
+écran ; l'avis d'un message ou d'une réponse mène l'élève à *Mon TIPE*.
+*Suivi des élèves* reste à la direction et aux encadrants.
+
+## 3. Les lots
 
 1. **La base** — `tipe` parmi les natures de fil. Additive, passée avant
    la bascule.
 2. **La route et l'écran** — `/api/sis/tipe/fil?eleve=` ; le fil sous
    *Pièces* ; le compte sur la carte ; vérifié sur un téléphone.
-3. **En ligne** — bascule ; recette.
+3. **Mon TIPE** — l'écran de l'élève et ses droits (`mon_tipe`,
+   additive, avant la bascule) ; vérifié sur un téléphone.
+4. **En ligne** — bascule ; recette ; puis l'élève quitte *Suivi des
+   élèves* (ses lignes `tipe_suivi` retirées, après la bascule).

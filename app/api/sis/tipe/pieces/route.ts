@@ -7,10 +7,9 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { baseSis } from '@/db/client';
-import { exigerEcran } from '@/lib/sis/garde';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { echec } from '@/lib/lms/reponses';
-import { ECRAN_DU_SUIVI, litLaCarte, regardDuCompte } from '@/lib/sis/tipe-regard';
+import { exigerLeTipe, litLaCarte, regardDuCompte } from '@/lib/sis/tipe-regard';
 import { deposer, PieceRefusee, piecesDe, retirer } from '@/lib/sis/tipe-pieces';
 import { tracer } from '@/lib/sis/trace';
 
@@ -18,7 +17,7 @@ const texte = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 const refus = (e: unknown) => (e instanceof PieceRefusee ? NextResponse.json({ error: e.code }, { status: 409 }) : echec(e));
 
 export async function GET(request: NextRequest) {
-  const verdict = await exigerEcran(request, ECRAN_DU_SUIVI, 'consulter');
+  const verdict = await exigerLeTipe(request, 'consulter');
   if (!verdict.ok) return verdict.reponse;
   try {
     const base = baseSis();
@@ -32,7 +31,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const verdict = await exigerEcran(request, ECRAN_DU_SUIVI, 'ecrire', 'ecriture');
+  const verdict = await exigerLeTipe(request, 'ecrire', 'ecriture');
   if (!verdict.ok) return verdict.reponse;
   const creds = await getStalwartCredentials(request);
   if (!creds) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
@@ -54,7 +53,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const verdict = await exigerEcran(request, ECRAN_DU_SUIVI, 'ecrire', 'ecriture');
+  const verdict = await exigerLeTipe(request, 'ecrire', 'ecriture');
   if (!verdict.ok) return verdict.reponse;
   const creds = await getStalwartCredentials(request);
   if (!creds) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });

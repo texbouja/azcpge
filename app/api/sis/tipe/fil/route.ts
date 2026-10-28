@@ -11,12 +11,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { and, eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { personnes, tipeSujets } from '@/db/schema';
-import { exigerEcran } from '@/lib/sis/garde';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { origineDe } from '@/lib/lms/origine';
 import { tracer } from '@/lib/sis/trace';
-import { ECRAN_DU_SUIVI, litLaCarte, regardDuCompte } from '@/lib/sis/tipe-regard';
+import { exigerLeTipe, litLaCarte, regardDuCompte } from '@/lib/sis/tipe-regard';
 import { corriger, ecrire, leFil, lesMessages, masquer, ouvrirLeFil } from '@/lib/fils/fils-en-base';
 import { lireLeTexte } from '@/lib/fils/regles';
 import { aviserDuMessage } from '@/lib/fils/avis';
@@ -26,7 +25,7 @@ import { echec } from '@/lib/lms/reponses';
 const NATURE = 'tipe';
 
 async function charger(request: NextRequest) {
-  const verdict = await exigerEcran(request, ECRAN_DU_SUIVI, 'consulter');
+  const verdict = await exigerLeTipe(request, 'consulter');
   if (!verdict.ok) return { reponse: verdict.reponse } as const;
   const base = baseSis();
   const r = await regardDuCompte(base, verdict.garde);
@@ -56,6 +55,8 @@ async function charger(request: NextRequest) {
     ecrit,
     moderateur: r.vue !== 'eleve',
     autre,
+    // L'avis va à l'autre : l'élève le lit dans *Mon TIPE*.
+    ouvrir: r.vue === 'eleve' ? '/sis/tipe-suivi' : '/sis/mon-tipe',
     libelle: `TIPE — ${eleve ? `${eleve.prenom} ${eleve.nom}` : ''}`.trim(),
     lisent: lisentPar(async (a) => lus.has(a)),
     role: verdict.garde.session.roles[0] ?? 'inconnu'
@@ -91,7 +92,7 @@ export async function POST(request: NextRequest) {
 
     // L'avis à l'autre, et à qui l'on répond.
     const origine = origineDe(request);
-    await aviserDuMessage({ base: c.base, creds: await getStalwartCredentials(request), filId: fil.id, ecrivain: c.adresse, de: c.libelle, lien: `${origine}/sis/tipe-suivi`, ouvrir: '/sis/tipe-suivi', auteurs: c.autre ? [c.autre] : [], reponduA, cites: await adressesCitees(c.base, lu.texte, c.lisent) });
+    await aviserDuMessage({ base: c.base, creds: await getStalwartCredentials(request), filId: fil.id, ecrivain: c.adresse, de: c.libelle, lien: `${origine}${c.ouvrir}`, ouvrir: c.ouvrir, auteurs: c.autre ? [c.autre] : [], reponduA, cites: await adressesCitees(c.base, lu.texte, c.lisent) });
     return NextResponse.json({ id: messageId }, { status: 201 });
   } catch (error) {
     return echec(error);

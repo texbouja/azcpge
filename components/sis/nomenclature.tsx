@@ -392,10 +392,18 @@ const TIPE_ENCADREMENT: EcranSis = {
   vide: "tipe_vide",
 };
 
-/** *Suivi des élèves* : les cartes TIPE — la direction, l'encadrant, l'élève. */
+/** *Suivi des élèves* : les cartes TIPE — la direction, l'encadrant. */
 const TIPE_SUIVI: EcranSis = {
   id: "tipe_suivi",
   href: "/sis/tipe-suivi",
+  icone: Lightbulb,
+  vide: "tipe_vide",
+};
+
+/** *Mon TIPE* (0.90.3) : l'écran de l'élève — sa carte, à plat. */
+const MON_TIPE: EcranSis = {
+  id: "mon_tipe",
+  href: "/sis/mon-tipe",
   icone: Lightbulb,
   vide: "tipe_vide",
 };
@@ -465,6 +473,7 @@ export const ECRANS: EcranSis[] = [
   AUDIMAT,
   TIPE_ENCADREMENT,
   TIPE_SUIVI,
+  MON_TIPE,
   FICHE
 ];
 
@@ -493,7 +502,7 @@ export const THEMES: ThemeSis[] = [
    * observe, hors de la vie des classes.
    */
   /** **Le TIPE** (0.90) : un domaine à lui, qui aura ses suites. */
-  { id: "tipe", ecrans: [TIPE_SUIVI, TIPE_ENCADREMENT] },
+  { id: "tipe", ecrans: [MON_TIPE, TIPE_SUIVI, TIPE_ENCADREMENT] },
   { id: "gestion", ecrans: [RECLAMATIONS, JOURNAL, AUDIMAT] },
   { id: "moi", ecrans: [FICHE] },
 ];
