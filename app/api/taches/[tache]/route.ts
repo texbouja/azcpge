@@ -16,6 +16,7 @@ import { sujetsDansFichiers } from '@/lib/taches/sujets-dans-fichiers';
 import { poserDansFiles } from '@/lib/taches/poser-dans-files';
 import { joindreAuMur } from '@/lib/taches/joindre-au-mur';
 import { tipeDossiers } from '@/lib/taches/tipe-dossiers';
+import { alignerLesDiscussions } from '@/lib/discussions/aligner';
 
 /**
  * POST /api/taches/<tache>[?pour-de-vrai=1] — **les tâches du socle**
@@ -43,6 +44,8 @@ const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   'horloge': battre,
   // Les deux suivantes passent par l'horloge ; appelables ici à la main.
   'plafonds': alignerLesPlafonds,
+  // Les comptes et les salons des discussions (0.95).
+  'discussions': alignerLesDiscussions,
   'roles': (ctx) => reconcilier(ctx.journal, ctx.pourDeVrai),
   // Ponctuelle, avant le lancement du 5 oct. 2026 : les courriels des essais.
   'purger-les-avis': purgerLesAvis,

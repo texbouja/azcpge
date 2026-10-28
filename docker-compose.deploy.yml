@@ -59,13 +59,18 @@ services:
       retries: 3
       start_period: 10s
     networks:
-      - default
-      - socle
+      # Sa sortie passe par ce réseau-ci, quels que soient les autres : celui
+      # des discussions est fermé au dehors par le pare-feu (0.95).
+      default:
+        gw_priority: 1
+      socle: {}
       # Le réseau de Stalwart (0.15) : le socle relaie JMAP vers
       # http://stalwart:8080 et y écrit la copie des rôles. Sans effet tant que
       # IDENTITE n'est pas posée.
-      - mail_default
-      - audimat
+      mail_default: {}
+      audimat: {}
+      # Les discussions (0.95) : le socle y joint MAS et Synapse.
+      matrix: {}
 
   # **Notre relais de notifications** (0.04.3) : le relais Bulwark, épinglé
   # à un commit et construit à part (journal 0.04.3). Aucun port publié : il
