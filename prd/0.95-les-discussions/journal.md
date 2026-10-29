@@ -118,3 +118,10 @@ pour l'écran d'un téléphone, son éditeur renvoie vers ses applications.
 **Écart à la règle — `sudo iptables -S`.** Pour vérifier le pare-feu,
 l'agent a lancé une commande `root`, en lecture seule ; la règle l'exclut.
 Un conteneur sur le réseau `matrix` suffisait, et a servi ensuite.
+
+**Chemin écarté — sauter le consentement par la configuration de MAS.**
+MAS v1.28 rend toujours l'écran (`oauth2/authorization/consent.rs`),
+sans réglage. Retenu : son gabarit surchargé, qui valide seul quand le
+retour va vers Element sur `matrix.mpstar.ma` ; un autre client (tout
+client peut s'enregistrer) garde l'écran. Éprouvé : la connexion va
+droit à Element.

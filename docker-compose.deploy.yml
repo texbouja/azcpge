@@ -310,6 +310,8 @@ services:
       - '127.0.0.1:3132:8081'
     volumes:
       - ./exploitation/matrix/mas/config.yaml:/config/config.yaml:ro
+      # Le consentement d'Element, validé seul (gabarit surchargé, chantier 0.95).
+      - ./exploitation/matrix/mas/gabarits/consent.html:/usr/local/share/mas-cli/templates/pages/consent.html:ro
       - /opt/secrets/matrix/mas-secrets.yaml:/secrets/mas-secrets.yaml:ro
       - /opt/secrets/matrix/mas-synapse-secret:/secrets/mas-synapse-secret:ro
       - /opt/secrets/matrix/socle-client-secret:/secrets/socle-client-secret:ro
