@@ -161,3 +161,18 @@ d'Element, dans la sonde ; ce qui éprouve la saisie du même coup.
 création (Element le fait pour une conversation à deux, `docs/e2ee.md`)
 ne pourrait plus en ouvrir aucune. Retenu : `on_create_room`
 retire l'état de chiffrement, la conversation naît en clair.
+
+**Chemin écarté — les notifications du socle comme repli.** Proposé :
+Synapse pousse au socle par le réseau interne, le socle relaie par son
+relais VAPID (0.04.3). Sadik : ces notifications ne tiennent pas (elles
+se désactivent seules) et ne couvrent que le courrier ; ce n'est pas un
+repli. Hors de ce chantier.
+
+**Question — les notifications d'Element X sur iPhone.** Lu dans son code
+(`NotificationService.swift`, `AppSettings.swift`, branche `main`) : le
+pusher pointe sur `https://matrix.org/_matrix/push/v1/notify`, au format
+`event_id_only`, notification `mutable-content` que l'extension de
+l'application remplit en lisant notre serveur. Le texte ne sort pas ; la
+passerelle et Apple voient l'identifiant du message et du salon, les
+compteurs de non-lus, le jeton de l'appareil. Ouvrir cette sortie à
+Synapse : à Sadik.
