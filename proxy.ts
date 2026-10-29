@@ -323,10 +323,19 @@ export async function proxy(request: NextRequest) {
     // Adresse invalide : la CSP ne bouge pas, les cellules restent du code.
   }
 
+  // Les discussions (0.95) : Element, encadré par l'écran Discussions.
+  let discussionsOrigin = "";
+  try {
+    const discussionsUrl = configManager.get<string>("discussionsUrl", "").trim();
+    if (discussionsUrl) discussionsOrigin = new URL(discussionsUrl).origin;
+  } catch {
+    // Adresse invalide : la CSP ne bouge pas, l'écran reste vide.
+  }
+
   const frameOrigins: string[] = [];
   const seenFrameOrigins = new Set<string>();
   // Les vidéos (0.67) : le lecteur YouTube en confidentialité renforcée, chargé au clic.
-  for (const origin of [...pluginFrameOrigins, ...managedAppFrameOrigins, ...appFrameOrigins, ...(wopiOrigin ? [wopiOrigin] : []), ...(pythonExecOrigin ? [pythonExecOrigin] : []), ORIGINE_DU_LECTEUR]) {
+  for (const origin of [...pluginFrameOrigins, ...managedAppFrameOrigins, ...appFrameOrigins, ...(wopiOrigin ? [wopiOrigin] : []), ...(pythonExecOrigin ? [pythonExecOrigin] : []), ...(discussionsOrigin ? [discussionsOrigin] : []), ORIGINE_DU_LECTEUR]) {
     const key = origin.toLowerCase();
     if (seenFrameOrigins.has(key)) continue;
     seenFrameOrigins.add(key);
