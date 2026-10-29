@@ -42,20 +42,6 @@ les colles ils voient les créneaux (horaires et profs). S'ils peuvent
 sélectionner une classe en particulier depuis la sidebar, ce sera
 parfait. 3. Les calendriers de classe seraient le moyen de permettre aux
 staff de sélectionner une classe. 4. Idée intéressante mais non
-prioritaire. L'information étant disponible ailleurs. » Conséquence
-tirée au plan (§ 4) : les calendriers de classe passent chez `diffuseur@`.
-
-**Question → réponse (Sadik)** : « 1. Les élèves aussi profitent du
-système. Leurs colles bougent et c'est contre-intuitif de leur montrer des
-séances de colles figées qui ne les concernent pas. 2. La direction et la
-scolarité n'ont pas d'emploi du temps dynamique, ils travaillent aux
-heures de bureau. Le calendrier ne doit pas montrer leurs charges (qui
-sont prévisibles), il doit leur permettre de contrôler le déroulement des
-cours dans l'établissement. Ils doivent voir tous les calendriers. Pour
-les colles ils voient les créneaux (horaires et profs). S'ils peuvent
-sélectionner une classe en particulier depuis la sidebar, ce sera
-parfait. 3. Les calendriers de classe seraient le moyen de permettre aux
-staff de sélectionner une classe. 4. Idée intéressante mais non
 prioritaire. L'information étant disponible ailleurs. »
 
 **Chemin écarté — un emploi du temps par élève.** L'agent allait en tirer

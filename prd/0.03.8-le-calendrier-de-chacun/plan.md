@@ -84,32 +84,48 @@ visaient ; aucune ne regardait ce que voit un membre.
 
 | qui | ce qu'il voit |
 | --- | --- |
+| **élève** | ses séances seulement : « leurs colles bougent, et c'est contre-intuitif de leur montrer des séances de colles figées qui ne les concernent pas » |
 | **professeur, colleur** | son emploi du temps : ses cours, ses colles, ses simulations, ses DS — à jour à chaque geste |
-| **élève** | **le sien aussi** : « leurs colles bougent, et c'est contre-intuitif de leur montrer des séances de colles figées qui ne les concernent pas » — ses cours, les colles et les TP de **ses** groupes |
-| **direction, scolarité** | pas d'emploi du temps à eux (« ils travaillent aux heures de bureau ») : **tous les calendriers de classe**, pour contrôler le déroulement des cours. Les colles s'y lisent par créneau, heure et colleur. **Une classe se choisit dans la barre** de Calendar |
-| les **calendriers de classe** | le moyen pour la scolarité et la direction de choisir une classe |
-| les **événements de l'Agenda** hors séances (conseils, échéances TIPE) | plus tard : l'information est ailleurs |
+| **direction, scolarité** | pas d'emploi du temps à eux (« ils travaillent aux heures de bureau ») : **tous les calendriers de classe**, pour contrôler le déroulement des cours ; les colles par créneau, heure et colleur ; **une classe se choisit dans la barre** |
+| les **événements de l'Agenda** hors séances | plus tard : l'information est ailleurs |
 
-**Conséquence : les calendriers de classe quittent les groupes.** Un élève
-est membre du groupe de sa classe (`mp1@`), et un membre voit d'office les
-calendriers de son groupe : tant que le calendrier de classe y vit,
-l'élève voit les colles des dix groupes. Les calendriers de classe passent
-donc chez **`diffuseur@`** (« Classe — MP1 »), partagés à la scolarité et à
-la direction seules ; ceux des groupes se vident. `diffuseur@` devient le
-seul publicateur du temps : un calendrier par personne, un par classe.
+## 5. Le modèle : une base et un correctif
 
-## 5. Les lots
+Sadik : « On maintient ce qui est récurrent dans les calendriers des
+classes, et on traite à part les événements dynamiques. Leurs données sont
+agrégées ensuite dans le calendrier. Maintenir un emploi du temps par élève
+impliquera un travail conséquent à chaque changement de programme. Appelle
+ça un patch ou un diff si tu veux. »
 
-| lot | ce qui se montre |
-| --- | --- |
-| 1 — **la source** | « les séances d'une personne sur une période », partagée par *Ma semaine* et le calendrier ; *Ma semaine* inchangée à l'écran (éprouvé : zéro différence) |
-| 2 — **`diffuseur@` rétabli** | ses droits au plus juste (Stalwart) ; FOUNDATIONS dit ce qui est ; un calendrier d'essai écrit et partagé, puis retiré |
-| 3 — **le calendrier d'une personne** | Sadik d'abord : son emploi du temps recalculé, colles comprises, comparé aux 126 séances figées ; puis un élève |
-| 4 — **tout le monde** | professeurs, colleurs, élèves ; les calendriers de classe chez `diffuseur@`, partagés à la scolarité et à la direction ; ceux des groupes vidés |
-| 5 — **à jour à chaque geste** | les personnes et les classes touchées republiées après la réponse (prend la suite de 0.03.7, lot 3) ; la nuit en filet |
-| 6 — **la reprise et la recette** | les calendriers figés de septembre remplacés ; recette au téléphone et au bureau : un professeur, un colleur extérieur, un élève, la scolarité qui choisit une classe |
+- **La base — le calendrier de la classe** : ce qui est récurrent et vaut
+  pour toute la classe (les cours). Il reste où il vit (le groupe de la
+  classe) : ses élèves le voient, la scolarité et la direction aussi —
+  c'est par lui qu'elles choisissent une classe.
+- **Le correctif — les calendriers dynamiques** : ce qui bouge ou ne
+  concerne qu'une partie de la classe (les colles d'un groupe, avec leurs
+  reprogrammations ; les TP d'un groupe ; les simulations), à part, chez
+  `diffuseur@`, partagés à qui ils concernent. Un changement ne réécrit
+  que le correctif touché.
+- **L'agrégation** : Calendar superpose la base et les correctifs de
+  chacun ; personne ne recalcule un emploi du temps par personne.
 
-## 6. Hors de ce chantier
+À préciser avec Sadik avant les lots :
+
+1. **La maille du correctif** : un calendrier par groupe (« Colles — MP1
+   G7 », partagé aux élèves du groupe), ou par élève ?
+2. **Les professeurs** : leur base n'est pas un calendrier de classe (ils
+   ne doivent pas voir la classe entière). Leur emploi du temps chez
+   `diffuseur@` reste-t-il un calendrier par personne (cours et colles),
+   ou se compose-t-il lui aussi d'une base (leurs cours) et d'un correctif
+   (leurs colles) ?
+3. **La direction et la scolarité** : la base de chaque classe, et tous
+   les correctifs de la classe (les colles par créneau et colleur) ?
+
+## 6. Les lots
+
+À écrire une fois le § 5 précisé.
+
+## 7. Hors de ce chantier
 
 - Le calendrier des concours blancs (0.03.3, § hors chantier).
 - Les invitations iTIP.
