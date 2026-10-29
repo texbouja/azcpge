@@ -62,11 +62,13 @@ server {
 
     # Le serveur Matrix du centre (chantier 0.95) : les identifiants sont
     # `@prenom.nom:mpstar.ma`, le serveur vit sur matrix.mpstar.ma. Pas de
-    # `/.well-known/matrix/server` : aucune fédération.
+    # `/.well-known/matrix/server` : aucune fédération. `io.element.e2ee` :
+    # Element ne chiffre rien et ne demande aucune vérification d'appareil
+    # (Sadik, 29 oct.) ; le serveur le garantit pour les autres clients.
     location = /.well-known/matrix/client {
         default_type application/json;
         add_header Access-Control-Allow-Origin * always;
-        return 200 '{"m.homeserver":{"base_url":"https://matrix.mpstar.ma"}}';
+        return 200 '{"m.homeserver":{"base_url":"https://matrix.mpstar.ma"},"io.element.e2ee":{"default":false,"force_disable":true}}';
     }
 
     # `$uri.html` sert /confidentialite depuis confidentialite.html : une URL

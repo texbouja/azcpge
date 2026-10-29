@@ -280,12 +280,14 @@ services:
     environment:
       - UID=991
       - GID=991
+      - PYTHONPATH=/modules
     ports:
       - '127.0.0.1:3133:8008'
     volumes:
       - synapse-donnees:/data
       - ./exploitation/matrix/synapse/homeserver.yaml:/config/homeserver.yaml:ro
       - ./exploitation/matrix/synapse/log.config:/config/log.config:ro
+      - ./exploitation/matrix/synapse/modules:/modules:ro
       - /opt/secrets/matrix/synapse-secrets.yaml:/config/secrets.yaml:ro
       - /opt/secrets/matrix/mas-synapse-secret:/secrets/mas-synapse-secret:ro
     depends_on:

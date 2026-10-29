@@ -52,3 +52,14 @@ socle seul :
 sudo cp /opt/azcpge/prd/0.95-les-discussions/nginx/2-matrix.mpstar.ma /etc/nginx/sites-available/matrix.mpstar.ma
 sudo nginx -t && sudo systemctl reload nginx
 ```
+
+## Sans chiffrement (29 oct.)
+
+Le `.well-known` dit à Element de ne rien chiffrer ; `matrix.mpstar.ma`
+refuse qu'un client pose une identité chiffrée :
+
+```sh
+sudo cp /opt/azcpge/prd/0.95-les-discussions/nginx/3-mpstar.ma /etc/nginx/sites-available/mpstar.ma
+sudo cp /opt/azcpge/prd/0.95-les-discussions/nginx/2-matrix.mpstar.ma /etc/nginx/sites-available/matrix.mpstar.ma
+sudo nginx -t && sudo systemctl reload nginx
+```

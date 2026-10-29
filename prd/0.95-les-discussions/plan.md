@@ -13,6 +13,7 @@ salon, et qui est du groupe est du salon.
 | où vit Element | **un module du socle**, *Discussions*, à côté de *Messagerie* et *Fichiers* |
 | les groupes reconduits | **promotions** (`mpsi1-2026`), **niveaux** (`mpsi2026`), **professeurs** (`profs`) et **matière-niveau** (`maths-mpsi`), **direction** |
 | le mobile | **le web seul** d'abord, téléphone compris ; les applications (Element X) font un chantier à part — sur iPhone, leurs notifications passent par la passerelle d'Element, un tiers |
+| le chiffrement (29 oct.) | **aucun**, conversations à deux comprises : ni clés, ni vérification d'appareil (§ 5.1) |
 
 ## 2. Ce qui se pose
 
@@ -74,6 +75,28 @@ comptes du centre.
   d'intégrations, ni carte, ni rapport de bogue, ni Jitsi. Chaque image
   est fouillée avant d'être posée, et Element éprouvé sous un bloqueur.
 - **Les profils** ne se lisent qu'entre comptes qui partagent un salon.
+
+### 5.1 Sans chiffrement (Sadik, 29 oct.)
+
+Une parole d'école se lit sur tout appareil, sans clé à garder : pas de
+chiffrement de bout en bout. Trois étages, parce qu'un client tiers
+n'obéit qu'au serveur :
+
+| où | quoi |
+| --- | --- |
+| `mpstar.ma/.well-known/matrix/client` | `io.element.e2ee.force_disable` : Element ne propose plus le chiffrement, et un compte sans clés n'en crée pas — ni la page « Confirmez votre identité numérique » |
+| Synapse, module `azcpge_sans_chiffrement` | à la création d'un salon, l'état `m.room.encryption` est retiré (le salon naît en clair) ; l'activer ensuite est refusé (403) |
+| nginx, `matrix.mpstar.ma` | `/keys/device_signing/upload` refusé : aucun client ne pose d'identité chiffrée, qui ramènerait la vérification sur le web |
+
+Element garde son bandeau « Vérifiez cet appareil », que `force_disable`
+ne retire pas (`DeviceListener`) : le module du centre l'écarte
+(`window.mxToastStore`). Les libellés « non chiffré » de la saisie sont
+remplacés (`custom_translations_url`), le cadenas barré masqué.
+
+Les trois comptes qui avaient déjà des clés les perdent, Synapse à
+l'arrêt, une fois le `.well-known` posé — sans quoi Element les recréerait
+à la connexion suivante ; aucun salon n'était chiffré, aucun message n'est
+perdu.
 
 ## 6. Les mathématiques
 

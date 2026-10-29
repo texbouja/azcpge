@@ -134,3 +134,30 @@ affiche ; le module les pose hors couche, par-dessus les jetons
 d'Element. Les thèmes du centre de `config.json` restent la base, et
 l'appui si le message manque. Éprouvé : le fond d'Element prend la valeur
 du socle, clair et sombre.
+
+## 29 oct. 2026 (suite)
+
+**Question — le chiffrement, le téléphone.** Réponse de Sadik : « Désactive
+le chiffrement. L'utilisation d'un client mobile externe doit rester
+possible mais surtout pas la seule voie. »
+
+**Contradiction — `force_disable` ne retire pas tout.** La doc d'Element
+(`docs/e2ee.md`, v1.12.33) le dit pour la création des salons ; le code
+posé (`postLoginSetup`) montre qu'un compte sans clés n'en crée plus, mais
+qu'un compte qui en a garde « Confirmez votre identité numérique », et que
+le bandeau « Vérifiez cet appareil » (`DeviceListener`) vient à chaque
+appareil, quoi qu'il en soit. D'où la purge des clés existantes, le refus
+de `device_signing/upload`, et le bandeau écarté par le module.
+
+**Chemin écarté — envoyer des messages par une session personnelle de
+MAS.** Pour peupler un salon d'essai : Synapse v1.164 répond 500,
+`AssertionError: Requester must have an access_token_id`
+(`rest/client/transactions.py`) — une session personnelle n'a pas de
+jeton au sens de Synapse. Les messages d'essai partent de la saisie
+d'Element, dans la sonde ; ce qui éprouve la saisie du même coup.
+
+**Chemin écarté — refuser la création d'un salon chiffré
+(`user_may_create_room`).** Un client qui demande le chiffrement à la
+création (Element le fait pour une conversation à deux, `docs/e2ee.md`)
+ne pourrait plus en ouvrir aucune. Retenu : `on_create_room`
+retire l'état de chiffrement, la conversation naît en clair.

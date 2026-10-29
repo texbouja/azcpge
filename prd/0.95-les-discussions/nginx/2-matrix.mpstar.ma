@@ -47,6 +47,13 @@ server {
         return 404;
     }
 
+    # Aucune identité chiffrée (Sadik, 29 oct.) : un client mobile qui en
+    # poserait une ramènerait, sur le web, la vérification d'appareil.
+    location ~ ^/_matrix/client/[^/]+/keys/device_signing/upload$ {
+        default_type application/json;
+        return 403 '{"errcode":"M_FORBIDDEN","error":"Pas de chiffrement sur ce serveur."}';
+    }
+
     location ~ ^/_matrix/client/[^/]+/(login|logout|refresh)$ {
         proxy_pass http://127.0.0.1:3132;
         include /etc/nginx/snippets/proxy-common.conf;
