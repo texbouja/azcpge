@@ -23,3 +23,10 @@ vérifier avec Sadik sur un changement précis.
 l'écartait (« chacun publie en son nom ») ; son emploi du temps des
 professeurs n'a jamais été repris, et reste le seul que voient les
 professeurs.
+
+**Question → réponse (Sadik)** : « Je retire. Effectivement le calendrier
+ne montre pas les changements de programmation du 26 oct. » La
+contradiction relevée plus haut est confirmée. Et : « la clause des
+FOUNDATIONS n'a apparemment pas empêché diffuseur@ de continuer de
+vivre » — le besoin métier l'emporte sur la règle posée d'avance (0.02.6,
+0.04) ; le plan ne fait plus de FOUNDATIONS un préalable (§ 3.4).

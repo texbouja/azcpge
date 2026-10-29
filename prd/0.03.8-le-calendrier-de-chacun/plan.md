@@ -73,8 +73,9 @@ visaient ; aucune ne regardait ce que voit un membre.
 4. **`diffuseur@` rétabli, au plus juste** : le droit d'écrire ses propres
    calendriers et de les partager, rien d'autre ; aucun mot de passe ; le
    socle écrit en son nom par un jeton qu'il se signe, dans une tâche.
-   C'est un compte de service : **FOUNDATIONS change** (« aucun compte de
-   service », décision 8) — une décision à écrire, avec sa portée.
+   Le besoin l'emporte sur la règle posée d'avance (« aucun compte de
+   service ») : FOUNDATIONS se met à jour pour dire ce qui est, sans
+   attendre.
 5. **La reprise** : les 126 séances figées de chaque professeur sont
    remplacées par le calcul ; les calendriers de classe de `diffuseur@`
    (« Emploi du temps — MP1 »…) se retirent quand plus rien n'en dépend.
@@ -97,7 +98,7 @@ visaient ; aucune ne regardait ce que voit un membre.
 | lot | ce qui se montre |
 | --- | --- |
 | 1 — **la source** | « les séances d'une personne sur une période », partagée par *Ma semaine* et le calendrier ; *Ma semaine* inchangée à l'écran (éprouvé : zéro différence) |
-| 2 — **`diffuseur@` rétabli** | ses droits au plus juste (Stalwart), la décision dans FOUNDATIONS ; un calendrier d'essai écrit et partagé, puis retiré |
+| 2 — **`diffuseur@` rétabli** | ses droits au plus juste (Stalwart), FOUNDATIONS mis à jour ; un calendrier d'essai écrit et partagé, puis retiré |
 | 3 — **le calendrier d'un professeur** | sur le compte de Sadik d'abord : son emploi du temps recalculé, colles comprises, comparé aux 126 séances figées |
 | 4 — **tous les professeurs et colleurs** | puis selon § 4, les élèves |
 | 5 — **à jour à chaque geste** | les personnes touchées republiées après la réponse ; la nuit en filet |
