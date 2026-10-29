@@ -35,3 +35,23 @@ calendriers de classe** : `scripts/partager-les-calendriers.mjs` a ouvert
 l'écriture aux comptes `staff` de septembre, une fois, et se connecte encore
 en Basic sous `sisadmin@`, ce que 0.15 a fermé. À reprendre si un nouveau
 compte de la scolarité doit publier.
+
+**Question → réponse (Sadik), après la mise en ligne du lot 2** : « Le
+résultat n'est pas du tout ce qui est attendu. Un prof ne doit voir dans
+son calendrier que les séances qui le concernent. Il voit maintenant les
+emplois du temps des classes dans leur intégralité. diffuseur@ continue à
+être le détenteur de mon emploi du temps (boujaida.sadik@) : si je le
+décoche, mon emploi du temps (le seul qui ne montre que mes séances)
+disparaît. diffuseur@ remplissait bien son rôle pour mon emploi du temps ;
+s'il faut le retirer, il faut offrir le même service : mon emploi du temps
+uniquement. À la base ma demande était de faire la même chose pour mes
+colles, rien de plus. »
+
+**Chemin écarté — partager aux professeurs le calendrier de leurs
+classes (lot 2).** Défait le soir même : les lectures des 9 calendriers de
+classe retirées (8 à 14 par classe), seules restent les trois écritures de
+la scolarité ; les commits du lot 2 annulés, la tâche de nuit avec eux.
+L'agent avait lu la question à travers l'architecture (le calendrier de la
+classe) au lieu de la demande (les colles du colleur, comme son emploi du
+temps) ; et `diffuseur@` n'était pas un vestige, mais le porteur de
+l'emploi du temps de chaque professeur.
