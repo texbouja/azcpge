@@ -1300,7 +1300,11 @@
         "revoke": "Révoquer",
         "confirm_revoke_title": "Révoquer cet appareil ?",
         "confirm_revoke_message": "Il cessera immédiatement de recevoir les notifications en arrière-plan. Réactiver les notifications push sur cet appareil l’enregistrera à nouveau.",
-        "confirm_revoke_message_this": "Cet appareil cessera immédiatement de recevoir les notifications en arrière-plan."
+        "confirm_revoke_message_this": "Cet appareil cessera immédiatement de recevoir les notifications en arrière-plan.",
+        "essai_socle": "Essai",
+        "essai_socle_titre": "Envoyer une notification d’essai à tous les appareils de ce compte",
+        "essai_socle_envoye": "Envoyée à {{count}} appareil(s)",
+        "essai_socle_aucun": "Aucun appareil rattaché à ce compte"
       }
     },
     "language_region": {

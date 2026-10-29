@@ -439,6 +439,39 @@ async function rememberForServiceWorker(relayBaseUrl: string, deviceClientId: st
   }
 }
 
+// Le registre des appareils du socle (azcpge 0.04.7) : le socle y pousse
+// lui-même, avec son texte, quel que soit le compte ouvert ensuite dans ce
+// navigateur. Il double le chemin du relais jusqu'au lot 5, sans en dépendre.
+const SOCLE_APPAREIL = `${BASE_PATH}/api/notifications/appareil`;
+
+/** Rattache le compte de la session à ce navigateur ; un échec ne défait pas l'activation. */
+async function rattacherAuSocle(subscription: { toJSON(): unknown }): Promise<void> {
+  try {
+    await fetch(SOCLE_APPAREIL, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(subscription.toJSON()),
+    });
+  } catch {
+    // La prochaine ouverture rattache de nouveau.
+  }
+}
+
+/** Détache le compte de la session de ce navigateur. */
+async function detacherDuSocle(endpoint: string): Promise<void> {
+  try {
+    await fetch(SOCLE_APPAREIL, {
+      method: 'DELETE',
+      headers: { 'content-type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ endpoint }),
+    });
+  } catch {
+    // L'appareil s'effacera au premier envoi refusé.
+  }
+}
+
 /** The proof on the device itself; a failure here never undoes the enabling. */
 async function showTestNotification(registration: ServiceWorkerRegistration, notification?: { title: string; body: string }): Promise<void> {
   if (!notification) return;
@@ -555,6 +588,7 @@ export async function enableWebPush(
     },
     accountLabel: params.accountLabel,
   }), STEP_TIMEOUT_MS, 'relay', 'Relay register');
+  await rattacherAuSocle(pushSubscription);
 
   params.onStep?.('server');
   // Reuse the JMAP-side PushSubscription if the server still has it, just
@@ -680,6 +714,12 @@ export async function disableWebPush(params: DisableWebPushParams): Promise<void
   }
   // Keep the deviceClientId around so a later re-enable for this account
   // reuses the same relay subscriptionId rather than scattering orphans.
+
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+    const registration = await navigator.serviceWorker.getRegistration(SW_SCOPE).catch(() => undefined);
+    const sub = await registration?.pushManager.getSubscription().catch(() => null);
+    if (sub) await detacherDuSocle(sub.endpoint);
+  }
 
   // The browser-wide PushSubscription is shared by every account on this
   // origin, so only tear it down if no other account is still using it.

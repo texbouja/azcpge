@@ -133,6 +133,14 @@ async function handlePush(event) {
     payload = null;
   }
 
+  // A notification from the socle itself (azcpge 0.04.7) carries its own
+  // title, text and link: nothing to read back, so it rings whichever account
+  // is signed in to this browser right now.
+  if (payload && payload.kind === "azcpge") {
+    await showSocleNotification(payload);
+    return;
+  }
+
   const accountLabel = (payload && typeof payload.accountLabel === "string")
     ? payload.accountLabel
     : "";
@@ -302,6 +310,22 @@ async function writeNotifiedIds(accountId, ids) {
   } catch (_) {
     // Best effort only.
   }
+}
+
+async function showSocleNotification(payload) {
+  const titre = typeof payload.titre === "string" && payload.titre ? payload.titre : "AZcpge";
+  const compte = typeof payload.compte === "string" && payload.compte ? payload.compte : "";
+  const lien = typeof payload.lien === "string" && payload.lien.startsWith("/") && !payload.lien.startsWith("//")
+    ? payload.lien
+    : "/";
+  await self.registration.showNotification(compte ? `${titre} (${compte})` : titre, {
+    body: typeof payload.texte === "string" ? payload.texte : "",
+    tag: typeof payload.tag === "string" ? payload.tag : undefined,
+    icon: `${BASE_PATH}/api/pwa-icon/192`,
+    badge: `${BASE_PATH}/api/pwa-icon/192`,
+    data: { kind: "lien", url: lien, adresse: typeof payload.adresse === "string" ? payload.adresse : "" },
+    renotify: true,
+  });
 }
 
 async function handleNotificationClick(event) {

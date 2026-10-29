@@ -24,3 +24,4 @@ export * from './taches';
 export * from './wopi';
 export * from './tipe';
 export * from './medias';
+export * from './notifications';

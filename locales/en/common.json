@@ -1279,7 +1279,11 @@
         "revoke": "Revoke",
         "confirm_revoke_title": "Revoke this device?",
         "confirm_revoke_message": "It will stop receiving background notifications immediately. Enabling push again on that device registers it anew.",
-        "confirm_revoke_message_this": "This device will stop receiving background notifications immediately."
+        "confirm_revoke_message_this": "This device will stop receiving background notifications immediately.",
+        "essai_socle": "Test",
+        "essai_socle_titre": "Send a test notification to every device of this account",
+        "essai_socle_envoye": "Sent to {{count}} device(s)",
+        "essai_socle_aucun": "No device attached to this account"
       },
       "sound_selection": {
         "title": "Notification Sound",

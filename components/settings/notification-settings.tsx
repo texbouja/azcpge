@@ -7,6 +7,7 @@ import { SettingsSection, SettingItem, ToggleSwitch, Select } from './settings-s
 import { playNotificationSound, NOTIFICATION_SOUNDS } from '@/lib/notification-sound';
 import type { NotificationSoundChoice } from '@/lib/notification-sound';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/stores/toast-store';
 import { Loader2, RefreshCw, Volume2, XCircle } from 'lucide-react';
 import { usePolicyStore } from '@/stores/policy-store';
 import { useAuthStore } from '@/stores/auth-store';
@@ -205,6 +206,20 @@ export function NotificationSettings() {
     return t('push.device_status_unknown');
   };
 
+  // Le chemin du socle (0.04.7), éprouvé de bout en bout : le socle pousse,
+  // le service de push remet, le service worker affiche.
+  const handleEssai = async () => {
+    try {
+      const r = await fetch('/api/notifications/essai', { method: 'POST', credentials: 'include' });
+      const bilan = (await r.json().catch(() => ({}))) as { envoyes?: number };
+      if (!r.ok) throw new Error(String(r.status));
+      if (bilan.envoyes) toast.success(t('push.essai_socle_envoye', { count: bilan.envoyes }));
+      else toast.error(t('push.essai_socle_aucun'));
+    } catch {
+      toast.error(t('push.devices_error'));
+    }
+  };
+
   const soundOptions = NOTIFICATION_SOUNDS.map((s) => ({
     value: s.id,
     label: t(`sounds.${s.id}`),
@@ -215,6 +230,11 @@ export function NotificationSettings() {
       <SettingsSection title={t('push.title')} description={t('push.description')}>
         <SettingItem label={t('push.enable')} description={statusDescription}>
           <div className="flex items-center gap-2">
+            {pushEnabled && (
+              <Button variant="ghost" size="sm" onClick={() => void handleEssai()} disabled={busy} title={t('push.essai_socle_titre')}>
+                {t('push.essai_socle')}
+              </Button>
+            )}
             {pushEnabled && (
               <Button variant="ghost" size="sm" onClick={() => void handleEnablePush(true)} disabled={busy}>
                 {t('push.reenable')}

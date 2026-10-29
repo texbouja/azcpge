@@ -1,0 +1,105 @@
+/**
+ * **Notifier** (chantier 0.04.7, lot 2) — le socle pousse lui-même aux
+ * appareils des destinataires, par Web Push, avec la clé VAPID que le relais
+ * employait : les abonnements déjà pris restent valables.
+ *
+ * Aucun courrier n'est déposé. Un appareil que le service de push ne connaît
+ * plus (404, 410) s'efface : le navigateur a remplacé son abonnement, et le
+ * rattachera de nouveau à sa prochaine ouverture.
+ *
+ * Un échec de notification ne défait jamais le geste qui l'a demandée.
+ */
+import webpush from 'web-push';
+import { inArray, sql } from 'drizzle-orm';
+import { baseSis } from '@/db/client';
+import { notificationsAppareils, notificationsRattachements } from '@/db/schema';
+import { urlDuSocle } from '@/lib/identite/mode';
+import { logger } from '@/lib/logger';
+import { charge, type Notification } from './charge';
+
+export type { Notification } from './charge';
+
+/** Un téléphone éteint la nuit reçoit encore les avis du soir (le relais : une heure, C2). */
+const DUREE_DE_VIE = 24 * 3600;
+const PAR_LOT = 20;
+
+function cleVapid(): { publicKey: string; privateKey: string; subject: string } | null {
+  const publicKey = process.env.VAPID_PUBLIC_KEY?.trim();
+  const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
+  if (!publicKey || !privateKey) return null;
+  return { publicKey, privateKey, subject: process.env.VAPID_SUBJECT?.trim() || urlDuSocle() };
+}
+
+export interface Bilan {
+  envoyes: number;
+  effaces: number;
+  echecs: number;
+}
+
+/**
+ * Notifie chaque compte de `adresses` sur tous les appareils qui lui sont
+ * rattachés. `sujet` regroupe : une notification du même sujet remplace la
+ * précédente sur l'appareil.
+ */
+export async function notifier(adresses: string[], notification: Notification, sujet?: string): Promise<Bilan> {
+  const bilan: Bilan = { envoyes: 0, effaces: 0, echecs: 0 };
+  const cibles = [...new Set(adresses.map((a) => a.trim().toLowerCase()).filter(Boolean))];
+  if (cibles.length === 0) return bilan;
+  const cle = cleVapid();
+  if (!cle) {
+    logger.warn('Notifications : clé VAPID absente, rien n’est envoyé');
+    return bilan;
+  }
+
+  const base = baseSis();
+  const lignes = await base
+    .select({
+      id: notificationsAppareils.id,
+      endpoint: notificationsAppareils.endpoint,
+      p256dh: notificationsAppareils.p256dh,
+      auth: notificationsAppareils.auth,
+      adresse: notificationsRattachements.adresse,
+      comptes: sql<number>`(SELECT count(*) FROM notifications_rattachements r WHERE r.appareil = ${notificationsAppareils.id})`.mapWith(Number)
+    })
+    .from(notificationsRattachements)
+    .innerJoin(notificationsAppareils, sql`${notificationsAppareils.id} = ${notificationsRattachements.appareil}`)
+    .where(inArray(notificationsRattachements.adresse, cibles));
+
+  const origine = urlDuSocle();
+  const effaces = new Set<number>();
+  const envoyes = new Set<number>();
+
+  for (let i = 0; i < lignes.length; i += PAR_LOT) {
+    await Promise.all(
+      lignes.slice(i, i + PAR_LOT).map(async (l) => {
+        if (effaces.has(l.id)) return;
+        try {
+          await webpush.sendNotification(
+            { endpoint: l.endpoint, keys: { p256dh: l.p256dh, auth: l.auth } },
+            JSON.stringify(charge(notification, l.adresse, l.comptes > 1, origine, sujet)),
+            { TTL: DUREE_DE_VIE, urgency: 'high', vapidDetails: cle }
+          );
+          envoyes.add(l.id);
+          bilan.envoyes++;
+        } catch (error) {
+          const statut = (error as { statusCode?: number }).statusCode ?? 0;
+          if (statut === 404 || statut === 410) {
+            effaces.add(l.id);
+          } else {
+            bilan.echecs++;
+            logger.warn('Notifications : envoi refusé', { statut, service: new URL(l.endpoint).host });
+          }
+        }
+      })
+    );
+  }
+
+  if (effaces.size) {
+    await base.delete(notificationsAppareils).where(inArray(notificationsAppareils.id, [...effaces]));
+    bilan.effaces = effaces.size;
+  }
+  if (envoyes.size) {
+    await base.update(notificationsAppareils).set({ envoyeLe: sql`now()` }).where(inArray(notificationsAppareils.id, [...envoyes]));
+  }
+  return bilan;
+}
