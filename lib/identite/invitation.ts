@@ -40,6 +40,8 @@ export async function lienDInvitation(adresse: string, nom: string, langue = 'fr
     const utilisateur = await ctx.internalAdapter.createUser({ email: courriel, name: nom, emailVerified: true }, { method: 'admin' });
     utilisateurId = utilisateur.id;
   }
+  // Le compte des discussions naît avec lui (0.95) ; import paresseux, sans bloquer.
+  await import('@/lib/discussions/comptes').then((d) => d.poserLeCompteSansBloquer(courriel, existant?.user.name ?? nom, utilisateurId));
 
   // **Relancer dans l'heure renvoie le même lien** (0.15.4) : un envoi lent
   // relancé, ou deux expéditeurs à la fois, ne périment plus le premier

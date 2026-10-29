@@ -79,6 +79,14 @@ export const mas = (jeton: string) => {
       await api('/upstream-oauth-links', { method: 'POST', body: JSON.stringify({ user_id: data.id, provider_id: FOURNISSEUR, subject: sujet, human_account_name: adresse }) });
       return compte(data);
     },
+    async parNom(username: string): Promise<CompteMas | null> {
+      try {
+        return compte((await api<{ data: Ressource<AttributsCompte> }>(`/users/by-username/${encodeURIComponent(username)}`)).data);
+      } catch (error) {
+        if (error instanceof MatrixRefuse && error.statut === 404) return null;
+        throw error;
+      }
+    },
     verrouiller: (id: string) => api(`/users/${id}/lock`, { method: 'POST' }),
     deverrouiller: (id: string) => api(`/users/${id}/unlock`, { method: 'POST' }),
     administrer: (id: string) => api(`/users/${id}/set-admin`, { method: 'POST', body: JSON.stringify({ admin: true }) }),
