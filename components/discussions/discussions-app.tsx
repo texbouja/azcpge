@@ -17,9 +17,13 @@ import { cn } from "@/lib/utils";
 
 /**
  * **Les discussions** (chantier 0.95) — Element, encadré. Le socle lui dit
- * son thème, clair ou sombre, au chargement et à chaque changement : le
- * module `azcpge` d'Element l'applique (exploitation/matrix/element).
+ * son thème, clair ou sombre, et ses couleurs, au chargement et à chaque
+ * changement : le module `azcpge` d'Element les applique
+ * (exploitation/matrix/element).
  */
+/** Les variables du socle qu'Element reprend (exploitation/matrix/element/modules/azcpge). */
+const VARIABLES = ["background", "foreground", "primary", "primary-foreground", "secondary", "muted", "muted-foreground", "border", "ring", "destructive", "sidebar"];
+
 export function DiscussionsApp() {
   const t = useTranslations("sidebar");
   const { discussionsUrl, isLoading } = useConfig();
@@ -27,6 +31,7 @@ export function DiscussionsApp() {
   const { isAuthenticated, checkAuth, isLoading: authLoading, logout, client } = useAuthStore();
   const { quota, isPushConnected, fetchQuota } = useEmailStore();
   const theme = useThemeStore((s) => s.resolvedTheme);
+  const themeInstalle = useThemeStore((s) => s.activeThemeId);
   const isMobile = useIsMobile();
   const isEmbedded = useIsEmbedded();
   const cadre = useRef<HTMLIFrameElement>(null);
@@ -49,8 +54,13 @@ export function DiscussionsApp() {
 
   const direLeTheme = useCallback(() => {
     if (!discussionsUrl) return;
-    cadre.current?.contentWindow?.postMessage({ azcpge: "theme", theme }, new URL(discussionsUrl).origin);
-  }, [discussionsUrl, theme]);
+    // Les couleurs telles qu'on les voit ici, le thème installé compris.
+    const calcule = getComputedStyle(document.documentElement);
+    const couleurs = Object.fromEntries(VARIABLES.map((v) => [v, calcule.getPropertyValue(`--color-${v}`).trim()]).filter(([, c]) => c));
+    cadre.current?.contentWindow?.postMessage({ azcpge: "theme", theme, couleurs }, new URL(discussionsUrl).origin);
+    // Le thème installé change les couleurs sans changer le clair ou le sombre.
+    void themeInstalle;
+  }, [discussionsUrl, theme, themeInstalle]);
   useEffect(direLeTheme, [direLeTheme]);
   // Element prévient quand son module écoute (`azcpge: "pret"`) : le thème part alors.
   useEffect(() => {
