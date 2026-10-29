@@ -84,3 +84,9 @@ s'en sert. Plusieurs comptes par navigateur n'est donc pas tenu de bout en
 bout ; Sadik ne le demande pas. **Un compte actif par navigateur** suffit :
 la notification porte son texte, et sonne quel que soit le compte ouvert
 (C5 levé).
+
+## 29 oct. 2026 — lot 3
+
+**Question → réponse (Sadik)** : essai de la cloche sur son téléphone
+(notification du système, compteur, toucher, ligne de la cloche) : « Tout
+marche comme prévu. »
