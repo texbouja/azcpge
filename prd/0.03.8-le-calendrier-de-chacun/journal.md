@@ -52,3 +52,11 @@ Leurs données sont agrégées ensuite dans le calendrier. Maintenir un
 emploi du temps par élève impliquera un travail conséquent à chaque
 changement de programme. Appelle ça un patch ou un diff si tu veux. »
 Modèle au plan, § 5.
+
+**Question → réponse (Sadik)** : « 1. Un OK hésitant pour les groupes de
+colles car les simulations se font élève par élève mais leur fréquence est
+moins dense. 2. Découper, un prof peut coller dans d'autres classes que la
+sienne. 3. OK. » Au plan (§ 5) : un correctif par groupe de colle et de
+TP, les simulations par élève ; pour le professeur, une base (ses cours)
+et un correctif (ses colles, toutes classes) ; la scolarité et la
+direction lisent tout.

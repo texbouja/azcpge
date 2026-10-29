@@ -106,21 +106,32 @@ impliquera un travail conséquent à chaque changement de programme. Appelle
 - **L'agrégation** : Calendar superpose la base et les correctifs de
   chacun ; personne ne recalcule un emploi du temps par personne.
 
-À préciser avec Sadik avant les lots :
+Précisé avec Sadik (29 oct.) :
 
-1. **La maille du correctif** : un calendrier par groupe (« Colles — MP1
-   G7 », partagé aux élèves du groupe), ou par élève ?
-2. **Les professeurs** : leur base n'est pas un calendrier de classe (ils
-   ne doivent pas voir la classe entière). Leur emploi du temps chez
-   `diffuseur@` reste-t-il un calendrier par personne (cours et colles),
-   ou se compose-t-il lui aussi d'une base (leurs cours) et d'un correctif
-   (leurs colles) ?
-3. **La direction et la scolarité** : la base de chaque classe, et tous
-   les correctifs de la classe (les colles par créneau et colleur) ?
+| qui | la base | le correctif |
+| --- | --- | --- |
+| **élève** | le calendrier de sa classe : les cours | « Colles — MP1 G7 » : les colles de **son groupe de colle**, partagé aux élèves du groupe ; ses TP par **groupe de TP** de la même façon ; **ses simulations à lui**, élève par élève (« les simulations se font élève par élève, mais leur fréquence est moins dense ») |
+| **professeur, colleur** | « Cours — Prénom NOM » : ses cours | « Colles — Prénom NOM » : ses colles et ses simulations, **toutes classes confondues** (« un prof peut coller dans d'autres classes que la sienne ») |
+| **direction, scolarité** | le calendrier de chaque classe | tous les correctifs de la classe : les colles par créneau et colleur (OK, Sadik) |
+
+Un professeur ne s'abonne pas aux calendriers des groupes de colle qu'il
+interroge : ils portent les colles des autres colleurs. Son correctif est
+à lui.
 
 ## 6. Les lots
 
-À écrire une fois le § 5 précisé.
+L'ordre protège ce qu'on voit aujourd'hui : les correctifs arrivent
+**avant** que la base ne s'allège, pour qu'aucune colle ne disparaisse
+d'un calendrier entre deux lots.
+
+| lot | ce qui se montre |
+| --- | --- |
+| 1 — **la source** | une fonction : les séances d'une cible (la base d'une classe, un groupe de colle ou de TP, un élève, un professeur) sur une période, tirée du calcul unique ; *Ma semaine* inchangée à l'écran (éprouvé : zéro différence) |
+| 2 — **`diffuseur@` rétabli** | ses droits au plus juste dans Stalwart (écrire et partager ses calendriers) ; le socle écrit en son nom ; FOUNDATIONS dit ce qui est ; un calendrier d'essai écrit, partagé, retiré |
+| 3 — **les correctifs des élèves** | « Colles — MP1 G7 » et les groupes de TP, partagés aux élèves de chaque groupe ; les simulations par élève ; la scolarité et la direction en lecture ; éprouvé sur une classe, puis toutes |
+| 4 — **les professeurs** | « Cours — Prénom NOM » et « Colles — Prénom NOM », partagés à chacun seul ; Sadik d'abord, comparé à son emploi du temps de septembre ; les calendriers figés de septembre retirés |
+| 5 — **la base allégée, à jour à chaque geste** | le calendrier de classe ne garde que les cours ; tout geste republie après la réponse la base ou le seul correctif qu'il touche (prend la suite de 0.03.7, lot 3) ; la nuit en filet |
+| 6 — **recette** | au téléphone et au bureau : un élève (ses colles seulement), un professeur qui colle hors de sa classe, un colleur extérieur, la scolarité qui choisit une classe ; une reprogrammation ponctuelle suivie jusqu'au calendrier |
 
 ## 7. Hors de ce chantier
 
