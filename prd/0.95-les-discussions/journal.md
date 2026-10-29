@@ -72,3 +72,21 @@ deux bases vidées, les comptes notés, les médias archivés ; restaurées
 dans un PostgreSQL sans réseau, comptes égaux. Volume et conteneur
 détruits. Les médias partent en archive entière chaque nuit : à revoir
 par différence, comme Overleaf, s'ils grossissent.
+
+**Contradiction — la cadence de Synapse.** La création des salons en
+série est refusée (429, `M_LIMIT_EXCEEDED`) : le compte du centre est
+exempté de ses limites (`override_ratelimit`) à chaque passage.
+
+**Relevé — le premier alignement, 29 oct.** 238 comptes créés dans MAS,
+liés au socle par leur sujet ; 47 salons, un par groupe reconduit, leurs
+membres entrés. Un second passage à blanc ne trouve plus rien à faire.
+
+**Question — ouvertes, réglées à titre provisoire.** Qui écrit dans les
+salons : **tous les membres** (`events_default: 0`), réversible par les
+niveaux de pouvoir. Le chiffrement : **aucun** dans les salons de groupe,
+seul choix qu'on puisse encore changer — un salon chiffré ne se
+déchiffre plus. À trancher par Sadik.
+
+**Contradiction — les comptes ne naissent pas encore à l'inscription.**
+La tâche de la nuit les rattrape ; le geste de l'inscription (`compte`
+du SIS) ne crée pas encore le compte Matrix.
