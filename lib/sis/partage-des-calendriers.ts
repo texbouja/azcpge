@@ -13,19 +13,17 @@
  * d'écriture de la scolarité (`scripts/partager-les-calendriers.mjs`) se
  * gardent : `shareWith` se pose en entier, et la carte les reprend.
  *
- * Un professeur nouvellement partagé est **abonné** une fois, à son nom :
- * sans cela, le calendrier reste hors de la barre de Calendar (le défaut de
- * `diffuseur@`). Qui se désabonne ensuite le reste.
+ * Aucun abonnement à poser : un calendrier partagé paraît dans la barre de
+ * Calendar sous le nom de son compte (éprouvé le 29 oct.). Les usagers n'ont
+ * d'ailleurs aucun droit d'écriture sur les calendriers (`User` dans
+ * Stalwart), et l'abonnement leur serait refusé.
  */
 import { and, eq, gte, inArray, isNotNull, lte } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { affectations, classes, personnes, seances } from '@/db/schema';
 import type { ContexteDeTache } from '@/lib/taches/contexte';
-import type { StalwartCredentials } from '@/lib/stalwart/credentials';
 import { serverStalwartJmap } from '@/lib/stalwart/jmap-server';
 import { comptesDuCentre } from '@/lib/sis/annuaire';
-import { jetonAuNomDe } from '@/lib/identite/jeton';
-import { stalwartInterne } from '@/lib/identite/mode';
 import { bornesDeLAnnee } from '@/lib/sis/calendrier';
 
 const CALENDRIERS = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:calendars'] as const;
@@ -90,9 +88,7 @@ async function professeursDesClasses(annee: string): Promise<Array<{ classe: str
 /** Le nom local d'une adresse du centre : ce que l'annuaire appelle `name`. */
 const local = (adresse: string) => adresse.split('@')[0];
 
-export async function partagerLesCalendriers({ creds, pourDeVrai, journal, parametres }: ContexteDeTache, annee: string): Promise<number> {
-  // `abonner=tous` : réabonne aussi les professeurs déjà partagés — une fois, quand des abonnements ont échoué.
-  const tous = parametres?.get('abonner') === 'tous';
+export async function partagerLesCalendriers({ creds, pourDeVrai, journal }: ContexteDeTache, annee: string): Promise<number> {
   const voulus = await professeursDesClasses(annee);
 
   // L'annuaire : les comptes, par leur nom local (`boujaida.sadik`, `mp1`).
@@ -116,12 +112,6 @@ export async function partagerLesCalendriers({ creds, pourDeVrai, journal, param
       for (const p of professeurs) if (!carte[p.id]) carte[p.id] = LECTURE;
       const nouveaux = professeurs.filter((p) => !deja[p.id]);
       const retires = Object.keys(deja).filter((id) => !carte[id]);
-      if (tous && pourDeVrai) {
-        for (const p of professeurs.filter((x) => deja[x.id])) {
-          await abonner(p.adresse, groupe, cal.id).catch((e) => journal(`  ${p.adresse} : abonnement refusé (${e instanceof Error ? e.message : 'inconnu'})`));
-          await attendre(300);
-        }
-      }
       if (!nouveaux.length && !retires.length) continue;
       touches++;
       journal(`${v.classe} (${cal.name}) — ${nouveaux.length} professeur(s) à partager, ${retires.length} à retirer`);
@@ -132,21 +122,8 @@ export async function partagerLesCalendriers({ creds, pourDeVrai, journal, param
         journal(`  refusé : ${JSON.stringify(refus).slice(0, 200)}`);
         continue;
       }
-      for (const p of nouveaux) {
-        await abonner(p.adresse, groupe, cal.id).catch((e) => journal(`  ${p.adresse} : abonnement refusé (${e instanceof Error ? e.message : 'inconnu'})`));
-        await attendre(300);
-      }
     }
   }
   journal(`${touches} calendrier(s) à changer${pourDeVrai ? '' : ' (à blanc)'}`);
   return touches;
-}
-
-/** L'abonnement d'un professeur au calendrier partagé, à son nom : il paraît dans sa barre. */
-async function abonner(adresse: string, groupe: string, calendrier: string): Promise<void> {
-  const { jeton } = await jetonAuNomDe(adresse, 'tache:partage-des-calendriers');
-  const siens: StalwartCredentials = { serverUrl: stalwartInterne(), authHeader: `Bearer ${jeton}`, username: adresse, hasSessionCookie: false, slot: 0, trusted: true };
-  const r = await avecPatience(() => serverStalwartJmap(siens, [['Calendar/set', { accountId: groupe, update: { [calendrier]: { isSubscribed: true, isVisible: true } } }, 's']], CALENDRIERS));
-  const refus = tire<{ notUpdated?: Record<string, { type?: string }> }>(r, 'Calendar/set')?.notUpdated;
-  if (refus && Object.keys(refus).length) throw new Error(JSON.stringify(refus).slice(0, 160));
 }
