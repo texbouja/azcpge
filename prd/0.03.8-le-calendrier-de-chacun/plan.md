@@ -80,29 +80,34 @@ visaient ; aucune ne regardait ce que voit un membre.
    remplacées par le calcul ; les calendriers de classe de `diffuseur@`
    (« Emploi du temps — MP1 »…) se retirent quand plus rien n'en dépend.
 
-## 4. À trancher par Sadik
+## 4. Les arbitrages (Sadik, 29 oct.)
 
-1. **Les élèves** : leur calendrier personnel (ses colles, son groupe de
-   TP, comme un professeur), ou le calendrier de la classe entière comme
-   aujourd'hui ?
-2. **La direction et la scolarité** : leur propre temps (ce qu'elles
-   assurent), les calendriers de classe, ou les deux ?
-3. **Les calendriers de classe** (`mp1@`…) : gardés pour qui les veut
-   (vue d'ensemble), ou retirés si chaque élève a le sien ?
-4. **Les événements de l'Agenda** qui ne sont pas des séances (conseils,
-   périodes, échéances TIPE) : dans le calendrier de chacun, comme dans
-   *Ma semaine* ?
+| qui | ce qu'il voit |
+| --- | --- |
+| **professeur, colleur** | son emploi du temps : ses cours, ses colles, ses simulations, ses DS — à jour à chaque geste |
+| **élève** | **le sien aussi** : « leurs colles bougent, et c'est contre-intuitif de leur montrer des séances de colles figées qui ne les concernent pas » — ses cours, les colles et les TP de **ses** groupes |
+| **direction, scolarité** | pas d'emploi du temps à eux (« ils travaillent aux heures de bureau ») : **tous les calendriers de classe**, pour contrôler le déroulement des cours. Les colles s'y lisent par créneau, heure et colleur. **Une classe se choisit dans la barre** de Calendar |
+| les **calendriers de classe** | le moyen pour la scolarité et la direction de choisir une classe |
+| les **événements de l'Agenda** hors séances (conseils, échéances TIPE) | plus tard : l'information est ailleurs |
 
-## 5. Les lots, provisoires
+**Conséquence : les calendriers de classe quittent les groupes.** Un élève
+est membre du groupe de sa classe (`mp1@`), et un membre voit d'office les
+calendriers de son groupe : tant que le calendrier de classe y vit,
+l'élève voit les colles des dix groupes. Les calendriers de classe passent
+donc chez **`diffuseur@`** (« Classe — MP1 »), partagés à la scolarité et à
+la direction seules ; ceux des groupes se vident. `diffuseur@` devient le
+seul publicateur du temps : un calendrier par personne, un par classe.
+
+## 5. Les lots
 
 | lot | ce qui se montre |
 | --- | --- |
 | 1 — **la source** | « les séances d'une personne sur une période », partagée par *Ma semaine* et le calendrier ; *Ma semaine* inchangée à l'écran (éprouvé : zéro différence) |
-| 2 — **`diffuseur@` rétabli** | ses droits au plus juste (Stalwart), FOUNDATIONS mis à jour ; un calendrier d'essai écrit et partagé, puis retiré |
-| 3 — **le calendrier d'un professeur** | sur le compte de Sadik d'abord : son emploi du temps recalculé, colles comprises, comparé aux 126 séances figées |
-| 4 — **tous les professeurs et colleurs** | puis selon § 4, les élèves |
-| 5 — **à jour à chaque geste** | les personnes touchées republiées après la réponse ; la nuit en filet |
-| 6 — **la reprise et la recette** | les calendriers figés remplacés ; recette au téléphone et au bureau, un professeur, un colleur extérieur, un élève |
+| 2 — **`diffuseur@` rétabli** | ses droits au plus juste (Stalwart) ; FOUNDATIONS dit ce qui est ; un calendrier d'essai écrit et partagé, puis retiré |
+| 3 — **le calendrier d'une personne** | Sadik d'abord : son emploi du temps recalculé, colles comprises, comparé aux 126 séances figées ; puis un élève |
+| 4 — **tout le monde** | professeurs, colleurs, élèves ; les calendriers de classe chez `diffuseur@`, partagés à la scolarité et à la direction ; ceux des groupes vidés |
+| 5 — **à jour à chaque geste** | les personnes et les classes touchées republiées après la réponse (prend la suite de 0.03.7, lot 3) ; la nuit en filet |
+| 6 — **la reprise et la recette** | les calendriers figés de septembre remplacés ; recette au téléphone et au bureau : un professeur, un colleur extérieur, un élève, la scolarité qui choisit une classe |
 
 ## 6. Hors de ce chantier
 
