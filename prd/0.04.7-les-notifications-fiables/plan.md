@@ -1,0 +1,140 @@
+# 0.04.7 — Les notifications, fiables
+
+Suite de 0.04.2 (l'inventaire) et de 0.04.3 (notre relais). Sadik,
+29 oct. 2026 : un nouveau chantier, qui **commence par un audit** du
+système de notifications en place, pour le rendre ensuite **plus fiable
+et mieux optimisé**. Il pose une question : *« est-on obligé de passer
+par Mail et Stalwart pour envoyer une notification ? La plateforme ne
+peut-elle pas émettre une notification sans déposer un message dans
+Mail ? »* **iOS n'est pas un objectif.**
+
+Le constat de départ (Sadik) : les notifications se désactivent seules ;
+elles ne viennent que du courrier, et bien des gestes qui mériteraient
+d'être notifiés (publier un article) n'envoient pas de courrier. Les
+rappels de la plateforme, eux, encombrent les boîtes de messages qui
+n'ont d'intérêt qu'au moment du rappel (rapport de 0.95).
+
+## 1. La question : faut-il passer par Mail ?
+
+**Non.** La contrainte vient de JMAP, pas de Web Push.
+
+- **JMAP push** (RFC 8620 § 7) ne transporte aucun contenu : Stalwart
+  annonce qu'un compte a changé, le client va lire. Tant que **Stalwart**
+  est l'émetteur, il faut un courrier pour que le téléphone sonne :
+  c'était la doctrine de 0.04.2 (« pour notifier, le SIS envoie un
+  mail »).
+- **Web Push** (RFC 8030, chiffrement RFC 8291, VAPID RFC 8292) ne
+  demande à l'émetteur que deux choses : l'**abonnement du navigateur**
+  (son adresse au service de push, ses deux clés), et la **clé VAPID**
+  qui l'a signé. Il porte un contenu chiffré pour le seul navigateur
+  (4 Ko au plus), que le service de push (Google, Mozilla, Microsoft) ne
+  lit pas.
+- Ces deux choses sont **déjà chez nous** : le relais (0.04.3) garde
+  l'abonnement de chaque appareil, et la clé VAPID est au coffre. Le
+  courrier n'est qu'un **déclencheur** : Stalwart pousse au relais, le
+  relais à l'appareil. Le socle peut déclencher lui-même, sans courrier,
+  au nom de la plateforme.
+
+Mail et Stalwart ne restent nécessaires que **pour notifier l'arrivée
+d'un courrier**. Et même là, il y a un autre chemin que l'abonnement
+JMAP de chaque personne : un **webhook** de Stalwart (`WebHook`,
+événement `message-ingest.ham`, existe sur la version posée, `describe`)
+préviendrait le socle de chaque arrivée, pour tout le centre, sans
+abonnement par personne. Le contenu de l'événement reste à éprouver
+(§ 3).
+
+## 2. L'audit — ce qui est établi (29 oct.)
+
+Relevé sur la machine : code du socle, code et données du relais
+(`relai-push:d4f34c0`, abonnements, métriques, journaux depuis le
+4 oct.), schéma de Stalwart v0.16.24.
+
+### Ce qui coupe les notifications sans que personne le sache
+
+| # | constat | preuve | effet |
+| --- | --- | --- | --- |
+| C1 | **L'abonnement JMAP expire au bout de 7 jours.** Stalwart borne `expires` à 7 jours (v0.16.24) ; seul le navigateur de la personne le renouvelle, **quand elle ouvre le socle** (`resyncWebPush`, une fois par jour au plus). | commentaire de `lib/web-push.ts` ; 157 vérifications Stalwart au relais en 25 jours, soit 157 abonnements JMAP créés pour 80 appareils. Un renouvellement n'en crée pas : près de la moitié sont des recréations, le précédent ayant disparu | une semaine sans ouvrir la plateforme, et plus rien ne sonne, sans aucun signe. C'est la notification qui devait la faire rouvrir. **Cause la plus probable de « se désactivent seules ».** |
+| C2 | **Un appareil hors ligne plus d'une heure perd la notification.** Le relais remet avec `TTL: 3600`. | `webpush.js` du relais | un téléphone éteint la nuit ne reçoit pas les rappels du soir |
+| C3 | **Le relais oublie un appareil** sans push depuis 90 jours, ou dès que le service de push répond 404/410 (abonnement remplacé par le navigateur). Le second cas se répare au prochain démarrage du socle, ou par le service worker (`pushsubscriptionchange`, 0.04.3). | `store.js`, `server.js` du relais ; 2 appareils retirés pour cause « gone » | silence jusqu'à la prochaine ouverture |
+| C4 | **25 appareils sur 80 n'ont jamais reçu un seul push.** | `subscriptions.json` du relais | à expliquer (lot 1) : aucun courrier reçu depuis l'inscription, ou abonnement JMAP perdu (C1), ou vérification jamais faite |
+
+### Ce qui pèse sans servir
+
+| # | constat | preuve |
+| --- | --- | --- |
+| P1 | **Chaque ouverture du socle refait l'inscription** : clé VAPID, inscription au relais, liste des abonnements JMAP, et souvent leur recréation suivie d'une attente de vérification (jusqu'à 75 s, Stalwart n'en émet qu'une par minute et par compte). | 1 358 inscriptions et 1 399 lectures de clé au relais pour 80 appareils ; 844 interrogations de vérification ; montée de 12 par jour (début oct.) à plus de 100 par jour (depuis le 21 oct.) |
+| P2 | **Le relais réécrit tout son fichier** d'abonnements à chaque inscription. | `store.js` |
+| P3 | **Chaque notification est un courrier** : une boîte encombrée de rappels sans durée de vie, au point qu'une tâche a dû les purger avant le lancement (`purger-les-avis.ts`). | `lib/sis/courrier.ts` : 18 appelants |
+
+### Ce qui ne notifie pas
+
+| # | constat |
+| --- | --- |
+| N1 | **Un geste sans courrier ne notifie personne** : publier un article, par exemple. La liste exacte des gestes, et de ceux qui devraient notifier, reste à faire avec Sadik (lot 1). |
+| N2 | **La notification ne porte rien** : le service worker va lire le courrier (`/api/push/preview`, avec le cookie de session) pour composer titre et corps. Sans session, ou si la lecture échoue, il affiche « New mail ». |
+
+### Sûreté
+
+| # | constat |
+| --- | --- |
+| S1 | Les routes du relais sont publiques sous `/api/relai`, sans authentification. Qui connaît l'identifiant d'un appareil (128 bits aléatoires, gardés dans le navigateur) peut lui faire envoyer un push, ou réécrire son inscription. Risque faible ; à fermer si le socle devient l'émetteur. |
+
+## 3. L'audit — ce qui reste à mesurer (lot 1)
+
+1. **Les abonnements JMAP, compte par compte** : leur nombre, leur
+   échéance, leur rapprochement avec les appareils du relais. Le socle
+   sait lire une boîte au nom de son titulaire (`jetonAuNomDe`, comme
+   `purger-les-avis.ts`), en lecture seule. Cette mesure confirme ou
+   infirme C1 et explique C4.
+2. **Le webhook de Stalwart** : un webhook d'essai vers le socle, un
+   courrier reçu, ce que l'événement `message-ingest.ham` porte
+   (destinataire, compte, identifiant du message ?), puis retiré.
+3. **L'inventaire des gestes** : pour chaque geste du SIS et du LMS, s'il
+   envoie un courrier aujourd'hui, et s'il devrait notifier. Tableau
+   soumis à Sadik.
+
+## 4. L'orientation, à trancher après l'audit
+
+**Le socle devient l'émetteur des notifications.**
+
+- Les **appareils** de chaque personne (abonnement Web Push du
+  navigateur) vivent dans la base du socle. Ils n'ont pas d'échéance à
+  sept jours : seul le navigateur peut les remplacer, et le socle le
+  sait par 404/410.
+- Une **notification** est un objet du socle : titre, texte, lien,
+  durée de vie. Elle part directement aux appareils, chiffrée,
+  **sans courrier**. Un rappel « fais l'appel » ne laisse rien dans la
+  boîte.
+- **Le courrier** notifie par le même chemin : le webhook de Stalwart
+  prévient le socle, qui pousse aux appareils du destinataire. Plus
+  d'abonnement JMAP par personne, plus d'échéance à sept jours.
+- **Le relais** : soit le socle le remplace (la bibliothèque `web-push`
+  suffit), soit il reste comme simple émetteur derrière le socle, fermé
+  au dehors.
+- **Ce qui reste un courrier** : ce qui a une valeur durable
+  (invitation, rapport de colle en PDF). Ce qui n'a d'intérêt qu'au
+  moment présent (rappel, avis de publication) devient une notification.
+
+À trancher par Sadik :
+
+1. le relais remplacé par le socle, ou gardé derrière lui ;
+2. les gestes qui notifient, et ceux qui restent des courriers ;
+3. un **centre de notifications** dans le socle (la liste des dernières,
+   lues ou non), ou la notification du système seule.
+
+## 5. Les lots, provisoires
+
+| lot | ce qui se montre |
+| --- | --- |
+| 1 — **l'audit, fini** | les mesures du § 3 ; le tableau des gestes ; la réponse aux questions du § 4 |
+| 2 — **les appareils dans le socle** | l'inscription d'un appareil une fois, renouvelée seulement quand le navigateur change d'abonnement ; une notification d'essai qui part du socle |
+| 3 — **les notifications de la plateforme** | les gestes retenus notifient sans courrier ; toucher la notification ouvre la page |
+| 4 — **le courrier par le webhook** | l'arrivée d'un courrier notifie sans abonnement JMAP ; l'ancien chemin retiré |
+| 5 — **en ligne et recette** | sur un téléphone Android et un ordinateur : recevoir après huit jours sans ouvrir la plateforme |
+
+## 6. Hors de ce chantier
+
+- **iOS** (Sadik, 29 oct.).
+- Les **applications mobiles natives** (FCM) : le chantier vise le
+  navigateur et l'application installée depuis le navigateur.
+- La **messagerie instantanée** (0.95, arrêtée).
