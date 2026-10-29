@@ -91,9 +91,27 @@ Relevé sur la machine : code du socle, code et données du relais
    sait lire une boîte au nom de son titulaire (`jetonAuNomDe`, comme
    `purger-les-avis.ts`), en lecture seule. Cette mesure confirme ou
    infirme C1 et explique C4.
+
+   **Mesuré le 29 oct.** (`scripts/az/notifications-releve.ts`, 236
+   comptes lus, 2 refusés par Stalwart après cinq essais) :
+
+   | constat | nombre |
+   | --- | --- |
+   | abonnements JMAP | 67, sur 57 comptes (10 comptes en ont deux), tous `EmailDelivery` |
+   | échéance restante | 6 jours au plus pour tous ; 41 à 6 jours, 26 entre 0 et 5 : **C1 confirmé**, Stalwart borne à 7 jours |
+   | appareils du relais rattachés à un abonnement JMAP | 66 |
+   | **appareils du relais sans abonnement JMAP** | **15, sur 8 comptes** : Stalwart ne leur poussera plus rien. Dernier contact il y a 4 à 27 jours. 10 Chrome, 4 iPhone, 1 Firefox |
+   | abonnements JMAP vers un appareil que le relais ne connaît pas | 0 |
+   | appareils jamais poussés (C4) | 27 : 7 parmi les 15 orphelins, 20 rattachés mais sans courrier reçu depuis leur inscription |
+
+   Chez Sadik : 2 abonnements JMAP (ses deux Chrome), et 4 appareils
+   orphelins de plus au relais. La liste des réglages ne montre que les
+   deux premiers : les orphelins ne se voient nulle part.
 2. **Le webhook de Stalwart** : un webhook d'essai vers le socle, un
    courrier reçu, ce que l'événement `message-ingest.ham` porte
    (destinataire, compte, identifiant du message ?), puis retiré.
+   Créer un `WebHook` change la configuration de Stalwart : **le geste
+   revient à Sadik** (procédure au § 3.1).
 3. **Ce que fait le service worker** : à chaque push, il dit au socle ce
    qu'il a fait (affiché, tu, et pourquoi ; erreur). Sans cela, C8 reste
    invisible. Un essai réglé avec Sadik : Chrome du téléphone connecté à
@@ -101,6 +119,46 @@ Relevé sur la machine : code du socle, code et données du relais
 4. **L'inventaire des gestes** : pour chaque geste du SIS et du LMS, s'il
    envoie un courrier aujourd'hui, et s'il devrait notifier. Tableau
    soumis à Sadik.
+
+### 3.1 Le webhook d'essai — procédure (Sadik)
+
+L'agent monte un récepteur jetable sur `mail_default`
+(`ecoute-webhook:8099`). Il n'écrit que la **forme** des événements (noms
+des champs et types), jamais leurs valeurs : pendant l'essai, les vrais
+courriers du centre passent. Puis, depuis la machine, avec l'admin de
+secours (LISEZMOI du coffre) :
+
+```sh
+stalwart-cli create WebHook --json '{"url":"http://ecoute-webhook:8099/","enable":true,"events":["message-ingest.ham"],"eventsPolicy":"include","level":"info","lossy":false}'
+# un courrier arrive (n'importe lequel) ; l'agent lit la forme
+stalwart-cli query WebHook                     # l'identifiant créé
+stalwart-cli delete WebHook --ids <id>
+```
+
+### 3.2 L'inventaire des gestes (29 oct.)
+
+Ce qui avise **par courrier** aujourd'hui (`expedierCourrier` et ses enveloppes, 26 fichiers
+appelants) :
+
+| domaine | geste | destinataires | nature |
+| --- | --- | --- | --- |
+| fils (0.23) | un message dans le fil d'une publication, d'une annonce du Mur, d'un article, d'une colle, d'une carte TIPE, d'une réclamation | l'autre partie, les mentions, les réponses ; un avis par heure et par fil | moment |
+| LMS | une annonce au Mur ; une publication aux classes et activités ; une activité formée | membres, classes | moment |
+| colles | le colloscope publié ou sa semaine changée ; une colle d'une période ; le programme de colle paru ou changé | élèves, colleurs | moment |
+| SIS | une note rendue ; une réponse du suivi TIPE ; un plafond (quota) atteint | l'élève, la personne | moment |
+| rapports | le rapport de colle, en PDF | l'élève | **durable** |
+| identité | l'invitation ; le mot de passe oublié ; l'accès à Overleaf | la personne | **durable** |
+
+Ce qui **n'avise personne** :
+
+| geste | pourquoi |
+| --- | --- |
+| un article publié au blog | « aucun courrier » (0.36, plan § 1) |
+| les rappels de *Mes tâches* : l'appel, le cahier de textes, le programme de colle, les rapports | retirés par 0.29.2 : des courriers « vite périmés qui encombrent les boîtes ». La tâche paraît dans *Mes tâches*, sans notification |
+
+Une notification sans courrier rend ces deux lignes possibles : le rappel
+« fais l'appel » redevient un rappel, sans rien laisser dans la boîte.
+**Ce qui notifie, et ce qui reste un courrier : à Sadik** (§ 4).
 
 ## 4. L'orientation, à trancher après l'audit
 
