@@ -8,7 +8,7 @@ import { echec } from '@/lib/lms/reponses';
  * document** (0.32), dans son dossier : ce qu'il inclut par `![[nom]]`.
  * `multipart/form-data`, champ `fichiers`.
  */
-const TYPES = /^(image\/(png|jpeg|webp|gif)|application\/pdf)$/;
+const TYPES = /^(image\/(png|jpeg|webp|gif|svg\+xml)|application\/pdf)$/;
 const POIDS_MAX = 20 * 1024 * 1024;
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

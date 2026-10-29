@@ -18,7 +18,7 @@ export type Depose = typeof collesDepots.$inferSelect;
  * Le nom ne se renomme pas ; colle close, le dépôt est gelé : un rapport
  * envoyé ne doit pas changer.
  */
-export const TYPES_PRIS = /^(application\/pdf|image\/(png|jpeg|webp|gif))$/;
+export const TYPES_PRIS = /^(application\/pdf|image\/(png|jpeg|webp|gif|svg\+xml))$/;
 
 export async function depotsDeLaSeance(base: Base, creneauId: string, semaine: string): Promise<Depose[]> {
   return base

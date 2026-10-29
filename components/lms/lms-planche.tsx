@@ -513,7 +513,7 @@ export function LmsPlanche({
                       ref={entree}
                       type="file"
                       multiple
-                      accept="application/pdf,image/png,image/jpeg,image/webp,image/gif"
+                      accept="application/pdf,image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
                       className="hidden"
                       onChange={(e) => {
                         void deposer([...(e.target.files ?? [])]);

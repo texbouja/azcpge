@@ -24,7 +24,7 @@ import { cleDePlanche, imagesIncluses, liensDeBanque, lirePlanches, nomDeBanque,
  * passent dans `Contenu/Banque/` à la première lecture de leur auteur, en
  * son nom (`migrer`).
  */
-export const TYPES_D_IMAGE = /^(image\/(png|jpeg|webp|gif)|application\/pdf)$/;
+export const TYPES_D_IMAGE = /^(image\/(png|jpeg|webp|gif|svg\+xml)|application\/pdf)$/;
 /** Ce qu'un dépôt porte au plus, `.md` et images ensemble. */
 export const POIDS_MAX = 20 * 1024 * 1024;
 

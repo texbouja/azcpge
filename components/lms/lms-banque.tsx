@@ -112,7 +112,7 @@ export function LmsBanque({ titre }: { titre: string }) {
           ref={entree}
           type="file"
           multiple
-          accept=".md,text/markdown,image/png,image/jpeg,image/webp,image/gif,application/pdf"
+          accept=".md,text/markdown,image/png,image/jpeg,image/webp,image/gif,image/svg+xml,application/pdf"
           className="hidden"
           onChange={(e) => {
             void deposer([...(e.target.files ?? [])]);

@@ -24,7 +24,8 @@ import { downloadFileBlob } from '@/lib/wopi/files';
 export type Enonces = { enonces: EnoncesDePlanche; fichiers?: Record<string, Buffer> };
 export type EnoncesRefuses = { refus: 'fichier_non_pris' | 'pdf_illisible'; detail?: string };
 
-const IMAGES: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
+// Le SVG (0.32.14) : Typst le lit nativement, au trait.
+const IMAGES: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg' };
 
 /** Un fichier déposé : un PDF (reconnu à sa signature), une page de planche par page ; ou une image. */
 export async function enoncesDuDepot(octets: Buffer, type: string): Promise<Enonces | EnoncesRefuses> {
@@ -63,7 +64,7 @@ export function texteDeLaPlanche(p: { mode: string; source: string | null }): st
   }
 }
 
-const EXTENSIONS: Record<string, string> = { 'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
+const EXTENSIONS: Record<string, string> = { 'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg' };
 
 /**
  * **Un texte, en pièces prêtes pour Typst**, avec les octets des fichiers

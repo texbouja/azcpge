@@ -399,7 +399,7 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
               ref={entree}
               type="file"
               multiple
-              accept="image/png,image/jpeg,image/webp,image/gif,application/pdf"
+              accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,application/pdf"
               className="hidden"
               onChange={(e) => {
                 void deposer([...(e.target.files ?? [])]);
