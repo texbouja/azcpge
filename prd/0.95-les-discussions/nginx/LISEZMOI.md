@@ -41,3 +41,14 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now azcpge-pare-feu-matrix.service
 sudo iptables -S DOCKER-USER | grep 172.30
 ```
+
+## MAS dans le cadre (lot 4)
+
+L'écran *Discussions* encadre Element, et la connexion passe par MAS dans
+ce cadre ; MAS le refuse d'office. Le fichier de l'hôte l'admet pour le
+socle seul :
+
+```sh
+sudo cp /opt/azcpge/prd/0.95-les-discussions/nginx/2-matrix.mpstar.ma /etc/nginx/sites-available/matrix.mpstar.ma
+sudo nginx -t && sudo systemctl reload nginx
+```

@@ -90,3 +90,10 @@ déchiffre plus. À trancher par Sadik.
 **Contradiction — les comptes ne naissent pas encore à l'inscription.**
 La tâche de la nuit les rattrape ; le geste de l'inscription (`compte`
 du SIS) ne crée pas encore le compte Matrix.
+
+**Contradiction — l'écran Discussions restait blanc.** Deux refus
+d'encadrement : la politique de contenu du socle (`frame-src`), corrigée
+dans `proxy.ts` ; puis MAS lui-même, `X-Frame-Options: DENY` sur toutes
+ses pages, à lever par nginx sur `/auth/` (pose `sudo`). Le socle, lui,
+ne rend dans ce cadre que des redirections : on n'arrive à *Discussions*
+que connecté.

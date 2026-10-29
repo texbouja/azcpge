@@ -59,9 +59,14 @@ server {
         include /etc/nginx/snippets/proxy-common.conf;
     }
 
+    # La connexion se fait dans le cadre d'Element, lui-même dans le socle :
+    # MAS refuse tout cadre (`X-Frame-Options: DENY`) ; on n'admet que le
+    # socle et Element.
     location /auth/ {
         proxy_pass http://127.0.0.1:3131;
         include /etc/nginx/snippets/proxy-common.conf;
+        proxy_hide_header X-Frame-Options;
+        add_header Content-Security-Policy "frame-ancestors 'self' https://az.mpstar.ma" always;
     }
 
     # Element se montre dans le socle (*Discussions*) : seul az.mpstar.ma
