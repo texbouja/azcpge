@@ -46,6 +46,7 @@ interface ConfigData {
   parentOrigin: string;
   /** La page qui exécute le Python des cellules (0.70.1) ; vide, pas d'exécution. */
   pythonExecUrl: string;
+  discussionsUrl: string;
 }
 
 interface AppConfig extends ConfigData {
@@ -136,6 +137,7 @@ export function useConfig(): AppConfig {
     embeddedMode: configCache?.embeddedMode || false,
     parentOrigin: configCache?.parentOrigin || '',
     pythonExecUrl: configCache?.pythonExecUrl || '',
+    discussionsUrl: configCache?.discussionsUrl || '',
     isLoading: !configCache,
     error: null,
   });
@@ -182,6 +184,7 @@ export function useConfig(): AppConfig {
         embeddedMode: configCache.embeddedMode,
         parentOrigin: configCache.parentOrigin,
         pythonExecUrl: configCache.pythonExecUrl || '',
+        discussionsUrl: configCache.discussionsUrl || '',
         isLoading: false,
         error: null,
       });
@@ -229,6 +232,7 @@ export function useConfig(): AppConfig {
           embeddedMode: data.embeddedMode,
           parentOrigin: data.parentOrigin,
           pythonExecUrl: data.pythonExecUrl || '',
+          discussionsUrl: data.discussionsUrl || '',
           isLoading: false,
           error: null,
         });

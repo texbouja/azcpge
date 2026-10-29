@@ -188,7 +188,8 @@
     "remove_account_confirm": "Remove {account} from this device? You can add it back later.",
     "sis": "SIS",
     "lms": "LMS",
-    "mur": "Wall"
+    "mur": "Wall",
+    "discussions": "Chat"
   },
   "protocol_handlers": {
     "title": "Default apps",

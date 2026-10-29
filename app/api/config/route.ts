@@ -101,6 +101,7 @@ export async function GET(request: NextRequest) {
       embeddedMode: !!allowedFrameAncestors && allowedFrameAncestors !== "'none'",
       parentOrigin: configManager.get<string>('parentOrigin', ''),
       pythonExecUrl: configManager.get<string>('pythonExecUrl', ''),
+      discussionsUrl: configManager.get<string>('discussionsUrl', ''),
     },
     {
       // Branding varies by host, so any cache between us and the browser

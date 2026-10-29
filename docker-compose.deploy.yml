@@ -339,6 +339,9 @@ services:
       - '127.0.0.1:3130:8080'
     volumes:
       - ./exploitation/matrix/element/config.json:/app/config.json:ro
+      # Le module du centre (thème), et Fira Sans servie d'ici : même origine.
+      - ./exploitation/matrix/element/modules:/modules:ro
+      - ./public/fonts:/app/azcpge-polices:ro
     networks:
       - matrix
     healthcheck:
