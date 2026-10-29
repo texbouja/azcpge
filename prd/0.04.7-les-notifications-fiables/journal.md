@@ -42,3 +42,11 @@ l'ordinateur, connecté au compte qui envoyait, reçoit un aperçu vide
 (30 octets) et se tait : C5 à l'envers. La chaîne tient quand le
 navigateur est connecté au compte de l'appareil ; elle se tait dès qu'un
 autre compte y est ouvert.
+
+**Question → réponse (Sadik)** : « Je change effectivement de compte dans
+Chrome (PC et mobile), parfois dans la même session, parfois dans deux
+sessions ouvertes simultanément, dont l'une est dans une fenêtre de
+navigation privée. » C5 est donc la cause ordinaire de son silence : la
+notification ne sonne que si le compte de l'appareil est celui de la
+session ouverte à ce moment-là. Exigence posée au plan (§ 4) : plusieurs
+comptes par navigateur, une notification qui porte son texte.

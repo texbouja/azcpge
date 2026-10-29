@@ -124,6 +124,23 @@ Relevé sur la machine : code du socle, code et données du relais
   (invitation, rapport de colle en PDF). Ce qui n'a d'intérêt qu'au
   moment présent (rappel, avis de publication) devient une notification.
 
+**Plusieurs comptes par navigateur** (Sadik, 29 oct.) : on change de
+compte dans le même Chrome, au bureau comme au téléphone ; deux sessions
+peuvent être ouvertes à la fois, dont une en navigation privée. D'où :
+
+- la notification **porte son texte et son lien**, et ne dépend jamais
+  de la session ouverte (C5, C6 disparaissent) ;
+- un navigateur n'a qu'**un** abonnement Web Push par profil : le socle
+  l'enregistre une fois, et y rattache **chaque compte** qui l'active.
+  Changer de compte n'en retire aucun ; seul « Désactiver », pour un
+  compte, le détache ;
+- la notification **nomme le compte** quand le navigateur en porte
+  plusieurs ; la toucher, quand un autre compte est ouvert, le dit au
+  lieu d'ouvrir une page qui n'est pas la sienne ;
+- la **navigation privée** n'a pas de Web Push (le navigateur le
+  refuse) : les notifications vont au profil ordinaire du même
+  navigateur, s'il est inscrit. Le réglage, en navigation privée, le dit.
+
 À trancher par Sadik :
 
 1. le relais remplacé par le socle, ou gardé derrière lui ;
