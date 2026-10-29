@@ -20,7 +20,8 @@ export function MotDePasseAChanger() {
   const libre = useRef(false);
 
   useEffect(() => {
-    if (!isAuthenticated || libre.current || chemin === SECURITE) return;
+    // Dans les réglages, on le laisse : il y est mené, ou il y cherche Sécurité.
+    if (!isAuthenticated || libre.current || chemin.startsWith("/settings")) return;
     let vivant = true;
     void fetch("/api/identite/mot-de-passe-a-changer", { credentials: "include", cache: "no-store" })
       .then((r) => (r.ok ? r.json() : { aChanger: false }))

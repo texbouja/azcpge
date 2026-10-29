@@ -291,7 +291,9 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
       if (tab) setActiveTab(tab);
     });
   }, [isEmbedded]);
-  const [mobileShowContent, setMobileShowContent] = useState(false);
+  // Au téléphone, un lien vers un onglet ouvre son contenu, pas la liste : sans
+  // cela, `/settings/security` montrait la liste et réécrivait l'adresse (azcpge 0.15.7).
+  const [mobileShowContent, setMobileShowContent] = useState(() => tabFromDeepLink(linkSegments) !== null);
   const [searchQuery, setSearchQuery] = useState('');
   const [pendingHighlight, setPendingHighlight] = useState<{ tab: SettingsTabId; label: string; pluginId?: string } | null>(null);
   const isDesktop = useIsDesktop();
