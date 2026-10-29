@@ -63,3 +63,28 @@ sudo cp /opt/azcpge/prd/0.95-les-discussions/nginx/3-mpstar.ma /etc/nginx/sites-
 sudo cp /opt/azcpge/prd/0.95-les-discussions/nginx/2-matrix.mpstar.ma /etc/nginx/sites-available/matrix.mpstar.ma
 sudo nginx -t && sudo systemctl reload nginx
 ```
+
+## Retrait (29 oct., chantier arrêté)
+
+Matrix et Element quittent la plateforme. À faire par `sudo`, après que
+les conteneurs sont arrêtés :
+
+```sh
+# 1. nginx : l'hôte matrix.mpstar.ma, et mpstar.ma tel qu'avant le chantier
+sudo rm /etc/nginx/sites-enabled/matrix.mpstar.ma /etc/nginx/sites-available/matrix.mpstar.ma
+sudo cp /root/mpstar.ma.avant-0.95 /etc/nginx/sites-available/mpstar.ma
+grep -c matrix /etc/nginx/sites-available/mpstar.ma        # 0
+sudo nginx -t && sudo systemctl reload nginx
+
+# 2. Le certificat
+sudo certbot delete --cert-name matrix.mpstar.ma
+
+# 3. Le pare-feu de sortie (l'arrêt retire sa règle)
+sudo systemctl disable --now azcpge-pare-feu-matrix.service
+sudo rm /etc/systemd/system/azcpge-pare-feu-matrix.service
+sudo systemctl daemon-reload
+sudo iptables -S DOCKER-USER | grep -c 172.30              # 0
+sudo rm -f /root/mpstar.ma.avant-0.95
+```
+
+4. Chez le registraire : retirer l'enregistrement `matrix.mpstar.ma`.
