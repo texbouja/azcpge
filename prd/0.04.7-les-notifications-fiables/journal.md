@@ -67,3 +67,20 @@ dernières notifications, celles du système ayant tendance à disparaître
 trop vite. » La question du relais était technique : l'agent la tranche
 (§ 4.2, le socle le remplace, même clé VAPID), et le dit en clair à
 Sadik, qui peut la reprendre.
+
+## 29 oct. 2026 — lot 2
+
+**Question → réponse (Sadik)** : « Essai envoie bien des notifications. Je
+l'ai essayé avec deux comptes dans la même session Chrome. À chaque fois
+je dois désactiver/réactiver le relais pour associer les notifications au
+compte actif. Ce que je pense est normal et ne sera pas gênant pour un
+utilisateur lambda puisqu'il sera le seul à utiliser son mobile. L'autre
+cas de figure, plusieurs utilisateurs sur une même machine, je pense que
+personne ne s'attendra à recevoir des notifications dans une telle
+situation. » Relevé après l'essai : 4 appareils inscrits au socle, aucun
+ne sert deux comptes à la fois — désactiver un compte retire encore
+l'abonnement du navigateur quand le client croit qu'aucun autre compte ne
+s'en sert. Plusieurs comptes par navigateur n'est donc pas tenu de bout en
+bout ; Sadik ne le demande pas. **Un compte actif par navigateur** suffit :
+la notification porte son texte, et sonne quel que soit le compte ouvert
+(C5 levé).
