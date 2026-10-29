@@ -57,28 +57,25 @@ visaient ; aucune ne regardait ce que voit un membre.
 
 ## 3. La cible
 
-1. **Une source** : « les séances d'une personne, sur une période » —
-   `semaineDe` élargie à une période, la même pour *Ma semaine* et pour le
+1. **Une source** : « les séances d'une personne, ou d'un groupe, sur une
+   période » — `semaineDe` élargie, la même pour *Ma semaine* et pour le
    calendrier. Une seule définition de « ce qui me concerne ».
-2. **Un calendrier par personne**, « Emploi du temps — Prénom NOM »,
-   porté par `diffuseur@`, partagé **à elle seule**, en lecture. Ses
-   événements : les séances réellement programmées, une par séance,
-   identifiées par la séance (ce que faisait `diffuseur@`, uid `seance…`).
+2. **Une base et un correctif** (§ 5) : le récurrent dans le calendrier de
+   la classe, ce qui bouge à part ; Calendar les superpose.
 3. **Tenu à jour par le calcul** : tout geste qui recalcule des séances
    (0.03.7, lot 3) sait quelles classes il touche ; il en déduit les
-   **personnes** touchées (leurs professeurs, colleurs, élèves) et
-   republie leurs calendriers, après la réponse. Une republication de nuit
-   rattrape. Une reprogrammation ponctuelle d'une colle touche son colleur
-   et son groupe, eux seuls.
+   calendriers touchés — la base, ou le seul correctif — et les republie
+   après la réponse. Une republication de nuit rattrape. Une
+   reprogrammation ponctuelle d'une colle ne touche que son correctif.
 4. **`diffuseur@` rétabli, au plus juste** : le droit d'écrire ses propres
    calendriers et de les partager, rien d'autre ; aucun mot de passe ; le
    socle écrit en son nom par un jeton qu'il se signe, dans une tâche.
    Le besoin l'emporte sur la règle posée d'avance (« aucun compte de
    service ») : FOUNDATIONS se met à jour pour dire ce qui est, sans
    attendre.
-5. **La reprise** : les 126 séances figées de chaque professeur sont
-   remplacées par le calcul ; les calendriers de classe de `diffuseur@`
-   (« Emploi du temps — MP1 »…) se retirent quand plus rien n'en dépend.
+5. **La reprise** : les calendriers figés de septembre chez `diffuseur@`
+   (« Emploi du temps — Prénom NOM », « Emploi du temps — MP1 »…) sont
+   remplacés par le calcul, selon ce que le § 5 retient.
 
 ## 4. Les arbitrages (Sadik, 29 oct.)
 
