@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Download, Loader2 } from "lucide-react";
+import { Download, Eye, Loader2 } from "lucide-react";
 import { Superposition } from "@/components/sis/superposition";
 import { cn } from "@/lib/utils";
 import { caseDuFormat, DISPOSITIONS, FORMAT_PAR_DEFAUT, PAPIERS, type FormatDesPlanches, type Papier } from "@/lib/sis/format-des-planches";
@@ -50,7 +50,7 @@ function Pictogramme({ paysage, par }: Pick<FormatDesPlanches, "paysage" | "par"
  * papier, puis la disposition, en pictogrammes. Le choix se retient dans le
  * navigateur.
  */
-export function FenetreFormatDesPlanches({ onTelecharger, onFerme }: { onTelecharger: (f: FormatDesPlanches) => Promise<void>; onFerme: () => void }) {
+export function FenetreFormatDesPlanches({ onTelecharger, onVoir, onFerme }: { onTelecharger: (f: FormatDesPlanches) => Promise<void>; /** Lire dans la liseuse (0.37.3). */ onVoir?: (f: FormatDesPlanches) => void; onFerme: () => void }) {
   const t = useTranslations("lms");
   const [format, setFormat] = useState(formatRetenu);
   const [enCours, setEnCours] = useState(false);
@@ -119,6 +119,25 @@ export function FenetreFormatDesPlanches({ onTelecharger, onFerme }: { onTelecha
           <button type="button" onClick={onFerme} className="rounded-md border border-border px-3 py-2 text-sm hover:bg-muted">
             {t("annuler")}
           </button>
+          {onVoir && (
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  localStorage.setItem(MEMOIRE, JSON.stringify(format));
+                } catch {
+                  /* préférence de confort */
+                }
+                onVoir(format);
+              }}
+              disabled={enCours}
+              title={t("mur_piece_lire")}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-60"
+            >
+              <Eye className="w-4 h-4" />
+              {t("mur_piece_lire")}
+            </button>
+          )}
           <button type="button" onClick={telecharger} disabled={enCours} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-60">
             {enCours ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
             {t("telecharger")}

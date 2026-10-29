@@ -1,5 +1,6 @@
 "use client";
 
+import { OeilPdf, estUnPdf } from "@/components/lms/lecture-pdf";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowLeftRight, Check, ChevronRight, Download, Loader2, MessageSquare, Paperclip, Plus, X } from "lucide-react";
@@ -526,6 +527,9 @@ export function Detail({
                   <Paperclip className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1 truncate">{p.nom}</span>
                   {p.taille !== null && <span className="text-xs tabular-nums text-muted-foreground">{formatFileSize(p.taille)}</span>}
+                  {client && p.blobId && pieces.lmsId && estUnPdf(p) && (
+                    <OeilPdf taille="xs" titre={p.nom.replace(/\.pdf$/i, "")} cle={`tipe:${p.id}`} nomDuFichier={p.nom} charger={() => client.fetchBlob(p.blobId as string, p.nom, p.type ?? "application/pdf", pieces.lmsId as string)} />
+                  )}
                   <button onClick={() => telecharger(p)} disabled={!p.blobId} title={t("telecharger")} aria-label={t("telecharger")} className="rounded p-1 hover:bg-muted disabled:opacity-40">
                     <Download className="w-3.5 h-3.5" />
                   </button>

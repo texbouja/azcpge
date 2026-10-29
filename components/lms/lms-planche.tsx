@@ -19,6 +19,7 @@ import { RichTextEditor } from "@/components/email/rich-text-editor";
 import { PlancheHtml } from "@/components/lms/planche-html";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
+import { LecturePdf, enregistrerLeBlob } from "@/components/lms/lecture-pdf";
 import { FenetreFormatDesPlanches } from "@/components/lms/format-des-planches";
 import { formatEnAdresse, type FormatDesPlanches } from "@/lib/sis/format-des-planches";
 
@@ -127,6 +128,7 @@ export function LmsPlanche({
   /** Ce que le PDF a refusé, dit à l'endroit de l'aperçu. */
   const [refusDuPdf, setRefusDuPdf] = useState<string | null>(null);
   const [choixDuFormat, setChoixDuFormat] = useState(false);
+  const [planchesVues, setPlanchesVues] = useState<FormatDesPlanches | null>(null);
   /** Le compte où vit le dépôt (`lms`) : ses fichiers s'y lisent pour l'aperçu. */
   const [compteDuDepot, setCompteDuDepot] = useState<string | null>(null);
   const [vue, setVue] = useState<"saisie" | "apercu">("saisie");
@@ -270,27 +272,27 @@ export function LmsPlanche({
    * choisi (0.22.10). Ce qui attend d'être enregistré part d'abord : le
    * document dit ce que l'écran montre.
    */
-  const telechargerLePdf = async (format: FormatDesPlanches) => {
+  /** Le PDF des planches dans ce format, corrections enregistrées d'abord ; `null` s'il est refusé. */
+  const pdfDesPlanches = async (format: FormatDesPlanches): Promise<{ blob: Blob; nom: string } | null> => {
     setRefusDuPdf(null);
     if (aEnregistrer.length || enVol.current) {
       if (enVol.current) await enVol.current;
-      if (aEnregistrer.length && !(await enregistrerRef.current())) return;
+      if (aEnregistrer.length && !(await enregistrerRef.current())) return null;
     }
     const r = await apiFetch(`/api/lms/colles/planches/groupe?creneau=${encodeURIComponent(creneauId)}&semaine=${semaine}&${formatEnAdresse(format)}`, { headers: getActiveAccountSlotHeaders() });
     setChoixDuFormat(false);
     if (!r.ok) {
       const corps = (await r.json().catch(() => ({}))) as { detail?: string; error?: string };
       setRefusDuPdf(corps.detail ?? t("erreur_indisponible"));
-      return;
+      return null;
     }
     // Le nom que le serveur donne : le jour de la colle et son créneau.
     const nom = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ?? `planches-${semaine}.pdf`;
-    const url = URL.createObjectURL(await r.blob());
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = nom;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    return { blob: await r.blob(), nom };
+  };
+  const telechargerLePdf = async (format: FormatDesPlanches) => {
+    const lu = await pdfDesPlanches(format);
+    if (lu) enregistrerLeBlob(lu.blob, lu.nom);
   };
 
   const aEnregistrer = Object.entries(brouillons).filter(([, x]) => x.change);
@@ -375,7 +377,10 @@ export function LmsPlanche({
   return (
     <div className="flex h-full min-h-0 w-full flex-col bg-background">
       <ConfirmDialog {...confirmation} />
-      {choixDuFormat && <FenetreFormatDesPlanches onTelecharger={telechargerLePdf} onFerme={() => setChoixDuFormat(false)} />}
+      {choixDuFormat && <FenetreFormatDesPlanches onTelecharger={telechargerLePdf} onVoir={(f) => { setChoixDuFormat(false); setPlanchesVues(f); }} onFerme={() => setChoixDuFormat(false)} />}
+      {planchesVues && (
+        <OeilDesPlanches format={planchesVues} charger={pdfDesPlanches} cle={`planches:${creneauId}:${semaine}`} titre={t("planche_pdf_titre")} onFerme={() => setPlanchesVues(null)} />
+      )}
         {entete((suite) => void fermer(suite))}
 
         {!charge ? (
@@ -586,5 +591,28 @@ export function LmsPlanche({
           )}
         </footer>
     </div>
+  );
+}
+
+/** Les planches du groupe dans la liseuse (0.37.3) : composées une fois, téléchargeables sans recomposer. */
+function OeilDesPlanches({ format, charger, cle, titre, onFerme }: { format: FormatDesPlanches; charger: (f: FormatDesPlanches) => Promise<{ blob: Blob; nom: string } | null>; cle: string; titre: string; onFerme: () => void }) {
+  const lu = useRef<{ blob: Blob; nom: string } | null>(null);
+  const lire = async () => {
+    lu.current ??= await charger(format);
+    if (!lu.current) throw new Error("refus");
+    return lu.current;
+  };
+  return (
+    <LecturePdf
+      parDessus
+      titre={titre}
+      cle={cle}
+      charger={async () => (await lire()).blob}
+      telecharger={async () => {
+        const { blob, nom } = await lire();
+        enregistrerLeBlob(blob, nom);
+      }}
+      onRetour={onFerme}
+    />
   );
 }

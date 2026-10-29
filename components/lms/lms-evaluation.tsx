@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Download, Info, Loader2, Lock, Mail, MessageSquare, ScrollText, Send, type LucideIcon } from "lucide-react";
+import { OeilPdf, enregistrerLeBlob } from "@/components/lms/lecture-pdf";
 import { PlancheHtml, type DepotLisible } from "@/components/lms/planche-html";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -349,20 +350,22 @@ export function LmsEvaluation({
   const publiee = !!etat?.publication || (etat?.voie === "fin_de_semaine" && etat?.etat === "close");
   const complete = publiee && aEnvoyer === 0;
 
-  const telechargerLeRapport = async () => {
-    if (!eleve) return;
+  /** Le rapport de l'élève, composé : lu dans la liseuse (0.37.3) ou téléchargé. */
+  const nomDuRapport = eleve ? `rapport-${semaine}-${eleve.nom.replace(/\s+/g, "-")}.pdf` : "rapport.pdf";
+  const blobDuRapport = async () => {
+    if (!eleve) throw new Error("sans_eleve");
     setErreur(null);
     const r = await apiFetch(`/api/lms/colles/rapports?creneau=${encodeURIComponent(creneauId)}&semaine=${semaine}&eleve=${encodeURIComponent(eleve.id)}`, { headers: getActiveAccountSlotHeaders() });
     if (!r.ok) {
       const corps = (await r.json().catch(() => ({}))) as { error?: string };
-      return setErreur(corps.error ?? "indisponible");
+      setErreur(corps.error ?? "indisponible");
+      throw new Error("rapport");
     }
-    const url = URL.createObjectURL(await r.blob());
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `rapport-${semaine}-${eleve.nom.replace(/\s+/g, "-")}.pdf`;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    return r.blob();
+  };
+  const telechargerLeRapport = async () => {
+    const blob = await blobDuRapport().catch(() => null);
+    if (blob) enregistrerLeBlob(blob, nomDuRapport);
   };
 
   /**
@@ -653,6 +656,16 @@ export function LmsEvaluation({
               {t("rapports_envoyes", { n: envoi.envoyes })}
               {envoi.echecs > 0 && <span className="text-red-500"> · {t("rapports_echecs", { n: envoi.echecs })}</span>}
             </span>
+          )}
+          {eleve && (
+            <OeilPdf
+              titre={t("rapport_titre")}
+              cle={`rapport:${creneauId}:${semaine}:${eleve.id}`}
+              nomDuFichier={nomDuRapport}
+              charger={blobDuRapport}
+              disabled={!eleve.evaluation?.entiere || !!fiche?.change || !!fiche?.absent}
+              className="border border-border p-2"
+            />
           )}
           <button
             type="button"

@@ -10,6 +10,7 @@ import { creerSource } from "@/lib/lms/source-de-texte";
 import { libelleDuType, typeDuDocument } from "@/lib/lms/entete";
 import type { TypeDEncadre } from "@/lib/lms/encadres";
 import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
+import { OeilPdf, enregistrerLeBlob } from "@/components/lms/lecture-pdf";
 
 /**
  * **Lire un document publié** (0.32.4, 0.32.5) — dans la page, le rail et
@@ -31,14 +32,15 @@ export function LectureDocument({
   hrefRetour,
   onRetour,
   charger,
-  telechargerLePdf,
+  pdf: lePdf,
 }: {
   titre: string;
   hrefRetour?: string;
   onRetour?: () => void;
   /** Rend le texte et les adresses des images ; les adresses d'objet se libèrent à la sortie. */
   charger: () => Promise<DocumentALire>;
-  telechargerLePdf?: () => Promise<void>;
+  /** Son PDF (0.37.3) : il se lit dans la liseuse, ou se télécharge. */
+  pdf?: { charger: () => Promise<Blob>; nom: string; cle: string };
 }) {
   const t = useTranslations("lms");
   const [lu, setLu] = useState<DocumentALire | null>(null);
@@ -72,9 +74,12 @@ export function LectureDocument({
   const genre = type ? libelleDuType(type) : null;
 
   const pdf = async () => {
-    if (!telechargerLePdf) return;
+    if (!lePdf) return;
     setCompose(true);
-    await telechargerLePdf().catch(() => undefined);
+    await lePdf
+      .charger()
+      .then((b) => enregistrerLeBlob(b, lePdf.nom))
+      .catch(() => undefined);
     setCompose(false);
   };
 
@@ -95,7 +100,8 @@ export function LectureDocument({
         {/* Le type que dit l'en-tête YAML (0.32.7) : une donnée, à côté du titre. */}
         {genre && <span className="flex-none rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">{genre}</span>}
         <span className="flex-1" />
-        {telechargerLePdf && (
+        {lePdf && <OeilPdf titre={titre} cle={lePdf.cle} nomDuFichier={lePdf.nom} charger={lePdf.charger} />}
+        {lePdf && (
           <button
             type="button"
             onClick={() => void pdf()}

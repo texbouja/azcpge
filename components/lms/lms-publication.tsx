@@ -14,7 +14,7 @@ import { heureMuraleAffichee, heureMuraleEnMots, tailleAffichee } from "@/lib/lm
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ImagePreviewModal } from "@/components/files/image-preview-modal";
 import { FilePreviewModal } from "@/components/files/file-preview-modal";
-import { LecturePdf, estUnPdf } from "@/components/lms/lecture-pdf";
+import { LecturePdf, OeilPdf, enregistrerLeBlob, estUnPdf } from "@/components/lms/lecture-pdf";
 import { LmsFormulaire } from "@/components/lms/lms-formulaire";
 import { LectureDocument, type DocumentALire } from "@/components/lms/lecture-document";
 import { fichiersAppeles } from "@/lib/lms/fichiers-appeles";
@@ -110,16 +110,13 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
     }
     return { texte, images };
   };
-  const pdfDuLie = (lien: string, nom: string) => async () => {
+  // Le PDF d'un document lié, composé à la demande : lu dans la liseuse (0.37.3) ou téléchargé.
+  const blobDuLie = (lien: string) => async () => {
     const r = await apiFetch(`${adresseDu(lien)}/pdf`, { headers: entetes });
     if (!r.ok) throw new Error("composition");
-    const url = URL.createObjectURL(await r.blob());
-    const a = window.document.createElement("a");
-    a.href = url;
-    a.download = `${sansMd(nom)}.pdf`;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    return r.blob();
   };
+  const pdfDuLie = (lien: string, nom: string) => async () => enregistrerLeBlob(await blobDuLie(lien)(), `${sansMd(nom)}.pdf`);
   // La copie figée de 0.32.4 : le texte et ses compagnons, dans le compte `lms`.
   const chargerLaCopie = (texte: FichierDuDocument, compagnons: FichierDuDocument[]) => async (): Promise<DocumentALire> => {
     if (!client || !lmsId) throw new Error("indisponible");
@@ -155,7 +152,7 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
   const ouvert = documentId ? documents.find((d) => d.id === documentId) : undefined;
   if (documentId) {
     return ouvert?.nom ? (
-      <LectureDocument key={documentId} titre={sansMd(ouvert.nom)} hrefRetour={hrefPublication} charger={chargerLeLie(documentId)} telechargerLePdf={pdfDuLie(documentId, ouvert.nom)} />
+      <LectureDocument key={documentId} titre={sansMd(ouvert.nom)} hrefRetour={hrefPublication} charger={chargerLeLie(documentId)} pdf={{ charger: blobDuLie(documentId), nom: `${sansMd(ouvert.nom)}.pdf`, cle: `lie:${documentId}` }} />
     ) : (
       <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t("introuvable")}</p>
     );
@@ -180,7 +177,7 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
         titre={lecture.titre}
         onRetour={() => setLecture(null)}
         charger={chargerLaCopie(lecture.texte, lecture.compagnons)}
-        telechargerLePdf={pdf && client && lmsId ? async () => void (await client.downloadBlob(pdf.blobId, pdf.nom, pdf.type ?? "application/pdf", lmsId)) : undefined}
+        pdf={pdf && client && lmsId ? { charger: () => client.fetchBlob(pdf.blobId, pdf.nom, pdf.type ?? "application/pdf", lmsId), nom: pdf.nom, cle: `piece:${pdf.blobId}` } : undefined}
       />
     );
   }
@@ -253,6 +250,7 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
                 {t("editer")}
               </Link>
             )}
+            {d.nom && <OeilPdf titre={sansMd(d.nom)} cle={`lie:${d.id}`} nomDuFichier={`${sansMd(d.nom)}.pdf`} charger={blobDuLie(d.id)} />}
             {d.nom && (
               <button type="button" onClick={() => void pdfDuLie(d.id, d.nom as string)().catch(() => undefined)} title={t("telecharger_pdf")} className="p-1.5 rounded hover:bg-muted">
                 <Download className="w-4 h-4" />
@@ -285,6 +283,9 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
                   <span className="truncate">{documents.length + pieces.filter((x) => getFilePreviewKind(x.nom, x.type ?? undefined) === "markdown").length > 1 ? `${t("sur_site")} · ${sansMd(p.nom)}` : t("sur_site")}</span>
                 </button>
                 <span className="flex-1" />
+                {estDocument && pdf && client && lmsId && (
+                  <OeilPdf titre={sansMd(p.nom)} cle={`piece:${pdf.blobId}`} nomDuFichier={pdf.nom} charger={() => client.fetchBlob(pdf.blobId, pdf.nom, pdf.type ?? "application/pdf", lmsId)} />
+                )}
                 <button
                   type="button"
                   onClick={() => (estDocument && pdf && client && lmsId ? void client.downloadBlob(pdf.blobId, pdf.nom, pdf.type ?? "application/pdf", lmsId) : telecharger(p))}

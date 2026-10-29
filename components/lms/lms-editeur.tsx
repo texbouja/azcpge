@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { imageBlobUrl } from "@/lib/file-preview";
 import type { Editor } from "@tiptap/react";
 import { Check, FileDown, Loader2, Plus, Save, Upload } from "lucide-react";
+import { OeilPdf, enregistrerLeBlob } from "@/components/lms/lecture-pdf";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
@@ -319,26 +320,28 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
     setOuvert((o) => o && { ...o, fichiers: [...o.fichiers, ...fichiers] });
   };
 
-  const pdf = async () => {
-    if (!ouvert) return;
-    setCompose(true);
+  /** Le PDF du texte tel qu'il est à l'écran : lu dans la liseuse (0.37.3) ou téléchargé. */
+  const blobDuPdf = async () => {
+    if (!ouvert) throw new Error("sans_document");
     setErreur(null);
     const r = await apiFetch("/api/lms/contenu/pdf", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
       body: JSON.stringify({ id: ouvert.id, texte: source.lire() }),
     }).catch(() => null);
-    setCompose(false);
     if (!r?.ok) {
       const corps = (await r?.json().catch(() => ({}))) as { detail?: string } | undefined;
-      return setErreur(corps?.detail ?? "indisponible");
+      setErreur(corps?.detail ?? "indisponible");
+      throw new Error("composition");
     }
-    const url = URL.createObjectURL(await r.blob());
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${sansExtension(ouvert.nom)}.pdf`;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    return r.blob();
+  };
+  const pdf = async () => {
+    if (!ouvert) return;
+    setCompose(true);
+    const blob = await blobDuPdf().catch(() => null);
+    setCompose(false);
+    if (blob) enregistrerLeBlob(blob, `${sansExtension(ouvert.nom)}.pdf`);
   };
 
   const messageDErreur = (e: string) => (e === "indisponible" ? t("indisponible") : t.has(`editeur_erreur_${e}`) ? t(`editeur_erreur_${e}`) : e);
@@ -410,6 +413,7 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
               {depot ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
               <span className="hidden sm:inline">{t("depot_deposer")}</span>
             </button>
+            <OeilPdf titre={sansExtension(ouvert.nom)} cle={`document:${ouvert.id}`} nomDuFichier={`${sansExtension(ouvert.nom)}.pdf`} charger={blobDuPdf} disabled={compose} className="border border-border" />
             <button type="button" onClick={() => void pdf()} disabled={compose} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-sm hover:bg-muted disabled:opacity-50">
               {compose ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
               PDF

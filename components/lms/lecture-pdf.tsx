@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, Download, Loader2, X } from "lucide-react";
+import { ArrowLeft, Download, Eye, Loader2, X } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 /** La liseuse et pdf.js, chargés à l'ouverture d'un PDF seulement. */
 const LiseusePdf = dynamic(() => import("@/components/lms/liseuse-pdf").then((m) => m.LiseusePdf), { ssr: false });
@@ -97,3 +98,67 @@ export function LecturePdf({
 
 /** Une pièce est-elle un PDF ? Par son type, sinon par son nom. */
 export const estUnPdf = (p: { nom: string; type?: string | null }) => p.type === "application/pdf" || /\.pdf$/i.test(p.nom);
+
+/**
+ * **L'œil à côté du téléchargement** (chantier 0.37.3) — partout où un PDF
+ * se télécharge, il se lit aussi dans la plateforme : l'œil ouvre la
+ * liseuse par-dessus l'écran. Le PDF chargé (ou composé) une fois sert
+ * aussi son bouton *Télécharger* : on ne le recompose pas.
+ */
+export function OeilPdf({
+  titre,
+  cle,
+  charger,
+  nomDuFichier,
+  taille = "sm",
+  disabled = false,
+  className,
+}: {
+  titre: string;
+  /** La clé des marque-pages de la liseuse. */
+  cle: string;
+  charger: () => Promise<Blob>;
+  /** Le nom du fichier téléchargé depuis la liseuse. */
+  nomDuFichier: string;
+  taille?: "xs" | "sm";
+  disabled?: boolean;
+  className?: string;
+}) {
+  const t = useTranslations("lms");
+  const [ouvert, setOuvert] = useState(false);
+  const lu = useRef<Blob | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOuvert(true)}
+        disabled={disabled}
+        title={t("mur_piece_lire")}
+        aria-label={t("mur_piece_lire")}
+        className={cn("shrink-0 rounded hover:bg-muted disabled:opacity-40", taille === "xs" ? "p-1" : "p-1.5", className)}
+      >
+        <Eye className={taille === "xs" ? "h-3.5 w-3.5" : "h-4 w-4"} />
+      </button>
+      {ouvert && (
+        <LecturePdf
+          parDessus
+          titre={titre}
+          cle={cle}
+          charger={async () => (lu.current = await charger())}
+          telecharger={async () => enregistrerLeBlob(lu.current ?? (await charger()), nomDuFichier)}
+          onRetour={() => setOuvert(false)}
+        />
+      )}
+    </>
+  );
+}
+
+/** Enregistre un PDF déjà en main, sous ce nom. */
+export function enregistrerLeBlob(blob: Blob, nom: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nom;
+  a.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}

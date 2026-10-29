@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, Check, Copy, Download, FileCode2, Globe, Loader2, Search } from "lucide-react";
+import { ArrowLeft, Check, Copy, Download, FileCode2, Globe, Loader2, Search, Eye } from "lucide-react";
 import { IconePdf } from "@/components/icons";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -232,6 +232,9 @@ function Liens({ sujet, onSurSite, onPdf, onTelecharger }: { sujet: SujetVu; onS
           <button type="button" onClick={() => onPdf(f)} className="inline-flex items-center gap-1.5 px-2.5 py-1 hover:bg-muted">
             <IconePdf className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
             {f.nom.replace(/\.pdf$/i, "")}
+          </button>
+          <button type="button" onClick={() => onPdf(f)} title={t("mur_piece_lire")} aria-label={t("mur_piece_lire")} className="border-s border-border px-1.5 hover:bg-muted">
+            <Eye className="h-3.5 w-3.5 text-muted-foreground" />
           </button>
           <button type="button" onClick={() => onTelecharger(f)} title={t("telecharger")} aria-label={t("telecharger")} className="border-s border-border px-1.5 hover:bg-muted">
             <Download className="h-3.5 w-3.5 text-muted-foreground" />

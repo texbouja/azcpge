@@ -1,5 +1,6 @@
 "use client";
 
+import { OeilPdf } from "@/components/lms/lecture-pdf";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, FileDown, Link as LinkIcon, Loader2, RefreshCw } from "lucide-react";
@@ -9,6 +10,13 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { toast } from "@/stores/toast-store";
 import { cn } from "@/lib/utils";
 import { useEtatFacultatifDeLEcran } from "@/hooks/use-etat-de-l-ecran";
+
+/** Un PDF du conseil, lu dans la liseuse (0.37.3) : la même adresse que son lien. */
+const pdfDe = (adresse: string) => async () => {
+  const r = await apiFetch(adresse, { headers: getActiveAccountSlotHeaders() });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.blob();
+};
 
 /**
  * **Le conseil de classe — un écran qui se tient sur du vivant** (règle 16).
@@ -384,6 +392,9 @@ function Delibere({ conseilId, onFerme }: { conseilId: string; onFerme: () => vo
               N'apparaît qu'une fois clos : avant, il n'y a rien de gelé à
               composer (§3 du plan). */}
           {etat.peutTenir && conseil.etat === "clos" && (
+            <OeilPdf taille="xs" titre={t("conseils_bulletins_lot")} cle={`bulletins:${conseilId}`} nomDuFichier={`bulletins-${conseilId}.pdf`} charger={pdfDe(`/api/sis/conseils/${conseilId}/bulletins`)} className="border border-border" />
+          )}
+          {etat.peutTenir && conseil.etat === "clos" && (
             <a
               href={`/api/sis/conseils/${conseilId}/bulletins`}
               target="_blank"
@@ -647,6 +658,9 @@ function BulletinVu({
         {/* **Le bulletin est un document, pas une vue** (règle 20). Ce qu'on
             lit ici bouge ; ce qui sort de là s'imprime et se signe.
             N'apparaît qu'une fois clos : avant, rien n'est gelé à composer. */}
+        {peutTenir && conseil.etat === "clos" && (
+          <OeilPdf taille="xs" titre={t("conseils_bulletin")} cle={`bulletin:${conseilId}:${bulletin.personneId}`} nomDuFichier={`bulletin-${bulletin.personneId}.pdf`} charger={pdfDe(`/api/sis/conseils/${conseilId}/bulletin?eleve=${bulletin.personneId}`)} className="border border-border" />
+        )}
         {peutTenir && conseil.etat === "clos" && (
           <a
             href={`/api/sis/conseils/${conseilId}/bulletin?eleve=${bulletin.personneId}`}

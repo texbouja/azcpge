@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowLeft, Download, Loader2, MessageSquare, Pencil, Pin, PinOff, Plus, Search, Trash2 } from "lucide-react";
+import { OeilPdf, enregistrerLeBlob } from "@/components/lms/lecture-pdf";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -459,18 +460,18 @@ function LectureDArticle({
   const liens = useMemo(() => (a ? liensDuMur("article", a.id, a.fichiers) : undefined), [a]);
 
   /** **Le PDF** : celui d'un document des éditeurs (0.32). */
+  const blobDuPdf = async () => {
+    const r = await apiFetch(`/api/lms/blog/${id}/pdf`, { headers: getActiveAccountSlotHeaders() });
+    if (!r.ok) throw new Error(String(r.status));
+    return r.blob();
+  };
   const pdf = async () => {
     if (!a) return;
     setCompose(true);
     try {
-      const r = await apiFetch(`/api/lms/blog/${a.id}/pdf`, { headers: getActiveAccountSlotHeaders() });
-      if (!r.ok) return;
-      const url = URL.createObjectURL(await r.blob());
-      const lien = document.createElement("a");
-      lien.href = url;
-      lien.download = `${a.titre}.pdf`;
-      lien.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      enregistrerLeBlob(await blobDuPdf(), `${a.titre}.pdf`);
+    } catch {
+      // Le bouton revient ; rien n'est perdu.
     } finally {
       setCompose(false);
     }
@@ -493,6 +494,7 @@ function LectureDArticle({
           <ArrowLeft className="h-4 w-4" />
         </button>
         <h2 className="min-w-0 flex-1 truncate text-base font-semibold" title={a?.titre}>{a?.titre}</h2>
+        {a && <OeilPdf titre={a.titre} cle={`article:${a.id}`} nomDuFichier={`${a.titre}.pdf`} charger={blobDuPdf} />}
         {a && (
           <button
             type="button"

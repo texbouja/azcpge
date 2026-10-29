@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Download, FileText } from "lucide-react";
+import { OeilPdf, estUnPdf } from "@/components/lms/lecture-pdf";
 import { rangDuJour } from "@/lib/sis/recurrence";
 import { useAuthStore } from "@/stores/auth-store";
 import { TexteDeMessage, TexteRiche } from "@/components/fils/texte";
@@ -85,7 +86,10 @@ export function CarteDeRapport({ rapport: r, lmsId, avant, pied }: { rapport: Ra
           {(e.inclus ?? []).length > 0 && (
             <ul className="flex flex-wrap gap-1.5 pt-1">
               {(e.inclus ?? []).map((f) => (
-                <li key={f.nom}>
+                <li key={f.nom} className="inline-flex items-center gap-0.5">
+                  {f.blobId && lmsId && client && estUnPdf(f) && (
+                    <OeilPdf taille="xs" titre={f.nom.replace(/\.pdf$/i, "")} cle={`rapport:${f.blobId}`} nomDuFichier={f.nom} charger={() => client.fetchBlob(f.blobId as string, f.nom, f.type, lmsId)} />
+                  )}
                   {f.blobId && lmsId && client ? (
                     <button
                       type="button"
