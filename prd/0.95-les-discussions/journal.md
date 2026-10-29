@@ -125,3 +125,12 @@ sans réglage. Retenu : son gabarit surchargé, qui valide seul quand le
 retour va vers Element sur `matrix.mpstar.ma` ; un autre client (tout
 client peut s'enregistrer) garde l'écran. Éprouvé : la connexion va
 droit à Element.
+
+**Chemin écarté — `config.json` écrit par le socle (plan § 7.1).** Le
+thème du socle se choisit par personne et vit dans son navigateur
+(thèmes installés compris) : un fichier écrit par le serveur n'en verrait
+que le défaut. Retenu : le socle passe au module les couleurs qu'il
+affiche ; le module les pose hors couche, par-dessus les jetons
+d'Element. Les thèmes du centre de `config.json` restent la base, et
+l'appui si le message manque. Éprouvé : le fond d'Element prend la valeur
+du socle, clair et sombre.
