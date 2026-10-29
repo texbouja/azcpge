@@ -5621,5 +5621,11 @@
     "racine": "Fichiers",
     "trop_lourd": "Plus de 20 Mo",
     "indisponible": "Indisponible. Réessayez plus tard."
+  },
+  "cloche": {
+    "titre": "Notifications",
+    "tout_lu": "Tout marquer lu",
+    "aucune": "Aucune notification",
+    "non_lues": "{{count}} non lue(s)"
   }
 }

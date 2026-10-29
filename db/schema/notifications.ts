@@ -37,3 +37,22 @@ export const notificationsRattachements = pgTable(
   },
   (table) => [primaryKey({ columns: [table.appareil, table.adresse] })]
 );
+
+/**
+ * **Les notifications gardées** (lot 3) — celles du système disparaissent
+ * trop vite. Une par destinataire, lue ou non, soixante jours.
+ *
+ * Migration : `db/migrations/0157-les-notifications-gardees.sql`.
+ */
+export const notifications = pgTable('notifications', {
+  id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+  adresse: text('adresse').notNull(),
+  titre: text('titre').notNull(),
+  texte: text('texte').notNull(),
+  lien: text('lien'),
+  sujet: text('sujet'),
+  creeLe: instant('cree_le')
+    .notNull()
+    .default(sql`now()`),
+  lueLe: instant('lue_le')
+});

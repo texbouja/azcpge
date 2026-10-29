@@ -323,9 +323,38 @@ async function showSocleNotification(payload) {
     tag: typeof payload.tag === "string" ? payload.tag : undefined,
     icon: `${BASE_PATH}/api/pwa-icon/192`,
     badge: `${BASE_PATH}/api/pwa-icon/192`,
-    data: { kind: "lien", url: lien, adresse: typeof payload.adresse === "string" ? payload.adresse : "" },
+    data: {
+      kind: "lien",
+      url: lien,
+      adresse: typeof payload.adresse === "string" ? payload.adresse : "",
+      notification: Number.isSafeInteger(payload.id) ? payload.id : null,
+    },
     renotify: true,
   });
+  // The bell of any open tab counts it at once (azcpge 0.04.7, lot 3).
+  const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  for (const client of clients) {
+    try {
+      client.postMessage({ kind: "azcpge-notification" });
+    } catch (_) {
+      // Closed or detached client - ignore.
+    }
+  }
+}
+
+// Touched: the kept notification is read. The session may belong to another
+// account - the socle then changes nothing.
+async function markSocleNotificationRead(id) {
+  try {
+    await fetch(`${BASE_PATH}/api/notifications/lues`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ids: [id] }),
+    });
+  } catch (_) {
+    // The bell still shows it unread; nothing is lost.
+  }
 }
 
 async function handleNotificationClick(event) {
@@ -337,6 +366,7 @@ async function handleNotificationClick(event) {
   }
 
   const targetUrl = buildClickUrl(data);
+  if (Number.isSafeInteger(data.notification)) await markSocleNotificationRead(data.notification);
 
   const allClients = await self.clients.matchAll({
     type: "window",

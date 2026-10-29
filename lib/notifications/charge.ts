@@ -26,26 +26,42 @@ export interface Charge {
   compte?: string;
   /** Une notification par compte et par sujet : la suivante remplace la précédente. */
   tag: string;
+  /** La notification gardée (lot 3) : la toucher la marque lue. */
+  id?: number;
+}
+
+export interface Contexte {
+  origine: string;
+  /** Le navigateur sert plusieurs comptes : la notification nomme le sien. */
+  plusieurs?: boolean;
+  sujet?: string;
+  id?: number;
 }
 
 /** Web Push porte 4 Ko au plus, chiffrement compris : le texte se borne bien avant. */
 const TITRE_MAX = 120;
 const TEXTE_MAX = 1000;
 
-const borner = (s: string, max: number) => {
+export const borner = (s: string, max: number) => {
   const t = s.trim();
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;
 };
 
-export function charge(n: Notification, adresse: string, plusieurs: boolean, origine: string, tag?: string): Charge {
-  const lien = n.lien ? cheminDuSite(n.lien, origine) : null;
+/** Titre, texte et lien tels qu'ils se gardent et s'envoient : bornés, le lien réduit à un chemin du site. */
+export function normaliser(n: Notification, origine: string): { titre: string; texte: string; lien: string | null } {
+  return { titre: borner(n.titre, TITRE_MAX), texte: borner(n.texte, TEXTE_MAX), lien: n.lien ? cheminDuSite(n.lien, origine) : null };
+}
+
+export function charge(n: Notification, adresse: string, ctx: Contexte): Charge {
+  const { titre, texte, lien } = normaliser(n, ctx.origine);
   return {
     kind: 'azcpge',
-    titre: borner(n.titre, TITRE_MAX),
-    texte: borner(n.texte, TEXTE_MAX),
+    titre,
+    texte,
     lien,
     adresse,
-    ...(plusieurs ? { compte: adresse } : {}),
-    tag: `azcpge:${adresse}:${tag ?? lien ?? 'avis'}`
+    ...(ctx.plusieurs ? { compte: adresse } : {}),
+    tag: `azcpge:${adresse}:${ctx.sujet ?? lien ?? 'avis'}`,
+    ...(ctx.id !== undefined ? { id: ctx.id } : {})
   };
 }

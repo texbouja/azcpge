@@ -5,6 +5,7 @@ import { useEnVue } from "@/components/identite/voir-comme";
 import { createPortal } from "react-dom";
 import { Mail, Calendar, HardDrive, Keyboard, Plus, Shield, LogOut, Check, Search, GraduationCap, Library, Megaphone } from "lucide-react";
 import { AccountSwitcher } from "./account-switcher";
+import { Cloche } from "./cloche";
 import { icons as lucideIcons, type LucideIcon } from "lucide-react";
 import { useConfig } from "@/hooks/use-config";
 import { isEditableEventTarget } from "@/lib/keyboard";
@@ -800,6 +801,8 @@ export function NavigationRail({
             )}
           </>
         )}
+
+        <Cloche variant="rail" />
 
         {onLogout && !showRailAccountList && (
           <AccountSwitcher variant="rail" />

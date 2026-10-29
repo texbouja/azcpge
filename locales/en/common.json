@@ -5621,5 +5621,11 @@
     "racine": "Files",
     "trop_lourd": "Over 20 MB",
     "indisponible": "Unavailable. Try again later."
+  },
+  "cloche": {
+    "titre": "Notifications",
+    "tout_lu": "Mark all read",
+    "aucune": "No notifications",
+    "non_lues": "{{count}} unread"
   }
 }

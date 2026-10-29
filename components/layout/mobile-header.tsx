@@ -7,6 +7,7 @@ import { useIsDesktop } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { AccountSwitcher } from "@/components/layout/account-switcher";
+import { Cloche } from "@/components/layout/cloche";
 
 interface MobileHeaderProps {
   title: string;
@@ -169,6 +170,7 @@ export function MobileHeader({
             opening the drawer. Last in this group so it sits on the far
             edge — opposite the menu button, and mirrored under RTL because
             the header is laid out with flex rather than fixed sides. */}
+        <Cloche variant="header" />
         <AccountSwitcher variant="header" />
       </div>
     </header>
