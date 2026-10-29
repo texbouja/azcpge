@@ -53,10 +53,15 @@ Relevé sur la machine : code du socle, code et données du relais
 
 | # | constat | preuve | effet |
 | --- | --- | --- | --- |
-| C1 | **L'abonnement JMAP expire au bout de 7 jours.** Stalwart borne `expires` à 7 jours (v0.16.24) ; seul le navigateur de la personne le renouvelle, **quand elle ouvre le socle** (`resyncWebPush`, une fois par jour au plus). | commentaire de `lib/web-push.ts` ; 157 vérifications Stalwart au relais en 25 jours, soit 157 abonnements JMAP créés pour 80 appareils. Un renouvellement n'en crée pas : près de la moitié sont des recréations, le précédent ayant disparu | une semaine sans ouvrir la plateforme, et plus rien ne sonne, sans aucun signe. C'est la notification qui devait la faire rouvrir. **Cause la plus probable de « se désactivent seules ».** |
+| C1 | **L'abonnement JMAP expire au bout de 7 jours.** Stalwart borne `expires` à 7 jours (v0.16.24) ; seul le navigateur de la personne le renouvelle, **quand elle ouvre le socle** (`resyncWebPush`, une fois par jour au plus). | commentaire de `lib/web-push.ts` ; 157 vérifications Stalwart au relais en 25 jours, soit 157 abonnements JMAP créés pour 80 appareils. Un renouvellement n'en crée pas : près de la moitié sont des recréations, le précédent ayant disparu | une semaine sans ouvrir la plateforme, et plus rien ne sonne, sans aucun signe. C'est la notification qui devait la faire rouvrir. Un risque pour qui vient peu ; **pas la cause** du silence chez Sadik, qui ouvre la plateforme chaque jour (C5 à C8). |
 | C2 | **Un appareil hors ligne plus d'une heure perd la notification.** Le relais remet avec `TTL: 3600`. | `webpush.js` du relais | un téléphone éteint la nuit ne reçoit pas les rappels du soir |
 | C3 | **Le relais oublie un appareil** sans push depuis 90 jours, ou dès que le service de push répond 404/410 (abonnement remplacé par le navigateur). Le second cas se répare au prochain démarrage du socle, ou par le service worker (`pushsubscriptionchange`, 0.04.3). | `store.js`, `server.js` du relais ; 2 appareils retirés pour cause « gone » | silence jusqu'à la prochaine ouverture |
 | C4 | **25 appareils sur 80 n'ont jamais reçu un seul push.** | `subscriptions.json` du relais | à expliquer (lot 1) : aucun courrier reçu depuis l'inscription, ou abonnement JMAP perdu (C1), ou vérification jamais faite |
+
+| C5 | **L'aperçu lit la boîte de la session ouverte, pas celle que la notification désigne.** Sous l'identité du socle, `/api/push/preview` ignore `accountId` (le commentaire dit le contraire). Un appareil inscrit pour un compte, sur un navigateur où un autre compte est connecté, cherche le courrier dans la mauvaise boîte. Il ne le trouve pas, et se tait s'il n'y a pas de non-lu. | essai de Sadik, 29 oct. 12:37 : Stalwart pousse à ses deux appareils, Google accepte. Le Chrome de bureau reçoit l'aperçu de son courrier (243 octets) ; le Chrome du téléphone, où mouhtaj.hamza était connecté, reçoit `{"email":null,"unreadTotal":0}` (30 octets) et se tait | silence, ou pire : le courrier d'un autre compte affiché sous le nom du premier |
+| C6 | **Sans session, l'aperçu répond 401**, et le service worker affiche « New mail », en anglais, sans lien. | journal nginx : 3 réponses 401 au téléphone de Sadik le 28 oct. | une notification qui ne dit rien |
+| C7 | **Le réglage paraît actif sur un navigateur qui n'est pas inscrit.** Dans le Firefox du téléphone de Sadik, les notifications semblent actives, mais aucun des deux appareils de la liste n'est « Cet appareil » : les deux sont des Chrome (`fcm.googleapis.com`). | captures de Sadik, 29 oct. ; `subscriptions.json` | on croit recevoir, on ne recevra rien |
+| C8 | **Des push remis sans que le service worker se réveille.** Le 23 oct., le relais remet 27 push à Google, et aucun service worker n'appelle l'aperçu de la journée ; le 26 oct., 5 push et aucun réveil. D'autres jours, la plupart réveillent. | journaux du relais et de nginx, 15 au 29 oct. | la coupure est sur l'appareil, et le serveur ne la voit pas : il faut que le service worker dise ce qu'il a fait (lot 1) |
 
 ### Ce qui pèse sans servir
 
@@ -89,7 +94,11 @@ Relevé sur la machine : code du socle, code et données du relais
 2. **Le webhook de Stalwart** : un webhook d'essai vers le socle, un
    courrier reçu, ce que l'événement `message-ingest.ham` porte
    (destinataire, compte, identifiant du message ?), puis retiré.
-3. **L'inventaire des gestes** : pour chaque geste du SIS et du LMS, s'il
+3. **Ce que fait le service worker** : à chaque push, il dit au socle ce
+   qu'il a fait (affiché, tu, et pourquoi ; erreur). Sans cela, C8 reste
+   invisible. Un essai réglé avec Sadik : Chrome du téléphone connecté à
+   son compte, un courrier envoyé d'un autre appareil.
+4. **L'inventaire des gestes** : pour chaque geste du SIS et du LMS, s'il
    envoie un courrier aujourd'hui, et s'il devrait notifier. Tableau
    soumis à Sadik.
 

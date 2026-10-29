@@ -21,3 +21,14 @@ navigateur, mais l'échéance de Stalwart (7 jours au plus, v0.16.24) ne
 se renouvelle qu'à l'ouverture du socle. Les relevés du relais vont dans
 ce sens : 157 abonnements JMAP créés en 25 jours pour 80 appareils, soit
 près de la moitié de recréations. À mesurer compte par compte au lot 1.
+
+**Contradiction — l'échéance de sept jours n'explique pas le silence de
+Sadik.** L'agent l'avait désignée comme cause probable. Sadik : « J'utilise
+la plateforme au quotidien. Les notifications sont mortes depuis
+longtemps. En fait elles n'ont marché que pendant une période courte après
+le chantier qui les a introduites. » Son essai du jour (Firefox du
+téléphone connecté à son compte, courrier envoyé de mouhtaj.hamza@ depuis
+Chrome) a montré trois autres défauts : Firefox n'était pas inscrit malgré
+un réglage actif (C7) ; le Chrome du téléphone, inscrit pour lui mais
+connecté à mouhtaj.hamza@, a lu l'aperçu dans la mauvaise boîte (C5) ; le
+Chrome de bureau, seul, a reçu l'aperçu de son courrier.
