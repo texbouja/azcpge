@@ -86,22 +86,6 @@ lus="$($D exec "$PG" psql -U postgres -At -F ' ' -c "$(grep -v '^--' "$ICI/compt
 [ "$attendus" = "$lus" ]
 base="$(echo "$lus" | tr '\n' ' ')"
 
-# Les discussions (0.95), quand la nuit les porte : chaque base dans la
-# sienne, ses comptes comparés à ceux de la nuit.
-matrix=""
-if $D run --rm -v "$VOLUME":/s:ro "$IMAGE" test -f "/s/$NUIT/matrix-comptes.txt"; then
-  etape="les discussions, restaurées"
-  for b in synapse mas; do
-    $D exec "$PG" psql -U postgres -q -v ON_ERROR_STOP=1 -c "CREATE DATABASE $b ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C' TEMPLATE template0" -o /dev/null
-    $D exec "$PG" psql -U postgres -d "$b" -q -v ON_ERROR_STOP=1 -f "/s/$NUIT/matrix-$b.sql" -o /dev/null
-  done
-  etape="les discussions, comparées"
-  m_attendus="$($D run --rm -v "$VOLUME":/s:ro "$IMAGE" cat "/s/$NUIT/matrix-comptes.txt")"
-  m_lus="$(printf 'synapse %s\nmas %s' "$($D exec "$PG" psql -U postgres -d synapse -At -c 'SELECT count(*) FROM users')" "$($D exec "$PG" psql -U postgres -d mas -At -c 'SELECT count(*) FROM users')")"
-  [ "$m_attendus" = "$m_lus" ]
-  matrix="$(echo "$m_lus" | tr '\n' ' ')"
-fi
-
 etape="Stalwart, restauré"
 $D volume create "$VSW" >/dev/null
 # Les nuits d'avant le 0.10.7 (lot 7) ont des archives compressées : les deux formes se lisent.
@@ -149,5 +133,5 @@ $D run --rm -v "$VOLUME":/s:ro "$IMAGE" sh -euc 'cd "/s/$1"
 
 trap - EXIT
 detruire
-echo "✓ nuit $NUIT ($SOURCE) restaurée et conforme — base : $base— Stalwart : $lus${overleaf:+ — Overleaf : $overleaf}${matrix:+ — discussions : $matrix}"
+echo "✓ nuit $NUIT ($SOURCE) restaurée et conforme — base : $base— Stalwart : $lus${overleaf:+ — Overleaf : $overleaf}"
 alerter --fin restauration "Restauration éprouvée" "$NUIT ($SOURCE) : conforme"

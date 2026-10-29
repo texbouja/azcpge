@@ -300,9 +300,6 @@ export const CONFIG_ENV_MAP: Record<string, { envVar: string; fileEnvVar?: strin
   // texte, hors du socle (`https://py.mpstar.ma/azcpge/executeur/`). Le
   // socle l'encadre ; vide, les cellules restent du code qu'on lit.
   pythonExecUrl: { envVar: 'PYTHON_EXEC_URL', type: 'url', defaultValue: '' },
-  // **Les discussions** (0.95) : Element, que le module *Discussions*
-  // encadre (`https://matrix.mpstar.ma/`). Vide, le module ne se montre pas.
-  discussionsUrl: { envVar: 'DISCUSSIONS_URL', type: 'url', defaultValue: '' },
 };
 
 /** Keys that should never be exposed to the client config endpoint */

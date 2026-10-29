@@ -6,10 +6,6 @@
 #
 #   sis.sql            la base du SIS et du LMS (pg_dump, comme avant une migration)
 #   audimat.sql        la base de l'audimat, Umami (0.80) — à chaud
-#   matrix-synapse.sql, matrix-mas.sql
-#                      les bases des discussions (0.95) — à chaud
-#   matrix-comptes.txt les comptes qu'elles portent, pour l'épreuve du mois
-#   synapse.tar        les médias et la clé de signature de Synapse
 #   stalwart.tar       les données et la configuration de Stalwart — **service
 #                      arrêté** : sa base RocksDB ne se copie fidèlement qu'à
 #                      l'arrêt (documentation de la version posée). Moins d'une
@@ -53,7 +49,6 @@ STALWART_CONFIG="${STALWART_CONFIG-/opt/mail/etc}"
 STALWART_SANTE="${STALWART_SANTE:-http://127.0.0.1:8080/jmap/session}"
 SANS_OVERLEAF="${SANS_OVERLEAF:-0}"
 SANS_AUDIMAT="${SANS_AUDIMAT:-0}"
-SANS_MATRIX="${SANS_MATRIX:-0}"
 OVERLEAF_DONNEES="${OVERLEAF_DONNEES:-/opt/overleaf/donnees}"
 VOLUMES_DU_SOCLE="${VOLUMES_DU_SOCLE:-azcpge_azcpge-settings azcpge_azcpge-admin azcpge_azcpge-admin-state azcpge_relai-push-donnees}"
 ENV_BASE="/opt/secrets/sis-db.env"
@@ -112,20 +107,6 @@ if [ "$SANS_AUDIMAT" != "1" ]; then
   # Vidée d'abord, élaguée ensuite : vingt-cinq mois.
   etape="la garde de l'audimat"
   $D exec -i audimat-db psql -v ON_ERROR_STOP=1 -q -U audimat -d audimat < "$ICI/garde-de-l-audimat.sql"
-fi
-
-# — les discussions (0.95) : les bases de Synapse et de MAS, vidées dans
-# leur conteneur, sur leur réseau fermé ; puis les médias de Synapse.
-if [ "$SANS_MATRIX" != "1" ]; then
-  etape="les discussions"
-  for b in synapse mas; do
-    $D exec matrix-db pg_dump --no-owner -U synapse -d "$b" \
-      | $D run --rm -i -v "$VOLUME":/s "$IMAGE" sh -euc 'cat > "/s/$1/matrix-$2.sql"; test -s "/s/$1/matrix-$2.sql"' sh "$NUIT.encours" "$b"
-  done
-  { printf 'synapse '; $D exec matrix-db psql -U synapse -d synapse -At -c 'SELECT count(*) FROM users'
-    printf 'mas '; $D exec matrix-db psql -U synapse -d mas -At -c 'SELECT count(*) FROM users'; } \
-    | $D run --rm -i -v "$VOLUME":/s "$IMAGE" sh -c "cat > /s/$NUIT.encours/matrix-comptes.txt"
-  $D run --rm -v azcpge_synapse-donnees:/m:ro -v "$VOLUME":/s "$IMAGE" sh -euc 'cd / && tar cf "/s/$1/synapse.tar" m' sh "$NUIT.encours"
 fi
 
 # — Stalwart, arrêté le temps de la copie, relancé quoi qu'il arrive

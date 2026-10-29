@@ -176,3 +176,23 @@ l'application remplit en lisant notre serveur. Le texte ne sort pas ; la
 passerelle et Apple voient l'identifiant du message et du salon, les
 compteurs de non-lus, le jeton de l'appareil. Ouvrir cette sortie à
 Synapse : à Sadik.
+
+## 29 oct. 2026 — le chantier s'arrête
+
+**Question — Matrix hors du socle, Element X comme client.** Réponse de
+Sadik : « Au lieu de prendre une piste qu'on ne pourra plus revertir, je
+préfère retirer complètement Matrix et Element de la plateforme, y compris
+les conf nginx et certbot. […] On reprendra l'intégration quand j'aurai
+plus d'éléments de décision. » La raison du chantier : les usagers
+restent sur WhatsApp ; une messagerie bridée par rapport à elle (ni
+notifications sur iPhone, ni chiffrement, ni appels) ne les retiendrait
+pas.
+
+**Chemin écarté — Element dans le socle, sans chiffrement ni tiers.** Ce
+qui a été appris, pour la reprise : les notifications d'Element X sur iOS
+passent forcément par la passerelle d'Element (`event_id_only`, sans le
+texte) ; Element Web au téléphone demande la navigation à deux écrans
+(module et feuille d'appoint, retirés) ; `force_disable` ne retire pas la
+vérification d'appareil d'un compte qui a déjà des clés ; une session
+personnelle de MAS n'envoie pas de message. Le code de ce chantier vit
+dans l'historique, du commit `a51e1c99` à `95e99779`.

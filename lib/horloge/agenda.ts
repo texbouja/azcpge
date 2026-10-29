@@ -10,7 +10,6 @@
 import type { ContexteDeTache } from '@/lib/taches/contexte';
 import { reconcilier } from '@/lib/identite/copie-des-roles';
 import { alignerLesPlafonds } from '@/lib/taches/plafonds';
-import { alignerLesDiscussions } from '@/lib/discussions/aligner';
 import { programmesDansFichiers } from '@/lib/taches/programmes-dans-fichiers';
 import { temoignagesDansFichiers } from '@/lib/taches/temoignages-dans-fichiers';
 import { sujetsDansFichiers } from '@/lib/taches/sujets-dans-fichiers';
@@ -28,8 +27,6 @@ export const AGENDA: TacheDeLHorloge[] = [
   { nom: 'roles', chaqueJour: '03:30', executer: (ctx) => reconcilier(ctx.journal, ctx.pourDeVrai) },
   // Les plafonds de Stalwart, alignés sur le statut (0.10.4).
   { nom: 'plafonds', chaqueJour: '03:45', executer: alignerLesPlafonds },
-  // Les comptes et les salons des discussions (0.95).
-  { nom: 'discussions', chaqueJour: '04:00', executer: alignerLesDiscussions },
   // Les programmes officiels dans Files : le texte du corpus, les promotions nouvelles (0.38).
   { nom: 'programmes', chaqueJour: '04:00', executer: programmesDansFichiers },
   // Les témoignages des oraux dans Files : le partage, aux promotions nouvelles (0.39, 0.62).

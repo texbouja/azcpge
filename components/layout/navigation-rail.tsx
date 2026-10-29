@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import { useEnVue } from "@/components/identite/voir-comme";
 import { createPortal } from "react-dom";
-import { Mail, Calendar, HardDrive, Keyboard, Plus, Shield, LogOut, Check, Search, GraduationCap, Library, Megaphone, MessagesSquare } from "lucide-react";
+import { Mail, Calendar, HardDrive, Keyboard, Plus, Shield, LogOut, Check, Search, GraduationCap, Library, Megaphone } from "lucide-react";
 import { AccountSwitcher } from "./account-switcher";
 import { icons as lucideIcons, type LucideIcon } from "lucide-react";
 import { useConfig } from "@/hooks/use-config";
@@ -206,7 +206,7 @@ export function NavigationRail({
   const tGlobalSearch = useTranslations("global_search");
   const pathname = usePathname();
   const router = useRouter();
-  const { appLogoLightUrl, appLogoDarkUrl, discussionsUrl } = useConfig();
+  const { appLogoLightUrl, appLogoDarkUrl } = useConfig();
   const resolvedTheme = useThemeStore((s) => s.resolvedTheme);
   const { supportsCalendar } = useCalendarStore();
   const { mailboxes } = useEmailStore();
@@ -347,7 +347,6 @@ export function NavigationRail({
     { id: "sis", icon: GraduationCap, labelKey: "sis", href: "/sis", hidden: !sisEnabled || !sisSession || sisSession.roles.length === 0 || !!onNavigate },
     { id: "files", icon: HardDrive, labelKey: "files", href: "/files", hidden: !supportsFiles || !filesEnabled || enVue },
     { id: "mail", icon: Mail, labelKey: "mail", href: "/", badge: inboxUnread, hidden: enVue },
-    { id: "discussions", icon: MessagesSquare, labelKey: "discussions", href: "/discussions", hidden: !discussionsUrl || enVue },
     { id: "calendar", icon: Calendar, labelKey: "calendar", href: "/calendar", hidden: !supportsCalendar || !calendarEnabled || enVue },
     // Contacts quitte le rail (0.60) : sous-employé, et le téléphone est trop
     // étroit pour toutes les icônes. Son écran reste, à son adresse.
