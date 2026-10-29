@@ -177,7 +177,19 @@ export async function generateMetadata(): Promise<Metadata> {
     formatDetection: {
       telephone: false,
     },
-    icons: { icon: withBasePath(faviconUrl) },
+    // Une marque configurée : le favicon se dérive du même dessin, avec de
+    // l'air, que les navigateurs arrondissent sans le couper (azcpge 0.01.3).
+    icons:
+      faviconUrl === "/branding/Bulwark_Favicon.svg"
+        ? { icon: withBasePath(faviconUrl) }
+        : {
+            icon: [
+              { url: withBasePath("/api/pwa-icon/32"), sizes: "32x32", type: "image/png" },
+              { url: withBasePath("/api/pwa-icon/48"), sizes: "48x48", type: "image/png" },
+              { url: withBasePath("/api/pwa-icon/192"), sizes: "192x192", type: "image/png" },
+            ],
+            apple: { url: withBasePath("/api/pwa-icon/180?masque"), sizes: "180x180" },
+          },
   };
 }
 

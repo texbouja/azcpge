@@ -71,8 +71,9 @@ export default async function manifest(): Promise<ExtendedManifest> {
     ? [
         { src: withBase("/api/pwa-icon/192"), sizes: "192x192", type: "image/png", purpose: "any" },
         { src: withBase("/api/pwa-icon/512"), sizes: "512x512", type: "image/png", purpose: "any" },
-        { src: withBase("/api/pwa-icon/192"), sizes: "192x192", type: "image/png", purpose: "maskable" },
-        { src: withBase("/api/pwa-icon/512"), sizes: "512x512", type: "image/png", purpose: "maskable" },
+        // Le dessin dans la zone sûre, sur fond plein : Android le découpe sans le couper (azcpge 0.01.3).
+        { src: withBase("/api/pwa-icon/192?masque"), sizes: "192x192", type: "image/png", purpose: "maskable" },
+        { src: withBase("/api/pwa-icon/512?masque"), sizes: "512x512", type: "image/png", purpose: "maskable" },
       ]
     : [
         { src: withBase("/icon-192x192.png"), sizes: "192x192", type: "image/png", purpose: "any" },
