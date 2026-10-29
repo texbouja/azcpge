@@ -50,3 +50,12 @@ navigation privée. » C5 est donc la cause ordinaire de son silence : la
 notification ne sonne que si le compte de l'appareil est celui de la
 session ouverte à ce moment-là. Exigence posée au plan (§ 4) : plusieurs
 comptes par navigateur, une notification qui porte son texte.
+
+**Contradiction — le webhook créé ne partait pas.** Créé par le CLI
+(`events` s'écrit en objet, `{"message-ingest.ham": true}`, pas en
+liste), il n'a rien envoyé au premier courrier de Sadik : Stalwart ne
+charge sa télémétrie qu'au rechargement des réglages
+(`Action ReloadSettings`), comme le dashboard n'obéit qu'à
+`UpdateApps`. Rechargé, le courrier suivant est arrivé au récepteur.
+Webhook supprimé, réglages rechargés, récepteur arrêté : aucun webhook
+ne reste.

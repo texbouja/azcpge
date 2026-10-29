@@ -112,6 +112,24 @@ Relevé sur la machine : code du socle, code et données du relais
    (destinataire, compte, identifiant du message ?), puis retiré.
    Créer un `WebHook` change la configuration de Stalwart : **le geste
    revient à Sadik** (procédure au § 3.1).
+
+   **Éprouvé le 29 oct.** (Sadik : « exécution »). Un événement par
+   courrier reçu, en JSON, sans le sujet ni le corps :
+
+   | champ de `data` | ce qu'il dit |
+   | --- | --- |
+   | `accountId`, `documentId` | le compte et le message, en identifiants internes de Stalwart (nombres) |
+   | `mailboxId` | les dossiers où le message est rangé : la boîte de réception se distingue des indésirables |
+   | `from`, `to` | l'expéditeur et les destinataires |
+   | `messageId`, `blobId`, `size`, `queueId` | l'en-tête `Message-ID`, le contenu brut, la taille, la file de livraison |
+
+   De quoi notifier le bon compte sans abonnement JMAP : le socle lit le
+   sujet au nom du titulaire (comme l'aperçu aujourd'hui, mais **côté
+   serveur**, sans la session du navigateur), puis pousse aux appareils.
+   Reste à établir au lot 4 : le passage de l'identifiant interne
+   (`accountId`, `documentId`) à l'identifiant JMAP, ou s'en tenir à `to`
+   et au `Message-ID`. Le webhook se signe (HMAC, `signatureKey`) : le
+   socle vérifiera la signature.
 3. **Ce que fait le service worker** : à chaque push, il dit au socle ce
    qu'il a fait (affiché, tu, et pourquoi ; erreur). Sans cela, C8 reste
    invisible. Un essai réglé avec Sadik : Chrome du téléphone connecté à
@@ -129,10 +147,11 @@ courriers du centre passent. Puis, depuis la machine, avec l'admin de
 secours (LISEZMOI du coffre) :
 
 ```sh
-stalwart-cli create WebHook --json '{"url":"http://ecoute-webhook:8099/","enable":true,"events":["message-ingest.ham"],"eventsPolicy":"include","level":"info","lossy":false}'
+stalwart-cli create WebHook --json '{"url":"http://ecoute-webhook:8099/","enable":true,"events":{"message-ingest.ham":true},"eventsPolicy":"include","level":"info","lossy":false}'
+stalwart-cli create Action --field '@type=ReloadSettings'   # sans lui, rien ne part
 # un courrier arrive (n'importe lequel) ; l'agent lit la forme
-stalwart-cli query WebHook                     # l'identifiant créé
 stalwart-cli delete WebHook --ids <id>
+stalwart-cli create Action --field '@type=ReloadSettings'
 ```
 
 ### 3.2 L'inventaire des gestes (29 oct.)
