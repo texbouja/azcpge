@@ -44,6 +44,20 @@ const LECTURE: Droits = {
   mayDelete: false
 };
 
+const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Stalwart limite le débit (429) : on reprend, à délai croissant, plutôt que d'échouer. */
+async function avecPatience<T>(faire: () => Promise<T>): Promise<T> {
+  for (let essai = 0; ; essai++) {
+    try {
+      return await faire();
+    } catch (erreur) {
+      if (essai >= 5 || !(erreur instanceof Error && /429/.test(erreur.message))) throw erreur;
+      await attendre(2000 * 2 ** essai);
+    }
+  }
+}
+
 const tire = <T>(reponses: Array<[string, unknown, string]>, methode: string) => reponses.find((r) => r[0] === methode)?.[1] as T | undefined;
 
 /** Les adresses des professeurs et des colleurs de chaque classe de l'année. */
@@ -76,7 +90,9 @@ async function professeursDesClasses(annee: string): Promise<Array<{ classe: str
 /** Le nom local d'une adresse du centre : ce que l'annuaire appelle `name`. */
 const local = (adresse: string) => adresse.split('@')[0];
 
-export async function partagerLesCalendriers({ creds, pourDeVrai, journal }: ContexteDeTache, annee: string): Promise<number> {
+export async function partagerLesCalendriers({ creds, pourDeVrai, journal, parametres }: ContexteDeTache, annee: string): Promise<number> {
+  // `abonner=tous` : réabonne aussi les professeurs déjà partagés — une fois, quand des abonnements ont échoué.
+  const tous = parametres?.get('abonner') === 'tous';
   const voulus = await professeursDesClasses(annee);
 
   // L'annuaire : les comptes, par leur nom local (`boujaida.sadik`, `mp1`).
@@ -89,7 +105,7 @@ export async function partagerLesCalendriers({ creds, pourDeVrai, journal }: Con
       journal(`${v.classe} — groupe ${v.groupe} absent de l'annuaire`);
       continue;
     }
-    const lu = await serverStalwartJmap(creds, [['Calendar/get', { accountId: groupe, ids: null, properties: ['id', 'name', 'shareWith'] }, 'c']], CALENDRIERS);
+    const lu = await avecPatience(() => serverStalwartJmap(creds, [['Calendar/get', { accountId: groupe, ids: null, properties: ['id', 'name', 'shareWith'] }, 'c']], CALENDRIERS));
     const calendriers = tire<{ list?: Array<{ id: string; name: string; shareWith?: Record<string, Droits> | null }> }>(lu, 'Calendar/get')?.list ?? [];
     const professeurs = v.adresses.map((a) => ({ adresse: a, id: idDe.get(local(a)) })).filter((p): p is { adresse: string; id: string } => !!p.id);
 
@@ -100,17 +116,26 @@ export async function partagerLesCalendriers({ creds, pourDeVrai, journal }: Con
       for (const p of professeurs) if (!carte[p.id]) carte[p.id] = LECTURE;
       const nouveaux = professeurs.filter((p) => !deja[p.id]);
       const retires = Object.keys(deja).filter((id) => !carte[id]);
+      if (tous && pourDeVrai) {
+        for (const p of professeurs.filter((x) => deja[x.id])) {
+          await abonner(p.adresse, groupe, cal.id).catch((e) => journal(`  ${p.adresse} : abonnement refusé (${e instanceof Error ? e.message : 'inconnu'})`));
+          await attendre(300);
+        }
+      }
       if (!nouveaux.length && !retires.length) continue;
       touches++;
       journal(`${v.classe} (${cal.name}) — ${nouveaux.length} professeur(s) à partager, ${retires.length} à retirer`);
       if (!pourDeVrai) continue;
-      const pose = await serverStalwartJmap(creds, [['Calendar/set', { accountId: groupe, update: { [cal.id]: { shareWith: carte } } }, 's']], CALENDRIERS);
+      const pose = await avecPatience(() => serverStalwartJmap(creds, [['Calendar/set', { accountId: groupe, update: { [cal.id]: { shareWith: carte } } }, 's']], CALENDRIERS));
       const refus = tire<{ notUpdated?: Record<string, unknown> }>(pose, 'Calendar/set')?.notUpdated;
       if (refus && Object.keys(refus).length) {
         journal(`  refusé : ${JSON.stringify(refus).slice(0, 200)}`);
         continue;
       }
-      for (const p of nouveaux) await abonner(p.adresse, groupe, cal.id).catch((e) => journal(`  ${p.adresse} : abonnement refusé (${e instanceof Error ? e.message : 'inconnu'})`));
+      for (const p of nouveaux) {
+        await abonner(p.adresse, groupe, cal.id).catch((e) => journal(`  ${p.adresse} : abonnement refusé (${e instanceof Error ? e.message : 'inconnu'})`));
+        await attendre(300);
+      }
     }
   }
   journal(`${touches} calendrier(s) à changer${pourDeVrai ? '' : ' (à blanc)'}`);
@@ -121,5 +146,7 @@ export async function partagerLesCalendriers({ creds, pourDeVrai, journal }: Con
 async function abonner(adresse: string, groupe: string, calendrier: string): Promise<void> {
   const { jeton } = await jetonAuNomDe(adresse, 'tache:partage-des-calendriers');
   const siens: StalwartCredentials = { serverUrl: stalwartInterne(), authHeader: `Bearer ${jeton}`, username: adresse, hasSessionCookie: false, slot: 0, trusted: true };
-  await serverStalwartJmap(siens, [['Calendar/set', { accountId: groupe, update: { [calendrier]: { isSubscribed: true, isVisible: true } } }, 's']], CALENDRIERS);
+  const r = await avecPatience(() => serverStalwartJmap(siens, [['Calendar/set', { accountId: groupe, update: { [calendrier]: { isSubscribed: true, isVisible: true } } }, 's']], CALENDRIERS));
+  const refus = tire<{ notUpdated?: Record<string, { type?: string }> }>(r, 'Calendar/set')?.notUpdated;
+  if (refus && Object.keys(refus).length) throw new Error(JSON.stringify(refus).slice(0, 160));
 }
