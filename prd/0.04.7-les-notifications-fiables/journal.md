@@ -32,3 +32,13 @@ Chrome) a montré trois autres défauts : Firefox n'était pas inscrit malgré
 un réglage actif (C7) ; le Chrome du téléphone, inscrit pour lui mais
 connecté à mouhtaj.hamza@, a lu l'aperçu dans la mauvaise boîte (C5) ; le
 Chrome de bureau, seul, a reçu l'aperçu de son courrier.
+
+**Question → réponse (Sadik)** : second essai, courrier envoyé du Chrome
+de son ordinateur vers son compte : « le mobile a reçu une notification ».
+Les journaux le confirment (12:49:36 UTC) : Stalwart pousse à ses deux
+appareils, et le Chrome du téléphone, connecté à son compte, reçoit
+l'aperçu du courrier (245 octets, 8 s après) et l'affiche. Le Chrome de
+l'ordinateur, connecté au compte qui envoyait, reçoit un aperçu vide
+(30 octets) et se tait : C5 à l'envers. La chaîne tient quand le
+navigateur est connecté au compte de l'appareil ; elle se tait dès qu'un
+autre compte y est ouvert.
