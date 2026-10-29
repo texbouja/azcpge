@@ -14,6 +14,7 @@
  * l'emporte sur la cohérence** : une grille qu'on corrige se voit, une absence
  * effacée ne se voit pas.
  */
+import { republierApres } from '@/lib/sis/republier-apres';
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, eq, not } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
@@ -203,6 +204,7 @@ export async function POST(request: NextRequest) {
     if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, poser, { regleIds: [id] }) });
 
     const bilan = await base.transaction(async (tx) => recalculerLesClasses(tx, await poser(tx), { regleIds: [id] }));
+    await republierApres(request, bilan);
     const posees = bilan.classes.reduce((n, x) => n + x.posees, 0);
 
     await tracer({
@@ -262,6 +264,7 @@ export async function DELETE(request: NextRequest) {
       };
       if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, ecarter, { regleIds: [id], du, au }) });
       const bilan = await base.transaction(async (tx) => recalculerLesClasses(tx, await ecarter(tx), { regleIds: [id], du, au }));
+      await republierApres(request, bilan);
       const retirees = bilan.classes.reduce((n, x) => n + x.retirees, 0);
       await tracer({
         sujet: garde.adresse,
@@ -304,9 +307,8 @@ export async function DELETE(request: NextRequest) {
       });
     }
 
-    await base.transaction(async (tx) => {
-      await recalculerLesClasses(tx, await retirerTout(tx), { regleIds: [id] });
-    });
+    const calcul = await base.transaction(async (tx) => recalculerLesClasses(tx, await retirerTout(tx), { regleIds: [id] }));
+    await republierApres(request, calcul);
 
     await tracer({
       sujet: garde.adresse,

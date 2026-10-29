@@ -17,6 +17,7 @@
  * classes d'un concours blanc déjà descendu laisserait sinon des séances dans
  * une classe qu'on vient d'en retirer.
  */
+import { republierApres } from '@/lib/sis/republier-apres';
 import { NextRequest, NextResponse } from 'next/server';
 import { eq, inArray, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
@@ -217,9 +218,8 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
 
     if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, geste, portee) });
 
-    await base.transaction(async (tx) => {
-      await recalculerLesClasses(tx, await geste(tx), portee);
-    });
+    const calcul = await base.transaction(async (tx) => recalculerLesClasses(tx, await geste(tx), portee));
+    await republierApres(request, calcul);
 
     await tracer({
       sujet: garde.adresse,
@@ -314,6 +314,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
     }
 
     const bilan = await base.transaction(async (tx) => recalculerLesClasses(tx, await geste(tx), portee));
+    await republierApres(request, bilan);
 
     await tracer({
       sujet: garde.adresse,
@@ -396,6 +397,9 @@ export async function DELETE(request: NextRequest, contexte: { params: Promise<{
       objetId: id,
       detail: `« ${periode.libelle} » retirée${gardees > 0 ? `, ${gardees} séance(s) conservée(s)` : ''}`
     });
+
+    // Les séances revenues vont au calendrier ; les échéances TIPE retirées, ci-dessous, aussitôt.
+    await republierApres(request, sesClasses.filter((c) => !aRepousser.includes(c)));
 
     if (aRepousser.length) {
       const creds = await getStalwartCredentials(request);

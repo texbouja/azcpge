@@ -22,6 +22,7 @@
  * pas — pas de séance, pas d'appel, pas d'absence, et l'élève qui ne compose
  * pas n'existe nulle part.
  */
+import { republierApres } from '@/lib/sis/republier-apres';
 import { NextRequest, NextResponse } from 'next/server';
 import { asc, eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
@@ -160,9 +161,8 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
     const portee = { du: periode.debutLe, au: periode.finLe };
     if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, geste, portee) });
 
-    await base.transaction(async (tx) => {
-      await recalculerLesClasses(tx, await geste(tx), portee);
-    });
+    const calcul = await base.transaction(async (tx) => recalculerLesClasses(tx, await geste(tx), portee));
+    await republierApres(request, calcul);
     const sort = etat;
 
     if (sort === 'ne') {

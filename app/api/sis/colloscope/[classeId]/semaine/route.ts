@@ -11,6 +11,7 @@
  * Une colle passée, ou qui a servi, ne se reprogramme pas. `?apercu=1` dit
  * ce que le geste changerait, sans rien écrire.
  */
+import { republierApres } from '@/lib/sis/republier-apres';
 import { NextRequest, NextResponse } from 'next/server';
 import { and, eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
@@ -114,6 +115,7 @@ async function reprogrammer(request: NextRequest, contexte: { params: Promise<{ 
       await base.delete(collesReprogrammations).where(cle);
     }
     const r = await integrerLeColloscope(base, colloscope, annee, true, { portee });
+    await republierApres(request, [classeId]);
 
     const apres: ColleNommee | undefined = (await collesDeLaClasse(base, colloscope, annee, laSemaine)).semaine.find((c) => c.creneauId === creneauId);
     const prevenus = colloscope.publieLe ? await prevenir(request, base, { classeId, annee, colloscope: colloscope.classe, avant, apres, par: garde.adresse }) : 0;

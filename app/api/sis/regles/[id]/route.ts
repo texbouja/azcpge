@@ -14,6 +14,7 @@
  * la main. L'histoire l'emporte sur la cohérence : une grille qu'on corrige se
  * voit, une absence effacée ne se voit pas.
  */
+import { republierApres } from '@/lib/sis/republier-apres';
 import { NextRequest, NextResponse } from 'next/server';
 import { and, eq, isNull } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
@@ -109,11 +110,12 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       if (request.nextUrl.searchParams.get('apercu') === '1') {
         return NextResponse.json({ apercu: await apercu(base, async (tx) => (await reamenager(tx)).classes, { regleIds: [id], du, au }) });
       }
-      const { plan } = await base.transaction(async (tx) => {
+      const { plan, classes: touchees } = await base.transaction(async (tx) => {
         const r = await reamenager(tx);
         await recalculerLesClasses(tx, r.classes, { regleIds: [id], du, au });
         return r;
       });
+      await republierApres(request, touchees);
       await tracer({
         sujet: garde.adresse,
         role: garde.session.roles[0] ?? 'inconnu',
@@ -159,6 +161,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
     if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, corriger, { regleIds: [id] }) });
 
     const bilan = await base.transaction(async (tx) => recalculerLesClasses(tx, await corriger(tx), { regleIds: [id] }));
+    await republierApres(request, bilan);
     const gardees = bilan.classes.reduce((n, x) => n + x.gardees, 0);
 
     await tracer({

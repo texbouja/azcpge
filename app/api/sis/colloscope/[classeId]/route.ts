@@ -10,6 +10,7 @@
  * `{ integrer: false }` retire les colles de l'emploi du temps. Ce qui a eu
  * lieu reste, dans les deux sens.
  */
+import { republierApres } from '@/lib/sis/republier-apres';
 import { NextRequest, NextResponse } from 'next/server';
 import { baseSis } from '@/db/client';
 import { exigerEcran } from '@/lib/sis/garde';
@@ -85,6 +86,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
       return NextResponse.json({ apercu: bilanDeColle(colloscope.classe, essai, portee) });
     }
     const r = await integrerLeColloscope(base, colloscope, annee, integrer, { portee });
+    await republierApres(request, [classeId]);
 
     await tracer({
       sujet: garde.adresse,

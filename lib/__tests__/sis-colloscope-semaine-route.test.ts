@@ -11,6 +11,7 @@ vi.mock('next/server', () => ({
 }));
 vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock('@/lib/sis/trace', () => ({ tracer: async () => undefined }));
+vi.mock('@/lib/sis/republier-apres', () => ({ republierApres: async () => undefined }));
 vi.mock('@/lib/stalwart/credentials', () => ({ getStalwartCredentials: async () => ({ username: 'staff@mpstar.ma' }) }));
 vi.mock('@/lib/sis/garde', () => ({
   exigerEcran: async () => ({ ok: true, garde: { adresse: 'staff@mpstar.ma', session: { roles: ['staff'] } } })

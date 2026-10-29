@@ -4,6 +4,7 @@
  * Elles font foi (0.03.3) : les corriger recalcule les colles intégrées de
  * ses classes, à partir de maintenant. `?apercu=1` dit ce qui bougerait.
  */
+import { republierApres } from '@/lib/sis/republier-apres';
 import { NextRequest, NextResponse } from 'next/server';
 import { baseSis } from '@/db/client';
 import { exigerEcran } from '@/lib/sis/garde';
@@ -43,9 +44,11 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ ni
 
     const instant = new Date();
     const depuis = heureMuraleDuCentre(instant, fuseau).replace('T', ' ');
+    let duNiveau: string[] = [];
     const geste = async (tx: Parameters<Parameters<typeof base.transaction>[0]>[0]) => {
       await garderLesBornes(tx, annee, niveau, { debut, fin }, garde.adresse);
-      return recalculerLesColles(tx, await classesDeNiveau(tx, annee, niveau), annee, depuis);
+      duNiveau = await classesDeNiveau(tx, annee, niveau);
+      return recalculerLesColles(tx, duNiveau, annee, depuis);
     };
     const bilan = (l: Awaited<ReturnType<typeof geste>>) => ({
       classes: l.map(({ classe, r }) => ({ classe, posees: r.poser.length, retirees: r.retirer.length, corrigees: r.corriger.length, preservees: r.detacher.length })),
@@ -68,6 +71,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ ni
     }
 
     const fait = await base.transaction(geste);
+    await republierApres(request, duNiveau);
     await tracer({
       sujet: garde.adresse,
       role: garde.session.roles[0] ?? 'inconnu',

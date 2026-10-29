@@ -11,6 +11,7 @@
  * Le staff en destinataire, colleurs et élèves en copie cachée : aucun ne lit
  * l'adresse des autres. `{ publier: false }` dépublie, sans avis.
  */
+import { republierApres } from '@/lib/sis/republier-apres';
 import { NextRequest, NextResponse } from 'next/server';
 import { and, eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
@@ -86,6 +87,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
 
     // L'emploi du temps d'abord : l'avis dit ce qu'il porte.
     const integration = await integrerLeColloscope(base, colloscope, annee, true, { portee });
+    await republierApres(request, [classeId]);
     await trace(
       `${colloscope.classe} intégré avant publication : ${integration.poser.length} posée(s), ${integration.corriger.length} corrigée(s), ${integration.retirer.length} retirée(s)`
     );

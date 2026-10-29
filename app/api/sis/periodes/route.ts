@@ -10,6 +10,7 @@
  * en enregistrant un formulaire, **parce que publier fait sonner deux cents
  * téléphones**.
  */
+import { republierApres } from '@/lib/sis/republier-apres';
 import { NextRequest, NextResponse } from 'next/server';
 import { asc, eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
@@ -237,9 +238,8 @@ export async function POST(request: NextRequest) {
     const portee = { du: debutLe, au: finLe };
     if (request.nextUrl.searchParams.get('apercu') === '1') return NextResponse.json({ apercu: await apercu(base, geste, portee) });
 
-    await base.transaction(async (tx) => {
-      await recalculerLesClasses(tx, await geste(tx), portee);
-    });
+    const calcul = await base.transaction(async (tx) => recalculerLesClasses(tx, await geste(tx), portee));
+    await republierApres(request, calcul);
 
     await tracer({
       sujet: garde.adresse,
