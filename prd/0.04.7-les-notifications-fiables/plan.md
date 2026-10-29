@@ -179,7 +179,7 @@ Une notification sans courrier rend ces deux lignes possibles : le rappel
 « fais l'appel » redevient un rappel, sans rien laisser dans la boîte.
 **Ce qui notifie, et ce qui reste un courrier : à Sadik** (§ 4).
 
-## 4. L'orientation, à trancher après l'audit
+## 4. L'orientation
 
 **Le socle devient l'émetteur des notifications.**
 
@@ -218,22 +218,42 @@ peuvent être ouvertes à la fois, dont une en navigation privée. D'où :
   refuse) : les notifications vont au profil ordinaire du même
   navigateur, s'il est inscrit. Le réglage, en navigation privée, le dit.
 
-À trancher par Sadik :
+### 4.1 Les arbitrages (Sadik, 29 oct.)
 
-1. le relais remplacé par le socle, ou gardé derrière lui ;
-2. les gestes qui notifient, et ceux qui restent des courriers ;
-3. un **centre de notifications** dans le socle (la liste des dernières,
-   lues ou non), ou la notification du système seule.
+| question | réponse |
+| --- | --- |
+| les gestes qui notifient | **tous ceux de l'inventaire** (§ 3.2), l'article de blog compris. Ce qui n'a d'intérêt qu'au moment présent devient une **notification seule**, sans courrier ; le rapport de colle en PDF et les courriers d'identité restent des courriers, notifiés comme tout courrier reçu |
+| *Mes tâches* | **tout ce qui y entre est notifié** : l'appel, le cahier de textes, le programme de colle, les rapports. Le rappel « fais l'appel » revient, sans rien laisser dans la boîte |
+| garder trace | **oui** : les dernières notifications se gardent dans le socle, lues ou non. Celles du système disparaissent trop vite |
+| le relais | choix de l'agent (§ 4.2), que Sadik peut reprendre |
 
-## 5. Les lots, provisoires
+### 4.2 Le relais : le socle le remplace
+
+Le relais (`relai-push`, le programme de Bulwark) fait deux choses :
+garder l'abonnement de chaque navigateur, et lui envoyer le push. Le
+socle doit de toute façon tenir lui-même les appareils, compte par
+compte (plusieurs comptes par navigateur) : un second registre au relais
+serait un doublon à tenir d'accord. Envoyer un push est une affaire de
+quelques lignes avec la bibliothèque `web-push`, que le relais emploie
+déjà.
+
+**Le socle tient les appareils et envoie lui-même**, avec la **même clé
+VAPID** que le relais : les abonnements déjà pris par les navigateurs
+restent valables, personne n'a à réactiver. Le relais s'arrête quand le
+courrier passe par le webhook (lot 5) : ses routes publiques sans
+authentification (S1), son oubli à 90 jours (C3) et son `TTL` d'une
+heure (C2) partent avec lui.
+
+## 5. Les lots
 
 | lot | ce qui se montre |
 | --- | --- |
-| 1 — **l'audit, fini** | les mesures du § 3 ; le tableau des gestes ; la réponse aux questions du § 4 |
-| 2 — **les appareils dans le socle** | l'inscription d'un appareil une fois, renouvelée seulement quand le navigateur change d'abonnement ; une notification d'essai qui part du socle |
-| 3 — **les notifications de la plateforme** | les gestes retenus notifient sans courrier ; toucher la notification ouvre la page |
-| 4 — **le courrier par le webhook** | l'arrivée d'un courrier notifie sans abonnement JMAP ; l'ancien chemin retiré |
-| 5 — **en ligne et recette** | sur un téléphone Android et un ordinateur : recevoir après huit jours sans ouvrir la plateforme |
+| 1 — **l'audit** | fait : § 2 et § 3 |
+| 2 — **les appareils dans le socle** | un navigateur s'inscrit une fois, et chaque compte qui l'active s'y rattache ; changer de compte n'en détache aucun. Une notification d'essai part du socle, chiffrée, avec son texte et son lien |
+| 3 — **la trace** | les dernières notifications de chaque compte, dans le socle, lues ou non ; un toucher ouvre la page, ou dit qu'un autre compte est ouvert |
+| 4 — **les gestes** | l'inventaire passe du courrier à la notification ; *Mes tâches* notifie ce qui y entre ; l'article de blog notifie |
+| 5 — **le courrier par le webhook** | l'arrivée d'un courrier notifie le destinataire sans abonnement JMAP ; l'ancien chemin et le relais retirés |
+| 6 — **en ligne et recette** | sur un téléphone Android et un ordinateur, deux comptes dans le même Chrome : chacun reçoit les siennes ; recevoir après huit jours sans ouvrir la plateforme |
 
 ## 6. Hors de ce chantier
 

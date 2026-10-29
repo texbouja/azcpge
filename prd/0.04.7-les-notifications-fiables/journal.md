@@ -59,3 +59,11 @@ charge sa télémétrie qu'au rechargement des réglages
 `UpdateApps`. Rechargé, le courrier suivant est arrivé au récepteur.
 Webhook supprimé, réglages rechargés, récepteur arrêté : aucun webhook
 ne reste.
+
+**Question → réponse (Sadik)** : sur les arbitrages du § 4. « 1. je ne
+comprends pas. 2. Oui pour tous les éléments de l'inventaire. Tout ce
+qui entre dans Mes tâches est notifié. 3. Oui pour garder trace des
+dernières notifications, celles du système ayant tendance à disparaître
+trop vite. » La question du relais était technique : l'agent la tranche
+(§ 4.2, le socle le remplace, même clé VAPID), et le dit en clair à
+Sadik, qui peut la reprendre.
