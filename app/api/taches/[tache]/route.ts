@@ -1,4 +1,4 @@
-import { republierLesCalendriers } from '@/lib/taches/calendriers';
+import { partageDesCalendriers, republierLesCalendriers } from '@/lib/taches/calendriers';
 import { timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import postgres from 'postgres';
@@ -63,8 +63,9 @@ const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   'joindre-au-mur': joindreAuMur,
   // Les dossiers TIPE des élèves (0.90) : chaque nuit, par l'horloge ; à la main ici.
   'tipe-dossiers': tipeDossiers,
-  // Les calendriers de classe (0.03.7) : republiés ; chaque nuit, par l'horloge.
+  // Les calendriers de classe (0.03.7) : republiés et partagés aux professeurs ; chaque nuit, par l'horloge.
   'calendriers': republierLesCalendriers,
+  'partage-des-calendriers': partageDesCalendriers,
 };
 
 function secretValide(recu: string | null): boolean {

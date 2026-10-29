@@ -14,7 +14,7 @@ import { programmesDansFichiers } from '@/lib/taches/programmes-dans-fichiers';
 import { temoignagesDansFichiers } from '@/lib/taches/temoignages-dans-fichiers';
 import { sujetsDansFichiers } from '@/lib/taches/sujets-dans-fichiers';
 import { tipeDossiers } from '@/lib/taches/tipe-dossiers';
-import { republierLesCalendriers } from '@/lib/taches/calendriers';
+import { partageDesCalendriers, republierLesCalendriers } from '@/lib/taches/calendriers';
 
 export interface TacheDeLHorloge {
   nom: string;
@@ -36,6 +36,7 @@ export const AGENDA: TacheDeLHorloge[] = [
   { nom: 'sujets', chaqueJour: '04:30', executer: sujetsDansFichiers },
   // Les dossiers TIPE des élèves : le partage que l'encadrement dit (0.90).
   { nom: 'tipe-dossiers', chaqueJour: '04:45', executer: tipeDossiers },
-  // Les calendriers de classe (0.03.7) : republiés, en filet sous la republication des gestes.
+  // Les calendriers de classe (0.03.7) : partagés aux professeurs d'après les affectations, puis republiés.
+  { nom: 'partage-des-calendriers', chaqueJour: '04:50', executer: partageDesCalendriers },
   { nom: 'calendriers', chaqueJour: '05:00', executer: republierLesCalendriers }
 ];
