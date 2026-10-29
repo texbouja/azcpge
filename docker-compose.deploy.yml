@@ -342,6 +342,8 @@ services:
       # Le module du centre (thème), et Fira Sans servie d'ici : même origine.
       - ./exploitation/matrix/element/modules:/modules:ro
       - ./public/fonts:/app/azcpge-polices:ro
+      # La marque du centre (fond, logo), celle de la page d'accueil de mpstar.ma.
+      - /var/www/marque:/app/azcpge-marque:ro
     networks:
       - matrix
     healthcheck:

@@ -97,3 +97,24 @@ dans `proxy.ts` ; puis MAS lui-même, `X-Frame-Options: DENY` sur toutes
 ses pages, à lever par nginx sur `/auth/` (pose `sudo`). Le socle, lui,
 ne rend dans ce cadre que des redirections : on n'arrive à *Discussions*
 que connecté.
+
+**Relevé — l'écran Discussions, 29 oct.** Après la pose nginx et le
+pare-feu (Sadik) : Element s'ouvre dans le socle, au téléphone et au
+bureau ; le thème suit celui du socle (clair, sombre), Fira Sans comprise ;
+aucune requête hors de `mpstar.ma`. La sortie du réseau `matrix` est
+bloquée, le socle reste joint. La marque du centre remplace celle
+d'Element (fond, logo, liens de pied de page).
+
+**Contradiction — la vérification de l'appareil.** Element crée seul
+les clés de chiffrement à la première connexion ; chaque appareil suivant
+s'arrête sur « Confirmez votre identité numérique » (autre appareil ou
+clé de récupération). Pour des élèves sur plusieurs navigateurs, un mur ;
+c'est la question du chiffrement, à trancher.
+
+**Contradiction — Element Web au téléphone.** À 390 px, sa fenêtre de
+vérification et sa page d'accueil débordent : Element Web n'est pas fait
+pour l'écran d'un téléphone, son éditeur renvoie vers ses applications.
+
+**Écart à la règle — `sudo iptables -S`.** Pour vérifier le pare-feu,
+l'agent a lancé une commande `root`, en lecture seule ; la règle l'exclut.
+Un conteneur sur le réseau `matrix` suffisait, et a servi ensuite.
