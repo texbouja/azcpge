@@ -21,6 +21,7 @@ import { admin, jwt, twoFactor } from 'better-auth/plugins';
 import { passkey } from '@better-auth/passkey';
 import { oauthProvider } from '@better-auth/oauth-provider';
 import { nextCookies } from 'better-auth/next-js';
+import { lever } from '@/lib/identite/mot-de-passe-a-changer';
 import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from 'better-auth/api';
 import { estBannie, estFreine, noterUnEchec, noterUnEchecDuCompte, ROUTES_D_ENTREE } from '@/lib/identite/bannissement';
 import { baseSis } from '@/db/client';
@@ -112,6 +113,15 @@ function construire() {
       after: createAuthMiddleware(async (ctx) => {
         // Le TOTP des rôles qui administrent, au retour de Google (0.15.2, B4).
         await apresLeRetourDeGoogle(ctx);
+        // Le mot de passe changé lève la marque d'un compte posé à la main (0.15.7).
+        if (ctx.path === '/change-password') {
+          const rendu = ctx.context.returned as { user?: { id?: string }; body?: { user?: { id?: string } } } | undefined;
+          if (rendu && !isAPIError(rendu)) {
+            // La réponse arrive nue, ou enveloppée (`{ body, _flag: 'json' }`) quand l'appel vient du navigateur.
+            const id = rendu.user?.id ?? rendu.body?.user?.id ?? (await getSessionFromCtx(ctx).catch(() => null))?.user.id;
+            if (id) await lever(id).catch(() => undefined);
+          }
+        }
         if (!ROUTES_D_ENTREE.has(ctx.path)) return;
         const rendu = ctx.context.returned;
         if (!isAPIError(rendu) || (rendu as APIError).statusCode === 403) return;

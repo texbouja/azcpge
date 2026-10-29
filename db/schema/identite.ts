@@ -546,3 +546,15 @@ export const assistances = identite.table(
   },
   (table) => [index("assistances_user").on(table.userId)],
 );
+
+/**
+ * **Les mots de passe à changer** (0.15.7) — un compte marqué est mené à
+ * *Paramètres › Sécurité* à chaque écran, jusqu'à ce qu'il change son mot de
+ * passe. Migration `0158-le-mot-de-passe-a-changer.sql`.
+ */
+export const motsDePasseAChanger = identite.table("mots_de_passe_a_changer", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  poseLe: timestamp("pose_le").defaultNow().notNull(),
+});

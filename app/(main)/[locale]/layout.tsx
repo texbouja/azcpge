@@ -17,6 +17,7 @@ import { SessionGuard } from "@/components/providers/session-guard";
 import { MemoireDuRetour } from "@/components/layout/memoire-du-retour";
 import { CompteurDAudimat } from "@/components/layout/compteur-d-audimat";
 import { PorteDEntree } from "@/components/layout/porte-d-entree";
+import { MotDePasseAChanger } from "@/components/identite/mot-de-passe-a-changer";
 import { PWAInstallPrompt } from "@/components/pwa-install-prompt";
 import { PushNotificationPrompt } from "@/components/push-notification-prompt";
 import { locales } from "@/i18n/routing";
@@ -52,6 +53,7 @@ export default async function LocaleLayout({
                   <MemoireDuRetour />
                   <CompteurDAudimat />
                   <PorteDEntree />
+                  <MotDePasseAChanger />
                   <ProInterfaceRedirect />
                   <ImpersonationReconciler />
                   <BandeauVoirComme />
