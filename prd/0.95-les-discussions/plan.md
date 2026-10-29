@@ -14,6 +14,7 @@ salon, et qui est du groupe est du salon.
 | les groupes reconduits | **promotions** (`mpsi1-2026`), **niveaux** (`mpsi2026`), **professeurs** (`profs`) et **matière-niveau** (`maths-mpsi`), **direction** |
 | le mobile | **le web seul** d'abord, téléphone compris ; les applications (Element X) font un chantier à part — sur iPhone, leurs notifications passent par la passerelle d'Element, un tiers |
 | le chiffrement (29 oct.) | **aucun**, conversations à deux comprises : ni clés, ni vérification d'appareil (§ 5.1) |
+| le téléphone (29 oct.) | **le web au téléphone est une voie à part entière** ; une application mobile reste possible, jamais la seule voie (§ 7, *Au téléphone*) |
 
 ## 2. Ce qui se pose
 
@@ -187,6 +188,28 @@ compositeur, réglages, fenêtres) côte à côte avec le socle, clair et
 sombre, au téléphone et au bureau ; le basculement de thème dans le socle,
 suivi sans recharger.
 
+### Au téléphone (29 oct.)
+
+Element Web replie sa liste des salons à rien sous une certaine largeur
+(`#left-panel`, `inert`), et ne garde qu'une poignée à glisser. Au
+téléphone (`max-width: 640px`), la feuille d'appoint et le module en font
+deux écrans, comme une application :
+
+- **la liste** des salons, pleine largeur, la colonne des espaces à côté ;
+- **le salon**, pleine page, un retour à la liste dans son en-tête ; ses
+  informations à la place du salon, fermées par leur croix.
+
+Le module marque `azcpge-salon` d'après l'adresse (`#/room/…`), déplie la
+liste quand Element l'a repliée, pose le retour. Le texte des messages
+va jusqu'aux accusés de lecture ; les annonces de nouveautés d'Element
+sont marquées vues (`releaseAnnouncementData`) ; le bandeau des
+notifications du bureau est écarté dans le socle, un cadre d'une autre
+origine ne pouvant pas les demander.
+
+Une application mobile (Element X…) se connecte par le même `.well-known`
+et la même identité. **Sans notification poussée** : Synapse ne sort pas
+de son réseau (§ 5), et la passerelle des applications est un tiers.
+
 ## 8. Les lots
 
 | lot | ce qui se passe | qui |
@@ -202,8 +225,9 @@ suivi sans recharger.
 
 ## 9. Ce qu'on ne fait pas ici
 
-- **Les applications mobiles** et leurs notifications (Element X) : un
-  chantier à part.
+- **Les applications mobiles** et leurs notifications poussées (Element
+  X) : un chantier à part. Elles se connectent déjà (§ 7, *Au téléphone*), sans
+  notification.
 - **Les appels** audio et vidéo (Element Call, LiveKit) : un chantier à
   part, s'ils sont demandés.
 - **Les ponts** vers d'autres messageries.
