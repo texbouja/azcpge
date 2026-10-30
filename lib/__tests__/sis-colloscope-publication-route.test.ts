@@ -43,7 +43,13 @@ vi.mock('@/lib/sis/colloscope-en-base', () => {
       if (etat.sansFenetre) throw new IntegrationImpossible('fenetre_absente');
       etat.integrations++;
       etat.depuis = options.portee?.depuis;
-      return { poser: [], corriger: [], retirer: [], detacher: [], inchangees: 0 };
+      return {
+        poser: [{ debut: '2026-10-14 12:00:00', colleurId: 'p1', groupeColle: 'G1' }],
+        corriger: [{ id: 's9', voulue: { debut: '2026-10-08 17:00:00', colleurId: 'p2', groupeColle: 'G1' } }],
+        retirer: [],
+        detacher: [],
+        inchangees: 0
+      };
     }
   };
 });
@@ -52,7 +58,7 @@ vi.mock('@/db/client', () => {
   const chaine: Record<string, unknown> = {};
   for (const m of ['select', 'selectDistinct', 'from', 'innerJoin']) chaine[m] = () => chaine;
   // Les colleurs, puis les élèves.
-  chaine.where = () => Promise.resolve(appel++ % 2 === 0 ? [{ id: 'p1', email: 'colleur@mpstar.ma' }] : [{ email: 'a@mpstar.ma' }, { email: 'b@mpstar.ma' }]);
+  chaine.where = () => Promise.resolve(appel++ % 2 === 0 ? [{ id: 'p1', email: 'colleur@mpstar.ma' }] : [{ email: 'a@mpstar.ma', groupe: 'G1' }, { email: 'b@mpstar.ma', groupe: 'G1' }, { email: 'c@mpstar.ma', groupe: 'G2' }]);
   chaine.update = () => ({ set: (v: unknown) => ({ where: async () => etat.publications.push(v) }) });
   (chaine as { _reset: unknown })._reset = () => (appel = 0);
   return { baseSis: () => chaine };
@@ -102,24 +108,39 @@ describe('publier un colloscope', () => {
     expect(etat.depuis).toBe('2026-09-27 10:00');
   });
 
-  it('un lien à chaque colleur, un aux élèves en copie cachée ; rien au staff, puis publie', async () => {
+  it('Mes colles, à la semaine de la première colle changée de chacun ; rien au staff, puis publie', async () => {
     const r = await PUT(requete({}), ctx);
-    expect(await r.json()).toEqual({ publie: true, colleurs: 1, eleves: 2 });
-    expect(etat.courrier).toHaveBeenCalledTimes(2);
+    expect(await r.json()).toEqual({ publie: true, colleurs: 1, eleves: 3 });
+    expect(etat.courrier).toHaveBeenCalledTimes(3);
+    // Le colleur : sa colle posée le 14, pas celle d'un autre le 8.
     expect(etat.courrier).toHaveBeenCalledWith(expect.anything(), {
       destinataire: 'colleur@mpstar.ma',
       sujet: 'Colloscope — MP1',
-      corps: 'https://az.mpstar.ma/sis/colloscope?classe=c1&colleur=p1',
-      lien: '/sis/colloscope?classe=c1&colleur=p1'
+      corps: 'https://az.mpstar.ma/lms/colles?du=2026-10-12',
+      lien: '/lms/colles?du=2026-10-12'
     });
+    // G1 : la première de ses colles changées, le 8.
     expect(etat.courrier).toHaveBeenCalledWith(expect.anything(), {
       copiesCachees: ['a@mpstar.ma', 'b@mpstar.ma'],
       sujet: 'Colloscope — MP1',
-      corps: 'https://az.mpstar.ma/sis/mes-colles',
-      lien: '/sis/mes-colles'
+      corps: 'https://az.mpstar.ma/lms/colles?du=2026-10-05',
+      lien: '/lms/colles?du=2026-10-05'
+    });
+    // G2 : rien de changé, l'écran sans semaine.
+    expect(etat.courrier).toHaveBeenCalledWith(expect.anything(), {
+      copiesCachees: ['c@mpstar.ma'],
+      sujet: 'Colloscope — MP1',
+      corps: 'https://az.mpstar.ma/lms/colles',
+      lien: '/lms/colles'
     });
     expect(JSON.stringify(etat.courrier.mock.calls.map((c: unknown[]) => c[1]))).not.toContain('staff@mpstar.ma');
     expect(etat.publications).toHaveLength(1);
+  });
+
+  it('une simulation mène le colleur à ses simulations', async () => {
+    etat.colloscope = { ...etat.colloscope, nature: 'simulation' };
+    await PUT(requete({}), ctx);
+    expect(etat.courrier).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ destinataire: 'colleur@mpstar.ma', lien: '/lms/simulations?du=2026-10-12' }));
   });
 
   it('un avis qui ne part pas ne publie rien', async () => {

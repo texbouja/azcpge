@@ -8,11 +8,12 @@
  * (décision 8) ; la publication ne s'écrit qu'ensuite — un avis qui échoue
  * ne laisse rien de publié que personne n'aurait appris.
  *
- * **L'avis est un lien** (0.22.11, Sadik, 30 oct.) : chaque colleur reçoit
- * le sien, vers le colloscope de la classe filtré sur lui ; les élèves, un
- * seul en copie cachée, vers *Mes colles*. Le staff qui publie ne reçoit
- * rien — publier toutes les classes l'inondait d'avis qui ne le
- * concernaient pas. `{ publier: false }` dépublie, sans avis.
+ * **L'avis est un lien** (0.22.11, Sadik, 30 oct.) vers *Mes colles* du
+ * LMS, ouvert sur la semaine de la première colle posée ou déplacée qui
+ * concerne qui le reçoit : un courrier par colleur, un par groupe de colle
+ * (en copie cachée). Le staff qui publie ne reçoit rien — publier toutes les
+ * classes l'inondait d'avis qui ne le concernaient pas. `{ publier: false }`
+ * dépublie, sans avis.
  */
 import { republierApres } from '@/lib/sis/republier-apres';
 import { NextRequest, NextResponse } from 'next/server';
@@ -27,6 +28,8 @@ import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configur
 import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
 import { bilanDeColle, colloscopesDeLAnnee, integrerLeColloscope, IntegrationImpossible, porteeDuGeste } from '@/lib/sis/colloscope-en-base';
 import { avisDeColloscope } from '@/lib/sis/colloscope-avis';
+import { lundiDe } from '@/lib/sis/colles-dates';
+import type { SeanceVoulue } from '@/lib/sis/colles-seances';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
 import { natureDeColloscope } from '@/lib/sis/natures';
@@ -82,7 +85,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
         : Promise.resolve([]),
       // Les élèves qui ont un groupe : cohortes ou inscription (0.14, lot 2).
       base
-        .selectDistinct({ email: personnes.email })
+        .selectDistinct({ email: personnes.email, groupe: groupesDeColle.groupe })
         .from(groupesDeColle)
         .innerJoin(personnes, eq(personnes.id, groupesDeColle.personneId))
         .where(and(eq(groupesDeColle.classeId, classeId), eq(groupesDeColle.annee, annee)))
@@ -95,19 +98,29 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
       `${colloscope.classe} intégré avant publication : ${integration.poser.length} posée(s), ${integration.corriger.length} corrigée(s), ${integration.retirer.length} retirée(s)`
     );
 
+    // La semaine de la première colle posée ou déplacée qui concerne chacun. Une
+    // colle retirée sans remplaçante n'en désigne aucune : son jour est effacé.
+    const changees = [...integration.poser, ...integration.corriger.map((c) => c.voulue)];
+    const premiereSemaine = (concerne: (s: SeanceVoulue) => boolean) => {
+      const debut = changees.filter(concerne).map((s) => s.debut).sort()[0];
+      return debut ? lundiDe(debut.slice(0, 10)) : null;
+    };
     const origine = origineDe(request);
-    const simulation = colloscope.nature === 'simulation' ? '&nature=simulation' : '';
+    const ecran = (colleur: boolean) => (colleur && colloscope.nature === 'simulation' ? '/lms/simulations' : '/lms/colles');
+    const vers = (chemin: string, lundi: string | null) => (lundi ? `${chemin}?du=${lundi}` : chemin);
     try {
       for (const c of colleurs) {
         if (!c.email) continue;
-        const vue = `/sis/colloscope?classe=${encodeURIComponent(classeId)}&colleur=${encodeURIComponent(c.id)}${simulation}`;
+        const vue = vers(ecran(true), premiereSemaine((s) => s.colleurId === c.id));
         const avis = avisDeColloscope(colloscope, `${origine}${vue}`);
         await expedierCourrier(creds, { destinataire: c.email, sujet: avis.sujet, corps: avis.corps, lien: vue });
       }
-      const adressesEleves = [...new Set(eleves.map((e) => e.email).filter((e): e is string => !!e))];
-      if (adressesEleves.length) {
-        const avis = avisDeColloscope(colloscope, `${origine}/sis/mes-colles`);
-        await expedierCourrier(creds, { copiesCachees: adressesEleves, sujet: avis.sujet, corps: avis.corps, lien: '/sis/mes-colles' });
+      const parGroupe = new Map<string, Set<string>>();
+      for (const e of eleves) if (e.email) parGroupe.set(e.groupe, (parGroupe.get(e.groupe) ?? new Set()).add(e.email));
+      for (const [groupe, adresses] of parGroupe) {
+        const vue = vers(ecran(false), premiereSemaine((s) => s.groupeColle === groupe));
+        const avis = avisDeColloscope(colloscope, `${origine}${vue}`);
+        await expedierCourrier(creds, { copiesCachees: [...adresses], sujet: avis.sujet, corps: avis.corps, lien: vue });
       }
     } catch (error) {
       logger.warn('SIS : l’avis du colloscope n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' });
@@ -115,9 +128,9 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
     }
 
     await base.update(colloscopes).set({ publieLe: new Date(), publiePar: garde.adresse }).where(laClasse);
-    await trace(`${colloscope.classe} publié · ${colleurs.length} colleur(s), ${eleves.length} élève(s) prévenu(s)`);
+    await trace(`${colloscope.classe} publié · ${colleurs.length} colleur(s), ${new Set(eleves.map((e) => e.email)).size} élève(s) prévenu(s)`);
 
-    return NextResponse.json({ publie: true, colleurs: colleurs.length, eleves: eleves.length });
+    return NextResponse.json({ publie: true, colleurs: colleurs.length, eleves: new Set(eleves.map((e) => e.email)).size });
   } catch (error) {
     if (error instanceof IntegrationImpossible) return NextResponse.json({ error: error.code }, { status: 409 });
     if (error instanceof ConfigurationIncomplete) {
