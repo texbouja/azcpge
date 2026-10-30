@@ -115,3 +115,11 @@ calendriers figés de `diffuseur@` (42 « Emploi du temps — … », 18
 « Travaux pratiques — … », « Centre », vide) doublent désormais les
 nouveaux. Leur suppression a été refusée par le contrôle des permissions
 de l'agent (une destruction) : la décision revient à Sadik.
+
+**Question → réponse (Sadik)** : « Tu peux supprimer maintenant les anciens
+emplois du temps encore retenus chez diffuseur (ceux intitulés "Emploi du
+temps — NOM"). » Les 33 calendriers figés au nom d'un professeur sont
+retirés avec leurs événements ; recompté : aucun ne reste. Restent, faute
+d'accord : les 9 « Emploi du temps — <classe> », les 18 « Travaux pratiques
+— … » et « Centre », vide — encore vus par les élèves, en doublon de leurs
+cours.
