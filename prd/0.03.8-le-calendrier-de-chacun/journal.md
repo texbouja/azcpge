@@ -100,3 +100,18 @@ v0.16.24 le refuse (« inCalendars ») et accepte `inCalendar` (un seul
 identifiant). Éprouvé en lecture au nom de `diffuseur@` : 125 événements
 pour l'emploi du temps de Sadik, 354 pour un calendrier de classe, 3 567
 pour le compte entier.
+
+## 30 oct. 2026 — lot 4
+
+**Contradiction — l'emploi du temps de septembre et celui d'aujourd'hui.**
+Chez Sadik, semaine du 26 oct. : l'ancien montrait le cours du lundi 14 h,
+le nouveau le DS du lundi 8 h, le cours ajouté du mardi 10 h, l'encadrement
+TIPE du mercredi (MP2 et MP*), les préparations. L'ancien comptait 125
+séances, toutes des cours ; le nouveau 206 séances et 144 colles. Les 33
+professeurs et colleurs publiés.
+
+**Question à Sadik — retirer les calendriers de septembre.** Les 61
+calendriers figés de `diffuseur@` (42 « Emploi du temps — … », 18
+« Travaux pratiques — … », « Centre », vide) doublent désormais les
+nouveaux. Leur suppression a été refusée par le contrôle des permissions
+de l'agent (une destruction) : la décision revient à Sadik.
