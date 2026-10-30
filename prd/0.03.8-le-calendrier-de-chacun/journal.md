@@ -123,3 +123,19 @@ retirés avec leurs événements ; recompté : aucun ne reste. Restent, faute
 d'accord : les 9 « Emploi du temps — <classe> », les 18 « Travaux pratiques
 — … » et « Centre », vide — encore vus par les élèves, en doublon de leurs
 cours.
+
+## 30 oct. 2026
+
+**Question → réponse (Sadik)** : retirer les calendriers de classe et de TP
+de septembre — « Oui, mais assure-toi qu'ils sont bien des doublons ».
+Vérifié événement par événement contre la base SIS, par l'identifiant de
+séance que porte l'uid (`seance:<id>`), ou, pour une séance recréée par
+le recalcul, par la classe, l'heure et la matière : chaque événement est
+soit une séance présente à la même heure, soit un créneau que la base ne
+programme plus — les semaines du 23 au 27 nov. et du 1ᵉʳ au 5 mars (aucune
+séance, toutes classes), la reprogrammation du 26 oct. en MP2, trois
+créneaux hebdomadaires sortis de l'emploi du temps de MPSI3. Aucun
+événement n'appartenait à un second calendrier. Rien n'y manquait donc à
+la base : les 27 calendriers et « Centre », vide, sont retirés ; recompté.
+Reste chez `diffuseur@`, hors calendriers à clé, « Calendrier — Diffusion
+des calendriers », vide, hors de la demande.
