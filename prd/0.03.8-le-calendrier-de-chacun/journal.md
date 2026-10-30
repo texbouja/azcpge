@@ -60,3 +60,12 @@ sienne. 3. OK. » Au plan (§ 5) : un correctif par groupe de colle et de
 TP, les simulations par élève ; pour le professeur, une base (ses cours)
 et un correctif (ses colles, toutes classes) ; la scolarité et la
 direction lisent tout.
+
+## 30 oct. 2026 — lot 1
+
+**Contradiction — l'ordre de *Ma semaine* tenait au hasard.** La référence
+(42 personnes, 8 semaines, `scripts/az/ma-semaine-reference.ts`) et le
+calcul par la source commune diffèrent sur 9 semaines sur 336, toutes par
+l'ordre de séances à la même heure : les mêmes séances, rangées autrement.
+Cet ordre suivait celui que la base rendait, sans garantie. Il est
+désormais fixé : l'heure, la classe, la matière, le groupe.
