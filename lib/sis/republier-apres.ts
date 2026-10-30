@@ -8,6 +8,11 @@
  * l'écran n'attende pas les quelques secondes de chaque classe. Un refus se
  * trace et se consigne : il ne défait jamais le geste, et la republication
  * de la nuit rattrape.
+ *
+ * Depuis 0.03.8, le geste republie aussi ce qui en dépend chez
+ * `diffuseur@` : les correctifs des groupes des classes touchées, et
+ * l'emploi du temps de leurs professeurs. L'annuaire s'y lit au nom du
+ * compte des tâches, comme la nuit.
  */
 import { after, type NextRequest } from 'next/server';
 import { baseSis } from '@/db/client';
@@ -16,6 +21,12 @@ import { pousserLaClasse } from '@/lib/sis/calendrier-de-la-classe';
 import type { BilanDuCalcul } from '@/lib/sis/temps-en-base';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
+import { inArray } from 'drizzle-orm';
+import { classes } from '@/db/schema';
+import { jetonAuNomDe } from '@/lib/identite/jeton';
+import { stalwartInterne } from '@/lib/identite/mode';
+import { publierLesCorrectifs } from '@/lib/sis/correctifs';
+import { publierLesEmploisDuTemps } from '@/lib/sis/emplois-du-temps';
 
 export async function republierApres(request: NextRequest, touchees: BilanDuCalcul | string[]): Promise<void> {
   const classeIds = [...new Set(Array.isArray(touchees) ? touchees : touchees.classes.map((c) => c.classeId))];
@@ -42,5 +53,26 @@ export async function republierApres(request: NextRequest, touchees: BilanDuCalc
         logger.warn('SIS : le calendrier d’une classe n’a pas suivi le geste', { classeId, error: error instanceof Error ? error.message : 'inconnu' });
       }
     }
+    await publierCeQuiEnDepend(classeIds).catch((error) =>
+      logger.warn('SIS : les calendriers de chacun n’ont pas suivi le geste', { error: error instanceof Error ? error.message : 'inconnu' })
+    );
   });
+}
+
+/** Les correctifs et les emplois du temps des classes touchées, au nom du compte des tâches. */
+async function publierCeQuiEnDepend(classeIds: string[]): Promise<void> {
+  const compte = process.env.TACHES_COMPTE?.trim();
+  if (!compte) return;
+  const { jeton } = await jetonAuNomDe(compte, 'geste:calendriers');
+  const base = baseSis();
+  const [{ annee }] = await base.select({ annee: classes.annee }).from(classes).where(inArray(classes.id, classeIds)).limit(1);
+  const lignes: string[] = [];
+  const ctx = {
+    sql: undefined as never,
+    creds: { serverUrl: stalwartInterne(), authHeader: `Bearer ${jeton}`, username: compte, hasSessionCookie: false, slot: 0, trusted: true },
+    pourDeVrai: true,
+    journal: (l: string) => lignes.push(l)
+  };
+  await publierLesCorrectifs(ctx, annee, classeIds);
+  await publierLesEmploisDuTemps(ctx, annee, classeIds);
 }

@@ -48,10 +48,11 @@ async function adressesDeLaScolarite(): Promise<string[]> {
   return lignes.map((l) => l.email.toLowerCase());
 }
 
-export async function publierLesCorrectifs({ creds, pourDeVrai, journal, parametres }: ContexteDeTache, annee: string): Promise<number> {
+export async function publierLesCorrectifs({ creds, pourDeVrai, journal, parametres }: ContexteDeTache, annee: string, classeIds?: string[]): Promise<number> {
   const base = baseSis();
   const { du, au } = bornesDeLAnnee(annee);
   const seuleClasse = parametres?.get('classe') ?? null;
+  if (classeIds && !classeIds.length) return 0;
 
   const groupes = await base
     .selectDistinct({ id: cohortes.id, nom: cohortes.nom, nature: cohortesSeries.nature, libelle: cohortesSeries.libelle, classe: classes.nom })
@@ -59,7 +60,7 @@ export async function publierLesCorrectifs({ creds, pourDeVrai, journal, paramet
     .innerJoin(cohortes, eq(cohortes.id, seances.cohorteId))
     .leftJoin(cohortesSeries, eq(cohortesSeries.id, cohortes.serieId))
     .leftJoin(classes, eq(classes.id, seances.classeId))
-    .where(and(eq(seances.annee, annee), isNotNull(seances.cohorteId), seuleClasse ? eq(classes.nom, seuleClasse) : undefined));
+    .where(and(eq(seances.annee, annee), isNotNull(seances.cohorteId), seuleClasse ? eq(classes.nom, seuleClasse) : undefined, classeIds ? inArray(seances.classeId, classeIds) : undefined));
   if (!groupes.length) {
     journal('aucun groupe');
     return 0;

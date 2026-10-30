@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lte } from 'drizzle-orm';
+import { and, asc, eq, gte, isNull, lte } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { baseSis } from '@/db/client';
 import { classes, cohortes, matieres, periodes, periodesClasses, personnes, seances } from '@/db/schema';
@@ -14,9 +14,9 @@ export type PousseeDeLaClasse =
   | { ok: false; error: 'classe_inconnue' | 'groupe_absent' };
 
 /**
- * **L'année d'une classe, vers le calendrier de son groupe** — ses séances,
- * et les échéances TIPE qui la visent (0.90). Au nom de qui agit
- * (`poussee-calendrier.ts`).
+ * **L'année d'une classe, vers le calendrier de son groupe** — ses séances
+ * sans groupe (la base, 0.03.8), et les échéances TIPE qui la visent (0.90).
+ * Au nom de qui agit (`poussee-calendrier.ts`).
  */
 export async function pousserLaClasse(creds: StalwartCredentials, base: Base, classeId: string): Promise<PousseeDeLaClasse> {
   const [classe] = await base
@@ -50,7 +50,9 @@ export async function pousserLaClasse(creds: StalwartCredentials, base: Base, cl
     .leftJoin(periodes, eq(periodes.id, seances.periodeId))
     .leftJoin(colleur, eq(colleur.id, seances.colleurId))
     .leftJoin(groupeDeLaSeance, eq(groupeDeLaSeance.id, seances.cohorteId))
-    .where(and(eq(seances.classeId, classeId), gte(seances.debut, `${du} 00:00:00`), lte(seances.debut, `${au} 23:59:59`)))
+    // La base (0.03.8) : ce qui vaut pour toute la classe. Ce qui n'est qu'à un groupe — ses
+    // colles, ses TP, la simulation d'un élève — vit dans son correctif, chez diffuseur@.
+    .where(and(eq(seances.classeId, classeId), isNull(seances.cohorteId), gte(seances.debut, `${du} 00:00:00`), lte(seances.debut, `${au} 23:59:59`)))
     .orderBy(asc(seances.debut));
 
   const echeances = await base

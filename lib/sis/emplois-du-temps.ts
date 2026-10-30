@@ -27,18 +27,26 @@ const titreChezLui = (s: SeanceDeCible) => {
   return s.classe ? `${quoi} · ${s.classe}` : quoi;
 };
 
-export async function publierLesEmploisDuTemps({ creds, pourDeVrai, journal, parametres }: ContexteDeTache, annee: string): Promise<number> {
+export async function publierLesEmploisDuTemps({ creds, pourDeVrai, journal, parametres }: ContexteDeTache, annee: string, classeIds?: string[]): Promise<number> {
   const base = baseSis();
+  if (classeIds && !classeIds.length) return 0;
   const { du, au } = bornesDeLAnnee(annee);
   const seul = parametres?.get('adresse')?.toLowerCase() ?? null;
 
   // Qui enseigne ou colle cette année : ses affectations, ses colles, ses remplacements.
-  const affectes = await base.selectDistinct({ id: affectations.personneId }).from(affectations).where(eq(affectations.annee, annee));
+  // `classeIds` : un geste qui ne touche que ces classes ne republie que leurs professeurs.
+  const affectes = await base
+    .selectDistinct({ id: affectations.personneId })
+    .from(affectations)
+    .where(and(eq(affectations.annee, annee), classeIds ? inArray(affectations.classeId, classeIds) : undefined));
   const colleurs = await base
     .selectDistinct({ id: seances.colleurId })
     .from(seances)
-    .where(and(eq(seances.annee, annee), isNotNull(seances.colleurId)));
-  const remplacants = await base.selectDistinct({ id: seances.remplacantId }).from(seances).where(and(eq(seances.annee, annee), isNotNull(seances.remplacantId)));
+    .where(and(eq(seances.annee, annee), isNotNull(seances.colleurId), classeIds ? inArray(seances.classeId, classeIds) : undefined));
+  const remplacants = await base
+    .selectDistinct({ id: seances.remplacantId })
+    .from(seances)
+    .where(and(eq(seances.annee, annee), isNotNull(seances.remplacantId), classeIds ? inArray(seances.classeId, classeIds) : undefined));
   const ids = [...new Set([...affectes, ...colleurs, ...remplacants].map((x) => x.id).filter((x): x is string => !!x))];
   const gens = (ids.length ? await base.select({ id: personnes.id, email: personnes.email, prenom: personnes.prenom, nom: personnes.nom }).from(personnes).where(inArray(personnes.id, ids)) : [])
     .filter((p) => p.email && (!seul || p.email.toLowerCase() === seul))
