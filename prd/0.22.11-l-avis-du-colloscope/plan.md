@@ -23,16 +23,16 @@ MPSI compris.
 
 | question | réponse |
 | --- | --- |
-| où mène le lien d'un professeur | **le colloscope, en lecture** : la classe, filtrée sur lui |
+| où mène le lien d'un professeur | ~~le colloscope, en lecture~~ — repris le même jour : **_Mes colles_ du LMS, comme l'élève**, à la semaine des modifications (« donner accès à Colloscope aux colleurs encombre SIS d'un écran qui ne lui apporte pas grand-chose ») |
 | qui reçoit l'avis | **les colleurs de la classe et ses élèves** ; plus le staff qui publie |
 
 ## 3. Les lots
 
 | lot | ce qui se montre |
 | --- | --- |
-| 1 — **le colloscope lu par les professeurs** | migration 0159 : `tutor` consulte l'écran *Colloscope*, en lecture ; l'écran n'offre l'écriture qu'à qui la tient (`peutEcrire`) |
-| 2 — **l'avis est un lien** | un courrier par colleur, vers `/sis/colloscope?classe=…&colleur=…` (`&nature=simulation` pour une simulation) ; un courrier aux élèves, en copies cachées seules, vers `/sis/mes-colles` ; le staff ne reçoit rien |
-| 3 — **recette** | une publication, un professeur qui ouvre le lien au téléphone |
+| 1 — ~~le colloscope lu par les professeurs~~ | migration 0159, puis **0160 qui la défait** (après la bascule du lot 2) |
+| 2 — **l'avis est un lien** | vers `/lms/colles?du=<lundi>` — `/lms/simulations` pour le colleur d'une simulation —, le lundi de la **première colle posée ou déplacée qui concerne** qui le reçoit : un courrier par colleur (ses colles), un par groupe de colle en copies cachées (celles du groupe) ; rien de changé pour lui : l'écran sans semaine. Le staff ne reçoit rien |
+| 3 — **recette** | une publication, un colleur et un élève qui ouvrent le lien au téléphone |
 
-Ordre : la migration (additive) passe **avant** la bascule — sans elle, le
-lien d'un professeur ouvrirait un écran refusé.
+Une colle **retirée** sans remplaçante ne désigne pas de semaine : son jour
+s'efface avec elle.
