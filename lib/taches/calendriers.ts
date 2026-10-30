@@ -13,6 +13,7 @@ import type { ContexteDeTache } from '@/lib/taches/contexte';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { pousserLaClasse } from '@/lib/sis/calendrier-de-la-classe';
+import { publierLesCorrectifs } from '@/lib/sis/correctifs';
 
 async function anneeEnCours(): Promise<string> {
   const { fuseau } = await lireLaConfiguration(baseSis());
@@ -41,4 +42,9 @@ export async function republierLesCalendriers(ctx: ContexteDeTache): Promise<num
     } else ctx.journal(`${c.nom} — refusé : ${r.error}`);
   }
   return faites;
+}
+
+/** Les correctifs (0.03.8, lot 3) : un calendrier par groupe chez diffuseur@. `classe=MP1` pour une seule. */
+export async function correctifsDesGroupes(ctx: ContexteDeTache): Promise<number> {
+  return publierLesCorrectifs(ctx, await anneeEnCours());
 }

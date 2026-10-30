@@ -83,3 +83,13 @@ calendriers se lisent ; un calendrier d'essai créé, partagé en lecture à
 `recette.scolarite@`, un événement posé, puis le calendrier retiré avec
 ses événements. FOUNDATIONS dit l'exception (« Les machines agissent au
 nom d'un compte du centre »).
+
+## 30 oct. 2026 — lot 3
+
+**Contradiction — une même colle dans deux calendriers d'un seul compte.**
+Le correctif d'un groupe et celui de son colleur vivent tous deux chez
+`diffuseur@`, avec des titres différents : les identifiants d'événement
+(`azcpge-seance-<id>`) se seraient heurtés. Ils portent désormais la
+marque de leur calendrier. Et `diffuseur@` porte des milliers
+d'événements : la synchronisation y lit le seul calendrier visé
+(`inCalendars`), au lieu du compte entier.

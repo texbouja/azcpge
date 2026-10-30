@@ -142,7 +142,9 @@ async function evenementsEnLigne(
   creds: StalwartCredentials,
   compte: string,
   du: string,
-  au: string
+  au: string,
+  /** Un calendrier seul : un compte qui en porte des dizaines ne se relit pas en entier (0.03.8). */
+  seulement?: string
 ): Promise<EvenementEnLigne[]> {
   const ids: string[] = [];
 
@@ -157,7 +159,7 @@ async function evenementsEnLigne(
             // Les bornes de la requête sont des instants, ce que le filtre
             // exige ; elles servent à borner une fenêtre, pas à dater une
             // séance. Ce qui en sort reste murale.
-            filter: { after: `${du}T00:00:00Z`, before: `${au}T23:59:59Z` },
+            filter: { after: `${du}T00:00:00Z`, before: `${au}T23:59:59Z`, ...(seulement ? { inCalendars: [seulement] } : {}) },
             limit: PAR_PAQUET,
             position
           },
@@ -226,11 +228,31 @@ export async function pousserLeCalendrier(
 ): Promise<ResultatPoussee> {
   const compte = await compteDuGroupe(creds, cible.groupe);
   const calendrier = await calendrierDuGroupe(creds, compte);
-  const enLigne = (await evenementsEnLigne(creds, compte, cible.du, cible.au)).filter(
+  return { groupe: cible.groupe, ...(await synchroniser(creds, compte, calendrier, cible.seances, cible.du, cible.au)) };
+}
+
+/**
+ * **Un calendrier rendu conforme à ses séances**, dans un compte donné —
+ * celui d'un groupe de classe, ou celui de `diffuseur@` (0.03.8).
+ *
+ * Rejouable : chaque séance porte un identifiant stable (`azcpge-seance-<id>`),
+ * une seconde poussée corrige au lieu de doubler, et ce qui n'a pas bougé
+ * n'est pas réécrit. `seulement` restreint la lecture au calendrier visé.
+ */
+export async function synchroniser(
+  creds: StalwartCredentials,
+  compte: string,
+  calendrier: string,
+  seances: SeanceAPousser[],
+  du: string,
+  au: string,
+  seulement = false
+): Promise<Omit<ResultatPoussee, 'groupe'>> {
+  const enLigne = (await evenementsEnLigne(creds, compte, du, au, seulement ? calendrier : undefined)).filter(
     (e) => !('calendarIds' in e) || (e as { calendarIds?: Record<string, boolean> }).calendarIds?.[calendrier]
   );
 
-  const ecart = comparer(enLigne, cible.seances);
+  const ecart = comparer(enLigne, seances);
 
   const avecCalendrier = (corps: CorpsEvenement) => ({ ...corps, calendarIds: { [calendrier]: true } });
 
@@ -256,11 +278,10 @@ export async function pousserLeCalendrier(
   }
 
   return {
-    groupe: cible.groupe,
     posees: ecart.aCreer.length,
     corrigees: ecart.aCorriger.length,
     retirees: ecart.aRetirer.length,
-    inchangees: cible.seances.length - ecart.aCreer.length - ecart.aCorriger.length
+    inchangees: seances.length - ecart.aCreer.length - ecart.aCorriger.length
   };
 }
 

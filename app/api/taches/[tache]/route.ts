@@ -1,4 +1,4 @@
-import { republierLesCalendriers } from '@/lib/taches/calendriers';
+import { correctifsDesGroupes, republierLesCalendriers } from '@/lib/taches/calendriers';
 import { timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import postgres from 'postgres';
@@ -65,6 +65,8 @@ const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   'tipe-dossiers': tipeDossiers,
   // Les calendriers de classe (0.03.7) : republiés ; chaque nuit, par l'horloge.
   'calendriers': republierLesCalendriers,
+  // Les calendriers de chacun (0.03.8) : un correctif par groupe chez diffuseur@.
+  'correctifs': correctifsDesGroupes,
 };
 
 function secretValide(recu: string | null): boolean {

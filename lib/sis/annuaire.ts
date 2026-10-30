@@ -146,54 +146,57 @@ export type { JmapMethodResponse };
  */
 export async function groupesDuCentre(creds: StalwartCredentials): Promise<Map<string, string>> {
   const carte = new Map<string, string>();
-
   try {
-    const session = await fetchJmapSession(creds.serverUrl, creds.authHeader, { trusted: creds.trusted });
-    const accountId = session?.primaryAccounts?.['urn:stalwart:jmap'];
-
-    if (!accountId) return carte;
-
-    // Stalwart 0.16 ne filtre pas sur le genre (`type` refusé) : tous les
-    // comptes se lisent, les groupes se trient ici. Au-delà de 500 comptes,
-    // une seule lecture serait refusée (`maxObjectsInGet`, 0.41, lot 5) :
-    // la requête se pagine, la lecture se fait par lots.
-    const ids: string[] = [];
-    for (let position = 0; position < 100_000; ) {
-      const [q] = (await serverStalwartJmap(creds, [['x:Account/query', { accountId, position, calculateTotal: true }, 'q']])) as unknown as Array<[string, { ids?: string[]; total?: number }, string]>;
-      const page = q?.[1]?.ids ?? [];
-      if (!page.length) break;
-      ids.push(...page);
-      position += page.length;
-      if (typeof q[1].total === 'number' && position >= q[1].total) break;
-    }
-
-    interface Lus {
-      list?: Array<{ '@type'?: string; id?: string; name?: string }>;
-    }
-    const core = (session?.capabilities?.['urn:ietf:params:jmap:core'] ?? {}) as { maxObjectsInGet?: number; maxCallsInRequest?: number };
-    const parLecture = Number(core.maxObjectsInGet) || 500;
-    const parRequete = Number(core.maxCallsInRequest) || 16;
-    const lots: string[][] = [];
-    for (let i = 0; i < ids.length; i += parLecture) lots.push(ids.slice(i, i + parLecture));
-    for (let i = 0; i < lots.length; i += parRequete) {
-      const reponses = await serverStalwartJmap(
-        creds,
-        lots.slice(i, i + parRequete).map((lot, j) => ['x:Account/get', { accountId, ids: lot, properties: ['@type', 'id', 'name'] }, `g${j}`])
-      );
-      for (const r of reponses) {
-        if (r[0] !== 'x:Account/get') continue;
-        for (const groupe of (r[1] as Lus).list ?? []) {
-          if (groupe['@type'] !== 'Group' || !groupe.id || !groupe.name) continue;
-          carte.set(groupe.id, groupe.name);
-        }
-      }
-    }
+    for (const c of await comptesDuCentre(creds)) if (c.type === 'Group') carte.set(c.id, c.name);
   } catch (error) {
     // Sans traduction, le témoin de divergence se tait plutôt que de mentir.
     logger.warn('SIS : les groupes de l’annuaire ne se sont pas lus', {
       error: error instanceof Error ? error.message : 'inconnu'
     });
   }
-
   return carte;
+}
+
+/**
+ * **Tous les comptes de l'annuaire** — personnes et groupes, par leur nom
+ * local. Stalwart 0.16 ne filtre pas sur le genre (`type` refusé) : tous les
+ * comptes se lisent. Au-delà de 500 comptes, une seule lecture serait refusée
+ * (`maxObjectsInGet`, 0.41, lot 5) : la requête se pagine, la lecture se fait
+ * par lots. Lève si l'annuaire est hors de portée.
+ */
+export async function comptesDuCentre(creds: StalwartCredentials): Promise<Array<{ type: 'User' | 'Group' | string; id: string; name: string }>> {
+  const session = await fetchJmapSession(creds.serverUrl, creds.authHeader, { trusted: creds.trusted });
+  const accountId = session?.primaryAccounts?.['urn:stalwart:jmap'];
+  if (!accountId) throw new Error('annuaire hors de portée');
+
+  const ids: string[] = [];
+  for (let position = 0; position < 100_000; ) {
+    const [q] = (await serverStalwartJmap(creds, [['x:Account/query', { accountId, position, calculateTotal: true }, 'q']])) as unknown as Array<[string, { ids?: string[]; total?: number }, string]>;
+    const page = q?.[1]?.ids ?? [];
+    if (!page.length) break;
+    ids.push(...page);
+    position += page.length;
+    if (typeof q[1].total === 'number' && position >= q[1].total) break;
+  }
+
+  interface Lus {
+    list?: Array<{ '@type'?: string; id?: string; name?: string }>;
+  }
+  const core = (session?.capabilities?.['urn:ietf:params:jmap:core'] ?? {}) as { maxObjectsInGet?: number; maxCallsInRequest?: number };
+  const parLecture = Number(core.maxObjectsInGet) || 500;
+  const parRequete = Number(core.maxCallsInRequest) || 16;
+  const lots: string[][] = [];
+  for (let i = 0; i < ids.length; i += parLecture) lots.push(ids.slice(i, i + parLecture));
+  const comptes: Array<{ type: string; id: string; name: string }> = [];
+  for (let i = 0; i < lots.length; i += parRequete) {
+    const reponses = await serverStalwartJmap(
+      creds,
+      lots.slice(i, i + parRequete).map((lot, j) => ['x:Account/get', { accountId, ids: lot, properties: ['@type', 'id', 'name'] }, `g${j}`])
+    );
+    for (const r of reponses) {
+      if (r[0] !== 'x:Account/get') continue;
+      for (const c of (r[1] as Lus).list ?? []) if (c.id && c.name) comptes.push({ type: c['@type'] ?? '', id: c.id, name: c.name });
+    }
+  }
+  return comptes;
 }
