@@ -8,8 +8,11 @@
  * (décision 8) ; la publication ne s'écrit qu'ensuite — un avis qui échoue
  * ne laisse rien de publié que personne n'aurait appris.
  *
- * Le staff en destinataire, colleurs et élèves en copie cachée : aucun ne lit
- * l'adresse des autres. `{ publier: false }` dépublie, sans avis.
+ * **L'avis est un lien** (0.22.11, Sadik, 30 oct.) : chaque colleur reçoit
+ * le sien, vers le colloscope de la classe filtré sur lui ; les élèves, un
+ * seul en copie cachée, vers *Mes colles*. Le staff qui publie ne reçoit
+ * rien — publier toutes les classes l'inondait d'avis qui ne le
+ * concernaient pas. `{ publier: false }` dépublie, sans avis.
  */
 import { republierApres } from '@/lib/sis/republier-apres';
 import { NextRequest, NextResponse } from 'next/server';
@@ -19,6 +22,7 @@ import { colloscopes, groupesDeColle, personnes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
 import { expedierCourrier } from '@/lib/sis/courrier';
+import { origineDe } from '@/lib/lms/origine';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
 import { bilanDeColle, colloscopesDeLAnnee, integrerLeColloscope, IntegrationImpossible, porteeDuGeste } from '@/lib/sis/colloscope-en-base';
@@ -74,7 +78,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
     const colleurIds = [...new Set(colloscope.lignes.flatMap((l) => l.creneaux.map((c) => c.colleurId)).filter((id): id is string => !!id))];
     const [colleurs, eleves] = await Promise.all([
       colleurIds.length
-        ? base.select({ email: personnes.email }).from(personnes).where(inArray(personnes.id, colleurIds))
+        ? base.select({ id: personnes.id, email: personnes.email }).from(personnes).where(inArray(personnes.id, colleurIds))
         : Promise.resolve([]),
       // Les élèves qui ont un groupe : cohortes ou inscription (0.14, lot 2).
       base
@@ -83,7 +87,6 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
         .innerJoin(personnes, eq(personnes.id, groupesDeColle.personneId))
         .where(and(eq(groupesDeColle.classeId, classeId), eq(groupesDeColle.annee, annee)))
     ]);
-    const prevenus = [...new Set([...colleurs, ...eleves].map((p) => p.email).filter(Boolean))];
 
     // L'emploi du temps d'abord : l'avis dit ce qu'il porte.
     const integration = await integrerLeColloscope(base, colloscope, annee, true, { portee });
@@ -92,9 +95,20 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ cl
       `${colloscope.classe} intégré avant publication : ${integration.poser.length} posée(s), ${integration.corriger.length} corrigée(s), ${integration.retirer.length} retirée(s)`
     );
 
-    const avis = avisDeColloscope(colloscope);
+    const origine = origineDe(request);
+    const simulation = colloscope.nature === 'simulation' ? '&nature=simulation' : '';
     try {
-      await expedierCourrier(creds, { destinataire: garde.adresse, copiesCachees: prevenus, sujet: avis.sujet, corps: avis.corps, lien: '/sis/ma-semaine' });
+      for (const c of colleurs) {
+        if (!c.email) continue;
+        const vue = `/sis/colloscope?classe=${encodeURIComponent(classeId)}&colleur=${encodeURIComponent(c.id)}${simulation}`;
+        const avis = avisDeColloscope(colloscope, `${origine}${vue}`);
+        await expedierCourrier(creds, { destinataire: c.email, sujet: avis.sujet, corps: avis.corps, lien: vue });
+      }
+      const adressesEleves = [...new Set(eleves.map((e) => e.email).filter((e): e is string => !!e))];
+      if (adressesEleves.length) {
+        const avis = avisDeColloscope(colloscope, `${origine}/sis/mes-colles`);
+        await expedierCourrier(creds, { copiesCachees: adressesEleves, sujet: avis.sujet, corps: avis.corps, lien: '/sis/mes-colles' });
+      }
     } catch (error) {
       logger.warn('SIS : l’avis du colloscope n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' });
       return NextResponse.json({ error: 'avis_non_parti' }, { status: 502 });

@@ -26,7 +26,8 @@ export class CourrierRefuse extends Error {
 }
 
 export interface Courrier {
-  destinataire: string;
+  /** Absent : l'avis ne part qu'en copies cachées, sans destinataire visible. */
+  destinataire?: string;
   sujet: string;
   corps: string;
   /**
@@ -120,7 +121,7 @@ export async function expedierCourrier(
               mailboxIds: { [brouillons[0]]: true },
               keywords: { $draft: true, $seen: true },
               from: [{ email: identite.email ?? creds.username }],
-              to: [{ email: courrier.destinataire }],
+              ...(courrier.destinataire ? { to: [{ email: courrier.destinataire }] } : {}),
               ...(courrier.copiesCachees?.length
                 ? { bcc: courrier.copiesCachees.map((email) => ({ email })) }
                 : {}),

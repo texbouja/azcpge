@@ -52,7 +52,7 @@ vi.mock('@/db/client', () => {
   const chaine: Record<string, unknown> = {};
   for (const m of ['select', 'selectDistinct', 'from', 'innerJoin']) chaine[m] = () => chaine;
   // Les colleurs, puis les élèves.
-  chaine.where = () => Promise.resolve(appel++ % 2 === 0 ? [{ email: 'colleur@mpstar.ma' }] : [{ email: 'a@mpstar.ma' }, { email: 'b@mpstar.ma' }]);
+  chaine.where = () => Promise.resolve(appel++ % 2 === 0 ? [{ id: 'p1', email: 'colleur@mpstar.ma' }] : [{ email: 'a@mpstar.ma' }, { email: 'b@mpstar.ma' }]);
   chaine.update = () => ({ set: (v: unknown) => ({ where: async () => etat.publications.push(v) }) });
   (chaine as { _reset: unknown })._reset = () => (appel = 0);
   return { baseSis: () => chaine };
@@ -61,7 +61,7 @@ vi.mock('@/db/client', () => {
 const { baseSis } = await import('@/db/client');
 const { PUT } = await import('@/app/api/sis/colloscope/[classeId]/publication/route');
 const requete = (corps: unknown) =>
-  ({ json: async () => corps, nextUrl: { searchParams: new URLSearchParams() } }) as unknown as Parameters<typeof PUT>[0];
+  ({ json: async () => corps, headers: new Headers({ host: 'az.mpstar.ma', 'x-forwarded-proto': 'https' }), nextUrl: { searchParams: new URLSearchParams() } }) as unknown as Parameters<typeof PUT>[0];
 const ctx = { params: Promise.resolve({ classeId: 'c1' }) };
 
 describe('publier un colloscope', () => {
@@ -102,17 +102,23 @@ describe('publier un colloscope', () => {
     expect(etat.depuis).toBe('2026-09-27 10:00');
   });
 
-  it('prévient colleurs et élèves en copie cachée, puis publie', async () => {
+  it('un lien à chaque colleur, un aux élèves en copie cachée ; rien au staff, puis publie', async () => {
     const r = await PUT(requete({}), ctx);
     expect(await r.json()).toEqual({ publie: true, colleurs: 1, eleves: 2 });
-    expect(etat.courrier).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        destinataire: 'staff@mpstar.ma',
-        copiesCachees: ['colleur@mpstar.ma', 'a@mpstar.ma', 'b@mpstar.ma'],
-        sujet: 'Colloscope — MP1'
-      })
-    );
+    expect(etat.courrier).toHaveBeenCalledTimes(2);
+    expect(etat.courrier).toHaveBeenCalledWith(expect.anything(), {
+      destinataire: 'colleur@mpstar.ma',
+      sujet: 'Colloscope — MP1',
+      corps: 'https://az.mpstar.ma/sis/colloscope?classe=c1&colleur=p1',
+      lien: '/sis/colloscope?classe=c1&colleur=p1'
+    });
+    expect(etat.courrier).toHaveBeenCalledWith(expect.anything(), {
+      copiesCachees: ['a@mpstar.ma', 'b@mpstar.ma'],
+      sujet: 'Colloscope — MP1',
+      corps: 'https://az.mpstar.ma/sis/mes-colles',
+      lien: '/sis/mes-colles'
+    });
+    expect(JSON.stringify(etat.courrier.mock.calls.map((c: unknown[]) => c[1]))).not.toContain('staff@mpstar.ma');
     expect(etat.publications).toHaveLength(1);
   });
 
