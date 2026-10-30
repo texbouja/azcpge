@@ -14,6 +14,7 @@ import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { pousserLaClasse } from '@/lib/sis/calendrier-de-la-classe';
 import { publierLesCorrectifs } from '@/lib/sis/correctifs';
+import { publierLesEmploisDuTemps } from '@/lib/sis/emplois-du-temps';
 
 async function anneeEnCours(): Promise<string> {
   const { fuseau } = await lireLaConfiguration(baseSis());
@@ -47,4 +48,9 @@ export async function republierLesCalendriers(ctx: ContexteDeTache): Promise<num
 /** Les correctifs (0.03.8, lot 3) : un calendrier par groupe chez diffuseur@. `classe=MP1` pour une seule. */
 export async function correctifsDesGroupes(ctx: ContexteDeTache): Promise<number> {
   return publierLesCorrectifs(ctx, await anneeEnCours());
+}
+
+/** L'emploi du temps de chaque professeur (0.03.8, lot 4) : ses cours, ses colles. `adresse=…` pour un seul. */
+export async function emploisDuTemps(ctx: ContexteDeTache): Promise<number> {
+  return publierLesEmploisDuTemps(ctx, await anneeEnCours());
 }
