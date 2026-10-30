@@ -69,3 +69,17 @@ calcul par la source commune diffèrent sur 9 semaines sur 336, toutes par
 l'ordre de séances à la même heure : les mêmes séances, rangées autrement.
 Cet ordre suivait celui que la base rendait, sans garantie. Il est
 désormais fixé : l'heure, la classe, la matière, le groupe.
+
+## 30 oct. 2026 — lot 2
+
+**`diffuseur@` rétabli.** Stalwart ne laissait au compte que le rôle
+`User`, sans écriture de calendrier. Un rôle `diffuseur` (id `o`) étend
+`User` des six permissions `jmapCalendar{Create,Update,Destroy}` et
+`jmapCalendarEvent{Create,Update,Destroy}`, et lui est attribué. La copie
+des rôles de la nuit ne le touche pas : `diffuseur@` n'est pas dans
+l'identité du socle, et la copie saute ces comptes. Éprouvé au nom de
+`diffuseur@`, par un jeton que le socle signe : sa session s'ouvre, ses 62
+calendriers se lisent ; un calendrier d'essai créé, partagé en lecture à
+`recette.scolarite@`, un événement posé, puis le calendrier retiré avec
+ses événements. FOUNDATIONS dit l'exception (« Les machines agissent au
+nom d'un compte du centre »).

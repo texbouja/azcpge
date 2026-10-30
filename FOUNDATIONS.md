@@ -74,6 +74,16 @@ personne derrière (un rappel, une diffusion) est une tâche **du socle**, qui
 se délivre un jeton au nom de `sisadmin@` : aucun compte de service, aucun
 mot de passe dans un script.
 
+**Une exception, parce que le besoin l'a exigée : `diffuseur@`** (0.03.8,
+30 oct. 2026). Le calendrier de chacun — l'emploi du temps d'un professeur,
+les colles d'un groupe — doit être à lui seul, et aucun compte du centre
+n'atteint les comptes personnels. `diffuseur@` porte ces calendriers et
+les partage, en lecture, à qui ils concernent ; le socle y écrit en son
+nom, par un jeton qu'il se signe, dans une tâche. Il n'a ni mot de passe
+ni autre droit que d'écrire et partager ses propres calendriers (rôle
+`diffuseur` dans Stalwart). La règle précédente reste la règle ; celle-ci
+dit ce qui est.
+
 **Les capacités administratives s'accordent, elles ne se statuent pas.**
 Stalwart n'a pas de type de compte « administrateur » : depuis v0.16
 l'administration **est** du JMAP, et un compte ordinaire portant un rôle dont
