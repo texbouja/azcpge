@@ -159,7 +159,7 @@ async function evenementsEnLigne(
             // Les bornes de la requête sont des instants, ce que le filtre
             // exige ; elles servent à borner une fenêtre, pas à dater une
             // séance. Ce qui en sort reste murale.
-            filter: { after: `${du}T00:00:00Z`, before: `${au}T23:59:59Z`, ...(seulement ? { inCalendars: [seulement] } : {}) },
+            filter: { after: `${du}T00:00:00Z`, before: `${au}T23:59:59Z`, ...(seulement ? { inCalendar: seulement } : {}) },
             limit: PAR_PAQUET,
             position
           },

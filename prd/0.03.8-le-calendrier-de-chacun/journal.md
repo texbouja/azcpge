@@ -93,3 +93,10 @@ Le correctif d'un groupe et celui de son colleur vivent tous deux chez
 marque de leur calendrier. Et `diffuseur@` porte des milliers
 d'événements : la synchronisation y lit le seul calendrier visé
 (`inCalendars`), au lieu du compte entier.
+
+**Contradiction — le filtre par calendrier s'appelle `inCalendar`.** Le
+brouillon JMAP des calendriers dit `inCalendars` (une liste) ; Stalwart
+v0.16.24 le refuse (« inCalendars ») et accepte `inCalendar` (un seul
+identifiant). Éprouvé en lecture au nom de `diffuseur@` : 125 événements
+pour l'emploi du temps de Sadik, 354 pour un calendrier de classe, 3 567
+pour le compte entier.
