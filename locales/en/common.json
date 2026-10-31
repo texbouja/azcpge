@@ -832,7 +832,10 @@
     "rate_limited_action_detail": "Bulwark is waiting for the server cooldown to end before sending more authenticated requests. Try again in {seconds}s.",
     "pull_to_refresh": "Pull to refresh",
     "release_to_refresh": "Release to refresh",
-    "refreshing": "Refreshing…"
+    "refreshing": "Refreshing…",
+    "geste_annuler": "Undo",
+    "geste_defait": "Undone",
+    "geste_echec": "Could not undo"
   },
   "notifications": {
     "email_sent": "Email sent successfully",
@@ -4542,7 +4545,9 @@
     "article_document_choisir": "Document…",
     "article_document_absent": "Document not found",
     "erreur_document_introuvable": "Document not found in your Content",
-    "article_document_disparu": "The linked document is no longer in its author’s Content."
+    "article_document_disparu": "The linked document is no longer in its author’s Content.",
+    "annonce_retiree": "Announcement removed",
+    "article_retire": "Article removed"
   },
   "sis": {
     "ecran_taches": "My tasks",
@@ -5629,7 +5634,10 @@
     "grille_colles_employee_aide": "Grid in use: saved as a new default grid",
     "erreur_grille_employee": "Grid in use: it cannot be removed.",
     "erreur_grille_inconnue": "Unknown grid. Nothing was written.",
-    "erreur_grille_vide": "A grid has at least one item."
+    "erreur_grille_vide": "A grid has at least one item.",
+    "absence_levee": "Absence lifted",
+    "tache_supprimee": "Task deleted",
+    "taches_supprimer_titre": "Delete the task?"
   },
   "totp_reauth": {
     "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."

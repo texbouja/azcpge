@@ -14,8 +14,10 @@ Périmètre : les modules du socle — SIS, LMS, Mur, identité. Le courrier et
 ## 1. Les deux moyens
 
 - **Défaire** : après le geste, une notification « Fait — **Annuler** »,
-  quelques secondes. Rien ne s'interpose avant : l'erreur se rattrape après.
-  C'est le moyen de tout ce qui se reconstruit à l'identique.
+  quelques secondes ; l'erreur se rattrape après. C'est le moyen de tout ce
+  qui se reconstruit à l'identique. Une suppression garde sa confirmation
+  (Sadik, 25 oct. : « tout bouton qui supprime confirme ») : *Annuler* s'y
+  ajoute, il ne la remplace pas.
 - **Avertir** : avant le geste, un écran qui dit ce qui va se passer — et
   **à qui**, quand un courrier part — et un bouton qui le nomme. Seul ce qui
   ne se défait pas y passe : un écran de trop use l'attention qu'il faut
@@ -47,7 +49,7 @@ les portent.
 | --- | --- | --- | --- |
 | Retirer une annonce | Mur | la ligne reste, datée ; rien ne la rétablit | *Annuler* la rétablit |
 | Retirer un article, un tutoriel | Blog | idem | *Annuler* le rétablit |
-| Supprimer une tâche personnelle | Mes tâches | effacée, sans confirmation | *Annuler* la recrée à l'identique |
+| Supprimer une tâche personnelle | Mes tâches | effacée, sans confirmation | la confirmation, puis *Annuler* la recrée à l'identique |
 | Lever une absence | Absences | la ligne et son motif, effacés | *Annuler* la repose, motif compris |
 
 ### 2.3 Irréversibles par nature, sans avertissement — **à avertir**

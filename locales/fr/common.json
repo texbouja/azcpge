@@ -832,7 +832,10 @@
     "rate_limited_action_detail": "Bulwark attend la fin du delai impose par le serveur avant d'envoyer d'autres requetes authentifiees. Reessayez dans {seconds}s.",
     "pull_to_refresh": "Tirez pour actualiser",
     "release_to_refresh": "Relâchez pour actualiser",
-    "refreshing": "Actualisation…"
+    "refreshing": "Actualisation…",
+    "geste_annuler": "Annuler",
+    "geste_defait": "Annulé",
+    "geste_echec": "Le retour en arrière a échoué"
   },
   "notifications": {
     "email_sent": "Email envoyé avec succès",
@@ -4542,7 +4545,9 @@
     "article_document_choisir": "Document…",
     "article_document_absent": "Document introuvable",
     "erreur_document_introuvable": "Document introuvable dans votre Contenu",
-    "article_document_disparu": "Le document lié n’est plus dans le Contenu de son auteur."
+    "article_document_disparu": "Le document lié n’est plus dans le Contenu de son auteur.",
+    "annonce_retiree": "Annonce retirée",
+    "article_retire": "Article retiré"
   },
   "sis": {
     "ecran_taches": "Mes tâches",
@@ -5629,7 +5634,10 @@
     "grille_colles_employee_aide": "Grille employée : enregistrée comme nouvelle grille, par défaut",
     "erreur_grille_employee": "Grille employée : elle ne se retire pas.",
     "erreur_grille_inconnue": "Grille inconnue. Rien n’a été écrit.",
-    "erreur_grille_vide": "Une grille a au moins une rubrique."
+    "erreur_grille_vide": "Une grille a au moins une rubrique.",
+    "absence_levee": "Absence levée",
+    "tache_supprimee": "Tâche supprimée",
+    "taches_supprimer_titre": "Supprimer la tâche ?"
   },
   "totp_reauth": {
     "conseil_oauth": "Pour ne plus être sollicité à chaque fois, demandez à l'administration d'activer l'authentification OAuth (celle de l'Annuaire du centre, ou un fournisseur d'identité externe)."

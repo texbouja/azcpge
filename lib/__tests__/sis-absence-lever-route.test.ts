@@ -12,7 +12,7 @@ vi.mock('@/lib/sis/garde', () => ({
 }));
 vi.mock('@/lib/sis/configuration', () => ({ ConfigurationIncomplete: class {}, lireLaConfiguration: async () => ({ fuseau: 'x', delaiJustificationHeures: 48 }) }));
 
-const etat = { absence: null as Record<string, unknown> | null, dansLaPortee: true, efface: false, traces: [] as string[] };
+const etat = { absence: null as Record<string, unknown> | null, dansLaPortee: true, efface: false, traces: [] as string[], repose: null as Record<string, unknown> | null, deja: false, lectures: 0 };
 
 vi.mock('@/lib/sis/portee', () => ({
   porteeDeLaPersonne: async () => ({}),
@@ -23,12 +23,16 @@ vi.mock('@/lib/sis/trace', () => ({ tracer: async (t: { detail: string }) => eta
 vi.mock('@/db/client', () => {
   const chaine: Record<string, unknown> = {};
   for (const m of ['select', 'from', 'innerJoin', 'leftJoin', 'where']) chaine[m] = () => chaine;
-  chaine.limit = async () => (etat.absence ? [etat.absence] : []);
-  chaine.delete = () => ({ where: async () => (etat.efface = true) });
+  // La première lecture : l'absence, ou la séance ; la seconde (le rétablissement) : une ligne déjà là.
+  chaine.limit = async () => (etat.lectures++ === 0 ? (etat.absence ? [etat.absence] : []) : etat.deja ? [{ id: 'autre' }] : []);
+  // La ligne effacée revient entière : *Annuler* la repose (0.96).
+  chaine.delete = () => ({ where: () => ({ returning: async () => ((etat.efface = true), [{ id: 'p1', presence: 'absent', motif: 'malade' }]) }) });
+  chaine.insert = () => ({ values: async (v: Record<string, unknown>) => void (etat.repose = v) });
   return { baseSis: () => chaine };
 });
 
 const { DELETE } = await import('@/app/api/sis/absences/[id]/route');
+const { POST: RETABLIR } = await import('@/app/api/sis/absences/retablir/route');
 const ctx = { params: Promise.resolve({ id: 'p1' }) };
 const requete = {} as Parameters<typeof DELETE>[0];
 
@@ -38,12 +42,16 @@ describe('lever une absence', () => {
     etat.dansLaPortee = true;
     etat.efface = false;
     etat.traces = [];
+    etat.repose = null;
+    etat.deja = false;
+    etat.lectures = 0;
   });
 
   it('la ligne d’absence s’efface — la table ne porte que les absences —, la trace dit qui et quoi', async () => {
     const r = await DELETE(requete, ctx);
     expect(r.status).toBe(200);
     expect(etat.efface).toBe(true);
+    expect(await r.json()).toEqual({ levee: true, absence: { id: 'p1', presence: 'absent', motif: 'malade' } });
     expect(etat.traces[0]).toContain('levée');
     expect(etat.traces[0]).toContain('MP1');
   });
@@ -54,5 +62,33 @@ describe('lever une absence', () => {
     etat.absence = null;
     expect((await DELETE(requete, ctx)).status).toBe(404);
     expect(etat.efface).toBe(false);
+  });
+
+  describe('défaire la levée (0.96)', () => {
+    const corps = { id: 'p1', seanceId: 's1', personneId: 'e1', presence: 'absent', constateeLe: '2026-10-20T08:05:00.000Z', etat: 'justifiee', motif: 'malade', dateJustificatif: '2026-10-20' };
+    const requeteDe = (c: unknown) => ({ json: async () => c }) as unknown as Parameters<typeof RETABLIR>[0];
+
+    it('la ligne revient telle qu’elle était, motif et justificatif compris', async () => {
+      etat.absence = { classeId: 'c1' };
+      const r = await RETABLIR(requeteDe(corps));
+      expect(r.status).toBe(200);
+      expect(etat.repose).toMatchObject({ id: 'p1', seanceId: 's1', personneId: 'e1', presence: 'absent', etat: 'justifiee', motif: 'malade', dateJustificatif: '2026-10-20' });
+    });
+
+    it('l’élève repointé entre-temps : l’appel l’emporte, rien ne s’écrase', async () => {
+      etat.absence = { classeId: 'c1' };
+      etat.deja = true;
+      expect((await RETABLIR(requeteDe(corps))).status).toBe(409);
+      expect(etat.repose).toBeNull();
+    });
+
+    it('hors de portée : introuvable ; une saisie incomplète : refusée ; rien ne s’écrit', async () => {
+      etat.absence = { classeId: 'c1' };
+      etat.dansLaPortee = false;
+      expect((await RETABLIR(requeteDe(corps))).status).toBe(404);
+      etat.dansLaPortee = true;
+      expect((await RETABLIR(requeteDe({ ...corps, presence: 'present' }))).status).toBe(400);
+      expect(etat.repose).toBeNull();
+    });
   });
 });

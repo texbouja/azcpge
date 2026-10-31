@@ -1,5 +1,6 @@
 "use client";
 
+import { proposerDAnnuler } from "@/lib/annulable";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowLeft, ArrowUpRight, Loader2, MessageSquare, Pencil, Pin, PinOff, Plus, Search, Trash2 } from "lucide-react";
@@ -205,12 +206,20 @@ export function LmsFlux({ titre, annoncer, annonceId = null }: LmsFluxProps) {
 /** **Le menu d'une annonce** (0.34.3) — ses entrées, et les fenêtres qu'elles ouvrent : la carte et la lecture le partagent. */
 function useMenuDAnnonce(a: AnnonceVue, onChangee: () => void, onRetiree: () => void) {
   const t = useTranslations("lms");
+  const tc = useTranslations("common");
   const [aRetirer, setARetirer] = useState(false);
   const [aModifier, setAModifier] = useState(false);
   const retirer = async () => {
     const r = await apiFetch(`/api/lms/mur/${a.id}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() });
     setARetirer(false);
-    if (r.ok) onRetiree();
+    if (!r.ok) return;
+    onRetiree();
+    // Le retrait se défait (0.96) : l'annonce revient telle qu'elle était.
+    proposerDAnnuler(
+      { fait: t("annonce_retiree"), annuler: tc("geste_annuler"), defait: tc("geste_defait"), echec: tc("geste_echec") },
+      async () => (await apiFetch(`/api/lms/mur/${a.id}/retablir`, { method: "POST", headers: getActiveAccountSlotHeaders() })).ok,
+      onChangee
+    );
   };
   const epingler = async () => {
     const r = await apiFetch(`/api/lms/mur/${a.id}/epingle`, { method: a.epinglee ? "DELETE" : "PUT", headers: getActiveAccountSlotHeaders() });

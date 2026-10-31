@@ -1,5 +1,6 @@
 "use client";
 
+import { proposerDAnnuler } from "@/lib/annulable";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowLeft, Download, Loader2, MessageSquare, Pencil, Pin, PinOff, Plus, Search, Trash2 } from "lucide-react";
@@ -273,6 +274,7 @@ export function LmsBlog({ rubrique, titre, articleId }: { rubrique: Rubrique; ti
 /** Le menu d'un article (0.34.3) : *Modifier*, *Épingler*, *Retirer* — à qui en a. */
 function useMenuDArticle(a: Pick<ArticleVue, "id" | "titre" | "epingle" | "gestes">, onModifier: () => void, onChange: () => void, onRetire: () => void) {
   const t = useTranslations("lms");
+  const tc = useTranslations("common");
   const [aRetirer, setARetirer] = useState(false);
   const epingler = async () => {
     const r = await apiFetch(`/api/lms/blog/${a.id}/epingle`, { method: a.epingle ? "DELETE" : "PUT", headers: getActiveAccountSlotHeaders() });
@@ -281,7 +283,14 @@ function useMenuDArticle(a: Pick<ArticleVue, "id" | "titre" | "epingle" | "geste
   const retirer = async () => {
     const r = await apiFetch(`/api/lms/blog/${a.id}`, { method: "DELETE", headers: getActiveAccountSlotHeaders() });
     setARetirer(false);
-    if (r.ok) onRetire();
+    if (!r.ok) return;
+    onRetire();
+    // Le retrait se défait (0.96) : l'article revient tel qu'il était.
+    proposerDAnnuler(
+      { fait: t("article_retire"), annuler: tc("geste_annuler"), defait: tc("geste_defait"), echec: tc("geste_echec") },
+      async () => (await apiFetch(`/api/lms/blog/${a.id}/retablir`, { method: "POST", headers: getActiveAccountSlotHeaders() })).ok,
+      onChange
+    );
   };
   const entrees: EntreeDuMenu[] = [
     ...(a.gestes.modifier ? [{ cle: "modifier", icone: <Pencil className="w-4 h-4" />, libelle: t("annonce_modifier"), geste: onModifier }] : []),

@@ -1,5 +1,6 @@
 "use client";
 
+import { proposerDAnnuler } from "@/lib/annulable";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronRight, ClipboardList, Loader2, UserRoundCheck, UserRoundX } from "lucide-react";
@@ -139,6 +140,7 @@ export function Absences() {
   /** Les élèves dépliés dans le récapitulatif (0.03.4). */
   const [deplies, setDeplies] = useState<Set<string>>(new Set());
   const { dialogProps: confirmation, confirm: demander } = useConfirmDialog();
+  const tc = useTranslations("common");
   // `?eleve=` : une réclamation ouvre l'écran sur son élève, déplié (0.03.4).
   const eleveDemande = depuis.parametre("eleve");
 
@@ -190,7 +192,16 @@ export function Absences() {
           setErreur(corps.error ?? "indisponible");
           return;
         }
+        // La levée se défait (0.96) : la ligne effacée revient, motif et justificatif compris.
+        const { absence } = (await r.json().catch(() => ({}))) as { absence?: unknown };
         await charger();
+        if (absence)
+          proposerDAnnuler(
+            { fait: t("absence_levee"), annuler: tc("geste_annuler"), defait: tc("geste_defait"), echec: tc("geste_echec") },
+            async () =>
+              (await apiFetch("/api/sis/absences/retablir", { method: "POST", headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() }, body: JSON.stringify(absence) })).ok,
+            () => void charger()
+          );
       } catch {
         setErreur("indisponible");
       } finally {
@@ -201,7 +212,7 @@ export function Absences() {
         });
       }
     },
-    [charger, demander, t]
+    [charger, demander, t, tc]
   );
 
   /**

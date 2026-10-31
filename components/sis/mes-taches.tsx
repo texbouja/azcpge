@@ -10,6 +10,9 @@ import { cn } from "@/lib/utils";
 import { jourDecale, rangDuJour } from "@/lib/sis/recurrence";
 import { lundiDe } from "@/lib/sis/colles-dates";
 import { useEtatFacultatifDeLEcran } from "@/hooks/use-etat-de-l-ecran";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { proposerDAnnuler } from "@/lib/annulable";
 
 /**
  * **Mes tâches** (chantier 0.29) — dans *Le temps*, après *Ma semaine* :
@@ -84,6 +87,7 @@ function PuceDeStatut({ statut }: { statut: Statut }) {
 
 export function MesTaches() {
   const t = useTranslations("sis");
+  const tc = useTranslations("common");
   const [vue, setVue] = useState<Vue | null>(null);
   const [du, setDu] = useEtatFacultatifDeLEcran("du");
   const [etat, setEtat] = useState<Reponse | null>(null);
@@ -299,6 +303,29 @@ export function MesTaches() {
             setEditee(null);
             if (relire) void charger();
           }}
+          onSupprimee={(supprimee) =>
+            // La suppression se défait (0.96) : la tâche revient, avec ses champs et son état.
+            proposerDAnnuler(
+              { fait: t("tache_supprimee"), annuler: tc("geste_annuler"), defait: tc("geste_defait"), echec: tc("geste_echec") },
+              async () => {
+                const r = await apiFetch("/api/sis/taches/personnelles", {
+                  method: "POST",
+                  headers: { ...getActiveAccountSlotHeaders(), "content-type": "application/json" },
+                  body: JSON.stringify({ titre: supprimee.titre, note: supprimee.note, jour: supprimee.jour, heure: supprimee.jour ? supprimee.heure : null }),
+                });
+                if (!r.ok) return false;
+                const { tache } = (await r.json()) as { tache: { id: string } };
+                if (supprimee.faite)
+                  await apiFetch(`/api/sis/taches/personnelles/${encodeURIComponent(tache.id)}`, {
+                    method: "PATCH",
+                    headers: { ...getActiveAccountSlotHeaders(), "content-type": "application/json" },
+                    body: JSON.stringify({ faite: true }),
+                  });
+                return true;
+              },
+              () => void charger()
+            )
+          }
         />
       )}
     </div>
@@ -331,8 +358,20 @@ function LigneDue({ tache: d, jourVisible, leJour }: { tache: TacheDue; jourVisi
   );
 }
 
-function EditeurDeTache({ tache, jourParDefaut, onFerme }: { tache: TachePersonnelle | null; jourParDefaut: string | null; onFerme: (relire: boolean) => void }) {
+function EditeurDeTache({
+  tache,
+  jourParDefaut,
+  onFerme,
+  onSupprimee,
+}: {
+  tache: TachePersonnelle | null;
+  jourParDefaut: string | null;
+  onFerme: (relire: boolean) => void;
+  /** Supprimée : l'écran propose de la rétablir (0.96). */
+  onSupprimee: (tache: TachePersonnelle) => void;
+}) {
   const t = useTranslations("sis");
+  const { dialogProps: confirmation, confirm: demander } = useConfirmDialog();
   const [titre, setTitre] = useState(tache?.titre ?? "");
   const [note, setNote] = useState(tache?.note ?? "");
   const [jour, setJour] = useState(tache ? (tache.jour ?? "") : (jourParDefaut ?? ""));
@@ -341,6 +380,8 @@ function EditeurDeTache({ tache, jourParDefaut, onFerme }: { tache: TachePersonn
   const [echec, setEchec] = useState(false);
 
   const envoyer = async (methode: "POST" | "PATCH" | "DELETE") => {
+    // Supprimer confirme d'abord (règle du 25 oct.).
+    if (methode === "DELETE" && !(await demander({ title: t("taches_supprimer_titre"), message: tache?.titre ?? "", confirmText: t("taches_supprimer"), variant: "destructive" }))) return;
     setEnCours(true);
     setEchec(false);
     const url = tache ? `/api/sis/taches/personnelles/${encodeURIComponent(tache.id)}` : "/api/sis/taches/personnelles";
@@ -352,6 +393,7 @@ function EditeurDeTache({ tache, jourParDefaut, onFerme }: { tache: TachePersonn
     setEnCours(false);
     if (!r?.ok) return setEchec(true);
     onFerme(true);
+    if (methode === "DELETE" && tache) onSupprimee(tache);
   };
 
   const champ = "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
@@ -390,6 +432,7 @@ function EditeurDeTache({ tache, jourParDefaut, onFerme }: { tache: TachePersonn
           </button>
         </div>
       </form>
+      <ConfirmDialog {...confirmation} />
     </div>
   );
 }

@@ -173,7 +173,8 @@ export async function DELETE(request: NextRequest, contexte: { params: Promise<{
     const portee = await porteeDeLaPersonne(base, garde.adresse, tientLeTemps(garde));
     if (!dansLaPortee(portee, absence.classeId)) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
-    await base.delete(presences).where(eq(presences.id, id));
+    // La ligne effacée revient à l'écran, entière : *Annuler* la repose telle quelle (0.96).
+    const [levee] = await base.delete(presences).where(eq(presences.id, id)).returning();
 
     await tracer({
       sujet: garde.adresse,
@@ -184,7 +185,7 @@ export async function DELETE(request: NextRequest, contexte: { params: Promise<{
       detail: `levée : ${nomAffiche(absence.prenom, absence.nom)} · ${absence.classe ?? '—'} · ${absence.matiere ?? '—'} ${absence.debut.slice(0, 16)}`
     });
 
-    return NextResponse.json({ levee: true });
+    return NextResponse.json({ levee: true, absence: levee });
   } catch (error) {
     logger.error('SIS : l’absence ne s’est pas levée', { error: error instanceof Error ? error.message : 'inconnu' });
     return NextResponse.json({ error: 'indisponible' }, { status: 503 });
