@@ -450,7 +450,7 @@ async function avisDePublication(ctx: Contexte, publicationId: string): Promise<
  * des classes visées, chacun vers le cours de sa classe ; ceux des activités
  * visées, vers l'activité. Une fois par publication.
  */
-async function notifierLaPublication(base: Contexte['base'], publicationId: string): Promise<void> {
+export async function notifierLaPublication(base: Contexte['base'], publicationId: string): Promise<void> {
   if (await dejaNotifie(`publication:${publicationId}:`)) return;
   const [ligne] = await base
     .select({ pub: lmsPublications, categorie: lmsCategories.nom, matiere: matieres.nom })

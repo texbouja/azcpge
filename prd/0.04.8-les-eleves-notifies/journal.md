@@ -19,3 +19,8 @@ d'Umami 3.4.0 répond depuis le socle (200).
 **Chemin écarté — recetter en publiant pour de faux.** Une publication
 d'essai sonnerait chez de vrais élèves : la recette attend une publication
 réelle.
+
+**Question → réponse (Sadik)** : « En application (tardive), la plateforme
+doit notifier sur les publications de ces dernières 24 heures. » La tâche
+`notifier-le-retard` (`?heures=`, 24 par défaut) reprend ce qui a paru, selon
+la même règle ; à blanc d'abord, puis pour de vrai.

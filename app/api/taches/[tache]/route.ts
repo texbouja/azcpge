@@ -7,6 +7,7 @@ import { jetonAuNomDe } from '@/lib/identite/jeton';
 import type { ContexteDeTache } from '@/lib/taches/contexte';
 import { alignerLesPlafonds } from '@/lib/taches/plafonds';
 import { purgerLesAvis } from '@/lib/taches/purger-les-avis';
+import { notifierLeRetard } from '@/lib/taches/notifier-le-retard';
 import { reconcilier } from '@/lib/identite/copie-des-roles';
 import { battre } from '@/lib/horloge/battre';
 import { overleafACreer, overleafCree } from '@/lib/taches/overleaf-eleves';
@@ -47,6 +48,8 @@ const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   'roles': (ctx) => reconcilier(ctx.journal, ctx.pourDeVrai),
   // Ponctuelle, avant le lancement du 5 oct. 2026 : les courriels des essais.
   'purger-les-avis': purgerLesAvis,
+  // Ponctuelle (0.04.8) : notifier les élèves de ce qui a paru avant que la notification existe.
+  'notifier-le-retard': notifierLeRetard,
   // Overleaf pour les élèves (0.07.1, lot 4) : la machine crée le compte, le socle écrit.
   'overleaf-a-creer': overleafACreer,
   'overleaf-cree': overleafCree,

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { elevesDesFilieres, notifierLesEleves } from '@/lib/notifications/aux-eleves';
-import { idDeLaMatiere } from '@/lib/lms/sujets';
+import { notifierLeSujet } from '@/lib/notifications/articles';
 import { echec } from '@/lib/lms/reponses';
 import { tracer } from '@/lib/sis/trace';
 import { laProposition, leFichier, modifier, publier, renvoyer, retirer } from '@/lib/lms/sujets-proposes-en-base';
@@ -73,13 +72,7 @@ export async function POST(request: NextRequest, contexte: Contexte) {
     if (corps.geste === 'publier') {
       const { dossier } = await publier(e.acteur, id);
       // Le sujet paraît : les élèves de sa filière sont notifiés — tous, sans filière (0.04.8).
-      const p = await laProposition(e.acteur, id);
-      await notifierLesEleves(
-        await elevesDesFilieres(e.acteur.base, e.acteur.anneeCourante, { filieres: p.filiere ? [p.filiere] : [], annees: [] }),
-        { titre: `Sujet de concours · ${p.matiere}`, texte: [p.concours, p.filiere, String(p.session), p.epreuve].filter(Boolean).join(' · '), lien: `/mur/sujets/${idDeLaMatiere(p.matiere)}` },
-        `sujet:${id}`,
-        { auteur: p.auteur }
-      );
+      await notifierLeSujet(e.acteur.base, e.acteur.anneeCourante, await laProposition(e.acteur, id));
       await tracer({ sujet: e.acteur.adresse, role: 'admin', genre: 'ecriture', objet: 'sujet_propose', objetId: id, detail: `publié : Sujets de concours/${dossier}` });
       return NextResponse.json({ ok: true, dossier });
     }
