@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X, CheckCircle, AlertCircle, Info, AlertTriangle, Loader2 } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 export type ToastType = "success" | "error" | "info" | "warning";
 
@@ -70,6 +71,7 @@ const progressBarStyles = {
 };
 
 export function ToastItem({ toast, onClose }: ToastProps) {
+  const t = useTranslations("common");
   const Icon = icons[toast.type];
   const [exiting, setExiting] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -176,16 +178,21 @@ export function ToastItem({ toast, onClose }: ToastProps) {
         </div>
       )}
 
-      {/* Close button */}
+      {/* Close button — always shown when the toast carries an action (it lasts),
+          and on touch screens, which have no hover to reveal it (azcpge 0.96). */}
       <button
         onClick={(e) => {
           e.stopPropagation();
           dismiss();
         }}
+        aria-label={t("close")}
+        title={t("close")}
         className={cn(
           "flex-shrink-0 p-1 rounded-md transition-all",
           "text-muted-foreground hover:text-foreground hover:bg-foreground/5",
-          "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+          toast.action || toast.secondaryAction || toast.tertiaryAction
+            ? "opacity-100"
+            : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
         )}
       >
         <X className="w-3.5 h-3.5" />

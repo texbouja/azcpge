@@ -14,7 +14,8 @@ Périmètre : les modules du socle — SIS, LMS, Mur, identité. Le courrier et
 ## 1. Les deux moyens
 
 - **Défaire** : après le geste, une notification « Fait — **Annuler** »,
-  quelques secondes ; l'erreur se rattrape après. C'est le moyen de tout ce
+  trente secondes, avec une croix pour la fermer aussitôt (Sadik, 31 oct. :
+  « 8 secondes, c'est trop peu ») ; l'erreur se rattrape après. C'est le moyen de tout ce
   qui se reconstruit à l'identique. Une suppression garde sa confirmation
   (Sadik, 25 oct. : « tout bouton qui supprime confirme ») : *Annuler* s'y
   ajoute, il ne la remplace pas.
