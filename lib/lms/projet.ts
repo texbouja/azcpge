@@ -218,3 +218,16 @@ export function cibleDansLeProjet(projet: Projet, cible: string, depuis: string,
   const memes = projet.ordre.filter((p) => p.chemin && nomDe(p.chemin).toLowerCase() === nomDe(brut).toLowerCase());
   return memes.length === 1 ? memes[0].chemin : null;
 }
+
+/**
+ * **Les liens de page, en texte** (lot 4) : là où l'on ne navigue pas — le
+ * PDF —, `[[page|libellé]]` se lit comme son libellé, `[[page]]` comme le
+ * titre de la page (ou son nom). Les inclusions `![[…]]` restent. Pur.
+ */
+export function liensDePageEnTexte(texte: string, titreDe: (cible: string) => string | null = () => null): string {
+  return texte.replace(/(^|[^!])\[\[([^\]|\n]+?)(?:\|([^\]\n]+))?\]\]/g, (_, avant: string, cible: string, libelle?: string) => {
+    if (libelle?.trim()) return `${avant}${libelle.trim()}`;
+    const [page, ancre] = cible.split('#');
+    return `${avant}${(page.trim() && titreDe(page.trim())) || page.trim() || ancre?.trim() || cible}`;
+  });
+}

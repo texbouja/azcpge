@@ -3,8 +3,9 @@ import { lmsDocumentsPublies } from '@/db/schema';
 import { jetonAuNomDe } from '@/lib/identite/jeton';
 import { stalwartInterne } from '@/lib/identite/mode';
 import type { Acteur } from '@/lib/lms/acces';
-import { ContenuRefuse, documentsDe, imagesDuDossier, leDocument, lesFiles, lireLeTexte, type Document, type Files } from '@/lib/lms/contenu';
-import { arbreDuProjet, estUneRacine, type Projet } from '@/lib/lms/projet';
+import { ContenuRefuse, documentsDe, imagesDuDossier, leDocument, lesFiles, lireLeTexte, piecesDuDocument, type Document, type Files } from '@/lib/lms/contenu';
+import type { PieceTypst } from '@/lib/sis/planche';
+import { arbreDuProjet, cibleDansLeProjet, estUneRacine, liensDePageEnTexte, type Projet } from '@/lib/lms/projet';
 
 /**
  * **Les documents publiés** (chantier 0.32.5) — un document de Contenu lié
@@ -151,4 +152,26 @@ export function laPageDuProjet(o: DocumentOuvert, p: { projet: Projet; documents
   if (!p.projet.ordre.some((x) => x.chemin === chemin && x.trouvee)) return null;
   const d = p.documents.get(chemin);
   return d ? { ...o, id: d.id, nom: d.nom, parentId: d.parentId } : null;
+}
+
+/**
+ * **Ce qu'un PDF compose** (0.32.15, lot 4) : un document seul ; une racine
+ * de projet, elle puis chaque page dans l'ordre que son YAML impose, un lien
+ * de page lu comme son libellé. Le texte de la racine est celui qu'on donne
+ * — l'éditeur compose ce qu'il a sous les yeux.
+ */
+export async function piecesAComposer(o: DocumentOuvert, texteDeLaRacine: string): Promise<{ pieces: PieceTypst[]; fichiers: Record<string, Buffer> }> {
+  const p = await projetDuDocument(o, texteDeLaRacine);
+  const pages = p ? p.projet.ordre.flatMap((x) => laPageDuProjet(o, p, x.chemin) ?? []) : [o];
+  const titreDe = (cible: string) => (p ? (p.projet.ordre.find((x) => x.chemin === cibleDansLeProjet(p.projet, cible, ''))?.titre ?? null) : null);
+  const pieces: PieceTypst[] = [];
+  const fichiers: Record<string, Buffer> = {};
+  for (const page of pages) {
+    const texte = page === o ? texteDeLaRacine : await lireLeTexte(o.acteur, o.f, page.id);
+    const lu = await piecesDuDocument(o.acteur, o.f, page.parentId, p ? liensDePageEnTexte(texte, titreDe) : texte);
+    pieces.push(...(lu?.pieces ?? []));
+    // Une image d'un autre dossier sous le même nom : la première l'emporte (limite connue).
+    for (const [n, b] of Object.entries(lu?.fichiers ?? {})) fichiers[n] ??= b;
+  }
+  return { pieces, fichiers };
 }

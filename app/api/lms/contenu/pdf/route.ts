@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { leDocument, lesFiles, lireLeTexte, piecesDuDocument } from '@/lib/lms/contenu';
+import { leDocument, lesFiles, lireLeTexte } from '@/lib/lms/contenu';
+import { piecesAComposer } from '@/lib/lms/documents-publies';
 import { leCreateur, refusDuContenu } from '@/lib/lms/contenu-route';
 import { sourceDuDocument } from '@/lib/sis/planche';
 import { CompositionRefusee, composer } from '@/lib/sis/typst';
@@ -10,7 +11,8 @@ import { lePreambuleDuCentre } from '@/lib/lms/preambule-en-base';
  * POST /api/lms/contenu/pdf — **un document, composé** (0.32) : le texte
  * que l'éditeur a sous les yeux, enregistré ou non — sans texte, celui
  * enregistré (une pièce de publication) —, avec les images de son dossier.
- * Le rendu exact, celui des planches. Rien ne s'écrit.
+ * Le rendu exact, celui des planches. Rien ne s'écrit. Une racine de
+ * projet (0.32.15) compose le projet entier.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -23,9 +25,10 @@ export async function POST(request: NextRequest) {
     const f = await lesFiles(c.acteur);
     const d = leDocument(f, id);
     const texte = envoye ?? (await lireLeTexte(c.acteur, f, id));
-    const lu = await piecesDuDocument(c.acteur, f, d.parentId, texte);
+    // Une racine de projet (0.32.15) : tout le projet, dans l'ordre de son YAML.
+    const { pieces, fichiers } = await piecesAComposer({ acteur: c.acteur, f, id: d.id, nom: d.nom, parentId: d.parentId }, texte);
     try {
-      const octets = await composer(sourceDuDocument(d.nom.replace(/\.md$/i, ''), lu?.pieces ?? '', await lePreambuleDuCentre(c.acteur.base)), 'pdf', lu && Object.keys(lu.fichiers).length ? lu.fichiers : undefined);
+      const octets = await composer(sourceDuDocument(d.nom.replace(/\.md$/i, ''), pieces, await lePreambuleDuCentre(c.acteur.base)), 'pdf', Object.keys(fichiers).length ? fichiers : undefined);
       return new NextResponse(new Uint8Array(octets), {
         headers: { 'Content-Type': 'application/pdf', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
       });

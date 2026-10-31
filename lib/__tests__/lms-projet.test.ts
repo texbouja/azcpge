@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arbreDuProjet, cibleDansLeProjet, estUneRacine, lireLeSommaire, normaliser, premierTitre, remonterALaRacine, type LecteurDeProjet } from '@/lib/lms/projet';
+import { arbreDuProjet, cibleDansLeProjet, liensDePageEnTexte, estUneRacine, lireLeSommaire, normaliser, premierTitre, remonterALaRacine, type LecteurDeProjet } from '@/lib/lms/projet';
 
 // Le projet en plusieurs pages (0.32.15, lot 1) : la syntaxe d'azprose,
 // lue sans rien deviner, et qui ne lève jamais.
@@ -92,5 +92,12 @@ describe('le projet en plusieurs pages', () => {
     expect(cibleDansLeProjet(p, 'convergence', 'annexes/rappels')).toBe('convergence');
     expect(cibleDansLeProjet(p, 'rappels.md', '')).toBe('annexes/rappels');
     expect(cibleDansLeProjet(p, 'ailleurs', '')).toBeNull();
+  });
+
+  it('en texte, un lien de page se lit comme son libellé ou le titre de sa page ; une inclusion reste', () => {
+    const titres: Record<string, string> = { convergence: 'La convergence' };
+    expect(liensDePageEnTexte('[[convergence]], [[a|les annexes]], [[inconnue#Titre]], ![[figure.png]]', (c) => titres[c] ?? null)).toBe(
+      'La convergence, les annexes, inconnue, ![[figure.png]]'
+    );
   });
 });
