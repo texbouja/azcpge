@@ -344,6 +344,9 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
           const cible = cibleDansLeProjet(projet.arbre, a.dataset.page ?? "", projet.courante, projet.nomDeLaRacine);
           if (cible === null && a.dataset.page) a.dataset.absente = "";
           else delete a.dataset.absente;
+          // Sans libellé, le lien prend le titre de sa page, et non le nom de son fichier.
+          const titre = cible === null ? null : projet.arbre.ordre.find((x) => x.chemin === cible)?.titre;
+          if (titre && a.textContent === a.dataset.page) a.textContent = titre;
         }
       }
       if (lecture || projet) {
@@ -445,8 +448,8 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
           aller: () => (lue ? (defile.current?.scrollTo({ top: 0, behavior: "smooth" }), setTableOuverte(false)) : page.trouvee && (setTableOuverte(false), projet.ouvrir(page.chemin))),
         };
         if (!lue) return [ligne];
-        // Sous la page lue, ses titres ; le premier `#`, s'il dit le titre de la page, ne se répète pas.
-        const siens = titres.filter((x, i) => !(i === 0 && x.niveau === 1 && x.texte === page.titre));
+        // Sous la page lue, ses titres ; le premier `#` est celui de la page, que sa ligne dit déjà.
+        const siens = titres.filter((x, i) => !(i === 0 && x.niveau === 1));
         return [ligne, ...siens.map((x) => ({ cle: x.id, texte: x.texte, html: x.html, niveau: profondeur + x.niveau, actif: x.id === titreCourant, aller: () => allerAuTitre(x.id) }))];
       })
     : null;
