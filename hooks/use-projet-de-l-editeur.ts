@@ -42,6 +42,8 @@ export function useProjetDeLEditeur(
 ): ProjetDeLEditeur | null {
   const [projet, setProjet] = useState<ProjetDeLEditeur | null>(null);
   const textes = useRef(new Map<string, string>());
+  /** La racine du dernier projet ouvert : une page que son sommaire nomme y reste rattachée. */
+  const derniereRacine = useRef<string | null>(null);
   const parChemin = useMemo(() => new Map((documents ?? []).filter((d) => /\.md$/i.test(d.nom)).map((d) => [complet(d), d])), [documents]);
 
   useEffect(() => {
@@ -70,19 +72,39 @@ export function useProjetDeLEditeur(
     };
 
     (async () => {
-      let dossierDeLaRacine = moi.chemin;
-      let racine = moi;
+      let racine: DocumentDeContenu | null = moi;
       const texte = ouvert.lire();
       if (!estUneRacine(texte)) {
+        racine = null;
+        // Par `parent:` d'abord.
         const remontee = await remonterALaRacine(texte, lireDepuis(moi.chemin));
         const chemin = remontee === null ? null : normaliser(remontee, moi.chemin);
         const trouvee = chemin === null ? undefined : parChemin.get(chemin);
-        const texteDeLaRacine = trouvee ? await lireParId(trouvee.id) : null;
-        if (!trouvee || texteDeLaRacine === null || !estUneRacine(texteDeLaRacine)) return vivant && setProjet(null);
-        racine = trouvee;
-        dossierDeLaRacine = trouvee.chemin;
+        if (trouvee && estUneRacine((await lireParId(trouvee.id)) ?? "")) racine = trouvee;
+        // Sinon, une page que le sommaire nomme sans dire son parent : la racine d'où l'on vient,
+        // puis une racine de son dossier ou d'un dossier au-dessus, dont le projet la contient.
+        if (!racine) {
+          const candidates = [
+            ...(derniereRacine.current ? documents.filter((d) => d.id === derniereRacine.current) : []),
+            ...documents.filter((d) => /\.md$/i.test(d.nom) && d.id !== moi.id && (moi.chemin === d.chemin || moi.chemin.startsWith(`${d.chemin}/`))).slice(0, 30),
+          ];
+          for (const c of candidates) {
+            const t = await lireParId(c.id);
+            if (!t || !estUneRacine(t)) continue;
+            const prefixe = c.chemin ? `${c.chemin}/` : "";
+            const arbre = await arbreDuProjet(t, { lire: lireDepuis(c.chemin), documents: async () => [...parChemin.keys()].filter((x) => x.startsWith(prefixe)).map((x) => `${x.slice(prefixe.length)}.md`) });
+            if (arbre.ordre.some((p) => p.chemin === complet(moi).slice(prefixe.length))) {
+              racine = c;
+              break;
+            }
+          }
+        }
+        if (!racine) return vivant && setProjet(null);
       }
-      const texteDeLaRacine = await lireParId(racine.id);
+      const dossierDeLaRacine = racine.chemin;
+      derniereRacine.current = racine.id;
+      const laRacine = racine;
+      const texteDeLaRacine = await lireParId(laRacine.id);
       if (texteDeLaRacine === null) return vivant && setProjet(null);
       const prefixe = dossierDeLaRacine ? `${dossierDeLaRacine}/` : "";
       const arbre = await arbreDuProjet(texteDeLaRacine, {
@@ -90,12 +112,12 @@ export function useProjetDeLEditeur(
         documents: async () => [...parChemin.keys()].filter((c) => c.startsWith(prefixe)).map((c) => `${c.slice(prefixe.length)}.md`),
       });
       if (!vivant) return;
-      const courante = racine.id === moi.id ? "" : complet(moi).slice(prefixe.length);
+      const courante = laRacine.id === moi.id ? "" : complet(moi).slice(prefixe.length);
       setProjet({
         arbre,
         courante,
-        nomDeLaRacine: sansMd(racine.nom),
-        documentDe: (chemin) => (chemin === "" ? racine.id : (parChemin.get(`${prefixe}${chemin}`)?.id ?? null)),
+        nomDeLaRacine: sansMd(laRacine.nom),
+        documentDe: (chemin) => (chemin === "" ? laRacine.id : (parChemin.get(`${prefixe}${chemin}`)?.id ?? null)),
       });
     })();
     return () => {
