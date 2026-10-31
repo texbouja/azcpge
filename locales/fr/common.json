@@ -4547,7 +4547,9 @@
     "erreur_document_introuvable": "Document introuvable dans votre Contenu",
     "article_document_disparu": "Le document lié n’est plus dans le Contenu de son auteur.",
     "annonce_retiree": "Annonce retirée",
-    "article_retire": "Article retiré"
+    "article_retire": "Article retiré",
+    "programme_avertir_titre": "Publier le programme ?",
+    "programme_avertir": "Un avis part aux élèves concernés. Il ne se reprend pas."
   },
   "sis": {
     "ecran_taches": "Mes tâches",
@@ -5637,7 +5639,21 @@
     "erreur_grille_vide": "Une grille a au moins une rubrique.",
     "absence_levee": "Absence levée",
     "tache_supprimee": "Tâche supprimée",
-    "taches_supprimer_titre": "Supprimer la tâche ?"
+    "taches_supprimer_titre": "Supprimer la tâche ?",
+    "colloscope_publier_avertir_titre": "Publier le colloscope de {classe} ?",
+    "colloscope_publier_avertir": "Un courrier part à {colleurs} colleur(s) et aux élèves de {groupes} groupe(s). Il ne se reprend pas.",
+    "colloscope_import_remplacer_titre": "Remplacer des colloscopes ?",
+    "colloscope_import_remplacer": "Le fichier remplace le colloscope de : {classes}.",
+    "colloscope_import_remplacer_ok": "Remplacer",
+    "inviter_avertir_titre": "Inviter {nom} ?",
+    "inviter_avertir": "Un courrier d’invitation part à son adresse personnelle. Il ne se reprend pas.",
+    "rectif_avertir_titre": "Envoyer la demande de rectification ?",
+    "rectif_avertir": "Le professeur la reçoit ; elle ne se retire pas.",
+    "reclamation_clore_titre": "Clore la réclamation ?",
+    "reclamation_clore_avertir": "Une réclamation close ne se rouvre pas.",
+    "inviter_lot_avertir_titre": "Inviter {nombre} personnes ?",
+    "inviter_lot_avertir": "Un courrier d’invitation part à chacune, à son adresse personnelle. Il ne se reprend pas.",
+    "periode_supprimer_message": "{libelle} — ses séances qui n’ont pas servi quittent les emplois du temps."
   },
   "totp_reauth": {
     "conseil_oauth": "Pour ne plus être sollicité à chaque fois, demandez à l'administration d'activer l'authentification OAuth (celle de l'Annuaire du centre, ou un fournisseur d'identité externe)."

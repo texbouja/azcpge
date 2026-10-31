@@ -1,5 +1,7 @@
 "use client";
 
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useCallback, useEffect, useState } from "react";
 import { useDepuisLaListe } from "@/components/taches/depuis-la-liste";
 import { useTranslations } from "next-intl";
@@ -64,6 +66,7 @@ export function ProgrammeLu({ programme, className }: { programme: ProgrammeDeCo
 export function LmsProgrammeDeColle({ titre }: { titre: string }) {
   const t = useTranslations("lms");
   const ts = useTranslations("sis");
+  const { dialogProps: avertissement, confirm: avertir } = useConfirmDialog();
   const [etat, setEtat] = useState<Reponse | null>(null);
   const [erreur, setErreur] = useState(false);
   const [choix, setChoix] = useState<{ classeId: string; matiereId: string; semaine: string } | null>(null);
@@ -123,6 +126,8 @@ export function LmsProgrammeDeColle({ titre }: { titre: string }) {
 
   const publier = async () => {
     if (!choix) return;
+    // Publier envoie un avis aux élèves : il ne se reprend pas (0.96).
+    if (!(await avertir({ title: t("programme_avertir_titre"), message: t("programme_avertir"), confirmText: t("programme_publier") }))) return;
     setEnvoi("en_cours");
     try {
       const r = await apiFetch("/api/lms/colles/programme", {
@@ -150,6 +155,7 @@ export function LmsProgrammeDeColle({ titre }: { titre: string }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-4">
+      <ConfirmDialog {...avertissement} />
       <h2 className="hidden md:block text-lg font-semibold truncate">{titre}</h2>
       <div className="flex flex-wrap items-center gap-2">
         {etat.cours.length > 1 ? (

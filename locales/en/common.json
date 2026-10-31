@@ -4547,7 +4547,9 @@
     "erreur_document_introuvable": "Document not found in your Content",
     "article_document_disparu": "The linked document is no longer in its author’s Content.",
     "annonce_retiree": "Announcement removed",
-    "article_retire": "Article removed"
+    "article_retire": "Article removed",
+    "programme_avertir_titre": "Publish the programme?",
+    "programme_avertir": "A notice goes to the students concerned. It cannot be recalled."
   },
   "sis": {
     "ecran_taches": "My tasks",
@@ -5637,7 +5639,21 @@
     "erreur_grille_vide": "A grid has at least one item.",
     "absence_levee": "Absence lifted",
     "tache_supprimee": "Task deleted",
-    "taches_supprimer_titre": "Delete the task?"
+    "taches_supprimer_titre": "Delete the task?",
+    "colloscope_publier_avertir_titre": "Publish the oral schedule of {classe}?",
+    "colloscope_publier_avertir": "An email goes to {colleurs} examiner(s) and to the students of {groupes} group(s). It cannot be recalled.",
+    "colloscope_import_remplacer_titre": "Replace oral schedules?",
+    "colloscope_import_remplacer": "The file replaces the oral schedule of: {classes}.",
+    "colloscope_import_remplacer_ok": "Replace",
+    "inviter_avertir_titre": "Invite {nom}?",
+    "inviter_avertir": "An invitation email goes to their personal address. It cannot be recalled.",
+    "rectif_avertir_titre": "Send the correction request?",
+    "rectif_avertir": "The teacher receives it; it cannot be withdrawn.",
+    "reclamation_clore_titre": "Close the claim?",
+    "reclamation_clore_avertir": "A closed claim cannot be reopened.",
+    "inviter_lot_avertir_titre": "Invite {nombre} people?",
+    "inviter_lot_avertir": "An invitation email goes to each, at their personal address. It cannot be recalled.",
+    "periode_supprimer_message": "{libelle} — its unused sessions leave the timetables."
   },
   "totp_reauth": {
     "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."

@@ -1,5 +1,7 @@
 "use client";
 
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { CalendrierDesSimulations } from "@/components/sis/calendrier-des-simulations";
 import { useTranslations } from "next-intl";
@@ -117,6 +119,26 @@ export function Colloscope() {
   const [natureLue, setNature] = useEtatDeLEcran("nature", "colle");
   const nature = natureLue === "simulation" ? "simulation" : "colle";
   const [decrit, setDecrit] = useState(false);
+  const { dialogProps: avertissement, confirm: avertir } = useConfirmDialog();
+
+  /** Enregistrer un import **remplace** le colloscope des classes qui en ont un : cela se dit d'abord (0.96). */
+  const enregistrerLImport = async () => {
+    if (!import_ || !etat) return;
+    const remplacees = import_.verification.feuilles
+      .filter((f) => f.pret && f.classe && etat.colloscopes.some((c) => c.classeId === f.classe!.id && c.lignes.length > 0))
+      .map((f) => f.classe!.nom);
+    if (
+      remplacees.length &&
+      !(await avertir({
+        title: t("colloscope_import_remplacer_titre"),
+        message: t("colloscope_import_remplacer", { classes: remplacees.join(", ") }),
+        confirmText: t("colloscope_import_remplacer_ok"),
+        variant: "destructive",
+      }))
+    )
+      return;
+    await verifier(import_.feuilles, import_.choix, true);
+  };
 
   const charger = useCallback(async () => {
     try {
@@ -288,7 +310,7 @@ export function Colloscope() {
             choix={import_.choix}
             enCours={enCours}
             onChoix={(choix) => verifier(import_.feuilles, choix, false)}
-            onEnregistre={() => verifier(import_.feuilles, import_.choix, true)}
+            onEnregistre={() => void enregistrerLImport()}
             onAnnule={() => setImport(null)}
           />
         ) : etat.colloscopes.length === 0 ? (
@@ -418,6 +440,7 @@ export function Colloscope() {
         )}
       </div>
 
+      <ConfirmDialog {...avertissement} />
       {decrit && (
         <ModaleImport
           titre={t("colloscope_import_titre", { nature: t(`nature_${nature}`) })}
@@ -891,6 +914,7 @@ function LigneDuNiveau({ niveau, peutEcrire, onFait }: { niveau: Niveau; peutEcr
 function Actes({ colloscope, onFait }: { colloscope: ColloscopeLu; onFait: () => Promise<void> }) {
   const t = useTranslations("sis");
   const { envoyer, fenetre } = useApercuDuTemps();
+  const { dialogProps: avertissement, confirm: avertir } = useConfirmDialog();
   const [enCours, setEnCours] = useState(false);
   const [dit, setDit] = useState<{ ok: boolean; texte: string } | null>(null);
 
@@ -939,6 +963,16 @@ function Actes({ colloscope, onFait }: { colloscope: ColloscopeLu; onFait: () =>
   };
 
   const publier = async (veut: boolean) => {
+    // Publier envoie un courrier à chaque colleur et à chaque groupe : il ne se reprend pas (0.96).
+    if (veut) {
+      const colleurs = new Set(colloscope.lignes.flatMap((l) => l.creneaux.map((c) => c.colleurId).filter(Boolean))).size;
+      const ok = await avertir({
+        title: t("colloscope_publier_avertir_titre", { classe: colloscope.classe }),
+        message: t("colloscope_publier_avertir", { colleurs, groupes: colloscope.groupes.length }),
+        confirmText: t("devoir_publier"),
+      });
+      if (!ok) return;
+    }
     setEnCours(true);
     setDit(null);
     try {
@@ -970,6 +1004,7 @@ function Actes({ colloscope, onFait }: { colloscope: ColloscopeLu; onFait: () =>
   return (
     <div className="space-y-1.5">
       {fenetre}
+      <ConfirmDialog {...avertissement} />
       <div className="flex flex-wrap items-center gap-1.5">
         <span className={cn("me-auto text-xs", etat === "integre" ? "text-primary font-medium" : "text-muted-foreground")}>
           {t(`colloscope_etat_${etat}`)}

@@ -197,7 +197,7 @@ export function Agenda() {
 
   const retirer = async (id: string) => {
     const periode = periodes?.find((p) => p.id === id);
-    if (!(await demander({ title: t("periode_supprimer"), message: periode?.libelle ?? "", confirmText: t("periode_supprimer"), variant: "destructive" }))) return;
+    if (!(await demander({ title: t("periode_supprimer"), message: t("periode_supprimer_message", { libelle: periode?.libelle ?? "" }), confirmText: t("periode_supprimer"), variant: "destructive" }))) return;
     setEnCours(id);
 
     try {

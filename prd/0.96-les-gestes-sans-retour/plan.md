@@ -58,11 +58,10 @@ les portent.
 | --- | --- | --- |
 | Publier un colloscope | Colloscope | un courrier part à chaque colleur et à chaque groupe |
 | Publier le programme de colle | Programme de colle | un avis part aux élèves |
-| Inviter une personne | Fiche | un courrier d'invitation part (l'invitation en lot avertit déjà) |
+| Inviter une personne, ou un lot | Fiche, grille | un courrier d'invitation part à chacune |
 | Envoyer une demande de rectification | Devoirs | le message part |
 | Clore une réclamation | Réclamation | une réclamation close ne se rouvre pas |
 | Importer un colloscope | Colloscope | les feuilles **remplacent** le colloscope de leur classe |
-| Importer des notes | Saisie des notes | les notes importées **remplacent** celles saisies |
 
 ### 2.4 Irréversibles, déjà avertis — à relire
 
@@ -70,7 +69,8 @@ Supprimer une publication du LMS, une période de l'Agenda (ses séances, et
 les notes d'un DS), un barème, une proposition de sujet, une pièce du cahier,
 un dépôt de planche, une planche de la banque, une simulation, une pièce de
 TIPE ; clore une évaluation de colle, clore une cohorte ; publier les
-rapports de colle ; inviter en lot ; réinitialiser un mot de passe. Chacun
+rapports de colle ; réinitialiser un mot de passe ; importer des notes (un
+aperçu, puis *Enregistrer* — et un motif quand elles sont rendues). Chacun
 confirme déjà ; le lot 3 vérifie que l'écran **dit la conséquence**, et pas
 seulement « Êtes-vous sûr ? ».
 
@@ -80,7 +80,7 @@ seulement « Êtes-vous sûr ? ».
 | --- | --- |
 | 1 — **l'inventaire** | ce plan |
 | 2 — **défaire** | *Annuler* après les quatre gestes de 2.2 |
-| 3 — **avertir** | l'écran d'avertissement des sept gestes de 2.3 ; les textes de 2.4 relus |
+| 3 — **avertir** | l'écran d'avertissement des six gestes de 2.3 ; les textes de 2.4 relus — celui de la suppression d'une période dit désormais ce qu'elle retire |
 | 4 — **recette** | au bureau et au téléphone, geste par geste |
 
 ## 4. Hors de ce chantier

@@ -1,5 +1,7 @@
 "use client";
 
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, X } from "lucide-react";
@@ -32,6 +34,7 @@ const jour = (j: string) => `${j.slice(8, 10)}/${j.slice(5, 7)}`;
 
 export function Reclamation({ adresse, onFerme, onChange }: { adresse: string; onFerme: () => void; onChange?: () => void }) {
   const t = useTranslations("sis");
+  const { dialogProps: avertissement, confirm: avertir } = useConfirmDialog();
   const [entete, setEntete] = useState<EnTete | null>(null);
   const [ecrire, setEcrire] = useState(true);
   const [version, setVersion] = useState(0);
@@ -51,6 +54,8 @@ export function Reclamation({ adresse, onFerme, onChange }: { adresse: string; o
 
   const clore = async () => {
     if (!entete?.id) return;
+    // Une réclamation close ne se rouvre pas (0.96).
+    if (!(await avertir({ title: t("reclamation_clore_titre"), message: t("reclamation_clore_avertir"), confirmText: t("reclamation_clore") }))) return;
     setCloture(true);
     const r = await apiFetch(`/api/sis/reclamations/${entete.id}`, {
       method: "PATCH",
@@ -63,6 +68,7 @@ export function Reclamation({ adresse, onFerme, onChange }: { adresse: string; o
 
   return (
     <Superposition>
+      <ConfirmDialog {...avertissement} />
       <div role="dialog" aria-modal="true" className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg border border-border bg-background shadow-lg">
         <div className="flex items-start gap-2 border-b border-border px-4 py-3">
           <div className="min-w-0 flex-1 space-y-0.5">

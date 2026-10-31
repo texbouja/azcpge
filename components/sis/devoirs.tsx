@@ -1,5 +1,7 @@
 "use client";
 
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronRight, Loader2, UserRoundCheck } from "lucide-react";
@@ -600,6 +602,7 @@ function Feuille({ devoirId }: { devoirId: string }) {
  */
 function Signalement({ ligne, onSignale }: { ligne: LigneDeNote; onSignale: () => void }) {
   const t = useTranslations("sis");
+  const { dialogProps: avertissement, confirm: avertir } = useConfirmDialog();
   const [ouvert, setOuvert] = useState(false);
   const [valeur, setValeur] = useState("");
   const [motif, setMotif] = useState("");
@@ -627,6 +630,8 @@ function Signalement({ ligne, onSignale }: { ligne: LigneDeNote; onSignale: () =
   }
 
   const envoyer = async () => {
+    // La demande part au professeur et ne se retire pas (0.96).
+    if (!(await avertir({ title: t("rectif_avertir_titre"), message: t("rectif_avertir"), confirmText: t("rectif_envoyer") }))) return;
     setEnCours(true);
     setErreur(null);
 
@@ -654,6 +659,7 @@ function Signalement({ ligne, onSignale }: { ligne: LigneDeNote; onSignale: () =
 
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
+      <ConfirmDialog {...avertissement} />
       <input
         inputMode="decimal"
         value={valeur}

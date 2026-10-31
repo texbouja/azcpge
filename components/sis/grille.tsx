@@ -206,6 +206,8 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
    * avant l'envoi.
    */
   const [aReinitialiser, setAReinitialiser] = useState<string | null>(null);
+  /** Les invitations à envoyer, en attente de l'avertissement (0.96) : un courrier ne se reprend pas. */
+  const [aInviter, setAInviter] = useState<string[] | null>(null);
   const reinitialiser = async (id: string) => {
     setAReinitialiser(null);
     setInvitationEnCours(true);
@@ -418,7 +420,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
         {peutEcrire && cochees.length > 0 && (
           <>
             <button
-              onClick={() => inviter(invitables)}
+              onClick={() => setAInviter(invitables)}
               disabled={invitationEnCours || invitables.length === 0}
               className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-60"
             >
@@ -554,7 +556,7 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
                 cochee={selection.has(ligne.id)}
                 onCocher={() => basculer(ligne.id)}
                 enCours={enCours === ligne.id}
-                onInviter={() => inviter([ligne.id])}
+                onInviter={() => setAInviter([ligne.id])}
                 onReinitialiser={() => setAReinitialiser(ligne.id)}
                 onSynchroniser={() => synchroniser([ligne.id])}
                 onModifiee={inscripteur(ligne.id)}
@@ -573,6 +575,19 @@ export function Grille({ portee, titre, statutImplicite, classeImplicite }: Gril
         message={t("reinitialiser_message")}
         confirmText={t("reinitialiser")}
         variant="destructive"
+      />
+
+      <ConfirmDialog
+        isOpen={aInviter !== null}
+        onClose={() => setAInviter(null)}
+        onConfirm={() => {
+          const ids = aInviter ?? [];
+          setAInviter(null);
+          void inviter(ids);
+        }}
+        title={aInviter && aInviter.length === 1 ? t("inviter_avertir_titre", { nom: nomDe(aInviter[0]) }) : t("inviter_lot_avertir_titre", { nombre: aInviter?.length ?? 0 })}
+        message={t(aInviter && aInviter.length === 1 ? "inviter_avertir" : "inviter_lot_avertir")}
+        confirmText={t("inviter")}
       />
 
       {/* **L'effet large s'annonce.** Enregistrer retire ces classes à ceux
