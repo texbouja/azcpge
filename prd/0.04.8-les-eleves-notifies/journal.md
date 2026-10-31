@@ -30,7 +30,7 @@ la même règle ; à blanc d'abord, puis pour de vrai.
 d'un sujet est celle du concours, et le centre n'a que des MP et des ECS.
 Retenu : un sujet notifie les élèves MP ; un sujet ECS, les élèves ECS.
 
-**Appliqué, 31 oct., 18 h 02** : `notifier-le-retard --pour-de-vrai` — les
+**Appliqué, 31 oct., 17 h 02** : `notifier-le-retard --pour-de-vrai` — les
 deux publications du LMS (29 élèves de MP2 chacune) et les quatre sujets
 CCMP Maths 2 (176 élèves MP chacun) : 762 notifications gardées, 176
 élèves. 37 d'entre eux ont un appareil rattaché (27 par Google, 8 par
@@ -80,7 +80,3 @@ l'invitation (« nouveaux courriers », « relais push Bulwark ») n'avaient pas
 été réécrits quand 0.04.7 a changé le chemin des notifications. Réécrits ;
 « Bulwark » devient « AZcpge » partout, sauf l'application mobile Bulwark
 Mail, qui est un produit tiers.
-
-**Contradiction — le fuseau du rapport des consultations.** Le centre est à
-UTC+0 le 31 oct. (`Africa/Casablanca`) : le rapport avait ajouté une heure
-à toutes les heures. Les délais et les comptes restent justes.
