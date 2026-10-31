@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { ArrowLeft, Check, Copy, Download, FileCode2, Globe, Loader2, Search, Eye } from "lucide-react";
 import { IconePdf } from "@/components/icons";
 import { apiFetch } from "@/lib/browser-navigation";
+import { cn } from "@/lib/utils";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useRouter } from "@/i18n/navigation";
 import { useAuthStore } from "@/stores/auth-store";
@@ -18,7 +19,7 @@ import { creerSource } from "@/lib/lms/source-de-texte";
 import { normaliser } from "@/lib/lms/recherche-programme";
 import type { TypeDEncadre } from "@/lib/lms/encadres";
 import type { FicheDeSujet, FichierDuSujet, Sujet } from "@/lib/lms/sujets";
-import { useFiltresDeLEcran } from "@/hooks/use-etat-de-l-ecran";
+import { useEtatDeLEcran, useFiltresDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 import { TexteEnLigne, enLigneAvecFormules } from "@/components/lms/texte-en-ligne";
 
 export { enLigneAvecFormules };
@@ -30,6 +31,10 @@ import { PropositionsDeSujets } from "@/components/lms/propositions-de-sujets";
  * les liens, *Sur site* quand le sujet a un texte, puis ses PDF ; les
  * chapitres. *Sur site* s'ouvre à l'adresse du sujet
  * (`<accueil>/<nœud>`), dans la visionneuse ; un PDF, dans la liseuse.
+ *
+ * **Un onglet par concours** (Sadik, 31 oct.) : la liste serait trop longue
+ * d'un seul tenant. Le filtre garde les onglets ; chacun ne montre que ses
+ * sujets retenus, et en dit le nombre.
  */
 type Critere = "concours" | "filiere" | "session" | "chapitre";
 type SujetVu = Sujet & { redacteurNom: string | null; document: string | null };
@@ -84,6 +89,16 @@ export function LmsSujets({ matiere, accueil, sujetId }: { matiere: string; accu
 
   const valeurs = useMemo(() => valeursDesSujets(lue?.sujets ?? []), [lue]);
   const retenus = useMemo(() => (lue?.sujets ?? []).filter((s) => retenuPar<Critere>(valeursDe(s), filtres) && sujetTrouve(s, frappe)), [lue, filtres, frappe]);
+  // Les onglets : tous les concours de la matière, quel que soit le filtre ; l'onglet choisi vit dans l'adresse.
+  const concours = useMemo(() => [...new Set((lue?.sujets ?? []).map((s) => s.fiche.concours))].sort((a, b) => a.localeCompare(b, "fr")), [lue]);
+  const [ongletLu, setOnglet] = useEtatDeLEcran("concours");
+  const onglet = concours.includes(ongletLu) ? ongletLu : (concours[0] ?? "");
+  const parConcours = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const s of retenus) n.set(s.fiche.concours, (n.get(s.fiche.concours) ?? 0) + 1);
+    return n;
+  }, [retenus]);
+  const montres = concours.length > 1 ? retenus.filter((s) => s.fiche.concours === onglet) : retenus;
   const filtrerSurLeChapitre = (valeur: string) => {
     if (!filtres.some((x) => x.critere === "chapitre" && x.valeur === valeur)) setFiltres([...filtres, { critere: "chapitre", valeur }]);
   };
@@ -152,11 +167,35 @@ export function LmsSujets({ matiere, accueil, sujetId }: { matiere: string; accu
         </div>
         <ChampDeFiltres valeurs={valeurs} filtres={filtres} onChange={setFiltres} libelle={(c) => t(`sujets_critere_${c}`)} indication={t("sujets_filtre")} />
       </div>
-      {retenus.length === 0 ? (
+      {concours.length > 1 && (
+        <div role="tablist" aria-label={t("sujets_critere_concours")} className="-mx-1 mb-3 flex gap-1 overflow-x-auto border-b border-border px-1">
+          {concours.map((c) => {
+            const n = parConcours.get(c) ?? 0;
+            return (
+              <button
+                key={c}
+                type="button"
+                role="tab"
+                aria-selected={c === onglet}
+                onClick={() => setOnglet(c)}
+                className={cn(
+                  "-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm",
+                  c === onglet ? "border-primary font-medium text-primary" : "border-transparent text-muted-foreground hover:text-foreground",
+                  n === 0 && c !== onglet && "opacity-50"
+                )}
+              >
+                {c}
+                <span className="tabular-nums text-xs text-muted-foreground">{n}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {montres.length === 0 ? (
         <p className="text-sm text-muted-foreground">—</p>
       ) : (
         <ul className="space-y-3">
-          {retenus.map((s) => (
+          {montres.map((s) => (
             <li key={s.fiche.id}>
               <CarteDeSujet
                 sujet={s}
