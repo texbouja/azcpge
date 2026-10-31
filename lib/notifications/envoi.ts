@@ -4,8 +4,9 @@
  * employait : les abonnements déjà pris restent valables.
  *
  * Aucun courrier n'est déposé. Un appareil que le service de push ne connaît
- * plus (404, 410) s'efface : le navigateur a remplacé son abonnement, et le
- * rattachera de nouveau à sa prochaine ouverture.
+ * plus (404, 410), ou dont il refuse l'abonnement (400, 403), s'efface : le
+ * navigateur prend un abonnement neuf, et le rattache, à sa prochaine
+ * ouverture.
  *
  * Un échec de notification ne défait jamais le geste qui l'a demandée.
  */
@@ -96,11 +97,14 @@ export async function notifier(adresses: string[], notification: Notification, s
           bilan.envoyes++;
         } catch (error) {
           const statut = (error as { statusCode?: number }).statusCode ?? 0;
-          if (statut === 404 || statut === 410) {
-            effaces.add(l.id);
-          } else {
+          // 404, 410 : l'abonnement n'existe plus. 400, 403 : le service refuse cet abonnement-ci
+          // (une autre clé, un jeton qu'il n'admet pas) — il ne servira plus ; le navigateur, à sa
+          // prochaine ouverture, en prend un neuf et le rattache (0.04.8).
+          if (statut === 404 || statut === 410 || statut === 400 || statut === 403) effaces.add(l.id);
+          if (statut !== 404 && statut !== 410) {
             bilan.echecs++;
-            logger.warn('Notifications : envoi refusé', { statut, service: new URL(l.endpoint).host });
+            const motif = String((error as { body?: unknown }).body ?? '').slice(0, 200);
+            logger.warn('Notifications : envoi refusé', { statut, service: new URL(l.endpoint).host, appareil: l.id, motif });
           }
         }
       })

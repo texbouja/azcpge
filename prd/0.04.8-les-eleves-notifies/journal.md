@@ -42,3 +42,23 @@ Google (403), 16 d'Apple (400). Un 403 de Google dit d'ordinaire un
 abonnement pris avec une autre clé VAPID ; Apple n'est pas un objectif
 (0.04.7). Ces appareils ne s'effacent pas (seuls 404 et 410 effacent) :
 à examiner — combien d'appareils, et lesquels se réabonnent d'eux-mêmes.
+
+**Question → réponse (Sadik)** : « Oui, procède au réabonnement pour tout
+le monde. » Un abonnement ne se refait que dans le navigateur. Relevé
+d'abord : le relais est verrouillé sur le nôtre, et sa clé VAPID est celle
+du socle (empreintes égales) ; le navigateur ne se rattache qu'en vérifiant
+la clé. La cause des 403 n'est donc pas la clé du relais, et le journal ne
+gardait que le statut. Fait :
+
+- **une génération d'abonnement** (`azcpge.push.generation`) : à sa
+  prochaine ouverture de la plateforme, chaque navigateur qui a activé les
+  notifications abandonne son abonnement, le détache du socle, en prend un
+  neuf et le rattache — une fois ;
+- un appareil que son service refuse (400, 403) s'efface, comme un appareil
+  disparu (404, 410) : il ne servirait plus ;
+- le refus se journalise avec son motif et l'appareil : la prochaine
+  publication dira pourquoi.
+
+**Limite** : un élève qui n'ouvre pas la plateforme garde son ancien
+abonnement — et, s'il est refusé, son appareil s'efface au premier envoi ;
+il ne reçoit plus rien jusqu'à sa prochaine visite, où il se réabonne.

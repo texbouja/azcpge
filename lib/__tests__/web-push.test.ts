@@ -276,12 +276,28 @@ describe('enableWebPush', () => {
     const { browserSub } = installPushBrowser();
     localStorage.setItem(DEVICE_KEY, THIS_DEVICE);
     localStorage.setItem(SUB_KEY, 'push-old');
+    // Already renewed under the current generation (azcpge 0.04.8).
+    localStorage.setItem('azcpge.push.generation', '2026-10-31');
     const client = makeClient([sub('push-old', THIS_DEVICE)]);
     installFetch({ [THIS_DEVICE]: true });
 
     await enableWebPush({ client, relayBaseUrl: RELAY });
 
     expect(browserSub.unsubscribe).not.toHaveBeenCalled();
+  });
+
+  // azcpge 0.04.8 : un navigateur d'une génération antérieure prend un
+  // abonnement neuf, une fois, et retient la génération.
+  it('renews a subscription from an older generation, once', async () => {
+    const { browserSub } = installPushBrowser();
+    localStorage.setItem(DEVICE_KEY, THIS_DEVICE);
+    localStorage.setItem(SUB_KEY, 'push-old');
+    const client = makeClient([sub('push-old', THIS_DEVICE)]);
+    installFetch({ [THIS_DEVICE]: true });
+
+    await enableWebPush({ client, relayBaseUrl: RELAY });
+    expect(browserSub.unsubscribe).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem('azcpge.push.generation')).toBe('2026-10-31');
   });
 
   it('leaves another device alone when the relay cannot vouch for it', async () => {

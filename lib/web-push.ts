@@ -443,6 +443,9 @@ async function rememberForServiceWorker(relayBaseUrl: string, deviceClientId: st
 // lui-même, avec son texte, quel que soit le compte ouvert ensuite dans ce
 // navigateur. Il double le chemin du relais jusqu'au lot 5, sans en dépendre.
 const SOCLE_APPAREIL = `${BASE_PATH}/api/notifications/appareil`;
+/** La génération des abonnements de ce navigateur (0.04.8) : la changer réabonne tout le monde à sa prochaine ouverture. */
+const GENERATION_CLE = 'azcpge.push.generation';
+const GENERATION = '2026-10-31';
 
 /** Rattache le compte de la session à ce navigateur ; un échec ne défait pas l'activation. */
 async function rattacherAuSocle(subscription: { toJSON(): unknown }): Promise<void> {
@@ -548,6 +551,16 @@ export async function enableWebPush(
   // with the same VAPID key produces the same endpoint, but the call still
   // costs a network round-trip the user can feel.
   let pushSubscription = await registration.pushManager.getSubscription();
+  // **La génération des abonnements** (azcpge 0.04.8) : des abonnements pris
+  // avant elle se font refuser par leur service (400, 403). Un navigateur qui
+  // ne l'a pas encore prend un abonnement neuf, une fois, et détache l'ancien
+  // du socle : le réabonnement de tous, sans geste de personne.
+  if (pushSubscription && localStorage.getItem(GENERATION_CLE) !== GENERATION) {
+    const ancien = pushSubscription.endpoint;
+    await pushSubscription.unsubscribe().catch(() => false);
+    await detacherDuSocle(ancien);
+    pushSubscription = null;
+  }
   if (pushSubscription) {
     // The subscription must carry THIS relay's key: one signed for another
     // relay would be refused by the push service for every push we send.
@@ -589,6 +602,11 @@ export async function enableWebPush(
     accountLabel: params.accountLabel,
   }), STEP_TIMEOUT_MS, 'relay', 'Relay register');
   await rattacherAuSocle(pushSubscription);
+  try {
+    localStorage.setItem(GENERATION_CLE, GENERATION);
+  } catch {
+    // Sans stockage, le prochain passage reprend un abonnement neuf : sans dommage.
+  }
 
   params.onStep?.('server');
   // Reuse the JMAP-side PushSubscription if the server still has it, just
