@@ -29,3 +29,16 @@ la même règle ; à blanc d'abord, puis pour de vrai.
 élève pour trois sujets — CCMP 2020, 2022 (PSI) et 2024 (PC) : la filière
 d'un sujet est celle du concours, et le centre n'a que des MP et des ECS.
 Retenu : un sujet notifie les élèves MP ; un sujet ECS, les élèves ECS.
+
+**Appliqué, 31 oct., 18 h 02** : `notifier-le-retard --pour-de-vrai` — les
+deux publications du LMS (29 élèves de MP2 chacune) et les quatre sujets
+CCMP Maths 2 (176 élèves MP chacun) : 762 notifications gardées, 176
+élèves. 37 d'entre eux ont un appareil rattaché (27 par Google, 8 par
+Apple, 3 par Windows) ; les autres liront la cloche à leur prochaine
+visite.
+
+**Contradiction — des appareils refusent.** Pendant l'envoi : 14 refus de
+Google (403), 16 d'Apple (400). Un 403 de Google dit d'ordinaire un
+abonnement pris avec une autre clé VAPID ; Apple n'est pas un objectif
+(0.04.7). Ces appareils ne s'effacent pas (seuls 404 et 410 effacent) :
+à examiner — combien d'appareils, et lesquels se réabonnent d'eux-mêmes.
