@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Loader2, Plus, Star, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { maximumLu, totalDesMaxima } from "@/lib/sis/grille-colles";
@@ -10,18 +10,27 @@ import { cn } from "@/lib/utils";
 import { SettingsSection } from "@/components/settings/settings-section";
 
 /**
- * **La grille des colles** (chantier 0.22, lot 2) — une section des
- * Réglages › SIS, à côté des barèmes : une décision de l'année.
+ * **Les grilles des colles** (chantier 0.22, lot 2 ; 0.22.12) — une section
+ * des Réglages › SIS, à côté des barèmes : une décision de l'année.
  *
- * Une carte par matière : ses rubriques et leur maximum. La note d'une colle
- * est la somme des rubriques ; le total des maxima se montre comme une
- * donnée. Une matière s'enregistre en entier, d'un geste : ses rubriques
- * n'ont de sens qu'ensemble.
+ * Une carte par matière, une grille par type de colle : ses rubriques et
+ * leur maximum ; l'une est la grille par défaut. La note d'une colle est la
+ * somme des rubriques ; le total des maxima se montre comme une donnée. Une
+ * grille s'enregistre en entier, d'un geste : ses rubriques n'ont de sens
+ * qu'ensemble. Une grille employée qu'on modifie en devient une nouvelle.
  */
 interface Rubrique {
   id?: string;
   libelle: string;
   maximum: string;
+}
+
+interface Grille {
+  id: string;
+  nom: string | null;
+  parDefaut: boolean;
+  employee: boolean;
+  rubriques: Rubrique[];
 }
 
 interface Matiere {
@@ -33,9 +42,18 @@ interface Matiere {
 interface Etat {
   annee: string;
   matieres: Matiere[];
-  grille: { matiereId: string; rubriques: Rubrique[] }[];
+  grille: { matiereId: string; grilles: Grille[] }[];
   peutEcrire: boolean;
 }
+
+/** Une grille en cours d'édition : son nom et ses rubriques, telles que saisies. */
+interface Brouillon {
+  nom: string;
+  rubriques: Rubrique[];
+}
+
+/** La clé d'un brouillon : la grille, ou `nouvelle:<matière>` pour une grille à ajouter. */
+const cleNouvelle = (matiereId: string) => `nouvelle:${matiereId}`;
 
 export function GrilleColles() {
   const t = useTranslations("sis");
@@ -44,8 +62,7 @@ export function GrilleColles() {
   const [erreur, setErreur] = useState<string | null>(null);
   // Sans droit sur la grille, la section ne se montre pas du tout.
   const [ferme, setFerme] = useState(false);
-  /** Les matières en cours d'édition, rubriques telles que saisies. */
-  const [brouillons, setBrouillons] = useState<Record<string, Rubrique[]>>({});
+  const [brouillons, setBrouillons] = useState<Record<string, Brouillon>>({});
   const [ajout, setAjout] = useState("");
   const [enCours, setEnCours] = useState<string | null>(null);
 
@@ -70,15 +87,15 @@ export function GrilleColles() {
     charger();
   }, [charger]);
 
-  const enregistrer = useCallback(
-    async (matiereId: string, rubriques: Rubrique[]) => {
-      setEnCours(matiereId);
+  const envoyer = useCallback(
+    async (cle: string, methode: "PUT" | "PATCH", corps: Record<string, unknown>) => {
+      setEnCours(cle);
 
       try {
         const r = await apiFetch("/api/sis/grille-colles", {
-          method: "PUT",
+          method: methode,
           headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-          body: JSON.stringify({ matiereId, rubriques }),
+          body: JSON.stringify(corps),
         });
 
         if (!r.ok) {
@@ -88,7 +105,7 @@ export function GrilleColles() {
         }
 
         setErreur(null);
-        setBrouillons(({ [matiereId]: _, ...reste }) => reste);
+        setBrouillons(({ [cle]: _, ...reste }) => reste);
         await charger();
       } catch {
         setErreur("indisponible");
@@ -113,11 +130,12 @@ export function GrilleColles() {
     );
   }
 
-  const posees = new Map(etat.grille.map((g) => [g.matiereId, g.rubriques]));
+  const posees = new Map(etat.grille.map((g) => [g.matiereId, g.grilles]));
   // Les matières montrées : celles qui ont une grille, et celles qu'on est en
   // train d'ajouter — dans l'ordre des matières du centre.
-  const montrees = etat.matieres.filter((m) => posees.has(m.id) || brouillons[m.id]);
-  const absentes = etat.matieres.filter((m) => !posees.has(m.id) && !brouillons[m.id]);
+  const montrees = etat.matieres.filter((m) => posees.has(m.id) || brouillons[cleNouvelle(m.id)]);
+  const absentes = etat.matieres.filter((m) => !posees.has(m.id) && !brouillons[cleNouvelle(m.id)]);
+  const vide = (): Brouillon => ({ nom: "", rubriques: [{ libelle: "", maximum: "" }] });
 
   return (
     <SettingsSection title={tr("grille_colles_title")}>
@@ -142,7 +160,7 @@ export function GrilleColles() {
             <button
               onClick={() => {
                 if (!ajout) return;
-                setBrouillons((b) => ({ ...b, [ajout]: [{ libelle: "", maximum: "" }] }));
+                setBrouillons((b) => ({ ...b, [cleNouvelle(ajout)]: vide() }));
                 setAjout("");
               }}
               disabled={!ajout}
@@ -165,69 +183,147 @@ export function GrilleColles() {
         <p className="text-sm text-muted-foreground">{t("grille_colles_aucune")}</p>
       ) : (
         <ul className="grid gap-3 lg:grid-cols-2">
-          {montrees.map((m) => (
-            <CarteMatiere
-              key={m.id}
-              matiere={m}
-              posees={posees.get(m.id) ?? []}
-              brouillon={brouillons[m.id]}
-              peutEcrire={etat.peutEcrire}
-              enCours={enCours === m.id}
-              onEdite={(rubriques) => setBrouillons((b) => ({ ...b, [m.id]: rubriques }))}
-              onAnnule={() => setBrouillons(({ [m.id]: _, ...reste }) => reste)}
-              onEnregistre={(rubriques) => enregistrer(m.id, rubriques)}
-            />
-          ))}
+          {montrees.map((m) => {
+            const grilles = posees.get(m.id) ?? [];
+            const nouvelle = brouillons[cleNouvelle(m.id)];
+            const plusieurs = grilles.length + (nouvelle ? 1 : 0) > 1;
+            return (
+              <li key={m.id} className="rounded-md border border-border">
+                <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+                  <span className="font-medium truncate">{m.nom}</span>
+                  {etat.peutEcrire && grilles.length > 0 && !nouvelle && (
+                    <button
+                      onClick={() => setBrouillons((b) => ({ ...b, [cleNouvelle(m.id)]: vide() }))}
+                      className="ms-auto inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      {t("grille_colles_ajouter_grille")}
+                    </button>
+                  )}
+                </div>
+
+                <ul className="divide-y divide-border">
+                  {grilles.map((g, i) => (
+                    <CarteGrille
+                      key={g.id}
+                      rang={i + 1}
+                      grille={g}
+                      nommee={plusieurs}
+                      brouillon={brouillons[g.id]}
+                      peutEcrire={etat.peutEcrire}
+                      enCours={enCours === g.id}
+                      onEdite={(b) => setBrouillons((x) => ({ ...x, [g.id]: b }))}
+                      onAnnule={() => setBrouillons(({ [g.id]: _, ...reste }) => reste)}
+                      onEnregistre={(b) => envoyer(g.id, "PUT", { matiereId: m.id, grilleId: g.id, nom: b.nom, rubriques: b.rubriques })}
+                      onRetire={() => {
+                        if (window.confirm(t("grille_colles_retirer_confirmer"))) void envoyer(g.id, "PUT", { matiereId: m.id, grilleId: g.id, rubriques: [] });
+                      }}
+                      onParDefaut={() => envoyer(g.id, "PATCH", { grilleId: g.id })}
+                    />
+                  ))}
+                  {nouvelle && (
+                    <CarteGrille
+                      rang={grilles.length + 1}
+                      grille={null}
+                      nommee={plusieurs}
+                      brouillon={nouvelle}
+                      peutEcrire={etat.peutEcrire}
+                      enCours={enCours === cleNouvelle(m.id)}
+                      onEdite={(b) => setBrouillons((x) => ({ ...x, [cleNouvelle(m.id)]: b }))}
+                      onAnnule={() => setBrouillons(({ [cleNouvelle(m.id)]: _, ...reste }) => reste)}
+                      onEnregistre={(b) => envoyer(cleNouvelle(m.id), "PUT", { matiereId: m.id, nom: b.nom, rubriques: b.rubriques })}
+                    />
+                  )}
+                </ul>
+              </li>
+            );
+          })}
         </ul>
       )}
     </SettingsSection>
   );
 }
 
-function CarteMatiere({
-  matiere,
-  posees,
+function CarteGrille({
+  rang,
+  grille,
+  nommee,
   brouillon,
   peutEcrire,
   enCours,
   onEdite,
   onAnnule,
   onEnregistre,
+  onRetire,
+  onParDefaut,
 }: {
-  matiere: Matiere;
-  posees: Rubrique[];
-  brouillon: Rubrique[] | undefined;
+  rang: number;
+  /** Rien pour une grille à ajouter. */
+  grille: Grille | null;
+  /** La matière a plusieurs grilles : chacune montre son nom. */
+  nommee: boolean;
+  brouillon: Brouillon | undefined;
   peutEcrire: boolean;
   enCours: boolean;
-  onEdite: (rubriques: Rubrique[]) => void;
+  onEdite: (b: Brouillon) => void;
   onAnnule: () => void;
-  onEnregistre: (rubriques: Rubrique[]) => void;
+  onEnregistre: (b: Brouillon) => void;
+  onRetire?: () => void;
+  onParDefaut?: () => void;
 }) {
   const t = useTranslations("sis");
-  const rubriques = brouillon ?? posees;
+  const courant: Brouillon = brouillon ?? { nom: grille?.nom ?? "", rubriques: grille?.rubriques ?? [] };
   const total = totalDesMaxima(
-    rubriques.flatMap((r) => {
+    courant.rubriques.flatMap((r) => {
       const maximum = maximumLu(r.maximum);
       return maximum ? [{ maximum }] : [];
     })
   );
 
   const changer = (i: number, champ: "libelle" | "maximum", valeur: string) =>
-    onEdite(rubriques.map((r, j) => (j === i ? { ...r, [champ]: valeur } : r)));
+    onEdite({ ...courant, rubriques: courant.rubriques.map((r, j) => (j === i ? { ...r, [champ]: valeur } : r)) });
 
   const champ = "min-w-0 rounded-md border border-border bg-background px-2 py-1 text-sm";
+  const intitule = courant.nom || `${t("grille_colles_grille")} ${rang}`;
 
   return (
-    <li className="rounded-md border border-border">
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-        <span className="font-medium truncate">{matiere.nom}</span>
-        <span className="ms-auto text-sm tabular-nums text-muted-foreground" title={t("grille_colles_total_aide")}>
-          /{total.toLocaleString("fr-FR")}
-        </span>
-      </div>
+    <li>
+      {(nommee || peutEcrire) && (
+        <div className="flex flex-wrap items-center gap-2 px-3 pt-2">
+          {peutEcrire ? (
+            <input
+              value={courant.nom}
+              onChange={(e) => onEdite({ ...courant, nom: e.target.value })}
+              placeholder={`${t("grille_colles_grille")} ${rang}`}
+              title={t("grille_colles_nom")}
+              className={cn(champ, "flex-1 font-medium")}
+            />
+          ) : (
+            <span className="flex-1 min-w-0 truncate text-sm font-medium">{intitule}</span>
+          )}
+          {grille?.parDefaut && nommee && (
+            <span className="inline-flex items-center gap-1 text-xs text-primary" title={t("grille_colles_par_defaut")}>
+              <Star className="w-3.5 h-3.5 fill-current" />
+            </span>
+          )}
+          {peutEcrire && grille && !grille.parDefaut && !brouillon && onParDefaut && (
+            <button onClick={onParDefaut} disabled={enCours} title={t("grille_colles_rendre_par_defaut")} className="rounded-md p-1 text-muted-foreground hover:bg-muted">
+              <Star className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {peutEcrire && grille && !grille.employee && !brouillon && onRetire && (
+            <button onClick={onRetire} disabled={enCours} title={t("grille_colles_retirer_grille")} className="rounded-md p-1 text-muted-foreground hover:bg-muted">
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
+          <span className="text-sm tabular-nums text-muted-foreground" title={t("grille_colles_total_aide")}>
+            /{total.toLocaleString("fr-FR")}
+          </span>
+        </div>
+      )}
 
       <ul className="space-y-1.5 px-3 py-2">
-        {rubriques.map((r, i) => (
+        {courant.rubriques.map((r, i) => (
           <li key={r.id ?? `nouvelle-${i}`} className="flex items-center gap-2 text-sm">
             {peutEcrire ? (
               <>
@@ -246,7 +342,7 @@ function CarteMatiere({
                   className={cn(champ, "w-16 text-center tabular-nums")}
                 />
                 <button
-                  onClick={() => onEdite(rubriques.filter((_, j) => j !== i))}
+                  onClick={() => onEdite({ ...courant, rubriques: courant.rubriques.filter((_, j) => j !== i) })}
                   title={t("grille_colles_retirer_rubrique")}
                   className="rounded-md p-1 text-muted-foreground hover:bg-muted"
                 >
@@ -264,9 +360,9 @@ function CarteMatiere({
       </ul>
 
       {peutEcrire && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2 px-3 pb-2">
           <button
-            onClick={() => onEdite([...rubriques, { libelle: "", maximum: "" }])}
+            onClick={() => onEdite({ ...courant, rubriques: [...courant.rubriques, { libelle: "", maximum: "" }] })}
             className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -281,6 +377,8 @@ function CarteMatiere({
               <button
                 onClick={() => onEnregistre(brouillon)}
                 disabled={enCours}
+                // Une grille employée ne se réécrit pas : l'enregistrer en crée une nouvelle (0.22.12).
+                title={grille?.employee ? t("grille_colles_employee_aide") : undefined}
                 className="rounded-md bg-primary px-3 py-1 text-xs text-primary-foreground disabled:opacity-40"
               >
                 {t("enregistrer")}

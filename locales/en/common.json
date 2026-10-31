@@ -5608,7 +5608,18 @@
     "tache_simulations_n": "{n, plural, one {# slot to fill} other {# slots to fill}}",
     "simulations_supprimer": "Remove booking",
     "simulations_supprimer_confirmer": "Remove {eleve}’s simulation? The session is withdrawn.",
-    "simulations_erreur_creneau_servi": "This slot has already been used (session held, evaluation or planche): it can no longer be removed. Free its upcoming weeks instead."
+    "simulations_erreur_creneau_servi": "This slot has already been used (session held, evaluation or planche): it can no longer be removed. Free its upcoming weeks instead.",
+    "grille_colles_grille": "Grid",
+    "grille_colles_ajouter_grille": "Grid",
+    "grille_colles_nom": "Grid name",
+    "grille_colles_par_defaut": "Default grid",
+    "grille_colles_rendre_par_defaut": "Make it the default grid",
+    "grille_colles_retirer_grille": "Remove the grid",
+    "grille_colles_retirer_confirmer": "Remove this grid?",
+    "grille_colles_employee_aide": "Grid in use: saved as a new default grid",
+    "erreur_grille_employee": "Grid in use: it cannot be removed.",
+    "erreur_grille_inconnue": "Unknown grid. Nothing was written.",
+    "erreur_grille_vide": "A grid has at least one item."
   },
   "totp_reauth": {
     "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."

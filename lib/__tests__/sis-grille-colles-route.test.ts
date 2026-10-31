@@ -101,6 +101,21 @@ describe('la grille des colles, route', () => {
 
     const ok = await PUT(requete({ matiereId: 'mathematiques', rubriques: [{ libelle: 'Cours', maximum: '8' }] }));
     expect(ok.status).toBe(200);
-    expect(etat.ecrits).toEqual(['insert']);
+    // Sans `grilleId`, une grille nouvelle : la grille, puis sa rubrique.
+    expect(etat.ecrits).toEqual(['insert', 'insert']);
+  });
+
+  it('une grille inconnue de la matière : refusée, rien d’écrit', async () => {
+    etat.permis = { 'grille_colles:consulter': 'lecture', 'grille_colles:ecrire': 'ecriture' };
+    const r = await PUT(requete({ matiereId: 'mathematiques', grilleId: 'ailleurs', rubriques: [{ libelle: 'Cours', maximum: '8' }] }));
+    expect(r.status).toBe(409);
+    expect(await r.json()).toEqual({ error: 'grille_inconnue' });
+    expect(etat.ecrits).toEqual([]);
+  });
+
+  it('une grille nouvelle sans rubrique : refusée', async () => {
+    etat.permis = { 'grille_colles:consulter': 'lecture', 'grille_colles:ecrire': 'ecriture' };
+    expect((await PUT(requete({ matiereId: 'mathematiques', rubriques: [] }))).status).toBe(400);
+    expect(etat.ecrits).toEqual([]);
   });
 });

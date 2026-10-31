@@ -5608,7 +5608,18 @@
     "tache_simulations_n": "{n, plural, one {# créneau à pourvoir} other {# créneaux à pourvoir}}",
     "simulations_supprimer": "Supprimer la programmation",
     "simulations_supprimer_confirmer": "Supprimer la simulation de {eleve} ? La séance est retirée.",
-    "simulations_erreur_creneau_servi": "Ce créneau a déjà servi (séance tenue, évaluation ou planche) : il ne se retire plus. Libérez plutôt ses semaines à venir."
+    "simulations_erreur_creneau_servi": "Ce créneau a déjà servi (séance tenue, évaluation ou planche) : il ne se retire plus. Libérez plutôt ses semaines à venir.",
+    "grille_colles_grille": "Grille",
+    "grille_colles_ajouter_grille": "Grille",
+    "grille_colles_nom": "Nom de la grille",
+    "grille_colles_par_defaut": "Grille par défaut",
+    "grille_colles_rendre_par_defaut": "En faire la grille par défaut",
+    "grille_colles_retirer_grille": "Retirer la grille",
+    "grille_colles_retirer_confirmer": "Retirer cette grille ?",
+    "grille_colles_employee_aide": "Grille employée : enregistrée comme nouvelle grille, par défaut",
+    "erreur_grille_employee": "Grille employée : elle ne se retire pas.",
+    "erreur_grille_inconnue": "Grille inconnue. Rien n’a été écrit.",
+    "erreur_grille_vide": "Une grille a au moins une rubrique."
   },
   "totp_reauth": {
     "conseil_oauth": "Pour ne plus être sollicité à chaque fois, demandez à l'administration d'activer l'authentification OAuth (celle de l'Annuaire du centre, ou un fournisseur d'identité externe)."
