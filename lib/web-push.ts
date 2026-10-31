@@ -351,7 +351,10 @@ async function registerWithRelay(params: {
 }
 
 /** The relay's view of a subscription - see relayStatusFor. */
-export type PushRelayStatus = 'active' | 'inactive' | 'unknown';
+// `absent` (azcpge 0.04.8) : le relais répond, et ne connaît pas l'appareil
+// (404). Notre relais est verrouillé par l'admin : ce qu'il ne connaît pas
+// n'existe plus — à distinguer d'une panne de réseau (`unknown`).
+export type PushRelayStatus = 'active' | 'inactive' | 'absent' | 'unknown';
 
 /**
  * Ask the relay what it knows about a subscription. `inactive` means the relay
@@ -369,6 +372,7 @@ async function relayStatusFor(
     const res = await fetch(
       buildRelayUrl(relayBaseUrl, `/api/push/active/${encodeURIComponent(subscriptionId)}`),
     );
+    if (res.status === 404) return 'absent';
     if (!res.ok) return 'unknown';
     const body = (await res.json()) as { active?: unknown };
     if (body.active === true) return 'active';
@@ -390,7 +394,10 @@ async function relayReportsDead(
   relayBaseUrl: string,
   subscriptionId: string,
 ): Promise<boolean> {
-  return (await relayStatusFor(relayBaseUrl, subscriptionId)) === 'inactive';
+  // Un appareil que notre relais ne connaît plus (`absent`) est mort aussi : son abonnement non
+  // vérifié bloquerait la vérification de tous les suivants du compte (azcpge 0.04.8).
+  const etat = await relayStatusFor(relayBaseUrl, subscriptionId);
+  return etat === 'inactive' || etat === 'absent';
 }
 
 async function pollVerificationCode(
@@ -577,7 +584,7 @@ export async function enableWebPush(
   if (
     pushSubscription &&
     localStorage.getItem(relayKey(accountId)) === relayBaseUrl &&
-    (await relayStatusFor(relayBaseUrl, deviceClientId)) === 'unknown'
+    ['unknown', 'absent'].includes(await relayStatusFor(relayBaseUrl, deviceClientId))
   ) {
     await pushSubscription.unsubscribe().catch(() => false);
     pushSubscription = null;

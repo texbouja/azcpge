@@ -202,7 +202,7 @@ export function NotificationSettings() {
   // see every key that reaches next-intl.
   const relayStatusLabel = (status: PushDevice['relayStatus']) => {
     if (status === 'active') return t('push.device_status_active');
-    if (status === 'inactive') return t('push.device_status_inactive');
+    if (status === 'inactive' || status === 'absent') return t('push.device_status_inactive');
     return t('push.device_status_unknown');
   };
 

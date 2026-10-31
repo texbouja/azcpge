@@ -62,3 +62,25 @@ gardait que le statut. Fait :
 **Limite** : un élève qui n'ouvre pas la plateforme garde son ancien
 abonnement — et, s'il est refusé, son appareil s'efface au premier envoi ;
 il ne reçoit plus rien jusqu'à sa prochaine visite, où il se réabonne.
+
+**Contradiction — « Le serveur n'a pas confirmé l'inscription » (Sadik, au
+téléphone, 31 oct. au soir).** L'activation attend que Stalwart vérifie
+l'abonnement « courrier » hérité de Bulwark. Son compte portait deux
+abonnements JMAP non vérifiés : celui du téléphone, et celui d'un poste du
+30 oct., que le relais ne connaissait plus (404). Stalwart ne vérifie que
+le plus ancien non vérifié d'un compte, une fois par minute : le périmé
+bloquait tout. Le code ne l'effaçait pas, parce qu'il rangeait le 404 du
+relais avec les pannes de réseau (« inconnu »). Notre relais est verrouillé
+par l'admin : un 404 dit un appareil disparu — état `absent`, désormais
+effacé. Sur la soirée, une seule inscription sur une cinquantaine avait
+reçu son code.
+
+**Contradiction — le texte de Bulwark dans l'invitation.** Les libellés de
+l'invitation (« nouveaux courriers », « relais push Bulwark ») n'avaient pas
+été réécrits quand 0.04.7 a changé le chemin des notifications. Réécrits ;
+« Bulwark » devient « AZcpge » partout, sauf l'application mobile Bulwark
+Mail, qui est un produit tiers.
+
+**Contradiction — le fuseau du rapport des consultations.** Le centre est à
+UTC+0 le 31 oct. (`Africa/Casablanca`) : le rapport avait ajouté une heure
+à toutes les heures. Les délais et les comptes restent justes.

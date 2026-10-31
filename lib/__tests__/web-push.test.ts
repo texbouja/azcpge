@@ -130,7 +130,7 @@ function installPushBrowser() {
 }
 
 // Relay endpoints enableWebPush walks through, plus a per-device liveness answer.
-function installFetch(activeByDevice: Record<string, boolean | 'unknown'>) {
+function installFetch(activeByDevice: Record<string, boolean | 'unknown' | 'absent'>) {
   const calls: { url: string; method: string }[] = [];
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -146,7 +146,10 @@ function installFetch(activeByDevice: Record<string, boolean | 'unknown'>) {
     if (url.includes('/api/push/active/')) {
       const device = url.split('/api/push/active/')[1];
       const state = activeByDevice[device];
-      if (state === undefined || state === 'unknown') return json({ error: 'Unknown' }, 404);
+      // The relay cannot answer (a blip, another relay): it cannot vouch either way.
+      if (state === 'unknown') return json({ error: 'Unavailable' }, 503);
+      // It answers, and does not know the device (azcpge 0.04.8): absent.
+      if (state === undefined || state === 'absent') return json({ error: 'Unknown' }, 404);
       return json({ active: state });
     }
     return json({});
@@ -298,6 +301,18 @@ describe('enableWebPush', () => {
     await enableWebPush({ client, relayBaseUrl: RELAY });
     expect(browserSub.unsubscribe).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem('azcpge.push.generation')).toBe('2026-10-31');
+  });
+
+  // azcpge 0.04.8 : un abonnement d'un autre appareil que notre relais ne connaît plus est mort ;
+  // non vérifié, il bloquerait la vérification de tous les suivants du compte.
+  it('reaps another device the relay no longer knows', async () => {
+    localStorage.setItem(DEVICE_KEY, THIS_DEVICE);
+    const client = makeClient([sub('push-stale', OTHER_DEVICE)]);
+    installFetch({ [OTHER_DEVICE]: 'absent' });
+
+    await enableWebPush({ client, relayBaseUrl: RELAY });
+
+    expect(client.destroyed).toContain('push-stale');
   });
 
   it('leaves another device alone when the relay cannot vouch for it', async () => {
@@ -552,7 +567,7 @@ describe('listPushDevices', () => {
       ['push-mine', true, 'active'],
       ['push-live', false, 'active'],
       ['push-dead', false, 'inactive'],
-      ['push-foreign', false, 'unknown'],
+      ['push-foreign', false, 'absent'],
     ]);
   });
 });
