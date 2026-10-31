@@ -11,7 +11,7 @@ import type { CalendarEvent, Calendar, CalendarParticipant, CalendarEventAlert, 
 import { RecurrenceEditor, buildRecurrenceSummary, isSimpleRecurrenceRule } from "./recurrence-editor";
 import { parseDuration, getEventColor } from "./event-card";
 import { buildAllDayDuration, getEventDisplayEndDate, getEventEndDate, getEventStartDate, getPrimaryCalendarId } from "@/lib/calendar-utils";
-import { displayNow, getEffectiveTimeZone } from "@/lib/timezone";
+import { displayNow } from "@/lib/timezone";
 import { createRecurrenceRule } from "@/lib/recurrence-rule";
 import { ParticipantInput, type ParticipantInputHandle } from "./participant-input";
 import { ParticipantAvailability } from "./participant-availability";
@@ -504,16 +504,19 @@ export function EventModal({
       duration = buildDuration(start, end);
     }
 
-    // The form's wall-clock fields are in the user's effective zone (the
-    // grid and prefill are display dates), so label them with that zone.
-    const timeZone = getEffectiveTimeZone();
-
+    // **L'heure saisie, sans fuseau** (azcpge 0.24, Sadik, 31 oct.) : jusqu'à
+    // Stalwart v1.0, sa base de fuseaux ignore le retour du Maroc à GMT et
+    // décale d'une heure tout ce qui porte le fuseau du centre. Flottant,
+    // l'événement s'affiche à l'heure saisie, comme les séances du SIS ; une
+    // invitation hors du Maroc se lit, elle, à l'heure locale du destinataire
+    // — le moindre mal. Après la migration : reprendre `getEffectiveTimeZone()`
+    // et rendre leur fuseau aux événements flottants créés d'ici là.
     const data: Partial<CalendarEvent> = {
       title: trimmedTitle,
       description: description.trim(),
       start: startStr,
       duration,
-      timeZone: allDay ? null : timeZone,
+      timeZone: null,
       showWithoutTime: allDay,
       calendarIds: { [calendarId]: true },
       status: "confirmed",

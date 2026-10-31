@@ -52,3 +52,16 @@ l'outil de Stalwart (notes de version, « Upgrading from 0.16 »).
 socle pousse sont flottantes (`timeZone: null`, lot 1) — à l'heure. Ce qui
 porte `Africa/Casablanca` — un événement créé au calendrier — garde l'heure
 de trop de Stalwart jusqu'à la v1.0.
+
+**Question → réponse (Sadik)** : « On attend encore que la v1.0 soit mieux
+testée. » Puis, sur la création d'événements flottants : « Voir peut-être
+un fuseau décalé en dehors du Maroc est-il pire que de le voir sûrement
+tout le temps depuis le Maroc ? » Retenu : le formulaire du calendrier crée
+et réenregistre les événements **sans fuseau**, à l'heure saisie, comme les
+séances. Une invitation reçue hors du Maroc se lit à l'heure locale du
+destinataire : le moindre mal.
+
+**À la migration vers Stalwart v1.0** : rendre au formulaire le fuseau de
+l'utilisateur, et rendre leur fuseau aux événements flottants créés
+d'ici là — hors des calendriers des séances (diffuseur@, groupes de
+classe), qui restent flottants par principe.
