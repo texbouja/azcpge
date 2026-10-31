@@ -22,8 +22,14 @@ export const lmsArticles = pgTable(
     titre: text('titre').notNull(),
     /** Exigé de l'auteur, texte simple, 300 caractères au plus. */
     resume: text('resume').notNull(),
-    /** Tel qu'écrit : du Markdown, en-tête YAML compris. */
+    /** Tel qu'écrit : du Markdown, en-tête YAML compris. Vide pour un article lié à Contenu. */
     texte: text('texte').notNull(),
+    /**
+     * Le FileNode du document lié (0.32.15, migration 0162) : la racine d'un
+     * projet, ou un document seul, dans le Contenu de l'auteur — lu vivant.
+     * Vide : le texte ci-dessus.
+     */
+    document: text('document'),
     creeLe: instant('cree_le')
       .notNull()
       .default(sql`now()`),
