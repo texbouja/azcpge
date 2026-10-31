@@ -29,6 +29,8 @@ export interface Visite {
   precedent: string | null;
   ecran: string | null;
   langue: string | null;
+  /** Arrivé par un avis — le lien d'une notification ou d'un courrier porte `depuis=avis` (0.04.8). */
+  avis?: boolean;
 }
 
 export function lireVisite(corps: unknown): Visite | null {
@@ -42,13 +44,15 @@ export function lireVisite(corps: unknown): Visite | null {
     precedent: cheminACompter(c.precedent),
     ecran: court(c.ecran, /^\d{2,5}x\d{2,5}$/),
     langue: court(c.langue, /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$/),
+    ...(c.avis === true ? { avis: true } : {}),
   };
 }
 
 /**
  * **L'envoi à Umami** (`POST /api/send`, une page vue) : une page vue est
  * un événement sans nom. Le précédent passe en adresse d'origine, sur le
- * même hôte : Umami n'en fait pas un site référent.
+ * même hôte : Umami n'en fait pas un site référent. Une arrivée par un avis
+ * porte `depuis=avis` en requête, et rien d'autre : la page se compte la même.
  */
 export function envoiAUmami(visite: Visite, site: string, hote: string, personne: string) {
   return {
@@ -56,7 +60,7 @@ export function envoiAUmami(visite: Visite, site: string, hote: string, personne
     payload: {
       website: site,
       hostname: hote,
-      url: visite.chemin,
+      url: visite.avis ? `${visite.chemin}?depuis=avis` : visite.chemin,
       referrer: visite.precedent ? `https://${hote}${visite.precedent}` : '',
       screen: visite.ecran ?? '',
       language: visite.langue ?? '',

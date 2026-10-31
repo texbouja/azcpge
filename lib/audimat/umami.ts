@@ -55,4 +55,6 @@ export const parPage = (f: Fenetre) => lire<LigneUmami[]>('/metrics/expanded', f
 
 export const parPersonne = (f: Fenetre) => lire<LigneUmami[]>('/metrics/expanded', f, { type: 'distinctId', limit: '5000' });
 
+/** Les requêtes des pages vues : celles qui portent `depuis=avis` comptent les arrivées par un avis (0.04.8). */
+export const parRequete = (f: Fenetre) => lire<Array<{ x: string; y: number }>>('/metrics', f, { type: 'query' });
 export const parAppareil = (f: Fenetre) => lire<Array<{ x: string; y: number }>>('/metrics', f, { type: 'device' });

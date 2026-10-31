@@ -5656,7 +5656,9 @@
     "reclamation_clore_avertir": "A closed claim cannot be reopened.",
     "inviter_lot_avertir_titre": "Invite {nombre} people?",
     "inviter_lot_avertir": "An invitation email goes to each, at their personal address. It cannot be recalled.",
-    "periode_supprimer_message": "{libelle} — its unused sessions leave the timetables."
+    "periode_supprimer_message": "{libelle} — its unused sessions leave the timetables.",
+    "audimat_avis": "From a notice",
+    "audimat_avis_aide": "Pages opened from a notification or a notice email"
   },
   "totp_reauth": {
     "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."

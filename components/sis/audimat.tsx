@@ -28,7 +28,7 @@ interface Vue {
   au: string;
   unite: "hour" | "day";
   vide: boolean;
-  totaux?: { personnes: number; visites: number; pages: number; temps: number; precedent: { personnes: number; visites: number; pages: number; temps: number } };
+  totaux?: { personnes: number; visites: number; pages: number; temps: number; avis?: number; precedent: { personnes: number; visites: number; pages: number; temps: number } };
   serie?: Array<{ quand: string; pages: number; personnes: number }>;
   appareils?: Array<{ nom: string; personnes: number }>;
   parties?: Array<Mesure & { partie: string; personnes: number }>;
@@ -165,7 +165,7 @@ export function Audimat() {
         <p className="py-10 text-center text-sm text-muted-foreground">{t("audimat_vide")}</p>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             {([
               ["personnes", vue.totaux.personnes, vue.totaux.precedent.personnes, String(vue.totaux.personnes)],
               ["visites", vue.totaux.visites, vue.totaux.precedent.visites, String(vue.totaux.visites)],
@@ -184,6 +184,11 @@ export function Audimat() {
                 </dd>
               </div>
             ))}
+            {/* Les pages ouvertes depuis un avis — notification ou courrier (0.04.8). */}
+            <div className="rounded-md border border-border px-3 py-2" title={t("audimat_avis_aide")}>
+              <dt className="text-xs text-muted-foreground">{t("audimat_avis")}</dt>
+              <dd className="text-xl font-semibold tabular-nums">{vue.totaux.avis ?? 0}</dd>
+            </div>
           </dl>
 
           <Courbe serie={vue.serie ?? []} unite={vue.unite} libelle={(p, n) => t("audimat_tranche", { pages: p, personnes: n })} />

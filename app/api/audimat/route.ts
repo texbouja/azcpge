@@ -5,7 +5,7 @@ import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { heureMuraleDuCentre, instantDeLHeureMurale, jourDuCentre } from '@/lib/sis/horloge';
 import { ecransDesPages, filtreDeChemin, mesureDe, personnesRetenues, PARTIES, tranches, type Mesure } from '@/lib/audimat/ecrans';
 import { annuaire } from '@/lib/audimat/personnes';
-import { AudimatIndisponible, parAppareil, parPage, parPersonne, serie, totaux, type Fenetre } from '@/lib/audimat/umami';
+import { AudimatIndisponible, parAppareil, parPage, parPersonne, parRequete, serie, totaux, type Fenetre } from '@/lib/audimat/umami';
 import { logger } from '@/lib/logger';
 
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
@@ -67,12 +67,14 @@ export async function GET(request: NextRequest) {
     }
     const filtree: Fenetre = { ...fenetre, chemin: chemin ?? undefined, personnes: retenues ? [...retenues] : undefined };
 
-    const [t, s, pages, personnes, appareils, parties] = await Promise.all([
+    const [t, s, pages, personnes, appareils, requetes, parties] = await Promise.all([
       totaux(filtree),
       serie(filtree, unite),
       parPage(filtree),
       parPersonne(filtree),
       parAppareil(filtree),
+      // Les arrivées par un avis — notification, courrier (0.04.8) : le lien porte `depuis=avis`.
+      parRequete(filtree).catch(() => [] as Array<{ x: string; y: number }>),
       // Les personnes d'une partie ne s'additionnent pas de page en page :
       // chaque partie se compte à part.
       Promise.all(
@@ -110,6 +112,7 @@ export async function GET(request: NextRequest) {
         visites: t.visits,
         pages: t.pageviews,
         temps: t.totaltime,
+        avis: requetes.filter((r) => /(^|&)depuis=avis(&|$)/.test(r.x)).reduce((n, r) => n + Number(r.y), 0),
         precedent: { personnes: t.comparison.visitors, visites: t.comparison.visits, pages: t.comparison.pageviews, temps: t.comparison.totaltime },
       },
       // L'heure murale du centre, `AAAA-MM-JJTHH:MM` : Umami l'a déjà ramenée au fuseau.

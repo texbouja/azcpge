@@ -21,6 +21,8 @@ export function CompteurDAudimat() {
       precedent: precedent.current,
       ecran: `${window.screen.width}x${window.screen.height}`,
       langue: navigator.language,
+      // Arrivé par un avis — une notification, un courrier (0.04.8) : seule part de la requête qui se compte.
+      avis: new URLSearchParams(window.location.search).get("depuis") === "avis",
     };
     precedent.current = window.location.pathname;
     fetch("/api/audimat/vue", {
