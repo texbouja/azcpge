@@ -17,6 +17,7 @@ import { FilePreviewModal } from "@/components/files/file-preview-modal";
 import { LecturePdf, OeilPdf, enregistrerLeBlob, estUnPdf } from "@/components/lms/lecture-pdf";
 import { LmsFormulaire } from "@/components/lms/lms-formulaire";
 import { LectureDocument, type DocumentALire } from "@/components/lms/lecture-document";
+import type { Projet } from "@/lib/lms/projet";
 import { fichiersAppeles } from "@/lib/lms/fichiers-appeles";
 import { DisqueCategorie } from "@/components/lms/lms-categorie";
 import { Fil, type EtatDuFil } from "@/components/fils/fil";
@@ -99,16 +100,18 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
   const adresseDu = (lien: string) => `/api/lms/publications/${id}/documents/${encodeURIComponent(lien)}`;
 
   // Un document lié : ce que l'auteur a enregistré, et les images que le texte appelle.
-  const chargerLeLie = (lien: string) => async (): Promise<DocumentALire> => {
-    const r = await apiFetch(adresseDu(lien), { headers: entetes });
+  const chargerLeLie = (lien: string) => async (page: string): Promise<DocumentALire> => {
+    // La page d'un projet (0.32.15) : la racine, sans `page`.
+    const q = page ? `?page=${encodeURIComponent(page)}` : "";
+    const r = await apiFetch(`${adresseDu(lien)}${q}`, { headers: entetes });
     if (!r.ok) throw new Error("introuvable");
-    const { texte, fichiers } = (await r.json()) as { texte: string; fichiers: string[] };
+    const { texte, fichiers, projet, racine } = (await r.json()) as { texte: string; fichiers: string[]; projet?: Projet; racine?: string };
     const images = new Map<string, string>();
     for (const nom of fichiersAppeles(texte, fichiers)) {
-      const b = await apiFetch(`${adresseDu(lien)}/fichiers/${encodeURIComponent(nom)}`, { headers: entetes }).catch(() => null);
+      const b = await apiFetch(`${adresseDu(lien)}/fichiers/${encodeURIComponent(nom)}${q}`, { headers: entetes }).catch(() => null);
       if (b?.ok) images.set(nom, await imageBlobUrl(await b.blob()));
     }
-    return { texte, images };
+    return { texte, images, projet, racine };
   };
   // Le PDF d'un document lié, composé à la demande : lu dans la liseuse (0.37.3) ou téléchargé.
   const blobDuLie = (lien: string) => async () => {

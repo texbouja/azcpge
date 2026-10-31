@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { leDocumentLu } from '@/lib/lms/document-route';
-import { fichierDuDocument } from '@/lib/lms/documents-publies';
+import { fichierDuDocument, laPageDuProjet, projetDuDocument, texteDuDocument } from '@/lib/lms/documents-publies';
 import { downloadFileBlob } from '@/lib/wopi/files';
 import { echec } from '@/lib/lms/reponses';
 
@@ -12,9 +12,18 @@ export async function GET(request: NextRequest, contexte: Contexte) {
   try {
     const c = await leDocumentLu(request, id, lien);
     if ('reponse' in c) return c.reponse;
-    const n = fichierDuDocument(c.ouvert, decodeURIComponent(nom));
+    // L'image d'une page du projet (0.32.15) : celle du dossier de la page, que le sommaire nomme.
+    const demandee = request.nextUrl.searchParams.get('page') ?? '';
+    let ouvert = c.ouvert;
+    if (demandee) {
+      const p = await projetDuDocument(c.ouvert, (await texteDuDocument(c.ouvert)).texte);
+      const page = p && laPageDuProjet(c.ouvert, p, demandee);
+      if (!page) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+      ouvert = page;
+    }
+    const n = fichierDuDocument(ouvert, decodeURIComponent(nom));
     if (!n?.blobId) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
-    const r = await downloadFileBlob(c.ouvert.acteur.creds, c.ouvert.f.compte, n.blobId, n.name, n.type ?? 'application/octet-stream');
+    const r = await downloadFileBlob(ouvert.acteur.creds, ouvert.f.compte, n.blobId, n.name, n.type ?? 'application/octet-stream');
     if (!r.ok) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     return new NextResponse(new Uint8Array(await r.arrayBuffer()), {
       headers: {

@@ -9,7 +9,9 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { creerSource } from "@/lib/lms/source-de-texte";
 import { libelleDuType, typeDuDocument } from "@/lib/lms/entete";
 import type { TypeDEncadre } from "@/lib/lms/encadres";
-import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
+import { VisionneuseMarkdown, type ProjetALire } from "@/components/lms/visionneuse-markdown";
+import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
+import type { Projet } from "@/lib/lms/projet";
 import { OeilPdf, enregistrerLeBlob } from "@/components/lms/lecture-pdf";
 
 /**
@@ -25,6 +27,9 @@ import { OeilPdf, enregistrerLeBlob } from "@/components/lms/lecture-pdf";
 export interface DocumentALire {
   texte: string;
   images: ReadonlyMap<string, string>;
+  /** Le projet dont il est une page (0.32.15), et le nom du fichier racine. */
+  projet?: Projet;
+  racine?: string;
 }
 
 export function LectureDocument({
@@ -37,8 +42,8 @@ export function LectureDocument({
   titre: string;
   hrefRetour?: string;
   onRetour?: () => void;
-  /** Rend le texte et les adresses des images ; les adresses d'objet se libèrent à la sortie. */
-  charger: () => Promise<DocumentALire>;
+  /** Rend le texte et les adresses des images ; les adresses d'objet se libèrent à la sortie. `page` : celle d'un projet (0.32.15), vide pour la racine. */
+  charger: (page: string) => Promise<DocumentALire>;
   /** Son PDF (0.37.3) : il se lit dans la liseuse, ou se télécharge. */
   pdf?: { charger: () => Promise<Blob>; nom: string; cle: string };
 }) {
@@ -47,27 +52,54 @@ export function LectureDocument({
   const [echec, setEchec] = useState(false);
   const [encadres, setEncadres] = useState<TypeDEncadre[] | undefined>(undefined);
   const [compose, setCompose] = useState(false);
+  /** La page d'un projet (0.32.15), dans l'adresse : précédent et suivant la rouvrent, un lien la partage. */
+  const [page, setPage] = useEtatDeLEcran("page");
+  const [ancre, setAncre] = useState<string | null>(null);
 
   useEffect(() => {
     let vivant = true;
     let urls: string[] = [];
-    void charger()
+    void charger(page)
       .then((d) => {
         urls = [...d.images.values()].filter((u) => u.startsWith("blob:"));
         if (vivant) setLu(d);
         else urls.forEach((u) => URL.revokeObjectURL(u));
       })
       .catch(() => vivant && setEchec(true));
+    return () => {
+      vivant = false;
+      urls.forEach((u) => URL.revokeObjectURL(u));
+    };
+    // Une lecture par ouverture, et par page d'un projet : le document se relit en revenant.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page]);
+
+  useEffect(() => {
+    let vivant = true;
     void apiFetch("/api/lms/encadres", { headers: getActiveAccountSlotHeaders() })
       .then(async (r) => (r.ok && vivant ? setEncadres(((await r.json()) as { types: TypeDEncadre[] }).types) : undefined))
       .catch(() => undefined);
     return () => {
       vivant = false;
-      urls.forEach((u) => URL.revokeObjectURL(u));
     };
-    // Une lecture par ouverture : le document se relit en revenant.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const projet = useMemo<ProjetALire | undefined>(
+    () =>
+      lu?.projet
+        ? {
+            arbre: lu.projet,
+            courante: page,
+            nomDeLaRacine: lu.racine?.replace(/\.md$/i, ""),
+            ancre,
+            ouvrir: (chemin, voulue) => {
+              setAncre(voulue ?? null);
+              setPage(chemin);
+            },
+          }
+        : undefined,
+    [lu, page, ancre, setPage]
+  );
 
   const source = useMemo(() => (lu ? creerSource(lu.texte) : null), [lu]);
   const type = lu ? typeDuDocument(lu.texte) : null;
@@ -119,7 +151,7 @@ export function LectureDocument({
       ) : !source || !lu ? (
         <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-muted-foreground" />
       ) : (
-        <VisionneuseMarkdown source={source} images={lu.images} encadres={encadres} lecture className="mx-4 mb-4 min-h-0 flex-1 rounded-md border border-border" />
+        <VisionneuseMarkdown key={page} source={source} images={lu.images} encadres={encadres} lecture projet={projet} className="mx-4 mb-4 min-h-0 flex-1 rounded-md border border-border" />
       )}
     </div>
   );

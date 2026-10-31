@@ -3,7 +3,8 @@ import { lmsDocumentsPublies } from '@/db/schema';
 import { jetonAuNomDe } from '@/lib/identite/jeton';
 import { stalwartInterne } from '@/lib/identite/mode';
 import type { Acteur } from '@/lib/lms/acces';
-import { ContenuRefuse, documentsDe, imagesDuDossier, leDocument, lesFiles, lireLeTexte, type Files } from '@/lib/lms/contenu';
+import { ContenuRefuse, documentsDe, imagesDuDossier, leDocument, lesFiles, lireLeTexte, type Document, type Files } from '@/lib/lms/contenu';
+import { arbreDuProjet, estUneRacine, type Projet } from '@/lib/lms/projet';
 
 /**
  * **Les documents publiés** (chantier 0.32.5) — un document de Contenu lié
@@ -108,4 +109,46 @@ export async function texteDuDocument(o: DocumentOuvert): Promise<{ texte: strin
 /** Un fichier du dossier du document, par son nom. */
 export function fichierDuDocument(o: DocumentOuvert, nom: string) {
   return imagesDuDossier(o.f, o.parentId).find((n) => n.name === nom) ?? null;
+}
+
+/**
+ * **Le projet d'un document publié** (0.32.15, lot 3) : si le document lié
+ * est une racine, l'arbre de son projet, lu dans les Files de l'auteur —
+ * les documents de son dossier et de ses sous-dossiers, et rien d'autre.
+ * Nul pour un document d'une page.
+ */
+export async function projetDuDocument(o: DocumentOuvert, texteDeLaRacine: string): Promise<{ projet: Projet; documents: Map<string, Document> } | null> {
+  if (!estUneRacine(texteDeLaRacine)) return null;
+  const racine = documentsDe(o.f).find((d) => d.id === o.id);
+  if (!racine) return null;
+  const prefixe = racine.chemin ? `${racine.chemin}/` : '';
+  const documents = new Map<string, Document>();
+  for (const d of documentsDe(o.f)) {
+    const complet = `${d.chemin ? `${d.chemin}/` : ''}${d.nom.replace(/\.md$/i, '')}`;
+    if (d.id !== racine.id && complet.startsWith(prefixe)) documents.set(complet.slice(prefixe.length), d);
+  }
+  const textes = new Map<string, string>();
+  const projet = await arbreDuProjet(texteDeLaRacine, {
+    documents: async () => [...documents.keys()].map((c) => `${c}.md`),
+    lire: async (chemin) => {
+      const d = documents.get(chemin);
+      if (!d) return null;
+      const lu = textes.get(d.id) ?? (await lireLeTexte(o.acteur, o.f, d.id).catch(() => null));
+      if (lu !== null) textes.set(d.id, lu);
+      return lu;
+    }
+  });
+  return { projet, documents };
+}
+
+/**
+ * **Une page du projet**, ouverte comme un document : seulement si le
+ * sommaire de la racine la nomme — le reste des Files de l'auteur ne passe
+ * pas. Le chemin vide est la racine elle-même.
+ */
+export function laPageDuProjet(o: DocumentOuvert, p: { projet: Projet; documents: Map<string, Document> }, chemin: string): DocumentOuvert | null {
+  if (!chemin) return o;
+  if (!p.projet.ordre.some((x) => x.chemin === chemin && x.trouvee)) return null;
+  const d = p.documents.get(chemin);
+  return d ? { ...o, id: d.id, nom: d.nom, parentId: d.parentId } : null;
 }

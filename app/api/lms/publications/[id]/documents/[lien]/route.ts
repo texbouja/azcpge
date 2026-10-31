@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { leDocumentLu } from '@/lib/lms/document-route';
-import { texteDuDocument } from '@/lib/lms/documents-publies';
+import { laPageDuProjet, projetDuDocument, texteDuDocument } from '@/lib/lms/documents-publies';
 import { echec } from '@/lib/lms/reponses';
 
 type Contexte = { params: Promise<{ id: string; lien: string }> };
@@ -8,15 +8,22 @@ type Contexte = { params: Promise<{ id: string; lien: string }> };
 /**
  * GET /api/lms/publications/<id>/documents/<lien> — **un document publié**
  * (0.32.5) : son texte tel qu'il est enregistré, et les noms des fichiers de
- * son dossier. Jamais gardé en cache : il vit.
+ * son dossier. Jamais gardé en cache : il vit. Une racine de projet
+ * (0.32.15) rend aussi l'arbre du projet ; `?page=` en lit une page.
  */
 export async function GET(request: NextRequest, contexte: Contexte) {
   const { id, lien } = await contexte.params;
   try {
     const c = await leDocumentLu(request, id, lien);
     if ('reponse' in c) return c.reponse;
-    const { texte, fichiers } = await texteDuDocument(c.ouvert);
-    return NextResponse.json({ nom: c.ouvert.nom, texte, fichiers }, { headers: { 'Cache-Control': 'no-store' } });
+    // Un projet en plusieurs pages (0.32.15) : `?page=` en ouvre une, que le sommaire de la racine nomme.
+    const demandee = request.nextUrl.searchParams.get('page') ?? '';
+    const racine = await texteDuDocument(c.ouvert);
+    const p = await projetDuDocument(c.ouvert, racine.texte);
+    const page = p ? laPageDuProjet(c.ouvert, p, demandee) : demandee ? null : c.ouvert;
+    if (!page) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+    const { texte, fichiers } = page === c.ouvert ? racine : await texteDuDocument(page);
+    return NextResponse.json({ nom: page.nom, texte, fichiers, ...(p ? { projet: p.projet, page: demandee, racine: c.ouvert.nom } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     return echec(error);
   }
