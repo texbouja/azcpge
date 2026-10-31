@@ -17,13 +17,20 @@ export async function notifierLArticle(
   await notifierLesEleves(eleves, { titre: a.rubrique === 'tutoriel' ? 'Tutoriel' : 'Article', texte: a.titre, lien: `/mur/${ou}/${a.id}` }, `article:${a.id}`, { auteur: a.auteur });
 }
 
-/** **Un sujet de concours qui paraît** (0.04.8) : les élèves de sa filière ; tous, s'il n'en a pas. */
+/**
+ * **Un sujet de concours qui paraît** (0.04.8). Il n'a pas de cibles : la
+ * filière qu'il porte est celle du concours (PSI, PC…), non celle de qui le
+ * lit. Il va donc aux classes scientifiques — les élèves MP —, et un sujet
+ * ECS aux élèves ECS (Sadik, 31 oct.).
+ */
+export const filieresDuSujet = (filiere: string | null): string[] => (filiere?.trim().toUpperCase() === 'ECS' ? ['ECS'] : ['MP']);
+
 export async function notifierLeSujet(
   base: ReturnType<typeof baseSis>,
   annee: string,
   s: { id: string; matiere: string; concours: string; filiere: string | null; session: number; epreuve: string; auteur: string }
 ): Promise<number> {
-  const eleves = await elevesDesFilieres(base, annee, { filieres: s.filiere ? [s.filiere] : [], annees: [] });
+  const eleves = await elevesDesFilieres(base, annee, { filieres: filieresDuSujet(s.filiere), annees: [] });
   return notifierLesEleves(
     eleves,
     { titre: `Sujet de concours · ${s.matiere}`, texte: [s.concours, s.filiere, String(s.session), s.epreuve].filter(Boolean).join(' · '), lien: `/mur/sujets/${idDeLaMatiere(s.matiere)}` },

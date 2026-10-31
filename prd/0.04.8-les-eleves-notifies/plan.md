@@ -31,7 +31,7 @@ non : le courrier reste le choix de l'auteur.
 | une publication du LMS (aussitôt, ou à son heure par le minuteur) | les élèves des classes visées, chacun vers le cours de sa classe ; les élèves membres des activités visées — pas leurs animateurs | la publication |
 | une annonce du Mur | les élèves de son public (classes, nommés) — pas les professeurs nommés | l'annonce |
 | un article, un tutoriel (publié d'emblée, ou un brouillon qui paraît) | les élèves de son public : ses filières et années du cycle, tous si rien n'est coché | l'article |
-| un sujet de concours publié | les élèves de sa filière ; tous, s'il n'en a pas | les sujets de la matière |
+| un sujet de concours publié | les élèves MP — la filière du sujet est celle du concours (PSI, PC…) ; un sujet ECS, les élèves ECS (Sadik, 31 oct.) | les sujets de la matière |
 
 L'auteur n'est jamais notifié de sa propre publication.
 

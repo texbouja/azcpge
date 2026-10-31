@@ -5,7 +5,7 @@ import type { ContexteDeTache } from '@/lib/taches/contexte';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { dejaNotifie, elevesDesFilieres, elevesDuPublic, notifierLesEleves } from '@/lib/notifications/aux-eleves';
-import { notifierLArticle, notifierLeSujet } from '@/lib/notifications/articles';
+import { filieresDuSujet, notifierLArticle, notifierLeSujet } from '@/lib/notifications/articles';
 import { notifierLaPublication } from '@/lib/lms/publications';
 import { lireLAnnonce } from '@/lib/lms/annonces';
 
@@ -79,7 +79,7 @@ export async function notifierLeRetard({ pourDeVrai, journal, parametres }: Cont
     .from(lmsSujetsProposes)
     .where(and(eq(lmsSujetsProposes.etat, 'publiee'), isNotNull(lmsSujetsProposes.decideLe), gte(lmsSujetsProposes.decideLe, depuis)));
   for (const s of sujets) {
-    const n = (await elevesDesFilieres(base, annee, { filieres: s.filiere ? [s.filiere] : [], annees: [] })).length;
+    const n = (await elevesDesFilieres(base, annee, { filieres: filieresDuSujet(s.filiere), annees: [] })).length;
     await dire(`sujet:${s.id}`, `Sujet · ${s.concours} ${s.session} — ${s.epreuve}`, n, () => notifierLeSujet(base, annee, s));
   }
 
