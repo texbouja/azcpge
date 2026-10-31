@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, FileQuestion, Globe, Loader2, Plus, Send, Undo2, X } from "lucide-react";
+import { Check, FileQuestion, Globe, Loader2, Pencil, Plus, Send, Undo2, X } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import { IconePdf } from "@/components/icons";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -58,6 +59,8 @@ export function PropositionsDeSujets({ matiere, chapitresConnus }: { matiere: st
   // `?propositions=1` : la tâche de *Mes tâches* ouvre la file ; `mes` : les siennes.
   const [panneau, setPanneau] = useEtatDeLEcran("propositions");
   const [formulaire, setFormulaire] = useState(false);
+  /** La proposition qu'on modifie (0.64.2) : le formulaire s'ouvre rempli. */
+  const [aModifier, setAModifier] = useState<Proposition | null>(null);
 
   const charger = useCallback(async () => {
     const r = await apiFetch("/api/lms/sujets/propositions", { headers: getActiveAccountSlotHeaders() }).catch(() => null);
@@ -93,15 +96,21 @@ export function PropositionsDeSujets({ matiere, chapitresConnus }: { matiere: st
         )}
       </div>
 
-      {panneau === "mes" && <MesPropositions propositions={miennes} onChange={charger} />}
+      {panneau === "mes" && <MesPropositions propositions={miennes} onChange={charger} onModifier={setAModifier} />}
       {panneau === "1" && lues.valider && <PropositionsAValider propositions={aValider} onChange={charger} />}
-      {formulaire && (
+      {(formulaire || aModifier) && (
         <FormulaireDeProposition
+          key={aModifier?.id ?? "nouvelle"}
           matiere={matiere}
           chapitresConnus={chapitresConnus}
-          onFerme={() => setFormulaire(false)}
+          existante={aModifier}
+          onFerme={() => {
+            setFormulaire(false);
+            setAModifier(null);
+          }}
           onFait={() => {
             setFormulaire(false);
+            setAModifier(null);
             setPanneau("mes");
             void charger();
           }}
@@ -112,13 +121,41 @@ export function PropositionsDeSujets({ matiere, chapitresConnus }: { matiere: st
 }
 
 /** **Proposer un sujet** : la fiche, le résumé, puis le texte *Sur site* et des PDF de ses Files. */
-function FormulaireDeProposition({ matiere, chapitresConnus, onFerme, onFait }: { matiere: string; chapitresConnus: string[]; onFerme: () => void; onFait: () => void }) {
+function FormulaireDeProposition({
+  matiere,
+  chapitresConnus,
+  existante,
+  onFerme,
+  onFait,
+}: {
+  matiere: string;
+  chapitresConnus: string[];
+  /** Modifier celle-ci (0.64.2) — en attente, ou renvoyée : corrigée, elle retourne à la validation. */
+  existante?: Proposition | null;
+  onFerme: () => void;
+  onFait: () => void;
+}) {
   const t = useTranslations("lms");
-  const [f, setF] = useState({ concours: "", filiere: "", session: String(new Date().getFullYear()), epreuve: "", titre: "", resume: "" });
-  const [chapitres, setChapitres] = useState<string[]>([]);
+  const [f, setF] = useState(() =>
+    existante
+      ? { concours: existante.concours, filiere: existante.filiere ?? "", session: String(existante.session), epreuve: existante.epreuve, titre: existante.titre ?? "", resume: existante.resume }
+      : { concours: "", filiere: "", session: String(new Date().getFullYear()), epreuve: "", titre: "", resume: "" }
+  );
+  const [chapitres, setChapitres] = useState<string[]>(existante?.chapitres ?? []);
   const [chapitre, setChapitre] = useState("");
-  const [document, setDocument] = useState<DocumentLie | null>(null);
-  const [pdfs, setPdfs] = useState<Array<{ noeud: string; nom: string }>>([]);
+  const [document, setDocument] = useState<DocumentLie | null>(existante?.document ? { id: existante.document, nom: "" } : null);
+  const [pdfs, setPdfs] = useState<Array<{ noeud: string; nom: string }>>(existante?.pdfs ?? []);
+  // Le nom du texte *Sur site* d'une proposition qu'on modifie : lu dans son Contenu.
+  useEffect(() => {
+    if (!existante?.document) return;
+    void apiFetch("/api/lms/contenu", { headers: getActiveAccountSlotHeaders() })
+      .then(async (r) => (r.ok ? ((await r.json()) as { documents: Array<{ id: string; nom: string }> }).documents : []))
+      .then((docs) => {
+        const d = docs.find((x) => x.id === existante.document);
+        if (d) setDocument((v) => (v && v.id === d.id ? { id: d.id, nom: d.nom } : v));
+      })
+      .catch(() => undefined);
+  }, [existante?.document]);
   const [fautifs, setFautifs] = useState<string[]>([]);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -133,8 +170,8 @@ function FormulaireDeProposition({ matiere, chapitresConnus, onFerme, onFait }: 
     e.preventDefault();
     setEnCours(true);
     setErreur(null);
-    const r = await apiFetch("/api/lms/sujets/propositions", {
-      method: "POST",
+    const r = await apiFetch(existante ? `/api/lms/sujets/propositions/${encodeURIComponent(existante.id)}` : "/api/lms/sujets/propositions", {
+      method: existante ? "PUT" : "POST",
       headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
       body: JSON.stringify({ matiere, ...f, chapitres, document: document?.id ?? null, pdfs }),
     }).catch(() => null);
@@ -150,8 +187,9 @@ function FormulaireDeProposition({ matiere, chapitresConnus, onFerme, onFait }: 
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <form onSubmit={envoyer} className="max-h-full w-full max-w-lg space-y-3 overflow-y-auto rounded-lg border border-border bg-background p-4 shadow-xl">
         <h2 className="text-base font-semibold">
-          {t("sujets_proposer")} · {matiere}
+          {t(existante ? "sujets_modifier" : "sujets_proposer")} · {matiere}
         </h2>
+        {existante?.etat === "renvoyee" && existante.motif && <TexteEnLigne as="p" texte={existante.motif} className="max-w-[72ch] whitespace-pre-wrap rounded-md bg-amber-500/10 px-2.5 py-1.5 text-xs" />}
         <div className="grid grid-cols-2 gap-2">
           <input value={f.concours} onChange={poser("concours")} placeholder={t("sujets_champ_concours")} aria-label={t("sujets_champ_concours")} className={cn(champ, fautif("concours"))} />
           <input value={f.filiere} onChange={poser("filiere")} placeholder={t("sujets_champ_filiere")} aria-label={t("sujets_champ_filiere")} className={champ} />
@@ -204,8 +242,12 @@ function FormulaireDeProposition({ matiere, chapitresConnus, onFerme, onFait }: 
           {document && (
             <div className="flex items-center gap-2 text-sm">
               <Globe className="h-4 w-4 text-primary" />
-              <span className="min-w-0 flex-1 truncate">{document.nom.replace(/\.md$/i, "")}</span>
+              <span className="min-w-0 flex-1 truncate">{document.nom.replace(/\.md$/i, "") || t("sur_site")}</span>
               <span className="text-xs text-muted-foreground">{t("sur_site")}</span>
+              {/* Le texte se corrige dans l'éditeur, jusqu'à la décision (0.64.2). */}
+              <Link href={`/lms/editeurs/markdown?doc=${encodeURIComponent(document.id)}`} target="_blank" title={t("sujets_modifier_texte")} aria-label={t("sujets_modifier_texte")} className="rounded p-1 hover:bg-muted">
+                <Pencil className="h-4 w-4" />
+              </Link>
               <button type="button" onClick={() => setDocument(null)} aria-label={t("retirer")} className="rounded p-1 hover:bg-muted">
                 <X className="h-4 w-4" />
               </button>
@@ -238,7 +280,7 @@ function FormulaireDeProposition({ matiere, chapitresConnus, onFerme, onFait }: 
           </button>
           <button type="submit" disabled={enCours} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground disabled:opacity-50">
             {enCours ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            {t("sujets_envoyer")}
+            {t(!existante ? "sujets_envoyer" : existante.etat === "renvoyee" ? "sujets_soumettre_a_nouveau" : "enregistrer")}
           </button>
         </div>
       </form>
@@ -253,8 +295,8 @@ const PUCES: Record<Proposition["etat"], string> = {
   retiree: "bg-muted text-muted-foreground",
 };
 
-/** Ses propositions : leur état, le motif d'un renvoi, *Retirer* tant qu'elle attend. */
-function MesPropositions({ propositions, onChange }: { propositions: Proposition[]; onChange: () => Promise<void> }) {
+/** Ses propositions : leur état, le motif d'un renvoi, *Modifier* tant qu'elle attend ou après un renvoi (0.64.2), *Retirer* tant qu'elle attend. */
+function MesPropositions({ propositions, onChange, onModifier }: { propositions: Proposition[]; onChange: () => Promise<void>; onModifier: (p: Proposition) => void }) {
   const t = useTranslations("lms");
   const { dialogProps, confirm } = useConfirmDialog();
   const retirer = async (p: Proposition) => {
@@ -272,6 +314,11 @@ function MesPropositions({ propositions, onChange }: { propositions: Proposition
             {p.etat === "renvoyee" && p.motif && <TexteEnLigne as="p" texte={p.motif} className="mt-0.5 max-w-[72ch] whitespace-pre-wrap text-xs text-muted-foreground" />}
           </div>
           <span className={cn("rounded px-1.5 py-0.5 text-xs", PUCES[p.etat])}>{t(`sujets_etat_${p.etat}`)}</span>
+          {(p.etat === "en_attente" || p.etat === "renvoyee") && (
+            <button type="button" onClick={() => onModifier(p)} title={t("sujets_modifier")} aria-label={t("sujets_modifier")} className="rounded p-1 hover:bg-muted">
+              <Pencil className="h-4 w-4" />
+            </button>
+          )}
           {p.etat === "en_attente" && (
             <button type="button" onClick={() => void retirer(p)} title={t("sujets_retirer")} aria-label={t("sujets_retirer")} className="rounded p-1 hover:bg-muted">
               <X className="h-4 w-4" />

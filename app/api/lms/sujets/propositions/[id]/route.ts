@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { echec } from '@/lib/lms/reponses';
 import { tracer } from '@/lib/sis/trace';
-import { laProposition, leFichier, publier, renvoyer, retirer } from '@/lib/lms/sujets-proposes-en-base';
+import { laProposition, leFichier, modifier, publier, renvoyer, retirer } from '@/lib/lms/sujets-proposes-en-base';
+import { lireLaProposition } from '@/lib/lms/sujets-proposes';
 import { lActeurDesPropositions, refusDeProposition } from '@/lib/lms/sujets-proposes-route';
 
 /**
@@ -10,6 +11,8 @@ import { lActeurDesPropositions, refusDeProposition } from '@/lib/lms/sujets-pro
  * - GET : un de ses fichiers, lu dans les Files de l'auteur — le texte du
  *   `.md` (`?pdf=` absent), ou un PDF (`?pdf=<nœud>`). À l'auteur et à qui
  *   valide : l'aperçu avant de décider.
+ * - PUT : l'auteur la modifie — fiche et fichiers — tant qu'elle attend, ou
+ *   après un renvoi : elle retourne alors à la validation (0.64.2).
  * - DELETE : l'auteur la retire, tant qu'elle attend.
  * - POST `{ geste: 'publier' }` ou `{ geste: 'renvoyer', motif }` : qui valide.
  */
@@ -24,6 +27,22 @@ export async function GET(request: NextRequest, contexte: Contexte) {
     const lu = await leFichier(e.acteur, p, request.nextUrl.searchParams.get('pdf'));
     if ('texte' in lu) return NextResponse.json({ texte: lu.texte });
     return new NextResponse(lu.octets, { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(lu.nom)}` } });
+  } catch (error) {
+    return refusDeProposition(error) ?? echec(error);
+  }
+}
+
+export async function PUT(request: NextRequest, contexte: Contexte) {
+  try {
+    const e = await lActeurDesPropositions(request);
+    if ('reponse' in e) return e.reponse;
+    if (!e.proposer) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+    const id = (await contexte.params).id;
+    const lu = lireLaProposition((await request.json().catch(() => ({}))) as Record<string, unknown>);
+    if (!lu.ok) return NextResponse.json({ error: 'champs_manquants', champs: lu.champs }, { status: 400 });
+    const { resoumise } = await modifier(e.acteur, id, lu.proposition);
+    await tracer({ sujet: e.acteur.adresse, role: 'tutor', genre: 'ecriture', objet: 'sujet_propose', objetId: id, detail: resoumise ? 'corrigée, soumise à nouveau' : 'modifiée par son auteur' });
+    return NextResponse.json({ ok: true, resoumise });
   } catch (error) {
     return refusDeProposition(error) ?? echec(error);
   }

@@ -4549,7 +4549,10 @@
     "annonce_retiree": "Announcement removed",
     "article_retire": "Article removed",
     "programme_avertir_titre": "Publish the programme?",
-    "programme_avertir": "A notice goes to the students concerned. It cannot be recalled."
+    "programme_avertir": "A notice goes to the students concerned. It cannot be recalled.",
+    "sujets_modifier": "Edit the proposal",
+    "sujets_modifier_texte": "Edit the text in the editor",
+    "sujets_soumettre_a_nouveau": "Submit again"
   },
   "sis": {
     "ecran_taches": "My tasks",

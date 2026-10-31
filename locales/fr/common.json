@@ -4549,7 +4549,10 @@
     "annonce_retiree": "Annonce retirée",
     "article_retire": "Article retiré",
     "programme_avertir_titre": "Publier le programme ?",
-    "programme_avertir": "Un avis part aux élèves concernés. Il ne se reprend pas."
+    "programme_avertir": "Un avis part aux élèves concernés. Il ne se reprend pas.",
+    "sujets_modifier": "Modifier la proposition",
+    "sujets_modifier_texte": "Modifier le texte dans l’éditeur",
+    "sujets_soumettre_a_nouveau": "Soumettre à nouveau"
   },
   "sis": {
     "ecran_taches": "Mes tâches",

@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { lmsSujetsProposes } from '@/db/schema';
 import type { Acteur } from '@/lib/lms/acces';
 import { auNomDe } from '@/lib/lms/documents-publies';
@@ -55,6 +55,28 @@ export async function lesPropositions(acteur: Acteur, valider: boolean) {
     valider ? b.select().from(lmsSujetsProposes).where(eq(lmsSujetsProposes.etat, 'en_attente')).orderBy(lmsSujetsProposes.proposeLe) : Promise.resolve([])
   ]);
   return { miennes: miennes.filter((p) => p.etat !== 'retiree'), aValider };
+}
+
+/**
+ * **Modifier la sienne** (0.64.2) — sa fiche et ses fichiers, tant qu'elle
+ * attend ; une proposition renvoyée, corrigée, retourne à la validation :
+ * elle reprend sa place en fin de file, son motif levé. Une proposition
+ * décidée entre-temps (publiée) ne se modifie plus.
+ */
+export async function modifier(acteur: Acteur, id: string, p: PropositionLue): Promise<{ resoumise: boolean }> {
+  const avant = await laProposition(acteur, id);
+  if (avant.auteur !== acteur.adresse) throw new PropositionRefusee('introuvable');
+  if (avant.etat !== 'en_attente' && avant.etat !== 'renvoyee') throw new PropositionRefusee('deja_decidee');
+  if (!aSesFichiers(await lesFiles(acteur), p)) throw new PropositionRefusee('fichier_hors_portee');
+  const resoumise = avant.etat === 'renvoyee';
+  const faits = await acteur.base
+    .update(lmsSujetsProposes)
+    .set({ ...p, matiere: avant.matiere, etat: 'en_attente', motif: null, decideLe: null, decidePar: null, ...(resoumise ? { proposeLe: new Date() } : {}) })
+    .where(and(eq(lmsSujetsProposes.id, id), eq(lmsSujetsProposes.auteur, acteur.adresse), inArray(lmsSujetsProposes.etat, ['en_attente', 'renvoyee'])))
+    .returning({ id: lmsSujetsProposes.id });
+  // Publiée entre la lecture et l'écriture : la décision l'emporte.
+  if (!faits.length) throw new PropositionRefusee('deja_decidee');
+  return { resoumise };
 }
 
 /** Retirer la sienne, tant qu'elle attend. */
