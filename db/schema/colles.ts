@@ -12,6 +12,27 @@ import { periodes } from './temps';
 import type { NotionDuCahier } from './cahier';
 
 /**
+ * **Une grille de colle** (0.22.12, migration 0161) — une matière peut en
+ * avoir plusieurs, une par type de colle (Sadik, 31 oct.). Une seule est
+ * la grille par défaut ; le nom est ce que la Direction a écrit, rien pour
+ * la grille unique d'une matière.
+ */
+export const collesGrilles = pgTable(
+  'colles_grilles',
+  {
+    id: text('id').primaryKey(),
+    annee: text('annee').notNull(),
+    matiereId: text('matiere_id')
+      .notNull()
+      .references(() => matieres.id),
+    nom: text('nom'),
+    parDefaut: boolean('par_defaut').notNull().default(false),
+    creeLe: instant('cree_le').notNull().defaultNow()
+  },
+  (table) => [index('colles_grilles_matiere').on(table.annee, table.matiereId)]
+);
+
+/**
  * **Une rubrique de la grille des colles** — « maîtrise du cours », sur 8.
  *
  * **La note d'une colle est la somme des rubriques** : aucune colonne de
@@ -27,13 +48,16 @@ export const grilleColles = pgTable(
     matiereId: text('matiere_id')
       .notNull()
       .references(() => matieres.id),
+    /** Sa grille (0161) ; vide pour une rubrique écrite par le code d'avant. */
+    grilleId: text('grille_id').references(() => collesGrilles.id),
     rang: integer('rang').notNull(),
     libelle: text('libelle').notNull(),
     maximum: numeric('maximum', { precision: 5, scale: 2 }).notNull()
   },
   (table) => [
-    unique('grille_colles_unique').on(table.annee, table.matiereId, table.libelle),
-    index('grille_colles_matiere').on(table.annee, table.matiereId, table.rang)
+    unique('grille_colles_unique_par_grille').on(table.grilleId, table.libelle),
+    index('grille_colles_matiere').on(table.annee, table.matiereId, table.rang),
+    index('grille_colles_grille').on(table.grilleId, table.rang)
   ]
 );
 
@@ -319,6 +343,23 @@ export const collesEvaluationsNotes = pgTable(
     note: numeric('note', { precision: 5, scale: 2 }).notNull()
   },
   (table) => [primaryKey({ columns: [table.evaluationId, table.rubriqueId] })]
+);
+
+/**
+ * **La grille d'une colle** (0.22.12, migration 0161) — choisie par son
+ * colleur, posée à la première fiche : toutes les fiches de la colle notent
+ * avec elle. Pas de clé vers le créneau, comme l'évaluation.
+ */
+export const collesGrillesChoisies = pgTable(
+  'colles_grilles_choisies',
+  {
+    creneauId: text('creneau_id').notNull(),
+    semaine: date('semaine', { mode: 'string' }).notNull(),
+    grilleId: text('grille_id')
+      .notNull()
+      .references(() => collesGrilles.id)
+  },
+  (table) => [primaryKey({ columns: [table.creneauId, table.semaine] })]
 );
 
 /** **La clôture de l'évaluation d'une colle** (0.22, lot 7.1, migration 0079), par son colleur. */
