@@ -41,6 +41,10 @@ export function LmsArticleModale({
   const [titre, setTitre] = useState("");
   const [resume, setResume] = useState("");
   const [texte, setTexte] = useState("");
+  /** **Lié à Contenu** (0.32.15) : un document de l'auteur, lu vivant, au lieu du texte. */
+  const [documentLie, setDocumentLie] = useState<string | null>(null);
+  const [lie, setLie] = useState(false);
+  const [contenu, setContenu] = useState<Array<{ id: string; nom: string; chemin: string }> | null>(null);
   /** L'éditeur prend son texte à sa création : il attend celui de l'article à modifier. */
   const [pret, setPret] = useState(!modifier);
   const [publie, setPublie] = useState(false);
@@ -60,7 +64,10 @@ export function LmsArticleModale({
         const a = (await r.json()) as ArticleLu;
         setTitre(a.titre);
         setResume(a.resume);
-        setTexte(a.texte);
+        if (a.documentLie) {
+          setLie(true);
+          setDocumentLie(a.documentLie);
+        } else setTexte(a.texte);
         setPublie(!!a.publieLe);
         if (offerts) {
           setFilieres(a.public?.filieres.length ? a.public.filieres : offerts.filieres);
@@ -72,6 +79,14 @@ export function LmsArticleModale({
     // `offerts` arrive avec la première page du blog ; il ne relance pas la lecture.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modifier]);
+
+  // Les documents de l'auteur, pour le lier : lus à la première demande.
+  useEffect(() => {
+    if (!lie || contenu) return;
+    apiFetch("/api/lms/contenu", { headers: getActiveAccountSlotHeaders() })
+      .then(async (r) => setContenu(r.ok ? ((await r.json()) as { documents: Array<{ id: string; nom: string; chemin: string }> }).documents : []))
+      .catch(() => setContenu([]));
+  }, [lie, contenu]);
 
   // Les fichiers (0.66) : envoyés une fois l'article écrit ; un nouvel essai le modifie, sans le recréer.
   const pieces = usePiecesDuMur("article", modifier ?? null);
@@ -86,7 +101,7 @@ export function LmsArticleModale({
       const r = await apiFetch(cible ? `/api/lms/blog/${cible}` : "/api/lms/blog", {
         method: cible ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({ titre, resume, texte, publier, rubrique, ...(offerts ? { filieres, annees } : {}) }),
+        body: JSON.stringify({ titre, resume, ...(lie ? { document: documentLie } : { texte }), publier, rubrique, ...(offerts ? { filieres, annees } : {}) }),
       });
       const c = (await r.json().catch(() => ({}))) as { id?: string; error?: string; champs?: string[] };
       if (r.ok) {
@@ -107,7 +122,7 @@ export function LmsArticleModale({
     }
   };
 
-  const incomplet = !titre.trim() || !resume.trim() || !texte.trim();
+  const incomplet = !titre.trim() || !resume.trim() || (lie ? !documentLie : !texte.trim());
   const cleErreur = erreur ? `erreur_${erreur}` : null;
   const libelle = (cle: string, cleChamp: string) => (
     <span className={cn("text-xs", fautifs.includes(cleChamp) ? "text-red-500" : "text-muted-foreground")}>{t(cle)}</span>
@@ -175,10 +190,36 @@ export function LmsArticleModale({
                 <textarea value={resume} onChange={(e) => setResume(e.target.value)} maxLength={RESUME_MAX} rows={2} required className={champ} />
               </label>
               <div className="space-y-1">
-                {libelle("champ_texte", "texte")}
-                <div className={cn("overflow-hidden rounded-md border", fautifs.includes("texte") ? "border-red-500" : "border-border")}>
-                  <EditeurMarkdown valeur={texte} onChange={setTexte} />
+                <div className="flex flex-wrap items-center gap-2">
+                  {libelle("champ_texte", "texte")}
+                  <div role="tablist" className="ms-auto inline-flex rounded-md border border-border p-0.5 text-xs">
+                    {([false, true] as const).map((v) => (
+                      <button key={String(v)} type="button" role="tab" aria-selected={lie === v} onClick={() => setLie(v)} className={cn("rounded px-2 py-0.5", lie === v ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
+                        {t(v ? "article_document_de_contenu" : "article_texte")}
+                      </button>
+                    ))}
+                  </div>
                 </div>
+                {lie ? (
+                  <select
+                    value={documentLie ?? ""}
+                    onChange={(e) => setDocumentLie(e.target.value || null)}
+                    title={t("article_document_aide")}
+                    className={cn(champ, fautifs.includes("document") && "border-red-500")}
+                  >
+                    <option value="">{contenu === null ? "…" : t("article_document_choisir")}</option>
+                    {documentLie && contenu && !contenu.some((d) => d.id === documentLie) && <option value={documentLie}>{t("article_document_absent")}</option>}
+                    {(contenu ?? []).map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {`${d.chemin ? `${d.chemin}/` : ""}${d.nom.replace(/\.md$/i, "")}`}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className={cn("overflow-hidden rounded-md border", fautifs.includes("texte") ? "border-red-500" : "border-border")}>
+                    <EditeurMarkdown valeur={texte} onChange={setTexte} />
+                  </div>
+                )}
               </div>
               <ChampsDesPieces pieces={pieces} />
             </>

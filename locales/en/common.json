@@ -4535,7 +4535,14 @@
     "sujets_copie_impossible": "The address could not be copied.",
     "evaluation_grille": "Grid",
     "evaluation_grille_confirmer": "Changing the grid clears the marks already entered for this oral. Continue?",
-    "erreur_grille_inconnue": "Unknown grid"
+    "erreur_grille_inconnue": "Unknown grid",
+    "article_texte": "Text",
+    "article_document_de_contenu": "Content document",
+    "article_document_aide": "Read as saved in your Content; a multi-page project reads with its table",
+    "article_document_choisir": "Document…",
+    "article_document_absent": "Document not found",
+    "erreur_document_introuvable": "Document not found in your Content",
+    "article_document_disparu": "The linked document is no longer in its author’s Content."
   },
   "sis": {
     "ecran_taches": "My tasks",

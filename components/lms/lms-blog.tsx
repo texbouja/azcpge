@@ -5,13 +5,15 @@ import { useTranslations } from "next-intl";
 import { ArrowLeft, Download, Loader2, MessageSquare, Pencil, Pin, PinOff, Plus, Search, Trash2 } from "lucide-react";
 import { OeilPdf, enregistrerLeBlob } from "@/components/lms/lecture-pdf";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { apiFetch } from "@/lib/browser-navigation";
+import { apiFetch, getPathPrefix } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { cleDEtiquette, MOTIF_D_ETIQUETTE } from "@/lib/lms/etiquettes";
 import { Fil } from "@/components/fils/fil";
-import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
+import { VisionneuseMarkdown, type ProjetALire } from "@/components/lms/visionneuse-markdown";
+import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
+import { fichiersAppeles } from "@/lib/lms/fichiers-appeles";
 import { creerSource } from "@/lib/lms/source-de-texte";
 import { adresseDuFichier, imagesDuMur, liensDuMur, ListeDesPieces } from "@/components/lms/pieces-du-mur";
 import { HREF_MUR_ARTICLES, HREF_MUR_TUTORIELS } from "@/lib/mur/adresses";
@@ -436,11 +438,14 @@ function LectureDArticle({
   const [encadres, setEncadres] = useState<TypeDEncadre[] | undefined>(undefined);
   const [compose, setCompose] = useState(false);
 
+  /** La page d'un projet lié (0.32.15), dans l'adresse ; vide : sa racine. */
+  const [page, setPage] = useEtatDeLEcran("page");
+  const [ancre, setAncre] = useState<string | null>(null);
   const relire = useCallback(async () => {
-    const r = await apiFetch(`/api/lms/blog/${id}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
+    const r = await apiFetch(`/api/lms/blog/${id}${page ? `?page=${encodeURIComponent(page)}` : ""}`, { headers: getActiveAccountSlotHeaders() }).catch(() => null);
     if (!r?.ok) return setErreur(true);
     setA((await r.json()) as ArticleLu);
-  }, [id]);
+  }, [id, page]);
   useEffect(() => {
     void relire();
   }, [relire, version]);
@@ -456,7 +461,31 @@ function LectureDArticle({
 
   const texte = a?.texte;
   const source = useMemo(() => (texte === undefined ? null : creerSource(texte)), [texte]);
-  const images = useMemo(() => (a ? imagesDuMur("article", a.id, a.fichiers, a.illustration) : undefined), [a]);
+  const images = useMemo(() => {
+    if (!a) return undefined;
+    const murales = imagesDuMur("article", a.id, a.fichiers, a.illustration);
+    // Lié à Contenu (0.32.15) : les images du dossier de la page lue, au nom de l'auteur.
+    for (const nom of a.document ? fichiersAppeles(a.texte, a.document.fichiers) : []) {
+      murales.set(nom, `${getPathPrefix()}/api/lms/blog/${a.id}/document/${encodeURIComponent(nom)}${a.document?.page ? `?page=${encodeURIComponent(a.document.page)}` : ""}`);
+    }
+    return murales;
+  }, [a]);
+  const projet = useMemo<ProjetALire | undefined>(
+    () =>
+      a?.document?.projet
+        ? {
+            arbre: a.document.projet,
+            courante: a.document.page,
+            nomDeLaRacine: a.document.nom.replace(/\.md$/i, ""),
+            ancre,
+            ouvrir: (chemin, voulue) => {
+              setAncre(voulue ?? null);
+              setPage(chemin);
+            },
+          }
+        : undefined,
+    [a, ancre, setPage]
+  );
   const liens = useMemo(() => (a ? liensDuMur("article", a.id, a.fichiers) : undefined), [a]);
 
   /** **Le PDF** : celui d'un document des éditeurs (0.32). */
@@ -513,6 +542,8 @@ function LectureDArticle({
         <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t("indisponible")}</p>
       ) : !a || !source ? (
         <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-muted-foreground" />
+      ) : a.document === null ? (
+        <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t("article_document_disparu")}</p>
       ) : (
         <div
           className="flex min-h-0 flex-1 flex-col"
@@ -522,11 +553,13 @@ function LectureDArticle({
           }}
         >
           <VisionneuseMarkdown
+            key={a.document?.page ?? ""}
             source={source}
             images={images}
             liens={liens}
             encadres={encadres}
             lecture
+            projet={projet}
             className="mx-4 mb-4 min-h-0 flex-1 rounded-md border border-border"
             apresRendu={etiquettesCliquables}
             avant={

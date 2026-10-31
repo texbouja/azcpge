@@ -38,6 +38,9 @@ describe('ce que l’auteur écrit (0.36)', () => {
     expect(lireLEcrit({ resume: 'r', texte: 't' })).toEqual({ manque: 'titre' });
     expect(lireLEcrit({ titre: 'T', resume: '  ', texte: 't' })).toEqual({ manque: 'resume' });
     expect(lireLEcrit({ titre: 'T', resume: 'r' })).toEqual({ manque: 'texte' });
+    // Lié à Contenu (0.32.15) : le document tient lieu de texte, et rien ne s'écrit à côté.
+    expect(lireLEcrit({ titre: 'T', resume: 'r', document: 'n7', texte: 'ignoré' })).toMatchObject({ texte: '', document: 'n7' });
+    expect(lireLEcrit({ titre: 'T', resume: 'r', texte: 't' })).not.toHaveProperty('document');
   });
   it('le résumé : une ligne, trois cents caractères au plus ; publier se dit', () => {
     const e = lireLEcrit({ titre: ' T ', resume: `a\n\nb ${'x'.repeat(400)}`, texte: 't', publier: true });

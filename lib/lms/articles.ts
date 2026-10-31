@@ -162,6 +162,10 @@ export interface Ecrit {
   rubrique: Rubrique;
   /** À qui il s'adresse ; vide, tout le centre (27 oct.). */
   public?: PublicDArticle;
+  /** Le document lié dans le Contenu de l'auteur (0.32.15) : il tient lieu de texte. */
+  document?: string;
+  /** Le texte du document lié, d'où se tirent les étiquettes ; il ne s'enregistre pas. */
+  texteDuDocument?: string;
 }
 
 /** Le titre, le résumé, le texte, bornés ; le champ qui manque, s'il en manque un. Pur. */
@@ -169,10 +173,12 @@ export function lireLEcrit(corps: Record<string, unknown>): Ecrit | { manque: 't
   const titre = typeof corps.titre === 'string' ? corps.titre.trim().slice(0, 200) : '';
   const resume = typeof corps.resume === 'string' ? corps.resume.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
   const texte = typeof corps.texte === 'string' ? corps.texte.trim().slice(0, 50000) : '';
+  // Un document de Contenu tient lieu de texte (0.32.15) : rien ne s'écrit à côté.
+  const document = typeof corps.document === 'string' && corps.document.trim() ? corps.document.trim().slice(0, 200) : undefined;
   if (!titre) return { manque: 'titre' };
   if (!resume) return { manque: 'resume' };
-  if (!texte) return { manque: 'texte' };
-  return { titre, resume, texte, publier: corps.publier === true, rubrique: rubriqueDe(corps.rubrique) };
+  if (!texte && !document) return { manque: 'texte' };
+  return { titre, resume, texte: document ? '' : texte, publier: corps.publier === true, rubrique: rubriqueDe(corps.rubrique), ...(document ? { document } : {}) };
 }
 
 /**
@@ -188,13 +194,13 @@ export async function enregistrer(base: Base, e: Ecrit & { id?: string; auteur: 
     if (avant) {
       await tx
         .update(lmsArticles)
-        .set({ titre: e.titre, resume: e.resume, texte: e.texte, publieLe, ...(e.public ? { filieres: e.public.filieres, annees: e.public.annees } : {}), modifieLe: avant.publieLe && publieLe ? maintenant : null, ...(publieLe ? {} : { epingleLe: null, epinglePar: null }) })
+        .set({ titre: e.titre, resume: e.resume, texte: e.texte, document: e.document ?? null, publieLe, ...(e.public ? { filieres: e.public.filieres, annees: e.public.annees } : {}), modifieLe: avant.publieLe && publieLe ? maintenant : null, ...(publieLe ? {} : { epingleLe: null, epinglePar: null }) })
         .where(eq(lmsArticles.id, id));
       await tx.delete(lmsArticlesEtiquettes).where(eq(lmsArticlesEtiquettes.articleId, id));
     } else {
-      await tx.insert(lmsArticles).values({ id, auteur: e.auteur, rubrique: e.rubrique, titre: e.titre, resume: e.resume, texte: e.texte, publieLe, filieres: e.public?.filieres ?? [], annees: e.public?.annees ?? [] });
+      await tx.insert(lmsArticles).values({ id, auteur: e.auteur, rubrique: e.rubrique, titre: e.titre, resume: e.resume, texte: e.texte, document: e.document ?? null, publieLe, filieres: e.public?.filieres ?? [], annees: e.public?.annees ?? [] });
     }
-    const etiquettes = etiquettesDuTexte(e.texte);
+    const etiquettes = etiquettesDuTexte(e.texteDuDocument ?? e.texte);
     if (etiquettes.length) await tx.insert(lmsArticlesEtiquettes).values(etiquettes.map((t) => ({ articleId: id, cle: t.cle, libelle: t.libelle })));
   });
   return id;

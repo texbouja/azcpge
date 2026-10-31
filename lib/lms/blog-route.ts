@@ -7,6 +7,7 @@ import { tempsDeLecture } from '@/lib/lms/etiquettes';
 import type { Mur } from '@/lib/lms/mur-route';
 import type { ArticleLu, ArticleVue } from '@/components/lms/types';
 import { fichiersDes } from '@/lib/lms/mur-fichiers';
+import { documentDeLArticle } from '@/lib/lms/documents-publies';
 import { publicsDuLecteur } from '@/lib/lms/public-d-article';
 
 /** Qui lit le blog : le lecteur du mur (0.36), et ce qu'il est pour le public d'un article (27 oct.). */
@@ -70,7 +71,12 @@ export async function vuesDesArticles(mur: Pick<Mur, 'base' | 'fuseau' | 'lecteu
 }
 
 /** **Un article ouvert** : sa carte, son texte, et si qui lit y commente. */
-export async function articleLu(mur: Pick<Mur, 'base' | 'fuseau' | 'lecteur'>, a: Article): Promise<ArticleLu> {
+export async function articleLu(mur: Pick<Mur, 'base' | 'fuseau' | 'lecteur'>, a: Article, page = ''): Promise<ArticleLu> {
   const [vue] = await vuesDesArticles(mur, [a]);
-  return { ...vue, texte: a.texte, commenter: gestesSurLArticle(dejaAtteint(mur), a).commenter };
+  const commenter = gestesSurLArticle(dejaAtteint(mur), a).commenter;
+  if (!a.document) return { ...vue, texte: a.texte, commenter };
+  // Lié à Contenu (0.32.15) : le document de l'auteur, lu à son nom ; la page voulue d'un projet.
+  const d = await documentDeLArticle(mur.base, a.auteur, a.document, page);
+  if (!d) return { ...vue, texte: '', commenter, document: null, documentLie: a.document };
+  return { ...vue, texte: d.lu.texte, commenter, documentLie: a.document, document: { id: a.document, nom: d.ouvert.nom, fichiers: d.lu.fichiers, projet: d.projet, page: d.projet ? page : '' } };
 }

@@ -175,3 +175,43 @@ export async function piecesAComposer(o: DocumentOuvert, texteDeLaRacine: string
   }
   return { pieces, fichiers };
 }
+
+/**
+ * **L'auteur, pour le Mur** (0.32.15, lot 5) : le Mur n'a pas d'acteur du
+ * LMS ; celui-ci agit au nom de l'auteur d'un article lié, le temps de lire
+ * son document — ses Files, et rien d'autre. Aucun droit d'écran : il ne
+ * sert qu'aux lectures de Contenu.
+ */
+export async function acteurAuNomDe(base: Acteur['base'], auteur: string): Promise<Acteur> {
+  const { jeton } = await jetonAuNomDe(auteur, 'lms-documents');
+  return {
+    base,
+    creds: { serverUrl: stalwartInterne(), authHeader: `Bearer ${jeton}`, username: auteur, hasSessionCookie: false, slot: 0, trusted: true },
+    adresse: auteur,
+    domaine: auteur.split('@')[1] ?? '',
+    fuseau: '',
+    anneeCourante: '',
+    maintenant: '',
+    tout: false,
+    publier: false,
+    administrer: false,
+    cours: [],
+    enseignes: [],
+    espaces: [],
+    lmsId: await (await import('@/lib/lms/publications')).dossierRacine(base, 'compte'),
+    origine: '',
+    cohortes: { membre: new Set(), animees: new Map() }
+  };
+}
+
+/** **Le document lié d'un article**, et la page voulue d'un projet ; nul s'il n'est plus là, ou que le sommaire ne nomme pas la page. */
+export async function documentDeLArticle(base: Acteur['base'], auteur: string, document: string, page: string) {
+  const acteur = await acteurAuNomDe(base, auteur);
+  const ouvert = await ouvrirLeDocument(acteur, auteur, document);
+  if (!ouvert) return null;
+  const racine = await texteDuDocument(ouvert);
+  const p = await projetDuDocument(ouvert, racine.texte);
+  const lue = p ? laPageDuProjet(ouvert, p, page) : page ? null : ouvert;
+  if (!lue) return null;
+  return { ouvert, racine, projet: p?.projet ?? null, page: lue, lu: lue === ouvert ? racine : await texteDuDocument(lue) };
+}

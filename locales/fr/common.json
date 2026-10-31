@@ -4535,7 +4535,14 @@
     "sujets_copie_impossible": "La copie n’a pas pu se faire.",
     "evaluation_grille": "Grille",
     "evaluation_grille_confirmer": "Changer de grille efface les notes déjà saisies pour cette colle. Continuer ?",
-    "erreur_grille_inconnue": "Grille inconnue"
+    "erreur_grille_inconnue": "Grille inconnue",
+    "article_texte": "Texte",
+    "article_document_de_contenu": "Document de Contenu",
+    "article_document_aide": "Lu tel qu’enregistré dans votre Contenu ; un projet en plusieurs pages se lit avec sa table",
+    "article_document_choisir": "Document…",
+    "article_document_absent": "Document introuvable",
+    "erreur_document_introuvable": "Document introuvable dans votre Contenu",
+    "article_document_disparu": "Le document lié n’est plus dans le Contenu de son auteur."
   },
   "sis": {
     "ecran_taches": "Mes tâches",

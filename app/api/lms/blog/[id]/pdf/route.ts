@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { documentDeLArticle, piecesAComposer } from '@/lib/lms/documents-publies';
 import { gestesSurLArticle, lireLArticle } from '@/lib/lms/articles';
 import { exigerLeMur } from '@/lib/lms/mur-route';
 import { leBlogueur } from '@/lib/lms/blog-route';
@@ -29,6 +30,21 @@ export async function GET(request: NextRequest, contexte: Contexte) {
     const article = await lireLArticle(mur.base, id);
     if (!article || !gestesSurLArticle((await leBlogueur(mur)), article).lire) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     try {
+      // Lié à Contenu (0.32.15) : le document de l'auteur — un projet entier, dans l'ordre de sa racine.
+      if (article.document) {
+        const d = await documentDeLArticle(mur.base, article.auteur, article.document, '');
+        if (!d) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+        const lu = await piecesAComposer(d.ouvert, d.racine.texte);
+        const octets = await composer(sourceDuDocument(article.titre, lu.pieces.length ? lu.pieces : '', await lePreambuleDuCentre(mur.base)), 'pdf', Object.keys(lu.fichiers).length ? lu.fichiers : undefined);
+        return new NextResponse(new Uint8Array(octets), {
+          headers: {
+            'Content-Type': 'application/pdf',
+            'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`${article.titre}.pdf`)}`,
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff'
+          }
+        });
+      }
       const types = await lireLesEncadres(mur.base).catch(() => [...ENCADRES_INTEGRES]);
       // Ses fichiers joints et son illustration (0.66), à leur place.
       const { pieces, fichiers } = await piecesPourTypst(mur.base, { genre: 'article', id }, encadresPourTypst(sansSources(sansEntete(article.texte)), types));

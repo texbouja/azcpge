@@ -3,6 +3,7 @@ import { auteursDuBlog, enregistrer, lireLEcrit, lireLeBlog, nuageDEtiquettes, r
 import { cleDEtiquette } from '@/lib/lms/etiquettes';
 import { requeteDeRecherche } from '@/lib/lms/annonces';
 import { exigerLeMur } from '@/lib/lms/mur-route';
+import { avecSonDocument } from '@/lib/lms/articles-lies';
 import { leBlogueur, nomsDes, vuesDesArticles } from '@/lib/lms/blog-route';
 import { echec } from '@/lib/lms/reponses';
 import { tracer } from '@/lib/sis/trace';
@@ -68,8 +69,10 @@ export async function POST(request: NextRequest) {
     if (!mur.ok) return mur.reponse;
     if (!mur.garde.peut('lms', 'bloguer')) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    const ecrit = lireLEcrit(corps);
-    if ('manque' in ecrit) return NextResponse.json({ error: `${ecrit.manque}_manquant`, champs: [ecrit.manque] }, { status: 400 });
+    const lu = lireLEcrit(corps);
+    if ('manque' in lu) return NextResponse.json({ error: `${lu.manque}_manquant`, champs: [lu.manque] }, { status: 400 });
+    const ecrit = await avecSonDocument(mur.base, mur.lecteur.adresse, lu);
+    if (!ecrit) return NextResponse.json({ error: 'document_introuvable', champs: ['document'] }, { status: 400 });
     const id = await enregistrer(mur.base, { ...ecrit, public: lireLePublic(corps, await publicsOfferts(mur.base, mur.anneeCourante)), auteur: mur.lecteur.adresse });
     await tracer({ sujet: mur.lecteur.adresse, role: mur.garde.session.roles[0] ?? 'inconnu', genre: 'ecriture', objet: 'lms_article', objetId: id, detail: ecrit.publier ? 'publie' : 'brouillon' });
     return NextResponse.json({ id }, { status: 201 });

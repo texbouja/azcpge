@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { lmsArticles } from '@/db/schema';
 import { enregistrer, gestesSurLArticle, lireLArticle, lireLEcrit } from '@/lib/lms/articles';
 import { exigerLeMur } from '@/lib/lms/mur-route';
+import { avecSonDocument } from '@/lib/lms/articles-lies';
 import { articleLu, leBlogueur } from '@/lib/lms/blog-route';
 import { echec } from '@/lib/lms/reponses';
 import { tracer } from '@/lib/sis/trace';
@@ -26,7 +27,8 @@ export async function GET(request: NextRequest, contexte: Contexte) {
   try {
     const lu = await lArticle(request, id);
     if ('reponse' in lu) return lu.reponse;
-    return NextResponse.json(await articleLu(lu.mur, lu.article));
+    // `?page=` : une page du projet lié (0.32.15).
+    return NextResponse.json(await articleLu(lu.mur, lu.article, request.nextUrl.searchParams.get('page') ?? ''), { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     return echec(error);
   }
@@ -41,8 +43,10 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
     const { mur, article } = lu;
     if (!lu.gestes.modifier) return NextResponse.json({ error: 'refuse' }, { status: 403 });
     const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    const ecrit = lireLEcrit(corps);
-    if ('manque' in ecrit) return NextResponse.json({ error: `${ecrit.manque}_manquant`, champs: [ecrit.manque] }, { status: 400 });
+    const lu0 = lireLEcrit(corps);
+    if ('manque' in lu0) return NextResponse.json({ error: `${lu0.manque}_manquant`, champs: [lu0.manque] }, { status: 400 });
+    const ecrit = await avecSonDocument(mur.base, article.auteur, lu0);
+    if (!ecrit) return NextResponse.json({ error: 'document_introuvable', champs: ['document'] }, { status: 400 });
     // Le public, s'il est dit ; sinon celui d'avant (27 oct.).
     const vise = 'filieres' in corps || 'annees' in corps ? lireLePublic(corps, await publicsOfferts(mur.base, mur.anneeCourante)) : undefined;
     await enregistrer(mur.base, { ...ecrit, id, auteur: article.auteur, public: vise }, article);

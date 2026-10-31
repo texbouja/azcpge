@@ -148,6 +148,14 @@ export interface ArticleVue {
 export interface ArticleLu extends ArticleVue {
   texte: string;
   commenter: boolean;
+  /**
+   * L'article lié à Contenu (0.32.15) : le document de l'auteur, lu vivant —
+   * la page lue, les fichiers de son dossier, et le projet s'il en est un.
+   * `null` : le document n'est plus là.
+   */
+  document?: { id: string; nom: string; fichiers: string[]; projet: import("@/lib/lms/projet").Projet | null; page: string } | null;
+  /** Le document lié, même quand il n'est plus là : la modale le garde. */
+  documentLie?: string;
 }
 
 /** Ce que `GET /api/lms/mur/:id` rend à l'auteur qui modifie (0.34.3). */
