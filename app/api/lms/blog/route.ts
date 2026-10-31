@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { notifierLArticle } from '@/lib/notifications/articles';
 import { auteursDuBlog, enregistrer, lireLEcrit, lireLeBlog, nuageDEtiquettes, rubriqueDe } from '@/lib/lms/articles';
 import { cleDEtiquette } from '@/lib/lms/etiquettes';
 import { requeteDeRecherche } from '@/lib/lms/annonces';
@@ -73,7 +74,10 @@ export async function POST(request: NextRequest) {
     if ('manque' in lu) return NextResponse.json({ error: `${lu.manque}_manquant`, champs: [lu.manque] }, { status: 400 });
     const ecrit = await avecSonDocument(mur.base, mur.lecteur.adresse, lu);
     if (!ecrit) return NextResponse.json({ error: 'document_introuvable', champs: ['document'] }, { status: 400 });
-    const id = await enregistrer(mur.base, { ...ecrit, public: lireLePublic(corps, await publicsOfferts(mur.base, mur.anneeCourante)), auteur: mur.lecteur.adresse });
+    const vise = lireLePublic(corps, await publicsOfferts(mur.base, mur.anneeCourante));
+    const id = await enregistrer(mur.base, { ...ecrit, public: vise, auteur: mur.lecteur.adresse });
+    // Publié d'emblée : ses élèves sont notifiés (0.04.8).
+    if (ecrit.publier) await notifierLArticle(mur.base, mur.anneeCourante, { id, titre: ecrit.titre, rubrique: ecrit.rubrique, auteur: mur.lecteur.adresse, ...vise });
     await tracer({ sujet: mur.lecteur.adresse, role: mur.garde.session.roles[0] ?? 'inconnu', genre: 'ecriture', objet: 'lms_article', objetId: id, detail: ecrit.publier ? 'publie' : 'brouillon' });
     return NextResponse.json({ id }, { status: 201 });
   } catch (error) {

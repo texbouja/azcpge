@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { elevesDuPublic, lienDAvis, notifierLesEleves } from '@/lib/notifications/aux-eleves';
 import {
   adressesDuPublic,
   courrierDAnnonce,
@@ -76,12 +77,14 @@ export async function POST(request: NextRequest) {
     // Le courrier est le porteur de notification (0.04.2). Un courrier qui
     // échoue ne retire pas l'annonce : elle est au Flux.
     const adresses = (await adressesDuPublic(mur.base, pub)).filter((a) => a !== mur.lecteur.adresse.toLowerCase());
-    const lien = pageDeLAnnonce(origineDe(request), id);
+    const lien = lienDAvis(pageDeLAnnonce(origineDe(request), id));
     if (adresses.length) {
       await expedierCourrier(creds, { destinataire: mur.lecteur.adresse, copiesCachees: adresses, ...courrierDAnnonce(titre, lien), lien }).catch((error) =>
         logger.error('LMS : le courrier de l’annonce n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' })
       );
     }
+    // Les élèves du public sont notifiés (0.04.8) ; les autres membres, non.
+    await notifierLesEleves(await elevesDuPublic(mur.base, pub), { titre: 'Annonce', texte: titre, lien: `/mur/annonces/${id}` }, `annonce:${id}`, { auteur: mur.lecteur.adresse });
     await tracer({
       sujet: mur.lecteur.adresse,
       role: mur.garde.session.roles[0] ?? 'inconnu',

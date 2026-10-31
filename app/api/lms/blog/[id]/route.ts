@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { notifierLArticle } from '@/lib/notifications/articles';
 import { eq } from 'drizzle-orm';
 import { lmsArticles } from '@/db/schema';
 import { enregistrer, gestesSurLArticle, lireLArticle, lireLEcrit } from '@/lib/lms/articles';
@@ -50,6 +51,9 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
     // Le public, s'il est dit ; sinon celui d'avant (27 oct.).
     const vise = 'filieres' in corps || 'annees' in corps ? lireLePublic(corps, await publicsOfferts(mur.base, mur.anneeCourante)) : undefined;
     await enregistrer(mur.base, { ...ecrit, id, auteur: article.auteur, public: vise }, article);
+    // Un brouillon qui paraît : ses élèves sont notifiés, une fois (0.04.8).
+    if (ecrit.publier && !article.publieLe)
+      await notifierLArticle(mur.base, mur.anneeCourante, { id, titre: ecrit.titre, rubrique: article.rubrique === 'tutoriel' ? 'tutoriel' : 'article', auteur: article.auteur, ...(vise ?? { filieres: article.filieres, annees: article.annees }) });
     await tracer({ sujet: mur.lecteur.adresse, role: mur.garde.session.roles[0] ?? 'inconnu', genre: 'ecriture', objet: 'lms_article', objetId: id, detail: ecrit.publier ? 'modifie' : 'brouillon' });
     return NextResponse.json({ ok: true });
   } catch (error) {

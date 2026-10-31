@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
+import { dejaNotifie, elevesDuPublic, lienDAvis, notifierLesEleves } from '@/lib/notifications/aux-eleves';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
 import {
@@ -382,7 +383,8 @@ export async function envoyerAvis(
   let envoyes = 0;
   for (const [classeId, adresses] of eleves) {
     if (adresses.length === 0) continue;
-    const lien = `${ctx.origine}/lms/cours/${classeId}/${pub.matiereId}`;
+    // Marqué pour l'audimat (0.04.8) : une arrivée par le courrier se distingue.
+    const lien = lienDAvis(`${ctx.origine}/lms/cours/${classeId}/${pub.matiereId}`);
     await expedierCourrier(ctx.creds, { destinataire: auteur, copiesCachees: adresses, sujet, corps: corps(lien), lien });
     envoyes += adresses.length;
   }
@@ -437,9 +439,42 @@ async function avisDePublication(ctx: Contexte, publicationId: string): Promise<
       (a) => !parClasse.has(a) && a !== pub.auteur.toLowerCase()
     );
     if (adresses.length) {
-      const lien = `${ctx.origine}/lms/activite/${cohortesVisees[0]}/p/${publicationId}`;
+      const lien = lienDAvis(`${ctx.origine}/lms/activite/${cohortesVisees[0]}/p/${publicationId}`);
       await expedierCourrier(ctx.creds, { destinataire: pub.auteur, copiesCachees: adresses, sujet, corps: corps(lien), lien });
     }
+  }
+}
+
+/**
+ * **La notification d'une publication** (0.04.8) : à ses élèves seuls — ceux
+ * des classes visées, chacun vers le cours de sa classe ; ceux des activités
+ * visées, vers l'activité. Une fois par publication.
+ */
+async function notifierLaPublication(base: Contexte['base'], publicationId: string): Promise<void> {
+  if (await dejaNotifie(`publication:${publicationId}:`)) return;
+  const [ligne] = await base
+    .select({ pub: lmsPublications, categorie: lmsCategories.nom, matiere: matieres.nom })
+    .from(lmsPublications)
+    .innerJoin(lmsCategories, eq(lmsCategories.id, lmsPublications.categorieId))
+    .innerJoin(matieres, eq(matieres.id, lmsPublications.matiereId))
+    .where(eq(lmsPublications.id, publicationId))
+    .limit(1);
+  if (!ligne) return;
+  const { pub } = ligne;
+  const [lesClasses, lesCohortes] = await Promise.all([
+    base.select({ id: lmsPublicationsClasses.classeId }).from(lmsPublicationsClasses).where(eq(lmsPublicationsClasses.publicationId, publicationId)),
+    base.select({ id: lmsPublicationsCohortes.cohorteId }).from(lmsPublicationsCohortes).where(eq(lmsPublicationsCohortes.publicationId, publicationId))
+  ]);
+  const notification = { titre: `${ligne.matiere} · ${ligne.categorie}`, texte: pub.titre };
+  const dejaVises = new Set<string>();
+  for (const { id: classeId } of lesClasses) {
+    const eleves = (await elevesDuPublic(base, { classes: [classeId] })).filter((a) => !dejaVises.has(a));
+    eleves.forEach((a) => dejaVises.add(a));
+    await notifierLesEleves(eleves, { ...notification, lien: `/lms/cours/${classeId}/${pub.matiereId}/p/${publicationId}` }, `publication:${publicationId}:${classeId}`, { auteur: pub.auteur, uneFois: false });
+  }
+  if (lesCohortes.length) {
+    const eleves = (await elevesDuPublic(base, { cohortes: lesCohortes.map((k) => k.id) })).filter((a) => !dejaVises.has(a));
+    await notifierLesEleves(eleves, { ...notification, lien: `/lms/activite/${lesCohortes[0].id}/p/${publicationId}` }, `publication:${publicationId}:activite`, { auteur: pub.auteur, uneFois: false });
   }
 }
 
@@ -462,6 +497,8 @@ export async function rendreVisible(ctx: Contexte, publicationId: string): Promi
       logger.warn('LMS : l’avis de publication n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' })
     );
   }
+  // Les élèves visés sont notifiés, « Prévenir » coché ou non (0.04.8) : le courrier reste le choix de l'auteur.
+  await notifierLaPublication(ctx.base, publicationId);
   return inconnues;
 }
 
