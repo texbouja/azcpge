@@ -10,7 +10,7 @@ import { logger } from '@/lib/logger';
 /**
  * **Le minuteur du LMS** (plan 0.20, § 9) : chaque minute, il rend visibles
  * les publications et les pièces dont l'heure murale est passée, **au nom de
- * leur auteur**, avec la clé que celui-ci a déléguée en programmant.
+ * leur auteur**, par le jeton que le socle signe pour lui (0.20.5).
  *
  * Ce qui échoue reste en attente et se retente à la minute suivante ; la
  * raison s'écrit sur la publication, où l'auteur la lit. Quand plus rien
@@ -60,14 +60,12 @@ export async function tourDeMinuteur(maintenant = new Date()): Promise<void> {
     const auteurs = new Set([...publications.map((p) => p.auteur), ...pieces.map((p) => p.auteur)]);
 
     for (const auteur of auteurs) {
-      const cle = await credentialsDeLaCle(base, auteur, serverUrl);
-      if (!cle) {
-        await base
-          .update(lmsPublications)
-          .set({ echec: 'cle_absente' })
-          .where(and(eq(lmsPublications.auteur, auteur), isNull(lmsPublications.publieeLe), isNotNull(lmsPublications.programmeePour)));
-        continue;
-      }
+      // Le jeton de l'auteur, signé par le socle (0.20.5) : plus de mot de passe d'application.
+      const cle = await credentialsDeLaCle(base, auteur, serverUrl).catch((error) => {
+        logger.warn('LMS : le jeton de l’auteur n’a pas pu se signer', { error: error instanceof Error ? error.message : 'inconnu' });
+        return null;
+      });
+      if (!cle) continue;
 
       const ctx: Contexte = { base, creds: cle.creds, lmsId, domaine: auteur.split('@')[1] ?? '', origine: cle.origine };
 
