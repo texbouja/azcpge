@@ -63,6 +63,34 @@ export interface OptionsDeRendu {
 
 const echapper = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
+/**
+ * `[[page]]`, `[[page|libellé]]`, `[[page#Titre]]` : **un lien vers une page
+ * du projet** (0.32.15). Le rendu ne sait pas dans quel projet il est : il
+ * pose la cible, et la visionneuse d'un projet en fait un lien ; hors projet,
+ * il se lit comme son libellé.
+ */
+function liensDePage(md: MarkdownIt) {
+  md.inline.ruler.before('link', 'lien_de_page', (state: StateInline, silent: boolean) => {
+    const debut = state.pos;
+    if (state.src.slice(debut, debut + 2) !== '[[' || state.src[debut - 1] === '!') return false;
+    const fin = state.src.indexOf(']]', debut + 2);
+    if (fin < 0) return false;
+    const [cible, ...libelle] = state.src.slice(debut + 2, fin).split('|');
+    if (!cible.trim() || /[[\]\n]/.test(cible) || /[[\]\n]/.test(libelle.join('|'))) return false;
+    if (!silent) {
+      const [page, ancre] = cible.split('#');
+      const jeton = state.push('lien_de_page', '', 0);
+      jeton.meta = { page: page.trim(), ancre: ancre?.trim() || null, libelle: libelle.join('|').trim() || (ancre?.trim() && !page.trim() ? ancre.trim() : page.trim()) };
+    }
+    state.pos = fin + 2;
+    return true;
+  });
+  md.renderer.rules.lien_de_page = (jetons, i) => {
+    const { page, ancre, libelle } = jetons[i].meta as { page: string; ancre: string | null; libelle: string };
+    return `<a class="md-lien-page" data-page="${echapper(page)}"${ancre ? ` data-ancre="${echapper(ancre)}"` : ''}>${echapper(libelle)}</a>`;
+  };
+}
+
 /** `![[nom]]`, `![[nom#2]]`, `![[nom|300]]`, `![[nom#2|300x200]]` : une inclusion, à sa place dans la ligne (la taille : 0.32.12). */
 function inclusions(md: MarkdownIt) {
   md.inline.ruler.before('link', 'inclusion', (state: StateInline, silent: boolean) => {
@@ -155,6 +183,7 @@ function moteur(options: OptionsDeRendu): MarkdownIt {
   const md = new MarkdownIt({ html: true, linkify: true, typographer: false });
   md.use(markdownItKatex, { katex: katexEnCache(options.macros ?? macrosDuPreambule()), throwOnError: false, enableMathBlockInHtml: true, enableMathInlineInHtml: true });
   md.use(inclusions);
+  md.use(liensDePage);
   md.core.ruler.push('vignettes', vignettes);
   md.core.ruler.push('videos', videos as never);
   // Un type du centre se nomme par son libellé ; ceux d'Obsidian gardent leur icône.

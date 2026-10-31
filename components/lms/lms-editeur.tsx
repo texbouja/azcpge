@@ -10,7 +10,8 @@ import { OeilPdf, enregistrerLeBlob } from "@/components/lms/lecture-pdf";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
-import { VisionneuseMarkdown } from "@/components/lms/visionneuse-markdown";
+import { VisionneuseMarkdown, type ProjetALire } from "@/components/lms/visionneuse-markdown";
+import { useProjetDeLEditeur } from "@/hooks/use-projet-de-l-editeur";
 import type { TypeDEncadre } from "@/lib/lms/encadres";
 import { creerSource } from "@/lib/lms/source-de-texte";
 import { FilDAriane } from "@/components/lms/fil-d-ariane";
@@ -122,6 +123,9 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
   /** **Le dernier clic l'emporte** (14 oct.) : chaque ouverture porte un numéro, une réponse dépassée ne s'affiche pas. */
   const demandeEnCours = useRef(0);
   const [chargement, setChargement] = useState(false);
+  /** Le projet du document ouvert se relit après chaque enregistrement (0.32.15). */
+  const [versionDuProjet, setVersionDuProjet] = useState(0);
+  const [ancreDuProjet, setAncreDuProjet] = useState<string | null>(null);
 
   const lister = useCallback(async () => {
     const r = await apiFetch("/api/lms/contenu", { headers: getActiveAccountSlotHeaders() }).catch(() => null);
@@ -249,12 +253,37 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
       return setEtat("echec");
     }
     enregistre.current = envoye;
+    setVersionDuProjet((v) => v + 1);
     // Une frappe pendant l'envoi reste dans le cache, à enregistrer.
     if (source.lire() === envoye) {
       oublierBrouillon(compte, ouvert.id);
       setEtat("enregistre");
     } else setEtat("modifie");
   }, [ouvert, source, compte, garderMaintenant]);
+
+  // **Le projet en plusieurs pages** (0.32.15) : la visionneuse montre le projet entier, `[[page]]` y navigue.
+  const ouvertPourLeProjet = useMemo(() => (ouvert ? { id: ouvert.id, lire: () => source.lire() } : null), [ouvert, source]);
+  const projetOuvert = useProjetDeLEditeur(documents, ouvertPourLeProjet, versionDuProjet);
+  const projetALire = useMemo<ProjetALire | undefined>(
+    () =>
+      projetOuvert
+        ? {
+            arbre: projetOuvert.arbre,
+            courante: projetOuvert.courante,
+            nomDeLaRacine: projetOuvert.nomDeLaRacine,
+            ancre: ancreDuProjet,
+            ouvrir: (chemin, ancre) => {
+              const id = projetOuvert.documentDe(chemin);
+              if (!id) return;
+              setAncreDuProjet(ancre ?? null);
+              // Le brouillon de la page quittée se garde, comme en changeant de document.
+              garderMaintenant();
+              void ouvrir(id);
+            },
+          }
+        : undefined,
+    [projetOuvert, ancreDuProjet, ouvrir, garderMaintenant]
+  );
 
   // Ctrl+S (⌘S) enregistre, où que soit le curseur.
   const enregistrerParLeClavier = useRef(enregistrer);
@@ -465,6 +494,7 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
               images={images}
               encadres={encadres}
               onRechercheInverse={allerALaSource}
+              projet={projetALire}
               className={cn("min-w-0 rounded-md border border-border", panneau !== "apercu" && "hidden md:flex")}
             />
           </div>

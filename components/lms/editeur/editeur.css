@@ -319,3 +319,8 @@
 .md-rendu .callout.callout-en-ligne .callout-title { display: inline; padding: 0; }
 .md-rendu .callout.callout-en-ligne .callout-type-label::after { content: "\00a0:"; }
 .md-rendu .callout.callout-en-ligne .callout-title-inner { font-weight: 600; }
+
+/* Un lien vers une page du projet (0.32.15) : hors projet, son libellé seul ; dans un projet, un lien. */
+.md-rendu a.md-lien-page { color: inherit; text-decoration: none; cursor: text; }
+.md-projet .md-rendu a.md-lien-page { color: var(--color-primary); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.md-projet .md-rendu a.md-lien-page[data-absente] { color: var(--color-muted-foreground); text-decoration: line-through; cursor: default; }

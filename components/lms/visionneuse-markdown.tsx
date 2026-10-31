@@ -15,6 +15,7 @@ import { Execution, type Issue } from "@/lib/lms/execution";
 import { ENCADRES_INTEGRES, feuilleDesEncadres, type TypeDEncadre } from "@/lib/lms/encadres";
 import type { Cible } from "@/lib/lms/recherche-inverse";
 import type { SourceDeTexte } from "@/lib/lms/source-de-texte";
+import { cibleDansLeProjet, type PageDuProjet, type Projet } from "@/lib/lms/projet";
 import { lancerLaVideo, preparerLesVideos } from "@/lib/medias/cadres-video";
 import "katex/dist/katex.min.css";
 import "@/components/lms/editeur/editeur.css";
@@ -164,6 +165,30 @@ function useEncadresGardes(racine: React.RefObject<HTMLElement | null>, rendu: u
   }, [racine, rendu]);
 }
 
+/** Un projet, tel que la visionneuse le parcourt. */
+export interface ProjetALire {
+  arbre: Projet;
+  /** Le chemin de la page lue, relatif au dossier de la racine ; vide pour la racine. */
+  courante: string;
+  /** Le nom du fichier racine, sans `.md` : `[[index]]` y ramène. */
+  nomDeLaRacine?: string;
+  /** Ouvre une page du projet ; `ancre`, le titre où aller. */
+  ouvrir: (chemin: string, ancre?: string) => void;
+  /** Le titre où aller dans la page qu'on vient d'ouvrir. */
+  ancre?: string | null;
+}
+
+/** Les pages du projet, à plat, chacune avec sa profondeur : l'ordre de la table. */
+function pagesAPlat(racine: PageDuProjet): Array<{ page: PageDuProjet; profondeur: number }> {
+  const sortie: Array<{ page: PageDuProjet; profondeur: number }> = [];
+  const descendre = (p: PageDuProjet, n: number) => {
+    sortie.push({ page: p, profondeur: n });
+    p.enfants.forEach((e) => descendre(e, n + 1));
+  };
+  descendre(racine, 0);
+  return sortie;
+}
+
 export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   source,
   images,
@@ -175,6 +200,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   avant,
   apres,
   apresRendu,
+  projet,
 }: {
   /** Le texte, lu à sa source (0.32.4) : la frappe ne repasse pas par ici. */
   source: SourceDeTexte;
@@ -197,6 +223,12 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   apres?: ReactNode;
   /** Appelé après chaque pose des blocs, sur le corps rendu : les `#étiquettes` d'un article s'y font cliquables (0.36). */
   apresRendu?: (corps: HTMLElement) => void;
+  /**
+   * **Le projet en plusieurs pages** (0.32.15) dont ce texte est une page :
+   * la table montre le projet entier — ses pages, et les titres de la page
+   * lue dépliés dessous —, et `[[page]]` y navigue.
+   */
+  projet?: ProjetALire;
 }) {
   const t = useTranslations("lms");
   const cadre = useRef<HTMLDivElement>(null);
@@ -306,7 +338,15 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
         setCellules((avant) => (avant.length === trouvees.length && avant.every((el, i) => el === trouvees[i]) ? avant : trouvees));
       }
       apresRenduRef.current?.(corps.current);
-      if (lecture) {
+      if (projet) {
+        // Les liens de page : vers une page du projet, ou marqués absents.
+        for (const a of Array.from(corps.current.querySelectorAll<HTMLAnchorElement>("a.md-lien-page"))) {
+          const cible = cibleDansLeProjet(projet.arbre, a.dataset.page ?? "", projet.courante, projet.nomDeLaRacine);
+          if (cible === null && a.dataset.page) a.dataset.absente = "";
+          else delete a.dataset.absente;
+        }
+      }
+      if (lecture || projet) {
         // Les titres jusqu'à `###`, nommés dans l'ordre du texte : la table se lit dans le rendu.
         const lus = Array.from(corps.current.querySelectorAll<HTMLElement>("h1, h2, h3")).map((h, i) => {
           h.id = `md-titre-${i + 1}`;
@@ -320,12 +360,12 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
         setTitres((avant) => (JSON.stringify(avant) === JSON.stringify(lus) ? avant : lus));
       }
     }
-  }, [blocs, encadres, lecture, pythonExecUrl, t]);
+  }, [blocs, encadres, lecture, pythonExecUrl, t, projet]);
 
   // Le titre où l'on lit : le dernier passé sous le haut de la zone de lecture.
   useEffect(() => {
     const zone = defile.current;
-    if (!lecture || !zone || !titres.length) return;
+    if (!(lecture || projet) || !zone || !titres.length) return;
     let attente = 0;
     const suivre = () => {
       cancelAnimationFrame(attente);
@@ -351,7 +391,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
       cancelAnimationFrame(attente);
       zone.removeEventListener("scroll", suivre);
     };
-  }, [lecture, titres, presentation]);
+  }, [lecture, projet, titres, presentation]);
 
   // Sur petit écran, la table ouverte se referme d'un clic ou d'un toucher au dehors, et à Échap :
   // en plein écran, elle couvrirait sinon les boutons du haut.
@@ -380,8 +420,37 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
     choisiJusqua.current = performance.now() + 1200;
     document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" });
   };
-  const avecTable = lecture && !presentation && titres.length > 0;
-  const table = <ListeDeTitres entrees={titres.map((x) => ({ cle: x.id, texte: x.texte, html: x.html, niveau: x.niveau, actif: x.id === titreCourant, aller: () => allerAuTitre(x.id) }))} />;
+  // **L'ancre d'une page qu'on vient d'ouvrir** (`[[page#Titre]]`) : le titre de ce nom, une fois la page rendue.
+  const ancreServie = useRef<string | null>(null);
+  useEffect(() => {
+    const ancre = projet?.ancre;
+    if (!ancre || ancreServie.current === `${projet.courante}#${ancre}` || !titres.length) return;
+    const voulu = titres.find((x) => x.texte.toLowerCase() === ancre.toLowerCase());
+    if (!voulu) return;
+    ancreServie.current = `${projet.courante}#${ancre}`;
+    allerAuTitre(voulu.id);
+  }, [projet?.ancre, projet?.courante, titres]);
+
+  const avecTable = !presentation && ((lecture && titres.length > 0) || !!projet);
+  const entreesDuProjet = projet
+    ? pagesAPlat(projet.arbre.racine).flatMap(({ page, profondeur }) => {
+        const lue = page.chemin === projet.courante;
+        const ligne = {
+          cle: `page:${page.chemin}`,
+          texte: page.titre || projet.nomDeLaRacine || "",
+          niveau: profondeur,
+          fort: true,
+          actif: lue && (!titres.length || titreCourant === titres[0]?.id),
+          absente: !page.trouvee,
+          aller: () => (lue ? (defile.current?.scrollTo({ top: 0, behavior: "smooth" }), setTableOuverte(false)) : page.trouvee && (setTableOuverte(false), projet.ouvrir(page.chemin))),
+        };
+        if (!lue) return [ligne];
+        // Sous la page lue, ses titres ; le premier `#`, s'il dit le titre de la page, ne se répète pas.
+        const siens = titres.filter((x, i) => !(i === 0 && x.niveau === 1 && x.texte === page.titre));
+        return [ligne, ...siens.map((x) => ({ cle: x.id, texte: x.texte, html: x.html, niveau: profondeur + x.niveau, actif: x.id === titreCourant, aller: () => allerAuTitre(x.id) }))];
+      })
+    : null;
+  const table = <ListeDeTitres entrees={entreesDuProjet ?? titres.map((x) => ({ cle: x.id, texte: x.texte, html: x.html, niveau: x.niveau, actif: x.id === titreCourant, aller: () => allerAuTitre(x.id) }))} />;
   const boutonDeTable = (flottant: boolean) =>
     avecTable && (
       <button
@@ -444,7 +513,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
   );
 
   return (
-    <div ref={cadre} tabIndex={-1} className={cn("md-visionneuse flex min-h-0 flex-col overflow-hidden bg-background outline-none", pleinEcran && "md-plein-ecran", className)}>
+    <div ref={cadre} tabIndex={-1} className={cn("md-visionneuse flex min-h-0 flex-col overflow-hidden bg-background outline-none", pleinEcran && "md-plein-ecran", projet && "md-projet", className)}>
       {feuille && <style>{feuille}</style>}
       {!pleinEcran && (
         <div className="flex flex-none items-center gap-1 border-b border-border bg-muted/40 px-1 py-1 text-muted-foreground">
@@ -506,6 +575,18 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
                 onClick={(e) => {
                   // Une vidéo : son lecteur, au clic seulement (0.67).
                   if (lancerLaVideo(e.target)) return;
+                  // Un lien de page (0.32.15) : la page du projet, à son titre s'il en nomme un.
+                  const lienDePage = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>("a.md-lien-page") : null;
+                  if (lienDePage && projet && !(e.ctrlKey || e.metaKey)) {
+                    e.preventDefault();
+                    const cible = cibleDansLeProjet(projet.arbre, lienDePage.dataset.page ?? "", projet.courante, projet.nomDeLaRacine);
+                    const ancre = lienDePage.dataset.ancre;
+                    if (cible === projet.courante && ancre) {
+                      const voulu = titres.find((x) => x.texte.toLowerCase() === ancre.toLowerCase());
+                      if (voulu) allerAuTitre(voulu.id);
+                    } else if (cible !== null) projet.ouvrir(cible, ancre);
+                    return;
+                  }
                   // Une image se touche : elle s'ouvre en grand.
                   if (e.target instanceof HTMLImageElement && e.target.classList.contains("md-image") && !(e.ctrlKey || e.metaKey)) {
                     setAgrandie({ src: e.target.src, alt: e.target.alt });

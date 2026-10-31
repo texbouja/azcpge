@@ -11,6 +11,14 @@ describe('rendreMarkdown', () => {
     expect(html).toContain('katex-display');
   });
 
+  it('un [[lien]] de page : sa cible, son ancre, son libellé ; une inclusion reste une inclusion (0.32.15)', () => {
+    expect(rendreMarkdown('Voir [[convergence]], [[annexes/rappels|les rappels]] et [[convergence#Théorème 2]].')).toContain(
+      '<a class="md-lien-page" data-page="convergence">convergence</a>, <a class="md-lien-page" data-page="annexes/rappels">les rappels</a> et <a class="md-lien-page" data-page="convergence" data-ancre="Théorème 2">convergence</a>'
+    );
+    expect(rendreMarkdown('![[figure.png]]')).not.toContain('md-lien-page');
+    expect(rendreMarkdown('[[ ]] et [[a\nb]]')).not.toContain('md-lien-page');
+  });
+
   it('une inclusion montre l’image connue, sinon son nom', () => {
     const images = new Map([['cercle.png', 'blob:x/1']]);
     expect(rendreMarkdown('![[cercle.png]]', { images })).toContain('src="blob:x/1"');
