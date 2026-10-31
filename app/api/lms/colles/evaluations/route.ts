@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { tracer } from '@/lib/sis/trace';
 import { laColleEvaluee } from '@/lib/lms/planche-route';
 import { lesPlanches } from '@/lib/lms/planche';
-import { absentsDeLaSeance, baremeDe, DELAI_DE_CLOTURE_ACTIF, ecrireLEvaluation, echeanceDeLEvaluation, estEntiere, lesEvaluations, lireLesEvaluations, noteDe, rapportAEnvoyer } from '@/lib/lms/evaluation';
+import { absentsDeLaSeance, baremeDe, DELAI_DE_CLOTURE_ACTIF, ecrireLEvaluation, poserLaGrille, echeanceDeLEvaluation, estEntiere, lesEvaluations, lireLesEvaluations, noteDe, rapportAEnvoyer } from '@/lib/lms/evaluation';
 import { echec } from '@/lib/lms/reponses';
 import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 import { laVoie } from '@/lib/lms/voie';
@@ -44,6 +44,10 @@ export async function GET(request: NextRequest) {
       appelFait: c.colle.appelFait,
       bareme: baremeDe(c.grille),
       grille: c.grille,
+      /** Les grilles de la matière, et celle de la colle (0.22.12) : posée, ou seulement proposée. */
+      grilles: c.grilleDeLaColle.grilles.map(({ id, nom, parDefaut, rubriques }) => ({ id, nom, parDefaut, bareme: baremeDe(rubriques) })),
+      grilleId: c.grilleDeLaColle.grille?.id ?? null,
+      grilleChoisie: c.grilleDeLaColle.choisie,
       eleves: c.colle.eleves.map(({ email: _email, ...e }) => {
         const ev = evaluations.find((x) => x.eleveId === e.id);
         return {
@@ -75,8 +79,13 @@ export async function PUT(request: NextRequest) {
     if ('reponse' in c) return c.reponse;
     if (c.etat !== 'ouverte') return NextResponse.json({ error: c.etat === 'a_venir' ? 'colle_a_venir' : 'evaluation_close' }, { status: 409 });
     // Une matière sans grille ne s'évalue pas : la direction la pose d'abord.
-    if (!c.grille.length) return NextResponse.json({ error: 'grille_absente' }, { status: 409 });
-    const lu = lireLesEvaluations(corps, c.grille);
+    if (!c.grilleDeLaColle.grille) return NextResponse.json({ error: 'grille_absente' }, { status: 409 });
+    // La grille de la colle (0.22.12) : celle qu'envoie le colleur, sinon la sienne ; une colle close n'arrive pas ici.
+    const demandee = typeof corps.grilleId === 'string' ? c.grilleDeLaColle.grilles.find((g) => g.id === corps.grilleId) : c.grilleDeLaColle.grille;
+    if (!demandee) return NextResponse.json({ error: 'grille_inconnue', champs: ['grilleId'] }, { status: 400 });
+    if (!demandee.rubriques.length) return NextResponse.json({ error: 'grille_absente' }, { status: 409 });
+    const grille = demandee.rubriques;
+    const lu = lireLesEvaluations(corps, grille);
     if (!lu.ok) return NextResponse.json({ error: lu.error, champs: [lu.champ], eleveId: lu.eleveId }, { status: 400 });
     // Une évaluation ne s'écrit que pour un élève de cette colle, cette semaine-là.
     const hors = lu.evaluations.find((e) => !c.colle.eleves.some((x) => x.id === e.eleveId));
@@ -86,6 +95,9 @@ export async function PUT(request: NextRequest) {
     const absent = lu.evaluations.find((e) => absents.has(e.eleveId));
     if (absent) return NextResponse.json({ error: 'eleve_absent', eleveId: absent.eleveId }, { status: 409 });
 
+    if (!c.grilleDeLaColle.choisie || demandee.id !== c.grilleDeLaColle.grille.id) {
+      await poserLaGrille(c.acteur.base, creneauId, semaine, demandee.id, grille.map((r) => r.id));
+    }
     for (const e of lu.evaluations) await ecrireLEvaluation(c.acteur.base, creneauId, semaine, e, c.acteur.adresse);
 
     await tracer({
@@ -95,7 +107,7 @@ export async function PUT(request: NextRequest) {
       objet: 'evaluation_de_colle',
       objetId: `${creneauId}|${semaine}`,
       detail: lu.evaluations
-        .map((e) => `${c.colle.eleves.find((x) => x.id === e.eleveId)?.nom} ${noteDe({ ...e, absent: false }, c.grille) ?? 'brouillon'}`)
+        .map((e) => `${c.colle.eleves.find((x) => x.id === e.eleveId)?.nom} ${noteDe({ ...e, absent: false }, grille) ?? 'brouillon'}`)
         .join(' ; ')
     });
     return NextResponse.json({ ok: true });

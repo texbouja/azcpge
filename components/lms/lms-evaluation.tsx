@@ -119,6 +119,9 @@ interface Reponse {
   seanceId: string;
   bareme: number;
   grille: Rubrique[];
+  /** Les grilles de la matière, et celle de la colle (0.22.12) — choisie par colle, figée à la clôture. */
+  grilles: Array<{ id: string; nom: string | null; parDefaut: boolean; bareme: number }>;
+  grilleId: string | null;
   eleves: Eleve[];
 }
 
@@ -292,6 +295,7 @@ export function LmsEvaluation({
           body: JSON.stringify({
             creneauId,
             semaine,
+            grilleId: etat.grilleId,
             evaluations: Object.entries(envoyees).map(([eleveId, f]) => ({
               eleveId,
               observations: f.observations,
@@ -319,6 +323,35 @@ export function LmsEvaluation({
     return enVol.current;
   };
   enregistrerRef.current = enregistrer;
+
+  /**
+   * **Changer de grille** (0.22.12) : pour toute la colle. Les notes déjà
+   * saisies appartiennent à l'autre grille et s'effacent — après confirmation.
+   */
+  const changerDeGrille = async (grilleId: string) => {
+    if (grilleId === etat.grilleId) return;
+    const notees = Object.values(fiches).some((f) => Object.values(f.notes).some((v) => v.trim() !== ""));
+    if (notees && !window.confirm(t("evaluation_grille_confirmer"))) return;
+    if (enVol.current) await enVol.current;
+    setEnCours(true);
+    setErreur(null);
+    try {
+      const r = await apiFetch("/api/lms/colles/evaluations", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ creneauId, semaine, grilleId, evaluations: [] }),
+      });
+      if (!r.ok) {
+        const corps = (await r.json().catch(() => ({}))) as { error?: string };
+        return setErreur(corps.error ?? "indisponible");
+      }
+      await charger();
+    } catch {
+      setErreur("indisponible");
+    } finally {
+      setEnCours(false);
+    }
+  };
 
   /** **L'absence est un acte** : la case écrit l'appel de la séance sur-le-champ. */
   const declarerAbsent = async (absent: boolean) => {
@@ -571,6 +604,23 @@ export function LmsEvaluation({
               }
             >
               <fieldset disabled={!etat.ouverte} className="space-y-3">
+                {etat.grilles.length > 1 && (
+                  <select
+                    value={etat.grilleId ?? ""}
+                    onChange={(e) => void changerDeGrille(e.target.value)}
+                    disabled={enCours}
+                    aria-label={t("evaluation_grille")}
+                    title={t("evaluation_grille")}
+                    className="w-full max-w-xs rounded-md border border-border bg-background px-2 py-1 text-sm"
+                  >
+                    {etat.grilles.map((g, i) => (
+                      <option key={g.id} value={g.id}>
+                        {`${g.nom || `${t("evaluation_grille")} ${i + 1}`} · /${nombre(g.bareme)}`}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
                 <label className="inline-flex items-center gap-2 text-sm">
                   <input type="checkbox" checked={fiche.absent} onChange={(e) => void declarerAbsent(e.target.checked)} className="h-4 w-4" />
                   {t("evaluation_absent")}

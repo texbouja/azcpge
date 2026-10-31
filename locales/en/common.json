@@ -4532,7 +4532,10 @@
     "sujets_retour": "Papers",
     "sujets_copier_adresse": "copy the address",
     "sujets_adresse_copiee": "Address copied.",
-    "sujets_copie_impossible": "The address could not be copied."
+    "sujets_copie_impossible": "The address could not be copied.",
+    "evaluation_grille": "Grid",
+    "evaluation_grille_confirmer": "Changing the grid clears the marks already entered for this oral. Continue?",
+    "erreur_grille_inconnue": "Unknown grid"
   },
   "sis": {
     "ecran_taches": "My tasks",

@@ -47,7 +47,7 @@ async function enAttente(acteur: Acteur, personneId: string, semaine: string, na
       .limit(1);
     if (etatDeLEvaluation(colle.debut, colle.fin, acteur.maintenant, !!cloture) !== 'close') continue;
     if (voie !== 'fin_de_semaine' && !(await publicationDe(acteur, x.creneauId, semaine))) continue;
-    const grille = await laGrille(acteur.base, colle.matiereId, colle.annee);
+    const grille = await laGrille(acteur.base, { creneauId: x.creneauId, semaine, matiereId: colle.matiereId, annee: colle.annee });
     const evaluations = await lesEvaluations(acteur.base, x.creneauId, semaine, colle.seanceId);
     const n = evaluations.filter((e) => !e.absent && estEntiere(e.notes, grille) && rapportAEnvoyer(e)).length;
     if (n > 0) attente.push({ creneauId: x.creneauId, colle, grille, n, titre: `${x.classe} · ${x.matiere ?? ''} · ${x.groupe ?? ''}` });

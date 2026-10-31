@@ -2,7 +2,8 @@ import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { baseSis } from '@/db/client';
 import { fichiersInclus, type FichierInclus } from '@/lib/lms/enonces';
-import { classes, cohortes, collesClotures, collesEvaluations, collesEvaluationsNotes, collesPlanches, grilleColles, matieres, personnes, seances } from '@/db/schema';
+import { classes, cohortes, collesClotures, collesEvaluations, collesEvaluationsNotes, collesPlanches, matieres, personnes, seances } from '@/db/schema';
+import { grillesDesColles } from '@/lib/sis/grilles-de-colle';
 import { nomAffiche } from '@/lib/sis/noms';
 import { jourDecale } from '@/lib/sis/recurrence';
 import type { NatureDeColloscope } from '@/lib/sis/natures';
@@ -165,17 +166,12 @@ export async function rapportsDeLaDirection(
   const montrees = retenues.slice(0, limite);
   if (!montrees.length) return { valeurs, total: retenues.length, rapports: [] };
 
-  const annees = [...new Set(montrees.map((l) => l.annee))];
   const [notes, grille, planches] = await Promise.all([
     base
       .select({ evaluationId: collesEvaluationsNotes.evaluationId, rubriqueId: collesEvaluationsNotes.rubriqueId, note: collesEvaluationsNotes.note })
       .from(collesEvaluationsNotes)
       .where(inArray(collesEvaluationsNotes.evaluationId, montrees.map((l) => l.id))),
-    base
-      .select({ id: grilleColles.id, annee: grilleColles.annee, matiereId: grilleColles.matiereId, libelle: grilleColles.libelle, maximum: grilleColles.maximum })
-      .from(grilleColles)
-      .where(inArray(grilleColles.annee, annees))
-      .orderBy(asc(grilleColles.matiereId), asc(grilleColles.rang)),
+    grillesDesColles(base, montrees),
     base
       .select({ creneauId: collesPlanches.creneauId, semaine: collesPlanches.semaine, eleveId: collesPlanches.eleveId, mode: collesPlanches.mode, source: collesPlanches.source })
       .from(collesPlanches)
@@ -184,10 +180,10 @@ export async function rapportsDeLaDirection(
 
   const inclusDe = await fichiersInclus(base, planches);
   const rapports = montrees.map((l) => {
-    const rubriques = grille.filter((g) => g.annee === l.annee && g.matiereId === l.matiereId);
+    const rubriques = grille.get(`${l.creneauId}|${l.semaine}`) ?? [];
     const lues = rubriques.flatMap((g) => {
       const n = notes.find((x) => x.evaluationId === l.id && x.rubriqueId === g.id);
-      return n ? [{ libelle: g.libelle, maximum: Number(g.maximum), note: Number(n.note) }] : [];
+      return n ? [{ libelle: g.libelle, maximum: g.maximum, note: Number(n.note) }] : [];
     });
     const p = planches.find((x) => x.creneauId === l.creneauId && x.semaine === l.semaine && x.eleveId === l.eleveId);
     return {
@@ -208,7 +204,7 @@ export async function rapportsDeLaDirection(
       colleur: l.colleur,
       rubriques: lues,
       note: Math.round(lues.reduce((s, r) => s + r.note, 0) * 100) / 100,
-      bareme: rubriques.reduce((s, g) => s + Number(g.maximum), 0),
+      bareme: Math.round(rubriques.reduce((s, g) => s + g.maximum, 0) * 100) / 100,
       observations: l.observations,
       enonce: p ? { mode: p.mode, source: p.source, inclus: inclusDe(p) } : null
     };

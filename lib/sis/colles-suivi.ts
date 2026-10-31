@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { collesEvaluations, collesEvaluationsNotes, grilleColles, matieres, personnes, presences, seances } from '@/db/schema';
+import { collesEvaluations, collesEvaluationsNotes, collesGrilles, collesGrillesChoisies, grilleColles, matieres, personnes, presences, seances } from '@/db/schema';
 import { nomAffiche, normaliserNom } from '@/lib/sis/noms';
 import { moyenneDeColles, type MatiereDeColles } from '@/lib/sis/colles-moyenne';
 
@@ -17,7 +17,8 @@ type Base = ReturnType<typeof baseSis>;
  *
  * L'évaluation retrouve sa séance par le créneau et la semaine : c'est elle
  * qui dit le jour, la matière et le colleur. La note se somme ici, le barème
- * se lit dans la grille de la matière. La simulation de l'oral n'y entre
+ * se lit dans la grille de la colle (0.22.12) — la grille par défaut de la
+ * matière pour une colle qui n'en a pas posé. La simulation de l'oral n'y entre
  * pas : hors évaluation, elle ne compte ni au relevé ni aux moyennes (0.33).
  */
 export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: string; eleveIds: string[] }): Promise<Map<string, MatiereDeColles[]>> {
@@ -36,7 +37,8 @@ export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: 
       matiere: matieres.nom,
       colleurId: seances.colleurId,
       colleurNom: personnes.nom,
-      colleurPrenom: personnes.prenom
+      colleurPrenom: personnes.prenom,
+      grilleId: collesGrillesChoisies.grilleId
     })
     .from(collesEvaluations)
     .innerJoin(
@@ -49,6 +51,7 @@ export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: 
     )
     .innerJoin(matieres, eq(matieres.id, seances.matiereId))
     .leftJoin(personnes, eq(personnes.id, seances.colleurId))
+    .leftJoin(collesGrillesChoisies, and(eq(collesGrillesChoisies.creneauId, collesEvaluations.creneauId), eq(collesGrillesChoisies.semaine, collesEvaluations.semaine)))
     // L'absence se lit à l'appel de la séance (*Absences*), jamais à part.
     .leftJoin(presences, and(eq(presences.seanceId, seances.id), eq(presences.personneId, collesEvaluations.eleveId)))
     .where(and(inArray(collesEvaluations.eleveId, eleveIds), eq(seances.annee, annee), eq(seances.type, 'colle')))
@@ -91,20 +94,23 @@ export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: 
           .groupBy(collesEvaluationsNotes.evaluationId)
       : [],
     base
-      .select({ matiereId: grilleColles.matiereId, bareme: sql<string>`sum(${grilleColles.maximum})`, rubriques: sql<number>`count(*)::int` })
-      .from(grilleColles)
-      .where(eq(grilleColles.annee, annee))
-      .groupBy(grilleColles.matiereId)
+      .select({ grilleId: collesGrilles.id, matiereId: collesGrilles.matiereId, parDefaut: collesGrilles.parDefaut, bareme: sql<string>`sum(${grilleColles.maximum})`, rubriques: sql<number>`count(*)::int` })
+      .from(collesGrilles)
+      .innerJoin(grilleColles, eq(grilleColles.grilleId, collesGrilles.id))
+      .where(eq(collesGrilles.annee, annee))
+      .groupBy(collesGrilles.id)
   ]);
   const somme = new Map(lesNotes.map((n) => [n.evaluationId, Number(n.somme)]));
   const notees = new Map(lesNotes.map((n) => [n.evaluationId, Number(n.nombre)]));
-  const bareme = new Map(grille.map((g) => [g.matiereId, Number(g.bareme)]));
-  const rubriques = new Map(grille.map((g) => [g.matiereId, Number(g.rubriques)]));
+  const bareme = new Map(grille.map((g) => [g.grilleId, Number(g.bareme)]));
+  const rubriques = new Map(grille.map((g) => [g.grilleId, Number(g.rubriques)]));
+  const parDefaut = new Map(grille.filter((g) => g.parDefaut).map((g) => [g.matiereId, g.grilleId]));
+  const grilleDe = (l: { matiereId: string | null; grilleId?: string | null }) => l.grilleId ?? (l.matiereId ? parDefaut.get(l.matiereId) : undefined) ?? '';
 
   for (const l of [...lignes, ...absentsSeuls].sort((a, b) => a.debut.localeCompare(b.debut))) {
     if (!l.matiereId) continue;
     // Un brouillon (fiche pas encore entière) n'est pas encore une colle notée.
-    if (l.presence !== 'absent' && (notees.get(l.id) ?? 0) < (rubriques.get(l.matiereId) ?? 1)) continue;
+    if (l.presence !== 'absent' && (notees.get(l.id) ?? 0) < (rubriques.get(grilleDe(l)) ?? 1)) continue;
     const parMatiere = resultat.get(l.eleveId) ?? [];
     let m = parMatiere.find((x) => x.matiereId === l.matiereId);
     if (!m) {
@@ -120,7 +126,7 @@ export async function collesDesEleves(base: Base, { annee, eleveIds }: { annee: 
       seanceId: l.seanceId,
       absent: l.presence === 'absent',
       note: l.presence === 'absent' ? null : Math.round((somme.get(l.id) ?? 0) * 100) / 100,
-      bareme: bareme.get(l.matiereId) ?? 0,
+      bareme: bareme.get(grilleDe(l)) ?? 0,
       observations: l.observations
     });
     resultat.set(l.eleveId, parMatiere);

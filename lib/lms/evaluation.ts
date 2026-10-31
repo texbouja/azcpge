@@ -1,7 +1,8 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, notInArray } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
-import { collesEvaluations, collesEvaluationsNotes, grilleColles, presences } from '@/db/schema';
+import { collesEvaluations, collesEvaluationsNotes, collesGrillesChoisies, presences } from '@/db/schema';
+import { laGrilleDeLaColle, type Rubrique } from '@/lib/sis/grilles-de-colle';
 import { lundiDe } from '@/lib/sis/colles-dates';
 import { jourDecale } from '@/lib/sis/recurrence';
 
@@ -9,7 +10,7 @@ type Base = PostgresJsDatabase<typeof schema>;
 
 /**
  * **L'évaluation d'une colle** (chantier 0.22, lot 7) — une par élève : son
- * absence, ou une note par rubrique de la grille de la matière, et les
+ * absence, ou une note par rubrique de la grille de la colle, et les
  * observations du colleur. **La note de la colle est la somme des rubriques**
  * (plan § 4) : elle se calcule ici, rien ne la stocke.
  *
@@ -23,11 +24,7 @@ type Base = PostgresJsDatabase<typeof schema>;
  * compte. L'évaluation la lit ; elle ne l'écrit pas à part (l'erreur que
  * 0.04 avait retirée de la saisie des DS).
  */
-export interface Rubrique {
-  id: string;
-  libelle: string;
-  maximum: number;
-}
+export type { Rubrique };
 
 export interface EvaluationLue {
   eleveId: string;
@@ -132,15 +129,9 @@ export function rapportAEnvoyer(e: { rapportEnvoyeLe: Date | null; modifieLe: Da
   return (e.modifieLe ?? e.creeLe) > e.rapportEnvoyeLe;
 }
 
-/** La grille de la matière pour l'année, dans son ordre. */
-export async function laGrille(base: Base, matiereId: string | null, annee: string): Promise<Rubrique[]> {
-  if (!matiereId) return [];
-  const lignes = await base
-    .select({ id: grilleColles.id, libelle: grilleColles.libelle, maximum: grilleColles.maximum })
-    .from(grilleColles)
-    .where(and(eq(grilleColles.matiereId, matiereId), eq(grilleColles.annee, annee)))
-    .orderBy(asc(grilleColles.rang));
-  return lignes.map((l) => ({ ...l, maximum: Number(l.maximum) }));
+/** Les rubriques de la grille de la colle (0.22.12), dans leur ordre. */
+export async function laGrille(base: Base, colle: { creneauId: string; semaine: string; matiereId: string | null; annee: string }): Promise<Rubrique[]> {
+  return (await laGrilleDeLaColle(base, colle)).grille?.rubriques ?? [];
 }
 
 /** Les absents de la séance, par son appel. */
@@ -189,5 +180,32 @@ export async function ecrireLEvaluation(base: Base, creneauId: string, semaine: 
     }
     const notes = Object.entries(e.notes);
     if (notes.length) await tx.insert(collesEvaluationsNotes).values(notes.map(([rubriqueId, note]) => ({ evaluationId: id, rubriqueId, note: note.toFixed(2) })));
+  });
+}
+
+/**
+ * **La grille d'une colle, posée** (0.22.12) — à sa première fiche, ou quand
+ * son colleur en change. Les notes déjà saisies sur une autre grille
+ * s'effacent : elles ne sont la note de rien dans celle-ci.
+ */
+export async function poserLaGrille(base: Base, creneauId: string, semaine: string, grilleId: string, rubriques: string[]): Promise<void> {
+  await base.transaction(async (tx) => {
+    await tx
+      .insert(collesGrillesChoisies)
+      .values({ creneauId, semaine, grilleId })
+      .onConflictDoUpdate({ target: [collesGrillesChoisies.creneauId, collesGrillesChoisies.semaine], set: { grilleId } });
+    const fiches = await tx
+      .select({ id: collesEvaluations.id })
+      .from(collesEvaluations)
+      .where(and(eq(collesEvaluations.creneauId, creneauId), eq(collesEvaluations.semaine, semaine)));
+    if (!fiches.length) return;
+    await tx
+      .delete(collesEvaluationsNotes)
+      .where(
+        and(
+          inArray(collesEvaluationsNotes.evaluationId, fiches.map((f) => f.id)),
+          rubriques.length ? notInArray(collesEvaluationsNotes.rubriqueId, rubriques) : undefined
+        )
+      );
   });
 }

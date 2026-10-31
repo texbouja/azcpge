@@ -1,8 +1,9 @@
 import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { fichiersInclus, type FichierInclus } from '@/lib/lms/enonces';
-import { collesClotures, collesEvaluations, collesEvaluationsNotes, collesPlanches, collesPublications, collesVoies, grilleColles, matieres, personnes, seances } from '@/db/schema';
+import { collesClotures, collesEvaluations, collesEvaluationsNotes, collesPlanches, collesPublications, collesVoies, matieres, personnes, seances } from '@/db/schema';
 import { etatDeLEvaluation } from '@/lib/lms/evaluation';
+import { grillesDesColles } from '@/lib/sis/grilles-de-colle';
 import { estUneVoie, VOIE_PAR_DEFAUT } from '@/lib/lms/voie';
 import { nomAffiche } from '@/lib/sis/noms';
 
@@ -103,11 +104,7 @@ export async function lesRapportsDeLEleve(base: Base, eleveId: string, annee: st
       .select({ evaluationId: collesEvaluationsNotes.evaluationId, rubriqueId: collesEvaluationsNotes.rubriqueId, note: collesEvaluationsNotes.note })
       .from(collesEvaluationsNotes)
       .where(inArray(collesEvaluationsNotes.evaluationId, lisibles.map((l) => l.id))),
-    base
-      .select({ id: grilleColles.id, matiereId: grilleColles.matiereId, libelle: grilleColles.libelle, maximum: grilleColles.maximum })
-      .from(grilleColles)
-      .where(eq(grilleColles.annee, annee))
-      .orderBy(asc(grilleColles.matiereId), asc(grilleColles.rang)),
+    grillesDesColles(base, lisibles.map((l) => ({ creneauId: l.creneauId, semaine: l.semaine, matiereId: l.matiereId, annee }))),
     // Les planches de l'élève, seulement pour les colles dont l'énoncé se montre.
     lisibles.some((l) => l.vu.enonce)
       ? base
@@ -120,11 +117,11 @@ export async function lesRapportsDeLEleve(base: Base, eleveId: string, annee: st
   const inclusDe = await fichiersInclus(base, planches);
   return lisibles
     .map((l) => {
-      const rubriques = grille.filter((g) => g.matiereId === l.matiereId);
+      const rubriques = grille.get(`${l.creneauId}|${l.semaine}`) ?? [];
       const siennes = notes.filter((n) => n.evaluationId === l.id);
       const lues = rubriques.flatMap((g) => {
         const n = siennes.find((x) => x.rubriqueId === g.id);
-        return n ? [{ libelle: g.libelle, maximum: Number(g.maximum), note: Number(n.note) }] : [];
+        return n ? [{ libelle: g.libelle, maximum: g.maximum, note: Number(n.note) }] : [];
       });
       const planche = l.vu.enonce ? planches.find((p) => p.creneauId === l.creneauId && p.semaine === l.semaine) : undefined;
       return {
@@ -137,7 +134,7 @@ export async function lesRapportsDeLEleve(base: Base, eleveId: string, annee: st
         colleur: l.colleurNom ? nomAffiche(l.colleurPrenom ?? '', l.colleurNom) : null,
         rubriques: lues,
         note: Math.round(lues.reduce((s, r) => s + r.note, 0) * 100) / 100,
-        bareme: rubriques.reduce((s, g) => s + Number(g.maximum), 0),
+        bareme: Math.round(rubriques.reduce((s, g) => s + g.maximum, 0) * 100) / 100,
         observations: l.observations,
         complet: l.rapportEnvoyeLe !== null,
         enonce: planche ? { mode: planche.mode, source: planche.source, inclus: inclusDe(planche) } : null,

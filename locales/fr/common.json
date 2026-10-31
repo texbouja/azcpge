@@ -4532,7 +4532,10 @@
     "sujets_retour": "Sujets",
     "sujets_copier_adresse": "copier l’adresse",
     "sujets_adresse_copiee": "Adresse copiée.",
-    "sujets_copie_impossible": "La copie n’a pas pu se faire."
+    "sujets_copie_impossible": "La copie n’a pas pu se faire.",
+    "evaluation_grille": "Grille",
+    "evaluation_grille_confirmer": "Changer de grille efface les notes déjà saisies pour cette colle. Continuer ?",
+    "erreur_grille_inconnue": "Grille inconnue"
   },
   "sis": {
     "ecran_taches": "Mes tâches",
