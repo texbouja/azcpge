@@ -476,6 +476,8 @@ export async function revelerPiece(ctx: Contexte, pieceId: string): Promise<void
   if (!ligne?.dossier) return;
   await modifier(ctx.creds, ctx.lmsId, { [ligne.piece.noeud]: { parentId: ligne.dossier } });
   await ctx.base.update(lmsPieces).set({ publieeLe: new Date() }).where(eq(lmsPieces.id, pieceId));
+  // Partie, elle efface l'échec qu'un tour précédent avait écrit sur sa publication (0.20.5).
+  await ctx.base.update(lmsPublications).set({ echec: null }).where(eq(lmsPublications.id, ligne.piece.publicationId));
 }
 
 // ---------------------------------------------------------------- création

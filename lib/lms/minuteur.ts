@@ -44,7 +44,7 @@ export async function tourDeMinuteur(maintenant = new Date()): Promise<void> {
       );
 
     const pieces = await base
-      .select({ id: lmsPieces.id, auteur: lmsPublications.auteur })
+      .select({ id: lmsPieces.id, publicationId: lmsPieces.publicationId, auteur: lmsPublications.auteur })
       .from(lmsPieces)
       .innerJoin(lmsPublications, eq(lmsPublications.id, lmsPieces.publicationId))
       .where(
@@ -78,10 +78,15 @@ export async function tourDeMinuteur(maintenant = new Date()): Promise<void> {
           logger.warn('LMS : publication programmée non publiée', { error: raison });
         }
       }
+      // L'échec d'une pièce s'écrit sur sa publication, où l'auteur le lit (0.20.5) : le journal seul ne survit pas au redémarrage.
       for (const p of pieces.filter((p) => p.auteur === auteur)) {
-        await revelerPiece(ctx, p.id).catch((error) =>
-          logger.warn('LMS : pièce programmée non révélée', { error: error instanceof Error ? error.message : 'inconnu' })
-        );
+        try {
+          await revelerPiece(ctx, p.id);
+        } catch (error) {
+          const raison = error instanceof Error ? error.message : 'inconnu';
+          await base.update(lmsPublications).set({ echec: raison.slice(0, 200) }).where(eq(lmsPublications.id, p.publicationId));
+          logger.warn('LMS : pièce programmée non révélée', { error: raison });
+        }
       }
 
       // Plus rien n'attend l'auteur : sa clé n'a plus d'usage.

@@ -4326,7 +4326,7 @@
     "introuvable": "Not found",
     "etat_retiree": "Withdrawn",
     "etat_programmee": "Scheduled",
-    "echec_minuteur": "Not published at the scheduled time",
+    "echec_minuteur": "Scheduled item not released on time",
     "annonce_envoyee": "Announcement sent to {n} students",
     "monter": "Move up",
     "descendre": "Move down",

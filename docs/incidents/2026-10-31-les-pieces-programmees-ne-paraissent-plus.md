@@ -65,9 +65,10 @@ Programmer ne crée plus de mot de passe d'application ; la ligne de
 
 ## Ce qui reste ouvert
 
-- **L'échec d'une pièce reste muet pour son auteur.** Le minuteur le
-  journalise, sans l'écrire sur la publication comme il le fait pour une
-  publication programmée. À reprendre dans 0.20.5.
+- ~~**L'échec d'une pièce reste muet pour son auteur.**~~ Refermé le même
+  jour (0.20.5) : l'échec d'une pièce s'écrit sur sa publication, comme
+  celui d'une publication programmée ; l'auteur le lit sur la publication
+  et dans la liste de ses cours, et la pièce partie l'efface.
 - **Les lignes de `lms_cles` antérieures** au correctif gardent l'identifiant
   d'un mot de passe d'application ; elles s'effacent au premier passage du
   minuteur pour leur auteur, et les mots de passe expirent d'eux-mêmes

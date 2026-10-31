@@ -12,3 +12,9 @@ auteur ouvre sa session (200) et voit le compte `lms`.
 **Chemin écarté — rouvrir l'authentification par mot de passe en JMAP pour
 les seuls mots de passe d'application.** Ce serait rouvrir sur le web ce
 que 0.15.2 a fermé, pour un usage que le socle couvre déjà en signant.
+
+**Question → réponse (Sadik)** : l'échec d'une pièce, que seul le journal
+du socle portait, s'écrit-il pour son auteur ? — « Corrige-le comme tu l'as
+suggéré. » Il s'écrit sur la publication (`echec`), comme celui d'une
+publication programmée ; le libellé devient « Programmation non exécutée à
+l'heure prévue », la publication pouvant être parue quand sa pièce attend.

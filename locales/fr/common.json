@@ -4326,7 +4326,7 @@
     "introuvable": "Introuvable",
     "etat_retiree": "Retirée",
     "etat_programmee": "Programmée",
-    "echec_minuteur": "Non publiée à l’heure prévue",
+    "echec_minuteur": "Programmation non exécutée à l’heure prévue",
     "annonce_envoyee": "Annonce envoyée à {n} élèves",
     "monter": "Monter",
     "descendre": "Descendre",
