@@ -143,6 +143,10 @@ describe('calendar-utils all-day handling', () => {
       expectLocalDateParts(getEventStartDate(event), 2026, 10, 5, 8);
       expectLocalDateParts(getEventEndDate(event), 2026, 10, 5, 9, 30);
       expectLocalDateParts(getEventStartDate({ start: event.start, utcStart: event.utcStart, showWithoutTime: false, timeZone: null }), 2026, 10, 5, 8);
+      // Stalwart leaves `timeZone` out of an event that has none: absent is floating too.
+      expectLocalDateParts(getEventStartDate({ start: event.start, utcStart: event.utcStart, showWithoutTime: false }), 2026, 10, 5, 8);
+      const { timeZone: _, ...sansFuseau } = event;
+      expectLocalDateParts(getEventEndDate(sansFuseau as typeof event), 2026, 10, 5, 9, 30);
     } finally {
       process.env.TZ = avant;
     }

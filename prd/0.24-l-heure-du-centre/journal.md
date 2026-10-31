@@ -65,3 +65,11 @@ destinataire : le moindre mal.
 l'utilisateur, et rendre leur fuseau aux événements flottants créés
 d'ici là — hors des calendriers des séances (diffuseur@, groupes de
 classe), qui restent flottants par principe.
+
+**Contradiction — les séances une heure trop tôt (Sadik, capture du 31 oct.,
+semaine du 2 nov.).** Le cours de MP2 de 8 h s'affichait à 7 h. La base
+SIS dit 8 h ; Stalwart garde `start` 08:00, `utcStart` 08:00Z — mais
+**omet `timeZone`** d'un événement qui n'en a pas. Le calendrier ne tenait
+pour flottant que `timeZone === null` : l'événement repassait par
+`utcStart` et la conversion du navigateur. Absent vaut `null` en
+JSCalendar : un événement sans `timeZone` est flottant.

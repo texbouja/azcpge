@@ -75,7 +75,10 @@ export function packWeekSegments(rawSegments: CalendarWeekSegment[]): CalendarWe
 
 /** A timed event with no time zone: a wall clock that belongs to no zone. */
 function isFloating(event: { showWithoutTime?: boolean; timeZone?: string | null }): boolean {
-  return !event.showWithoutTime && event.timeZone === null;
+  // Absent is floating too: JSCalendar defaults `timeZone` to null, and
+  // Stalwart leaves the property out of an event that has none - the SIS
+  // sessions came back without it, and were converted again (azcpge 0.24).
+  return !event.showWithoutTime && (event.timeZone === null || event.timeZone === undefined);
 }
 
 /** End of an event as a display date - see `getEventStartDate`. */
