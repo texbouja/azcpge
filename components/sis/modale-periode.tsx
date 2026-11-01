@@ -7,7 +7,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { proposerDAnnuler } from "@/lib/annulable";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
-import { descendEnSeances, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, SORTES_D_ECHEANCE } from "@/lib/sis/natures";
+import { NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, SORTES_D_ECHEANCE } from "@/lib/sis/natures";
 import { useNaturesDuTemps } from "@/hooks/use-natures-du-temps";
 import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
 import { Superposition } from "@/components/sis/superposition";
@@ -94,7 +94,8 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
    * descendre — un DS, un conseil — remplace les séances qu'il chevauche.
    */
   const [nePasRemplacer, setNePasRemplacer] = useState(periode ? periode.remplace === false : false);
-  const remplacable = descendEnSeances(type, comportements) && !comportements.interrompent.has(type);
+  // « Ne pas remplacer » : pour ce qui remplace d'ordinaire (0.03.10).
+  const remplacable = comportements.remplacent.has(type);
   const { envoyer: envoyerAvecApercu, fenetre: fenetreDApercu } = useApercuDuTemps();
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);

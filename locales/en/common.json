@@ -2421,8 +2421,8 @@
     "natures_du_temps": {
       "libelle": "Label",
       "systeme": "Built-in: only the label can change",
-      "comportement": "Creates: its sessions, after Integrate. Replaces: what overlaps its hours. Suspends: whole days.",
-      "comportement_pose": "Creates its sessions",
+      "comportement": "Creates: its sessions next to classes, after Integrate. Replaces: in place of what overlaps its hours, after Integrate. Suspends: whole days, at once.",
+      "comportement_pose": "Creates sessions",
       "comportement_interrompt": "Suspends classes",
       "comportement_rien": "Creates nothing",
       "intervenant": "Stand-in",
@@ -2437,7 +2437,7 @@
       "refus_nature_utilisee": "“{libelle}” is used by sessions, rules or periods.",
       "refus_trop_de_natures": "Too many entries.",
       "refus_nature_d_origine": "“{libelle}” is an original entry: uncheck it instead.",
-      "comportement_remplace": "Replaces classes",
+      "comportement_remplace": "Replaces sessions",
       "types_title": "Timetable session types",
       "natures_title": "Agenda period kinds",
       "nouveau_type": "New type",
@@ -5677,7 +5677,10 @@
     "periode_posee": "Period added",
     "periode_corrigee": "Period updated",
     "periode_defaite": "Undone: the timetable is back",
-    "periode_defaire_echec": "Could not undo"
+    "periode_defaire_echec": "Could not undo",
+    "periode_integrer_titre": "Add its sessions to the timetables",
+    "periode_integrer_titre_remplace": "Add its sessions to the timetables, in place of what overlaps its hours",
+    "periode_retirer_des_edt_titre": "Remove its sessions from the timetables; what they replaced comes back"
   },
   "totp_reauth": {
     "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."

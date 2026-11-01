@@ -32,10 +32,14 @@ describe('la migration 0164 pose les natures d’origine', () => {
     expect(cochees('periode')).toEqual(NATURES_DE_PERIODE.filter((n) => !(NATURES_HORS_DE_L_AGENDA as readonly string[]).includes(n)).sort());
   });
 
-  it('les comportements posés sont ceux d’origine', () => {
+  it('les comportements posés sont ceux d’origine — ce qui posait en remplaçant remplace depuis 0166', () => {
+    const SQL_0166 = readFileSync(join(process.cwd(), 'db/migrations/0166-ce-qui-pose-et-ce-qui-remplace.sql'), 'utf8');
+    const passees = (/WHERE id IN \(([^)]*)\)/.exec(SQL_0166)?.[1] ?? '').split(',').map((v) => v.trim().replace(/^'|'$/g, ''));
     for (const p of posees) {
-      expect(p.comportement === 'interrompt').toBe(COMPORTEMENTS_PAR_DEFAUT.interrompent.has(p.id));
-      expect(p.comportement === 'pose').toBe(COMPORTEMENTS_PAR_DEFAUT.posent.has(p.id));
+      const comportement = p.comportement === 'pose' && passees.includes(p.id) ? 'remplace' : p.comportement;
+      expect(comportement === 'interrompt').toBe(COMPORTEMENTS_PAR_DEFAUT.interrompent.has(p.id));
+      expect(comportement === 'remplace').toBe(COMPORTEMENTS_PAR_DEFAUT.remplacent.has(p.id));
+      expect(comportement === 'pose').toBe(COMPORTEMENTS_PAR_DEFAUT.posent.has(p.id));
     }
   });
 

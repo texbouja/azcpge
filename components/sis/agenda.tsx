@@ -359,6 +359,7 @@ export function Agenda() {
                     <button
                       onClick={() => integrer(p.id, p.etat !== "integree")}
                       disabled={enCours === p.id}
+                      title={t(p.etat === "integree" ? "periode_retirer_des_edt_titre" : comportements.remplacent.has(p.type) && p.remplace !== false ? "periode_integrer_titre_remplace" : "periode_integrer_titre")}
                       className={cn(
                         "inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs disabled:opacity-60",
                         p.etat === "integree" ? "border-border hover:bg-muted" : "border-primary text-primary hover:bg-primary/10"

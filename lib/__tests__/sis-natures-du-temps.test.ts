@@ -7,14 +7,15 @@ const nature = (n: Partial<NatureDuTemps> & { id: string }): NatureDuTemps => ({
 describe('les natures du temps, réglées par la direction (0.03.10)', () => {
   it('les comportements d’origine sont ceux de la migration 0164', () => {
     expect([...COMPORTEMENTS_PAR_DEFAUT.interrompent].sort()).toEqual(['concentration', 'concours', 'vacance']);
-    expect([...COMPORTEMENTS_PAR_DEFAUT.posent].sort()).toEqual(['atelier', 'conseil', 'devoir']);
+    expect([...COMPORTEMENTS_PAR_DEFAUT.remplacent].sort()).toEqual(['atelier', 'conseil', 'devoir']);
+    expect(COMPORTEMENTS_PAR_DEFAUT.posent.size).toBe(0);
   });
 
-  it('une nature neuve qui interrompt s’ajoute aux périodes spéciales ; une qui pose remplace les séances', () => {
+  it('une nature neuve qui interrompt s’ajoute aux périodes spéciales ; une qui pose s’ajoute sans rien remplacer', () => {
     const c = comportementsDe([nature({ id: 'n-1', comportement: 'interrompt' }), nature({ id: 'n-2', comportement: 'pose' })]);
     expect(c.interrompent.has('n-1')).toBe(true);
     expect(descendEnSeances('n-2', c)).toBe(true);
-    expect(remplaceLesSeances({ type: 'n-2', etat: 'integree', remplace: true }, c)).toBe(true);
+    expect(remplaceLesSeances({ type: 'n-2', etat: 'integree', remplace: true }, c)).toBe(false);
     expect(remplaceLesSeances({ type: 'n-1', etat: 'integree', remplace: true }, c)).toBe(false);
   });
 
@@ -36,11 +37,13 @@ describe('ce qui s’efface (0.03.10)', () => {
 });
 
 describe('la nature qui remplace (Sadik, 1er nov.)', () => {
-  it('écrase ce qui croise ses heures dès qu’elle est posée, sans Intégrer', async () => {
+  it('intégrée, ses séances prennent la place de ce qui croise ses heures ; planifiée, rien', async () => {
     const { comportementsDe } = await import('@/lib/sis/natures');
     const { occurrencesVoulues, remplaceLesSeances } = await import('@/lib/sis/temps-calcul');
     const c = comportementsDe([nature({ id: 'n-r', comportement: 'remplace' })]);
-    const p = { type: 'n-r', etat: 'planifiee', remplace: true, debutLe: '2026-11-05', finLe: '2026-11-05', heureDebut: '18:00', heureFin: '20:00' };
+    expect(descendEnSeances('n-r', c)).toBe(true);
+    expect(remplaceLesSeances({ type: 'n-r', etat: 'planifiee', remplace: true }, c)).toBe(false);
+    const p = { type: 'n-r', etat: 'integree', remplace: true, debutLe: '2026-11-05', finLe: '2026-11-05', heureDebut: '18:00', heureFin: '20:00' };
     expect(remplaceLesSeances(p, c)).toBe(true);
     expect(remplaceLesSeances({ ...p, remplace: false }, c)).toBe(false);
     const regle = (heureDebut: string, heureFin: string) => ({ id: 'r', type: 'cours', matiereId: 'm', cohorteId: null, salle: null, debutLe: '2026-11-05', heureDebut, heureFin, rrule: 'FREQ=WEEKLY;BYDAY=TH;UNTIL=20261105', exdates: null, periodesSpeciales: false, intervenantId: null });

@@ -1,4 +1,4 @@
-import { COMPORTEMENTS_PAR_DEFAUT, descendEnSeances, NATURES_SPECIALES, type Comportements } from '@/lib/sis/natures';
+import { COMPORTEMENTS_PAR_DEFAUT, NATURES_SPECIALES, type Comportements } from '@/lib/sis/natures';
 import { engendrerLesOccurrences, jourDecale } from '@/lib/sis/recurrence';
 
 /**
@@ -22,12 +22,12 @@ export { NATURES_SPECIALES };
  * **Une période qui prend le créneau des séances en place** : intégrée, qui
  * descend en séances, qui n'est pas une période spéciale, et qu'on n'a pas
  * dite « Ne pas remplacer ». Cours et colles s'y effacent pareillement.
- * Les natures, et ce qu'elles font, sont celles de la direction (0.03.10) ;
- * une nature qui *remplace* prend le créneau dès qu'elle est posée, sans
- * séance à elle.
+ * Les natures, et ce qu'elles font, sont celles de la direction (0.03.10) :
+ * une nature qui *pose* s'ajoute à ce qui est là ; une qui *remplace* prend
+ * le créneau — l'une et l'autre une fois intégrée.
  */
 export const remplaceLesSeances = (p: { type: string; etat: string; remplace: boolean }, c: Comportements = COMPORTEMENTS_PAR_DEFAUT) =>
-  p.remplace && (c.remplacent.has(p.type) || (p.etat === 'integree' && descendEnSeances(p.type, c) && !c.interrompent.has(p.type)));
+  p.etat === 'integree' && p.remplace && c.remplacent.has(p.type);
 
 export interface RegleACalculer {
   id: string;

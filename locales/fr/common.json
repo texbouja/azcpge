@@ -2421,8 +2421,8 @@
     "natures_du_temps": {
       "libelle": "Libellé",
       "systeme": "Nature du socle : seul le libellé se règle",
-      "comportement": "Pose : ses séances, après Intégrer. Remplace : ce qui croise ses heures. Interrompt : ses journées entières.",
-      "comportement_pose": "Pose ses séances",
+      "comportement": "Pose : des séances à côté des cours, après Intégrer. Remplace : à la place de ce qui croise ses heures, après Intégrer. Interrompt : ses journées entières, aussitôt.",
+      "comportement_pose": "Pose des séances",
       "comportement_interrompt": "Interrompt les cours",
       "comportement_rien": "Ne pose rien",
       "intervenant": "Intervenant",
@@ -2437,7 +2437,7 @@
       "refus_nature_utilisee": "« {libelle} » est portée par des séances, des règles ou des périodes.",
       "refus_trop_de_natures": "Trop de natures.",
       "refus_nature_d_origine": "« {libelle} » est une nature d’origine : elle se décoche.",
-      "comportement_remplace": "Remplace les cours",
+      "comportement_remplace": "Remplace des séances",
       "types_title": "Types dans l’emploi du temps",
       "natures_title": "Natures dans l’Agenda",
       "nouveau_type": "Nouveau type",
@@ -5677,7 +5677,10 @@
     "periode_posee": "Période posée",
     "periode_corrigee": "Période corrigée",
     "periode_defaite": "Défait : le temps est revenu",
-    "periode_defaire_echec": "Le geste ne s’est pas défait"
+    "periode_defaire_echec": "Le geste ne s’est pas défait",
+    "periode_integrer_titre": "Poser ses séances dans les emplois du temps",
+    "periode_integrer_titre_remplace": "Poser ses séances dans les emplois du temps, à la place de ce qui croise ses heures",
+    "periode_retirer_des_edt_titre": "Retirer ses séances des emplois du temps ; ce qu’elles remplaçaient revient"
   },
   "totp_reauth": {
     "conseil_oauth": "Pour ne plus être sollicité à chaque fois, demandez à l'administration d'activer l'authentification OAuth (celle de l'Annuaire du centre, ou un fournisseur d'identité externe)."

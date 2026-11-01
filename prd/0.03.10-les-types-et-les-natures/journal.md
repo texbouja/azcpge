@@ -50,3 +50,13 @@ par *Paramètres* : « rencontre » sur *Remplace les cours*.
 Sadik : ce cas relève d'une rubrique neuve, les **mésusages**
 (`docs/misuse/2026-11-01-une-rencontre-vide-une-journee.md`) — l'erreur
 d'un membre qui mène à une incohérence, dont la plateforme répond.
+
+**Question → réponse (Sadik)** : que fait *Remplace* ? « “Remplace des
+séances” pose donc des séances. Si le créneau choisi est libre elle se
+contente de poser, sinon elle remplace. Elle doit avoir le bouton
+“Intégrer”, et c'est lui qui rend effectif le changement dans l'EDT. »
+*Pose des séances* s'ajoute donc sans rien retirer ; *Remplace des séances*
+prend le créneau ; l'un et l'autre par *Intégrer*. *Interrompt* garde le
+sens des vacances. Le devoir, l'atelier, le conseil, qui remplaçaient sous
+`pose`, passent à `remplace` (migration 0166) ; le code tolère les deux
+formes en attendant.

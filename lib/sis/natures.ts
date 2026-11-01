@@ -142,12 +142,16 @@ export interface Comportements {
   /** Les journées entières, comme les vacances. */
   interrompent: ReadonlySet<string>;
   posent: ReadonlySet<string>;
-  /** Les séances et les colles qui croisent ses heures, dès qu'elle est posée (Sadik, 1er nov.). */
+  /** Intégrée, ses séances prennent la place de ce qui croise ses heures (Sadik, 1er nov.). */
   remplacent: ReadonlySet<string>;
   intervenant: ReadonlySet<string>;
 }
 
 export function comportementsDe(natures: readonly Pick<NatureDuTemps, 'id' | 'comportement' | 'intervenant'>[]): Comportements {
+  // Le code tolère les deux formes (AGENTS.md) : avant la migration 0166, le devoir,
+  // l'atelier, le conseil remplaçaient sous `pose`. À retirer une fois 0166 passée.
+  const AVANT_0166 = new Set(['devoir', 'atelier', 'conseil']);
+  natures = natures.map((n) => (n.comportement === 'pose' && AVANT_0166.has(n.id) ? { ...n, comportement: 'remplace' as const } : n));
   return {
     interrompent: new Set(natures.filter((n) => n.comportement === 'interrompt').map((n) => n.id)),
     posent: new Set(natures.filter((n) => n.comportement === 'pose').map((n) => n.id)),
@@ -159,14 +163,15 @@ export function comportementsDe(natures: readonly Pick<NatureDuTemps, 'id' | 'co
 /** Les comportements d'origine : ceux que la migration 0164 a posés. Pour un calcul sans la base. */
 export const COMPORTEMENTS_PAR_DEFAUT: Comportements = {
   interrompent: SPECIALES,
-  posent: new Set(NATURES_DE_PERIODE.filter((n) => !SANS_SEANCE.has(n) && !SPECIALES.has(n))),
-  remplacent: new Set(),
+  posent: new Set(),
+  // Le devoir, l'atelier, le conseil : ils remplaçaient sous `pose` jusqu'à la migration 0166.
+  remplacent: new Set(NATURES_DE_PERIODE.filter((n) => !SANS_SEANCE.has(n) && !SPECIALES.has(n))),
   intervenant: new Set(['preparation'])
 };
 
-/** Une période de cette nature pose-t-elle des séances quand on l'intègre ? */
+/** Une période de cette nature pose-t-elle des séances quand on l'intègre ? Qu'elle pose ou qu'elle remplace. */
 export function descendEnSeances(nature: string, c: Comportements = COMPORTEMENTS_PAR_DEFAUT): boolean {
-  return c.posent.has(nature);
+  return c.posent.has(nature) || c.remplacent.has(nature);
 }
 
 /**
