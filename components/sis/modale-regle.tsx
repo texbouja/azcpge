@@ -91,11 +91,16 @@ export interface ModaleRegleProps {
   regle?: RegleExistante | null;
   /** Le jour de la séance cliquée : la période se propose sur sa semaine. */
   jourVu?: string | null;
+  /**
+   * **Une règle neuve, remplie** (0.03.9) : le créneau qu'une colle vient de
+   * laisser — son jour, ses heures, sa période.
+   */
+  modele?: { jour: JourRrule; heureDebut: string; heureFin: string; debutLe: string; jusquAu: string } | null;
   onFerme: () => void;
   onPosee: (geste?: GesteDeRegle) => void;
 }
 
-export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, onFerme, onPosee }: ModaleRegleProps) {
+export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, modele = null, onFerme, onPosee }: ModaleRegleProps) {
   const t = useTranslations("sis");
   const [matieres, setMatieres] = useState<Array<{ id: string; nom: string }>>([]);
   const [matiereId, setMatiereId] = useState(regle?.matiereId ?? "");
@@ -104,9 +109,9 @@ export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, onFe
   const [salle, setSalle] = useState(regle?.salle ?? "");
   const [intervenantId, setIntervenantId] = useState(regle?.intervenantId ?? "");
   const [enseignants, setEnseignants] = useState<Array<{ id: string; nom: string }>>([]);
-  const [debutLe, setDebutLe] = useState(regle?.debutLe ?? "");
-  const [heureDebut, setHeureDebut] = useState(regle?.heureDebut ?? "08:00");
-  const [heureFin, setHeureFin] = useState(regle?.heureFin ?? "10:00");
+  const [debutLe, setDebutLe] = useState(regle?.debutLe ?? modele?.debutLe ?? "");
+  const [heureDebut, setHeureDebut] = useState(regle?.heureDebut ?? modele?.heureDebut ?? "08:00");
+  const [heureFin, setHeureFin] = useState(regle?.heureFin ?? modele?.heureFin ?? "10:00");
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [champsFautifs, setChampsFautifs] = useState<string[]>([]);
@@ -122,8 +127,8 @@ export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, onFe
     }
   }, [regle]);
 
-  const [jour, setJour] = useState<JourRrule>(lue?.jour ?? "MO");
-  const [jusquAu, setJusquAu] = useState(lue?.jusquAu ?? "");
+  const [jour, setJour] = useState<JourRrule>(lue?.jour ?? modele?.jour ?? "MO");
+  const [jusquAu, setJusquAu] = useState(lue?.jusquAu ?? modele?.jusquAu ?? "");
   /**
    * **Pour une période seulement** (24 oct.) — le « cet événement seulement »
    * des calendriers : les séances de la période bougent, le reste de l'année

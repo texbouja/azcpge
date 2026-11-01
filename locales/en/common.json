@@ -5656,7 +5656,13 @@
     "inviter_lot_avertir": "An invitation email goes to each, at their personal address. It cannot be recalled.",
     "periode_supprimer_message": "{libelle} — its unused sessions leave the timetables.",
     "audimat_avis": "From a notice",
-    "audimat_avis_aide": "Pages opened from a notification or a notice email"
+    "audimat_avis_aide": "Pages opened from a notification or a notice email",
+    "colle_corriger": "Edit the colle",
+    "colle_remplacer": "Replace",
+    "colle_remplacer_aide": "No colle over the period, then another session in the slot",
+    "colle_retablir": "Restore",
+    "colle_retablir_aide": "The period goes back to the colloscope",
+    "colle_laissees": "Unchanged: {passees} past week(s), {servies} already held."
   },
   "totp_reauth": {
     "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."

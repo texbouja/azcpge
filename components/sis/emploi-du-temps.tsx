@@ -9,6 +9,9 @@ import { cn } from "@/lib/utils";
 import { enColonnes, minutesDeLHeure } from "@/lib/sis/edt-colonnes";
 import { cleDeLaNature } from "@/lib/sis/natures";
 import { ModaleRegle, type GesteDeRegle, type RegleExistante } from "@/components/sis/modale-regle";
+import { ModaleColle, type CreneauLibere } from "@/components/sis/modale-colle";
+import { NATURE_DE_LA_COLLE } from "@/lib/sis/natures";
+import { JOURS_RRULE } from "@/lib/sis/recurrence";
 import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
@@ -148,7 +151,9 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
   const [peutEcrire, setPeutEcrire] = useState(false);
   const [regles, setRegles] = useState<RegleExistante[]>([]);
   // `null` = poser une règle neuve ; une règle = la corriger.
-  const [edite, setEdite] = useState<{ regle: RegleExistante | null; jour?: string } | null>(null);
+  const [edite, setEdite] = useState<{ regle: RegleExistante | null; jour?: string; classeId?: string; modele?: CreneauLibere } | null>(null);
+  /** Une colle ouverte (0.03.9) : le colloscope la reprogramme. */
+  const [colleOuverte, setColleOuverte] = useState<Seance | null>(null);
   const [rechargement, setRechargement] = useState(0);
   /**
    * **L'histoire des gestes, pour pouvoir les défaire.**
@@ -749,7 +754,7 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
                           }}
                           className={cn(
                             "absolute rounded-md border px-1.5 py-1 overflow-hidden text-xs",
-                            peutEcrire && s.regleId && "cursor-pointer hover:ring-1 hover:ring-primary",
+                            peutEcrire && (s.regleId || s.type === NATURE_DE_LA_COLLE) && "cursor-pointer hover:ring-1 hover:ring-primary",
                             s.appelFait ? "border-primary/40 bg-primary/10" : "border-border bg-muted/60"
                           )}
                           title={`${nomDe(s)} ${heureDe(s.debut)}–${heureDe(s.fin)}${s.salle ? ` · ${s.salle}` : ""}`}
@@ -759,10 +764,12 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
                                   const r = regles.find((x) => x.id === s.regleId);
                                   if (r) setEdite({ regle: r, jour: s.debut.slice(0, 10) });
                                 }
-                              : undefined
+                              : peutEcrire && s.type === NATURE_DE_LA_COLLE
+                                ? () => setColleOuverte(s)
+                                : undefined
                           }
-                          role={peutEcrire && s.regleId ? "button" : undefined}
-                          tabIndex={peutEcrire && s.regleId ? 0 : undefined}
+                          role={peutEcrire && (s.regleId || s.type === NATURE_DE_LA_COLLE) ? "button" : undefined}
+                          tabIndex={peutEcrire && (s.regleId || s.type === NATURE_DE_LA_COLLE) ? 0 : undefined}
                         >
                           {/* **Les heures ne sont pas écrites ici** : la case
                               commence où la séance commence et s'arrête où
@@ -792,12 +799,28 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
         )}
       </div>
 
-      {edite && cible && (
+      {colleOuverte && (
+        <ModaleColle
+          seance={colleOuverte}
+          titre={[colleOuverte.classe, nomDe(colleOuverte), colleOuverte.groupe].filter(Boolean).join(" · ")}
+          onFerme={() => setColleOuverte(null)}
+          onFait={(libere) => {
+            const classeId = colleOuverte.classeId;
+            setColleOuverte(null);
+            setRechargement((n) => n + 1);
+            // *Remplacer* : la règle d'une autre activité, sur le créneau laissé.
+            if (libere) setEdite({ regle: null, classeId, modele: libere });
+          }}
+        />
+      )}
+
+      {edite && (edite.classeId || cible) && (
         <ModaleRegle
-          classeId={cible}
+          classeId={edite.classeId ?? cible}
           annee={seances?.[0]?.debut.slice(0, 4) ? anneeScolaire(du) : anneeScolaire(du)}
           regle={edite.regle}
           jourVu={edite.jour ?? null}
+          modele={edite.modele ? { jour: JOURS_RRULE[edite.modele.jour - 1], heureDebut: edite.modele.heureDebut, heureFin: edite.modele.heureFin, debutLe: edite.modele.du, jusquAu: edite.modele.au } : null}
           onFerme={() => setEdite(null)}
           onPosee={(geste) => {
             setEdite(null);

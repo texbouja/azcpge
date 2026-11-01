@@ -5656,7 +5656,13 @@
     "inviter_lot_avertir": "Un courrier d’invitation part à chacune, à son adresse personnelle. Il ne se reprend pas.",
     "periode_supprimer_message": "{libelle} — ses séances qui n’ont pas servi quittent les emplois du temps.",
     "audimat_avis": "Par un avis",
-    "audimat_avis_aide": "Pages ouvertes depuis une notification ou un courrier d’avis"
+    "audimat_avis_aide": "Pages ouvertes depuis une notification ou un courrier d’avis",
+    "colle_corriger": "Corriger la colle",
+    "colle_remplacer": "Remplacer",
+    "colle_remplacer_aide": "Pas de colle sur la période, puis une autre séance sur le créneau",
+    "colle_retablir": "Rétablir",
+    "colle_retablir_aide": "La période revient au colloscope",
+    "colle_laissees": "Inchangées : {passees} semaine(s) passée(s), {servies} déjà tenue(s)."
   },
   "totp_reauth": {
     "conseil_oauth": "Pour ne plus être sollicité à chaque fois, demandez à l'administration d'activer l'authentification OAuth (celle de l'Annuaire du centre, ou un fournisseur d'identité externe)."

@@ -37,7 +37,7 @@
  */
 
 /** Les jours de la RFC, dans l'ordre où `getUTCDay` les rend à partir du lundi. */
-const JOURS_RRULE = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const;
+export const JOURS_RRULE = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const;
 
 export type JourRrule = (typeof JOURS_RRULE)[number];
 

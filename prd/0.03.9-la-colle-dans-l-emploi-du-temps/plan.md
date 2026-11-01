@@ -53,5 +53,6 @@ s'ouvre, remplie — la classe, le jour, l'heure, la période.
 1. Reprogrammer une colle sur une période — la bibliothèque, l'onglet
    *Semaine* du colloscope y passe.
 2. La route de l'emploi du temps.
-3. La fenêtre de la colle dans *Emploi du temps*.
-4. *Remplacer* par une autre séance.
+3. La fenêtre de la colle dans *Emploi du temps*, et *Remplacer* — un
+   seul lot : *Remplacer* est un bouton de la fenêtre.
+4. L'épreuve, au bureau et au téléphone.
