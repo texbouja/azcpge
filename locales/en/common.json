@@ -4552,7 +4552,9 @@
     "programme_avertir": "A notice goes to the students concerned. It cannot be recalled.",
     "sujets_modifier": "Edit the proposal",
     "sujets_modifier_texte": "Edit the text in the editor",
-    "sujets_soumettre_a_nouveau": "Submit again"
+    "sujets_soumettre_a_nouveau": "Submit again",
+    "sujets_erreur_trop_lourd": "Over 20 MB.",
+    "sujets_erreur_fichier_non_pris": "A PDF or a .md document."
   },
   "sis": {
     "ecran_taches": "My tasks",

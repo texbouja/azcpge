@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, FileQuestion, Globe, Loader2, Pencil, Plus, Send, Undo2, X } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -159,6 +159,37 @@ function FormulaireDeProposition({
   const [fautifs, setFautifs] = useState<string[]>([]);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  // Depuis le disque (0.36.2) : un `.md` naît dans Contenu et devient le document ; un PDF s'y dépose et se joint.
+  const disque = useRef<HTMLInputElement>(null);
+  const [depot, setDepot] = useState(false);
+  const deposer = async (choisis: File[]) => {
+    setDepot(true);
+    setErreur(null);
+    try {
+      for (const x of choisis) {
+        if (/\.md$/i.test(x.name)) {
+          const r = await apiFetch("/api/lms/contenu", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+            body: JSON.stringify({ nom: x.name.replace(/\.md$/i, ""), texte: await x.text() }),
+          });
+          if (!r.ok) return setErreur("indisponible");
+          setDocument((await r.json()) as DocumentLie);
+        } else {
+          const forme = new FormData();
+          forme.append("fichier", x);
+          const r = await apiFetch("/api/lms/contenu/deposer", { method: "POST", headers: getActiveAccountSlotHeaders(), body: forme });
+          if (!r.ok) return setErreur(((await r.json().catch(() => ({}))) as { error?: string }).error ?? "indisponible");
+          const n = (await r.json()) as { id: string; nom: string };
+          setPdfs((v) => [...v, { noeud: n.id, nom: n.nom }]);
+        }
+      }
+    } catch {
+      setErreur("indisponible");
+    } finally {
+      setDepot(false);
+    }
+  };
   const poser = (cle: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF((v) => ({ ...v, [cle]: e.target.value }));
   const ajouterLeChapitre = () => {
     const c = chapitre.trim();
@@ -262,7 +293,25 @@ function FormulaireDeProposition({
               </button>
             </div>
           ))}
+          <input
+            ref={disque}
+            type="file"
+            multiple
+            accept=".pdf,.md,application/pdf,text/markdown"
+            className="hidden"
+            onChange={(e) => {
+              const choisis = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              // Un seul document : le premier `.md` choisi, s'il n'y en a pas déjà un.
+              const md = document ? [] : choisis.filter((x) => /\.md$/i.test(x.name)).slice(0, 1);
+              void deposer([...md, ...choisis.filter((x) => /\.pdf$/i.test(x.name))]);
+            }}
+          />
           <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => disque.current?.click()} disabled={depot} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-60">
+              {depot ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+              {t("ajouter_fichiers")}
+            </button>
             {!document && <DepuisContenu onDocument={setDocument} />}
             <DepuisFichiers
               formats={["pdf"]}

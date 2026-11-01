@@ -4552,7 +4552,9 @@
     "programme_avertir": "Un avis part aux élèves concernés. Il ne se reprend pas.",
     "sujets_modifier": "Modifier la proposition",
     "sujets_modifier_texte": "Modifier le texte dans l’éditeur",
-    "sujets_soumettre_a_nouveau": "Soumettre à nouveau"
+    "sujets_soumettre_a_nouveau": "Soumettre à nouveau",
+    "sujets_erreur_trop_lourd": "Plus de 20 Mo.",
+    "sujets_erreur_fichier_non_pris": "Un PDF ou un document .md."
   },
   "sis": {
     "ecran_taches": "Mes tâches",
