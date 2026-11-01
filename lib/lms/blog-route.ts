@@ -8,6 +8,7 @@ import type { Mur } from '@/lib/lms/mur-route';
 import type { ArticleLu, ArticleVue } from '@/components/lms/types';
 import { fichiersDes } from '@/lib/lms/mur-fichiers';
 import { documentDeLArticle } from '@/lib/lms/documents-publies';
+import { copieDeLArticle } from '@/lib/lms/copie-d-article';
 import { publicsDuLecteur } from '@/lib/lms/public-d-article';
 
 /** Qui lit le blog : le lecteur du mur (0.36), et ce qu'il est pour le public d'un article (27 oct.). */
@@ -74,9 +75,10 @@ export async function vuesDesArticles(mur: Pick<Mur, 'base' | 'fuseau' | 'lecteu
 export async function articleLu(mur: Pick<Mur, 'base' | 'fuseau' | 'lecteur'>, a: Article, page = ''): Promise<ArticleLu> {
   const [vue] = await vuesDesArticles(mur, [a]);
   const commenter = gestesSurLArticle(dejaAtteint(mur), a).commenter;
-  if (!a.document) return { ...vue, texte: a.texte, commenter };
-  // Lié à Contenu (0.32.15) : le document de l'auteur, lu à son nom ; la page voulue d'un projet.
-  const d = await documentDeLArticle(mur.base, a.auteur, a.document, page);
-  if (!d) return { ...vue, texte: '', commenter, document: null, documentLie: a.document };
-  return { ...vue, texte: d.lu.texte, commenter, documentLie: a.document, document: { id: a.document, nom: d.ouvert.nom, fichiers: d.lu.fichiers, projet: d.projet, page: d.projet ? page : '' } };
+  // Sa copie (0.36.2) fait foi ; un article pas encore repris se lit comme avant — son texte, ou le document lié (0.32.15).
+  const lien = a.copie ?? a.document;
+  if (!lien) return { ...vue, texte: a.texte, commenter };
+  const d = a.copie ? await copieDeLArticle(mur.base, a.copie, page) : await documentDeLArticle(mur.base, a.auteur, lien, page);
+  if (!d) return { ...vue, texte: '', commenter, document: null };
+  return { ...vue, texte: d.lu.texte, commenter, document: { id: lien, nom: d.ouvert.nom, fichiers: d.lu.fichiers, projet: d.projet, page: d.projet ? page : '' } };
 }

@@ -94,13 +94,14 @@ export async function lesIllustrations(base: Base, genre: GenreDObjet, ids: stri
 
 // — Le compte `lms`, au nom du compte des tâches ——————————————————————————
 
-interface Acces {
+export interface Acces {
   creds: StalwartCredentials;
   lms: string;
 }
 let lmsConnu: string | null = null;
 
-async function lAcces(): Promise<Acces> {
+/** Le compte `lms`, au nom du compte des tâches : les fichiers du Mur, et les copies des articles (0.36.2). */
+export async function lAcces(): Promise<Acces> {
   const creds = await droitsDesTaches('mur:fichiers');
   if (!creds) throw new FichierRefuse('Le compte des tâches manque.', 'lms_absent');
   lmsConnu ??= await trouverLeCompteLms(creds, creds.username.split('@')[1] ?? '');
@@ -109,7 +110,7 @@ async function lAcces(): Promise<Acces> {
 }
 
 /** Un dossier tenu dans `lms_dossiers` par sa clé, créé s'il manque : la racine *Mur*, puis celui d'une publication. */
-async function dossier(base: Base, a: Acces, cle: string, nom: string, parentId: string | null): Promise<string> {
+export async function dossier(base: Base, a: Acces, cle: string, nom: string, parentId: string | null): Promise<string> {
   const [l] = await base.select({ noeud: lmsDossiers.noeud }).from(lmsDossiers).where(eq(lmsDossiers.cle, cle)).limit(1);
   if (l && (await lireNoeuds(a.creds, a.lms, [l.noeud])).length) return l.noeud;
   // La racine porte le titulaire en entier, comme les autres racines du Mur (0.38).

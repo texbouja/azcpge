@@ -38,9 +38,17 @@ describe('ce que l’auteur écrit (0.36)', () => {
     expect(lireLEcrit({ resume: 'r', texte: 't' })).toEqual({ manque: 'titre' });
     expect(lireLEcrit({ titre: 'T', resume: '  ', texte: 't' })).toEqual({ manque: 'resume' });
     expect(lireLEcrit({ titre: 'T', resume: 'r' })).toEqual({ manque: 'texte' });
-    // Lié à Contenu (0.32.15) : le document tient lieu de texte, et rien ne s'écrit à côté.
-    expect(lireLEcrit({ titre: 'T', resume: 'r', document: 'n7', texte: 'ignoré' })).toMatchObject({ texte: '', document: 'n7' });
-    expect(lireLEcrit({ titre: 'T', resume: 'r', texte: 't' })).not.toHaveProperty('document');
+    // Un client d'avant 0.36.2 : le document lié devient la source de la copie, sans pages.
+    expect(lireLEcrit({ titre: 'T', resume: 'r', document: 'n7' })).toMatchObject({ source: 'n7', pages: [] });
+    expect(lireLEcrit({ titre: 'T', resume: 'r', texte: 't' })).not.toHaveProperty('source');
+  });
+
+  it('lit les pages de la copie (0.36.2) : chemins sûrs, sans doublon, le texte joint', () => {
+    const e = lireLEcrit({ titre: 'T', resume: 'r', pages: [{ chemin: 'cours', texte: 'a' }, { chemin: 'annexes/rappels.md', texte: 'b' }, { chemin: '../x', texte: 'c' }, { chemin: 'cours.md', texte: 'd' }] });
+    expect(e).toMatchObject({ pages: [{ chemin: 'cours.md', texte: 'a' }, { chemin: 'annexes/rappels.md', texte: 'b' }], texte: 'a\n\nb' });
+    expect(lireLEcrit({ titre: 'T', resume: 'r', pages: [{ chemin: 'cours', texte: '  ' }] })).toEqual({ manque: 'texte' });
+    expect(lireLEcrit({ titre: 'Mon: article', resume: 'r', texte: 't' })).toMatchObject({ pages: [{ chemin: 'Mon- article.md', texte: 't' }] });
+    expect(lireLEcrit({ titre: 'Suites / séries', resume: 'r', pages: [{ chemin: '', texte: 't' }] })).toMatchObject({ pages: [{ chemin: 'Suites - séries.md' }] });
   });
   it('le résumé : une ligne, trois cents caractères au plus ; publier se dit', () => {
     const e = lireLEcrit({ titre: ' T ', resume: `a\n\nb ${'x'.repeat(400)}`, texte: 't', publier: true });

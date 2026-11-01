@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { documentDeLArticle, piecesAComposer } from '@/lib/lms/documents-publies';
+import { copieDeLArticle } from '@/lib/lms/copie-d-article';
 import { gestesSurLArticle, lireLArticle } from '@/lib/lms/articles';
 import { exigerLeMur } from '@/lib/lms/mur-route';
 import { leBlogueur } from '@/lib/lms/blog-route';
@@ -30,10 +31,11 @@ export async function GET(request: NextRequest, contexte: Contexte) {
     const article = await lireLArticle(mur.base, id);
     if (!article || !gestesSurLArticle((await leBlogueur(mur)), article).lire) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     try {
-      // Lié à Contenu (0.32.15) : le document de l'auteur — un projet entier, dans l'ordre de sa racine.
-      if (article.document) {
-        const d = await documentDeLArticle(mur.base, article.auteur, article.document, '');
-        if (!d) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+      // Sa copie (0.36.2), ou le document lié d'un article pas encore repris (0.32.15) : un projet entier, dans l'ordre de sa racine.
+      const d = article.copie ? await copieDeLArticle(mur.base, article.copie, '') : article.document ? await documentDeLArticle(mur.base, article.auteur, article.document, '') : null;
+      if ((article.copie || article.document) && !d) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+      // Une page seule, sans image à côté d'elle : composée comme un texte, ses fichiers joints (0.66) à leur place.
+      if (d && (d.projet || d.racine.fichiers.length)) {
         const lu = await piecesAComposer(d.ouvert, d.racine.texte);
         const octets = await composer(sourceDuDocument(article.titre, lu.pieces.length ? lu.pieces : '', await lePreambuleDuCentre(mur.base)), 'pdf', Object.keys(lu.fichiers).length ? lu.fichiers : undefined);
         return new NextResponse(new Uint8Array(octets), {
@@ -47,7 +49,7 @@ export async function GET(request: NextRequest, contexte: Contexte) {
       }
       const types = await lireLesEncadres(mur.base).catch(() => [...ENCADRES_INTEGRES]);
       // Ses fichiers joints et son illustration (0.66), à leur place.
-      const { pieces, fichiers } = await piecesPourTypst(mur.base, { genre: 'article', id }, encadresPourTypst(sansSources(sansEntete(article.texte)), types));
+      const { pieces, fichiers } = await piecesPourTypst(mur.base, { genre: 'article', id }, encadresPourTypst(sansSources(sansEntete(d?.racine.texte ?? article.texte)), types));
       const octets = await composer(sourceDuDocument(article.titre, pieces.length ? pieces : '', await lePreambuleDuCentre(mur.base)), 'pdf', Object.keys(fichiers).length ? fichiers : undefined);
       return new NextResponse(new Uint8Array(octets), {
         headers: {

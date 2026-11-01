@@ -178,17 +178,26 @@ export async function piecesAComposer(o: DocumentOuvert, texteDeLaRacine: string
 
 /**
  * **L'auteur, pour le Mur** (0.32.15, lot 5) : le Mur n'a pas d'acteur du
- * LMS ; celui-ci agit au nom de l'auteur d'un article lié, le temps de lire
- * son document — ses Files, et rien d'autre. Aucun droit d'écran : il ne
+ * LMS ; celui-ci agit au nom de l'auteur d'un article, le temps de lire
+ * son Contenu — ses Files, et rien d'autre. Aucun droit d'écran : il ne
  * sert qu'aux lectures de Contenu.
  */
 export async function acteurAuNomDe(base: Acteur['base'], auteur: string): Promise<Acteur> {
-  const { jeton } = await jetonAuNomDe(auteur, 'lms-documents');
+  return acteurDe(base, null, auteur);
+}
+
+/**
+ * Un acteur pour lire des Files : `creds` donnés — le compte des tâches,
+ * pour les copies des articles (0.36.2) —, ou ceux de l'adresse, par un
+ * jeton à son nom.
+ */
+export async function acteurDe(base: Acteur['base'], creds: Acteur['creds'] | null, adresse: string): Promise<Acteur> {
+  const lus = creds ?? { serverUrl: stalwartInterne(), authHeader: `Bearer ${(await jetonAuNomDe(adresse, 'lms-documents')).jeton}`, username: adresse, hasSessionCookie: false, slot: 0, trusted: true };
   return {
     base,
-    creds: { serverUrl: stalwartInterne(), authHeader: `Bearer ${jeton}`, username: auteur, hasSessionCookie: false, slot: 0, trusted: true },
-    adresse: auteur,
-    domaine: auteur.split('@')[1] ?? '',
+    creds: lus,
+    adresse,
+    domaine: adresse.split('@')[1] ?? '',
     fuseau: '',
     anneeCourante: '',
     maintenant: '',

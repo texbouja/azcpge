@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { notifierLArticle } from '@/lib/notifications/articles';
 import { eq } from 'drizzle-orm';
 import { lmsArticles } from '@/db/schema';
-import { enregistrer, gestesSurLArticle, lireLArticle, lireLEcrit } from '@/lib/lms/articles';
+import { gestesSurLArticle, lireLArticle, lireLEcrit } from '@/lib/lms/articles';
 import { exigerLeMur } from '@/lib/lms/mur-route';
-import { avecSonDocument } from '@/lib/lms/articles-lies';
+import { CopieRefusee, enregistrerAvecSaCopie } from '@/lib/lms/copie-d-article';
 import { articleLu, leBlogueur } from '@/lib/lms/blog-route';
 import { echec } from '@/lib/lms/reponses';
 import { tracer } from '@/lib/sis/trace';
@@ -35,7 +35,7 @@ export async function GET(request: NextRequest, contexte: Contexte) {
   }
 }
 
-/** PATCH /api/lms/blog/:id — **l'auteur le réécrit** : `{ titre, resume, texte, publier }`. */
+/** PATCH /api/lms/blog/:id — **l'auteur le réécrit** : `{ titre, resume, pages, source?, publier }`, et sa copie (0.36.2). */
 export async function PATCH(request: NextRequest, contexte: Contexte) {
   const { id } = await contexte.params;
   try {
@@ -46,11 +46,14 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
     const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const lu0 = lireLEcrit(corps);
     if ('manque' in lu0) return NextResponse.json({ error: `${lu0.manque}_manquant`, champs: [lu0.manque] }, { status: 400 });
-    const ecrit = await avecSonDocument(mur.base, article.auteur, lu0);
-    if (!ecrit) return NextResponse.json({ error: 'document_introuvable', champs: ['document'] }, { status: 400 });
+    const ecrit = lu0;
     // Le public, s'il est dit ; sinon celui d'avant (27 oct.).
     const vise = 'filieres' in corps || 'annees' in corps ? lireLePublic(corps, await publicsOfferts(mur.base, mur.anneeCourante)) : undefined;
-    await enregistrer(mur.base, { ...ecrit, id, auteur: article.auteur, public: vise }, article);
+    const ecrite = await enregistrerAvecSaCopie(mur.base, { ...ecrit, id, auteur: article.auteur, public: vise }, article).catch((e) => {
+      if (e instanceof CopieRefusee) return null;
+      throw e;
+    });
+    if (!ecrite) return NextResponse.json({ error: 'document_introuvable', champs: ['texte'] }, { status: 400 });
     // Un brouillon qui paraît : ses élèves sont notifiés, une fois (0.04.8).
     if (ecrit.publier && !article.publieLe)
       await notifierLArticle(mur.base, mur.anneeCourante, { id, titre: ecrit.titre, rubrique: article.rubrique === 'tutoriel' ? 'tutoriel' : 'article', auteur: article.auteur, ...(vise ?? { filieres: article.filieres, annees: article.annees }) });

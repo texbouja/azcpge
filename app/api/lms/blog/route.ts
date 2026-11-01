@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { notifierLArticle } from '@/lib/notifications/articles';
-import { auteursDuBlog, enregistrer, lireLEcrit, lireLeBlog, nuageDEtiquettes, rubriqueDe } from '@/lib/lms/articles';
+import { auteursDuBlog, lireLEcrit, lireLeBlog, nuageDEtiquettes, rubriqueDe } from '@/lib/lms/articles';
 import { cleDEtiquette } from '@/lib/lms/etiquettes';
 import { requeteDeRecherche } from '@/lib/lms/annonces';
 import { exigerLeMur } from '@/lib/lms/mur-route';
-import { avecSonDocument } from '@/lib/lms/articles-lies';
+import { CopieRefusee, enregistrerAvecSaCopie } from '@/lib/lms/copie-d-article';
 import { leBlogueur, nomsDes, vuesDesArticles } from '@/lib/lms/blog-route';
 import { echec } from '@/lib/lms/reponses';
 import { tracer } from '@/lib/sis/trace';
@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-/** POST /api/lms/blog — **un article** : `{ titre, resume, texte, publier, rubrique }`. Aucun courrier (plan § 1). */
+/** POST /api/lms/blog — **un article** : `{ titre, resume, pages, source?, publier, rubrique }` ; sa copie (0.36.2). Aucun courrier (plan § 1). */
 export async function POST(request: NextRequest) {
   try {
     const mur = await exigerLeMur(request);
@@ -72,10 +72,14 @@ export async function POST(request: NextRequest) {
     const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const lu = lireLEcrit(corps);
     if ('manque' in lu) return NextResponse.json({ error: `${lu.manque}_manquant`, champs: [lu.manque] }, { status: 400 });
-    const ecrit = await avecSonDocument(mur.base, mur.lecteur.adresse, lu);
-    if (!ecrit) return NextResponse.json({ error: 'document_introuvable', champs: ['document'] }, { status: 400 });
+    const ecrit = lu;
     const vise = lireLePublic(corps, await publicsOfferts(mur.base, mur.anneeCourante));
-    const id = await enregistrer(mur.base, { ...ecrit, public: vise, auteur: mur.lecteur.adresse });
+    // La copie fait foi (0.36.2) : écrite d'abord, dans Articles/ ou Tutoriels/.
+    const id = await enregistrerAvecSaCopie(mur.base, { ...ecrit, public: vise, auteur: mur.lecteur.adresse }).catch((e) => {
+      if (e instanceof CopieRefusee) return null;
+      throw e;
+    });
+    if (!id) return NextResponse.json({ error: 'document_introuvable', champs: ['texte'] }, { status: 400 });
     // Publié d'emblée : ses élèves sont notifiés (0.04.8).
     if (ecrit.publier) await notifierLArticle(mur.base, mur.anneeCourante, { id, titre: ecrit.titre, rubrique: ecrit.rubrique, auteur: mur.lecteur.adresse, ...vise });
     await tracer({ sujet: mur.lecteur.adresse, role: mur.garde.session.roles[0] ?? 'inconnu', genre: 'ecriture', objet: 'lms_article', objetId: id, detail: ecrit.publier ? 'publie' : 'brouillon' });

@@ -3,6 +3,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
 import { lmsArticles, lmsArticlesEtiquettes } from '@/db/schema';
 import { etiquettesDuTexte } from '@/lib/lms/etiquettes';
+import { cheminDePage, cheminDuTitre, type PageEcrite } from '@/lib/lms/pages-d-article';
 import { atteint, type PublicDArticle, type PublicsDuLecteur } from '@/lib/lms/public-d-article';
 
 type Base = PostgresJsDatabase<typeof schema>;
@@ -155,30 +156,50 @@ export async function auteursDuBlog(base: Base, rubrique?: Rubrique): Promise<st
 export interface Ecrit {
   titre: string;
   resume: string;
+  /** Les pages jointes : ce que la recherche lit (0.36.2). */
   texte: string;
+  /**
+   * Ses documents, tels qu'écrits dans la modale (0.36.2) : le principal en
+   * tête, puis les pages d'un projet, chacun à son chemin dans la copie.
+   */
+  pages: PageEcrite[];
+  /** Le document du Contenu d'où les pages viennent d'être prises : ses images suivent dans la copie. */
+  source?: string;
   /** Publier ; sinon, un brouillon. */
   publier: boolean;
   /** L'écran où il s'écrit ; réécrit, il garde la sienne. */
   rubrique: Rubrique;
   /** À qui il s'adresse ; vide, tout le centre (27 oct.). */
   public?: PublicDArticle;
-  /** Le document lié dans le Contenu de l'auteur (0.32.15) : il tient lieu de texte. */
-  document?: string;
-  /** Le texte du document lié, d'où se tirent les étiquettes ; il ne s'enregistre pas. */
-  texteDuDocument?: string;
 }
 
-/** Le titre, le résumé, le texte, bornés ; le champ qui manque, s'il en manque un. Pur. */
+const PAGES_MAX = 60;
+
+/**
+ * Le titre, le résumé, les pages, bornés ; le champ qui manque, s'il en
+ * manque un. `texte` seul vaut une page au nom du titre ; `document` (un
+ * client d'avant 0.36.2) vaut une source sans pages, lues à la copie. Pur.
+ */
 export function lireLEcrit(corps: Record<string, unknown>): Ecrit | { manque: 'titre' | 'resume' | 'texte' } {
   const titre = typeof corps.titre === 'string' ? corps.titre.trim().slice(0, 200) : '';
   const resume = typeof corps.resume === 'string' ? corps.resume.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
-  const texte = typeof corps.texte === 'string' ? corps.texte.trim().slice(0, 50000) : '';
-  // Un document de Contenu tient lieu de texte (0.32.15) : rien ne s'écrit à côté.
-  const document = typeof corps.document === 'string' && corps.document.trim() ? corps.document.trim().slice(0, 200) : undefined;
+  const brut = typeof corps.source === 'string' ? corps.source : corps.document;
+  const source = typeof brut === 'string' && brut.trim() ? brut.trim().slice(0, 200) : undefined;
+  const lues = Array.isArray(corps.pages)
+    ? corps.pages.slice(0, PAGES_MAX).flatMap((p) => {
+        const x = p as { chemin?: unknown; texte?: unknown };
+        const chemin = x.chemin === '' ? cheminDuTitre(titre) : typeof x.chemin === 'string' ? cheminDePage(x.chemin) : null;
+        return chemin && typeof x.texte === 'string' ? [{ chemin, texte: x.texte.slice(0, 200_000) }] : [];
+      })
+    : typeof corps.texte === 'string' && corps.texte.trim()
+      ? [{ chemin: cheminDuTitre(titre), texte: corps.texte.trim().slice(0, 50000) }]
+      : [];
+  // Un chemin pris deux fois : le premier l'emporte.
+  const pages = lues.filter((p, i) => lues.findIndex((q) => q.chemin === p.chemin) === i);
   if (!titre) return { manque: 'titre' };
   if (!resume) return { manque: 'resume' };
-  if (!texte && !document) return { manque: 'texte' };
-  return { titre, resume, texte: document ? '' : texte, publier: corps.publier === true, rubrique: rubriqueDe(corps.rubrique), ...(document ? { document } : {}) };
+  if (!pages.some((p) => p.texte.trim()) && !source) return { manque: 'texte' };
+  return { titre, resume, texte: pages.map((p) => p.texte).join('\n\n'), pages, publier: corps.publier === true, rubrique: rubriqueDe(corps.rubrique), ...(source ? { source } : {}) };
 }
 
 /**
@@ -186,7 +207,7 @@ export function lireLEcrit(corps: Record<string, unknown>): Ecrit | { manque: 't
  * d'un seul geste. Publié une fois, il garde sa date de publication ;
  * repassé en brouillon, il la perd.
  */
-export async function enregistrer(base: Base, e: Ecrit & { id?: string; auteur: string }, avant?: Article): Promise<string> {
+export async function enregistrer(base: Base, e: Ecrit & { id?: string; auteur: string; copie: string }, avant?: Article): Promise<string> {
   const id = e.id ?? crypto.randomUUID();
   const maintenant = new Date();
   const publieLe = e.publier ? (avant?.publieLe ?? maintenant) : null;
@@ -194,13 +215,13 @@ export async function enregistrer(base: Base, e: Ecrit & { id?: string; auteur: 
     if (avant) {
       await tx
         .update(lmsArticles)
-        .set({ titre: e.titre, resume: e.resume, texte: e.texte, document: e.document ?? null, publieLe, ...(e.public ? { filieres: e.public.filieres, annees: e.public.annees } : {}), modifieLe: avant.publieLe && publieLe ? maintenant : null, ...(publieLe ? {} : { epingleLe: null, epinglePar: null }) })
+        .set({ titre: e.titre, resume: e.resume, texte: e.texte, document: null, copie: e.copie, publieLe, ...(e.public ? { filieres: e.public.filieres, annees: e.public.annees } : {}), modifieLe: avant.publieLe && publieLe ? maintenant : null, ...(publieLe ? {} : { epingleLe: null, epinglePar: null }) })
         .where(eq(lmsArticles.id, id));
       await tx.delete(lmsArticlesEtiquettes).where(eq(lmsArticlesEtiquettes.articleId, id));
     } else {
-      await tx.insert(lmsArticles).values({ id, auteur: e.auteur, rubrique: e.rubrique, titre: e.titre, resume: e.resume, texte: e.texte, document: e.document ?? null, publieLe, filieres: e.public?.filieres ?? [], annees: e.public?.annees ?? [] });
+      await tx.insert(lmsArticles).values({ id, auteur: e.auteur, rubrique: e.rubrique, titre: e.titre, resume: e.resume, texte: e.texte, copie: e.copie, publieLe, filieres: e.public?.filieres ?? [], annees: e.public?.annees ?? [] });
     }
-    const etiquettes = etiquettesDuTexte(e.texteDuDocument ?? e.texte);
+    const etiquettes = etiquettesDuTexte(e.texte);
     if (etiquettes.length) await tx.insert(lmsArticlesEtiquettes).values(etiquettes.map((t) => ({ articleId: id, cle: t.cle, libelle: t.libelle })));
   });
   return id;

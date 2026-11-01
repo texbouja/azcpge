@@ -4539,11 +4539,6 @@
     "evaluation_grille": "Grille",
     "evaluation_grille_confirmer": "Changer de grille efface les notes déjà saisies pour cette colle. Continuer ?",
     "erreur_grille_inconnue": "Grille inconnue",
-    "article_texte": "Texte",
-    "article_document_de_contenu": "Document de Contenu",
-    "article_document_aide": "Lu tel qu’enregistré dans votre Contenu ; un projet en plusieurs pages se lit avec sa table",
-    "article_document_choisir": "Document…",
-    "article_document_absent": "Document introuvable",
     "erreur_document_introuvable": "Document introuvable dans votre Contenu",
     "article_document_disparu": "Le document lié n’est plus dans le Contenu de son auteur.",
     "annonce_retiree": "Annonce retirée",
@@ -4554,7 +4549,9 @@
     "sujets_modifier_texte": "Modifier le texte dans l’éditeur",
     "sujets_soumettre_a_nouveau": "Soumettre à nouveau",
     "sujets_erreur_trop_lourd": "Plus de 20 Mo.",
-    "sujets_erreur_fichier_non_pris": "Un PDF ou un document .md."
+    "sujets_erreur_fichier_non_pris": "Un PDF ou un document .md.",
+    "article_page": "Page",
+    "article_remplacer_texte": "Remplacer le texte de l’éditeur ?"
   },
   "sis": {
     "ecran_taches": "Mes tâches",

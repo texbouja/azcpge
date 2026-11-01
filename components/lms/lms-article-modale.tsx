@@ -10,7 +10,16 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { Superposition } from "@/components/sis/superposition";
 import { cn } from "@/lib/utils";
 import { ChampsDesPieces, usePiecesDuMur } from "@/components/lms/pieces-du-mur";
+import { DepuisContenu } from "@/components/lms/depuis-contenu";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import type { ArticleLu } from "@/components/lms/types";
+
+/** Un document de l'article : son chemin dans sa copie (0.36.2) — vide, celui du titre —, son texte. */
+interface Page {
+  chemin: string;
+  texte: string;
+}
 
 /** L'éditeur de *Planche*, chargé à l'ouverture de la modale. */
 const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
@@ -22,6 +31,10 @@ const RESUME_MAX = 300;
  * le résumé exigé, le texte dans l'éditeur de *Planche* (en-tête YAML et
  * `#étiquettes` compris). *Publier* le met au blog ; *Brouillon* le garde à
  * son auteur, et en retire un article publié.
+ *
+ * *Depuis Contenu* (0.36.2) charge un document dans l'éditeur — un projet
+ * entier, ses pages au choix d'une liste ; ce qui s'enregistre est la copie
+ * de l'article, qui fait foi.
  */
 export function LmsArticleModale({
   rubrique,
@@ -40,11 +53,13 @@ export function LmsArticleModale({
   const t = useTranslations("lms");
   const [titre, setTitre] = useState("");
   const [resume, setResume] = useState("");
-  const [texte, setTexte] = useState("");
-  /** **Lié à Contenu** (0.32.15) : un document de l'auteur, lu vivant, au lieu du texte. */
-  const [documentLie, setDocumentLie] = useState<string | null>(null);
-  const [lie, setLie] = useState(false);
-  const [contenu, setContenu] = useState<Array<{ id: string; nom: string; chemin: string }> | null>(null);
+  const [pages, setPages] = useState<Page[]>([{ chemin: "", texte: "" }]);
+  const [actif, setActif] = useState(0);
+  /** Le document de Contenu d'où les pages viennent d'être prises : ses images suivent dans la copie. */
+  const [source, setSource] = useState<string | null>(null);
+  /** L'éditeur prend son texte à sa création : un chargement le recrée. */
+  const [generation, setGeneration] = useState(0);
+  const { dialogProps, confirm } = useConfirmDialog();
   /** L'éditeur prend son texte à sa création : il attend celui de l'article à modifier. */
   const [pret, setPret] = useState(!modifier);
   const [publie, setPublie] = useState(false);
@@ -64,10 +79,10 @@ export function LmsArticleModale({
         const a = (await r.json()) as ArticleLu;
         setTitre(a.titre);
         setResume(a.resume);
-        if (a.documentLie) {
-          setLie(true);
-          setDocumentLie(a.documentLie);
-        } else setTexte(a.texte);
+        const p = await apiFetch(`/api/lms/blog/${modifier}/pages`, { headers: getActiveAccountSlotHeaders() });
+        if (!p.ok) return setErreur("indisponible");
+        const lues = ((await p.json()) as { pages: Page[] }).pages;
+        if (lues.length) setPages(lues);
         setPublie(!!a.publieLe);
         if (offerts) {
           setFilieres(a.public?.filieres.length ? a.public.filieres : offerts.filieres);
@@ -80,13 +95,19 @@ export function LmsArticleModale({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modifier]);
 
-  // Les documents de l'auteur, pour le lier : lus à la première demande.
-  useEffect(() => {
-    if (!lie || contenu) return;
-    apiFetch("/api/lms/contenu", { headers: getActiveAccountSlotHeaders() })
-      .then(async (r) => setContenu(r.ok ? ((await r.json()) as { documents: Array<{ id: string; nom: string; chemin: string }> }).documents : []))
-      .catch(() => setContenu([]));
-  }, [lie, contenu]);
+  /** **Depuis Contenu** : le document, et les pages de son projet, dans l'éditeur. */
+  const charger = async (d: { id: string; nom: string }) => {
+    if (pages.some((p) => p.texte.trim()) && !(await confirm({ title: t("depuis_contenu"), message: t("article_remplacer_texte"), confirmText: t("depuis_contenu") }))) return;
+    const r = await apiFetch(`/api/lms/blog/depuis-contenu?document=${encodeURIComponent(d.id)}`, { headers: getActiveAccountSlotHeaders() });
+    if (!r.ok) throw new Error("indisponible");
+    const lues = ((await r.json()) as { pages: Page[] }).pages;
+    if (!lues.length) return;
+    setPages(lues);
+    setActif(0);
+    setSource(d.id);
+    setGeneration((g) => g + 1);
+  };
+  const ecrire = (texte: string) => setPages((v) => v.map((p, i) => (i === actif ? { ...p, texte } : p)));
 
   // Les fichiers (0.66) : envoyés une fois l'article écrit ; un nouvel essai le modifie, sans le recréer.
   const pieces = usePiecesDuMur("article", modifier ?? null);
@@ -101,13 +122,23 @@ export function LmsArticleModale({
       const r = await apiFetch(cible ? `/api/lms/blog/${cible}` : "/api/lms/blog", {
         method: cible ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({ titre, resume, ...(lie ? { document: documentLie } : { texte }), publier, rubrique, ...(offerts ? { filieres, annees } : {}) }),
+        body: JSON.stringify({
+          titre,
+          resume,
+          pages: pages.map((p) => ({ chemin: p.chemin, texte: p.texte })),
+          ...(source ? { source } : {}),
+          publier,
+          rubrique,
+          ...(offerts ? { filieres, annees } : {}),
+        }),
       });
       const c = (await r.json().catch(() => ({}))) as { id?: string; error?: string; champs?: string[] };
       if (r.ok) {
         const id = cible ?? c.id ?? "";
         if (id) {
           setCree(id);
+          // La copie a pris ses images : un nouvel essai ne la vide plus.
+          setSource(null);
           const refus = await pieces.envoyer(id);
           if (refus) return setErreur(refus);
         }
@@ -122,7 +153,7 @@ export function LmsArticleModale({
     }
   };
 
-  const incomplet = !titre.trim() || !resume.trim() || (lie ? !documentLie : !texte.trim());
+  const incomplet = !titre.trim() || !resume.trim() || !pages.some((p) => p.texte.trim());
   const cleErreur = erreur ? `erreur_${erreur}` : null;
   const libelle = (cle: string, cleChamp: string) => (
     <span className={cn("text-xs", fautifs.includes(cleChamp) ? "text-red-500" : "text-muted-foreground")}>{t(cle)}</span>
@@ -130,6 +161,7 @@ export function LmsArticleModale({
 
   return (
     <Superposition>
+      <ConfirmDialog {...dialogProps} />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -192,34 +224,29 @@ export function LmsArticleModale({
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   {libelle("champ_texte", "texte")}
-                  <div role="tablist" className="ms-auto inline-flex rounded-md border border-border p-0.5 text-xs">
-                    {([false, true] as const).map((v) => (
-                      <button key={String(v)} type="button" role="tab" aria-selected={lie === v} onClick={() => setLie(v)} className={cn("rounded px-2 py-0.5", lie === v ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
-                        {t(v ? "article_document_de_contenu" : "article_texte")}
-                      </button>
-                    ))}
-                  </div>
+                  {pages.length > 1 && (
+                    <select
+                      value={actif}
+                      onChange={(e) => {
+                        setActif(Number(e.target.value));
+                        setGeneration((g) => g + 1);
+                      }}
+                      aria-label={t("article_page")}
+                      title={t("article_page")}
+                      className="min-w-0 max-w-[60%] rounded-md border border-border bg-background px-2 py-1 text-xs"
+                    >
+                      {pages.map((p, i) => (
+                        <option key={p.chemin || i} value={i}>
+                          {(p.chemin || titre).replace(/\.md$/i, "")}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <DepuisContenu onDocument={charger} className="ms-auto px-2 py-1 text-xs" />
                 </div>
-                {lie ? (
-                  <select
-                    value={documentLie ?? ""}
-                    onChange={(e) => setDocumentLie(e.target.value || null)}
-                    title={t("article_document_aide")}
-                    className={cn(champ, fautifs.includes("document") && "border-red-500")}
-                  >
-                    <option value="">{contenu === null ? "…" : t("article_document_choisir")}</option>
-                    {documentLie && contenu && !contenu.some((d) => d.id === documentLie) && <option value={documentLie}>{t("article_document_absent")}</option>}
-                    {(contenu ?? []).map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {`${d.chemin ? `${d.chemin}/` : ""}${d.nom.replace(/\.md$/i, "")}`}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <div className={cn("overflow-hidden rounded-md border", fautifs.includes("texte") ? "border-red-500" : "border-border")}>
-                    <EditeurMarkdown valeur={texte} onChange={setTexte} />
-                  </div>
-                )}
+                <div className={cn("overflow-hidden rounded-md border", fautifs.includes("texte") ? "border-red-500" : "border-border")}>
+                  <EditeurMarkdown key={generation} valeur={pages[actif]?.texte ?? ""} onChange={ecrire} />
+                </div>
               </div>
               <ChampsDesPieces pieces={pieces} />
             </>

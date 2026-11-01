@@ -4539,11 +4539,6 @@
     "evaluation_grille": "Grid",
     "evaluation_grille_confirmer": "Changing the grid clears the marks already entered for this oral. Continue?",
     "erreur_grille_inconnue": "Unknown grid",
-    "article_texte": "Text",
-    "article_document_de_contenu": "Content document",
-    "article_document_aide": "Read as saved in your Content; a multi-page project reads with its table",
-    "article_document_choisir": "Document…",
-    "article_document_absent": "Document not found",
     "erreur_document_introuvable": "Document not found in your Content",
     "article_document_disparu": "The linked document is no longer in its author’s Content.",
     "annonce_retiree": "Announcement removed",
@@ -4554,7 +4549,9 @@
     "sujets_modifier_texte": "Edit the text in the editor",
     "sujets_soumettre_a_nouveau": "Submit again",
     "sujets_erreur_trop_lourd": "Over 20 MB.",
-    "sujets_erreur_fichier_non_pris": "A PDF or a .md document."
+    "sujets_erreur_fichier_non_pris": "A PDF or a .md document.",
+    "article_page": "Page",
+    "article_remplacer_texte": "Replace the editor text?"
   },
   "sis": {
     "ecran_taches": "My tasks",

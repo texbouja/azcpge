@@ -154,8 +154,6 @@ export interface ArticleLu extends ArticleVue {
    * `null` : le document n'est plus là.
    */
   document?: { id: string; nom: string; fichiers: string[]; projet: import("@/lib/lms/projet").Projet | null; page: string } | null;
-  /** Le document lié, même quand il n'est plus là : la modale le garde. */
-  documentLie?: string;
 }
 
 /** Ce que `GET /api/lms/mur/:id` rend à l'auteur qui modifie (0.34.3). */

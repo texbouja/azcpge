@@ -88,6 +88,24 @@ export async function lireNoeuds(creds: StalwartCredentials, accountId: string, 
 }
 
 /**
+ * **Un dossier et tout ce qu'il contient** (0.36.2) — `FileNode/query` par
+ * `ancestorId`, que Stalwart v0.16.24 tient (`crates/jmap/src/file/query.rs`) :
+ * un appel, sans parcourir le compte. Le dossier lui-même en tête, sans parent.
+ */
+export async function sousArbre(creds: StalwartCredentials, accountId: string, racine: string): Promise<Noeud[]> {
+  const [q, g, d] = await appel(creds, [
+    ['FileNode/query', { accountId, filter: { ancestorId: racine }, limit: 5000 }, 'q'],
+    ['FileNode/get', { accountId, '#ids': { resultOf: 'q', name: 'FileNode/query', path: '/ids' }, properties: ['name', 'parentId', 'blobId', 'type', 'size', 'modified'] }, 'g'],
+    ['FileNode/get', { accountId, ids: [racine], properties: ['name', 'parentId'] }, 'd']
+  ]);
+  if (q?.[0] !== 'FileNode/query') throw new FichiersRefuses(String(q?.[1]?.description ?? 'Lecture refusée.'), String(q?.[1]?.type ?? 'refus'));
+  const tete = ((d?.[1]?.list as Noeud[] | undefined) ?? [])[0];
+  if (!tete) return [];
+  const dedans = ((g?.[1]?.list as Noeud[] | undefined) ?? []).filter((n) => n.id !== racine).map((n) => ({ ...n, parentId: n.parentId ?? null }));
+  return [{ ...tete, id: racine, parentId: null }, ...dedans];
+}
+
+/**
  * Les bornes du serveur (`maxObjectsInGet`, `maxCallsInRequest`), lues une
  * fois dans la session : elles sont celles de Stalwart, non d'un compte.
  */
