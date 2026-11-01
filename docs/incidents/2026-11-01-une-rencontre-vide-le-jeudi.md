@@ -15,9 +15,9 @@ l'inverse : la carte de la période n'offrait ni *Intégrer* ni *Publier*, et
 
 ## La chronologie
 
-- 21 h 26 (heure du centre, UTC+0) — la nature « rencontre » est créée,
+- 20 h 26 (heure du centre, UTC+0) — la nature « rencontre » est créée,
   *Interrompt les cours*.
-- 21 h 29 — la période est posée ; le calcul retire la journée des quatre
+- 20 h 29 — la période est posée ; le calcul retire la journée des quatre
   classes.
 - Le soir même — Sadik le signale ; le relevé de la base montre zéro séance
   le 5 nov. en MPSI1, seize en MP1.
@@ -26,7 +26,7 @@ l'inverse : la carte de la période n'offrait ni *Intégrer* ni *Publier*, et
 
 Le relevé a d'abord été lu contre le message : « rien interrompu ». Le
 compte des séances par jour a tranché — MPSI1 n'a plus rien le 5 nov.
-La trace de la pose (`periode`, 21 h 29) et les règles du jeudi de MPSI1,
+La trace de la pose (`periode`, 20 h 29) et les règles du jeudi de MPSI1,
 toujours là, ont désigné le calcul : une nature qui *interrompt* reprend la
 règle des vacances, des concentrations, des concours blancs — **les jours
 entiers** de la période (`occurrencesVoulues`, `joursDe`), quelles que
