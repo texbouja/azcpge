@@ -1009,7 +1009,8 @@
       "lms_encadres": "Encadrés",
       "lms_preambule": "Préambule",
       "lms_natures": "Natures",
-      "overleaf_eleves": "Overleaf"
+      "overleaf_eleves": "Overleaf",
+      "sis_natures": "Types et natures"
     },
     "tab_groups": {
       "lms": "LMS",
@@ -2415,7 +2416,35 @@
       "courrier_le_titre": "Courrier envoyé à l'élève",
       "courrier_attente": "En attente du compte · {nom}"
     },
-    "reglages_refuses": "Paramètres non enregistrés sur le serveur"
+    "reglages_refuses": "Paramètres non enregistrés sur le serveur",
+    "natures_du_temps": {
+      "title": "Types et natures",
+      "description": "Les types de l’emploi du temps et les natures de l’Agenda.",
+      "libelle": "Libellé",
+      "libelle_agenda": "Libellé dans l’Agenda",
+      "systeme": "Nature du socle : seul le libellé se règle",
+      "regle": "Emploi du temps",
+      "regle_aide": "Proposé comme type d’une séance qui se répète",
+      "periode": "Agenda",
+      "periode_aide": "Proposée comme nature d’une période",
+      "comportement": "Ce que fait la période",
+      "comportement_pose": "Pose ses séances",
+      "comportement_interrompt": "Interrompt les cours",
+      "comportement_rien": "Ne pose rien",
+      "intervenant": "Intervenant",
+      "intervenant_aide": "Un autre professeur peut tenir la séance",
+      "retirer": "Retirer",
+      "retirer_impossible": "Des séances, des règles ou des périodes la portent",
+      "nouvelle": "Nouveau type ou nature",
+      "ajouter": "Ajouter",
+      "enregistrer": "Enregistrer",
+      "enregistre": "Enregistré",
+      "echec": "Indisponible. Réessayez plus tard.",
+      "refus_libelle_vide": "Un libellé manque.",
+      "refus_libelle_pris": "« {libelle} » figure deux fois.",
+      "refus_nature_utilisee": "« {libelle} » est portée par des séances, des règles ou des périodes.",
+      "refus_trop_de_natures": "Trop de natures."
+    }
   },
   "errors": {
     "page_error_title": "Une erreur s'est produite",

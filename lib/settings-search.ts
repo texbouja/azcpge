@@ -27,6 +27,7 @@ export type SettingsSearchTab =
   | 'sis_centre'
   | 'sis_absences'
   | 'sis_baremes'
+  | 'sis_natures'
   | 'lms_colles'
   | 'lms_encadres'
   | 'lms_preambule'
@@ -145,6 +146,7 @@ export const tabSearchPaths: Record<Tab, string[]> = {
     'settings.sis.delai_aide',
   ],
   sis_baremes: ['settings.sis.baremes_title', 'settings.sis.grille_colles_title'],
+  sis_natures: ['settings.natures_du_temps.title'],
   lms_colles: ['settings.lms'],
   lms_encadres: ['settings.encadres'],
   lms_preambule: ['settings.preambule'],
@@ -183,6 +185,7 @@ export const tabKeywords: Record<Tab, string> = {
   sis_centre: 'school centre scolarite fuseau timezone',
   sis_absences: 'absence justification delay retard appel',
   sis_baremes: 'coefficients weighting bareme colles grille rubriques marking',
+  sis_natures: 'types natures seance periode agenda emploi temps atelier cours',
   lms_colles: 'colles rapports publication enonces reports',
   lms_encadres: 'encadres callouts theoreme demonstration solution plier',
   lms_preambule: 'preambule katex macros commandes newcommand mathbb latex formules',

@@ -78,6 +78,7 @@ import { LmsCollesSettings } from '@/components/settings/lms-settings';
 import { EncadresSettings } from '@/components/settings/encadres-settings';
 import { PreambuleSettings } from '@/components/settings/preambule-settings';
 import { NaturesSettings } from '@/components/settings/natures-settings';
+import { NaturesDuTempsSettings } from '@/components/settings/natures-du-temps-settings';
 import { OverleafSettings } from '@/components/settings/overleaf-settings';
 import { useSisStore } from '@/stores/sis-store';
 import { SidebarAppsSettings } from '@/components/settings/sidebar-apps-settings';
@@ -161,6 +162,7 @@ const tabIcons: Record<Tab, LucideIcon> = {
   sis_centre: Gauge,
   sis_absences: ClipboardList,
   sis_baremes: Scale,
+  sis_natures: Tags,
   lms_colles: ClipboardCheck,
   lms_encadres: MessageSquareQuote,
   lms_preambule: Pi,
@@ -599,6 +601,10 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
           ...(sisEcrans?.baremes || sisEcrans?.grille_colles
             ? [{ id: 'sis_baremes' as Tab, label: t('tabs.sis_baremes'), icon: tabIcons.sis_baremes, group: 'sis' as TabGroup }]
             : []),
+          // Les types et les natures du temps (0.03.10) : à la direction et à sisadmin@.
+          ...(sisRoles?.includes('admin') || sisRoles?.includes('superStaff')
+            ? [{ id: 'sis_natures' as Tab, label: t('tabs.sis_natures'), icon: tabIcons.sis_natures, group: 'sis' as TabGroup }]
+            : []),
         ]
       : []),
 
@@ -771,6 +777,7 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
       {effectiveActiveTab === 'sis_centre' && <SisCentreSettings />}
       {effectiveActiveTab === 'sis_absences' && <SisAbsencesSettings />}
       {effectiveActiveTab === 'sis_baremes' && <SisBaremesSettings />}
+      {effectiveActiveTab === 'sis_natures' && <NaturesDuTempsSettings />}
       {effectiveActiveTab === 'lms_colles' && <LmsCollesSettings />}
       {effectiveActiveTab === 'lms_encadres' && <EncadresSettings />}
       {effectiveActiveTab === 'lms_preambule' && <PreambuleSettings />}
