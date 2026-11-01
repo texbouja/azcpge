@@ -148,10 +148,6 @@ export interface Comportements {
 }
 
 export function comportementsDe(natures: readonly Pick<NatureDuTemps, 'id' | 'comportement' | 'intervenant'>[]): Comportements {
-  // Le code tolère les deux formes (AGENTS.md) : avant la migration 0166, le devoir,
-  // l'atelier, le conseil remplaçaient sous `pose`. À retirer une fois 0166 passée.
-  const AVANT_0166 = new Set(['devoir', 'atelier', 'conseil']);
-  natures = natures.map((n) => (n.comportement === 'pose' && AVANT_0166.has(n.id) ? { ...n, comportement: 'remplace' as const } : n));
   return {
     interrompent: new Set(natures.filter((n) => n.comportement === 'interrompt').map((n) => n.id)),
     posent: new Set(natures.filter((n) => n.comportement === 'pose').map((n) => n.id)),
