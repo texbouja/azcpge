@@ -12,3 +12,8 @@ qui viennent de Contenu. Un projet se copie entier, chaque page éditable.
 Stalwart v0.16.24 filtre `FileNode/query` par `ancestorId` (source,
 `crates/jmap/src/file/query.rs`) : le sous-arbre de l'article se lit en un
 appel.
+
+**Question (Sadik)** : « un article publié ne peut plus être retiré par son
+auteur » — repasser un article publié en brouillon le retire aussi du
+blog. Tenu pour un retrait : le bouton *Brouillon* disparaît d'un article
+publié, et le PATCH le refuse à son auteur. Réponse attendue.
