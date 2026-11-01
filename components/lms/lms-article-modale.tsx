@@ -257,16 +257,19 @@ export function LmsArticleModale({
           <button type="button" onClick={onFerme} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
             {t("annuler")}
           </button>
-          <button
-            type="button"
-            onClick={() => void enregistrer(false)}
-            disabled={!!enCours || !pret || incomplet}
-            title={t(publie ? "article_depublier_titre" : "article_brouillon_titre")}
-            className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-60"
-          >
-            {enCours === "brouillon" && <Loader2 className="w-4 h-4 animate-spin" />}
-            {t("article_brouillon")}
-          </button>
+          {/* Publié, il ne repasse plus en brouillon : ce serait le retirer (0.36.2). */}
+          {!publie && (
+            <button
+              type="button"
+              onClick={() => void enregistrer(false)}
+              disabled={!!enCours || !pret || incomplet}
+              title={t(publie ? "article_depublier_titre" : "article_brouillon_titre")}
+              className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-60"
+            >
+              {enCours === "brouillon" && <Loader2 className="w-4 h-4 animate-spin" />}
+              {t("article_brouillon")}
+            </button>
+          )}
           <button type="submit" disabled={!!enCours || !pret || incomplet} className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60">
             {enCours === "publier" && <Loader2 className="w-4 h-4 animate-spin" />}
             {t(modifier && publie ? "enregistrer" : "publier")}

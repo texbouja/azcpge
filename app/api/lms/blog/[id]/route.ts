@@ -47,6 +47,8 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
     const lu0 = lireLEcrit(corps);
     if ('manque' in lu0) return NextResponse.json({ error: `${lu0.manque}_manquant`, champs: [lu0.manque] }, { status: 400 });
     const ecrit = lu0;
+    // Repassé en brouillon, il quitte le blog : un retrait, que l'auteur d'un article publié n'a plus (0.36.2).
+    if (article.publieLe && !ecrit.publier && !lu.gestes.retirer) return NextResponse.json({ error: 'refuse' }, { status: 403 });
     // Le public, s'il est dit ; sinon celui d'avant (27 oct.).
     const vise = 'filieres' in corps || 'annees' in corps ? lireLePublic(corps, await publicsOfferts(mur.base, mur.anneeCourante)) : undefined;
     const ecrite = await enregistrerAvecSaCopie(mur.base, { ...ecrit, id, auteur: article.auteur, public: vise }, article).catch((e) => {
@@ -64,7 +66,7 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
   }
 }
 
-/** DELETE /api/lms/blog/:id — **le retirer** : son auteur, ou le superStaff. La ligne reste, datée. */
+/** DELETE /api/lms/blog/:id — **le retirer** : son auteur tant qu'il est brouillon, ou le superStaff (0.36.2). La ligne reste, datée. */
 export async function DELETE(request: NextRequest, contexte: Contexte) {
   const { id } = await contexte.params;
   try {

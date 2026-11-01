@@ -11,14 +11,14 @@ const qui = (adresse: string, tenir = false, publics: Blogueur['publics'] = 'tou
 describe('les gestes sur un article (0.36)', () => {
   it('tout le monde lit et commente un article publié, n’y touche pas', () =>
     expect(gestesSurLArticle(qui('eleve@mpstar.ma'), publie)).toEqual({ lire: true, modifier: false, retirer: false, epingler: false, commenter: true, moderer: false }));
-  it('l’auteur le modifie, le retire, modère son fil ; ne l’épingle pas', () =>
-    expect(gestesSurLArticle(qui('prof@mpstar.ma'), publie)).toEqual({ lire: true, modifier: true, retirer: true, epingler: false, commenter: true, moderer: true }));
+  it('l’auteur le modifie, modère son fil ; publié, ne le retire plus (0.36.2), ne l’épingle pas', () =>
+    expect(gestesSurLArticle(qui('prof@mpstar.ma'), publie)).toEqual({ lire: true, modifier: true, retirer: false, epingler: false, commenter: true, moderer: true }));
   it('le superStaff l’épingle et le retire, ne le modifie pas', () =>
     expect(gestesSurLArticle(qui('dir@mpstar.ma', true), publie)).toMatchObject({ modifier: false, retirer: true, epingler: true, moderer: false }));
   it('un brouillon ne se lit que de son auteur, ne se commente pas, ne s’épingle pas', () => {
     expect(gestesSurLArticle(qui('eleve@mpstar.ma'), brouillon).lire).toBe(false);
     expect(gestesSurLArticle(qui('dir@mpstar.ma', true), brouillon)).toMatchObject({ lire: false, retirer: false, epingler: false });
-    expect(gestesSurLArticle(qui('prof@mpstar.ma'), brouillon)).toMatchObject({ lire: true, modifier: true, commenter: false });
+    expect(gestesSurLArticle(qui('prof@mpstar.ma'), brouillon)).toMatchObject({ lire: true, modifier: true, retirer: true, commenter: false });
   });
   it('un article qui vise MP en deuxième année ne se lit pas d’ailleurs ; son auteur le lit (27 oct.)', () => {
     const vise = { ...publie, filieres: ['MP'], annees: [2] };

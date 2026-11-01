@@ -13,7 +13,8 @@ type Base = PostgresJsDatabase<typeof schema>;
  * le retire, l'épingle ; la lecture du blog, ses étiquettes.
  *
  * - **lire** : tout le monde, un article publié ; son auteur, son brouillon ;
- * - **modifier** : l'auteur ; **retirer** : l'auteur et le superStaff ;
+ * - **modifier** : l'auteur ; **retirer** : l'auteur, son brouillon, et le
+ *   superStaff (0.36.2) ;
  *   **épingler** : le superStaff, un article publié ;
  * - **commenter** : qui lit un article publié ; l'auteur **modère**.
  */
@@ -49,7 +50,8 @@ export function gestesSurLArticle(qui: Blogueur, a: Pick<Article, 'auteur' | 'pu
   return {
     lire,
     modifier: lire && auteur,
-    retirer: lire && (auteur || qui.tenir),
+    // Publié, il n'est plus à son auteur de le retirer (0.36.2) : qui tient le Mur le retire.
+    retirer: lire && ((auteur && !publie) || qui.tenir),
     epingler: lire && publie && qui.tenir,
     commenter: lire && publie,
     moderer: lire && auteur
