@@ -3,7 +3,11 @@ import { baseSis } from '@/db/client';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { logger } from '@/lib/logger';
+import { eq, inArray } from 'drizzle-orm';
+import { periodes, periodesClasses } from '@/db/schema';
 import { ecrireLesNaturesDuTemps, lesNaturesDuTemps, NaturesRefusees, naturesUtilisees } from '@/lib/sis/natures-en-base';
+import { recalculerLesClasses } from '@/lib/sis/temps-en-base';
+import { republierApres } from '@/lib/sis/republier-apres';
 
 /**
  * GET / PUT /api/sis/natures — **les types et les natures du temps**
@@ -37,6 +41,7 @@ export async function PUT(request: NextRequest) {
     const corps = (await request.json().catch(() => ({}))) as { natures?: unknown };
     const brutes = Array.isArray(corps.natures) ? (corps.natures as Array<Record<string, unknown>>) : [];
     const base = baseSis();
+    const avant = new Map((await lesNaturesDuTemps(base)).map((n) => [n.id, n.comportement]));
     await ecrireLesNaturesDuTemps(
       base,
       brutes.map((n) => ({
@@ -51,6 +56,27 @@ export async function PUT(request: NextRequest) {
       verdict.garde.adresse
     );
     const natures = await lesNaturesDuTemps(base);
+    // **Ce qu'une nature fait a changé** : les classes de ses périodes se recalculent sur leurs jours —
+    // une période qui suspendait la journée la rend, une qui pose ses séances remplace sur ses heures.
+    const changees = natures.filter((n) => avant.has(n.id) && avant.get(n.id) !== n.comportement).map((n) => n.id);
+    if (changees.length) {
+      const touchees = await base
+        .select({ debut: periodes.debutLe, fin: periodes.finLe, classeId: periodesClasses.classeId })
+        .from(periodes)
+        .innerJoin(periodesClasses, eq(periodesClasses.periodeId, periodes.id))
+        .where(inArray(periodes.type, changees));
+      const parPeriode = new Map<string, { du: string; au: string; classes: Set<string> }>();
+      for (const t of touchees) {
+        const cle = `${t.debut}|${t.fin}`;
+        (parPeriode.get(cle) ?? parPeriode.set(cle, { du: t.debut, au: t.fin, classes: new Set() }).get(cle)!).classes.add(t.classeId);
+      }
+      const recalculees: string[] = [];
+      for (const p of parPeriode.values()) {
+        await base.transaction((tx) => recalculerLesClasses(tx, [...p.classes], { du: p.du, au: p.au }));
+        recalculees.push(...p.classes);
+      }
+      if (recalculees.length) await republierApres(request, [...new Set(recalculees)]);
+    }
     await tracer({ sujet: verdict.garde.adresse, role: roles[0] ?? 'inconnu', genre: 'ecriture', objet: 'natures_du_temps', detail: natures.map((n) => n.libelle).join(', ') });
     const utilisees = await naturesUtilisees(base);
     return NextResponse.json({ natures: natures.map((n) => ({ ...n, utilisee: utilisees.has(n.id) })) });
