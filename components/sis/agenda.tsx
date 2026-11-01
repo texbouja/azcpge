@@ -475,6 +475,7 @@ export function Agenda() {
             setEdite(null);
             setRechargement((n) => n + 1);
           }}
+          onDefait={() => setRechargement((n) => n + 1)}
         />
       )}
     </div>

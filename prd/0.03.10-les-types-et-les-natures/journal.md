@@ -25,3 +25,24 @@ le désignait. Le défaut est réel : le code désigne des natures d'origine par
 leur clé (le devoir et sa matière, le concours blanc et ses semaines).
 Désormais seule une nature ajoutée (`n-…`) s'efface ; une nature d'origine
 se décoche.
+
+**Contradiction — « Interrompt les cours » ne disait pas la journée entière.**
+La direction a créé une nature « rencontre », *Interrompt les cours*, et y a
+posé « PRÉSENTATION CONCOURS » le jeudi 5 nov., 18 h – 20 h, en MPSI1 à
+MPSI4 : le calcul a retiré la journée entière des quatre classes, comme des
+vacances. Pas un incident (Sadik : « un malentendu sur la signification
+d'une option ») : le comportement est celui des vacances, le libellé ne le
+disait pas. Ajouté : *Remplace les cours* (son créneau seul, dès la pose ;
+migration 0165), et le recalcul des classes quand le comportement d'une
+nature change. Sadik : « rien ne permet de réparer une telle maladresse
+dans l'interface » — voir plus bas.
+
+**Question → réponse (Sadik)** : « rien ne permet de réparer une telle
+maladresse dans l'interface ». Deux voies désormais : changer le
+comportement de la nature dans *Paramètres* recalcule ses classes ; et dans
+l'Agenda, une période posée ou corrigée offre *Annuler* trente secondes
+(0.96) — retirée, ou rendue à ce qu'elle était, réintégrée si elle l'était.
+
+**Chemin écarté — réparer le jeudi 5 nov. par un script.** Le classifieur
+de l'agent a refusé l'écriture directe dans la base ; la réparation passe
+par *Paramètres* : « rencontre » sur *Remplace les cours*.

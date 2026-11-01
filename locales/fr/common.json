@@ -5678,7 +5678,11 @@
     "colle_retablir": "Rétablir",
     "colle_retablir_aide": "La période revient au colloscope",
     "colle_laissees": "Inchangées : {passees} semaine(s) passée(s), {servies} déjà tenue(s).",
-    "colle_pas_de_colle": "Pas de colle"
+    "colle_pas_de_colle": "Pas de colle",
+    "periode_posee": "Période posée",
+    "periode_corrigee": "Période corrigée",
+    "periode_defaite": "Défait : le temps est revenu",
+    "periode_defaire_echec": "Le geste ne s’est pas défait"
   },
   "totp_reauth": {
     "conseil_oauth": "Pour ne plus être sollicité à chaque fois, demandez à l'administration d'activer l'authentification OAuth (celle de l'Annuaire du centre, ou un fournisseur d'identité externe)."

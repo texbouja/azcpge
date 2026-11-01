@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
+import { proposerDAnnuler } from "@/lib/annulable";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { descendEnSeances, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, SORTES_D_ECHEANCE } from "@/lib/sis/natures";
@@ -48,9 +49,11 @@ export interface ModalePeriodeProps {
   periode?: PeriodeExistante | null;
   onFerme: () => void;
   onPosee: () => void;
+  /** Le geste défait (*Annuler*, 0.03.10) : l'écran relit. */
+  onDefait?: () => void;
 }
 
-export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriodeProps) {
+export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: ModalePeriodeProps) {
   const t = useTranslations("sis");
   // Les *Natures* que la direction propose dans l'Agenda (0.03.10), et ce qu'elles font.
   const { natures, comportements, libelle: libelleDeLaNature } = useNaturesDuTemps();
@@ -168,6 +171,40 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
       if (!r) return;
 
       if (r.ok) {
+        // **Un geste qui se défait** (0.03.10) : une période posée se retire, une période
+        // corrigée reprend ce qu'elle était — et se réintègre si elle l'était. Le temps suit.
+        const posee = periode ? null : ((await r.clone().json().catch(() => ({}))) as { id?: string }).id;
+        const avant = periode
+          ? {
+              libelle: periode.libelle,
+              type: periode.type,
+              debutLe: periode.debutLe,
+              finLe: periode.finLe,
+              heureDebut: periode.heureDebut,
+              heureFin: periode.heureFin,
+              // Sans elles connues, la correction garde celles d'avant : jamais une liste vide.
+              ...(periode.classeIds ? { classeIds: periode.classeIds } : {}),
+              matiereId: periode.matiereId ?? "",
+              ...(periode.groupes ? { groupes: periode.groupes, colleurId: periode.colleurId ?? "", salle: periode.salle ?? "" } : {}),
+              ...(periode.sorte ? { sorte: periode.sorte, description: periode.description ?? "" } : {}),
+              remplace: periode.remplace !== false,
+            }
+          : null;
+        const entetes = { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() };
+        const defaire = async () => {
+          if (posee) return (await apiFetch(`/api/sis/periodes/${posee}`, { method: "DELETE", headers: entetes })).ok;
+          if (!periode || !avant) return false;
+          const remise = await apiFetch(`/api/sis/periodes/${periode.id}`, { method: "PATCH", headers: entetes, body: JSON.stringify(avant) });
+          if (!remise.ok) return false;
+          if (periode.etat === "integree") return (await apiFetch(`/api/sis/periodes/${periode.id}`, { method: "PUT", headers: entetes, body: JSON.stringify({ integrer: true }) })).ok;
+          return true;
+        };
+        if (posee || avant)
+          proposerDAnnuler(
+            { fait: t(posee ? "periode_posee" : "periode_corrigee"), annuler: t("annuler"), defait: t("periode_defaite"), echec: t("periode_defaire_echec") },
+            defaire,
+            onDefait
+          );
         onPosee();
         return;
       }

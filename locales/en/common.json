@@ -5678,7 +5678,11 @@
     "colle_retablir": "Restore",
     "colle_retablir_aide": "The period goes back to the colloscope",
     "colle_laissees": "Unchanged: {passees} past week(s), {servies} already held.",
-    "colle_pas_de_colle": "No colle"
+    "colle_pas_de_colle": "No colle",
+    "periode_posee": "Period added",
+    "periode_corrigee": "Period updated",
+    "periode_defaite": "Undone: the timetable is back",
+    "periode_defaire_echec": "Could not undo"
   },
   "totp_reauth": {
     "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."
