@@ -46,3 +46,7 @@ l'Agenda, une période posée ou corrigée offre *Annuler* trente secondes
 **Chemin écarté — réparer le jeudi 5 nov. par un script.** Le classifieur
 de l'agent a refusé l'écriture directe dans la base ; la réparation passe
 par *Paramètres* : « rencontre » sur *Remplace les cours*.
+
+Sadik : ce cas relève d'une rubrique neuve, les **mésusages**
+(`docs/misuse/2026-11-01-une-rencontre-vide-une-journee.md`) — l'erreur
+d'un membre qui mène à une incohérence, dont la plateforme répond.

@@ -4,6 +4,13 @@ Un incident par fichier, nommé par sa date : `AAAA-MM-JJ-ce-qui-est-tombé.md`.
 Un incident est un **événement**, pas une décision — d'où la date plutôt qu'un
 numéro.
 
+## Ce qui entre ici
+
+Un **comportement erratique et spontané** de la plateforme — un bug, un
+échec, une panne — **sans intervention extérieure** (Sadik, 1ᵉʳ nov. 2026).
+L'erreur d'un membre qui mène la plateforme à une incohérence est un
+**mésusage** : `docs/misuse/`.
+
 ## Pourquoi ces fichiers existent
 
 Une panne qu'on répare sans l'écrire se reproduit, et la deuxième fois coûte le
