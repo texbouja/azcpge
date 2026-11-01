@@ -13,30 +13,18 @@
  */
 import { republierApres } from '@/lib/sis/republier-apres';
 import { NextRequest, NextResponse } from 'next/server';
-import { and, eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { collesReprogrammations, groupesDeColle, personnes } from '@/db/schema';
+import { personnes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { getStalwartCredentials } from '@/lib/stalwart/credentials';
-import { expedierCourrier } from '@/lib/sis/courrier';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
-import {
-  bilanDeColle,
-  colleAServi,
-  collesDeLaClasse,
-  colloscopesDeLAnnee,
-  integrerLeColloscope,
-  IntegrationImpossible,
-  porteeDuGeste,
-  reprogrammationsDe,
-  type ColleNommee
-} from '@/lib/sis/colloscope-en-base';
-import { avisDeReprogrammation } from '@/lib/sis/colloscope-avis';
+import { colloscopesDeLAnnee, IntegrationImpossible } from '@/lib/sis/colloscope-en-base';
+import { prevenirDeLaPeriode, reprogrammerSurLaPeriode } from '@/lib/sis/colle-reprogrammee';
 import { jourDeLaColle, lundiDe } from '@/lib/sis/colles-dates';
-import type { Reprogrammation } from '@/lib/sis/colles-seances';
-import { jourDecale } from '@/lib/sis/recurrence';
+import type { Rapprochement, Reprogrammation } from '@/lib/sis/colles-seances';
 import { natureDeColloscope } from '@/lib/sis/natures';
 import { logger } from '@/lib/logger';
 
@@ -83,42 +71,22 @@ async function reprogrammer(request: NextRequest, contexte: { params: Promise<{ 
       return NextResponse.json({ error: 'introuvable' }, { status: 404 });
     }
 
-    const laSemaine = { debut: semaine, fin: jourDecale(semaine, 6) };
-    const avant = (await collesDeLaClasse(base, colloscope, annee, laSemaine)).semaine.find((c) => c.creneauId === creneauId);
-    if (!avant) return NextResponse.json({ error: 'pas_de_colle' }, { status: 409 });
-    // Le passé ne bouge pas, ni ce qui a servi.
-    const nouveauDebut = cible && !cible.annulee ? `${jourDeLaColle(semaine, cible.jour as number)} ${cible.debut}:00` : null;
-    if (avant.debut < maintenant || (nouveauDebut && nouveauDebut < maintenant)) return NextResponse.json({ error: 'colle_passee' }, { status: 409 });
-    if (await colleAServi(base, creneauId, semaine)) return NextResponse.json({ error: 'colle_servie' }, { status: 409 });
     if (cible?.colleurId) {
       const [connu] = await base.select({ id: personnes.id }).from(personnes).where(eq(personnes.id, cible.colleurId)).limit(1);
       if (!connu) return NextResponse.json({ error: 'champs_manquants' }, { status: 400 });
     }
-
-    const portee = porteeDuGeste(maintenant, semaine);
-    const autres = (await reprogrammationsDe(base, [creneauId])).filter((r) => r.semaine !== semaine);
-    const reprogrammations = cible ? [...autres, { creneauId, semaine, ...cible }] : autres;
-
-    if (request.nextUrl.searchParams.get('apercu') === '1') {
-      const essai = await integrerLeColloscope(base, colloscope, annee, true, { portee, apercu: true, reprogrammations });
-      return NextResponse.json({ apercu: bilanDeColle(colloscope.classe, essai, portee) });
-    }
-
-    const cle = and(eq(collesReprogrammations.creneauId, creneauId), eq(collesReprogrammations.semaine, semaine));
-    if (cible) {
-      const ligne = { ...cible, modifieLe: instant, modifiePar: garde.adresse };
-      await base
-        .insert(collesReprogrammations)
-        .values({ creneauId, semaine, ...ligne })
-        .onConflictDoUpdate({ target: [collesReprogrammations.creneauId, collesReprogrammations.semaine], set: ligne });
-    } else {
-      await base.delete(collesReprogrammations).where(cle);
-    }
-    const r = await integrerLeColloscope(base, colloscope, annee, true, { portee });
+    // Une semaine, la période la plus courte (0.03.9) : le passé ne bouge pas, ni ce qui a servi.
+    const apercu = request.nextUrl.searchParams.get('apercu') === '1';
+    const r = await reprogrammerSurLaPeriode(base, { colloscope, annee, creneauId, du: semaine, au: semaine, cible, par: garde.adresse, maintenant, apercu });
+    const [s0] = r.semaines;
+    if (!s0 || s0.issue === 'pas_de_colle') return NextResponse.json({ error: 'pas_de_colle' }, { status: 409 });
+    if (s0.issue === 'passee') return NextResponse.json({ error: 'colle_passee' }, { status: 409 });
+    if (s0.issue === 'servie') return NextResponse.json({ error: 'colle_servie' }, { status: 409 });
+    if (apercu) return NextResponse.json({ apercu: r.bilan });
+    const bilan = r.bilan as Rapprochement;
     await republierApres(request, [classeId]);
-
-    const apres: ColleNommee | undefined = (await collesDeLaClasse(base, colloscope, annee, laSemaine)).semaine.find((c) => c.creneauId === creneauId);
-    const prevenus = colloscope.publieLe ? await prevenir(request, base, { classeId, annee, colloscope: colloscope.classe, avant, apres, par: garde.adresse }) : 0;
+    const prevenus = colloscope.publieLe ? await prevenirDeLaPeriode(base, await getStalwartCredentials(request), { classeId, annee, colloscope: colloscope.classe, semaines: r.semaines, par: garde.adresse }) : 0;
+    const nouveauDebut = cible && !cible.annulee ? `${jourDeLaColle(semaine, cible.jour as number)} ${cible.debut}` : null;
 
     await tracer({
       sujet: garde.adresse,
@@ -126,12 +94,12 @@ async function reprogrammer(request: NextRequest, contexte: { params: Promise<{ 
       genre: 'ecriture',
       objet: 'colloscope',
       objetId: classeId,
-      detail: `${colloscope.classe} · ${avant.matiere} ${avant.groupeColle}, semaine du ${semaine} : ${
-        !cible ? 'rétablie' : cible.annulee ? 'pas de colle' : `reprogrammée ${nouveauDebut?.slice(0, 16)}`
+      detail: `${colloscope.classe} · ${s0.avant?.matiere} ${s0.avant?.groupeColle}, semaine du ${semaine} : ${
+        !cible ? 'rétablie' : cible.annulee ? 'pas de colle' : `reprogrammée ${nouveauDebut}`
       } · ${prevenus === null ? 'avis non parti' : `${prevenus} prévenu(s)`}`
     });
 
-    return NextResponse.json({ posees: r.poser.length, corrigees: r.corriger.length, retirees: r.retirer.length, prevenus, avisNonParti: prevenus === null });
+    return NextResponse.json({ posees: bilan.poser.length, corrigees: bilan.corriger.length, retirees: bilan.retirer.length, prevenus, avisNonParti: prevenus === null });
   } catch (error) {
     if (error instanceof IntegrationImpossible) return NextResponse.json({ error: error.code }, { status: 409 });
     if (error instanceof ConfigurationIncomplete) {
@@ -139,41 +107,6 @@ async function reprogrammer(request: NextRequest, contexte: { params: Promise<{ 
     }
     logger.error('SIS : la colle ne s’est pas reprogrammée', { error: error instanceof Error ? error.message : 'inconnu' });
     return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
-  }
-}
-
-/** Le colleur, l'ancien et le nouveau, et le groupe : eux seuls. Rend leur nombre, `null` si l'avis n'est pas parti. */
-async function prevenir(
-  request: NextRequest,
-  base: ReturnType<typeof baseSis>,
-  c: { classeId: string; annee: string; colloscope: string; avant: ColleNommee; apres: ColleNommee | undefined; par: string }
-): Promise<number | null> {
-  const creds = await getStalwartCredentials(request);
-  if (!creds) return null;
-  const colleurIds = [...new Set([c.avant.colleurId, c.apres?.colleurId].filter((id): id is string => !!id))];
-  const [colleurs, eleves] = await Promise.all([
-    colleurIds.length ? base.select({ email: personnes.email }).from(personnes).where(inArray(personnes.id, colleurIds)) : Promise.resolve([]),
-    base
-      .selectDistinct({ email: personnes.email })
-      .from(groupesDeColle)
-      .innerJoin(personnes, eq(personnes.id, groupesDeColle.personneId))
-      .where(and(eq(groupesDeColle.classeId, c.classeId), eq(groupesDeColle.annee, c.annee), eq(groupesDeColle.groupe, c.avant.groupeColle)))
-  ]);
-  const prevenus = [...new Set([...colleurs, ...eleves].map((p) => p.email).filter(Boolean))];
-  const colle = (x: ColleNommee) => ({ jour: x.jour, debut: x.debut.slice(11, 16), salle: x.salle, colleur: x.colleur });
-  const avis = avisDeReprogrammation({
-    classe: c.colloscope,
-    matiere: c.avant.matiere,
-    groupe: c.avant.groupeColle,
-    avant: colle(c.avant),
-    apres: c.apres && c.apres.etat !== 'annulee' ? colle(c.apres) : null
-  });
-  try {
-    await expedierCourrier(creds, { destinataire: c.par, copiesCachees: prevenus, sujet: avis.sujet, corps: avis.corps, lien: '/sis/ma-semaine' });
-    return prevenus.length;
-  } catch (error) {
-    logger.warn('SIS : l’avis de la colle reprogrammée n’est pas parti', { error: error instanceof Error ? error.message : 'inconnu' });
-    return null;
   }
 }
 

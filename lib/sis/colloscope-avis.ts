@@ -25,22 +25,31 @@ export interface ColleDeLaSemaine {
 }
 
 /**
- * **L'avis d'une colle reprogrammée pour une semaine** (0.03.3, lot C3) — à
- * son colleur et à son groupe, eux seuls. Avant, après ; `apres` nul : pas
- * de colle cette semaine.
+ * **L'avis d'une colle reprogrammée** (0.03.3, lot C3 ; période 0.03.9) — à
+ * son colleur et à son groupe, eux seuls. Avant, après, pour chaque semaine
+ * changée ; `apres` nul : pas de colle cette semaine-là. Plusieurs semaines
+ * font un seul avis.
  */
 export function avisDeReprogrammation(c: {
   classe: string;
   matiere: string;
   groupe: string;
-  avant: ColleDeLaSemaine;
-  apres: ColleDeLaSemaine | null;
+  semaines: Array<{ avant: ColleDeLaSemaine; apres: ColleDeLaSemaine | null }>;
 }): { sujet: string; corps: string } {
   const aDef = 'à définir';
   const date = (j: string) => `${JOURS[rangDuJour(j)]} ${j.slice(8, 10)}/${j.slice(5, 7)}`;
   const ligne = (x: ColleDeLaSemaine) => `${date(x.jour)} ${x.debut} · ${x.salle ?? aDef} · ${x.colleur ?? aDef}`;
+  const supprimees = c.semaines.every((s) => !s.apres);
+  const deplacees = c.semaines.every((s) => s.apres);
+  const quoi = supprimees ? 'supprimée' : deplacees ? 'déplacée' : 'reprogrammée';
+  const pluriel = c.semaines.length > 1 ? 's' : '';
   return {
-    sujet: `${c.apres ? 'Colle déplacée' : 'Colle supprimée'} — ${c.classe} · ${c.matiere} · ${c.groupe}`,
-    corps: [`Classe : ${c.classe}`, `Matière : ${c.matiere}`, `Groupe : ${c.groupe}`, '', `Prévue : ${ligne(c.avant)}`, c.apres ? `Nouvelle : ${ligne(c.apres)}` : 'Pas de colle cette semaine'].join('\n')
+    sujet: `Colle${pluriel} ${quoi}${pluriel} — ${c.classe} · ${c.matiere} · ${c.groupe}`,
+    corps: [
+      `Classe : ${c.classe}`,
+      `Matière : ${c.matiere}`,
+      `Groupe : ${c.groupe}`,
+      ...c.semaines.flatMap((s) => ['', `Prévue : ${ligne(s.avant)}`, s.apres ? `Nouvelle : ${ligne(s.apres)}` : 'Pas de colle cette semaine'])
+    ].join('\n')
   };
 }
