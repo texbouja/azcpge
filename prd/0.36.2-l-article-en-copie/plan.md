@@ -80,7 +80,9 @@ reste tel quel, et se lit comme avant.
 ## 6. Le retrait
 
 Un article **publié** ne se retire plus par son auteur : seul qui tient le
-Mur le retire. Un brouillon reste à son auteur.
+Mur le retire. Plus de bouton *Brouillon* (Sadik, 1ᵉʳ nov.) : un article
+se publie, puis se réédite et s'enregistre. Un brouillon d'avant reste à
+son auteur, qui le publie ou le retire.
 
 ## Lots
 

@@ -29,8 +29,9 @@ const RESUME_MAX = 300;
 /**
  * **Écrire un article, le modifier** (chantier 0.36, plan § 5) — le titre,
  * le résumé exigé, le texte dans l'éditeur de *Planche* (en-tête YAML et
- * `#étiquettes` compris). *Publier* le met au blog ; *Brouillon* le garde à
- * son auteur, et en retire un article publié.
+ * `#étiquettes` compris). *Publier* le met au blog ; l'auteur le réédite et
+ * l'enregistre ensuite, sans brouillon (Sadik, 1ᵉʳ nov.). Un brouillon
+ * d'avant se publie de même.
  *
  * *Depuis Contenu* (0.36.2) charge un document dans l'éditeur — un projet
  * entier, ses pages au choix d'une liste ; ce qui s'enregistre est la copie
@@ -63,7 +64,7 @@ export function LmsArticleModale({
   /** L'éditeur prend son texte à sa création : il attend celui de l'article à modifier. */
   const [pret, setPret] = useState(!modifier);
   const [publie, setPublie] = useState(false);
-  const [enCours, setEnCours] = useState<"publier" | "brouillon" | null>(null);
+  const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [fautifs, setFautifs] = useState<string[]>([]);
   /** Le public : tout coché, tout le centre. Un groupe garde toujours une case. */
@@ -114,8 +115,8 @@ export function LmsArticleModale({
   const [cree, setCree] = useState<string | null>(null);
   const cible = modifier ?? cree;
 
-  const enregistrer = async (publier: boolean) => {
-    setEnCours(publier ? "publier" : "brouillon");
+  const enregistrer = async () => {
+    setEnCours(true);
     setErreur(null);
     setFautifs([]);
     try {
@@ -127,7 +128,7 @@ export function LmsArticleModale({
           resume,
           pages: pages.map((p) => ({ chemin: p.chemin, texte: p.texte })),
           ...(source ? { source } : {}),
-          publier,
+          publier: true,
           rubrique,
           ...(offerts ? { filieres, annees } : {}),
         }),
@@ -149,7 +150,7 @@ export function LmsArticleModale({
     } catch {
       setErreur("indisponible");
     } finally {
-      setEnCours(null);
+      setEnCours(false);
     }
   };
 
@@ -165,7 +166,7 @@ export function LmsArticleModale({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          void enregistrer(true);
+          void enregistrer();
         }}
         className="w-full max-w-3xl max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg"
       >
@@ -257,21 +258,8 @@ export function LmsArticleModale({
           <button type="button" onClick={onFerme} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
             {t("annuler")}
           </button>
-          {/* Publié, il ne repasse plus en brouillon : ce serait le retirer (0.36.2). */}
-          {!publie && (
-            <button
-              type="button"
-              onClick={() => void enregistrer(false)}
-              disabled={!!enCours || !pret || incomplet}
-              title={t(publie ? "article_depublier_titre" : "article_brouillon_titre")}
-              className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-60"
-            >
-              {enCours === "brouillon" && <Loader2 className="w-4 h-4 animate-spin" />}
-              {t("article_brouillon")}
-            </button>
-          )}
-          <button type="submit" disabled={!!enCours || !pret || incomplet} className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60">
-            {enCours === "publier" && <Loader2 className="w-4 h-4 animate-spin" />}
+          <button type="submit" disabled={enCours || !pret || incomplet} className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60">
+            {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
             {t(modifier && publie ? "enregistrer" : "publier")}
           </button>
         </footer>

@@ -17,3 +17,9 @@ appel.
 auteur » — repasser un article publié en brouillon le retire aussi du
 blog. Tenu pour un retrait : le bouton *Brouillon* disparaît d'un article
 publié, et le PATCH le refuse à son auteur. Réponse attendue.
+
+**Réponse (Sadik)** : « Au lieu de maintenir un bouton brouillon (un peu
+étrange), pourquoi ne pas simplement permettre au rédacteur de rééditer et
+enregistrer. » Le bouton *Brouillon* s'en va de la modale : un article se
+publie, puis se réédite et s'enregistre. Un brouillon d'avant reste lisible
+de son seul auteur, et se publie de même.
