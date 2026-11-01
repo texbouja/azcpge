@@ -1,5 +1,12 @@
 /**
- * **Les natures du temps — les listes, une seule fois.**
+ * **Les natures du temps — leur sens, et leurs valeurs d'origine.**
+ *
+ * Depuis 0.03.10, la liste vit dans la table `natures_du_temps`, que la
+ * direction règle (Paramètres › Types et natures) : ce qui est proposé, les
+ * libellés, ce qu'une nature fait au calcul. Restent ici les clés des
+ * natures dont le socle connaît le sens (colle, simulation, TIPE…), et les
+ * valeurs d'origine, posées par la migration 0164 — le calcul s'en sert
+ * quand la base ne dit rien.
  *
  * Elles vivaient à plusieurs endroits : les contraintes de la base, les
  * routes, les formulaires. Le TD est entré dans trois d'entre eux et la route
@@ -176,47 +183,11 @@ export const NATURES_DE_SEANCE = [
   NATURE_DE_LA_SIMULATION
 ] as const;
 
-export type NatureDeRegle = (typeof NATURES_DE_REGLE)[number];
-export type NatureDePeriode = (typeof NATURES_DE_PERIODE)[number];
-export type NatureDeSeance = (typeof NATURES_DE_SEANCE)[number];
-
-const REGLES: ReadonlySet<string> = new Set(NATURES_DE_REGLE);
-const PERIODES: ReadonlySet<string> = new Set(NATURES_DE_PERIODE);
-const SEANCES: ReadonlySet<string> = new Set(NATURES_DE_SEANCE);
-
-export function estUneNatureDeRegle(valeur: string): valeur is NatureDeRegle {
-  return REGLES.has(valeur);
-}
-
-export function estUneNatureDePeriode(valeur: string): valeur is NatureDePeriode {
-  return PERIODES.has(valeur);
-}
-
-export function estUneNature(valeur: string): valeur is NatureDeSeance {
-  return SEANCES.has(valeur);
-}
-
 /**
- * La clé de traduction d'une nature, **dans le vocabulaire où elle est née** :
- * les natures de règle sont des `type_…`, celles de période des `periode_…`.
- * Les deux listes existaient avant celle-ci et l'écran les dit déjà bien ;
- * les renommer n'aurait déplacé le problème que d'un cran.
+ * Le mot d'origine de chaque nature : les libellés que la migration 0164 a
+ * posés, et ce qu'on dit quand la table n'est pas lue (`libelleDeLaNature`).
  */
-export function cleDeLaNature(nature: string): string {
-  // La séance `colle` naît du colloscope ; `periode_colle` dit le rattrapage.
-  if (nature === NATURE_DE_LA_COLLE) return 'type_colle';
-  if (nature === NATURE_DE_LA_SIMULATION) return 'type_simulation';
-  // La séance `tipe` naît d'une règle ; `periode_tipe` dit l'échéance.
-  if (nature === NATURE_DU_TIPE) return 'type_tipe';
-  return estUneNatureDePeriode(nature) ? `periode_${nature}` : `type_${nature}`;
-}
-
-/**
- * Le mot français de chaque nature, **pour ce qui se lit hors de
- * l'application** : un titre d'événement dans l'agenda d'un téléphone, qui ne
- * porte aucune de nos traductions. À l'écran, c'est `cleDeLaNature` qui parle.
- */
-export const MOT_DE_LA_NATURE: Record<NatureDeSeance, string> = {
+export const MOT_DE_LA_NATURE: Record<(typeof NATURES_DE_SEANCE)[number], string> = {
   cours: 'Cours',
   td: 'TD',
   tp: 'TP',

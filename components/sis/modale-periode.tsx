@@ -6,8 +6,8 @@ import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
-import { descendEnSeances, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, NATURES_DE_PERIODE, NATURES_HORS_DE_L_AGENDA, SORTES_D_ECHEANCE } from "@/lib/sis/natures";
-import { NATURES_SPECIALES } from "@/lib/sis/temps-calcul";
+import { descendEnSeances, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, SORTES_D_ECHEANCE } from "@/lib/sis/natures";
+import { useNaturesDuTemps } from "@/hooks/use-natures-du-temps";
 import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
 import { Superposition } from "@/components/sis/superposition";
 
@@ -52,6 +52,8 @@ export interface ModalePeriodeProps {
 
 export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriodeProps) {
   const t = useTranslations("sis");
+  // Les *Natures* que la direction propose dans l'Agenda (0.03.10), et ce qu'elles font.
+  const { natures, comportements, libelle: libelleDeLaNature } = useNaturesDuTemps();
   const [classes, setClasses] = useState<Array<{ id: string; nom: string; annee: string }>>([]);
   const [libelle, setLibelle] = useState(periode?.libelle ?? "");
   const [type, setType] = useState(periode?.type ?? "vacance");
@@ -89,7 +91,7 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
    * descendre — un DS, un conseil — remplace les séances qu'il chevauche.
    */
   const [nePasRemplacer, setNePasRemplacer] = useState(periode ? periode.remplace === false : false);
-  const remplacable = descendEnSeances(type) && !(NATURES_SPECIALES as readonly string[]).includes(type);
+  const remplacable = descendEnSeances(type, comportements) && !comportements.interrompent.has(type);
   const { envoyer: envoyerAvecApercu, fenetre: fenetreDApercu } = useApercuDuTemps();
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -199,8 +201,9 @@ export function ModalePeriode({ periode = null, onFerme, onPosee }: ModalePeriod
           <label className="block space-y-1">
             <span className="text-xs text-muted-foreground">{t("champ_type_periode")}</span>
             <select value={type} onChange={(e) => setType(e.target.value)} className={champ("type")}>
-              {NATURES_DE_PERIODE.filter((v) => !(NATURES_HORS_DE_L_AGENDA as readonly string[]).includes(v)).map((v) => (
-                <option key={v} value={v}>{t(`periode_${v}`)}</option>
+              {/* Celle que la période porte reste, même si l'Agenda ne la propose plus. */}
+              {(natures ?? []).filter((n) => n.periode || n.id === periode?.type).map((n) => (
+                <option key={n.id} value={n.id}>{libelleDeLaNature(n.id, true)}</option>
               ))}
             </select>
           </label>

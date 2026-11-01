@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
-import { cleDeLaNature } from "@/lib/sis/natures";
+import { useNaturesDuTemps } from "@/hooks/use-natures-du-temps";
 import { jourDecale } from "@/lib/sis/recurrence";
 import { useEtatFacultatifDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
@@ -40,6 +40,8 @@ const court = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
 
 export function MaSemaine() {
   const t = useTranslations("sis");
+  // Les mots des natures, ceux de la direction (0.03.10).
+  const { libelle: libelleDeLaNature } = useNaturesDuTemps();
   const [du, setDu] = useEtatFacultatifDeLEcran("du");
   const [semaine, setSemaine] = useState<Semaine | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -129,10 +131,10 @@ export function MaSemaine() {
                           {i.debut}–{i.fin}
                         </span>
                         <span className="min-w-0">
-                          <span className="font-medium">{i.matiere ?? i.libelle ?? t(cleDeLaNature(i.nature))}</span>
+                          <span className="font-medium">{i.matiere ?? i.libelle ?? libelleDeLaNature(i.nature)}</span>
                           <span className="text-muted-foreground">
                             {/* Sans matière ni libellé, la nature est déjà le titre : le TIPE (0.90). */}
-                            {(i.matiere ?? i.libelle) && <> · {t(cleDeLaNature(i.nature))}</>}
+                            {(i.matiere ?? i.libelle) && <> · {libelleDeLaNature(i.nature)}</>}
                             {i.classes.length > 0 && <> · {i.classes.join(", ")}</>}
                             {i.groupe && <> · {i.groupe}</>}
                             {/* Une classe dans sa salle : le nom se dirait deux fois. */}

@@ -7,7 +7,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { enColonnes, minutesDeLHeure } from "@/lib/sis/edt-colonnes";
-import { cleDeLaNature } from "@/lib/sis/natures";
+import { useNaturesDuTemps } from "@/hooks/use-natures-du-temps";
 import { ModaleRegle, type GesteDeRegle, type RegleExistante } from "@/components/sis/modale-regle";
 import { ModaleColle, type CreneauLibere } from "@/components/sis/modale-colle";
 import { NATURE_DE_LA_COLLE } from "@/lib/sis/natures";
@@ -188,9 +188,11 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
    * conseil n'ont pas de matière ; sinon sa nature, faute de mieux. La case
    * portait « — » jusqu'au 20 sept. pour tout ce qui venait de l'agenda.
    */
+  // Les mots des natures, ceux de la direction (0.03.10).
+  const { libelle: libelleDeLaNature } = useNaturesDuTemps();
   const nomDe = useCallback(
-    (s: Seance) => s.matiereCourt ?? s.matiere ?? s.libellePeriode ?? t(cleDeLaNature(s.type)),
-    [t]
+    (s: Seance) => s.matiereCourt ?? s.matiere ?? s.libellePeriode ?? libelleDeLaNature(s.type),
+    [libelleDeLaNature]
   );
   // La grille d'un mois déborde sur ses voisins : elle commence au lundi qui
   // porte le premier, et tient six semaines pleines.
@@ -787,7 +789,7 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
                               libellé, et ce qui descend d'une période n'a pas
                               de professeur à afficher à la place. */}
                           {s.type !== "cours" && (
-                            <div className="truncate text-muted-foreground">{t(cleDeLaNature(s.type))}</div>
+                            <div className="truncate text-muted-foreground">{libelleDeLaNature(s.type)}</div>
                           )}
                         </article>
                       );

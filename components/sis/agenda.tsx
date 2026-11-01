@@ -8,6 +8,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { ModalePeriode, type PeriodeExistante } from "@/components/sis/modale-periode";
 import { descendEnSeances, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE } from "@/lib/sis/natures";
+import { useNaturesDuTemps } from "@/hooks/use-natures-du-temps";
 import { TexteDeMessage } from "@/components/fils/texte";
 import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
 import { ChampDeFiltres, retenuPar, type Filtre } from "@/components/lms/champ-de-filtres";
@@ -68,6 +69,8 @@ const jjmm = (j: string) => `${j.slice(8, 10)}/${j.slice(5, 7)}`;
 
 export function Agenda() {
   const t = useTranslations("sis");
+  // Les natures, leurs mots et ce qu'elles font : ceux de la direction (0.03.10).
+  const { comportements, libelle: libelleDeLaNature } = useNaturesDuTemps();
   const [periodes, setPeriodes] = useState<Periode[] | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [peutEcrire, setPeutEcrire] = useState(false);
@@ -212,9 +215,9 @@ export function Agenda() {
   };
 
   const valeursDe = (p: Periode) => (critere: Critere): string[] => {
-    if (critere === "etat") return descendEnSeances(p.type) ? [t(p.etat === "integree" ? "agenda_integre" : "agenda_non_integre")] : [];
+    if (critere === "etat") return descendEnSeances(p.type, comportements) ? [t(p.etat === "integree" ? "agenda_integre" : "agenda_non_integre")] : [];
     if (critere === "publication") return sePublie(p) ? [t(p.publie ? "agenda_publie" : "agenda_non_publie")] : [];
-    if (critere === "nature") return [t(`periode_${p.type}`)];
+    if (critere === "nature") return [libelleDeLaNature(p.type, true)];
     if (critere === "classe") return p.type === "trimestre" ? [] : p.classes.filter((c): c is string => !!c);
     return [];
   };
@@ -224,9 +227,9 @@ export function Agenda() {
       for (const critere of CRITERES) for (const valeur of valeursDe(p)(critere)) vues.set(`${critere}|${valeur}`, { critere, valeur });
     const rang = (f: Filtre<Critere>) => CRITERES.indexOf(f.critere);
     return [...vues.values()].sort((a, b) => rang(a) - rang(b) || a.valeur.localeCompare(b.valeur, "fr"));
-    // `valeursDe` ne dépend que de `t`.
+    // `valeursDe` ne dépend que de `t` et des natures.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [periodes, t]);
+  }, [periodes, t, comportements, libelleDeLaNature]);
   const visibles = (periodes ?? []).filter(
     (p) =>
       retenuPar(valeursDe(p), filtres.filter((f) => f.critere !== "texte")) &&
@@ -235,7 +238,7 @@ export function Agenda() {
         .every((f) =>
           correspond(f.valeur, [
             p.libelle,
-            t(`periode_${p.type}`),
+            libelleDeLaNature(p.type, true),
             p.sorte && t(`sorte_${p.sorte}`),
             p.debutLe,
             p.finLe,
@@ -308,12 +311,12 @@ export function Agenda() {
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <span className="font-medium">{p.libelle}</span>
                   <span className="text-xs text-muted-foreground">
-                    {t(`periode_${p.type}`)}
+                    {libelleDeLaNature(p.type, true)}
                     {p.type === NATURE_DU_TIPE && p.sorte && <> · {t(`sorte_${p.sorte}`)}</>}
                   </span>
                   {/* Ce qui encadre n'a pas d'état à montrer : un trimestre,
                       la fenêtre d'un colloscope. */}
-                  {descendEnSeances(p.type) && (
+                  {descendEnSeances(p.type, comportements) && (
                     <span
                       className={cn(
                         "ms-auto text-xs",
@@ -352,7 +355,7 @@ export function Agenda() {
                         produirait des milliers de séances vides. */}
                     {p.type === "trimestre" ? (
                       <span className="text-xs text-muted-foreground">{t("trimestre_encadre")}</span>
-                    ) : !descendEnSeances(p.type) ? null : (
+                    ) : !descendEnSeances(p.type, comportements) ? null : (
                     <button
                       onClick={() => integrer(p.id, p.etat !== "integree")}
                       disabled={enCours === p.id}

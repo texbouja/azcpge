@@ -7,7 +7,8 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { ecrireLaRecurrence, jourDecale, lireLaRecurrence, type JourRrule } from "@/lib/sis/recurrence";
 import { lundiDe } from "@/lib/sis/colles-dates";
-import { NATURE_DU_TIPE, NATURES_A_INTERVENANT, NATURES_DE_REGLE } from "@/lib/sis/natures";
+import { NATURE_DU_TIPE } from "@/lib/sis/natures";
+import { useNaturesDuTemps } from "@/hooks/use-natures-du-temps";
 import { cn } from "@/lib/utils";
 import { Superposition } from "@/components/sis/superposition";
 import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
@@ -102,6 +103,8 @@ export interface ModaleRegleProps {
 
 export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, modele = null, onFerme, onPosee }: ModaleRegleProps) {
   const t = useTranslations("sis");
+  // Les *Types* que la direction propose (0.03.10), et ceux qui admettent un intervenant.
+  const { natures, comportements, libelle: libelleDeLaNature } = useNaturesDuTemps();
   const [matieres, setMatieres] = useState<Array<{ id: string; nom: string }>>([]);
   const [matiereId, setMatiereId] = useState(regle?.matiereId ?? "");
   const [type, setType] = useState(regle?.type ?? "cours");
@@ -178,7 +181,7 @@ export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, mode
         type,
         groupeId: type === NATURE_DU_TIPE ? undefined : groupeId || undefined,
         salle: salle || undefined,
-        intervenantId: NATURES_A_INTERVENANT.includes(type) ? intervenantId : undefined,
+        intervenantId: comportements.intervenant.has(type) ? intervenantId : undefined,
         debutLe,
         heureDebut,
         heureFin,
@@ -300,11 +303,10 @@ export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, mode
             <label className="block space-y-1">
               <span className="text-xs text-muted-foreground">{t("champ_type_seance")}</span>
               <select value={type} onChange={(e) => setType(e.target.value)} className={champ("type")}>
-                {/* La liste vit dans `lib/sis/natures.ts`, une seule fois :
-                    le TD y est entré partout sauf dans la route qui pose, qui
-                    l'a refusé tant que le formulaire le proposait. */}
-                {NATURES_DE_REGLE.map((v) => (
-                  <option key={v} value={v}>{t(`type_${v}`)}</option>
+                {/* La liste vit dans la table des natures (0.03.10), une seule
+                    fois ; celle que la règle porte reste, même retirée depuis. */}
+                {(natures ?? []).filter((n) => n.regle || n.id === regle?.type).map((n) => (
+                  <option key={n.id} value={n.id}>{libelleDeLaNature(n.id)}</option>
                 ))}
               </select>
             </label>
@@ -388,7 +390,7 @@ export function ModaleRegle({ classeId, annee, regle = null, jourVu = null, mode
               <input value={salle} onChange={(e) => setSalle(e.target.value)} className={champ("salle")} />
             </label>
 
-            {NATURES_A_INTERVENANT.includes(type) && (
+            {comportements.intervenant.has(type) && (
               <label className="block space-y-1 sm:col-span-2">
                 <span className="text-xs text-muted-foreground">{t("champ_intervenant")}</span>
                 <select value={intervenantId} onChange={(e) => setIntervenantId(e.target.value)} title={t("champ_intervenant_aide")} className={champ("intervenantId")}>
