@@ -74,7 +74,8 @@ Contenu (`arbreDuProjet`).
 
 Tâche `copier-les-articles` : chaque article sans copie en reçoit une — son
 texte, ou le document lié (projet entier, images comprises), lu au nom de
-l'auteur. Un document disparu : le texte vide, consigné.
+l'auteur. Un document disparu se dit au journal de la tâche ; l'article
+reste tel quel, et se lit comme avant.
 
 ## 6. Le retrait
 

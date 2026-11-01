@@ -18,6 +18,7 @@ import { sujetsDansFichiers } from '@/lib/taches/sujets-dans-fichiers';
 import { poserDansFiles } from '@/lib/taches/poser-dans-files';
 import { joindreAuMur } from '@/lib/taches/joindre-au-mur';
 import { tipeDossiers } from '@/lib/taches/tipe-dossiers';
+import { copierLesArticles } from '@/lib/taches/copier-les-articles';
 
 /**
  * POST /api/taches/<tache>[?pour-de-vrai=1] — **les tâches du socle**
@@ -71,6 +72,8 @@ const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   // Les calendriers de chacun (0.03.8) : un correctif par groupe chez diffuseur@.
   'correctifs': correctifsDesGroupes,
   'emplois-du-temps': emploisDuTemps,
+  // Ponctuelle (0.36.2) : la copie de chaque article qui n'en a pas.
+  'copier-les-articles': copierLesArticles,
 };
 
 function secretValide(recu: string | null): boolean {
