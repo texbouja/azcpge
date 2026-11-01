@@ -123,6 +123,8 @@ export const periodes = pgTable('periodes', {
    * blanc qui couvre plusieurs matières.
    */
   matiereId: text('matiere_id').references(() => matieres.id),
+  /** Ce que ses séances portent comme salle (0.03.10, migration 0167) ; vide, rien. Le rattrapage a la sienne. */
+  salle: text('salle'),
   /**
    * **La sorte d'une échéance TIPE** (0.90) : `concours` (le portail SCEI)
    * ou `centre`. Vide pour toute autre nature.

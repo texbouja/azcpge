@@ -7,7 +7,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { proposerDAnnuler } from "@/lib/annulable";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
-import { NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, SORTES_D_ECHEANCE } from "@/lib/sis/natures";
+import { descendEnSeances, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, SORTES_D_ECHEANCE } from "@/lib/sis/natures";
 import { useNaturesDuTemps } from "@/hooks/use-natures-du-temps";
 import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
 import { Superposition } from "@/components/sis/superposition";
@@ -33,7 +33,7 @@ export interface PeriodeExistante {
   classeIds?: string[];
   /** La matière de l'événement, connue dès la programmation. */
   matiereId?: string | null;
-  /** Un rattrapage de colle : ses groupes, son colleur, sa salle (0.22). */
+  /** Un rattrapage de colle : ses groupes, son colleur (0.22). La salle : la sienne, ou celle de la période (0.03.10). */
   groupes?: string[];
   colleurId?: string | null;
   salle?: string | null;
@@ -96,6 +96,8 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
   const [nePasRemplacer, setNePasRemplacer] = useState(periode ? periode.remplace === false : false);
   // « Ne pas remplacer » : pour ce qui remplace d'ordinaire (0.03.10).
   const remplacable = comportements.remplacent.has(type);
+  /** Elle pose des séances, en s'ajoutant ou en remplaçant : elles ont une salle. */
+  const posante = descendEnSeances(type, comportements);
   const { envoyer: envoyerAvecApercu, fenetre: fenetreDApercu } = useApercuDuTemps();
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -158,7 +160,7 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
       // Vide pour ce qui n'en porte pas : des vacances, un conseil, un
       // concours blanc qui couvre plusieurs matières.
       matiereId: type === "devoir" || colle ? matiereId : "",
-      ...(colle ? { groupes: [...groupes], colleurId, salle } : {}),
+      ...(colle ? { groupes: [...groupes], colleurId, salle } : posante ? { salle } : {}),
       ...(tipe ? { sorte, description } : {}),
       remplace: !(remplacable && nePasRemplacer),
     };
@@ -186,7 +188,8 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
               // Sans elles connues, la correction garde celles d'avant : jamais une liste vide.
               ...(periode.classeIds ? { classeIds: periode.classeIds } : {}),
               matiereId: periode.matiereId ?? "",
-              ...(periode.groupes ? { groupes: periode.groupes, colleurId: periode.colleurId ?? "", salle: periode.salle ?? "" } : {}),
+              ...(periode.groupes ? { groupes: periode.groupes, colleurId: periode.colleurId ?? "" } : {}),
+              salle: periode.salle ?? "",
               ...(periode.sorte ? { sorte: periode.sorte, description: periode.description ?? "" } : {}),
               remplace: periode.remplace !== false,
             }
@@ -408,6 +411,14 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
                 maxLength={4000}
                 className={cn(champ("description"), "font-mono text-xs")}
               />
+            </label>
+          )}
+
+          {/* La salle de ses séances (0.03.10) : pour ce qui pose ou remplace ; vide, ignorée. Le rattrapage a la sienne. */}
+          {posante && !colle && (
+            <label className="block space-y-1">
+              <span className="text-xs text-muted-foreground">{t("champ_salle")}</span>
+              <input value={salle} onChange={(e) => setSalle(e.target.value)} maxLength={60} className={champ("salle")} />
             </label>
           )}
 

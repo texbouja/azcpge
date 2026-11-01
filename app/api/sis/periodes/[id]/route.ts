@@ -114,6 +114,13 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
     // Une *Nature* que la direction propose (0.03.10) — ou celle qu'elle portait déjà.
     if (type !== avant.type && !(await estProposee(baseSis(), type, 'periode'))) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
     if (finLe < debutLe) return NextResponse.json({ error: 'dates_inversees', champs: ['finLe'] }, { status: 400 });
+    // La salle de ses séances (0.03.10) : dite, ou celle d'avant ; vide pour ce qui n'en pose pas.
+    const salle =
+      type === NATURE_DU_RATTRAPAGE || !descendEnSeances(type, await comportementsEnBase(baseSis()))
+        ? null
+        : corps.salle === undefined
+          ? avant.salle
+          : texte(corps.salle).slice(0, 60) || null;
     if (type === 'devoir' && !matiereId) return NextResponse.json({ error: 'matiere_requise', champs: ['matiereId'] }, { status: 400 });
 
     const base = baseSis();
@@ -184,6 +191,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
           matiereId,
           sorte,
           description,
+          salle,
           remplace,
           etat: 'planifiee',
           integreeLe: null

@@ -26,6 +26,8 @@ export interface PeriodeAPoser {
   finLe: string;
   heureDebut: string;
   heureFin: string;
+  /** La salle de ses séances (0.03.10) ; vide, aucune. */
+  salle?: string | null;
 }
 
 /**
@@ -90,6 +92,7 @@ export async function poserLesSeances(
         matiereId,
         debut: `${jour} ${periode.heureDebut}:00`,
         fin: `${jour} ${periode.heureFin}:00`,
+        salle: periode.salle ?? null,
         periodeId: periode.id
       });
     }

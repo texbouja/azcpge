@@ -60,3 +60,9 @@ prend le créneau ; l'un et l'autre par *Intégrer*. *Interrompt* garde le
 sens des vacances. Le devoir, l'atelier, le conseil, qui remplaçaient sous
 `pose`, passent à `remplace` (migration 0166) ; le code tolère les deux
 formes en attendant.
+
+**Question → réponse (Sadik)** : la salle d'une période ? « Les natures qui
+posent des séances doivent avoir une salle. Si elle reste vide, elle est
+ignorée, sinon elle est reportée dans l'EDT et dans le calendrier. » Une
+colonne `periodes.salle` (migration 0167), passée aux séances à
+l'intégration ; le rattrapage de colle garde la sienne dans sa face.

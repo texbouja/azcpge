@@ -19,8 +19,8 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { devoirsDesPeriodes, matiereConnue } from '@/lib/sis/devoir-en-base';
 import { porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { tracer } from '@/lib/sis/trace';
-import { estProposee } from '@/lib/sis/natures-en-base';
-import { NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, NATURES_HORS_DE_L_AGENDA, sorteDEcheance } from '@/lib/sis/natures';
+import { comportementsEnBase, estProposee } from '@/lib/sis/natures-en-base';
+import { descendEnSeances, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, NATURES_HORS_DE_L_AGENDA, sorteDEcheance } from '@/lib/sis/natures';
 import { lireLaFaceColle } from '@/lib/sis/rattrapage';
 import { accorderLaFaceColle, facesDesRattrapages, fauteDeLaFace } from '@/lib/sis/rattrapage-en-base';
 import { apercu, recalculerLesClasses } from '@/lib/sis/temps-en-base';
@@ -50,7 +50,8 @@ export async function GET(request: NextRequest) {
         matiereId: periodes.matiereId,
         sorte: periodes.sorte,
         description: periodes.description,
-        remplace: periodes.remplace
+        remplace: periodes.remplace,
+        salle: periodes.salle
       })
       .from(periodes)
       // Dans l'ordre des dates, parce que c'est l'ordre dans lequel l'année
@@ -109,7 +110,8 @@ export async function GET(request: NextRequest) {
         groupes: colles.get(p.id)?.groupes ?? [],
         colleurId: colles.get(p.id)?.colleurId ?? null,
         colleur: colles.get(p.id)?.colleur ?? null,
-        salle: colles.get(p.id)?.salle ?? null,
+        // La salle du rattrapage vit dans sa face ; celle d'une autre période, dans la période (0.03.10).
+        salle: p.type === NATURE_DU_RATTRAPAGE ? (colles.get(p.id)?.salle ?? null) : (p.salle ?? null),
         bareme: faces.get(p.id)?.bareme ?? null,
         coefficient: faces.get(p.id)?.coefficient ?? null,
         classes: liens.filter((l) => l.periodeId === p.id).map((l) => l.classe),
@@ -216,6 +218,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // La salle de ses séances, pour ce qui en pose (0.03.10) ; vide, rien. Le rattrapage la tient dans sa face.
+    const salleDeLaPeriode = type !== NATURE_DU_RATTRAPAGE && descendEnSeances(type, await comportementsEnBase(base)) ? texte(corps.salle).slice(0, 60) || null : null;
     const id = crypto.randomUUID();
 
     const geste = async (tx: Parameters<Parameters<typeof base.transaction>[0]>[0]) => {
@@ -223,7 +227,7 @@ export async function POST(request: NextRequest) {
       // la scolarité le temps de se relire.
       await tx
         .insert(periodes)
-        .values({ id, annee, libelle, type, debutLe, finLe, heureDebut, heureFin, matiereId, sorte, description, remplace: corps.remplace !== false });
+        .values({ id, annee, libelle, type, debutLe, finLe, heureDebut, heureFin, matiereId, sorte, description, salle: salleDeLaPeriode, remplace: corps.remplace !== false });
 
       if (voulues.length > 0) {
         await tx.insert(periodesClasses).values(voulues.map((classeId) => ({ periodeId: id, classeId })));
