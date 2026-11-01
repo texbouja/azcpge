@@ -21,6 +21,31 @@ import { classes, matieres, personnes } from './personnes';
 const heureMurale = (nom: string) => timestamp(nom, { mode: 'string', withTimezone: false });
 
 /**
+ * **Les types et les natures du temps** (chantier 0.03.10, migration 0164) —
+ * ce que portent `regles_seance.type`, `seances.type`, `periodes.type`. La
+ * direction les règle dans *Paramètres* ; la clé est un identifiant, le
+ * libellé ce que l'écran dit. `systeme` : le socle en connaît le sens
+ * (`lib/sis/natures.ts`), seul le libellé se règle.
+ */
+export const naturesDuTemps = pgTable('natures_du_temps', {
+  id: text('id').primaryKey(),
+  libelle: text('libelle').notNull(),
+  /** Le libellé dans l'Agenda, s'il diffère : l'échéance du TIPE, le rattrapage d'une colle. */
+  libelleAgenda: text('libelle_agenda'),
+  /** Proposée comme *Type* dans l'emploi du temps. */
+  regle: boolean('regle').notNull().default(false),
+  /** Proposée comme *Nature* dans l'Agenda. */
+  periode: boolean('periode').notNull().default(false),
+  /** D'une période : `pose` (descend en séances), `interrompt` (spéciale), `rien`. */
+  comportement: text('comportement').notNull().default('rien'),
+  /** D'une règle : un autre professeur que celui du cours peut la tenir. */
+  intervenant: boolean('intervenant').notNull().default(false),
+  systeme: boolean('systeme').notNull().default(false),
+  rang: integer('rang').notNull().default(100),
+  modifieePar: text('modifiee_par')
+});
+
+/**
  * **La règle** — ce qui se répète. Cent trente-trois d'entre elles engendrent
  * l'année du centre.
  *
