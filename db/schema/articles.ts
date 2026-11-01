@@ -22,7 +22,10 @@ export const lmsArticles = pgTable(
     titre: text('titre').notNull(),
     /** Exigé de l'auteur, texte simple, 300 caractères au plus. */
     resume: text('resume').notNull(),
-    /** Tel qu'écrit : du Markdown, en-tête YAML compris. Vide pour un article lié à Contenu. */
+    /**
+     * Tel qu'écrit à son dernier enregistrement, pages d'un projet comprises :
+     * ce que la recherche et le temps de lecture lisent. La copie fait foi.
+     */
     texte: text('texte').notNull(),
     /**
      * Le FileNode du document lié (0.32.15, migration 0162) : la racine d'un
@@ -30,6 +33,13 @@ export const lmsArticles = pgTable(
      * Vide : le texte ci-dessus.
      */
     document: text('document'),
+    /**
+     * Le FileNode du document principal de sa copie (0.36.2, migration 0163),
+     * dans le compte `lms`, sous `Articles/` ou `Tutoriels/` : la copie fait
+     * foi. Son dossier porte les pages d'un projet et les images. Vide : pas
+     * encore repris, il se lit comme avant.
+     */
+    copie: text('copie'),
     creeLe: instant('cree_le')
       .notNull()
       .default(sql`now()`),
