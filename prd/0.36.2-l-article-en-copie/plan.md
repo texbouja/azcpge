@@ -84,6 +84,16 @@ Mur le retire. Plus de bouton *Brouillon* (Sadik, 1ᵉʳ nov.) : un article
 se publie, puis se réédite et s'enregistre. Un brouillon d'avant reste à
 son auteur, qui le publie ou le retire.
 
+## 7. Le sujet de concours, mis en conformité
+
+Sadik, 1ᵉʳ nov. : les sujets suivent le même principe — la proposition
+reste dans les Files de son auteur, même venue du disque ; c'est la
+validation qui la copie sous la racine des sujets (*Sujets de concours*,
+0.64.1, déjà ainsi). Qui valide peut **mettre en conformité** avant :
+la fenêtre de la proposition, la fiche éditable, le texte dans l'éditeur,
+un PDF à écarter ; *Publier* y publie. La correction va au sujet publié et
+à la proposition ; les fichiers de l'auteur ne bougent pas.
+
 ## Lots
 
 1. La fenêtre « Depuis Contenu » partagée.
@@ -92,3 +102,4 @@ son auteur, qui le publie ou le retire.
 4. La copie : écriture, lecture, modale.
 5. La reprise des articles existants.
 6. Le retrait refusé à l'auteur d'un article publié.
+7. Le sujet mis en conformité avant sa publication.

@@ -123,11 +123,18 @@ export async function leFichier(acteur: Acteur, p: Proposition, noeud: string | 
  * et les PDF, posés sous `<Matière>/<Concours> <Session> — <Épreuve>/` avec
  * les droits de qui publie. Un sujet du même dossier se remplace, fichier
  * par fichier. Les fichiers se lisent tous avant la première écriture.
+ *
+ * **Mis en conformité** (0.36.2) : qui valide corrige la fiche, le texte, ou
+ * écarte un PDF, avant de publier. La correction va au sujet publié et à la
+ * proposition ; les fichiers de l'auteur, dans ses Files, ne bougent pas.
  */
-export async function publier(acteur: Acteur, id: string): Promise<{ dossier: string }> {
-  const p = await laProposition(acteur, id);
-  if (p.etat !== 'en_attente') throw new PropositionRefusee('deja_decidee');
-  const texte = p.document ? ((await leFichier(acteur, p, null)) as { texte: string }).texte : '';
+export async function publier(acteur: Acteur, id: string, conforme?: { fiche: PropositionLue; texte: string | null }): Promise<{ dossier: string }> {
+  const lue = await laProposition(acteur, id);
+  if (lue.etat !== 'en_attente') throw new PropositionRefusee('deja_decidee');
+  // Un PDF que l'auteur n'a pas joint ne se publie pas : qui valide écarte, il n'ajoute pas.
+  const pdfsGardes = conforme ? lue.pdfs.filter((x) => conforme.fiche.pdfs.some((y) => y.noeud === x.noeud)) : lue.pdfs;
+  const p: Proposition = conforme ? { ...lue, ...conforme.fiche, matiere: lue.matiere, document: lue.document, pdfs: pdfsGardes } : lue;
+  const texte = conforme?.texte ?? (p.document ? ((await leFichier(acteur, p, null)) as { texte: string }).texte : '');
   const pdfs = await Promise.all(p.pdfs.map(async (x) => ({ nom: x.nom, octets: ((await leFichier(acteur, p, x.noeud)) as { octets: ArrayBuffer }).octets })));
 
   const lmsId = await trouverLeCompteLms(acteur.creds, acteur.domaine);
@@ -142,6 +149,10 @@ export async function publier(acteur: Acteur, id: string): Promise<{ dossier: st
   await poser('Sujet.md', 'text/markdown', md.buffer.slice(md.byteOffset, md.byteOffset + md.byteLength) as ArrayBuffer);
   for (const x of pdfs) await poser(x.nom, 'application/pdf', x.octets);
 
+  if (conforme) {
+    const { matiere: _m, document: _d, ...fiche } = conforme.fiche;
+    await acteur.base.update(lmsSujetsProposes).set({ ...fiche, pdfs: pdfsGardes }).where(and(eq(lmsSujetsProposes.id, id), eq(lmsSujetsProposes.etat, 'en_attente')));
+  }
   await decider(acteur, p, 'publiee', null);
   oublierLesSujets();
   return { dossier: `${p.matiere}/${dossier}` };

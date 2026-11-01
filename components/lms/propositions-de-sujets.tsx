@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Check, FileQuestion, Globe, Loader2, Pencil, Plus, Send, Undo2, X } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -18,6 +19,9 @@ import { lireLesEncadres } from "@/components/lms/planche-html";
 import { creerSource } from "@/lib/lms/source-de-texte";
 import type { TypeDEncadre } from "@/lib/lms/encadres";
 import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
+
+/** L'éditeur de *Planche* : qui valide y met le texte en conformité (0.36.2). */
+const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
 
 /**
  * **Les sujets proposés** (chantier 0.64.1) — sur l'écran d'une matière des
@@ -61,6 +65,8 @@ export function PropositionsDeSujets({ matiere, chapitresConnus }: { matiere: st
   const [formulaire, setFormulaire] = useState(false);
   /** La proposition qu'on modifie (0.64.2) : le formulaire s'ouvre rempli. */
   const [aModifier, setAModifier] = useState<Proposition | null>(null);
+  /** Celle que qui valide met en conformité avant de la publier (0.36.2). */
+  const [aConformer, setAConformer] = useState<Proposition | null>(null);
 
   const charger = useCallback(async () => {
     const r = await apiFetch("/api/lms/sujets/propositions", { headers: getActiveAccountSlotHeaders() }).catch(() => null);
@@ -97,7 +103,21 @@ export function PropositionsDeSujets({ matiere, chapitresConnus }: { matiere: st
       </div>
 
       {panneau === "mes" && <MesPropositions propositions={miennes} onChange={charger} onModifier={setAModifier} />}
-      {panneau === "1" && lues.valider && <PropositionsAValider propositions={aValider} onChange={charger} />}
+      {panneau === "1" && lues.valider && <PropositionsAValider propositions={aValider} onChange={charger} onConformer={setAConformer} />}
+      {aConformer && (
+        <FormulaireDeProposition
+          key={`conforme-${aConformer.id}`}
+          matiere={matiere}
+          chapitresConnus={chapitresConnus}
+          existante={aConformer}
+          valider
+          onFerme={() => setAConformer(null)}
+          onFait={() => {
+            setAConformer(null);
+            void charger();
+          }}
+        />
+      )}
       {(formulaire || aModifier) && (
         <FormulaireDeProposition
           key={aModifier?.id ?? "nouvelle"}
@@ -125,11 +145,14 @@ function FormulaireDeProposition({
   matiere,
   chapitresConnus,
   existante,
+  valider,
   onFerme,
   onFait,
 }: {
   matiere: string;
   chapitresConnus: string[];
+  /** Qui valide la met en conformité, puis la publie (0.36.2) : la fiche, le texte, les PDF à écarter. */
+  valider?: boolean;
   /** Modifier celle-ci (0.64.2) — en attente, ou renvoyée : corrigée, elle retourne à la validation. */
   existante?: Proposition | null;
   onFerme: () => void;
@@ -156,6 +179,15 @@ function FormulaireDeProposition({
       })
       .catch(() => undefined);
   }, [existante?.document]);
+  // Le texte de l'auteur, que qui valide corrige ; nul tant qu'il n'est pas lu.
+  const [texte, setTexte] = useState<string | null>(null);
+  useEffect(() => {
+    if (!valider || !existante?.document) return;
+    void apiFetch(`/api/lms/sujets/propositions/${encodeURIComponent(existante.id)}`, { headers: getActiveAccountSlotHeaders() })
+      .then(async (r) => setTexte(r.ok ? ((await r.json()) as { texte: string }).texte : ""))
+      .catch(() => setTexte(""));
+  }, [valider, existante?.id, existante?.document]);
+  const { dialogProps, confirm } = useConfirmDialog();
   const [fautifs, setFautifs] = useState<string[]>([]);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -199,9 +231,16 @@ function FormulaireDeProposition({
 
   const envoyer = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (valider && existante && !(await confirm({ title: t("sujets_publier"), message: intitule({ ...existante, ...f, session: Number(f.session) }), confirmText: t("sujets_publier") }))) return;
     setEnCours(true);
     setErreur(null);
-    const r = await apiFetch(existante ? `/api/lms/sujets/propositions/${encodeURIComponent(existante.id)}` : "/api/lms/sujets/propositions", {
+    const r = valider && existante
+      ? await apiFetch(`/api/lms/sujets/propositions/${encodeURIComponent(existante.id)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+          body: JSON.stringify({ geste: "publier", conforme: { ...f, chapitres, pdfs, ...(texte !== null ? { texte } : {}) } }),
+        }).catch(() => null)
+      : await apiFetch(existante ? `/api/lms/sujets/propositions/${encodeURIComponent(existante.id)}` : "/api/lms/sujets/propositions", {
       method: existante ? "PUT" : "POST",
       headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
       body: JSON.stringify({ matiere, ...f, chapitres, document: document?.id ?? null, pdfs }),
@@ -216,9 +255,10 @@ function FormulaireDeProposition({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <ConfirmDialog {...dialogProps} />
       <form onSubmit={envoyer} className="max-h-full w-full max-w-lg space-y-3 overflow-y-auto rounded-lg border border-border bg-background p-4 shadow-xl">
         <h2 className="text-base font-semibold">
-          {t(existante ? "sujets_modifier" : "sujets_proposer")} · {matiere}
+          {t(valider ? "sujets_conformer" : existante ? "sujets_modifier" : "sujets_proposer")} · {matiere}
         </h2>
         {existante?.etat === "renvoyee" && existante.motif && <TexteEnLigne as="p" texte={existante.motif} className="max-w-[72ch] whitespace-pre-wrap rounded-md bg-amber-500/10 px-2.5 py-1.5 text-xs" />}
         <div className="grid grid-cols-2 gap-2">
@@ -270,7 +310,12 @@ function FormulaireDeProposition({
         </div>
 
         <div className={cn("space-y-1.5 rounded-md border border-dashed p-2", fautifs.includes("fichiers") ? "border-red-500" : "border-border")}>
-          {document && (
+          {valider && existante?.document && (
+            <div className="overflow-hidden rounded-md border border-border">
+              {texte === null ? <Loader2 className="mx-auto my-6 h-5 w-5 animate-spin text-muted-foreground" /> : <EditeurMarkdown valeur={texte} onChange={setTexte} />}
+            </div>
+          )}
+          {!valider && document && (
             <div className="flex items-center gap-2 text-sm">
               <Globe className="h-4 w-4 text-primary" />
               <span className="min-w-0 flex-1 truncate">{document.nom.replace(/\.md$/i, "") || t("sur_site")}</span>
@@ -293,33 +338,37 @@ function FormulaireDeProposition({
               </button>
             </div>
           ))}
-          <input
-            ref={disque}
-            type="file"
-            multiple
-            accept=".pdf,.md,application/pdf,text/markdown"
-            className="hidden"
-            onChange={(e) => {
-              const choisis = Array.from(e.target.files ?? []);
-              e.target.value = "";
-              // Un seul document : le premier `.md` choisi, s'il n'y en a pas déjà un.
-              const md = document ? [] : choisis.filter((x) => /\.md$/i.test(x.name)).slice(0, 1);
-              void deposer([...md, ...choisis.filter((x) => /\.pdf$/i.test(x.name))]);
-            }}
-          />
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => disque.current?.click()} disabled={depot} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-60">
-              {depot ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-              {t("ajouter_fichiers")}
-            </button>
-            {!document && <DepuisContenu onDocument={setDocument} />}
-            <DepuisFichiers
-              formats={["pdf"]}
-              onFichier={() => undefined}
-              lier={{ formats: ["pdf"], onLien: (x) => setPdfs((v) => (v.some((p) => p.noeud === x.id) ? v : [...v, { noeud: x.id, nom: x.nom }])) }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted"
-            />
-          </div>
+          {!valider && (
+            <>
+              <input
+                ref={disque}
+                type="file"
+                multiple
+                accept=".pdf,.md,application/pdf,text/markdown"
+                className="hidden"
+                onChange={(e) => {
+                  const choisis = Array.from(e.target.files ?? []);
+                  e.target.value = "";
+                  // Un seul document : le premier `.md` choisi, s'il n'y en a pas déjà un.
+                  const md = document ? [] : choisis.filter((x) => /\.md$/i.test(x.name)).slice(0, 1);
+                  void deposer([...md, ...choisis.filter((x) => /\.pdf$/i.test(x.name))]);
+                }}
+              />
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => disque.current?.click()} disabled={depot} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-60">
+                  {depot ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                  {t("ajouter_fichiers")}
+                </button>
+                {!document && <DepuisContenu onDocument={setDocument} />}
+                <DepuisFichiers
+                  formats={["pdf"]}
+                  onFichier={() => undefined}
+                  lier={{ formats: ["pdf"], onLien: (x) => setPdfs((v) => (v.some((p) => p.noeud === x.id) ? v : [...v, { noeud: x.id, nom: x.nom }])) }}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted"
+                />
+              </div>
+            </>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -329,7 +378,7 @@ function FormulaireDeProposition({
           </button>
           <button type="submit" disabled={enCours} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground disabled:opacity-50">
             {enCours ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            {t(!existante ? "sujets_envoyer" : existante.etat === "renvoyee" ? "sujets_soumettre_a_nouveau" : "enregistrer")}
+            {t(valider ? "sujets_publier" : !existante ? "sujets_envoyer" : existante.etat === "renvoyee" ? "sujets_soumettre_a_nouveau" : "enregistrer")}
           </button>
         </div>
       </form>
@@ -379,8 +428,8 @@ function MesPropositions({ propositions, onChange, onModifier }: { propositions:
   );
 }
 
-/** **La file de sisadmin@** : chaque proposition, sa fiche, son texte et ses PDF ; *Publier* ou *Renvoyer*. */
-function PropositionsAValider({ propositions, onChange }: { propositions: Proposition[]; onChange: () => Promise<void> }) {
+/** **La file de sisadmin@** : chaque proposition, sa fiche, son texte et ses PDF ; *Mettre en conformité* (0.36.2), *Publier* ou *Renvoyer*. */
+function PropositionsAValider({ propositions, onChange, onConformer }: { propositions: Proposition[]; onChange: () => Promise<void>; onConformer: (p: Proposition) => void }) {
   const t = useTranslations("lms");
   const { dialogProps, confirm } = useConfirmDialog();
   const [lue, setLue] = useState<Proposition | null>(null);
@@ -452,6 +501,10 @@ function PropositionsAValider({ propositions, onChange }: { propositions: Propos
             </div>
           ) : (
             <div className="flex flex-wrap justify-end gap-1.5">
+              <button type="button" onClick={() => onConformer(p)} title={t("sujets_conformer")} className={bouton}>
+                <Pencil className="h-4 w-4" />
+                {t("sujets_conformer")}
+              </button>
               <button type="button" onClick={() => setRenvoi({ id: p.id, motif: "" })} className={bouton}>
                 <Undo2 className="h-4 w-4" />
                 {t("sujets_renvoyer")}

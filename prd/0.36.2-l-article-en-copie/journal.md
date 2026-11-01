@@ -23,3 +23,15 @@ publié, et le PATCH le refuse à son auteur. Réponse attendue.
 enregistrer. » Le bouton *Brouillon* s'en va de la modale : un article se
 publie, puis se réédite et s'enregistre. Un brouillon d'avant reste lisible
 de son seul auteur, et se publie de même.
+
+**Contradiction — le dossier « Concours ».** Sadik demande que les sujets
+validés aillent « dans le dossier Concours » ; la racine que la publication
+emploie depuis 0.64.1 s'appelle *Sujets de concours*, et la tâche de nuit
+`sujets-dans-fichiers` la tient sous ce nom. Gardée telle quelle : le
+principe demandé — la copie à la validation, l'original chez l'auteur
+jusque-là — est déjà le sien.
+
+**Chemin écarté — corriger le document dans les Files de l'auteur.** Qui
+valide écrirait au nom de l'auteur, contre la règle « seul le propriétaire
+écrit » (12 oct.). La correction part avec la publication, et la fiche
+corrigée reste à la proposition.

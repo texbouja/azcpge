@@ -4549,7 +4549,8 @@
     "sujets_erreur_trop_lourd": "Plus de 20 Mo.",
     "sujets_erreur_fichier_non_pris": "Un PDF ou un document .md.",
     "article_page": "Page",
-    "article_remplacer_texte": "Remplacer le texte de l’éditeur ?"
+    "article_remplacer_texte": "Remplacer le texte de l’éditeur ?",
+    "sujets_conformer": "Mettre en conformité"
   },
   "sis": {
     "ecran_taches": "Mes tâches",
