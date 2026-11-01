@@ -9,7 +9,7 @@ import { SettingsSection } from '@/components/settings/settings-section';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { oublierLesNaturesLues } from '@/hooks/use-natures-du-temps';
-import type { ComportementDePeriode, NatureDuTemps } from '@/lib/sis/natures';
+import { estAjoutee, type ComportementDePeriode, type NatureDuTemps } from '@/lib/sis/natures';
 import { cn } from '@/lib/utils';
 
 /**
@@ -131,9 +131,9 @@ export function NaturesDuTempsSettings() {
             )}
             <button
               type="button"
-              disabled={x.systeme || x.utilisee}
+              disabled={(!!x.id && !estAjoutee(x.id)) || x.utilisee}
               onClick={() => void retirer(i)}
-              title={x.systeme ? t('systeme') : x.utilisee ? t('retirer_impossible') : t('retirer')}
+              title={x.id && !estAjoutee(x.id) ? t('d_origine') : x.utilisee ? t('retirer_impossible') : t('retirer')}
               aria-label={t('retirer')}
               className="ms-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive disabled:opacity-30"
             >

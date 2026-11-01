@@ -14,3 +14,14 @@ identifiants ; une nature neuve reçoit une clé sans nom.
 Demandé d'abord, puis : « “atelier” est déjà dans les “Nature” de
 l'Agenda, ça lui convient mieux. » Il reste une nature de période ; les
 Paramètres permettront de le cocher aussi comme *Type*.
+
+## 1ᵉʳ nov. 2026 — l'épreuve
+
+**Contradiction — une nature d'origine s'effaçait.** L'épreuve a voulu
+montrer qu'une nature portée ne s'efface pas, en retirant l'Atelier : rien
+ne le portait, et il s'est effacé de la table en ligne. Rétabli aussitôt,
+sa clé d'origine (`atelier`) comprise ; aucune séance, règle ni période ne
+le désignait. Le défaut est réel : le code désigne des natures d'origine par
+leur clé (le devoir et sa matière, le concours blanc et ses semaines).
+Désormais seule une nature ajoutée (`n-…`) s'efface ; une nature d'origine
+se décoche.

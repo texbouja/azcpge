@@ -1,7 +1,7 @@
 import { asc, eq, inArray, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { naturesDuTemps } from '@/db/schema';
-import { comportementsDe, libelleDeLaNature, type Comportements, type ComportementDePeriode, type NatureDuTemps } from '@/lib/sis/natures';
+import { comportementsDe, estAjoutee, libelleDeLaNature, type Comportements, type ComportementDePeriode, type NatureDuTemps } from '@/lib/sis/natures';
 
 /**
  * **Les natures du temps, lues en base** (chantier 0.03.10) — gardées une
@@ -52,7 +52,7 @@ export async function estProposee(base: Lecteur, id: string, plan: 'regle' | 'pe
 }
 
 export class NaturesRefusees extends Error {
-  constructor(readonly code: 'libelle_vide' | 'libelle_pris' | 'nature_utilisee' | 'trop_de_natures', readonly libelle = '') {
+  constructor(readonly code: 'libelle_vide' | 'libelle_pris' | 'nature_utilisee' | 'nature_d_origine' | 'trop_de_natures', readonly libelle = '') {
     super(code);
     this.name = 'NaturesRefusees';
   }
@@ -78,9 +78,9 @@ export interface NatureVoulue {
 
 /**
  * **Écrire les natures, comme la direction les veut** : dans l'ordre donné.
- * Une nature du socle ne change que de libellé, et ne s'efface pas ; une
- * nature neuve reçoit une clé sans nom ; une nature absente s'efface si rien
- * ne la porte, sinon c'est un refus.
+ * Une nature du socle ne change que de libellé ; une nature neuve reçoit
+ * une clé sans nom ; une nature d'origine ne s'efface pas — elle se décoche ;
+ * une nature ajoutée absente s'efface si rien ne la porte, sinon c'est un refus.
  */
 export async function ecrireLesNaturesDuTemps(base: Base, voulues: NatureVoulue[], par: string): Promise<void> {
   if (voulues.length > 60) throw new NaturesRefusees('trop_de_natures');
@@ -94,7 +94,10 @@ export async function ecrireLesNaturesDuTemps(base: Base, voulues: NatureVoulue[
   oublierLesNatures();
   const avant = await lesNaturesDuTemps(base);
   const gardees = new Set(voulues.flatMap((v) => (v.id ? [v.id] : [])));
-  const parties = avant.filter((n) => !gardees.has(n.id) && !n.systeme);
+  const absentes = avant.filter((n) => !gardees.has(n.id));
+  const dOrigine = absentes.find((n) => !estAjoutee(n.id));
+  if (dOrigine) throw new NaturesRefusees('nature_d_origine', dOrigine.libelle);
+  const parties = absentes;
   const utilisees = parties.length ? await naturesUtilisees(base) : new Set<string>();
   const portee = parties.find((n) => utilisees.has(n.id));
   if (portee) throw new NaturesRefusees('nature_utilisee', portee.libelle);

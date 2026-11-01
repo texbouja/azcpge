@@ -2443,7 +2443,9 @@
       "refus_libelle_vide": "Un libellé manque.",
       "refus_libelle_pris": "« {libelle} » figure deux fois.",
       "refus_nature_utilisee": "« {libelle} » est portée par des séances, des règles ou des périodes.",
-      "refus_trop_de_natures": "Trop de natures."
+      "refus_trop_de_natures": "Trop de natures.",
+      "d_origine": "Nature d’origine : elle se décoche",
+      "refus_nature_d_origine": "« {libelle} » est une nature d’origine : elle se décoche."
     }
   },
   "errors": {

@@ -164,6 +164,13 @@ export function descendEnSeances(nature: string, c: Comportements = COMPORTEMENT
   return c.posent.has(nature);
 }
 
+/**
+ * **Une nature ajoutée par la direction** : sa clé est tirée au hasard,
+ * préfixée `n-`. Elle seule s'efface ; une nature d'origine, que le code
+ * peut désigner par sa clé (le devoir, le concours blanc), se décoche.
+ */
+export const estAjoutee = (id: string): boolean => id.startsWith('n-');
+
 /** Le libellé d'une nature : celui de la table, sinon le mot d'origine, sinon la clé. `agenda` : celui de l'Agenda. */
 export function libelleDeLaNature(natures: readonly NatureDuTemps[] | null | undefined, id: string, agenda = false): string {
   const n = natures?.find((x) => x.id === id);

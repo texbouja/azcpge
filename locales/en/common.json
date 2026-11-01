@@ -2443,7 +2443,9 @@
       "refus_libelle_vide": "A label is missing.",
       "refus_libelle_pris": "“{libelle}” appears twice.",
       "refus_nature_utilisee": "“{libelle}” is used by sessions, rules or periods.",
-      "refus_trop_de_natures": "Too many entries."
+      "refus_trop_de_natures": "Too many entries.",
+      "d_origine": "Original entry: uncheck it instead",
+      "refus_nature_d_origine": "“{libelle}” is an original entry: uncheck it instead."
     }
   },
   "errors": {

@@ -26,3 +26,11 @@ describe('les natures du temps, réglées par la direction (0.03.10)', () => {
     expect(libelleDeLaNature(null, 'n-x')).toBe('n-x');
   });
 });
+
+describe('ce qui s’efface (0.03.10)', () => {
+  it('une nature ajoutée a une clé n-… ; une nature d’origine non', async () => {
+    const { estAjoutee } = await import('@/lib/sis/natures');
+    expect(estAjoutee('n-1a2b3c4d')).toBe(true);
+    for (const id of ['atelier', 'devoir', 'td', 'concours']) expect(estAjoutee(id)).toBe(false);
+  });
+});
