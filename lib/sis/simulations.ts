@@ -35,8 +35,8 @@ import {
 import { jourDeLaColle, lundiDe } from '@/lib/sis/colles-dates';
 import { finDUneHeure } from '@/lib/sis/colles-seances';
 import { jourDecale } from '@/lib/sis/recurrence';
-import { estUneNature, MOT_DE_LA_NATURE, NATURE_DE_LA_SIMULATION } from '@/lib/sis/natures';
-import { NATURES_SPECIALES } from '@/lib/sis/temps-calcul';
+import { NATURE_DE_LA_SIMULATION } from '@/lib/sis/natures';
+import { comportementsEnBase, motDeLaNature } from '@/lib/sis/natures-en-base';
 
 type Base = ReturnType<typeof baseSis>;
 type Tx = Parameters<Parameters<Base['transaction']>[0]>[0];
@@ -435,6 +435,8 @@ export interface Rencontre {
 
 async function rencontres(tx: Tx, eleve: EleveDuNiveau, h: { debut: string; fin: string }, sauf: string | null): Promise<Rencontre[]> {
   const jour = h.debut.slice(0, 10);
+  // Ce qui interrompt, réglé par la direction (0.03.10) ; ses libellés, chargés avec.
+  const interrompent = [...(await comportementsEnBase(tx)).interrompent];
   const [speciales, siennes] = await Promise.all([
     tx
       .select({ libelle: periodes.libelle, debut: periodes.debutLe, fin: periodes.finLe })
@@ -443,7 +445,7 @@ async function rencontres(tx: Tx, eleve: EleveDuNiveau, h: { debut: string; fin:
       .where(
         and(
           eq(periodesClasses.classeId, eleve.classeId),
-          inArray(periodes.type, [...NATURES_SPECIALES]),
+          inArray(periodes.type, interrompent),
           sql`${periodes.debutLe} <= ${jour}::date AND ${periodes.finLe} >= ${jour}::date`
         )
       ),
@@ -461,7 +463,7 @@ async function rencontres(tx: Tx, eleve: EleveDuNiveau, h: { debut: string; fin:
         )
       )
   ]);
-  const nature = (t: string) => (estUneNature(t) ? MOT_DE_LA_NATURE[t] : t);
+  const nature = (t: string) => motDeLaNature(t);
   return [
     ...speciales.map((p) => ({ quoi: p.libelle, debut: p.debut, fin: p.fin })),
     ...siennes

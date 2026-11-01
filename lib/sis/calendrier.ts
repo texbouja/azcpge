@@ -15,7 +15,8 @@
  * la machine qui a poussé.
  */
 
-import { estUneNature, MOT_DE_LA_NATURE, NATURE_DU_TIPE } from '@/lib/sis/natures';
+import { NATURE_DU_TIPE } from '@/lib/sis/natures';
+import { motDeLaNature } from '@/lib/sis/natures-en-base';
 
 /**
  * Le préfixe qui marque nos événements. Un calendrier de groupe peut porter
@@ -104,8 +105,8 @@ export function dureeIso(debut: string, fin: string): string {
  * répéter sur quatre cents lignes ne renseignerait personne.
  */
 export function titreDeSeance(s: SeanceAPousser): string {
-  // Le mot français, parce que ce titre se lit dans l'agenda d'un téléphone.
-  const nature = estUneNature(s.type) ? MOT_DE_LA_NATURE[s.type] : s.type;
+  // Le libellé de la direction (0.03.10), parce que ce titre se lit dans l'agenda d'un téléphone.
+  const nature = motDeLaNature(s.type);
   const quoi = s.matiere ? (s.type === 'cours' ? s.matiere : `${s.matiere} (${nature})`) : (s.libellePeriode ?? nature);
 
   const pour = s.groupe ? `${quoi} — ${s.groupe}` : quoi;

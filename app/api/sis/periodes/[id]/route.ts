@@ -33,7 +33,8 @@ import {
   retirerLeDevoir
 } from '@/lib/sis/devoir-en-base';
 import { tracer } from '@/lib/sis/trace';
-import { descendEnSeances, estUneNatureDePeriode, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, NATURES_HORS_DE_L_AGENDA, sorteDEcheance } from '@/lib/sis/natures';
+import { comportementsEnBase, estProposee } from '@/lib/sis/natures-en-base';
+import { descendEnSeances, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, NATURES_HORS_DE_L_AGENDA, sorteDEcheance } from '@/lib/sis/natures';
 import { lireLaFaceColle } from '@/lib/sis/rattrapage';
 import { accorderLaFaceColle, fauteDeLaFace } from '@/lib/sis/rattrapage-en-base';
 import { aServi, poserLesSeances, retirerLesSeances } from '@/lib/sis/seances-de-la-periode';
@@ -110,7 +111,8 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
     const description =
       type !== NATURE_DU_TIPE ? null : typeof corps.description === 'string' ? corps.description.trim().slice(0, 4000) || null : avant.description;
 
-    if (!estUneNatureDePeriode(type)) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
+    // Une *Nature* que la direction propose (0.03.10) — ou celle qu'elle portait déjà.
+    if (type !== avant.type && !(await estProposee(baseSis(), type, 'periode'))) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
     if (finLe < debutLe) return NextResponse.json({ error: 'dates_inversees', champs: ['finLe'] }, { status: 400 });
     if (type === 'devoir' && !matiereId) return NextResponse.json({ error: 'matiere_requise', champs: ['matiereId'] }, { status: 400 });
 
@@ -272,7 +274,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
      * aussi ; ici on le dit, parce qu'un refus muet ressemble à une panne.
      * Même règle pour la fenêtre du colloscope : les colles se calculent.
      */
-    if ((!descendEnSeances(periode.type) || (NATURES_HORS_DE_L_AGENDA as readonly string[]).includes(periode.type)) && integrer) {
+    if ((!descendEnSeances(periode.type, await comportementsEnBase(baseSis())) || (NATURES_HORS_DE_L_AGENDA as readonly string[]).includes(periode.type)) && integrer) {
       return NextResponse.json({ error: 'trimestre_ne_descend_pas' }, { status: 400 });
     }
 

@@ -1,0 +1,28 @@
+import { describe, it, expect } from 'vitest';
+import { COMPORTEMENTS_PAR_DEFAUT, comportementsDe, descendEnSeances, libelleDeLaNature, type NatureDuTemps } from '@/lib/sis/natures';
+import { remplaceLesSeances } from '@/lib/sis/temps-calcul';
+
+const nature = (n: Partial<NatureDuTemps> & { id: string }): NatureDuTemps => ({ libelle: n.id, libelleAgenda: null, regle: false, periode: true, comportement: 'rien', intervenant: false, systeme: false, rang: 1, ...n });
+
+describe('les natures du temps, réglées par la direction (0.03.10)', () => {
+  it('les comportements d’origine sont ceux de la migration 0164', () => {
+    expect([...COMPORTEMENTS_PAR_DEFAUT.interrompent].sort()).toEqual(['concentration', 'concours', 'vacance']);
+    expect([...COMPORTEMENTS_PAR_DEFAUT.posent].sort()).toEqual(['atelier', 'conseil', 'devoir']);
+  });
+
+  it('une nature neuve qui interrompt s’ajoute aux périodes spéciales ; une qui pose remplace les séances', () => {
+    const c = comportementsDe([nature({ id: 'n-1', comportement: 'interrompt' }), nature({ id: 'n-2', comportement: 'pose' })]);
+    expect(c.interrompent.has('n-1')).toBe(true);
+    expect(descendEnSeances('n-2', c)).toBe(true);
+    expect(remplaceLesSeances({ type: 'n-2', etat: 'integree', remplace: true }, c)).toBe(true);
+    expect(remplaceLesSeances({ type: 'n-1', etat: 'integree', remplace: true }, c)).toBe(false);
+  });
+
+  it('le libellé : celui de la table, de l’Agenda s’il diffère, sinon le mot d’origine', () => {
+    const natures = [nature({ id: 'tipe', libelle: 'TIPE', libelleAgenda: 'Échéance TIPE' })];
+    expect(libelleDeLaNature(natures, 'tipe')).toBe('TIPE');
+    expect(libelleDeLaNature(natures, 'tipe', true)).toBe('Échéance TIPE');
+    expect(libelleDeLaNature(null, 'devoir')).toBe('Devoir surveillé');
+    expect(libelleDeLaNature(null, 'n-x')).toBe('n-x');
+  });
+});

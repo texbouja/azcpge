@@ -24,7 +24,8 @@ import { tracer } from '@/lib/sis/trace';
 import { engendrerLesOccurrences, lireLaRecurrence, RecurrenceIncomprise } from '@/lib/sis/recurrence';
 import { reamenagerLaRegle } from '@/lib/sis/reamenagement-en-base';
 import { apercu, recalculerLesClasses } from '@/lib/sis/temps-en-base';
-import { estUneNatureDeRegle, MOT_DE_LA_NATURE, NATURE_DU_TIPE } from '@/lib/sis/natures';
+import { NATURE_DU_TIPE } from '@/lib/sis/natures';
+import { estProposee, motDeLaNature } from '@/lib/sis/natures-en-base';
 import { logger } from '@/lib/logger';
 import { cohortesParNomDe } from '@/lib/sis/groupes-de-serie';
 import { lIntervenant } from '@/lib/sis/intervenant';
@@ -70,7 +71,8 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
 
     // **Tout se vérifie avant la moindre écriture.** C'est ce qui fait qu'un
     // refus ne coûte rien.
-    if (!estUneNatureDeRegle(type)) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
+    // Un *Type* que la direction propose (0.03.10) — ou celui qu'elle portait déjà, même retiré depuis.
+    if (type !== avant.type && !(await estProposee(base, type, 'regle'))) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
     const cohorteId = groupeId ? ((await cohortesParNomDe(base, 'tp', classeId, avant.annee)).get(groupeId) ?? null) : null;
     if (groupeId && !cohorteId) {
       return NextResponse.json({ error: 'groupe_inconnu', champs: ['groupeId'] }, { status: 400 });
@@ -84,7 +86,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
 
     const [matiere] =
       type === NATURE_DU_TIPE
-        ? [{ id: null, nom: MOT_DE_LA_NATURE.tipe }]
+        ? [{ id: null, nom: motDeLaNature(NATURE_DU_TIPE) }]
         : await base.select({ id: matieres.id, nom: matieres.nom }).from(matieres).where(eq(matieres.id, matiereId ?? '')).limit(1);
     if (!matiere) return NextResponse.json({ error: 'matiere_inconnue', champs: ['matiereId'] }, { status: 400 });
 

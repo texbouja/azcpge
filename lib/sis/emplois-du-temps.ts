@@ -20,6 +20,7 @@ import { comptesDuCentre } from '@/lib/sis/annuaire';
 import { collesDuProfesseur, coursDuProfesseur, seancesDuProfesseur, type SeanceDeCible } from '@/lib/sis/seances-des-cibles';
 import { leDiffuseur, publier } from '@/lib/sis/diffuseur';
 import { aPousser } from '@/lib/sis/correctifs';
+import { lesNaturesDuTemps } from '@/lib/sis/natures-en-base';
 
 /** Le titre chez le professeur : ce qui a lieu, et dans quelle classe ; ses colles sans son propre nom. */
 const titreChezLui = (s: SeanceDeCible) => {
@@ -29,6 +30,8 @@ const titreChezLui = (s: SeanceDeCible) => {
 
 export async function publierLesEmploisDuTemps({ creds, pourDeVrai, journal, parametres }: ContexteDeTache, annee: string, classeIds?: string[]): Promise<number> {
   const base = baseSis();
+  // Les libellés des natures (0.03.10), que les titres disent.
+  await lesNaturesDuTemps(base);
   if (classeIds && !classeIds.length) return 0;
   const { du, au } = bornesDeLAnnee(annee);
   const seul = parametres?.get('adresse')?.toLowerCase() ?? null;

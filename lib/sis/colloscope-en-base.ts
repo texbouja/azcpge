@@ -32,6 +32,7 @@ import { jourDecale } from '@/lib/sis/recurrence';
 import { collesDatees, rapprocher, seancesVoulues, type ColleDatee, type PorteeDeColle, type Rapprochement, type Remplacante, type Reprogrammation, type SeanceVoulue } from '@/lib/sis/colles-seances';
 import { bornesOuvrees, retraitsDeColle, type Intervalle } from '@/lib/sis/colles-dates';
 import { remplaceLesSeances } from '@/lib/sis/temps-calcul';
+import { comportementsEnBase } from '@/lib/sis/natures-en-base';
 import { NATURE_DE_LA_COLLE, type NatureDeColloscope } from '@/lib/sis/natures';
 import { cohortesParNomDe, groupesDesEleves, groupesPortesDe, serieDe } from '@/lib/sis/groupes-de-serie';
 import { nomAffiche } from '@/lib/sis/noms';
@@ -467,11 +468,11 @@ async function periodesDeLaClasse(base: Base | Tx, classeId: string, annee: stri
 }
 
 /**
- * Ce que les colles sautent : vacances et semaines de concentration (Sadik,
- * 27 sept.), concours blancs (29 sept.). Chacune retire à sa façon :
+ * Ce que les colles sautent : les natures qui interrompent — vacances et
+ * semaines de concentration (Sadik, 27 sept.), concours blancs (29 sept.),
+ * et celles que la direction ajoute (0.03.10). Chacune retire à sa façon :
  * `retraitsDeColle`.
  */
-export const NATURES_SANS_COLLE = ['vacance', 'concentration', 'concours'];
 
 /**
  * **Les semaines de colle d'une classe, et ce qui les retire** (0.03.3) — les
@@ -485,6 +486,8 @@ export async function fenetresDeLaClasse(
   classeId: string,
   annee: string
 ): Promise<{ fenetres: Intervalle[]; retraits: Intervalle[]; remplacantes: Remplacante[] }> {
+  // Ce que les colles sautent : les natures qui interrompent, réglées par la direction (0.03.10).
+  const c = await comportementsEnBase(base);
   const [[bornes], publiees, exclusions, autres] = await Promise.all([
     base
       .select({ debut: colloscopesBornes.debutLe, fin: colloscopesBornes.finLe })
@@ -493,7 +496,7 @@ export async function fenetresDeLaClasse(
       .where(and(eq(classes.id, classeId), eq(colloscopesBornes.annee, annee)))
       .limit(1),
     periodesDeLaClasse(base, classeId, annee, ['colloscope']),
-    periodesDeLaClasse(base, classeId, annee, NATURES_SANS_COLLE),
+    periodesDeLaClasse(base, classeId, annee, [...c.interrompent]),
     base
       .select({ type: periodes.type, etat: periodes.etat, remplace: periodes.remplace, debutLe: periodes.debutLe, finLe: periodes.finLe, heureDebut: periodes.heureDebut, heureFin: periodes.heureFin })
       .from(periodes)
@@ -503,7 +506,7 @@ export async function fenetresDeLaClasse(
   return {
     fenetres: bornes ? [bornesOuvrees(bornes)] : publiees.map(({ debut, fin }) => ({ debut, fin })),
     retraits: retraitsDeColle(exclusions),
-    remplacantes: autres.filter(remplaceLesSeances)
+    remplacantes: autres.filter((p) => remplaceLesSeances(p, c))
   };
 }
 

@@ -9,7 +9,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { classes, colloscopes, colloscopesBornes, periodes, periodesClasses } from '@/db/schema';
 import { periodesDeColle, semainesDeColle, type Intervalle, retraitsDeColle } from '@/lib/sis/colles-dates';
-import { NATURES_SANS_COLLE } from '@/lib/sis/colloscope-en-base';
+import { comportementsEnBase } from '@/lib/sis/natures-en-base';
 
 type Base = ReturnType<typeof baseSis>;
 type Tx = Parameters<Parameters<Base['transaction']>[0]>[0];
@@ -66,13 +66,15 @@ export async function niveauxDuColloscope(base: Base, annee: string): Promise<Ni
     .where(eq(colloscopes.annee, annee))
     .orderBy(asc(classes.niveau));
   const bornes = await base.select().from(colloscopesBornes).where(eq(colloscopesBornes.annee, annee));
+  // Ce que les colles sautent : les natures qui interrompent (0.03.10).
+  const sansColle = [...(await comportementsEnBase(base)).interrompent];
 
   return Promise.all(
     niveaux.map(async ({ niveau }) => {
       const classeIds = await classesDuNiveau(base, annee, niveau);
       const [publiees, retraits] = await Promise.all([
         periodesDesClasses(base, annee, classeIds, [NATURE_DE_LA_FENETRE]),
-        periodesDesClasses(base, annee, classeIds, NATURES_SANS_COLLE)
+        periodesDesClasses(base, annee, classeIds, sansColle)
       ]);
       const gardees = bornes.find((b) => b.niveau === niveau);
       const calculees = gardees ? periodesDeColle({ debut: gardees.debutLe, fin: gardees.finLe }, retraitsDe(retraits)) : [];

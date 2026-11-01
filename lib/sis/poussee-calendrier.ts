@@ -7,6 +7,8 @@ import {
   type EvenementEnLigne,
   type SeanceAPousser
 } from '@/lib/sis/calendrier';
+import { baseSis } from '@/db/client';
+import { lesNaturesDuTemps } from '@/lib/sis/natures-en-base';
 
 /**
  * **La poussée du temps vers le calendrier de la classe.**
@@ -252,6 +254,8 @@ export async function synchroniser(
     (e) => !('calendarIds' in e) || (e as { calendarIds?: Record<string, boolean> }).calendarIds?.[calendrier]
   );
 
+  // Les libellés des natures (0.03.10), que les titres disent.
+  await lesNaturesDuTemps(baseSis()).catch(() => null);
   const ecart = comparer(enLigne, seances);
 
   const avecCalendrier = (corps: CorpsEvenement) => ({ ...corps, calendarIds: { [calendrier]: true } });

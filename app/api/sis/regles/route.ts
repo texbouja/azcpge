@@ -22,7 +22,8 @@ import { classes, cohortes, matieres, reglesSeance, seances } from '@/db/schema'
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { engendrerLesOccurrences, joursEcartes, RecurrenceIncomprise } from '@/lib/sis/recurrence';
-import { estUneNatureDeRegle, MOT_DE_LA_NATURE, NATURE_DU_TIPE } from '@/lib/sis/natures';
+import { NATURE_DU_TIPE } from '@/lib/sis/natures';
+import { estProposee, motDeLaNature } from '@/lib/sis/natures-en-base';
 import { logger } from '@/lib/logger';
 import { cohortesParNomDe } from '@/lib/sis/groupes-de-serie';
 import { apercu, recalculerLesClasses } from '@/lib/sis/temps-en-base';
@@ -125,20 +126,21 @@ export async function POST(request: NextRequest) {
   if (manquants.length > 0) {
     return NextResponse.json({ error: 'champs_manquants', champs: manquants }, { status: 400 });
   }
-  if (!estUneNatureDeRegle(type)) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
   if (heureFin <= heureDebut) {
     return NextResponse.json({ error: 'heures_inversees', champs: ['heureFin'] }, { status: 400 });
   }
 
   try {
     const base = baseSis();
+    // Un *Type* que la direction propose (0.03.10).
+    if (!(await estProposee(base, type, 'regle'))) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
 
     const [classe] = await base.select({ id: classes.id, nom: classes.nom }).from(classes).where(eq(classes.id, classeId)).limit(1);
     if (!classe) return NextResponse.json({ error: 'classe_inconnue', champs: ['classeId'] }, { status: 400 });
 
     const [matiere] = matiereId
       ? await base.select({ id: matieres.id, nom: matieres.nom }).from(matieres).where(eq(matieres.id, matiereId)).limit(1)
-      : [{ id: null, nom: MOT_DE_LA_NATURE.tipe }];
+      : [{ id: null, nom: motDeLaNature(NATURE_DU_TIPE) }];
     if (!matiere) return NextResponse.json({ error: 'matiere_inconnue', champs: ['matiereId'] }, { status: 400 });
 
     let occurrences;

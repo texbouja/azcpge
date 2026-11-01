@@ -19,7 +19,8 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { devoirsDesPeriodes, matiereConnue } from '@/lib/sis/devoir-en-base';
 import { porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { tracer } from '@/lib/sis/trace';
-import { estUneNatureDePeriode, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, NATURES_HORS_DE_L_AGENDA, sorteDEcheance } from '@/lib/sis/natures';
+import { estProposee } from '@/lib/sis/natures-en-base';
+import { NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, NATURES_HORS_DE_L_AGENDA, sorteDEcheance } from '@/lib/sis/natures';
 import { lireLaFaceColle } from '@/lib/sis/rattrapage';
 import { accorderLaFaceColle, facesDesRattrapages, fauteDeLaFace } from '@/lib/sis/rattrapage-en-base';
 import { apercu, recalculerLesClasses } from '@/lib/sis/temps-en-base';
@@ -171,15 +172,14 @@ export async function POST(request: NextRequest) {
   if (manquants.length > 0) {
     return NextResponse.json({ error: 'champs_manquants', champs: manquants }, { status: 400 });
   }
-  if (!estUneNatureDePeriode(type) || (NATURES_HORS_DE_L_AGENDA as readonly string[]).includes(type)) {
-    return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
-  }
   if (finLe < debutLe) {
     return NextResponse.json({ error: 'dates_inversees', champs: ['finLe'] }, { status: 400 });
   }
 
   try {
     const base = baseSis();
+    // Une *Nature* que la direction propose dans l'Agenda (0.03.10).
+    if (!(await estProposee(base, type, 'periode'))) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
     const connues = new Set((await base.select({ id: classes.id }).from(classes)).map((c) => c.id));
     const voulues = (Array.isArray(corps.classeIds) ? corps.classeIds : []).filter(
       (c): c is string => typeof c === 'string' && connues.has(c)

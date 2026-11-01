@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { personnes } from '@/db/schema';
-import { NATURES_A_INTERVENANT } from '@/lib/sis/natures';
+import { comportementsEnBase } from '@/lib/sis/natures-en-base';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -12,7 +12,8 @@ type Base = ReturnType<typeof baseSis>;
  * la requête : celui d'avant. Rend l'identifiant, `null`, ou un refus.
  */
 export async function lIntervenant(base: Base, brut: unknown, type: string, avant: string | null = null): Promise<{ ok: true; id: string | null } | { ok: false }> {
-  if (!NATURES_A_INTERVENANT.includes(type)) return { ok: true, id: null };
+  // Les natures qui l'admettent, réglées par la direction (0.03.10).
+  if (!(await comportementsEnBase(base)).intervenant.has(type)) return { ok: true, id: null };
   if (brut === undefined) return { ok: true, id: avant };
   const id = typeof brut === 'string' ? brut.trim() : '';
   if (!id) return { ok: true, id: null };

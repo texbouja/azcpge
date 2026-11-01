@@ -10,6 +10,8 @@ vi.mock('next/server', () => ({
 }));
 vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock('@/lib/sis/trace', () => ({ tracer: async () => undefined }));
+// Les natures que la direction propose (0.03.10) : le devoir en est.
+vi.mock('@/lib/sis/natures-en-base', () => ({ estProposee: async () => true, comportementsEnBase: async () => ({ interrompent: new Set(), posent: new Set(['devoir']), intervenant: new Set() }) }));
 vi.mock('@/lib/sis/garde', () => ({
   exigerEcran: async () => ({ ok: true, garde: { adresse: 'staff@mpstar.ma', session: { roles: ['staff'] } } })
 }));

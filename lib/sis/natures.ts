@@ -110,9 +110,58 @@ export const NATURES_SPECIALES = ['vacance', 'concentration', 'concours'] as con
 const SANS_SEANCE: ReadonlySet<string> = new Set([...NATURES_QUI_N_ENCADRENT_QUE, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE]);
 const SPECIALES: ReadonlySet<string> = new Set(NATURES_SPECIALES);
 
+/**
+ * **Une nature du temps, telle que la direction la règle** (chantier
+ * 0.03.10, `natures_du_temps`). Les listes ci-dessus en sont les valeurs
+ * d'origine, et le sens des natures du socle (`systeme`).
+ */
+export type ComportementDePeriode = 'pose' | 'interrompt' | 'rien';
+export interface NatureDuTemps {
+  id: string;
+  libelle: string;
+  libelleAgenda: string | null;
+  /** Un *Type* de l'emploi du temps. */
+  regle: boolean;
+  /** Une *Nature* de l'Agenda. */
+  periode: boolean;
+  comportement: ComportementDePeriode;
+  intervenant: boolean;
+  systeme: boolean;
+  rang: number;
+}
+
+/** Ce que les natures font au calcul du temps : celles qui interrompent les règles, celles qui posent des séances. */
+export interface Comportements {
+  interrompent: ReadonlySet<string>;
+  posent: ReadonlySet<string>;
+  intervenant: ReadonlySet<string>;
+}
+
+export function comportementsDe(natures: readonly Pick<NatureDuTemps, 'id' | 'comportement' | 'intervenant'>[]): Comportements {
+  return {
+    interrompent: new Set(natures.filter((n) => n.comportement === 'interrompt').map((n) => n.id)),
+    posent: new Set(natures.filter((n) => n.comportement === 'pose').map((n) => n.id)),
+    intervenant: new Set(natures.filter((n) => n.intervenant).map((n) => n.id))
+  };
+}
+
+/** Les comportements d'origine : ceux que la migration 0164 a posés. Pour un calcul sans la base. */
+export const COMPORTEMENTS_PAR_DEFAUT: Comportements = {
+  interrompent: SPECIALES,
+  posent: new Set(NATURES_DE_PERIODE.filter((n) => !SANS_SEANCE.has(n) && !SPECIALES.has(n))),
+  intervenant: new Set(['preparation'])
+};
+
 /** Une période de cette nature pose-t-elle des séances quand on l'intègre ? */
-export function descendEnSeances(nature: string): boolean {
-  return !SANS_SEANCE.has(nature) && !SPECIALES.has(nature);
+export function descendEnSeances(nature: string, c: Comportements = COMPORTEMENTS_PAR_DEFAUT): boolean {
+  return c.posent.has(nature);
+}
+
+/** Le libellé d'une nature : celui de la table, sinon le mot d'origine, sinon la clé. `agenda` : celui de l'Agenda. */
+export function libelleDeLaNature(natures: readonly NatureDuTemps[] | null | undefined, id: string, agenda = false): string {
+  const n = natures?.find((x) => x.id === id);
+  if (n) return (agenda && n.libelleAgenda) || n.libelle;
+  return (MOT_DE_LA_NATURE as Record<string, string>)[id] ?? id;
 }
 
 type NatureSansSeance = (typeof NATURES_QUI_N_ENCADRENT_QUE)[number] | typeof NATURE_DU_RATTRAPAGE | typeof NATURE_DU_TIPE;

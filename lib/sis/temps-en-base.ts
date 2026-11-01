@@ -1,11 +1,12 @@
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { classes, matieres, periodes, periodesClasses, reglesSeance, seances } from '@/db/schema';
-import { MOT_DE_LA_NATURE, NATURES_DE_REGLE, estUneNature } from '@/lib/sis/natures';
+import { comportementsDe } from '@/lib/sis/natures';
+import { lesNaturesDuTemps, motDeLaNature } from '@/lib/sis/natures-en-base';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
 import { recalculerLesColles } from '@/lib/sis/colloscope-en-base';
-import { calculerLaClasse, chevauchements, dansLaPortee, NATURES_SPECIALES, remplaceLesSeances, type PeriodeDeLaClasse, type Portee, type SeanceEnBase } from '@/lib/sis/temps-calcul';
+import { calculerLaClasse, chevauchements, dansLaPortee, remplaceLesSeances, type PeriodeDeLaClasse, type Portee, type SeanceEnBase } from '@/lib/sis/temps-calcul';
 
 type Base = ReturnType<typeof baseSis>;
 type Tx = Parameters<Parameters<Base['transaction']>[0]>[0];
@@ -49,7 +50,7 @@ const CODES = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 /** « TIPE lundi 14:00–16:00 », « Maths (TD) mardi 8:00–10:00 » : une règle, pour un humain. */
 function libelleDeRegle(r: { type: string; matiere: string | null; rrule: string; heureDebut: string; heureFin: string }): string {
   const code = /BYDAY=(..)/.exec(r.rrule)?.[1] ?? '';
-  const nature = estUneNature(r.type) ? MOT_DE_LA_NATURE[r.type] : r.type;
+  const nature = motDeLaNature(r.type);
   const quoi = r.matiere ? (r.type === 'cours' ? r.matiere : `${r.matiere} (${nature})`) : nature;
   return `${quoi} ${JOURS[CODES.indexOf(code)] ?? ''} ${r.heureDebut}–${r.heureFin}`;
 }
@@ -65,6 +66,10 @@ async function periodesDeLaClasse(tx: Tx | Base, classeId: string) {
 /** **Recalcule ces classes et écrit la différence.** Rend le bilan, chevauchements compris. */
 export async function recalculerLesClasses(tx: Tx | Base, classeIds: string[], portee?: Portee): Promise<BilanDuCalcul> {
   const bilan: BilanDuCalcul = { classes: [], chevauchements: [] };
+  // Les natures de la direction (0.03.10) : ce qui interrompt, ce qui pose, ce qu'une règle engendre.
+  const natures = await lesNaturesDuTemps(tx);
+  const c = comportementsDe(natures);
+  const deRegle = natures.filter((n) => n.regle).map((n) => n.id);
   for (const classeId of [...new Set(classeIds)]) {
     const [classe] = await tx.select({ nom: classes.nom }).from(classes).where(eq(classes.id, classeId)).limit(1);
     if (!classe) continue;
@@ -90,8 +95,8 @@ export async function recalculerLesClasses(tx: Tx | Base, classeIds: string[], p
       .where(eq(reglesSeance.classeId, classeId));
 
     const sesPeriodes = await periodesDeLaClasse(tx, classeId);
-    const speciales: PeriodeDeLaClasse[] = sesPeriodes.filter((p) => (NATURES_SPECIALES as readonly string[]).includes(p.type));
-    const remplacantes: PeriodeDeLaClasse[] = sesPeriodes.filter(remplaceLesSeances);
+    const speciales: PeriodeDeLaClasse[] = sesPeriodes.filter((p) => c.interrompent.has(p.type));
+    const remplacantes: PeriodeDeLaClasse[] = sesPeriodes.filter((p) => remplaceLesSeances(p, c));
 
     // Ce qui a servi : un appel, une absence, une entrée du cahier, ou un réaménagement.
     const aServiSql = sql<boolean>`(${seances.appelLe} IS NOT NULL OR ${seances.detachee} OR EXISTS (SELECT 1 FROM cahier_entrees ce WHERE ce.seance_id = ${seances.id}) OR EXISTS (SELECT 1 FROM presences pr WHERE pr.seance_id = ${seances.id}))`;
@@ -125,7 +130,7 @@ export async function recalculerLesClasses(tx: Tx | Base, classeIds: string[], p
           isNull(seances.regleId),
           isNull(seances.periodeId),
           isNull(seances.creneauColleId),
-          inArray(seances.type, [...NATURES_DE_REGLE])
+          inArray(seances.type, deRegle)
         )
       );
     const enBase: SeanceEnBase[] = [...desRegles, ...orphelines].map((s) => ({ ...s, aServi: !!s.aServi }));
