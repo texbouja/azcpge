@@ -1,11 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { FileSpreadsheet, FileText, HardDrive, Loader2, Search, X } from "lucide-react";
+import { FileSpreadsheet, FileText, HardDrive } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
-import { Superposition } from "@/components/sis/superposition";
+import { FenetreDeChoix } from "@/components/files/fenetre-de-choix";
 import { cn, formatFileSize } from "@/lib/utils";
 
 /**
@@ -40,22 +40,17 @@ interface Fichier {
 /** `30/09/26 22:14` — l'heure murale telle qu'elle vient, sans fuseau. */
 const quand = (mural: string) => `${mural.slice(8, 10)}/${mural.slice(5, 7)}/${mural.slice(2, 4)} ${mural.slice(11, 16)}`;
 
-/** Sans accents ni casse : « rentree » trouve « Rentrée ». */
-const plat = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-
 export function DepuisFichiers({ formats, onFichier, lier, className, disabled }: DepuisFichiersProps) {
   const t = useTranslations("depuis_fichiers");
   const [ouvert, setOuvert] = useState(false);
   const [fichiers, setFichiers] = useState<Fichier[] | null>(null);
   const [tailleMax, setTailleMax] = useState(0);
-  const [cherche, setCherche] = useState("");
   const [charge, setCharge] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
 
   const ouvrir = async () => {
     setOuvert(true);
     setErreur(null);
-    setCherche("");
     setFichiers(null);
     try {
       const r = await apiFetch(`/api/fichiers/a-importer?formats=${encodeURIComponent(formats.join(","))}`, { headers: getActiveAccountSlotHeaders() });
@@ -91,11 +86,6 @@ export function DepuisFichiers({ formats, onFichier, lier, className, disabled }
     }
   };
 
-  const vus = useMemo(() => {
-    const q = plat(cherche.trim());
-    return (fichiers ?? []).filter((f) => !q || plat(`${f.nom} ${f.chemin}`).includes(q));
-  }, [fichiers, cherche]);
-
   return (
     <>
       <button
@@ -110,72 +100,32 @@ export function DepuisFichiers({ formats, onFichier, lier, className, disabled }
       </button>
 
       {ouvert && (
-        <Superposition>
-          <div role="dialog" aria-label={t("bouton")} className="flex w-full max-w-lg max-h-full flex-col overflow-hidden rounded-lg border border-border bg-background shadow-lg">
-            <header className="flex items-center gap-2 border-b border-border px-4 py-3">
-              <HardDrive className="w-4 h-4 text-muted-foreground" />
-              <h2 className="text-base font-semibold">{t("bouton")}</h2>
-              <span className="ms-auto text-xs uppercase text-muted-foreground">{formats.join(" · ")}</span>
-              <button type="button" onClick={() => setOuvert(false)} aria-label={t("fermer")} className="rounded p-1 hover:bg-muted">
-                <X className="w-4 h-4" />
-              </button>
-            </header>
-
-            <div className="border-b border-border px-4 py-2">
-              <label className="flex items-center gap-2 rounded-md border border-border px-2 py-1.5">
-                <Search className="w-4 h-4 text-muted-foreground" />
-                <input
-                  value={cherche}
-                  onChange={(e) => setCherche(e.target.value)}
-                  placeholder={t("chercher")}
-                  aria-label={t("chercher")}
-                  autoFocus
-                  className="w-full bg-transparent text-sm outline-none"
-                />
-              </label>
-            </div>
-
-            <div className="min-h-[8rem] flex-1 overflow-y-auto">
-              {!fichiers ? (
-                !erreur && <Loader2 className="mx-auto my-8 w-5 h-5 animate-spin text-muted-foreground" />
-              ) : vus.length === 0 ? (
-                <p className="px-4 py-8 text-center text-sm text-muted-foreground">—</p>
-              ) : (
-                <ul className="divide-y divide-border">
-                  {vus.map((f) => {
-                    const lourd = tailleMax > 0 && f.taille > tailleMax;
-                    const Icone = /\.(xlsx|csv)$/i.test(f.nom) ? FileSpreadsheet : FileText;
-                    return (
-                      <li key={f.id}>
-                        <button
-                          type="button"
-                          onClick={() => void prendre(f)}
-                          disabled={lourd || charge !== null}
-                          title={lourd ? t("trop_lourd") : f.chemin ? `${f.chemin}/${f.nom}` : f.nom}
-                          className="flex w-full items-center gap-3 px-4 py-2.5 text-start hover:bg-muted disabled:opacity-50"
-                        >
-                          {charge === f.id ? (
-                            <Loader2 className="w-5 h-5 shrink-0 animate-spin text-muted-foreground" />
-                          ) : (
-                            <Icone className="w-5 h-5 shrink-0 text-muted-foreground" />
-                          )}
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm">{f.nom}</span>
-                            <span className="block truncate text-xs text-muted-foreground">
-                              {[f.chemin || t("racine"), f.modifieMural ? quand(f.modifieMural) : null, formatFileSize(f.taille)].filter(Boolean).join(" · ")}
-                            </span>
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-
-            {erreur && <p className="border-t border-border px-4 py-2 text-sm text-red-500">{t(erreur)}</p>}
-          </div>
-        </Superposition>
+        <FenetreDeChoix
+          titre={t("bouton")}
+          Icone={HardDrive}
+          formats={formats}
+          choix={
+            fichiers?.map((f) => {
+              const lourd = tailleMax > 0 && f.taille > tailleMax;
+              return {
+                id: f.id,
+                nom: f.nom,
+                detail: [f.chemin || t("racine"), f.modifieMural ? quand(f.modifieMural) : null, formatFileSize(f.taille)].filter(Boolean).join(" · "),
+                cherche: f.chemin,
+                Icone: /\.(xlsx|csv)$/i.test(f.nom) ? FileSpreadsheet : FileText,
+                refus: lourd ? t("trop_lourd") : undefined,
+                title: f.chemin ? `${f.chemin}/${f.nom}` : f.nom,
+              };
+            }) ?? null
+          }
+          charge={charge}
+          erreur={erreur ? t(erreur) : null}
+          onChoisir={(id) => {
+            const f = fichiers?.find((x) => x.id === id);
+            if (f) void prendre(f);
+          }}
+          onFerme={() => setOuvert(false)}
+        />
       )}
     </>
   );
