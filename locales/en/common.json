@@ -1013,7 +1013,8 @@
       "lms_preambule": "Preamble",
       "lms_natures": "Natures",
       "overleaf_eleves": "Overleaf",
-      "sis_natures": "Types and kinds"
+      "sis_natures": "Agenda kinds",
+      "sis_types": "Timetable types"
     },
     "tab_groups": {
       "lms": "LMS",
@@ -2418,15 +2419,8 @@
     },
     "reglages_refuses": "Settings not saved on the server",
     "natures_du_temps": {
-      "title": "Types and kinds",
-      "description": "Timetable session types and Agenda period kinds.",
       "libelle": "Label",
-      "libelle_agenda": "Label in the Agenda",
       "systeme": "Built-in: only the label can change",
-      "regle": "Timetable",
-      "regle_aide": "Offered as the type of a recurring session",
-      "periode": "Agenda",
-      "periode_aide": "Offered as the kind of a period",
       "comportement": "Creates: its sessions, after Integrate. Replaces: what overlaps its hours. Suspends: whole days.",
       "comportement_pose": "Creates its sessions",
       "comportement_interrompt": "Suspends classes",
@@ -2434,8 +2428,6 @@
       "intervenant": "Stand-in",
       "intervenant_aide": "Another teacher may hold the session",
       "retirer": "Remove",
-      "retirer_impossible": "Sessions, rules or periods use it",
-      "nouvelle": "New type or kind",
       "ajouter": "Add",
       "enregistrer": "Save",
       "enregistre": "Saved",
@@ -2444,9 +2436,12 @@
       "refus_libelle_pris": "“{libelle}” appears twice.",
       "refus_nature_utilisee": "“{libelle}” is used by sessions, rules or periods.",
       "refus_trop_de_natures": "Too many entries.",
-      "d_origine": "Original entry: uncheck it instead",
       "refus_nature_d_origine": "“{libelle}” is an original entry: uncheck it instead.",
-      "comportement_remplace": "Replaces classes"
+      "comportement_remplace": "Replaces classes",
+      "types_title": "Timetable session types",
+      "natures_title": "Agenda period kinds",
+      "nouveau_type": "New type",
+      "nouvelle_nature": "New kind"
     }
   },
   "errors": {

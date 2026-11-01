@@ -11,6 +11,7 @@ import {
   BookUser,
   Bug,
   Calendar,
+  CalendarRange,
   ChevronRight,
   Download,
   EyeOff,
@@ -162,6 +163,7 @@ const tabIcons: Record<Tab, LucideIcon> = {
   sis_centre: Gauge,
   sis_absences: ClipboardList,
   sis_baremes: Scale,
+  sis_types: CalendarRange,
   sis_natures: Tags,
   lms_colles: ClipboardCheck,
   lms_encadres: MessageSquareQuote,
@@ -601,9 +603,12 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
           ...(sisEcrans?.baremes || sisEcrans?.grille_colles
             ? [{ id: 'sis_baremes' as Tab, label: t('tabs.sis_baremes'), icon: tabIcons.sis_baremes, group: 'sis' as TabGroup }]
             : []),
-          // Les types et les natures du temps (0.03.10) : à la direction et à sisadmin@.
+          // Les types de l'EDT et les natures de l'Agenda (0.03.10) : à la direction et à sisadmin@.
           ...(sisRoles?.includes('admin') || sisRoles?.includes('superStaff')
-            ? [{ id: 'sis_natures' as Tab, label: t('tabs.sis_natures'), icon: tabIcons.sis_natures, group: 'sis' as TabGroup }]
+            ? [
+                { id: 'sis_types' as Tab, label: t('tabs.sis_types'), icon: tabIcons.sis_types, group: 'sis' as TabGroup },
+                { id: 'sis_natures' as Tab, label: t('tabs.sis_natures'), icon: tabIcons.sis_natures, group: 'sis' as TabGroup },
+              ]
             : []),
         ]
       : []),
@@ -777,7 +782,8 @@ export function SettingsApp({ linkSegments }: SettingsAppProps = {}) {
       {effectiveActiveTab === 'sis_centre' && <SisCentreSettings />}
       {effectiveActiveTab === 'sis_absences' && <SisAbsencesSettings />}
       {effectiveActiveTab === 'sis_baremes' && <SisBaremesSettings />}
-      {effectiveActiveTab === 'sis_natures' && <NaturesDuTempsSettings />}
+      {effectiveActiveTab === 'sis_types' && <NaturesDuTempsSettings key="regle" plan="regle" />}
+      {effectiveActiveTab === 'sis_natures' && <NaturesDuTempsSettings key="periode" plan="periode" />}
       {effectiveActiveTab === 'lms_colles' && <LmsCollesSettings />}
       {effectiveActiveTab === 'lms_encadres' && <EncadresSettings />}
       {effectiveActiveTab === 'lms_preambule' && <PreambuleSettings />}
