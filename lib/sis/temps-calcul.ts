@@ -22,10 +22,12 @@ export { NATURES_SPECIALES };
  * **Une période qui prend le créneau des séances en place** : intégrée, qui
  * descend en séances, qui n'est pas une période spéciale, et qu'on n'a pas
  * dite « Ne pas remplacer ». Cours et colles s'y effacent pareillement.
- * Les natures, et ce qu'elles font, sont celles de la direction (0.03.10).
+ * Les natures, et ce qu'elles font, sont celles de la direction (0.03.10) ;
+ * une nature qui *remplace* prend le créneau dès qu'elle est posée, sans
+ * séance à elle.
  */
 export const remplaceLesSeances = (p: { type: string; etat: string; remplace: boolean }, c: Comportements = COMPORTEMENTS_PAR_DEFAUT) =>
-  p.etat === 'integree' && p.remplace && descendEnSeances(p.type, c) && !c.interrompent.has(p.type);
+  p.remplace && (c.remplacent.has(p.type) || (p.etat === 'integree' && descendEnSeances(p.type, c) && !c.interrompent.has(p.type)));
 
 export interface RegleACalculer {
   id: string;

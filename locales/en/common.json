@@ -2427,9 +2427,9 @@
       "regle_aide": "Offered as the type of a recurring session",
       "periode": "Agenda",
       "periode_aide": "Offered as the kind of a period",
-      "comportement": "Creates: replaces in its hours, after Integrate. Suspends: whole days, like holidays.",
-      "comportement_pose": "Creates its sessions, in its hours",
-      "comportement_interrompt": "Suspends whole days",
+      "comportement": "Creates: its sessions, after Integrate. Replaces: what overlaps its hours. Suspends: whole days.",
+      "comportement_pose": "Creates its sessions",
+      "comportement_interrompt": "Suspends classes",
       "comportement_rien": "Creates nothing",
       "intervenant": "Stand-in",
       "intervenant_aide": "Another teacher may hold the session",
@@ -2445,7 +2445,8 @@
       "refus_nature_utilisee": "“{libelle}” is used by sessions, rules or periods.",
       "refus_trop_de_natures": "Too many entries.",
       "d_origine": "Original entry: uncheck it instead",
-      "refus_nature_d_origine": "“{libelle}” is an original entry: uncheck it instead."
+      "refus_nature_d_origine": "“{libelle}” is an original entry: uncheck it instead.",
+      "comportement_remplace": "Replaces classes"
     }
   },
   "errors": {

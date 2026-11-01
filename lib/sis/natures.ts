@@ -122,7 +122,7 @@ const SPECIALES: ReadonlySet<string> = new Set(NATURES_SPECIALES);
  * 0.03.10, `natures_du_temps`). Les listes ci-dessus en sont les valeurs
  * d'origine, et le sens des natures du socle (`systeme`).
  */
-export type ComportementDePeriode = 'pose' | 'interrompt' | 'rien';
+export type ComportementDePeriode = 'pose' | 'interrompt' | 'remplace' | 'rien';
 export interface NatureDuTemps {
   id: string;
   libelle: string;
@@ -139,8 +139,11 @@ export interface NatureDuTemps {
 
 /** Ce que les natures font au calcul du temps : celles qui interrompent les règles, celles qui posent des séances. */
 export interface Comportements {
+  /** Les journées entières, comme les vacances. */
   interrompent: ReadonlySet<string>;
   posent: ReadonlySet<string>;
+  /** Les séances et les colles qui croisent ses heures, dès qu'elle est posée (Sadik, 1er nov.). */
+  remplacent: ReadonlySet<string>;
   intervenant: ReadonlySet<string>;
 }
 
@@ -148,6 +151,7 @@ export function comportementsDe(natures: readonly Pick<NatureDuTemps, 'id' | 'co
   return {
     interrompent: new Set(natures.filter((n) => n.comportement === 'interrompt').map((n) => n.id)),
     posent: new Set(natures.filter((n) => n.comportement === 'pose').map((n) => n.id)),
+    remplacent: new Set(natures.filter((n) => n.comportement === 'remplace').map((n) => n.id)),
     intervenant: new Set(natures.filter((n) => n.intervenant).map((n) => n.id))
   };
 }
@@ -156,6 +160,7 @@ export function comportementsDe(natures: readonly Pick<NatureDuTemps, 'id' | 'co
 export const COMPORTEMENTS_PAR_DEFAUT: Comportements = {
   interrompent: SPECIALES,
   posent: new Set(NATURES_DE_PERIODE.filter((n) => !SANS_SEANCE.has(n) && !SPECIALES.has(n))),
+  remplacent: new Set(),
   intervenant: new Set(['preparation'])
 };
 

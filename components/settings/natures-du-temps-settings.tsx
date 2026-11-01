@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils';
  */
 type Ligne = Omit<NatureDuTemps, 'id' | 'rang'> & { id?: string; utilisee?: boolean };
 
-const COMPORTEMENTS: ComportementDePeriode[] = ['pose', 'interrompt', 'rien'];
+const COMPORTEMENTS: ComportementDePeriode[] = ['pose', 'remplace', 'interrompt', 'rien'];
 
 export function NaturesDuTempsSettings() {
   const t = useTranslations('settings.natures_du_temps');

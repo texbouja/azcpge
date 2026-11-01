@@ -34,3 +34,17 @@ describe('ce qui s’efface (0.03.10)', () => {
     for (const id of ['atelier', 'devoir', 'td', 'concours']) expect(estAjoutee(id)).toBe(false);
   });
 });
+
+describe('la nature qui remplace (Sadik, 1er nov.)', () => {
+  it('écrase ce qui croise ses heures dès qu’elle est posée, sans Intégrer', async () => {
+    const { comportementsDe } = await import('@/lib/sis/natures');
+    const { occurrencesVoulues, remplaceLesSeances } = await import('@/lib/sis/temps-calcul');
+    const c = comportementsDe([nature({ id: 'n-r', comportement: 'remplace' })]);
+    const p = { type: 'n-r', etat: 'planifiee', remplace: true, debutLe: '2026-11-05', finLe: '2026-11-05', heureDebut: '18:00', heureFin: '20:00' };
+    expect(remplaceLesSeances(p, c)).toBe(true);
+    expect(remplaceLesSeances({ ...p, remplace: false }, c)).toBe(false);
+    const regle = (heureDebut: string, heureFin: string) => ({ id: 'r', type: 'cours', matiereId: 'm', cohorteId: null, salle: null, debutLe: '2026-11-05', heureDebut, heureFin, rrule: 'FREQ=WEEKLY;BYDAY=TH;UNTIL=20261105', exdates: null, periodesSpeciales: false, intervenantId: null });
+    expect(occurrencesVoulues(regle('08:00', '10:00') as never, [], [p] as never)).toHaveLength(1);
+    expect(occurrencesVoulues(regle('18:00', '20:00') as never, [], [p] as never)).toHaveLength(0);
+  });
+});

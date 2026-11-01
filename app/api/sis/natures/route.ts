@@ -50,7 +50,7 @@ export async function PUT(request: NextRequest) {
         libelleAgenda: typeof n.libelleAgenda === 'string' ? n.libelleAgenda : null,
         regle: n.regle === true,
         periode: n.periode === true,
-        comportement: n.comportement === 'pose' || n.comportement === 'interrompt' ? n.comportement : 'rien',
+        comportement: n.comportement === 'pose' || n.comportement === 'interrompt' || n.comportement === 'remplace' ? n.comportement : 'rien',
         intervenant: n.intervenant === true
       })),
       verdict.garde.adresse
