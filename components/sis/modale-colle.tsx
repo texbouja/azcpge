@@ -123,7 +123,7 @@ export function ModaleColle({ seance, titre, onFerme, onFait }: { seance: Seance
 
   const deplacer = async () => fini(await reprogrammer({ jour, debut, salle, colleurId }));
   const supprimer = async (remplacer: boolean) => {
-    const titreDuGeste = t(remplacer ? "colle_remplacer" : "colloscope_pas_de_colle");
+    const titreDuGeste = t(remplacer ? "colle_remplacer" : "colle_pas_de_colle");
     if (!(await confirm({ title: titreDuGeste, message: `${titre} · ${du} → ${au}`, confirmText: titreDuGeste, variant: "destructive" }))) return;
     const heure = (m: string) => m.slice(11, 16);
     fini(await reprogrammer({ annulee: true }), remplacer ? { du, au, jour: lue?.jour ?? jour, heureDebut: heure(seance.debut), heureFin: heure(seance.fin) } : undefined);
@@ -210,7 +210,7 @@ export function ModaleColle({ seance, titre, onFerme, onFait }: { seance: Seance
           ) : (
             <>
               <button type="button" onClick={() => void supprimer(false)} disabled={enCours || !lue} className="rounded-md px-2.5 py-1.5 text-sm text-destructive hover:bg-muted disabled:opacity-50">
-                {t("colloscope_pas_de_colle")}
+                {t("colle_pas_de_colle")}
               </button>
               <button type="button" onClick={() => void supprimer(true)} disabled={enCours || !lue} title={t("colle_remplacer_aide")} className="rounded-md px-2.5 py-1.5 text-sm hover:bg-muted disabled:opacity-50">
                 {t("colle_remplacer")}

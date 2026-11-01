@@ -5662,7 +5662,8 @@
     "colle_remplacer_aide": "No colle over the period, then another session in the slot",
     "colle_retablir": "Restore",
     "colle_retablir_aide": "The period goes back to the colloscope",
-    "colle_laissees": "Unchanged: {passees} past week(s), {servies} already held."
+    "colle_laissees": "Unchanged: {passees} past week(s), {servies} already held.",
+    "colle_pas_de_colle": "No colle"
   },
   "totp_reauth": {
     "conseil_oauth": "To avoid being prompted repeatedly, ask your administrator to enable OAuth authentication (the school directory's built-in OAuth or an external identity provider)."
