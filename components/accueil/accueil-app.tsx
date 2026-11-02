@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { NavigationRail } from "@/components/layout/navigation-rail";
 import { SidebarAppsModal } from "@/components/layout/sidebar-apps-modal";
@@ -17,6 +18,25 @@ import { cn } from "@/lib/utils";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { Bandeau, type PersonneDuBandeau } from "@/components/accueil/bandeau";
+import { Fil, type CarteDuFil } from "@/components/accueil/fil";
+import { collesDeLEleve, tachesDuJour } from "@/components/accueil/composer";
+
+interface EntreeDuServeur {
+  cle: string;
+  genre: "publication" | "annonce";
+  quand: string;
+  titre: string;
+  auteur: string;
+  contexte: string | null;
+  lien: string;
+}
+
+const parDate = (a: CarteDuFil, b: CarteDuFil) => b.quand.localeCompare(a.quand);
+const avantSept = (maintenant: string) => {
+  const d = new Date(`${maintenant.slice(0, 10)}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 7);
+  return d.toISOString().slice(0, 10);
+};
 
 /**
  * **L'accueil** (chantier 0.08) — l'écran où l'on entre : le bandeau de la
@@ -28,6 +48,8 @@ import { Bandeau, type PersonneDuBandeau } from "@/components/accueil/bandeau";
  * barre latérale : il n'a qu'un écran.
  */
 export function AccueilApp() {
+  const t = useTranslations("accueil");
+  const ts = useTranslations("sis");
   const isMobile = useIsMobile();
   const isEmbedded = useIsEmbedded();
   const { showAppsModal, inlineApp, loadedApps, handleManageApps, handleInlineApp, closeInlineApp, closeAppsModal } = useSidebarApps();
@@ -57,12 +79,34 @@ export function AccueilApp() {
   }, [verifie, isAuthenticated, session, enCours, charger]);
 
   const [personne, setPersonne] = useState<PersonneDuBandeau | null>(null);
+  const [fil, setFil] = useState<{ aujourdhui: CarteDuFil[]; semaine: CarteDuFil[]; maintenant: string } | null>(null);
   useEffect(() => {
     if (!session) return;
-    void apiFetch("/api/accueil", { headers: getActiveAccountSlotHeaders() })
-      .then(async (r) => (r.ok ? setPersonne(((await r.json()) as { personne: PersonneDuBandeau }).personne) : null))
-      .catch(() => null);
-  }, [session]);
+    let vivant = true;
+    void (async () => {
+      const r = await apiFetch("/api/accueil", { headers: getActiveAccountSlotHeaders() }).catch(() => null);
+      if (!r?.ok || !vivant) return;
+      const lu = (await r.json()) as { personne: PersonneDuBandeau; entrees: EntreeDuServeur[]; auteurs: Record<string, string>; maintenant: string };
+      setPersonne(lu.personne);
+      const duServeur = lu.entrees.map(
+        (e): CarteDuFil => ({ cle: e.cle, genre: e.genre, quand: e.quand, titre: e.titre, details: [lu.auteurs[e.auteur] ?? e.auteur, e.contexte].filter((x): x is string => !!x), lien: e.lien })
+      );
+      // Les sources du SIS, par leurs routes : celles qu'on ouvre seulement.
+      const [taches, colles] = await Promise.all([
+        session.ecrans.taches?.consulter ? tachesDuJour(ts) : Promise.resolve([]),
+        session.ecrans.mes_colles?.consulter ? collesDeLEleve(t, ts, avantSept(lu.maintenant)) : Promise.resolve({ aujourdhui: [], semaine: [] }),
+      ]);
+      if (!vivant) return;
+      setFil({
+        aujourdhui: [...taches, ...colles.aujourdhui].sort((a, b) => a.quand.localeCompare(b.quand)),
+        semaine: [...duServeur, ...colles.semaine].sort(parDate),
+        maintenant: lu.maintenant,
+      });
+    })();
+    return () => {
+      vivant = false;
+    };
+  }, [session, t, ts]);
 
   if (!verifie || authLoading || !isAuthenticated || (!session && (enCours || !useSisStore.getState().erreur))) {
     return (
@@ -85,7 +129,10 @@ export function AccueilApp() {
           {inlineApp && <InlineAppView apps={loadedApps} activeAppId={inlineApp.id} onClose={closeInlineApp} />}
           {!inlineApp && <MobileHeader title="" sansMenu />}
           <main className={cn("min-h-0 flex-1 overflow-y-auto", inlineApp && "hidden")}>
-            <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">{personne && <Bandeau personne={personne} />}</div>
+            <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-4">
+              {personne && <Bandeau personne={personne} />}
+              {fil ? <Fil {...fil} /> : personne && <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />}
+            </div>
           </main>
         </div>
       </div>

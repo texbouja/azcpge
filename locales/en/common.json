@@ -93,6 +93,12 @@
     "identite_oubli_envoye": "If this address is known, a link has been sent to the personal address on file. It works once, for one hour.",
     "identite_oubli_retour": "Back to sign in"
   },
+  "accueil": {
+    "aujourdhui": "Today",
+    "recemment": "Recently",
+    "hier": "yesterday",
+    "absent": "Absent"
+  },
   "sidebar": {
     "accueil": "Home",
     "visite": "Tour",

@@ -93,6 +93,12 @@
     "identite_oubli_envoye": "Si cette adresse est connue, un lien est parti vers l’adresse personnelle enregistrée. Il sert une fois, pendant une heure.",
     "identite_oubli_retour": "Retour à la connexion"
   },
+  "accueil": {
+    "aujourdhui": "Aujourd’hui",
+    "recemment": "Récemment",
+    "hier": "hier",
+    "absent": "Absent"
+  },
   "sidebar": {
     "accueil": "Accueil",
     "visite": "Visite",
