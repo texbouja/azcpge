@@ -32,3 +32,7 @@ les colles par leurs routes, comme il lit déjà le courrier.
 et son échéance (`travailPour`) vivent dans le cahier de textes, que les
 élèves ne lisent pas (Sadik, 1ᵉʳ oct.). Aucune donnée ne les porte à
 l'élève : le fil n'en montre pas. Question à poser à Sadik.
+
+**Chemin écarté — charger les entrées plus anciennes.** Le plan (lot 5)
+l'annonçait ; la fenêtre de sept jours, que Sadik a fixée, le contredit.
+Seul le trait de la dernière visite reste.

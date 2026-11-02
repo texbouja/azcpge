@@ -396,6 +396,8 @@ interface SettingsState {
   permanentlyDeleteJunk: boolean; // Permanently delete emails from junk/spam instead of moving to trash
   /** La page où l'on entre dans la plateforme (azcpge) ; nulle : la porte du socle (`lib/accueil.ts`). */
   pageDAccueil: string | null;
+  /** L'heure murale du centre de la dernière visite à l'accueil (0.08) : le fil y trace un trait. */
+  derniereVisiteAccueil: string | null;
   returnToListAfterAction: boolean; // After delete / mark-unread in an open message, return to the list instead of opening the next message
   clearSearchOnFolderChange: boolean; // Reset the search query + advanced filters when switching folders, instead of re-running the search in the newly selected folder (#553 keeps it applied when this is off)
   showPreview: boolean;
@@ -640,6 +642,7 @@ const DEFAULT_SETTINGS = {
   deleteAction: 'trash' as DeleteAction,
   permanentlyDeleteJunk: false,
   pageDAccueil: null,
+  derniereVisiteAccueil: null,
   returnToListAfterAction: true,
   clearSearchOnFolderChange: false,
   showPreview: true,
@@ -871,6 +874,7 @@ export const useSettingsStore = create<SettingsState>()(
           deleteAction: state.deleteAction,
           returnToListAfterAction: state.returnToListAfterAction,
           pageDAccueil: state.pageDAccueil,
+          derniereVisiteAccueil: state.derniereVisiteAccueil,
           clearSearchOnFolderChange: state.clearSearchOnFolderChange,
           showPreview: state.showPreview,
           mailLayout: state.mailLayout,

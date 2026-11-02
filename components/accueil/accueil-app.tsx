@@ -15,6 +15,7 @@ import { useSisStore } from "@/stores/sis-store";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
 import { cn } from "@/lib/utils";
+import { useSettingsStore } from "@/stores/settings-store";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { Bandeau, type PersonneDuBandeau } from "@/components/accueil/bandeau";
@@ -79,7 +80,7 @@ export function AccueilApp() {
   }, [verifie, isAuthenticated, session, enCours, charger]);
 
   const [personne, setPersonne] = useState<PersonneDuBandeau | null>(null);
-  const [fil, setFil] = useState<{ aujourdhui: CarteDuFil[]; semaine: CarteDuFil[]; maintenant: string } | null>(null);
+  const [fil, setFil] = useState<{ aujourdhui: CarteDuFil[]; semaine: CarteDuFil[]; maintenant: string; precedente: string | null } | null>(null);
   useEffect(() => {
     if (!session) return;
     let vivant = true;
@@ -99,11 +100,15 @@ export function AccueilApp() {
         jmap ? courrierNonLu(jmap, lu.fuseau, new Date()) : Promise.resolve([]),
       ]);
       if (!vivant) return;
+      // La visite précédente se lit avant d'être remplacée par celle-ci.
+      const reglages = useSettingsStore.getState();
       setFil({
         aujourdhui: [...taches, ...colles.aujourdhui].sort((a, b) => a.quand.localeCompare(b.quand)),
         semaine: [...duServeur, ...colles.semaine, ...courrier].sort(parDate),
         maintenant: lu.maintenant,
+        precedente: reglages.derniereVisiteAccueil,
       });
+      reglages.updateSetting("derniereVisiteAccueil", lu.maintenant);
     })();
     return () => {
       vivant = false;

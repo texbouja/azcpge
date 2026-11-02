@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import { useTranslations } from "next-intl";
 import { BookOpen, ClipboardCheck, GraduationCap, ListTodo, Mail, Megaphone, type LucideIcon } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -92,8 +93,12 @@ function Carte({ carte, maintenant }: { carte: CarteDuFil; maintenant: string })
   );
 }
 
-export function Fil({ aujourdhui, semaine, maintenant }: { aujourdhui: CarteDuFil[]; semaine: CarteDuFil[]; maintenant: string }) {
+export function Fil({ aujourdhui, semaine, maintenant, precedente }: { aujourdhui: CarteDuFil[]; semaine: CarteDuFil[]; maintenant: string; precedente?: string | null }) {
   const t = useTranslations("accueil");
+  // **La dernière visite** (lot 5) : un trait daté, là où commence ce qui était déjà là.
+  const vues = precedente ? semaine.findIndex((c) => c.quand.slice(0, 16) <= precedente) : -1;
+  const trait = vues > 0 ? vues : -1;
+  const mots = { aujourdhui: t("aujourdhui"), hier: t("hier") };
   return (
     <div className="space-y-5">
       {aujourdhui.length > 0 && (
@@ -110,8 +115,17 @@ export function Fil({ aujourdhui, semaine, maintenant }: { aujourdhui: CarteDuFi
         <section className="space-y-2">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("recemment")}</h2>
           <ul className="space-y-2">
-            {semaine.map((c) => (
-              <Carte key={c.cle} carte={c} maintenant={maintenant} />
+            {semaine.map((c, i) => (
+              <Fragment key={c.cle}>
+                {i === trait && precedente && (
+                  <li aria-hidden className="flex items-center gap-2 py-1 text-[11px] tabular-nums text-muted-foreground">
+                    <span className="h-px flex-1 bg-border" />
+                    {quandLisible(precedente, maintenant, mots)}
+                    <span className="h-px flex-1 bg-border" />
+                  </li>
+                )}
+                <Carte carte={c} maintenant={maintenant} />
+              </Fragment>
             ))}
           </ul>
         </section>
