@@ -48,6 +48,22 @@ export interface Courrier {
   lien?: string;
 }
 
+/**
+ * **Personne ne s'avise soi-même** (Sadik, 2 nov. 2026 : « C'est agaçant de
+ * recevoir une notification par email sur une action qu'on a soi-même
+ * effectuée »). Les avis partaient souvent *à* leur auteur, la classe en
+ * copie cachée : l'auteur recevait sa propre annonce. L'expéditeur quitte
+ * donc le destinataire et les copies ; s'il ne reste personne, rien ne part.
+ * La trace de l'envoi reste dans ses *Envoyés*. Pur.
+ */
+export function sansLExpediteur(courrier: Pick<Courrier, 'destinataire' | 'copiesCachees'>, expediteur: string): { destinataire?: string; copiesCachees: string[] } {
+  const moi = expediteur.trim().toLowerCase();
+  const autre = (a: string) => a.trim().toLowerCase() !== moi;
+  const destinataire = courrier.destinataire && autre(courrier.destinataire) ? courrier.destinataire : undefined;
+  const copiesCachees = (courrier.copiesCachees ?? []).filter(autre);
+  return destinataire ? { destinataire, copiesCachees } : { copiesCachees };
+}
+
 /** L'en-tête qui porte le lien d'un avis, lu par l'aperçu des notifications. */
 export const ENTETE_LIEN = 'X-Azcpge-Lien';
 
@@ -67,6 +83,9 @@ export async function expedierCourrier(
   creds: StalwartCredentials,
   courrier: Courrier
 ): Promise<void> {
+  const adresses = sansLExpediteur(courrier, creds.username);
+  if (!adresses.destinataire && !adresses.copiesCachees.length) return;
+  courrier = { ...courrier, ...adresses, ...(adresses.destinataire ? {} : { destinataire: undefined }) };
   const session = await fetchJmapSession(creds.serverUrl, creds.authHeader, { trusted: creds.trusted });
   // Une clé déléguée sans lecture du courrier ne publie pas de compte de
   // courrier dans sa session : c'est le même compte, sous un autre nom.
