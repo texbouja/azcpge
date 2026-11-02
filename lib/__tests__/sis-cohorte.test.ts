@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lireLaCohorte, type ConnusDeLaCohorte } from '@/lib/sis/cohorte';
+import { lireLaCohorte, OBJECTIFS_MAX, type ConnusDeLaCohorte } from '@/lib/sis/cohorte';
 
 const CONNUS: ConnusDeLaCohorte = {
   annee: { du: '2026-09-01', au: '2027-08-31' },
@@ -75,5 +75,12 @@ describe('poser une cohorte', () => {
     const avecMatieres = { ...CONNUS, matieres: new Set(['maths']) };
     expect(lireLaCohorte(corps({ matiereId: 'maths' }), avecMatieres)).toMatchObject({ ok: true, cohorte: { matiereId: 'maths' } });
     expect(lireLaCohorte(corps({ matiereId: 'chimie' }), avecMatieres)).toMatchObject({ error: 'matiere_inconnue' });
+  });
+
+  it('les objectifs se gardent tels qu’écrits ; absents, ils ne changent pas', () => {
+    const texte = '  ## Objectifs\n\n- $\\int_0^1 f$ \n';
+    expect(lireLaCohorte(corps({ objectifs: texte }), CONNUS)).toMatchObject({ ok: true, cohorte: { objectifs: texte } });
+    expect(lireLaCohorte(corps(), CONNUS)).toMatchObject({ ok: true, cohorte: { objectifs: undefined } });
+    expect(lireLaCohorte(corps({ objectifs: 'x'.repeat(OBJECTIFS_MAX + 1) }), CONNUS)).toMatchObject({ error: 'objectifs_trop_longs' });
   });
 });

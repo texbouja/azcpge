@@ -118,7 +118,17 @@ export async function GET(request: NextRequest) {
       tout || idsCohortes.length
         ? await base
             // Sa nature, et la catégorie de sa nature (0.20.3) : la barre les range par nature.
-            .select({ id: cohortes.id, nom: cohortes.nom, annee: cohortes.annee, finLe: cohortes.finLe, nature: cohortesSeries.nature, categorieId: lmsCategories.id })
+            // Sa période et ses objectifs (0.20.6) : la carte de l'élève les montre.
+            .select({
+              id: cohortes.id,
+              nom: cohortes.nom,
+              annee: cohortes.annee,
+              debutLe: cohortes.debutLe,
+              finLe: cohortes.finLe,
+              objectifs: cohortes.objectifs,
+              nature: cohortesSeries.nature,
+              categorieId: lmsCategories.id
+            })
             .from(cohortes)
             .innerJoin(cohortesSeries, eq(cohortesSeries.id, cohortes.serieId))
             .leftJoin(lmsCategories, eq(lmsCategories.nature, cohortesSeries.nature))

@@ -24,6 +24,8 @@ export interface CohorteLue {
   droitAnimateurs: Droit | null;
   /** La matière d'une cohorte de professeur ; absente : aucune, ou gardée. */
   matiereId: string | null | undefined;
+  /** Les objectifs d'une activité, en Markdown (0.20.6) ; absents : gardés. */
+  objectifs: string | undefined;
 }
 
 export interface ConnusDeLaCohorte {
@@ -43,6 +45,7 @@ export interface ConnusDeLaCohorte {
 export type LectureDeCohorte = { ok: true; cohorte: CohorteLue } | { ok: false; error: string; champs: string[] };
 
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
+export const OBJECTIFS_MAX = 20_000;
 const texte = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 const liste = (v: unknown) => [...new Set((Array.isArray(v) ? v : []).map(texte).filter(Boolean))];
 const refus = (error: string, champ: string): LectureDeCohorte => ({ ok: false, error, champs: [champ] });
@@ -95,6 +98,10 @@ export function lireLaCohorte(corps: Record<string, unknown>, connus: ConnusDeLa
   const matiereId = corps.matiereId === undefined ? undefined : texte(corps.matiereId) || null;
   if (matiereId && !connus.matieres?.has(matiereId)) return refus('matiere_inconnue', 'matiereId');
 
+  // Ce que l'auteur a écrit, tel quel : ni rogné, ni réécrit.
+  const objectifs = typeof corps.objectifs === 'string' ? corps.objectifs : undefined;
+  if (objectifs !== undefined && objectifs.length > OBJECTIFS_MAX) return refus('objectifs_trop_longs', 'objectifs');
+
   return {
     ok: true,
     cohorte: {
@@ -109,7 +116,8 @@ export function lireLaCohorte(corps: Record<string, unknown>, connus: ConnusDeLa
       animateurs,
       droitMembres,
       droitAnimateurs,
-      matiereId
+      matiereId,
+      objectifs
     }
   };
 }

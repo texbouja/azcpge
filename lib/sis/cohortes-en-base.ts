@@ -137,6 +137,7 @@ export interface CohorteDeLEcran {
   droitMembres: string;
   droitAnimateurs: string;
   matiereId: string | null;
+  objectifs: string;
   creePar: string;
 }
 
@@ -162,6 +163,7 @@ export async function cohortesDeLAnnee(
       droitMembres: cohortes.droitMembres,
       droitAnimateurs: cohortes.droitAnimateurs,
       matiereId: cohortes.matiereId,
+      objectifs: cohortes.objectifs,
       creePar: cohortes.creePar
     })
     .from(cohortes)
@@ -237,7 +239,7 @@ export async function ecrireLaCohorte(
     }
 
     // Ce qui n'est pas envoyé ne change pas (0.14, lot 8 bis) : une cohorte
-    // officielle n'a à l'écran ni encadrants, ni droits, ni matière.
+    // officielle n'a à l'écran ni encadrants, ni droits, ni matière, ni objectifs.
     const valeurs = {
       serieId,
       nom: c.nom,
@@ -245,7 +247,8 @@ export async function ecrireLaCohorte(
       finLe: c.finLe,
       ...(c.droitMembres ? { droitMembres: c.droitMembres } : {}),
       ...(c.droitAnimateurs ? { droitAnimateurs: c.droitAnimateurs } : {}),
-      ...(c.matiereId !== undefined ? { matiereId: c.matiereId } : {})
+      ...(c.matiereId !== undefined ? { matiereId: c.matiereId } : {}),
+      ...(c.objectifs !== undefined ? { objectifs: c.objectifs } : {})
     };
     if (id) {
       // Les membres suivent la série par la clé composite (`ON UPDATE CASCADE`).

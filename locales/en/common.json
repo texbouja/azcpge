@@ -5184,6 +5184,7 @@
     "champ_coefficient_aide": "Weight of this assessment in the subject average.",
     "erreur_matiere_manquante": "An assessment belongs to a subject.",
     "erreur_matiere_inconnue": "This subject is not in the centre's list.",
+    "erreur_objectifs_trop_longs": "The objectives exceed 20,000 characters.",
     "erreur_matiere_requise": "A test needs a subject.",
     "erreur_bareme_invalide": "The scale must be a positive number.",
     "erreur_classe_notee_retiree": "{classe} holds {notes} mark(s); it can no longer leave the assessment.",

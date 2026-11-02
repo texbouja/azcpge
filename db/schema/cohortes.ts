@@ -59,6 +59,8 @@ export const cohortes = pgTable(
     droitAnimateurs: text('droit_animateurs').notNull(),
     /** La matière d'une cohorte de professeur ; vide pour les officielles (0068). */
     matiereId: text('matiere_id').references(() => matieres.id),
+    /** Les objectifs d'une activité, en Markdown, tels que l'auteur les a écrits (0168). */
+    objectifs: text('objectifs').notNull().default(''),
     creePar: text('cree_par').notNull(),
     creeLe: instant('cree_le').notNull()
   },
