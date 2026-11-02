@@ -14,6 +14,9 @@ import { useSisStore } from "@/stores/sis-store";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
 import { cn } from "@/lib/utils";
+import { apiFetch } from "@/lib/browser-navigation";
+import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
+import { Bandeau, type PersonneDuBandeau } from "@/components/accueil/bandeau";
 
 /**
  * **L'accueil** (chantier 0.08) — l'écran où l'on entre : le bandeau de la
@@ -53,6 +56,14 @@ export function AccueilApp() {
     if (verifie && isAuthenticated && !session && !enCours) void charger();
   }, [verifie, isAuthenticated, session, enCours, charger]);
 
+  const [personne, setPersonne] = useState<PersonneDuBandeau | null>(null);
+  useEffect(() => {
+    if (!session) return;
+    void apiFetch("/api/accueil", { headers: getActiveAccountSlotHeaders() })
+      .then(async (r) => (r.ok ? setPersonne(((await r.json()) as { personne: PersonneDuBandeau }).personne) : null))
+      .catch(() => null);
+  }, [session]);
+
   if (!verifie || authLoading || !isAuthenticated || (!session && (enCours || !useSisStore.getState().erreur))) {
     return (
       <div className="flex h-dvh items-center justify-center">
@@ -74,7 +85,7 @@ export function AccueilApp() {
           {inlineApp && <InlineAppView apps={loadedApps} activeAppId={inlineApp.id} onClose={closeInlineApp} />}
           {!inlineApp && <MobileHeader title="" sansMenu />}
           <main className={cn("min-h-0 flex-1 overflow-y-auto", inlineApp && "hidden")}>
-            <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4" />
+            <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">{personne && <Bandeau personne={personne} />}</div>
           </main>
         </div>
       </div>
