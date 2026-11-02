@@ -21,3 +21,14 @@ l'élève, DS et colles du jour et devoirs à rendre ; le bandeau : vignette
 de photo (vide pour l'heure), nom, statut, classes, un bouton Paramètres —
 les compteurs et la date que le plan proposait n'y entrent pas ; le fil
 mène sans réagir ; sept jours.
+
+**Chemin écarté — tout le fil composé au serveur.** Mes tâches tient sa
+règle dans sa route (`/api/sis/taches`), comme les colles de l'élève : les
+recopier dans `/api/accueil` ferait deux règles pour une chose. Le serveur
+compose les publications et les annonces ; le navigateur lit les tâches et
+les colles par leurs routes, comme il lit déjà le courrier.
+
+**Contradiction — les « devoirs à rendre » d'un élève.** Le travail à faire
+et son échéance (`travailPour`) vivent dans le cahier de textes, que les
+élèves ne lisent pas (Sadik, 1ᵉʳ oct.). Aucune donnée ne les porte à
+l'élève : le fil n'en montre pas. Question à poser à Sadik.
