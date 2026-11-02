@@ -12,10 +12,11 @@ coloré contient les infos personnelles de l'utilisateur. »
 
 ## 1. Le nom
 
-*Mur* est pris : c'est le module d'annonces du LMS (0.34), et ses
-publications sont l'une des sources de ce fil. Deux écrans du même nom, dont
-l'un remonte l'autre, se confondraient dans chaque phrase. Proposé :
-**l'Accueil** — l'écran ; **le fil** — ce qu'il fait défiler.
+**L'écran ne porte pas de nom dans l'interface** (Sadik, 2 nov.) : ni titre,
+ni entrée de menu nommée ; le logo du centre y mène, et le bandeau dit
+assez où l'on est. *Mur* était une image — celui des réseaux sociaux —, pas
+notre module d'annonces. Dans le code et les plans, il s'appelle
+**l'accueil** (`/accueil`), et ce qu'il fait défiler, **le fil**.
 
 ## 2. Ce que l'écran est
 
@@ -23,7 +24,7 @@ l'un remonte l'autre, se confondraient dans chaque phrase. Proposé :
 | --- | --- |
 | où | `/accueil`, hors de tout module ; le **logo du centre**, en tête du rail, y mène |
 | au téléphone | le rail n'y est pas : le logo prend la tête de la barre du haut (à trancher, § 7) |
-| à la connexion | l'Accueil s'ouvre — voir § 7 : la plateforme rouvre aujourd'hui le dernier écran |
+| à la connexion | l'accueil s'ouvre (Sadik, 2 nov.) ; le dernier écran ne se rouvre plus à la connexion |
 | en haut | **le bandeau** : la personne |
 | dessous | **le fil** : ce qui la concerne, du plus récent au plus ancien, sur une fenêtre de jours |
 
@@ -91,17 +92,18 @@ la visite précédente, gardée dans les réglages du compte.
 
 ## 7. Les questions
 
-1. **Le nom** : *Accueil* (§ 1) ?
-2. **La connexion** : la plateforme rouvre le dernier écran (4 oct.).
-   Proposé : la connexion mène à l'Accueil ; le dernier écran se rouvre
-   encore au rechargement d'un onglet.
-3. **Au téléphone** : le logo en tête de la barre du haut, ou une entrée
-   *Accueil* en tête de la barre du bas ?
-4. **Les messages** : le courrier seul, ou aussi les Discussions (0.95) et
+Tranchées le 2 nov. : **le nom** — aucun dans l'interface (§ 1) ; **la
+connexion** — elle mène à l'accueil.
+
+Ouvertes :
+
+1. **Au téléphone** : le logo en tête de la barre du haut, ou une entrée
+   en tête de la barre du bas ?
+2. **Les messages** : le courrier seul, ou aussi les Discussions (0.95) et
    les réponses aux fils de commentaires ?
-5. **La tâche du jour d'un élève** : ses DS et colles du jour, ses devoirs
+3. **La tâche du jour d'un élève** : ses DS et colles du jour, ses devoirs
    à rendre ?
-6. **Le bandeau** : quelles informations, et faut-il une photo ?
-7. **Réagir depuis le fil** (commenter, aimer) comme un réseau social, ou
+4. **Le bandeau** : quelles informations, et faut-il une photo ?
+5. **Réagir depuis le fil** (commenter, aimer) comme un réseau social, ou
    seulement mener à la chose ? Proposé : mener, d'abord.
-8. **La fenêtre** : sept jours ?
+6. **La fenêtre** : sept jours ?
