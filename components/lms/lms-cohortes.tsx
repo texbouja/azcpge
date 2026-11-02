@@ -215,7 +215,8 @@ export function LmsCohortes({
         </ul>
       )}
 
-      {edite && etat.peutFormer && (
+      {/* La direction corrige ce que les professeurs ont formé, sans en former elle-même. */}
+      {edite && (etat.peutFormer || edite.cohorte) && (
         <FormulaireCohorte
           mode="professeur"
           adresse="/api/lms/cohortes"
