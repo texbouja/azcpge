@@ -11,6 +11,9 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import type { useTranslations } from "next-intl";
 import type { CarteDuFil } from "@/components/accueil/fil";
+import type { IJMAPClient } from "@/lib/jmap/client-interface";
+import { buildMailPath } from "@/lib/deep-links";
+import { heureMuraleDuCentre } from "@/lib/sis/horloge";
 
 type T = ReturnType<typeof useTranslations>;
 
@@ -127,4 +130,33 @@ export async function collesDeLEleve(t: T, ts: T, depuis: string): Promise<{ auj
       )
   );
   return { aujourdhui, semaine };
+}
+
+/**
+ * **Le courrier** (lot 4) — les messages non lus de la boîte de réception,
+ * reçus dans la semaine ; le courrier seul, en attendant les Discussions
+ * (Sadik, 2 nov.). Lu par JMAP, ici : le navigateur tient déjà sa session.
+ * Un instant n'a d'heure que si l'on dit où : celle du centre, son fuseau
+ * reçu en argument.
+ */
+export async function courrierNonLu(client: IJMAPClient, fuseau: string, maintenant: Date): Promise<CarteDuFil[]> {
+  try {
+    const boites = await client.getMailboxes();
+    const reception = boites.find((b) => b.role === "inbox");
+    if (!reception) return [];
+    const depuis = new Date(maintenant.getTime() - 7 * 86_400_000).toISOString();
+    const { emails } = await client.getEmails(reception.id, undefined, 20, 0, undefined, false, { notKeyword: "$seen", after: depuis });
+    return emails.map(
+      (e): CarteDuFil => ({
+        cle: `courrier:${e.id}`,
+        genre: "courrier",
+        quand: heureMuraleDuCentre(new Date(e.receivedAt), fuseau),
+        titre: e.subject?.trim() || "—",
+        details: [e.from?.[0]?.name || e.from?.[0]?.email || ""].filter(Boolean),
+        lien: buildMailPath({ mailboxId: null, threadId: null, emailId: e.id }),
+      })
+    );
+  } catch {
+    return [];
+  }
 }

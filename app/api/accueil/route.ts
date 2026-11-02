@@ -45,8 +45,8 @@ export async function GET(request: NextRequest) {
     ]);
     const entrees = [...publications, ...annonces].sort((a, b) => b.quand.localeCompare(a.quand));
     const auteurs = await nomsDesAuteurs(base, entrees.map((e) => e.auteur));
-    // L'heure du centre : l'écran situe « aujourd'hui » sans emprunter le fuseau de l'appareil.
-    return NextResponse.json({ personne, entrees, auteurs, maintenant: heureMuraleDuCentre(maintenant, fuseau) }, { headers: { 'cache-control': 'no-store' } });
+    // L'heure et le fuseau du centre : l'écran situe « aujourd'hui », et l'heure d'un courrier, sans emprunter le fuseau de l'appareil.
+    return NextResponse.json({ personne, entrees, auteurs, maintenant: heureMuraleDuCentre(maintenant, fuseau), fuseau }, { headers: { 'cache-control': 'no-store' } });
   } catch (error) {
     logger.error('Accueil : le fil ne s’est pas lu', { error: error instanceof Error ? error.message : 'inconnu' });
     return NextResponse.json({ error: 'indisponible' }, { status: 503 });

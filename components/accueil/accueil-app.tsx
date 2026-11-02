@@ -19,7 +19,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { Bandeau, type PersonneDuBandeau } from "@/components/accueil/bandeau";
 import { Fil, type CarteDuFil } from "@/components/accueil/fil";
-import { collesDeLEleve, tachesDuJour } from "@/components/accueil/composer";
+import { collesDeLEleve, courrierNonLu, tachesDuJour } from "@/components/accueil/composer";
 
 interface EntreeDuServeur {
   cle: string;
@@ -86,20 +86,22 @@ export function AccueilApp() {
     void (async () => {
       const r = await apiFetch("/api/accueil", { headers: getActiveAccountSlotHeaders() }).catch(() => null);
       if (!r?.ok || !vivant) return;
-      const lu = (await r.json()) as { personne: PersonneDuBandeau; entrees: EntreeDuServeur[]; auteurs: Record<string, string>; maintenant: string };
+      const lu = (await r.json()) as { personne: PersonneDuBandeau; entrees: EntreeDuServeur[]; auteurs: Record<string, string>; maintenant: string; fuseau: string };
       setPersonne(lu.personne);
       const duServeur = lu.entrees.map(
         (e): CarteDuFil => ({ cle: e.cle, genre: e.genre, quand: e.quand, titre: e.titre, details: [lu.auteurs[e.auteur] ?? e.auteur, e.contexte].filter((x): x is string => !!x), lien: e.lien })
       );
       // Les sources du SIS, par leurs routes : celles qu'on ouvre seulement.
-      const [taches, colles] = await Promise.all([
+      const jmap = useAuthStore.getState().client;
+      const [taches, colles, courrier] = await Promise.all([
         session.ecrans.taches?.consulter ? tachesDuJour(ts) : Promise.resolve([]),
         session.ecrans.mes_colles?.consulter ? collesDeLEleve(t, ts, avantSept(lu.maintenant)) : Promise.resolve({ aujourdhui: [], semaine: [] }),
+        jmap ? courrierNonLu(jmap, lu.fuseau, new Date()) : Promise.resolve([]),
       ]);
       if (!vivant) return;
       setFil({
         aujourdhui: [...taches, ...colles.aujourdhui].sort((a, b) => a.quand.localeCompare(b.quand)),
-        semaine: [...duServeur, ...colles.semaine].sort(parDate),
+        semaine: [...duServeur, ...colles.semaine, ...courrier].sort(parDate),
         maintenant: lu.maintenant,
       });
     })();
