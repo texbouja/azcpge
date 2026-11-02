@@ -10,7 +10,7 @@
  */
 import { and, desc, eq, gte, inArray, isNull } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { lmsPublications, matieres, personnes } from '@/db/schema';
+import { cohortes, lmsPublications, matieres, personnes } from '@/db/schema';
 import { peutLire, relationsDe, type Acteur } from '@/lib/lms/acces';
 import { hrefDeLEspace, hrefDuCours } from '@/lib/lms/barre';
 import { lienDeLAnnonce, lireLeFlux, type Lecteur } from '@/lib/lms/annonces';
@@ -80,15 +80,19 @@ export async function publicationsDuFil(base: Base, acteur: Acteur, maintenant: 
 
 export async function annoncesDuFil(base: Base, lecteur: Lecteur, annee: string, maintenant: Date, fuseau: string): Promise<EntreeDuFil[]> {
   const depuis = depuisLe(maintenant);
-  const annonces = await lireLeFlux(base, lecteur, annee, 0, PLAFOND * 2);
-  return annonces
+  const annonces = (await lireLeFlux(base, lecteur, annee, 0, PLAFOND * 2))
     .filter((a) => a.emiseLe && a.emiseLe >= depuis && a.origine !== 'publication' && a.auteur !== lecteur.adresse)
-    .slice(0, PLAFOND)
-    .map((a) => ({
+    .slice(0, PLAFOND);
+  // L'annonce d'une activité formée n'a pas de titre : c'est l'activité qui a un nom, comme au Mur.
+  const activites = [...new Set(annonces.map((a) => a.cohorteId).filter((k): k is string => !!k))];
+  const nomDe = new Map(
+    activites.length ? (await base.select({ id: cohortes.id, nom: cohortes.nom }).from(cohortes).where(inArray(cohortes.id, activites))).map((k) => [k.id, k.nom]) : []
+  );
+  return annonces.map((a) => ({
       cle: `annonce:${a.id}`,
       genre: 'annonce',
       quand: heureMuraleDuCentre(a.emiseLe as Date, fuseau),
-      titre: a.titre?.trim() || (a.texte ?? '').trim().split('\n')[0].slice(0, 120),
+      titre: a.titre?.trim() || (a.cohorteId ? nomDe.get(a.cohorteId) : null) || (a.texte ?? '').trim().split('\n')[0].slice(0, 120),
       auteur: a.auteur,
       contexte: null,
       lien: lienDeLAnnonce(a, lecteur) ?? `${HREF_MUR_ANNONCES}/${a.id}`
