@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Loader2, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -10,6 +11,9 @@ import { Superposition } from "@/components/sis/superposition";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 
+// CodeMirror ne se charge qu'au besoin : *Groupes* ne montre pas les objectifs.
+const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
+
 /**
  * **Former ou corriger une cohorte** (chantier 0.14) — le formulaire commun
  * des cohortes officielles (*Groupes*) et de celles des professeurs (LMS,
@@ -17,7 +21,8 @@ import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
  *
  * Pour toutes : nature, série, nom, période, classes, et les élèves des
  * classes cochées. Pour celles des professeurs seulement : la matière, les
- * encadrants (un champ « À »), les droits. Une cohorte officielle n'envoie
+ * encadrants (un champ « À »), les droits, les objectifs en Markdown
+ * (0.20.6). Une cohorte officielle n'envoie
  * pas ce qu'elle ne montre pas : cela ne change pas (Sadik, 27 sept.).
  */
 export interface Nature {
@@ -52,6 +57,7 @@ export interface CohorteExistante {
   droitMembres: string;
   droitAnimateurs: string;
   matiereId?: string | null;
+  objectifs?: string;
 }
 
 const DROITS = ["editer", "lire", "commenter"];
@@ -173,6 +179,7 @@ export function FormulaireCohorte({
   const [matiereId, setMatiereId] = useState(cohorte?.matiereId ?? (contexte.matieres.length === 1 ? contexte.matieres[0].id : ""));
   const [droitMembres, setDroitMembres] = useState(cohorte?.droitMembres ?? premiere?.droitMembres ?? "lire");
   const [droitAnimateurs, setDroitAnimateurs] = useState(cohorte?.droitAnimateurs ?? premiere?.droitAnimateurs ?? "editer");
+  const [objectifs, setObjectifs] = useState(cohorte?.objectifs ?? "");
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<{ error: string; noms?: string[] } | null>(null);
   const [champsFautifs, setChampsFautifs] = useState<string[]>([]);
@@ -223,7 +230,7 @@ export function FormulaireCohorte({
           classeIds: [...classeIds],
           membres: [...membres],
           // Une cohorte officielle n'envoie pas ce qu'elle ne montre pas.
-          ...(professeur ? { animateurs, droitMembres, droitAnimateurs, matiereId } : {}),
+          ...(professeur ? { animateurs, droitMembres, droitAnimateurs, matiereId, objectifs } : {}),
         }),
       });
       if (r.ok) return onEcrite(cohorte ? undefined : ((await r.json().catch(() => ({}))) as { id?: string }).id);
@@ -457,6 +464,13 @@ export function FormulaireCohorte({
                     ))}
                   </select>
                 </label>
+              </div>
+
+              <div className="space-y-1">
+                <span className={cn("text-xs", champsFautifs.includes("objectifs") ? "text-red-500" : "text-muted-foreground")}>{t("champ_objectifs")}</span>
+                <div className="min-h-[10rem] overflow-hidden rounded-md border border-border">
+                  <EditeurMarkdown valeur={objectifs} onChange={setObjectifs} />
+                </div>
               </div>
             </>
           )}
