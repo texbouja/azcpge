@@ -26,6 +26,11 @@ describe('les groupes qui lisent une publication visible', () => {
   it('aucun groupe pour une publication adressée à des personnes seules', () => {
     expect(groupesEnLecture(null, [], 0, 0)).toEqual([]);
   });
+
+  it('fermée à la direction (0.20.7) : ses promotions seules', () => {
+    expect(groupesEnLecture(null, ['mp1-2026'], 1, 0, false)).toEqual(['mp1-2026']);
+    expect(groupesEnLecture(null, [], 0, 1, false)).toEqual([]);
+  });
 });
 
 describe('ce qu’un espace commun refuse', () => {

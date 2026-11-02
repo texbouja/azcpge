@@ -120,6 +120,7 @@ export interface EntreePublication {
   description: string | null;
   programmeePour: string | null;
   prevenir: boolean;
+  directionAccede: boolean;
   droits: DroitEntree[];
   pieces: PieceEntree[];
 }
@@ -288,17 +289,19 @@ export function refusDeLEspace(classes: number, cohortes: number, prevenir: bool
 /**
  * **Les groupes qui lisent une publication visible** : ses promotions, et
  * `direction@` avec elles — la direction lit ce que lisent les élèves, rien
- * d'autre (0.20, § 8). Une publication d'espace, ou adressée à des personnes
- * seules, n'ouvre aucun groupe.
+ * d'autre (0.20, § 8) ; sauf si l'auteur la lui ferme (0.20.7). Une
+ * publication d'espace, ou adressée à des personnes seules, n'ouvre aucun
+ * groupe.
  */
 export function groupesEnLecture(
   espace: string | null,
   promotions: string[],
   classes: number,
-  cohortes: number
+  cohortes: number,
+  directionAccede = true
 ): string[] {
   if (!adresseeAuxEleves(espace, classes, cohortes)) return [];
-  return [...new Set(promotions), GROUPE_DIRECTION];
+  return [...new Set(promotions), ...(directionAccede ? [GROUPE_DIRECTION] : [])];
 }
 
 /** Le partage d'une publication, lecteurs compris quand elle est visible. */
@@ -324,7 +327,7 @@ export async function partageDe(
 
   if (visible) {
     const promotions = [...(await promotionsDesClasses(ctx.base, lesClasses.map((c) => c.classeId))), ...parCohortes.promotions];
-    for (const g of groupesEnLecture(pub.espace, promotions, lesClasses.length, lesCohortes.length)) voulus.set(`${g}@${ctx.domaine}`, LECTURE);
+    for (const g of groupesEnLecture(pub.espace, promotions, lesClasses.length, lesCohortes.length, pub.directionAccede)) voulus.set(`${g}@${ctx.domaine}`, LECTURE);
     for (const adresse of [...lesDroits.filter((d) => d.acces === 'lecture').map((d) => d.adresse.toLowerCase()), ...parCohortes.lecture]) {
       if (!voulus.has(adresse)) voulus.set(adresse, LECTURE);
     }
@@ -629,7 +632,8 @@ export async function creerPublication(
         espace: entree.espace,
         dossier,
         programmeePour: entree.programmeePour,
-        prevenir: entree.prevenir
+        prevenir: entree.prevenir,
+        directionAccede: entree.directionAccede
       });
       if (entree.classeIds.length) {
         await tx.insert(lmsPublicationsClasses).values(entree.classeIds.map((classeId) => ({ publicationId: id, classeId })));
@@ -760,6 +764,7 @@ export interface Modification {
   categorieId?: string;
   programmeePour?: string | null;
   prevenir?: boolean;
+  directionAccede?: boolean;
   classeIds?: string[];
   droits?: DroitEntree[];
 }
@@ -795,6 +800,7 @@ export async function modifierPublication(ctx: Contexte, publicationId: string, 
         ...(m.description !== undefined ? { description: m.description } : {}),
         ...(m.categorieId !== undefined ? { categorieId: m.categorieId } : {}),
         ...(m.prevenir !== undefined ? { prevenir: m.prevenir } : {}),
+        ...(m.directionAccede !== undefined ? { directionAccede: m.directionAccede } : {}),
         ...(m.programmeePour !== undefined && !pub.publieeLe ? { programmeePour: m.programmeePour, echec: null } : {}),
         modifieeLe: new Date()
       })
@@ -816,7 +822,8 @@ export async function modifierPublication(ctx: Contexte, publicationId: string, 
   const visible = !!pub.publieeLe && !pub.retireeLe;
   // Programmée sans heure désormais : elle part maintenant.
   if (!pub.publieeLe && m.programmeePour === null) return rendreVisible(ctx, publicationId);
-  if (m.classeIds || m.droits) return appliquerLePartage(ctx, publicationId, visible);
+  const direction = m.directionAccede !== undefined && m.directionAccede !== pub.directionAccede;
+  if (m.classeIds || m.droits || direction) return appliquerLePartage(ctx, publicationId, visible);
   return [];
 }
 

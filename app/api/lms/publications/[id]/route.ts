@@ -126,6 +126,11 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
       modification.description = 'description' in brut ? champs.valeur.description : undefined;
       modification.categorieId = champs.valeur.categorieId;
       if ('prevenir' in brut) modification.prevenir = champs.valeur.prevenir;
+      // **Ouverte ou fermée à la direction** (0.20.7) : le choix de l'auteur, sur son œuvre.
+      if ('directionAccede' in brut && champs.valeur.directionAccede !== pub.directionAccede) {
+        if (pub.auteur !== acteur.adresse) return NextResponse.json({ error: 'choix_de_l_auteur' }, { status: 403 });
+        modification.directionAccede = champs.valeur.directionAccede;
+      }
       if ('programmeePour' in brut) {
         if (pub.auteur !== acteur.adresse) return NextResponse.json({ error: 'heure_de_l_auteur' }, { status: 403 });
         if (pub.publieeLe) return NextResponse.json({ error: 'deja_publiee' }, { status: 409 });

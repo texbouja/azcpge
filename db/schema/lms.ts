@@ -52,6 +52,8 @@ export const lmsPublications = pgTable(
     programmeePour: heureMurale('programmee_pour'),
     /** Un courrier part aux élèves visés quand elle devient visible. */
     prevenir: boolean('prevenir').notNull().default(false),
+    /** La direction (et l'administrateur) la lit ; l'auteur seul la ferme (0.20.7). */
+    directionAccede: boolean('direction_accede').notNull().default(true),
     /** Vide tant que la publication n'est pas visible. */
     publieeLe: instant('publiee_le'),
     /** Ce qui a empêché le minuteur de la publier. */
