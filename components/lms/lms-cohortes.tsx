@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { Link } from "@/i18n/navigation";
 import { FormulaireCohorte, type CohorteExistante, type ContexteFormulaire } from "@/components/sis/formulaire-cohorte";
+import { TexteDeMessage } from "@/components/fils/texte";
 
 /**
  * **Activités** (chantier 0.20.1, 0.20.3) — les cohortes que le professeur
@@ -21,6 +22,9 @@ import { FormulaireCohorte, type CohorteExistante, type ContexteFormulaire } fro
  *
  * L'élève lit ce que la barre sait déjà (`siennes`) : ses activités, par
  * nature, et ses archives ; la route de gestion ne lui est pas ouverte.
+ *
+ * **La carte** (0.20.6) : une barre — le nom, le crayon ; un corps — la
+ * fiche, puis les objectifs que l'auteur a écrits.
  */
 type Cohorte = CohorteExistante & { serie: string; creePar: string; modifiable: boolean; retirable: boolean };
 
@@ -33,6 +37,35 @@ interface Etat extends Omit<ContexteFormulaire, "finDeLAnnee"> {
 const court = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
 
 const hrefDeLActivite = (id: string) => `/lms/activite/${id}`;
+
+/** La carte d'une activité : sa barre, puis son corps — la fiche, les objectifs. */
+function Carte({ id, nom, outil, fiche, objectifs }: { id: string; nom: string; outil?: React.ReactNode; fiche: Array<[string, string]>; objectifs: string }) {
+  return (
+    <li className="overflow-hidden rounded-md border border-border bg-background">
+      <div className="flex items-center gap-2 border-b border-border bg-muted/50 px-3 py-2">
+        <Link href={hrefDeLActivite(id)} className="min-w-0 flex-1 truncate font-semibold text-primary hover:underline" title={nom}>
+          {nom}
+        </Link>
+        {outil}
+      </div>
+      <div className="space-y-3 px-3 py-3">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+          {fiche.map(([cle, valeur]) => (
+            <div key={cle} className="contents">
+              <dt className="text-muted-foreground">{cle}</dt>
+              <dd className="min-w-0 break-words tabular-nums">{valeur}</dd>
+            </div>
+          ))}
+        </dl>
+        {objectifs.trim() !== "" && (
+          <div className="border-t border-border pt-3">
+            <TexteDeMessage texte={objectifs} />
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
 
 export function LmsCohortes({
   titre,
@@ -52,7 +85,7 @@ export function LmsCohortes({
   /** *Nouvelle activité* : la modale s'ouvre d'elle-même. */
   nouvelle?: boolean;
   natures: Array<{ id: string; nom: string }>;
-  siennes?: Array<{ id: string; nom: string; annee: string; finLe: string; nature: string }>;
+  siennes?: Array<{ id: string; nom: string; annee: string; debutLe: string; finLe: string; objectifs: string; nature: string }>;
   aujourdhui: string;
   onChange?: () => void;
   /** Une activité formée : on s'y rend. */
@@ -97,15 +130,18 @@ export function LmsCohortes({
         {vues.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("activites_vide")}</p>
         ) : (
-          <ul className="divide-y divide-border rounded-md border border-border">
+          <ul className="space-y-3">
             {vues.map((k) => (
-              <li key={k.id} className="flex flex-wrap items-center gap-x-3 px-3 py-2 text-sm">
-                <Link href={hrefDeLActivite(k.id)} className="font-medium text-primary hover:underline">
-                  {k.nom}
-                </Link>
-                {archives && <span className="text-xs text-muted-foreground">{nomDeLaNature.get(k.nature)}</span>}
-                <span className="text-xs tabular-nums text-muted-foreground">{archives ? k.annee : `→ ${court(k.finLe)}`}</span>
-              </li>
+              <Carte
+                key={k.id}
+                id={k.id}
+                nom={k.nom}
+                objectifs={k.objectifs ?? ""}
+                fiche={[
+                  ...(archives ? ([[ts("champ_nature"), nomDeLaNature.get(k.nature) ?? k.nature]] as Array<[string, string]>) : []),
+                  [ts("champ_periode"), archives ? k.annee : k.debutLe ? `${court(k.debutLe)} → ${court(k.finLe)}` : `→ ${court(k.finLe)}`],
+                ]}
+              />
             ))}
           </ul>
         )}
@@ -144,38 +180,37 @@ export function LmsCohortes({
       {listees.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("activites_vide")}</p>
       ) : (
-        <ul className="divide-y divide-border rounded-md border border-border">
+        <ul className="space-y-3">
           {listees.map((c) => (
-            <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 text-sm">
-              <Link href={hrefDeLActivite(c.id)} className="font-medium text-primary hover:underline">
-                {c.nom}
-              </Link>
-              {!nature && <span className="text-xs text-muted-foreground">{nomDeLaNature.get(c.nature) ?? c.nature}</span>}
-              {c.matiereId && <span className="text-xs text-muted-foreground">{matiereDe.get(c.matiereId)}</span>}
-              <span className="text-xs text-muted-foreground">{c.classeIds.map((id) => classeDe.get(id) ?? id).join(", ")}</span>
-              <span className="text-xs tabular-nums text-muted-foreground">
-                {court(c.debutLe)} → {court(c.finLe)}
-              </span>
-              <span className="text-xs tabular-nums text-muted-foreground">{ts("cohorte_eleves_n", { n: c.membres.length })}</span>
-              {c.animateurs.length > 0 && (() => {
-                const noms = c.animateurs.map((id) => enseignantDe.get(id)).filter(Boolean).join(", ");
-                return (
-                  <span className="basis-full text-xs text-muted-foreground truncate sm:basis-auto sm:max-w-xs" title={noms}>
-                    {noms}
-                  </span>
-                );
-              })()}
-              {c.modifiable && !archives && (
-                <button
-                  onClick={() => setEdite({ cohorte: c })}
-                  title={ts("editer")}
-                  aria-label={ts("editer")}
-                  className="ms-auto rounded-md border border-border p-1 hover:bg-muted"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </li>
+            <Carte
+              key={c.id}
+              id={c.id}
+              nom={c.nom}
+              objectifs={c.objectifs ?? ""}
+              outil={
+                c.modifiable &&
+                !archives && (
+                  <button
+                    onClick={() => setEdite({ cohorte: c })}
+                    title={ts("editer")}
+                    aria-label={ts("editer")}
+                    className="shrink-0 rounded-md border border-border bg-background p-1 hover:bg-muted"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                )
+              }
+              fiche={[
+                ...(!nature ? ([[ts("champ_nature"), nomDeLaNature.get(c.nature) ?? c.nature]] as Array<[string, string]>) : []),
+                ...(c.matiereId ? ([[ts("champ_matiere"), matiereDe.get(c.matiereId) ?? ""]] as Array<[string, string]>) : []),
+                [ts("champ_classes"), c.classeIds.map((id) => classeDe.get(id) ?? id).join(", ")],
+                [ts("champ_periode"), `${court(c.debutLe)} → ${court(c.finLe)}`],
+                [ts("champ_eleves"), String(c.membres.length)],
+                ...(c.animateurs.length
+                  ? ([[ts("champ_animateurs"), c.animateurs.map((id) => enseignantDe.get(id)).filter(Boolean).join(", ")]] as Array<[string, string]>)
+                  : []),
+              ]}
+            />
           ))}
         </ul>
       )}
