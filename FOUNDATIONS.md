@@ -118,6 +118,13 @@ son propre compte ou d'un compte impersonnalisé (*voir comme*, ci-dessous).
 Il voit ce que voit la direction. Les espaces entre professeurs restent
 fermés à l'une et à l'autre (0.20, 0.21).
 
+**L'auteur ferme sa publication à la direction** (amendé le 2 nov. 2026,
+chantier 0.20.7). Une publication du LMS est l'œuvre de son auteur : il
+peut la fermer à la direction — et à l'administrateur, qui voit ce qu'elle
+voit. Ses élèves la lisent ; qui l'atteint à un autre titre (sa classe, un
+droit nommé) aussi. Ouverte par défaut. Le Mur n'est pas concerné : y
+publier est un partage voulu.
+
 **Et voir comme** (amendé le 3 oct. 2026, chantier 0.16 ; le 4 oct. 2026,
 chantier 0.02.7). L'admin peut voir le socle *comme* un compte qui le lui a
 permis, pour comprendre ce qu'il signale et le corriger : l'accord vient de
@@ -193,6 +200,6 @@ ne bouge pas.
 | 5 | Un chantier achevé se pousse sur la forge `texbouja/azcpge` — au plus tard au dernier lot, chaque lot et chaque bascule si tel est le rythme. |
 | 6 | Les capacités administratives de Stalwart s'accordent par rôles `sys*` à des comptes ordinaires ; aucun compte d'administration ni de service. Les rôles ont le socle pour autorité ; Stalwart en porte une copie que le socle seul écrit. |
 | 7 | Deux plans de droits : RBAC d'écran dans la base du module, permissions `sys*` dans Stalwart ; le partage est ACL ou ressource de groupe. |
-| 8 | L'administrateur voit pour corriger, de son compte ou par *voir comme* (avec l'accord de la personne, sans son courrier ni ses fichiers) : il voit ce que voit la direction ; les espaces entre professeurs restent fermés à l'une et à l'autre (amendé le 3 oct. 2026, chantier 0.16 ; le 4 oct. 2026, chantier 0.02.7). |
+| 8 | L'administrateur voit pour corriger, de son compte ou par *voir comme* (avec l'accord de la personne, sans son courrier ni ses fichiers) : il voit ce que voit la direction ; les espaces entre professeurs restent fermés à l'une et à l'autre, et une publication que son auteur leur ferme aussi (amendé le 3 oct. 2026, chantier 0.16 ; le 4 oct. 2026, chantier 0.02.7 ; le 2 nov. 2026, chantier 0.20.7). |
 | 9 | Un départ ferme la connexion, pas les données ; un remplaçant a son propre espace. |
 | 8 | Rien ne remonte à Stalwart sans un geste explicite de son auteur : la base SIS porte l'intention. Un geste peut porter une échéance, exécutée au nom de l'auteur par une clé déléguée, bornée et datée (amendé le 23 sept. 2026, chantier 0.20). |
