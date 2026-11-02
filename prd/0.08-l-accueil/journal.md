@@ -36,3 +36,12 @@ l'élève : le fil n'en montre pas. Question à poser à Sadik.
 **Chemin écarté — charger les entrées plus anciennes.** Le plan (lot 5)
 l'annonçait ; la fenêtre de sept jours, que Sadik a fixée, le contredit.
 Seul le trait de la dernière visite reste.
+
+**Contradiction — l'épreuve ne voit ni élève ni professeur.** Le compte de
+recette n'a pas de fiche : il n'a ni classes, ni colles, ni tâches de
+professeur. Éprouvé le 2 nov. (direction, au bureau et au téléphone) : la
+connexion mène à l'accueil ; le logo et la maison y ramènent ; le bandeau,
+*Aujourd'hui*, *Récemment* (publications, annonces) ; le courrier lu par
+JMAP (aucun non lu de la semaine : le fil l'exclut à raison). Une annonce
+d'activité paraissait sans titre : corrigé. Reste à voir un élève et un
+professeur, chez eux.
