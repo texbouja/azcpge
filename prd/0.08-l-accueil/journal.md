@@ -14,3 +14,10 @@ connexion.
 l'interface ; « mur » renvoyait aux réseaux sociaux, pas à notre module.
 La connexion mène désormais à l'accueil : la règle du 4 oct. (rouvrir le
 dernier écran) change. Restent six questions (plan, § 7).
+
+**Réponses — les six dernières.** Au téléphone, une icône maison à côté de
+la cloche ; le courrier seul, en attendant le retour des Discussions ; pour
+l'élève, DS et colles du jour et devoirs à rendre ; le bandeau : vignette
+de photo (vide pour l'heure), nom, statut, classes, un bouton Paramètres —
+les compteurs et la date que le plan proposait n'y entrent pas ; le fil
+mène sans réagir ; sept jours.

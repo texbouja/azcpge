@@ -23,37 +23,37 @@ notre module d'annonces. Dans le code et les plans, il s'appelle
 | | |
 | --- | --- |
 | où | `/accueil`, hors de tout module ; le **logo du centre**, en tête du rail, y mène |
-| au téléphone | le rail n'y est pas : le logo prend la tête de la barre du haut (à trancher, § 7) |
+| au téléphone | le rail n'y est pas : une icône *maison*, dans la barre du haut, à côté de la cloche |
 | à la connexion | l'accueil s'ouvre (Sadik, 2 nov.) ; le dernier écran ne se rouvre plus à la connexion |
 | en haut | **le bandeau** : la personne |
-| dessous | **le fil** : ce qui la concerne, du plus récent au plus ancien, sur une fenêtre de jours |
+| dessous | **le fil** : ce qui la concerne, du plus récent au plus ancien, sur **sept jours** |
 
 ## 3. Le bandeau
 
 Une bande aux couleurs du centre (ses jetons de thème, clair et sombre),
 qui montre des **données**, pas des phrases (AGENTS.md, *L'écran ne
-commente pas*) :
+commente pas*) — ce que Sadik a retenu, et rien d'autre :
 
-- l'avatar, le prénom et le nom ;
-- ce que la personne est : sa classe (élève), ses matières et classes
-  (professeur), sa fonction (direction, scolarité) ;
-- l'année scolaire, la date du jour au fuseau du centre ;
-- quelques compteurs qui mènent quelque part : messages non lus, tâches du
-  jour, publications nouvelles.
+- **une vignette pour la photo** — vide pour l'heure, les initiales à la
+  place ; la gestion des photos viendra plus tard ;
+- **le nom** ;
+- **le statut** : élève, professeur, direction, scolarité… ;
+- **la ou les classes** ;
+- **un bouton Paramètres**, qui les ouvre.
 
 ## 4. Le fil
 
 Chaque entrée est une carte : qui, quoi, quand (heure murale du centre),
-et le lien vers la chose elle-même. Le fil **montre et mène** ; il ne
-duplique aucun écran.
+et le lien vers la chose elle-même. Le fil **montre et mène** — on ne
+commente ni n'aime depuis lui (Sadik, 2 nov.) ; il ne duplique aucun écran.
 
 | source | pour qui | ce qui remonte | d'où |
 | --- | --- | --- | --- |
 | tâches du jour | professeurs, colleurs | appels, cahiers, évaluations à saisir | Mes tâches (`/api/sis/taches`) |
-| messages | tous | courriers non lus de la boîte de réception | JMAP, depuis le navigateur |
+| messages | tous | courriers non lus de la boîte de réception — le courrier seul, en attendant le retour des Discussions | JMAP, depuis le navigateur |
 | publications du LMS | tous | les nouvelles publications qu'on peut lire | `peutLire` (0.20.7 compris) |
 | Mur | tous | les annonces nouvelles qu'on peut lire | `lisiblesPar` |
-| évaluations | élèves | notes publiées, DS et colles du jour | Mon bulletin, devoirs, mes colles |
+| tâche du jour, évaluations | élèves | DS et colles du jour, devoirs à rendre, notes publiées | Mon bulletin, devoirs, mes colles |
 
 **Les droits ne s'écrivent pas deux fois** : chaque source lit par la règle
 de son module. Une publication fermée à la direction (0.20.7) ne remonte
@@ -92,18 +92,15 @@ la visite précédente, gardée dans les réglages du compte.
 
 ## 7. Les questions
 
-Tranchées le 2 nov. : **le nom** — aucun dans l'interface (§ 1) ; **la
-connexion** — elle mène à l'accueil.
+Toutes tranchées par Sadik le 2 nov. :
 
-Ouvertes :
-
-1. **Au téléphone** : le logo en tête de la barre du haut, ou une entrée
-   en tête de la barre du bas ?
-2. **Les messages** : le courrier seul, ou aussi les Discussions (0.95) et
-   les réponses aux fils de commentaires ?
-3. **La tâche du jour d'un élève** : ses DS et colles du jour, ses devoirs
-   à rendre ?
-4. **Le bandeau** : quelles informations, et faut-il une photo ?
-5. **Réagir depuis le fil** (commenter, aimer) comme un réseau social, ou
-   seulement mener à la chose ? Proposé : mener, d'abord.
-6. **La fenêtre** : sept jours ?
+| | |
+| --- | --- |
+| le nom | aucun dans l'interface (§ 1) |
+| la connexion | elle mène à l'accueil |
+| au téléphone | une icône *maison* à côté de la cloche |
+| les messages | le courrier seul, en attendant les Discussions |
+| la tâche du jour d'un élève | DS et colles du jour, devoirs à rendre |
+| le bandeau | vignette de photo, nom, statut, classes, bouton Paramètres |
+| réagir depuis le fil | non : le fil mène |
+| la fenêtre | sept jours |
