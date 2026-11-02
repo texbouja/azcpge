@@ -57,6 +57,7 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
   const [programmer, setProgrammer] = useState(!!pub?.programmeePour && !pub.publieeLe);
   const [heure, setHeure] = useState(pub?.programmeePour?.slice(0, 16) ?? "");
   const [prevenir, setPrevenir] = useState(pub?.prevenir ?? false);
+  const [directionAccede, setDirectionAccede] = useState(pub?.directionAccede ?? true);
   const [droits, setDroits] = useState(pub?.droits ?? []);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -96,6 +97,8 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
 
   // L'heure appartient à l'auteur, et une publication déjà partie n'en a plus.
   const heureModifiable = !pub || (pub.auteurEstMoi && !pub.publieeLe);
+  // **La direction peut accéder** (0.20.7) : le choix de l'auteur, pour ce que lisent ses élèves.
+  const choixDeLAuteur = !entreProfesseurs && (!pub || pub.auteurEstMoi);
 
   const champ = (nom: string) =>
     cn("w-full rounded-md border bg-background px-3 py-2 text-sm", fautifs.includes(nom) ? "border-red-500" : "border-border");
@@ -119,6 +122,7 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
         titre,
         description,
         prevenir: visePromotions && prevenir,
+        ...(choixDeLAuteur ? { directionAccede } : {}),
         ...(heureModifiable ? { programmeePour: programmer && heure ? heure : null } : {}),
       };
       const reponse = pub
@@ -298,6 +302,13 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
             <label className="inline-flex items-center gap-2 text-sm">
               <input type="checkbox" checked={prevenir} onChange={(e) => setPrevenir(e.target.checked)} />
               {t("prevenir")}
+            </label>
+          )}
+
+          {choixDeLAuteur && (
+            <label className="flex items-center gap-2 text-sm" title={t("direction_peut_acceder_aide")}>
+              <input type="checkbox" checked={directionAccede} onChange={(e) => setDirectionAccede(e.target.checked)} />
+              {t("direction_peut_acceder")}
             </label>
           )}
 

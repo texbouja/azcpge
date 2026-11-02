@@ -73,6 +73,7 @@ export async function GET(request: NextRequest, contexte: Contexte) {
         retireeLe: pub.retireeLe,
         modifieeLe: pub.modifieeLe,
         prevenir: pub.prevenir,
+        directionAccede: pub.directionAccede,
         echec: ecrit ? pub.echec : null,
         classeIds: relations.classes.get(id) ?? [],
         droits: ecrit ? relations.droits.get(id) ?? [] : [],

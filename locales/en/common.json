@@ -4337,6 +4337,8 @@
     "programmer": "Schedule",
     "programmer_bouton": "Schedule",
     "prevenir": "Notify students by email",
+    "direction_peut_acceder": "The management may access",
+    "direction_peut_acceder_aide": "Unchecked: only the targeted students read it",
     "annuler": "Cancel",
     "enregistrer": "Save",
     "enregistre": "Saved",

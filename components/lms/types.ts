@@ -70,6 +70,8 @@ export interface Detail {
     retireeLe: string | null;
     modifieeLe: string | null;
     prevenir: boolean;
+    /** L'auteur la ferme à la direction (0.20.7). */
+    directionAccede: boolean;
     echec: string | null;
     classeIds: string[];
     droits: Array<{ adresse: string; acces: 'lecture' | 'ecriture' }>;
