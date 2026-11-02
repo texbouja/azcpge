@@ -22,10 +22,12 @@ export const ACCUEIL = '/accueil';
 
 /**
  * **Les écrans d'accueil** (chantier 0.12.1, Sadik, 7 oct.) — ce qu'on peut
- * choisir dans Paramètres › Mise en page, et rien d'autre. *Élèves* n'est
- * l'accueil que de l'administration.
+ * choisir dans Paramètres › Mise en page, et rien d'autre. **L'accueil**
+ * (0.08, Sadik, 2 nov.) l'est de chacun quand rien n'est choisi : il remonte
+ * ce qui concerne la personne. *Élèves* n'est proposé qu'à l'administration.
  */
 export const ECRANS_D_ACCUEIL = {
+  accueil: ACCUEIL,
   ma_semaine: '/sis/ma-semaine',
   taches: '/sis/taches',
   publications: '/lms',
@@ -38,24 +40,8 @@ export const ECRANS_D_ACCUEIL = {
 export type EcranDAccueil = keyof typeof ECRANS_D_ACCUEIL;
 
 /**
- * **L'accueil d'un rôle**, quand rien n'est choisi : *Élèves* pour
- * l'administration, *Mes classes* pour la scolarité, *Mes tâches* pour les
- * professeurs et colleurs, *Annonces* pour les élèves (0.34 ; *Publications*
- * avant). Le rôle le plus haut décide. Pur.
- */
-export function ecranParDefaut(roles: readonly string[]): EcranDAccueil {
-  if (roles.includes('admin')) return 'eleves';
-  if (roles.includes('superStaff') || roles.includes('staff')) return 'classes';
-  if (roles.includes('tutor')) return 'taches';
-  if (roles.includes('eleve')) return 'annonces';
-  return 'fiche';
-}
-
-/**
  * **La porte choisie** : l'écran d'accueil de la personne, s'il en est un ;
- * sinon la porte du socle (`/accueil`), qui mène à l'accueil de son rôle. Un
- * choix d'avant 0.12.1, hors de la liste, s'y perd : l'accueil du rôle le
- * remplace.
+ * sinon l'accueil (0.08). Un choix d'avant 0.12.1, hors de la liste, s'y perd.
  */
 export function accueilDe(choix: string | null | undefined): string {
   return choix && (Object.values(ECRANS_D_ACCUEIL) as string[]).includes(choix) ? choix : ACCUEIL;
@@ -64,11 +50,12 @@ export function accueilDe(choix: string | null | undefined): string {
 /**
  * **Un écran où l'on peut revenir** : un chemin du site, hors des pages de
  * passage — la connexion et son retour, une invitation (à usage unique), les
- * Paramètres, la console, la porte du socle. Y renvoyer mènerait à une page morte.
+ * Paramètres, la console. Y renvoyer mènerait à une page morte. L'accueil
+ * en est un depuis 0.08 : ce n'est plus une page de passage.
  */
 export function estUnePage(chemin: string): boolean {
   if (!chemin.startsWith('/') || chemin.startsWith('//')) return false;
-  return !/^\/(settings|login|admin|invitation|auth|setup|accueil)(\/|$|\?|#)/.test(sansLaLangue(chemin));
+  return !/^\/(settings|login|admin|invitation|auth|setup)(\/|$|\?|#)/.test(sansLaLangue(chemin));
 }
 
 /**

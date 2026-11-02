@@ -94,6 +94,7 @@
     "identite_oubli_retour": "Back to sign in"
   },
   "sidebar": {
+    "accueil": "Home",
     "visite": "Tour",
     "close": "Close",
     "compose": "Compose",
@@ -951,6 +952,7 @@
     "accueil": {
       "title": "Home page",
       "label": "Open on",
+      "accueil": "Home",
       "publications": "Publications",
       "annonces": "Announcements"
     },

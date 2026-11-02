@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ACCUEIL, accueilDe, ecranParDefaut, estUnePage, sansLaLangue } from '@/lib/accueil';
+import { ACCUEIL, accueilDe, estUnePage, sansLaLangue } from '@/lib/accueil';
 
 describe('accueilDe', () => {
-  it('rien de choisi : la porte, qui suit le rôle', () => {
+  it('rien de choisi : l’accueil (0.08)', () => {
     expect(accueilDe(null)).toBe(ACCUEIL);
     expect(accueilDe('')).toBe(ACCUEIL);
   });
@@ -18,24 +18,13 @@ describe('accueilDe', () => {
   });
 });
 
-describe('ecranParDefaut', () => {
-  it('le rôle le plus haut décide', () => {
-    expect(ecranParDefaut(['admin', 'staff'])).toBe('eleves');
-    expect(ecranParDefaut(['superStaff'])).toBe('classes');
-    expect(ecranParDefaut(['staff', 'tutor'])).toBe('classes');
-    expect(ecranParDefaut(['tutor'])).toBe('taches');
-    expect(ecranParDefaut(['eleve'])).toBe('annonces');
-    expect(ecranParDefaut([])).toBe('fiche');
-  });
-});
-
 describe('estUnePage', () => {
   it('les pages de passage ne sont pas des écrans où revenir', () => {
     expect(estUnePage('/login')).toBe(false);
     expect(estUnePage('/invitation/abc')).toBe(false);
     expect(estUnePage('/auth/callback')).toBe(false);
     expect(estUnePage('/settings')).toBe(false);
-    expect(estUnePage('/accueil')).toBe(false);
+    expect(estUnePage('/accueil')).toBe(true);
     expect(estUnePage('/sis/fiche')).toBe(true);
     expect(estUnePage('/')).toBe(true);
   });

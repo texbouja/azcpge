@@ -507,14 +507,15 @@ export function NavigationRail({
     >
       {(() => {
         const logoUrl = withBasePath(resolvedTheme === 'dark' ? (appLogoDarkUrl || appLogoLightUrl) : (appLogoLightUrl || appLogoDarkUrl));
+        // **Le logo du centre mène à l'accueil** (0.08).
         return logoUrl ? (
-          <div className="flex items-center justify-center py-3 px-1">
+          <Link href="/accueil" title={t("accueil")} aria-label={t("accueil")} className="flex items-center justify-center rounded-md py-3 px-1 hover:bg-muted">
             <img
               src={logoUrl}
               alt=""
               className="w-8 h-8 object-contain"
             />
-          </div>
+          </Link>
         ) : null;
       })()}
 

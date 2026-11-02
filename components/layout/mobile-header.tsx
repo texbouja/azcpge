@@ -1,6 +1,7 @@
 "use client";
 
-import { Menu, ArrowLeft, Plus, Search, X } from "lucide-react";
+import { Menu, ArrowLeft, Plus, Search, X, Home } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { useUIStore } from "@/stores/ui-store";
 import { useIsDesktop } from "@/hooks/use-media-query";
@@ -170,6 +171,15 @@ export function MobileHeader({
             opening the drawer. Last in this group so it sits on the far
             edge — opposite the menu button, and mirrored under RTL because
             the header is laid out with flex rather than fixed sides. */}
+        {/* L'accueil (0.08) : le rail, qui porte le logo, n'est pas au téléphone. */}
+        <Link
+          href="/accueil"
+          title={t('accueil')}
+          aria-label={t('accueil')}
+          className="flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <Home className="h-5 w-5" />
+        </Link>
         <Cloche variant="header" />
         <AccountSwitcher variant="header" />
       </div>
