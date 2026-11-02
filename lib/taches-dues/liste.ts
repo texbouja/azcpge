@@ -25,7 +25,7 @@ import type { RapportsDuColleur } from '@/lib/taches-dues/rapports';
 import type { CoursDuProgramme } from '@/lib/taches-dues/programme';
 import type { ProgrammeDeSimulation, SimulationDeLaPersonne } from '@/lib/taches-dues/simulations';
 
-export type GenreDeTache = 'appel' | 'cahier' | 'planches' | 'rapports' | 'programme' | 'simulation' | 'simulations' | 'reclamation' | 'sujet';
+export type GenreDeTache = 'appel' | 'cahier' | 'planches' | 'rapports' | 'programme' | 'simulation' | 'simulations' | 'reclamation' | 'sujet' | 'colle';
 export type Statut = 'a_venir' | 'ouverte' | 'en_retard' | 'terminee';
 
 export interface TacheDue {
@@ -43,6 +43,9 @@ export interface TacheDue {
   /** Le chemin du site qui la traite ; le retour à la liste y est joint. */
   lien: string;
   statut: Statut;
+  /** Une colle de l'élève (0.29.3) : sa salle, son colleur. */
+  salle?: string | null;
+  colleur?: string | null;
 }
 
 export const RETOUR = '/sis/taches';

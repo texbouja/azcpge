@@ -20,7 +20,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { Bandeau, type PersonneDuBandeau } from "@/components/accueil/bandeau";
 import { Fil, type CarteDuFil } from "@/components/accueil/fil";
-import { collesDeLEleve, courrierNonLu, tachesDuJour } from "@/components/accueil/composer";
+import { courrierNonLu, notesDeLEleve, tachesDuJour } from "@/components/accueil/composer";
 
 interface EntreeDuServeur {
   cle: string;
@@ -94,17 +94,17 @@ export function AccueilApp() {
       );
       // Les sources du SIS, par leurs routes : celles qu'on ouvre seulement.
       const jmap = useAuthStore.getState().client;
-      const [taches, colles, courrier] = await Promise.all([
+      const [taches, notes, courrier] = await Promise.all([
         session.ecrans.taches?.consulter ? tachesDuJour(ts) : Promise.resolve([]),
-        session.ecrans.mes_colles?.consulter ? collesDeLEleve(t, ts, avantSept(lu.maintenant)) : Promise.resolve({ aujourdhui: [], semaine: [] }),
+        session.ecrans.mes_colles?.consulter ? notesDeLEleve(t, avantSept(lu.maintenant)) : Promise.resolve([]),
         jmap ? courrierNonLu(jmap, lu.fuseau, new Date()) : Promise.resolve([]),
       ]);
       if (!vivant) return;
       // La visite précédente se lit avant d'être remplacée par celle-ci.
       const reglages = useSettingsStore.getState();
       setFil({
-        aujourdhui: [...taches, ...colles.aujourdhui].sort((a, b) => a.quand.localeCompare(b.quand)),
-        semaine: [...duServeur, ...colles.semaine, ...courrier].sort(parDate),
+        aujourdhui: taches.sort((a, b) => a.quand.localeCompare(b.quand)),
+        semaine: [...duServeur, ...notes, ...courrier].sort(parDate),
         maintenant: lu.maintenant,
         precedente: reglages.derniereVisiteAccueil,
       });

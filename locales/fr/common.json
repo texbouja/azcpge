@@ -5596,6 +5596,7 @@
     "journal_reclamation_close": "{qui} a clos la réclamation de {cible} — {libelle}",
     "tache_reclamation": "Réclamation",
     "tache_sujet": "Sujet proposé",
+    "tache_colle": "Colle",
     "journal_sorte_tipe": "TIPE",
     "journal_tipe_encadrement": "{qui} a confié {n, plural, one {# élève} other {# élèves}} à {encadrant} ({matiere}) au TIPE",
     "journal_tipe_decoche": "{qui} a retiré {n, plural, one {# élève} other {# élèves}} de l’encadrement TIPE",

@@ -29,6 +29,8 @@ import { dossierDuSujet } from '@/lib/lms/sujets-proposes';
 import { lesReclamations } from '@/lib/sis/reclamations';
 import { REGLAGES, apresLaMiseEnService } from '@/lib/taches-dues/reglages';
 import { statutPersonnel, tachesDeLaVue } from '@/lib/sis/taches-personnelles';
+import { collesDeLEleve } from '@/lib/lms/colles';
+import { tachesDesColles } from '@/lib/taches-dues/colles-de-l-eleve';
 import { logger } from '@/lib/logger';
 
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
@@ -79,7 +81,9 @@ export async function GET(request: NextRequest) {
     const semaines = [...new Set([semaine, jourDecale(semaine, -7), lundiDe(vueBornee.debut)])].filter((s) => !lancement || jourDecale(s, 7) > lancement);
     // Le programme des simulations (0.33) : à qui l'écrit, le superstaff.
     const programmeur = verdict.garde.ecrit('colloscope');
-    const [appels, cahier, planches, rapports, programme, personnelles, simulations, programmesDeSimulation] = await Promise.all([
+    // Les colles de l'élève (0.29.3) : celles de la vue, lues comme son écran *Colles* les lit.
+    const eleve = verdict.garde.peut('mes_colles', 'consulter');
+    const [appels, cahier, planches, rapports, programme, personnelles, simulations, programmesDeSimulation, colles] = await Promise.all([
       seancesDeLAppel(sql, bornes),
       seancesDuCahier(sql, bornes),
       collesAPlancher(sql, bornes),
@@ -91,11 +95,13 @@ export async function GET(request: NextRequest) {
       coursDuProgramme(sql, { semaine: suivante, annee: anneeScolaire(suivante), responsable: personneId }),
       tachesDeLaVue(base, personneId, vue, du, aujourdhui, maintenant),
       simulationsDeLaPersonne(sql, { depuis: bornes.depuis, jusqua: bornes.jusqua, personne: personneId }),
-      programmeur ? programmesDesSimulations(sql, { annee: anneeScolaire(suivante), semaine: suivante }) : Promise.resolve([])
+      programmeur ? programmesDesSimulations(sql, { annee: anneeScolaire(suivante), semaine: suivante }) : Promise.resolve([]),
+      eleve ? collesDeLEleve(base, personneId, vueBornee.debut, vueBornee.fin) : Promise.resolve([])
     ]);
 
     const taches = tachesDues({ appels, cahier, planches, rapports: rapports.flat(), programme, simulations, programmesDeSimulation }, { maintenant, fuseau, reglages: REGLAGES });
     const mur = heureMuraleDuCentre(maintenant, fuseau).replace('T', ' ');
+    taches.push(...tachesDesColles(colles, mur));
 
     return NextResponse.json({
       aujourdhui,

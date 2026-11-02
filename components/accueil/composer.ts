@@ -36,6 +36,8 @@ interface TacheDue {
   nombre: number | null;
   lien: string;
   statut: string;
+  salle?: string | null;
+  colleur?: string | null;
 }
 interface TachePersonnelle {
   id: string;
@@ -54,10 +56,10 @@ export async function tachesDuJour(ts: T): Promise<CarteDuFil[]> {
     .map(
       (d): CarteDuFil => ({
         cle: `tache:${d.cle}`,
-        genre: "tache",
+        genre: d.genre === "colle" ? "colle" : "tache",
         quand: d.heure ? `${d.jour}T${d.heure}` : d.jour,
         titre: ts(`tache_${d.genre}`),
-        details: [d.classe, d.matiere, d.nombre !== null && ts.has(`tache_${d.genre}_n`) ? ts(`tache_${d.genre}_n`, { n: d.nombre }) : null].filter((x): x is string => !!x),
+        details: [d.classe, d.matiere, d.salle, d.colleur, d.nombre !== null && ts.has(`tache_${d.genre}_n`) ? ts(`tache_${d.genre}_n`, { n: d.nombre }) : null].filter((x): x is string => !!x),
         lien: d.lien,
         marque: d.statut === "en_retard" ? ts("tache_statut_en_retard") : null,
       })
@@ -78,14 +80,6 @@ export async function tachesDuJour(ts: T): Promise<CarteDuFil[]> {
   return [...dues, ...siennes];
 }
 
-interface ColleDeLaSemaine {
-  id: string;
-  debut: string;
-  fin: string;
-  matiere: string | null;
-  salle: string | null;
-  colleur: string | null;
-}
 interface ColleNotee {
   id: string;
   jour: string;
@@ -96,26 +90,16 @@ interface ColleNotee {
   bareme: number;
 }
 
-const heure = (instant: string) => instant.replace(" ", "T").slice(11, 16);
 const NOTE = new Intl.NumberFormat("fr", { maximumFractionDigits: 2 });
 
-/** L'élève : ses colles d'aujourd'hui, et les notes de ses colles de la semaine. */
-export async function collesDeLEleve(t: T, ts: T, depuis: string): Promise<{ aujourdhui: CarteDuFil[]; semaine: CarteDuFil[] }> {
-  const r = await lire<{ aujourdhui: string; semaine: ColleDeLaSemaine[]; matieres: Array<{ matiere: string; colles: ColleNotee[] }> }>("/api/sis/mes-colles");
-  if (!r) return { aujourdhui: [], semaine: [] };
-  const aujourdhui = r.semaine
-    .filter((c) => c.debut.slice(0, 10) === r.aujourdhui)
-    .map(
-      (c): CarteDuFil => ({
-        cle: `colle:${c.id}`,
-        genre: "colle",
-        quand: `${r.aujourdhui}T${heure(c.debut)}`,
-        titre: c.matiere ?? ts("ecran_mes_colles"),
-        details: [`${heure(c.debut)}–${heure(c.fin)}`, c.salle, c.colleur].filter((x): x is string => !!x),
-        lien: "/sis/mes-colles",
-      })
-    );
-  const semaine = r.matieres.flatMap((m) =>
+/**
+ * L'élève : les notes de ses colles de la semaine. Ses colles du jour sont
+ * des tâches depuis 0.29.3 : elles arrivent par Mes tâches.
+ */
+export async function notesDeLEleve(t: T, depuis: string): Promise<CarteDuFil[]> {
+  const r = await lire<{ aujourdhui: string; matieres: Array<{ matiere: string; colles: ColleNotee[] }> }>("/api/sis/mes-colles");
+  if (!r) return [];
+  return r.matieres.flatMap((m) =>
     m.colles
       .filter((c) => c.jour >= depuis && c.jour <= r.aujourdhui && (c.absent || c.note !== null))
       .map(
@@ -129,7 +113,6 @@ export async function collesDeLEleve(t: T, ts: T, depuis: string): Promise<{ auj
         })
       )
   );
-  return { aujourdhui, semaine };
 }
 
 /**

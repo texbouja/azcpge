@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { BookOpen, CalendarClock, CalendarRange, Mic, ChevronLeft, ChevronRight, ClipboardCheck, FileText, ListChecks, Loader2, Plus, UserCheck, X, MessageSquareWarning, FileQuestion } from "lucide-react";
+import { BookOpen, CalendarClock, CalendarRange, Mic, ChevronLeft, ChevronRight, ClipboardCheck, FileText, ListChecks, Loader2, Plus, UserCheck, X, MessageSquareWarning, FileQuestion, Presentation } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -23,7 +23,7 @@ import { proposerDAnnuler } from "@/lib/annulable";
  * statut (0.29.1) ; les terminées restent, barrées, sauf à les masquer. Les
  * heures sont murales : elles se lisent telles qu'écrites, sans `Date`.
  */
-type Genre = "appel" | "cahier" | "planches" | "rapports" | "programme" | "simulation" | "simulations" | "reclamation" | "sujet";
+type Genre = "appel" | "cahier" | "planches" | "rapports" | "programme" | "simulation" | "simulations" | "reclamation" | "sujet" | "colle";
 type Statut = "a_venir" | "ouverte" | "en_retard" | "terminee";
 
 interface TacheDue {
@@ -36,6 +36,9 @@ interface TacheDue {
   nombre: number | null;
   lien: string;
   statut: Statut;
+  /** Une colle de l'élève (0.29.3). */
+  salle?: string | null;
+  colleur?: string | null;
 }
 
 interface TachePersonnelle {
@@ -70,6 +73,7 @@ const ICONES: Record<Genre, typeof UserCheck> = {
   simulations: CalendarRange,
   reclamation: MessageSquareWarning,
   sujet: FileQuestion,
+  colle: Presentation,
 };
 const MEMOIRE = "azcpge.sis.taches";
 const MEMOIRE_MASQUE = "azcpge.sis.taches.masquer";
@@ -346,6 +350,7 @@ function LigneDue({ tache: d, jourVisible, leJour }: { tache: TacheDue; jourVisi
         <span className={cn("flex min-w-0 flex-wrap items-center gap-x-3", terminee && "line-through")}>
           <span className="font-medium">{t(`tache_${d.genre}`)}</span>
           {(d.classe || d.matiere) && <span className="min-w-0 truncate">{[d.classe, d.matiere].filter(Boolean).join(" · ")}</span>}
+          {(d.salle || d.colleur) && <span className="min-w-0 truncate text-muted-foreground">{[d.salle, d.colleur].filter(Boolean).join(" · ")}</span>}
           {d.nombre !== null && <span className="tabular-nums text-muted-foreground">{t(`tache_${d.genre}_n`, { n: d.nombre })}</span>}
         </span>
         <span className="ms-auto flex items-center gap-2 text-xs tabular-nums text-muted-foreground">
