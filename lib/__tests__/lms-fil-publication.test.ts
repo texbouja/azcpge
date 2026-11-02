@@ -27,7 +27,7 @@ const pub: PublicationDroits = {
   matiereId: 'mathematiques',
   espace: null,
   publieeLe: new Date('2026-09-27T10:00:00Z'),
-  retireeLe: null
+  retireeLe: null, directionAccede: true
 };
 const relations = (fin = '2027-06-30'): Relations => ({
   classes: new Map(),

@@ -63,6 +63,12 @@ describe('droitsSurLAnnonce', () => {
   it("sans personne en base, le nom ne compte pas", () => {
     expect(droitsSurLAnnonce(lecteur({ personneId: null }), annonce({ personnes: ['e1'] }))).toEqual(RIEN);
   });
+
+  it('l’annonce d’une publication fermée à la direction (0.20.7) : ses élèves la lisent, la direction non', () => {
+    const fermee = annonce({ classes: ['mpsi1'], fermeeALaDirection: true });
+    expect(droitsSurLAnnonce(lecteur({ adresse: 'dir@mpstar.ma', tout: true, personneId: null }), fermee)).toEqual(RIEN);
+    expect(droitsSurLAnnonce(lecteur({ classes: new Set(['mpsi1']) }), fermee).lire).toBe(true);
+  });
 });
 
 describe('lienDeLAnnonce', () => {

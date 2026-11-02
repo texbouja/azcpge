@@ -153,6 +153,8 @@ export interface PublicationDroits {
   espace: string | null;
   publieeLe: Date | null;
   retireeLe: Date | null;
+  /** L'auteur la ferme à la direction, et à l'administrateur avec elle (0.20.7). */
+  directionAccede: boolean;
 }
 
 export interface Relations {
@@ -208,11 +210,19 @@ export function publieeAuxEleves(pub: PublicationDroits, relations: Relations): 
   return adresseeAuxEleves(pub.espace, (relations.classes.get(pub.id) ?? []).length, (relations.cohortes.get(pub.id) ?? []).length);
 }
 
-/** **Peut-il la modifier ?** L'auteur, un collègue désigné, un membre de l'espace ; l'administration, ce qui est publié aux élèves. */
+/**
+ * **Ouverte à la direction** (0.20.7) : publiée aux élèves, et que l'auteur
+ * ne lui a pas fermée. Ce que lit la direction ; ce que l'administrateur lit
+ * et corrige — il voit ce qu'elle voit (`FOUNDATIONS.md`, décision 8).
+ */
+export const ouverteALaDirection = (pub: PublicationDroits, relations: Relations): boolean =>
+  pub.directionAccede && publieeAuxEleves(pub, relations);
+
+/** **Peut-il la modifier ?** L'auteur, un collègue désigné, un membre de l'espace ; l'administration, ce qui lui est ouvert. */
 export function peutEcrire(acteur: Acteur, pub: PublicationDroits, relations: Relations): boolean {
   if (estArchivee(acteur, pub, relations)) return false;
-  // `sisadmin` voit pour corriger — ce qui est publié aux élèves, rien d'autre (0.02.7).
-  if (acteur.administrer && publieeAuxEleves(pub, relations)) return true;
+  // `sisadmin` voit pour corriger — ce qui est publié aux élèves et ouvert à la direction (0.02.7, 0.20.7).
+  if (acteur.administrer && ouverteALaDirection(pub, relations)) return true;
   if (pub.auteur === acteur.adresse) return true;
   if (pub.espace && acteur.espaces.some((e) => e.id === pub.espace)) return true;
   // L'encadrant d'une cohorte visée, quand elle lui donne `editer`.
@@ -224,8 +234,9 @@ export function peutEcrire(acteur: Acteur, pub: PublicationDroits, relations: Re
 export function peutLire(acteur: Acteur, pub: PublicationDroits, relations: Relations): boolean {
   if (peutEcrire(acteur, pub, relations)) return true;
   if (!pub.publieeLe || pub.retireeLe) return false;
-  // La direction lit ce qui est publié aux élèves — jamais les espaces entre professeurs (C3, 0.02.7).
-  if (acteur.tout && publieeAuxEleves(pub, relations)) return true;
+  // La direction lit ce qui est publié aux élèves — jamais les espaces entre professeurs (C3, 0.02.7),
+  // ni ce que l'auteur lui a fermé (0.20.7).
+  if (acteur.tout && ouverteALaDirection(pub, relations)) return true;
   if ((relations.droits.get(pub.id) ?? []).some((d) => d.adresse === acteur.adresse)) return true;
   if ((relations.cohortes.get(pub.id) ?? []).some((k) => acteur.cohortes.membre.has(k) || acteur.cohortes.animees.has(k))) return true;
   const visees = new Set(relations.classes.get(pub.id) ?? []);

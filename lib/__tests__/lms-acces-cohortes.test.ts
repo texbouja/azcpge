@@ -26,7 +26,7 @@ const pub: PublicationDroits = {
   matiereId: 'mathematiques',
   espace: null,
   publieeLe: new Date('2026-09-27T10:00:00Z'),
-  retireeLe: null
+  retireeLe: null, directionAccede: true
 };
 const relations: Relations = { classes: new Map(), droits: new Map(), cohortes: new Map([['p1', ['k1']]]) };
 

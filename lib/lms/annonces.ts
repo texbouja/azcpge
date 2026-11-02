@@ -51,6 +51,8 @@ export interface PublicDAnnonce {
   classes: string[];
   cohortes: string[];
   personnes: string[];
+  /** L'annonce d'une publication que l'auteur a fermée à la direction (0.20.7). */
+  fermeeALaDirection?: boolean;
 }
 
 export interface DroitsSurLAnnonce {
@@ -63,7 +65,7 @@ export function droitsSurLAnnonce(lecteur: Lecteur, annonce: PublicDAnnonce): Dr
   if (annonce.retireeLe) return { lire: false, ecrire: false, moderer: false };
   const auteur = annonce.auteur === lecteur.adresse;
   const lire =
-    lecteur.tout ||
+    (lecteur.tout && !annonce.fermeeALaDirection) ||
     auteur ||
     annonce.classes.some((c) => lecteur.classes.has(c)) ||
     annonce.cohortes.some((k) => lecteur.cohortes.has(k)) ||
@@ -105,13 +107,22 @@ export function gestesSurLAnnonce(lecteur: Lecteur, annonce: PublicDAnnonce & { 
   };
 }
 
+/** Hors l'annonce d'une publication que l'auteur a fermée à la direction (0.20.7). */
+function ouvertesALaDirection(base: Base): SQL | undefined {
+  return or(
+    isNull(lmsAnnonces.publicationId),
+    notInArray(lmsAnnonces.publicationId, base.select({ id: lmsPublications.id }).from(lmsPublications).where(eq(lmsPublications.directionAccede, false)))
+  );
+}
+
 /**
  * **La condition de lecture, en SQL** — la même que `droitsSurLAnnonce`, pour
- * ne lire en base que ce qui se montre. Le superStaff n'a pas de condition.
+ * ne lire en base que ce qui se montre. Le superStaff lit tout ce qui lui est
+ * ouvert, et ce qu'il atteint à un autre titre.
  */
 function lisiblesPar(base: Base, lecteur: Lecteur): SQL | undefined {
-  if (lecteur.tout) return undefined;
   const voies: SQL[] = [eq(lmsAnnonces.auteur, lecteur.adresse)];
+  if (lecteur.tout) voies.push(ouvertesALaDirection(base) as SQL);
   if (lecteur.classes.size) {
     voies.push(
       inArray(
@@ -147,7 +158,7 @@ function sansPublicationRetiree(base: Base): SQL | undefined {
   );
 }
 
-export type Annonce = typeof lmsAnnonces.$inferSelect & { classes: string[]; cohortes: string[]; personnes: string[] };
+export type Annonce = typeof lmsAnnonces.$inferSelect & { classes: string[]; cohortes: string[]; personnes: string[]; fermeeALaDirection?: boolean };
 
 /** Le public de quelques annonces, lu d'un coup. */
 export async function publicsDe(base: Base, ids: string[]): Promise<Map<string, Pick<Annonce, 'classes' | 'cohortes' | 'personnes'>>> {
@@ -341,8 +352,13 @@ export function valeursDuFiltre(facettes: Iterable<Facettes>): FiltreDuMur[] {
 export async function lireLAnnonce(base: Base, id: string): Promise<Annonce | null> {
   const [ligne] = await base.select().from(lmsAnnonces).where(eq(lmsAnnonces.id, id)).limit(1);
   if (!ligne) return null;
-  const publics = await publicsDe(base, [id]);
-  return { ...ligne, ...(publics.get(id) ?? { classes: [], cohortes: [], personnes: [] }) };
+  const [publics, [publication]] = await Promise.all([
+    publicsDe(base, [id]),
+    ligne.publicationId
+      ? base.select({ directionAccede: lmsPublications.directionAccede }).from(lmsPublications).where(eq(lmsPublications.id, ligne.publicationId)).limit(1)
+      : Promise.resolve([])
+  ]);
+  return { ...ligne, ...(publics.get(id) ?? { classes: [], cohortes: [], personnes: [] }), fermeeALaDirection: publication ? !publication.directionAccede : false };
 }
 
 /**

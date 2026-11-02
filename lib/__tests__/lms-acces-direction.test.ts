@@ -27,7 +27,7 @@ const sisadmin = acteur({ adresse: 'sisadmin@mpstar.ma', tout: true, administrer
 
 const base: PublicationDroits = {
   id: 'p', auteur: 'prof@mpstar.ma', annee: '2026-2027', matiereId: 'm', espace: null,
-  publieeLe: new Date('2026-10-04T10:00:00Z'), retireeLe: null
+  publieeLe: new Date('2026-10-04T10:00:00Z'), retireeLe: null, directionAccede: true
 };
 const aUneClasse: Relations = { classes: new Map([['p', ['c']]]), droits: new Map(), cohortes: new Map() };
 const aUneCohorte: Relations = { classes: new Map(), droits: new Map(), cohortes: new Map([['p', ['k']]]) };
@@ -69,5 +69,24 @@ describe('sisadmin', () => {
   it('un membre de l’espace le lit toujours', () => {
     const prof = acteur({ adresse: 'collegue@mpstar.ma', espaces: [{ id: 'maths-mpsi' }] as unknown as Acteur['espaces'] });
     expect(peutLire(prof, { ...base, espace: 'maths-mpsi' }, sansCible)).toBe(true);
+  });
+});
+
+// 0.20.7 : l'auteur ferme sa publication à la direction ; l'administrateur,
+// qui voit ce qu'elle voit, ne la lit plus non plus. Ses élèves, si.
+describe('fermée à la direction', () => {
+  const fermee = { ...base, directionAccede: false };
+  it('ni la direction ni sisadmin ne la lisent, ni ne la corrigent', () => {
+    expect(peutLire(direction, fermee, aUneClasse)).toBe(false);
+    expect(peutLire(sisadmin, fermee, aUneCohorte)).toBe(false);
+    expect(peutEcrire(sisadmin, fermee, aUneClasse)).toBe(false);
+  });
+  it('son auteur la lit et l’écrit', () => {
+    const auteur = acteur({ adresse: 'prof@mpstar.ma' });
+    expect(peutEcrire(auteur, fermee, aUneClasse)).toBe(true);
+  });
+  it('un membre de la direction qui l’atteint à un autre titre la lit', () => {
+    const nomme: Relations = { ...aUneClasse, droits: new Map([['p', [{ adresse: 'direction@mpstar.ma', acces: 'lecture' }]]]) };
+    expect(peutLire(direction, fermee, nomme)).toBe(true);
   });
 });

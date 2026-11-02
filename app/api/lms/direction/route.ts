@@ -60,6 +60,8 @@ export async function GET(request: NextRequest) {
             eq(lmsPublications.annee, annee),
             isNotNull(lmsPublications.publieeLe),
             isNull(lmsPublications.retireeLe),
+            // Ce que l'auteur a fermé à la direction n'y paraît pas (0.20.7).
+            eq(lmsPublications.directionAccede, true),
             // La période en heures du centre, convertie une fois en instants.
             gte(lmsPublications.publieeLe, instantDeLHeureMurale(`${du}T00:00`, acteur.fuseau)),
             lt(lmsPublications.publieeLe, instantDeLHeureMurale(`${decalerJour(au, 1)}T00:00`, acteur.fuseau))

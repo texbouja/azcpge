@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { lmsPieces, lmsPublications } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
-import { acteurDe, contexteDe, estArchivee, peutEcrire, peutLire, relationsDe, publieeAuxEleves } from '@/lib/lms/acces';
+import { acteurDe, contexteDe, estArchivee, peutEcrire, peutLire, relationsDe, ouverteALaDirection } from '@/lib/lms/acces';
 import { lireChamps, lireDroits, lirePieces } from '@/lib/lms/entree';
 import { lireNoeuds } from '@/lib/lms/fichiers';
 import {
@@ -205,7 +205,7 @@ export async function DELETE(request: NextRequest, contexte: Contexte) {
     if ('reponse' in c) return c.reponse;
     const { acteur, pub, garde } = c;
     // Supprimer revient à l'auteur, ou à l'administration sur ce qui est publié aux élèves (plan 0.20, § 5 ; 0.02.7).
-    if (pub.auteur !== acteur.adresse && !(acteur.administrer && publieeAuxEleves(pub, c.relations))) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+    if (pub.auteur !== acteur.adresse && !(acteur.administrer && ouverteALaDirection(pub, c.relations))) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
 
     await supprimerPublication(contexteDe(acteur), id);
     await tracer({
