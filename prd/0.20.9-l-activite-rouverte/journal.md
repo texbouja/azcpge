@@ -18,3 +18,10 @@ route refusait toute correction d'une activité passée sa fin. La réponse du
 se rouvrir, sa fin repoussée au-delà d'aujourd'hui. Le crayon paraît sur sa
 carte, et la modale entière s'y ouvre, plutôt qu'un écran de la seule
 période.
+
+**Contradiction — une archive rouverte gardait ses pièces en lecture.**
+`rabattreLesArchives` rabat le dossier **et** chaque pièce ; la première
+forme de `rouvrirLesArchives` ne rendait que le dossier. Les pièces
+reprennent désormais leur partage propre (titulaire, écriture). DS 2 et DS 3
+rouverts, puis repris dans la forme corrigée ; vérifié nœud par nœud.
+L'activité MP court jusqu'au 30 juin.

@@ -3,7 +3,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
 import { lmsPublications, lmsPublicationsCohortes } from '@/db/schema';
 import { type Droits, LECTURE, lirePartages, modifier, tousLesNoeuds } from '@/lib/lms/fichiers';
-import { appliquerLePartage, estVisible, type Contexte } from '@/lib/lms/publications';
+import { appliquerLePartage, estVisible, partageDe, type Contexte } from '@/lib/lms/publications';
 import { logger } from '@/lib/logger';
 
 type Base = PostgresJsDatabase<typeof schema>;
@@ -93,7 +93,7 @@ export async function rabattreLesArchives(ctx: Contexte, auteur: string, aujourd
 /**
  * **Rouvrir une archive** (0.20.9) — une activité dont la fin se repousse
  * au-delà d'aujourd'hui rend à ses publications rabattues leur partage
- * entier, auteur compris. Au nom du compte des tâches : l'auteur, passé en
+ * entier, auteur compris, pièces comprises. Au nom du compte des tâches : l'auteur, passé en
  * lecture, ne peut plus le reposer lui-même. Rend le nombre de publications
  * rouvertes.
  */
@@ -103,12 +103,19 @@ export async function rouvrirLesArchives(ctx: Contexte, cohorteId: string): Prom
     .from(lmsPublicationsCohortes)
     .where(eq(lmsPublicationsCohortes.cohorteId, cohorteId));
   const publications = await ctx.base
-    .select({ id: lmsPublications.id, publieeLe: lmsPublications.publieeLe, retireeLe: lmsPublications.retireeLe })
+    .select()
     .from(lmsPublications)
     .where(and(isNotNull(lmsPublications.partageArchiveLe), inArray(lmsPublications.id, liees)));
+  if (!publications.length) return 0;
+  const noeuds = await tousLesNoeuds(ctx.creds, ctx.lmsId);
   let faites = 0;
   for (const p of publications) {
     await appliquerLePartage(ctx, p.id, estVisible(p));
+    // Les pièces, rabattues avec le dossier, reprennent le leur : le titulaire et l'écriture (journal 0.20.1).
+    const pieces = arbreDe(noeuds, p.dossier as string).filter((id) => id !== p.dossier);
+    const partages = await lirePartages(ctx.creds, ctx.lmsId, pieces);
+    const { shareWith } = await partageDe(ctx, p, false);
+    await modifier(ctx.creds, ctx.lmsId, Object.fromEntries([...partages].filter(([, sw]) => Object.keys(sw).length > 0).map(([id]) => [id, { shareWith }])));
     await ctx.base.update(lmsPublications).set({ partageArchiveLe: null }).where(eq(lmsPublications.id, p.id));
     faites++;
   }
