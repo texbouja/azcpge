@@ -84,3 +84,19 @@ devient un tel compte : la mesure (lot 7) précède la bascule (lot 10).
 et tutoriels compris. Le fond : « la plateforme n'est pas un site web qui
 offre du contenu et le pérennise, c'est un espace de communication qui
 s'appuie sur les us du métier » — dans la suite de 0.20.7.
+
+## 3 nov. 2026 — lots 1 à 4
+
+**Relevé — la lenteur est la répétition.** Huit lectures entières à
+l'ouverture de *Files*, deux par navigation, pour un compte de deux nœuds ;
+`FileNode/changes` répond en 3 à 8 ms (`mesures.md`).
+
+**Contradiction — l'arbre de 0.20.8 « se retire » (plan, lot 4).** Sans les
+noms au-dessus, la direction verrait cinq dossiers TIPE nommés « 2026-2027 »
+côte à côte. Les noms des dossiers au-dessus d'une racine de la liste fermée
+restent, portés par la nouvelle route (`/api/fichiers/racines`) ;
+`/api/fichiers/chemins` se retire.
+
+**Contradiction — le compte des tâches est membre du Drive du centre.** Il
+y rédige (témoignages, sujets, Mur) : la liste fermée ne s'applique pas à
+lui.
