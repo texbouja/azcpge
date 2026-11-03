@@ -24,7 +24,8 @@ import { TexteDeMessage } from "@/components/fils/texte";
  * nature, et ses archives ; la route de gestion ne lui est pas ouverte.
  *
  * **La carte** (0.20.6) : une barre — le nom, le crayon ; un corps — la
- * fiche, puis les objectifs que l'auteur a écrits.
+ * fiche, puis les objectifs que l'auteur a écrits. Le crayon d'une archive
+ * la rouvre, sa fin repoussée (0.20.9).
  */
 type Cohorte = CohorteExistante & { serie: string; creePar: string; modifiable: boolean; retirable: boolean };
 
@@ -188,8 +189,7 @@ export function LmsCohortes({
               nom={c.nom}
               objectifs={c.objectifs ?? ""}
               outil={
-                c.modifiable &&
-                !archives && (
+                c.modifiable && (
                   <button
                     onClick={() => setEdite({ cohorte: c })}
                     title={ts("editer")}

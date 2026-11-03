@@ -1,9 +1,9 @@
-import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
-import { lmsPublications } from '@/db/schema';
+import { lmsPublications, lmsPublicationsCohortes } from '@/db/schema';
 import { type Droits, LECTURE, lirePartages, modifier, tousLesNoeuds } from '@/lib/lms/fichiers';
-import type { Contexte } from '@/lib/lms/publications';
+import { appliquerLePartage, estVisible, type Contexte } from '@/lib/lms/publications';
 import { logger } from '@/lib/logger';
 
 type Base = PostgresJsDatabase<typeof schema>;
@@ -88,4 +88,29 @@ export async function rabattreLesArchives(ctx: Contexte, auteur: string, aujourd
   } finally {
     enCours.delete(auteur);
   }
+}
+
+/**
+ * **Rouvrir une archive** (0.20.9) — une activité dont la fin se repousse
+ * au-delà d'aujourd'hui rend à ses publications rabattues leur partage
+ * entier, auteur compris. Au nom du compte des tâches : l'auteur, passé en
+ * lecture, ne peut plus le reposer lui-même. Rend le nombre de publications
+ * rouvertes.
+ */
+export async function rouvrirLesArchives(ctx: Contexte, cohorteId: string): Promise<number> {
+  const liees = ctx.base
+    .select({ id: lmsPublicationsCohortes.publicationId })
+    .from(lmsPublicationsCohortes)
+    .where(eq(lmsPublicationsCohortes.cohorteId, cohorteId));
+  const publications = await ctx.base
+    .select({ id: lmsPublications.id, publieeLe: lmsPublications.publieeLe, retireeLe: lmsPublications.retireeLe })
+    .from(lmsPublications)
+    .where(and(isNotNull(lmsPublications.partageArchiveLe), inArray(lmsPublications.id, liees)));
+  let faites = 0;
+  for (const p of publications) {
+    await appliquerLePartage(ctx, p.id, estVisible(p));
+    await ctx.base.update(lmsPublications).set({ partageArchiveLe: null }).where(eq(lmsPublications.id, p.id));
+    faites++;
+  }
+  return faites;
 }
