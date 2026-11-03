@@ -1,6 +1,6 @@
 # 0.20.8 — L'arbre de la direction
 
-**À discuter — rien n'est implémenté.**
+**Tranché le 3 nov. ; le moyen a changé à l'examen (§ 3).**
 
 Sadik, 3 nov. 2026 : « La Direction voit maintenant des dizaines de dossiers
 dans *Partagés avec moi*, dont beaucoup avec le même nom (Colles par
@@ -39,26 +39,39 @@ Partagés avec moi
 └── Témoignages
 ```
 
-**Le moyen** : la direction reçoit la lecture des dossiers qui mènent à ce
-qu'on lui partage déjà — le professeur, la matière, la catégorie, et la
-tête `professeurs` (de même `eleves`). Elle ne voit rien de plus : chaque
-nœud de ces dossiers porte son propre partage, qui ne s'hérite pas.
-Éprouvé sur le relevé : partager la tête `professeurs` **n'exposerait
-aucun nœud** (0 dossier, 0 fichier) ; une publication fermée à la
-direction (0.20.7), un brouillon, un espace entre professeurs restent
-invisibles.
+**Le moyen** : le socle nomme à *Files* les dossiers qui mènent à ce que
+la personne lit déjà (`/api/fichiers/chemins`), et *Files* les montre en
+dossiers qu'on traverse, sans droit d'y écrire ni d'y partager. **Aucun
+partage ne change dans Stalwart.** Le socle vérifie par les droits de la
+personne ce qu'elle lit, et n'emprunte le compte des tâches que pour les noms
+au-dessus. L'arbre vaut pour tous : un élève y retrouve aussi le chemin de ce
+qu'on lui partage.
 
-## 3. Comment il se tient
+Relevé du 3 nov., par simulation : 386 nœuds lisibles par la direction,
+69 racines avant, **5 après** — `Programmes`, `Témoignages`,
+`Sujets de concours`, `professeurs`, `eleves`.
 
-- **Un calcul, pas des retouches** : l'arbre de la direction se déduit de
-  ce qui lui est ouvert — les publications ouvertes (la base), les *Colles*
-  des professeurs, les TIPE — ; les dossiers sur le chemin reçoivent sa
-  lecture, ceux qui ne mènent plus à rien la perdent.
-- **Quand** : à chaque partage qui change (publier, retirer, fermer à la
-  direction), et dans la tâche de la nuit, qui rattrape.
-- **La première fois** : la même tâche, lancée une fois, sur les 382 nœuds.
+## 3. Ce qui a été écarté
+
+**Donner à la direction la lecture des dossiers parents** — le premier
+moyen de ce plan. Un nœud sans partage propre hérite de celui de son
+parent : tout ce qu'un professeur déposerait ensuite à la main dans son
+dossier ou sa matière serait lu par la direction, jusqu'au prochain
+recalcul, ce que 0.20.7 a précisément voulu lui fermer.
 
 ## 4. Les questions
+
+Réponses de Sadik, 3 nov. :
+
+1. **Les noms** : des espaces dans un nom logique, oui ; pas dans un nom
+   qui sert aux chemins et aux adresses. Les noms des dossiers font les
+   adresses de *Files* (`/files/_partages/professeurs/boujaida_sadik/…`) :
+   ils restent tels quels.
+2. **La porte** : tue.
+3. **La racine de *Mes fichiers*** : les dossiers partagés y restent, dans
+   sa rubrique *Partagés avec moi* — cinq au lieu de soixante.
+
+Les questions posées :
 
 1. **Les noms des dossiers de professeurs** sont des identifiants
    (`boujaida_sadik`). Les renommer en « BOUJAIDA Sadik » touche le Drive
