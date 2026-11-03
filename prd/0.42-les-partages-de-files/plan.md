@@ -135,7 +135,7 @@ question 1).
 | pièces du cahier de textes → direction | `lib/lms/cahier-pieces.ts` | la direction, au cahier | **retiré** ; servi par le socle |
 | `Programmes`, `Témoignages`, `Sujets de concours` → promotions, professeurs, direction | `tenirLaRacine` | élèves et professeurs, au Mur — et dans *Files* | question 4 |
 | `eleves/<élève>/TIPE/<année>` → l'élève en écriture, l'encadrant, la direction | `lib/sis/tipe-dossiers.ts` | l'élève y dépose **dans *Files*** | question 5 |
-| archives | `lib/lms/archives.ts` | à relever au lot 1 | à relever |
+| une archive, en lecture pour tous | `rabattreLesArchives` (`lib/lms/archives.ts`) | auteur et destinataires d'une activité passée | **retiré** : la règle se tient en base ; 0.20.9 corrige d'abord la réouverture |
 
 Le lot 1 complète ce tableau par un relevé du Drive : chaque nœud partagé,
 son partage, la règle qui l'a posé ; un nœud qu'aucune règle n'explique est
