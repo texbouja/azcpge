@@ -44,3 +44,16 @@ retirés.
 
 **Non mesuré** : un élève et la direction, qui reçoivent le Drive du centre
 — aucun compte de recette n'en reçoit ; à leurs appareils.
+
+## Après la fenêtre de fraîcheur (4 nov. 2026)
+
+La vidéo de Sadik (3 nov.) : le volet suivait le clic de 1,5 à 2 s, chaque
+navigation demandant encore `FileNode/changes` à chaque compte, l'un après
+l'autre. Une liste vérifiée depuis moins de 30 s sert désormais sans appel.
+
+`recette.scolarite@`, ouvrir *Contenu* puis revenir, trois tours :
+
+| | temps | appels `FileNode` |
+| --- | --- | --- |
+| ouvrir *Contenu* | 60 à 78 ms | 0 |
+| revenir à la racine | 56 à 71 ms | 0 |
