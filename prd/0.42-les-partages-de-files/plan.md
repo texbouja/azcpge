@@ -186,6 +186,17 @@ ce qu'on leur a partagé dans *Files*.
    partage *Files*, entre l'élève, son encadrant et la direction. Le garder
    tel quel, mais le ranger dans le compte de l'élève, partagé par lui ?
 
+6. **Les partages d'écriture** (audit, § 1.3) : l'auteur, le colleur, le
+   co-auteur, l'élève écrivent avec leurs propres droits. Les garder comme
+   partages *Files* explicites, ou faire écrire le socle après ses règles,
+   comme le Mur ?
+7. **Stalwart 1.0** (audit, § 3.2) : la refonte se bâtit-elle sur 0.16, ou
+   attend-elle la migration ?
+
+L'audit du 3 nov. (`audit.md`) précise les questions 3 et 4 : un espace
+d'équipe peut être le Drive d'un groupe Stalwart ; témoignages et sujets de
+concours n'ont pas d'autre source que *Files*.
+
 ## 6. Les lots
 
 1. **Le relevé et la mesure** : le tableau du § 3 complet, nœud par nœud ;

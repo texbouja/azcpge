@@ -14,3 +14,18 @@ retirer son partage). Chaque correctif en déplaçait l'effet ailleurs.
 **Question — cinq points avant tout code** (plan, § 5) : où vivent les
 fichiers publiés, les collègues en écriture, les espaces communs, la
 bibliothèque du centre, le dossier TIPE. Posées à Sadik.
+
+**Question — l'audit d'abord** (Sadik, 3 nov.) : aucun écran privé de son
+contenu, aucune perte, les décisions croisées avec la doc, les capacités
+bureautiques poussées. Rendu : `audit.md`.
+
+**Contradiction — le plan sous-estimait l'écriture.** L'auteur publie, le
+colleur dépose, l'élève dépose son TIPE avec leurs propres droits Stalwart :
+retirer ces partages arrête la publication (audit, § 1.3). Question 6.
+
+**Contradiction — dix fichiers sans ligne en base**, dans des dossiers de
+publication orphelins (audit, § 2). Une bascule qui reconstruirait le Drive
+depuis la base les effacerait : rien ne se supprime.
+
+**Relevé — le brouillon JMAP FileNode ne se lit pas** (IETF, 403, toutes
+versions) ; le source et les tests de Stalwart `v0.16.24` en tiennent lieu.
