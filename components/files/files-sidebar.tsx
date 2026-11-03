@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu";
 import { useContextMenu } from "@/hooks/use-context-menu";
 import { cn } from "@/lib/utils";
-import { SEGMENT_PARTAGES, type FileResource } from "@/stores/file-store";
+import { PARTAGES, SEGMENT_PARTAGES, type FileResource } from "@/stores/file-store";
 import { getFileIconByName } from "@/components/files/file-icons";
 import { anchorEvent, isInternalDrag, readDraggedNames } from "@/components/files/file-item-parts";
 
@@ -247,8 +247,6 @@ export function FilesSidebar({
 
   const rootFolders = childrenByParent.get(null) ?? [];
   const sharedFolders = sharedRoots.filter((r) => r.isDirectory);
-  // **Un fichier partagé seul** (2 nov.) : il n'a pas de dossier où paraître ; il se liste ici, et s'ouvre comme un récent.
-  const sharedFiles = sharedRoots.filter((r) => !r.isDirectory);
   const recent = recentFiles.slice(0, RECENT_LIMIT);
   const menuTarget = itemMenu.contextMenu.isOpen ? itemMenu.contextMenu.data : null;
   const run = (action: () => void) => {
@@ -369,25 +367,30 @@ export function FilesSidebar({
           </div>
         )}
 
+        {/* **« Partagés avec moi » s'ouvre** (3 nov.) : comme dans tout service de fichiers, la liste de ce
+            qu'on me partage — dossiers et fichiers. La flèche déplie l'arbre de ses dossiers. */}
         {sharedRoots.length > 0 && (
           <div className="mt-3" role="tree" aria-label={t("shared_with_me")}>
-            {sectionHeader("shared", t("shared_with_me"), <Share2 className="w-3 h-3 text-muted-foreground" />)}
-            {!collapsed.shared && sharedFolders.map((folder) => renderFolder(folder, `/${SEGMENT_PARTAGES}`, 1))}
-            {!collapsed.shared && sharedFiles.map((fichier) => (
-              <button
-                key={fichier.id}
-                type="button"
-                onClick={() => onOpenRecent(fichier.id)}
-                className={rowClass(false, false)}
-                style={{ ...ROW_STYLE, paddingInlineStart: "26px" }}
-                title={fichier.name}
-              >
-                <span className="w-4 h-4 shrink-0 flex items-center justify-center [&>svg]:w-4 [&>svg]:h-4">
-                  {getFileIconByName(fichier.name, "sm")}
-                </span>
-                <span className="truncate">{fichier.name}</span>
+            <div className={cn(rowClass(currentPath === `/${SEGMENT_PARTAGES}`, false), "gap-0 pe-1")} style={ROW_STYLE}>
+              {sharedFolders.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => toggleSection("shared")}
+                  aria-expanded={!collapsed.shared}
+                  aria-label={t("shared_with_me")}
+                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded hover:bg-muted"
+                >
+                  {collapsed.shared ? <ChevronRight className="w-3 h-3 rtl:rotate-180" /> : <ChevronDown className="w-3 h-3" />}
+                </button>
+              ) : (
+                <span className="w-5 shrink-0" />
+              )}
+              <button type="button" onClick={() => onNavigate(`/${SEGMENT_PARTAGES}`, PARTAGES)} className="flex min-w-0 flex-1 items-center gap-2 text-start">
+                <Share2 className="w-4 h-4 shrink-0" />
+                <span className="truncate">{t("shared_with_me")}</span>
               </button>
-            ))}
+            </div>
+            {!collapsed.shared && sharedFolders.map((folder) => renderFolder(folder, `/${SEGMENT_PARTAGES}`, 1))}
           </div>
         )}
 
