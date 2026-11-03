@@ -707,7 +707,9 @@ export const useFileStore = create<FileState>((set, get) => ({
   },
 
   refresh: async () => {
-    const { currentParentId, navigate, pathStack } = get();
+    const { client, currentParentId, navigate, pathStack } = get();
+    // *Actualiser*, et chaque geste qui change Files : la liste se relit.
+    client?.invalidateFileNodes?.();
     const currentEntry = pathStack[pathStack.length - 1];
     await navigate(currentParentId, currentEntry?.name);
   },

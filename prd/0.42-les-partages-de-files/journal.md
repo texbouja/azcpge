@@ -100,3 +100,12 @@ restent, portés par la nouvelle route (`/api/fichiers/racines`) ;
 **Contradiction — le compte des tâches est membre du Drive du centre.** Il
 y rédige (témoignages, sujets, Mur) : la liste fermée ne s'applique pas à
 lui.
+
+**Contradiction — « une navigation où rien n'a changé ne fait aucun
+appel » (plan, § 4) n'était pas tenu.** La vidéo de Sadik (3 nov., 22 h 53) :
+le volet suit le clic de 1,5 à 2 s. Chaque navigation demandait encore
+`FileNode/changes`, compte après compte, aller-retour par aller-retour
+depuis son poste. La poussée ne couvre que le compte personnel (SSE) ;
+les comptes partagés ne s'y annoncent pas. D'où : une liste vérifiée il y a
+moins de 30 s sert sans appel ; ses propres `FileNode/set` et `/copy`, la
+poussée et *Actualiser* l'oublient ; les comptes se lisent en parallèle.

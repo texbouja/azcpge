@@ -454,6 +454,8 @@ export interface IJMAPClient {
   listFileNodes(parentId: string | null): Promise<FileNode[]>;
   listAllFileNodes(): Promise<FileNode[]>;
   listAllFileNodesAcrossAccounts(): Promise<FileNode[]>;
+  /** Oublie les listes de nœuds gardées (0.42, lot 3) : la suivante relit. */
+  invalidateFileNodes?(accountId?: string): void;
   getFileNodes(ids: string[] | null, properties?: string[]): Promise<FileNode[]>;
   createFileDirectory(name: string, parentId: string | null): Promise<FileNode>;
   createFileNode(name: string, blobId: string, type: string, size: number, parentId: string | null): Promise<FileNode>;

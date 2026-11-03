@@ -1364,6 +1364,13 @@ export class JMAPClient implements IJMAPClient {
     if (!this.apiUrl) {
       throw new Error('Not connected. Call connect() first.');
     }
+    // Ce qu'on change soi-même dans Files se relit aussitôt (0.42, lot 3).
+    for (const [method, args] of methodCalls) {
+      if (method === "FileNode/set" || method === "FileNode/copy") {
+        this.invalidateFileNodes(typeof args.accountId === "string" ? args.accountId : undefined);
+        if (typeof args.fromAccountId === "string") this.invalidateFileNodes(args.fromAccountId);
+      }
+    }
 
     const requestBody = {
       using: using || (hasSubmissionMethod(methodCalls) ? [...SUBMISSION_USING] : ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"]),
@@ -7410,9 +7417,20 @@ export class JMAPClient implements IJMAPClient {
    * `FileNode/changes` dit s'il a bougé depuis, en quelques millisecondes, et
    * la liste ne se relit que si oui. L'état se prend avant la lecture : un
    * changement survenu pendant elle se verra au tour suivant. Deux demandes
-   * simultanées partagent la même lecture.
+   * simultanées partagent la même lecture. **Vérifiée il y a moins de
+   * 30 secondes, elle sert sans aucun appel** : ses propres modifications
+   * (`FileNode/set`, `FileNode/copy`), la poussée et *Actualiser* l'oublient
+   * aussitôt ; ce qu'un autre change paraît au plus tard à la vérification
+   * suivante.
    */
-  private fileNodeCache = new Map<string, { state: string; nodes: FileNode[] }>();
+  private static readonly FILE_NODES_FRESH = 30_000;
+  private fileNodeCache = new Map<string, { state: string; nodes: FileNode[]; seen: number }>();
+
+  /** Oublie les listes gardées — d'un compte, ou toutes. */
+  invalidateFileNodes(accountId?: string): void {
+    if (!accountId) return this.fileNodeCache.clear();
+    for (const key of [...this.fileNodeCache.keys()]) if (key === accountId || key.startsWith(`${accountId}|`)) this.fileNodeCache.delete(key);
+  }
   private fileNodeReads = new Map<string, Promise<FileNode[]>>();
 
   private fileNodesGardes(key: string, accountId: string, read: () => Promise<FileNode[]>): Promise<FileNode[]> {
@@ -7420,11 +7438,13 @@ export class JMAPClient implements IJMAPClient {
     if (pending) return pending;
     const run = (async () => {
       const kept = this.fileNodeCache.get(key);
+      if (kept && Date.now() - kept.seen < JMAPClient.FILE_NODES_FRESH) return kept.nodes;
       if (kept) {
         try {
           const response = await this.request([["FileNode/changes", { accountId, sinceState: kept.state, maxChanges: 1 }, "c"]], this.fileUsing());
           const [name, changes] = response.methodResponses?.[0] ?? [];
           if (name === "FileNode/changes" && !changes.hasMoreChanges && !changes.created?.length && !changes.updated?.length && !changes.destroyed?.length) {
+            kept.seen = Date.now();
             return kept.nodes;
           }
         } catch {
@@ -7440,7 +7460,7 @@ export class JMAPClient implements IJMAPClient {
         // Sans état, rien ne se garde.
       }
       const nodes = await read();
-      if (state) this.fileNodeCache.set(key, { state, nodes });
+      if (state) this.fileNodeCache.set(key, { state, nodes, seen: Date.now() });
       else this.fileNodeCache.delete(key);
       return nodes;
     })().finally(() => this.fileNodeReads.delete(key));
@@ -7578,9 +7598,8 @@ export class JMAPClient implements IJMAPClient {
   async listAllFileNodesAcrossAccounts(): Promise<FileNode[]> {
     const primaryId = this.getFilesAccountId();
     const accountIds = this.getFilesCapableAccountIds();
-    const all: FileNode[] = [];
-
-    for (const accountId of accountIds) {
+    // Les comptes en parallèle (0.42, lot 3), dans leur ordre.
+    const parAccount = await Promise.all(accountIds.map(async (accountId): Promise<FileNode[]> => {
       const isPrimary = accountId === primaryId;
       const account = this.accounts[accountId];
       try {
@@ -7603,11 +7622,13 @@ export class JMAPClient implements IJMAPClient {
         }));
         const shown = [...listed, ...(restreint ? ancetresDuCentre(centre, accountId, accountName) : [])];
         // *Partagés avec moi*, rangé par propriétaire (0.42, lot 4).
-        all.push(...(isPrimary ? shown : rangerParProprietaire(accountId, accountName, !!centre && centre.compte === accountId, shown)));
+        return isPrimary ? shown : rangerParProprietaire(accountId, accountName, !!centre && centre.compte === accountId, shown);
       } catch (error) {
         console.error(`[Files] Failed to fetch FileNodes for account ${accountId}:`, error);
+        return [];
       }
-    }
+    }));
+    const all = parAccount.flat();
 
     return all;
   }
@@ -8121,6 +8142,9 @@ export class JMAPClient implements IJMAPClient {
     if (eventType === 'state' && dataLines.length > 0) {
       try {
         const change = JSON.parse(dataLines.join('\n')) as StateChange;
+        for (const [accountId, types] of Object.entries(change.changed ?? {})) {
+          if (types && "FileNode" in types) this.invalidateFileNodes(accountId);
+        }
         this.stateChangeCallback?.(change);
       } catch {
         // Malformed SSE data - ignore
