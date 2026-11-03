@@ -17,7 +17,7 @@ import { findTasksOnlyCalendarIds, isTaskLikeObject, type ScannedCalendarObject 
 import { DEFAULT_CALENDAR_COMPONENTS, mkCalendarCollection, newCalendarCollectionName } from "@/lib/webdav/calendar-collection";
 import { sanitizeDisplayName, splitMailbox } from "@/lib/rfc5322-mailbox";
 import { decodeFileNodeName } from "./filenode-name";
-import { completerLesChemins } from "@/lib/files/chemins-du-navigateur";
+import { ancetresDuCentre, racinesDuCentre } from "@/lib/files/racines-du-navigateur";
 import { getEffectiveTimeZone } from "@/lib/timezone";
 import { buildEmailSort, compareEmails, hasKeywordLevels, type KeywordSortPolarity, type SortLevel } from "@/lib/message-list-order";
 import { toInertBlob } from "@/lib/file-preview";
@@ -7404,6 +7404,38 @@ export class JMAPClient implements IJMAPClient {
   }
 
   /**
+   * Les nœuds de quelques sous-arbres d'un compte, racines comprises :
+   * `FileNode/query` par `ancestorId` (Stalwart v0.16.24), quelques appels
+   * par requête.
+   */
+  private async fetchFileNodesBelow(accountId: string, roots: string[]): Promise<FileNode[]> {
+    if (!roots.length) return [];
+    const properties = JMAPClient.FILE_NODE_PROPERTIES;
+    const calls: JMAPMethodCall[] = [["FileNode/get", { accountId, ids: roots, properties }, "r"]];
+    roots.forEach((root, i) => {
+      calls.push(["FileNode/query", { accountId, filter: { ancestorId: root }, limit: FILE_NODE_QUERY_PAGE }, `q${i}`]);
+      calls.push(["FileNode/get", { accountId, "#ids": { resultOf: `q${i}`, name: "FileNode/query", path: "/ids" }, properties }, `g${i}`]);
+    });
+    const known = new Map<string, FileNode>();
+    // Une requête et ses renvois restent ensemble : une paire query/get ne se coupe pas.
+    const perRequest = Math.max(2, this.getMaxCallsInRequest() - (this.getMaxCallsInRequest() % 2));
+    const groups: JMAPMethodCall[][] = [[calls[0]]];
+    for (let i = 1; i < calls.length; i += 2) {
+      const last = groups[groups.length - 1];
+      if (last.length + 2 > perRequest) groups.push([]);
+      groups[groups.length - 1].push(calls[i], calls[i + 1]);
+    }
+    for (const group of groups) {
+      const response = await this.request(group, this.fileUsing());
+      for (const [name, result] of response.methodResponses || []) {
+        if (name === "error") throw new Error(result?.description || "FileNode listing failed");
+        if (name === "FileNode/get") for (const node of (result.list || []) as FileNode[]) known.set(node.id, node);
+      }
+    }
+    return [...known.values()];
+  }
+
+  /**
    * Every raw FileNode of one account, past the server's /get ceiling.
    *
    * `FileNode/get { ids: null }` stops at maxObjectsInGet (500 by default) and
@@ -7507,7 +7539,12 @@ export class JMAPClient implements IJMAPClient {
       const isPrimary = accountId === primaryId;
       const account = this.accounts[accountId];
       try {
-        const nodes = await this.fetchAllFileNodes(accountId);
+        // Du Drive du centre, la liste fermée seule (0.42, lot 2).
+        const centre = isPrimary ? null : await racinesDuCentre();
+        const restreint = !!centre && centre.compte === accountId;
+        const nodes = restreint
+          ? await this.fetchFileNodesBelow(accountId, centre.racines)
+          : await this.fetchAllFileNodes(accountId);
         const accountName = account?.name || (isPrimary ? this.username : accountId);
         const listed = nodes.map((node): FileNode => ({
           ...withDecodedName(node),
@@ -7519,8 +7556,7 @@ export class JMAPClient implements IJMAPClient {
           accountName,
           isShared: !isPrimary,
         }));
-        // Le chemin de ce qu'on me partage dans le Drive du centre (0.20.8).
-        all.push(...(isPrimary ? listed : await completerLesChemins(accountId, accountName, listed)));
+        all.push(...listed, ...(restreint ? ancetresDuCentre(centre, accountId, accountName) : []));
       } catch (error) {
         console.error(`[Files] Failed to fetch FileNodes for account ${accountId}:`, error);
       }
