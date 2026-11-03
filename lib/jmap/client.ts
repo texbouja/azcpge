@@ -7399,8 +7399,52 @@ export class JMAPClient implements IJMAPClient {
    * single root file).
    */
   async listAllFileNodes(): Promise<FileNode[]> {
-    const nodes = await this.fetchAllFileNodes(this.getFilesAccountId());
+    const accountId = this.getFilesAccountId();
+    const nodes = await this.fileNodesGardes(accountId, accountId, () => this.fetchAllFileNodes(accountId));
     return nodes.map(withDecodedName);
+  }
+
+  /**
+   * **La liste gardée** (0.42, lot 3) — un compte se lit une fois ; ensuite,
+   * `FileNode/changes` dit s'il a bougé depuis, en quelques millisecondes, et
+   * la liste ne se relit que si oui. L'état se prend avant la lecture : un
+   * changement survenu pendant elle se verra au tour suivant. Deux demandes
+   * simultanées partagent la même lecture.
+   */
+  private fileNodeCache = new Map<string, { state: string; nodes: FileNode[] }>();
+  private fileNodeReads = new Map<string, Promise<FileNode[]>>();
+
+  private fileNodesGardes(key: string, accountId: string, read: () => Promise<FileNode[]>): Promise<FileNode[]> {
+    const pending = this.fileNodeReads.get(key);
+    if (pending) return pending;
+    const run = (async () => {
+      const kept = this.fileNodeCache.get(key);
+      if (kept) {
+        try {
+          const response = await this.request([["FileNode/changes", { accountId, sinceState: kept.state, maxChanges: 1 }, "c"]], this.fileUsing());
+          const [name, changes] = response.methodResponses?.[0] ?? [];
+          if (name === "FileNode/changes" && !changes.hasMoreChanges && !changes.created?.length && !changes.updated?.length && !changes.destroyed?.length) {
+            return kept.nodes;
+          }
+        } catch {
+          // Sans réponse, la liste se relit.
+        }
+      }
+      let state: string | null = null;
+      try {
+        const response = await this.request([["FileNode/get", { accountId, ids: [], properties: ["id"] }, "s"]], this.fileUsing());
+        const [name, result] = response.methodResponses?.[0] ?? [];
+        if (name === "FileNode/get" && typeof result?.state === "string") state = result.state;
+      } catch {
+        // Sans état, rien ne se garde.
+      }
+      const nodes = await read();
+      if (state) this.fileNodeCache.set(key, { state, nodes });
+      else this.fileNodeCache.delete(key);
+      return nodes;
+    })().finally(() => this.fileNodeReads.delete(key));
+    this.fileNodeReads.set(key, run);
+    return run;
   }
 
   /**
@@ -7543,8 +7587,8 @@ export class JMAPClient implements IJMAPClient {
         const centre = isPrimary ? null : await racinesDuCentre();
         const restreint = !!centre && centre.compte === accountId;
         const nodes = restreint
-          ? await this.fetchFileNodesBelow(accountId, centre.racines)
-          : await this.fetchAllFileNodes(accountId);
+          ? await this.fileNodesGardes(`${accountId}|${centre.racines.join(",")}`, accountId, () => this.fetchFileNodesBelow(accountId, centre.racines))
+          : await this.fileNodesGardes(accountId, accountId, () => this.fetchAllFileNodes(accountId));
         const accountName = account?.name || (isPrimary ? this.username : accountId);
         const listed = nodes.map((node): FileNode => ({
           ...withDecodedName(node),
