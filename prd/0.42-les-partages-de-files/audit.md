@@ -94,7 +94,9 @@ Les dix orphelins : des dossiers de publication sans ligne en base —
 `DS 2 (2)` (le même devoir, trois fois, le 10 oct.),
 `communs/maths-mp/DS/Proposition de DS` (trois PDF, 23 oct.),
 `communs/physique-mp/DL/Mec sup et spe` (25 oct.). Rien ne les montre ; une
-refonte qui reconstruirait le Drive depuis la base les effacerait. **Règle de
+refonte qui reconstruirait le Drive depuis la base les effacerait. *Proposition
+de DS* était une vraie publication, supprimée par son auteur le 23 oct. : elle
+a repris sa place le 3 nov. (`docs/misuse/2026-10-23-…`). **Règle de
 la bascule : rien ne se supprime ; ce qu'aucune ligne n'explique se range à
 part, et Sadik décide.**
 
