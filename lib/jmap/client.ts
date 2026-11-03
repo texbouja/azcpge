@@ -18,6 +18,7 @@ import { DEFAULT_CALENDAR_COMPONENTS, mkCalendarCollection, newCalendarCollectio
 import { sanitizeDisplayName, splitMailbox } from "@/lib/rfc5322-mailbox";
 import { decodeFileNodeName } from "./filenode-name";
 import { ancetresDuCentre, racinesDuCentre } from "@/lib/files/racines-du-navigateur";
+import { rangerParProprietaire } from "@/lib/files/par-proprietaire";
 import { getEffectiveTimeZone } from "@/lib/timezone";
 import { buildEmailSort, compareEmails, hasKeywordLevels, type KeywordSortPolarity, type SortLevel } from "@/lib/message-list-order";
 import { toInertBlob } from "@/lib/file-preview";
@@ -7600,7 +7601,9 @@ export class JMAPClient implements IJMAPClient {
           accountName,
           isShared: !isPrimary,
         }));
-        all.push(...listed, ...(restreint ? ancetresDuCentre(centre, accountId, accountName) : []));
+        const shown = [...listed, ...(restreint ? ancetresDuCentre(centre, accountId, accountName) : [])];
+        // *Partagés avec moi*, rangé par propriétaire (0.42, lot 4).
+        all.push(...(isPrimary ? shown : rangerParProprietaire(accountId, accountName, !!centre && centre.compte === accountId, shown)));
       } catch (error) {
         console.error(`[Files] Failed to fetch FileNodes for account ${accountId}:`, error);
       }
