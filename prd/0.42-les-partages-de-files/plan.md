@@ -107,13 +107,34 @@ Mes publications
         └── <titre> ─ …
 ```
 
-**Une vue, non un déplacement** : les fichiers restent où ils sont, dans le
-Drive du centre, à leur partage — une publication survit au départ de son
-auteur (`confier`), et ses lecteurs ne perdent rien. L'arborescence se
-compose de la base (les publications de l'auteur, leur source) et désigne
-leurs dossiers, que l'auteur détient déjà (`TOUT`). Ouvrir, prévisualiser,
-télécharger s'y font comme ailleurs ; supprimer, non — une publication se
-supprime au LMS (voir `docs/misuse/2026-10-23-…`).
+**Un vrai dossier, chez l'auteur** (Sadik, 3 nov. : « le but est que
+l'auteur puisse éditer depuis *Files*, la mise à jour se faisant
+automatiquement ; stocker dans un partage commun nous ferait retomber dans
+le problème source ») : `Mes publications` est un dossier de **son propre
+compte**, où vit chaque publication, son texte et ses pièces. Ce qu'il y
+change, la plateforme le montre aussitôt ; il le partage, par le calcul du
+§ 3, à son public.
+
+**La disposition juridique** (Sadik, 3 nov. : « si l'auteur supprime, le
+contenu disparaît de la plateforme. Ces derniers jours ce point a commencé à
+être évoqué dans les couloirs. Ils y ont droit. ») : **ce qu'un auteur
+publie lui appartient**. Il le retire en le supprimant de ses fichiers ; la
+plateforme ne garde rien de ce qu'il a retiré, et son départ l'emporte.
+C'est un arbitrage : il entre dans `FOUNDATIONS.md` au lot qui le met en
+œuvre. Ce qu'il renverse :
+
+- `confier` (0.20) ne transmet plus d'office les publications d'un
+  professeur qui part : seulement s'il le veut ;
+- « un article publié ne peut plus être retiré par son auteur » (0.36.2) ;
+- la copie d'un article qui fait foi (0.36.2) : c'est le fichier de l'auteur
+  qui fait foi.
+
+**Supprimer depuis le LMS ou le Mur** envoie la publication, son dossier
+compris, à **la corbeille, 30 jours** (Sadik, 3 nov.) ; l'auteur l'y
+reprend. **Supprimer dans *Files*** est le geste de l'auteur sur ses
+fichiers : Stalwart 0.16.24 n'a pas de corbeille, il est sans retour — la
+fenêtre de suppression de *Files* le dit, quand le dossier porte une
+publication.
 
 ### 2.3 Du Drive du centre, ce qui se montre dans *Files*
 
@@ -122,13 +143,13 @@ partage :
 
 | | pour qui | dans *Files* |
 | --- | --- | --- |
-| le dossier d'une publication (§ 2.4) | son public, et son auteur | montré, rangé par propriétaire |
 | `eleves/<élève>/TIPE/<année>` | l'élève (il y dépose), son encadrant, la direction | montré |
 | `Programmes`, `Témoignages`, `Sujets de concours` | promotions, professeurs, direction | **montré, éditable par qui en a le droit** (Sadik, 3 nov. : « les fichiers doivent rester physiquement accessibles ; les éditer depuis *Files* au lieu de chercher dans des écrans ») |
 | `communs/<matière>-<niveau>` | les professeurs d'une matière | **montré**, espace d'équipe adossé à un partage visible (Sadik, 3 nov.) |
 
-Tout le reste du Drive du centre — dépôts de colle, pièces du cahier,
-portes — se tait dans *Files*. Le socle donne à *Files* les racines qu'il
+Les publications n'y sont plus : elles vivent chez leur auteur (§ 2.2). Tout
+le reste du Drive du centre — dépôts de colle, pièces du cahier, portes — se
+tait dans *Files*. Le socle donne à *Files* les racines qu'il
 montre ; *Files* ne lit du compte `lms` que leurs sous-arbres
 (`FileNode/query` par `ancestorId`, que 0.16.24 tient) — et plus ses
 752 nœuds.
@@ -148,13 +169,13 @@ faut, partagé par son auteur avec tout le public qu'il désigne
 | --- | --- | --- | --- |
 | description d'une publication du LMS | 25 | 3 497 | aucun |
 | texte d'une annonce du Mur | 10 | 10 538 | aucun |
-| planche de colle | 230 | 155 660 | aucun |
+| planche de colle | 230 | 155 660 | aucun — **reste en base** (Sadik, 3 nov. : agrégations, exports PDF de centaines de planches) |
 | article du blog, tutoriel | 15 | 214 765 | **une copie qui fait foi** (0.36.2) ; la colonne en est le reflet, pour la recherche |
 | document publié (0.32.5) | — | — | un `.md` de *Contenu*, chez l'auteur |
 | messages d'un fil, objectifs d'une activité | 44, 159 | — | aucun — ce ne sont pas des publications |
 
-**Le modèle** : une publication du LMS ou du Mur a **un dossier**, à son
-auteur, partagé au public qu'il désigne — classes, activités, personnes,
+**Le modèle** : une publication du LMS ou du Mur a **un dossier**, dans
+*Mes publications* de son auteur (§ 2.2), partagé au public qu'il désigne — classes, activités, personnes,
 ou, implicitement, la direction (0.20.7) ; son texte est **un fichier
 Markdown de ce dossier**, qui fait foi ; ses pièces y sont à côté. L'écran
 du LMS ou du Mur rend ce fichier ; *Files* l'ouvre dans l'éditeur Markdown ;
@@ -167,14 +188,17 @@ l'un et l'autre écrivent le même fichier.
 | *Files* ne montre que les partages explicites (§ 2.1) | le dossier d'une publication **est** un partage explicite de son auteur : il se montre à son public, sous *Partagés avec moi*, rangé par propriétaire. Le défaut de 0.20.8 (des dossiers sans nom de qui) disparaît avec le rangement par propriétaire, non avec le silence | tranché : montré (§ 2.3) |
 | la vitesse (§ 4) | un élève lira, dans le Drive du centre, les dossiers de ses publications : plus qu'une liste fermée de trois racines, moins que 752 nœuds ; l'écran du LMS lit un fichier à chaque vue | la liste gardée et `FileNode/changes` valent pour les deux ; le socle garde le rendu d'un fichier par son `blobId` |
 | la limite de 32 destinataires (§ 3) | « tout le public qu'il désigne » : une activité de plus de ≈ 29 élèves, ou une annonce à des personnes, ne tient pas élève par élève | **préalable** : le groupe Stalwart par activité (§ 3, 3) passe avant la bascule du Mur |
-| le Mur sert ses fichiers par le socle, sans partage (0.66) | le Mur passe au modèle du LMS : un dossier par annonce et par article, partagé à son public | à trancher : où ils logent (question 1) |
+| le Mur sert ses fichiers par le socle, sans partage (0.66) | le Mur passe au modèle du LMS : un dossier par annonce et par article, chez son auteur, partagé à son public | tranché : chez l'auteur (§ 2.2) |
 | le calcul unique (§ 3, 1) | « partagé par son auteur » : le partage voulu se calcule de la base, comme pour le LMS, et s'écrit au nom de l'auteur | tranché |
-| la corbeille (§ 3, 7) | supprimer **le fichier** dans *Files* ôterait son texte à la publication ; le LMS ne le voit pas passer | le fichier principal porte, pour l'auteur, tout sauf `mayDelete` ; la publication se supprime au LMS, et va à la corbeille avec son dossier |
+| la corbeille (§ 3, 7) | supprimer dans *Files* ôte la publication de la plateforme | tranché : c'est le droit de l'auteur (§ 2.2) ; le LMS montre « retirée par son auteur » à qui l'avait, sans rien garder ; supprimer au LMS va à la corbeille, 30 jours |
 | deux éditeurs, un fichier | l'écran et *Files* écrivent le même `.md` ; sans verrou, le dernier l'emporte | l'enregistrement compare le `blobId` lu à celui du serveur ; un écart refuse et le dit |
-| la recherche, le temps de lecture | ils lisent aujourd'hui la colonne (`lms_articles.texte`), reflet du fichier — une valeur recopiée (AGENTS.md) | à trancher : la recherche de Stalwart dans le contenu des fichiers (`indexFiles`), ou un reflet assumé et recalculé (question 3) |
+| la recherche, le temps de lecture | ils lisent aujourd'hui la colonne (`lms_articles.texte`), reflet du fichier — une valeur recopiée (AGENTS.md) | tranché (Sadik, 3 nov.) : pour l'heure, la recherche de Stalwart dans les fichiers **et** le contenu de la base, pour qui a le droit de voir ; un vrai moteur d'indexation viendra à part |
 | les archives (0.20.1, 0.20.9) | le fichier se rabat en lecture avec son dossier | tranché, par le calcul unique |
-| les planches de colle | 230 planches, le plus gros contenu en base ; une planche est-elle une publication ? | à trancher (question 2) |
-| la bascule | chaque texte en base devient un fichier ; la colonne reste lue tant que le fichier manque | migration nommée, sauvegarde d'abord, le code qui tolère les deux formes déployé avant ; rien ne se supprime de la base dans le même passage |
+| les planches de colle | 230 planches, le plus gros contenu en base | tranché : elles restent en base |
+| la bascule | chaque texte en base devient un fichier ; les dossiers de publication du Drive du centre (48) passent chez leur auteur — `FileNode/copy` entre comptes, que 0.16.24 tient (`tests/src/jmap/files/acl.rs`) — et la base suit leurs nouveaux identifiants | migration nommée, sauvegarde d'abord, le code qui tolère les deux formes déployé avant ; l'original ne s'efface qu'une fois la copie vérifiée, octet par octet, dans un passage à part |
+| le compte de l'auteur partagé à des groupes | un élève devra voir le compte de chaque professeur qui lui publie ; or un membre de groupe n'entrait dans un compte partagé qu'à la réécriture de ses appartenances (0.21 — la raison des portes) | **préalable**, à mesurer sur 0.16.24 (§ 3, 4) avant toute bascule |
+| la vitesse, encore | les comptes partagés se multiplient : un par professeur qui publie à l'élève | lus en parallèle, gardés, mis à jour par `FileNode/changes` (§ 4) ; mesuré au lot 1 sur un élève de MP |
+| les publications d'espace (`communs/`) | elles sont à l'équipe, non à une personne | elles restent dans l'espace commun, visible (§ 2.3) |
 
 ## 3. Le partage lui-même : ce qui se corrige
 
@@ -189,7 +213,7 @@ on y écrit. Ce qui ne va pas, relevé dans les chantiers et l'audit :
 | **la copie à la création** | un nœud né sans partage recopie celui de son parent | un droit retiré au dossier reste sur ce qui y est né — d'où les pièces posées avec un partage explicite, et leur réécriture à chaque changement |
 | **les portes `entrees/<groupe>`** | 0.21 | un contournement : sans elles, un membre de groupe ne voit pas le compte `lms` |
 | **les espaces communs** | `communs/<matière>-<niveau>`, partagés à la main | l'imitation, dossier par dossier, de ce qu'un groupe Stalwart fait nativement |
-| **repartager depuis *Files*** | l'auteur détient `mayShare` sur sa publication | un partage ajouté dans *Files* sur un dossier du LMS s'efface au prochain geste du LMS, sans le dire |
+| **repartager depuis *Files*** | l'auteur détient `mayShare` sur sa publication | un partage ajouté dans *Files* sur un dossier du LMS s'efface au prochain geste du LMS, sans le dire (`appliquerLePartage` réécrit tout) |
 | **supprimer efface** | `supprimerPublication` | sans retour ni corbeille (`docs/misuse/2026-10-23-…`) |
 
 **Ce qui est proposé :**
@@ -209,11 +233,15 @@ on y écrit. Ce qui ne va pas, relevé dans les chantiers et l'audit :
 4. **Les portes** : vérifier si elles servent encore sur 0.16.24 ; sinon,
    les retirer.
 5. **Les espaces d'équipe** : éprouver un groupe Stalwart et ses fichiers
-   (doc *Sharing*, audit § 3.1) à la place de `communs/` — question 1.
-6. **Un nœud du LMS ne se repartage pas depuis *Files*** : la fenêtre de
-   partage le dit tenu par le LMS, et renvoie à l'écran qui le règle.
-7. **Supprimer garde** : une publication supprimée garde ses lignes un
-   temps, et se rétablit — question 5.
+   (doc *Sharing*, audit § 3.1) à la place de `communs/`, qui restent
+   montrés dans *Files* (Sadik, 3 nov.).
+6. **Le partage du LMS et celui de l'auteur se côtoient** : le dossier
+   d'une publication est à son auteur, qui peut le partager lui-même dans
+   *Files*. Le calcul n'écrit que les entrées qu'il tient (le public
+   désigné au LMS ou au Mur) et garde celles que l'auteur a posées ; la
+   fenêtre de partage de *Files* distingue les deux.
+7. **Supprimer garde** : une publication supprimée au LMS ou au Mur va à la
+   corbeille, 30 jours, et se rétablit (Sadik, 3 nov.).
 
 Chaque changement de cette section touche des droits en production : il se
 fait **par étape nommée, sauvegarde d'abord, relevé avant et après**, et
@@ -252,23 +280,20 @@ aucun appel. Voir d'abord ce que Bulwark amont a fait depuis notre fourche
 | programmes, témoignages, sujets | montrés dans *Files* à tous ceux qui les lisent, éditables par qui en a le droit |
 | les publications | un dossier, partagé à son public ; leur texte, un fichier (§ 2.4) |
 | Stalwart | **on reste sur la version posée** ; le chantier se lance **en période de basse activité** |
-| supprimer une publication | **la corbeille** — durée de garde proposée : 30 jours |
+| supprimer une publication | **la corbeille, 30 jours** |
 
 Tranchées auparavant : les fichiers publiés restent dans le Drive du
 centre ; les partages d'écriture restent ; le dossier TIPE se montre tel
 quel.
 
-**Ouvertes, nées du § 2.4 :**
+**Nées du § 2.4, tranchées le 3 nov.** : le dossier d'une publication vit
+chez son auteur, qui peut le supprimer (§ 2.2) ; les planches de colle
+restent en base ; la recherche combine Stalwart et la base, pour qui a le
+droit de voir ; la corbeille garde 30 jours.
 
-1. **Où loge le dossier d'une annonce, d'un article du blog, d'un sujet de
-   concours proposé ?** Chez son auteur (`professeurs/<prof>/Mur/…`), ou
-   sous une racine du Mur (`Articles/`, `Tutoriels/`, comme aujourd'hui),
-   l'auteur y détenant son dossier ?
-2. **Les planches de colle** sont-elles des publications au sens du § 2.4 —
-   un fichier par planche, dans `Colles/<classe>/<semaine>/` ?
-3. **La recherche et le temps de lecture** : la recherche de Stalwart dans
-   les fichiers, ou un reflet en base, recalculé à chaque enregistrement ?
-4. **La corbeille** : 30 jours ?
+**Reste à confirmer** : la disposition juridique renverse la règle de
+0.36.2 — un article publié ne pouvait plus être retiré par son auteur.
+Elle tombe pour tout ce qui se publie, articles compris ?
 
 ## 7. Les lots
 
@@ -286,14 +311,18 @@ qu'avec elle.
 5. **Le calcul unique** (§ 3, 1) : la fonction par genre de nœud, éprouvée
    contre le relevé du lot 1 ; les écrivains y passent un à un.
 6. **La réconciliation** (§ 3, 2) : à blanc, puis pour de vrai.
-7. **Les mesures sur Stalwart** (§ 3, 3 à 5) : groupes, portes, `maxShares` ;
-   chacune tranchée avec Sadik avant d'être appliquée.
+7. **Les mesures sur Stalwart** (§ 3, 3 à 5) : groupes, portes — un compte
+   personnel partagé à un groupe, vu par un membre aussitôt ou non —,
+   `maxShares` ; chacune tranchée avec Sadik avant d'être appliquée. **Le
+   lot 10 en dépend.**
 8. **Les garde-fous** (§ 3, 6 et 7) : le partage depuis *Files*, la
    suppression.
 9. **Mes publications** : la vue, rangée par source.
-10. **Le texte en fichier** (§ 2.4) : le code qui lit les deux formes,
-    puis, par migration nommée, chaque texte de la base vers son fichier —
-    LMS d'abord, le Mur après le groupe par activité.
+10. **Chez l'auteur** (§ 2.2, 2.4) : la disposition juridique dans
+    `FOUNDATIONS.md` ; le code qui lit les deux formes ; puis, par migration
+    nommée, chaque publication dans *Mes publications* de son auteur, son
+    texte en fichier — LMS d'abord, le Mur après le groupe par activité ;
+    l'original effacé dans un passage à part, la copie vérifiée.
 11. **L'épreuve** : élève, professeur, colleur, direction ; au poste et au
     téléphone ; chaque écran du LMS et du Mur relu ; la mesure du lot 1
     comparée.

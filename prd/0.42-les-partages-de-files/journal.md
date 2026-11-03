@@ -60,3 +60,22 @@ dossier d'une publication, qu'on taisait (§ 2.3), devient un partage
 explicite de son auteur, donc montré ; le Mur quitte le modèle de 0.66
 (servi par le socle, sans partage) ; la limite des 32 destinataires devient
 un préalable. L'épreuve point par point est au plan, § 2.4.
+
+**Question — réponses** (Sadik, 3 nov.) : le dossier d'une publication vit
+chez son auteur, qui l'édite dans *Files* et peut le supprimer — « ils y ont
+droit » ; les planches de colle restent en base ; la recherche combine
+Stalwart et la base, un moteur d'indexation viendra à part ; la corbeille,
+30 jours.
+
+**Contradiction — la disposition juridique contre 0.20 et 0.36.2.**
+`confier` transmettait d'office les publications d'un partant ; un article
+publié ne pouvait plus être retiré par son auteur, et sa copie faisait foi.
+Les trois tombent ; la règle de 0.36.2 est posée à Sadik pour confirmation.
+
+**Contradiction — un compte personnel partagé à un groupe.** Les portes de
+0.21 existent parce qu'un membre de groupe n'entrait dans un compte partagé
+qu'à la réécriture de ses appartenances. Chaque professeur qui publie
+devient un tel compte : la mesure (lot 7) précède la bascule (lot 10).
+
+**Chemin écarté — `Mes publications` comme vue sur le Drive du centre**
+(plan de la veille, § 2.2) : un partage commun, c'est le problème de départ.
