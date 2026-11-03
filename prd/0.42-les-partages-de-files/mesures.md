@@ -27,3 +27,20 @@ du centre, en trois requêtes. La lenteur est la répétition, non le serveur.
 
 Aucun compte de recette ne reçoit de partage du Drive du centre : la mesure
 d'un élève ou de la direction se fait à l'épreuve, sur leurs appareils.
+
+## Après les lots 2 à 4 (3 nov. 2026)
+
+`recette.scolarite@`, même navigateur, mêmes gestes :
+
+| geste | avant | après |
+| --- | --- | --- |
+| revenir à la racine | 2 lectures entières | **2 `FileNode/changes`** |
+| ouvrir *Fichiers*, recharger | 8 lectures entières | la première lecture, puis des `FileNode/changes` ; les autres `FileNode/get` sont des lectures par identifiant d'autres volets |
+
+L'épreuve du lot 4, poste et téléphone : un fichier partagé par
+`recette.scolarite@` à `recette@` paraît sous *Partagés avec moi ›
+recette_scolarite*, et s'y ouvre. Fichier détruit, accès temporaires
+retirés.
+
+**Non mesuré** : un élève et la direction, qui reçoivent le Drive du centre
+— aucun compte de recette n'en reçoit ; à leurs appareils.
