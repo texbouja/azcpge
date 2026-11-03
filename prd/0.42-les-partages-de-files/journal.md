@@ -29,3 +29,14 @@ depuis la base les effacerait : rien ne se supprime.
 
 **Relevé — le brouillon JMAP FileNode ne se lit pas** (IETF, 403, toutes
 versions) ; le source et les tests de Stalwart `v0.16.24` en tiennent lieu.
+
+**Question — l'affichage, pas les partages** (Sadik, 3 nov.) : « mes
+demandes […] concernent essentiellement l'affichage. Stalwart peut
+continuer à assurer le partage pour les écrans qui en ont besoin. » Le plan
+est refondu : aucun partage ne se retire, aucun écran du LMS ne change ;
+*Files* montre une liste fermée du Drive du centre, *Mes publications* est
+une vue. Restent quatre questions (plan, § 5).
+
+**Chemin écarté — le socle sert toutes les pièces** (premier plan, lot 3).
+Sept écrans et huit routes à reprendre, une bascule des partages : sans
+objet, puisque les partages restent.

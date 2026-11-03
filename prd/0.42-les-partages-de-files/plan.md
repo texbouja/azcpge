@@ -14,94 +14,83 @@ Puis, le même jour :
 
 1. partir des règles de Stalwart et de Bulwark : « va de soi » ;
 2. « *Files* s'occupe de ce pour quoi il a été conçu : il ne montre que les
-   partages explicites qui ont été effectués dans *Files*. LMS et Mur ne
-   créent plus de partage *Files* » ; un dossier comme `Contenu` héberge ce
-   que l'utilisateur publie, rangé par source, un dossier par publication ;
+   partages explicites qui ont été effectués dans *Files* » ; un dossier
+   comme `Contenu` montre ce que l'utilisateur publie, rangé par source, un
+   dossier par publication ;
 3. l'UX d'un stockage en ligne : « tout à fait » ;
 4. la vitesse : « absolument nécessaire, le point le plus critique ».
 
+Et pour borner le tout : « mes demandes et les confirmations que j'ai
+données à propos du partage dans *Files* concernent essentiellement
+**l'affichage** (ce que les utilisateurs voient). **Stalwart peut continuer
+à assurer le partage pour les écrans qui en ont besoin.** »
+
+Ce que cela fixe : **aucun partage ne se retire, aucun écran du LMS ou du
+Mur ne change sa façon de lire.** Le chantier porte sur ce que *Files*
+montre, et sur sa vitesse.
+
 ## 1. Ce qui se passe
 
-**Un partage Stalwart sert trois usages qui n'ont rien à voir.**
+**Un partage Stalwart sert trois usages, et *Files* les montre tous.**
 
-| usage | exemples | ce que l'utilisateur en voit |
+| usage | exemples | ce que *Files* en montre aujourd'hui |
 | --- | --- | --- |
-| ce qu'on partage dans *Files* | un `.docx` partagé à une collègue, le TIPE d'un élève | ce qu'il attend |
-| ce que le LMS lit au nom de quelqu'un | les pièces d'une publication, celles d'une planche, le cahier de textes | des dossiers qu'il n'a pas demandés, souvent vides ou partiels |
-| le fonctionnement interne | les portes `entrees/<groupe>`, le partage de `Colles` à la direction | des dossiers techniques |
+| ce qu'on partage dans *Files* | un `.docx` partagé à une collègue, le TIPE d'un élève | ce qu'on attend |
+| ce que le LMS lit au nom de quelqu'un | les pièces d'une publication, le dépôt d'une colle, le cahier de textes | des dossiers qu'on n'a pas demandés, vides ou partiels |
+| le fonctionnement interne | les portes `entrees/<groupe>` | des dossiers techniques |
 
 Le relevé du 3 nov. (0.20.8) : la direction recevait **67 racines** du Drive
-du centre, onze *Colles* sans dire de qui ; et les semaines de colle de
-*Files* ne sont pas la colle — une planche est un texte en base, le Drive ne
-garde que les pièces déposées à côté.
+du centre, onze *Colles* sans dire de qui ; les semaines de colle de *Files*
+ne sont pas la colle — une planche est un texte en base, le Drive ne garde
+que les pièces déposées à côté.
 
-**Les règles de Stalwart v0.16.24, lues dans son source** — elles ont été
-découvertes au fil des chantiers, jamais posées d'avance :
+**Les règles de Stalwart v0.16.24, lues dans son source** (audit, § 3.1) :
 
 - d'un compte partagé, on voit **les nœuds dont le partage nous nomme, et
-  leurs enfants directs** — rien au-delà, pour `FileNode/get` comme pour
-  `FileNode/query` (`crates/common/src/sharing/resources.rs`,
+  leurs enfants directs** — rien au-delà (`sharing/resources.rs`,
   `shared_documents`) ;
-- un nœud créé sans partage **recopie celui de son parent** à la création,
-  et ses droits sont les siens plus ceux de son parent immédiat (journal
-  0.20.1, 27 sept.) ;
-- les dossiers au-dessus d'un nœud partagé ne se montrent pas : un `TODO`
-  du source le dit (`draft-14 section 5 case 2`) ; Stalwart 1.0 y pose des
-  dossiers fantômes ;
-- un membre du compte (le compte des tâches dans `lms`) y voit tout.
+- un nœud créé sans partage **recopie celui de son parent** ; ses droits
+  sont les siens plus ceux de son parent immédiat (journal 0.20.1) ;
+- les dossiers au-dessus d'un nœud partagé ne se montrent pas
+  (`TODO draft-14 §5 case 2`) ;
+- un membre du compte y voit tout ; versions, liens symboliques, rôles de
+  dossier, abonnement à un partage : absents de 0.16.24.
 
-**Le LMS dépend des partages.** Un élève, un collègue, la direction lisent
-les pièces **avec leurs propres droits Stalwart**, dans le navigateur
-(`fetchBlob`, `downloadBlob`) ou côté serveur (`lireNoeuds(acteur.creds…)`).
-Chaque règle d'accès du LMS s'écrit donc deux fois : en base, et en partages
-— et la seconde fuit dans *Files*.
-
-**Le Mur fait déjà autrement** (0.66) : ses fichiers vivent dans `lms`, au
-nom du compte des tâches, et le socle les sert après ses propres règles
-(`app/api/lms/{mur,blog}/[id]/fichiers`). Aucun partage par dossier, aucune
-règle dédoublée. C'est le modèle à étendre.
+**Ces partages restent** : le LMS lit avec les droits de qui regarde (audit,
+§ 1), et le professeur, le colleur, le co-auteur, l'élève y écrivent avec
+les leurs (audit, § 1.3). Seul ce que *Files* en fait change.
 
 **La lenteur.** *Files* relit en entier, à chaque navigation, chaque compte
-qu'on lui partage (`listAllFileNodesAcrossAccounts`, appelée à l'ouverture
-d'un dossier, à la résolution d'une adresse, pour la rubrique *Partagés avec
-moi*) : pour le Drive du centre, 752 nœuds, au-delà de la borne de 500, donc
-une lecture, une pagination par `FileNode/query`, puis des lectures par lots,
-et les comptes l'un après l'autre. Rien n'est gardé d'une navigation à
-l'autre. Les comptes partagés sont aujourd'hui presque tous le Drive du
-centre — c'est-à-dire l'effet des partages du LMS.
+qu'on lui partage (`listAllFileNodesAcrossAccounts` : l'ouverture d'un
+dossier, la résolution d'une adresse, la rubrique *Partagés avec moi*) —
+pour le Drive du centre, 752 nœuds au-delà de la borne de 500 : une lecture,
+une pagination, des lectures par lots, les comptes l'un après l'autre. Rien
+n'est gardé d'une navigation à l'autre. Et ce qu'il lit là, il le lit pour
+le montrer — c'est-à-dire, pour l'essentiel, pour montrer ce qu'il ne
+devrait pas montrer.
 
 ## 2. Le modèle
 
-### 2.1 *Files*
+### 2.1 Ce que *Files* montre
 
-*Files* montre **ce qu'on a partagé dans *Files*, et rien d'autre** :
+| | ce qu'on y voit |
+| --- | --- |
+| *Mes fichiers* | son compte |
+| *Mes publications* | ce qu'on a publié dans la plateforme (§ 2.2) |
+| *Partagés avec moi* | ce qu'une personne a partagé dans *Files*, **rangé par propriétaire** (« Fichiers de Mme X ») ; et, du Drive du centre, **ce qui est fait pour *Files*** (§ 2.3) |
 
-- *Mes fichiers* : son compte ;
-- *Partagés avec moi* : ce que d'autres ont partagé, **rangé par
-  propriétaire** (« Fichiers de Mme X »), comme un stockage en ligne — un
-  dossier partagé s'ouvre et contient ce qu'il annonce ;
-- aucun dossier technique, aucune trace du LMS ni du Mur.
+Rien d'autre : ni dossier d'une publication qu'on lit au LMS, ni dépôt de
+colle, ni porte, ni pièce du cahier. **Ils restent partagés** ; *Files* ne
+les montre pas.
 
-La rubrique, la page par propriétaire, la liste des fichiers partagés seuls :
-c'est le travail de Bulwark amont (1.20, `d9ffe8a76` « Files from
-<name> »), à reprendre plutôt qu'à réécrire. L'arbre des dossiers parents
-posé hier (`/api/fichiers/chemins`) n'a plus d'objet et se retire.
+La rubrique, la page par propriétaire, la liste des fichiers partagés seuls
+sont le travail de Bulwark amont (1.20, `d9ffe8a76` « Files from
+<name> ») : à reprendre plutôt qu'à réécrire. L'arbre des dossiers parents
+de 0.20.8 (`/api/fichiers/chemins`) se retire avec ce qu'il rangeait.
 
-### 2.2 Le LMS et le Mur
+### 2.2 Mes publications
 
-**Ils ne créent plus aucun partage *Files*.** Leurs fichiers vivent dans
-`lms`, au nom du compte des tâches ; le socle les sert, après ses règles de
-lecture — publiée, à qui, fermée à la direction (0.20.7), retirée — comme le
-Mur depuis 0.66. Une seule règle d'accès, en base.
-
-Ce que cela touche : chaque écran qui lit une pièce avec les droits de qui
-regarde passe par une route du socle — publication, planche et rapport de
-colle, cahier de textes, témoignages, sujets de concours, suivi TIPE, la
-liseuse et l'œil à côté.
-
-### 2.3 Mes publications
-
-Un dossier de *Mes fichiers*, comme `Contenu`, porte **ce que
+Une entrée de *Mes fichiers*, comme `Contenu`, montre **ce que
 l'utilisateur a publié**, rangé par source (Sadik, 3 nov.) :
 
 ```
@@ -118,101 +107,86 @@ Mes publications
         └── <titre> ─ …
 ```
 
-Un dossier par publication, qui contient **toutes ses pièces jointes et les
-documents créés dans la plateforme**. Le nom se décide à la bascule (§ 5,
-question 1).
+**Une vue, non un déplacement** : les fichiers restent où ils sont, dans le
+Drive du centre, à leur partage — une publication survit au départ de son
+auteur (`confier`), et ses lecteurs ne perdent rien. L'arborescence se
+compose de la base (les publications de l'auteur, leur source) et désigne
+leurs dossiers, que l'auteur détient déjà (`TOUT`). Ouvrir, prévisualiser,
+télécharger s'y font comme ailleurs ; supprimer, non — une publication se
+supprime au LMS (voir `docs/misuse/2026-10-23-…`).
 
-## 3. Les partages d'aujourd'hui, et leur sort
+### 2.3 Du Drive du centre, ce qui est fait pour *Files*
 
-| partage | posé par | lu par | sort proposé |
-| --- | --- | --- | --- |
-| dossier d'une publication → promotions, cohortes, personnes, direction | `appliquerLePartage` (`lib/lms/publications.ts`) | élèves, direction, à l'écran du LMS | **retiré** ; servi par le socle |
-| dossier d'une publication → collègues en écriture | idem | les co-auteurs, à l'écran du LMS | retiré ; le droit d'écrire reste en base (question 2) |
-| `professeurs/<prof>` → le professeur, tous droits | `poserLArborescence` | le professeur, dans *Files* | dépend de la question 1 |
-| `communs/<matière>-<niveau>`, `communs/profs` → groupes | idem | les professeurs d'une matière | question 3 |
-| `entrees/<groupe>` → promotions, direction | `poserLesPortes` | personne : elles ouvrent le compte `lms` aux groupes (0.21) | **retiré** avec les partages qu'elles servaient |
-| `Colles` → direction | `partagerLesCollesALaDirection` | les rapports de colle de la direction | **retiré** ; servi par le socle |
-| pièces du cahier de textes → direction | `lib/lms/cahier-pieces.ts` | la direction, au cahier | **retiré** ; servi par le socle |
-| `Programmes`, `Témoignages`, `Sujets de concours` → promotions, professeurs, direction | `tenirLaRacine` | élèves et professeurs, au Mur — et dans *Files* | question 4 |
-| `eleves/<élève>/TIPE/<année>` → l'élève en écriture, l'encadrant, la direction | `lib/sis/tipe-dossiers.ts` | l'élève y dépose **dans *Files*** | question 5 |
-| une archive, en lecture pour tous | `rabattreLesArchives` (`lib/lms/archives.ts`) | auteur et destinataires d'une activité passée | **retiré** : la règle se tient en base ; 0.20.9 corrige d'abord la réouverture |
+Une liste fermée, que le socle tient, et non une règle devinée d'un
+partage :
 
-Le lot 1 complète ce tableau par un relevé du Drive : chaque nœud partagé,
-son partage, la règle qui l'a posé ; un nœud qu'aucune règle n'explique est
-une question.
+| | pour qui | statut |
+| --- | --- | --- |
+| `eleves/<élève>/TIPE/<année>` | l'élève (il y dépose), son encadrant, la direction | montré |
+| `Programmes`, `Témoignages`, `Sujets de concours` | promotions, professeurs, direction | question 2 |
+| `communs/<matière>-<niveau>` | les professeurs d'une matière | question 1 |
 
-## 4. La vitesse
+Tout le reste du Drive du centre se tait dans *Files*. Le socle donne à
+*Files* les racines qu'il montre ; *Files* ne lit du compte `lms` que leurs
+sous-arbres (`FileNode/query` par `ancestorId`, que 0.16.24 tient) — et
+plus ses 752 nœuds.
 
-**D'abord mesurer** : temps d'ouverture d'un dossier partagé, d'une
-adresse, de la rubrique, nombre de requêtes — au poste et au téléphone, pour
-un élève, un professeur, la direction. Les mêmes mesures après chaque lot.
+## 3. La vitesse
 
-**Puis garder** : la liste des nœuds de chaque compte se lit **une fois**,
-se garde pour la session, et ne se met à jour que par ce qui a changé —
-Stalwart v0.16.24 sert `FileNode/changes` (`crates/jmap/src/changes/get.rs`)
-et signale les changements d'état par le canal de poussée que le socle
-tient déjà. Une navigation ne fait plus aucun appel quand rien n'a changé.
-Voir d'abord ce que Bulwark amont a fait depuis notre fourche (117
-changements de *Files* de retard) avant d'écrire quoi que ce soit.
+**D'abord mesurer** : temps d'ouverture d'un dossier, d'une adresse, de la
+rubrique ; nombre de requêtes — au poste et au téléphone, pour un élève, un
+professeur, la direction. Les mêmes mesures après chaque lot.
 
-**Enfin, moins à lire** : sans les partages du LMS, la plupart des comptes
-n'auront plus de compte partagé du tout ; ceux qui en ont un n'y liront que
-ce qu'on leur a partagé dans *Files*.
+**Moins à lire** : le compte `lms` n'est plus lu entier (§ 2.3). Pour la
+plupart des comptes, c'était l'essentiel de la lecture.
+
+**Garder** : la liste des nœuds de chaque compte se lit **une fois**, se
+garde pour la session, et ne se met à jour que par ce qui a changé —
+`FileNode/changes` (servi par 0.16.24, `changes/get.rs`) et le canal de
+poussée que le socle tient déjà. Une navigation où rien n'a changé ne fait
+aucun appel. Voir d'abord ce que Bulwark amont a fait depuis notre fourche
+(117 changements de *Files* de retard).
+
+## 4. Ce qui ne bouge pas
+
+- **Les partages Stalwart** : aucun ne se pose, ne se retire ni ne se
+  réécrit dans ce chantier.
+- **Les écrans du LMS et du Mur**, et leur façon de lire.
+- **Les fichiers** : aucun ne se déplace, ne se recopie ni ne se supprime ;
+  les dix orphelins de l'audit (§ 2) restent où ils sont, à Sadik de dire.
 
 ## 5. Les questions
 
-1. **Où vivent les fichiers publiés ?**
-   - **dans le Drive du centre** (`lms`), comme aujourd'hui et comme le Mur :
-     une publication survit au départ de son auteur (`confier`), un fichier
-     supprimé par mégarde dans *Files* ne la casse pas ; *Mes publications*
-     est alors le dossier de l'auteur dans `lms` (`professeurs/<prof>`),
-     montré **dans *Mes fichiers*** et non sous *Partagés avec moi* ;
-   - **dans son propre compte** : c'est vraiment son dossier, compté à son
-     quota ; mais le socle doit lire les comptes de chacun, et une
-     suppression dans *Files* retire la pièce de la publication.
+1. **Les espaces communs** (`communs/<matière>-<niveau>`) : un espace
+   d'équipe, à montrer dans *Files* sous *Partagés avec moi* ; ou un lieu de
+   publication du LMS, tu comme les autres ? L'audit (§ 3.1) note qu'un
+   espace d'équipe peut être, plus tard, le Drive d'un groupe Stalwart.
+2. **Programmes, témoignages, sujets de concours** : les montrer dans
+   *Files* (sisadmin@ y rédige les témoignages et les sujets, qui n'ont pas
+   d'autre source), ou au Mur seulement — sisadmin@ les gardant dans *Files*
+   comme membre du compte ?
+3. **Mes publications, ses sources** : *Activités* porte-t-il les
+   publications adressées à une activité, rangées par activité ? Un article
+   du blog n'a pas de dossier à lui aujourd'hui (ses fichiers sont ceux du
+   Mur, 0.66) : le montrer par ses fichiers ?
+4. **Stalwart 1.0** (audit, § 3.2) : sans retrait de partage, le chantier
+   ne dépend plus de la migration ; elle reste une décision à part.
 
-   Recommandé : le Drive du centre.
-2. **Les collègues en écriture** (droits nommés, encadrants d'une
-   activité) : écrire une publication se fait au LMS ; ont-ils aussi besoin
-   de voir ses fichiers dans *Files* ? Sinon le droit reste en base, et rien
-   ne se partage.
-3. **Les espaces communs** (`communs/<matière>-<niveau>`) : sont-ils une
-   bibliothèque de l'équipe, à garder comme un partage *Files* explicite, ou
-   un lieu de publication du LMS, servi par le socle ?
-4. **Programmes, témoignages, sujets de concours** : le Mur les montre ; les
-   garder aussi dans *Files*, comme une bibliothèque du centre partagée
-   explicitement, ou seulement au Mur ?
-5. **Le dossier TIPE** : l'élève y dépose depuis *Files* — c'est un vrai
-   partage *Files*, entre l'élève, son encadrant et la direction. Le garder
-   tel quel, mais le ranger dans le compte de l'élève, partagé par lui ?
-
-6. **Les partages d'écriture** (audit, § 1.3) : l'auteur, le colleur, le
-   co-auteur, l'élève écrivent avec leurs propres droits. Les garder comme
-   partages *Files* explicites, ou faire écrire le socle après ses règles,
-   comme le Mur ?
-7. **Stalwart 1.0** (audit, § 3.2) : la refonte se bâtit-elle sur 0.16, ou
-   attend-elle la migration ?
-
-L'audit du 3 nov. (`audit.md`) précise les questions 3 et 4 : un espace
-d'équipe peut être le Drive d'un groupe Stalwart ; témoignages et sujets de
-concours n'ont pas d'autre source que *Files*.
+Tranchées par la clarification du 3 nov., et retirées : où vivent les
+fichiers publiés (ils restent dans le Drive du centre) ; les collègues en
+écriture et les partages d'écriture (ils restent) ; le dossier TIPE (montré,
+tel quel).
 
 ## 6. Les lots
 
-1. **Le relevé et la mesure** : le tableau du § 3 complet, nœud par nœud ;
-   les temps du § 4, avant toute chose.
-2. **La vitesse de *Files*** : la liste gardée, les changements par
-   `FileNode/changes` et la poussée. Indépendant du reste, et le plus
-   pressé.
-3. **Le socle sert les pièces** : une route par lieu de lecture, après la
-   règle du module ; les écrans y passent. Le code tolère les deux formes :
-   un partage encore posé ne gêne rien.
-4. **Mes publications** : le dossier, rangé par source, un dossier par
-   publication.
-5. **La bascule des partages** : étape nommée, sauvegarde d'abord ; les
-   partages du LMS se retirent, nœud par nœud, depuis le relevé du lot 1 ;
-   recompte à zéro. Jamais dans le même passage qu'un déploiement.
-6. ***Partagés avec moi* à la manière de Bulwark** : par propriétaire ;
-   l'arbre des dossiers parents (0.20.8) se retire.
-7. **L'épreuve** : élève, professeur, colleur, direction ; au poste et au
-   téléphone ; la mesure du § 4 comparée à celle du lot 1.
+1. **La mesure** : les temps du § 3, avant toute chose.
+2. **Ce que *Files* lit du Drive du centre** : la liste fermée du § 2.3,
+   tenue par le socle ; *Files* n'en lit que les sous-arbres. Ce qui n'y est
+   pas se tait — sans toucher à un partage.
+3. **La vitesse** : la liste gardée, `FileNode/changes`, la poussée.
+4. ***Partagés avec moi* à la manière de Bulwark** : par propriétaire ;
+   l'arbre de 0.20.8 se retire.
+5. **Mes publications** : la vue, rangée par source.
+6. **L'épreuve** : élève, professeur, colleur, direction ; au poste et au
+   téléphone ; chaque écran du LMS et du Mur relu, inchangé ; la mesure du
+   lot 1 comparée.

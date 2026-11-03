@@ -174,17 +174,18 @@ ne demande de changer OnlyOffice.
 
 ## 4. Ce que l'audit change au plan
 
-1. **Le socle sert avant qu'on retire** : le lot 3 couvre les sept écrans
-   et les huit routes du § 1 ; le retrait (lot 5) n'a lieu qu'une fois
-   chacun épreuvé sans partage.
-2. **Les partages d'écriture** (auteur, colleur, co-auteur, élève TIPE)
-   sont une décision à part entière (§ 1.3) : question nouvelle.
-3. **Témoignages et sujets de concours** vivent dans *Files* seul : la
-   question 4 du plan se tranche avec cette contrainte — les garder comme
-   une bibliothèque *Files* explicite, ou leur donner une source en base
-   avant de retirer le partage.
-4. **Rien ne se supprime** : les dix orphelins, et tout ce qu'aucune ligne
-   n'explique, se rangent à part.
-5. **Deux voies se découvrent** : les fichiers d'un groupe Stalwart pour
-   les espaces d'équipe (question 3), et WebDAV pour le staff.
-6. **Stalwart 1.0** se pose comme une question préalable.
+**Révisé le 3 nov.**, après la clarification de Sadik : les partages
+restent, seul l'affichage de *Files* change.
+
+1. **Aucun écran n'est privé de son contenu** : ils continuent de lire par
+   leurs partages (§ 1), que le chantier ne touche plus.
+2. **L'écriture n'est plus en jeu** (§ 1.3) : les partages qui la portent
+   restent.
+3. **Témoignages et sujets de concours** vivent dans *Files* seul : les taire
+   dans *Files* ne doit pas en ôter l'accès à sisadmin@, qui y rédige
+   (question 2 du plan).
+4. **Rien ne se supprime** : les dix orphelins (dont *Proposition de DS*,
+   rétablie) restent où ils sont.
+5. **Deux voies restent ouvertes**, hors de ce chantier : les fichiers d'un
+   groupe Stalwart pour les espaces d'équipe, et WebDAV pour le staff.
+6. **Stalwart 1.0** n'est plus un préalable.
