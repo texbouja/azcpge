@@ -35,3 +35,18 @@ recompté à zéro.
 Restent vides, et c'est leur état : deux publications sans pièce (le texte
 seul), `Programmes/ECS`, un dossier TIPE où rien n'est déposé, trois
 semaines de colle dont le dépôt a été retiré.
+
+**Contradiction — le dossier `Colles` n'est pas la colle.** Sadik, 3 nov. :
+les semaines de colle de *Files* restent vides, et beaucoup manquent. Une
+planche est un texte en base (`colles_planches`) ; le Drive ne garde que les
+pièces qu'un colleur dépose à côté (`colles_depots`, 0.22.9). Relevé :
+boujaida_sadik, 95 planches sur 39 séances, aucun dépôt — ses dossiers de
+semaine sont ceux d'un dépôt retiré. Le partage à la direction sert ses
+rapports de colle, qui lisent ces pièces chez Stalwart avec ses droits.
+
+**Chemin écarté — taire `Colles` dans *Files*, ou retirer son partage.**
+L'un cache un partage qui ne sert pas *Files*, l'autre ôte aux rapports de
+la direction leurs pièces. Sadik, le même jour : « Je n'arrive plus à cerner
+la logique derrière les partages […] Toute la couche est à revoir » — se
+conformer à Stalwart et Bulwark, une UX de stockage en ligne, et la lenteur
+de la navigation partagée. Aucun correctif de plus avant ce chantier.
