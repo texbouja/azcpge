@@ -17,6 +17,7 @@ import { findTasksOnlyCalendarIds, isTaskLikeObject, type ScannedCalendarObject 
 import { DEFAULT_CALENDAR_COMPONENTS, mkCalendarCollection, newCalendarCollectionName } from "@/lib/webdav/calendar-collection";
 import { sanitizeDisplayName, splitMailbox } from "@/lib/rfc5322-mailbox";
 import { decodeFileNodeName } from "./filenode-name";
+import { completerLesChemins } from "@/lib/files/chemins-du-navigateur";
 import { getEffectiveTimeZone } from "@/lib/timezone";
 import { buildEmailSort, compareEmails, hasKeywordLevels, type KeywordSortPolarity, type SortLevel } from "@/lib/message-list-order";
 import { toInertBlob } from "@/lib/file-preview";
@@ -7507,18 +7508,19 @@ export class JMAPClient implements IJMAPClient {
       const account = this.accounts[accountId];
       try {
         const nodes = await this.fetchAllFileNodes(accountId);
-        for (const node of nodes) {
-          all.push({
-            ...withDecodedName(node),
-            id: isPrimary ? node.id : `${accountId}:${node.id}`,
-            parentId: node.parentId == null
-              ? null
-              : (isPrimary ? node.parentId : `${accountId}:${node.parentId}`),
-            accountId,
-            accountName: account?.name || (isPrimary ? this.username : accountId),
-            isShared: !isPrimary,
-          });
-        }
+        const accountName = account?.name || (isPrimary ? this.username : accountId);
+        const listed = nodes.map((node): FileNode => ({
+          ...withDecodedName(node),
+          id: isPrimary ? node.id : `${accountId}:${node.id}`,
+          parentId: node.parentId == null
+            ? null
+            : (isPrimary ? node.parentId : `${accountId}:${node.parentId}`),
+          accountId,
+          accountName,
+          isShared: !isPrimary,
+        }));
+        // Le chemin de ce qu'on me partage dans le Drive du centre (0.20.8).
+        all.push(...(isPrimary ? listed : await completerLesChemins(accountId, accountName, listed)));
       } catch (error) {
         console.error(`[Files] Failed to fetch FileNodes for account ${accountId}:`, error);
       }
