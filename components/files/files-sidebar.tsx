@@ -247,6 +247,8 @@ export function FilesSidebar({
 
   const rootFolders = childrenByParent.get(null) ?? [];
   const sharedFolders = sharedRoots.filter((r) => r.isDirectory);
+  // **Un fichier partagé seul** (2 nov.) : il n'a pas de dossier où paraître ; il se liste ici, et s'ouvre comme un récent.
+  const sharedFiles = sharedRoots.filter((r) => !r.isDirectory);
   const recent = recentFiles.slice(0, RECENT_LIMIT);
   const menuTarget = itemMenu.contextMenu.isOpen ? itemMenu.contextMenu.data : null;
   const run = (action: () => void) => {
@@ -367,10 +369,25 @@ export function FilesSidebar({
           </div>
         )}
 
-        {sharedFolders.length > 0 && (
+        {sharedRoots.length > 0 && (
           <div className="mt-3" role="tree" aria-label={t("shared_with_me")}>
             {sectionHeader("shared", t("shared_with_me"), <Share2 className="w-3 h-3 text-muted-foreground" />)}
             {!collapsed.shared && sharedFolders.map((folder) => renderFolder(folder, `/${SEGMENT_PARTAGES}`, 1))}
+            {!collapsed.shared && sharedFiles.map((fichier) => (
+              <button
+                key={fichier.id}
+                type="button"
+                onClick={() => onOpenRecent(fichier.id)}
+                className={rowClass(false, false)}
+                style={{ ...ROW_STYLE, paddingInlineStart: "26px" }}
+                title={fichier.name}
+              >
+                <span className="w-4 h-4 shrink-0 flex items-center justify-center [&>svg]:w-4 [&>svg]:h-4">
+                  {getFileIconByName(fichier.name, "sm")}
+                </span>
+                <span className="truncate">{fichier.name}</span>
+              </button>
+            ))}
           </div>
         )}
 

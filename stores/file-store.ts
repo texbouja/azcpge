@@ -1202,13 +1202,12 @@ export const useFileStore = create<FileState>((set, get) => ({
     if (!node) return null;
 
     // Rebuild the breadcrumb trail so navigate() lands on the right path.
-    const stack: { id: string | null; name: string }[] = [];
-    for (let p = node.parentId ?? null; p != null; p = byId.get(p)?.parentId ?? null) {
-      const parent = byId.get(p);
-      if (!parent) break;
-      stack.unshift({ id: parent.id, name: parent.name });
-    }
-    stack.unshift({ id: null, name: '' });
+    // **Un fichier qu'on me partage seul** (2 nov.) : son dossier m'est
+    // invisible ; il s'ouvre depuis « Partagés avec moi », pas depuis mes
+    // fichiers, où il n'est pas.
+    const pile = node.parentId != null && byId.has(node.parentId) ? pileDe(nodes, node.parentId) : null;
+    const stack: { id: string | null; name: string }[] =
+      pile ?? (isCrossAccountId(node.id) ? [{ id: null, name: '' }, { id: PARTAGES, name: SEGMENT_PARTAGES }] : [{ id: null, name: '' }]);
     set({ pathStack: stack });
     const parentEntry = stack[stack.length - 1];
     await navigate(parentEntry.id, parentEntry.name);
