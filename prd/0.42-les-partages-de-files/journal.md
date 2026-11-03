@@ -47,3 +47,16 @@ un calcul unique du partage voulu par genre de nœud, une réconciliation de
 nuit, la limite des 32 destinataires, les portes, les espaces d'équipe, le
 repartage depuis *Files*, la suppression. Stalwart reste le gardien des
 accès ; chaque étape se fait sauvegarde d'abord, relevé avant et après.
+
+**Question — réponses** (Sadik, 3 nov.) : espaces communs montrés ;
+bibliothèque du centre montrée et éditable dans *Files* ; une publication a
+son dossier partagé à son public, son texte est un fichier ; on reste sur
+Stalwart 0.16.24, le chantier se lance en période de basse activité ; la
+corbeille, oui. La durée de garde (30 jours) est une proposition, non une
+réponse.
+
+**Contradiction — le texte en fichier contre le plan de la veille.** Le
+dossier d'une publication, qu'on taisait (§ 2.3), devient un partage
+explicite de son auteur, donc montré ; le Mur quitte le modèle de 0.66
+(servi par le socle, sans partage) ; la limite des 32 destinataires devient
+un préalable. L'épreuve point par point est au plan, § 2.4.
