@@ -40,3 +40,10 @@ une vue. Restent quatre questions (plan, § 5).
 **Chemin écarté — le socle sert toutes les pièces** (premier plan, lot 3).
 Sept écrans et huit routes à reprendre, une bascule des partages : sans
 objet, puisque les partages restent.
+
+**Question — ne pas trop simplifier** (Sadik, 3 nov.) : « l'ancien système
+des partages est suboptimal. » Le plan reprend le partage lui-même (§ 3) :
+un calcul unique du partage voulu par genre de nœud, une réconciliation de
+nuit, la limite des 32 destinataires, les portes, les espaces d'équipe, le
+repartage depuis *Files*, la suppression. Stalwart reste le gardien des
+accès ; chaque étape se fait sauvegarde d'abord, relevé avant et après.

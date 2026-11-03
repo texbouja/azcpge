@@ -25,9 +25,10 @@ données à propos du partage dans *Files* concernent essentiellement
 **l'affichage** (ce que les utilisateurs voient). **Stalwart peut continuer
 à assurer le partage pour les écrans qui en ont besoin.** »
 
-Ce que cela fixe : **aucun partage ne se retire, aucun écran du LMS ou du
-Mur ne change sa façon de lire.** Le chantier porte sur ce que *Files*
-montre, et sur sa vitesse.
+Ce que cela fixe : **aucun écran du LMS ou du Mur ne perd l'accès dont il a
+besoin**, et Stalwart reste celui qui l'assure. Le chantier porte sur ce que
+*Files* montre, sur sa vitesse — et sur **le partage lui-même, là où il est
+mal fait** (Sadik : « l'ancien système des partages est suboptimal », § 3).
 
 ## 1. Ce qui se passe
 
@@ -131,7 +132,50 @@ Tout le reste du Drive du centre se tait dans *Files*. Le socle donne à
 sous-arbres (`FileNode/query` par `ancestorId`, que 0.16.24 tient) — et
 plus ses 752 nœuds.
 
-## 3. La vitesse
+## 3. Le partage lui-même : ce qui se corrige
+
+Garder Stalwart comme gardien des accès n'oblige pas à garder la façon dont
+on y écrit. Ce qui ne va pas, relevé dans les chantiers et l'audit :
+
+| défaut | où | effet |
+| --- | --- | --- |
+| **sept écrivains**, chacun sa règle | `appliquerLePartage`, `partagerLesCollesALaDirection`, `cahier-pieces`, `rabattreLesArchives` / `rouvrirLesArchives`, `repartager` (TIPE), `tenirLaRacine`, `poserLArborescence` | une règle d'accès ne se lit nulle part en entier ; un oubli se découvre à l'usage — `Colles` lu d'un niveau seulement (0.20.8), une archive rouverte aux pièces restées en lecture (0.20.9) |
+| **posé au geste, jamais vérifié** | partout | un geste qui échoue à moitié laisse un partage faux, que rien ne rattrape — sauf, au cas par cas, une tâche de nuit (TIPE) ou la visite suivante (Colles, archives) |
+| **la limite de 32 destinataires** par nœud | publications à des cohortes, élève par élève (0.20.1) | une cohorte de plus de ≈ 29 élèves hors d'une classe entière ne se publie pas |
+| **la copie à la création** | un nœud né sans partage recopie celui de son parent | un droit retiré au dossier reste sur ce qui y est né — d'où les pièces posées avec un partage explicite, et leur réécriture à chaque changement |
+| **les portes `entrees/<groupe>`** | 0.21 | un contournement : sans elles, un membre de groupe ne voit pas le compte `lms` |
+| **les espaces communs** | `communs/<matière>-<niveau>`, partagés à la main | l'imitation, dossier par dossier, de ce qu'un groupe Stalwart fait nativement |
+| **repartager depuis *Files*** | l'auteur détient `mayShare` sur sa publication | un partage ajouté dans *Files* sur un dossier du LMS s'efface au prochain geste du LMS, sans le dire |
+| **supprimer efface** | `supprimerPublication` | sans retour ni corbeille (`docs/misuse/2026-10-23-…`) |
+
+**Ce qui est proposé :**
+
+1. **Un seul calcul** : pour chaque nœud que le LMS, le Mur ou le SIS
+   tiennent, le partage **voulu** se déduit de la base, par une fonction
+   unique, par genre de nœud (publication, pièce, dépôt de colle, pièce du
+   cahier, TIPE, racine du Mur, dossier de professeur, espace). Les sept
+   écrivains l'appellent ; aucun n'écrit plus un partage à sa façon.
+2. **Une réconciliation** : chaque nuit, et à la demande, le partage voulu
+   se compare au partage posé ; l'écart se dit, puis se corrige — comme la
+   copie des rôles dans Stalwart (0.15). Un relevé à blanc d'abord.
+3. **La limite des destinataires** : mesurer sur 0.16.24 ce que coûte un
+   groupe Stalwart par cohorte (le temps qu'un membre neuf met à y lire — la
+   raison des portes) ; à défaut, relever `maxShares` en connaissant ce
+   qu'il touche (calendriers, carnets).
+4. **Les portes** : vérifier si elles servent encore sur 0.16.24 ; sinon,
+   les retirer.
+5. **Les espaces d'équipe** : éprouver un groupe Stalwart et ses fichiers
+   (doc *Sharing*, audit § 3.1) à la place de `communs/` — question 1.
+6. **Un nœud du LMS ne se repartage pas depuis *Files*** : la fenêtre de
+   partage le dit tenu par le LMS, et renvoie à l'écran qui le règle.
+7. **Supprimer garde** : une publication supprimée garde ses lignes un
+   temps, et se rétablit — question 5.
+
+Chaque changement de cette section touche des droits en production : il se
+fait **par étape nommée, sauvegarde d'abord, relevé avant et après**, et
+chaque écran du LMS et du Mur se relit à la fin de l'étape.
+
+## 4. La vitesse
 
 **D'abord mesurer** : temps d'ouverture d'un dossier, d'une adresse, de la
 rubrique ; nombre de requêtes — au poste et au téléphone, pour un élève, un
@@ -147,15 +191,14 @@ poussée que le socle tient déjà. Une navigation où rien n'a changé ne fait
 aucun appel. Voir d'abord ce que Bulwark amont a fait depuis notre fourche
 (117 changements de *Files* de retard).
 
-## 4. Ce qui ne bouge pas
+## 5. Ce qui se garde
 
-- **Les partages Stalwart** : aucun ne se pose, ne se retire ni ne se
-  réécrit dans ce chantier.
-- **Les écrans du LMS et du Mur**, et leur façon de lire.
+- **Stalwart, gardien des accès** : les écrans du LMS et du Mur lisent par
+  leurs partages ; un changement du § 3 ne leur ôte aucun accès voulu.
 - **Les fichiers** : aucun ne se déplace, ne se recopie ni ne se supprime ;
   les dix orphelins de l'audit (§ 2) restent où ils sont, à Sadik de dire.
 
-## 5. Les questions
+## 6. Les questions
 
 1. **Les espaces communs** (`communs/<matière>-<niveau>`) : un espace
    d'équipe, à montrer dans *Files* sous *Partagés avec moi* ; ou un lieu de
@@ -169,24 +212,33 @@ aucun appel. Voir d'abord ce que Bulwark amont a fait depuis notre fourche
    publications adressées à une activité, rangées par activité ? Un article
    du blog n'a pas de dossier à lui aujourd'hui (ses fichiers sont ceux du
    Mur, 0.66) : le montrer par ses fichiers ?
-4. **Stalwart 1.0** (audit, § 3.2) : sans retrait de partage, le chantier
-   ne dépend plus de la migration ; elle reste une décision à part.
+4. **Stalwart 1.0** (audit, § 3.2) : le chantier ne la suppose pas ; mais
+   le calcul unique du § 3 sera celui qu'on portera sur 1.0 — à bâtir sans
+   rien qui tienne à une particularité de 0.16.
+5. **Supprimer une publication** : un délai avant d'effacer (combien ?), ou
+   une corbeille où l'auteur la retrouve ?
 
-Tranchées par la clarification du 3 nov., et retirées : où vivent les
-fichiers publiés (ils restent dans le Drive du centre) ; les collègues en
-écriture et les partages d'écriture (ils restent) ; le dossier TIPE (montré,
-tel quel).
+Tranchées par la clarification du 3 nov. : les fichiers publiés restent
+dans le Drive du centre ; les partages d'écriture restent ; le dossier TIPE
+se montre tel quel.
 
-## 6. Les lots
+## 7. Les lots
 
-1. **La mesure** : les temps du § 3, avant toute chose.
-2. **Ce que *Files* lit du Drive du centre** : la liste fermée du § 2.3,
-   tenue par le socle ; *Files* n'en lit que les sous-arbres. Ce qui n'y est
-   pas se tait — sans toucher à un partage.
+1. **La mesure et le relevé** : les temps du § 4 ; chaque nœud partagé du
+   Drive du centre, son partage, la règle qui l'explique — ou aucune.
+2. **Ce que *Files* lit du Drive du centre** : la liste fermée du § 2.3 ;
+   le reste se tait.
 3. **La vitesse** : la liste gardée, `FileNode/changes`, la poussée.
 4. ***Partagés avec moi* à la manière de Bulwark** : par propriétaire ;
    l'arbre de 0.20.8 se retire.
-5. **Mes publications** : la vue, rangée par source.
-6. **L'épreuve** : élève, professeur, colleur, direction ; au poste et au
-   téléphone ; chaque écran du LMS et du Mur relu, inchangé ; la mesure du
-   lot 1 comparée.
+5. **Le calcul unique** (§ 3, 1) : la fonction par genre de nœud, éprouvée
+   contre le relevé du lot 1 ; les écrivains y passent un à un.
+6. **La réconciliation** (§ 3, 2) : à blanc, puis pour de vrai.
+7. **Les mesures sur Stalwart** (§ 3, 3 à 5) : groupes, portes, `maxShares` ;
+   chacune tranchée avec Sadik avant d'être appliquée.
+8. **Les garde-fous** (§ 3, 6 et 7) : le partage depuis *Files*, la
+   suppression.
+9. **Mes publications** : la vue, rangée par source.
+10. **L'épreuve** : élève, professeur, colleur, direction ; au poste et au
+    téléphone ; chaque écran du LMS et du Mur relu ; la mesure du lot 1
+    comparée.
