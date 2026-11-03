@@ -79,3 +79,8 @@ devient un tel compte : la mesure (lot 7) précède la bascule (lot 10).
 
 **Chemin écarté — `Mes publications` comme vue sur le Drive du centre**
 (plan de la veille, § 2.2) : un partage commun, c'est le problème de départ.
+
+**Question — réponse** (Sadik, 3 nov.) : la règle de 0.36.2 tombe, articles
+et tutoriels compris. Le fond : « la plateforme n'est pas un site web qui
+offre du contenu et le pérennise, c'est un espace de communication qui
+s'appuie sur les us du métier » — dans la suite de 0.20.7.

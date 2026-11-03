@@ -120,8 +120,13 @@ contenu disparaît de la plateforme. Ces derniers jours ce point a commencé à
 être évoqué dans les couloirs. Ils y ont droit. ») : **ce qu'un auteur
 publie lui appartient**. Il le retire en le supprimant de ses fichiers ; la
 plateforme ne garde rien de ce qu'il a retiré, et son départ l'emporte.
-C'est un arbitrage : il entre dans `FOUNDATIONS.md` au lot qui le met en
-œuvre. Ce qu'il renverse :
+Sadik, le même jour, en donne le fond : « La plateforme n'est au final pas
+un site web qui offre du contenu et le pérennise, c'est un espace de
+communication qui s'appuie sur les us du métier au quotidien, et dans le
+métier, un prof n'est pas obligé de fournir son cours à la direction. »
+C'est la suite de 0.20.7 — un professeur peut fermer une publication à la
+direction. C'est un arbitrage : il entre dans `FOUNDATIONS.md` au lot qui
+le met en œuvre, avec ces mots. Ce qu'il renverse :
 
 - `confier` (0.20) ne transmet plus d'office les publications d'un
   professeur qui part : seulement s'il le veut ;
@@ -291,9 +296,10 @@ chez son auteur, qui peut le supprimer (§ 2.2) ; les planches de colle
 restent en base ; la recherche combine Stalwart et la base, pour qui a le
 droit de voir ; la corbeille garde 30 jours.
 
-**Reste à confirmer** : la disposition juridique renverse la règle de
-0.36.2 — un article publié ne pouvait plus être retiré par son auteur.
-Elle tombe pour tout ce qui se publie, articles compris ?
+**La règle de 0.36.2 tombe** (Sadik, 3 nov.) : « c'était effectivement une
+mauvaise décision vu l'évolution des opinions ». Un article du blog, un
+tutoriel vivent chez leur auteur comme une publication du LMS ; ni copie qui
+fasse foi, ni interdiction de retirer.
 
 ## 7. Les lots
 
