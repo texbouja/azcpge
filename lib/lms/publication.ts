@@ -118,6 +118,11 @@ async function partagerLesEnonces(acteur: Acteur, colle: Colle, creneauId: strin
  * lit dès la validation, à l'écran comme à l'impression (Sadik, 3 oct.). Le
  * partage se pose à chaque dépôt et à l'ouverture de l'évaluation : il ne
  * coûte rien, et un dépôt d'avant ce lot se rattrape seul.
+ *
+ * **Chaque dossier du sous-arbre le porte** (0.20.8) : Stalwart ne montre
+ * d'un dossier partagé que ses enfants directs (`shared_documents`,
+ * v0.16.24) — `Colles/MP1` paraissait, ses semaines non. Un dossier créé
+ * ensuite recopie le partage de son parent.
  */
 export async function partagerLesCollesALaDirection(acteur: Acteur, noeudsLus?: Awaited<ReturnType<typeof tousLesNoeuds>>): Promise<void> {
   if (!acteur.lmsId) return;
@@ -129,7 +134,25 @@ export async function partagerLesCollesALaDirection(acteur: Acteur, noeudsLus?: 
   if (!colles) return;
   const direction = (await principaux(ctx.creds, [`${GROUPE_DIRECTION}@${ctx.domaine}`])).get(`${GROUPE_DIRECTION}@${ctx.domaine}`);
   if (!direction) return;
-  const actuels = (await lirePartages(ctx.creds, ctx.lmsId, [colles.id])).get(colles.id) ?? {};
-  if (actuels[direction]?.mayRead) return;
-  await modifier(ctx.creds, ctx.lmsId, { [colles.id]: { shareWith: { ...actuels, [direction]: LECTURE } } });
+  await ouvrirLesColles(ctx.creds, ctx.lmsId, direction, colles.id, noeuds);
+}
+
+/** Le dossier `Colles` et ses dossiers, lus par la direction ; rend le nombre de dossiers ouverts. */
+export async function ouvrirLesColles(
+  creds: Parameters<typeof modifier>[0],
+  lmsId: string,
+  direction: string,
+  colles: string,
+  noeuds: Awaited<ReturnType<typeof tousLesNoeuds>>
+): Promise<number> {
+  const dossiers = [colles];
+  for (let i = 0; i < dossiers.length; i++) for (const n of noeuds) if (n.parentId === dossiers[i] && !n.blobId) dossiers.push(n.id);
+  const actuels = await lirePartages(creds, lmsId, dossiers);
+  const update: Record<string, { shareWith: Record<string, typeof LECTURE> }> = {};
+  for (const id of dossiers) {
+    const sw = actuels.get(id) ?? {};
+    if (!sw[direction]?.mayRead) update[id] = { shareWith: { ...sw, [direction]: LECTURE } };
+  }
+  if (Object.keys(update).length) await modifier(creds, lmsId, update);
+  return Object.keys(update).length;
 }

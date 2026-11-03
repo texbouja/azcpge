@@ -20,3 +20,18 @@ avec moi* de la racine.
 sans partage propre hérite de son parent : un document déposé à la main
 dans `professeurs/<prof>/Maths` aurait été lu par la direction jusqu'au
 recalcul. Le chemin se montre à l'affichage, aucun partage ne change.
+
+**Contradiction — un dossier partagé ne montre que ses enfants directs.**
+Lu dans Stalwart v0.16.24 (`crates/common/src/sharing/resources.rs`,
+`shared_documents`) : ce qu'on voit d'un compte partagé, ce sont les nœuds
+dont le partage nous nomme, et leurs enfants directs — rien au-delà, pour
+`FileNode/get` comme pour `FileNode/query`. Le partage de `Colles` à la
+direction (0.22.2, lot 7) supposait l'héritage : `Colles/MP1` paraissait,
+ses semaines et leurs énoncés non. Sadik, 3 nov. : « beaucoup de dossiers
+partagés terminaux restent vides ». Le partage se pose désormais sur chaque
+dossier du sous-arbre ; 21 dossiers de semaine rattrapés chez neuf colleurs,
+recompté à zéro.
+
+Restent vides, et c'est leur état : deux publications sans pièce (le texte
+seul), `Programmes/ECS`, un dossier TIPE où rien n'est déposé, trois
+semaines de colle dont le dépôt a été retiré.
