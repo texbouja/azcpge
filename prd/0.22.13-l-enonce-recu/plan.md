@@ -36,3 +36,9 @@ La direction lit toujours le dépôt entier : elle lit le dossier `Colles`
 2. **Les partages posés** — `scripts/colles-retirer-les-enonces-partages.ts`,
    après la bascule : tout destinataire d'un fichier déposé qui n'est pas
    celui de son dossier en est retiré. État d'avant gardé.
+3. **Le recadrage** (Sadik, 4 nov.) — une page citée seule se réduit au
+   cadre de son encre, marge de 12 pt : Typst la rend en PNG à 72 ppp,
+   `sharp` mesure, Typst recompose la page d'origine décalée sous ce cadre —
+   l'extrait reste vectoriel. Même règle à l'écran (pdf.js, le canvas
+   mesuré), dans l'extrait de l'élève et dans le PDF du rapport. Un pied de
+   page compte comme de l'encre : c'est aux PDF de s'y adapter (Sadik).

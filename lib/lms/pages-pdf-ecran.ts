@@ -14,7 +14,44 @@ const LARGEUR = 1400;
 /** La surface d'une page au plus (iOS borne celle d'un canvas). */
 const SURFACE_MAX = 4_000_000;
 
-export async function pagesEnImages(blob: Blob, largeur = LARGEUR): Promise<string[]> {
+/** La marge autour de l'encre, en points de la page, et l'écart au blanc toléré (0.22.13). */
+const MARGE = 12;
+const SEUIL = 40;
+
+/** Le canvas réduit au cadre de son encre, marge comprise ; le même s'il est blanc. */
+function recadre(canvas: HTMLCanvasElement, echelle: number): HTMLCanvasElement {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas;
+  const { width: L, height: H } = canvas;
+  const px = ctx.getImageData(0, 0, L, H).data;
+  let x0 = L, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < L; x++) {
+      const i = (y * L + x) * 4;
+      if (px[i] < 255 - SEUIL || px[i + 1] < 255 - SEUIL || px[i + 2] < 255 - SEUIL) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (x1 < 0) return canvas;
+  const m = Math.round(MARGE * echelle);
+  const x = Math.max(0, x0 - m), y = Math.max(0, y0 - m);
+  const w = Math.min(L, x1 + 1 + m) - x, h = Math.min(H, y1 + 1 + m) - y;
+  const sortie = document.createElement('canvas');
+  sortie.width = w;
+  sortie.height = h;
+  sortie.getContext('2d')?.drawImage(canvas, x, y, w, h, 0, 0, w, h);
+  return sortie;
+}
+
+/**
+ * `recadrer` : les pages (de 1) à réduire au cadre de leur encre — celles
+ * qu'un énoncé cite seules (`![[sujet.pdf#2]]`), comme le PDF de l'élève.
+ */
+export async function pagesEnImages(blob: Blob, recadrer: ReadonlySet<number> = new Set(), largeur = LARGEUR): Promise<string[]> {
   const pdfjs = await import('pdfjs-dist');
   pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
   const tache = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) });
@@ -37,7 +74,8 @@ export async function pagesEnImages(blob: Blob, largeur = LARGEUR): Promise<stri
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
       await page.render({ canvas, viewport: vue }).promise;
-      const png = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/png'));
+      const rendu = recadrer.has(n) ? recadre(canvas, echelle) : canvas;
+      const png = await new Promise<Blob | null>((ok) => rendu.toBlob(ok, 'image/png'));
       if (png) urls.push(URL.createObjectURL(png));
       page.cleanup();
     }

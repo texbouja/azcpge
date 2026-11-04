@@ -101,7 +101,7 @@ export function remiseDesImages(noms: string[]): string {
 }
 
 /**
- * **Compose une source Typst en PDF** — ou en SVG, pour une source d'une
+ * **Compose une source Typst en PDF** — ou en PNG, pour une source d'une
  * seule page (Typst n'écrit pas plusieurs images sur la sortie standard).
  *
  * Rend les octets du document. Lève `CompositionRefusee` — jamais un PDF
@@ -118,14 +118,20 @@ export function remiseDesImages(noms: string[]): string {
  * s'en dispense — un scan, qui est la capture de l'usager, pas un document
  * du centre.
  */
-export async function composer(source: string, format: 'pdf' = 'pdf', fichiers?: Record<string, Buffer>, { images = true }: { images?: boolean } = {}): Promise<Buffer> {
+export async function composer(
+  source: string,
+  format: 'pdf' | 'png' = 'pdf',
+  fichiers?: Record<string, Buffer>,
+  { images = true, ppi }: { images?: boolean; ppi?: number } = {}
+): Promise<Buffer> {
+  const rendu = format === 'png' && ppi ? ['--ppi', String(ppi)] : [];
   const duCentre = images ? await imagesDuCentre() : {};
   for (const nom of Object.keys(duCentre)) {
     if (fichiers && nom in fichiers) throw new Error(`nom de fichier réservé aux images du centre : ${nom}`);
   }
   const tous = { ...fichiers, ...duCentre };
   const complete = source + remiseDesImages(Object.keys(duCentre));
-  if (!Object.keys(tous).length) return lancer(complete, format, []);
+  if (!Object.keys(tous).length) return lancer(complete, format, rendu);
 
   const dossier = await mkdtemp(join(tmpdir(), 'azcpge-typst-'));
   try {
@@ -133,13 +139,13 @@ export async function composer(source: string, format: 'pdf' = 'pdf', fichiers?:
       if (!/^[a-z0-9][a-z0-9.-]*$/.test(nom)) throw new Error(`nom de fichier refusé : ${nom}`);
       await writeFile(join(dossier, nom), octets, { mode: 0o600 });
     }
-    return await lancer(complete, format, ['--root', dossier]);
+    return await lancer(complete, format, ['--root', dossier, ...rendu]);
   } finally {
     await rm(dossier, { recursive: true, force: true });
   }
 }
 
-function lancer(source: string, format: 'pdf', options: string[]): Promise<Buffer> {
+function lancer(source: string, format: 'pdf' | 'png', options: string[]): Promise<Buffer> {
   return new Promise((resoudre, rejeter) => {
     const typst = spawn(BINAIRE, ['compile', '--format', format, ...options, '-', '-'], { stdio: ['pipe', 'pipe', 'pipe'] });
 
@@ -186,9 +192,9 @@ function lancer(source: string, format: 'pdf', options: string[]): Promise<Buffe
 
       // **Un PDF commence par `%PDF-`.** Sans ce contrôle, un document vide
       // ou tronqué partirait à l'impression sans que rien ne l'arrête.
-      // Une SVG (l'aperçu, une seule page) commence par `<svg`.
-      const signature = format === 'pdf' ? '%PDF-' : '<svg ';
-      if (pdf.length === 0 || pdf.subarray(0, 5).toString('latin1') !== signature) {
+      // Une PNG (une seule page, la mesure d'un recadrage) par `\x89PNG`.
+      const signature = format === 'pdf' ? '%PDF-' : '\x89PNG';
+      if (pdf.length === 0 || pdf.subarray(0, signature.length).toString('latin1') !== signature) {
         rejeter(new CompositionRefusee('typst_refuse', `sortie non-${format.toUpperCase()} (${pdf.length} octets)`));
         return;
       }

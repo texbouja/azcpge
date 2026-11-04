@@ -57,6 +57,8 @@ export interface Depot {
   page?: number | null;
   /** La taille d'Obsidian, en pixels (0.32.12) : 1 px vaut 0,75 pt. */
   taille?: Taille | null;
+  /** Une page de PDF recadrée sur son encre (0.22.13) : elle garde sa taille, comme une image. */
+  recadre?: boolean;
 }
 
 /**
@@ -101,6 +103,9 @@ function depotEnTypst(depot: Depot, continu: false | 'zone'): string {
     const dimensions = `width: calc.min(${pt(t.largeur)}, taille.width)${t.hauteur ? `, height: ${pt(t.hauteur)}, fit: "contain"` : ''}`;
     return pages.map((n) => `#align(center, layout(taille => ${image(n, dimensions)}))`).join('\n#v(3mm)\n');
   }
+  // Une page recadrée se pose comme une figure : à sa taille, ramenée à la
+  // largeur si elle la dépasse, dans une zone comme dans la page.
+  if (depot.recadre) return `#align(center, layout(taille => { let i = image(${chemin}); if measure(i).width > taille.width { image(${chemin}, width: 100%) } else { i } }))`;
   // Dans une zone du rapport : chaque page tient sous l'intitulé de la zone,
   // entière et centrée, plutôt que de le laisser seul en bas de page.
   if (continu === 'zone') return pages.map((n) => `#align(center, ${image(n, 'height: 150mm, fit: "contain"')})`).join('\n#v(3mm)\n');

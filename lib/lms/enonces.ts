@@ -13,6 +13,7 @@ import { collesDepots } from '@/db/schema';
 import { depotsDeLaSeance, type Depose } from '@/lib/lms/depot';
 import { tiptapEnMarkdown, type NoeudTiptap } from '@/lib/sis/tiptap-markdown';
 import { downloadFileBlob } from '@/lib/wopi/files';
+import { extraireLesPages } from '@/lib/lms/extrait-pdf';
 
 /**
  * **Les énoncés d'une planche, prêts pour Typst** (0.22, lots 6 et 8) — ce
@@ -104,7 +105,22 @@ export async function piecesDuTexte(
         }
       }
       const depot = lus.get(d.id);
-      pieces.push(depot ? { depot: { ...depot, page: p.page, taille: p.taille ?? null } } : { introuvable: `${p.fichier} (illisible)` });
+      if (!depot) {
+        pieces.push({ introuvable: `${p.fichier} (illisible)` });
+        continue;
+      }
+      // Une page citée d'un PDF : recadrée sur son encre, à sa taille (0.22.13).
+      const source = fichiers[depot.chemin.slice(1)];
+      if (p.page && depot.pages !== null && source && p.page <= depot.pages) {
+        const nom = `d-${d.id}-p${p.page}.pdf`;
+        if (!fichiers[nom]) fichiers[nom] = await extraireLesPages(source, [p.page]).catch(() => source.subarray(0, 0));
+        if (fichiers[nom].length) {
+          pieces.push({ depot: { chemin: `/${nom}`, pages: null, recadre: true, taille: p.taille ?? null } });
+          continue;
+        }
+        delete fichiers[nom];
+      }
+      pieces.push({ depot: { ...depot, page: p.page, taille: p.taille ?? null } });
     }
   }
   return pieces.length ? { pieces, fichiers } : null;

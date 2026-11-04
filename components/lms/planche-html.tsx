@@ -8,7 +8,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { cn } from "@/lib/utils";
 import { numeroterLesEncadres, rendreMarkdown } from "@/lib/lms/rendu-markdown";
 import { ENCADRES_INTEGRES, feuilleDesEncadres, type TypeDEncadre } from "@/lib/lms/encadres";
-import { nomsInclus } from "@/lib/sis/inclusions";
+import { pagesCitees } from "@/lib/sis/inclusions";
 import { pagesEnImages } from "@/lib/lms/pages-pdf-ecran";
 import { usePreambule } from "@/hooks/use-preambule";
 import { useLiensDuTexte } from "@/hooks/use-liens-du-texte";
@@ -83,22 +83,28 @@ function useInclusions(texte: string, depots: DepotLisible[], compte: string | n
   const lus = useRef(new Map<string, { image?: string; pages?: string[] } | "en_cours" | "echec">());
   const [version, setVersion] = useState(0);
 
+  // Un fichier se lit une fois par jeu de pages citées seules : celles-là se recadrent (0.22.13).
   const appeles = useMemo(() => {
-    const noms = new Set(nomsInclus(texte, new Set(depots.map((d) => d.nom))));
-    return depots.filter((d) => noms.has(d.nom) && d.blobId);
+    const cites = pagesCitees(texte, new Set(depots.map((d) => d.nom)));
+    return depots.flatMap((d) => {
+      if (!cites.has(d.nom) || !d.blobId) return [];
+      const pages = cites.get(d.nom) ?? [];
+      return [{ d, cle: `${d.id}|${[...pages].sort((a, b) => a - b).join(",")}`, recadrer: new Set(pages) }];
+    });
   }, [texte, depots]);
+  const cleDe = useMemo(() => new Map(appeles.map((a) => [a.d.id, a.cle])), [appeles]);
 
   useEffect(() => {
     if (!client || !compte) return;
-    for (const d of appeles) {
-      if (lus.current.has(d.id)) continue;
-      lus.current.set(d.id, "en_cours");
+    for (const { d, cle, recadrer } of appeles) {
+      if (lus.current.has(cle)) continue;
+      lus.current.set(cle, "en_cours");
       void (async () => {
         try {
           const blob = await client.fetchBlob(d.blobId!, d.nom, d.type, compte);
-          lus.current.set(d.id, estPdf(d) ? { pages: await pagesEnImages(blob) } : { image: await imageBlobUrl(blob, d.type ?? undefined) });
+          lus.current.set(cle, estPdf(d) ? { pages: await pagesEnImages(blob, recadrer) } : { image: await imageBlobUrl(blob, d.type ?? undefined) });
         } catch {
-          lus.current.set(d.id, "echec");
+          lus.current.set(cle, "echec");
         }
         setVersion((v) => v + 1);
       })();
@@ -122,13 +128,13 @@ function useInclusions(texte: string, depots: DepotLisible[], compte: string | n
     const images = new Map<string, string>();
     const pages = new Map<string, string[]>();
     for (const d of depots) {
-      const l = lus.current.get(d.id);
+      const l = lus.current.get(cleDe.get(d.id) ?? "");
       if (typeof l !== "object") continue;
       if (l.image) images.set(d.nom, l.image);
       if (l.pages) pages.set(d.nom, l.pages);
     }
     return { images, pages };
-  }, [depots, version]);
+  }, [depots, cleDe, version]);
 }
 
 export function PlancheHtml({ texte, eleve, programme, depots, compte, className, images: donnees }: PlancheHtmlProps) {
