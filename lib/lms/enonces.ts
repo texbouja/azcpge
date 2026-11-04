@@ -13,7 +13,7 @@ import { collesDepots } from '@/db/schema';
 import { depotsDeLaSeance, type Depose } from '@/lib/lms/depot';
 import { tiptapEnMarkdown, type NoeudTiptap } from '@/lib/sis/tiptap-markdown';
 import { downloadFileBlob } from '@/lib/wopi/files';
-import { extraireLesPages } from '@/lib/lms/extrait-pdf';
+import { extraitDeLaPage } from '@/lib/lms/extraits';
 
 /**
  * **Les énoncés d'une planche, prêts pour Typst** (0.22, lots 6 et 8) — ce
@@ -46,12 +46,12 @@ export async function enoncesDuDepot(octets: Buffer, type: string): Promise<Enon
  * Le fichier enregistré de la planche d'un élève, relu dans le compte `lms`
  * — ou dans `compte`, les Files de qui compose un document (0.32) — ou rien.
  */
-export async function fichierDeLaPlanche(acteur: Acteur, fichier: string | null, compte = acteur.lmsId): Promise<{ octets: Buffer; type: string } | null> {
+export async function fichierDeLaPlanche(acteur: Acteur, fichier: string | null, compte = acteur.lmsId): Promise<{ octets: Buffer; type: string; blobId: string } | null> {
   if (!fichier || !compte) return null;
   const [noeud] = await lireNoeuds(acteur.creds, compte, [fichier]);
   if (!noeud?.blobId) return null;
   const r = await downloadFileBlob(acteur.creds, compte, noeud.blobId, noeud.name, noeud.type ?? '');
-  return r.ok ? { octets: Buffer.from(await r.arrayBuffer()), type: noeud.type ?? '' } : null;
+  return r.ok ? { octets: Buffer.from(await r.arrayBuffer()), type: noeud.type ?? '', blobId: noeud.blobId } : null;
 }
 
 /** Le texte d'une planche, en Markdown : tel qu'écrit, ou le texte riche converti. */
@@ -82,7 +82,7 @@ export async function piecesDuTexte(
 ): Promise<{ pieces: PieceTypst[]; fichiers: Record<string, Buffer> } | null> {
   if (!texte.trim()) return null;
   const parNom = new Map(depots.map((d) => [d.nom, d]));
-  const lus = new Map<string, { chemin: string; pages: number | null } | null>();
+  const lus = new Map<string, { chemin: string; pages: number | null; blobId: string } | null>();
   const pieces: PieceTypst[] = [];
   // La source d'une planche copiée de la banque ne se compose pas (0.30) ;
   // un encadré devient un titre que cmarker sait composer (0.32.2).
@@ -95,13 +95,13 @@ export async function piecesDuTexte(
       if (!lus.has(d.id)) {
         const f = await fichierDeLaPlanche(acteur, d.noeud, compte ?? acteur.lmsId).catch(() => null);
         const lu = f ? await enoncesDuDepot(f.octets, f.type || d.type) : null;
-        if (!lu || 'refus' in lu) lus.set(d.id, null);
+        if (!f || !lu || 'refus' in lu) lus.set(d.id, null);
         else {
           const [, octets] = Object.entries(lu.fichiers ?? {})[0] ?? [];
           const depot = lu.enonces as { chemin: string; pages: number | null };
           const nom = `d-${d.id}.${depot.pages === null ? (EXTENSIONS[d.type] ?? 'png') : 'pdf'}`;
           if (octets) fichiers[nom] = octets;
-          lus.set(d.id, { chemin: `/${nom}`, pages: depot.pages });
+          lus.set(d.id, { chemin: `/${nom}`, pages: depot.pages, blobId: f.blobId });
         }
       }
       const depot = lus.get(d.id);
@@ -113,14 +113,15 @@ export async function piecesDuTexte(
       const source = fichiers[depot.chemin.slice(1)];
       if (p.page && depot.pages !== null && source && p.page <= depot.pages) {
         const nom = `d-${d.id}-p${p.page}.pdf`;
-        if (!fichiers[nom]) fichiers[nom] = await extraireLesPages(source, [p.page]).catch(() => source.subarray(0, 0));
+        // Gardé en base : recadré une fois, relu ensuite (lot 4).
+        if (!fichiers[nom]) fichiers[nom] = (await extraitDeLaPage(acteur.base as Parameters<typeof extraitDeLaPage>[0], d.id, depot.blobId, p.page, async () => source).catch(() => null)) ?? Buffer.alloc(0);
         if (fichiers[nom].length) {
           pieces.push({ depot: { chemin: `/${nom}`, pages: null, recadre: true, taille: p.taille ?? null } });
           continue;
         }
         delete fichiers[nom];
       }
-      pieces.push({ depot: { ...depot, page: p.page, taille: p.taille ?? null } });
+      pieces.push({ depot: { chemin: depot.chemin, pages: depot.pages, page: p.page, taille: p.taille ?? null } });
     }
   }
   return pieces.length ? { pieces, fichiers } : null;
@@ -141,6 +142,8 @@ export interface FichierInclus {
   type: string;
   /** Le nœud du fichier dans le Drive : la route le change en blob lisible, jamais ne le montre. */
   noeud: string;
+  /** Le dépôt (`colles_depots`) : ses extraits s'y rattachent (0.22.13). */
+  depot: string;
 }
 
 /**
@@ -160,7 +163,7 @@ export async function fichiersInclus(
     const parNom = new Map(siens.map((d) => [d.nom, d]));
     return nomsInclus(texteDeLaPlanche(p), new Set(parNom.keys())).map((nom) => {
       const d = parNom.get(nom)!;
-      return { nom, type: d.type, noeud: d.noeud };
+      return { nom, type: d.type, noeud: d.noeud, depot: d.id };
     });
   };
 }

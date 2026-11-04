@@ -42,3 +42,10 @@ La direction lit toujours le dépôt entier : elle lit le dossier `Colles`
    l'extrait reste vectoriel. Même règle à l'écran (pdf.js, le canvas
    mesuré), dans l'extrait de l'élève et dans le PDF du rapport. Un pied de
    page compte comme de l'encre : c'est aux PDF de s'y adapter (Sadik).
+4. **Les extraits gardés, et la direction** (Sadik, 4 nov.) — une page
+   recadrée se garde en base (`colles_extraits`, migration 0170), liée au
+   blob d'où elle sort : l'élève, la direction et le PDF du rapport la
+   relisent sans Typst. La carte du rapport, chez la direction, montre ce
+   que l'élève a reçu (`/api/sis/rapports-de-colle/enonce`) ; le dépôt
+   entier se lit dans *Files*. Les deux dernières semaines se recadrent
+   d'avance (`scripts/az/colles-extraits-retroactifs.ts`).

@@ -5,7 +5,7 @@
  * l'année, matière par matière. Le colloscope, ses exceptions et les
  * évaluations suivent, lot par lot.
  */
-import { bigint, boolean, date, index, integer, jsonb, numeric, pgTable, primaryKey, text, unique } from 'drizzle-orm/pg-core';
+import { bigint, boolean, customType, date, index, integer, jsonb, numeric, pgTable, primaryKey, text, unique } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
 import { classes, matieres, personnes } from './personnes';
 import { periodes } from './temps';
@@ -252,6 +252,27 @@ export const collesDepots = pgTable(
     deposeLe: instant('depose_le').notNull().defaultNow()
   },
   (table) => [unique('colles_depots_unique').on(table.creneauId, table.semaine, table.nom)]
+);
+
+const octets = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
+
+/**
+ * **Les extraits de colle** (0.22.13, lot 4) : une page de PDF qu'une
+ * planche cite seule, recadrée sur son encre, gardée pour ne pas la
+ * recomposer à chaque lecture. `blobId` : le fichier d'où elle sort.
+ */
+export const collesExtraits = pgTable(
+  'colles_extraits',
+  {
+    depotId: text('depot_id')
+      .notNull()
+      .references(() => collesDepots.id, { onDelete: 'cascade' }),
+    page: integer('page').notNull(),
+    blobId: text('blob_id').notNull(),
+    pdf: octets('pdf').notNull(),
+    creeLe: instant('cree_le').notNull().defaultNow()
+  },
+  (table) => [primaryKey({ columns: [table.depotId, table.page] })]
 );
 
 /**

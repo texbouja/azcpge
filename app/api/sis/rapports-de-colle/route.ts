@@ -14,8 +14,6 @@ import { natureDeColloscope } from '@/lib/sis/natures';
 import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { LIMITE_ECRAN, lireLesFiltres, rapportsDeLaDirection } from '@/lib/sis/rapports-direction';
-import { acteurDe } from '@/lib/lms/acces';
-import { lireNoeuds } from '@/lib/lms/fichiers';
 import { logger } from '@/lib/logger';
 
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
@@ -47,21 +45,18 @@ export async function GET(request: NextRequest) {
       maintenant: heureMuraleDuCentre(maintenant, fuseau),
       limite: LIMITE_ECRAN
     });
-    // L'énoncé déposé se lit avec les droits de qui regarde.
-    // Les fichiers du dépôt que l'énoncé inclut (0.22.9).
-    const deposes = rapports.flatMap((r) => (r.enonce?.inclus ?? []).map((f) => f.noeud));
-    const acteur = deposes.length ? await acteurDe(request, verdict.garde) : null;
-    const noeuds = acteur?.lmsId ? await lireNoeuds(acteur.creds, acteur.lmsId, deposes).catch(() => []) : [];
+    // Les fichiers de l'énoncé, tels que l'élève les a reçus (0.22.13).
+    const adresse = (r: { id: string }, nom: string) => `/api/sis/rapports-de-colle/enonce?rapport=${encodeURIComponent(r.id)}&nom=${encodeURIComponent(nom)}`;
     return NextResponse.json({
       aujourdhui,
       trimestres: tri,
-      lmsId: acteur?.lmsId ?? null,
+      lmsId: null,
       valeurs,
       total,
       limite: LIMITE_ECRAN,
       rapports: rapports.map((r) => {
-        // Les nœuds ne sortent pas : un blob lisible par qui regarde, ou rien.
-        const inclus = (r.enonce?.inclus ?? []).map((f) => ({ nom: f.nom, type: f.type, blobId: noeuds.find((x) => x.id === f.noeud)?.blobId ?? null }));
+        // Les nœuds ne sortent pas : une adresse du socle, rien d'autre.
+        const inclus = (r.enonce?.inclus ?? []).map((f) => ({ nom: f.nom, type: f.type, adresse: adresse(r, f.nom) }));
         return { ...r, enonce: r.enonce && { ...r.enonce, inclus } };
       })
     });
