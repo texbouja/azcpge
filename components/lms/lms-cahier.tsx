@@ -1,5 +1,6 @@
 "use client";
 
+import { DepuisFichiers } from "@/components/files/depuis-fichiers";
 import { BoutonScanner } from "@/components/scan/bouton-scanner";
 import { imageBlobUrl } from "@/lib/file-preview";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -337,6 +338,7 @@ function EntreeDuCahier({ seance, classeId, matiereId, onFerme }: { seance: Sean
               <h3 className="text-xs font-medium text-muted-foreground">{t("cahier_pieces")}</h3>
               <input ref={choix} type="file" multiple accept="image/*,application/pdf" className="hidden" onChange={(e) => { void deposer(e.target.files); e.target.value = ""; }} />
               <div className="ml-auto flex items-center gap-2">
+                <DepuisFichiers formats={["pdf", "png", "jpg", "jpeg", "webp", "gif", "svg"]} onFichier={(f) => void deposer([f])} disabled={depot || !client} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs hover:bg-muted disabled:opacity-50" />
                 <BoutonScanner onFichier={(f) => void deposer([f])} className="h-auto px-2.5 py-1 text-xs" />
                 <button type="button" onClick={() => choix.current?.click()} disabled={depot || !client} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs hover:bg-muted disabled:opacity-50">
                   {depot ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Paperclip className="h-3.5 w-3.5" />}

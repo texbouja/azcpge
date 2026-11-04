@@ -1,5 +1,6 @@
 "use client";
 
+import { DepuisFichiers } from "@/components/files/depuis-fichiers";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronRight, Loader2, Pencil, Plus, Trash2, Upload } from "lucide-react";
@@ -147,6 +148,7 @@ export function LmsBanque({ titre }: { titre: string }) {
           {enCours ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
           {t("depot_deposer")}
         </button>
+        <DepuisFichiers formats={["md", "pdf", "png", "jpg", "jpeg", "webp", "gif", "svg"]} onFichier={(f) => void deposer([f])} disabled={enCours} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50" />
       </div>
 
       {refus && (

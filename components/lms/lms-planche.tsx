@@ -1,5 +1,6 @@
 "use client";
 
+import { DepuisFichiers } from "@/components/files/depuis-fichiers";
 import { BoutonScanner } from "@/components/scan/bouton-scanner";
 import { useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -530,6 +531,7 @@ export function LmsPlanche({
                         {depotEnCours ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
                         {t("depot_deposer")}
                       </button>
+                      <DepuisFichiers formats={["pdf", "png", "jpg", "jpeg", "webp", "gif", "svg"]} onFichier={(fichier) => void deposer([fichier])} disabled={depotEnCours} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-60" />
                       <BoutonScanner onFichier={(fichier) => void deposer([fichier])} nomPropose={scanSuivant(depots.map((d) => d.nom))} className="h-auto px-3 py-1.5" />
                     </div>
                   </>

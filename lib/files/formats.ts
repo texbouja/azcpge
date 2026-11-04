@@ -9,4 +9,6 @@
 export const FORMATS_DE_PIECE = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp'] as const;
 /** Le Markdown d'une publication : il ne se joint pas, il se lie *Sur site* (0.32.13). */
 export const FORMAT_SUR_SITE = 'md';
-export const FORMATS_D_IMPORT: readonly string[] = [...new Set(['xlsx', 'csv', 'vcf', 'ics', ...FORMATS_DE_PIECE, FORMAT_SUR_SITE])];
+/** Ce que les écrans de contenu reçoivent en plus : l'image vectorielle, le code des élèves (Mur, TIPE). */
+export const FORMATS_DE_CONTENU = ['svg', 'py', 'ipynb'] as const;
+export const FORMATS_D_IMPORT: readonly string[] = [...new Set(['xlsx', 'csv', 'vcf', 'ics', ...FORMATS_DE_PIECE, ...FORMATS_DE_CONTENU, FORMAT_SUR_SITE])];

@@ -1,5 +1,6 @@
 "use client";
 
+import { DepuisFichiers } from "@/components/files/depuis-fichiers";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
@@ -442,6 +443,7 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
               {depot ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
               <span className="hidden sm:inline">{t("depot_deposer")}</span>
             </button>
+            <DepuisFichiers formats={["pdf", "png", "jpg", "jpeg", "webp", "gif", "svg"]} onFichier={(f) => void deposer([f])} disabled={depot || ouvert.ecriture === false} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-sm hover:bg-muted disabled:opacity-50" />
             <OeilPdf titre={sansExtension(ouvert.nom)} cle={`document:${ouvert.id}`} nomDuFichier={`${sansExtension(ouvert.nom)}.pdf`} charger={blobDuPdf} disabled={compose} className="border border-border" />
             <button type="button" onClick={() => void pdf()} disabled={compose} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-sm hover:bg-muted disabled:opacity-50">
               {compose ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}

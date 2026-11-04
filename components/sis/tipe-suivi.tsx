@@ -1,5 +1,7 @@
 "use client";
 
+import { FORMATS_D_IMPORT } from "@/lib/files/formats";
+import { DepuisFichiers } from "@/components/files/depuis-fichiers";
 import { OeilPdf, estUnPdf } from "@/components/lms/lecture-pdf";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -336,7 +338,7 @@ export function Detail({
     if (etat.vue !== "eleve" && litLesPieces) lirePieces();
   }, [etat.vue, litLesPieces, lirePieces]);
 
-  const deposer = async (fichiers: FileList | null) => {
+  const deposer = async (fichiers: FileList | File[] | null) => {
     if (!fichiers?.length || !client) return;
     setDepot(true);
     for (const f of Array.from(fichiers)) {
@@ -512,6 +514,7 @@ export function Detail({
                   {depot ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
                   {t("ajouter")}
                 </button>
+                <DepuisFichiers formats={[...FORMATS_D_IMPORT]} onFichier={(f) => void deposer([f])} disabled={depot} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-60" />
               </>
             )}
           </div>
