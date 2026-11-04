@@ -1,0 +1,38 @@
+# 0.22.13 — L'énoncé reçu
+
+*Ouvert le 4 nov. 2026, à la demande de Sadik.*
+
+## 1. Le défaut
+
+Une planche de colle qui inclut une page d'un PDF déposé
+(`![[sujet.pdf#3]]`) composait bien le rapport envoyé par courrier avec
+cette page seule. Mais à la publication, le socle partageait à l'élève, en
+lecture, **le fichier déposé entier** (`partagerLesEnonces`), et sa fiche
+(*Mes rapports de colle*) l'ouvrait et le téléchargeait entier. Un PDF de
+plusieurs exercices, réparti page par page, montrait à chacun ceux des
+autres.
+
+## 2. La règle
+
+**L'élève ne voit que l'énoncé qu'il a reçu, quel que soit l'écran qui
+affiche la colle** (Sadik, 4 nov.). Une planche tirée de la banque est déjà
+copiée dans la planche de l'élève ; un PDF déposé suit le même principe par
+un autre mécanisme :
+
+- l'élève n'a **aucun droit** sur le dépôt de la séance ;
+- le socle lit le fichier pour lui (compte des tâches), pour un rapport à
+  lui dont l'énoncé se montre, et rend **les pages que sa planche cite** —
+  le fichier entier si une inclusion le cite sans page ;
+- l'extrait est composé par Typst, chaque page à sa taille.
+
+La direction lit toujours le dépôt entier : elle lit le dossier `Colles`
+(0.20.8).
+
+## 3. Lots
+
+1. **Le code** — `pagesCitees`, `extraireLesPages`, la route
+   `/api/lms/colles/mes-rapports/enonce`, la carte qui lit par le socle, la
+   publication qui ne partage plus. Bascule.
+2. **Les partages posés** — `scripts/colles-retirer-les-enonces-partages.ts`,
+   après la bascule : tout destinataire d'un fichier déposé qui n'est pas
+   celui de son dossier en est retiré. État d'avant gardé.

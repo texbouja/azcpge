@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decouper, nomDeDepot, nomsInclus } from '@/lib/sis/inclusions';
+import { decouper, nomDeDepot, nomsInclus, pagesCitees } from '@/lib/sis/inclusions';
 import { tiptapEnMarkdown } from '@/lib/sis/tiptap-markdown';
 
 // 0.22.9 : les inclusions d'un énoncé — un fichier du dépôt de la séance, à sa place.
@@ -68,5 +68,14 @@ describe('l’inclusion du texte riche', () => {
     expect(md).toContain('![[figure.png]]');
     expect(md).toContain('![[sujet.pdf#2]]');
     expect(decouper(md, DEPOT).filter((p) => 'fichier' in p)).toEqual([{ fichier: 'figure.png', page: null }, { fichier: 'sujet.pdf', page: 2 }]);
+  });
+});
+
+// 0.22.13 : l'élève ne reçoit que les pages que sa planche cite.
+describe('les pages citées', () => {
+  it('dans l’ordre, sans doublon ; le fichier entier dès une inclusion sans page', () => {
+    expect(pagesCitees('![[sujet.pdf#3]] et ![[sujet.pdf#1]] puis ![[sujet.pdf#3]]', DEPOT)).toEqual(new Map([['sujet.pdf', [3, 1]]]));
+    expect(pagesCitees('![[sujet.pdf#3]]\n![[sujet.pdf]]\n![[sujet.pdf#2]]', DEPOT)).toEqual(new Map([['sujet.pdf', null]]));
+    expect(pagesCitees('![[figure.png]] ![[absente.pdf#2]]', DEPOT)).toEqual(new Map([['figure.png', null]]));
   });
 });

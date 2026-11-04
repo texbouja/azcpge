@@ -126,3 +126,20 @@ export function decouper(markdown: string, connus: ReadonlySet<string>): Piece[]
 export function nomsInclus(markdown: string, connus: ReadonlySet<string>): string[] {
   return [...new Set(decouper(markdown, connus).flatMap((p) => ('fichier' in p ? [p.fichier] : [])))];
 }
+
+/**
+ * **Ce que l'énoncé montre de chaque fichier** (0.22.13) : les pages citées,
+ * dans l'ordre, ou `null` — le fichier entier — dès qu'une inclusion n'en
+ * désigne aucune. Pur.
+ */
+export function pagesCitees(markdown: string, connus: ReadonlySet<string>): Map<string, number[] | null> {
+  const cites = new Map<string, number[] | null>();
+  for (const p of decouper(markdown, connus)) {
+    if (!('fichier' in p)) continue;
+    const avant = cites.get(p.fichier);
+    if (avant === null) continue;
+    if (p.page === null) cites.set(p.fichier, null);
+    else cites.set(p.fichier, avant?.includes(p.page) ? avant : [...(avant ?? []), p.page]);
+  }
+  return cites;
+}

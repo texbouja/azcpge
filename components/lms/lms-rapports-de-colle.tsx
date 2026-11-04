@@ -16,14 +16,12 @@ import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
  * La carte dit la note et ses rubriques, les observations du colleur, et
  * l'énoncé quand le serveur le donne.
  */
-/** Ce que la route rend : les nœuds du Drive changés en blobs lisibles (0.22.9). */
+/** Ce que la route rend : les nœuds du Drive changés en adresses du socle (0.22.13). */
 type RapportRecu = Omit<RapportLu, "enonce"> & {
-  enonce: (Omit<NonNullable<RapportLu["enonce"]>, "inclus"> & { inclus: Array<{ nom: string; type: string; blobId: string | null }> }) | null;
+  enonce: (Omit<NonNullable<RapportLu["enonce"]>, "inclus"> & { inclus: Array<{ nom: string; type: string; adresse: string }> }) | null;
 };
 
 interface Etat {
-  /** Le Drive du centre : l'énoncé déposé s'y lit, partagé à l'élève. */
-  lmsId: string | null;
   trimestres: Array<{ rang: number; debut: string; fin: string }>;
   rapports: RapportRecu[];
 }
@@ -89,7 +87,7 @@ export function LmsRapportsDeColle() {
       {lus.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("rapports_aucun")}</p>
       ) : (
-        lus.map((r) => <CarteDeRapport key={r.id} rapport={r} lmsId={etat.lmsId} pied={<LmsFilDeColle seanceId={r.seanceId} />} />)
+        lus.map((r) => <CarteDeRapport key={r.id} rapport={r} lmsId={null} pied={<LmsFilDeColle seanceId={r.seanceId} />} />)
       )}
     </div>
   );

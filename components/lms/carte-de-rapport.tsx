@@ -8,6 +8,8 @@ import { rangDuJour } from "@/lib/sis/recurrence";
 import { useAuthStore } from "@/stores/auth-store";
 import { TexteDeMessage, TexteRiche } from "@/components/fils/texte";
 import { sansSources } from "@/lib/sis/banque";
+import { apiFetch } from "@/lib/browser-navigation";
+import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 
 /**
  * **Un rapport de colle, à l'écran** (chantier 0.22.2) — la note et ses
@@ -27,8 +29,12 @@ export interface RapportAffiche {
   enonce: {
     mode: string;
     source: string | null;
-    /** Les fichiers du dépôt que l'énoncé inclut (0.22.9) : un blob s'il est lisible. */
-    inclus?: Array<{ nom: string; type: string; blobId: string | null }>;
+    /**
+     * Les fichiers du dépôt que l'énoncé inclut (0.22.9) : pour la direction,
+     * un blob s'il est lisible ; pour l'élève, l'adresse du socle qui rend ce
+     * qu'il a reçu (0.22.13).
+     */
+    inclus?: Array<{ nom: string; type: string; blobId?: string | null; adresse?: string }>;
   } | null;
 }
 
@@ -37,6 +43,23 @@ function aDuContenu(e: RapportAffiche["enonce"]): boolean {
   if (!e) return false;
   if (e.mode === "riche") return !!e.source && /"(text|latex)"\s*:\s*"[^"]/.test(e.source);
   return !!e.source?.trim();
+}
+
+async function lireParLeSocle(adresse: string): Promise<Blob> {
+  const r = await apiFetch(adresse, { headers: getActiveAccountSlotHeaders() });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.blob();
+}
+
+function enregistrer(blob: Blob, nom: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nom;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 const JOURS = ["jour_lundi", "jour_mardi", "jour_mercredi", "jour_jeudi", "jour_vendredi", "jour_samedi", "jour_dimanche"];
@@ -85,28 +108,29 @@ export function CarteDeRapport({ rapport: r, lmsId, avant, pied }: { rapport: Ra
           ) : null}
           {(e.inclus ?? []).length > 0 && (
             <ul className="flex flex-wrap gap-1.5 pt-1">
-              {(e.inclus ?? []).map((f) => (
-                <li key={f.nom} className="inline-flex items-center gap-0.5">
-                  {f.blobId && lmsId && client && estUnPdf(f) && (
-                    <OeilPdf taille="xs" titre={f.nom.replace(/\.pdf$/i, "")} cle={`rapport:${f.blobId}`} nomDuFichier={f.nom} charger={() => client.fetchBlob(f.blobId as string, f.nom, f.type, lmsId)} />
-                  )}
-                  {f.blobId && lmsId && client ? (
-                    <button
-                      type="button"
-                      onClick={() => void client.downloadBlob(f.blobId as string, f.nom, f.type, lmsId)}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      {f.nom}
-                    </button>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs text-muted-foreground">
-                      <FileText className="w-3.5 h-3.5" />
-                      {f.nom}
-                    </span>
-                  )}
-                </li>
-              ))}
+              {(e.inclus ?? []).map((f) => {
+                const charger = f.adresse ? () => lireParLeSocle(f.adresse as string) : f.blobId && lmsId && client ? () => client.fetchBlob(f.blobId as string, f.nom, f.type, lmsId) : null;
+                return (
+                  <li key={f.nom} className="inline-flex items-center gap-0.5">
+                    {charger && estUnPdf(f) && <OeilPdf taille="xs" titre={f.nom.replace(/\.pdf$/i, "")} cle={`rapport:${f.adresse ?? f.blobId}`} nomDuFichier={f.nom} charger={charger} />}
+                    {charger ? (
+                      <button
+                        type="button"
+                        onClick={() => void charger().then((b) => enregistrer(b, f.nom)).catch(() => undefined)}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        {f.nom}
+                      </button>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs text-muted-foreground">
+                        <FileText className="w-3.5 h-3.5" />
+                        {f.nom}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>

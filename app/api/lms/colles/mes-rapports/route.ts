@@ -5,8 +5,6 @@ import { trimestres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
-import { acteurDe } from '@/lib/lms/acces';
-import { lireNoeuds } from '@/lib/lms/fichiers';
 import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 import { lesRapportsDeLEleve } from '@/lib/lms/rapports-eleve';
 import { echec } from '@/lib/lms/reponses';
@@ -30,18 +28,14 @@ export async function GET(request: NextRequest) {
       lesRapportsDeLEleve(base, personneId, annee, heureMuraleDuCentre(maintenant, fuseau)),
       base.select({ rang: trimestres.rang, debut: trimestres.debut, fin: trimestres.fin }).from(trimestres).where(eq(trimestres.annee, annee)).orderBy(asc(trimestres.rang))
     ]);
-    // L'énoncé déposé se lit avec les droits de l'élève : Stalwart ne rend
-    // que le fichier qui lui est partagé (0.22.2, lot 4).
-    // Les fichiers du dépôt que l'énoncé inclut (0.22.9).
-    const deposes = rapports.flatMap((r) => (r.enonce?.inclus ?? []).map((f) => f.noeud));
-    const acteur = deposes.length ? await acteurDe(request, verdict.garde) : null;
-    const noeuds = acteur?.lmsId ? await lireNoeuds(acteur.creds, acteur.lmsId, deposes).catch(() => []) : [];
+    // Les fichiers de l'énoncé se lisent par le socle, tels que l'élève les
+    // a reçus : ses pages, jamais le dépôt entier (0.22.13).
+    const adresse = (r: { id: string }, nom: string) => `/api/lms/colles/mes-rapports/enonce?rapport=${encodeURIComponent(r.id)}&nom=${encodeURIComponent(nom)}`;
     return NextResponse.json({
-      lmsId: acteur?.lmsId ?? null,
       trimestres: bornes.map((b) => ({ rang: b.rang, debut: String(b.debut).slice(0, 10), fin: String(b.fin).slice(0, 10) })),
       rapports: rapports.map((r) => {
-        // Les nœuds ne sortent pas : un blob lisible par qui regarde, ou rien.
-        const inclus = (r.enonce?.inclus ?? []).map((f) => ({ nom: f.nom, type: f.type, blobId: noeuds.find((x) => x.id === f.noeud)?.blobId ?? null }));
+        // Les nœuds ne sortent pas : une adresse du socle, rien d'autre.
+        const inclus = (r.enonce?.inclus ?? []).map((f) => ({ nom: f.nom, type: f.type, adresse: adresse(r, f.nom) }));
         return { ...r, enonce: r.enonce && { ...r.enonce, inclus } };
       })
     });
