@@ -87,14 +87,16 @@ describe('JMAPClient FileNode listing past maxObjectsInGet (#1069)', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
-  it('stays a single request while the account fits in one /get', async () => {
+  it('stays a single listing while the account fits in one /get', async () => {
     const client = createLimitedClient({ maxObjectsInGet: 5 });
     const sent = fakeFilesServer([folder('d1'), file('a', 'd1'), file('b')], { maxObjectsInGet: 5 });
 
     const nodes = await client.listAllFileNodes();
     expect(sortedIds(nodes)).toEqual(['a', 'b', 'd1']);
-    expect(sent).toHaveLength(1);
-    expect(sent[0][0][1].ids).toBeNull();
+    // The cache reads the state first (`ids: []`, 0.42 lot 3), then the account once.
+    const listings = sent.filter((r) => r.some(([m, a]) => m === 'FileNode/get' && a.ids === null));
+    expect(listings).toHaveLength(1);
+    expect(sent.filter((r) => !listings.includes(r)).flat().every(([m, a]) => m === 'FileNode/get' && Array.isArray(a.ids) && a.ids.length === 0)).toBe(true);
   });
 
   it('pages the query and fetches the nodes the first /get cut off', async () => {
