@@ -49,3 +49,8 @@ La direction lit toujours le dépôt entier : elle lit le dossier `Colles`
    que l'élève a reçu (`/api/sis/rapports-de-colle/enonce`) ; le dépôt
    entier se lit dans *Files*. Les deux dernières semaines se recadrent
    d'avance (`scripts/az/colles-extraits-retroactifs.ts`).
+5. **Le fichier cité entier** (Sadik, 4 nov. : la direction voyait encore
+   les fichiers entiers) — 52 des PDF cités sans page, sur les deux
+   dernières semaines, n'ont qu'une page : la page entière arrivait telle
+   quelle. Toute page d'énoncé se recadre, citée seule ou avec son fichier,
+   jusqu'à 12 pages ; au-delà, c'est un document, rendu tel quel.

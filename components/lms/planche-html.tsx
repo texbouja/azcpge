@@ -83,13 +83,14 @@ function useInclusions(texte: string, depots: DepotLisible[], compte: string | n
   const lus = useRef(new Map<string, { image?: string; pages?: string[] } | "en_cours" | "echec">());
   const [version, setVersion] = useState(0);
 
-  // Un fichier se lit une fois par jeu de pages citées seules : celles-là se recadrent (0.22.13).
+  // Un fichier se lit une fois par jeu de pages citées : elles se recadrent (0.22.13).
   const appeles = useMemo(() => {
     const cites = pagesCitees(texte, new Set(depots.map((d) => d.nom)));
     return depots.flatMap((d) => {
       if (!cites.has(d.nom) || !d.blobId) return [];
-      const pages = cites.get(d.nom) ?? [];
-      return [{ d, cle: `${d.id}|${[...pages].sort((a, b) => a - b).join(",")}`, recadrer: new Set(pages) }];
+      // Cité entier : toutes ses pages se recadrent, comme chez l'élève.
+      const pages = cites.get(d.nom) ?? null;
+      return [{ d, cle: `${d.id}|${pages ? [...pages].sort((a, b) => a - b).join(",") : "toutes"}`, recadrer: pages ? new Set(pages) : ("toutes" as const) }];
     });
   }, [texte, depots]);
   const cleDe = useMemo(() => new Map(appeles.map((a) => [a.d.id, a.cle])), [appeles]);

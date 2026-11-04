@@ -9,12 +9,14 @@ import { extraireLesPages } from '@/lib/lms/extrait-pdf';
 import { fichiersInclus, texteDeLaPlanche, type FichierInclus } from '@/lib/lms/enonces';
 import { pagesCitees } from '@/lib/sis/inclusions';
 import { composer } from '@/lib/sis/typst';
+import { pagesDuPdf } from '@/lib/sis/pages-pdf';
 
 type Base = ReturnType<typeof baseSis>;
 
 /**
- * **Les extraits de colle, gardés** (0.22.13, lot 4) — une page citée seule,
- * recadrée une fois et relue de la base ensuite. Un dépôt remplacé (un autre
+ * **Les extraits de colle, gardés** (0.22.13, lot 4) — une page d'énoncé,
+ * citée seule ou avec tout son fichier (lot 5), recadrée une fois et relue
+ * de la base ensuite. Un dépôt remplacé (un autre
  * blob) se recadre de nouveau.
  */
 export async function extraitDeLaPage(base: Base, depotId: string, blobId: string, page: number, octets: () => Promise<Buffer | null>): Promise<Buffer | null> {
@@ -32,6 +34,18 @@ export async function extraitDeLaPage(base: Base, depotId: string, blobId: strin
     .values({ depotId, page, blobId, pdf })
     .onConflictDoUpdate({ target: [collesExtraits.depotId, collesExtraits.page], set: { blobId, pdf, creeLe: new Date() } });
   return pdf;
+}
+
+/** Au-delà, un PDF cité entier ne se recadre pas : c'est un document, pas un énoncé. */
+export const PAGES_RECADREES_AU_PLUS = 12;
+
+/** Les pages d'un PDF cité entier, s'il en a assez peu pour se recadrer. */
+async function toutesLesPages(octets: () => Promise<Buffer | null>): Promise<number[] | null> {
+  const o = await octets();
+  if (!o) return null;
+  const lu = await pagesDuPdf(o);
+  if ('raison' in lu || lu.pages < 1 || lu.pages > PAGES_RECADREES_AU_PLUS) return null;
+  return Array.from({ length: lu.pages }, (_, i) => i + 1);
 }
 
 /** Plusieurs extraits gardés, à la suite, en un PDF. */
@@ -66,8 +80,11 @@ export async function fichierRecu(
     lu = r.ok ? Buffer.from(await r.arrayBuffer()) : null;
     return lu;
   };
-  const pages = pagesCitees(texteDeLaPlanche(enonce), new Set(enonce.inclus.map((f) => f.nom))).get(nom) ?? null;
+  const citees = pagesCitees(texteDeLaPlanche(enonce), new Set(enonce.inclus.map((f) => f.nom))).get(nom) ?? null;
   const pdf = fichier.type === 'application/pdf' || /\.pdf$/i.test(nom);
+  // Cité entier : chacune de ses pages, recadrée elle aussi — au-delà d'une
+  // brochure, le fichier tel quel.
+  const pages = citees ?? (pdf ? await toutesLesPages(octets) : null);
   // Des pages citées : elles, ou rien — jamais le fichier entier à leur place.
   if (pages && pdf) {
     const extraits: Buffer[] = [];

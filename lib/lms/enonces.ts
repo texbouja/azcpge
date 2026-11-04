@@ -13,7 +13,7 @@ import { collesDepots } from '@/db/schema';
 import { depotsDeLaSeance, type Depose } from '@/lib/lms/depot';
 import { tiptapEnMarkdown, type NoeudTiptap } from '@/lib/sis/tiptap-markdown';
 import { downloadFileBlob } from '@/lib/wopi/files';
-import { extraitDeLaPage } from '@/lib/lms/extraits';
+import { extraitDeLaPage, PAGES_RECADREES_AU_PLUS } from '@/lib/lms/extraits';
 
 /**
  * **Les énoncés d'une planche, prêts pour Typst** (0.22, lots 6 et 8) — ce
@@ -109,17 +109,32 @@ export async function piecesDuTexte(
         pieces.push({ introuvable: `${p.fichier} (illisible)` });
         continue;
       }
-      // Une page citée d'un PDF : recadrée sur son encre, à sa taille (0.22.13).
+      // Une page d'un PDF, citée seule ou avec tout le fichier : recadrée sur
+      // son encre, à sa taille (0.22.13) ; gardée en base, relue ensuite.
       const source = fichiers[depot.chemin.slice(1)];
-      if (p.page && depot.pages !== null && source && p.page <= depot.pages) {
-        const nom = `d-${d.id}-p${p.page}.pdf`;
-        // Gardé en base : recadré une fois, relu ensuite (lot 4).
-        if (!fichiers[nom]) fichiers[nom] = (await extraitDeLaPage(acteur.base as Parameters<typeof extraitDeLaPage>[0], d.id, depot.blobId, p.page, async () => source).catch(() => null)) ?? Buffer.alloc(0);
-        if (fichiers[nom].length) {
-          pieces.push({ depot: { chemin: `/${nom}`, pages: null, recadre: true, taille: p.taille ?? null } });
-          continue;
+      const aRecadrer =
+        depot.pages === null || !source
+          ? []
+          : p.page
+            ? p.page <= depot.pages
+              ? [p.page]
+              : []
+            : depot.pages <= PAGES_RECADREES_AU_PLUS
+              ? Array.from({ length: depot.pages }, (_, i) => i + 1)
+              : [];
+      const recadrees: string[] = [];
+      for (const n of aRecadrer) {
+        const nom = `d-${d.id}-p${n}.pdf`;
+        if (!fichiers[nom]) {
+          const x = await extraitDeLaPage(acteur.base as Parameters<typeof extraitDeLaPage>[0], d.id, depot.blobId, n, async () => source).catch(() => null);
+          if (!x) break;
+          fichiers[nom] = x;
         }
-        delete fichiers[nom];
+        recadrees.push(nom);
+      }
+      if (aRecadrer.length && recadrees.length === aRecadrer.length) {
+        for (const nom of recadrees) pieces.push({ depot: { chemin: `/${nom}`, pages: null, recadre: true, taille: p.taille ?? null } });
+        continue;
       }
       pieces.push({ depot: { chemin: depot.chemin, pages: depot.pages, page: p.page, taille: p.taille ?? null } });
     }

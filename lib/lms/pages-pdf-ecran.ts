@@ -47,11 +47,14 @@ function recadre(canvas: HTMLCanvasElement, echelle: number): HTMLCanvasElement 
   return sortie;
 }
 
+/** Au-delà, un PDF cité entier ne se recadre pas — la règle du serveur (`PAGES_RECADREES_AU_PLUS`). */
+const PAGES_RECADREES_AU_PLUS = 12;
+
 /**
  * `recadrer` : les pages (de 1) à réduire au cadre de leur encre — celles
- * qu'un énoncé cite seules (`![[sujet.pdf#2]]`), comme le PDF de l'élève.
+ * qu'un énoncé cite —, ou `toutes`, pour un fichier cité entier.
  */
-export async function pagesEnImages(blob: Blob, recadrer: ReadonlySet<number> = new Set(), largeur = LARGEUR): Promise<string[]> {
+export async function pagesEnImages(blob: Blob, recadrer: ReadonlySet<number> | 'toutes' = new Set(), largeur = LARGEUR): Promise<string[]> {
   const pdfjs = await import('pdfjs-dist');
   pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
   const tache = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) });
@@ -74,7 +77,8 @@ export async function pagesEnImages(blob: Blob, recadrer: ReadonlySet<number> = 
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
       await page.render({ canvas, viewport: vue }).promise;
-      const rendu = recadrer.has(n) ? recadre(canvas, echelle) : canvas;
+      const aRecadrer = recadrer === 'toutes' ? doc.numPages <= PAGES_RECADREES_AU_PLUS : recadrer.has(n);
+      const rendu = aRecadrer ? recadre(canvas, echelle) : canvas;
       const png = await new Promise<Blob | null>((ok) => rendu.toBlob(ok, 'image/png'));
       if (png) urls.push(URL.createObjectURL(png));
       page.cleanup();
