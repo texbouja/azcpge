@@ -23,7 +23,7 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { sectionDeLaPage, sommaireDuPdf, type DocumentPdf, type EntreeDeSommaire } from "@/lib/lms/sommaire-pdf";
 import { ListeDeTitres } from "@/components/lms/liste-de-titres";
-import "pdfjs-dist/web/pdf_viewer.css";
+import "pdfjs-dist/legacy/web/pdf_viewer.css";
 import "@/components/lms/liseuse-pdf.css";
 import "@/components/lms/editeur/editeur.css";
 
@@ -48,8 +48,8 @@ const SURFACE_IOS = 4_194_304;
 const ZOOMS = ["auto", "page-width", "page-fit", "0.5", "0.75", "1", "1.25", "1.5", "2", "3", "4"] as const;
 const PRESETS = new Set(["auto", "page-width", "page-fit", "page-actual"]);
 
-type Pdfjs = typeof import("pdfjs-dist");
-type Visionneuse = typeof import("pdfjs-dist/web/pdf_viewer.mjs");
+type Pdfjs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
+type Visionneuse = typeof import("pdfjs-dist/legacy/web/pdf_viewer.mjs");
 type Viewer = InstanceType<Visionneuse["PDFViewer"]>;
 type Bus = InstanceType<Visionneuse["EventBus"]>;
 
@@ -115,13 +115,13 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
   // pdf.js à la demande : la bibliothèque, puis sa visionneuse, qui la lit sur `globalThis.pdfjsLib`.
   useEffect(() => {
     let vivant = true;
-    let tache: import("pdfjs-dist").PDFDocumentLoadingTask | null = null;
+    let tache: import("pdfjs-dist/legacy/build/pdf.mjs").PDFDocumentLoadingTask | null = null;
     let viewer: Viewer | null = null;
     (async () => {
       try {
-        const pdfjs: Pdfjs = await import("pdfjs-dist");
-        pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
-        const v: Visionneuse = await import("pdfjs-dist/web/pdf_viewer.mjs");
+        const pdfjs: Pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+        pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
+        const v: Visionneuse = await import("pdfjs-dist/legacy/web/pdf_viewer.mjs");
         const container = defile.current;
         const pages = pagesRef.current;
         if (!vivant || !container || !pages) return;
@@ -600,7 +600,7 @@ export function LiseusePdf({ blob, document: cle, className }: { blob: Blob; /**
             <div ref={pagesRef} className="pdfViewer" />
           </div>
           {etat === "chargement" && <Loader2 className="absolute left-1/2 top-10 h-6 w-6 -translate-x-1/2 animate-spin text-muted-foreground" />}
-          {etat === "erreur" && <p className="absolute inset-x-0 top-10 text-center text-sm text-muted-foreground">{t("introuvable")}</p>}
+          {etat === "erreur" && <p className="absolute inset-x-0 top-10 px-4 text-center text-sm text-muted-foreground" title={t("affichage_impossible_titre")}>{t("affichage_impossible")}</p>}
         </div>
         {/* À droite, comme la table d'un document (0.32.6). */}
         {avecPanneau && (

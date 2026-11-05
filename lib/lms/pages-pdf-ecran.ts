@@ -55,8 +55,8 @@ const PAGES_RECADREES_AU_PLUS = 12;
  * qu'un énoncé cite —, ou `toutes`, pour un fichier cité entier.
  */
 export async function pagesEnImages(blob: Blob, recadrer: ReadonlySet<number> | 'toutes' = new Set(), largeur = LARGEUR): Promise<string[]> {
-  const pdfjs = await import('pdfjs-dist');
-  pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).toString();
   const tache = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) });
   const doc = await tache.promise;
   const urls: string[] = [];
