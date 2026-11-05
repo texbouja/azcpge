@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, Download, Eye, Loader2, X } from "lucide-react";
+import { ArrowLeft, Download, Eye, Loader2, RotateCw, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** La liseuse et pdf.js, chargés à l'ouverture d'un PDF seulement. */
@@ -36,17 +36,19 @@ export function LecturePdf({
   const [echec, setEchec] = useState(false);
   const [enCours, setEnCours] = useState(false);
 
+  // Une lecture par ouverture, et une de plus à chaque *Réessayer*.
+  const [essai, setEssai] = useState(0);
   useEffect(() => {
     let vivant = true;
+    setEchec(false);
     void charger()
       .then((b) => vivant && setBlob(b))
       .catch(() => vivant && setEchec(true));
     return () => {
       vivant = false;
     };
-    // Une lecture par ouverture.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [essai]);
 
   useEffect(() => {
     if (!parDessus) return;
@@ -85,7 +87,14 @@ export function LecturePdf({
         {parDessus && retour}
       </div>
       {echec ? (
-        <p className="px-4 py-10 text-center text-sm text-muted-foreground">{t("introuvable")}</p>
+        // Le fichier existe : c'est sa lecture qui n'a pas abouti (0.22.13).
+        <div className="flex flex-col items-center gap-3 px-4 py-10 text-sm text-muted-foreground">
+          <p>{t("lecture_interrompue")}</p>
+          <button type="button" onClick={() => setEssai((n) => n + 1)} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-foreground hover:bg-muted">
+            <RotateCw className="h-4 w-4" />
+            {t("reessayer")}
+          </button>
+        </div>
       ) : !blob ? (
         <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-muted-foreground" />
       ) : (
