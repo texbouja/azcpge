@@ -17,3 +17,15 @@ sa ligne, plus haut que le texte : `padding-top: 0.38em`.
 
 Épreuve hors application : l'éditeur réel compilé par esbuild avec ses
 messages, la feuille de style servie en ligne, Chromium à 412 px.
+
+**Lot 3.** `RichTextEditor` (`components/email/rich-text-editor.tsx`) :
+barre en deux étages (outils en `overflow-x-auto`, grappe de droite).
+**Contradiction** : ses cinq menus étaient en `absolute` dans la barre ; un
+conteneur qui défile (`overflow-x: auto` force `overflow-y`) les coupe —
+passés en `fixed`, posés par `sousLeBouton(ref)` (rect du bouton, bornés à
+l'écran). Plein écran : `avecPleinEcran`, interne à l'éditeur, Échap le
+ferme ; activé dans `editeur-de-texte`, `lms-editeur`, `lms-planche`.
+
+`EditeurMarkdown.barreDans` : en plein écran, la barre se rend par
+`createPortal` dans un emplacement de `lms-editeur` au-dessus de la grille
+des deux volets.

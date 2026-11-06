@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import type { EditorView } from "@codemirror/view";
 import {
@@ -68,6 +69,7 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
   lectureSeule = false,
   pleinEcran,
   onPleinEcran,
+  barreDans,
 }: {
   valeur: string;
   onChange: (texte: string) => void;
@@ -93,6 +95,11 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
    */
   pleinEcran?: boolean;
   onPleinEcran?: (plein: boolean) => void;
+  /**
+   * Où poser la barre d'outils, si ce n'est au-dessus du texte : en plein
+   * écran, l'écran d'un document la met au-dessus de ses deux volets (6 nov.).
+   */
+  barreDans?: HTMLElement | null;
 }) {
   const t = useTranslations("lms");
   const hote = useRef<HTMLDivElement>(null);
@@ -298,7 +305,7 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
         seul ? "fixed inset-0 z-50 rounded-none border-0 bg-background" : pleineHauteur ? "h-full min-h-0" : "min-h-[240px]"
       )}
     >
-      {barre && <BarreDOutils vue={vue} plein={plein} onPlein={basculerPlein} />}
+      {barre && (barreDans ? createPortal(<BarreDOutils vue={vue} plein={plein} onPlein={basculerPlein} />, barreDans) : <BarreDOutils vue={vue} plein={plein} onPlein={basculerPlein} />)}
       <div ref={hote} className={cn("text-sm [&_.cm-editor.cm-focused]:outline-none", pleineHauteur || seul ? "min-h-0 flex-1 [&_.cm-editor]:h-full" : "[&_.cm-editor]:min-h-[240px]")} />
     </div>
   );

@@ -455,6 +455,7 @@ export function LmsPlanche({
                 <RichTextEditor
                   key={courant}
                   extensionsEnPlus={EXTENSIONS_DE_LA_PLANCHE}
+                  avecPleinEcran
                   content=""
                   onChange={() => {
                     if (!courant || !editeur.current || pose.current) return;

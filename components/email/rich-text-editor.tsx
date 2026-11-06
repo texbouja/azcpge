@@ -55,6 +55,8 @@ import {
   Rows3,
   Columns3,
   Sigma,
+  Maximize2,
+  X,
 } from "lucide-react";
 
 export interface InlineImageUpload {
@@ -90,6 +92,18 @@ interface RichTextEditorProps {
   onEditorReady?: (editor: Editor) => void;
   /** Des nœuds de plus, pour un usage hors courrier — l'inclusion d'une planche (0.22.9). */
   extensionsEnPlus?: AnyExtension[];
+  /**
+   * **Le plein écran** (6 nov.), pour les éditeurs du LMS : un bouton en haut
+   * à droite de la barre — les flèches l'ouvrent, la croix le referme.
+   */
+  avecPleinEcran?: boolean;
+}
+
+/** Un menu de la barre, posé sous son bouton, dans l'écran : la barre défile, il ne s'y loge plus. */
+function sousLeBouton(ref: React.RefObject<HTMLDivElement | null>): React.CSSProperties {
+  const r = ref.current?.getBoundingClientRect();
+  if (!r) return {};
+  return { top: r.bottom + 4, left: Math.max(4, Math.min(r.left, window.innerWidth - 290)) };
 }
 
 function ToolbarButton({
@@ -181,7 +195,15 @@ export function RichTextEditor({
   hasError,
   onEditorReady,
   extensionsEnPlus,
+  avecPleinEcran = false,
 }: RichTextEditorProps) {
+  const [pleinEcran, setPleinEcran] = React.useState(false);
+  React.useEffect(() => {
+    if (!pleinEcran) return;
+    const echap = (e: KeyboardEvent) => e.key === "Escape" && setPleinEcran(false);
+    window.addEventListener("keydown", echap);
+    return () => window.removeEventListener("keydown", echap);
+  }, [pleinEcran]);
   const rtlEditingSupport = useSettingsStore((st) => st.rtlEditingSupport);
   const tComposer = useTranslations("email_composer");
   const onImageUploadRef = React.useRef(onImageUpload);
@@ -460,7 +482,7 @@ export function RichTextEditor({
   const currentBgColor: string | null = editor.getAttributes("textStyle").backgroundColor ?? null;
 
   return (
-    <div className={cn("flex flex-col", hasError && "ring-2 ring-red-500 dark:ring-red-400 rounded", className)}>
+    <div className={cn("flex flex-col", hasError && "ring-2 ring-red-500 dark:ring-red-400 rounded", className, pleinEcran && "fixed inset-0 z-50 overflow-auto rounded-none bg-background")}>
       {/* Toolbar - sticky within the composer's scroll container so it stays
           visible while editing long bodies. The background stays at main's
           bg-muted/30 in every state - backdrop-blur has no visual effect while
@@ -468,7 +490,10 @@ export function RichTextEditor({
           sliding underneath only once pinned, so pinned legibility needs no
           extra opaque overlay (an always-on stronger overlay would read darker
           than main even at rest). */}
-      <div className="sticky top-0 z-20 flex flex-wrap items-center gap-0.5 px-3 py-1.5 border-b border-border/50 bg-muted/30 backdrop-blur-sm">
+      {/* **Une ligne qui défile** (6 nov.) : les menus s'ouvrent en `fixed`,
+          sous leur bouton, pour ne pas être coupés par le défilement. */}
+      <div className="sticky top-0 z-20 flex items-center border-b border-border/50 bg-muted/30 backdrop-blur-sm">
+      <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-0.5 overflow-x-auto px-3 py-1.5 [scrollbar-width:thin] [&>*]:flex-none">
         {/* Font size - two baseline-aligned A's read as "size" at a glance;
             once a size is chosen the button shows that number instead. */}
         <div ref={fontSizeWrapperRef} className="relative">
@@ -489,7 +514,7 @@ export function RichTextEditor({
             )}
           </ToolbarButton>
           {fontSizeMenuOpen && (
-            <div className="absolute z-50 top-full start-0 mt-1 bg-popover border border-border rounded-md shadow-md p-1 min-w-[64px]">
+            <div style={sousLeBouton(fontSizeWrapperRef)} className="fixed z-50 bg-popover border border-border rounded-md shadow-md p-1 min-w-[64px]">
               {FONT_SIZES.map((size) => (
                 <button
                   key={size}
@@ -562,7 +587,7 @@ export function RichTextEditor({
             <Baseline className="w-4 h-4" style={{ color: editor.getAttributes("textStyle").color || undefined }} />
           </ToolbarButton>
           {colorMenuOpen && (
-            <div className="absolute z-50 top-full start-0 mt-1 bg-popover border border-border rounded-md shadow-md p-2">
+            <div style={sousLeBouton(colorWrapperRef)} className="fixed z-50 bg-popover border border-border rounded-md shadow-md p-2">
               <div className="grid gap-0.5" style={{ gridTemplateColumns: "repeat(8, 1fr)" }}>
                 {TEXT_COLORS.map((color) => (
                   <button
@@ -616,7 +641,7 @@ export function RichTextEditor({
             </span>
           </ToolbarButton>
           {bgColorMenuOpen && (
-            <div className="absolute z-50 top-full start-0 mt-1 bg-popover border border-border rounded-md shadow-md p-2">
+            <div style={sousLeBouton(bgColorWrapperRef)} className="fixed z-50 bg-popover border border-border rounded-md shadow-md p-2">
               <div className="grid gap-0.5" style={{ gridTemplateColumns: "repeat(8, 1fr)" }}>
                 {TEXT_COLORS.map((color) => (
                   <button
@@ -759,7 +784,7 @@ export function RichTextEditor({
             <Sigma className="w-4 h-4" />
           </ToolbarButton>
           {mathTarget && (
-            <div className="absolute z-50 top-full start-0 mt-1 bg-popover border border-border rounded-md shadow-md p-2 min-w-[280px]">
+            <div style={sousLeBouton(mathWrapperRef)} className="fixed z-50 bg-popover border border-border rounded-md shadow-md p-2 min-w-[280px]">
               <div className="flex items-center gap-1 mb-2">
                 <button
                   type="button"
@@ -840,7 +865,7 @@ export function RichTextEditor({
             <TableIcon className="w-4 h-4" />
           </ToolbarButton>
           {tableMenuOpen && (
-            <div className="absolute z-50 top-full start-0 mt-1 bg-popover border border-border rounded-md shadow-md p-2 min-w-[200px]">
+            <div style={sousLeBouton(tableWrapperRef)} className="fixed z-50 bg-popover border border-border rounded-md shadow-md p-2 min-w-[200px]">
               {editor.isActive("table") ? (
                 <div className="flex flex-col gap-0.5">
                   <button
@@ -939,6 +964,14 @@ export function RichTextEditor({
         >
           <Redo className="w-4 h-4" />
         </ToolbarButton>
+      </div>
+        {avecPleinEcran && (
+          <div className="flex flex-none items-center border-s border-border/50 px-1">
+            <ToolbarButton onClick={() => setPleinEcran((v) => !v)} title={tToolbar(pleinEcran ? "quitter_plein_ecran" : "plein_ecran")}>
+              {pleinEcran ? <X className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </ToolbarButton>
+          </div>
+        )}
       </div>
 
       {/* Editor */}

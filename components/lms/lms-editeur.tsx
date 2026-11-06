@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { imageBlobUrl } from "@/lib/file-preview";
 import type { Editor } from "@tiptap/react";
-import { Check, FileDown, Loader2, Plus, Save, Upload, X } from "lucide-react";
+import { Check, FileDown, Loader2, Plus, Save, Upload } from "lucide-react";
 import { OeilPdf, enregistrerLeBlob } from "@/components/lms/lecture-pdf";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -80,6 +80,8 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
   const [panneau, setPanneau] = useState<"texte" | "apercu">("texte");
   // Le plein écran de l'éditeur (6 nov.) : le texte et l'aperçu, onglets compris, rien d'autre.
   const [pleinEcran, setPleinEcran] = useState(false);
+  // En plein écran, la barre de l'éditeur couvre les deux volets : elle se pose ici.
+  const [emplacementDeLaBarre, setEmplacementDeLaBarre] = useState<HTMLDivElement | null>(null);
   const [nouveau, setNouveau] = useState<string | null>(null);
   const [compose, setCompose] = useState(false);
   /** Les images du dossier, lues pour la visionneuse : par nom, une URL d'objet. */
@@ -474,6 +476,7 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
         )
       ) : genre === "markdown" ? (
         <div className={cn("flex min-h-0 flex-1 flex-col", pleinEcran && "fixed inset-0 z-50 bg-background")}>
+          {pleinEcran && <div ref={setEmplacementDeLaBarre} className="flex-none" />}
           <div className="mx-4 mt-3 flex items-center gap-2 md:hidden">
             <div role="tablist" className="inline-flex rounded-md border border-border p-0.5 text-sm">
               {(["texte", "apercu"] as const).map((p) => (
@@ -482,11 +485,6 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
                 </button>
               ))}
             </div>
-            {pleinEcran && (
-              <button type="button" onClick={() => setPleinEcran(false)} title={t("md_quitter_plein_ecran")} aria-label={t("md_quitter_plein_ecran")} className="ms-auto rounded p-1.5 hover:bg-muted">
-                <X className="h-5 w-5" />
-              </button>
-            )}
           </div>
           <div className={cn("grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-4 md:grid-cols-2", pleinEcran ? "p-2 md:p-3" : "p-4")}>
             <div className={cn("flex min-h-0 min-w-0 flex-col", panneau !== "texte" && "hidden md:flex")}>
@@ -501,6 +499,7 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
                 onVue={(v) => (vueMarkdown.current = v)}
                 pleinEcran={pleinEcran}
                 onPleinEcran={setPleinEcran}
+                barreDans={pleinEcran ? emplacementDeLaBarre : null}
               />
             </div>
             <VisionneuseMarkdown
@@ -543,6 +542,7 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
           <RichTextEditor
             key={ouvert.id}
             extensionsEnPlus={EXTENSIONS}
+            avecPleinEcran
             content=""
             onChange={() => {
               if (!editeur.current || pose.current) return;

@@ -760,6 +760,8 @@
     "autocomplete_search_server": "Rechercher sur le serveur",
     "autocomplete_searching": "Recherche en cours...",
     "toolbar": {
+      "plein_ecran": "Plein écran",
+      "quitter_plein_ecran": "Quitter le plein écran",
       "math": "Maths (LaTeX)",
       "math_inline": "Dans la ligne",
       "math_display": "Sur sa ligne",

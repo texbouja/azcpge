@@ -35,3 +35,19 @@ Sadik : la barre d'une ligne qui défile lui suffit ; « le chevron devient
 inutile puisque la barre reste visible en toute circonstance. Retire-le. »
 Le repli et son souvenir sur l'appareil disparaissent ; en haut à droite
 reste le seul plein écran — les flèches l'ouvrent, la croix le referme.
+
+## Lot 3 — les mêmes conventions pour Tiptap (6 nov.)
+
+Sadik : « On adopte les mêmes conventions pour la toolbar Tiptap » ; et
+« sur ordinateur, le mode maximisé conserve les deux volets
+éditeur/visionneuse, la barre d'outils couvrant les deux ».
+
+- **L'éditeur de texte** (texte riche des planches, des documents, des
+  textes) : sa barre tient sur une ligne qui défile ; ses menus (taille,
+  couleurs, formule, tableau) s'ouvrent sous leur bouton sans être coupés ;
+  en haut à droite, le plein écran — flèches, puis croix. Le rédacteur de
+  courrier garde sa barre, sans plein écran.
+- **Le plein écran d'un document Markdown** garde, sur ordinateur, ses deux
+  volets — le texte et l'aperçu —, et la barre d'outils passe au-dessus
+  des deux. Sur téléphone, elle reste visible quand l'aperçu est ouvert :
+  la croix qu'on avait mise près des onglets n'est plus nécessaire.

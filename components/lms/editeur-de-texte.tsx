@@ -52,6 +52,7 @@ export function EditeurDeTexte({ mode, source, onChange, placeholder }: { mode: 
       <RichTextEditor
         content=""
         extensionsEnPlus={EXTENSIONS}
+        avecPleinEcran
         placeholder={placeholder}
         onChange={() => {
           if (!editeur.current || pose.current) return;
