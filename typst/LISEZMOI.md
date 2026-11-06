@@ -31,6 +31,21 @@ comptent les chemins déclarés et les quatre polices qu'embarque Typst. Une
 police installée un jour pour autre chose ne doit pas déplacer une mise en
 page qui fait foi.
 
+## Les polices du centre
+
+| famille | fichiers | rôle |
+| --- | --- | --- |
+| Fira Sans (et Condensed) | `FiraSans-*.ttf`, `FiraSansCondensed-SemiBold.ttf` | le texte |
+| Fira Math | `FiraMath-Regular.otf` (v0.3.4, OFL — `OFL-FiraMath.txt`) | les formules |
+
+**Les formules sont en Fira Math partout** (6 nov. 2026) : `composer`
+(`lib/sis/typst.ts`) pose en tête de chaque source
+`#show math.equation: set text(font: ("Fira Math", "New Computer Modern Math"))`.
+New Computer Modern Math, embarquée par Typst, prend le relais des glyphes
+que Fira Math n'a pas (les lettres calligraphiques). Fira Math n'existe qu'en
+*Regular* : le gras des formules vient de ses variantes de glyphes. Aucun
+paquet n'est nécessaire — un paquet Typst ne peut pas fournir de police.
+
 ## Ajouter un paquet
 
 **Aucun paquet ne se télécharge à la composition.** Un bulletin qui ne

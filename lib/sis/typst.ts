@@ -46,6 +46,14 @@ import { logger } from '@/lib/logger';
 const BINAIRE = process.env.TYPST_BIN ?? '/usr/local/bin/typst';
 
 /**
+ * **Les formules en Fira Math** (6 nov. 2026), le pendant mathématique de
+ * Fira Sans, dans tout document que Typst compose — posé ici, en tête de
+ * chaque source, plutôt que dans chaque gabarit. New Computer Modern Math,
+ * embarquée par Typst, prend le relais d'un symbole que Fira Math n'a pas.
+ */
+const POLICE_DES_MATHS = '#show math.equation: set text(font: ("Fira Math", "New Computer Modern Math"))\n';
+
+/**
  * **Le temps qu'on lui laisse.** Une composition qui ne rend pas la main est
  * un incident, pas une lenteur : sans borne, une source fautive immobiliserait
  * un processus du serveur jusqu'au redémarrage.
@@ -130,7 +138,7 @@ export async function composer(
     if (fichiers && nom in fichiers) throw new Error(`nom de fichier réservé aux images du centre : ${nom}`);
   }
   const tous = { ...fichiers, ...duCentre };
-  const complete = source + remiseDesImages(Object.keys(duCentre));
+  const complete = POLICE_DES_MATHS + source + remiseDesImages(Object.keys(duCentre));
   if (!Object.keys(tous).length) return lancer(complete, format, rendu);
 
   const dossier = await mkdtemp(join(tmpdir(), 'azcpge-typst-'));
