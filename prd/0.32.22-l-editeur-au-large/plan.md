@@ -28,3 +28,10 @@ objectifs d'une activité, textes.
 
 Livré. Éprouvé à la largeur d'un téléphone (412 px), sur l'éditeur réel
 monté hors de l'application : barre dépliée, repliée, plein écran.
+
+## Lot 2 — sans chevron (6 nov.)
+
+Sadik : la barre d'une ligne qui défile lui suffit ; « le chevron devient
+inutile puisque la barre reste visible en toute circonstance. Retire-le. »
+Le repli et son souvenir sur l'appareil disparaissent ; en haut à droite
+reste le seul plein écran — les flèches l'ouvrent, la croix le referme.
