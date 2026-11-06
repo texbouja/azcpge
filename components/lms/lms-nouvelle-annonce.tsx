@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
@@ -11,9 +10,9 @@ import { cn } from "@/lib/utils";
 import { ChampsDesPieces, usePiecesDuMur } from "@/components/lms/pieces-du-mur";
 import type { AnnonceAModifier, PublicPossible } from "@/components/lms/types";
 import { publicDansLaModale } from "@/lib/lms/public-dans-la-modale";
+import { EditeurEnDeuxVolets } from "@/components/lms/editeur-en-deux-volets";
 
 /** L'éditeur de *Planche* (0.34.2), chargé à l'ouverture de la modale. */
-const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
 
 /**
  * **Nouvelle annonce** (chantier 0.34, lot 3) — la modale : les élèves par
@@ -237,7 +236,7 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee, modifier }: LmsNouvelle
 
   return (
     <Superposition>
-      <form onSubmit={publier} className="w-full max-w-2xl max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg">
+      <form onSubmit={publier} className="w-full max-w-2xl max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg lg:max-w-6xl">
         <header className="sticky top-0 z-10 border-b border-border bg-background px-4 py-3">
           <h2 className="text-base font-semibold">{t(modifier ? "modifier_annonce" : "nouvelle_annonce")}</h2>
         </header>
@@ -281,7 +280,7 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee, modifier }: LmsNouvelle
           <div className="space-y-1">
             <span className={cn("text-xs", fautifs.includes("texte") ? "text-red-500" : "text-muted-foreground")}>{t("champ_texte")}</span>
             <div className={cn("overflow-hidden rounded-md border", fautifs.includes("texte") ? "border-red-500" : "border-border")}>
-              {pret && <EditeurMarkdown valeur={texte} onChange={setTexte} />}
+              {pret && <EditeurEnDeuxVolets valeur={texte} onChange={setTexte} />}
             </div>
           </div>
           <ChampsDesPieces pieces={pieces} />

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import type { Rubrique } from "@/lib/lms/articles";
 import { Loader2 } from "lucide-react";
@@ -14,6 +13,7 @@ import { DepuisContenu } from "@/components/lms/depuis-contenu";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import type { ArticleLu } from "@/components/lms/types";
+import { EditeurEnDeuxVolets } from "@/components/lms/editeur-en-deux-volets";
 
 /** Un document de l'article : son chemin dans sa copie (0.36.2) — vide, celui du titre —, son texte. */
 interface Page {
@@ -22,7 +22,6 @@ interface Page {
 }
 
 /** L'éditeur de *Planche*, chargé à l'ouverture de la modale. */
-const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
 
 const RESUME_MAX = 300;
 
@@ -168,7 +167,7 @@ export function LmsArticleModale({
           e.preventDefault();
           void enregistrer();
         }}
-        className="w-full max-w-3xl max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg"
+        className="w-full max-w-3xl max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg lg:max-w-6xl"
       >
         <header className="sticky top-0 z-10 border-b border-border bg-background px-4 py-3">
           <h2 className="text-base font-semibold">{t(modifier ? "modifier_article" : "nouvel_article")}</h2>
@@ -245,8 +244,8 @@ export function LmsArticleModale({
                   )}
                   <DepuisContenu onDocument={charger} className="ms-auto px-2 py-1 text-xs" />
                 </div>
-                <div className={cn("overflow-hidden rounded-md border", fautifs.includes("texte") ? "border-red-500" : "border-border")}>
-                  <EditeurMarkdown key={generation} valeur={pages[actif]?.texte ?? ""} onChange={ecrire} />
+                <div className={cn(fautifs.includes("texte") && "rounded-md ring-1 ring-red-500")}>
+                  <EditeurEnDeuxVolets cle={generation} valeur={pages[actif]?.texte ?? ""} onChange={ecrire} />
                 </div>
               </div>
               <ChampsDesPieces pieces={pieces} />

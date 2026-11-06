@@ -135,6 +135,9 @@ export function LmsPlanche({
   /** Le compte où vit le dépôt (`lms`) : ses fichiers s'y lisent pour l'aperçu. */
   const [compteDuDepot, setCompteDuDepot] = useState<string | null>(null);
   const [vue, setVue] = useState<"saisie" | "apercu">("saisie");
+  // **Le plein écran** (7 nov.) : l'éditeur et l'aperçu, rien d'autre ; la barre d'outils au-dessus des deux.
+  const [pleinEcran, setPleinEcran] = useState(false);
+  const [emplacementDeLaBarre, setEmplacementDeLaBarre] = useState<HTMLDivElement | null>(null);
   /** Le dépôt de la séance (0.22.9) : commun aux planches ; gelé la colle close. */
   const [depots, setDepots] = useState<Depose[]>([]);
   /** Les planches de la banque du colleur (0.30), `Nom#Planche N`. */
@@ -382,19 +385,25 @@ export function LmsPlanche({
   const cleErreur = erreur ? `erreur_${erreur}` : null;
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col bg-background">
+    <div className={cn("flex h-full min-h-0 w-full flex-col bg-background", pleinEcran && "fixed inset-0 z-50")}>
       <ConfirmDialog {...confirmation} />
       {choixDuFormat && <FenetreFormatDesPlanches onTelecharger={telechargerLePdf} onVoir={(f) => { setChoixDuFormat(false); setPlanchesVues(f); }} onFerme={() => setChoixDuFormat(false)} />}
       {planchesVues && (
         <OeilDesPlanches format={planchesVues} charger={pdfDesPlanches} cle={`planches:${creneauId}:${semaine}`} titre={t("planche_pdf_titre")} onFerme={() => setPlanchesVues(null)} />
       )}
-        {entete((suite) => void fermer(suite))}
+        {!pleinEcran && entete((suite) => void fermer(suite))}
+        {pleinEcran && <div ref={setEmplacementDeLaBarre} className="flex-none" />}
+        {pleinEcran && (
+          <button type="button" onClick={() => setVue(vue === "apercu" ? "saisie" : "apercu")} className="mx-2 mt-2 self-start rounded-md border border-border px-3 py-1 text-sm hover:bg-muted lg:hidden">
+            {t(vue === "apercu" ? "planche_saisie" : "planche_apercu")}
+          </button>
+        )}
 
         {!charge ? (
           <Loader2 className="w-6 h-6 animate-spin mx-auto my-10 text-muted-foreground" />
         ) : (
           <div className="flex min-h-0 flex-1">
-          <div className={cn("min-w-0 flex-1 space-y-3 overflow-y-auto p-4", vue === "apercu" && "hidden lg:block")}>
+          <div className={cn("min-w-0 flex-1 space-y-3 overflow-y-auto p-4", vue === "apercu" && "hidden lg:block", pleinEcran && "flex flex-col p-2 [&>*:not(.editeur-de-la-planche)]:hidden", pleinEcran && vue === "apercu" && "hidden lg:flex")}>
             <div role="tablist" aria-label={t("planche_eleves")} className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
               {eleves.map((e) => {
                 const x = brouillons[e.id] ?? VIDE;
@@ -451,11 +460,14 @@ export function LmsPlanche({
             )}
 
             {mode === "riche" && (
-              <div className="rounded-md border border-border">
+              <div className={cn("editeur-de-la-planche rounded-md border border-border", pleinEcran && "min-h-0 flex-1")}>
                 <RichTextEditor
                   key={courant}
                   extensionsEnPlus={EXTENSIONS_DE_LA_PLANCHE}
                   avecPleinEcran
+                  pleinEcran={pleinEcran}
+                  onPleinEcran={setPleinEcran}
+                  barreDans={pleinEcran ? emplacementDeLaBarre : null}
                   content=""
                   onChange={() => {
                     if (!courant || !editeur.current || pose.current) return;
@@ -479,8 +491,13 @@ export function LmsPlanche({
             )}
 
             {mode === "markdown" && (
+              <div className={cn("editeur-de-la-planche", pleinEcran && "flex min-h-0 flex-1 flex-col")}>
               <EditeurMarkdown
                 key={`${courant}-${remonte}`}
+                pleineHauteur={pleinEcran}
+                pleinEcran={pleinEcran}
+                onPleinEcran={setPleinEcran}
+                barreDans={pleinEcran ? emplacementDeLaBarre : null}
                 valeur={b.markdown}
                 fichiers={depots.map((d) => d.nom)}
                 banque={banque}
@@ -488,6 +505,7 @@ export function LmsPlanche({
                 detailBanque={t("banque")}
                 onChange={(v) => courant && modifier(courant, { markdown: v })}
               />
+              </div>
             )}
 
             {/* **Les fichiers de la séance** (0.22.9) : communs aux planches, pas un mode de l'une
@@ -571,7 +589,7 @@ export function LmsPlanche({
           </div>
         )}
 
-        <footer className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
+        <footer className={cn("flex flex-wrap items-center gap-2 border-t border-border px-4 py-3", pleinEcran && "hidden")}>
           {cleErreur && <p className="me-auto text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur, refus ? donneesDuRefus(refus, formatFileSize) : {}) : t("erreur_indisponible")}</p>}
           {/* L'état de l'enregistrement, comme une donnée. */}
           {!cleErreur && (enCours || aSauver ? (

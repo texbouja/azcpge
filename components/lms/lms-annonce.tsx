@@ -1,16 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { ChampsDesPieces, usePiecesDuMur } from "@/components/lms/pieces-du-mur";
+import { EditeurEnDeuxVolets } from "@/components/lms/editeur-en-deux-volets";
 
 /** L'éditeur de *Planche* (0.34.2), chargé à l'ouverture de la modale. */
-const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
 
 /** **L'annonce** : un courrier du professeur aux élèves de ses classes. */
 export interface LmsAnnonceProps {
@@ -66,7 +65,7 @@ export function LmsAnnonce({ matiereId, cibles, ciblesParDefaut, onFerme, onFait
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <form onSubmit={envoyer} className="w-full max-w-2xl max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg">
+      <form onSubmit={envoyer} className="w-full max-w-2xl max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg lg:max-w-6xl">
         <header className="sticky top-0 z-10 border-b border-border bg-background px-4 py-3">
           <h2 className="text-base font-semibold">{t("annonce")}</h2>
         </header>
@@ -92,7 +91,7 @@ export function LmsAnnonce({ matiereId, cibles, ciblesParDefaut, onFerme, onFait
           <div className="space-y-1">
             <span className="text-xs text-muted-foreground">{t("champ_texte")}</span>
             <div className="overflow-hidden rounded-md border border-border">
-              <EditeurMarkdown valeur={texte} onChange={setTexte} />
+              <EditeurEnDeuxVolets valeur={texte} onChange={setTexte} />
             </div>
           </div>
           <ChampsDesPieces pieces={pieces} />

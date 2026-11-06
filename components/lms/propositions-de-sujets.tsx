@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Check, FileQuestion, Globe, Loader2, Pencil, Plus, Send, Undo2, X } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -19,9 +18,9 @@ import { lireLesEncadres } from "@/components/lms/planche-html";
 import { creerSource } from "@/lib/lms/source-de-texte";
 import type { TypeDEncadre } from "@/lib/lms/encadres";
 import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
+import { EditeurEnDeuxVolets } from "@/components/lms/editeur-en-deux-volets";
 
 /** L'éditeur de *Planche* : qui valide y met le texte en conformité (0.36.2). */
-const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
 
 /**
  * **Les sujets proposés** (chantier 0.64.1) — sur l'écran d'une matière des
@@ -256,7 +255,7 @@ function FormulaireDeProposition({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <ConfirmDialog {...dialogProps} />
-      <form onSubmit={envoyer} className="max-h-full w-full max-w-lg space-y-3 overflow-y-auto rounded-lg border border-border bg-background p-4 shadow-xl">
+      <form onSubmit={envoyer} className="max-h-full w-full max-w-lg space-y-3 overflow-y-auto rounded-lg border border-border bg-background p-4 shadow-xl lg:max-w-6xl">
         <h2 className="text-base font-semibold">
           {t(valider ? "sujets_conformer" : existante ? "sujets_modifier" : "sujets_proposer")} · {matiere}
         </h2>
@@ -312,7 +311,7 @@ function FormulaireDeProposition({
         <div className={cn("space-y-1.5 rounded-md border border-dashed p-2", fautifs.includes("fichiers") ? "border-red-500" : "border-border")}>
           {valider && existante?.document && (
             <div className="overflow-hidden rounded-md border border-border">
-              {texte === null ? <Loader2 className="mx-auto my-6 h-5 w-5 animate-spin text-muted-foreground" /> : <EditeurMarkdown valeur={texte} onChange={setTexte} />}
+              {texte === null ? <Loader2 className="mx-auto my-6 h-5 w-5 animate-spin text-muted-foreground" /> : <EditeurEnDeuxVolets valeur={texte} onChange={setTexte} />}
             </div>
           )}
           {!valider && document && (

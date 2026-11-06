@@ -29,6 +29,7 @@ import { styledBlockAttributes } from "@/components/email/styled-block-attribute
 import { cn } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useTranslations } from "next-intl";
+import { createPortal } from "react-dom";
 import {
   Bold,
   Italic,
@@ -97,6 +98,10 @@ interface RichTextEditorProps {
    * à droite de la barre — les flèches l'ouvrent, la croix le referme.
    */
   avecPleinEcran?: boolean;
+  /** Le plein écran piloté par l'écran qui l'englobe (la planche garde son aperçu), et où poser alors la barre. */
+  pleinEcran?: boolean;
+  onPleinEcran?: (plein: boolean) => void;
+  barreDans?: HTMLElement | null;
 }
 
 /** Un menu de la barre, posé sous son bouton, dans l'écran : la barre défile, il ne s'y loge plus. */
@@ -196,14 +201,24 @@ export function RichTextEditor({
   onEditorReady,
   extensionsEnPlus,
   avecPleinEcran = false,
+  pleinEcran: pleinEcranPilote,
+  onPleinEcran,
+  barreDans,
 }: RichTextEditorProps) {
-  const [pleinEcran, setPleinEcran] = React.useState(false);
+  const [pleinInterne, setPleinInterne] = React.useState(false);
+  const pleinEcran = pleinEcranPilote ?? pleinInterne;
+  const setPleinEcran = (v: boolean | ((x: boolean) => boolean)) => {
+    const suivant = typeof v === "function" ? v(pleinEcran) : v;
+    (onPleinEcran ?? setPleinInterne)(suivant);
+  };
+  // Seul, l'éditeur prend l'écran ; piloté, c'est l'écran qui l'englobe.
+  const seul = pleinEcran && !onPleinEcran;
   React.useEffect(() => {
     if (!pleinEcran) return;
-    const echap = (e: KeyboardEvent) => e.key === "Escape" && setPleinEcran(false);
+    const echap = (e: KeyboardEvent) => e.key === "Escape" && (onPleinEcran ?? setPleinInterne)(false);
     window.addEventListener("keydown", echap);
     return () => window.removeEventListener("keydown", echap);
-  }, [pleinEcran]);
+  }, [pleinEcran, onPleinEcran]);
   const rtlEditingSupport = useSettingsStore((st) => st.rtlEditingSupport);
   const tComposer = useTranslations("email_composer");
   const onImageUploadRef = React.useRef(onImageUpload);
@@ -481,15 +496,8 @@ export function RichTextEditor({
   const currentFontSize: string | null = editor.getAttributes("textStyle").fontSize ?? null;
   const currentBgColor: string | null = editor.getAttributes("textStyle").backgroundColor ?? null;
 
-  return (
-    <div className={cn("flex flex-col", hasError && "ring-2 ring-red-500 dark:ring-red-400 rounded", className, pleinEcran && "fixed inset-0 z-50 overflow-auto rounded-none bg-background")}>
-      {/* Toolbar - sticky within the composer's scroll container so it stays
-          visible while editing long bodies. The background stays at main's
-          bg-muted/30 in every state - backdrop-blur has no visual effect while
-          the toolbar rests on the solid page background, and blurs body text
-          sliding underneath only once pinned, so pinned legibility needs no
-          extra opaque overlay (an always-on stronger overlay would read darker
-          than main even at rest). */}
+  const barre = (
+    <>
       {/* **Une ligne qui défile** (6 nov.) : les menus s'ouvrent en `fixed`,
           sous leur bouton, pour ne pas être coupés par le défilement. */}
       <div className="sticky top-0 z-20 flex items-center border-b border-border/50 bg-muted/30 backdrop-blur-sm">
@@ -973,6 +981,19 @@ export function RichTextEditor({
           </div>
         )}
       </div>
+    </>
+  );
+
+  return (
+    <div className={cn("flex flex-col", hasError && "ring-2 ring-red-500 dark:ring-red-400 rounded", className, seul && "fixed inset-0 z-50 overflow-auto rounded-none bg-background", pleinEcran && !seul && "h-full min-h-0 overflow-auto")}>
+      {/* Toolbar - sticky within the composer's scroll container so it stays
+          visible while editing long bodies. The background stays at main's
+          bg-muted/30 in every state - backdrop-blur has no visual effect while
+          the toolbar rests on the solid page background, and blurs body text
+          sliding underneath only once pinned, so pinned legibility needs no
+          extra opaque overlay (an always-on stronger overlay would read darker
+          than main even at rest). */}
+      {barreDans ? createPortal(barre, barreDans) : barre}
 
       {/* Editor */}
       <EditorContent editor={editor} />
