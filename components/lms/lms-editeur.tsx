@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { imageBlobUrl } from "@/lib/file-preview";
 import type { Editor } from "@tiptap/react";
-import { Check, FileDown, Loader2, Plus, Save, Upload } from "lucide-react";
+import { Check, FileDown, Loader2, Plus, Save, Upload, X } from "lucide-react";
 import { OeilPdf, enregistrerLeBlob } from "@/components/lms/lecture-pdf";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -78,6 +78,8 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
   const [etat, setEtat] = useState<Etat>("enregistre");
   const [erreur, setErreur] = useState<string | null>(null);
   const [panneau, setPanneau] = useState<"texte" | "apercu">("texte");
+  // Le plein écran de l'éditeur (6 nov.) : le texte et l'aperçu, onglets compris, rien d'autre.
+  const [pleinEcran, setPleinEcran] = useState(false);
   const [nouveau, setNouveau] = useState<string | null>(null);
   const [compose, setCompose] = useState(false);
   /** Les images du dossier, lues pour la visionneuse : par nom, une URL d'objet. */
@@ -471,15 +473,22 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
           <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-muted-foreground" />
         )
       ) : genre === "markdown" ? (
-        <>
-          <div role="tablist" className="mx-4 mt-3 inline-flex self-start rounded-md border border-border p-0.5 text-sm md:hidden">
-            {(["texte", "apercu"] as const).map((p) => (
-              <button key={p} type="button" role="tab" aria-selected={panneau === p} onClick={() => setPanneau(p)} className={cn("rounded px-2.5 py-1", panneau === p ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
-                {t(p === "texte" ? "editeur_texte" : "editeur_apercu")}
+        <div className={cn("flex min-h-0 flex-1 flex-col", pleinEcran && "fixed inset-0 z-50 bg-background")}>
+          <div className="mx-4 mt-3 flex items-center gap-2 md:hidden">
+            <div role="tablist" className="inline-flex rounded-md border border-border p-0.5 text-sm">
+              {(["texte", "apercu"] as const).map((p) => (
+                <button key={p} type="button" role="tab" aria-selected={panneau === p} onClick={() => setPanneau(p)} className={cn("rounded px-2.5 py-1", panneau === p ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
+                  {t(p === "texte" ? "editeur_texte" : "editeur_apercu")}
+                </button>
+              ))}
+            </div>
+            {pleinEcran && (
+              <button type="button" onClick={() => setPleinEcran(false)} title={t("md_quitter_plein_ecran")} aria-label={t("md_quitter_plein_ecran")} className="ms-auto rounded p-1.5 hover:bg-muted">
+                <X className="h-5 w-5" />
               </button>
-            ))}
+            )}
           </div>
-          <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-4 p-4 md:grid-cols-2">
+          <div className={cn("grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-4 md:grid-cols-2", pleinEcran ? "p-2 md:p-3" : "p-4")}>
             <div className={cn("flex min-h-0 min-w-0 flex-col", panneau !== "texte" && "hidden md:flex")}>
               <EditeurMarkdown
                 key={ouvert.id}
@@ -490,6 +499,8 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
                 pleineHauteur
                 lectureSeule={ouvert.ecriture === false}
                 onVue={(v) => (vueMarkdown.current = v)}
+                pleinEcran={pleinEcran}
+                onPleinEcran={setPleinEcran}
               />
             </div>
             <VisionneuseMarkdown
@@ -501,7 +512,7 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
               className={cn("min-w-0 rounded-md border border-border", panneau !== "apercu" && "hidden md:flex")}
             />
           </div>
-        </>
+        </div>
       ) : (
         <div className="min-h-0 flex-1 space-y-2 overflow-auto p-4">
           {(() => {
