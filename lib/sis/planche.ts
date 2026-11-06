@@ -91,6 +91,9 @@ export function enoncesEnTypst(enonces: EnoncesDePlanche, continu: false | 'zone
     .join('\n#v(2mm)\n');
 }
 
+/** La hauteur d'une page de PDF dans une zone du rapport : elle tient sous l'intitulé, et l'évaluation après elle. */
+const HAUTEUR_D_UNE_PAGE_INCLUSE = '170mm';
+
 function depotEnTypst(depot: Depot, continu: false | 'zone'): string {
   const chemin = valeurTypst(depot.chemin);
   const pages = depot.pages === null ? [null] : depot.page ? [depot.page] : Array.from({ length: depot.pages }, (_, i) => i + 1);
@@ -104,11 +107,20 @@ function depotEnTypst(depot: Depot, continu: false | 'zone'): string {
     return pages.map((n) => `#align(center, layout(taille => ${image(n, dimensions)}))`).join('\n#v(3mm)\n');
   }
   // Une page recadrée se pose comme une figure : à sa taille, ramenée à la
-  // largeur si elle la dépasse, dans une zone comme dans la page.
-  if (depot.recadre) return `#align(center, layout(taille => { let i = image(${chemin}); if measure(i).width > taille.width { image(${chemin}, width: 100%) } else { i } }))`;
+  // largeur si elle la dépasse. **Dans une zone du rapport, elle tient aussi
+  // en hauteur** (6 nov.) : une page A4 presque pleine, une fois recadrée,
+  // garde ~290 mm — elle ne tenait jamais sous l'en-tête et partait à la
+  // page suivante. Elle se réduit à la hauteur d'une page incluse (150 mm,
+  // comme une page non recadrée) ; un exercice court garde sa taille.
+  if (depot.recadre) {
+    const plafond = continu === 'zone' ? HAUTEUR_D_UNE_PAGE_INCLUSE : null;
+    return `#align(center, layout(taille => { let i = image(${chemin}); let m = measure(i); let l = calc.min(m.width, taille.width); ${
+      plafond ? `if m.height * (l / m.width) > ${plafond} { image(${chemin}, height: ${plafond}) } else ` : ''
+    }{ image(${chemin}, width: l) } }))`;
+  }
   // Dans une zone du rapport : chaque page tient sous l'intitulé de la zone,
   // entière et centrée, plutôt que de le laisser seul en bas de page.
-  if (continu === 'zone') return pages.map((n) => `#align(center, ${image(n, 'height: 150mm, fit: "contain"')})`).join('\n#v(3mm)\n');
+  if (continu === 'zone') return pages.map((n) => `#align(center, ${image(n, `height: ${HAUTEUR_D_UNE_PAGE_INCLUSE}, fit: "contain"`)})`).join('\n#v(3mm)\n');
   // **Une image garde sa taille**, ramenée à la largeur si elle la dépasse :
   // une petite figure ne s'étire pas sur toute la page (0.22.9).
   if (depot.pages === null) return `#align(center, layout(taille => { let i = image(${chemin}); if measure(i).width > taille.width { image(${chemin}, width: 100%) } else { i } }))`;

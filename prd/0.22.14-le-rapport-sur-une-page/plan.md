@@ -32,3 +32,23 @@ Livré tel que prévu. Éprouvé sur un rapport semblable à celui de Sadik
 haut de la page au lieu de 106 mm — 66 mm rendus à l'énoncé, soit près
 d'un quart de page. Éprouvés aussi : un absent avec
 programme, sans énoncé ; un énoncé de deux pages.
+
+## Lot 2 — la page A4 incluse (6 nov.)
+
+Sadik : des colleurs (Rachid Sehli) déposent leurs planches en PDF A4 et les
+incluent page par page. Dans le rapport, une telle page partait à la page
+suivante, laissant la première presque vide.
+
+La cause est une régression de 0.22.13 : une page recadrée gardait sa
+taille naturelle, et une page A4 presque pleine se recadre à peine
+(son en-tête et son pied de page comptent comme de l'encre) — près de
+290 mm de haut, qui ne tiennent jamais sous l'en-tête. Avant le recadrage,
+une page incluse était ramenée à 150 mm.
+
+**Une page incluse dans le rapport tient en 170 mm de haut**, réduite s'il
+le faut ; un exercice court, recadré, garde sa taille. Éprouvé sur une
+planche réelle de Rachid Sehli (534 × 821 pt une fois recadrée) : le
+rapport tient sur une page, l'évaluation comprise. 170 plutôt que 150 :
+la page reste lisible, et la marge de 15 mm qui reste suffit à des
+observations de quelques lignes ; au-delà, l'évaluation passe entière à
+la page suivante (lot 1).

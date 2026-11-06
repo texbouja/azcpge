@@ -18,3 +18,15 @@ false` pour elle.
 Les logos et le filigrane n'existent pas hors du conteneur (images hors du
 dépôt) : les épreuves locales s'en passent ; la hauteur des logos se lit
 dans le paquet.
+
+**Contradiction** (lot 2) : `depotEnTypst`, branche `recadre` (0.22.13,
+lot 3), ne bornait que la largeur ; la branche `zone` (pages non recadrées)
+bornait la hauteur à 150 mm. Les extraits de Rachid Sehli : 534 × 821 pt
+(l'en-tête et le pied de page de ses planches bornent le recadrage).
+Plafond commun `HAUTEUR_D_UNE_PAGE_INCLUSE` = 170 mm, en zone seulement.
+Typst refuse `length * length` : le rapport des largeurs d'abord
+(`m.height * (l / m.width)`).
+
+**Chemin écarté** : mesurer l'espace restant sur la page (`block(height:
+1fr)` + `layout`) — le bloc prendrait toute la place restante et
+pousserait l'évaluation à la page suivante.
