@@ -909,3 +909,8 @@ option {
 [dir="rtl"] .lucide-panel-right {
   transform: scaleX(-1);
 }
+
+/* Le sens d'écriture (6 nov. 2026) : un bloc arabe se lit de droite à gauche
+   (`dir="auto"`) ; une formule garde le sien, partout où elle paraît. */
+.katex { direction: ltr; unicode-bidi: isolate; }
+.ProseMirror pre { direction: ltr; unicode-bidi: isolate; }

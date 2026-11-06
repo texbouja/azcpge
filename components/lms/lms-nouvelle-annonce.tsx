@@ -276,7 +276,7 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee, modifier }: LmsNouvelle
           )}
           <label className="block space-y-1">
             <span className={cn("text-xs", fautifs.includes("titre") ? "text-red-500" : "text-muted-foreground")}>{t("champ_titre")}</span>
-            <input value={titre} onChange={(e) => setTitre(e.target.value)} maxLength={200} required className={champ} />
+            <input dir="auto" value={titre} onChange={(e) => setTitre(e.target.value)} maxLength={200} required className={champ} />
           </label>
           <div className="space-y-1">
             <span className={cn("text-xs", fautifs.includes("texte") ? "text-red-500" : "text-muted-foreground")}>{t("champ_texte")}</span>

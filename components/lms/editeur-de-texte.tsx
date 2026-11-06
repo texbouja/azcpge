@@ -5,6 +5,9 @@ import dynamic from "next/dynamic";
 import type { Editor } from "@tiptap/react";
 import { markdownEnTiptap, tiptapEnMarkdown, type NoeudTiptap } from "@/lib/sis/tiptap-markdown";
 import { RichTextEditor } from "@/components/email/rich-text-editor";
+import { SensDEcriture } from "@/components/lms/editeur/sens-d-ecriture";
+
+const EXTENSIONS = [SensDEcriture];
 
 // CodeMirror ne se charge qu'au besoin.
 const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
@@ -48,6 +51,7 @@ export function EditeurDeTexte({ mode, source, onChange, placeholder }: { mode: 
     <div className="rounded-md border border-border">
       <RichTextEditor
         content=""
+        extensionsEnPlus={EXTENSIONS}
         placeholder={placeholder}
         onChange={() => {
           if (!editeur.current || pose.current) return;

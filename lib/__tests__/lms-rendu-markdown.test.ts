@@ -5,6 +5,16 @@ import { fichiersAppeles } from '@/lib/lms/fichiers-appeles';
 import { enMacros } from '@/lib/lms/preambule';
 
 describe('rendreMarkdown', () => {
+  it('chaque bloc prend son sens de son texte : un paragraphe arabe, un paragraphe français (6 nov.)', () => {
+    const html = rendreMarkdown('نعتبر الدالة $f$.\n\nSoit $f$.\n\n- أولا\n- second');
+    expect(html).toMatch(/<p dir="rtl">نعتبر/);
+    expect(html).toMatch(/<p dir="ltr">Soit/);
+    expect(html).toMatch(/<ul dir="rtl">\s*<li>أولا/);
+    // Une formule en tête ne décide pas du sens ; l'encadré prend celui de son texte.
+    expect(rendreMarkdown('$f$ دالة متصلة.')).toMatch(/<p dir="rtl">/);
+    expect(rendreMarkdown('> [!remark] ملاحظة\n> نص')).toMatch(/<(div|details) dir="rtl" class="callout"/);
+  });
+
   it('compose les formules par KaTeX, en ligne et en bloc', () => {
     const html = rendreMarkdown('Soit $f(x)=x^2$.\n\n$$\\int_0^1 f$$');
     expect(html).toContain('class="katex"');
@@ -125,7 +135,7 @@ describe("l'encadré en ligne (0.64)", () => {
     const html = rendreMarkdown('> [!indication]\n> On pourra raisonner par récurrence.');
     expect(html).toContain('callout-en-ligne');
     expect(html).not.toContain('<details');
-    expect(html).toMatch(/<p><span class="callout-title"><span class="callout-type-label">Indication<\/span><\/span> On pourra/);
+    expect(html).toMatch(/<p dir="ltr"><span class="callout-title"><span class="callout-type-label">Indication<\/span><\/span> On pourra/);
   });
 
   it('un titre écrit suit le libellé', () => {

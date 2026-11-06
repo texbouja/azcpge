@@ -180,7 +180,7 @@ export function LmsArticleModale({
             <>
               <label className="block space-y-1">
                 {libelle("champ_titre", "titre")}
-                <input value={titre} onChange={(e) => setTitre(e.target.value)} maxLength={200} required className={champ} />
+                <input dir="auto" value={titre} onChange={(e) => setTitre(e.target.value)} maxLength={200} required className={champ} />
               </label>
               {/* Le public, juste après le titre (27 oct.) : il se règle sans dérouler le texte. */}
               {offerts && (offerts.filieres.length > 1 || offerts.annees.length > 1) && (
@@ -220,7 +220,7 @@ export function LmsArticleModale({
                     {resume.length}/{RESUME_MAX}
                   </span>
                 </span>
-                <textarea value={resume} onChange={(e) => setResume(e.target.value)} maxLength={RESUME_MAX} rows={2} required className={champ} />
+                <textarea dir="auto" value={resume} onChange={(e) => setResume(e.target.value)} maxLength={RESUME_MAX} rows={2} required className={champ} />
               </label>
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">

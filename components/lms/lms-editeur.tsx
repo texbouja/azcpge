@@ -25,6 +25,7 @@ import { markdownEnTiptap, tiptapEnMarkdown, type NoeudTiptap } from "@/lib/sis/
 import { separerEntete } from "@/lib/lms/entete";
 import { ligneDeLaCible, type Cible } from "@/lib/lms/recherche-inverse";
 import type { EditorView } from "@codemirror/view";
+import { SensDEcriture } from "@/components/lms/editeur/sens-d-ecriture";
 
 const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
 
@@ -62,7 +63,7 @@ interface Ouvert extends DocumentListe {
 type Etat = "enregistre" | "modifie" | "en_cours" | "echec";
 
 const MEMOIRE = "azcpge.lms.editeur.document";
-const EXTENSIONS = [Inclusion];
+const EXTENSIONS = [Inclusion, SensDEcriture];
 const IMAGE = /^image\/(png|jpeg|webp|gif|svg\+xml)$/;
 const sansExtension = (nom: string) => nom.replace(/\.md$/i, "");
 

@@ -126,7 +126,7 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
     let vivant = true;
     let suivreLeTheme: MutationObserver | null = null;
     (async () => {
-      const [{ EditorView, basicSetup }, { markdown, markdownLanguage }, { keymap }, { syntaxHighlighting }, { Maths }, { surlignageMarkdown }, { rechercheVSCode }, { yamlFrontmatter }, { enteteYaml }, { EditorState, Compartment }] = await Promise.all([
+      const [{ EditorView, basicSetup }, { markdown, markdownLanguage }, { keymap, ViewPlugin, Decoration }, { syntaxHighlighting }, { Maths }, { surlignageMarkdown }, { rechercheVSCode }, { yamlFrontmatter }, { enteteYaml }, { EditorState, Compartment }, { sensParLigne }] = await Promise.all([
         import("codemirror"),
         import("@codemirror/lang-markdown"),
         import("@codemirror/view"),
@@ -137,6 +137,7 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
         import("@codemirror/lang-yaml"),
         import("@/components/lms/editeur/entete"),
         import("@codemirror/state"),
+        import("@/components/lms/editeur/sens-par-ligne"),
       ]);
       if (!vivant || !hote.current) return;
       // `> [!` propose les types d'encadré : ceux du centre, puis ceux d'Obsidian (0.32.2).
@@ -239,6 +240,8 @@ export const EditeurMarkdown = memo(function EditeurMarkdown({
             { key: "Mod-m", run: geste.formuleEnLigne },
           ]),
           EditorView.lineWrapping,
+          // Une ligne arabe s'écrit de droite à gauche, une ligne française de gauche à droite.
+          sensParLigne({ EditorView, ViewPlugin, Decoration }),
           sombre.of(EditorView.darkTheme.of(estSombre())),
           selectionDuTheme,
           ...(figee.current ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : []),

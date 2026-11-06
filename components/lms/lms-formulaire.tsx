@@ -190,12 +190,12 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
 
           <label className="block space-y-1">
             <span className="text-xs text-muted-foreground">{t("champ_titre")}</span>
-            <input value={titre} onChange={(e) => setTitre(e.target.value)} maxLength={200} required className={champ("titre")} />
+            <input dir="auto" value={titre} onChange={(e) => setTitre(e.target.value)} maxLength={200} required className={champ("titre")} />
           </label>
 
           <label className="block space-y-1">
             <span className="text-xs text-muted-foreground">{t("champ_description")}</span>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={5000} className={champ("description")} />
+            <textarea dir="auto" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={5000} className={champ("description")} />
           </label>
 
           {visePromotions && (

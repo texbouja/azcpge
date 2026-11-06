@@ -267,8 +267,8 @@ function FormulaireDeProposition({
           <input value={f.session} onChange={poser("session")} inputMode="numeric" placeholder={t("sujets_champ_session")} aria-label={t("sujets_champ_session")} className={cn(champ, fautif("session"))} />
           <input value={f.epreuve} onChange={poser("epreuve")} placeholder={t("sujets_champ_epreuve")} aria-label={t("sujets_champ_epreuve")} className={cn(champ, fautif("epreuve"))} />
         </div>
-        <input value={f.titre} onChange={poser("titre")} placeholder={t("sujets_champ_titre")} aria-label={t("sujets_champ_titre")} className={champ} />
-        <textarea value={f.resume} onChange={poser("resume")} rows={4} placeholder={t("sujets_champ_resume")} aria-label={t("sujets_champ_resume")} className={cn(champ, "resize-y", fautif("resume"))} />
+        <input dir="auto" value={f.titre} onChange={poser("titre")} placeholder={t("sujets_champ_titre")} aria-label={t("sujets_champ_titre")} className={champ} />
+        <textarea dir="auto" value={f.resume} onChange={poser("resume")} rows={4} placeholder={t("sujets_champ_resume")} aria-label={t("sujets_champ_resume")} className={cn(champ, "resize-y", fautif("resume"))} />
 
         <div className="space-y-1.5">
           <div className="flex gap-1.5">
@@ -488,7 +488,7 @@ function PropositionsAValider({ propositions, onChange, onConformer }: { proposi
           </div>
           {renvoi?.id === p.id ? (
             <div className="space-y-1.5">
-              <textarea value={renvoi.motif} onChange={(e) => setRenvoi({ id: p.id, motif: e.target.value })} rows={3} placeholder={t("sujets_motif")} aria-label={t("sujets_motif")} className={cn(champ, "resize-y")} />
+              <textarea dir="auto" value={renvoi.motif} onChange={(e) => setRenvoi({ id: p.id, motif: e.target.value })} rows={3} placeholder={t("sujets_motif")} aria-label={t("sujets_motif")} className={cn(champ, "resize-y")} />
               <div className="flex justify-end gap-1.5">
                 <button type="button" onClick={() => setRenvoi(null)} className="rounded-md px-2.5 py-1 text-sm hover:bg-muted">
                   {t("annuler")}

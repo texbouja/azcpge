@@ -657,7 +657,7 @@ export function LmsEvaluation({
 
                 <label className="block space-y-1">
                   <span className="text-xs text-muted-foreground">{t("evaluation_observations")}</span>
-                  <textarea value={fiche.observations} disabled={fiche.absent} onChange={(e) => modifier({ observations: e.target.value })} rows={3} maxLength={4000} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
+                  <textarea dir="auto" value={fiche.observations} disabled={fiche.absent} onChange={(e) => modifier({ observations: e.target.value })} rows={3} maxLength={4000} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
                 </label>
               </fieldset>
             </Zone>

@@ -23,6 +23,7 @@ import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { LecturePdf, enregistrerLeBlob } from "@/components/lms/lecture-pdf";
 import { FenetreFormatDesPlanches } from "@/components/lms/format-des-planches";
 import { formatEnAdresse, type FormatDesPlanches } from "@/lib/sis/format-des-planches";
+import { SensDEcriture } from "@/components/lms/editeur/sens-d-ecriture";
 
 // CodeMirror ne se charge qu'ici, et qu'au besoin.
 const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
@@ -99,7 +100,7 @@ const scanSuivant = (pris: string[]): string => {
 };
 
 /** Les nœuds en plus de l'éditeur riche : l'inclusion d'un fichier du dépôt. */
-const EXTENSIONS_DE_LA_PLANCHE = [Inclusion];
+const EXTENSIONS_DE_LA_PLANCHE = [Inclusion, SensDEcriture];
 
 export function LmsPlanche({
   creneauId,

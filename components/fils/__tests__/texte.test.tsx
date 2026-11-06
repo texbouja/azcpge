@@ -36,7 +36,7 @@ describe('le texte d’un message, rendu', () => {
   it('rend un titre en paragraphe gras, et le Markdown courant', () => {
     const html = rendu('# Question\n\n- **un**\n- *deux*\n\n`code`');
     expect(html).not.toMatch(/<h[1-6]/);
-    expect(html).toContain('<p class="font-semibold">Question</p>');
+    expect(html).toContain('<p dir="ltr" class="font-semibold">Question</p>');
     expect(html).toContain('<ul');
     expect(html).toContain('<strong>un</strong>');
     expect(html).toContain('<em>deux</em>');

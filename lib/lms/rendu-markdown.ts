@@ -32,6 +32,7 @@
  */
 import MarkdownIt from 'markdown-it';
 import type StateInline from 'markdown-it/lib/rules_inline/state_inline.mjs';
+import type StateCore from 'markdown-it/lib/rules_core/state_core.mjs';
 import markdownItKatex from '@vscode/markdown-it-katex';
 import encadres from 'markdown-it-obsidian-callouts';
 import { ENCADRES_INTEGRES, type TypeDEncadre } from '@/lib/lms/encadres';
@@ -40,6 +41,7 @@ import DOMPurify from 'dompurify';
 import { sansSources } from '@/lib/sis/banque';
 import { sansEntete } from '@/lib/lms/entete';
 import { macrosDuPreambule } from '@/lib/lms/preambule';
+import { sensDuTexte } from '@/lib/sis/sens-du-texte';
 import { REPERE_D_ILLUSTRATION } from '@/lib/lms/mur-fichiers-noms';
 import { lireLaTaille, type Taille } from '@/lib/sis/inclusions';
 import { lireLaVideo } from '@/lib/medias/video';
@@ -179,6 +181,39 @@ function katexEnCache(macros: Readonly<Record<string, string>>): typeof katex {
   });
 }
 
+/**
+ * **Le sens d'écriture, bloc par bloc** : un paragraphe arabe se lit de
+ * droite à gauche, un paragraphe français de gauche à droite, dans le même
+ * texte (`sensDuTexte`, qui ne compte pas les formules). Le code garde le sien.
+ */
+const BLOCS_ORIENTES = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'blockquote', 'table', 'dl']);
+/** Le sens se pose sur le bloc le plus extérieur ; ses blocs intérieurs en héritent. */
+function sensDEcriture(state: StateCore): void {
+  const jetons = state.tokens;
+  // Le texte d'un bloc : celui de son premier jeton en ligne.
+  // Le texte proprement dit : ni les formules, ni les inclusions, ni les liens de page.
+  const texteApres = (k: number) => {
+    for (let i = k + 1; i < jetons.length; i++)
+      if (jetons[i].type === 'inline') return (jetons[i].children ?? []).filter((x) => x.type === 'text').map((x) => x.content).join(' ');
+    return '';
+  };
+  let dans = 0;
+  jetons.forEach((j, k) => {
+    if (!j.block) return;
+    if (j.nesting === 1) {
+      if (dans > 0) dans++;
+      // Un encadré se rend à part, sans ses attributs : son sens va à son
+      // rendu (`callout_open`), calculé sur son titre ou son texte.
+      else if (j.type === 'callout_open') j.meta = { ...(j.meta ?? {}), sens: sensDuTexte(j.attrGet('data-callout-title') || texteApres(k)) };
+      else if (BLOCS_ORIENTES.has(j.tag)) {
+        const sens = sensDuTexte(texteApres(k));
+        if (sens && !j.attrGet('dir')) j.attrSet('dir', sens);
+        dans = 1;
+      }
+    } else if (j.nesting === -1 && dans > 0) dans--;
+  });
+}
+
 function moteur(options: OptionsDeRendu): MarkdownIt {
   const md = new MarkdownIt({ html: true, linkify: true, typographer: false });
   md.use(markdownItKatex, { katex: katexEnCache(options.macros ?? macrosDuPreambule()), throwOnError: false, enableMathBlockInHtml: true, enableMathInlineInHtml: true });
@@ -186,9 +221,19 @@ function moteur(options: OptionsDeRendu): MarkdownIt {
   md.use(liensDePage);
   md.core.ruler.push('vignettes', vignettes);
   md.core.ruler.push('videos', videos as never);
+  md.core.ruler.push('sens_d_ecriture', sensDEcriture);
   // Un type du centre se nomme par son libellé ; ceux d'Obsidian gardent leur icône.
   const types = options.encadres ?? ENCADRES_INTEGRES;
   md.use(encadres, { icons: Object.fromEntries(types.map((t) => [t.nom, `<span class="callout-type-label">${echapper(t.libelle)}</span>`])) });
+  // L'encadré prend le sens de son texte : posé sur sa première balise.
+  const ouvrirLEncadre = md.renderer.rules.callout_open;
+  if (ouvrirLEncadre) {
+    md.renderer.rules.callout_open = (jetons, i, o, env, self) => {
+      const html = ouvrirLEncadre(jetons, i, o, env, self);
+      const sens = (jetons[i].meta as { sens?: string } | null)?.sens;
+      return sens ? html.replace(/^(\s*<[a-z]+)/, `$1 dir="${sens}"`) : html;
+    };
+  }
   const images = options.images;
   const pages = options.pages;
   md.renderer.rules.inclusion = (jetons, i) => {

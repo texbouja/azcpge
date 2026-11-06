@@ -144,6 +144,7 @@ function Redaction({ adresse, citations, initial, envoyer, annuler, libelle, rap
       ) : (
         <div className="relative">
           <textarea
+            dir="auto"
             ref={zone}
             value={texte}
             onChange={(e) => suivre(e.target.value, e.target.selectionStart)}

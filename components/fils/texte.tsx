@@ -7,6 +7,7 @@ import { markdownEnTiptap, type NoeudTiptap } from "@/lib/sis/tiptap-markdown";
 import { macrosDuPreambule } from "@/lib/lms/preambule";
 import { usePreambule } from "@/hooks/use-preambule";
 import { decouper } from "@/lib/fils/citations";
+import { sensDuTexte } from "@/lib/sis/sens-du-texte";
 
 /**
  * **Le texte d'un message, rendu** (chantier 0.23, lot 1 — lots § 1.4.1).
@@ -75,18 +76,26 @@ function enLigne(noeuds: NoeudTiptap[] | undefined, noms: Noms = AUCUN): ReactNo
   });
 }
 
-function enBlocs(noeuds: NoeudTiptap[] | undefined, noms: Noms = AUCUN): ReactNode[] {
+/** Le texte d'un nœud, formules exclues : de quoi juger son sens. */
+const texteDe = (n: NoeudTiptap): string => (n.type === "text" ? (n.text ?? "") : (n.content ?? []).map(texteDe).join(" "));
+
+/**
+ * Le sens d'écriture se pose sur le bloc le plus extérieur (`haut`), au
+ * premier caractère fort de son texte ; ses blocs intérieurs en héritent.
+ */
+function enBlocs(noeuds: NoeudTiptap[] | undefined, noms: Noms = AUCUN, haut = true): ReactNode[] {
   return (noeuds ?? []).map((n, i) => {
+    const dir = haut ? (sensDuTexte(texteDe(n)) ?? undefined) : undefined;
     switch (n.type) {
       case "paragraph":
         return (
-          <p key={i} className="whitespace-pre-line">
+          <p key={i} dir={dir} className="whitespace-pre-line">
             {enLigne(n.content, noms)}
           </p>
         );
       case "heading":
         return (
-          <p key={i} className="font-semibold">
+          <p key={i} dir={dir} className="font-semibold">
             {enLigne(n.content, noms)}
           </p>
         );
@@ -100,8 +109,8 @@ function enBlocs(noeuds: NoeudTiptap[] | undefined, noms: Noms = AUCUN): ReactNo
         );
       case "blockquote":
         return (
-          <blockquote key={i} className="space-y-2 border-l-2 border-border pl-3 text-muted-foreground">
-            {enBlocs(n.content, noms)}
+          <blockquote key={i} dir={dir} className="space-y-2 border-s-2 border-border ps-3 text-muted-foreground">
+            {enBlocs(n.content, noms, false)}
           </blockquote>
         );
       case "horizontalRule":
@@ -116,20 +125,20 @@ function enBlocs(noeuds: NoeudTiptap[] | undefined, noms: Noms = AUCUN): ReactNo
         );
       case "bulletList":
         return (
-          <ul key={i} className="list-disc space-y-1 pl-5">
+          <ul key={i} dir={dir} className="list-disc space-y-1 ps-5">
             {(n.content ?? []).map((item, j) => (
               <li key={j} className="space-y-1">
-                {enBlocs(item.content, noms)}
+                {enBlocs(item.content, noms, false)}
               </li>
             ))}
           </ul>
         );
       case "orderedList":
         return (
-          <ol key={i} start={Number(n.attrs?.start ?? 1)} className="list-decimal space-y-1 pl-5">
+          <ol key={i} dir={dir} start={Number(n.attrs?.start ?? 1)} className="list-decimal space-y-1 ps-5">
             {(n.content ?? []).map((item, j) => (
               <li key={j} className="space-y-1">
-                {enBlocs(item.content, noms)}
+                {enBlocs(item.content, noms, false)}
               </li>
             ))}
           </ol>
@@ -137,18 +146,18 @@ function enBlocs(noeuds: NoeudTiptap[] | undefined, noms: Noms = AUCUN): ReactNo
       case "table":
         return (
           <div key={i} className="overflow-x-auto">
-            <table className="border-collapse text-xs">
+            <table dir={dir} className="border-collapse text-xs">
               <tbody>
                 {(n.content ?? []).map((rang, j) => (
                   <tr key={j}>
                     {(rang.content ?? []).map((cell, k) =>
                       cell.type === "tableHeader" ? (
-                        <th key={k} className="border border-border px-2 py-1 text-left font-semibold">
-                          {enBlocs(cell.content, noms)}
+                        <th key={k} className="border border-border px-2 py-1 text-start font-semibold">
+                          {enBlocs(cell.content, noms, false)}
                         </th>
                       ) : (
                         <td key={k} className="border border-border px-2 py-1">
-                          {enBlocs(cell.content, noms)}
+                          {enBlocs(cell.content, noms, false)}
                         </td>
                       )
                     )}
@@ -159,7 +168,7 @@ function enBlocs(noeuds: NoeudTiptap[] | undefined, noms: Noms = AUCUN): ReactNo
           </div>
         );
       default:
-        return n.content?.some((x) => x.type && x.type !== "text") ? <Fragment key={i}>{enBlocs(n.content, noms)}</Fragment> : <p key={i}>{enLigne(n.content, noms)}</p>;
+        return n.content?.some((x) => x.type && x.type !== "text") ? <Fragment key={i}>{enBlocs(n.content, noms, haut)}</Fragment> : <p key={i}>{enLigne(n.content, noms)}</p>;
     }
   });
 }

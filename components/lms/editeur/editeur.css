@@ -287,7 +287,7 @@
 .md-rendu .callout {
   --callout: #64748b;
   margin: 0.9em 0;
-  border-left: 3px solid var(--callout);
+  border-inline-start: 3px solid var(--callout);
   border-radius: 6px;
   background: color-mix(in srgb, var(--callout) 7%, transparent);
   overflow: hidden;
@@ -324,3 +324,9 @@
 .md-rendu a.md-lien-page { color: inherit; text-decoration: none; cursor: text; }
 .md-projet .md-rendu a.md-lien-page { color: var(--color-primary); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .md-projet .md-rendu a.md-lien-page[data-absente] { color: var(--color-muted-foreground); text-decoration: line-through; cursor: default; }
+
+/* ------------------------------------------- le sens d'écriture (6 nov. 2026) */
+
+/* Un bloc prend son sens de son texte (`dir="auto"`) ; une formule et du code
+   gardent le leur, de gauche à droite, au milieu d'une phrase arabe. */
+.md-rendu pre, .md-rendu code { direction: ltr; unicode-bidi: isolate; }
