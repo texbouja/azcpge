@@ -14,6 +14,7 @@ import { heureMuraleAffichee, heureMuraleEnMots, tailleAffichee } from "@/lib/lm
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ImagePreviewModal } from "@/components/files/image-preview-modal";
 import { FilePreviewModal } from "@/components/files/file-preview-modal";
+import { WopiEditor } from "@/components/files/wopi-editor";
 import { LecturePdf, OeilPdf, enregistrerLeBlob, estUnPdf } from "@/components/lms/lecture-pdf";
 import { LmsFormulaire } from "@/components/lms/lms-formulaire";
 import { LectureDocument, type DocumentALire } from "@/components/lms/lecture-document";
@@ -23,6 +24,9 @@ import { DisqueCategorie } from "@/components/lms/lms-categorie";
 import { Fil, type EtatDuFil } from "@/components/fils/fil";
 import type { Categorie, Detail, Portee } from "@/components/lms/types";
 import { TexteEnLigne } from "@/components/lms/texte-en-ligne";
+
+/** Un document bureautique : OnlyOffice l'ouvre, en lecture seule, à tout lecteur de la publication (6 nov.). */
+const BUREAUTIQUE = /\.(docx?|pptx?|ppsx|xlsx?|odt|odp|ods|rtf)$/i;
 
 /**
  * **La page d'une publication** : ce que l'auteur a écrit, puis les pièces.
@@ -69,6 +73,8 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
   const [detail, setDetail] = useState<Detail | null>(null);
   const [introuvable, setIntrouvable] = useState(false);
   const [apercu, setApercu] = useState<{ nom: string; blobId: string; type: string; image: boolean } | null>(null);
+  // Un document bureautique, ouvert dans OnlyOffice en lecture seule (6 nov.).
+  const [bureautique, setBureautique] = useState<{ nom: string; blobId: string; type: string; taille: number | null } | null>(null);
   /** Un PDF joint s'ouvre dans la liseuse du LMS (0.37), pas dans l'aperçu de Files. */
   const [lecturePdf, setLecturePdf] = useState<{ id: string; nom: string; blobId: string; type: string } | null>(null);
   const [lecture, setLecture] = useState<{ titre: string; texte: FichierDuDocument; compagnons: FichierDuDocument[] } | null>(null);
@@ -275,6 +281,7 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
             if (!p.blobId) return;
             if (estDocument) setLecture({ titre: sansMd(p.nom), texte: { nom: p.nom, type: p.type, blobId: p.blobId }, compagnons });
             else if (estUnPdf(p)) setLecturePdf({ id: p.id, nom: p.nom, blobId: p.blobId, type: p.type ?? "" });
+            else if (BUREAUTIQUE.test(p.nom)) setBureautique({ nom: p.nom, blobId: p.blobId, type: p.type ?? "", taille: p.taille });
             else setApercu({ nom: p.nom, blobId: p.blobId, type: p.type ?? "", image: genre === "image" });
           };
           // Un `.md` joint, d'avant les liens (0.32.13) : il se lit aussi Sur site, comme un sujet.
@@ -320,7 +327,7 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
                   )}
                 </p>
               </div>
-              {p.blobId && genre !== "unsupported" && (
+              {p.blobId && (genre !== "unsupported" || BUREAUTIQUE.test(p.nom)) && (
                 <button
                   type="button"
                   onClick={ouvrir}
@@ -373,6 +380,13 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
         confirmText={t("retirer")}
         variant="destructive"
       />
+      {bureautique && lmsId && (
+        <WopiEditor
+          target={{ kind: "attachment", blobId: bureautique.blobId, name: bureautique.nom, type: bureautique.type || undefined, size: bureautique.taille ?? undefined }}
+          accountId={lmsId}
+          onClose={() => setBureautique(null)}
+        />
+      )}
       {apercu && client && lmsId && (apercu.image ? (
         <ImagePreviewModal
           name={apercu.nom}

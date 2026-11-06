@@ -17,10 +17,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
   }
 
-  // L'éditeur n'est qu'aux rôles qui l'ont (0.50) : aux autres, Files ne le montre pas.
+  // L'éditeur n'est qu'aux rôles qui l'ont (0.50) : aux autres, Files ne le
+  // montre pas. Une publication l'ouvre en lecture à tout lecteur (6 nov.).
   if (identiteDuSocle()) {
     const porteur = await porteurDeLaSession(request.headers);
-    if (!porteur || !droitsDuPorteur(porteur, false).ouvrir) {
+    if (!porteur || !droitsDuPorteur(porteur, false).bureautique) {
       return NextResponse.json({ enabled: false, editExtensions: [], viewExtensions: [] });
     }
   }
