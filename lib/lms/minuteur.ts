@@ -6,6 +6,7 @@ import { heureMuraleDuCentre } from '@/lib/sis/horloge';
 import { credentialsDeLaCle, retirerLaCle } from '@/lib/lms/cles';
 import { dossierRacine, rendreVisible, revelerPiece, type Contexte } from '@/lib/lms/publications';
 import { logger } from '@/lib/logger';
+import { convertirLaPublication } from '@/lib/lms/conversion-bureautique';
 
 /**
  * **Le minuteur du LMS** (plan 0.20, § 9) : chaque minute, il rend visibles
@@ -72,6 +73,7 @@ export async function tourDeMinuteur(maintenant = new Date()): Promise<void> {
       for (const p of publications.filter((p) => p.auteur === auteur)) {
         try {
           await rendreVisible(ctx, p.id);
+          convertirLaPublication(p.id);
         } catch (error) {
           const raison = error instanceof Error ? error.message : 'inconnu';
           await base.update(lmsPublications).set({ echec: raison.slice(0, 200) }).where(eq(lmsPublications.id, p.id));
@@ -82,6 +84,7 @@ export async function tourDeMinuteur(maintenant = new Date()): Promise<void> {
       for (const p of pieces.filter((p) => p.auteur === auteur)) {
         try {
           await revelerPiece(ctx, p.id);
+          convertirLaPublication(p.publicationId);
         } catch (error) {
           const raison = error instanceof Error ? error.message : 'inconnu';
           await base.update(lmsPublications).set({ echec: raison.slice(0, 200) }).where(eq(lmsPublications.id, p.publicationId));

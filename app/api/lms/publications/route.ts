@@ -13,6 +13,7 @@ import { creerPublication, piecesDe, refusDeLEspace } from '@/lib/lms/publicatio
 import { MAX_DOCUMENTS, documentsDeLActeur, documentsDesPublications, lierDesDocuments } from '@/lib/lms/documents-publies';
 import { clePourLesEcheances, echec } from '@/lib/lms/reponses';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
+import { convertirLaPublication } from '@/lib/lms/conversion-bureautique';
 
 /**
  * GET /api/lms/publications — le fil d'un cours (`classeId`, `matiereId`),
@@ -267,6 +268,8 @@ export async function POST(request: NextRequest) {
     const { id, inconnues } = await creerPublication(ctx, acteur.adresse, entree, acteur.maintenant);
     // Les documents de Contenu, liés sans copie (0.32.5).
     if (documentsVoulus.length) await lierDesDocuments(acteur.base, id, documentsVoulus);
+    // Ses documents bureautiques se convertissent en PDF tout de suite, la réponse sans les attendre (0.50.2).
+    convertirLaPublication(id);
 
     // **Au journal, ce qui paraît pour des élèves** (0.18) : jamais un espace
     // entre professeurs, que la direction ne lit pas (0.02.7).

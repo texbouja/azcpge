@@ -20,14 +20,16 @@ import { BUREAUTIQUE } from '@/lib/lms/bureautique';
  * l'éditeur : le rendu de l'original) ; le PDF se dépose à côté de
  * l'original, dans le dossier de la publication, rattaché à sa pièce.
  *
- * Un balayage, toutes les deux minutes, plutôt qu'un déclenchement au
- * dépôt : il rattrape les publications d'avant, reconvertit un original
- * modifié (`sourceBlob`), et retente un échec — trois fois.
+ * **Dès « Publier »** (`convertirLaPublication`), et un balayage toutes
+ * les quinze minutes en filet : il rattrape les publications d'avant,
+ * reconvertit un original modifié après coup (`sourceBlob`), et retente un
+ * échec — trois fois.
  */
 export { BUREAUTIQUE };
 
-const PERIODE_MS = 120_000;
-const PAR_TOUR = 2;
+/** Le balayage, filet de sécurité : « Publier » convertit tout de suite. */
+const PERIODE_MS = 15 * 60_000;
+const PAR_TOUR = 10;
 const ESSAIS = 3;
 const VALIDITE_SOURCE_MS = 10 * 60_000;
 const ATTENTE_MS = 2_000;
@@ -172,38 +174,77 @@ async function convertirUne(base: ReturnType<typeof baseSis>, lmsId: string, tac
   }
 }
 
-let enCours = false;
+/** Les pièces en cours de conversion : le balayage et « Publier » ne la lancent pas deux fois. */
+const enConversion = new Set<string>();
+let balayageEnCours = false;
 
-export async function tourDeConversion(): Promise<void> {
-  if (enCours || !sisConfiguree() || !process.env.JWT_SECRET?.trim()) return;
-  enCours = true;
-  try {
-    const base = baseSis();
-    const lmsId = await dossierRacine(base, 'compte');
-    const taches = await droitsDesTaches('lms:conversion');
-    if (!lmsId || !taches) return;
-    // Les pièces d'origine des publications en ligne — une pièce programmée attend d'être révélée.
-    const lignes = await base
-      .select({ piece: lmsPieces, auteur: lmsPublications.auteur })
-      .from(lmsPieces)
-      .innerJoin(lmsPublications, eq(lmsPublications.id, lmsPieces.publicationId))
-      .where(and(isNull(lmsPieces.rattacheeA), isNull(lmsPublications.retireeLe), isNotNull(lmsPublications.publieeLe), or(isNull(lmsPieces.programmeePour), isNotNull(lmsPieces.publieeLe))));
-    if (!lignes.length) return;
-    const noeuds = new Map<string, Noeud>();
-    const ids = [...new Set(lignes.map((l) => l.piece.noeud))];
-    for (let i = 0; i < ids.length; i += 500) for (const n of await lireNoeuds(taches, lmsId, ids.slice(i, i + 500))) noeuds.set(n.id, n);
-    const bureautiques = lignes.filter((l) => BUREAUTIQUE.test(noeuds.get(l.piece.noeud)?.name ?? ''));
-    if (!bureautiques.length) return;
-    const conversions = new Map(
-      (await base.select().from(lmsConversions).where(inArray(lmsConversions.pieceId, bureautiques.map((l) => l.piece.id)))).map((c) => [c.pieceId, c])
+/**
+ * Les pièces bureautiques à convertir — d'une publication, ou de toutes
+ * (le balayage) — et leur conversion, une à une. Une pièce programmée
+ * attend d'être révélée.
+ */
+async function convertir(publicationId: string | null, auPlus: number): Promise<void> {
+  if (!sisConfiguree() || !process.env.JWT_SECRET?.trim()) return;
+  const base = baseSis();
+  const lmsId = await dossierRacine(base, 'compte');
+  const taches = await droitsDesTaches('lms:conversion');
+  if (!lmsId || !taches) return;
+  const lignes = await base
+    .select({ piece: lmsPieces, auteur: lmsPublications.auteur })
+    .from(lmsPieces)
+    .innerJoin(lmsPublications, eq(lmsPublications.id, lmsPieces.publicationId))
+    .where(
+      and(
+        isNull(lmsPieces.rattacheeA),
+        isNull(lmsPublications.retireeLe),
+        isNotNull(lmsPublications.publieeLe),
+        or(isNull(lmsPieces.programmeePour), isNotNull(lmsPieces.publieeLe)),
+        ...(publicationId ? [eq(lmsPublications.id, publicationId)] : [])
+      )
     );
-    const cands = aConvertir(bureautiques.map((l) => ({ piece: l.piece, auteur: l.auteur, noeud: noeuds.get(l.piece.noeud) as Noeud, conversion: conversions.get(l.piece.id) ?? null })));
-    for (const c of cands.slice(0, PAR_TOUR)) await convertirUne(base, lmsId, taches, c);
+  if (!lignes.length) return;
+  const noeuds = new Map<string, Noeud>();
+  const ids = [...new Set(lignes.map((l) => l.piece.noeud))];
+  for (let i = 0; i < ids.length; i += 500) for (const n of await lireNoeuds(taches, lmsId, ids.slice(i, i + 500))) noeuds.set(n.id, n);
+  const bureautiques = lignes.filter((l) => BUREAUTIQUE.test(noeuds.get(l.piece.noeud)?.name ?? ''));
+  if (!bureautiques.length) return;
+  const conversions = new Map(
+    (await base.select().from(lmsConversions).where(inArray(lmsConversions.pieceId, bureautiques.map((l) => l.piece.id)))).map((c) => [c.pieceId, c])
+  );
+  const cands = aConvertir(bureautiques.map((l) => ({ piece: l.piece, auteur: l.auteur, noeud: noeuds.get(l.piece.noeud) as Noeud, conversion: conversions.get(l.piece.id) ?? null })));
+  for (const c of cands.filter((x) => !enConversion.has(x.piece.id)).slice(0, auPlus)) {
+    enConversion.add(c.piece.id);
+    try {
+      await convertirUne(base, lmsId, taches, c);
+    } finally {
+      enConversion.delete(c.piece.id);
+    }
+  }
+}
+
+/** Le balayage : le filet des originaux modifiés, des publications d'avant et des échecs à retenter. */
+export async function tourDeConversion(): Promise<void> {
+  if (balayageEnCours) return;
+  balayageEnCours = true;
+  try {
+    await convertir(null, PAR_TOUR);
   } catch (error) {
     logger.warn('LMS : le balayage des conversions a échoué', { error: error instanceof Error ? error.message : 'inconnu' });
   } finally {
-    enCours = false;
+    balayageEnCours = false;
   }
+}
+
+/**
+ * **Dès « Publier »** — et dès qu'une pièce s'ajoute ou qu'une publication
+ * programmée paraît : les documents bureautiques de la publication se
+ * convertissent tout de suite, sans faire attendre l'auteur (la réponse
+ * part avant). Ce qui échoue, le balayage le reprend.
+ */
+export function convertirLaPublication(publicationId: string): void {
+  void convertir(publicationId, Number.POSITIVE_INFINITY).catch((error) =>
+    logger.warn('LMS : la conversion d’une publication a échoué', { publication: publicationId, error: error instanceof Error ? error.message : 'inconnu' })
+  );
 }
 
 let demarre = false;

@@ -19,6 +19,7 @@ import { clePourLesEcheances, echec } from '@/lib/lms/reponses';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
 import { MAX_DOCUMENTS, delierUnDocument, documentsDeLActeur, documentsDesPublications, lierDesDocuments, nomsDesDocuments } from '@/lib/lms/documents-publies';
 import { logger } from '@/lib/logger';
+import { convertirLaPublication } from '@/lib/lms/conversion-bureautique';
 
 type Contexte = { params: Promise<{ id: string }> };
 
@@ -173,6 +174,8 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
 
     const inconnues = await modifierPublication(ctx, id, modification);
     if (ajout.valeur.length) await ajouterPieces(ctx, id, ajout.valeur, acteur.maintenant);
+    // Une pièce ajoutée, ou la publication rendue visible : ses documents bureautiques se convertissent (0.50.2).
+    convertirLaPublication(id);
     if (aLier.length) await lierDesDocuments(acteur.base, id, aLier);
     const aDelier = Array.isArray(corps.delier) ? corps.delier.filter((x): x is string => typeof x === 'string') : [];
     for (const lien of aDelier) await delierUnDocument(acteur.base, id, lien);

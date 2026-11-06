@@ -14,8 +14,9 @@ place un worker de conversion à travers OnlyOffice ».
 - **L'œil l'ouvre dans la liseuse**, pour tout lecteur de la publication :
   sans limite de connexions, sur tout navigateur, avec marque-pages,
   impression et téléchargement. L'original reste téléchargeable.
-- **En tâche de fond** : le PDF paraît quelques minutes après la
-  publication ; jusque-là, l'original seul.
+- **Dès « Publier »** (lot 3) : le PDF paraît le temps qu'OnlyOffice
+  convertisse — quelques secondes —, la publication sans l'attendre ; de
+  même à l'ajout d'une pièce, et quand une publication programmée paraît.
 - **Un document modifié par son auteur** se reconvertit, le PDF prenant sa
   place ; **les publications déjà en ligne** se rattrapent d'elles-mêmes.
 - **Un échec** (document corrompu, protégé) se retente trois fois, puis le
@@ -42,3 +43,13 @@ adresse du socle signée, valable dix minutes.
 2. **Le worker** : la table des conversions, l'adresse signée de
    l'original, l'appel à OnlyOffice, le PDF déposé et rattaché ; l'œil de
    la publication l'ouvre ; la clé dans l'environnement du socle.
+
+3. **Dès « Publier »** (Sadik, 6 nov. : « On conserve le minuteur du socle
+   et on met en place la conversion immédiate par le bouton Publier ») — la
+   création, l'ajout d'une pièce, la parution d'une publication ou d'une
+   pièce programmée lancent la conversion de la publication, sans faire
+   attendre la réponse. Le balayage reste, en filet, toutes les quinze
+   minutes (dix conversions par tour) : originaux modifiés après coup,
+   publications d'avant, échecs à retenter. Il vit dans le socle (un
+   minuteur du processus, comme celui des publications programmées), non
+   dans le système de la machine.
