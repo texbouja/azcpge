@@ -32,20 +32,10 @@ export interface Porteur {
 /**
  * **Ce que le porteur peut** sur un document, `modifiable` étant ce que
  * *Files* lui accorde (son partage). Pur.
- *
- * - `bureautique` : il a l'éditeur — *Files* le lui montre, il crée et
- *   écrit (Sadik, 11 oct. : le stockage) ;
- * - `ouvrir` : **tout compte ouvert lit en lecture seule** un document qu'il
- *   lit déjà (Sadik, 6 nov. : les .docx et .pptx d'une publication, pour
- *   tous ceux qui y ont accès) — lire ne pèse pas sur le stockage, et
- *   Stalwart dit toujours ce qu'il lit ;
- * - `ecrire` : la bureautique, le partage qui le permet, et pas en *voir
- *   comme*.
  */
-export function droitsDuPorteur(porteur: Porteur, modifiable: boolean): { ouvrir: boolean; ecrire: boolean; bureautique: boolean } {
-  const ouvrir = !porteur.ferme;
-  const bureautique = ouvrir && porteur.roles.some((r) => ROLES_DE_LA_BUREAUTIQUE.has(r as RoleDuCentre));
-  return { ouvrir, bureautique, ecrire: bureautique && modifiable && !porteur.regarde };
+export function droitsDuPorteur(porteur: Porteur, modifiable: boolean): { ouvrir: boolean; ecrire: boolean } {
+  const ouvrir = !porteur.ferme && porteur.roles.some((r) => ROLES_DE_LA_BUREAUTIQUE.has(r as RoleDuCentre));
+  return { ouvrir, ecrire: ouvrir && modifiable && !porteur.regarde };
 }
 
 /** Le compte du socle derrière un laissez-passer ; `null` s'il n'existe plus. */

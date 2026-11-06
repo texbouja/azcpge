@@ -35,3 +35,12 @@ Si la limite gêne, la voie sûre est celle que Sadik vise : le PDF.
 
 Livré. Non éprouvé sur un compte élève (aucun compte de recette élève n'est
 inscrit) : à vérifier à la première publication en .docx.
+
+## État — résilié le 6 nov. 2026
+
+Sadik, le même jour, après l'évaluation des deux pistes de conversion :
+« Je suggère de résilier la solution précédente […] et de mettre en place
+un worker de conversion à travers OnlyOffice. » Le code est revenu à son
+état d'avant ; la suite est [0.50.2](../0.50.2-la-conversion-en-pdf/plan.md) :
+le document bureautique publié se convertit en PDF, que la liseuse ouvre —
+sans limite de connexions, sur tout navigateur, fidèle à l'original.
