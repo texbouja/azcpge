@@ -146,27 +146,49 @@ export function feuilleDesEncadres(types: TypeDEncadre[], portee = '.md-rendu'):
 export function encadresPourTypst(texte: string, types: readonly TypeDEncadre[]): string {
   const compteurs: Record<Exclude<Numerotation, 'aucune'>, number> = { theoremes: 0, exercices: 0 };
   let barriere: string | null = null;
-  return texte
-    .split('\n')
-    .map((ligne) => {
-      const ouvre = /^\s*(```|~~~)/.exec(ligne);
-      if (barriere) {
-        if (ouvre && ouvre[1] === barriere) barriere = null;
-        return ligne;
+  // **Le résultat encadré** (`[!important]`, 6 nov.) : ni citation ni titre,
+  // un cadre — `<encadre>`, que `html-du-centre` (lib/sis/planche.ts) rend en filet fin.
+  let encadre = false;
+  const sortie: string[] = [];
+  for (const ligne of texte.split('\n')) {
+    if (encadre) {
+      const suite = /^\s*>\s?(.*)$/.exec(ligne);
+      if (suite) {
+        sortie.push(suite[1]);
+        continue;
       }
-      if (ouvre) {
-        barriere = ouvre[1];
-        return ligne;
-      }
-      const m = /^(\s*(?:>\s*)+)\[!([A-Za-z0-9-]+)\][+-]?\s*(.*)$/.exec(ligne);
-      if (!m) return ligne;
-      const nom = m[2].toLowerCase();
-      const t = types.find((x) => x.nom === nom);
-      const libelle = t?.libelle ?? nom.charAt(0).toUpperCase() + nom.slice(1);
-      const n = t && t.numerotation !== 'aucune' ? ` ${++compteurs[t.numerotation]}` : '';
-      const titre = m[3].trim();
-      // La barre oblique finale : un retour à la ligne, le contenu sous le titre.
-      return `${m[1]}**${libelle}${n}${titre ? ` — ${titre}` : ''}**\\`;
-    })
-    .join('\n');
+      sortie.push('', '</encadre>', '');
+      encadre = false;
+    }
+    const ouvre = /^\s*(```|~~~)/.exec(ligne);
+    if (barriere) {
+      if (ouvre && ouvre[1] === barriere) barriere = null;
+      sortie.push(ligne);
+      continue;
+    }
+    if (ouvre) {
+      barriere = ouvre[1];
+      sortie.push(ligne);
+      continue;
+    }
+    const m = /^(\s*(?:>\s*)+)\[!([A-Za-z0-9-]+)\][+-]?\s*(.*)$/.exec(ligne);
+    if (!m) {
+      sortie.push(ligne);
+      continue;
+    }
+    const nom = m[2].toLowerCase();
+    const titre = m[3].trim();
+    if (nom === 'important' && /^\s*>\s*$/.test(m[1])) {
+      sortie.push('<encadre>', '', ...(titre ? [titre, ''] : []));
+      encadre = true;
+      continue;
+    }
+    const t = types.find((x) => x.nom === nom);
+    const libelle = t?.libelle ?? nom.charAt(0).toUpperCase() + nom.slice(1);
+    const n = t && t.numerotation !== 'aucune' ? ` ${++compteurs[t.numerotation]}` : '';
+    // La barre oblique finale : un retour à la ligne, le contenu sous le titre.
+    sortie.push(`${m[1]}**${libelle}${n}${titre ? ` — ${titre}` : ''}**\\`);
+  }
+  if (encadre) sortie.push('', '</encadre>');
+  return sortie.join('\n');
 }

@@ -73,6 +73,8 @@ export function entete(preambule: readonly Commande[]): string {
     '#import "@preview/cmarker:0.1.10"',
     '#import "@preview/mitex:0.2.7": mitex',
     NORMES,
+    // Le résultat encadré (`[!important]`, 6 nov.) : un filet fin de la couleur d'accent, tout autour, sans titre.
+    '#let html-du-centre = (encadre: ("normal", (attrs, body) => block(width: 100%, stroke: 0.6pt + rgb("#16a34a"), radius: 1mm, inset: (x: 3mm, y: 2.2mm), body)))',
     `#let maths(it, block: false) = mitex(${valeurTypst(enNewcommand(preambule))} + normes(it), block: block)`
   ].join('\n');
 }
@@ -123,7 +125,7 @@ export function enoncesEnTypst(enonces: EnoncesDePlanche, continu: false | 'zone
   return enPieces(enonces)
     .map((p, k) => {
       if ('texte' in p) {
-        const rendu = `#cmarker.render(${variable}.at(${k}), math: maths, raw-typst: false, set-document-title: false)`;
+        const rendu = `#cmarker.render(${variable}.at(${k}), math: maths, html: html-du-centre, raw-typst: false, set-document-title: false)`;
         // Un bloc arabe : de droite à gauche, ses puces et son retrait compris.
         return 'sens' in p && p.sens === 'rtl' ? `#[\n#set text(dir: rtl, lang: "ar")\n${rendu}\n]` : rendu;
       }

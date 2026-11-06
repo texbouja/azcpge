@@ -232,7 +232,10 @@ function moteur(options: OptionsDeRendu): MarkdownIt {
     md.renderer.rules.callout_open = (jetons, i, o, env, self) => {
       const html = ouvrirLEncadre(jetons, i, o, env, self);
       const sens = (jetons[i].meta as { sens?: string } | null)?.sens;
-      return sens ? html.replace(/^(\s*<[a-z]+)/, `$1 dir="${sens}"`) : html;
+      // Sans titre écrit par l'auteur, le greffon prend le nom du type : le dire,
+      // pour que l'encadré d'un résultat (`[!important]`) s'en passe (6 nov.).
+      const sansTitre = jetons[i].attrGet('data-callout-title') ? '' : ' data-sans-titre';
+      return html.replace(/^(\s*<[a-z]+)/, `$1${sens ? ` dir="${sens}"` : ''}${sansTitre}`);
     };
   }
   const images = options.images;

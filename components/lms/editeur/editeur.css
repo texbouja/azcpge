@@ -320,6 +320,19 @@
 .md-rendu .callout.callout-en-ligne .callout-type-label::after { content: "\00a0:"; }
 .md-rendu .callout.callout-en-ligne .callout-title-inner { font-weight: 600; }
 
+/* **Le résultat encadré** — `[!important]` (Sadik, 6 nov.) : un filet fin de
+   la couleur d'accent, tout autour, sans fond ni titre. L'étiquette du type
+   et son icône s'effacent ; un titre écrit par l'auteur reste, en texte. */
+.md-rendu .callout[data-callout="important"] { border: 1px solid var(--callout); border-radius: 4px; background: transparent; }
+.md-rendu .callout[data-callout="important"] > .callout-title { padding: 0.45em 0.9em 0; }
+.md-rendu .callout[data-callout="important"][data-sans-titre] > .callout-title { display: none; }
+.md-rendu .callout[data-callout="important"] .callout-title-icon,
+.md-rendu .callout[data-callout="important"] .callout-type-label,
+.md-rendu .callout[data-callout="important"] .callout-chevron { display: none; }
+.md-rendu .callout[data-callout="important"] .callout-title-inner { font-weight: 400; }
+.md-rendu .callout[data-callout="important"] .callout-content { padding: 0.45em 0.9em; }
+.md-rendu .callout[data-callout="important"] .katex-display { margin: 0.35em 0; }
+
 /* Un lien vers une page du projet (0.32.15) : hors projet, son libellé seul ; dans un projet, un lien. */
 .md-rendu a.md-lien-page { color: inherit; text-decoration: none; cursor: text; }
 .md-projet .md-rendu a.md-lien-page { color: var(--color-primary); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }

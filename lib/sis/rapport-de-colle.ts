@@ -128,7 +128,7 @@ ${enoncesEnTypst(enonces, 'zone')}
       d.observations.map(b => {
         // Un \`set\` dans un \`if\` ne vaut que dans le \`if\` : le sens se pose ici.
         set text(dir: if b.rtl { rtl } else { auto })
-        cmarker.render(b.texte, math: maths, raw-typst: false, set-document-title: false)
+        cmarker.render(b.texte, math: maths, html: html-du-centre, raw-typst: false, set-document-title: false)
       }).join()
     }))
 ]

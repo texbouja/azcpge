@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENCADRES_INTEGRES, aGarder, feuilleDesEncadres, lesTypes } from '@/lib/lms/encadres';
+import { ENCADRES_INTEGRES, aGarder, encadresPourTypst, feuilleDesEncadres, lesTypes } from '@/lib/lms/encadres';
 
 describe('lesTypes', () => {
   it('rien de gardé : les types intégrés, démonstration, solution et témoignage pliés', () => {
@@ -37,5 +37,18 @@ describe('encadresPourTypst', () => {
     const t = lesTypes(null);
     const texte = '> [!theorem] TVI\n> Soit f.\n\n> [!proof]-\n> Dichotomie.\n\n> [!theorem]\n> Bis.\n\n```\n> [!note] x\n```';
     expect(encadresPourTypst(texte, t)).toBe('> **Théorème 1 — TVI**\\\n> Soit f.\n\n> **Démonstration**\\\n> Dichotomie.\n\n> **Théorème 2**\\\n> Bis.\n\n```\n> [!note] x\n```');
+  });
+});
+
+// 6 nov. 2026 : le résultat encadré, sans titre.
+describe('le résultat encadré, pour Typst', () => {
+  it('[!important] devient un cadre, sans étiquette ; le titre de l’auteur reste, en texte', () => {
+    expect(encadresPourTypst('Avant.\n\n> [!important]\n> $x = 2$ et **donc**\n> - un\n\nAprès.', ENCADRES_INTEGRES)).toBe(
+      'Avant.\n\n<encadre>\n\n$x = 2$ et **donc**\n- un\n\n</encadre>\n\n\nAprès.'
+    );
+    expect(encadresPourTypst('> [!important] Résultat\n> $x=2$', ENCADRES_INTEGRES)).toBe('<encadre>\n\nRésultat\n\n$x=2$\n\n</encadre>');
+  });
+  it('les autres encadrés gardent leur titre', () => {
+    expect(encadresPourTypst('> [!tip]\n> astuce', ENCADRES_INTEGRES)).toBe('> **Tip**\\\n> astuce');
   });
 });
