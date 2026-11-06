@@ -24,6 +24,7 @@ import { LecturePdf, enregistrerLeBlob } from "@/components/lms/lecture-pdf";
 import { FenetreFormatDesPlanches } from "@/components/lms/format-des-planches";
 import { formatEnAdresse, type FormatDesPlanches } from "@/lib/sis/format-des-planches";
 import { SensDEcriture } from "@/components/lms/editeur/sens-d-ecriture";
+import { convertir } from "@/components/lms/editeur-de-texte";
 
 // CodeMirror ne se charge qu'ici, et qu'au besoin.
 const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown").then((m) => m.EditeurMarkdown), { ssr: false });
@@ -43,7 +44,7 @@ const EditeurMarkdown = dynamic(() => import("@/components/lms/editeur-markdown"
  * planche. Plus de composition au serveur à chaque pause : Typst ne sert
  * plus qu'au PDF, sur demande.
  */
-/** Texte (riche) ou Markdown : exclusifs (0.22.9). Les fichiers sont au dépôt de la séance. */
+/** Texte (riche) ou Markdown, l'un ou l'autre, convertibles sans perte (6 nov.). Les fichiers sont au dépôt de la séance. */
 type Mode = "riche" | "markdown";
 
 interface PlancheLue {
@@ -206,13 +207,17 @@ export function LmsPlanche({
   );
 
   /**
-   * **Texte et Markdown s'excluent** (0.22.9) : passer de l'un à l'autre,
-   * contenu présent, le perd — on le dit avant. Rien ne se convertit.
+   * **Passer du texte au Markdown, et retour, sans rien perdre** (6 nov. —
+   * l'exclusion de 0.22.9 venait d'une conversion qui ajoutait du formatage
+   * à chaque passage ; elle est exacte depuis, comme dans les autres
+   * éditeurs). On ne prévient que si l'éditeur riche réécrirait une partie
+   * du Markdown.
    */
   const changerDeMode = (voulu: Mode) => {
     if (!courant || voulu === mode) return;
-    if (aDuContenu(b) && !window.confirm(t("planche_perte", { onglet: t(`planche_mode_${mode}`) }))) return;
-    modifier(courant, { mode: voulu, markdown: "", riche: null });
+    const w = convertir(mode === "markdown" ? b.markdown : (b.riche ?? ""), voulu);
+    if (aDuContenu(b) && !w.fidele && !window.confirm(t("planche_vers_riche"))) return;
+    modifier(courant, voulu === "markdown" ? { mode: voulu, markdown: w.source } : { mode: voulu, riche: w.source });
   };
 
   /** Combien de planches incluent un fichier : ce que dit la confirmation de retrait. */
