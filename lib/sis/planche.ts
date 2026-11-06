@@ -36,13 +36,43 @@ export interface EnteteDePlanche {
   annee: string;
 }
 
+/**
+ * **Les normes appariées** (6 nov. 2026) — mitex rend `\|X\|` et `\Vert X\Vert`
+ * en `|| X ||` : pour Typst, deux ‖ isolés, espacés comme des opérateurs
+ * (« ‖ X ‖ »). Dans une formule, les `\|` et `\Vert` vont par paires : le
+ * premier devient `\left\|`, le second `\right\|` — une paire délimitée
+ * (`lr`), serrée contre son contenu, comme en LaTeX. (`\lVert`/`\rVert`
+ * dessineraient deux barres simples, pas ‖.) Les `\left\|` déjà écrits
+ * restent ; un nombre impair (un « est parallèle à ») laisse la formule
+ * telle quelle.
+ */
+const NORMES = String.raw`#let normes(it) = if type(it) != str { it } else {
+  let vus = it.matches(regex("\\\\(left|right)\\\\\\||\\\\(left|right)\\\\Vert\\b|\\\\\\||\\\\Vert\\b"))
+  let delimite = m => m.text.starts-with("\\left") or m.text.starts-with("\\right")
+  let nus = vus.filter(m => not delimite(m)).len()
+  if nus == 0 or calc.odd(nus) { return it }
+  let sortie = ""
+  let pos = 0
+  let k = 0
+  for m in vus {
+    sortie += it.slice(pos, m.start)
+    if delimite(m) { sortie += m.text } else {
+      sortie += if calc.even(k) { "\\left\\| " } else { "\\right\\| " }
+      k += 1
+    }
+    pos = m.end
+  }
+  sortie + it.slice(pos)
+}`;
+
 /** Les paquets, et `maths` : mitex, le préambule en tête de chaque formule. */
 export function entete(preambule: readonly Commande[]): string {
   return [
     '#import "@local/azcpge:0.1.0": *',
     '#import "@preview/cmarker:0.1.10"',
     '#import "@preview/mitex:0.2.7": mitex',
-    `#let maths(it, block: false) = mitex(${valeurTypst(enNewcommand(preambule))} + it, block: block)`
+    NORMES,
+    `#let maths(it, block: false) = mitex(${valeurTypst(enNewcommand(preambule))} + normes(it), block: block)`
   ].join('\n');
 }
 

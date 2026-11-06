@@ -16,5 +16,13 @@ composition, scan, imposition, extraits — plutôt que dans chaque gabarit :
 **Chemin écarté** : un paquet du catalogue Typst pour Fira Math — un paquet
 ne peut pas fournir de police au compilateur (`TYPST_FONT_PATHS` seul).
 
-**Contradiction** (hors chantier, consignée) : mitex rend `\|X\|` en
-`‖ X ‖`, deux symboles espacés, et non une norme ; déjà le cas avant.
+**Contradiction** : mitex 0.2.7 rend `\|X\|` en `|| X ||` — le raccourci
+Typst ‖, isolé, espacé en opérateur. Lot 2.
+
+**Chemin écarté** (lot 2) : apparier en `\lVert`/`\rVert`. mitex les
+définit `math.class("opening", "||")` — la chaîne de deux barres, pas le
+glyphe ‖ ; avec Fira Math, l'écart entre elles se voit. Retenu :
+`\left\| … \right\|` (`lr(|| … ||)`), dans `normes` (`lib/sis/planche.ts`),
+appelée par `maths` avant mitex ; les `\left\|`/`\right\|` écrits restent,
+un compte impair laisse la formule. Pas de look-around dans les regex de
+Typst : on parcourt `matches` et on reconstruit.
