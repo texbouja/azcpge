@@ -122,6 +122,23 @@ export const lmsPieces = pgTable(
 );
 
 /**
+ * **Les conversions bureautiques** (0.50.2) : une pièce Word, PowerPoint,
+ * Excel ou OpenDocument, convertie en PDF par OnlyOffice. `sourceBlob` : le
+ * fichier converti — l'original changé, la conversion se refait.
+ */
+export const lmsConversions = pgTable('lms_conversions', {
+  pieceId: text('piece_id')
+    .primaryKey()
+    .references(() => lmsPieces.id, { onDelete: 'cascade' }),
+  sourceBlob: text('source_blob').notNull(),
+  pdfPiece: text('pdf_piece').references(() => lmsPieces.id, { onDelete: 'set null' }),
+  essais: integer('essais').notNull().default(0),
+  echec: text('echec'),
+  convertieLe: instant('convertie_le'),
+  tenteeLe: instant('tentee_le').notNull().defaultNow()
+});
+
+/**
  * **Les documents publiés** (0.32.5) — un document de Contenu lié à une
  * publication, sans copie : les élèves lisent ce qui est enregistré, rendu à
  * la volée. Le document vit dans les Files de l'auteur de la publication.

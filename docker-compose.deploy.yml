@@ -23,6 +23,10 @@ services:
       # Hors du dépôt, et hors de l'arbre de travail : un secret qui vit à côté
       # du code finit par être copié avec lui. Voir /opt/secrets/LISEZMOI.md.
       - /opt/secrets/azcpge.env
+      # JWT_SECRET, la clé de l'API d'OnlyOffice : le socle lui demande la
+      # conversion en PDF des documents publiés (0.50.2). Le même fichier
+      # que l'éditeur — une seule version de la clé.
+      - /opt/secrets/onlyoffice.env
     environment:
       - HOSTNAME=0.0.0.0
       - PORT=3000

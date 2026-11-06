@@ -15,6 +15,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ImagePreviewModal } from "@/components/files/image-preview-modal";
 import { FilePreviewModal } from "@/components/files/file-preview-modal";
 import { LecturePdf, OeilPdf, enregistrerLeBlob, estUnPdf } from "@/components/lms/lecture-pdf";
+import { BUREAUTIQUE } from "@/lib/lms/bureautique";
 import { LmsFormulaire } from "@/components/lms/lms-formulaire";
 import { LectureDocument, type DocumentALire } from "@/components/lms/lecture-document";
 import type { Projet } from "@/lib/lms/projet";
@@ -271,9 +272,12 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
           const compagnons = compagnonsDe(p.id);
           const pdf = compagnons.find((c) => /\.pdf$/i.test(c.nom));
           const estDocument = genre === "markdown" && compagnons.length > 0;
+          // Un document bureautique et son PDF, converti par OnlyOffice (0.50.2) : l'œil ouvre le PDF.
+          const converti = BUREAUTIQUE.test(p.nom) ? pdf : undefined;
           const ouvrir = () => {
             if (!p.blobId) return;
             if (estDocument) setLecture({ titre: sansMd(p.nom), texte: { nom: p.nom, type: p.type, blobId: p.blobId }, compagnons });
+            else if (converti) setLecturePdf({ id: p.id, nom: converti.nom, blobId: converti.blobId, type: converti.type ?? "application/pdf" });
             else if (estUnPdf(p)) setLecturePdf({ id: p.id, nom: p.nom, blobId: p.blobId, type: p.type ?? "" });
             else setApercu({ nom: p.nom, blobId: p.blobId, type: p.type ?? "", image: genre === "image" });
           };
@@ -320,7 +324,7 @@ export function LmsPublication({ id, documentId, hrefRetour, portee, categories,
                   )}
                 </p>
               </div>
-              {p.blobId && genre !== "unsupported" && (
+              {p.blobId && (genre !== "unsupported" || converti) && (
                 <button
                   type="button"
                   onClick={ouvrir}

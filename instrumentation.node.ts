@@ -63,6 +63,9 @@ migrateLegacyAdminLayout()
     // au nom de leur auteur (chantier 0.20, § 9).
     const { demarrerLeMinuteur } = await import("./lib/lms/minuteur");
     demarrerLeMinuteur();
+    // Les documents bureautiques publiés, convertis en PDF par OnlyOffice (0.50.2).
+    const { demarrerLesConversions } = await import("./lib/lms/conversion-bureautique");
+    demarrerLesConversions();
   })
   .catch((err) => {
     console.warn("Admin dashboard init skipped:", err instanceof Error ? err.message : err);
