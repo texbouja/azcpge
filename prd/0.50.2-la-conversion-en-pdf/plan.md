@@ -10,7 +10,7 @@ place un worker de conversion à travers OnlyOffice ».
 - **Un document bureautique publié reçoit son PDF.** Word, PowerPoint,
   Excel, OpenDocument : la plateforme le fait convertir par OnlyOffice — le
   moteur de l'éditeur, donc un rendu fidèle à l'original — et dépose le PDF
-  à côté de lui, dans le dossier de la publication, **au nom de l'auteur**.
+  à côté de lui, dans le dossier de la publication de l'auteur.
 - **L'œil l'ouvre dans la liseuse**, pour tout lecteur de la publication :
   sans limite de connexions, sur tout navigateur, avec marque-pages,
   impression et téléchargement. L'original reste téléchargeable.

@@ -3,8 +3,7 @@ import { and, eq, inArray, isNull, or, isNotNull } from 'drizzle-orm';
 import { baseSis, sisConfiguree } from '@/db/client';
 import { lmsConversions, lmsPieces, lmsPublications } from '@/db/schema';
 import { getSessionSecret } from '@/lib/auth/session-secret';
-import { jetonAuNomDe } from '@/lib/identite/jeton';
-import { stalwartInterne, urlDuSocle } from '@/lib/identite/mode';
+import { urlDuSocle } from '@/lib/identite/mode';
 import { creer, lireNoeuds, lirePartages, nomLibre, sousArbre, type Noeud } from '@/lib/lms/fichiers';
 import { dossierRacine } from '@/lib/lms/publications';
 import { droitsDesTaches } from '@/lib/mur/droits-des-taches';
@@ -19,7 +18,7 @@ import { BUREAUTIQUE } from '@/lib/lms/bureautique';
  * un Word, un PowerPoint, un Excel, un OpenDocument publié reçoit son PDF,
  * que la liseuse ouvre à tout lecteur. OnlyOffice convertit (le moteur de
  * l'éditeur : le rendu de l'original) ; le PDF se dépose à côté de
- * l'original, au nom de l'auteur, rattaché à sa pièce.
+ * l'original, dans le dossier de la publication, rattaché à sa pièce.
  *
  * Un balayage, toutes les deux minutes, plutôt qu'un déclenchement au
  * dépôt : il rattrape les publications d'avant, reconvertit un original
@@ -111,15 +110,6 @@ export async function convertirEnPdf(url: string, nom: string, cle: string): Pro
 
 // ─── le balayage ────────────────────────────────────────────────────────────
 
-const credsDe = (adresse: string, jeton: string): StalwartCredentials => ({
-  serverUrl: stalwartInterne(),
-  authHeader: `Bearer ${jeton}`,
-  username: adresse,
-  hasSessionCookie: false,
-  slot: 0,
-  trusted: true
-});
-
 interface Candidate {
   piece: typeof lmsPieces.$inferSelect;
   auteur: string;
@@ -137,16 +127,18 @@ export function aConvertir(cands: Candidate[]): Candidate[] {
   });
 }
 
-async function convertirUne(base: ReturnType<typeof baseSis>, lmsId: string, c: Candidate): Promise<void> {
-  const { piece, noeud, auteur } = c;
+async function convertirUne(base: ReturnType<typeof baseSis>, lmsId: string, taches: StalwartCredentials, c: Candidate): Promise<void> {
+  const { piece, noeud } = c;
   const blobId = noeud.blobId as string;
   const cle = createHash('sha256').update(`${piece.id}:${blobId}`).digest('hex').slice(0, 64);
   const url = `${urlDuSocle()}/api/lms/conversion/source/${signerLaSource({ compte: lmsId, blob: blobId, nom: noeud.name, type: noeud.type ?? '' })}`;
   try {
     const pdf = await convertirEnPdf(url, noeud.name, cle);
-    // Au nom de l'auteur : c'est lui qui publie, le PDF est le sien.
-    const { jeton } = await jetonAuNomDe(auteur, 'lms-conversion');
-    const creds = credsDe(auteur, jeton);
+    // **Par le compte des tâches**, membre du compte \`lms\` : un blob
+    // téléversé avec le jeton de l'auteur va dans *son* compte, et le compte
+    // \`lms\` ne peut pas le référencer (« You do not have access to blobId »,
+    // 6 nov.). Le PDF se range dans le dossier de la publication de l'auteur.
+    const creds = taches;
     const ctx = { serverUrl: creds.serverUrl, authHeader: creds.authHeader, trusted: true };
     const depose = await uploadFileBlob(ctx, lmsId, pdf.buffer.slice(pdf.byteOffset, pdf.byteOffset + pdf.byteLength) as ArrayBuffer, 'application/pdf');
 
@@ -206,7 +198,7 @@ export async function tourDeConversion(): Promise<void> {
       (await base.select().from(lmsConversions).where(inArray(lmsConversions.pieceId, bureautiques.map((l) => l.piece.id)))).map((c) => [c.pieceId, c])
     );
     const cands = aConvertir(bureautiques.map((l) => ({ piece: l.piece, auteur: l.auteur, noeud: noeuds.get(l.piece.noeud) as Noeud, conversion: conversions.get(l.piece.id) ?? null })));
-    for (const c of cands.slice(0, PAR_TOUR)) await convertirUne(base, lmsId, c);
+    for (const c of cands.slice(0, PAR_TOUR)) await convertirUne(base, lmsId, taches, c);
   } catch (error) {
     logger.warn('LMS : le balayage des conversions a échoué', { error: error instanceof Error ? error.message : 'inconnu' });
   } finally {

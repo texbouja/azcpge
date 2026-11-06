@@ -32,3 +32,9 @@ minutes, deux conversions par tour, trois essais.
 **Contradiction** : `sudo -u deploy -- test -r` échoue alors que
 `sudo -u deploy -- sh -c 'test -r …'` réussit : `deploy` lit bien
 `onlyoffice.env` (ACL `user:deploy:r`).
+
+**Contradiction** (premier balayage, 13 h 22) : la conversion réussit, le
+dépôt échoue — « You do not have access to blobId ». Un blob téléversé
+avec le jeton de l'auteur va dans *son* compte ; le compte `lms` ne peut
+pas le référencer dans `FileNode/set`. Le PDF se téléverse et se crée par
+le compte des tâches, membre de `lms`.
