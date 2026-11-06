@@ -481,7 +481,7 @@ export function LmsEditeur({ genre, titre }: { genre: GenreDEditeur; titre: stri
             <div role="tablist" className="inline-flex rounded-md border border-border p-0.5 text-sm">
               {(["texte", "apercu"] as const).map((p) => (
                 <button key={p} type="button" role="tab" aria-selected={panneau === p} onClick={() => setPanneau(p)} className={cn("rounded px-2.5 py-1", panneau === p ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
-                  {t(p === "texte" ? "editeur_texte" : "editeur_apercu")}
+                  {t(p === "texte" ? "editeur_markdown" : "editeur_apercu")}
                 </button>
               ))}
             </div>

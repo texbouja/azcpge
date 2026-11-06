@@ -23,3 +23,14 @@ Livré. L'éditeur en deux volets éprouvé hors de l'application, sur le vrai
 éditeur et la vraie visionneuse : ordinateur, ordinateur en plein écran,
 téléphone. Le plein écran de la planche n'est pas éprouvé hors de
 l'application.
+
+## Lot 2 — un nom par éditeur (7 nov.)
+
+Sadik : « Dans l'écran des colles, *Texte* est le libellé de Tiptap ; dans
+le Mur, il l'est de CodeMirror. Utiliser partout *Texte* pour Tiptap et
+*Markdown* pour CodeMirror. »
+
+- Les onglets de l'éditeur Markdown (un document, les fenêtres du Mur)
+  disent *Markdown* et *Aperçu*.
+- L'éditeur de texte s'appelle *Texte* partout, l'entrée du menu du LMS
+  comprise (« Texte riche » auparavant).

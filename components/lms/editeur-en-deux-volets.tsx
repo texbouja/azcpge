@@ -57,7 +57,7 @@ export function EditeurEnDeuxVolets({
       <div role="tablist" className={cn("inline-flex flex-none self-start rounded-md border border-border p-0.5 text-sm lg:hidden", plein ? "mx-2 mt-2" : "mb-2")}>
         {(["texte", "apercu"] as const).map((v) => (
           <button key={v} type="button" role="tab" aria-selected={volet === v} onClick={() => setVolet(v)} className={cn("rounded px-2.5 py-1", volet === v ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
-            {t(v === "texte" ? "editeur_texte" : "editeur_apercu")}
+            {t(v === "texte" ? "editeur_markdown" : "editeur_apercu")}
           </button>
         ))}
       </div>
