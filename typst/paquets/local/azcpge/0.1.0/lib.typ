@@ -108,7 +108,10 @@
 /// **Elle ne s'appelle pas `document`** : ce nom est celui d'un élément natif
 /// de Typst, et le reprendre le masquerait — `set document(title: …)`
 /// désignerait alors cette fonction-ci, et le compilateur refuserait la règle.
-#let feuille(titre: "", sous-titre: "", centre: nom-du-centre, ville: ville-du-centre, pied: "", paysage: false, corps) = {
+///
+/// `compacte` : l'en-tête serré d'un document qui doit tenir sur une page —
+/// les logos plus bas, le filet plus près (le rapport de colle, 6 nov.).
+#let feuille(titre: "", sous-titre: "", centre: nom-du-centre, ville: ville-du-centre, pied: "", paysage: false, compacte: false, corps) = {
   set document(title: titre)
 
   set page(
@@ -133,19 +136,21 @@
            number-type: "lining", number-width: "tabular")
   set par(leading: 0.62em)
 
-  logos()
+  if compacte { logos(hauteur: 9mm, apres: 1.5mm) } else { logos() }
   grid(columns: (1fr, auto), align: (left + bottom, right + bottom),
     [
-      #text(size: 15pt, weight: "semibold", tracking: -0.01em)[#centre]
+      #text(size: if compacte { 13pt } else { 15pt }, weight: "semibold", tracking: -0.01em)[#centre]
       #h(2mm) #text(size: 9pt, fill: discret)[#ville]
     ],
     [
       #text(size: 10.5pt, weight: "medium")[#titre]
-      #linebreak()
-      #align(right, text(size: 8pt, fill: discret)[#sous-titre])
+      #if sous-titre != "" [
+        #linebreak()
+        #align(right, text(size: 8pt, fill: discret)[#sous-titre])
+      ]
     ])
 
-  v(2mm)
+  v(if compacte { 1mm } else { 2mm })
   line(length: 100%, stroke: 1.2pt + bordeaux)
 
   corps
@@ -319,13 +324,18 @@
 /// droite (une note, un état), puis son contenu. La forme des zones de la
 /// modale d'évaluation (0.22, lot 7.2) ; elle se coupe d'une page à l'autre
 /// quand son contenu la déborde.
-#let zone(titre, droite: none, corps) = block(width: 100%, stroke: 0.5pt + filet, radius: 1.5mm, breakable: true)[
-  #block(width: 100%, fill: creme, inset: (x: 3mm, y: 2mm), radius: (top: 1.5mm), below: 0pt, sticky: true)[
+///
+/// `serre` : l'intitulé et le contenu au plus près — pour un document qui
+/// doit tenir sur une page (le rapport de colle, 6 nov.). `au-dessus` : l'écart
+/// avec ce qui précède. `coupable: false` : la zone passe entière à la page
+/// suivante plutôt que de laisser son intitulé seul.
+#let zone(titre, droite: none, serre: false, au-dessus: auto, coupable: true, corps) = block(width: 100%, stroke: 0.5pt + filet, radius: 1.5mm, breakable: coupable, above: au-dessus)[
+  #block(width: 100%, fill: creme, inset: (x: 3mm, y: if serre { 1.2mm } else { 2mm }), radius: (top: 1.5mm), below: 0pt, sticky: true)[
     #grid(columns: (1fr, auto), align: (left + horizon, right + horizon),
-      text(size: 9.5pt, weight: "semibold")[#titre],
+      text(size: if serre { 9pt } else { 9.5pt }, weight: "semibold")[#titre],
       if droite == none [] else [#droite])
   ]
-  #block(width: 100%, inset: 3mm, above: 0pt)[#corps]
+  #block(width: 100%, inset: if serre { (x: 3mm, y: 2.2mm) } else { 3mm }, above: 0pt)[#corps]
 ]
 
 /// Un champ : son intitulé en cartouche, sa valeur dessous.

@@ -61,65 +61,65 @@ function rapportEnBloc(e: EnteteDePlanche, ev: EvaluationDuRapport, enonces: Eno
 
 #show: feuille.with(
   titre: [Rapport de colle],
-  sous-titre: d.annee,
   pied: [#d.classe · #d.matiere · #d.creneau],
+  compacte: true,
 )
 
-// **L'élève en tête**, hors de tout cadre (Sadik, 30 sept.) : son nom est
-// ce que le rapport dit d'abord ; la matière en pastille dessous, la note à
-// droite.
-#v(6mm)
-#grid(columns: (1fr, auto), align: (left + bottom, right + bottom), column-gutter: 4mm,
-  [
-    #text(size: 24pt, weight: "bold", tracking: -0.015em)[#d.eleve]
-    #v(1.5mm)
-    #pastille(upper(d.matiere))
-  ],
-  if d.absent [#text(size: 18pt, weight: "semibold", fill: discret)[Absent]]
-  else [#text(size: 24pt, weight: "bold", fill: bordeaux)[#nombre(d.note)] #text(size: 11pt, fill: discret)[\\/ #nombre(d.bareme)]])
-#v(2mm)
-#line(length: 100%, stroke: 0.6pt + filet)
+// **Tenir sur une page** (Sadik, 6 nov.) : l'énoncé prend la place ; le
+// reste se serre. Ces règles ne valent que pour ce rapport.
+#set par(spacing: 0.7em)
+#show heading: set text(size: 10pt)
+#show heading: set block(above: 0.9em, below: 0.45em)
+#show math.equation.where(block: true): set block(above: 0.55em, below: 0.55em)
+#set list(spacing: 0.55em)
+#set enum(spacing: 0.55em)
 
-#v(3mm)
-#zone([Informations])[
-  #grid(columns: (1fr, 1fr, 1fr), column-gutter: 4mm, row-gutter: 3mm,
-    ..if d.programme != none { (grid.cell(colspan: 3, champ([Programme], d.programme)),) } else { () },
-    champ([Colleur], d.colleur),
-    champ([Créneau], d.creneau),
-    ..if d.salle != none { (champ([Salle], d.salle),) } else { () },
-    ..if d.groupe != none { (champ([Groupe], d.groupe),) } else { () },
-  )
-]
+// **L'élève en tête**, sous le filet (Sadik, 30 sept.) : son nom, sa
+// matière, sa note sur une ligne ; dessous, la colle en une ligne de
+// données, l'année à droite (6 nov.).
+#v(1.6mm)
+#grid(columns: (1fr, auto), align: (left + bottom, right + bottom), column-gutter: 4mm,
+  [#text(size: 17pt, weight: "bold", tracking: -0.015em)[#d.eleve] #h(2mm) #pastille(d.matiere, taille: 8pt)],
+  if d.absent [#text(size: 15pt, weight: "semibold", fill: discret)[Absent]]
+  else [#text(size: 20pt, weight: "bold", fill: bordeaux)[#nombre(d.note)] #text(size: 10pt, fill: discret)[\\/ #nombre(d.bareme)]])
+#v(0.6mm)
+#grid(columns: (1fr, auto), align: (left + top, right + top), column-gutter: 4mm,
+  text(size: 8.5pt, fill: discret)[
+    #text(fill: encre)[#d.colleur] · #d.creneau
+    #if d.salle != none [· salle #d.salle]
+    #if d.groupe != none [· groupe #d.groupe]
+    #if d.programme != none [\\ Programme : #text(fill: encre)[#d.programme]]
+  ],
+  text(size: 8pt, fill: discret)[#d.annee])
 ${
   enonces === null
     ? ''
     : `
-#v(3mm)
-#zone([Énoncé])[
+#zone([Énoncé], serre: true, au-dessus: 3mm)[
 ${enoncesEnTypst(enonces, 'zone')}
 ]`
 }
 
-#v(3mm)
-#zone([Évaluation], droite: if d.absent [#pastille[Absent]] else [#pastille[#nombre(d.note) \\/ #nombre(d.bareme)]])[
+#zone([Évaluation], serre: true, au-dessus: 2.5mm, coupable: false, droite: if d.absent [#pastille[Absent]] else [#pastille[#nombre(d.note) \\/ #nombre(d.bareme)]])[
   #if not d.absent and d.rubriques.len() > 0 [
     // **Compacte** : trois rubriques par ligne, chacune sa note et son maximum.
-    #grid(columns: (1fr, 1fr, 1fr), column-gutter: 3mm, row-gutter: 2mm,
-      ..d.rubriques.map(r => block(width: 100%, stroke: 0.4pt + filet, radius: 1mm, inset: (x: 2.5mm, y: 2mm))[
+    #grid(columns: (1fr, 1fr, 1fr), column-gutter: 2.5mm, row-gutter: 1.5mm,
+      ..d.rubriques.map(r => block(width: 100%, stroke: 0.4pt + filet, radius: 1mm, inset: (x: 2.2mm, y: 1.3mm))[
         #text(size: 8.5pt)[#r.libelle]
         #h(1fr)
         #note(nombre(r.note))
         #repere[\\/ #nombre(r.maximum)]
       ]))
-    #v(3mm)
   ]
-  #cartouche[Observations]
-  #v(1mm)
   // Du Markdown et des formules, comme l'écran les rend (13 oct.) : par
-  // cmarker et mitex, comme l'énoncé — jamais du code.
-  #voix(if d.observations == none or d.observations == "" { none } else {
-    cmarker.render(d.observations, math: maths, raw-typst: false, set-document-title: false)
-  })
+  // cmarker et mitex, comme l'énoncé — jamais du code. L'intitulé touche
+  // son bloc (6 nov.).
+  #v(1mm)
+  #stack(spacing: 1.2mm,
+    cartouche[Observations],
+    voix(if d.observations == none or d.observations == "" { none } else {
+      cmarker.render(d.observations, math: maths, raw-typst: false, set-document-title: false)
+    }))
 ]
 ]`;
 }
