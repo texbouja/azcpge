@@ -35,24 +35,28 @@ page qui fait foi.
 
 | famille | fichiers | rôle |
 | --- | --- | --- |
-| Fira Sans (et Condensed) | `FiraSans-*.ttf`, `FiraSansCondensed-SemiBold.ttf` | le texte |
+| FiraGO | `FiraGO-{Regular,Italic,Medium,SemiBold,Bold,BoldItalic}.ttf` (v1.001, OFL — `OFL-FiraGO.txt`) | le texte, toutes écritures (latin, arabe, hébreu…) |
+| Fira Sans Condensed | `FiraSansCondensed-SemiBold.ttf` (OFL — `OFL-FiraSans.txt`) | les cartouches (`etroit`) : FiraGO n'a pas de condensé |
 | Fira Math | `FiraMath-Regular.otf` (v0.3.4, OFL — `OFL-FiraMath.txt`) | les formules |
-| Noto Sans Arabic | `NotoSansArabic-{Regular,Medium,SemiBold,Bold}.ttf` (v2.013, OFL — `OFL-NotoSansArabic.txt`) | l'arabe, en relais de Fira Sans |
 
-**L'arabe** (6 nov. 2026) : `police` (le paquet du centre) vaut
-`("Fira Sans", "Noto Sans Arabic")` — Typst choisit glyphe par glyphe. Le
-sens d'écriture se pose bloc par bloc : `lib/sis/blocs-par-sens.ts` coupe le
-Markdown avant cmarker, et un bloc arabe se rend sous
-`set text(dir: rtl, lang: "ar")` ; une appréciation en texte simple prend le
-sien par `sens-de` (paquet du centre).
+**Le texte est en FiraGO** (6 nov. 2026) : Fira Sans étendue à l'arabe et à
+d'autres écritures, une seule famille pour tout document. `police` (le
+paquet du centre) vaut `"FiraGO"` ; `etroit` prend
+`("Fira Sans", "FiraGO")` à `stretch: 75%` — le condensé, FiraGO en relais
+pour une lettre qu'il n'a pas.
 
-**Les formules sont en Fira Math partout** (6 nov. 2026) : `composer`
-(`lib/sis/typst.ts`) pose en tête de chaque source
+**Les formules sont en Fira Math partout** : `composer` (`lib/sis/typst.ts`)
+pose en tête de chaque source
 `#show math.equation: set text(font: ("Fira Math", "New Computer Modern Math"))`.
 New Computer Modern Math, embarquée par Typst, prend le relais des glyphes
 que Fira Math n'a pas (les lettres calligraphiques). Fira Math n'existe qu'en
-*Regular* : le gras des formules vient de ses variantes de glyphes. Aucun
-paquet n'est nécessaire — un paquet Typst ne peut pas fournir de police.
+*Regular*. Aucun paquet n'est nécessaire — un paquet Typst ne peut pas
+fournir de police.
+
+**Le sens d'écriture** se pose bloc par bloc : `lib/sis/blocs-par-sens.ts`
+coupe le Markdown avant cmarker, et un bloc arabe se rend sous
+`set text(dir: rtl, lang: "ar")` ; une appréciation en texte simple prend le
+sien par `sens-de` (paquet du centre).
 
 ## Ajouter un paquet
 

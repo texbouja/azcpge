@@ -38,13 +38,13 @@
 /// La crème assombrie — un filet froid trancherait à chaque ligne du tableau.
 #let filet = rgb(_c.filet)
 
-// **Fira Sans**, la police du socle. Typst fond Fira Sans Condensed dans la
-// *même* famille, à `stretch: 75%` — la hiérarchie s'obtient donc par la
-// largeur, sans appeler un second caractère.
-// **Noto Sans Arabic** prend le relais pour l'arabe (6 nov. 2026) : Fira Sans
-// n'en a aucun glyphe, et Typst tombait sur DejaVu Sans Mono — de la chasse
-// fixe. Une police par écriture ; Typst choisit glyphe par glyphe.
-#let police = ("Fira Sans", "Noto Sans Arabic")
+// **FiraGO**, la police du socle (6 nov. 2026) : Fira Sans, étendue à
+// l'arabe, l'hébreu, le géorgien… — une seule famille pour toutes les
+// écritures d'un document. Elle n'a pas de condensé : les cartouches gardent
+// **Fira Sans Condensed** (`etroit`), seule de sa famille ici — la hiérarchie
+// s'y obtient par la largeur, sans appeler un second caractère.
+#let police = "FiraGO"
+#let police-etroite = ("Fira Sans", "FiraGO")
 
 /// Le centre, tel que ses documents le nomment.
 #let nom-du-centre = "CPGE Al Zahrawi"
@@ -52,7 +52,7 @@
 
 /// Du condensé : pour les cartouches et les en-têtes de tableau.
 #let etroit(corps, poids: "semibold", taille: 7pt, couleur: discret) = text(
-  font: police, stretch: 75%, weight: poids, size: taille, fill: couleur, corps)
+  font: police-etroite, stretch: 75%, weight: poids, size: taille, fill: couleur, corps)
 
 /// Un intitulé de rubrique.
 #let cartouche(titre) = etroit(upper(titre))
