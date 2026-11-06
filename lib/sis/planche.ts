@@ -134,7 +134,7 @@ export function enoncesEnTypst(enonces: EnoncesDePlanche, continu: false | 'zone
 }
 
 /** La hauteur d'une page de PDF dans une zone du rapport : elle tient sous l'intitulé, et l'évaluation après elle. */
-const HAUTEUR_D_UNE_PAGE_INCLUSE = '170mm';
+const HAUTEUR_D_UNE_PAGE_INCLUSE = '160mm';
 
 function depotEnTypst(depot: Depot, continu: false | 'zone'): string {
   const chemin = valeurTypst(depot.chemin);
@@ -152,7 +152,7 @@ function depotEnTypst(depot: Depot, continu: false | 'zone'): string {
   // largeur si elle la dépasse. **Dans une zone du rapport, elle tient aussi
   // en hauteur** (6 nov.) : une page A4 presque pleine, une fois recadrée,
   // garde ~290 mm — elle ne tenait jamais sous l'en-tête et partait à la
-  // page suivante. Elle se réduit à la hauteur d'une page incluse (150 mm,
+  // page suivante. Elle se réduit à la hauteur d'une page incluse (160 mm,
   // comme une page non recadrée) ; un exercice court garde sa taille.
   if (depot.recadre) {
     const plafond = continu === 'zone' ? HAUTEUR_D_UNE_PAGE_INCLUSE : null;

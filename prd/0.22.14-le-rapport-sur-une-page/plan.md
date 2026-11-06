@@ -61,3 +61,29 @@ les logos passent à 10 mm (9 auparavant) et gardent 4 mm d'air avant le
 nom du centre (1,5) ; dans les autres documents, 4,5 mm (3) ; sur les
 planches, 3 mm (2). Le rapport cède ainsi 3,5 mm, l'énoncé commence vers
 54 mm du haut.
+
+## Lot 4 — les règles de la mise en forme (6 nov.)
+
+Sadik : « La compactification a été exagérée sur certains aspects. Par
+exemple l'espace de séparation vertical d'un titre. On ne doit pas
+complètement sacrifier les règles de base de la mise en forme. »
+
+Les écarts de l'énoncé reviennent vers ceux d'une mise en page ordinaire,
+en restant plus serrés que les valeurs de Typst :
+
+| | lot 1 | lot 4 | Typst |
+| --- | --- | --- | --- |
+| entre deux paragraphes | 0,7 em | 0,9 em | 1,2 em |
+| au-dessus d'un titre | 0,9 em | 1,4 em | 1,4 em |
+| au-dessous d'un titre | 0,45 em | 0,65 em | 0,75 em |
+| taille d'un titre | 10 pt | 10,5 pt | — |
+| autour d'une formule en bloc | 0,55 em | 0,8 em | 1,2 em |
+| entre deux éléments d'une liste | 0,55 em | 0,65 em | — |
+
+Un titre est de nouveau plus loin de ce qui le précède que de ce qui le
+suit : il appartient au texte qu'il annonce.
+
+L'air rendu se prend en partie sur la page A4 incluse (lot 2), ramenée de
+170 à 160 mm : éprouvé sur la planche de Rachid Sehli, seule ou précédée
+d'un titre et d'une question de cours, avec six rubriques — une page dans
+les deux cas ; à 170 mm, le second passait à deux.

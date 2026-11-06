@@ -68,13 +68,17 @@ function rapportEnBloc(e: EnteteDePlanche, ev: EvaluationDuRapport, enonces: Eno
 )
 
 // **Tenir sur une page** (Sadik, 6 nov.) : l'énoncé prend la place ; le
-// reste se serre. Ces règles ne valent que pour ce rapport.
-#set par(spacing: 0.7em)
-#show heading: set text(size: 10pt)
-#show heading: set block(above: 0.9em, below: 0.45em)
-#show math.equation.where(block: true): set block(above: 0.55em, below: 0.55em)
-#set list(spacing: 0.55em)
-#set enum(spacing: 0.55em)
+// reste se serre — **sans sacrifier les règles de la mise en forme** (même
+// jour) : un titre reste plus loin de ce qui le précède que de ce qui le
+// suit, un paragraphe se détache du suivant, une formule a son air. Plus
+// serré que Typst (1,2 em entre paragraphes), pas au-delà. Ces règles ne
+// valent que pour ce rapport.
+#set par(spacing: 0.9em)
+#show heading: set text(size: 10.5pt)
+#show heading: set block(above: 1.4em, below: 0.65em)
+#show math.equation.where(block: true): set block(above: 0.8em, below: 0.8em)
+#set list(spacing: 0.65em)
+#set enum(spacing: 0.65em)
 
 // **L'élève en tête**, sous le filet (Sadik, 30 sept.) : son nom, sa
 // matière, sa note sur une ligne ; dessous, la colle en une ligne de
