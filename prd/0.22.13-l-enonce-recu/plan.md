@@ -54,3 +54,22 @@ La direction lit toujours le dépôt entier : elle lit le dossier `Colles`
    dernières semaines, n'ont qu'une page : la page entière arrivait telle
    quelle. Toute page d'énoncé se recadre, citée seule ou avec son fichier,
    jusqu'à 12 pages ; au-delà, c'est un document, rendu tel quel.
+
+## État — livré les 4 et 5 nov. 2026
+
+Les cinq lots sont livrés (`6d89d6b99`, `5ce80f65f`, `fa3d58c86`,
+`814851647`, `70c4e65d5`). Ce qui a eu lieu, au-delà du plan d'ouverture :
+
+- **Les partages retirés** : 11 partages d'élèves, sur 7 fichiers déposés,
+  tous de la semaine du 2 nov.
+- **Vérifié** sur « Colle 2-11.pdf » (4 pages) : chacun de ses 6 élèves ne
+  reçoit que la sienne.
+- **Le lot 5 est né d'un retour** de Sadik (« la direction voit toujours
+  les fichiers entiers ») : les colleurs citent surtout un PDF d'une page
+  sans numéro de page, que la première règle ne recadrait pas.
+- **Les deux dernières semaines recadrées d'avance** (depuis le 26 oct.) :
+  57 fichiers cités, aucun échec ; au 6 nov., 73 pages gardées en base,
+  de 63 fichiers.
+- **Ce qui ne change pas** : les courriers déjà partis. Ils portaient déjà
+  la seule page citée, non recadrée.
+- Vu en ligne par Sadik, sur les rapports de la direction, le 6 nov.
