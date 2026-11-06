@@ -52,3 +52,12 @@ rapport tient sur une page, l'évaluation comprise. 170 plutôt que 150 :
 la page reste lisible, et la marge de 15 mm qui reste suffit à des
 observations de quelques lignes ; au-delà, l'évaluation passe entière à
 la page suivante (lot 1).
+
+## Lot 3 — l'air des logos (6 nov.)
+
+Sadik : « dans les PDF générés, les logos doivent être plus aérés
+verticalement, sans trop nuire à la compactification. » Dans le rapport,
+les logos passent à 10 mm (9 auparavant) et gardent 4 mm d'air avant le
+nom du centre (1,5) ; dans les autres documents, 4,5 mm (3) ; sur les
+planches, 3 mm (2). Le rapport cède ainsi 3,5 mm, l'énoncé commence vers
+54 mm du haut.

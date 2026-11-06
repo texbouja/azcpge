@@ -68,7 +68,7 @@
 
 /// Les logos du centre, chacun à sa place : deux, de part et d'autre ; un
 /// seul, du côté que son nom dit ; `logo` seul, à gauche. Rien sans image.
-#let logos(hauteur: 11mm, apres: 3mm) = context {
+#let logos(hauteur: 11mm, apres: 4.5mm) = context {
   let i = _images.final()
   let im(nom) = image(i.at(nom), height: hauteur)
   let rangee(corps) = block(below: apres, width: 100%, corps)
@@ -136,7 +136,8 @@
            number-type: "lining", number-width: "tabular")
   set par(leading: 0.62em)
 
-  if compacte { logos(hauteur: 9mm, apres: 1.5mm) } else { logos() }
+  // Les logos gardent leur air, même serrés (Sadik, 6 nov.).
+  if compacte { logos(hauteur: 10mm, apres: 4mm) } else { logos() }
   grid(columns: (1fr, auto), align: (left + bottom, right + bottom),
     [
       #text(size: if compacte { 13pt } else { 15pt }, weight: "semibold", tracking: -0.01em)[#centre]
@@ -204,7 +205,7 @@
 /// La ligne du centre, en tête de chaque planche : remise seule à l'élève,
 /// elle dit d'où elle vient — les logos d'abord, sur chaque case.
 #let tete-de-planche(droite: none) = {
-  logos(hauteur: 9mm, apres: 2mm)
+  logos(hauteur: 9mm, apres: 3mm)
   grid(
     columns: (1fr, auto), align: (left + bottom, right + bottom),
     [#text(size: 9pt, weight: "semibold")[#nom-du-centre] #h(1.5mm) #text(size: 8pt, fill: discret)[#ville-du-centre]],
