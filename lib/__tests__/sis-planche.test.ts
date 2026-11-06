@@ -190,7 +190,7 @@ describe.skipIf(!existsSync(BINAIRE))('le rapport de colle, composé par Typst',
   // compose comme l'écran les rend (13 oct.).
   it('les observations : Markdown et formules, composés', async () => {
     const source = sourceDuRapport(entete, { ...ev, observations: 'Traiter la question 1 dans une base $(e,u(e),\\cdots,u^{n-1}(e))$ de $E$. **Bien.**' }, null);
-    expect(source).toMatch(/cmarker\.render\(d\.observations, math: maths, raw-typst: false/);
+    expect(source).toMatch(/cmarker\.render\(b\.texte, math: maths, raw-typst: false/);
     expect(await pagesDuPdf(await composer(source))).toEqual({ pages: 1 });
   }, 30_000);
   it('une formule inachevée dans les observations compose quand même', async () => {

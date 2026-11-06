@@ -41,7 +41,10 @@
 // **Fira Sans**, la police du socle. Typst fond Fira Sans Condensed dans la
 // *même* famille, à `stretch: 75%` — la hiérarchie s'obtient donc par la
 // largeur, sans appeler un second caractère.
-#let police = "Fira Sans"
+// **Noto Sans Arabic** prend le relais pour l'arabe (6 nov. 2026) : Fira Sans
+// n'en a aucun glyphe, et Typst tombait sur DejaVu Sans Mono — de la chasse
+// fixe. Une police par écriture ; Typst choisit glyphe par glyphe.
+#let police = ("Fira Sans", "Noto Sans Arabic")
 
 /// Le centre, tel que ses documents le nomment.
 #let nom-du-centre = "CPGE Al Zahrawi"
@@ -229,9 +232,17 @@
 #let rang(r, effectif) = if r == none { text(fill: discret, size: 8pt)[—] } else {
   text(size: 8pt)[#r#text(fill: discret)[\/#effectif]] }
 
-/// Une appréciation : le texte de l'auteur, tel quel, ou un tiret.
+/// Le sens d'écriture d'un texte, à sa première lettre : `rtl` pour l'arabe
+/// (6 nov. 2026). Un texte qui n'est pas une chaîne garde le sien.
+#let sens-de(texte) = if type(texte) == str {
+  let l = texte.find(regex("\\p{L}"))
+  if l != none and l.contains(regex("[\\p{Arabic}\\p{Hebrew}]")) { rtl } else { auto }
+} else { auto }
+
+/// Une appréciation : le texte de l'auteur, tel quel, ou un tiret — dans son
+/// sens d'écriture.
 #let appreciation(texte) = if texte == none or texte == "" {
-  text(fill: discret, size: 8.5pt)[—] } else { text(size: 8.5pt)[#texte] }
+  text(fill: discret, size: 8.5pt)[—] } else [#set text(size: 8.5pt, dir: sens-de(texte)); #texte]
 
 /// Ce qui manque et devrait être là.
 ///

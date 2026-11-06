@@ -37,6 +37,14 @@ page qui fait foi.
 | --- | --- | --- |
 | Fira Sans (et Condensed) | `FiraSans-*.ttf`, `FiraSansCondensed-SemiBold.ttf` | le texte |
 | Fira Math | `FiraMath-Regular.otf` (v0.3.4, OFL — `OFL-FiraMath.txt`) | les formules |
+| Noto Sans Arabic | `NotoSansArabic-{Regular,Medium,SemiBold,Bold}.ttf` (v2.013, OFL — `OFL-NotoSansArabic.txt`) | l'arabe, en relais de Fira Sans |
+
+**L'arabe** (6 nov. 2026) : `police` (le paquet du centre) vaut
+`("Fira Sans", "Noto Sans Arabic")` — Typst choisit glyphe par glyphe. Le
+sens d'écriture se pose bloc par bloc : `lib/sis/blocs-par-sens.ts` coupe le
+Markdown avant cmarker, et un bloc arabe se rend sous
+`set text(dir: rtl, lang: "ar")` ; une appréciation en texte simple prend le
+sien par `sens-de` (paquet du centre).
 
 **Les formules sont en Fira Math partout** (6 nov. 2026) : `composer`
 (`lib/sis/typst.ts`) pose en tête de chaque source

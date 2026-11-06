@@ -3,6 +3,7 @@ import { valeurTypst } from '@/lib/sis/typst-valeur';
 import { enNewcommand, PREAMBULE_PAR_DEFAUT, type Commande } from '@/lib/lms/preambule';
 import type { Taille } from '@/lib/sis/inclusions';
 import { caseDuFormat, FORMAT_PAR_DEFAUT, type FormatDesPlanches } from '@/lib/sis/format-des-planches';
+import { blocsParSens } from '@/lib/sis/blocs-par-sens';
 
 /**
  * **La source Typst d'une planche de colle** (chantier 0.22, lot 6) — le
@@ -99,7 +100,14 @@ export type PieceTypst = { texte: string } | { depot: Depot } | { introuvable: s
 /** Une chaîne : un texte seul ; un `Depot` : un fichier seul ; sinon, les pièces. */
 export type EnoncesDePlanche = string | Depot | PieceTypst[];
 
-const enPieces = (e: EnoncesDePlanche): PieceTypst[] => (typeof e === 'string' ? [{ texte: e }] : Array.isArray(e) ? e : [{ depot: e }]);
+/**
+ * Les pièces d'un énoncé, chaque texte coupé là où son sens d'écriture
+ * change (6 nov. 2026) : cmarker rend un texte d'un seul tenant, et Typst ne
+ * compose de droite à gauche qu'un paragraphe en `dir: rtl`.
+ */
+type PieceOrientee = PieceTypst | { texte: string; sens: 'rtl' | 'ltr' | null };
+const enPieces = (e: EnoncesDePlanche): PieceOrientee[] =>
+  (typeof e === 'string' ? [{ texte: e }] : Array.isArray(e) ? e : [{ depot: e }]).flatMap((p): PieceOrientee[] => ('texte' in p ? blocsParSens(p.texte) : [p]));
 
 /** Ce qui va dans la variable `d.enonces` : une chaîne par pièce (le texte, ou le nom introuvable). */
 export const textesDesEnonces = (e: EnoncesDePlanche | null): string[] =>
@@ -114,7 +122,11 @@ export const textesDesEnonces = (e: EnoncesDePlanche | null): string[] =>
 export function enoncesEnTypst(enonces: EnoncesDePlanche, continu: false | 'zone', variable = 'd.enonces'): string {
   return enPieces(enonces)
     .map((p, k) => {
-      if ('texte' in p) return `#cmarker.render(${variable}.at(${k}), math: maths, raw-typst: false, set-document-title: false)`;
+      if ('texte' in p) {
+        const rendu = `#cmarker.render(${variable}.at(${k}), math: maths, raw-typst: false, set-document-title: false)`;
+        // Un bloc arabe : de droite à gauche, ses puces et son retrait compris.
+        return 'sens' in p && p.sens === 'rtl' ? `#[\n#set text(dir: rtl, lang: "ar")\n${rendu}\n]` : rendu;
+      }
       if ('introuvable' in p) return `#text(fill: rgb("#c0392b"))[⟦introuvable : #${variable}.at(${k})⟧]`;
       return depotEnTypst(p.depot, continu);
     })

@@ -1,6 +1,7 @@
 import { enoncesEnTypst, entete, textesDesEnonces, type EnoncesDePlanche, type EnteteDePlanche } from '@/lib/sis/planche';
 import { PREAMBULE_PAR_DEFAUT, type Commande } from '@/lib/lms/preambule';
 import { valeurTypst } from '@/lib/sis/typst-valeur';
+import { blocsParSens } from '@/lib/sis/blocs-par-sens';
 
 /**
  * **Le rapport de colle d'un élève** (chantier 0.22, lot 8) — ce que le
@@ -52,7 +53,8 @@ function rapportEnBloc(e: EnteteDePlanche, ev: EvaluationDuRapport, enonces: Eno
     note: ev.note,
     bareme: ev.bareme,
     rubriques: ev.rubriques,
-    observations: ev.observations,
+    // Coupées là où leur sens d'écriture change (6 nov.), comme l'énoncé.
+    observations: ev.observations ? blocsParSens(ev.observations).map((b) => ({ texte: b.texte, rtl: b.sens === 'rtl' })) : null,
     enonces: textesDesEnonces(enonces)
   });
 
@@ -117,8 +119,12 @@ ${enoncesEnTypst(enonces, 'zone')}
   #v(1mm)
   #stack(spacing: 1.2mm,
     cartouche[Observations],
-    voix(if d.observations == none or d.observations == "" { none } else {
-      cmarker.render(d.observations, math: maths, raw-typst: false, set-document-title: false)
+    voix(if d.observations == none or d.observations.all(b => b.texte.trim() == "") { none } else {
+      d.observations.map(b => {
+        // Un \`set\` dans un \`if\` ne vaut que dans le \`if\` : le sens se pose ici.
+        set text(dir: if b.rtl { rtl } else { auto })
+        cmarker.render(b.texte, math: maths, raw-typst: false, set-document-title: false)
+      }).join()
     }))
 ]
 ]`;
