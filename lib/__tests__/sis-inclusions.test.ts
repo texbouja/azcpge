@@ -79,3 +79,11 @@ describe('les pages citées', () => {
     expect(pagesCitees('![[figure.png]] ![[absente.pdf#2]]', DEPOT)).toEqual(new Map([['figure.png', null]]));
   });
 });
+
+// 6 nov. 2026 : une inclusion en commentaire n'est pas de l'énoncé.
+describe('les inclusions en commentaire', () => {
+  it('ne comptent pas', () => {
+    expect(nomsInclus('<!-- ![[sujet.pdf#2]] -->\n![[figure.png]]', DEPOT)).toEqual(['figure.png']);
+    expect(pagesCitees('<!--\n![[sujet.pdf]]\n-->', DEPOT).size).toBe(0);
+  });
+});

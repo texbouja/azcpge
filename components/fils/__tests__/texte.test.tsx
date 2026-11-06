@@ -8,6 +8,14 @@ vi.mock('katex/dist/katex.min.css', () => ({}));
 const rendu = (texte: string) => renderToStaticMarkup(<TexteDeMessage texte={texte} />);
 
 describe('le texte d’un message, rendu', () => {
+  it('ne montre pas un commentaire HTML, sur plusieurs paragraphes (6 nov.)', () => {
+    const html = rendu('<!-- **Matrices**\n\n(Oral) -->\n\n**Exercice**\n\n<!--**Question 4** ouvert.-->');
+    expect(html).not.toContain('&lt;!--');
+    expect(html).not.toContain('Matrices');
+    expect(html).not.toContain('Question 4');
+    expect(html).toContain('<strong>Exercice</strong>');
+  });
+
   it('laisse le HTML écrit en texte', () => {
     const html = rendu('<script>alert(1)</script> <img src=x onerror=alert(1)>');
     expect(html).not.toContain('<script');

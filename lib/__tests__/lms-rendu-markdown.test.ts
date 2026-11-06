@@ -5,6 +5,13 @@ import { fichiersAppeles } from '@/lib/lms/fichiers-appeles';
 import { enMacros } from '@/lib/lms/preambule';
 
 describe('rendreMarkdown', () => {
+  it('ne montre pas un commentaire HTML, même traversé d’une ligne vide (6 nov.)', () => {
+    const html = rendreMarkdown('Texte <!-- a\n\nb --> suite.\n\n<!-- **Titre**\n\n(Oral) -->\n\nExercice');
+    expect(html).not.toContain('&lt;!--');
+    expect(html).not.toContain('Titre');
+    expect(html).toContain('Exercice');
+  });
+
   it('chaque bloc prend son sens de son texte : un paragraphe arabe, un paragraphe français (6 nov.)', () => {
     const html = rendreMarkdown('نعتبر الدالة $f$.\n\nSoit $f$.\n\n- أولا\n- second');
     expect(html).toMatch(/<p dir="rtl">نعتبر/);

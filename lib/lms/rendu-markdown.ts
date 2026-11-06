@@ -42,6 +42,7 @@ import { sansSources } from '@/lib/sis/banque';
 import { sansEntete } from '@/lib/lms/entete';
 import { macrosDuPreambule } from '@/lib/lms/preambule';
 import { sensDuTexte } from '@/lib/sis/sens-du-texte';
+import { sansCommentaires } from '@/lib/sis/commentaires-html';
 import { REPERE_D_ILLUSTRATION } from '@/lib/lms/mur-fichiers-noms';
 import { lireLaTaille, type Taille } from '@/lib/sis/inclusions';
 import { lireLaVideo } from '@/lib/medias/video';
@@ -405,7 +406,7 @@ export interface Bloc {
 export function rendreParBlocs(texte: string, options: OptionsDeRendu = {}): Bloc[] {
   const types = options.encadres ?? ENCADRES_INTEGRES;
   const { md, blocs } = moteurEnCache(options);
-  const src = sansSources(sansEntete(texte)).replace(/\r\n?/g, '\n');
+  const src = sansCommentaires(sansSources(sansEntete(texte))).replace(/\r\n?/g, '\n');
   const env = {};
   const jetons = md.parse(src, env);
   const tete = jetons.filter((j) => j.level === 0 && j.nesting !== -1);
@@ -442,7 +443,7 @@ export function numeroterLesEncadres(racine: ParentNode, types: readonly TypeDEn
 }
 
 export function rendreMarkdown(texte: string, options: OptionsDeRendu = {}): string {
-  return propre(moteur(options).render(sansSources(sansEntete(texte))), options.encadres ?? ENCADRES_INTEGRES);
+  return propre(moteur(options).render(sansCommentaires(sansSources(sansEntete(texte)))), options.encadres ?? ENCADRES_INTEGRES);
 }
 
 /**
@@ -470,5 +471,5 @@ export function enDiapositives(texte: string): string[] {
 
 export function rendreDiapositives(texte: string, options: OptionsDeRendu = {}): string[] {
   const md = moteur(options);
-  return enDiapositives(sansSources(sansEntete(texte))).map((d) => propre(md.render(d), options.encadres ?? ENCADRES_INTEGRES));
+  return enDiapositives(sansCommentaires(sansSources(sansEntete(texte)))).map((d) => propre(md.render(d), options.encadres ?? ENCADRES_INTEGRES));
 }

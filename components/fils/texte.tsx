@@ -8,6 +8,7 @@ import { macrosDuPreambule } from "@/lib/lms/preambule";
 import { usePreambule } from "@/hooks/use-preambule";
 import { decouper } from "@/lib/fils/citations";
 import { sensDuTexte } from "@/lib/sis/sens-du-texte";
+import { sansCommentaires } from "@/lib/sis/commentaires-html";
 
 /**
  * **Le texte d'un message, rendu** (chantier 0.23, lot 1 — lots § 1.4.1).
@@ -174,7 +175,8 @@ function enBlocs(noeuds: NoeudTiptap[] | undefined, noms: Noms = AUCUN, haut = t
 }
 
 export function TexteDeMessage({ texte, citations = AUCUN }: { texte: string; citations?: Noms }) {
-  const doc = useMemo(() => markdownEnTiptap(texte), [texte]);
+  // Un commentaire HTML est une note de l'auteur : il ne s'affiche pas.
+  const doc = useMemo(() => markdownEnTiptap(sansCommentaires(texte)), [texte]);
   usePreambule();
   // La mesure de lecture (13 oct.) : 72 caractères au plus par ligne.
   return <div className="min-w-0 max-w-[72ch] space-y-2 break-words text-sm leading-relaxed">{enBlocs(doc.content, citations)}</div>;

@@ -1,3 +1,4 @@
+import { sansCommentaires } from '@/lib/sis/commentaires-html';
 /**
  * **Les inclusions d'un énoncé** (chantier 0.22.9) — un fichier du dépôt de
  * la séance, appelé à sa place dans le Texte ou le Markdown :
@@ -61,7 +62,9 @@ const BANQUE = /!\[\[([^\]#|\n]+?)#\s*Planche\s+(\d+)\s*\]\]/gi;
  * **L'énoncé, en pièces** : le texte, et chaque inclusion à sa place.
  * `connus` : les noms du dépôt de la séance.
  */
-export function decouper(markdown: string, connus: ReadonlySet<string>): Piece[] {
+export function decouper(source: string, connus: ReadonlySet<string>): Piece[] {
+  // Ce qu'un commentaire HTML tient n'est pas de l'énoncé : ni texte, ni fichier (6 nov.).
+  const markdown = sansCommentaires(source);
   const pieces: Piece[] = [];
   let tampon = '';
   const vider = () => {
