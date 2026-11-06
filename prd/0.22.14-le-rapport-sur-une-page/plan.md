@@ -87,3 +87,10 @@ L'air rendu se prend en partie sur la page A4 incluse (lot 2), ramenée de
 170 à 160 mm : éprouvé sur la planche de Rachid Sehli, seule ou précédée
 d'un titre et d'une question de cours, avec six rubriques — une page dans
 les deux cas ; à 170 mm, le second passait à deux.
+
+## Lot 5 — la classe de l'élève (6 nov.)
+
+Sadik : « La classe de l'élève n'est pas non plus reportée dans le rapport
+PDF. » Elle ne paraissait qu'au pied de page, en petit. Elle suit désormais
+le nom de l'élève, en gris, avant la matière — comme sur la carte du
+rapport à l'écran : « Omar ELAANNOUNI MP* ».

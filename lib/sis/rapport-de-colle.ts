@@ -85,7 +85,8 @@ function rapportEnBloc(e: EnteteDePlanche, ev: EvaluationDuRapport, enonces: Eno
 // données, l'année à droite (6 nov.).
 #v(1.6mm)
 #grid(columns: (1fr, auto), align: (left + bottom, right + bottom), column-gutter: 4mm,
-  [#text(size: 17pt, weight: "bold", tracking: -0.015em)[#d.eleve] #h(2mm) #pastille(d.matiere, taille: 8pt)],
+  // La classe suit le nom, comme sur la carte du rapport à l'écran (6 nov.).
+  [#text(size: 17pt, weight: "bold", tracking: -0.015em)[#d.eleve] #h(1.5mm) #text(size: 11pt, fill: discret)[#d.classe] #h(2mm) #pastille(d.matiere, taille: 8pt)],
   if d.absent [#text(size: 15pt, weight: "semibold", fill: discret)[Absent]]
   else [#text(size: 20pt, weight: "bold", fill: bordeaux)[#nombre(d.note)] #text(size: 10pt, fill: discret)[\\/ #nombre(d.bareme)]])
 #v(0.6mm)
