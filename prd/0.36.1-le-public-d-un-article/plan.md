@@ -27,3 +27,7 @@ Sadik, 27 oct. 2026 :
 | lot | |
 | --- | --- |
 | 1 | la base ; la règle ; la modale ; la carte ; bascule ; recette |
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« la modale vue au téléphone par un auteur (Sadik) ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
