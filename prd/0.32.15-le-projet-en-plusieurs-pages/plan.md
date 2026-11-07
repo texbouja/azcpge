@@ -106,3 +106,7 @@ les images à côté, comme aujourd'hui.
 
 - La recherche plein texte dans un projet.
 - Un projet qui mêlerait des documents de plusieurs auteurs.
+
+## Clôture
+
+**Clos le 7 nov. 2026.** Ce qui restait (« migration 0162, bascule, recette ») est fait : le lien vivant de l'article à Contenu (lot 5) est remplacé par la copie de 0.36.2 ; la migration 0162 est passée.
