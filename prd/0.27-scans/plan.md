@@ -139,3 +139,7 @@ A4 flotte dans du blanc. **Recadrer**, une case du scanner, garde la largeur
 d'une A4 et laisse la hauteur de chaque page suivre sa capture (`height:
 auto` chez Typst) ; le choix reste sur l'appareil. Éprouvé : une capture de
 1700 × 600 donne une page de 210 × 74 mm, contre 210 × 297 sans la case.
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« l'épreuve en ligne ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
