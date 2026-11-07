@@ -126,3 +126,28 @@ obligatoire et tout ce qui y entre doit se faire par choix mais ne peut plus
 être retiré. » Les articles, les tutoriels et les annonces sont à la
 plateforme ; la copie de l'article dans le compte `lms` fait foi (0.36.2,
 gardée telle quelle plutôt que la base). Le lot 10 ne porte plus que le LMS.
+
+## 7 nov. 2026 — lot 5, le relevé à blanc
+
+**Relevé** (tâche `partages`, 23 h) : 871 nœuds dans `lms`, 856 partagés.
+Toutes les règles tiennent — publications, dossiers de professeur, `Colles`
+et dépôts, cahier, espaces, portes, racines, TIPE —, sauf **8 pièces** ;
+353 nœuds ont recopié le partage de leur parent ; **2 sans règle**.
+
+**Contradiction — les pièces posées à la création d'une publication n'ont
+pas de partage propre** (`creerPublication` → `poserLesPieces` sans
+`partage`). Stalwart leur recopie celui du dossier de catégorie, qui ignore
+les co-auteurs et l'auteur d'un espace commun ; une pièce ajoutée ensuite,
+elle, reçoit `partageDe(…, false)`. L'accès n'en souffre pas — le dossier
+de la publication porte les bons droits, et ses enfants en héritent —, mais
+c'est le défaut « copie à la création » du § 3, et une archive rabattue en
+lecture garde, sur ces pièces, un partage qui n'est pas le sien.
+
+**Contradiction — les portes ne sont pas au compte des tâches.** Posées
+avant 0.15, elles ont pour titulaire `admin@`, qui n'entre plus par mot de
+passe. « Une porte posée n'est plus touchée » : le relevé ne vérifie que le
+groupe en lecture.
+
+**Sans règle** : `banques/<professeur>` (aucun code ne le pose plus ; un
+reste d'une fonction retirée) et `communs/physique-mp/DL/Mec sup et spe`
+(un des dix orphelins de l'audit). Rien ne se supprime : à Sadik.
