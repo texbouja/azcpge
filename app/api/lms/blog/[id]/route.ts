@@ -56,6 +56,8 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
       throw e;
     });
     if (!ecrite) return NextResponse.json({ error: 'document_introuvable', champs: ['texte'] }, { status: 400 });
+    // Publiée, la version en édition n'a plus d'objet (0.36.3).
+    if (ecrit.publier) await mur.base.update(lmsArticles).set({ edition: null }).where(eq(lmsArticles.id, id));
     // Un brouillon qui paraît : ses élèves sont notifiés, une fois (0.04.8).
     if (ecrit.publier && !article.publieLe)
       await notifierLArticle(mur.base, mur.anneeCourante, { id, titre: ecrit.titre, rubrique: article.rubrique === 'tutoriel' ? 'tutoriel' : 'article', auteur: article.auteur, ...(vise ?? { filieres: article.filieres, annees: article.annees }) });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { Rubrique } from "@/lib/lms/articles";
 import { Loader2 } from "lucide-react";
@@ -14,6 +14,9 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import type { ArticleLu } from "@/components/lms/types";
 import { EditeurEnDeuxVolets } from "@/components/lms/editeur-en-deux-volets";
+import { useAuthStore } from "@/stores/auth-store";
+import { garderBrouillon, lireBrouillon, oublierBrouillon } from "@/lib/lms/brouillons";
+import type { EditionDArticle } from "@/db/schema/articles";
 
 /** Un document de l'article : son chemin dans sa copie (0.36.2) — vide, celui du titre —, son texte. */
 interface Page {
@@ -21,16 +24,19 @@ interface Page {
   texte: string;
 }
 
-/** L'éditeur de *Planche*, chargé à l'ouverture de la modale. */
-
 const RESUME_MAX = 300;
+/** La pause après la dernière frappe, avant l'enregistrement. */
+const PAUSE = 1500;
 
 /**
  * **Écrire un article, le modifier** (chantier 0.36, plan § 5) — le titre,
  * le résumé exigé, le texte dans l'éditeur de *Planche* (en-tête YAML et
- * `#étiquettes` compris). *Publier* le met au blog ; l'auteur le réédite et
- * l'enregistre ensuite, sans brouillon (Sadik, 1ᵉʳ nov.). Un brouillon
- * d'avant se publie de même.
+ * `#étiquettes` compris).
+ *
+ * **Ce qui s'écrit s'enregistre seul** (0.36.3) : dans la *version en
+ * édition* de l'article, à part de la version publiée ; *Publier* recopie
+ * l'une dans l'autre. Un article neuf est gardé par le navigateur jusqu'à
+ * avoir titre, résumé et texte, puis devient un brouillon de la plateforme.
  *
  * *Depuis Contenu* (0.36.2) charge un document dans l'éditeur — un projet
  * entier, ses pages au choix d'une liste ; ce qui s'enregistre est la copie
@@ -66,10 +72,25 @@ export function LmsArticleModale({
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [fautifs, setFautifs] = useState<string[]>([]);
+  /** L'enregistrement de la version en édition : une donnée, en pied de fenêtre. */
+  const [sauve, setSauve] = useState<"attente" | "en_cours" | "fait" | "local" | "echec" | null>(null);
+  /** La version en édition diffère de la version publiée. */
+  const [ecart, setEcart] = useState(false);
+  const compte = useAuthStore((s) => s.username) ?? "";
+  const cleLocale = `article-neuf:${rubrique}`;
   /** Le public : tout coché, tout le centre. Un groupe garde toujours une case. */
   const [filieres, setFilieres] = useState<string[]>(offerts?.filieres ?? []);
   const [annees, setAnnees] = useState<number[]>(offerts?.annees ?? []);
   const champ = "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
+
+  function appliquer(e: EditionDArticle) {
+    setTitre(e.titre);
+    setResume(e.resume);
+    if (e.pages.length) setPages(e.pages);
+    if (e.source) setSource(e.source);
+    if (offerts && e.filieres?.length) setFilieres(e.filieres);
+    if (offerts && e.annees?.length) setAnnees(e.annees);
+  }
 
   useEffect(() => {
     if (!modifier) return;
@@ -88,12 +109,32 @@ export function LmsArticleModale({
           setFilieres(a.public?.filieres.length ? a.public.filieres : offerts.filieres);
           setAnnees(a.public?.annees.length ? a.public.annees : offerts.annees);
         }
+        // La version en édition, s'il y en a une, l'emporte sur la publiée.
+        const e = await apiFetch(`/api/lms/blog/${modifier}/edition`, { headers: getActiveAccountSlotHeaders() });
+        const edition = e.ok ? ((await e.json()) as { edition: EditionDArticle | null }).edition : null;
+        if (edition) appliquer(edition);
+        setEcart(!!edition);
         setPret(true);
       })
       .catch(() => setErreur("indisponible"));
     // `offerts` arrive avec la première page du blog ; il ne relance pas la lecture.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modifier]);
+
+  /** Un article neuf, laissé incomplet : le navigateur l'a gardé. */
+  useEffect(() => {
+    if (modifier || !compte) return;
+    const garde = lireBrouillon(compte, cleLocale);
+    if (!garde) return;
+    try {
+      appliquer(JSON.parse(garde) as EditionDArticle);
+      setSauve("local");
+      setGeneration((g) => g + 1);
+    } catch {
+      oublierBrouillon(compte, cleLocale);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [compte]);
 
   /** **Depuis Contenu** : le document, et les pages de son projet, dans l'éditeur. */
   const charger = async (d: { id: string; nom: string }) => {
@@ -114,13 +155,121 @@ export function LmsArticleModale({
   const [cree, setCree] = useState<string | null>(null);
   const cible = modifier ?? cree;
 
-  const enregistrer = async () => {
+  const incomplet = !titre.trim() || !resume.trim() || !pages.some((p) => p.texte.trim());
+  /** Ce qui s'écrit, tel que la version en édition le garde. */
+  const ecrit = {
+    titre,
+    resume,
+    pages: pages.map((p) => ({ chemin: p.chemin, texte: p.texte })),
+    source,
+    ...(offerts ? { filieres, annees } : {}),
+  };
+  const dernier = useRef(ecrit);
+  dernier.current = ecrit;
+  /** Une frappe depuis le dernier enregistrement. */
+  const sale = useRef(false);
+  const cibleRef = useRef(cible);
+  cibleRef.current = cible;
+  const incompletRef = useRef(incomplet);
+  incompletRef.current = incomplet;
+  /** Un seul enregistrement à la fois : l'article neuf ne se crée qu'une fois. */
+  const enVol = useRef<Promise<void> | null>(null);
+
+  const sauver = useCallback(
+    async (garder?: boolean): Promise<void> => {
+      if (enVol.current) await enVol.current;
+      if (!sale.current) return;
+      sale.current = false;
+      const corps = dernier.current;
+      const id = cibleRef.current;
+      const tache = (async () => {
+        if (!id && incompletRef.current) {
+          garderBrouillon(compte, cleLocale, JSON.stringify(corps));
+          return setSauve("local");
+        }
+        setSauve("en_cours");
+        try {
+          const r = id
+            ? await apiFetch(`/api/lms/blog/${id}/edition`, {
+                method: "PUT",
+                keepalive: garder,
+                headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+                body: JSON.stringify(corps),
+              })
+            : await apiFetch("/api/lms/blog", {
+                method: "POST",
+                keepalive: garder,
+                headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+                body: JSON.stringify({ ...corps, source: corps.source ?? undefined, publier: false, rubrique }),
+              });
+          if (!r.ok) throw new Error(String(r.status));
+          if (!id) {
+            const c = (await r.json()) as { id?: string };
+            if (c.id) {
+              cibleRef.current = c.id;
+              setCree(c.id);
+              setSource(null);
+              oublierBrouillon(compte, cleLocale);
+            }
+          } else setEcart(true);
+          setSauve("fait");
+        } catch {
+          sale.current = true;
+          setSauve("echec");
+        }
+      })();
+      enVol.current = tache;
+      await tache;
+      enVol.current = null;
+    },
+    [compte, cleLocale, rubrique],
+  );
+
+  // La pause après la dernière frappe enregistre.
+  const premier = useRef(true);
+  useEffect(() => {
+    if (!pret) return;
+    if (premier.current) {
+      premier.current = false;
+      return;
+    }
+    sale.current = true;
+    setSauve("attente");
+    const minuterie = window.setTimeout(() => void sauver(), PAUSE);
+    return () => window.clearTimeout(minuterie);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [titre, resume, pages, source, filieres, annees, pret]);
+
+  // Fermer la fenêtre, quitter l'écran, fermer l'onglet : rien ne se perd.
+  useEffect(() => {
+    const avantDePartir = (e: BeforeUnloadEvent) => {
+      if (!sale.current) return;
+      void sauver(true);
+      if (!cibleRef.current && incompletRef.current) return;
+      e.preventDefault();
+    };
+    window.addEventListener("beforeunload", avantDePartir);
+    return () => {
+      window.removeEventListener("beforeunload", avantDePartir);
+      void sauver(true);
+    };
+  }, [sauver]);
+
+  const fermer = async () => {
+    await sauver();
+    onFerme();
+  };
+
+  /** **Publier** : la version en édition devient la version publiée. */
+  const publier = async () => {
     setEnCours(true);
     setErreur(null);
     setFautifs([]);
     try {
-      const r = await apiFetch(cible ? `/api/lms/blog/${cible}` : "/api/lms/blog", {
-        method: cible ? "PATCH" : "POST",
+      await sauver();
+      const id0 = cibleRef.current;
+      const r = await apiFetch(id0 ? `/api/lms/blog/${id0}` : "/api/lms/blog", {
+        method: id0 ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
         body: JSON.stringify({
           titre,
@@ -134,8 +283,11 @@ export function LmsArticleModale({
       });
       const c = (await r.json().catch(() => ({}))) as { id?: string; error?: string; champs?: string[] };
       if (r.ok) {
-        const id = cible ?? c.id ?? "";
+        const id = id0 ?? c.id ?? "";
+        sale.current = false;
+        oublierBrouillon(compte, cleLocale);
         if (id) {
+          cibleRef.current = id;
           setCree(id);
           // La copie a pris ses images : un nouvel essai ne la vide plus.
           setSource(null);
@@ -153,7 +305,6 @@ export function LmsArticleModale({
     }
   };
 
-  const incomplet = !titre.trim() || !resume.trim() || !pages.some((p) => p.texte.trim());
   const cleErreur = erreur ? `erreur_${erreur}` : null;
   const libelle = (cle: string, cleChamp: string) => (
     <span className={cn("text-xs", fautifs.includes(cleChamp) ? "text-red-500" : "text-muted-foreground")}>{t(cle)}</span>
@@ -165,7 +316,7 @@ export function LmsArticleModale({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          void enregistrer();
+          void publier();
         }}
         className="w-full max-w-3xl max-h-full overflow-y-auto rounded-lg bg-background border border-border shadow-lg lg:max-w-6xl"
       >
@@ -254,12 +405,18 @@ export function LmsArticleModale({
           {cleErreur && <p className="text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur) : t("erreur_indisponible")}</p>}
         </div>
         <footer className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-border bg-background px-4 py-3">
-          <button type="button" onClick={onFerme} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
-            {t("annuler")}
+          {sauve && (
+            <span className={cn("me-auto self-center text-xs", sauve === "echec" ? "text-red-500" : "text-muted-foreground")} title={sauve === "local" ? t("article_garde_local_titre") : undefined}>
+              {t(`article_sauve_${sauve}`)}
+              {sauve === "fait" && ecart && publie && ` · ${t("article_non_publie")}`}
+            </span>
+          )}
+          <button type="button" onClick={() => void fermer()} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
+            {t("fermer")}
           </button>
           <button type="submit" disabled={enCours || !pret || incomplet} className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60">
             {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
-            {t(modifier && publie ? "enregistrer" : "publier")}
+            {t("publier")}
           </button>
         </footer>
       </form>

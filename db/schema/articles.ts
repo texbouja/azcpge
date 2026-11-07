@@ -8,8 +8,21 @@
  * Migration : `db/migrations/0131-le-blog.sql` ; la rubrique, `0135` (0.63).
  */
 import { sql } from 'drizzle-orm';
-import { index, integer, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
+import { index, integer, jsonb, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
+
+/** Ce que l'auteur a sous les yeux dans la fenêtre d'édition, enregistré tel quel, incomplet compris. */
+export interface EditionDArticle {
+  titre: string;
+  resume: string;
+  pages: Array<{ chemin: string; texte: string }>;
+  filieres?: string[];
+  annees?: number[];
+  /** Le document de Contenu d'où les pages viennent d'être prises. */
+  source?: string | null;
+  /** L'instant de l'enregistrement, en ISO. */
+  enregistreeLe: string;
+}
 
 export const lmsArticles = pgTable(
   'lms_articles',
@@ -51,7 +64,13 @@ export const lmsArticles = pgTable(
     /** Les filières visées — `MP`, `ECS` ; vide : toutes. Avec `annees`, le public de l'article. */
     filieres: text('filieres').array().notNull().default(sql`'{}'`),
     /** Les années du cycle visées — 1, 2 ; vide : toutes. */
-    annees: integer('annees').array().notNull().default(sql`'{}'`)
+    annees: integer('annees').array().notNull().default(sql`'{}'`),
+    /**
+     * **La version en édition** (0.36.3, migration 0172) : ce que l'auteur
+     * écrit, enregistré de lui-même, à part de la version publiée ;
+     * « Publier » la recopie, puis la vide. Les lecteurs ne la lisent jamais.
+     */
+    edition: jsonb('edition').$type<EditionDArticle>()
   },
   (table) => [index('lms_articles_auteur').on(table.auteur)]
 );

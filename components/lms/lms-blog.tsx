@@ -257,7 +257,11 @@ export function LmsBlog({ rubrique, titre, articleId }: { rubrique: Rubrique; ti
           rubrique={rubrique}
           modifier={ecrire.modifier}
           offerts={publics}
-          onFerme={() => setEcrire(null)}
+          onFerme={() => {
+            // Un article neuf a pu devenir brouillon en s'écrivant.
+            setEcrire(null);
+            void charger();
+          }}
           onEnregistre={(id) => {
             setEcrire(null);
             setRelecture((n) => n + 1);
