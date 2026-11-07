@@ -200,3 +200,7 @@ déposé réel, lu par l'élève et par la direction, quand son colleur aura
 rouvert sa colle.
 
 Le rappel des rapports est planifié depuis le 3 oct. (samedi 14 h passé et dimanche) ; son premier passage, le soir même, a rappelé un colleur.
+
+## Clôture
+
+**Clos le 7 nov. 2026.** Ce qui restait (« la ligne de crontab du rappel des rapports ») : le rappel des rapports, et sa ligne de crontab, sont retirés depuis le 7 oct. : *Mes tâches* porte l'échéance (0.29.2, `43c6fbde7`).
