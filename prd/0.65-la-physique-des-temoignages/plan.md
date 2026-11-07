@@ -43,3 +43,7 @@ Ce qui manquait à l'écran :
 | 1 — les figures à l'écran | ce qui précède, et la bascule |
 | 2 — les figures | les 19 SVG, chacun comparé au PDF, au bureau et au téléphone |
 | 3 — les planches | les 25 planches retranscrites, posées dans Files avec leurs figures |
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« la bascule, puis une figure vue dans l'éditeur et au téléphone ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
