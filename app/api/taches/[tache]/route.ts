@@ -1,4 +1,5 @@
 import { partages } from '@/lib/taches/partages';
+import { rangerAPart } from '@/lib/taches/ranger-a-part';
 import { correctifsDesGroupes, emploisDuTemps, republierLesCalendriers } from '@/lib/taches/calendriers';
 import { timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
@@ -74,6 +75,8 @@ const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   'emplois-du-temps': emploisDuTemps,
   // Le relevé des partages du Drive du centre (0.42, lots 5 et 6) : il lit, il n'écrit rien.
   'partages': partages,
+  // Ponctuelle (0.42) : un nœud qu'aucune règle n'explique, rangé à part, sans partage.
+  'ranger-a-part': rangerAPart,
 };
 
 function secretValide(recu: string | null): boolean {

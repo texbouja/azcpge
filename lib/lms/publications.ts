@@ -629,8 +629,9 @@ export async function creerPublication(
   const id = crypto.randomUUID();
   const heurePublication = entree.programmeePour ?? maintenant;
 
+  let pieces: Awaited<ReturnType<typeof poserLesPieces>> = [];
   try {
-    const pieces = await poserLesPieces(ctx, racine, dossier, id, entree.pieces, heurePublication, 0);
+    pieces = await poserLesPieces(ctx, racine, dossier, id, entree.pieces, heurePublication, 0);
 
     await ctx.base.transaction(async (tx) => {
       await tx.insert(lmsPublications).values({
@@ -668,6 +669,14 @@ export async function creerPublication(
 
   let inconnues: string[];
   try {
+    // Posées avant la ligne, les pièces ont recopié le partage de la catégorie, qui ignore les
+    // co-auteurs et l'auteur d'un espace : elles reçoivent celui de la publication (0.42, lot 5).
+    const [ligne] = await ctx.base.select().from(lmsPublications).where(eq(lmsPublications.id, id)).limit(1);
+    const posees = pieces.map((p) => p.noeud).filter((n): n is string => !!n);
+    if (ligne && posees.length) {
+      const { shareWith: desPieces } = await partageDe(ctx, ligne, false);
+      await modifier(ctx.creds, ctx.lmsId, Object.fromEntries(posees.map((n) => [n, { shareWith: desPieces }])));
+    }
     inconnues = entree.programmeePour ? await appliquerLePartage(ctx, id, false) : await rendreVisible(ctx, id);
   } catch (error) {
     // Trop de destinataires : rien ne se publie à moitié — ni ligne, ni dossier.

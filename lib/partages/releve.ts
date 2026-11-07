@@ -10,6 +10,7 @@ import { partageDesRacines } from '@/lib/taches/racine-partagee';
 import { CLE_RACINE as RACINE_DES_PROGRAMMES } from '@/lib/taches/programmes-dans-fichiers';
 import { CLE_RACINE as RACINE_DES_TEMOIGNAGES } from '@/lib/lms/temoignages';
 import { CLE_RACINE as RACINE_DES_SUJETS } from '@/lib/lms/sujets';
+import { CLE_A_RANGER } from '@/lib/taches/ranger-a-part';
 import { comparer, memePartage, type Ecart, type Mode } from '@/lib/partages/comparer';
 
 /**
@@ -17,7 +18,7 @@ import { comparer, memePartage, type Ecart, type Mode } from '@/lib/partages/com
  * chaque nœud que la base explique, le partage que sa règle veut, comparé à
  * celui qui est posé ; pour les autres nœuds partagés, s'ils ont recopié
  * celui de leur parent (ce que Stalwart fait à la création), ou si rien ne
- * les explique. **Il lit, il n'écrit rien.**
+ * les explique. **Il lit, il n'écrit rien** : la tâche `partages` répare.
  *
  * Les règles sont celles des écrivains, appelées telles quelles : le
  * partage d'une publication (`partageDe`), d'une archive (`enLecture`), d'un
@@ -31,6 +32,9 @@ export interface Constat {
   noeud: string;
   chemin: string;
   regle: string;
+  /** Ce que la règle veut, et ce qui est posé : de quoi réparer. */
+  voulu: Record<string, Droits>;
+  pose: Record<string, Droits>;
   ecart: Ecart | null;
   erreur?: string;
 }
@@ -79,12 +83,12 @@ export async function releverLesPartages(ctx: Contexte, journal: (ligne: string)
     const n = parId.get(noeud);
     if (!n || expliques.has(noeud)) return;
     expliques.add(noeud);
-    constats.push({ noeud, chemin: chemin(noeud), regle, ecart: comparer(voulu, n.shareWith, mode) });
+    constats.push({ noeud, chemin: chemin(noeud), regle, voulu, pose: n.shareWith ?? {}, ecart: comparer(voulu, n.shareWith, mode) });
   };
   const echouer = (noeud: string, regle: string, error: unknown) => {
     if (!parId.has(noeud)) return;
     expliques.add(noeud);
-    constats.push({ noeud, chemin: chemin(noeud), regle, ecart: null, erreur: error instanceof Error ? error.message : String(error) });
+    constats.push({ noeud, chemin: chemin(noeud), regle, voulu: {}, pose: {}, ecart: null, erreur: error instanceof Error ? error.message : String(error) });
   };
 
   const direction = `${GROUPE_DIRECTION}@${ctx.domaine}`;
@@ -120,6 +124,7 @@ export async function releverLesPartages(ctx: Contexte, journal: (ligne: string)
   const id = (adresse: string) => ids.get(adresse.toLowerCase());
   const idDirection = id(direction);
 
+  const espaces: Array<{ racine: string; groupe: string }> = [];
   for (const { cle, noeud } of retenus) {
     const genre = cle.split(':')[0];
     const reste = cle.slice(genre.length + 1);
@@ -140,6 +145,8 @@ export async function releverLesPartages(ctx: Contexte, journal: (ligne: string)
       } else if (genre === 'espace') {
         const groupe = id(`${reste}@${ctx.domaine}`);
         if (groupe) constater(noeud, 'espace commun', { [groupe]: TOUT }, 'exact');
+        // Ce que l'équipe y range hors des publications : à elle (0.42, § 2.3) ; le reste du partage est le sien.
+        if (groupe) espaces.push({ racine: noeud, groupe });
       } else if (genre === 'porte') {
         // Une porte posée n'est plus touchée (0.21) : son titulaire est qui l'a posée ; le groupe y lit.
         const groupe = id(`${reste}@${ctx.domaine}`);
@@ -152,7 +159,7 @@ export async function releverLesPartages(ctx: Contexte, journal: (ligne: string)
           const voulu = await partageVoulu(ctx, qui.eleve, qui.encadrant);
           for (const d of sousArbre(noeuds, noeud)) constater(d, 'TIPE', voulu, 'exact');
         }
-      } else if (cle === 'mur-fichiers:racine' || cle.startsWith('blog:racine:')) {
+      } else if (cle === 'mur-fichiers:racine' || cle.startsWith('blog:racine:') || cle === CLE_A_RANGER) {
         // `Mur`, `Articles`, `Tutoriels` : au compte des tâches, qui seul y écrit (0.66, 0.36.2).
         const titulaire = id(moi);
         if (titulaire) constater(noeud, 'racine du compte des tâches', { [titulaire]: TOUT }, 'exact');
@@ -163,6 +170,8 @@ export async function releverLesPartages(ctx: Contexte, journal: (ligne: string)
       echouer(noeud, genre, error);
     }
   }
+
+  for (const e of espaces) for (const d of sousArbre(noeuds, e.racine)) if (parId.get(d)?.shareWith && Object.keys(parId.get(d)?.shareWith ?? {}).length) constater(d, 'contenu d’un espace commun', { [e.groupe]: TOUT }, 'inclus');
 
   // Le reste : recopié du parent, ou sans règle.
   let recopies = 0;
