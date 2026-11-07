@@ -156,3 +156,7 @@ est posée (`Témoignages/2026/`, 41 fichiers), et se tient à jour chaque nuit
 
 Reste le lot 6, la recette : au téléphone d'abord, avec un élève et un
 professeur ; et la relecture des chapitres par un professeur de maths.
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« la recette au téléphone, avec un élève et un professeur ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
