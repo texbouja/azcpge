@@ -73,3 +73,7 @@ Les cinq lots sont livrés (`6d89d6b99`, `5ce80f65f`, `fa3d58c86`,
 - **Ce qui ne change pas** : les courriers déjà partis. Ils portaient déjà
   la seule page citée, non recadrée.
 - Vu en ligne par Sadik, sur les rapports de la direction, le 6 nov.
+
+## Clôture
+
+**Clos le 7 nov. 2026.** Ce qui restait (« le recadrage d'avance des deux dernières semaines ») est fait : le recadrage d'avance est fait : 73 extraits en base (`colles_extraits`).
