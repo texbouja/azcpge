@@ -15,6 +15,7 @@ import { temoignagesDansFichiers } from '@/lib/taches/temoignages-dans-fichiers'
 import { sujetsDansFichiers } from '@/lib/taches/sujets-dans-fichiers';
 import { tipeDossiers } from '@/lib/taches/tipe-dossiers';
 import { correctifsDesGroupes, emploisDuTemps, republierLesCalendriers } from '@/lib/taches/calendriers';
+import { partages } from '@/lib/taches/partages';
 
 export interface TacheDeLHorloge {
   nom: string;
@@ -40,5 +41,7 @@ export const AGENDA: TacheDeLHorloge[] = [
   { nom: 'calendriers', chaqueJour: '05:00', executer: republierLesCalendriers },
   // Les calendriers de chacun (0.03.8) : les correctifs des groupes, l'emploi du temps des professeurs.
   { nom: 'correctifs', chaqueJour: '05:10', executer: correctifsDesGroupes },
-  { nom: 'emplois-du-temps', chaqueJour: '05:25', executer: emploisDuTemps }
+  { nom: 'emplois-du-temps', chaqueJour: '05:25', executer: emploisDuTemps },
+  // Les partages du Drive du centre, comparés à leurs règles ; ce qui manque se répare, rien ne se retire (0.42, lot 6).
+  { nom: 'partages', chaqueJour: '05:40', executer: partages }
 ];

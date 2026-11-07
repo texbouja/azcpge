@@ -151,3 +151,23 @@ groupe en lecture.
 **Sans règle** : `banques/<professeur>` (aucun code ne le pose plus ; un
 reste d'une fonction retirée) et `communs/physique-mp/DL/Mec sup et spe`
 (un des dix orphelins de l'audit). Rien ne se supprime : à Sadik.
+
+## 7 nov. 2026, 23 h — lots 5 et 6 pour de vrai
+
+**Question — réponse** (Sadik) : « L'heure creuse c'est maintenant. Il
+vaut mieux ne pas retarder encore plus la migration du 0.42. » Pour les
+nœuds sans règle : « conserve des copies mais fais selon ce qu'impose la
+nouvelle logique des partages ».
+
+- `banques/<professeur>` : la banque gelée de 0.30, déjà reprise dans le
+  `Contenu/Banque` de son auteur à sa première lecture (`migrer`). Rangée
+  sous `À ranger/`, sans partage — rien d'effacé.
+- `communs/physique-mp/DL/Mec sup et spe` : du contenu d'équipe dans un
+  espace commun, que *Files* montre (§ 2.3). Il reste ; le relevé a sa
+  règle.
+- Les 8 pièces : réparées (ajouts seuls). Relevé suivant : tout conforme,
+  rien sans règle. La réparation passe chaque nuit à 5 h 40.
+
+**Chemin écarté — retirer ce qui est « en trop »** dans la réparation : un
+auteur peut avoir partagé lui-même depuis *Files* ; c'est le garde-fou du
+lot 8. Le relevé le dit, la nuit n'y touche pas.
