@@ -47,3 +47,7 @@ Markdown.
 
 Un lot : les listes, un test du PDF avec une SVG incluse, la bascule,
 l'essai à l'écran (téléphone et bureau, clair et sombre).
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« la bascule, l'essai à l'écran ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
