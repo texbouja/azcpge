@@ -81,3 +81,7 @@ replacé dans la modale l'est aussi (`publicDansLaModale`) : toutes les
 classes ont des élèves, une annonce d'essai leur serait montrée.
 
 Annonces d'essai, mot de passe et sessions de la recette retirés.
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« Épingler, éprouvé en ligne par le superStaff ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
