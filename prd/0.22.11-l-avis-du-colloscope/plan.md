@@ -36,3 +36,7 @@ MPSI compris.
 
 Une colle **retirée** sans remplaçante ne désigne pas de semaine : son jour
 s'efface avec elle.
+
+## Clôture
+
+**Clos le 7 nov. 2026.** Ce qui restait (« appliquer la migration 0160 (après la bascule) ») est fait : la migration 0160 est passée.
