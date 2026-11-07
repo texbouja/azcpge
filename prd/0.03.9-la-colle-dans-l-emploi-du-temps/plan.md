@@ -56,3 +56,7 @@ s'ouvre, remplie — la classe, le jour, l'heure, la période.
 3. La fenêtre de la colle dans *Emploi du temps*, et *Remplacer* — un
    seul lot : *Remplacer* est un bouton de la fenêtre.
 4. L'épreuve, au bureau et au téléphone.
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« un geste réel, éprouvé par Sadik — il prévient colleurs et élèves ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
