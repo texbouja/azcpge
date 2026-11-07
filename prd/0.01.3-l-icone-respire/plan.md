@@ -36,3 +36,7 @@ Un lot : la route, le manifeste, le favicon ; l'image relue à chaque
 taille, découpée au disque de la zone sûre ; la bascule ; l'essai sur le
 téléphone de Sadik (une application installée garde son ancienne icône
 jusqu'à ce qu'Android relise le manifeste, ou qu'on la réinstalle).
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« la bascule, l'essai sur le téléphone de Sadik ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
