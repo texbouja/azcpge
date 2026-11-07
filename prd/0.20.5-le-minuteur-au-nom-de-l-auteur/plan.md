@@ -39,3 +39,7 @@ bascule.
 | --- | --- |
 | 1 — **le jeton de l'auteur** | le minuteur signe ; la pièce en attente du 27 oct. paraît chez les élèves d'ECS1 |
 | 2 — **recette** | une pièce programmée à quelques minutes, vue par un élève |
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« bascule, puis recette ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
