@@ -58,3 +58,7 @@ appartiennent à l'autre grille — après confirmation.
 
 Ordre : la migration avant la bascule — l'ancien code la tolère (il lit les
 rubriques sans leur grille).
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« bascule, recette au téléphone ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
