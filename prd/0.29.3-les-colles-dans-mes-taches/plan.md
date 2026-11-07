@@ -13,3 +13,7 @@ l'élève (ses colles). »
 | l'accueil (0.08) | ses colles du jour y arrivent par Mes tâches ; il ne les lit plus lui-même |
 
 Un seul lot.
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« la bascule, et l'épreuve chez un élève ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
