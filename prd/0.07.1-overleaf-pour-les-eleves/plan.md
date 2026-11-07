@@ -63,3 +63,7 @@ ses projets restent (0.07.1).
 | --- | --- | --- |
 | 3 | le courrier | sa rédaction, *Renvoyer*, l'état à l'écran |
 | 4 | le compte d'avance | la tâche de la machine, le compte créé, le courrier qui suit ; un élève de recette entre dans l'atelier |
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« constater l'entrée de l'élève dans l'atelier ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
