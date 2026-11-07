@@ -8,10 +8,15 @@ import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { ChampsDesPieces, usePiecesDuMur } from "@/components/lms/pieces-du-mur";
 import { EditeurEnDeuxVolets } from "@/components/lms/editeur-en-deux-volets";
+import { useAuthStore } from "@/stores/auth-store";
+import { garderBrouillon, lireBrouillon, oublierBrouillon } from "@/lib/lms/brouillons";
+import { useEnregistrementAuto } from "@/hooks/use-enregistrement-auto";
+import { EtatDEnregistrementAffiche } from "@/components/lms/etat-d-enregistrement";
 
-/** L'éditeur de *Planche* (0.34.2), chargé à l'ouverture de la modale. */
-
-/** **L'annonce** : un courrier du professeur aux élèves de ses classes. */
+/**
+ * **L'annonce** : un courrier du professeur aux élèves de ses classes. Ce qui
+ * s'écrit se garde sur l'appareil jusqu'à *Publier* (0.34.7).
+ */
 export interface LmsAnnonceProps {
   matiereId: string;
   cibles: Array<{ id: string; nom: string }>;
@@ -22,9 +27,29 @@ export interface LmsAnnonceProps {
 
 export function LmsAnnonce({ matiereId, cibles, ciblesParDefaut, onFerme, onFait }: LmsAnnonceProps) {
   const t = useTranslations("lms");
-  const [sujet, setSujet] = useState("");
-  const [texte, setTexte] = useState("");
-  const [classeIds, setClasseIds] = useState(ciblesParDefaut);
+  const compte = useAuthStore((s) => s.username) ?? "";
+  const cle = `annonce-cours:${matiereId}`;
+  /** L'annonce laissée en cours : reprise avant que l'éditeur ne lise son texte. */
+  const [garde] = useState(() => {
+    try {
+      const lu = compte ? lireBrouillon(compte, cle) : null;
+      return lu ? (JSON.parse(lu) as { sujet: string; texte: string; classeIds: string[] }) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [sujet, setSujet] = useState(garde?.sujet ?? "");
+  const [texte, setTexte] = useState(garde?.texte ?? "");
+  const [classeIds, setClasseIds] = useState(garde?.classeIds ?? ciblesParDefaut);
+  const enregistrement = useEnregistrementAuto({
+    ecrit: { sujet, texte, classeIds },
+    pret: true,
+    ecrire: async (corps) => {
+      garderBrouillon(compte, cle, JSON.stringify(corps));
+      return "local" as const;
+    },
+    surLAppareil: true,
+  });
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const champ = "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
@@ -48,6 +73,8 @@ export function LmsAnnonce({ matiereId, cibles, ciblesParDefaut, onFerme, onFait
       });
       const corps = (await reponse.json().catch(() => ({}))) as { id?: string; envoyes?: number; error?: string };
       if (!reponse.ok) return setErreur(corps.error ?? "indisponible");
+      enregistrement.publie();
+      oublierBrouillon(compte, cle);
       if (corps.id) {
         setCreee({ id: corps.id, envoyes: corps.envoyes ?? 0 });
         const refus = await pieces.envoyer(corps.id);
@@ -97,9 +124,17 @@ export function LmsAnnonce({ matiereId, cibles, ciblesParDefaut, onFerme, onFait
           <ChampsDesPieces pieces={pieces} />
           {cleErreur && <p className="text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur) : t("erreur_indisponible")}</p>}
         </div>
-        <footer className="sticky bottom-0 flex justify-end gap-2 border-t border-border bg-background px-4 py-3">
-          <button type="button" onClick={onFerme} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
-            {t("annuler")}
+        <footer className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-border bg-background px-4 py-3">
+          <EtatDEnregistrementAffiche etat={enregistrement.etat} titreLocal={t("annonce_garde_local_titre")} className="me-auto" />
+          <button
+            type="button"
+            onClick={() => {
+              void enregistrement.sauver();
+              onFerme();
+            }}
+            className="rounded-md px-3 py-2 text-sm hover:bg-muted"
+          >
+            {t("fermer")}
           </button>
           <button
             type="submit"
@@ -107,7 +142,7 @@ export function LmsAnnonce({ matiereId, cibles, ciblesParDefaut, onFerme, onFait
             className={cn("inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60")}
           >
             {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
-            {t("envoyer")}
+            {t("publier")}
           </button>
         </footer>
       </form>

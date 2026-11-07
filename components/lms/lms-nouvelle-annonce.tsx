@@ -11,6 +11,11 @@ import { ChampsDesPieces, usePiecesDuMur } from "@/components/lms/pieces-du-mur"
 import type { AnnonceAModifier, PublicPossible } from "@/components/lms/types";
 import { publicDansLaModale } from "@/lib/lms/public-dans-la-modale";
 import { EditeurEnDeuxVolets } from "@/components/lms/editeur-en-deux-volets";
+import { useAuthStore } from "@/stores/auth-store";
+import { garderBrouillon, lireBrouillon, oublierBrouillon } from "@/lib/lms/brouillons";
+import { useEnregistrementAuto } from "@/hooks/use-enregistrement-auto";
+import { EtatDEnregistrementAffiche } from "@/components/lms/etat-d-enregistrement";
+import type { EditionDAnnonce } from "@/db/schema/annonces";
 
 /** L'éditeur de *Planche* (0.34.2), chargé à l'ouverture de la modale. */
 
@@ -18,6 +23,11 @@ import { EditeurEnDeuxVolets } from "@/components/lms/editeur-en-deux-volets";
  * **Nouvelle annonce** (chantier 0.34, lot 3) — la modale : les élèves par
  * classe, les professeurs par matière, sur la forme de la modale d'une
  * activité ; puis le titre et le texte.
+ *
+ * **Ce qui s'écrit s'enregistre seul** (0.34.7) : une annonce neuve sur
+ * l'appareil, jusqu'à *Publier* — elle ne paraît qu'une fois, et prévient
+ * son public ; une annonce parue, dans sa version en édition, que *Publier*
+ * recopie.
  */
 export interface LmsNouvelleAnnonceProps {
   onFerme: () => void;
@@ -139,15 +149,32 @@ function ChoixParGroupe({
   );
 }
 
+/** La clé de l'annonce neuve, gardée sur l'appareil. */
+const NEUVE = "annonce-neuve";
+
+const lueSurLAppareil = (compte: string, cle: string): EditionDAnnonce | null => {
+  try {
+    const garde = lireBrouillon(compte, cle);
+    return garde ? (JSON.parse(garde) as EditionDAnnonce) : null;
+  } catch {
+    return null;
+  }
+};
+
 export function LmsNouvelleAnnonce({ onFerme, onPubliee, modifier }: LmsNouvelleAnnonceProps) {
   const t = useTranslations("lms");
+  const compte = useAuthStore((s) => s.username) ?? "";
+  /** Une annonce neuve, laissée en cours : reprise avant que l'éditeur ne lise son texte. */
+  const [garde] = useState(() => (modifier || !compte ? null : lueSurLAppareil(compte, NEUVE)));
   const [possible, setPossible] = useState<PublicPossible | null>(null);
-  const [classes, setClasses] = useState(new Set<string>());
-  const [eleves, setEleves] = useState(new Set<string>());
-  const [matieres, setMatieres] = useState(new Set<string>());
-  const [professeurs, setProfesseurs] = useState(new Set<string>());
-  const [titre, setTitre] = useState("");
-  const [texte, setTexte] = useState("");
+  const [classes, setClasses] = useState(new Set<string>(garde?.classeIds ?? []));
+  const [eleves, setEleves] = useState(new Set<string>(garde?.eleves ?? []));
+  const [matieres, setMatieres] = useState(new Set<string>(garde?.matieres ?? []));
+  const [professeurs, setProfesseurs] = useState(new Set<string>(garde?.professeurs ?? []));
+  const [titre, setTitre] = useState(garde?.titre ?? "");
+  const [texte, setTexte] = useState(garde?.texte ?? "");
+  /** La version en édition diffère de l'annonce parue. */
+  const [ecart, setEcart] = useState(false);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [fautifs, setFautifs] = useState<string[]>([]);
@@ -171,13 +198,16 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee, modifier }: LmsNouvelle
         if (!r.ok) return setErreur("indisponible");
         const a = (await r.json()) as AnnonceAModifier;
         const p = publicDansLaModale(a, possible);
-        setTitre(a.titre);
-        setTexte(a.texte);
+        // La version en édition, s'il y en a une, l'emporte sur l'annonce parue.
+        const e = a.edition;
+        setTitre(e?.titre ?? a.titre);
+        setTexte(e?.texte ?? a.texte);
         setOrigine(a.origine);
-        setClasses(p.classes);
-        setEleves(p.eleves);
-        setMatieres(p.matieres);
-        setProfesseurs(p.professeurs);
+        setClasses(e ? new Set(e.classeIds) : p.classes);
+        setEleves(e ? new Set(e.eleves) : p.eleves);
+        setMatieres(e ? new Set(e.matieres) : p.matieres);
+        setProfesseurs(e ? new Set(e.professeurs) : p.professeurs);
+        setEcart(!!e);
         setPret(true);
       })
       .catch(() => setErreur("indisponible"));
@@ -200,12 +230,37 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee, modifier }: LmsNouvelle
   const [creee, setCreee] = useState<string | null>(null);
   const cible = modifier ?? creee;
 
+  const ecrit = { titre, texte, classeIds: [...classes], eleves: [...eleves], matieres: [...matieres], professeurs: [...professeurs] };
+  const ecrireLaVersion = async (corps: typeof ecrit, garder: boolean): Promise<"fait" | "local"> => {
+    if (!modifier) {
+      garderBrouillon(compte, NEUVE, JSON.stringify(corps));
+      return "local";
+    }
+    const r = await apiFetch(`/api/lms/mur/${modifier}/edition`, {
+      method: "PUT",
+      keepalive: garder,
+      headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+      body: JSON.stringify(corps),
+    });
+    if (!r.ok) throw new Error(String(r.status));
+    setEcart(true);
+    return "fait";
+  };
+  const enregistrement = useEnregistrementAuto({ ecrit, pret: pret && !!possible, ecrire: ecrireLaVersion, surLAppareil: !modifier });
+
+  const fermer = async () => {
+    await enregistrement.sauver();
+    onFerme();
+  };
+
   const publier = async (e: React.FormEvent) => {
     e.preventDefault();
     setEnCours(true);
     setErreur(null);
     setFautifs([]);
     try {
+      // La version en édition d'abord : Publier la vide, rien ne doit la reposer après.
+      await enregistrement.sauver();
       const r = await apiFetch(cible ? `/api/lms/mur/${cible}` : "/api/lms/mur", {
         method: cible ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
@@ -213,6 +268,8 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee, modifier }: LmsNouvelle
       });
       const c = (await r.json().catch(() => ({}))) as { id?: string; error?: string; champs?: string[] };
       if (r.ok) {
+        enregistrement.publie();
+        if (!modifier) oublierBrouillon(compte, NEUVE);
         const id = cible ?? c.id ?? null;
         if (id) {
           setCreee(id);
@@ -286,9 +343,10 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee, modifier }: LmsNouvelle
           <ChampsDesPieces pieces={pieces} />
           {cleErreur && <p className="text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur) : t("erreur_indisponible")}</p>}
         </div>
-        <footer className="sticky bottom-0 flex justify-end gap-2 border-t border-border bg-background px-4 py-3">
-          <button type="button" onClick={onFerme} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
-            {t("annuler")}
+        <footer className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-border bg-background px-4 py-3">
+          <EtatDEnregistrementAffiche etat={enregistrement.etat} nonPublie={ecart} titreLocal={t("annonce_garde_local_titre")} className="me-auto" />
+          <button type="button" onClick={() => void fermer()} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
+            {t("fermer")}
           </button>
           <button
             type="submit"
@@ -296,7 +354,7 @@ export function LmsNouvelleAnnonce({ onFerme, onPubliee, modifier }: LmsNouvelle
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
           >
             {enCours && <Loader2 className="w-4 h-4 animate-spin" />}
-            {t(modifier ? "enregistrer" : "publier")}
+            {t("publier")}
           </button>
         </footer>
       </form>

@@ -8,7 +8,7 @@
  * Migration : `db/migrations/0126-le-mur.sql`.
  */
 import { sql } from 'drizzle-orm';
-import { index, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
+import { index, jsonb, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
 import { instant } from './colonnes';
 import { classes, matieres, personnes } from './personnes';
 import { cohortes } from './cohortes';
@@ -18,6 +18,17 @@ import { lmsPublications } from './lms';
  * `libre` : *Nouvelle annonce* ; `cours` : le bouton *Annonce* d'un cours ;
  * `publication` : *Prévenir*, à la publication ; `activite` : une activité formée.
  */
+/** **La version en édition** d'une annonce parue (0.34.7) : ce que son auteur réécrit, avant de le publier. */
+export interface EditionDAnnonce {
+  titre: string;
+  texte: string;
+  classeIds: string[];
+  eleves: string[];
+  matieres: string[];
+  professeurs: string[];
+  enregistreeLe: string;
+}
+
 export type OrigineDAnnonce = 'libre' | 'cours' | 'publication' | 'activite';
 
 export const lmsAnnonces = pgTable(
@@ -44,7 +55,9 @@ export const lmsAnnonces = pgTable(
     epingleeLe: instant('epinglee_le'),
     epingleePar: text('epinglee_par'),
     /** La dernière retouche de son auteur (0.34.3). */
-    modifieeLe: instant('modifiee_le')
+    modifieeLe: instant('modifiee_le'),
+    /** Ce que l'auteur réécrit, à part de ce que lit son public (0.34.7) ; *Publier* le recopie et la vide. */
+    edition: jsonb('edition').$type<EditionDAnnonce>()
   },
   (table) => [index('lms_annonces_annee').on(table.annee, table.emiseLe), index('lms_annonces_auteur').on(table.auteur, table.annee)]
 );

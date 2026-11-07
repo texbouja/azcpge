@@ -165,6 +165,8 @@ export interface AnnonceAModifier {
   texte: string;
   classes: string[];
   personnes: string[];
+  /** Ce que l'auteur réécrit et n'a pas encore publié (0.34.7). */
+  edition: import('@/db/schema/annonces').EditionDAnnonce | null;
 }
 
 export interface PublicPossible {

@@ -34,7 +34,8 @@ export async function GET(request: NextRequest, contexte: Contexte) {
     if ('reponse' in lue) return lue.reponse;
     if (!lue.gestes.modifier) return NextResponse.json({ error: 'refuse' }, { status: 403 });
     const { annonce } = lue;
-    const vue: AnnonceAModifier = { origine: annonce.origine, titre: annonce.titre ?? '', texte: annonce.texte ?? '', classes: annonce.classes, personnes: annonce.personnes };
+    const [{ edition } = { edition: null }] = await lue.mur.base.select({ edition: lmsAnnonces.edition }).from(lmsAnnonces).where(eq(lmsAnnonces.id, id)).limit(1);
+    const vue: AnnonceAModifier = { origine: annonce.origine, titre: annonce.titre ?? '', texte: annonce.texte ?? '', classes: annonce.classes, personnes: annonce.personnes, edition: edition ?? null };
     return NextResponse.json(vue);
   } catch (error) {
     return echec(error);
@@ -68,7 +69,8 @@ export async function PATCH(request: NextRequest, contexte: Contexte) {
       await remplacerLePublic(mur.base, id, pub);
       ajoutees = (await adressesDuPublic(mur.base, pub)).filter((a) => !avant.has(a) && a !== mur.lecteur.adresse.toLowerCase());
     }
-    await mur.base.update(lmsAnnonces).set({ titre, texte, modifieeLe: new Date() }).where(eq(lmsAnnonces.id, id));
+    // Publiée, la version en édition n'a plus d'objet (0.34.7).
+    await mur.base.update(lmsAnnonces).set({ titre, texte, modifieeLe: new Date(), edition: null }).where(eq(lmsAnnonces.id, id));
 
     if (ajoutees.length) {
       const creds = await getStalwartCredentials(request);

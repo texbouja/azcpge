@@ -4591,13 +4591,14 @@
     "article_page": "Page",
     "article_remplacer_texte": "Remplacer le texte de l’éditeur ?",
     "sujets_conformer": "Mettre en conformité",
-    "article_sauve_attente": "Modifié",
-    "article_sauve_en_cours": "Enregistrement…",
-    "article_sauve_fait": "Enregistré",
-    "article_sauve_local": "Gardé sur cet appareil",
-    "article_sauve_echec": "Non enregistré",
-    "article_non_publie": "non publié",
-    "article_garde_local_titre": "Titre, résumé et texte requis pour l'enregistrer sur la plateforme"
+    "sauve_attente": "Modifié",
+    "sauve_en_cours": "Enregistrement…",
+    "sauve_fait": "Enregistré",
+    "sauve_local": "Gardé sur cet appareil",
+    "sauve_echec": "Non enregistré",
+    "non_publie": "non publié",
+    "article_garde_local_titre": "Titre, résumé et texte requis pour l'enregistrer sur la plateforme",
+    "annonce_garde_local_titre": "Gardée sur cet appareil jusqu'à la publication"
   },
   "sis": {
     "ecran_taches": "Mes tâches",

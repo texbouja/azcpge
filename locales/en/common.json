@@ -4591,13 +4591,14 @@
     "article_page": "Page",
     "article_remplacer_texte": "Replace the editor text?",
     "sujets_conformer": "Bring into line",
-    "article_sauve_attente": "Edited",
-    "article_sauve_en_cours": "Saving…",
-    "article_sauve_fait": "Saved",
-    "article_sauve_local": "Kept on this device",
-    "article_sauve_echec": "Not saved",
-    "article_non_publie": "not published",
-    "article_garde_local_titre": "Title, summary and text are needed to save it on the platform"
+    "sauve_attente": "Edited",
+    "sauve_en_cours": "Saving…",
+    "sauve_fait": "Saved",
+    "sauve_local": "Kept on this device",
+    "sauve_echec": "Not saved",
+    "non_publie": "not published",
+    "article_garde_local_titre": "Title, summary and text are needed to save it on the platform",
+    "annonce_garde_local_titre": "Kept on this device until published"
   },
   "sis": {
     "ecran_taches": "My tasks",

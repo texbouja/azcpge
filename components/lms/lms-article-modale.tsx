@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { Rubrique } from "@/lib/lms/articles";
 import { Loader2 } from "lucide-react";
@@ -15,6 +15,8 @@ import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import type { ArticleLu } from "@/components/lms/types";
 import { EditeurEnDeuxVolets } from "@/components/lms/editeur-en-deux-volets";
 import { useAuthStore } from "@/stores/auth-store";
+import { useEnregistrementAuto } from "@/hooks/use-enregistrement-auto";
+import { EtatDEnregistrementAffiche } from "@/components/lms/etat-d-enregistrement";
 import { garderBrouillon, lireBrouillon, oublierBrouillon } from "@/lib/lms/brouillons";
 import type { EditionDArticle } from "@/db/schema/articles";
 
@@ -25,8 +27,6 @@ interface Page {
 }
 
 const RESUME_MAX = 300;
-/** La pause après la dernière frappe, avant l'enregistrement. */
-const PAUSE = 1500;
 
 /**
  * **Écrire un article, le modifier** (chantier 0.36, plan § 5) — le titre,
@@ -72,8 +72,6 @@ export function LmsArticleModale({
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [fautifs, setFautifs] = useState<string[]>([]);
-  /** L'enregistrement de la version en édition : une donnée, en pied de fenêtre. */
-  const [sauve, setSauve] = useState<"attente" | "en_cours" | "fait" | "local" | "echec" | null>(null);
   /** La version en édition diffère de la version publiée. */
   const [ecart, setEcart] = useState(false);
   const compte = useAuthStore((s) => s.username) ?? "";
@@ -128,7 +126,6 @@ export function LmsArticleModale({
     if (!garde) return;
     try {
       appliquer(JSON.parse(garde) as EditionDArticle);
-      setSauve("local");
       setGeneration((g) => g + 1);
     } catch {
       oublierBrouillon(compte, cleLocale);
@@ -164,99 +161,40 @@ export function LmsArticleModale({
     source,
     ...(offerts ? { filieres, annees } : {}),
   };
-  const dernier = useRef(ecrit);
-  dernier.current = ecrit;
-  /** Une frappe depuis le dernier enregistrement. */
-  const sale = useRef(false);
+  /** L'article sur le serveur : le sien, ou celui que l'enregistrement vient de créer. */
   const cibleRef = useRef(cible);
   cibleRef.current = cible;
-  const incompletRef = useRef(incomplet);
-  incompletRef.current = incomplet;
-  /** Un seul enregistrement à la fois : l'article neuf ne se crée qu'une fois. */
-  const enVol = useRef<Promise<void> | null>(null);
 
-  const sauver = useCallback(
-    async (garder?: boolean): Promise<void> => {
-      if (enVol.current) await enVol.current;
-      if (!sale.current) return;
-      sale.current = false;
-      const corps = dernier.current;
-      const id = cibleRef.current;
-      const tache = (async () => {
-        if (!id && incompletRef.current) {
-          garderBrouillon(compte, cleLocale, JSON.stringify(corps));
-          return setSauve("local");
-        }
-        setSauve("en_cours");
-        try {
-          const r = id
-            ? await apiFetch(`/api/lms/blog/${id}/edition`, {
-                method: "PUT",
-                keepalive: garder,
-                headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-                body: JSON.stringify(corps),
-              })
-            : await apiFetch("/api/lms/blog", {
-                method: "POST",
-                keepalive: garder,
-                headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-                body: JSON.stringify({ ...corps, source: corps.source ?? undefined, publier: false, rubrique }),
-              });
-          if (!r.ok) throw new Error(String(r.status));
-          if (!id) {
-            const c = (await r.json()) as { id?: string };
-            if (c.id) {
-              cibleRef.current = c.id;
-              setCree(c.id);
-              setSource(null);
-              oublierBrouillon(compte, cleLocale);
-            }
-          } else setEcart(true);
-          setSauve("fait");
-        } catch {
-          sale.current = true;
-          setSauve("echec");
-        }
-      })();
-      enVol.current = tache;
-      await tache;
-      enVol.current = null;
-    },
-    [compte, cleLocale, rubrique],
-  );
-
-  // La pause après la dernière frappe enregistre.
-  const premier = useRef(true);
-  useEffect(() => {
-    if (!pret) return;
-    if (premier.current) {
-      premier.current = false;
-      return;
+  // Neuf et incomplet : sur l'appareil ; complet : un brouillon, puis sa version en édition (0.36.3).
+  const ecrireLaVersion = async (corps: typeof ecrit, garder: boolean): Promise<"fait" | "local"> => {
+    const id = cibleRef.current;
+    if (!id && (!corps.titre.trim() || !corps.resume.trim() || !corps.pages.some((p) => p.texte.trim()))) {
+      garderBrouillon(compte, cleLocale, JSON.stringify(corps));
+      return "local";
     }
-    sale.current = true;
-    setSauve("attente");
-    const minuterie = window.setTimeout(() => void sauver(), PAUSE);
-    return () => window.clearTimeout(minuterie);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [titre, resume, pages, source, filieres, annees, pret]);
-
-  // Fermer la fenêtre, quitter l'écran, fermer l'onglet : rien ne se perd.
-  useEffect(() => {
-    const avantDePartir = (e: BeforeUnloadEvent) => {
-      if (!sale.current) return;
-      void sauver(true);
-      if (!cibleRef.current && incompletRef.current) return;
-      e.preventDefault();
-    };
-    window.addEventListener("beforeunload", avantDePartir);
-    return () => {
-      window.removeEventListener("beforeunload", avantDePartir);
-      void sauver(true);
-    };
-  }, [sauver]);
+    const r = await apiFetch(id ? `/api/lms/blog/${id}/edition` : "/api/lms/blog", {
+      method: id ? "PUT" : "POST",
+      keepalive: garder,
+      headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+      body: JSON.stringify(id ? corps : { ...corps, source: corps.source ?? undefined, publier: false, rubrique }),
+    });
+    if (!r.ok) throw new Error(String(r.status));
+    if (id) setEcart(true);
+    else {
+      const c = (await r.json()) as { id?: string };
+      if (c.id) {
+        cibleRef.current = c.id;
+        setCree(c.id);
+        setSource(null);
+        oublierBrouillon(compte, cleLocale);
+      }
+    }
+    return "fait";
+  };
+  const enregistrement = useEnregistrementAuto({ ecrit, pret, ecrire: ecrireLaVersion, surLAppareil: !cible && incomplet });
 
   const fermer = async () => {
-    await sauver();
+    await enregistrement.sauver();
     onFerme();
   };
 
@@ -266,7 +204,7 @@ export function LmsArticleModale({
     setErreur(null);
     setFautifs([]);
     try {
-      await sauver();
+      await enregistrement.sauver();
       const id0 = cibleRef.current;
       const r = await apiFetch(id0 ? `/api/lms/blog/${id0}` : "/api/lms/blog", {
         method: id0 ? "PATCH" : "POST",
@@ -284,7 +222,7 @@ export function LmsArticleModale({
       const c = (await r.json().catch(() => ({}))) as { id?: string; error?: string; champs?: string[] };
       if (r.ok) {
         const id = id0 ?? c.id ?? "";
-        sale.current = false;
+        enregistrement.publie();
         oublierBrouillon(compte, cleLocale);
         if (id) {
           cibleRef.current = id;
@@ -405,12 +343,7 @@ export function LmsArticleModale({
           {cleErreur && <p className="text-sm text-red-500">{t.has(cleErreur) ? t(cleErreur) : t("erreur_indisponible")}</p>}
         </div>
         <footer className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-border bg-background px-4 py-3">
-          {sauve && (
-            <span className={cn("me-auto self-center text-xs", sauve === "echec" ? "text-red-500" : "text-muted-foreground")} title={sauve === "local" ? t("article_garde_local_titre") : undefined}>
-              {t(`article_sauve_${sauve}`)}
-              {sauve === "fait" && ecart && publie && ` · ${t("article_non_publie")}`}
-            </span>
-          )}
+          <EtatDEnregistrementAffiche etat={enregistrement.etat} nonPublie={ecart && publie} titreLocal={t("article_garde_local_titre")} className="me-auto" />
           <button type="button" onClick={() => void fermer()} className="rounded-md px-3 py-2 text-sm hover:bg-muted">
             {t("fermer")}
           </button>
