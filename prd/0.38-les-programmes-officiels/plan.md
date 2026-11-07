@@ -98,3 +98,7 @@ d'aucun groupe — ni promotion, ni professeurs, ni direction — et ne voit pas
 le Drive du centre, d'où le lien se tire. Un compte réel le voit par ces
 groupes, ceux-là mêmes des portes de 0.21. Rôle `staff` rétabli dans le
 socle et dans sa copie de Stalwart.
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« constater par un compte réel Voir dans l'éditeur, et le dossier Programmes dans Partagés avec moi ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
