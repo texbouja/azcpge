@@ -29,7 +29,10 @@ type Base = PostgresJsDatabase<typeof schema>;
  *   tout ; l'auteur, les siennes ; les autres, ce qui leur est adressé — leur
  *   classe, une activité dont ils sont membres ou animateurs, leur nom ;
  * - **écrire** : qui lit — le superStaff compris (Sadik, 11 oct.) ;
- * - **modérer**, **retirer** : l'auteur, lui seul.
+ * - **modérer** : l'auteur, lui seul ;
+ * - **retirer** : qui tient le Mur. Ce qui paraît au Mur est à la plateforme
+ *   et ne se retire plus par son auteur (Sadik, 7 nov. — 0.34.6) ; l'annonce
+ *   d'une publication ou d'une activité suit le LMS, que son auteur garde.
  *
  * Une annonce retirée quitte le Flux, son fil avec : personne ne la lit plus.
  */
@@ -94,7 +97,8 @@ export interface GestesSurLAnnonce {
 
 /**
  * **Le menu d'une annonce** (0.34.3) : *Modifier* à son auteur, d'une
- * annonce qu'il a écrite ; *Retirer* à son auteur et au superStaff ;
+ * annonce qu'il a écrite ; *Retirer* à qui tient le Mur, et à l'auteur de
+ * l'annonce d'une publication ou d'une activité (0.34.6) ;
  * *Épingler* au superStaff. Rien de ce qu'on ne lit pas. Pur.
  */
 export function gestesSurLAnnonce(lecteur: Lecteur, annonce: PublicDAnnonce & { origine: OrigineDAnnonce }): GestesSurLAnnonce {
@@ -102,7 +106,7 @@ export function gestesSurLAnnonce(lecteur: Lecteur, annonce: PublicDAnnonce & { 
   const auteur = annonce.auteur === lecteur.adresse;
   return {
     modifier: lire && auteur && ORIGINES_MODIFIABLES.includes(annonce.origine),
-    retirer: lire && (auteur || !!lecteur.tenir),
+    retirer: lire && (!!lecteur.tenir || (auteur && !ORIGINES_MODIFIABLES.includes(annonce.origine))),
     epingler: lire && !!lecteur.tenir
   };
 }

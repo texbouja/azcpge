@@ -10,8 +10,12 @@ const annonce = (origine: OrigineDAnnonce = 'libre', plus = {}) => ({ auteur: 'p
 const RIEN = { modifier: false, retirer: false, epingler: false };
 
 describe('le menu d’une annonce (0.34.3)', () => {
-  it('l’auteur modifie et retire la sienne, n’épingle pas', () =>
-    expect(gestesSurLAnnonce(lecteur({ adresse: 'prof@mpstar.ma' }), annonce())).toEqual({ modifier: true, retirer: true, epingler: false }));
+  it('l’auteur modifie la sienne, ne la retire pas, n’épingle pas (0.34.6)', () => {
+    const prof = lecteur({ adresse: 'prof@mpstar.ma' });
+    expect(gestesSurLAnnonce(prof, annonce())).toEqual({ modifier: true, retirer: false, epingler: false });
+    expect(gestesSurLAnnonce(prof, annonce('cours')).retirer).toBe(false);
+    expect(gestesSurLAnnonce(prof, annonce('publication')).retirer).toBe(true);
+  });
   it('l’annonce d’un cours se modifie ; celle d’une publication ou d’une activité, non', () => {
     const prof = lecteur({ adresse: 'prof@mpstar.ma' });
     expect(gestesSurLAnnonce(prof, annonce('cours')).modifier).toBe(true);
