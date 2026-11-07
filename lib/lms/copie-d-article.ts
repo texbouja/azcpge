@@ -56,7 +56,7 @@ export async function ouvrirLaCopie(base: Base, copie: string): Promise<Document
 /**
  * **La copie d'un article, à lire** : son document principal, et la page
  * voulue d'un projet ; nul si elle n'est plus là, ou que le sommaire ne
- * nomme pas la page. La forme de `documentDeLArticle` (0.32.15).
+ * nomme pas la page.
  */
 export async function copieDeLArticle(base: Base, copie: string, page: string) {
   const ouvert = await ouvrirLaCopie(base, copie);
@@ -204,13 +204,11 @@ export class CopieRefusee extends Error {
 /**
  * **Écrire un article et sa copie** : la copie d'abord — un échec ne laisse
  * aucune ligne sans elle —, puis la base. Sans pages, celles de la source,
- * ou le texte à une page. Un article d'avant 0.36.2, lié à Contenu, garde
- * son document pour source à sa première copie : ses images suivent.
+ * ou le texte à une page.
  */
 export async function enregistrerAvecSaCopie(base: Base, e: Omit<Ecrit, 'pages'> & { pages?: PageEcrite[]; id?: string; auteur: string }, avant?: Article): Promise<string> {
   const id = e.id ?? crypto.randomUUID();
-  const voulue = e.source ?? (avant && !avant.copie && avant.document ? avant.document : undefined);
-  const source = voulue ? await laSource(base, e.auteur, voulue) : null;
+  const source = e.source ? await laSource(base, e.auteur, e.source) : null;
   if (e.source && !source) throw new CopieRefusee('document_introuvable');
   const pages = e.pages?.length ? e.pages : source ? await lesPages(source) : [{ chemin: cheminDuTitre(e.titre), texte: e.texte }];
   const copie = await ecrireLaCopie(base, { id, titre: e.titre, rubrique: avant ? rubriqueDe(avant.rubrique) : e.rubrique }, pages, source);

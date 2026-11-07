@@ -7,7 +7,6 @@ import { tempsDeLecture } from '@/lib/lms/etiquettes';
 import type { Mur } from '@/lib/lms/mur-route';
 import type { ArticleLu, ArticleVue } from '@/components/lms/types';
 import { fichiersDes } from '@/lib/lms/mur-fichiers';
-import { documentDeLArticle } from '@/lib/lms/documents-publies';
 import { copieDeLArticle } from '@/lib/lms/copie-d-article';
 import { publicsDuLecteur } from '@/lib/lms/public-d-article';
 
@@ -75,10 +74,10 @@ export async function vuesDesArticles(mur: Pick<Mur, 'base' | 'fuseau' | 'lecteu
 export async function articleLu(mur: Pick<Mur, 'base' | 'fuseau' | 'lecteur'>, a: Article, page = ''): Promise<ArticleLu> {
   const [vue] = await vuesDesArticles(mur, [a]);
   const commenter = gestesSurLArticle(dejaAtteint(mur), a).commenter;
-  // Sa copie (0.36.2) fait foi ; un article pas encore repris se lit comme avant — son texte, ou le document lié (0.32.15).
-  const lien = a.copie ?? a.document;
+  // Sa copie (0.36.2) fait foi.
+  const lien = a.copie;
   if (!lien) return { ...vue, texte: a.texte, commenter };
-  const d = a.copie ? await copieDeLArticle(mur.base, a.copie, page) : await documentDeLArticle(mur.base, a.auteur, lien, page);
+  const d = await copieDeLArticle(mur.base, lien, page);
   if (!d) return { ...vue, texte: '', commenter, document: null };
   return { ...vue, texte: d.lu.texte, commenter, document: { id: lien, nom: d.ouvert.nom, fichiers: d.lu.fichiers, projet: d.projet, page: d.projet ? page : '' } };
 }

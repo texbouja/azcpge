@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { documentDeLArticle, piecesAComposer } from '@/lib/lms/documents-publies';
+import { piecesAComposer } from '@/lib/lms/documents-publies';
 import { copieDeLArticle } from '@/lib/lms/copie-d-article';
 import { gestesSurLArticle, lireLArticle } from '@/lib/lms/articles';
 import { exigerLeMur } from '@/lib/lms/mur-route';
@@ -31,9 +31,9 @@ export async function GET(request: NextRequest, contexte: Contexte) {
     const article = await lireLArticle(mur.base, id);
     if (!article || !gestesSurLArticle((await leBlogueur(mur)), article).lire) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     try {
-      // Sa copie (0.36.2), ou le document lié d'un article pas encore repris (0.32.15) : un projet entier, dans l'ordre de sa racine.
-      const d = article.copie ? await copieDeLArticle(mur.base, article.copie, '') : article.document ? await documentDeLArticle(mur.base, article.auteur, article.document, '') : null;
-      if ((article.copie || article.document) && !d) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+      // Sa copie (0.36.2) : un projet entier, dans l'ordre de sa racine.
+      const d = article.copie ? await copieDeLArticle(mur.base, article.copie, '') : null;
+      if (article.copie && !d) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
       // Une page seule, sans image à côté d'elle : composée comme un texte, ses fichiers joints (0.66) à leur place.
       if (d && (d.projet || d.racine.fichiers.length)) {
         const lu = await piecesAComposer(d.ouvert, d.racine.texte);

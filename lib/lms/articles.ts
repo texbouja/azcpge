@@ -179,14 +179,13 @@ const PAGES_MAX = 60;
 
 /**
  * Le titre, le résumé, les pages, bornés ; le champ qui manque, s'il en
- * manque un. `texte` seul vaut une page au nom du titre ; `document` (un
- * client d'avant 0.36.2) vaut une source sans pages, lues à la copie. Pur.
+ * manque un. `texte` seul vaut une page au nom du titre ; `source` (un
+ * document de Contenu) vaut une source sans pages, lues à la copie. Pur.
  */
 export function lireLEcrit(corps: Record<string, unknown>): Ecrit | { manque: 'titre' | 'resume' | 'texte' } {
   const titre = typeof corps.titre === 'string' ? corps.titre.trim().slice(0, 200) : '';
   const resume = typeof corps.resume === 'string' ? corps.resume.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
-  const brut = typeof corps.source === 'string' ? corps.source : corps.document;
-  const source = typeof brut === 'string' && brut.trim() ? brut.trim().slice(0, 200) : undefined;
+  const source = typeof corps.source === 'string' && corps.source.trim() ? corps.source.trim().slice(0, 200) : undefined;
   const lues = Array.isArray(corps.pages)
     ? corps.pages.slice(0, PAGES_MAX).flatMap((p) => {
         const x = p as { chemin?: unknown; texte?: unknown };
@@ -217,7 +216,7 @@ export async function enregistrer(base: Base, e: Ecrit & { id?: string; auteur: 
     if (avant) {
       await tx
         .update(lmsArticles)
-        .set({ titre: e.titre, resume: e.resume, texte: e.texte, document: null, copie: e.copie, publieLe, ...(e.public ? { filieres: e.public.filieres, annees: e.public.annees } : {}), modifieLe: avant.publieLe && publieLe ? maintenant : null, ...(publieLe ? {} : { epingleLe: null, epinglePar: null }) })
+        .set({ titre: e.titre, resume: e.resume, texte: e.texte, copie: e.copie, publieLe, ...(e.public ? { filieres: e.public.filieres, annees: e.public.annees } : {}), modifieLe: avant.publieLe && publieLe ? maintenant : null, ...(publieLe ? {} : { epingleLe: null, epinglePar: null }) })
         .where(eq(lmsArticles.id, id));
       await tx.delete(lmsArticlesEtiquettes).where(eq(lmsArticlesEtiquettes.articleId, id));
     } else {

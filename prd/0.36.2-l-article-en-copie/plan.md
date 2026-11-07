@@ -109,6 +109,10 @@ un PDF à écarter ; *Publier* y publie. La correction va au sujet publié et
 5. La reprise des articles existants.
 6. Le retrait refusé à l'auteur d'un article publié.
 7. Le sujet mis en conformité avant sa publication.
+8. Le lien vivant retiré du code (7 nov.) : plus aucune lecture de
+   `document`, la tâche de reprise effacée, la colonne hors du schéma.
+9. La migration 0173, qui efface la colonne — dans un passage à part,
+   après la bascule du lot 8.
 
 ## Clôture du lot 7
 

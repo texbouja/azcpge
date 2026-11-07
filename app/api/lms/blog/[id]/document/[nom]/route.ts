@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { gestesSurLArticle, lireLArticle } from '@/lib/lms/articles';
 import { exigerLeMur } from '@/lib/lms/mur-route';
 import { leBlogueur } from '@/lib/lms/blog-route';
-import { documentDeLArticle, fichierDuDocument } from '@/lib/lms/documents-publies';
+import { fichierDuDocument } from '@/lib/lms/documents-publies';
 import { copieDeLArticle } from '@/lib/lms/copie-d-article';
 import { downloadFileBlob } from '@/lib/wopi/files';
 import { echec } from '@/lib/lms/reponses';
@@ -20,10 +20,10 @@ export async function GET(request: NextRequest, contexte: Contexte) {
     const mur = await exigerLeMur(request);
     if (!mur.ok) return mur.reponse;
     const article = await lireLArticle(mur.base, id);
-    if (!(article?.copie || article?.document) || !gestesSurLArticle(await leBlogueur(mur), article).lire) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+    if (!article?.copie || !gestesSurLArticle(await leBlogueur(mur), article).lire) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     const page = request.nextUrl.searchParams.get('page') ?? '';
-    // Sa copie (0.36.2), ou le document lié d'un article pas encore repris.
-    const d = article.copie ? await copieDeLArticle(mur.base, article.copie, page) : await documentDeLArticle(mur.base, article.auteur, article.document!, page);
+    // Sa copie (0.36.2).
+    const d = await copieDeLArticle(mur.base, article.copie, page);
     const n = d && fichierDuDocument(d.page, decodeURIComponent(nom));
     if (!d || !n?.blobId) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
     const r = await downloadFileBlob(d.page.acteur.creds, d.page.f.compte, n.blobId, n.name, n.type ?? 'application/octet-stream');

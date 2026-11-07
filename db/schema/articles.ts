@@ -41,16 +41,11 @@ export const lmsArticles = pgTable(
      */
     texte: text('texte').notNull(),
     /**
-     * Le FileNode du document lié (0.32.15, migration 0162) : la racine d'un
-     * projet, ou un document seul, dans le Contenu de l'auteur — lu vivant.
-     * Vide : le texte ci-dessus.
-     */
-    document: text('document'),
-    /**
      * Le FileNode du document principal de sa copie (0.36.2, migration 0163),
      * dans le compte `lms`, sous `Articles/` ou `Tutoriels/` : la copie fait
-     * foi. Son dossier porte les pages d'un projet et les images. Vide : pas
-     * encore repris, il se lit comme avant.
+     * foi. Son dossier porte les pages d'un projet et les images. La colonne
+     * `document` du lien vivant (0.32.15) n'est plus lue ; elle s'efface par
+     * la migration 0173.
      */
     copie: text('copie'),
     creeLe: instant('cree_le')

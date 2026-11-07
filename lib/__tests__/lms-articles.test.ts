@@ -38,8 +38,10 @@ describe('ce que l’auteur écrit (0.36)', () => {
     expect(lireLEcrit({ resume: 'r', texte: 't' })).toEqual({ manque: 'titre' });
     expect(lireLEcrit({ titre: 'T', resume: '  ', texte: 't' })).toEqual({ manque: 'resume' });
     expect(lireLEcrit({ titre: 'T', resume: 'r' })).toEqual({ manque: 'texte' });
-    // Un client d'avant 0.36.2 : le document lié devient la source de la copie, sans pages.
-    expect(lireLEcrit({ titre: 'T', resume: 'r', document: 'n7' })).toMatchObject({ source: 'n7', pages: [] });
+    // Une source de Contenu, sans pages : elles se lisent à la copie.
+    expect(lireLEcrit({ titre: 'T', resume: 'r', source: 'n7' })).toMatchObject({ source: 'n7', pages: [] });
+    // Le champ `document` d'avant 0.36.2 n'est plus lu.
+    expect(lireLEcrit({ titre: 'T', resume: 'r', document: 'n7' })).toEqual({ manque: 'texte' });
     expect(lireLEcrit({ titre: 'T', resume: 'r', texte: 't' })).not.toHaveProperty('source');
   });
 

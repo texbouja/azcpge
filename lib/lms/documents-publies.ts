@@ -213,14 +213,3 @@ export async function acteurDe(base: Acteur['base'], creds: Acteur['creds'] | nu
   };
 }
 
-/** **Le document lié d'un article**, et la page voulue d'un projet ; nul s'il n'est plus là, ou que le sommaire ne nomme pas la page. */
-export async function documentDeLArticle(base: Acteur['base'], auteur: string, document: string, page: string) {
-  const acteur = await acteurAuNomDe(base, auteur);
-  const ouvert = await ouvrirLeDocument(acteur, auteur, document);
-  if (!ouvert) return null;
-  const racine = await texteDuDocument(ouvert);
-  const p = await projetDuDocument(ouvert, racine.texte);
-  const lue = p ? laPageDuProjet(ouvert, p, page) : page ? null : ouvert;
-  if (!lue) return null;
-  return { ouvert, racine, projet: p?.projet ?? null, page: lue, lu: lue === ouvert ? racine : await texteDuDocument(lue) };
-}
