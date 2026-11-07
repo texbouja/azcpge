@@ -21,3 +21,7 @@ Sadik, 18 oct. 2026 :
 |---|---|
 | 1 — la liseuse dans Fichiers | ce qui précède |
 | 2 — le détourage des liens | le calque des liens de pdf.js juste sur la page, du haut au bas |
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« un sujet ouvert au téléphone, ses liens essayés en bas de page ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
