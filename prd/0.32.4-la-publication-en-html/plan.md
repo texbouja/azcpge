@@ -47,3 +47,7 @@ retirés ensemble. Dans Files, l'élève les trouve côte à côte.
 | 1 | le document et ses compagnons | une pièce peut en porter d'autres, publiées et retirées avec elle |
 | 2 | joindre depuis Contenu | le texte, ses images et son PDF partent ensemble |
 | 3 | la lecture | une ligne par document ; la visionneuse ; le PDF ; au téléphone |
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« la lecture par un élève d'une vraie classe ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
