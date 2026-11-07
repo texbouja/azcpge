@@ -29,3 +29,7 @@ pour les mêmes lecteurs.
 | --- | --- | --- |
 | 1 | la nature au serveur | `?nature=colle|simulation` pour l'écran et l'impression ; la colle à défaut ; épreuve |
 | 2 | les onglets | *Colles* / *Simulations*, retenus ; poste et téléphone |
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« la vérification au téléphone, en ligne ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
