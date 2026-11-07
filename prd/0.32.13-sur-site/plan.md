@@ -41,3 +41,7 @@ l'auteur seul.
 | lot | |
 | --- | --- |
 | 1 | la modale ; *Sur site* et *Éditer* dans la publication ; bascule ; recette sur téléphone |
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« le geste vu en ligne par un auteur (Sadik) — un .md de la machine, Sur site, Éditer ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
