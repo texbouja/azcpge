@@ -33,3 +33,7 @@ la formule.
 | 1 | retrouver la ligne | d'un bloc de l'aperçu à sa ligne dans le texte, en-tête YAML et sources de la banque comprises ; épreuves |
 | 2 | le Ctrl+clic | dans l'aperçu ; l'éditeur va à la ligne ; au téléphone, il revient au premier plan |
 | 3 | recette | un document avec titres, liste, tableau, encadré, formules et en-tête YAML ; poste et téléphone |
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« la recette au poste et au téléphone ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
