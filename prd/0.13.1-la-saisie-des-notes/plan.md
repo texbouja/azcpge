@@ -111,3 +111,7 @@ Le 24 sept., par Sadik : NOM et PRÉNOM en deux colonnes ; l'ID est le code
 d'inscription ; `abs` pour l'absence ; l'enregistrement est **une action
 globale et volontaire** — il évite les allers-retours vers la base pendant
 qu'on corrige.
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« la section vue à l'écran, poste et téléphone, sur un compte de la direction ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
