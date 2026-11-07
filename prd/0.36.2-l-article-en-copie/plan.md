@@ -109,3 +109,9 @@ un PDF à écarter ; *Publier* y publie. La correction va au sujet publié et
 5. La reprise des articles existants.
 6. Le retrait refusé à l'auteur d'un article publié.
 7. Le sujet mis en conformité avant sa publication.
+
+## Clôture du lot 7
+
+**7 nov. 2026, sans recette** : Sadik lève les recettes. Reste le retrait
+de la colonne `document` (§ 3) — le code qui la lit en repli, puis, dans un
+passage à part, la migration qui la supprime.
