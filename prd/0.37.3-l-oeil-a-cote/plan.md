@@ -32,3 +32,7 @@ recomposer.
 
 Un lot : `OeilPdf`, les dix écrans, la vérification au téléphone et au
 bureau.
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« la bascule, la vérification au téléphone ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
