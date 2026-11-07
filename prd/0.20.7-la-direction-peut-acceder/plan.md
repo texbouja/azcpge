@@ -55,3 +55,7 @@ bascule qui la lit.
 3. **La case** — « La direction peut accéder », cochée par défaut.
 4. **FOUNDATIONS** — la décision 8 amendée.
 5. **L'épreuve** — au bureau et au téléphone.
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« migration 0169 ; lot 5 ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
