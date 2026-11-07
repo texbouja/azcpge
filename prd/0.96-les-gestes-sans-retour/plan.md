@@ -89,3 +89,7 @@ seulement « Êtes-vous sûr ? ».
 - Une corbeille commune à tout le socle : les gestes de 2.2 sont peu
   nombreux, l'*Annuler* immédiat suffit.
 - L'historique des notes saisies (qui a changé quoi) : une autre question.
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« recette ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
