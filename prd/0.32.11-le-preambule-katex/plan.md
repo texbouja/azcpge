@@ -54,3 +54,7 @@ composer la commande. Au plus 100 commandes.
 | 2 — l'écran | le rendu Markdown, les fils, le sous-titre d'un sujet ; chargé une fois par page |
 | 3 — le papier | les sources Typst reçoivent le préambule |
 | 4 — le réglage | *Paramètres › Préambule*, pour l'administration ; vérifié au téléphone |
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« l'onglet vérifié au téléphone, en ligne, sous sisadmin@ ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
