@@ -59,3 +59,7 @@ L'auteur n'est jamais notifié de sa propre publication.
 | 1 — **notifier les élèves** | LMS, annonces, articles et tutoriels, sujets de concours ; les destinataires vérifiés sur la base |
 | 2 — **mesurer** | `depuis=avis` sur les notifications et les courriers ; *Par un avis* dans l'Audimat |
 | 3 — **recette** | la prochaine publication réelle : la cloche d'un élève, et *Par un avis* le lendemain |
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« réessayer l'activation au téléphone ; recette ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
