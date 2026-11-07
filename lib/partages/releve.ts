@@ -22,8 +22,9 @@ import { comparer, memePartage, type Ecart, type Mode } from '@/lib/partages/com
  * Les règles sont celles des écrivains, appelées telles quelles : le
  * partage d'une publication (`partageDe`), d'une archive (`enLecture`), d'un
  * dossier TIPE (`partageVoulu`), d'une racine du Mur (`partageDesRacines`) ;
- * les dossiers que l'arborescence pose ; `Colles` ouvert à la direction ; le
- * cahier de textes.
+ * les dossiers que l'arborescence pose ; `Colles` ouvert à la direction, et
+ * ce que le colleur y dépose ; le cahier de textes ; les racines du compte
+ * des tâches.
  */
 
 export interface Constat {
@@ -129,6 +130,8 @@ export async function releverLesPartages(ctx: Contexte, journal: (ligne: string)
         // `Colles` et ses dossiers, ouverts à la direction (0.20.8).
         const colles = noeuds.find((n) => n.parentId === noeud && n.name === 'Colles' && !n.blobId);
         if (colles && idDirection) for (const d of sousArbre(noeuds, colles.id, true)) constater(d, 'colles', { [idDirection]: LECTURE }, 'inclus');
+        // Ce qu'un colleur y dépose est à lui ; la direction le lit par le dossier (0.22.13 a retiré les élèves).
+        if (colles && prof) for (const f of sousArbre(noeuds, colles.id).filter((x) => parId.get(x)?.blobId)) constater(f, 'dépôt de colle', { [prof]: TOUT }, 'inclus');
         // Le cahier de textes de chaque classe : le professeur et la direction.
         if (prof && idDirection)
           for (const matiere of noeuds.filter((n) => n.parentId === noeud && !n.blobId))
@@ -138,9 +141,9 @@ export async function releverLesPartages(ctx: Contexte, journal: (ligne: string)
         const groupe = id(`${reste}@${ctx.domaine}`);
         if (groupe) constater(noeud, 'espace commun', { [groupe]: TOUT }, 'exact');
       } else if (genre === 'porte') {
+        // Une porte posée n'est plus touchée (0.21) : son titulaire est qui l'a posée ; le groupe y lit.
         const groupe = id(`${reste}@${ctx.domaine}`);
-        const titulaire = id(moi);
-        if (groupe && titulaire) constater(noeud, 'porte', { [titulaire]: TOUT, [groupe]: LECTURE }, 'exact');
+        if (groupe) constater(noeud, 'porte', { [groupe]: LECTURE }, 'inclus');
       } else if (genre === 'tipe') {
         const [adresse, annee] = [reste.slice(0, reste.lastIndexOf(':')), reste.slice(reste.lastIndexOf(':') + 1)];
         const [eleve] = await ctx.base.select({ id: personnes.id }).from(personnes).where(eq(personnes.email, adresse)).limit(1);
@@ -149,6 +152,10 @@ export async function releverLesPartages(ctx: Contexte, journal: (ligne: string)
           const voulu = await partageVoulu(ctx, qui.eleve, qui.encadrant);
           for (const d of sousArbre(noeuds, noeud)) constater(d, 'TIPE', voulu, 'exact');
         }
+      } else if (cle === 'mur-fichiers:racine' || cle.startsWith('blog:racine:')) {
+        // `Mur`, `Articles`, `Tutoriels` : au compte des tâches, qui seul y écrit (0.66, 0.36.2).
+        const titulaire = id(moi);
+        if (titulaire) constater(noeud, 'racine du compte des tâches', { [titulaire]: TOUT }, 'exact');
       } else if (cle === RACINE_DES_PROGRAMMES || cle === RACINE_DES_TEMOIGNAGES || cle === RACINE_DES_SUJETS) {
         constater(noeud, 'racine du Mur', await partageDesRacines({ creds: ctx.creds, journal }), 'inclus');
       }
