@@ -95,3 +95,7 @@ venir portent les nouvelles. L'écran d'accueil des élèves (`annonces`) mène
 
 - **Le rail dit *Mur*** ; la barre du module porte le titre *Mur du centre*.
 - **L'écran par défaut du Mur est *Annonces*.**
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« la recette au téléphone ; un élève, un professeur, le staff ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
