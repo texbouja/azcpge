@@ -31,3 +31,7 @@ le compte des fichiers appelés, la copie depuis la banque, le PDF (Typst :
 | lot | |
 | --- | --- |
 | 1 | la lecture commune ; l'écran ; l'éditeur ; le PDF ; bascule |
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« la recette sur téléphone, sur un premier texte qui porte une taille ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
