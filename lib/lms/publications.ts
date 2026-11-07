@@ -173,6 +173,18 @@ export async function principaux(creds: StalwartCredentials, adresses: string[])
   return trouves;
 }
 
+/** **Qui est derrière quelques identifiants** de l'annuaire (0.42, lot 5) : leur adresse, ou leur nom. Les inconnus manquent. */
+export async function nomsDesPrincipaux(creds: StalwartCredentials, ids: string[]): Promise<Map<string, string>> {
+  const uniques = [...new Set(ids)];
+  if (uniques.length === 0) return new Map();
+  const accountId = await compteDeLActeur(creds);
+  const [[, r]] = (await serverStalwartJmap(creds, [['Principal/get', { accountId, ids: uniques, properties: ['name', 'email'] }, 'p']], [
+    'urn:ietf:params:jmap:core',
+    'urn:ietf:params:jmap:principals'
+  ])) as unknown as Array<[string, { list?: Array<{ id: string; name?: string; email?: string }> }, string]>;
+  return new Map((r?.list ?? []).map((p) => [p.id, p.email || p.name || p.id]));
+}
+
 // ---------------------------------------------------------------- partage
 
 async function promotionsDesClasses(base: Base, classeIds: string[]): Promise<string[]> {

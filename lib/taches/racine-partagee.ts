@@ -30,24 +30,7 @@ export async function tenirLaRacine(ctx: ContexteDeTache, cle: string, nom: stri
   const lmsId = await trouverLeCompteLms(ctx.creds, domaine);
   if (!lmsId) throw new Error('Le compte lms est introuvable.');
 
-  // À qui le dossier se lit : les promotions de l'année, les professeurs, la direction.
-  const { fuseau } = await lireLaConfiguration(base);
-  const annee = anneeScolaire(jourDuCentre(new Date(), fuseau));
-  const lesClasses = await base
-    .select({ adresseGroupe: classes.adresseGroupe, annee: classes.annee })
-    .from(classes)
-    .where(and(eq(classes.annee, annee), isNotNull(classes.adresseGroupe)));
-  const groupes = [...new Set(lesClasses.map((c) => groupeDePromotion(c.adresseGroupe as string, c.annee))), GROUPE_PROFS, GROUPE_DIRECTION];
-  const moi = ctx.creds.username.toLowerCase();
-  const ids = await principaux(ctx.creds, [moi, ...groupes.map((g) => `${g}@${domaine}`)]);
-  const titulaire = ids.get(moi);
-  if (!titulaire) throw new Error(`${moi} est introuvable dans l'annuaire.`);
-  const partage: Record<string, Droits> = { [titulaire]: TOUT };
-  for (const g of groupes) {
-    const p = ids.get(`${g}@${domaine}`);
-    if (p) partage[p] = LECTURE;
-    else ctx.journal(`! groupe inconnu : ${g}@${domaine}`);
-  }
+  const partage = await partageDesRacines(ctx);
 
   let changes = 0;
   const noeuds = await tousLesNoeuds(ctx.creds, lmsId);
@@ -70,4 +53,35 @@ export async function tenirLaRacine(ctx: ContexteDeTache, cle: string, nom: stri
     }
   }
   return { lmsId, racine, noeuds, changes };
+}
+
+/**
+ * **Le partage d'une racine du Mur** (0.42, lot 5) : en entier au compte des
+ * tâches, en lecture aux promotions de l'année, aux professeurs et à la
+ * direction. Ce que `tenirLaRacine` pose, et ce que le relevé des partages
+ * attend.
+ */
+export async function partageDesRacines(ctx: Pick<ContexteDeTache, 'creds' | 'journal'>): Promise<Record<string, Droits>> {
+  const base = baseSis();
+  const domaine = ctx.creds.username.split('@')[1] ?? '';
+  // À qui le dossier se lit : les promotions de l'année, les professeurs, la direction.
+  const { fuseau } = await lireLaConfiguration(base);
+  const annee = anneeScolaire(jourDuCentre(new Date(), fuseau));
+  const lesClasses = await base
+    .select({ adresseGroupe: classes.adresseGroupe, annee: classes.annee })
+    .from(classes)
+    .where(and(eq(classes.annee, annee), isNotNull(classes.adresseGroupe)));
+  const groupes = [...new Set(lesClasses.map((c) => groupeDePromotion(c.adresseGroupe as string, c.annee))), GROUPE_PROFS, GROUPE_DIRECTION];
+  const moi = ctx.creds.username.toLowerCase();
+  const ids = await principaux(ctx.creds, [moi, ...groupes.map((g) => `${g}@${domaine}`)]);
+  const titulaire = ids.get(moi);
+  if (!titulaire) throw new Error(`${moi} est introuvable dans l'annuaire.`);
+  const partage: Record<string, Droits> = { [titulaire]: TOUT };
+  for (const g of groupes) {
+    const p = ids.get(`${g}@${domaine}`);
+    if (p) partage[p] = LECTURE;
+    else ctx.journal(`! groupe inconnu : ${g}@${domaine}`);
+  }
+
+  return partage;
 }

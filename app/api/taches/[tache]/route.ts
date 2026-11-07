@@ -1,3 +1,4 @@
+import { partages } from '@/lib/taches/partages';
 import { correctifsDesGroupes, emploisDuTemps, republierLesCalendriers } from '@/lib/taches/calendriers';
 import { timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
@@ -71,6 +72,8 @@ const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   // Les calendriers de chacun (0.03.8) : un correctif par groupe chez diffuseur@.
   'correctifs': correctifsDesGroupes,
   'emplois-du-temps': emploisDuTemps,
+  // Le relevé des partages du Drive du centre (0.42, lots 5 et 6) : il lit, il n'écrit rien.
+  'partages': partages,
 };
 
 function secretValide(recu: string | null): boolean {

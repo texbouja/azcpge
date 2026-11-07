@@ -138,6 +138,22 @@ export async function tousLesNoeuds(creds: StalwartCredentials, accountId: strin
   return noeuds;
 }
 
+/** Un nœud et son partage propre. */
+export interface NoeudPartage extends Noeud {
+  shareWith?: Record<string, Droits> | null;
+}
+
+/** **Tous les nœuds d'un compte, avec leur partage propre** (0.42, lot 5) : de quoi relever les partages d'un seul appel. */
+export async function noeudsEtPartages(creds: StalwartCredentials, accountId: string): Promise<{ noeuds: NoeudPartage[]; incomplete: boolean }> {
+  const { noeuds, incomplete } = await lireTousLesNoeuds<NoeudPartage>(
+    (appels) => appel(creds, appels),
+    accountId,
+    ['name', 'parentId', 'blobId', 'shareWith'],
+    await bornesDuServeur(creds)
+  );
+  return { noeuds, incomplete: !!incomplete };
+}
+
 /** Le partage propre de quelques nœuds. */
 export async function lirePartages(
   creds: StalwartCredentials,

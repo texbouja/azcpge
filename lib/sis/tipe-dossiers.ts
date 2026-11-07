@@ -39,7 +39,7 @@ async function retenir(base: Base, cle: string, noeud: string) {
   await base.insert(lmsDossiers).values({ cle, noeud }).onConflictDoUpdate({ target: lmsDossiers.cle, set: { noeud } });
 }
 
-interface Contexte {
+export interface Contexte {
   creds: StalwartCredentials;
   lmsId: string;
   domaine: string;
@@ -55,7 +55,7 @@ async function contexte(domaine: string): Promise<Contexte | null> {
 }
 
 /** Le partage voulu du dossier d'un élève : lui, son encadrant, la direction, le centre. */
-async function partageVoulu(ctx: Contexte, eleve: string, encadrant: string | null): Promise<Record<string, Droits>> {
+export async function partageVoulu(ctx: Contexte, eleve: string, encadrant: string | null): Promise<Record<string, Droits>> {
   const direction = `${GROUPE_DIRECTION}@${ctx.domaine}`;
   const ids = await principaux(ctx.creds, [ctx.creds.username, eleve, direction, ...(encadrant ? [encadrant] : [])]);
   const partage: Record<string, Droits> = {};
@@ -71,7 +71,7 @@ async function partageVoulu(ctx: Contexte, eleve: string, encadrant: string | nu
 }
 
 /** L'élève et son encadrant, par leurs adresses. */
-async function adressesDuSujet(base: Base, eleveId: string, annee: string): Promise<{ eleve: string; encadrant: string | null } | null> {
+export async function adressesDuSujet(base: Base, eleveId: string, annee: string): Promise<{ eleve: string; encadrant: string | null } | null> {
   const [e] = await base.select({ email: personnes.email }).from(personnes).where(eq(personnes.id, eleveId)).limit(1);
   if (!e) return null;
   const [s] = await base

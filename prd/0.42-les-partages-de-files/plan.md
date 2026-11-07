@@ -323,6 +323,10 @@ qu'avec elle.
    l'arbre de 0.20.8 se retire.
 5. **Le calcul unique** (§ 3, 1) : la fonction par genre de nœud, éprouvée
    contre le relevé du lot 1 ; les écrivains y passent un à un.
+   *7 nov.* — d'abord à blanc : la tâche `partages` relève, règle par
+   règle, le partage voulu contre le partage posé, et les nœuds partagés
+   que rien n'explique ; elle n'écrit rien. Les règles sont celles des
+   écrivains, appelées telles quelles.
 6. **La réconciliation** (§ 3, 2) : à blanc, puis pour de vrai.
 7. **Les mesures sur Stalwart** (§ 3, 3 à 5) : groupes, portes — un compte
    personnel partagé à un groupe, vu par un membre aussitôt ou non —,

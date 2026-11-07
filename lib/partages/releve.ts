@@ -1,0 +1,178 @@
+import { eq, inArray, isNotNull } from 'drizzle-orm';
+import { lmsDossiers, lmsPieces, lmsPublications, personnes } from '@/db/schema';
+import { LECTURE, noeudsEtPartages, TOUT, type Droits, type NoeudPartage } from '@/lib/lms/fichiers';
+import { estVisible, partageDe, principaux, type Contexte } from '@/lib/lms/publications';
+import { enLecture } from '@/lib/lms/archives';
+import { DOSSIER_DU_CAHIER } from '@/lib/lms/cahier-pieces';
+import { GROUPE_DIRECTION } from '@/lib/lms/groupes';
+import { adressesDuSujet, partageVoulu } from '@/lib/sis/tipe-dossiers';
+import { partageDesRacines } from '@/lib/taches/racine-partagee';
+import { CLE_RACINE as RACINE_DES_PROGRAMMES } from '@/lib/taches/programmes-dans-fichiers';
+import { CLE_RACINE as RACINE_DES_TEMOIGNAGES } from '@/lib/lms/temoignages';
+import { CLE_RACINE as RACINE_DES_SUJETS } from '@/lib/lms/sujets';
+import { comparer, memePartage, type Ecart, type Mode } from '@/lib/partages/comparer';
+
+/**
+ * **Le relevé des partages du Drive du centre** (0.42, lots 5 et 6) — pour
+ * chaque nœud que la base explique, le partage que sa règle veut, comparé à
+ * celui qui est posé ; pour les autres nœuds partagés, s'ils ont recopié
+ * celui de leur parent (ce que Stalwart fait à la création), ou si rien ne
+ * les explique. **Il lit, il n'écrit rien.**
+ *
+ * Les règles sont celles des écrivains, appelées telles quelles : le
+ * partage d'une publication (`partageDe`), d'une archive (`enLecture`), d'un
+ * dossier TIPE (`partageVoulu`), d'une racine du Mur (`partageDesRacines`) ;
+ * les dossiers que l'arborescence pose ; `Colles` ouvert à la direction ; le
+ * cahier de textes.
+ */
+
+export interface Constat {
+  noeud: string;
+  chemin: string;
+  regle: string;
+  ecart: Ecart | null;
+  erreur?: string;
+}
+
+export interface Releve {
+  noeuds: number;
+  partages: number;
+  constats: Constat[];
+  recopies: number;
+  sansRegle: Array<{ noeud: string; chemin: string; partage: Record<string, Droits> }>;
+  incomplet: boolean;
+}
+
+/** Le chemin d'un nœud, depuis la racine du compte. */
+function cheminsDe(noeuds: NoeudPartage[]): (id: string) => string {
+  const parId = new Map(noeuds.map((n) => [n.id, n]));
+  const memo = new Map<string, string>();
+  const chemin = (id: string): string => {
+    const connu = memo.get(id);
+    if (connu !== undefined) return connu;
+    const n = parId.get(id);
+    const c = !n ? `?${id}` : n.parentId ? `${chemin(n.parentId)}/${n.name}` : n.name;
+    memo.set(id, c);
+    return c;
+  };
+  return chemin;
+}
+
+/** Un nœud et tout ce qu'il contient, dossiers seuls si `dossiers`. */
+function sousArbre(noeuds: NoeudPartage[], racine: string, dossiers = false): string[] {
+  const enfants = new Map<string, NoeudPartage[]>();
+  for (const n of noeuds) if (n.parentId) enfants.set(n.parentId, [...(enfants.get(n.parentId) ?? []), n]);
+  const ids = [racine];
+  for (let i = 0; i < ids.length; i++) for (const n of enfants.get(ids[i]) ?? []) if (!dossiers || !n.blobId) ids.push(n.id);
+  return ids;
+}
+
+export async function releverLesPartages(ctx: Contexte, journal: (ligne: string) => void): Promise<Releve> {
+  const { noeuds, incomplete } = await noeudsEtPartages(ctx.creds, ctx.lmsId);
+  const parId = new Map(noeuds.map((n) => [n.id, n]));
+  const chemin = cheminsDe(noeuds);
+  const constats: Constat[] = [];
+  const expliques = new Set<string>();
+
+  const constater = (noeud: string, regle: string, voulu: Record<string, Droits>, mode: Mode) => {
+    const n = parId.get(noeud);
+    if (!n || expliques.has(noeud)) return;
+    expliques.add(noeud);
+    constats.push({ noeud, chemin: chemin(noeud), regle, ecart: comparer(voulu, n.shareWith, mode) });
+  };
+  const echouer = (noeud: string, regle: string, error: unknown) => {
+    if (!parId.has(noeud)) return;
+    expliques.add(noeud);
+    constats.push({ noeud, chemin: chemin(noeud), regle, ecart: null, erreur: error instanceof Error ? error.message : String(error) });
+  };
+
+  const direction = `${GROUPE_DIRECTION}@${ctx.domaine}`;
+  const moi = ctx.creds.username.toLowerCase();
+
+  // Les publications et leurs pièces : la règle de `partageDe`, rabattue en lecture pour une archive.
+  const publications = await ctx.base.select().from(lmsPublications).where(isNotNull(lmsPublications.dossier));
+  const pieces = publications.length
+    ? await ctx.base.select({ publicationId: lmsPieces.publicationId, noeud: lmsPieces.noeud }).from(lmsPieces).where(inArray(lmsPieces.publicationId, publications.map((p) => p.id)))
+    : [];
+  for (const pub of publications) {
+    const dossier = pub.dossier as string;
+    try {
+      const archive = !!pub.partageArchiveLe;
+      const { shareWith: duDossier } = await partageDe(ctx, pub, estVisible(pub));
+      const { shareWith: desPieces } = await partageDe(ctx, pub, false);
+      constater(dossier, archive ? 'archive' : 'publication', archive ? enLecture(duDossier) : duDossier, 'exact');
+      for (const p of pieces.filter((x) => x.publicationId === pub.id)) constater(p.noeud, archive ? 'pièce d’archive' : 'pièce', archive ? enLecture(desPieces) : desPieces, 'exact');
+    } catch (error) {
+      echouer(dossier, 'publication', error);
+    }
+  }
+
+  // Les dossiers que l'arborescence et les tâches retiennent.
+  const retenus = await ctx.base.select().from(lmsDossiers);
+  const adresses = new Set<string>([moi, direction]);
+  for (const { cle } of retenus) {
+    const [genre, reste] = [cle.split(':')[0], cle.slice(cle.indexOf(':') + 1)];
+    if (genre === 'professeur') adresses.add(reste.toLowerCase());
+    if (genre === 'espace' || genre === 'porte') adresses.add(`${reste}@${ctx.domaine}`.toLowerCase());
+  }
+  const ids = await principaux(ctx.creds, [...adresses]);
+  const id = (adresse: string) => ids.get(adresse.toLowerCase());
+  const idDirection = id(direction);
+
+  for (const { cle, noeud } of retenus) {
+    const genre = cle.split(':')[0];
+    const reste = cle.slice(genre.length + 1);
+    try {
+      if (genre === 'professeur') {
+        const prof = id(reste);
+        if (prof) constater(noeud, 'dossier de professeur', { [prof]: TOUT }, 'exact');
+        // `Colles` et ses dossiers, ouverts à la direction (0.20.8).
+        const colles = noeuds.find((n) => n.parentId === noeud && n.name === 'Colles' && !n.blobId);
+        if (colles && idDirection) for (const d of sousArbre(noeuds, colles.id, true)) constater(d, 'colles', { [idDirection]: LECTURE }, 'inclus');
+        // Le cahier de textes de chaque classe : le professeur et la direction.
+        if (prof && idDirection)
+          for (const matiere of noeuds.filter((n) => n.parentId === noeud && !n.blobId))
+            for (const cahier of noeuds.filter((n) => n.parentId === matiere.id && n.name === DOSSIER_DU_CAHIER))
+              for (const classe of noeuds.filter((n) => n.parentId === cahier.id && !n.blobId)) constater(classe.id, 'cahier de textes', { [prof]: TOUT, [idDirection]: LECTURE }, 'exact');
+      } else if (genre === 'espace') {
+        const groupe = id(`${reste}@${ctx.domaine}`);
+        if (groupe) constater(noeud, 'espace commun', { [groupe]: TOUT }, 'exact');
+      } else if (genre === 'porte') {
+        const groupe = id(`${reste}@${ctx.domaine}`);
+        const titulaire = id(moi);
+        if (groupe && titulaire) constater(noeud, 'porte', { [titulaire]: TOUT, [groupe]: LECTURE }, 'exact');
+      } else if (genre === 'tipe') {
+        const [adresse, annee] = [reste.slice(0, reste.lastIndexOf(':')), reste.slice(reste.lastIndexOf(':') + 1)];
+        const [eleve] = await ctx.base.select({ id: personnes.id }).from(personnes).where(eq(personnes.email, adresse)).limit(1);
+        const qui = eleve ? await adressesDuSujet(ctx.base, eleve.id, annee) : null;
+        if (qui) {
+          const voulu = await partageVoulu(ctx, qui.eleve, qui.encadrant);
+          for (const d of sousArbre(noeuds, noeud)) constater(d, 'TIPE', voulu, 'exact');
+        }
+      } else if (cle === RACINE_DES_PROGRAMMES || cle === RACINE_DES_TEMOIGNAGES || cle === RACINE_DES_SUJETS) {
+        constater(noeud, 'racine du Mur', await partageDesRacines({ creds: ctx.creds, journal }), 'inclus');
+      }
+    } catch (error) {
+      echouer(noeud, genre, error);
+    }
+  }
+
+  // Le reste : recopié du parent, ou sans règle.
+  let recopies = 0;
+  const sansRegle: Releve['sansRegle'] = [];
+  for (const n of noeuds) {
+    if (expliques.has(n.id) || !n.shareWith || !Object.keys(n.shareWith).length) continue;
+    const parent = n.parentId ? parId.get(n.parentId) : null;
+    if (parent && memePartage(n.shareWith, parent.shareWith)) recopies++;
+    else sansRegle.push({ noeud: n.id, chemin: chemin(n.id), partage: n.shareWith });
+  }
+
+  return {
+    noeuds: noeuds.length,
+    partages: noeuds.filter((n) => n.shareWith && Object.keys(n.shareWith).length).length,
+    constats,
+    recopies,
+    sansRegle,
+    incomplet: incomplete
+  };
+}
