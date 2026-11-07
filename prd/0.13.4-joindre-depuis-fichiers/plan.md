@@ -33,3 +33,7 @@ qu'un écran sait recevoir, rien d'autre. Toujours **20 Mo** au plus.
 | lot | | ce qui se montre |
 | --- | --- | --- |
 | 1 | la porte et le formulaire | les formats des pièces ; *Depuis Fichiers* dans une publication ; poste et téléphone |
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« la mise en ligne, la vérification au poste et au téléphone ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
