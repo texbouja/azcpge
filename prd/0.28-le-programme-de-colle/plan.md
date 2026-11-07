@@ -129,3 +129,7 @@ n'ont jamais vu. Elle attend le mot de Sadik :
 
 Reste : une vraie publication par Sadik (MP2, mathématiques) — l'avis reçu
 par un élève et par un colleur — et la ligne de crontab.
+
+## Clôture
+
+**Clos le 7 nov. 2026.** Ce qui restait (« une vraie publication par Sadik (avis reçu par un élève et un colleur) ; la ligne de crontab du rappel ») : le rappel du programme, et sa ligne de crontab, sont retirés depuis le 7 oct. : *Mes tâches* porte l'échéance (0.29.2, `43c6fbde7`) ; la publication réelle était une recette, levée par Sadik.
