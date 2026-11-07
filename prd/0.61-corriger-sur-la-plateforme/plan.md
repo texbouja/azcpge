@@ -81,3 +81,7 @@ lecture pour tous, en écriture pour qui en a le droit (sisadmin@).
 | 3 — l'écran lit *Files* | la lecture de la copie, sa mémoire, son repli sur le dépôt ; *Programmes* et *Témoignages* |
 | 4 — corriger depuis l'écran | *Voir dans l'éditeur* sur la carte d'une planche |
 | 5 — la recette | sisadmin@ corrige une planche et un programme ; l'écran le montre ; la nuit (à blanc) le garde |
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« sisadmin@ corrige une planche et un programme ; l'écran le montre ; la nuit le garde ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
