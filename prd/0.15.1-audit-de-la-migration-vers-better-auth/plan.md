@@ -93,3 +93,7 @@ semblait décalée de deux heures.
 Reste : une notification réellement reçue sur un téléphone (0.15, lot 16) ;
 la connexion Google, quand elle viendra (0.15, lot 13), devra dire le choix
 *Rester connecté* — son retour passe par une redirection, sans en-tête.
+
+## Clôture
+
+**Clos le 7 nov. 2026.** Ce qui restait (« une notification réellement reçue sur un téléphone ; le choix « Rester connecté » pour Google, quand Google viendra ») : la notification reçue sur un téléphone était une recette, levée par Sadik ; « Rester connecté » pour Google ira au chantier qui ouvrira la connexion par Google.
