@@ -60,3 +60,7 @@ direction. Deux couches, deux réponses.
 - Ouvrir *Fichiers* à un collègue qui enseigne la même matière dans la même
   classe : le LMS le lui permet, *Fichiers* non. Plus étroit n'est pas un
   écart de confidentialité.
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« basculer, puis le voir au téléphone ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
