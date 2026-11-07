@@ -30,3 +30,7 @@ corrigeait pas non plus : il fallait tout reproposer.
 | --- | --- |
 | 1 — **modifier** | `PUT /api/lms/sujets/propositions/[id]` ; *Modifier* et le formulaire rempli ; le texte dans l'éditeur |
 | 2 — **recette** | au téléphone : modifier une proposition en attente, puis une renvoyée |
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« bascule, recette au téléphone ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
