@@ -1,15 +1,17 @@
 import { baseSis } from '@/db/client';
 import { trouverLeCompteLms } from '@/lib/lms/arborescence';
 import { nomsDesPrincipaux } from '@/lib/lms/publications';
-import { nomDesDroits } from '@/lib/partages/comparer';
+import { modifier } from '@/lib/lms/fichiers';
+import { nomDesDroits, repare } from '@/lib/partages/comparer';
 import { releverLesPartages } from '@/lib/partages/releve';
 import type { ContexteDeTache } from '@/lib/taches/contexte';
 
 /**
- * **Le relevé des partages** (0.42, lots 5 et 6) — règle par règle, les
- * nœuds conformes et les écarts ; les nœuds partagés que rien n'explique.
- * Il n'écrit rien, `pour-de-vrai` ou non : la correction viendra quand le
- * relevé aura été lu (lot 6, pour de vrai).
+ * **Le relevé des partages, et leur réparation** (0.42, lots 5 et 6) —
+ * règle par règle, les nœuds conformes et les écarts ; les nœuds partagés
+ * que rien n'explique. `pour-de-vrai` répare les écarts : ce qui manque
+ * s'ajoute, les droits voulus se rétablissent ; ce qui est en trop reste,
+ * et se dit.
  */
 export async function partages(ctx: ContexteDeTache): Promise<number> {
   const base = baseSis();
@@ -44,6 +46,15 @@ export async function partages(ctx: ContexteDeTache): Promise<number> {
     ctx.journal(`~ ${c.regle} · ${c.chemin} : ${parties.join(' ; ')}`);
   }
   for (const s of r.sansRegle) ctx.journal(`? ${s.chemin} : ${Object.entries(s.partage).map(([i, d]) => `${nom(i)} (${nomDesDroits(d)})`).join(', ')}`);
+
+  const aReparer = r.constats.filter((c) => c.ecart && (c.ecart.manquants.length || c.ecart.differents.length));
+  if (ctx.pourDeVrai && aReparer.length) {
+    for (let i = 0; i < aReparer.length; i += 50) {
+      const lot = aReparer.slice(i, i + 50);
+      await modifier(ctx.creds, lmsId, Object.fromEntries(lot.map((c) => [c.noeud, { shareWith: repare(c.voulu, c.pose, c.ecart!) }])));
+    }
+    ctx.journal(`= réparés : ${aReparer.length}`);
+  } else if (aReparer.length) ctx.journal(`= à réparer : ${aReparer.length} (à blanc)`);
 
   return r.constats.filter((c) => c.ecart || c.erreur).length + r.sansRegle.length;
 }

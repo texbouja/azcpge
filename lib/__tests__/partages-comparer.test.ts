@@ -24,3 +24,13 @@ describe('comparer un partage (0.42, lot 5)', () => {
     expect([TOUT, ECRITURE, LECTURE].map(nomDesDroits)).toEqual(['tout', 'écriture', 'lecture']);
   });
 });
+
+describe('réparer un partage (0.42, lot 6)', () => {
+  it('ajoute ce qui manque, rétablit les droits, garde ce qui est en trop', async () => {
+    const { repare } = await import('@/lib/partages/comparer');
+    const voulu = { a: TOUT, b: ECRITURE };
+    const pose = { a: LECTURE, x: LECTURE };
+    const ecart = comparer(voulu, pose, 'exact')!;
+    expect(repare(voulu, pose, ecart)).toEqual({ a: TOUT, b: ECRITURE, x: LECTURE });
+  });
+});

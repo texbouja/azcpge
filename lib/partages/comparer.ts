@@ -42,3 +42,15 @@ export function nomDesDroits(d: Droits): string {
   if (d.mayModifyContent || d.mayAddChildren) return 'écriture';
   return d.mayRead ? 'lecture' : 'aucun';
 }
+
+/**
+ * **Le partage réparé** (0.42, lot 6) : le posé, plus ce qui manque, et les
+ * droits voulus là où ils diffèrent. Une entrée « en trop » reste : c'est
+ * peut-être l'auteur qui l'a posée dans *Files* (§ 3, 6) ; le relevé la dit,
+ * la réparation ne la retire pas. Pur.
+ */
+export function repare(voulu: Record<string, Droits>, pose: Record<string, Droits> | null | undefined, ecart: Ecart): Record<string, Droits> {
+  const r = { ...(pose ?? {}) };
+  for (const id of [...ecart.manquants, ...ecart.differents]) r[id] = voulu[id];
+  return r;
+}
