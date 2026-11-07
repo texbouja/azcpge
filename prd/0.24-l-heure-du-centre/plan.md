@@ -52,3 +52,7 @@ s'y croit à 22 h 08 ; iPhone 13 et poste ; comptes jetables détruits.
 | --- | --- | --- |
 | séance flottante de 8 h à 9 h 30, vue *Jour* | 08:00 – 09:30 | 08:00 – 09:30 |
 | publication et commentaire de la même minute | 21:08 · 21:08 | 21:08 · 21:08 |
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« vérifier au téléphone, semaine du 2 nov. ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
