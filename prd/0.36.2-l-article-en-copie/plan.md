@@ -84,6 +84,12 @@ Mur le retire. Plus de bouton *Brouillon* (Sadik, 1ᵉʳ nov.) : un article
 se publie, puis se réédite et s'enregistre. Un brouillon d'avant reste à
 son auteur, qui le publie ou le retire.
 
+**Confirmé le 7 nov.** (0.42, § 2.2) : le Mur est à la plateforme, ses
+articles comme ses annonces ; ce qui y paraît ne se retire plus par son
+auteur. La copie fait foi, dans le compte `lms`. Depuis 0.36.3, un article
+neuf redevient brouillon le temps d'être écrit — l'enregistrement
+automatique l'exige ; le bouton *Brouillon* ne revient pas.
+
 ## 7. Le sujet de concours, mis en conformité
 
 Sadik, 1ᵉʳ nov. : les sujets suivent le même principe — la proposition

@@ -100,12 +100,10 @@ Mes publications
 │   │   └── <titre> ─ ses pièces jointes, ses documents créés dans la plateforme
 │   └── Activités
 │       └── <activité> ─ …
-└── Mur
-    ├── Articles du blog
-    │   └── <titre> ─ …
-    └── Sujets de concours
-        └── <titre> ─ …
 ```
+
+Le Mur n'y entre pas : ce qui y paraît est à la plateforme (Sadik, 7 nov.,
+ci-dessous).
 
 **Un vrai dossier, chez l'auteur** (Sadik, 3 nov. : « le but est que
 l'auteur puisse éditer depuis *Files*, la mise à jour se faisant
@@ -130,11 +128,17 @@ le met en œuvre, avec ces mots. Ce qu'il renverse :
 
 - `confier` (0.20) ne transmet plus d'office les publications d'un
   professeur qui part : seulement s'il le veut ;
-- « un article publié ne peut plus être retiré par son auteur » (0.36.2) ;
-- la copie d'un article qui fait foi (0.36.2) : c'est le fichier de l'auteur
-  qui fait foi.
+Elle ne vaut que pour **le LMS**. Sadik, 7 nov. : « le prof est *tenu* de
+publier des documents pédagogiques pour les élèves mais il conserve le
+choix de ne pas laisser la direction y accéder. Le Mur est un espace de
+publication non obligatoire et tout ce qui y entre doit se faire par choix
+mais ne peut plus être retiré. » Les articles, les tutoriels et les
+annonces du Mur sont **à la plateforme** : leur auteur les réédite, il ne
+les retire pas ; qui tient le Mur les retire. La règle de 0.36.2 tient — la
+copie de l'article dans le compte `lms` fait foi, la base en garde le
+reflet.
 
-**Supprimer depuis le LMS ou le Mur** envoie la publication, son dossier
+**Supprimer depuis le LMS** envoie la publication, son dossier
 compris, à **la corbeille, 30 jours** (Sadik, 3 nov.) ; l'auteur l'y
 reprend. **Supprimer dans *Files*** est le geste de l'auteur sur ses
 fichiers : Stalwart 0.16.24 n'a pas de corbeille, il est sans retour — la
@@ -161,7 +165,7 @@ montre ; *Files* ne lit du compte `lms` que leurs sous-arbres
 
 ### 2.4 Une publication a son dossier, et son texte est un fichier
 
-Sadik, 3 nov. : « Une publication dans LMS ou Mur, basée sur du contenu
+Sadik, 3 nov. (le Mur en sort le 7 nov., § 2.2) : « Une publication dans LMS ou Mur, basée sur du contenu
 éditable dans la plateforme (markdown), doit pouvoir s'adosser sur un
 fichier physique au lieu de résider entièrement dans la base et donc n'être
 éditable que dans son écran. Une publication a son dossier, logé là où il
@@ -175,15 +179,15 @@ faut, partagé par son auteur avec tout le public qu'il désigne
 | description d'une publication du LMS | 25 | 3 497 | aucun |
 | texte d'une annonce du Mur | 10 | 10 538 | aucun |
 | planche de colle | 230 | 155 660 | aucun — **reste en base** (Sadik, 3 nov. : agrégations, exports PDF de centaines de planches) |
-| article du blog, tutoriel | 15 | 214 765 | **une copie qui fait foi** (0.36.2) ; la colonne en est le reflet, pour la recherche |
+| article du blog, tutoriel | 15 | 214 765 | **une copie qui fait foi** (0.36.2), dans le compte `lms` ; la colonne en est le reflet, pour la recherche — **reste ainsi** : le Mur est à la plateforme (§ 2.2) |
 | document publié (0.32.5) | — | — | un `.md` de *Contenu*, chez l'auteur |
 | messages d'un fil, objectifs d'une activité | 44, 159 | — | aucun — ce ne sont pas des publications |
 
-**Le modèle** : une publication du LMS ou du Mur a **un dossier**, dans
+**Le modèle** : une publication du LMS a **un dossier**, dans
 *Mes publications* de son auteur (§ 2.2), partagé au public qu'il désigne — classes, activités, personnes,
 ou, implicitement, la direction (0.20.7) ; son texte est **un fichier
 Markdown de ce dossier**, qui fait foi ; ses pièces y sont à côté. L'écran
-du LMS ou du Mur rend ce fichier ; *Files* l'ouvre dans l'éditeur Markdown ;
+du LMS rend ce fichier ; *Files* l'ouvre dans l'éditeur Markdown ;
 l'un et l'autre écrivent le même fichier.
 
 **À l'épreuve des autres dispositions du chantier :**
@@ -192,8 +196,8 @@ l'un et l'autre écrivent le même fichier.
 | --- | --- | --- |
 | *Files* ne montre que les partages explicites (§ 2.1) | le dossier d'une publication **est** un partage explicite de son auteur : il se montre à son public, sous *Partagés avec moi*, rangé par propriétaire. Le défaut de 0.20.8 (des dossiers sans nom de qui) disparaît avec le rangement par propriétaire, non avec le silence | tranché : montré (§ 2.3) |
 | la vitesse (§ 4) | un élève lira, dans le Drive du centre, les dossiers de ses publications : plus qu'une liste fermée de trois racines, moins que 752 nœuds ; l'écran du LMS lit un fichier à chaque vue | la liste gardée et `FileNode/changes` valent pour les deux ; le socle garde le rendu d'un fichier par son `blobId` |
-| la limite de 32 destinataires (§ 3) | « tout le public qu'il désigne » : une activité de plus de ≈ 29 élèves, ou une annonce à des personnes, ne tient pas élève par élève | **préalable** : le groupe Stalwart par activité (§ 3, 3) passe avant la bascule du Mur |
-| le Mur sert ses fichiers par le socle, sans partage (0.66) | le Mur passe au modèle du LMS : un dossier par annonce et par article, chez son auteur, partagé à son public | tranché : chez l'auteur (§ 2.2) |
+| la limite de 32 destinataires (§ 3) | « tout le public qu'il désigne » : une activité de plus de ≈ 29 élèves, ou une annonce à des personnes, ne tient pas élève par élève | **préalable** : le groupe Stalwart par activité (§ 3, 3) passe avant la bascule des publications d'activité ; le Mur n'en dépend plus (§ 2.2) |
+| le Mur sert ses fichiers par le socle, sans partage (0.66) | rien : le Mur garde son modèle | tranché (Sadik, 7 nov.) : **le Mur reste à la plateforme**, ses fichiers servis par le socle (0.66) ; il ne passe pas chez l'auteur |
 | le calcul unique (§ 3, 1) | « partagé par son auteur » : le partage voulu se calcule de la base, comme pour le LMS, et s'écrit au nom de l'auteur | tranché |
 | la corbeille (§ 3, 7) | supprimer dans *Files* ôte la publication de la plateforme | tranché : c'est le droit de l'auteur (§ 2.2) ; le LMS montre « retirée par son auteur » à qui l'avait, sans rien garder ; supprimer au LMS va à la corbeille, 30 jours |
 | deux éditeurs, un fichier | l'écran et *Files* écrivent le même `.md` ; sans verrou, le dernier l'emporte | l'enregistrement compare le `blobId` lu à celui du serveur ; un écart refuse et le dit |
@@ -245,8 +249,9 @@ on y écrit. Ce qui ne va pas, relevé dans les chantiers et l'audit :
    *Files*. Le calcul n'écrit que les entrées qu'il tient (le public
    désigné au LMS ou au Mur) et garde celles que l'auteur a posées ; la
    fenêtre de partage de *Files* distingue les deux.
-7. **Supprimer garde** : une publication supprimée au LMS ou au Mur va à la
-   corbeille, 30 jours, et se rétablit (Sadik, 3 nov.).
+7. **Supprimer garde** : une publication supprimée au LMS va à la
+   corbeille, 30 jours, et se rétablit (Sadik, 3 nov.). Au Mur, l'auteur
+   ne retire rien ; qui tient le Mur retire, et rétablit (§ 2.2).
 
 Chaque changement de cette section touche des droits en production : il se
 fait **par étape nommée, sauvegarde d'abord, relevé avant et après**, et
@@ -272,7 +277,8 @@ aucun appel. Voir d'abord ce que Bulwark amont a fait depuis notre fourche
 
 - **Stalwart, gardien des accès** : les écrans du LMS et du Mur lisent par
   leurs partages ; un changement du § 3 ne leur ôte aucun accès voulu.
-- **Les fichiers** : aucun ne se déplace, ne se recopie ni ne se supprime ;
+- **Les fichiers** : aucun ne se déplace, ne se recopie ni ne se supprime
+  hors du lot 10, qui copie, vérifie, puis efface dans un passage à part ;
   les dix orphelins de l'audit (§ 2) restent où ils sont, à Sadik de dire.
 
 ## 6. Les questions
@@ -296,10 +302,11 @@ chez son auteur, qui peut le supprimer (§ 2.2) ; les planches de colle
 restent en base ; la recherche combine Stalwart et la base, pour qui a le
 droit de voir ; la corbeille garde 30 jours.
 
-**La règle de 0.36.2 tombe** (Sadik, 3 nov.) : « c'était effectivement une
-mauvaise décision vu l'évolution des opinions ». Un article du blog, un
-tutoriel vivent chez leur auteur comme une publication du LMS ; ni copie qui
-fasse foi, ni interdiction de retirer.
+**La règle de 0.36.2** : la réponse du 3 nov. (« c'était effectivement une
+mauvaise décision vu l'évolution des opinions ») portait sur les cours ; le
+plan l'avait étendue au blog. **Sadik, 7 nov.** : elle tombe pour le LMS,
+elle tient pour le Mur — articles, tutoriels, annonces sont à la
+plateforme, et ne se retirent pas par leur auteur (§ 2.2).
 
 ## 7. Les lots
 
@@ -327,7 +334,7 @@ qu'avec elle.
 10. **Chez l'auteur** (§ 2.2, 2.4) : la disposition juridique dans
     `FOUNDATIONS.md` ; le code qui lit les deux formes ; puis, par migration
     nommée, chaque publication dans *Mes publications* de son auteur, son
-    texte en fichier — LMS d'abord, le Mur après le groupe par activité ;
+    texte en fichier — le LMS seul, le Mur restant à la plateforme ;
     l'original effacé dans un passage à part, la copie vérifiée.
 11. **L'épreuve** : élève, professeur, colleur, direction ; au poste et au
     téléphone ; chaque écran du LMS et du Mur relu ; la mesure du lot 1

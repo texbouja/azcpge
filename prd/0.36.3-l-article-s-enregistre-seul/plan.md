@@ -25,6 +25,12 @@ la version publiée. »
   titre, de résumé et de texte (*Gardé sur cet appareil*), puis devient un
   brouillon de la plateforme, visible de son auteur seul.
 
+## Où vit l'article
+
+À la plateforme (Sadik, 7 nov., 0.42 § 2.2) : sa copie dans le compte
+`lms` fait foi (0.36.2), et seule la fenêtre du blog l'écrit — ni *Files*,
+ni un second éditeur. La version en édition n'a donc pas de concurrent.
+
 ## Ce qu'on ne fait pas
 
 - Les pièces jointes partent toujours à la publication.

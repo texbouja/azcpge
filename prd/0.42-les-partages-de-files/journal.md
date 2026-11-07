@@ -109,3 +109,20 @@ depuis son poste. La poussée ne couvre que le compte personnel (SSE) ;
 les comptes partagés ne s'y annoncent pas. D'où : une liste vérifiée il y a
 moins de 30 s sert sans appel ; ses propres `FileNode/set` et `/copy`, la
 poussée et *Actualiser* l'oublient ; les comptes se lisent en parallèle.
+
+## 7 nov. 2026 — le Mur reste à la plateforme
+
+**Contradiction — la règle de 0.36.2, étendue à tort.** Le 3 nov., la
+question demandait si la règle tombait « aussi pour les articles du blog et
+les tutoriels » ; la réponse argumentait sur les cours (« un prof n'est pas
+obligé de fournir son cours à la direction »), et le plan l'a étendue au
+blog. Ni le code ni le plan de 0.36.2 n'avaient suivi : l'auteur d'un
+article publié ne le retire pas.
+
+**Question — réponse** (Sadik, 7 nov.) : « le prof est tenu de publier des
+documents pédagogiques pour les élèves mais il conserve le choix de ne pas
+laisser la direction y accéder. Le Mur est un espace de publication non
+obligatoire et tout ce qui y entre doit se faire par choix mais ne peut plus
+être retiré. » Les articles, les tutoriels et les annonces sont à la
+plateforme ; la copie de l'article dans le compte `lms` fait foi (0.36.2,
+gardée telle quelle plutôt que la base). Le lot 10 ne porte plus que le LMS.

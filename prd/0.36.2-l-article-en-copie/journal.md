@@ -35,3 +35,15 @@ jusque-là — est déjà le sien.
 valide écrirait au nom de l'auteur, contre la règle « seul le propriétaire
 écrit » (12 oct.). La correction part avec la publication, et la fiche
 corrigée reste à la proposition.
+
+## 7 nov. 2026
+
+**Contradiction — le plan de 0.42 tenait la règle pour tombée.** Il
+l'avait étendue au blog d'une réponse qui portait sur les cours. Sadik,
+7 nov. : le Mur est à la plateforme ; la règle tient, la copie aussi
+(journal de 0.42).
+
+**Contradiction — le reste du lot 7 était périmé.** La migration 0163 est
+passée, la reprise aussi : les seize articles et tutoriels ont leur copie,
+aucun n'est plus lié à Contenu. La colonne `document` n'est plus écrite ;
+quatre routes la lisent encore en repli.
