@@ -32,3 +32,7 @@ Migration **0168**, additive, passée **avant** la bascule qui la lit.
    (`/api/lms/cours`) la porte.
 2. **La modale** — le champ Objectifs, en mode professeur.
 3. **La carte** — barre et corps, au bureau et au téléphone.
+
+## Clôture
+
+**Clos le 7 nov. 2026, sans recette.** Ce qui restait (« le rendu des objectifs, à la première activité qui en porte ») était une recette ; Sadik la lève : le code est en ligne depuis, et l'usage en tient lieu.
