@@ -28,13 +28,15 @@ describe('LMS — la barre latérale selon le rôle', () => {
     expect(s[1].entrees[0].href).toBe('/lms/cours/MPSI1-2025-2026/maths');
   });
 
-  it('le professeur voit ses cours et son cahier de textes, puis ses espaces communs', () => {
+  it('le professeur voit ses cours, son cahier de textes et sa corbeille, puis ses espaces communs', () => {
     const cours = [c('2026-2027', 'MP1', 'MP', 'Maths'), c('2026-2027', 'MP2', 'MP', 'Maths')];
     const donnees: DonneesLms = { ...base, annees: ['2026-2027'], publier: true, cours, espaces: espacesDuProfesseur(cours) };
     const s = monterLaBarre(donnees, '2026-2027', libelles);
     expect(s.map((x) => x.titre)).toEqual(['Mes cours', 'Espaces communs']);
-    expect(s[0].entrees.map((e) => e.libelle)).toEqual(['MP1 · Maths', 'MP2 · Maths', 'Cahier de textes']);
+    expect(s[0].entrees.map((e) => e.libelle).slice(0, 3)).toEqual(['MP1 · Maths', 'MP2 · Maths', 'Cahier de textes']);
     expect(s[0].entrees[2].href).toBe('/lms/cahier');
+    // La corbeille (0.42, lot 8), après le cahier.
+    expect(s[0].entrees[3].href).toBe('/lms/corbeille');
     expect(s[1].entrees.map((e) => [e.href, e.libelle])).toEqual([
       ['/lms/espace/maths-mp', 'Maths · MP'],
       ['/lms/espace/profs', 'Professeurs']

@@ -64,7 +64,9 @@ export const lmsPublications = pgTable(
     modifieeLe: instant('modifiee_le'),
     retireeLe: instant('retiree_le'),
     /** Le partage rabattu en lecture, l'activité visée étant archivée (0070). */
-    partageArchiveLe: instant('partage_archive_le')
+    partageArchiveLe: instant('partage_archive_le'),
+    /** Les entrées que le LMS a posées en dernier sur le dossier (0.42, lot 8) : les autres sont à l'auteur. */
+    partagePose: jsonb('partage_pose').$type<Record<string, { mayRead: boolean; mayAddChildren: boolean; mayRename: boolean; mayDelete: boolean; mayModifyContent: boolean; mayShare: boolean }>>()
   },
   (table) => [
     index('lms_publications_auteur').on(table.auteur, table.annee),
@@ -184,6 +186,24 @@ export const lmsVisites = pgTable(
     vueLe: instant('vue_le').notNull()
   },
   (table) => [primaryKey({ columns: [table.adresse, table.classeId, table.matiereId] })]
+);
+
+/**
+ * **La corbeille des publications** (0.42, lot 8 ; migration 0175) : ce
+ * qu'une publication supprimée était en base, table par table, trente jours.
+ */
+export const lmsCorbeille = pgTable(
+  'lms_corbeille',
+  {
+    publicationId: text('publication_id').primaryKey(),
+    auteur: text('auteur').notNull(),
+    espace: text('espace'),
+    titre: text('titre').notNull(),
+    dossier: text('dossier'),
+    supprimeeLe: instant('supprimee_le').notNull().defaultNow(),
+    contenu: jsonb('contenu').$type<Record<string, unknown[]>>().notNull()
+  },
+  (table) => [index('lms_corbeille_auteur').on(table.auteur, table.supprimeeLe)]
 );
 
 /** Les dossiers racines du compte `lms` : `professeur:<adresse>`, `espace:<groupe>`. */

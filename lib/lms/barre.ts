@@ -29,6 +29,8 @@ export interface Libelles {
   cahiers?: string;
   /** Le cahier de textes du professeur, à part de ses cours (0.25.2). */
   cahier?: string;
+  /** La corbeille des publications du professeur (0.42, lot 8). */
+  corbeille?: string;
   espaces: string;
   profs: string;
 }
@@ -47,6 +49,8 @@ export const HREF_PUBLICATIONS = '/lms/publications';
 export const HREF_CAHIERS = '/lms/cahiers';
 /** Le cahier de textes du professeur : tous ses cours, un écran (0.25.2). */
 export const HREF_CAHIER = '/lms/cahier';
+/** Ses publications supprimées, trente jours (0.42, lot 8). */
+export const HREF_CORBEILLE = '/lms/corbeille';
 
 function parClasse(cours: Cours[]): Section[] {
   const sections = new Map<string, Section>();
@@ -84,7 +88,8 @@ export function monterLaBarre(donnees: DonneesLms, anneeVue: string, libelles: L
         titre: libelles.mesCours,
         entrees: [
           ...deLAnnee.map((c) => ({ href: hrefDuCours(c), libelle: `${c.classe} · ${c.matiere}` })),
-          { href: HREF_CAHIER, libelle: libelles.cahier ?? HREF_CAHIER }
+          { href: HREF_CAHIER, libelle: libelles.cahier ?? HREF_CAHIER },
+          { href: HREF_CORBEILLE, libelle: libelles.corbeille ?? HREF_CORBEILLE }
         ]
       });
     }

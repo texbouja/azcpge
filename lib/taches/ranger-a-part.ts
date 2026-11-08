@@ -35,23 +35,38 @@ export async function rangerAPart(ctx: ContexteDeTache): Promise<number> {
   ctx.journal(`> ${chemin} → ${NOM}/`);
   if (!ctx.pourDeVrai) return 1;
 
-  let racine = await dossierRacine(base, CLE_A_RANGER);
+  const nom = await rangerLeNoeud({ base, creds: ctx.creds, lmsId }, noeuds, cible, chemin.replace(/\//g, ' — '));
+  ctx.journal(`= rangé : ${NOM}/${nom}`);
+  return 1;
+}
+
+/**
+ * **Ranger un nœud à part** : sous `À ranger/` (créé au besoin, au compte des
+ * tâches seul), avec ce qu'il contient, sans partage propre. Rend son nom
+ * là-bas. Rien ne s'efface.
+ */
+export async function rangerLeNoeud(
+  ctx: { base: ReturnType<typeof baseSis>; creds: ContexteDeTache['creds']; lmsId: string },
+  noeuds: Awaited<ReturnType<typeof tousLesNoeuds>>,
+  cible: string,
+  voulu: string
+): Promise<string> {
+  let racine = await dossierRacine(ctx.base, CLE_A_RANGER);
   if (racine && !noeuds.some((n) => n.id === racine)) racine = null;
   if (!racine) {
     const moi = ctx.creds.username.toLowerCase();
     const titulaire = (await principaux(ctx.creds, [moi])).get(moi);
     if (!titulaire) throw new Error(`${moi} est introuvable dans l'annuaire.`);
-    [racine] = await creer(ctx.creds, lmsId, [{ name: NOM, parentId: null, shareWith: { [titulaire]: TOUT } }]);
-    await base.insert(lmsDossiers).values({ cle: CLE_A_RANGER, noeud: racine }).onConflictDoUpdate({ target: lmsDossiers.cle, set: { noeud: racine } });
+    [racine] = await creer(ctx.creds, ctx.lmsId, [{ name: NOM, parentId: null, shareWith: { [titulaire]: TOUT } }]);
+    await ctx.base.insert(lmsDossiers).values({ cle: CLE_A_RANGER, noeud: racine }).onConflictDoUpdate({ target: lmsDossiers.cle, set: { noeud: racine } });
   }
   // Déplacé, il perd son partage propre, et ce qu'il contient aussi : il n'a plus que celui de `À ranger`.
   const sousArbre = [cible];
   for (let i = 0; i < sousArbre.length; i++) for (const n of noeuds) if (n.parentId === sousArbre[i]) sousArbre.push(n.id);
-  const nom = nomLibre(noeuds, racine, chemin.replace(/\//g, ' — '));
-  await modifier(ctx.creds, lmsId, {
+  const nom = nomLibre(noeuds, racine, voulu);
+  await modifier(ctx.creds, ctx.lmsId, {
     [cible]: { parentId: racine, name: nom, shareWith: null },
     ...Object.fromEntries(sousArbre.slice(1).map((id) => [id, { shareWith: null }]))
   });
-  ctx.journal(`= rangé : ${NOM}/${nom}`);
-  return 1;
+  return nom;
 }

@@ -7,6 +7,7 @@
  * Une échéance qui ne fait que changer un état n'a rien à faire ici : elle
  * est une règle, évaluée à la lecture et à l'écriture.
  */
+import { corbeille } from '@/lib/taches/corbeille';
 import type { ContexteDeTache } from '@/lib/taches/contexte';
 import { reconcilier } from '@/lib/identite/copie-des-roles';
 import { alignerLesPlafonds } from '@/lib/taches/plafonds';
@@ -43,5 +44,7 @@ export const AGENDA: TacheDeLHorloge[] = [
   { nom: 'correctifs', chaqueJour: '05:10', executer: correctifsDesGroupes },
   { nom: 'emplois-du-temps', chaqueJour: '05:25', executer: emploisDuTemps },
   // Les partages du Drive du centre, comparés à leurs règles ; ce qui manque se répare, rien ne se retire (0.42, lot 6).
-  { nom: 'partages', chaqueJour: '05:40', executer: partages }
+  { nom: 'partages', chaqueJour: '05:40', executer: partages },
+  // La corbeille des publications : au terme, le dossier se range à part (0.42, lot 8).
+  { nom: 'corbeille', chaqueJour: '05:50', executer: corbeille }
 ];

@@ -26,7 +26,8 @@ import { usePolicyStore } from "@/stores/policy-store";
 import { useAuthStore, redirectToLogin, saveRedirectAfterLogin } from "@/stores/auth-store";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
-import { HREF_CAHIER, HREF_CAHIERS, HREF_PUBLICATIONS, hrefDeLEspace, hrefDuCours, monterLaBarre } from "@/lib/lms/barre";
+import { HREF_CAHIER, HREF_CAHIERS, HREF_CORBEILLE, HREF_PUBLICATIONS, hrefDeLEspace, hrefDuCours, monterLaBarre } from "@/lib/lms/barre";
+import { LmsCorbeille } from "@/components/lms/lms-corbeille";
 import { LmsCahierDuProfesseur } from "@/components/lms/lms-cahier-du-professeur";
 import { LmsBanque } from "@/components/lms/lms-banque";
 import { LmsEditeur } from "@/components/lms/lms-editeur";
@@ -128,6 +129,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
       publications: t("onglet_publications"),
       cahiers: t("cahiers_de_texte"),
       cahier: t("cahier_de_textes"),
+      corbeille: t("corbeille"),
       espaces: t("section_espaces"),
       profs: t("espace_profs"),
     }).map((s) => ({
@@ -221,6 +223,7 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     if (regardee.href === HREF_PUBLICATIONS) return t("onglet_publications");
     if (regardee.href === HREF_CAHIERS) return t("cahiers_de_texte");
     if (regardee.href === HREF_CAHIER) return t("cahier_de_textes");
+    if (regardee.href === HREF_CORBEILLE) return t("corbeille");
     if (regardee.href === HREF_COLLES) return t("mes_colles");
     if (regardee.href === HREF_SIMULATIONS) return t("mes_simulations");
     if (regardee.href === HREF_PROGRAMME) return t("planche_programme");
@@ -396,6 +399,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
               <LmsBanque titre={titre} />
             ) : regardee?.href === HREF_PROGRAMME ? (
               <LmsProgrammeDeColle titre={titre} />
+            ) : regardee?.href === HREF_CORBEILLE ? (
+              <LmsCorbeille titre={titre} />
             ) : regardee?.href === HREF_CAHIER ? (
               <LmsCahierDuProfesseur titre={titre} cours={donnees.cours.filter((c) => c.annee === donnees.anneeCourante)} />
             ) : regardee?.href === HREF_PUBLICATIONS || regardee?.href === HREF_CAHIERS ? (

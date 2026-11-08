@@ -4356,7 +4356,7 @@
     "retirer": "Retirer",
     "retirer_publication": "Retirer la publication",
     "supprimer_publication": "Supprimer la publication",
-    "supprimer_publication_message": "« {titre} » disparaît de la liste. Ses fichiers restent dans Files.",
+    "supprimer_publication_message": "« {titre} » va à la corbeille, trente jours. Ses fichiers restent dans Files.",
     "supprimer": "Supprimer",
     "retirer_piece": "Retirer la pièce",
     "retour": "Retour",
@@ -4598,7 +4598,11 @@
     "sauve_echec": "Non enregistré",
     "non_publie": "non publié",
     "article_garde_local_titre": "Titre, résumé et texte requis pour l'enregistrer sur la plateforme",
-    "annonce_garde_local_titre": "Gardée sur cet appareil jusqu'à la publication"
+    "annonce_garde_local_titre": "Gardée sur cet appareil jusqu'à la publication",
+    "corbeille": "Corbeille",
+    "corbeille_vide": "Vide",
+    "corbeille_retablir": "Rétablir",
+    "corbeille_dates_titre": "Supprimée le … · jusqu’au …"
   },
   "sis": {
     "ecran_taches": "Mes tâches",

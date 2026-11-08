@@ -1,7 +1,7 @@
 import { eq, inArray, isNotNull } from 'drizzle-orm';
-import { lmsDossiers, lmsPieces, lmsPublications, personnes } from '@/db/schema';
+import { lmsCorbeille, lmsDossiers, lmsPieces, lmsPublications, personnes } from '@/db/schema';
 import { LECTURE, noeudsEtPartages, TOUT, type Droits, type NoeudPartage } from '@/lib/lms/fichiers';
-import { estVisible, partageDe, principaux, type Contexte } from '@/lib/lms/publications';
+import { estVisible, partageDe, partagesDeLAuteur, principaux, type Contexte } from '@/lib/lms/publications';
 import { enLecture } from '@/lib/lms/archives';
 import { DOSSIER_DU_CAHIER } from '@/lib/lms/cahier-pieces';
 import { GROUPE_DIRECTION } from '@/lib/lms/groupes';
@@ -103,12 +103,28 @@ export async function releverLesPartages(ctx: Contexte, journal: (ligne: string)
     const dossier = pub.dossier as string;
     try {
       const archive = !!pub.partageArchiveLe;
-      const { shareWith: duDossier } = await partageDe(ctx, pub, estVisible(pub));
+      const { shareWith: voulu } = await partageDe(ctx, pub, estVisible(pub));
+      // Ce que l'auteur a partagé lui-même dans Files compte comme voulu (0.42, lot 8).
+      const duDossier = { ...partagesDeLAuteur(parId.get(dossier)?.shareWith ?? {}, pub.partagePose ?? null), ...voulu };
       const { shareWith: desPieces } = await partageDe(ctx, pub, false);
       constater(dossier, archive ? 'archive' : 'publication', archive ? enLecture(duDossier) : duDossier, 'exact');
       for (const p of pieces.filter((x) => x.publicationId === pub.id)) constater(p.noeud, archive ? 'pièce d’archive' : 'pièce', archive ? enLecture(desPieces) : desPieces, 'exact');
     } catch (error) {
       echouer(dossier, 'publication', error);
+    }
+  }
+
+  // Une publication à la corbeille : son dossier et ses pièces, à son auteur seul (0.42, lot 8).
+  for (const c of await ctx.base.select().from(lmsCorbeille)) {
+    if (!c.dossier) continue;
+    try {
+      const proprietaires = [c.auteur, ...(c.espace ? [`${c.espace}@${ctx.domaine}`] : [])];
+      const ids = await principaux(ctx.creds, proprietaires);
+      const aLui = Object.fromEntries(proprietaires.map((a) => ids.get(a.toLowerCase())).filter((x): x is string => !!x).map((x) => [x, TOUT]));
+      constater(c.dossier, 'corbeille', aLui, 'exact');
+      for (const p of (c.contenu.lms_pieces ?? []) as Array<{ noeud?: string }>) if (p.noeud) constater(p.noeud, 'corbeille', aLui, 'exact');
+    } catch (error) {
+      echouer(c.dossier, 'corbeille', error);
     }
   }
 

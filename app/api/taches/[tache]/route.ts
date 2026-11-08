@@ -1,3 +1,4 @@
+import { corbeille } from '@/lib/taches/corbeille';
 import { partages } from '@/lib/taches/partages';
 import { rangerAPart } from '@/lib/taches/ranger-a-part';
 import { correctifsDesGroupes, emploisDuTemps, republierLesCalendriers } from '@/lib/taches/calendriers';
@@ -77,6 +78,8 @@ const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   'partages': partages,
   // Ponctuelle (0.42) : un nœud qu'aucune règle n'explique, rangé à part, sans partage.
   'ranger-a-part': rangerAPart,
+  // La corbeille des publications, au terme de ses trente jours (0.42, lot 8).
+  'corbeille': corbeille,
 };
 
 function secretValide(recu: string | null): boolean {

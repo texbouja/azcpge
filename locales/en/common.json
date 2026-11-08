@@ -4356,7 +4356,7 @@
     "retirer": "Remove",
     "retirer_publication": "Withdraw post",
     "supprimer_publication": "Delete publication",
-    "supprimer_publication_message": "“{titre}” disappears from the list. Its files stay in Files.",
+    "supprimer_publication_message": "“{titre}” goes to the trash for thirty days. Its files stay in Files.",
     "supprimer": "Delete",
     "retirer_piece": "Remove file",
     "retour": "Back",
@@ -4598,7 +4598,11 @@
     "sauve_echec": "Not saved",
     "non_publie": "not published",
     "article_garde_local_titre": "Title, summary and text are needed to save it on the platform",
-    "annonce_garde_local_titre": "Kept on this device until published"
+    "annonce_garde_local_titre": "Kept on this device until published",
+    "corbeille": "Trash",
+    "corbeille_vide": "Empty",
+    "corbeille_retablir": "Restore",
+    "corbeille_dates_titre": "Deleted on … · until …"
   },
   "sis": {
     "ecran_taches": "My tasks",

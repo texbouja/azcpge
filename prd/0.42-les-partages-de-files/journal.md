@@ -171,3 +171,21 @@ nouvelle logique des partages ».
 **Chemin écarté — retirer ce qui est « en trop »** dans la réparation : un
 auteur peut avoir partagé lui-même depuis *Files* ; c'est le garde-fou du
 lot 8. Le relevé le dit, la nuit n'y touche pas.
+
+## 8 nov. 2026 — lot 8
+
+**Chemin écarté — marquer la publication supprimée et la filtrer.** Dix-sept
+fichiers lisent `lms_publications`, sans compter les annonces et les
+notifications : un filtre oublié aurait montré ce que l'auteur avait voulu
+retirer. La corbeille garde un instantané de la publication en base, table
+par table ; la suppression reste ce qu'elle était, et *Rétablir* réinsère
+(`jsonb_populate_recordset`). Éprouvé sur la base, dans une transaction
+annulée : quatre publications (pièces, cohortes, conversions, documents,
+fil) reviennent à l'identique.
+
+**Chemin écarté — effacer au terme.** « Rien ne se supprime » (audit, § 2) :
+au bout des trente jours, le dossier se range à part.
+
+**Contradiction — l'annonce d'une publication** ne se rétablit pas avec
+elle : elle suit la publication en cascade, comme avant. Elle annonçait un
+moment ; la publication rétablie ne prévient personne une seconde fois.

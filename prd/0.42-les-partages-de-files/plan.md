@@ -334,6 +334,15 @@ qu'avec elle.
    lot 10 en dépend.**
 8. **Les garde-fous** (§ 3, 6 et 7) : le partage depuis *Files*, la
    suppression.
+   *8 nov.* — **La corbeille** : supprimer au LMS met la publication en
+   corbeille, trente jours (`lms_corbeille`, migration 0175) : ce qu'elle
+   est en base, table par table, fil compris ; son dossier, à son auteur
+   seul. *LMS › Mes cours › Corbeille* la rétablit, public et pièces
+   compris. Au terme (tâche de nuit `corbeille`, 5 h 50), la ligne
+   s'efface et le dossier se range sous `À ranger/` — aucun fichier ne
+   s'efface. **Le partage de l'auteur** : le LMS retient ce qu'il pose sur
+   le dossier (`partage_pose`, migration 0176) et ne réécrit que cela ; ce
+   que l'auteur partage lui-même dans *Files* reste.
 9. **Mes publications** : la vue, rangée par source.
 10. **Chez l'auteur** (§ 2.2, 2.4) : la disposition juridique dans
     `FOUNDATIONS.md` ; le code qui lit les deux formes ; puis, par migration

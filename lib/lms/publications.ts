@@ -1,3 +1,4 @@
+import { mettreALaCorbeille } from '@/lib/lms/corbeille';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { dejaNotifie, elevesDuPublic, lienDAvis, notifierLesEleves } from '@/lib/notifications/aux-eleves';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
@@ -36,6 +37,7 @@ import {
   TOUT,
   creer,
   dossierEnfant,
+  lirePartages,
   modifier,
   nomLibre,
   supprimer,
@@ -207,14 +209,21 @@ async function promotionsDesClasses(base: Base, classeIds: string[]): Promise<st
  * sans cela, l'auteur perdrait la main sur sa publication dès qu'il la
  * partage, et ni lui ni sa clé ne pourraient plus la retirer.
  *
+ * Ce que l'auteur a partagé lui-même dans Files reste : le LMS retient ce
+ * qu'il a posé (`partagePose`) et ne réécrit que cela (0.42, lot 8).
+ *
  * Rend les adresses que l'annuaire n'a pas su nommer.
  */
 export async function appliquerLePartage(ctx: Contexte, publicationId: string, visible: boolean): Promise<string[]> {
   const [pub] = await ctx.base.select().from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);
   if (!pub?.dossier) throw new PublicationRefusee('Publication sans dossier.', 'sans_dossier');
   const { shareWith, inconnues } = await partageDe(ctx, pub, visible);
+  // Ce que l'auteur a partagé lui-même dans Files reste (0.42, § 3, 6) : le LMS ne réécrit que ses entrées.
+  const pose = (await lirePartages(ctx.creds, ctx.lmsId, [pub.dossier])).get(pub.dossier) ?? {};
+  const final = { ...partagesDeLAuteur(pose, pub.partagePose ?? null), ...shareWith };
   try {
-    await modifier(ctx.creds, ctx.lmsId, { [pub.dossier]: { shareWith } });
+    await modifier(ctx.creds, ctx.lmsId, { [pub.dossier]: { shareWith: final } });
+    await ctx.base.update(lmsPublications).set({ partagePose: shareWith }).where(eq(lmsPublications.id, publicationId));
   } catch (error) {
     const max = error instanceof FichiersRefuses ? plafondRefuse(error.message) : null;
     if (max !== null) throw new PublicationRefusee('Trop de destinataires pour un partage.', 'trop_de_destinataires', max);
@@ -314,6 +323,16 @@ export function groupesEnLecture(
 ): string[] {
   if (!adresseeAuxEleves(espace, classes, cohortes)) return [];
   return [...new Set(promotions), ...(directionAccede ? [GROUPE_DIRECTION] : [])];
+}
+
+/**
+ * **Les entrées que l'auteur a posées lui-même** sur le dossier : celles que
+ * le LMS n'a pas écrites la dernière fois. Sans mémoire du LMS, aucune — tout
+ * le partage posé passe pour le sien. Pur.
+ */
+export function partagesDeLAuteur(pose: Record<string, Droits>, poseParLeLms: Record<string, Droits> | null): Record<string, Droits> {
+  if (!poseParLeLms) return {};
+  return Object.fromEntries(Object.entries(pose).filter(([id]) => !(id in poseParLeLms)));
 }
 
 /** Le partage d'une publication, lecteurs compris quand elle est visible. */
@@ -772,6 +791,8 @@ export async function supprimerPublication(ctx: Contexte, publicationId: string)
   }
 
   await ctx.base.transaction(async (tx) => {
+    // La corbeille d'abord, trente jours (0.42, lot 8) : ce qu'elle est en base, fil compris.
+    await mettreALaCorbeille(tx, pub);
     // Les fils n'ont pas de clé vers leur objet ; leurs messages suivent le fil.
     await tx.delete(fils).where(and(eq(fils.nature, 'publication'), eq(fils.objetId, publicationId)));
     // Classes, cohortes, droits et pièces suivent la publication.

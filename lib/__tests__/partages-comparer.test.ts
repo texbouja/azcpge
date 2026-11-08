@@ -34,3 +34,12 @@ describe('réparer un partage (0.42, lot 6)', () => {
     expect(repare(voulu, pose, ecart)).toEqual({ a: TOUT, b: ECRITURE, x: LECTURE });
   });
 });
+
+describe('ce que l’auteur partage lui-même (0.42, lot 8)', () => {
+  it('garde les entrées que le LMS n’a pas posées ; sans mémoire, aucune', async () => {
+    const { partagesDeLAuteur } = await import('@/lib/lms/publications');
+    const pose = { auteur: TOUT, classe: LECTURE, collegue: LECTURE };
+    expect(partagesDeLAuteur(pose, { auteur: TOUT, classe: LECTURE })).toEqual({ collegue: LECTURE });
+    expect(partagesDeLAuteur(pose, null)).toEqual({});
+  });
+});
