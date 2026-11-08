@@ -55,10 +55,10 @@ export function LmsCorbeille({ titre }: { titre: string }) {
         <ul className="divide-y divide-border rounded-md border border-border">
           {lignes.map((l) => (
             <li key={l.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
-              <span dir="auto" className="min-w-0 flex-1 truncate text-sm font-medium" title={l.titre}>
+              <span dir="auto" className="min-w-0 basis-full truncate text-sm font-medium sm:basis-0 sm:flex-1" title={l.titre}>
                 {l.titre}
               </span>
-              <span className="text-xs tabular-nums text-muted-foreground" title={t("corbeille_dates_titre")}>
+              <span className="me-auto text-xs tabular-nums text-muted-foreground sm:me-0" title={t("corbeille_dates_titre")}>
                 {jour(l.supprimeeLe)} → {jour(l.expireLe)}
               </span>
               <button
