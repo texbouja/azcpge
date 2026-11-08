@@ -160,7 +160,7 @@ export async function compteDeSesFichiers(creds: StalwartCredentials): Promise<s
 }
 
 /** *Mes publications*, à la racine de son compte : à lui seul, créé au besoin. */
-async function mesPublications(ctx: Contexte): Promise<string> {
+export async function mesPublications(ctx: Contexte): Promise<string> {
   const noeuds = await tousLesNoeuds(ctx.creds, ctx.lmsId);
   const la = noeuds.find((n) => n.parentId === null && n.name === MES_PUBLICATIONS && !n.blobId);
   if (la) return la.id;

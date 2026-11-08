@@ -1,3 +1,4 @@
+import { chezLesAuteurs } from '@/lib/taches/chez-les-auteurs';
 import { corbeille } from '@/lib/taches/corbeille';
 import { partages } from '@/lib/taches/partages';
 import { rangerAPart } from '@/lib/taches/ranger-a-part';
@@ -80,6 +81,8 @@ const TACHES: Record<string, (ctx: ContexteDeTache) => Promise<number>> = {
   'ranger-a-part': rangerAPart,
   // La corbeille des publications, au terme de ses trente jours (0.42, lot 8).
   'corbeille': corbeille,
+  // Ponctuelle (0.42, lot 10.5) : chaque publication de cours copiée chez son auteur, vérifiée ; l'original reste.
+  'chez-les-auteurs': chezLesAuteurs,
 };
 
 function secretValide(recu: string | null): boolean {
