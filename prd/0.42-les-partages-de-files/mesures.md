@@ -57,3 +57,20 @@ l'autre. Une liste vérifiée depuis moins de 30 s sert désormais sans appel.
 | --- | --- | --- |
 | ouvrir *Contenu* | 60 à 78 ms | 0 |
 | revenir à la racine | 56 à 71 ms | 0 |
+
+## Lot 7 — Stalwart v0.16.24, comptes jetables (8 nov. 2026)
+
+Quatre boîtes jetables (A, B, C, D) et un groupe jetable G, B membre de G ;
+des jetons du socle à leur nom, rien d'autre. Détruits ensuite, par
+identifiant, et recomptés.
+
+| | ce que B voit |
+| --- | --- |
+| A partage un dossier à G, B pas encore membre | rien |
+| B entre dans G | le compte de A et son dossier, **et le compte de G** (son espace) |
+| C, compte neuf, partage à G ; B déjà membre | **rien** — ni aussitôt, ni après 6 minutes |
+| même valeur d'appartenance réécrite | rien |
+| appartenance retirée puis remise | le compte de C et son dossier |
+| D partage directement à B | aussitôt |
+
+`maxShares` (objet `Sharing`) : **42** destinataires par nœud.

@@ -332,6 +332,10 @@ qu'avec elle.
    personnel partagé à un groupe, vu par un membre aussitôt ou non —,
    `maxShares` ; chacune tranchée avec Sadik avant d'être appliquée. **Le
    lot 10 en dépend.**
+   *8 nov.* — mesuré (`mesures.md`) : un compte neuf partagé à un groupe
+   n'est vu des membres qu'après un changement de leur appartenance ; un
+   partage direct, aussitôt ; le compte d'un groupe est vu de ses membres ;
+   `maxShares` = 42. À trancher avant le lot 10.
 8. **Les garde-fous** (§ 3, 6 et 7) : le partage depuis *Files*, la
    suppression.
    *8 nov.* — **La corbeille** : supprimer au LMS met la publication en

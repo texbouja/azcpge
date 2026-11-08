@@ -189,3 +189,18 @@ au bout des trente jours, le dossier se range à part.
 **Contradiction — l'annonce d'une publication** ne se rétablit pas avec
 elle : elle suit la publication en cascade, comme avant. Elle annonçait un
 moment ; la publication rétablie ne prévient personne une seconde fois.
+
+## 8 nov. 2026 — lot 7, les mesures
+
+**Contradiction — le défaut de 0.21 tient sur 0.16.24.** Un compte qui
+partage *pour la première fois* à un groupe n'entre pas dans la session des
+membres déjà là ; il y entre quand leur appartenance change (retirée puis
+remise ; réécrite à l'identique, rien). Un partage direct à une personne se
+voit aussitôt ; un compte déjà vu par le membre montre aussitôt ses partages
+suivants. Le compte d'un groupe (son espace) se voit de ses membres.
+
+**Conséquence pour le lot 10** : chaque professeur qui publie chez lui
+devient un compte neuf pour les groupes de ses élèves. Sans un remède, ses
+élèves ne verraient rien. Question posée à Sadik.
+
+**Contradiction — `maxShares` vaut 42**, et non 32 comme le plan le disait.
