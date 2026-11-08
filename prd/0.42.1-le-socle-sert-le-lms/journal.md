@@ -12,3 +12,6 @@ sera pas exécuté avant de le discuter. »
 **Relevé** : Supabase Auth est fournisseur OAuth 2.1 / OIDC depuis le
 4 déc. 2025, en bêta publique, disponible en auto-hébergement (sa page de
 fonction).
+
+**Question — réponse** (Sadik, 8 nov.) : les décisions de l'Éditeur
+(0.32.24), qui tranchent les questions 3 et 4 du plan.

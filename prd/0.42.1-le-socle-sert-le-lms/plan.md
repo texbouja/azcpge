@@ -90,6 +90,15 @@ pour ce pour quoi il est prévu.
    le cahier de textes, le TIPE, dont les fichiers passent aussi par des
    partages ?
 
+**8 nov., l'après-midi** — Sadik répond par l'Éditeur (0.32.24) : il
+devient le module central de toute édition ; un fichier pris dans *Files*
+y entre en **copie autonome**, comme d'un disque ; on ouvre encore un
+Markdown de *Files* dans l'Éditeur, qui respecte les règles de Stalwart ;
+les bureautiques se convertissent en PDF partout. Cela tranche les
+questions 3 (les fichiers du LMS sont à la plateforme) et 4 (on n'édite
+plus une publication depuis *Files*), et penche pour la voie A. Restent
+1, 2 et 5 — et FOUNDATIONS (0.32.24, question 1).
+
 ## 6. Les lots (esquisse, à reprendre après la discussion)
 
 1. La lecture servie par le socle, à côté des partages (les deux formes).
