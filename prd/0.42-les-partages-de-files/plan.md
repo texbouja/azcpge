@@ -390,8 +390,8 @@ qu'avec elle.
     - **10.5 La copie** : chaque publication existante, par migration
       nommée, copiée chez son auteur (`FileNode/copy`), vérifiée, la base
       suivant ; puis, dans un passage à part, l'original rangé à part.
-    - **10.6 Le texte en fichier** : la description d'une publication
-      devient un `.md` de son dossier.
+    - ~~**10.6 Le texte en fichier**~~ — *écartée le 8 nov.* (Sadik) : la
+      description d'une publication reste en base.
 
 11. **L'épreuve** : élève, professeur, colleur, direction ; au poste et au
     téléphone ; chaque écran du LMS et du Mur relu ; la mesure du lot 1

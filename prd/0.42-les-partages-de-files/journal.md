@@ -255,3 +255,12 @@ retirait une appartenance. Passager : relancées, les 7 sont passées. Rien
 n'avait été écrit pour elles. **Chaque promotion touchée a été recomptée
 contre ses inscrits** (MP1 28, MP2 29, MPS 32, MPSI 24/21/21/21, ECS1 7) et
 la direction (3) : aucune appartenance perdue.
+
+**Chemin écarté — 10.6, la description en fichier** (Sadik, 8 nov. : « je
+n'aime pas 10.6 […] à cause de la sortie de la base. À la rigueur la
+description peut être automatiquement convertie en une donnée YAML du
+fichier racine »). La plupart des publications n'ont pas de fichier racine
+— des PDF, des pièces bureautiques — : la description serait tantôt en
+YAML, tantôt en base. Elle reste en base, où elle est ce que l'auteur a
+écrit (AGENTS.md) et part avec la publication. Le YAML d'un document
+Markdown reste la voie, si elle doit un jour vivre dans Files.
