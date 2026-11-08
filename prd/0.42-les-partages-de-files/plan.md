@@ -363,6 +363,9 @@ qu'avec elle.
       groupe déjà vu ; au premier partage d'un compte vers un groupe, le
       socle retire puis remet l'appartenance des membres (Sadik, 8 nov.) ;
       la nuit rattrape un échec. Sans effet tant que tout vit dans `lms`.
+      *Fait le 8 nov.* : `faireVoirAuxGroupes` et `lms_groupes_vus`
+      (migration 0177) ; branchée par 10.4, rattrapée la nuit par la tâche
+      `partages`.
     - **10.3 Les deux formes** : `lms_publications` dit dans quel compte vit
       le dossier (`lms` par défaut) ; chaque lecteur et chaque écrivain lit
       cette colonne. Déployé avant toute copie.

@@ -206,6 +206,21 @@ export const lmsCorbeille = pgTable(
   (table) => [index('lms_corbeille_auteur').on(table.auteur, table.supprimeeLe)]
 );
 
+/**
+ * **Les groupes qui voient un compte** (0.42, lot 10.2 ; migration 0177) :
+ * chaque couple compte / groupe dont le socle a réécrit l'appartenance des
+ * membres, pour que le compte entre dans leur session.
+ */
+export const lmsGroupesVus = pgTable(
+  'lms_groupes_vus',
+  {
+    compte: text('compte').notNull(),
+    groupe: text('groupe').notNull(),
+    vuLe: instant('vu_le').notNull().defaultNow()
+  },
+  (table) => [primaryKey({ columns: [table.compte, table.groupe] })]
+);
+
 /** Les dossiers racines du compte `lms` : `professeur:<adresse>`, `espace:<groupe>`. */
 export const lmsDossiers = pgTable('lms_dossiers', {
   cle: text('cle').primaryKey(),
