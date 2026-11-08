@@ -275,3 +275,9 @@ quitte le LMS, sans trace à l'écran ; la trace du SIS, seule, le note.
 **Chemin écarté — tenir une absence de `lireNoeuds` pour une suppression.**
 Il rend une liste vide aussi sur une réponse d'erreur : une panne aurait
 retiré des publications. `absents` ne croit que le `notFound` de Stalwart.
+
+## 8 nov. 2026 — la suite en question
+
+Sadik juge l'ensemble trop délicat à maintenir ; une prospection est
+ouverte (0.42.1, « le socle sert le LMS »), à discuter avant toute
+exécution. Le rangement des originaux, prévu le 9 nov., est suspendu.
