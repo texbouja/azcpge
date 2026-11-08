@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { apiFetch } from "@/lib/browser-navigation";
+import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useTranslations } from "next-intl";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
@@ -390,10 +392,26 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
     }
   }, [uploadFolder, t, maxSizeUpload, showUploadResult, signalerLEchec, rafraichirLaJauge]);
 
+  // Les dossiers qui portent une publication du LMS, et ceux qui les contiennent (0.42, lot 9) :
+  // les supprimer ici est sans retour, et la publication quitte le LMS.
+  const [porteurs, setPorteurs] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    let vivant = true;
+    apiFetch("/api/fichiers/publications", { headers: getActiveAccountSlotHeaders() })
+      .then(async (r) => (r.ok ? ((await r.json()) as { porteurs: string[] }).porteurs : []))
+      .then((p) => vivant && setPorteurs(new Set(p)))
+      .catch(() => undefined);
+    return () => {
+      vivant = false;
+    };
+  }, [currentPath]);
+  const portePublication = useCallback((ids: Array<string | undefined>) => ids.some((id) => !!id && porteurs.has(id)), [porteurs]);
+
   const handleDelete = useCallback(async (name: string) => {
+    const publication = portePublication([resources.find((r) => r.name === name)?.id]);
     const confirmed = await confirmDialog({
       title: t("delete_confirm_title"),
-      message: t("delete_confirm_message", { name }),
+      message: t(publication ? "delete_publication_message" : "delete_confirm_message", { name }),
       confirmText: t("delete"),
       variant: "destructive",
     });
@@ -407,12 +425,13 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
       console.error("Failed to delete:", err);
       signalerLEchec(err, "delete_error");
     }
-  }, [deleteResource, confirmDialog, t, signalerLEchec, rafraichirLaJauge]);
+  }, [deleteResource, confirmDialog, t, signalerLEchec, rafraichirLaJauge, portePublication, resources]);
 
   const handleBatchDelete = useCallback(async (names: string[]) => {
+    const publication = portePublication(names.map((n) => resources.find((r) => r.name === n)?.id));
     const confirmed = await confirmDialog({
       title: t("delete_confirm_title"),
-      message: t("batch_delete_confirm_message", { count: names.length }),
+      message: t(publication ? "batch_delete_publication_message" : "batch_delete_confirm_message", { count: names.length }),
       confirmText: t("delete"),
       variant: "destructive",
     });
@@ -426,7 +445,7 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
       console.error("Failed to batch delete:", err);
       signalerLEchec(err, "delete_error");
     }
-  }, [deleteResources, confirmDialog, t, signalerLEchec, rafraichirLaJauge]);
+  }, [deleteResources, confirmDialog, t, signalerLEchec, rafraichirLaJauge, portePublication, resources]);
 
   const handleUndo = useCallback(async () => {
     try {
@@ -557,7 +576,7 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
   const handleDeleteNode = useCallback(async (id: string, name: string) => {
     const confirmed = await confirmDialog({
       title: t("delete_confirm_title"),
-      message: t("delete_confirm_message", { name }),
+      message: t(portePublication([id]) ? "delete_publication_message" : "delete_confirm_message", { name }),
       confirmText: t("delete"),
       variant: "destructive",
     });
@@ -569,7 +588,7 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
       console.error("Failed to delete:", err);
       toast.error(t("delete_error"));
     }
-  }, [deleteNode, confirmDialog, t]);
+  }, [deleteNode, confirmDialog, t, portePublication]);
 
   const handleDownloadNode = useCallback(async (id: string) => {
     try {

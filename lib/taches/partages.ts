@@ -1,9 +1,10 @@
 import { baseSis } from '@/db/client';
 import { trouverLeCompteLms } from '@/lib/lms/arborescence';
-import { faireVoirLesLecteurs, nomsDesPrincipaux } from '@/lib/lms/publications';
+import { faireVoirLesLecteurs, nomsDesPrincipaux, oublierLaPublication } from '@/lib/lms/publications';
 import { isNotNull } from 'drizzle-orm';
 import { lmsPublications } from '@/db/schema';
-import { modifier } from '@/lib/lms/fichiers';
+import { absents, modifier } from '@/lib/lms/fichiers';
+import { tracer } from '@/lib/sis/trace';
 import { jetonAuNomDe } from '@/lib/identite/jeton';
 import { stalwartInterne } from '@/lib/identite/mode';
 import { nomDesDroits, repare } from '@/lib/partages/comparer';
@@ -66,6 +67,27 @@ export async function partages(ctx: ContexteDeTache): Promise<number> {
     }
     ctx.journal(`= réparés : ${aReparer.length}`);
   } else if (aReparer.length) ctx.journal(`= à réparer : ${aReparer.length} (à blanc)`);
+
+  // Retirée par son auteur dans Files (0.42, lot 9) : son dossier n'est plus — Stalwart a répondu sans lui —, elle quitte le LMS.
+  // Une lecture qui échoue ne retire rien.
+  const chezLeurAuteur = await base
+    .select({ id: lmsPublications.id, titre: lmsPublications.titre, auteur: lmsPublications.auteur, compte: lmsPublications.compte, dossier: lmsPublications.dossier })
+    .from(lmsPublications)
+    .where(isNotNull(lmsPublications.compte));
+  for (const p of chezLeurAuteur) {
+    if (!p.compte || !p.dossier) continue;
+    try {
+      const creds = { serverUrl: stalwartInterne(), authHeader: `Bearer ${(await jetonAuNomDe(p.auteur, 'lms-partages')).jeton}`, username: p.auteur, hasSessionCookie: false, slot: 0, trusted: true };
+      if (!(await absents(creds, p.compte, [p.dossier])).includes(p.dossier)) continue;
+      ctx.journal(`- retirée par son auteur dans Files : ${p.titre} (${p.auteur})`);
+      if (ctx.pourDeVrai) {
+        await oublierLaPublication(base, p.id);
+        await tracer({ sujet: p.auteur, role: 'auteur', genre: 'ecriture', objet: 'lms_publication', objetId: p.id, detail: 'retirée par son auteur dans Files' });
+      }
+    } catch (error) {
+      ctx.journal(`! ${p.titre} : non lue (${error instanceof Error ? error.message : 'inconnu'}) — rien de retiré`);
+    }
+  }
 
   // Le remède au compte neuf, rattrapé (0.42, lot 10.2) : chaque publication chez son auteur, ses lecteurs.
   if (ctx.pourDeVrai) {

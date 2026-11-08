@@ -3698,7 +3698,9 @@
     "zoom_out": "Zoom arrière",
     "zoom_reset": "Ajuster à l'écran",
     "rotate": "Pivoter",
-    "close_preview": "Fermer"
+    "close_preview": "Fermer",
+    "delete_publication_message": "« {name} » porte une publication du LMS : elle disparaîtra pour ses lecteurs, sans retour possible.",
+    "batch_delete_publication_message": "{count, plural, one {1 élément} other {# éléments}}, dont une publication du LMS : elle disparaîtra pour ses lecteurs, sans retour possible."
   },
   "smime": {
     "your_certificates": "Vos certificats",

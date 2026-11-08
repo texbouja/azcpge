@@ -154,6 +154,19 @@ export async function noeudsEtPartages(creds: StalwartCredentials, accountId: st
   return { noeuds, incomplete: !!incomplete };
 }
 
+/**
+ * **Les nœuds que Stalwart déclare absents** (0.42, lot 9) — sa réponse
+ * `notFound`, et rien d'autre : une réponse d'erreur, ou qui ne dit pas
+ * l'absence, lève. Ce qui retire sur une absence ne doit jamais prendre une
+ * panne pour une suppression.
+ */
+export async function absents(creds: StalwartCredentials, accountId: string, ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const [r] = await appel(creds, [['FileNode/get', { accountId, ids, properties: ['name'] }, 'g']]);
+  if (r?.[0] !== 'FileNode/get' || !Array.isArray(r[1].notFound)) throw new Error(String(r?.[1]?.type ?? 'FileNode/get sans réponse'));
+  return r[1].notFound as string[];
+}
+
 /** Le partage propre de quelques nœuds. */
 export async function lirePartages(
   creds: StalwartCredentials,

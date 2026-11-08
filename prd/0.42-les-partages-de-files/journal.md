@@ -264,3 +264,14 @@ fichier racine »). La plupart des publications n'ont pas de fichier racine
 YAML, tantôt en base. Elle reste en base, où elle est ce que l'auteur a
 écrit (AGENTS.md) et part avec la publication. Le YAML d'un document
 Markdown reste la voie, si elle doit un jour vivre dans Files.
+
+## 8 nov. 2026 — lot 9
+
+**Contradiction — « le LMS montre "retirée par son auteur" à qui l'avait »**
+(§ 2.4) supposait de garder une trace de la publication. « La plateforme ne
+garde rien de ce qu'il a retiré » (FOUNDATIONS, 8 nov.) l'emporte : elle
+quitte le LMS, sans trace à l'écran ; la trace du SIS, seule, le note.
+
+**Chemin écarté — tenir une absence de `lireNoeuds` pour une suppression.**
+Il rend une liste vide aussi sur une réponse d'erreur : une panne aurait
+retiré des publications. `absents` ne croit que le `notFound` de Stalwart.

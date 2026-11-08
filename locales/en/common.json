@@ -3740,7 +3740,9 @@
     "zoom_out": "Zoom out",
     "zoom_reset": "Fit to screen",
     "rotate": "Rotate",
-    "close_preview": "Close"
+    "close_preview": "Close",
+    "delete_publication_message": "“{name}” holds an LMS publication: it will disappear for its readers, with no way back.",
+    "batch_delete_publication_message": "{count, plural, one {1 item} other {# items}}, including an LMS publication: it will disappear for its readers, with no way back."
   },
   "smime": {
     "your_certificates": "Your Certificates",

@@ -350,6 +350,12 @@ qu'avec elle.
    le dossier (`partage_pose`, migration 0176) et ne réécrit que cela ; ce
    que l'auteur partage lui-même dans *Files* reste.
 9. **Mes publications** : la vue, rangée par source.
+   *8 nov.* — *Mes publications* est un dossier de *Mes fichiers*, comme
+   `Contenu`, rangé par matière puis catégorie. *Files* prévient avant de
+   supprimer un dossier qui porte une publication (« elle disparaîtra pour
+   ses lecteurs, sans retour possible ») ; la nuit, une publication dont
+   l'auteur a supprimé le dossier quitte le LMS sans rien garder — sur la
+   seule absence que Stalwart déclare, jamais sur une panne.
 10. **Chez l'auteur** (§ 2.2, 2.4) : la disposition juridique dans
     `FOUNDATIONS.md` ; le code qui lit les deux formes ; puis, par migration
     nommée, chaque publication dans *Mes publications* de son auteur, son

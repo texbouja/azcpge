@@ -816,6 +816,18 @@ export async function retirerPiece(ctx: Contexte, pieceId: string): Promise<void
  * ramenées, et plus personne d'autre ne le lit ni ne l'écrit. Chacun
  * supprime ses fichiers dans Files s'il le veut.
  */
+/**
+ * **Une publication que son auteur a retirée dans Files** (0.42, lot 9 ;
+ * FOUNDATIONS, 8 nov.) : son dossier n'est plus, elle quitte le LMS, et la
+ * plateforme n'en garde rien — ni corbeille, ni fil.
+ */
+export async function oublierLaPublication(base: Base, publicationId: string): Promise<void> {
+  await base.transaction(async (tx) => {
+    await tx.delete(fils).where(and(eq(fils.nature, 'publication'), eq(fils.objetId, publicationId)));
+    await tx.delete(lmsPublications).where(eq(lmsPublications.id, publicationId));
+  });
+}
+
 export async function supprimerPublication(ctx: Contexte, publicationId: string): Promise<void> {
   const [pub] = await ctx.base.select().from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);
   if (!pub) return;
