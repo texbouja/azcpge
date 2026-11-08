@@ -237,3 +237,21 @@ reprise recopie le fichier quand les comptes diffèrent.
 **Chemin écarté — lire tout le compte de l'auteur pour le relevé.** Ce
 serait lire ses fichiers personnels ; le relevé ne lit, en son nom, que le
 dossier et les pièces de la publication, par identifiant.
+
+## 8 nov. 2026 — lot 10.5, la copie
+
+**Relevé** : 55 publications de cours, 9 auteurs, 104 pièces ; aucune en
+attente, aucune archive. Sauvegarde de la base d'abord
+(`manuelle-2026-11-08T10-20-39Z`). Une publication d'abord (de Sadik), puis
+les autres : **55 copiées chez leurs auteurs, chaque fichier relu et
+comparé (SHA-256)**. Relevé : aucun écart ; les 159 nœuds sans règle sont
+les originaux (55 dossiers, 104 pièces), laissés en place.
+
+**Contradiction — la réécriture des appartenances se sent pendant qu'elle
+se fait.** 7 copies ont échoué au premier passage (« le document de
+session ne dit pas le compte de fichiers ») et la tâche suivante n'a pas
+trouvé le compte `lms` : des sessions ouvertes pendant que le remède
+retirait une appartenance. Passager : relancées, les 7 sont passées. Rien
+n'avait été écrit pour elles. **Chaque promotion touchée a été recomptée
+contre ses inscrits** (MP1 28, MP2 29, MPS 32, MPSI 24/21/21/21, ECS1 7) et
+la direction (3) : aucune appartenance perdue.
