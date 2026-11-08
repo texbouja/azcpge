@@ -18,3 +18,12 @@ fonction).
 
 **Gelé** (Sadik, 8 nov.) : « 0.42.1 ne sera pas lancé dans l'immédiat ».
 Les originaux de 0.42, un temps confiés ici, ont été rangés par 0.42.
+
+**Contradiction — le premier jet prenait la tâche à la légère** (Sadik,
+8 nov. : « le plan 0.42.1 prend trop à la légère la tâche qui est la
+sienne. Au final il est une déconstruction de 0.42 […] En outre LMS est
+bien plus imbriqué avec Stalwart/Bulwark que ne l'est le Mur »). Le plan
+est réécrit : l'imbrication relevée dans le code (7 écrans qui lisent dans
+le navigateur, 36 modules, 16 écrivains de partages, 11 colonnes), ce que
+0.42 a posé et ce qui en serait défait, les risques, une voie C —
+consolider 0.42 — ; aucune voie recommandée avant un audit.
