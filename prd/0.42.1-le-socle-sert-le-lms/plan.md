@@ -110,9 +110,12 @@ plus une publication depuis *Files*), et penche pour la voie A. Restent
 
 ## 7. En attendant
 
-Le rangement des originaux des 55 publications copiées (0.42, lot 10.5),
-prévu le 9 nov., est **suspendu** : ils restent utiles selon la voie
-choisie.
+**Les originaux des 55 publications copiées** (0.42, lot 10.5) restent
+dans `lms`, tels quels et toujours partagés : le LMS ne les lit plus, un
+élève peut voir les deux exemplaires dans *Partagés avec moi*. Leur sort
+se décide ici, avec la voie — repris de 0.42, clos le 8 nov.
+
+**L'Éditeur (0.32.24) est gelé** : ce chantier en dépend.
 
 Sources : [Supabase — OAuth 2.1 Server](https://supabase.com/docs/guides/auth/oauth-server),
 [annonce du 4 déc. 2025](https://supabase.com/blog/oauth2-provider).
