@@ -402,3 +402,7 @@ qu'avec elle.
 11. **L'épreuve** : élève, professeur, colleur, direction ; au poste et au
     téléphone ; chaque écran du LMS et du Mur relu ; la mesure du lot 1
     comparée.
+
+    *8 nov.* — levée avec les autres recettes (Sadik, 7 nov.) : l'usage en
+    tient lieu. Les originaux des publications copiées se rangent à part
+    après une journée d'usage, le 9 nov.
