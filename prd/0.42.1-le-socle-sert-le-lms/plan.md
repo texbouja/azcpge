@@ -1,6 +1,12 @@
 # 0.42.1 — Le socle sert le LMS
 
-**À discuter — rien n'est implémenté.**
+**Gelé le 8 nov. 2026 (Sadik) : ne se lance pas dans l'immédiat. À
+discuter — rien n'est implémenté.**
+
+*Point de départ, si le chantier reprend* : 0.42 est clos et tourne — les
+publications de cours vivent chez leurs auteurs, partagées par le calcul
+unique, réparées chaque nuit ; les originaux sont rangés sous `À ranger/`.
+Ce chantier propose de remplacer ce montage, non de le terminer.
 
 Sadik, 8 nov. 2026, après les lots 5 à 10 de 0.42 : « Tout cela me semble
 trop délicat à maintenir (des interventions locales peuvent casser bien des
@@ -109,11 +115,6 @@ plus une publication depuis *Files*), et penche pour la voie A. Restent
 5. *Files* ne montre que les partages de chacun.
 
 ## 7. En attendant
-
-**Les originaux des 55 publications copiées** (0.42, lot 10.5) restent
-dans `lms`, tels quels et toujours partagés : le LMS ne les lit plus, un
-élève peut voir les deux exemplaires dans *Partagés avec moi*. Leur sort
-se décide ici, avec la voie — repris de 0.42, clos le 8 nov.
 
 **L'Éditeur (0.32.24) est gelé** : ce chantier en dépend.
 

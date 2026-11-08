@@ -15,3 +15,6 @@ fonction).
 
 **Question — réponse** (Sadik, 8 nov.) : les décisions de l'Éditeur
 (0.32.24), qui tranchent les questions 3 et 4 du plan.
+
+**Gelé** (Sadik, 8 nov.) : « 0.42.1 ne sera pas lancé dans l'immédiat ».
+Les originaux de 0.42, un temps confiés ici, ont été rangés par 0.42.
