@@ -56,7 +56,9 @@ export async function GET(request: NextRequest, contexte: Contexte) {
 
     // **Stalwart tranche.** Le nom, la taille et le type se lisent dans Files,
     // au nom du lecteur : une pièce qu'il ne peut pas lire ne revient pas.
-    const noeuds = acteur.lmsId ? await lireNoeuds(acteur.creds, acteur.lmsId, montrees.map((p) => p.noeud)).catch(() => []) : [];
+    // Le dossier vit dans `lms` ou chez son auteur (0.42, lot 10.3) : l'écran lit ses pièces là où il est.
+    const compte = pub.compte ?? acteur.lmsId;
+    const noeuds = compte ? await lireNoeuds(acteur.creds, compte, montrees.map((p) => p.noeud)).catch(() => []) : [];
     const parNoeud = new Map(noeuds.map((n) => [n.id, n]));
 
     return NextResponse.json({
@@ -82,7 +84,7 @@ export async function GET(request: NextRequest, contexte: Contexte) {
         auteurEstMoi: pub.auteur === acteur.adresse,
         archivee: estArchivee(acteur, pub, relations)
       },
-      lmsId: acteur.lmsId,
+      lmsId: compte,
       // Le nœud du document, à son auteur seul : de quoi reprendre la publication.
       documents: liens.map((l) => ({ id: l.id, nom: noms.get(l.document) ?? null, ...(pub.auteur === acteur.adresse ? { document: l.document } : {}) })),
       pieces: montrees

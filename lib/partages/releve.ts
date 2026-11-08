@@ -100,6 +100,8 @@ export async function releverLesPartages(ctx: Contexte, journal: (ligne: string)
     ? await ctx.base.select({ publicationId: lmsPieces.publicationId, noeud: lmsPieces.noeud }).from(lmsPieces).where(inArray(lmsPieces.publicationId, publications.map((p) => p.id)))
     : [];
   for (const pub of publications) {
+    // Chez son auteur (0.42, lot 10.3), son dossier n'est pas dans `lms` : le relevé l'y suivra en 10.4.
+    if (pub.compte) continue;
     const dossier = pub.dossier as string;
     try {
       const archive = !!pub.partageArchiveLe;

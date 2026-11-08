@@ -37,6 +37,7 @@ import {
   TOUT,
   creer,
   dossierEnfant,
+  lireNoeuds,
   lirePartages,
   modifier,
   nomLibre,
@@ -76,6 +77,13 @@ export interface Contexte {
 }
 
 export const DOSSIER_A_VENIR = 'À venir';
+
+/**
+ * **Le contexte sur le compte du dossier** (0.42, lot 10.3) : le dossier d'une
+ * publication vit dans `lms`, ou chez son auteur (`compte`). Tout ce qui
+ * touche à ses nœuds passe par lui.
+ */
+export const surSonCompte = <C extends { lmsId: string }>(ctx: C, pub: { compte?: string | null }): C => (pub.compte ? { ...ctx, lmsId: pub.compte } : ctx);
 
 export class PublicationRefusee extends Error {
   constructor(
@@ -217,6 +225,7 @@ async function promotionsDesClasses(base: Base, classeIds: string[]): Promise<st
 export async function appliquerLePartage(ctx: Contexte, publicationId: string, visible: boolean): Promise<string[]> {
   const [pub] = await ctx.base.select().from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);
   if (!pub?.dossier) throw new PublicationRefusee('Publication sans dossier.', 'sans_dossier');
+  ctx = surSonCompte(ctx, pub);
   const { shareWith, inconnues } = await partageDe(ctx, pub, visible);
   // Ce que l'auteur a partagé lui-même dans Files reste (0.42, § 3, 6) : le LMS ne réécrit que ses entrées.
   const pose = (await lirePartages(ctx.creds, ctx.lmsId, [pub.dossier])).get(pub.dossier) ?? {};
@@ -539,13 +548,13 @@ export async function rendreVisible(ctx: Contexte, publicationId: string): Promi
 /** Une pièce en attente rejoint le dossier de sa publication. */
 export async function revelerPiece(ctx: Contexte, pieceId: string): Promise<void> {
   const [ligne] = await ctx.base
-    .select({ piece: lmsPieces, dossier: lmsPublications.dossier })
+    .select({ piece: lmsPieces, dossier: lmsPublications.dossier, compte: lmsPublications.compte })
     .from(lmsPieces)
     .innerJoin(lmsPublications, eq(lmsPublications.id, lmsPieces.publicationId))
     .where(eq(lmsPieces.id, pieceId))
     .limit(1);
   if (!ligne?.dossier) return;
-  await modifier(ctx.creds, ctx.lmsId, { [ligne.piece.noeud]: { parentId: ligne.dossier } });
+  await modifier(ctx.creds, ligne.compte ?? ctx.lmsId, { [ligne.piece.noeud]: { parentId: ligne.dossier } });
   await ctx.base.update(lmsPieces).set({ publieeLe: new Date() }).where(eq(lmsPieces.id, pieceId));
   // Partie, elle efface l'échec qu'un tour précédent avait écrit sur sa publication (0.20.5).
   await ctx.base.update(lmsPublications).set({ echec: null }).where(eq(lmsPublications.id, ligne.piece.publicationId));
@@ -717,7 +726,11 @@ export async function ajouterPieces(
 ): Promise<void> {
   const [pub] = await ctx.base.select().from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);
   if (!pub?.dossier) throw new PublicationRefusee('Publication introuvable.', 'introuvable');
-  const racine = await dossierRacine(ctx.base, pub.espace ? cleDeLEspace(pub.espace) : cleDuProfesseur(pub.auteur));
+  ctx = surSonCompte(ctx, pub);
+  // Chez l'auteur, `À venir` se range à côté du dossier, hors de ce qui est partagé.
+  const racine = pub.compte
+    ? ((await lireNoeuds(ctx.creds, ctx.lmsId, [pub.dossier]))[0]?.parentId ?? null)
+    : await dossierRacine(ctx.base, pub.espace ? cleDeLEspace(pub.espace) : cleDuProfesseur(pub.auteur));
   if (!racine) throw new PublicationRefusee('Le dossier n’est pas encore préparé.', 'dossier_absent');
 
   // Le quota de qui dépose (0.10.4, lot 3), toutes les pièces ensemble.
@@ -741,6 +754,8 @@ export async function ajouterPieces(
 export async function retirerPiece(ctx: Contexte, pieceId: string): Promise<void> {
   const [piece] = await ctx.base.select().from(lmsPieces).where(eq(lmsPieces.id, pieceId)).limit(1);
   if (!piece) return;
+  const [sienne] = await ctx.base.select({ compte: lmsPublications.compte }).from(lmsPublications).where(eq(lmsPublications.id, piece.publicationId)).limit(1);
+  ctx = surSonCompte(ctx, sienne ?? {});
   const compagnons = await ctx.base.select({ noeud: lmsPieces.noeud }).from(lmsPieces).where(eq(lmsPieces.rattacheeA, pieceId));
   // Un refus garde les lignes : les fichiers ne restent pas orphelins dans Files.
   await supprimer(ctx.creds, ctx.lmsId, [piece.noeud, ...compagnons.map((c) => c.noeud)]);
@@ -765,6 +780,7 @@ export async function retirerPiece(ctx: Contexte, pieceId: string): Promise<void
 export async function supprimerPublication(ctx: Contexte, publicationId: string): Promise<void> {
   const [pub] = await ctx.base.select().from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);
   if (!pub) return;
+  ctx = surSonCompte(ctx, pub);
 
   if (pub.dossier) {
     const pieces = await ctx.base.select({ noeud: lmsPieces.noeud }).from(lmsPieces).where(eq(lmsPieces.publicationId, publicationId));
@@ -815,6 +831,7 @@ export interface Modification {
 export async function modifierPublication(ctx: Contexte, publicationId: string, m: Modification): Promise<string[]> {
   const [pub] = await ctx.base.select().from(lmsPublications).where(eq(lmsPublications.id, publicationId)).limit(1);
   if (!pub?.dossier) throw new PublicationRefusee('Publication introuvable.', 'introuvable');
+  ctx = surSonCompte(ctx, pub);
 
   if (m.titre && m.titre !== pub.titre) {
     const noeuds = await tousLesNoeuds(ctx.creds, ctx.lmsId);

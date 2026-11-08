@@ -369,6 +369,13 @@ qu'avec elle.
     - **10.3 Les deux formes** : `lms_publications` dit dans quel compte vit
       le dossier (`lms` par défaut) ; chaque lecteur et chaque écrivain lit
       cette colonne. Déployé avant toute copie.
+      *Fait le 8 nov.* : `lms_publications.compte` (migration 0178) ;
+      `surSonCompte` dans chaque fonction qui touche une publication, les
+      archives, la reprise de pièces ; l'écran lit les pièces dans le compte
+      du dossier. **Restent pour 10.4**, qui agiront au nom de l'auteur :
+      la conversion bureautique, le relevé et sa réparation, la réouverture
+      d'une archive (compte des tâches aujourd'hui) ; et une pièce reprise
+      d'un autre compte (son blob) est à éprouver.
     - **10.4 Le neuf chez l'auteur** : une publication créée l'est dans
       *Mes publications* de son auteur, partagée par le calcul unique.
     - **10.5 La copie** : chaque publication existante, par migration

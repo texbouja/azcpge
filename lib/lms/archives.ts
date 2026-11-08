@@ -3,7 +3,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
 import { lmsPublications, lmsPublicationsCohortes } from '@/db/schema';
 import { type Droits, LECTURE, lirePartages, modifier, tousLesNoeuds } from '@/lib/lms/fichiers';
-import { appliquerLePartage, estVisible, partageDe, type Contexte } from '@/lib/lms/publications';
+import { appliquerLePartage, estVisible, partageDe, type Contexte, surSonCompte } from '@/lib/lms/publications';
 import { logger } from '@/lib/logger';
 
 type Base = PostgresJsDatabase<typeof schema>;
@@ -43,7 +43,7 @@ export function arbreDe(noeuds: ReadonlyArray<{ id: string; parentId: string | n
 /** Les publications de l'auteur devenues archives, dont le partage n'est pas encore rabattu. */
 export async function aRabattre(base: Base, auteur: string, aujourdhui: string) {
   return base
-    .select({ id: lmsPublications.id, dossier: lmsPublications.dossier })
+    .select({ id: lmsPublications.id, dossier: lmsPublications.dossier, compte: lmsPublications.compte })
     .from(lmsPublications)
     .where(
       and(
@@ -68,16 +68,19 @@ export async function rabattreLesArchives(ctx: Contexte, auteur: string, aujourd
   try {
     const publications = await aRabattre(ctx.base, auteur, aujourdhui);
     if (publications.length === 0) return 0;
-    const noeuds = await tousLesNoeuds(ctx.creds, ctx.lmsId);
+    // Chaque dossier dans son compte : `lms`, ou chez l'auteur (0.42, lot 10.3).
+    const lus = new Map<string, Awaited<ReturnType<typeof tousLesNoeuds>>>();
     let faites = 0;
     for (const p of publications) {
       try {
-        const ids = arbreDe(noeuds, p.dossier as string);
-        const partages = await lirePartages(ctx.creds, ctx.lmsId, ids);
+        const c = surSonCompte(ctx, p);
+        if (!lus.has(c.lmsId)) lus.set(c.lmsId, await tousLesNoeuds(c.creds, c.lmsId));
+        const ids = arbreDe(lus.get(c.lmsId) ?? [], p.dossier as string);
+        const partages = await lirePartages(c.creds, c.lmsId, ids);
         const update = Object.fromEntries(
           [...partages].filter(([, sw]) => Object.keys(sw).length > 0).map(([id, sw]) => [id, { shareWith: enLecture(sw) }])
         );
-        await modifier(ctx.creds, ctx.lmsId, update);
+        await modifier(c.creds, c.lmsId, update);
         await ctx.base.update(lmsPublications).set({ partageArchiveLe: new Date() }).where(eq(lmsPublications.id, p.id));
         faites++;
       } catch (error) {
@@ -107,15 +110,17 @@ export async function rouvrirLesArchives(ctx: Contexte, cohorteId: string): Prom
     .from(lmsPublications)
     .where(and(isNotNull(lmsPublications.partageArchiveLe), inArray(lmsPublications.id, liees)));
   if (!publications.length) return 0;
-  const noeuds = await tousLesNoeuds(ctx.creds, ctx.lmsId);
+  const lus = new Map<string, Awaited<ReturnType<typeof tousLesNoeuds>>>();
   let faites = 0;
   for (const p of publications) {
     await appliquerLePartage(ctx, p.id, estVisible(p));
     // Les pièces, rabattues avec le dossier, reprennent le leur : le titulaire et l'écriture (journal 0.20.1).
-    const pieces = arbreDe(noeuds, p.dossier as string).filter((id) => id !== p.dossier);
-    const partages = await lirePartages(ctx.creds, ctx.lmsId, pieces);
-    const { shareWith } = await partageDe(ctx, p, false);
-    await modifier(ctx.creds, ctx.lmsId, Object.fromEntries([...partages].filter(([, sw]) => Object.keys(sw).length > 0).map(([id]) => [id, { shareWith }])));
+    const c = surSonCompte(ctx, p);
+    if (!lus.has(c.lmsId)) lus.set(c.lmsId, await tousLesNoeuds(c.creds, c.lmsId));
+    const pieces = arbreDe(lus.get(c.lmsId) ?? [], p.dossier as string).filter((id) => id !== p.dossier);
+    const partages = await lirePartages(c.creds, c.lmsId, pieces);
+    const { shareWith } = await partageDe(c, p, false);
+    await modifier(c.creds, c.lmsId, Object.fromEntries([...partages].filter(([, sw]) => Object.keys(sw).length > 0).map(([id]) => [id, { shareWith }])));
     await ctx.base.update(lmsPublications).set({ partageArchiveLe: null }).where(eq(lmsPublications.id, p.id));
     faites++;
   }

@@ -65,6 +65,8 @@ export const lmsPublications = pgTable(
     retireeLe: instant('retiree_le'),
     /** Le partage rabattu en lecture, l'activité visée étant archivée (0070). */
     partageArchiveLe: instant('partage_archive_le'),
+    /** Le compte où vit le dossier (0.42, lot 10.3 ; migration 0178) : nul, le compte `lms`. */
+    compte: text('compte'),
     /** Les entrées que le LMS a posées en dernier sur le dossier (0.42, lot 8) : les autres sont à l'auteur. */
     partagePose: jsonb('partage_pose').$type<Record<string, { mayRead: boolean; mayAddChildren: boolean; mayRename: boolean; mayDelete: boolean; mayModifyContent: boolean; mayShare: boolean }>>()
   },

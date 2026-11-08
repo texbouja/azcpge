@@ -217,7 +217,7 @@ export async function POST(request: NextRequest) {
     const reprises = Array.isArray(corps.reprises) ? [...new Set(corps.reprises.filter((r): r is string => typeof r === 'string'))] : [];
     if (reprises.length) {
       const siennes = await acteur.base
-        .select({ id: lmsPieces.id, noeud: lmsPieces.noeud })
+        .select({ id: lmsPieces.id, noeud: lmsPieces.noeud, compte: lmsPublications.compte })
         .from(lmsPieces)
         .innerJoin(lmsPublications, eq(lmsPublications.id, lmsPieces.publicationId))
         .where(and(inArray(lmsPieces.id, reprises), eq(lmsPublications.auteur, acteur.adresse)));
@@ -227,7 +227,12 @@ export async function POST(request: NextRequest) {
         .select({ noeud: lmsPieces.noeud, rattacheeA: lmsPieces.rattacheeA })
         .from(lmsPieces)
         .where(inArray(lmsPieces.rattacheeA, siennes.map((p) => p.id)));
-      const noeuds = await lireNoeuds(ctx.creds, ctx.lmsId, [...siennes, ...compagnons].map((p) => p.noeud));
+      // Chaque pièce se lit dans le compte de son dossier : `lms`, ou chez l'auteur (0.42, lot 10.3).
+      const compteDe = new Map(siennes.map((p) => [p.id, p.compte ?? ctx.lmsId]));
+      const parCompte = new Map<string, string[]>();
+      for (const p of [...siennes.map((x) => ({ noeud: x.noeud, compte: compteDe.get(x.id) as string })), ...compagnons.map((c) => ({ noeud: c.noeud, compte: compteDe.get(c.rattacheeA as string) ?? ctx.lmsId }))])
+        parCompte.set(p.compte, [...(parCompte.get(p.compte) ?? []), p.noeud]);
+      const noeuds = (await Promise.all([...parCompte].map(([compte, ids]) => lireNoeuds(ctx.creds, compte, ids)))).flat();
       const parNoeud = new Map(noeuds.map((n) => [n.id, n]));
       const fichier = (noeud: string) => {
         const n = parNoeud.get(noeud);

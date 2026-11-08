@@ -197,6 +197,8 @@ async function convertir(publicationId: string | null, auPlus: number): Promise<
       and(
         isNull(lmsPieces.rattacheeA),
         isNull(lmsPublications.retireeLe),
+        // Le compte des tâches ne lit que `lms` : chez l'auteur, la conversion se fera en son nom (0.42, lot 10.4).
+        isNull(lmsPublications.compte),
         isNotNull(lmsPublications.publieeLe),
         or(isNull(lmsPieces.programmeePour), isNotNull(lmsPieces.publieeLe)),
         ...(publicationId ? [eq(lmsPublications.id, publicationId)] : [])
