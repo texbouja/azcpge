@@ -138,8 +138,24 @@ superStaff et à l'admin sans formalité.
 
 **Un départ ferme la connexion, pas les données.** Le compte de qui part —
 élève ou professeur — reste, fermé à la connexion : ses données et ses
-partages continuent de servir. Un remplaçant a son propre espace ; il
-n'hérite de rien.
+partages continuent de servir. **Les données d'un élève sont la
+responsabilité du centre** (précisé le 8 nov. 2026) : son départ n'en
+efface rien — il peut demander ses bulletins des années plus tard. Un
+remplaçant a son propre espace ; il n'hérite de rien.
+
+**Ce qu'un professeur publie au LMS lui appartient** (amendé le 8 nov.
+2026, chantier 0.42 ; arbitré le 3 nov., borné au LMS le 7 nov.). Le
+professeur est tenu de publier pour ses élèves ; ce qu'il publie vit chez
+lui, dans *Mes publications*, partagé à son public, et il le retire en le
+supprimant. « La plateforme n'est au final pas un site web qui offre du
+contenu et le pérennise, c'est un espace de communication qui s'appuie sur
+les us du métier au quotidien, et dans le métier, un prof n'est pas obligé
+de fournir son cours à la direction. » **Un professeur qui part emporte ce
+qu'il a retiré, sans condition ; ce qu'il laisse survit à son départ** et
+devient la propriété d'un compte de service, servi au nom du service aux
+élèves. Son remplaçant n'en hérite pas : il le lit comme les élèves, sans
+le modifier. **Le Mur est à la plateforme** : on y publie par choix, et ce
+qui y paraît ne se retire plus.
 
 ## Le temps
 

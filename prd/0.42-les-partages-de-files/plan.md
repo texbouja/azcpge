@@ -117,7 +117,9 @@ change, la plateforme le montre aussitôt ; il le partage, par le calcul du
 contenu disparaît de la plateforme. Ces derniers jours ce point a commencé à
 être évoqué dans les couloirs. Ils y ont droit. ») : **ce qu'un auteur
 publie lui appartient**. Il le retire en le supprimant de ses fichiers ; la
-plateforme ne garde rien de ce qu'il a retiré, et son départ l'emporte.
+plateforme ne garde rien de ce qu'il a retiré. *Corrigé le 8 nov.* : ce
+qu'il laisse survit à son départ et passe à un compte de service, servi au
+nom du service aux élèves ; son remplaçant le lit sans le modifier.
 Sadik, le même jour, en donne le fond : « La plateforme n'est au final pas
 un site web qui offre du contenu et le pérennise, c'est un espace de
 communication qui s'appuie sur les us du métier au quotidien, et dans le
@@ -126,8 +128,8 @@ C'est la suite de 0.20.7 — un professeur peut fermer une publication à la
 direction. C'est un arbitrage : il entre dans `FOUNDATIONS.md` au lot qui
 le met en œuvre, avec ces mots. Ce qu'il renverse :
 
-- `confier` (0.20) ne transmet plus d'office les publications d'un
-  professeur qui part : seulement s'il le veut ;
+- `confier` (0.20) ne transmet plus les publications d'un professeur qui
+  part à son remplaçant : elles passent au compte de service (8 nov.) ;
 Elle ne vaut que pour **le LMS**. Sadik, 7 nov. : « le prof est *tenu* de
 publier des documents pédagogiques pour les élèves mais il conserve le
 choix de ne pas laisser la direction y accéder. Le Mur est un espace de

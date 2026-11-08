@@ -209,3 +209,14 @@ devient un compte neuf pour les groupes de ses élèves. Sans un remède, ses
 un groupe — **le socle réécrit** : à la première publication d'un professeur
 vers un groupe, il retire puis remet l'appartenance des membres, une fois
 par couple compte/groupe, avec un rattrapage la nuit.
+
+**Question — réponse** (Sadik, 8 nov.) : le départ. « La règle FOUNDATIONS
+concerne surtout les élèves. Leurs départs ne doivent pas provoquer la
+suppression de leurs données (qui sont la responsabilité du centre). […] Un
+prof qui part emporte avec lui ce qu'il a retiré (donc du LMS), sans
+condition. Ce qu'il laisse survit à son départ et devient la propriété d'un
+compte de service (lms@ ou un compte spécifique) servi au nom du service aux
+élèves. Un prof remplaçant n'hérite pas. Il peut voir comme les élèves mais
+ne devient pas propriétaire. » Le plan disait « son départ l'emporte » : il
+est corrigé (§ 2.2) ; `confier` (0.20) devient le passage au compte de
+service.
