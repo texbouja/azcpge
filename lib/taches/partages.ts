@@ -74,18 +74,23 @@ export async function partages(ctx: ContexteDeTache): Promise<number> {
     .select({ id: lmsPublications.id, titre: lmsPublications.titre, auteur: lmsPublications.auteur, compte: lmsPublications.compte, dossier: lmsPublications.dossier })
     .from(lmsPublications)
     .where(isNotNull(lmsPublications.compte));
-  for (const p of chezLeurAuteur) {
-    if (!p.compte || !p.dossier) continue;
+  // Une lecture par auteur, ses dossiers ensemble : Stalwart borne le rythme des requêtes (429).
+  const parAuteur = new Map<string, typeof chezLeurAuteur>();
+  for (const p of chezLeurAuteur) if (p.compte && p.dossier) parAuteur.set(`${p.auteur}|${p.compte}`, [...(parAuteur.get(`${p.auteur}|${p.compte}`) ?? []), p]);
+  for (const siennes of parAuteur.values()) {
+    const { auteur, compte } = siennes[0];
     try {
-      const creds = { serverUrl: stalwartInterne(), authHeader: `Bearer ${(await jetonAuNomDe(p.auteur, 'lms-partages')).jeton}`, username: p.auteur, hasSessionCookie: false, slot: 0, trusted: true };
-      if (!(await absents(creds, p.compte, [p.dossier])).includes(p.dossier)) continue;
-      ctx.journal(`- retirée par son auteur dans Files : ${p.titre} (${p.auteur})`);
-      if (ctx.pourDeVrai) {
-        await oublierLaPublication(base, p.id);
-        await tracer({ sujet: p.auteur, role: 'auteur', genre: 'ecriture', objet: 'lms_publication', objetId: p.id, detail: 'retirée par son auteur dans Files' });
+      const creds = { serverUrl: stalwartInterne(), authHeader: `Bearer ${(await jetonAuNomDe(auteur, 'lms-partages')).jeton}`, username: auteur, hasSessionCookie: false, slot: 0, trusted: true };
+      const manquants = new Set(await absents(creds, compte as string, siennes.map((p) => p.dossier as string)));
+      for (const p of siennes.filter((x) => manquants.has(x.dossier as string))) {
+        ctx.journal(`- retirée par son auteur dans Files : ${p.titre} (${p.auteur})`);
+        if (ctx.pourDeVrai) {
+          await oublierLaPublication(base, p.id);
+          await tracer({ sujet: p.auteur, role: 'auteur', genre: 'ecriture', objet: 'lms_publication', objetId: p.id, detail: 'retirée par son auteur dans Files' });
+        }
       }
     } catch (error) {
-      ctx.journal(`! ${p.titre} : non lue (${error instanceof Error ? error.message : 'inconnu'}) — rien de retiré`);
+      ctx.journal(`! ${auteur} : non lu (${error instanceof Error ? error.message : 'inconnu'}) — rien de retiré`);
     }
   }
 
