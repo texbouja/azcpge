@@ -410,6 +410,6 @@ qu'avec elle.
 
 **Clos le 8 nov. 2026.** Lots 1 à 9 et 10.1 à 10.5 faits ; 10.6 écartée ;
 11 levée. Les originaux des 55 publications copiées chez leurs auteurs
-restent dans `lms`, tels quels — le LMS ne les lit plus ; le relevé de
-nuit les compte « sans règle ». Leur sort passe à 0.42.1, avec la voie
-qui y sera choisie.
+(159 nœuds) sont rangés sous `À ranger/`, sans partage — rien d'effacé.
+Dernier relevé : aucun écart, aucun nœud sans règle. La suite, si elle
+vient, est 0.42.1 (gelé).

@@ -281,3 +281,14 @@ retiré des publications. `absents` ne croit que le `notFound` de Stalwart.
 Sadik juge l'ensemble trop délicat à maintenir ; une prospection est
 ouverte (0.42.1, « le socle sert le LMS »), à discuter avant toute
 exécution. Le rangement des originaux, prévu le 9 nov., est suspendu.
+
+## 8 nov. 2026 — la clôture
+
+**Question — réponse** (Sadik) : « 0.42.1 ne sera pas lancé dans
+l'immédiat […] 0.42 doit être fermé. » Le rangement des originaux, confié
+une heure plus tôt à 0.42.1, revient ici et se fait : 55 dossiers
+(159 nœuds) sous `À ranger/`, sans partage.
+
+**Contradiction — la vérification « retirée par son auteur » faisait
+répondre Stalwart 429** : une requête par publication. La garde a tenu,
+rien n'a été retiré ; elle lit désormais une fois par auteur.
