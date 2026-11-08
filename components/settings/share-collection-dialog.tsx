@@ -137,6 +137,8 @@ interface ShareCollectionDialogProps {
   ownAccountId: string;
   onShare: (principalId: string, rights: AnyRights | null) => Promise<void>;
   onClose: () => void;
+  /** Les entrées que le LMS tient sur ce dossier (0.42, lot 8) : elles se règlent au LMS, pas ici. */
+  tenues?: readonly string[];
 }
 
 export function ShareCollectionDialog({
@@ -147,6 +149,7 @@ export function ShareCollectionDialog({
   ownAccountId,
   onShare,
   onClose,
+  tenues,
 }: ShareCollectionDialogProps) {
   const t = useTranslations("sharing");
   const tCommon = useTranslations("common");
@@ -294,6 +297,7 @@ export function ShareCollectionDialog({
               {sharedEntries.map(([principalId, rights]) => {
                 const principal = allPrincipalsById.get(principalId);
                 const preset = detectPreset(kind, rights);
+                const tenue = !!tenues?.includes(principalId);
                 return (
                   <li key={principalId} className="flex items-center gap-3 px-3 py-2.5">
                     <Avatar
@@ -312,6 +316,12 @@ export function ShareCollectionDialog({
                         </div>
                       )}
                     </div>
+                    {tenue ? (
+                      <span className="rounded bg-muted px-2 py-1 text-xs text-muted-foreground" title={t("tenue_par_la_publication")}>
+                        {t("publication")}
+                      </span>
+                    ) : (
+                    <>
                     <div className="relative">
                       <select
                         value={preset}
@@ -339,6 +349,8 @@ export function ShareCollectionDialog({
                         ? <Loader2 className="w-4 h-4 animate-spin" />
                         : <Trash2 className="w-4 h-4" />}
                     </button>
+                    </>
+                    )}
                   </li>
                 );
               })}

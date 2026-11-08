@@ -116,6 +116,8 @@ interface FileBrowserProps {
   sharingEnabled?: boolean;
   /** Add/update/remove a principal's share on a node. Set null rights to revoke. */
   onShare?: (id: string, principalId: string, rights: FileNodeRights | null) => Promise<void>;
+  /** Par dossier de publication, les entrées de partage que le LMS tient (0.42, lot 8). */
+  partagesTenus?: Record<string, string[]>;
 }
 
 function isPreviewable(name: string): boolean {
@@ -187,6 +189,7 @@ export function FileBrowser({
   ownAccountId,
   sharingEnabled,
   onShare,
+  partagesTenus,
 }: FileBrowserProps) {
   const t = useTranslations("files");
   const fileNameRules = useMemo(() => client?.getFileNameRules?.() ?? null, [client]);
@@ -1263,6 +1266,7 @@ export function FileBrowser({
           collectionName={shareTarget.name}
           shareWith={shareTarget.shareWith}
           ownAccountId={ownAccountId || ""}
+          tenues={partagesTenus?.[shareTarget.id]}
           onShare={async (principalId, rights) => {
             await onShare(shareTarget.id, principalId, rights as FileNodeRights | null);
           }}

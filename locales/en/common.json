@@ -3508,7 +3508,9 @@
       "readWrite": "Read & write",
       "manager": "Manager",
       "custom": "Custom"
-    }
+    },
+    "publication": "Publication",
+    "tenue_par_la_publication": "Set by the publication in the LMS; change it there"
   },
   "advanced_search": {
     "title": "Advanced Search",

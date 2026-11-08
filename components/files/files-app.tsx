@@ -395,11 +395,16 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
   // Les dossiers qui portent une publication du LMS, et ceux qui les contiennent (0.42, lot 9) :
   // les supprimer ici est sans retour, et la publication quitte le LMS.
   const [porteurs, setPorteurs] = useState<Set<string>>(new Set());
+  const [tenues, setTenues] = useState<Record<string, string[]>>({});
   useEffect(() => {
     let vivant = true;
     apiFetch("/api/fichiers/publications", { headers: getActiveAccountSlotHeaders() })
-      .then(async (r) => (r.ok ? ((await r.json()) as { porteurs: string[] }).porteurs : []))
-      .then((p) => vivant && setPorteurs(new Set(p)))
+      .then(async (r) => (r.ok ? ((await r.json()) as { porteurs: string[]; tenues?: Record<string, string[]> }) : { porteurs: [], tenues: {} }))
+      .then((l) => {
+        if (!vivant) return;
+        setPorteurs(new Set(l.porteurs));
+        setTenues(l.tenues ?? {});
+      })
       .catch(() => undefined);
     return () => {
       vivant = false;
@@ -786,6 +791,7 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
                   ownAccountId={filesAccountId}
                   sharingEnabled={sharingEnabled}
                   onShare={handleShare}
+                  partagesTenus={tenues}
                 />
               )}
             </div>

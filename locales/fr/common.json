@@ -3934,7 +3934,9 @@
       "readWrite": "Lecture & écriture",
       "manager": "Gestionnaire",
       "custom": "Personnalisé"
-    }
+    },
+    "publication": "Publication",
+    "tenue_par_la_publication": "Posé par la publication, au LMS ; il se règle là-bas"
   },
   "quote_header": {
     "reply_line": "Le {date}, {from} a écrit :",
