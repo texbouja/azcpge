@@ -406,3 +406,10 @@ qu'avec elle.
     *8 nov.* — levée avec les autres recettes (Sadik, 7 nov.) : l'usage en
     tient lieu. Les originaux des publications copiées se rangent à part
     après une journée d'usage, le 9 nov.
+## Clôture
+
+**Clos le 8 nov. 2026.** Lots 1 à 9 et 10.1 à 10.5 faits ; 10.6 écartée ;
+11 levée. Les originaux des 55 publications copiées chez leurs auteurs
+restent dans `lms`, tels quels — le LMS ne les lit plus ; le relevé de
+nuit les compte « sans règle ». Leur sort passe à 0.42.1, avec la voie
+qui y sera choisie.
