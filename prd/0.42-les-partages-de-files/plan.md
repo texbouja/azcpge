@@ -353,6 +353,25 @@ qu'avec elle.
     nommée, chaque publication dans *Mes publications* de son auteur, son
     texte en fichier — le LMS seul, le Mur restant à la plateforme ;
     l'original effacé dans un passage à part, la copie vérifiée.
+    *8 nov.* — en étapes, chacune déployée seule, aucune ne cassant la
+    précédente :
+    - **10.1 La disposition** : `FOUNDATIONS.md` reçoit l'arbitrage du
+      3 nov., borné au LMS (7 nov.) ; relu par Sadik avant le commit.
+    - **10.2 Le compte neuf** : une table retient chaque couple compte /
+      groupe déjà vu ; au premier partage d'un compte vers un groupe, le
+      socle retire puis remet l'appartenance des membres (Sadik, 8 nov.) ;
+      la nuit rattrape un échec. Sans effet tant que tout vit dans `lms`.
+    - **10.3 Les deux formes** : `lms_publications` dit dans quel compte vit
+      le dossier (`lms` par défaut) ; chaque lecteur et chaque écrivain lit
+      cette colonne. Déployé avant toute copie.
+    - **10.4 Le neuf chez l'auteur** : une publication créée l'est dans
+      *Mes publications* de son auteur, partagée par le calcul unique.
+    - **10.5 La copie** : chaque publication existante, par migration
+      nommée, copiée chez son auteur (`FileNode/copy`), vérifiée, la base
+      suivant ; puis, dans un passage à part, l'original rangé à part.
+    - **10.6 Le texte en fichier** : la description d'une publication
+      devient un `.md` de son dossier.
+
 11. **L'épreuve** : élève, professeur, colleur, direction ; au poste et au
     téléphone ; chaque écran du LMS et du Mur relu ; la mesure du lot 1
     comparée.

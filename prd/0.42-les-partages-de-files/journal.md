@@ -204,3 +204,8 @@ devient un compte neuf pour les groupes de ses élèves. Sans un remède, ses
 élèves ne verraient rien. Question posée à Sadik.
 
 **Contradiction — `maxShares` vaut 42**, et non 32 comme le plan le disait.
+
+**Question — réponse** (Sadik, 8 nov.) : le remède au compte neuf partagé à
+un groupe — **le socle réécrit** : à la première publication d'un professeur
+vers un groupe, il retire puis remet l'appartenance des membres, une fois
+par couple compte/groupe, avec un rattrapage la nuit.
