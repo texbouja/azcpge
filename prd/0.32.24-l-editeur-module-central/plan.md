@@ -1,6 +1,6 @@
 # 0.32.24 — L'Éditeur, module central
 
-**À discuter — rien n'est implémenté.** Lié à 0.42.1 (le socle sert le
+**Gelé le 8 nov. 2026 (Sadik). À discuter — rien n'est implémenté.** Lié à 0.42.1 (le socle sert le
 LMS), dont il porte la moitié : l'Éditeur est ce par quoi un contenu entre
 dans la plateforme.
 

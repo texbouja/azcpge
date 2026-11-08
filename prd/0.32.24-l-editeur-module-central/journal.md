@@ -10,3 +10,6 @@ exécution, comme 0.42.1.
 vit chez lui, dans *Mes publications* ». Des pièces en copies autonomes,
 tenues par la plateforme, font de la propriété une règle plutôt qu'un
 emplacement. Question 1 du plan.
+
+**Gelé** (Sadik, 8 nov.) : « Pour l'instant boucle le chantier ouvert.
+Marque 0.32.24 comme gelé aussi. »
