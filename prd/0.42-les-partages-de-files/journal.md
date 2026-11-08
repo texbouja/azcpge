@@ -220,3 +220,20 @@ compte de service (lms@ ou un compte spécifique) servi au nom du service aux
 ne devient pas propriétaire. » Le plan disait « son départ l'emporte » : il
 est corrigé (§ 2.2) ; `confier` (0.20) devient le passage au compte de
 service.
+
+## 8 nov. 2026 — lot 10.4
+
+**Épreuve** (jetables seuls, aucune classe, détruits ensuite) : un
+professeur crée une publication, une pièce, un lecteur nommé. Le dossier est
+dans `Mes publications/Français/Cours/Épreuve 10.4` de son compte ; le
+lecteur voit ce compte aussitôt et lit la pièce ; à la corbeille, il ne la
+lit plus ; rétablie, elle revient dans le même compte.
+
+**Contradiction — un nœud ne désigne que les blobs de son compte** (à
+craindre, non mesuré) : la reprise des pièces d'une publication encore dans
+`lms` vers une nouvelle, chez l'auteur, aurait désigné un blob de `lms`. La
+reprise recopie le fichier quand les comptes diffèrent.
+
+**Chemin écarté — lire tout le compte de l'auteur pour le relevé.** Ce
+serait lire ses fichiers personnels ; le relevé ne lit, en son nom, que le
+dossier et les pièces de la publication, par identifiant.

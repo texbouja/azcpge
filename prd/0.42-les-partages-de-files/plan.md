@@ -378,6 +378,15 @@ qu'avec elle.
       d'un autre compte (son blob) est à éprouver.
     - **10.4 Le neuf chez l'auteur** : une publication créée l'est dans
       *Mes publications* de son auteur, partagée par le calcul unique.
+      *Fait le 8 nov.* : une publication de cours se crée dans
+      `Mes publications/<matière>/<catégorie>/<titre>` du compte de son
+      auteur ; celle d'un espace commun reste dans l'espace. Le remède
+      (10.2) suit chaque partage, la nuit le rattrape. Agissent au nom de
+      l'auteur pour son dossier : la conversion bureautique (l'adresse
+      signée dit au nom de qui lire), le relevé et sa réparation (par
+      identifiant, rien d'autre de ses fichiers), la réouverture d'une
+      archive. Une pièce reprise d'un autre compte s'y recopie. Au terme de
+      la corbeille, un dossier chez son auteur y reste.
     - **10.5 La copie** : chaque publication existante, par migration
       nommée, copiée chez son auteur (`FileNode/copy`), vérifiée, la base
       suivant ; puis, dans un passage à part, l'original rangé à part.

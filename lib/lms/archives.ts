@@ -1,3 +1,5 @@
+import { jetonAuNomDe } from '@/lib/identite/jeton';
+import { stalwartInterne } from '@/lib/identite/mode';
 import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
@@ -113,9 +115,13 @@ export async function rouvrirLesArchives(ctx: Contexte, cohorteId: string): Prom
   const lus = new Map<string, Awaited<ReturnType<typeof tousLesNoeuds>>>();
   let faites = 0;
   for (const p of publications) {
-    await appliquerLePartage(ctx, p.id, estVisible(p));
+    // Chez son auteur (0.42, lot 10.4), le compte des tâches n'y écrit pas : la réouverture se fait en son nom.
+    const sien = p.compte
+      ? { ...ctx, creds: { serverUrl: stalwartInterne(), authHeader: `Bearer ${(await jetonAuNomDe(p.auteur, 'lms-archives')).jeton}`, username: p.auteur, hasSessionCookie: false, slot: 0, trusted: true } }
+      : ctx;
+    await appliquerLePartage(sien, p.id, estVisible(p));
     // Les pièces, rabattues avec le dossier, reprennent le leur : le titulaire et l'écriture (journal 0.20.1).
-    const c = surSonCompte(ctx, p);
+    const c = surSonCompte(sien, p);
     if (!lus.has(c.lmsId)) lus.set(c.lmsId, await tousLesNoeuds(c.creds, c.lmsId));
     const pieces = arbreDe(lus.get(c.lmsId) ?? [], p.dossier as string).filter((id) => id !== p.dossier);
     const partages = await lirePartages(c.creds, c.lmsId, pieces);

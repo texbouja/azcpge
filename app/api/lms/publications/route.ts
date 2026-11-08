@@ -1,3 +1,4 @@
+import { downloadFileBlob, uploadFileBlob } from '@/lib/wopi/files';
 import { NextRequest, NextResponse } from 'next/server';
 import { adresseInconnue } from '@/lib/lms/droits-nommes';
 import { and, desc, eq, ilike, inArray, or } from 'drizzle-orm';
@@ -9,7 +10,7 @@ import { acteurDe, contexteDe, peutEcrire, peutLire, relationsDe } from '@/lib/l
 import { MAX_PIECES, lireChamps, lireDroits, lirePieces } from '@/lib/lms/entree';
 import { lireNoeuds } from '@/lib/lms/fichiers';
 import { coursDans } from '@/lib/lms/cours';
-import { creerPublication, piecesDe, refusDeLEspace } from '@/lib/lms/publications';
+import { compteDeSesFichiers, creerPublication, piecesDe, refusDeLEspace } from '@/lib/lms/publications';
 import { MAX_DOCUMENTS, documentsDeLActeur, documentsDesPublications, lierDesDocuments } from '@/lib/lms/documents-publies';
 import { clePourLesEcheances, echec } from '@/lib/lms/reponses';
 import { heureMuraleDuCentre } from '@/lib/sis/horloge';
@@ -234,6 +235,18 @@ export async function POST(request: NextRequest) {
         parCompte.set(p.compte, [...(parCompte.get(p.compte) ?? []), p.noeud]);
       const noeuds = (await Promise.all([...parCompte].map(([compte, ids]) => lireNoeuds(ctx.creds, compte, ids)))).flat();
       const parNoeud = new Map(noeuds.map((n) => [n.id, n]));
+      // La nouvelle vit chez son auteur, ou dans l'espace (0.42, lot 10.4) : un fichier repris d'un autre compte s'y recopie,
+      // un nœud ne désignant que les blobs de son compte.
+      const cible = espace ? ctx.lmsId : await compteDeSesFichiers(ctx.creds);
+      const compteDuNoeud = new Map<string, string>();
+      for (const [compte, ids] of parCompte) for (const id of ids) compteDuNoeud.set(id, compte);
+      for (const n of noeuds) {
+        const source = compteDuNoeud.get(n.id);
+        if (!n.blobId || !source || source === cible) continue;
+        const r = await downloadFileBlob(ctx.creds, source, n.blobId, n.name, n.type || 'application/octet-stream');
+        if (!r.ok) continue;
+        n.blobId = (await uploadFileBlob(ctx.creds, cible, await r.arrayBuffer(), n.type || 'application/octet-stream')).blobId;
+      }
       const fichier = (noeud: string) => {
         const n = parNoeud.get(noeud);
         return n?.blobId ? { blobId: n.blobId, nom: n.name, type: n.type || 'application/octet-stream' } : null;

@@ -1,6 +1,6 @@
 import { eq, inArray, isNotNull } from 'drizzle-orm';
 import { lmsCorbeille, lmsDossiers, lmsPieces, lmsPublications, personnes } from '@/db/schema';
-import { LECTURE, noeudsEtPartages, TOUT, type Droits, type NoeudPartage } from '@/lib/lms/fichiers';
+import { LECTURE, lirePartages, noeudsEtPartages, TOUT, type Droits, type NoeudPartage } from '@/lib/lms/fichiers';
 import { estVisible, partageDe, partagesDeLAuteur, principaux, type Contexte } from '@/lib/lms/publications';
 import { enLecture } from '@/lib/lms/archives';
 import { DOSSIER_DU_CAHIER } from '@/lib/lms/cahier-pieces';
@@ -11,6 +11,8 @@ import { CLE_RACINE as RACINE_DES_PROGRAMMES } from '@/lib/taches/programmes-dan
 import { CLE_RACINE as RACINE_DES_TEMOIGNAGES } from '@/lib/lms/temoignages';
 import { CLE_RACINE as RACINE_DES_SUJETS } from '@/lib/lms/sujets';
 import { CLE_A_RANGER } from '@/lib/taches/ranger-a-part';
+import { jetonAuNomDe } from '@/lib/identite/jeton';
+import { stalwartInterne } from '@/lib/identite/mode';
 import { comparer, memePartage, type Ecart, type Mode } from '@/lib/partages/comparer';
 
 /**
@@ -32,6 +34,9 @@ export interface Constat {
   noeud: string;
   chemin: string;
   regle: string;
+  /** Chez son auteur (0.42, lot 10.4) : le compte du nœud, et l'auteur au nom de qui le lire et le réparer. */
+  compte?: string;
+  au?: string;
   /** Ce que la règle veut, et ce qui est posé : de quoi réparer. */
   voulu: Record<string, Droits>;
   pose: Record<string, Droits>;
@@ -113,6 +118,31 @@ export async function releverLesPartages(ctx: Contexte, journal: (ligne: string)
       for (const p of pieces.filter((x) => x.publicationId === pub.id)) constater(p.noeud, archive ? 'pièce d’archive' : 'pièce', archive ? enLecture(desPieces) : desPieces, 'exact');
     } catch (error) {
       echouer(dossier, 'publication', error);
+    }
+  }
+
+  // Chez leur auteur (0.42, lot 10.4) : le dossier et ses pièces, lus par identifiant, en son nom — rien d'autre de ses fichiers.
+  for (const pub of publications.filter((p) => p.compte)) {
+    const dossier = pub.dossier as string;
+    const compte = pub.compte as string;
+    try {
+      const creds = { serverUrl: stalwartInterne(), authHeader: `Bearer ${(await jetonAuNomDe(pub.auteur, 'lms-partages')).jeton}`, username: pub.auteur, hasSessionCookie: false, slot: 0, trusted: true };
+      const siennes = pieces.filter((x) => x.publicationId === pub.id).map((x) => x.noeud);
+      const poses = await lirePartages(creds, compte, [dossier, ...siennes]);
+      const { shareWith: voulu } = await partageDe(ctx, pub, estVisible(pub));
+      const { shareWith: desPieces } = await partageDe(ctx, pub, false);
+      const archive = !!pub.partageArchiveLe;
+      const duDossier = { ...partagesDeLAuteur(poses.get(dossier) ?? {}, pub.partagePose ?? null), ...voulu };
+      const chemin = `${pub.auteur.split('@')[0]} · ${pub.titre}`;
+      const noter = (noeud: string, regle: string, v: Record<string, Droits>) => {
+        if (!poses.has(noeud)) return;
+        const pose = poses.get(noeud) ?? {};
+        constats.push({ noeud, chemin: noeud === dossier ? chemin : `${chemin} / pièce`, regle, compte, au: pub.auteur, voulu: v, pose, ecart: comparer(v, pose, 'exact') });
+      };
+      noter(dossier, archive ? 'archive' : 'publication', archive ? enLecture(duDossier) : duDossier);
+      for (const n of siennes) noter(n, archive ? 'pièce d’archive' : 'pièce', archive ? enLecture(desPieces) : desPieces);
+    } catch (error) {
+      constats.push({ noeud: dossier, chemin: `${pub.auteur.split('@')[0]} · ${pub.titre}`, regle: 'publication', compte, voulu: {}, pose: {}, ecart: null, erreur: error instanceof Error ? error.message : String(error) });
     }
   }
 

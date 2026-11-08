@@ -8,6 +8,8 @@ import { creer, lireNoeuds, lirePartages, nomLibre, sousArbre, type Noeud } from
 import { dossierRacine } from '@/lib/lms/publications';
 import { droitsDesTaches } from '@/lib/mur/droits-des-taches';
 import type { StalwartCredentials } from '@/lib/stalwart/credentials';
+import { jetonAuNomDe } from '@/lib/identite/jeton';
+import { stalwartInterne } from '@/lib/identite/mode';
 import { getWopiClientUrl } from '@/lib/wopi/discovery';
 import { updateFileNodeBlob, uploadFileBlob } from '@/lib/wopi/files';
 import { logger } from '@/lib/logger';
@@ -41,6 +43,8 @@ const b64 = (v: Buffer | string) => Buffer.from(v).toString('base64url');
 
 interface Source {
   compte: string;
+  /** Au nom de qui lire : l'auteur, quand le dossier vit chez lui (0.42, lot 10.4) ; sinon le compte des tâches. */
+  au?: string;
   blob: string;
   nom: string;
   type: string;
@@ -129,11 +133,11 @@ export function aConvertir(cands: Candidate[]): Candidate[] {
   });
 }
 
-async function convertirUne(base: ReturnType<typeof baseSis>, lmsId: string, taches: StalwartCredentials, c: Candidate): Promise<void> {
+async function convertirUne(base: ReturnType<typeof baseSis>, lmsId: string, taches: StalwartCredentials, c: Candidate, au?: string): Promise<void> {
   const { piece, noeud } = c;
   const blobId = noeud.blobId as string;
   const cle = createHash('sha256').update(`${piece.id}:${blobId}`).digest('hex').slice(0, 64);
-  const url = `${urlDuSocle()}/api/lms/conversion/source/${signerLaSource({ compte: lmsId, blob: blobId, nom: noeud.name, type: noeud.type ?? '' })}`;
+  const url = `${urlDuSocle()}/api/lms/conversion/source/${signerLaSource({ compte: lmsId, blob: blobId, nom: noeud.name, type: noeud.type ?? '', ...(au ? { au } : {}) })}`;
   try {
     const pdf = await convertirEnPdf(url, noeud.name, cle);
     // **Par le compte des tâches**, membre du compte \`lms\` : un blob
@@ -190,34 +194,53 @@ async function convertir(publicationId: string | null, auPlus: number): Promise<
   const taches = await droitsDesTaches('lms:conversion');
   if (!lmsId || !taches) return;
   const lignes = await base
-    .select({ piece: lmsPieces, auteur: lmsPublications.auteur })
+    .select({ piece: lmsPieces, auteur: lmsPublications.auteur, compte: lmsPublications.compte })
     .from(lmsPieces)
     .innerJoin(lmsPublications, eq(lmsPublications.id, lmsPieces.publicationId))
     .where(
       and(
         isNull(lmsPieces.rattacheeA),
         isNull(lmsPublications.retireeLe),
-        // Le compte des tâches ne lit que `lms` : chez l'auteur, la conversion se fera en son nom (0.42, lot 10.4).
-        isNull(lmsPublications.compte),
         isNotNull(lmsPublications.publieeLe),
         or(isNull(lmsPieces.programmeePour), isNotNull(lmsPieces.publieeLe)),
         ...(publicationId ? [eq(lmsPublications.id, publicationId)] : [])
       )
     );
   if (!lignes.length) return;
+  // `lms` se lit au nom du compte des tâches ; un dossier chez son auteur, en son nom (0.42, lot 10.4).
+  const mains = new Map<string, StalwartCredentials>();
+  const main = async (l: { compte: string | null; auteur: string }): Promise<StalwartCredentials> => {
+    if (!l.compte) return taches;
+    const connue = mains.get(l.auteur);
+    if (connue) return connue;
+    const creds: StalwartCredentials = { serverUrl: stalwartInterne(), authHeader: `Bearer ${(await jetonAuNomDe(l.auteur, 'lms-conversion')).jeton}`, username: l.auteur, hasSessionCookie: false, slot: 0, trusted: true };
+    mains.set(l.auteur, creds);
+    return creds;
+  };
   const noeuds = new Map<string, Noeud>();
-  const ids = [...new Set(lignes.map((l) => l.piece.noeud))];
-  for (let i = 0; i < ids.length; i += 500) for (const n of await lireNoeuds(taches, lmsId, ids.slice(i, i + 500))) noeuds.set(n.id, n);
+  const parCompte = new Map<string, { creds: StalwartCredentials; ids: Set<string> }>();
+  for (const l of lignes) {
+    const compte = l.compte ?? lmsId;
+    const g = parCompte.get(compte) ?? { creds: await main(l), ids: new Set<string>() };
+    g.ids.add(l.piece.noeud);
+    parCompte.set(compte, g);
+  }
+  for (const [compte, g] of parCompte) {
+    const ids = [...g.ids];
+    for (let i = 0; i < ids.length; i += 500) for (const n of await lireNoeuds(g.creds, compte, ids.slice(i, i + 500))) noeuds.set(n.id, n);
+  }
   const bureautiques = lignes.filter((l) => BUREAUTIQUE.test(noeuds.get(l.piece.noeud)?.name ?? ''));
   if (!bureautiques.length) return;
   const conversions = new Map(
     (await base.select().from(lmsConversions).where(inArray(lmsConversions.pieceId, bureautiques.map((l) => l.piece.id)))).map((c) => [c.pieceId, c])
   );
+  const compteDe = new Map(bureautiques.map((l) => [l.piece.id, l]));
   const cands = aConvertir(bureautiques.map((l) => ({ piece: l.piece, auteur: l.auteur, noeud: noeuds.get(l.piece.noeud) as Noeud, conversion: conversions.get(l.piece.id) ?? null })));
   for (const c of cands.filter((x) => !enConversion.has(x.piece.id)).slice(0, auPlus)) {
     enConversion.add(c.piece.id);
     try {
-      await convertirUne(base, lmsId, taches, c);
+      const l = compteDe.get(c.piece.id);
+      await convertirUne(base, l?.compte ?? lmsId, l ? await main(l) : taches, c, l?.compte ? l.auteur : undefined);
     } finally {
       enConversion.delete(c.piece.id);
     }

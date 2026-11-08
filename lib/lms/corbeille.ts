@@ -105,7 +105,13 @@ export async function corbeilleDe(base: Base, auteur: string) {
 /** Ce que le terme a atteint. */
 export async function echues(base: Base, maintenant: Date) {
   return base
-    .select({ id: lmsCorbeille.publicationId, titre: lmsCorbeille.titre, dossier: lmsCorbeille.dossier, auteur: lmsCorbeille.auteur })
+    .select({
+      id: lmsCorbeille.publicationId,
+      titre: lmsCorbeille.titre,
+      dossier: lmsCorbeille.dossier,
+      auteur: lmsCorbeille.auteur,
+      chezLui: sql<boolean>`(${lmsCorbeille.contenu} -> 'lms_publications' -> 0 ->> 'compte') IS NOT NULL`
+    })
     .from(lmsCorbeille)
     .where(lt(lmsCorbeille.supprimeeLe, new Date(maintenant.getTime() - JOURS_DE_CORBEILLE * 86_400_000)));
 }

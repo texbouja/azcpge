@@ -24,7 +24,8 @@ export async function corbeille(ctx: ContexteDeTache): Promise<number> {
   for (const l of lignes) {
     ctx.journal(`- ${l.titre} (${l.auteur})`);
     if (!ctx.pourDeVrai) continue;
-    if (l.dossier && noeuds.some((n) => n.id === l.dossier)) await rangerLeNoeud({ base, creds: ctx.creds, lmsId }, noeuds, l.dossier, `${l.titre} — ${l.auteur.split('@')[0]}`);
+    // Chez son auteur (0.42, lot 10.4), le dossier est dans son compte : il y reste, à lui.
+    if (l.dossier && !l.chezLui && noeuds.some((n) => n.id === l.dossier)) await rangerLeNoeud({ base, creds: ctx.creds, lmsId }, noeuds, l.dossier, `${l.titre} — ${l.auteur.split('@')[0]}`);
     await base.delete(lmsCorbeille).where(eq(lmsCorbeille.publicationId, l.id));
   }
   return lignes.length;

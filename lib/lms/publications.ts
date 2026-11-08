@@ -148,6 +148,26 @@ export const cleDeLEspace = (espace: string) => `espace:${espace}`;
 
 // ---------------------------------------------------------------- principaux
 
+/** Le dossier de ses publications, à la racine de ses fichiers (0.42, § 2.2). */
+export const MES_PUBLICATIONS = 'Mes publications';
+
+/** **Le compte de fichiers de qui agit** : le sien. */
+export async function compteDeSesFichiers(creds: StalwartCredentials): Promise<string> {
+  const session = await fetchJmapSession(creds.serverUrl, creds.authHeader, { trusted: creds.trusted });
+  const id = session?.primaryAccounts?.['urn:ietf:params:jmap:filenode'];
+  if (!id) throw new PublicationRefusee('Le document de session ne dit pas le compte de fichiers.', 'session');
+  return id;
+}
+
+/** *Mes publications*, à la racine de son compte : à lui seul, créé au besoin. */
+async function mesPublications(ctx: Contexte): Promise<string> {
+  const noeuds = await tousLesNoeuds(ctx.creds, ctx.lmsId);
+  const la = noeuds.find((n) => n.parentId === null && n.name === MES_PUBLICATIONS && !n.blobId);
+  if (la) return la.id;
+  const [id] = await creer(ctx.creds, ctx.lmsId, [{ name: MES_PUBLICATIONS, parentId: null }]);
+  return id;
+}
+
 async function compteDeLActeur(creds: StalwartCredentials): Promise<string> {
   const session = await fetchJmapSession(creds.serverUrl, creds.authHeader, { trusted: creds.trusted });
   const id =
@@ -233,6 +253,9 @@ export async function appliquerLePartage(ctx: Contexte, publicationId: string, v
   try {
     await modifier(ctx.creds, ctx.lmsId, { [pub.dossier]: { shareWith: final } });
     await ctx.base.update(lmsPublications).set({ partagePose: shareWith }).where(eq(lmsPublications.id, publicationId));
+    // Chez son auteur, son compte doit entrer dans la session des membres des groupes lecteurs (0.42, lot 10.2) ;
+    // un échec ne retient pas la publication : la nuit le rattrape.
+    if (pub.compte) await faireVoirLesLecteurs(ctx.base, pub.compte, Object.keys(shareWith));
   } catch (error) {
     const max = error instanceof FichiersRefuses ? plafondRefuse(error.message) : null;
     if (max !== null) throw new PublicationRefusee('Trop de destinataires pour un partage.', 'trop_de_destinataires', max);
@@ -332,6 +355,18 @@ export function groupesEnLecture(
 ): string[] {
   if (!adresseeAuxEleves(espace, classes, cohortes)) return [];
   return [...new Set(promotions), ...(directionAccede ? [GROUPE_DIRECTION] : [])];
+}
+
+/** Le remède au compte neuf (0.42, lot 10.2), au nom du compte des tâches ; jamais bloquant. */
+export async function faireVoirLesLecteurs(base: Base, compte: string, lecteurs: string[]): Promise<void> {
+  try {
+    const { droitsDesTaches } = await import('@/lib/mur/droits-des-taches');
+    const { faireVoirAuxGroupes } = await import('@/lib/partages/compte-neuf');
+    const taches = await droitsDesTaches('lms:groupes');
+    if (taches) await faireVoirAuxGroupes(base, taches, compte, lecteurs);
+  } catch (error) {
+    logger.warn('LMS : les membres d’un groupe ne voient pas encore un compte', { compte, error: error instanceof Error ? error.message : 'inconnu' });
+  }
 }
 
 /**
@@ -635,8 +670,11 @@ export async function creerPublication(
   entree: EntreePublication,
   maintenant: string
 ): Promise<{ id: string; inconnues: string[] }> {
-  const cleRacine = entree.espace ? cleDeLEspace(entree.espace) : cleDuProfesseur(auteur);
-  const racine = await dossierRacine(ctx.base, cleRacine);
+  // **Chez son auteur** (0.42, lot 10.4 ; FOUNDATIONS, 8 nov.) : le dossier d'une publication de cours vit
+  // dans *Mes publications* de son compte ; celui d'un espace commun reste à l'équipe, dans `lms`.
+  const chezLui = !entree.espace;
+  if (chezLui) ctx = { ...ctx, lmsId: await compteDeSesFichiers(ctx.creds) };
+  const racine = chezLui ? await mesPublications(ctx) : await dossierRacine(ctx.base, cleDeLEspace(entree.espace as string));
   if (!racine) throw new PublicationRefusee('Le dossier n’est pas encore préparé.', 'dossier_absent');
 
   const [[categorie], [matiere]] = await Promise.all([
@@ -672,6 +710,7 @@ export async function creerPublication(
         description: entree.description,
         espace: entree.espace,
         dossier,
+        compte: chezLui ? ctx.lmsId : null,
         programmeePour: entree.programmeePour,
         prevenir: entree.prevenir,
         directionAccede: entree.directionAccede
