@@ -101,3 +101,12 @@ part, sans réseau ; empreinte de chaque ligne, table par table) :
 - les rattrapages du 16 et du 17 nov. viennent du PDF ;
 - dix colles MP de la semaine ne sont pas annulées : lundi midi (commencées
   à l'annulation) et celles dont une planche était prête.
+
+**Contradiction — les colles MP du lundi 9 nov. épargnées par l'annulation**
+(Sadik, 9 nov. : « Retire les colles d'aujourd'hui, préprogrammées mais
+annulées […] »). L'annulation de 12 h 41 laissait les colles déjà
+commencées et celles dont une planche était prête. Les neuf du lundi
+(MP* G9, G1, G5 ; MP1 G10, G2, G4, G5 ; MP2 G10, G1) sont annulées et leur
+séance retirée — aucune n'avait d'appel, d'absence ni de cahier. Les
+planches restent en base, rangées par créneau et semaine. Reste, non
+annulée : MP* Physique G10, jeudi 12 nov. 12 h, dont une planche est prête.
