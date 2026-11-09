@@ -63,3 +63,13 @@ annulées sont rétablies par le même geste (*rétablir* de l'onglet
 *Semaine*), daté du lundi 0 h pour reprendre la semaine entière : les
 colles de lundi midi, peut-être tenues, retrouvent leur séance. Calendriers
 republiés.
+
+## 9 nov. 2026, soir
+
+**Contradiction — l'appel refusé au colleur d'un rattrapage** (Sadik,
+capture : « Appel refusé » à la clôture). La feuille d'appel s'ouvre au
+colleur par sa cohorte : un groupe G porte sa classe (`cohortes_classes`)
+et son colleur l'anime par le colloscope. Le groupe des élèves nommés n'avait
+ni l'une ni l'autre : un colleur hors de la classe tombait sur
+« introuvable ». Il les reçoit à sa formation — sa classe, son colleur pour
+animateur —, et les 89 groupes en place les ont reçus en base.

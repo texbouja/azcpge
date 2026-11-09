@@ -129,7 +129,7 @@ export async function poserLeRattrapage(tx: Tx, r: RattrapageAPoser): Promise<nu
   const parNom = r.groupes.length ? await cohortesParNom(tx, r.classeId, r.annee) : new Map<string, string>();
   const groupes = r.groupes.map((g) => parNom.get(g) ?? null);
   // Les élèves nommés, réunis dans un groupe à eux (0.22.16).
-  if (r.eleves?.length) groupes.push(await groupeDesNommes(tx, r.id, r.annee, r.eleves, r.par ?? r.colleurId));
+  if (r.eleves?.length) groupes.push(await groupeDesNommes(tx, { periodeId: r.id, annee: r.annee, classeId: r.classeId, colleurId: r.colleurId }, r.eleves, r.par ?? r.colleurId));
   if (!groupes.length) return 0;
   // Son créneau, de même identifiant que lui (0.22.16) : planches et évaluation s'y rangent.
   const creneauId = await creneauDuRattrapage(tx, r, r.par ?? r.colleurId);

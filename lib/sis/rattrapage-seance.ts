@@ -1,6 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { classes, cohortes, cohortesMembres, cohortesSeries, collesCreneaux, collesLignes, collesRattrapages, colloscopes, periodes, periodesClasses, personnes } from '@/db/schema';
+import { classes, cohortes, cohortesAnimateurs, cohortesClasses, cohortesMembres, cohortesSeries, collesCreneaux, collesLignes, collesRattrapages, colloscopes, periodes, periodesClasses, personnes } from '@/db/schema';
 import { NATURE_DU_RATTRAPAGE } from '@/lib/sis/natures';
 
 type Base = ReturnType<typeof baseSis>;
@@ -15,7 +15,13 @@ type Tx = Parameters<Parameters<Base['transaction']>[0]>[0];
  * ses groupes ne se mêlent jamais aux groupes G.
  * Republier le rattrapage remet ses membres à jour.
  */
-export async function groupeDesNommes(tx: Tx, periodeId: string, annee: string, eleves: string[], par: string): Promise<string> {
+export async function groupeDesNommes(
+  tx: Tx,
+  r: { periodeId: string; annee: string; classeId: string; colleurId: string },
+  eleves: string[],
+  par: string
+): Promise<string> {
+  const { periodeId, annee } = r;
   // Une série par rattrapage : une série est une partition, et un élève a plusieurs rattrapages.
   const libelle = `Rattrapage ${periodeId}`;
   let [serie] = await tx
@@ -55,6 +61,11 @@ export async function groupeDesNommes(tx: Tx, periodeId: string, annee: string, 
   await tx.update(cohortes).set({ nom }).where(eq(cohortes.id, groupe.id));
   await tx.delete(cohortesMembres).where(eq(cohortesMembres.cohorteId, groupe.id));
   if (eleves.length) await tx.insert(cohortesMembres).values([...new Set(eleves)].map((personneId) => ({ cohorteId: groupe.id, serieId: serie.id, personneId })));
+  // Comme un groupe G : sa classe, et son colleur pour animateur — l'appel et la clôture passent par eux.
+  await tx.delete(cohortesClasses).where(eq(cohortesClasses.cohorteId, groupe.id));
+  await tx.insert(cohortesClasses).values({ cohorteId: groupe.id, classeId: r.classeId });
+  await tx.delete(cohortesAnimateurs).where(eq(cohortesAnimateurs.cohorteId, groupe.id));
+  await tx.insert(cohortesAnimateurs).values({ cohorteId: groupe.id, personneId: r.colleurId });
   return groupe.id;
 }
 
