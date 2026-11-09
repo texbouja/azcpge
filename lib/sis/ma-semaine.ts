@@ -37,6 +37,8 @@ export interface EvenementDuProf {
   matiere: string | null;
   classes: string[];
   groupes: string[];
+  /** Les élèves nommés d'un rattrapage (0.22.16). */
+  nommes?: string[];
   salle: string | null;
 }
 
@@ -88,7 +90,7 @@ export function composerLaSemaine(lundi: string, seances: SeanceDuProf[], evenem
         matiere: e.matiere,
         libelle: e.libelle,
         classes: e.classes,
-        groupe: e.groupes.length ? e.groupes.join(', ') : null,
+        groupe: [...e.groupes, ...(e.nommes ?? [])].join(', ') || null,
         salle: e.salle,
         remplace: false
       });

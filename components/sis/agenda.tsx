@@ -49,6 +49,8 @@ interface Periode {
   publie: boolean;
   /** Un rattrapage de colle (0.22) : ses groupes, son colleur, sa salle. */
   groupes: string[];
+  /** Ses élèves nommés (0.22.16), « Prénom NOM ». */
+  nommes?: string[];
   colleurId: string | null;
   colleur: string | null;
   salle: string | null;
@@ -248,6 +250,7 @@ export function Agenda() {
             p.heureFin,
             p.type === "trimestre" ? t("toutes_les_classes") : p.classes.filter(Boolean).join(" "),
             p.groupes.join(" "),
+            (p.nommes ?? []).join(" "),
             p.colleur,
             p.salle,
             p.description,
@@ -335,6 +338,7 @@ export function Agenda() {
                     ? t("toutes_les_classes")
                     : p.classes.filter(Boolean).join(", ")}
                   {p.type === NATURE_DU_RATTRAPAGE && p.groupes.length > 0 && <> · {p.groupes.join(", ")}</>}
+                  {p.type === NATURE_DU_RATTRAPAGE && (p.nommes?.length ?? 0) > 0 && <> · {p.nommes?.join(", ")}</>}
                 </div>
                 {p.description && (
                   <div className="mt-2">

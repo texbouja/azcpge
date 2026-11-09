@@ -4,7 +4,7 @@
  */
 import { eq, inArray } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { cohortes, collesRattrapages, periodes, periodesClasses, periodesCohortes, personnes } from '@/db/schema';
+import { cohortes, collesRattrapages, periodes, periodesClasses, periodesCohortes, periodesEleves, personnes } from '@/db/schema';
 import type { FaceColle } from '@/lib/sis/rattrapage';
 import { NATURE_DU_RATTRAPAGE } from '@/lib/sis/natures';
 import { cohortesParNom, groupesPortes, membresDesGroupes } from '@/lib/sis/groupes-de-colle';
@@ -20,6 +20,7 @@ export async function accorderLaFaceColle(tx: Tx, periodeId: string, nature: str
   if (nature !== NATURE_DU_RATTRAPAGE) {
     await tx.delete(collesRattrapages).where(eq(collesRattrapages.periodeId, periodeId));
     await tx.delete(periodesCohortes).where(eq(periodesCohortes.periodeId, periodeId));
+    await tx.delete(periodesEleves).where(eq(periodesEleves.periodeId, periodeId));
     return;
   }
   if (!face) return;
@@ -28,6 +29,12 @@ export async function accorderLaFaceColle(tx: Tx, periodeId: string, nature: str
     .insert(collesRattrapages)
     .values({ periodeId, colleurId: face.colleurId, salle: face.salle })
     .onConflictDoUpdate({ target: collesRattrapages.periodeId, set: { colleurId: face.colleurId, salle: face.salle } });
+
+  // Les élèves nommés (0.22.16) : remplacés quand la face les dit, gardés sinon.
+  if (face.eleves) {
+    await tx.delete(periodesEleves).where(eq(periodesEleves.periodeId, periodeId));
+    if (face.eleves.length) await tx.insert(periodesEleves).values(face.eleves.map((personneId) => ({ periodeId, personneId })));
+  }
 
   await tx.delete(periodesCohortes).where(eq(periodesCohortes.periodeId, periodeId));
   if (face.groupes.length) {
@@ -46,6 +53,8 @@ export async function accorderLaFaceColle(tx: Tx, periodeId: string, nature: str
 
 export interface FaceLue extends FaceColle {
   periodeId: string;
+  /** Les élèves nommés, « Prénom NOM », dans l'ordre des noms (0.22.16). */
+  nommes: string[];
   colleur: string | null;
   publieLe: Date | null;
 }
@@ -54,7 +63,7 @@ export interface FaceLue extends FaceColle {
 export async function facesDesRattrapages(base: Base, periodeIds: string[]): Promise<FaceLue[]> {
   if (periodeIds.length === 0) return [];
 
-  const [faces, groupes] = await Promise.all([
+  const [faces, groupes, nommes] = await Promise.all([
     base
       .select({
         periodeId: collesRattrapages.periodeId,
@@ -72,7 +81,12 @@ export async function facesDesRattrapages(base: Base, periodeIds: string[]): Pro
       .select({ periodeId: periodesCohortes.periodeId, groupe: cohortes.nom })
       .from(periodesCohortes)
       .innerJoin(cohortes, eq(cohortes.id, periodesCohortes.cohorteId))
-      .where(inArray(periodesCohortes.periodeId, periodeIds))
+      .where(inArray(periodesCohortes.periodeId, periodeIds)),
+    base
+      .select({ periodeId: periodesEleves.periodeId, personneId: periodesEleves.personneId, nom: personnes.nom, prenom: personnes.prenom })
+      .from(periodesEleves)
+      .innerJoin(personnes, eq(personnes.id, periodesEleves.personneId))
+      .where(inArray(periodesEleves.periodeId, periodeIds))
   ]);
 
   return faces.map((f) => ({
@@ -85,7 +99,12 @@ export async function facesDesRattrapages(base: Base, periodeIds: string[]): Pro
     groupes: groupes
       .filter((g) => g.periodeId === f.periodeId)
       .map((g) => g.groupe)
-      .sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }))
+      .sort((a, b) => a.localeCompare(b, 'fr', { numeric: true })),
+    eleves: nommes.filter((n) => n.periodeId === f.periodeId).map((n) => n.personneId),
+    nommes: nommes
+      .filter((n) => n.periodeId === f.periodeId)
+      .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
+      .map((n) => `${n.prenom} ${n.nom}`)
   }));
 }
 

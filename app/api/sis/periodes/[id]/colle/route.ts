@@ -18,7 +18,7 @@
  * `{ publier: false }` retire le rattrapage du flux, sans avis.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { classes, collesRattrapages, matieres, periodes, personnes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
@@ -77,6 +77,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
       debutLe: periode.debutLe,
       finLe: periode.finLe,
       groupes: face?.groupes ?? [],
+      eleves: face?.eleves ?? [],
       colleurId: face?.colleurId ?? null,
       salle: face?.salle ?? null
     });
@@ -92,7 +93,11 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
       base.select({ nom: matieres.nom }).from(matieres).where(eq(matieres.id, periode.matiereId as string)).limit(1),
       base.select({ email: personnes.email }).from(personnes).where(eq(personnes.id, face.colleurId as string)).limit(1)
     ]);
-    const eleves = await elevesDesGroupes(base, classeIds[0], periode.annee, face.groupes);
+    // Les élèves des groupes, et ceux que le rattrapage nomme (0.22.16).
+    const nommes = face.eleves?.length
+      ? (await base.select({ email: personnes.email }).from(personnes).where(inArray(personnes.id, face.eleves))).map((p) => p.email).filter((e): e is string => !!e)
+      : [];
+    const eleves = [...new Set([...(await elevesDesGroupes(base, classeIds[0], periode.annee, face.groupes)), ...nommes])];
 
     const avis = avisDeRattrapage({
       matiere: matiere?.nom ?? '',

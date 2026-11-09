@@ -151,6 +151,18 @@ export const periodesCohortes = pgTable(
   (table) => [primaryKey({ columns: [table.periodeId, table.cohorteId] })]
 );
 
+/** **Les élèves nommés d'un rattrapage de colle** (0.22.16, migration 0179) : à côté de ses groupes, ou à leur place. */
+export const periodesEleves = pgTable(
+  'periodes_eleves',
+  {
+    periodeId: text('periode_id').notNull(),
+    personneId: text('personne_id')
+      .notNull()
+      .references(() => personnes.id)
+  },
+  (table) => [primaryKey({ columns: [table.periodeId, table.personneId] })]
+);
+
 /**
  * **Ce qu'une place dans une cohorte ouvre** (0.14, lot 3) — le jumeau de
  * `rbac_liens` : par nature, à ses animateurs ou à ses membres, écran par

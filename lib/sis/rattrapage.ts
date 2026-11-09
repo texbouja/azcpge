@@ -13,6 +13,8 @@ import { groupeDeColle } from '@/lib/sis/groupe-colle';
 export interface FaceColle {
   /** Les groupes visés, conformés (`G3`), sans doublon. */
   groupes: string[];
+  /** Les élèves nommés (0.22.16), à côté des groupes ou à leur place ; absent : ceux d'avant restent. */
+  eleves?: string[];
   colleurId: string | null;
   /** Ce que le staff a écrit, tel quel. */
   salle: string | null;
@@ -35,7 +37,12 @@ export function lireLaFaceColle(corps: Record<string, unknown>): LectureFaceColl
 
   return {
     ok: true,
-    face: { groupes, colleurId: texte(corps.colleurId) || null, salle: texte(corps.salle) || null }
+    face: {
+      groupes,
+      ...(Array.isArray(corps.eleves) ? { eleves: [...new Set(corps.eleves.map(texte).filter(Boolean))] } : {}),
+      colleurId: texte(corps.colleurId) || null,
+      salle: texte(corps.salle) || null
+    }
   };
 }
 
@@ -55,7 +62,7 @@ export interface RattrapageAPublier extends FaceColle {
 export function manqueAPublier(r: RattrapageAPublier): string[] {
   return [
     r.classeIds.length !== 1 && 'classeIds',
-    r.groupes.length === 0 && 'groupes',
+    r.groupes.length === 0 && !(r.eleves?.length) && 'groupes',
     !r.matiereId && 'matiereId',
     !r.colleurId && 'colleurId',
     r.debutLe !== r.finLe && 'finLe'

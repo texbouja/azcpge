@@ -5,7 +5,7 @@
  */
 import { and, eq, gte, inArray, isNotNull, lte } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { affectations, classes, cohortes, collesRattrapages, matieres, periodes, periodesClasses, periodesCohortes, personnes } from '@/db/schema';
+import { affectations, classes, cohortes, collesRattrapages, matieres, periodes, periodesClasses, periodesCohortes, periodesEleves, personnes } from '@/db/schema';
 import { anneeScolaire } from '@/lib/sis/horloge';
 import { jourDecale } from '@/lib/sis/recurrence';
 import { seancesDuProfesseur } from '@/lib/sis/seances-des-cibles';
@@ -74,7 +74,7 @@ export async function semaineDe(base: Base, adresse: string, lundi: string): Pro
     );
 
   const ids = candidats.map((c) => c.id);
-  const [liens, groupes] = ids.length
+  const [liens, groupes, nommes] = ids.length
     ? await Promise.all([
         base
           .select({
@@ -89,9 +89,15 @@ export async function semaineDe(base: Base, adresse: string, lundi: string): Pro
           .select({ periodeId: periodesCohortes.periodeId, groupe: cohortes.nom })
           .from(periodesCohortes)
           .innerJoin(cohortes, eq(cohortes.id, periodesCohortes.cohorteId))
-          .where(inArray(periodesCohortes.periodeId, ids))
+          .where(inArray(periodesCohortes.periodeId, ids)),
+        // Les élèves nommés d'un rattrapage (0.22.16).
+        base
+          .select({ periodeId: periodesEleves.periodeId, nom: personnes.nom, prenom: personnes.prenom })
+          .from(periodesEleves)
+          .innerJoin(personnes, eq(personnes.id, periodesEleves.personneId))
+          .where(inArray(periodesEleves.periodeId, ids))
       ])
-    : [[], []];
+    : [[], [], []];
 
   const evenements: EvenementDuProf[] = candidats
     .filter((c) => {
@@ -116,6 +122,10 @@ export async function semaineDe(base: Base, adresse: string, lundi: string): Pro
         .filter((g) => g.periodeId === c.id)
         .map((g) => g.groupe)
         .sort(),
+      nommes: nommes
+        .filter((n) => n.periodeId === c.id)
+        .sort((x, y) => x.nom.localeCompare(y.nom, 'fr'))
+        .map((n) => `${n.prenom} ${n.nom}`),
       salle: c.salle
     }));
 

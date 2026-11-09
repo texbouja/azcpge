@@ -108,6 +108,9 @@ export async function GET(request: NextRequest) {
         // devoirs en a décidé.
         publie: p.type === NATURE_DU_RATTRAPAGE ? !!colles.get(p.id)?.publieLe : faces.has(p.id),
         groupes: colles.get(p.id)?.groupes ?? [],
+        // Ses élèves nommés (0.22.16) : leurs identifiants, et leurs noms pour l'écran.
+        eleves: colles.get(p.id)?.eleves ?? [],
+        nommes: colles.get(p.id)?.nommes ?? [],
         colleurId: colles.get(p.id)?.colleurId ?? null,
         colleur: colles.get(p.id)?.colleur ?? null,
         // La salle du rattrapage vit dans sa face ; celle d'une autre période, dans la période (0.03.10).
