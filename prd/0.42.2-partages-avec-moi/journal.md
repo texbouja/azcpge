@@ -42,3 +42,9 @@ demande en vol, dans le navigateur et dans le socle.
 **Relevé — le geste dans l'application était déjà rapide** pour l'élève :
 *Partagés avec moi* 114 ms, un dossier de professeur 68 ms, une requête
 chacun. La lenteur est celle du chargement de la page.
+
+**Relevé — après les lots 2 et 3**, même élève, mêmes gestes : *Partagés
+avec moi* au chargement, 84 requêtes au lieu de 158, 4 demandes des
+racines au lieu de 60 ; le clic dans l'application, 105 ms. Le compte
+jetable (boîte, identité, groupes de la classe, visites de l'audimat)
+détruit et recompté.
