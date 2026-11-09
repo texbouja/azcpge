@@ -43,6 +43,31 @@ export function nombreDArguments(corps: string): number {
 
 const commandesDe = (corps: string) => new Set(corps.match(/\\[A-Za-z]+/g) ?? []);
 
+/** KaTeX attendait encore un argument : la commande en appelle une qui en prend. */
+const ARGUMENT_ATTENDU = /end of input in a macro argument|Expected group|Unexpected end of input/i;
+
+/**
+ * **Essayer une commande** (8 nov. 2026) : son appel, avec ses arguments
+ * `#1…#9`, rendu par KaTeX. Un raccourci vers une commande qui prend
+ * elle-même des arguments (`\opn` → `\operatorname`) n'en déclare aucun :
+ * s'il en manque, l'essai en ajoute, jusqu'à trois. Rend l'appel et son
+ * rendu, ou l'erreur de KaTeX. Pur.
+ */
+export function essayer(c: Commande, macros: Record<string, string>, lettres = 'xyzabcdef'): { appel: string; html: string } | { erreur: string } {
+  const declares = nombreDArguments(c.corps);
+  let derniere = '';
+  for (let enPlus = 0; enPlus <= 3 && declares + enPlus <= 9; enPlus++) {
+    const appel = c.nom + Array.from({ length: declares + enPlus }, (_, i) => `{${lettres[i]}}`).join('');
+    try {
+      return { appel, html: katex.renderToString(appel, { throwOnError: true, macros: { ...macros } }) };
+    } catch (e) {
+      derniere = (e instanceof Error ? e.message : String(e)).replace(/^KaTeX parse error: /, '');
+      if (!ARGUMENT_ATTENDU.test(derniere)) break;
+    }
+  }
+  return { erreur: derniere };
+}
+
 function accoladesEquilibrees(corps: string): boolean {
   let profondeur = 0;
   for (let i = 0; i < corps.length; i++) {
@@ -76,13 +101,9 @@ export function refusDuPreambule(commandes: readonly Commande[]): string | null 
   const cycle = cycleEntre(commandes);
   if (cycle) return `${cycle} : se définit par elle-même`;
   const macros = enMacros(commandes);
-  for (const { nom, corps } of commandes) {
-    const appel = nom + Array.from({ length: nombreDArguments(corps) }, () => '{x}').join('');
-    try {
-      katex.renderToString(appel, { throwOnError: true, macros: { ...macros } });
-    } catch (e) {
-      return `${nom} : ${(e instanceof Error ? e.message : String(e)).replace(/^KaTeX parse error: /, '')}`;
-    }
+  for (const c of commandes) {
+    const essai = essayer(c, macros);
+    if ('erreur' in essai) return `${c.nom} : ${essai.erreur}`;
   }
   return null;
 }

@@ -2,17 +2,13 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import katex from 'katex';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { apiFetch } from '@/lib/browser-navigation';
 import { getActiveAccountSlotHeaders } from '@/lib/auth/active-account-slot';
 import { SettingsSection } from '@/components/settings/settings-section';
-import { COMMANDES_MAX, enMacros, nombreDArguments, poserLePreambule, PREAMBULE_PAR_DEFAUT, refusDuPreambule, type Commande } from '@/lib/lms/preambule';
+import { COMMANDES_MAX, enMacros, essayer, poserLePreambule, PREAMBULE_PAR_DEFAUT, refusDuPreambule, type Commande } from '@/lib/lms/preambule';
 import { cn } from '@/lib/utils';
 import 'katex/dist/katex.min.css';
-
-/** L'appel d'une commande, ses arguments en lettres : `\abs{a}`. */
-const appel = (c: Commande) => c.nom + Array.from({ length: nombreDArguments(c.corps) }, (_, i) => `{${'abcdefghi'[i]}}`).join('');
 
 /**
  * **Paramètres › Préambule** (0.32.11) — les commandes KaTeX du centre, à
@@ -33,16 +29,10 @@ export function PreambuleSettings() {
 
   const propres = useMemo(() => commandes?.map((c) => ({ nom: c.nom.trim(), corps: c.corps.trim() })) ?? [], [commandes]);
   const refus = useMemo(() => (commandes ? refusDuPreambule(propres) : null), [commandes, propres]);
+  // Chaque ligne, essayée : son rendu (arguments en lettres, `\abs{a}`), ou l'erreur de KaTeX, à sa place.
   const rendus = useMemo(() => {
     const macros = enMacros(propres);
-    return propres.map((c) => {
-      if (!/^\\[A-Za-z]+$/.test(c.nom) || !c.corps) return '';
-      try {
-        return katex.renderToString(appel(c), { throwOnError: true, macros: { ...macros } });
-      } catch {
-        return null;
-      }
-    });
+    return propres.map((c) => (!/^\\[A-Za-z]+$/.test(c.nom) || !c.corps ? null : essayer(c, macros, 'abcdefghi')));
   }, [propres]);
 
   const changer = (k: number, patch: Partial<Commande>) => {
@@ -89,8 +79,8 @@ export function PreambuleSettings() {
     <SettingsSection title={t('title')} description={t('description')}>
       <ul className="divide-y divide-border">
         {commandes.map((c, k) => (
-          <li key={k} className="flex flex-wrap items-center gap-2 py-1.5">
-            <input value={c.nom} maxLength={40} spellCheck={false} onChange={(e) => changer(k, { nom: e.target.value })} placeholder="\R" aria-label={t('nom')} className={cn(champ, 'w-24')} />
+          <li key={k} className="grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 py-2 lg:grid-cols-[7rem_minmax(0,1fr)_9rem_auto]">
+            <input value={c.nom} maxLength={40} spellCheck={false} onChange={(e) => changer(k, { nom: e.target.value })} placeholder="\R" aria-label={t('nom')} className={cn(champ, 'w-full')} />
             <input
               value={c.corps}
               maxLength={400}
@@ -99,17 +89,22 @@ export function PreambuleSettings() {
               placeholder="\mathbb{R}"
               aria-label={t('corps')}
               title={t('corps_titre')}
-              className={cn(champ, 'min-w-[12rem] flex-1')}
+              className={cn(champ, 'w-full')}
             />
-            <span className="inline-flex min-w-[4rem] justify-center" aria-label={t('rendu')}>
-              {rendus[k] === null ? <span className="text-xs text-destructive">✕</span> : <span dangerouslySetInnerHTML={{ __html: rendus[k] ?? '' }} />}
+            {/* Le rendu : sous la définition au téléphone, dans sa colonne au large. */}
+            <span className="col-start-2 col-span-2 row-start-2 min-w-0 overflow-x-auto text-sm lg:col-start-3 lg:col-span-1 lg:row-start-1 lg:text-center" aria-label={t('rendu')}>
+              {rendus[k] && 'erreur' in rendus[k] ? (
+                <span className="font-mono text-xs text-destructive">{rendus[k].erreur}</span>
+              ) : (
+                <span dangerouslySetInnerHTML={{ __html: rendus[k]?.html ?? '' }} />
+              )}
             </span>
             <button
               type="button"
               onClick={() => remplacer(commandes.filter((_, i) => i !== k))}
               title={t('retirer')}
               aria-label={t('retirer')}
-              className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive"
+              className="col-start-3 row-start-1 rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive lg:col-start-4"
             >
               <Trash2 className="h-4 w-4" />
             </button>
