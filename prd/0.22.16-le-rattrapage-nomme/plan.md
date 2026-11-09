@@ -28,11 +28,11 @@ prévient les élèves des groupes.
 - **Programmé** : les rattrapages du PDF (semaines du 9 et du 16 nov.), un
   par classe · matière · colleur · jour · heure · salle, ses élèves nommés,
   publiés sans courriel. Les lignes « 30/11 », sans date, attendent.
-- **Les simulations** du PDF : à part (lot 2).
+- **Les simulations** du PDF : chacune sur le créneau de son colleur, la
+  salle et l'heure du PDF pour la semaine.
 
 ## Lots
 
 1. Les élèves nommés ; l'annulation de la semaine ; l'import des
-   rattrapages.
-2. Les simulations du PDF.
-3. La fenêtre de l'Agenda édite les élèves nommés.
+   rattrapages ; les simulations du PDF — fait le 9 nov.
+2. La fenêtre de l'Agenda édite les élèves nommés.

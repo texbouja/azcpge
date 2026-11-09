@@ -14,3 +14,19 @@ rotation de toutes les semaines suivantes.
 **Contradiction — deux professeurs s'écrivent autrement dans le PDF** :
 « HMAIRROU » (en base HMAIROU), « TIGHOUART » (TIGHIOUART) ; « Arabe » est
 la matière CAT.
+
+**Fait le 9 nov.** (scripts temporaires, au nom de sisadmin@, tracés « à la
+demande de Sadik, par l'agent ») :
+
+- 120 colles annulées (semaine du 9 nov., MP et MPSI) ; 15 passées ou
+  servies à 12 h 41, laissées.
+- 89 rattrapages, 159 élèves nommés, publiés sans courriel ; relancé, rien
+  ne se double.
+- 30 simulations placées sur les créneaux de leurs colleurs, dans la salle
+  et à l'heure du PDF (séances reprises à la main) ; deux déplacées de jeudi
+  à vendredi (Mme KASKOUS, 16 h et 17 h).
+- Calendriers republiés (classes, groupes, professeurs).
+
+**Contradiction — les salles du PDF diffèrent souvent de celles des
+créneaux de simulation** : la séance de la semaine prend celle du PDF ; le
+créneau garde la sienne.
