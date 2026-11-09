@@ -135,8 +135,10 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
         classeId: classeIds[0],
         matiereId: periode.matiereId as string,
         groupes: face.groupes,
+        eleves: face.eleves ?? [],
         colleurId: face.colleurId as string,
-        salle: face.salle
+        salle: face.salle,
+        par: garde.adresse
       });
       await tx
         .update(collesRattrapages)

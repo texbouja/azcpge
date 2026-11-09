@@ -2,7 +2,7 @@
  * **Le colloscope, en base** (chantier 0.22, lot 3) : ce que la vérification
  * doit savoir, et l'écriture d'une feuille prête.
  */
-import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, sql, isNull } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import {
   affectations,
@@ -627,7 +627,8 @@ export async function integrerLeColloscope(
       })
       .from(seances)
       .leftJoin(cohortes, eq(cohortes.id, seances.cohorteId))
-      .where(and(eq(seances.classeId, colloscope.classeId), eq(seances.annee, annee), eq(seances.type, colloscope.nature)));
+      // Une séance de rattrapage (0.22.16) vient de l'Agenda, non du colloscope : le recalcul ne la voit pas.
+      .where(and(eq(seances.classeId, colloscope.classeId), eq(seances.annee, annee), eq(seances.type, colloscope.nature), isNull(seances.periodeId)));
 
     const r = rapprocher(
       voulues,

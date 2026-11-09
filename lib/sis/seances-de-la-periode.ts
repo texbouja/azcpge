@@ -10,6 +10,7 @@
  * Deux appelants, une seule écriture : deux copies auraient divergé au
  * premier changement d'horaire.
  */
+import { groupeDesNommes } from '@/lib/sis/rattrapage-seance';
 import { and, eq, isNotNull, not, or, sql, type SQL } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { periodes, periodesClasses, seances } from '@/db/schema';
@@ -109,8 +110,12 @@ export interface RattrapageAPoser extends PeriodeAPoser {
   classeId: string;
   matiereId: string;
   groupes: string[];
+  /** Les élèves nommés (0.22.16) : une séance à eux, leur groupe formé pour elle. */
+  eleves?: string[];
   colleurId: string;
   salle: string | null;
+  /** Qui publie : le groupe des élèves nommés se crée en son nom. */
+  par?: string;
 }
 
 /**
@@ -121,10 +126,13 @@ export interface RattrapageAPoser extends PeriodeAPoser {
  * du colloscope. Rend le nombre de séances posées.
  */
 export async function poserLeRattrapage(tx: Tx, r: RattrapageAPoser): Promise<number> {
-  if (!r.groupes.length) return 0;
-  const parNom = await cohortesParNom(tx, r.classeId, r.annee);
+  const parNom = r.groupes.length ? await cohortesParNom(tx, r.classeId, r.annee) : new Map<string, string>();
+  const groupes = r.groupes.map((g) => parNom.get(g) ?? null);
+  // Les élèves nommés, réunis dans un groupe à eux (0.22.16).
+  if (r.eleves?.length) groupes.push(await groupeDesNommes(tx, r.id, r.annee, r.eleves, r.par ?? r.colleurId));
+  if (!groupes.length) return 0;
   await tx.insert(seances).values(
-    r.groupes.map((groupeColle) => ({
+    groupes.map((cohorteId) => ({
       id: crypto.randomUUID(),
       type: 'colle',
       annee: r.annee,
@@ -134,10 +142,12 @@ export async function poserLeRattrapage(tx: Tx, r: RattrapageAPoser): Promise<nu
       fin: `${r.debutLe} ${r.heureFin}:00`,
       salle: r.salle,
       colleurId: r.colleurId,
-      cohorteId: parNom.get(groupeColle) ?? null,
+      cohorteId,
+      // Le rattrapage tient lieu de créneau : planches, dépôt, évaluation s'y rangent (0.22.16).
+      creneauColleId: r.id,
       periodeId: r.id
     }))
   );
-  return r.groupes.length;
+  return groupes.length;
 }
 

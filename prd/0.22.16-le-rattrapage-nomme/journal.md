@@ -30,3 +30,14 @@ demande de Sadik, par l'agent ») :
 **Contradiction — les salles du PDF diffèrent souvent de celles des
 créneaux de simulation** : la séance de la semaine prend celle du PDF ; le
 créneau garde la sienne.
+
+**Contradiction — « je ne vois mes rattrapages ni dans Mes colles ni dans
+Emploi du temps »** (Sadik, 9 nov.). L'import avait publié les rattrapages
+en base, sans passer par la publication, qui seule pose leurs séances
+(`poserLeRattrapage`) : sans séance, ni emploi du temps, ni *Mes colles*,
+ni *Mes tâches*. Et ces séances-là n'avaient pas de créneau : planches et
+évaluation n'avaient où se ranger ; et le recalcul du colloscope d'une
+classe les aurait retirées (il prenait toute séance `colle`). Corrigé : la
+séance porte le rattrapage pour créneau ; les élèves nommés ont la leur,
+leur groupe formé pour elle (série « Rattrapages », hors des classes) ; le
+recalcul ignore ce qui vient d'une période.
