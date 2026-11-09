@@ -22,6 +22,7 @@ import { rangerParProprietaire } from "@/lib/files/par-proprietaire";
 import { getEffectiveTimeZone } from "@/lib/timezone";
 import { buildEmailSort, compareEmails, hasKeywordLevels, type KeywordSortPolarity, type SortLevel } from "@/lib/message-list-order";
 import { toInertBlob } from "@/lib/file-preview";
+import { appliquerLesChangements } from "@/lib/files/changements";
 
 // Cap for the follow-up Email/get issued when a displayed body part comes
 // back truncated at the normal 256000-byte limit (see refetchTruncatedBodyValues
@@ -7424,6 +7425,7 @@ export class JMAPClient implements IJMAPClient {
    * suivante.
    */
   private static readonly FILE_NODES_FRESH = 30_000;
+  private static readonly FILE_NODE_CHANGES_MAX = 256;
   private fileNodeCache = new Map<string, { state: string; nodes: FileNode[]; seen: number }>();
 
   /** Oublie les listes gardées — d'un compte, ou toutes. */
@@ -7441,11 +7443,26 @@ export class JMAPClient implements IJMAPClient {
       if (kept && Date.now() - kept.seen < JMAPClient.FILE_NODES_FRESH) return kept.nodes;
       if (kept) {
         try {
-          const response = await this.request([["FileNode/changes", { accountId, sinceState: kept.state, maxChanges: 1 }, "c"]], this.fileUsing());
-          const [name, changes] = response.methodResponses?.[0] ?? [];
-          if (name === "FileNode/changes" && !changes.hasMoreChanges && !changes.created?.length && !changes.updated?.length && !changes.destroyed?.length) {
-            kept.seen = Date.now();
-            return kept.nodes;
+          // Les changements et les nœuds changés, d'un seul aller-retour (0.42.2) :
+          // le Drive d'un professeur change à chaque enregistrement, et ne se relit plus pour autant.
+          const properties = JMAPClient.FILE_NODE_PROPERTIES;
+          const response = await this.request([
+            ["FileNode/changes", { accountId, sinceState: kept.state, maxChanges: JMAPClient.FILE_NODE_CHANGES_MAX }, "c"],
+            ["FileNode/get", { accountId, "#ids": { resultOf: "c", name: "FileNode/changes", path: "/created" }, properties }, "nc"],
+            ["FileNode/get", { accountId, "#ids": { resultOf: "c", name: "FileNode/changes", path: "/updated" }, properties }, "nu"],
+          ], this.fileUsing());
+          const reponses = response.methodResponses ?? [];
+          const [name, changes] = reponses[0] ?? [];
+          const lus = reponses.slice(1).filter(([n]) => n === "FileNode/get").flatMap(([, r]) => (r?.list ?? []) as FileNode[]);
+          if (name === "FileNode/changes" && !changes.hasMoreChanges && reponses.length === 3 && reponses.slice(1).every(([n]) => n === "FileNode/get")) {
+            const changements = { created: changes.created ?? [], updated: changes.updated ?? [], destroyed: changes.destroyed ?? [] };
+            const nodes = appliquerLesChangements(kept.nodes, changements, lus);
+            if (nodes) {
+              kept.nodes = nodes;
+              kept.state = changes.newState;
+              kept.seen = Date.now();
+              return nodes;
+            }
           }
         } catch {
           // Sans réponse, la liste se relit.
