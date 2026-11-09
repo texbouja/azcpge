@@ -17,19 +17,29 @@ import { logger } from '@/lib/logger';
  */
 const SUJET = 'fichiers:racines';
 const DUREE = 60_000;
-let arbre: { lmsId: string; noeuds: Noeud[]; dossiers: Array<{ cle: string; noeud: string }>; jusqua: number } | null = null;
+type Arbre = { lmsId: string; noeuds: Noeud[]; dossiers: Array<{ cle: string; noeud: string }>; jusqua: number };
+let arbre: Arbre | null = null;
 
 const RIEN: RacinesDuCentre = { compte: null, racines: [], ancetres: [] };
 
+// Une seule lecture de l'arbre en vol (0.42.2) : au premier chargement, chaque compte d'un élève
+// demandait les racines à la fois, et chaque demande relisait l'arbre entier du Drive du centre.
+let enVol: Promise<Arbre | null> | null = null;
+
 async function arbreDuCentre(domaine: string) {
   if (arbre && arbre.jusqua > Date.now()) return arbre;
-  const creds = await droitsDesTaches(SUJET);
-  if (!creds) return null;
-  const lmsId = await compteLms(creds, domaine);
-  if (!lmsId) return null;
-  const [noeuds, dossiers] = await Promise.all([tousLesNoeuds(creds, lmsId), baseSis().select({ cle: lmsDossiers.cle, noeud: lmsDossiers.noeud }).from(lmsDossiers)]);
-  arbre = { lmsId, noeuds, dossiers, jusqua: Date.now() + DUREE };
-  return arbre;
+  enVol ??= (async () => {
+    const creds = await droitsDesTaches(SUJET);
+    if (!creds) return null;
+    const lmsId = await compteLms(creds, domaine);
+    if (!lmsId) return null;
+    const [noeuds, dossiers] = await Promise.all([tousLesNoeuds(creds, lmsId), baseSis().select({ cle: lmsDossiers.cle, noeud: lmsDossiers.noeud }).from(lmsDossiers)]);
+    arbre = { lmsId, noeuds, dossiers, jusqua: Date.now() + DUREE };
+    return arbre;
+  })().finally(() => {
+    enVol = null;
+  });
+  return enVol;
 }
 
 export async function GET(request: NextRequest) {

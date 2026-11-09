@@ -31,3 +31,5 @@ un nœud paraît sous un parent inconnu, ou au-delà de 256 changements.
    v0.16.24 (compte des tâches, nœud d'essai détruit).
 2. La session sans barre finale : plus de redirection devant chaque appel
    JMAP du navigateur.
+3. Les racines du Drive du centre : une seule demande en vol, dans le
+   navigateur et dans le socle.

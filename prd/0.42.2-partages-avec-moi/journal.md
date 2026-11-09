@@ -30,3 +30,15 @@ finale (`rebaserLaSession`).
 **Contradiction — chaque compte partagé coûte une dizaine d'appels au
 chargement** (carnets, contacts, agendas, événements, fichiers) : de 6 à 11
 comptes pour un élève depuis 0.42, lot 10.5.
+
+**Contradiction — les racines du Drive du centre demandées vingt fois à
+chaque chargement.** Chaque compte attend `racinesDuCentre()` avant de se
+lire ; la réponse se gardait une minute, mais rien ne retenait une demande
+déjà partie : dix comptes, deux lectures de la liste, vingt appels. Côté
+socle, cache vide, chacun relisait l'arbre entier du Drive du centre ; ils
+s'empilaient jusqu'à 1,4 s, et la liste attendait le dernier. Une seule
+demande en vol, dans le navigateur et dans le socle.
+
+**Relevé — le geste dans l'application était déjà rapide** pour l'élève :
+*Partagés avec moi* 114 ms, un dossier de professeur 68 ms, une requête
+chacun. La lenteur est celle du chargement de la page.

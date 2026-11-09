@@ -13,18 +13,26 @@ import type { RacinesDuCentre } from '@/lib/files/drive-du-centre';
 const LECTURE: FileNodeRights = { mayRead: true, mayAddChildren: false, mayRename: false, mayDelete: false, mayModifyContent: false, mayShare: false };
 const DUREE = 60_000;
 let garde: { racines: RacinesDuCentre; jusqua: number } | null = null;
+// **Une seule demande en vol** (0.42.2) : *Files* lit tous les comptes à la fois, et chacun
+// demandait les racines — vingt appels au premier chargement d'un élève, servis l'un après l'autre.
+let enVol: Promise<RacinesDuCentre | null> | null = null;
 
-export async function racinesDuCentre(): Promise<RacinesDuCentre | null> {
-  if (garde && garde.jusqua > Date.now()) return garde.racines;
-  try {
-    const r = await apiFetch('/api/fichiers/racines', { headers: getActiveAccountSlotHeaders() });
-    if (!r.ok) return null;
-    const racines = (await r.json()) as RacinesDuCentre;
-    garde = { racines, jusqua: Date.now() + DUREE };
-    return racines;
-  } catch {
-    return null;
-  }
+export function racinesDuCentre(): Promise<RacinesDuCentre | null> {
+  if (garde && garde.jusqua > Date.now()) return Promise.resolve(garde.racines);
+  enVol ??= (async () => {
+    try {
+      const r = await apiFetch('/api/fichiers/racines', { headers: getActiveAccountSlotHeaders() });
+      if (!r.ok) return null;
+      const racines = (await r.json()) as RacinesDuCentre;
+      garde = { racines, jusqua: Date.now() + DUREE };
+      return racines;
+    } catch {
+      return null;
+    } finally {
+      enVol = null;
+    }
+  })();
+  return enVol;
 }
 
 /** Les dossiers au-dessus des racines, en nœuds du compte (`compte:nœud`). */
