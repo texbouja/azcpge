@@ -41,3 +41,17 @@ classe les aurait retirées (il prenait toute séance `colle`). Corrigé : la
 séance porte le rattrapage pour créneau ; les élèves nommés ont la leur,
 leur groupe formé pour elle (série « Rattrapages », hors des classes) ; le
 recalcul ignore ce qui vient d'une période.
+
+**Contradiction — la séance ne peut prendre le rattrapage pour créneau** :
+`seances.creneau_colle_id` est une clé vers `colles_creneaux` (0056), que
+le schéma Drizzle ne dit pas. Un rattrapage a donc un vrai créneau, de même
+identifiant que lui, dans un colloscope « rattrapage » de sa classe, que
+rien n'intègre (migration 0180 élargit la nature).
+
+**Contradiction — une série de cohortes est une partition**
+(`cohortes_membres_partition`) : un élève n'y a qu'un groupe. Une série par
+rattrapage. Les neuf groupes d'un premier essai, dans une série commune,
+retirés — rien ne les désignait.
+
+**Fait** : les séances des 89 rattrapages posées ; *Mes colles* de Sadik,
+semaine du 9 nov., montre ses rattrapages et leurs élèves.

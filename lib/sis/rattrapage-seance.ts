@@ -1,6 +1,6 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { classes, cohortes, cohortesMembres, cohortesSeries, collesRattrapages, matieres, periodes, periodesClasses, personnes } from '@/db/schema';
+import { classes, cohortes, cohortesMembres, cohortesSeries, collesCreneaux, collesLignes, collesRattrapages, colloscopes, periodes, periodesClasses, personnes } from '@/db/schema';
 import { NATURE_DU_RATTRAPAGE } from '@/lib/sis/natures';
 
 type Base = ReturnType<typeof baseSis>;
@@ -10,12 +10,14 @@ type Tx = Parameters<Parameters<Base['transaction']>[0]>[0];
  * **Le groupe des élèves nommés d'un rattrapage** (0.22.16, lot 2 ; Sadik,
  * 9 nov. : « je ne vois mes rattrapages ni dans Mes colles ni dans Emploi du
  * temps ») — une séance de colle n'a qu'un groupe : les élèves qu'un
- * rattrapage nomme y sont réunis, dans une série « Rattrapages » de l'année,
- * **hors des classes** : ses groupes ne se mêlent jamais aux groupes G.
+ * rattrapage nomme y sont réunis, dans une série à lui — une série est une
+ * partition, et un élève a plusieurs rattrapages —, **hors des classes** :
+ * ses groupes ne se mêlent jamais aux groupes G.
  * Republier le rattrapage remet ses membres à jour.
  */
 export async function groupeDesNommes(tx: Tx, periodeId: string, annee: string, eleves: string[], par: string): Promise<string> {
-  const libelle = `Rattrapages ${annee}`;
+  // Une série par rattrapage : une série est une partition, et un élève a plusieurs rattrapages.
+  const libelle = `Rattrapage ${periodeId}`;
   let [serie] = await tx
     .select({ id: cohortesSeries.id })
     .from(cohortesSeries)
@@ -56,12 +58,11 @@ export async function groupeDesNommes(tx: Tx, periodeId: string, annee: string, 
   return groupe.id;
 }
 
-/** Le nom du groupe, celui que *Mes colles* montre : « Rattrapage 10/11 12:00 · Maths · MP* · BOUJAIDA ». */
+/** Le nom du groupe, celui que *Mes colles* montre : « Rattr. 10/11 12:00 · MP* · BOUJAIDA ». */
 async function nomDuRattrapage(tx: Tx, periodeId: string): Promise<string> {
   const [r] = await tx
-    .select({ jour: periodes.debutLe, heure: periodes.heureDebut, matiere: matieres.nomCourt, classe: classes.nom, colleur: personnes.nom })
+    .select({ jour: periodes.debutLe, heure: periodes.heureDebut, classe: classes.nom, colleur: personnes.nom })
     .from(periodes)
-    .leftJoin(matieres, eq(matieres.id, periodes.matiereId))
     .leftJoin(periodesClasses, eq(periodesClasses.periodeId, periodes.id))
     .leftJoin(classes, eq(classes.id, periodesClasses.classeId))
     .leftJoin(collesRattrapages, eq(collesRattrapages.periodeId, periodes.id))
@@ -70,5 +71,44 @@ async function nomDuRattrapage(tx: Tx, periodeId: string): Promise<string> {
     .limit(1);
   if (!r) return `Rattrapage ${periodeId}`;
   const jour = `${String(r.jour).slice(8, 10)}/${String(r.jour).slice(5, 7)}`;
-  return ['Rattrapage ' + jour + ' ' + r.heure, r.matiere, r.classe, r.colleur].filter(Boolean).join(' · ');
+  // Quarante caractères au plus (le nom d'une cohorte) : la date, l'heure, la classe, le colleur la rendent unique.
+  return ['Rattr. ' + jour + ' ' + r.heure, r.classe, r.colleur].filter(Boolean).join(' · ').slice(0, 40);
+}
+
+/** La nature du colloscope qui porte les créneaux des rattrapages d'une classe : jamais intégré, jamais montré. */
+export const NATURE_DU_COLLOSCOPE_DES_RATTRAPAGES = 'rattrapage';
+
+/**
+ * **Le créneau d'un rattrapage** (0.22.16) — *Mes colles* ouvre planche,
+ * dépôt, évaluation et clôture par un créneau de colloscope. Un rattrapage a
+ * le sien, **de même identifiant que lui**, dans un colloscope « rattrapage »
+ * de sa classe : une ligne par rattrapage, que rien n'intègre à l'emploi du
+ * temps (le colloscope des colles et celui des simulations seuls le sont).
+ * Rend son identifiant.
+ */
+export async function creneauDuRattrapage(
+  tx: Tx,
+  r: { id: string; annee: string; classeId: string; matiereId: string; colleurId: string; debutLe: string; heureDebut: string; salle: string | null },
+  par: string
+): Promise<string> {
+  let [k] = await tx
+    .select({ id: colloscopes.id })
+    .from(colloscopes)
+    .where(and(eq(colloscopes.classeId, r.classeId), eq(colloscopes.annee, r.annee), eq(colloscopes.nature, NATURE_DU_COLLOSCOPE_DES_RATTRAPAGES)));
+  if (!k) {
+    k = { id: crypto.randomUUID() };
+    await tx.insert(colloscopes).values({ id: k.id, classeId: r.classeId, annee: r.annee, colonnes: 1, importeLe: new Date(), importePar: par, nature: NATURE_DU_COLLOSCOPE_DES_RATTRAPAGES });
+  }
+  const jour = new Date(`${r.debutLe}T12:00:00Z`).getUTCDay() || 7;
+  const valeurs = { matiereId: r.matiereId, colleurId: r.colleurId, jour, debut: r.heureDebut, salle: r.salle };
+  const [deja] = await tx.select({ id: collesCreneaux.id }).from(collesCreneaux).where(eq(collesCreneaux.id, r.id));
+  if (deja) {
+    await tx.update(collesCreneaux).set(valeurs).where(eq(collesCreneaux.id, r.id));
+    return r.id;
+  }
+  const [{ rang }] = await tx.select({ rang: sql<number>`coalesce(max(${collesLignes.rang}), 0) + 1` }).from(collesLignes).where(eq(collesLignes.colloscopeId, k.id));
+  const ligneId = crypto.randomUUID();
+  await tx.insert(collesLignes).values({ id: ligneId, colloscopeId: k.id, rang });
+  await tx.insert(collesCreneaux).values({ id: r.id, ligneId, position: 1, ...valeurs });
+  return r.id;
 }

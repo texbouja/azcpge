@@ -10,7 +10,7 @@
  * Deux appelants, une seule écriture : deux copies auraient divergé au
  * premier changement d'horaire.
  */
-import { groupeDesNommes } from '@/lib/sis/rattrapage-seance';
+import { creneauDuRattrapage, groupeDesNommes } from '@/lib/sis/rattrapage-seance';
 import { and, eq, isNotNull, not, or, sql, type SQL } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { periodes, periodesClasses, seances } from '@/db/schema';
@@ -131,6 +131,8 @@ export async function poserLeRattrapage(tx: Tx, r: RattrapageAPoser): Promise<nu
   // Les élèves nommés, réunis dans un groupe à eux (0.22.16).
   if (r.eleves?.length) groupes.push(await groupeDesNommes(tx, r.id, r.annee, r.eleves, r.par ?? r.colleurId));
   if (!groupes.length) return 0;
+  // Son créneau, de même identifiant que lui (0.22.16) : planches et évaluation s'y rangent.
+  const creneauId = await creneauDuRattrapage(tx, r, r.par ?? r.colleurId);
   await tx.insert(seances).values(
     groupes.map((cohorteId) => ({
       id: crypto.randomUUID(),
@@ -144,7 +146,7 @@ export async function poserLeRattrapage(tx: Tx, r: RattrapageAPoser): Promise<nu
       colleurId: r.colleurId,
       cohorteId,
       // Le rattrapage tient lieu de créneau : planches, dépôt, évaluation s'y rangent (0.22.16).
-      creneauColleId: r.id,
+      creneauColleId: creneauId,
       periodeId: r.id
     }))
   );
