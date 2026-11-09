@@ -20,6 +20,7 @@ import {
   personnes
 } from '@/db/schema';
 import type { CohorteLue, ConnusDeLaCohorte } from '@/lib/sis/cohorte';
+import { NATURE_DU_GROUPE_DE_RATTRAPAGE } from '@/lib/sis/natures';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -53,7 +54,11 @@ export async function contexteDesCohortes(
   // Les natures d'activité (0.20.3) sont celles qui ont leur catégorie : leur nom, leur ordre.
   const lesNatures =
     origine === 'officielle'
-      ? base.select().from(cohortesNatures).where(eq(cohortesNatures.officielle, true)).orderBy(asc(cohortesNatures.id))
+      ? base
+          .select()
+          .from(cohortesNatures)
+          .where(and(eq(cohortesNatures.officielle, true), ne(cohortesNatures.id, NATURE_DU_GROUPE_DE_RATTRAPAGE)))
+          .orderBy(asc(cohortesNatures.id))
       : base
           .select({
             id: cohortesNatures.id,
@@ -76,6 +81,8 @@ export async function contexteDesCohortes(
         and(
           eq(cohortesSeries.annee, annee),
           eq(cohortesNatures.officielle, origine === 'officielle'),
+          // Le groupe d'un rattrapage se forme avec lui, et ne se gère pas ici.
+          ne(cohortesSeries.nature, NATURE_DU_GROUPE_DE_RATTRAPAGE),
           seriesDe ? eq(cohortesSeries.creePar, seriesDe) : undefined
         )
       )
@@ -168,7 +175,7 @@ export async function cohortesDeLAnnee(
     })
     .from(cohortes)
     .innerJoin(cohortesSeries, eq(cohortesSeries.id, cohortes.serieId))
-    .where(and(eq(cohortes.annee, annee), eq(cohortes.origine, origine)))
+    .where(and(eq(cohortes.annee, annee), eq(cohortes.origine, origine), ne(cohortesSeries.nature, NATURE_DU_GROUPE_DE_RATTRAPAGE)))
     .orderBy(asc(cohortesSeries.libelle), asc(cohortes.nom));
   if (!tetes.length) return [];
 

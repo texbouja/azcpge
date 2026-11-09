@@ -38,3 +38,19 @@ prévient les élèves des groupes.
 1. Les élèves nommés ; l'annulation de la semaine ; l'import des
    rattrapages ; les simulations du PDF — fait le 9 nov.
 2. La fenêtre de l'Agenda édite les élèves nommés.
+3. **Le groupe d'un rattrapage a sa nature** (`rattrapage`, migration 0181) :
+   ni groupe G, ni série de l'écran des groupes ; il porte sa classe et son
+   colleur pour animateur, qui y tient l'appel et la clôture ; l'élève le
+   trouve dans son emploi du temps.
+4. **Le rattrapage de plusieurs classes** (Sadik, 9 nov.) — un colleur, un
+   créneau, des élèves de classes et de groupes différents, ou un seul,
+   hors de son groupe :
+   - un rattrapage porte une ou plusieurs classes ; des groupes G, seulement
+     s'il n'en porte qu'une ; des élèves nommés, de ses classes ;
+   - publié : **un groupe** (tous ses élèves), **un créneau**, et **une
+     séance par classe** — l'emploi du temps, l'Agenda et l'appel restent
+     ceux de chaque classe, comme un DS de plusieurs classes ;
+   - le colleur n'en voit qu'**une colle** : *Mes colles*, l'évaluation,
+     l'appel et la clôture réunissent les séances du créneau ;
+   - la fenêtre de l'Agenda (lot 2) choisit les classes, puis les élèves.
+   Les rattrapages déjà publiés, un par classe, restent tels quels.

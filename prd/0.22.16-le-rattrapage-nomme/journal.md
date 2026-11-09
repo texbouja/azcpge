@@ -73,3 +73,31 @@ et son colleur l'anime par le colloscope. Le groupe des élèves nommés n'avait
 ni l'une ni l'autre : un colleur hors de la classe tombait sur
 « introuvable ». Il les reçoit à sa formation — sa classe, son colleur pour
 animateur —, et les 89 groupes en place les ont reçus en base.
+
+**Contradiction — le lien de classe de 19 h 07 a fait des groupes de
+rattrapage des groupes G** (Sadik, capture du colloscope *Par élève*, 30
+nov. : « Rattr. 09/11 18:00 · MP2 · KASKOUS » à la place du groupe, sans
+colle). La vue `groupes_de_serie` prend toute cohorte `colle` liée à une
+classe : le groupe de l'élève devenait son dernier rattrapage. Ce que le
+colloscope en a déduit n'a rien écrit — aucune intégration ni publication
+de colloscope entre 19 h 07 et le correctif. Correctif : une nature à part
+(lot 3).
+
+**Contradiction — l'élève ne voyait pas son rattrapage dans son emploi du
+temps** : l'emploi du temps d'un élève ne montre que les colles de ses
+groupes, lus dans `groupes_de_serie` ; le groupe d'un rattrapage n'y était
+pas (avant 19 h 07). Il le lit désormais à part.
+
+**Relevé — la base contre la sauvegarde de la nuit du 9 nov.** (restaurée à
+part, sans réseau ; empreinte de chaque ligne, table par table) :
+- séances : rien hors des classes MP et MPSI, rien avant le 9 nov. ni
+  après le 17 ; les MPSI de la semaine identiques à la nuit (hors
+  identifiant, réécrit par l'annulation puis le rétablissement) ; les
+  séances de cours modifiées l'ont été par des appels et des saisies du
+  jour (traces) ;
+- reprogrammations : les 53 annulations MP de la semaine, rien d'autre ;
+- cohortes : les 89 groupes de rattrapage et 4 groupes de simulation
+  (MP*) ; colloscopes : les 3 colloscopes « rattrapage » (MP*, MP1, MP2) ;
+- les rattrapages du 16 et du 17 nov. viennent du PDF ;
+- dix colles MP de la semaine ne sont pas annulées : lundi midi (commencées
+  à l'annulation) et celles dont une planche était prête.

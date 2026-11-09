@@ -63,7 +63,7 @@ vi.mock('@/lib/sis/portee', async () => {
  */
 vi.mock('@/db/client', () => {
   const chaine: Record<string, unknown> = {};
-  for (const methode of ['select', 'from', 'leftJoin', 'where', 'orderBy', 'limit']) {
+  for (const methode of ['select', 'from', 'leftJoin', 'innerJoin', 'where', 'orderBy', 'limit']) {
     chaine[methode] = () => chaine;
   }
   // La requête finale est attendue : elle rend une liste vide, ce qui suffit

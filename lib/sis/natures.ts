@@ -83,6 +83,15 @@ export const NATURES_HORS_DE_L_AGENDA = ['conseil'] as const;
 export const NATURE_DU_RATTRAPAGE = 'colle';
 
 /**
+ * **Le groupe d'un rattrapage** (0.22.16, lot 3) — les élèves qu'il réunit,
+ * dans une série à lui. Une nature à part, et non `colle` : le groupe de
+ * colle d'un élève reste son groupe G, que le colloscope fait tourner ; le
+ * groupe d'un rattrapage ne vit que pour sa séance, et ne se montre ni au
+ * colloscope ni à l'écran des groupes.
+ */
+export const NATURE_DU_GROUPE_DE_RATTRAPAGE = 'rattrapage';
+
+/**
  * **La colle est une séance** (AGENTS.md, 27 sept.), d'un genre à part : un
  * colleur et un lieu fixes, un groupe qui tourne. Elle descend du colloscope
  * par son propre *Intégrer*, pas d'une règle ni d'une période.

@@ -1,7 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { classes, cohortes, cohortesAnimateurs, cohortesClasses, cohortesMembres, cohortesSeries, collesCreneaux, collesLignes, collesRattrapages, colloscopes, periodes, periodesClasses, personnes } from '@/db/schema';
-import { NATURE_DU_RATTRAPAGE } from '@/lib/sis/natures';
+import { NATURE_DU_GROUPE_DE_RATTRAPAGE } from '@/lib/sis/natures';
 
 type Base = ReturnType<typeof baseSis>;
 type Tx = Parameters<Parameters<Base['transaction']>[0]>[0];
@@ -27,10 +27,10 @@ export async function groupeDesNommes(
   let [serie] = await tx
     .select({ id: cohortesSeries.id })
     .from(cohortesSeries)
-    .where(and(eq(cohortesSeries.annee, annee), eq(cohortesSeries.nature, NATURE_DU_RATTRAPAGE), eq(cohortesSeries.libelle, libelle)));
+    .where(and(eq(cohortesSeries.annee, annee), eq(cohortesSeries.nature, NATURE_DU_GROUPE_DE_RATTRAPAGE), eq(cohortesSeries.libelle, libelle)));
   if (!serie) {
     serie = { id: crypto.randomUUID() };
-    await tx.insert(cohortesSeries).values({ id: serie.id, annee, nature: NATURE_DU_RATTRAPAGE, libelle, creePar: par, creeLe: new Date() });
+    await tx.insert(cohortesSeries).values({ id: serie.id, annee, nature: NATURE_DU_GROUPE_DE_RATTRAPAGE, libelle, creePar: par, creeLe: new Date() });
   }
   const nom = await nomDuRattrapage(tx, periodeId);
   // Retrouvé par son nom d'avant, s'il a changé (le rattrapage déplacé) : un membre le désigne déjà.

@@ -17,8 +17,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, eq, gte, inArray, isNull, lt, notInArray, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { baseSis } from '@/db/client';
-import { affectations, classes, cohortes, groupesDeSerie, matieres, periodes, personnes, seances } from '@/db/schema';
-import { NATURES_DE_COLLOSCOPE } from '@/lib/sis/natures';
+import { affectations, classes, cohortes, cohortesMembres, cohortesSeries, groupesDeSerie, matieres, periodes, personnes, seances } from '@/db/schema';
+import { NATURE_DU_GROUPE_DE_RATTRAPAGE, NATURES_DE_COLLOSCOPE } from '@/lib/sis/natures';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { nomAffiche } from '@/lib/sis/noms';
@@ -86,13 +86,23 @@ export async function GET(request: NextRequest) {
     // **Un élève voit les colles de son groupe**, pas celles des neuf autres :
     // la classe entière passe en colle chaque semaine, lui une ou deux fois.
     const eleve = !portee.toutes && !portee.enseigne && !anime && !!portee.personneId;
+    // Et le groupe de chacun de ses rattrapages (0.22.16), qui n'est pas un groupe G.
     const sesGroupes = eleve
       ? (
-          await base
-            .select({ cohorteId: groupesDeSerie.cohorteId })
-            .from(groupesDeSerie)
-            .where(and(eq(groupesDeSerie.personneId, portee.personneId as string), inArray(groupesDeSerie.nature, [...NATURES_DE_COLLOSCOPE])))
-        ).map((i) => i.cohorteId as string)
+          await Promise.all([
+            base
+              .select({ cohorteId: groupesDeSerie.cohorteId })
+              .from(groupesDeSerie)
+              .where(and(eq(groupesDeSerie.personneId, portee.personneId as string), inArray(groupesDeSerie.nature, [...NATURES_DE_COLLOSCOPE]))),
+            base
+              .select({ cohorteId: cohortesMembres.cohorteId })
+              .from(cohortesMembres)
+              .innerJoin(cohortesSeries, eq(cohortesSeries.id, cohortesMembres.serieId))
+              .where(and(eq(cohortesMembres.personneId, portee.personneId as string), eq(cohortesSeries.nature, NATURE_DU_GROUPE_DE_RATTRAPAGE)))
+          ])
+        )
+          .flat()
+          .map((i) => i.cohorteId as string)
       : [];
 
     const lignes = await base
