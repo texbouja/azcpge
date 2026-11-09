@@ -29,3 +29,5 @@ un nœud paraît sous un parent inconnu, ou au-delà de 256 changements.
 
 1. Les changements appliqués à la liste gardée — éprouvés sur Stalwart
    v0.16.24 (compte des tâches, nœud d'essai détruit).
+2. La session sans barre finale : plus de redirection devant chaque appel
+   JMAP du navigateur.

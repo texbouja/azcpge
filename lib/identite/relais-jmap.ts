@@ -21,10 +21,17 @@ import { logger } from '@/lib/logger';
 const ENTETES_TRANSMIS = ['content-type', 'accept', 'accept-language', 'if-none-match', 'range', 'last-event-id', 'cache-control'];
 const ENTETES_RENDUS = ['content-type', 'content-disposition', 'content-length', 'cache-control', 'etag', 'last-modified', 'content-range', 'accept-ranges'];
 
-/** Les URL de la session, rebasées sur l'adresse publique du socle — gabarits `{…}` intacts. */
-function rebaserLaSession(session: Record<string, unknown>): Record<string, unknown> {
+/**
+ * Les URL de la session, rebasées sur l'adresse publique du socle — gabarits `{…}` intacts.
+ *
+ * **Sans barre finale** (0.42.2) : Stalwart annonce `/jmap/`, que Next
+ * redirige (`308`) vers `/jmap` — un aller-retour de plus à chaque appel du
+ * navigateur, mesuré : 79 appels, 158 requêtes pour ouvrir *Partagés avec
+ * moi*. Le relais reçoit et transmet `/jmap` depuis toujours, après le détour.
+ */
+export function rebaserLaSession(session: Record<string, unknown>): Record<string, unknown> {
   const origine = urlDuSocle();
-  const rebaser = (v: unknown) => (typeof v === 'string' ? v.replace(/^https?:\/\/[^/]+/i, origine) : v);
+  const rebaser = (v: unknown) => (typeof v === 'string' ? v.replace(/^https?:\/\/[^/]+/i, origine).replace(/\/(?=\?|$)/, '') : v);
   for (const cle of ['apiUrl', 'downloadUrl', 'uploadUrl', 'eventSourceUrl']) session[cle] = rebaser(session[cle]);
   // Le WebSocket de Stalwart ne passe pas par le relais : on ne l'annonce pas.
   const capacites = session.capabilities as Record<string, unknown> | undefined;
