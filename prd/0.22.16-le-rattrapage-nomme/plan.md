@@ -3,7 +3,8 @@
 Sadik, 9 nov. 2026 : « Toutes les colles de cette semaine dans les classes
 MP et MPSI sont à résilier. À la place un programme de rattrapage est mis
 en place » — un planning PDF qui convoque des élèves **un par un**, souvent
-seul de son groupe.
+seul de son groupe. Corrigé le jour même : « Seules les colles des MP sont
+annulées et remplacées par des rattrapages. »
 
 ## Ce qui était
 
@@ -21,9 +22,10 @@ prévient les élèves des groupes.
 
 ## Le programme du 9 nov.
 
-- **Annulé** : chaque colle de la semaine du 9 nov. en MP*, MP1, MP2 et
-  MPSI1 à 4, créneau par créneau (onglet *Semaine* du colloscope) — 120 ;
-  les 15 déjà passées ou servies à 12 h 41 restent. Sans courriel par colle
+- **Annulé** : chaque colle de la semaine du 9 nov. en MP*, MP1 et MP2,
+  créneau par créneau (onglet *Semaine* du colloscope) — 53 ; celles déjà
+  passées ou servies à 12 h 41 restent. Les MPSI, annulées d'abord à tort
+  (67), rétablies le jour même, lundi compris. Sans courriel par colle
   (Sadik). La rotation des semaines suivantes ne bouge pas.
 - **Programmé** : les rattrapages du PDF (semaines du 9 et du 16 nov.), un
   par classe · matière · colleur · jour · heure · salle, ses élèves nommés,

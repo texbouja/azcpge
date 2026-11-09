@@ -55,3 +55,11 @@ retirés — rien ne les désignait.
 
 **Fait** : les séances des 89 rattrapages posées ; *Mes colles* de Sadik,
 semaine du 9 nov., montre ses rattrapages et leurs élèves.
+
+**Contradiction — les MPSI n'étaient pas à annuler** (Sadik, 9 nov. :
+« Une erreur est venue de mon prompt aussi […] Seules les colles des MP
+sont annulées et remplacées par des rattrapages »). Les 67 colles MPSI
+annulées sont rétablies par le même geste (*rétablir* de l'onglet
+*Semaine*), daté du lundi 0 h pour reprendre la semaine entière : les
+colles de lundi midi, peut-être tenues, retrouvent leur séance. Calendriers
+republiés.
