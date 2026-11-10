@@ -125,3 +125,14 @@ n'y est pas inscrit (`eleve_hors_classe`).
 publié.** Corriger le dépublie, par règle (0.22) : les élèves ont été
 prévenus d'un jour et d'une salle, la nouvelle publication les prévient de
 nouveau. Nommer un élève après coup, c'est corriger puis publier.
+
+**Question — les colles élève par élève en base** (Sadik : « les groupes ne
+deviennent qu'un intermédiaire […] les simulations seraient encore plus
+simples »). Une table des élèves attendus d'une séance réunirait les quatre
+façons de dire qui passe une colle (groupe et classe, cohorte, cohorte
+fabriquée par rattrapage, cohorte par élève des simulations). Réponse
+(10 nov.) : **non pour l'instant** — la plateforme est en production, une
+migration lourde n'est pas souhaitable ; à reprendre dans une mise à jour
+majeure, l'architecture pensée dès le début. Le lot 4 (un rattrapage de
+plusieurs classes) attend avec elle : sur le modèle actuel, il serait à
+refaire.
