@@ -216,7 +216,7 @@ export async function POST(request: NextRequest) {
     const faute = face ? await fauteDeLaFace(base, face, voulues, annee) : null;
     if (faute) {
       return NextResponse.json(
-        { error: faute === 'groupes' ? 'groupe_colle_inconnu' : 'colleur_inconnu', champs: [faute] },
+        { error: faute === 'groupes' ? 'groupe_colle_inconnu' : faute === 'eleves' ? 'eleve_hors_classe' : 'colleur_inconnu', champs: [faute] },
         { status: 400 }
       );
     }

@@ -17,8 +17,7 @@ prévient les élèves des groupes.
 - **Des élèves nommés**, à côté des groupes ou à leur place
   (`periodes_eleves`, migration 0179). Un rattrapage reste d'une classe.
 - L'Agenda et *Ma semaine* du colleur les montrent ; publier les prévient.
-- La fenêtre de l'Agenda ne les édite pas encore : un rattrapage nommé se
-  corrige pour l'heure par le socle.
+- La fenêtre de l’Agenda les nomme, cherchés dans la classe (lot 2).
 
 ## Le programme du 9 nov.
 

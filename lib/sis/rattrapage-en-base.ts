@@ -2,9 +2,9 @@
  * **Le rattrapage de colle, en base** (chantier 0.22, lot 4) — la face qui vit
  * à côté de la période : colleur, salle, publication, groupes.
  */
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { cohortes, collesRattrapages, periodes, periodesClasses, periodesCohortes, periodesEleves, personnes } from '@/db/schema';
+import { cohortes, collesRattrapages, inscriptions, periodes, periodesClasses, periodesCohortes, periodesEleves, personnes } from '@/db/schema';
 import type { FaceColle } from '@/lib/sis/rattrapage';
 import { NATURE_DU_RATTRAPAGE } from '@/lib/sis/natures';
 import { cohortesParNom, groupesPortes, membresDesGroupes } from '@/lib/sis/groupes-de-colle';
@@ -135,11 +135,20 @@ export async function fauteDeLaFace(
   face: FaceColle,
   classeIds: string[],
   annee: string
-): Promise<'groupes' | 'colleurId' | null> {
+): Promise<'groupes' | 'eleves' | 'colleurId' | null> {
   if (face.groupes.length) {
     if (classeIds.length !== 1) return 'groupes';
     const portes = new Set(await groupesDeLaClasse(base, classeIds[0], annee));
     if (face.groupes.some((g) => !portes.has(g))) return 'groupes';
+  }
+  // Les élèves nommés sont des inscrits de la classe, cette année-là (0.22.16, lot 2).
+  if (face.eleves?.length) {
+    if (classeIds.length !== 1) return 'eleves';
+    const inscrits = await base
+      .select({ id: inscriptions.personneId })
+      .from(inscriptions)
+      .where(and(eq(inscriptions.classeId, classeIds[0]), eq(inscriptions.annee, annee), inArray(inscriptions.personneId, face.eleves)));
+    if (inscrits.length !== new Set(face.eleves).size) return 'eleves';
   }
   if (face.colleurId) {
     const [colleur] = await base.select({ id: personnes.id }).from(personnes).where(eq(personnes.id, face.colleurId)).limit(1);

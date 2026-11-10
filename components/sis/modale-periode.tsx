@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { proposerDAnnuler } from "@/lib/annulable";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
@@ -35,6 +35,8 @@ export interface PeriodeExistante {
   matiereId?: string | null;
   /** Un rattrapage de colle : ses groupes, son colleur (0.22). La salle : la sienne, ou celle de la période (0.03.10). */
   groupes?: string[];
+  /** Les élèves nommés d'un rattrapage, hors de leur groupe (0.22.16). */
+  eleves?: string[];
   colleurId?: string | null;
   salle?: string | null;
   /** Une échéance TIPE : du concours ou du centre (0.90). */
@@ -79,10 +81,18 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
    */
   const colle = type === NATURE_DU_RATTRAPAGE;
   const [groupes, setGroupes] = useState<Set<string>>(new Set(periode?.groupes ?? []));
+  // Des élèves nommés, à côté des groupes ou à leur place (0.22.16, lot 2).
+  const [eleves, setEleves] = useState<string[]>(periode?.eleves ?? []);
+  const [cherche, setCherche] = useState("");
   const [colleurId, setColleurId] = useState(periode?.colleurId ?? "");
   const [salle, setSalle] = useState(periode?.salle ?? "");
-  const [choix, setChoix] = useState<{ groupes: string[]; colleurs: Array<{ id: string; nom: string }> }>({
+  const [choix, setChoix] = useState<{
+    groupes: string[];
+    eleves: Array<{ id: string; nom: string; groupe: string | null }>;
+    colleurs: Array<{ id: string; nom: string }>;
+  }>({
     groupes: [],
+    eleves: [],
     colleurs: [],
   });
   const classeDeLaColle = colle ? ([...choisies][0] ?? "") : "";
@@ -160,7 +170,7 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
       // Vide pour ce qui n'en porte pas : des vacances, un conseil, un
       // concours blanc qui couvre plusieurs matières.
       matiereId: type === "devoir" || colle ? matiereId : "",
-      ...(colle ? { groupes: [...groupes], colleurId, salle } : posante ? { salle } : {}),
+      ...(colle ? { groupes: [...groupes], eleves, colleurId, salle } : posante ? { salle } : {}),
       ...(tipe ? { sorte, description } : {}),
       remplace: !(remplacable && nePasRemplacer),
     };
@@ -188,7 +198,7 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
               // Sans elles connues, la correction garde celles d'avant : jamais une liste vide.
               ...(periode.classeIds ? { classeIds: periode.classeIds } : {}),
               matiereId: periode.matiereId ?? "",
-              ...(periode.groupes ? { groupes: periode.groupes, colleurId: periode.colleurId ?? "" } : {}),
+              ...(periode.groupes ? { groupes: periode.groupes, eleves: periode.eleves ?? [], colleurId: periode.colleurId ?? "" } : {}),
               salle: periode.salle ?? "",
               ...(periode.sorte ? { sorte: periode.sorte, description: periode.description ?? "" } : {}),
               remplace: periode.remplace !== false,
@@ -315,6 +325,7 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
                   onChange={(e) => {
                     setChoisies(new Set(e.target.value ? [e.target.value] : []));
                     setGroupes(new Set());
+                    setEleves([]);
                   }}
                   className={champ("classeIds")}
                 >
@@ -351,6 +362,15 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
                   ))}
                 </div>
               </fieldset>
+
+              <ElevesNommes
+                eleves={choix.eleves}
+                choisis={eleves}
+                onChoisis={setEleves}
+                cherche={cherche}
+                onCherche={setCherche}
+                fautif={champsFautifs.includes("eleves")}
+              />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block space-y-1">
@@ -454,5 +474,97 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
       </form>
       {fenetreDApercu}
     </Superposition>
+  );
+}
+
+const sansAccent = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr");
+
+/**
+ * **Les élèves nommés d'un rattrapage** (0.22.16, lot 2) — un élève seul,
+ * hors de son groupe : ceux de la classe, cherchés par leur nom, leur groupe
+ * en regard.
+ */
+function ElevesNommes({
+  eleves,
+  choisis,
+  onChoisis,
+  cherche,
+  onCherche,
+  fautif,
+}: {
+  eleves: Array<{ id: string; nom: string; groupe: string | null }>;
+  choisis: string[];
+  onChoisis: (ids: string[]) => void;
+  cherche: string;
+  onCherche: (texte: string) => void;
+  fautif: boolean;
+}) {
+  const t = useTranslations("sis");
+  const parId = new Map(eleves.map((e) => [e.id, e]));
+  const q = sansAccent(cherche.trim());
+  const proposes = q ? eleves.filter((e) => !choisis.includes(e.id) && sansAccent(e.nom).includes(q)).slice(0, 8) : [];
+
+  return (
+    <fieldset className="space-y-1.5">
+      <legend className={cn("text-xs", fautif ? "text-red-500" : "text-muted-foreground")}>{t("champ_eleves_nommes")}</legend>
+      {choisis.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {choisis.map((id) => {
+            const e = parId.get(id);
+            return (
+              <span key={id} className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/50 py-0.5 pl-2.5 pr-1 text-sm">
+                {e?.nom ?? id}
+                {e?.groupe && <span className="text-xs text-muted-foreground">{e.groupe}</span>}
+                <button
+                  type="button"
+                  title={t("eleve_retirer")}
+                  aria-label={t("eleve_retirer")}
+                  onClick={() => onChoisis(choisis.filter((c) => c !== id))}
+                  className="rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            );
+          })}
+        </div>
+      )}
+      <input
+        type="search"
+        value={cherche}
+        onChange={(e) => onCherche(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (proposes[0]) {
+              onChoisis([...choisis, proposes[0].id]);
+              onCherche("");
+            }
+          }
+        }}
+        placeholder={t("eleves_nommes_chercher")}
+        disabled={eleves.length === 0}
+        className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+      />
+      {proposes.length > 0 && (
+        <ul className="divide-y divide-border rounded-md border border-border">
+          {proposes.map((e) => (
+            <li key={e.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  onChoisis([...choisis, e.id]);
+                  onCherche("");
+                }}
+                className="flex w-full items-center justify-between gap-3 px-3 py-1.5 text-start text-sm hover:bg-muted"
+              >
+                <span>{e.nom}</span>
+                {e.groupe && <span className="text-xs text-muted-foreground">{e.groupe}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </fieldset>
   );
 }

@@ -110,3 +110,18 @@ commencées et celles dont une planche était prête. Les neuf du lundi
 séance retirée — aucune n'avait d'appel, d'absence ni de cahier. Les
 planches restent en base, rangées par créneau et semaine. Reste, non
 annulée : MP* Physique G10, jeudi 12 nov. 12 h, dont une planche est prête.
+
+## 10 nov. 2026
+
+**Question — par où l'import du 9 nov. a-t-il nommé des élèves** (Sadik :
+« la modale Agenda […] ne peut porter le nom d'un élève ») ? Par un script
+du socle, qui écrivait la face du rattrapage et publiait par la fonction du
+bouton *Publier* ; la route de l'Agenda acceptait `eleves` depuis le lot 1,
+la fenêtre ne les saisissait pas. Lot 2 : la fenêtre les cherche parmi les
+élèves de la classe, leur groupe en regard ; la route refuse un élève qui
+n'y est pas inscrit (`eleve_hors_classe`).
+
+**Chemin écarté — reposer les séances quand on corrige un rattrapage
+publié.** Corriger le dépublie, par règle (0.22) : les élèves ont été
+prévenus d'un jour et d'une salle, la nouvelle publication les prévient de
+nouveau. Nommer un élève après coup, c'est corriger puis publier.

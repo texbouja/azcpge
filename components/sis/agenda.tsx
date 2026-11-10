@@ -49,7 +49,8 @@ interface Periode {
   publie: boolean;
   /** Un rattrapage de colle (0.22) : ses groupes, son colleur, sa salle. */
   groupes: string[];
-  /** Ses élèves nommés (0.22.16), « Prénom NOM ». */
+  /** Ses élèves nommés (0.22.16) : leurs identifiants, et « Prénom NOM ». */
+  eleves?: string[];
   nommes?: string[];
   colleurId: string | null;
   colleur: string | null;
