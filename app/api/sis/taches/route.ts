@@ -11,7 +11,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { eq } from 'drizzle-orm';
 import { baseSis, clientSis } from '@/db/client';
 import { exigerEcran } from '@/lib/sis/garde';
-import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
+import { ConfigurationIncomplete, lireLaConfiguration, miseEnServiceDeLaPersonne } from '@/lib/sis/configuration';
 import { anneeScolaire, heureMuraleDuCentre, jourDuCentre } from '@/lib/sis/horloge';
 import { jourDecale } from '@/lib/sis/recurrence';
 import { lundiDe } from '@/lib/sis/colles-dates';
@@ -65,8 +65,8 @@ export async function GET(request: NextRequest) {
     // planches de demain — et tous les jours de la vue, pour ce qui y est à
     // venir ou terminé. Le responsable borne déjà à la personne.
     const sql = clientSis();
-    // Rien d'antérieur à la mise en service (0107).
-    const lancement = miseEnService;
+    // Rien d'antérieur à la mise en service (0107) — celle de la personne, si elle est venue après.
+    const lancement = await miseEnServiceDeLaPersonne(base, personneId, miseEnService);
     const vueBornee = bornesDeLaVue(vue, du);
     const premier = [jourDecale(aujourdhui, -(JOURS_DE_RETARD + 1)), vueBornee.debut].sort()[0];
     const dernier = [jourDecale(aujourdhui, 2), vueBornee.fin].sort()[1];

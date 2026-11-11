@@ -70,3 +70,17 @@ requête part d'une autre origine, le socle la refuse, et l'écran le dit
 « mot de passe incorrect ». La recette passe par `https://az.mpstar.ma`,
 comme un utilisateur ; les comptes de démonstration y reçoivent un mot de
 passe le temps de l'épreuve, retiré ensuite avec leurs sessions.
+
+## 11 nov. 2026
+
+**Question — un professeur venu après la mise en service** (Sadik :
+« Retire les rappels pour l'Appel et les Colles pour le prof TAIBI Mimoun.
+Ceux datant d'avant la semaine du 2 nov., car c'est à partir de cette
+semaine qu'il a commencé à utiliser la plateforme. ») *Mes tâches* ne
+connaissait que la mise en service du centre (26 oct.) : la vue du mois,
+dont la grille part du lundi 26 oct., lui réclamait encore la semaine
+d'avant. Une mise en service par personne, `mise_en_service:<personne>`
+dans `parametres`, la plus tardive l'emportant ; posée en SQL comme celle
+du centre, aucun écran ne l'écrit. Taibi Mimoun : 2 nov. Elle borne toutes
+ses tâches — appel, colles, mais aussi cahier et simulations — pour la
+même raison ; la vue de direction du cahier, elle, garde la date du centre.

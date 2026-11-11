@@ -1,4 +1,4 @@
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
 import { parametres } from '@/db/schema';
@@ -97,6 +97,27 @@ export function fuseauLisible(valeur: unknown): string | null {
     // vaut refuser la saisie que découvrir le décalage six mois plus tard.
     return null;
   }
+}
+
+/**
+ * **La mise en service d'une personne** (Sadik, 11 nov. 2026) — un professeur
+ * venu à la plateforme après le centre : *Mes tâches* ne lui réclame rien
+ * d'antérieur à son propre départ. `mise_en_service:<personne>`, un jour
+ * mural ; aucun écran ne l'écrit, comme celle du centre.
+ */
+export const cleDeMiseEnServiceDe = (personneId: string) => `${CLE_MISE_EN_SERVICE}:${personneId}`;
+
+/** La plus tardive de deux mises en service, jours muraux ; `null` s'il n'y en a aucune. Pur. */
+export function laPlusTardive(a: string | null, b: string | null): string | null {
+  if (!a) return b;
+  if (!b) return a;
+  return a > b ? a : b;
+}
+
+/** Ce que *Mes tâches* prend pour cette personne : la mise en service du centre, ou la sienne si elle est plus tardive. */
+export async function miseEnServiceDeLaPersonne(base: Pick<Base, 'select'>, personneId: string, duCentre: string | null): Promise<string | null> {
+  const [l] = await base.select({ valeur: parametres.valeur }).from(parametres).where(eq(parametres.cle, cleDeMiseEnServiceDe(personneId))).limit(1);
+  return laPlusTardive(duCentre, jourLisible(l?.valeur));
 }
 
 export async function lireLaConfiguration(base: Pick<Base, 'select'>): Promise<ConfigurationDuCentre> {

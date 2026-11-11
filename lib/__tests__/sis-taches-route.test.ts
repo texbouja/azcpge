@@ -12,7 +12,14 @@ vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: 
 vi.mock('@/lib/sis/garde', () => ({
   exigerEcran: async () => ({ ok: true, garde: { adresse: 'prof@mpstar.ma', session: { roles: ['tutor'] }, ecrit: () => true, peut: (ecran: string) => etat.traite && ecran === 'reclamations' } })
 }));
-vi.mock('@/lib/sis/configuration', () => ({ ConfigurationIncomplete: class {}, lireLaConfiguration: async () => ({ fuseau: 'UTC', miseEnService: etat.lancement }) }));
+vi.mock('@/lib/sis/configuration', async () => {
+  const { laPlusTardive } = await vi.importActual<typeof import('@/lib/sis/configuration')>('@/lib/sis/configuration');
+  return {
+    ConfigurationIncomplete: class {},
+    lireLaConfiguration: async () => ({ fuseau: 'UTC', miseEnService: etat.lancement }),
+    miseEnServiceDeLaPersonne: async (_b: unknown, _p: string, duCentre: string | null) => laPlusTardive(duCentre, etat.perso)
+  };
+});
 vi.mock('@/db/client', () => {
   const chaine: Record<string, unknown> = {};
   for (const m of ['select', 'from', 'where']) chaine[m] = () => chaine;
@@ -20,7 +27,7 @@ vi.mock('@/db/client', () => {
   return { baseSis: () => chaine, clientSis: () => ({}) };
 });
 
-const etat = { personne: 'p1' as string | null, lancement: null as string | null, traite: false };
+const etat = { personne: 'p1' as string | null, lancement: null as string | null, perso: null as string | null, traite: false };
 const lectures = {
   appels: vi.fn(async () => [
     { id: 's1', debut: '2026-10-06 10:00:00', appelLe: null, classeId: 'c', classe: 'MPSI1', matiere: 'Maths', destinataireId: 'p1', destinataireEmail: 'p@x', prenom: 'P', nom: 'N' },
@@ -56,6 +63,7 @@ describe('GET /api/sis/taches', () => {
     vi.setSystemTime(new Date('2026-10-06T11:00:00Z'));
     etat.personne = 'p1';
     etat.lancement = null;
+    etat.perso = null;
     for (const f of Object.values(lectures)) f.mockClear();
   });
   afterEach(() => vi.useRealTimers());
@@ -79,6 +87,13 @@ describe('GET /api/sis/taches', () => {
     etat.lancement = '2026-10-04';
     await lire('');
     expect(lectures.appels).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ depuis: '2026-10-04 00:00:00' }));
+  });
+
+  it('rien d’antérieur à la mise en service de la personne, plus tardive que celle du centre', async () => {
+    etat.lancement = '2026-09-01';
+    etat.perso = '2026-10-05';
+    await lire('');
+    expect(lectures.appels).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ depuis: '2026-10-05 00:00:00' }));
   });
 
   it('sans fiche, rien', async () => {
