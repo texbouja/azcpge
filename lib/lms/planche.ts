@@ -145,6 +145,7 @@ export async function laColle(base: Base, creneauId: string, semaine: string) {
       matiereId: seances.matiereId,
       groupe: cohortes.nom,
       cohorteId: seances.cohorteId,
+      colleurId: seances.colleurId,
       colleurNom: personnes.nom,
       colleurPrenom: personnes.prenom
     })
@@ -175,6 +176,8 @@ export async function laColle(base: Base, creneauId: string, semaine: string) {
     matiereId: s.matiereId,
     matiere: s.matiere ?? '—',
     colleur: [s.colleurPrenom, s.colleurNom].filter(Boolean).join(' ') || '—',
+    /** Le colleur de la séance : ses réglages (les énoncés, 11 nov. 2026) se lisent par lui. */
+    colleurId: s.colleurId,
     classe: s.classe,
     creneau: creneauAffiche(s.debut, s.fin),
     salle: s.salle,
@@ -190,7 +193,7 @@ export type Colle = NonNullable<Awaited<ReturnType<typeof laColle>>>;
 export function enteteDeLEleve(colle: Colle, eleveId: string, programme: string | null): EnteteDePlanche | null {
   const eleve = colle.eleves.find((e) => e.id === eleveId);
   if (!eleve) return null;
-  const { eleves: _eleves, debut: _debut, fin: _fin, matiereId: _matiereId, seanceId: _seanceId, appelFait: _appelFait, ...reste } = colle;
+  const { eleves: _eleves, debut: _debut, fin: _fin, matiereId: _matiereId, seanceId: _seanceId, appelFait: _appelFait, colleurId: _colleurId, ...reste } = colle;
   return { ...reste, eleve: eleve.nom, programme };
 }
 

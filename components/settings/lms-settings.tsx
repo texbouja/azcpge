@@ -10,7 +10,8 @@ import { cn } from '@/lib/utils';
 
 /**
  * **Paramètres › LMS › *Colles*** (chantier 0.22.2, lot 3) — la voie de
- * publication des rapports du colleur. Un choix s'enregistre d'un geste.
+ * publication des rapports du colleur, et s'il y joint ses énoncés (11 nov.
+ * 2026). Un choix s'enregistre d'un geste.
  */
 type Voie = 'intention' | 'fin_de_semaine';
 const VOIES: Voie[] = ['fin_de_semaine', 'intention'];
@@ -18,6 +19,7 @@ const VOIES: Voie[] = ['fin_de_semaine', 'intention'];
 export function LmsCollesSettings() {
   const t = useTranslations('settings.lms');
   const [voie, setVoie] = useState<Voie | null>(null);
+  const [enonces, setEnonces] = useState(true);
   const [erreur, setErreur] = useState(false);
   const [envoi, setEnvoi] = useState(false);
 
@@ -25,7 +27,9 @@ export function LmsCollesSettings() {
     try {
       const r = await apiFetch('/api/lms/colles/voie', { headers: getActiveAccountSlotHeaders() });
       if (!r.ok) return setErreur(true);
-      setVoie(((await r.json()) as { voie: Voie }).voie);
+      const lu = (await r.json()) as { voie: Voie; enonces?: boolean };
+      setVoie(lu.voie);
+      setEnonces(lu.enonces !== false);
     } catch {
       setErreur(true);
     }
@@ -35,24 +39,27 @@ export function LmsCollesSettings() {
     void charger();
   }, [charger]);
 
-  const choisir = async (v: Voie) => {
-    if (v === voie || envoi) return;
+  const ecrire = async (corps: { voie?: Voie; enonces?: boolean }) => {
+    if (envoi) return;
     setEnvoi(true);
     setErreur(false);
     try {
       const r = await apiFetch('/api/lms/colles/voie', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', ...getActiveAccountSlotHeaders() },
-        body: JSON.stringify({ voie: v })
+        body: JSON.stringify(corps)
       });
       if (!r.ok) return setErreur(true);
-      setVoie(((await r.json()) as { voie: Voie }).voie);
+      const lu = (await r.json()) as { voie: Voie; enonces?: boolean };
+      setVoie(lu.voie);
+      setEnonces(lu.enonces !== false);
     } catch {
       setErreur(true);
     } finally {
       setEnvoi(false);
     }
   };
+  const choisir = (v: Voie) => (v === voie ? undefined : ecrire({ voie: v }));
 
   if (!voie && !erreur) return <Loader2 className="w-5 h-5 animate-spin mx-auto my-12 text-muted-foreground" />;
 
@@ -70,6 +77,10 @@ export function LmsCollesSettings() {
           </label>
         ))}
       </div>
+      <label title={t('voie_enonces_aide')} className="flex max-w-md cursor-pointer items-center gap-3 px-3 py-2 text-sm">
+        <input type="checkbox" checked={enonces} disabled={envoi} onChange={(e) => void ecrire({ enonces: e.target.checked })} />
+        {t('voie_enonces')}
+      </label>
       {erreur && <p className="text-sm text-destructive">{t('indisponible')}</p>}
     </SettingsSection>
   );

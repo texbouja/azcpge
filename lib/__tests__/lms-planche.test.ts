@@ -42,7 +42,7 @@ describe('la planche de colle, telle qu’elle se lit', () => {
 describe('l’en-tête de la planche d’un élève', () => {
   const colle: Colle = {
     seanceId: 's1', appelFait: false, debut: '2026-09-29 12:00:00', fin: '2026-09-29 13:00:00', matiereId: 'maths',
-    matiere: 'Mathématiques', colleur: 'Sadik BOUJAIDA', classe: 'MP2', creneau: 'mardi 29/09 · 12:00–13:00', salle: 'Salle MP 2', groupe: 'G4',
+    matiere: 'Mathématiques', colleur: 'Sadik BOUJAIDA', colleurId: 'p-colleur', classe: 'MP2', creneau: 'mardi 29/09 · 12:00–13:00', salle: 'Salle MP 2', groupe: 'G4',
     eleves: [{ id: 'e1', nom: 'Adam HOSSINI', email: 'a@x' }, { id: 'e2', nom: 'Chaymae KARTIT', email: 'c@x' }], annee: '2026-2027'
   };
   it('nomme l’élève, et lui seul', () => {

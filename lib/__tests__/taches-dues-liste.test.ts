@@ -69,9 +69,9 @@ describe('tachesDues — les planches', () => {
 
 describe('tachesDues — les rapports', () => {
   const r = { id: 'p', email: 'p@x', rapports: 4, total: 6, semaine: '2026-10-05' };
-  it('ouverts la semaine, en retard le samedi à 14 h', () => {
+  it('ouverts la semaine ; le samedi à 14 h, ils s’effacent sans retard (11 nov. 2026)', () => {
     expect(a('2026-10-07T09:00:00', { rapports: [r] })[0]).toMatchObject({ genre: 'rapports', nombre: 4, jour: '2026-10-10', statut: 'ouverte' });
-    expect(statut('2026-10-10T14:00:00', { rapports: [r] })).toEqual(['en_retard']);
+    expect(statut('2026-10-10T14:00:00', { rapports: [r] })).toEqual([]);
   });
 
   it('terminés quand tous sont partis', () => {

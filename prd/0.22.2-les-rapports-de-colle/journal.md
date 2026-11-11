@@ -98,3 +98,17 @@ direction ne lit que le nom. L'administration ne peut pas poser ce partage
 à sa place : un dossier de professeur posé ne lui laisse aucun droit
 (`poserLArborescence`). Le partage se rattrape désormais aussi à
 l'ouverture de *Mes colles* par le colleur — toujours de sa session.
+
+## 11 nov. 2026
+
+**Question — les énoncés ne sont plus une obligation de fin de semaine**
+(Sadik : « L'obligation d'envoyer les énoncés dans les rapports de colles
+ne devient plus obligatoire en fin de semaine. Un prof peut ne jamais
+envoyer ses énoncés. Ajoute-le comme option dans Paramètres aussi. ») :
+- *Mes tâches* : les rapports ne sont plus jamais en retard ; la tâche
+  s'efface le samedi à 14 h, comme le programme de la semaine suivante.
+  Rendre ses rapports complets reste possible, à son gré.
+- *Paramètres › LMS › Colles* : « Joindre les énoncés aux rapports », vrai
+  par défaut (`colles_voies.enonces`, migration 0182). Décoché, l'énoncé
+  n'entre jamais dans le PDF du rapport et ne se montre jamais à l'élève ;
+  la case de l'évaluation devient « Envoyer les PDF ».

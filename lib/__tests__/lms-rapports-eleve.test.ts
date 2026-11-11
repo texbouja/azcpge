@@ -15,4 +15,7 @@ describe('ce que l’élève lit de son rapport (0.22.2)', () => {
   it('complet — le PDF parti : tout, publication ou non', () => {
     expect(visibilite({ publie: false, enonceALEcran: false, rapportEnvoyeLe: parti })).toEqual({ rapport: true, enonce: true });
   });
+  it('un colleur qui ne joint pas ses énoncés : le rapport, jamais l’énoncé (11 nov. 2026)', () => {
+    expect(visibilite({ publie: true, enonceALEcran: true, rapportEnvoyeLe: parti, enonces: false })).toEqual({ rapport: true, enonce: false });
+  });
 });

@@ -43,10 +43,14 @@ export interface RapportLu {
   enonce: EnonceLu | null;
 }
 
-/** Ce qui se montre d'un rapport : publié ou complet ; l'énoncé, complet ou coché. Pur. */
-export function visibilite(e: { publie: boolean; enonceALEcran: boolean; rapportEnvoyeLe: Date | null }): { rapport: boolean; enonce: boolean } {
+/**
+ * Ce qui se montre d'un rapport : publié ou complet ; l'énoncé, complet ou
+ * coché — jamais celui d'un colleur qui ne joint pas ses énoncés
+ * (`enonces`, 11 nov. 2026). Pur.
+ */
+export function visibilite(e: { publie: boolean; enonceALEcran: boolean; rapportEnvoyeLe: Date | null; enonces?: boolean }): { rapport: boolean; enonce: boolean } {
   const complet = e.rapportEnvoyeLe !== null;
-  return { rapport: complet || e.publie, enonce: complet || (e.publie && e.enonceALEcran) };
+  return { rapport: complet || e.publie, enonce: e.enonces !== false && (complet || (e.publie && e.enonceALEcran)) };
 }
 
 /** `maintenant` : l'heure murale du centre — une colle se ferme d'elle-même 24 h après sa fin. */
@@ -64,6 +68,7 @@ export async function lesRapportsDeLEleve(base: Base, eleveId: string, annee: st
       colleurId: seances.colleurId,
       closeLe: collesClotures.closeLe,
       voie: collesVoies.voie,
+      enonces: collesVoies.enonces,
       nature: seances.type,
       matiereId: seances.matiereId,
       matiere: matieres.nom,
@@ -94,7 +99,7 @@ export async function lesRapportsDeLEleve(base: Base, eleveId: string, annee: st
       const voie = l.voie && estUneVoie(l.voie) ? l.voie : VOIE_PAR_DEFAUT;
       const close = etatDeLEvaluation(l.debut, l.fin, maintenant, l.closeLe !== null) === 'close';
       const publie = l.publieLe !== null || (voie === 'fin_de_semaine' && close);
-      return { ...l, vu: visibilite({ publie, enonceALEcran: !!l.enonceALEcran, rapportEnvoyeLe: l.rapportEnvoyeLe }) };
+      return { ...l, vu: visibilite({ publie, enonceALEcran: !!l.enonceALEcran, rapportEnvoyeLe: l.rapportEnvoyeLe, enonces: l.enonces ?? true }) };
     })
     .filter((l) => l.vu.rapport && l.matiereId);
   if (!lisibles.length) return [];

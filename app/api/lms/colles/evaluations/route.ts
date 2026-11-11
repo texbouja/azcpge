@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
       personneParAdresse(c.acteur.base, c.acteur.adresse),
       publicationDe(c.acteur, creneauId, semaine)
     ]);
-    const { voie } = personneId ? await laVoie(c.acteur.base, personneId) : { voie: 'intention' as const };
+    const { voie, enonces } = personneId ? await laVoie(c.acteur.base, personneId) : { voie: 'intention' as const, enonces: true };
     return NextResponse.json({
       /** Ce que la zone « Informations » montre (lot 7.2). */
       infos: { matiere: c.colle.matiere, colleur: c.colle.colleur, creneau: c.colle.creneau, salle: c.colle.salle, groupe: c.colle.groupe, programme },
@@ -36,6 +36,8 @@ export async function GET(request: NextRequest) {
       ouverte: c.etat === 'ouverte',
       /** La voie du colleur et la publication de la colle (0.22.2, lot 4). */
       voie,
+      /** Le colleur joint-il ses énoncés aux rapports (11 nov. 2026) ? */
+      enonces,
       publication,
       /** L'heure murale où elle se ferme d'elle-même ; aucune tant que le délai est suspendu. */
       echeance: DELAI_DE_CLOTURE_ACTIF ? echeanceDeLEvaluation(c.colle.fin) : null,

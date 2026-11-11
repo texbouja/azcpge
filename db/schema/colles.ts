@@ -484,6 +484,8 @@ export const collesReprogrammations = pgTable(
 export const collesVoies = pgTable('colles_voies', {
   personneId: text('personne_id').primaryKey(),
   voie: text('voie').notNull(),
+  /** Joindre les énoncés aux rapports (migration 0182) : faux, ils ne partent jamais. */
+  enonces: boolean('enonces').notNull().default(true),
   modifieLe: instant('modifie_le').notNull().defaultNow()
 });
 

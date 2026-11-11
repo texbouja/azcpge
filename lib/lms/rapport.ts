@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { collesEvaluations } from '@/db/schema';
 import type { Acteur } from '@/lib/lms/acces';
 import { enoncesEnregistres } from '@/lib/lms/enonces';
+import { jointSesEnonces } from '@/lib/lms/voie';
 import { baremeDe, lesEvaluations, noteDe, type Rubrique } from '@/lib/lms/evaluation';
 import { enteteDeLEleve, lesPlanches, type Colle } from '@/lib/lms/planche';
 import { expedierCourrier } from '@/lib/sis/courrier';
@@ -29,7 +30,8 @@ export async function composerLeRapport(
   const { programme } = await lesPlanches(acteur.base, creneauId, semaine);
   const entete = enteteDeLEleve(colle, ev.eleveId, programme);
   if (!entete) throw new Error('élève hors de la colle');
-  const enonces = await enoncesEnregistres(acteur, creneauId, semaine, ev.eleveId);
+  // Un colleur qui ne joint pas ses énoncés (11 nov. 2026) : le rapport part sans.
+  const enonces = (await jointSesEnonces(acteur.base, colle.colleurId)) ? await enoncesEnregistres(acteur, creneauId, semaine, ev.eleveId) : null;
   // Un fichier illisible se dit à sa place : le rapport part quand même.
   const lus = enonces;
   const source = sourceDuRapport(

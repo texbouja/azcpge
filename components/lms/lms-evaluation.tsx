@@ -110,6 +110,8 @@ interface Reponse {
   ouverte: boolean;
   /** La voie du colleur (0.22.2) : publier à la clôture, ou à son geste. */
   voie: "intention" | "fin_de_semaine";
+  /** Faux : le colleur ne joint pas ses énoncés — la case envoie les PDF, sans énoncé (11 nov. 2026). */
+  enonces?: boolean;
   publication: { publieLe: string; enonceALEcran: boolean } | null;
   /** L'heure murale où elle se ferme d'elle-même (24 h après la fin). */
   /** Aucune tant que le délai de clôture est suspendu. */
@@ -443,7 +445,7 @@ export function LmsEvaluation({
 
   /** **Publier** (voie de l'intention) : la colle close ; la case cochée, le rapport est complet. */
   const publierLaColle = async () => {
-    if (!window.confirm(t(enonce ? "publication_complete_confirmer" : "publication_confirmer"))) return;
+    if (!window.confirm(t(enonce ? (etat.enonces === false ? "publication_pdf_confirmer" : "publication_complete_confirmer") : "publication_confirmer"))) return;
     setEnCours(true);
     setErreur(null);
     setEnvoi(null);
@@ -677,9 +679,9 @@ export function LmsEvaluation({
 
         <footer className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
           {etat.ouverte && etat.voie === "fin_de_semaine" && (
-            <label className="inline-flex items-center gap-1.5 text-sm" title={t("publication_enonce_titre")}>
+            <label className="inline-flex items-center gap-1.5 text-sm" title={t(etat.enonces === false ? "publication_pdf_titre" : "publication_enonce_titre")}>
               <input type="checkbox" checked={enonce} onChange={(e) => setEnonce(e.target.checked)} disabled={enCours} />
-              {t("publication_enonce")}
+              {t(etat.enonces === false ? "publication_pdf" : "publication_enonce")}
             </label>
           )}
           {etat.ouverte && (
@@ -729,9 +731,9 @@ export function LmsEvaluation({
           </button>
           {etat.etat === "close" && etat.voie === "intention" && !complete && (
             <>
-              <label className="inline-flex items-center gap-1.5 text-sm" title={t("publication_enonce_titre")}>
+              <label className="inline-flex items-center gap-1.5 text-sm" title={t(etat.enonces === false ? "publication_pdf_titre" : "publication_enonce_titre")}>
                 <input type="checkbox" checked={enonce} onChange={(e) => setEnonce(e.target.checked)} disabled={enCours} />
-                {t("publication_enonce")}
+                {t(etat.enonces === false ? "publication_pdf" : "publication_enonce")}
               </label>
               <button
                 type="button"

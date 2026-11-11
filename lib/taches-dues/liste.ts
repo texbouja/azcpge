@@ -284,7 +284,9 @@ export function tachesDues(lu: Lectures, { maintenant, fuseau, reglages }: { mai
       echeance,
       statut: (fait ? 'terminee' : mur < paraitLe ? 'a_venir' : echeance <= mur ? 'en_retard' : 'ouverte') as Statut
     }))
-    .filter((t) => t.statut !== 'en_retard' || (t.genre !== 'programme' && t.echeance >= limite))
+    // Le programme et les rapports ne sont jamais en retard : ils s'effacent à leur échéance
+    // (les rapports complets en fin de semaine ne sont plus une obligation, Sadik, 11 nov. 2026).
+    .filter((t) => t.statut !== 'en_retard' || (t.genre !== 'programme' && t.genre !== 'rapports' && t.echeance >= limite))
     .map(({ echeance: _e, ...t }) => t)
     .sort((a, b) => `${a.jour} ${a.heure ?? '99:99'}`.localeCompare(`${b.jour} ${b.heure ?? '99:99'}`) || a.genre.localeCompare(b.genre));
 }
