@@ -27,3 +27,9 @@ pas concernés : le compte est nul.
 Novembre » est une série dont « Novembre - MP Groupe 1 » est une cohorte
 (89 élèves). Un événement vise une cohorte ; viser d'un geste tous les
 groupes d'une série reste à faire, si le besoin vient.
+
+**Contradiction — la direction ne pouvait pas former d'activité.** Former
+exigeait `lms.publier`, que `superStaff` n'a pas ; *Nouvelle activité* lui
+était même retirée (`publier && !tout`). Elle forme désormais, sans
+publier : les publications de l'activité restent à ses animateurs, qui
+gardent la case « la direction peut accéder » (0.20.7).

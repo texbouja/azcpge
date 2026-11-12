@@ -9,7 +9,7 @@ import { ConfigurationIncomplete } from '@/lib/sis/configuration';
 import { bornesDeLAnnee } from '@/lib/sis/calendrier';
 import { lireLaCohorte } from '@/lib/sis/cohorte';
 import { cohortesDeLAnnee, connusDe, contexteDesCohortes, ecrireLaCohorte, estUnDoublon } from '@/lib/sis/cohortes-en-base';
-import { peutCorriger, peutRetirer } from '@/lib/lms/cohortes';
+import { peutCorriger, peutFormer, peutRetirer } from '@/lib/lms/cohortes';
 import { demandeur, pourLeProfesseur, serieLibre } from '@/lib/lms/cohortes-route';
 import { logger } from '@/lib/logger';
 import { adressesDuPublic, emettre } from '@/lib/lms/annonces';
@@ -37,7 +37,8 @@ export async function GET(request: NextRequest) {
       ...contexte,
       series,
       cohortes: lesCohortes.map((c) => ({ ...c, modifiable: peutCorriger(c, qui), retirable: peutRetirer(c, qui) })),
-      peutFormer: qui.publier
+      // La direction forme des activités (Sadik, 12 nov. 2026) : une concentration, un concours blanc.
+      peutFormer: peutFormer(qui)
     });
   } catch (error) {
     if (error instanceof ConfigurationIncomplete) return NextResponse.json({ error: 'configuration_incomplete', cle: error.cle }, { status: 409 });
@@ -50,8 +51,9 @@ export async function POST(request: NextRequest) {
   const d = await demandeur(request);
   if (!d.ok) return d.reponse;
   const { base, qui, garde, annee } = d;
-  // Former une cohorte, c'est publier : la direction corrige et retire.
-  if (!qui.publier) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+  // Former une activité : qui publie, et la direction (Sadik, 12 nov. 2026) — une concentration, un concours
+  // blanc s'organisent par elle. Les documents qu'on y publie restent à leur auteur : il peut lui en fermer l'accès (0.20.7).
+  if (!peutFormer(qui)) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
   const corps = (await request.json().catch(() => ({}))) as Record<string, unknown>;
 
   try {

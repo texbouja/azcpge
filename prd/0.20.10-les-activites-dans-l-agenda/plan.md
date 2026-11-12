@@ -58,3 +58,7 @@ niveau : la liste des membres d'une activité le permet déjà.
    (migration), fenêtre de l'Agenda, route, séances par classe des membres.
 3. L'emploi du temps de l'élève : la séance d'une activité, aux membres
    seuls.
+4. **La direction forme des activités** (Sadik, 12 nov.) — une
+   concentration, un concours blanc s'organisent par elle. Comme dans un
+   cours, l'auteur d'une publication faite dans l'activité peut fermer
+   l'accès de la direction à ses documents (0.20.7, déjà là).

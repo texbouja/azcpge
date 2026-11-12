@@ -164,7 +164,8 @@ export function LmsApp({ linkSegments = [] }: LmsAppProps) {
     const vivantes = siennes.filter((k) => k.finLe >= aujourdhui && k.annee === donnees.anneeCourante);
     const gere = donnees.publier || donnees.tout;
     const activites = [];
-    if (donnees.publier && !donnees.tout) activites.push({ href: HREF_NOUVELLE_ACTIVITE, libelle: t("nouvelle_activite") });
+    // La direction en forme aussi (Sadik, 12 nov. 2026) : une concentration, un concours blanc.
+    if (gere) activites.push({ href: HREF_NOUVELLE_ACTIVITE, libelle: t("nouvelle_activite") });
     const natures = donnees.categories.filter((c) => c.nature && vivantes.some((k) => k.nature === c.nature));
     activites.push(...natures.map((c) => ({ href: hrefDeLaNature(c.nature as string), libelle: c.nom })));
     if (gere || passees.length) activites.push({ href: HREF_ARCHIVES, libelle: t("archives") });
