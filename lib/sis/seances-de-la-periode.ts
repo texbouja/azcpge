@@ -11,6 +11,7 @@
  * premier changement d'horaire.
  */
 import { creneauDuRattrapage, groupeDesNommes } from '@/lib/sis/rattrapage-seance';
+import { accorderLActivite, activiteDeLEvenement, classesDesMembres, NATURE_DE_L_ACTIVITE } from '@/lib/sis/activite-agenda';
 import { and, eq, isNotNull, not, or, sql, type SQL } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { periodes, periodesClasses, seances } from '@/db/schema';
@@ -76,6 +77,10 @@ export async function poserLesSeances(
   periode: PeriodeAPoser,
   matiereId: string | null
 ): Promise<number> {
+  // Un événement d'activité (0.20.10) : les classes de ses membres à cet instant, et l'activité sur chaque séance —
+  // la feuille d'appel, le calendrier et l'emploi du temps de l'élève n'en montrent que les membres.
+  const activite = periode.type === NATURE_DE_L_ACTIVITE ? await activiteDeLEvenement(tx, periode.id) : null;
+  if (activite) await accorderLActivite(tx, periode.id, activite, await classesDesMembres(tx, activite, periode.annee));
   const visees = await tx
     .select({ classeId: periodesClasses.classeId })
     .from(periodesClasses)
@@ -94,7 +99,8 @@ export async function poserLesSeances(
         debut: `${jour} ${periode.heureDebut}:00`,
         fin: `${jour} ${periode.heureFin}:00`,
         salle: periode.salle ?? null,
-        periodeId: periode.id
+        periodeId: periode.id,
+        cohorteId: activite
       });
     }
   }

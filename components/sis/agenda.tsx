@@ -51,6 +51,8 @@ interface Periode {
   groupes: string[];
   /** Ses élèves nommés (0.22.16) : leurs identifiants, et « Prénom NOM ». */
   eleves?: string[];
+  /** Un événement d'activité (0.20.10) : son activité, dont le nom tient lieu de nature. */
+  activite?: { id: string; nom: string } | null;
   nommes?: string[];
   colleurId: string | null;
   colleur: string | null;
@@ -220,7 +222,7 @@ export function Agenda() {
   const valeursDe = (p: Periode) => (critere: Critere): string[] => {
     if (critere === "etat") return descendEnSeances(p.type, comportements) ? [t(p.etat === "integree" ? "agenda_integre" : "agenda_non_integre")] : [];
     if (critere === "publication") return sePublie(p) ? [t(p.publie ? "agenda_publie" : "agenda_non_publie")] : [];
-    if (critere === "nature") return [libelleDeLaNature(p.type, true)];
+    if (critere === "nature") return [p.activite?.nom ?? libelleDeLaNature(p.type, true)];
     if (critere === "classe") return p.type === "trimestre" ? [] : p.classes.filter((c): c is string => !!c);
     return [];
   };
@@ -241,7 +243,7 @@ export function Agenda() {
         .every((f) =>
           correspond(f.valeur, [
             p.libelle,
-            libelleDeLaNature(p.type, true),
+            p.activite?.nom ?? libelleDeLaNature(p.type, true),
             p.sorte && t(`sorte_${p.sorte}`),
             p.debutLe,
             p.finLe,
@@ -315,7 +317,7 @@ export function Agenda() {
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <span className="font-medium">{p.libelle}</span>
                   <span className="text-xs text-muted-foreground">
-                    {libelleDeLaNature(p.type, true)}
+                    {p.activite?.nom ?? libelleDeLaNature(p.type, true)}
                     {p.type === NATURE_DU_TIPE && p.sorte && <> · {t(`sorte_${p.sorte}`)}</>}
                   </span>
                   {/* Ce qui encadre n'a pas d'état à montrer : un trimestre,

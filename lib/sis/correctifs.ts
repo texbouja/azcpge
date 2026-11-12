@@ -35,7 +35,8 @@ export const aPousser = (s: SeanceDeCible, titre?: string): SeanceAPousser => ({
 /** Le nom d'un correctif : « Colles — MP1 G7 », « TP — MP1 G1 », « Simulations — Prénom NOM ». */
 export function nomDuCorrectif(g: { nom: string; nature: string | null; libelle: string | null; classe: string | null }): string {
   if (g.nature === 'simulation') return `Simulations — ${g.nom}`;
-  if (g.libelle) return `${g.libelle} ${g.nom}`;
+  if (g.libelle && g.libelle !== g.nom) return `${g.libelle} ${g.nom}`;
+  if (g.libelle) return g.nom;
   return [g.classe, g.nom].filter(Boolean).join(' ');
 }
 
@@ -65,6 +66,9 @@ export async function publierLesCorrectifs({ creds, pourDeVrai, journal, paramet
     journal('aucun groupe');
     return 0;
   }
+  // Une activité couvre plusieurs classes (0.20.10) : un calendrier par groupe, non par classe.
+  const vus = new Set<string>();
+  for (let i = groupes.length - 1; i >= 0; i--) if (vus.has(groupes[i].id)) groupes.splice(i, 1); else vus.add(groupes[i].id);
 
   const membres = await base
     .select({ cohorte: cohortesMembres.cohorteId, email: personnes.email })

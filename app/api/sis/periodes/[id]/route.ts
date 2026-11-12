@@ -34,6 +34,7 @@ import {
 } from '@/lib/sis/devoir-en-base';
 import { tracer } from '@/lib/sis/trace';
 import { comportementsEnBase, estProposee } from '@/lib/sis/natures-en-base';
+import { accorderLActivite, activiteDeLEvenement, lireLActivite, NATURE_DE_L_ACTIVITE } from '@/lib/sis/activite-agenda';
 import { descendEnSeances, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, NATURES_HORS_DE_L_AGENDA, sorteDEcheance } from '@/lib/sis/natures';
 import { lireLaFaceColle } from '@/lib/sis/rattrapage';
 import { accorderLaFaceColle, fauteDeLaFace } from '@/lib/sis/rattrapage-en-base';
@@ -111,8 +112,14 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
     const description =
       type !== NATURE_DU_TIPE ? null : typeof corps.description === 'string' ? corps.description.trim().slice(0, 4000) || null : avant.description;
 
+    // Une activité du LMS (0.20.10) : la sienne, ou celle qu'on lui donne ; ses classes sont celles des membres.
+    const activite =
+      type === NATURE_DE_L_ACTIVITE
+        ? await lireLActivite(baseSis(), { cohorteId: corps.cohorteId ?? (await activiteDeLEvenement(baseSis(), id)), annee: avant.annee, debutLe, finLe })
+        : null;
+    if (activite && !activite.ok) return NextResponse.json({ error: activite.error, champs: activite.champs }, { status: 400 });
     // Une *Nature* que la direction propose (0.03.10) — ou celle qu'elle portait déjà.
-    if (type !== avant.type && !(await estProposee(baseSis(), type, 'periode'))) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
+    if (!activite && type !== avant.type && !(await estProposee(baseSis(), type, 'periode'))) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
     if (finLe < debutLe) return NextResponse.json({ error: 'dates_inversees', champs: ['finLe'] }, { status: 400 });
     // La salle de ses séances (0.03.10) : dite, ou celle d'avant ; vide pour ce qui n'en pose pas.
     const salle =
@@ -130,9 +137,11 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
     }
 
     const connues = new Set((await base.select({ id: classes.id }).from(classes)).map((c) => c.id));
-    const voulues = Array.isArray(corps.classeIds)
-      ? corps.classeIds.filter((c): c is string => typeof c === 'string' && connues.has(c))
-      : null;
+    const voulues = activite?.ok
+      ? activite.classeIds
+      : Array.isArray(corps.classeIds)
+        ? corps.classeIds.filter((c): c is string => typeof c === 'string' && connues.has(c))
+        : null;
 
     /**
      * **Ce qui est noté ne se déprogramme plus** (règle 10). On demande à la
@@ -214,6 +223,7 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
       // prévenus d'un jour, d'une heure, d'une salle. Republier les prévient
       // de nouveau ; garder la publication laisserait l'ancien avis faire foi.
       await accorderLaFaceColle(tx, id, type, face);
+      if (activite?.ok) await accorderLActivite(tx, id, activite.cohorteId, activite.classeIds);
       await tx
         .update(collesRattrapages)
         .set({ publieLe: null, publiePar: null })

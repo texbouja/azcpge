@@ -92,6 +92,12 @@ export const NATURE_DU_RATTRAPAGE = 'colle';
 export const NATURE_DU_GROUPE_DE_RATTRAPAGE = 'rattrapage';
 
 /**
+ * **L'activité, nature de l'Agenda** (0.20.10) : un événement d'une activité
+ * du LMS porte cette nature du socle, et son activité par `periodes_cohortes`.
+ */
+export const NATURE_DE_L_ACTIVITE = 'activite';
+
+/**
  * **La colle est une séance** (AGENTS.md, 27 sept.), d'un genre à part : un
  * colleur et un lieu fixes, un groupe qui tourne. Elle descend du colloscope
  * par son propre *Intégrer*, pas d'une règle ni d'une période.

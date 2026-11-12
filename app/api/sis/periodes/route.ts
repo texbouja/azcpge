@@ -20,6 +20,7 @@ import { devoirsDesPeriodes, matiereConnue } from '@/lib/sis/devoir-en-base';
 import { porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { tracer } from '@/lib/sis/trace';
 import { comportementsEnBase, estProposee } from '@/lib/sis/natures-en-base';
+import { accorderLActivite, activitesDesEvenements, lireLActivite, NATURE_DE_L_ACTIVITE } from '@/lib/sis/activite-agenda';
 import { descendEnSeances, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, NATURES_HORS_DE_L_AGENDA, sorteDEcheance } from '@/lib/sis/natures';
 import { lireLaFaceColle } from '@/lib/sis/rattrapage';
 import { accorderLaFaceColle, facesDesRattrapages, fauteDeLaFace } from '@/lib/sis/rattrapage-en-base';
@@ -100,9 +101,13 @@ export async function GET(request: NextRequest) {
       ).map((c) => [c.periodeId, c])
     );
 
+    // L'activité d'un événement d'activité (0.20.10) : son nom tient lieu de nature.
+    const activites = await activitesDesEvenements(base, visibles.filter((p) => p.type === NATURE_DE_L_ACTIVITE).map((p) => p.id));
+
     return NextResponse.json({
       periodes: visibles.map((p) => ({
         ...p,
+        activite: activites.get(p.id) ?? null,
         // La matière est déjà dans `p` : elle est de l'événement. Ce que
         // `faces` ajoute, c'est **si** il est publié, et ce que l'écran des
         // devoirs en a décidé.
@@ -149,6 +154,8 @@ interface Corps {
   remplace?: unknown;
   /** Un rattrapage de colle : ses groupes, son colleur, sa salle. */
   groupes?: unknown;
+  /** Un événement d'activité (0.20.10) : son activité. */
+  cohorteId?: unknown;
   colleurId?: unknown;
   salle?: unknown;
 }
@@ -183,12 +190,15 @@ export async function POST(request: NextRequest) {
 
   try {
     const base = baseSis();
-    // Une *Nature* que la direction propose dans l'Agenda (0.03.10).
-    if (!(await estProposee(base, type, 'periode'))) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
+    // Une *Nature* que la direction propose dans l'Agenda (0.03.10) — ou une activité du LMS (0.20.10).
+    const activite = type === NATURE_DE_L_ACTIVITE ? await lireLActivite(base, { cohorteId: corps.cohorteId, annee, debutLe, finLe }) : null;
+    if (activite && !activite.ok) return NextResponse.json({ error: activite.error, champs: activite.champs }, { status: 400 });
+    if (!activite && !(await estProposee(base, type, 'periode'))) return NextResponse.json({ error: 'type_inconnu', champs: ['type'] }, { status: 400 });
     const connues = new Set((await base.select({ id: classes.id }).from(classes)).map((c) => c.id));
-    const voulues = (Array.isArray(corps.classeIds) ? corps.classeIds : []).filter(
-      (c): c is string => typeof c === 'string' && connues.has(c)
-    );
+    // Les classes d'un événement d'activité sont celles de ses membres : elles ne se choisissent pas.
+    const voulues = activite?.ok
+      ? activite.classeIds
+      : (Array.isArray(corps.classeIds) ? corps.classeIds : []).filter((c): c is string => typeof c === 'string' && connues.has(c));
 
 
     // **Une matière inconnue est un refus, pas une panne.** Sans ce contrôle
@@ -237,6 +247,7 @@ export async function POST(request: NextRequest) {
       }
 
       await accorderLaFaceColle(tx, id, type, face);
+      if (activite?.ok) await accorderLActivite(tx, id, activite.cohorteId, activite.classeIds);
       // Une période spéciale écarte dès sa naissance ce que les règles posaient (0.03.2).
       return voulues;
     };

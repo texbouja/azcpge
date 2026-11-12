@@ -7,7 +7,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { proposerDAnnuler } from "@/lib/annulable";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
-import { descendEnSeances, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, SORTES_D_ECHEANCE } from "@/lib/sis/natures";
+import { descendEnSeances, NATURE_DE_L_ACTIVITE, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE, SORTES_D_ECHEANCE } from "@/lib/sis/natures";
 import { useNaturesDuTemps } from "@/hooks/use-natures-du-temps";
 import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
 import { Superposition } from "@/components/sis/superposition";
@@ -37,6 +37,8 @@ export interface PeriodeExistante {
   groupes?: string[];
   /** Les élèves nommés d'un rattrapage, hors de leur groupe (0.22.16). */
   eleves?: string[];
+  /** Un événement d'activité (0.20.10) : son activité. */
+  activite?: { id: string; nom: string } | null;
   colleurId?: string | null;
   salle?: string | null;
   /** Une échéance TIPE : du concours ou du centre (0.90). */
@@ -67,6 +69,14 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
   const [heureDebut, setHeureDebut] = useState(periode?.heureDebut ?? "08:00");
   const [heureFin, setHeureFin] = useState(periode?.heureFin ?? "18:00");
   const [choisies, setChoisies] = useState<Set<string>>(new Set(periode?.classeIds ?? []));
+  /**
+   * **Une activité du LMS, nature de l'Agenda** (0.20.10) : ses classes sont
+   * celles de ses membres, ses jours dans sa période.
+   */
+  const [activites, setActivites] = useState<Array<{ id: string; nom: string; debutLe: string; finLe: string }>>([]);
+  const [cohorteId, setCohorteId] = useState(periode?.activite?.id ?? "");
+  const dActivite = type === NATURE_DE_L_ACTIVITE;
+  const lActivite = activites.find((a) => a.id === cohorteId);
   /**
    * **La matière est une donnée de l'événement**, connue dès qu'on le
    * programme : le planning du centre la donne semaine par semaine. Ce que
@@ -122,6 +132,12 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
     })();
 
     (async () => {
+      const r = await apiFetch("/api/sis/periodes/activites", { headers: getActiveAccountSlotHeaders() });
+      if (!r.ok) return;
+      setActivites(((await r.json()) as { activites: Array<{ id: string; nom: string; debutLe: string; finLe: string }> }).activites ?? []);
+    })();
+
+    (async () => {
       const r = await apiFetch("/api/sis/matieres", { headers: getActiveAccountSlotHeaders() });
       if (!r.ok) return;
       const m = (await r.json()) as { matieres: Array<{ id: string; nom: string }> };
@@ -166,10 +182,11 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
       annee: periode?.annee ?? classes[0]?.annee,
       // Un trimestre encadre tout le centre : ses classes ne se choisissent
       // pas, elles sont toutes.
-      classeIds: type === "trimestre" ? classes.map((c) => c.id) : [...choisies],
+      classeIds: type === "trimestre" ? classes.map((c) => c.id) : dActivite ? [] : [...choisies],
+      ...(dActivite ? { cohorteId } : {}),
       // Vide pour ce qui n'en porte pas : des vacances, un conseil, un
       // concours blanc qui couvre plusieurs matières.
-      matiereId: type === "devoir" || colle ? matiereId : "",
+      matiereId: type === "devoir" || colle || dActivite ? matiereId : "",
       ...(colle ? { groupes: [...groupes], eleves, colleurId, salle } : posante ? { salle } : {}),
       ...(tipe ? { sorte, description } : {}),
       remplace: !(remplacable && nePasRemplacer),
@@ -198,6 +215,7 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
               // Sans elles connues, la correction garde celles d'avant : jamais une liste vide.
               ...(periode.classeIds ? { classeIds: periode.classeIds } : {}),
               matiereId: periode.matiereId ?? "",
+              ...(periode.activite ? { cohorteId: periode.activite.id } : {}),
               ...(periode.groupes ? { groupes: periode.groupes, eleves: periode.eleves ?? [], colleurId: periode.colleurId ?? "" } : {}),
               salle: periode.salle ?? "",
               ...(periode.sorte ? { sorte: periode.sorte, description: periode.description ?? "" } : {}),
@@ -251,11 +269,29 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
 
           <label className="block space-y-1">
             <span className="text-xs text-muted-foreground">{t("champ_type_periode")}</span>
-            <select value={type} onChange={(e) => setType(e.target.value)} className={champ("type")}>
+            <select
+              value={dActivite ? `${NATURE_DE_L_ACTIVITE}:${cohorteId}` : type}
+              onChange={(e) => {
+                const [nature, activite] = e.target.value.split(":");
+                setType(nature);
+                setCohorteId(activite ?? "");
+              }}
+              className={champ(dActivite ? "cohorteId" : "type")}
+            >
               {/* Celle que la période porte reste, même si l'Agenda ne la propose plus. */}
-              {(natures ?? []).filter((n) => n.periode || n.id === periode?.type).map((n) => (
+              {(natures ?? []).filter((n) => n.id !== NATURE_DE_L_ACTIVITE && (n.periode || n.id === periode?.type)).map((n) => (
                 <option key={n.id} value={n.id}>{libelleDeLaNature(n.id, true)}</option>
               ))}
+              {(activites.length > 0 || periode?.activite) && (
+                <optgroup label={t("natures_activites")}>
+                  {periode?.activite && !activites.some((a) => a.id === periode.activite?.id) && (
+                    <option value={`${NATURE_DE_L_ACTIVITE}:${periode.activite.id}`}>{periode.activite.nom}</option>
+                  )}
+                  {activites.map((a) => (
+                    <option key={a.id} value={`${NATURE_DE_L_ACTIVITE}:${a.id}`}>{a.nom}</option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           </label>
 
@@ -276,11 +312,11 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1">
               <span className="text-xs text-muted-foreground">{t("champ_du")}</span>
-              <input type="date" value={debutLe} onChange={(e) => setDebutLe(e.target.value)} className={champ("debutLe")} />
+              <input type="date" value={debutLe} min={dActivite ? lActivite?.debutLe : undefined} max={dActivite ? lActivite?.finLe : undefined} onChange={(e) => setDebutLe(e.target.value)} className={champ("debutLe")} />
             </label>
             <label className="block space-y-1">
               <span className="text-xs text-muted-foreground">{t("champ_au")}</span>
-              <input type="date" value={finLe} onChange={(e) => setFinLe(e.target.value)} className={champ("finLe")} />
+              <input type="date" value={finLe} min={dActivite ? lActivite?.debutLe : undefined} max={dActivite ? lActivite?.finLe : undefined} onChange={(e) => setFinLe(e.target.value)} className={champ("finLe")} />
             </label>
           </div>
 
@@ -297,7 +333,7 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
 
           {/* **Un trimestre vaut pour toutes les classes** : le demander
               serait proposer un choix qui n'en est pas un. */}
-          {(type === "devoir" || colle) && (
+          {(type === "devoir" || colle || dActivite) && (
             <label className="block space-y-1">
               <span className="text-xs text-muted-foreground">{t("champ_matiere")}</span>
               <select
@@ -390,7 +426,7 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
                 </label>
               </div>
             </>
-          ) : type === "trimestre" ? (
+          ) : dActivite ? null : type === "trimestre" ? (
             <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
               {t("trimestre_encadre")}
             </p>

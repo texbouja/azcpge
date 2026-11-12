@@ -19,6 +19,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { baseSis } from '@/db/client';
 import { affectations, classes, cohortes, cohortesMembres, cohortesSeries, groupesDeSerie, matieres, periodes, personnes, seances } from '@/db/schema';
 import { NATURE_DU_GROUPE_DE_RATTRAPAGE, NATURES_DE_COLLOSCOPE } from '@/lib/sis/natures';
+import { NATURE_DE_L_ACTIVITE } from '@/lib/sis/activite-agenda';
 import { exigerEcran } from '@/lib/sis/garde';
 import { dansLaPortee, porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { nomAffiche } from '@/lib/sis/noms';
@@ -85,6 +86,8 @@ export async function GET(request: NextRequest) {
 
     // **Un élève voit les colles de son groupe**, pas celles des neuf autres :
     // la classe entière passe en colle chaque semaine, lui une ou deux fois.
+    // Ce qu'un élève ne voit que de ses groupes : les colles, les simulations, les séances d'activité (0.20.10).
+    const PAR_GROUPE = [...NATURES_DE_COLLOSCOPE, NATURE_DE_L_ACTIVITE];
     const eleve = !portee.toutes && !portee.enseigne && !anime && !!portee.personneId;
     // Et le groupe de chacun de ses rattrapages (0.22.16), qui n'est pas un groupe G.
     const sesGroupes = eleve
@@ -98,7 +101,13 @@ export async function GET(request: NextRequest) {
               .select({ cohorteId: cohortesMembres.cohorteId })
               .from(cohortesMembres)
               .innerJoin(cohortesSeries, eq(cohortesSeries.id, cohortesMembres.serieId))
-              .where(and(eq(cohortesMembres.personneId, portee.personneId as string), eq(cohortesSeries.nature, NATURE_DU_GROUPE_DE_RATTRAPAGE)))
+              .where(and(eq(cohortesMembres.personneId, portee.personneId as string), eq(cohortesSeries.nature, NATURE_DU_GROUPE_DE_RATTRAPAGE))),
+            // Et ses activités (0.20.10) : une séance d'activité ne paraît qu'à ses membres.
+            base
+              .select({ cohorteId: cohortesMembres.cohorteId })
+              .from(cohortesMembres)
+              .innerJoin(cohortes, eq(cohortes.id, cohortesMembres.cohorteId))
+              .where(and(eq(cohortesMembres.personneId, portee.personneId as string), eq(cohortes.origine, 'professeur')))
           ])
         )
           .flat()
@@ -159,8 +168,8 @@ export async function GET(request: NextRequest) {
           moi ? or(and(eq(affectations.personneId, moi), isNull(seances.remplacantId)), eq(seances.remplacantId, moi), eq(seances.colleurId, moi)) : undefined,
           eleve
             ? sesGroupes.length
-              ? or(notInArray(seances.type, [...NATURES_DE_COLLOSCOPE]), inArray(seances.cohorteId, sesGroupes))
-              : notInArray(seances.type, [...NATURES_DE_COLLOSCOPE])
+              ? or(notInArray(seances.type, PAR_GROUPE), inArray(seances.cohorteId, sesGroupes))
+              : notInArray(seances.type, PAR_GROUPE)
             : undefined,
           // Sans classe demandée et sans enseignement, c'est la portée qui
           // borne : les classes de l'élève, et rien d'autre.

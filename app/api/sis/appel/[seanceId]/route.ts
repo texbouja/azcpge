@@ -94,6 +94,8 @@ async function laSeance(id: string) {
       // Le groupe de la séance, et la série où le chercher (0.14).
       groupe: cohortes.nom,
       serieId: cohortes.serieId,
+      // Une activité du LMS (0.20.10) : ses non-membres ne sont pas « sans groupe », ils ne sont pas concernés.
+      origineDuGroupe: cohortes.origine,
       cohorteId: seances.cohorteId,
       colleurId: seances.colleurId,
       remplacantId: seances.remplacantId,
@@ -192,7 +194,9 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ se
       .where(and(eq(inscriptions.classeId, seance.classeId), eq(inscriptions.annee, seance.annee)))
       .orderBy(asc(personnes.nom), asc(personnes.prenom));
 
-    const { concernes, sansGroupe } = surLaFeuille(eleves, seance.groupe);
+    const lue = surLaFeuille(eleves, seance.groupe);
+    const concernes = lue.concernes;
+    const sansGroupe = seance.origineDuGroupe === 'professeur' ? 0 : lue.sansGroupe;
 
     const absents = new Set(
       (

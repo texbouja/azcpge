@@ -12,3 +12,18 @@ temps) et dans les activités (`cohortes_natures.concentration`, posée le
 11 nov.). Un événement d'activité ne peut donc pas prendre la nature de son
 activité pour type : il prend la nature du socle `activite`, et l'activité
 par `periodes_cohortes`.
+
+**Contradiction — une activité couvre plusieurs classes, les calendriers de
+groupe se comptaient par classe.** `correctifs.ts` lisait un groupe par
+(cohorte, classe) : un calendrier d'activité se serait publié une fois par
+classe de ses membres. Un par groupe désormais. Son nom ne double plus
+celui de la série quand ils sont égaux (« MPSI MPSI »).
+
+**Contradiction — la feuille d'appel d'un groupe signale les inscrits
+« sans groupe ».** Pour une activité, les non-membres de la classe ne sont
+pas concernés : le compte est nul.
+
+**Relevé — une concentration découpée en groupes.** « Concentration de
+Novembre » est une série dont « Novembre - MP Groupe 1 » est une cohorte
+(89 élèves). Un événement vise une cohorte ; viser d'un geste tous les
+groupes d'une série reste à faire, si le besoin vient.
