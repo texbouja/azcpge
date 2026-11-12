@@ -176,7 +176,6 @@ export function FormulaireCohorte({
   const [filtre, setFiltre] = useState("");
   const [animateurs, setAnimateurs] = useState(cohorte?.animateurs ?? []);
   // Une seule matière : la sienne, d'office.
-  const [matiereId, setMatiereId] = useState(cohorte?.matiereId ?? (contexte.matieres.length === 1 ? contexte.matieres[0].id : ""));
   const [droitMembres, setDroitMembres] = useState(cohorte?.droitMembres ?? premiere?.droitMembres ?? "lire");
   const [droitAnimateurs, setDroitAnimateurs] = useState(cohorte?.droitAnimateurs ?? premiere?.droitAnimateurs ?? "editer");
   const [objectifs, setObjectifs] = useState(cohorte?.objectifs ?? "");
@@ -230,7 +229,7 @@ export function FormulaireCohorte({
           classeIds: [...classeIds],
           membres: [...membres],
           // Une cohorte officielle n'envoie pas ce qu'elle ne montre pas.
-          ...(professeur ? { animateurs, droitMembres, droitAnimateurs, matiereId, objectifs } : {}),
+          ...(professeur ? { animateurs, droitMembres, droitAnimateurs, objectifs } : {}),
         }),
       });
       if (r.ok) return onEcrite(cohorte ? undefined : ((await r.json().catch(() => ({}))) as { id?: string }).id);
@@ -358,20 +357,8 @@ export function FormulaireCohorte({
             </>
           )}
 
-          <div className={cn("grid gap-3", professeur ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2")}>
-            {professeur && (
-              <label className="col-span-2 block space-y-1 sm:col-span-1">
-                <span className="text-xs text-muted-foreground">{t("champ_matiere")}</span>
-                <select value={matiereId} onChange={(e) => setMatiereId(e.target.value)} className={champ("matiereId")}>
-                  {contexte.matieres.length !== 1 && <option value="">—</option>}
-                  {contexte.matieres.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.nom}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
+          {/* La matière n'est plus celle de l'activité, mais de ce qu'on y publie (0.20.10). */}
+          <div className="grid grid-cols-2 gap-3">
             <label className="block space-y-1">
               <span className="text-xs text-muted-foreground">{t("champ_du")}</span>
               <input type="date" value={debutLe} onChange={(e) => setDebutLe(e.target.value)} className={champ("debutLe")} />

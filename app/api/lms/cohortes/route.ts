@@ -63,8 +63,6 @@ export async function POST(request: NextRequest) {
     const contexte = await pourLeProfesseur(base, qui, annee, await contexteDesCohortes(base, annee, 'professeur', qui.adresse));
     const lu = lireLaCohorte(corps, connusDe(contexte, bornesDeLAnnee(annee)));
     if (!lu.ok) return NextResponse.json({ error: lu.error, champs: lu.champs }, { status: 400 });
-    // La matière est celle de ce qu'on y publie : exigée.
-    if (!lu.cohorte.matiereId) return NextResponse.json({ error: 'matiere_manquante', champs: ['matiereId'] }, { status: 400 });
 
     const r = await ecrireLaCohorte(base, null, lu.cohorte, annee, qui.adresse, 'professeur');
     if (!r.ok) return NextResponse.json(r, { status: 409 });

@@ -4338,6 +4338,8 @@
     "annonce": "Announcement",
     "rechercher": "Search",
     "champ_categorie": "Category",
+    "champ_matiere": "Subject",
+    "erreur_matiere_inconnue": "This subject is not taught at the centre.",
     "champ_titre": "Title",
     "champ_description": "Description",
     "champ_classes": "Classes",

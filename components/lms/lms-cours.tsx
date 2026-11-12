@@ -218,6 +218,7 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, docu
         <LmsFormulaire
           portee={portee}
           matiereId={matiereId}
+          matieres={donnees.matieres}
           categories={donnees.categories}
           cibles={cibles}
           ciblesParDefaut={ciblesParDefaut}

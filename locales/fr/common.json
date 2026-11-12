@@ -4338,6 +4338,8 @@
     "annonce": "Annonce",
     "rechercher": "Rechercher",
     "champ_categorie": "Catégorie",
+    "champ_matiere": "Matière",
+    "erreur_matiere_inconnue": "Cette matière n’est pas au programme du centre.",
     "champ_titre": "Titre",
     "champ_description": "Description",
     "champ_classes": "Classes",

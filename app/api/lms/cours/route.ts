@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
-import { classes, cohortes, cohortesSeries, lmsCategories, lmsDroits, lmsPublications, lmsPublicationsClasses, lmsVisites } from '@/db/schema';
+import { classes, cohortes, cohortesSeries, lmsCategories, lmsDroits, lmsPublications, lmsPublicationsClasses, lmsVisites, matieres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
@@ -164,6 +164,8 @@ export async function GET(request: NextRequest) {
       espaces,
       classesDuNiveau,
       categories: await lireLesCategories(base),
+      // Toutes les matières : une publication d'activité choisit la sienne (0.20.10).
+      matieres: await base.select({ id: matieres.id, nom: matieres.nom }).from(matieres).orderBy(asc(matieres.nom)),
       fuseau: configuration.fuseau,
       nouveaux,
       partages: !!partage,

@@ -2,7 +2,7 @@ import { downloadFileBlob, uploadFileBlob } from '@/lib/wopi/files';
 import { NextRequest, NextResponse } from 'next/server';
 import { adresseInconnue } from '@/lib/lms/droits-nommes';
 import { and, desc, eq, ilike, inArray, or } from 'drizzle-orm';
-import { cohortes, cohortesSeries, lmsCategories, lmsDroits, lmsPieces, lmsPublications, lmsPublicationsClasses, lmsPublicationsCohortes, lmsVisites } from '@/db/schema';
+import { cohortes, cohortesSeries, lmsCategories, lmsDroits, lmsPieces, lmsPublications, lmsPublicationsClasses, lmsPublicationsCohortes, lmsVisites, matieres } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
 import { tracer } from '@/lib/sis/trace';
 import { noter } from '@/lib/sis/evenements';
@@ -179,6 +179,11 @@ export async function POST(request: NextRequest) {
       // première de l'auteur.
       if (!classeIds.length && !matiereId) {
         matiereId = permises.find((k) => k.matiereId)?.matiereId ?? acteur.enseignes.find((c) => c.annee === acteur.anneeCourante)?.matiereId ?? '';
+      }
+      // Choisie parmi toutes (0.20.10) : elle doit exister.
+      if (!classeIds.length && matiereId) {
+        const [connue] = await acteur.base.select({ id: matieres.id }).from(matieres).where(eq(matieres.id, matiereId)).limit(1);
+        if (!connue) return NextResponse.json({ error: 'matiere_inconnue', champs: ['matiereId'] }, { status: 400 });
       }
       // **Sa catégorie est sa nature** (0.20.3) : non choisie.
       if (!classeIds.length && champs.ok) {

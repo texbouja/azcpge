@@ -37,7 +37,6 @@ export async function PUT(request: NextRequest, contexte: Params) {
     // son créateur : on lit donc parmi toutes les séries des professeurs.
     const lu = lireLaCohorte(corps, connusDe(await contexteDesCohortes(base, annee, 'professeur'), bornesDeLAnnee(annee)));
     if (!lu.ok) return NextResponse.json({ error: lu.error, champs: lu.champs }, { status: 400 });
-    if (!lu.cohorte.matiereId) return NextResponse.json({ error: 'matiere_manquante', champs: ['matiereId'] }, { status: 400 });
     // Une archive ne se corrige que pour se rouvrir.
     if (archivee && lu.cohorte.finLe < aujourdhui) return NextResponse.json({ error: 'activite_archivee' }, { status: 409 });
 

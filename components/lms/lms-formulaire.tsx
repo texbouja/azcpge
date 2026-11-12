@@ -23,6 +23,8 @@ import type { Detail, Portee } from "@/components/lms/types";
 export interface LmsFormulaireProps {
   portee: Portee;
   matiereId: string | null;
+  /** Toutes les matières : dans une activité, la publication choisit la sienne (0.20.10). */
+  matieres?: Array<{ id: string; nom: string }>;
   categories: Array<{ id: string; nom: string; nature?: string | null }>;
   /** Les classes qu'on peut viser ; vide pour l'espace de tous les professeurs. */
   cibles: Array<{ id: string; nom: string }>;
@@ -40,7 +42,7 @@ interface Fichier {
   heure: string;
 }
 
-export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, ciblesParDefaut, detail, reprise, onFerme, onFait }: LmsFormulaireProps) {
+export function LmsFormulaire({ portee, matiereId: matiereDeLaPortee, matieres = [], categories: toutes, cibles, ciblesParDefaut, detail, reprise, onFerme, onFait }: LmsFormulaireProps) {
   // Les catégories de *Mes cours* ; celles des natures d'activité (0.20.3) n'y figurent pas.
   const categories = toutes.filter((c) => !c.nature);
   const t = useTranslations("lms");
@@ -48,6 +50,9 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
   const pub = detail?.publication;
   const [categorieId, setCategorieId] = useState(pub?.categorieId ?? reprise?.categorieId ?? categories[0]?.id ?? "");
   const [titre, setTitre] = useState(pub?.titre ?? reprise?.titre ?? "");
+  // Dans une activité, la matière se choisit (0.20.10) ; ailleurs, c'est celle du cours.
+  const [matiereChoisie, setMatiereChoisie] = useState(matiereDeLaPortee ?? "");
+  const matiereId = portee.genre === "cohorte" ? matiereChoisie || null : matiereDeLaPortee;
   const [description, setDescription] = useState(pub?.description ?? reprise?.description ?? "");
   const [reprises, setReprises] = useState(reprise?.pieces ?? []);
   /** Les documents de Contenu à lier (0.32.5) — une reprise reprend les siens. */
@@ -183,6 +188,18 @@ export function LmsFormulaire({ portee, matiereId, categories: toutes, cibles, c
               <select value={categorieId} onChange={(e) => setCategorieId(e.target.value)} className={champ("categorieId")}>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>{c.nom}</option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {portee.genre === "cohorte" && !pub && (
+            <label className="block space-y-1">
+              <span className="text-xs text-muted-foreground">{t("champ_matiere")}</span>
+              <select value={matiereChoisie} onChange={(e) => setMatiereChoisie(e.target.value)} required className={champ("matiereId")}>
+                <option value="">—</option>
+                {matieres.map((m) => (
+                  <option key={m.id} value={m.id}>{m.nom}</option>
                 ))}
               </select>
             </label>

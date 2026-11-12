@@ -12,6 +12,8 @@ export interface Categorie {
 
 export interface DonneesCours extends DonneesLms {
   categories: Categorie[];
+  /** Toutes les matières : une publication d'activité choisit la sienne (0.20.10). */
+  matieres?: Array<{ id: string; nom: string }>;
   administrer: boolean;
   fuseau: string;
   nouveaux: Record<string, number>;
