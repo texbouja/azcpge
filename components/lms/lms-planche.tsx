@@ -6,7 +6,7 @@ import { useCallback, useDeferredValue, useEffect, useRef, useState } from "reac
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import type { Editor } from "@tiptap/react";
-import { Download, FileText, Image as IconeImage, Loader2, Paperclip, Trash2, Upload } from "lucide-react";
+import { Download, FileText, Image as IconeImage, Loader2, Paperclip, Send, Trash2, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { useAuthStore } from "@/stores/auth-store";
@@ -300,6 +300,35 @@ export function LmsPlanche({
     const nom = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ?? `planches-${semaine}.pdf`;
     return { blob: await r.blob(), nom };
   };
+  /**
+   * **Envoyer à chaque élève sa planche** (13 nov. 2026) : en PDF A5, une
+   * planche par page, de l'adresse du colleur. Ce qui attend d'être
+   * enregistré part d'abord, comme pour le PDF.
+   */
+  const [envoi, setEnvoi] = useState<{ enCours: boolean; fait?: { envoyes: number; sansPlanche: number; echecs: number } }>({ enCours: false });
+  const envoyerLesPlanches = async () => {
+    if (envoi.enCours || !window.confirm(t("planche_envoyer_confirmer"))) return;
+    setEnvoi({ enCours: true });
+    setRefusDuPdf(null);
+    try {
+      if (enVol.current) await enVol.current;
+      if (aEnregistrer.length && !(await enregistrerRef.current())) return setEnvoi({ enCours: false });
+      const r = await apiFetch("/api/lms/colles/planches/envoi", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
+        body: JSON.stringify({ creneauId, semaine }),
+      });
+      if (!r.ok) {
+        setRefusDuPdf(t("erreur_indisponible"));
+        return setEnvoi({ enCours: false });
+      }
+      setEnvoi({ enCours: false, fait: (await r.json()) as { envoyes: number; sansPlanche: number; echecs: number } });
+    } catch {
+      setRefusDuPdf(t("erreur_indisponible"));
+      setEnvoi({ enCours: false });
+    }
+  };
+
   const telechargerLePdf = async (format: FormatDesPlanches) => {
     const lu = await pdfDesPlanches(format);
     if (lu) enregistrerLeBlob(lu.blob, lu.nom);
@@ -609,6 +638,17 @@ export function LmsPlanche({
                 <Download className="w-4 h-4" />
                 PDF
               </button>
+              <button type="button" onClick={() => void envoyerLesPlanches()} disabled={envoi.enCours} title={t("planche_envoyer_titre")} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-60">
+                {envoi.enCours ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                {t("planche_envoyer")}
+              </button>
+              {envoi.fait && (
+                <span className="text-xs text-muted-foreground">
+                  {t("planche_envoyees", { n: envoi.fait.envoyes })}
+                  {envoi.fait.sansPlanche > 0 && <> · {t("planche_sans_planche", { n: envoi.fait.sansPlanche })}</>}
+                  {envoi.fait.echecs > 0 && <span className="text-red-500"> · {t("planche_echecs", { n: envoi.fait.echecs })}</span>}
+                </span>
+              )}
             </>
           )}
           {cleErreur && (
