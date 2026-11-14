@@ -568,7 +568,7 @@ export const VisionneuseMarkdown = memo(function VisionneuseMarkdown({
               {table}
             </nav>
           )}
-          <div ref={defile} className={cn("min-h-0 flex-1 overflow-auto", pleinEcran ? "px-[8vw] py-[6vh]" : "px-5 py-4")}>
+          <div ref={defile} className={cn("min-h-0 flex-1 overflow-auto", pleinEcran ? "px-3 py-4 sm:px-[8vw] sm:py-[6vh]" : "px-3 py-3 sm:px-5 sm:py-4")}>
             {/* La mesure se compte dans la police du texte : l'en-tête et le fil s'y alignent. */}
             <div className={cn(lecture && "mx-auto max-w-[72ch] text-[15px]")}>
               {avant}

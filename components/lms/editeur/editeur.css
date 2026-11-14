@@ -333,6 +333,24 @@
 .md-rendu .callout[data-callout="important"] .callout-content { padding: 0.45em 0.9em; }
 .md-rendu .callout[data-callout="important"] .katex-display { margin: 0.35em 0; }
 
+/* **Sur un téléphone, les encadrés se resserrent** (Sadik, 14 nov. 2026 : « les
+   callouts gâchent beaucoup d'espace latéral sur mobile ») : la largeur va au texte
+   et aux formules. Un encadré dans un encadré — la solution dans l'exercice — ne
+   double plus son retrait. */
+@media (max-width: 40rem) {
+  .md-rendu .callout { margin: 0.75em 0; border-radius: 4px; }
+  .md-rendu .callout > summary.callout-title,
+  .md-rendu .callout > .callout-title { padding: 0.4em 0.5em; gap: 0.4em; }
+  .md-rendu .callout .callout-content { padding: 0 0.5em 0.5em; }
+  .md-rendu .callout.callout-en-ligne .callout-content { padding: 0.35em 0.5em; }
+  .md-rendu .callout .callout { margin-inline: -0.25em 0; }
+  .md-rendu .callout .callout > summary.callout-title,
+  .md-rendu .callout .callout > .callout-title { padding-inline: 0.45em; }
+  .md-rendu .callout .callout .callout-content { padding-inline: 0.45em; }
+  .md-rendu .callout[data-callout="important"] > .callout-title { padding: 0.4em 0.5em 0; }
+  .md-rendu .callout[data-callout="important"] .callout-content { padding: 0.4em 0.5em; }
+}
+
 /* Un lien vers une page du projet (0.32.15) : hors projet, son libellé seul ; dans un projet, un lien. */
 .md-rendu a.md-lien-page { color: inherit; text-decoration: none; cursor: text; }
 .md-projet .md-rendu a.md-lien-page { color: var(--color-primary); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
