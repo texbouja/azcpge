@@ -88,6 +88,8 @@ interface SeanceDuJour {
   fin: string;
   appelFait: boolean;
   type?: string;
+  /** Une épreuve d'activité : publiée par l'Agenda (0.20.10). */
+  publiee?: boolean;
 }
 
 /**
@@ -96,7 +98,7 @@ interface SeanceDuJour {
  * dans le même sous-système — elle se justifie et se compte ici comme les
  * autres.
  */
-const S_APPELLE_ICI = (s: SeanceDuJour) => s.type !== "colle" && s.type !== "simulation";
+const S_APPELLE_ICI = (s: SeanceDuJour) => s.type !== "colle" && s.type !== "simulation" && (s.type !== "activite" || s.publiee === true);
 
 /**
  * **Une épreuve d'activité, une ligne** (15 nov. 2026) : elle pose une séance

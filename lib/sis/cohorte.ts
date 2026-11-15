@@ -26,6 +26,8 @@ export interface CohorteLue {
   matiereId: string | null | undefined;
   /** Les objectifs d'une activité, en Markdown (0.20.6) ; absents : gardés. */
   objectifs: string | undefined;
+  /** Tenue par des séances en présentiel (0.20.10) ; absent : gardé. */
+  presentiel?: boolean;
 }
 
 export interface ConnusDeLaCohorte {
@@ -117,7 +119,8 @@ export function lireLaCohorte(corps: Record<string, unknown>, connus: ConnusDeLa
       droitMembres,
       droitAnimateurs,
       matiereId,
-      objectifs
+      objectifs,
+      presentiel: typeof corps.presentiel === 'boolean' ? corps.presentiel : undefined
     }
   };
 }

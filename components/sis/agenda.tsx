@@ -7,7 +7,7 @@ import { apiFetch } from "@/lib/browser-navigation";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { cn } from "@/lib/utils";
 import { ModalePeriode, type PeriodeExistante } from "@/components/sis/modale-periode";
-import { descendEnSeances, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE } from "@/lib/sis/natures";
+import { descendEnSeances, NATURE_DE_L_ACTIVITE, NATURE_DU_RATTRAPAGE, NATURE_DU_TIPE } from "@/lib/sis/natures";
 import { useNaturesDuTemps } from "@/hooks/use-natures-du-temps";
 import { TexteDeMessage } from "@/components/fils/texte";
 import { useApercuDuTemps } from "@/components/sis/apercu-du-temps";
@@ -69,7 +69,7 @@ const CRITERES = ["etat", "publication", "nature", "classe", "texte"] as const;
 type Critere = (typeof CRITERES)[number];
 
 /** Ce qui se publie et garde son état : un DS, un rattrapage de colle. */
-const sePublie = (p: Periode) => p.type === "devoir" || p.type === NATURE_DU_RATTRAPAGE;
+const sePublie = (p: Periode) => p.type === "devoir" || p.type === NATURE_DU_RATTRAPAGE || p.type === NATURE_DE_L_ACTIVITE;
 const jjmm = (j: string) => `${j.slice(8, 10)}/${j.slice(5, 7)}`;
 
 export function Agenda() {
@@ -157,7 +157,7 @@ export function Agenda() {
    * regarde, et c'est là qu'il corrigera. Le renvoyer dans un bandeau commun
    * lui ferait chercher de quel événement il parle.
    */
-  const publier = async (id: string, veut: boolean, face: "devoir" | "colle" = "devoir") => {
+  const publier = async (id: string, veut: boolean, face: "devoir" | "colle" | "activite" = "devoir") => {
     setEnCours(id);
     setRefusDePublier(null);
 
@@ -395,6 +395,22 @@ export function Agenda() {
                           p.publie
                             ? "border-border hover:bg-muted"
                             : "border-primary text-primary hover:bg-primary/10"
+                        )}
+                      >
+                        {enCours === p.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                        {p.publie ? t("devoir_depublier") : t("devoir_publier")}
+                      </button>
+                    )}
+
+                    {/* Une épreuve d'activité se publie, intégrée : ses séances entrent dans Mes tâches et Absences (0.20.10). */}
+                    {p.type === NATURE_DE_L_ACTIVITE && (
+                      <button
+                        onClick={() => publier(p.id, !p.publie, "activite")}
+                        disabled={enCours === p.id || (!p.publie && p.etat !== "integree")}
+                        title={t(p.publie ? "activite_depublier_aide" : "activite_publier_aide")}
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs disabled:opacity-60",
+                          p.publie ? "border-border hover:bg-muted" : "border-primary text-primary hover:bg-primary/10"
                         )}
                       >
                         {enCours === p.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}

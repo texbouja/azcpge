@@ -61,6 +61,8 @@ export const cohortes = pgTable(
     matiereId: text('matiere_id').references(() => matieres.id),
     /** Les objectifs d'une activité, en Markdown, tels que l'auteur les a écrits (0168). */
     objectifs: text('objectifs').notNull().default(''),
+    /** Tenue par des séances en présentiel (0.20.10, migration 0184) : elle seule est une nature de l'Agenda. */
+    presentiel: boolean('presentiel').notNull().default(false),
     creePar: text('cree_par').notNull(),
     creeLe: instant('cree_le').notNull()
   },

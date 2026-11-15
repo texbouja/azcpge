@@ -41,6 +41,8 @@ export async function activitesDeLAgenda(base: Lecteur, annee: string, aujourdhu
       and(
         eq(cohortes.annee, annee),
         eq(cohortes.origine, 'professeur'),
+        // Celles qui sont tenues par des séances en présentiel (0.20.10, Sadik, 15 nov.).
+        eq(cohortes.presentiel, true),
         ne(cohortesSeries.nature, NATURE_DU_GROUPE_DE_RATTRAPAGE),
         gte(cohortes.finLe, aujourdhui)
       )
@@ -71,12 +73,12 @@ export async function lireLActivite(base: Lecteur, e: { cohorteId: unknown; anne
   const cohorteId = typeof e.cohorteId === 'string' ? e.cohorteId.trim() : '';
   if (!cohorteId) return { ok: false, error: 'activite_inconnue', champs: ['cohorteId'] };
   const [k] = await base
-    .select({ id: cohortes.id, annee: cohortes.annee, debutLe: cohortes.debutLe, finLe: cohortes.finLe, origine: cohortes.origine, nature: cohortesSeries.nature })
+    .select({ id: cohortes.id, annee: cohortes.annee, debutLe: cohortes.debutLe, finLe: cohortes.finLe, origine: cohortes.origine, nature: cohortesSeries.nature, presentiel: cohortes.presentiel })
     .from(cohortes)
     .innerJoin(cohortesSeries, eq(cohortesSeries.id, cohortes.serieId))
     .where(eq(cohortes.id, cohorteId))
     .limit(1);
-  if (!k || k.origine !== 'professeur' || k.nature === NATURE_DU_GROUPE_DE_RATTRAPAGE || k.annee !== e.annee) {
+  if (!k || k.origine !== 'professeur' || !k.presentiel || k.nature === NATURE_DU_GROUPE_DE_RATTRAPAGE || k.annee !== e.annee) {
     return { ok: false, error: 'activite_inconnue', champs: ['cohorteId'] };
   }
   if (e.debutLe < String(k.debutLe) || e.finLe > String(k.finLe)) return { ok: false, error: 'hors_de_l_activite', champs: ['debutLe', 'finLe'] };

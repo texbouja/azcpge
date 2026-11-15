@@ -52,7 +52,8 @@ export async function GET(request: NextRequest) {
         sorte: periodes.sorte,
         description: periodes.description,
         remplace: periodes.remplace,
-        salle: periodes.salle
+        salle: periodes.salle,
+        publieeLe: periodes.publieeLe
       })
       .from(periodes)
       // Dans l'ordre des dates, parce que c'est l'ordre dans lequel l'année
@@ -111,7 +112,7 @@ export async function GET(request: NextRequest) {
         // La matière est déjà dans `p` : elle est de l'événement. Ce que
         // `faces` ajoute, c'est **si** il est publié, et ce que l'écran des
         // devoirs en a décidé.
-        publie: p.type === NATURE_DU_RATTRAPAGE ? !!colles.get(p.id)?.publieLe : faces.has(p.id),
+        publie: p.type === NATURE_DU_RATTRAPAGE ? !!colles.get(p.id)?.publieLe : p.type === NATURE_DE_L_ACTIVITE ? !!p.publieeLe : faces.has(p.id),
         groupes: colles.get(p.id)?.groupes ?? [],
         // Ses élèves nommés (0.22.16) : leurs identifiants, et leurs noms pour l'écran.
         eleves: colles.get(p.id)?.eleves ?? [],

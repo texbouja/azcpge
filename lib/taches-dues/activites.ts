@@ -35,6 +35,8 @@ export async function epreuvesDActivite(sql: Sql, l: { depuis: string; jusqua: s
         LEFT JOIN affectations a ON a.classe_id = s.classe_id AND a.matiere_id = s.matiere_id AND a.annee = s.annee
        WHERE s.type = 'activite' AND s.cohorte_id IS NOT NULL AND s.periode_id IS NOT NULL
          AND COALESCE(s.remplacant_id, a.personne_id) = ${l.responsable}
+         -- Publiée par l'Agenda (0.20.10) : avant, l'épreuve ne réclame rien.
+         AND EXISTS (SELECT 1 FROM periodes pp WHERE pp.id = s.periode_id AND pp.publiee_le IS NOT NULL)
        ORDER BY s.periode_id, s.debut
     ), rangees AS (
       SELECT t.*, row_number() OVER (PARTITION BY t.cohorte_id, t.matiere_id ORDER BY t.debut, t.periode_id)::int AS rang

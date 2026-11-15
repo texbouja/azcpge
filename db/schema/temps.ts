@@ -125,6 +125,8 @@ export const periodes = pgTable('periodes', {
   matiereId: text('matiere_id').references(() => matieres.id),
   /** Ce que ses séances portent comme salle (0.03.10, migration 0167) ; vide, rien. Le rattrapage a la sienne. */
   salle: text('salle'),
+  /** Une épreuve d'activité publiée (0.20.10, migration 0184) : ses séances entrent dans Mes tâches et Absences. */
+  publieeLe: instant('publiee_le'),
   /**
    * **La sorte d'une échéance TIPE** (0.90) : `concours` (le portail SCEI)
    * ou `centre`. Vide pour toute autre nature.

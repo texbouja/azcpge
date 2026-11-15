@@ -203,7 +203,9 @@ export async function PATCH(request: NextRequest, contexte: { params: Promise<{ 
           salle,
           remplace,
           etat: 'planifiee',
-          integreeLe: null
+          integreeLe: null,
+          // Corrigée, une épreuve d'activité se republie (0.20.10).
+          publieeLe: null
         })
         .where(eq(periodes.id, id));
 
@@ -305,7 +307,8 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
     // et revient quand elle se retire.
     const geste = async (tx: Parameters<Parameters<typeof base.transaction>[0]>[0]) => {
       gardees = await retirerLesSeances(tx, id);
-      if (!integrer) await tx.update(periodes).set({ etat: 'planifiee', integreeLe: null }).where(eq(periodes.id, id));
+      // Retirée des emplois du temps, une épreuve d'activité n'est plus publiée (0.20.10).
+      if (!integrer) await tx.update(periodes).set({ etat: 'planifiee', integreeLe: null, publieeLe: null }).where(eq(periodes.id, id));
       else posees = await poserLesSeances(tx, periode, periode.matiereId);
       return classesDuCalcul(tx, id);
     };

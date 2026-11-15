@@ -120,3 +120,19 @@ les lit toutes et montre ses élèves d'un tenant, leur classe en regard,
 puis écrit chacun sur sa séance. Une classe qui ne s'écrit pas se nomme, et
 valider de nouveau la reprend. *Mes tâches* n'a plus qu'un appel par
 épreuve, *Absences* qu'une ligne. Les DS gardent leurs sections par classe.
+
+**Question → réponse (Sadik, 15 nov.) — tout par les fenêtres.** « Toutes
+les modifications de ce matin doivent maintenant être possibles dans les
+modales, et non seulement par la base et des scripts. » Ce qui ne l'était
+pas : (1) une case **Séances en présentiel** sur l'activité (migration
+0184, `cohortes.presentiel`) — seules ces activités sont des natures de
+l'Agenda ; « pour l'instant, seule la Concentration s'appuie sur des
+séances en présentiel » : la migration ne la pose que sur les dix groupes
+de novembre ; (2) **Publier** une épreuve, dans l'Agenda, comme un devoir
+(`periodes.publiee_le`) : intégrée, elle est dans l'emploi du temps ;
+publiée, dans *Mes tâches* (documents, appel) et *Absences*. Retirée des
+emplois du temps ou corrigée, elle se dépublie. Les 51 épreuves intégrées
+le 15 sont publiées par la migration. Le reste se faisait déjà à l'écran :
+les membres et encadrants d'une activité, ses dates, l'annulation d'une
+colle (onglet *Semaine*), un jour férié (Agenda), l'encadrant d'une séance
+(déduit de la matière).

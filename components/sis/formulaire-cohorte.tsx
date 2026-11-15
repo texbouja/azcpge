@@ -58,6 +58,8 @@ export interface CohorteExistante {
   droitAnimateurs: string;
   matiereId?: string | null;
   objectifs?: string;
+  /** Tenue par des séances en présentiel (0.20.10). */
+  presentiel?: boolean;
 }
 
 const DROITS = ["editer", "lire", "commenter"];
@@ -179,6 +181,8 @@ export function FormulaireCohorte({
   const [droitMembres, setDroitMembres] = useState(cohorte?.droitMembres ?? premiere?.droitMembres ?? "lire");
   const [droitAnimateurs, setDroitAnimateurs] = useState(cohorte?.droitAnimateurs ?? premiere?.droitAnimateurs ?? "editer");
   const [objectifs, setObjectifs] = useState(cohorte?.objectifs ?? "");
+  // **Des séances en présentiel** (0.20.10) : l'activité devient une nature de l'Agenda, qui en programme les épreuves.
+  const [presentiel, setPresentiel] = useState(cohorte?.presentiel ?? false);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<{ error: string; noms?: string[] } | null>(null);
   const [champsFautifs, setChampsFautifs] = useState<string[]>([]);
@@ -229,7 +233,7 @@ export function FormulaireCohorte({
           classeIds: [...classeIds],
           membres: [...membres],
           // Une cohorte officielle n'envoie pas ce qu'elle ne montre pas.
-          ...(professeur ? { animateurs, droitMembres, droitAnimateurs, objectifs } : {}),
+          ...(professeur ? { animateurs, droitMembres, droitAnimateurs, objectifs, presentiel } : {}),
         }),
       });
       if (r.ok) return onEcrite(cohorte ? undefined : ((await r.json().catch(() => ({}))) as { id?: string }).id);
@@ -452,6 +456,11 @@ export function FormulaireCohorte({
                   </select>
                 </label>
               </div>
+
+              <label className="flex items-center gap-2 text-sm" title={t("champ_presentiel_aide")}>
+                <input type="checkbox" checked={presentiel} onChange={(e) => setPresentiel(e.target.checked)} />
+                {t("champ_presentiel")}
+              </label>
 
               <div className="space-y-1">
                 <span className={cn("text-xs", champsFautifs.includes("objectifs") ? "text-red-500" : "text-muted-foreground")}>{t("champ_objectifs")}</span>

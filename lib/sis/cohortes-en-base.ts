@@ -146,6 +146,8 @@ export interface CohorteDeLEcran {
   droitAnimateurs: string;
   matiereId: string | null;
   objectifs: string;
+  /** Tenue par des séances en présentiel (0.20.10) : une nature de l'Agenda. */
+  presentiel: boolean;
   creePar: string;
   /**
    * Formée par la direction (15 nov. 2026) — une concentration, un concours
@@ -180,6 +182,7 @@ export async function cohortesDeLAnnee(
       droitAnimateurs: cohortes.droitAnimateurs,
       matiereId: cohortes.matiereId,
       objectifs: cohortes.objectifs,
+      presentiel: cohortes.presentiel,
       creePar: cohortes.creePar
     })
     .from(cohortes)
@@ -268,7 +271,8 @@ export async function ecrireLaCohorte(
       ...(c.droitMembres ? { droitMembres: c.droitMembres } : {}),
       ...(c.droitAnimateurs ? { droitAnimateurs: c.droitAnimateurs } : {}),
       ...(c.matiereId !== undefined ? { matiereId: c.matiereId } : {}),
-      ...(c.objectifs !== undefined ? { objectifs: c.objectifs } : {})
+      ...(c.objectifs !== undefined ? { objectifs: c.objectifs } : {}),
+      ...(c.presentiel !== undefined ? { presentiel: c.presentiel } : {})
     };
     if (id) {
       // Les membres suivent la série par la clé composite (`ON UPDATE CASCADE`).

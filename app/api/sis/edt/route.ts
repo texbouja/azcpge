@@ -133,6 +133,8 @@ export async function GET(request: NextRequest) {
         // vacances, un conseil. Sans son libellé, la grille n'aurait rien à
         // écrire dans la case, et une case vide ressemble à un défaut.
         libellePeriode: periodes.libelle,
+        // Une épreuve d'activité publiée (0.20.10) : *Absences* n'appelle qu'elle.
+        publieeLe: periodes.publieeLe,
         titulaireNom: prof.nom,
         titulairePrenom: prof.prenom,
         titulaireId: prof.id,
@@ -196,6 +198,7 @@ export async function GET(request: NextRequest) {
         matiere: l.matiere,
         matiereCourt: l.matiereCourt,
         libellePeriode: l.libellePeriode,
+        ...(l.type === 'activite' ? { publiee: l.publieeLe !== null } : {}),
         professeur: l.colleurNom
           ? nomAffiche(l.colleurPrenom ?? '', l.colleurNom)
           : l.titulaireNom
