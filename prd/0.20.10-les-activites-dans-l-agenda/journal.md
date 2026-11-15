@@ -90,3 +90,17 @@ documents de travail […]. La tâche est exécutée quand le prof publie. » Un
 tâche par épreuve d'activité qu'il tient, du lundi de sa semaine à son
 début ; faite quand il a publié dans l'activité, dans la matière — la
 k-ième épreuve d'un groupe dans une matière demande k publications.
+
+**Question → réponse (Sadik, 15 nov.) — le plafond des partages.** « Oui,
+relève la limite. On aura probablement besoin de la relever encore plus à
+d'autres occasions, mais 64 suffit pour l'instant. » `Sharing.maxShares`
+porté de 42 à 64, puis l'action `ReloadSettings`, sans laquelle la valeur
+posée ne s'applique pas (comme le 28 sept., 0.20.1). Les calendriers des
+quatre groupes GB publiés.
+
+**Contradiction — le « remplacement » aussi dans les préparations.** Un
+professeur d'ECS, responsable de sa séance de préparation sans être
+titulaire de la matière, s'y voyait marqué : c'était le même badge de *Ma
+semaine*, retiré le 15. L'emploi du temps colorait encore son nom comme
+celui d'un autre que le titulaire : la couleur part aussi. La donnée
+(`remplacant_id`) reste.

@@ -782,7 +782,8 @@ export function EmploiDuTemps({ classeId, titre }: EmploiDuTempsProps) {
                           {s.groupe && <div className="text-muted-foreground truncate">{s.groupe}</div>}
                           {!cible && s.classe && <div className="truncate">{s.classe}</div>}
                           {cible && s.professeur && (
-                            <div className={cn("truncate", s.remplace && "text-primary")}>{s.professeur}</div>
+                            // Celui qui tient la séance, sans le distinguer du titulaire (15 nov. 2026).
+                            <div className="truncate">{s.professeur}</div>
                           )}
                           {/* **La nature, dès qu'elle n'est pas le cas ordinaire.**
                               Un DS et un TP ne se distinguent pas de leur seul
