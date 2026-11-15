@@ -43,3 +43,25 @@ groupe ; et le professeur de MP1 aurait vu dans son emploi du temps les
 séances de tous les groupes. L'encadrant de l'activité qui enseigne la
 matière tient désormais la séance (`remplacant_id`) : il paraît à l'élève,
 et fait l'appel.
+
+**Relevé — la concentration 1 de novembre en place** (Sadik, 15 nov. ; PDF
+`Concentration1_*`, EDT de la semaine du 16). Réponses de Sadik : jours du
+19 au 21 (non du 20 au 21) ; les périodes « Semaine de concentration 1 »,
+qui couvraient du 16 au 22 et visaient aussi ECS1 et ECS2, réduites au
+19–21, MP et MPSI seuls ; le DS de chimie MPSI du 20 retiré ; les
+rattrapages du 16 et du 17 gardés. Posés : dix activités (GA1–3, GB1–2 par
+niveau, élèves et encadrants des PDF), 51 épreuves intégrées (168 séances,
+chacune à son encadrant), 135 créneaux de colle annulés la semaine du 16, un
+jour férié le 18 (toutes classes). Un élève de MP*, EL YAAGOUBI Adam,
+n'est dans aucun PDF : il n'a pas de groupe.
+
+**Contradiction — lundi et mardi exclus des règles.** Les règles de MP et
+de MPSI portaient en dates exclues toute la semaine du 16 (calendrier
+annuel) : réduire les périodes ne rendait pas les cours. Le 16 et le 17
+retirés de 141 règles ; le 18 reste exclu.
+
+**Contradiction — un groupe de plus de 42 lecteurs n'a pas de calendrier.**
+`Sharing.maxShares` vaut 42 ; les groupes GB (43–44 élèves, plus la
+scolarité) sont refusés, et la tâche des correctifs s'arrêtait au premier
+refus — les groupes rangés après n'étaient plus publiés. Un refus se dit
+désormais, sans arrêter les autres.

@@ -83,6 +83,7 @@ export async function publierLesCorrectifs({ creds, pourDeVrai, journal, paramet
 
   const diffuseur = pourDeVrai ? await leDiffuseur() : null;
   let faits = 0;
+  let refuses = 0;
   for (const g of groupes.sort((a, b) => nomDuCorrectif(a).localeCompare(nomDuCorrectif(b)))) {
     const nom = nomDuCorrectif(g);
     const eleves = membres.filter((m) => m.cohorte === g.id && m.email).map((m) => (m.email as string).toLowerCase());
@@ -92,10 +93,16 @@ export async function publierLesCorrectifs({ creds, pourDeVrai, journal, paramet
       journal(`${nom} — ${eleves.length} élève(s), ${lues.length} séance(s)`);
       continue;
     }
-    const r = await publier(diffuseur, { cle: `azcpge:groupe:${g.id}`, nom, lecteurs, seances: lues.map((s) => aPousser(s)), du, au });
-    faits++;
-    journal(`${nom}${r.cree ? ' (créé)' : ''} — ${eleves.length} élève(s) : ${r.posees} posée(s), ${r.corrigees} corrigée(s), ${r.retirees} retirée(s)`);
+    // Un groupe refusé (15 nov. 2026 : plus de lecteurs que `Sharing.maxShares`) se dit, et n'arrête pas les autres.
+    try {
+      const r = await publier(diffuseur, { cle: `azcpge:groupe:${g.id}`, nom, lecteurs, seances: lues.map((s) => aPousser(s)), du, au });
+      faits++;
+      journal(`${nom}${r.cree ? ' (créé)' : ''} — ${eleves.length} élève(s) : ${r.posees} posée(s), ${r.corrigees} corrigée(s), ${r.retirees} retirée(s)`);
+    } catch (e) {
+      refuses++;
+      journal(`✗ ${nom} — ${lecteurs.length} lecteur(s) : ${e instanceof Error ? e.message.slice(0, 160) : String(e)}`);
+    }
   }
-  journal(`${groupes.length} groupe(s)${pourDeVrai ? '' : ' (à blanc)'}`);
+  journal(`${groupes.length} groupe(s)${pourDeVrai ? '' : ' (à blanc)'}${refuses ? `, ${refuses} refusé(s)` : ''}`);
   return faits;
 }
