@@ -5205,6 +5205,8 @@
     "erreur_hors_epreuve": "Cet élève ne compose pas cette épreuve.",
     "erreur_valeur_invalide": "Une note est un nombre positif.",
     "erreur_absent_ou_note": "Une copie est absente, ou notée — jamais les deux.",
+    "activite_publier": "Publier",
+    "activite_depublier": "Dépublier",
     "activite_publier_aide": "Ses séances entrent dans Mes tâches et Absences",
     "activite_depublier_aide": "Ses séances quittent Mes tâches et Absences ; l’emploi du temps les garde",
     "erreur_epreuve_a_integrer": "Intégrez l’épreuve avant de la publier.",

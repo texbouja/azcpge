@@ -5205,6 +5205,8 @@
     "erreur_hors_epreuve": "This student does not sit this assessment.",
     "erreur_valeur_invalide": "A mark is a positive number.",
     "erreur_absent_ou_note": "A paper is absent, or marked — never both.",
+    "activite_publier": "Publish",
+    "activite_depublier": "Unpublish",
     "activite_publier_aide": "Its sessions enter My tasks and Absences",
     "activite_depublier_aide": "Its sessions leave My tasks and Absences; the timetable keeps them",
     "erreur_epreuve_a_integrer": "Integrate the session before publishing it.",

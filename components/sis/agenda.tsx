@@ -414,7 +414,7 @@ export function Agenda() {
                         )}
                       >
                         {enCours === p.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                        {p.publie ? t("devoir_depublier") : t("devoir_publier")}
+                        {p.publie ? t("activite_depublier") : t("activite_publier")}
                       </button>
                     )}
 
