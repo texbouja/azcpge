@@ -52,3 +52,22 @@ describe('le plafond dit par Stalwart', () => {
     expect(plafondRefuse('You are not allowed to modify this file node.')).toBeNull();
   });
 });
+
+describe('une activité formée par la direction (15 nov. 2026)', () => {
+  const prof = { adresse: 'boujaida.sadik@mpstar.ma', personneId: 'p-boujaida', publier: true, tout: false };
+  const direction = { adresse: 'sisadmin@mpstar.ma', personneId: null, publier: false, tout: true };
+  const concentration = { creePar: 'boujaida.sadik@mpstar.ma', animateurs: ['p-boujaida'], droitAnimateurs: 'editer', parLaDirection: true };
+  it('ni son encadrant ni son créateur professeur ne la corrigent ni ne la retirent', () => {
+    expect(peutCorriger(concentration, prof)).toBe(false);
+    expect(peutRetirer(concentration, prof)).toBe(false);
+  });
+  it('la direction la corrige et la retire', () => {
+    expect(peutCorriger(concentration, direction)).toBe(true);
+    expect(peutRetirer(concentration, direction)).toBe(true);
+  });
+  it('une activité d’un professeur reste à lui et à ses encadrants', () => {
+    const sienne = { ...concentration, parLaDirection: false };
+    expect(peutCorriger(sienne, prof)).toBe(true);
+    expect(peutRetirer(sienne, prof)).toBe(true);
+  });
+});

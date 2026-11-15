@@ -22,6 +22,8 @@ export interface CohorteDeProfesseur {
   creePar: string;
   animateurs: readonly string[];
   droitAnimateurs: string;
+  /** Formée par la direction (15 nov. 2026) : elle seule la corrige ; ses encadrants y publient. */
+  parLaDirection?: boolean;
 }
 
 const estCreateur = (c: CohorteDeProfesseur, q: Qui) => c.creePar.toLowerCase() === q.adresse.toLowerCase();
@@ -29,11 +31,14 @@ const estCreateur = (c: CohorteDeProfesseur, q: Qui) => c.creePar.toLowerCase() 
 export const peutFormer = (q: Qui) => q.publier || q.tout;
 
 export function peutCorriger(c: CohorteDeProfesseur, q: Qui): boolean {
-  if (q.tout || estCreateur(c, q)) return true;
+  if (q.tout) return true;
+  // Une activité de la direction — une concentration — ne se corrige que par elle (Sadik, 15 nov. 2026).
+  if (c.parLaDirection) return false;
+  if (estCreateur(c, q)) return true;
   return !!q.personneId && c.droitAnimateurs === 'editer' && c.animateurs.includes(q.personneId);
 }
 
-export const peutRetirer = (c: CohorteDeProfesseur, q: Qui) => q.tout || estCreateur(c, q);
+export const peutRetirer = (c: CohorteDeProfesseur, q: Qui) => q.tout || (!c.parLaDirection && estCreateur(c, q));
 
 /**
  * **Une classe entière compte pour une entrée** (plan § 3 bis) : les membres

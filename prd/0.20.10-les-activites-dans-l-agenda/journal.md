@@ -65,3 +65,15 @@ retirés de 141 règles ; le 18 reste exclu.
 scolarité) sont refusés, et la tâche des correctifs s'arrêtait au premier
 refus — les groupes rangés après n'étaient plus publiés. Un refus se dit
 désormais, sans arrêter les autres.
+
+**Question → réponse (Sadik, 15 nov.) — les professeurs et les activités
+de la concentration.** « Les profs ne doivent voir que les activités de la
+concentration dans lesquelles ils interviennent, et aucun ne doit pouvoir
+éditer l'activité elle-même (y compris boujaida.sadik@, qui en a créé
+quelques-unes au départ). Ils doivent bien sûr pouvoir y publier. »
+`editer` ouvrait à l'encadrant la publication **et** la correction de
+l'activité. Une activité formée par la direction (créateur `admin`,
+`superStaff` ou `staff`) ne se corrige ni ne se retire désormais que par
+elle ; ses encadrants y publient. *Novembre - MP Groupe GA1*, formée par
+boujaida.sadik@ (professeur), est rendue à sisadmin@ : il ne la voit plus,
+n'y intervenant pas.

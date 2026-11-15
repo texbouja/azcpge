@@ -21,6 +21,7 @@ import {
 } from '@/db/schema';
 import type { CohorteLue, ConnusDeLaCohorte } from '@/lib/sis/cohorte';
 import { NATURE_DU_GROUPE_DE_RATTRAPAGE } from '@/lib/sis/natures';
+import { user } from '@/db/schema/identite';
 
 type Base = ReturnType<typeof baseSis>;
 
@@ -146,7 +147,15 @@ export interface CohorteDeLEcran {
   matiereId: string | null;
   objectifs: string;
   creePar: string;
+  /**
+   * Formée par la direction (15 nov. 2026) — une concentration, un concours
+   * blanc : seule la direction la corrige ; ses encadrants y publient.
+   */
+  parLaDirection: boolean;
 }
+
+/** Les rôles de la direction : une activité qu'ils forment ne se corrige que par eux. */
+const DIRECTION = /(^|,)\s*(admin|superStaff|staff)\s*(,|$)/;
 
 /**
  * Les cohortes de l'année, d'une origine. `seulement` restreint à celles
@@ -180,11 +189,14 @@ export async function cohortesDeLAnnee(
   if (!tetes.length) return [];
 
   const ids = tetes.map((t) => t.id);
-  const [cl, me, an] = await Promise.all([
+  const createurs = [...new Set(tetes.map((t) => t.creePar.toLowerCase()))];
+  const [cl, me, an, roles] = await Promise.all([
     base.select().from(cohortesClasses).where(inArray(cohortesClasses.cohorteId, ids)),
     base.select().from(cohortesMembres).where(inArray(cohortesMembres.cohorteId, ids)),
-    base.select().from(cohortesAnimateurs).where(inArray(cohortesAnimateurs.cohorteId, ids))
+    base.select().from(cohortesAnimateurs).where(inArray(cohortesAnimateurs.cohorteId, ids)),
+    base.select({ email: user.email, role: user.role }).from(user).where(inArray(user.email, createurs))
   ]);
+  const direction = new Set(roles.filter((r) => DIRECTION.test(r.role ?? '')).map((r) => r.email.toLowerCase()));
 
   const retenues = seulement
     ? tetes.filter(
@@ -198,7 +210,8 @@ export async function cohortesDeLAnnee(
     ...t,
     classeIds: cl.filter((x) => x.cohorteId === t.id).map((x) => x.classeId),
     membres: me.filter((x) => x.cohorteId === t.id).map((x) => x.personneId),
-    animateurs: an.filter((x) => x.cohorteId === t.id).map((x) => x.personneId)
+    animateurs: an.filter((x) => x.cohorteId === t.id).map((x) => x.personneId),
+    parLaDirection: direction.has(t.creePar.toLowerCase())
   }));
 }
 
