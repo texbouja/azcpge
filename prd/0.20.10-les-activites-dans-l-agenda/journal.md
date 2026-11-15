@@ -104,3 +104,8 @@ titulaire de la matière, s'y voyait marqué : c'était le même badge de *Ma
 semaine*, retiré le 15. L'emploi du temps colorait encore son nom comme
 celui d'un autre que le titulaire : la couleur part aussi. La donnée
 (`remplacant_id`) reste.
+
+**Question → réponse (Sadik, 15 nov.) — « L'appel aussi dans Mes tâches
+pour la concentration. »** Le rappel d'appel ne lisait que les cours, TD et
+TP. Les séances d'activité y entrent : une tâche par classe des membres,
+comme la feuille d'appel, à l'encadrant qui tient la séance.

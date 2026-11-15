@@ -51,7 +51,8 @@ export async function seancesDeLAppel(sql: Sql, l: LectureDesAppels): Promise<Se
             AND a.matiere_id = s.matiere_id
             AND a.annee = s.annee
       LEFT JOIN personnes p ON p.id = COALESCE(s.remplacant_id, a.personne_id)
-     WHERE s.type IN ('cours', 'td', 'tp')
+     -- Et les séances d'activité — une concentration (15 nov. 2026) : leur encadrant les tient.
+     WHERE s.type IN ('cours', 'td', 'tp', 'activite')
        AND s.debut >= ${l.depuis}::text::timestamp
        AND s.debut < ${l.jusqua}::text::timestamp
        ${l.responsable ? sql`AND COALESCE(s.remplacant_id, a.personne_id) = ${l.responsable}` : sql``}
