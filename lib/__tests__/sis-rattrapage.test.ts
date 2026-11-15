@@ -33,9 +33,14 @@ describe('le rattrapage de colle', () => {
 
   it('dit ce qui manque, champ par champ', () => {
     expect(
-      manqueAPublier({ ...pret, classeIds: ['c1', 'c2'], groupes: [], matiereId: null, colleurId: null, finLe: '2026-11-20' })
-    ).toEqual(['classeIds', 'groupes', 'matiereId', 'colleurId', 'finLe']);
+      manqueAPublier({ ...pret, classeIds: ['c1'], groupes: [], matiereId: null, colleurId: null, finLe: '2026-11-20' })
+    ).toEqual(['groupes', 'matiereId', 'colleurId', 'finLe']);
     expect(manqueAPublier({ ...pret, classeIds: [] })).toEqual(['classeIds']);
+  });
+
+  it('plusieurs classes : des élèves nommés, jamais des groupes G (15 nov. 2026)', () => {
+    expect(manqueAPublier({ ...pret, classeIds: ['c1', 'c2'], groupes: [], eleves: ['e1', 'e2'] })).toEqual([]);
+    expect(manqueAPublier({ ...pret, classeIds: ['c1', 'c2'] })).toEqual(['classeIds']);
   });
 });
 

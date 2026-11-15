@@ -141,13 +141,13 @@ export async function fauteDeLaFace(
     const portes = new Set(await groupesDeLaClasse(base, classeIds[0], annee));
     if (face.groupes.some((g) => !portes.has(g))) return 'groupes';
   }
-  // Les élèves nommés sont des inscrits de la classe, cette année-là (0.22.16, lot 2).
+  // Les élèves nommés sont des inscrits de ses classes, cette année-là (0.22.16, lots 2 et 4).
   if (face.eleves?.length) {
-    if (classeIds.length !== 1) return 'eleves';
+    if (!classeIds.length) return 'eleves';
     const inscrits = await base
-      .select({ id: inscriptions.personneId })
+      .selectDistinct({ id: inscriptions.personneId })
       .from(inscriptions)
-      .where(and(eq(inscriptions.classeId, classeIds[0]), eq(inscriptions.annee, annee), inArray(inscriptions.personneId, face.eleves)));
+      .where(and(inArray(inscriptions.classeId, classeIds), eq(inscriptions.annee, annee), inArray(inscriptions.personneId, face.eleves)));
     if (inscrits.length !== new Set(face.eleves).size) return 'eleves';
   }
   if (face.colleurId) {

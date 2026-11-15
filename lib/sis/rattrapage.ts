@@ -56,12 +56,14 @@ export interface RattrapageAPublier extends FaceColle {
 /**
  * **Ce qui manque pour publier**, champ par champ — vide quand il est prêt.
  *
- * Une classe, et une seule : les groupes de colle n'ont de sens que dans leur
- * classe. Un jour, et un seul : une colle dure une heure.
+ * Une classe au moins ; plusieurs quand il réunit des élèves nommés de
+ * plusieurs classes au même créneau (0.22.16, lot 4 ; Sadik, 15 nov. 2026).
+ * Des groupes de colle, seulement dans une classe : ils n'ont de sens que
+ * dans la leur. Un jour, et un seul : une colle dure une heure.
  */
 export function manqueAPublier(r: RattrapageAPublier): string[] {
   return [
-    r.classeIds.length !== 1 && 'classeIds',
+    (r.classeIds.length === 0 || (r.groupes.length > 0 && r.classeIds.length !== 1)) && 'classeIds',
     r.groupes.length === 0 && !(r.eleves?.length) && 'groupes',
     !r.matiereId && 'matiereId',
     !r.colleurId && 'colleurId',

@@ -202,8 +202,12 @@ export function tachesDues(lu: Lectures, { maintenant, fuseau, reglages }: { mai
     });
   }
 
+  // Un rattrapage de plusieurs classes : ses séances sœurs n'ont qu'un créneau, une tâche (0.22.16, lot 4).
+  const plancheesVues = new Set<string>();
   for (const c of lu.planches) {
     if (c.eleves <= 0) continue;
+    if (plancheesVues.has(`${c.creneauId}|${c.debut}`)) continue;
+    plancheesVues.add(`${c.creneauId}|${c.debut}`);
     const manquent = c.eleves - c.planches;
     const debut = c.debut.slice(0, 16);
     const jour = debut.slice(0, 10);

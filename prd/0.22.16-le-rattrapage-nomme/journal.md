@@ -136,3 +136,22 @@ migration lourde n'est pas souhaitable ; à reprendre dans une mise à jour
 majeure, l'architecture pensée dès le début. Le lot 4 (un rattrapage de
 plusieurs classes) attend avec elle : sur le modèle actuel, il serait à
 refaire.
+
+## 15 nov. 2026
+
+**Question → réponse (Sadik) — le lot 4, dans le modèle d'aujourd'hui.**
+« Je parle surtout de la modale de création de rattrapage, elle doit
+fusionner les cartes d'un même créneau. » Le lot 4, remis le 10 nov. à une
+refonte, se fait sans elle, sur le modèle des épreuves d'activité (0.20.10) :
+un rattrapage porte une ou plusieurs classes ; des groupes G, seulement dans
+une classe seule ; des élèves nommés, de ses classes. Publié : un groupe
+(ses classes toutes dans `cohortes_classes`), un créneau, une séance par
+classe des élèves nommés. Ce qui lisait une séance lit ses sœurs — même
+créneau, même heure : `laColle` (élèves, appel fait quand chacune l'est),
+les absences de la colle, la fenêtre d'appel (une liste), l'appel écrit
+depuis l'évaluation (`ensemble`, chaque séance ses élèves). *Mes colles* et
+la tâche des planches n'en gardent qu'une carte. Éprouvé dans une
+transaction annulée : MP* + MP1, deux séances d'un créneau, une carte.
+
+**Relevé — les rattrapages du 16 et du 17 retirés par Sadik** (12 h 49 –
+12 h 52) : reste d'une migration précédente, fondée sur une requête erronée.

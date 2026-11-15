@@ -10,7 +10,7 @@
  * Deux appelants, une seule écriture : deux copies auraient divergé au
  * premier changement d'horaire.
  */
-import { creneauDuRattrapage, groupeDesNommes } from '@/lib/sis/rattrapage-seance';
+import { classesDesEleves, creneauDuRattrapage, groupeDesNommes } from '@/lib/sis/rattrapage-seance';
 import { accorderLActivite, activiteDeLEvenement, classesDesMembres, encadrantDeLaMatiere, NATURE_DE_L_ACTIVITE } from '@/lib/sis/activite-agenda';
 import { and, eq, isNotNull, not, or, sql, type SQL } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
@@ -117,7 +117,10 @@ export async function poserLesSeances(
 }
 
 export interface RattrapageAPoser extends PeriodeAPoser {
+  /** Sa première classe : celle de ses groupes G, et du colloscope qui porte son créneau. */
   classeId: string;
+  /** Ses classes : plusieurs quand il réunit des élèves nommés de plusieurs classes (0.22.16, lot 4). */
+  classeIds?: string[];
   matiereId: string;
   groupes: string[];
   /** Les élèves nommés (0.22.16) : une séance à eux, leur groupe formé pour elle. */
@@ -137,18 +140,24 @@ export interface RattrapageAPoser extends PeriodeAPoser {
  */
 export async function poserLeRattrapage(tx: Tx, r: RattrapageAPoser): Promise<number> {
   const parNom = r.groupes.length ? await cohortesParNom(tx, r.classeId, r.annee) : new Map<string, string>();
-  const groupes = r.groupes.map((g) => parNom.get(g) ?? null);
-  // Les élèves nommés, réunis dans un groupe à eux (0.22.16).
-  if (r.eleves?.length) groupes.push(await groupeDesNommes(tx, { periodeId: r.id, annee: r.annee, classeId: r.classeId, colleurId: r.colleurId }, r.eleves, r.par ?? r.colleurId));
+  // Une séance par groupe G, dans sa classe.
+  const groupes: Array<{ cohorteId: string | null; classeId: string }> = r.groupes.map((g) => ({ cohorteId: parNom.get(g) ?? null, classeId: r.classeId }));
+  // Les élèves nommés, réunis dans un groupe à eux (0.22.16) ; une séance par classe où ils sont inscrits (lot 4) :
+  // la classe n'y est qu'un support — l'appel et l'absence s'y tiennent —, la colle est une.
+  if (r.eleves?.length) {
+    const classes = await classesDesEleves(tx, r.eleves, r.annee);
+    const groupe = await groupeDesNommes(tx, { periodeId: r.id, annee: r.annee, classeIds: classes.length ? classes : [r.classeId], colleurId: r.colleurId }, r.eleves, r.par ?? r.colleurId);
+    for (const classeId of classes.length ? classes : [r.classeId]) groupes.push({ cohorteId: groupe, classeId });
+  }
   if (!groupes.length) return 0;
   // Son créneau, de même identifiant que lui (0.22.16) : planches et évaluation s'y rangent.
   const creneauId = await creneauDuRattrapage(tx, r, r.par ?? r.colleurId);
   await tx.insert(seances).values(
-    groupes.map((cohorteId) => ({
+    groupes.map(({ cohorteId, classeId }) => ({
       id: crypto.randomUUID(),
       type: 'colle',
       annee: r.annee,
-      classeId: r.classeId,
+      classeId,
       matiereId: r.matiereId,
       debut: `${r.debutLe} ${r.heureDebut}:00`,
       fin: `${r.debutLe} ${r.heureFin}:00`,

@@ -6,7 +6,7 @@
  * compris, par leur nom, sans civilité.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { classes, inscriptions, personnes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
@@ -18,12 +18,14 @@ export async function GET(request: NextRequest) {
   const verdict = await exigerEcran(request, 'agenda', 'ecrire', 'ecriture');
   if (!verdict.ok) return verdict.reponse;
 
-  const classeId = request.nextUrl.searchParams.get('classeId')?.trim() ?? '';
+  // Une classe, ou plusieurs (0.22.16, lot 4) : `classeIds=a,b`, ou `classeId`.
+  const p = request.nextUrl.searchParams;
+  const voulues = [...new Set((p.get('classeIds') ?? p.get('classeId') ?? '').split(',').map((x) => x.trim()).filter(Boolean))];
 
   try {
     const base = baseSis();
-    const [classe] = classeId
-      ? await base.select({ id: classes.id, annee: classes.annee }).from(classes).where(eq(classes.id, classeId)).limit(1)
+    const lesClasses = voulues.length
+      ? await base.select({ id: classes.id, nom: classes.nom, annee: classes.annee }).from(classes).where(inArray(classes.id, voulues))
       : [];
 
     const colleurs = await base
@@ -32,22 +34,26 @@ export async function GET(request: NextRequest) {
       .where(eq(personnes.statut, 'enseignant'))
       .orderBy(asc(personnes.nom), asc(personnes.prenom));
 
-    const [lesGroupes, inscrits, groupeDe] = classe
-      ? await Promise.all([
-          groupesDeLaClasse(base, classe.id, classe.annee),
-          base
-            .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom })
+    // Des groupes G, dans une classe seule : ils n'ont de sens que dans la leur.
+    const seule = lesClasses.length === 1 ? lesClasses[0] : null;
+    const [lesGroupes, inscrits, groupesDe] = await Promise.all([
+      seule ? groupesDeLaClasse(base, seule.id, seule.annee) : Promise.resolve([] as string[]),
+      lesClasses.length
+        ? base
+            .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, classeId: inscriptions.classeId })
             .from(inscriptions)
             .innerJoin(personnes, eq(personnes.id, inscriptions.personneId))
-            .where(and(eq(inscriptions.classeId, classe.id), eq(inscriptions.annee, classe.annee)))
-            .orderBy(asc(personnes.nom), asc(personnes.prenom)),
-          groupesDesEleves(base, 'colle', classe.id, classe.annee)
-        ])
-      : [[], [], new Map<string, string>()];
+            .where(and(inArray(inscriptions.classeId, lesClasses.map((c) => c.id)), eq(inscriptions.annee, lesClasses[0].annee)))
+            .orderBy(asc(personnes.nom), asc(personnes.prenom))
+        : Promise.resolve([]),
+      Promise.all(lesClasses.map((c) => groupesDesEleves(base, 'colle', c.id, c.annee)))
+    ]);
+    const groupeDe = new Map(groupesDe.flatMap((m) => [...m.entries()]));
+    const nomDe = new Map(lesClasses.map((c) => [c.id, c.nom]));
 
     return NextResponse.json({
       groupes: lesGroupes,
-      eleves: inscrits.map((e) => ({ id: e.id, nom: `${e.nom} ${e.prenom}`, groupe: groupeDe.get(e.id) ?? null })),
+      eleves: inscrits.map((e) => ({ id: e.id, nom: `${e.nom} ${e.prenom}`, groupe: groupeDe.get(e.id) ?? null, classe: lesClasses.length > 1 ? (nomDe.get(e.classeId) ?? null) : null })),
       colleurs: colleurs.map((c) => ({ id: c.id, nom: `${c.nom} ${c.prenom}` }))
     });
   } catch (error) {

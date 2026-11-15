@@ -364,7 +364,8 @@ export function LmsEvaluation({
     const r = await apiFetch(`/api/sis/appel/${etat.seanceId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-      body: JSON.stringify({ absents }),
+      // Toutes ses séances sœurs : un rattrapage de plusieurs classes est une colle (0.22.16, lot 4).
+      body: JSON.stringify({ absents, ensemble: true }),
     }).catch(() => null);
     if (!r?.ok) {
       setFiches((tous) => ({ ...tous, [id]: { ...tous[id], absent: !absent } }));
@@ -417,7 +418,7 @@ export function LmsEvaluation({
         const a = await apiFetch(`/api/sis/appel/${etat.seanceId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
-          body: JSON.stringify({ absents: eleves.filter((e) => e.absent).map((e) => e.id) }),
+          body: JSON.stringify({ absents: eleves.filter((e) => e.absent).map((e) => e.id), ensemble: true }),
         });
         if (!a.ok) return setErreur("appel_refuse");
       }

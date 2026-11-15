@@ -53,3 +53,4 @@ prévient les élèves des groupes.
      l'appel et la clôture réunissent les séances du créneau ;
    - la fenêtre de l'Agenda (lot 2) choisit les classes, puis les élèves.
    Les rattrapages déjà publiés, un par classe, restent tels quels.
+   *Fait le 15 nov. 2026, dans le modèle d'aujourd'hui (Sadik).*

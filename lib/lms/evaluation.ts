@@ -1,4 +1,4 @@
-import { and, eq, inArray, notInArray } from 'drizzle-orm';
+import { and, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
 import { collesEvaluations, collesEvaluationsNotes, collesGrillesChoisies, presences } from '@/db/schema';
@@ -136,10 +136,17 @@ export async function laGrille(base: Base, colle: { creneauId: string; semaine: 
 
 /** Les absents de la séance, par son appel. */
 export async function absentsDeLaSeance(base: Base, seanceId: string): Promise<Set<string>> {
+  // Et ceux de ses séances sœurs — même créneau, même heure : un rattrapage de plusieurs classes
+  // a une séance par classe, l'absence se tient sur celle de l'élève (0.22.16, lot 4).
   const lignes = await base
     .select({ personneId: presences.personneId })
     .from(presences)
-    .where(and(eq(presences.seanceId, seanceId), eq(presences.presence, 'absent')));
+    .where(
+      and(
+        eq(presences.presence, 'absent'),
+        sql`${presences.seanceId} IN (SELECT s2.id FROM seances s1 JOIN seances s2 ON s2.id = s1.id OR (s2.creneau_colle_id = s1.creneau_colle_id AND s2.debut = s1.debut) WHERE s1.id = ${seanceId})`
+      )
+    );
   return new Set(lignes.map((l) => l.personneId));
 }
 

@@ -18,7 +18,7 @@
  * `{ publier: false }` retire le rattrapage du flux, sans avis.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { baseSis } from '@/db/client';
 import { classes, collesRattrapages, matieres, periodes, personnes } from '@/db/schema';
 import { exigerEcran } from '@/lib/sis/garde';
@@ -89,7 +89,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
     if (!creds) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
 
     const [[classe], [matiere], [colleur]] = await Promise.all([
-      base.select({ nom: classes.nom }).from(classes).where(eq(classes.id, classeIds[0])).limit(1),
+      base.select({ nom: sql<string>`string_agg(${classes.nom}, ', ' ORDER BY ${classes.nom})` }).from(classes).where(inArray(classes.id, classeIds)).limit(1),
       base.select({ nom: matieres.nom }).from(matieres).where(eq(matieres.id, periode.matiereId as string)).limit(1),
       base.select({ email: personnes.email }).from(personnes).where(eq(personnes.id, face.colleurId as string)).limit(1)
     ]);
@@ -133,6 +133,8 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ id
       const n = await poserLeRattrapage(tx, {
         ...periode,
         classeId: classeIds[0],
+        // Ses classes : un rattrapage réunit des élèves nommés de plusieurs classes (0.22.16, lot 4).
+        classeIds,
         matiereId: periode.matiereId as string,
         groupes: face.groupes,
         eleves: face.eleves ?? [],

@@ -98,14 +98,16 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
   const [salle, setSalle] = useState(periode?.salle ?? "");
   const [choix, setChoix] = useState<{
     groupes: string[];
-    eleves: Array<{ id: string; nom: string; groupe: string | null }>;
+    eleves: Array<{ id: string; nom: string; groupe: string | null; classe?: string | null }>;
     colleurs: Array<{ id: string; nom: string }>;
   }>({
     groupes: [],
     eleves: [],
     colleurs: [],
   });
-  const classeDeLaColle = colle ? ([...choisies][0] ?? "") : "";
+  // Ses classes, dans l'ordre : un rattrapage réunit des élèves nommés de plusieurs classes (0.22.16, lot 4).
+  const classesDeLaColle = colle ? [...choisies].sort().join(",") : "";
+  const uneClasse = colle && choisies.size === 1;
   const tipe = type === NATURE_DU_TIPE;
   const [sorte, setSorte] = useState(periode?.sorte ?? "centre");
   const [description, setDescription] = useState(periode?.description ?? "");
@@ -149,16 +151,19 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
     if (!colle) return;
     let vivant = true;
     (async () => {
-      const r = await apiFetch(`/api/sis/periodes/choix-colle?classeId=${encodeURIComponent(classeDeLaColle)}`, {
+      const r = await apiFetch(`/api/sis/periodes/choix-colle?classeIds=${encodeURIComponent(classesDeLaColle)}`, {
         headers: getActiveAccountSlotHeaders(),
       });
       if (!r.ok || !vivant) return;
-      setChoix((await r.json()) as typeof choix);
+      const lu = (await r.json()) as typeof choix;
+      setChoix(lu);
+      // Une classe décochée emporte ses élèves nommés.
+      setEleves((avant) => avant.filter((id) => lu.eleves.some((e) => e.id === id)));
     })();
     return () => {
       vivant = false;
     };
-  }, [colle, classeDeLaColle]);
+  }, [colle, classesDeLaColle]);
 
   const champ = (nom: string) =>
     cn(
@@ -187,7 +192,7 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
       // Vide pour ce qui n'en porte pas : des vacances, un conseil, un
       // concours blanc qui couvre plusieurs matières.
       matiereId: type === "devoir" || colle || dActivite ? matiereId : "",
-      ...(colle ? { groupes: [...groupes], eleves, colleurId, salle } : posante ? { salle } : {}),
+      ...(colle ? { groupes: uneClasse ? [...groupes] : [], eleves, colleurId, salle } : posante ? { salle } : {}),
       ...(tipe ? { sorte, description } : {}),
       remplace: !(remplacable && nePasRemplacer),
     };
@@ -354,26 +359,30 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
 
           {colle ? (
             <>
-              <label className="block space-y-1">
-                <span className="text-xs text-muted-foreground">{t("champ_classe")}</span>
-                <select
-                  value={classeDeLaColle}
-                  onChange={(e) => {
-                    setChoisies(new Set(e.target.value ? [e.target.value] : []));
-                    setGroupes(new Set());
-                    setEleves([]);
-                  }}
-                  className={champ("classeIds")}
-                >
-                  <option value="">—</option>
+              <fieldset className="space-y-1">
+                <legend className={cn("text-xs", champsFautifs.includes("classeIds") ? "text-red-500" : "text-muted-foreground")}>{t("champ_classes_concernees")}</legend>
+                <div className="flex flex-wrap gap-x-3 gap-y-1">
                   {classes.map((c) => (
-                    <option key={c.id} value={c.id}>
+                    <label key={c.id} className="inline-flex items-center gap-1.5 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={choisies.has(c.id)}
+                        onChange={() => {
+                          const apres = new Set(choisies);
+                          if (apres.has(c.id)) apres.delete(c.id);
+                          else apres.add(c.id);
+                          setChoisies(apres);
+                          // Les groupes G n'ont de sens que dans une classe seule.
+                          setGroupes(new Set());
+                        }}
+                      />
                       {c.nom}
-                    </option>
+                    </label>
                   ))}
-                </select>
-              </label>
+                </div>
+              </fieldset>
 
+              {uneClasse && (
               <fieldset className="space-y-1">
                 <legend className={cn("text-xs", champsFautifs.includes("groupes") ? "text-red-500" : "text-muted-foreground")}>
                   {t("champ_groupes_colle")}
@@ -398,6 +407,7 @@ export function ModalePeriode({ periode = null, onFerme, onPosee, onDefait }: Mo
                   ))}
                 </div>
               </fieldset>
+              )}
 
               <ElevesNommes
                 eleves={choix.eleves}
@@ -528,7 +538,7 @@ function ElevesNommes({
   onCherche,
   fautif,
 }: {
-  eleves: Array<{ id: string; nom: string; groupe: string | null }>;
+  eleves: Array<{ id: string; nom: string; groupe: string | null; classe?: string | null }>;
   choisis: string[];
   onChoisis: (ids: string[]) => void;
   cherche: string;
@@ -550,7 +560,7 @@ function ElevesNommes({
             return (
               <span key={id} className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/50 py-0.5 pl-2.5 pr-1 text-sm">
                 {e?.nom ?? id}
-                {e?.groupe && <span className="text-xs text-muted-foreground">{e.groupe}</span>}
+                {(e?.classe || e?.groupe) && <span className="text-xs text-muted-foreground">{[e.classe, e.groupe].filter(Boolean).join(" ")}</span>}
                 <button
                   type="button"
                   title={t("eleve_retirer")}
@@ -595,7 +605,7 @@ function ElevesNommes({
                 className="flex w-full items-center justify-between gap-3 px-3 py-1.5 text-start text-sm hover:bg-muted"
               >
                 <span>{e.nom}</span>
-                {e.groupe && <span className="text-xs text-muted-foreground">{e.groupe}</span>}
+                {(e.classe || e.groupe) && <span className="text-xs text-muted-foreground">{[e.classe, e.groupe].filter(Boolean).join(" ")}</span>}
               </button>
             </li>
           ))}

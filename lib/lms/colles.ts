@@ -130,13 +130,27 @@ export async function collesDuColleur(base: Base, personneId: string, du: string
   const de = (l: { creneauId: string | null; debut: string }) => (x: { creneauId: string; semaine: string }) =>
     x.creneauId === l.creneauId && x.semaine === lundiDe(l.debut.slice(0, 10));
 
-  return lignes.map(({ cohorteId, ...l }) => ({
+  const cartes = lignes.map(({ cohorteId, ...l }) => ({
     ...l,
     eleves: membres.filter((m) => m.cohorteId === cohorteId).map((m) => `${m.prenom} ${m.nom}`),
     planches: planches.find(de(l))?.n ?? 0,
     evaluees: evaluees.find(de(l))?.n ?? 0,
     close: closes.some(de(l))
   }));
+  // **Une colle, une carte** (0.22.16, lot 4) : un rattrapage de plusieurs classes a une séance par classe,
+  // sur un même créneau, à la même heure ; ses classes, ses groupes, ses élèves se réunissent.
+  const reunies: typeof cartes = [];
+  for (const c of cartes) {
+    const meme = c.creneauId ? reunies.find((r) => r.creneauId === c.creneauId && r.debut === c.debut) : undefined;
+    if (!meme) {
+      reunies.push({ ...c });
+      continue;
+    }
+    meme.classe = [...new Set([...meme.classe.split(', '), c.classe])].join(', ');
+    meme.groupe = [...new Set([meme.groupe, c.groupe].filter(Boolean))].join(', ') || null;
+    meme.eleves = [...new Set([...meme.eleves, ...c.eleves])];
+  }
+  return reunies;
 }
 
 /** Les colles d'un élève entre deux jours (`au` exclu), colleur nommé. */

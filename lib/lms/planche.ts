@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lt } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type * as schema from '@/db/schema';
 import { classes, cohortes, cohortesMembres, collesCreneaux, collesLignes, collesPlanches, collesProgrammes, colloscopes, matieres, personnes, seances, type ModeDeCahier, type NotionDuCahier } from '@/db/schema';
@@ -133,7 +133,7 @@ export async function colleursDesSeances(base: Base, creneauId: string, semaine?
  * dans la planche : tout se relit ici. Nul sans séance (semaine sautée).
  */
 export async function laColle(base: Base, creneauId: string, semaine: string) {
-  const [s] = await base
+  const lues = await base
     .select({
       seanceId: seances.id,
       appelLe: seances.appelLe,
@@ -155,21 +155,32 @@ export async function laColle(base: Base, creneauId: string, semaine: string) {
     .leftJoin(cohortes, eq(cohortes.id, seances.cohorteId))
     .leftJoin(personnes, eq(personnes.id, seances.colleurId))
     .where(and(eq(seances.creneauColleId, creneauId), gte(seances.debut, `${semaine}T00:00:00`), lt(seances.debut, `${jourDecale(semaine, 7)}T00:00:00`)))
-    .orderBy(asc(seances.debut))
-    .limit(1);
+    .orderBy(asc(seances.debut), asc(classes.nom));
+  const s = lues[0];
   if (!s) return null;
-  const eleves = s.cohorteId
-    ? await base
-        .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, email: personnes.email })
-        .from(cohortesMembres)
-        .innerJoin(personnes, eq(personnes.id, cohortesMembres.personneId))
-        .where(eq(cohortesMembres.cohorteId, s.cohorteId))
-        .orderBy(asc(personnes.nom), asc(personnes.prenom))
+  // **Un rattrapage de plusieurs classes est une colle** (0.22.16, lot 4) : ses séances sœurs — même
+  // créneau, même heure, une par classe ou par groupe — se lisent ensemble ; ses élèves sont ceux de toutes.
+  const soeurs = lues.filter((x) => x.debut === s.debut);
+  const cohortesIds = [...new Set(soeurs.map((x) => x.cohorteId).filter((x): x is string => !!x))];
+  const eleves = cohortesIds.length
+    ? [
+        ...new Map(
+          (
+            await base
+              .select({ id: personnes.id, nom: personnes.nom, prenom: personnes.prenom, email: personnes.email })
+              .from(cohortesMembres)
+              .innerJoin(personnes, eq(personnes.id, cohortesMembres.personneId))
+              .where(inArray(cohortesMembres.cohorteId, cohortesIds))
+              .orderBy(asc(personnes.nom), asc(personnes.prenom))
+          ).map((e) => [e.id, e])
+        ).values()
+      ]
     : [];
   return {
     /** La séance de la colle : son appel dit qui était absent. */
     seanceId: s.seanceId,
-    appelFait: s.appelLe !== null,
+    /** L'appel est fait quand chaque séance sœur l'est. */
+    appelFait: soeurs.every((x) => x.appelLe !== null),
     /** L'heure murale du début : l'évaluation s'ouvre à partir d'elle. */
     debut: s.debut,
     fin: s.fin,
@@ -178,10 +189,10 @@ export async function laColle(base: Base, creneauId: string, semaine: string) {
     colleur: [s.colleurPrenom, s.colleurNom].filter(Boolean).join(' ') || '—',
     /** Le colleur de la séance : ses réglages (les énoncés, 11 nov. 2026) se lisent par lui. */
     colleurId: s.colleurId,
-    classe: s.classe,
+    classe: [...new Set(soeurs.map((x) => x.classe))].join(', '),
     creneau: creneauAffiche(s.debut, s.fin),
     salle: s.salle,
-    groupe: s.groupe,
+    groupe: [...new Set(soeurs.map((x) => x.groupe).filter(Boolean))].join(', ') || null,
     eleves: eleves.map((e) => ({ id: e.id, nom: `${e.prenom} ${e.nom}`, email: e.email })),
     annee: anneeScolaire(semaine)
   };

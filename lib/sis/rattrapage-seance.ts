@@ -1,6 +1,6 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { classes, cohortes, cohortesAnimateurs, cohortesClasses, cohortesMembres, cohortesSeries, collesCreneaux, collesLignes, collesRattrapages, colloscopes, periodes, periodesClasses, personnes } from '@/db/schema';
+import { classes, inscriptions, cohortes, cohortesAnimateurs, cohortesClasses, cohortesMembres, cohortesSeries, collesCreneaux, collesLignes, collesRattrapages, colloscopes, periodes, periodesClasses, personnes } from '@/db/schema';
 import { NATURE_DU_GROUPE_DE_RATTRAPAGE } from '@/lib/sis/natures';
 
 type Base = ReturnType<typeof baseSis>;
@@ -17,7 +17,7 @@ type Tx = Parameters<Parameters<Base['transaction']>[0]>[0];
  */
 export async function groupeDesNommes(
   tx: Tx,
-  r: { periodeId: string; annee: string; classeId: string; colleurId: string },
+  r: { periodeId: string; annee: string; classeIds: string[]; colleurId: string },
   eleves: string[],
   par: string
 ): Promise<string> {
@@ -63,7 +63,7 @@ export async function groupeDesNommes(
   if (eleves.length) await tx.insert(cohortesMembres).values([...new Set(eleves)].map((personneId) => ({ cohorteId: groupe.id, serieId: serie.id, personneId })));
   // Comme un groupe G : sa classe, et son colleur pour animateur — l'appel et la clôture passent par eux.
   await tx.delete(cohortesClasses).where(eq(cohortesClasses.cohorteId, groupe.id));
-  await tx.insert(cohortesClasses).values({ cohorteId: groupe.id, classeId: r.classeId });
+  await tx.insert(cohortesClasses).values([...new Set(r.classeIds)].map((classeId) => ({ cohorteId: groupe.id, classeId })));
   await tx.delete(cohortesAnimateurs).where(eq(cohortesAnimateurs.cohorteId, groupe.id));
   await tx.insert(cohortesAnimateurs).values({ cohorteId: groupe.id, personneId: r.colleurId });
   return groupe.id;
@@ -82,8 +82,15 @@ async function nomDuRattrapage(tx: Tx, periodeId: string): Promise<string> {
     .limit(1);
   if (!r) return `Rattrapage ${periodeId}`;
   const jour = `${String(r.jour).slice(8, 10)}/${String(r.jour).slice(5, 7)}`;
-  // Quarante caractères au plus (le nom d'une cohorte) : la date, l'heure, la classe, le colleur la rendent unique.
-  return ['Rattr. ' + jour + ' ' + r.heure, r.classe, r.colleur].filter(Boolean).join(' · ').slice(0, 40);
+  // Toutes ses classes (0.22.16, lot 4).
+  const lesClasses = (
+    await tx.select({ nom: classes.nom }).from(periodesClasses).innerJoin(classes, eq(classes.id, periodesClasses.classeId)).where(eq(periodesClasses.periodeId, periodeId))
+  )
+    .map((c) => c.nom)
+    .sort()
+    .join(', ');
+  // Quarante caractères au plus (le nom d'une cohorte) : la date, l'heure, les classes, le colleur la rendent unique.
+  return ['Rattr. ' + jour + ' ' + r.heure, lesClasses || r.classe, r.colleur].filter(Boolean).join(' · ').slice(0, 40);
 }
 
 /** La nature du colloscope qui porte les créneaux des rattrapages d'une classe : jamais intégré, jamais montré. */
@@ -122,4 +129,14 @@ export async function creneauDuRattrapage(
   await tx.insert(collesLignes).values({ id: ligneId, colloscopeId: k.id, rang });
   await tx.insert(collesCreneaux).values({ id: r.id, ligneId, position: 1, ...valeurs });
   return r.id;
+}
+
+/** Les classes de ces élèves, cette année-là (0.22.16, lot 4). */
+export async function classesDesEleves(tx: Tx, eleves: string[], annee: string): Promise<string[]> {
+  if (!eleves.length) return [];
+  const lignes = await tx
+    .selectDistinct({ classeId: inscriptions.classeId })
+    .from(inscriptions)
+    .where(and(eq(inscriptions.annee, annee), inArray(inscriptions.personneId, eleves)));
+  return lignes.map((l) => l.classeId).sort();
 }

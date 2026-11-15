@@ -98,6 +98,7 @@ async function laSeance(id: string) {
       origineDuGroupe: cohortes.origine,
       cohorteId: seances.cohorteId,
       periodeId: seances.periodeId,
+      creneauColleId: seances.creneauColleId,
       colleurId: seances.colleurId,
       remplacantId: seances.remplacantId,
       annee: seances.annee,
@@ -215,9 +216,12 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ se
      * toutes et les montre d'un tenant. L'absence reste sur la séance de la
      * classe de l'élève.
      */
-    const activite = seance.origineDuGroupe === 'professeur' && seance.cohorteId ? { id: seance.cohorteId, nom: seance.groupe ?? '' } : null;
-    const soeurs =
-      activite && seance.periodeId
+    // Un rattrapage de plusieurs classes (0.22.16, lot 4) se lit de même : ses séances sœurs ont son créneau.
+    const rattrapage = seance.creneauColleId && seance.periodeId ? { id: seance.creneauColleId, nom: seance.groupe ?? '' } : null;
+    const activite = seance.origineDuGroupe === 'professeur' && seance.cohorteId ? { id: seance.cohorteId, nom: seance.groupe ?? '' } : rattrapage;
+    const soeurs = rattrapage
+      ? (await base.select({ id: seances.id }).from(seances).where(and(eq(seances.creneauColleId, rattrapage.id), eq(seances.debut, seance.debut)))).map((x) => x.id)
+      : activite && seance.periodeId
         ? (
             await base
               .select({ id: seances.id })
@@ -262,7 +266,7 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ se
 
   const { garde } = verdict;
   const { seanceId } = await contexte.params;
-  const corps = (await request.json().catch(() => ({}))) as { absents?: unknown };
+  const corps = (await request.json().catch(() => ({}))) as { absents?: unknown; ensemble?: unknown };
 
   try {
     const seance = await laSeance(seanceId);
@@ -336,6 +340,36 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ se
     );
 
     /**
+     * **Une colle de plusieurs classes s'appelle d'un geste** (0.22.16, lot 4 ;
+     * 0.20.10) : `ensemble` — l'écran d'évaluation d'un rattrapage, qui tient
+     * tous ses élèves — écrit aussi l'appel de ses séances sœurs (même
+     * créneau, ou même épreuve d'activité, à la même heure). Chacune ne prend
+     * que ses élèves. Sans lui, la séance seule : la fenêtre d'appel écrit
+     * feuille par feuille.
+     */
+    const cibles = [seance];
+    if (corps.ensemble === true) {
+      const autres = await base
+        .select({ id: seances.id })
+        .from(seances)
+        .where(
+          and(
+            eq(seances.debut, seance.debut),
+            sql`${seances.id} <> ${seanceId}`,
+            seance.creneauColleId
+              ? eq(seances.creneauColleId, seance.creneauColleId)
+              : seance.periodeId && seance.cohorteId
+                ? and(eq(seances.periodeId, seance.periodeId), eq(seances.cohorteId, seance.cohorteId))
+                : sql`false`
+          )
+        );
+      for (const { id } of autres) {
+        const soeur = await laSeance(id);
+        if (soeur && (dansLaPortee(portee, soeur.classeId) || (await parSaCohorte(garde.adresse, soeur, 'appeler')) || (await sonRemplacant(garde.adresse, soeur)))) cibles.push(soeur);
+      }
+    }
+
+    /**
      * **On ne note absent que qui est sur la feuille** — la classe, et le
      * **groupe** quand la séance n'en prend qu'un. Une liste venue de l'écran
      * ne fait pas foi sur qui appartient où.
@@ -349,50 +383,56 @@ export async function PUT(request: NextRequest, contexte: { params: Promise<{ se
      * Le chemin n'est pas qu'une requête forgée : il suffit qu'un élève
      * change de groupe entre l'ouverture de la feuille et sa validation.
      */
-    const inscrits = new Set(
-      surLaFeuille(
-        await base
-          .select({ id: inscriptions.personneId, groupe: sonGroupe(seance.serieId) })
-          .from(inscriptions)
-          .where(and(eq(inscriptions.classeId, seance.classeId), eq(inscriptions.annee, seance.annee))),
-        seance.groupe
-      ).concernes.map((i) => i.id)
+    const parCible = await Promise.all(
+      cibles.map(async (c) => {
+        const inscrits = new Set(
+          surLaFeuille(
+            await base
+              .select({ id: inscriptions.personneId, groupe: sonGroupe(c.serieId) })
+              .from(inscriptions)
+              .where(and(eq(inscriptions.classeId, c.classeId), eq(inscriptions.annee, c.annee))),
+            c.groupe
+          ).concernes.map((i) => i.id)
+        );
+        return { id: c.id, absents: [...new Set(voulus.filter((id) => inscrits.has(id)))] };
+      })
     );
-
-    const absents = [...new Set(voulus.filter((id) => inscrits.has(id)))];
+    const absents = parCible.flatMap((c) => c.absents);
 
     /** Les copies notées que l'appel contredit — rapportées, jamais écrasées. */
     let contredits: string[] = [];
 
     await base.transaction(async (tx) => {
-      // La feuille se réécrit en entier : corriger un appel, c'est le refaire,
-      // et ce qui n'y est plus redevient présent.
-      await tx.delete(presences).where(eq(presences.seanceId, seanceId));
+      for (const c of parCible) {
+        // La feuille se réécrit en entier : corriger un appel, c'est le refaire,
+        // et ce qui n'y est plus redevient présent.
+        await tx.delete(presences).where(eq(presences.seanceId, c.id));
 
-      if (absents.length > 0) {
-        await tx.insert(presences).values(
-          absents.map((personneId) => ({
-            id: crypto.randomUUID(),
-            seanceId,
-            personneId,
-            presence: 'absent',
-            constateePar: moi?.id ?? null
-          }))
-        );
+        if (c.absents.length > 0) {
+          await tx.insert(presences).values(
+            c.absents.map((personneId) => ({
+              id: crypto.randomUUID(),
+              seanceId: c.id,
+              personneId,
+              presence: 'absent',
+              constateePar: moi?.id ?? null
+            }))
+          );
+        }
+
+        await tx
+          .update(seances)
+          .set({ appelLe: new Date(), appelPar: moi?.id ?? null })
+          .where(eq(seances.id, c.id));
+
+        /**
+         * **Si c'est un devoir, l'appel descend dans les notes** (règle 33).
+         * La case à cocher de la feuille a disparu : l'appel est désormais la
+         * seule plume sur l'absence, et une absence qui ne descendrait pas
+         * laisserait la grille croire que la copie attend encore.
+         */
+        contredits = [...contredits, ...(await reporterLAppelSurLesNotes(tx, { seanceId: c.id, absents: c.absents }))];
       }
-
-      await tx
-        .update(seances)
-        .set({ appelLe: new Date(), appelPar: moi?.id ?? null })
-        .where(eq(seances.id, seanceId));
-
-      /**
-       * **Si c'est un devoir, l'appel descend dans les notes** (règle 33).
-       * La case à cocher de la feuille a disparu : l'appel est désormais la
-       * seule plume sur l'absence, et une absence qui ne descendrait pas
-       * laisserait la grille croire que la copie attend encore.
-       */
-      contredits = await reporterLAppelSurLesNotes(tx, { seanceId, absents });
     });
 
     await tracer({
