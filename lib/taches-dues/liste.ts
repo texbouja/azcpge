@@ -24,8 +24,9 @@ import type { ColleAPlancher } from '@/lib/taches-dues/planches';
 import type { RapportsDuColleur } from '@/lib/taches-dues/rapports';
 import type { CoursDuProgramme } from '@/lib/taches-dues/programme';
 import type { ProgrammeDeSimulation, SimulationDeLaPersonne } from '@/lib/taches-dues/simulations';
+import type { EpreuveDActivite } from '@/lib/taches-dues/activites';
 
-export type GenreDeTache = 'appel' | 'cahier' | 'planches' | 'rapports' | 'programme' | 'simulation' | 'simulations' | 'reclamation' | 'sujet' | 'colle';
+export type GenreDeTache = 'appel' | 'cahier' | 'planches' | 'rapports' | 'programme' | 'simulation' | 'simulations' | 'reclamation' | 'sujet' | 'colle' | 'activite';
 export type Statut = 'a_venir' | 'ouverte' | 'en_retard' | 'terminee';
 
 export interface TacheDue {
@@ -79,6 +80,8 @@ export interface Lectures {
   simulations?: SimulationDeLaPersonne[];
   /** Les programmes des simulations de la semaine suivante, au superstaff (0.33). */
   programmesDeSimulation?: ProgrammeDeSimulation[];
+  /** Les épreuves d'activité qu'il tient : leurs documents à publier (15 nov. 2026). */
+  activites?: EpreuveDActivite[];
 }
 
 const minutes = (mural: string, m: number) => {
@@ -254,6 +257,27 @@ export function tachesDues(lu: Lectures, { maintenant, fuseau, reglages }: { mai
       paraitLe: debut,
       echeance: fin,
       fait: fin <= mur
+    });
+  }
+
+  // Les documents d'une épreuve d'activité (15 nov. 2026) : dès le lundi de sa semaine, dus à son début ;
+  // faits quand il a publié dans l'activité, dans la matière — une publication par épreuve.
+  for (const e of lu.activites ?? []) {
+    const debut = e.debut.slice(0, 16);
+    const jour = debut.slice(0, 10);
+    taches.push({
+      genre: 'activite',
+      cle: `activite:${e.periodeId}`,
+      jour,
+      heure: debut.slice(11, 16),
+      classe: e.activite,
+      matiere: e.matiere,
+      nombre: null,
+      salle: e.salle,
+      lien: avecRetour(`/lms/activite/${encodeURIComponent(e.cohorteId)}`),
+      paraitLe: `${lundiDe(jour)} 00:00`,
+      echeance: debut,
+      fait: e.publications >= e.rang
     });
   }
 

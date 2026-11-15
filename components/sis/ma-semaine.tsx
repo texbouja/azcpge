@@ -140,9 +140,6 @@ export function MaSemaine() {
                             {/* Une classe dans sa salle : le nom se dirait deux fois. */}
                             {i.salle && !i.classes.includes(i.salle) && <> · {i.salle}</>}
                           </span>
-                          {i.remplace && (
-                            <span className="ms-1.5 rounded bg-muted px-1 text-xs text-muted-foreground">{t("ma_semaine_remplace")}</span>
-                          )}
                         </span>
                       </li>
                     ))}

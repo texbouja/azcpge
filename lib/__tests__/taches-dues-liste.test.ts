@@ -142,3 +142,16 @@ describe('tachesDues — les simulations (0.33)', () => {
     expect(statut('2026-10-10T15:00:00', { programmesDeSimulation: [{ ...p, affectes: 4 }] })).toEqual(['terminee']);
   });
 });
+
+describe('tachesDues — les documents d’une épreuve d’activité (15 nov. 2026)', () => {
+  const e = { periodeId: 'p1', cohorteId: 'k1', activite: 'Novembre - MP Groupe GA3', debut: '2026-11-20 08:00:00', matiere: 'Mathématiques', salle: 'Salle 14', rang: 1, publications: 0 };
+  it('à venir avant la semaine, ouverte dès son lundi, en retard à son début', () => {
+    expect(statut('2026-11-14T09:00:00', { activites: [e] })).toEqual(['a_venir']);
+    expect(a('2026-11-16T09:00:00', { activites: [e] })[0]).toMatchObject({ genre: 'activite', classe: 'Novembre - MP Groupe GA3', matiere: 'Mathématiques', heure: '08:00', statut: 'ouverte' });
+    expect(statut('2026-11-20T08:00:00', { activites: [e] })).toEqual(['en_retard']);
+  });
+  it('faite quand il a publié — une publication par épreuve', () => {
+    expect(statut('2026-11-18T09:00:00', { activites: [{ ...e, publications: 1 }] })).toEqual(['terminee']);
+    expect(statut('2026-11-18T09:00:00', { activites: [{ ...e, rang: 2, publications: 1 }] })).toEqual(['ouverte']);
+  });
+});

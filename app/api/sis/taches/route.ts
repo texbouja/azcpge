@@ -20,6 +20,7 @@ import { personneParAdresse } from '@/lib/lms/groupes-en-base';
 import { seancesDeLAppel } from '@/lib/taches-dues/appel';
 import { seancesDuCahier } from '@/lib/taches-dues/cahier';
 import { collesAPlancher } from '@/lib/taches-dues/planches';
+import { epreuvesDActivite } from '@/lib/taches-dues/activites';
 import { rapportsDeLaSemaine } from '@/lib/taches-dues/rapports';
 import { coursDuProgramme } from '@/lib/taches-dues/programme';
 import { programmesDesSimulations, simulationsDeLaPersonne } from '@/lib/taches-dues/simulations';
@@ -83,7 +84,7 @@ export async function GET(request: NextRequest) {
     const programmeur = verdict.garde.ecrit('colloscope');
     // Les colles de l'élève (0.29.3) : celles de la vue, lues comme son écran *Colles* les lit.
     const eleve = verdict.garde.peut('mes_colles', 'consulter');
-    const [appels, cahier, planches, rapports, programme, personnelles, simulations, programmesDeSimulation, colles] = await Promise.all([
+    const [appels, cahier, planches, rapports, programme, personnelles, simulations, programmesDeSimulation, colles, activites] = await Promise.all([
       seancesDeLAppel(sql, bornes),
       seancesDuCahier(sql, bornes),
       collesAPlancher(sql, bornes),
@@ -96,10 +97,12 @@ export async function GET(request: NextRequest) {
       tachesDeLaVue(base, personneId, vue, du, aujourdhui, maintenant),
       simulationsDeLaPersonne(sql, { depuis: bornes.depuis, jusqua: bornes.jusqua, personne: personneId }),
       programmeur ? programmesDesSimulations(sql, { annee: anneeScolaire(suivante), semaine: suivante }) : Promise.resolve([]),
-      eleve ? collesDeLEleve(base, personneId, vueBornee.debut, vueBornee.fin) : Promise.resolve([])
+      eleve ? collesDeLEleve(base, personneId, vueBornee.debut, vueBornee.fin) : Promise.resolve([]),
+      // Les documents de ses épreuves d'activité (15 nov. 2026).
+      epreuvesDActivite(sql, { depuis: bornes.depuis, jusqua: bornes.jusqua, responsable: personneId })
     ]);
 
-    const taches = tachesDues({ appels, cahier, planches, rapports: rapports.flat(), programme, simulations, programmesDeSimulation }, { maintenant, fuseau, reglages: REGLAGES });
+    const taches = tachesDues({ appels, cahier, planches, rapports: rapports.flat(), programme, simulations, programmesDeSimulation, activites }, { maintenant, fuseau, reglages: REGLAGES });
     const mur = heureMuraleDuCentre(maintenant, fuseau).replace('T', ' ');
     taches.push(...tachesDesColles(colles, mur));
 

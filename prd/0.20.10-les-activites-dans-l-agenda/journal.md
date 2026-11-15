@@ -77,3 +77,16 @@ l'activité. Une activité formée par la direction (créateur `admin`,
 elle ; ses encadrants y publient. *Novembre - MP Groupe GA1*, formée par
 boujaida.sadik@ (professeur), est rendue à sisadmin@ : il ne la voit plus,
 n'y intervenant pas.
+
+**Question → réponse (Sadik, 15 nov.) — le mot « remplacement » et les
+documents des séances.** « Retire le mot 'Remplacement' partout dans l'UX
+[…] Ne mets rien à sa place. » Le seul à l'écran était le badge de *Ma
+semaine* (`ma_semaine_remplace`), que portait chaque séance de
+concentration tenue par son encadrant : retiré. « Annuler le remplacement »
+de la messagerie (l'adresse d'expéditeur) et les verbes « remplacer »
+(texte, colloscope) sont d'un autre sens : laissés. — « Mes tâches doivent
+contenir un rappel des séances, pour inciter les profs à publier les
+documents de travail […]. La tâche est exécutée quand le prof publie. » Une
+tâche par épreuve d'activité qu'il tient, du lundi de sa semaine à son
+début ; faite quand il a publié dans l'activité, dans la matière — la
+k-ième épreuve d'un groupe dans une matière demande k publications.
