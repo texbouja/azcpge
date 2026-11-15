@@ -33,3 +33,13 @@ exigeait `lms.publier`, que `superStaff` n'a pas ; *Nouvelle activité* lui
 était même retirée (`publier && !tout`). Elle forme désormais, sans
 publier : les publications de l'activité restent à ses animateurs, qui
 gardent la case « la direction peut accéder » (0.20.7).
+
+## 15 nov. 2026
+
+**Contradiction — la séance d'un groupe montrait le professeur de la
+classe.** Un élève de MP1 en GA3 aurait vu ses mathématiques de
+concentration avec son professeur de MP1, non M. Boujaida, qui encadre le
+groupe ; et le professeur de MP1 aurait vu dans son emploi du temps les
+séances de tous les groupes. L'encadrant de l'activité qui enseigne la
+matière tient désormais la séance (`remplacant_id`) : il paraît à l'élève,
+et fait l'appel.

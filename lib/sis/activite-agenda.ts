@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, inArray, ne } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
-import { cohortes, cohortesMembres, cohortesSeries, inscriptions, periodesClasses, periodesCohortes } from '@/db/schema';
+import { affectations, cohortes, cohortesAnimateurs, cohortesMembres, cohortesSeries, inscriptions, periodesClasses, periodesCohortes } from '@/db/schema';
 import { NATURE_DE_L_ACTIVITE, NATURE_DU_GROUPE_DE_RATTRAPAGE } from '@/lib/sis/natures';
 
 export { NATURE_DE_L_ACTIVITE };
@@ -112,4 +112,19 @@ export async function activitesDesEvenements(base: Lecteur, periodeIds: string[]
     .innerJoin(cohortes, eq(cohortes.id, periodesCohortes.cohorteId))
     .where(and(inArray(periodesCohortes.periodeId, periodeIds), eq(cohortes.origine, 'professeur')));
   return new Map(lignes.map((l) => [l.periodeId, { id: l.id, nom: l.nom }]));
+}
+
+/**
+ * **L'encadrant d'une activité dans une matière** (15 nov. 2026) : celui de
+ * ses animateurs qui enseigne cette matière cette année. Il tient la séance
+ * (`remplacant_id`) — l'élève d'un groupe voit le professeur de son groupe,
+ * non celui de sa classe. Aucun, ou plusieurs : personne.
+ */
+export async function encadrantDeLaMatiere(base: Lecteur, cohorteId: string, matiereId: string, annee: string): Promise<string | null> {
+  const lignes = await base
+    .selectDistinct({ personneId: cohortesAnimateurs.personneId })
+    .from(cohortesAnimateurs)
+    .innerJoin(affectations, and(eq(affectations.personneId, cohortesAnimateurs.personneId), eq(affectations.matiereId, matiereId), eq(affectations.annee, annee)))
+    .where(eq(cohortesAnimateurs.cohorteId, cohorteId));
+  return lignes.length === 1 ? lignes[0].personneId : null;
 }

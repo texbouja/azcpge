@@ -11,7 +11,7 @@
  * premier changement d'horaire.
  */
 import { creneauDuRattrapage, groupeDesNommes } from '@/lib/sis/rattrapage-seance';
-import { accorderLActivite, activiteDeLEvenement, classesDesMembres, NATURE_DE_L_ACTIVITE } from '@/lib/sis/activite-agenda';
+import { accorderLActivite, activiteDeLEvenement, classesDesMembres, encadrantDeLaMatiere, NATURE_DE_L_ACTIVITE } from '@/lib/sis/activite-agenda';
 import { and, eq, isNotNull, not, or, sql, type SQL } from 'drizzle-orm';
 import type { baseSis } from '@/db/client';
 import { periodes, periodesClasses, seances } from '@/db/schema';
@@ -81,6 +81,9 @@ export async function poserLesSeances(
   // la feuille d'appel, le calendrier et l'emploi du temps de l'élève n'en montrent que les membres.
   const activite = periode.type === NATURE_DE_L_ACTIVITE ? await activiteDeLEvenement(tx, periode.id) : null;
   if (activite) await accorderLActivite(tx, periode.id, activite, await classesDesMembres(tx, activite, periode.annee));
+  // Son encadrant dans la matière tient la séance (15 nov. 2026) : l'élève d'un groupe de concentration
+  // voit le professeur de son groupe, non celui de sa classe ; c'est lui qui fait l'appel.
+  const encadrant = activite && matiereId ? await encadrantDeLaMatiere(tx, activite, matiereId, periode.annee) : null;
   const visees = await tx
     .select({ classeId: periodesClasses.classeId })
     .from(periodesClasses)
@@ -100,7 +103,8 @@ export async function poserLesSeances(
         fin: `${jour} ${periode.heureFin}:00`,
         salle: periode.salle ?? null,
         periodeId: periode.id,
-        cohorteId: activite
+        cohorteId: activite,
+        remplacantId: encadrant
       });
     }
   }
