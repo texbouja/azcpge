@@ -98,6 +98,25 @@ interface SeanceDuJour {
  */
 const S_APPELLE_ICI = (s: SeanceDuJour) => s.type !== "colle" && s.type !== "simulation";
 
+/**
+ * **Une épreuve d'activité, une ligne** (15 nov. 2026) : elle pose une séance
+ * par classe de ses membres ; celui qui la tient n'en a qu'un appel, que la
+ * fenêtre ouvre pour toutes ses classes. Il ne tient pas deux épreuves à la
+ * même heure : même début, même matière, c'est la même.
+ */
+function uneLigneParEpreuve(seances: SeanceDuJour[]): SeanceDuJour[] {
+  const lignes: SeanceDuJour[] = [];
+  for (const s of seances) {
+    const meme = s.type === "activite" ? lignes.find((l) => l.type === "activite" && l.debut === s.debut && l.matiere === s.matiere) : undefined;
+    if (!meme) lignes.push({ ...s });
+    else {
+      meme.classe = [meme.classe, s.classe].filter(Boolean).join(", ");
+      meme.appelFait = meme.appelFait && s.appelFait;
+    }
+  }
+  return lignes;
+}
+
 const heure = (mural: string) => mural.slice(11, 16);
 const jour = (mural: string) => mural.slice(0, 10);
 
@@ -234,7 +253,7 @@ export function Absences() {
       if (!r.ok) return;
 
       const corps = (await r.json()) as { seances?: SeanceDuJour[] };
-      setMesSeances((corps.seances ?? []).filter(S_APPELLE_ICI));
+      setMesSeances(uneLigneParEpreuve((corps.seances ?? []).filter(S_APPELLE_ICI)));
     })();
   }, [etat?.peutAppeler, etat?.enseigne, etat?.aujourdhui]);
 

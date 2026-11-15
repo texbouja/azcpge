@@ -109,3 +109,14 @@ celui d'un autre que le titulaire : la couleur part aussi. La donnée
 pour la concentration. »** Le rappel d'appel ne lisait que les cours, TD et
 TP. Les séances d'activité y entrent : une tâche par classe des membres,
 comme la feuille d'appel, à l'encadrant qui tient la séance.
+
+**Question → réponse (Sadik, 15 nov.) — une seule liste d'appel.** « Y
+a-t-il un obstacle à présenter une seule liste pour l'appel au lieu d'une
+liste par classe d'origine ? » Aucun : l'absence reste sur la séance de la
+classe de l'élève (la scolarité la justifie et la compte par classe), la
+liste unique n'est qu'une présentation. La route d'appel nomme l'activité
+d'une séance et ses séances sœurs (même événement, même début) ; la fenêtre
+les lit toutes et montre ses élèves d'un tenant, leur classe en regard,
+puis écrit chacun sur sa séance. Une classe qui ne s'écrit pas se nomme, et
+valider de nouveau la reprend. *Mes tâches* n'a plus qu'un appel par
+épreuve, *Absences* qu'une ligne. Les DS gardent leurs sections par classe.

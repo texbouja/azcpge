@@ -5466,6 +5466,7 @@
     "compte_absents": "{nombre} absent(s)",
     "valider_appel": "Valider l’appel",
     "revalider_appel": "Enregistrer la correction",
+    "appel_non_enregistre": "Non enregistré : {classes}",
     "appel_valide": "Appel enregistré",
     "cursus_tous": "Tout statut",
     "cursus_a_preciser": "Statut à préciser",

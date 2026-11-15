@@ -31,6 +31,12 @@ import { Superposition } from "@/components/sis/superposition";
  * scolarité qui le surveille les relève toutes. Chaque classe a alors **sa
  * section, pliable et nommée** : quatre-vingt-dix noms d'affilée ne se
  * relèvent pas, et le surveillant tient une salle à la fois.
+ *
+ * **Une épreuve d'activité, une seule liste** (15 nov. 2026) : une séance de
+ * concentration pose une séance par classe de ses membres, mais le groupe
+ * tient une salle. Ses séances sœurs se lisent avec elle, et ses élèves
+ * forment une liste, leur classe en regard ; chacun s'enregistre sur la
+ * séance de sa classe.
  */
 interface Eleve {
   id: string;
@@ -48,6 +54,9 @@ interface Feuille {
     debut: string;
     fin: string;
     appelFait: boolean;
+    /** Une épreuve d'activité (15 nov. 2026) : son activité, et les séances de ses autres classes. */
+    activite?: { id: string; nom: string } | null;
+    soeurs?: string[];
   };
   eleves: Eleve[];
   /** Des inscrits sans groupe déclaré : aucune feuille ne les porte. */
@@ -83,6 +92,7 @@ export function ModaleAppel({ seanceIds, titre, onFerme, onValide }: ModaleAppel
   const [ouvertes, setOuvertes] = useState<Set<string>>(new Set());
   const [enCours, setEnCours] = useState(false);
   const [valide, setValide] = useState(false);
+  const [nonEnregistrees, setNonEnregistrees] = useState<string[]>([]);
 
   const cle = seanceIds.join(",");
 
@@ -94,7 +104,11 @@ export function ModaleAppel({ seanceIds, titre, onFerme, onValide }: ModaleAppel
         const r = await apiFetch(adresse, { headers: getActiveAccountSlotHeaders() });
         return r.ok ? ((await r.json()) as Feuille) : null;
       };
-      const reponses = await Promise.all(cle.split(",").map((id) => lire(`/api/sis/appel/${id}`)));
+      const demandees = cle.split(",");
+      const lues = await Promise.all(demandees.map((id) => lire(`/api/sis/appel/${id}`)));
+      // Les séances sœurs d'une épreuve d'activité : ses autres classes.
+      const soeurs = [...new Set(lues.flatMap((f) => f?.seance.soeurs ?? []))].filter((id) => !demandees.includes(id));
+      const reponses = [...lues, ...(await Promise.all(soeurs.map((id) => lire(`/api/sis/appel/${id}`))))];
       // **Une séance TIPE a une feuille par encadrant** (0.90) : chacune se lit à part.
       const deployees = await Promise.all(
         reponses.map(async (f) =>
@@ -163,6 +177,7 @@ export function ModaleAppel({ seanceIds, titre, onFerme, onValide }: ModaleAppel
       // **Une requête par séance, et l'échec de l'une n'annule pas les
       // autres.** Un appel est un geste par salle : avoir relevé MP1 reste
       // vrai même si MP2 n'a pas pu s'écrire.
+      const manquees: string[] = [];
       for (const f of feuilles) {
         if (!f.peutEcrire) continue;
 
@@ -170,13 +185,17 @@ export function ModaleAppel({ seanceIds, titre, onFerme, onValide }: ModaleAppel
           method: "PUT",
           headers: { "Content-Type": "application/json", ...getActiveAccountSlotHeaders() },
           body: JSON.stringify({ absents: [...(absents[cleDe(f)] ?? [])] }),
-        });
+        }).catch(() => null);
 
-        if (!r.ok) {
-          setErreur("indisponible");
-          return;
-        }
+        if (!r?.ok) manquees.push(f.seance.classe ?? "—");
       }
+      // Les classes qui n'ont pas pu s'écrire se nomment : valider de nouveau les reprend.
+      if (manquees.length) {
+        setNonEnregistrees(manquees);
+        setErreur("indisponible");
+        return;
+      }
+      setNonEnregistrees([]);
 
       setValide(true);
       await charger();
@@ -217,6 +236,13 @@ export function ModaleAppel({ seanceIds, titre, onFerme, onValide }: ModaleAppel
 
   const premiere = feuilles[0].seance;
   const plusieurs = feuilles.length > 1;
+  // Toutes de la même activité : une liste, non une section par classe.
+  const fusion = plusieurs && !!premiere.activite && feuilles.every((f) => f.seance.activite?.id === premiere.activite?.id);
+  const lesElevesDuGroupe = fusion
+    ? feuilles
+        .flatMap((f) => f.eleves.map((e) => ({ e, f })))
+        .sort((x, y) => `${x.e.nom} ${x.e.prenom}`.localeCompare(`${y.e.nom} ${y.e.prenom}`, "fr"))
+    : [];
   const peutEcrire = feuilles.some((f) => f.peutEcrire);
   const dejaFait = feuilles.every((f) => f.seance.appelFait);
 
@@ -233,7 +259,11 @@ export function ModaleAppel({ seanceIds, titre, onFerme, onValide }: ModaleAppel
         </button>
 
         <h2 className="text-base font-semibold">
-          {plusieurs ? (titre ?? premiere.matiere ?? "—") : `${premiere.classe} — ${premiere.matiere ?? "—"}`}
+          {fusion
+            ? `${premiere.activite?.nom} — ${premiere.matiere ?? "—"}`
+            : plusieurs
+              ? (titre ?? premiere.matiere ?? "—")
+              : `${premiere.classe} — ${premiere.matiere ?? "—"}`}
           {!plusieurs && premiere.groupe && (
             <span className="ms-2 text-sm font-normal text-muted-foreground">{premiere.groupe}</span>
           )}
@@ -250,7 +280,37 @@ export function ModaleAppel({ seanceIds, titre, onFerme, onValide }: ModaleAppel
       </header>
 
       <div className="flex-1 min-h-0 overflow-auto px-4 py-3 space-y-2">
-        {feuilles.map((f) => {
+        {fusion && (
+          <ul className="space-y-1">
+            {lesElevesDuGroupe.map(({ e, f }) => {
+              const estAbsent = (absents[cleDe(f)] ?? new Set<string>()).has(e.id);
+              return (
+                <li key={`${cleDe(f)}:${e.id}`}>
+                  <button
+                    type="button"
+                    disabled={!f.peutEcrire}
+                    onClick={() => basculer(cleDe(f), e.id)}
+                    aria-pressed={estAbsent}
+                    className={cn(
+                      "w-full flex items-center justify-between gap-3 rounded-md border px-3 py-2.5 text-start transition-colors",
+                      "disabled:opacity-60",
+                      estAbsent ? "border-destructive/50 bg-destructive/10 text-foreground" : "border-border hover:bg-muted"
+                    )}
+                  >
+                    <span className="min-w-0">
+                      <span className="font-medium">{`${e.prenom} ${e.nom}`}</span>
+                      <span className="ms-2 text-xs text-muted-foreground">{f.seance.classe}</span>
+                    </span>
+                    <span className={cn("text-xs", estAbsent ? "text-destructive font-medium" : "text-muted-foreground")}>
+                      {estAbsent ? t("absent") : t("present")}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {!fusion && feuilles.map((f) => {
           const ouverte = !plusieurs || ouvertes.has(cleDe(f));
           const sesAbsents = absents[cleDe(f)] ?? new Set<string>();
 
@@ -327,6 +387,9 @@ export function ModaleAppel({ seanceIds, titre, onFerme, onValide }: ModaleAppel
       <footer className="border-t border-border px-4 py-3 flex flex-wrap items-center gap-3">
         <span className="text-sm text-muted-foreground me-auto">
           {total === 0 ? t("aucun_absent") : t("compte_absents", { nombre: total })}
+          {nonEnregistrees.length > 0 && (
+            <span className="ms-2 text-destructive">{t("appel_non_enregistre", { classes: nonEnregistrees.join(", ") })}</span>
+          )}
         </span>
 
         {valide && (

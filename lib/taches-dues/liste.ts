@@ -145,7 +145,29 @@ export function tachesDues(lu: Lectures, { maintenant, fuseau, reglages }: { mai
   const limite = minutes(mur, -JOURS_DE_RETARD * 1440);
   const taches: Array<Omit<TacheDue, 'statut'> & { paraitLe: string; echeance: string; fait: boolean }> = [];
 
+  // Une épreuve d'activité (15 nov. 2026) : un appel pour toutes ses classes, fait quand chacune l'est.
+  const epreuves = new Map<string, SeanceDeLAppel[]>();
+  for (const s of lu.appels) if (s.periodeId) epreuves.set(`${s.periodeId}|${s.debut}`, [...(epreuves.get(`${s.periodeId}|${s.debut}`) ?? []), s]);
+  for (const [cle, soeurs] of epreuves) {
+    const s = soeurs[0];
+    const debut = s.debut.slice(0, 16);
+    taches.push({
+      genre: 'appel',
+      cle: `appel:epreuve:${cle}`,
+      jour: debut.slice(0, 10),
+      heure: debut.slice(11, 16),
+      classe: s.activite ?? soeurs.map((x) => x.classe).join(', '),
+      matiere: s.matiere,
+      nombre: null,
+      lien: avecRetour(`/sis/absences?seance=${encodeURIComponent(s.id)}`),
+      paraitLe: debut,
+      echeance: minutes(debut, reglages.delaiAppelMinutes),
+      fait: soeurs.every((x) => x.appelLe !== null)
+    });
+  }
+
   for (const s of lu.appels) {
+    if (s.periodeId) continue;
     const debut = s.debut.slice(0, 16);
     taches.push({
       genre: 'appel',

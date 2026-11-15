@@ -22,6 +22,9 @@ export interface SeanceDeLAppel {
   nom: string | null;
   /** La feuille d'une séance TIPE (0.90) : l'id de son encadrant, ou `sans`. */
   feuille?: string | null;
+  /** Une épreuve d'activité (15 nov. 2026) : son événement et son activité — un appel pour toutes ses classes. */
+  periodeId?: string | null;
+  activite?: string | null;
 }
 
 export interface LectureDesAppels {
@@ -42,9 +45,12 @@ export async function seancesDeLAppel(sql: Sql, l: LectureDesAppels): Promise<Se
            m.nom             AS matiere,
            COALESCE(s.remplacant_id, a.personne_id) AS "destinataireId",
            p.email           AS "destinataireEmail",
-           p.prenom, p.nom
+           p.prenom, p.nom,
+           CASE WHEN s.type = 'activite' THEN s.periode_id END AS "periodeId",
+           CASE WHEN s.type = 'activite' THEN k.nom END AS activite
       FROM seances s
       JOIN classes c ON c.id = s.classe_id
+      LEFT JOIN cohortes k ON k.id = s.cohorte_id
       LEFT JOIN matieres m ON m.id = s.matiere_id
       LEFT JOIN affectations a
              ON a.classe_id = s.classe_id

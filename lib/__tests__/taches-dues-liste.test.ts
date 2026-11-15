@@ -155,3 +155,19 @@ describe('tachesDues — les documents d’une épreuve d’activité (15 nov. 2
     expect(statut('2026-11-18T09:00:00', { activites: [{ ...e, rang: 2, publications: 1 }] })).toEqual(['ouverte']);
   });
 });
+
+describe('tachesDues — l’appel d’une épreuve d’activité (15 nov. 2026)', () => {
+  const s = (id: string, classe: string, appelLe: Date | null) => ({
+    id, debut: '2026-11-20 08:00:00', appelLe, classeId: classe, classe, matiere: 'Mathématiques',
+    destinataireId: 'p', destinataireEmail: 'p@x', prenom: null, nom: null, periodeId: 'e1', activite: 'Novembre - MP Groupe GA3'
+  });
+  it('un appel pour toutes ses classes, au nom de l’activité', () => {
+    const t = a('2026-11-20T08:05:00', { appels: [s('s1', 'MP1', null), s('s2', 'MP2', null)] });
+    expect(t).toHaveLength(1);
+    expect(t[0]).toMatchObject({ genre: 'appel', classe: 'Novembre - MP Groupe GA3', statut: 'ouverte' });
+  });
+  it('fait quand chacune de ses classes l’est', () => {
+    expect(statut('2026-11-20T08:05:00', { appels: [s('s1', 'MP1', new Date()), s('s2', 'MP2', null)] })).toEqual(['ouverte']);
+    expect(statut('2026-11-20T08:05:00', { appels: [s('s1', 'MP1', new Date()), s('s2', 'MP2', new Date())] })).toEqual(['terminee']);
+  });
+});

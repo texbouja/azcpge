@@ -5466,6 +5466,7 @@
     "compte_absents": "{nombre} absent(s)",
     "valider_appel": "Confirm attendance",
     "revalider_appel": "Save correction",
+    "appel_non_enregistre": "Not saved: {classes}",
     "appel_valide": "Attendance saved",
     "cursus_tous": "Any status",
     "cursus_a_preciser": "Status to be set",

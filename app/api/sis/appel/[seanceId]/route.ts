@@ -97,6 +97,7 @@ async function laSeance(id: string) {
       // Une activité du LMS (0.20.10) : ses non-membres ne sont pas « sans groupe », ils ne sont pas concernés.
       origineDuGroupe: cohortes.origine,
       cohorteId: seances.cohorteId,
+      periodeId: seances.periodeId,
       colleurId: seances.colleurId,
       remplacantId: seances.remplacantId,
       annee: seances.annee,
@@ -207,12 +208,32 @@ export async function GET(request: NextRequest, contexte: { params: Promise<{ se
       ).map((p) => p.personneId)
     );
 
+    /**
+     * **Une épreuve d'activité, une seule liste** (15 nov. 2026) : elle pose
+     * une séance par classe de ses membres, mais le groupe tient une salle.
+     * La feuille nomme l'activité et ses séances sœurs ; la fenêtre les lit
+     * toutes et les montre d'un tenant. L'absence reste sur la séance de la
+     * classe de l'élève.
+     */
+    const activite = seance.origineDuGroupe === 'professeur' && seance.cohorteId ? { id: seance.cohorteId, nom: seance.groupe ?? '' } : null;
+    const soeurs =
+      activite && seance.periodeId
+        ? (
+            await base
+              .select({ id: seances.id })
+              .from(seances)
+              .where(and(eq(seances.periodeId, seance.periodeId), eq(seances.cohorteId, activite.id), eq(seances.debut, seance.debut)))
+          ).map((x) => x.id)
+        : [];
+
     return NextResponse.json({
       seance: {
         id: seance.id,
         classe: seance.classe,
         matiere: seance.matiere,
         groupe: seance.groupe,
+        activite,
+        soeurs,
         debut: seance.debut,
         fin: seance.fin,
         appelFait: !!seance.appelLe
