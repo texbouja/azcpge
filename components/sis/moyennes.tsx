@@ -13,6 +13,7 @@ import {
   type Moyenne,
 } from "@/lib/sis/moyennes";
 import { cn } from "@/lib/utils";
+import type { Rang, RangsDeLaGrille } from "@/lib/sis/rangs-des-moyennes";
 import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
 
 /**
@@ -35,9 +36,12 @@ import { useEtatDeLEcran } from "@/hooks/use-etat-de-l-ecran";
  * masquée, parce qu'elle ne servirait qu'à lui montrer qu'il existe autre
  * chose.
  */
+/** La grille, son niveau, et les rangs de ses élèves, calculés au serveur sur le niveau entier. */
+type GrilleRangee = Grille & { niveau: string; rangs: RangsDeLaGrille };
+
 interface Etat {
   annee: string;
-  grilles: Grille[];
+  grilles: GrilleRangee[];
   regleLesCoefficients: boolean;
   filtreOuvert: boolean;
 }
@@ -184,7 +188,11 @@ export function Moyennes() {
               saisis={saisis}
               onSaisir={(id, v) => setSaisis((s) => ({ ...s, [id]: v }))}
               appliques={appliques}
-              onApplique={() => setAppliques(saisis)}
+              onApplique={() => {
+                setAppliques(saisis);
+                // Les rangs se calculent au serveur, sur les coefficients en base.
+                charger();
+              }}
               onErreur={setErreur}
             />
           ))
@@ -193,6 +201,9 @@ export function Moyennes() {
     </div>
   );
 }
+
+/** `3/29` ; rien pour qui n'est pas classé. */
+const rangAffiche = (r: Rang | undefined) => (r ? `${r[0]}/${r[1]}` : "");
 
 /**
  * **Une grille : une classe, une matière, tous ses DS.**
@@ -212,7 +223,7 @@ function GrilleDeMatiere({
   onApplique,
   onErreur,
 }: {
-  grille: Grille;
+  grille: GrilleRangee;
   trimestre: number | null;
   regleLesCoefficients: boolean;
   saisis: Record<string, string>;
@@ -225,6 +236,8 @@ function GrilleDeMatiere({
   const [enCours, setEnCours] = useState(false);
 
   const enAttente = grille.devoirs.some((d) => saisis[d.id] !== appliques[d.id]);
+
+  const rangs = grille.rangs[trimestre === null ? "" : String(trimestre)] ?? {};
 
   const moyennes = useMemo(
     () => moyennesDeLaGrille(grille, (d: DevoirDeGrille) => Number(appliques[d.id] ?? 1)),
@@ -335,6 +348,8 @@ function GrilleDeMatiere({
               <th className="px-2 py-1 font-normal text-end whitespace-nowrap" title={t("moyennes_colonne_aide")}>
                 {t("moyennes_colonne")}
               </th>
+              <th className="px-2 py-1 font-normal text-end whitespace-nowrap">{t("moyennes_rang_classe")}</th>
+              <th className="px-2 py-1 font-normal text-end whitespace-nowrap">{t("moyennes_rang_niveau", { niveau: grille.niveau })}</th>
             </tr>
           </thead>
 
@@ -374,6 +389,8 @@ function GrilleDeMatiere({
                   })}
 
                   <td className="px-2 py-1 text-end tabular-nums font-medium">{calculee?.valeur ?? ""}</td>
+                  <td className="px-2 py-1 text-end tabular-nums text-muted-foreground whitespace-nowrap">{rangAffiche(rangs[e.personneId]?.classe)}</td>
+                  <td className="px-2 py-1 text-end tabular-nums text-muted-foreground whitespace-nowrap">{rangAffiche(rangs[e.personneId]?.niveau)}</td>
                 </tr>
               );
             })}

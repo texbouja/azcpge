@@ -5150,6 +5150,8 @@
     "moyennes_vide": "Aucune moyenne ne vous concerne.",
     "moyennes_aucune": "Aucune note saisie.",
     "moyennes_colonne": "Moyenne",
+    "moyennes_rang_classe": "Rang classe",
+    "moyennes_rang_niveau": "Rang {niveau}",
     "moyennes_colonne_aide": "Calculée dans la page — elle n’est pas en base.",
     "moyennes_appliquer": "Appliquer",
     "moyennes_appliquer_aide": "Recalculer avec les coefficients saisis.",

@@ -27,7 +27,8 @@ import { exigerEcran } from '@/lib/sis/garde';
 import { porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { liensDeLEcran } from '@/lib/sis/liens';
 import { and, eq } from 'drizzle-orm';
-import { inscriptions } from '@/db/schema';
+import { classes, inscriptions } from '@/db/schema';
+import { cleDeLaGrille, rangsDesMoyennes } from '@/lib/sis/rangs-des-moyennes';
 import { grillesDesMoyennes } from '@/lib/sis/moyennes-en-base';
 import { lesRendus } from '@/lib/sis/suivi';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
@@ -47,13 +48,26 @@ export async function GET(request: NextRequest) {
 
     const portee = await porteeDeLaPersonne(base, garde.adresse, tientLeTemps(garde));
     const tableau = await liensDeLEcran(base, 'notes');
-    const grilles = garde.session.roles.includes('eleve') && !garde.peut('notes', 'saisir')
-      ? await lesSiennes(base, annee, portee, tableau)
-      : await grillesDesMoyennes(base, { annee, portee, tableau });
+    const eleve = garde.session.roles.includes('eleve') && !garde.peut('notes', 'saisir');
+    const grilles = eleve ? await lesSiennes(base, annee, portee, tableau) : await grillesDesMoyennes(base, { annee, portee, tableau });
+
+    // Les rangs (16 nov. 2026) : sur les grilles du niveau entier — rendues
+    // seules pour l'élève, comme sa moyenne —, puis ceux de la grille seule.
+    const toutes = await grillesDesMoyennes(base, { annee, portee: { ...portee, toutes: true }, tableau });
+    const niveaux = await base.select({ id: classes.id, niveau: classes.niveau }).from(classes).where(eq(classes.annee, annee));
+    const niveauDe = new Map(niveaux.map((c) => [c.id, c.niveau]));
+    const rangs = rangsDesMoyennes(eleve ? toutes.map(lesRendus) : toutes, niveauDe);
+    const avecRangs = grilles.map((g) => {
+      const visibles = new Set(g.eleves.map((e) => e.personneId));
+      const siens = Object.fromEntries(
+        Object.entries(rangs.get(cleDeLaGrille(g)) ?? {}).map(([periode, parEleve]) => [periode, Object.fromEntries(Object.entries(parEleve).filter(([id]) => visibles.has(id)))])
+      );
+      return { ...g, niveau: niveauDe.get(g.classeId) ?? g.classe, rangs: siens };
+    });
 
     return NextResponse.json({
       annee,
-      grilles,
+      grilles: avecRangs,
       /** Seule la scolarité règle les coefficients ; le professeur lit. */
       regleLesCoefficients: garde.peut('notes', 'saisir'),
       /**

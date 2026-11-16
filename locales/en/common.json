@@ -5150,6 +5150,8 @@
     "moyennes_vide": "No averages concern you.",
     "moyennes_aucune": "No marks entered.",
     "moyennes_colonne": "Average",
+    "moyennes_rang_classe": "Class rank",
+    "moyennes_rang_niveau": "{niveau} rank",
     "moyennes_colonne_aide": "Computed in the page — it is not in the database.",
     "moyennes_appliquer": "Apply",
     "moyennes_appliquer_aide": "Recompute with the weights entered.",
