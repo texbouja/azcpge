@@ -111,7 +111,7 @@ export interface ContactDeFiche {
 export function RangsAffiches({ rang, niveau, className }: { rang: RangsDeLEleve; niveau?: string; className?: string }) {
   const t = useTranslations("sis");
   return (
-    <span className={cn("flex-none whitespace-nowrap text-sm font-semibold tabular-nums", className)} title={t("fiche_rangs_aide", { niveau: niveau ?? "" })}>
+    <span className={cn("flex-none whitespace-nowrap text-xs font-normal tabular-nums text-muted-foreground/80", className)} title={t("fiche_rangs_aide", { niveau: niveau ?? "" })}>
       {t("fiche_rangs", { classe: rang.classe[0], niveau: rang.niveau[0], nom: niveau ?? "" })}
     </span>
   );
