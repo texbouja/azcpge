@@ -388,9 +388,9 @@ function GrilleDeMatiere({
                     );
                   })}
 
-                  <td className="px-2 py-1 text-end tabular-nums font-medium">{calculee?.valeur ?? ""}</td>
-                  <td className="px-2 py-1 text-end tabular-nums text-muted-foreground whitespace-nowrap">{rangAffiche(rangs[e.personneId]?.classe)}</td>
-                  <td className="px-2 py-1 text-end tabular-nums text-muted-foreground whitespace-nowrap">{rangAffiche(rangs[e.personneId]?.niveau)}</td>
+                  <td className="px-2 py-1 text-end tabular-nums font-semibold">{calculee?.valeur ?? ""}</td>
+                  <td className="px-2 py-1 text-end text-xs font-normal tabular-nums text-muted-foreground/80 whitespace-nowrap">{rangAffiche(rangs[e.personneId]?.classe)}</td>
+                  <td className="px-2 py-1 text-end text-xs font-normal tabular-nums text-muted-foreground/80 whitespace-nowrap">{rangAffiche(rangs[e.personneId]?.niveau)}</td>
                 </tr>
               );
             })}
