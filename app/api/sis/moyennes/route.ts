@@ -26,7 +26,10 @@ import { baseSis } from '@/db/client';
 import { exigerEcran } from '@/lib/sis/garde';
 import { porteeDeLaPersonne, tientLeTemps } from '@/lib/sis/portee';
 import { liensDeLEcran } from '@/lib/sis/liens';
+import { and, eq } from 'drizzle-orm';
+import { inscriptions } from '@/db/schema';
 import { grillesDesMoyennes } from '@/lib/sis/moyennes-en-base';
+import { lesRendus } from '@/lib/sis/suivi';
 import { anneeScolaire, jourDuCentre } from '@/lib/sis/horloge';
 import { ConfigurationIncomplete, lireLaConfiguration } from '@/lib/sis/configuration';
 import { logger } from '@/lib/logger';
@@ -44,7 +47,9 @@ export async function GET(request: NextRequest) {
 
     const portee = await porteeDeLaPersonne(base, garde.adresse, tientLeTemps(garde));
     const tableau = await liensDeLEcran(base, 'notes');
-    const grilles = await grillesDesMoyennes(base, { annee, portee, tableau });
+    const grilles = garde.session.roles.includes('eleve') && !garde.peut('notes', 'saisir')
+      ? await lesSiennes(base, annee, portee, tableau)
+      : await grillesDesMoyennes(base, { annee, portee, tableau });
 
     return NextResponse.json({
       annee,
@@ -69,4 +74,31 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ error: 'base_injoignable' }, { status: 503 });
   }
+}
+
+/**
+ * **L'élève lit ses moyennes** (16 nov. 2026) — comme sur sa fiche : les
+ * grilles de sa classe, lues à la portée de la classe (à la sienne, `soi`,
+ * aucun devoir n'est retenu et l'écran restait vide), réduites aux épreuves
+ * rendues et à sa seule ligne. Rien de ses camarades ne quitte le serveur.
+ */
+async function lesSiennes(
+  base: ReturnType<typeof baseSis>,
+  annee: string,
+  portee: Awaited<ReturnType<typeof porteeDeLaPersonne>>,
+  tableau: Awaited<ReturnType<typeof liensDeLEcran>>
+) {
+  const moi = portee.personneId;
+  if (!moi) return [];
+  const [inscription] = await base
+    .select({ classeId: inscriptions.classeId })
+    .from(inscriptions)
+    .where(and(eq(inscriptions.personneId, moi), eq(inscriptions.annee, annee)))
+    .limit(1);
+  if (!inscription) return [];
+  return (await grillesDesMoyennes(base, { annee, portee: { ...portee, toutes: true }, tableau }))
+    .filter((g) => g.classeId === inscription.classeId)
+    .map(lesRendus)
+    .map((g) => ({ ...g, eleves: g.eleves.filter((e) => e.personneId === moi) }))
+    .filter((g) => g.devoirs.length > 0);
 }
