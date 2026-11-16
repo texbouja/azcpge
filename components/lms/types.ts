@@ -44,6 +44,7 @@ export type Portee =
 export interface Resume {
   id: string;
   titre: string;
+  description: string | null;
   categorieId: string;
   auteur: string;
   publieeLe: string | null;

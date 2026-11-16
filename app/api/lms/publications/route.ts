@@ -114,6 +114,7 @@ export async function GET(request: NextRequest) {
         return {
           id: l.id,
           titre: l.titre,
+          description: l.description,
           categorieId: l.categorieId,
           auteur: l.auteur,
           publieeLe: l.publieeLe,

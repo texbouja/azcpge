@@ -189,6 +189,7 @@ export function LmsCours({ portee, titre, donnees, hrefBase, publicationId, docu
                     {categorieDe(p.categorieId) && <DisqueCategorie categorie={categorieDe(p.categorieId)!} petit />}
                     <div className="min-w-0 flex-1">
                       <TexteEnLigne as="p" texte={p.titre} className={cn("text-sm truncate", p.nouveau && "font-semibold")} />
+                      {p.description && <TexteEnLigne as="p" texte={p.description} className="max-w-[72ch] text-xs text-muted-foreground line-clamp-2 break-words" />}
                       <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
                         {p.publieeLeMurale ? (
                           <span>{jourMuralEnMots(p.publieeLeMurale, locale)}</span>
